@@ -4,9 +4,9 @@ import { DataDictionaryView } from "@/views/DataManagerApp/DataDictionaryView/Da
 import type { DataDictionary } from "$/models/dataDictionaries/DataDictionary/DataDictionary";
 
 const DICTIONARY = {
-  id: "11111111-1111-4111-8111-111111111111",
+  id: "11111111-1111-4111-8111-111111111111" as DataDictionary.Id,
   name: "Measles",
-} as unknown as DataDictionary.T;
+} satisfies Partial<DataDictionary.T>;
 
 const mocks = vi.hoisted(() => {
   return {

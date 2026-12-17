@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { AvaMapConfig } from "$/models/AvaMap/AvaMapConfig/AvaMapConfig";
 import { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { fireEvent, render, screen, within } from "@/test-utils";
 import { GisAppLayerPanel } from "@/views/GisApp/GisAppLayerPanel";
 import type { MapLayerViewState } from "@/views/GisApp/layers/MapLayerViewState.types";
@@ -60,7 +61,12 @@ function _app({
     config: AvaMapConfig.makeEmpty(),
     layer,
   });
-  return {
+  return createPartialDoubleForTest<
+    GisAppState & {
+      openLayerSettings: ReturnType<typeof vi.fn>;
+      closeLayerSettings: ReturnType<typeof vi.fn>;
+    }
+  >({
     rows: config.layers,
     layerViewStates: new Map([[layer.id, VIEW_STATE]]),
     selectedLayerId: layer.id,
@@ -78,10 +84,7 @@ function _app({
     setSelectedLayerId: vi.fn(),
     updateConfig: vi.fn(),
     onInspectorViewChange: vi.fn(),
-  } as unknown as GisAppState & {
-    openLayerSettings: ReturnType<typeof vi.fn>;
-    closeLayerSettings: ReturnType<typeof vi.fn>;
-  };
+  });
 }
 
 function _renderPanel({

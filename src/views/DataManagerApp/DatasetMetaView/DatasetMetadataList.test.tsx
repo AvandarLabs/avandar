@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { uuid } from "$/lib/uuid";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { fireEvent, render, screen } from "@/test-utils";
 import { DatasetMetadataList } from "@/views/DataManagerApp/DatasetMetaView/DatasetMetadataList";
 import type { ColumnCodes } from "$/models/dataDictionaries/ColumnCodes/ColumnCodes";
@@ -74,11 +75,13 @@ const SEX_AT_BIRTH = makeColumn({
   columnIdx: 1,
 });
 
-const DATASET = {
+const DATASET = createPartialDoubleForTest<
+  ComponentProps<typeof DatasetMetadataList>["dataset"]
+>({
   id: DATASET_ID,
   columns: [GENDER, SEX_AT_BIRTH],
   source: undefined,
-} as unknown as ComponentProps<typeof DatasetMetadataList>["dataset"];
+});
 
 function QueryWrapper({ children }: { children: ReactNode }): JSX.Element {
   return (

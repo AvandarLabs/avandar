@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { Model } from "@avandar/models";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { AnalyticsClient } from "@/lib/analytics/AnalyticsClient";
 import { OfflineModeStore } from "@/stores/OfflineModeStore/OfflineModeStore";
 import {
@@ -15,6 +16,14 @@ import {
 } from "./createChatModelAdapter.fixtures";
 import type { CreateChatModelAdapterOptions } from "../createChatModelAdapter";
 import type { ChatModelAdapter } from "@assistant-ui/react";
+
+function _runOptionsFromTurns(
+  messages: readonly unknown[],
+): Parameters<ChatModelAdapter["run"]>[0] {
+  return createPartialDoubleForTest<Parameters<ChatModelAdapter["run"]>[0]>({
+    messages,
+  });
+}
 
 const {
   apiPostMock,
@@ -196,15 +205,15 @@ describe("createChatModelAdapter mention trays, counts, and resets", () => {
 
     await createTestAdapter("dashboards", {
       contextTrayRef: { current: [] },
-    }).run({
-      messages: [
+    }).run(
+      _runOptionsFromTurns([
         {
           role: "user",
           content: [{ type: "text", text: "How many cases?" }],
           metadata: {},
         },
-      ],
-    } as unknown as Parameters<ChatModelAdapter["run"]>[0]);
+      ]),
+    );
 
     expect(createLoaderMock).not.toHaveBeenCalled();
     expect(loadGadgetsMock).not.toHaveBeenCalled();
@@ -215,8 +224,8 @@ describe("createChatModelAdapter mention trays, counts, and resets", () => {
 
     await createTestAdapter("dashboards", {
       contextTrayRef: { current: [] },
-    }).run({
-      messages: [
+    }).run(
+      _runOptionsFromTurns([
         {
           role: "user",
           content: [{ type: "text", text: `Show ${DATASET_TOKEN}` }],
@@ -232,8 +241,8 @@ describe("createChatModelAdapter mention trays, counts, and resets", () => {
           content: [{ type: "text", text: "And by state?" }],
           metadata: {},
         },
-      ],
-    } as unknown as Parameters<ChatModelAdapter["run"]>[0]);
+      ]),
+    );
 
     const event = vi.mocked(AnalyticsClient.logEvent).mock.calls[0]![0];
     expect(event.payload).toMatchObject({ mentionCount: 0 });
@@ -289,15 +298,15 @@ describe("createChatModelAdapter mention trays, counts, and resets", () => {
   it("ignores the tray with the switch off", async () => {
     await createTestAdapter("dashboards", {
       contextTrayRef: { current: [DASHBOARD_REF] },
-    }).run({
-      messages: [
+    }).run(
+      _runOptionsFromTurns([
         {
           role: "user",
           content: [{ type: "text", text: "How many cases?" }],
           metadata: {},
         },
-      ],
-    } as unknown as Parameters<ChatModelAdapter["run"]>[0]);
+      ]),
+    );
 
     expect(loadGadgetsMock).not.toHaveBeenCalled();
     expect(_postedLastMessage().content).toBe("How many cases?");
@@ -312,7 +321,7 @@ describe("createChatModelAdapter mention trays, counts, and resets", () => {
 
     const result = await askWithMention("dashboards", [], {
       chatGenerationRef,
-    } as unknown as Partial<CreateChatModelAdapterOptions>);
+    } satisfies Partial<CreateChatModelAdapterOptions>);
 
     expect(result).toEqual({ content: [] });
     expect(apiPostMock).not.toHaveBeenCalled();

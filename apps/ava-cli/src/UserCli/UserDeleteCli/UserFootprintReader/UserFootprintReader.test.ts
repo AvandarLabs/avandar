@@ -7,6 +7,7 @@
 import { UserFootprintReader } from "@ava-cli/UserCli/UserDeleteCli/UserFootprintReader/UserFootprintReader";
 import { prop, propEq } from "@avandar/utils";
 import { describe, expect, it } from "vitest";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import type { AvaSupabaseDBClient } from "$/types/AvaSupabaseDbClient.types";
 import type {
   UserFootprint,
@@ -153,9 +154,7 @@ function _createFakeClient(tables: FakeTables): AvaSupabaseDBClient {
     created_at: "2026-01-01T00:00:00Z",
     last_sign_in_at: null,
   };
-  // A fake of only the calls UserFootprintReader.read makes. SupabaseClient is
-  // far too large to implement in a test, so this one cast is unavoidable.
-  return {
+  return createPartialDoubleForTest<AvaSupabaseDBClient>({
     auth: {
       admin: {
         getUserById: async () => {
@@ -180,7 +179,7 @@ function _createFakeClient(tables: FakeTables): AvaSupabaseDBClient {
         };
       },
     },
-  } as unknown as AvaSupabaseDBClient;
+  });
 }
 
 /** `numRows` rows with ids that sort in the order they are built. */

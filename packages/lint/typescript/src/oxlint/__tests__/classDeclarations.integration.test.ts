@@ -6,6 +6,8 @@ import type { ESLint } from "eslint";
 const LinterInstance: Linter = new Linter();
 const config: Linter.Config[] = [
   {
+    /* oxlint-disable-next-line avandar/no-double-assertion --
+       The @oxlint/plugins Plugin type does not overlap ESLint's Plugin */
     plugins: { avandar: plugin as unknown as ESLint.Plugin },
     rules: { "avandar/class-declarations": "error" as const },
   },
@@ -90,6 +92,8 @@ function _getReportsWithSources({
 }): string[] {
   return LinterInstance.verify(source, [
     {
+      /* oxlint-disable-next-line avandar/no-double-assertion --
+         The @oxlint/plugins Plugin type does not overlap ESLint's Plugin */
       plugins: { avandar: plugin as unknown as ESLint.Plugin },
       rules: {
         "avandar/class-declarations": ["error", { firstPartySources }],

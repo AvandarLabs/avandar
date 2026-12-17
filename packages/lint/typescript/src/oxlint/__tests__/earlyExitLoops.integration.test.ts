@@ -6,6 +6,10 @@ import type { ESLint } from "eslint";
 const LinterInstance: Linter = new Linter();
 const config: Linter.Config[] = [
   {
+    /* oxlint-disable-next-line avandar/no-double-assertion --
+       the plugin is typed by @oxlint/plugins, which the ESLint Linter
+       config types do not accept, so the test passes it through the
+       ESLint Plugin shape */
     plugins: { avandar: plugin as unknown as ESLint.Plugin },
     rules: { "avandar/early-exit-loops": "error" as const },
   },
@@ -337,6 +341,10 @@ it("reports a loop whose push sits inside a nested callback", () => {
 it("is not suppressed by a collection-loops disable", () => {
   const bothRules: Linter.Config[] = [
     {
+      /* oxlint-disable-next-line avandar/no-double-assertion --
+         the plugin is typed by @oxlint/plugins, which the ESLint Linter
+         config types do not accept, so the test passes it through the
+         ESLint Plugin shape */
       plugins: { avandar: plugin as unknown as ESLint.Plugin },
       rules: {
         "avandar/collection-loops": "error" as const,

@@ -64,9 +64,7 @@ async function _appendedConfig(
   }>,
 ): Promise<Dashboard.T["config"]> {
   const { dashboard, block, workspaceId } = options;
-  const data = upgradeAvaPageData(
-    dashboard.config as unknown as AvaPageGenericData,
-  );
+  const data = upgradeAvaPageData(dashboard.config as AvaPageGenericData);
   const appended = {
     ...data,
     content: [...(data.content ?? []), buildPendingDashboardBlock(block)],
@@ -76,7 +74,7 @@ async function _appendedConfig(
     auth: { auth: "workspace", workspaceId },
     queryClient: AvaQueryClient,
   });
-  return prepared as unknown as Dashboard.T["config"];
+  return prepared as Dashboard.T["config"];
 }
 
 /** One read, append, and save. Undefined when the row changed meanwhile. */

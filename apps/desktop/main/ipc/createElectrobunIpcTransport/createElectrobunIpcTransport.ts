@@ -49,6 +49,10 @@ type ElectrobunRpcLike = {
  */
 export function createElectrobunIpcTransport(view: BrowserView): IpcTransport {
   const listeners = new Map<string, Array<(message: unknown) => void>>();
+  /* oxlint-disable-next-line avandar/no-double-assertion --
+     Electrobun types BrowserView.rpc as RPCWithTransport | undefined,
+     which does not overlap with ElectrobunRpcLike. The transport uses
+     only the untyped send and addMessageListener members declared there. */
   const rpc = view.rpc as unknown as ElectrobunRpcLike;
 
   // Receive every message name without pre-declaring it in a schema.

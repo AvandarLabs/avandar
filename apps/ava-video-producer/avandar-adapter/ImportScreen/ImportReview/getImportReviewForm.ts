@@ -23,6 +23,10 @@ export function getImportReviewForm({
     text: DESCRIPTION,
     cps: 34,
   });
+  /* oxlint-disable-next-line avandar/no-double-assertion --
+     The review form implements only key and getInputProps of the Mantine form
+     return type, which carries many more members, so TypeScript cannot prove
+     this partial form fits it. */
   return {
     getInputProps: (field: string) => {
       return {

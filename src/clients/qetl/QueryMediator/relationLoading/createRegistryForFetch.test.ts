@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { QueryableRelationColumns } from "@/clients/qetl/QueryMediator/QueryableRelationColumns/QueryableRelationColumns";
 import { createRegistryForFetch } from "@/clients/qetl/QueryMediator/relationLoading/createRegistryForFetch";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
@@ -18,6 +19,16 @@ vi.mock("@/clients/qetl/wrappers/createDefaultRegistry", () => {
 });
 
 const SHEET_ID = "22222222-2222-4222-8222-222222222222" as Dataset.Id;
+
+/**
+ * A `runQuery` double that resolves every parquet query with the blob that
+ * `resolveQuery` returns.
+ */
+function _createParquetRunQuery(
+  resolveQuery: () => Promise<Blob>,
+): QetlRunQuery {
+  return createPartialDoubleForTest<QetlRunQuery>(vi.fn(resolveQuery));
+}
 
 /** The `runParquetQuery` the registry is built with, bound to `runQuery`. */
 function _getRunParquetQuery({
@@ -46,7 +57,7 @@ beforeEach(() => {
 describe("createRegistryForFetch runParquetQuery", () => {
   it("returns the nested query's rows with its dependencies' earliest stale-at time", async () => {
     const parquetBlob = new Blob(["rows"]);
-    const runQuery = vi.fn().mockImplementation(async () => {
+    const runQuery = _createParquetRunQuery(async () => {
       // The nested query loads the Sheet, which records when it goes stale.
       QueryableRelationColumns.remember({
         datasetId: SHEET_ID,
@@ -54,7 +65,7 @@ describe("createRegistryForFetch runParquetQuery", () => {
         staleAt: 123_456,
       });
       return parquetBlob;
-    }) as unknown as QetlRunQuery;
+    });
 
     const result = await _getRunParquetQuery({ runQuery })({
       rawSql: `SELECT * FROM "${SHEET_ID}"`,
@@ -64,9 +75,9 @@ describe("createRegistryForFetch runParquetQuery", () => {
   });
 
   it("names no stale-at time when the SQL cannot be analyzed", async () => {
-    const runQuery = vi
-      .fn()
-      .mockResolvedValue(new Blob(["rows"])) as unknown as QetlRunQuery;
+    const runQuery = _createParquetRunQuery(async () => {
+      return new Blob(["rows"]);
+    });
 
     const result = await _getRunParquetQuery({ runQuery })({
       rawSql: "garbage ((",
@@ -77,9 +88,9 @@ describe("createRegistryForFetch runParquetQuery", () => {
 
   it("passes the progress callback to the nested query", async () => {
     const onRelationFetched = vi.fn();
-    const runQuery = vi
-      .fn()
-      .mockResolvedValue(new Blob(["rows"])) as unknown as QetlRunQuery;
+    const runQuery = _createParquetRunQuery(async () => {
+      return new Blob(["rows"]);
+    });
 
     await _getRunParquetQuery({
       runQuery,

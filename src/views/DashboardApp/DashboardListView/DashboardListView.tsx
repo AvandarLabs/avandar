@@ -58,7 +58,7 @@ function _makeNewDashboard(
     description: undefined,
     slug: undefined,
     // TODO(jpsyx): avoid coercing the type here
-    config: DashboardConfigs.makeEmpty() as unknown as Dashboard.T["config"],
+    config: DashboardConfigs.makeEmpty(),
     createdAt: now.toISOString(),
     updatedAt: now.toISOString(),
   });

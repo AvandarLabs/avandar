@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest.ts";
 import { WorkspaceDeletion } from "$/workspaces/WorkspaceDeletion/WorkspaceDeletion.ts";
 import type { AvaSupabaseDBClient } from "$/types/AvaSupabaseDbClient.types.ts";
 import type { WorkspaceCleanupFailure } from "$/workspaces/WorkspaceDeletion/WorkspaceDeletion.ts";
@@ -177,12 +178,10 @@ function _createFakeTables(store: FakeStore) {
 }
 
 function _createFakeClient(store: FakeStore): AvaSupabaseDBClient {
-  // A fake of only the calls WorkspaceDeletion makes. SupabaseClient is far
-  // too large to implement in a test, so this one cast is unavoidable.
-  return {
+  return createPartialDoubleForTest<AvaSupabaseDBClient>({
     from: _createFakeTables(store),
     storage: _createFakeStorage(store),
-  } as unknown as AvaSupabaseDBClient;
+  });
 }
 
 function _createRevoker(store: FakeStore) {

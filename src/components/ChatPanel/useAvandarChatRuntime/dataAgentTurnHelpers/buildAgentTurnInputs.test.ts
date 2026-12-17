@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ChatMentionToken } from "$/agent/mentions/ChatMentionToken";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { AgentDashboardCardStore } from "@/components/ChatPanel/AgentDashboardCardStore/AgentDashboardCardStore";
 import { buildAgentTurnInputs } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/buildAgentTurnInputs";
 import { createSqlPlaceholderVault } from "@/lib/agent/dataAgent/pagePrivacy/SqlPlaceholderVault";
@@ -30,20 +31,20 @@ function _tile(title: string) {
 }
 
 function _conversation(): DataAgentConversation {
-  return {
+  return createPartialDoubleForTest<DataAgentConversation>({
     sqlVault: createSqlPlaceholderVault(),
     results: [],
     dashboardCards: [],
-  } as unknown as DataAgentConversation;
+  });
 }
 
 function _turn(): DataAgentTurnOptions {
-  return {
+  return createPartialDoubleForTest<DataAgentTurnOptions>({
     workspaceId: IDENTITY.workspaceId,
     currentUser: { id: IDENTITY.userId },
     sessionId: IDENTITY.sessionId,
     apiMessages: [{ role: "user", content: "add a heading" }],
-  } as unknown as DataAgentTurnOptions;
+  });
 }
 
 const PAGE = {
@@ -68,7 +69,6 @@ describe("buildAgentTurnInputs", () => {
       turn: _turn(),
       privacy: "hosted",
     });
-
     expect(inputs.blocks.pageBlock).toContain("'<value 1>'");
     expect(inputs.blocks.pageBlock).not.toContain("Jane Doe");
   });
@@ -221,7 +221,7 @@ describe("buildAgentTurnInputs", () => {
             ],
           ]),
         },
-      } as unknown as DataAgentTurnOptions;
+      } as DataAgentTurnOptions;
     }
 
     function _build({
@@ -330,7 +330,7 @@ describe("buildAgentTurnInputs", () => {
             ],
           ]),
         },
-      } as unknown as DataAgentTurnOptions;
+      } as DataAgentTurnOptions;
       const options = {
         conversation: _conversation(),
         datasets: DATASETS,

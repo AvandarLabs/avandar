@@ -1,13 +1,32 @@
+import { PluginManifestSchema } from "@avandar/plugin-manifest";
 import { describe, expect, it } from "vitest";
 import { makeOptimizeDepsEntriesFromPlugins } from "./makeOptimizeDepsEntriesFromPlugins";
 import type { PluginDirectory } from "@avandar/plugin-manifest/node";
 
-// A partial fixture: it carries only the field the entries read, so the cast
-// skips filling in the rest of the directory shape.
+// A minimal valid manifest, parsed so the fixture is a full PluginDirectory.
+// The entries only read `entryPath`, so the rest carries no meaning here.
+const FIXTURE_MANIFEST = PluginManifestSchema.parse({
+  id: "avandar.fixture",
+  name: "%name%",
+  description: "%description%",
+  version: "1.0.0",
+  license: "MIT",
+  engines: { avandar: "*" },
+  icon: "chart-dots",
+  contributes: {},
+});
+
 function _makePluginWithEntryPath(
   entryPath: string | undefined,
 ): PluginDirectory {
-  return { entryPath } as unknown as PluginDirectory;
+  return {
+    folderName: "fixture",
+    directory: "/repo/plugins/fixture",
+    entryPath,
+    contentPathsById: {},
+    compiled: { manifest: FIXTURE_MANIFEST, strings: {} },
+    locales: {},
+  };
 }
 
 describe("makeOptimizeDepsEntriesFromPlugins", () => {

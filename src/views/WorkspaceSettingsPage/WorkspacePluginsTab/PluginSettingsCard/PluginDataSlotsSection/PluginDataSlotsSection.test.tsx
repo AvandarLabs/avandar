@@ -1,6 +1,7 @@
 import { ModalsProvider } from "@mantine/modals";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { DEFAULT_MODAL_PROPS } from "@/config/Theme";
 import { act, cleanup, fireEvent, render, screen, within } from "@/test-utils";
 import { PluginDataSlotsSection } from "@/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/PluginDataSlotsSection/PluginDataSlotsSection";
@@ -76,7 +77,7 @@ const INSTALLATION = {
   pluginId: "avandar.epidemiology",
 } as PluginInstallation.T;
 
-const MANIFEST_MODULE = {
+const MANIFEST_MODULE = createPartialDoubleForTest<PluginManifestModule>({
   manifest: {
     id: "avandar.epidemiology",
     dataSlots: {
@@ -105,7 +106,7 @@ const MANIFEST_MODULE = {
     },
   },
   icons: {},
-} as unknown as PluginManifestModule;
+});
 
 const MEASLES_CASES: DataSlotSource = {
   kind: "concept",

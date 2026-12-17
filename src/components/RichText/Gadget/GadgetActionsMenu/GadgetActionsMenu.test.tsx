@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { GadgetActionsMenu } from "@/components/RichText/Gadget/GadgetActionsMenu/GadgetActionsMenu";
 import { fireEvent, render, screen, waitFor } from "@/test-utils";
 import type { Gadget } from "$/models/gadgets/Gadget/Gadget";
@@ -100,11 +101,12 @@ function _renderMenu({
   editor: FakeEditor;
   getPos?: () => number | undefined;
 }): void {
+  const menuEditor = createPartialDoubleForTest<Editor>(editor);
   render(
     <GadgetActionsMenu
       gadgetRef={DASHBOARD_REF}
       display={display}
-      editor={editor as unknown as Editor}
+      editor={menuEditor}
       getPos={getPos}
     />,
   );

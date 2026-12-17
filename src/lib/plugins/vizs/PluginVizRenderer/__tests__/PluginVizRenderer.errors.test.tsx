@@ -194,6 +194,9 @@ describe("PluginVizRenderer: errors and truncation", () => {
 
   it("shows that the chart couldn't render when a transformed row is null", async () => {
     const pluginId = _addPluginWithBars(() => {
+      /* oxlint-disable-next-line avandar/no-double-assertion --
+         The test feeds a null row, which the transform result type forbids,
+         because the renderer must report that row as a failure */
       return {
         rows: [{ label: "North", cases: 3 }, null],
         chart: { kind: "bar", xColumn: "label", series: [{ column: "cases" }] },

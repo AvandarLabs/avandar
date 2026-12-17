@@ -57,7 +57,7 @@ const _readCsvWithDuckDb: PostgresRelationCsvReader<Row[]> = async ({
     const reader = await connection.runAndReadAll(
       `SELECT * FROM read_csv('${stagedFile}', header = true)`,
     );
-    return reader.getRowObjects() as unknown as Row[];
+    return reader.getRowObjects() as Row[];
   });
 };
 

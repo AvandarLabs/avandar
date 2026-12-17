@@ -31,6 +31,7 @@ copied here from its JSON output.
 | ava-802-function-signature-shape | 24576 | 23720 | 23978 | 23855 | 23431 | 23093 | 23720 | 0, 0, 0, 0, 0, 0 |
 | phase-4-name-large-inline-object-type | 104890 | 45718 | 46484 | 58066 | 53427 | 44462 | 46484 | 0, 0, 0, 0, 0, 0 |
 | phase-4-before-typescript-diagnostics-reviewed | 26651 | 14854 | 14316 | 13917 | 13727 | 13359 | 13917 | 0, 0, 0, 0, 0, 0 |
+| phase-4-no-double-assertion | 163700 | n/a | n/a | n/a | n/a | n/a | n/a | 0 |
 
 ## Diagnostic contract batch
 
@@ -176,3 +177,12 @@ in the same session, on a machine with a load average near 17, ran
 the `react-doctor` step of `pnpm lint`, which scans every file changed against
 `develop` and so scanned 1,470 files on this branch (about 35 s). Keep
 `phase-4-typescript-diagnostics` as the preceding baseline for the next batch.
+
+## No double assertion batch
+
+`avandar/no-double-assertion` is now `error` and its 471 violations are
+cleared or carry a reasoned disable. The row records one cold `pnpm lint` run
+(163,700 ms, exit 0) on a heavily loaded machine that also ran other
+agents, and includes React Doctor. It is not comparable to the quieter rows
+above, and no warm samples were taken, so it does not feed the stop rule. The
+rule adds one AST visit per `TSAsExpression` and `TSTypeAssertion`.

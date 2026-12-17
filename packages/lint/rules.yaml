@@ -521,7 +521,7 @@ rules:
     phases:
       - 4
     owner: lint
-    boundary: "`avandar/no-double-assertion` on `as unknown as` and `<T><unknown>`; `as any as` is reported once by native `typescript/no-explicit-any`; off in the root config until the existing violations are cleared, so it remains fallback"
+    boundary: "`avandar/no-double-assertion` on `as unknown as` and `<T><unknown>`; `as any as` is reported once by native `typescript/no-explicit-any`"
   - id: avlint-ts-027
     slug: string-unions-instead-of-string-enums
     title: String unions instead of string enums

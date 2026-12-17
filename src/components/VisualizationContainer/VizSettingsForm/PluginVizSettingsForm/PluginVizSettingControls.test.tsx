@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { PluginVizSettingControls } from "@/components/VisualizationContainer/VizSettingsForm/PluginVizSettingsForm/PluginVizSettingControls";
 import { render, screen } from "@/test-utils";
 import type { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
@@ -43,13 +44,13 @@ const SETTINGS = [
     control: { kind: "text" },
     required: false,
   },
-] as unknown as readonly PluginVizSetting[];
+] as readonly PluginVizSetting[];
 
-const MANIFEST_MODULE = {
+const MANIFEST_MODULE = createPartialDoubleForTest<PluginManifestModule>({
   manifest: {},
   strings: { en: {} },
   icons: {},
-} as unknown as PluginManifestModule;
+});
 
 const CONFIG: AvaVizConfig.Plugin = {
   vizType: "plugin",

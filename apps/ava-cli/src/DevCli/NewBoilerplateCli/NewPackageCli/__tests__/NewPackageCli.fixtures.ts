@@ -2,7 +2,7 @@
 
 import * as fs from "node:fs";
 import { Acclimate } from "@avandar/acclimate";
-import type { vi } from "vitest";
+import type { Mock, vi } from "vitest";
 
 /** Default `tsconfig.base.json` fixture content. */
 export const MOCK_TSCONFIG: string = JSON.stringify(
@@ -102,10 +102,6 @@ export function mockPackageConfigReads(
 
 /** Joins every argument recorded by the `Acclimate.log` spy. */
 export function getCombinedAcclimateLogs(): string {
-  const logCalls = (
-    Acclimate.log as unknown as {
-      mock: { calls: unknown[] };
-    }
-  ).mock.calls;
+  const logCalls = (Acclimate.log as Mock).mock.calls;
   return logCalls.flat().join("\n");
 }

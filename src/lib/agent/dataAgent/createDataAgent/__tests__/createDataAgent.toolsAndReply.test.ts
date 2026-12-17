@@ -136,7 +136,7 @@ function _endedOn({
         { type: "toolCall", id: "c1", name: toolName, arguments: {} },
       ],
     },
-  ] as unknown as Parameters<typeof getDataAgentReplyText>[0];
+  ] as Parameters<typeof getDataAgentReplyText>[0];
 }
 
 describe("getDataAgentReplyText", () => {

@@ -96,6 +96,9 @@ async function _supabaseGetPage<M extends AnySupabaseCrudModelSpec>({
   params: SupabaseGetPageParams<M>;
 }): Promise<Array<M["DBRead"]>> {
   const { where, pageSize, pageNum, logger } = params;
+  /* oxlint-disable-next-line avandar/no-double-assertion --
+     The table is named at runtime, so the builder's Postgrest row and filter
+     types cannot be related to AnySupabaseFilterableQuery's any-typed form. */
   let query = ctx.dbClient
     .from(ctx.tableName)
     .select("*") as unknown as AnySupabaseFilterableQuery;
@@ -227,6 +230,9 @@ async function _supabaseGetCount<M extends AnySupabaseCrudModelSpec>({
   ctx: Readonly<SupabaseCrudContext<M>>;
   where: FiltersByColumn<M["DBRead"]> | undefined;
 }): Promise<number | null> {
+  /* oxlint-disable-next-line avandar/no-double-assertion --
+     The table is named at runtime, so the builder's Postgrest row and filter
+     types cannot be related to AnySupabaseFilterableQuery's any-typed form. */
   let query = ctx.dbClient.from(ctx.tableName).select("*", {
     count: "exact",
     head: true,

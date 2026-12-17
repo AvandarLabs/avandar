@@ -1,12 +1,3 @@
-// @vitest-environment happy-dom
-/**
- * Guards Try again on the agent path: the real adapter, `runDataAgentTurn`,
- * and `askConversationDataAgent`, with the model, the network, and the page
- * read stood in. The same thread twice is a Try again of the latest answer,
- * asked on the same agent with the Try again line. Try again on an earlier
- * answer starts a new agent from the thread's recap. With the agent
- * switched off, today's chat still posts its retry context.
- */
 import { Model } from "@avandar/models";
 import {
   afterEach,
@@ -18,6 +9,16 @@ import {
   vi,
 } from "vitest";
 import { TRY_AGAIN_LINE } from "$/agent/pageContext/buildAgentTurnText";
+// @vitest-environment happy-dom
+/**
+ * Guards Try again on the agent path: the real adapter, `runDataAgentTurn`,
+ * and `askConversationDataAgent`, with the model, the network, and the page
+ * read stood in. The same thread twice is a Try again of the latest answer,
+ * asked on the same agent with the Try again line. Try again on an earlier
+ * answer starts a new agent from the thread's recap. With the agent
+ * switched off, today's chat still posts its retry context.
+ */
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { createChatModelAdapter } from "@/components/ChatPanel/useAvandarChatRuntime/createChatModelAdapter/createChatModelAdapter";
 import type { AgentPageContext } from "$/agent/pageContext/AgentPageContext";
 import type { CreateChatModelAdapterOptions } from "@/components/ChatPanel/useAvandarChatRuntime/createChatModelAdapter/createChatModelAdapter";
@@ -124,25 +125,26 @@ function _createAdapter(): ChatModelAdapter {
   const ref = <T>(current: T) => {
     return { current };
   };
-  // Stub refs and dispatches only partly match, so this needs as unknown as.
-  return createChatModelAdapter({
-    chatGenerationRef: ref(0),
-    lastTurnRef: ref(undefined),
-    pageContextRef: ref(Model.make("ChatPageContext", { app: "dashboards" })),
-    userRef: ref(undefined),
-    workspaceIdRef: ref(workspaceId),
-    workspaceRef: ref({ id: workspaceId, slug: "acme" }),
-    pathnameRef: ref(`/acme/dashboards/edit/${DASHBOARD_ID}`),
-    dashboardEditorStateRef: ref({}),
-    parseSqlRef: ref(vi.fn()),
-    copyRef: ref({ agentUnavailable: "Could not answer." }),
-    dataExplorerDispatch: {},
-    dashboardEditorDispatch: {},
-    chatPanelDispatch: { setPendingClarification: vi.fn() },
-    contextTrayRef: ref([]),
-    sessionKindRef: ref("data"),
-    activeSessionIdRef: ref(undefined),
-  } as unknown as CreateChatModelAdapterOptions);
+  return createChatModelAdapter(
+    createPartialDoubleForTest<CreateChatModelAdapterOptions>({
+      chatGenerationRef: ref(0),
+      lastTurnRef: ref(undefined),
+      pageContextRef: ref(Model.make("ChatPageContext", { app: "dashboards" })),
+      userRef: ref(undefined),
+      workspaceIdRef: ref(workspaceId),
+      workspaceRef: ref({ id: workspaceId, slug: "acme" }),
+      pathnameRef: ref(`/acme/dashboards/edit/${DASHBOARD_ID}`),
+      dashboardEditorStateRef: ref({}),
+      parseSqlRef: ref(vi.fn()),
+      copyRef: ref({ agentUnavailable: "Could not answer." }),
+      dataExplorerDispatch: {},
+      dashboardEditorDispatch: {},
+      chatPanelDispatch: { setPendingClarification: vi.fn() },
+      contextTrayRef: ref([]),
+      sessionKindRef: ref("data"),
+      activeSessionIdRef: ref(undefined),
+    }),
+  );
 }
 
 function _user(text: string): ThreadMessageLike {

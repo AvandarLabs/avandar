@@ -147,7 +147,7 @@
           "error",
           { "moduleDetection": "force" }
         ],
-        "avandar/no-double-assertion": "off",
+        "avandar/no-double-assertion": "error",
         "avandar/prefer-string-union": "error",
         "avandar/test-dom-environment-directive": "error"
       }

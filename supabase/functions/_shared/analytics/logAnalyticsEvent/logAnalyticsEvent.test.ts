@@ -1,5 +1,6 @@
 import { logAnalyticsEvent } from "@sbfn/_shared/analytics/logAnalyticsEvent/logAnalyticsEvent.ts";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest.ts";
 import type { AvaSupabaseClient } from "@sbfn/_shared/supabase.ts";
 
 type FakeClient = {
@@ -32,7 +33,7 @@ function _createFakeClient(
   });
 
   return {
-    client: { from } as unknown as AvaSupabaseClient,
+    client: createPartialDoubleForTest<AvaSupabaseClient>({ from }),
     from,
     insert,
     throwOnError,

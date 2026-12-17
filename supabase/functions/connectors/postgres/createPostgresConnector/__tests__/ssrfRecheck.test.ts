@@ -1,6 +1,7 @@
 import { ConnectorError } from "@sbfn/connectors/Connector.ts";
 import { createPostgresConnector } from "@sbfn/connectors/postgres/createPostgresConnector/createPostgresConnector.ts";
 import { describe, expect, it, vi } from "vitest";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest.ts";
 import type { ConnectorContext } from "@sbfn/connectors/Connector.ts";
 
 describe("createPostgresConnector - SSRF re-check on an already-saved connection", () => {
@@ -22,47 +23,60 @@ describe("createPostgresConnector - SSRF re-check on an already-saved connection
         }
         return { data: null, error: null };
       }),
-      from: vi.fn(() => {
-        const builder = {
-          select: vi.fn(() => {
-            return builder;
-          }),
-          eq: vi.fn(() => {
-            return builder;
-          }),
-          maybeSingle: vi.fn(async () => {
-            return {
-              data: {
-                connection_id: "44444444-4444-4444-4444-444444444444",
-                workspace_id: "33333333-3333-3333-3333-333333333333",
-                host: "127.0.0.1",
-                port: 5432,
-                database_name: "postgres",
-                username: "reader",
-                ssl_mode: "disable",
-                vault_secret_id: "55555555-5555-5555-5555-555555555555",
-              },
-              error: null,
-            };
-          }),
-          update: vi.fn(() => {
-            return builder;
-          }),
-        };
-        return builder;
-      }) as unknown as ConnectorContext["supabaseAdminClient"]["from"],
+      from: createPartialDoubleForTest<
+        ConnectorContext["supabaseAdminClient"]["from"]
+      >(
+        vi.fn(() => {
+          const builder = {
+            select: vi.fn(() => {
+              return builder;
+            }),
+            eq: vi.fn(() => {
+              return builder;
+            }),
+            maybeSingle: vi.fn(async () => {
+              return {
+                data: {
+                  connection_id: "44444444-4444-4444-4444-444444444444",
+                  workspace_id: "33333333-3333-3333-3333-333333333333",
+                  host: "127.0.0.1",
+                  port: 5432,
+                  database_name: "postgres",
+                  username: "reader",
+                  ssl_mode: "disable",
+                  vault_secret_id: "55555555-5555-5555-5555-555555555555",
+                },
+                error: null,
+              };
+            }),
+            update: vi.fn(() => {
+              return builder;
+            }),
+          };
+          return builder;
+        }),
+      ),
     };
     return client;
   }
 
+  type UserClient = ConnectorContext["supabaseClient"];
+  type AdminClient = ConnectorContext["supabaseAdminClient"];
+
   it("classifies listRelations' SSRF rejection instead of leaking an uncaught error", async () => {
     const connector = createPostgresConnector({ connectToPostgres: vi.fn() });
+    /* oxlint-disable-next-line avandar/no-double-assertion --
+       listRelations never reads supabaseClient on this path. undefined does
+       not overlap with the SupabaseClient type, so no single assertion
+       compiles. */
+    const supabaseClient = undefined as unknown as UserClient;
+    const adminClient = _makeSavedLoopbackConnectionAdminClient();
+    const supabaseAdminClient =
+      createPartialDoubleForTest<AdminClient>(adminClient);
     const context: ConnectorContext = {
       workspaceId: "33333333-3333-3333-3333-333333333333",
-      supabaseClient:
-        undefined as unknown as ConnectorContext["supabaseClient"],
-      supabaseAdminClient:
-        _makeSavedLoopbackConnectionAdminClient() as unknown as ConnectorContext["supabaseAdminClient"],
+      supabaseClient,
+      supabaseAdminClient,
     };
 
     try {

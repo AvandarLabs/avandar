@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { ActivePluginsContext } from "@/lib/plugins/PluginHost/ActivePluginsContext";
 import { usePluginVizOptions } from "@/lib/plugins/vizs/usePluginVizOptions/usePluginVizOptions";
 import { renderHook, TestProviders } from "@/test-utils";
@@ -16,7 +17,7 @@ function _makeActivePlugin(options: {
   pluginId: string;
   vizTypes: ReadonlyArray<{ id: string; title: string }>;
 }): ActivePlugin {
-  return {
+  return createPartialDoubleForTest<ActivePlugin>({
     entry: { id: options.pluginId },
     manifestModule: {
       manifest: {
@@ -32,7 +33,7 @@ function _makeActivePlugin(options: {
       },
       icons: {},
     },
-  } as unknown as ActivePlugin;
+  });
 }
 
 function _renderOptions(

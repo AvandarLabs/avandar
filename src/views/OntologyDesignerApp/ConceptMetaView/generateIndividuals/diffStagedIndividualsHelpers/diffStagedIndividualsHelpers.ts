@@ -39,6 +39,9 @@ export type IndividualUpsertRow = {
 export function makeBulkInsertRowsFromUpsertRows(
   rows: readonly IndividualUpsertRow[],
 ): ReadonlyArray<Individual.T<"DBInsert">> {
+  /* oxlint-disable-next-line avandar/no-double-assertion --
+     The generated `individuals` insert type requires `status_id`, which sync
+     omits on purpose, so TS cannot prove these rows are `DBInsert` rows. */
   return rows as unknown as ReadonlyArray<Individual.T<"DBInsert">>;
 }
 

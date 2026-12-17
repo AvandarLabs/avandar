@@ -6,7 +6,7 @@ import type { ESLint } from "eslint";
 const LinterInstance: Linter = new Linter();
 const config: Linter.Config[] = [
   {
-    plugins: { avandar: plugin as unknown as ESLint.Plugin },
+    plugins: { avandar: plugin as ESLint.Plugin },
     languageOptions: { parserOptions: { ecmaFeatures: { jsx: true } } },
     rules: { "avandar/identifier-names": "error" as const },
   },

@@ -98,7 +98,7 @@ function _createDesktopAuthSubscriptionFactory(): (
     listeners.add(callback);
     return {
       id: `desktop-${Date.now()}`,
-      callback: callback as unknown as Subscription["callback"],
+      callback,
       unsubscribe: () => {
         listeners.delete(callback);
       },

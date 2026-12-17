@@ -11,7 +11,7 @@ const Tester: RuleTester = new RuleTester({
 });
 // The compatibility adapter retains Oxlint's type, including its context API.
 // These behavioral tests verify the converted plugin at ESLint's boundary.
-const eslintPlugin = plugin as unknown as ESLint.Plugin;
+const eslintPlugin = plugin as ESLint.Plugin;
 
 Tester.run(
   "function-body-line-comments",

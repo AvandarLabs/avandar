@@ -28,7 +28,7 @@ export function transformAvaPageProps<
   const config = makeTraversalConfigFromAvaPageData(data);
   // Puck's overload accepts only its default root type and requires a root
   // transform. Serialized input carries the supplied root and component IDs.
-  const transform = transformProps as unknown as (
+  const transform = transformProps as (
     input: Data<Components, Root>,
     mapping: PropTransforms<Components, Root>,
     config: Config,

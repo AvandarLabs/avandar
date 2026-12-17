@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { INITIAL_NUX_STATE } from "@/components/Nux/NuxStateManager/initialNuxState";
 import { NuxStateManager } from "@/components/Nux/NuxStateManager/NuxStateManager";
 import { NuxTooltip } from "@/components/Nux/NuxTour/NuxTooltip/NuxTooltip";
@@ -9,6 +10,23 @@ import type { NuxJoyrideStepData } from "@/components/Nux/NuxTour/makeJoyrideSte
 import type { ReactNode } from "react";
 import type { TooltipRenderProps } from "react-joyride";
 
+/** A Joyride button's props, named by its label. */
+function _buttonProps({
+  label,
+  onClick = vi.fn(),
+}: {
+  label: string;
+  onClick?: TooltipRenderProps["primaryProps"]["onClick"];
+}): TooltipRenderProps["primaryProps"] {
+  return {
+    "aria-label": label,
+    "data-action": label.toLowerCase(),
+    onClick,
+    role: "button",
+    title: label,
+  };
+}
+
 function _tooltipProps({
   data,
   overrides = {},
@@ -16,7 +34,7 @@ function _tooltipProps({
   data: NuxJoyrideStepData | undefined;
   overrides?: Partial<TooltipRenderProps>;
 }): TooltipRenderProps {
-  return {
+  return createPartialDoubleForTest<TooltipRenderProps>({
     index: 0,
     size: 3,
     isLastStep: false,
@@ -29,7 +47,7 @@ function _tooltipProps({
     tooltipProps: {},
     controls: {},
     ...overrides,
-  } as unknown as TooltipRenderProps;
+  });
 }
 
 function _renderTooltip({
@@ -99,10 +117,7 @@ describe("NuxTooltip", () => {
       overrides: {
         index: 2,
         isLastStep: true,
-        primaryProps: {
-          "aria-label": "Done",
-          onClick: vi.fn(),
-        } as unknown as TooltipRenderProps["primaryProps"],
+        primaryProps: _buttonProps({ label: "Done" }),
       },
     });
     expect(screen.getByRole("button", { name: "Done" })).toBeEnabled();
@@ -148,10 +163,7 @@ describe("NuxTooltip", () => {
     _renderTooltip({
       data: undefined,
       overrides: {
-        closeProps: {
-          "aria-label": "Close",
-          onClick: joyrideClose,
-        } as unknown as TooltipRenderProps["closeProps"],
+        closeProps: _buttonProps({ label: "Close", onClick: joyrideClose }),
       },
       extra: <MilestoneProbe />,
     });

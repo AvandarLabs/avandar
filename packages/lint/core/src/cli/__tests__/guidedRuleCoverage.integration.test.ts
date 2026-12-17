@@ -45,6 +45,7 @@ const TYPESCRIPT_CAPABILITIES: readonly GuidedCapability[] = [
     "avandar/name-large-inline-object-type",
   ],
   ["avlint-ts-025", "explicit-any", "typescript/no-explicit-any"],
+  ["avlint-ts-026", "double-assertions", "avandar/no-double-assertion"],
   [
     "avlint-ts-030",
     "missing-boundary-return-types",
@@ -160,6 +161,7 @@ it("keeps generic guided rules in fallback and TS/JS rules not applicable for Py
   [
     "avlint-ts-020",
     "avlint-ts-022",
+    "avlint-ts-026",
     "avlint-ts-027",
     "avlint-ts-033",
     "avlint-ts-041",

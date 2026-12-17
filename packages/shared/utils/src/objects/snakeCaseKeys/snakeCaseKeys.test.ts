@@ -112,9 +112,7 @@ describe("snakeCaseKeys", () => {
       f_arr: [1, 2],
       g_date: input.gDate,
     });
-    expect((result as unknown as { c_nested: typeof nested }).c_nested).toBe(
-      nested,
-    );
+    expect(result.c_nested).toBe(nested);
   });
 
   it("does not traverse into Map or Set values when deep is false", () => {
@@ -125,12 +123,8 @@ describe("snakeCaseKeys", () => {
     const result = snakeCaseKeys(input);
 
     expect(result).toEqual({ m_key: map, s_key: set });
-    const remapped = result as unknown as {
-      m_key: typeof map;
-      s_key: typeof set;
-    };
-    expect(remapped.m_key).toBe(map);
-    expect(remapped.s_key).toBe(set);
+    expect(result.m_key).toBe(map);
+    expect(result.s_key).toBe(set);
   });
 
   it("uses the last value when two keys collide after snake_case", () => {

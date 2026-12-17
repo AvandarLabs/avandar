@@ -1,6 +1,7 @@
 import { createUserFootprintFixture } from "@ava-cli/UserCli/UserDeleteCli/__tests__/UserFootprint.fixtures";
 import { UserDeletion } from "@ava-cli/UserCli/UserDeleteCli/UserDeletion/UserDeletion";
 import { describe, expect, it } from "vitest";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import type { AvaSupabaseDBClient } from "$/types/AvaSupabaseDbClient.types";
 import type { UserDeletionStep } from "@ava-cli/UserCli/UserDeleteCli/UserDeletion/UserDeletion";
 
@@ -28,9 +29,7 @@ function _createRecordingDelete(
 
 /** A client that records each row delete and auth user delete it runs. */
 function _createRecordingClient(calls: string[]): AvaSupabaseDBClient {
-  // A fake of only the calls the account steps make. SupabaseClient is far
-  // too large to implement in a test, so this one cast is unavoidable.
-  return {
+  return createPartialDoubleForTest<AvaSupabaseDBClient>({
     from: (table: string) => {
       return {
         delete: () => {
@@ -49,7 +48,7 @@ function _createRecordingClient(calls: string[]): AvaSupabaseDBClient {
         },
       },
     },
-  } as unknown as AvaSupabaseDBClient;
+  });
 }
 
 function _createStep(

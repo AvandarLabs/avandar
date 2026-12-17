@@ -26,8 +26,7 @@ vi.mock(
 );
 
 if (!("PointerEvent" in window)) {
-  (window as unknown as { PointerEvent: typeof MouseEvent }).PointerEvent =
-    MouseEvent;
+  Object.assign(window, { PointerEvent: MouseEvent });
 }
 
 const REGION: PdfRegion = {

@@ -18,7 +18,7 @@ type IResendClient = {
 const limiterId = process.env.BOTTLENECK_ID || "resend-rate-limit";
 
 // Reuse singletons across hot reloads and serverless invocations
-const g = globalThis as unknown as {
+const g = globalThis as {
   __resendRateLimiter?: Ratelimit;
 };
 

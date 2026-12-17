@@ -170,6 +170,10 @@ describe("ClarificationAuditEntryClient", () => {
   });
 
   it("rejects invalid rows read from IndexedDB", async () => {
+    /* oxlint-disable-next-line avandar/no-double-assertion --
+       the test writes a row whose outcome is outside the
+       ClarificationAuditEntry union on purpose, to prove the IndexedDB read
+       schema rejects it */
     await AvaDexie.DB.ClarificationAuditEntry.put({
       ..._createEntry(),
       outcome: "invalid",

@@ -16,7 +16,7 @@ describe("bucketFiltersByColumn", () => {
 
   it("drops tuples with incorrect value types", () => {
     const result = bucketFiltersByColumn({
-      eq: [["status", ["should", "be", "string"] as unknown as string]],
+      eq: [["status", ["should", "be", "string"]]],
     });
 
     expect(result).toEqual({ status: {} });

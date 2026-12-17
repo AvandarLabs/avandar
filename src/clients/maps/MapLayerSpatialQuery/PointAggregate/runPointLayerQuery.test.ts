@@ -22,11 +22,11 @@ function _makeQueryResult(
   rows: readonly UnknownRow[],
 ): QueryResult.T<UnknownRow> {
   return {
-    id: "result",
+    id: "99999999-9999-4999-8999-999999999999" as QueryResult.Id,
     columns: [],
     data: [...rows],
     numRows: rows.length,
-  } as unknown as QueryResult.T<UnknownRow>;
+  };
 }
 
 /**

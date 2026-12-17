@@ -1,6 +1,7 @@
 import { Model } from "@avandar/models";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { cleanup, fireEvent, render, screen } from "@/test-utils";
 import { ConfirmDataSlotsSummary } from "@/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginInstallWizard/ConfirmDataSlotsSummary";
 import { PluginInstallWizard } from "@/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginInstallWizard/PluginInstallWizard";
@@ -219,7 +220,7 @@ function _makeSlot(isRequired: boolean): Record<string, unknown> {
 function _makeManifestModule(
   dataSlots: Record<string, unknown>,
 ): PluginManifestModule {
-  return {
+  return createPartialDoubleForTest<PluginManifestModule>({
     manifest: {
       id: "avandar.epidemiology",
       name: "%name%",
@@ -245,7 +246,7 @@ function _makeManifestModule(
       },
     },
     icons: {},
-  } as unknown as PluginManifestModule;
+  });
 }
 
 function QueryWrapper({ children }: { children: ReactNode }): JSX.Element {

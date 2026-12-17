@@ -54,6 +54,9 @@ export const fields = [
   },
 ];
 /** Approved fictional case fixture datasets. */
+/* oxlint-disable-next-line avandar/no-double-assertion --
+   The fixture rows carry only id and name, which TypeScript cannot prove
+   match the full Dataset shape of the picker prop. */
 export const datasets = [
   { id: "cases", name: casesSource },
   { id: "visits", name: visitsSource },
@@ -61,6 +64,9 @@ export const datasets = [
   ComponentProps<typeof CaseTypeAttributesList>["datasets"]
 >;
 /** Approved fictional case fixture attributes. */
+/* oxlint-disable-next-line avandar/no-double-assertion --
+   The fixture attributes carry only the fields the picker reads, which
+   TypeScript cannot prove match the full attribute shape of the picker prop. */
 export const attributes = fields.map((field, index) => {
   return {
     id: `field-${index}`,

@@ -11,7 +11,7 @@ function _makeDataset(): DatasetModel["Read"] {
     __type: "Dataset",
     id: datasetId,
     name: "users",
-  } as unknown as DatasetModel["Read"];
+  } as DatasetModel["Read"];
 }
 
 function _column({
@@ -28,7 +28,7 @@ function _column({
     originalName: name,
     dataType,
     columnIdx: 0,
-  } as unknown as DatasetColumnRead;
+  } as DatasetColumnRead;
 }
 
 const datasets = [

@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import {
   createAgentConversation,
   createConversationAgentHost,
@@ -83,7 +84,7 @@ afterEach(() => {
 describe("createAgentConversation", () => {
   it("gives the agent a host that reads the conversation it returns", async () => {
     let agentHost: DataAgentHost | undefined;
-    const dataAgent = { ask: vi.fn() } as unknown as DataAgent;
+    const dataAgent = createPartialDoubleForTest<DataAgent>({ ask: vi.fn() });
     const datasets = [{ id: "dataset-1", name: "cases.csv", columns: [] }];
 
     const conversation = createAgentConversation({
@@ -118,7 +119,7 @@ describe("createAgentConversation", () => {
       datasets: [],
       createDataAgent: (host) => {
         agentHost = host;
-        return { ask: vi.fn() } as unknown as DataAgent;
+        return createPartialDoubleForTest<DataAgent>({ ask: vi.fn() });
       },
     });
 
@@ -173,15 +174,18 @@ describe("createConversationAgentHost question cards", () => {
   });
 
   it("numbers a card after two card answers as the third", async () => {
-    const turn = makeAgentTurn("dashboard", {
-      apiMessages: [
-        { role: "user", content: "show me deaths in georgia" },
-        { role: "assistant", content: "Which Georgia?" },
-        { role: "user", content: "[Clarification answer: The US state]" },
-        { role: "assistant", content: "Which year?" },
-        { role: "user", content: "[Clarification answer: 2022]" },
-      ],
-    } as unknown as Partial<DataAgentTurnOptions>);
+    const turn = makeAgentTurn(
+      "dashboard",
+      createPartialDoubleForTest<Partial<DataAgentTurnOptions>>({
+        apiMessages: [
+          { role: "user", content: "show me deaths in georgia" },
+          { role: "assistant", content: "Which Georgia?" },
+          { role: "user", content: "[Clarification answer: The US state]" },
+          { role: "assistant", content: "Which year?" },
+          { role: "user", content: "[Clarification answer: 2022]" },
+        ],
+      }),
+    );
 
     await createConversationAgentHost(makeAgentState(turn)).askUser(CHOICE);
 

@@ -3,6 +3,7 @@ import { vi } from "vitest";
 import { uuid } from "$/lib/uuid";
 import { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 import { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
 import type { Workspace } from "$/models/Workspace/Workspace";
@@ -80,9 +81,9 @@ export function createTestClusterMapRef(
   const getClusterExpansionZoom = vi.fn().mockResolvedValue(14);
   const easeTo = vi.fn();
   const source = { getClusterLeaves, getClusterExpansionZoom };
-  const map = {
+  const map = createPartialDoubleForTest<MapLibreMap>({
     getSource: vi.fn().mockReturnValue(source),
     easeTo,
-  } as unknown as MapLibreMap;
+  });
   return { mapRef: { current: map }, getClusterExpansionZoom, easeTo };
 }

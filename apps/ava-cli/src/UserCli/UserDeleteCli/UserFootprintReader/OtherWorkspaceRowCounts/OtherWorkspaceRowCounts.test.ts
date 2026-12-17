@@ -5,6 +5,7 @@
  */
 import { OtherWorkspaceRowCounts } from "@ava-cli/UserCli/UserDeleteCli/UserFootprintReader/OtherWorkspaceRowCounts/OtherWorkspaceRowCounts";
 import { describe, expect, it } from "vitest";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import type { AvaSupabaseDBClient } from "$/types/AvaSupabaseDbClient.types";
 import type { CascadedRowKind } from "@ava-cli/UserCli/UserDeleteCli/UserFootprint/UserFootprint.types";
 
@@ -52,14 +53,11 @@ function _createFakeCountQuery(rows: readonly FakeRow[]) {
 function _createFakeClient(
   tables: Readonly<Record<string, readonly FakeRow[]>>,
 ): AvaSupabaseDBClient {
-  // A fake of only the head counts OtherWorkspaceRowCounts sends.
-  // SupabaseClient is far too large to implement in a test, so this one cast
-  // is unavoidable.
-  return {
+  return createPartialDoubleForTest<AvaSupabaseDBClient>({
     from: (table: string) => {
       return _createFakeCountQuery(tables[table] ?? []);
     },
-  } as unknown as AvaSupabaseDBClient;
+  });
 }
 
 describe("OtherWorkspaceRowCounts.readCascadedRowCounts", () => {
