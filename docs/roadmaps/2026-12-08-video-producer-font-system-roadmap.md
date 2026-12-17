@@ -19,7 +19,7 @@ All paths below are relative to `apps/ava-video-producer` unless they start with
 | M6 | Preflight runs once per command, slow presets profiled | `AVA-789`, review finding 6 | M3, M4 | M5, M10, M11 | Done |
 | M7 | Stock fit diagnostics | `AVA-786`, `AVA-787`, `AVA-788` | None | M8, M10, M11 | Done |
 | M8 | Preset layouts that overrun or do not fit the Studio themes | `AVA-792`, `AVA-793` | None | M7, M10, M11 | Done |
-| M9 | Classic and curated split stays inside the text primitives | `AVA-784` | M5, M8 | M10, M11 | Pending |
+| M9 | Classic and curated split stays inside the text primitives | `AVA-784` | M5, M8 | M10, M11 | Done |
 | M10 | Producer suite passes in one parallel run and runs in CI | `AVA-790` | None | All except M12 | Done (CI proof at the final push) |
 | M11 | Studio themes state only what differs from Classic | Review finding 7 | None | All except M12 | Done |
 | M12 | Retire the conversion gate script | Owner decision | M1 to M11 | None | Pending |
