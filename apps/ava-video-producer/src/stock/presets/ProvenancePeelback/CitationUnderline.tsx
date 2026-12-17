@@ -13,6 +13,8 @@ type Props = {
   accent: string;
 };
 function _getFirstLineWidth(fitted: StockTextLayout): number {
+  /* oxlint-disable-next-line video-theme/no-preset-profile-branches --
+     The Classic underline is as long as the frozen width estimate. */
   if (fitted.profile === "classic") {
     return Math.min(
       fitted.slot.width,

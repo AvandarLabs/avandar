@@ -13,6 +13,8 @@ import {
   findLinkedAtomicFontPaths,
   setCompositeFieldOnRolesInDraft,
 } from "../proposedFitFixes/proposedFitFixDraftHelpers";
+import { ReplacementFonts } from "../ReplacementFonts/ReplacementFonts";
+import type { VideoFontId } from "../../../videoTheme/videoFontRegistry/VideoFonts";
 import type {
   VideoThemeIssue,
   VideoThemeLibrary,
@@ -30,12 +32,6 @@ export type CapabilityDiagnostic = Readonly<{
   howToFix: string;
 }>;
 
-const MEASURED_FONT_REPLACEMENTS = ["figtreeStudio", "inter", "arial"] as const;
-const MEASURED_MONO_REPLACEMENTS = [
-  "courier",
-  "jetbrainsMono",
-  "figtreeStudio",
-] as const;
 const SUPPORTED_WEIGHT_REPLACEMENTS = [
   { key: "regular", label: "400 (Regular)", ref: "$atomic.fontWeight.regular" },
   {
@@ -128,12 +124,8 @@ export function findLinkedCapabilityIssueForRow(
     : undefined;
 }
 
-type MeasuredFontId =
-  | (typeof MEASURED_FONT_REPLACEMENTS)[number]
-  | (typeof MEASURED_MONO_REPLACEMENTS)[number];
-
 type FontCandidateOptions = Readonly<{
-  fontId: MeasuredFontId;
+  fontId: VideoFontId;
   draft: ThemeDraft;
   scope: ThemeEditScope;
   merged: Readonly<Record<string, unknown>>;
@@ -211,8 +203,8 @@ function _buildFontCapabilityCandidates(
       return /mono|code/i.test(path);
     });
   const replacements = isMono
-    ? MEASURED_MONO_REPLACEMENTS
-    : MEASURED_FONT_REPLACEMENTS;
+    ? ReplacementFonts.measuredMono
+    : ReplacementFonts.measured;
   return replacements.flatMap((fontId) => {
     return _makeFontCandidate({
       fontId,

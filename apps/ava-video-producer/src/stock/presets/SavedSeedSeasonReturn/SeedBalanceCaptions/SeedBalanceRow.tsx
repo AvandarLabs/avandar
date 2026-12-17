@@ -1,12 +1,12 @@
 import { SeedCaptionGroup } from "../SeedCaptionGroup";
+import type { SlotWitness } from "../../../textFit/measureSlotForPaint";
 import type { TextFitHint } from "../../../textFit/textFit.types";
-import type { SeedCaptionWitness } from "../SeedCaption";
 import type { ReactNode } from "react";
 
 type Props = {
   name: string;
   nameFit: TextFitHint;
-  witnesses: readonly SeedCaptionWitness[];
+  witnesses: readonly SlotWitness[];
   x: number;
   quantity: string;
   quantityFit: TextFitHint;

@@ -1,12 +1,12 @@
 import { MeasuredSvgText } from "../../graphics-common/MeasuredSvgText";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import type { TextFitHint } from "../../textFit/textFit.types";
+import type { MeasuredSvgTextFit } from "../../graphics-common/MeasuredSvgText";
 import type { RowTextPlacement } from "./CellNormalizationShared/CellNormalizationShared.types";
 import type { ReactNode } from "react";
 
 type Props = {
   value: string;
-  fit: TextFitHint;
+  fit: MeasuredSvgTextFit;
   offset: RowTextPlacement["offset"];
   x: number;
   y: number;
@@ -30,7 +30,10 @@ function _valuePresentation({
       })
     : value;
 }
-function _getLiteralFit(fit: TextFitHint, hasRoughBox: boolean): TextFitHint {
+function _getLiteralFit(
+  fit: MeasuredSvgTextFit,
+  hasRoughBox: boolean,
+): MeasuredSvgTextFit {
   return {
     ...fit,
     unsupportedGeometry: hasRoughBox ? "rough-box" : fit.unsupportedGeometry,

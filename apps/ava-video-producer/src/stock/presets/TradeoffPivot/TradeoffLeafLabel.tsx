@@ -1,6 +1,5 @@
 import { VIDEO_FONT_REGISTRY } from "../../../videoTheme/videoFontRegistry/VideoFonts";
-import { ClassicFitText } from "../../primitives/FitText/ClassicFitText";
-import { GenericFitText } from "../../primitives/FitText/GenericFitText";
+import { PaintedFitText } from "../../primitives/FitText/PaintedFitText/PaintedFitText";
 import { getStockTextPaint } from "../../primitives/stockTextSlots";
 import { measureSlotForPaint } from "../../textFit/measureSlotForPaint";
 import { getWrappedSlotFromHint } from "../../textFit/textFitSlotHelpers";
@@ -68,6 +67,8 @@ function _getUnsafeTravelField(
   slot: ReturnType<typeof getWrappedSlotFromHint>,
   pose: Readonly<TradeoffLeafPose>,
 ): string | undefined {
+  /* oxlint-disable-next-line video-theme/no-preset-profile-branches --
+     Classic never checked a label along its travel. */
   if (VIDEO_FONT_REGISTRY[slot.role.fontId].source !== "curated") {
     return undefined;
   }
@@ -127,16 +128,5 @@ export function TradeoffLeafLabel({
     return _reportUnsafeTravel(slot, travelField, collector);
   }
   const fitted = measureSlotForPaint({ collector, slot });
-  if (!fitted) {
-    return null;
-  }
-  return fitted.profile === "classic" ? (
-    <ClassicFitText fitted={fitted} color={color ?? role.color} />
-  ) : (
-    <GenericFitText
-      fitted={fitted}
-      color={color ?? role.color}
-      slotId={slotId}
-    />
-  );
+  return <PaintedFitText fitted={fitted} color={color} />;
 }

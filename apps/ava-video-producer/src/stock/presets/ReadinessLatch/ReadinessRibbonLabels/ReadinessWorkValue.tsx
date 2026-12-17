@@ -1,4 +1,4 @@
-import { GenericText } from "../../../graphics-common/GenericText";
+import { PaintedSvgText } from "../../../graphics-common/PaintedSvgText/PaintedSvgText";
 import {
   getStockRawSlot,
   STOCK_TEXT_CANVAS,
@@ -40,21 +40,9 @@ export function ReadinessWorkValue({
   });
   const role = { ...slot.role, fontWeight: theme.atomic.fontWeight.regular };
   const fitted = measureSlotForPaint({ collector, slot: { ...slot, role } });
-  if (!fitted || fitted.profile === "classic") {
-    return fitted ? <text {...value}>{workUnits}</text> : null;
-  }
   return (
-    <GenericText
-      x={value.x}
-      y={value.y}
-      fill={value.fill}
-      anchor="start"
-      role={role}
-      style={fitted.style}
-      run={fitted.layout.lines[0]?.run}
-      slotId={slot.slotId}
-    >
-      {slot.text}
-    </GenericText>
+    <PaintedSvgText fitted={fitted} fill={value.fill}>
+      <text {...value}>{workUnits}</text>
+    </PaintedSvgText>
   );
 }

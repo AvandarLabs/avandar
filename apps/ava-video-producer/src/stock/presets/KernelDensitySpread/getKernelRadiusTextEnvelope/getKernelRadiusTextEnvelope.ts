@@ -161,6 +161,9 @@ export function withKernelRadiusEnvelope(
     sizePx: slot.fontSize,
     defaultLineHeight: 1.3,
   });
+  /* oxlint-disable-next-line video-theme/no-preset-profile-branches --
+     The widest radius texts are picked by exact glyph widths. Classic has none
+     and checks only the value on screen. */
   if (!style.ok || style.value.profile === "classic") {
     return slot;
   }

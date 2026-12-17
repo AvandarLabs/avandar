@@ -174,7 +174,6 @@ function _assertMeasuredSpans(
   const firstBaseline = layout.layout.lines[0]!.baseline;
   const expected = layout.layout.lines.flatMap((line) => {
     const presentation = getTextPresentationFromRun({ style, run: line.run });
-    assert.ok(presentation.profile === "generic");
     const anchorOffset =
       slot.anchor === "middle"
         ? line.run.advance / 2

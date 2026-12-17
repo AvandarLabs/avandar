@@ -32,7 +32,6 @@ function _sample(style: TextStyle, text: string): OracleSample {
   const result = getTextRunFromText({ style, text });
   assert.ok(result.ok, JSON.stringify(result));
   const presentation = getTextPresentationFromRun({ style, run: result.value });
-  assert.ok(presentation.profile === "generic");
   return {
     text: result.value.text,
     advance: result.value.advance,

@@ -78,6 +78,9 @@ export function ForkLabel({
     name: "DecisionFork",
     props: {},
   });
+  /* oxlint-disable-next-line video-theme/no-preset-profile-branches --
+     Classic wraps with its own conservative widths and draws one Text per
+     line, so each profile has its own label component. */
   if (VIDEO_FONT_REGISTRY[roleStyle.fontId].source === "curated") {
     return (
       <MeasuredForkLabel

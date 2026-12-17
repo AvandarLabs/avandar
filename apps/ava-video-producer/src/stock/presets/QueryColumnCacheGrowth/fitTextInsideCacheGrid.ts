@@ -1,4 +1,3 @@
-import { VIDEO_FONT_REGISTRY } from "../../../videoTheme/videoFontRegistry/VideoFonts";
 import { getIntersectedStockBounds } from "../../primitives/getIntersectedStockBounds";
 import { STOCK_TEXT_CANVAS } from "../../primitives/stockTextSlots";
 import { withContainer } from "../../textFit/textFitSlotHelpers";
@@ -10,7 +9,7 @@ export function fitTextInsideCacheGrid<Slot extends TextSlot>(
   slot: Slot,
   table: TextFitContainer | undefined,
 ): Slot {
-  if (!table || VIDEO_FONT_REGISTRY[slot.role.fontId].source !== "curated") {
+  if (!table) {
     return slot;
   }
   const enclosed = withContainer({ slot, container: table });

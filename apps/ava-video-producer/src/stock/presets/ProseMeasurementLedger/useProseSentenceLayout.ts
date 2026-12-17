@@ -51,6 +51,8 @@ export function useProseSentenceLayout(
     return undefined;
   }
   const glyphs =
+    /* oxlint-disable-next-line video-theme/no-preset-profile-branches --
+       Classic places each character at a conservative width. */
     measured.profile === "generic"
       ? getSentenceGlyphsFromMeasuredLayout({
           layout: measured.layout,

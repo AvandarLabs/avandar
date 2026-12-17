@@ -1,6 +1,5 @@
-import { GenericLiteralDataText } from "../../primitives/LiteralDataText/GenericLiteralDataText";
 import { getLiteralDataTextSlot } from "../../primitives/LiteralDataText/getLiteralDataTextSlot";
-import { LiteralDataText } from "../../primitives/LiteralDataText/LiteralDataText";
+import { PaintedLiteralDataText } from "../../primitives/LiteralDataText/PaintedLiteralDataText/PaintedLiteralDataText";
 import { measureSlotForPaint } from "../../textFit/measureSlotForPaint";
 import { useTextFitCollector } from "../../textFit/useTextFitCollector";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
@@ -25,7 +24,6 @@ export function PointId({
 }: Readonly<Props>): ReactNode {
   const theme = GraphicThemeHooks.useGraphicTheme();
   const collector = useTextFitCollector();
-  const { color } = GraphicThemeHooks.useGraphicTokens();
   const slot = getLiteralDataTextSlot({
     theme,
     item: "map-cluster-unfold",
@@ -39,19 +37,5 @@ export function PointId({
     unsupportedGeometry,
   });
   const measured = measureSlotForPaint({ collector, slot });
-  if (!measured) {
-    return null;
-  }
-  return measured.profile === "classic" ? (
-    <LiteralDataText {...{ value, x, y }} />
-  ) : (
-    <GenericLiteralDataText
-      {...{ value, x, y }}
-      highlight={color.highlight}
-      role={slot.role}
-      style={{ ...measured.style, textTransform: "none" }}
-      run={measured.layout.lines[0]?.run}
-      slotId={slot.slotId}
-    />
-  );
+  return <PaintedLiteralDataText fitted={measured} />;
 }

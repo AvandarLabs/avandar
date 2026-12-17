@@ -1,4 +1,3 @@
-import { VIDEO_FONT_REGISTRY } from "../../../videoTheme/videoFontRegistry/VideoFonts";
 import { FitText } from "../../primitives/FitText/FitText";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { BatchFrameShared } from "./BatchFrame/BatchFrameShared/BatchFrameShared";
@@ -26,13 +25,10 @@ function useBatchTitleFit({
   const scales = GraphicThemeHooks.useGraphicShapeScales();
   const motion = GraphicThemeHooks.useGraphicMotion();
   const { WIDTH: width, HEIGHT: height, getSealDashOffset } = BatchFrameShared;
-  const isCurated =
-    VIDEO_FONT_REGISTRY[tokens.text.graphic.data.fontId].source === "curated";
   const offset = getSealDashOffset({ width, completeAt, frame, motion });
   // The lid path spends its first 20 units crossing the left edge.
   const coversTop = offset < width + 20;
-  const stroke =
-    isCurated && coversTop ? scales.stroke(tokens.stroke.default) / 2 : 0;
+  const stroke = coversTop ? scales.stroke(tokens.stroke.default) / 2 : 0;
   return {
     slotId: `batches.${batchIndex}.label`,
     fieldPath: ["batches", batchIndex, "label"],

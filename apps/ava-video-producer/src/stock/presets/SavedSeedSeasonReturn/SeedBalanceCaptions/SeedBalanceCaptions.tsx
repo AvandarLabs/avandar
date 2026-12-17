@@ -1,8 +1,8 @@
 import { getSeedBalanceCaptionsLayout } from "./getSeedBalanceCaptionsLayout";
 import { SeedBalanceRow } from "./SeedBalanceRow";
+import type { SlotWitness } from "../../../textFit/measureSlotForPaint";
 import type { getSeedSceneFromFrame } from "../getSeedSceneFromFrame";
 import type { Input } from "../SavedSeedSeasonReturn.schema.ts";
-import type { SeedCaptionWitness } from "../SeedCaption";
 import type { ReactNode } from "react";
 
 type Props = {
@@ -22,9 +22,7 @@ function _getQuantityStates(
   ];
 }
 
-function _getBalanceNames(
-  input: Input,
-): ReadonlyArray<readonly SeedCaptionWitness[]> {
+function _getBalanceNames(input: Input): ReadonlyArray<readonly SlotWitness[]> {
   const { balanceLabels, crop } = input;
   const captions = [
     [

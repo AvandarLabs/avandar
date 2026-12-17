@@ -1,6 +1,5 @@
 import { VIDEO_FONT_REGISTRY } from "../../../videoTheme/videoFontRegistry/VideoFonts";
-import { ClassicFitText } from "../../primitives/FitText/ClassicFitText";
-import { GenericFitText } from "../../primitives/FitText/GenericFitText";
+import { PaintedFitText } from "../../primitives/FitText/PaintedFitText/PaintedFitText";
 import { getTextFitInsideOwnBounds } from "../../textFit/getTextFitInsideOwnBounds";
 import { measureSlotForPaint } from "../../textFit/measureSlotForPaint";
 import { getWrappedSlotFromHint } from "../../textFit/textFitSlotHelpers";
@@ -42,6 +41,9 @@ function _getLegendSlot(
   });
   // Attribute a failing hidden state to its own editable field.
   const alternateFails =
+    /* oxlint-disable-next-line video-theme/no-preset-profile-branches --
+       When a value fails, Classic names the field on screen, never the hidden
+       one. */
     VIDEO_FONT_REGISTRY[role.fontId].source === "curated" &&
     !getTextFitInsideOwnBounds({ ...slot, ...alternate }).ok;
   return {
@@ -59,12 +61,5 @@ export function PopulationLegendValue(props: Readonly<Props>): ReactNode {
   const collector = useTextFitCollector();
   const slot = _getLegendSlot(props, role);
   const fitted = measureSlotForPaint({ collector, slot });
-  if (!fitted) {
-    return null;
-  }
-  return fitted.profile === "classic" ? (
-    <ClassicFitText fitted={fitted} color={role.color} />
-  ) : (
-    <GenericFitText fitted={fitted} color={role.color} slotId={slot.slotId} />
-  );
+  return <PaintedFitText fitted={fitted} />;
 }

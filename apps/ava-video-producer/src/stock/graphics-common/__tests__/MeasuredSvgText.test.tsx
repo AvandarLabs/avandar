@@ -9,7 +9,7 @@ import type { ComponentProps, ReactElement, ReactNode, SVGProps } from "react";
 
 type PainterProps = Omit<
   ComponentProps<typeof MeasuredSvgText>,
-  "children" | "role"
+  "children" | "role" | "fit"
 >;
 type NativeText = ComponentProps<typeof MeasuredSvgText>["children"];
 

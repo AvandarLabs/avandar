@@ -1,4 +1,3 @@
-import { VIDEO_FONT_REGISTRY } from "../../../videoTheme/videoFontRegistry/VideoFonts";
 import { FitText } from "../../primitives/FitText/FitText";
 import { getIntersectedStockBounds } from "../../primitives/getIntersectedStockBounds";
 import { STOCK_TEXT_CANVAS } from "../../primitives/stockTextSlots";
@@ -44,23 +43,20 @@ export function PocketFitText({
   const role = GraphicThemeHooks.useGraphicTokens().text.graphic.data;
   const slotId = fieldPath.join(".");
   const hint = { slotId, fieldPath };
-  const fitBounds =
-    VIDEO_FONT_REGISTRY[role.fontId].source === "curated"
-      ? _getEnclosedBounds(
-          {
-            ...label,
-            fontSize,
-            role,
-            item: "pocket-inference",
-            tokenPath: "text.graphic.data",
-            breakLongWords: true,
-            normalizeWhitespace: true,
-            hint,
-          },
-          containers,
-          bounds,
-        )
-      : undefined;
+  const fitBounds = _getEnclosedBounds(
+    {
+      ...label,
+      fontSize,
+      role,
+      item: "pocket-inference",
+      tokenPath: "text.graphic.data",
+      breakLongWords: true,
+      normalizeWhitespace: true,
+      hint,
+    },
+    containers,
+    bounds,
+  );
   return (
     <FitText
       {...label}

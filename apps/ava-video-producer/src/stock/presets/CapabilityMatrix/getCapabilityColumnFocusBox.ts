@@ -28,6 +28,8 @@ export function getCapabilityColumnFocusBox({
   radius,
   dataFontId,
 }: Readonly<Options>): StockTextRectangle & { rx: number } {
+  /* oxlint-disable-next-line video-theme/no-preset-profile-branches --
+     Curated column titles reach above the Classic frame's top edge. */
   const isCurated = VIDEO_FONT_REGISTRY[dataFontId].source === "curated";
   const top = isCurated ? FOCUS_TOP.curated : FOCUS_TOP.legacy;
   const bottom = FOCUS_TOP.legacy + tableHeight + 82;

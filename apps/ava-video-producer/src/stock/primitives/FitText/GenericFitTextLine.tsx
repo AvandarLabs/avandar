@@ -23,20 +23,18 @@ export function GenericFitTextLine({
       : slot.anchor === "end"
         ? line.run.advance
         : 0;
-  return presentation.profile === "generic"
-    ? presentation.spans.map((span, index) => {
-        return (
-          <tspan
-            key={`${span.start}:${index}`}
-            x={slot.x - anchorOffset + span.x}
-            y={slot.y + line.baseline - firstBaseline + span.y}
-            fontFamily={span.fontFamily}
-            fontWeight={span.fontWeight}
-            letterSpacing={span.letterSpacing}
-          >
-            {span.text}
-          </tspan>
-        );
-      })
-    : null;
+  return presentation.spans.map((span, index) => {
+    return (
+      <tspan
+        key={`${span.start}:${index}`}
+        x={slot.x - anchorOffset + span.x}
+        y={slot.y + line.baseline - firstBaseline + span.y}
+        fontFamily={span.fontFamily}
+        fontWeight={span.fontWeight}
+        letterSpacing={span.letterSpacing}
+      >
+        {span.text}
+      </tspan>
+    );
+  });
 }

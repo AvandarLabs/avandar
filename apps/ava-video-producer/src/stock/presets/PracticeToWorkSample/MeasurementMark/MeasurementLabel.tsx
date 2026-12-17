@@ -1,5 +1,4 @@
-import { ClassicFitText } from "../../../primitives/FitText/ClassicFitText";
-import { GenericFitText } from "../../../primitives/FitText/GenericFitText";
+import { PaintedFitText } from "../../../primitives/FitText/PaintedFitText/PaintedFitText";
 import { measureSlotForPaint } from "../../../textFit/measureSlotForPaint";
 import { getWrappedSlotFromHint } from "../../../textFit/textFitSlotHelpers";
 import { useTextFitCollector } from "../../../textFit/useTextFitCollector";
@@ -79,20 +78,5 @@ export function MeasurementLabel({
     halfStroke: scales.stroke(tokens.stroke.default) / 2,
   });
   const fitted = measureSlotForPaint({ collector, slot });
-  if (!fitted) {
-    return null;
-  }
-  const localSlot = { ...fitted.slot, x, y };
-  return fitted.profile === "classic" ? (
-    <ClassicFitText
-      fitted={{ ...fitted, slot: localSlot }}
-      color={role.color}
-    />
-  ) : (
-    <GenericFitText
-      fitted={{ ...fitted, slot: localSlot }}
-      color={role.color}
-      slotId={slotId}
-    />
-  );
+  return <PaintedFitText fitted={fitted} position={{ x, y }} />;
 }

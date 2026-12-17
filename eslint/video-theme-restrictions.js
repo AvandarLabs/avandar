@@ -6,6 +6,11 @@ import {
   FONT_GUARD_IMPORT_PATTERNS,
   getFontAndWidthGuardSelectors,
 } from "./video-theme-font-guards.mjs";
+import {
+  isGuardedPresetFile,
+  PRESET_PAINTER_IMPORT_PATTERNS,
+  PRESET_PROFILE_SELECTORS,
+} from "./video-theme-preset-guards.mjs";
 
 /*
  * Video producer renderers draw every colour, type, stroke, corner, opacity,
@@ -265,6 +270,32 @@ const videoThemeRestrictionsPlugin = {
         return SYNTAX_RULE.create(
           _withOptions(context, RENDERER_SYNTAX_OPTIONS),
         );
+      },
+    },
+    "no-preset-painter-imports": {
+      meta: {
+        schema: [],
+        messages: IMPORT_RULE.meta.messages,
+      },
+      create(context) {
+        return isGuardedPresetFile(_toAppRelativeFile(context.filename))
+          ? IMPORT_RULE.create(
+              _withOptions(context, [
+                { patterns: PRESET_PAINTER_IMPORT_PATTERNS },
+              ]),
+            )
+          : {};
+      },
+    },
+    "no-preset-profile-branches": {
+      meta: {
+        schema: [],
+        messages: SYNTAX_RULE.meta.messages,
+      },
+      create(context) {
+        return isGuardedPresetFile(_toAppRelativeFile(context.filename))
+          ? SYNTAX_RULE.create(_withOptions(context, PRESET_PROFILE_SELECTORS))
+          : {};
       },
     },
   },

@@ -1,5 +1,4 @@
 import { getTextPresentationFromRun } from "../../textMetrics/theme/getTextPresentationFromRun";
-import { getTextStyleFromTypeStyle } from "../../textMetrics/theme/getTextStyleFromTypeStyle/getTextStyleFromTypeStyle";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
 import {
   makeVideoMotionFromTokens,
@@ -7,6 +6,8 @@ import {
 } from "../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 import { DEFAULT_VIDEO_THEME_SOURCE } from "../../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
 import { VideoCssValues } from "../../videoTheme/VideoCssValues/VideoCssValues";
+import { getGenericStageStyleFromRole } from "../layout/getGenericStageStyleFromRole";
+import type { TextStyle } from "../../textMetrics/textMetrics.types";
 import type {
   ResolvedTypeStyle,
   ResolvedVideoTheme,
@@ -55,9 +56,7 @@ type FieldStyleOptions = {
 type CuratedStyleOptions = {
   role: Readonly<ResolvedTypeStyle>;
   fields: readonly StageTextField[];
-  style: Readonly<
-    Extract<ReturnType<typeof getTextStyleFromTypeStyle>, { ok: true }>["value"]
-  >;
+  style: Readonly<TextStyle>;
 };
 
 function _buildFieldStyle({
@@ -91,11 +90,7 @@ function _buildCuratedStyle({
   fields,
   style,
 }: Readonly<CuratedStyleOptions>): CSSProperties {
-  const presentation = getTextPresentationFromRun({ style });
-  if (presentation.profile !== "generic") {
-    return {};
-  }
-  const { attributes } = presentation;
+  const { attributes } = getTextPresentationFromRun({ style });
   return {
     fontFamily: attributes.fontFamily,
     fontStyle: attributes.fontStyle,
@@ -120,27 +115,20 @@ function _getStageTextStyle({
   fields = STAGE_TEXT_FIELDS,
   sizePx,
 }: Readonly<StageTextStyleOptions>): CSSProperties {
-  const resolved = getTextStyleFromTypeStyle({
+  const curatedStyle = getGenericStageStyleFromRole({
     role,
     sizePx: sizePx ?? role.fontSize,
     defaultLineHeight: 1.22,
   });
-  if (!resolved.ok) {
-    const issue = resolved.issues[0];
-    throw new Error(
-      `Unsupported stage text role (${issue?.reason ?? "invalid-input"}: ${issue?.fontId ?? role.fontId})`,
-    );
-  }
-  if (resolved.value.profile === "classic") {
-    return _buildFieldStyle({
-      role,
-      fields,
-      fontFamily: role.fontFamily,
-      fontSize: role.fontSize,
-      fontWeight: role.fontWeight,
-    });
-  }
-  return _buildCuratedStyle({ role, fields, style: resolved.value });
+  return curatedStyle
+    ? _buildCuratedStyle({ role, fields, style: curatedStyle })
+    : _buildFieldStyle({
+        role,
+        fields,
+        fontFamily: role.fontFamily,
+        fontSize: role.fontSize,
+        fontWeight: role.fontWeight,
+      });
 }
 
 /** Provides classic motion defaults and converts stage text roles to CSS. */

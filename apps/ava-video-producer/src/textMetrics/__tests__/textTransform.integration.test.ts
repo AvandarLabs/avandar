@@ -52,7 +52,6 @@ TRANSFORM_DISPLAY_CASES.forEach(([transform, original, display]) => {
       style,
       run: result.value,
     });
-    assert.ok(presentation.profile === "generic");
     assert.equal(presentation.spans.map(prop("text")).join(""), display);
   });
 });

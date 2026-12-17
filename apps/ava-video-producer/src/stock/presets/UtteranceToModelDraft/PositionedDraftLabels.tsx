@@ -1,5 +1,4 @@
-import { ClassicFitText } from "../../primitives/FitText/ClassicFitText";
-import { GenericFitText } from "../../primitives/FitText/GenericFitText";
+import { PaintedFitText } from "../../primitives/FitText/PaintedFitText/PaintedFitText";
 import { measureSlotForPaint } from "../../textFit/measureSlotForPaint";
 import { getWrappedSlotFromHint } from "../../textFit/textFitSlotHelpers";
 import { useTextFitCollector } from "../../textFit/useTextFitCollector";
@@ -62,22 +61,11 @@ export function PositionedDraftLabels({
           ...motionDiagnostic,
         };
         const measured = measureSlotForPaint({ collector, slot });
-        if (!measured) {
-          return null;
-        }
-        const localSlot = { ...measured.slot, x, y };
-        return measured.profile === "generic" ? (
-          <GenericFitText
+        return (
+          <PaintedFitText
             key={slot.slotId}
-            slotId={slot.slotId}
-            fitted={{ ...measured, slot: localSlot }}
-            color={role.color}
-          />
-        ) : (
-          <ClassicFitText
-            key={slot.slotId}
-            fitted={{ ...measured, slot: localSlot }}
-            color={role.color}
+            fitted={measured}
+            position={{ x, y }}
           />
         );
       })}

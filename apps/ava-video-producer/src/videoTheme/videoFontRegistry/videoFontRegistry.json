@@ -6,24 +6,28 @@
     "face": "Figtree",
     "weight": "300 900",
     "stack": "Figtree, ui-sans-serif, system-ui, sans-serif",
+    "spacing": "proportional",
     "measured": false
   },
   "arial": {
     "label": "Arial",
     "source": "system",
     "stack": "Arial, sans-serif",
+    "spacing": "proportional",
     "measured": true
   },
   "courier": {
     "label": "Courier New",
     "source": "system",
     "stack": "'Courier New', monospace",
+    "spacing": "monospace",
     "measured": true
   },
   "systemMono": {
     "label": "System monospace",
     "source": "system",
     "stack": "ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace",
+    "spacing": "monospace",
     "measured": false
   },
   "figtreeStudio": {
@@ -31,6 +35,7 @@
     "source": "curated",
     "face": "Avandar Grove",
     "stack": "'Avandar Grove'",
+    "spacing": "proportional",
     "measured": true
   },
   "inter": {
@@ -38,6 +43,7 @@
     "source": "curated",
     "face": "Avandar Screen",
     "stack": "'Avandar Screen'",
+    "spacing": "proportional",
     "measured": true
   },
   "jetbrainsMono": {
@@ -45,6 +51,7 @@
     "source": "curated",
     "face": "Avandar Circuit",
     "stack": "'Avandar Circuit'",
+    "spacing": "monospace",
     "measured": true
   }
 }

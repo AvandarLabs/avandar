@@ -1,6 +1,4 @@
-import { VIDEO_FONT_REGISTRY } from "../../../videoTheme/videoFontRegistry/VideoFonts";
-import { ClassicFitText } from "../../primitives/FitText/ClassicFitText";
-import { GenericFitText } from "../../primitives/FitText/GenericFitText";
+import { PaintedFitText } from "../../primitives/FitText/PaintedFitText/PaintedFitText";
 import { measureSlotForPaint } from "../../textFit/measureSlotForPaint";
 import { getWrappedSlotFromHint } from "../../textFit/textFitSlotHelpers";
 import { useTextFitCollector } from "../../textFit/useTextFitCollector";
@@ -43,7 +41,6 @@ export function JournalFitText({
 }: Readonly<Props>): ReactNode {
   const collector = useTextFitCollector();
   const role = GraphicThemeHooks.useGraphicTokens().text.graphic.data;
-  const checkContainer = VIDEO_FONT_REGISTRY[role.fontId].source === "curated";
   const slot = getWrappedSlotFromHint({
     ...label,
     x: label.x + canvasOffset.x,
@@ -56,23 +53,15 @@ export function JournalFitText({
     hint: {
       slotId,
       fieldPath,
-      container: checkContainer
-        ? _toCanvasContainer(container, canvasOffset)
-        : undefined,
+      container: _toCanvasContainer(container, canvasOffset),
     },
   });
   const fitted = measureSlotForPaint({ collector, slot });
-  if (!fitted) {
-    return null;
-  }
-  const positioned = { ...fitted, slot: { ...slot, x: label.x, y: label.y } };
-  return positioned.profile === "classic" ? (
-    <ClassicFitText fitted={positioned} color={color ?? role.color} />
-  ) : (
-    <GenericFitText
-      fitted={positioned}
-      color={color ?? role.color}
-      slotId={slotId}
+  return (
+    <PaintedFitText
+      fitted={fitted}
+      position={{ x: label.x, y: label.y }}
+      color={color}
     />
   );
 }

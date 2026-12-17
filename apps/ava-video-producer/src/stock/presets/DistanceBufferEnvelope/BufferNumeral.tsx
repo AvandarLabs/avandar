@@ -1,5 +1,5 @@
-import { GenericText } from "../../graphics-common/GenericText";
 import { getScalarTextFromChildren } from "../../graphics-common/getScalarTextFromChildren";
+import { PaintedSvgText } from "../../graphics-common/PaintedSvgText/PaintedSvgText";
 import {
   STOCK_TEXT_CANVAS,
   getStockRawSlot,
@@ -43,21 +43,9 @@ export function BufferNumeral({ children, fit }: Readonly<Props>): ReactNode {
       ? withContainer({ slot, container: fit.container })
       : slot,
   });
-  if (!measured || measured.profile === "classic") {
-    return measured ? children : null;
-  }
   return (
-    <GenericText
-      fill={fill}
-      x={slot.x}
-      y={slot.y}
-      anchor={slot.anchor ?? "start"}
-      slotId={slot.slotId}
-      role={slot.role}
-      style={measured.style}
-      run={measured.layout.lines[0]?.run}
-    >
-      {slot.text}
-    </GenericText>
+    <PaintedSvgText fitted={measured} fill={fill}>
+      {children}
+    </PaintedSvgText>
   );
 }

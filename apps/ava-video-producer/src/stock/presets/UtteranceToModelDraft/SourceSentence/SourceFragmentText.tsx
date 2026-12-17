@@ -1,4 +1,4 @@
-import { GenericText } from "../../../graphics-common/GenericText";
+import { PaintedSvgText } from "../../../graphics-common/PaintedSvgText/PaintedSvgText";
 import { measureSlotForPaint } from "../../../textFit/measureSlotForPaint";
 import { useTextFitCollector } from "../../../textFit/useTextFitCollector";
 import {
@@ -54,37 +54,20 @@ export function SourceFragmentText(props: Readonly<Props>): ReactNode {
   const collector = useTextFitCollector();
   const slot = _getFragmentSlot(props);
   const measured = measureSlotForPaint({ collector, slot });
-  if (!measured) {
-    return null;
-  }
-  if (measured.profile === "generic") {
-    return (
-      <GenericText
-        fill={tokens.color.text}
-        x={slot.x}
-        y={slot.y}
-        anchor="start"
-        role={slot.role}
-        style={measured.style}
-        run={measured.layout.lines[0]?.run}
-        slotId={slot.slotId}
-      >
-        {slot.text}
-      </GenericText>
-    );
-  }
   return (
-    <text
-      aria-label={part.text}
-      x={part.x}
-      y={part.y}
-      fill={tokens.color.text}
-      fontSize={SENTENCE_FONT_SIZE}
-      fontFamily={tokens.text.graphic.data.fontFamily}
-      fontWeight={tokens.text.graphic.data.fontWeight}
-      xmlSpace="preserve"
-    >
-      {part.text}
-    </text>
+    <PaintedSvgText fitted={measured} fill={tokens.color.text}>
+      <text
+        aria-label={part.text}
+        x={part.x}
+        y={part.y}
+        fill={tokens.color.text}
+        fontSize={SENTENCE_FONT_SIZE}
+        fontFamily={tokens.text.graphic.data.fontFamily}
+        fontWeight={tokens.text.graphic.data.fontWeight}
+        xmlSpace="preserve"
+      >
+        {part.text}
+      </text>
+    </PaintedSvgText>
   );
 }

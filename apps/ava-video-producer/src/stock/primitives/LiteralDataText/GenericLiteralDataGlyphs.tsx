@@ -38,21 +38,19 @@ export function GenericLiteralDataGlyphs({
       strokeWidth={role.strokeWidth}
       paintOrder={role.strokeWidth ? "stroke" : undefined}
     >
-      {presentation.profile === "generic"
-        ? presentation.spans.map((span) => {
-            return (
-              <GenericLiteralDataSpan
-                key={`${span.start}:${span.end}:${span.x}`}
-                value={value}
-                x={x}
-                y={y}
-                highlight={highlight}
-                role={role}
-                span={span}
-              />
-            );
-          })
-        : null}
+      {presentation.spans.map((span) => {
+        return (
+          <GenericLiteralDataSpan
+            key={`${span.start}:${span.end}:${span.x}`}
+            value={value}
+            x={x}
+            y={y}
+            highlight={highlight}
+            role={role}
+            span={span}
+          />
+        );
+      })}
     </text>
   );
 }

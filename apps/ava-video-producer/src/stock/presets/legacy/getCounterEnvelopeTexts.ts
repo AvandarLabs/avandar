@@ -240,6 +240,9 @@ export function getCounterEnvelopeTexts({
     sizePx: slot.fontSize,
     defaultLineHeight: 1.3,
   });
+  /* oxlint-disable-next-line video-theme/no-preset-profile-branches --
+     The widest counter texts are picked by exact glyph widths. Classic has
+     none and checks only the value on screen. */
   if (!resolved.ok || resolved.value.profile === "classic") {
     return undefined;
   }

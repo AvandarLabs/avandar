@@ -1,6 +1,5 @@
-import { ClassicLiteralDataText } from "../../primitives/LiteralDataText/ClassicLiteralDataText";
-import { GenericLiteralDataText } from "../../primitives/LiteralDataText/GenericLiteralDataText";
 import { getLiteralDataTextSlot } from "../../primitives/LiteralDataText/getLiteralDataTextSlot";
+import { PaintedLiteralDataText } from "../../primitives/LiteralDataText/PaintedLiteralDataText/PaintedLiteralDataText";
 import { STOCK_TEXT_CANVAS } from "../../primitives/stockTextSlots";
 import { measureSlotForPaint } from "../../textFit/measureSlotForPaint";
 import { useTextFitCollector } from "../../textFit/useTextFitCollector";
@@ -35,21 +34,5 @@ export function CacheLiteral({ value, x, y, fit }: Readonly<Props>): ReactNode {
   });
   const slot = fitTextInsideCacheGrid(authored, container);
   const fitted = measureSlotForPaint({ collector, slot });
-  if (!fitted) {
-    return null;
-  }
-  return fitted.profile === "classic" ? (
-    <ClassicLiteralDataText value={value} x={x} y={y} />
-  ) : (
-    <GenericLiteralDataText
-      value={value}
-      x={x}
-      y={y}
-      highlight={theme.semantic.color.highlight}
-      role={theme.semantic.text.graphic.data}
-      style={fitted.style}
-      run={fitted.layout.lines[0]?.run}
-      slotId={slotId}
-    />
-  );
+  return <PaintedLiteralDataText fitted={fitted} />;
 }

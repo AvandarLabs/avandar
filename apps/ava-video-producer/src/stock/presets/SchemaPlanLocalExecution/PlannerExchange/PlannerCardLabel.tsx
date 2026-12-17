@@ -1,6 +1,4 @@
-import { VIDEO_FONT_REGISTRY } from "../../../../videoTheme/videoFontRegistry/VideoFonts";
-import { ClassicFitText } from "../../../primitives/FitText/ClassicFitText";
-import { GenericFitText } from "../../../primitives/FitText/GenericFitText";
+import { PaintedFitText } from "../../../primitives/FitText/PaintedFitText/PaintedFitText";
 import { measureSlotForPaint } from "../../../textFit/measureSlotForPaint";
 import { getWrappedSlotFromHint } from "../../../textFit/textFitSlotHelpers";
 import { useTextFitCollector } from "../../../textFit/useTextFitCollector";
@@ -39,20 +37,11 @@ export function PlannerCardLabel(props: Readonly<Props>): ReactNode {
     hint: {
       slotId,
       fieldPath,
-      container:
-        VIDEO_FONT_REGISTRY[role.fontId].source === "curated"
-          ? container
-          : undefined,
+      container,
     },
   });
   const measured = measureSlotForPaint({ collector, slot });
-  if (!measured) {
-    return null;
-  }
-  const fitted = { ...measured, slot: { ...slot, x: label.x, y: label.y } };
-  return fitted.profile === "classic" ? (
-    <ClassicFitText fitted={fitted} color={role.color} />
-  ) : (
-    <GenericFitText fitted={fitted} color={role.color} slotId={slot.slotId} />
+  return (
+    <PaintedFitText fitted={measured} position={{ x: label.x, y: label.y }} />
   );
 }

@@ -1,4 +1,4 @@
-import { GenericText } from "../../graphics-common/GenericText";
+import { PaintedSvgText } from "../../graphics-common/PaintedSvgText/PaintedSvgText";
 import { measureSlotForPaint } from "../../textFit/measureSlotForPaint";
 import { getSingleLineSlotFromHint } from "../../textFit/textFitSlotHelpers";
 import { useTextFitCollector } from "../../textFit/useTextFitCollector";
@@ -42,20 +42,5 @@ export function ReleaseOrdinalText({
       ? { ...slot, availableBounds: getReleaseNotchBounds(slot, notch) }
       : slot,
   });
-  if (!fitted || fitted.profile === "classic") {
-    return fitted ? children : null;
-  }
-  return (
-    <GenericText
-      x={slot.x}
-      y={slot.y}
-      anchor={slot.anchor ?? "start"}
-      role={data}
-      style={fitted.style}
-      run={fitted.layout.lines[0]?.run}
-      slotId={slot.slotId}
-    >
-      {slot.text}
-    </GenericText>
-  );
+  return <PaintedSvgText fitted={fitted}>{children}</PaintedSvgText>;
 }

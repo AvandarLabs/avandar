@@ -1,7 +1,7 @@
 import { Motion } from "../../../motion";
 import { CellLiteralValue } from "./CellLiteralValue";
 import { CleanupEditBracket } from "./CleanupEditBracket";
-import type { TextFitHint } from "../../textFit/textFit.types";
+import type { MeasuredSvgTextFit } from "../../graphics-common/MeasuredSvgText";
 import type { Input } from "./CellNormalization.schema";
 import type { RowTextPlacement } from "./CellNormalizationShared/CellNormalizationShared.types";
 import type { ReactNode } from "react";
@@ -18,7 +18,7 @@ const BEFORE_SPACING = 1;
 function _getCellFit(
   { index, container }: Readonly<RowTextPlacement>,
   field: "before" | "after",
-): TextFitHint {
+): MeasuredSvgTextFit {
   return {
     slotId: `rows.${index}.${field}`,
     fieldPath: ["rows", index, field],

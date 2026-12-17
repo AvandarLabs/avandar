@@ -36,6 +36,8 @@ function _getBayHeight({
   dataFontId: VideoFontId;
 }>): number {
   const foldedHeight =
+    /* oxlint-disable-next-line video-theme/no-preset-profile-branches --
+       A curated capacity digit is taller than the bay Classic folds to. */
     VIDEO_FONT_REGISTRY[dataFontId].source === "curated"
       ? Math.min(FOLDED_BAY_HEIGHT.curated, capacityHeight)
       : FOLDED_BAY_HEIGHT.legacy;

@@ -1,4 +1,4 @@
-import { GenericText } from "../../../graphics-common/GenericText";
+import { PaintedSvgText } from "../../../graphics-common/PaintedSvgText/PaintedSvgText";
 import { getStockRawSlot } from "../../../primitives/stockTextSlots";
 import { measureSlotForPaint } from "../../../textFit/measureSlotForPaint";
 import { useTextFitCollector } from "../../../textFit/useTextFitCollector";
@@ -75,32 +75,21 @@ export function LocationBadgeValue(props: Readonly<Props>): ReactNode {
   }
   const slot = _getBadgeSlot(props, theme);
   const measured = measureSlotForPaint({ collector, slot });
-  if (!shouldPaint || !measured) {
+  if (!shouldPaint) {
     return null;
   }
-  const { x, y, text, slotId, role } = measured.slot;
-  return measured.profile === "classic" ? (
-    <text
-      x={x}
-      y={y}
-      textAnchor="middle"
-      fontSize={data.fontSize}
-      fontWeight={data.fontWeight}
-      fill={data.color}
-    >
-      {text}
-    </text>
-  ) : (
-    <GenericText
-      x={x}
-      y={y}
-      anchor="middle"
-      role={role}
-      style={measured.style}
-      run={measured.layout.lines[0]?.run}
-      slotId={slotId}
-    >
-      {text}
-    </GenericText>
+  return (
+    <PaintedSvgText fitted={measured}>
+      <text
+        x={slot.x}
+        y={slot.y}
+        textAnchor="middle"
+        fontSize={data.fontSize}
+        fontWeight={data.fontWeight}
+        fill={data.color}
+      >
+        {slot.text}
+      </text>
+    </PaintedSvgText>
   );
 }

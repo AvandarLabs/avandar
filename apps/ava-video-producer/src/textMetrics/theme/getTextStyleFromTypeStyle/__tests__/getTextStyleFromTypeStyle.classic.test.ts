@@ -1,15 +1,14 @@
-/** Classic stage roles: presentation, eligibility, and dimension checks. */
+/** Classic stage roles: eligibility and dimension checks. */
 import assert from "node:assert/strict";
 import test from "node:test";
 import { prop } from "@avandar/utils";
 import { VideoFonts } from "../../../../videoTheme/videoFontRegistry/VideoFonts";
 import { VideoThemeSnapshots } from "../../../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
 import { ClassicTextMetrics } from "../../../compatibility/ClassicTextMetrics/ClassicTextMetrics";
-import { getTextPresentationFromRun } from "../../getTextPresentationFromRun";
 import { getTextStyleFromTypeStyle } from "../getTextStyleFromTypeStyle";
 import { CLASSIC, makeRole } from "./getTextStyleFromTypeStyle.fixtures";
 
-test("edited legacy stage roles retain classic geometry and presentation attributes", () => {
+test("edited legacy stage roles retain classic geometry", () => {
   const role = makeRole({ fontSize: 77, fontWeight: 650 });
   const result = getTextStyleFromTypeStyle({
     role,
@@ -20,10 +19,6 @@ test("edited legacy stage roles retain classic geometry and presentation attribu
   assert.ok(result.ok && result.value.profile === "classic");
   assert.equal(result.value.fontSize, 69);
   assert.equal(result.value.metrics, ClassicTextMetrics);
-  assert.deepEqual(getTextPresentationFromRun({ style: result.value }), {
-    profile: "classic",
-    attributes: {},
-  });
 });
 
 test("undefined snapshots and legacy persisted stacks preserve classic eligibility", () => {

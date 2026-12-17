@@ -1,5 +1,4 @@
-import { ClassicFitText } from "../../primitives/FitText/ClassicFitText";
-import { GenericFitText } from "../../primitives/FitText/GenericFitText";
+import { PaintedFitText } from "../../primitives/FitText/PaintedFitText/PaintedFitText";
 import { measureSlotForPaint } from "../../textFit/measureSlotForPaint";
 import { getWrappedSlotFromHint } from "../../textFit/textFitSlotHelpers";
 import { useTextFitCollector } from "../../textFit/useTextFitCollector";
@@ -37,20 +36,7 @@ export function LearnerOrdinal(props: Readonly<Props>): ReactNode {
     },
   });
   const measured = measureSlotForPaint({ collector, slot });
-  if (!measured) {
-    return null;
-  }
-  const positionedSlot = { ...slot, x: localX, y: localY };
-  return measured.profile === "classic" ? (
-    <ClassicFitText
-      fitted={{ ...measured, slot: positionedSlot }}
-      color={role.color}
-    />
-  ) : (
-    <GenericFitText
-      fitted={{ ...measured, slot: positionedSlot }}
-      color={role.color}
-      slotId={slot.slotId}
-    />
+  return (
+    <PaintedFitText fitted={measured} position={{ x: localX, y: localY }} />
   );
 }

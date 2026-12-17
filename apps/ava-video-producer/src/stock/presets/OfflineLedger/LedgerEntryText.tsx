@@ -1,4 +1,3 @@
-import { VIDEO_FONT_REGISTRY } from "../../../videoTheme/videoFontRegistry/VideoFonts";
 import { FitText } from "../../primitives/FitText/FitText";
 import { SketchedShape } from "../../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
@@ -24,10 +23,7 @@ export function LedgerEntryText({
 }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
-  const container =
-    VIDEO_FONT_REGISTRY[tokens.text.graphic.data.fontId].source === "curated"
-      ? _createPageContainer(scales.corner(3))
-      : undefined;
+  const container = _createPageContainer(scales.corner(3));
   const labels = [
     { field: "label", text: entry.label, x: 232, width: 220 },
     { field: "value", text: entry.value, x: 472, width: 280 },

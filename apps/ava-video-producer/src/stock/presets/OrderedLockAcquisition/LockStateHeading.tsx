@@ -1,5 +1,4 @@
-import { ClassicFitText } from "../../primitives/FitText/ClassicFitText";
-import { GenericFitText } from "../../primitives/FitText/GenericFitText";
+import { PaintedFitText } from "../../primitives/FitText/PaintedFitText/PaintedFitText";
 import { measureSlotForPaint } from "../../textFit/measureSlotForPaint";
 import { getWrappedSlotFromHint } from "../../textFit/textFitSlotHelpers";
 import { useTextFitCollector } from "../../textFit/useTextFitCollector";
@@ -35,17 +34,5 @@ export function LockStateHeading({ input, frame }: Readonly<Props>): ReactNode {
       }),
     });
   });
-  const fitted = headings[frame >= 140 ? 1 : 0];
-  if (!fitted) {
-    return null;
-  }
-  return fitted.profile === "classic" ? (
-    <ClassicFitText fitted={fitted} color={role.color} />
-  ) : (
-    <GenericFitText
-      fitted={fitted}
-      color={role.color}
-      slotId={fitted.slot.slotId}
-    />
-  );
+  return <PaintedFitText fitted={headings[frame >= 140 ? 1 : 0]} />;
 }

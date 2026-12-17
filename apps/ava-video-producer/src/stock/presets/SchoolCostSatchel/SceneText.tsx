@@ -1,5 +1,4 @@
-import { ClassicFitText } from "../../primitives/FitText/ClassicFitText";
-import { GenericFitText } from "../../primitives/FitText/GenericFitText";
+import { PaintedFitText } from "../../primitives/FitText/PaintedFitText/PaintedFitText";
 import { type FitTextSize } from "../../primitives/FitText/wrapTextToLines";
 import { measureSlotForPaint } from "../../textFit/measureSlotForPaint";
 import { getWrappedSlotFromHint } from "../../textFit/textFitSlotHelpers";
@@ -39,13 +38,5 @@ export function SceneText(props: Readonly<Props>): ReactNode {
       normalizeWhitespace: true,
     }),
   });
-  if (!measured) {
-    return null;
-  }
-  const fill = color ?? role.color;
-  return measured.profile === "classic" ? (
-    <ClassicFitText fitted={measured} color={fill} />
-  ) : (
-    <GenericFitText fitted={measured} color={fill} slotId={fit.slotId} />
-  );
+  return <PaintedFitText fitted={measured} color={color} />;
 }

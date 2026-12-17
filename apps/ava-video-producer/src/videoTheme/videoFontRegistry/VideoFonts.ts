@@ -4,6 +4,9 @@ import registry from "./videoFontRegistry.json";
 /** A registered font id, such as `figtree` or `courier`. */
 export type VideoFontId = keyof typeof registry;
 
+/** Whether a face gives every character the same width. */
+type FontSpacing = "proportional" | "monospace";
+
 /** A face shipped as a woff2 in `public/fonts` and loaded before rendering. */
 export type BundledVideoFont = Readonly<{
   label: string;
@@ -12,6 +15,7 @@ export type BundledVideoFont = Readonly<{
   face: string;
   weight: string;
   stack: string;
+  spacing: FontSpacing;
   measured: boolean;
 }>;
 
@@ -20,6 +24,7 @@ export type SystemVideoFont = Readonly<{
   label: string;
   source: "system";
   stack: string;
+  spacing: FontSpacing;
   measured: boolean;
 }>;
 
@@ -32,6 +37,7 @@ export type CuratedVideoFont = Readonly<{
   source: "curated";
   face: string;
   stack: string;
+  spacing: FontSpacing;
   measured: true;
 }>;
 

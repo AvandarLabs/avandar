@@ -1,4 +1,4 @@
-import type { TextFitHint } from "../../textFit/textFit.types";
+import type { MeasuredSvgTextFit } from "../../graphics-common/MeasuredSvgText";
 
 type Options = {
   slotId: string;
@@ -15,7 +15,7 @@ export function getCoordinationRingFit({
   cx,
   cy,
   r,
-}: Readonly<Options>): TextFitHint {
+}: Readonly<Options>): MeasuredSvgTextFit {
   return {
     slotId,
     fieldPath,

@@ -1,5 +1,5 @@
-import { GenericText } from "../../graphics-common/GenericText";
 import { getScalarTextFromChildren } from "../../graphics-common/getScalarTextFromChildren";
+import { PaintedSvgText } from "../../graphics-common/PaintedSvgText/PaintedSvgText";
 import { measureSlotForPaint } from "../../textFit/measureSlotForPaint";
 import { getSingleLineSlotFromHint } from "../../textFit/textFitSlotHelpers";
 import { useTextFitCollector } from "../../textFit/useTextFitCollector";
@@ -54,24 +54,19 @@ export function MarketAmount(props: Readonly<Props>): ReactNode {
     hint: { ...fit, bounds: _getCanvasBounds(localBounds, canvasOffset) },
   });
   const measured = measureSlotForPaint({ collector, slot });
-  if (!measured || measured.profile === "classic") {
-    return measured ? children : null;
-  }
   const dataAttributes = Object.fromEntries(
     Object.entries(native).filter(([name]) => {
       return name.startsWith("data-");
     }),
   );
   return (
-    <GenericText
-      {...{ x, y, anchor, dataAttributes }}
-      role={paintedRole}
+    <PaintedSvgText
+      fitted={measured}
+      position={{ x, y }}
       fill={native.fill}
-      style={measured.style}
-      run={measured.layout.lines[0]?.run}
-      slotId={slot.slotId}
+      dataAttributes={dataAttributes}
     >
-      {slot.text}
-    </GenericText>
+      {children}
+    </PaintedSvgText>
   );
 }

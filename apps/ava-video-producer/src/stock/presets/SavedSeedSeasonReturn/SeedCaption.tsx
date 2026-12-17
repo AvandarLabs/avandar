@@ -1,6 +1,8 @@
-import { ClassicFitText } from "../../primitives/FitText/ClassicFitText";
-import { GenericFitText } from "../../primitives/FitText/GenericFitText";
-import { measureSlotForPaint } from "../../textFit/measureSlotForPaint";
+import { PaintedFitText } from "../../primitives/FitText/PaintedFitText/PaintedFitText";
+import {
+  measureSlotForPaint,
+  type SlotWitness,
+} from "../../textFit/measureSlotForPaint";
 import { getWrappedSlotFromHint } from "../../textFit/textFitSlotHelpers";
 import { useTextFitCollector } from "../../textFit/useTextFitCollector";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
@@ -10,24 +12,17 @@ import type { ReactNode } from "react";
 
 type Label = Parameters<typeof LabelSlots>[0]["labels"][number];
 
-/** An alternate caption with its original authored field. */
-export type SeedCaptionWitness = {
-  text: string;
-  slotId: string;
-  fieldPath: ReadonlyArray<string | number>;
-};
-
 type Props = {
   label: Label;
   fit: TextFitHint;
-  witnesses?: readonly SeedCaptionWitness[];
+  witnesses?: readonly SlotWitness[];
 };
 
 /** Fits a caption and its alternate states for SeedCaptionGroup. */
 export function SeedCaption({
   label: [text, x, y, width, fontSize, maxLines],
   fit,
-  witnesses = [],
+  witnesses,
 }: Readonly<Props>): ReactNode {
   const collector = useTextFitCollector();
   const role = GraphicThemeHooks.useGraphicTokens().text.graphic.data;
@@ -45,21 +40,6 @@ export function SeedCaption({
     normalizeWhitespace: true,
     hint: fit,
   });
-  const fitted = measureSlotForPaint({ collector, slot });
-  // Classic measures the active literal using its authored wrapping rules.
-  if (fitted?.profile !== "classic") {
-    witnesses.forEach((witness) => {
-      if (witness.slotId !== slot.slotId) {
-        measureSlotForPaint({ collector, slot: { ...slot, ...witness } });
-      }
-    });
-  }
-  if (!fitted) {
-    return null;
-  }
-  return fitted.profile === "classic" ? (
-    <ClassicFitText fitted={fitted} color={role.color} />
-  ) : (
-    <GenericFitText fitted={fitted} color={role.color} slotId={slot.slotId} />
-  );
+  const fitted = measureSlotForPaint({ collector, slot, witnesses });
+  return <PaintedFitText fitted={fitted} />;
 }

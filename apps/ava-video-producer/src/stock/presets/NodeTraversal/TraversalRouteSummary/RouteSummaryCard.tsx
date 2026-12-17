@@ -1,5 +1,6 @@
 import { Card } from "../../../graphics-common/Card";
 import { FitText } from "../../../primitives/FitText/FitText";
+import { getTextLinesFromLayout } from "../../../primitives/FitText/wrapTextToLines";
 import { getStrokeInsetFromPaint } from "../../../textFit/getStrokeInsetFromPaint/getStrokeInsetFromPaint";
 import { getTextFitInsideOwnBounds } from "../../../textFit/getTextFitInsideOwnBounds";
 import { measureSlotForPaint } from "../../../textFit/measureSlotForPaint";
@@ -75,10 +76,9 @@ function useRouteSummaryText({
   const measured = provisional.ok
     ? provisional.value
     : measureSlotForPaint({ collector, slot });
-  const numLines =
-    measured?.profile === "generic"
-      ? measured.layout.lines.length
-      : (measured?.lines.length ?? CARD_MAX_LINES);
+  const numLines = measured
+    ? getTextLinesFromLayout(measured).length
+    : CARD_MAX_LINES;
   const lineStep = Number(
     (CARD_FONT_SIZE * (tokens.text.graphic.data.lineHeight ?? 1.3)).toFixed(4),
   );

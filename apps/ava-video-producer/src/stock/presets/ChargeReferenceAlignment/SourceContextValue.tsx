@@ -1,6 +1,5 @@
-import { GenericLiteralDataText } from "../../primitives/LiteralDataText/GenericLiteralDataText";
 import { getLiteralDataTextSlot } from "../../primitives/LiteralDataText/getLiteralDataTextSlot";
-import { LiteralDataText } from "../../primitives/LiteralDataText/LiteralDataText";
+import { PaintedLiteralDataText } from "../../primitives/LiteralDataText/PaintedLiteralDataText/PaintedLiteralDataText";
 import { measureSlotForPaint } from "../../textFit/measureSlotForPaint";
 import { withContainer } from "../../textFit/textFitSlotHelpers";
 import { useTextFitCollector } from "../../textFit/useTextFitCollector";
@@ -48,25 +47,9 @@ function _getSlot(
 
 /** Checks an exact value against the context cell at its painted position. */
 export function SourceContextValue(props: Readonly<Props>): ReactNode {
-  const { value } = props;
   const theme = GraphicThemeHooks.useGraphicTheme();
   const collector = useTextFitCollector();
   const slot = _getSlot(props, theme);
   const fitted = measureSlotForPaint({ collector, slot });
-  if (!fitted) {
-    return null;
-  }
-  const { x, y } = slot;
-  return fitted.profile === "classic" ? (
-    <LiteralDataText {...{ value, x, y }} />
-  ) : (
-    <GenericLiteralDataText
-      {...{ value, x, y }}
-      highlight={theme.semantic.color.highlight}
-      role={slot.role}
-      style={{ ...fitted.style, textTransform: "none" }}
-      run={fitted.layout.lines[0]?.run}
-      slotId={slot.slotId}
-    />
-  );
+  return <PaintedLiteralDataText fitted={fitted} />;
 }

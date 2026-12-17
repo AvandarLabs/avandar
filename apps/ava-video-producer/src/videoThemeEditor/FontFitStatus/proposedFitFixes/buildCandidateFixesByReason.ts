@@ -3,6 +3,7 @@ import { getValueAtPath } from "../../../videoTheme/getValueAtPath";
 import { VIDEO_FONT_REGISTRY } from "../../../videoTheme/videoFontRegistry/VideoFonts";
 import { CustomScaleKeys } from "../../CustomScaleKeys/CustomScaleKeys";
 import { ThemeDrafts, type ThemeDraft } from "../../ThemeDrafts/ThemeDrafts";
+import { ReplacementFonts } from "../ReplacementFonts/ReplacementFonts";
 import {
   findLinkedAtomicFontPaths,
   formatRoleLabelFromTokenPath,
@@ -12,12 +13,12 @@ import {
   setCompositeFieldOnRolesInDraft,
   type FontSizeScaleEntry,
 } from "./proposedFitFixDraftHelpers";
+import type { VideoFontId } from "../../../videoTheme/videoFontRegistry/VideoFonts";
 import type {
   ProposedFixBuildContext,
   ProposedFixCandidate,
 } from "./proposedFitFixes.types";
 
-const COMPACT_FONT_ORDER = ["figtreeStudio", "inter", "jetbrainsMono"] as const;
 const MIN_SUGGESTED_SIZE_PX = 10;
 
 function _formatFontSlotName(atomicPath: string): string {
@@ -27,7 +28,7 @@ function _formatFontSlotName(atomicPath: string): string {
 
 function _buildFontSwitchCandidates(
   context: Readonly<ProposedFixBuildContext>,
-  candidateFonts: ReadonlyArray<"figtreeStudio" | "inter" | "jetbrainsMono">,
+  candidateFonts: readonly VideoFontId[],
   descriptionForFont: (label: string) => string,
 ): ProposedFixCandidate[] {
   const { draft, scope, merged, rolePaths, issues } = context;
@@ -331,7 +332,7 @@ function _buildLineOverlapCandidates(
 ): ProposedFixCandidate[] {
   return [
     ..._buildLineSpacingCandidates(context),
-    ..._buildFontSwitchCandidates(context, ["figtreeStudio", "inter"], () => {
+    ..._buildFontSwitchCandidates(context, ReplacementFonts.compact, () => {
       return "More compact font that fits the current line spacing.";
     }),
     ..._buildFontSizeCandidates(context),
@@ -356,29 +357,29 @@ export function buildCandidateFixesForReason(
   ) {
     return [
       ..._buildFontSizeCandidates(context),
-      ..._buildFontSwitchCandidates(context, ["figtreeStudio", "inter"], () => {
+      ..._buildFontSwitchCandidates(context, ReplacementFonts.compact, () => {
         return "Narrower font that gives text more room to fit.";
       }),
       ..._buildTightLetterSpacingCandidate(context),
     ];
   }
   if (reason === "missing-glyph" || reason === "unsupported-sequence") {
-    return _buildFontSwitchCandidates(context, COMPACT_FONT_ORDER, (label) => {
-      return `Tries ${label} for broader character support.`;
-    });
-  }
-  if (reason === "unsupported-geometry") {
     return _buildFontSwitchCandidates(
       context,
-      ["figtreeStudio", "inter"],
-      () => {
-        return "Switches to a measured Studio font so spacing can be verified.";
+      ReplacementFonts.broadCoverage,
+      (label) => {
+        return `Tries ${label} for broader character support.`;
       },
     );
   }
+  if (reason === "unsupported-geometry") {
+    return _buildFontSwitchCandidates(context, ReplacementFonts.compact, () => {
+      return "Switches to a measured Studio font so spacing can be verified.";
+    });
+  }
   return [
     ..._buildFontSizeCandidates(context),
-    ..._buildFontSwitchCandidates(context, ["figtreeStudio", "inter"], () => {
+    ..._buildFontSwitchCandidates(context, ReplacementFonts.compact, () => {
       return "Switches to a compact measured Studio font.";
     }),
   ];

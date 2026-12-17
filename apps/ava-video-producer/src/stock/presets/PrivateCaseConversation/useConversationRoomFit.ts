@@ -1,14 +1,16 @@
-import { VIDEO_FONT_REGISTRY } from "../../../videoTheme/videoFontRegistry/VideoFonts";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { TextFitContainer } from "../../textFit/textFit.types";
 
-/** Fits curated captions to the room outline while Classic keeps its wrap. */
+/**
+ * The outline of the room a caption belongs to, which its text must stay
+ * inside, or undefined for a caption that belongs to neither. Read by
+ * `PrivateCaseConversation`, `WaitingSpace` and `ConversationPersonLabel`.
+ */
 export function useConversationRoomFit(
   room: "meeting" | "waiting" | undefined,
 ): TextFitContainer | undefined {
   const radius = GraphicThemeHooks.useGraphicShapeScales().corner(20);
-  const { fontId } = GraphicThemeHooks.useGraphicTokens().text.graphic.data;
-  if (!room || VIDEO_FONT_REGISTRY[fontId].source !== "curated") {
+  if (!room) {
     return undefined;
   }
   return {

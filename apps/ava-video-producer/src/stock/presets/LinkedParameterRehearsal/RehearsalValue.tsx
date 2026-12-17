@@ -1,6 +1,5 @@
 import { VIDEO_FONT_REGISTRY } from "../../../videoTheme/videoFontRegistry/VideoFonts";
-import { ClassicFitText } from "../../primitives/FitText/ClassicFitText";
-import { GenericFitText } from "../../primitives/FitText/GenericFitText";
+import { PaintedFitText } from "../../primitives/FitText/PaintedFitText/PaintedFitText";
 import { measureSlotForPaint } from "../../textFit/measureSlotForPaint";
 import { getWrappedSlotFromHint } from "../../textFit/textFitSlotHelpers";
 import { useTextFitCollector } from "../../textFit/useTextFitCollector";
@@ -39,6 +38,8 @@ export function RehearsalValue({
     hint: { slotId, fieldPath: lane },
   });
   const fitted = measureSlotForPaint({ collector, slot });
+  /* oxlint-disable-next-line video-theme/no-preset-profile-branches --
+     Classic checks only the value on screen, not every value it passes. */
   if (VIDEO_FONT_REGISTRY[role.fontId].source === "curated") {
     const fitsEnvelope = [...new Set(envelopeTexts)].every((text) => {
       return (
@@ -50,12 +51,5 @@ export function RehearsalValue({
       return null;
     }
   }
-  if (!fitted) {
-    return null;
-  }
-  return fitted.profile === "classic" ? (
-    <ClassicFitText fitted={fitted} color={role.color} />
-  ) : (
-    <GenericFitText fitted={fitted} color={role.color} slotId={slotId} />
-  );
+  return <PaintedFitText fitted={fitted} />;
 }

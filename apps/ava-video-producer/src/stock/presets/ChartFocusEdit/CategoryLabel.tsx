@@ -1,6 +1,5 @@
 import { Motion } from "../../../motion";
-import { ClassicFitText } from "../../primitives/FitText/ClassicFitText";
-import { GenericFitText } from "../../primitives/FitText/GenericFitText";
+import { PaintedFitText } from "../../primitives/FitText/PaintedFitText/PaintedFitText";
 import { measureSlotForPaint } from "../../textFit/measureSlotForPaint";
 import { getWrappedSlotFromHint } from "../../textFit/textFitSlotHelpers";
 import { useTextFitCollector } from "../../textFit/useTextFitCollector";
@@ -60,23 +59,13 @@ export function CategoryLabel({
     index,
   });
   const measured = measureSlotForPaint({ slot, collector });
-  // The moving group supplies the translation for the fitted SVG lines.
-  const fitted = measured && { ...measured, slot: { ...slot, x: 0, y: 0 } };
   return (
     <g
       data-category-label={category.id}
       transform={`translate(${x} ${baselineY})`}
     >
-      {fitted?.profile === "classic" ? (
-        <ClassicFitText fitted={fitted} color={role.color} />
-      ) : null}
-      {fitted?.profile === "generic" ? (
-        <GenericFitText
-          fitted={fitted}
-          color={role.color}
-          slotId={slot.slotId}
-        />
-      ) : null}
+      {/* The moving group supplies the translation for the fitted lines. */}
+      <PaintedFitText fitted={measured} position={{ x: 0, y: 0 }} />
     </g>
   );
 }

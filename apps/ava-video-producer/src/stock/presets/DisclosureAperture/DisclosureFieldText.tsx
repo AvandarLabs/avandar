@@ -1,4 +1,3 @@
-import { VIDEO_FONT_REGISTRY } from "../../../videoTheme/videoFontRegistry/VideoFonts";
 import { FitText } from "../../primitives/FitText/FitText";
 import { getUncertifiedMotionEasingFromTheme } from "../../primitives/getUncertifiedMotionEasingFromTheme";
 import { SketchedShape } from "../../primitives/SketchedShape";
@@ -36,15 +35,10 @@ function _getLabels(
   ];
 }
 
-function useCuratedFieldFit(isCopy: boolean) {
+function useFieldFit(isCopy: boolean) {
   const theme = GraphicThemeHooks.useGraphicTheme();
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
-  if (
-    VIDEO_FONT_REGISTRY[tokens.text.graphic.data.fontId].source !== "curated"
-  ) {
-    return undefined;
-  }
   const { x: left, y: top, width, height } = DisclosureFieldShared.RECT;
   // A certified crossing keeps the moving row and its labels on the canvas.
   // Check the whole curve, including travel between preflight sample frames.
@@ -79,28 +73,17 @@ export function DisclosureFieldText({
 }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
-  const curatedFit = useCuratedFieldFit(isCopy);
+  const fieldFit = useFieldFit(isCopy);
   return input.showLabels ? (
     <g>
       {_getLabels(field, input.showValues, tokens.color).map(
         ({ name, ...label }) => {
-          const identity = {
+          const fit = {
             slotId: `${isCopy ? "copies" : "fields"}.${index}.${name}`,
             fieldPath: ["fields", index, name],
+            ...fieldFit,
           };
-          // Classic uses the declared wrapper's authored width and line budget.
-          const fitProps = curatedFit
-            ? { fit: { ...identity, ...curatedFit } }
-            : {
-                slotContext: {
-                  ...identity,
-                  item: "disclosure-aperture",
-                  tokenPath: "text.graphic.data",
-                },
-              };
-          return (
-            <FitText key={name} {...fitProps} {...label} {...FIELD_TEXT} />
-          );
+          return <FitText key={name} fit={fit} {...label} {...FIELD_TEXT} />;
         },
       )}
     </g>

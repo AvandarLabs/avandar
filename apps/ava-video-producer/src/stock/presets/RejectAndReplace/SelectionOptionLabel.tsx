@@ -1,5 +1,4 @@
-import { ClassicFitText } from "../../primitives/FitText/ClassicFitText";
-import { GenericFitText } from "../../primitives/FitText/GenericFitText";
+import { PaintedFitText } from "../../primitives/FitText/PaintedFitText/PaintedFitText";
 import { measureSlotForPaint } from "../../textFit/measureSlotForPaint";
 import { getWrappedSlotFromHint } from "../../textFit/textFitSlotHelpers";
 import { useTextFitCollector } from "../../textFit/useTextFitCollector";
@@ -48,17 +47,5 @@ export function SelectionOptionLabel({
     },
   });
   const fitted = measureSlotForPaint({ collector, slot });
-  if (!fitted) {
-    return null;
-  }
-  const localSlot = { ...fitted.slot, x: 0 };
-  return fitted.profile === "classic" ? (
-    <ClassicFitText fitted={{ ...fitted, slot: localSlot }} color={color} />
-  ) : (
-    <GenericFitText
-      fitted={{ ...fitted, slot: localSlot }}
-      color={color}
-      slotId={slotId}
-    />
-  );
+  return <PaintedFitText fitted={fitted} position={{ x: 0 }} color={color} />;
 }

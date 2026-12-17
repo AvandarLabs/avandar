@@ -107,7 +107,6 @@ test("HTML and SVG share exact primary and fallback spans with restricted shapin
     style: styleResult.value,
     run: runResult.value,
   });
-  assert.equal(presentation.profile, "generic");
   assert.equal(presentation.attributes.fontKerning, "none");
   assert.equal(presentation.attributes.fontSynthesis, "none");
   assert.equal(presentation.attributes.fontOpticalSizing, "none");
@@ -152,16 +151,14 @@ test("generic presentation refuses a run measured with a different drawn size", 
     defaultLineHeight: 1.22,
   });
   assert.ok(resolved.ok && resolved.value.profile === "generic");
+  const style = resolved.value;
   const measured = getTextRunFromText({
     text: "A",
-    style: { ...resolved.value, fontSize: 20 },
+    style: { ...style, fontSize: 20 },
   });
   assert.ok(measured.ok);
   assert.throws(() => {
-    return getTextPresentationFromRun({
-      style: resolved.value,
-      run: measured.value,
-    });
+    return getTextPresentationFromRun({ style, run: measured.value });
   }, /run.*style/i);
 });
 

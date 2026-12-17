@@ -1,5 +1,4 @@
-import { ClassicFitText } from "../../../primitives/FitText/ClassicFitText";
-import { GenericFitText } from "../../../primitives/FitText/GenericFitText";
+import { PaintedFitText } from "../../../primitives/FitText/PaintedFitText/PaintedFitText";
 import { measureSlotForPaint } from "../../../textFit/measureSlotForPaint";
 import { getWrappedSlotFromHint } from "../../../textFit/textFitSlotHelpers";
 import { useTextFitCollector } from "../../../textFit/useTextFitCollector";
@@ -46,17 +45,5 @@ export function PickerResultLabel({
       hint: { slotId, fieldPath, container },
     }),
   });
-  if (!fitted) {
-    return null;
-  }
-  const slot = { ...fitted.slot, x: LABEL_X };
-  return fitted.profile === "classic" ? (
-    <ClassicFitText fitted={{ ...fitted, slot }} color={role.color} />
-  ) : (
-    <GenericFitText
-      fitted={{ ...fitted, slot }}
-      color={role.color}
-      slotId={slotId}
-    />
-  );
+  return <PaintedFitText fitted={fitted} position={{ x: LABEL_X }} />;
 }

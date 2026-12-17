@@ -1,6 +1,5 @@
-import { GenericLiteralDataText } from "../../../primitives/LiteralDataText/GenericLiteralDataText";
 import { getLiteralDataTextSlot } from "../../../primitives/LiteralDataText/getLiteralDataTextSlot";
-import { LiteralDataText } from "../../../primitives/LiteralDataText/LiteralDataText";
+import { PaintedLiteralDataText } from "../../../primitives/LiteralDataText/PaintedLiteralDataText/PaintedLiteralDataText";
 import { measureSlotForPaint } from "../../../textFit/measureSlotForPaint";
 import { withContainer } from "../../../textFit/textFitSlotHelpers";
 import { useTextFitCollector } from "../../../textFit/useTextFitCollector";
@@ -51,24 +50,13 @@ export function DonorMark({
 }: Readonly<Props>): ReactNode {
   const theme = GraphicThemeHooks.useGraphicTheme();
   const collector = useTextFitCollector();
-  const value = token.donor.mark;
-  const { x, y } = MARK_BASELINE;
-  const color = tokens.color.text;
   const slot = _getMarkSlot({ token, tokens, radius, strokeWidth }, theme);
   const fitted = measureSlotForPaint({ collector, slot });
-  if (!fitted) {
-    return null;
-  }
-  return fitted.profile === "classic" ? (
-    <LiteralDataText {...{ value, x, y, color }} />
-  ) : (
-    <GenericLiteralDataText
-      {...{ value, x, y, color }}
-      role={slot.role}
-      highlight={tokens.color.highlight}
-      style={{ ...fitted.style, textTransform: "none" }}
-      run={fitted.layout.lines[0]?.run}
-      slotId={slot.slotId}
+  return (
+    <PaintedLiteralDataText
+      fitted={fitted}
+      position={MARK_BASELINE}
+      color={tokens.color.text}
     />
   );
 }

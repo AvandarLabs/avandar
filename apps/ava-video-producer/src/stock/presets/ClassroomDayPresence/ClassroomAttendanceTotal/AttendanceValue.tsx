@@ -1,5 +1,4 @@
-import { ClassicFitText } from "../../../primitives/FitText/ClassicFitText";
-import { GenericFitText } from "../../../primitives/FitText/GenericFitText";
+import { PaintedFitText } from "../../../primitives/FitText/PaintedFitText/PaintedFitText";
 import { measureSlotForPaint } from "../../../textFit/measureSlotForPaint";
 import { getWrappedSlotFromHint } from "../../../textFit/textFitSlotHelpers";
 import { useTextFitCollector } from "../../../textFit/useTextFitCollector";
@@ -54,12 +53,5 @@ export function AttendanceValue({
     collector,
     slot: { ...slot, envelopeTexts },
   });
-  if (!measured) {
-    return null;
-  }
-  return measured.profile === "classic" ? (
-    <ClassicFitText fitted={measured} color={role.color} />
-  ) : (
-    <GenericFitText fitted={measured} color={role.color} slotId={slot.slotId} />
-  );
+  return <PaintedFitText fitted={measured} />;
 }
