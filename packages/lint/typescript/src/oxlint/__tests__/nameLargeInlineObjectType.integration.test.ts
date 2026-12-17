@@ -1,196 +1,114 @@
+import { beforeAll, expect, it } from "vitest";
+import { INLINE_TYPE_FIXED_FIXTURES } from "./nameLargeInlineObjectType.fixed.fixtures";
+import { FIVE_PROPERTY_TYPE } from "./nameLargeInlineObjectType.fixtures";
+import { INLINE_TYPE_MANUAL_FIXTURES } from "./nameLargeInlineObjectType.manual.fixtures";
+import { INLINE_TYPE_MEMBER_FIXTURES } from "./nameLargeInlineObjectType.members.fixtures";
+import { INLINE_TYPE_PLACEMENT_FIXTURES } from "./nameLargeInlineObjectType.placement.fixtures";
+import { INLINE_TYPE_SAFETY_FIXTURES } from "./nameLargeInlineObjectType.safety.fixtures";
+import { INLINE_TYPE_SCOPE_FIXTURES } from "./nameLargeInlineObjectType.scope.fixtures";
 import {
-  describeRuleFixtures,
+  lintFixturesWithRule,
   makeSourceFromLines,
 } from "./OxlintRuleTestHelpers";
-import type { RuleFixture } from "./OxlintRuleTestHelpers";
+import type { InlineObjectFixture } from "./nameLargeInlineObjectType.fixtures";
+import type { RuleLintResult } from "./OxlintRuleTestHelpers";
 
-function _buildReport(
-  options: Readonly<{ line: number; propertyCount: number }>,
-): string {
-  return [
-    `${options.line}: avlint-ts-029: Name object types that have five or more`,
-    `properties. This inline object type has ${options.propertyCount} properties.`,
-    "Extract it into a named type alias, such as `Props` for a component's",
-    "props or `<Function>Options` for an options object.",
-    "See packages/lint/docs/rules/name-large-inline-object-type.md.",
-  ].join(" ");
+const RULE_NAME = "name-large-inline-object-type";
+const FIXTURES: readonly InlineObjectFixture[] = [
+  ...INLINE_TYPE_FIXED_FIXTURES,
+  ...INLINE_TYPE_PLACEMENT_FIXTURES,
+  ...INLINE_TYPE_SCOPE_FIXTURES,
+  ...INLINE_TYPE_SAFETY_FIXTURES,
+  ...INLINE_TYPE_MEMBER_FIXTURES,
+  ...INLINE_TYPE_MANUAL_FIXTURES,
+];
+
+let beforeFix: RuleLintResult;
+let afterFix: RuleLintResult;
+let afterSecondFix: RuleLintResult;
+beforeAll(async () => {
+  beforeFix = await lintFixturesWithRule({
+    ruleName: RULE_NAME,
+    fixtures: FIXTURES,
+    fixArgs: [],
+  });
+  afterFix = await lintFixturesWithRule({
+    ruleName: RULE_NAME,
+    fixtures: FIXTURES,
+    fixArgs: ["--fix"],
+  });
+  afterSecondFix = await lintFixturesWithRule({
+    ruleName: RULE_NAME,
+    fixtures: FIXTURES.map((fixture) => {
+      return {
+        ...fixture,
+        source: afterFix.sourcesAfterFix.get(fixture.path) ?? "",
+      };
+    }),
+    fixArgs: ["--fix"],
+  });
+});
+
+function _getFixedSource(fixture: InlineObjectFixture): string {
+  return fixture.fixedSource ?? fixture.source;
 }
 
-const FIVE_PROPERTY_TYPE: string =
-  "{ id: string; name: string; age: number; tags: string[]; isAdmin: boolean }";
+function _getRemainingReports(fixture: InlineObjectFixture): readonly string[] {
+  return fixture.remainingReports ?? fixture.reports;
+}
 
-const REPORTED_FIXTURES: readonly RuleFixture[] = [
-  {
-    path: "src/parameter.ts",
-    source: makeSourceFromLines([
-      `export function save(options: ${FIVE_PROPERTY_TYPE}): void {}`,
-    ]),
-    reports: [_buildReport({ line: 1, propertyCount: 5 })],
+it.each(FIXTURES)(
+  "reports the expected violations in $path without --fix",
+  (fixture) => {
+    expect(beforeFix.reportsByPath.get(fixture.path) ?? []).toEqual(
+      fixture.reports,
+    );
   },
-  {
-    path: "src/readonlyParameter.ts",
-    source: makeSourceFromLines([
-      `export function save(options: Readonly<${FIVE_PROPERTY_TYPE}>): void {}`,
-    ]),
-    reports: [_buildReport({ line: 1, propertyCount: 5 })],
-  },
-  {
-    path: "src/returnType.ts",
-    source: makeSourceFromLines([
-      `export function load(): ${FIVE_PROPERTY_TYPE} {`,
-      '  return { id: "1", name: "a", age: 1, tags: [], isAdmin: false };',
-      "}",
-    ]),
-    reports: [_buildReport({ line: 1, propertyCount: 5 })],
-  },
-  {
-    path: "src/variable.ts",
-    source: makeSourceFromLines([
-      `export const person: ${FIVE_PROPERTY_TYPE} = { id: "1", name: "a", age: 1, tags: [], isAdmin: false };`,
-    ]),
-    reports: [_buildReport({ line: 1, propertyCount: 5 })],
-  },
-  {
-    path: "src/methods.ts",
-    source: makeSourceFromLines([
-      "export function run(",
-      "  options: {",
-      "    start(): void;",
-      "    stop(): void;",
-      "    name: string;",
-      "    count: number;",
-      "    isDone: boolean;",
-      "  },",
-      "): void {}",
-    ]),
-    reports: [_buildReport({ line: 2, propertyCount: 5 })],
-  },
-  {
-    path: "src/assertions.ts",
-    source: makeSourceFromLines([
-      "declare const input: unknown;",
-      `export const cast = input as ${FIVE_PROPERTY_TYPE};`,
-      `export const checked = { id: "1", name: "a", age: 1, tags: [], isAdmin: false } satisfies ${FIVE_PROPERTY_TYPE};`,
-    ]),
-    reports: [
-      _buildReport({ line: 2, propertyCount: 5 }),
-      _buildReport({ line: 3, propertyCount: 5 }),
+);
+
+it.each(FIXTURES)("applies only the expected edit to $path", (fixture) => {
+  expect(afterFix.sourcesAfterFix.get(fixture.path)).toBe(
+    _getFixedSource(fixture),
+  );
+});
+
+it.each(FIXTURES)("keeps the expected guidance in $path", (fixture) => {
+  expect(afterFix.reportsByPath.get(fixture.path) ?? []).toEqual(
+    _getRemainingReports(fixture),
+  );
+});
+
+it.each(FIXTURES)("settles $path by a second --fix pass", (fixture) => {
+  expect(afterSecondFix.sourcesAfterFix.get(fixture.path)).toBe(
+    fixture.secondPassSource ?? _getFixedSource(fixture),
+  );
+  expect(afterSecondFix.reportsByPath.get(fixture.path) ?? []).toEqual(
+    fixture.secondPassReports ?? _getRemainingReports(fixture),
+  );
+});
+
+it("extracts a script's top-level literal when every file is a module", async () => {
+  const path = "src/forcedModule.ts";
+  const result = await lintFixturesWithRule({
+    ruleName: RULE_NAME,
+    fixtures: [
+      {
+        path,
+        source: makeSourceFromLines([
+          `function save(options: ${FIVE_PROPERTY_TYPE}): void {}`,
+        ]),
+        reports: [],
+      },
     ],
-  },
-  {
-    path: "src/typeArgument.ts",
-    source: makeSourceFromLines([
-      "declare function create<T>(): T;",
-      `export const created = create<${FIVE_PROPERTY_TYPE}>();`,
+    fixArgs: ["--fix"],
+    ruleOptions: { moduleDetection: "force" },
+  });
+  expect(result.sourcesAfterFix.get(path)).toBe(
+    makeSourceFromLines([
+      `type SaveOptions = ${FIVE_PROPERTY_TYPE};`,
+      "",
+      "function save(options: SaveOptions): void {}",
     ]),
-    reports: [_buildReport({ line: 2, propertyCount: 5 })],
-  },
-  {
-    path: "src/functionTypeAnnotation.ts",
-    source: makeSourceFromLines([
-      `export const handle: (event: ${FIVE_PROPERTY_TYPE}) => void = () => {};`,
-    ]),
-    reports: [_buildReport({ line: 1, propertyCount: 5 })],
-  },
-  {
-    path: "src/nestedInLarge.ts",
-    source: makeSourceFromLines([
-      `export function save(options: { a: string; b: string; c: string; d: string; nested: ${FIVE_PROPERTY_TYPE} }): void {}`,
-    ]),
-    reports: [_buildReport({ line: 1, propertyCount: 5 })],
-  },
-  {
-    path: "src/nestedInSmall.ts",
-    source: makeSourceFromLines([
-      `export function save(options: { nested: ${FIVE_PROPERTY_TYPE} }): void {}`,
-    ]),
-    reports: [_buildReport({ line: 1, propertyCount: 5 })],
-  },
-  {
-    path: "src/typeConstraint.ts",
-    source: makeSourceFromLines([
-      `export function save<T extends ${FIVE_PROPERTY_TYPE}>(value: T): T {`,
-      "  return value;",
-      "}",
-    ]),
-    reports: [_buildReport({ line: 1, propertyCount: 5 })],
-  },
-];
-
-const ACCEPTED_FIXTURES: readonly RuleFixture[] = [
-  {
-    path: "src/threeProperties.ts",
-    source: makeSourceFromLines([
-      "export function save(options: { id: string; name: string; age: number }): void {}",
-    ]),
-    reports: [],
-  },
-  {
-    path: "src/fourProperties.ts",
-    source: makeSourceFromLines([
-      "export function save(",
-      "  options: { id: string; name: string; age: number; tags: string[] },",
-      "): void {}",
-    ]),
-    reports: [],
-  },
-  {
-    path: "src/indexSignature.ts",
-    source: makeSourceFromLines([
-      "export function save(",
-      "  options: { a: string; b: string; c: string; d: string; [key: string]: string },",
-      "): void {}",
-    ]),
-    reports: [],
-  },
-  {
-    path: "src/namedTypes.ts",
-    source: makeSourceFromLines([
-      `export type Person = ${FIVE_PROPERTY_TYPE};`,
-      `export type Wrapped = Readonly<${FIVE_PROPERTY_TYPE}>;`,
-      `export type Outer = { inner: ${FIVE_PROPERTY_TYPE} };`,
-      `export type Event = ${FIVE_PROPERTY_TYPE} | { kind: "b" };`,
-      `export type Handler = (event: ${FIVE_PROPERTY_TYPE}) => void;`,
-      `export interface Holder { value: ${FIVE_PROPERTY_TYPE} }`,
-      "export function local(): void {",
-      `  type Local = ${FIVE_PROPERTY_TYPE};`,
-      "  console.log({} as Local);",
-      "}",
-    ]),
-    reports: [],
-  },
-  {
-    path: "src/declared.ts",
-    source: makeSourceFromLines([
-      `export declare function external(options: ${FIVE_PROPERTY_TYPE}): void;`,
-      `export declare const settings: ${FIVE_PROPERTY_TYPE};`,
-      'declare module "external" {',
-      `  export function inner(options: ${FIVE_PROPERTY_TYPE}): void;`,
-      "}",
-    ]),
-    reports: [],
-  },
-  {
-    path: "src/declaredClass.ts",
-    source: makeSourceFromLines([
-      "export declare class Uploader {",
-      `  send(options: ${FIVE_PROPERTY_TYPE}): void;`,
-      `  config: ${FIVE_PROPERTY_TYPE};`,
-      "}",
-    ]),
-    reports: [],
-  },
-  {
-    path: "src/declarations.d.ts",
-    source: makeSourceFromLines([
-      `export function save(options: ${FIVE_PROPERTY_TYPE}): void;`,
-    ]),
-    reports: [],
-  },
-];
-
-describeRuleFixtures({
-  ruleName: "name-large-inline-object-type",
-  pageName: "name-large-inline-object-type",
-  fixtures: [...REPORTED_FIXTURES, ...ACCEPTED_FIXTURES],
+  );
+  expect(result.reportsByPath.get(path) ?? []).toEqual([]);
 });
