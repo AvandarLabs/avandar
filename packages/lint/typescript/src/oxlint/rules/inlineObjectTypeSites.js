@@ -250,11 +250,14 @@ function _getAnchorStatement({ list, statement }) {
 /**
  * A top-level declaration in a script is global, so a new alias there could
  * collide with a declaration in another file that this lint cannot see.
+ * The `moduleDetection: "force"` option says every file is a module, as
+ * TypeScript's option of the same name does.
  */
 function _isPrivateToFile({ context, statement }) {
   const parent = statement.parent;
   return (
     parent.type !== "Program" ||
+    context.options[0]?.moduleDetection === "force" ||
     /\.[cm]ts$/.test(context.filename) ||
     parent.body.some((sibling) => {
       return MODULE_MARKERS.has(sibling.type);

@@ -100,6 +100,7 @@ function _writeFixtures(
     directory: string;
     ruleName: string;
     fixtures: readonly RuleFixture[];
+    ruleOptions?: Readonly<Record<string, unknown>>;
   }>,
 ): void {
   writeFileSync(
@@ -112,7 +113,11 @@ function _writeFixtures(
         },
       ],
       categories: { correctness: "off" },
-      rules: { [`avandar/${options.ruleName}`]: "error" },
+      rules: {
+        [`avandar/${options.ruleName}`]: options.ruleOptions
+          ? ["error", options.ruleOptions]
+          : "error",
+      },
     }),
   );
   options.fixtures.forEach((fixture) => {
@@ -124,9 +129,10 @@ function _writeFixtures(
 
 /**
  * Lints fixtures with the `oxlint` binary, only one rule of the Avandar
- * plugin enabled and the requested fix flags. Use it to test a rule against
- * Oxlint's own TypeScript parser and scope analysis, which ESLint's default
- * parser cannot read. A parse error or a crash in the rule fails the run.
+ * plugin enabled, with `ruleOptions` when given, and the requested fix
+ * flags. Use it to test a rule against Oxlint's own TypeScript parser and
+ * scope analysis, which ESLint's default parser cannot read. A parse error
+ * or a crash in the rule fails the run.
  *
  * `reportsByPath` holds only the reports oxlint did not fix, so a caller
  * can check `sourcesAfterFix` for the resulting edits.
@@ -136,6 +142,7 @@ export async function lintFixturesWithRule(
     ruleName: string;
     fixtures: readonly RuleFixture[];
     fixArgs?: readonly string[];
+    ruleOptions?: Readonly<Record<string, unknown>>;
   }>,
 ): Promise<RuleLintResult> {
   const directory = mkdtempSync(join(tmpdir(), `${options.ruleName}-`));

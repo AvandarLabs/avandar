@@ -80,7 +80,17 @@ export const nameLargeInlineObjectType = {
     }),
     type: "suggestion",
     fixable: "code",
-    schema: [],
+    schema: [
+      {
+        type: "object",
+        properties: {
+          // Mirrors TypeScript's `moduleDetection`. With "force", every
+          // file is a module, so a top-level alias stays private to it.
+          moduleDetection: { enum: ["legacy", "auto", "force"] },
+        },
+        additionalProperties: false,
+      },
+    ],
     messages: {
       largeInlineObjectType: buildDiagnosticMessage({
         ruleId: RULE_ID,

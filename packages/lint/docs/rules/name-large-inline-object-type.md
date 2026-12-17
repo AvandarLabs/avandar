@@ -212,6 +212,14 @@ single-file lint cannot see. A nested function in a script is still
 extracted, since its alias is block-scoped. `.mts` and `.cts` files are
 always modules.
 
+A project whose `tsconfig.json` sets `"moduleDetection": "force"` treats
+every file as a module, so no file is a script. Set the rule's
+`moduleDetection` option to `"force"` to match, and `--fix` extracts
+top-level literals in files with no `import` or `export` too. The option
+takes TypeScript's values, `"legacy"`, `"auto"` and `"force"`, and only
+`"force"` changes what the rule does. The root `.oxlintrc.json` sets it,
+because `tsconfig.base.json` does.
+
 ## Repair
 
 - **Extract a type alias beside the function.** Name it after what it holds:
