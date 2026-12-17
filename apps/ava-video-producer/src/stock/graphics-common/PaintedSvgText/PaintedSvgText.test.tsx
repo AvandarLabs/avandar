@@ -7,10 +7,7 @@ import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHoo
 import { PaintedSvgText } from "./PaintedSvgText";
 import type { ComponentProps, ReactNode } from "react";
 
-type MeasuredTotalProps = Omit<
-  ComponentProps<typeof PaintedSvgText>,
-  "fitted" | "children"
->;
+type Props = Omit<ComponentProps<typeof PaintedSvgText>, "fitted" | "children">;
 
 const AUTHORED_TEXT = (
   <text x={100} y={80} fontSize={20} fill="#123456" data-native="total">
@@ -19,7 +16,7 @@ const AUTHORED_TEXT = (
 );
 
 /** Measures a total at 100, 80, then paints it the way a preset does. */
-function MeasuredTotal(painted: Readonly<MeasuredTotalProps>): ReactNode {
+function MeasuredTotal(painted: Readonly<Props>): ReactNode {
   const role = GraphicThemeHooks.useGraphicTokens().text.graphic.value;
   const slot = getSingleLineSlotFromHint({
     item: "sample",

@@ -147,6 +147,12 @@ export type StockTextLayout = Readonly<{
       }>
   );
 
+/**
+ * Local coordinates a painter draws a measured layout at, when an SVG group
+ * supplies part of the pose. An axis left undefined keeps the measured one.
+ */
+export type PaintedTextPosition = Readonly<{ x?: number; y?: number }>;
+
 /** A contextual measurement failure usable by editors without a renderer. */
 export type TextSlotIssue = TextSlotIdentity &
   Readonly<TextIssue> &

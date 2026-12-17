@@ -35,7 +35,7 @@ tester.run(
       },
       {
         filename: PRESET_FILENAME,
-        name: "a preset in a folder off the list may import a painter that takes a layout, with its extension",
+        name: "a preset may import the painter that takes a measured layout by its extension path",
         code: 'import { PaintedFitText } from "../../primitives/FitText/PaintedFitText/PaintedFitText.tsx";',
       },
       {

@@ -1,5 +1,8 @@
 import { GenericText } from "../GenericText";
-import type { StockTextLayout } from "../../contracts/stockTextLayout/stockTextLayout.types";
+import type {
+  PaintedTextPosition,
+  StockTextLayout,
+} from "../../contracts/stockTextLayout/stockTextLayout.types";
 import type { ComponentProps, ReactElement, ReactNode, SVGProps } from "react";
 
 type Props = Pick<
@@ -9,7 +12,7 @@ type Props = Pick<
   /** The layout `measureSlotForPaint` returned. Undefined paints nothing. */
   fitted: StockTextLayout | undefined;
   /** Local coordinates, when an SVG group supplies part of the pose. */
-  position?: { x?: number; y?: number };
+  position?: PaintedTextPosition;
   /** The authored text element, painted unchanged under Classic. */
   children: ReactElement<SVGProps<SVGTextElement>>;
 };

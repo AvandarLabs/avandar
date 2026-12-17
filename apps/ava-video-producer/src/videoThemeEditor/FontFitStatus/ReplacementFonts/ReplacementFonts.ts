@@ -27,13 +27,13 @@ const COMPACT_FONT_IDS = _listFontIds((font) => {
  */
 export const ReplacementFonts = {
   /** Narrow curated fonts, for text that needs more room. */
-  compact: [...COMPACT_FONT_IDS] as readonly VideoFontId[],
+  compact: [...COMPACT_FONT_IDS],
   /** Every curated font, for a character the current font lacks. */
   broadCoverage: [
     ..._listFontIds((font) => {
       return font.source === "curated";
     }),
-  ] as readonly VideoFontId[],
+  ],
   /** Fonts motion graphics can measure, curated ones first. */
   measured: [
     ...COMPACT_FONT_IDS,

@@ -43,12 +43,10 @@ function _measureSlot({
 
 /**
  * Measures the wrapped or single-line layout a custom painter needs, for
- * example to place an underline or to paint in a moving group's coordinates.
- * Witnesses are then checked in the same box, except one that shares the
- * slot's id. Under Classic they are skipped only when the slot itself
- * measured: a Classic slot that fails preflight still has its witnesses
- * checked. During preflight, a failed measurement records its issues and
- * returns undefined. During drawing, a failed measurement throws.
+ * example to place an underline or to paint in a moving group's coordinates,
+ * and checks its witnesses in the same box. During preflight, a failed
+ * measurement records its issues and returns undefined. During drawing, a
+ * failed measurement throws.
  */
 export function measureSlotForPaint({
   collector,
@@ -56,6 +54,9 @@ export function measureSlotForPaint({
   witnesses = [],
 }: Readonly<Options>): StockTextLayout | undefined {
   const measured = _measureSlot({ collector, slot });
+  // Classic skips witnesses only once its slot measured: a Classic slot that
+  // fails preflight still has them checked. A witness that shares the slot's
+  // id was measured as the slot itself.
   if (measured?.profile !== "classic") {
     witnesses.forEach((witness) => {
       if (witness.slotId !== slot.slotId) {

@@ -12,10 +12,7 @@ import { LiteralDataText } from "../LiteralDataText";
 import { PaintedLiteralDataText } from "./PaintedLiteralDataText";
 import type { ComponentProps, ReactNode } from "react";
 
-type ValueProps = Omit<
-  ComponentProps<typeof PaintedLiteralDataText>,
-  "fitted"
-> & {
+type Props = Omit<ComponentProps<typeof PaintedLiteralDataText>, "fitted"> & {
   x: number;
   y: number;
   value?: string;
@@ -32,7 +29,7 @@ function MeasuredValue({
   value = " order 12\tpaid ",
   isReference = false,
   ...painted
-}: Readonly<ValueProps>): ReactNode {
+}: Readonly<Props>): ReactNode {
   const slot = getLiteralDataTextSlot({
     theme: GraphicThemeHooks.useGraphicTheme(),
     item: "sample",

@@ -1,14 +1,17 @@
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { ClassicLiteralDataText } from "../ClassicLiteralDataText";
 import { GenericLiteralDataText } from "../GenericLiteralDataText";
-import type { StockTextLayout } from "../../../contracts/stockTextLayout/stockTextLayout.types";
+import type {
+  PaintedTextPosition,
+  StockTextLayout,
+} from "../../../contracts/stockTextLayout/stockTextLayout.types";
 import type { ReactNode } from "react";
 
 type Props = {
   /** The layout `measureSlotForPaint` returned. Undefined paints nothing. */
   fitted: StockTextLayout | undefined;
   /** Local coordinates, when an SVG group supplies part of the pose. */
-  position?: { x?: number; y?: number };
+  position?: PaintedTextPosition;
   /** The text role's colour by default. */
   color?: string;
 };

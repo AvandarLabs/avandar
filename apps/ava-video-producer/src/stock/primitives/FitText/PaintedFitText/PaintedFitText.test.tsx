@@ -8,10 +8,10 @@ import { FitText } from "../FitText";
 import { PaintedFitText } from "./PaintedFitText";
 import type { ComponentProps, ReactNode } from "react";
 
-type MeasuredLabelProps = Omit<
-  ComponentProps<typeof PaintedFitText>,
-  "fitted"
-> & { x: number; y: number };
+type Props = Omit<ComponentProps<typeof PaintedFitText>, "fitted"> & {
+  x: number;
+  y: number;
+};
 
 const THEME_IDS = ["classic", "figtree-studio"] as const;
 const HINT = { slotId: "label", fieldPath: ["label"] };
@@ -24,11 +24,7 @@ const LABEL = {
 } as const;
 
 /** Measures the label at x and y, then paints it the way a preset does. */
-function MeasuredLabel({
-  x,
-  y,
-  ...painted
-}: Readonly<MeasuredLabelProps>): ReactNode {
+function MeasuredLabel({ x, y, ...painted }: Readonly<Props>): ReactNode {
   const role = GraphicThemeHooks.useGraphicTokens().text.graphic.data;
   const slot = getWrappedSlotFromHint({
     ...LABEL,

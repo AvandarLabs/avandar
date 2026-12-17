@@ -1,13 +1,16 @@
 import { ClassicFitText } from "../ClassicFitText";
 import { GenericFitText } from "../GenericFitText";
-import type { StockTextLayout } from "../../../contracts/stockTextLayout/stockTextLayout.types";
+import type {
+  PaintedTextPosition,
+  StockTextLayout,
+} from "../../../contracts/stockTextLayout/stockTextLayout.types";
 import type { ReactNode } from "react";
 
 type Props = {
   /** The layout `measureSlotForPaint` returned. Undefined paints nothing. */
   fitted: StockTextLayout | undefined;
   /** Local coordinates, when an SVG group supplies part of the pose. */
-  position?: { x?: number; y?: number };
+  position?: PaintedTextPosition;
   /** The text role's colour by default. */
   color?: string;
 };
