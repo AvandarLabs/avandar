@@ -112,12 +112,12 @@ export const nameLargeInlineObjectType = {
         }
       },
       "Program:exit": () => {
-        const fixes = getInlineObjectTypeFixes(
+        const fixes = getInlineObjectTypeFixes({
           context,
-          reported.map(({ node }) => {
+          nodes: reported.map(({ node }) => {
             return node;
           }),
-        );
+        });
         reported.forEach(({ node, propertyCount }) => {
           context.report({
             node,

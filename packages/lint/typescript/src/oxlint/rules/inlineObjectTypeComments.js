@@ -5,14 +5,32 @@ import {
 } from "./attachedDocumentation.js";
 
 const SAME_LINE_DIRECTIVE = /^[\s*]*(?:oxlint|eslint)-disable-line\b/;
-const NEXT_LINE_DIRECTIVE =
-  /^[\s*/]*(?:(?:oxlint|eslint)-disable-next-line\b|@ts-(?:expect-error|ignore)\b)/;
-const REGION_DIRECTIVE =
-  /^[\s*]*(?:(?:oxlint|eslint)-(?:disable|enable)(?![\w-])|(?:istanbul|c8|v8)\s+ignore\s+(?:start|stop)\b|biome-ignore-(?:start|end)\b)/;
-const NEXT_NODE_DIRECTIVE =
-  /^[\s*]*(?:prettier-ignore|oxfmt-ignore|biome-ignore(?!-)|(?:istanbul|c8|v8)\s+ignore\s+(?:next|if|else))\b/;
-const FILE_PRAGMA =
-  /^[\s*]*@(?:file(?:overview)?|jsx\w*|format|prettier|flow|noflow|module|packageDocumentation)\b/i;
+const NEXT_LINE_DIRECTIVE = new RegExp(
+  [
+    String.raw`^[\s*/]*(?:(?:oxlint|eslint)-disable-next-line\b`,
+    String.raw`|@ts-(?:expect-error|ignore)\b)`,
+  ].join(""),
+);
+const REGION_DIRECTIVE = new RegExp(
+  [
+    String.raw`^[\s*]*(?:(?:oxlint|eslint)-(?:disable|enable)(?![\w-])`,
+    String.raw`|(?:istanbul|c8|v8)\s+ignore\s+(?:start|stop)\b`,
+    String.raw`|biome-ignore-(?:start|end)\b)`,
+  ].join(""),
+);
+const NEXT_NODE_DIRECTIVE = new RegExp(
+  [
+    String.raw`^[\s*]*(?:prettier-ignore|oxfmt-ignore|biome-ignore(?!-)`,
+    String.raw`|(?:istanbul|c8|v8)\s+ignore\s+(?:next|if|else))\b`,
+  ].join(""),
+);
+const FILE_PRAGMA = new RegExp(
+  [
+    String.raw`^[\s*]*@(?:file(?:overview)?|jsx\w*|format|prettier|flow`,
+    String.raw`|noflow|module|packageDocumentation)\b`,
+  ].join(""),
+  "i",
+);
 
 /** Returns the line a line-scoped directive applies to, if it is one. */
 function _getTargetLine(comment) {
@@ -71,22 +89,32 @@ export function getInsertionAnchor({ sourceCode, statement }) {
  * `node` or the code beside it. A region directive inside `node`, or between
  * `anchor` and `node`, would cover different code after the move. Inside
  * `node`, a line directive on its last line may mean the code after it.
+ * A next-node directive immediately before `node` may target it.
  */
 export function hasAmbiguousDirective({ sourceCode, node, anchor }) {
-  return sourceCode.getAllComments().some((comment) => {
-    const isInside =
-      comment.range[0] >= node.range[0] && comment.range[1] <= node.range[1];
-    const isPassed =
-      comment.range[0] >= anchor.range[0] && comment.range[1] <= node.range[0];
-    if ((isInside || isPassed) && REGION_DIRECTIVE.test(comment.value)) {
-      return true;
-    }
-    const line = _getTargetLine(comment);
-    if (line === undefined) {
-      return false;
-    }
-    return isInside
-      ? line === node.loc.end.line
-      : line >= node.loc.start.line && line <= node.loc.end.line;
-  });
+  const hasLeadingNodeDirective = sourceCode
+    .getCommentsBefore(node)
+    .some((comment) => {
+      return NEXT_NODE_DIRECTIVE.test(comment.value);
+    });
+  return (
+    hasLeadingNodeDirective ||
+    sourceCode.getAllComments().some((comment) => {
+      const isInside =
+        comment.range[0] >= node.range[0] && comment.range[1] <= node.range[1];
+      const isPassed =
+        comment.range[0] >= anchor.range[0] &&
+        comment.range[1] <= node.range[0];
+      if ((isInside || isPassed) && REGION_DIRECTIVE.test(comment.value)) {
+        return true;
+      }
+      const line = _getTargetLine(comment);
+      if (line === undefined) {
+        return false;
+      }
+      return isInside
+        ? line === node.loc.end.line
+        : line >= node.loc.start.line && line <= node.loc.end.line;
+    })
+  );
 }

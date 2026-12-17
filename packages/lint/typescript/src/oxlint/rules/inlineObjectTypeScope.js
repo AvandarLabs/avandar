@@ -23,24 +23,54 @@ function _isScopeInChain({ scope, chainStart }) {
   );
 }
 
-function _findVariable({ scope, name }) {
+function _findVariable({ scope, name, isTypeReference }) {
   if (!scope) {
     return undefined;
   }
-  return scope.set.get(name) ?? _findVariable({ scope: scope.upper, name });
+  const variable = scope.set.get(name);
+  const matches = isTypeReference
+    ? variable?.isTypeVariable
+    : variable?.isValueVariable;
+  return matches
+    ? variable
+    : _findVariable({ scope: scope.upper, name, isTypeReference });
+}
+
+function _getReferenceDefinitions(reference) {
+  return (
+    reference.resolved?.defs.filter((definition) => {
+      return reference.isTypeReference
+        ? definition.isTypeDefinition
+        : definition.isVariableDefinition;
+    }) ?? []
+  );
+}
+
+function _refersToParameter({ reference, parameter }) {
+  return _getReferenceDefinitions(reference).some((definition) => {
+    return definition.node === parameter;
+  });
 }
 
 /**
- * Tells whether `variable`'s name, looked up from `scope`, finds the same
+ * Tells whether a reference's name, looked up from `scope`, finds the same
  * declaration. A class declaration binds its name both inside the class and
  * around it.
  */
-function _isSameDeclarationFrom({ variable, scope }) {
-  const found = _findVariable({ scope, name: variable.name });
+function _isSameDeclarationFrom({ reference, scope }) {
+  const variable = reference.resolved;
+  const found = _findVariable({
+    scope,
+    name: variable.name,
+    isTypeReference: reference.isTypeReference,
+  });
   return (
     found === variable ||
-    (found?.defs[0] !== undefined &&
-      found.defs[0].node === variable.defs[0]?.node)
+    _getReferenceDefinitions(reference).some((definition) => {
+      return found?.defs.some((candidate) => {
+        return candidate.node === definition.node;
+      });
+    })
   );
 }
 
@@ -59,12 +89,33 @@ export function getInsertionScope({ sourceCode, node, statement }) {
   return climb(sourceCode.getScope(node));
 }
 
-function _isDeclaredTypeParameter(variable) {
-  const [definition] = variable.defs;
-  return (
-    variable.defs.length === 1 &&
-    definition.node.type === "TSTypeParameter" &&
+function _getDeclaredTypeParameter(reference) {
+  const [definition, ...otherDefinitions] = _getReferenceDefinitions(reference);
+  return reference.isTypeReference &&
+    !otherDefinitions.length &&
+    definition?.node.type === "TSTypeParameter" &&
     definition.node.parent.type === "TSTypeParameterDeclaration"
+    ? definition.node
+    : undefined;
+}
+
+function _getReferencesWithin({ sourceCode, node }) {
+  return sourceCode.scopeManager.scopes.flatMap((scope) => {
+    return scope.references.filter((reference) => {
+      return _isWithin({ inner: reference.identifier, outer: node });
+    });
+  });
+}
+
+/** Checks the scope chain for unresolved references, including `arguments`. */
+function _hasSameUnresolvedBinding({ reference, insertionScope }) {
+  const lookup = {
+    name: reference.identifier.name,
+    isTypeReference: reference.isTypeReference,
+  };
+  return (
+    _findVariable({ ...lookup, scope: reference.from }) ===
+    _findVariable({ ...lookup, scope: insertionScope })
   );
 }
 
@@ -79,26 +130,36 @@ function _isDeclaredTypeParameter(variable) {
  * `node` is written.
  */
 function _getNeededTypeParameters({ sourceCode, node, insertionScope }) {
-  const references = sourceCode.scopeManager.scopes.flatMap((scope) => {
-    return scope.references.filter((reference) => {
-      return _isWithin({ inner: reference.identifier, outer: node });
-    });
+  const hasThis = sourceCode.getTokens(node).some((token) => {
+    return (
+      token.value === "this" &&
+      THIS_TYPES.has(sourceCode.getNodeByRangeIndex(token.range[0])?.type)
+    );
   });
+  if (hasThis) {
+    return undefined;
+  }
+  const references = _getReferencesWithin({ sourceCode, node });
   const needed = references.map((reference) => {
     const variable = reference.resolved;
+    if (!variable) {
+      return _hasSameUnresolvedBinding({ reference, insertionScope })
+        ? []
+        : undefined;
+    }
+    const definitions = _getReferenceDefinitions(reference);
     if (
-      !variable ||
       _isScopeInChain({ scope: variable.scope, chainStart: insertionScope }) ||
-      _isSameDeclarationFrom({ variable, scope: insertionScope }) ||
-      variable.defs.every((definition) => {
-        return _isWithin({ inner: definition.name, outer: node });
-      })
+      _isSameDeclarationFrom({ reference, scope: insertionScope }) ||
+      (definitions.length > 0 &&
+        definitions.every((definition) => {
+          return _isWithin({ inner: definition.name, outer: node });
+        }))
     ) {
       return [];
     }
-    return _isDeclaredTypeParameter(variable)
-      ? [variable.defs[0].node]
-      : undefined;
+    const parameter = _getDeclaredTypeParameter(reference);
+    return parameter ? [parameter] : undefined;
   });
   return needed.includes(undefined) ? undefined : needed.flat();
 }
@@ -131,31 +192,115 @@ function _closeOverConstraints({ sourceCode, insertionScope, found, pending }) {
   });
 }
 
-/**
- * Returns the type parameters an alias of `node` declared in
- * `insertionScope` must take, in declaration order: those `node` uses and
- * those their constraints use. Returns `undefined` when `node` cannot be
- * written there with the same meaning, including when it holds a `this`
- * type or `typeof this`, which refer to where `node` is written. A `this`
- * parameter of a function type inside `node` moves with it unchanged.
- */
-export function getAliasTypeParameters({ sourceCode, node, insertionScope }) {
-  const hasThis = sourceCode.getTokens(node).some((token) => {
-    return (
-      token.value === "this" &&
-      THIS_TYPES.has(sourceCode.getNodeByRangeIndex(token.range[0])?.type)
+function _isAvailableAtUse({ parameter, scope }) {
+  const variable = _findVariable({
+    scope,
+    name: parameter.name.name,
+    isTypeReference: true,
+  });
+  return variable?.defs.some((definition) => {
+    return definition.node === parameter;
+  });
+}
+
+function _getUnusedParameterName({ name, usedNames, suffix = 2 }) {
+  const candidate = `${name}${suffix}`;
+  return usedNames.has(candidate)
+    ? _getUnusedParameterName({ name, usedNames, suffix: suffix + 1 })
+    : candidate;
+}
+
+function _getMovedReferences({ sourceCode, node, typeParameters }) {
+  const fragments = [
+    node,
+    ...typeParameters
+      .map((parameter) => {
+        return parameter.constraint;
+      })
+      .filter(Boolean),
+  ];
+  return fragments.flatMap((fragment) => {
+    return _getReferencesWithin({ sourceCode, node: fragment }).filter(
+      (reference) => {
+        return (
+          reference.isTypeReference &&
+          !_getReferenceDefinitions(reference).some((definition) => {
+            return _isWithin({ inner: definition.name, outer: fragment });
+          })
+        );
+      },
     );
   });
-  const needed = hasThis
-    ? undefined
-    : _getNeededTypeParameters({ sourceCode, node, insertionScope });
-  return (
+}
+
+/** Names alias parameters without capturing another moved type reference. */
+function _getAliasParameterNames({ sourceCode, references, typeParameters }) {
+  const usedNames = new Set(
+    sourceCode.scopeManager.scopes.flatMap((scope) => {
+      return [
+        ...scope.set.keys(),
+        ...scope.through.map((reference) => {
+          return reference.identifier.name;
+        }),
+      ];
+    }),
+  );
+  return typeParameters.map((parameter) => {
+    const name = parameter.name.name;
+    const wouldCapture = references.some((reference) => {
+      return (
+        reference.identifier.name === name &&
+        !_refersToParameter({ reference, parameter })
+      );
+    });
+    const aliasName = wouldCapture
+      ? _getUnusedParameterName({ name, usedNames })
+      : name;
+    usedNames.add(aliasName);
+    return { parameter, aliasName };
+  });
+}
+
+/**
+ * Returns the parameters and names an alias of `node` must take, or
+ * undefined when a binding cannot move or cannot be passed at the use site.
+ * This includes references used only by copied generic constraints.
+ */
+export function getAliasTypeParameters({ sourceCode, node, insertionScope }) {
+  const needed = _getNeededTypeParameters({ sourceCode, node, insertionScope });
+  const typeParameters =
     needed &&
     _closeOverConstraints({
       sourceCode,
       insertionScope,
       found: new Set(needed),
       pending: [...new Set(needed)],
+    });
+  const scope = sourceCode.getScope(node);
+  if (
+    !typeParameters ||
+    !typeParameters.every((parameter) => {
+      return _isAvailableAtUse({ parameter, scope });
     })
-  );
+  ) {
+    return undefined;
+  }
+  const references = _getMovedReferences({ sourceCode, node, typeParameters });
+  const parameters = _getAliasParameterNames({
+    sourceCode,
+    references,
+    typeParameters,
+  });
+  const renames = parameters.flatMap(({ parameter, aliasName }) => {
+    return aliasName === parameter.name.name
+      ? []
+      : references
+          .filter((reference) => {
+            return _refersToParameter({ reference, parameter });
+          })
+          .map(({ identifier }) => {
+            return { identifier, aliasName };
+          });
+  });
+  return { parameters, renames };
 }

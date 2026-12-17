@@ -554,7 +554,7 @@ rules:
     phases:
       - 4
     owner: lint
-    boundary: "`avandar/name-large-inline-object-type` on object type literals with five or more property or method signatures written in code; literals inside type aliases or interfaces, nested in a reported literal, or in ambient code exempt; `--fix` extracts whole parameter and return annotations of named functions and class or object methods to `Props`, `<Function>Options` or `<Function>Result` when every name keeps its meaning above the declaration; unnamed positions, constructors, accessors, taken names, signature-only `typeof` values, `this` types, retargeted directives and script globals remain fallback"
+    boundary: "`avandar/name-large-inline-object-type` on object type literals with five or more property or method signatures written in code; literals inside type aliases or interfaces, nested in a reported literal, or in ambient code exempt; `--fix` extracts whole parameter and return annotations of named functions and class or object methods to `Props`, `<Function>Options` or `<Function>Result` when every name keeps its meaning above the declaration; unnamed positions, constructors, accessors, taken names, signature-only `typeof` values, `this` types, inaccessible type parameters, retargeted directives and script globals remain fallback"
   - id: avlint-ts-030
     slug: explicit-module-boundary-types
     title: Explicit module-boundary types

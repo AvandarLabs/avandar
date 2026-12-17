@@ -3,6 +3,7 @@ import { INLINE_TYPE_FIXED_FIXTURES } from "./nameLargeInlineObjectType.fixed.fi
 import { INLINE_TYPE_MANUAL_FIXTURES } from "./nameLargeInlineObjectType.manual.fixtures";
 import { INLINE_TYPE_MEMBER_FIXTURES } from "./nameLargeInlineObjectType.members.fixtures";
 import { INLINE_TYPE_PLACEMENT_FIXTURES } from "./nameLargeInlineObjectType.placement.fixtures";
+import { INLINE_TYPE_SAFETY_FIXTURES } from "./nameLargeInlineObjectType.safety.fixtures";
 import { INLINE_TYPE_SCOPE_FIXTURES } from "./nameLargeInlineObjectType.scope.fixtures";
 import { lintFixturesWithRule } from "./OxlintRuleTestHelpers";
 import type { InlineObjectFixture } from "./nameLargeInlineObjectType.fixtures";
@@ -13,6 +14,7 @@ const FIXTURES: readonly InlineObjectFixture[] = [
   ...INLINE_TYPE_FIXED_FIXTURES,
   ...INLINE_TYPE_PLACEMENT_FIXTURES,
   ...INLINE_TYPE_SCOPE_FIXTURES,
+  ...INLINE_TYPE_SAFETY_FIXTURES,
   ...INLINE_TYPE_MEMBER_FIXTURES,
   ...INLINE_TYPE_MANUAL_FIXTURES,
 ];

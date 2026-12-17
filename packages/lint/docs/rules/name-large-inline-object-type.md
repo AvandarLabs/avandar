@@ -74,8 +74,11 @@ a parameter with a default value are extracted the same way.
 A type parameter of the function, or of a method's class, that the literal
 uses becomes a type parameter of the alias, and the signature passes it. So
 does any type parameter that another one's constraint needs. Each keeps its
-name and constraint. `const` and defaults are dropped: a type alias cannot
-take `const`, and the signature always passes every argument.
+name and constraint. If a parameter name would capture a different type
+reference in the alias, the alias parameter takes an unused numeric suffix.
+The original signature still passes the original type parameter. `const`
+and defaults are dropped: a type alias cannot take `const`, and the signature
+always passes every argument.
 
 ```ts
 // Before
@@ -124,8 +127,10 @@ goes above the statement holding its class or object literal, such as
 
 Aliases bound for the same spot, such as those of several methods of one
 class, or of one function's parameter and return type, go in one edit in
-source order, so one `--fix` extracts them all. Each of those literals'
-reports carries that edit. Oxlint applies it once, skips the other copies as
+source order. Groups with overlapping edit ranges also share one edit, such
+as a class's methods and a function declared inside one of those methods.
+One `--fix` extracts them all. Each of those literals' reports carries that
+edit. Oxlint applies it once, skips the other copies as
 overlapping, and prints their reports again. A fresh run shows them fixed.
 
 ## What stays manual, and why
@@ -177,7 +182,8 @@ export function save<T>(id: string): {
 ```
 
 `T` can be passed to the alias, but `typeof id` cannot: `id` exists only
-inside the signature. Writing out the type `id` has is a design choice. A
+inside the signature. An implicit `arguments` binding is also local to its
+function. Writing out the type these values have is a design choice. A
 class expression's own name, as in `const Tree = class Node { … }`, exists
 only inside the class. A `this` type or `typeof this` refers to where the
 literal is written.
@@ -189,7 +195,9 @@ literal could orphan it. A region directive inside the literal, or between
 the start of the declaration and the literal, such as one inside a class
 body, would cover different code once the literal moves. A line directive at
 the end of the previous line that targets the declaration's first line
-would target the alias instead.
+would target the alias instead. The same concerns apply to copied type
+parameter constraints. A next-node directive immediately before the literal
+or a copied constraint has an ambiguous target once an alias replaces it.
 
 **The alias could leak into the global scope.** A top-level declaration in a
 script, a `.ts` or `.tsx` file with no `import` or `export`, is global. A

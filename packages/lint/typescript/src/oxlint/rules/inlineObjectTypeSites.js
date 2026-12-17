@@ -237,10 +237,11 @@ function _isPrivateToFile({ context, statement }) {
  * return annotation of a named function or of a class or object literal
  * method, perhaps wrapped in `Readonly`,
  * `Partial`, `Required`, a result's `Promise`, or a union with `null` or
- * `undefined`. Returns the alias name and the statement the alias goes
- * above, or nothing when the convention gives no name for the position.
+ * `undefined`. Returns the alias name, the enclosing statement for scope
+ * analysis, and the insertion statement (the first signature for overloads).
+ * Returns undefined when the convention gives no name for the position.
  */
-export function getInlineObjectTypeSite(context, node) {
+export function getInlineObjectTypeSite({ context, node }) {
   const { annotatedType, wrapperNames } = _climbToAnnotatedType({
     node,
     wrapperNames: [],
@@ -262,5 +263,5 @@ export function getInlineObjectTypeSite(context, node) {
     list && _isPrivateToFile({ context, statement })
       ? _getAnchorStatement({ list, statement })
       : undefined;
-  return anchorStatement && { alias, statement: anchorStatement };
+  return anchorStatement && { alias, statement, anchorStatement };
 }
