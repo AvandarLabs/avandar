@@ -10,7 +10,13 @@ import { UserDeletionText } from "@ava-cli/UserCli/UserDeleteCli/UserDeletionTex
 import { describe, expect, it } from "vitest";
 import type { UserFootprint } from "@ava-cli/UserCli/UserDeleteCli/UserFootprint/UserFootprint.types";
 
-function _planText(footprint: UserFootprint, hasPolarCredentials = true) {
+function _planText({
+  footprint,
+  hasPolarCredentials = true,
+}: Readonly<{
+  footprint: UserFootprint;
+  hasPolarCredentials?: boolean;
+}>) {
   return UserDeletionText.makeLinesFromPlan({
     plan: makeUserDeletionPlanFromFootprint({
       footprint,
@@ -22,8 +28,8 @@ function _planText(footprint: UserFootprint, hasPolarCredentials = true) {
 
 describe("UserDeletionText", () => {
   it("lists an owned workspace with its counts, files, and subscription", () => {
-    const text = _planText(
-      createUserFootprintFixture({
+    const text = _planText({
+      footprint: createUserFootprintFixture({
         ownedWorkspaces: [
           createOwnedWorkspaceFixture({
             name: "Acme",
@@ -33,7 +39,7 @@ describe("UserDeletionText", () => {
           }),
         ],
       }),
-    );
+    });
     expect(text).toContain(
       'Workspace "Acme" (workspace-own): datasets 3, dashboards 0, maps 0, ' +
         "concepts 0, data dictionaries 0, crosswalks 0, other members 0, " +
@@ -58,20 +64,20 @@ describe("UserDeletionText", () => {
   });
 
   it("lists rows kept with the user cleared only when there are some", () => {
-    expect(_planText(createUserFootprintFixture())).not.toContain(
-      "Kept with the user cleared",
-    );
-    const text = _planText(
-      createUserFootprintFixture({
+    expect(
+      _planText({ footprint: createUserFootprintFixture() }),
+    ).not.toContain("Kept with the user cleared");
+    const text = _planText({
+      footprint: createUserFootprintFixture({
         clearedRowCounts: { ...ZERO_CLEARED_ROW_COUNTS, comment: 3 },
       }),
-    );
+    });
     expect(text).toContain("Kept with the user cleared:\n  Comments: 3");
   });
 
   it("lists rows the auth delete removes elsewhere only when there are some", () => {
-    const text = _planText(
-      createUserFootprintFixture({
+    const text = _planText({
+      footprint: createUserFootprintFixture({
         analyticsEventCount: 4,
         cascadedRowCounts: {
           ...ZERO_CASCADED_ROW_COUNTS,
@@ -79,7 +85,7 @@ describe("UserDeletionText", () => {
           userGroupMembership: 1,
         },
       }),
-    );
+    });
     expect(text).toContain(
       "  Analytics events: 4\n" +
         "  Comment reactions: 2\n" +
@@ -89,13 +95,13 @@ describe("UserDeletionText", () => {
   });
 
   it("states the fix for an owned workspace with other members", () => {
-    const text = _planText(
-      createUserFootprintFixture({
+    const text = _planText({
+      footprint: createUserFootprintFixture({
         ownedWorkspaces: [
           createOwnedWorkspaceFixture({ name: "Acme", otherMemberCount: 2 }),
         ],
       }),
-    );
+    });
     expect(text).toContain(
       'Workspace "Acme" (workspace-own) has 2 other members. Remove them or ' +
         "transfer the workspace in the product, then rerun.",
@@ -103,16 +109,16 @@ describe("UserDeletionText", () => {
   });
 
   it("names the env file in the missing Polar credentials blocker", () => {
-    const text = _planText(
-      createUserFootprintFixture({
+    const text = _planText({
+      footprint: createUserFootprintFixture({
         ownedWorkspaces: [
           createOwnedWorkspaceFixture({
             subscription: { polarSubscriptionId: "polar-1" },
           }),
         ],
       }),
-      false,
-    );
+      hasPolarCredentials: false,
+    });
     expect(text).toContain(".env.production lacks POLAR_ACCESS_TOKEN");
   });
 

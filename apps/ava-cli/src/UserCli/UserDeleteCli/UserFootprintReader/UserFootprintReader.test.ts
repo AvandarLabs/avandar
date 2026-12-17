@@ -184,10 +184,13 @@ function _createFakeClient(tables: FakeTables): AvaSupabaseDBClient {
 }
 
 /** `numRows` rows with ids that sort in the order they are built. */
-function _buildRows(
-  numRows: number,
-  makeRow: (id: string) => FakeRow,
-): FakeRow[] {
+function _buildRows({
+  numRows,
+  makeRow,
+}: Readonly<{
+  numRows: number;
+  makeRow: (id: string) => FakeRow;
+}>): FakeRow[] {
   return Array.from({ length: numRows }, (_, index) => {
     return makeRow(`row-${String(index).padStart(4, "0")}`);
   });
@@ -203,8 +206,11 @@ function _readFootprint(tables: FakeTables): Promise<UserFootprint> {
 describe("UserFootprintReader.read past PostgREST's 1,000-row limit", () => {
   it("finds another member of an owned workspace listed after 1,000 owned workspaces", async () => {
     const footprint = await _readFootprint({
-      workspaces: _buildRows(1001, (id) => {
-        return { id, owner_id: USER_ID, name: id };
+      workspaces: _buildRows({
+        numRows: 1001,
+        makeRow: (id) => {
+          return { id, owner_id: USER_ID, name: id };
+        },
       }),
       workspace_memberships: [
         { id: "member", workspace_id: ROW_1001_ID, user_id: OTHER_USER_ID },
@@ -248,10 +254,13 @@ describe("UserFootprintReader.read past PostgREST's 1,000-row limit", () => {
   ])(
     "finds $blocker in another workspace listed after 1,000 in an owned one",
     async ({ table, userColumn, userValue, getCounts }) => {
-      const rows = _buildRows(1001, (id) => {
-        const workspaceId =
-          id === ROW_1001_ID ? OTHER_WORKSPACE_ID : OWNED_WORKSPACE_ID;
-        return { id, workspace_id: workspaceId, [userColumn]: userValue };
+      const rows = _buildRows({
+        numRows: 1001,
+        makeRow: (id) => {
+          const workspaceId =
+            id === ROW_1001_ID ? OTHER_WORKSPACE_ID : OWNED_WORKSPACE_ID;
+          return { id, workspace_id: workspaceId, [userColumn]: userValue };
+        },
       });
 
       const footprint = await _readFootprint({ [table]: rows });
@@ -264,8 +273,11 @@ describe("UserFootprintReader.read past PostgREST's 1,000-row limit", () => {
   );
 
   it("finds billing for another workspace listed after 1,000 billed owned workspaces", async () => {
-    const ownedWorkspaces = _buildRows(1000, (id) => {
-      return { id, owner_id: USER_ID, name: id };
+    const ownedWorkspaces = _buildRows({
+      numRows: 1000,
+      makeRow: (id) => {
+        return { id, owner_id: USER_ID, name: id };
+      },
     });
     const billedWorkspaceIds = [
       ...ownedWorkspaces.map(prop("id")),
@@ -328,8 +340,11 @@ describe("UserFootprintReader.read past PostgREST's 1,000-row limit", () => {
         workspace_id: OWNED_WORKSPACE_ID,
         ...userColumns,
       };
-      const otherRows = _buildRows(1001, (id) => {
-        return { id, workspace_id: `workspace-${id}`, ...userColumns };
+      const otherRows = _buildRows({
+        numRows: 1001,
+        makeRow: (id) => {
+          return { id, workspace_id: `workspace-${id}`, ...userColumns };
+        },
       });
 
       const footprint = await _readFootprint({
@@ -342,8 +357,11 @@ describe("UserFootprintReader.read past PostgREST's 1,000-row limit", () => {
 
   it("lists every invite to the user's email past the first 1,000", async () => {
     const footprint = await _readFootprint({
-      workspace_invites: _buildRows(1001, (id) => {
-        return { id, email: USER_EMAIL, workspace_id: `workspace-${id}` };
+      workspace_invites: _buildRows({
+        numRows: 1001,
+        makeRow: (id) => {
+          return { id, email: USER_EMAIL, workspace_id: `workspace-${id}` };
+        },
       }),
     });
 
@@ -351,8 +369,11 @@ describe("UserFootprintReader.read past PostgREST's 1,000-row limit", () => {
   });
 
   it("names every blocking workspace past the first 1,000", async () => {
-    const otherWorkspaces = _buildRows(1001, (id) => {
-      return { id, owner_id: OTHER_USER_ID, name: `Workspace ${id}` };
+    const otherWorkspaces = _buildRows({
+      numRows: 1001,
+      makeRow: (id) => {
+        return { id, owner_id: OTHER_USER_ID, name: `Workspace ${id}` };
+      },
     });
 
     const footprint = await _readFootprint({

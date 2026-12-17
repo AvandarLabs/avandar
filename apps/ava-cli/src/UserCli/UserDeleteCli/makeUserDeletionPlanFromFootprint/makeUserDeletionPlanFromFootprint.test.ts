@@ -7,28 +7,36 @@ import { makeUserDeletionPlanFromFootprint } from "@ava-cli/UserCli/UserDeleteCl
 import { describe, expect, it } from "vitest";
 import type { UserFootprint } from "@ava-cli/UserCli/UserDeleteCli/UserFootprint/UserFootprint.types";
 
-function _getBlockers(footprint: UserFootprint, hasPolarCredentials = true) {
+function _getBlockers({
+  footprint,
+  hasPolarCredentials = true,
+}: Readonly<{
+  footprint: UserFootprint;
+  hasPolarCredentials?: boolean;
+}>) {
   return makeUserDeletionPlanFromFootprint({ footprint, hasPolarCredentials })
     .blockers;
 }
 
 describe("makeUserDeletionPlanFromFootprint", () => {
   it("has no blockers for a user with no workspace", () => {
-    expect(_getBlockers(createUserFootprintFixture())).toEqual([]);
+    expect(_getBlockers({ footprint: createUserFootprintFixture() })).toEqual(
+      [],
+    );
   });
 
   it("has no blockers for the only member of their own workspace", () => {
     const footprint = createUserFootprintFixture({
       ownedWorkspaces: [createOwnedWorkspaceFixture({ storedFileCount: 4 })],
     });
-    expect(_getBlockers(footprint)).toEqual([]);
+    expect(_getBlockers({ footprint })).toEqual([]);
   });
 
   it("blocks on an owned workspace that has other members", () => {
     const footprint = createUserFootprintFixture({
       ownedWorkspaces: [createOwnedWorkspaceFixture({ otherMemberCount: 2 })],
     });
-    expect(_getBlockers(footprint)).toEqual([
+    expect(_getBlockers({ footprint })).toEqual([
       {
         kind: "sharedOwnedWorkspace",
         workspaceId: "workspace-own",
@@ -44,7 +52,7 @@ describe("makeUserDeletionPlanFromFootprint", () => {
         dataset: [{ workspaceId: "workspace-other", numRows: 3 }],
       },
     });
-    expect(_getBlockers(footprint)).toEqual([
+    expect(_getBlockers({ footprint })).toEqual([
       {
         kind: "resourcesInOtherWorkspace",
         workspaceId: "workspace-other",
@@ -60,7 +68,7 @@ describe("makeUserDeletionPlanFromFootprint", () => {
         { workspaceId: "workspace-other", numRows: 2 },
       ],
     });
-    expect(_getBlockers(footprint)).toEqual([
+    expect(_getBlockers({ footprint })).toEqual([
       {
         kind: "assignedCasesInOtherWorkspace",
         workspaceId: "workspace-other",
@@ -73,7 +81,7 @@ describe("makeUserDeletionPlanFromFootprint", () => {
     const footprint = createUserFootprintFixture({
       billingOwnerOfOtherWorkspaceIds: ["workspace-other"],
     });
-    expect(_getBlockers(footprint)).toEqual([
+    expect(_getBlockers({ footprint })).toEqual([
       { kind: "billingOwnerOfOtherWorkspace", workspaceId: "workspace-other" },
     ]);
   });
@@ -84,7 +92,7 @@ describe("makeUserDeletionPlanFromFootprint", () => {
         { workspaceId: "workspace-other", numRows: 1 },
       ],
     });
-    expect(_getBlockers(footprint)).toEqual([
+    expect(_getBlockers({ footprint })).toEqual([
       {
         kind: "googleSheetsInOtherWorkspace",
         workspaceId: "workspace-other",
@@ -101,7 +109,7 @@ describe("makeUserDeletionPlanFromFootprint", () => {
         }),
       ],
     });
-    expect(_getBlockers(footprint, false)).toEqual([
+    expect(_getBlockers({ footprint, hasPolarCredentials: false })).toEqual([
       { kind: "missingPolarCredentials", workspaceId: "workspace-own" },
     ]);
   });
@@ -114,7 +122,7 @@ describe("makeUserDeletionPlanFromFootprint", () => {
         }),
       ],
     });
-    expect(_getBlockers(footprint, true)).toEqual([]);
+    expect(_getBlockers({ footprint, hasPolarCredentials: true })).toEqual([]);
   });
 
   it("does not block on a native free subscription when Polar credentials are missing", () => {
@@ -125,6 +133,6 @@ describe("makeUserDeletionPlanFromFootprint", () => {
         }),
       ],
     });
-    expect(_getBlockers(footprint, false)).toEqual([]);
+    expect(_getBlockers({ footprint, hasPolarCredentials: false })).toEqual([]);
   });
 });

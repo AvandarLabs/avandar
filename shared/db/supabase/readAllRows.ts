@@ -10,17 +10,23 @@ type RowPageReader<Row> = (
   toRow: number,
 ) => PromiseLike<Readonly<{ data: Row[] | null }>>;
 
-async function _readRowsFrom<Row>(
-  readPage: RowPageReader<Row>,
-  fromRow: number,
-): Promise<Row[]> {
+async function _readRowsFrom<Row>({
+  readPage,
+  fromRow,
+}: Readonly<{
+  readPage: RowPageReader<Row>;
+  fromRow: number;
+}>): Promise<Row[]> {
   const { data } = await readPage(fromRow, fromRow + POSTGREST_MAX_ROWS - 1);
   const page = data ?? [];
   if (page.length < POSTGREST_MAX_ROWS) {
     return page;
   }
   // Each page starts where the previous one ended, so they run in sequence.
-  const laterRows = await _readRowsFrom(readPage, fromRow + POSTGREST_MAX_ROWS);
+  const laterRows = await _readRowsFrom({
+    readPage,
+    fromRow: fromRow + POSTGREST_MAX_ROWS,
+  });
   return [...page, ...laterRows];
 }
 
@@ -34,5 +40,5 @@ async function _readRowsFrom<Row>(
  * pages can skip or repeat rows.
  */
 export function readAllRows<Row>(readPage: RowPageReader<Row>): Promise<Row[]> {
-  return _readRowsFrom(readPage, 0);
+  return _readRowsFrom({ readPage, fromRow: 0 });
 }

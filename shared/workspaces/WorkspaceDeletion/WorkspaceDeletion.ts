@@ -175,18 +175,20 @@ async function _removeFiles(
   }, 0);
 }
 
+type RunCleanupOptions<TResult> = {
+  step: WorkspaceCleanupStep;
+  deleteOptions: DeleteWorkspaceOptions;
+  polarSubscriptionId?: string;
+  fallback: TResult;
+  run: () => Promise<TResult>;
+};
+
 /**
  * Runs one cleanup step. Without `onCleanupFailure` a failure throws. With it,
  * the failure is reported and `fallback` is returned so the deletion goes on.
  */
 async function _runCleanup<TResult>(
-  options: Readonly<{
-    step: WorkspaceCleanupStep;
-    deleteOptions: DeleteWorkspaceOptions;
-    polarSubscriptionId?: string;
-    fallback: TResult;
-    run: () => Promise<TResult>;
-  }>,
+  options: Readonly<RunCleanupOptions<TResult>>,
 ): Promise<TResult> {
   try {
     return await options.run();

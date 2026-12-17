@@ -47,14 +47,23 @@ const CASCADED_ROW_LABELS: Readonly<Record<CascadedRowKind, string>> = {
   userGroupMembership: "User group memberships",
 };
 
-function _countNoun(
-  numItems: number,
-  noun: Readonly<{ one: string; many: string }>,
-): string {
+function _countNoun({
+  numItems,
+  noun,
+}: Readonly<{
+  numItems: number;
+  noun: Readonly<{ one: string; many: string }>;
+}>): string {
   return `${numItems} ${numItems === 1 ? noun.one : noun.many}`;
 }
 
-function _workspaceLabel(footprint: UserFootprint, workspaceId: string) {
+function _workspaceLabel({
+  footprint,
+  workspaceId,
+}: Readonly<{
+  footprint: UserFootprint;
+  workspaceId: string;
+}>) {
   const ownedName = footprint.ownedWorkspaces.find(
     propEq("id", workspaceId),
   )?.name;
@@ -128,25 +137,28 @@ function _blockerText(
   }>,
 ): string {
   const { blocker, footprint, envName } = options;
-  const workspace = _workspaceLabel(footprint, blocker.workspaceId);
+  const workspace = _workspaceLabel({
+    footprint,
+    workspaceId: blocker.workspaceId,
+  });
   return match(blocker)
     .with({ kind: "sharedOwnedWorkspace" }, ({ otherMemberCount }) => {
-      return `${workspace} has ${_countNoun(otherMemberCount, { one: "other member", many: "other members" })}. Remove them or transfer the workspace in the product, then rerun.`;
+      return `${workspace} has ${_countNoun({ numItems: otherMemberCount, noun: { one: "other member", many: "other members" } })}. Remove them or transfer the workspace in the product, then rerun.`;
     })
     .with(
       { kind: "resourcesInOtherWorkspace" },
       ({ numResources, resourceKind }) => {
-        return `The user owns ${_countNoun(numResources, RESOURCE_NOUNS[resourceKind])} in ${workspace}. Transfer them to another member in that workspace's settings, then rerun.`;
+        return `The user owns ${_countNoun({ numItems: numResources, noun: RESOURCE_NOUNS[resourceKind] })} in ${workspace}. Transfer them to another member in that workspace's settings, then rerun.`;
       },
     )
     .with({ kind: "assignedCasesInOtherWorkspace" }, ({ numCases }) => {
-      return `The user is assigned ${_countNoun(numCases, { one: "case", many: "cases" })} in ${workspace}. Reassign them, then rerun.`;
+      return `The user is assigned ${_countNoun({ numItems: numCases, noun: { one: "case", many: "cases" } })} in ${workspace}. Reassign them, then rerun.`;
     })
     .with({ kind: "billingOwnerOfOtherWorkspace" }, () => {
       return `The user is the billing owner of the subscription on ${workspace}. Resolve the subscription's owner, then rerun.`;
     })
     .with({ kind: "googleSheetsInOtherWorkspace" }, ({ numSheets }) => {
-      return `${_countNoun(numSheets, { one: "Google Sheets dataset", many: "Google Sheets datasets" })} in ${workspace} read through the user's Google connection. Reconnect or remove them, then rerun.`;
+      return `${_countNoun({ numItems: numSheets, noun: { one: "Google Sheets dataset", many: "Google Sheets datasets" } })} in ${workspace} read through the user's Google connection. Reconnect or remove them, then rerun.`;
     })
     .with({ kind: "missingPolarCredentials" }, () => {
       return `${workspace} has a subscription billed through Polar, and .env.${envName} lacks POLAR_ACCESS_TOKEN or POLAR_SERVER_TYPE. Add them, then rerun.`;

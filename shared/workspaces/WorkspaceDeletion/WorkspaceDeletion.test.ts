@@ -29,7 +29,13 @@ function _createStore(overrides: Partial<FakeStore> = {}): FakeStore {
 }
 
 /** The direct children of `prefix` among flat paths, as `list()` returns. */
-function _listChildren(paths: readonly string[], prefix: string) {
+function _listChildren({
+  paths,
+  prefix,
+}: Readonly<{
+  paths: readonly string[];
+  prefix: string;
+}>) {
   const isFileByName = new Map<string, boolean>();
   paths
     .filter((path) => {
@@ -58,10 +64,10 @@ function _createFakeStorage(store: FakeStore) {
           prefix: string,
           options: { limit: number; offset: number },
         ) => {
-          const children = _listChildren(
-            store.filesByBucket[bucket] ?? [],
+          const children = _listChildren({
+            paths: store.filesByBucket[bucket] ?? [],
             prefix,
-          );
+          });
           return {
             data: children.slice(
               options.offset,
@@ -92,11 +98,15 @@ function _createFakeStorage(store: FakeStore) {
  * Dashboard rows `fromRow` to `toRow` inclusive, cut short at PostgREST's
  * 1,000-row cap without an error, as a real response is.
  */
-function _readDashboardRows(
-  dashboardIds: readonly string[],
-  fromRow: number,
-  toRow: number,
-) {
+function _readDashboardRows({
+  dashboardIds,
+  fromRow,
+  toRow,
+}: Readonly<{
+  dashboardIds: readonly string[];
+  fromRow: number;
+  toRow: number;
+}>) {
   const endRow = Math.min(toRow + 1, fromRow + POSTGREST_MAX_ROWS);
   return {
     data: dashboardIds.slice(fromRow, endRow).map((id) => {
@@ -120,18 +130,22 @@ function _createFakeFilteredQuery(store: FakeStore) {
         range: (fromRow: number, toRow: number) => {
           return {
             throwOnError: async () => {
-              return _readDashboardRows(sortedIds, fromRow, toRow);
+              return _readDashboardRows({
+                dashboardIds: sortedIds,
+                fromRow,
+                toRow,
+              });
             },
           };
         },
       };
     },
     throwOnError: async () => {
-      return _readDashboardRows(
-        store.dashboardIds,
-        0,
-        Number.POSITIVE_INFINITY,
-      );
+      return _readDashboardRows({
+        dashboardIds: store.dashboardIds,
+        fromRow: 0,
+        toRow: Number.POSITIVE_INFINITY,
+      });
     },
   };
 }
