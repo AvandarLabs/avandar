@@ -118,10 +118,13 @@ test("Bounded Location Displacement refuses ink on the local map stroke", () => 
   );
 });
 
-function _lunchWitness(
-  themeId: Witness["themeId"],
-  data: { lineHeight: number; family?: string },
-) {
+function _lunchWitness({
+  themeId,
+  data,
+}: Readonly<{
+  themeId: Witness["themeId"];
+  data: { lineHeight: number; family?: string };
+}>) {
   const preset = "school-lunch-tray-composition";
   const input = structuredClone(stockContracts[preset].defaultInput);
   input.plannedComponents[0].label = "W".repeat(20);
@@ -137,9 +140,12 @@ function _lunchWitness(
 
 test("School Lunch Tray Composition preserves Classic wrapping for tall lines", () => {
   (["classic", "figtree-studio"] as const).forEach((themeId) => {
-    const { report, drawError, markup } = _lunchWitness(themeId, {
-      lineHeight: 3,
-      family: "arial",
+    const { report, drawError, markup } = _lunchWitness({
+      themeId,
+      data: {
+        lineHeight: 3,
+        family: "arial",
+      },
     });
     assert.deepEqual({ ok: report.ok, drawError }, { ok: true, drawError: "" });
     assert.match(
@@ -154,9 +160,12 @@ test("School Lunch Tray Composition preserves Classic wrapping for tall lines", 
 });
 
 test("School Lunch Tray Composition enforces the compartment enclosure for a curated data role", () => {
-  const { request, report, source, drawError } = _lunchWitness("classic", {
-    lineHeight: 3,
-    family: "figtreeStudio",
+  const { request, report, source, drawError } = _lunchWitness({
+    themeId: "classic",
+    data: {
+      lineHeight: 3,
+      family: "figtreeStudio",
+    },
   });
   assert.equal(report.ok, false);
   const issue = report.issues.find(({ slotId }) => {

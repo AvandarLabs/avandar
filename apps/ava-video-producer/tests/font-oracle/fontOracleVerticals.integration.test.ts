@@ -115,19 +115,21 @@ async function _verifyNativeLineBaseline({
   });
 }
 
+type VerifyLayoutLineBaselinesOptions = {
+  text: string;
+  style: TextStyle;
+  baseline: number;
+  run: ReturnType<typeof getOracleRunFromText>;
+  sample: OracleSample;
+};
+
 async function _verifyLayoutLineBaselines({
   text,
   style,
   baseline,
   run,
   sample,
-}: Readonly<{
-  text: string;
-  style: TextStyle;
-  baseline: number;
-  run: ReturnType<typeof getOracleRunFromText>;
-  sample: OracleSample;
-}>): Promise<void> {
+}: Readonly<VerifyLayoutLineBaselinesOptions>): Promise<void> {
   const layout = getTextLayoutFromText({
     text: `${text}\n${text}`,
     style,

@@ -4,19 +4,17 @@ import type { VideoMotion } from "../../../../../videoTheme/makeVideoMotionFromT
 /** Frames the seal takes to close, ending as the batch completes. */
 const SEAL_FRAMES = 2;
 
-type SealOptions = {
-  width: number;
-  completeAt: number;
-  frame: number;
-  motion: VideoMotion;
-};
-
 function _getSealDashOffset({
   width,
   completeAt,
   frame,
   motion,
-}: Readonly<SealOptions>) {
+}: Readonly<{
+  width: number;
+  completeAt: number;
+  frame: number;
+  motion: VideoMotion;
+}>) {
   const seal = motion.scale(SEAL_FRAMES);
   return (
     (width + 40) *

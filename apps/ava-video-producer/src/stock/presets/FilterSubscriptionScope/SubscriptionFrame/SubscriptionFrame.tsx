@@ -9,7 +9,10 @@ import type { ReactNode } from "react";
 
 type FrameProps = Props & { viewIndex: number; panel: TextFitContainer };
 
-function _getViewLabelFits(viewIndex: number, panel: TextFitContainer) {
+function _getViewLabelFits({
+  viewIndex,
+  panel,
+}: Readonly<{ viewIndex: number; panel: TextFitContainer }>) {
   return [
     {
       slotId: `views.${viewIndex}.label`,
@@ -52,7 +55,7 @@ export function SubscriptionFrame({
         stroke={tokens.color.line}
       />
       <LabelSlots
-        fits={_getViewLabelFits(viewIndex, panel)}
+        fits={_getViewLabelFits({ viewIndex, panel })}
         labels={[[view.label, x + 12, 162, width - 24, 14, 3]]}
       />
     </g>

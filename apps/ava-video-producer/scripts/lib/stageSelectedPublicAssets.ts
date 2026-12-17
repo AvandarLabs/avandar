@@ -6,13 +6,6 @@ import { getSha256FromFile } from "./getSha256FromFile";
 import { getPublicAssetPathFromAsset } from "./planHelpers/planHelpers";
 import type { FontAssetDependency } from "../../src/videoTheme/typographyDependencies.types";
 
-type StageSelectedPublicAssetsOptions = {
-  targetDirectory: string;
-  fontRoot: string;
-  mediaRoot: string;
-  mediaAssets: readonly string[];
-};
-
 function _assertNoMediaCollisions(
   options: Readonly<{
     mediaAssets: readonly string[];
@@ -89,7 +82,12 @@ async function _stageOneMediaAsset(
  * renderers.
  */
 export async function stageSelectedPublicAssets(
-  options: Readonly<StageSelectedPublicAssetsOptions>,
+  options: Readonly<{
+    targetDirectory: string;
+    fontRoot: string;
+    mediaRoot: string;
+    mediaAssets: readonly string[];
+  }>,
 ): Promise<void> {
   const uniqueMedia = [...new Set(options.mediaAssets)].sort();
   const reservedFontPaths = new Set(

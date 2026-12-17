@@ -16,10 +16,13 @@ type Props = {
   canvasOffset?: { x: number; y: number };
 };
 
-function _getCanvasBounds(
-  localBounds: Props["localBounds"],
-  canvasOffset: Props["canvasOffset"],
-): StockTextRectangle | undefined {
+function _getCanvasBounds({
+  localBounds,
+  canvasOffset,
+}: Readonly<{
+  localBounds: Props["localBounds"];
+  canvasOffset: Props["canvasOffset"];
+}>): StockTextRectangle | undefined {
   return localBounds && canvasOffset
     ? {
         ...localBounds,
@@ -51,7 +54,7 @@ export function MarketAmount(props: Readonly<Props>): ReactNode {
     x: x + (canvasOffset?.x ?? 0),
     y: y + (canvasOffset?.y ?? 0),
     anchor,
-    hint: { ...fit, bounds: _getCanvasBounds(localBounds, canvasOffset) },
+    hint: { ...fit, bounds: _getCanvasBounds({ localBounds, canvasOffset }) },
   });
   const measured = measureSlotForPaint({ collector, slot });
   const dataAttributes = Object.fromEntries(

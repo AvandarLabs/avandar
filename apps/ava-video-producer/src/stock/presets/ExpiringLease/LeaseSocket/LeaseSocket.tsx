@@ -35,11 +35,15 @@ const LABEL = {
 >;
 /** Frames the holder's socket takes to open at expiry. */
 const OPEN_FRAMES = 8;
-function _getSocketOpening(
-  frame: number,
-  isHolder: boolean,
-  motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>,
-): number {
+function _getSocketOpening({
+  frame,
+  isHolder,
+  motion,
+}: Readonly<{
+  frame: number;
+  isHolder: boolean;
+  motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>;
+}>): number {
   return isHolder
     ? Motion.ramp({
         frame,
@@ -64,7 +68,7 @@ export function LeaseSocket({
     numParticipants: input.participants.length,
   });
   const isHolder = participant.id === input.holderId;
-  const opening = _getSocketOpening(frame, isHolder, motion);
+  const opening = _getSocketOpening({ frame, isHolder, motion });
   const collarProps = { input, frame, x, y, accent };
   return (
     <g opacity={motion.reveal(frame, 14 + index * motion.stagger.list)}>

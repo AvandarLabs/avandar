@@ -4,7 +4,10 @@ import type { StockTextLayout } from "../contracts/stockTextLayout/stockTextLayo
 
 type GenericStockTextLayout = Extract<StockTextLayout, { profile: "generic" }>;
 
-function _extractPaintedSpans(markup: string, slotId: string) {
+function _extractPaintedSpans({
+  markup,
+  slotId,
+}: Readonly<{ markup: string; slotId: string }>) {
   const textMatch = markup.match(
     new RegExp(
       `<text[^>]*data-text-slot="${slotId.replaceAll(".", "\\.")}"[^>]*>(.*?)</text>`,
@@ -28,10 +31,13 @@ function _extractPaintedSpans(markup: string, slotId: string) {
   });
 }
 
-function _buildExpectedSpans(
-  measured: GenericStockTextLayout,
-  pose?: Readonly<{ x: number; y: number }>,
-) {
+function _buildExpectedSpans({
+  measured,
+  pose,
+}: Readonly<{
+  measured: GenericStockTextLayout;
+  pose?: Readonly<{ x: number; y: number }>;
+}>) {
   const baseline = measured.layout.lines[0]?.baseline ?? 0;
   return measured.layout.lines.flatMap((line) => {
     const anchor =
@@ -72,7 +78,7 @@ export function assertGeospatialSlotPaint(
 ): void {
   assert.ok(measured.profile === "generic");
   const slotId = measured.slot.slotId;
-  const spans = _extractPaintedSpans(markup, slotId);
-  const expected = _buildExpectedSpans(measured, pose);
+  const spans = _extractPaintedSpans({ markup, slotId });
+  const expected = _buildExpectedSpans({ measured, pose });
   assert.deepEqual(spans, expected, slotId);
 }

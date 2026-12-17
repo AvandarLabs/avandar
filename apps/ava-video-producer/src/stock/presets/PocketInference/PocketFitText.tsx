@@ -20,11 +20,15 @@ type Props = Pick<
   bounds?: StockTextRectangle;
 };
 
-function _getEnclosedBounds(
-  options: Parameters<typeof getWrappedSlotFromHint>[0],
-  containers: readonly TextFitContainer[],
-  bounds: StockTextRectangle = STOCK_TEXT_CANVAS,
-): StockTextRectangle {
+function _getEnclosedBounds({
+  options,
+  containers,
+  bounds = STOCK_TEXT_CANVAS,
+}: Readonly<{
+  options: Parameters<typeof getWrappedSlotFromHint>[0];
+  containers: readonly TextFitContainer[];
+  bounds?: StockTextRectangle;
+}>): StockTextRectangle {
   const slot = getWrappedSlotFromHint(options);
   return containers.reduce((intersection, container) => {
     const enclosed = withContainer({ slot, container }).availableBounds!;
@@ -43,8 +47,8 @@ export function PocketFitText({
   const role = GraphicThemeHooks.useGraphicTokens().text.graphic.data;
   const slotId = fieldPath.join(".");
   const hint = { slotId, fieldPath };
-  const fitBounds = _getEnclosedBounds(
-    {
+  const fitBounds = _getEnclosedBounds({
+    options: {
       ...label,
       fontSize,
       role,
@@ -56,7 +60,7 @@ export function PocketFitText({
     },
     containers,
     bounds,
-  );
+  });
   return (
     <FitText
       {...label}

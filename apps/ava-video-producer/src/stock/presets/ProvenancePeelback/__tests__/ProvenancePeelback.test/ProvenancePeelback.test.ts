@@ -80,12 +80,17 @@ test("provenance preflight checks the source's furthest translated pose", () => 
     overrideIds: [],
   });
   assert.doesNotThrow(() => {
-    return _drawStock(request, source, 70);
+    return _drawStock({ request, source, frame: 70 });
   });
   assert.throws(() => {
-    return _drawStock(request, source, 77);
+    return _drawStock({ request, source, frame: 77 });
   }, /sources\.0\.excerpt: word-overflow/u);
-  _assertPublishedIssue(request, theme, "sources.0.excerpt", "word-overflow");
+  _assertPublishedIssue({
+    request,
+    theme,
+    slotId: "sources.0.excerpt",
+    reason: "word-overflow",
+  });
 });
 
 test("provenance text clears the actual rounded edge of the fanned sheet", () => {
@@ -97,7 +102,10 @@ test("provenance text clears the actual rounded edge of the fanned sheet", () =>
   });
   const report = getStockRequestTextFitReport({ request, theme });
   assert.equal(report.ok, true, JSON.stringify(report.issues));
-  assert.match(_drawStock(request, source, 150), /Sample review notes/u);
+  assert.match(
+    _drawStock({ request, source, frame: 150 }),
+    /Sample review notes/u,
+  );
 });
 
 test("provenance rejects an excerpt that crosses the rotated sheet edge", () => {
@@ -126,10 +134,18 @@ test("provenance rejects an excerpt that crosses the rotated sheet edge", () => 
     getStockRequestTextFitReport({ request: square, theme }).ok,
     true,
   );
-  assert.match(_drawStock(square, source, 150), /sources\.1\.excerpt/u);
-  _assertPublishedIssue(fan, theme, "sources.1.excerpt", "height-overflow");
+  assert.match(
+    _drawStock({ request: square, source, frame: 150 }),
+    /sources\.1\.excerpt/u,
+  );
+  _assertPublishedIssue({
+    request: fan,
+    theme,
+    slotId: "sources.1.excerpt",
+    reason: "height-overflow",
+  });
   assert.throws(() => {
-    return _drawStock(fan, source, 150);
+    return _drawStock({ request: fan, source, frame: 150 });
   }, /sources\.1\.excerpt.*height-overflow/u);
 });
 
@@ -150,23 +166,33 @@ test("provenance underline follows the measured first line across faces", () => 
       ],
     },
   } satisfies StockRequest;
-  const figtree = _readMeasuredUnderline(
+  const figtree = _readMeasuredUnderline({
     request,
-    getChartSource("figtreeStudio"),
-  );
-  const mono = _readMeasuredUnderline(request, getChartSource("jetbrainsMono"));
+    outerSource: getChartSource("figtreeStudio"),
+  });
+  const mono = _readMeasuredUnderline({
+    request,
+    outerSource: getChartSource("jetbrainsMono"),
+  });
   assert.notEqual(mono, figtree);
   const minimum = fixtures.find(({ id }) => {
     return id === "minimum";
   })!.input;
-  const empty = _drawStock({ preset, input: minimum }, getChartSource(), 150);
+  const empty = _drawStock({
+    request: { preset, input: minimum },
+    source: getChartSource(),
+    frame: 150,
+  });
   assert.equal(_readUnderlineEnd(empty), 16);
 });
 
-function _readMeasuredUnderline(
-  request: StockRequest,
-  outerSource: ReturnType<typeof getChartSource>,
-): number {
+function _readMeasuredUnderline({
+  request,
+  outerSource,
+}: Readonly<{
+  request: StockRequest;
+  outerSource: ReturnType<typeof getChartSource>;
+}>): number {
   const report = getRenderedTextFitReport({ request, outerSource });
   const fitted = report.layouts["sources.0.excerpt"];
   assert.equal(fitted?.profile, "generic", JSON.stringify(report.issues));
@@ -176,7 +202,9 @@ function _readMeasuredUnderline(
     anchor: "start",
     baseline: 92,
   }).xMax;
-  const end = _readUnderlineEnd(_drawStock(request, outerSource, 150));
+  const end = _readUnderlineEnd(
+    _drawStock({ request, source: outerSource, frame: 150 }),
+  );
   assert.equal(end, 16 + edge);
   return end;
 }
@@ -199,12 +227,17 @@ function _getFigtreeSnapshot(semantic: Readonly<Record<string, unknown>>) {
   });
 }
 
-function _assertPublishedIssue(
-  request: StockRequest,
-  theme: ReturnType<typeof _getFigtreeSnapshot>,
-  slotId: string,
-  reason: string,
-): void {
+function _assertPublishedIssue({
+  request,
+  theme,
+  slotId,
+  reason,
+}: Readonly<{
+  request: StockRequest;
+  theme: ReturnType<typeof _getFigtreeSnapshot>;
+  slotId: string;
+  reason: string;
+}>): void {
   const report = getStockRequestTextFitReport({ request, theme });
   assert.ok(
     report.issues.some((issue) => {
@@ -214,11 +247,15 @@ function _assertPublishedIssue(
   );
 }
 
-function _drawStock(
-  request: StockRequest,
-  source: VideoThemeSource,
-  frame: number,
-): string {
+function _drawStock({
+  request,
+  source,
+  frame,
+}: Readonly<{
+  request: StockRequest;
+  source: VideoThemeSource;
+  frame: number;
+}>): string {
   return renderToStaticMarkup(
     createElement(VideoThemeProvider, {
       source,

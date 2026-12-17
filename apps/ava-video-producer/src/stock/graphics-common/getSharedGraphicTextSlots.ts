@@ -117,6 +117,14 @@ export function getCaptionTextSlot(
   };
 }
 
+type PillSlotOptions = {
+  x: number;
+  y: number;
+  width: number;
+  color: string;
+  alignment?: "cap" | "ink";
+};
+
 /**
  * Declares pill text inside its rectangle's default one-pixel SVG outline.
  * `color` is the colour the pill strokes in. The outline takes room only when
@@ -127,14 +135,7 @@ export function getCaptionTextSlot(
  * textBaseline.
  */
 export function getPillTextSlot(
-  options: SharedOptions &
-    Readonly<{
-      x: number;
-      y: number;
-      width: number;
-      color: string;
-      alignment?: "cap" | "ink";
-    }>,
+  options: SharedOptions & Readonly<PillSlotOptions>,
 ): SingleLineTextSlot {
   const { theme, x, y, width, color } = options;
   const slot = _getSlot(options, "pill");
@@ -150,7 +151,9 @@ export function getPillTextSlot(
       ? "rough-pill"
       : undefined,
     x: x + width / 2,
-    y: y + _getPillBaseline(slot, pill, options.alignment ?? "cap"),
+    y:
+      y +
+      _getPillBaseline({ slot, pill, alignment: options.alignment ?? "cap" }),
     anchor: "middle",
     width: width - inset * 2,
     height: pill.height - inset * 2,
@@ -163,11 +166,15 @@ export function getPillTextSlot(
   };
 }
 
-function _getPillBaseline(
-  slot: ReturnType<typeof _getSlot>,
-  pill: ResolvedVideoTheme["components"]["Pill"],
-  alignment: "cap" | "ink",
-): number {
+function _getPillBaseline({
+  slot,
+  pill,
+  alignment,
+}: Readonly<{
+  slot: ReturnType<typeof _getSlot>;
+  pill: ResolvedVideoTheme["components"]["Pill"];
+  alignment: "cap" | "ink";
+}>): number {
   const style = getTextStyleFromTypeStyle({
     role: slot.role,
     sizePx: slot.fontSize,

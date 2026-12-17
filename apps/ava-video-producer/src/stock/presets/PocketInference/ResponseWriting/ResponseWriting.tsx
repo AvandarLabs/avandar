@@ -31,11 +31,11 @@ function useResponseEnclosures(deviceShape: Input["deviceShape"]) {
   return { containers, bounds };
 }
 
-function _createResponseLabels(
-  input: Input,
-  accent: string,
-  textColor: string,
-) {
+function _createResponseLabels({
+  input,
+  accent,
+  textColor,
+}: Readonly<{ input: Input; accent: string; textColor: string }>) {
   return [
     {
       fieldPath: ["response", "label"],
@@ -63,7 +63,11 @@ function _createResponseLabels(
 export function ResponseWriting({ input, accent }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const { containers, bounds } = useResponseEnclosures(input.deviceShape);
-  const labels = _createResponseLabels(input, accent, tokens.color.text);
+  const labels = _createResponseLabels({
+    input,
+    accent,
+    textColor: tokens.color.text,
+  });
   return (
     <g>
       {input.showLabels

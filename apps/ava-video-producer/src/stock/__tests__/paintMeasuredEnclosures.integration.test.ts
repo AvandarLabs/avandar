@@ -19,10 +19,10 @@ function _strokePatch(width: string): VideoThemePatch {
   return { other: { video: { semantic: { stroke: { default: width } } } } };
 }
 
-function _prepareWitness(
-  { request, patch }: Readonly<ThemeWitness>,
-  themeId: string,
-) {
+function _prepareWitness({
+  witness: { request, patch },
+  themeId,
+}: Readonly<{ witness: Readonly<ThemeWitness>; themeId: string }>) {
   const overrideIds = [request.preset];
   const theme = VideoThemeSnapshots.fromLibrary({
     library: BUILT_IN_VIDEO_THEMES,
@@ -73,10 +73,10 @@ function _getClassicWitnesses(): readonly ThemeWitness[] {
 
 _getClassicWitnesses().forEach((witness) => {
   test(`${witness.request.preset} retains Classic wrapping under theme overrides`, () => {
-    const { request, theme, overrideIds, source } = _prepareWitness(
+    const { request, theme, overrideIds, source } = _prepareWitness({
       witness,
-      "classic",
-    );
+      themeId: "classic",
+    });
     const report = getStockRequestTextFitReport({
       request,
       theme,
@@ -88,8 +88,8 @@ _getClassicWitnesses().forEach((witness) => {
 });
 
 test("Classic rehearsal admits settled text even when live travel overshoots", () => {
-  const { request, theme, overrideIds, source } = _prepareWitness(
-    {
+  const { request, theme, overrideIds, source } = _prepareWitness({
+    witness: {
       request: { preset: "linked-parameter-rehearsal" },
       patch: {
         other: {
@@ -104,8 +104,8 @@ test("Classic rehearsal admits settled text even when live travel overshoots", (
         },
       },
     },
-    "classic",
-  );
+    themeId: "classic",
+  });
   const report = getStockRequestTextFitReport({ request, theme, overrideIds });
   assert.equal(report.ok, true, JSON.stringify(report.issues));
   assert.match(
@@ -116,13 +116,13 @@ test("Classic rehearsal admits settled text even when live travel overshoots", (
 });
 
 test("registration ordinals retain the published number slot keys", () => {
-  const { request, theme, overrideIds, source } = _prepareWitness(
-    {
+  const { request, theme, overrideIds, source } = _prepareWitness({
+    witness: {
       request: { preset: "coordinate-frame-registration" },
       patch: {},
     },
-    "figtree-studio",
-  );
+    themeId: "figtree-studio",
+  });
   const report = getStockRequestTextFitReport({ request, theme, overrideIds });
   assert.equal(report.ok, true, JSON.stringify(report.issues));
   assert.ok(
@@ -135,13 +135,13 @@ test("registration ordinals retain the published number slot keys", () => {
 });
 
 test("rehearsal phase hints follow the visible field at the authored cues", () => {
-  const { request, theme, overrideIds, source } = _prepareWitness(
-    {
+  const { request, theme, overrideIds, source } = _prepareWitness({
+    witness: {
       request: { preset: "linked-parameter-rehearsal" },
       patch: {},
     },
-    "figtree-studio",
-  );
+    themeId: "figtree-studio",
+  });
   const report = getStockRequestTextFitReport({ request, theme, overrideIds });
   assert.equal(report.ok, true, JSON.stringify(report.issues));
   const cues = [
@@ -164,8 +164,8 @@ test("rehearsal phase hints follow the visible field at the authored cues", () =
 
 test("curated rehearsal admits valid values between preflight sample frames", () => {
   const base = stockContracts["linked-parameter-rehearsal"].defaultInput;
-  const { request, theme, overrideIds, source } = _prepareWitness(
-    {
+  const { request, theme, overrideIds, source } = _prepareWitness({
+    witness: {
       request: {
         preset: "linked-parameter-rehearsal",
         input: {
@@ -196,8 +196,8 @@ test("curated rehearsal admits valid values between preflight sample frames", ()
         },
       },
     },
-    "inter-studio",
-  );
+    themeId: "inter-studio",
+  });
   const report = getStockRequestTextFitReport({ request, theme, overrideIds });
   assert.equal(report.ok, true, JSON.stringify(report.issues));
   assert.match(
@@ -207,13 +207,13 @@ test("curated rehearsal admits valid values between preflight sample frames", ()
 });
 
 test("curated rehearsal checks overflowing animated values even at a settled frame", () => {
-  const { request, theme, overrideIds, source } = _prepareWitness(
-    {
+  const { request, theme, overrideIds, source } = _prepareWitness({
+    witness: {
       request: { preset: "linked-parameter-rehearsal" },
       patch: createGraphicTextPatch({ data: { letterSpacing: 2 } }),
     },
-    "figtree-studio",
-  );
+    themeId: "figtree-studio",
+  });
   const report = getStockRequestTextFitReport({ request, theme, overrideIds });
   assert.ok(
     report.issues.some((issue) => {
@@ -313,10 +313,10 @@ const enclosureWitnesses: readonly EnclosureWitness[] = [
 ];
 enclosureWitnesses.forEach(({ field, reason, ...witness }) => {
   test(`curated ${witness.request.preset} rejects ${field} outside its painted enclosure`, () => {
-    const { request, theme, overrideIds, source } = _prepareWitness(
+    const { request, theme, overrideIds, source } = _prepareWitness({
       witness,
-      "figtree-studio",
-    );
+      themeId: "figtree-studio",
+    });
     const report = getStockRequestTextFitReport({
       request,
       theme,

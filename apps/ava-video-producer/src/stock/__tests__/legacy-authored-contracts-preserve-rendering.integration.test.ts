@@ -144,16 +144,7 @@ test("chart values and collection lengths control bar widths and trace coordinat
       preset: "bar-race",
       input: {
         ...bars,
-        bars: [
-          {
-            label: "Overflow",
-            start: 101,
-            end: 0,
-            from: 0,
-            to: 0,
-            color: "#82c8f2",
-          },
-        ],
+        bars: [{ ...bars.bars[0], label: "Overflow", start: 101, end: 0 }],
       },
     });
   });
@@ -183,13 +174,8 @@ test("mapping enrichment retains explicit correspondence and source-derived acce
 });
 
 test("all authored fixture text is passed through instead of retaining default labels", () => {
-  const textValues = ({
-    value,
-    key = "",
-  }: {
-    value: unknown;
-    key?: string;
-  }): string[] => {
+  const getText = (options: { value: unknown; key?: string }): string[] => {
+    const { value, key = "" } = options;
     if (["color", "command", "lines"].includes(key)) {
       return [];
     }
@@ -198,12 +184,12 @@ test("all authored fixture text is passed through instead of retaining default l
     }
     if (Array.isArray(value)) {
       return value.flatMap((item) => {
-        return textValues({ value: item, key });
+        return getText({ value: item, key });
       });
     }
     return value && typeof value === "object"
       ? Object.entries(value).flatMap(([field, item]) => {
-          return textValues({ value: item, key: field });
+          return getText({ value: item, key: field });
         })
       : [];
   };
@@ -220,7 +206,7 @@ test("all authored fixture text is passed through instead of retaining default l
               !input.showLegend
             ? { ...input, groups: [] }
             : input;
-      textValues({ value: visibleInput }).forEach((text) => {
+      getText({ value: visibleInput }).forEach((text) => {
         const escaped = renderToStaticMarkup(
           createElement("text", null, text),
         ).slice(6, -7);
@@ -232,13 +218,13 @@ test("all authored fixture text is passed through instead of retaining default l
 
 test("masked words reject content wider than the fixed authored masks", () => {
   const input = stockContracts["word-reveal"].defaultInput;
-  _assertClassicOverflow(
-    {
+  _assertClassicOverflow({
+    request: {
       preset: "word-reveal",
       input: { ...input, words: [{ word: "WWWWWW", accented: false }] },
     },
-    ["words", 0, "word"],
-  );
+    fieldPath: ["words", 0, "word"],
+  });
 });
 
 const CLASSIC_SOURCE = VideoThemeSnapshots.toSource({
@@ -256,10 +242,13 @@ function _renderClassicStock(request: StockRequest): string {
   );
 }
 
-function _assertClassicOverflow(
-  request: StockRequest,
-  fieldPath: ReadonlyArray<string | number>,
-): void {
+function _assertClassicOverflow({
+  request,
+  fieldPath,
+}: Readonly<{
+  request: StockRequest;
+  fieldPath: ReadonlyArray<string | number>;
+}>): void {
   const report = getStockRequestTextFitReport({
     request,
     theme: CLASSIC_VIDEO_THEME_SNAPSHOT,
@@ -300,8 +289,8 @@ function _assertClassicFits(request: StockRequest): void {
 
 test("wide authored labels fail before overflowing fixed node and bar slots", () => {
   const graph = stockContracts["network-graph"].defaultInput;
-  _assertClassicOverflow(
-    {
+  _assertClassicOverflow({
+    request: {
       preset: "network-graph",
       input: {
         ...graph,
@@ -311,8 +300,8 @@ test("wide authored labels fail before overflowing fixed node and bar slots", ()
         ],
       },
     },
-    ["nodes", 0, "label"],
-  );
+    fieldPath: ["nodes", 0, "label"],
+  });
 
   const race = stockContracts["bar-race"].defaultInput;
   const requestWithLabel = (label: string): StockRequest => {
@@ -324,11 +313,10 @@ test("wide authored labels fail before overflowing fixed node and bar slots", ()
       },
     };
   };
-  _assertClassicOverflow(requestWithLabel("W".repeat(12)), [
-    "bars",
-    0,
-    "label",
-  ]);
+  _assertClassicOverflow({
+    request: requestWithLabel("W".repeat(12)),
+    fieldPath: ["bars", 0, "label"],
+  });
   _assertClassicFits(requestWithLabel("WWWW"));
 });
 
@@ -385,13 +373,13 @@ test("baseline normalization preserves semantic SVG definition suffixes", () => 
 
 test("large weighted metric and unit pairs cannot overflow the fixed display", () => {
   const input = stockContracts["metric-counter"].defaultInput;
-  _assertClassicOverflow(
-    {
+  _assertClassicOverflow({
+    request: {
       preset: "metric-counter",
       input: { ...input, value: 0, unit: " mmmmmm" },
     },
-    ["value"],
-  );
+    fieldPath: ["value"],
+  });
   _assertClassicFits({
     preset: "metric-counter",
     input: { ...input, value: 725, unit: " kg" },

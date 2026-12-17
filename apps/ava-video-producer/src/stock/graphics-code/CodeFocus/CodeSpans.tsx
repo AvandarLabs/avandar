@@ -28,7 +28,10 @@ function _getSpanFill(
   });
 }
 
-function _getTokenRanges(codeTokens: Props["codeTokens"], index: number) {
+function _getTokenRanges({
+  codeTokens,
+  index,
+}: Readonly<{ codeTokens: Props["codeTokens"]; index: number }>) {
   let end = 0;
   return codeTokens.map(({ text, color }, tokenIndex) => {
     const start = end;
@@ -52,7 +55,7 @@ export function CodeSpans({
 }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const role = slot.role;
-  const ranges = _getTokenRanges(codeTokens, index);
+  const ranges = _getTokenRanges({ codeTokens, index });
   return (
     <>
       {presentation.spans.map((span, spanIndex) => {

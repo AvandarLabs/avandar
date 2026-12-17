@@ -17,10 +17,10 @@ function _getObservationCard(top: number, radius: number) {
   };
 }
 
-function _getObservationValueFit(
-  index: number,
-  card: ReturnType<typeof _getObservationCard>,
-) {
+function _getObservationValueFit({
+  index,
+  card,
+}: Readonly<{ index: number; card: ReturnType<typeof _getObservationCard> }>) {
   return [
     {
       slotId: `observations.${index}.value`,
@@ -68,7 +68,7 @@ export function SpineObservation({
       />
       {frame < 49 || frame >= 139 ? (
         <LabelSlots
-          fits={_getObservationValueFit(authoredIndex, card)}
+          fits={_getObservationValueFit({ index: authoredIndex, card })}
           labels={[[String(observation.value), 60, sourceY + 50, 320, 12, 1]]}
         />
       ) : null}

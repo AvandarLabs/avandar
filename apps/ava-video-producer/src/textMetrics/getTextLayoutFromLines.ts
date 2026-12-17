@@ -10,12 +10,18 @@ import type {
   TextStyle,
 } from "./textMetrics.types";
 
-function _getLine(
-  { run, start, end }: Readonly<WrappedTextLine>,
-  index: number,
-  style: Readonly<TextStyle>,
-  baselineOrigin?: number,
-): TextLayoutLine {
+function _getLine({
+  line,
+  index,
+  style,
+  baselineOrigin,
+}: Readonly<{
+  line: Readonly<WrappedTextLine>;
+  index: number;
+  style: Readonly<TextStyle>;
+  baselineOrigin?: number;
+}>): TextLayoutLine {
+  const { run, start, end } = line;
   const scale = style.fontSize / style.font.unitsPerEm;
   const ascender = run.graphemes.length
     ? run.ascender
@@ -102,10 +108,10 @@ export function getTextLayoutFromLines({
 }>): TextLayout {
   const baselineOrigin =
     fixedBaselines && wrapped[0]
-      ? _getLine(wrapped[0], 0, style).baseline
+      ? _getLine({ line: wrapped[0], index: 0, style }).baseline
       : undefined;
   const lines = wrapped.map((line, index) => {
-    return _getLine(line, index, style, baselineOrigin);
+    return _getLine({ line, index, style, baselineOrigin });
   });
   const inkBounds = _getInkBounds(lines);
   const bounds = _getBlockBounds({

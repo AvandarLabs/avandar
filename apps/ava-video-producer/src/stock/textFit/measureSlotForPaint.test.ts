@@ -19,7 +19,10 @@ const LONG_WITNESS = {
   fieldPath: ["later"],
 };
 
-function _wrappedSlot(maxLines: number, slotTheme = theme): WrappedTextSlot {
+function _wrappedSlot({
+  maxLines,
+  slotTheme = theme,
+}: Readonly<{ maxLines: number; slotTheme?: typeof theme }>): WrappedTextSlot {
   return getStockLabelSlot(
     slotTheme,
     "demo",
@@ -36,7 +39,7 @@ function _wrappedSlot(maxLines: number, slotTheme = theme): WrappedTextSlot {
 test("wrapped text that fits returns its measured lines", () => {
   const fitted = measureSlotForPaint({
     collector: undefined,
-    slot: _wrappedSlot(2),
+    slot: _wrappedSlot({ maxLines: 2 }),
   });
   assert.equal(fitted?.profile, "generic");
   if (fitted?.profile === "generic") {
@@ -52,7 +55,7 @@ test("wrapped text that fits returns its measured lines", () => {
 test("wrapped overflow is recorded and leaves nothing to paint", () => {
   const collector = createTextFitCollector("demo");
   assert.equal(
-    measureSlotForPaint({ collector, slot: _wrappedSlot(1) }),
+    measureSlotForPaint({ collector, slot: _wrappedSlot({ maxLines: 1 }) }),
     undefined,
   );
   const report = collector.toReport();
@@ -63,7 +66,10 @@ test("wrapped overflow is recorded and leaves nothing to paint", () => {
 
 test("wrapped overflow throws when there is no collector", () => {
   assert.throws(() => {
-    measureSlotForPaint({ collector: undefined, slot: _wrappedSlot(1) });
+    measureSlotForPaint({
+      collector: undefined,
+      slot: _wrappedSlot({ maxLines: 1 }),
+    });
   }, /demo\/label: line-overflow/u);
 });
 
@@ -71,7 +77,7 @@ test("a witness that does not fit is reported under its own slot id", () => {
   const collector = createTextFitCollector("demo");
   const fitted = measureSlotForPaint({
     collector,
-    slot: _wrappedSlot(2),
+    slot: _wrappedSlot({ maxLines: 2 }),
     witnesses: [LONG_WITNESS],
   });
   assert.equal(fitted?.slot.slotId, "label");
@@ -84,7 +90,7 @@ test("witnesses are still checked when the slot itself does not fit", () => {
   const collector = createTextFitCollector("demo");
   measureSlotForPaint({
     collector,
-    slot: _wrappedSlot(1),
+    slot: _wrappedSlot({ maxLines: 1 }),
     witnesses: [LONG_WITNESS],
   });
   assert.deepEqual(collector.toReport().issues.map(prop("slotId")), [
@@ -97,7 +103,7 @@ test("a witness that shares the slot's id is not measured again", () => {
   const collector = createTextFitCollector("demo");
   measureSlotForPaint({
     collector,
-    slot: _wrappedSlot(2),
+    slot: _wrappedSlot({ maxLines: 2 }),
     witnesses: [{ ...LONG_WITNESS, slotId: "label" }],
   });
   assert.deepEqual(collector.toReport().issues, []);
@@ -107,7 +113,7 @@ test("Classic measures no witness", () => {
   const collector = createTextFitCollector("demo");
   const fitted = measureSlotForPaint({
     collector,
-    slot: _wrappedSlot(2, classicTheme),
+    slot: _wrappedSlot({ maxLines: 2, slotTheme: classicTheme }),
     witnesses: [LONG_WITNESS],
   });
   assert.equal(fitted?.profile, "classic");
@@ -120,7 +126,7 @@ test("a Classic slot that fails preflight still has its witnesses checked", () =
   const collector = createTextFitCollector("demo");
   const fitted = measureSlotForPaint({
     collector,
-    slot: _wrappedSlot(1, classicTheme),
+    slot: _wrappedSlot({ maxLines: 1, slotTheme: classicTheme }),
     witnesses: [LONG_WITNESS],
   });
   assert.equal(fitted, undefined);
@@ -134,7 +140,7 @@ test("a witness that does not fit throws when there is no collector", () => {
   assert.throws(() => {
     measureSlotForPaint({
       collector: undefined,
-      slot: _wrappedSlot(2),
+      slot: _wrappedSlot({ maxLines: 2 }),
       witnesses: [LONG_WITNESS],
     });
   }, /demo\/later: line-overflow/u);

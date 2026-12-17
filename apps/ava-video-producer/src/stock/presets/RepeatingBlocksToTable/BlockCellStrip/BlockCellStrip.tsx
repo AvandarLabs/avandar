@@ -39,12 +39,12 @@ function useCellStripLabels({
   missingLabel,
 }: Readonly<CellStripLabelsProps>): ComponentProps<typeof LabelSlots> {
   const scales = GraphicThemeHooks.useGraphicShapeScales();
-  const container: TextFitContainer = _getCellContainer(
+  const container: TextFitContainer = _getCellContainer({
     x,
     y,
     width,
-    scales.corner(5),
-  );
+    radius: scales.corner(5),
+  });
   const valuePath =
     value === null
       ? ["missingLabel"]
@@ -69,12 +69,17 @@ function useCellStripLabels({
   };
 }
 
-function _getCellContainer(
-  x: number,
-  y: number,
-  width: number,
-  radius: number,
-): TextFitContainer {
+function _getCellContainer({
+  x,
+  y,
+  width,
+  radius,
+}: Readonly<{
+  x: number;
+  y: number;
+  width: number;
+  radius: number;
+}>): TextFitContainer {
   return { left: x, top: y - 44, width, height: 108, radius, stroke: 0.5 };
 }
 

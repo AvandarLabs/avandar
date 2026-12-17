@@ -29,11 +29,17 @@ function _createText(props: SVGProps<SVGTextElement>): NativeText {
   });
 }
 
-function _draw(children: ReactNode, themeId = "figtree-studio"): string {
+function _draw({
+  children,
+  themeId = "figtree-studio",
+}: Readonly<{ children: ReactNode; themeId?: string }>): string {
   return renderUnderCollector({ themeId, children });
 }
 
-function _wrap(element: NativeText, props: PainterProps = {}): ReactElement {
+function _wrap({
+  element,
+  props = {},
+}: Readonly<{ element: NativeText; props?: PainterProps }>): ReactElement {
   return createElement(MeasuredSvgText, {
     role: "value",
     fit: FIT,
@@ -42,13 +48,13 @@ function _wrap(element: NativeText, props: PainterProps = {}): ReactElement {
   });
 }
 
-function _assertClassicUnchanged(
-  element: NativeText,
-  props: PainterProps,
-): void {
+function _assertClassicUnchanged({
+  element,
+  props,
+}: Readonly<{ element: NativeText; props: PainterProps }>): void {
   assert.equal(
-    _draw(_wrap(element, props), "classic"),
-    _draw(element, "classic"),
+    _draw({ children: _wrap({ element, props }), themeId: "classic" }),
+    _draw({ children: element, themeId: "classic" }),
   );
 }
 
@@ -59,9 +65,9 @@ function _getAdvance(letterSpacing: number): number {
   renderUnderCollector({
     themeId: "figtree-studio",
     collector,
-    children: _wrap(element, props),
+    children: _wrap({ element, props }),
   });
-  _assertClassicUnchanged(element, props);
+  _assertClassicUnchanged({ element, props });
   const layout = collector.toReport().layouts.sample;
   assert.equal(layout?.profile, "generic");
   assert.equal(layout.layout.lines[0]?.run.tracking, letterSpacing);
@@ -83,8 +89,8 @@ test("leading, doubled and trailing spaces survive with xml:space preserve", () 
   const nativePresentation = { xmlSpace: "preserve" } as const;
   const element = _createText({ ...nativePresentation, children: text });
   const props = { nativePresentation };
-  _assertClassicUnchanged(element, props);
-  const markup = _draw(_wrap(element, props));
+  _assertClassicUnchanged({ element, props });
+  const markup = _draw({ children: _wrap({ element, props }) });
   assert.match(markup, /<text[^>]+xml:space="preserve"/u);
   assert.equal(_getTextContent(markup), text);
 });
@@ -93,8 +99,8 @@ test("the accessible label can differ from the painted run", () => {
   const nativePresentation = { "aria-label": "A B" };
   const element = _createText({ ...nativePresentation, children: "A·B" });
   const props = { nativePresentation };
-  _assertClassicUnchanged(element, props);
-  const markup = _draw(_wrap(element, props));
+  _assertClassicUnchanged({ element, props });
+  const markup = _draw({ children: _wrap({ element, props }) });
   assert.match(markup, /<text[^>]+aria-label="A B"/u);
   assert.equal(_getTextContent(markup), "A·B");
 });
@@ -103,24 +109,27 @@ test("animated opacity appears on the painted text element", () => {
   const nativePresentation = { opacity: 0.4 };
   const element = _createText({ ...nativePresentation, children: "Fade" });
   const props = { nativePresentation };
-  _assertClassicUnchanged(element, props);
-  assert.match(_draw(_wrap(element, props)), /<text[^>]+opacity="0.4"/u);
+  _assertClassicUnchanged({ element, props });
+  assert.match(
+    _draw({ children: _wrap({ element, props }) }),
+    /<text[^>]+opacity="0.4"/u,
+  );
 });
 
 test("translated native text outside the canvas reports its authored field", () => {
   const element = _createText({ children: "Label" });
   const props = { offset: { x: 850, y: 0 } };
-  _assertClassicUnchanged(element, props);
-  assert.match(_draw(_wrap(element)), /<tspan[^>]+x="100"/u);
+  _assertClassicUnchanged({ element, props });
+  assert.match(_draw({ children: _wrap({ element }) }), /<tspan[^>]+x="100"/u);
   assert.throws(() => {
-    return _draw(_wrap(element, props));
+    return _draw({ children: _wrap({ element, props }) });
   }, /sample: word-overflow \(field rows\.0\.value\)/u);
 
   const collector = createTextFitCollector("sample", getTextFitInsideOwnBounds);
   const markup = renderUnderCollector({
     themeId: "figtree-studio",
     collector,
-    children: _wrap(element, props),
+    children: _wrap({ element, props }),
   });
   assert.doesNotMatch(markup, /<text\b/u);
   const [issue] = collector.toReport().issues;

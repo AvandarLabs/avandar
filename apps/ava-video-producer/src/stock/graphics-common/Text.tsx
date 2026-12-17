@@ -38,19 +38,6 @@ type Props = {
 
 type EffectiveStyle = ReturnType<typeof getEffectiveStockTextStyle>;
 
-type FitLayoutOptions = {
-  props: Readonly<Props>;
-  effective: EffectiveStyle;
-  collector: ReturnType<typeof useTextFitCollector>;
-  isPaintMeasured: ReturnType<typeof usePaintMeasuredTextFit>;
-};
-
-type MetricStyleOptions = {
-  effective: EffectiveStyle;
-  checkedLayout: StockTextLayout | undefined;
-  props: Pick<Props, "fit">;
-};
-
 type ReportFitOptions = {
   props: Readonly<Props>;
   effective: EffectiveStyle;
@@ -59,10 +46,13 @@ type ReportFitOptions = {
   anchor: NonNullable<Props["anchor"]>;
 };
 
-function _doesContextMatch(
-  props: Readonly<Props>,
-  effective: ReturnType<typeof getEffectiveStockTextStyle>,
-): boolean {
+function _doesContextMatch({
+  props,
+  effective,
+}: Readonly<{
+  props: Readonly<Props>;
+  effective: ReturnType<typeof getEffectiveStockTextStyle>;
+}>): boolean {
   const slot = props.slotContext;
   if (!slot) {
     return true;
@@ -90,14 +80,17 @@ function _doesContextMatch(
   );
 }
 
-function _getCheckedLayout(
-  props: Readonly<Props>,
-  effective: ReturnType<typeof getEffectiveStockTextStyle>,
-): StockTextLayout | undefined {
+function _getCheckedLayout({
+  props,
+  effective,
+}: Readonly<{
+  props: Readonly<Props>;
+  effective: ReturnType<typeof getEffectiveStockTextStyle>;
+}>): StockTextLayout | undefined {
   if (!props.slotContext) {
     return undefined;
   }
-  if (!_doesContextMatch(props, effective)) {
+  if (!_doesContextMatch({ props, effective })) {
     throw new Error(
       `${props.slotContext.item}/${props.slotContext.slotId}: invalid-input slotContext`,
     );
@@ -122,7 +115,12 @@ function _getFitLayout({
   effective,
   collector,
   isPaintMeasured,
-}: Readonly<FitLayoutOptions>): StockTextLayout | undefined {
+}: Readonly<{
+  props: Readonly<Props>;
+  effective: EffectiveStyle;
+  collector: ReturnType<typeof useTextFitCollector>;
+  isPaintMeasured: ReturnType<typeof usePaintMeasuredTextFit>;
+}>): StockTextLayout | undefined {
   const { fit, slotContext } = props;
   if (collector || slotContext || fit?.skip || (!fit && !isPaintMeasured)) {
     return undefined;
@@ -157,7 +155,11 @@ function _getMetricStyle({
   effective,
   checkedLayout,
   props,
-}: Readonly<MetricStyleOptions>) {
+}: Readonly<{
+  effective: EffectiveStyle;
+  checkedLayout: StockTextLayout | undefined;
+  props: Pick<Props, "fit">;
+}>) {
   if (checkedLayout) {
     return checkedLayout.style;
   }
@@ -228,7 +230,7 @@ export function Text(props: Readonly<Props>): ReactNode {
     return null;
   }
   const checkedLayout =
-    _getCheckedLayout(props, effective) ??
+    _getCheckedLayout({ props, effective }) ??
     _getFitLayout({ props, effective, collector, isPaintMeasured });
   const metricStyle = _getMetricStyle({ effective, checkedLayout, props });
   if (metricStyle.profile === "generic") {

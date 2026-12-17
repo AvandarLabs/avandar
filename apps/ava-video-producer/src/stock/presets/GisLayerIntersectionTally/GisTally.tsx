@@ -11,13 +11,13 @@ type Props = {
   selectedQuantity: number;
   totalQuantity: number;
 };
-function _getTallySlots(
-  input: Readonly<Input>,
-  selectedQuantity: number,
-  totalQuantity: number,
-): GisCaptionSlot[] {
-  return [
-    [
+function _getCopyTallySlots(input: Readonly<Input>): {
+  selected: GisCaptionSlot;
+  total: GisCaptionSlot;
+  measure: GisCaptionSlot;
+} {
+  return {
+    selected: [
       input.copy.selected,
       40,
       488,
@@ -26,7 +26,7 @@ function _getTallySlots(
       4,
       { slotId: "copy.selected", fieldPath: ["copy", "selected"] },
     ],
-    [
+    total: [
       input.copy.total,
       300,
       488,
@@ -35,6 +35,31 @@ function _getTallySlots(
       4,
       { slotId: "copy.total", fieldPath: ["copy", "total"] },
     ],
+    measure: [
+      input.copy[input.measure],
+      220,
+      556,
+      320,
+      14,
+      3,
+      { slotId: `copy.${input.measure}`, fieldPath: ["copy", input.measure] },
+    ],
+  };
+}
+
+function _getTallySlots({
+  input,
+  selectedQuantity,
+  totalQuantity,
+}: Readonly<{
+  input: Readonly<Input>;
+  selectedQuantity: number;
+  totalQuantity: number;
+}>): GisCaptionSlot[] {
+  const copySlots = _getCopyTallySlots(input);
+  return [
+    copySlots.selected,
+    copySlots.total,
     [
       `${selectedQuantity} / ${totalQuantity}`,
       40,
@@ -44,15 +69,7 @@ function _getTallySlots(
       1,
       { slotId: "tally.fraction", fieldPath: ["households"] },
     ],
-    [
-      input.copy[input.measure],
-      220,
-      556,
-      320,
-      14,
-      3,
-      { slotId: `copy.${input.measure}`, fieldPath: ["copy", input.measure] },
-    ],
+    copySlots.measure,
   ];
 }
 
@@ -66,7 +83,7 @@ export function GisTally({
   selectedQuantity,
   totalQuantity,
 }: Readonly<Props>): ReactNode {
-  const slots = _getTallySlots(input, selectedQuantity, totalQuantity);
+  const slots = _getTallySlots({ input, selectedQuantity, totalQuantity });
   return (
     <g
       opacity={frame >= 108 ? 1 : 0}

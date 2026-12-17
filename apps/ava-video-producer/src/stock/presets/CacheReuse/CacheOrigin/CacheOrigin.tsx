@@ -8,15 +8,23 @@ import type { ReactNode } from "react";
 
 type Props = { input: Input; accent: string; originActive: number };
 
-function _getOriginPanel(radius: number, stroke: number, roughness: number) {
+function _getOriginPanel({
+  tokens,
+  scales,
+}: Readonly<{
+  tokens: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>;
+  scales: ReturnType<typeof GraphicThemeHooks.useGraphicShapeScales>;
+}>) {
   return {
     left: 410,
     top: 365,
     width: 510,
     height: 130,
-    radius,
-    stroke,
-    unsupportedGeometry: roughness ? ("rough-box" as const) : undefined,
+    radius: scales.corner(PANEL_CORNER),
+    stroke: scales.stroke(tokens.stroke.default) / 2,
+    unsupportedGeometry: tokens.sketch.box.roughness
+      ? ("rough-box" as const)
+      : undefined,
   };
 }
 
@@ -38,10 +46,10 @@ function _getOriginResultFit(origin: ReturnType<typeof _getOriginPanel>) {
   };
 }
 
-function _getOriginLiteral(
-  value: string,
-  container: ReturnType<typeof _getOriginPanel>,
-) {
+function _getOriginLiteral({
+  value,
+  container,
+}: Readonly<{ value: string; container: ReturnType<typeof _getOriginPanel> }>) {
   return {
     value,
     slotId: "origin.value",
@@ -54,14 +62,10 @@ function _getOriginLiteral(
 /** The distant source holds the supplied result and lights only on a miss. */
 export function CacheOrigin(props: Readonly<Props>): ReactNode {
   const { input, accent, originActive } = props;
-  const { atomic } = GraphicThemeHooks.useGraphicTheme();
+  const { opacity } = GraphicThemeHooks.useGraphicTheme().atomic;
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
-  const origin = _getOriginPanel(
-    scales.corner(PANEL_CORNER),
-    scales.stroke(tokens.stroke.default) / 2,
-    tokens.sketch.box.roughness,
-  );
+  const origin = _getOriginPanel({ tokens, scales });
   return (
     <g>
       <StockRect
@@ -74,9 +78,7 @@ export function CacheOrigin(props: Readonly<Props>): ReactNode {
         fill={tokens.color.surface}
         stroke={accent}
         strokeWidth={origin.stroke * 2}
-        strokeOpacity={
-          atomic.opacity["20"] + originActive * (1 - atomic.opacity["20"])
-        }
+        strokeOpacity={opacity["20"] + originActive * (1 - opacity["20"])}
       />
       <OriginText
         fit={_getOriginLabelFit(origin)}
@@ -92,7 +94,9 @@ export function CacheOrigin(props: Readonly<Props>): ReactNode {
         size={16}
         lines={1}
       />
-      <CacheLiteral {..._getOriginLiteral(input.result.value, origin)} />
+      <CacheLiteral
+        {..._getOriginLiteral({ value: input.result.value, container: origin })}
+      />
     </g>
   );
 }

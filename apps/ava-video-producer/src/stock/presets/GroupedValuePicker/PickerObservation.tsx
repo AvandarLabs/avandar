@@ -17,7 +17,10 @@ type Props = {
 /** Frames each source tile takes to fade in. */
 const TILE_FRAMES = 30;
 
-function _createTileContainer(x: number, stroke: number): TextFitContainer {
+function _createTileContainer({
+  x,
+  stroke,
+}: Readonly<{ x: number; stroke: number }>): TextFitContainer {
   return { left: x, top: 160, width: 144, height: 132, radius: 0, stroke };
 }
 /**
@@ -34,7 +37,7 @@ export function PickerObservation(props: Readonly<Props>): ReactNode {
   const stroke =
     scales.stroke(selected ? tokens.stroke.emphasis : tokens.stroke.hairline) /
     2;
-  const container = _createTileContainer(x, stroke);
+  const container = _createTileContainer({ x, stroke });
   return (
     <g
       data-picker-observation={observation.id}

@@ -6,10 +6,10 @@ type FitGuidanceCopy = Readonly<{
   howToFix: string;
 }>;
 
-function _formatBounds(
-  issue: Readonly<FilmTextFitIssue>,
-  unitLabel: string,
-): string {
+function _formatBounds({
+  issue,
+  unitLabel,
+}: Readonly<{ issue: Readonly<FilmTextFitIssue>; unitLabel: string }>): string {
   if (issue.required === undefined || issue.available === undefined) {
     return "";
   }
@@ -24,14 +24,16 @@ function _formatCodePointText(codePoint: number): string {
   return `"${glyph}" (U+${hex})`;
 }
 
-function _formatSpacingOrOverflowCopy(
-  issue: Readonly<FilmTextFitIssue>,
-  face: string,
-): FitGuidanceCopy | undefined {
+function _formatSpacingOrOverflowCopy({
+  issue,
+  face,
+}: Readonly<{ issue: Readonly<FilmTextFitIssue>; face: string }>):
+  | FitGuidanceCopy
+  | undefined {
   if (issue.reason === "line-overlap") {
     return {
       headline: `Text lines are too tight for ${face}`,
-      why: `${face} needs taller line spacing than this style gives it${_formatBounds(issue, "line height")}.`,
+      why: `${face} needs taller line spacing than this style gives it${_formatBounds({ issue, unitLabel: "line height" })}.`,
       howToFix:
         "Open Design tokens and switch to a more compact font (such as Figtree Studio or Inter), or increase line height on the highlighted text style.",
     };
@@ -39,7 +41,7 @@ function _formatSpacingOrOverflowCopy(
   if (issue.reason === "word-overflow") {
     return {
       headline: `Text is too wide to fit with ${face}`,
-      why: `A word or label in this animation is wider than its box with ${face}${_formatBounds(issue, "width")}.`,
+      why: `A word or label in this animation is wider than its box with ${face}${_formatBounds({ issue, unitLabel: "width" })}.`,
       howToFix:
         "Open Design tokens and pick a narrower font or lower the text size, or shorten the text in Details.",
     };
@@ -47,7 +49,7 @@ function _formatSpacingOrOverflowCopy(
   if (issue.reason === "line-overflow" || issue.reason === "height-overflow") {
     return {
       headline: `Text is too tall to fit with ${face}`,
-      why: `Text needs more vertical space than this area allows with ${face}${_formatBounds(issue, "height")}.`,
+      why: `Text needs more vertical space than this area allows with ${face}${_formatBounds({ issue, unitLabel: "height" })}.`,
       howToFix:
         "Open Design tokens to lower the text size or pick a narrower font, or shorten the text in Details.",
     };
@@ -55,10 +57,13 @@ function _formatSpacingOrOverflowCopy(
   return undefined;
 }
 
-function _formatOtherFitCopy(
-  issue: Readonly<FilmTextFitIssue>,
-  face: string,
-): FitGuidanceCopy {
+function _formatOtherFitCopy({
+  issue,
+  face,
+}: Readonly<{
+  issue: Readonly<FilmTextFitIssue>;
+  face: string;
+}>): FitGuidanceCopy {
   if (issue.reason === "missing-glyph") {
     const symbol =
       issue.codePoint === undefined
@@ -104,7 +109,7 @@ export function formatFitCopyFromIssue(
 ): FitGuidanceCopy {
   const { issue, face } = options;
   return (
-    _formatSpacingOrOverflowCopy(issue, face) ??
-    _formatOtherFitCopy(issue, face)
+    _formatSpacingOrOverflowCopy({ issue, face }) ??
+    _formatOtherFitCopy({ issue, face })
   );
 }

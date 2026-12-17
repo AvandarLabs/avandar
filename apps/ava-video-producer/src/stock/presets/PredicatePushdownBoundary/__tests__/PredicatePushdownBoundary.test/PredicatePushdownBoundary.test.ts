@@ -235,11 +235,15 @@ test("visible transfer accounting waits for arrival and distinguishes each denom
 
 const REVIEW_PRESET = "predicate-pushdown-boundary";
 
-function _getPaintFitProbe(
-  request: StockRequest,
-  themeId: string,
-  patch: VideoThemePatch,
-) {
+function _getPaintFitProbe({
+  request,
+  themeId,
+  patch,
+}: Readonly<{
+  request: StockRequest;
+  themeId: string;
+  patch: VideoThemePatch;
+}>) {
   const theme = VideoThemeSnapshots.fromLibrary({
     library: BUILT_IN_VIDEO_THEMES,
     themeId,
@@ -256,7 +260,11 @@ test("paint-measured condition names its editable field on refusal", () => {
   const input = structuredClone(stockContracts[REVIEW_PRESET].defaultInput);
   input.labels.condition = "界";
   const request = { preset: REVIEW_PRESET, schemaVersion: 1, input } as const;
-  const { report, source } = _getPaintFitProbe(request, "figtree-studio", {});
+  const { report, source } = _getPaintFitProbe({
+    request,
+    themeId: "figtree-studio",
+    patch: {},
+  });
   assert.ok(
     report.issues.some((issue) => {
       return (

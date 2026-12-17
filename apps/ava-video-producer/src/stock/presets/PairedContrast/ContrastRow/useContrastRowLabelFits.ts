@@ -30,17 +30,6 @@ type Presentation = ReturnType<typeof useContrastRowPresentation>;
 type Result = Presentation["labels"][number] &
   typeof WRAPPING & { fit: TextFitHint };
 type FitPose = ReturnType<typeof getContrastAlternativePose> & { rise: number };
-type PoseOptions = {
-  frames: readonly number[];
-  stagger: number;
-  motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>;
-};
-type BoundsOptions = {
-  slot: WrappedTextSlot;
-  poses: readonly FitPose[];
-  panelIndex: number;
-  radius: number;
-};
 const LOOP_FRAMES = Array.from({ length: STOCK_LOOP_FRAMES }, (_, frame) => {
   return frame;
 });
@@ -49,7 +38,11 @@ function _getVisiblePoses({
   frames,
   stagger,
   motion,
-}: Readonly<PoseOptions>): FitPose[] {
+}: Readonly<{
+  frames: readonly number[];
+  stagger: number;
+  motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>;
+}>): FitPose[] {
   const poses = new Map<string, FitPose>();
   frames.forEach((frame) => {
     const row = getContrastRowPose(frame, stagger, motion);
@@ -62,10 +55,13 @@ function _getVisiblePoses({
   return [...poses.values()];
 }
 
-function _intersect(
-  first: StockTextRectangle,
-  second: StockTextRectangle,
-): StockTextRectangle {
+function _intersect({
+  first,
+  second,
+}: Readonly<{
+  first: StockTextRectangle;
+  second: StockTextRectangle;
+}>): StockTextRectangle {
   const x = Math.max(first.x, second.x);
   const y = Math.max(first.y, second.y);
   const right = Math.min(first.x + first.width, second.x + second.width);
@@ -78,12 +74,17 @@ function _getCriterionBounds({
   poses,
   panelIndex,
   radius,
-}: Readonly<BoundsOptions>): StockTextRectangle {
+}: Readonly<{
+  slot: WrappedTextSlot;
+  poses: readonly FitPose[];
+  panelIndex: number;
+  radius: number;
+}>): StockTextRectangle {
   const panel = getAlternativePanel(panelIndex, radius);
   const boundsByRise = new Map<number, StockTextRectangle>();
   return poses.reduce<StockTextRectangle>((bounds, pose) => {
     const canvas = { ...STOCK_TEXT_CANVAS, y: -pose.rise };
-    const clipped = _intersect(bounds, canvas);
+    const clipped = _intersect({ first: bounds, second: canvas });
     if (pose.opacity <= 0) {
       return clipped;
     }
@@ -94,7 +95,10 @@ function _getCriterionBounds({
       boundsByRise.set(pose.rise, panelBounds);
     }
     const slide = panelIndex ? pose.rightSlide : pose.leftSlide;
-    return _intersect(clipped, { ...panelBounds, x: panelBounds.x + slide });
+    return _intersect({
+      first: clipped,
+      second: { ...panelBounds, x: panelBounds.x + slide },
+    });
   }, STOCK_TEXT_CANVAS);
 }
 

@@ -22,7 +22,10 @@ type Props = {
   frame: number;
   index: number;
 };
-function usePanelTitleFit(x: number, index: number): TextFitHint {
+function usePanelTitleFit({
+  x,
+  index,
+}: Readonly<{ x: number; index: number }>): TextFitHint {
   const panel = GraphicThemeHooks.useGraphicProps({ name: "Panel", props: {} });
   const { sketch } = GraphicThemeHooks.useGraphicTokens();
   const shapes = GraphicThemeHooks.useGraphicShapeScales();
@@ -52,7 +55,7 @@ export function SchemaPanel({ x, title, frame, index }: Props): ReactNode {
   });
   const { color, sketch } = GraphicThemeHooks.useGraphicTokens();
   const shapes = GraphicThemeHooks.useGraphicShapeScales();
-  const fit = usePanelTitleFit(x, index);
+  const fit = usePanelTitleFit({ x, index });
   return (
     <Arrive frame={frame} index={index} at={PANEL_CUE}>
       <Panel x={x} y={PANEL_TOP} width={PANEL_WIDTH} height={PANEL_HEIGHT}>

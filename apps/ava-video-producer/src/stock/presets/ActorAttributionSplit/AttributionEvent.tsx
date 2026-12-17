@@ -112,10 +112,13 @@ function _getEventStamp({
     visible,
   };
 }
-function _getLedgerLabelFit(
-  index: number,
-  ledger: TextFitContainer | undefined,
-): TextFitHint {
+function _getLedgerLabelFit({
+  index,
+  ledger,
+}: Readonly<{
+  index: number;
+  ledger: TextFitContainer | undefined;
+}>): TextFitHint {
   return {
     slotId: `events.${index}.label`,
     fieldPath: ["events", index, "label"],
@@ -137,7 +140,7 @@ export function AttributionEvent(props: Readonly<Props>): ReactNode {
     >
       <g opacity={stamp.travel}>
         <LabelSlots
-          fits={[_getLedgerLabelFit(index, ledger)]}
+          fits={[_getLedgerLabelFit({ index, ledger })]}
           labels={[[event.label, 575, 135 + index * 82, 320, 12, 3]]}
         />
       </g>

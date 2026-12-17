@@ -20,11 +20,11 @@ function _getPracticeWorkpiece(label: string): Slot {
   return ["workpieces.practiceLabel", label, 100, 520, 300, 16, 3];
 }
 
-function _getPracticeSlots(
-  input: Input,
-  frame: number,
-  captionColor: string,
-): Slot[] {
+function _getPracticeSlots({
+  input,
+  frame,
+  captionColor,
+}: Readonly<{ input: Input; frame: number; captionColor: string }>): Slot[] {
   const labels: Slot[] = [
     ["task.instruction", input.task.instruction, 48, 38, 864, 20, 1],
     [
@@ -66,7 +66,11 @@ function _getPracticeSlots(
  */
 export function PracticeLabels({ input, frame }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
-  const slots = _getPracticeSlots(input, frame, tokens.color.inactive);
+  const slots = _getPracticeSlots({
+    input,
+    frame,
+    captionColor: tokens.color.inactive,
+  });
   return (
     <g>
       {slots.map(([slotId, text, x, y, width, fontSize, maxLines, color]) => {

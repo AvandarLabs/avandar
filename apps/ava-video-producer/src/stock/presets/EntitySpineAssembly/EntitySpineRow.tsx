@@ -81,10 +81,10 @@ function _getSpineRowCard(left: number, top: number, radius: number) {
   };
 }
 
-function _getSpineRowLabelFit(
-  index: number,
-  card: ReturnType<typeof _getSpineRowCard>,
-) {
+function _getSpineRowLabelFit({
+  index,
+  card,
+}: Readonly<{ index: number; card: ReturnType<typeof _getSpineRowCard> }>) {
   return [
     {
       slotId: `entities.${index}.label`,
@@ -94,11 +94,15 @@ function _getSpineRowLabelFit(
   ];
 }
 
-function _getSpineEntityId(
-  value: string,
-  index: number,
-  card: ReturnType<typeof _getSpineRowCard>,
-) {
+function _getSpineEntityId({
+  value,
+  index,
+  card,
+}: Readonly<{
+  value: string;
+  index: number;
+  card: ReturnType<typeof _getSpineRowCard>;
+}>) {
   return {
     value,
     slotId: `entities.${index}.id`,
@@ -139,10 +143,10 @@ export function EntitySpineRow(props: Readonly<Props>): ReactNode {
         stroke={accent}
       />
       <LabelSlots
-        fits={_getSpineRowLabelFit(index, card)}
+        fits={_getSpineRowLabelFit({ index, card })}
         labels={[[entity.label, x + 15, y + 18, 200, 14, 3]]}
       />
-      <SpineLiteral {..._getSpineEntityId(entity.id, index, card)} />
+      <SpineLiteral {..._getSpineEntityId({ value: entity.id, index, card })} />
       {/* The fixed result checks the settled card as the backdrop arrives. */}
       <EntitySpineRowLabels
         {...{ value, attachment, frame, input, y, index }}

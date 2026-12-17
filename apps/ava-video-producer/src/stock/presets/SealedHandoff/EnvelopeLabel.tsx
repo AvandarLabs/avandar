@@ -21,12 +21,15 @@ type Props = SlotWitness & {
   color?: string;
 };
 
-function _getSlotAtCanvasPose(
-  props: Readonly<Props>,
+function _getSlotAtCanvasPose({
+  props,
+  role,
+}: Readonly<{
+  props: Readonly<Props>;
   role: ReturnType<
     typeof GraphicThemeHooks.useGraphicTokens
-  >["text"]["graphic"]["data"],
-) {
+  >["text"]["graphic"]["data"];
+}>) {
   const {
     text,
     x,
@@ -69,7 +72,7 @@ export function EnvelopeLabel(props: Readonly<Props>): ReactNode {
   const { x, y, witnesses, color } = props;
   const collector = useTextFitCollector();
   const role = GraphicThemeHooks.useGraphicTokens().text.graphic.data;
-  const slot = _getSlotAtCanvasPose(props, role);
+  const slot = _getSlotAtCanvasPose({ props, role });
   const measured = measureSlotForPaint({ collector, slot, witnesses });
   return <PaintedFitText fitted={measured} position={{ x, y }} color={color} />;
 }

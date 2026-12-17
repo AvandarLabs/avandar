@@ -10,12 +10,6 @@ import type {
 
 type MotionCurveKind = "reveal" | "travel" | "entrance" | "exit";
 
-type UncertifiedMotionEasingOptions = {
-  theme: ResolvedVideoTheme;
-  kinds: readonly MotionCurveKind[];
-  neighbors: readonly TextSlotIdentity[];
-};
-
 type UncertifiedMotionDiagnostic = Pick<
   WrappedTextSlot,
   "unsupportedGeometry" | "unsupportedGeometryField" | "unsupportedNeighbors"
@@ -61,7 +55,11 @@ function _getExitProgressBounds(theme: ResolvedVideoTheme): {
  * staying inside `[0, 1]`, such as travelling cards or unfolding frames.
  */
 export function getUncertifiedMotionEasingFromTheme(
-  options: Readonly<UncertifiedMotionEasingOptions>,
+  options: Readonly<{
+    theme: ResolvedVideoTheme;
+    kinds: readonly MotionCurveKind[];
+    neighbors: readonly TextSlotIdentity[];
+  }>,
 ): UncertifiedMotionDiagnostic | undefined {
   const { theme, kinds, neighbors } = options;
   const violatedKind = kinds.find((kind) => {

@@ -82,11 +82,15 @@ function _getClassicSentenceGlyphs(sentence: string): SentenceGlyph[] {
   return glyphs;
 }
 
-function _mapRangeToOriginal(
-  offsets: readonly OffsetSpan[],
-  displayStart: number,
-  displayEnd: number,
-): { start: number; end: number } {
+function _mapRangeToOriginal({
+  offsets,
+  displayStart,
+  displayEnd,
+}: Readonly<{
+  offsets: readonly OffsetSpan[];
+  displayStart: number;
+  displayEnd: number;
+}>): { start: number; end: number } {
   const first = offsets.find((entry) => {
     return entry.displayEnd > displayStart;
   });
@@ -138,11 +142,11 @@ export function getSentenceGlyphsFromMeasuredLayout({
   return layout.lines.flatMap((line) => {
     const lineY = SENTENCE_Y + line.baseline - firstBaseline;
     return line.run.graphemes.map((grapheme) => {
-      const range = _mapRangeToOriginal(
-        sanitized.offsets,
-        grapheme.start,
-        grapheme.end,
-      );
+      const range = _mapRangeToOriginal({
+        offsets: sanitized.offsets,
+        displayStart: grapheme.start,
+        displayEnd: grapheme.end,
+      });
       return {
         text: grapheme.text,
         x: SENTENCE_X + grapheme.x,

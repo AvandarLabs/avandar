@@ -25,11 +25,6 @@ type Props = {
   /** Text-slot identity. The pill derives its own bounds. */
   fit?: Pick<TextFitHint, "slotId" | "fieldPath" | "classicValidation">;
 };
-type CheckedSlotOptions = {
-  slot: SingleLineTextSlot;
-  context?: SingleLineTextSlot;
-};
-
 type PillSlotOptions = Pick<
   Props,
   "x" | "y" | "text" | "color" | "width" | "alignment" | "fit"
@@ -38,17 +33,13 @@ type PillSlotOptions = Pick<
   context: Props["slotContext"];
 };
 
-type ReportedSlotOptions = {
-  slot: SingleLineTextSlot;
-  fit: Props["fit"];
-  text: string;
-  item: string;
-};
-
 function _getCheckedSlot({
   slot,
   context,
-}: Readonly<CheckedSlotOptions>): SingleLineTextSlot | undefined {
+}: Readonly<{
+  slot: SingleLineTextSlot;
+  context?: SingleLineTextSlot;
+}>): SingleLineTextSlot | undefined {
   if (context) {
     return {
       ...context,
@@ -140,7 +131,12 @@ function _getReportedSlot({
   fit,
   text,
   item,
-}: Readonly<ReportedSlotOptions>): SingleLineTextSlot {
+}: Readonly<{
+  slot: SingleLineTextSlot;
+  fit: Props["fit"];
+  text: string;
+  item: string;
+}>): SingleLineTextSlot {
   return {
     ...slot,
     item,
@@ -149,38 +145,25 @@ function _getReportedSlot({
   };
 }
 
-type PillFitOptions = {
-  slot: SingleLineTextSlot;
-  fit: Props["fit"];
-  context: Props["slotContext"];
-  collector: PillSlotOptions["collector"];
-};
-
 type PillFit = {
   paint?: Omit<ComponentProps<typeof GenericText>, "children" | "fill">;
 };
 
-function usePillFit({
+function _measurePillFit({
   slot,
   fit,
-  context,
-  collector,
-}: Readonly<PillFitOptions>): PillFit | undefined {
-  const tokens = GraphicThemeHooks.useGraphicTokens();
-  const filter = GraphicThemeHooks.useGraphicFilter("text.graphic.pill");
-  const isPaintMeasured = usePaintMeasuredTextFit();
-  if (
-    collector ||
-    context ||
-    isPaintMeasured === false ||
-    (!fit && !isPaintMeasured)
-  ) {
-    return undefined;
-  }
+  role,
+  filter,
+}: Readonly<{
+  slot: SingleLineTextSlot;
+  fit: Props["fit"];
+  role: SingleLineTextSlot["role"];
+  filter: string | undefined;
+}>): PillFit {
   const measured = measureSlotForPaint({
     collector: undefined,
     slot: _getReportedSlot({
-      slot: { ...slot, role: tokens.text.graphic.pill },
+      slot: { ...slot, role },
       fit,
       text: slot.text,
       item: "stock-graphic",
@@ -202,6 +185,36 @@ function usePillFit({
       slotId: slot.slotId,
     },
   };
+}
+
+function usePillFit({
+  slot,
+  fit,
+  context,
+  collector,
+}: Readonly<{
+  slot: SingleLineTextSlot;
+  fit: Props["fit"];
+  context: Props["slotContext"];
+  collector: PillSlotOptions["collector"];
+}>): PillFit | undefined {
+  const tokens = GraphicThemeHooks.useGraphicTokens();
+  const filter = GraphicThemeHooks.useGraphicFilter("text.graphic.pill");
+  const isPaintMeasured = usePaintMeasuredTextFit();
+  if (
+    collector ||
+    context ||
+    isPaintMeasured === false ||
+    (!fit && !isPaintMeasured)
+  ) {
+    return undefined;
+  }
+  return _measurePillFit({
+    slot,
+    fit,
+    role: tokens.text.graphic.pill,
+    filter,
+  });
 }
 
 /** A themed pill-shaped tag in the caller's colour and width. */

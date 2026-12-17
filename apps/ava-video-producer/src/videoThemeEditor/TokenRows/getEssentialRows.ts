@@ -44,11 +44,15 @@ export const ESSENTIAL_TOKEN_PATHS = [
   "color.categorical.9",
 ] as const;
 
-function _isEssentialFontRowIncluded(
-  rows: readonly TokenRow[],
-  row: Readonly<TokenRow>,
-  surface?: "graphic" | "composition",
-): boolean {
+function _isEssentialFontRowIncluded({
+  rows,
+  row,
+  surface,
+}: Readonly<{
+  rows: readonly TokenRow[];
+  row: Readonly<TokenRow>;
+  surface?: "graphic" | "composition";
+}>): boolean {
   if (!row.path.startsWith("atomic.fontFamily.")) {
     return true;
   }
@@ -83,7 +87,7 @@ export function getEssentialRows(
     return rows.filter((row) => {
       return (
         row.path === path &&
-        _isEssentialFontRowIncluded(rows, row, options?.surface)
+        _isEssentialFontRowIncluded({ rows, row, surface: options?.surface })
       );
     });
   });

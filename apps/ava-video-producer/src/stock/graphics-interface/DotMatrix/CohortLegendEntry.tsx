@@ -19,14 +19,7 @@ type Props = {
   dimmed: number;
 };
 
-function _checkHiddenLabel({
-  group,
-  index,
-  x,
-  role,
-  collector,
-  hint,
-}: Readonly<{
+type CheckHiddenLabelOptions = {
   group: Props["group"];
   index: number;
   x: number;
@@ -35,7 +28,16 @@ function _checkHiddenLabel({
   >["text"]["graphic"]["caption"];
   collector: ReturnType<typeof useTextFitCollector>;
   hint: TextFitHint;
-}>): void {
+};
+
+function _checkHiddenLabel({
+  group,
+  index,
+  x,
+  role,
+  collector,
+  hint,
+}: Readonly<CheckHiddenLabelOptions>): void {
   if (VIDEO_FONT_REGISTRY[role.fontId].source !== "curated") {
     const slot = getSingleLineSlotFromHint({
       item: "dot-matrix",

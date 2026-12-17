@@ -17,12 +17,17 @@ type Props = {
   isRemoved?: boolean;
   accent: string;
 };
-function _getModuleContainer(
-  x: number,
-  y: number,
-  radius: number,
-  strokeWidth: number,
-): TextFitContainer {
+function _getModuleContainer({
+  x,
+  y,
+  radius,
+  strokeWidth,
+}: Readonly<{
+  x: number;
+  y: number;
+  radius: number;
+  strokeWidth: number;
+}>): TextFitContainer {
   return {
     left: x,
     top: y,
@@ -33,10 +38,13 @@ function _getModuleContainer(
   };
 }
 
-function _getModuleFit(
-  fieldPath: Props["fieldPath"],
-  container: TextFitContainer,
-): TextFitHint {
+function _getModuleFit({
+  fieldPath,
+  container,
+}: Readonly<{
+  fieldPath: Props["fieldPath"];
+  container: TextFitContainer;
+}>): TextFitHint {
   return { slotId: fieldPath.join("."), fieldPath, container };
 }
 
@@ -44,19 +52,16 @@ function _getModuleFit(
  * A complete module keeps its original identity and readable label in transit.
  */
 export function ServiceModule(props: Readonly<Props>): ReactNode {
-  const {
-    module,
-    fieldPath,
-    x,
-    y,
-    isReplacement = false,
-    isRemoved = false,
-    accent,
-  } = props;
+  const { module, x, y, isReplacement, isRemoved } = props;
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
   const stroke = scales.stroke(tokens.stroke.default);
-  const container = _getModuleContainer(x, y, scales.corner(6), stroke);
+  const container = _getModuleContainer({
+    x,
+    y,
+    radius: scales.corner(6),
+    strokeWidth: stroke,
+  });
   return (
     <g>
       <StockRect
@@ -69,11 +74,11 @@ export function ServiceModule(props: Readonly<Props>): ReactNode {
         height={container.height}
         rx={container.radius}
         fill={tokens.color.surface}
-        stroke={isReplacement ? accent : tokens.color.line}
+        stroke={isReplacement ? props.accent : tokens.color.line}
         strokeWidth={stroke}
       />
       <LabelSlots
-        fits={[_getModuleFit(fieldPath, container)]}
+        fits={[_getModuleFit({ fieldPath: props.fieldPath, container })]}
         labels={[[module.label, x + 10, y + 24, 116, 14, 5]]}
       />
       <SketchedShape

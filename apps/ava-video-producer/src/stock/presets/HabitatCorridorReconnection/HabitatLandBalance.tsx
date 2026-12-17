@@ -8,19 +8,21 @@ import type { ReactNode } from "react";
 
 /** Inputs for HabitatLandBalance. */
 type Props = { frame: number; accent: string; input: Input };
+type CreateLandBalanceTermsOptions = {
+  input: Input;
+  habitat: number;
+  afterHabitat: number;
+  other: number;
+  afterOther: number;
+};
+
 function _createLandBalanceTerms({
   input,
   habitat,
   afterHabitat,
   other,
   afterOther,
-}: Readonly<{
-  input: Input;
-  habitat: number;
-  afterHabitat: number;
-  other: number;
-  afterOther: number;
-}>) {
+}: Readonly<CreateLandBalanceTermsOptions>) {
   return [
     {
       field: "habitat" as const,

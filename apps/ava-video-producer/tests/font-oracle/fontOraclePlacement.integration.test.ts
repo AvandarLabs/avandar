@@ -82,19 +82,21 @@ function _assertAnchoredBounds({
   });
 }
 
+type AssertEndpointsOptions = {
+  run: TextRun;
+  observed: Positioned["svg"];
+  expected: Placement["endpoints"][number];
+  factor: number;
+  tolerance: number;
+};
+
 function _assertEndpoints({
   run,
   observed,
   expected,
   factor,
   tolerance,
-}: Readonly<{
-  run: TextRun;
-  observed: Positioned["svg"];
-  expected: Placement["endpoints"][number];
-  factor: number;
-  tolerance: number;
-}>): void {
+}: Readonly<AssertEndpointsOptions>): void {
   assertOracleNear({
     observed: observed.start,
     expected: expected.start + factor * run.tracking,
@@ -115,20 +117,20 @@ function _assertEndpoints({
   });
 }
 
+type AssertHtmlAnchorOptions = {
+  run: TextRun;
+  painted: Awaited<ReturnType<typeof FontOracle.positioned>>;
+  expected: Placement["endpoints"][number];
+  index: number;
+  tolerance: number;
+  anchor: (typeof ORACLE_ANCHORS)[number];
+};
+
 /**
  * Checks the HTML spans of one anchored placement: their overall endpoints and
  * the baseline of each span.
  */
-function _assertHtmlAnchor(
-  options: Readonly<{
-    run: TextRun;
-    painted: Awaited<ReturnType<typeof FontOracle.positioned>>;
-    expected: Placement["endpoints"][number];
-    index: number;
-    tolerance: number;
-    anchor: (typeof ORACLE_ANCHORS)[number];
-  }>,
-): void {
+function _assertHtmlAnchor(options: Readonly<AssertHtmlAnchorOptions>): void {
   const { run, painted, expected, index, tolerance, anchor } = options;
   const html = {
     ...painted.svg,
@@ -153,6 +155,15 @@ function _assertHtmlAnchor(
   });
 }
 
+type VerifyAnchorOptions = {
+  run: TextRun;
+  sample: OracleSample;
+  native: NativeMeasurement;
+  expected: Placement["endpoints"][number];
+  index: number;
+  tolerance: number;
+};
+
 async function _verifyAnchor({
   run,
   sample,
@@ -160,14 +171,7 @@ async function _verifyAnchor({
   expected,
   index,
   tolerance,
-}: Readonly<{
-  run: TextRun;
-  sample: OracleSample;
-  native: NativeMeasurement;
-  expected: Placement["endpoints"][number];
-  index: number;
-  tolerance: number;
-}>): Promise<void> {
+}: Readonly<VerifyAnchorOptions>): Promise<void> {
   const anchor = ORACLE_ANCHORS[index]!;
   const painted = await FontOracle.positioned(sample, 73.375, anchor);
   assert.ok(

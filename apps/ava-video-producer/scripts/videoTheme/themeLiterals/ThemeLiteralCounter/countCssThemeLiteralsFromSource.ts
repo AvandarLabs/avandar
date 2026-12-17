@@ -1,17 +1,5 @@
 import { LiteralPatterns } from "./LiteralPatterns";
 
-type PropertyLiteralOptions = {
-  property: string;
-  value: string;
-  isVariable: boolean;
-  isChromeStylesheet: boolean;
-};
-
-type CssLiteralOptions = {
-  source: string;
-  isChromeStylesheet?: boolean;
-};
-
 /**
  * Properties that place or size a box on a fixed stage. Their lengths are
  * structural geometry, the CSS counterpart of SVG viewBox coordinates, so
@@ -47,7 +35,12 @@ function _countPropertyLiterals({
   value,
   isVariable,
   isChromeStylesheet,
-}: Readonly<PropertyLiteralOptions>): number {
+}: Readonly<{
+  property: string;
+  value: string;
+  isVariable: boolean;
+  isChromeStylesheet: boolean;
+}>): number {
   const isChromeFontSynthesisReset =
     isChromeStylesheet &&
     property === "font-synthesis" &&
@@ -73,11 +66,41 @@ function _countPropertyLiterals({
   ].filter(Boolean).length;
 }
 
+function _countValueLiterals({
+  property,
+  value,
+}: Readonly<{ property: string; value: string }>): number {
+  return (
+    LiteralPatterns.countMatches({
+      text: value,
+      pattern: LiteralPatterns.HEX_PATTERN,
+    }) +
+    LiteralPatterns.countMatches({
+      text: value,
+      pattern: LiteralPatterns.COLOR_FUNCTION_PATTERN,
+    }) +
+    LiteralPatterns.countMatches({
+      text: value,
+      pattern: LiteralPatterns.STARTER_PATTERN,
+    }) +
+    (STRUCTURAL_LAYOUT_PROPERTY.test(property)
+      ? 0
+      : LiteralPatterns.countMatches({
+          text: value,
+          pattern: /\b\d+(?:\.\d+)?px\b/g,
+        })) +
+    LiteralPatterns.countMatches({ text: value, pattern: /cubic-bezier\(/g })
+  );
+}
+
 /** Counts theme literals in CSS declarations. */
 export function countCssThemeLiteralsFromSource({
   source,
   isChromeStylesheet = false,
-}: Readonly<CssLiteralOptions>): number {
+}: Readonly<{
+  source: string;
+  isChromeStylesheet?: boolean;
+}>): number {
   const declarations = _stripCssComments(source)
     .split(/[;{}]/)
     .map((declaration) => {
@@ -88,26 +111,7 @@ export function countCssThemeLiteralsFromSource({
     const value = declaration.slice(property.length + 1);
     const isVariable =
       value.trim().startsWith("var(") || CSS_WIDE_KEYWORD.test(value.trim());
-    const valueCount =
-      LiteralPatterns.countMatches({
-        text: value,
-        pattern: LiteralPatterns.HEX_PATTERN,
-      }) +
-      LiteralPatterns.countMatches({
-        text: value,
-        pattern: LiteralPatterns.COLOR_FUNCTION_PATTERN,
-      }) +
-      LiteralPatterns.countMatches({
-        text: value,
-        pattern: LiteralPatterns.STARTER_PATTERN,
-      }) +
-      (STRUCTURAL_LAYOUT_PROPERTY.test(property)
-        ? 0
-        : LiteralPatterns.countMatches({
-            text: value,
-            pattern: /\b\d+(?:\.\d+)?px\b/g,
-          })) +
-      LiteralPatterns.countMatches({ text: value, pattern: /cubic-bezier\(/g });
+    const valueCount = _countValueLiterals({ property, value });
     const propertyCount = _countPropertyLiterals({
       property,
       value,

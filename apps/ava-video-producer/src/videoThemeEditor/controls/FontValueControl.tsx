@@ -26,10 +26,13 @@ function _getThemeFontIdsFromRows(rows: readonly TokenRow[]): VideoFontId[] {
   });
 }
 
-function _isGraphicFontPicker(
-  rows: readonly TokenRow[],
-  optionKey: string | undefined,
-): boolean {
+function _isGraphicFontPicker({
+  rows,
+  optionKey,
+}: Readonly<{
+  rows: readonly TokenRow[];
+  optionKey: string | undefined;
+}>): boolean {
   if (!optionKey) {
     return false;
   }
@@ -68,7 +71,7 @@ export function FontValueControl({
     kind: definition.kind === "fontStack" ? "fontStack" : "fontFamily",
     themeFontIds: _getThemeFontIdsFromRows(rows),
     currentValue,
-    requireGraphicMeasured: _isGraphicFontPicker(rows, optionKey),
+    requireGraphicMeasured: _isGraphicFontPicker({ rows, optionKey }),
   }).map((option) => {
     return { value: option.value, label: option.label };
   });

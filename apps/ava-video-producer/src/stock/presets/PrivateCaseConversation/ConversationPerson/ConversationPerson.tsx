@@ -12,10 +12,13 @@ type Props = {
   accent: string;
 };
 
-function _getSupporterTravel(
-  frame: number,
-  motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>,
-) {
+function _getSupporterTravel({
+  frame,
+  motion,
+}: Readonly<{
+  frame: number;
+  motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>;
+}>) {
   const departFrame = 44;
   const travelFrames = motion.scale(40);
   return {
@@ -35,7 +38,7 @@ export function ConversationPerson({
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const motion = GraphicThemeHooks.useGraphicMotion();
   const isSupporter = person.role === "supporter";
-  const { travel, isInTransit } = _getSupporterTravel(frame, motion);
+  const { travel, isInTransit } = _getSupporterTravel({ frame, motion });
   const x = isSupporter
     ? Motion.mix({
         t: travel,

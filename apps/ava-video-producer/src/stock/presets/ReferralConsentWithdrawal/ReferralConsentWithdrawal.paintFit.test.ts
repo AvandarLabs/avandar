@@ -7,10 +7,12 @@ import { stockContracts } from "../../registry/stockContracts";
 import { drawStock } from "../../textFit/__tests__/ownBoxStockTextFitTestHelpers";
 import type { VideoThemePatch } from "../../../videoTheme/videoTheme.types";
 
-function _getTheme(
-  themeId: string,
-  semantic: VideoThemePatch,
-): ReturnType<typeof VideoThemeSnapshots.fromLibrary> {
+function _getTheme({
+  themeId,
+  semantic,
+}: Readonly<{ themeId: string; semantic: VideoThemePatch }>): ReturnType<
+  typeof VideoThemeSnapshots.fromLibrary
+> {
   const patch: VideoThemePatch = { other: { video: { semantic } } };
   return VideoThemeSnapshots.fromLibrary({
     library: BUILT_IN_VIDEO_THEMES,
@@ -30,9 +32,12 @@ test("Consent Withdrawal preflights its moving withdrawn caption", () => {
     labels: { ...minimum.input.labels, withdrawn: "W".repeat(30) },
   };
   const request = { preset: PRESET, input } as const;
-  const theme = _getTheme("figtree-studio", {
-    motion: { whip: 76, entrance: { easing: [0, 0, 1, 1] } },
-    text: { graphic: { data: { letterSpacing: 0.2, lineHeight: 3.5 } } },
+  const theme = _getTheme({
+    themeId: "figtree-studio",
+    semantic: {
+      motion: { whip: 76, entrance: { easing: [0, 0, 1, 1] } },
+      text: { graphic: { data: { letterSpacing: 0.2, lineHeight: 3.5 } } },
+    },
   });
   const report = getStockRequestTextFitReport({ request, theme });
   assert.equal(report.ok, false);
@@ -57,8 +62,14 @@ test("Consent Withdrawal preflights its moving withdrawn caption", () => {
 
 test("rounded receipt edges constrain curated paint and retain Classic admission", () => {
   const request = { preset: PRESET, input: CONTRACT.defaultInput } as const;
-  const classic = _getTheme("classic", { corner: { chip: "300px" } });
-  const curated = _getTheme("figtree-studio", { corner: { chip: "300px" } });
+  const classic = _getTheme({
+    themeId: "classic",
+    semantic: { corner: { chip: "300px" } },
+  });
+  const curated = _getTheme({
+    themeId: "figtree-studio",
+    semantic: { corner: { chip: "300px" } },
+  });
   const classicSource = VideoThemeSnapshots.toSource({
     snapshot: classic,
     overrideIds: [PRESET],

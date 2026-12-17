@@ -23,11 +23,15 @@ function _figtreeSource(patch: VideoThemePatch) {
   });
 }
 
-function _drawStock(
-  request: StockRequest,
-  source: ReturnType<typeof getScopedVideoThemeSource>,
-  frame: number,
-): string {
+function _drawStock({
+  request,
+  source,
+  frame,
+}: Readonly<{
+  request: StockRequest;
+  source: ReturnType<typeof getScopedVideoThemeSource>;
+  frame: number;
+}>): string {
   return renderToStaticMarkup(
     createElement(VideoThemeProvider, {
       source,
@@ -64,7 +68,7 @@ test("a Code Focus line number must stay within its window", () => {
     JSON.stringify(report.issues),
   );
   assert.throws(() => {
-    return _drawStock(request, outerSource, 150);
+    return _drawStock({ request, source: outerSource, frame: 150 });
   }, /lines\.0\.gutter: word-overflow/u);
 });
 
@@ -104,7 +108,7 @@ test("a Terminal Type step must stay within its window body", () => {
     JSON.stringify(report.issues),
   );
   assert.throws(() => {
-    return _drawStock(request, outerSource, 150);
+    return _drawStock({ request, source: outerSource, frame: 150 });
   }, /steps\.0\.text: height-overflow/u);
 });
 
@@ -134,13 +138,13 @@ test("Terminal Type counts each source prefix once when uppercase expands glyphs
   });
   const report = getRenderedTextFitReport({ request, outerSource });
   assert.equal(report.ok, true, JSON.stringify(report.issues));
-  const settled = _drawStock(request, outerSource, 150);
+  const settled = _drawStock({ request, source: outerSource, frame: 150 });
   const text = settled.match(
     /<text\b[^>]*data-text-slot="command"[^>]*>.*?<\/text>/u,
   )?.[0];
   assert.ok(text);
   assert.equal([...text.matchAll(/>S<\/tspan>/gu)].length, 66);
-  const typing = _drawStock(request, outerSource, 30);
+  const typing = _drawStock({ request, source: outerSource, frame: 30 });
   const prefix = typing.match(
     /aria-label="(ß+)" data-text-slot="command"/u,
   )?.[1];
@@ -219,7 +223,7 @@ test("Terminal Type reports the prompt mark escaping the window", () => {
     JSON.stringify(report.issues),
   );
   assert.throws(() => {
-    return _drawStock(request, outerSource, 150);
+    return _drawStock({ request, source: outerSource, frame: 150 });
   }, /prompt\.symbol: height-overflow/u);
 });
 
@@ -245,7 +249,7 @@ test("Terminal Type measures response ink against the actual rounded corners", (
     },
   });
   assert.doesNotThrow(() => {
-    return _drawStock(request, rectangular, 150);
+    return _drawStock({ request, source: rectangular, frame: 150 });
   });
   const report = getRenderedTextFitReport({
     request,
@@ -259,6 +263,6 @@ test("Terminal Type measures response ink against the actual rounded corners", (
     JSON.stringify(report.issues),
   );
   assert.throws(() => {
-    return _drawStock(request, outerSource, 150);
+    return _drawStock({ request, source: outerSource, frame: 150 });
   }, /response: word-overflow/u);
 });

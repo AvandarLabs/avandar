@@ -8,11 +8,18 @@ import type { ReactNode } from "react";
 
 type Props = { state: string; x: number; value: number; input: Input };
 
-function _formatTotal(total: number, state: string, count: number): string {
+function _formatTotal({
+  total,
+  state,
+  count,
+}: Readonly<{ total: number; state: string; count: number }>): string {
   return state === "present" ? `${total} / ${count}` : String(total);
 }
 
-function _getDayTotals(input: Input, state: string): string[] {
+function _getDayTotals({
+  input,
+  state,
+}: Readonly<{ input: Input; state: string }>): string[] {
   const count = input.learners.length;
   return input.days.map((day) => {
     const total =
@@ -21,7 +28,7 @@ function _getDayTotals(input: Input, state: string): string[] {
         : day.records.filter((record) => {
             return record.state === state;
           }).length;
-    return _formatTotal(total, state, count);
+    return _formatTotal({ total, state, count });
   });
 }
 
@@ -34,12 +41,12 @@ export function AttendanceValue({
 }: Readonly<Props>): ReactNode {
   const collector = useTextFitCollector();
   const role = GraphicThemeHooks.useGraphicTokens().text.graphic.data;
-  const envelopeTexts = _getDayTotals(input, state);
+  const envelopeTexts = _getDayTotals({ input, state });
   const slot = getWrappedSlotFromHint({
     item: "classroom-day-presence",
     tokenPath: "text.graphic.data",
     role,
-    text: _formatTotal(value, state, input.learners.length),
+    text: _formatTotal({ total: value, state, count: input.learners.length }),
     x,
     y: 592,
     width: 194,

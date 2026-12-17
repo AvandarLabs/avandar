@@ -15,12 +15,15 @@ type Props = {
   table: TextFitContainer;
 };
 
-function _getHeaderSlot(
-  props: Readonly<Props>,
+function _getHeaderSlot({
+  props,
+  role,
+}: Readonly<{
+  props: Readonly<Props>;
   role: ReturnType<
     typeof GraphicThemeHooks.useGraphicTokens
-  >["text"]["graphic"]["data"],
-) {
+  >["text"]["graphic"]["data"];
+}>) {
   const { index, gridStroke, text, columnIndex } = props;
   return getWrappedSlotFromHint({
     item: "query-column-cache-growth",
@@ -47,7 +50,10 @@ function _getHeaderSlot(
 export function CacheColumnLabel(props: Readonly<Props>): ReactNode {
   const role = GraphicThemeHooks.useGraphicTokens().text.graphic.data;
   const collector = useTextFitCollector();
-  const slot = fitTextInsideCacheGrid(_getHeaderSlot(props, role), props.table);
+  const slot = fitTextInsideCacheGrid(
+    _getHeaderSlot({ props, role }),
+    props.table,
+  );
   const fitted = measureSlotForPaint({ collector, slot });
   return (
     <g>

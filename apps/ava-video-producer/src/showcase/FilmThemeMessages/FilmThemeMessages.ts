@@ -61,21 +61,6 @@ type FilmThemeAckResult = {
   snapshot?: VideoThemeSnapshot;
   message: FilmThemeAcknowledgement;
 };
-type ReadyAcknowledgementOptions = {
-  id: string;
-  hash: string;
-  requestKey?: string;
-};
-type FitErrorOptions = {
-  id: string;
-  fitIssues: readonly FilmTextFitIssue[];
-  requestKey?: string;
-};
-type FontLoadErrorOptions = {
-  id: string;
-  requestKey?: string;
-};
-
 function _parseVideoThemeSnapshot(value: unknown): VideoThemeSnapshot {
   return snapshotSchema.parse(value);
 }
@@ -161,7 +146,11 @@ function _makeUnsupportedThemeErrorFromMessage({
 }
 
 function _makeReadyAcknowledgementFromTheme(
-  options: Readonly<ReadyAcknowledgementOptions>,
+  options: Readonly<{
+    id: string;
+    hash: string;
+    requestKey?: string;
+  }>,
 ): FilmThemeAcknowledgement {
   return _withRequestKey({
     message: {
@@ -176,7 +165,11 @@ function _makeReadyAcknowledgementFromTheme(
 }
 
 function _makeFitErrorFromIssues(
-  options: Readonly<FitErrorOptions>,
+  options: Readonly<{
+    id: string;
+    fitIssues: readonly FilmTextFitIssue[];
+    requestKey?: string;
+  }>,
 ): FilmThemeAcknowledgement {
   return _withRequestKey({
     message: {
@@ -190,7 +183,10 @@ function _makeFitErrorFromIssues(
 }
 
 function _makeFontLoadErrorFromMessage(
-  options: Readonly<FontLoadErrorOptions>,
+  options: Readonly<{
+    id: string;
+    requestKey?: string;
+  }>,
 ): FilmThemeAcknowledgement {
   return _withRequestKey({
     message: {

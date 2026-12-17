@@ -16,14 +16,14 @@ type Props = {
   fit?: TextFitHint;
 };
 
-function _getLaneFit(
-  {
-    fit,
-    labelRole,
-    placement,
-  }: Readonly<Pick<Props, "fit" | "labelRole" | "placement">>,
-  hasRoughBox: boolean,
-): TextFitHint {
+function _getLaneFit({
+  fit,
+  labelRole,
+  placement,
+  hasRoughBox,
+}: Readonly<
+  Pick<Props, "fit" | "labelRole" | "placement"> & { hasRoughBox: boolean }
+>): TextFitHint {
   return fit
     ? {
         ...fit,
@@ -61,10 +61,12 @@ export function CleanupLaneHeading({
     >
       <FitText
         text={text}
-        fit={_getLaneFit(
-          { fit, labelRole, placement },
-          Boolean(tokens.sketch.box.roughness),
-        )}
+        fit={_getLaneFit({
+          fit,
+          labelRole,
+          placement,
+          hasRoughBox: Boolean(tokens.sketch.box.roughness),
+        })}
         x={x}
         y={y}
         width={352}

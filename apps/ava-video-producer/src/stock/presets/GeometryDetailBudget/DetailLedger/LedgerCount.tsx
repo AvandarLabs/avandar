@@ -16,15 +16,14 @@ type Props = {
   "data-kept-count"?: number;
   "data-removed-count"?: number;
 };
-function _getCountSlot(
-  theme: ResolvedVideoTheme,
-  {
-    y,
-    count,
-    total,
-    kind,
-  }: Readonly<Pick<Props, "y" | "count" | "total" | "kind">>,
-): SingleLineTextSlot {
+function _getCountSlot({
+  theme,
+  props,
+}: Readonly<{
+  theme: ResolvedVideoTheme;
+  props: Readonly<Pick<Props, "y" | "count" | "total" | "kind">>;
+}>): SingleLineTextSlot {
+  const { y, count, total, kind } = props;
   const range = getChartCounterRange({ theme, to: total });
   const envelopeTexts = Array.from(
     { length: range.maximum - range.minimum + 1 },
@@ -61,7 +60,10 @@ export function LedgerCount({
   const theme = GraphicThemeHooks.useGraphicTheme();
   const collector = useTextFitCollector();
   const figure = theme.semantic.text.graphic.question;
-  const slot = _getCountSlot(theme, { y, count: detailCount, total, kind });
+  const slot = _getCountSlot({
+    theme,
+    props: { y, count: detailCount, total, kind },
+  });
   const fitted = measureSlotForPaint({ collector, slot });
   return (
     <PaintedSvgText fitted={fitted}>

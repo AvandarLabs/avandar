@@ -16,14 +16,19 @@ type Props = {
   motionDiagnostic?: ReturnType<typeof getUncertifiedMotionEasingFromTheme>;
 };
 
-function _getPositionedSlot(
-  [text, x, y, width, fontSize, maxLines]: Readonly<Label>,
-  origin: Readonly<Props["origin"]>,
+function _getPositionedSlot({
+  label: [text, x, y, width, fontSize, maxLines],
+  origin,
+  role,
+  hint,
+}: Readonly<{
+  label: Readonly<Label>;
+  origin: Readonly<Props["origin"]>;
   role: ReturnType<
     typeof GraphicThemeHooks.useGraphicTokens
-  >["text"]["graphic"]["data"],
-  hint: TextFitHint | undefined,
-) {
+  >["text"]["graphic"]["data"];
+  hint: TextFitHint | undefined;
+}>) {
   return getWrappedSlotFromHint({
     item: "utterance-to-model-draft",
     role,
@@ -57,7 +62,7 @@ export function PositionedDraftLabels({
       {labels.map((label, index) => {
         const [, x, y] = label;
         const slot = {
-          ..._getPositionedSlot(label, origin, role, fits[index]),
+          ..._getPositionedSlot({ label, origin, role, hint: fits[index] }),
           ...motionDiagnostic,
         };
         const measured = measureSlotForPaint({ collector, slot });

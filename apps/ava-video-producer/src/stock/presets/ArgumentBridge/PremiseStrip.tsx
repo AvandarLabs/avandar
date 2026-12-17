@@ -13,12 +13,20 @@ type Props = {
   slotWidth: number;
 };
 
+type StripRectangle = {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  rx: number;
+};
+
 function _getPremiseFit({
   strip,
   index,
   isRough,
 }: Readonly<{
-  strip: { x: number; y: number; width: number; height: number; rx: number };
+  strip: StripRectangle;
   index: number;
   isRough: boolean;
 }>): TextFitHint {

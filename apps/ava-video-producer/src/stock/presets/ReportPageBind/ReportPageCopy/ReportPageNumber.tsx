@@ -4,11 +4,15 @@ import { getReportPagePaper } from "../reportPaperGeometry";
 import type { MeasuredSvgTextFit } from "../../../graphics-common/MeasuredSvgText";
 import type { ReactNode } from "react";
 
-function _getPageNumberFit(
-  index: number,
-  fitMargins: number,
-  radius: number,
-): MeasuredSvgTextFit {
+function _getPageNumberFit({
+  index,
+  fitMargins,
+  radius,
+}: Readonly<{
+  index: number;
+  fitMargins: number;
+  radius: number;
+}>): MeasuredSvgTextFit {
   const { x, y, width, height } = getReportPagePaper(fitMargins);
   return {
     slotId: `sections.${index}.pageNumber`,
@@ -17,6 +21,14 @@ function _getPageNumberFit(
   };
 }
 
+type Props = {
+  index: number;
+  offset: { x: number; y: number };
+  margins: number;
+  fitMargins: number;
+  accent: string;
+};
+
 /** Paints ReportPageCopy's ordinal and measures it in canvas coordinates. */
 export function ReportPageNumber({
   index,
@@ -24,23 +36,17 @@ export function ReportPageNumber({
   margins,
   fitMargins,
   accent,
-}: Readonly<{
-  index: number;
-  offset: { x: number; y: number };
-  margins: number;
-  fitMargins: number;
-  accent: string;
-}>): ReactNode {
+}: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
   return (
     <MeasuredSvgText
       role="data"
-      fit={_getPageNumberFit(
+      fit={_getPageNumberFit({
         index,
         fitMargins,
-        scales.corner(tokens.corner.chip),
-      )}
+        radius: scales.corner(tokens.corner.chip),
+      })}
       offset={offset}
       nativePresentation={{ opacity: margins }}
     >

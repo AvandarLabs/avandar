@@ -22,10 +22,13 @@ import type {
 
 type GenericLayout = Extract<StockTextLayout, { profile: "generic" }>["layout"];
 
-function _buildStrokedExpectedBounds(
-  slot: WrappedTextSlot & { fontSize: 16 },
-  layout: GenericLayout,
-) {
+function _buildStrokedExpectedBounds({
+  slot,
+  layout,
+}: Readonly<{
+  slot: WrappedTextSlot & { fontSize: 16 };
+  layout: GenericLayout;
+}>) {
   const first = layout.lines[0].baseline;
   return getUnionFromBounds(
     layout.lines.map((line) => {
@@ -118,10 +121,13 @@ test("full wrapped contexts reject stale source geometry and role while identity
   });
 });
 
-function _assertFittedBaselinePositions(
-  slot: WrappedTextSlot & { fontSize: 16 },
-  layout: GenericLayout,
-): void {
+function _assertFittedBaselinePositions({
+  slot,
+  layout,
+}: Readonly<{
+  slot: WrappedTextSlot & { fontSize: 16 };
+  layout: GenericLayout;
+}>): void {
   const first = layout.lines[0].baseline;
   const markup = renderToStaticMarkup(
     createElement(VideoThemeProvider, {
@@ -153,7 +159,7 @@ test("all wrapped lines retain their first-baseline placement anchor and round-s
   assert.ok(measured.ok && measured.value.profile === "generic");
   const layout = measured.value.layout;
   assert.ok(layout.lines.length > 1);
-  const expected = _buildStrokedExpectedBounds(slot, layout);
+  const expected = _buildStrokedExpectedBounds({ slot, layout });
   const bad = {
     ...slot,
     availableBounds: {
@@ -181,7 +187,10 @@ test("all wrapped lines retain their first-baseline placement anchor and round-s
     },
   };
   assert.equal(getStockTextLayoutFromSlot(exact).ok, true);
-  _assertFittedBaselinePositions({ ...exact, role: original.role }, layout);
+  _assertFittedBaselinePositions({
+    slot: { ...exact, role: original.role },
+    layout,
+  });
 });
 
 test("wrapped generic mixed-neighbor failures retain the related source identity and classic ignores the guard", () => {

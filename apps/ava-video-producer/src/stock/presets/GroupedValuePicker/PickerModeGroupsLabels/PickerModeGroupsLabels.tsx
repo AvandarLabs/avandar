@@ -13,11 +13,15 @@ type Props = {
   radius: number;
 };
 
-function _getGroupFit(
-  group: PickerValueGroup,
-  observationIndex: number,
-  radius: number,
-) {
+function _getGroupFit({
+  group,
+  observationIndex,
+  radius,
+}: Readonly<{
+  group: PickerValueGroup;
+  observationIndex: number;
+  radius: number;
+}>) {
   return {
     slotId: `groups.${observationIndex}.label`,
     fieldPath:
@@ -56,7 +60,7 @@ export function PickerModeGroupsLabels({
       })}
     >
       <LabelSlots
-        fits={[_getGroupFit(group, observationIndex, radius)]}
+        fits={[_getGroupFit({ group, observationIndex, radius })]}
         labels={[
           [
             group.value === null ? input.labels.missing : String(group.value),

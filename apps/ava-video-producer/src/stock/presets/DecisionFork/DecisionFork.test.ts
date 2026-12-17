@@ -34,10 +34,13 @@ const SENTINEL_REQUEST = {
   },
 } satisfies StockRequest;
 
-function _drawThemedRequest(
-  request: StockRequest,
-  theme: ReturnType<typeof VideoThemeSnapshots.fromLibrary>,
-): string {
+function _drawThemedRequest({
+  request,
+  theme,
+}: Readonly<{
+  request: StockRequest;
+  theme: ReturnType<typeof VideoThemeSnapshots.fromLibrary>;
+}>): string {
   const source = VideoThemeSnapshots.toSource({
     snapshot: theme,
     overrideIds: [],
@@ -64,7 +67,10 @@ function _createConditionRequest(condition: string): StockRequest {
   };
 }
 
-function _createFigtreeTheme(size: string, componentPatch?: VideoThemePatch) {
+function _createFigtreeTheme({
+  size,
+  componentPatch,
+}: Readonly<{ size: string; componentPatch?: VideoThemePatch }>) {
   return VideoThemeSnapshots.fromLibrary({
     library: BUILT_IN_VIDEO_THEMES,
     themeId: "figtree-studio",
@@ -79,11 +85,15 @@ function _createFigtreeTheme(size: string, componentPatch?: VideoThemePatch) {
   });
 }
 
-function _assertPublishedConditionOverflow(
-  request: StockRequest,
-  theme: ReturnType<typeof VideoThemeSnapshots.fromLibrary>,
-  reason: "line-overflow" | "word-overflow",
-): void {
+function _assertPublishedConditionOverflow({
+  request,
+  theme,
+  reason,
+}: Readonly<{
+  request: StockRequest;
+  theme: ReturnType<typeof VideoThemeSnapshots.fromLibrary>;
+  reason: "line-overflow" | "word-overflow";
+}>): void {
   const report = getStockRequestTextFitReport({ request, theme });
   assert.equal(report.ok, false);
   const issue = report.issues.find(({ slotId, reason: issueReason }) => {
@@ -93,7 +103,7 @@ function _assertPublishedConditionOverflow(
   assert.deepEqual(issue.fieldPath, ["input", "branches", 2, "condition"]);
   assert.throws(
     () => {
-      return _drawThemedRequest(request, theme);
+      return _drawThemedRequest({ request, theme });
     },
     new RegExp(`branches\\.2\\.condition: ${reason}`, "u"),
   );
@@ -112,19 +122,26 @@ test("Figtree rejects a condition over its line budget", () => {
       ],
     },
   };
-  _assertPublishedConditionOverflow(
+  _assertPublishedConditionOverflow({
     request,
-    _createFigtreeTheme("24px"),
-    "line-overflow",
-  );
+    theme: _createFigtreeTheme({ size: "24px" }),
+    reason: "line-overflow",
+  });
 });
 
 test("Figtree rejects one line that crosses the condition card corner", () => {
   const request = _createConditionRequest("W".repeat(9));
-  const theme = _createFigtreeTheme("19px", {
-    components: { DecisionFork: { defaultProps: { conditionRadius: 36 } } },
+  const theme = _createFigtreeTheme({
+    size: "19px",
+    componentPatch: {
+      components: { DecisionFork: { defaultProps: { conditionRadius: 36 } } },
+    },
   });
-  _assertPublishedConditionOverflow(request, theme, "word-overflow");
+  _assertPublishedConditionOverflow({
+    request,
+    theme,
+    reason: "word-overflow",
+  });
 });
 
 test("Classic admits and paints explicit condition line breaks", () => {
@@ -135,7 +152,7 @@ test("Classic admits and paints explicit condition line breaks", () => {
   });
   const report = getStockRequestTextFitReport({ request, theme: classic });
   assert.equal(report.ok, true, JSON.stringify(report.issues));
-  const markup = _drawThemedRequest(request, classic);
+  const markup = _drawThemedRequest({ request, theme: classic });
   assert.match(markup, /<g aria-label="A\nB"><text\b[^>]*>A\nB<\/text><\/g>/u);
 });
 
@@ -151,7 +168,10 @@ test("Classic keeps the sentinel condition lines", () => {
     frames: [150],
   });
   assert.equal(classicReport.ok, true, JSON.stringify(classicReport.issues));
-  const markup = _drawThemedRequest(SENTINEL_REQUEST, classic);
+  const markup = _drawThemedRequest({
+    request: SENTINEL_REQUEST,
+    theme: classic,
+  });
   const condition =
     markup.match(/<g aria-label="Remote capacity needed">(.*?)<\/g>/u)?.[1] ??
     "";

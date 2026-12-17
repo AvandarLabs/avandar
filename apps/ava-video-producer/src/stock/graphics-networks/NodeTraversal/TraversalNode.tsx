@@ -20,10 +20,13 @@ const CLASSIC_REFERENCES = {
   detail: { fontId: "arial", fontSize: 12, width: 170 },
 } as const;
 
-function getLabelFit(
-  index: number,
-  field: keyof typeof CLASSIC_REFERENCES,
-): TextFitHint {
+function getLabelFit({
+  index,
+  field,
+}: Readonly<{
+  index: number;
+  field: keyof typeof CLASSIC_REFERENCES;
+}>): TextFitHint {
   const classicReference = CLASSIC_REFERENCES[field];
   return {
     slotId: `nodes.${index}.${field}`,
@@ -60,7 +63,7 @@ export function TraversalNode({
         y={labelY}
         role="label"
         anchor="middle"
-        fit={getLabelFit(index, "label")}
+        fit={getLabelFit({ index, field: "label" })}
       >
         {label}
       </TraversalText>
@@ -70,7 +73,7 @@ export function TraversalNode({
           y={detailY}
           role="detail"
           anchor="middle"
-          fit={getLabelFit(index, "detail")}
+          fit={getLabelFit({ index, field: "detail" })}
         >
           {detail}
         </TraversalText>

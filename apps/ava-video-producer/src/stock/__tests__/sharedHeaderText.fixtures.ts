@@ -116,16 +116,18 @@ export function createSharedPillSlot(
   });
 }
 
+type RenderSharedPillProps = {
+  x: number;
+  y: number;
+  width: number;
+  text: string;
+  slotContext?: SingleLineTextSlot;
+};
+
 /** Renders the shared Pill primitive under a VideoThemeProvider. */
 export function renderSharedPill(
   source: ReturnType<typeof createSharedHeaderSource>,
-  props: Readonly<{
-    x: number;
-    y: number;
-    width: number;
-    text: string;
-    slotContext?: SingleLineTextSlot;
-  }>,
+  props: Readonly<RenderSharedPillProps>,
 ): string {
   return renderToStaticMarkup(
     createElement(VideoThemeProvider, {

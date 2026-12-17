@@ -51,14 +51,7 @@ function _getWitnesses({
   unit,
   grouped,
   style,
-}: Readonly<{
-  minimum: number;
-  maximum: number;
-  hasNegativeZero: boolean;
-  unit: string;
-  grouped: boolean;
-  style: TextStyle;
-}>): readonly string[] {
+}: WitnessOptions): readonly string[] {
   const zero: Candidate = { digits: "0", text: "0", tight: false };
   const boundCandidates = (
     [
@@ -71,7 +64,7 @@ function _getWitnesses({
       const length = offset + 1;
       const limit =
         length === boundText.length ? boundText : "9".repeat(length);
-      return _getLengthCandidates(limit, grouped, style, sign);
+      return _getLengthCandidates({ limit, grouped, style, sign });
     }).flat();
   });
   const candidates: Candidate[] = [
@@ -79,15 +72,20 @@ function _getWitnesses({
     ...(hasNegativeZero ? [{ ...zero, digits: "-0", text: "-0" }] : []),
     ...boundCandidates,
   ];
-  return _getFormattedWitnesses(candidates, unit, grouped, style);
+  return _getFormattedWitnesses({ candidates, unit, grouped, style });
 }
 
-function _getLengthCandidates(
-  limit: string,
-  grouped: boolean,
-  style: TextStyle,
-  sign: string,
-): Candidate[] {
+function _getLengthCandidates({
+  limit,
+  grouped,
+  style,
+  sign,
+}: Readonly<{
+  limit: string;
+  grouped: boolean;
+  style: TextStyle;
+  sign: string;
+}>): Candidate[] {
   return Array.from({ length: limit.length }, (_, index) => {
     return index;
   }).reduce<Candidate[]>(
@@ -111,12 +109,12 @@ function _getLengthCandidates(
         );
       });
       return [false, true].flatMap((tight) => {
-        return _retainExtrema(
-          expanded.filter((candidate) => {
+        return _retainExtrema({
+          candidates: expanded.filter((candidate) => {
             return candidate.tight === tight;
           }),
           style,
-        );
+        });
       });
     },
     [{ digits: sign, text: sign, tight: true }],
@@ -134,10 +132,12 @@ function _getScores(run: TextRun): readonly number[] {
   ];
 }
 
-function _pickObjectiveWinner(
-  measured: readonly MeasuredCandidate[],
-  objective: number,
-): Candidate | undefined {
+function _pickObjectiveWinner({
+  measured,
+  objective,
+}: Readonly<{ measured: readonly MeasuredCandidate[]; objective: number }>):
+  | Candidate
+  | undefined {
   return measured.reduce<MeasuredCandidate | undefined>((best, entry) => {
     if (!entry.run.ok) {
       return best;
@@ -151,10 +151,13 @@ function _pickObjectiveWinner(
   }, undefined)?.candidate;
 }
 
-function _retainExtrema(
-  candidates: readonly Candidate[],
-  style: TextStyle,
-): Candidate[] {
+function _retainExtrema({
+  candidates,
+  style,
+}: Readonly<{
+  candidates: readonly Candidate[];
+  style: TextStyle;
+}>): Candidate[] {
   const measured = candidates.map((candidate) => {
     return {
       candidate,
@@ -171,7 +174,7 @@ function _retainExtrema(
     return failures.slice(0, 1);
   }
   const winners = Array.from({ length: 6 }, (_, objective) => {
-    return _pickObjectiveWinner(measured, objective);
+    return _pickObjectiveWinner({ measured, objective });
   }).filter(isDefined);
   return [
     ...new Map(
@@ -182,16 +185,21 @@ function _retainExtrema(
   ];
 }
 
-function _getFormattedWitnesses(
-  candidates: readonly Candidate[],
-  unit: string,
-  grouped: boolean,
-  style: TextStyle,
-): readonly string[] {
+function _getFormattedWitnesses({
+  candidates,
+  unit,
+  grouped,
+  style,
+}: Readonly<{
+  candidates: readonly Candidate[];
+  unit: string;
+  grouped: boolean;
+  style: TextStyle;
+}>): readonly string[] {
   return [
     ...new Set(
-      _retainExtrema(
-        candidates.map((candidate) => {
+      _retainExtrema({
+        candidates: candidates.map((candidate) => {
           return {
             ...candidate,
             text: buildChartCounterText(
@@ -202,10 +210,19 @@ function _getFormattedWitnesses(
           };
         }),
         style,
-      ).map(prop("text")),
+      }).map(prop("text")),
     ),
   ];
 }
+
+type GetCounterEnvelopeTextsOptions = {
+  maximum: number;
+  minimum?: number;
+  hasNegativeZero?: boolean;
+  unit?: string;
+  grouped?: boolean;
+  slot: SingleLineTextSlot;
+};
 
 /**
  * Formatter witnesses over a signed interval containing zero, at most seven
@@ -224,14 +241,7 @@ export function getCounterEnvelopeTexts({
   unit = "",
   grouped = false,
   slot,
-}: Readonly<{
-  maximum: number;
-  minimum?: number;
-  hasNegativeZero?: boolean;
-  unit?: string;
-  grouped?: boolean;
-  slot: SingleLineTextSlot;
-}>): readonly string[] | undefined {
+}: Readonly<GetCounterEnvelopeTextsOptions>): readonly string[] | undefined {
   if ((slot.anchor ?? "start") !== "start") {
     throw new Error("Chart counter envelopes require a start anchor");
   }

@@ -14,10 +14,13 @@ type Props = {
   isOutput?: boolean;
 };
 
-function _getSlot(
-  { box, x, y, index, value, isOutput }: Readonly<Props>,
-  theme: ReturnType<typeof GraphicThemeHooks.useGraphicTheme>,
-) {
+function _getSlot({
+  props: { box, x, y, index, value, isOutput },
+  theme,
+}: Readonly<{
+  props: Readonly<Props>;
+  theme: ReturnType<typeof GraphicThemeHooks.useGraphicTheme>;
+}>) {
   return getLiteralDataTextSlot({
     theme,
     item: "late-type-evidence",
@@ -43,7 +46,7 @@ function _getSlot(
 export function EvidenceLiteralValue(props: Readonly<Props>): ReactNode {
   const theme = GraphicThemeHooks.useGraphicTheme();
   const collector = useTextFitCollector();
-  const slot = _getSlot(props, theme);
+  const slot = _getSlot({ props, theme });
   const fitted = measureSlotForPaint({ collector, slot });
   return <PaintedLiteralDataText fitted={fitted} />;
 }

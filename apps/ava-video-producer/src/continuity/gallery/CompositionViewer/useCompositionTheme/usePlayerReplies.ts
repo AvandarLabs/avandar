@@ -6,13 +6,6 @@ import type {
   PlayerReplies,
 } from "./useCompositionTheme.types";
 
-type UsePlayerRepliesOptions = {
-  id: string;
-  player: Player;
-  currentRevision: DraftRevisionIdentity;
-  onOptions: () => void;
-};
-
 function _makeEmptyReplies(
   options: Readonly<{ id: string; revision: Readonly<DraftRevisionIdentity> }>,
 ): PlayerReplies {
@@ -54,7 +47,12 @@ function _syncRepliesWithRevision(
  * whenever `id` changes.
  */
 export function usePlayerReplies(
-  options: Readonly<UsePlayerRepliesOptions>,
+  options: Readonly<{
+    id: string;
+    player: Player;
+    currentRevision: DraftRevisionIdentity;
+    onOptions: () => void;
+  }>,
 ): PlayerReplies {
   const { id, player, currentRevision, onOptions } = options;
   const [replies, setReplies] = useState<PlayerReplies>(() => {

@@ -23,11 +23,15 @@ type Presentation = {
   excerpt: LabelProps;
 };
 
-function _withSourceCopyFit(
-  label: LabelProps,
-  sheet: SourceCopySheet,
-  role: ResolvedTypeStyle,
-): LabelProps {
+function _withSourceCopyFit({
+  label,
+  sheet,
+  role,
+}: Readonly<{
+  label: LabelProps;
+  sheet: SourceCopySheet;
+  role: ResolvedTypeStyle;
+}>): LabelProps {
   const wrapping = { breakLongWords: true, normalizeWhitespace: true };
   const slot = getWrappedSlotFromHint({
     ...label,
@@ -44,48 +48,68 @@ function _withSourceCopyFit(
   };
 }
 
-/** Supplies the labels SourcePassageCopy paints inside one source sheet. */
-export function useSourcePassageCopyPresentation(
-  options: Readonly<Options>,
-): Presentation {
-  const { source, selected, showLocators, accent, index, sheet } = options;
-  const tokens = GraphicThemeHooks.useGraphicTokens();
-  const createLabel = (
-    field: "title" | "locator" | "excerpt",
-    props: Pick<LabelProps, "y" | "fontSize" | "maxLines" | "color">,
-  ): LabelProps => {
-    const label = {
+function _createSourceCopyLabel({
+  options,
+  role,
+  field,
+  props,
+}: Readonly<{
+  options: Readonly<Options>;
+  role: ResolvedTypeStyle;
+  field: "title" | "locator" | "excerpt";
+  props: Pick<LabelProps, "y" | "fontSize" | "maxLines" | "color">;
+}>): LabelProps {
+  const { source, index, sheet } = options;
+  return _withSourceCopyFit({
+    label: {
       ...props,
       text: source[field],
       x: 16,
       width: 368,
-    };
-    const fit = {
-      slotId: `sources.${index}.${field}`,
-      fieldPath: ["sources", index, field],
-    };
-    return _withSourceCopyFit(
-      { ...label, fit },
-      sheet,
-      tokens.text.graphic.data,
-    );
-  };
-  const title = createLabel("title", {
-    y: 26,
-    fontSize: 14,
-    maxLines: 2,
-    color: selected ? accent : tokens.color.text,
+      fit: {
+        slotId: `sources.${index}.${field}`,
+        fieldPath: ["sources", index, field],
+      },
+    },
+    sheet,
+    role,
   });
-  const locator = createLabel("locator", {
-    y: 64,
-    fontSize: 12,
-    maxLines: 1,
-    color: tokens.color.textMuted,
+}
+
+/** Supplies the labels SourcePassageCopy paints inside one source sheet. */
+export function useSourcePassageCopyPresentation(
+  options: Readonly<Options>,
+): Presentation {
+  const { selected, showLocators, accent } = options;
+  const tokens = GraphicThemeHooks.useGraphicTokens();
+  const role = tokens.text.graphic.data;
+  const title = _createSourceCopyLabel({
+    options,
+    role,
+    field: "title",
+    props: {
+      y: 26,
+      fontSize: 14,
+      maxLines: 2,
+      color: selected ? accent : tokens.color.text,
+    },
   });
-  const excerpt = createLabel("excerpt", {
-    y: selected ? 92 : 82,
-    fontSize: 14,
-    maxLines: 8,
+  const locator = _createSourceCopyLabel({
+    options,
+    role,
+    field: "locator",
+    props: {
+      y: 64,
+      fontSize: 12,
+      maxLines: 1,
+      color: tokens.color.textMuted,
+    },
+  });
+  const excerpt = _createSourceCopyLabel({
+    options,
+    role,
+    field: "excerpt",
+    props: { y: selected ? 92 : 82, fontSize: 14, maxLines: 8 },
   });
   return { headings: showLocators ? [title, locator] : [title], excerpt };
 }

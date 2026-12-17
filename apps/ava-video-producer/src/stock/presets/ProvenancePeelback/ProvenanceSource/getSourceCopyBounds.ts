@@ -19,6 +19,7 @@ export type SourceCopySheet = {
 };
 
 type CornerOptions = {
+  edges: Edges;
   point: Point;
   center: Point;
   core: Point;
@@ -27,19 +28,17 @@ type CornerOptions = {
   cosine: number;
 };
 
-type ClipOptions = {
-  bounds: Edges;
-  corners: readonly Point[];
-  sheet: SourceCopySheet;
-  angle: number;
-};
-
 function _clipToSheet({
   bounds,
   corners,
   sheet,
   angle,
-}: Readonly<ClipOptions>): Edges {
+}: Readonly<{
+  bounds: Edges;
+  corners: readonly Point[];
+  sheet: SourceCopySheet;
+  angle: number;
+}>): Edges {
   // Inside the stroke, the rounded rect is an inset box plus a radius.
   const stroke = 0.5;
   const center = { x: sheet.width / 2, y: sheet.height / 2 };
@@ -51,14 +50,26 @@ function _clipToSheet({
   const radians = (angle * Math.PI) / 180;
   const rotation = { sine: Math.sin(radians), cosine: Math.cos(radians) };
   return corners.reduce((limits, point) => {
-    return _clipAtCorner(limits, { point, center, core, radius, ...rotation });
+    return _clipAtCorner({
+      edges: limits,
+      point,
+      center,
+      core,
+      radius,
+      ...rotation,
+    });
   }, bounds);
 }
 
-function _clipAtCorner(
-  edges: Edges,
-  { point, center, core, radius, sine, cosine }: Readonly<CornerOptions>,
-): Edges {
+function _clipAtCorner({
+  edges,
+  point,
+  center,
+  core,
+  radius,
+  sine,
+  cosine,
+}: Readonly<CornerOptions>): Edges {
   const x = point.x - center.x;
   const y = point.y - center.y;
   const localX = x * cosine + y * sine;

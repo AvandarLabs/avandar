@@ -27,12 +27,15 @@ function _buildPillWidthFromTextWidth(textWidth: number): number | undefined {
       ? Math.ceil(textWidth + PILL_TEXT_PADDING - 1e-9)
       : undefined;
 }
-function _getRouteWidth(
-  label: string,
+function _getRouteWidth({
+  label,
+  role,
+}: Readonly<{
+  label: string;
   role: ReturnType<
     typeof GraphicThemeHooks.useGraphicTokens
-  >["text"]["graphic"]["pill"],
-): number {
+  >["text"]["graphic"]["pill"];
+}>): number {
   const style = getTextStyleFromTypeStyle({
     role,
     sizePx: role.fontSize,
@@ -80,7 +83,7 @@ export function TraversalRouteSummary({
   });
   const right = GRAPHIC_WIDTH - tokens.layout.graphic.margin;
   const pillWidth = _buildPillWidthFromTextWidth(
-    _getRouteWidth(label, tokens.text.graphic.pill),
+    _getRouteWidth({ label, role: tokens.text.graphic.pill }),
   );
   if (pillWidth === undefined) {
     return (

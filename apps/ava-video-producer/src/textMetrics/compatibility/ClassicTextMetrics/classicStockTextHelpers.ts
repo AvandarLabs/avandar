@@ -13,20 +13,6 @@ export type ClassicStockWrapOptions = {
   normalizeWhitespace?: boolean;
 };
 
-type WrapParagraphOptions = {
-  paragraph: string;
-  width: number;
-  fontSize: number;
-  breakLongWords: boolean;
-};
-
-type AppendOversizedTokenOptions = {
-  lines: string[];
-  word: string;
-  width: number;
-  fontSize: number;
-};
-
 const GRAPHEMES: Intl.Segmenter = new Intl.Segmenter("und", {
   granularity: "grapheme",
 });
@@ -81,7 +67,12 @@ function _appendOversizedToken({
   word,
   width,
   fontSize,
-}: Readonly<AppendOversizedTokenOptions>): void {
+}: Readonly<{
+  lines: string[];
+  word: string;
+  width: number;
+  fontSize: number;
+}>): void {
   Array.from(GRAPHEMES.segment(word)).forEach(({ segment }, index) => {
     if (getClassicStockWidthFromText({ text: segment, fontSize }) > width) {
       throw new Error("A whole grapheme cannot fit within the declared width.");
@@ -104,7 +95,12 @@ function _wrapParagraph({
   width,
   fontSize,
   breakLongWords,
-}: Readonly<WrapParagraphOptions>): string[] {
+}: Readonly<{
+  paragraph: string;
+  width: number;
+  fontSize: number;
+  breakLongWords: boolean;
+}>): string[] {
   const lines: string[] = [];
   paragraph
     .trim()

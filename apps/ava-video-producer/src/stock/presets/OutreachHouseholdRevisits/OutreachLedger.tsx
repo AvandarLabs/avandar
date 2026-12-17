@@ -14,10 +14,10 @@ const LEDGER_FIELDS = [
   "denominator",
 ] as const;
 
-function _getCounts(
-  input: Readonly<Input>,
-  completed: Readonly<Input["visits"]>,
-) {
+function _getCounts({
+  input,
+  completed,
+}: Readonly<{ input: Readonly<Input>; completed: Readonly<Input["visits"]> }>) {
   const visited = new Set(completed.map(prop("householdId")));
   const contacted = new Set(
     completed.filter(prop("contacted")).map(prop("householdId")),
@@ -40,9 +40,9 @@ export function OutreachLedger({
   completed,
 }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
-  const counts = _getCounts(input, completed);
+  const counts = _getCounts({ input, completed });
   const states = Array.from({ length: input.visits.length + 1 }, (_, count) => {
-    return _getCounts(input, input.visits.slice(0, count));
+    return _getCounts({ input, completed: input.visits.slice(0, count) });
   });
   const fills = [
     tokens.color.text,

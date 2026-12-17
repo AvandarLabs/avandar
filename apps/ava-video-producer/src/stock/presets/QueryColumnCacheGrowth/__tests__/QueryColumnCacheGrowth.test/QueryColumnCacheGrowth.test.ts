@@ -205,11 +205,15 @@ test("the covered request routes to its actual selected columns", () => {
 
 const REVIEW_PRESET = "query-column-cache-growth";
 
-function _getPaintFitProbe(
-  request: StockRequest,
-  themeId: string,
-  patch: VideoThemePatch,
-) {
+function _getPaintFitProbe({
+  request,
+  themeId,
+  patch,
+}: Readonly<{
+  request: StockRequest;
+  themeId: string;
+  patch: VideoThemePatch;
+}>) {
   const theme = VideoThemeSnapshots.fromLibrary({
     library: BUILT_IN_VIDEO_THEMES,
     themeId,
@@ -224,9 +228,13 @@ function _getPaintFitProbe(
 
 test("paint-measured cache fits headers and cells inside the rounded table", () => {
   const request = { preset: REVIEW_PRESET, schemaVersion: 1 } as const;
-  const { report, source } = _getPaintFitProbe(request, "figtree-studio", {
-    components: {
-      QueryColumnCacheGrowth: { defaultProps: { tableRadius: 80 } },
+  const { report, source } = _getPaintFitProbe({
+    request,
+    themeId: "figtree-studio",
+    patch: {
+      components: {
+        QueryColumnCacheGrowth: { defaultProps: { tableRadius: 80 } },
+      },
     },
   });
   assert.equal(report.ok, false);
@@ -252,9 +260,13 @@ test("paint-measured cache fits headers and cells inside the rounded table", () 
 
 test("paint-measured cache holds the stationary added label to the settled table", () => {
   const request = { preset: REVIEW_PRESET, schemaVersion: 1 } as const;
-  const { report, source } = _getPaintFitProbe(request, "figtree-studio", {
-    components: {
-      QueryColumnCacheGrowth: { defaultProps: { tableRadius: 6.5 } },
+  const { report, source } = _getPaintFitProbe({
+    request,
+    themeId: "figtree-studio",
+    patch: {
+      components: {
+        QueryColumnCacheGrowth: { defaultProps: { tableRadius: 6.5 } },
+      },
     },
   });
   assert.equal(report.ok, true, JSON.stringify(report.issues));

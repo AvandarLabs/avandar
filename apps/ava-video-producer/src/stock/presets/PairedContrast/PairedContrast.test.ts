@@ -73,11 +73,15 @@ function _getFigtreeSnapshot(semantic: Readonly<Record<string, unknown>>) {
   });
 }
 
-function _drawStock(
-  request: StockRequest,
-  theme: ReturnType<typeof _getFigtreeSnapshot>,
-  frame: number,
-): string {
+function _drawStock({
+  request,
+  theme,
+  frame,
+}: Readonly<{
+  request: StockRequest;
+  theme: ReturnType<typeof _getFigtreeSnapshot>;
+  frame: number;
+}>): string {
   return renderToStaticMarkup(
     createElement(VideoThemeProvider, {
       source: VideoThemeSnapshots.toSource({
@@ -119,14 +123,14 @@ test("comparison caption overflow fails preflight and direct drawing", () => {
     JSON.stringify(report.issues),
   );
   assert.throws(() => {
-    return _drawStock(request, theme, 150);
+    return _drawStock({ request, theme, frame: 150 });
   }, /comparisonLabel.*height-overflow/u);
 });
 
 test("criterion text rejects the actual moving panel and fits after it settles", () => {
   const request = _requestWithLeftText(17);
   assert.match(
-    _drawStock(request, MOVING_PANEL_THEME, 150),
+    _drawStock({ request, theme: MOVING_PANEL_THEME, frame: 150 }),
     /criteria\.0\.leftText/u,
   );
   const report = getRenderedTextFitReport({
@@ -141,7 +145,7 @@ test("criterion text rejects the actual moving panel and fits after it settles",
     JSON.stringify(report.issues),
   );
   assert.throws(() => {
-    return _drawStock(request, MOVING_PANEL_THEME, 38);
+    return _drawStock({ request, theme: MOVING_PANEL_THEME, frame: 38 });
   }, /criteria\.0\.leftText.*word-overflow/u);
 });
 
@@ -149,7 +153,7 @@ test("criterion preflight checks the visible panel between sampled frames", () =
   const request = _requestWithLeftText(15);
   DEFAULT_TEXT_FIT_FRAMES.forEach((frame) => {
     assert.doesNotThrow(() => {
-      return _drawStock(request, MOVING_PANEL_THEME, frame);
+      return _drawStock({ request, theme: MOVING_PANEL_THEME, frame });
     });
   });
   const report = getStockRequestTextFitReport({
@@ -163,7 +167,7 @@ test("criterion preflight checks the visible panel between sampled frames", () =
     JSON.stringify(report.issues),
   );
   assert.throws(() => {
-    return _drawStock(request, MOVING_PANEL_THEME, 37);
+    return _drawStock({ request, theme: MOVING_PANEL_THEME, frame: 37 });
   }, /criteria\.0\.leftText.*word-overflow/u);
 });
 

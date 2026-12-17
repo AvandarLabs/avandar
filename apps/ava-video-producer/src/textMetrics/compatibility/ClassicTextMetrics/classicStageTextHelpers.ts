@@ -13,12 +13,6 @@ export type FittedClassicStageLines = {
   lines: string[];
 };
 
-type ClassicStageWrapOptions = {
-  text: string;
-  maxWidth: number;
-  fontSize: number;
-};
-
 function _tryFitStageTextAtSize({
   lines,
   width,
@@ -69,7 +63,11 @@ export function wrapClassicStageText({
   text,
   maxWidth,
   fontSize,
-}: Readonly<ClassicStageWrapOptions>): string[] {
+}: Readonly<{
+  text: string;
+  maxWidth: number;
+  fontSize: number;
+}>): string[] {
   const words = text.trim().split(/\s+/).filter(Boolean);
   const lines: string[] = [];
   words.forEach((word) => {

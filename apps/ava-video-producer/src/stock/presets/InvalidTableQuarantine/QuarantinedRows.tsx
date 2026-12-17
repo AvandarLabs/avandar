@@ -11,7 +11,10 @@ type Props = {
   attemptedRowIndex?: number;
 };
 
-function _getRowIdentity(index: number, props: Readonly<Props>) {
+function _getRowIdentity({
+  index,
+  props,
+}: Readonly<{ index: number; props: Readonly<Props> }>) {
   if (props.isReload || props.isReplaced) {
     return {
       fieldPath: ["reload", "rows", index],
@@ -46,7 +49,7 @@ export function QuarantinedRows(props: Readonly<Props>): ReactNode {
               value={value}
               box={box}
               y={195 + index * 70}
-              {..._getRowIdentity(index, props)}
+              {..._getRowIdentity({ index, props })}
             />
           </g>
         );

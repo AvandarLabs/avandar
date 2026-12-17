@@ -5,7 +5,10 @@ import type { Input } from "../ReferralReturnAcknowledgement.schema.ts";
 import type { ReactNode } from "react";
 
 type Props = { input: Input; frame: number };
-function _getLedgerEnvelopeTexts(state: string, total: number): string[] {
+function _getLedgerEnvelopeTexts({
+  state,
+  total,
+}: Readonly<{ state: string; total: number }>): string[] {
   if (state === "referrals") {
     return [String(total)];
   }
@@ -28,10 +31,10 @@ export function ReferralLedger(props: Readonly<Props>): ReactNode {
               state={state}
               value={value}
               x={45 + index * 150}
-              envelopeTexts={_getLedgerEnvelopeTexts(
+              envelopeTexts={_getLedgerEnvelopeTexts({
                 state,
-                props.input.referrals.length,
-              )}
+                total: props.input.referrals.length,
+              })}
             />
             <FitText
               text={label}

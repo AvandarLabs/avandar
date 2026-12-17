@@ -23,11 +23,15 @@ function _getArgumentTheme(
   });
 }
 
-function _renderArgument(
-  request: StockRequest,
-  theme: ReturnType<typeof _getArgumentTheme>,
-  frame: number,
-): string {
+function _renderArgument({
+  request,
+  theme,
+  frame,
+}: Readonly<{
+  request: StockRequest;
+  theme: ReturnType<typeof _getArgumentTheme>;
+  frame: number;
+}>): string {
   return renderToStaticMarkup(
     createElement(VideoThemeProvider, {
       source: VideoThemeSnapshots.toSource({
@@ -67,14 +71,14 @@ test("Argument Bridge refuses to draw a conclusion that falls below the canvas",
     JSON.stringify(report.issues),
   );
   assert.throws(() => {
-    return _renderArgument(request, theme, 150);
+    return _renderArgument({ request, theme, frame: 150 });
   }, /conclusion: height-overflow/u);
 });
 
 test("Argument Bridge checks the conclusion at its translated position", () => {
   const { request, theme } = _longConclusion(18);
   assert.doesNotThrow(() => {
-    return _renderArgument(request, theme, 150);
+    return _renderArgument({ request, theme, frame: 150 });
   });
   const report = getRenderedTextFitReport({ request, theme, frames: [85] });
   assert.ok(
@@ -84,7 +88,7 @@ test("Argument Bridge checks the conclusion at its translated position", () => {
     JSON.stringify(report.issues),
   );
   assert.throws(() => {
-    return _renderArgument(request, theme, 85);
+    return _renderArgument({ request, theme, frame: 85 });
   }, /conclusion: height-overflow/u);
 });
 
@@ -119,10 +123,10 @@ test("Argument Bridge checks the lower line of a premise against the rounded str
     JSON.stringify(atRest.issues),
   );
   assert.throws(() => {
-    return _renderArgument(request, theme, 150);
+    return _renderArgument({ request, theme, frame: 150 });
   }, /premises\.0\.text: (word|height)-overflow/u);
   const classic = _getArgumentTheme("classic", patch);
-  const markup = _renderArgument(request, classic, 150);
+  const markup = _renderArgument({ request, theme: classic, frame: 150 });
   assert.match(markup, /rx="9999"/u);
   assert.match(markup, /dy="105"/u);
 });

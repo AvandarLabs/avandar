@@ -39,10 +39,13 @@ function useEntranceOffset({ frame, index }: Readonly<Arrival>): number {
     : 0;
 }
 
-function checkClassicWidth(
-  slot: ReturnType<typeof getSingleLineSlotFromHint>,
-  collector: ReturnType<typeof useTextFitCollector>,
-): boolean {
+function checkClassicWidth({
+  slot,
+  collector,
+}: Readonly<{
+  slot: ReturnType<typeof getSingleLineSlotFromHint>;
+  collector: ReturnType<typeof useTextFitCollector>;
+}>): boolean {
   if (getStockTextLayoutFromSlot(slot).ok) {
     return true;
   }
@@ -82,7 +85,7 @@ function usePosedFit({
     ...{ text: children, x, y, anchor, hint: fit },
   });
   if (!isCurated) {
-    return checkClassicWidth(slot, collector)
+    return checkClassicWidth({ slot, collector })
       ? { ...fit, classicValidation: { policy: "unbounded" } }
       : undefined;
   }

@@ -202,11 +202,15 @@ test("a normalized maximum immediately below twenty-eight rejects clipping witho
 
 const REVIEW_PRESET = "population-normalized-map";
 
-function _getPaintFitProbe(
-  request: StockRequest,
-  themeId: string,
-  patch: VideoThemePatch,
-) {
+function _getPaintFitProbe({
+  request,
+  themeId,
+  patch,
+}: Readonly<{
+  request: StockRequest;
+  themeId: string;
+  patch: VideoThemePatch;
+}>) {
   const theme = VideoThemeSnapshots.fromLibrary({
     library: BUILT_IN_VIDEO_THEMES,
     themeId,
@@ -234,13 +238,13 @@ test("paint-measured legend refuses an invalid alternate caption before the swit
     zone.label = String(index);
   });
   const request = { preset: REVIEW_PRESET, schemaVersion: 1, input } as const;
-  const { report, source } = _getPaintFitProbe(
+  const { report, source } = _getPaintFitProbe({
     request,
-    "figtree-studio",
-    createGraphicTextPatch({
+    themeId: "figtree-studio",
+    patch: createGraphicTextPatch({
       data: { letterSpacing: 2.5 },
     }),
-  );
+  });
   assert.ok(
     report.issues.some((issue) => {
       return (
@@ -259,7 +263,11 @@ test("paint-measured legend refuses an invalid alternate caption before the swit
 test("paint-measured legend measures both formatted maxima at the same baseline", () => {
   const input = stockContracts[REVIEW_PRESET].defaultInput;
   const request = { preset: REVIEW_PRESET, schemaVersion: 1, input } as const;
-  const { report, source } = _getPaintFitProbe(request, "figtree-studio", {});
+  const { report, source } = _getPaintFitProbe({
+    request,
+    themeId: "figtree-studio",
+    patch: {},
+  });
   const atSetup = getRenderedTextFitReport({
     request,
     outerSource: source,

@@ -28,11 +28,15 @@ type Props = {
   fieldPath: DraftItemFieldPath;
   origin: { x: number; y: number };
 };
-function _getSocketFits(
-  fieldPath: DraftItemFieldPath,
-  container: TextFitContainer,
-  isRough: boolean,
-): readonly TextFitHint[] {
+function _getSocketFits({
+  fieldPath,
+  container,
+  isRough,
+}: Readonly<{
+  fieldPath: DraftItemFieldPath;
+  container: TextFitContainer;
+  isRough: boolean;
+}>): readonly TextFitHint[] {
   const slotPrefix = fieldPath.join(".");
   const enclosingFit = {
     container,
@@ -87,7 +91,7 @@ export function PhraseSocket({
           [role, 12, 19, 230, 12, 2],
           [label, 12, 53, 230, 14, 3],
         ]}
-        fits={_getSocketFits(fieldPath, container, isRough)}
+        fits={_getSocketFits({ fieldPath, container, isRough })}
         origin={origin}
       />
     </g>

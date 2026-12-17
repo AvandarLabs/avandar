@@ -14,13 +14,6 @@ type CaptionFitEvaluation = {
   issues: FilmTextFitIssue[];
 };
 
-type EvaluateCaptionsOptions = {
-  plan: Storyboard;
-  planTheme: ResolvedVideoTheme;
-  item: string;
-  showCaptions: boolean;
-};
-
 type CueFitOptions = {
   cue: Storyboard["narration"][number];
   cueIndex: number;
@@ -47,13 +40,6 @@ type BandSpaceCheckOptions = {
   reservedBand: number;
   captionRole: ResolvedTypeStyle;
   hasCueIssues: boolean;
-};
-
-type EvaluateAllCuesOptions = {
-  plan: Storyboard;
-  item: string;
-  captionRole: ResolvedTypeStyle;
-  effectiveCaption: ReturnType<typeof CaptionLayout.getCaptionOptionsFromTheme>;
 };
 
 function _makeCaptionIssue(
@@ -147,7 +133,16 @@ function _getReservedCaptionBand(fittedCues: readonly CaptionCueFit[]): number {
   return Math.max(160, ...fittedCues.map(prop("requiredBand")));
 }
 
-function _evaluateAllCues(options: Readonly<EvaluateAllCuesOptions>): {
+function _evaluateAllCues(
+  options: Readonly<{
+    plan: Storyboard;
+    item: string;
+    captionRole: ResolvedTypeStyle;
+    effectiveCaption: ReturnType<
+      typeof CaptionLayout.getCaptionOptionsFromTheme
+    >;
+  }>,
+): {
   fittedCues: CaptionCueFit[];
   cueIssues: FilmTextFitIssue[];
 } {
@@ -176,7 +171,12 @@ function _evaluateAllCues(options: Readonly<EvaluateAllCuesOptions>): {
  * matching `StoryFilm` and reporting structured issues when cues cannot fit.
  */
 export function evaluateCaptionsTextFit(
-  options: Readonly<EvaluateCaptionsOptions>,
+  options: Readonly<{
+    plan: Storyboard;
+    planTheme: ResolvedVideoTheme;
+    item: string;
+    showCaptions: boolean;
+  }>,
 ): CaptionFitEvaluation {
   const { plan, planTheme, item, showCaptions } = options;
   if (!plan.captions || plan.narration.length === 0) {

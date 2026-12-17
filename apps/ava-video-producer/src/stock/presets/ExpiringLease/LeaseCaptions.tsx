@@ -29,11 +29,15 @@ type Caption = Pick<
   fieldPath: readonly string[];
 };
 
-function _getCaptions(
-  input: Input,
-  hasExpired: boolean,
-  mutedColor: string,
-): Caption[] {
+function _getCaptions({
+  input,
+  hasExpired,
+  mutedColor,
+}: Readonly<{
+  input: Input;
+  hasExpired: boolean;
+  mutedColor: string;
+}>): Caption[] {
   const custodyState = hasExpired ? "expired" : "held";
   return [
     {
@@ -70,7 +74,11 @@ function _getCaptions(
 export function LeaseCaptions({ input, frame }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const hasExpired = frame >= EXPIRY_CUE;
-  const captions = _getCaptions(input, hasExpired, tokens.color.textMuted);
+  const captions = _getCaptions({
+    input,
+    hasExpired,
+    mutedColor: tokens.color.textMuted,
+  });
   return (
     <g>
       {captions.map(({ fieldPath, ...caption }) => {

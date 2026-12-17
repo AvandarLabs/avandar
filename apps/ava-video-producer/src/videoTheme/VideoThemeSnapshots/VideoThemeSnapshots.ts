@@ -33,17 +33,15 @@ export const CLASSIC_VIDEO_THEME_SNAPSHOT: VideoThemeSnapshot = {
   patches: [],
 };
 
-type FromLibraryOptions = {
-  library: VideoThemeLibrary;
-  themeId: string;
-  patches?: readonly VideoThemePatch[];
-};
-
 function _fromLibrary({
   library,
   themeId,
   patches = [],
-}: Readonly<FromLibraryOptions>): VideoThemeSnapshot {
+}: Readonly<{
+  library: VideoThemeLibrary;
+  themeId: string;
+  patches?: readonly VideoThemePatch[];
+}>): VideoThemeSnapshot {
   const documents = getExtendsChainFromThemeId({
     library,
     themeId,
@@ -53,15 +51,13 @@ function _fromLibrary({
   return { themeId, documents, patches };
 }
 
-type AddPatchesOptions = {
-  snapshot: VideoThemeSnapshot;
-  patches: readonly VideoThemePatch[];
-};
-
 function _addPatches({
   snapshot,
   patches,
-}: Readonly<AddPatchesOptions>): VideoThemeSnapshot {
+}: Readonly<{
+  snapshot: VideoThemeSnapshot;
+  patches: readonly VideoThemePatch[];
+}>): VideoThemeSnapshot {
   if (patches.length === 0) {
     return snapshot;
   }

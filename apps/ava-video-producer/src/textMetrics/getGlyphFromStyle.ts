@@ -15,11 +15,15 @@ export type SelectedGlyph = {
 
 type FallbackEntry = NonNullable<TextStyle["fallbacks"]>[number];
 
-function _getGlyph(
-  font: Readonly<FontMetricRecord>,
-  codepoint: number,
-  figures: TextStyle["figures"],
-): FontGlyphMetrics | undefined {
+function _getGlyph({
+  font,
+  codepoint,
+  figures,
+}: Readonly<{
+  font: Readonly<FontMetricRecord>;
+  codepoint: number;
+  figures: TextStyle["figures"];
+}>): FontGlyphMetrics | undefined {
   const variant = font.numericVariants[figures ?? "normal"]?.glyphs[codepoint];
   return variant || (codepoint >= 48 && codepoint <= 57)
     ? variant
@@ -63,7 +67,7 @@ function _getFallbackGlyph({
       issues: [{ reason: "unsupported-instance", codepoint }],
     };
   }
-  const fallbackGlyph = _getGlyph(font, codepoint, style.figures);
+  const fallbackGlyph = _getGlyph({ font, codepoint, figures: style.figures });
   if (!fallbackGlyph) {
     return { ok: false, issues: [{ reason: "missing-glyph", codepoint }] };
   }
@@ -88,7 +92,11 @@ export function getGlyphFromStyle({
   codepoint: number;
   style: Readonly<TextStyle>;
 }>): Result<SelectedGlyph> {
-  const glyph = _getGlyph(style.font, codepoint, style.figures);
+  const glyph = _getGlyph({
+    font: style.font,
+    codepoint,
+    figures: style.figures,
+  });
   if (glyph) {
     return {
       ok: true,

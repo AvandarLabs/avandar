@@ -18,7 +18,10 @@ type Props = {
   slotContext?: SingleLineTextSlot;
 };
 
-function _getStyle(role: ResolvedTypeStyle, checked?: StockTextLayout) {
+function _getStyle({
+  role,
+  checked,
+}: Readonly<{ role: ResolvedTypeStyle; checked?: StockTextLayout }>) {
   if (checked) {
     return checked.style;
   }
@@ -52,7 +55,7 @@ export function LiteralDataText(props: Readonly<Props>): ReactNode {
         slot: slotContext,
       })
     : undefined;
-  const style = _getStyle(data, checked);
+  const style = _getStyle({ role: data, checked });
   if (style.profile === "classic") {
     return <ClassicLiteralDataText value={value} x={x} y={y} color={color} />;
   }

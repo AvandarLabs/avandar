@@ -14,11 +14,15 @@ function _trimEnd(segments: readonly TextSegment[]): TextSegment[] {
   return segments.slice(0, lastInk + 1);
 }
 
-function _append(
-  lines: TextSegment[][],
-  fragment: readonly TextSegment[],
-  options: Options,
-): Result<TextSegment[][]> {
+function _append({
+  lines,
+  fragment,
+  options,
+}: Readonly<{
+  lines: TextSegment[][];
+  fragment: readonly TextSegment[];
+  options: Options;
+}>): Result<TextSegment[][]> {
   const candidate = [...(lines.at(-1) ?? []), ...fragment];
   const measured = options.measure(_trimEnd(candidate));
   if (!measured.ok) {
@@ -33,11 +37,15 @@ function _append(
   };
 }
 
-function _appendToken(
-  state: Result<TextSegment[][]>,
-  token: readonly TextSegment[],
-  options: Options,
-): Result<TextSegment[][]> {
+function _appendToken({
+  state,
+  token,
+  options,
+}: Readonly<{
+  state: Result<TextSegment[][]>;
+  token: readonly TextSegment[];
+  options: Options;
+}>): Result<TextSegment[][]> {
   if (!state.ok) {
     return state;
   }
@@ -52,7 +60,9 @@ function _appendToken(
         })
       : [token];
   return fragments.reduce<Result<TextSegment[][]>>((lines, fragment) => {
-    return lines.ok ? _append(lines.value, fragment, options) : lines;
+    return lines.ok
+      ? _append({ lines: lines.value, fragment, options })
+      : lines;
   }, state);
 }
 
@@ -67,7 +77,7 @@ export function getPreservedTokenLinesFromTokens(
   const { tokens } = options;
   return (tokens.length ? tokens : [[]]).reduce<Result<TextSegment[][]>>(
     (lines, token) => {
-      return _appendToken(lines, token, options);
+      return _appendToken({ state: lines, token, options });
     },
     { ok: true, value: [] },
   );

@@ -3,6 +3,14 @@ import type { StockTextRectangle } from "../../contracts/stockTextLayout/stockTe
 import type { Input } from "./BoundaryRegroupingEffect.schema";
 import type { ReactNode } from "react";
 
+type Props = {
+  cell: Input["cells"][number];
+  index: number;
+  x: number;
+  y: number;
+  ownCell: StockTextRectangle;
+};
+
 /** Places the authored count pair inside its atomic cell. */
 export function AtomicCellValues({
   cell,
@@ -10,13 +18,7 @@ export function AtomicCellValues({
   x,
   y,
   ownCell,
-}: Readonly<{
-  cell: Input["cells"][number];
-  index: number;
-  x: number;
-  y: number;
-  ownCell: StockTextRectangle;
-}>): ReactNode {
+}: Readonly<Props>): ReactNode {
   return (
     <LabelSlots
       fits={[

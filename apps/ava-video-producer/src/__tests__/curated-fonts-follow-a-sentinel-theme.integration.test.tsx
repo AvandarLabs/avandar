@@ -25,19 +25,17 @@ const { TitleStudy } = await import("../compositions/TitleStudy");
 const { HelperComposition } =
   await import("../gallery/HelperGallery/HelperPlayer/HelperComposition");
 
-type RenderStockUnderThemeOptions = {
-  request: StockRequest;
-  themeId: "figtree-studio" | "inter-studio";
-  patches?: readonly VideoThemePatch[];
-  frame?: number;
-};
-
 function _renderStockUnderTheme({
   request,
   themeId,
   patches = [],
   frame = 90,
-}: Readonly<RenderStockUnderThemeOptions>): string {
+}: Readonly<{
+  request: StockRequest;
+  themeId: "figtree-studio" | "inter-studio";
+  patches?: readonly VideoThemePatch[];
+  frame?: number;
+}>): string {
   return renderToStaticMarkup(
     <VideoThemeProvider
       source={{

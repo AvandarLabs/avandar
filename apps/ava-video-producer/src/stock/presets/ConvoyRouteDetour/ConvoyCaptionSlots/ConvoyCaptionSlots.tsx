@@ -5,10 +5,13 @@ import type { ComponentProps, ReactNode } from "react";
 
 type CaptionLabel = Omit<ComponentProps<typeof ConvoyLabel>, "maxLines">;
 
-function _getCaptionLabels(
-  input: Readonly<Input>,
-  color: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>["color"],
-): CaptionLabel[] {
+function _getCaptionLabels({
+  input,
+  color,
+}: Readonly<{
+  input: Readonly<Input>;
+  color: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>["color"];
+}>): CaptionLabel[] {
   const railLabels = (
     ["depotLabel", "destinationLabel", "junctionLabel"] as const
   ).map((field, index): CaptionLabel => {
@@ -50,7 +53,7 @@ export function ConvoyCaptionSlots({
   input,
 }: Readonly<{ input: Input }>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
-  const labels = _getCaptionLabels(input, tokens.color);
+  const labels = _getCaptionLabels({ input, color: tokens.color });
   return (
     <>
       {labels.map((label) => {

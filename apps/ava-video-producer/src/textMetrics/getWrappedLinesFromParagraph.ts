@@ -38,10 +38,13 @@ function _getTokens(segments: readonly TextSegment[]): TextSegment[][] {
   }, []);
 }
 
-function _getRun(
-  state: Readonly<WrapState>,
-  segments: readonly TextSegment[],
-): Result<TextRun> {
+function _getRun({
+  state,
+  segments,
+}: Readonly<{
+  state: Readonly<WrapState>;
+  segments: readonly TextSegment[];
+}>): Result<TextRun> {
   return getTextRunFromSegments({
     text: state.text,
     style: state.style,
@@ -49,12 +52,16 @@ function _getRun(
   });
 }
 
-function _appendLine(
-  state: WrapState,
-  segments: readonly TextSegment[],
-  emptyOffset: number,
-): void {
-  const run = _getRun(state, segments);
+function _appendLine({
+  state,
+  segments,
+  emptyOffset,
+}: Readonly<{
+  state: WrapState;
+  segments: readonly TextSegment[];
+  emptyOffset: number;
+}>): void {
+  const run = _getRun({ state, segments });
   if (run.ok) {
     state.lines.push({
       run: run.value,
@@ -78,11 +85,15 @@ function _getFiniteMaximum(values: readonly number[]): number {
   return Math.max(0, ...values.filter(Number.isFinite));
 }
 
-function _getOverflowGeometry(
-  state: Readonly<WrapState>,
-  segments: readonly TextSegment[],
-  run: Readonly<TextRun>,
-): OverflowGeometry {
+function _getOverflowGeometry({
+  state,
+  segments,
+  run,
+}: Readonly<{
+  state: Readonly<WrapState>;
+  segments: readonly TextSegment[];
+  run: Readonly<TextRun>;
+}>): OverflowGeometry {
   const layout = getTextLayoutFromLines({
     text: state.text,
     style: state.style,
@@ -115,12 +126,16 @@ function _getOverflowGeometry(
   };
 }
 
-function _addOverflow(
-  state: WrapState,
-  segments: readonly TextSegment[],
-  run: Readonly<TextRun>,
-): void {
-  const geometry = _getOverflowGeometry(state, segments, run);
+function _addOverflow({
+  state,
+  segments,
+  run,
+}: Readonly<{
+  state: WrapState;
+  segments: readonly TextSegment[];
+  run: Readonly<TextRun>;
+}>): void {
+  const geometry = _getOverflowGeometry({ state, segments, run });
   state.issues.push({
     reason: "word-overflow",
     word: segments
@@ -141,70 +156,89 @@ function _addOverflow(
   }
 }
 
-function _appendSplitSegment(
-  state: WrapState,
-  segment: Readonly<TextSegment>,
-): void {
+function _appendSplitSegment({
+  state,
+  segment,
+}: Readonly<{ state: WrapState; segment: Readonly<TextSegment> }>): void {
   const candidateSegments = [...state.current, ...state.pending, segment];
-  const candidate = _getRun(state, candidateSegments);
+  const candidate = _getRun({ state, segments: candidateSegments });
   if (!candidate.ok) {
     state.issues.push(...candidate.issues);
   } else if (candidate.value.bounds.width <= state.constraints.width) {
     state.current = candidateSegments;
     state.pending = [];
   } else {
-    const single = _getRun(state, [segment]);
+    const single = _getRun({ state, segments: [segment] });
     if (!single.ok) {
       state.issues.push(...single.issues);
     } else if (single.value.bounds.width > state.constraints.width) {
       if (state.current.length) {
-        _appendLine(state, state.current, segment.start);
+        _appendLine({
+          state,
+          segments: state.current,
+          emptyOffset: segment.start,
+        });
       }
-      _addOverflow(state, [segment], single.value);
+      _addOverflow({ state, segments: [segment], run: single.value });
     } else {
-      _appendLine(state, state.current, segment.start);
+      _appendLine({
+        state,
+        segments: state.current,
+        emptyOffset: segment.start,
+      });
       state.current = [segment];
       state.pending = [];
     }
   }
 }
 
-function _appendSplitToken(
-  state: WrapState,
-  token: readonly TextSegment[],
-): void {
+function _appendSplitToken({
+  state,
+  token,
+}: Readonly<{ state: WrapState; token: readonly TextSegment[] }>): void {
   token.forEach((segment) => {
     if (!state.issues.length) {
-      _appendSplitSegment(state, segment);
+      _appendSplitSegment({ state, segment });
     }
   });
 }
 
-function _appendOverflowingWord(
-  state: WrapState,
-  token: readonly TextSegment[],
-  run: Readonly<TextRun>,
-): void {
+function _appendOverflowingWord({
+  state,
+  token,
+  run,
+}: Readonly<{
+  state: WrapState;
+  token: readonly TextSegment[];
+  run: Readonly<TextRun>;
+}>): void {
   const width = run.bounds.width;
   if (width > state.constraints.width && state.constraints.breakLongWords) {
-    _appendSplitToken(state, token);
+    _appendSplitToken({ state, token });
     return;
   }
   if (state.current.length) {
-    _appendLine(state, state.current, token[0].start);
+    _appendLine({
+      state,
+      segments: state.current,
+      emptyOffset: token[0].start,
+    });
   }
   state.current = [];
   state.pending = [];
   if (width > state.constraints.width) {
-    _addOverflow(state, token, run);
+    _addOverflow({ state, segments: token, run });
   } else {
     state.current = [...token];
   }
 }
 
-function _appendWord(state: WrapState, token: readonly TextSegment[]): void {
+function _appendWord({
+  state,
+  token,
+}: Readonly<{ state: WrapState; token: readonly TextSegment[] }>): void {
   const candidateSegments = [...state.current, ...state.pending, ...token];
-  const candidate = _getRun(state, candidateSegments);
+  const candidate = _getRun({ state, segments: candidateSegments });
   if (!candidate.ok) {
     state.issues.push(...candidate.issues);
     return;
@@ -214,21 +248,24 @@ function _appendWord(state: WrapState, token: readonly TextSegment[]): void {
     state.pending = [];
     return;
   }
-  const standalone = _getRun(state, token);
+  const standalone = _getRun({ state, segments: token });
   if (!standalone.ok) {
     state.issues.push(...standalone.issues);
   } else {
-    _appendOverflowingWord(state, token, standalone.value);
+    _appendOverflowingWord({ state, token, run: standalone.value });
   }
 }
 
-function _appendFinalLine(state: WrapState, emptyOffset: number): void {
+function _appendFinalLine({
+  state,
+  emptyOffset,
+}: Readonly<{ state: WrapState; emptyOffset: number }>): void {
   const finalSegments = [...state.current, ...state.pending];
-  const final = _getRun(state, finalSegments);
+  const final = _getRun({ state, segments: finalSegments });
   if (final.ok && final.value.bounds.width > state.constraints.width) {
-    _addOverflow(state, finalSegments, final.value);
+    _addOverflow({ state, segments: finalSegments, run: final.value });
   } else {
-    _appendLine(state, finalSegments, emptyOffset);
+    _appendLine({ state, segments: finalSegments, emptyOffset });
   }
 }
 
@@ -264,13 +301,13 @@ export function getWrappedLinesFromParagraph({
         state.pending.push(...token);
       }
     } else {
-      _appendWord(state, token);
+      _appendWord({ state, token });
     }
   });
   if (state.issues.length) {
     return { ok: false, issues: state.issues };
   }
-  _appendFinalLine(state, paragraph.start);
+  _appendFinalLine({ state, emptyOffset: paragraph.start });
   return state.issues.length
     ? { ok: false, issues: state.issues }
     : { ok: true, value: state.lines };

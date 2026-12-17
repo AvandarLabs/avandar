@@ -76,10 +76,13 @@ function useSubscriptionPanel(left: number, width: number) {
   };
 }
 
-function _getSubscriptionTotalsFit(
-  viewIndex: number,
-  panel: ReturnType<typeof useSubscriptionPanel>,
-) {
+function _getSubscriptionTotalsFit({
+  viewIndex,
+  panel,
+}: Readonly<{
+  viewIndex: number;
+  panel: ReturnType<typeof useSubscriptionPanel>;
+}>) {
   return [
     {
       slotId: `views.${viewIndex}.valueTotal`,
@@ -130,7 +133,7 @@ export function SubscriptionRecords(options: Readonly<Props>): ReactNode {
         );
       })}
       <LabelSlots
-        fits={_getSubscriptionTotalsFit(viewIndex, panel)}
+        fits={_getSubscriptionTotalsFit({ viewIndex, panel })}
         labels={_getSubscriptionTotalsLabels(options)}
       />
     </>

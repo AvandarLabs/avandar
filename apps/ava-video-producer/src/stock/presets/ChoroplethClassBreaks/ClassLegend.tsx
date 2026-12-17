@@ -13,7 +13,11 @@ type Props = {
   noDataLabel: string;
 };
 
-function _getLegendBox(offset: number, radius: number, stroke: number) {
+function _getLegendBox({
+  offset,
+  radius,
+  stroke,
+}: Readonly<{ offset: number; radius: number; stroke: number }>) {
   return {
     left: 542,
     top: 130 + offset,
@@ -32,11 +36,11 @@ export function ClassLegend(options: Readonly<Props>): ReactNode {
   const shapes = GraphicThemeHooks.useGraphicShapeScales();
   const offset = index * 224;
   const radius = shapes.corner(corner.cell);
-  const container = _getLegendBox(
+  const container = _getLegendBox({
     offset,
-    sketch.box.roughness ? 0 : radius,
-    shapes.stroke(stroke.hairline) / 2,
-  );
+    radius: sketch.box.roughness ? 0 : radius,
+    stroke: shapes.stroke(stroke.hairline) / 2,
+  });
   return (
     <g data-class-legend-index={index}>
       <ClassLegendHeading

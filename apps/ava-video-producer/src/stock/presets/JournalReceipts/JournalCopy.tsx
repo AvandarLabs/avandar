@@ -5,7 +5,10 @@ import type { Input } from "./JournalReceipts.schema";
 import type { ReactNode } from "react";
 
 type Props = { frame: number; input: Input };
-function _createCaptions(frame: number, input: Input) {
+function _createCaptions({
+  frame,
+  input,
+}: Readonly<{ frame: number; input: Input }>) {
   const connectedField = frame < OPEN_CUE ? "disconnected" : "reconnected";
   return [
     { field: "journal", text: input.copy.journal, x: 480, y: 56, width: 700 },
@@ -41,7 +44,7 @@ export function JournalCopy({ frame, input }: Readonly<Props>): ReactNode {
   if (!input.showLabels) {
     return undefined;
   }
-  const captions = _createCaptions(frame, input);
+  const captions = _createCaptions({ frame, input });
   return (
     <g>
       {captions.map(({ field, text, x, y, width }) => {

@@ -19,7 +19,10 @@ import type { SingleLineTextSlot } from "../contracts/stockTextLayout/stockTextL
 
 type CounterPreset = "dot-matrix" | "status-cycle";
 
-function _getCounterSource(font: string, tracking: number): VideoThemeSource {
+function _getCounterSource({
+  font,
+  tracking,
+}: Readonly<{ font: string; tracking: number }>): VideoThemeSource {
   const text = { letterSpacing: tracking, figures: "tabular-nums" };
   return getScopedVideoThemeSource({
     outer: getInterfaceSource(font),
@@ -43,11 +46,15 @@ function _getCounterSource(font: string, tracking: number): VideoThemeSource {
   });
 }
 
-function _getCounterChunks(
-  request: StockRequest,
-  source: VideoThemeSource,
-  frame: number,
-): SingleLineTextSlot[] {
+function _getCounterChunks({
+  request,
+  source,
+  frame,
+}: Readonly<{
+  request: StockRequest;
+  source: VideoThemeSource;
+  frame: number;
+}>): SingleLineTextSlot[] {
   const chunks: SingleLineTextSlot[] = [];
   const slotId = request.preset === "dot-matrix" ? "selectedCount" : "progress";
   getRenderedTextFitReport({
@@ -124,13 +131,13 @@ function _assertChunkBounds({
   assert.deepEqual(actual.value.envelope.inkBounds, _unionBounds(inkBounds));
 }
 
-function _assertPaintedCounter(
-  preset: CounterPreset,
-  source: VideoThemeSource,
-): void {
+function _assertPaintedCounter({
+  preset,
+  source,
+}: Readonly<{ preset: CounterPreset; source: VideoThemeSource }>): void {
   const maximum = preset === "dot-matrix" ? 64 : 100;
   const unit = preset === "dot-matrix" ? "" : "%";
-  const chunks = _getCounterChunks({ preset }, source, 85);
+  const chunks = _getCounterChunks({ request: { preset }, source, frame: 85 });
   assert.equal(chunks.length, Math.ceil((maximum * 3 + 1) / 64));
   assert.deepEqual(
     chunks.flatMap(({ envelopeTexts }) => {
@@ -151,17 +158,21 @@ function _assertPaintedCounter(
     font + " paints exhaustive counter chunks for signed themed states",
     () => {
       [-0.2, 0, 0.1].forEach((tracking) => {
-        const source = _getCounterSource(font, tracking);
-        _assertPaintedCounter("dot-matrix", source);
-        _assertPaintedCounter("status-cycle", source);
+        const source = _getCounterSource({ font, tracking });
+        _assertPaintedCounter({ preset: "dot-matrix", source });
+        _assertPaintedCounter({ preset: "status-cycle", source });
       });
     },
   );
 });
 
 test("signed counter layout and ink extents follow a centered anchor", () => {
-  const source = _getCounterSource("jetbrainsMono", 0.1);
-  const [chunk] = _getCounterChunks({ preset: "status-cycle" }, source, 85);
+  const source = _getCounterSource({ font: "jetbrainsMono", tracking: 0.1 });
+  const [chunk] = _getCounterChunks({
+    request: { preset: "status-cycle" },
+    source,
+    frame: 85,
+  });
   assert.ok(chunk);
   _assertChunkBounds({ ...chunk, anchor: "middle" });
 });
@@ -219,7 +230,7 @@ test("a later-only Dot Matrix counter witness refuses publication and early draw
   });
   const overrideIds = [request.preset];
   const source = VideoThemeSnapshots.toSource({ snapshot: theme, overrideIds });
-  const [first, later] = _getCounterChunks(request, source, 0);
+  const [first, later] = _getCounterChunks({ request, source, frame: 0 });
   assert.ok(first && later);
   assert.equal(getTextFitInsideOwnBounds(first).ok, true);
   assert.equal(getTextFitInsideOwnBounds(later).ok, false);
@@ -262,7 +273,7 @@ test("a later-only Status Cycle percent reports its authored states and refuses 
   });
   const overrideIds = [request.preset];
   const source = VideoThemeSnapshots.toSource({ snapshot: theme, overrideIds });
-  const [first, later] = _getCounterChunks(request, source, 0);
+  const [first, later] = _getCounterChunks({ request, source, frame: 0 });
   assert.ok(first && later);
   assert.equal(getTextFitInsideOwnBounds(first).ok, true);
   assert.equal(getTextFitInsideOwnBounds(later).ok, false);

@@ -22,11 +22,15 @@ const FIELD_TEXT = {
   breakLongWords: true,
 } as const;
 
-function _getLabels(
-  field: Props["field"],
-  showValues: boolean,
-  color: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>["color"],
-) {
+function _getLabels({
+  field,
+  showValues,
+  color,
+}: Readonly<{
+  field: Props["field"];
+  showValues: boolean;
+  color: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>["color"];
+}>) {
   return [
     { name: "label", text: field.label, y: 16, color: color.text },
     ...(showValues
@@ -76,16 +80,18 @@ export function DisclosureFieldText({
   const fieldFit = useFieldFit(isCopy);
   return input.showLabels ? (
     <g>
-      {_getLabels(field, input.showValues, tokens.color).map(
-        ({ name, ...label }) => {
-          const fit = {
-            slotId: `${isCopy ? "copies" : "fields"}.${index}.${name}`,
-            fieldPath: ["fields", index, name],
-            ...fieldFit,
-          };
-          return <FitText key={name} fit={fit} {...label} {...FIELD_TEXT} />;
-        },
-      )}
+      {_getLabels({
+        field,
+        showValues: input.showValues,
+        color: tokens.color,
+      }).map(({ name, ...label }) => {
+        const fit = {
+          slotId: `${isCopy ? "copies" : "fields"}.${index}.${name}`,
+          fieldPath: ["fields", index, name],
+          ...fieldFit,
+        };
+        return <FitText key={name} fit={fit} {...label} {...FIELD_TEXT} />;
+      })}
     </g>
   ) : (
     <SketchedShape

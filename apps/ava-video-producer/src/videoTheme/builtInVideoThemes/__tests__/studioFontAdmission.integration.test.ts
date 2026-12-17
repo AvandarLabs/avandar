@@ -31,13 +31,6 @@ import { VideoThemeSnapshots } from "../../VideoThemeSnapshots/VideoThemeSnapsho
 import type { StockRequest } from "../../../stock/contracts/StockContract.types";
 import type { ResolvedTypeStyle } from "../../videoTheme.types";
 
-type RoleGenericStyleCheck = {
-  themeId: string;
-  rolePath: string;
-  role: ResolvedTypeStyle;
-  expectedFontId: VideoFontId;
-};
-
 const STUDIO_THEMES = [
   { id: "figtree-studio", primaryFontId: "figtreeStudio" },
   { id: "inter-studio", primaryFontId: "inter" },
@@ -75,7 +68,12 @@ function _assertRoleGenericStyle({
   rolePath,
   role,
   expectedFontId,
-}: Readonly<RoleGenericStyleCheck>): void {
+}: Readonly<{
+  themeId: string;
+  rolePath: string;
+  role: ResolvedTypeStyle;
+  expectedFontId: VideoFontId;
+}>): void {
   assert.equal(role.fontId, expectedFontId, `${themeId}:${rolePath}`);
   assert.equal(
     role.fontFamily,

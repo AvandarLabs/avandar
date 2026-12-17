@@ -15,10 +15,13 @@ type Props = Pick<
   "peer" | "tokens" | "scales" | "input"
 > & { children: ReactNode };
 
-function _getLabelFit(
-  tokens: Props["tokens"],
-  container: TextFitContainer,
-): TextFitHint {
+function _getLabelFit({
+  tokens,
+  container,
+}: Readonly<{
+  tokens: Props["tokens"];
+  container: TextFitContainer;
+}>): TextFitHint {
   return {
     slotId: "acknowledgment.text",
     fieldPath: ["acknowledgment", "text"],
@@ -55,7 +58,7 @@ export function AcknowledgmentBox(options: Readonly<Props>): ReactNode {
       />
       {children}
       <LabelSlots
-        fits={[_getLabelFit(tokens, container)]}
+        fits={[_getLabelFit({ tokens, container })]}
         labels={[[input.acknowledgment.text, 330, 55, 550, 18, 3]]}
       />
     </>

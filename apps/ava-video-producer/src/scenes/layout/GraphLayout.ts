@@ -27,12 +27,6 @@ export type GraphNodeTextRoles = {
   detail?: Readonly<ResolvedTypeStyle>;
 };
 
-type NodeTextHeightOptions = {
-  node: GraphNode;
-  width: number;
-  roles?: Readonly<GraphNodeTextRoles>;
-};
-
 /** A dot travelling an edge during its own window of frames. */
 export type GraphPacket = {
   atFrame: number;
@@ -52,7 +46,11 @@ function _getNodeTextHeight({
   node,
   width,
   roles,
-}: Readonly<NodeTextHeightOptions>): number {
+}: Readonly<{
+  node: GraphNode;
+  width: number;
+  roles?: Readonly<GraphNodeTextRoles>;
+}>): number {
   const label = TextLayout.fitTextLines({
     lines: [node.label],
     width: width - 40,

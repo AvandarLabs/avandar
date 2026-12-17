@@ -30,24 +30,15 @@ type DataRole = ReturnType<
   typeof GraphicThemeHooks.useGraphicTokens
 >["text"]["graphic"]["data"];
 
-type FitTextSlotOptions = {
-  props: Readonly<LayoutProps>;
-  data: DataRole;
-  item: string;
-};
-
-type FitTextLayoutOptions = {
-  props: Readonly<LayoutProps>;
-  data: DataRole;
-  collector: ReturnType<typeof useTextFitCollector>;
-  isPaintMeasured: ReturnType<typeof usePaintMeasuredTextFit>;
-};
-
 function _getFitTextSlot({
   props,
   data,
   item,
-}: Readonly<FitTextSlotOptions>): ReturnType<typeof getWrappedSlotFromHint> {
+}: Readonly<{
+  props: Readonly<LayoutProps>;
+  data: DataRole;
+  item: string;
+}>): ReturnType<typeof getWrappedSlotFromHint> {
   const { text, fontSize, x, y, width, maxLines, fit } = props;
   return getWrappedSlotFromHint({
     item,
@@ -66,10 +57,13 @@ function _getFitTextSlot({
   });
 }
 
-function _getCheckedLayout(
-  slot: ReturnType<typeof getWrappedSlotFromHint>,
-  checksOwnBounds: boolean,
-) {
+function _getCheckedLayout({
+  slot,
+  checksOwnBounds,
+}: Readonly<{
+  slot: ReturnType<typeof getWrappedSlotFromHint>;
+  checksOwnBounds: boolean;
+}>) {
   const checked = checksOwnBounds
     ? getTextFitInsideOwnBounds(slot)
     : getStockTextLayoutFromSlot(slot);
@@ -93,7 +87,12 @@ function _getFitTextLayout({
   data,
   collector,
   isPaintMeasured,
-}: Readonly<FitTextLayoutOptions>) {
+}: Readonly<{
+  props: Readonly<LayoutProps>;
+  data: DataRole;
+  collector: ReturnType<typeof useTextFitCollector>;
+  isPaintMeasured: ReturnType<typeof usePaintMeasuredTextFit>;
+}>) {
   const { slotContext, fit } = props;
   if (
     collector &&
@@ -108,10 +107,10 @@ function _getFitTextLayout({
       ? _getFitTextSlot({ props, data, item: "stock-graphic" })
       : undefined;
   if (drawingSlot) {
-    const checkedLayout = _getCheckedLayout(
-      drawingSlot,
-      isPaintMeasured !== false,
-    );
+    const checkedLayout = _getCheckedLayout({
+      slot: drawingSlot,
+      checksOwnBounds: isPaintMeasured !== false,
+    });
     if (isPaintMeasured !== false) {
       return checkedLayout;
     }

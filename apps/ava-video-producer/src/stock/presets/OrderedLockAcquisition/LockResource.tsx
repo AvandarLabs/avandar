@@ -24,11 +24,15 @@ function _createResourceContainer(index: number, radius: number) {
   };
 }
 
-function _getResourceFit(
-  index: number,
-  field: "label" | "id",
-  container: ReturnType<typeof _createResourceContainer>,
-) {
+function _getResourceFit({
+  index,
+  field,
+  container,
+}: Readonly<{
+  index: number;
+  field: "label" | "id";
+  container: ReturnType<typeof _createResourceContainer>;
+}>) {
   return {
     slotId: `resources.${index}.${field}`,
     fieldPath: ["resources", index, field],
@@ -56,14 +60,14 @@ export function LockResource({
         stroke={tokens.color.line}
       />
       <LabelSlots
-        fits={[_getResourceFit(index, "label", container)]}
+        fits={[_getResourceFit({ index, field: "label", container })]}
         labels={[[resource.label, 350 + index * 260, 72, 190, 14, 3]]}
       />
       <LockLiteral
         value={resource.id}
         x={350 + index * 260}
         y={128}
-        fit={_getResourceFit(index, "id", container)}
+        fit={_getResourceFit({ index, field: "id", container })}
       />
     </g>
   );

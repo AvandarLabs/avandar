@@ -25,11 +25,6 @@ export type StockFixtureCheckOptions = {
   revision: string;
 };
 
-type CopyFixtureOptions = {
-  fixture: CatalogFitFixture;
-  id: string;
-};
-
 /** How many issues one failing example keeps for display. */
 export const MAX_RETAINED_ISSUES_PER_EXAMPLE = 3;
 
@@ -85,7 +80,10 @@ export function getCatalogFixtureOptions(
 export function copyCatalogFixtureWithId({
   fixture,
   id,
-}: Readonly<CopyFixtureOptions>): CatalogFitFixture {
+}: Readonly<{
+  fixture: CatalogFitFixture;
+  id: string;
+}>): CatalogFitFixture {
   const copy = { ...fixture, id };
   const options = FIXTURE_OPTIONS.get(fixture);
   if (options) {

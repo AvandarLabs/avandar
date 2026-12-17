@@ -4,6 +4,15 @@ import type {
   ResolvedVideoTheme,
 } from "../../videoTheme/videoTheme.types";
 
+type GetEffectiveStockTextStyleOptions = {
+  role: Readonly<ResolvedTypeStyle>;
+  codeRole: Readonly<ResolvedTypeStyle>;
+  fontSizes: ResolvedVideoTheme["mantine"]["fontSizes"];
+  size?: string;
+  fittedSize?: number;
+  mono?: boolean;
+};
+
 /**
  * Resolves the raw stock role, actual authored size and optional code face.
  * Mono substitutes only family identity. Weight, spacing, case and color
@@ -16,14 +25,10 @@ export function getEffectiveStockTextStyle({
   size,
   fittedSize,
   mono = false,
-}: Readonly<{
-  role: Readonly<ResolvedTypeStyle>;
-  codeRole: Readonly<ResolvedTypeStyle>;
-  fontSizes: ResolvedVideoTheme["mantine"]["fontSizes"];
-  size?: string;
-  fittedSize?: number;
-  mono?: boolean;
-}>): { role: ResolvedTypeStyle; fontSize: number } {
+}: Readonly<GetEffectiveStockTextStyleOptions>): {
+  role: ResolvedTypeStyle;
+  fontSize: number;
+} {
   return {
     role: mono
       ? { ...role, fontId: codeRole.fontId, fontFamily: codeRole.fontFamily }

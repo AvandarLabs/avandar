@@ -5,7 +5,10 @@ import type { Input } from "./HouseholdMarketChoice.schema";
 import type { ReactNode } from "react";
 
 type Props = { input: Input; balance: number; total: number; accent: string };
-function _getBalanceFit(availableCredits: number, total: number) {
+function _getBalanceFit({
+  availableCredits,
+  total,
+}: Readonly<{ availableCredits: number; total: number }>) {
   return {
     slotId: "balance.value",
     fieldPath: ["availableCredits"],
@@ -35,7 +38,10 @@ export function MarketBalance(props: Readonly<Props>): ReactNode {
       />
       <MarketAmount
         role="secondary"
-        fit={_getBalanceFit(input.availableCredits, total)}
+        fit={_getBalanceFit({
+          availableCredits: input.availableCredits,
+          total,
+        })}
       >
         <text
           data-retained-credits={balance}

@@ -28,10 +28,13 @@ type Props = {
   };
 };
 
-function _offsetSlot(
-  slot: SingleLineTextSlot,
-  offset: NonNullable<Props["offset"]>,
-): SingleLineTextSlot {
+function _offsetSlot({
+  slot,
+  offset,
+}: Readonly<{
+  slot: SingleLineTextSlot;
+  offset: NonNullable<Props["offset"]>;
+}>): SingleLineTextSlot {
   const { availableBounds } = slot;
   return {
     ...slot,
@@ -118,7 +121,7 @@ export function MeasuredSvgText({
   });
   const measured = measureSlotForPaint({
     collector,
-    slot: offset ? _offsetSlot(slot, offset) : slot,
+    slot: offset ? _offsetSlot({ slot, offset }) : slot,
   });
   return (
     <PaintedSvgText

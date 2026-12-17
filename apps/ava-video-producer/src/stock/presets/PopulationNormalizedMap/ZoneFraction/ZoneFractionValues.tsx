@@ -7,7 +7,10 @@ type Props = Pick<
   ReturnType<typeof useZoneFractionPresentation>,
   "zone" | "input" | "frame" | "tokens" | "motion" | "y"
 > & { index: number };
-function _getFractionFit(index: number, field: "records" | "population") {
+function _getFractionFit({
+  index,
+  field,
+}: Readonly<{ index: number; field: "records" | "population" }>) {
   return {
     slotId: `zones.${index}.${field}`,
     fieldPath: ["zones", index, field],
@@ -29,7 +32,7 @@ export function ZoneFractionValues(props: Readonly<Props>): ReactNode {
       {props.input.keepFractionsVisible || props.frame < 108 ? (
         <g>
           <LabelSlots
-            fits={[_getFractionFit(index, "records")]}
+            fits={[_getFractionFit({ index, field: "records" })]}
             labels={[
               [String(props.zone.records), 655, props.y + 37, 90, 14, 1],
             ]}
@@ -48,7 +51,7 @@ export function ZoneFractionValues(props: Readonly<Props>): ReactNode {
         </g>
       ) : undefined}
       <LabelSlots
-        fits={[_getFractionFit(index, "population")]}
+        fits={[_getFractionFit({ index, field: "population" })]}
         labels={[[String(props.zone.population), 655, props.y + 60, 90, 14, 1]]}
       />
     </g>

@@ -23,10 +23,14 @@ type Props = {
 };
 type Label = ComponentProps<typeof LabelSlots>["labels"][number];
 
-function useContactCardCopy(
-  { contact, pose, labels, witnesses, index }: Readonly<Props>,
-  container: TextFitContainer,
-): ComponentProps<typeof LabelSlots> {
+function useContactCardCopy({
+  props,
+  container,
+}: Readonly<{
+  props: Readonly<Props>;
+  container: TextFitContainer;
+}>): ComponentProps<typeof LabelSlots> {
+  const { contact, pose, labels, witnesses, index } = props;
   const role = GraphicThemeHooks.useGraphicTokens().text.graphic.data;
   const collector = useTextFitCollector();
   if (collector) {
@@ -48,24 +52,31 @@ function useContactCardCopy(
         fieldPath: ["plannedContacts", index, "label"],
         container,
       },
-      _getStatusFit(index, pose.status, container),
+      _getStatusFit({ index, status: pose.status, container }),
     ],
     labels: [
       [contact.label, pose.x + 10, pose.y + 16, 330, 12, 3],
-      _getStatusLabel(pose, labels),
+      _getStatusLabel({ pose, labels }),
     ],
   };
 }
 
-function _getStatusLabel(pose: ContactPose, labels: Input["labels"]): Label {
+function _getStatusLabel({
+  pose,
+  labels,
+}: Readonly<{ pose: ContactPose; labels: Input["labels"] }>): Label {
   return [labels[pose.status], pose.x + 10, pose.y + 64, 330, 12, 3];
 }
 
-function _getStatusFit(
-  index: number,
-  status: ContactStatus,
-  container: TextFitContainer,
-): TextFitHint {
+function _getStatusFit({
+  index,
+  status,
+  container,
+}: Readonly<{
+  index: number;
+  status: ContactStatus;
+  container: TextFitContainer;
+}>): TextFitHint {
   return {
     slotId: `plannedContacts.${index}.status.${status}`,
     fieldPath: ["labels", status],
@@ -73,10 +84,14 @@ function _getStatusFit(
   };
 }
 
-function _getCardContainer(
-  { x, y }: Pick<ContactPose, "x" | "y">,
-  radius: number,
-): TextFitContainer {
+function _getCardContainer({
+  pose,
+  radius,
+}: Readonly<{
+  pose: Pick<ContactPose, "x" | "y">;
+  radius: number;
+}>): TextFitContainer {
+  const { x, y } = pose;
   return { left: x, top: y, width: 350, height: 100, radius, stroke: 0.5 };
 }
 
@@ -88,10 +103,10 @@ function _reportStatusWitness({
   index,
   radius,
 }: Readonly<StatusWitnessOptions>): void {
-  const [text, x, y, width, fontSize, maxLines] = _getStatusLabel(
-    witness,
+  const [text, x, y, width, fontSize, maxLines] = _getStatusLabel({
+    pose: witness,
     labels,
-  );
+  });
   collector.report(
     getWrappedSlotFromHint({
       item: collector.item,
@@ -105,11 +120,11 @@ function _reportStatusWitness({
       maxLines,
       normalizeWhitespace: true,
       breakLongWords: true,
-      hint: _getStatusFit(
+      hint: _getStatusFit({
         index,
-        witness.status,
-        _getCardContainer(witness, radius),
-      ),
+        status: witness.status,
+        container: _getCardContainer({ pose: witness, radius }),
+      }),
     }),
   );
 }
@@ -119,8 +134,8 @@ export function ContactCard(props: Readonly<Props>): ReactNode {
   const { contact, pose, color } = props;
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
-  const container = _getCardContainer(pose, scales.corner(5));
-  const copy = useContactCardCopy(props, container);
+  const container = _getCardContainer({ pose, radius: scales.corner(5) });
+  const copy = useContactCardCopy({ props, container });
   return (
     <g data-contact={contact.id} data-state={pose.isHeld ? "held" : "prepared"}>
       <StockRect

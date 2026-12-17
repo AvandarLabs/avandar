@@ -6,19 +6,10 @@ import { ClusterPoints } from "./ClusterPoints/ClusterPoints";
 import { MAP_PLOT } from "./MapClusterUnfold.constants";
 import type { VideoMotion } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
-import type { TextFitHint } from "../../textFit/textFit.types";
 import type { Input } from "./MapClusterUnfold.schema";
 import type { ComponentProps, ReactNode } from "react";
 
 type Props = GraphicProps & { input: Input };
-type Label = ComponentProps<typeof LabelSlots>["labels"][number];
-type HeadingOptions = {
-  input: Input;
-  heading: "points" | "clusters";
-  halfStroke: number;
-  isRough: boolean;
-};
-
 const SCENE_FADE_AT = 0;
 const CLUSTER_AT = 53;
 const CLUSTER_FRAMES = 29;
@@ -30,22 +21,23 @@ function _getHeadingLabels({
   heading,
   halfStroke,
   isRough,
-}: Readonly<HeadingOptions>): ComponentProps<typeof LabelSlots> {
-  const pairs: Array<[Label, TextFitHint]> = [
-    [
+}: Readonly<{
+  input: Input;
+  heading: "points" | "clusters";
+  halfStroke: number;
+  isRough: boolean;
+}>): ComponentProps<typeof LabelSlots> {
+  return {
+    labels: [
       [input.copy.context, MAP_PLOT.x, 28, 864, 14, 1],
-      { slotId: "copy.context", fieldPath: ["copy", "context"] },
-    ],
-    [
       [input.copy.before, MAP_PLOT.x, 58, 440, 14, 3],
-      { slotId: "copy.before", fieldPath: ["copy", "before"] },
-    ],
-    [
       [input.copy.after, 600, 58, 312, 14, 3],
-      { slotId: "copy.after", fieldPath: ["copy", "after"] },
-    ],
-    [
       [input.labels[heading], MAP_PLOT.x, 116, MAP_PLOT.width, 14, 2],
+    ],
+    fits: [
+      { slotId: "copy.context", fieldPath: ["copy", "context"] },
+      { slotId: "copy.before", fieldPath: ["copy", "before"] },
+      { slotId: "copy.after", fieldPath: ["copy", "after"] },
       {
         slotId: `labels.${heading}`,
         fieldPath: ["labels", heading],
@@ -58,14 +50,6 @@ function _getHeadingLabels({
         unsupportedGeometry: isRough ? "rough-shape" : undefined,
       },
     ],
-  ];
-  return {
-    labels: pairs.map(([label]) => {
-      return label;
-    }),
-    fits: pairs.map(([, fit]) => {
-      return fit;
-    }),
   };
 }
 

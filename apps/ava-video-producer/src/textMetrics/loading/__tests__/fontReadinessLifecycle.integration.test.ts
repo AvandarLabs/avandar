@@ -22,12 +22,6 @@ type FakePlayerHandle = {
   triggerPlay: () => void;
 };
 
-type GatedPlayerProbeProps = {
-  player: RefObject<PlayerRef | null>;
-  handle: FakePlayerHandle;
-  onPlay: () => void;
-};
-
 function _createFakePlayerHandle(): FakePlayerHandle {
   const listeners = new Map<string, Set<() => void>>();
   return {
@@ -44,7 +38,11 @@ function GatedPlayerProbe({
   player,
   handle,
   onPlay,
-}: Readonly<GatedPlayerProbeProps>): ReactNode {
+}: Readonly<{
+  player: RefObject<PlayerRef | null>;
+  handle: FakePlayerHandle;
+  onPlay: () => void;
+}>): ReactNode {
   useImperativeHandle(player, () => {
     // Minimal PlayerRef test double: usePlayerPlayListener only calls
     // addEventListener and removeEventListener on the ref.

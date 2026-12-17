@@ -8,12 +8,6 @@ export type StockPreviewFrame = {
   themeSource: VideoThemeSource;
 };
 
-type AdvanceStockPreviewFrameOptions = {
-  lastValid: StockPreviewFrame | undefined;
-  candidate: StockPreviewFrame;
-  isReady: boolean;
-};
-
 type StockPreviewFrameResult = {
   nextLastValid: StockPreviewFrame | undefined;
   renderedFrame: StockPreviewFrame | undefined;
@@ -25,7 +19,11 @@ type StockPreviewFrameResult = {
  * keeping the prior valid theme and content intact when showing a stale frame.
  */
 export function advanceStockPreviewFrame(
-  options: Readonly<AdvanceStockPreviewFrameOptions>,
+  options: Readonly<{
+    lastValid: StockPreviewFrame | undefined;
+    candidate: StockPreviewFrame;
+    isReady: boolean;
+  }>,
 ): StockPreviewFrameResult {
   const { lastValid, candidate, isReady } = options;
   if (isReady) {

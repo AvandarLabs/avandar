@@ -1,12 +1,5 @@
 import type { VideoThemeSnapshot } from "../../../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
 
-type Options = {
-  id: string;
-  snapshot: VideoThemeSnapshot | undefined;
-  appearanceKey: string;
-  attempt: number;
-};
-
 /**
  * The key whose change advances a composition's request revision: the film
  * id, the whole posted snapshot, the appearance options and the retry
@@ -14,7 +7,12 @@ type Options = {
  * leaves the root theme hash unchanged still makes a new request.
  */
 export function makeTriggerKeyFromCompositionRequest(
-  options: Readonly<Options>,
+  options: Readonly<{
+    id: string;
+    snapshot: VideoThemeSnapshot | undefined;
+    appearanceKey: string;
+    attempt: number;
+  }>,
 ): string {
   const { id, snapshot, appearanceKey, attempt } = options;
   const snapshotKey = snapshot ? JSON.stringify(snapshot) : "";

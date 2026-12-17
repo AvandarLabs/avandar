@@ -20,7 +20,10 @@ type Props = Omit<
     fontSizePx: FitTextSize;
   };
 
-function _getTraySlot(props: Readonly<Props>, role: ResolvedTypeStyle) {
+function _getTraySlot({
+  props,
+  role,
+}: Readonly<{ props: Readonly<Props>; role: ResolvedTypeStyle }>) {
   const { canvasOffset, localContainer, slotId, fieldPath, fontSizePx } = props;
   return getWrappedSlotFromHint({
     ...props,
@@ -48,7 +51,7 @@ function _getTraySlot(props: Readonly<Props>, role: ResolvedTypeStyle) {
 export function TrayFitText(props: Readonly<Props>): ReactNode {
   const collector = useTextFitCollector();
   const role = GraphicThemeHooks.useGraphicTokens().text.graphic.data;
-  const slot = _getTraySlot(props, role);
+  const slot = _getTraySlot({ props, role });
   const measured = measureSlotForPaint({ collector, slot });
   const { x, y, color } = props;
   return <PaintedFitText fitted={measured} position={{ x, y }} color={color} />;

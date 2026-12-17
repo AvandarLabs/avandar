@@ -22,11 +22,15 @@ type Props = {
 };
 
 /** The hinge scales the backdrop and its stroke only on the vertical axis. */
-function _fitScaledSheet(
-  slot: SingleLineTextSlot,
-  container: TextFitContainer,
-  scaleY: number,
-): SingleLineTextSlot {
+function _fitScaledSheet({
+  slot,
+  container,
+  scaleY,
+}: Readonly<{
+  slot: SingleLineTextSlot;
+  container: TextFitContainer;
+  scaleY: number;
+}>): SingleLineTextSlot {
   const { left, width, height, radius, stroke } = container;
   const top = container.top + Math.min(0, height * scaleY);
   const magnitude = Math.abs(scaleY);
@@ -63,10 +67,13 @@ function _fitScaledSheet(
   };
 }
 
-function _getSlot(
-  { value, x, y, index, field, container, offset, scaleY = 1 }: Readonly<Props>,
-  theme: ReturnType<typeof GraphicThemeHooks.useGraphicTheme>,
-) {
+function _getSlot({
+  props: { value, x, y, index, field, container, offset, scaleY = 1 },
+  theme,
+}: Readonly<{
+  props: Readonly<Props>;
+  theme: ReturnType<typeof GraphicThemeHooks.useGraphicTheme>;
+}>) {
   const move = offset ?? { x: 0, y: 0 };
   const slot = getLiteralDataTextSlot({
     theme,
@@ -88,7 +95,7 @@ function _getSlot(
   };
   return scaleY === 1
     ? withContainer({ slot, container: paintedContainer })
-    : _fitScaledSheet(slot, paintedContainer, scaleY);
+    : _fitScaledSheet({ slot, container: paintedContainer, scaleY });
 }
 
 /** Measures the sheet value at its pose and paints in local coordinates. */
@@ -96,7 +103,7 @@ export function StationLiteralValue(props: Readonly<Props>): ReactNode {
   const { x, y, color } = props;
   const theme = GraphicThemeHooks.useGraphicTheme();
   const collector = useTextFitCollector();
-  const slot = _getSlot(props, theme);
+  const slot = _getSlot({ props, theme });
   const fitted = measureSlotForPaint({ collector, slot });
   return (
     <PaintedLiteralDataText fitted={fitted} position={{ x, y }} color={color} />

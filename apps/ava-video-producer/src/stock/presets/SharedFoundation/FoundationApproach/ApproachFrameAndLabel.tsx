@@ -29,11 +29,15 @@ type Props = {
 };
 
 /** Brings the canvas into the moving approach's local coordinates. */
-function _getApproachTextBounds(
-  box: StockTextRectangle,
-  stroke: number,
-  offsetY: number,
-): StockTextRectangle {
+function _getApproachTextBounds({
+  box,
+  stroke,
+  offsetY,
+}: Readonly<{
+  box: StockTextRectangle;
+  stroke: number;
+  offsetY: number;
+}>): StockTextRectangle {
   return getIntersectedStockBounds(
     {
       x: box.x + stroke,
@@ -51,7 +55,11 @@ export function ApproachFrameAndLabel(options: Readonly<Props>): ReactNode {
     options;
   const strokeWidth = scales.stroke(tokens.stroke.default);
   const box = { x, y: 180, width: 360, height: 190 };
-  const bounds = _getApproachTextBounds(box, strokeWidth / 2, options.offsetY);
+  const bounds = _getApproachTextBounds({
+    box,
+    stroke: strokeWidth / 2,
+    offsetY: options.offsetY,
+  });
   return (
     <>
       <SketchedShape

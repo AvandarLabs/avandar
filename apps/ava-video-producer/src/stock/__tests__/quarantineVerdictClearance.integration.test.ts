@@ -20,12 +20,17 @@ const input = {
   labels: { readable: "A", invalid: "A", blocked: "A", reload: "AǺ" },
   showAttempt: false,
 };
-function _getSource(
+function _getSource({
   font = "inter",
   emphasis = 12,
   scale = 3,
-  letterSpacing?: number,
-) {
+  letterSpacing,
+}: Readonly<{
+  font?: string;
+  emphasis?: number;
+  scale?: number;
+  letterSpacing?: number;
+}> = {}) {
   return getScopedVideoThemeSource({
     outer: getChartSource(font),
     inner: {
@@ -52,11 +57,15 @@ function _getSource(
   });
 }
 
-function _drawQuarantine(
-  requestInput: Readonly<typeof input>,
-  source: VideoThemeSource,
-  frame: number,
-): string {
+function _drawQuarantine({
+  requestInput,
+  source,
+  frame,
+}: Readonly<{
+  requestInput: Readonly<typeof input>;
+  source: VideoThemeSource;
+  frame: number;
+}>): string {
   return renderToStaticMarkup(
     createElement(VideoThemeProvider, {
       source,
@@ -81,7 +90,7 @@ test("quarantine admits and paints the reload caption beside the completed tick"
     outerSource: source,
   });
   assert.equal(report.ok, true);
-  const markup = _drawQuarantine(input, source, 150);
+  const markup = _drawQuarantine({ requestInput: input, source, frame: 150 });
   assert.match(markup, /data-reload-outcome="complete"/u);
   assert.match(markup, /aria-label="AǺ"/u);
 });
@@ -90,8 +99,8 @@ test("quarantine accepts safe copy beside a thick or ordinary completed tick", (
   const safe = { ...input, labels: { ...input.labels, reload: "A" } };
   const cases = [
     [safe, _getSource()],
-    [input, _getSource("inter", 1, 1)],
-    [input, _getSource("arial")],
+    [input, _getSource({ font: "inter", emphasis: 1, scale: 1 })],
+    [input, _getSource({ font: "arial" })],
   ] as const;
   cases.forEach(([requestInput, source]) => {
     assert.equal(
@@ -102,7 +111,7 @@ test("quarantine accepts safe copy beside a thick or ordinary completed tick", (
       true,
     );
     assert.match(
-      _drawQuarantine(requestInput, source, 150),
+      _drawQuarantine({ requestInput, source, frame: 150 }),
       /data-reload-outcome="complete"/u,
     );
   });
@@ -110,7 +119,12 @@ test("quarantine accepts safe copy beside a thick or ordinary completed tick", (
 
 test("quarantine rejects literal text that exceeds the painted row", () => {
   const overflowing = { ...input, originalRows: ["A", "W".repeat(18)] };
-  const source = _getSource("inter", 12, 3, 2);
+  const source = _getSource({
+    font: "inter",
+    emphasis: 12,
+    scale: 3,
+    letterSpacing: 2,
+  });
   const report = getRenderedTextFitReport({
     request: { preset, input: overflowing, schemaVersion: 1 },
     outerSource: source,
@@ -125,12 +139,17 @@ test("quarantine rejects literal text that exceeds the painted row", () => {
     }),
   );
   assert.throws(() => {
-    return _drawQuarantine(overflowing, source, 0);
+    return _drawQuarantine({ requestInput: overflowing, source, frame: 0 });
   }, /originalRows\.1: word-overflow/u);
 });
 
 test("quarantine refuses reload copy that exceeds its own four-line budget", () => {
-  const source = _getSource("inter", 1, 1, 1);
+  const source = _getSource({
+    font: "inter",
+    emphasis: 1,
+    scale: 1,
+    letterSpacing: 1,
+  });
   const overflowing = {
     ...input,
     labels: { ...input.labels, reload: "W".repeat(34) },
@@ -149,6 +168,6 @@ test("quarantine refuses reload copy that exceeds its own four-line budget", () 
     },
   ]);
   assert.throws(() => {
-    return _drawQuarantine(overflowing, source, 150);
+    return _drawQuarantine({ requestInput: overflowing, source, frame: 150 });
   }, /labels\.reload: line-overflow/u);
 });

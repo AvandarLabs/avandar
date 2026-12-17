@@ -19,7 +19,10 @@ type Props = GraphicProps & {
 /** Frames the source lane takes to fade in. */
 const INTRO_FRAMES = 20;
 
-function _getPointerPositions(input: Input, value: number) {
+function _getPointerPositions({
+  input,
+  value,
+}: Readonly<{ input: Input; value: number }>) {
   const sourceX =
     380 +
     270 *
@@ -39,10 +42,13 @@ function _getPointerPositions(input: Input, value: number) {
   return { sourceX, baselineX };
 }
 
-function _getSourceValues(
-  input: Input,
-  motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>,
-): readonly number[] {
+function _getSourceValues({
+  input,
+  motion,
+}: Readonly<{
+  input: Input;
+  motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>;
+}>): readonly number[] {
   return [
     ...new Set(
       Array.from({ length: 180 }, (_, frame) => {
@@ -77,8 +83,8 @@ function useRehearsalDrawing({ frame, input, accent }: Readonly<Props>) {
        Classic checks only the value on screen, so it lists no extremes. */
     VIDEO_FONT_REGISTRY[tokens.text.graphic.data.fontId].source === "curated";
   return {
-    ..._getPointerPositions(input, value),
-    sourceValues: isCurated ? _getSourceValues(input, motion) : [],
+    ..._getPointerPositions({ input, value }),
+    sourceValues: isCurated ? _getSourceValues({ input, motion }) : [],
     input,
     accent,
     tokens,

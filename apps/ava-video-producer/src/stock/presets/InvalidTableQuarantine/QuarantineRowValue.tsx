@@ -13,10 +13,13 @@ type Props = {
   value: string;
 };
 
-function _getSlot(
-  { box, y, fieldPath, slotId, value }: Readonly<Props>,
-  theme: ReturnType<typeof GraphicThemeHooks.useGraphicTheme>,
-) {
+function _getSlot({
+  props: { box, y, fieldPath, slotId, value },
+  theme,
+}: Readonly<{
+  props: Readonly<Props>;
+  theme: ReturnType<typeof GraphicThemeHooks.useGraphicTheme>;
+}>) {
   const x = box.x + 20;
   return getLiteralDataTextSlot({
     theme,
@@ -43,7 +46,7 @@ function _getSlot(
 export function QuarantineRowValue(props: Readonly<Props>): ReactNode {
   const theme = GraphicThemeHooks.useGraphicTheme();
   const collector = useTextFitCollector();
-  const slot = _getSlot(props, theme);
+  const slot = _getSlot({ props, theme });
   const fitted = measureSlotForPaint({ collector, slot });
   return <PaintedLiteralDataText fitted={fitted} />;
 }

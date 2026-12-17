@@ -20,7 +20,10 @@ type Props = {
   unit: GroupedValuePickerGetPickerResultCopyValue["unit"];
 };
 
-function _createResultContainer(offset: number, radius: number) {
+function _createResultContainer({
+  offset,
+  radius,
+}: Readonly<{ offset: number; radius: number }>) {
   return {
     left: 645 + offset,
     top: 340,
@@ -54,10 +57,10 @@ function _getResultLabels({
   ];
 }
 
-function _getUnitLabel(
-  unit: string,
-  rule: Input["rule"],
-): PickerResultLabelData {
+function _getUnitLabel({
+  unit,
+  rule,
+}: Readonly<{ unit: string; rule: Input["rule"] }>): PickerResultLabelData {
   return {
     text: unit,
     y: 495,
@@ -70,10 +73,10 @@ function _getUnitLabel(
 export function PickerDerivedResult(props: Readonly<Props>): ReactNode {
   const { input, accent, tokens, scales, value, attachment, unit } = props;
   const offset = Motion.mix({ t: attachment, from: 25, to: 0 });
-  const container = _createResultContainer(
+  const container = _createResultContainer({
     offset,
-    scales.corner(RESULT_CORNER),
-  );
+    radius: scales.corner(RESULT_CORNER),
+  });
   return (
     <>
       <g
@@ -101,7 +104,7 @@ export function PickerDerivedResult(props: Readonly<Props>): ReactNode {
           <PickerResultLabels
             offset={offset}
             container={container}
-            labels={[_getUnitLabel(unit, input.rule)]}
+            labels={[_getUnitLabel({ unit, rule: input.rule })]}
           />
         ) : null}
       </g>

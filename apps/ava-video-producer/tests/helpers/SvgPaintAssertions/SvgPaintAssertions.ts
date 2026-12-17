@@ -142,7 +142,10 @@ function _assertText({
   }
 }
 
-function _visitClosingTag(stack: Frame[], tag: string): void {
+function _visitClosingTag({
+  stack,
+  tag,
+}: Readonly<{ stack: Frame[]; tag: string }>): void {
   const finished = stack.pop();
   assert.equal(finished?.tag, tag, "Unbalanced SVG markup.");
   const restoredParent = stack.at(-1);
@@ -151,10 +154,10 @@ function _visitClosingTag(stack: Frame[], tag: string): void {
   }
 }
 
-function _visitOpeningTag(
-  options: Readonly<VisitTokenOptions>,
-  parent: Frame,
-): void {
+function _visitOpeningTag({
+  options,
+  parent,
+}: Readonly<{ options: Readonly<VisitTokenOptions>; parent: Frame }>): void {
   const { stack, token, hasRelevantText, paint, paintIndex = 0 } = options;
   const opening = token.match(/^<([\w:-]+)\b/);
   assert.ok(opening, "Unsupported SVG markup token.");
@@ -197,10 +200,10 @@ function _visitToken(options: VisitTokenOptions): void {
   }
   const closing = token.match(/^<\/([\w:-]+)>$/);
   if (closing) {
-    _visitClosingTag(stack, closing[1]);
+    _visitClosingTag({ stack, tag: closing[1] });
     return;
   }
-  _visitOpeningTag(options, parent);
+  _visitOpeningTag({ options, parent });
 }
 
 function _createRootFrame(): Frame {

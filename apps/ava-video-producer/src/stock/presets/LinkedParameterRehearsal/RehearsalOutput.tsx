@@ -81,10 +81,10 @@ function _getRehearsalPointerState({
   return { computed, pointerX, baselineX, y, color };
 }
 
-function _getOutputValueTexts(
-  output: Props["output"],
-  sourceValues: readonly number[],
-) {
+function _getOutputValueTexts({
+  output,
+  sourceValues,
+}: Readonly<{ output: Props["output"]; sourceValues: readonly number[] }>) {
   return sourceValues.map((sourceValue) => {
     return String(
       evaluateAffineRule({
@@ -118,7 +118,7 @@ export function RehearsalOutput({
   const { computed, pointerX, baselineX, y, color } = _getRehearsalPointerState(
     { output, source, value, index, accent, tokens },
   );
-  const envelopeTexts = _getOutputValueTexts(output, sourceValues);
+  const envelopeTexts = _getOutputValueTexts({ output, sourceValues });
   return (
     <g
       opacity={Motion.ramp({

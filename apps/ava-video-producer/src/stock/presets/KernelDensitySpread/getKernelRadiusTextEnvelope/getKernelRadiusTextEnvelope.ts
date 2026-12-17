@@ -69,11 +69,15 @@ export function getKernelRadiusTextsFromRange(
   };
 }
 
-function _extrema(
-  selected: readonly RadiusExtremum[],
-  text: string,
-  run: TextRun,
-): RadiusExtremum[] {
+function _extrema({
+  selected,
+  text,
+  run,
+}: Readonly<{
+  selected: readonly RadiusExtremum[];
+  text: string;
+  run: TextRun;
+}>): RadiusExtremum[] {
   const values = [
     run.advance,
     -run.advance,
@@ -89,10 +93,13 @@ function _extrema(
   });
 }
 
-function _witnessTexts(
-  texts: readonly string[],
-  style: Readonly<TextStyle>,
-): readonly string[] {
+function _witnessTexts({
+  texts,
+  style,
+}: Readonly<{
+  texts: readonly string[];
+  style: Readonly<TextStyle>;
+}>): readonly string[] {
   const initialWitnesses: WitnessState = { extrema: [], failure: undefined };
   const witnesses = texts.reduce<WitnessState>((selected, text) => {
     const run = getTextRunFromText({ text, style });
@@ -101,7 +108,7 @@ function _witnessTexts(
     }
     return {
       ...selected,
-      extrema: _extrema(selected.extrema, text, run.value),
+      extrema: _extrema({ selected: selected.extrema, text, run: run.value }),
     };
   }, initialWitnesses);
   return [
@@ -112,12 +119,17 @@ function _witnessTexts(
   ];
 }
 
-function _cachedWitnesses(
-  slot: WrappedTextSlot,
-  range: Range,
-  texts: readonly string[],
-  style: Readonly<TextStyle>,
-): readonly string[] {
+function _cachedWitnesses({
+  slot,
+  range,
+  texts,
+  style,
+}: Readonly<{
+  slot: WrappedTextSlot;
+  range: Range;
+  texts: readonly string[];
+  style: Readonly<TextStyle>;
+}>): readonly string[] {
   const result = getCachedTextCalculation({
     namespace: "kernel-radius-envelope",
     input: {
@@ -130,7 +142,7 @@ function _cachedWitnesses(
       fallbacks: style.fallbacks?.map(prop("binding")),
     },
     calculate: () => {
-      return { ok: true, value: _witnessTexts(texts, style) };
+      return { ok: true, value: _witnessTexts({ texts, style }) };
     },
   });
   if (!result.ok) {
@@ -169,6 +181,11 @@ export function withKernelRadiusEnvelope(
   }
   return {
     ...slot,
-    envelopeTexts: _cachedWitnesses(slot, range, texts.value, style.value),
+    envelopeTexts: _cachedWitnesses({
+      slot,
+      range,
+      texts: texts.value,
+      style: style.value,
+    }),
   };
 }

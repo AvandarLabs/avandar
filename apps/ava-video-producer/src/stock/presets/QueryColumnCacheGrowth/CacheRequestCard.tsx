@@ -12,7 +12,11 @@ type Props = {
   accent: string;
 };
 
-function _getRequestFits(index: number, radius: number, stroke: number) {
+function _getRequestFits({
+  index,
+  radius,
+  stroke,
+}: Readonly<{ index: number; radius: number; stroke: number }>) {
   const container = {
     left: 60 + index * 440,
     top: 54,
@@ -52,11 +56,11 @@ export function CacheRequestCard(props: Readonly<Props>): ReactNode {
         strokeWidth={scales.stroke(style.cardStrokeWidth)}
       />
       <LabelSlots
-        fits={_getRequestFits(
+        fits={_getRequestFits({
           index,
-          scales.corner(style.cardRadius),
-          scales.stroke(style.cardStrokeWidth) / 2,
-        )}
+          radius: scales.corner(style.cardRadius),
+          stroke: scales.stroke(style.cardStrokeWidth) / 2,
+        })}
         labels={[[request.label, 80 + index * 440, 82, 330, 18, 3]]}
       />
       {index === 0 && frame >= 40 ? (

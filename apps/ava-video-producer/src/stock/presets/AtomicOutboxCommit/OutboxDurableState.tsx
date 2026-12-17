@@ -7,10 +7,13 @@ import type { ReactNode } from "react";
 
 type Props = { input: Input; frame: number; accent: string };
 
-function _getDurableCaptionFit(
-  state: "before" | "after",
-  enclosure: ReturnType<typeof useOutboxEnclosure>,
-) {
+function _getDurableCaptionFit({
+  state,
+  enclosure,
+}: Readonly<{
+  state: "before" | "after";
+  enclosure: ReturnType<typeof useOutboxEnclosure>;
+}>) {
   return [
     {
       slotId: `copy.${state}`,
@@ -36,7 +39,7 @@ export function OutboxDurableState({
         data-correlation-id={input.change.id}
       >
         <LabelSlots
-          fits={_getDurableCaptionFit(state, enclosure)}
+          fits={_getDurableCaptionFit({ state, enclosure })}
           labels={[[input.copy[state], 100, 250, 320, 12, 3]]}
         />
         <OutboxLiteral

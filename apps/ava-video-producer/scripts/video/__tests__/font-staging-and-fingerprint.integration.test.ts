@@ -30,13 +30,11 @@ async function _withTempDirectory(
   }
 }
 
-type PlanWorkspaceOptions = {
-  root: string;
-  planOverrides?: Readonly<Partial<Storyboard>>;
-};
-
 async function _makePlanWorkspace(
-  options: Readonly<PlanWorkspaceOptions>,
+  options: Readonly<{
+    root: string;
+    planOverrides?: Readonly<Partial<Storyboard>>;
+  }>,
 ): Promise<{ plan: Storyboard; planPath: string }> {
   const { root, planOverrides = {} } = options;
   const plan = { ...PipelineTestFixtures.fixture(), ...planOverrides };

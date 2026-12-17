@@ -35,11 +35,15 @@ function useCountTabFit(x: number, y: number) {
   };
 }
 
-function _getItemFit(
-  itemPath: readonly ["groups", number, "items", number],
-  field: "label" | "bytes",
-  boxFit: ReturnType<typeof useCountTabFit>,
-) {
+function _getItemFit({
+  itemPath,
+  field,
+  boxFit,
+}: Readonly<{
+  itemPath: readonly ["groups", number, "items", number];
+  field: "label" | "bytes";
+  boxFit: ReturnType<typeof useCountTabFit>;
+}>) {
   const fieldPath = [...itemPath, field];
   return { ...boxFit, fieldPath, slotId: fieldPath.join(".") };
 }
@@ -58,12 +62,12 @@ export function ByteItemLabels({
   return (
     <g>
       <LabelSlots
-        fits={[_getItemFit(itemPath, "label", boxFit)]}
+        fits={[_getItemFit({ itemPath, field: "label", boxFit })]}
         labels={[[item.label, x + 10, y - 1, 220, 12, 2]]}
       />
       {input.showItemSizes ? (
         <LabelSlots
-          fits={[_getItemFit(itemPath, "bytes", boxFit)]}
+          fits={[_getItemFit({ itemPath, field: "bytes", boxFit })]}
           labels={[
             [
               getByteLabelFromBytes({

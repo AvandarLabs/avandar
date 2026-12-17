@@ -6,13 +6,6 @@ type ExportPayload = {
   options: Record<string, unknown>;
 };
 
-type RunFontDraftFlowOptions = {
-  page: Page;
-  themeId: string;
-  themeLabel: string;
-  getPayload: () => ExportPayload | undefined;
-};
-
 const CURATED_FACES = [
   ...["400", "500", "600", "700"].flatMap((weight) => {
     return [
@@ -130,7 +123,12 @@ async function _assertFixedFontDraftExport(
  * fitting measured face, and verify export delivery matches acknowledgement.
  */
 export async function runFontDraftFlow(
-  options: Readonly<RunFontDraftFlowOptions>,
+  options: Readonly<{
+    page: Page;
+    themeId: string;
+    themeLabel: string;
+    getPayload: () => ExportPayload | undefined;
+  }>,
 ): Promise<void> {
   const { page, themeId, themeLabel, getPayload } = options;
   await page.goto(

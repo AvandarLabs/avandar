@@ -18,7 +18,12 @@ function _getRowContainer({
   y,
   radius,
   stroke,
-}: Readonly<RowContainerOptions>) {
+}: Readonly<{
+  x: number;
+  y: number;
+  radius: number;
+  stroke: number;
+}>) {
   return { left: x - 8, top: y - 18, width: 332, height: 32, radius, stroke };
 }
 
@@ -63,10 +68,3 @@ export function PushdownRow(props: Readonly<Props>): ReactNode {
     </g>
   );
 }
-
-type RowContainerOptions = {
-  x: number;
-  y: number;
-  radius: number;
-  stroke: number;
-};

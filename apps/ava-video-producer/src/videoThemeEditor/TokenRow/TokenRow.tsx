@@ -25,14 +25,16 @@ type TokenRowFacts = Readonly<{
   description: string;
 }>;
 
+type GetRowDescriptionOptions = {
+  row: TokenRow;
+  rows: readonly TokenRow[];
+  scopeLabel: string;
+  usedTokens?: readonly string[];
+  itemName?: string;
+};
+
 function _getRowDescription(
-  options: Readonly<{
-    row: TokenRow;
-    rows: readonly TokenRow[];
-    scopeLabel: string;
-    usedTokens?: readonly string[];
-    itemName?: string;
-  }>,
+  options: Readonly<GetRowDescriptionOptions>,
 ): string {
   if (!options.row.path.startsWith("atomic.fontFamily.")) {
     return options.row.definition.description;

@@ -6,7 +6,10 @@ import type { ReactNode } from "react";
 
 type Props = { input: Input; frame: number; accent: string };
 
-function _getRecipientFit(index: number, radius: number) {
+function _getRecipientFit({
+  index,
+  radius,
+}: Readonly<{ index: number; radius: number }>) {
   return {
     slotId: `recipients.${index}.label`,
     fieldPath: ["recipients", index, "label"],
@@ -49,7 +52,7 @@ export function SessionRecipients({
               color={accent}
             />
             <SceneLabel
-              fit={_getRecipientFit(index, scales.corner(24))}
+              fit={_getRecipientFit({ index, radius: scales.corner(24) })}
               text={recipient.label}
               x={290 + (index % 2) * 185}
               y={240 + Math.floor(index / 2) * 90}

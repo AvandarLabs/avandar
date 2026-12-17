@@ -23,7 +23,10 @@ type Props = {
   scales: ReturnType<typeof GraphicThemeHooks.useGraphicShapeScales>;
 };
 
-function _getOutboundContainer(pose: Props["pose"], radius: number) {
+function _getOutboundContainer({
+  pose,
+  radius,
+}: Readonly<{ pose: Props["pose"]; radius: number }>) {
   return {
     left: pose.x,
     top: pose.y,
@@ -37,7 +40,7 @@ function _getOutboundContainer(pose: Props["pose"], radius: number) {
 /** Renders the question and column labels in authored paint order. */
 export function QuestionAndColumnLabels(options: Readonly<Props>): ReactNode {
   const radius = options.scales.corner(options.tokens.corner.cell);
-  const container = _getOutboundContainer(options.pose, radius);
+  const container = _getOutboundContainer({ pose: options.pose, radius });
   return (
     <>
       <StockRect

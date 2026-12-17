@@ -15,10 +15,13 @@ type Props = {
   value: string;
 };
 
-function _getSlot(
-  { box, radius, source, field, value, y }: Readonly<Props>,
-  theme: ReturnType<typeof GraphicThemeHooks.useGraphicTheme>,
-) {
+function _getSlot({
+  props: { box, radius, source, field, value, y },
+  theme,
+}: Readonly<{
+  props: Readonly<Props>;
+  theme: ReturnType<typeof GraphicThemeHooks.useGraphicTheme>;
+}>) {
   const x = box.x + 10;
   return withContainer({
     slot: getLiteralDataTextSlot({
@@ -49,7 +52,7 @@ function _getSlot(
 export function SourceContextValue(props: Readonly<Props>): ReactNode {
   const theme = GraphicThemeHooks.useGraphicTheme();
   const collector = useTextFitCollector();
-  const slot = _getSlot(props, theme);
+  const slot = _getSlot({ props, theme });
   const fitted = measureSlotForPaint({ collector, slot });
   return <PaintedLiteralDataText fitted={fitted} />;
 }

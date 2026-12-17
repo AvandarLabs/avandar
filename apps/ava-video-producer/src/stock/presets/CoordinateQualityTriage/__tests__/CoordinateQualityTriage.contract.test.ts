@@ -287,11 +287,15 @@ test("accepted ten-control-character literals remain complete and clear in six s
 
 const REVIEW_PRESET = "coordinate-quality-triage";
 
-function _getPaintFitProbe(
-  request: StockRequest,
-  themeId: string,
-  patch: VideoThemePatch,
-) {
+function _getPaintFitProbe({
+  request,
+  themeId,
+  patch,
+}: Readonly<{
+  request: StockRequest;
+  themeId: string;
+  patch: VideoThemePatch;
+}>) {
   const theme = VideoThemeSnapshots.fromLibrary({
     library: BUILT_IN_VIDEO_THEMES,
     themeId,
@@ -314,7 +318,11 @@ test("paint-measured triage refuses the unsupported row ID in report and drawing
     schemaVersion: 1,
     input: fixture.input,
   } as const;
-  const { report, source } = _getPaintFitProbe(request, "figtree-studio", {});
+  const { report, source } = _getPaintFitProbe({
+    request,
+    themeId: "figtree-studio",
+    patch: {},
+  });
   assert.ok(
     report.issues.some((issue) => {
       return (

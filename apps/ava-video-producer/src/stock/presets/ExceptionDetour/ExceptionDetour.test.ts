@@ -208,10 +208,10 @@ test("the standard outcome stays on the side opposite either detour", () => {
   });
 });
 
-function _assertNoRouteErasure(
-  paint: readonly SvgPaintEnvelope[],
-  routeY: number,
-): void {
+function _assertNoRouteErasure({
+  paint,
+  routeY,
+}: Readonly<{ paint: readonly SvgPaintEnvelope[]; routeY: number }>): void {
   const overlapsRoute = paint.some((item) => {
     return (
       item.kind === "rect" &&
@@ -267,7 +267,7 @@ test("the complete exception-route label clears the uninterrupted detour curve o
           "The complete route label clears the curve's full vertical extent",
         );
       });
-      _assertNoRouteErasure(paint, routeY);
+      _assertNoRouteErasure({ paint, routeY });
     });
   });
 });

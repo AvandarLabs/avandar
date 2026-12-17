@@ -18,7 +18,10 @@ type Props = {
   color: string;
   numSlots: number;
 };
-function useScheduleLabelPlacement(index: number, numSlots: number) {
+function useScheduleLabelPlacement({
+  index,
+  numSlots,
+}: Readonly<{ index: number; numSlots: number }>) {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
   const slotWidth = 880 / numSlots;
@@ -45,10 +48,10 @@ export function ScheduleLabelSlot({
   targetX,
   ...values
 }: Readonly<Props>): ReactNode {
-  const { x, slotWidth, container } = useScheduleLabelPlacement(
+  const { x, slotWidth, container } = useScheduleLabelPlacement({
     index,
     numSlots,
-  );
+  });
   return (
     <g>
       <ScheduleLabelBackdrop

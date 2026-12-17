@@ -13,10 +13,13 @@ type Props = {
   progress: number;
 };
 
-function _getDecisionFit(
-  groupIndex: number,
-  status: "retained" | "unresolved" | "alternatives",
-) {
+function _getDecisionFit({
+  groupIndex,
+  status,
+}: Readonly<{
+  groupIndex: number;
+  status: "retained" | "unresolved" | "alternatives";
+}>) {
   return {
     slotId: `groups.${groupIndex}.decision.${status}`,
     fieldPath: ["labels", status],
@@ -39,7 +42,7 @@ export function DuplicateDecisionLabels({
       {frame >= 70 && (!isPair || !isResolved) ? (
         <g opacity={progress}>
           <FitText
-            fit={_getDecisionFit(groupIndex, status)}
+            fit={_getDecisionFit({ groupIndex, status })}
             text={isResolved ? labels.retained : labels.unresolved}
             x={x}
             y={y - 22}
@@ -53,7 +56,7 @@ export function DuplicateDecisionLabels({
       ) : undefined}
       {isResolved && !isPair && frame >= 100 ? (
         <FitText
-          fit={_getDecisionFit(groupIndex, "alternatives")}
+          fit={_getDecisionFit({ groupIndex, status: "alternatives" })}
           text={labels.alternatives}
           x={x}
           y={418}

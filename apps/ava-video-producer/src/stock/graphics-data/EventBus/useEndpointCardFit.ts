@@ -1,16 +1,14 @@
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { TextFitHint } from "../../textFit/textFit.types";
 
-type EndpointCard = {
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-};
-
 /** Builds the fit hint for an endpoint label and its painted card. */
 export function useEndpointCardFit(
-  panel: Readonly<EndpointCard>,
+  panel: Readonly<{
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+  }>,
   field: "producers" | "subscribers",
   index: number,
 ): TextFitHint {

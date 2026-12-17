@@ -10,7 +10,10 @@ const TRIAL_CUE = 84;
 const RETURN_CUE = 102;
 /** The cue the baseline is labelled restored on, once the source is back. */
 const RESTORED_CUE = 144;
-function _getTravelProgress(frame: number, motion: VideoMotion): number {
+function _getTravelProgress({
+  frame,
+  motion,
+}: Readonly<{ frame: number; motion: VideoMotion }>): number {
   // Each move lands on the cue its phase label changes on.
   return frame <= RETURN_CUE
     ? Motion.ramp({
@@ -46,7 +49,7 @@ export function getRehearsalStateFromInputAndFrame({
   value: number | undefined;
   phaseField: keyof Input["phaseLabels"];
 } {
-  const progress = _getTravelProgress(frame, motion);
+  const progress = _getTravelProgress({ frame, motion });
   const phaseField =
     frame < TRIAL_CUE
       ? "baseline"

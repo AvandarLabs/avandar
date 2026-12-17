@@ -14,12 +14,17 @@ type Caption = {
   fit: TextFitHint;
 };
 
-function _createCaption(
-  label: Caption["label"],
-  fieldPath: readonly string[],
-  top: number,
-  bottom: number,
-): Caption {
+function _createCaption({
+  label,
+  fieldPath,
+  top,
+  bottom,
+}: Readonly<{
+  label: Caption["label"];
+  fieldPath: readonly string[];
+  top: number;
+  bottom: number;
+}>): Caption {
   return {
     label,
     fit: {
@@ -42,12 +47,12 @@ function _createTopCaptions(phaseLabels: Readonly<Input["phaseLabels"]>) {
   ] as const;
   const headerEdge = EVOLUTION_TABLE.headerTop - EVOLUTION_TABLE.boxHalfStroke;
   return specs.map(([phase, x, width]) => {
-    return _createCaption(
-      [phaseLabels[phase], x, 65, width, 16, 3],
-      ["phaseLabels", phase],
-      0,
-      headerEdge,
-    );
+    return _createCaption({
+      label: [phaseLabels[phase], x, 65, width, 16, 3],
+      fieldPath: ["phaseLabels", phase],
+      top: 0,
+      bottom: headerEdge,
+    });
   });
 }
 
@@ -64,25 +69,28 @@ function _createBottomCaptions(input: Readonly<Input>) {
     input.earlierRecords.length * rowPitch +
     rowHeight +
     boxHalfStroke;
-  const later = _createCaption(
-    [input.phaseLabels.later, 80, 520, 800, 16, 1],
-    ["phaseLabels", "later"],
-    settledRowBottom,
-    STOCK_TEXT_CANVAS.height,
-  );
-  const evidence = _createCaption(
-    [input.evidenceLabel, 80, 550, 800, 12, 3],
-    ["evidenceLabel"],
-    settledRowBottom + laterRowEntryOffset,
-    STOCK_TEXT_CANVAS.height,
-  );
+  const later = _createCaption({
+    label: [input.phaseLabels.later, 80, 520, 800, 16, 1],
+    fieldPath: ["phaseLabels", "later"],
+    top: settledRowBottom,
+    bottom: STOCK_TEXT_CANVAS.height,
+  });
+  const evidence = _createCaption({
+    label: [input.evidenceLabel, 80, 550, 800, 12, 3],
+    fieldPath: ["evidenceLabel"],
+    top: settledRowBottom + laterRowEntryOffset,
+    bottom: STOCK_TEXT_CANVAS.height,
+  });
   return { later, evidence };
 }
 
-function _createCaptionProps(
-  captions: readonly Caption[],
-  hasRoughBox: boolean,
-): LabelSlotsProps {
+function _createCaptionProps({
+  captions,
+  hasRoughBox,
+}: Readonly<{
+  captions: readonly Caption[];
+  hasRoughBox: boolean;
+}>): LabelSlotsProps {
   const unsupportedGeometry = hasRoughBox ? "rough-box" : undefined;
   return {
     labels: captions.map(prop("label")),
@@ -105,18 +113,22 @@ export function EvolutionCaptions({
     <g>
       {input.showVersionLabels ? (
         <LabelSlots
-          {..._createCaptionProps(
-            _createTopCaptions(input.phaseLabels),
+          {..._createCaptionProps({
+            captions: _createTopCaptions(input.phaseLabels),
             hasRoughBox,
-          )}
+          })}
         />
       ) : null}
       {input.showVersionLabels && frame >= 132 ? (
         <g opacity={motion.reveal(frame, 132)}>
-          <LabelSlots {..._createCaptionProps([later], hasRoughBox)} />
+          <LabelSlots
+            {..._createCaptionProps({ captions: [later], hasRoughBox })}
+          />
         </g>
       ) : null}
-      <LabelSlots {..._createCaptionProps([evidence], hasRoughBox)} />
+      <LabelSlots
+        {..._createCaptionProps({ captions: [evidence], hasRoughBox })}
+      />
     </g>
   );
 }

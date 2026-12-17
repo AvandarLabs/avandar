@@ -38,23 +38,11 @@ function _getSelectionOptionEntryState({
   const settledX = isReplacement ? 480 : 156;
   const settledWidth = isReplacement ? 320 : 296;
   const x = isReplacement
-    ? Motion.mix({
-        t: entry,
-        from: 1000,
-        to: settledX,
-      })
-    : Motion.mix({
-        t: move,
-        from: 480,
-        to: settledX,
-      });
+    ? Motion.mix({ t: entry, from: 1000, to: settledX })
+    : Motion.mix({ t: move, from: 480, to: settledX });
   const width = isReplacement
     ? settledWidth
-    : Motion.mix({
-        t: move,
-        from: 320,
-        to: settledWidth,
-      });
+    : Motion.mix({ t: move, from: 320, to: settledWidth });
   return {
     entry,
     x,

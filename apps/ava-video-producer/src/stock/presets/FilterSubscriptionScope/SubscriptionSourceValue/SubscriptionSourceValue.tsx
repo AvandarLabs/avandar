@@ -20,11 +20,11 @@ type Props = {
   width: number;
 };
 
-function _getRecordOrdinalFit(
-  rowIndex: number,
-  viewIndex: number,
-  panel: TextFitContainer,
-) {
+function _getRecordOrdinalFit({
+  rowIndex,
+  viewIndex,
+  panel,
+}: Readonly<{ rowIndex: number; viewIndex: number; panel: TextFitContainer }>) {
   return {
     slotId: `views.${viewIndex}.records.${rowIndex}.index`,
     fieldPath: ["records", rowIndex],
@@ -32,11 +32,11 @@ function _getRecordOrdinalFit(
   };
 }
 
-function _getRecordValueFit(
-  rowIndex: number,
-  viewIndex: number,
-  panel: TextFitContainer,
-) {
+function _getRecordValueFit({
+  rowIndex,
+  viewIndex,
+  panel,
+}: Readonly<{ rowIndex: number; viewIndex: number; panel: TextFitContainer }>) {
   return {
     slotId: `views.${viewIndex}.records.${rowIndex}.value`,
     fieldPath: ["records", rowIndex, "value"],
@@ -56,7 +56,7 @@ export function SubscriptionSourceValue(props: Readonly<Props>): ReactNode {
     >
       <MeasuredSvgText
         role="data"
-        fit={_getRecordOrdinalFit(rowIndex, viewIndex, panel)}
+        fit={_getRecordOrdinalFit({ rowIndex, viewIndex, panel })}
       >
         <text
           x={x + 9}
@@ -77,7 +77,7 @@ export function SubscriptionSourceValue(props: Readonly<Props>): ReactNode {
         y={y}
       />
       <FitText
-        fit={_getRecordValueFit(rowIndex, viewIndex, panel)}
+        fit={_getRecordValueFit({ rowIndex, viewIndex, panel })}
         text={String(record.value)}
         x={x + 30}
         y={y + 18}

@@ -30,10 +30,13 @@ function _valuePresentation({
       })
     : value;
 }
-function _getLiteralFit(
-  fit: MeasuredSvgTextFit,
-  hasRoughBox: boolean,
-): MeasuredSvgTextFit {
+function _getLiteralFit({
+  fit,
+  hasRoughBox,
+}: Readonly<{
+  fit: MeasuredSvgTextFit;
+  hasRoughBox: boolean;
+}>): MeasuredSvgTextFit {
   return {
     ...fit,
     unsupportedGeometry: hasRoughBox ? "rough-box" : fit.unsupportedGeometry,
@@ -59,7 +62,10 @@ export function CellLiteralValue({
   return (
     <MeasuredSvgText
       role="value"
-      fit={_getLiteralFit(fit, Boolean(tokens.sketch.box.roughness))}
+      fit={_getLiteralFit({
+        fit,
+        hasRoughBox: Boolean(tokens.sketch.box.roughness),
+      })}
       offset={offset}
       nativePresentation={{
         "aria-label": value,

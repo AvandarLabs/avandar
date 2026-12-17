@@ -16,20 +16,6 @@ export type TypographyFields = {
   textSlot?: string;
 };
 
-type SupportedAttributesOptions = {
-  tag: string;
-  attributes: Readonly<Attributes>;
-};
-
-type TypographyLookupOptions = {
-  parent: Readonly<TypographyFields>;
-  attributes: Readonly<Attributes>;
-  curatedStyle: Readonly<Record<string, string>> | undefined;
-  getSvgNumber: (
-    options: Readonly<{ value: string | undefined; fallback: number }>,
-  ) => number;
-};
-
 const UNSUPPORTED_TAGS = new Set(["use", "foreignObject", "textPath"]);
 const INERT_TAGS = new Set(["defs", "clipPath", "mask", "symbol"]);
 const SUPPORTED_ANCHORS = new Set(["start", "middle", "end"]);
@@ -48,7 +34,10 @@ const UNSUPPORTED_ATTRIBUTES = [
 function _assertSupportedAttributes({
   tag,
   attributes,
-}: Readonly<SupportedAttributesOptions>): Record<string, string> | undefined {
+}: Readonly<{
+  tag: string;
+  attributes: Readonly<Attributes>;
+}>): Record<string, string> | undefined {
   assert.ok(
     !UNSUPPORTED_TAGS.has(tag),
     "Unsupported indirect SVG text layout.",
@@ -85,7 +74,14 @@ function _getTypographyFromSvg({
   attributes,
   curatedStyle,
   getSvgNumber,
-}: Readonly<TypographyLookupOptions>): TypographyFields {
+}: Readonly<{
+  parent: Readonly<TypographyFields>;
+  attributes: Readonly<Attributes>;
+  curatedStyle: Readonly<Record<string, string>> | undefined;
+  getSvgNumber: (
+    options: Readonly<{ value: string | undefined; fallback: number }>,
+  ) => number;
+}>): TypographyFields {
   const read = (key: string): string | undefined => {
     return curatedStyle?.[key] ?? attributes[key];
   };

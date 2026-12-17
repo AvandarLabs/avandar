@@ -10,7 +10,10 @@ type Props = {
   index: number;
 };
 
-function _getFlagFit(index: number, canvasOffset: Props["canvasOffset"]) {
+function _getFlagFit({
+  index,
+  canvasOffset,
+}: Readonly<{ index: number; canvasOffset: Props["canvasOffset"] }>) {
   return {
     slotId: `learners.${index}.flag`,
     fieldPath: ["learners", index, "predictionDistance"],
@@ -43,7 +46,7 @@ export function FlagOrdinal(props: Readonly<Props>): ReactNode {
     anchor: "middle",
     normalizeWhitespace: true,
     breakLongWords: false,
-    hint: _getFlagFit(index, canvasOffset),
+    hint: _getFlagFit({ index, canvasOffset }),
   });
   const measured = measureSlotForPaint({ collector, slot });
   return (

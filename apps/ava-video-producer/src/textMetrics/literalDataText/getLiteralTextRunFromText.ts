@@ -13,10 +13,13 @@ import type {
   TextStyle,
 } from "../textMetrics.types";
 
-function _getLimitIssue(
-  field: "textLength" | "graphemes",
-  required: number,
-): TextIssue[] {
+function _getLimitIssue({
+  field,
+  required,
+}: Readonly<{
+  field: "textLength" | "graphemes";
+  required: number;
+}>): TextIssue[] {
   return required > TEXT_METRICS_LIMITS[field]
     ? [
         {
@@ -66,7 +69,7 @@ export function getLiteralTextRunFromText({
   const literalStyle = { ...style, textTransform: "none" as const };
   const inputIssues = [
     ...getIssuesFromTextStyle(literalStyle),
-    ..._getLimitIssue("textLength", text.length),
+    ..._getLimitIssue({ field: "textLength", required: text.length }),
   ];
   if (inputIssues.length) {
     return { ok: false, issues: inputIssues };
@@ -75,7 +78,10 @@ export function getLiteralTextRunFromText({
   const glyphCount = segments.reduce((totalGraphemes, segment) => {
     return totalGraphemes + Array.from(segment.text).length;
   }, 0);
-  const limitIssues = _getLimitIssue("graphemes", glyphCount);
+  const limitIssues = _getLimitIssue({
+    field: "graphemes",
+    required: glyphCount,
+  });
   if (limitIssues.length) {
     return { ok: false, issues: limitIssues };
   }

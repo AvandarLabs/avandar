@@ -76,11 +76,15 @@ type CatalogCopyAction = (
   fingerprint: typeof ShowcaseFilms.getFingerprintFromFilm,
 ) => Promise<void>;
 
-async function _withLoadedCatalog(
-  root: string,
-  tsconfig: string,
-  action: CatalogCopyAction,
-): Promise<void> {
+async function _withLoadedCatalog({
+  root,
+  tsconfig,
+  action,
+}: Readonly<{
+  root: string;
+  tsconfig: string;
+  action: CatalogCopyAction;
+}>): Promise<void> {
   const { register } = await import("tsx/esm/api");
   const loader = register({ namespace: root, tsconfig });
   try {
@@ -121,7 +125,7 @@ async function _withCatalogCopy(action: CatalogCopyAction): Promise<void> {
       path.join(root, "src/composition-timing.ts"),
       "export const TITLE_LEN=12; export const TITLE_STUDY_LEN=90; export const MOTION_LAB_LEN=42;",
     );
-    await _withLoadedCatalog(root, tsconfig, action);
+    await _withLoadedCatalog({ root, tsconfig, action });
   } finally {
     await fs.rm(root, { recursive: true, force: true });
   }

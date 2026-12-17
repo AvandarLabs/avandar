@@ -14,10 +14,10 @@ type Props = {
   point: Readonly<{ x: number; y: number }>;
 };
 
-function _getOrdinalContainer(
-  point: Props["point"],
-  radius: number,
-): TextFitContainer {
+function _getOrdinalContainer({
+  point,
+  radius,
+}: Readonly<{ point: Props["point"]; radius: number }>): TextFitContainer {
   return {
     left: point.x,
     top: point.y,
@@ -40,7 +40,7 @@ export function MaterialPart(props: Readonly<Props>): ReactNode {
       ? MaterialPartsShared.REPLACEMENT_CORNER
       : MaterialPartsShared.SOURCE_CORNER,
   );
-  const container = _getOrdinalContainer(point, radius);
+  const container = _getOrdinalContainer({ point, radius });
   return (
     <g>
       <StockRect

@@ -47,10 +47,14 @@ function _getBalanceNames(input: Input): ReadonlyArray<readonly SlotWitness[]> {
   });
 }
 
-function _getBalanceRows(
-  { input, scene }: Readonly<Props>,
-  presentation: ReturnType<typeof getSeedBalanceCaptionsLayout>,
-): ReadonlyArray<Parameters<typeof SeedBalanceRow>[0]> {
+function _getBalanceRows({
+  props,
+  presentation,
+}: Readonly<{
+  props: Readonly<Props>;
+  presentation: ReturnType<typeof getSeedBalanceCaptionsLayout>;
+}>): ReadonlyArray<Parameters<typeof SeedBalanceRow>[0]> {
+  const { input, scene } = props;
   const names = _getBalanceNames(input);
   const quantities = _getQuantityStates(scene);
   return names.map((witnesses, index) => {
@@ -83,7 +87,7 @@ function _getBalanceRows(
  */
 export function SeedBalanceCaptions(props: Readonly<Props>): ReactNode {
   const presentation = getSeedBalanceCaptionsLayout(props);
-  const rows = _getBalanceRows(props, presentation);
+  const rows = _getBalanceRows({ props, presentation });
   return (
     <g>
       {rows.map((row) => {

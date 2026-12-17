@@ -5,13 +5,6 @@ import type { TextStyle } from "../../textMetrics/textMetrics.types";
 type DigitMetric = { digit: number; advance: number; width: number };
 type DigitMetricKey = "advance" | "width";
 
-type WidestDigitOptions = {
-  metrics: readonly DigitMetric[];
-  minDigit: number;
-  maxDigit: number;
-  key: DigitMetricKey;
-};
-
 type BoundaryBranchOptions = {
   prefix: string;
   minDigit: number;
@@ -41,12 +34,6 @@ type FixedLengthOptions = {
   candidates: Set<number>;
 };
 
-type PositiveIntervalOptions = {
-  minScaled: number;
-  maxScaled: number;
-  metrics: readonly DigitMetric[];
-};
-
 type ScaledTextsOptions = {
   lowScaled: number;
   highScaled: number;
@@ -54,13 +41,6 @@ type ScaledTextsOptions = {
   precision: number;
   metrics: readonly DigitMetric[];
   texts: Set<string>;
-};
-
-type CounterRangeCandidatesOptions = {
-  from: number;
-  to: number;
-  precision: number;
-  style: Readonly<TextStyle>;
 };
 
 const DIGITS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] as const;
@@ -78,7 +58,12 @@ function _getDigitMetrics(style: Readonly<TextStyle>): DigitMetric[] {
 }
 
 function _pickWidestDigit(
-  options: Readonly<WidestDigitOptions>,
+  options: Readonly<{
+    metrics: readonly DigitMetric[];
+    minDigit: number;
+    maxDigit: number;
+    key: DigitMetricKey;
+  }>,
 ): number | undefined {
   const { metrics, minDigit, maxDigit, key } = options;
   let chosen: DigitMetric | undefined;
@@ -181,7 +166,11 @@ function _collectFixedLengthCandidates(
 }
 
 function _collectPositiveIntervalCandidates(
-  options: Readonly<PositiveIntervalOptions>,
+  options: Readonly<{
+    minScaled: number;
+    maxScaled: number;
+    metrics: readonly DigitMetric[];
+  }>,
 ): number[] {
   const { minScaled, maxScaled, metrics } = options;
   if (maxScaled < minScaled) {
@@ -245,7 +234,12 @@ function _collectScaledTexts(options: Readonly<ScaledTextsOptions>): void {
  * intermediate digits, signs, separators, and digit counts in `[from, to]`.
  */
 export function getCounterRangeCandidates(
-  options: Readonly<CounterRangeCandidatesOptions>,
+  options: Readonly<{
+    from: number;
+    to: number;
+    precision: number;
+    style: Readonly<TextStyle>;
+  }>,
 ): string[] {
   const { from, to, precision, style } = options;
   const metrics = _getDigitMetrics(style);

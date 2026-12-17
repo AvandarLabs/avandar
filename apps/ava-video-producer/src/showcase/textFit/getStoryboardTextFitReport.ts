@@ -30,12 +30,6 @@ type ShotEvaluationOptions = {
   item: string;
 };
 
-type ThemedPlanContextOptions = {
-  plan: Storyboard;
-  theme: StoryboardTextFitOptions["theme"];
-  overrideIds: string[];
-};
-
 type EvaluatePlanShotsOptions = {
   frameCoverage?: StoryboardTextFitOptions["frameCoverage"];
   plan: Storyboard;
@@ -85,7 +79,11 @@ function _evaluateShot(
 }
 
 function _prepareThemedPlanContext(
-  options: Readonly<ThemedPlanContextOptions>,
+  options: Readonly<{
+    plan: Storyboard;
+    theme: StoryboardTextFitOptions["theme"];
+    overrideIds: string[];
+  }>,
 ): {
   themedPlan: Storyboard;
   planSource: VideoThemeSource;

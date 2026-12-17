@@ -5,13 +5,6 @@ import type { Storyboard } from "../../src/storyboard/schema/schema";
 import type { VideoThemeSnapshot } from "../../src/videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
 import type { Options } from "./video.types";
 
-type PictureCommandOptions = {
-  options: Options;
-  plan: Storyboard;
-  theme: VideoThemeSnapshot;
-  workspace: string;
-};
-
 /**
  * Runs `preview` or `render`, the two commands that draw a picture, under the
  * theme snapshot `runVideoCommand` validated the plan in, so the entry text
@@ -24,7 +17,12 @@ export async function runPictureCommand({
   plan,
   theme,
   workspace,
-}: Readonly<PictureCommandOptions>): Promise<void> {
+}: Readonly<{
+  options: Options;
+  plan: Storyboard;
+  theme: VideoThemeSnapshot;
+  workspace: string;
+}>): Promise<void> {
   const themedPlan = ContinuityThemePlans.fromVideoThemeSnapshot({
     plan,
     snapshot: theme,

@@ -10,7 +10,10 @@ type GraphicRolePatch = {
   color: string;
 };
 
-function _graphicRole(size: string, color: string): GraphicRolePatch {
+function _graphicRole({
+  size,
+  color,
+}: Readonly<{ size: string; color: string }>): GraphicRolePatch {
   return {
     family: "$atomic.fontFamily.selected",
     size,
@@ -35,9 +38,18 @@ function _theme(font = "figtreeStudio", lineHeight = 1.5): VideoThemeSource {
         semantic: {
           text: {
             graphic: {
-              data: _graphicRole("$fontSizes.3xs", "$color.text"),
-              secondary: _graphicRole("$fontSizes.md", "$color.textMuted"),
-              value: _graphicRole("$fontSizes.xs", "$color.text"),
+              data: _graphicRole({
+                size: "$fontSizes.3xs",
+                color: "$color.text",
+              }),
+              secondary: _graphicRole({
+                size: "$fontSizes.md",
+                color: "$color.textMuted",
+              }),
+              value: _graphicRole({
+                size: "$fontSizes.xs",
+                color: "$color.text",
+              }),
             },
           },
         },

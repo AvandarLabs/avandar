@@ -16,10 +16,14 @@ type Props = Pick<
   index: number;
 };
 
-function _getAuthorshipProps(
-  { input, index }: Readonly<Props>,
-  x: number,
-): ComponentProps<typeof LabelSlots> {
+function _getAuthorshipProps({
+  props,
+  x,
+}: Readonly<{
+  props: Readonly<Props>;
+  x: number;
+}>): ComponentProps<typeof LabelSlots> {
+  const { input, index } = props;
   return {
     fits: [
       {
@@ -36,7 +40,7 @@ export function RecognitionObject(props: Readonly<Props>): ReactNode {
   const presentation = getRecognitionObjectLayout(props);
 
   const authorship = (
-    <LabelSlots {..._getAuthorshipProps(props, presentation.x)} />
+    <LabelSlots {..._getAuthorshipProps({ props, x: presentation.x })} />
   );
   return (
     <g

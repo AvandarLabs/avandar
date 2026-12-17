@@ -12,10 +12,13 @@ type Props = {
   input: Input;
   accent: string;
 };
-function _createRecordIdFits(
-  index: number,
-  container: TextFitHint["container"],
-): TextFitHint[] {
+function _createRecordIdFits({
+  index,
+  container,
+}: Readonly<{
+  index: number;
+  container: TextFitHint["container"];
+}>): TextFitHint[] {
   return [
     {
       slotId: `records.${index}.id`,
@@ -25,11 +28,15 @@ function _createRecordIdFits(
   ];
 }
 
-function _createCategoryFits(
-  index: number,
-  categoryIndex: number,
-  container: TextFitHint["container"],
-): TextFitHint[] {
+function _createCategoryFits({
+  index,
+  categoryIndex,
+  container,
+}: Readonly<{
+  index: number;
+  categoryIndex: number;
+  container: TextFitHint["container"];
+}>): TextFitHint[] {
   return [
     {
       slotId: `records.${index}.categoryLabel`,
@@ -72,12 +79,12 @@ export function RetainedRecord(props: Readonly<Props>): ReactNode {
       <circle cx={53} cy={y + 14} r={3} fill={accent} />
       {input.showRecordIds ? (
         <LabelSlots
-          fits={_createRecordIdFits(index, container)}
+          fits={_createRecordIdFits({ index, container })}
           labels={[[record.id, 63, y + 12, 180, 12, 3]]}
         />
       ) : null}
       <LabelSlots
-        fits={_createCategoryFits(index, categoryIndex, container)}
+        fits={_createCategoryFits({ index, categoryIndex, container })}
         labels={[[category.label, 250, y + 12, 205, 12, 3]]}
       />
     </g>

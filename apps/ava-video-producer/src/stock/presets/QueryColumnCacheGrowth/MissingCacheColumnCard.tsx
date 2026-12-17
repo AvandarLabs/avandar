@@ -11,11 +11,11 @@ type Props = {
   columnIndex: number;
 };
 
-function _getMissingColumnFits(
-  index: number,
-  columnIndex: number,
-  stroke: number,
-) {
+function _getMissingColumnFits({
+  index,
+  columnIndex,
+  stroke,
+}: Readonly<{ index: number; columnIndex: number; stroke: number }>) {
   const container = {
     left: 60 + index * 168,
     top: 191,
@@ -58,11 +58,11 @@ export function MissingCacheColumnCard({
         strokeWidth={scales.stroke(style.missingStrokeWidth)}
       />
       <LabelSlots
-        fits={_getMissingColumnFits(
+        fits={_getMissingColumnFits({
           index,
           columnIndex,
-          scales.stroke(style.missingStrokeWidth) / 2,
-        )}
+          stroke: scales.stroke(style.missingStrokeWidth) / 2,
+        })}
         labels={[[column.label, 70 + index * 168, 210, 138, 14, 3]]}
       />
       <SketchedShape

@@ -20,7 +20,10 @@ type Props = Omit<
     fontSizePx: FitTextSize;
   };
 
-function _getStampSlot(props: Readonly<Props>, role: ResolvedTypeStyle) {
+function _getStampSlot({
+  props,
+  role,
+}: Readonly<{ props: Readonly<Props>; role: ResolvedTypeStyle }>) {
   const { canvasOffset, localContainer, slotId, fieldPath, fontSizePx } = props;
   return getWrappedSlotFromHint({
     ...props,
@@ -48,7 +51,7 @@ function _getStampSlot(props: Readonly<Props>, role: ResolvedTypeStyle) {
 export function AttributionStampLabel(props: Readonly<Props>): ReactNode {
   const collector = useTextFitCollector();
   const role = GraphicThemeHooks.useGraphicTokens().text.graphic.data;
-  const slot = _getStampSlot(props, role);
+  const slot = _getStampSlot({ props, role });
   const measured = measureSlotForPaint({ collector, slot });
   const { x, y, color } = props;
   return (

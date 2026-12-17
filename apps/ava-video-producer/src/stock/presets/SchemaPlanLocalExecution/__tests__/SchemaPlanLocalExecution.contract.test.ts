@@ -197,11 +197,15 @@ test("exchange cards retain complete wrapped text and avoid other cards, caption
 
 const REVIEW_PRESET = "schema-plan-local-execution";
 
-function _getPaintFitProbe(
-  request: StockRequest,
-  themeId: string,
-  patch: VideoThemePatch,
-) {
+function _getPaintFitProbe({
+  request,
+  themeId,
+  patch,
+}: Readonly<{
+  request: StockRequest;
+  themeId: string;
+  patch: VideoThemePatch;
+}>) {
   const theme = VideoThemeSnapshots.fromLibrary({
     library: BUILT_IN_VIDEO_THEMES,
     themeId,
@@ -222,13 +226,13 @@ test("paint-measured local results fit within the device panel", () => {
   input.request.question = category;
   input.showRows = false;
   const request = { preset: REVIEW_PRESET, schemaVersion: 1, input } as const;
-  const { report, source } = _getPaintFitProbe(
+  const { report, source } = _getPaintFitProbe({
     request,
-    "figtree-studio",
-    createGraphicTextPatch({
+    themeId: "figtree-studio",
+    patch: createGraphicTextPatch({
       data: { letterSpacing: 1.25 },
     }),
-  );
+  });
   assert.ok(
     report.issues.some((issue) => {
       return (
@@ -246,7 +250,11 @@ test("paint-measured local results fit within the device panel", () => {
 
 test("paint-measured local and outbound column labels retain both layouts", () => {
   const request = { preset: REVIEW_PRESET, schemaVersion: 1 } as const;
-  const { report, source } = _getPaintFitProbe(request, "figtree-studio", {});
+  const { report, source } = _getPaintFitProbe({
+    request,
+    themeId: "figtree-studio",
+    patch: {},
+  });
   assert.equal(report.ok, true);
   const atHold = getRenderedTextFitReport({
     request,

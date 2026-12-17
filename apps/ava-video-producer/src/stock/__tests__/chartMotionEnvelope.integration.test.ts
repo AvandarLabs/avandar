@@ -40,7 +40,10 @@ function _overshoot() {
     }),
   );
 }
-function _bounds(texts: readonly string[], slot: SingleLineTextSlot) {
+function _bounds({
+  texts,
+  slot,
+}: Readonly<{ texts: readonly string[]; slot: SingleLineTextSlot }>) {
   const style = getTextStyleFromTypeStyle({
     role: slot.role,
     sizePx: slot.fontSize,
@@ -98,7 +101,10 @@ test("signed bounded DP matches exhaustive formatted intervals including locale 
         }),
         buildChartCounterText(-0, input.unit, grouped),
       ];
-      assert.deepEqual(_bounds(witnesses, slot), _bounds(expected, slot));
+      assert.deepEqual(
+        _bounds({ texts: witnesses, slot }),
+        _bounds({ texts: expected, slot }),
+      );
     });
   });
   const slot = { ...original, text: "0", width: 624 };

@@ -29,13 +29,6 @@ export type SettledFontReadiness = {
   state: FontReadinessState;
 };
 
-type LoadHostFontsOptions = {
-  documentHost: DocumentFontHost;
-  assets: readonly FontAssetDependency[];
-  config: Readonly<FontHostConfig>;
-  shouldWaitProduct: boolean;
-};
-
 type AcquireRemotionFontHandleOptions = {
   documentHost: DocumentFontHost | undefined;
   mode: FontHostMode;
@@ -75,7 +68,12 @@ export function isHostFontReadinessCached(
 
 /** Loads video font assets and optional product CSS fonts in parallel. */
 export function loadHostFonts(
-  options: Readonly<LoadHostFontsOptions>,
+  options: Readonly<{
+    documentHost: DocumentFontHost;
+    assets: readonly FontAssetDependency[];
+    config: Readonly<FontHostConfig>;
+    shouldWaitProduct: boolean;
+  }>,
 ): Promise<void> {
   const { documentHost, assets, config, shouldWaitProduct } = options;
   const videoFonts = ensureFontAssets({

@@ -41,11 +41,15 @@ function _request(value: string, disclosure: "retain" | "share") {
   };
 }
 
-function _draw(
-  request: ReturnType<typeof _request>,
-  theme: ReturnType<typeof _theme>,
-  frame: number,
-) {
+function _draw({
+  request,
+  theme,
+  frame,
+}: Readonly<{
+  request: ReturnType<typeof _request>;
+  theme: ReturnType<typeof _theme>;
+  frame: number;
+}>) {
   return drawStock(
     request,
     VideoThemeSnapshots.toSource({ snapshot: theme, overrideIds: [] }),
@@ -61,7 +65,10 @@ test("Disclosure Aperture keeps Classic wrapped admission and checks curated row
     getStockRequestTextFitReport({ request, theme: classic }).ok,
     true,
   );
-  assert.match(_draw(request, classic, 110), /data-original-field="probe"/u);
+  assert.match(
+    _draw({ request, theme: classic, frame: 110 }),
+    /data-original-field="probe"/u,
+  );
   ["figtree-studio", "inter-studio"].forEach((themeId) => {
     const theme = _theme(themeId, patch);
     const report = getStockRequestTextFitReport({ request, theme });
@@ -72,7 +79,7 @@ test("Disclosure Aperture keeps Classic wrapped admission and checks curated row
     });
     assert.deepEqual(issue?.fieldPath, ["input", "fields", 0, "value"]);
     assert.throws(() => {
-      return _draw(request, theme, 110);
+      return _draw({ request, theme, frame: 110 });
     }, /fields\.0\.value: height-overflow/u);
   });
 });
@@ -94,7 +101,7 @@ test("Disclosure Aperture rejects a curated copy with uncertified travel between
   );
   frames.forEach((frame) => {
     return assert.match(
-      _draw(request, classic, frame),
+      _draw({ request, theme: classic, frame }),
       /data-outbound-copy="probe"/u,
     );
   });
@@ -112,7 +119,7 @@ test("Disclosure Aperture rejects a curated copy with uncertified travel between
     });
     frames.forEach((frame) => {
       return assert.throws(() => {
-        return _draw(request, theme, frame);
+        return _draw({ request, theme, frame });
       }, /copies\.0\.label: unsupported-geometry \(field fields\.0\.label\)/u);
     });
   });

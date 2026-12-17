@@ -20,10 +20,13 @@ type Props = {
   scales: ReturnType<typeof GraphicThemeHooks.useGraphicShapeScales>;
 };
 
-function _getHeaderFits(
-  container: ReturnType<typeof getReleasePage>["container"],
-  unsupportedGeometry: "rough-pill" | undefined,
-): Parameters<typeof LabelSlots>[0]["fits"] {
+function _getHeaderFits({
+  container,
+  unsupportedGeometry,
+}: Readonly<{
+  container: ReturnType<typeof getReleasePage>["container"];
+  unsupportedGeometry: "rough-pill" | undefined;
+}>): Parameters<typeof LabelSlots>[0]["fits"] {
   return [
     {
       slotId: "artifact.label",
@@ -57,7 +60,7 @@ export function ReleaseArtifactSurface(options: Readonly<Props>): ReactNode {
         fill={options.tokens.color.surface}
       />
       <LabelSlots
-        fits={_getHeaderFits(container, unsupportedGeometry)}
+        fits={_getHeaderFits({ container, unsupportedGeometry })}
         labels={[
           [
             options.input.artifact.label,

@@ -11,7 +11,11 @@ type Props = {
   progress: number;
 };
 
-function _getMissingFit(index: number, y: number, radius: number) {
+function _getMissingFit({
+  index,
+  y,
+  radius,
+}: Readonly<{ index: number; y: number; radius: number }>) {
   return {
     slotId: `leftRows.${index}.missing`,
     fieldPath: ["labels", "missing"],
@@ -45,7 +49,7 @@ export function JoinMissingPartner(props: Readonly<Props>): ReactNode {
         strokeDasharray={tokens.dash.placeholder.join(" ")}
       />
       <FitText
-        fit={_getMissingFit(index, y, radius)}
+        fit={_getMissingFit({ index, y, radius })}
         text={label}
         x={492}
         y={y + 34}

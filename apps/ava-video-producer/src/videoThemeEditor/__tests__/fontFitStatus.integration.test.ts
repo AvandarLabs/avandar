@@ -48,10 +48,13 @@ const COVERAGE_ISSUE: FilmTextFitIssue = {
   codePoint: 0x1f680,
 };
 
-function _makeReadyAcknowledgement(
-  revision: Readonly<DraftRevisionIdentity>,
-  overrides: Readonly<Partial<ReceivedThemeAcknowledgement>> = {},
-): ReceivedThemeAcknowledgement {
+function _makeReadyAcknowledgement({
+  revision,
+  overrides = {},
+}: Readonly<{
+  revision: Readonly<DraftRevisionIdentity>;
+  overrides?: Readonly<Partial<ReceivedThemeAcknowledgement>>;
+}>): ReceivedThemeAcknowledgement {
   return {
     requestKey: revision.requestKey,
     hash: revision.themeHash,
@@ -73,7 +76,7 @@ test("late success from draft A does not hide draft B overflow diagnostic", () =
   });
   const afterLateA = mergeCompositionAcknowledgement({
     current: failedB,
-    acknowledgement: _makeReadyAcknowledgement(REV_A),
+    acknowledgement: _makeReadyAcknowledgement({ revision: REV_A }),
   });
   const state = makeCompositionThemeStateFromReplies({
     isScene: false,
@@ -108,7 +111,7 @@ test("late success from draft A labels previous frame stale and blocks download"
   });
   const afterLateA = mergeCompositionAcknowledgement({
     current: failedB,
-    acknowledgement: _makeReadyAcknowledgement(REV_A),
+    acknowledgement: _makeReadyAcknowledgement({ revision: REV_A }),
   });
   const state = makeCompositionThemeStateFromReplies({
     isScene: false,
@@ -140,10 +143,22 @@ test("download stays disabled until request key, hash, fit, and fonts all match"
     paths: [],
   };
   const incompleteReplies = [
-    _makeReadyAcknowledgement(REV_B_FIXED, { requestKey: "film:stale:0" }),
-    _makeReadyAcknowledgement(REV_B_FIXED, { hash: "wrongHash" }),
-    _makeReadyAcknowledgement(REV_B_FIXED, { fitOk: false }),
-    _makeReadyAcknowledgement(REV_B_FIXED, { fontsReady: false }),
+    _makeReadyAcknowledgement({
+      revision: REV_B_FIXED,
+      overrides: { requestKey: "film:stale:0" },
+    }),
+    _makeReadyAcknowledgement({
+      revision: REV_B_FIXED,
+      overrides: { hash: "wrongHash" },
+    }),
+    _makeReadyAcknowledgement({
+      revision: REV_B_FIXED,
+      overrides: { fitOk: false },
+    }),
+    _makeReadyAcknowledgement({
+      revision: REV_B_FIXED,
+      overrides: { fontsReady: false },
+    }),
   ];
   incompleteReplies.forEach((acknowledgement) => {
     const replies = mergeCompositionAcknowledgement({
@@ -163,7 +178,7 @@ test("download stays disabled until request key, hash, fit, and fonts all match"
   });
   const readyReplies = mergeCompositionAcknowledgement({
     current: base,
-    acknowledgement: _makeReadyAcknowledgement(REV_B_FIXED),
+    acknowledgement: _makeReadyAcknowledgement({ revision: REV_B_FIXED }),
   });
   const readyState = makeCompositionThemeStateFromReplies({
     isScene: false,

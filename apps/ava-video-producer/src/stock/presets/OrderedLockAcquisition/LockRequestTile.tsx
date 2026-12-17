@@ -26,11 +26,15 @@ function _createTileContainer(x: number, y: number, radius: number) {
   return { left: x, top: y, width: 200, height: 94, radius, stroke: 0.5 };
 }
 
-function _getTileLabelFit(
-  prefix: string,
-  canonicalIndex: number,
-  container: ReturnType<typeof _createTileContainer>,
-) {
+function _getTileLabelFit({
+  prefix,
+  canonicalIndex,
+  container,
+}: Readonly<{
+  prefix: string;
+  canonicalIndex: number;
+  container: ReturnType<typeof _createTileContainer>;
+}>) {
   return {
     slotId: `${prefix}.label`,
     fieldPath: ["resources", canonicalIndex, "label"],
@@ -61,7 +65,7 @@ export function LockRequestTile(props: Readonly<Props>): ReactNode {
         stroke={sorting === 1 ? accent : tokens.color.line}
       />
       <LabelSlots
-        fits={[_getTileLabelFit(prefix, canonicalIndex, container)]}
+        fits={[_getTileLabelFit({ prefix, canonicalIndex, container })]}
         labels={[[resource.label, x + 12, y + 20 + arc, 176, 14, 3]]}
       />
       <LockLiteral

@@ -11,15 +11,13 @@ type Props = Pick<
 > &
   Pick<NodeRingsData, "nodeRadius" | "node">;
 
-type FitOptions = {
-  fit: Props["fit"];
-  roleName: "label" | "detail";
-};
-
 function _getFit({
   fit,
   roleName,
-}: Readonly<FitOptions>): TextFitHint | undefined {
+}: Readonly<{
+  fit: Props["fit"];
+  roleName: "label" | "detail";
+}>): TextFitHint | undefined {
   return fit
     ? {
         slotId: `${fit.slotIdPrefix}.${roleName}`,

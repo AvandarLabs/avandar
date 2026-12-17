@@ -24,10 +24,10 @@ type Props = {
   >[number]["ordinal"];
 };
 
-function _getOrdinalFit(
-  options: Readonly<Props>,
-  hasTab: boolean,
-): TextFitHint {
+function _getOrdinalFit({
+  options,
+  hasTab,
+}: Readonly<{ options: Readonly<Props>; hasTab: boolean }>): TextFitHint {
   const index = options.ordinal - 1;
   const rect = getReleaseIssueTabRect(options.artifactX, options.y);
   const sketch = hasTab
@@ -66,7 +66,7 @@ export function ReleaseIssueOrdinal(options: Readonly<Props>): ReactNode {
                 options.scales.stroke(options.tokens.stroke.default) / 2,
             }
       }
-      fit={_getOrdinalFit(options, hasTab)}
+      fit={_getOrdinalFit({ options, hasTab })}
     >
       <text
         x={options.artifactX + 5}

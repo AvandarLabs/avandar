@@ -18,12 +18,15 @@ type Props = {
   labelSize: number;
 };
 
-function _getLegendSlot(
-  props: Readonly<Props>,
+function _getLegendSlot({
+  props,
+  role,
+}: Readonly<{
+  props: Readonly<Props>;
   role: ReturnType<
     typeof GraphicThemeHooks.useGraphicTokens
-  >["text"]["graphic"]["data"],
-) {
+  >["text"]["graphic"]["data"];
+}>) {
   const { states, isNormalized, slotId, labelSize, ...position } = props;
   const active = states[isNormalized ? 1 : 0];
   const alternate = states[isNormalized ? 0 : 1];
@@ -59,7 +62,7 @@ function _getLegendSlot(
 export function PopulationLegendValue(props: Readonly<Props>): ReactNode {
   const role = GraphicThemeHooks.useGraphicTokens().text.graphic.data;
   const collector = useTextFitCollector();
-  const slot = _getLegendSlot(props, role);
+  const slot = _getLegendSlot({ props, role });
   const fitted = measureSlotForPaint({ collector, slot });
   return <PaintedFitText fitted={fitted} />;
 }

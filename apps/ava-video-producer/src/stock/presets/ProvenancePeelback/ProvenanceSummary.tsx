@@ -12,10 +12,13 @@ type Props = {
   frame: number;
   accent: string;
 };
-function _getSummaryOrigin(
-  frame: number,
-  motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>,
-) {
+function _getSummaryOrigin({
+  frame,
+  motion,
+}: Readonly<{
+  frame: number;
+  motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>;
+}>) {
   const peeling = motion.ramp(
     frame,
     40,
@@ -37,7 +40,7 @@ export function ProvenanceSummary({
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const motion = GraphicThemeHooks.useGraphicMotion();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
-  const origin = _getSummaryOrigin(frame, motion);
+  const origin = _getSummaryOrigin({ frame, motion });
   const card = { x: 0, y: 0, width: 400, height: 250, rx: scales.corner(3) };
   const inset = card.rx + 0.5;
   const bounds = getLocalCopyBoundsWithinCanvas(

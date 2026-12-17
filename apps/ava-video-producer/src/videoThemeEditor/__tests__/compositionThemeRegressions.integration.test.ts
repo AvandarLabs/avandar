@@ -24,14 +24,12 @@ const TRIGGER_CAPTIONS_ON = JSON.stringify([
   0,
 ]);
 
-type AcknowledgedRepliesOptions = {
-  id: string;
-  requestKey: string;
-  themeHash: string;
-};
-
 function _makeAcknowledgedReplies(
-  options: Readonly<AcknowledgedRepliesOptions>,
+  options: Readonly<{
+    id: string;
+    requestKey: string;
+    themeHash: string;
+  }>,
 ): PlayerReplies {
   const { id, requestKey, themeHash } = options;
   const initial: PlayerReplies = {

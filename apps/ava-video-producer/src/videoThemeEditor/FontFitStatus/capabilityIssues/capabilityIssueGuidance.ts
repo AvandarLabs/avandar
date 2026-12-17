@@ -266,14 +266,16 @@ function _collectRolePathsFromIssues(
   ];
 }
 
+type VerifyCapabilityCandidatesOptions = {
+  library: VideoThemeLibrary;
+  themeId: string;
+  draft: ThemeDraft;
+  candidates: readonly ProposedFixCandidate[];
+  maxFixes: number;
+};
+
 function _verifyCapabilityCandidates(
-  options: Readonly<{
-    library: VideoThemeLibrary;
-    themeId: string;
-    draft: ThemeDraft;
-    candidates: readonly ProposedFixCandidate[];
-    maxFixes: number;
-  }>,
+  options: Readonly<VerifyCapabilityCandidatesOptions>,
 ): ProposedFitFix[] {
   const { library, themeId, draft, candidates, maxFixes } = options;
   const seen = new Set<string>([JSON.stringify(draft)]);
@@ -296,20 +298,22 @@ function _verifyCapabilityCandidates(
     });
 }
 
+type CreateProposedCapabilityFixesFromIssuesOptions = {
+  library: VideoThemeLibrary;
+  themeId: string;
+  draft: ThemeDraft;
+  scope: ThemeEditScope;
+  issues: readonly VideoThemeIssue[];
+  maxFixes?: number;
+};
+
 /**
  * Generates up to 3 verified one-click fixes for active theme capability
  * errors (such as picking a stage-only font on a graphic role or an
  * unsupported curated weight).
  */
 export function createProposedCapabilityFixesFromIssues(
-  options: Readonly<{
-    library: VideoThemeLibrary;
-    themeId: string;
-    draft: ThemeDraft;
-    scope: ThemeEditScope;
-    issues: readonly VideoThemeIssue[];
-    maxFixes?: number;
-  }>,
+  options: Readonly<CreateProposedCapabilityFixesFromIssuesOptions>,
 ): ProposedFitFix[] {
   const { library, themeId, draft, scope, issues, maxFixes = 3 } = options;
   if (issues.length === 0 || maxFixes <= 0) {

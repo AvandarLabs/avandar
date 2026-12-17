@@ -28,11 +28,15 @@ function _buildZoneLabels({
   ];
 }
 
-function _getZoneFits(
-  groupingIndex: number,
-  zoneIndex: number,
-  keyCenter: { cx: number; cy: number },
-): NonNullable<ComponentProps<typeof LabelSlots>["fits"]> {
+function _getZoneFits({
+  groupingIndex,
+  zoneIndex,
+  keyCenter,
+}: Readonly<{
+  groupingIndex: number;
+  zoneIndex: number;
+  keyCenter: { cx: number; cy: number };
+}>): NonNullable<ComponentProps<typeof LabelSlots>["fits"]> {
   const prefix = `groupings.${groupingIndex}.zones.${zoneIndex}`;
   const zonePath = ["groupings", groupingIndex, "zones", zoneIndex];
   return [
@@ -89,7 +93,11 @@ export function GroupingZone({
       />
       <LabelSlots
         labels={_buildZoneLabels({ zone, cell })}
-        fits={_getZoneFits(groupingIndex, zone.zoneIndex, keyCenter)}
+        fits={_getZoneFits({
+          groupingIndex,
+          zoneIndex: zone.zoneIndex,
+          keyCenter,
+        })}
       />
     </g>
   );

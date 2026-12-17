@@ -177,16 +177,18 @@ export function makeStoryboardPlanFixture(
   };
 }
 
+type ContinuityCueBase = {
+  id: string;
+  shotId: string;
+  beatId: string;
+  startFrame: number;
+  endFrame: number;
+};
+
 /** Loads the continuity explainer storyboard fixture and its first beat cue. */
 export function loadContinuityStoryboardFixture(): {
   rawPlan: Record<string, unknown>;
-  cueBase: {
-    id: string;
-    shotId: string;
-    beatId: string;
-    startFrame: number;
-    endFrame: number;
-  };
+  cueBase: ContinuityCueBase;
 } {
   const rawPlan = JSON.parse(
     fs.readFileSync(

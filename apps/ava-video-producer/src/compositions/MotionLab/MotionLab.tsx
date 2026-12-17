@@ -23,10 +23,13 @@ const POINTER = [
   { at: 180, x: 1260, y: 861 },
   { at: MOTION_LAB_LEN, x: 1260, y: 861 },
 ];
-function _getMotionLabVisibility(
-  frame: number,
-  motion: ReturnType<typeof useVideoMotion>,
-): number {
+function _getMotionLabVisibility({
+  frame,
+  motion,
+}: Readonly<{
+  frame: number;
+  motion: ReturnType<typeof useVideoMotion>;
+}>): number {
   const easing = motion.entrance.easing;
   const { appIn, appOut } = MotionLabShared.FRAMES;
   return Math.min(
@@ -53,7 +56,7 @@ export function MotionLab(): ReactNode {
     <AbsoluteFill style={{ background: scene.ground }}>
       <AbsoluteFill
         style={{
-          opacity: _getMotionLabVisibility(frame, motion),
+          opacity: _getMotionLabVisibility({ frame, motion }),
           background: scene.background,
           ...bodyStyle,
           color: scene.foreground,

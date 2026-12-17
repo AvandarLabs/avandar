@@ -11,10 +11,13 @@ type Props = {
   selectedQuantity: number;
   totalQuantity: number;
 };
-function _getCaptionSlots(
-  input: Readonly<Input>,
-  tokens: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>,
-): GisCaptionSlot[] {
+function _getCaptionSlots({
+  input,
+  tokens,
+}: Readonly<{
+  input: Readonly<Input>;
+  tokens: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>;
+}>): GisCaptionSlot[] {
   const operationField =
     input.operation === "intersection" ? "intersection" : "difference";
   return [
@@ -65,7 +68,7 @@ export function GisLabels({
   totalQuantity,
 }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
-  const slots = _getCaptionSlots(input, tokens);
+  const slots = _getCaptionSlots({ input, tokens });
   return (
     <g>
       <GisCaptionSlots slots={slots} />

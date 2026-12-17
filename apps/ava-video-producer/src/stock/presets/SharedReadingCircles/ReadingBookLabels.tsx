@@ -11,7 +11,10 @@ type Props = {
   accent: string;
   tableX: number;
 };
-function _getLabelPlacement(input: Input, groupIndex: number) {
+function _getLabelPlacement({
+  input,
+  groupIndex,
+}: Readonly<{ input: Input; groupIndex: number }>) {
   const group = input.readingGroups[groupIndex];
   const bookIndex = input.books.findIndex(propEq("id", group.bookId));
   const lastBookIndex = input.books.length - 1;
@@ -30,7 +33,10 @@ export function ReadingBookLabels({
   accent,
   tableX,
 }: Readonly<Props>): ReactNode {
-  const { book, bookIndex, captionX } = _getLabelPlacement(input, groupIndex);
+  const { book, bookIndex, captionX } = _getLabelPlacement({
+    input,
+    groupIndex,
+  });
   return (
     <>
       <ReadingGroupCount {...{ input, groupIndex, frame, tableX }} />

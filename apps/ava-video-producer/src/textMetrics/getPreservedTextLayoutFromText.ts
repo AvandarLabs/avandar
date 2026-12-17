@@ -21,20 +21,27 @@ type Options = Readonly<{
   constraints: Readonly<TextLayoutConstraints>;
 }>;
 
-function _getWidth(
-  segments: readonly TextSegment[],
-  { text, style }: Options,
-): Result<number> {
+function _getWidth({
+  segments,
+  options,
+}: Readonly<{
+  segments: readonly TextSegment[];
+  options: Options;
+}>): Result<number> {
+  const { text, style } = options;
   const run = getTextRunFromSegments({ text, style, segments });
   return run.ok ? { ok: true, value: run.value.bounds.width } : run;
 }
 
-function _getLine(segments: readonly TextSegment[], options: Options) {
+function _getLine({
+  segments,
+  options,
+}: Readonly<{ segments: readonly TextSegment[]; options: Options }>) {
   const run = getTextRunFromSegments({ ...options, segments });
   const end = segments.reduce((last, { text }, index) => {
     return /^\s+$/u.test(text) ? last : index;
   }, -1);
-  const trimmed = _getWidth(segments.slice(0, end + 1), options);
+  const trimmed = _getWidth({ segments: segments.slice(0, end + 1), options });
   if (!run.ok) {
     return run;
   }
@@ -78,10 +85,11 @@ function _getCountIssues(segments: readonly TextSegment[]): TextIssue[] {
     : [];
 }
 
-function _getCheckedLayout(
-  layout: TextLayout,
-  { style, constraints }: Options,
-): Result<TextLayout> {
+function _getCheckedLayout({
+  layout,
+  options,
+}: Readonly<{ layout: TextLayout; options: Options }>): Result<TextLayout> {
+  const { style, constraints } = options;
   // Trailing whitespace does not spend this wrapping budget. The complete
   // anchored advance still participates in the caller's authored paint bounds.
   const issues = getIssuesFromTextLayout({ layout, style, constraints }).filter(
@@ -104,22 +112,22 @@ export function getPreservedTextLayoutFromText(
     tokens: getPreservedTokensFromSegments(segments),
     width: constraints.width,
     measure: (parts) => {
-      return _getWidth(parts, options);
+      return _getWidth({ segments: parts, options });
     },
   });
   if (!wrapped.ok) {
     return wrapped;
   }
   const measured = (text ? wrapped.value : []).map((parts) => {
-    return _getLine(parts, options);
+    return _getLine({ segments: parts, options });
   });
   const issues = measured.flatMap((line) => {
     return line.ok ? [] : line.issues;
   });
   return issues.length
     ? { ok: false, issues }
-    : _getCheckedLayout(
-        getTextLayoutFromLines({
+    : _getCheckedLayout({
+        layout: getTextLayoutFromLines({
           text,
           style,
           fixedBaselines: true,
@@ -128,5 +136,5 @@ export function getPreservedTextLayoutFromText(
           }),
         }),
         options,
-      );
+      });
 }

@@ -33,10 +33,13 @@ function _hasInvalidEnvelopeTexts(slot: TextSlot): boolean {
   );
 }
 
-function _getWitness(
-  slot: TextSlot,
-  style: Readonly<TextStyle>,
-): Result<TextLayout> {
+function _getWitness({
+  slot,
+  style,
+}: Readonly<{
+  slot: TextSlot;
+  style: Readonly<TextStyle>;
+}>): Result<TextLayout> {
   if (slot.policy === "single-line") {
     return getSingleLineTextLayout(slot, style);
   }
@@ -58,10 +61,13 @@ function _getWitness(
   return issues.length ? { ok: false, issues } : measured;
 }
 
-function _buildCheckedEnvelope(
-  slot: TextSlot,
-  layouts: readonly TextLayout[],
-): Result<Envelope> {
+function _buildCheckedEnvelope({
+  slot,
+  layouts,
+}: Readonly<{
+  slot: TextSlot;
+  layouts: readonly TextLayout[];
+}>): Result<Envelope> {
   const bounds = getUnionFromBounds(layouts.map(prop("bounds")))!;
   const inkBounds =
     getUnionFromBounds(layouts.map(prop("inkBounds")).filter(isDefined)) ??
@@ -115,7 +121,10 @@ export function getSingleLineTextEnvelope(
     };
   }
   const results = slot.envelopeTexts.map((text) => {
-    return _getWitness({ ...slot, text, envelopeTexts: undefined }, style);
+    return _getWitness({
+      slot: { ...slot, text, envelopeTexts: undefined },
+      style,
+    });
   });
   const issues = results.flatMap((result) => {
     return result.ok ? [] : result.issues;
@@ -129,5 +138,5 @@ export function getSingleLineTextEnvelope(
       return result.ok ? [result.value] : [];
     }),
   ];
-  return _buildCheckedEnvelope(slot, layouts);
+  return _buildCheckedEnvelope({ slot, layouts });
 }

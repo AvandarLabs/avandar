@@ -2,20 +2,18 @@ import { getTextStyleFromTypeStyle } from "../../textMetrics/theme/getTextStyleF
 import type { TextStyle } from "../../textMetrics/textMetrics.types";
 import type { ResolvedTypeStyle } from "../../videoTheme/videoTheme.types";
 
-type GenericStageStyleOptions = {
-  role: Readonly<ResolvedTypeStyle> | undefined;
-  sizePx: number;
-  defaultLineHeight: number;
-  fixedTrackingPx?: number;
-};
-
 /** Converts a stage role to a curated `TextStyle`, or undefined for Classic. */
 export function getGenericStageStyleFromRole({
   role,
   sizePx,
   defaultLineHeight,
   fixedTrackingPx,
-}: Readonly<GenericStageStyleOptions>): TextStyle | undefined {
+}: Readonly<{
+  role: Readonly<ResolvedTypeStyle> | undefined;
+  sizePx: number;
+  defaultLineHeight: number;
+  fixedTrackingPx?: number;
+}>): TextStyle | undefined {
   if (!role) {
     return undefined;
   }

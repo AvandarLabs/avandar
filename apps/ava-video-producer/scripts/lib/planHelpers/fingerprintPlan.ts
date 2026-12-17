@@ -26,12 +26,6 @@ import type {
 } from "./planHelpers.types";
 import type { Dirent } from "node:fs";
 
-type HashPlanAssetsOptions = {
-  root: string;
-  plan: Readonly<Storyboard>;
-  assetRoot: string;
-};
-
 /** Renderer, gate, and lockfile paths a render depends on beyond `src/`. */
 const RENDER_SUPPORT_FILES = [
   "remotion.config.ts",
@@ -124,7 +118,11 @@ async function _hashPlanAssets({
   root,
   plan,
   assetRoot,
-}: Readonly<HashPlanAssetsOptions>): Promise<PlanFingerprint["assets"]> {
+}: Readonly<{
+  root: string;
+  plan: Readonly<Storyboard>;
+  assetRoot: string;
+}>): Promise<PlanFingerprint["assets"]> {
   const [mediaAssets, fontAssets] = await Promise.all([
     promiseMapSequential(
       getAssetReferencesFromPlan(plan).sort(),

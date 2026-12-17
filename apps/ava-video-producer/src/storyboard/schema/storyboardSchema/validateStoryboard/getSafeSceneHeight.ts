@@ -2,16 +2,14 @@ import { CaptionLayout } from "../../../../scenes/layout/CaptionLayout";
 import type { ResolvedVideoTheme } from "../../../../videoTheme/videoTheme.types";
 import type { StoryboardPlan } from "./storyboardValidation.types";
 
-type SafeSceneHeightOptions = {
-  plan: Readonly<StoryboardPlan>;
-  theme?: Readonly<ResolvedVideoTheme>;
-};
-
 /** Computes plan-level safe scene height after reserving the caption band. */
 export function getSafeSceneHeight({
   plan,
   theme,
-}: Readonly<SafeSceneHeightOptions>): number | undefined {
+}: Readonly<{
+  plan: Readonly<StoryboardPlan>;
+  theme?: Readonly<ResolvedVideoTheme>;
+}>): number | undefined {
   if (!plan.captions) {
     return plan.height;
   }

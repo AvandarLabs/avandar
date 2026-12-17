@@ -10,7 +10,10 @@ import type { ReactNode } from "react";
 type Props = { x: number; y: number; index: number; strokeWidth: number };
 const ROOF_SLOPE_LENGTH = Math.hypot(18, 17);
 
-function _getHouseInterior(slot: WrappedTextSlot, point: Readonly<Props>) {
+function _getHouseInterior({
+  slot,
+  point,
+}: Readonly<{ slot: WrappedTextSlot; point: Readonly<Props> }>) {
   const stroke = point.strokeWidth / 2;
   const top = getStockTextPaint(slot)?.yMin ?? slot.y;
   const apex = point.y - 20 + (stroke * ROOF_SLOPE_LENGTH) / 18;
@@ -44,7 +47,7 @@ export function HouseholdOrdinal(props: Readonly<Props>): ReactNode {
       fieldPath: ["households", index, "id"],
     },
   });
-  const availableBounds = _getHouseInterior(slot, props);
+  const availableBounds = _getHouseInterior({ slot, point: props });
   const fitted = measureSlotForPaint({
     collector,
     slot: { ...slot, availableBounds },

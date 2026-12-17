@@ -22,10 +22,13 @@ type ClassicOverflowOptions = {
   availableWidth: number;
 };
 
-function _getClassicRequirements(
-  slot: WrappedTextSlot,
-  reason: TextIssue["reason"],
-): Partial<TextIssue> {
+function _getClassicRequirements({
+  slot,
+  reason,
+}: Readonly<{
+  slot: WrappedTextSlot;
+  reason: TextIssue["reason"];
+}>): Partial<TextIssue> {
   if (reason === "line-overflow") {
     const lines = ClassicTextMetrics.wrapStockTextWithoutLineLimit(slot);
     return {
@@ -77,7 +80,7 @@ export function getClassicStockTextFailure(
     issues: [
       getTextSlotIssue(
         slot,
-        { reason, ..._getClassicRequirements(slot, reason) },
+        { reason, ..._getClassicRequirements({ slot, reason }) },
         message,
       ),
     ],
@@ -114,10 +117,13 @@ function _getPreservedLines(slot: WrappedTextSlot): readonly string[] {
   });
 }
 
-function _getPreservedLayout(
-  slot: WrappedTextSlot,
-  style: Readonly<ClassicThemeTextStyle>,
-): StockTextLayoutResult {
+function _getPreservedLayout({
+  slot,
+  style,
+}: Readonly<{
+  slot: WrappedTextSlot;
+  style: Readonly<ClassicThemeTextStyle>;
+}>): StockTextLayoutResult {
   const lines = _getPreservedLines(slot);
   return {
     ok: true,
@@ -173,12 +179,17 @@ function _getClassicOverflowIssues(
   return issues.filter(isDefined);
 }
 
-function _getLayout(
-  slot: TextSlot,
-  style: Readonly<ClassicThemeTextStyle>,
-  lines: readonly string[],
-  width: number,
-): StockTextLayoutResult {
+function _getLayout({
+  slot,
+  style,
+  lines,
+  width,
+}: Readonly<{
+  slot: TextSlot;
+  style: Readonly<ClassicThemeTextStyle>;
+  lines: readonly string[];
+  width: number;
+}>): StockTextLayoutResult {
   const height = lines.length * style.lineHeight;
   const availableWidth =
     slot.policy === "single-line"
@@ -213,7 +224,7 @@ export function getClassicStockTextLayout(
   style: Readonly<ClassicThemeTextStyle>,
 ): StockTextLayoutResult {
   if (slot.policy !== "single-line" && slot.preserveTokens) {
-    return _getPreservedLayout(slot, style);
+    return _getPreservedLayout({ slot, style });
   }
   if (slot.policy !== "single-line") {
     try {
@@ -227,7 +238,7 @@ export function getClassicStockTextLayout(
           });
         }),
       );
-      return _getLayout(slot, style, lines, width);
+      return _getLayout({ slot, style, lines, width });
     } catch (error) {
       return getClassicStockTextFailure(slot, error);
     }
@@ -244,5 +255,10 @@ export function getClassicStockTextLayout(
     fontSize: slot.classicReference?.fontSize ?? slot.fontSize,
     mono: (slot.classicReference?.fontId ?? slot.role.fontId) === "courier",
   });
-  return _getLayout(slot, style, displayText ? [displayText] : [], width);
+  return _getLayout({
+    slot,
+    style,
+    lines: displayText ? [displayText] : [],
+    width,
+  });
 }

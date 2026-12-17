@@ -26,22 +26,13 @@ type MotionSelection = {
   clearExampleContent: () => void;
 };
 
-type ExampleContentOptions = {
-  preset: Preset;
-  fixtureId: string;
-};
-
-type OpenExampleOptions = {
-  presetId: string;
-  fixtureId: string;
-  setNotice: Options["setNotice"];
-  setSelection: Dispatch<SetStateAction<Selection>>;
-};
-
 function _getExampleContent({
   preset,
   fixtureId,
-}: Readonly<ExampleContentOptions>): ContentDraft | undefined {
+}: Readonly<{
+  preset: Preset;
+  fixtureId: string;
+}>): ContentDraft | undefined {
   const initial = ContentDraftModule.fromPreset(preset.id);
   if (fixtureId === "default") {
     return initial;
@@ -85,7 +76,12 @@ function _openExample({
   fixtureId,
   setNotice,
   setSelection,
-}: Readonly<OpenExampleOptions>): void {
+}: Readonly<{
+  presetId: string;
+  fixtureId: string;
+  setNotice: Options["setNotice"];
+  setSelection: Dispatch<SetStateAction<Selection>>;
+}>): void {
   const preset = findMotionPreset(presetId);
   const exampleContent = preset && _getExampleContent({ preset, fixtureId });
   if (preset && exampleContent) {

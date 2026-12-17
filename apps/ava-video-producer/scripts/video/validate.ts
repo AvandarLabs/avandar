@@ -14,13 +14,6 @@ import {
 import type { FilmTextFitReport } from "../../src/showcase/textFit/filmTextFit.types";
 import type { Storyboard } from "../../src/storyboard/schema/schema";
 
-type ValidatePlanOptions = {
-  plan: Storyboard;
-  workspace: string;
-  theme?: VideoThemeSnapshot;
-  showCaptions?: boolean;
-};
-
 /**
  * Preflights themed text fit, enforces non-text storyboard semantics in the
  * same scoped theme, and checks that assets exist and media timing fits cues.
@@ -31,7 +24,12 @@ export async function validate({
   workspace,
   theme,
   showCaptions,
-}: Readonly<ValidatePlanOptions>): Promise<FilmTextFitReport> {
+}: Readonly<{
+  plan: Storyboard;
+  workspace: string;
+  theme?: VideoThemeSnapshot;
+  showCaptions?: boolean;
+}>): Promise<FilmTextFitReport> {
   const report = assertTextFitReport(
     getStoryboardTextFitReport({
       frameCoverage: "all",

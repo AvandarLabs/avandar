@@ -1,11 +1,5 @@
 import type { getSeedSceneFromFrame } from "../getSeedSceneFromFrame";
 
-/** Values needed to derive this visual's layout and appearance. */
-type Options = {
-  scene: ReturnType<typeof getSeedSceneFromFrame>;
-  frame: number;
-};
-
 /** Layout and appearance values returned for the current frame. */
 type Presentation = {
   values: number[];
@@ -19,7 +13,10 @@ type Presentation = {
 export function getSeedBalanceCaptionsLayout({
   scene,
   frame,
-}: Readonly<Options>): Presentation {
+}: Readonly<{
+  scene: ReturnType<typeof getSeedSceneFromFrame>;
+  frame: number;
+}>): Presentation {
   const values = [
     frame < 12 ? scene.harvest : scene.current,
     frame < 12

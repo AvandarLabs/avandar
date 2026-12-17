@@ -17,10 +17,12 @@ type Props = Pick<
   container?: TextFitContainer;
 };
 
-function _toCanvasContainer(
-  container: Props["container"],
-  offset: Props["canvasOffset"],
-): TextFitContainer | undefined {
+function _toCanvasContainer({
+  container,
+  offset,
+}: Readonly<{ container: Props["container"]; offset: Props["canvasOffset"] }>):
+  | TextFitContainer
+  | undefined {
   return (
     container && {
       ...container,
@@ -53,7 +55,7 @@ export function ReturningLearnerWorktableFitText({
     hint: {
       slotId,
       fieldPath,
-      container: _toCanvasContainer(container, canvasOffset),
+      container: _toCanvasContainer({ container, offset: canvasOffset }),
     },
   });
   const fitted = measureSlotForPaint({ collector, slot });

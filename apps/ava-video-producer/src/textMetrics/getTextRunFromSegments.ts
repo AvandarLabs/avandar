@@ -22,10 +22,13 @@ type RunOptions = {
   segments: readonly TextSegment[];
 };
 
-function _getMaximum(
-  measured: readonly MeasuredGrapheme[],
-  field: "ascender" | "descender" | "capHeight",
-): number {
+function _getMaximum({
+  measured,
+  field,
+}: Readonly<{
+  measured: readonly MeasuredGrapheme[];
+  field: "ascender" | "descender" | "capHeight";
+}>): number {
   return Math.max(
     0,
     ...measured.map((entry) => {
@@ -55,10 +58,14 @@ function _getGeometry(
   };
 }
 
-function _getRun(
-  { text, style }: Readonly<RunOptions>,
-  measured: readonly MeasuredGrapheme[],
-): TextRun {
+function _getRun({
+  options,
+  measured,
+}: Readonly<{
+  options: Readonly<RunOptions>;
+  measured: readonly MeasuredGrapheme[];
+}>): TextRun {
+  const { text, style } = options;
   const graphemes = measured.map(({ grapheme }) => {
     return grapheme;
   });
@@ -72,9 +79,9 @@ function _getRun(
     figures: style.figures ?? "normal",
     textTransform: style.textTransform ?? "none",
     ..._getGeometry(graphemes),
-    ascender: _getMaximum(measured, "ascender"),
-    descender: _getMaximum(measured, "descender"),
-    capHeight: _getMaximum(measured, "capHeight"),
+    ascender: _getMaximum({ measured, field: "ascender" }),
+    descender: _getMaximum({ measured, field: "descender" }),
+    capHeight: _getMaximum({ measured, field: "capHeight" }),
     source: getSourceFromStyle(style),
     algorithmVersion: TEXT_METRICS_ALGORITHM_VERSION,
   };
@@ -127,7 +134,7 @@ export function getTextRunFromSegments(
   if (!measured.ok) {
     return measured;
   }
-  const run = _getRun(options, measured.value);
+  const run = _getRun({ options, measured: measured.value });
   if (
     ![
       run.advance,

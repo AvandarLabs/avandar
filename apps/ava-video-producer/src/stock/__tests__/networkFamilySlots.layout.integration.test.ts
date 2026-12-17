@@ -32,11 +32,15 @@ test("a generic fitted primitive annotates only an explicitly supplied slot iden
   assert.doesNotMatch(markup, /data-text-slot=/);
 });
 
-function _draw(
-  request: StockRequest,
-  source: VideoThemeSource,
-  frame: number,
-): string {
+function _draw({
+  request,
+  source,
+  frame,
+}: Readonly<{
+  request: StockRequest;
+  source: VideoThemeSource;
+  frame: number;
+}>): string {
   return renderToStaticMarkup(
     createElement(VideoThemeProvider, {
       source,
@@ -46,10 +50,13 @@ function _draw(
   );
 }
 
-function _getExpectedPose(
-  body: (typeof stockContracts)["orbital-system"]["defaultInput"]["bodies"][number],
-  frame: number,
-): { x: number; y: number } {
+function _getExpectedPose({
+  body,
+  frame,
+}: Readonly<{
+  body: (typeof stockContracts)["orbital-system"]["defaultInput"]["bodies"][number];
+  frame: number;
+}>): { x: number; y: number } {
   const angle =
     (((((frame - body.phase) % 180) + 180) % 180) / 180) * Math.PI * 2;
   const rotation = (body.angle * Math.PI) / 180;
@@ -72,15 +79,15 @@ test("Orbital System paints the measured baseline at each authored orbital pose"
       frames: [frame],
     });
     assert.equal(report.ok, true, JSON.stringify(report.issues));
-    const markup = _draw(request, source, frame);
+    const markup = _draw({ request, source, frame });
     input.bodies.forEach((body, index) => {
       const id = "bodies." + index + ".label";
       const layout = report.layouts[id];
       assert.ok(layout?.profile === "generic");
-      const expected = _getExpectedPose(body, frame);
+      const expected = _getExpectedPose({ body, frame });
       assert.equal(layout.slot.x, expected.x);
       assert.equal(layout.slot.y, expected.y);
-      _assertMeasuredSpans(layout, markup);
+      _assertMeasuredSpans({ layout, markup });
     });
   });
 });
@@ -135,28 +142,31 @@ test("the JetBrains route summary reports its own card once and paints both arro
     }),
     lines,
   );
-  const markup = _draw(request, source, 120);
+  const markup = _draw({ request, source, frame: 120 });
   assert.ok(markup.includes('data-text-slot="header.route"'));
   lines.forEach((line) => {
     return assert.ok(markup.includes(line));
   });
-  _assertMeasuredSpans(measured, markup);
+  _assertMeasuredSpans({ layout: measured, markup });
   const classic = VideoThemeSnapshots.toSource({
     snapshot: undefined,
     overrideIds: [],
   });
-  const classicMarkup = _draw(request, classic, 120);
+  const classicMarkup = _draw({ request, source: classic, frame: 120 });
   assert.match(classicMarkup, /<rect x="520"[^>]*width="376"/u);
   assert.match(classicMarkup, /MMMMMMM0/u);
 });
 
-function _assertMeasuredSpans(
+function _assertMeasuredSpans({
+  layout,
+  markup,
+}: Readonly<{
   layout: Extract<
     ReturnType<typeof getRenderedTextFitReport>["layouts"][string],
     { profile: "generic" }
-  >,
-  markup: string,
-): void {
+  >;
+  markup: string;
+}>): void {
   const { slot, style } = layout;
   const text = [
     ...markup.matchAll(
@@ -218,7 +228,7 @@ test("Node Traversal omits optional route and details but paints its frame-zero 
       return id === "header.route" || id.endsWith(".detail");
     }),
   );
-  const markup = _draw(request, source, 0);
+  const markup = _draw({ request, source, frame: 0 });
   assert.deepEqual(
     [...markup.matchAll(/data-text-slot="([^"]+)"/gu)].map((match) => {
       return match[1];
@@ -227,7 +237,7 @@ test("Node Traversal omits optional route and details but paints its frame-zero 
   );
   Object.values(report.layouts).forEach((layout) => {
     assert.equal(layout.profile, "generic");
-    _assertMeasuredSpans(layout, markup);
+    _assertMeasuredSpans({ layout, markup });
   });
 });
 
@@ -243,10 +253,10 @@ test("Node Traversal omits optional route and details but paints its frame-zero 
         frames: [frame],
       });
       assert.equal(report.ok, true, JSON.stringify(report.issues));
-      const markup = _draw(request, source, frame);
+      const markup = _draw({ request, source, frame });
       Object.values(report.layouts).forEach((layout) => {
         assert.equal(layout.profile, "generic");
-        _assertMeasuredSpans(layout, markup);
+        _assertMeasuredSpans({ layout, markup });
       });
     });
   },

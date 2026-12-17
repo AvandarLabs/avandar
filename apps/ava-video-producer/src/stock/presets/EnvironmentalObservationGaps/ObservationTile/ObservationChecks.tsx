@@ -22,10 +22,10 @@ type Props = {
   cells: ReturnType<typeof makeObservationLayoutFromInput>["cells"];
 };
 
-function _getBadgeFit(
-  options: Readonly<Props>,
-  check: Props["checks"][number],
-) {
+function _getBadgeFit({
+  options,
+  check,
+}: Readonly<{ options: Readonly<Props>; check: Props["checks"][number] }>) {
   const cell = options.cells.find(propEq("id", check.cellId))!;
   return {
     slotId: `fieldChecks.${check.key - 1}.badge`,
@@ -62,7 +62,7 @@ export function ObservationChecks(options: Readonly<Props>): ReactNode {
               )}
             />
             <Text
-              fit={_getBadgeFit(options, check)}
+              fit={_getBadgeFit({ options, check })}
               x={check.x + 8}
               y={check.y + 4}
               role="data"

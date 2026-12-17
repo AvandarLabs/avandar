@@ -26,13 +26,22 @@ type Props = Omit<ComponentProps<typeof FitText>, "fit"> & {
   fieldPath: NonNullable<TextFitHint["fieldPath"]>;
 };
 
-function _isInsideCanvas(
-  left: number,
-  top: number,
-  right: number,
-  bottom: number,
-  { angle, scaleX }: Readonly<TradeoffLeafPose>,
-): boolean {
+type IsInsideCanvasOptions = {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+  pose: Readonly<TradeoffLeafPose>;
+};
+
+function _isInsideCanvas({
+  left,
+  top,
+  right,
+  bottom,
+  pose,
+}: Readonly<IsInsideCanvasOptions>): boolean {
+  const { angle, scaleX } = pose;
   const radians = (angle * Math.PI) / 180;
   const cosine = Math.cos(radians);
   const sine = Math.sin(radians);
@@ -47,26 +56,47 @@ function _isInsideCanvas(
   });
 }
 
-function _isPaintOutsideCanvas(
-  slot: ReturnType<typeof getWrappedSlotFromHint>,
-  pose: Readonly<TradeoffLeafPose>,
-): boolean {
+function _isPaintOutsideCanvas({
+  slot,
+  pose,
+}: Readonly<{
+  slot: ReturnType<typeof getWrappedSlotFromHint>;
+  pose: Readonly<TradeoffLeafPose>;
+}>): boolean {
   const { left, top, width, height } = pose.container;
-  if (_isInsideCanvas(left, top, left + width, top + height, pose)) {
+  if (
+    _isInsideCanvas({
+      left,
+      top,
+      right: left + width,
+      bottom: top + height,
+      pose,
+    })
+  ) {
     return false;
   }
   const paint = getStockTextPaint(slot);
   return Boolean(
     paint &&
-    !_isInsideCanvas(paint.xMin, paint.yMin, paint.xMax, paint.yMax, pose),
+    !_isInsideCanvas({
+      left: paint.xMin,
+      top: paint.yMin,
+      right: paint.xMax,
+      bottom: paint.yMax,
+      pose,
+    }),
   );
 }
 
-function _getUnsafeTravelField(
-  theme: ResolvedVideoTheme,
-  slot: ReturnType<typeof getWrappedSlotFromHint>,
-  pose: Readonly<TradeoffLeafPose>,
-): string | undefined {
+function _getUnsafeTravelField({
+  theme,
+  slot,
+  pose,
+}: Readonly<{
+  theme: ResolvedVideoTheme;
+  slot: ReturnType<typeof getWrappedSlotFromHint>;
+  pose: Readonly<TradeoffLeafPose>;
+}>): string | undefined {
   /* oxlint-disable-next-line video-theme/no-preset-profile-branches --
      Classic never checked a label along its travel. */
   if (VIDEO_FONT_REGISTRY[slot.role.fontId].source !== "curated") {
@@ -74,7 +104,7 @@ function _getUnsafeTravelField(
   }
   // Certify the whole interval, including frames between preflight samples.
   const { minimum, maximum } = getChartMotionProgressBounds(theme, "travel");
-  if (minimum >= 0 && maximum <= 1 && !_isPaintOutsideCanvas(slot, pose)) {
+  if (minimum >= 0 && maximum <= 1 && !_isPaintOutsideCanvas({ slot, pose })) {
     return undefined;
   }
   const { easingProfile } = theme.semantic.motion;
@@ -83,11 +113,15 @@ function _getUnsafeTravelField(
     : `motion.easingProfiles.${easingProfile}`;
 }
 
-function _reportUnsafeTravel(
-  slot: ReturnType<typeof getWrappedSlotFromHint>,
-  field: string,
-  collector: ReturnType<typeof useTextFitCollector>,
-): null {
+function _reportUnsafeTravel({
+  slot,
+  field,
+  collector,
+}: Readonly<{
+  slot: ReturnType<typeof getWrappedSlotFromHint>;
+  field: string;
+  collector: ReturnType<typeof useTextFitCollector>;
+}>): null {
   if (!collector) {
     throw new Error(
       `${slot.item}/${slot.slotId}: unsupported-geometry (${field})`,
@@ -123,9 +157,9 @@ export function TradeoffLeafLabel({
     breakLongWords: true,
     hint: { slotId, fieldPath, container: pose.container },
   });
-  const travelField = _getUnsafeTravelField(theme, slot, pose);
+  const travelField = _getUnsafeTravelField({ theme, slot, pose });
   if (travelField) {
-    return _reportUnsafeTravel(slot, travelField, collector);
+    return _reportUnsafeTravel({ slot, field: travelField, collector });
   }
   const fitted = measureSlotForPaint({ collector, slot });
   return <PaintedFitText fitted={fitted} color={color} />;

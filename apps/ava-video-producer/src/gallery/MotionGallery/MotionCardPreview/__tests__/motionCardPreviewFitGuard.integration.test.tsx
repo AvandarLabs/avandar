@@ -165,11 +165,15 @@ function _installCardDomGlobals(browser: JSDOM): void {
   });
 }
 
-function _createRenderCard(
-  root: Root,
-  container: HTMLElement,
-  hostConfig: FontHostConfig,
-) {
+function _createRenderCard({
+  root,
+  container,
+  hostConfig,
+}: Readonly<{
+  root: Root;
+  container: HTMLElement;
+  hostConfig: FontHostConfig;
+}>) {
   return async (
     options: Readonly<{
       themeId: string;
@@ -222,7 +226,7 @@ function _createCardHarness() {
   };
   return {
     container,
-    renderCard: _createRenderCard(root, container, hostConfig),
+    renderCard: _createRenderCard({ root, container, hostConfig }),
     cleanup: async () => {
       await act(async () => {
         root.unmount();

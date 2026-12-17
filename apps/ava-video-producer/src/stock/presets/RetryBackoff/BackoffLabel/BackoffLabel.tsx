@@ -9,7 +9,10 @@ import type { ReactNode } from "react";
 
 type Props = { input: Input; index: number; accent: string };
 
-function _createAttemptPanel(index: number, radius: number): TextFitContainer {
+function _createAttemptPanel({
+  index,
+  radius,
+}: Readonly<{ index: number; radius: number }>): TextFitContainer {
   return {
     left: 40 + index * 220,
     top: 416,
@@ -20,11 +23,15 @@ function _createAttemptPanel(index: number, radius: number): TextFitContainer {
   };
 }
 
-function _getAttemptFits(
-  index: number,
-  outcome: Input["attempts"][number]["outcome"],
-  container: TextFitContainer,
-): { label: TextFitHint; outcome: TextFitHint } {
+function _getAttemptFits({
+  index,
+  outcome,
+  container,
+}: Readonly<{
+  index: number;
+  outcome: Input["attempts"][number]["outcome"];
+  container: TextFitContainer;
+}>): { label: TextFitHint; outcome: TextFitHint } {
   return {
     label: {
       slotId: `attempts.${index}.label`,
@@ -47,11 +54,15 @@ export function BackoffLabel({
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
   const attempt = input.attempts[index];
-  const container = _createAttemptPanel(
+  const container = _createAttemptPanel({
     index,
-    scales.corner(tokens.corner.label),
-  );
-  const { label, outcome } = _getAttemptFits(index, attempt.outcome, container);
+    radius: scales.corner(tokens.corner.label),
+  });
+  const { label, outcome } = _getAttemptFits({
+    index,
+    outcome: attempt.outcome,
+    container,
+  });
   const slotX = container.left;
   const isFinal = index === input.attempts.length - 1;
   return (

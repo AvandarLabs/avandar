@@ -6,18 +6,16 @@ import { TextFitCollectorContext } from "../useTextFitCollector";
 import type { TextFitCollector } from "../textFit.types";
 import type { ReactNode } from "react";
 
-type RenderOptions = {
-  themeId: string;
-  children: ReactNode;
-  collector?: TextFitCollector;
-};
-
 /** Renders SVG children under a built-in theme and an optional collector. */
 export function renderUnderCollector({
   themeId,
   children,
   collector,
-}: Readonly<RenderOptions>): string {
+}: Readonly<{
+  themeId: string;
+  children: ReactNode;
+  collector?: TextFitCollector;
+}>): string {
   const snapshot = VideoThemeSnapshots.fromLibrary({
     library: BUILT_IN_VIDEO_THEMES,
     themeId,

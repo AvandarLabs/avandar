@@ -7,11 +7,15 @@ const GRAPHEMES = new Intl.Segmenter("und", { granularity: "grapheme" });
 const LATIN_WORDS =
   /[\p{L}\p{Decimal_Number}\p{Mark}_]+(?:(?<=[\p{L}\p{Mark}])['‘’·](?=\p{L})[\p{L}\p{Decimal_Number}\p{Mark}_]+)*/gu;
 
-function _getDisplayFromGrapheme(
-  text: string,
-  textTransform: TextTransform,
-  isWordStart: boolean,
-): string {
+function _getDisplayFromGrapheme({
+  text,
+  textTransform,
+  isWordStart,
+}: Readonly<{
+  text: string;
+  textTransform: TextTransform;
+  isWordStart: boolean;
+}>): string {
   if (textTransform === "uppercase") {
     return text.toUpperCase();
   }
@@ -46,11 +50,11 @@ export function getSegmentsFromText(
   );
   return Array.from(GRAPHEMES.segment(text), ({ segment, index }) => {
     const normalized = segment.normalize("NFC");
-    const display = _getDisplayFromGrapheme(
-      normalized,
+    const display = _getDisplayFromGrapheme({
+      text: normalized,
       textTransform,
-      wordStarts.has(index),
-    );
+      isWordStart: wordStarts.has(index),
+    });
     return {
       text: display.normalize("NFC"),
       start: index,

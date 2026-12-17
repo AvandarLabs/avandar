@@ -7,10 +7,12 @@ import { stockContracts } from "../../registry/stockContracts";
 import { drawStock } from "../../textFit/__tests__/ownBoxStockTextFitTestHelpers";
 import type { VideoThemePatch } from "../../../videoTheme/videoTheme.types";
 
-function _getTheme(
-  themeId: string,
-  semantic: VideoThemePatch,
-): ReturnType<typeof VideoThemeSnapshots.fromLibrary> {
+function _getTheme({
+  themeId,
+  semantic,
+}: Readonly<{ themeId: string; semantic: VideoThemePatch }>): ReturnType<
+  typeof VideoThemeSnapshots.fromLibrary
+> {
   const patch: VideoThemePatch = { other: { video: { semantic } } };
   return VideoThemeSnapshots.fromLibrary({
     library: BUILT_IN_VIDEO_THEMES,
@@ -39,9 +41,12 @@ test("Referral Return measures a brief open acknowledgement under its authored f
     showLedger: false,
   };
   const request = { preset: PRESET, input } as const;
-  const theme = _getTheme("figtree-studio", {
-    motion: { tempo: 0.8, stagger: { list: 13 } },
-    text: { graphic: { data: { letterSpacing: 1 } } },
+  const theme = _getTheme({
+    themeId: "figtree-studio",
+    semantic: {
+      motion: { tempo: 0.8, stagger: { list: 13 } },
+      text: { graphic: { data: { letterSpacing: 1 } } },
+    },
   });
   const report = getStockRequestTextFitReport({ request, theme });
   assert.equal(report.ok, false);
@@ -74,7 +79,7 @@ test("two waiting referral lanes report distinct slots for the shared copy", () 
     ],
   };
   const request = { preset: PRESET, input } as const;
-  const theme = _getTheme("figtree-studio", {});
+  const theme = _getTheme({ themeId: "figtree-studio", semantic: {} });
   const report = getStockRequestTextFitReport({ request, theme });
   const first =
     report.layouts[`stock:${PRESET}::referrals.0.stateCaption.waiting`]?.slot;

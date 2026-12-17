@@ -76,12 +76,17 @@ function _getClassicPhrasePositions(
   }, []);
 }
 
-function _getCapitalizedOverride(
-  partText: string,
-  partStart: number,
-  sliceSegments: readonly TextSegment[],
-  textTransform: TextStyle["textTransform"],
-): Pick<PartSlice, "effectiveText" | "suppressCapitalize"> {
+function _getCapitalizedOverride({
+  partText,
+  partStart,
+  sliceSegments,
+  textTransform,
+}: Readonly<{
+  partText: string;
+  partStart: number;
+  sliceSegments: readonly TextSegment[];
+  textTransform: TextStyle["textTransform"];
+}>): Pick<PartSlice, "effectiveText" | "suppressCapitalize"> {
   if (textTransform !== "capitalize") {
     return {};
   }
@@ -111,11 +116,15 @@ function _getCapitalizedOverride(
   return { effectiveText, suppressCapitalize: true };
 }
 
-function _buildPartSlices(
-  parts: Readonly<Input["sentenceParts"]>,
-  fullSentence: string,
-  style: Readonly<TextStyle>,
-): PartSlice[] {
+function _buildPartSlices({
+  parts,
+  fullSentence,
+  style,
+}: Readonly<{
+  parts: Readonly<Input["sentenceParts"]>;
+  fullSentence: string;
+  style: Readonly<TextStyle>;
+}>): PartSlice[] {
   const allSegments = getSegmentsFromText(fullSentence, style.textTransform);
   let offset = 0;
   return parts.map((part) => {
@@ -125,21 +134,25 @@ function _buildPartSlices(
     const segments = allSegments.filter((segment) => {
       return segment.start >= start && segment.end <= end;
     });
-    const override = _getCapitalizedOverride(
-      part.text,
-      start,
-      segments,
-      style.textTransform,
-    );
+    const override = _getCapitalizedOverride({
+      partText: part.text,
+      partStart: start,
+      sliceSegments: segments,
+      textTransform: style.textTransform,
+    });
     return { part, start, end, segments, ...override };
   });
 }
 
-function _placeLineParts(
-  slices: readonly PartSlice[],
-  run: Readonly<TextRun>,
-  y: number,
-): PlacedPhrasePart[] {
+function _placeLineParts({
+  slices,
+  run,
+  y,
+}: Readonly<{
+  slices: readonly PartSlice[];
+  run: Readonly<TextRun>;
+  y: number;
+}>): PlacedPhrasePart[] {
   return slices.map((slice) => {
     const graphemes = run.graphemes.filter((grapheme) => {
       return grapheme.start >= slice.start && grapheme.end <= slice.end;
@@ -188,23 +201,54 @@ type GenericLineState = {
   lineY: number;
 };
 
+function _measureSlices({
+  slices,
+  fullSentence,
+  style,
+}: Readonly<{
+  slices: readonly PartSlice[];
+  fullSentence: string;
+  style: Readonly<TextStyle>;
+}>): ReturnType<typeof getTextRunFromSegments> {
+  return getTextRunFromSegments({
+    text: fullSentence,
+    style,
+    segments: slices.flatMap((entry) => {
+      return entry.segments;
+    }),
+  });
+}
+
+function _flushLine(state: Readonly<GenericLineState>): PlacedPhrasePart[] {
+  return state.lineSlices.length > 0 && state.lineRun
+    ? [
+        ...state.placed,
+        ..._placeLineParts({
+          slices: state.lineSlices,
+          run: state.lineRun,
+          y: state.lineY,
+        }),
+      ]
+    : state.placed;
+}
+
 function _appendSliceToLine(
-  state: GenericLineState,
-  slice: Readonly<PartSlice>,
-  fullSentence: string,
-  style: Readonly<TextStyle>,
+  options: Readonly<{
+    state: GenericLineState;
+    slice: Readonly<PartSlice>;
+    fullSentence: string;
+    style: Readonly<TextStyle>;
+  }>,
 ): GenericLineState {
+  const { state, slice, fullSentence, style } = options;
   if (state.failed) {
     return state;
   }
   const candidateSlices = [...state.lineSlices, slice];
-  const candidateSegments = candidateSlices.flatMap((entry) => {
-    return entry.segments;
-  });
-  const measured = getTextRunFromSegments({
-    text: fullSentence,
+  const measured = _measureSlices({
+    slices: candidateSlices,
+    fullSentence,
     style,
-    segments: candidateSegments,
   });
   if (!measured.ok) {
     return { ...state, failed: true };
@@ -214,35 +258,31 @@ function _appendSliceToLine(
   if (!wraps || !state.lineRun) {
     return { ...state, lineSlices: candidateSlices, lineRun: measured.value };
   }
-  const single = getTextRunFromSegments({
-    text: fullSentence,
-    style,
-    segments: slice.segments,
-  });
+  const single = _measureSlices({ slices: [slice], fullSentence, style });
   if (!single.ok) {
     return { ...state, failed: true };
   }
   return {
     failed: false,
-    placed: [
-      ...state.placed,
-      ..._placeLineParts(state.lineSlices, state.lineRun, state.lineY),
-    ],
+    placed: _flushLine(state),
     lineSlices: [slice],
     lineRun: single.value,
     lineY: state.lineY + SENTENCE_LINE_STEP,
   };
 }
 
-function _getGenericPhrasePositions(
-  parts: Readonly<Input["sentenceParts"]>,
-  style: Readonly<TextStyle>,
-): PlacedPhrasePart[] {
+function _getGenericPhrasePositions({
+  parts,
+  style,
+}: Readonly<{
+  parts: Readonly<Input["sentenceParts"]>;
+  style: Readonly<TextStyle>;
+}>): PlacedPhrasePart[] {
   const fullSentence = parts.map(prop("text")).join("");
-  const slices = _buildPartSlices(parts, fullSentence, style);
+  const slices = _buildPartSlices({ parts, fullSentence, style });
   const finalState = slices.reduce<GenericLineState>(
     (state, slice) => {
-      return _appendSliceToLine(state, slice, fullSentence, style);
+      return _appendSliceToLine({ state, slice, fullSentence, style });
     },
     {
       failed: false,
@@ -258,11 +298,11 @@ function _getGenericPhrasePositions(
   return finalState.lineSlices.length > 0 && finalState.lineRun
     ? [
         ...finalState.placed,
-        ..._placeLineParts(
-          finalState.lineSlices,
-          finalState.lineRun,
-          finalState.lineY,
-        ),
+        ..._placeLineParts({
+          slices: finalState.lineSlices,
+          run: finalState.lineRun,
+          y: finalState.lineY,
+        }),
       ]
     : finalState.placed;
 }
@@ -289,5 +329,5 @@ export function getPhrasePositionsFromSentenceParts(
   if (!resolved.ok || resolved.value.profile === "classic") {
     return _getClassicPhrasePositions(parts);
   }
-  return _getGenericPhrasePositions(parts, resolved.value);
+  return _getGenericPhrasePositions({ parts, style: resolved.value });
 }

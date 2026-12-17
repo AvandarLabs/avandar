@@ -28,7 +28,10 @@ const CASES: ReadonlyArray<readonly [TextTransform, string]> = [
   ["capitalize", "a1b2 _foo foo’bar foo·bar 'foo'"],
   ["capitalize", "ßeta ĳssel élan's STRASSE foo-bar 12abc (test)"],
 ];
-function _sample(style: TextStyle, text: string): OracleSample {
+function _sample({
+  style,
+  text,
+}: Readonly<{ style: TextStyle; text: string }>): OracleSample {
   const result = getTextRunFromText({ style, text });
   assert.ok(result.ok, JSON.stringify(result));
   const presentation = getTextPresentationFromRun({ style, run: result.value });
@@ -47,8 +50,11 @@ function _sample(style: TextStyle, text: string): OracleSample {
     spans: presentation.spans,
   };
 }
-async function _verify(style: TextStyle, text: string): Promise<void> {
-  const sample = _sample(style, text);
+async function _verify({
+  style,
+  text,
+}: Readonly<{ style: TextStyle; text: string }>): Promise<void> {
+  const sample = _sample({ style, text });
   const native = {
     ...sample,
     text: text.normalize("NFC"),
@@ -98,8 +104,8 @@ export async function verifyTextTransforms(): Promise<void> {
     );
   })!;
   for (const [textTransform, text] of CASES) {
-    await _verify(
-      {
+    await _verify({
+      style: {
         profile: "generic",
         font: instance.font,
         metricsSha256: instance.metricsSha256,
@@ -110,6 +116,6 @@ export async function verifyTextTransforms(): Promise<void> {
         textTransform,
       },
       text,
-    );
+    });
   }
 }

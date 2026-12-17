@@ -7,10 +7,12 @@ import { stockContracts } from "../../registry/stockContracts";
 import { drawStock } from "../../textFit/__tests__/ownBoxStockTextFitTestHelpers";
 import type { VideoThemePatch } from "../../../videoTheme/videoTheme.types";
 
-function _getTheme(
-  themeId: string,
-  semantic: VideoThemePatch,
-): ReturnType<typeof VideoThemeSnapshots.fromLibrary> {
+function _getTheme({
+  themeId,
+  semantic,
+}: Readonly<{ themeId: string; semantic: VideoThemePatch }>): ReturnType<
+  typeof VideoThemeSnapshots.fromLibrary
+> {
   const patch: VideoThemePatch = { other: { video: { semantic } } };
   return VideoThemeSnapshots.fromLibrary({
     library: BUILT_IN_VIDEO_THEMES,
@@ -23,8 +25,11 @@ const CONTRACT = stockContracts[PRESET];
 
 test("Distance Buffer native numerals inherit the body family and keep the data role", () => {
   const request = { preset: PRESET, input: CONTRACT.defaultInput } as const;
-  const theme = _getTheme("figtree-studio", {
-    text: { graphic: { data: { family: "inter" } } },
+  const theme = _getTheme({
+    themeId: "figtree-studio",
+    semantic: {
+      text: { graphic: { data: { family: "inter" } } },
+    },
   });
   const report = getStockRequestTextFitReport({ request, theme });
   assert.equal(report.ok, true, JSON.stringify(report.issues));

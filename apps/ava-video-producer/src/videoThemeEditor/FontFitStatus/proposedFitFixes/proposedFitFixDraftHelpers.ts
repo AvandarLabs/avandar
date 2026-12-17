@@ -123,19 +123,21 @@ export function findLinkedAtomicFontPaths(
   return [...linked];
 }
 
+type SetCompositeFieldOnRolesOptions = {
+  draft: ThemeDraft;
+  scope: ThemeEditScope;
+  merged: Readonly<Record<string, unknown>>;
+  rolePaths: readonly string[];
+  fieldName: string;
+  getFieldValue: (rolePath: string) => unknown;
+};
+
 /**
  * Updates one composite field across semantic `text.*` roles while preserving
  * sibling fields.
  */
 export function setCompositeFieldOnRolesInDraft(
-  options: Readonly<{
-    draft: ThemeDraft;
-    scope: ThemeEditScope;
-    merged: Readonly<Record<string, unknown>>;
-    rolePaths: readonly string[];
-    fieldName: string;
-    getFieldValue: (rolePath: string) => unknown;
-  }>,
+  options: Readonly<SetCompositeFieldOnRolesOptions>,
 ): ThemeDraft | undefined {
   const { draft, scope, merged, rolePaths, fieldName, getFieldValue } = options;
   let updated = draft;

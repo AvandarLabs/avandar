@@ -6,7 +6,11 @@ import type { ReactNode } from "react";
 
 type Props = { row: CoordinateRowSourceSharedProps["row"]; y: number };
 
-function _getRowKeyFit(index: number, y: number, strokeWidth: number) {
+function _getRowKeyFit({
+  index,
+  y,
+  strokeWidth,
+}: Readonly<{ index: number; y: number; strokeWidth: number }>) {
   const container = {
     left: 441,
     top: y - 9,
@@ -39,7 +43,7 @@ export function RowKey({ row, y }: Readonly<Props>): ReactNode {
       />
       <MeasuredSvgText
         role="data"
-        fit={_getRowKeyFit(row.index, y, strokeWidth)}
+        fit={_getRowKeyFit({ index: row.index, y, strokeWidth })}
         nativePresentation={{ "aria-label": String(row.index + 1) }}
       >
         <text

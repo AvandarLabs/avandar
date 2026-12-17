@@ -29,14 +29,17 @@ const FIT = { slotId: "badge", fieldPath: ["labels", 0, "title"] };
 const CLASSIC_WRAP_DETAIL =
   "An unbreakable word cannot fit within the declared width.";
 
-type DrawOptions = {
+function _draw({
+  node,
+  source,
+  mode,
+  collector,
+}: Readonly<{
   node: ReactNode;
   source: VideoThemeSource;
   mode: boolean | undefined;
   collector?: ReturnType<typeof createTextFitCollector>;
-};
-
-function _draw({ node, source, mode, collector }: Readonly<DrawOptions>) {
+}>) {
   return renderToStaticMarkup(
     <VideoThemeProvider source={source} element="none">
       <PaintMeasuredTextFitContext.Provider value={mode}>

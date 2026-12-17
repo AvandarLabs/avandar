@@ -15,12 +15,6 @@ import type {
 
 type ValuePose = { x: number; y: number; text: string };
 
-type Options = {
-  bar: RacingBarData["bar"];
-  barIndex: number;
-  pose: ValuePose;
-};
-
 /** Resolves the animated value's text and anchor from the painted bar. */
 export function getRacingBarValuePose({
   value,
@@ -29,10 +23,13 @@ export function getRacingBarValuePose({
   return { x: 220 + value * 6, y: y + 29, text: String(Math.round(value)) };
 }
 
-function _getLoopPoses(
-  bar: RacingBarData["bar"],
-  motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>,
-): readonly ValuePose[] {
+function _getLoopPoses({
+  bar,
+  motion,
+}: Readonly<{
+  bar: RacingBarData["bar"];
+  motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>;
+}>): readonly ValuePose[] {
   const poses = Array.from({ length: STOCK_LOOP_FRAMES }, (_, frame) => {
     const progress = getRaceRampsFromFrame({ frame, motion });
     const pose = getRacingBarValuePose(
@@ -48,7 +45,11 @@ export function useRacingBarValueFit({
   bar,
   barIndex,
   pose,
-}: Readonly<Options>): TextFitHint | undefined {
+}: Readonly<{
+  bar: RacingBarData["bar"];
+  barIndex: number;
+  pose: ValuePose;
+}>): TextFitHint | undefined {
   const theme = GraphicThemeHooks.useGraphicTheme();
   const motion = GraphicThemeHooks.useGraphicMotion();
   const collector = useTextFitCollector();
@@ -72,7 +73,7 @@ export function useRacingBarValueFit({
     collector?.report({ ...slot, text: "" });
     return hint;
   }
-  const poses = collector ? [pose, ..._getLoopPoses(bar, motion)] : [pose];
+  const poses = collector ? [pose, ..._getLoopPoses({ bar, motion })] : [pose];
   const fits = poses.every((position) => {
     return measureSlotForPaint({ collector, slot: { ...slot, ...position } });
   });

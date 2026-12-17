@@ -12,11 +12,11 @@ import type { ReactNode } from "react";
 type Location = ReturnType<typeof LocationCountsShared.getLocations>[number];
 type Phase = "source" | "cluster" | "stationary";
 
-function _getVisibleBadgeFromLocation(
-  location: Location,
-  input: Input,
-  phase: Phase,
-) {
+function _getVisibleBadgeFromLocation({
+  location,
+  input,
+  phase,
+}: Readonly<{ location: Location; input: Input; phase: Phase }>) {
   const { numMembers, stationaryIndex } = location;
   const pointIndex =
     phase === "stationary"
@@ -39,11 +39,11 @@ function _getVisibleBadgeFromLocation(
   ];
 }
 
-function _getHiddenBadgeFromLocation(
-  location: Location,
-  input: Input,
-  phase: Phase,
-) {
+function _getHiddenBadgeFromLocation({
+  location,
+  input,
+  phase,
+}: Readonly<{ location: Location; input: Input; phase: Phase }>) {
   const { numMembers, stationaryIndex } = location;
   if (
     stationaryIndex === undefined ||
@@ -83,13 +83,13 @@ export function LocationCounts({
   const phase =
     grouping === 0 ? "source" : grouping === 1 ? "cluster" : "stationary";
   const visibleBadges = locations.flatMap((location) => {
-    return _getVisibleBadgeFromLocation(location, input, phase);
+    return _getVisibleBadgeFromLocation({ location, input, phase });
   });
   // A stationary badge can appear between sampled frames, so preflight also
   // measures possible counts at its stationary position when it is hidden.
   const hiddenBadges = collector
     ? locations.flatMap((location) => {
-        return _getHiddenBadgeFromLocation(location, input, phase);
+        return _getHiddenBadgeFromLocation({ location, input, phase });
       })
     : [];
   return (

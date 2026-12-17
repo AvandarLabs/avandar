@@ -18,21 +18,21 @@ type Props = Pick<
 type Label = ComponentProps<typeof LabelSlots>["labels"][number];
 type Status = "withdrawn" | "permitted";
 
-function useWithdrawnSlipWitness(
-  props: Readonly<Props>,
-  container: TextFitContainer,
-): void {
+function useWithdrawnSlipWitness({
+  props,
+  container,
+}: Readonly<{ props: Readonly<Props>; container: TextFitContainer }>): void {
   const collector = useTextFitCollector();
   const motion = GraphicThemeHooks.useGraphicMotion();
   const role = GraphicThemeHooks.useGraphicTokens().text.graphic.data;
   if (!collector || props.frame !== 0 || !props.permission.withdrawn) {
     return;
   }
-  if (_hasWithdrawnFrame(props, motion)) {
-    const [text, x, y, width, fontSize, maxLines] = _getStatusLabel(
+  if (_hasWithdrawnFrame({ props, motion })) {
+    const [text, x, y, width, fontSize, maxLines] = _getStatusLabel({
       props,
-      "withdrawn",
-    );
+      status: "withdrawn",
+    });
     collector.report(
       getWrappedSlotFromHint({
         item: collector.item,
@@ -46,7 +46,11 @@ function useWithdrawnSlipWitness(
         maxLines,
         breakLongWords: true,
         normalizeWhitespace: true,
-        hint: _getStatusFit(props.index, "withdrawn", container),
+        hint: _getStatusFit({
+          index: props.index,
+          status: "withdrawn",
+          container,
+        }),
       }),
     );
   }
@@ -64,11 +68,15 @@ function _getSettledContainer(props: Readonly<Props>): TextFitContainer {
   };
 }
 
-function _getPermissionFit(
-  index: number,
-  field: "recipient" | "purpose",
-  container: TextFitContainer,
-): TextFitHint {
+function _getPermissionFit({
+  index,
+  field,
+  container,
+}: Readonly<{
+  index: number;
+  field: "recipient" | "purpose";
+  container: TextFitContainer;
+}>): TextFitHint {
   return {
     slotId: `permissions.${index}.${field}`,
     fieldPath: ["permissions", index, field],
@@ -76,11 +84,15 @@ function _getPermissionFit(
   };
 }
 
-function _getStatusFit(
-  index: number,
-  status: Status,
-  container: TextFitContainer,
-): TextFitHint {
+function _getStatusFit({
+  index,
+  status,
+  container,
+}: Readonly<{
+  index: number;
+  status: Status;
+  container: TextFitContainer;
+}>): TextFitHint {
   return {
     slotId: `permissions.${index}.status.${status}`,
     fieldPath: ["labels", status],
@@ -88,14 +100,20 @@ function _getStatusFit(
   };
 }
 
-function _getStatusLabel(props: Readonly<Props>, status: Status): Label {
+function _getStatusLabel({
+  props,
+  status,
+}: Readonly<{ props: Readonly<Props>; status: Status }>): Label {
   return [props.input.labels[status], 58, props.y + 76, 440, 12, 1];
 }
 
-function _hasWithdrawnFrame(
-  props: Readonly<Props>,
-  motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>,
-): boolean {
+function _hasWithdrawnFrame({
+  props,
+  motion,
+}: Readonly<{
+  props: Readonly<Props>;
+  motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>;
+}>): boolean {
   const frames = Array.from(
     { length: referralConsentWithdrawalContract.loopFrames },
     (_, frame) => {
@@ -118,22 +136,32 @@ function _hasWithdrawnFrame(
 export function ConsentSlipCopy(props: Readonly<Props>): ReactNode {
   const status = props.turn > 0.5 ? "withdrawn" : "permitted";
   const container = _getSettledContainer(props);
-  useWithdrawnSlipWitness(props, container);
+  useWithdrawnSlipWitness({ props, container });
   return (
     <g opacity={Math.abs(2 * props.turn - 1)}>
       <LabelSlots
         fits={[
-          _getPermissionFit(props.index, "recipient", container),
-          _getStatusFit(props.index, status, container),
+          _getPermissionFit({
+            index: props.index,
+            field: "recipient",
+            container,
+          }),
+          _getStatusFit({ index: props.index, status, container }),
         ]}
         labels={[
           [props.permission.recipient, 58, props.y + 18, 440, 12, 1],
-          _getStatusLabel(props, status),
+          _getStatusLabel({ props, status }),
         ]}
       />
       {props.input.showPurpose ? (
         <LabelSlots
-          fits={[_getPermissionFit(props.index, "purpose", container)]}
+          fits={[
+            _getPermissionFit({
+              index: props.index,
+              field: "purpose",
+              container,
+            }),
+          ]}
           labels={[[props.permission.purpose, 58, props.y + 49, 440, 12, 1]]}
         />
       ) : undefined}

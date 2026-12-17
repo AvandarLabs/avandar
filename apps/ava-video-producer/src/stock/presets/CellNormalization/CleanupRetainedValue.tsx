@@ -14,10 +14,13 @@ type Props = {
   frame: number;
   rowText: RowTextPlacement;
 };
-function _getRetainedFit(
-  { index, container }: Readonly<RowTextPlacement>,
-  label: "retained" | "retainedSublabel",
-): MeasuredSvgTextFit {
+function _getRetainedFit({
+  rowText: { index, container },
+  label,
+}: Readonly<{
+  rowText: Readonly<RowTextPlacement>;
+  label: "retained" | "retainedSublabel";
+}>): MeasuredSvgTextFit {
   return {
     slotId: `rows.${index}.${label}`,
     fieldPath:
@@ -55,14 +58,14 @@ export function CleanupRetainedValue({
           x={88}
           y={42}
           isSublabel
-          fit={_getRetainedFit(rowText, "retainedSublabel")}
+          fit={_getRetainedFit({ rowText, label: "retainedSublabel" })}
         />
       ) : undefined}
       <g data-retained-literal={row.id}>
         <CellLiteralValue
           value={row.before}
           offset={rowText.offset}
-          fit={_getRetainedFit(rowText, "retained")}
+          fit={_getRetainedFit({ rowText, label: "retained" })}
           x={inline ? 88 : 514}
           y={inline ? 62 : 22}
           showWhitespace={input.showWhitespace}

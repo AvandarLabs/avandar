@@ -4,11 +4,6 @@ import {
 } from "../../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
 import type { VideoThemeSource } from "../../../videoTheme/videoTheme.types";
 
-type StockPreviewFitIdentityOptions = {
-  presetId: string;
-  snapshot: VideoThemeSnapshot;
-};
-
 type StockPreviewFitIdentity = {
   outerOverrideIds: string[];
   themeSource: VideoThemeSource;
@@ -21,7 +16,10 @@ type StockPreviewFitIdentity = {
  * (`ShowcaseFilms.load` + `getDeliveryThemeFromFilm`).
  */
 export function getStockPreviewFitIdentityFromSnapshot(
-  options: Readonly<StockPreviewFitIdentityOptions>,
+  options: Readonly<{
+    presetId: string;
+    snapshot: VideoThemeSnapshot;
+  }>,
 ): StockPreviewFitIdentity {
   const { presetId, snapshot } = options;
   const outerOverrideIds = [`stock-${presetId}`];

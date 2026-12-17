@@ -12,10 +12,14 @@ type Props = Pick<
   "token" | "tokens" | "radius" | "strokeWidth"
 >;
 
-function _getMarkSlot(
-  { token, tokens, radius, strokeWidth }: Readonly<Props>,
-  theme: ReturnType<typeof GraphicThemeHooks.useGraphicTheme>,
-) {
+function _getMarkSlot({
+  props,
+  theme,
+}: Readonly<{
+  props: Readonly<Props>;
+  theme: ReturnType<typeof GraphicThemeHooks.useGraphicTheme>;
+}>) {
+  const { token, tokens, radius, strokeWidth } = props;
   return withContainer({
     slot: getLiteralDataTextSlot({
       theme,
@@ -50,7 +54,10 @@ export function DonorMark({
 }: Readonly<Props>): ReactNode {
   const theme = GraphicThemeHooks.useGraphicTheme();
   const collector = useTextFitCollector();
-  const slot = _getMarkSlot({ token, tokens, radius, strokeWidth }, theme);
+  const slot = _getMarkSlot({
+    props: { token, tokens, radius, strokeWidth },
+    theme,
+  });
   const fitted = measureSlotForPaint({ collector, slot });
   return (
     <PaintedLiteralDataText

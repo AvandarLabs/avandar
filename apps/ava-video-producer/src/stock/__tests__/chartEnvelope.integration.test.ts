@@ -100,18 +100,20 @@ function _getUnionBoundsOfTexts(
   );
 }
 
+type AssertWitnessesMatchLegalOptions = {
+  slot: CounterSlot;
+  style: CounterTextStyle;
+  tracking: number;
+  maximum: number;
+  unit: string;
+};
+
 /**
  * Asserts that the bounded witnesses for one maximum and unit are all legal
  * counter texts and span the same bounds as every legal text up to it.
  */
 function _assertWitnessesMatchLegal(
-  options: Readonly<{
-    slot: CounterSlot;
-    style: CounterTextStyle;
-    tracking: number;
-    maximum: number;
-    unit: string;
-  }>,
+  options: Readonly<AssertWitnessesMatchLegalOptions>,
 ): void {
   const { slot, style, tracking, maximum, unit } = options;
   const witnesses = getCounterEnvelopeTexts({

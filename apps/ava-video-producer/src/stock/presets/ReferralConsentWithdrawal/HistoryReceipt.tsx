@@ -13,7 +13,10 @@ type Props = {
   index: number;
 };
 
-function _getReceiptContainer(index: number, radius: number): TextFitContainer {
+function _getReceiptContainer({
+  index,
+  radius,
+}: Readonly<{ index: number; radius: number }>): TextFitContainer {
   return {
     left: 48,
     top: 524 + index * 38,
@@ -24,10 +27,10 @@ function _getReceiptContainer(index: number, radius: number): TextFitContainer {
   };
 }
 
-function _getReceiptFits(
-  index: number,
-  container: TextFitContainer,
-): TextFitHint[] {
+function _getReceiptFits({
+  index,
+  container,
+}: Readonly<{ index: number; container: TextFitContainer }>): TextFitHint[] {
   // The shared Classic path keeps its historical receipt admission.
   return ["recipient", "dateLabel", "summary"].map((field) => {
     return {
@@ -42,10 +45,10 @@ function _getReceiptFits(
 export function HistoryReceipt({ record, index }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
-  const container = _getReceiptContainer(
+  const container = _getReceiptContainer({
     index,
-    scales.corner(tokens.corner.chip),
-  );
+    radius: scales.corner(tokens.corner.chip),
+  });
   return (
     <g data-record={record.id}>
       <StockRect
@@ -58,7 +61,7 @@ export function HistoryReceipt({ record, index }: Readonly<Props>): ReactNode {
         stroke={tokens.color.line}
       />
       <LabelSlots
-        fits={_getReceiptFits(index, container)}
+        fits={_getReceiptFits({ index, container })}
         labels={[
           [record.recipient, 58, 536 + index * 38, 410, 12, 1],
           [record.dateLabel, 490, 536 + index * 38, 410, 12, 1],

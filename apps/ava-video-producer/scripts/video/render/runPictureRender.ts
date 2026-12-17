@@ -5,13 +5,6 @@ import { productRequirements } from "../../lib/productRequirements/productRequir
 import { ROOT } from "../video.constants";
 import type { Storyboard } from "../../../src/storyboard/schema/schema";
 
-type PictureRenderOptions = {
-  plan: Storyboard;
-  directory: string;
-  props: string;
-  publicDir: string;
-};
-
 /**
  * Runs the shared render script, which renders, encodes, and gates the
  * picture. `render` calls it after staging the props file and assets.
@@ -21,7 +14,12 @@ export async function runPictureRender({
   directory,
   props,
   publicDir,
-}: Readonly<PictureRenderOptions>): Promise<void> {
+}: Readonly<{
+  plan: Storyboard;
+  directory: string;
+  props: string;
+  publicDir: string;
+}>): Promise<void> {
   const last = StoryboardTimeline.timeline(plan).at(-1)!;
   const poster = last.startFrame + Math.floor(last.durationInFrames * 0.65);
   await MediaHelpers.run({

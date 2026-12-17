@@ -6,11 +6,15 @@ import type { Input } from "./PersonLedSupportCalendar.schema";
 import type { ReactNode } from "react";
 
 type Props = { input: Input; board: TextFitContainer };
-function _getDayLabelFits(
-  column: number,
-  board: TextFitContainer,
-  isRough: boolean,
-): Parameters<typeof LabelSlots>[0]["fits"] {
+function _getDayLabelFits({
+  column,
+  board,
+  isRough,
+}: Readonly<{
+  column: number;
+  board: TextFitContainer;
+  isRough: boolean;
+}>): Parameters<typeof LabelSlots>[0]["fits"] {
   return [
     {
       slotId: `days.${column}.label`,
@@ -31,7 +35,7 @@ export function PlannerColumns({ input, board }: Readonly<Props>): ReactNode {
         return (
           <g key={day.id}>
             <LabelSlots
-              fits={_getDayLabelFits(column, board, isRough)}
+              fits={_getDayLabelFits({ column, board, isRough })}
               labels={[
                 [
                   day.label,

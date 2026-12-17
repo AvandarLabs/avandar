@@ -30,18 +30,20 @@ function _buildUnusedPrefix(
     : `Not used by ${(options.itemName ?? "this preview").toLowerCase()}. `;
 }
 
+type GetFontFamilyScopeFromRowsOptions = {
+  rows: readonly TokenRow[];
+  tokenPath: string;
+  scopeLabel: string;
+  usedTokens?: readonly string[];
+  itemName?: string;
+};
+
 /**
  * Summarizes which semantic text roles point at an atomic `fontFamily` token
  * so editing one atomic entry never implies changing roles pointing elsewhere.
  */
 export function getFontFamilyScopeFromRows(
-  options: Readonly<{
-    rows: readonly TokenRow[];
-    tokenPath: string;
-    scopeLabel: string;
-    usedTokens?: readonly string[];
-    itemName?: string;
-  }>,
+  options: Readonly<GetFontFamilyScopeFromRowsOptions>,
 ): string {
   const reference = `$${options.tokenPath}`;
   const linkedRoles = options.rows.filter((row) => {

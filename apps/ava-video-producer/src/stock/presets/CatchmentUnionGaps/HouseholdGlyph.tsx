@@ -17,11 +17,11 @@ type Props = {
   progress: number;
   gapEmphasis: Input["gapEmphasis"];
 };
-function _getHouseNumberFit(
-  railY: number,
-  index: number,
-  role: ResolvedTypeStyle,
-) {
+function _getHouseNumberFit({
+  railY,
+  index,
+  role,
+}: Readonly<{ railY: number; index: number; role: ResolvedTypeStyle }>) {
   return {
     slotId: `households.${index}.index`,
     fieldPath: ["households", index],
@@ -88,7 +88,11 @@ export function HouseholdGlyph(props: Readonly<Props>): ReactNode {
       />
       <MeasuredSvgText
         role="data"
-        fit={_getHouseNumberFit(railY, index, tokens.text.graphic.data)}
+        fit={_getHouseNumberFit({
+          railY,
+          index,
+          role: tokens.text.graphic.data,
+        })}
       >
         <text
           x={638}

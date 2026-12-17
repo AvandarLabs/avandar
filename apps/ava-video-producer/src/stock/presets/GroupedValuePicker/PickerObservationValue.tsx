@@ -11,7 +11,10 @@ type Props = {
   container: TextFitContainer;
 };
 
-function _getMissingMarkFit(index: number, container: TextFitContainer) {
+function _getMissingMarkFit({
+  index,
+  container,
+}: Readonly<{ index: number; container: TextFitContainer }>) {
   return {
     slotId: `observations.${index}.missingMark`,
     fieldPath: ["observations", index, "value"],
@@ -38,7 +41,7 @@ export function PickerObservationValue(props: Readonly<Props>): ReactNode {
       {observation.value === null ? (
         <LabelSlots
           labels={[["∅", x + 120, 180, 16, 12, 1]]}
-          fits={[_getMissingMarkFit(index, container)]}
+          fits={[_getMissingMarkFit({ index, container })]}
         />
       ) : null}
       <LabelSlots

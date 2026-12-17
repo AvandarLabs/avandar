@@ -11,7 +11,11 @@ type Props = {
   frame: number;
   accent: string;
 };
-function _getKeyFit(index: number, bounds: StockTextRectangle, radius: number) {
+function _getKeyFit({
+  index,
+  bounds,
+  radius,
+}: Readonly<{ index: number; bounds: StockTextRectangle; radius: number }>) {
   return {
     slotId: `cases.${index}.key`,
     fieldPath: ["cases", index],
@@ -48,7 +52,7 @@ export function CaseKey({
       {isFocused ? (
         <FocusRing recordId={record.id} index={index} frame={frame} />
       ) : undefined}
-      <MeasuredSvgText role="data" fit={_getKeyFit(index, bounds, radius)}>
+      <MeasuredSvgText role="data" fit={_getKeyFit({ index, bounds, radius })}>
         <text
           x={638.5}
           y={160 + index * 26}

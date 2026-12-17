@@ -14,28 +14,30 @@ type MotionRampProgressOptions = {
   authoredFrames: number;
 };
 
-type MotionRampEndFrameOptions = {
-  theme: ResolvedVideoTheme;
-  startFrame: number;
-  authoredFrames: number;
-};
-
 const BISECTION_STEPS = Array.from({ length: 28 }, (_unused, index) => {
   return index;
 });
 
-function _evalCubic(first: number, second: number, progress: number): number {
+function _evalCubic({
+  first,
+  second,
+  progress,
+}: Readonly<{ first: number; second: number; progress: number }>): number {
   const linear = 3 * first;
   const quadratic = 3 * (second - first) - linear;
   const cubic = 1 - linear - quadratic;
   return ((cubic * progress + quadratic) * progress + linear) * progress;
 }
 
-function _solveBezierProgress(x1: number, x2: number, target: number): number {
+function _solveBezierProgress({
+  x1,
+  x2,
+  target,
+}: Readonly<{ x1: number; x2: number; target: number }>): number {
   const [low, high] = BISECTION_STEPS.reduce<[number, number]>(
     ([currentLow, currentHigh]) => {
       const mid = (currentLow + currentHigh) / 2;
-      return _evalCubic(x1, x2, mid) < target
+      return _evalCubic({ first: x1, second: x2, progress: mid }) < target
         ? [mid, currentHigh]
         : [currentLow, mid];
     },
@@ -44,10 +46,10 @@ function _solveBezierProgress(x1: number, x2: number, target: number): number {
   return (low + high) / 2;
 }
 
-function _evalEasingToken(
-  easing: EasingValue | undefined,
-  progress: number,
-): number {
+function _evalEasingToken({
+  easing,
+  progress,
+}: Readonly<{ easing: EasingValue | undefined; progress: number }>): number {
   if (progress <= 0) {
     return 0;
   }
@@ -61,13 +63,19 @@ function _evalEasingToken(
       : 1 - (-2 * progress + 2) ** exponent / 2;
   }
   const [x1, y1, x2, y2] = easing;
-  return _evalCubic(y1, y2, _solveBezierProgress(x1, x2, progress));
+  return _evalCubic({
+    first: y1,
+    second: y2,
+    progress: _solveBezierProgress({ x1, x2, target: progress }),
+  });
 }
 
-function _getEffectiveEasingToken(
-  theme: ResolvedVideoTheme,
-  kind: MotionEasingKind,
-): EasingValue | undefined {
+function _getEffectiveEasingToken({
+  theme,
+  kind,
+}: Readonly<{ theme: ResolvedVideoTheme; kind: MotionEasingKind }>):
+  | EasingValue
+  | undefined {
   const { motion } = theme.semantic;
   return motion.easingProfile === "authored"
     ? motion[kind].easing
@@ -88,12 +96,19 @@ export function getMotionEasingProgressFromTheme(
     return 1;
   }
   const rawProgress = Math.min(1, Math.max(0, (frame - startFrame) / duration));
-  return _evalEasingToken(_getEffectiveEasingToken(theme, kind), rawProgress);
+  return _evalEasingToken({
+    easing: _getEffectiveEasingToken({ theme, kind }),
+    progress: rawProgress,
+  });
 }
 
 /** Returns the integer frame when a tempo-scaled motion ramp finishes. */
 export function getMotionRampEndFrameFromTheme(
-  options: Readonly<MotionRampEndFrameOptions>,
+  options: Readonly<{
+    theme: ResolvedVideoTheme;
+    startFrame: number;
+    authoredFrames: number;
+  }>,
 ): number {
   const { theme, startFrame, authoredFrames } = options;
   const { scale } = makeVideoMotionScalesFromTokens(theme.semantic.motion);

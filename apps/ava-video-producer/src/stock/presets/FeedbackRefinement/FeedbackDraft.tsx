@@ -28,10 +28,10 @@ function useDraftCard(left: number) {
   };
 }
 
-function _getDraftFit(
-  roundIndex: number,
-  card: ReturnType<typeof useDraftCard>,
-) {
+function _getDraftFit({
+  roundIndex,
+  card,
+}: Readonly<{ roundIndex: number; card: ReturnType<typeof useDraftCard> }>) {
   return {
     slotId: `rounds.${roundIndex}.draft`,
     fieldPath: ["rounds", roundIndex, "draft"],
@@ -40,10 +40,10 @@ function _getDraftFit(
   };
 }
 
-function _getRevisedFit(
-  roundIndex: number,
-  card: ReturnType<typeof useDraftCard>,
-) {
+function _getRevisedFit({
+  roundIndex,
+  card,
+}: Readonly<{ roundIndex: number; card: ReturnType<typeof useDraftCard> }>) {
   return {
     slotId: `rounds.${roundIndex}.revised`,
     fieldPath: ["rounds", roundIndex, "revised"],
@@ -76,11 +76,11 @@ export function FeedbackDraft({
       />
       <FeedbackDraftDraftLabel
         {...{ clipId, round, x }}
-        fit={_getDraftFit(roundIndex, card)}
+        fit={_getDraftFit({ roundIndex, card })}
       />
       <g clipPath={`url(#${clipId}-revision)`}>
         <FitText
-          fit={_getRevisedFit(roundIndex, card)}
+          fit={_getRevisedFit({ roundIndex, card })}
           text={round.revised}
           x={x + 16}
           y={247}

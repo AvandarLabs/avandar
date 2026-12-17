@@ -27,10 +27,13 @@ function _findCuratedInstance(glyph: Readonly<TextGrapheme>) {
   });
 }
 
-function _getUnderlineForGlyph(
-  glyph: Readonly<TextGrapheme>,
-  fontSize: number,
-): Result<LiteralUnderline> {
+function _getUnderlineForGlyph({
+  glyph,
+  fontSize,
+}: Readonly<{
+  glyph: Readonly<TextGrapheme>;
+  fontSize: number;
+}>): Result<LiteralUnderline> {
   const instance = _findCuratedInstance(glyph);
   const metrics = instance?.font.underline;
   if (
@@ -88,7 +91,10 @@ export function getLiteralUnderlinesFromRun(
         if (!state.ok) {
           return state;
         }
-        const underline = _getUnderlineForGlyph(glyph, run.fontSize);
+        const underline = _getUnderlineForGlyph({
+          glyph,
+          fontSize: run.fontSize,
+        });
         return underline.ok
           ? { ok: true, value: [...state.value, underline.value] }
           : underline;

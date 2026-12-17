@@ -60,12 +60,17 @@ function _getFiniteMaximum(values: readonly number[]): number {
   return Math.max(0, ...values.filter(Number.isFinite));
 }
 
-function _getKnownCandidates(
-  state: Readonly<LayoutState>,
-  bounds: Readonly<TextBounds> | undefined,
-  lineCount: number,
-  lineHeight: number,
-): TextBounds[] {
+function _getKnownCandidates({
+  state,
+  bounds,
+  lineCount,
+  lineHeight,
+}: Readonly<{
+  state: Readonly<LayoutState>;
+  bounds: Readonly<TextBounds> | undefined;
+  lineCount: number;
+  lineHeight: number;
+}>): TextBounds[] {
   const offset = state.knownLineCount * lineHeight;
   return [
     ...(state.knownBounds ? [state.knownBounds] : []),
@@ -88,13 +93,23 @@ function _getKnownCandidates(
   ];
 }
 
-function _appendKnownGeometry(
-  state: LayoutState,
-  bounds: Readonly<TextBounds> | undefined,
-  lineCount: number,
-  lineHeight: number,
-): void {
-  const candidates = _getKnownCandidates(state, bounds, lineCount, lineHeight);
+function _appendKnownGeometry({
+  state,
+  bounds,
+  lineCount,
+  lineHeight,
+}: Readonly<{
+  state: LayoutState;
+  bounds: Readonly<TextBounds> | undefined;
+  lineCount: number;
+  lineHeight: number;
+}>): void {
+  const candidates = _getKnownCandidates({
+    state,
+    bounds,
+    lineCount,
+    lineHeight,
+  });
   const finite = candidates.filter(isFiniteTextBounds);
   const combined = getUnionFromBounds(finite) ?? undefined;
   state.knownLineCount += lineCount;
@@ -118,11 +133,36 @@ function _appendKnownGeometry(
   }
 }
 
-function _appendParagraph(
-  state: LayoutState,
-  paragraph: Readonly<TextParagraph>,
-  options: Readonly<LayoutOptions>,
-): void {
+function _getIssueGeometry(issues: readonly TextIssue[]): {
+  bounds: TextBounds | undefined;
+  lineCount: number;
+} {
+  return {
+    bounds:
+      getUnionFromBounds(
+        issues.flatMap((issue) => {
+          const known = issue.requiredBounds ?? issue.knownBounds;
+          return known ? [known] : [];
+        }),
+      ) ?? undefined,
+    lineCount: Math.max(
+      1,
+      ...issues.map((issue) => {
+        return issue.requiredLines ?? 0;
+      }),
+    ),
+  };
+}
+
+function _appendParagraph({
+  state,
+  paragraph,
+  options,
+}: Readonly<{
+  state: LayoutState;
+  paragraph: Readonly<TextParagraph>;
+  options: Readonly<LayoutOptions>;
+}>): void {
   const result = getWrappedLinesFromParagraph({ ...options, paragraph });
   if (result.ok) {
     const layout = getTextLayoutFromLines({
@@ -130,34 +170,22 @@ function _appendParagraph(
       style: options.style,
       wrapped: result.value,
     });
-    _appendKnownGeometry(
+    _appendKnownGeometry({
       state,
-      layout.bounds,
-      layout.lines.length,
-      options.style.lineHeight,
-    );
+      bounds: layout.bounds,
+      lineCount: layout.lines.length,
+      lineHeight: options.style.lineHeight,
+    });
     state.wrapped.push(...result.value);
     return;
   }
-  const bounds =
-    getUnionFromBounds(
-      result.issues.flatMap((issue) => {
-        const known = issue.requiredBounds ?? issue.knownBounds;
-        return known ? [known] : [];
-      }),
-    ) ?? undefined;
-  const requiredLineCount = Math.max(
-    1,
-    ...result.issues.map((issue) => {
-      return issue.requiredLines ?? 0;
-    }),
-  );
-  _appendKnownGeometry(
+  const { bounds, lineCount } = _getIssueGeometry(result.issues);
+  _appendKnownGeometry({
     state,
     bounds,
-    requiredLineCount,
-    options.style.lineHeight,
-  );
+    lineCount,
+    lineHeight: options.style.lineHeight,
+  });
   state.issues.push(...result.issues);
 }
 
@@ -202,7 +230,11 @@ function _getLayout({
     knownLineCount: 0,
   };
   paragraphs.forEach((paragraph) => {
-    _appendParagraph(state, paragraph, { text, style, constraints });
+    _appendParagraph({
+      state,
+      paragraph,
+      options: { text, style, constraints },
+    });
   });
   if (state.issues.length) {
     return { ok: false, issues: _getKnownIssues(state) };

@@ -9,13 +9,6 @@ import type { ResolvedVideoSemantic } from "../../videoTheme/videoTheme.types";
 import type { Rect } from "../layout/SceneGeometry";
 import type { MetricSceneProps } from "../scenes.types";
 
-type MetricCopyFieldOptions = {
-  field: FitMetricCopyFieldOptions["field"];
-  props: Readonly<Pick<MetricSceneProps, "label" | "detail">>;
-  bounds: Readonly<Pick<Rect, "width">>;
-  text: ResolvedVideoSemantic["text"];
-};
-
 function _createMetricRolesFromText(
   text: ResolvedVideoSemantic["text"],
 ): MetricTextRoles {
@@ -54,7 +47,12 @@ function _fitCopyField({
   props,
   bounds,
   text,
-}: Readonly<MetricCopyFieldOptions>): FittedTextLines | undefined {
+}: Readonly<{
+  field: FitMetricCopyFieldOptions["field"];
+  props: Readonly<Pick<MetricSceneProps, "label" | "detail">>;
+  bounds: Readonly<Pick<Rect, "width">>;
+  text: ResolvedVideoSemantic["text"];
+}>): FittedTextLines | undefined {
   return TextLayout.fitMetricCopyField({
     field,
     label: props.label,

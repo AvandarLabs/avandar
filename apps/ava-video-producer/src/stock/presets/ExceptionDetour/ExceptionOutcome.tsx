@@ -10,10 +10,13 @@ import type { ReactNode } from "react";
 /** Inputs for ExceptionOutcome. */
 type Props = { input: Input; targetY: number; accent: string };
 
-function _getOutcomeFit(
-  tokens: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>,
-  container: TextFitContainer,
-): TextFitHint {
+function _getOutcomeFit({
+  tokens,
+  container,
+}: Readonly<{
+  tokens: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>;
+  container: TextFitContainer;
+}>): TextFitHint {
   return {
     slotId: "exception.outcome",
     fieldPath: ["exception", "outcome"],
@@ -52,7 +55,7 @@ export function ExceptionOutcome({
       />
       <g data-exception-outcome="true">
         <FitText
-          fit={_getOutcomeFit(tokens, container)}
+          fit={_getOutcomeFit({ tokens, container })}
           text={input.exception.outcome}
           x={800}
           y={targetY - 16}

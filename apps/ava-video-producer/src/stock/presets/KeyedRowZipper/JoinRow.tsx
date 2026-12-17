@@ -17,12 +17,12 @@ type Props = {
   row: Input["leftRows"][number];
   index: number;
 };
-function _createRowContainer(
-  x: number,
-  y: number,
-  height: number,
-  radius: number,
-) {
+function _createRowContainer({
+  x,
+  y,
+  height,
+  radius,
+}: Readonly<{ x: number; y: number; height: number; radius: number }>) {
   return { left: x, top: y, width: 416, height, radius, stroke: 0.5 };
 }
 
@@ -46,12 +46,12 @@ function useJoinRowPresentation({
   });
   const source =
     side === "left" ? ("leftRows" as const) : ("rightRows" as const);
-  const container = _createRowContainer(
-    pose.x,
-    pose.y,
-    pose.height,
-    scales.corner(tokens.corner.chip),
-  );
+  const container = _createRowContainer({
+    x: pose.x,
+    y: pose.y,
+    height: pose.height,
+    radius: scales.corner(tokens.corner.chip),
+  });
   const hasPartner = input.rightRows.some(propEq("key", row.key));
   const visibility = getJoinRowVisibility({
     input,

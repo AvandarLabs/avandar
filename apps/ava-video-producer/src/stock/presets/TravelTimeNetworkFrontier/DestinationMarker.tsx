@@ -36,12 +36,17 @@ function _getMarkerActivity({
     : 0;
 }
 
-function _getMarkerFit(
-  index: number,
-  center: { cx: number; cy: number },
-  halfStroke: number,
-  tokens: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>,
-): TextFitHint {
+function _getMarkerFit({
+  index,
+  center,
+  halfStroke,
+  tokens,
+}: Readonly<{
+  index: number;
+  center: { cx: number; cy: number };
+  halfStroke: number;
+  tokens: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>;
+}>): TextFitHint {
   const { textShadow, glow } = tokens.text.graphic.data;
   const hasEffect = (textShadow?.alpha ?? 0) > 0 || (glow?.opacity ?? 0) > 0;
   const unsupportedGeometry = hasEffect
@@ -78,7 +83,7 @@ export function DestinationMarker({
   const active = _getMarkerActivity({ reached, node, input, frame, motion });
   const center = { cx: 48 + node.x * 4, cy: 150 + node.y * 3.4 };
   const stroke = scales.stroke(tokens.stroke.default);
-  const fit = _getMarkerFit(index, center, stroke / 2, tokens);
+  const fit = _getMarkerFit({ index, center, halfStroke: stroke / 2, tokens });
   return (
     <g>
       <g data-reachable={reached}>

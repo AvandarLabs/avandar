@@ -27,11 +27,15 @@ function _getResourceTabBox(left: number, top: number, radius: number) {
   };
 }
 
-function _getResourceBadgeFit(
-  collection: "existingResources" | "requestedResources",
-  resourceIndex: number,
-  container: ReturnType<typeof _getResourceTabBox>,
-) {
+function _getResourceBadgeFit({
+  collection,
+  resourceIndex,
+  container,
+}: Readonly<{
+  collection: "existingResources" | "requestedResources";
+  resourceIndex: number;
+  container: ReturnType<typeof _getResourceTabBox>;
+}>) {
   return [
     {
       slotId: `${collection}.${resourceIndex}.index`,
@@ -41,11 +45,15 @@ function _getResourceBadgeFit(
   ];
 }
 
-function _getResourceNameFit(
-  collection: "existingResources" | "requestedResources",
-  resourceIndex: number,
-  container: ReturnType<typeof _getResourceTabBox>,
-) {
+function _getResourceNameFit({
+  collection,
+  resourceIndex,
+  container,
+}: Readonly<{
+  collection: "existingResources" | "requestedResources";
+  resourceIndex: number;
+  container: ReturnType<typeof _getResourceTabBox>;
+}>) {
   return [
     {
       slotId: `${collection}.${resourceIndex}.label`,
@@ -86,12 +94,12 @@ export function ResourceTab(props: Readonly<Props>): ReactNode {
         }
       />
       <LabelSlots
-        fits={_getResourceBadgeFit(collection, resourceIndex, container)}
+        fits={_getResourceBadgeFit({ collection, resourceIndex, container })}
         labels={[[String(index + 1), x + 10, y + 18, 58, 14, 1]]}
       />
       {showLabel ? (
         <LabelSlots
-          fits={_getResourceNameFit(collection, resourceIndex, container)}
+          fits={_getResourceNameFit({ collection, resourceIndex, container })}
           labels={[[resource.label, x + 5, y + 36, 68, 12, 6]]}
         />
       ) : null}

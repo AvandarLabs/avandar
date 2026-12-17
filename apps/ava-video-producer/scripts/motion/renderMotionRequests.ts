@@ -182,11 +182,9 @@ async function _writeDeliveryRecord(
   );
 }
 async function _stageStockRequestPublicDirectory(
-  options: Readonly<{
-    directory: string;
-  }>,
+  directory: string,
 ): Promise<string> {
-  const publicDirectory = path.join(options.directory, "public");
+  const publicDirectory = path.join(directory, "public");
   await stageSelectedPublicAssets({
     targetDirectory: publicDirectory,
     fontRoot: ROOT,
@@ -218,9 +216,7 @@ async function _renderRequest({
   const directory = await makeFreshMotionDirectory(
     `render/${entry.id}/${fingerprint.configurationHash}`,
   );
-  const publicDirectory = await _stageStockRequestPublicDirectory({
-    directory,
-  });
+  const publicDirectory = await _stageStockRequestPublicDirectory(directory);
   const { video, info } = await _renderAndCheckStock({
     motionRequest,
     directory,

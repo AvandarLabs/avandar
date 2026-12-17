@@ -16,6 +16,15 @@ type Props = {
   columnIndex: number;
   snapshot: boolean;
 };
+type GetCellStrokeWidthOptions = {
+  selected: boolean;
+  frame: number;
+  diagonal: number;
+  tokens: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>;
+  scales: ReturnType<typeof GraphicThemeHooks.useGraphicShapeScales>;
+  motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>;
+};
+
 function _getCellStrokeWidth({
   selected,
   frame,
@@ -23,14 +32,7 @@ function _getCellStrokeWidth({
   tokens,
   scales,
   motion,
-}: Readonly<{
-  selected: boolean;
-  frame: number;
-  diagonal: number;
-  tokens: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>;
-  scales: ReturnType<typeof GraphicThemeHooks.useGraphicShapeScales>;
-  motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>;
-}>): number {
+}: Readonly<GetCellStrokeWidthOptions>): number {
   return scales.stroke(
     selected
       ? Motion.mix({

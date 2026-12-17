@@ -72,14 +72,16 @@ const MAX_CACHED_FIT_REPORTS = 256;
  */
 const STOCK_FIT_REPORT_CACHE = new Map<string, FilmTextFitReport>();
 
+type GetCachedStockFitReportOptions = {
+  cacheKey: string;
+  request: Readonly<StockRequest>;
+  snapshot: VideoThemeSnapshot;
+  presetId: string;
+  outerOverrideIds: string[];
+};
+
 function _getCachedStockFitReport(
-  options: Readonly<{
-    cacheKey: string;
-    request: Readonly<StockRequest>;
-    snapshot: VideoThemeSnapshot;
-    presetId: string;
-    outerOverrideIds: string[];
-  }>,
+  options: Readonly<GetCachedStockFitReportOptions>,
 ): FilmTextFitReport {
   const { cacheKey, request, snapshot, presetId, outerOverrideIds } = options;
   const cached = STOCK_FIT_REPORT_CACHE.get(cacheKey);

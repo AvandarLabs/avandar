@@ -23,7 +23,10 @@ const CONCLUSION_TEXT = {
   normalizeWhitespace: true,
 } as const;
 
-function useConclusionFit(text: string, rise: number): TextFitHint | undefined {
+function useConclusionFit({
+  text,
+  rise,
+}: Readonly<{ text: string; rise: number }>): TextFitHint | undefined {
   const role = GraphicThemeHooks.useGraphicTokens().text.graphic.data;
   const collector = useTextFitCollector();
   const hint = { slotId: "conclusion", fieldPath: ["conclusion"] };
@@ -58,7 +61,7 @@ export function ArgumentConclusion({
     easing: motion.travel.easing,
   });
   const rise = Motion.mix({ t: conclusion, from: 18, to: 0 });
-  const fit = useConclusionFit(input.conclusion, rise);
+  const fit = useConclusionFit({ text: input.conclusion, rise });
   return (
     <>
       <g

@@ -17,11 +17,15 @@ type Props = Pick<
   fitMargins: number;
 };
 
-function _getPaperContainer(
-  offset: Props["offset"],
-  fitMargins: number,
-  radius: number,
-): TextFitContainer {
+function _getPaperContainer({
+  offset,
+  fitMargins,
+  radius,
+}: Readonly<{
+  offset: Props["offset"];
+  fitMargins: number;
+  radius: number;
+}>): TextFitContainer {
   const { x, y, width, height } = getReportPagePaper(fitMargins);
   return {
     left: offset.x + x,
@@ -46,11 +50,11 @@ export function ReportSectionLabel({
   const scales = GraphicThemeHooks.useGraphicShapeScales();
   const role = tokens.text.graphic.data;
   const slotId = fieldPath.join(".");
-  const container = _getPaperContainer(
+  const container = _getPaperContainer({
     offset,
     fitMargins,
-    scales.corner(tokens.corner.chip),
-  );
+    radius: scales.corner(tokens.corner.chip),
+  });
   const slot = getWrappedSlotFromHint({
     ...label,
     x: label.x + offset.x,

@@ -11,7 +11,10 @@ function _graphicPatch(graphic: Record<string, unknown>): VideoThemePatch {
   return { other: { video: { semantic: { text: { graphic } } } } };
 }
 
-function _risePatch(distance: number, duration: number): VideoThemePatch {
+function _risePatch({
+  distance,
+  duration,
+}: Readonly<{ distance: number; duration: number }>): VideoThemePatch {
   return {
     other: {
       video: {
@@ -100,7 +103,11 @@ MOVING_FIELDS.forEach(({ preset, slotId, cue }) => {
     const frame = 90;
     const duration = 120;
     const distance = 30;
-    const result = _exercise(request, [_risePatch(distance, duration)], frame);
+    const result = _exercise(
+      request,
+      [_risePatch({ distance, duration })],
+      frame,
+    );
     assert.equal(result.report.ok, true, JSON.stringify(result.report.issues));
     const report = getRenderedTextFitReport({
       request,

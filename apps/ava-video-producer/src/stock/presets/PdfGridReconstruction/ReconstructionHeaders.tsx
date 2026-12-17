@@ -12,12 +12,17 @@ type Props = {
   isResult: boolean;
 };
 
-function _getColumnFit(
-  isResult: boolean,
-  columnIndex: number,
-  x: number,
-  width: number,
-): TextFitHint {
+function _getColumnFit({
+  isResult,
+  columnIndex,
+  x,
+  width,
+}: Readonly<{
+  isResult: boolean;
+  columnIndex: number;
+  x: number;
+  width: number;
+}>): TextFitHint {
   return {
     slotId: `grid.${isResult ? "result" : "source"}.columns.${columnIndex}`,
     fieldPath: ["grid", "columnLabels", columnIndex],
@@ -49,7 +54,7 @@ export function ReconstructionHeaders({
               stroke={tokens.color.line}
             />
             <LabelSlots
-              fits={[_getColumnFit(isResult, columnIndex, x, width)]}
+              fits={[_getColumnFit({ isResult, columnIndex, x, width })]}
               labels={[[label, x + 8, 222, width - 16, 12, 4]]}
             />
           </g>

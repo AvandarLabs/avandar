@@ -5,11 +5,9 @@ import { getTextRunFromSegments } from "./getTextRunFromSegments";
 import { TEXT_METRICS_LIMITS } from "./textMetrics.constants";
 import type { Result, TextRun, TextStyle } from "./textMetrics.types";
 
-type RunOptions = { text: string; style: Readonly<TextStyle> };
-
 /** Measures NFC Latin runs for text, caret and highlight geometry. */
 export function getTextRunFromText(
-  options: Readonly<RunOptions>,
+  options: Readonly<{ text: string; style: Readonly<TextStyle> }>,
 ): Result<TextRun> {
   const { text, style } = options;
   const issues = getIssuesFromTextStyle(style);

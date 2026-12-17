@@ -47,13 +47,26 @@ const MOTION_REQUEST: StockRequest = {
   input: { ...changedFixture.input, modelLayout: "horizontal" },
 };
 
-function _getTheme(themeId: string, patch: VideoThemePatch) {
+function _getTheme({
+  themeId,
+  patch,
+}: Readonly<{ themeId: string; patch: VideoThemePatch }>) {
   return VideoThemeSnapshots.fromLibrary({
     library: BUILT_IN_VIDEO_THEMES,
     themeId,
     patches: [patch],
   });
 }
+
+type AssertCuratedRejectionOptions = {
+  request: StockRequest;
+  patch: VideoThemePatch;
+  frame: number;
+  slotId: string;
+  fieldPath: ReadonlyArray<string | number>;
+  themeField: string;
+  drawError: RegExp;
+};
 
 function _assertCuratedRejection({
   request,
@@ -63,16 +76,8 @@ function _assertCuratedRejection({
   fieldPath,
   themeField,
   drawError,
-}: Readonly<{
-  request: StockRequest;
-  patch: VideoThemePatch;
-  frame: number;
-  slotId: string;
-  fieldPath: ReadonlyArray<string | number>;
-  themeField: string;
-  drawError: RegExp;
-}>): void {
-  const theme = _getTheme("figtree-studio", patch);
+}: Readonly<AssertCuratedRejectionOptions>): void {
+  const theme = _getTheme({ themeId: "figtree-studio", patch });
   const outerSource = VideoThemeSnapshots.toSource({
     snapshot: theme,
     overrideIds: [],
@@ -98,13 +103,18 @@ function _assertCuratedRejection({
   assert.throws(drawStock.bind(null, request, outerSource, frame), drawError);
 }
 
-function _assertClassicDraws(
-  request: StockRequest,
-  patch: VideoThemePatch,
-  frame: number,
-  marker: RegExp,
-): void {
-  const theme = _getTheme("classic", patch);
+function _assertClassicDraws({
+  request,
+  patch,
+  frame,
+  marker,
+}: Readonly<{
+  request: StockRequest;
+  patch: VideoThemePatch;
+  frame: number;
+  marker: RegExp;
+}>): void {
+  const theme = _getTheme({ themeId: "classic", patch });
   assert.equal(getStockRequestTextFitReport({ request, theme }).ok, true);
   const source = VideoThemeSnapshots.toSource({
     snapshot: theme,
@@ -127,7 +137,12 @@ test("UtteranceToModelDraft refuses curated text inside its rough box", () => {
 });
 
 test("UtteranceToModelDraft preserves Classic paint with rough box geometry", () => {
-  _assertClassicDraws(REQUEST, ROUGH_PATCH, 150, /data-rough-box="2"/u);
+  _assertClassicDraws({
+    request: REQUEST,
+    patch: ROUGH_PATCH,
+    frame: 150,
+    marker: /data-rough-box="2"/u,
+  });
 });
 
 test("UtteranceToModelDraft rejects the off-sample reveal curve in publication preflight", () => {
@@ -144,10 +159,10 @@ test("UtteranceToModelDraft rejects the off-sample reveal curve in publication p
 });
 
 test("UtteranceToModelDraft retains Classic drawing under the authored reveal curve", () => {
-  _assertClassicDraws(
-    MOTION_REQUEST,
-    MOTION_PATCH,
-    63,
-    /data-phrase-copy="workshop-entity"/u,
-  );
+  _assertClassicDraws({
+    request: MOTION_REQUEST,
+    patch: MOTION_PATCH,
+    frame: 63,
+    marker: /data-phrase-copy="workshop-entity"/u,
+  });
 });

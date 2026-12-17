@@ -26,11 +26,15 @@ import { SupportAllocationAlignmentGisFixtures as gisFixtures } from "./SupportA
 import type { TextStyle } from "../../textMetrics/textMetrics.types";
 import type { VideoThemeSource } from "../../videoTheme/videoTheme.types";
 
-function _getStyle(
-  font: "figtreeStudio" | "inter" | "jetbrainsMono",
-  fontSize: number,
-  options?: Readonly<{ tracking?: number; weight?: number; tabular?: boolean }>,
-): TextStyle {
+function _getStyle({
+  font,
+  fontSize,
+  options,
+}: Readonly<{
+  font: "figtreeStudio" | "inter" | "jetbrainsMono";
+  fontSize: number;
+  options?: Readonly<{ tracking?: number; weight?: number; tabular?: boolean }>;
+}>): TextStyle {
   const theme = makeResolvedVideoThemeFromSource(getChartSource(font));
   const resolved = getTextStyleFromTypeStyle({
     role: {
@@ -46,10 +50,10 @@ function _getStyle(
   return resolved.value;
 }
 
-function _renderCuratedSvg(
-  source: VideoThemeSource,
-  content: ReactNode,
-): string {
+function _renderCuratedSvg({
+  source,
+  content,
+}: Readonly<{ source: VideoThemeSource; content: ReactNode }>): string {
   return renderToStaticMarkup(
     createElement(VideoThemeProvider, {
       source,
@@ -60,10 +64,14 @@ function _renderCuratedSvg(
 }
 
 test("reads curated SVG attributes, tracking, tabular-nums, NFC, anchors and transforms", () => {
-  const style = _getStyle("figtreeStudio", 16, {
-    weight: 700,
-    tracking: 2,
-    tabular: true,
+  const style = _getStyle({
+    font: "figtreeStudio",
+    fontSize: 16,
+    options: {
+      weight: 700,
+      tracking: 2,
+      tabular: true,
+    },
   });
   const run = getTextRunFromText({ text: "Cafe\u0301 11", style });
   assert.ok(run.ok);
@@ -84,20 +92,23 @@ test("reads curated SVG attributes, tracking, tabular-nums, NFC, anchors and tra
 });
 
 test("groups per-grapheme tspans into line envelopes and keeps real overprint detection", () => {
-  const singleMarkup = _renderCuratedSvg(
-    getChartSource("inter"),
-    createElement(Text, {
+  const singleMarkup = _renderCuratedSvg({
+    source: getChartSource("inter"),
+    content: createElement(Text, {
       role: "data",
       x: 60,
       y: 80,
       children: "Cafe\u0301 ✓",
     }),
-  );
+  });
   const texts = SvgTextEnvelopes.getTextLineEnvelopesFromMarkup(singleMarkup);
   assert.equal(texts.length, 1);
   assert.equal(texts[0].text, "Caf\u00e9 ✓");
   const theme = makeResolvedVideoThemeFromSource(getChartSource("inter"));
-  const style = _getStyle("inter", theme.semantic.text.graphic.data.fontSize);
+  const style = _getStyle({
+    font: "inter",
+    fontSize: theme.semantic.text.graphic.data.fontSize,
+  });
   const run = getTextRunFromText({ text: "Cafe\u0301 ✓", style });
   assert.ok(run.ok);
   const expected = getTextBoundsFromRun({
@@ -111,9 +122,9 @@ test("groups per-grapheme tspans into line envelopes and keeps real overprint de
 });
 
 test("clears non-overlapping curated Text and FitText while rejecting genuine curated overprint", () => {
-  const multiMarkup = _renderCuratedSvg(
-    getChartSource("figtreeStudio"),
-    createElement(
+  const multiMarkup = _renderCuratedSvg({
+    source: getChartSource("figtreeStudio"),
+    content: createElement(
       "g",
       {},
       createElement(Text, {
@@ -131,7 +142,7 @@ test("clears non-overlapping curated Text and FitText while rejecting genuine cu
         maxLines: 3,
       }),
     ),
-  );
+  });
   const clearTexts =
     SvgTextEnvelopes.getTextLineEnvelopesFromMarkup(multiMarkup);
   assert.ok(clearTexts.length >= 3);
@@ -139,15 +150,15 @@ test("clears non-overlapping curated Text and FitText while rejecting genuine cu
     texts: clearTexts,
     rectangles: [],
   });
-  const overlapMarkup = _renderCuratedSvg(
-    getChartSource("jetbrainsMono"),
-    createElement(
+  const overlapMarkup = _renderCuratedSvg({
+    source: getChartSource("jetbrainsMono"),
+    content: createElement(
       "g",
       {},
       createElement(Text, { role: "data", x: 60, y: 80, children: "First" }),
       createElement(Text, { role: "data", x: 65, y: 80, children: "Second" }),
     ),
-  );
+  });
   assert.throws(() => {
     SvgPaintAssertions.assertPaintClearance({
       texts: SvgTextEnvelopes.getTextLineEnvelopesFromMarkup(overlapMarkup),
@@ -157,7 +168,11 @@ test("clears non-overlapping curated Text and FitText while rejecting genuine cu
 });
 
 test("enforces CSS style precedence, supplied style fallback, and no-shaping CSS guards", () => {
-  const style20 = _getStyle("figtreeStudio", 20, { weight: 700 });
+  const style20 = _getStyle({
+    font: "figtreeStudio",
+    fontSize: 20,
+    options: { weight: 700 },
+  });
   const run20 = getTextRunFromText({ text: "ABCD", style: style20 });
   assert.ok(run20.ok);
   const precedence = SvgPaintAssertions.getVisiblePaintEnvelopesFromMarkup(
@@ -169,7 +184,11 @@ test("enforces CSS style precedence, supplied style fallback, and no-shaping CSS
     baseline: 40,
   });
   assert.equal(precedence[0].right, 10 + expected20.xMax);
-  const monoStyle = _getStyle("jetbrainsMono", 14, { tracking: -0.5 });
+  const monoStyle = _getStyle({
+    font: "jetbrainsMono",
+    fontSize: 14,
+    options: { tracking: -0.5 },
+  });
   const monoRun = getTextRunFromText({ text: "0123", style: monoStyle });
   assert.ok(monoRun.ok);
   const fallback = SvgPaintAssertions.getVisiblePaintEnvelopesFromMarkup(
@@ -200,28 +219,32 @@ test("enforces CSS style precedence, supplied style fallback, and no-shaping CSS
 
 const TEST_PROPS = { frame: 200, accent: "#aabbcc", id: "test" };
 
-function _renderInter(
-  render: () => ReactNode,
-  source: VideoThemeSource = getChartSource("inter"),
-): string {
-  return _renderCuratedSvg(source, render());
+function _renderInter({
+  render,
+  source = getChartSource("inter"),
+}: Readonly<{ render: () => ReactNode; source?: VideoThemeSource }>): string {
+  return _renderCuratedSvg({ source, content: render() });
 }
 
 test("preset-local SVG helpers measure real curated-theme preset renders accurately", () => {
   assertReleaseConnectorClearance(
-    _renderInter(() => {
-      return stockRenderers["release-repair-obligations"](
-        TEST_PROPS,
-        stockContracts["release-repair-obligations"].defaultInput,
-      );
+    _renderInter({
+      render: () => {
+        return stockRenderers["release-repair-obligations"](
+          TEST_PROPS,
+          stockContracts["release-repair-obligations"].defaultInput,
+        );
+      },
     }),
   );
   const schemaEnvelopes = getTextEnvelopesFromMarkup(
-    _renderInter(() => {
-      return stockRenderers["schema-column-evolution"](
-        TEST_PROPS,
-        stockContracts["schema-column-evolution"].defaultInput,
-      );
+    _renderInter({
+      render: () => {
+        return stockRenderers["schema-column-evolution"](
+          TEST_PROPS,
+          stockContracts["schema-column-evolution"].defaultInput,
+        );
+      },
     }),
   );
   assert.ok(
@@ -237,21 +260,24 @@ test("preset-local SVG helpers measure real curated-theme preset renders accurat
     agreedBandId: base.timeBands[1].id,
   };
   PlannerVisibilityAssertions.assertCommitmentLabelsVisible({
-    markup: _renderInter(() => {
-      return stockRenderers["person-led-support-calendar"](
-        { ...TEST_PROPS, frame: 150 },
-        { ...base, commitments: [base.commitments[0], commitment] },
-      );
-    }, gisFixtures.theme("inter")),
+    markup: _renderInter({
+      render: () => {
+        return stockRenderers["person-led-support-calendar"](
+          { ...TEST_PROPS, frame: 150 },
+          { ...base, commitments: [base.commitments[0], commitment] },
+        );
+      },
+      source: gisFixtures.theme("inter"),
+    }),
     labels: ["-"],
   });
 });
 
 test("direct SVG test consumers measure real curated FitText and preset text markup", () => {
   const fitEnvelopes = SvgTextEnvelopes.getTextElementEnvelopesFromMarkup(
-    _renderCuratedSvg(
-      getChartSource("figtreeStudio"),
-      createElement(FitText, {
+    _renderCuratedSvg({
+      source: getChartSource("figtreeStudio"),
+      content: createElement(FitText, {
         text: "WIDE LABEL",
         x: 20,
         y: 40,
@@ -259,16 +285,18 @@ test("direct SVG test consumers measure real curated FitText and preset text mar
         fontSize: 16,
         maxLines: 2,
       }),
-    ),
+    }),
   );
   assert.equal(fitEnvelopes.length, 1);
   assert.equal(fitEnvelopes[0].ariaLabel, "WIDE LABEL");
   assert.equal(fitEnvelopes[0].lines.filter(propEq("kind", "text")).length, 1);
-  const transferMarkup = _renderInter(() => {
-    return stockRenderers["resumable-byte-transfer"](
-      { ...TEST_PROPS, frame: 150 },
-      RESUMABLE_DEFAULT_INPUT,
-    );
+  const transferMarkup = _renderInter({
+    render: () => {
+      return stockRenderers["resumable-byte-transfer"](
+        { ...TEST_PROPS, frame: 150 },
+        RESUMABLE_DEFAULT_INPUT,
+      );
+    },
   });
   const rawCaption = [
     ...transferMarkup.matchAll(/<text\b[^>]*>[\s\S]*?<\/text>/g),

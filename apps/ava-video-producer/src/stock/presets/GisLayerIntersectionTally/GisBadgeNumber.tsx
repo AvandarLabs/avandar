@@ -13,10 +13,14 @@ type Props = {
   strokeWidth: number;
 };
 
-function _getBadgeSlot(
-  { index, x, y, radius, strokeWidth }: Readonly<Props>,
-  tokens: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>,
-) {
+function _getBadgeSlot({
+  props,
+  tokens,
+}: Readonly<{
+  props: Readonly<Props>;
+  tokens: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>;
+}>) {
+  const { index, x, y, radius, strokeWidth } = props;
   const role = tokens.text.graphic.data;
   return getWrappedSlotFromHint({
     text: String(index + 1),
@@ -53,7 +57,7 @@ function _getBadgeSlot(
 export function GisBadgeNumber(props: Readonly<Props>): ReactNode {
   const collector = useTextFitCollector();
   const tokens = GraphicThemeHooks.useGraphicTokens();
-  const slot = _getBadgeSlot(props, tokens);
+  const slot = _getBadgeSlot({ props, tokens });
   const fitted = measureSlotForPaint({ collector, slot });
   return <PaintedFitText fitted={fitted} position={{ x: 0, y: 4 }} />;
 }

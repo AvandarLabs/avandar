@@ -21,18 +21,6 @@ type FakeHost = {
   constructedFaces: RecordedFace[];
   createFontFace: FontFaceFactory<FontFaceLike>;
 };
-type FakeFaceOptions = {
-  family: string;
-  weight?: string;
-  style?: string;
-  onLoad: () => void;
-};
-type FakeFetchOptions = {
-  bytes?: Uint8Array;
-  status?: number;
-  onCall?: () => void;
-  gate?: Promise<void>;
-};
 const BYTES = new Uint8Array([119, 79, 70, 50, 1, 2, 3, 4]);
 const SHA256 = createHash("sha256").update(BYTES).digest("hex");
 
@@ -55,7 +43,14 @@ function _makeAsset(
   };
 }
 
-function _makeFace(options: Readonly<FakeFaceOptions>): FontFaceLike {
+function _makeFace(
+  options: Readonly<{
+    family: string;
+    weight?: string;
+    style?: string;
+    onLoad: () => void;
+  }>,
+): FontFaceLike {
   const face: FontFaceLike = {
     ...options,
     load: async () => {
@@ -96,7 +91,14 @@ function _makeHost(existing: readonly FontFaceLike[] = []): FakeHost {
   };
 }
 
-function _makeFetch(options: Readonly<FakeFetchOptions> = {}): FontFetchLike {
+function _makeFetch(
+  options: Readonly<{
+    bytes?: Uint8Array;
+    status?: number;
+    onCall?: () => void;
+    gate?: Promise<void>;
+  }> = {},
+): FontFetchLike {
   const { bytes = BYTES, status = 200, onCall, gate } = options;
   return async () => {
     onCall?.();

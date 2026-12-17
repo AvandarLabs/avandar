@@ -53,7 +53,10 @@ function _getOffsetGeometry({
   };
   return { progress, source, displaced, vector };
 }
-function _getIndexFit(index: number, bounds: StockTextRectangle) {
+function _getIndexFit({
+  index,
+  bounds,
+}: Readonly<{ index: number; bounds: StockTextRectangle }>) {
   return {
     slotId: `locations.${index}.localIndex`,
     fieldPath: ["locations", index],
@@ -99,7 +102,7 @@ export function LocalOffsetMarker(props: Readonly<Props>): ReactNode {
         x={offset.displaced.cx}
         y={offset.displaced.cy + 4}
         role="data"
-        fit={_getIndexFit(index, mapInterior)}
+        fit={_getIndexFit({ index, bounds: mapInterior })}
       >
         {index + 1}
       </Text>

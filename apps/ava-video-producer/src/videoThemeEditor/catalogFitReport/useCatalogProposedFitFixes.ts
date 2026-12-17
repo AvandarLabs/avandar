@@ -25,12 +25,6 @@ type CandidateFixturesOptions = Options & {
   candidates: readonly ProposedFitFix[];
 };
 
-type RankFixesOptions = {
-  snapshot: CatalogFitSnapshot;
-  candidates: readonly ProposedFitFix[];
-  request: CreateProposedFitFixesOptions;
-};
-
 type VerifiedFixes = {
   draft: ThemeDraft;
   report: CatalogFitSnapshot;
@@ -111,7 +105,11 @@ function _rankVerifiedFixes({
   snapshot,
   candidates,
   request,
-}: Readonly<RankFixesOptions>): ProposedFitFix[] {
+}: Readonly<{
+  snapshot: CatalogFitSnapshot;
+  candidates: readonly ProposedFitFix[];
+  request: CreateProposedFitFixesOptions;
+}>): ProposedFitFix[] {
   const failingExampleCountByDraftKey = new Map<string, number>();
   snapshot.failedExamples.forEach((failure) => {
     const candidateIndex = Number(failure.id.split(":")[0]);

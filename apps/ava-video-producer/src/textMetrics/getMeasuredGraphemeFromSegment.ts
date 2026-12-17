@@ -30,10 +30,35 @@ type MeasureOptions = {
   hasFollowing: boolean;
 };
 
-function _getMeasurement(
-  { segment, style, x, hasFollowing }: Readonly<MeasureOptions>,
-  selected: Readonly<SelectedGlyph>,
-): Result<MeasuredGrapheme> {
+function _getInkBounds({
+  glyph,
+  isTab,
+  x,
+  scale,
+}: Readonly<{
+  glyph: SelectedGlyph["glyph"];
+  isTab: boolean;
+  x: number;
+  scale: number;
+}>) {
+  return !isTab && glyph.bounds
+    ? getBoundsFromEdges({
+        xMin: x + glyph.bounds.xMin * scale,
+        xMax: x + glyph.bounds.xMax * scale,
+        yMin: -glyph.bounds.yMax * scale,
+        yMax: -glyph.bounds.yMin * scale,
+      })
+    : undefined;
+}
+
+function _getMeasurement({
+  options,
+  selected,
+}: Readonly<{
+  options: Readonly<MeasureOptions>;
+  selected: Readonly<SelectedGlyph>;
+}>): Result<MeasuredGrapheme> {
+  const { segment, style, x, hasFollowing } = options;
   const { glyph, font, source } = selected;
   const isTab = segment.text === "\t";
   const scale = style.fontSize / font.unitsPerEm;
@@ -49,15 +74,7 @@ function _getMeasurement(
       x -
       (hasFollowing ? style.tracking : 0)
     : glyph.advance * scale;
-  const inkBounds =
-    !isTab && glyph.bounds
-      ? getBoundsFromEdges({
-          xMin: x + glyph.bounds.xMin * scale,
-          xMax: x + glyph.bounds.xMax * scale,
-          yMin: -glyph.bounds.yMax * scale,
-          yMax: -glyph.bounds.yMin * scale,
-        })
-      : undefined;
+  const inkBounds = _getInkBounds({ glyph, isTab, x, scale });
   return {
     ok: true,
     value: {
@@ -90,5 +107,7 @@ export function getMeasuredGraphemeFromSegment(
     };
   }
   const selected = getGlyphFromStyle({ codepoint, style });
-  return selected.ok ? _getMeasurement(options, selected.value) : selected;
+  return selected.ok
+    ? _getMeasurement({ options, selected: selected.value })
+    : selected;
 }

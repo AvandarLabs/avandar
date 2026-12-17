@@ -2,13 +2,6 @@ import type { TextFitContainer } from "../../../textFit/textFit.types";
 import type { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { Input } from "../ReleaseRepairObligations.schema";
 
-type PageOptions = {
-  input: Input;
-  artifactX: number;
-  tokens: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>;
-  scales: ReturnType<typeof GraphicThemeHooks.useGraphicShapeScales>;
-};
-
 type Page = {
   rect: { x: number; y: number; width: number; height: number };
   radius: number;
@@ -25,7 +18,12 @@ export function getReleasePage({
   artifactX,
   tokens,
   scales,
-}: Readonly<PageOptions>): Page {
+}: Readonly<{
+  input: Input;
+  artifactX: number;
+  tokens: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>;
+  scales: ReturnType<typeof GraphicThemeHooks.useGraphicShapeScales>;
+}>): Page {
   const rect = { x: artifactX, y: 100, width: 300, height: 298 };
   const radius = scales.corner(
     input.artifact.kind === "guide" ? 3 : tokens.corner.panel,

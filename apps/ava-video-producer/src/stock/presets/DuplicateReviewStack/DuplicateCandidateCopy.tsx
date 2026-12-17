@@ -32,12 +32,17 @@ function _getCandidateCard(
   };
 }
 
-function _getCandidateLabelFit(
-  groupIndex: number,
-  index: number,
-  card: ReturnType<typeof _getCandidateCard>,
-  roughness: number,
-) {
+function _getCandidateLabelFit({
+  groupIndex,
+  index,
+  card,
+  roughness,
+}: Readonly<{
+  groupIndex: number;
+  index: number;
+  card: ReturnType<typeof _getCandidateCard>;
+  roughness: number;
+}>) {
   return {
     slotId: `groups.${groupIndex}.records.${index}.label`,
     fieldPath: ["groups", groupIndex, "records", index, "label"],
@@ -54,12 +59,12 @@ export function DuplicateCandidateCopy(props: Readonly<Props>): ReactNode {
   return (
     <g>
       <FitText
-        fit={_getCandidateLabelFit(
+        fit={_getCandidateLabelFit({
           groupIndex,
           index,
           card,
-          tokens.sketch.box.roughness,
-        )}
+          roughness: tokens.sketch.box.roughness,
+        })}
         text={record.label}
         x={x + 4}
         y={y + 18}

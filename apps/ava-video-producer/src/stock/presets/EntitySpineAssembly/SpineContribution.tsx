@@ -15,11 +15,23 @@ type Props = {
 /** A contribution chip's corner before the corner style scales it. */
 const CHIP_CORNER = 3;
 
-function _getContributionFit(
-  authoredIndex: number,
-  chip: { x: number; y: number; width: number; height: number; rx: number },
-  roughness: number,
-) {
+type ChipRectangle = {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  rx: number;
+};
+
+function _getContributionFit({
+  authoredIndex,
+  chip,
+  roughness,
+}: Readonly<{
+  authoredIndex: number;
+  chip: ChipRectangle;
+  roughness: number;
+}>) {
   return [
     {
       slotId: `contributions.${authoredIndex}.value`,
@@ -62,11 +74,11 @@ export function SpineContribution({
     height: 18,
     rx: scales.corner(CHIP_CORNER),
   };
-  const fits = _getContributionFit(
+  const fits = _getContributionFit({
     authoredIndex,
     chip,
-    tokens.sketch.box.roughness,
-  );
+    roughness: tokens.sketch.box.roughness,
+  });
   return (
     <g data-spine-contribution={observation.id} opacity={opacity}>
       <StockRect

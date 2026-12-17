@@ -30,13 +30,6 @@ export type CounterRangeEnvelope = {
   widestText: string;
 };
 
-type UnitMeasureOptions = {
-  unit: string | undefined;
-  unitSize: number;
-  unitRole: Readonly<ResolvedTypeStyle> | undefined;
-  fallbackRole: Readonly<ResolvedTypeStyle> | undefined;
-};
-
 type ClassicEnvelopeOptions = {
   from: number;
   to: number;
@@ -80,7 +73,14 @@ function _measureGenericRun({
   };
 }
 
-function _measureUnit(options: Readonly<UnitMeasureOptions>): {
+function _measureUnit(
+  options: Readonly<{
+    unit: string | undefined;
+    unitSize: number;
+    unitRole: Readonly<ResolvedTypeStyle> | undefined;
+    fallbackRole: Readonly<ResolvedTypeStyle> | undefined;
+  }>,
+): {
   width: number;
   height: number;
 } {

@@ -19,11 +19,15 @@ type Props = {
   frame: number;
   container: TextFitContainer;
 };
-function _createLineFit(
-  index: number,
-  revisionIndex: number,
-  container: TextFitContainer,
-) {
+function _createLineFit({
+  index,
+  revisionIndex,
+  container,
+}: Readonly<{
+  index: number;
+  revisionIndex: number;
+  container: TextFitContainer;
+}>) {
   return {
     slotId: `current.content.${index}`,
     fieldPath: ["revisions", revisionIndex, "content", index],
@@ -43,7 +47,7 @@ export function RevisionCurrentLines(props: Readonly<Props>): ReactNode {
           <g key={index}>
             {text !== undefined ? (
               <FitText
-                fit={_createLineFit(index, revisionIndex, container)}
+                fit={_createLineFit({ index, revisionIndex, container })}
                 text={text}
                 x={294}
                 y={176 + index * 53}

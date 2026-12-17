@@ -58,17 +58,6 @@ type Options = {
   onCollector?: (collector: TextFitCollector) => void;
 };
 
-type InvalidReportOptions = {
-  preset: StockRequest["preset"];
-  issues: ReadonlyArray<{ path: PropertyKey[] }>;
-};
-
-type RenderFailureOptions = {
-  report: TextFitReport;
-  preset: StockRequest["preset"];
-  failures: readonly string[];
-};
-
 type RenderFramesOptions = {
   request: StockRequest;
   input: unknown;
@@ -80,7 +69,10 @@ type RenderFramesOptions = {
 function _getInvalidReport({
   preset,
   issues,
-}: Readonly<InvalidReportOptions>): TextFitReport {
+}: Readonly<{
+  preset: StockRequest["preset"];
+  issues: ReadonlyArray<{ path: PropertyKey[] }>;
+}>): TextFitReport {
   return {
     item: preset,
     ok: false,
@@ -105,7 +97,11 @@ function _withRenderFailure({
   report,
   preset,
   failures,
-}: Readonly<RenderFailureOptions>): TextFitReport {
+}: Readonly<{
+  report: TextFitReport;
+  preset: StockRequest["preset"];
+  failures: readonly string[];
+}>): TextFitReport {
   if (report.ok && failures.length > 0) {
     return {
       ...report,

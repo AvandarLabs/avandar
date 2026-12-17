@@ -34,10 +34,12 @@ function _getRecordFits(index: number) {
   ];
 }
 
-function _getCaptionLabels(
-  input: Input,
-  earlier: number,
-): Parameters<typeof LabelSlots>[0]["labels"] {
+function _getCaptionLabels({
+  input,
+  earlier,
+}: Readonly<{ input: Input; earlier: number }>): Parameters<
+  typeof LabelSlots
+>[0]["labels"] {
   return [
     [input.copy.context, 60, 30, 840, 16, 2],
     [input.copy.earlier, 60, 68, 400, 14, 3],
@@ -65,7 +67,7 @@ export function SurveillanceReportingBackfill({
     <g data-earlier-total={earlier} data-revised-total={input.records.length}>
       <LabelSlots
         fits={BACKFILL_CAPTION_FITS}
-        labels={_getCaptionLabels(input, earlier)}
+        labels={_getCaptionLabels({ input, earlier })}
       />
       <ReportingTab frame={frame} accent={accent} />
       <BackfillChart input={input} frame={frame} accent={accent} />

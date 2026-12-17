@@ -17,11 +17,11 @@ type Props = {
   radius: number;
 };
 
-function _getCircleBounds(
-  slot: SingleLineTextSlot,
-  centerY: number,
-  radius: number,
-) {
+function _getCircleBounds({
+  slot,
+  centerY,
+  radius,
+}: Readonly<{ slot: SingleLineTextSlot; centerY: number; radius: number }>) {
   const paint = getStockTextPaint(slot);
   const extent = paint
     ? Math.max(Math.abs(paint.xMin - slot.x), Math.abs(paint.xMax - slot.x))
@@ -35,11 +35,15 @@ function _getCircleBounds(
   };
 }
 
-function _getOrdinalSlot(
-  { site, index, radius, accent }: Readonly<Props>,
-  theme: ReturnType<typeof GraphicThemeHooks.useGraphicTheme>,
-  strokeHalf: number,
-): SingleLineTextSlot {
+function _getOrdinalSlot({
+  props: { site, index, radius, accent },
+  theme,
+  strokeHalf,
+}: Readonly<{
+  props: Readonly<Props>;
+  theme: ReturnType<typeof GraphicThemeHooks.useGraphicTheme>;
+  strokeHalf: number;
+}>): SingleLineTextSlot {
   const centerY = 148 + site.y * 4;
   const slot = getStockRawSlot(theme, {
     item: "proportional-symbol-area",
@@ -53,7 +57,11 @@ function _getOrdinalSlot(
     inheritedFamily: true,
   });
   // The key stays fixed while the tiles animate into its settled circle.
-  const availableBounds = _getCircleBounds(slot, centerY, radius - strokeHalf);
+  const availableBounds = _getCircleBounds({
+    slot,
+    centerY,
+    radius: radius - strokeHalf,
+  });
   const isRough =
     theme.semantic.sketch.shape.roughness && accent && accent !== "none";
   return {
@@ -70,11 +78,11 @@ export function AreaSiteOrdinal(props: Readonly<Props>): ReactNode {
   const { stroke } = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
   const collector = useTextFitCollector();
-  const slot = _getOrdinalSlot(
+  const slot = _getOrdinalSlot({
     props,
     theme,
-    scales.stroke(stroke.hairline) / 2,
-  );
+    strokeHalf: scales.stroke(stroke.hairline) / 2,
+  });
   const measured = measureSlotForPaint({
     collector,
     slot,

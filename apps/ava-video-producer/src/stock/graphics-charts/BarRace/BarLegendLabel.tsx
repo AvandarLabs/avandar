@@ -9,7 +9,11 @@ import type { ReactNode } from "react";
 
 type Props = { label: string; barIndex: number };
 
-function useLegendFit(barIndex: number, x: number, y: number): TextFitHint {
+function useLegendFit({
+  barIndex,
+  x,
+  y,
+}: Readonly<{ barIndex: number; x: number; y: number }>): TextFitHint {
   const role = GraphicThemeHooks.useGraphicTokens().text.graphic.choice;
   const collector = useTextFitCollector();
   const hint = {
@@ -43,7 +47,7 @@ export function BarLegendLabel({
 }: Readonly<Props>): ReactNode {
   const x = 86 + barIndex * 216;
   const y = 552;
-  const fit = useLegendFit(barIndex, x, y);
+  const fit = useLegendFit({ barIndex, x, y });
   return (
     <Text role="choice" x={x} y={y} fit={fit}>
       {label}

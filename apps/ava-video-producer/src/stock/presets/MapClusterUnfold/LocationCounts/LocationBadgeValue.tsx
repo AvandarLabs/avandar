@@ -16,7 +16,11 @@ type Props = {
   shouldPaint?: boolean;
 };
 
-function _getBadgeBounds(centerX: number, centerY: number, halfStroke: number) {
+function _getBadgeBounds({
+  centerX,
+  centerY,
+  halfStroke,
+}: Readonly<{ centerX: number; centerY: number; halfStroke: number }>) {
   const inset = (LOCATION_BADGE_RADIUS - halfStroke) / Math.SQRT2;
   const x = Math.max(centerX - inset, MAP_PLOT.x + halfStroke);
   const y = Math.max(centerY - inset, MAP_PLOT.y + halfStroke);
@@ -30,17 +34,13 @@ function _getBadgeBounds(centerX: number, centerY: number, halfStroke: number) {
   };
 }
 
-function _getBadgeSlot(
-  {
-    location,
-    text,
-    slotId,
-    pointIndex,
-    envelopeTexts,
-    strokeWidth,
-  }: Readonly<Props>,
-  theme: ReturnType<typeof GraphicThemeHooks.useGraphicTheme>,
-) {
+function _getBadgeSlot({
+  props: { location, text, slotId, pointIndex, envelopeTexts, strokeWidth },
+  theme,
+}: Readonly<{
+  props: Readonly<Props>;
+  theme: ReturnType<typeof GraphicThemeHooks.useGraphicTheme>;
+}>) {
   const { sketch } = theme.semantic;
   return getStockRawSlot(theme, {
     item: "map-cluster-unfold",
@@ -53,7 +53,11 @@ function _getBadgeSlot(
     anchor: "middle",
     inheritedFamily: true,
     envelopeTexts,
-    availableBounds: _getBadgeBounds(location.x, location.y, strokeWidth / 2),
+    availableBounds: _getBadgeBounds({
+      centerX: location.x,
+      centerY: location.y,
+      halfStroke: strokeWidth / 2,
+    }),
     unsupportedGeometry:
       sketch.shape.roughness || sketch.box.roughness
         ? "rough-shape"
@@ -73,7 +77,7 @@ export function LocationBadgeValue(props: Readonly<Props>): ReactNode {
   if (!shouldPaint && !collector) {
     return null;
   }
-  const slot = _getBadgeSlot(props, theme);
+  const slot = _getBadgeSlot({ props, theme });
   const measured = measureSlotForPaint({ collector, slot });
   if (!shouldPaint) {
     return null;

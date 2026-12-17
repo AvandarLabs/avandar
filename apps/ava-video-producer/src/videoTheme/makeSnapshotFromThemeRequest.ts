@@ -5,12 +5,6 @@ import {
 } from "./VideoThemeSnapshots/VideoThemeSnapshots";
 import type { VideoThemeLibrary, VideoThemePatch } from "./videoTheme.types";
 
-type SnapshotFromThemeRequestOptions = {
-  library: VideoThemeLibrary;
-  id: string;
-  patch?: VideoThemePatch;
-};
-
 /**
  * The snapshot a server render takes from a saved theme id and an unsaved
  * patch, under the same draft rule as the gallery preview (see
@@ -18,7 +12,11 @@ type SnapshotFromThemeRequestOptions = {
  * the unsaved theme saving would create, so an MP4 matches its preview.
  */
 export function makeSnapshotFromThemeRequest(
-  options: Readonly<SnapshotFromThemeRequestOptions>,
+  options: Readonly<{
+    library: VideoThemeLibrary;
+    id: string;
+    patch?: VideoThemePatch;
+  }>,
 ): VideoThemeSnapshot {
   const { library, id, patch } = options;
   // A present patch marks a draft, even an empty one: the gallery sends `{}`

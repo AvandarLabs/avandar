@@ -228,19 +228,17 @@ async function _loadCompositionFilm({
     source: `apps/ava-video-producer/src/compositions/${id === "title-study" ? "TitleStudy" : "MotionLab"}.tsx`,
   };
 }
-type BuildStoryboardFilmOptions = {
-  base: BaseFilm;
-  id: string;
-  source: string;
-  configuredPlan: ReturnType<typeof storyboardStructureSchema.parse>;
-};
-
 function _buildAndVerifyStoryboardFilm({
   base,
   id,
   source,
   configuredPlan,
-}: Readonly<BuildStoryboardFilmOptions>): Film {
+}: Readonly<{
+  base: BaseFilm;
+  id: string;
+  source: string;
+  configuredPlan: ReturnType<typeof storyboardStructureSchema.parse>;
+}>): Film {
   const film: Film = {
     ...base,
     kind: "storyboard",

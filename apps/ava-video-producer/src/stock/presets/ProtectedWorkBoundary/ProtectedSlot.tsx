@@ -13,24 +13,44 @@ type Props = {
   accent: string;
   id: string;
 };
-function _createLabelFits(
-  index: number,
-  field: "label" | "kind" | "workLabel",
-  bounds: { x: number; y: number; width: number; height: number },
-  kind?: Input["slots"][number]["kind"],
-): TextFitHint[] {
+function _createLabelFits({
+  index,
+  field,
+  bounds,
+  kind,
+}: Readonly<{
+  index: number;
+  field: "label" | "kind" | "workLabel";
+  bounds: { x: number; y: number; width: number; height: number };
+  kind?: Input["slots"][number]["kind"];
+}>): TextFitHint[] {
   const fieldPath =
     kind === undefined ? ["slots", index, field] : ["labels", kind];
   return [{ slotId: `slots.${index}.${field}`, fieldPath, bounds }];
 }
 
+function _createSlotGeometry(options: Readonly<Props>) {
+  const { index, input, slot } = options;
+  const { kind } = slot;
+  const width = 860 / input.slots.length;
+  const x = 50 + index * width;
+  const bounds = { x: x + 0.5, y: 210.5, width: width - 1, height: 299 };
+  return {
+    x,
+    width,
+    fits: {
+      label: _createLabelFits({ index, field: "label", bounds }),
+      kind: _createLabelFits({ index, field: "kind", bounds, kind }),
+      workLabel: _createLabelFits({ index, field: "workLabel", bounds }),
+    },
+  };
+}
+
 /** Equal unchanged schedule blocks retain kinds, names and work commitments. */
 export function ProtectedSlot(props: Readonly<Props>): ReactNode {
-  const { slot, index, frame, input, accent, id } = props;
+  const { slot, frame, input, accent, id } = props;
   const motion = GraphicThemeHooks.useGraphicMotion();
-  const width = 860 / input.slots.length,
-    x = 50 + index * width;
-  const bounds = { x: x + 0.5, y: 210.5, width: width - 1, height: 299 };
+  const { x, width, fits } = _createSlotGeometry(props);
   return (
     <g
       data-slot={slot.id}
@@ -48,18 +68,18 @@ export function ProtectedSlot(props: Readonly<Props>): ReactNode {
       {input.showSlotLabels ? (
         <g data-slot-label={slot.id}>
           <LabelSlots
-            fits={_createLabelFits(index, "label", bounds)}
+            fits={fits.label}
             labels={[[slot.label, x + 8, 230, width - 16, 12, 5]]}
           />
         </g>
       ) : undefined}
       <LabelSlots
-        fits={_createLabelFits(index, "kind", bounds, slot.kind)}
+        fits={fits.kind}
         labels={[[input.labels[slot.kind], x + 8, 310, width - 16, 12, 6]]}
       />
       {slot.workLabel !== null ? (
         <LabelSlots
-          fits={_createLabelFits(index, "workLabel", bounds)}
+          fits={fits.workLabel}
           labels={[[slot.workLabel, x + 8, 425, width - 16, 12, 5]]}
         />
       ) : undefined}

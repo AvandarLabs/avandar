@@ -74,11 +74,15 @@ test("both partitions close behind the fully exited supporter with either inset 
 
 const REVIEW_PRESET = "private-case-conversation";
 
-function _getPaintFitProbe(
-  request: StockRequest,
-  themeId: string,
-  patch: VideoThemePatch,
-) {
+function _getPaintFitProbe({
+  request,
+  themeId,
+  patch,
+}: Readonly<{
+  request: StockRequest;
+  themeId: string;
+  patch: VideoThemePatch;
+}>) {
   const theme = VideoThemeSnapshots.fromLibrary({
     library: BUILT_IN_VIDEO_THEMES,
     themeId,
@@ -96,12 +100,20 @@ test("paint-measured Classic admits the supporter's authored wrap beyond the roo
   input.people[2].label = "W".repeat(24);
   const request = { preset: REVIEW_PRESET, schemaVersion: 1, input } as const;
   const patch = createGraphicTextPatch({ data: { lineHeight: 5 } });
-  const { report, source } = _getPaintFitProbe(request, "classic", patch);
+  const { report, source } = _getPaintFitProbe({
+    request,
+    themeId: "classic",
+    patch,
+  });
   assert.equal(report.ok, true, JSON.stringify(report.issues));
   const markup = drawStock(request, source, 150);
   assert.match(markup, /<text\b[^>]*aria-label="W{24}"[^>]*y="483"/u);
   assert.match(markup, /<tspan x="675" dy="70">W+/u);
-  const curated = _getPaintFitProbe(request, "figtree-studio", patch);
+  const curated = _getPaintFitProbe({
+    request,
+    themeId: "figtree-studio",
+    patch,
+  });
   assert.ok(
     curated.report.issues.some((issue) => {
       return (
@@ -121,13 +133,17 @@ test("paint-measured supporter overshoot stays on the painted transit path", () 
   const input = structuredClone(stockContracts[REVIEW_PRESET].defaultInput);
   input.people[2].label = "A";
   const request = { preset: REVIEW_PRESET, schemaVersion: 1, input } as const;
-  const { report, source } = _getPaintFitProbe(request, "figtree-studio", {
-    other: {
-      video: {
-        semantic: {
-          motion: {
-            easingProfile: "authored",
-            travel: { easing: [0.25, 0, 0.75, 1.25] },
+  const { report, source } = _getPaintFitProbe({
+    request,
+    themeId: "figtree-studio",
+    patch: {
+      other: {
+        video: {
+          semantic: {
+            motion: {
+              easingProfile: "authored",
+              travel: { easing: [0.25, 0, 0.75, 1.25] },
+            },
           },
         },
       },

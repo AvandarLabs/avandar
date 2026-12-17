@@ -158,10 +158,13 @@ function _transform({
   }, frame);
 }
 
-function _createVisibleFrame(
-  options: Readonly<CreateFrameOptions>,
-  opacity: number,
-): Frame {
+function _createVisibleFrame({
+  options,
+  opacity,
+}: Readonly<{
+  options: Readonly<CreateFrameOptions>;
+  opacity: number;
+}>): Frame {
   const { parent, tag, attributes, tokenIndex } = options;
   const curatedStyle = SvgFrameAttributes.assertSupportedAttributes({
     tag,
@@ -212,7 +215,7 @@ function _makeFrameFromSvg(options: Readonly<CreateFrameOptions>): Frame {
   if (isInert || opacity === 0) {
     return { ...parent, tag, isInert, opacity };
   }
-  const frame = _createVisibleFrame(options, opacity);
+  const frame = _createVisibleFrame({ options, opacity });
   assert.ok(
     SvgFrameAttributes.SUPPORTED_ANCHORS.has(frame.anchor),
     "Unsupported SVG text anchor.",

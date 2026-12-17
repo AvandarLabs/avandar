@@ -8,10 +8,13 @@ import type { Input } from "../SpatialGridBinning.schema";
 import type { ReactNode } from "react";
 
 type Props = { input: Input; frame: number; accent: string };
-function _getGridTokenFit(
-  point: ReturnType<typeof makeGridSceneFromInputAndFrame>["points"][number],
-  strokeWidth: number,
-): TextFitHint {
+function _getGridTokenFit({
+  point,
+  strokeWidth,
+}: Readonly<{
+  point: ReturnType<typeof makeGridSceneFromInputAndFrame>["points"][number];
+  strokeWidth: number;
+}>): TextFitHint {
   return {
     slotId: `points.${point.index}.token`,
     fieldPath: ["points", point.index],
@@ -55,7 +58,10 @@ export function GridTokens(props: Readonly<Props>): ReactNode {
               x={point.x}
               y={point.y + 4}
               anchor="middle"
-              fit={_getGridTokenFit(point, shapes.stroke(stroke.hairline))}
+              fit={_getGridTokenFit({
+                point,
+                strokeWidth: shapes.stroke(stroke.hairline),
+              })}
             >
               {point.index + 1}
             </Text>

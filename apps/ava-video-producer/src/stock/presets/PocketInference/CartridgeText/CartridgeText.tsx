@@ -9,7 +9,10 @@ import type { Input } from "../PocketInference.schema";
 import type { ReactNode } from "react";
 
 type Props = { input: Input; y: number };
-function useCartridgeEnclosures(input: Input, y: number) {
+function useCartridgeEnclosures({
+  input,
+  y,
+}: Readonly<{ input: Input; y: number }>) {
   const scales = GraphicThemeHooks.useGraphicShapeScales();
   const device = usePocketDeviceContainer(input.deviceShape);
   const socket = usePocketSocketContainer(input.showCutaway);
@@ -27,11 +30,15 @@ function useCartridgeEnclosures(input: Input, y: number) {
   return isSeated ? [cartridge, device, socket] : [cartridge, device];
 }
 
-function _createCartridgeLabels(
-  input: Input,
-  y: number,
-  color: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>["color"],
-) {
+function _createCartridgeLabels({
+  input,
+  y,
+  color,
+}: Readonly<{
+  input: Input;
+  y: number;
+  color: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>["color"];
+}>) {
   return [
     {
       field: "label",
@@ -59,11 +66,11 @@ function _createCartridgeLabels(
 /** Model identity and optional detail sit on the resident cartridge face. */
 export function CartridgeText({ input, y }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
-  const containers = useCartridgeEnclosures(input, y);
+  const containers = useCartridgeEnclosures({ input, y });
   if (!input.showLabels) {
     return <CartridgePlaceholder y={y} />;
   }
-  const labels = _createCartridgeLabels(input, y, tokens.color);
+  const labels = _createCartridgeLabels({ input, y, color: tokens.color });
   return (
     <g>
       {labels.map(({ field, ...label }) => {

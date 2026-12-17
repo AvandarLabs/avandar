@@ -31,20 +31,6 @@ export const ORACLE_EDGES = ["xMin", "xMax", "yMin", "yMax"] as const;
 /** Text alignment anchors verified in positioned SVG and HTML placement. */
 export const ORACLE_ANCHORS = ["start", "middle", "end"] as const;
 
-type StyleOptions = {
-  instance: OracleFontInstance;
-  fontSize: number;
-  tracking?: number;
-  figures?: "normal" | "tabular";
-};
-
-type NearOptions = {
-  observed: number;
-  expected: number;
-  tolerance: number;
-  context: string;
-};
-
 /**
  * Builds a generic `TextStyle` with registry fallbacks for one curated font
  * instance at a given size, tracking, and figure mode.
@@ -54,7 +40,12 @@ export function makeStyleFromFontInstance({
   fontSize,
   tracking = 0,
   figures = "normal",
-}: Readonly<StyleOptions>): TextStyle {
+}: Readonly<{
+  instance: OracleFontInstance;
+  fontSize: number;
+  tracking?: number;
+  figures?: "normal" | "tabular";
+}>): TextStyle {
   return {
     profile: "generic",
     font: instance.font,
@@ -117,7 +108,12 @@ export function assertOracleNear({
   expected,
   tolerance,
   context,
-}: Readonly<NearOptions>): void {
+}: Readonly<{
+  observed: number;
+  expected: number;
+  tolerance: number;
+  context: string;
+}>): void {
   assert.ok(
     Math.abs(observed - expected) <= tolerance,
     `${context}: browser=${observed}, metric geometry=${expected}, tolerance=${tolerance}`,

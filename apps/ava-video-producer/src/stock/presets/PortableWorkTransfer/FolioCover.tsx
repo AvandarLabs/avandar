@@ -7,11 +7,24 @@ import type { Input } from "./PortableWorkTransfer.schema";
 import type { ReactNode } from "react";
 
 type Props = { input: Input; folioX: number; opening: number; frame: number };
-function _createCoverFit(
-  index: number,
-  cover: { x: number; y: number; width: number; height: number; rx: number },
-  geometry: ReturnType<typeof useTransferLabelGeometry>,
-): TextFitHint {
+
+type CoverRectangle = {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  rx: number;
+};
+
+function _createCoverFit({
+  index,
+  cover,
+  geometry,
+}: Readonly<{
+  index: number;
+  cover: CoverRectangle;
+  geometry: ReturnType<typeof useTransferLabelGeometry>;
+}>): TextFitHint {
   return {
     ...geometry,
     slotId: `artifacts.${index}.cover.label`,
@@ -61,7 +74,7 @@ export function FolioCover({
         ? input.artifacts.map((artifact, index) => {
             return (
               <LabelSlots
-                fits={[_createCoverFit(index, cover, geometry)]}
+                fits={[_createCoverFit({ index, cover, geometry })]}
                 key={artifact.id}
                 labels={[
                   [artifact.label, folioX + 22, 238 + index * 86, 220, 14, 3],

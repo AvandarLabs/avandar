@@ -302,15 +302,18 @@ test("resolved recursive trace remains present across the final split and highli
 
 test("Classic geometry detail preflight admits unbounded native counts", () => {
   const request = { preset: "geometry-detail-budget" } as const;
-  const outerSource = _withThemePatch("classic", {
-    other: {
-      video: {
-        semantic: { text: { graphic: { question: { size: "1650px" } } } },
+  const outerSource = _withThemePatch({
+    themeId: "classic",
+    patch: {
+      other: {
+        video: {
+          semantic: { text: { graphic: { question: { size: "1650px" } } } },
+        },
       },
     },
   });
   assert.match(
-    _drawStock(request, outerSource, 150),
+    _drawStock({ request, source: outerSource, frame: 150 }),
     /data-kept-count="5"[^>]*font-size="1650"/u,
   );
   const report = getRenderedTextFitReport({ request, outerSource });
@@ -320,13 +323,16 @@ test("Classic geometry detail preflight admits unbounded native counts", () => {
 
 test("geometry detail measures every overshooting integer count", () => {
   const request = { preset: "geometry-detail-budget" } as const;
-  const outerSource = _withThemePatch("figtree-studio", {
-    other: {
-      video: {
-        semantic: {
-          motion: {
-            easingProfile: "authored",
-            reveal: { easing: [0.3, -1, 0.6, 2] },
+  const outerSource = _withThemePatch({
+    themeId: "figtree-studio",
+    patch: {
+      other: {
+        video: {
+          semantic: {
+            motion: {
+              easingProfile: "authored",
+              reveal: { easing: [0.3, -1, 0.6, 2] },
+            },
           },
         },
       },
@@ -354,10 +360,13 @@ test("geometry detail measures every overshooting integer count", () => {
   ]);
 });
 
-function _withThemePatch(
-  themeId: "classic" | "figtree-studio",
-  patch: VideoThemePatch,
-) {
+function _withThemePatch({
+  themeId,
+  patch,
+}: Readonly<{
+  themeId: "classic" | "figtree-studio";
+  patch: VideoThemePatch;
+}>) {
   const snapshot = VideoThemeSnapshots.fromLibrary({
     library: BUILT_IN_VIDEO_THEMES,
     themeId,
@@ -368,11 +377,15 @@ function _withThemePatch(
   });
 }
 
-function _drawStock(
-  request: StockRequest,
-  source: VideoThemeSource,
-  frame: number,
-): string {
+function _drawStock({
+  request,
+  source,
+  frame,
+}: Readonly<{
+  request: StockRequest;
+  source: VideoThemeSource;
+  frame: number;
+}>): string {
   return renderToStaticMarkup(
     createElement(VideoThemeProvider, {
       source,

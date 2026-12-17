@@ -92,10 +92,13 @@ function _getInputIssues(slot: TextSlot): TextIssue[] {
   ];
 }
 
-function _getFailure(
-  slot: TextSlot,
-  issues: readonly TextIssue[],
-): StockTextLayoutResult {
+function _getFailure({
+  slot,
+  issues,
+}: Readonly<{
+  slot: TextSlot;
+  issues: readonly TextIssue[];
+}>): StockTextLayoutResult {
   return {
     ok: false,
     issues: issues.map((issue) => {
@@ -123,10 +126,13 @@ function _getGenericPreflightIssues(slot: TextSlot): TextIssue[] {
     : getSingleLineBoundsInputIssues(slot);
 }
 
-function _getMeasuredGenericLayout(
-  slot: TextSlot,
-  style: Readonly<TextStyle>,
-): Result<TextLayout> {
+function _getMeasuredGenericLayout({
+  slot,
+  style,
+}: Readonly<{
+  slot: TextSlot;
+  style: Readonly<TextStyle>;
+}>): Result<TextLayout> {
   if (slot.policy === "single-line") {
     return getSingleLineTextLayout(slot, style);
   }
@@ -144,28 +150,31 @@ function _getMeasuredGenericLayout(
   });
 }
 
-function _getGenericLayout(
-  slot: TextSlot,
-  style: Readonly<TextStyle>,
-): StockTextLayoutResult {
+function _getGenericLayout({
+  slot,
+  style,
+}: Readonly<{
+  slot: TextSlot;
+  style: Readonly<TextStyle>;
+}>): StockTextLayoutResult {
   const preflightIssues = _getGenericPreflightIssues(slot);
   if (preflightIssues.length) {
-    return _getFailure(slot, preflightIssues);
+    return _getFailure({ slot, issues: preflightIssues });
   }
-  const measured = _getMeasuredGenericLayout(slot, style);
+  const measured = _getMeasuredGenericLayout({ slot, style });
   if (!measured.ok) {
-    return _getFailure(slot, measured.issues);
+    return _getFailure({ slot, issues: measured.issues });
   }
   const boundsIssues =
     slot.policy === "single-line"
       ? []
       : getSingleLineBoundsIssues(slot, measured.value);
   if (boundsIssues.length) {
-    return _getFailure(slot, boundsIssues);
+    return _getFailure({ slot, issues: boundsIssues });
   }
   const envelope = getSingleLineTextEnvelope(slot, style, measured.value);
   if (!envelope.ok) {
-    return _getFailure(slot, envelope.issues);
+    return _getFailure({ slot, issues: envelope.issues });
   }
   return {
     ok: true,
@@ -191,7 +200,7 @@ export function getStockTextLayoutFromSlot(
 ): StockTextLayoutResult {
   const inputIssues = _getInputIssues(slot);
   if (inputIssues.length) {
-    return _getFailure(slot, inputIssues);
+    return _getFailure({ slot, issues: inputIssues });
   }
   if (slot.policy !== "single-line" && !slot.preserveTokens) {
     try {
@@ -206,7 +215,7 @@ export function getStockTextLayoutFromSlot(
     defaultLineHeight: 1.3,
   });
   if (!resolved.ok) {
-    return _getFailure(slot, resolved.issues);
+    return _getFailure({ slot, issues: resolved.issues });
   }
   const selectedStyle =
     resolved.value.profile === "generic" &&
@@ -224,5 +233,5 @@ export function getStockTextLayoutFromSlot(
   if (style.profile === "classic") {
     return getClassicStockTextLayout(slot, style);
   }
-  return _getGenericLayout(slot, style);
+  return _getGenericLayout({ slot, style });
 }

@@ -5,7 +5,10 @@ import type { Input } from "./OfflineLedger.schema";
 import type { ReactNode } from "react";
 
 type Props = { frame: number; input: Input };
-function _createCaptions(frame: number, input: Input) {
+function _createCaptions({
+  frame,
+  input,
+}: Readonly<{ frame: number; input: Input }>) {
   const connection = frame < 36 ? "connected" : "offline";
   return [
     { key: connection, text: input.copy[connection], y: 65 },
@@ -27,7 +30,7 @@ export function LedgerCopy({ frame, input }: Readonly<Props>): ReactNode {
   if (!input.showLabels) {
     return undefined;
   }
-  const captions = _createCaptions(frame, input);
+  const captions = _createCaptions({ frame, input });
   return (
     <g>
       {captions.map(({ key, text, y }) => {

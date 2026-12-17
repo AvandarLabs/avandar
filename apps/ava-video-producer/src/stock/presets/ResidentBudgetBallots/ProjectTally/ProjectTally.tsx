@@ -14,10 +14,10 @@ type Props = {
   columnWidth: number;
   offset: number;
 };
-function _getTallyLabelFit(
-  project: Props["project"],
-  index: number,
-): TextFitHint {
+function _getTallyLabelFit({
+  project,
+  index,
+}: Readonly<{ project: Props["project"]; index: number }>): TextFitHint {
   return project
     ? {
         slotId: `projects.${index}.label`,
@@ -43,7 +43,7 @@ export function ProjectTally(props: Readonly<Props>): ReactNode {
         <ProjectSymbol symbol={project.symbol} x={x + 30} y={191 + offset} />
       ) : undefined}
       <LabelSlots
-        fits={[_getTallyLabelFit(project, index)]}
+        fits={[_getTallyLabelFit({ project, index })]}
         labels={[
           [
             project?.label ?? input.labels.abstained,

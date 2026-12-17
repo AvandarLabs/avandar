@@ -18,13 +18,6 @@ export const RACE_COUNTER_FIT = {
   minSizeFraction: 0.5,
 };
 
-type HeadlineFitOptions = {
-  lines: readonly string[];
-  width: number;
-  height: number;
-  text: ResolvedVideoSemantic["text"];
-};
-
 type CounterFitOptions = {
   counter: Readonly<
     Pick<RaceColumn["counter"], "from" | "to" | "precision" | "unit">
@@ -40,7 +33,12 @@ function _fitHeadline({
   width,
   height,
   text,
-}: Readonly<HeadlineFitOptions>): FittedTextLines {
+}: Readonly<{
+  lines: readonly string[];
+  width: number;
+  height: number;
+  text: ResolvedVideoSemantic["text"];
+}>): FittedTextLines {
   return TextLayout.fitTextLines({
     lines: [...lines],
     width: width * HEADLINE_BOX.width,

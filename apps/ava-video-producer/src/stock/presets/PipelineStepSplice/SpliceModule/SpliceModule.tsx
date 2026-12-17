@@ -7,16 +7,45 @@ import { StepBody } from "./StepBody";
 import type { TextFitContainer } from "../../../textFit/textFit.types";
 import type { ReactNode } from "react";
 
-function _getStepContainer(
-  isInserted: boolean,
-  scales: ReturnType<typeof GraphicThemeHooks.useGraphicShapeScales>,
-  tokens: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>,
-): TextFitContainer {
+function _getStepContainer({
+  isInserted,
+  scales,
+  tokens,
+}: Readonly<{
+  isInserted: boolean;
+  scales: ReturnType<typeof GraphicThemeHooks.useGraphicShapeScales>;
+  tokens: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>;
+}>): TextFitContainer {
   const stroke = isInserted ? tokens.stroke.default : tokens.stroke.hairline;
   return {
     ...SpliceModuleShared.STEP_BOX,
     radius: scales.corner(SpliceModuleShared.STEP_CORNER),
     stroke: scales.stroke(stroke) / 2,
+  };
+}
+
+function _getStepLabelFit({
+  step,
+  index,
+  scales,
+  tokens,
+}: Readonly<{
+  step: Props["step"];
+  index: number;
+  scales: ReturnType<typeof GraphicThemeHooks.useGraphicShapeScales>;
+  tokens: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>;
+}>) {
+  return {
+    slotId: `steps.${index}.label`,
+    fieldPath: ["steps", index, "label"],
+    container: _getStepContainer({
+      isInserted: step.isInserted,
+      scales,
+      tokens,
+    }),
+    unsupportedGeometry: tokens.sketch.box.roughness
+      ? ("rough-box" as const)
+      : undefined,
   };
 }
 
@@ -32,7 +61,7 @@ export function SpliceModule({
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
   const motion = GraphicThemeHooks.useGraphicMotion();
-  const container = _getStepContainer(step.isInserted, scales, tokens);
+  const fit = _getStepLabelFit({ step, index, scales, tokens });
   return (
     <g
       data-step={step.id}
@@ -48,14 +77,7 @@ export function SpliceModule({
       />
       <FitText
         text={step.label}
-        fit={{
-          slotId: `steps.${index}.label`,
-          fieldPath: ["steps", index, "label"],
-          container,
-          unsupportedGeometry: tokens.sketch.box.roughness
-            ? "rough-box"
-            : undefined,
-        }}
+        fit={fit}
         x={70}
         y={38}
         width={134}

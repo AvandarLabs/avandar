@@ -115,17 +115,25 @@ const METRIC_STEPS = Array.from({ length: 25 }, (_, step) => {
 /** The metric card's inner horizontal padding, in pixels. */
 const METRIC_PADDING_X = 80;
 
-function _isCuratedRole(
-  role: Readonly<ResolvedTypeStyle> | undefined,
-  sizePx: number,
-  defaultLineHeight: number,
-): boolean {
+function _isCuratedRole({
+  role,
+  sizePx,
+  defaultLineHeight,
+}: Readonly<{
+  role: Readonly<ResolvedTypeStyle> | undefined;
+  sizePx: number;
+  defaultLineHeight: number;
+}>): boolean {
   return Boolean(
     getGenericStageStyleFromRole({ role, sizePx, defaultLineHeight }),
   );
 }
 
-function _chooseStep(large: number, small: number, step: number): number {
+function _chooseStep({
+  large,
+  small,
+  step,
+}: Readonly<{ large: number; small: number; step: number }>): number {
   return Math.round(large + ((small - large) * step) / 24);
 }
 
@@ -197,14 +205,22 @@ function _getMetricSizesFromStep(
   options: Readonly<StepMetricInputs>,
 ): MetricSizes | undefined {
   const { step, roles } = options;
-  const paddingY = _chooseStep(50, 20, step);
-  const numberGap = _chooseStep(28, 12, step);
-  const unitGap = _chooseStep(28, 14, step);
-  const unitSize = _chooseStep(48, 28, step);
-  const maxNumberSize = _chooseStep(154, 48, step);
+  const paddingY = _chooseStep({ large: 50, small: 20, step });
+  const numberGap = _chooseStep({ large: 28, small: 12, step });
+  const unitGap = _chooseStep({ large: 28, small: 14, step });
+  const unitSize = _chooseStep({ large: 48, small: 28, step });
+  const maxNumberSize = _chooseStep({ large: 154, small: 48, step });
   const usesGeneric =
-    _isCuratedRole(roles?.figure, maxNumberSize, 1.05) ||
-    _isCuratedRole(roles?.unit, unitSize, 1.2);
+    _isCuratedRole({
+      role: roles?.figure,
+      sizePx: maxNumberSize,
+      defaultLineHeight: 1.05,
+    }) ||
+    _isCuratedRole({
+      role: roles?.unit,
+      sizePx: unitSize,
+      defaultLineHeight: 1.2,
+    });
   const sizingInput = { ...options, unitGap, unitSize, maxNumberSize };
   const figure = usesGeneric
     ? _getCuratedMetricSizes(sizingInput)
@@ -225,7 +241,7 @@ function _fitMetricLabel(
     lines: [label],
     width: contentWidth,
     height: 106,
-    requested: _chooseStep(42, 28, step),
+    requested: _chooseStep({ large: 42, small: 28, step }),
     minimum: 28,
     role: roles?.label,
     defaultLineHeight: 1.22,
@@ -241,7 +257,7 @@ function _fitMetricDetail(
         lines: [detail],
         width: contentWidth,
         height: 110,
-        requested: _chooseStep(28, 20, step),
+        requested: _chooseStep({ large: 28, small: 20, step }),
         minimum: 20,
         role: roles?.detail,
         defaultLineHeight: 1.3,

@@ -9,13 +9,6 @@ import type {
 } from "./useCompositionTheme.types";
 import type { Dispatch, SetStateAction } from "react";
 
-type ReceiveCompositionPlayerReplyOptions = {
-  event: MessageEvent<unknown>;
-  id: string;
-  onOptions: () => void;
-  setReplies: Dispatch<SetStateAction<PlayerReplies>>;
-};
-
 function _isOptionsFrom({
   data,
   id,
@@ -90,7 +83,12 @@ export function mergeCompositionAcknowledgement(
 
 /** Process theme acknowledgements and token usage for the active film only. */
 export function receiveCompositionPlayerReply(
-  options: Readonly<ReceiveCompositionPlayerReplyOptions>,
+  options: Readonly<{
+    event: MessageEvent<unknown>;
+    id: string;
+    onOptions: () => void;
+    setReplies: Dispatch<SetStateAction<PlayerReplies>>;
+  }>,
 ): void {
   const { event, id, onOptions, setReplies } = options;
   const { data } = event;

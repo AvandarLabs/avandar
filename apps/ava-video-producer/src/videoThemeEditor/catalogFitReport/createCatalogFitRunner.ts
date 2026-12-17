@@ -51,12 +51,6 @@ type ScheduleChunkOptions = {
   onUpdate: (snapshot: Readonly<CatalogFitSnapshot>) => void;
 };
 
-type CreateCatalogFitRunnerOptions = {
-  chunkSize?: number;
-  scheduler?: CatalogFitScheduler;
-  onUpdate: (snapshot: Readonly<CatalogFitSnapshot>) => void;
-};
-
 function _makeInitialSnapshot(
   options: Readonly<{ revision: string; total: number }>,
 ): CatalogFitSnapshot {
@@ -137,7 +131,11 @@ function _scheduleChunk(options: Readonly<ScheduleChunkOptions>): void {
  * editor controls remain responsive.
  */
 export function createCatalogFitRunner(
-  options: Readonly<CreateCatalogFitRunnerOptions>,
+  options: Readonly<{
+    chunkSize?: number;
+    scheduler?: CatalogFitScheduler;
+    onUpdate: (snapshot: Readonly<CatalogFitSnapshot>) => void;
+  }>,
 ): CatalogFitRunner {
   const chunkSize = Math.max(1, options.chunkSize ?? DEFAULT_CHUNK_SIZE);
   const scheduler = options.scheduler ?? DEFAULT_SCHEDULER;

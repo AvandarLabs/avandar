@@ -30,10 +30,12 @@ export function getSingleLineBoundsInputIssues(slot: TextSlot): TextIssue[] {
     : [{ reason: "invalid-input", field: "availableBounds" }];
 }
 
-function _getRequiredBounds(
-  slot: TextSlot,
-  layout: Readonly<TextLayout>,
-): TextBounds | undefined {
+function _getRequiredBounds({
+  slot,
+  layout,
+}: Readonly<{ slot: TextSlot; layout: Readonly<TextLayout> }>):
+  | TextBounds
+  | undefined {
   const firstBaseline = layout.lines[0]?.baseline ?? 0;
   const bounds = getUnionFromBounds(
     layout.lines.flatMap((line) => {
@@ -72,7 +74,7 @@ export function getSingleLineBoundsIssues(
   if (!available) {
     return [];
   }
-  const requiredBounds = _getRequiredBounds(slot, layout);
+  const requiredBounds = _getRequiredBounds({ slot, layout });
   if (!requiredBounds) {
     return [];
   }

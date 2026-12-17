@@ -14,11 +14,11 @@ type Props = {
   accent: string;
 };
 
-function _createItemContainer(
-  x: number,
-  y: number,
-  radius: number,
-): TextFitContainer {
+function _createItemContainer({
+  x,
+  y,
+  radius,
+}: Readonly<{ x: number; y: number; radius: number }>): TextFitContainer {
   return { left: x, top: y, width: 220, height: 44, radius, stroke: 0.5 };
 }
 /** Every supplied item has one persistent, independently seekable token. */
@@ -29,7 +29,7 @@ export function QueueItem(props: Readonly<Props>): ReactNode {
   const scales = GraphicThemeHooks.useGraphicShapeScales();
   const { x, y, state, serviceSlot, opacity } =
     getQueueItemLayoutFromInputAndFrame({ motion, input, index, frame });
-  const container = _createItemContainer(x, y, scales.corner(5));
+  const container = _createItemContainer({ x, y, radius: scales.corner(5) });
   return (
     <g opacity={opacity}>
       <StockRect

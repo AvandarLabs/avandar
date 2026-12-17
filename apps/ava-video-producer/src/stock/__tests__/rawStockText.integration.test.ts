@@ -45,16 +45,20 @@ function _source(transform: TextTransform = "none") {
     },
   });
 }
-function _render(
-  children: ReactNode,
-  options: {
+function _render({
+  children,
+  options = {},
+  transform = "none",
+}: Readonly<{
+  children: ReactNode;
+  options?: {
     fittedSize?: number;
     size?: string;
     mono?: boolean;
     anchor?: "start" | "middle" | "end";
-  } = {},
-  transform: TextTransform = "none",
-) {
+  };
+  transform?: TextTransform;
+}>) {
   return renderToStaticMarkup(
     createElement(VideoThemeProvider, {
       source: _source(transform),
@@ -63,12 +67,17 @@ function _render(
     }),
   );
 }
-function _run(
-  text: string,
-  fontSize: number,
+function _run({
+  text,
+  fontSize,
   mono = false,
-  transform: TextTransform = "none",
-) {
+  transform = "none",
+}: Readonly<{
+  text: string;
+  fontSize: number;
+  mono?: boolean;
+  transform?: TextTransform;
+}>) {
   const roles = makeResolvedVideoThemeFromSource(_source(transform)).semantic
     .text.graphic;
   const result = getTextStyleFromTypeStyle({
@@ -90,14 +99,17 @@ function _run(
 [22, 26, 33].forEach((fontSize) => {
   (["start", "middle", "end"] as const).forEach((anchor) => {
     test(`raw ${fontSize}px ${anchor} paints measured source spans at the authored baseline`, () => {
-      const run = _run("Ag↦", fontSize);
+      const run = _run({ text: "Ag↦", fontSize });
       const shift =
         anchor === "middle"
           ? run.advance / 2
           : anchor === "end"
             ? run.advance
             : 0;
-      const markup = _render("Ag↦", { fittedSize: fontSize, anchor });
+      const markup = _render({
+        children: "Ag↦",
+        options: { fittedSize: fontSize, anchor },
+      });
       assert.match(markup, /aria-label="Ag↦"/);
       assert.match(markup, new RegExp(`font-size:${fontSize}px`));
       assert.match(
@@ -114,7 +126,10 @@ function _run(
   });
 });
 test("mono uses the code family with the actual body weight", () => {
-  const markup = _render("Ag12", { mono: true, fittedSize: 26 });
+  const markup = _render({
+    children: "Ag12",
+    options: { mono: true, fittedSize: 26 },
+  });
   assert.match(
     markup,
     /font-family="&#x27;Avandar Circuit&#x27;" font-weight="700"/,
@@ -124,17 +139,20 @@ test("raw size steps resolve before measured presentation and fitted sizes take 
   const theme = makeResolvedVideoThemeFromSource(_source());
   const expected = Number.parseFloat(theme.mantine.fontSizes["md"]!);
   assert.match(
-    _render("Ag", { size: "md" }),
+    _render({ children: "Ag", options: { size: "md" } }),
     new RegExp(`font-size:${expected}px`),
   );
-  assert.match(_render("Ag", { size: "md", fittedSize: 33 }), /font-size:33px/);
+  assert.match(
+    _render({ children: "Ag", options: { size: "md", fittedSize: 33 } }),
+    /font-size:33px/,
+  );
 });
 test("nested scalar children keep their visible sequence and original accessibility copy", () => {
-  const markup = _render(
-    ["e\u0301", [12, null, false], "ß"],
-    { fittedSize: 26 },
-    "uppercase",
-  );
+  const markup = _render({
+    children: ["e\u0301", [12, null, false], "ß"],
+    options: { fittedSize: 26 },
+    transform: "uppercase",
+  });
   assert.match(markup, /aria-label="é12ß"/);
   assert.equal(
     [...markup.matchAll(/<tspan[^>]*>(.*?)<\/tspan>/g)]
@@ -147,7 +165,9 @@ test("nested scalar children keep their visible sequence and original accessibil
 });
 test("generic rich children fail explicitly instead of losing their styling", () => {
   assert.throws(() => {
-    return _render(createElement("tspan", { fill: "red", children: "Ag" }));
+    return _render({
+      children: createElement("tspan", { fill: "red", children: "Ag" }),
+    });
   }, /scalar|rich/i);
 });
 test("generic FitText applies role transforms", () => {
@@ -179,7 +199,7 @@ test("raw role size is used when no fitted size or scale step is supplied", () =
   const size =
     makeResolvedVideoThemeFromSource(_source()).semantic.text.graphic.body
       .fontSize;
-  assert.match(_render("Ag"), new RegExp(`font-size:${size}px`));
+  assert.match(_render({ children: "Ag" }), new RegExp(`font-size:${size}px`));
 });
 
 test("generic raw text retains role effects, alpha and overridden stroke color", () => {

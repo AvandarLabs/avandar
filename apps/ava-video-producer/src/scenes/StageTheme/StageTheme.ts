@@ -26,12 +26,6 @@ const STAGE_TEXT_FIELDS = [
 /** One CSS property a stage text role sets. */
 export type StageTextField = (typeof STAGE_TEXT_FIELDS)[number];
 
-type StageTextStyleOptions = {
-  role: Readonly<ResolvedTypeStyle>;
-  fields?: readonly StageTextField[];
-  sizePx?: number;
-};
-
 let classicMotion: VideoMotion | undefined;
 
 function _getClassicStageTheme(): ResolvedVideoTheme {
@@ -51,12 +45,6 @@ type FieldStyleOptions = {
   fontFamily: string;
   fontSize: number;
   fontWeight: number;
-};
-
-type CuratedStyleOptions = {
-  role: Readonly<ResolvedTypeStyle>;
-  fields: readonly StageTextField[];
-  style: Readonly<TextStyle>;
 };
 
 function _buildFieldStyle({
@@ -89,7 +77,11 @@ function _buildCuratedStyle({
   role,
   fields,
   style,
-}: Readonly<CuratedStyleOptions>): CSSProperties {
+}: Readonly<{
+  role: Readonly<ResolvedTypeStyle>;
+  fields: readonly StageTextField[];
+  style: Readonly<TextStyle>;
+}>): CSSProperties {
   const { attributes } = getTextPresentationFromRun({ style });
   return {
     fontFamily: attributes.fontFamily,
@@ -114,7 +106,11 @@ function _getStageTextStyle({
   role,
   fields = STAGE_TEXT_FIELDS,
   sizePx,
-}: Readonly<StageTextStyleOptions>): CSSProperties {
+}: Readonly<{
+  role: Readonly<ResolvedTypeStyle>;
+  fields?: readonly StageTextField[];
+  sizePx?: number;
+}>): CSSProperties {
   const curatedStyle = getGenericStageStyleFromRole({
     role,
     sizePx: sizePx ?? role.fontSize,

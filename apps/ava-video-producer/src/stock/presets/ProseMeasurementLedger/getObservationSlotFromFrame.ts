@@ -77,7 +77,10 @@ function _getTravelPhases({
   };
 }
 
-function _getRequiredFragment(input: Readonly<Input>, role: ProseSemanticRole) {
+function _getRequiredFragment({
+  input,
+  role,
+}: Readonly<{ input: Readonly<Input>; role: ProseSemanticRole }>) {
   const fragment = input.fragments.find(propEq("role", role));
   if (!fragment) {
     throw new Error(`Missing semantic role fragment: ${role}`);
@@ -97,7 +100,7 @@ export function getObservationSlotFromFrame({
   glyphs,
 }: ObservationSlotArgs): GetObservationSlotFromFrameResult {
   const role = ProseSemanticRoles.values[index];
-  const fragment = _getRequiredFragment(input, role);
+  const fragment = _getRequiredFragment({ input, role });
   const originX = _findFragmentOriginX({ input, fragment, glyphs });
   const departure = 56 + ((index + 3) % 6) * 8.5;
   const { progress, alignment, descent } = _getTravelPhases({

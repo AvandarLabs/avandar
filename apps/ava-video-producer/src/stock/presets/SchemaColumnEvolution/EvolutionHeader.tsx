@@ -16,7 +16,11 @@ type Props = {
   accent: string;
 };
 
-function _createHeaderFits(x: number, radius: number, hasRoughBox: boolean) {
+function _createHeaderFits({
+  x,
+  radius,
+  hasRoughBox,
+}: Readonly<{ x: number; radius: number; hasRoughBox: boolean }>) {
   const { boxHalfStroke, headerTop, headerHeight, originalWidth, addedWidth } =
     EVOLUTION_TABLE;
   const unsupportedGeometry = hasRoughBox ? "rough-box" : undefined;
@@ -54,37 +58,54 @@ function _createHeaderFits(x: number, radius: number, hasRoughBox: boolean) {
   } satisfies Record<"existing" | "added", TextFitHint>;
 }
 
-/** The additional header opens from the retained field's seam. */
-export function EvolutionHeader(props: Readonly<Props>): ReactNode {
-  const { input, x, expansion, addedLabelOpacity, accent } = props;
+function _getHeaderRects({
+  props,
+  tokens,
+  scales,
+}: Readonly<{
+  props: Readonly<Props>;
+  tokens: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>;
+  scales: ReturnType<typeof GraphicThemeHooks.useGraphicShapeScales>;
+}>) {
   const { headerTop, headerHeight, originalWidth, addedWidth } =
     EVOLUTION_TABLE;
+  return {
+    original: {
+      x: props.x,
+      y: headerTop,
+      width: originalWidth,
+      height: headerHeight,
+      rx: scales.corner(tokens.corner.cell),
+      fill: tokens.color.surface,
+      stroke: tokens.color.line,
+    },
+    added: {
+      x: props.x + originalWidth,
+      y: headerTop,
+      width: addedWidth * props.expansion,
+      height: headerHeight,
+      fill: props.accent,
+      fillOpacity: scales.wash(tokens.alpha.wash),
+      stroke: props.accent,
+    },
+  };
+}
+
+/** The additional header opens from the retained field's seam. */
+export function EvolutionHeader(props: Readonly<Props>): ReactNode {
+  const { input, x, addedLabelOpacity } = props;
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
-  const radius = scales.corner(tokens.corner.cell);
-  const fits = _createHeaderFits(x, radius, tokens.sketch.box.roughness > 0);
+  const rects = _getHeaderRects({ props, tokens, scales });
+  const fits = _createHeaderFits({
+    x,
+    radius: rects.original.rx,
+    hasRoughBox: tokens.sketch.box.roughness > 0,
+  });
   return (
     <g>
-      <StockRect
-        data-original-header=""
-        x={x}
-        y={headerTop}
-        width={originalWidth}
-        height={headerHeight}
-        rx={radius}
-        fill={tokens.color.surface}
-        stroke={tokens.color.line}
-      />
-      <StockRect
-        data-added-header=""
-        x={x + originalWidth}
-        y={headerTop}
-        width={addedWidth * expansion}
-        height={headerHeight}
-        fill={accent}
-        fillOpacity={scales.wash(tokens.alpha.wash)}
-        stroke={accent}
-      />
+      <StockRect data-original-header="" {...rects.original} />
+      <StockRect data-added-header="" {...rects.added} />
       <LabelSlots
         labels={[[input.fields.existingLabel, x + 310, 162, 195, 12, 3]]}
         fits={[fits.existing]}

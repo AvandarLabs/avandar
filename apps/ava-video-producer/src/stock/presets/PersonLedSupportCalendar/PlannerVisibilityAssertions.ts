@@ -32,10 +32,10 @@ function _overlaps({ first, second }: { first: Box; second: Box }): boolean {
 
 type LabelledBox = { box: Box; index: number; label: string };
 
-function _getCommitmentTextBoxes(
-  markup: string,
-  labels: readonly string[],
-): LabelledBox[] {
+function _getCommitmentTextBoxes({
+  markup,
+  labels,
+}: Readonly<{ markup: string; labels: readonly string[] }>): LabelledBox[] {
   const textElements =
     SvgTextEnvelopes.getTextElementEnvelopesFromMarkup(markup);
   return labels.map((label) => {
@@ -64,7 +64,7 @@ function _assertCommitmentLabelsVisible({
   markup,
   labels,
 }: Readonly<{ markup: string; labels: string[] }>): void {
-  const texts = _getCommitmentTextBoxes(markup, labels);
+  const texts = _getCommitmentTextBoxes({ markup, labels });
   const bookings = SvgPaintAssertions.getVisiblePaintEnvelopesFromMarkup(
     markup,
   ).filter((entry) => {

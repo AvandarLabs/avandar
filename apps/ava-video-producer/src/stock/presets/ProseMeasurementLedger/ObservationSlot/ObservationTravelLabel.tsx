@@ -19,10 +19,13 @@ type Props = {
   motionDiagnostic?: ReturnType<typeof getUncertifiedMotionEasingFromTheme>;
 };
 
-function _getTravelSlot(
-  { scene, kind, bounds, motionDiagnostic }: Readonly<Props>,
-  role: WrappedTextSlot["role"],
-): WrappedTextSlot {
+function _getTravelSlot({
+  props: { scene, kind, bounds, motionDiagnostic },
+  role,
+}: Readonly<{
+  props: Readonly<Props>;
+  role: WrappedTextSlot["role"];
+}>): WrappedTextSlot {
   const isCaption = kind === "caption";
   return {
     ...getWrappedSlotFromHint({
@@ -56,7 +59,7 @@ function _getTravelSlot(
 export function ObservationTravelLabel(props: Readonly<Props>): ReactNode {
   const collector = useTextFitCollector();
   const role = GraphicThemeHooks.useGraphicTokens().text.graphic.data;
-  const slot = _getTravelSlot(props, role);
+  const slot = _getTravelSlot({ props, role });
   const fitted = measureSlotForPaint({ collector, slot });
   return (
     <g>

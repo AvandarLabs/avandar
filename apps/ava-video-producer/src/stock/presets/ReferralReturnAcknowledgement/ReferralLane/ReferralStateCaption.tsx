@@ -16,10 +16,12 @@ type Props = Parameters<typeof getReferralLaneStateFromFrame>[0] & {
   state: State;
 };
 
-function _getCaption(
-  options: Readonly<Props>,
-  state: State,
-): ComponentProps<typeof FitText> {
+function _getCaption({
+  options,
+  state,
+}: Readonly<{ options: Readonly<Props>; state: State }>): ComponentProps<
+  typeof FitText
+> {
   return {
     text: options.input.copy[state],
     fit: {
@@ -37,10 +39,10 @@ function _getCaption(
   };
 }
 
-function _reportReachableStates(
-  collector: TextFitCollector,
-  options: Readonly<Props>,
-): void {
+function _reportReachableStates({
+  collector,
+  options,
+}: Readonly<{ collector: TextFitCollector; options: Readonly<Props> }>): void {
   // A lane's caption is fixed, so each displayed state needs one witness.
   const states = new Set(
     Array.from(
@@ -51,7 +53,7 @@ function _reportReachableStates(
     ),
   );
   states.forEach((state) => {
-    const { fit: hint, ...caption } = _getCaption(options, state);
+    const { fit: hint, ...caption } = _getCaption({ options, state });
     collector.report(
       getWrappedSlotFromHint({
         ...caption,
@@ -70,7 +72,7 @@ function _reportReachableStates(
 export function ReferralStateCaption(options: Readonly<Props>): ReactNode {
   const collector = useTextFitCollector();
   if (collector && options.frame === 0) {
-    _reportReachableStates(collector, options);
+    _reportReachableStates({ collector, options });
   }
-  return <FitText {..._getCaption(options, options.state)} />;
+  return <FitText {..._getCaption({ options, state: options.state })} />;
 }

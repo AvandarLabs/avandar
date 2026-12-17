@@ -15,7 +15,10 @@ type Slot = [
   maxLines: number,
   color?: string,
 ];
-function _getFits(input: Input, phaseField: "before" | "after") {
+function _getFits({
+  input,
+  phaseField,
+}: Readonly<{ input: Input; phaseField: "before" | "after" }>) {
   return [
     { slotId: "activity.label", fieldPath: ["activity", "label"] },
     {
@@ -62,7 +65,7 @@ export function ClassroomLabels({ input, frame }: Readonly<Props>): ReactNode {
     }),
   ];
   const phaseField = frame < 72 ? "before" : "after";
-  const fits = _getFits(input, phaseField);
+  const fits = _getFits({ input, phaseField });
   return (
     <g>
       {slots.map(([text, x, y, width, fontSize, maxLines, color], index) => {

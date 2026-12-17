@@ -16,10 +16,14 @@ type Props = {
   isRows: boolean;
   accent: string;
 };
-function _getPaperContainer(
-  { x, y, width, height }: Props["geometry"],
-  radius: number,
-): TextFitContainer {
+function _getPaperContainer({
+  geometry,
+  radius,
+}: Readonly<{
+  geometry: Props["geometry"];
+  radius: number;
+}>): TextFitContainer {
+  const { x, y, width, height } = geometry;
   return { left: x, top: y, width, height, radius, stroke: 0.5 };
 }
 
@@ -56,7 +60,7 @@ export function BallotPaper(props: Readonly<Props>): ReactNode {
             {
               slotId: `ballots.${index}.id`,
               fieldPath: ["ballots", index, "id"],
-              container: _getPaperContainer(geometry, corner),
+              container: _getPaperContainer({ geometry, radius: corner }),
             },
           ]}
           labels={[[ballot.id, x + 7, y + 12, width - 14, 12, isRows ? 3 : 2]]}

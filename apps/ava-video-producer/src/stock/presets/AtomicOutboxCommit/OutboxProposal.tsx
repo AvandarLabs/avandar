@@ -67,19 +67,21 @@ function _getWrittenPrefixes(graphemes: readonly string[]): string[] {
   });
 }
 
+type GetWrittenLiteralOptions = {
+  side: Props["side"];
+  sheet: ReturnType<typeof useProposalSheet>;
+  yOffset: number;
+  writing: number;
+  value: string;
+};
+
 function _getWrittenLiteral({
   side,
   sheet,
   yOffset,
   writing,
   value,
-}: Readonly<{
-  side: Props["side"];
-  sheet: ReturnType<typeof useProposalSheet>;
-  yOffset: number;
-  writing: number;
-  value: string;
-}>) {
+}: Readonly<GetWrittenLiteralOptions>) {
   const graphemes = Array.from(GRAPHEMES.segment(value), prop("segment"));
   const written = graphemes.slice(0, Math.ceil(writing * graphemes.length));
   return {

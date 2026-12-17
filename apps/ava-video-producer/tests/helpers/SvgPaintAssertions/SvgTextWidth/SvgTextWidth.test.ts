@@ -10,10 +10,13 @@ import { SvgTextWidth } from "./SvgTextWidth";
 import type { TextStyle } from "../../../../src/textMetrics/textMetrics.types";
 import type { ResolvedVideoTheme } from "../../../../src/videoTheme/videoTheme.types";
 
-function _makeCuratedTheme(
-  fontId: "figtreeStudio" | "inter" | "jetbrainsMono",
-  weight: "400" | "500" | "600" | "700" = "400",
-): ResolvedVideoTheme {
+function _makeCuratedTheme({
+  fontId,
+  weight = "400",
+}: Readonly<{
+  fontId: "figtreeStudio" | "inter" | "jetbrainsMono";
+  weight?: "400" | "500" | "600" | "700";
+}>): ResolvedVideoTheme {
   return makeResolvedVideoThemeFromSource(
     VideoThemeSnapshots.toSource({
       snapshot: {
@@ -49,13 +52,18 @@ function _makeCuratedTheme(
   );
 }
 
-function _makeStyle(
-  fontId: "figtreeStudio" | "inter" | "jetbrainsMono",
-  weight: "400" | "500" | "600" | "700",
-  fontSize: number,
-  options?: Readonly<{ tracking?: number; figures?: "normal" | "tabular" }>,
-): TextStyle {
-  const theme = _makeCuratedTheme(fontId, weight);
+function _makeStyle({
+  fontId,
+  weight,
+  fontSize,
+  options,
+}: Readonly<{
+  fontId: "figtreeStudio" | "inter" | "jetbrainsMono";
+  weight: "400" | "500" | "600" | "700";
+  fontSize: number;
+  options?: Readonly<{ tracking?: number; figures?: "normal" | "tabular" }>;
+}>): TextStyle {
+  const theme = _makeCuratedTheme({ fontId, weight });
   const resolved = getTextStyleFromTypeStyle({
     role: {
       ...theme.semantic.text.graphic.data,
@@ -80,7 +88,7 @@ test("measures curated faces and weights 400 vs 700 identically to getTextRunFro
     ["'Avandar Circuit'", "jetbrainsMono", "700"],
   ] as const;
   cases.forEach(([fontFamily, fontId, weight]) => {
-    const style = _makeStyle(fontId, weight, 16);
+    const style = _makeStyle({ fontId, weight, fontSize: 16 });
     const run = getTextRunFromText({ text: "Sample 0189", style });
     assert.ok(run.ok);
     const width = SvgTextWidth.fromText({
@@ -107,9 +115,19 @@ test("measures curated faces and weights 400 vs 700 identically to getTextRunFro
 });
 
 test("applies positive and negative letterSpacing on curated faces", () => {
-  const positiveStyle = _makeStyle("figtreeStudio", "400", 16, { tracking: 2 });
-  const negativeStyle = _makeStyle("figtreeStudio", "400", 16, {
-    tracking: -1,
+  const positiveStyle = _makeStyle({
+    fontId: "figtreeStudio",
+    weight: "400",
+    fontSize: 16,
+    options: { tracking: 2 },
+  });
+  const negativeStyle = _makeStyle({
+    fontId: "figtreeStudio",
+    weight: "400",
+    fontSize: 16,
+    options: {
+      tracking: -1,
+    },
   });
   const posRun = getTextRunFromText({ text: "ABCD", style: positiveStyle });
   const negRun = getTextRunFromText({ text: "ABCD", style: negativeStyle });
@@ -186,15 +204,24 @@ test("measures decomposed NFD text to the same width as precomposed NFC text", (
 });
 
 test("measures explicit style and theme inputs identically to getTextRunFromText", () => {
-  const style = _makeStyle("inter", "600", 18, { tracking: 0.5 });
+  const style = _makeStyle({
+    fontId: "inter",
+    weight: "600",
+    fontSize: 18,
+    options: { tracking: 0.5 },
+  });
   const run = getTextRunFromText({ text: "Metrics ✓", style });
   assert.ok(run.ok);
   assert.equal(
     SvgTextWidth.fromText({ text: "Metrics ✓", fontSize: 18, style }),
     run.value.advance,
   );
-  const theme = _makeCuratedTheme("jetbrainsMono", "500");
-  const monoStyle = _makeStyle("jetbrainsMono", "500", 14);
+  const theme = _makeCuratedTheme({ fontId: "jetbrainsMono", weight: "500" });
+  const monoStyle = _makeStyle({
+    fontId: "jetbrainsMono",
+    weight: "500",
+    fontSize: 14,
+  });
   const monoRun = getTextRunFromText({ text: "code 01", style: monoStyle });
   assert.ok(monoRun.ok);
   assert.equal(
