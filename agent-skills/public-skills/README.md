@@ -74,6 +74,16 @@ it to your own team so outside contributors get the plain PDF. The contract is
 in the skill's `contracts/pdf-profile.md`. Applying any profile needs
 `markdown-to-pdf` 0.16.0 or later.
 
+**Subagents:** a round that writes a walkthrough runs your session as a
+controller. It coordinates and decides, and fresh subagents write the guide
+and the draft, run the four review passes, apply the accepted revisions, and
+write the explainer threads, so your session's context stays small. Roles run
+on tiers (author, reader, verifier), not on named models: by default each
+uses your session's model at `high` effort, with the content review one step
+above. To route a tier to another model, say so in your own agent rules. Such
+a round needs an agent that can start subagents; the contract is in the
+skill's `contracts/orchestration.md`.
+
 ### review-critique
 
 Critiques a pull request or a local diff as the reviewer, against the
