@@ -88,7 +88,8 @@ export function getInsertionAnchor({ sourceCode, statement }) {
  * covers. A directive outside `node` that targets one of its lines may mean
  * `node` or the code beside it. A region directive inside `node`, or between
  * `anchor` and `node`, would cover different code after the move. Inside
- * `node`, a line directive on its last line may mean the code after it.
+ * `node`, a line directive that targets its last line or a later one may
+ * mean the code after it.
  * A next-node directive immediately before `node` may target it.
  */
 export function hasAmbiguousDirective({ sourceCode, node, anchor }) {
@@ -113,7 +114,7 @@ export function hasAmbiguousDirective({ sourceCode, node, anchor }) {
         return false;
       }
       return isInside
-        ? line === node.loc.end.line
+        ? line >= node.loc.end.line
         : line >= node.loc.start.line && line <= node.loc.end.line;
     })
   );

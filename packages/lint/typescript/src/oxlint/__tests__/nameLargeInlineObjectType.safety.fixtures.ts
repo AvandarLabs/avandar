@@ -159,4 +159,53 @@ export const INLINE_TYPE_SAFETY_FIXTURES: readonly InlineObjectFixture[] = [
     remainingReports: buildFivePropertyReports([3, 5]),
     secondPassReports: [],
   },
+  {
+    path: "src/arrayDestructured.ts",
+    source: makeSourceFromLines([
+      "export function save([first]: {",
+      "  [Symbol.iterator](): Iterator<string>;",
+      "  a: string; b: string; c: string; d: string;",
+      "}): void {}",
+    ]),
+    reports: buildFivePropertyReports([1]),
+    fixedSource: makeSourceFromLines([
+      "type SaveOptions = {",
+      "  [Symbol.iterator](): Iterator<string>;",
+      "  a: string; b: string; c: string; d: string;",
+      "};",
+      "",
+      "export function save([first]: SaveOptions): void {}",
+    ]),
+    remainingReports: [],
+  },
+  {
+    path: "src/genericConstructor.ts",
+    source: makeSourceFromLines([
+      "export class Box<T> {",
+      `  constructor(options: ${GENERIC_TYPE}) {}`,
+      "}",
+    ]),
+    reports: buildFivePropertyReports([2]),
+    fixedSource: makeSourceFromLines([
+      `type BoxOptions<T> = ${GENERIC_TYPE};`,
+      "",
+      "export class Box<T> {",
+      "  constructor(options: BoxOptions<T>) {}",
+      "}",
+    ]),
+    remainingReports: [],
+  },
+  {
+    // A next-line directive on the literal's last line targets the code
+    // after the literal, which the directive would leave behind.
+    path: "src/lastLineDirective.ts",
+    source: makeSourceFromLines([
+      "export function save(options: {",
+      "  a: string; b: string; c: string; d: string;",
+      "  e: string; /* oxlint-disable-next-line no-console */ }): void {",
+      '  console.log("saved");',
+      "}",
+    ]),
+    reports: buildFivePropertyReports([1]),
+  },
 ];

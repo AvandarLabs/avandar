@@ -70,8 +70,9 @@ export function save(options: Readonly<SaveOptions>): void {}
 The literal may sit inside `Readonly<…>`, `Partial<…>` or `Required<…>`,
 inside a return type's `Promise<…>`, or in a union with `null` or
 `undefined`. The wrapper or union stays in the signature, so
-`Promise<{ … }>` becomes `Promise<LoadResult>`. A destructured parameter and
-a parameter with a default value are extracted the same way.
+`Promise<{ … }>` becomes `Promise<LoadResult>`. An object- or
+array-destructured parameter and a parameter with a default value are
+extracted the same way.
 
 ### Type parameters
 

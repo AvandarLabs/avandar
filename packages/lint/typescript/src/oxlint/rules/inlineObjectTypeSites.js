@@ -33,7 +33,11 @@ const STATEMENT_LIST_TYPES = new Set([
   "StaticBlock",
   "TSModuleBlock",
 ]);
-const PARAMETER_TYPES = new Set(["Identifier", "ObjectPattern"]);
+const PARAMETER_TYPES = new Set([
+  "Identifier",
+  "ObjectPattern",
+  "ArrayPattern",
+]);
 const NULLISH_TYPES = new Set(["TSNullKeyword", "TSUndefinedKeyword"]);
 // Wrapping the object in these keeps it the options object or the result.
 const PARAMETER_WRAPPERS = new Set(["Readonly", "Partial", "Required"]);
