@@ -1,139 +1,14 @@
 import {
-  getAttachedDocumentation,
-  startsOnOwnLine,
-} from "./attachedDocumentation.js";
+  getInsertionAnchor,
+  hasAmbiguousDirective,
+} from "./inlineObjectTypeComments.js";
 import {
-  countObjectTypeProperties,
-  getWrappedTypeFromTypeNode,
-  MINIMUM_NAMED_PROPERTIES,
-} from "./objectTypeShapes.js";
+  getAliasTypeParameters,
+  getInsertionScope,
+} from "./inlineObjectTypeScope.js";
+import { getInlineObjectTypeSite } from "./inlineObjectTypeSites.js";
 
-const PRIMITIVE_TYPES = new Set([
-  "TSBigIntKeyword",
-  "TSBooleanKeyword",
-  "TSNeverKeyword",
-  "TSNullKeyword",
-  "TSNumberKeyword",
-  "TSStringKeyword",
-  "TSSymbolKeyword",
-  "TSUndefinedKeyword",
-  "TSUnknownKeyword",
-]);
-const MODULE_MARKERS = new Set([
-  "ImportDeclaration",
-  "ExportNamedDeclaration",
-  "ExportDefaultDeclaration",
-  "ExportAllDeclaration",
-]);
-const PARAMETER_TYPES = new Set(["Identifier", "ObjectPattern"]);
-
-function _isClosedType(node) {
-  // These types contain no name lookups and introduce no infer bindings.
-  if (PRIMITIVE_TYPES.has(node?.type)) {
-    return true;
-  }
-  switch (node?.type) {
-    case "TSLiteralType":
-      return (
-        node.literal.type === "Literal" &&
-        ["string", "number", "boolean", "bigint"].includes(
-          typeof node.literal.value,
-        )
-      );
-    case "TSArrayType":
-      return _isClosedType(node.elementType);
-    case "TSUnionType":
-      return node.types.every(_isClosedType);
-    default:
-      return false;
-  }
-}
-
-function _isClosedObject(node) {
-  return node.members.every((member) => {
-    return (
-      member.type === "TSPropertySignature" &&
-      !member.computed &&
-      ["Identifier", "Literal"].includes(member.key.type) &&
-      _isClosedType(member.typeAnnotation?.typeAnnotation)
-    );
-  });
-}
-
-function _unwrapReadonly(node) {
-  return node?.type === "TSTypeReference" && node.typeName.name === "Readonly"
-    ? getWrappedTypeFromTypeNode(node)
-    : node;
-}
-
-function _getFunctionSite(node) {
-  const annotation =
-    node.parent.type === "TSTypeParameterInstantiation"
-      ? node.parent.parent.parent
-      : node.parent;
-  if (
-    annotation.type !== "TSTypeAnnotation" ||
-    _unwrapReadonly(annotation.typeAnnotation) !== node
-  ) {
-    return undefined;
-  }
-  const owner = annotation.parent;
-  if (owner.type === "FunctionDeclaration" && owner.returnType === annotation) {
-    return { functionNode: owner, suffix: "Result" };
-  }
-  if (
-    PARAMETER_TYPES.has(owner.type) &&
-    owner.parent.type === "FunctionDeclaration" &&
-    owner.parent.params.includes(owner)
-  ) {
-    return { functionNode: owner.parent, suffix: "Options" };
-  }
-  return undefined;
-}
-
-function _getDeclaration(statement) {
-  return ["ExportNamedDeclaration", "ExportDefaultDeclaration"].includes(
-    statement.type,
-  )
-    ? statement.declaration
-    : statement;
-}
-
-function _isUniqueModuleFunction({ statement, name }) {
-  const program = statement.parent;
-  return (
-    program.type === "Program" &&
-    program.body.some((part) => {
-      return MODULE_MARKERS.has(part.type);
-    }) &&
-    program.body.filter((part) => {
-      const declaration = _getDeclaration(part);
-      return (
-        ["FunctionDeclaration", "TSDeclareFunction"].includes(
-          declaration?.type,
-        ) && declaration.id?.name === name
-      );
-    }).length === 1
-  );
-}
-
-function _hasSingleExtractionSite(functionNode) {
-  const annotations = [
-    functionNode.returnType,
-    ...functionNode.params.map((parameter) => {
-      return parameter.typeAnnotation;
-    }),
-  ];
-  return (
-    annotations.filter((annotation) => {
-      const literal = _unwrapReadonly(annotation?.typeAnnotation);
-      return (
-        literal?.type === "TSTypeLiteral" &&
-        countObjectTypeProperties(literal) >= MINIMUM_NAMED_PROPERTIES
-      );
-    }).length === 1
-  );
-}
+const LINE_BREAK = /\r\n|[\n\r\u2028\u2029]/;
 
 function _hasAliasCollision({ sourceCode, name }) {
   return sourceCode.scopeManager.scopes.some((scope) => {
@@ -146,79 +21,156 @@ function _hasAliasCollision({ sourceCode, name }) {
   });
 }
 
-function _getInsertionAnchor({ sourceCode, statement, functionNode }) {
-  const leadingComments = sourceCode.getCommentsBefore(statement);
-  const [leadingComment] = leadingComments;
-  // An ordinary JSDoc moves down with its function. Skip directive and
-  // comment clusters whose attachment might change when an alias is inserted.
-  if (
-    leadingComment &&
-    (leadingComments.length !== 1 ||
-      /@/.test(leadingComment.value) ||
-      getAttachedDocumentation(sourceCode, statement) !== leadingComment)
-  ) {
-    return undefined;
-  }
+function _getLineStart({ text, offset }) {
+  const lineStarts = ["\n", "\r", "\u2028", "\u2029"].map((lineBreak) => {
+    return text.lastIndexOf(lineBreak, offset - 1) + 1;
+  });
+  return Math.max(...lineStarts);
+}
 
-  const anchor = leadingComment ?? statement;
-  return anchor.loc.start.column === 0 &&
-    startsOnOwnLine(sourceCode, anchor) &&
-    !sourceCode.getAllComments().some((comment) => {
-      return (
-        comment.range[0] >= statement.range[0] &&
-        comment.range[0] < functionNode.body.range[0]
-      );
-    })
-    ? anchor
-    : undefined;
+function _getLineIndent({ text, offset }) {
+  const lineStart = _getLineStart({ text, offset });
+  return /^[ \t]*/.exec(text.slice(lineStart))[0];
 }
 
 /**
- * Builds the safe extraction for a reported inline object type, when one is
- * available. The rule can still guide manual repair when this returns nothing.
+ * Returns the literal's text with each continuation line moved from the
+ * indentation of the line the literal starts on to `indent`. When a string
+ * or template spans lines, reindenting would change its text, so the
+ * literal keeps its text as written.
  */
-export function getInlineObjectTypeFix(context, node) {
-  // Leave JSX files and component-style names to the props convention.
-  if (!/\.[cm]?ts$/.test(context.filename)) {
-    return undefined;
+function _getReindentedText({ sourceCode, node, indent }) {
+  const text = sourceCode.getText(node);
+  const hasMultilineToken = sourceCode.getTokens(node).some((token) => {
+    return token.loc.start.line !== token.loc.end.line;
+  });
+  const baseIndent = _getLineIndent({
+    text: sourceCode.text,
+    offset: node.range[0],
+  });
+  if (hasMultilineToken || baseIndent === indent) {
+    return text;
   }
-  const site = _getFunctionSite(node);
-  const functionNode = site?.functionNode;
-  const name = functionNode?.id?.name;
-  if (
-    !name ||
-    !/^[a-z][a-zA-Z0-9]*$/.test(name) ||
-    functionNode.typeParameters
-  ) {
-    return undefined;
+  const [firstLine, ...rest] = text.split(new RegExp(`(${LINE_BREAK.source})`));
+  return [
+    firstLine,
+    ...rest.map((part, index) => {
+      return index % 2 === 1 && part.startsWith(baseIndent)
+        ? `${indent}${part.slice(baseIndent.length)}`
+        : part;
+    }),
+  ].join("");
+}
+
+function _buildTypeParameterList({ sourceCode, typeParameters }) {
+  if (!typeParameters.length) {
+    return { declared: "", passed: "" };
   }
-  const statement =
-    _getDeclaration(functionNode.parent) === functionNode
-      ? functionNode.parent
-      : functionNode;
-  const sourceCode = context.sourceCode;
-  // With unique function names, uppercasing the first letter and appending
-  // the site suffix also gives each generated name a unique spelling.
-  const alias = `${name[0].toUpperCase()}${name.slice(1)}${site.suffix}`;
-  if (
-    !functionNode.body ||
-    !_isUniqueModuleFunction({ statement, name }) ||
-    !_hasSingleExtractionSite(functionNode) ||
-    !_isClosedObject(node) ||
-    _hasAliasCollision({ sourceCode, name: alias })
-  ) {
-    return undefined;
-  }
-  const anchor = _getInsertionAnchor({ sourceCode, statement, functionNode });
-  if (!anchor) {
-    return undefined;
-  }
-  const newline = sourceCode.text.match(/\r\n|[\n\r\u2028\u2029]/)?.[0] ?? "\n";
-  const declaration = `type ${alias} = ${sourceCode.getText(node)};`;
-  return (fixer) => {
-    return [
-      fixer.insertTextBefore(anchor, `${declaration}${newline}${newline}`),
-      fixer.replaceText(node, alias),
-    ];
+  // A type alias cannot take `const`, and every use passes each argument, so
+  // only the name and constraint carry over.
+  const declared = typeParameters.map((typeParameter) => {
+    const name = typeParameter.name.name;
+    return typeParameter.constraint
+      ? `${name} extends ${sourceCode.getText(typeParameter.constraint)}`
+      : name;
+  });
+  const passed = typeParameters.map((typeParameter) => {
+    return typeParameter.name.name;
+  });
+  return {
+    declared: `<${declared.join(", ")}>`,
+    passed: `<${passed.join(", ")}>`,
   };
+}
+
+/**
+ * Builds the text to insert before `anchor`. On a line of its own the alias
+ * takes the anchor's indentation and a blank line separates them.
+ */
+function _buildInsertion({ sourceCode, anchor, declaration, indent }) {
+  const text = sourceCode.text;
+  const isLineStart = /^[ \t]*$/.test(
+    text.slice(
+      _getLineStart({ text, offset: anchor.range[0] }),
+      anchor.range[0],
+    ),
+  );
+  const newline = LINE_BREAK.exec(text)?.[0] ?? "\n";
+  return isLineStart
+    ? `${declaration}${newline}${newline}${indent}`
+    : `${declaration} `;
+}
+
+/** Plans one literal's extraction, or returns `undefined` when unsafe. */
+function _createPlan({ context, node }) {
+  const sourceCode = context.sourceCode;
+  const site = getInlineObjectTypeSite(context, node);
+  const insertionScope =
+    site && getInsertionScope({ sourceCode, node, statement: site.statement });
+  const typeParameters =
+    insertionScope &&
+    getAliasTypeParameters({ sourceCode, node, insertionScope });
+  const anchor =
+    typeParameters &&
+    getInsertionAnchor({ sourceCode, statement: site.statement });
+  if (
+    !anchor ||
+    hasAmbiguousDirective({ sourceCode, node }) ||
+    _hasAliasCollision({ sourceCode, name: site.alias })
+  ) {
+    return undefined;
+  }
+  const indent = _getLineIndent({
+    text: sourceCode.text,
+    offset: anchor.range[0],
+  });
+  const { declared, passed } = _buildTypeParameterList({
+    sourceCode,
+    typeParameters,
+  });
+  const literal = _getReindentedText({ sourceCode, node, indent });
+  const declaration = `type ${site.alias}${declared} = ${literal};`;
+  const insertion = _buildInsertion({
+    sourceCode,
+    anchor,
+    declaration,
+    indent,
+  });
+  return {
+    alias: site.alias,
+    fix: (fixer) => {
+      return [
+        fixer.insertTextBefore(anchor, insertion),
+        fixer.replaceText(node, `${site.alias}${passed}`),
+      ];
+    },
+  };
+}
+
+/**
+ * Builds the `--fix` edit for each reported literal that can be extracted
+ * safely. An edit moves the literal into a type alias named by the
+ * convention and puts the alias directly above the declaration, in the same
+ * scope. When two literals would get the same alias name, neither gets an
+ * edit, since telling them apart takes a naming choice. A literal without
+ * an edit keeps only the diagnostic's guidance.
+ */
+export function getInlineObjectTypeFixes(context, nodes) {
+  const plans = nodes.map((node) => {
+    return { node, plan: _createPlan({ context, node }) };
+  });
+  const aliasCounts = plans.reduce((counts, { plan }) => {
+    return plan
+      ? counts.set(plan.alias, (counts.get(plan.alias) ?? 0) + 1)
+      : counts;
+  }, new Map());
+  return new Map(
+    plans
+      .filter(({ plan }) => {
+        return plan && aliasCounts.get(plan.alias) === 1;
+      })
+      .map(({ node, plan }) => {
+        return [node, plan.fix];
+      }),
+  );
 }

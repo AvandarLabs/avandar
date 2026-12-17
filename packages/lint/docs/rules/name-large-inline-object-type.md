@@ -2,9 +2,10 @@
 
 `avandar/name-large-inline-object-type` (avlint-ts-029) reports an object
 type with five or more properties written inline in code instead of in a
-named type. A named type keeps a long signature readable. Oxlint can fix
-some function signatures with `--fix`. The same diagnostic guides manual
-repair for the remaining cases.
+named type. A named type keeps a long signature readable. `oxlint --fix`
+extracts every literal whose alias name follows from the code and whose
+meaning survives the move. The diagnostic guides manual repair for the rest,
+which need a naming choice or cannot move as written.
 
 ```text
 avlint-ts-029: Name object types that have five or more properties. This
@@ -15,11 +16,21 @@ object. See packages/lint/docs/rules/name-large-inline-object-type.md.
 
 ## What `--fix` extracts
 
-When an ordinary function has one large direct parameter or return
-annotation, Oxlint can move the literal into a private type alias immediately
-above the function. It uses `<Function>Options` for a parameter and
-`<Function>Result` for a return. A single `Readonly<…>` wrapper stays in
-the signature.
+When the literal is a whole parameter annotation or the return type of a
+named function, Oxlint moves it into a type alias directly above the
+function's declaration, in the same scope, and names it by the convention:
+
+| Position of the literal | Alias |
+| --- | --- |
+| First parameter of a component: a PascalCase function in a `.tsx` file | `Props` |
+| A parameter of any other function | `<Function>Options` |
+| A return type | `<Function>Result` |
+
+A named function is a function declaration, including a nested one, an
+exported or default-exported one with a name, and an overload signature, or
+an arrow function or function expression assigned directly to a variable.
+`<Function>` is that name with its first letter capitalized and a leading
+`_` dropped, so `_save` gets `SaveOptions`.
 
 Before `oxlint --fix`:
 
@@ -47,60 +58,136 @@ type SaveOptions = {
 export function save(options: Readonly<SaveOptions>): void {}
 ```
 
-The fixer requires a top-level, non-generic, non-overloaded function
-declaration with a lowercase initial in a TypeScript module outside TSX.
-It accepts direct identifier and destructured object parameters, and direct
-return annotations. The literal must contain only non-computed properties
-with primitive types or supported primitive literal, union, and array types.
-These types resolve the same way at module scope. An existing binding or
-reference to the proposed alias, a competing extraction in the signature,
-or a comment or directive with ambiguous attachment blocks the edit. Plain
-JSDoc immediately above the declaration stays with the function.
+### Wrappers and parameters
 
-## Examples that still need manual repair
+The literal may sit inside `Readonly<…>`, `Partial<…>` or `Required<…>`,
+inside a return type's `Promise<…>`, or in a union with `null` or
+`undefined`. The wrapper or union stays in the signature, so
+`Promise<{ … }>` becomes `Promise<LoadResult>`. A destructured parameter and
+a parameter with a default value are extracted the same way.
 
-```tsx
-export function PersonCard(props: {
-  name: string;
-  email: string;
-  age: number;
-  isAdmin: boolean;
-  isActive: boolean;
-}) {
-  return <p>{props.name}</p>;
-}
-```
+### Type parameters
 
-The diagnostic guides you to `type Props`. The ordinary function fixer
-leaves component props for the separate props convention.
+A type parameter of the function that the literal uses becomes a type
+parameter of the alias, and the signature passes it. So does any type
+parameter that another one's constraint needs. Each keeps its name and
+constraint. `const` and defaults are dropped: a type alias cannot take
+`const`, and the signature always passes every argument.
 
 ```ts
-export function save<T>(options: {
-  value: T;
+// Before
+export function pick<T, K extends keyof T>(options: {
+  key: K;
   label: string;
   rank: number;
   isActive: boolean;
   isPublic: boolean;
 }): void {}
+
+// After
+type PickOptions<T, K extends keyof T> = {
+  key: K;
+  label: string;
+  rank: number;
+  isActive: boolean;
+  isPublic: boolean;
+};
+
+export function pick<T, K extends keyof T>(options: PickOptions<T, K>): void {}
 ```
 
-The literal uses the function's type parameter `T`. An alias at module
-scope needs its own type parameter and the signature must pass `T` to it.
-The fixer also leaves literals that use a value-dependent type like
-`typeof parameter` or an `infer` binding.
+### What moves with the literal
+
+Any type may appear in the literal: imported and local types, globals,
+`typeof` a value declared outside the function, function types, including
+ones with a `this` parameter, methods, nested literals, and conditional
+types whose `infer` bindings are declared and used inside the literal. Scope analysis checks that every name in the
+literal means the same thing above the declaration. Comments inside the
+literal move with it, and its lines are reindented to the alias's
+indentation unless a multiline string or template would change.
+
+### Where the alias goes
+
+The alias goes above the comments attached to the declaration, so the
+function's JSDoc and its line directives stay with it. A legal notice, a
+file pragma or a region directive such as `/* oxlint-disable */` stays above
+the alias. Overload signatures stay together, with the alias above the first.
+A nested function's alias goes in the enclosing block, so it stays private
+to that block. A function in a `for` initializer gets its alias above the
+loop, unless the literal uses a name the loop declares.
+
+When one function has both a large parameter and a large return type, both
+aliases go above the same declaration. Oxlint applies one edit per spot in a
+pass, so the first `--fix` extracts `<Function>Options` and the next
+extracts `<Function>Result`.
+
+## What stays manual, and why
+
+Each case below keeps the diagnostic without an edit. Each needs a choice
+the code does not make, or would change what the code means.
+
+**No name follows from the code.** The convention names a function's
+options, its result and a component's props. It names nothing else, so
+choosing a name takes judgement:
+
+- a variable annotation, an `as` or `satisfies` assertion, a type argument,
+  a type parameter constraint, or a function type annotation;
+- an inline callback, or a function passed to a call such as
+  `memo((props: { … }) => …)`, even when the call's result is assigned to a
+  variable;
+- a method or function-valued property of a class or object. Above its owner
+  the method name alone no longer says whose options the alias holds, and
+  the convention does not choose between `<Method>Options` and
+  `<Owner><Method>Options`. A class is reported by
+  [class-declarations](class-declarations.md) anyway, and once it is
+  rewritten as functions, `--fix` extracts their literals;
+- an anonymous default export, a component's other parameters or its return
+  type, a PascalCase function outside a `.tsx` file, which may or may not be
+  a component, and a name that is neither camelCase nor PascalCase, such as
+  `save_person`;
+- a literal nested in another type: an array element, a property of a
+  smaller literal, a union with types other than `null` and `undefined`, or
+  a branch or `extends` clause of a conditional type, which includes a
+  literal holding an `infer` binding that its conditional's branches use.
+
+**The name is taken.** An alias needs a name new to the file. When the
+derived name is already declared or referenced anywhere in the file, or two
+literals would get the same name, picking another name is a choice.
+Examples are two large parameters of one function, `_save` beside `save`,
+and two components in one file, which
+[one-component-per-file](one-component-per-file.md) also reports.
+
+**It cannot move with the same meaning.** Moving the literal must not change
+what its names refer to:
 
 ```ts
-export const person: {
-  name: string;
-  email: string;
-  age: number;
-  isAdmin: boolean;
+export function save<T>(id: string): {
+  key: typeof id;
+  value: T;
+  label: string;
+  rank: number;
   isActive: boolean;
-} = { name: "Ada", email: "ada@example.com", age: 36, isAdmin: false, isActive: true };
+} {
+  // ...
+}
 ```
 
-A variable annotation needs a name based on what the value represents.
-Choose an existing type or extract one such as `Person`.
+`T` can be passed to the alias, but `typeof id` cannot: `id` exists only
+inside the signature. Writing out the type `id` has is a design choice.
+
+**A directive's target would change.** A line directive such as
+`// @ts-expect-error` or `// oxlint-disable-next-line` that targets a line
+the literal shares with other code may mean either one, so moving the
+literal could orphan it. The same holds for a region directive inside the
+literal, and for a line directive at the end of the previous line that
+targets the declaration's first line, where the alias would go.
+
+**The alias could leak into the global scope.** A top-level declaration in a
+script, a `.ts` or `.tsx` file with no `import` or `export`, is global. A
+new alias there could collide with another file's declaration, which a
+single-file lint cannot see. A nested function in a script is still
+extracted, since its alias is block-scoped. `.mts` and `.cts` files are
+always modules.
 
 ## Repair
 
@@ -109,6 +196,8 @@ Choose an existing type or extract one such as `Person`.
   shape. Keep `Readonly<...>` on the parameter, not on the alias.
 - **Name a component's props `Props`.** A component's props are always their
   own `type Props`, whatever their size.
+- **Name a value's type after what the value is.** For a variable or an
+  assertion, extract a type such as `Person` for `const person: { … }`.
 - **Reuse an existing type.** When the shape already exists, or a model
   namespace exports it, annotate with that type instead of a new alias.
 

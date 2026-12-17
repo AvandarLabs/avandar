@@ -1,0 +1,214 @@
+const FUNCTION_TYPES = new Set([
+  "FunctionDeclaration",
+  "TSDeclareFunction",
+  "ArrowFunctionExpression",
+  "FunctionExpression",
+]);
+const DECLARED_FUNCTION_TYPES = new Set([
+  "FunctionDeclaration",
+  "TSDeclareFunction",
+]);
+const EXPORT_TYPES = new Set([
+  "ExportNamedDeclaration",
+  "ExportDefaultDeclaration",
+]);
+const MODULE_MARKERS = new Set([
+  "ImportDeclaration",
+  "ExportNamedDeclaration",
+  "ExportDefaultDeclaration",
+  "ExportAllDeclaration",
+  "TSExportAssignment",
+  "TSImportEqualsDeclaration",
+]);
+const PARAMETER_TYPES = new Set(["Identifier", "ObjectPattern"]);
+const NULLISH_TYPES = new Set(["TSNullKeyword", "TSUndefinedKeyword"]);
+// Wrapping the object in these keeps it the options object or the result.
+const PARAMETER_WRAPPERS = new Set(["Readonly", "Partial", "Required"]);
+const RESULT_WRAPPERS = new Set([...PARAMETER_WRAPPERS, "Promise"]);
+
+/**
+ * Climbs from a literal through single-argument generic wrappers and unions
+ * with `null` or `undefined` to the type a signature annotates.
+ */
+function _climbToAnnotatedType({ node, wrapperNames }) {
+  const parent = node.parent;
+  if (
+    parent.type === "TSUnionType" &&
+    parent.types.every((member) => {
+      return member === node || NULLISH_TYPES.has(member.type);
+    })
+  ) {
+    return _climbToAnnotatedType({ node: parent, wrapperNames });
+  }
+  const reference =
+    parent.type === "TSTypeParameterInstantiation" && parent.params.length === 1
+      ? parent.parent
+      : undefined;
+  if (
+    reference?.type === "TSTypeReference" &&
+    reference.typeName.type === "Identifier"
+  ) {
+    return _climbToAnnotatedType({
+      node: reference,
+      wrapperNames: [...wrapperNames, reference.typeName.name],
+    });
+  }
+  return { annotatedType: node, wrapperNames };
+}
+
+function _getSignaturePosition({ annotation, wrapperNames }) {
+  const owner = annotation.parent;
+  if (FUNCTION_TYPES.has(owner.type) && owner.returnType === annotation) {
+    return wrapperNames.every((name) => {
+      return RESULT_WRAPPERS.has(name);
+    })
+      ? { functionNode: owner, isResult: true }
+      : undefined;
+  }
+  const parameter =
+    owner.parent?.type === "AssignmentPattern" && owner.parent.left === owner
+      ? owner.parent
+      : owner;
+  const functionNode = parameter.parent;
+  return PARAMETER_TYPES.has(owner.type) &&
+    owner.name !== "this" &&
+    FUNCTION_TYPES.has(functionNode?.type) &&
+    functionNode.params.includes(parameter) &&
+    wrapperNames.every((name) => {
+      return PARAMETER_WRAPPERS.has(name);
+    })
+    ? {
+        functionNode,
+        isResult: false,
+        isFirstParameter: functionNode.params[0] === parameter,
+      }
+    : undefined;
+}
+
+/** Finds the name callers use for a function and the node declaring it. */
+function _getFunctionBinding(functionNode) {
+  if (DECLARED_FUNCTION_TYPES.has(functionNode.type)) {
+    return functionNode.id
+      ? { name: functionNode.id.name, declaration: functionNode }
+      : undefined;
+  }
+  const declarator = functionNode.parent;
+  return declarator.type === "VariableDeclarator" &&
+    declarator.init === functionNode &&
+    declarator.id.type === "Identifier"
+    ? { name: declarator.id.name, declaration: declarator.parent }
+    : undefined;
+}
+
+/**
+ * Builds the alias name the convention gives the literal: `Props` for a
+ * component's props, otherwise `<Function>Options` or `<Function>Result`.
+ * A leading `_` only marks a private helper, so the name drops it.
+ */
+function _buildAliasName({ context, name, position }) {
+  const stem = name.replace(/^_+/, "");
+  if (!/^[A-Za-z][A-Za-z0-9]*$/.test(stem)) {
+    return undefined;
+  }
+  // A PascalCase function in TSX is a component. Elsewhere its role, and so
+  // its alias name, cannot be told from syntax.
+  if (/^[A-Z]/.test(stem)) {
+    return /\.tsx$/.test(context.filename) && position.isFirstParameter
+      ? "Props"
+      : undefined;
+  }
+  const suffix = position.isResult ? "Result" : "Options";
+  return `${stem[0].toUpperCase()}${stem.slice(1)}${suffix}`;
+}
+
+function _getStatementList(statement) {
+  const parent = statement.parent;
+  const list = parent?.type === "SwitchCase" ? parent.consequent : parent?.body;
+  return Array.isArray(list) && list.includes(statement) ? list : undefined;
+}
+
+/**
+ * Returns the nearest statement, starting at `node`, that sits directly in a
+ * statement list. A declaration in a `for` initializer gets its alias above
+ * the loop, where scope analysis still checks every name the literal uses.
+ */
+function _getListedStatement(node) {
+  if (!node.parent) {
+    return undefined;
+  }
+  return _getStatementList(node) ? node : _getListedStatement(node.parent);
+}
+
+function _getDeclaredFunctionName(statement) {
+  const declaration = EXPORT_TYPES.has(statement.type)
+    ? statement.declaration
+    : statement;
+  return DECLARED_FUNCTION_TYPES.has(declaration?.type)
+    ? declaration.id?.name
+    : undefined;
+}
+
+/**
+ * Returns the statement an alias goes above: the first signature of an
+ * overload group, since nothing may separate overloads, or the statement.
+ */
+function _getAnchorStatement({ list, statement }) {
+  const name = _getDeclaredFunctionName(statement);
+  if (!name) {
+    return statement;
+  }
+  const indexes = list.flatMap((candidate, index) => {
+    return _getDeclaredFunctionName(candidate) === name ? [index] : [];
+  });
+  return indexes.at(-1) - indexes[0] === indexes.length - 1
+    ? list[indexes[0]]
+    : undefined;
+}
+
+/**
+ * A top-level declaration in a script is global, so a new alias there could
+ * collide with a declaration in another file that this lint cannot see.
+ */
+function _isPrivateToFile({ context, statement }) {
+  const parent = statement.parent;
+  return (
+    parent.type !== "Program" ||
+    /\.[cm]ts$/.test(context.filename) ||
+    parent.body.some((sibling) => {
+      return MODULE_MARKERS.has(sibling.type);
+    })
+  );
+}
+
+/**
+ * Finds where `--fix` can name a reported literal: the whole parameter or
+ * return annotation of a named function, perhaps wrapped in `Readonly`,
+ * `Partial`, `Required`, a result's `Promise`, or a union with `null` or
+ * `undefined`. Returns the alias name and the statement the alias goes
+ * above, or nothing when the convention gives no name for the position.
+ */
+export function getInlineObjectTypeSite(context, node) {
+  const { annotatedType, wrapperNames } = _climbToAnnotatedType({
+    node,
+    wrapperNames: [],
+  });
+  const annotation = annotatedType.parent;
+  const position =
+    annotation.type === "TSTypeAnnotation" &&
+    annotation.typeAnnotation === annotatedType
+      ? _getSignaturePosition({ annotation, wrapperNames })
+      : undefined;
+  const binding = position && _getFunctionBinding(position.functionNode);
+  const alias = binding && _buildAliasName({ context, ...binding, position });
+  if (!alias) {
+    return undefined;
+  }
+  const declaration = binding.declaration;
+  const statement = _getListedStatement(declaration);
+  const list = statement && _getStatementList(statement);
+  const anchorStatement =
+    list && _isPrivateToFile({ context, statement })
+      ? _getAnchorStatement({ list, statement })
+      : undefined;
+  return anchorStatement && { alias, statement: anchorStatement };
+}

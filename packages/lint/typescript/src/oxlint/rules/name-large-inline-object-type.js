@@ -1,7 +1,7 @@
 import { buildDiagnosticMessage } from "@avandar/lint/diagnostics";
 import { getRuleMetadataFromIdentity } from "@avandar/lint/metadata";
 import { isInAmbientContext } from "./ambientContext.js";
-import { getInlineObjectTypeFix } from "./inlineObjectTypeFix.js";
+import { getInlineObjectTypeFixes } from "./inlineObjectTypeFix.js";
 import {
   countObjectTypeProperties,
   MINIMUM_NAMED_PROPERTIES,
@@ -67,6 +67,9 @@ function _isInDeclaredClass(node) {
  * of a function, for example. Index signatures do not count. A literal in a
  * type alias or interface is already named, and one nested in a reported
  * literal is left to that report. Ambient code is not reported.
+ *
+ * Reports wait for the end of the file, because whether a literal's alias
+ * name is free depends on every other literal the file reports.
  */
 export const nameLargeInlineObjectType = {
   meta: {
@@ -92,7 +95,11 @@ export const nameLargeInlineObjectType = {
   },
   /** Registers a visitor for large object types written in code. */
   createOnce: (context) => {
+    let reported = [];
     return {
+      Program: () => {
+        reported = [];
+      },
       TSTypeLiteral: (node) => {
         const propertyCount = countObjectTypeProperties(node);
         if (
@@ -101,13 +108,24 @@ export const nameLargeInlineObjectType = {
           !isInAmbientContext(context, node) &&
           !_isInDeclaredClass(node)
         ) {
+          reported.push({ node, propertyCount });
+        }
+      },
+      "Program:exit": () => {
+        const fixes = getInlineObjectTypeFixes(
+          context,
+          reported.map(({ node }) => {
+            return node;
+          }),
+        );
+        reported.forEach(({ node, propertyCount }) => {
           context.report({
             node,
             messageId: "largeInlineObjectType",
             data: { propertyCount: String(propertyCount) },
-            fix: getInlineObjectTypeFix(context, node),
+            fix: fixes.get(node),
           });
-        }
+        });
       },
     };
   },
