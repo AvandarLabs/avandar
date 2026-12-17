@@ -42,17 +42,23 @@ export const inputSchema = z
     }),
   })
   .superRefine((input, context) => {
-    const issue = (path: string, message: string) => {
+    const issue = ({ path, message }: { path: string; message: string }) => {
       return context.addIssue({ code: "custom", path: [path], message });
     };
     if (input.capture.releasedTonnesCO2 > input.capture.capturedTonnesCO2) {
-      issue("capture", "Released cannot exceed captured CO2.");
+      issue({
+        path: "capture",
+        message: "Released cannot exceed captured CO2.",
+      });
     }
     if (
       new Set(input.operatingEmissions.map(prop("id"))).size !==
       input.operatingEmissions.length
     ) {
-      issue("operatingEmissions", "Emission row IDs must be unique.");
+      issue({
+        path: "operatingEmissions",
+        message: "Emission row IDs must be unique.",
+      });
     }
   }) satisfies z.ZodType;
 /** Input inferred from the runtime schema. */

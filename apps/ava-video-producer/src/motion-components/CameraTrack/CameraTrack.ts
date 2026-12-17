@@ -17,12 +17,6 @@ type GetCameraPoseOptions = {
   };
   theme?: MotionSettingsTheme;
 };
-type IsCameraMovingOptions = {
-  keys: readonly CameraKeyframe[] | undefined;
-  frame: number;
-  options?: MotionOptions;
-  theme?: MotionSettingsTheme;
-};
 /** A validated route of camera keys for a canvas of a given size. */
 type CameraTrackSchema = z.ZodArray<
   z.ZodObject<
@@ -200,7 +194,12 @@ function _isMoving({
   frame,
   options,
   theme = MotionSettings.getClassicMotionSettingsTheme(),
-}: Readonly<IsCameraMovingOptions>): boolean {
+}: Readonly<{
+  keys: readonly CameraKeyframe[] | undefined;
+  frame: number;
+  options?: MotionOptions;
+  theme?: MotionSettingsTheme;
+}>): boolean {
   const viewport = { width: 960, height: 600 };
   const before = _getPose({
     keys,

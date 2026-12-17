@@ -35,10 +35,13 @@ function _throwIfError(error: { message: string } | null): void {
  * Deletes every object under a folder, a page at a time. Each pass lists
  * from the start, since the last pass deleted what it listed.
  */
-async function _removeFolder(
-  bucket: ReturnType<SupabaseClient["storage"]["from"]>,
-  folderPath: string,
-): Promise<void> {
+async function _removeFolder({
+  bucket,
+  folderPath,
+}: {
+  bucket: ReturnType<SupabaseClient["storage"]["from"]>;
+  folderPath: string;
+}): Promise<void> {
   for (;;) {
     const { data, error } = await bucket.list(folderPath, {
       limit: STORAGE_PAGE_SIZE,
@@ -56,10 +59,13 @@ async function _removeFolder(
   }
 }
 
-async function _readColumnNames(
-  client: SupabaseClient,
-  catalogListingId: string,
-): Promise<string[]> {
+async function _readColumnNames({
+  client,
+  catalogListingId,
+}: {
+  client: SupabaseClient;
+  catalogListingId: string;
+}): Promise<string[]> {
   const { data, error } = await client
     .from("data_catalog_listings__relation_columns")
     .select("column_name")
@@ -70,7 +76,13 @@ async function _readColumnNames(
   });
 }
 
-async function _readListing(client: SupabaseClient, catalogListingId: string) {
+async function _readListing({
+  client,
+  catalogListingId,
+}: {
+  client: SupabaseClient;
+  catalogListingId: string;
+}) {
   const { data, error } = await client
     .from("data_catalog_listings")
     .select(
@@ -90,7 +102,7 @@ async function _readListing(client: SupabaseClient, catalogListingId: string) {
   }
   return {
     id: data.id,
-    columnNames: await _readColumnNames(client, catalogListingId),
+    columnNames: await _readColumnNames({ client, catalogListingId }),
     pipelineName: data.pipeline_name ?? undefined,
     currentBuildId: data.parquet_cache_build_id ?? undefined,
     apiBaseUrl: data.api_base_url,
@@ -163,7 +175,7 @@ function _createDatabaseStore(
 ): Omit<ParquetCopyStore, "uploadPart" | "removeFolder"> {
   return {
     readListing: async (catalogListingId) => {
-      return await _readListing(client, catalogListingId);
+      return await _readListing({ client, catalogListingId });
     },
     writeCopy: async (args) => {
       return await _writeCopyRecord({ client, args });
@@ -226,7 +238,7 @@ export function createSupabaseParquetCopyStore(
       _throwIfError(error);
     },
     removeFolder: async (folderPath) => {
-      await _removeFolder(bucket, folderPath);
+      await _removeFolder({ bucket, folderPath });
     },
   };
 }

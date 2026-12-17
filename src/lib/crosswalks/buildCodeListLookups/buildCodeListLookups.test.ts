@@ -18,10 +18,13 @@ const LETTER_MALE = {
   isMissing: false,
 };
 
-function _entry(
-  entryId: string,
-  codeLists: DictionaryMatch.Entry["codeLists"],
-): DictionaryMatch.Entry {
+function _entry({
+  entryId,
+  codeLists,
+}: {
+  entryId: string;
+  codeLists: DictionaryMatch.Entry["codeLists"];
+}): DictionaryMatch.Entry {
   return {
     dictionaryId: "dict-1" as DataDictionary.Id,
     dictionaryRank: 0,
@@ -39,20 +42,23 @@ describe("buildCodeListLookups", () => {
     const entriesById = new Map([
       [
         "sex",
-        _entry("sex", [
-          {
-            id: "list-codes" as DataDictionaryCodeList.Id,
-            name: "1/2",
-            pairs: [MALE],
-          },
-          {
-            id: "list-letters" as DataDictionaryCodeList.Id,
-            name: "M/F",
-            pairs: [LETTER_MALE],
-          },
-        ]),
+        _entry({
+          entryId: "sex",
+          codeLists: [
+            {
+              id: "list-codes" as DataDictionaryCodeList.Id,
+              name: "1/2",
+              pairs: [MALE],
+            },
+            {
+              id: "list-letters" as DataDictionaryCodeList.Id,
+              name: "M/F",
+              pairs: [LETTER_MALE],
+            },
+          ],
+        }),
       ],
-      ["notes", _entry("notes", [])],
+      ["notes", _entry({ entryId: "notes", codeLists: [] })],
     ]);
 
     const lookups = buildCodeListLookups(entriesById);

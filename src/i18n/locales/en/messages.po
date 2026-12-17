@@ -945,8 +945,8 @@ msgstr "Case types"
 msgid "Chosen from the data: these are source values."
 msgstr "Chosen from the data: these are source values."
 
+#: src/views/OntologyDesignerApp/ConceptCreatorView/ConceptTitleFieldSelect.tsx
 #: src/views/OntologyDesignerApp/ConceptCreatorView/DatasetColumnAttributesBlock/IdentifierBlock/SingleDatasetIdentifier.tsx
-#: src/views/OntologyDesignerApp/ConceptCreatorView/index.tsx
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/DataSlotBinding/DataSlotPanel/DataSlotAttributeSelect.tsx
 msgid "Select a field"
 msgstr "Select a field"
@@ -1748,7 +1748,7 @@ msgstr "Attached to this chat"
 msgid "Request a data source connection via feedback"
 msgstr "Request a data source connection via feedback"
 
-#: src/routes/forgot-password.tsx
+#: src/components/forms/ResetPasswordForm.tsx
 msgid "Password reset requires an internet connection."
 msgstr "Password reset requires an internet connection."
 
@@ -5597,6 +5597,12 @@ msgstr "Manual form shows an approximation"
 msgid "Suggest matches"
 msgstr "Suggest matches"
 
+#: src/lib/hooks/auth/useAuthErrorMessage/useAuthErrorMessage.ts
+msgid "Please use a permanent email address. Temporary email services are not "
+"supported."
+msgstr "Please use a permanent email address. Temporary email services are not "
+"supported."
+
 #: src/views/DataManagerApp/ApplyDictionariesView/AttachStep/AttachSummaryTable.tsx
 #: src/views/DataManagerApp/ApplyDictionariesView/SaveAsStep/SaveSummaryTable.tsx
 msgid "From"
@@ -5818,7 +5824,7 @@ msgid "Write an update. Type @ to mention a teammate or link a dashboard, "
 msgstr "Write an update. Type @ to mention a teammate or link a dashboard, "
 "dataset, or case."
 
-#. placeholder {0}: _sumColumns(pickedDatasetIds, columnCounts)
+#. placeholder {0}: _sumColumns({ datasetIds: pickedDatasetIds, columnCounts })
 #. placeholder {0}: draft.columns.length
 #: src/views/DataManagerApp/CrosswalkView/CrosswalkHeader/useCrosswalkFacts.ts
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/PickDatasetsStep/PickDatasetsStep.tsx
@@ -7766,10 +7772,6 @@ msgstr "Mostly unique: <0>{0}</0> distinct values across <1>{1}</1> rows."
 msgid "Boundary display name"
 msgstr "Boundary display name"
 
-#: src/views/DataManagerApp/NewDictionaryFromDatasetsView/DescribeColumnsStep/DescribeEntryBlock.tsx
-msgid "Description of {entryName}"
-msgstr "Description of {entryName}"
-
 #: src/components/VisualizationContainer/VizSettingsForm/BubbleSeriesFieldset/BubbleSeriesCard.tsx
 #: src/components/VisualizationContainer/VizSettingsForm/PairSeriesFieldset/PairSeriesCard.tsx
 msgid "Y column"
@@ -7800,7 +7802,7 @@ msgstr "Count how many rows there are in {datasetName}"
 msgid "Column name"
 msgstr "Column name"
 
-#. placeholder {0}: _getRowLabel(leaf, columns)
+#. placeholder {0}: _getRowLabel({ leaf, columns })
 #: src/views/GisApp/panels/FeatureInspector/ClusterFeatureTable/ClusterFeatureTableRow.tsx
 msgid "View details for {0}"
 msgstr "View details for {0}"
@@ -10255,8 +10257,8 @@ msgstr "Encoding"
 msgid "Loading dashboard tile"
 msgstr "Loading dashboard tile"
 
+#: src/components/forms/ResetPasswordForm.tsx
 #: src/components/forms/SignInForm.tsx
-#: src/routes/forgot-password.tsx
 #: src/views/ProfileView/EmailSection.tsx
 #: src/views/RegisterView/RegistrationFields.tsx
 msgid "Email"
@@ -10420,7 +10422,7 @@ msgstr "Nothing you ask, and none of your data, leaves this computer."
 msgid "These records failed to load"
 msgstr "These records failed to load"
 
-#: src/views/OntologyDesignerApp/ConceptCreatorView/index.tsx
+#: src/views/OntologyDesignerApp/ConceptCreatorView/ConceptTitleFieldSelect.tsx
 msgid "No fields have been configured yet"
 msgstr "No fields have been configured yet"
 
@@ -10439,10 +10441,6 @@ msgstr "does not contain"
 #: src/views/GisApp/panels/MapStatusCard/MapEmptyStatus.tsx
 msgid "One filter is active on this layer. It may be excluding everything."
 msgstr "One filter is active on this layer. It may be excluding everything."
-
-#: src/views/DataManagerApp/DataImportView/DataCatalogView/useAddCatalogListing/useAddCatalogListing.ts
-msgid "Recommended with it: {companionNames}"
-msgstr "Recommended with it: {companionNames}"
 
 #: src/views/WorkspaceSettingsPage/WorkspaceGeneralTab.tsx
 msgid "Workspace name updated"
@@ -10878,6 +10876,12 @@ msgstr "The feature list could not load."
 #: src/views/DataExplorerApp/useDataExplorerPluginBridge/useDataExplorerPluginBridge.ts
 msgid "The query changed after the columns were added."
 msgstr "The query changed after the columns were added."
+
+#: src/lib/hooks/auth/useAuthErrorMessage/useAuthErrorMessage.ts
+msgid "We could not verify your browser. Please try again. If this keeps "
+"happening, turn off content blockers for this site."
+msgstr "We could not verify your browser. Please try again. If this keeps "
+"happening, turn off content blockers for this site."
 
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createParagraphBlockConfig.tsx
 msgid "Write your paragraph here..."
@@ -11838,7 +11842,7 @@ msgstr "Saved {dictionaryName} to Dictionaries. Apply it to {otherNames} too, "
 msgid "Updating dataset"
 msgstr "Updating dataset"
 
-#: src/routes/forgot-password.tsx
+#: src/components/forms/ResetPasswordForm.tsx
 msgid "Reset password"
 msgstr "Reset password"
 
@@ -12542,6 +12546,11 @@ msgstr "Simplification tolerance"
 msgid "{0} and its layers will be removed. This cannot be undone."
 msgstr "{0} and its layers will be removed. This cannot be undone."
 
+#. placeholder {0}: _formatCompanionNames(companions)
+#: src/views/DataManagerApp/DataImportView/DataCatalogView/useAddCatalogListing/useAddCatalogListing.ts
+msgid "Recommended with it: {0}"
+msgstr "Recommended with it: {0}"
+
 #: src/components/providers/AvandarAppProvider.tsx
 msgid "... and {remainingCount} more"
 msgstr "... and {remainingCount} more"
@@ -12648,7 +12657,7 @@ msgstr "Change the values"
 msgid "Suggested rewrite:"
 msgstr "Suggested rewrite:"
 
-#: src/stores/OfflineChatEngineStore/OfflineChatEngineStore.ts
+#: src/stores/OfflineChatEngineStore/offlineChatEngineState.ts
 msgid "The offline models could not be loaded."
 msgstr "The offline models could not be loaded."
 
@@ -14789,7 +14798,7 @@ msgstr "{dictionaryName} was not re-applied to {datasetName}. Please try again."
 msgid "From your prompt:"
 msgstr "From your prompt:"
 
-#: src/stores/OfflineChatEngineStore/OfflineChatEngineStore.ts
+#: src/stores/OfflineChatEngineStore/offlineChatEngineState.ts
 msgid "Keep this tab open until it finishes."
 msgstr "Keep this tab open until it finishes."
 
@@ -15186,7 +15195,7 @@ msgid "No longer included in this deployment. Uninstall to remove it from this "
 msgstr "No longer included in this deployment. Uninstall to remove it from this "
 "workspace."
 
-#: src/routes/forgot-password.tsx
+#: src/components/forms/ResetPasswordForm.tsx
 msgid "Enter your email address"
 msgstr "Enter your email address"
 
@@ -15351,7 +15360,7 @@ msgid "Google can export at most 10 MB of a spreadsheet at a time. Split the "
 msgstr "Google can export at most 10 MB of a spreadsheet at a time. Split the "
 "sheet and try again."
 
-#: src/views/OntologyDesignerApp/ConceptCreatorView/index.tsx
+#: src/views/OntologyDesignerApp/ConceptCreatorView/ConceptTitleFieldSelect.tsx
 msgid "What field should be used as a {singularConceptName}'s name?"
 msgstr "What field should be used as a {singularConceptName}'s name?"
 
@@ -16227,6 +16236,11 @@ msgstr "Download PNG"
 #: src/components/VisualizationContainer/UiVizConfigRenderer/useVizConfigSchemas.ts
 msgid "Add at least one X / Y series"
 msgstr "Add at least one X / Y series"
+
+#. placeholder {0}: entry.name
+#: src/views/DataManagerApp/NewDictionaryFromDatasetsView/DescribeColumnsStep/DescribeEntryBlock.tsx
+msgid "Description of {0}"
+msgstr "Description of {0}"
 
 #: src/views/DashboardApp/DashboardShareModal/ShareUrlActions.tsx
 msgid "Show QR code"

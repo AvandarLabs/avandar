@@ -76,13 +76,6 @@ type MatchesFound = {
   matches: CrosswalkMeaningMatch[];
 };
 
-type MatchesVariables = {
-  request: CrosswalkMatchesRequest;
-  layoutId: CrosswalkLayout.Id;
-  /** The layout's profiles when it was asked about, for the dispatch. */
-  sources: readonly ColumnProfile.T[];
-};
-
 /**
  * Keeps the user's answer to sending suggestions online. Step 2 holds it
  * above the shown layout, so one answer covers every layout of the
@@ -98,10 +91,13 @@ export function useCrosswalkSuggestionConsent(): CrosswalkSuggestionConsent {
   };
 }
 
-async function _requestMatches(
-  request: CrosswalkMatchesRequest,
-  requestReply: RequestSuggestionReply,
-): Promise<MatchesFound> {
+async function _requestMatches({
+  request,
+  requestReply,
+}: Readonly<{
+  request: CrosswalkMatchesRequest;
+  requestReply: RequestSuggestionReply;
+}>): Promise<MatchesFound> {
   const reply = await requestReply(request.request);
   if (reply === undefined) {
     return { wasSent: false, matches: [] };
@@ -139,11 +135,15 @@ function _toStatus(result: {
  * layout still being mapped is asked about: a mapped or skipped layout has
  * been settled, and the reference has nothing to map.
  */
-function _makeRequest(
-  options: MeaningMatchesOptions,
-  locale: string,
-  model: DictionarySuggestionModel,
-): CrosswalkMatchesResult {
+function _makeRequest({
+  options,
+  locale,
+  model,
+}: Readonly<{
+  options: MeaningMatchesOptions;
+  locale: string;
+  model: DictionarySuggestionModel;
+}>): CrosswalkMatchesResult {
   const layout = options.draft.layouts.find((candidate) => {
     return candidate.id === options.layoutId;
   });
@@ -175,8 +175,16 @@ function useFindMatches(
   }>,
 ) {
   return useMutation({
-    mutationFn: (variables: MatchesVariables) => {
-      return _requestMatches(variables.request, options.requestReply);
+    mutationFn: (variables: {
+      request: CrosswalkMatchesRequest;
+      layoutId: CrosswalkLayout.Id;
+      /** The layout's profiles when it was asked about, for the dispatch. */
+      sources: readonly ColumnProfile.T[];
+    }) => {
+      return _requestMatches({
+        request: variables.request,
+        requestReply: options.requestReply,
+      });
     },
     onSuccess: (found, variables) => {
       if (found.matches.length > 0) {
@@ -210,7 +218,11 @@ export function useCrosswalkMeaningMatches(
 ): CrosswalkMeaningMatches {
   const { i18n } = useLingui();
   const suggestions = useDictionarySuggestions(options.suggestionConsent);
-  const check = _makeRequest(options, i18n.locale, suggestions.model);
+  const check = _makeRequest({
+    options,
+    locale: i18n.locale,
+    model: suggestions.model,
+  });
   const request = check.status === "ready" ? check.request : undefined;
   const [findMatches, , result] = useFindMatches({
     requestReply: suggestions.requestReply,

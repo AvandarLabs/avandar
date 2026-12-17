@@ -40,10 +40,13 @@ vi.mock(
   },
 );
 
-function _result(
-  draft: CrosswalkDraft.T = makeMeaningDraft(),
-  model: "online" | "on_device" = "online",
-) {
+function _result({
+  draft = makeMeaningDraft(),
+  model = "online",
+}: {
+  draft?: CrosswalkDraft.T;
+  model?: "online" | "on_device";
+}) {
   return makeCrosswalkMatchesRequest({
     draft,
     layoutId: QUEENS_LAYOUT,
@@ -56,7 +59,7 @@ function _result(
 }
 
 function _request(draft?: CrosswalkDraft.T) {
-  const result = _result(draft);
+  const result = _result({ draft });
   return result.status === "ready" ? result.request : undefined;
 }
 
@@ -81,10 +84,13 @@ function _names(draft?: CrosswalkDraft.T): string[] | undefined {
   });
 }
 
-function _withFill(
-  columnId: string,
-  fill: CrosswalkMapping.Fill,
-): CrosswalkDraft.T {
+function _withFill({
+  columnId,
+  fill,
+}: {
+  columnId: string;
+  fill: CrosswalkMapping.Fill;
+}): CrosswalkDraft.T {
   const draft = makeMeaningDraft();
   return {
     ...draft,
@@ -153,16 +159,19 @@ describe("makeCrosswalkMatchesRequest", () => {
   });
 
   it("counts a Combine expression's columns as used", () => {
-    const draft = _withFill(DOB, {
-      kind: "expression",
-      sql: "concat({Patient_Name}, '')",
+    const draft = _withFill({
+      columnId: DOB,
+      fill: {
+        kind: "expression",
+        sql: "concat({Patient_Name}, '')",
+      },
     });
 
     expect(_names(draft)).toEqual(["sex", "GENDER", "birth_date"]);
   });
 
   it("counts a fill set to a fixed value or left empty as filled", () => {
-    const draft = _withFill(SEX, { kind: "empty" });
+    const draft = _withFill({ columnId: SEX, fill: { kind: "empty" } });
 
     expect(_names(draft)).toEqual([
       "dob",
@@ -173,7 +182,10 @@ describe("makeCrosswalkMatchesRequest", () => {
   });
 
   it("asks nothing once every column of the combined dataset is filled", () => {
-    const filled = _withFill(SEX, makeColumnFill("GENDER"));
+    const filled = _withFill({
+      columnId: SEX,
+      fill: makeColumnFill("GENDER"),
+    });
     const draft: CrosswalkDraft.T = {
       ...filled,
       mappings: {
@@ -188,7 +200,7 @@ describe("makeCrosswalkMatchesRequest", () => {
       },
     };
 
-    expect(_result(draft)).toEqual({ status: "nothing_to_match" });
+    expect(_result({ draft })).toEqual({ status: "nothing_to_match" });
   });
 
   it("asks nothing for the reference layout", () => {
@@ -259,13 +271,13 @@ describe("makeCrosswalkMatchesRequest on a wide crosswalk", () => {
   it("says a request is too large when the model cannot take even one pair", () => {
     modelState.windowSize = 10;
 
-    expect(_result(makeMeaningDraft(), "on_device")).toEqual({
+    expect(_result({ model: "on_device" })).toEqual({
       status: "too_large_for_model",
     });
   });
 
   it("takes the same request on a model with room", () => {
-    expect(_result(makeMeaningDraft(), "on_device").status).toBe("ready");
+    expect(_result({ model: "on_device" }).status).toBe("ready");
   });
 });
 

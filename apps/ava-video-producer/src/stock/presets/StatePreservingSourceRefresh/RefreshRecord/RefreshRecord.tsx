@@ -11,13 +11,6 @@ type Props = {
   accent: string;
 };
 
-type RefreshOptions = {
-  record: Readonly<Props>["record"];
-  frame: Readonly<Props>["frame"];
-  motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>;
-  source: Readonly<Props>["input"]["sourceRows"][number] | undefined;
-};
-
 type GetRefreshRecordRefreshStateResult = {
   refresh: number;
   isApplied: boolean;
@@ -34,7 +27,12 @@ function _getRefreshRecordRefreshState({
   frame,
   motion,
   source,
-}: Readonly<RefreshOptions>): GetRefreshRecordRefreshStateResult {
+}: Readonly<{
+  record: Readonly<Props>["record"];
+  frame: Readonly<Props>["frame"];
+  motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>;
+  source: Readonly<Props>["input"]["sourceRows"][number] | undefined;
+}>): GetRefreshRecordRefreshStateResult {
   const refresh = motion.ramp(
       frame,
       105,

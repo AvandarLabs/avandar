@@ -3,19 +3,18 @@ import { getMarketProductPositionFromInputAndFrame } from "./getMarketProductPos
 import type { VideoMotion } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 import type { Input } from "./HouseholdMarketChoice.schema";
 
-type ShopperApproachOptions = {
-  ordinal: number;
-  index: number;
-  approach: number;
-  product: ReturnType<typeof getMarketProductPositionFromInputAndFrame>;
-};
 /** Locates the shopper body during the approach to the selected object. */
 function _getShopperApproachPosition({
   ordinal,
   index,
   approach,
   product,
-}: Readonly<ShopperApproachOptions>): { bodyX: number; bodyY: number } {
+}: Readonly<{
+  ordinal: number;
+  index: number;
+  approach: number;
+  product: ReturnType<typeof getMarketProductPositionFromInputAndFrame>;
+}>): { bodyX: number; bodyY: number } {
   const previousX =
     ordinal === 0 ? 170 + index * 176 : 380 + (ordinal - 1) * 90;
   const bodyX = Motion.mix({

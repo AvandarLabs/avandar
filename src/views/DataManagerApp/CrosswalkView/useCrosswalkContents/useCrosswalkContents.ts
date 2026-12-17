@@ -16,18 +16,16 @@ export type CrosswalkContentsStatus =
   | "missing"
   | "failed";
 
-type QueryFacts = {
-  data: unknown;
-  isFetchedAfterMount: boolean;
-  fetchStatus: string;
-  isLoadingError: boolean;
-};
-
 /**
  * Whether a query holds current data: fetched since this view mounted, or
  * paused on its cached data because the device is offline.
  */
-function _isSettled(query: QueryFacts): boolean {
+function _isSettled(query: {
+  data: unknown;
+  isFetchedAfterMount: boolean;
+  fetchStatus: string;
+  isLoadingError: boolean;
+}): boolean {
   return (
     query.data !== undefined &&
     (query.isFetchedAfterMount || query.fetchStatus === "paused")

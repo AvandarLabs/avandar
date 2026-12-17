@@ -17,20 +17,26 @@ export const ATTACHED_CLEARED_BLOCK =
 export const TRY_AGAIN_LINE =
   "The user clicked Try again: they want a different answer to the message below than your last one above, one that still does everything the message asks, exactly as asked, even what your last answer already did, since that answer is the one being replaced. Do not repeat it, but if the message has only one right answer, give that answer again, reached another way. Read the message another way, take a different approach, or ask one question if your last answer had to guess, but never change what the message asks for.";
 
-function _pageText(
-  pageBlock: string | undefined,
-  previousPageBlock: string | undefined,
-): string | undefined {
+function _pageText({
+  pageBlock,
+  previousPageBlock,
+}: {
+  pageBlock: string | undefined;
+  previousPageBlock: string | undefined;
+}): string | undefined {
   if (pageBlock === undefined) {
     return undefined;
   }
   return pageBlock === previousPageBlock ? PAGE_UNCHANGED_BLOCK : pageBlock;
 }
 
-function _attachedText(
-  attachedBlock: string | undefined,
-  previousAttachedBlock: string | undefined,
-): string | undefined {
+function _attachedText({
+  attachedBlock,
+  previousAttachedBlock,
+}: {
+  attachedBlock: string | undefined;
+  previousAttachedBlock: string | undefined;
+}): string | undefined {
   if (attachedBlock === undefined) {
     return previousAttachedBlock === undefined
       ? undefined
@@ -40,6 +46,25 @@ function _attachedText(
     ? ATTACHED_UNCHANGED_BLOCK
     : attachedBlock;
 }
+
+type BuildAgentTurnTextOptions = {
+  message: string;
+  pageBlock?: string;
+  previousPageBlock?: string;
+  attachedBlock?: string;
+  previousAttachedBlock?: string;
+  mentionedBlock?: string;
+  /**
+   * Lines about cards the user resolved since the agent last heard, sent
+   * first.
+   */
+  dashboardCardLines?: readonly string[];
+  /**
+   * A hosted Try again of the latest answer: the line goes before the
+   * message.
+   */
+  isRetry?: boolean;
+};
 
 /**
  * The text of one agent turn: the dashboard card lines, the page block, the
@@ -52,29 +77,18 @@ function _attachedText(
  * the text that was sent for it.
  */
 export function buildAgentTurnText(
-  options: Readonly<{
-    message: string;
-    pageBlock?: string;
-    previousPageBlock?: string;
-    attachedBlock?: string;
-    previousAttachedBlock?: string;
-    mentionedBlock?: string;
-    /**
-     * Lines about cards the user resolved since the agent last heard, sent
-     * first.
-     */
-    dashboardCardLines?: readonly string[];
-    /**
-     * A hosted Try again of the latest answer: the line goes before the
-     * message.
-     */
-    isRetry?: boolean;
-  }>,
+  options: Readonly<BuildAgentTurnTextOptions>,
 ): string {
   const blocks = [
     ...(options.dashboardCardLines ?? []),
-    _pageText(options.pageBlock, options.previousPageBlock),
-    _attachedText(options.attachedBlock, options.previousAttachedBlock),
+    _pageText({
+      pageBlock: options.pageBlock,
+      previousPageBlock: options.previousPageBlock,
+    }),
+    _attachedText({
+      attachedBlock: options.attachedBlock,
+      previousAttachedBlock: options.previousAttachedBlock,
+    }),
     options.mentionedBlock,
   ].filter((block): block is string => {
     return block !== undefined;

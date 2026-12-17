@@ -117,7 +117,11 @@ function _createWidgetTitleFromGeometry({
   widget,
   rect,
   compact,
-}: Readonly<CreateWidgetTitleFromGeometryOptions>): WidgetTitle {
+}: Readonly<{
+  widget: Input["widgets"][number];
+  rect: ReturnType<typeof getWidgetRectFromInput>;
+  compact: boolean;
+}>): WidgetTitle {
   return {
     text: widget.title,
     x: rect.x + 12,
@@ -136,7 +140,12 @@ function _createWidgetContentFromGeometry({
   rect,
   compact,
   accent,
-}: Readonly<CreateWidgetContentFromGeometryOptions>): WidgetContent {
+}: Readonly<{
+  widget: Input["widgets"][number];
+  rect: ReturnType<typeof getWidgetRectFromInput>;
+  compact: boolean;
+  accent: string;
+}>): WidgetContent {
   return {
     widget,
     x: rect.x,
@@ -193,16 +202,3 @@ export function DashboardWidgetPanel(options: Readonly<Props>): ReactNode {
     </g>
   );
 }
-
-type CreateWidgetTitleFromGeometryOptions = {
-  widget: Input["widgets"][number];
-  rect: ReturnType<typeof getWidgetRectFromInput>;
-  compact: boolean;
-};
-
-type CreateWidgetContentFromGeometryOptions = {
-  widget: Input["widgets"][number];
-  rect: ReturnType<typeof getWidgetRectFromInput>;
-  compact: boolean;
-  accent: string;
-};

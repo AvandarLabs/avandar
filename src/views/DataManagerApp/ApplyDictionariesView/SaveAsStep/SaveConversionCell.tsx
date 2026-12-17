@@ -12,10 +12,13 @@ type Props = {
   isLinkedTarget: boolean;
 };
 
-function useConversionText(
-  happens: Extract<WhatHappens, { kind: "decode" | "encode" }>,
-  isLinkedTarget: boolean,
-): string {
+function useConversionText({
+  happens,
+  isLinkedTarget,
+}: {
+  happens: Extract<WhatHappens, { kind: "decode" | "encode" }>;
+  isLinkedTarget: boolean;
+}): string {
   const { t } = useLingui();
   if (happens.kind === "decode") {
     return isLinkedTarget
@@ -30,7 +33,10 @@ function useConversionText(
 /** Describes how a converted column's values change in the save summary. */
 export function SaveConversionCell(props: Readonly<Props>): ReactNode {
   const { t } = useLingui();
-  const text = useConversionText(props.happens, props.isLinkedTarget);
+  const text = useConversionText({
+    happens: props.happens,
+    isLinkedTarget: props.isLinkedTarget,
+  });
   const originalName = `${props.columnName}_original`;
   const datasetName = props.datasetName;
   return (

@@ -10,10 +10,13 @@ import type { SqlPlaceholderVault } from "@/lib/agent/dataAgent/pagePrivacy/SqlP
  * (DuckDB names an unaliased expression after its SQL, restored values
  * included), preview cells, and errors become their placeholders.
  */
-function _maskOutcome(
-  outcome: DataAgentQueryOutcome,
-  vault: SqlPlaceholderVault,
-): DataAgentQueryOutcome {
+function _maskOutcome({
+  outcome,
+  vault,
+}: {
+  outcome: DataAgentQueryOutcome;
+  vault: SqlPlaceholderVault;
+}): DataAgentQueryOutcome {
   if (outcome.kind === "failed") {
     return { ...outcome, error: vault.maskResultText(outcome.error) };
   }
@@ -33,16 +36,22 @@ function _maskOutcome(
 }
 
 /** The host's chart check, with placeholders restored and the result masked. */
-function _restoringCheckQuery(
-  checkQuery: NonNullable<DataAgentHost["checkQuery"]>,
-  vault: SqlPlaceholderVault,
-): NonNullable<DataAgentHost["checkQuery"]> {
+function _restoringCheckQuery({
+  checkQuery,
+  vault,
+}: {
+  checkQuery: NonNullable<DataAgentHost["checkQuery"]>;
+  vault: SqlPlaceholderVault;
+}): NonNullable<DataAgentHost["checkQuery"]> {
   return async (sql) => {
     const problem = vault.getPlaceholderError(sql);
     if (problem !== undefined) {
       return { kind: "failed", error: problem };
     }
-    return _maskOutcome(await checkQuery(vault.restore(sql)), vault);
+    return _maskOutcome({
+      outcome: await checkQuery(vault.restore(sql)),
+      vault,
+    });
   };
 }
 
@@ -51,10 +60,13 @@ function _restoringCheckQuery(
  * block shows restored, and its SQL restored, so the user sees and saves
  * real values. Nothing restored here goes back to the model.
  */
-function _restoringAddDashboardBlock(
-  addDashboardBlock: NonNullable<DataAgentHost["addDashboardBlock"]>,
-  vault: SqlPlaceholderVault,
-): NonNullable<DataAgentHost["addDashboardBlock"]> {
+function _restoringAddDashboardBlock({
+  addDashboardBlock,
+  vault,
+}: {
+  addDashboardBlock: NonNullable<DataAgentHost["addDashboardBlock"]>;
+  vault: SqlPlaceholderVault;
+}): NonNullable<DataAgentHost["addDashboardBlock"]> {
   return (request) => {
     return addDashboardBlock({
       ...request,
@@ -72,10 +84,13 @@ function _restoringAddDashboardBlock(
  * user may read shown with real values, and the outcome masked for the
  * model. A summary with an unknown placeholder keeps it as written.
  */
-function _restoringShowQuery(
-  showQuery: DataAgentHost["showQuery"],
-  vault: SqlPlaceholderVault,
-): DataAgentHost["showQuery"] {
+function _restoringShowQuery({
+  showQuery,
+  vault,
+}: {
+  showQuery: DataAgentHost["showQuery"];
+  vault: SqlPlaceholderVault;
+}): DataAgentHost["showQuery"] {
   return async (request) => {
     const problem = vault.getPlaceholderError(request.sql);
     if (problem !== undefined) {
@@ -86,7 +101,7 @@ function _restoringShowQuery(
       sql: vault.restore(request.sql),
       summary: vault.unmaskText(request.summary),
     });
-    return _maskOutcome(outcome, vault);
+    return _maskOutcome({ outcome, vault });
   };
 }
 
@@ -97,10 +112,13 @@ function _restoringShowQuery(
  * their next message, which must never carry a held value. Labels are added
  * only when one differs from its option.
  */
-function _restoringAskUser(
-  askUser: DataAgentHost["askUser"],
-  vault: SqlPlaceholderVault,
-): DataAgentHost["askUser"] {
+function _restoringAskUser({
+  askUser,
+  vault,
+}: {
+  askUser: DataAgentHost["askUser"];
+  vault: SqlPlaceholderVault;
+}): DataAgentHost["askUser"] {
   return (request) => {
     const optionLabels = request.options.map(vault.unmaskText);
     const hasRealLabel = optionLabels.some((label, index) => {
@@ -140,8 +158,8 @@ export function createPlaceholderRestoringHost(
 ): DataAgentHost {
   return {
     ...host,
-    showQuery: _restoringShowQuery(host.showQuery, vault),
-    askUser: _restoringAskUser(host.askUser, vault),
+    showQuery: _restoringShowQuery({ showQuery: host.showQuery, vault }),
+    askUser: _restoringAskUser({ askUser: host.askUser, vault }),
     readColumnValues: async (sql) => {
       const problem = vault.getPlaceholderError(sql);
       if (problem !== undefined) {
@@ -160,10 +178,13 @@ export function createPlaceholderRestoringHost(
     },
     isHeldPlaceholder: vault.isHeldPlaceholder,
     checkQuery: host.checkQuery
-      ? _restoringCheckQuery(host.checkQuery, vault)
+      ? _restoringCheckQuery({ checkQuery: host.checkQuery, vault })
       : undefined,
     addDashboardBlock: host.addDashboardBlock
-      ? _restoringAddDashboardBlock(host.addDashboardBlock, vault)
+      ? _restoringAddDashboardBlock({
+          addDashboardBlock: host.addDashboardBlock,
+          vault,
+        })
       : undefined,
   };
 }

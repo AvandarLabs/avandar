@@ -10,10 +10,13 @@ type Props = {
   onFeatureChange: (feature: AvaMapConfig.AnnotationFeature) => void;
 };
 
-function _withColor(
-  feature: AvaMapConfig.AnnotationFeature,
-  color: string,
-): AvaMapConfig.AnnotationFeature {
+function _withColor({
+  feature,
+  color,
+}: Readonly<{
+  feature: AvaMapConfig.AnnotationFeature;
+  color: string;
+}>): AvaMapConfig.AnnotationFeature {
   if (feature.kind === "area") {
     return { ...feature, color, stroke: { ...feature.stroke, color } };
   }
@@ -43,7 +46,7 @@ export function AnnotationFeatureFields({
         format="hex"
         value={feature.color}
         onChange={(color) => {
-          onFeatureChange(_withColor(feature, color));
+          onFeatureChange(_withColor({ feature, color }));
         }}
       />
       {feature.kind === "area" ? (

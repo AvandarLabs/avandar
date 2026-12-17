@@ -58,7 +58,13 @@ function _normalizeTimestamp(value: unknown): string {
   return Number.isNaN(time) ? `raw:${text}` : String(time);
 }
 
-function _normalize(column: keyof ListingRowValues, value: unknown): string {
+function _normalize({
+  column,
+  value,
+}: {
+  column: keyof ListingRowValues;
+  value: unknown;
+}): string {
   if (value === null || value === undefined) {
     return "null";
   }
@@ -77,17 +83,17 @@ function _normalize(column: keyof ListingRowValues, value: unknown): string {
  * `additional_source_metadata` is changed when `candidate` has some, so a
  * listing written before the column existed gets it on the next run.
  *
- * @param args.stored - The row as the listings table holds it.
- * @param args.candidate - The row this run would write.
+ * @param options.stored - The row as the listings table holds it.
+ * @param options.candidate - The row this run would write.
  * @returns `true` when the write can be skipped.
  */
-export function isListingRowUnchanged(args: {
+export function isListingRowUnchanged(options: {
   stored: StoredListingRow;
   candidate: ListingRowValues;
 }): boolean {
   const isMissingAdditionalSourceMetadata =
-    args.stored.additional_source_metadata === null &&
-    args.candidate.additional_source_metadata !== null;
+    options.stored.additional_source_metadata === null &&
+    options.candidate.additional_source_metadata !== null;
   if (isMissingAdditionalSourceMetadata) {
     return false;
   }
@@ -96,8 +102,8 @@ export function isListingRowUnchanged(args: {
       return true;
     }
     return (
-      _normalize(column, args.stored[column]) ===
-      _normalize(column, args.candidate[column])
+      _normalize({ column, value: options.stored[column] }) ===
+      _normalize({ column, value: options.candidate[column] })
     );
   });
 }

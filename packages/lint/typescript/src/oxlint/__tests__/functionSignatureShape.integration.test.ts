@@ -46,7 +46,7 @@ function _buildAliasReport(
 ): string {
   return [
     `${options.line}: avlint-ts-032: Write a small options type inline unless`,
-    `it is reused. \`${options.name}\` has fewer than four properties and only`,
+    `it is reused. \`${options.name}\` has fewer than five properties and only`,
     "one parameter annotation uses it. Inline its object type in that",
     `parameter's annotation and delete the alias. ${PAGE}`,
   ].join(" ");
@@ -300,6 +300,17 @@ const ALIAS_FIXTURES: readonly RuleFixture[] = [
     reports: [_buildAliasReport({ line: 1, name: "SaveOptions" })],
   },
   {
+    path: "src/aliases/fourProperties.ts",
+    source: makeSourceFromLines([
+      "type SaveOptions = { id: string; name: string; age: number; tags: string[] };",
+      "",
+      "export function save(options: SaveOptions): void {",
+      "  console.log(options);",
+      "}",
+    ]),
+    reports: [_buildAliasReport({ line: 1, name: "SaveOptions" })],
+  },
+  {
     path: "src/aliases/readonlyUse.ts",
     source: makeSourceFromLines([
       "type SaveOptions = { id: string };",
@@ -313,7 +324,7 @@ const ALIAS_FIXTURES: readonly RuleFixture[] = [
   {
     path: "src/aliases/accepted.ts",
     source: makeSourceFromLines([
-      "type Large = { a: string; b: string; c: string; d: string };",
+      "type Large = { a: string; b: string; c: string; d: string; e: string };",
       "type Shared = { id: string };",
       "export type Exported = { id: string };",
       "type Props = { id: string };",

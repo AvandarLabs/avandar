@@ -134,10 +134,11 @@ async function _computeDateSummary(
   };
 }
 
-async function _queryMaxValueCount(
-  params: ColumnQueryParams,
-  nonEmptyClause: string,
-): Promise<bigint> {
+async function _queryMaxValueCount(options: {
+  params: ColumnQueryParams;
+  nonEmptyClause: string;
+}): Promise<bigint> {
+  const { params, nonEmptyClause } = options;
   const { datasetId, workspaceId, columnName } = params;
   const maxCountResult = await WorkspaceQuerySession.runQuery<{
     max_count: bigint;
@@ -161,7 +162,7 @@ async function _computeMostCommonValue(
   const { datasetId, workspaceId, columnName, dataType } = params;
   const nonEmptyClause =
     dataType === "varchar" ? `AND "$columnName$" <> ''` : "";
-  const maxCount = await _queryMaxValueCount(params, nonEmptyClause);
+  const maxCount = await _queryMaxValueCount({ params, nonEmptyClause });
 
   const mostCommonValuesQuery = await WorkspaceQuerySession.runQuery<{
     value: unknown;

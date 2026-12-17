@@ -28,20 +28,26 @@ function _clockLabel(iso: string | undefined): string {
   return iso === undefined ? "" : new Date(iso).toLocaleString();
 }
 
-function _isSameTimeRange(
-  left: AvaMapConfig.TimeRange | undefined,
-  right: AvaMapConfig.TimeRange | undefined,
-): boolean {
+function _isSameTimeRange({
+  left,
+  right,
+}: Readonly<{
+  left: AvaMapConfig.TimeRange | undefined;
+  right: AvaMapConfig.TimeRange | undefined;
+}>): boolean {
   if (left === undefined || right === undefined) {
     return left === right;
   }
   return left.start === right.start && left.end === right.end;
 }
 
-function _sliderValueFromTimeRange(
-  timeRange: AvaMapConfig.TimeRange | undefined,
-  extent: AvaMapConfig.TimeRange,
-): [number, number] {
+function _sliderValueFromTimeRange({
+  timeRange,
+  extent,
+}: Readonly<{
+  timeRange: AvaMapConfig.TimeRange | undefined;
+  extent: AvaMapConfig.TimeRange;
+}>): [number, number] {
   if (timeRange === undefined) {
     return [0, SLIDER_MAX];
   }
@@ -58,10 +64,13 @@ function _sliderValueFromTimeRange(
   ];
 }
 
-function _timeRangeFromSliderValue(
-  value: readonly [number, number],
-  extent: AvaMapConfig.TimeRange,
-): AvaMapConfig.TimeRange {
+function _timeRangeFromSliderValue({
+  value,
+  extent,
+}: Readonly<{
+  value: readonly [number, number];
+  extent: AvaMapConfig.TimeRange;
+}>): AvaMapConfig.TimeRange {
   const extentStart = Date.parse(extent.start);
   const span = Date.parse(extent.end) - extentStart;
   if (span <= 0) {
@@ -100,7 +109,7 @@ function _onSliderChange(options: {
   }
   _writeTimeRange({
     updateConfig,
-    timeRange: _timeRangeFromSliderValue(value, extent),
+    timeRange: _timeRangeFromSliderValue({ value, extent }),
   });
 }
 
@@ -135,7 +144,7 @@ function useClampTimeRangeOnExtent(options: {
         return;
       }
       const clamped = clampTimeRangeToExtent({ timeRange, extent });
-      if (_isSameTimeRange(clamped, timeRange)) {
+      if (_isSameTimeRange({ left: clamped, right: timeRange })) {
         return;
       }
       _writeTimeRange({ updateConfig, timeRange: clamped });
@@ -162,7 +171,7 @@ export function MapTimeSlider({
       sliderValue={
         extent === undefined
           ? [0, SLIDER_MAX]
-          : _sliderValueFromTimeRange(timeRange, extent)
+          : _sliderValueFromTimeRange({ timeRange, extent })
       }
       prefersReducedMotion={prefersReducedMotion}
       startLabel={_clockLabel(timeRange?.start ?? extent?.start)}

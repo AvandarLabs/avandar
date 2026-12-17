@@ -118,7 +118,13 @@ const MEASLES_CASES: DataSlotSource = {
 
 let queryClient: QueryClient;
 
-function _makeBinding(slotId: string, fieldId = "attr-onset"): unknown {
+function _makeBinding({
+  slotId,
+  fieldId = "attr-onset",
+}: {
+  slotId: string;
+  fieldId?: string;
+}): unknown {
   return {
     id: `binding-${slotId}`,
     installationId: INSTALLATION.id,
@@ -162,7 +168,7 @@ describe("PluginDataSlotsSection", () => {
     queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false } },
     });
-    mocks.bindings = [_makeBinding("cases")];
+    mocks.bindings = [_makeBinding({ slotId: "cases" })];
     mocks.bindingsResult = {};
     mocks.sourcesByConceptId = { "concept-cases": MEASLES_CASES };
     mocks.isSourceLoadPending = false;
@@ -191,7 +197,9 @@ describe("PluginDataSlotsSection", () => {
   });
 
   it("shows Broken and why when a mapped field no longer exists", async () => {
-    mocks.bindings = [_makeBinding("cases", "attr-deleted")];
+    mocks.bindings = [
+      _makeBinding({ slotId: "cases", fieldId: "attr-deleted" }),
+    ];
 
     _renderSection();
 
@@ -314,8 +322,8 @@ describe("PluginDataSlotsSection", () => {
     mocks.isSourceLoadPending = true;
 
     mocks.bindings = [
-      _makeBinding("cases", "attr-onset"),
-      _makeBinding("deaths"),
+      _makeBinding({ slotId: "cases", fieldId: "attr-onset" }),
+      _makeBinding({ slotId: "deaths" }),
     ];
     view.rerender(_makeSection());
 
@@ -330,7 +338,10 @@ describe("PluginDataSlotsSection", () => {
   });
 
   it("offers no Remove for a required slot", async () => {
-    mocks.bindings = [_makeBinding("cases"), _makeBinding("deaths")];
+    mocks.bindings = [
+      _makeBinding({ slotId: "cases" }),
+      _makeBinding({ slotId: "deaths" }),
+    ];
 
     _renderSection();
 

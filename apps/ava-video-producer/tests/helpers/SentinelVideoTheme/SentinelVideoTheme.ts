@@ -3,12 +3,6 @@ import { getValueAtPath } from "../../../src/videoTheme/getValueAtPath";
 import { SentinelFontMarkup } from "./SentinelFontMarkup";
 import { SentinelThemeData } from "./SentinelThemeData";
 
-type MatchesOptions = {
-  markup: string;
-  pattern: RegExp;
-  classic: ReadonlySet<string>;
-  label: (value: string, match: string) => string;
-};
 function _hexStrings(value: unknown): string[] {
   if (typeof value === "string") {
     return /^#[0-9a-fA-F]{3,8}$/.test(value) ? [value] : [];
@@ -107,7 +101,12 @@ function _matches({
   pattern,
   classic,
   label,
-}: Readonly<MatchesOptions>): string[] {
+}: Readonly<{
+  markup: string;
+  pattern: RegExp;
+  classic: ReadonlySet<string>;
+  label: (value: string, match: string) => string;
+}>): string[] {
   return [...markup.matchAll(pattern)].flatMap((match) => {
     const value = match[match.length - 1]!;
     return classic.has(value) ? [label(value, match[0])] : [];

@@ -47,7 +47,7 @@ export const inputSchema = z
     }),
   })
   .superRefine((input, context) => {
-    const issue = (path: string, message: string) => {
+    const issue = ({ path, message }: { path: string; message: string }) => {
       return context.addIssue({ code: "custom", path: [path], message });
     };
     Array.from(["zones", "installations"] as const).forEach((field) => {
@@ -55,15 +55,18 @@ export const inputSchema = z
         new Set(input[field].map(prop<{ id: string }, "id", string>("id")))
           .size !== input[field].length
       ) {
-        issue(field, "IDs must be unique, including an empty ID.");
+        issue({
+          path: field,
+          message: "IDs must be unique, including an empty ID.",
+        });
       }
     });
     input.installations.forEach((installation) => {
       if (!input.zones.some(propEq("id", installation.zoneId))) {
-        issue(
-          "installations",
-          "Each installation must reference an existing zone.",
-        );
+        issue({
+          path: "installations",
+          message: "Each installation must reference an existing zone.",
+        });
       }
     });
     input.zones.forEach((zone) => {
@@ -73,10 +76,11 @@ export const inputSchema = z
           return sum + item.addedShadeM2;
         }, 0);
       if (zone.existingShadeM2 + added > zone.areaM2) {
-        issue(
-          "zones",
-          "Existing and nonoverlapping added shade cannot exceed zone area.",
-        );
+        issue({
+          path: "zones",
+          message:
+            "Existing and nonoverlapping added shade cannot exceed zone area.",
+        });
       }
     });
   }) satisfies z.ZodType;

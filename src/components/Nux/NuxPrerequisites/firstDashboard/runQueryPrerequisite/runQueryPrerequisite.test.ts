@@ -10,10 +10,13 @@ const EMPTY_FACTS: NuxPrerequisiteFacts = {
   hasPublishedDashboard: false,
 };
 
-function _queryEvent(
-  trigger: UserQueryAnalyticsTrigger,
-  rowCount: number,
-): NuxEvent {
+function _queryEvent({
+  trigger,
+  rowCount,
+}: {
+  trigger: UserQueryAnalyticsTrigger;
+  rowCount: number;
+}): NuxEvent {
   return {
     name: "query.succeeded",
     payload: { trigger, rowCount },
@@ -23,31 +26,47 @@ function _queryEvent(
 describe("runQueryPrerequisite.matchesEvent", () => {
   it("accepts a user-asked query that returned rows", () => {
     expect(
-      runQueryPrerequisite.matchesEvent?.(_queryEvent("sql_submit", 1)),
+      runQueryPrerequisite.matchesEvent?.(
+        _queryEvent({ trigger: "sql_submit", rowCount: 1 }),
+      ),
     ).toBe(true);
     expect(
-      runQueryPrerequisite.matchesEvent?.(_queryEvent("structured_change", 4)),
+      runQueryPrerequisite.matchesEvent?.(
+        _queryEvent({ trigger: "structured_change", rowCount: 4 }),
+      ),
     ).toBe(true);
     expect(
-      runQueryPrerequisite.matchesEvent?.(_queryEvent("chat_generated", 2)),
+      runQueryPrerequisite.matchesEvent?.(
+        _queryEvent({ trigger: "chat_generated", rowCount: 2 }),
+      ),
     ).toBe(true);
   });
 
   it("rejects explorer-initiated runs and empty results", () => {
     expect(
-      runQueryPrerequisite.matchesEvent?.(_queryEvent("url_hydration", 10)),
+      runQueryPrerequisite.matchesEvent?.(
+        _queryEvent({ trigger: "url_hydration", rowCount: 10 }),
+      ),
     ).toBe(false);
     expect(
-      runQueryPrerequisite.matchesEvent?.(_queryEvent("dataset_opened", 10)),
+      runQueryPrerequisite.matchesEvent?.(
+        _queryEvent({ trigger: "dataset_opened", rowCount: 10 }),
+      ),
     ).toBe(false);
     expect(
-      runQueryPrerequisite.matchesEvent?.(_queryEvent("sql_submit", 0)),
+      runQueryPrerequisite.matchesEvent?.(
+        _queryEvent({ trigger: "sql_submit", rowCount: 0 }),
+      ),
     ).toBe(false);
     expect(
-      runQueryPrerequisite.matchesEvent?.(_queryEvent("structured_change", 0)),
+      runQueryPrerequisite.matchesEvent?.(
+        _queryEvent({ trigger: "structured_change", rowCount: 0 }),
+      ),
     ).toBe(false);
     expect(
-      runQueryPrerequisite.matchesEvent?.(_queryEvent("chat_generated", 0)),
+      runQueryPrerequisite.matchesEvent?.(
+        _queryEvent({ trigger: "chat_generated", rowCount: 0 }),
+      ),
     ).toBe(false);
   });
 });

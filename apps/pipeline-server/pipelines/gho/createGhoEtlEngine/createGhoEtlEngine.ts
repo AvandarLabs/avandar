@@ -32,21 +32,21 @@ const GHO_SCOPES: readonly GhoScope[] = [
  * from one `$metadata` read and the run's check time.
  */
 async function _listCrawlDrives(
-  args: Readonly<{
+  options: Readonly<{
     drives: readonly GhoDrive[];
     http: OpenDataHttp;
     clock: EtlClock;
   }>,
 ): Promise<GhoCrawlDrive[]> {
   return await Promise.all(
-    args.drives.map(async (drive) => {
+    options.drives.map(async (drive) => {
       return {
         ...drive,
         indicatorSchemas: await readGhoIndicatorSchemas({
-          http: args.http,
+          http: options.http,
           baseUrl: drive.baseUrl,
         }),
-        checkedAt: args.clock.now(),
+        checkedAt: options.clock.now(),
       };
     }),
   );
@@ -54,14 +54,14 @@ async function _listCrawlDrives(
 
 /** The one relation a probed connection becomes, or none when unmapped. */
 function _transformConnection(
-  args: Readonly<{
+  options: Readonly<{
     drive: GhoCrawlDrive;
     connection: GhoConnection;
     mapper: CatalogFieldMapper;
   }>,
 ): Relation[] {
-  const { drive, connection } = args;
-  const { fields, problems } = args.mapper.mapFields(
+  const { drive, connection } = options;
+  const { fields, problems } = options.mapper.mapFields(
     connection.sourceRecord,
     drive.baseUrl,
   );
@@ -98,6 +98,15 @@ function _transformConnection(
   ];
 }
 
+type CreateGhoEtlEngineArgs = {
+  http: OpenDataHttp;
+  drives: readonly GhoDrive[];
+  mapper: CatalogFieldMapper;
+  stores?: EtlStores;
+  clock?: EtlClock;
+  workspaceLoadability?: EtlWorkspaceLoadabilityRules;
+};
+
 /**
  * Creates the GHO pipeline's engine, which lists every WHO Global Health
  * Observatory indicator and every dimension's value list as an `odata`
@@ -123,15 +132,7 @@ function _transformConnection(
  * @param args.workspaceLoadability - The formats a workspace cannot load.
  */
 export function createGhoEtlEngine(
-  args: EtlDestination &
-    Readonly<{
-      http: OpenDataHttp;
-      drives: readonly GhoDrive[];
-      mapper: CatalogFieldMapper;
-      stores?: EtlStores;
-      clock?: EtlClock;
-      workspaceLoadability?: EtlWorkspaceLoadabilityRules;
-    }>,
+  args: EtlDestination & Readonly<CreateGhoEtlEngineArgs>,
 ): EtlEngineInstance {
   const { http, drives, mapper, ...destination } = args;
   const clock = args.clock ?? SYSTEM_CLOCK;

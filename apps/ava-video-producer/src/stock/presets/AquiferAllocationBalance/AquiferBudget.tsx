@@ -15,12 +15,6 @@ export type AquiferBudgetTermData = {
 /** Inputs for AquiferBudget. */
 type Props = { input: Input };
 
-type CreateUnallocatedBudgetTermsOptions = {
-  input: Input;
-  copy: Input["copy"];
-  flows: Input["flows"];
-};
-
 type CreateAquiferBudgetTermsOptions = {
   input: Input;
   copy: Input["copy"];
@@ -78,7 +72,11 @@ function _createUnallocatedBudgetTerms({
   input,
   copy,
   flows,
-}: Readonly<CreateUnallocatedBudgetTermsOptions>): AquiferBudgetTermData[] {
+}: Readonly<{
+  input: Input;
+  copy: Input["copy"];
+  flows: Input["flows"];
+}>): AquiferBudgetTermData[] {
   return input.showUnallocatedRequest
     ? [
         {

@@ -277,7 +277,7 @@ boundary.
 | avlint-ts-026 | TS | No double assertions | `as unknown as` or `as any as` | 4 |
 | avlint-ts-027 | TS | String unions instead of string enums | String-only enum declaration | 4 |
 | avlint-ts-028 | TS | Prefer `undefined` over `null` | Project-owned API contains non-boundary `null` | 5 |
-| avlint-ts-029 | TS | Large inline shapes become named types | Eligible inline object type has at least four properties | 4 |
+| avlint-ts-029 | TS | Large inline shapes become named types | Eligible inline object type has at least five properties | 4 |
 | avlint-ts-030 | TS | Explicit module-boundary types | Native rule | 4 |
 | avlint-ts-031 | TS | Readonly inputs, mutable outputs, explicit mutation APIs | Type-aware structural contract violation | 5 |
 | avlint-ts-032 | TS/JS | Function signature shape | Closed positional/options-object shapes | 4 plus 5 repository evidence |

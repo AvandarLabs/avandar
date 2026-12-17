@@ -5,8 +5,15 @@ import { ColumnCodes } from "$/models/dataDictionaries/ColumnCodes/ColumnCodes";
 import { DiscoveryCandidateValues } from "@/components/ChatPanel/ClarificationCard/DiscoveryCandidateValues/DiscoveryCandidateValues";
 import { buildCandidateLookupSqlFromDiscovery } from "@/components/ChatPanel/PendingClarificationBlock/buildCandidateLookupSqlFromDiscovery/buildCandidateLookupSqlFromDiscovery";
 import { DEFERRED_ANSWER_TEXT } from "@/lib/agent/dataAgent/createDataAgentTools/askUserTool";
+import {
+  describeCodeListMatches,
+  describeMatches,
+  findColumnCodes,
+  readPlaceholder,
+} from "@/lib/agent/dataAgent/createDataAgentTools/lookupValuesMatches";
 import type { DataAgentDataset } from "$/agent/dataAgent/buildDataAgentSystemPrompt";
 import type { SqlTableAlias } from "$/models/chat/SqlTableAlias/SqlTableAlias";
+import type { LookupMatch } from "@/lib/agent/dataAgent/createDataAgentTools/lookupValuesMatches";
 import type { DataAgentHost } from "@/lib/agent/dataAgent/DataAgentHost";
 import type { DataAgentRunState } from "@/lib/agent/dataAgent/DataAgentRunState";
 import type { AgentTool, AgentToolResult } from "@earendil-works/pi-agent-core";
@@ -22,41 +29,17 @@ type LookupContext = Readonly<{
   codes: ColumnCodes.Context | undefined;
 }>;
 
-type LookupMatch = {
-  named: string;
-  storedValue: string | undefined;
-  /** Set when the code list answered: the label `storedValue` stands for. */
-  codeLabel?: string;
-};
-
-/** Text the model may have meant as a page placeholder, with any spacing. */
-const PLACEHOLDER_LIKE = /^['"`]?\s*<\s*value\s*(\d+)\s*>\s*['"`]?$/i;
-
-/**
- * The page placeholder (`<value N>`) a looked-up value or one of its forms
- * names, ignoring quotes, case, and spacing, or undefined for a plain value.
- */
-function _readPlaceholder(
-  value: Readonly<{ named: string; forms: readonly string[] }>,
-): string | undefined {
-  return [value.named, ...value.forms]
-    .map((text) => {
-      const number = PLACEHOLDER_LIKE.exec(text.trim())?.[1];
-      return number === undefined ? undefined : `<value ${Number(number)}>`;
-    })
-    .find((placeholder) => {
-      return placeholder !== undefined;
-    });
-}
-
 /**
  * The code a named value stands for in the column's code list, when the
  * value or one of its forms is a label or accepted spelling there.
  */
-function _findCodeListMatch(
-  context: LookupContext,
-  value: Readonly<{ named: string; forms: readonly string[] }>,
-): LookupMatch | undefined {
+function _findCodeListMatch({
+  context,
+  value,
+}: Readonly<{
+  context: LookupContext;
+  value: Readonly<{ named: string; forms: readonly string[] }>;
+}>): LookupMatch | undefined {
   const { codes } = context;
   if (codes?.direction !== "decode") {
     return undefined;
@@ -77,15 +60,18 @@ function _findCodeListMatch(
  * itself without a query: a lookup would compare its value in lower case,
  * miss a mixed-case value, and could tell the model what it stands for.
  */
-async function _findStoredValue(
-  context: LookupContext,
-  value: Readonly<{ named: string; forms: readonly string[] }>,
-): Promise<LookupMatch> {
-  const placeholder = _readPlaceholder(value);
+async function _findStoredValue({
+  context,
+  value,
+}: Readonly<{
+  context: LookupContext;
+  value: Readonly<{ named: string; forms: readonly string[] }>;
+}>): Promise<LookupMatch> {
+  const placeholder = readPlaceholder(value);
   if (placeholder && context.host.isHeldPlaceholder?.(placeholder)) {
     return { named: placeholder, storedValue: placeholder };
   }
-  const codeListMatch = _findCodeListMatch(context, value);
+  const codeListMatch = _findCodeListMatch({ context, value });
   if (codeListMatch) {
     return codeListMatch;
   }
@@ -112,22 +98,29 @@ function _buildListQuery(context: LookupContext): string {
   return `SELECT DISTINCT ${column} FROM ${quoteSqlIdentifier(context.tableName)} WHERE ${column} IS NOT NULL ORDER BY 1 LIMIT ${MAX_LISTED_VALUES}`;
 }
 
-async function _listValues(
-  context: LookupContext,
-  listQuery: string,
-): Promise<string[]> {
+async function _listValues({
+  context,
+  listQuery,
+}: Readonly<{
+  context: LookupContext;
+  listQuery: string;
+}>): Promise<string[]> {
   const values = await context.host.readColumnValues(listQuery);
   return Array.isArray(values) ? values : [];
 }
 
-async function _onResolvedUserPick(
-  context: LookupContext,
+async function _onResolvedUserPick({
+  context,
+  answer,
+  question,
+}: Readonly<{
+  context: LookupContext;
   answer: Extract<
     Awaited<ReturnType<DataAgentHost["askUser"]>>,
     { kind: "picked" | "typed" }
-  >,
-  question: string,
-): Promise<string> {
+  >;
+  question: string;
+}>): Promise<string> {
   const picked = answer.kind === "picked" ? [...answer.values] : [];
   const isApproved = await context.host.approveValuesForModel({
     values: picked,
@@ -157,15 +150,19 @@ async function _onResolvedUserPick(
 }
 
 /** Shows the card for values the device could not match on its own. */
-async function _askUserToPick(
-  context: LookupContext,
-  unmatched: readonly LookupMatch[],
-  question: string,
-): Promise<string> {
+async function _askUserToPick({
+  context,
+  unmatched,
+  question,
+}: Readonly<{
+  context: LookupContext;
+  unmatched: readonly LookupMatch[];
+  question: string;
+}>): Promise<string> {
   const listQuery = _buildListQuery(context);
   const answer = await context.host.askUser({
     question,
-    options: await _listValues(context, listQuery),
+    options: await _listValues({ context, listQuery }),
     isMulti: unmatched.length > 1,
     kind: "values",
     lookup: {
@@ -195,15 +192,7 @@ async function _askUserToPick(
     });
     return "The user dismissed the lookup. Do not filter on those values; say so in the summary.";
   }
-  return _onResolvedUserPick(context, answer, question);
-}
-
-function _describeMatches(matches: readonly LookupMatch[]): string {
-  return matches
-    .map((match) => {
-      return `"${match.named}" is stored as "${match.storedValue}"`;
-    })
-    .join("; ");
+  return _onResolvedUserPick({ context, answer, question });
 }
 
 /**
@@ -211,13 +200,16 @@ function _describeMatches(matches: readonly LookupMatch[]): string {
  * does not hold, so the model fixes it instead of the user seeing a card.
  * Undefined for a host without placeholders.
  */
-function _getUnknownPlaceholderResult(
-  context: LookupContext,
-  values: ReadonlyArray<{ named: string; forms: readonly string[] }>,
-): AgentToolResult<undefined> | undefined {
+function _getUnknownPlaceholderResult({
+  context,
+  values,
+}: Readonly<{
+  context: LookupContext;
+  values: ReadonlyArray<{ named: string; forms: readonly string[] }>;
+}>): AgentToolResult<undefined> | undefined {
   const { isHeldPlaceholder } = context.host;
   const unknown = isHeldPlaceholder
-    ? values.map(_readPlaceholder).find((placeholder) => {
+    ? values.map(readPlaceholder).find((placeholder) => {
         return placeholder !== undefined && !isHeldPlaceholder(placeholder);
       })
     : undefined;
@@ -239,11 +231,15 @@ function _getUnknownPlaceholderResult(
  * Reports the values found by searching the data, once the host approves
  * sending them to the model, and records them as an automatic answer.
  */
-async function _reportDataMatches(
-  context: LookupContext,
-  matched: readonly LookupMatch[],
-  question: string,
-): Promise<string[]> {
+async function _reportDataMatches({
+  context,
+  matched,
+  question,
+}: Readonly<{
+  context: LookupContext;
+  matched: readonly LookupMatch[];
+  question: string;
+}>): Promise<string[]> {
   if (matched.length === 0) {
     return [];
   }
@@ -265,36 +261,23 @@ async function _reportDataMatches(
     isAutomatic: true,
   });
   return [
-    `${_describeMatches(matched)} (matched automatically; use only if it means exactly what the user named).`,
+    `${describeMatches(matched)} (matched automatically; use only if it means exactly what the user named).`,
   ];
 }
 
 /**
- * Reports codes a column's code list gave. A code list is metadata the
- * model already has, not row data, so nothing here asks for approval.
+ * The result lines for each looked-up value: codes from the column's code
+ * list, values found in the data, and a card for the values still unmatched.
  */
-function _describeCodeListMatches(matched: readonly LookupMatch[]): string[] {
-  return matched.map((match) => {
-    return `"${match.named}" is stored as code ${match.storedValue} (${match.codeLabel} in the column's code list).`;
-  });
-}
-
-async function _execute(
-  context: LookupContext,
-  params: Readonly<{
-    values: ReadonlyArray<{ named: string; forms: readonly string[] }>;
-    question: string;
-  }>,
-): Promise<AgentToolResult<undefined>> {
-  const placeholderError = _getUnknownPlaceholderResult(context, params.values);
-  if (placeholderError) {
-    return placeholderError;
-  }
-  const lookups = await Promise.all(
-    params.values.map((value) => {
-      return _findStoredValue(context, value);
-    }),
-  );
+async function _buildLookupParts({
+  context,
+  lookups,
+  question,
+}: Readonly<{
+  context: LookupContext;
+  lookups: readonly LookupMatch[];
+  question: string;
+}>): Promise<string[]> {
   const fromCodeList = lookups.filter((lookup) => {
     return lookup.codeLabel !== undefined;
   });
@@ -305,12 +288,42 @@ async function _execute(
     return lookup.storedValue === undefined;
   });
   const parts = [
-    ..._describeCodeListMatches(fromCodeList),
-    ...(await _reportDataMatches(context, fromData, params.question)),
+    ...describeCodeListMatches(fromCodeList),
+    ...(await _reportDataMatches({ context, matched: fromData, question })),
   ];
   if (unmatched.length > 0) {
-    parts.push(await _askUserToPick(context, unmatched, params.question));
+    parts.push(await _askUserToPick({ context, unmatched, question }));
   }
+  return parts;
+}
+
+async function _execute({
+  context,
+  params,
+}: Readonly<{
+  context: LookupContext;
+  params: Readonly<{
+    values: ReadonlyArray<{ named: string; forms: readonly string[] }>;
+    question: string;
+  }>;
+}>): Promise<AgentToolResult<undefined>> {
+  const placeholderError = _getUnknownPlaceholderResult({
+    context,
+    values: params.values,
+  });
+  if (placeholderError) {
+    return placeholderError;
+  }
+  const lookups = await Promise.all(
+    params.values.map((value) => {
+      return _findStoredValue({ context, value });
+    }),
+  );
+  const parts = await _buildLookupParts({
+    context,
+    lookups,
+    question: params.question,
+  });
   return {
     content: [
       { type: "text", text: parts.join("\n") || "No matching values." },
@@ -318,24 +331,6 @@ async function _execute(
     details: undefined,
     terminate: context.state.isWaitingForUser,
   };
-}
-
-/** The code list of one column of the dataset an alias names, if any. */
-function _findColumnCodes(
-  datasets: readonly DataAgentDataset[],
-  alias: SqlTableAlias.T,
-  columnName: string,
-): ColumnCodes.Context | undefined {
-  if (alias.kind !== "dataset") {
-    return undefined;
-  }
-  return datasets
-    .find((dataset) => {
-      return dataset.id === alias.datasetId;
-    })
-    ?.columns.find((column) => {
-      return column.name === columnName;
-    })?.codes;
 }
 
 /**
@@ -366,16 +361,20 @@ export function createLookupValuesTool(
           `Unknown table alias "${params.table}". Use one of the aliases under DATASETS.`,
         );
       }
-      return await _execute(
-        {
+      return await _execute({
+        context: {
           host: options.host,
           state: options.state,
           tableName: alias.tableName,
           column: params.column,
-          codes: _findColumnCodes(options.datasets, alias, params.column),
+          codes: findColumnCodes({
+            datasets: options.datasets,
+            alias,
+            columnName: params.column,
+          }),
         },
         params,
-      );
+      });
     },
   };
 }

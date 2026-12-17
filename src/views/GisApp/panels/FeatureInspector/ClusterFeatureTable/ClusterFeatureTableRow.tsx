@@ -11,21 +11,27 @@ type Props = {
 };
 
 /** Reads one cell's display value from either a leaf's properties or id. */
-function _getCellValue(
-  leaf: GeoJSON.Feature,
-  columns: ClusterTableColumns,
-  key: string,
-): unknown {
+function _getCellValue({
+  leaf,
+  columns,
+  key,
+}: Readonly<{
+  leaf: GeoJSON.Feature;
+  columns: ClusterTableColumns;
+  key: string;
+}>): unknown {
   return columns.source === "id" ? leaf.id : leaf.properties?.[key];
 }
 
 /** A short label identifying one row, for the row's "view" button. */
-function _getRowLabel(
-  leaf: GeoJSON.Feature,
-  columns: ClusterTableColumns,
-): string {
+function _getRowLabel({
+  leaf,
+  columns,
+}: Readonly<{ leaf: GeoJSON.Feature; columns: ClusterTableColumns }>): string {
   const [firstKey] = columns.keys;
-  const value = firstKey ? _getCellValue(leaf, columns, firstKey) : undefined;
+  const value = firstKey
+    ? _getCellValue({ leaf, columns, key: firstKey })
+    : undefined;
   return value == null ? String(leaf.id) : String(value);
 }
 
@@ -39,7 +45,7 @@ export function ClusterFeatureTableRow(props: Readonly<Props>): ReactNode {
   return (
     <Table.Tr className={css.clusterFeatureTableRow} onClick={onActivate}>
       {columns.keys.map((key) => {
-        const value = _getCellValue(leaf, columns, key);
+        const value = _getCellValue({ leaf, columns, key });
         return (
           <Table.Td key={key}>{value == null ? "" : String(value)}</Table.Td>
         );
@@ -48,7 +54,7 @@ export function ClusterFeatureTableRow(props: Readonly<Props>): ReactNode {
         <Button
           size="compact-xs"
           variant="subtle"
-          aria-label={t`View details for ${_getRowLabel(leaf, columns)}`}
+          aria-label={t`View details for ${_getRowLabel({ leaf, columns })}`}
           onClick={(event) => {
             event.stopPropagation();
             onActivate();

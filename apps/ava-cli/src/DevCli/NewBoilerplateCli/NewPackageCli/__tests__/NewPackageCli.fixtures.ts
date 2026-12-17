@@ -67,15 +67,17 @@ export const MOCK_EDGE_FUNCTION_DENO_TEMPLATE: string = JSON.stringify(
   2,
 );
 
+type MockPackageConfigReadsOverrides = {
+  tsconfigBase?: string;
+  tsconfigApp?: string;
+  denoTemplate?: string;
+  vscodeSettings?: string;
+  denoJson?: string;
+};
+
 /** Stubs `fs.readFileSync` to serve package config fixtures with overrides. */
 export function mockPackageConfigReads(
-  overrides: Readonly<{
-    tsconfigBase?: string;
-    tsconfigApp?: string;
-    denoTemplate?: string;
-    vscodeSettings?: string;
-    denoJson?: string;
-  }> = {},
+  overrides: Readonly<MockPackageConfigReadsOverrides> = {},
 ): void {
   const readFileSyncMock = fs.readFileSync as ReturnType<typeof vi.fn>;
   readFileSyncMock.mockImplementation((filePath: string) => {

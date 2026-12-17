@@ -19,29 +19,30 @@ type GetOfflineDatasetFromPromptArgs = {
 };
 
 function _matchFromAnalyzeRef(
-  args: GetOfflineDatasetFromPromptArgs,
-  analyzeRef: string,
+  options: GetOfflineDatasetFromPromptArgs & { analyzeRef: string },
 ): OfflineChatSchemaDataset | undefined {
-  const fromAnalyzeId = args.schema.datasets.find(propEq("id", analyzeRef));
+  const fromAnalyzeId = options.schema.datasets.find(
+    propEq("id", options.analyzeRef),
+  );
   if (fromAnalyzeId) {
     return fromAnalyzeId;
   }
   return matchOfflineDatasetTable({
-    tableRef: analyzeRef,
-    datasets: args.schema.datasets,
-    lastUserPrompt: args.lastUserPrompt,
-    preferredDatasetId: args.openDatasetId,
+    tableRef: options.analyzeRef,
+    datasets: options.schema.datasets,
+    lastUserPrompt: options.lastUserPrompt,
+    preferredDatasetId: options.openDatasetId,
   });
 }
 
-function _findBestLabelMatch(
-  datasets: readonly OfflineChatSchemaDataset[],
-  lastUserPrompt: string,
-): { dataset?: OfflineChatSchemaDataset; score: number } {
+function _findBestLabelMatch(options: {
+  datasets: readonly OfflineChatSchemaDataset[];
+  lastUserPrompt: string;
+}): { dataset?: OfflineChatSchemaDataset; score: number } {
   const promptTokens = OfflineDatasetLabelMatch.tokenize(
-    lastUserPrompt.toLowerCase(),
+    options.lastUserPrompt.toLowerCase(),
   );
-  return datasets.reduce<{
+  return options.datasets.reduce<{
     dataset?: OfflineChatSchemaDataset;
     score: number;
   }>(
@@ -57,33 +58,38 @@ function _findBestLabelMatch(
 }
 
 function _matchFallbackDataset(
-  args: GetOfflineDatasetFromPromptArgs,
-  analyzeRef: string | undefined,
-  best: { dataset?: OfflineChatSchemaDataset; score: number },
+  options: GetOfflineDatasetFromPromptArgs & {
+    analyzeRef: string | undefined;
+    best: { dataset?: OfflineChatSchemaDataset; score: number };
+  },
 ): OfflineChatSchemaDataset | undefined {
   const fuzzyFromPrompt = fuzzyMatchOfflineDatasetByName({
-    searchText: args.lastUserPrompt,
-    datasets: args.schema.datasets,
+    searchText: options.lastUserPrompt,
+    datasets: options.schema.datasets,
   });
   if (fuzzyFromPrompt) {
     return fuzzyFromPrompt;
   }
-  if (analyzeRef) {
+  if (options.analyzeRef) {
     const fuzzyFromAnalyze = fuzzyMatchOfflineDatasetByName({
-      searchText: analyzeRef,
-      datasets: args.schema.datasets,
+      searchText: options.analyzeRef,
+      datasets: options.schema.datasets,
     });
     if (fuzzyFromAnalyze) {
       return fuzzyFromAnalyze;
     }
   }
-  if (args.openDatasetId) {
-    const open = args.schema.datasets.find(propEq("id", args.openDatasetId));
+  if (options.openDatasetId) {
+    const open = options.schema.datasets.find(
+      propEq("id", options.openDatasetId),
+    );
     if (open) {
       return open;
     }
   }
-  return best.dataset && best.score > 0 ? best.dataset : undefined;
+  return options.best.dataset && options.best.score > 0
+    ? options.best.dataset
+    : undefined;
 }
 
 /**
@@ -96,7 +102,7 @@ export function getOfflineDatasetFromPrompt(
 ): OfflineChatSchemaDataset | undefined {
   const analyzeRef = args.analyzeTableName?.trim();
   if (analyzeRef) {
-    const fromAnalyze = _matchFromAnalyzeRef(args, analyzeRef);
+    const fromAnalyze = _matchFromAnalyzeRef({ ...args, analyzeRef });
     if (fromAnalyze) {
       return fromAnalyze;
     }
@@ -109,9 +115,12 @@ export function getOfflineDatasetFromPrompt(
     return args.schema.datasets[0];
   }
 
-  const best = _findBestLabelMatch(args.schema.datasets, args.lastUserPrompt);
+  const best = _findBestLabelMatch({
+    datasets: args.schema.datasets,
+    lastUserPrompt: args.lastUserPrompt,
+  });
   if (best.dataset && best.score >= MIN_LABEL_MATCH_SCORE) {
     return best.dataset;
   }
-  return _matchFallbackDataset(args, analyzeRef, best);
+  return _matchFallbackDataset({ ...args, analyzeRef, best });
 }

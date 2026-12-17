@@ -59,10 +59,13 @@ export function prepareProfileForMatching(
 }
 
 /** The share of `from`'s rows whose value `other` lists too. */
-function _getListedShare(
-  from: Readonly<ColumnMatchProfile>,
-  other: ReadonlyMap<string, number>,
-): number {
+function _getListedShare({
+  from,
+  other,
+}: {
+  from: Readonly<ColumnMatchProfile>;
+  other: ReadonlyMap<string, number>;
+}): number {
   if (!from.valueRows || from.totalValueRows === 0) {
     return 0;
   }
@@ -75,10 +78,13 @@ function _getListedShare(
   return sharedRows / from.totalValueRows;
 }
 
-function _getRangeOverlap(
-  rangeA: Readonly<{ min: number; max: number }>,
-  rangeB: Readonly<{ min: number; max: number }>,
-): number {
+function _getRangeOverlap({
+  rangeA,
+  rangeB,
+}: {
+  rangeA: Readonly<{ min: number; max: number }>;
+  rangeB: Readonly<{ min: number; max: number }>;
+}): number {
   const overlap =
     Math.min(rangeA.max, rangeB.max) - Math.max(rangeA.min, rangeB.min);
   const span =
@@ -89,20 +95,23 @@ function _getRangeOverlap(
   return span === 0 ? 1 : overlap / span;
 }
 
-function _getValueScore(
-  matchA: Readonly<ColumnMatchProfile>,
-  matchB: Readonly<ColumnMatchProfile>,
-): number | undefined {
+function _getValueScore({
+  matchA,
+  matchB,
+}: {
+  matchA: Readonly<ColumnMatchProfile>;
+  matchB: Readonly<ColumnMatchProfile>;
+}): number | undefined {
   if (matchA.valueRows && matchB.valueRows) {
     return (
-      (_getListedShare(matchA, matchB.valueRows) +
-        _getListedShare(matchB, matchA.valueRows)) /
+      (_getListedShare({ from: matchA, other: matchB.valueRows }) +
+        _getListedShare({ from: matchB, other: matchA.valueRows })) /
       2
     );
   }
   const rangeA = matchA.profile.numberRange;
   const rangeB = matchB.profile.numberRange;
-  return rangeA && rangeB ? _getRangeOverlap(rangeA, rangeB) : undefined;
+  return rangeA && rangeB ? _getRangeOverlap({ rangeA, rangeB }) : undefined;
 }
 
 /** How alike two columns' data types are: 1, 0.5 for text, or 0. */
@@ -137,7 +146,7 @@ export function getMatchScoreFromPrepared(
   matchB: Readonly<ColumnMatchProfile>,
   nameScore: number,
 ): ColumnMatchScore {
-  const valueScore = _getValueScore(matchA, matchB);
+  const valueScore = _getValueScore({ matchA, matchB });
   const typeScore = getTypeScore(
     matchA.profile.dataType,
     matchB.profile.dataType,

@@ -53,10 +53,13 @@ async function _readRenderedCoordinates(
   });
 }
 
-function _countCoordinate(
-  coordinates: ReadonlyArray<readonly [number, number]>,
-  expected: readonly [number, number],
-): number {
+function _countCoordinate({
+  coordinates,
+  expected,
+}: {
+  coordinates: ReadonlyArray<readonly [number, number]>;
+  expected: readonly [number, number];
+}): number {
   return coordinates.filter((coordinate) => {
     return coordinate[0] === expected[0] && coordinate[1] === expected[1];
   }).length;
@@ -237,8 +240,12 @@ test(
           async () => {
             const coordinates = await _readRenderedCoordinates(page);
             return (
-              _countCoordinate(coordinates, INLIER_COORDINATE) > 0 &&
-              _countCoordinate(coordinates, OUTLIER_COORDINATE) === 0
+              _countCoordinate({ coordinates, expected: INLIER_COORDINATE }) >
+                0 &&
+              _countCoordinate({
+                coordinates,
+                expected: OUTLIER_COORDINATE,
+              }) === 0
             );
           },
           { timeout: LONG_WAIT },
@@ -274,8 +281,11 @@ test(
           async () => {
             const coordinates = await _readRenderedCoordinates(page);
             return (
-              _countCoordinate(coordinates, OUTLIER_COORDINATE) === 1 &&
-              _countCoordinate(coordinates, INLIER_COORDINATE) > 8
+              _countCoordinate({
+                coordinates,
+                expected: OUTLIER_COORDINATE,
+              }) === 1 &&
+              _countCoordinate({ coordinates, expected: INLIER_COORDINATE }) > 8
             );
           },
           { timeout: LONG_WAIT },

@@ -45,10 +45,13 @@ function _capitalize(key: string): string {
   return `${key.charAt(0).toUpperCase()}${key.slice(1)}`;
 }
 
-function _assertNoReservedMembers(
-  moduleName: string,
-  members: UnknownObject,
-): void {
+function _assertNoReservedMembers({
+  moduleName,
+  members,
+}: {
+  moduleName: string;
+  members: UnknownObject;
+}): void {
   const reservedKey = Object.keys(members).find((key) => {
     return RESERVED_MEMBER_NAMES.has(key);
   });
@@ -59,16 +62,27 @@ function _assertNoReservedMembers(
   }
 }
 
-function _resolveUpdate(valueOrUpdater: unknown, current: unknown): unknown {
+function _resolveUpdate({
+  valueOrUpdater,
+  current,
+}: {
+  valueOrUpdater: unknown;
+  current: unknown;
+}): unknown {
   return isFunction(valueOrUpdater) ? valueOrUpdater(current) : valueOrUpdater;
 }
 
-function _buildAccessors(recipe: ModuleRecipe): UnknownObject {
-  const { moduleName, state } = recipe;
-  const rebuildWithState = (newState: UnknownObject): RuntimeModule => {
-    return buildModuleFromRecipe({ ...recipe, state: newState });
-  };
-  const stateAccessors = Object.fromEntries(
+type _RebuildWithState = (newState: UnknownObject) => RuntimeModule;
+
+/** Builds a `get` and `set` pair for each key in the module's state. */
+function _buildStateAccessors({
+  state,
+  rebuildWithState,
+}: {
+  state: UnknownObject;
+  rebuildWithState: _RebuildWithState;
+}): UnknownObject {
+  return Object.fromEntries(
     Object.keys(state).flatMap((key) => {
       return [
         [
@@ -82,13 +96,23 @@ function _buildAccessors(recipe: ModuleRecipe): UnknownObject {
           (valueOrUpdater: unknown) => {
             return rebuildWithState({
               ...state,
-              [key]: _resolveUpdate(valueOrUpdater, state[key]),
+              [key]: _resolveUpdate({
+                valueOrUpdater,
+                current: state[key],
+              }),
             });
           },
         ],
       ];
     }),
   );
+}
+
+function _buildAccessors(recipe: ModuleRecipe): UnknownObject {
+  const { moduleName, state } = recipe;
+  const rebuildWithState: _RebuildWithState = (newState) => {
+    return buildModuleFromRecipe({ ...recipe, state: newState });
+  };
   return {
     getModuleName: () => {
       return moduleName;
@@ -102,18 +126,22 @@ function _buildAccessors(recipe: ModuleRecipe): UnknownObject {
     set: (keyPath: string, valueOrUpdater: unknown) => {
       const current = getValue(state, keyPath);
       return rebuildWithState(
-        setValue(state, keyPath, _resolveUpdate(valueOrUpdater, current)),
+        setValue(state, keyPath, _resolveUpdate({ valueOrUpdater, current })),
       );
     },
-    ...stateAccessors,
+    ..._buildStateAccessors({ state, rebuildWithState }),
   };
 }
 
-function _buildLayerMembers(
-  moduleName: string,
-  layer: ModuleLayer,
-  moduleSoFar: UnknownObject,
-): UnknownObject {
+function _buildLayerMembers({
+  moduleName,
+  layer,
+  moduleSoFar,
+}: {
+  moduleName: string;
+  layer: ModuleLayer;
+  moduleSoFar: UnknownObject;
+}): UnknownObject {
   if (layer.type === "carried") {
     return layer.members;
   }
@@ -121,7 +149,7 @@ function _buildLayerMembers(
     layer.type === "builder"
       ? layer.build(moduleSoFar)
       : (layer.apply(moduleSoFar).members ?? {});
-  _assertNoReservedMembers(moduleName, members);
+  _assertNoReservedMembers({ moduleName, members });
   return members;
 }
 
@@ -243,11 +271,11 @@ export function buildModuleFromRecipe(recipe: ModuleRecipe): RuntimeModule {
     (moduleSoFar, layer) => {
       return {
         ...moduleSoFar,
-        ..._buildLayerMembers(
-          frozenRecipe.moduleName,
+        ..._buildLayerMembers({
+          moduleName: frozenRecipe.moduleName,
           layer,
-          Object.freeze({ ...moduleSoFar }),
-        ),
+          moduleSoFar: Object.freeze({ ...moduleSoFar }),
+        }),
       };
     },
     _buildAccessors(frozenRecipe),

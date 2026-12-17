@@ -70,10 +70,13 @@ function _getRingLabelColumnIdsBySourceId(
 }
 
 /** `layer` with its rings' label columns added to its query when missing. */
-function _withRingLabelColumnsQueried(
-  layer: MapLayer.T,
-  labelColumnIds: readonly QueryColumn.Id[],
-): MapLayer.T {
+function _withRingLabelColumnsQueried({
+  layer,
+  labelColumnIds,
+}: {
+  layer: MapLayer.T;
+  labelColumnIds: readonly QueryColumn.Id[];
+}): MapLayer.T {
   if (layer.sensitivity.mode !== "exact") {
     return layer;
   }
@@ -119,7 +122,7 @@ export function getQueryLayersFromMapLayers(
     const widenedLayer = _withPopupAllColumnsQueried(layer);
     const labelColumnIds = labelIdsBySourceId.get(layer.id);
     return labelColumnIds
-      ? _withRingLabelColumnsQueried(widenedLayer, labelColumnIds)
+      ? _withRingLabelColumnsQueried({ layer: widenedLayer, labelColumnIds })
       : widenedLayer;
   });
 }

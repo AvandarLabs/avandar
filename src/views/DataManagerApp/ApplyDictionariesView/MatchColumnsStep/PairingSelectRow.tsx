@@ -30,10 +30,13 @@ function _toKey(
 }
 
 /** The Select's options: Don't apply, then each match, best first. */
-function useMatchOptions(
-  row: ApplyColumnRow,
-  dictionaries: Props["dictionaries"],
-): Array<{ value: string; label: string }> {
+function useMatchOptions({
+  row,
+  dictionaries,
+}: {
+  row: ApplyColumnRow;
+  dictionaries: Props["dictionaries"];
+}): Array<{ value: string; label: string }> {
   const { t } = useLingui();
   return [
     { value: "", label: t`Don't apply` },
@@ -71,7 +74,7 @@ export function PairingSelectRow(props: Readonly<Props>): ReactNode {
   const columnId = row.column.id;
   const nameId = `apply-column-${columnId}`;
   const isSelected = state.selectedColumnId === columnId;
-  const options = useMatchOptions(row, props.dictionaries);
+  const options = useMatchOptions({ row, dictionaries: props.dictionaries });
   const otherMatchesText = useOtherMatchesText(row);
   const pick = state.picks[columnId];
   return (

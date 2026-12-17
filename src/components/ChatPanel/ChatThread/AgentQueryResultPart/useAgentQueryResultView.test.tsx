@@ -87,10 +87,13 @@ function _succeedWithLongResult(): void {
   });
 }
 
-function _renderView(
-  queryClient: QueryClient,
-  agentResult: AgentQueryResultData = RESULT,
-) {
+function _renderView({
+  queryClient,
+  agentResult = RESULT,
+}: {
+  queryClient: QueryClient;
+  agentResult?: AgentQueryResultData;
+}) {
   return renderHook(
     () => {
       return useAgentQueryResultView(agentResult, WORKSPACE_ID);
@@ -125,7 +128,7 @@ describe("useAgentQueryResultView", () => {
       new Error('Binder Error: Referenced column "nope" not found'),
     );
 
-    const { result } = _renderView(_createQueryClient());
+    const { result } = _renderView({ queryClient: _createQueryClient() });
 
     await waitFor(() => {
       expect(result.current.status).toBe("unavailable");
@@ -135,7 +138,7 @@ describe("useAgentQueryResultView", () => {
   it("is ready with a chart config filled from the result", async () => {
     _succeed();
 
-    const { result } = _renderView(_createQueryClient());
+    const { result } = _renderView({ queryClient: _createQueryClient() });
 
     await waitFor(() => {
       expect(result.current.status).toBe("ready");
@@ -157,12 +160,12 @@ describe("useAgentQueryResultView", () => {
     _succeed();
     const queryClient = _createQueryClient();
 
-    const first = _renderView(queryClient);
+    const first = _renderView({ queryClient });
     await waitFor(() => {
       expect(first.result.current.status).toBe("ready");
     });
     first.unmount();
-    const second = _renderView(queryClient);
+    const second = _renderView({ queryClient });
 
     await waitFor(() => {
       expect(second.result.current.status).toBe("ready");
@@ -173,7 +176,10 @@ describe("useAgentQueryResultView", () => {
   it("draws a line per district for a long result", async () => {
     _succeedWithLongResult();
 
-    const { result } = _renderView(_createQueryClient(), LONG_RESULT);
+    const { result } = _renderView({
+      queryClient: _createQueryClient(),
+      agentResult: LONG_RESULT,
+    });
 
     await waitFor(() => {
       expect(result.current.status).toBe("ready");
@@ -209,7 +215,10 @@ describe("useAgentQueryResultView", () => {
       title: "Cases by week and district",
     });
 
-    const { result } = _renderView(_createQueryClient(), agentResult);
+    const { result } = _renderView({
+      queryClient: _createQueryClient(),
+      agentResult,
+    });
 
     await waitFor(() => {
       expect(result.current.status).toBe("ready");
@@ -227,7 +236,10 @@ describe("useAgentQueryResultView", () => {
       title: "Cases by state",
     });
 
-    const { result } = _renderView(_createQueryClient(), agentResult);
+    const { result } = _renderView({
+      queryClient: _createQueryClient(),
+      agentResult,
+    });
 
     await waitFor(() => {
       expect(result.current.status).toBe("ready");

@@ -55,7 +55,10 @@ function _getNewMigrations(snapshot: MigrationsSnapshot): string[] {
 }
 
 /** What is wrong with one migration's filename, and how to fix it. */
-function _findFilenameProblem(filename: string, now: Date): string | undefined {
+function _findFilenameProblem({
+  filename,
+  now,
+}: Readonly<{ filename: string; now: Date }>): string | undefined {
   const timestamp = _getTimestamp(filename);
   if (timestamp === undefined) {
     return `${filename} does not match <14-digit-timestamp>_<description>.sql. Fix: rename it, for example 20260814120000_${filename.replace(/\.sql$/, "")}.sql, or regenerate it with \`pnpm db:new-migration <name>\`.`;
@@ -75,7 +78,7 @@ function _findFilenameProblem(filename: string, now: Date): string | undefined {
 function _checkFilenames(snapshot: MigrationsSnapshot): MigrationCheckResult {
   const newMigrations = _getNewMigrations(snapshot);
   const problems = newMigrations.flatMap((filename) => {
-    const problem = _findFilenameProblem(filename, snapshot.now);
+    const problem = _findFilenameProblem({ filename, now: snapshot.now });
     return problem === undefined ? [] : [problem];
   });
 

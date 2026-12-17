@@ -30,7 +30,7 @@ type Props = {
 
 type RenderStatus = "loading" | "ready" | "error";
 
-async function _renderAndNotify(options: {
+type RenderAndNotifyOptions = {
   file: File;
   pageIndex: number;
   width: number;
@@ -40,7 +40,11 @@ async function _renderAndNotify(options: {
   onScaleChange?: (scale: number) => void;
   onPageSizeChange?: (size: { widthPt: number; heightPt: number }) => void;
   setStatus: (status: RenderStatus) => void;
-}): Promise<void> {
+};
+
+async function _renderAndNotify(
+  options: RenderAndNotifyOptions,
+): Promise<void> {
   options.setStatus("loading");
   try {
     const metrics = await renderPdfPageOnCanvas({
@@ -68,11 +72,15 @@ async function _renderAndNotify(options: {
   }
 }
 
-function usePdfPageRenderStatus(
-  props: Readonly<Props>,
-  width: number,
-  canvasRef: RefObject<HTMLCanvasElement | null>,
-): RenderStatus {
+function usePdfPageRenderStatus({
+  props,
+  width,
+  canvasRef,
+}: {
+  props: Readonly<Props>;
+  width: number;
+  canvasRef: RefObject<HTMLCanvasElement | null>;
+}): RenderStatus {
   const { file, pageIndex, highlights, onScaleChange, onPageSizeChange } =
     props;
   const [status, setStatus] = useState<RenderStatus>("loading");
@@ -120,7 +128,7 @@ export function PdfPagePreview(props: Readonly<Props>): ReactNode {
   const { width = 320 } = props;
   const { t } = useLingui();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const status = usePdfPageRenderStatus(props, width, canvasRef);
+  const status = usePdfPageRenderStatus({ props, width, canvasRef });
 
   return (
     <Box pos="relative" w={width}>

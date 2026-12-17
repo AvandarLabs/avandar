@@ -24,20 +24,29 @@ type Props = {
   onStartEdit: () => void;
 };
 
+type TextSelectPointerOptions = Readonly<{
+  map: MapLibreMap;
+  feature: TextFeature;
+  frameRef: RefObject<HTMLDivElement | null>;
+  dragRef: { current: TextOverlayDrag };
+  onMove: Props["onMove"];
+  onResize: Props["onResize"];
+}>;
+
 function _isResizeHandle(target: EventTarget | null): boolean {
   return (
     target instanceof HTMLElement && target.getAttribute("role") === "slider"
   );
 }
 
-function useTextSelectPointer(
-  map: MapLibreMap,
-  feature: TextFeature,
-  frameRef: RefObject<HTMLDivElement | null>,
-  dragRef: { current: TextOverlayDrag },
-  onMove: Props["onMove"],
-  onResize: Props["onResize"],
-): void {
+function useTextSelectPointer({
+  map,
+  feature,
+  frameRef,
+  dragRef,
+  onMove,
+  onResize,
+}: TextSelectPointerOptions): void {
   useEffect(
     function bindTextSelectPointer() {
       const frame = frameRef.current;
@@ -88,7 +97,14 @@ export function AnnotationTextSelectFrame({
   const { t } = useLingui();
   const frameRef = useRef<HTMLDivElement>(null);
   const dragRef = useRef<TextOverlayDrag>({ type: "idle" });
-  useTextSelectPointer(map, feature, frameRef, dragRef, onMove, onResize);
+  useTextSelectPointer({
+    map,
+    feature,
+    frameRef,
+    dragRef,
+    onMove,
+    onResize,
+  });
   return (
     <div
       ref={frameRef}

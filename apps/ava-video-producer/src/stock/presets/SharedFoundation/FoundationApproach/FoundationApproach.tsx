@@ -12,13 +12,11 @@ type Props = {
   showTrait: boolean;
 };
 
-type GetApproachVerticalOffsetOptions = { lift: number; arrival: number };
-
 /** Samples the approach vertical offset for the current authored frame. */
 function _getApproachVerticalOffset({
   lift,
   arrival,
-}: Readonly<GetApproachVerticalOffsetOptions>): number {
+}: Readonly<{ lift: number; arrival: number }>): number {
   return (
     Motion.mix({
       t: lift,

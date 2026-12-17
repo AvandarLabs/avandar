@@ -11,13 +11,15 @@ import {
 
 const BODY_ISSUE_PATH = "other.video.semantic.text.graphic.body";
 
-function _sparse(video: object): {
+type _SparseVideoThemeDocument = {
   schemaVersion: number;
   id: string;
   label: string;
   extends: string;
   other: { video: object };
-} {
+};
+
+function _sparse(video: object): _SparseVideoThemeDocument {
   return {
     schemaVersion: 1,
     id: "warm",

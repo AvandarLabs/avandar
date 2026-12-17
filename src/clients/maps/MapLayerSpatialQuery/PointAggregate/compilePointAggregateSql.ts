@@ -50,10 +50,13 @@ function _buildMercatorXSql(longitudeSql: string): string {
 }
 
 /** SQL for an in-range integer cell index along one axis. */
-function _buildCellIndexSql(
-  normalizedSql: string,
-  cellsAcross: number,
-): string {
+function _buildCellIndexSql({
+  normalizedSql,
+  cellsAcross,
+}: {
+  normalizedSql: string;
+  cellsAcross: number;
+}): string {
   return `CAST(least(${cellsAcross - 1}, greatest(0, floor(${normalizedSql} * ${cellsAcross}))) AS BIGINT)`;
 }
 
@@ -147,8 +150,8 @@ export function compilePointAggregateSql(
   ${AggregateAliases.coordinates} AS (${_buildCoordinateProjectionSql(options)}),
   ${AggregateAliases.cells} AS (
     SELECT
-      ${_buildCellIndexSql(_buildMercatorXSql(AggregateAliases.longitude), options.cellsAcross)} AS ${AggregateAliases.cellX},
-      ${_buildCellIndexSql(_buildMercatorYSql(AggregateAliases.latitude), options.cellsAcross)} AS ${AggregateAliases.cellY},
+      ${_buildCellIndexSql({ normalizedSql: _buildMercatorXSql(AggregateAliases.longitude), cellsAcross: options.cellsAcross })} AS ${AggregateAliases.cellX},
+      ${_buildCellIndexSql({ normalizedSql: _buildMercatorYSql(AggregateAliases.latitude), cellsAcross: options.cellsAcross })} AS ${AggregateAliases.cellY},
       *
     FROM ${AggregateAliases.coordinates}
     WHERE ${_buildMappableFilterSql()}

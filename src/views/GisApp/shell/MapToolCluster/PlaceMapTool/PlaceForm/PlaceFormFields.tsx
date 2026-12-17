@@ -22,13 +22,11 @@ export function PlaceFormFields({
         size="xs"
         withAsterisk
         label={t`Place name`}
-        key={form.key("name")}
         {...form.getInputProps("name")}
       />
       <TextInput
         size="xs"
         label={t`Address`}
-        key={form.key("address")}
         {...form.getInputProps("address")}
       />
       {isAddressFromSearch ? <OpenStreetMapAttribution /> : null}
@@ -36,21 +34,18 @@ export function PlaceFormFields({
         size="xs"
         type="datetime-local"
         label={t`Exposure starts`}
-        key={form.key("startsAt")}
         {...form.getInputProps("startsAt")}
       />
       <TextInput
         size="xs"
         type="datetime-local"
         label={t`Exposure ends`}
-        key={form.key("endsAt")}
         {...form.getInputProps("endsAt")}
       />
       <Textarea
         size="xs"
         rows={3}
         label={t`Notes`}
-        key={form.key("notes")}
         {...form.getInputProps("notes")}
       />
     </>

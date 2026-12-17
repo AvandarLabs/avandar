@@ -1,12 +1,6 @@
 import { Motion } from "../../motion";
 import type { ContinuityBeat } from "../continuitySchema/continuitySchema";
 
-type GetConnectorProgressOptions = {
-  frame: number;
-  effect: Extract<ContinuityBeat["content"], { kind: "composite" }>["effect"];
-  signalAt: number;
-  timing: Readonly<DrawTiming>;
-};
 type Interval = {
   at: number;
   until: number;
@@ -58,7 +52,12 @@ function _getConnectorProgress({
   effect,
   signalAt,
   timing,
-}: Readonly<GetConnectorProgressOptions>): number {
+}: Readonly<{
+  frame: number;
+  effect: Extract<ContinuityBeat["content"], { kind: "composite" }>["effect"];
+  signalAt: number;
+  timing: Readonly<DrawTiming>;
+}>): number {
   return effect === "signal"
     ? Motion.ramp({
         frame,

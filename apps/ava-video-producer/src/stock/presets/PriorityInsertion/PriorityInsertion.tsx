@@ -13,12 +13,6 @@ type Props = GraphicProps & {
   input: Input;
 };
 
-type InsertionOptions = {
-  frame: Readonly<Props>["frame"];
-  input: Readonly<Props>["input"];
-  motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>;
-};
-
 type InsertionResult = {
   insertion: number;
   shift: number;
@@ -35,7 +29,11 @@ function _getPriorityInsertionInsertionState({
   frame,
   input,
   motion,
-}: Readonly<InsertionOptions>): InsertionResult {
+}: Readonly<{
+  frame: Readonly<Props>["frame"];
+  input: Readonly<Props>["input"];
+  motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>;
+}>): InsertionResult {
   const insertion = input.queue.findIndex(propEq("id", input.insertBeforeId));
   const shift = motion.ramp(frame, 64, motion.scale(44), motion.travel.easing);
   const incoming = motion.ramp(

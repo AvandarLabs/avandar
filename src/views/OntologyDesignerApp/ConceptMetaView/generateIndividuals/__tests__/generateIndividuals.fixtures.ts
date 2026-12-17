@@ -58,7 +58,7 @@ export function makeDatasetColumn(
   });
 }
 
-function _makeMapping(args: {
+function _makeMapping(options: {
   conceptAttributeId: ConceptAttributeId;
   datasetColumnId: DatasetColumnId;
   valuePickerRuleType?: DatasetColumnMapping["valuePickerRuleType"];
@@ -67,24 +67,28 @@ function _makeMapping(args: {
     id: uuid<DatasetColumnMappingId>(),
     workspaceId: WORKSPACE_ID,
     type: "dataset_column",
-    conceptAttributeId: args.conceptAttributeId,
-    valuePickerRuleType: args.valuePickerRuleType ?? "first",
+    conceptAttributeId: options.conceptAttributeId,
+    valuePickerRuleType: options.valuePickerRuleType ?? "first",
     datasetId: DATASET_ID,
-    datasetColumnId: args.datasetColumnId,
+    datasetColumnId: options.datasetColumnId,
     bucketColumnId: undefined,
     createdAt: "2026-08-19T00:00:00.000Z",
     updatedAt: "2026-08-19T00:00:00.000Z",
   };
 }
 
-function _makeConceptAttribute(args: {
+type MakeConceptAttributeArgs = {
   id: ConceptAttributeId;
   name: string;
   isIdentifier: boolean;
   isLabel: boolean;
   datasetColumnId: DatasetColumnId;
   valuePickerRuleType?: DatasetColumnMapping["valuePickerRuleType"];
-}): BuildableConcept["attributes"][number] {
+};
+
+function _makeConceptAttribute(
+  args: MakeConceptAttributeArgs,
+): BuildableConcept["attributes"][number] {
   return {
     ...Model.make("ConceptAttribute", {
       id: args.id,

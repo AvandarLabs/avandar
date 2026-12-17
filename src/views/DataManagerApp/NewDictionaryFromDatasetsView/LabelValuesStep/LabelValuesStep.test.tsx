@@ -20,10 +20,13 @@ beforeAll(() => {
 
 const DATASET_ID = uuid<Dataset.Id>();
 
-function _column(
-  columnName: string,
-  codes: readonly string[],
-): ColumnProfile.T {
+function _column({
+  columnName,
+  codes,
+}: {
+  columnName: string;
+  codes: readonly string[];
+}): ColumnProfile.T {
   return {
     datasetId: DATASET_ID,
     datasetName: "Kings",
@@ -41,8 +44,8 @@ function _column(
 }
 
 const PROPOSAL = DictionaryProposal.fromColumnProfiles([
-  _column("GENDER", ["1", "2", "9"]),
-  _column("county", ["Bronx", "Kings"]),
+  _column({ columnName: "GENDER", codes: ["1", "2", "9"] }),
+  _column({ columnName: "county", codes: ["Bronx", "Kings"] }),
 ]);
 const CODE_LISTS = DictionaryProposal.getCodings(PROPOSAL).codeLists;
 const LABELS = DictionaryProposal.withDefaultLabels({}, CODE_LISTS);
@@ -79,11 +82,15 @@ function SteppingHarness(): JSX.Element {
   );
 }
 
-function _renderStep(
-  suggestionAvailability: DictionarySuggestionAvailability = "online",
-  blockReason: LabelsBlockReason | undefined = undefined,
-  suggestingCodeListKey: string | undefined = undefined,
-) {
+function _renderStep({
+  suggestionAvailability = "online",
+  blockReason = undefined,
+  suggestingCodeListKey = undefined,
+}: {
+  suggestionAvailability?: DictionarySuggestionAvailability;
+  blockReason?: LabelsBlockReason | undefined;
+  suggestingCodeListKey?: string | undefined;
+} = {}) {
   const dispatch = vi.fn();
   const onSuggest = vi.fn();
   render(
@@ -253,7 +260,10 @@ describe("LabelValuesStep", () => {
   });
 
   it("turns Suggest target values off while another list's suggestion is pending", () => {
-    _renderStep("online", undefined, CODE_LISTS[1]?.key);
+    _renderStep({
+      suggestionAvailability: "online",
+      suggestingCodeListKey: CODE_LISTS[1]?.key,
+    });
     expect(
       screen.getByRole("button", { name: "Suggest target values" }),
     ).toBeDisabled();
@@ -262,12 +272,12 @@ describe("LabelValuesStep", () => {
   it("says suggestions cover only the first 50 values of a longer list", () => {
     const wide = DictionaryProposal.fromColumnProfiles([
       {
-        ..._column(
-          "county_code",
-          Array.from({ length: 51 }, (_code, index) => {
+        ..._column({
+          columnName: "county_code",
+          codes: Array.from({ length: 51 }, (_code, index) => {
             return `c${index}`;
           }),
-        ),
+        }),
       },
     ]);
     const [entry] = wide.entries;
@@ -301,7 +311,7 @@ describe("LabelValuesStep", () => {
   });
 
   it("explains that suggestions are off when no model is available", () => {
-    _renderStep("unavailable");
+    _renderStep({ suggestionAvailability: "unavailable" });
     expect(
       screen.getByRole("button", { name: "Suggest target values" }),
     ).toBeDisabled();
@@ -313,7 +323,7 @@ describe("LabelValuesStep", () => {
   });
 
   it("explains that suggestions are off when the user declined to send them", () => {
-    _renderStep("declined");
+    _renderStep({ suggestionAvailability: "declined" });
     expect(
       screen.getByRole("button", { name: "Suggest target values" }),
     ).toBeDisabled();
@@ -340,7 +350,7 @@ describe("LabelValuesStep", () => {
   ] as const)(
     "explains why a list that cannot be sent for %s is not",
     (reason, message) => {
-      _renderStep("online", reason);
+      _renderStep({ suggestionAvailability: "online", blockReason: reason });
       expect(
         screen.getByRole("button", { name: "Suggest target values" }),
       ).toBeDisabled();

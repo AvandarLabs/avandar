@@ -20,21 +20,19 @@ export type LiveConnectorTestContext = {
   session: LiveConnectorSession;
 };
 
-type WithLiveConnectorOptions = {
-  page: Page;
-  e2eWorkerDb: E2EWorkerDb;
-  connector: LiveConnectorE2e;
-
-  /** The check itself. */
-  body: (context: Readonly<LiveConnectorTestContext>) => Promise<void>;
-};
-
 /**
  * Installs a live connector, signs in as the importer, runs `body`, and
  * removes everything the connector created, even when `body` fails.
  */
 export async function withLiveConnector(
-  options: Readonly<WithLiveConnectorOptions>,
+  options: Readonly<{
+    page: Page;
+    e2eWorkerDb: E2EWorkerDb;
+    connector: LiveConnectorE2e;
+
+    /** The check itself. */
+    body: (context: Readonly<LiveConnectorTestContext>) => Promise<void>;
+  }>,
 ): Promise<void> {
   const { page, e2eWorkerDb } = options;
   const supabaseAdminClient = createSupabaseAdminClient();

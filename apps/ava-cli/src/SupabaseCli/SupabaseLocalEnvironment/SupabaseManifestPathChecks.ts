@@ -12,13 +12,6 @@ type CanonicalFilePaths = {
   backupPath: string;
 };
 
-type RetargetedCanonicalSourceOptions = {
-  canonicalFiles: readonly CanonicalFilePaths[];
-  canonicalWorktreePath: string;
-  manifest: SupabaseBackupManifest;
-  worktreePath: string;
-};
-
 function _sourcePathFromBackupEntryName(
   options: Readonly<{
     backupEntryName: string;
@@ -126,7 +119,12 @@ function _requireCanonicalRestoreRoots(
 }
 
 function _hasRetargetedCanonicalSource(
-  options: Readonly<RetargetedCanonicalSourceOptions>,
+  options: Readonly<{
+    canonicalFiles: readonly CanonicalFilePaths[];
+    canonicalWorktreePath: string;
+    manifest: SupabaseBackupManifest;
+    worktreePath: string;
+  }>,
 ): boolean {
   return options.canonicalFiles.some(({ sourcePath }, fileIndex) => {
     const manifestSourcePath = options.manifest.files[fileIndex]!.sourcePath;

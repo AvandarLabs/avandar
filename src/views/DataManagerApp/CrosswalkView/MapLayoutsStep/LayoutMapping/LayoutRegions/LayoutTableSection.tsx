@@ -27,10 +27,13 @@ type Props = {
  * The section meta under the layout's name: Reference, or "+n with the
  * same layout" (the same message `LayoutName` shows in the stub).
  */
-function useLayoutMeta(
-  layout: CrosswalkDraft.Layout,
-  context: CrosswalkContext,
-): string | undefined {
+function useLayoutMeta({
+  layout,
+  context,
+}: Readonly<{
+  layout: CrosswalkDraft.Layout;
+  context: CrosswalkContext;
+}>): string | undefined {
   const { t } = useLingui();
   if (layout.isReference) {
     return t`Reference`;
@@ -48,7 +51,7 @@ function useLayoutMeta(
 export function LayoutTableSection(props: Readonly<Props>): ReactNode {
   const { layout, context, flow } = props;
   const name = useLayoutNamer(context.datasetsById)(layout);
-  const meta = useLayoutMeta(layout, context);
+  const meta = useLayoutMeta({ layout, context });
   return (
     <AppViewSection title={name} meta={meta}>
       <Stack gap="sm" align="flex-start">

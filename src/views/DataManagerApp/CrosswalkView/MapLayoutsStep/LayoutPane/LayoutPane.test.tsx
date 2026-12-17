@@ -79,10 +79,13 @@ function _draft() {
   };
 }
 
-function _pane(
-  draft: ReturnType<typeof _draft>["draft"],
-  selectedColumnId: CrosswalkColumn.Id | undefined,
-) {
+function _pane({
+  draft,
+  selectedColumnId,
+}: Readonly<{
+  draft: ReturnType<typeof _draft>["draft"];
+  selectedColumnId: CrosswalkColumn.Id | undefined;
+}>) {
   const layout = draft.layouts.find((candidate) => {
     return candidate.id === QUEENS_LAYOUT_ID;
   })!;
@@ -106,14 +109,16 @@ describe("LayoutPane", () => {
 
   it("shows nothing when no column is selected", () => {
     const { draft } = _draft();
-    render(_pane(draft, undefined));
+    render(_pane({ draft, selectedColumnId: undefined }));
 
     expect(screen.queryByRole("region")).toBeNull();
   });
 
   it("starts over for the next column: own-factor choice, typed text, and example", () => {
     const { draft, caseIdFill, onsetFill } = _draft();
-    const { rerender } = render(_pane(draft, ONSET_COLUMN.id));
+    const { rerender } = render(
+      _pane({ draft, selectedColumnId: ONSET_COLUMN.id }),
+    );
 
     expect(screen.getByRole("textbox", { name: "Multiply by" })).toBeVisible();
     fireEvent.change(screen.getByRole("textbox", { name: "Name" }), {
@@ -123,7 +128,7 @@ describe("LayoutPane", () => {
       expect.objectContaining({ fill: onsetFill, column: ONSET_COLUMN }),
     );
 
-    rerender(_pane(draft, CASE_ID_COLUMN.id));
+    rerender(_pane({ draft, selectedColumnId: CASE_ID_COLUMN.id }));
 
     expect(screen.queryByRole("textbox", { name: "Multiply by" })).toBeNull();
     expect(screen.getByRole("textbox", { name: "Name" })).toHaveValue(

@@ -959,8 +959,8 @@ msgstr "Aina za kesi"
 msgid "Chosen from the data: these are source values."
 msgstr "Zimechaguliwa kutoka kwenye data: hizi ni thamani chanzo."
 
+#: src/views/OntologyDesignerApp/ConceptCreatorView/ConceptTitleFieldSelect.tsx
 #: src/views/OntologyDesignerApp/ConceptCreatorView/DatasetColumnAttributesBlock/IdentifierBlock/SingleDatasetIdentifier.tsx
-#: src/views/OntologyDesignerApp/ConceptCreatorView/index.tsx
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/DataSlotBinding/DataSlotPanel/DataSlotAttributeSelect.tsx
 msgid "Select a field"
 msgstr "Chagua sehemu"
@@ -1772,7 +1772,7 @@ msgstr "Vilivyoambatishwa kwenye gumzo hili"
 msgid "Request a data source connection via feedback"
 msgstr "Omba muunganisho wa chanzo cha data kupitia maoni"
 
-#: src/routes/forgot-password.tsx
+#: src/components/forms/ResetPasswordForm.tsx
 msgid "Password reset requires an internet connection."
 msgstr "Kurekebisha nenosiri kunahitaji muunganisho wa intaneti."
 
@@ -5677,6 +5677,12 @@ msgstr "Fomu ya Manual inaonyesha makadirio"
 msgid "Suggest matches"
 msgstr "Pendekeza zinazolingana"
 
+#: src/lib/hooks/auth/useAuthErrorMessage/useAuthErrorMessage.ts
+msgid "Please use a permanent email address. Temporary email services are not "
+"supported."
+msgstr "Tafadhali tumia anwani ya barua pepe ya kudumu. Huduma za barua pepe za "
+"muda hazitumiki."
+
 #: src/views/DataManagerApp/ApplyDictionariesView/AttachStep/AttachSummaryTable.tsx
 #: src/views/DataManagerApp/ApplyDictionariesView/SaveAsStep/SaveSummaryTable.tsx
 msgid "From"
@@ -5899,7 +5905,7 @@ msgid "Write an update. Type @ to mention a teammate or link a dashboard, "
 msgstr "Andika sasisho. Andika @ ili kumtaja mwenzako wa timu au kuunganisha "
 "dashibodi, seti ya data, au kesi."
 
-#. placeholder {0}: _sumColumns(pickedDatasetIds, columnCounts)
+#. placeholder {0}: _sumColumns({ datasetIds: pickedDatasetIds, columnCounts })
 #. placeholder {0}: draft.columns.length
 #: src/views/DataManagerApp/CrosswalkView/CrosswalkHeader/useCrosswalkFacts.ts
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/PickDatasetsStep/PickDatasetsStep.tsx
@@ -7864,10 +7870,6 @@ msgstr "Kawaida sana: <0>{0}</0> thamani tofauti katika <1>{1}</1> mistari."
 msgid "Boundary display name"
 msgstr "Jina la kuonyesha mpaka"
 
-#: src/views/DataManagerApp/NewDictionaryFromDatasetsView/DescribeColumnsStep/DescribeEntryBlock.tsx
-msgid "Description of {entryName}"
-msgstr "Maelezo ya {entryName}"
-
 #: src/components/VisualizationContainer/VizSettingsForm/BubbleSeriesFieldset/BubbleSeriesCard.tsx
 #: src/components/VisualizationContainer/VizSettingsForm/PairSeriesFieldset/PairSeriesCard.tsx
 msgid "Y column"
@@ -7898,7 +7900,7 @@ msgstr "Hesabu ni mistari mingapi katika {datasetName}"
 msgid "Column name"
 msgstr "Jina la safu"
 
-#. placeholder {0}: _getRowLabel(leaf, columns)
+#. placeholder {0}: _getRowLabel({ leaf, columns })
 #: src/views/GisApp/panels/FeatureInspector/ClusterFeatureTable/ClusterFeatureTableRow.tsx
 msgid "View details for {0}"
 msgstr "Tazama maelezo ya {0}"
@@ -10379,8 +10381,8 @@ msgstr "Usimbaji"
 msgid "Loading dashboard tile"
 msgstr "Inapakia kigae cha dashibodi"
 
+#: src/components/forms/ResetPasswordForm.tsx
 #: src/components/forms/SignInForm.tsx
-#: src/routes/forgot-password.tsx
 #: src/views/ProfileView/EmailSection.tsx
 #: src/views/RegisterView/RegistrationFields.tsx
 msgid "Email"
@@ -10545,7 +10547,7 @@ msgstr "Hakuna unachouliza, wala data yako yoyote, itakayotoka kwenye kompyuta "
 msgid "These records failed to load"
 msgstr "Rekodi hizi zimeshindwa kupakiwa"
 
-#: src/views/OntologyDesignerApp/ConceptCreatorView/index.tsx
+#: src/views/OntologyDesignerApp/ConceptCreatorView/ConceptTitleFieldSelect.tsx
 msgid "No fields have been configured yet"
 msgstr "Hakuna maeneo yaliyowekwa bado"
 
@@ -10564,10 +10566,6 @@ msgstr "haijumuishi"
 #: src/views/GisApp/panels/MapStatusCard/MapEmptyStatus.tsx
 msgid "One filter is active on this layer. It may be excluding everything."
 msgstr "Kichujio kimoja kinatumika kwenye safu hii. Huenda kinazuia kila kitu."
-
-#: src/views/DataManagerApp/DataImportView/DataCatalogView/useAddCatalogListing/useAddCatalogListing.ts
-msgid "Recommended with it: {companionNames}"
-msgstr "Inapendekezwa pamoja nayo: {companionNames}"
 
 #: src/views/WorkspaceSettingsPage/WorkspaceGeneralTab.tsx
 msgid "Workspace name updated"
@@ -11008,6 +11006,12 @@ msgstr "Orodha ya vipengele haikuweza kupakiwa."
 #: src/views/DataExplorerApp/useDataExplorerPluginBridge/useDataExplorerPluginBridge.ts
 msgid "The query changed after the columns were added."
 msgstr "Hoja ilibadilika baada ya safu wima kuongezwa."
+
+#: src/lib/hooks/auth/useAuthErrorMessage/useAuthErrorMessage.ts
+msgid "We could not verify your browser. Please try again. If this keeps "
+"happening, turn off content blockers for this site."
+msgstr "Hatukuweza kuthibitisha kivinjari chako. Tafadhali jaribu tena. "
+"Ikiendelea kutokea, zima vizuia maudhui kwa tovuti hii."
 
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createParagraphBlockConfig.tsx
 msgid "Write your paragraph here..."
@@ -11979,7 +11983,7 @@ msgstr "Imehifadhiwa {dictionaryName} kwenye Kamusi. Itumie pia kwa "
 msgid "Updating dataset"
 msgstr "Inasasisha seti ya data"
 
-#: src/routes/forgot-password.tsx
+#: src/components/forms/ResetPasswordForm.tsx
 msgid "Reset password"
 msgstr "Rekebisha nenosiri"
 
@@ -12692,6 +12696,11 @@ msgstr "Uvumilivu wa kurahisisha"
 msgid "{0} and its layers will be removed. This cannot be undone."
 msgstr "{0} na tabaka zake zitaondolewa. Hili haliwezi kutenduliwa."
 
+#. placeholder {0}: _formatCompanionNames(companions)
+#: src/views/DataManagerApp/DataImportView/DataCatalogView/useAddCatalogListing/useAddCatalogListing.ts
+msgid "Recommended with it: {0}"
+msgstr "Kinachopendekezwa pamoja nacho: {0}"
+
 #: src/components/providers/AvandarAppProvider.tsx
 msgid "... and {remainingCount} more"
 msgstr "... na {remainingCount} zaidi"
@@ -12799,7 +12808,7 @@ msgstr "Badilisha thamani"
 msgid "Suggested rewrite:"
 msgstr "Mapendekezo ya kuandika upya:"
 
-#: src/stores/OfflineChatEngineStore/OfflineChatEngineStore.ts
+#: src/stores/OfflineChatEngineStore/offlineChatEngineState.ts
 msgid "The offline models could not be loaded."
 msgstr "Modeli za nje ya mtandao hazikuweza kupakiwa."
 
@@ -14958,7 +14967,7 @@ msgstr "{dictionaryName} haikutumika tena kwa {datasetName}. Tafadhali jaribu "
 msgid "From your prompt:"
 msgstr "Kutoka kwa kichocheo chako:"
 
-#: src/stores/OfflineChatEngineStore/OfflineChatEngineStore.ts
+#: src/stores/OfflineChatEngineStore/offlineChatEngineState.ts
 msgid "Keep this tab open until it finishes."
 msgstr "Acha kichupo hiki wazi hadi ikamilike."
 
@@ -15359,7 +15368,7 @@ msgid "No longer included in this deployment. Uninstall to remove it from this "
 msgstr "Haijajumuishwa tena katika deployment hii. Ondoa usakinishaji ili "
 "kuiondoa kwenye workspace hii."
 
-#: src/routes/forgot-password.tsx
+#: src/components/forms/ResetPasswordForm.tsx
 msgid "Enter your email address"
 msgstr "Ingiza anwani yako ya barua pepe"
 
@@ -15525,7 +15534,7 @@ msgid "Google can export at most 10 MB of a spreadsheet at a time. Split the "
 msgstr "Google inaweza kuhamisha hadi MB 10 za lahajedwali kwa wakati mmoja. "
 "Gawanya laha kisha ujaribu tena."
 
-#: src/views/OntologyDesignerApp/ConceptCreatorView/index.tsx
+#: src/views/OntologyDesignerApp/ConceptCreatorView/ConceptTitleFieldSelect.tsx
 msgid "What field should be used as a {singularConceptName}'s name?"
 msgstr "Ni uwanja gani unapaswa kutumika kama jina la {singularConceptName}?"
 
@@ -16409,6 +16418,11 @@ msgstr "Pakua PNG"
 #: src/components/VisualizationContainer/UiVizConfigRenderer/useVizConfigSchemas.ts
 msgid "Add at least one X / Y series"
 msgstr "Ongeza angalau mfululizo mmoja wa X / Y"
+
+#. placeholder {0}: entry.name
+#: src/views/DataManagerApp/NewDictionaryFromDatasetsView/DescribeColumnsStep/DescribeEntryBlock.tsx
+msgid "Description of {0}"
+msgstr "Maelezo ya {0}"
 
 #: src/views/DashboardApp/DashboardShareModal/ShareUrlActions.tsx
 msgid "Show QR code"

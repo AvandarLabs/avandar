@@ -9,11 +9,6 @@ const APP_NAME = "Avandar";
  * helper be unit-tested across platform fixtures without mocking
  * `process` directly.
  */
-type ResolveUserDataDirArgs = {
-  platform: NodeJS.Platform | string;
-  home: string;
-  appdata: string | undefined;
-};
 
 /*
  * Pure resolver behind {@link getUserDataDir}. Not exported because the
@@ -21,21 +16,27 @@ type ResolveUserDataDirArgs = {
  * indirectly by stubbing `process.platform` / `process.env` and calling
  * {@link getUserDataDir}.
  */
-function _resolveUserDataDir(args: Readonly<ResolveUserDataDirArgs>): string {
-  if (args.platform === "darwin") {
-    return join(args.home, "Library", "Application Support", APP_NAME);
+function _resolveUserDataDir(
+  options: Readonly<{
+    platform: NodeJS.Platform | string;
+    home: string;
+    appdata: string | undefined;
+  }>,
+): string {
+  if (options.platform === "darwin") {
+    return join(options.home, "Library", "Application Support", APP_NAME);
   }
-  if (args.platform === "win32") {
-    if (args.appdata === undefined || args.appdata === "") {
+  if (options.platform === "win32") {
+    if (options.appdata === undefined || options.appdata === "") {
       throw new Error("APPDATA required on win32");
     }
     // Use string concatenation with the Windows separator so the path
     // round-trips regardless of the host OS running this code (Node's
     // `path.join` on macOS would emit forward slashes). Keeps the
     // resolver portable across CI hosts.
-    return `${args.appdata}\\${APP_NAME}`;
+    return `${options.appdata}\\${APP_NAME}`;
   }
-  throw new Error(`unsupported platform: ${args.platform}`);
+  throw new Error(`unsupported platform: ${options.platform}`);
 }
 
 /**

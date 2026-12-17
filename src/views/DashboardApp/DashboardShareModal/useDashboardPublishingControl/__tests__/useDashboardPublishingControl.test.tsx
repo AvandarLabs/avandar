@@ -98,14 +98,17 @@ vi.mock("@/hooks/workspaces/useCurrentWorkspace", () => {
 });
 
 /** The hook needs a Lingui context for its notification copy. */
-function renderControl(
-  visibility: Dashboard.Visibility,
-  options: Readonly<{ isRestricted?: boolean }> = {},
-) {
+function renderControl({
+  visibility,
+  isRestricted,
+}: {
+  visibility: Dashboard.Visibility;
+  isRestricted?: boolean;
+}) {
   return renderHook(
     () => {
       return useDashboardPublishingControl({
-        dashboard: createTestDashboard(visibility, options),
+        dashboard: createTestDashboard(visibility, { isRestricted }),
         onShareableLimitReached,
       });
     },
@@ -126,7 +129,7 @@ describe("useDashboardPublishingControl", () => {
   });
 
   it("starts with the target equal to the persisted visibility", () => {
-    const { result } = renderControl("public");
+    const { result } = renderControl({ visibility: "public" });
     expect(result.current.targetVisibility).toBe("public");
     expect(result.current.actionKind).toBe("republish");
   });
@@ -136,7 +139,10 @@ describe("useDashboardPublishingControl", () => {
   // target has to match that on open: otherwise Publish stays disabled until
   // the user re-selects the option that is already selected.
   it("opens a workspace-shared draft ready to publish to the workspace", () => {
-    const { result } = renderControl("draft", { isRestricted: false });
+    const { result } = renderControl({
+      visibility: "draft",
+      isRestricted: false,
+    });
     expect(result.current.targetVisibility).toBe("workspace");
     expect(result.current.actionKind).toBe("publish_workspace");
     act(() => {
@@ -148,7 +154,7 @@ describe("useDashboardPublishingControl", () => {
   });
 
   it("publishes to the workspace when the target is workspace", () => {
-    const { result } = renderControl("draft");
+    const { result } = renderControl({ visibility: "draft" });
     act(() => {
       result.current.onGeneralAccessChange("workspace");
     });
@@ -163,7 +169,7 @@ describe("useDashboardPublishingControl", () => {
   });
 
   it("unpublishes when the target is draft and the dashboard is published", () => {
-    const { result } = renderControl("workspace");
+    const { result } = renderControl({ visibility: "workspace" });
     act(() => {
       result.current.onGeneralAccessChange("private");
     });
@@ -180,7 +186,10 @@ describe("useDashboardPublishingControl", () => {
   });
 
   it("does nothing when there is no audience to publish to", () => {
-    const { result } = renderControl("draft", { isRestricted: true });
+    const { result } = renderControl({
+      visibility: "draft",
+      isRestricted: true,
+    });
     act(() => {
       result.current.onPrimaryAction();
     });
@@ -190,7 +199,7 @@ describe("useDashboardPublishingControl", () => {
 
   it("re-validates the slug against the new namespace when the target changes", () => {
     vi.useFakeTimers();
-    const { result } = renderControl("draft");
+    const { result } = renderControl({ visibility: "draft" });
 
     act(() => {
       result.current.onSlugInputChange("q3-revenue");
@@ -218,7 +227,7 @@ describe("useDashboardPublishingControl", () => {
   it("skips validation entirely for a draft target, which has no URL", () => {
     vi.useFakeTimers();
     validateSlug.mockClear();
-    const { result } = renderControl("workspace");
+    const { result } = renderControl({ visibility: "workspace" });
     act(() => {
       result.current.onSlugInputChange("q3-revenue");
       result.current.onGeneralAccessChange("private");
@@ -240,7 +249,7 @@ describe("useDashboardPublishingControl", () => {
   it("refuses to publish over a slug the server has rejected", () => {
     vi.useFakeTimers();
     nextSlugVerdict = { isValid: false, reason: "taken" };
-    const { result } = renderControl("draft");
+    const { result } = renderControl({ visibility: "draft" });
     act(() => {
       result.current.onSlugInputChange("q3-revenue");
       result.current.onGeneralAccessChange("workspace");
@@ -263,7 +272,7 @@ describe("useDashboardPublishingControl", () => {
   it("still unpublishes when the slug in the field is rejected", () => {
     vi.useFakeTimers();
     nextSlugVerdict = { isValid: false, reason: "taken" };
-    const { result } = renderControl("workspace");
+    const { result } = renderControl({ visibility: "workspace" });
     act(() => {
       result.current.onSlugInputChange("q3-revenue");
     });
@@ -283,7 +292,7 @@ describe("useDashboardPublishingControl", () => {
 
   it("stops reporting a verdict as current once the namespace changes", () => {
     vi.useFakeTimers();
-    const { result } = renderControl("draft");
+    const { result } = renderControl({ visibility: "draft" });
     act(() => {
       result.current.onSlugInputChange("q3-revenue");
       result.current.onGeneralAccessChange("workspace");
@@ -310,7 +319,7 @@ describe("useDashboardPublishingControl", () => {
   it("ignores a slug answer that a later keystroke has superseded", () => {
     vi.useFakeTimers();
     isDeferringSlugResponses = true;
-    const { result } = renderControl("draft");
+    const { result } = renderControl({ visibility: "draft" });
 
     act(() => {
       result.current.onGeneralAccessChange("workspace");
@@ -353,7 +362,7 @@ describe("useDashboardPublishingControl", () => {
     const consoleError = vi
       .spyOn(console, "error")
       .mockImplementation(() => {});
-    renderControl("draft");
+    renderControl({ visibility: "draft" });
     act(() => {
       publishOnError?.(
         Object.assign(
@@ -379,7 +388,7 @@ describe("useDashboardPublishingControl", () => {
     const consoleError = vi
       .spyOn(console, "error")
       .mockImplementation(() => {});
-    renderControl("draft");
+    renderControl({ visibility: "draft" });
     act(() => {
       publishOnError?.(new Error("network unreachable"));
     });

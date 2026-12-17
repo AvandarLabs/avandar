@@ -92,13 +92,17 @@ function _dispatchRestoredRawSql(params: {
   });
 }
 
-function _applyHydratedUrlDispatches(params: {
+type ApplyHydratedUrlDispatchesParams = {
   urlState: ParsedUrlState;
   sources: UrlSyncSourceData;
   previousQuery: StructuredQuery.Partial;
   commitOptions: { limit?: number } | undefined;
   dispatch: DataExplorerDispatch;
-}): void {
+};
+
+function _applyHydratedUrlDispatches(
+  params: ApplyHydratedUrlDispatchesParams,
+): void {
   const { urlState, sources, previousQuery, commitOptions, dispatch } = params;
   const restoreStructuredFromUrl = !urlState.rawSql;
 
@@ -135,11 +139,7 @@ function _applyHydratedUrlDispatches(params: {
   dispatch.setQueryTrigger("url_hydration");
 }
 
-/**
- * Resolves any large-dataset row-count limit for a URL-hydrated structured
- * query and applies all URL hydration dispatches in one synchronous batch.
- */
-export async function runAsyncUrlHydration(params: {
+type RunAsyncUrlHydrationParams = {
   urlState: ParsedUrlState;
   sources: UrlSyncSourceData;
   previousQuery: StructuredQuery.Partial;
@@ -147,7 +147,15 @@ export async function runAsyncUrlHydration(params: {
   dispatch: DataExplorerDispatch;
   isEffectActive: () => boolean;
   onHydrated: () => void;
-}): Promise<void> {
+};
+
+/**
+ * Resolves any large-dataset row-count limit for a URL-hydrated structured
+ * query and applies all URL hydration dispatches in one synchronous batch.
+ */
+export async function runAsyncUrlHydration(
+  params: RunAsyncUrlHydrationParams,
+): Promise<void> {
   const { urlState, sources, previousQuery, workspaceId } = params;
   const shouldResolveLimit =
     !urlState.rawSql &&

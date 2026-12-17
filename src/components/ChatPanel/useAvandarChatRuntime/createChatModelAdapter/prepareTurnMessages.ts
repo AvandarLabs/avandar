@@ -58,9 +58,12 @@ export type TurnMessages = {
 };
 
 function _userModelContent(
-  metadata: Readonly<{ custom?: Record<string, unknown> }> | undefined,
-  content: string,
+  options: Readonly<{
+    metadata: Readonly<{ custom?: Record<string, unknown> }> | undefined;
+    content: string;
+  }>,
 ): string {
+  const { metadata, content } = options;
   if (DiscoveryContinuationMessage.isInternal(metadata)) {
     return DiscoveryContinuationMessage.toModelContent(content);
   }
@@ -71,19 +74,21 @@ function _userModelContent(
 }
 
 function _toHostedAssistantContent(
-  metadata: Readonly<{ custom?: Record<string, unknown> }> | undefined,
-  text: string,
+  options: Readonly<{
+    metadata: Readonly<{ custom?: Record<string, unknown> }> | undefined;
+    text: string;
+  }>,
 ): string {
+  const { metadata, text } = options;
   return OfflineAnswerMessage.isOfflineAnswer(metadata)
     ? OfflineAnswerMessage.hostedContent
     : HostedAnswerText.getModelText({ text, metadata });
 }
 
 function _toApiMessages(
-  messages: ThreadMessages,
-  options: Readonly<{ isForHostedModel: boolean }>,
+  options: Readonly<{ messages: ThreadMessages; isForHostedModel: boolean }>,
 ): ChatClientMessage.T[] {
-  return messages
+  return options.messages
     .map((threadMessage) => {
       const text = extractText(threadMessage.content);
       if (!text) {
@@ -91,7 +96,10 @@ function _toApiMessages(
       }
       const content =
         options.isForHostedModel && threadMessage.role === "assistant"
-          ? _toHostedAssistantContent(threadMessage.metadata, text)
+          ? _toHostedAssistantContent({
+              metadata: threadMessage.metadata,
+              text,
+            })
           : text;
       return matchLiteral(threadMessage.role, {
         system: Model.make("ChatClientMessage", {
@@ -104,7 +112,10 @@ function _toApiMessages(
         }),
         user: Model.make("ChatClientMessage", {
           role: "user" as const,
-          content: _userModelContent(threadMessage.metadata, content),
+          content: _userModelContent({
+            metadata: threadMessage.metadata,
+            content,
+          }),
         }),
       });
     })
@@ -114,9 +125,12 @@ function _toApiMessages(
 }
 
 function _hasGadgetRefs(
-  apiMessages: readonly ChatClientMessage.T[],
-  attachedRefs: readonly Gadget.Ref[],
+  options: Readonly<{
+    apiMessages: readonly ChatClientMessage.T[];
+    attachedRefs: readonly Gadget.Ref[];
+  }>,
 ): boolean {
+  const { apiMessages, attachedRefs } = options;
   return (
     attachedRefs.length > 0 ||
     apiMessages.some((message) => {
@@ -135,7 +149,7 @@ async function _loadGadgetContext(
     workspaceId: Workspace.Id;
   }>,
 ): Promise<AgentTurnGadgetContext | undefined> {
-  if (!_hasGadgetRefs(options.apiMessages, options.attachedRefs)) {
+  if (!_hasGadgetRefs(options)) {
     return undefined;
   }
   const { createAgentGadgetContextLoader } =
@@ -161,7 +175,8 @@ export async function prepareTurnMessages(
     isAgentTurn: boolean;
   }>,
 ): Promise<TurnMessages> {
-  const apiMessages = _toApiMessages(options.messages, {
+  const apiMessages = _toApiMessages({
+    messages: options.messages,
     isForHostedModel: true,
   });
   const gadgetContext = await _loadGadgetContext({
@@ -170,7 +185,8 @@ export async function prepareTurnMessages(
     workspaceId: options.workspaceId,
   });
   // Offline answers and real values stay readable on the device.
-  const localTokenMessages = _toApiMessages(options.messages, {
+  const localTokenMessages = _toApiMessages({
+    messages: options.messages,
     isForHostedModel: false,
   });
   return {

@@ -49,12 +49,18 @@ export const CAPABILITIES = [
   ["avlint-ts-023", "function-expression-bindings", "func-style"],
   ["avlint-ts-024", "object-interfaces", "object-type-style"],
   ["avlint-ts-027", "string-enums", "prefer-string-union"],
+  [
+    "avlint-ts-029",
+    "large-inline-object-types",
+    "name-large-inline-object-type",
+  ],
   ["avlint-ts-025", "explicit-any", "no-explicit-any"],
   [
     "avlint-ts-030",
     "missing-boundary-return-types",
     "explicit-module-boundary-types",
   ],
+  ["avlint-ts-032", "positional-parameters", "function-signature-shape"],
   ["avlint-ts-033", "multiple-components", "no-multi-comp"],
   ["avlint-ts-041", "unconstrained-classes", "class-declarations"],
 ] as const;
@@ -89,6 +95,8 @@ export const CUSTOM_RULE_IDS: readonly string[] = [
   "avlint-ts-022",
   "avlint-ts-024",
   "avlint-ts-027",
+  "avlint-ts-029",
+  "avlint-ts-032",
   "avlint-ts-041",
 ];
 /**
@@ -199,6 +207,7 @@ export const JS_RULE_IDS: readonly string[] = [
   "avlint-ts-021",
   "avlint-ts-022",
   "avlint-ts-023",
+  "avlint-ts-032",
   "avlint-ts-033",
   "avlint-ts-041",
 ];

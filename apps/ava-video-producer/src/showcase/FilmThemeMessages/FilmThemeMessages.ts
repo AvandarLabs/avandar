@@ -57,7 +57,6 @@ export type FilmThemeAcknowledgement = Readonly<
 /** The tokens a live film has read so far. */
 export type FilmTokensUsedMessage = Readonly<z.infer<typeof tokensUsedSchema>>;
 
-type FilmThemeAckInput = { id: string; value: unknown; requestKey?: string };
 type FilmThemeAckResult = {
   snapshot?: VideoThemeSnapshot;
   message: FilmThemeAcknowledgement;
@@ -111,7 +110,7 @@ function _makeErrorResult(
 }
 
 function _makeAcknowledgementFromTheme(
-  options: Readonly<FilmThemeAckInput>,
+  options: Readonly<{ id: string; value: unknown; requestKey?: string }>,
 ): FilmThemeAckResult {
   const { id, value, requestKey } = options;
   const payloadIssue = getThemePayloadIssue({

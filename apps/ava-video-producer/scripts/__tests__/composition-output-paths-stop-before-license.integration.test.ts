@@ -21,20 +21,27 @@ case "$*" in
 esac
 `;
 
-function _getRenderArgumentsFromCommandKind(
-  commandKind: string,
-  compositionId: string,
-): string[] {
+function _getRenderArgumentsFromCommandKind({
+  commandKind,
+  compositionId,
+}: Readonly<{
+  commandKind: string;
+  compositionId: string;
+}>): string[] {
   return commandKind === "native"
     ? [compositionId, "114"]
     : ["114", "--composition", compositionId];
 }
 
-function _runRenderCommand(
-  commandKind: string,
-  arguments_: readonly string[],
-  environment: Readonly<NodeJS.ProcessEnv>,
-): SpawnSyncReturns<string> {
+function _runRenderCommand({
+  commandKind,
+  arguments_,
+  environment,
+}: Readonly<{
+  commandKind: string;
+  arguments_: readonly string[];
+  environment: Readonly<NodeJS.ProcessEnv>;
+}>): SpawnSyncReturns<string> {
   const commandArguments =
     commandKind === "native"
       ? ["scripts/render.sh", ...arguments_]
@@ -81,28 +88,34 @@ async function _getRenderArgumentsFromDirectory(
   return recordedArguments.trimEnd().split("\n");
 }
 
-async function _assertRenderOutputPath(
-  commandKind: string,
-  source: string,
-): Promise<void> {
+async function _assertRenderOutputPath({
+  commandKind,
+  source,
+}: Readonly<{
+  commandKind: string;
+  source: string;
+}>): Promise<void> {
   const directory = await mkdtemp(path.join(tmpdir(), "producer-render-id-"));
   try {
     const environment = await _makeRenderEnvironmentFromDirectory(directory);
     const outputArguments =
       source === "flag" ? ["--output-id", "film_2026"] : [];
-    const result = _runRenderCommand(
+    const result = _runRenderCommand({
       commandKind,
-      [
-        ..._getRenderArgumentsFromCommandKind(commandKind, "影片-2026"),
+      arguments_: [
+        ..._getRenderArgumentsFromCommandKind({
+          commandKind,
+          compositionId: "影片-2026",
+        }),
         "--output-dir",
         path.join(directory, "my exports"),
         ...outputArguments,
       ],
-      {
+      environment: {
         ...environment,
         ...(source === "environment" ? { RENDER_OUTPUT_ID: "film_2026" } : {}),
       },
-    );
+    });
     assert.equal(result.error, undefined);
     assert.equal(result.status, 42, result.stderr);
     assert.equal(result.stdout, "");
@@ -117,28 +130,35 @@ async function _assertRenderOutputPath(
   }
 }
 
-async function _assertInvalidOutputId(
-  commandKind: string,
-  source: string,
-  id: string,
-): Promise<void> {
+async function _assertInvalidOutputId({
+  commandKind,
+  source,
+  id,
+}: Readonly<{
+  commandKind: string;
+  source: string;
+  id: string;
+}>): Promise<void> {
   const directory = await mkdtemp(path.join(tmpdir(), "producer-render-id-"));
   try {
     const outputDirectory = path.join(directory, "exports");
     const outputArguments = source === "flag" ? ["--output-id", id] : [];
-    const result = _runRenderCommand(
+    const result = _runRenderCommand({
       commandKind,
-      [
-        ..._getRenderArgumentsFromCommandKind(commandKind, "demo"),
+      arguments_: [
+        ..._getRenderArgumentsFromCommandKind({
+          commandKind,
+          compositionId: "demo",
+        }),
         "--output-dir",
         outputDirectory,
         ...outputArguments,
       ],
-      {
+      environment: {
         ...LicenseFixtures.licenseTestEnvironment("/dev/null"),
         ...(source === "environment" ? { RENDER_OUTPUT_ID: id } : {}),
       },
-    );
+    });
     assert.equal(result.error, undefined);
     assert.notEqual(result.status, 0);
     assert.equal(result.stdout, "");
@@ -160,11 +180,15 @@ function _assertNoCompositionOutputs(id: string): void {
   });
 }
 
-function _assertEarlyRejection(
-  program: string,
-  arguments_: readonly string[],
-  environment: NodeJS.ProcessEnv = {},
-): void {
+function _assertEarlyRejection({
+  program,
+  arguments_,
+  environment = {},
+}: Readonly<{
+  program: string;
+  arguments_: readonly string[];
+  environment?: NodeJS.ProcessEnv;
+}>): void {
   const result = spawnSync(program, arguments_, {
     cwd: APP_ROOT,
     env: {
@@ -200,22 +224,31 @@ test("unsafe composition IDs are rejected before credentials or derived output w
   for (const id of ids) {
     for (const command of ["preview", "render"]) {
       await context.test(`${command} package ${id}`, () => {
-        return _assertEarlyRejection("npm", [
-          "run",
-          "--silent",
-          command,
-          "--",
-          "0",
-          "--composition",
-          id,
-        ]);
+        return _assertEarlyRejection({
+          program: "npm",
+          arguments_: [
+            "run",
+            "--silent",
+            command,
+            "--",
+            "0",
+            "--composition",
+            id,
+          ],
+        });
       });
       await context.test(`${command} native ${id}`, () => {
-        return _assertEarlyRejection("sh", [`scripts/${command}.sh`, id, "0"]);
+        return _assertEarlyRejection({
+          program: "sh",
+          arguments_: [`scripts/${command}.sh`, id, "0"],
+        });
       });
     }
     await context.test(`sound native ${id}`, () => {
-      return _assertEarlyRejection("sh", ["scripts/add-sfx.sh", id]);
+      return _assertEarlyRejection({
+        program: "sh",
+        arguments_: ["scripts/add-sfx.sh", id],
+      });
     });
     _assertNoCompositionOutputs(id);
   }
@@ -224,16 +257,18 @@ test("unsafe composition IDs are rejected before credentials or derived output w
 test("sound suffixes reject path separators from flags and legacy environment defaults", async (context) => {
   for (const suffix of ["/../../escape", "\\..\\escape"]) {
     await context.test(`flag ${suffix}`, () => {
-      return _assertEarlyRejection("sh", [
-        "scripts/add-sfx.sh",
-        "demo",
-        "--output-suffix",
-        suffix,
-      ]);
+      return _assertEarlyRejection({
+        program: "sh",
+        arguments_: ["scripts/add-sfx.sh", "demo", "--output-suffix", suffix],
+      });
     });
     await context.test(`environment ${suffix}`, () => {
-      return _assertEarlyRejection("sh", ["scripts/add-sfx.sh", "demo"], {
-        OUT_SUFFIX: suffix,
+      return _assertEarlyRejection({
+        program: "sh",
+        arguments_: ["scripts/add-sfx.sh", "demo"],
+        environment: {
+          OUT_SUFFIX: suffix,
+        },
       });
     });
   }
@@ -270,7 +305,7 @@ test("valid Remotion IDs preserve CJK and digits while explicit output directori
 test("default CJK output IDs preserve their complete filenames through the shell guard", async (context) => {
   for (const commandKind of ["package", "native"]) {
     await context.test(commandKind, () => {
-      return _assertRenderOutputPath(commandKind, "default");
+      return _assertRenderOutputPath({ commandKind, source: "default" });
     });
   }
 });
@@ -279,7 +314,7 @@ test("explicit ASCII output IDs preserve underscores for CJK compositions", asyn
   for (const commandKind of ["package", "native"]) {
     for (const source of ["flag", "environment"]) {
       await context.test(`${commandKind} ${source}`, () => {
-        return _assertRenderOutputPath(commandKind, source);
+        return _assertRenderOutputPath({ commandKind, source });
       });
     }
   }
@@ -300,7 +335,7 @@ test("invalid explicit output IDs fail before credentials or output directories"
         "film\u2029",
       ]) {
         await context.test(`${commandKind} ${source} ${id}`, () => {
-          return _assertInvalidOutputId(commandKind, source, id);
+          return _assertInvalidOutputId({ commandKind, source, id });
         });
       }
     }

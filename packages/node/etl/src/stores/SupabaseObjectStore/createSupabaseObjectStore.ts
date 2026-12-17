@@ -5,15 +5,15 @@ import type { SupabaseClient } from "@supabase/supabase-js";
  * Creates an object store over one Supabase Storage bucket. Uploads replace
  * any object already at the path.
  *
- * @param args.client - A service-role client.
- * @param args.bucket - The bucket objects are written to.
+ * @param options.client - A service-role client.
+ * @param options.bucket - The bucket objects are written to.
  * @returns The store.
  */
-export function createSupabaseObjectStore(args: {
+export function createSupabaseObjectStore(options: {
   client: SupabaseClient;
   bucket: string;
 }): ObjectStore {
-  const { client, bucket } = args;
+  const { client, bucket } = options;
   return {
     upload: async ({ path, bytes, contentType }) => {
       const { error } = await client.storage

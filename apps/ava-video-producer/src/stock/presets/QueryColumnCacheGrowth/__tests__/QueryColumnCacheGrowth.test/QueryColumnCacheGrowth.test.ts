@@ -165,7 +165,7 @@ test("adding an earlier source column leaves all existing cached cell positions 
       { label: "Read name", columnIds: ["name"] },
     ],
   });
-  const getX = (markup: string, id: string) => {
+  const getX = ({ markup, id }: { markup: string; id: string }) => {
     const group = markup.match(
       new RegExp(`<g data-cache-cell="${id}"[^>]*>([\\s\\S]*?)<\\/g>`),
     )?.[1];
@@ -180,8 +180,8 @@ test("adding an earlier source column leaves all existing cached cell positions 
   };
   ["key", "value"].forEach((id) => {
     return assert.equal(
-      getX(render({ frame: 150, input: input }), id),
-      getX(render({ frame: 55, input: input }), id),
+      getX({ markup: render({ frame: 150, input: input }), id }),
+      getX({ markup: render({ frame: 55, input: input }), id }),
     );
   });
 });

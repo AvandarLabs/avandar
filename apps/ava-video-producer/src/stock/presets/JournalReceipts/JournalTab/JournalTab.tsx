@@ -8,13 +8,6 @@ import type { VideoMotion } from "../../../../videoTheme/makeVideoMotionFromToke
 import type { Input } from "../JournalReceipts.schema";
 import type { ReactNode } from "react";
 
-type GetClosingProgressOptions = {
-  frame: number;
-  input: Readonly<Input>;
-  entryId: string;
-  motion: VideoMotion;
-};
-
 type Props = {
   entry: Input["entries"][number];
   index: number;
@@ -48,7 +41,12 @@ function _getClosingProgress({
   input,
   entryId,
   motion,
-}: GetClosingProgressOptions): number {
+}: {
+  frame: number;
+  input: Readonly<Input>;
+  entryId: string;
+  motion: VideoMotion;
+}): number {
   const receiptIndex = input.receipts.findIndex(propEq("entryId", entryId));
   return receiptIndex < 0
     ? 0

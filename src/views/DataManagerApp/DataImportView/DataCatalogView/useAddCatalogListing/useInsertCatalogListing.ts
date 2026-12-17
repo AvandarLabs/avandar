@@ -68,11 +68,15 @@ function useReadColumnsForAdding(): {
   return { waitingToAddListingId, readColumnsForAdding };
 }
 
-function _buildInsertOpenDataPayload(
-  listing: DataCatalogListing.T,
-  columns: NonNullable<ReturnType<typeof resolveOpenDataDatasetColumnInputs>>,
-  workspaceId: Dataset.T["workspaceId"],
-): Parameters<
+function _buildInsertOpenDataPayload({
+  listing,
+  columns,
+  workspaceId,
+}: Readonly<{
+  listing: DataCatalogListing.T;
+  columns: NonNullable<ReturnType<typeof resolveOpenDataDatasetColumnInputs>>;
+  workspaceId: Dataset.T["workspaceId"];
+}>): Parameters<
   ReturnType<typeof DatasetClient.useInsertOpenDataDataset>[2]["mutateAsync"]
 >[0] {
   return {
@@ -85,6 +89,21 @@ function _buildInsertOpenDataPayload(
   };
 }
 
+/**
+ * The open-data insert mutation. The map reads workspace-wide column lists to
+ * offer boundary datasets, so they are refreshed with the dataset list.
+ */
+function useInsertOpenDataMutation() {
+  const [, , insertMutation] = DatasetClient.useInsertOpenDataDataset({
+    queriesToInvalidate: [
+      DatasetClient.QueryKeys.getAll(),
+      DatasetColumnClient.QueryKeys.getAll(),
+      CATALOG_LISTING_COMPANIONS_QUERY_KEY,
+    ],
+  });
+  return insertMutation;
+}
+
 function useInsertCatalogDataset(
   readColumnsForAdding: (
     listing: DataCatalogListing.T,
@@ -93,15 +112,7 @@ function useInsertCatalogDataset(
   const { t } = useLingui();
   const workspace = useCurrentWorkspace();
   const requestParquetCopy = useRequestCatalogParquetCopy();
-  // The map reads workspace-wide column lists to offer boundary datasets, so
-  // they are refreshed with the dataset list.
-  const [, , insertMutation] = DatasetClient.useInsertOpenDataDataset({
-    queriesToInvalidate: [
-      DatasetClient.QueryKeys.getAll(),
-      DatasetColumnClient.QueryKeys.getAll(),
-      CATALOG_LISTING_COMPANIONS_QUERY_KEY,
-    ],
-  });
+  const insertMutation = useInsertOpenDataMutation();
 
   return async (
     listing: DataCatalogListing.T,
@@ -122,7 +133,11 @@ function useInsertCatalogDataset(
       return undefined;
     }
     const insertedDataset = insertMutation.mutateAsync(
-      _buildInsertOpenDataPayload(listing, columnInputs, workspace.id),
+      _buildInsertOpenDataPayload({
+        listing,
+        columns: columnInputs,
+        workspaceId: workspace.id,
+      }),
     );
     void requestParquetCopy(listing);
     return await insertedDataset.catch(() => {

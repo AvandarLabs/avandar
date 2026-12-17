@@ -1,30 +1,38 @@
 import { useMutation } from "@avandar/query-hooks";
+import { useForm } from "@avandar/ui/hooks";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Button, Loader, Stack, TextInput } from "@mantine/core";
-import { useForm } from "@mantine/form";
+import { matchesField } from "@mantine/form";
 import { notifications } from "@mantine/notifications";
 import { createFileRoute, redirect, useRouter } from "@tanstack/react-router";
 import { z } from "zod";
 import { AuthClient } from "@/clients/AuthClient/AuthClient";
+import { updatePasswordAndSignIn } from "@/lib/auth/updatePasswordAndSignIn/updatePasswordAndSignIn";
+import { useCaptcha } from "@/lib/captcha/useCaptcha";
+import { useAuthErrorMessage } from "@/lib/hooks/auth/useAuthErrorMessage/useAuthErrorMessage";
+import type { RunWithCaptchaToken } from "@/lib/captcha/captcha.types";
 
-function useUpdatePasswordMutation(redirectTarget: string | undefined) {
+function useUpdatePasswordMutation(
+  options: Readonly<{
+    redirectTarget: string | undefined;
+    runWithCaptchaToken: RunWithCaptchaToken;
+  }>,
+) {
+  const { redirectTarget, runWithCaptchaToken } = options;
   const router = useRouter();
   const { t } = useLingui();
+  const authErrorToMessage = useAuthErrorMessage();
   return useMutation({
     mutationFn: async (values: {
       password: string;
       confirmPassword: string;
     }) => {
-      const { user: updatedUser } = await AuthClient.updatePassword(
-        values.password,
-      );
-      if (updatedUser?.email) {
-        // After updating password, sign in with the new password
-        await AuthClient.signIn({
-          email: updatedUser.email,
-          password: values.password,
-        });
-      }
+      await updatePasswordAndSignIn({
+        password: values.password,
+        updatePassword: AuthClient.updatePassword,
+        signIn: AuthClient.signIn,
+        runWithCaptchaToken,
+      });
     },
     onSuccess: () => {
       if (redirectTarget) {
@@ -41,7 +49,7 @@ function useUpdatePasswordMutation(redirectTarget: string | undefined) {
     onError: (error) => {
       notifications.show({
         title: t`Password update failed`,
-        message: error.message,
+        message: authErrorToMessage(error),
         color: "danger",
       });
     },
@@ -50,21 +58,17 @@ function useUpdatePasswordMutation(redirectTarget: string | undefined) {
 
 function useUpdatePasswordForm(redirectTarget: string | undefined) {
   const { t } = useLingui();
+  const { captchaWidget, runWithCaptchaToken } = useCaptcha();
   const [sendUpdatedPassword, isPasswordUpdatePending] =
-    useUpdatePasswordMutation(redirectTarget);
+    useUpdatePasswordMutation({ redirectTarget, runWithCaptchaToken });
 
   const form = useForm({
-    mode: "uncontrolled",
     initialValues: {
       password: "",
       confirmPassword: "",
     },
     validate: {
-      confirmPassword: (value: string, formValues: { password: string }) => {
-        return value !== formValues.password
-          ? t`Passwords do not match`
-          : undefined;
-      },
+      confirmPassword: matchesField("password", t`Passwords do not match`),
     },
   });
 
@@ -75,7 +79,7 @@ function useUpdatePasswordForm(redirectTarget: string | undefined) {
     sendUpdatedPassword(values);
   });
 
-  return { form, onFormSubmit, isPasswordUpdatePending };
+  return { form, onFormSubmit, isPasswordUpdatePending, captchaWidget };
 }
 
 /** Shows the password update form for eligible sessions. */
@@ -96,9 +100,8 @@ function UpdatePasswordPage() {
   const { user } = Route.useRouteContext();
   const searchParams = Route.useSearch();
   const { t } = useLingui();
-  const { form, onFormSubmit, isPasswordUpdatePending } = useUpdatePasswordForm(
-    searchParams.redirect,
-  );
+  const { form, onFormSubmit, isPasswordUpdatePending, captchaWidget } =
+    useUpdatePasswordForm(searchParams.redirect);
 
   if (!user) {
     return <Loader />;
@@ -113,7 +116,6 @@ function UpdatePasswordPage() {
           label={t`Password`}
           name="password"
           type="password"
-          key={form.key("password")}
           {...form.getInputProps("password")}
         />
         <TextInput
@@ -121,7 +123,6 @@ function UpdatePasswordPage() {
           label={t`Confirm Password`}
           name="confirmPassword"
           type="password"
-          key={form.key("confirmPassword")}
           {...form.getInputProps("confirmPassword")}
         />
         <Button type="submit" disabled={isPasswordUpdatePending}>
@@ -129,6 +130,7 @@ function UpdatePasswordPage() {
           {isPasswordUpdatePending ? <Loader /> : null}
         </Button>
       </Stack>
+      {captchaWidget}
     </form>
   );
 }

@@ -79,11 +79,15 @@ async function _findSeeded(admin: AvaSupabaseDBClient): Promise<{
   };
 }
 
-async function _removeParquet(
-  admin: AvaSupabaseDBClient,
-  workspaceId: string,
-  datasetIds: readonly string[],
-): Promise<void> {
+async function _removeParquet({
+  admin,
+  workspaceId,
+  datasetIds,
+}: {
+  admin: AvaSupabaseDBClient;
+  workspaceId: string;
+  datasetIds: readonly string[];
+}): Promise<void> {
   const batches = Array.from(
     { length: Math.ceil(datasetIds.length / REMOVE_BATCH_SIZE) },
     (_item, index) => {
@@ -134,7 +138,11 @@ async function _cleanUp(): Promise<{
       .in("id", seeded.datasetIds)
       .throwOnError();
     MeasurementOutput.step("Removing their Parquet files");
-    await _removeParquet(admin, seeded.workspaceId, seeded.datasetIds);
+    await _removeParquet({
+      admin,
+      workspaceId: seeded.workspaceId,
+      datasetIds: seeded.datasetIds,
+    });
   }
   return {
     crosswalkCount: seeded.crosswalkIds.length,

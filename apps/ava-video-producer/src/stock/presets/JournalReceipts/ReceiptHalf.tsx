@@ -12,12 +12,6 @@ import { ReceiptText } from "./ReceiptText";
 import type { VideoMotion } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 import type { Input } from "./JournalReceipts.schema";
 import type { ReactNode } from "react";
-/** Inputs for getReceiptTravel. */
-type GetReceiptTravelArguments = {
-  frame: number;
-  index: number;
-  motion: VideoMotion;
-};
 
 type Props = {
   receipt: Input["receipts"][number];
@@ -49,7 +43,10 @@ function _getReceiptTravel({
   frame,
   index,
   motion,
-}: Readonly<GetReceiptTravelArguments>): { leaveAt: number; progress: number } {
+}: Readonly<{ frame: number; index: number; motion: VideoMotion }>): {
+  leaveAt: number;
+  progress: number;
+} {
   const leaveAt =
     RECEIPT_CUE + index * motion.scaleStagger(RECEIPT_STAGGER_FRAMES);
   return {

@@ -42,10 +42,13 @@ export const SCORE_MONTHS = [
 /** One `{ bucket, value }` entry returned by a per-period list column. */
 export type Period = { bucket: string; value: unknown };
 
-async function _writeVisitsParquet(
-  connection: DuckDBConnection,
-  visitsPath: string,
-): Promise<void> {
+async function _writeVisitsParquet({
+  connection,
+  visitsPath,
+}: {
+  connection: DuckDBConnection;
+  visitsPath: string;
+}): Promise<void> {
   await connection.run(`
     COPY (
       SELECT
@@ -72,10 +75,13 @@ async function _writeVisitsParquet(
   `);
 }
 
-async function _writeReadingsParquet(
-  connection: DuckDBConnection,
-  readingsPath: string,
-): Promise<void> {
+async function _writeReadingsParquet({
+  connection,
+  readingsPath,
+}: {
+  connection: DuckDBConnection;
+  readingsPath: string;
+}): Promise<void> {
   await connection.run(`
     COPY (
       SELECT * FROM (VALUES
@@ -100,8 +106,8 @@ export async function seedBucketedWorld(
     tmpdir(),
     `ava-bucketed-readings-${randomUUID()}.parquet`,
   );
-  await _writeVisitsParquet(connection, visitsPath);
-  await _writeReadingsParquet(connection, readingsPath);
+  await _writeVisitsParquet({ connection, visitsPath });
+  await _writeReadingsParquet({ connection, readingsPath });
   await connection.run(`
     CREATE VIEW "${getRowNumberedViewName(VISITS)}" AS
       SELECT * FROM read_parquet('${visitsPath}', file_row_number = true);

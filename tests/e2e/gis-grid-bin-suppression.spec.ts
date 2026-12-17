@@ -23,12 +23,17 @@ const MAP_NAME = "E2E GIS grid bins";
 const SUPPRESSED_CELL_COORDINATE = [11, 10] as const;
 
 /** Selects one Mantine option by its visible label. */
-async function _selectOption(
-  page: Page,
-  scope: Locator,
-  label: string,
-  option: string,
-): Promise<void> {
+async function _selectOption({
+  page,
+  scope,
+  label,
+  option,
+}: {
+  page: Page;
+  scope: Locator;
+  label: string;
+  option: string;
+}): Promise<void> {
   await scope.getByRole("combobox", { name: label }).click();
   await page.getByRole("option", { name: option, exact: true }).click();
 }
@@ -145,13 +150,23 @@ test(
       await expect(inspector.getByText("5 of 5 rows mapped")).toBeVisible({
         timeout: LONG_WAIT,
       });
-      await _selectOption(page, inspector, "Geometry", "Bin into a grid");
+      await _selectOption({
+        page,
+        scope: inspector,
+        label: "Geometry",
+        option: "Bin into a grid",
+      });
       await expect(
         inspector.getByRole("textbox", { name: "Cell size (meters)" }),
       ).toBeVisible();
 
       await inspector.getByRole("button", { name: /^Sensitivity/ }).click();
-      await _selectOption(page, inspector, "Handling", "Aggregate only");
+      await _selectOption({
+        page,
+        scope: inspector,
+        label: "Handling",
+        option: "Aggregate only",
+      });
       await inspector
         .getByRole("textbox", { name: "Suppress areas below" })
         .fill("2");

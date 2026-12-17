@@ -308,25 +308,19 @@ test("nested default and schema edits refresh together while frozen films retain
 });
 
 /** Frozen catalog films and the loader used to verify refresh behavior. */
-type RetainedFilmSnapshotOptions = {
-  current: Awaited<ReturnType<typeof ShowcaseFilms.load>>;
-  original: Awaited<ReturnType<typeof ShowcaseFilms.load>>;
-  dense: Awaited<ReturnType<typeof ShowcaseFilms.load>>;
-  load: typeof ShowcaseFilms.load;
-};
-
 async function _assertRetainedFilmSnapshots({
   current,
   original,
   dense,
   load,
-}: Readonly<RetainedFilmSnapshotOptions>): Promise<void> {
+}: Readonly<{
+  current: Awaited<ReturnType<typeof ShowcaseFilms.load>>;
+  original: Awaited<ReturnType<typeof ShowcaseFilms.load>>;
+  dense: Awaited<ReturnType<typeof ShowcaseFilms.load>>;
+  load: typeof ShowcaseFilms.load;
+}>): Promise<void> {
   assert.equal(
-    (
-      current.input as {
-        prompt: string;
-      }
-    ).prompt,
+    (current.input as { prompt: string }).prompt,
     "An edited complete fictional default",
   );
   await assert.rejects(
@@ -337,11 +331,7 @@ async function _assertRetainedFilmSnapshots({
     /branches/,
   );
   assert.equal(
-    (
-      original.input as {
-        prompt: string;
-      }
-    ).prompt,
+    (original.input as { prompt: string }).prompt,
     "Where does the fictional sketch belong?",
   );
   assert.equal(

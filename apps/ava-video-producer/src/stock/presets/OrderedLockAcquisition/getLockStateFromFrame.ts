@@ -5,14 +5,44 @@ import type { Input } from "./OrderedLockAcquisition.schema";
 /** Frames a key takes to travel between its tray and an operation. */
 const KEY_TRAVEL_FRAMES = 4;
 /**
+ * Vertical position of a key rising from its tray toward its first operation,
+ * then toward its second operation.
+ */
+function _getKeyY({
+  firstTravel,
+  secondTravel,
+  firstY,
+  secondY,
+}: {
+  firstTravel: number;
+  secondTravel: number;
+  firstY: number;
+  secondY: number;
+}): number {
+  return (
+    Motion.mix({
+      t: firstTravel,
+      from: 100,
+      to: firstY,
+    }) +
+    secondTravel * (secondY - 100)
+  );
+}
+/**
  * Exclusive key positions and ownership derived from one authored turn order.
+ * Inputs describe one key's authored acquisition sequence.
  */
 export function getLockStateFromFrame({
   frame,
   input,
   resourceIndex,
   motion,
-}: Readonly<LockStateOptions>): LockState {
+}: Readonly<{
+  frame: number;
+  input: Input;
+  resourceIndex: number;
+  motion: VideoMotion;
+}>): LockState {
   const firstIndex = input.operations.findIndex(
     propEq("id", input.firstOperationId),
   );
@@ -42,23 +72,10 @@ export function getLockStateFromFrame({
         : "";
   return {
     x: 560 + resourceIndex * 260,
-    y:
-      Motion.mix({
-        t: firstTravel,
-        from: 100,
-        to: firstY,
-      }) +
-      secondTravel * (secondY - 100),
+    y: _getKeyY({ firstTravel, secondTravel, firstY, secondY }),
     owner,
   };
 }
 
-/** Inputs for one key's authored acquisition sequence. */
-type LockStateOptions = {
-  frame: number;
-  input: Input;
-  resourceIndex: number;
-  motion: VideoMotion;
-};
 /** A key's position and the operation that currently owns it. */
 type LockState = { x: number; y: number; owner: string };

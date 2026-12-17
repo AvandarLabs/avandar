@@ -17,13 +17,13 @@ const _ANSI_RESET = "\x1b[0m";
  * `.gen.sql`. Lists per-file counts so reviewers can see at a glance
  * how each Postgres migration was processed.
  *
- * @param args - Source Postgres filename + per-file partition counts.
+ * @param options - Source Postgres filename + per-file partition counts.
  * @returns A multi-line `--` comment block (no trailing newline).
  */
 export function buildHeader(
-  args: Readonly<{ sourceFile: string; partition: PartitionResult }>,
+  options: Readonly<{ sourceFile: string; partition: PartitionResult }>,
 ): string {
-  const { sourceFile, partition } = args;
+  const { sourceFile, partition } = options;
   return [
     `-- Generated from supabase/migrations/${sourceFile} by`,
     "-- apps/desktop/scripts/gen-sqlite-migrations/. Do not edit by hand",
@@ -77,17 +77,17 @@ export function printHandEditWarning(
  * `EXCLUDED_TABLES`). No hand-edit is required; the column itself is
  * preserved, only the FK is gone.
  *
- * @param args - Per-source dropped FK statements, plus the manifest
+ * @param options - Per-source dropped FK statements, plus the manifest
  *   snapshots used to classify each drop reason.
  */
 export function printDroppedFkInfo(
-  args: Readonly<{
+  options: Readonly<{
     items: readonly AnnotatedStatement[];
     syncable: readonly string[];
     excluded: readonly string[];
   }>,
 ): void {
-  const { items, syncable, excluded } = args;
+  const { items, syncable, excluded } = options;
   const syncableSet = new Set(syncable);
   const excludedSet = new Set(excluded);
   const header = `${_ANSI_BOLD}${_ANSI_CYAN}\u2139  ${items.length} FK constraint(s) were dropped because their target table is not part of the SQLite mirror${_ANSI_RESET}`;

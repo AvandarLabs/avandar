@@ -80,13 +80,17 @@ async function _clickKnownFeature(page: Page): Promise<void> {
   );
 }
 
-async function _assertMemberWithoutGisRoleCannotReachMap(options: {
+type AssertMemberWithoutGisRoleCannotReachMapOptions = {
   page: Page;
   workspaceSlug: string;
   secondaryEmail: string;
   secondaryPassword: string;
   mapId: string;
-}): Promise<void> {
+};
+
+async function _assertMemberWithoutGisRoleCannotReachMap(
+  options: AssertMemberWithoutGisRoleCannotReachMapOptions,
+): Promise<void> {
   const { page, workspaceSlug, secondaryEmail, secondaryPassword, mapId } =
     options;
   await signInWithEmailPassword(page, {

@@ -126,12 +126,16 @@ export type TextFieldSchema<
   };
 
   /**
-   * The number of milliseconds to debounce the field. This is useful to prevent
-   * excessive re-renders when the user is typing.
+   * How long to wait after the field's last change before calling `onChange`,
+   * in milliseconds. Set it when `onChange` is expensive, such as a request.
+   * The form itself holds each keystroke immediately.
    */
   debounceMs?: number;
 
-  /** The function to call when the field value changes. */
+  /**
+   * Called when the field's value changes, whether the user typed it or it
+   * was synced from another field.
+   */
   onChange?: (value: string) => void;
 
   /**
@@ -191,6 +195,48 @@ export type FormFieldSchema<
   | TextFieldSchema<FieldKey, FormValues & Record<FieldKey, string>>
   | SelectFieldSchema<FieldKey, SelectData<string>>
 >;
+
+/**
+ * The form operations that `AvaForm` hands to its inputs, in place of the
+ * whole `FormType`. An input can only name the fields in `FieldKey`, and can
+ * only write a `FieldValue`.
+ *
+ * `FieldValue` is `never` until a field's schema type says what the field
+ * holds, so a component can pass the form on, bind an input, or watch a field,
+ * but cannot write to it. Only `AvaTextFieldSync` writes, through a form that
+ * takes strings.
+ */
+export type AvaFieldsForm<
+  FieldKey extends string,
+  FieldValue extends ValidBaseValueType = never,
+> = {
+  /** The props that bind an input element to a field. */
+  getInputProps: (
+    fieldKey: FieldKey,
+  ) => ReturnType<FormType<AnyFormValues>["getInputProps"]>;
+
+  /** Whether the user has interacted with a field. */
+  isTouched: (fieldKey: FieldKey) => boolean;
+
+  /**
+   * Writes a field's value. `forceUpdate: false` re-renders only the inputs
+   * and components subscribed to the field.
+   */
+  setFieldValue: (
+    fieldKey: FieldKey,
+    value: FieldValue,
+    options?: { forceUpdate: boolean },
+  ) => void;
+
+  /** Runs a callback each time a field's value changes. This is a hook. */
+  useFieldWatch: (
+    fieldKey: FieldKey,
+    onFieldChange: (payload: {
+      value: ValidBaseValueType;
+      previousValue: ValidBaseValueType;
+    }) => void,
+  ) => void;
+};
 
 /** Public type for ava form ref. */
 export type AvaFormRef<FormValues extends AnyFormValues> = {

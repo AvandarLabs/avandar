@@ -84,10 +84,13 @@ type Props<TabId extends string> = {
   wrapPanels?: (panels: ReactNode) => ReactNode;
 } & Omit<MantineTabsProps, "variant" | "children" | "value" | "onChange">;
 
-function _buildTabPanelItems<TabId extends string>(
-  tabIds: readonly [TabId, ...TabId[]],
-  renderTabPanel: TabPanelRenderer<TabId>,
-): Array<{ tabId: TabId; content: ReactNode }> {
+function _buildTabPanelItems<TabId extends string>({
+  tabIds,
+  renderTabPanel,
+}: {
+  tabIds: readonly [TabId, ...TabId[]];
+  renderTabPanel: TabPanelRenderer<TabId>;
+}): Array<{ tabId: TabId; content: ReactNode }> {
   return tabIds.map((tabId) => {
     const content =
       typeof renderTabPanel === "function"
@@ -118,7 +121,7 @@ export function Tabs<TabId extends string>({
 }: Props<TabId>): JSX.Element {
   const tabState = useTabItemRefs(tabIds, value, onTabChange);
   // Evaluate panel renderers before headers and `wrapPanels` to preserve order.
-  const panelItems = _buildTabPanelItems(tabIds, renderTabPanel);
+  const panelItems = _buildTabPanelItems({ tabIds, renderTabPanel });
 
   return (
     <MantineTabs

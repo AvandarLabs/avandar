@@ -7,19 +7,13 @@ import { MovingContainer } from "./MovingContainer";
 import type { VideoMotion } from "../../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 import type { Props } from "./CustodyLaneShared.types";
 import type { ReactNode } from "react";
-/** Inputs for getContainerX. */
-type GetContainerXArguments = {
-  frame: number;
-  index: number;
-  motion: VideoMotion;
-};
 
 /** The container's position on its two legs between stops. */
 function _getContainerX({
   frame,
   index,
   motion,
-}: Readonly<GetContainerXArguments>): number {
+}: Readonly<{ frame: number; index: number; motion: VideoMotion }>): number {
   const first = motion.ramp(
     frame,
     36 + index * motion.scaleStagger(2),

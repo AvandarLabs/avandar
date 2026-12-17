@@ -25,17 +25,27 @@ const OPERATORS_BY_FACT_TYPE = {
   string: ["eq", "ne", "in"],
 } as const satisfies Readonly<Record<FactType, readonly WhenOperator[]>>;
 
-function _isValueOfFactType(value: unknown, factType: FactType): boolean {
+function _isValueOfFactType({
+  value,
+  factType,
+}: {
+  value: unknown;
+  factType: FactType;
+}): boolean {
   return typeof value === factType;
 }
 
-function _collectOperatorShapeIssues(options: {
+type OperatorIssueOptions = {
   factName: string;
   factType: FactType;
   operator: string;
   value: unknown;
   path: ReadonlyArray<string | number>;
-}): WhenConditionIssue[] {
+};
+
+function _collectOperatorShapeIssues(
+  options: OperatorIssueOptions,
+): WhenConditionIssue[] {
   const { factName, factType, operator, value, path } = options;
   const isList = Array.isArray(value);
   if (operator === "in" && (!isList || value.length === 0)) {
@@ -57,13 +67,9 @@ function _collectOperatorShapeIssues(options: {
   return [];
 }
 
-function _collectOperatorIssues(options: {
-  factName: string;
-  factType: FactType;
-  operator: string;
-  value: unknown;
-  path: ReadonlyArray<string | number>;
-}): WhenConditionIssue[] {
+function _collectOperatorIssues(
+  options: OperatorIssueOptions,
+): WhenConditionIssue[] {
   const { factName, factType, operator, value, path } = options;
   const allowed: readonly string[] = OPERATORS_BY_FACT_TYPE[factType];
   if (!allowed.includes(operator)) {
@@ -84,7 +90,7 @@ function _collectOperatorIssues(options: {
   }
   const values = Array.isArray(value) ? value : [value];
   const isValid = values.every((item: unknown) => {
-    return _isValueOfFactType(item, factType);
+    return _isValueOfFactType({ value: item, factType });
   });
   return isValid
     ? []

@@ -37,7 +37,13 @@ type Props = {
   placeTool?: PlaceToolController;
 };
 
-function _renderPanTool(props: Readonly<Props>, label: string): ReactNode {
+function _renderPanTool({
+  props,
+  label,
+}: {
+  props: Readonly<Props>;
+  label: string;
+}): ReactNode {
   return (
     <PanMapTool
       label={label}
@@ -66,7 +72,7 @@ export function MapToolClusterToolbar(props: Readonly<Props>): ReactNode {
       aria-label={i18n._(msg`Map tools`)}
       tabIndex={-1}
     >
-      {_renderPanTool(props, i18n._(msg`Pan and select`))}
+      {_renderPanTool({ props, label: i18n._(msg`Pan and select`) })}
       <span className={css.mapToolClusterSeparator} aria-hidden />
       <AreaMapTool {...modeProps} />
       <MeasureMapTool {...modeProps} />

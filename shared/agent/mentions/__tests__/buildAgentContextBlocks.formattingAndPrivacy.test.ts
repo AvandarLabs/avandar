@@ -19,7 +19,13 @@ import type { AgentGadgetContext } from "$/agent/mentions/AgentGadgetContext.ts"
 describe("buildAgentContextBlocks formatting and privacy", () => {
   it("redacts SQL that a cap leaves out but never sends it", () => {
     const redacted: string[] = [];
-    const dashboard = (name: string, sqlPrefix: string): AgentGadgetContext => {
+    const dashboard = ({
+      name,
+      sqlPrefix,
+    }: {
+      name: string;
+      sqlPrefix: string;
+    }): AgentGadgetContext => {
       return {
         kind: "dashboard",
         ref: { gadgetType: "dashboard", gadgetId: DASH_ID, subId: null },
@@ -30,7 +36,10 @@ describe("buildAgentContextBlocks formatting and privacy", () => {
       };
     };
     const blocks = buildAgentContextBlocks({
-      attached: [dashboard("A", "SELECT A"), dashboard("B", "SELECT B")],
+      attached: [
+        dashboard({ name: "A", sqlPrefix: "SELECT A" }),
+        dashboard({ name: "B", sqlPrefix: "SELECT B" }),
+      ],
       mentioned: Array.from({ length: 6 }, (_, index) => {
         return makeTileMention(
           `m${index}`,

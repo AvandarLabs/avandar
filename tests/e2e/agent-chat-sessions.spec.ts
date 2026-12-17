@@ -33,20 +33,32 @@ function _replyStream(): string {
 }
 
 /** The chat tabs inside the panel, excluding similarly named archive rows. */
-function _getChatTab(page: Page, name: string): Locator {
+function _getChatTab({ page, name }: { page: Page; name: string }): Locator {
   return page.getByRole("tablist").getByRole("tab", { name, exact: true });
 }
 
 /** Closes one named chat through the button beside its tab. */
-async function _closeChat(page: Page, name: string): Promise<void> {
-  await _getChatTab(page, name)
+async function _closeChat({
+  page,
+  name,
+}: {
+  page: Page;
+  name: string;
+}): Promise<void> {
+  await _getChatTab({ page, name })
     .locator("..")
     .getByRole("button", { name: "Close chat" })
     .click();
 }
 
 /** The closed-chat row containing the exact session title. */
-function _getClosedChatRow(page: Page, name: string): Locator {
+function _getClosedChatRow({
+  page,
+  name,
+}: {
+  page: Page;
+  name: string;
+}): Locator {
   return page.getByRole("menu").getByText(name, { exact: true }).locator("..");
 }
 
@@ -92,22 +104,22 @@ test.describe("agent chat sessions", () => {
     });
     await messageBox.fill("How many cases?");
     await messageBox.press("Enter");
-    await expect(_getChatTab(page, "Case counts")).toBeVisible();
+    await expect(_getChatTab({ page, name: "Case counts" })).toBeVisible();
     await expect(
       page.getByText("How many cases?", { exact: true }),
     ).toBeVisible();
 
     await getNewChatButton(page).click();
-    await expect(_getChatTab(page, "New chat")).toHaveAttribute(
+    await expect(_getChatTab({ page, name: "New chat" })).toHaveAttribute(
       "aria-selected",
       "true",
     );
-    await expect(_getChatTab(page, "Case counts")).toBeVisible();
+    await expect(_getChatTab({ page, name: "Case counts" })).toBeVisible();
     await expect(page.locator('[data-chat-layout="docked"]')).toBeVisible();
 
     await page.reload();
     await openAgentChat(page);
-    await expect(_getChatTab(page, "New chat")).toHaveAttribute(
+    await expect(_getChatTab({ page, name: "New chat" })).toHaveAttribute(
       "aria-selected",
       "true",
     );
@@ -115,18 +127,18 @@ test.describe("agent chat sessions", () => {
       page.getByText("How many cases?", { exact: true }),
     ).toHaveCount(0);
 
-    await _getChatTab(page, "Case counts").click();
+    await _getChatTab({ page, name: "Case counts" }).click();
     await expect(
       page.getByText("How many cases?", { exact: true }),
     ).toBeVisible();
 
-    await _closeChat(page, "Case counts");
-    await expect(_getChatTab(page, "Case counts")).toHaveCount(0);
+    await _closeChat({ page, name: "Case counts" });
+    await expect(_getChatTab({ page, name: "Case counts" })).toHaveCount(0);
     await page.getByRole("button", { name: "Closed chats" }).click();
-    await _getClosedChatRow(page, "Case counts")
+    await _getClosedChatRow({ page, name: "Case counts" })
       .getByRole("button", { name: "Reopen chat" })
       .click();
-    await expect(_getChatTab(page, "Case counts")).toHaveAttribute(
+    await expect(_getChatTab({ page, name: "Case counts" })).toHaveAttribute(
       "aria-selected",
       "true",
     );
@@ -134,20 +146,20 @@ test.describe("agent chat sessions", () => {
       page.getByText("How many cases?", { exact: true }),
     ).toBeVisible();
 
-    await _closeChat(page, "New chat");
+    await _closeChat({ page, name: "New chat" });
     await page.getByRole("button", { name: "Closed chats" }).click();
-    await _getClosedChatRow(page, "New chat")
+    await _getClosedChatRow({ page, name: "New chat" })
       .getByRole("button", { name: "Delete chat" })
       .click();
     await expect(page.getByText("New chat", { exact: true })).toHaveCount(0);
 
     await page.getByRole("link", { name: "Case Manager", exact: true }).click();
     await page.getByRole("button", { name: "New case type" }).first().click();
-    await expect(_getChatTab(page, "New case type")).toBeVisible();
-    await expect(_getChatTab(page, "Case counts")).toBeVisible();
+    await expect(_getChatTab({ page, name: "New case type" })).toBeVisible();
+    await expect(_getChatTab({ page, name: "Case counts" })).toBeVisible();
     await expect(page.locator('[data-chat-layout="composer"]')).toBeVisible();
 
-    await _getChatTab(page, "Case counts").click();
+    await _getChatTab({ page, name: "Case counts" }).click();
     await expect(page.locator('[data-chat-layout="composer"]')).toBeVisible();
 
     await page

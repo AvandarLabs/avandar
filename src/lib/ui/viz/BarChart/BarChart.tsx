@@ -33,10 +33,13 @@ const BAR_LAYOUT_TO_MANTINE: Record<
   percent: "percent",
 };
 
-function _getBarProps(
-  barSeries: readonly BarSeries[],
-  seriesName: string,
-): Partial<Omit<BarProps, "ref">> {
+function _getBarProps({
+  barSeries,
+  seriesName,
+}: {
+  barSeries: readonly BarSeries[];
+  seriesName: string;
+}): Partial<Omit<BarProps, "ref">> {
   const found = barSeries.find(propEq("key", seriesName));
   if (found === undefined) {
     return {};
@@ -109,7 +112,7 @@ export function BarChart(props: Props): JSX.Element {
         return { name: s.key, label: s.label, color: s.color };
       })}
       barProps={(s) => {
-        return _getBarProps(barSeries, s.name);
+        return _getBarProps({ barSeries, seriesName: s.name });
       }}
       barChartProps={{
         margin: chartMargin,

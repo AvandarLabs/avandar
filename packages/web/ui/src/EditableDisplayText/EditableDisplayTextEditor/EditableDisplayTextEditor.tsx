@@ -19,7 +19,7 @@ export function EditableDisplayTextEditor({
     <Box
       p="xs"
       bdrs="sm"
-      bd="1px dashed var(--mantine-color-neutral-4)"
+      bd="1px dashed var(--mantine-color-neutral-palette-4)"
       bg="neutral.0"
       w={shouldFillWidth ? "100%" : undefined}
       maw="100%"

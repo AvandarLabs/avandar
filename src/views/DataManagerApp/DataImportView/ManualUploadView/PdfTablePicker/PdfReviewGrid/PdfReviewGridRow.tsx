@@ -12,11 +12,15 @@ type Props = {
   onRowFocus: (rowIndex: number) => void;
 };
 
-function _findCellFlagDetail(
-  cellFlags: readonly PdfCellFlag[],
-  rowIndex: number,
-  columnIndex: number,
-): string | undefined {
+function _findCellFlagDetail({
+  cellFlags,
+  rowIndex,
+  columnIndex,
+}: {
+  cellFlags: readonly PdfCellFlag[];
+  rowIndex: number;
+  columnIndex: number;
+}): string | undefined {
   return cellFlags.find((flag) => {
     return flag.rowIndex === rowIndex && flag.columnIndex === columnIndex;
   })?.detail;
@@ -45,7 +49,11 @@ export function PdfReviewGridRow({
             columnIndex={columnIndex}
             columnHeader={header[columnIndex]}
             value={value}
-            flagDetail={_findCellFlagDetail(cellFlags, rowIndex, columnIndex)}
+            flagDetail={_findCellFlagDetail({
+              cellFlags,
+              rowIndex,
+              columnIndex,
+            })}
             onChange={(nextValue) => {
               onEditCell(rowIndex, columnIndex, nextValue);
             }}

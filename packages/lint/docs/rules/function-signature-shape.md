@@ -72,7 +72,7 @@ reads better for the function. A parameter typed with a named type, such as
 ## One-use options aliases
 
 Reported when a type alias the file does not export names an object type
-with one to three properties, has no type parameters, is not `Props`, and is
+with one to four properties, has no type parameters, is not `Props`, and is
 used exactly once, as the annotation of a function parameter, directly or in
 `Readonly`, `Partial` or `Required`.
 
@@ -85,7 +85,7 @@ export function save(options: SaveOptions): void {}
 export function save(options: { id: string; name: string }): void {}
 ```
 
-Four or more properties stay named: see
+Five or more properties stay named: see
 [name-large-inline-object-type](name-large-inline-object-type.md).
 
 ## Repair

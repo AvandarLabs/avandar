@@ -12,10 +12,6 @@ import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColum
 import type { ChatProposedCaseType } from "$/types/chat.types";
 import type { DateColumnOption } from "@/components/caseFields/makeDateColumnOptions/makeDateColumnOptions";
 
-type CardProps = {
-  draft: ChatProposedCaseType;
-};
-
 function _makeNamesById(
   records: ReadonlyArray<{ id: string; name: string }> | undefined,
 ): Record<string, string> {
@@ -93,7 +89,7 @@ function useDraftCatalog() {
  */
 export function CaseTypeDraftCardContainer({
   draft,
-}: Readonly<CardProps>): React.ReactNode {
+}: Readonly<{ draft: ChatProposedCaseType }>): React.ReactNode {
   const workspace = useCurrentWorkspace();
   const dispatch = ChatPanelStateManager.useDispatch();
   const catalog = useDraftCatalog();

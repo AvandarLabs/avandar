@@ -10,10 +10,13 @@ type Props = {
   linked: ApplyTargets["linked"];
 };
 
-function useDescription(
-  datasetName: string,
-  linked: ApplyTargets["linked"],
-): string {
+function useDescription({
+  datasetName,
+  linked,
+}: {
+  datasetName: string;
+  linked: ApplyTargets["linked"];
+}): string {
   const { t } = useLingui();
   if (linked.isAvailable) {
     return t`A new dataset that reads ${datasetName} and converts its values as it loads. Later edits to the dictionaries show up in it right away.`;
@@ -38,7 +41,7 @@ export function LinkedDatasetCard({
 }: Readonly<Props>): ReactNode {
   const titleId = useId();
   const descriptionId = useId();
-  const description = useDescription(datasetName, linked);
+  const description = useDescription({ datasetName, linked });
   return (
     <Radio.Card
       value="linked"

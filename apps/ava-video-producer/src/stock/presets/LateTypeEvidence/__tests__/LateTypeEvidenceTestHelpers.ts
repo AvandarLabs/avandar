@@ -241,8 +241,16 @@ function _getRectangleStrokeEdges(
   ];
 }
 
-/** Paint order and bounds used to verify opaque stroke backing. */
-type StrokeBackingOptions = {
+/**
+ * Checks that an opaque intervening rectangle shields the stroke overlap.
+ * Takes the paint order and the bounds used to verify opaque stroke backing.
+ */
+function _hasOpaqueStrokeBacking({
+  paint,
+  rectangle,
+  glyph,
+  edge,
+}: Readonly<{
   paint: ReadonlyArray<
     ReturnType<
       typeof SvgPaintAssertions.getVisiblePaintEnvelopesFromMarkup
@@ -259,15 +267,7 @@ type StrokeBackingOptions = {
     >[number]
   >;
   edge: Readonly<BracketStroke>;
-};
-
-/** Checks that an opaque intervening rectangle shields the stroke overlap. */
-function _hasOpaqueStrokeBacking({
-  paint,
-  rectangle,
-  glyph,
-  edge,
-}: Readonly<StrokeBackingOptions>): boolean {
+}>): boolean {
   return paint.some((backing) => {
     return (
       backing.kind === "rect" &&

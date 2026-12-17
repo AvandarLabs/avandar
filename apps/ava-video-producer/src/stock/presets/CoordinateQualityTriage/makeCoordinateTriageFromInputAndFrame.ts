@@ -4,20 +4,6 @@ import type { Input } from "./CoordinateQualityTriage.schema";
 /** Inputs for getReason. */
 type GetReasonArguments = Input["rows"][number];
 
-/** Inputs for getRepresentativeIndex. */
-type GetRepresentativeIndexArguments = {
-  input: Input;
-  row: Input["rows"][number];
-  index: number;
-};
-
-/** Inputs for makeCoordinateTriageFromInputAndFrame. */
-type MakeCoordinateTriageFromInputAndFrameArguments = {
-  input: Input;
-  frame: number;
-  motion: Pick<VideoMotion, "ramp" | "scale" | "travel">;
-};
-
 type Reason = "plotted" | "missing" | "nonNumeric" | "range";
 const TRIAGE_AT = 51;
 const TRIAGE_STEP = 3;
@@ -52,7 +38,11 @@ function _getRepresentativeIndex({
   input,
   row,
   index,
-}: Readonly<GetRepresentativeIndexArguments>): number {
+}: Readonly<{
+  input: Input;
+  row: Input["rows"][number];
+  index: number;
+}>): number {
   return _getReason(row) === "plotted"
     ? input.rows.findIndex((candidate) => {
         return (
@@ -114,7 +104,11 @@ export function makeCoordinateTriageFromInputAndFrame({
   input,
   frame,
   motion,
-}: Readonly<MakeCoordinateTriageFromInputAndFrameArguments>): {
+}: Readonly<{
+  input: Input;
+  frame: number;
+  motion: Pick<VideoMotion, "ramp" | "scale" | "travel">;
+}>): {
   rows: TriagedRow[];
   counts: Array<{
     reason: Reason;

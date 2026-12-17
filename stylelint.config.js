@@ -22,7 +22,7 @@ export default {
     ],
 
     // Allow Mantine CSS custom properties like
-    // var(--mantine-color-neutral-7)
+    // var(--mantine-color-neutral-palette-7)
     "custom-property-pattern": null,
 
     // CSS modules use camelCase class selectors by convention.

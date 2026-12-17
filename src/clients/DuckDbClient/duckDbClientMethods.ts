@@ -80,8 +80,11 @@ type LeasedTableLoadOptions = {
   datasetDuckDbLease?: DatasetDuckDbLease;
 };
 
-function _createLeasedLoader<Options extends LeasedTableLoadOptions, Result>(
-  getOperations: () => DuckDbClientOperations,
+function _createLeasedLoader<Options extends LeasedTableLoadOptions, Result>({
+  getOperations,
+  runLoad,
+}: {
+  getOperations: () => DuckDbClientOperations;
   runLoad: (
     options: Readonly<
       Options & {
@@ -89,8 +92,8 @@ function _createLeasedLoader<Options extends LeasedTableLoadOptions, Result>(
         datasetDuckDbLease: DatasetDuckDbLease;
       }
     >,
-  ) => Promise<Result>,
-): (options: Readonly<Options>) => Promise<Result> {
+  ) => Promise<Result>;
+}): (options: Readonly<Options>) => Promise<Result> {
   return async (options) => {
     return await _runWithDatasetLease({
       datasetId: options.tableName,
@@ -201,15 +204,18 @@ export function createDuckDbLoadMethods(
     sniffCsv: async (options) => {
       return await sniffCsvFile({ ...options, client: getOperations() });
     },
-    loadCsv: _createLeasedLoader<DuckDbLoadCsvOptions, DuckDbLoadCsvResult>(
+    loadCsv: _createLeasedLoader<DuckDbLoadCsvOptions, DuckDbLoadCsvResult>({
       getOperations,
-      loadCsvIntoDuckDb,
-    ),
-    loadXlsx: _createLeasedLoader<DuckDbLoadXlsxOptions, DuckDbLoadXlsxResult>(
+      runLoad: loadCsvIntoDuckDb,
+    }),
+    loadXlsx: _createLeasedLoader<DuckDbLoadXlsxOptions, DuckDbLoadXlsxResult>({
       getOperations,
-      loadXlsxIntoDuckDb,
-    ),
-    loadParquet: _createLeasedLoader(getOperations, loadParquetIntoDuckDb),
+      runLoad: loadXlsxIntoDuckDb,
+    }),
+    loadParquet: _createLeasedLoader({
+      getOperations,
+      runLoad: loadParquetIntoDuckDb,
+    }),
   };
 }
 

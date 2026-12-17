@@ -148,10 +148,13 @@ export function createAttributeDraftActions(
   };
 }
 
-function _toggleManualEntryAttribute(
-  draft: ChatProposedCaseType,
-  name: string,
-): ChatProposedCaseType {
+function _toggleManualEntryAttribute({
+  draft,
+  name,
+}: {
+  draft: ChatProposedCaseType;
+  name: string;
+}): ChatProposedCaseType {
   return {
     ...draft,
     manualEntryAttributes: draft.manualEntryAttributes.map((attribute) => {
@@ -169,7 +172,7 @@ export function createManualEntryDraftActions(
   return {
     toggleManualEntryAttribute: (name) => {
       setDraft((current) => {
-        return _toggleManualEntryAttribute(current, name);
+        return _toggleManualEntryAttribute({ draft: current, name });
       });
     },
     addManualEntryAttribute: (name) => {

@@ -44,41 +44,57 @@ type MapDraftController = Pick<
   "mapConfig" | "name" | "updateConfig" | "updateName"
 >;
 
-type DrainSaveQueueInput = {
+/** Saves the pending map, and reports whether the save went through. */
+async function _saveMapRevision({
+  avaMapId,
+  pendingState,
+  queue,
+  revisionAtStart,
+}: {
+  avaMapId: AvaMap.Id;
+  pendingState: PendingMapState;
+  queue: SaveQueueState;
+  revisionAtStart: number;
+}): Promise<boolean> {
+  try {
+    const savedMap = await AvaMapClient.saveMapConfig({
+      mapId: avaMapId,
+      name: pendingState.name,
+      mapConfig: pendingState.mapConfig,
+      expectedUpdatedAt: queue.updatedAt,
+    });
+    if (savedMap !== undefined) {
+      queue.updatedAt = savedMap.updatedAt;
+    }
+    AvaQueryClient.invalidateQueries({
+      queryKey: AvaMapClient.QueryKeys.getAll(),
+    });
+    queue.savedRevision = revisionAtStart;
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Drains all requested revisions without overlapping persistence calls. */
+async function _drainSaveQueue(options: {
   avaMapId: AvaMap.Id;
   pendingRef: RefObject<PendingMapState>;
   saveQueueRef: RefObject<SaveQueueState>;
   setSaveState: Dispatch<SetStateAction<MapSaveState>>;
-};
-
-/** Drains all requested revisions without overlapping persistence calls. */
-async function _drainSaveQueue(options: DrainSaveQueueInput): Promise<void> {
+}): Promise<void> {
   const queue = options.saveQueueRef.current;
   const revisionAtStart = queue.editCount;
   const pendingAtStart = options.pendingRef.current;
   if (queue.isMounted) {
     options.setSaveState("saving");
   }
-  const didSaveSucceed = await (async () => {
-    try {
-      const savedMap = await AvaMapClient.saveMapConfig({
-        mapId: options.avaMapId,
-        name: pendingAtStart.name,
-        mapConfig: pendingAtStart.mapConfig,
-        expectedUpdatedAt: queue.updatedAt,
-      });
-      if (savedMap !== undefined) {
-        queue.updatedAt = savedMap.updatedAt;
-      }
-      AvaQueryClient.invalidateQueries({
-        queryKey: AvaMapClient.QueryKeys.getAll(),
-      });
-      queue.savedRevision = revisionAtStart;
-      return true;
-    } catch {
-      return false;
-    }
-  })();
+  const didSaveSucceed = await _saveMapRevision({
+    avaMapId: options.avaMapId,
+    pendingState: pendingAtStart,
+    queue,
+    revisionAtStart,
+  });
   if (queue.requestedRevision > revisionAtStart) {
     await _drainSaveQueue(options);
     return;

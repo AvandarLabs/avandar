@@ -54,10 +54,13 @@ function _text(value: unknown): string | undefined {
   return text === "" ? undefined : text;
 }
 
-function _oneOf<Option extends string | number>(
-  options: readonly Option[],
-  value: unknown,
-): Option | undefined {
+function _oneOf<Option extends string | number>({
+  options,
+  value,
+}: {
+  options: readonly Option[];
+  value: unknown;
+}): Option | undefined {
   const candidate = typeof value === "string" ? value.trim() : value;
   return options.find((option) => {
     return option === candidate;
@@ -78,7 +81,10 @@ function _parseDataViz(fields: BlockFields): DashboardBlockParse {
   if (!prompt || !rawSql) {
     return _invalid("DataViz needs prompt and sql.");
   }
-  const vizType = _oneOf(DASHBOARD_VIZ_TYPES, fields.vizType);
+  const vizType = _oneOf({
+    options: DASHBOARD_VIZ_TYPES,
+    value: fields.vizType,
+  });
   if (!vizType) {
     return _invalid(
       `DataViz vizType must be one of: ${DASHBOARD_VIZ_TYPES.join(", ")}.`,
@@ -95,8 +101,8 @@ function _parseHeading(fields: BlockFields): DashboardBlockParse {
   if (!text) {
     return _invalid("HeadingBlock needs text.");
   }
-  const level = _oneOf(HEADING_LEVELS, fields.level);
-  const align = _oneOf(BLOCK_ALIGNS, fields.align);
+  const level = _oneOf({ options: HEADING_LEVELS, value: fields.level });
+  const align = _oneOf({ options: BLOCK_ALIGNS, value: fields.align });
   return _valid({
     kind: "HeadingBlock",
     text,
@@ -107,7 +113,7 @@ function _parseHeading(fields: BlockFields): DashboardBlockParse {
 
 function _parseParagraph(fields: BlockFields): DashboardBlockParse {
   const text = _text(fields.text);
-  const align = _oneOf(BLOCK_ALIGNS, fields.align);
+  const align = _oneOf({ options: BLOCK_ALIGNS, value: fields.align });
   return text
     ? _valid({ kind: "ParagraphBlock", text, ...(align ? { align } : {}) })
     : _invalid("ParagraphBlock needs text.");
@@ -127,7 +133,7 @@ function _parseCallout(fields: BlockFields): DashboardBlockParse {
   if (!title || !body) {
     return _invalid("CalloutBlock needs title and body.");
   }
-  const tone = _oneOf(CALLOUT_TONES, fields.tone);
+  const tone = _oneOf({ options: CALLOUT_TONES, value: fields.tone });
   return _valid({
     kind: "CalloutBlock",
     title,
@@ -146,7 +152,7 @@ function _parseList(fields: BlockFields): DashboardBlockParse {
   if (items.length === 0) {
     return _invalid("ListBlock needs at least one item.");
   }
-  const listType = _oneOf(LIST_TYPES, fields.listType);
+  const listType = _oneOf({ options: LIST_TYPES, value: fields.listType });
   return _valid({
     kind: "ListBlock",
     items,
@@ -167,7 +173,10 @@ function _parseTable(fields: BlockFields): DashboardBlockParse {
   if (!data) {
     return _invalid("TableBlock needs data.");
   }
-  const delimiter = _oneOf(TABLE_DELIMITERS, fields.delimiter);
+  const delimiter = _oneOf({
+    options: TABLE_DELIMITERS,
+    value: fields.delimiter,
+  });
   const hasHeader =
     typeof fields.hasHeader === "boolean" ? fields.hasHeader : undefined;
   return _valid({
@@ -221,7 +230,7 @@ export function parseDashboardBlockFields(raw: unknown): DashboardBlockParse {
     typeof fields.sql === "string" &&
     typeof fields.prompt === "string";
   const kind =
-    _oneOf(DASHBOARD_BLOCK_KINDS, fields.kind) ??
+    _oneOf({ options: DASHBOARD_BLOCK_KINDS, value: fields.kind }) ??
     (isUntypedChart ? "DataViz" : undefined);
   return kind
     ? PARSERS[kind](fields)

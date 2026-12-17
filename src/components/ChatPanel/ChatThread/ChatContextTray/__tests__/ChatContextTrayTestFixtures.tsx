@@ -184,6 +184,7 @@ export function renderTray(
 export async function openPicker(): Promise<HTMLElement> {
   fireEvent.click(screen.getByRole("button", { name: "Add context" }));
   return await screen.findByRole("textbox", {
+    hidden: true,
     name: "Search dashboards, datasets, maps...",
   });
 }

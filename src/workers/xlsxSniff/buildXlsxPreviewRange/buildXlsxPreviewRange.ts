@@ -1,14 +1,5 @@
 import * as XLSX from "xlsx";
 
-type XlsxPreviewRangeOptions = {
-  /** The worksheet's own `!ref` cell range, absent on an empty sheet. */
-  sheetRef: string | undefined;
-  /** Leading rows the import skips before the header row. */
-  rowsToSkip: number;
-  /** How many rows the preview reads, including the header row. */
-  maxRows: number;
-};
-
 /**
  * Builds the bounded A1 range the preview parse should read, or `undefined`
  * when the sheet has no rows left to read.
@@ -20,7 +11,14 @@ type XlsxPreviewRangeOptions = {
  * and the row cap are encoded here.
  */
 export function buildXlsxPreviewRange(
-  options: Readonly<XlsxPreviewRangeOptions>,
+  options: Readonly<{
+    /** The worksheet's own `!ref` cell range, absent on an empty sheet. */
+    sheetRef: string | undefined;
+    /** Leading rows the import skips before the header row. */
+    rowsToSkip: number;
+    /** How many rows the preview reads, including the header row. */
+    maxRows: number;
+  }>,
 ): string | undefined {
   if (!options.sheetRef) {
     return undefined;

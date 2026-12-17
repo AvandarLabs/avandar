@@ -19,11 +19,15 @@ export const KINGS_COLUMNS = ["CaseNo", "GENDER"];
 /** Queens columns available to compile crosswalk tests. */
 export const QUEENS_COLUMNS = ["case_id", "sex", "full_name"];
 
-function _dataset(
-  id: string,
-  name: string,
-  columnNames: readonly string[],
-): CrosswalkLayout.Dataset {
+function _dataset({
+  id,
+  name,
+  columnNames,
+}: {
+  id: string;
+  name: string;
+  columnNames: readonly string[];
+}): CrosswalkLayout.Dataset {
   return {
     id: id as Dataset.Id,
     name,
@@ -34,10 +38,26 @@ function _dataset(
 }
 
 const DATASETS = [
-  _dataset("dataset-k1", "Kings 2026-03", KINGS_COLUMNS),
-  _dataset("dataset-k2", "Kings 2026-04", KINGS_COLUMNS),
-  _dataset("dataset-q1", "Queens 2026-03", QUEENS_COLUMNS),
-  _dataset("dataset-b1", "Bronx 2026-03", ["CaseNo", "GENDER", "county"]),
+  _dataset({
+    id: "dataset-k1",
+    name: "Kings 2026-03",
+    columnNames: KINGS_COLUMNS,
+  }),
+  _dataset({
+    id: "dataset-k2",
+    name: "Kings 2026-04",
+    columnNames: KINGS_COLUMNS,
+  }),
+  _dataset({
+    id: "dataset-q1",
+    name: "Queens 2026-03",
+    columnNames: QUEENS_COLUMNS,
+  }),
+  _dataset({
+    id: "dataset-b1",
+    name: "Bronx 2026-03",
+    columnNames: ["CaseNo", "GENDER", "county"],
+  }),
 ];
 /** Datasets by ID available to compile crosswalk tests. */
 export const DATASETS_BY_ID = new Map(
@@ -46,7 +66,13 @@ export const DATASETS_BY_ID = new Map(
   }),
 );
 
-function _pair(code: string, label: string): DataDictionaryCodeList.Pair {
+function _pair({
+  code,
+  label,
+}: {
+  code: string;
+  label: string;
+}): DataDictionaryCodeList.Pair {
   return { code, label, acceptedSpellings: [], isMissing: false };
 }
 
@@ -57,7 +83,11 @@ export const SEX_129 = {
   /** Name used by the compile crosswalk test assertions. */
   name: "Sex (1/2/9)",
   /** Pairs used by the compile crosswalk test assertions. */
-  pairs: [_pair("1", "Male"), _pair("2", "Female"), _pair("9", "Unknown")],
+  pairs: [
+    _pair({ code: "1", label: "Male" }),
+    _pair({ code: "2", label: "Female" }),
+    _pair({ code: "9", label: "Unknown" }),
+  ],
 };
 /** Sex mfu available to compile crosswalk tests. */
 export const SEX_MFU = {
@@ -66,7 +96,11 @@ export const SEX_MFU = {
   /** Name used by the compile crosswalk test assertions. */
   name: "Sex (M/F/U)",
   /** Pairs used by the compile crosswalk test assertions. */
-  pairs: [_pair("M", "Male"), _pair("F", "Female"), _pair("U", "Unknown")],
+  pairs: [
+    _pair({ code: "M", label: "Male" }),
+    _pair({ code: "F", label: "Female" }),
+    _pair({ code: "U", label: "Unknown" }),
+  ],
 };
 /** Entry sex available to compile crosswalk tests. */
 export const ENTRY_SEX: DictionaryMatch.Entry = {

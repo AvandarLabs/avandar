@@ -47,19 +47,19 @@ function _isUsableHeaderList(headers: readonly string[]): boolean {
  * gives real types, verified now, and a CSV gets no columns, unverified, to
  * be filled in when the app verifies its types.
  *
- * @param args.resource - The resource.
- * @param args.readFileColumns - Reads the columns from the file.
- * @param args.metrics - Counts and times each footer read, as
+ * @param options.resource - The resource.
+ * @param options.readFileColumns - Reads the columns from the file.
+ * @param options.metrics - Counts and times each footer read, as
  *   `hdx.parquet_footer_reads` and `hdx.parquet_footer_read_ms`.
  * @returns The columns, or `undefined` when a Parquet file's columns cannot
  *   be read.
  */
-export async function readHdxResourceColumns(args: {
+export async function readHdxResourceColumns(options: {
   resource: Readonly<CkanResource>;
   readFileColumns: HdxFileColumnReader;
   metrics: EtlPipelineMetrics;
 }): Promise<HdxResourceColumns | undefined> {
-  const headers = args.resource.fileHeaders;
+  const headers = options.resource.fileHeaders;
   if (headers !== undefined && _isUsableHeaderList(headers)) {
     return {
       columns: headers.map((header) => {
@@ -72,16 +72,16 @@ export async function readHdxResourceColumns(args: {
       columnTypesVerifiedAt: undefined,
     };
   }
-  if (args.resource.format.toLowerCase() !== "parquet") {
+  if (options.resource.format.toLowerCase() !== "parquet") {
     // Reading a CSV here would mean downloading part of every such file on
     // every run, so its columns are filled in when its types are verified.
     return { columns: [], columnTypesVerifiedAt: undefined };
   }
-  args.metrics.increment("hdx.parquet_footer_reads");
-  const fileColumns = await args.metrics.time(
+  options.metrics.increment("hdx.parquet_footer_reads");
+  const fileColumns = await options.metrics.time(
     "hdx.parquet_footer_read_ms",
     () => {
-      return args.readFileColumns(args.resource);
+      return options.readFileColumns(options.resource);
     },
   );
   return fileColumns === undefined

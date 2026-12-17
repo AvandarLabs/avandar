@@ -57,10 +57,13 @@ export function canEditDashboard(dashboardId: string): Promise<boolean> {
 
 /** The dashboard's content with the block appended and bindings prepared. */
 async function _appendedConfig(
-  dashboard: Dashboard.T,
-  block: ChatGeneratedDashboardBlock,
-  workspaceId: Workspace.Id,
+  options: Readonly<{
+    dashboard: Dashboard.T;
+    block: ChatGeneratedDashboardBlock;
+    workspaceId: Workspace.Id;
+  }>,
 ): Promise<Dashboard.T["config"]> {
+  const { dashboard, block, workspaceId } = options;
   const data = upgradeAvaPageData(
     dashboard.config as unknown as AvaPageGenericData,
   );
@@ -90,11 +93,11 @@ async function _trySave(
   if (!dashboard) {
     return { kind: "unavailable" };
   }
-  const config = await _appendedConfig(
+  const config = await _appendedConfig({
     dashboard,
-    options.block,
-    options.workspaceId,
-  );
+    block: options.block,
+    workspaceId: options.workspaceId,
+  });
   const updated = await updateDashboardRowIfUnchanged({
     dbClient: AvaSupabase.db(),
     dashboard,

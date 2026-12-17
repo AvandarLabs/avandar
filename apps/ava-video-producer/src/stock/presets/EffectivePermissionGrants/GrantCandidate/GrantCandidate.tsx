@@ -6,13 +6,6 @@ import type { VideoMotion } from "../../../../videoTheme/makeVideoMotionFromToke
 import type { Input } from "../EffectivePermissionGrants.schema";
 import type { ReactNode } from "react";
 
-type GetGrantProgressOptions = {
-  frame: number;
-  index: number;
-  isExcluded: boolean;
-  motion: VideoMotion;
-};
-
 type Props = {
   input: Input;
   index: number;
@@ -32,7 +25,12 @@ function _getGrantProgress({
   index,
   isExcluded,
   motion,
-}: Readonly<GetGrantProgressOptions>) {
+}: Readonly<{
+  frame: number;
+  index: number;
+  isExcluded: boolean;
+  motion: VideoMotion;
+}>) {
   const stagger = index * motion.stagger.list;
   return {
     placement: Motion.ramp({

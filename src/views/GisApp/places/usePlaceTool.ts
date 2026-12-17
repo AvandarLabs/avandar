@@ -14,7 +14,10 @@ import type { PlaceToolController } from "@/views/GisApp/places/PlaceTool.types"
 import type { GisAppState } from "@/views/GisApp/useGisApp/useGisApp";
 import type { GeocodeBiasBox } from "@sbfn/geocode/GeocoderProvider.types";
 
-function _clamp(value: number, limit: number): number {
+function _clamp({
+  value,
+  limit,
+}: Readonly<{ value: number; limit: number }>): number {
   return Math.max(-limit, Math.min(limit, value));
 }
 
@@ -25,17 +28,20 @@ function _getBiasBox(app: GisAppState): GeocodeBiasBox | undefined {
     return undefined;
   }
   return {
-    west: _clamp(bounds.getWest(), 180),
-    south: _clamp(bounds.getSouth(), 90),
-    east: _clamp(bounds.getEast(), 180),
-    north: _clamp(bounds.getNorth(), 90),
+    west: _clamp({ value: bounds.getWest(), limit: 180 }),
+    south: _clamp({ value: bounds.getSouth(), limit: 90 }),
+    east: _clamp({ value: bounds.getEast(), limit: 180 }),
+    north: _clamp({ value: bounds.getNorth(), limit: 90 }),
   };
 }
 
-function _toDatasetOptions(
-  datasets: readonly Dataset.T[],
-  placesDatasetIds: ReadonlySet<Dataset.Id>,
-): Array<{ value: Dataset.Id; label: string }> {
+function _toDatasetOptions({
+  datasets,
+  placesDatasetIds,
+}: Readonly<{
+  datasets: readonly Dataset.T[];
+  placesDatasetIds: ReadonlySet<Dataset.Id>;
+}>): Array<{ value: Dataset.Id; label: string }> {
   return datasets
     .filter((dataset) => {
       return placesDatasetIds.has(dataset.id);
@@ -87,7 +93,7 @@ export function usePlaceTool(app: GisAppState): PlaceToolController {
     state: app.placeToolState,
     isArmed: app.mapToolMode.type === "place",
     targetDatasetId,
-    placesDatasetOptions: _toDatasetOptions(datasets, placesDatasetIds),
+    placesDatasetOptions: _toDatasetOptions({ datasets, placesDatasetIds }),
     getBiasBox: () => {
       return _getBiasBox(app);
     },

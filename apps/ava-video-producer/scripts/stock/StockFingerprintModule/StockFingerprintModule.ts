@@ -227,19 +227,18 @@ async function _getStockSourceHashFromRoot(root: string): Promise<string> {
   });
   return hash.digest("hex");
 }
-/** Inputs for createStockFingerprint. */
-type CreateStockFingerprintOptions = {
-  root: string;
-  request: unknown;
-  parameters?: unknown;
-  expectedSourceHash?: string;
-};
 
 /**
  * Hash canonical resolved content with ordered frame samples and source bytes.
+ * Inputs for createStockFingerprint.
  */
 async function _makeStockFingerprintFromRequest(
-  options: Readonly<CreateStockFingerprintOptions>,
+  options: Readonly<{
+    root: string;
+    request: unknown;
+    parameters?: unknown;
+    expectedSourceHash?: string;
+  }>,
 ): Promise<StockFingerprint> {
   const { root, request, parameters = _STOCK_SAMPLE_PARAMETERS } = options;
   const sourceHash = await _getStockSourceHashFromRoot(root);
@@ -320,6 +319,16 @@ async function _requireStockPreview(
   return directory;
 }
 
+type _StockFingerprintModuleShape = {
+  SAMPLE_PARAMETERS: StockSampleParameters;
+  getCanonicalValueFromValue: typeof _getCanonicalStockValueFromValue;
+  getSourceHashFromRoot: typeof _getStockSourceHashFromRoot;
+  fromRequest: typeof _makeStockFingerprintFromRequest;
+  verifySources: typeof _verifyStockSources;
+  getPreviewDirectoryFromOptions: typeof _getStockPreviewDirectoryFromOptions;
+  requirePreview: typeof _requireStockPreview;
+};
+
 /** Related stock fingerprint module operations. */
 export const StockFingerprintModule = {
   /**
@@ -347,12 +356,4 @@ export const StockFingerprintModule = {
   getPreviewDirectoryFromOptions: _getStockPreviewDirectoryFromOptions,
   /** Locate complete evidence only for the exact selected configuration. */
   requirePreview: _requireStockPreview,
-} satisfies {
-  SAMPLE_PARAMETERS: StockSampleParameters;
-  getCanonicalValueFromValue: typeof _getCanonicalStockValueFromValue;
-  getSourceHashFromRoot: typeof _getStockSourceHashFromRoot;
-  fromRequest: typeof _makeStockFingerprintFromRequest;
-  verifySources: typeof _verifyStockSources;
-  getPreviewDirectoryFromOptions: typeof _getStockPreviewDirectoryFromOptions;
-  requirePreview: typeof _requireStockPreview;
-};
+} satisfies _StockFingerprintModuleShape;

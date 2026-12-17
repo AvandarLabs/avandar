@@ -5,32 +5,32 @@ import type { OfflineChatSchema } from "$/types/offlineChat.types";
  * When the session schema cache is empty offline, still allow repair if the
  * user has a dataset open in Data Explorer.
  */
-export function ensureOfflineChatSchema(args: {
+export function ensureOfflineChatSchema(options: {
   schema: OfflineChatSchema;
   openDatasetId?: string;
 }): OfflineChatSchema {
-  const openDatasetId = args.openDatasetId?.trim();
+  const openDatasetId = options.openDatasetId?.trim();
   if (!openDatasetId) {
-    return args.schema;
+    return options.schema;
   }
 
-  const hasOpen = args.schema.datasets.some(propEq("id", openDatasetId));
+  const hasOpen = options.schema.datasets.some(propEq("id", openDatasetId));
   if (hasOpen) {
-    return args.schema;
+    return options.schema;
   }
 
-  const columns = args.schema.columns.filter(
+  const columns = options.schema.columns.filter(
     propEq("dataset_id", openDatasetId),
   );
 
   return {
     datasets: [
-      ...args.schema.datasets,
+      ...options.schema.datasets,
       { id: openDatasetId, name: openDatasetId },
     ],
     columns,
-    concepts: args.schema.concepts ?? [],
-    conceptAttributes: args.schema.conceptAttributes ?? [],
-    conceptStatuses: args.schema.conceptStatuses ?? [],
+    concepts: options.schema.concepts ?? [],
+    conceptAttributes: options.schema.conceptAttributes ?? [],
+    conceptStatuses: options.schema.conceptStatuses ?? [],
   };
 }

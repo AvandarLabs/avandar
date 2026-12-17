@@ -17,7 +17,10 @@ type Props = {
   onBack: () => void;
 };
 
-function _getManualBreaks(layer: MapLayer.T, color: MapLayer.Color): number[] {
+function _getManualBreaks({
+  layer,
+  color,
+}: Readonly<{ layer: MapLayer.T; color: MapLayer.Color }>): number[] {
   if (color.type === "graduated" && color.classification.method === "manual") {
     return [...color.classification.breaks];
   }
@@ -54,7 +57,7 @@ export function ClassificationEditor({
         <GraduatedControls
           layer={layer}
           color={color}
-          manualBreaks={_getManualBreaks(layer, color)}
+          manualBreaks={_getManualBreaks({ layer, color })}
           classifiedValueDomain={classifiedValueDomain}
           onLayerChange={onLayerChange}
         />

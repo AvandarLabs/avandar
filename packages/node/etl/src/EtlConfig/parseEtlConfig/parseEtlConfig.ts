@@ -18,20 +18,20 @@ const EtlConfigSchema = z
  * than silently loosening a rule. Per-pipeline overrides live in each
  * pipeline's own config, so a `pipelines` key is refused too.
  *
- * @param args.yamlText - The file's contents.
- * @param args.sourceName - Names the file in error messages.
+ * @param options.yamlText - The file's contents.
+ * @param options.sourceName - Names the file in error messages.
  * @returns The config.
  * @throws When the YAML does not parse or does not match the config's shape.
  */
-export function parseEtlConfig(args: {
+export function parseEtlConfig(options: {
   yamlText: string;
   sourceName: string;
 }): EtlConfig {
-  const rawConfig: unknown = parse(args.yamlText) ?? {};
+  const rawConfig: unknown = parse(options.yamlText) ?? {};
   const parsed = EtlConfigSchema.safeParse(rawConfig);
   if (!parsed.success) {
     throw new Error(
-      `${args.sourceName} is not a valid ETL config: ${z.prettifyError(parsed.error)}`,
+      `${options.sourceName} is not a valid ETL config: ${z.prettifyError(parsed.error)}`,
     );
   }
   return parsed.data;

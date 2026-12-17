@@ -319,9 +319,17 @@ export {
   _createRouteInputs,
 };
 export type { Bounds };
-/** Checks reader envelopes clear moving books and one another. */
+/**
+ * Checks reader envelopes clear moving books and one another. The scene holds
+ * the reader envelopes and the scene state used for collision assertions.
+ */
 function _assertReaderSceneClearance(
-  scene: Readonly<ReaderSceneClearanceOptions>,
+  scene: Readonly<{
+    input: Input;
+    frame: number;
+    markup: string;
+    bounds: Array<ReturnType<typeof _getReaderBounds>>;
+  }>,
 ): void {
   const { input, frame, markup, bounds } = scene;
 
@@ -357,13 +365,6 @@ function _assertReaderSceneClearance(
     });
   });
 }
-/** Reader envelopes and the scene state used for collision assertions. */
-type ReaderSceneClearanceOptions = {
-  input: Input;
-  frame: number;
-  markup: string;
-  bounds: Array<ReturnType<typeof _getReaderBounds>>;
-};
 /** Returns one dense route while retaining the supplied group order. */
 function _createGroupedReadingRoute({
   exact,

@@ -107,15 +107,17 @@ function _getInteractiveLayerIds(options: {
   return [MapLayerIds.toLayerId(layer.id)];
 }
 
-/** Selects direct spatial or snapshot GeoJSON, or cached row conversion. */
-function _getLayerGeometry(options: {
+type GetLayerGeometryOptions = {
   layer: MapLayer.T;
   binding: MapLayer.GeoBindingColumnNames | undefined;
   queryState: MapLayerQueryState | undefined;
   geometryCache: ReturnType<typeof createLayerGeometryCache>;
   isAggregated: boolean;
   jitterSalt: string;
-}): LayerGeometry {
+};
+
+/** Selects direct spatial or snapshot GeoJSON, or cached row conversion. */
+function _getLayerGeometry(options: GetLayerGeometryOptions): LayerGeometry {
   const data = options.queryState?.data;
   if (data?.type === "spatial" || data?.type === "snapshot") {
     return {
@@ -154,14 +156,16 @@ type MakeLayerRenderInput = Readonly<{
   jitterSalt: string;
 }>;
 
+type BuildRenderedViewStateOptions = {
+  layer: MapLayer.T;
+  geometry: LayerGeometry;
+  queryState: MapLayerQueryState | undefined;
+  aggregation: PointAggregation | undefined;
+  valueDomain: readonly [number, number] | undefined;
+};
+
 function _buildRenderedViewState(
-  options: Readonly<{
-    layer: MapLayer.T;
-    geometry: LayerGeometry;
-    queryState: MapLayerQueryState | undefined;
-    aggregation: PointAggregation | undefined;
-    valueDomain: readonly [number, number] | undefined;
-  }>,
+  options: Readonly<BuildRenderedViewStateOptions>,
 ): MapLayerViewState {
   const { layer, geometry, queryState, aggregation, valueDomain } = options;
   return {
@@ -178,11 +182,15 @@ function _buildRenderedViewState(
   };
 }
 
-function _hasDisputedDrawnFeature(
-  layer: MapLayer.T,
-  featureCollection: GeoJSON.FeatureCollection,
-  isRendered: boolean,
-): boolean {
+function _hasDisputedDrawnFeature({
+  layer,
+  featureCollection,
+  isRendered,
+}: {
+  layer: MapLayer.T;
+  featureCollection: GeoJSON.FeatureCollection;
+  isRendered: boolean;
+}): boolean {
   return (
     isRendered &&
     DisputedBoundary.hasDrawnDisputedFeature({
@@ -254,10 +262,10 @@ export function makeLayerRender(input: MakeLayerRenderInput): LayerRender {
     viewState,
     bounds: getBoundsFromFeatureCollection(geometry.featureCollection),
     legendUpdate,
-    hasDrawnDisputedFeature: _hasDisputedDrawnFeature(
+    hasDrawnDisputedFeature: _hasDisputedDrawnFeature({
       layer,
-      geometry.featureCollection,
+      featureCollection: geometry.featureCollection,
       isRendered,
-    ),
+    }),
   };
 }

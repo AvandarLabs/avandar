@@ -12,12 +12,6 @@ import { renderPreviewStills } from "./renderPreviewStills";
 import type { Storyboard } from "../../../src/storyboard/schema/schema";
 import type { VideoThemeSnapshot } from "../../../src/videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
 
-type PreviewParameters = {
-  plan: Storyboard;
-  filename: string;
-  workspace: string;
-  theme: VideoThemeSnapshot;
-};
 async function _writePreviewManifest({
   directory,
   fingerprint,
@@ -69,7 +63,12 @@ export async function preview({
   filename,
   workspace,
   theme,
-}: Readonly<PreviewParameters>): Promise<string> {
+}: Readonly<{
+  plan: Storyboard;
+  filename: string;
+  workspace: string;
+  theme: VideoThemeSnapshot;
+}>): Promise<string> {
   const fingerprint = await fingerprintThemedPlan({
     plan,
     filename,

@@ -23,11 +23,6 @@ type Props = {
   activeIndex: number;
 };
 
-type OccupiedAndUnknownOptions = {
-  desk: Readonly<Props>["desk"];
-  transition: Readonly<Props>["transition"];
-};
-
 type OccupiedAndUnknownResult = {
   occupied: number;
   unknown: number;
@@ -40,7 +35,10 @@ type OccupiedAndUnknownResult = {
 function _getClassroomDeskOccupiedAndUnknown({
   desk,
   transition,
-}: Readonly<OccupiedAndUnknownOptions>): OccupiedAndUnknownResult {
+}: Readonly<{
+  desk: Readonly<Props>["desk"];
+  transition: Readonly<Props>["transition"];
+}>): OccupiedAndUnknownResult {
   const occupied = Motion.mix({
     t: transition,
     from: Number(desk.previousState === "present"),

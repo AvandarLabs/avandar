@@ -29,19 +29,18 @@ type Props = GraphicProps & {
 /** Frames the token takes to return to the dock. */
 const RETURN_FRAMES = 28;
 
-type GetLeaseTokenStateOptions = {
-  frame: number;
-  accent: string;
-  input: Input;
-  motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>;
-};
 /** Samples the authored lease token state. */
 function _getLeaseTokenState({
   frame,
   accent,
   input,
   motion,
-}: Readonly<GetLeaseTokenStateOptions>): LeaseTokenState {
+}: Readonly<{
+  frame: number;
+  accent: string;
+  input: Input;
+  motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>;
+}>): LeaseTokenState {
   const holderIndex = input.participants.findIndex(
     propEq("id", input.holderId),
   );

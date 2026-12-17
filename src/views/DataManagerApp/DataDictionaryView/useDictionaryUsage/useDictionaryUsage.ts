@@ -76,10 +76,13 @@ type CrosswalkOutput = {
 
 const NO_COMPILED_CODE_LISTS: readonly Crosswalk.CompiledCodeList[] = [];
 
-function _getHowApplied(
-  dataset: Dataset.T,
-  bindings: readonly DictionaryBinding.T[],
-): DictionaryUsageHow {
+function _getHowApplied({
+  dataset,
+  bindings,
+}: Readonly<{
+  dataset: Dataset.T;
+  bindings: readonly DictionaryBinding.T[];
+}>): DictionaryUsageHow {
   const isConverted = bindings.some((binding) => {
     return binding.mode === "convert";
   });
@@ -127,7 +130,7 @@ function _toRow(
     entryCount: new Set(bindings.map(prop("entryId"))).size,
     howApplied: crosswalkOutput
       ? "crosswalk"
-      : _getHowApplied(dataset, bindings),
+      : _getHowApplied({ dataset, bindings }),
     appliedVersion,
     isBehind: crosswalkOutput
       ? crosswalkOutput.isStale
@@ -136,10 +139,13 @@ function _toRow(
   };
 }
 
-function _toCrosswalkOutputs(
-  crosswalks: readonly Crosswalk.T[],
-  codeLists: readonly DataDictionaryCodeList.T[] | undefined,
-): Map<string, CrosswalkOutput> {
+function _toCrosswalkOutputs({
+  crosswalks,
+  codeLists,
+}: Readonly<{
+  crosswalks: readonly Crosswalk.T[];
+  codeLists: readonly DataDictionaryCodeList.T[] | undefined;
+}>): Map<string, CrosswalkOutput> {
   return new Map(
     crosswalks.flatMap((crosswalk) => {
       if (crosswalk.outputDatasetId === undefined) {
@@ -188,10 +194,10 @@ function useCrosswalkOutputs(datasetIds: readonly Dataset.Id[]): {
       useQueryOptions: { enabled: codeListIds.length > 0 },
     });
   const byDatasetId = useMemo(() => {
-    return _toCrosswalkOutputs(
-      hasDatasets ? (crosswalks ?? []) : [],
+    return _toCrosswalkOutputs({
+      crosswalks: hasDatasets ? (crosswalks ?? []) : [],
       codeLists,
-    );
+    });
   }, [hasDatasets, crosswalks, codeLists]);
   return {
     byDatasetId,

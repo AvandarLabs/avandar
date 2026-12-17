@@ -46,11 +46,15 @@ function _toNameAndTypeProfiles(
   });
 }
 
-function _toCandidate(
-  target: Readonly<CrosswalkMatchTarget>,
-  source: Readonly<ColumnProfile.T>,
-  indexes: { targetIndex: number; sourceIndex: number },
-): Candidate | undefined {
+function _toCandidate({
+  target,
+  source,
+  indexes,
+}: {
+  target: Readonly<CrosswalkMatchTarget>;
+  source: Readonly<ColumnProfile.T>;
+  indexes: { targetIndex: number; sourceIndex: number };
+}): Candidate | undefined {
   const matchScore = ColumnProfile.getMatchScore(target.profile, source);
   if (matchScore.band === "none") {
     return undefined;
@@ -77,9 +81,10 @@ function _matchLayoutColumns(
   const candidates = options.targets
     .flatMap((target, targetIndex) => {
       return options.sources.flatMap((source, sourceIndex) => {
-        const candidate = _toCandidate(target, source, {
-          targetIndex,
-          sourceIndex,
+        const candidate = _toCandidate({
+          target,
+          source,
+          indexes: { targetIndex, sourceIndex },
         });
         return candidate ? [candidate] : [];
       });
@@ -111,29 +116,38 @@ function _matchLayoutColumns(
     );
 }
 
-function _findColumnName(
-  name: string,
-  columnNames: readonly string[],
-): string | undefined {
+function _findColumnName({
+  name,
+  columnNames,
+}: {
+  name: string;
+  columnNames: readonly string[];
+}): string | undefined {
   const key = name.toLowerCase();
   return columnNames.find((columnName) => {
     return columnName.toLowerCase() === key;
   });
 }
 
-function _carryOverFill(
-  fill: CrosswalkMapping.Fill,
-  columnNames: readonly string[],
-): CrosswalkMapping.Fill | undefined {
+function _carryOverFill({
+  fill,
+  columnNames,
+}: {
+  fill: CrosswalkMapping.Fill;
+  columnNames: readonly string[];
+}): CrosswalkMapping.Fill | undefined {
   if (fill.kind === "column") {
-    const sourceColumn = _findColumnName(fill.sourceColumn, columnNames);
+    const sourceColumn = _findColumnName({
+      name: fill.sourceColumn,
+      columnNames,
+    });
     return sourceColumn === undefined ? undefined : { ...fill, sourceColumn };
   }
   if (fill.kind === "expression") {
     const hasEveryColumn = CrosswalkMapping.getCombineColumnNames(
       fill.sql,
     ).every((name) => {
-      return _findColumnName(name, columnNames) !== undefined;
+      return _findColumnName({ name, columnNames }) !== undefined;
     });
     return hasEveryColumn ? fill : undefined;
   }
@@ -147,7 +161,10 @@ function _carryOverFills(
   }>,
 ): CarriedFill[] {
   return options.fills.flatMap((item) => {
-    const fill = _carryOverFill(item.fill, options.columnNames);
+    const fill = _carryOverFill({
+      fill: item.fill,
+      columnNames: options.columnNames,
+    });
     return fill === undefined ? [] : [{ columnId: item.columnId, fill }];
   });
 }
@@ -194,10 +211,13 @@ function _getDigitLength(
     : undefined;
 }
 
-function _needsPadding(
-  source: Readonly<ColumnProfile.T>,
-  length: number,
-): boolean {
+function _needsPadding({
+  source,
+  length,
+}: {
+  source: Readonly<ColumnProfile.T>;
+  length: number;
+}): boolean {
   const values = (source.values ?? []).map((item) => {
     return item.value.trim();
   });
@@ -234,7 +254,8 @@ function _suggestConvert(
     return { kind: "parse_date", format: options.dateFormat };
   }
   const length = _getDigitLength(options.target);
-  return length !== undefined && _needsPadding(options.source, length)
+  return length !== undefined &&
+    _needsPadding({ source: options.source, length })
     ? { kind: "pad_text", length }
     : undefined;
 }

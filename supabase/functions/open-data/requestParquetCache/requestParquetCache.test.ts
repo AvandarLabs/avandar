@@ -279,10 +279,13 @@ describe("requestParquetCache's throttled freshness checks", () => {
   });
 
   /** A copy whose source was last checked at `checkedAt`, reading `token`. */
-  function _checkedCopy(
-    checkedAt: string,
-    token: string,
-  ): ParquetCacheListingState {
+  function _checkedCopy({
+    checkedAt,
+    token,
+  }: {
+    checkedAt: string;
+    token: string;
+  }): ParquetCacheListingState {
     return {
       ...READY,
       parquetCacheCheckedAt: checkedAt,
@@ -295,7 +298,10 @@ describe("requestParquetCache's throttled freshness checks", () => {
 
     await expect(
       requestParquetCache({
-        listing: _checkedCopy("2026-11-09T11:50:00.000Z", "v1"),
+        listing: _checkedCopy({
+          checkedAt: "2026-11-09T11:50:00.000Z",
+          token: "v1",
+        }),
         deps,
       }),
     ).resolves.toEqual({ ...READY_ANSWER, isStale: false });
@@ -309,7 +315,10 @@ describe("requestParquetCache's throttled freshness checks", () => {
 
     await expect(
       requestParquetCache({
-        listing: _checkedCopy("2026-11-09T11:50:00.000Z", "v2"),
+        listing: _checkedCopy({
+          checkedAt: "2026-11-09T11:50:00.000Z",
+          token: "v2",
+        }),
         deps,
       }),
     ).resolves.toEqual({ ...READY_ANSWER, isStale: true });
