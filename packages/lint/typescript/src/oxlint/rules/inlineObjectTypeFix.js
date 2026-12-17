@@ -84,10 +84,10 @@ function _buildTypeParameterList({ sourceCode, typeParameters }) {
 }
 
 /**
- * Builds the text to insert before `anchor`. On a line of its own the alias
- * takes the anchor's indentation and a blank line separates them.
+ * Builds the text to insert before `anchor`. On a line of their own the
+ * aliases take the anchor's indentation, and blank lines separate them.
  */
-function _buildInsertion({ sourceCode, anchor, declaration, indent }) {
+function _buildInsertion({ sourceCode, anchor, declarations, indent }) {
   const text = sourceCode.text;
   const isLineStart = /^[ \t]*$/.test(
     text.slice(
@@ -96,9 +96,8 @@ function _buildInsertion({ sourceCode, anchor, declaration, indent }) {
     ),
   );
   const newline = LINE_BREAK.exec(text)?.[0] ?? "\n";
-  return isLineStart
-    ? `${declaration}${newline}${newline}${indent}`
-    : `${declaration} `;
+  const separator = isLineStart ? `${newline}${newline}${indent}` : " ";
+  return `${declarations.join(separator)}${separator}`;
 }
 
 /** Plans one literal's extraction, or returns `undefined` when unsafe. */
@@ -115,7 +114,7 @@ function _createPlan({ context, node }) {
     getInsertionAnchor({ sourceCode, statement: site.statement });
   if (
     !anchor ||
-    hasAmbiguousDirective({ sourceCode, node }) ||
+    hasAmbiguousDirective({ sourceCode, node, anchor }) ||
     _hasAliasCollision({ sourceCode, name: site.alias })
   ) {
     return undefined;
@@ -129,21 +128,38 @@ function _createPlan({ context, node }) {
     typeParameters,
   });
   const literal = _getReindentedText({ sourceCode, node, indent });
-  const declaration = `type ${site.alias}${declared} = ${literal};`;
+  return {
+    node,
+    anchor,
+    indent,
+    alias: site.alias,
+    declaration: `type ${site.alias}${declared} = ${literal};`,
+    replacement: `${site.alias}${passed}`,
+  };
+}
+
+/**
+ * Builds one edit for every plan that inserts at the same anchor. Oxlint
+ * skips an edit that overlaps one it has applied, so separate edits would
+ * take one `--fix` pass per alias.
+ */
+function _createGroupFix({ sourceCode, group }) {
+  const [{ anchor, indent }] = group;
   const insertion = _buildInsertion({
     sourceCode,
     anchor,
-    declaration,
+    declarations: group.map(({ declaration }) => {
+      return declaration;
+    }),
     indent,
   });
-  return {
-    alias: site.alias,
-    fix: (fixer) => {
-      return [
-        fixer.insertTextBefore(anchor, insertion),
-        fixer.replaceText(node, `${site.alias}${passed}`),
-      ];
-    },
+  return (fixer) => {
+    return [
+      fixer.insertTextBefore(anchor, insertion),
+      ...group.map(({ node, replacement }) => {
+        return fixer.replaceText(node, replacement);
+      }),
+    ];
   };
 }
 
@@ -151,26 +167,35 @@ function _createPlan({ context, node }) {
  * Builds the `--fix` edit for each reported literal that can be extracted
  * safely. An edit moves the literal into a type alias named by the
  * convention and puts the alias directly above the declaration, in the same
- * scope. When two literals would get the same alias name, neither gets an
- * edit, since telling them apart takes a naming choice. A literal without
- * an edit keeps only the diagnostic's guidance.
+ * scope. Literals whose aliases go above the same declaration share one
+ * edit, so each of their reports carries all of them. When two literals
+ * would get the same alias name, neither gets an edit, since telling them
+ * apart takes a naming choice. A literal without an edit keeps only the
+ * diagnostic's guidance.
  */
 export function getInlineObjectTypeFixes(context, nodes) {
-  const plans = nodes.map((node) => {
-    return { node, plan: _createPlan({ context, node }) };
-  });
-  const aliasCounts = plans.reduce((counts, { plan }) => {
-    return plan
-      ? counts.set(plan.alias, (counts.get(plan.alias) ?? 0) + 1)
-      : counts;
+  const plans = nodes
+    .map((node) => {
+      return _createPlan({ context, node });
+    })
+    .filter(Boolean);
+  const aliasCounts = plans.reduce((counts, { alias }) => {
+    return counts.set(alias, (counts.get(alias) ?? 0) + 1);
   }, new Map());
+  const groups = plans
+    .filter(({ alias }) => {
+      return aliasCounts.get(alias) === 1;
+    })
+    .reduce((byAnchor, plan) => {
+      const offset = plan.anchor.range[0];
+      return byAnchor.set(offset, [...(byAnchor.get(offset) ?? []), plan]);
+    }, new Map());
   return new Map(
-    plans
-      .filter(({ plan }) => {
-        return plan && aliasCounts.get(plan.alias) === 1;
-      })
-      .map(({ node, plan }) => {
-        return [node, plan.fix];
-      }),
+    [...groups.values()].flatMap((group) => {
+      const fix = _createGroupFix({ sourceCode: context.sourceCode, group });
+      return group.map(({ node }) => {
+        return [node, fix];
+      });
+    }),
   );
 }

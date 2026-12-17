@@ -3,6 +3,7 @@ const FUNCTION_TYPES = new Set([
   "TSDeclareFunction",
   "ArrowFunctionExpression",
   "FunctionExpression",
+  "TSEmptyBodyFunctionExpression",
 ]);
 const DECLARED_FUNCTION_TYPES = new Set([
   "FunctionDeclaration",
@@ -19,6 +20,18 @@ const MODULE_MARKERS = new Set([
   "ExportAllDeclaration",
   "TSExportAssignment",
   "TSImportEqualsDeclaration",
+]);
+const METHOD_TYPES = new Set([
+  "MethodDefinition",
+  "TSAbstractMethodDefinition",
+]);
+const FIELD_TYPES = new Set(["PropertyDefinition", "AccessorProperty"]);
+const KEY_NAME_TYPES = new Set(["Identifier", "PrivateIdentifier"]);
+const STATEMENT_LIST_TYPES = new Set([
+  "Program",
+  "BlockStatement",
+  "StaticBlock",
+  "TSModuleBlock",
 ]);
 const PARAMETER_TYPES = new Set(["Identifier", "ObjectPattern"]);
 const NULLISH_TYPES = new Set(["TSNullKeyword", "TSUndefinedKeyword"]);
@@ -85,6 +98,36 @@ function _getSignaturePosition({ annotation, wrapperNames }) {
     : undefined;
 }
 
+function _getMemberName(member) {
+  const key = member.key;
+  if (member.computed) {
+    return undefined;
+  }
+  if (KEY_NAME_TYPES.has(key.type)) {
+    return key.name;
+  }
+  return key.type === "Literal" && typeof key.value === "string"
+    ? key.value
+    : undefined;
+}
+
+/**
+ * Finds a method's name and the class or object literal holding it. A
+ * constructor or accessor has no name the convention can build on.
+ */
+function _getMemberBinding(functionNode) {
+  const member = functionNode.parent;
+  const isMember =
+    member.value === functionNode &&
+    ((METHOD_TYPES.has(member.type) && member.kind === "method") ||
+      FIELD_TYPES.has(member.type) ||
+      (member.type === "Property" && member.kind === "init"));
+  const name = isMember ? _getMemberName(member) : undefined;
+  const owner =
+    member.type === "Property" ? member.parent : member.parent.parent;
+  return name && { name, declaration: owner, isMember: true };
+}
+
 /** Finds the name callers use for a function and the node declaring it. */
 function _getFunctionBinding(functionNode) {
   if (DECLARED_FUNCTION_TYPES.has(functionNode.type)) {
@@ -97,23 +140,26 @@ function _getFunctionBinding(functionNode) {
     declarator.init === functionNode &&
     declarator.id.type === "Identifier"
     ? { name: declarator.id.name, declaration: declarator.parent }
-    : undefined;
+    : _getMemberBinding(functionNode);
 }
 
 /**
  * Builds the alias name the convention gives the literal: `Props` for a
- * component's props, otherwise `<Function>Options` or `<Function>Result`.
- * A leading `_` only marks a private helper, so the name drops it.
+ * component's props, otherwise `<Function>Options` or `<Function>Result`,
+ * where a method's name stands for the function's. A leading `_` only marks
+ * a private helper, so the name drops it.
  */
-function _buildAliasName({ context, name, position }) {
+function _buildAliasName({ context, name, position, isMember }) {
   const stem = name.replace(/^_+/, "");
   if (!/^[A-Za-z][A-Za-z0-9]*$/.test(stem)) {
     return undefined;
   }
-  // A PascalCase function in TSX is a component. Elsewhere its role, and so
-  // its alias name, cannot be told from syntax.
+  // A PascalCase function in TSX is a component. Elsewhere, and for a
+  // member, its role, and so its alias name, cannot be told from syntax.
   if (/^[A-Z]/.test(stem)) {
-    return /\.tsx$/.test(context.filename) && position.isFirstParameter
+    return !isMember &&
+      /\.tsx$/.test(context.filename) &&
+      position.isFirstParameter
       ? "Props"
       : undefined;
   }
@@ -123,14 +169,20 @@ function _buildAliasName({ context, name, position }) {
 
 function _getStatementList(statement) {
   const parent = statement.parent;
-  const list = parent?.type === "SwitchCase" ? parent.consequent : parent?.body;
-  return Array.isArray(list) && list.includes(statement) ? list : undefined;
+  const list =
+    parent?.type === "SwitchCase"
+      ? parent.consequent
+      : STATEMENT_LIST_TYPES.has(parent?.type)
+        ? parent.body
+        : undefined;
+  return list?.includes(statement) ? list : undefined;
 }
 
 /**
  * Returns the nearest statement, starting at `node`, that sits directly in a
  * statement list. A declaration in a `for` initializer gets its alias above
- * the loop, where scope analysis still checks every name the literal uses.
+ * the loop, and an object in a class field above the class, where scope
+ * analysis still checks every name the literal uses.
  */
 function _getListedStatement(node) {
   if (!node.parent) {
@@ -182,7 +234,8 @@ function _isPrivateToFile({ context, statement }) {
 
 /**
  * Finds where `--fix` can name a reported literal: the whole parameter or
- * return annotation of a named function, perhaps wrapped in `Readonly`,
+ * return annotation of a named function or of a class or object literal
+ * method, perhaps wrapped in `Readonly`,
  * `Partial`, `Required`, a result's `Promise`, or a union with `null` or
  * `undefined`. Returns the alias name and the statement the alias goes
  * above, or nothing when the convention gives no name for the position.
@@ -203,8 +256,7 @@ export function getInlineObjectTypeSite(context, node) {
   if (!alias) {
     return undefined;
   }
-  const declaration = binding.declaration;
-  const statement = _getListedStatement(declaration);
+  const statement = _getListedStatement(binding.declaration);
   const list = statement && _getStatementList(statement);
   const anchorStatement =
     list && _isPrivateToFile({ context, statement })

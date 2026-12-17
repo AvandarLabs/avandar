@@ -48,6 +48,8 @@ the current implementation cannot handle it, extend the implementation.
 
 Oxlint applies fixes in a single pass, skips a fix that overlaps one it has
 already applied, and does not re-lint the result. Reports it prints after
-`--fix` keep their lines from before that pass's edits. When two safe fixes
-must edit the same span, apply them over two `--fix` runs and say so in the
-rule page, rather than refusing both.
+`--fix` keep their lines from before that pass's edits. When several safe
+fixes must edit the same span, combine them into one edit that each affected
+report carries, so one `--fix` run applies them all, rather than refusing
+them or leaving them to later runs. Oxlint prints the reports whose copy it
+skipped once more, so say so in the rule page.

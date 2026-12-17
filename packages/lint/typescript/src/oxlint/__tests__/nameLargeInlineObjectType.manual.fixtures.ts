@@ -216,24 +216,6 @@ const UNNAMED_SITE_FIXTURES: readonly RuleFixture[] = [
     at: [2, 4],
   }),
   _createManualFixture({
-    path: "src/objectMethod.ts",
-    lines: [
-      "export const api = {",
-      `  save(options: ${FIVE_PROPERTY_TYPE}): void {},`,
-      "};",
-    ],
-    at: [2],
-  }),
-  _createManualFixture({
-    path: "src/classMethod.ts",
-    lines: [
-      "export class Uploader {",
-      `  send(options: ${FIVE_PROPERTY_TYPE}): void {}`,
-      "}",
-    ],
-    at: [2],
-  }),
-  _createManualFixture({
     path: "src/assertions.ts",
     lines: [
       "declare const input: unknown;",

@@ -17,20 +17,23 @@ object. See packages/lint/docs/rules/name-large-inline-object-type.md.
 ## What `--fix` extracts
 
 When the literal is a whole parameter annotation or the return type of a
-named function, Oxlint moves it into a type alias directly above the
-function's declaration, in the same scope, and names it by the convention:
+named function or method, Oxlint moves it into a type alias directly above
+the declaration, in the same scope, and names it by the convention:
 
 | Position of the literal | Alias |
 | --- | --- |
 | First parameter of a component: a PascalCase function in a `.tsx` file | `Props` |
-| A parameter of any other function | `<Function>Options` |
+| A parameter of any other function or method | `<Function>Options` |
 | A return type | `<Function>Result` |
 
 A named function is a function declaration, including a nested one, an
 exported or default-exported one with a name, and an overload signature, or
 an arrow function or function expression assigned directly to a variable.
-`<Function>` is that name with its first letter capitalized and a leading
-`_` dropped, so `_save` gets `SaveOptions`.
+A method is a class method, including a private, static or abstract one, a
+class field holding a function, or an object literal's method or property
+holding a function, under a plain or quoted name. `<Function>` is the
+function's or method's name with its first letter capitalized and a leading
+`_` dropped, so `_save` and `#save` get `SaveOptions`.
 
 Before `oxlint --fix`:
 
@@ -68,11 +71,11 @@ a parameter with a default value are extracted the same way.
 
 ### Type parameters
 
-A type parameter of the function that the literal uses becomes a type
-parameter of the alias, and the signature passes it. So does any type
-parameter that another one's constraint needs. Each keeps its name and
-constraint. `const` and defaults are dropped: a type alias cannot take
-`const`, and the signature always passes every argument.
+A type parameter of the function, or of a method's class, that the literal
+uses becomes a type parameter of the alias, and the signature passes it. So
+does any type parameter that another one's constraint needs. Each keeps its
+name and constraint. `const` and defaults are dropped: a type alias cannot
+take `const`, and the signature always passes every argument.
 
 ```ts
 // Before
@@ -99,10 +102,11 @@ export function pick<T, K extends keyof T>(options: PickOptions<T, K>): void {}
 ### What moves with the literal
 
 Any type may appear in the literal: imported and local types, globals,
-`typeof` a value declared outside the function, function types, including
-ones with a `this` parameter, methods, nested literals, and conditional
-types whose `infer` bindings are declared and used inside the literal. Scope analysis checks that every name in the
-literal means the same thing above the declaration. Comments inside the
+`typeof` a value declared outside the function, a method's own class,
+function types, including ones with a `this` parameter, methods, nested
+literals, and conditional types whose `infer` bindings are declared and used
+inside the literal. Scope analysis checks that every name in the literal
+means the same thing above the declaration. Comments inside the
 literal move with it, and its lines are reindented to the alias's
 indentation unless a multiline string or template would change.
 
@@ -114,12 +118,15 @@ file pragma or a region directive such as `/* oxlint-disable */` stays above
 the alias. Overload signatures stay together, with the alias above the first.
 A nested function's alias goes in the enclosing block, so it stays private
 to that block. A function in a `for` initializer gets its alias above the
-loop, unless the literal uses a name the loop declares.
+loop, unless the literal uses a name the loop declares. A method's alias
+goes above the statement holding its class or object literal, such as
+`export class Store` or `export const api = { … }`.
 
-When one function has both a large parameter and a large return type, both
-aliases go above the same declaration. Oxlint applies one edit per spot in a
-pass, so the first `--fix` extracts `<Function>Options` and the next
-extracts `<Function>Result`.
+Aliases bound for the same spot, such as those of several methods of one
+class, or of one function's parameter and return type, go in one edit in
+source order, so one `--fix` extracts them all. Each of those literals'
+reports carries that edit. Oxlint applies it once, skips the other copies as
+overlapping, and prints their reports again. A fresh run shows them fixed.
 
 ## What stays manual, and why
 
@@ -135,16 +142,13 @@ choosing a name takes judgement:
 - an inline callback, or a function passed to a call such as
   `memo((props: { … }) => …)`, even when the call's result is assigned to a
   variable;
-- a method or function-valued property of a class or object. Above its owner
-  the method name alone no longer says whose options the alias holds, and
-  the convention does not choose between `<Method>Options` and
-  `<Owner><Method>Options`. A class is reported by
-  [class-declarations](class-declarations.md) anyway, and once it is
-  rewritten as functions, `--fix` extracts their literals;
+- a constructor, getter or setter, whose name says nothing about what the
+  type holds, and a member with a computed name such as `[key]`;
 - an anonymous default export, a component's other parameters or its return
   type, a PascalCase function outside a `.tsx` file, which may or may not be
-  a component, and a name that is neither camelCase nor PascalCase, such as
-  `save_person`;
+  a component, a PascalCase method, such as a component stored on an object,
+  whose props `Props` does not name, and a name that is neither camelCase
+  nor PascalCase, such as `save_person`;
 - a literal nested in another type: an array element, a property of a
   smaller literal, a union with types other than `null` and `undefined`, or
   a branch or `extends` clause of a conditional type, which includes a
@@ -154,7 +158,7 @@ choosing a name takes judgement:
 derived name is already declared or referenced anywhere in the file, or two
 literals would get the same name, picking another name is a choice.
 Examples are two large parameters of one function, `_save` beside `save`,
-and two components in one file, which
+a `save` method in two classes, and two components in one file, which
 [one-component-per-file](one-component-per-file.md) also reports.
 
 **It cannot move with the same meaning.** Moving the literal must not change
@@ -173,14 +177,19 @@ export function save<T>(id: string): {
 ```
 
 `T` can be passed to the alias, but `typeof id` cannot: `id` exists only
-inside the signature. Writing out the type `id` has is a design choice.
+inside the signature. Writing out the type `id` has is a design choice. A
+class expression's own name, as in `const Tree = class Node { … }`, exists
+only inside the class. A `this` type or `typeof this` refers to where the
+literal is written.
 
 **A directive's target would change.** A line directive such as
 `// @ts-expect-error` or `// oxlint-disable-next-line` that targets a line
 the literal shares with other code may mean either one, so moving the
-literal could orphan it. The same holds for a region directive inside the
-literal, and for a line directive at the end of the previous line that
-targets the declaration's first line, where the alias would go.
+literal could orphan it. A region directive inside the literal, or between
+the start of the declaration and the literal, such as one inside a class
+body, would cover different code once the literal moves. A line directive at
+the end of the previous line that targets the declaration's first line
+would target the alias instead.
 
 **The alias could leak into the global scope.** A top-level declaration in a
 script, a `.ts` or `.tsx` file with no `import` or `export`, is global. A

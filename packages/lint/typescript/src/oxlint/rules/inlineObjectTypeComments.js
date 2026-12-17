@@ -66,17 +66,19 @@ export function getInsertionAnchor({ sourceCode, statement }) {
 }
 
 /**
- * Tells whether moving `node` would change what a directive covers. A
- * directive outside `node` that targets one of its lines may mean `node` or
- * the code beside it. Inside `node`, a region directive would cover
- * different code after the move, and a line directive on its last line may
- * mean the code after it.
+ * Tells whether moving `node` up to `anchor` would change what a directive
+ * covers. A directive outside `node` that targets one of its lines may mean
+ * `node` or the code beside it. A region directive inside `node`, or between
+ * `anchor` and `node`, would cover different code after the move. Inside
+ * `node`, a line directive on its last line may mean the code after it.
  */
-export function hasAmbiguousDirective({ sourceCode, node }) {
+export function hasAmbiguousDirective({ sourceCode, node, anchor }) {
   return sourceCode.getAllComments().some((comment) => {
     const isInside =
       comment.range[0] >= node.range[0] && comment.range[1] <= node.range[1];
-    if (isInside && REGION_DIRECTIVE.test(comment.value)) {
+    const isPassed =
+      comment.range[0] >= anchor.range[0] && comment.range[1] <= node.range[0];
+    if ((isInside || isPassed) && REGION_DIRECTIVE.test(comment.value)) {
       return true;
     }
     const line = _getTargetLine(comment);

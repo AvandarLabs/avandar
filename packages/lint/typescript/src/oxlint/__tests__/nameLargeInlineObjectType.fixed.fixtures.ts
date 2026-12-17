@@ -80,8 +80,8 @@ const FUNCTION_FIXTURES: readonly InlineObjectFixture[] = [
     remainingReports: [],
   },
   {
-    // Both aliases go above the same declaration, so Oxlint applies one per
-    // pass and the second pass extracts the other.
+    // Both aliases go above the same declaration in one edit. Oxlint prints
+    // the report whose own copy of that edit it skipped as overlapping.
     path: "src/competing.ts",
     source: makeSourceFromLines([
       `export function save(options: ${FIVE_PROPERTY_TYPE}): ${FIVE_PROPERTY_TYPE} {`,
@@ -92,20 +92,13 @@ const FUNCTION_FIXTURES: readonly InlineObjectFixture[] = [
     fixedSource: makeSourceFromLines([
       `type SaveOptions = ${FIVE_PROPERTY_TYPE};`,
       "",
-      `export function save(options: SaveOptions): ${FIVE_PROPERTY_TYPE} {`,
-      "  return options;",
-      "}",
-    ]),
-    remainingReports: buildFivePropertyReports([1]),
-    secondPassSource: makeSourceFromLines([
-      `type SaveOptions = ${FIVE_PROPERTY_TYPE};`,
-      "",
       `type SaveResult = ${FIVE_PROPERTY_TYPE};`,
       "",
       "export function save(options: SaveOptions): SaveResult {",
       "  return options;",
       "}",
     ]),
+    remainingReports: buildFivePropertyReports([1]),
     secondPassReports: [],
   },
   {
