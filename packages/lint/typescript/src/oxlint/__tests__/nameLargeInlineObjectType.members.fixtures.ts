@@ -137,6 +137,45 @@ const CLASS_FIXTURES: readonly InlineObjectFixture[] = [
   },
 ];
 
+const CONSTRUCTOR_FIXTURES: readonly InlineObjectFixture[] = [
+  {
+    // A constructor's options are the class's options.
+    path: "src/constructorOptions.ts",
+    source: makeSourceFromLines([
+      "export class Store {",
+      `  constructor(options: ${FIVE_PROPERTY_TYPE}) {}`,
+      "}",
+    ]),
+    reports: buildFivePropertyReports([2]),
+    fixedSource: makeSourceFromLines([
+      `type StoreOptions = ${FIVE_PROPERTY_TYPE};`,
+      "",
+      "export class Store {",
+      "  constructor(options: StoreOptions) {}",
+      "}",
+    ]),
+    remainingReports: [],
+  },
+  {
+    // A class expression takes the name of the variable it is assigned to.
+    path: "src/constructorParameterProperty.ts",
+    source: makeSourceFromLines([
+      "export const Cache = class {",
+      `  constructor(private readonly options: ${FIVE_PROPERTY_TYPE}) {}`,
+      "};",
+    ]),
+    reports: buildFivePropertyReports([2]),
+    fixedSource: makeSourceFromLines([
+      `type CacheOptions = ${FIVE_PROPERTY_TYPE};`,
+      "",
+      "export const Cache = class {",
+      "  constructor(private readonly options: CacheOptions) {}",
+      "};",
+    ]),
+    remainingReports: [],
+  },
+];
+
 const OBJECT_FIXTURES: readonly InlineObjectFixture[] = [
   {
     path: "src/objectMethods.ts",
@@ -207,19 +246,27 @@ const OBJECT_FIXTURES: readonly InlineObjectFixture[] = [
 
 const MANUAL_MEMBER_FIXTURES: readonly InlineObjectFixture[] = [
   {
-    // The convention names a method's options and result. A constructor's
-    // or accessor's name says nothing about what its type holds.
-    path: "src/constructorAndAccessors.ts",
+    // An accessor's name says nothing about what its type holds.
+    path: "src/accessors.ts",
     source: makeSourceFromLines([
       "export class Account {",
-      `  constructor(options: ${FIVE_PROPERTY_TYPE}) {}`,
       `  get profile(): ${FIVE_PROPERTY_TYPE} {`,
       `    return ${VALUE};`,
       "  }",
       `  set profile(value: ${FIVE_PROPERTY_TYPE}) {}`,
       "}",
     ]),
-    reports: buildFivePropertyReports([2, 3, 6]),
+    reports: buildFivePropertyReports([2, 5]),
+  },
+  {
+    // An anonymous class gives its constructor's options no name.
+    path: "src/anonymousClassConstructor.ts",
+    source: makeSourceFromLines([
+      "export default class {",
+      `  constructor(options: ${FIVE_PROPERTY_TYPE}) {}`,
+      "}",
+    ]),
+    reports: buildFivePropertyReports([2]),
   },
   {
     path: "src/unnamedMembers.ts",
@@ -294,6 +341,7 @@ const MANUAL_MEMBER_FIXTURES: readonly InlineObjectFixture[] = [
 /** Fixtures for literals in class and object literal members. */
 export const INLINE_TYPE_MEMBER_FIXTURES: readonly InlineObjectFixture[] = [
   ...CLASS_FIXTURES,
+  ...CONSTRUCTOR_FIXTURES,
   ...OBJECT_FIXTURES,
   ...MANUAL_MEMBER_FIXTURES,
 ];

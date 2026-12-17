@@ -78,10 +78,14 @@ function _getSignaturePosition({ annotation, wrapperNames }) {
       ? { functionNode: owner, isResult: true }
       : undefined;
   }
-  const parameter =
+  const assigned =
     owner.parent?.type === "AssignmentPattern" && owner.parent.left === owner
       ? owner.parent
       : owner;
+  const parameter =
+    assigned.parent?.type === "TSParameterProperty"
+      ? assigned.parent
+      : assigned;
   const functionNode = parameter.parent;
   return PARAMETER_TYPES.has(owner.type) &&
     owner.name !== "this" &&
@@ -111,12 +115,30 @@ function _getMemberName(member) {
     : undefined;
 }
 
+function _getClassName(classNode) {
+  const declarator = classNode.parent;
+  if (classNode.id) {
+    return classNode.id.name;
+  }
+  return declarator.type === "VariableDeclarator" &&
+    declarator.init === classNode &&
+    declarator.id.type === "Identifier"
+    ? declarator.id.name
+    : undefined;
+}
+
 /**
  * Finds a method's name and the class or object literal holding it. A
- * constructor or accessor has no name the convention can build on.
+ * constructor's options take the class's name, from its declaration or the
+ * variable it is assigned to. An accessor has no name the convention can
+ * build on.
  */
 function _getMemberBinding(functionNode) {
   const member = functionNode.parent;
+  if (METHOD_TYPES.has(member.type) && member.kind === "constructor") {
+    const name = _getClassName(member.parent.parent);
+    return name && { name, declaration: member.parent.parent, isClass: true };
+  }
   const isMember =
     member.value === functionNode &&
     ((METHOD_TYPES.has(member.type) && member.kind === "method") ||
@@ -145,14 +167,18 @@ function _getFunctionBinding(functionNode) {
 
 /**
  * Builds the alias name the convention gives the literal: `Props` for a
- * component's props, otherwise `<Function>Options` or `<Function>Result`,
- * where a method's name stands for the function's. A leading `_` only marks
- * a private helper, so the name drops it.
+ * component's props, `<Class>Options` for a constructor's options, otherwise
+ * `<Function>Options` or `<Function>Result`, where a method's name stands
+ * for the function's. A leading `_` only marks a private helper, so the
+ * name drops it.
  */
-function _buildAliasName({ context, name, position, isMember }) {
+function _buildAliasName({ context, name, position, isMember, isClass }) {
   const stem = name.replace(/^_+/, "");
   if (!/^[A-Za-z][A-Za-z0-9]*$/.test(stem)) {
     return undefined;
+  }
+  if (isClass) {
+    return `${stem[0].toUpperCase()}${stem.slice(1)}Options`;
   }
   // A PascalCase function in TSX is a component. Elsewhere, and for a
   // member, its role, and so its alias name, cannot be told from syntax.

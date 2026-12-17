@@ -23,6 +23,7 @@ the declaration, in the same scope, and names it by the convention:
 | Position of the literal | Alias |
 | --- | --- |
 | First parameter of a component: a PascalCase function in a `.tsx` file | `Props` |
+| A parameter of a constructor | `<Class>Options` |
 | A parameter of any other function or method | `<Function>Options` |
 | A return type | `<Function>Result` |
 
@@ -33,7 +34,10 @@ A method is a class method, including a private, static or abstract one, a
 class field holding a function, or an object literal's method or property
 holding a function, under a plain or quoted name. `<Function>` is the
 function's or method's name with its first letter capitalized and a leading
-`_` dropped, so `_save` and `#save` get `SaveOptions`.
+`_` dropped, so `_save` and `#save` get `SaveOptions`. `<Class>` is the
+class's name, or for an anonymous class expression, the name of the variable
+it is assigned to. A constructor's parameter property, such as
+`private readonly options`, is extracted the same way.
 
 Before `oxlint --fix`:
 
@@ -147,8 +151,9 @@ choosing a name takes judgement:
 - an inline callback, or a function passed to a call such as
   `memo((props: { … }) => …)`, even when the call's result is assigned to a
   variable;
-- a constructor, getter or setter, whose name says nothing about what the
-  type holds, and a member with a computed name such as `[key]`;
+- a getter or setter, whose name says nothing about what the type holds, a
+  constructor of an anonymous class that no variable names, and a member
+  with a computed name such as `[key]`;
 - an anonymous default export, a component's other parameters or its return
   type, a PascalCase function outside a `.tsx` file, which may or may not be
   a component, a PascalCase method, such as a component stored on an object,
