@@ -78,6 +78,15 @@ function _getValueLabelsFromObservation({
   );
 }
 
+type _GetTileFromObservationArgs = {
+  observation: Input["observations"][number];
+  x: number;
+  selected: boolean;
+  accent: string;
+  tokens: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>;
+  scales: ReturnType<typeof GraphicThemeHooks.useGraphicShapeScales>;
+};
+
 /** The source tile retains its original selected outline and dimensions. */
 function _getTileFromObservation({
   observation,
@@ -86,14 +95,7 @@ function _getTileFromObservation({
   accent,
   tokens,
   scales,
-}: Readonly<{
-  observation: Input["observations"][number];
-  x: number;
-  selected: boolean;
-  accent: string;
-  tokens: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>;
-  scales: ReturnType<typeof GraphicThemeHooks.useGraphicShapeScales>;
-}>): ReactNode {
+}: Readonly<_GetTileFromObservationArgs>): ReactNode {
   return (
     <StockRect
       data-observation-tile={observation.id}

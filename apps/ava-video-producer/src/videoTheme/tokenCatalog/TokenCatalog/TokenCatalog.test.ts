@@ -99,7 +99,7 @@ test("semantic groups never share a name with a Mantine theme key", () => {
 });
 
 test("no catalog group can be mistaken for a token or a scale", () => {
-  const visit = (node: CatalogNode, path: string): void => {
+  const visit = ({ node, path }: { node: CatalogNode; path: string }): void => {
     if (
       TokenDefinitions.isTokenDefinition(node) ||
       TokenDefinitions.isTokenScale(node)
@@ -110,11 +110,11 @@ test("no catalog group can be mistaken for a token or a scale", () => {
     Object.entries(node).forEach(([key, child]) => {
       assert.ok(key !== "kind", `${path}.${key}`);
       assert.ok(key !== "scale" || keys.length > 1, `${path}.${key}`);
-      visit(child, `${path}.${key}`);
+      visit({ node: child, path: `${path}.${key}` });
     });
   };
-  visit(SEMANTIC_TOKENS, "semantic");
-  visit(COMPONENT_TOKENS, "components");
+  visit({ node: SEMANTIC_TOKENS, path: "semantic" });
+  visit({ node: COMPONENT_TOKENS, path: "components" });
 });
 
 test("a group may hold a token named scale beside other tokens", () => {

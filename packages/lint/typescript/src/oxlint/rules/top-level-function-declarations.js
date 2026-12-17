@@ -6,7 +6,7 @@ import {
   hasUnsafeFunctionContract,
 } from "./functionSafety.js";
 
-function _getReplacement(sourceCode, declaration) {
+function _getReplacement({ sourceCode, declaration }) {
   const binding = declaration.declarations[0];
   const node = binding.init;
   if (
@@ -79,7 +79,10 @@ export const topLevelFunctionDeclarations = {
         ) {
           return;
         }
-        const replacement = _getReplacement(context.sourceCode, node);
+        const replacement = _getReplacement({
+          sourceCode: context.sourceCode,
+          declaration: node,
+        });
         if (replacement) {
           context.report({
             node,

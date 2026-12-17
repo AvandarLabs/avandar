@@ -58,13 +58,16 @@ async function loadParquetFromDatasetBlobStore(
   );
 }
 
-function _toImportResult(
-  datasetId: string,
+function _toImportResult({
+  datasetId,
+  result,
+}: Readonly<{
+  datasetId: string;
   result: {
     numRows: number;
     columns: ReadonlyArray<{ column_name: string; column_type: unknown }>;
-  },
-): DatasetImportResult {
+  };
+}>): DatasetImportResult {
   return {
     datasetId,
     rowCount: result.numRows,
@@ -92,21 +95,21 @@ async function loadFromUpload(
       delimiter: options.delimiter,
       hasHeader: options.hasHeader,
     });
-    return _toImportResult(options.datasetId, result);
+    return _toImportResult({ datasetId: options.datasetId, result });
   }
   if (options.format === "xlsx") {
     const result = await LegacyDuckDbClient.loadXlsx({
       tableName,
       file: source.file,
     });
-    return _toImportResult(options.datasetId, result);
+    return _toImportResult({ datasetId: options.datasetId, result });
   }
   if (options.format === "parquet") {
     const result = await LegacyDuckDbClient.loadParquet({
       tableName,
       blob: source.file,
     });
-    return _toImportResult(options.datasetId, result);
+    return _toImportResult({ datasetId: options.datasetId, result });
   }
   // Exhaustiveness guard: the union is closed at the type level.
   const exhaustive: never = options.format;

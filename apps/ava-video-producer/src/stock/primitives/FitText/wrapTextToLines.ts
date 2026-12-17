@@ -21,12 +21,18 @@ const GRAPHEMES: Intl.Segmenter = new Intl.Segmenter("und", {
   granularity: "grapheme",
 });
 
+/** Inputs for wrapParagraph. */
 function _wrapParagraph({
   paragraph,
   width,
   fontSize,
   breakLongWords,
-}: WrapParagraphOptions): string[] {
+}: {
+  paragraph: string;
+  width: number;
+  fontSize: number;
+  breakLongWords: boolean;
+}): string[] {
   const lines: string[] = [];
   paragraph
     .trim()
@@ -111,12 +117,18 @@ function _getWidthFromGrapheme({
   );
 }
 
+/** Inputs for appendOversizedToken. */
 function _appendOversizedToken({
   lines,
   word,
   width,
   fontSize,
-}: AppendOversizedTokenOptions): void {
+}: {
+  lines: string[];
+  word: string;
+  width: number;
+  fontSize: number;
+}): void {
   Array.from(GRAPHEMES.segment(word)).forEach(({ segment }, index) => {
     if (_estimateWidth({ text: segment, fontSize }) > width) {
       throw new Error("A whole grapheme cannot fit within the declared width.");
@@ -170,20 +182,4 @@ export function wrapTextToLines({
   }
   return lines;
 }
-/** Inputs for wrapParagraph. */
-type WrapParagraphOptions = {
-  paragraph: string;
-  width: number;
-  fontSize: number;
-  breakLongWords: boolean;
-};
-
-/** Inputs for appendOversizedToken. */
-type AppendOversizedTokenOptions = {
-  lines: string[];
-  word: string;
-  width: number;
-  fontSize: number;
-};
-
 export type { TextBounds };

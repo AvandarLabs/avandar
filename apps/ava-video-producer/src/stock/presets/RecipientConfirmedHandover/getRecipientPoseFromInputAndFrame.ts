@@ -11,24 +11,6 @@ type GetRecipientPoseResult = {
   handY: number;
 };
 
-type SelectionsOptions = {
-  input: Readonly<{
-    input: Input;
-    frame: number;
-    motion: VideoMotion;
-  }>["input"];
-  frame: Readonly<{
-    input: Input;
-    frame: number;
-    motion: VideoMotion;
-  }>["frame"];
-  motion: Readonly<{
-    input: Input;
-    frame: number;
-    motion: VideoMotion;
-  }>["motion"];
-};
-
 type SelectionsResult = {
   selections: ReturnType<typeof _getSelections>;
   ordinal: number;
@@ -42,24 +24,6 @@ type SelectionsResult = {
   vertical: number;
 };
 
-type GetRecipientApproachPoseOptions = {
-  input: Readonly<{
-    input: Input;
-    frame: number;
-    motion: VideoMotion;
-  }>["input"];
-  frame: Readonly<{
-    input: Input;
-    frame: number;
-    motion: VideoMotion;
-  }>["frame"];
-  motion: Readonly<{
-    input: Input;
-    frame: number;
-    motion: VideoMotion;
-  }>["motion"];
-};
-
 type GetRecipientApproachPoseResult = {
   selections: SelectionsResult["selections"];
   ordinal: SelectionsResult["ordinal"];
@@ -69,24 +33,6 @@ type GetRecipientApproachPoseResult = {
   finalReach: number;
   x: number;
   y: number;
-};
-
-type PreviousOptions = {
-  input: Readonly<{
-    input: Input;
-    frame: number;
-    motion: VideoMotion;
-  }>["input"];
-  frame: Readonly<{
-    input: Input;
-    frame: number;
-    motion: VideoMotion;
-  }>["frame"];
-  motion: Readonly<{
-    input: Input;
-    frame: number;
-    motion: VideoMotion;
-  }>["motion"];
 };
 
 type PreviousResult = {
@@ -109,6 +55,36 @@ function _getSelections(input: Input) {
   });
 }
 
+/** Approach ramp timing for the selection at `ordinal`. */
+function _getApproachTiming({
+  frame,
+  ordinal,
+  motion,
+}: Readonly<{
+  frame: number;
+  ordinal: number;
+  motion: VideoMotion;
+}>): Readonly<{
+  start: number;
+  approach: number;
+  waypoint: number;
+  vertical: number;
+}> {
+  const start = 30 + ordinal * motion.scaleStagger(14);
+  const approach = motion.ramp(
+    frame,
+    start + (ordinal === 0 ? 0 : 1),
+    motion.scale(ordinal === 0 ? 4 : 3),
+    motion.entrance.easing,
+  );
+  return {
+    start,
+    approach,
+    waypoint: Math.min(1, approach * 3),
+    vertical: Math.max(0, Math.min(1, approach * 3 - 1)),
+  };
+}
+
 /**
  * Samples the recipient pose from input and frame selections state for the
  * current authored frame.
@@ -117,7 +93,11 @@ function _getRecipientPoseFromInputAndFrameSelectionsState({
   input,
   frame,
   motion,
-}: Readonly<SelectionsOptions>): SelectionsResult {
+}: Readonly<{
+  input: Input;
+  frame: number;
+  motion: VideoMotion;
+}>): SelectionsResult {
   const selections = _getSelections(input);
   const ordinal = Math.max(
     0,
@@ -138,15 +118,11 @@ function _getRecipientPoseFromInputAndFrameSelectionsState({
           ...selections[ordinal - 1],
           motion,
         });
-  const start = 30 + ordinal * motion.scaleStagger(14);
-  const approach = motion.ramp(
+  const { start, approach, waypoint, vertical } = _getApproachTiming({
     frame,
-    start + (ordinal === 0 ? 0 : 1),
-    motion.scale(ordinal === 0 ? 4 : 3),
-    motion.entrance.easing,
-  );
-  const waypoint = Math.min(1, approach * 3);
-  const vertical = Math.max(0, Math.min(1, approach * 3 - 1));
+    ordinal,
+    motion,
+  });
   return {
     selections,
     ordinal,
@@ -164,7 +140,11 @@ function _getRecipientApproachPose({
   input,
   frame,
   motion,
-}: Readonly<GetRecipientApproachPoseOptions>): GetRecipientApproachPoseResult {
+}: Readonly<{
+  input: Input;
+  frame: number;
+  motion: VideoMotion;
+}>): GetRecipientApproachPoseResult {
   const {
     selections,
     ordinal,
@@ -205,7 +185,11 @@ function _getRecipientPoseFromInputAndFramePreviousState({
   input,
   frame,
   motion,
-}: Readonly<PreviousOptions>): PreviousResult {
+}: Readonly<{
+  input: Input;
+  frame: number;
+  motion: VideoMotion;
+}>): PreviousResult {
   const { selections, ordinal, product, previous, start, finalReach, x, y } =
     _getRecipientApproachPose({
       input,

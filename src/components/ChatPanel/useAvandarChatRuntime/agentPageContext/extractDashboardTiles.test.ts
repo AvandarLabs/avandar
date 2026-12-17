@@ -6,7 +6,15 @@ import {
   extractSavedDashboardTiles,
 } from "./extractDashboardTiles";
 
-function _dataViz(prompt: string, rawSql: string, vizType = "bar"): unknown {
+function _dataViz({
+  prompt,
+  rawSql,
+  vizType = "bar",
+}: {
+  prompt: string;
+  rawSql: string;
+  vizType?: string;
+}): unknown {
   return {
     type: "DataViz",
     props: { id: prompt, vizType, nlQuery: { prompt, rawSql } },
@@ -17,11 +25,19 @@ describe("extractDashboardTiles", () => {
   it("lists charts in page order, including charts inside layout blocks", () => {
     const tiles = extractDashboardTiles({
       content: [
-        _dataViz("Cases by month", "SELECT 1"),
+        _dataViz({ prompt: "Cases by month", rawSql: "SELECT 1" }),
         { type: "HeadingBlock", props: { text: "Deaths" } },
         {
           type: "Columns",
-          props: { left: [_dataViz("Deaths by state", "SELECT 2", "line")] },
+          props: {
+            left: [
+              _dataViz({
+                prompt: "Deaths by state",
+                rawSql: "SELECT 2",
+                vizType: "line",
+              }),
+            ],
+          },
         },
       ],
     });
@@ -35,7 +51,10 @@ describe("extractDashboardTiles", () => {
   it("skips charts with no SQL and names untitled ones", () => {
     expect(
       extractDashboardTiles({
-        content: [_dataViz("", "SELECT 3"), _dataViz("Empty", "  ")],
+        content: [
+          _dataViz({ prompt: "", rawSql: "SELECT 3" }),
+          _dataViz({ prompt: "Empty", rawSql: "  " }),
+        ],
       }),
     ).toEqual([{ title: "Untitled chart", chartType: "bar", sql: "SELECT 3" }]);
   });
@@ -58,7 +77,14 @@ describe("extractDashboardTiles", () => {
                   r1c1: [
                     {
                       type: "Card",
-                      props: { body: [_dataViz("Deep chart", "SELECT 4")] },
+                      props: {
+                        body: [
+                          _dataViz({
+                            prompt: "Deep chart",
+                            rawSql: "SELECT 4",
+                          }),
+                        ],
+                      },
                     },
                   ],
                 },
@@ -76,8 +102,12 @@ describe("extractDashboardTiles", () => {
 
   it("reads charts stored in legacy zones", () => {
     const tiles = extractDashboardTiles({
-      content: [_dataViz("Top", "SELECT 1")],
-      zones: { "Columns-1:left": [_dataViz("In a zone", "SELECT 5", "pie")] },
+      content: [_dataViz({ prompt: "Top", rawSql: "SELECT 1" })],
+      zones: {
+        "Columns-1:left": [
+          _dataViz({ prompt: "In a zone", rawSql: "SELECT 5", vizType: "pie" }),
+        ],
+      },
     });
 
     expect(tiles).toEqual([
@@ -120,7 +150,7 @@ describe("extractDashboardTile", () => {
 describe("saved config helpers", () => {
   const config = {
     root: { props: { title: "Saved", schemaVersion: 5 } },
-    content: [_dataViz("Cases", "SELECT 1")],
+    content: [_dataViz({ prompt: "Cases", rawSql: "SELECT 1" })],
   };
 
   it("extractSavedDashboardTiles reads a saved config's charts", () => {

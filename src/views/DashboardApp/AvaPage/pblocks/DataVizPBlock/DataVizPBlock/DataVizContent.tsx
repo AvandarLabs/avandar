@@ -34,10 +34,13 @@ type Props = {
   queryErrorMessage: string | undefined;
 };
 
-function _buildEmptyMessage(
-  prompt: string,
-  rawSql: string,
-): ReactElement | undefined {
+function _buildEmptyMessage({
+  prompt,
+  rawSql,
+}: {
+  prompt: string;
+  rawSql: string;
+}): ReactElement | undefined {
   if (prompt.length === 0) {
     return (
       <Trans>
@@ -51,6 +54,23 @@ function _buildEmptyMessage(
   return undefined;
 }
 
+/** The card that explains why the block has no chart yet. */
+function _renderEmptyState({
+  tileId,
+  message,
+}: {
+  tileId: Props["tileId"];
+  message: ReactElement;
+}): ReactElement {
+  return (
+    <Paper withBorder p="md" data-tile-id={tileId}>
+      <Text c="dimmed" fz="sm">
+        {message}
+      </Text>
+    </Paper>
+  );
+}
+
 /**
  * The block's chart, or the reason there is nothing to chart yet.
  *
@@ -58,16 +78,13 @@ function _buildEmptyMessage(
  * copy, because the fix differs: write a prompt, or run what you wrote.
  */
 export function DataVizContent(props: Readonly<Props>): ReactElement {
-  const emptyMessage = _buildEmptyMessage(props.prompt, props.rawSql);
+  const emptyMessage = _buildEmptyMessage({
+    prompt: props.prompt,
+    rawSql: props.rawSql,
+  });
 
   if (emptyMessage !== undefined) {
-    return (
-      <Paper withBorder p="md" data-tile-id={props.tileId}>
-        <Text c="dimmed" fz="sm">
-          {emptyMessage}
-        </Text>
-      </Paper>
-    );
+    return _renderEmptyState({ tileId: props.tileId, message: emptyMessage });
   }
 
   return (

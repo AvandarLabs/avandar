@@ -1,12 +1,6 @@
 import { Motion } from "../../../motion";
 import type { VideoMotion } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 import type { Input } from "./InvalidTableQuarantine.schema";
-/** Inputs for getQuarantineStateFromFrame. */
-type GetQuarantineStateFromFrameArguments = {
-  frame: number;
-  input: Input;
-  motion: VideoMotion;
-};
 
 type QuarantineState = {
   isReplaced: boolean;
@@ -34,7 +28,11 @@ function _getCommittedRowsFromFrame({
   input,
   isReplaced,
   frame,
-}: Readonly<GetCommittedRowsFromFrameOptions>): Input["originalRows"] {
+}: Readonly<{
+  input: Input;
+  isReplaced: boolean;
+  frame: number;
+}>): Input["originalRows"] {
   return isReplaced
     ? input.reload.rows
     : input.originalRows.map((value, index) => {
@@ -46,18 +44,30 @@ function _getCommittedRowsFromFrame({
       });
 }
 
-/**
- * Committed replacement timing controls rows, readability and shutter state.
- */
-export function getQuarantineStateFromFrame({
+/** The replacement is sliding in, before it takes the table's place. */
+function _isReplacementIncoming({
+  input,
+  frame,
+}: {
+  input: Input;
+  frame: number;
+}): boolean {
+  return (
+    input.reload.performed && frame >= INCOMING_CUE && frame < REPLACED_CUE
+  );
+}
+
+/** Shutter height and readability as the table closes and reopens. */
+function _getShutterFromFrame({
   frame,
   input,
   motion,
-}: Readonly<GetQuarantineStateFromFrameArguments>): QuarantineState {
+}: {
+  frame: number;
+  input: Input;
+  motion: VideoMotion;
+}): { height: number; readable: boolean } {
   const travel = motion.travel.easing;
-  const isReplaced = input.reload.performed && frame >= REPLACED_CUE;
-  const rows = _getCommittedRowsFromFrame({ input, isReplaced, frame });
-  // The shutter is fully closed the frame before the attempt.
   const closing = Motion.ramp({
       frame,
       at: CLOSE_CUE,
@@ -72,6 +82,27 @@ export function getQuarantineStateFromFrame({
           easing: travel,
         })
       : 0;
+  return {
+    height: 300 * closing * (1 - opening),
+    readable: frame < CLOSE_CUE || opening === 1,
+  };
+}
+
+/**
+ * Committed replacement timing controls rows, readability and shutter state.
+ */
+export function getQuarantineStateFromFrame({
+  frame,
+  input,
+  motion,
+}: Readonly<{
+  frame: number;
+  input: Input;
+  motion: VideoMotion;
+}>): QuarantineState {
+  const travel = motion.travel.easing;
+  const isReplaced = input.reload.performed && frame >= REPLACED_CUE;
+  const rows = _getCommittedRowsFromFrame({ input, isReplaced, frame });
   // The replacement slides in until it takes the table's place.
   const arrival = Motion.ramp({
     frame,
@@ -79,10 +110,8 @@ export function getQuarantineStateFromFrame({
     dur: REPLACED_CUE - INCOMING_CUE,
     easing: travel,
   });
-  const height = 300 * closing * (1 - opening),
-    readable = frame < CLOSE_CUE || opening === 1;
-  const incoming =
-    input.reload.performed && frame >= INCOMING_CUE && frame < REPLACED_CUE;
+  const { height, readable } = _getShutterFromFrame({ frame, input, motion });
+  const incoming = _isReplacementIncoming({ input, frame });
   return {
     isReplaced,
     rows,
@@ -94,9 +123,3 @@ export function getQuarantineStateFromFrame({
     showAttempt: frame >= ATTEMPT_CUE && input.showAttempt,
   };
 }
-
-type GetCommittedRowsFromFrameOptions = {
-  input: Input;
-  isReplaced: boolean;
-  frame: number;
-};

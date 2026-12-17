@@ -36,13 +36,6 @@ export type ApplyChatTurnResponseOptions = {
   };
 };
 
-type AssistantThreadTextOptions = {
-  assistantText: string;
-  hasGeneratedSql: boolean;
-  sqlOutcome: AppliedSqlOutcome | undefined;
-  sqlOutcomeCopy: Readonly<Record<AppliedSqlOutcome, string>>;
-};
-
 function _stripSqlFences(text: string): string {
   return text.replace(/```(?:sql)?[\s\S]*?```/gi, "").trim();
 }
@@ -52,7 +45,12 @@ function _isSqlAnnouncement(text: string): boolean {
 }
 
 function _buildAssistantThreadText(
-  options: Readonly<AssistantThreadTextOptions>,
+  options: Readonly<{
+    assistantText: string;
+    hasGeneratedSql: boolean;
+    sqlOutcome: AppliedSqlOutcome | undefined;
+    sqlOutcomeCopy: Readonly<Record<AppliedSqlOutcome, string>>;
+  }>,
 ): string {
   const withoutSql = _stripSqlFences(options.assistantText);
   const hasNoOtherProse =

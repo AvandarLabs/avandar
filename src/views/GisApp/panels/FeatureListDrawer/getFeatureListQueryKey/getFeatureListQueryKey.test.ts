@@ -4,10 +4,13 @@ import { getFeatureListQueryKey } from "@/views/GisApp/panels/FeatureListDrawer/
 import type { AvaMapConfig } from "$/models/AvaMap/AvaMapConfig/AvaMapConfig";
 import type { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 
-function _withLayerReplaced(
-  config: AvaMapConfig.T,
-  layer: MapLayer.T,
-): AvaMapConfig.T {
+function _withLayerReplaced({
+  config,
+  layer,
+}: Readonly<{
+  config: AvaMapConfig.T;
+  layer: MapLayer.T;
+}>): AvaMapConfig.T {
   return {
     ...config,
     layers: config.layers.map((candidate) => {
@@ -19,14 +22,17 @@ function _withLayerReplaced(
 describe("getFeatureListQueryKey", () => {
   it("does not change when another layer is restyled", () => {
     const { config, schools, sites } = createSitesAndSchoolsFixture();
-    const restyled = _withLayerReplaced(config, {
-      ...sites,
-      isVisible: false,
-      symbology: {
-        ...sites.symbology,
-        color: { type: "single", color: "#ff0000" },
-      },
-    } as MapLayer.T);
+    const restyled = _withLayerReplaced({
+      config,
+      layer: {
+        ...sites,
+        isVisible: false,
+        symbology: {
+          ...sites.symbology,
+          color: { type: "single", color: "#ff0000" },
+        },
+      } as MapLayer.T,
+    });
 
     expect(
       getFeatureListQueryKey({ config: restyled, layer: schools }),
@@ -50,9 +56,12 @@ describe("getFeatureListQueryKey", () => {
     if (buffer.geoBinding?.type !== "bufferOfLayer") {
       throw new Error("The fixture buffer must buffer a layer");
     }
-    const widened = _withLayerReplaced(config, {
-      ...buffer,
-      geoBinding: { ...buffer.geoBinding, distanceMeters: 1609 },
+    const widened = _withLayerReplaced({
+      config,
+      layer: {
+        ...buffer,
+        geoBinding: { ...buffer.geoBinding, distanceMeters: 1609 },
+      },
     });
 
     expect(
@@ -62,9 +71,12 @@ describe("getFeatureListQueryKey", () => {
 
   it("changes when the buffered layer's source changes", () => {
     const { config, schools, sites } = createSitesAndSchoolsFixture();
-    const refiltered = _withLayerReplaced(config, {
-      ...sites,
-      source: { ...sites.source, limit: 1 },
+    const refiltered = _withLayerReplaced({
+      config,
+      layer: {
+        ...sites,
+        source: { ...sites.source, limit: 1 },
+      },
     });
 
     expect(
@@ -78,7 +90,7 @@ describe("getFeatureListQueryKey", () => {
 
     expect(
       getFeatureListQueryKey({
-        config: _withLayerReplaced(config, layer),
+        config: _withLayerReplaced({ config, layer }),
         layer,
       }),
     ).not.toEqual(getFeatureListQueryKey({ config, layer: schools }));

@@ -3,13 +3,6 @@ import { SupabaseBackupPaths } from "@ava-cli/SupabaseCli/SupabaseLocalEnvironme
 import { promiseMapSequential } from "@avandar/utils";
 import type { SupabaseLocalEnvironmentIo } from "@ava-cli/SupabaseCli/SupabaseLocalEnvironment/SupabaseLocalEnvironment.types";
 
-type PrepareBackupHierarchyOptions = {
-  io: SupabaseLocalEnvironmentIo;
-  branch: string;
-  worktreePath: string;
-  backupDirectory: string;
-};
-
 async function _canonicalWorktreeRoot(
   options: Readonly<{
     io: SupabaseLocalEnvironmentIo;
@@ -79,7 +72,12 @@ async function _reserveValidatedBackupDirectory(
 }
 
 async function _prepareBackupHierarchy(
-  options: Readonly<PrepareBackupHierarchyOptions>,
+  options: Readonly<{
+    io: SupabaseLocalEnvironmentIo;
+    branch: string;
+    worktreePath: string;
+    backupDirectory: string;
+  }>,
 ): Promise<void> {
   const canonicalRoot = await _canonicalWorktreeRoot({
     io: options.io,

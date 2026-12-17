@@ -7,7 +7,11 @@ function _getMostFrequentPickerValue({
   values,
   numeric,
   matchedInput,
-}: Readonly<GetMostFrequentPickerValueOptions>): number | null {
+}: Readonly<{
+  values: ReadonlyArray<number | null>;
+  numeric: readonly number[];
+  matchedInput: Input;
+}>): number | null {
   const candidates = [
     ...new Set(
       matchedInput.nullPolicy === "include-in-mode" ? values : numeric,
@@ -61,9 +65,3 @@ export function getPickedValueFromInput(input: Readonly<Input>): number | null {
     })
     .exhaustive();
 }
-
-type GetMostFrequentPickerValueOptions = {
-  values: ReadonlyArray<number | null>;
-  numeric: readonly number[];
-  matchedInput: Input;
-};

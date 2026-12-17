@@ -23,10 +23,13 @@ const TILE_PROMPT = "E2E cases per week";
  * Waits until the `@` menu has finished searching and highlights the option
  * with the given name, so Enter or Shift+Enter picks that option.
  */
-async function waitForHighlightedOption(
-  page: Page,
-  optionName: string,
-): Promise<void> {
+async function waitForHighlightedOption({
+  page,
+  optionName,
+}: {
+  page: Page;
+  optionName: string;
+}): Promise<void> {
   await expect(page.getByRole("listbox")).not.toHaveAttribute(
     "aria-busy",
     "true",
@@ -38,7 +41,13 @@ async function waitForHighlightedOption(
 }
 
 /** The value of a card fact, found by its label. */
-function getFactValue(card: Locator, label: string): Locator {
+function getFactValue({
+  card,
+  label,
+}: {
+  card: Locator;
+  label: string;
+}): Locator {
   return card
     .getByRole("term")
     .filter({ hasText: label })
@@ -94,7 +103,7 @@ test("a member links and embeds a dashboard and a tile in a case update, then op
     const editor = page.getByLabel("Write an update", { exact: true });
     await editor.click();
     await page.keyboard.type("Compare @measles");
-    await waitForHighlightedOption(page, DASHBOARD_NAME);
+    await waitForHighlightedOption({ page, optionName: DASHBOARD_NAME });
     await page.keyboard.press("Enter");
     const dashboardChip = editor.getByRole("button", { name: DASHBOARD_NAME });
     await expect(dashboardChip).toBeVisible({ timeout: MEDIUM_WAIT });
@@ -106,13 +115,15 @@ test("a member links and embeds a dashboard and a tile in a case update, then op
       name: DASHBOARD_NAME,
     });
     await expect(editorDashboardCard).toBeVisible({ timeout: MEDIUM_WAIT });
-    await expect(getFactValue(editorDashboardCard, "Tiles")).toHaveText("1");
+    await expect(
+      getFactValue({ card: editorDashboardCard, label: "Tiles" }),
+    ).toHaveText("1");
 
     // Embed the tile with Shift+Enter from the end of the first line.
     await editor.getByText("Compare").click();
     await page.keyboard.press("End");
     await page.keyboard.type(" and @cases");
-    await waitForHighlightedOption(page, TILE_PROMPT);
+    await waitForHighlightedOption({ page, optionName: TILE_PROMPT });
     await page.keyboard.press("Shift+Enter");
     await expect(editor.getByRole("group", { name: TILE_PROMPT })).toBeVisible({
       timeout: MEDIUM_WAIT,
@@ -127,15 +138,17 @@ test("a member links and embeds a dashboard and a tile in a case update, then op
       name: DASHBOARD_NAME,
     });
     await expect(feedDashboardCard).toBeVisible({ timeout: MEDIUM_WAIT });
-    await expect(getFactValue(feedDashboardCard, "Tiles")).toHaveText("1");
-    await expect(getFactValue(feedDashboardCard, "Audience")).toHaveText(
-      "Workspace",
-    );
+    await expect(
+      getFactValue({ card: feedDashboardCard, label: "Tiles" }),
+    ).toHaveText("1");
+    await expect(
+      getFactValue({ card: feedDashboardCard, label: "Audience" }),
+    ).toHaveText("Workspace");
     const feedTileCard = comment.getByRole("group", { name: TILE_PROMPT });
     await expect(feedTileCard).toBeVisible();
-    await expect(getFactValue(feedTileCard, "Dashboard")).toHaveText(
-      DASHBOARD_NAME,
-    );
+    await expect(
+      getFactValue({ card: feedTileCard, label: "Dashboard" }),
+    ).toHaveText(DASHBOARD_NAME);
 
     // Opening the tile lands on the dashboard preview at that tile.
     await feedTileCard

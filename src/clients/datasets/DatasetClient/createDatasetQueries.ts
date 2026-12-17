@@ -13,10 +13,11 @@ import type { Workspace } from "$/models/Workspace/Workspace";
 import type { DatasetQueryConfig } from "@/clients/datasets/DatasetClient/DatasetClient.types";
 import type { FiltersByColumn } from "@avandar/utils";
 
-function _getSourceDatasetByType(
-  sourceType: DatasetSource.SourceType,
-  datasetId: Dataset.Id,
-): Promise<DatasetSource.T | undefined> {
+function _getSourceDatasetByType(options: {
+  sourceType: DatasetSource.SourceType;
+  datasetId: Dataset.Id;
+}): Promise<DatasetSource.T | undefined> {
+  const { sourceType, datasetId } = options;
   const filter = where("dataset_id", "eq", datasetId);
   return matchLiteral(sourceType, {
     virtual: () => {
@@ -53,7 +54,10 @@ function _makeGetSourceDataset(config: Readonly<DatasetQueryConfig>): (
     config.clientLogger
       .appendName("getSourceDataset")
       .log("Getting the source dataset", params);
-    return _getSourceDatasetByType(params.sourceType, params.datasetId);
+    return _getSourceDatasetByType({
+      sourceType: params.sourceType,
+      datasetId: params.datasetId,
+    });
   };
 }
 

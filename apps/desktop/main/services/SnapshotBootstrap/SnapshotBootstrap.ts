@@ -44,7 +44,13 @@ function _listLocalTables(db: AvaSqliteDatabase): Set<string> {
   );
 }
 
-function _readRowCount(db: AvaSqliteDatabase, table: string): number {
+function _readRowCount({
+  db,
+  table,
+}: {
+  db: AvaSqliteDatabase;
+  table: string;
+}): number {
   const row = db
     .query<{ c: number }, []>(
       `select count(*) as c from "${table.replaceAll('"', '""')}"`,
@@ -53,7 +59,13 @@ function _readRowCount(db: AvaSqliteDatabase, table: string): number {
   return row?.c ?? 0;
 }
 
-function _readPragma(db: AvaSqliteDatabase, name: string): unknown {
+function _readPragma({
+  db,
+  name,
+}: {
+  db: AvaSqliteDatabase;
+  name: string;
+}): unknown {
   const row = db.query(`pragma ${name};`).get() as
     | Record<string, unknown>
     | undefined;
@@ -84,11 +96,15 @@ function _readGeneratedColumnNames(
   );
 }
 
-function _insertRowsTransactionally(
-  db: AvaSqliteDatabase,
-  table: string,
-  rows: ReadonlyArray<Record<string, unknown>>,
-): void {
+function _insertRowsTransactionally({
+  db,
+  table,
+  rows,
+}: {
+  db: AvaSqliteDatabase;
+  table: string;
+  rows: ReadonlyArray<Record<string, unknown>>;
+}): void {
   // Take the column set from the first row; Supabase REST returns a
   // dense shape (every row carries every column).
   const generatedColumnNames = _readGeneratedColumnNames({ db, table });
@@ -172,7 +188,7 @@ export async function bootstrapSnapshotIfNeeded(
   const logger = args.logger ?? NOOP_LOGGER;
 
   const liveTables = _listLocalTables(db);
-  const fkPragmaWasOn = _readPragma(db, "foreign_keys") === 1;
+  const fkPragmaWasOn = _readPragma({ db, name: "foreign_keys" }) === 1;
   if (fkPragmaWasOn) {
     db.run("pragma foreign_keys = OFF;");
   }
@@ -188,7 +204,7 @@ export async function bootstrapSnapshotIfNeeded(
         logger.log(`[snapshot-bootstrap] skip ${table}: not in local schema`);
         continue;
       }
-      const existing = _readRowCount(db, table);
+      const existing = _readRowCount({ db, table });
       if (existing > 0) {
         logger.log(
           `[snapshot-bootstrap] skip ${table}: already has ${existing} rows`,
@@ -203,7 +219,7 @@ export async function bootstrapSnapshotIfNeeded(
         continue;
       }
 
-      _insertRowsTransactionally(db, table, rows);
+      _insertRowsTransactionally({ db, table, rows });
       logger.log(`[snapshot-bootstrap] ${table}: inserted ${rows.length} rows`);
     }
   } finally {

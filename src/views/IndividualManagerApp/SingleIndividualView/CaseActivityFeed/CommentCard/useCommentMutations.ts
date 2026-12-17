@@ -15,6 +15,28 @@ type CommentMutations = {
   isSaving: boolean;
 };
 
+/**
+ * Sends one update through `mutateAsync`. Resolves `false` and shows
+ * `errorMessage` when the update fails.
+ */
+async function _runUpdate({
+  mutateAsync,
+  data,
+  errorMessage,
+}: {
+  mutateAsync: (data: Comment.T<"Update">) => Promise<unknown>;
+  data: Comment.T<"Update">;
+  errorMessage: string;
+}): Promise<boolean> {
+  try {
+    await mutateAsync(data);
+    return true;
+  } catch {
+    notifyError(errorMessage);
+    return false;
+  }
+}
+
 /** Edits and deletes one comment, then refreshes only its case's feed. */
 export function useCommentMutations(comment: Comment.T): CommentMutations {
   const { t } = useLingui();
@@ -30,35 +52,24 @@ export function useCommentMutations(comment: Comment.T): CommentMutations {
     },
   });
 
-  const runUpdate = async (
-    data: Comment.T<"Update">,
-    errorMessage: string,
-  ): Promise<boolean> => {
-    try {
-      await mutateAsync(data);
-      return true;
-    } catch {
-      notifyError(errorMessage);
-      return false;
-    }
-  };
-
   return {
     saveEdit: (body, plainText) => {
-      return runUpdate(
-        {
+      return _runUpdate({
+        mutateAsync,
+        data: {
           body,
           bodyText: plainText,
           bodySchemaVersion: RICH_TEXT_SCHEMA_VERSION,
         },
-        t`Your changes could not be saved. Try again.`,
-      );
+        errorMessage: t`Your changes could not be saved. Try again.`,
+      });
     },
     deleteComment: () => {
-      return runUpdate(
-        { deletedAt: new Date().toISOString() },
-        t`The comment could not be deleted. Try again.`,
-      );
+      return _runUpdate({
+        mutateAsync,
+        data: { deletedAt: new Date().toISOString() },
+        errorMessage: t`The comment could not be deleted. Try again.`,
+      });
     },
     isSaving: isPending,
   };

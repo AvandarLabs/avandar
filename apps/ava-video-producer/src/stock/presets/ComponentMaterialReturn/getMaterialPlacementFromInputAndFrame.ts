@@ -19,33 +19,6 @@ type GetMaterialPlacementResult = {
   start: number;
 };
 
-type SourceOptions = {
-  input: Readonly<{
-    input: Input;
-    index: number;
-    frame: number;
-    motion: VideoMotion;
-  }>["input"];
-  index: Readonly<{
-    input: Input;
-    index: number;
-    frame: number;
-    motion: VideoMotion;
-  }>["index"];
-  frame: Readonly<{
-    input: Input;
-    index: number;
-    frame: number;
-    motion: VideoMotion;
-  }>["frame"];
-  motion: Readonly<{
-    input: Input;
-    index: number;
-    frame: number;
-    motion: VideoMotion;
-  }>["motion"];
-};
-
 type SourceResult = {
   source: ReturnType<typeof getMaterialEndpointsFromInput>["source"];
   target: ReturnType<typeof getMaterialEndpointsFromInput>["target"];
@@ -65,7 +38,12 @@ function _getMaterialPlacementFromInputAndFrameSourceState({
   index,
   frame,
   motion,
-}: Readonly<SourceOptions>): SourceResult {
+}: Readonly<{
+  input: Input;
+  index: number;
+  frame: number;
+  motion: VideoMotion;
+}>): SourceResult {
   const { source, target, destination } = getMaterialEndpointsFromInput({
     input,
     index,

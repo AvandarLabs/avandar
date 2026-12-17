@@ -19,7 +19,7 @@
   border-end-start-radius: var(--mantine-radius-lg);
   border-start-end-radius: var(--mantine-radius-lg);
   border-start-start-radius: var(--mantine-radius-lg);
-  color: var(--mantine-color-neutral-9);
+  color: var(--mantine-color-neutral-palette-9);
   padding: var(--mantine-spacing-xs) var(--mantine-spacing-sm);
 }
 

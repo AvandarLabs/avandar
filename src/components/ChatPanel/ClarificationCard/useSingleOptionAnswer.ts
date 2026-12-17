@@ -4,7 +4,7 @@ import type { ClarificationSubmitAnswer } from "./ClarificationAnswerModule/Clar
 import type { Dispatch, KeyboardEventHandler, SetStateAction } from "react";
 
 function _createSubmitAnswer(
-  parameters: Readonly<{
+  options: Readonly<{
     isCustomSelected: boolean;
     onSubmit: (answer: ClarificationSubmitAnswer) => void;
     selectedOption: string | undefined;
@@ -12,7 +12,7 @@ function _createSubmitAnswer(
   }>,
 ): () => void {
   const { isCustomSelected, onSubmit, selectedOption, trimmedCustomText } =
-    parameters;
+    options;
   return () => {
     if (selectedOption === ClarificationAnswer.noneOfAbove) {
       onSubmit({ kind: "none_of_above" });
@@ -25,12 +25,12 @@ function _createSubmitAnswer(
 }
 
 function _createOptionChangeHandler(
-  parameters: Readonly<{
+  options: Readonly<{
     setSelectedOption: Dispatch<SetStateAction<string | undefined>>;
     setCustomText: Dispatch<SetStateAction<string>>;
   }>,
 ): (value: string) => void {
-  const { setSelectedOption, setCustomText } = parameters;
+  const { setSelectedOption, setCustomText } = options;
   return (value) => {
     setSelectedOption(value);
     if (value !== ClarificationAnswer.somethingElse) {
@@ -40,12 +40,12 @@ function _createOptionChangeHandler(
 }
 
 function _createSubmitOnEnterHandler(
-  parameters: Readonly<{
+  options: Readonly<{
     canSubmit: boolean;
     onSubmitAnswer: () => void;
   }>,
 ): KeyboardEventHandler<HTMLDivElement> {
-  const { canSubmit, onSubmitAnswer } = parameters;
+  const { canSubmit, onSubmitAnswer } = options;
   return (event) => {
     if (
       !event.nativeEvent.isComposing &&
@@ -60,10 +60,8 @@ function _createSubmitOnEnterHandler(
   };
 }
 
-/** Manages state and submission for a single-option clarification. */
-export function useSingleOptionAnswer(
-  onSubmit: (answer: ClarificationSubmitAnswer) => void,
-): {
+/** The state and handlers that drive a single-option clarification. */
+type SingleOptionAnswerState = {
   canSubmit: boolean;
   customText: string;
   isCustomSelected: boolean;
@@ -72,7 +70,12 @@ export function useSingleOptionAnswer(
   onKeyDown: KeyboardEventHandler<HTMLDivElement>;
   onOptionChange: (value: string) => void;
   onSubmitAnswer: () => void;
-} {
+};
+
+/** Manages state and submission for a single-option clarification. */
+export function useSingleOptionAnswer(
+  onSubmit: (answer: ClarificationSubmitAnswer) => void,
+): SingleOptionAnswerState {
   const [selectedOption, setSelectedOption] = useState<string>();
   const [customText, setCustomText] = useState("");
   const isCustomSelected = selectedOption === ClarificationAnswer.somethingElse;

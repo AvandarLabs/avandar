@@ -66,10 +66,13 @@ async function _runCoordinateAudit(
 }
 
 /** Builds the aggregate for one resolution, without executing it. */
-function _compileAggregate(
-  options: Readonly<RunPointLayerQueryOptions>,
-  cellsAcross: number,
-): string {
+function _compileAggregate({
+  options,
+  cellsAcross,
+}: {
+  options: Readonly<RunPointLayerQueryOptions>;
+  cellsAcross: number;
+}): string {
   return compilePointAggregateSql({
     sourceSql: options.sourceSql,
     latitudeColumnName: options.latitudeColumnName,
@@ -86,12 +89,15 @@ function _compileAggregate(
  * keeps this honest by construction: the number checked against the ceiling is
  * the number of rows that exact aggregate would hand over.
  */
-async function _countCells(
-  options: Readonly<RunPointLayerQueryOptions>,
-  cellsAcross: number,
-): Promise<number> {
+async function _countCells({
+  options,
+  cellsAcross,
+}: {
+  options: Readonly<RunPointLayerQueryOptions>;
+  cellsAcross: number;
+}): Promise<number> {
   const result = await options.runQuery(
-    `SELECT count(*) AS ${POINT_AGGREGATE_CELL_COUNT_COLUMN} FROM (${_compileAggregate(options, cellsAcross)}) AS point_aggregate_cells`,
+    `SELECT count(*) AS ${POINT_AGGREGATE_CELL_COUNT_COLUMN} FROM (${_compileAggregate({ options, cellsAcross })}) AS point_aggregate_cells`,
   );
   const count = result.data[0]?.[POINT_AGGREGATE_CELL_COUNT_COLUMN];
   return typeof count === "bigint"
@@ -116,10 +122,13 @@ async function _countCells(
  * to put in them. That is the common case for reporting data, where many rows
  * share few locations, and it saves a full scan on every zoom change.
  */
-async function _resolveCellsAcross(
-  options: Readonly<RunPointLayerQueryOptions>,
-  audit: PointCoordinateAudit,
-): Promise<{ cellsAcross: number; didCoarsenGrid: boolean }> {
+async function _resolveCellsAcross({
+  options,
+  audit,
+}: {
+  options: Readonly<RunPointLayerQueryOptions>;
+  audit: PointCoordinateAudit;
+}): Promise<{ cellsAcross: number; didCoarsenGrid: boolean }> {
   const requestedZoomBand = Math.max(0, Math.floor(options.zoomBand));
   if (audit.distinctCoordinateCount <= POINT_AGGREGATE_MAX_CELLS) {
     return {
@@ -131,7 +140,7 @@ async function _resolveCellsAcross(
   }
   for (let zoomBand = requestedZoomBand; zoomBand > 0; zoomBand -= 1) {
     const cellsAcross = getPointAggregateCellsAcross({ zoomBand });
-    const cellCount = await _countCells(options, cellsAcross);
+    const cellCount = await _countCells({ options, cellsAcross });
     if (cellCount <= POINT_AGGREGATE_MAX_CELLS) {
       return { cellsAcross, didCoarsenGrid: zoomBand !== requestedZoomBand };
     }
@@ -181,13 +190,13 @@ export async function runPointLayerQuery(
     };
   }
 
-  const { cellsAcross, didCoarsenGrid } = await _resolveCellsAcross(
+  const { cellsAcross, didCoarsenGrid } = await _resolveCellsAcross({
     options,
     audit,
-  );
+  });
   return {
     queryResult: await options.runQuery(
-      _compileAggregate(options, cellsAcross),
+      _compileAggregate({ options, cellsAcross }),
     ),
     audit,
     aggregation: {

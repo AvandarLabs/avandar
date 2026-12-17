@@ -52,10 +52,13 @@ function _getActiveFilterColumnNames<T extends UnknownObject>(
   }) as string[];
 }
 
-function _whereHasEmptyInOnly<T extends UnknownObject>(
-  where: FiltersByColumn<T>,
-  column: string,
-): boolean {
+function _whereHasEmptyInOnly<T extends UnknownObject>({
+  where,
+  column,
+}: {
+  where: FiltersByColumn<T>;
+  column: string;
+}): boolean {
   const record = where[column as keyof T];
 
   if (!record) {
@@ -72,11 +75,27 @@ function _whereHasEmptyInOnly<T extends UnknownObject>(
   return Array.isArray(inValues) && inValues.length === 0;
 }
 
-function _applyFirstColumnWhere<T extends UnknownObject>(
-  dbTable: Table<T, IndexableType>,
-  column: string,
-  record: FilterOperatorRecord<T[keyof T]>,
-): Collection<T> {
+function _hasEmptyInOnlyActiveColumn<T extends UnknownObject>({
+  where,
+  activeColumns,
+}: {
+  where: FiltersByColumn<T>;
+  activeColumns: string[];
+}): boolean {
+  return activeColumns.some((column) => {
+    return _whereHasEmptyInOnly({ where, column });
+  });
+}
+
+function _applyFirstColumnWhere<T extends UnknownObject>({
+  dbTable,
+  column,
+  record,
+}: {
+  dbTable: Table<T, IndexableType>;
+  column: string;
+  record: FilterOperatorRecord<T[keyof T]>;
+}): Collection<T> {
   const hasEq = record.eq !== undefined;
   const inValues = record.in;
   const hasIn = Array.isArray(inValues) && inValues.length > 0;
@@ -133,11 +152,7 @@ export function buildFilteredDexieCollection<T extends UnknownObject>(
     return dbTable.toCollection();
   }
 
-  if (
-    activeColumns.some((column) => {
-      return _whereHasEmptyInOnly(where, column);
-    })
-  ) {
+  if (_hasEmptyInOnlyActiveColumn({ where, activeColumns })) {
     return dbTable.toCollection().limit(0);
   }
 
@@ -150,7 +165,11 @@ export function buildFilteredDexieCollection<T extends UnknownObject>(
   const firstRecord = where[firstColumn as keyof T];
   assertIsDefined(firstRecord);
 
-  const collection = _applyFirstColumnWhere(dbTable, firstColumn, firstRecord);
+  const collection = _applyFirstColumnWhere({
+    dbTable,
+    column: firstColumn,
+    record: firstRecord,
+  });
 
   const remainingFilters = objectFilter(where, (column, operatorRecord) => {
     return column !== firstColumn && Boolean(operatorRecord);

@@ -12,7 +12,13 @@ const OCHA_TREND: BBox = [30, 55, 570, 215];
 const OCHA_BARS: BBox = [300, 300, 570, 440];
 const OCHA_MAP: BBox = [305, 450, 570, 615];
 
-async function pageOf(path: string, pageNumber: number): Promise<PageGeometry> {
+async function pageOf({
+  path,
+  pageNumber,
+}: {
+  path: string;
+  pageNumber: number;
+}): Promise<PageGeometry> {
   const bytes = await readFile(path);
   const doc = await loadPdfDocument(new Uint8Array(bytes));
   const page = await doc.getPage(pageNumber);
@@ -27,7 +33,7 @@ async function pageOf(path: string, pageNumber: number): Promise<PageGeometry> {
 describe("readCartesianChart", () => {
   it("reads 26 weekly values from the OCHA trend area chart", async () => {
     const region = clipToRegion({
-      page: await pageOf(OCHA, 1),
+      page: await pageOf({ path: OCHA, pageNumber: 1 }),
       bbox: OCHA_TREND,
     });
     const table = readCartesianChart(region, { regionId: "trend" });
@@ -69,11 +75,11 @@ describe("readCartesianChart", () => {
 
   it("returns undefined when the region is not a Cartesian chart", async () => {
     const map = clipToRegion({
-      page: await pageOf(OCHA, 1),
+      page: await pageOf({ path: OCHA, pageNumber: 1 }),
       bbox: OCHA_MAP,
     });
     const bars = clipToRegion({
-      page: await pageOf(OCHA, 3),
+      page: await pageOf({ path: OCHA, pageNumber: 3 }),
       bbox: OCHA_BARS,
     });
 
@@ -83,7 +89,7 @@ describe("readCartesianChart", () => {
 
   it("reads the series from two supplied y-axis points when ticks are missing", async () => {
     const full = clipToRegion({
-      page: await pageOf(OCHA, 1),
+      page: await pageOf({ path: OCHA, pageNumber: 1 }),
       bbox: OCHA_TREND,
     });
     const withoutYTicks = {

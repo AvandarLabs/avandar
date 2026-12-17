@@ -29,19 +29,18 @@ const FOCUS_CORNER = 7;
 /** The collapsed height a focused row opens from. */
 const COLLAPSED_ROW_HEIGHT = 2;
 
-type GetCapabilityFocusGeometryOptions = {
-  frame: number;
-  input: Input;
-  scales: ReturnType<typeof GraphicThemeHooks.useGraphicShapeScales>;
-  motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>;
-};
 /** Samples the authored capability focus geometry. */
 function _getCapabilityFocusGeometry({
   frame,
   input,
   scales,
   motion,
-}: Readonly<GetCapabilityFocusGeometryOptions>): CapabilityFocusGeometry {
+}: Readonly<{
+  frame: number;
+  input: Input;
+  scales: ReturnType<typeof GraphicThemeHooks.useGraphicShapeScales>;
+  motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>;
+}>): CapabilityFocusGeometry {
   const columnWidth = 606 / input.options.length;
   const height = input.capabilities.length * 66;
   const isRow = input.focus.kind === "row";

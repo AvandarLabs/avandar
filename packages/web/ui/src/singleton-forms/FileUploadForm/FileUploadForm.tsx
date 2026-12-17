@@ -30,7 +30,10 @@ type Props = {
    * `width: 100%` applied to it
    */
   fullWidth?: boolean;
-} & Omit<FileInputProps, "clearable" | "accept" | "onSubmit">;
+} & Omit<
+  FileInputProps,
+  "clearable" | "accept" | "onSubmit" | "value" | "onChange"
+>;
 
 const FILE_INPUT_STYLES = {
   input: {
@@ -46,7 +49,7 @@ const SUBMIT_BOX_STYLE = { alignSelf: "flex-end", flexShrink: 0 };
  * to submit the file. This is useful for situations where you only
  * need a single file upload field.
  *
- * If you're using multiple file upload fields, use Mantine's `useForm` hook
+ * If you're using multiple file upload fields, use our `useForm` hook
  * instead of multiple FileUploadField components.
  */
 export function FileUploadForm({
@@ -72,7 +75,6 @@ export function FileUploadForm({
         <Box miw={0} style={{ flex: 1 }}>
           <FileInput
             w="100%"
-            key={form.key("file")}
             {...form.getInputProps("file")}
             clearable={clearable}
             accept={isArray(accept) ? accept.join(",") : accept}

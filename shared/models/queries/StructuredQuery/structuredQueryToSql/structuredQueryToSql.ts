@@ -27,10 +27,13 @@ export type { StructuredQueryToSqlOptions } from "$/models/queries/StructuredQue
  * Gets the `QueryResult` column name a column emits, using the authoritative
  * aggregation map.
  */
-function _getOrderByColumnName(
-  column: QueryColumn.T,
-  aggregations: PartialStructuredQuery["aggregations"],
-): string {
+function _getOrderByColumnName({
+  column,
+  aggregations,
+}: {
+  column: QueryColumn.T;
+  aggregations: PartialStructuredQuery["aggregations"];
+}): string {
   return QueryColumn.getDerivedColumnName({
     ...column,
     aggregation: aggregations[column.id],
@@ -49,10 +52,13 @@ function _isPlainAggregation(
   );
 }
 
-function _getGroupByColumnNames(
-  sortedQueryColumns: readonly QueryColumn.T[],
-  aggregations: PartialStructuredQuery["aggregations"],
-): string[] {
+function _getGroupByColumnNames({
+  sortedQueryColumns,
+  aggregations,
+}: {
+  sortedQueryColumns: readonly QueryColumn.T[];
+  aggregations: PartialStructuredQuery["aggregations"];
+}): string[] {
   const hasAnyAggregation = objectValues(aggregations).some(valNotEq("none"));
   if (!hasAnyAggregation) {
     return [];
@@ -96,10 +102,13 @@ function _buildSelectProjections(options: {
   });
 }
 
-function _buildBaseSelectQuery(
-  query: PartialStructuredQuery,
-  projections: readonly Knex.Raw[],
-): Knex.QueryBuilder | undefined {
+function _buildBaseSelectQuery({
+  query,
+  projections,
+}: {
+  query: PartialStructuredQuery;
+  projections: readonly Knex.Raw[];
+}): Knex.QueryBuilder | undefined {
   if (query.nestedSubquery) {
     const quotedAlias = quoteSqlIdentifier(
       query.nestedSubquery.alias ?? "subq",
@@ -143,13 +152,15 @@ function _applyFilterClause(options: {
   });
 }
 
-function _applyClauses(options: {
+type ApplyClausesOptions = {
   sqlQuery: Knex.QueryBuilder;
   query: PartialStructuredQuery;
   groupByColumnNames: readonly string[];
   orderByColumnName: string | undefined;
   columnTypes: StructuredQueryToSqlOptions["columnTypes"];
-}): Knex.QueryBuilder {
+};
+
+function _applyClauses(options: ApplyClausesOptions): Knex.QueryBuilder {
   const { query, groupByColumnNames, orderByColumnName, columnTypes } = options;
   let sqlQuery =
     query.joins.length > 0
@@ -209,22 +220,22 @@ export function structuredQueryToSql(
     aggregations: query.aggregations,
     castTimestampsToISO,
   });
-  const baseQuery = _buildBaseSelectQuery(query, projections);
+  const baseQuery = _buildBaseSelectQuery({ query, projections });
   if (!baseQuery) {
     return "";
   }
   const queryColumnLookup = makeIdLookupMap(sortedQueryColumns, { key: "id" });
   const orderByColumnName =
     query.orderByColumn && queryColumnLookup.has(query.orderByColumn)
-      ? _getOrderByColumnName(
-          queryColumnLookup.get(query.orderByColumn)!,
-          query.aggregations,
-        )
+      ? _getOrderByColumnName({
+          column: queryColumnLookup.get(query.orderByColumn)!,
+          aggregations: query.aggregations,
+        })
       : undefined;
-  const groupByColumnNames = _getGroupByColumnNames(
+  const groupByColumnNames = _getGroupByColumnNames({
     sortedQueryColumns,
-    query.aggregations,
-  );
+    aggregations: query.aggregations,
+  });
   return _applyClauses({
     sqlQuery: baseQuery,
     query,

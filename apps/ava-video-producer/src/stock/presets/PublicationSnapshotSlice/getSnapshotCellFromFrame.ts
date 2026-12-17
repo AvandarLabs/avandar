@@ -52,19 +52,7 @@ type DurationResult = {
   isEdited: boolean;
 };
 
-type GetSnapshotCellFromFrameYOptions = {
-  rowIndex: Readonly<Params>["rowIndex"];
-  snapshot: Readonly<Params>["snapshot"];
-  selectedRow: number;
-  progress: DurationResult["progress"];
-};
-
-/** Finds the source cell and its position within the authored selection. */
-function _getCellSelection({
-  input,
-  rowIndex,
-  columnIndex,
-}: Readonly<Pick<Params, "input" | "rowIndex" | "columnIndex">>): {
+type _GetCellSelectionResult = {
   row: Input["table"]["rows"][number];
   column: Input["table"]["columns"][number];
   selectedRow: number;
@@ -72,7 +60,16 @@ function _getCellSelection({
   selected: boolean;
   sourceWidth: number;
   destinationWidth: number;
-} {
+};
+
+/** Finds the source cell and its position within the authored selection. */
+function _getCellSelection({
+  input,
+  rowIndex,
+  columnIndex,
+}: Readonly<
+  Pick<Params, "input" | "rowIndex" | "columnIndex">
+>): _GetCellSelectionResult {
   const row = input.table.rows[rowIndex],
     column = input.table.columns[columnIndex];
   const selectedRow = input.selection.rowIds.indexOf(row.id),
@@ -97,7 +94,12 @@ function _getSnapshotCellFromFrameY({
   snapshot,
   selectedRow,
   progress,
-}: Readonly<GetSnapshotCellFromFrameYOptions>): number {
+}: Readonly<{
+  rowIndex: Readonly<Params>["rowIndex"];
+  snapshot: Readonly<Params>["snapshot"];
+  selectedRow: number;
+  progress: DurationResult["progress"];
+}>): number {
   return snapshot
     ? Motion.mix({
         t: progress,

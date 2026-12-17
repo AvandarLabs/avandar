@@ -35,7 +35,6 @@ function _renderRegistrationRequest(): HarnessResult {
   const { result } = renderHook(
     () => {
       const registrationForm = useForm<RegistrationFormValues>({
-        mode: "uncontrolled",
         initialValues: { email: "", password: "", confirmPassword: "" },
       });
       return {
@@ -68,9 +67,14 @@ async function _submitRegistration(
   });
 }
 
-/** Renders the email input the form focuses, and returns that input. */
-function _renderEmailInput(): HTMLElement {
-  render(<input aria-label="Email" data-path="email" />);
+/** Renders the form's email input, and returns that input. */
+function _renderEmailInput(result: Readonly<HarnessResult>): HTMLElement {
+  render(
+    <input
+      aria-label="Email"
+      {...result.current.registrationForm.getInputProps("email")}
+    />,
+  );
   return screen.getByLabelText("Email");
 }
 
@@ -83,8 +87,8 @@ describe("useRegistrationRequest", () => {
     vi.spyOn(AuthClient, "register").mockRejectedValue(
       new CaptchaUnavailableError(),
     );
-    const emailInput = _renderEmailInput();
     const result = _renderRegistrationRequest();
+    const emailInput = _renderEmailInput(result);
 
     await _submitRegistration(result);
 
@@ -101,8 +105,8 @@ describe("useRegistrationRequest", () => {
     vi.spyOn(AuthClient, "register").mockRejectedValue(
       new Error("disposable_email_not_allowed"),
     );
-    const emailInput = _renderEmailInput();
     const result = _renderRegistrationRequest();
+    const emailInput = _renderEmailInput(result);
 
     await _submitRegistration(result);
 
@@ -118,8 +122,8 @@ describe("useRegistrationRequest", () => {
     vi.spyOn(AuthClient, "register").mockRejectedValue(
       new Error("Email rate limit exceeded"),
     );
-    const emailInput = _renderEmailInput();
     const result = _renderRegistrationRequest();
+    const emailInput = _renderEmailInput(result);
 
     await _submitRegistration(result);
 

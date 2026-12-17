@@ -17,7 +17,13 @@ function _getMessages(source: string): string[] {
   });
 }
 
-function _buildExpectedMessage(name: string, lineCount: number): string {
+function _buildExpectedMessage({
+  name,
+  lineCount,
+}: {
+  name: string;
+  lineCount: number;
+}): string {
   return [
     "avlint-common-006: Keep each function at 45 lines or fewer, not",
     `counting blank and comment lines. ${name} has ${lineCount} lines.`,
@@ -38,20 +44,28 @@ function _buildCallback(lineCount: number): string {
   return ["() => {", ..._buildBodyLines(lineCount - 2), "}"].join("\n");
 }
 
-function _buildDeclaration(name: string, lineCount: number): string {
+function _buildDeclaration({
+  name,
+  lineCount,
+}: {
+  name: string;
+  lineCount: number;
+}): string {
   return [`function ${name}() {`, ..._buildBodyLines(lineCount - 2), "}"].join(
     "\n",
   );
 }
 
 it("reports a function with 46 counted lines once", () => {
-  expect(_getMessages(_buildDeclaration("run", 46))).toEqual([
-    _buildExpectedMessage("Function 'run'", 46),
-  ]);
+  expect(
+    _getMessages(_buildDeclaration({ name: "run", lineCount: 46 })),
+  ).toEqual([_buildExpectedMessage({ name: "Function 'run'", lineCount: 46 })]);
 });
 
 it("accepts a function with 45 counted lines", () => {
-  expect(_getMessages(_buildDeclaration("run", 45))).toEqual([]);
+  expect(
+    _getMessages(_buildDeclaration({ name: "run", lineCount: 45 })),
+  ).toEqual([]);
 });
 
 it("does not count blank or comment lines", () => {
@@ -102,11 +116,11 @@ it.each([
 it("reports a long helper declared inside a test callback", () => {
   const source = [
     'describe("case", () => {',
-    _buildDeclaration("helper", 46),
+    _buildDeclaration({ name: "helper", lineCount: 46 }),
     "});",
   ].join("\n");
   expect(_getMessages(source)).toEqual([
-    _buildExpectedMessage("Function 'helper'", 46),
+    _buildExpectedMessage({ name: "Function 'helper'", lineCount: 46 }),
   ]);
 });
 
@@ -129,5 +143,7 @@ it.each([
   ],
 ])("reports a long function outside test calls: %s", (template, name, size) => {
   const source = template.replace("CALLBACK", _buildCallback(46));
-  expect(_getMessages(source)).toEqual([_buildExpectedMessage(name, size)]);
+  expect(_getMessages(source)).toEqual([
+    _buildExpectedMessage({ name, lineCount: size }),
+  ]);
 });

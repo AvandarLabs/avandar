@@ -17,7 +17,13 @@ type MutableBox = {
  * has not been reprojected yet, such as a metre-based projection the author
  * has not declared a source CRS for, carries values far outside this range.
  */
-function _isWgs84Coordinate(longitude: number, latitude: number): boolean {
+function _isWgs84Coordinate({
+  longitude,
+  latitude,
+}: {
+  longitude: number;
+  latitude: number;
+}): boolean {
   return (
     longitude >= -180 && longitude <= 180 && latitude >= -90 && latitude <= 90
   );
@@ -28,16 +34,19 @@ function _isWgs84Coordinate(longitude: number, latitude: number): boolean {
  * every `[longitude, latitude]` pair it finds. Handles Point through
  * MultiPolygon without needing a case per geometry type.
  */
-function _extendBoxWithCoordinates(
-  box: MutableBox,
-  coordinates: unknown,
-): void {
+function _extendBoxWithCoordinates({
+  box,
+  coordinates,
+}: {
+  box: MutableBox;
+  coordinates: unknown;
+}): void {
   if (!Array.isArray(coordinates)) {
     return;
   }
   const [first, second] = coordinates;
   if (typeof first === "number" && typeof second === "number") {
-    if (!_isWgs84Coordinate(first, second)) {
+    if (!_isWgs84Coordinate({ longitude: first, latitude: second })) {
       return;
     }
     box.minLongitude = Math.min(box.minLongitude, first);
@@ -48,21 +57,24 @@ function _extendBoxWithCoordinates(
     return;
   }
   coordinates.forEach((nested) => {
-    _extendBoxWithCoordinates(box, nested);
+    _extendBoxWithCoordinates({ box, coordinates: nested });
   });
 }
 
-function _extendBoxWithGeometry(
-  box: MutableBox,
-  geometry: GeoJSON.Geometry,
-): void {
+function _extendBoxWithGeometry({
+  box,
+  geometry,
+}: {
+  box: MutableBox;
+  geometry: GeoJSON.Geometry;
+}): void {
   if (geometry.type === "GeometryCollection") {
     geometry.geometries.forEach((nested) => {
-      _extendBoxWithGeometry(box, nested);
+      _extendBoxWithGeometry({ box, geometry: nested });
     });
     return;
   }
-  _extendBoxWithCoordinates(box, geometry.coordinates);
+  _extendBoxWithCoordinates({ box, coordinates: geometry.coordinates });
 }
 
 /**
@@ -90,7 +102,7 @@ export function getBoundsFromFeatureCollection(
     if (!feature.geometry) {
       return;
     }
-    _extendBoxWithGeometry(box, feature.geometry);
+    _extendBoxWithGeometry({ box, geometry: feature.geometry });
   });
 
   if (!box.hasCoordinate) {

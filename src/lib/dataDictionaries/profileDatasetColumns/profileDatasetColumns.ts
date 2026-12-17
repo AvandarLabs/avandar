@@ -36,17 +36,6 @@ async function _readValueRows(
   return result.data;
 }
 
-type ProfileDatasetColumnsOptions = {
-  workspaceId: Workspace.Id;
-  dataset: Readonly<{ id: Dataset.Id; name: string }>;
-  columns: readonly ProfiledColumn[];
-  /**
-   * Read the values as stored, through the dataset's raw-values view,
-   * rather than as its conversions show them.
-   */
-  readsRawValues?: boolean;
-};
-
 async function _readSummaryRow(
   options: Readonly<{
     workspaceId: Workspace.Id;
@@ -79,7 +68,16 @@ async function _readSummaryRow(
  * which is what matching it against dictionaries needs.
  */
 export async function profileDatasetColumns(
-  options: Readonly<ProfileDatasetColumnsOptions>,
+  options: Readonly<{
+    workspaceId: Workspace.Id;
+    dataset: Readonly<{ id: Dataset.Id; name: string }>;
+    columns: readonly ProfiledColumn[];
+    /**
+     * Read the values as stored, through the dataset's raw-values view,
+     * rather than as its conversions show them.
+     */
+    readsRawValues?: boolean;
+  }>,
 ): Promise<ColumnProfile.T[]> {
   const { workspaceId, dataset, columns } = options;
   if (columns.length === 0) {

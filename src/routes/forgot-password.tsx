@@ -1,6 +1,7 @@
 import { useMutation } from "@avandar/query-hooks";
+import { useForm } from "@avandar/ui/hooks";
 import { useLingui } from "@lingui/react/macro";
-import { isEmail, useForm } from "@mantine/form";
+import { isEmail } from "@mantine/form";
 import { notifications } from "@mantine/notifications";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { AuthClient } from "@/clients/AuthClient/AuthClient";
@@ -83,7 +84,6 @@ function useForgotPasswordForm(isOnline: boolean) {
   } = useResetPasswordRequest();
 
   const form = useForm({
-    mode: "uncontrolled",
     initialValues: {
       email: "",
     },
@@ -129,7 +129,7 @@ function ForgotPasswordPage() {
       subtitle={t`Enter your email to get a reset link`}
     >
       <ResetPasswordForm
-        form={form}
+        emailField={form.getField("email")}
         isOnline={isOnline}
         isResetPasswordPending={isResetPasswordPending}
         onSubmit={onFormSubmit}

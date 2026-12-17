@@ -47,7 +47,7 @@ type Props = {
  * to submit the value. This is useful for situations where you only
  * need a single field input.
  *
- * If you're using multiple fields, use Mantine's `useForm` hook instead of
+ * If you're using multiple fields, use our `useForm` hook instead of
  * multiple XField components.
  */
 export function InputTextForm({
@@ -75,7 +75,6 @@ export function InputTextForm({
     >
       <Group gap="xs" align="start" wrap="wrap">
         <TextInput
-          key={form.key("value")}
           {...form.getInputProps("value")}
           required={required}
           label={hideLabel ? undefined : label}

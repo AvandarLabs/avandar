@@ -31,10 +31,12 @@ function _loader(
   };
 }
 
-function _create(
-  pathname: string,
-  options: Partial<Parameters<typeof createAgentPageContext>[0]> = {},
-) {
+function _create({
+  pathname,
+  ...options
+}: Partial<Parameters<typeof createAgentPageContext>[0]> & {
+  pathname: string;
+}) {
   return createAgentPageContext({
     pathname,
     chatPageContext: Model.make("ChatPageContext", { app: "other" }),
@@ -50,7 +52,8 @@ function _create(
 
 describe("createAgentPageContext", () => {
   it("reads the Data Explorer's open dataset and query", async () => {
-    const context = await _create("/acme/data-explorer", {
+    const context = await _create({
+      pathname: "/acme/data-explorer",
       chatPageContext: Model.make("ChatPageContext", {
         app: "data-explorer",
         openDatasetId: DATASET_ID,
@@ -71,7 +74,8 @@ describe("createAgentPageContext", () => {
 
   it("reads an open editor's unsaved charts without loading", async () => {
     const loader = _loader();
-    const context = await _create(`/acme/dashboards/edit/${DASHBOARD_ID}`, {
+    const context = await _create({
+      pathname: `/acme/dashboards/edit/${DASHBOARD_ID}`,
       dashboardEditorState: {
         activeDashboardId: DASHBOARD_ID,
         editorData: TILE_DATA as never,
@@ -94,7 +98,8 @@ describe("createAgentPageContext", () => {
         throw new Error("unreadable chart");
       },
     };
-    const context = await _create(`/acme/dashboards/edit/${DASHBOARD_ID}`, {
+    const context = await _create({
+      pathname: `/acme/dashboards/edit/${DASHBOARD_ID}`,
       dashboardEditorState: {
         activeDashboardId: DASHBOARD_ID,
         editorData: {
@@ -112,7 +117,8 @@ describe("createAgentPageContext", () => {
   });
 
   it("loads a dashboard that is not open in the editor", async () => {
-    const context = await _create(`/acme/dashboards/preview/${DASHBOARD_ID}`, {
+    const context = await _create({
+      pathname: `/acme/dashboards/preview/${DASHBOARD_ID}`,
       loader: _loader({
         getDashboard: vi
           .fn()
@@ -125,14 +131,12 @@ describe("createAgentPageContext", () => {
   });
 
   it("names a case's type through the loader", async () => {
-    const context = await _create(
-      `/acme/individual-manager/${CONCEPT_ID}/${DATASET_ID}`,
-      {
-        loader: _loader({
-          getCaseTypeName: vi.fn().mockResolvedValue("Measles case"),
-        }),
-      },
-    );
+    const context = await _create({
+      pathname: `/acme/individual-manager/${CONCEPT_ID}/${DATASET_ID}`,
+      loader: _loader({
+        getCaseTypeName: vi.fn().mockResolvedValue("Measles case"),
+      }),
+    });
 
     expect(context).toEqual({
       app: "case",
@@ -141,7 +145,8 @@ describe("createAgentPageContext", () => {
   });
 
   it("keeps only the page when a name cannot be loaded", async () => {
-    const context = await _create(`/acme/map/${DASHBOARD_ID}`, {
+    const context = await _create({
+      pathname: `/acme/map/${DASHBOARD_ID}`,
       loader: _loader({
         getMapName: vi.fn().mockRejectedValue(new Error("offline")),
       }),
@@ -156,7 +161,8 @@ describe("createAgentPageContext", () => {
       name: "Measles 2026",
       config: TILE_DATA,
     });
-    const context = await _create("/acme/d/measles-2026", {
+    const context = await _create({
+      pathname: "/acme/d/measles-2026",
       loader: _loader({ getDashboard }),
     });
 
@@ -166,7 +172,8 @@ describe("createAgentPageContext", () => {
   });
 
   it("reads a saved dashboard that predates nlQuery props", async () => {
-    const context = await _create(`/acme/d/${DASHBOARD_ID}`, {
+    const context = await _create({
+      pathname: `/acme/d/${DASHBOARD_ID}`,
       loader: _loader({
         getDashboard: vi.fn().mockResolvedValue({
           name: "Old",
@@ -194,7 +201,8 @@ describe("createAgentPageContext", () => {
   });
 
   it("takes the saved name when the editor's title is blank", async () => {
-    const context = await _create(`/acme/dashboards/edit/${DASHBOARD_ID}`, {
+    const context = await _create({
+      pathname: `/acme/dashboards/edit/${DASHBOARD_ID}`,
       dashboardEditorState: {
         activeDashboardId: DASHBOARD_ID,
         editorData: {
@@ -214,7 +222,8 @@ describe("createAgentPageContext", () => {
   });
 
   it("keeps the dashboard without charts when its config cannot upgrade", async () => {
-    const context = await _create(`/acme/d/${DASHBOARD_ID}`, {
+    const context = await _create({
+      pathname: `/acme/d/${DASHBOARD_ID}`,
       loader: _loader({
         getDashboard: vi.fn().mockResolvedValue({ name: "Broken", config: {} }),
       }),

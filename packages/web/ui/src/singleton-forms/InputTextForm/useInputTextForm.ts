@@ -1,7 +1,8 @@
-import { isEmail } from "@mantine/form";
+import { isEmail, isNotEmpty } from "@mantine/form";
 import { useForm } from "@ui/hooks/useForm/useForm";
 import { useI18nMessages } from "@ui/i18n/useI18nMessages";
 import type { InputTextFormActions } from "./InputTextFormActions";
+import type { FormType } from "@ui/hooks/useForm/useForm.types";
 import type { ComponentProps, ReactNode } from "react";
 
 type SingleInputForm = {
@@ -25,7 +26,7 @@ type UseInputTextFormParams = {
 };
 
 type UseInputTextFormReturn = {
-  form: ReturnType<typeof useForm<SingleInputForm>>;
+  form: FormType<SingleInputForm>;
   actionsProps: ComponentProps<typeof InputTextFormActions>;
 };
 
@@ -39,8 +40,9 @@ function _validateInputTextValue(options: {
 }): ReactNode {
   const { value, params, i18n } = options;
   const { minLength, hideLabel = false, label, type = "text" } = params;
-  if (value.trim().length === 0) {
-    return i18n.fieldCannotBeEmpty;
+  const emptyError = isNotEmpty(i18n.fieldCannotBeEmpty)(value);
+  if (emptyError) {
+    return emptyError;
   }
   if (minLength && value.length < minLength) {
     const fieldName = hideLabel || label === undefined ? i18n.thisField : label;
@@ -54,10 +56,10 @@ function _validateInputTextValue(options: {
 
 function _buildInputTextActionsProps(options: {
   params: Readonly<UseInputTextFormParams>;
-  form: ReturnType<typeof useForm<SingleInputForm>>;
+  isValid: boolean;
   i18n: ReturnType<typeof useI18nMessages>;
 }): ComponentProps<typeof InputTextFormActions> {
-  const { params, form, i18n } = options;
+  const { params, isValid, i18n } = options;
   const showSubmitButton = params.showSubmitButton ?? true;
   const isSubmitting = params.isSubmitting ?? false;
   const validateOnChange = params.validateOnChange ?? false;
@@ -68,8 +70,7 @@ function _buildInputTextActionsProps(options: {
     cancelLabel: params.cancelButtonLabel ?? i18n.cancel,
     isSubmitting,
     isSubmitDisabled:
-      showSubmitButton &&
-      (isSubmitting || (validateOnChange && !form.isValid())),
+      showSubmitButton && (isSubmitting || (validateOnChange && !isValid)),
     onCancel: params.onCancel,
   };
 }
@@ -80,7 +81,6 @@ export function useInputTextForm(
 ): UseInputTextFormReturn {
   const i18n = useI18nMessages();
   const form = useForm<SingleInputForm>({
-    mode: "uncontrolled",
     initialValues: { value: params.defaultValue },
     validateInputOnBlur: params.validateOnBlur ?? false,
     validateInputOnChange: params.validateOnChange ?? false,
@@ -91,8 +91,12 @@ export function useInputTextForm(
     },
   });
 
+  // `isValid` does not subscribe to the value it checks, so subscribe here.
+  form.useWatchValue("value");
+  const isValid = form.isValid() === true;
+
   return {
     form,
-    actionsProps: _buildInputTextActionsProps({ params, form, i18n }),
+    actionsProps: _buildInputTextActionsProps({ params, isValid, i18n }),
   };
 }

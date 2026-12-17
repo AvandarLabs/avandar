@@ -64,10 +64,13 @@ function _createController(
   };
 }
 
-function _withDraft(
-  draft: PlaceDraft,
-  overrides: Partial<PlaceToolController> = {},
-): PlaceToolController {
+function _withDraft({
+  draft,
+  overrides = {},
+}: {
+  draft: PlaceDraft;
+  overrides?: Partial<PlaceToolController>;
+}): PlaceToolController {
   const controller = _createController(overrides);
   return { ...controller, state: { ...controller.state, draft } };
 }
@@ -81,7 +84,7 @@ describe("PlaceMapTool", () => {
   });
 
   it("asks for a places dataset first, suggesting Exposure sites", () => {
-    const controller = _withDraft(NEW_DRAFT);
+    const controller = _withDraft({ draft: NEW_DRAFT });
     render(<PlaceMapTool controller={controller} />);
     expect(
       screen.getByRole("textbox", { name: "New places dataset name" }),
@@ -95,14 +98,20 @@ describe("PlaceMapTool", () => {
   });
 
   it("waits for a map click when asked", () => {
-    const controller = _withDraft(NEW_DRAFT, { targetDatasetId: DATASET_ID });
+    const controller = _withDraft({
+      draft: NEW_DRAFT,
+      overrides: { targetDatasetId: DATASET_ID },
+    });
     render(<PlaceMapTool controller={controller} />);
     fireEvent.click(screen.getByRole("button", { name: "Click the map" }));
     expect(controller.armMapPick).toHaveBeenCalled();
   });
 
   it("uses typed coordinates as the place's location", () => {
-    const controller = _withDraft(NEW_DRAFT, { targetDatasetId: DATASET_ID });
+    const controller = _withDraft({
+      draft: NEW_DRAFT,
+      overrides: { targetDatasetId: DATASET_ID },
+    });
     render(<PlaceMapTool controller={controller} />);
     const input = screen.getByRole("textbox", {
       name: "Latitude and longitude",
@@ -116,7 +125,10 @@ describe("PlaceMapTool", () => {
   });
 
   it("explains a typed value that is not a coordinate", () => {
-    const controller = _withDraft(NEW_DRAFT, { targetDatasetId: DATASET_ID });
+    const controller = _withDraft({
+      draft: NEW_DRAFT,
+      overrides: { targetDatasetId: DATASET_ID },
+    });
     render(<PlaceMapTool controller={controller} />);
     const input = screen.getByRole("textbox", {
       name: "Latitude and longitude",
@@ -132,16 +144,22 @@ describe("PlaceMapTool", () => {
   });
 
   it("shows the place form once the place has a location", () => {
-    const controller = _withDraft(
-      { ...NEW_DRAFT, coordinate: { latitude: 40.7603, longitude: -73.9885 } },
-      { targetDatasetId: DATASET_ID },
-    );
+    const controller = _withDraft({
+      draft: {
+        ...NEW_DRAFT,
+        coordinate: { latitude: 40.7603, longitude: -73.9885 },
+      },
+      overrides: { targetDatasetId: DATASET_ID },
+    });
     render(<PlaceMapTool controller={controller} />);
     expect(screen.getByRole("textbox", { name: /Place name/ })).toBeVisible();
   });
 
   it("anchors the popover to the tool button", () => {
-    const controller = _withDraft(NEW_DRAFT, { targetDatasetId: DATASET_ID });
+    const controller = _withDraft({
+      draft: NEW_DRAFT,
+      overrides: { targetDatasetId: DATASET_ID },
+    });
     render(<PlaceMapTool controller={controller} />);
     const trigger = screen.getByRole("button", { name: "Add a place" });
     const dropdownId = trigger.getAttribute("aria-controls");
@@ -152,7 +170,10 @@ describe("PlaceMapTool", () => {
   });
 
   it("hides the tool's tooltip while the popover is open", async () => {
-    const controller = _withDraft(NEW_DRAFT, { targetDatasetId: DATASET_ID });
+    const controller = _withDraft({
+      draft: NEW_DRAFT,
+      overrides: { targetDatasetId: DATASET_ID },
+    });
     render(<PlaceMapTool controller={controller} />);
     fireEvent.mouseEnter(screen.getByRole("button", { name: "Add a place" }));
     await new Promise((resolve) => {
@@ -162,24 +183,27 @@ describe("PlaceMapTool", () => {
   });
 
   it("titles the popover for a new place", () => {
-    const controller = _withDraft(NEW_DRAFT, { targetDatasetId: DATASET_ID });
+    const controller = _withDraft({
+      draft: NEW_DRAFT,
+      overrides: { targetDatasetId: DATASET_ID },
+    });
     render(<PlaceMapTool controller={controller} />);
     expect(screen.getByRole("dialog", { name: "Add a place" })).toBeVisible();
   });
 
   it("titles the popover for an existing place", () => {
-    const controller = _withDraft(
-      { ...NEW_DRAFT, datasetId: DATASET_ID, placeId: "place-1" },
-      { targetDatasetId: DATASET_ID },
-    );
+    const controller = _withDraft({
+      draft: { ...NEW_DRAFT, datasetId: DATASET_ID, placeId: "place-1" },
+      overrides: { targetDatasetId: DATASET_ID },
+    });
     render(<PlaceMapTool controller={controller} />);
     expect(screen.getByRole("dialog", { name: "Edit place" })).toBeVisible();
   });
 
   it("gets out of the way while waiting for the map click", () => {
-    const controller = _withDraft(NEW_DRAFT, {
-      targetDatasetId: DATASET_ID,
-      isArmed: true,
+    const controller = _withDraft({
+      draft: NEW_DRAFT,
+      overrides: { targetDatasetId: DATASET_ID, isArmed: true },
     });
     render(<PlaceMapTool controller={controller} />);
     expect(

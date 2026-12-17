@@ -31,17 +31,23 @@ function _createPointCollection(
   };
 }
 
-function _withSensitivity(
-  layer: MapLayer.Standard,
-  sensitivity: MapLayer.Standard["sensitivity"],
-): MapLayer.Standard {
+function _withSensitivity({
+  layer,
+  sensitivity,
+}: {
+  layer: MapLayer.Standard;
+  sensitivity: MapLayer.Standard["sensitivity"];
+}): MapLayer.Standard {
   return { ...layer, sensitivity };
 }
 
-function _withFamily(
-  layer: MapLayer.Standard,
-  family: MapLayer.GeometryFamily,
-): MapLayer.Standard {
+function _withFamily({
+  layer,
+  family,
+}: {
+  layer: MapLayer.Standard;
+  family: MapLayer.GeometryFamily;
+}): MapLayer.Standard {
   if (layer.geoBinding?.type !== "geometryColumn") {
     throw new Error("Expected a geometry-column layer");
   }
@@ -49,10 +55,13 @@ function _withFamily(
 }
 
 /** Approximate ground distance between two nearby positions, in meters. */
-function _getDistanceMeters(
-  from: GeoJSON.Position,
-  to: GeoJSON.Position,
-): number {
+function _getDistanceMeters({
+  from,
+  to,
+}: {
+  from: GeoJSON.Position;
+  to: GeoJSON.Position;
+}): number {
   const [fromLongitude = 0, fromLatitude = 0] = from;
   const [toLongitude = 0, toLatitude = 0] = to;
   const latitudeRadians = (fromLatitude * Math.PI) / 180;
@@ -75,9 +84,12 @@ function _getPointPositions(
   });
 }
 
-const jitterLayer = _withSensitivity(createSpatialLayer(), {
-  mode: "jitter",
-  radiusMeters: RADIUS_METERS,
+const jitterLayer = _withSensitivity({
+  layer: createSpatialLayer(),
+  sensitivity: {
+    mode: "jitter",
+    radiusMeters: RADIUS_METERS,
+  },
 });
 
 describe("displaceSpatialFeatures", () => {
@@ -95,9 +107,9 @@ describe("displaceSpatialFeatures", () => {
     [kinshasa, goma].forEach((source, index) => {
       const position = positions[index] ?? source;
       expect(position).not.toEqual(source);
-      expect(_getDistanceMeters(source, position)).toBeLessThanOrEqual(
-        RADIUS_METERS,
-      );
+      expect(
+        _getDistanceMeters({ from: source, to: position }),
+      ).toBeLessThanOrEqual(RADIUS_METERS);
     });
   });
 
@@ -229,9 +241,9 @@ describe("displaceSpatialFeatures", () => {
     // Two copies of one real point land together, so they cannot be averaged
     // back to the real point.
     expect(secondKinshasa).toEqual(firstKinshasa);
-    expect(_getDistanceMeters(goma, gomaMember ?? goma)).toBeLessThanOrEqual(
-      RADIUS_METERS,
-    );
+    expect(
+      _getDistanceMeters({ from: goma, to: gomaMember ?? goma }),
+    ).toBeLessThanOrEqual(RADIUS_METERS);
   });
 
   it("keeps feature properties while moving the geometry", () => {
@@ -261,7 +273,7 @@ describe("displaceSpatialFeatures", () => {
   it.each(["line", "polygon"] as const)(
     "refuses to draw a jitter-mode %s geometry layer",
     (family) => {
-      const layer = _withFamily(jitterLayer, family);
+      const layer = _withFamily({ layer: jitterLayer, family });
 
       expect(() => {
         return displaceSpatialFeatures({

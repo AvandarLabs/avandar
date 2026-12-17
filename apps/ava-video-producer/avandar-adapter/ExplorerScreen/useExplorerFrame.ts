@@ -12,7 +12,6 @@ import type { StructuredQuery } from "$/models/queries/StructuredQuery/Structure
 import type { ExplorerMode } from "./ExplorerTimeline";
 import type { RefObject } from "react";
 
-type Options = { frame: number; mode: ExplorerMode; height: number };
 const _noop = () => {};
 /** Sampled product query state and the refs used for native target marking. */
 type ExplorerFrame = {
@@ -38,7 +37,11 @@ export function useExplorerFrame({
   frame,
   mode,
   height,
-}: Readonly<Options>): ExplorerFrame {
+}: Readonly<{
+  frame: number;
+  mode: ExplorerMode;
+  height: number;
+}>): ExplorerFrame {
   const stage = ExplorerTimeline.getStageFromFrame({
     frame,
     mode,

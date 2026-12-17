@@ -13,11 +13,15 @@ type Props = {
   onLayerChange: LayerChangeHandler;
 };
 
-function _updateClassColor(
-  onLayerChange: LayerChangeHandler,
-  classIndex: number,
-  color: string,
-): void {
+function _updateClassColor({
+  onLayerChange,
+  classIndex,
+  color,
+}: Readonly<{
+  onLayerChange: LayerChangeHandler;
+  classIndex: number;
+  color: string;
+}>): void {
   onLayerChange((current) => {
     return MapLayerUpdates.withClassColor({
       layer: current,
@@ -27,11 +31,15 @@ function _updateClassColor(
   });
 }
 
-function _updateClassLabel(
-  onLayerChange: LayerChangeHandler,
-  classIndex: number,
-  label: string,
-): void {
+function _updateClassLabel({
+  onLayerChange,
+  classIndex,
+  label,
+}: Readonly<{
+  onLayerChange: LayerChangeHandler;
+  classIndex: number;
+  label: string;
+}>): void {
   onLayerChange((current) => {
     return MapLayerUpdates.withClassLabel({
       layer: current,
@@ -65,10 +73,18 @@ export function GraduatedClassList(props: Readonly<Props>): ReactNode {
               label={color.classLabels[classIndex]}
               generatedLabel={generatedLabel}
               onColorChange={(nextColor) => {
-                _updateClassColor(onLayerChange, classIndex, nextColor);
+                _updateClassColor({
+                  onLayerChange,
+                  classIndex,
+                  color: nextColor,
+                });
               }}
               onLabelChange={(nextLabel) => {
-                _updateClassLabel(onLayerChange, classIndex, nextLabel);
+                _updateClassLabel({
+                  onLayerChange,
+                  classIndex,
+                  label: nextLabel,
+                });
               }}
             />
           );

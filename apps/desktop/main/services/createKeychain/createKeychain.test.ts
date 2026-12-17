@@ -22,13 +22,11 @@ type SpawnCall = {
   stdinEnded: boolean;
 };
 
-type FakeChildResult = {
+function makeFakeSpawn(result: {
   exitCode: number;
   stdout: string;
   stderr: string;
-};
-
-function makeFakeSpawn(result: FakeChildResult): {
+}): {
   spawn: KeychainSpawner;
   calls: SpawnCall[];
 } {

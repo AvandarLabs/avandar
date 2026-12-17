@@ -38,11 +38,23 @@ function _isNumeric(text: string): boolean {
   return /^[$€£¥]?\s*-?[\d][\d,. ]*\s*%?$/u.test(text.trim());
 }
 
-function _classifyRuledGrid(
-  region: RegionGeometry,
-  lines: readonly TextLine[],
-  evidence: string[],
-): RegionClassification | null {
+/** A short caption: not a number, and no more than a few words. */
+function _isShortGraphicLabel(text: string): boolean {
+  return (
+    !_isNumeric(text) &&
+    text.trim().split(/\s+/u).length <= MAX_GRAPHIC_LABEL_WORDS
+  );
+}
+
+function _classifyRuledGrid({
+  region,
+  lines,
+  evidence,
+}: {
+  region: RegionGeometry;
+  lines: readonly TextLine[];
+  evidence: string[];
+}): RegionClassification | null {
   /*
    * Ruling lines are a strong signal, but only together with the text they
    * are supposed to be ruling. `deriveColumns` is the same function
@@ -71,12 +83,17 @@ function _classifyRuledGrid(
   return null;
 }
 
-function _classifyLabelledGraphic(
-  region: RegionGeometry,
-  numericCount: number,
-  shortLabelCount: number,
-  evidence: string[],
-): RegionClassification {
+function _classifyLabelledGraphic({
+  region,
+  numericCount,
+  shortLabelCount,
+  evidence,
+}: {
+  region: RegionGeometry;
+  numericCount: number;
+  shortLabelCount: number;
+  evidence: string[];
+}): RegionClassification {
   evidence.push(
     `${numericCount} numbers and ${shortLabelCount} short labels, scattered rather than tabulated.`,
   );
@@ -91,20 +108,41 @@ function _classifyLabelledGraphic(
   };
 }
 
-function _classifyGraphicOrProse(
-  region: RegionGeometry,
-  items: readonly TextItem[],
-  wordsPerLine: number,
-  evidence: string[],
-): RegionClassification {
+function _classifyProse({
+  wordsPerLine,
+  numericCount,
+  evidence,
+}: {
+  wordsPerLine: number;
+  numericCount: number;
+  evidence: string[];
+}): RegionClassification {
+  evidence.push(
+    `${Math.round(wordsPerLine)} words per line on average, ${numericCount} standalone numbers.`,
+  );
+  return {
+    shape: "prose_measures",
+    confidence: numericCount > 0 ? "medium" : "low",
+    evidence,
+  };
+}
+
+function _classifyGraphicOrProse({
+  region,
+  items,
+  wordsPerLine,
+  evidence,
+}: {
+  region: RegionGeometry;
+  items: readonly TextItem[];
+  wordsPerLine: number;
+  evidence: string[];
+}): RegionClassification {
   const numericItems = items.filter((item) => {
     return _isNumeric(item.text);
   });
   const shortLabels = items.filter((item) => {
-    return (
-      !_isNumeric(item.text) &&
-      item.text.trim().split(/\s+/u).length <= MAX_GRAPHIC_LABEL_WORDS
-    );
+    return _isShortGraphicLabel(item.text);
   });
 
   // A graphic is numbers and short captions with no columns and no sentences.
@@ -113,23 +151,20 @@ function _classifyGraphicOrProse(
     shortLabels.length >= 2 &&
     wordsPerLine < PROSE_WORDS_PER_LINE
   ) {
-    return _classifyLabelledGraphic(
+    return _classifyLabelledGraphic({
       region,
-      numericItems.length,
-      shortLabels.length,
+      numericCount: numericItems.length,
+      shortLabelCount: shortLabels.length,
       evidence,
-    );
+    });
   }
 
   if (wordsPerLine >= PROSE_WORDS_PER_LINE) {
-    evidence.push(
-      `${Math.round(wordsPerLine)} words per line on average, ${numericItems.length} standalone numbers.`,
-    );
-    return {
-      shape: "prose_measures",
-      confidence: numericItems.length > 0 ? "medium" : "low",
+    return _classifyProse({
+      wordsPerLine,
+      numericCount: numericItems.length,
       evidence,
-    };
+    });
   }
 
   evidence.push(
@@ -160,7 +195,7 @@ export function classifyRegion(region: RegionGeometry): RegionClassification {
     };
   }
 
-  const ruledVerdict = _classifyRuledGrid(region, lines, evidence);
+  const ruledVerdict = _classifyRuledGrid({ region, lines, evidence });
   if (ruledVerdict !== null) {
     return ruledVerdict;
   }
@@ -179,5 +214,5 @@ export function classifyRegion(region: RegionGeometry): RegionClassification {
       return sum + line.text.split(/\s+/u).length;
     }, 0) / Math.max(1, lines.length);
 
-  return _classifyGraphicOrProse(region, items, wordsPerLine, evidence);
+  return _classifyGraphicOrProse({ region, items, wordsPerLine, evidence });
 }

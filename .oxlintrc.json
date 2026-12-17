@@ -143,7 +143,10 @@
       "files": ["**/*.{ts,tsx}"],
       "rules": {
         "avandar/export-key-jsdoc": "error",
-        "avandar/name-large-inline-object-type": "off",
+        "avandar/name-large-inline-object-type": [
+          "error",
+          { "moduleDetection": "force" }
+        ],
         "avandar/no-double-assertion": "off",
         "avandar/prefer-string-union": "error",
         "avandar/test-dom-environment-directive": "error"
@@ -188,7 +191,7 @@
         "avandar/early-exit-loops": "error",
         "avandar/function-body-line-comments": "error",
         "avandar/function-length": "error",
-        "avandar/function-signature-shape": "off",
+        "avandar/function-signature-shape": "error",
         "avandar/handler-names": "error",
         "avandar/helper-declaration-order": "error",
         "avandar/identifier-names": "error",

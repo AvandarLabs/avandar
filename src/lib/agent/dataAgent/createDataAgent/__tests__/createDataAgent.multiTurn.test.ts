@@ -69,12 +69,15 @@ function _addHeading(summary: string): ScriptedToolCall {
 }
 
 describe("createDataAgent across several asks", () => {
-  function _createDashboardAgent(
-    script: readonly ScriptedToolCall[],
-    checkOutcome: Awaited<
+  function _createDashboardAgent({
+    script,
+    checkOutcome = { kind: "rows", columns: [], rowCount: 2 },
+  }: Readonly<{
+    script: readonly ScriptedToolCall[];
+    checkOutcome?: Awaited<
       ReturnType<NonNullable<DataAgentHost["checkQuery"]>>
-    > = { kind: "rows", columns: [], rowCount: 2 },
-  ) {
+    >;
+  }>) {
     const host: DataAgentHost = {
       ...HOST,
       approveValuesForModel: vi.fn().mockResolvedValue(true),
@@ -96,10 +99,12 @@ describe("createDataAgent across several asks", () => {
   }
 
   it("adds a block on a later ask after one was added", async () => {
-    const { dataAgent, host } = _createDashboardAgent([
-      _addHeading("Added the first heading."),
-      _addHeading("Added the second heading."),
-    ]);
+    const { dataAgent, host } = _createDashboardAgent({
+      script: [
+        _addHeading("Added the first heading."),
+        _addHeading("Added the second heading."),
+      ],
+    });
 
     await dataAgent.ask("Add a heading");
     const second = await dataAgent.ask("Add another heading");
@@ -122,9 +127,9 @@ describe("createDataAgent across several asks", () => {
         summary: "Added a chart.",
       },
     };
-    const { dataAgent } = _createDashboardAgent([chart, chart, chart], {
-      kind: "failed",
-      error: "bad column",
+    const { dataAgent } = _createDashboardAgent({
+      script: [chart, chart, chart],
+      checkOutcome: { kind: "failed", error: "bad column" },
     });
 
     const reply = await dataAgent.ask("Add a chart");
@@ -134,13 +139,15 @@ describe("createDataAgent across several asks", () => {
   });
 
   it("does not reply with an earlier answer's block summary", async () => {
-    const { dataAgent } = _createDashboardAgent([
-      _addHeading("Added the first heading."),
-      {
-        name: "run_query",
-        arguments: { sql: "SELECT 1", summary: "One row of numbers." },
-      },
-    ]);
+    const { dataAgent } = _createDashboardAgent({
+      script: [
+        _addHeading("Added the first heading."),
+        {
+          name: "run_query",
+          arguments: { sql: "SELECT 1", summary: "One row of numbers." },
+        },
+      ],
+    });
 
     await dataAgent.ask("Add a heading");
     const second = await dataAgent.ask("How many deaths?");

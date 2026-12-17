@@ -30,11 +30,15 @@ export type ReleaseCommands = Readonly<{
   mutateQuietly: (command: string, args: readonly string[]) => CommandResult;
 }>;
 
-function _runCommand(
-  command: string,
-  args: readonly string[],
-  cwd: string,
-): CommandResult {
+function _runCommand({
+  command,
+  args,
+  cwd,
+}: Readonly<{
+  command: string;
+  args: readonly string[];
+  cwd: string;
+}>): CommandResult {
   const result = spawnSync(command, [...args], {
     cwd,
     encoding: "utf8",
@@ -68,16 +72,16 @@ export function createReleaseCommands(
     dryRun,
 
     readGit: (args: readonly string[]): string | undefined => {
-      const result = _runCommand("git", args, repoRoot);
+      const result = _runCommand({ command: "git", args, cwd: repoRoot });
       return result.ok ? result.stdout : undefined;
     },
 
     tryGit: (args: readonly string[]): CommandResult => {
-      return _runCommand("git", args, repoRoot);
+      return _runCommand({ command: "git", args, cwd: repoRoot });
     },
 
     readCommand: (command: string, args: readonly string[]): CommandResult => {
-      return _runCommand(command, args, repoRoot);
+      return _runCommand({ command, args, cwd: repoRoot });
     },
 
     mutate: (command: string, args: readonly string[]): CommandResult => {
@@ -89,7 +93,7 @@ export function createReleaseCommands(
       if (dryRun) {
         return { ok: true, stdout: "", stderr: "" };
       }
-      return _runCommand(command, args, repoRoot);
+      return _runCommand({ command, args, cwd: repoRoot });
     },
 
     mutateQuietly: (
@@ -99,7 +103,7 @@ export function createReleaseCommands(
       if (dryRun) {
         return { ok: true, stdout: "", stderr: "" };
       }
-      return _runCommand(command, args, repoRoot);
+      return _runCommand({ command, args, cwd: repoRoot });
     },
   };
 }

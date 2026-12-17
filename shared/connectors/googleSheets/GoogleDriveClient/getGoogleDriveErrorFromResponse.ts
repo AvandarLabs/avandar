@@ -27,10 +27,13 @@ function _getReasonFromBody(body: string): string | undefined {
 }
 
 /** Maps one HTTP status and Drive reason onto a `GoogleDriveErrorCode`. */
-function _getErrorCode(
-  status: number,
-  reason: string | undefined,
-): GoogleDriveErrorCode {
+function _getErrorCode({
+  status,
+  reason,
+}: {
+  status: number;
+  reason: string | undefined;
+}): GoogleDriveErrorCode {
   if (status === 401) {
     return "google-auth-expired";
   }
@@ -79,7 +82,7 @@ export async function getGoogleDriveErrorFromResponse(
   const reason = _getReasonFromBody(body);
 
   return new GoogleDriveError({
-    code: _getErrorCode(response.status, reason),
+    code: _getErrorCode({ status: response.status, reason }),
     status: response.status,
     reason,
   });

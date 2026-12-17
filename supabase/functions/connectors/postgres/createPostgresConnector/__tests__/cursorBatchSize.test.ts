@@ -17,10 +17,13 @@ const { targetBytes, minRows, maxRows, maxGrowthFactor } =
  * A one-column row whose CSV line is its `notes` value: `noteLength` copies
  * of `character`, plus the line's `\r\n`.
  */
-function _makeNotesRow(
-  noteLength: number,
+function _makeNotesRow({
+  noteLength,
   character = "x",
-): Record<string, unknown> {
+}: {
+  noteLength: number;
+  character?: string;
+}): Record<string, unknown> {
   return { notes: character.repeat(noteLength) };
 }
 
@@ -29,7 +32,7 @@ function _makeNotesRows(
   options: Readonly<{ rowCount: number; noteLength: number }>,
 ): Array<Record<string, unknown>> {
   return makeArrayWithLength(options.rowCount).map(() => {
-    return _makeNotesRow(options.noteLength);
+    return _makeNotesRow({ noteLength: options.noteLength });
   });
 }
 
@@ -109,7 +112,7 @@ describe("createPostgresConnector - cursor batch size", () => {
   it("sizes the next batch from the widest row of the batch before, not its average", async () => {
     const rows = [
       ..._makeNotesRows({ rowCount: minRows - 1, noteLength: 5 }),
-      _makeNotesRow(100_000),
+      _makeNotesRow({ noteLength: 100_000 }),
       ..._makeNotesRows({ rowCount: 300, noteLength: 5 }),
     ];
 
@@ -124,7 +127,7 @@ describe("createPostgresConnector - cursor batch size", () => {
     const cjkRowBytes = 30_000 * 3 + 2;
     const rows = [
       ..._makeNotesRows({ rowCount: minRows - 1, noteLength: 40_000 }),
-      _makeNotesRow(30_000, "漢"),
+      _makeNotesRow({ noteLength: 30_000, character: "漢" }),
       ..._makeNotesRows({ rowCount: 300, noteLength: 5 }),
     ];
 

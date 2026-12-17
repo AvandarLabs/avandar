@@ -137,12 +137,12 @@ function _throwOnRepeatedListingKey(
   });
 }
 
-function _buildRelationsWithRows(args: {
+function _buildRelationsWithRows(options: {
   relations: readonly Relation[];
   context: LoadRelationsPageContext;
 }): _RelationWithRow[] {
-  const { context } = args;
-  return args.relations.map((relation) => {
+  const { context } = options;
+  return options.relations.map((relation) => {
     const row = buildListingRowFromRelation({
       relation,
       pipelineName: context.pipelineName,
@@ -158,16 +158,16 @@ function _buildRelationsWithRows(args: {
   });
 }
 
-async function _readStoredRowsByKey(args: {
+async function _readStoredRowsByKey(options: {
   rows: readonly ListingRowValues[];
   listings: ListingsStore;
   writeThrottle: WriteThrottle;
 }): Promise<Map<string, StoredListingRow>> {
   const storedChunks = await promiseMapSequential(
-    splitIntoChunks(args.rows, LISTING_CHUNK_SIZE),
+    splitIntoChunks(options.rows, LISTING_CHUNK_SIZE),
     (chunk) => {
-      return args.writeThrottle.retryTransient(() => {
-        return args.listings.readRowsMatching(chunk);
+      return options.writeThrottle.retryTransient(() => {
+        return options.listings.readRowsMatching(chunk);
       });
     },
   );
@@ -203,34 +203,34 @@ async function _buildRowAndColumns(
  * Keeping the stored order is what lets a row this scope already produced
  * compare unchanged.
  */
-function _mergeStoredScopeKeys(args: {
+function _mergeStoredScopeKeys(options: {
   row: ListingRowValues;
   stored: StoredListingRow | undefined;
   scopeKey: string;
 }): ListingRowValues {
-  const storedKeys = args.stored?.pipeline_scope_keys ?? [];
-  const mergedKeys = storedKeys.includes(args.scopeKey)
+  const storedKeys = options.stored?.pipeline_scope_keys ?? [];
+  const mergedKeys = storedKeys.includes(options.scopeKey)
     ? storedKeys
-    : [...storedKeys, args.scopeKey];
-  return { ...args.row, pipeline_scope_keys: [...mergedKeys] };
+    : [...storedKeys, options.scopeKey];
+  return { ...options.row, pipeline_scope_keys: [...mergedKeys] };
 }
 
-async function _prepareRelation(args: {
+async function _prepareRelation(options: {
   relationWithRow: _RelationWithRow;
   storedByKey: ReadonlyMap<string, StoredListingRow>;
   context: LoadRelationsPageContext;
 }): Promise<PreparedRelation> {
-  const { relation, row, key } = args.relationWithRow;
-  const stored = args.storedByKey.get(key);
+  const { relation, row, key } = options.relationWithRow;
+  const stored = options.storedByKey.get(key);
   const prepared = await _buildRowAndColumns({
     relation,
     row: _mergeStoredScopeKeys({
       row,
       stored,
-      scopeKey: args.context.scopeKey,
+      scopeKey: options.context.scopeKey,
     }),
     stored,
-    context: args.context,
+    context: options.context,
   });
   return {
     key,
@@ -244,18 +244,18 @@ async function _prepareRelation(args: {
  * Adds the page's considered listings and columns, its widest listing, and
  * the source sizes its relations report to the crawl's metrics.
  */
-function _countConsidered(args: {
+function _countConsidered(options: {
   relations: readonly Relation[];
   preparedRelations: readonly PreparedRelation[];
   metrics: CrawlMetricsRecorder;
 }): void {
-  const { metrics } = args;
-  metrics.count("listingsConsidered", args.preparedRelations.length);
-  args.preparedRelations.forEach(({ columns }) => {
+  const { metrics } = options;
+  metrics.count("listingsConsidered", options.preparedRelations.length);
+  options.preparedRelations.forEach(({ columns }) => {
     metrics.count("columnsConsidered", columns.length);
     metrics.observeListingWidth(columns.length);
   });
-  args.relations.forEach((relation) => {
+  options.relations.forEach((relation) => {
     if (relation.sourceSizeBytes !== undefined) {
       metrics.addSourceBytes(relation.sourceSizeBytes);
     }
@@ -272,17 +272,17 @@ function _countConsidered(args: {
  * a change to the row. Adds the page's load timings and denominators to
  * `context.metrics`.
  *
- * @param args.relations - The page's relations, oldest connection first.
- * @param args.context - The run and drive the page belongs to.
+ * @param options.relations - The page's relations, oldest connection first.
+ * @param options.context - The run and drive the page belongs to.
  * @returns How many relations were written and how many were unchanged.
  * @throws Before any read or write when two relations share a listing key.
  */
-export async function loadRelationsPage(args: {
+export async function loadRelationsPage(options: {
   relations: readonly Relation[];
   context: LoadRelationsPageContext;
 }): Promise<LoadRelationsPageResult> {
-  const { context } = args;
-  const relationsWithRows = _buildRelationsWithRows(args);
+  const { context } = options;
+  const relationsWithRows = _buildRelationsWithRows(options);
   _throwOnRepeatedListingKey(relationsWithRows);
   const storedByKey = await context.metrics.time("loadReadMs", () => {
     return _readStoredRowsByKey({
@@ -300,7 +300,7 @@ export async function loadRelationsPage(args: {
     },
   );
   _countConsidered({
-    relations: args.relations,
+    relations: options.relations,
     preparedRelations,
     metrics: context.metrics,
   });

@@ -15,7 +15,15 @@ function _commit(
   };
 }
 
-function _fakeResponse(body: unknown, ok = true, status = 200): Response {
+function _fakeResponse({
+  body,
+  ok = true,
+  status = 200,
+}: Readonly<{
+  body: unknown;
+  ok?: boolean;
+  status?: number;
+}>): Response {
   return {
     ok,
     status,
@@ -32,21 +40,23 @@ describe("generateReleaseNotes", () => {
   it("never calls the real global fetch: every call goes through fetchImpl", async () => {
     const fetchImpl = vi.fn().mockResolvedValue(
       _fakeResponse({
-        choices: [
-          {
-            message: {
-              content: JSON.stringify({
-                bullets: [
-                  {
-                    group: "Features",
-                    text: "Did a thing",
-                    commits: ["abc1234"],
-                  },
-                ],
-              }),
+        body: {
+          choices: [
+            {
+              message: {
+                content: JSON.stringify({
+                  bullets: [
+                    {
+                      group: "Features",
+                      text: "Did a thing",
+                      commits: ["abc1234"],
+                    },
+                  ],
+                }),
+              },
             },
-          },
-        ],
+          ],
+        },
       }),
     ) as unknown as typeof fetch;
     const globalFetchSpy = vi.spyOn(globalThis, "fetch");
@@ -78,7 +88,9 @@ describe("generateReleaseNotes", () => {
   it("sends the API key as a bearer token and the model in the body", async () => {
     const fetchImpl = vi.fn().mockResolvedValue(
       _fakeResponse({
-        choices: [{ message: { content: '{"bullets":[]}' } }],
+        body: {
+          choices: [{ message: { content: '{"bullets":[]}' } }],
+        },
       }),
     );
 
@@ -111,7 +123,9 @@ describe("generateReleaseNotes", () => {
   it("throws a descriptive error when OpenAI returns a non-ok response", async () => {
     const fetchImpl = vi
       .fn()
-      .mockResolvedValue(_fakeResponse("rate limited", false, 429));
+      .mockResolvedValue(
+        _fakeResponse({ body: "rate limited", ok: false, status: 429 }),
+      );
 
     await expect(
       generateReleaseNotes({
@@ -134,11 +148,11 @@ describe("generateReleaseNotes", () => {
   });
 
   it("throws when the model's JSON is missing a bullets array", async () => {
-    const fetchImpl = vi
-      .fn()
-      .mockResolvedValue(
-        _fakeResponse({ choices: [{ message: { content: '{"oops":true}' } }] }),
-      );
+    const fetchImpl = vi.fn().mockResolvedValue(
+      _fakeResponse({
+        body: { choices: [{ message: { content: '{"oops":true}' } }] },
+      }),
+    );
 
     await expect(
       generateReleaseNotes({

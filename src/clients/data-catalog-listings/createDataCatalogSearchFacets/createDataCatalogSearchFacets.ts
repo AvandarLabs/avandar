@@ -20,9 +20,12 @@ export type DataCatalogSearchFacetDBRow = z.infer<
 >[number];
 
 function _toFacetOptions(
-  dbRows: readonly DataCatalogSearchFacetDBRow[],
-  facet: string,
+  options: Readonly<{
+    dbRows: readonly DataCatalogSearchFacetDBRow[];
+    facet: string;
+  }>,
 ): DataCatalogListing.FacetOption[] {
+  const { dbRows, facet } = options;
   return dbRows
     .filter((dbRow) => {
       return dbRow.facet === facet && dbRow.value !== null;
@@ -36,10 +39,12 @@ function _toFacetOptions(
 }
 
 function _toValuesByCount(
-  dbRows: readonly DataCatalogSearchFacetDBRow[],
-  facet: string,
+  options: Readonly<{
+    dbRows: readonly DataCatalogSearchFacetDBRow[];
+    facet: string;
+  }>,
 ): string[] {
-  return _toFacetOptions(dbRows, facet)
+  return _toFacetOptions(options)
     .toSorted((optionA, optionB) => {
       return (optionB.count ?? 0) - (optionA.count ?? 0);
     })
@@ -59,9 +64,12 @@ function _toCount(
 }
 
 function _toSingleCount(
-  dbRows: readonly DataCatalogSearchFacetDBRow[],
-  facet: string,
+  options: Readonly<{
+    dbRows: readonly DataCatalogSearchFacetDBRow[];
+    facet: string;
+  }>,
 ): number | undefined {
+  const { dbRows, facet } = options;
   return _toCount(
     dbRows.find((dbRow) => {
       return dbRow.facet === facet;
@@ -70,9 +78,12 @@ function _toSingleCount(
 }
 
 function _toUpdatedWithinCount(
-  dbRows: readonly DataCatalogSearchFacetDBRow[],
-  updatedWithin: DataCatalogListing.UpdatedWithin,
+  options: Readonly<{
+    dbRows: readonly DataCatalogSearchFacetDBRow[];
+    updatedWithin: DataCatalogListing.UpdatedWithin;
+  }>,
 ): number | undefined {
+  const { dbRows, updatedWithin } = options;
   return _toCount(
     dbRows.find((dbRow) => {
       return (
@@ -95,19 +106,22 @@ export function createDataCatalogSearchFacets(
 ): DataCatalogListing.SearchFacets {
   const dbRows = DataCatalogSearchFacetDBRowsSchema.parse(dbFacetRows ?? []);
   return {
-    sources: _toFacetOptions(dbRows, "source"),
-    organization2: _toFacetOptions(dbRows, "organization2"),
-    organization2Labels: _toValuesByCount(dbRows, "organization2_label"),
-    domains: _toFacetOptions(dbRows, "domain"),
-    tags: _toFacetOptions(dbRows, "tag"),
-    formats: _toFacetOptions(dbRows, "format"),
+    sources: _toFacetOptions({ dbRows, facet: "source" }),
+    organization2: _toFacetOptions({ dbRows, facet: "organization2" }),
+    organization2Labels: _toValuesByCount({
+      dbRows,
+      facet: "organization2_label",
+    }),
+    domains: _toFacetOptions({ dbRows, facet: "domain" }),
+    tags: _toFacetOptions({ dbRows, facet: "tag" }),
+    formats: _toFacetOptions({ dbRows, facet: "format" }),
     updatedWithin: {
-      any: _toUpdatedWithinCount(dbRows, "any"),
-      pastMonth: _toUpdatedWithinCount(dbRows, "pastMonth"),
-      pastYear: _toUpdatedWithinCount(dbRows, "pastYear"),
-      overAYear: _toUpdatedWithinCount(dbRows, "overAYear"),
+      any: _toUpdatedWithinCount({ dbRows, updatedWithin: "any" }),
+      pastMonth: _toUpdatedWithinCount({ dbRows, updatedWithin: "pastMonth" }),
+      pastYear: _toUpdatedWithinCount({ dbRows, updatedWithin: "pastYear" }),
+      overAYear: _toUpdatedWithinCount({ dbRows, updatedWithin: "overAYear" }),
     },
-    numUnloadable: _toSingleCount(dbRows, "unloadable"),
-    numCatalogListings: _toSingleCount(dbRows, "catalog") ?? 0,
+    numUnloadable: _toSingleCount({ dbRows, facet: "unloadable" }),
+    numCatalogListings: _toSingleCount({ dbRows, facet: "catalog" }) ?? 0,
   };
 }

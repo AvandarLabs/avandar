@@ -52,15 +52,14 @@ type MakeVirtualLinkOptions = {
  * members load, since a name cannot be told from a former member until then.
  */
 function _makeAssigneeDescription(
-  individual: Individual.T,
   options: Readonly<
     Pick<
       MakeVirtualLinkOptions,
       "membersById" | "unassignedText" | "formerMemberText"
-    >
+    > & { individual: Individual.T }
   >,
 ): string | undefined {
-  const { membersById, unassignedText, formerMemberText } = options;
+  const { individual, membersById, unassignedText, formerMemberText } = options;
   if (membersById === undefined) {
     return undefined;
   }
@@ -101,7 +100,7 @@ function _makeVirtualLink(
   return {
     ...appLink,
     label: appLink.label(),
-    description: _makeAssigneeDescription(individual, options),
+    description: _makeAssigneeDescription({ ...options, individual }),
     // The dot is the row's only mark of its status, so it is announced by
     // the status name.
     leftSection: status ? (
@@ -111,13 +110,17 @@ function _makeVirtualLink(
   };
 }
 
-function useFetchNextPageOnScrollEnd(options: {
+type FetchNextPageOnScrollEndOptions = {
   virtualRows: ReadonlyArray<{ index: number }>;
   totalLoaded: number;
   hasNextPage: boolean;
   isFetchingNextPage: boolean;
   fetchNextPage: () => unknown;
-}): void {
+};
+
+function useFetchNextPageOnScrollEnd(
+  options: FetchNextPageOnScrollEndOptions,
+): void {
   const {
     virtualRows,
     totalLoaded,
@@ -146,12 +149,20 @@ function useFetchNextPageOnScrollEnd(options: {
 }
 
 function useVirtualLinkItems(
-  virtualRows: ReadonlyArray<{ index: number; size: number; start: number }>,
-  options: Readonly<Options>,
+  options: Readonly<
+    Options & {
+      virtualRows: ReadonlyArray<{
+        index: number;
+        size: number;
+        start: number;
+      }>;
+    }
+  >,
 ): VirtualIndividualLink[] {
   const { t } = useLingui();
   const workspace = useCurrentWorkspace();
-  const { allIndividuals, concept, statusesById, membersById } = options;
+  const { virtualRows, allIndividuals, concept, statusesById, membersById } =
+    options;
 
   return useMemo(() => {
     return virtualRows.map((virtualRow) => {
@@ -209,7 +220,7 @@ export function useVirtualIndividualLinks(options: Readonly<Options>): {
     isFetchingNextPage,
     fetchNextPage,
   });
-  const individualLinks = useVirtualLinkItems(virtualRows, options);
+  const individualLinks = useVirtualLinkItems({ ...options, virtualRows });
 
   return {
     parentRef,

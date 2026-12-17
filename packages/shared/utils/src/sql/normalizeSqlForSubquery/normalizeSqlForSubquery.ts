@@ -22,7 +22,7 @@ function _findEndOfSignificantSql(sql: string): number {
       const close = sql.indexOf("*/", index + 2);
       index = close === -1 ? sql.length : close + 2;
     } else if (char === "'" || char === '"') {
-      index = _skipQuoted(sql, index, char);
+      index = _skipQuoted({ sql, start: index, quote: char });
       end = index;
     } else {
       index += 1;
@@ -38,7 +38,15 @@ function _findEndOfSignificantSql(sql: string): number {
  * Returns the index just past a quoted section. A doubled quote character
  * inside the section is an escaped quote, not the end of it.
  */
-function _skipQuoted(sql: string, start: number, quote: string): number {
+function _skipQuoted({
+  sql,
+  start,
+  quote,
+}: {
+  sql: string;
+  start: number;
+  quote: string;
+}): number {
   let index = start + 1;
   /* oxlint-disable-next-line avandar/require-imperative-reason --
      Character scan to the closing quote */

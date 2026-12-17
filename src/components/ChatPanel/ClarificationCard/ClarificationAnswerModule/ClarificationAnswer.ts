@@ -14,12 +14,12 @@ export type ClarificationAnswerHandler = (
 ) => boolean | void | Promise<boolean | void>;
 
 function _needsCrossBoundary(
-  parameters: Readonly<{
+  options: Readonly<{
     answer: Readonly<ClarificationSubmitAnswer>;
     responseShape: Readonly<ChatClarifyResponseShape>;
   }>,
 ): boolean {
-  const { answer, responseShape } = parameters;
+  const { answer, responseShape } = options;
   return match(answer)
     .with({ kind: "custom" }, () => {
       return true;

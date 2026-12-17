@@ -8,16 +8,14 @@ type Props = {
   accent: string;
 };
 
-type GetSessionSupplyRouteOptions = {
-  frame: Readonly<Props>["frame"];
-  motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>;
-};
-
 /** Samples the session supply route for the current authored frame. */
 function _getSessionSupplyRoute({
   frame,
   motion,
-}: Readonly<GetSessionSupplyRouteOptions>): { kind: "path"; d: string } {
+}: Readonly<{
+  frame: Readonly<Props>["frame"];
+  motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>;
+}>): { kind: "path"; d: string } {
   return {
     kind: "path",
     d: `M35 195 L${Motion.mix({

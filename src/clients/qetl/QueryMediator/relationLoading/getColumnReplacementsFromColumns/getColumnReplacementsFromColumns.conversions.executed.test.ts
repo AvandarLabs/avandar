@@ -20,11 +20,15 @@ const PARQUET_FILE = path.join(
   `ava-conversions-${process.pid}.parquet`,
 );
 
-function _makeColumn(
-  id: string,
-  name: string,
-  dataType: DatasetColumn.T["dataType"],
-): DatasetColumn.T {
+function _makeColumn({
+  id,
+  name,
+  dataType,
+}: {
+  id: string;
+  name: string;
+  dataType: DatasetColumn.T["dataType"];
+}): DatasetColumn.T {
   return Model.make("DatasetColumn", {
     id: id as DatasetColumn.Id,
     datasetId: "33333333-3333-4333-8333-333333333333" as Dataset.Id,
@@ -43,16 +47,16 @@ function _makeColumn(
 }
 
 /** GENDER after a decode convert binding set its type to text. */
-const GENDER = _makeColumn(
-  "11111111-1111-4111-8111-111111111111",
-  "GENDER",
-  "varchar",
-);
-const CASE_ID = _makeColumn(
-  "22222222-2222-4222-8222-222222222222",
-  "case_id",
-  "bigint",
-);
+const GENDER = _makeColumn({
+  id: "11111111-1111-4111-8111-111111111111",
+  name: "GENDER",
+  dataType: "varchar",
+});
+const CASE_ID = _makeColumn({
+  id: "22222222-2222-4222-8222-222222222222",
+  name: "case_id",
+  dataType: "bigint",
+});
 
 function _decodeWith(
   pairs: readonly DataDictionaryCodeList.Pair[],

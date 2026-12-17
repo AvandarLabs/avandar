@@ -27,10 +27,13 @@ function _buildBlock(context: AgentPageContext): string {
   });
 }
 
-function _dashboard(
-  name: string,
-  tiles: ReadonlyArray<{ title: string; sql: string }>,
-): AgentPageContext {
+function _dashboard({
+  name,
+  tiles,
+}: {
+  name: string;
+  tiles: ReadonlyArray<{ title: string; sql: string }>;
+}): AgentPageContext {
   return {
     app: "dashboard",
     dashboard: {
@@ -46,12 +49,15 @@ function _dashboard(
 describe("page block privacy", () => {
   it("hides a filtered name in the chart's title", () => {
     const block = _buildBlock(
-      _dashboard("Clinic", [
-        {
-          title: "Visits by Jane Doe",
-          sql: `SELECT count(*) FROM t WHERE "patient_name" = 'Jane Doe'`,
-        },
-      ]),
+      _dashboard({
+        name: "Clinic",
+        tiles: [
+          {
+            title: "Visits by Jane Doe",
+            sql: `SELECT count(*) FROM t WHERE "patient_name" = 'Jane Doe'`,
+          },
+        ],
+      }),
     );
 
     expect(block).toContain(
@@ -62,13 +68,16 @@ describe("page block privacy", () => {
 
   it("hides a name another chart filters on in every title and name", () => {
     const block = _buildBlock(
-      _dashboard("Jane Doe's visits", [
-        { title: "Jane Doe by month", sql: "SELECT 1" },
-        {
-          title: "Visits",
-          sql: `SELECT * FROM t WHERE "First Name" = 'Jane Doe'`,
-        },
-      ]),
+      _dashboard({
+        name: "Jane Doe's visits",
+        tiles: [
+          { title: "Jane Doe by month", sql: "SELECT 1" },
+          {
+            title: "Visits",
+            sql: `SELECT * FROM t WHERE "First Name" = 'Jane Doe'`,
+          },
+        ],
+      }),
     );
 
     expect(block).not.toContain("Jane");
@@ -79,13 +88,16 @@ describe("page block privacy", () => {
       return { title: `Cases ${index + 1}`, sql: `SELECT ${index + 1}` };
     });
     const block = _buildBlock(
-      _dashboard("Jane Doe follow-up", [
-        ...ordinary,
-        {
-          title: "Visits",
-          sql: `SELECT count(*) FROM t WHERE "patient_name" = 'Jane Doe'`,
-        },
-      ]),
+      _dashboard({
+        name: "Jane Doe follow-up",
+        tiles: [
+          ...ordinary,
+          {
+            title: "Visits",
+            sql: `SELECT count(*) FROM t WHERE "patient_name" = 'Jane Doe'`,
+          },
+        ],
+      }),
     );
 
     expect(block).toContain("1 more chart not listed.");
@@ -95,24 +107,27 @@ describe("page block privacy", () => {
 
   it("keeps titles readable when a personal chart sweeps up ordinary words", () => {
     const block = _buildBlock(
-      _dashboard("Measles 2022", [
-        {
-          title: "Births by month",
-          sql: `SELECT date_trunc('month', "dob") AS "month", count(*) FROM t WHERE year("dob") = 2022 GROUP BY 1`,
-        },
-        {
-          title: "Cases by month in 2022",
-          sql: `SELECT date_trunc('month', "date") AS "month" FROM t WHERE year("date") = 2022 AND "state" = 'Texas' GROUP BY 1`,
-        },
-        {
-          title: "Vaccinated: Yes or No",
-          sql: `SELECT CASE WHEN "patient_name" IS NULL THEN 'No' ELSE 'Yes' END AS "named", count(*) FROM t GROUP BY 1`,
-        },
-        {
-          title: "Visits by Jane Doe",
-          sql: `SELECT count(*) FROM t WHERE "patient_name" = 'Jane Doe'`,
-        },
-      ]),
+      _dashboard({
+        name: "Measles 2022",
+        tiles: [
+          {
+            title: "Births by month",
+            sql: `SELECT date_trunc('month', "dob") AS "month", count(*) FROM t WHERE year("dob") = 2022 GROUP BY 1`,
+          },
+          {
+            title: "Cases by month in 2022",
+            sql: `SELECT date_trunc('month', "date") AS "month" FROM t WHERE year("date") = 2022 AND "state" = 'Texas' GROUP BY 1`,
+          },
+          {
+            title: "Vaccinated: Yes or No",
+            sql: `SELECT CASE WHEN "patient_name" IS NULL THEN 'No' ELSE 'Yes' END AS "named", count(*) FROM t GROUP BY 1`,
+          },
+          {
+            title: "Visits by Jane Doe",
+            sql: `SELECT count(*) FROM t WHERE "patient_name" = 'Jane Doe'`,
+          },
+        ],
+      }),
     );
 
     expect(block).toContain('Dashboard: "Measles 2022"');
@@ -129,12 +144,15 @@ describe("page block privacy", () => {
 
   it("keeps words that only match an unreadable chart's literals", () => {
     const block = _buildBlock(
-      _dashboard("Deaths", [
-        {
-          title: "Deaths by month",
-          sql: `SELECT date_trunc('month', "date"), count(*) FROM t GROUP BY ALL`,
-        },
-      ]),
+      _dashboard({
+        name: "Deaths",
+        tiles: [
+          {
+            title: "Deaths by month",
+            sql: `SELECT date_trunc('month', "date"), count(*) FROM t GROUP BY ALL`,
+          },
+        ],
+      }),
     );
 
     expect(block).toContain(`1. "Deaths by month" (bar)`);

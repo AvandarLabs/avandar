@@ -19,13 +19,16 @@ const RATE_SETTINGS: PluginVizComponentProps["settings"] = {
   sort: "rate",
 };
 
-function _renderRatePlot(
-  rows: PluginVizComponentProps["rows"],
-  options: {
+function _renderRatePlot({
+  rows,
+  options = {},
+}: {
+  rows: PluginVizComponentProps["rows"];
+  options?: {
     locale?: string;
     settings?: PluginVizComponentProps["settings"];
-  } = {},
-): void {
+  };
+}): void {
   render(
     <MantineProvider>
       <PluginVizProvider
@@ -67,19 +70,19 @@ function _getTickTexts(): string[] {
 
 describe("RatePlot", () => {
   it("draws a chart named by its translated title", () => {
-    _renderRatePlot(BOROUGH_ROWS);
+    _renderRatePlot({ rows: BOROUGH_ROWS });
     expect(screen.getByRole("img", { name: "Rate plot" })).toBeInTheDocument();
   });
 
   it("draws the chart at the given size", () => {
-    _renderRatePlot(BOROUGH_ROWS);
+    _renderRatePlot({ rows: BOROUGH_ROWS });
     const chart = screen.getByRole("img", { name: "Rate plot" });
     expect(chart).toHaveAttribute("width", "600");
     expect(chart).toHaveAttribute("height", "400");
   });
 
   it("shows a message instead of a chart when no row has a numeric rate", () => {
-    _renderRatePlot([{ borough: "Bronx", rate: null }]);
+    _renderRatePlot({ rows: [{ borough: "Bronx", rate: null }] });
     expect(
       screen.getByText("No rows have a numeric rate to plot."),
     ).toBeInTheDocument();
@@ -87,28 +90,35 @@ describe("RatePlot", () => {
   });
 
   it("draws whiskers for each row that has both bounds", () => {
-    _renderRatePlot(BOROUGH_ROWS);
+    _renderRatePlot({ rows: BOROUGH_ROWS });
     expect(_getWhiskers()).toHaveLength(2);
   });
 
   it("draws no whiskers for a row missing one bound", () => {
-    _renderRatePlot([
-      { borough: "Bronx", rate: 12.4, lower: 9.8, upper: 15.6 },
-      { borough: "Queens", rate: 8.1, lower: null, upper: 10.3 },
-      { borough: "Brooklyn", rate: 11, lower: 9, upper: null },
-    ]);
+    _renderRatePlot({
+      rows: [
+        { borough: "Bronx", rate: 12.4, lower: 9.8, upper: 15.6 },
+        { borough: "Queens", rate: 8.1, lower: null, upper: 10.3 },
+        { borough: "Brooklyn", rate: 11, lower: 9, upper: null },
+      ],
+    });
     expect(_getWhiskers()).toHaveLength(1);
   });
 
   it("draws no whiskers when the bound columns are not set", () => {
-    _renderRatePlot(BOROUGH_ROWS, {
-      settings: { ...RATE_SETTINGS, lowerColumn: "", upperColumn: "" },
+    _renderRatePlot({
+      rows: BOROUGH_ROWS,
+      options: {
+        settings: { ...RATE_SETTINGS, lowerColumn: "", upperColumn: "" },
+      },
     });
     expect(_getWhiskers()).toHaveLength(0);
   });
 
   it("starts a whisker at the dot when the lower bound is above the rate", () => {
-    _renderRatePlot([{ borough: "Bronx", rate: 5, lower: 8, upper: 7 }]);
+    _renderRatePlot({
+      rows: [{ borough: "Bronx", rate: 5, lower: 8, upper: 7 }],
+    });
     const dotX = document
       .querySelector(".recharts-scatter-symbol path")
       ?.getAttribute("cx");
@@ -120,14 +130,17 @@ describe("RatePlot", () => {
   });
 
   it("formats the rate axis ticks in the translator's locale", () => {
-    _renderRatePlot([{ borough: "Bronx", rate: 2000 }], { locale: "de-DE" });
+    _renderRatePlot({
+      rows: [{ borough: "Bronx", rate: 2000 }],
+      options: { locale: "de-DE" },
+    });
     expect(_getTickTexts()).toContain("1.000");
   });
 
   it("ends a long row label in an ellipsis on the axis", () => {
-    _renderRatePlot([
-      { borough: "A borough with a very long name indeed", rate: 3 },
-    ]);
+    _renderRatePlot({
+      rows: [{ borough: "A borough with a very long name indeed", rate: 3 }],
+    });
     expect(_getTickTexts()).toContain("A borough with a very…");
   });
 });

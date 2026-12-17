@@ -1,37 +1,30 @@
 import { t } from "@lingui/core/macro";
 import { LocalChatModel } from "$/models/chat/LocalChatModel/LocalChatModel";
-import { JobProgressStore } from "@/lib/utils/state/JobProgressStore/JobProgressStore";
 import { LocalChatModelStore } from "@/stores/LocalChatModelStore/LocalChatModelStore";
 import { createLocalModelRuntime } from "@/stores/OfflineChatEngineStore/createLocalModelRuntime/createLocalModelRuntime";
+import {
+  failOfflineJob,
+  finishOfflineJob,
+  reportOfflineJobProgress,
+  setOfflineChatStatus,
+  startOfflineJob,
+} from "@/stores/OfflineChatEngineStore/offlineChatEngineState";
 import type { OfflineChatEngine } from "$/types/offlineChat.types";
 import type {
   LocalLlm,
   LocalLlmCompletion,
 } from "@/lib/agent/localModels/LocalLlm";
-import type { JobId } from "@/lib/utils/state/JobProgressStore/JobProgressStore";
 import type {
   LocalModelRequest,
   LocalModelRuntime,
 } from "@/stores/OfflineChatEngineStore/createLocalModelRuntime/createLocalModelRuntime";
+import type {
+  Listener,
+  OfflineChatEngineStatus,
+  StoreState,
+} from "@/stores/OfflineChatEngineStore/offlineChatEngineState";
 
-/**
- * What the offline models are doing, for the offline mode control:
- * downloading the bundle (overall progress from 0 to 1), removing it, or
- * stopped after a failed download.
- */
-export type OfflineChatEngineStatus =
-  | { kind: "idle" }
-  | { kind: "downloading"; progress: number }
-  | { kind: "removing" }
-  | { kind: "error"; message: string };
-
-type Listener = (status: OfflineChatEngineStatus) => void;
-
-function _getErrorMessage(error: unknown): string {
-  return error instanceof Error
-    ? error.message
-    : t`The offline models could not be loaded.`;
-}
+export type { OfflineChatEngineStatus };
 
 type OfflineChatEngineStoreApi = LocalLlm & {
   /** Subscribes to status changes and immediately emits the current status. */
@@ -65,64 +58,18 @@ type OfflineChatEngineStoreApi = LocalLlm & {
   unload: () => Promise<void>;
 };
 
-type StoreState = {
-  status: OfflineChatEngineStatus;
-  listeners: Set<Listener>;
-  runtime: LocalModelRuntime | undefined;
-  residentModelId: string | undefined;
-  queue: Promise<unknown>;
-  jobId: JobId | undefined;
-};
-
-function _setStatus(state: StoreState, status: OfflineChatEngineStatus): void {
-  state.status = status;
-  state.listeners.forEach((listener) => {
-    listener(status);
-  });
-}
-
-function _finishJob(state: StoreState): void {
-  if (state.jobId !== undefined) {
-    JobProgressStore.finishJob(state.jobId);
-    state.jobId = undefined;
-  }
-}
-
-function _startJob(state: StoreState, label: string): void {
-  _finishJob(state);
-  state.jobId = JobProgressStore.startJob(label, {
-    detail: t`Keep this tab open until it finishes.`,
-  });
-}
-
-function _reportJobProgress(state: StoreState, progress: number): void {
-  const entry = state.jobId ? JobProgressStore.getJob(state.jobId) : undefined;
-  if (state.jobId && entry && entry.status !== "error") {
-    JobProgressStore.updateJob(state.jobId, {
-      status: "determinate",
-      label: entry.label,
-      detail: entry.detail,
-      current: Math.round(progress * 100),
-      total: 100,
-    });
-  }
-}
-
-function _failJob(state: StoreState, error: unknown): void {
-  const message = _getErrorMessage(error);
-  if (state.jobId !== undefined) {
-    JobProgressStore.failJob(state.jobId, message);
-    state.jobId = undefined;
-  }
-  _setStatus(state, { kind: "error", message });
-}
-
 function _getRuntime(state: StoreState): LocalModelRuntime {
   state.runtime ??= createLocalModelRuntime();
   return state.runtime;
 }
 
-function _enqueue<T>(state: StoreState, task: () => Promise<T>): Promise<T> {
+function _enqueue<T>({
+  state,
+  task,
+}: {
+  state: StoreState;
+  task: () => Promise<T>;
+}): Promise<T> {
   const run = state.queue.then(task);
   state.queue = run.catch(() => {
     // A failed task must not block the next one.
@@ -130,11 +77,15 @@ function _enqueue<T>(state: StoreState, task: () => Promise<T>): Promise<T> {
   return run;
 }
 
-async function _loadModel(
-  state: StoreState,
-  modelId: string,
-  onProgress: (progress: number) => void,
-): Promise<void> {
+async function _loadModel({
+  state,
+  modelId,
+  onProgress,
+}: {
+  state: StoreState;
+  modelId: string;
+  onProgress: (progress: number) => void;
+}): Promise<void> {
   state.residentModelId = undefined;
   await _getRuntime(state).load(modelId, onProgress);
   state.residentModelId = modelId;
@@ -147,29 +98,39 @@ async function _unloadResident(state: StoreState): Promise<void> {
   state.residentModelId = undefined;
 }
 
-async function _ensureResident(
-  state: StoreState,
-  modelId: string,
-): Promise<void> {
+async function _ensureResident({
+  state,
+  modelId,
+}: {
+  state: StoreState;
+  modelId: string;
+}): Promise<void> {
   if (state.residentModelId === modelId) {
     return;
   }
-  _startJob(state, t`Preparing offline models`);
+  startOfflineJob({ state, label: t`Preparing offline models` });
   try {
-    await _loadModel(state, modelId, (progress) => {
-      _reportJobProgress(state, progress);
+    await _loadModel({
+      state,
+      modelId,
+      onProgress: (progress) => {
+        reportOfflineJobProgress({ state, progress });
+      },
     });
-    _finishJob(state);
+    finishOfflineJob(state);
   } catch (error) {
-    _failJob(state, error);
+    failOfflineJob({ state, error });
     throw error;
   }
 }
 
-async function _downloadModels(
-  state: StoreState,
-  modelIds: readonly LocalChatModel.Id[],
-): Promise<void> {
+async function _downloadModels({
+  state,
+  modelIds,
+}: {
+  state: StoreState;
+  modelIds: readonly LocalChatModel.Id[];
+}): Promise<void> {
   const sizesMb = modelIds.map((modelId) => {
     return LocalChatModel.Catalog.find(modelId).approxDownloadMb;
   });
@@ -184,52 +145,68 @@ async function _downloadModels(
       return sum + sizeMb;
     }, 0);
     const sizeMb = sizesMb[index] ?? 0;
-    await _loadModel(state, modelId, (progress) => {
-      const overall = (doneMb + progress * sizeMb) / totalMb;
-      _setStatus(state, { kind: "downloading", progress: overall });
-      _reportJobProgress(state, overall);
+    await _loadModel({
+      state,
+      modelId,
+      onProgress: (progress) => {
+        const overall = (doneMb + progress * sizeMb) / totalMb;
+        setOfflineChatStatus({
+          state,
+          status: { kind: "downloading", progress: overall },
+        });
+        reportOfflineJobProgress({ state, progress: overall });
+      },
     });
     LocalChatModelStore.markDownloaded(modelId);
   }, Promise.resolve());
 }
 
 function _runDownloadBundle(state: StoreState): Promise<void> {
-  return _enqueue(state, async () => {
-    const modelIds = LocalChatModel.getModelIdsFromBundle(
-      LocalChatModel.OFFLINE_BUNDLE,
-    );
-    _startJob(state, t`Downloading offline models`);
-    _setStatus(state, { kind: "downloading", progress: 0 });
-    try {
-      await _downloadModels(state, modelIds);
-      await _unloadResident(state);
-      _finishJob(state);
-      _setStatus(state, { kind: "idle" });
-    } catch (error) {
-      await _unloadResident(state);
-      _failJob(state, error);
-      throw error;
-    }
+  return _enqueue({
+    state,
+    task: async () => {
+      const modelIds = LocalChatModel.getModelIdsFromBundle(
+        LocalChatModel.OFFLINE_BUNDLE,
+      );
+      startOfflineJob({ state, label: t`Downloading offline models` });
+      setOfflineChatStatus({
+        state,
+        status: { kind: "downloading", progress: 0 },
+      });
+      try {
+        await _downloadModels({ state, modelIds });
+        await _unloadResident(state);
+        finishOfflineJob(state);
+        setOfflineChatStatus({ state, status: { kind: "idle" } });
+      } catch (error) {
+        await _unloadResident(state);
+        failOfflineJob({ state, error });
+        throw error;
+      }
+    },
   });
 }
 
 function _runDeleteBundle(state: StoreState): Promise<void> {
-  return _enqueue(state, async () => {
-    _setStatus(state, { kind: "removing" });
-    try {
-      await _unloadResident(state);
-      const modelIds = LocalChatModel.getModelIdsFromBundle(
-        LocalChatModel.OFFLINE_BUNDLE,
-      );
-      await Promise.all(
-        modelIds.map(async (modelId) => {
-          await _getRuntime(state).deleteFromCache(modelId);
-          LocalChatModelStore.clearDownloaded(modelId);
-        }),
-      );
-    } finally {
-      _setStatus(state, { kind: "idle" });
-    }
+  return _enqueue({
+    state,
+    task: async () => {
+      setOfflineChatStatus({ state, status: { kind: "removing" } });
+      try {
+        await _unloadResident(state);
+        const modelIds = LocalChatModel.getModelIdsFromBundle(
+          LocalChatModel.OFFLINE_BUNDLE,
+        );
+        await Promise.all(
+          modelIds.map(async (modelId) => {
+            await _getRuntime(state).deleteFromCache(modelId);
+            LocalChatModelStore.clearDownloaded(modelId);
+          }),
+        );
+      } finally {
+        setOfflineChatStatus({ state, status: { kind: "idle" } });
+      }
+    },
   });
 }
 
@@ -241,8 +218,8 @@ async function _runUnload(state: StoreState): Promise<void> {
   if (runtime) {
     await runtime.unload();
   }
-  _finishJob(state);
-  _setStatus(state, { kind: "idle" });
+  finishOfflineJob(state);
+  setOfflineChatStatus({ state, status: { kind: "idle" } });
 }
 
 function _createOfflineEngineHandle(options: {
@@ -254,8 +231,11 @@ function _createOfflineEngineHandle(options: {
   const modelId = LocalChatModel.OFFLINE_BUNDLE.answer;
   return {
     preload: () => {
-      return _enqueue(state, () => {
-        return _ensureResident(state, modelId);
+      return _enqueue({
+        state,
+        task: () => {
+          return _ensureResident({ state, modelId });
+        },
       });
     },
     complete: async (request) => {
@@ -263,6 +243,20 @@ function _createOfflineEngineHandle(options: {
       return completion.text;
     },
     unload,
+  };
+}
+
+function _createCompleteAction(
+  state: StoreState,
+): OfflineChatEngineStoreApi["complete"] {
+  return (request): Promise<LocalLlmCompletion> => {
+    return _enqueue({
+      state,
+      task: async () => {
+        await _ensureResident({ state, modelId: request.modelId });
+        return _getRuntime(state).complete(request);
+      },
+    });
   };
 }
 
@@ -276,15 +270,7 @@ function _createOfflineChatEngineStore(): OfflineChatEngineStoreApi {
     jobId: undefined,
   };
 
-  const complete = (
-    request: Readonly<LocalModelRequest>,
-  ): Promise<LocalLlmCompletion> => {
-    return _enqueue(state, async () => {
-      await _ensureResident(state, request.modelId);
-      return _getRuntime(state).complete(request);
-    });
-  };
-
+  const complete = _createCompleteAction(state);
   const unload = (): Promise<void> => {
     return _runUnload(state);
   };

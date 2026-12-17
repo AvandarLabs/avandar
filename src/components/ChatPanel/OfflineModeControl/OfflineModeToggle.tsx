@@ -14,7 +14,13 @@ type Props = {
   onOpenDialog: () => void;
 };
 
-function useOfflineToggleCopy(isOn: boolean, isBrowserOffline: boolean) {
+function useOfflineToggleCopy({
+  isOn,
+  isBrowserOffline,
+}: {
+  isOn: boolean;
+  isBrowserOffline: boolean;
+}) {
   const { t } = useLingui();
   const tooltip = isBrowserOffline
     ? t`You are not connected to the internet, so chat runs on this computer with the offline models.`
@@ -37,7 +43,7 @@ function useOfflineToggleCopy(isOn: boolean, isBrowserOffline: boolean) {
  */
 export function OfflineModeToggle(props: Readonly<Props>): ReactNode {
   const { isOn, isBrowserOffline, disabled, onOpenDialog } = props;
-  const copy = useOfflineToggleCopy(isOn, isBrowserOffline);
+  const copy = useOfflineToggleCopy({ isOn, isBrowserOffline });
   const isPressed = isOn || isBrowserOffline;
   const isLocked = isBrowserOffline || disabled;
   const onToggle = (): void => {

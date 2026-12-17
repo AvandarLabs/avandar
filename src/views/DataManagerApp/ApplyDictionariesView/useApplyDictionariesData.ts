@@ -27,14 +27,18 @@ export type ApplyDictionariesData = WorkspaceDictionaryContents & {
 
 const NO_BINDINGS: readonly DictionaryBinding.T[] = [];
 
-/** One dataset, its columns in order, and its bindings. */
-function useDatasetWithBindings(datasetId: Dataset.Id): {
+type UseDatasetWithBindingsResult = {
   dataset: Dataset.T | undefined;
   columns: readonly DatasetColumn.T[] | undefined;
   existingBindings: readonly DictionaryBinding.T[];
   isLoading: boolean;
   hasLoadFailed: boolean;
-} {
+};
+
+/** One dataset, its columns in order, and its bindings. */
+function useDatasetWithBindings(
+  datasetId: Dataset.Id,
+): UseDatasetWithBindingsResult {
   const ofDataset = {
     ...where("dataset_id", "eq", datasetId),
     useQueryOptions: ALWAYS_REFETCH_ON_MOUNT,

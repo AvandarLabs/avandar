@@ -216,9 +216,12 @@ async function _getPublishDatasets(
  * converts. Their slices are read through the workspace query.
  */
 function _getDatasetIdsWithColumnReplacements(
-  columns: readonly DatasetColumn.T[],
-  convertedDatasetIds: readonly Dataset.Id[],
+  options: Readonly<{
+    columns: readonly DatasetColumn.T[];
+    convertedDatasetIds: readonly Dataset.Id[];
+  }>,
 ): ReadonlySet<Dataset.Id> {
+  const { columns, convertedDatasetIds } = options;
   return new Set([
     ...columns
       .filter((column) => {
@@ -287,10 +290,10 @@ export async function preparePublishSnapshot(
   });
   return {
     columnsByDataset,
-    datasetIdsWithColumnReplacements: _getDatasetIdsWithColumnReplacements(
+    datasetIdsWithColumnReplacements: _getDatasetIdsWithColumnReplacements({
       columns,
       convertedDatasetIds,
-    ),
+    }),
     datasets,
     datasetIds,
     publishConfig,

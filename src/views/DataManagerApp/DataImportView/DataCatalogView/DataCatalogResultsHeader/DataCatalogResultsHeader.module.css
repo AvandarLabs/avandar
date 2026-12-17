@@ -8,7 +8,7 @@
 }
 
 .dataCatalogResultsHeaderCount {
-  color: var(--mantine-color-neutral-9);
+  color: var(--mantine-color-neutral-palette-9);
   font-size: var(--mantine-font-size-sm);
   font-variant-numeric: tabular-nums;
   font-weight: 600;

@@ -4,7 +4,7 @@
  */
 .chatPanelHeader {
   background-color: var(--mantine-color-white);
-  border-bottom: 1px solid var(--mantine-color-neutral-2);
+  border-bottom: 1px solid var(--mantine-color-neutral-palette-2);
   flex-shrink: 0;
 }
 

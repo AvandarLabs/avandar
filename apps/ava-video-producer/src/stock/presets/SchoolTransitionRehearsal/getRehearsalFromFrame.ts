@@ -11,25 +11,6 @@ type GetRehearsalFromFrameResult = {
   finalStep: number;
 };
 
-type FinalStepOptions = {
-  frame: Readonly<{
-    frame: number;
-    input: Input;
-    motion: VideoMotion;
-  }>["frame"];
-  input: Readonly<{
-    frame: number;
-    input: Input;
-    motion: VideoMotion;
-  }>["input"];
-  motion: Readonly<{
-    frame: number;
-    input: Input;
-    motion: VideoMotion;
-  }>["motion"];
-  approach: number;
-};
-
 type FinalStepResult = {
   finalStep: number;
   learnerX: number;
@@ -46,7 +27,12 @@ function _getRehearsalFromFrameFinalStepState({
   input,
   motion,
   approach,
-}: Readonly<FinalStepOptions>): FinalStepResult {
+}: Readonly<{
+  frame: number;
+  input: Input;
+  motion: VideoMotion;
+  approach: number;
+}>): FinalStepResult {
   const finalStep = motion.ramp(
     frame,
     76,

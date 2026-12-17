@@ -17,14 +17,14 @@ export function ManualEntryAttributesBlock({
   conceptId,
 }: Props): JSX.Element {
   const { t } = useLingui();
-  const { manualEntryAttributes } = conceptForm.getValues();
+  const manualEntryAttributes = conceptForm.useWatchValue(
+    "manualEntryAttributes",
+  );
 
   return (
     <Fieldset legend={t`Fields to be manually entered`}>
       <Stack>
-        {conceptForm.errors.attributes ? (
-          <Text c="danger">{conceptForm.errors.attributes}</Text>
-        ) : manualEntryAttributes.length === 0 ? (
+        {manualEntryAttributes.length === 0 ? (
           <Text c="neutral.6">
             <Trans>No fields have been added</Trans>
           </Text>
@@ -34,7 +34,6 @@ export function ManualEntryAttributesBlock({
               <ManualEntryAttributeRow
                 key={attribute.id}
                 conceptForm={conceptForm}
-                attribute={attribute}
                 index={idx}
               />
             );
@@ -50,7 +49,6 @@ export function ManualEntryAttributesBlock({
                 name: t`New field`,
               }),
             );
-            conceptForm.clearFieldError("attributes");
           }}
         >
           <Trans>Add field</Trans>

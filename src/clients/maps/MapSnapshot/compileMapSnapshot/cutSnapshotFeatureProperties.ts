@@ -47,10 +47,13 @@ function _getPopupPropertyNames(layer: MapLayer.T): readonly string[] {
 }
 
 /** Every property name a published feature of `layer` may carry. */
-function _getAllowedPropertyNames(
-  layer: MapLayer.T,
-  placesDatasetIds: ReadonlySet<Dataset.Id>,
-): ReadonlySet<string> {
+function _getAllowedPropertyNames({
+  layer,
+  placesDatasetIds,
+}: {
+  layer: MapLayer.T;
+  placesDatasetIds: ReadonlySet<Dataset.Id>;
+}): ReadonlySet<string> {
   const forbidden = getForbiddenMapPropertyNames(layer, placesDatasetIds);
   const candidates = [
     ..._getPopupPropertyNames(layer),
@@ -84,10 +87,10 @@ export function cutSnapshotFeatureProperties(
     placesDatasetIds: ReadonlySet<Dataset.Id>;
   }>,
 ): GeoJSON.FeatureCollection {
-  const allowed = _getAllowedPropertyNames(
-    options.layer,
-    options.placesDatasetIds,
-  );
+  const allowed = _getAllowedPropertyNames({
+    layer: options.layer,
+    placesDatasetIds: options.placesDatasetIds,
+  });
   return {
     ...options.featureCollection,
     features: options.featureCollection.features.map((feature) => {

@@ -2,24 +2,6 @@ import { Motion } from "../../../motion";
 import type { VideoMotion } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 import type { Input } from "./KernelDensitySpread.schema";
 
-type GetKernelSamplesFromInputRadiusOptions = {
-  input: Readonly<{
-    input: Input;
-    frame: number;
-    motion: Pick<VideoMotion, "ramp" | "scale" | "travel">;
-  }>["input"];
-  frame: Readonly<{
-    input: Input;
-    frame: number;
-    motion: Pick<VideoMotion, "ramp" | "scale" | "travel">;
-  }>["frame"];
-  motion: Readonly<{
-    input: Input;
-    frame: number;
-    motion: Pick<VideoMotion, "ramp" | "scale" | "travel">;
-  }>["motion"];
-};
-
 const SPREAD_AT = 106;
 
 const SPREAD_FRAMES = 33;
@@ -37,7 +19,23 @@ function _getKernelSamplesFromInputRadius({
   input,
   frame,
   motion,
-}: Readonly<GetKernelSamplesFromInputRadiusOptions>): number {
+}: Readonly<{
+  input: Readonly<{
+    input: Input;
+    frame: number;
+    motion: Pick<VideoMotion, "ramp" | "scale" | "travel">;
+  }>["input"];
+  frame: Readonly<{
+    input: Input;
+    frame: number;
+    motion: Pick<VideoMotion, "ramp" | "scale" | "travel">;
+  }>["frame"];
+  motion: Readonly<{
+    input: Input;
+    frame: number;
+    motion: Pick<VideoMotion, "ramp" | "scale" | "travel">;
+  }>["motion"];
+}>): number {
   const radius = Motion.mix({
     t: motion.ramp(
       frame,

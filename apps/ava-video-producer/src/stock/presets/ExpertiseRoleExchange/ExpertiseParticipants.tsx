@@ -9,19 +9,17 @@ import {
 import { ExpertiseParticipantBody } from "./ExpertiseParticipantBody/ExpertiseParticipantBody";
 import type { Input } from "./ExpertiseRoleExchange.schema";
 import type { ReactNode } from "react";
-/** Inputs for getExpertiseTopicAndReach. */
-type GetExpertiseTopicAndReachArguments = {
-  input: Input;
-  frame: number;
-  motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>;
-};
 
 /** Samples the active topic and initial reach on the authored cue. */
 function _getExpertiseTopicAndReach({
   input,
   frame,
   motion,
-}: Readonly<GetExpertiseTopicAndReachArguments>): {
+}: Readonly<{
+  input: Input;
+  frame: number;
+  motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>;
+}>): {
   topic: Input["topics"][number];
   reach: number;
 } {
@@ -35,14 +33,11 @@ function _getExpertiseTopicAndReach({
   return { topic, reach };
 }
 
-/** Inputs for getExpertiseSeatGeometry. */
-type GetExpertiseSeatGeometryArguments = { input: Input; index: number };
-
 /** Locates a participant and its label for the authored table arrangement. */
 function _getExpertiseSeatGeometry({
   input,
   index,
-}: Readonly<GetExpertiseSeatGeometryArguments>): { x: number; labelX: number } {
+}: Readonly<{ input: Input; index: number }>): { x: number; labelX: number } {
   const x =
     index === 0
       ? input.tableArrangement === "side-by-side"

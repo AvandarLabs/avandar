@@ -5,17 +5,13 @@ type MapWithResize = {
   resize: () => void;
 };
 
-type MapResizeRef = {
-  readonly current: MapWithResize | undefined;
-};
-
 /**
  * Resizes a live MapLibre map when the browser viewport or the map's canvas
  * container changes size. Container observation is what keeps the map filling
  * the surface after an in-flow drawer takes height from it.
  */
 export function useMapWindowResize(
-  mapRef: MapResizeRef,
+  mapRef: { readonly current: MapWithResize | undefined },
   containerRef: RefObject<HTMLElement | null>,
 ): void {
   useEffect(

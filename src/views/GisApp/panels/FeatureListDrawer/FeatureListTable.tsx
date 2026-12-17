@@ -27,10 +27,13 @@ function _getDefaultSort(
     : undefined;
 }
 
-function _getNextSort(
-  current: MapLayerFeatureListSort | undefined,
-  key: string,
-): MapLayerFeatureListSort {
+function _getNextSort({
+  current,
+  key,
+}: Readonly<{
+  current: MapLayerFeatureListSort | undefined;
+  key: string;
+}>): MapLayerFeatureListSort {
   return current?.key === key && current.direction === "asc"
     ? { key, direction: "desc" }
     : { key, direction: "asc" };
@@ -64,7 +67,7 @@ function useSortedFeatureListRows(
     ? sortMapLayerFeatureListRows({ rows: list.rows, sort })
     : list.rows;
   const onSort = (key: string): void => {
-    setSort(_getNextSort(sort, key));
+    setSort(_getNextSort({ current: sort, key }));
   };
   return { sort, rows, rowKeys: _getRowKeys(list.rows), onSort };
 }

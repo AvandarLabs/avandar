@@ -2,7 +2,10 @@ function _roundHalfAwayFromZero(value: number): number {
   return Math.sign(value) * Math.floor(Math.abs(value) + 0.5);
 }
 
-function _roundCubeCoordinates(q: number, r: number): { q: number; r: number } {
+function _roundCubeCoordinates({ q, r }: { q: number; r: number }): {
+  q: number;
+  r: number;
+} {
   const cubeY = -q - r;
   const initialQ = _roundHalfAwayFromZero(q);
   const roundedY = _roundHalfAwayFromZero(cubeY);
@@ -43,10 +46,11 @@ export const GridCellMath = {
     y: number;
     sizeMeters: number;
   }): { q: number; r: number } => {
-    return _roundCubeCoordinates(
-      options.x / options.sizeMeters -
+    return _roundCubeCoordinates({
+      q:
+        options.x / options.sizeMeters -
         options.y / (Math.sqrt(3) * options.sizeMeters),
-      (2 * options.y) / (Math.sqrt(3) * options.sizeMeters),
-    );
+      r: (2 * options.y) / (Math.sqrt(3) * options.sizeMeters),
+    });
   },
 };

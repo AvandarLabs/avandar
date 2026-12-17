@@ -12,12 +12,15 @@ export type TabItemRefsState<TabId extends string> = {
   tabItemRefCallbacks: Record<TabId, (node: HTMLButtonElement | null) => void>;
 };
 
-function _buildTabItemRefCallbacks<TabId extends string>(
-  tabIds: readonly [TabId, ...TabId[]],
+function _buildTabItemRefCallbacks<TabId extends string>({
+  tabIds,
+  setTabItemRefs,
+}: {
+  tabIds: readonly [TabId, ...TabId[]];
   setTabItemRefs: Dispatch<
     SetStateAction<Record<TabId, HTMLButtonElement | null>>
-  >,
-): Record<TabId, (node: HTMLButtonElement | null) => void> {
+  >;
+}): Record<TabId, (node: HTMLButtonElement | null) => void> {
   return Object.fromEntries(
     tabIds.map((tabItemId) => {
       return [
@@ -51,7 +54,7 @@ export function useTabItemRefs<TabId extends string>(
   });
 
   const tabItemRefCallbacks = useMemo(() => {
-    return _buildTabItemRefCallbacks(tabIds, setTabItemRefs);
+    return _buildTabItemRefCallbacks({ tabIds, setTabItemRefs });
   }, [tabIds]);
 
   const onSelectTab = (selectedValue: string | null): void => {

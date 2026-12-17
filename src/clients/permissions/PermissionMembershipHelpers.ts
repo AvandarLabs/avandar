@@ -7,30 +7,6 @@ import type { RoleGroupWithMatrix } from "./createRoleGroupWithMatrixFromRow";
 import type { UserGroupRow } from "./PermissionsClient";
 import type { ILogger } from "@avandar/logger";
 
-/** Inputs consumed by getRoleGroupIdFromMatrix. */
-type GetRoleGroupIdFromMatrixOptions = {
-  dbClient: AvaSupabaseDBClient;
-  workspaceId: Workspace.Id;
-  targetMatrix: UserAppRolesMatrix;
-  knownRoleGroups: readonly RoleGroupWithMatrix[];
-};
-
-/** Inputs consumed by saveUserGroupMemberships. */
-type SaveUserGroupMembershipsOptions = {
-  dbClient: AvaSupabaseDBClient;
-  workspaceId: Workspace.Id;
-  userId: User.Id;
-  userGroupIds: readonly string[];
-};
-
-/** Inputs consumed by deleteCustomRoleGroup. */
-type DeleteCustomRoleGroupOptions = {
-  dbClient: AvaSupabaseDBClient;
-  baseLogger: ILogger;
-  workspaceId: Workspace.Id;
-  roleGroupId: string;
-};
-
 /** Creates an ad-hoc role group for the member role matrix. */
 async function _createRoleGroup({
   dbClient,
@@ -74,13 +50,22 @@ async function _createRoleGroup({
   return resolvedGroupId;
 }
 
-/** Resolves a matching role group, creating an ad-hoc group when needed. */
+/**
+ * Resolves a matching role group, creating an ad-hoc group when needed. Its
+ * inputs are the database client, workspace, target matrix, and known role
+ * groups.
+ */
 export async function getRoleGroupIdFromMatrix({
   dbClient,
   workspaceId,
   targetMatrix,
   knownRoleGroups,
-}: Readonly<GetRoleGroupIdFromMatrixOptions>): Promise<string> {
+}: Readonly<{
+  dbClient: AvaSupabaseDBClient;
+  workspaceId: Workspace.Id;
+  targetMatrix: UserAppRolesMatrix;
+  knownRoleGroups: readonly RoleGroupWithMatrix[];
+}>): Promise<string> {
   const matchingGroup = knownRoleGroups.find((group) => {
     return Permissions.RolesMatrix.areRoleMatricesEqual(
       group.roleMatrix,
@@ -92,13 +77,21 @@ export async function getRoleGroupIdFromMatrix({
     : _createRoleGroup({ dbClient, workspaceId, targetMatrix });
 }
 
-/** Replaces a member's user-group tags within one workspace. */
+/**
+ * Replaces a member's user-group tags within one workspace. Its inputs are the
+ * database client, workspace, user, and user-group IDs.
+ */
 export async function saveUserGroupMemberships({
   dbClient,
   workspaceId,
   userId,
   userGroupIds,
-}: Readonly<SaveUserGroupMembershipsOptions>): Promise<void> {
+}: Readonly<{
+  dbClient: AvaSupabaseDBClient;
+  workspaceId: Workspace.Id;
+  userId: User.Id;
+  userGroupIds: readonly string[];
+}>): Promise<void> {
   const { data: workspaceGroups } = await dbClient
     .from("user_groups")
     .select("id")
@@ -155,13 +148,21 @@ export async function getUserGroupsFromWorkspace({
   });
 }
 
-/** Deletes a custom role group while preserving built-in groups. */
+/**
+ * Deletes a custom role group while preserving built-in groups. Its inputs are
+ * the database client, base logger, workspace, and role group ID.
+ */
 export async function deleteCustomRoleGroup({
   dbClient,
   baseLogger,
   workspaceId,
   roleGroupId,
-}: Readonly<DeleteCustomRoleGroupOptions>): Promise<void> {
+}: Readonly<{
+  dbClient: AvaSupabaseDBClient;
+  baseLogger: ILogger;
+  workspaceId: Workspace.Id;
+  roleGroupId: string;
+}>): Promise<void> {
   const logger = baseLogger.appendName("deleteCustomRoleGroup");
   logger.log("delete role group", { roleGroupId });
   const { data: rg } = await dbClient

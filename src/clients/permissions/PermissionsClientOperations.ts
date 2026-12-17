@@ -104,17 +104,19 @@ export async function getResourceEffectiveRole(
   return role;
 }
 
+type SaveMemberWorkspaceRolesParams = {
+  workspaceId: Workspace.Id;
+  membershipId: string;
+  userId: User.Id;
+  targetMatrix: UserAppRolesMatrix;
+  userGroupIds: readonly string[];
+  knownRoleGroups: readonly RoleGroupWithMatrix[];
+};
+
 /** Persists a member's role group and tag memberships. */
 export async function saveMemberWorkspaceRoles(
   { dbClient, baseLogger }: PermissionsOpDeps,
-  params: {
-    workspaceId: Workspace.Id;
-    membershipId: string;
-    userId: User.Id;
-    targetMatrix: UserAppRolesMatrix;
-    userGroupIds: readonly string[];
-    knownRoleGroups: readonly RoleGroupWithMatrix[];
-  },
+  params: SaveMemberWorkspaceRolesParams,
 ): Promise<void> {
   const logger = baseLogger.appendName("saveMemberWorkspaceRoles");
   logger.log("save member roles", {
@@ -141,11 +143,15 @@ export async function saveMemberWorkspaceRoles(
   });
 }
 
-async function _insertRoleGroupAppRoles(
-  dbClient: AvaSupabaseDBClient,
-  roleGroupId: string,
-  roleMatrix: UserAppRolesMatrix,
-): Promise<void> {
+async function _insertRoleGroupAppRoles({
+  dbClient,
+  roleGroupId,
+  roleMatrix,
+}: {
+  dbClient: AvaSupabaseDBClient;
+  roleGroupId: string;
+  roleMatrix: UserAppRolesMatrix;
+}): Promise<void> {
   const rows = Permissions.RolesMatrix.userAppRolesMatrixToRows(roleMatrix);
   if (rows.length === 0) {
     return;
@@ -184,7 +190,11 @@ export async function createCustomRoleGroup(
     .select("id, workspace_id, name, is_builtin")
     .single()
     .throwOnError();
-  await _insertRoleGroupAppRoles(dbClient, roleGroup.id, params.roleMatrix);
+  await _insertRoleGroupAppRoles({
+    dbClient,
+    roleGroupId: roleGroup.id,
+    roleMatrix: params.roleMatrix,
+  });
   return {
     id: roleGroup.id,
     workspaceId: roleGroup.workspace_id as Workspace.Id,
@@ -226,11 +236,11 @@ export async function updateCustomRoleGroup(
     .delete()
     .eq("role_group_id", params.roleGroupId)
     .throwOnError();
-  await _insertRoleGroupAppRoles(
+  await _insertRoleGroupAppRoles({
     dbClient,
-    params.roleGroupId,
-    params.roleMatrix,
-  );
+    roleGroupId: params.roleGroupId,
+    roleMatrix: params.roleMatrix,
+  });
 }
 
 /** Creates or updates a user-group tag. */

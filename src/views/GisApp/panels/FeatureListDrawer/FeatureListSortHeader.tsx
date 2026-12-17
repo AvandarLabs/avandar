@@ -12,10 +12,13 @@ type Props = {
   onSort: (key: string) => void;
 };
 
-function _getAriaSort(
-  sort: MapLayerFeatureListSort | undefined,
-  key: string,
-): "ascending" | "descending" | "none" {
+function _getAriaSort({
+  sort,
+  key,
+}: Readonly<{
+  sort: MapLayerFeatureListSort | undefined;
+  key: string;
+}>): "ascending" | "descending" | "none" {
   if (sort?.key !== key) {
     return "none";
   }
@@ -28,7 +31,7 @@ export function FeatureListSortHeader({
   sort,
   onSort,
 }: Readonly<Props>): ReactNode {
-  const ariaSort = _getAriaSort(sort, column.key);
+  const ariaSort = _getAriaSort({ sort, key: column.key });
   const SortIcon = ariaSort === "descending" ? IconArrowDown : IconArrowUp;
   return (
     <Table.Th aria-sort={ariaSort}>

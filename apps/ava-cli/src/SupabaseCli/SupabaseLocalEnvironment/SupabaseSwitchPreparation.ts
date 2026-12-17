@@ -162,15 +162,13 @@ async function _createSwitchBackup<Target extends SupabaseSwitchTarget>(
 }
 
 /** The config to move and the ports a new switch must avoid. */
-type SelectSwitchPortsOptions = {
-  io: SupabaseLocalEnvironmentIo;
-  source: SupabaseConfigState;
-  requestedBasePort?: number;
-  occupiedHostPorts: readonly number[];
-};
-
 async function _selectSwitchPorts(
-  options: Readonly<SelectSwitchPortsOptions>,
+  options: Readonly<{
+    io: SupabaseLocalEnvironmentIo;
+    source: SupabaseConfigState;
+    requestedBasePort?: number;
+    occupiedHostPorts: readonly number[];
+  }>,
 ): Promise<{ basePort: number; derivedPorts: Record<string, number> }> {
   const basePort = await SupabasePorts.getAvailableBasePortFromPorts({
     currentApiPort: options.source.apiPort,
@@ -187,16 +185,18 @@ async function _selectSwitchPorts(
   return { basePort, derivedPorts };
 }
 
+type _SelectDevServerPortOptions = {
+  io: SupabaseLocalEnvironmentIo;
+  envFiles: readonly string[];
+  currentApiPort: number;
+  basePort: number;
+  derivedPorts: Record<string, number>;
+  occupiedHostPorts: readonly number[];
+};
+
 /** Moves the dev server off the port every other worktree serves on. */
 async function _selectDevServerPort(
-  options: Readonly<{
-    io: SupabaseLocalEnvironmentIo;
-    envFiles: readonly string[];
-    currentApiPort: number;
-    basePort: number;
-    derivedPorts: Record<string, number>;
-    occupiedHostPorts: readonly number[];
-  }>,
+  options: Readonly<_SelectDevServerPortOptions>,
 ): Promise<number> {
   const {
     io,

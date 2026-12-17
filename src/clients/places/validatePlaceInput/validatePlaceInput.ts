@@ -61,7 +61,13 @@ function _cleanDateTime(value: string): string | undefined | "invalid" {
   return isValid ? trimmed.slice(0, 16) : "invalid";
 }
 
-function _isInRange(value: number, limit: number): boolean {
+function _isInRange({
+  value,
+  limit,
+}: {
+  value: number;
+  limit: number;
+}): boolean {
   return Number.isFinite(value) && value >= -limit && value <= limit;
 }
 
@@ -99,10 +105,10 @@ export function validatePlaceInput(
   if (lengthReason) {
     return { type: "invalid", reason: lengthReason };
   }
-  if (!_isInRange(draft.latitude, 90)) {
+  if (!_isInRange({ value: draft.latitude, limit: 90 })) {
     return { type: "invalid", reason: "latitudeOutOfRange" };
   }
-  if (!_isInRange(draft.longitude, 180)) {
+  if (!_isInRange({ value: draft.longitude, limit: 180 })) {
     return { type: "invalid", reason: "longitudeOutOfRange" };
   }
   if (startsAt === "invalid" || endsAt === "invalid") {

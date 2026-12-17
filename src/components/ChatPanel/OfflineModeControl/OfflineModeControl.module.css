@@ -20,7 +20,7 @@
 }
 
 .offlineModeDialogFact {
-  color: var(--mantine-color-neutral-9);
+  color: var(--mantine-color-neutral-palette-9);
 }
 
 .offlineModeDialogFactLabel {
@@ -28,12 +28,12 @@
 }
 
 .offlineModeDialogFactIcon {
-  color: var(--mantine-color-neutral-6);
+  color: var(--mantine-color-neutral-palette-6);
   flex-shrink: 0;
 }
 
 .offlineModeDialogNote {
-  color: var(--mantine-color-neutral-7);
+  color: var(--mantine-color-neutral-palette-7);
 }
 
 .offlineModeDialogReady {

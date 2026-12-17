@@ -55,10 +55,13 @@ async function _loadMappingColumnsLookup(
   });
 }
 
-function _buildNeededColumnsByDatasetId(
-  datasetColumnMappings: readonly DatasetColumnMapping[],
-  mappingColumnsLookup: Record<DatasetColumnMappingId, DatasetColumnRead>,
-): Record<Dataset.Id, string[]> {
+function _buildNeededColumnsByDatasetId({
+  datasetColumnMappings,
+  mappingColumnsLookup,
+}: {
+  datasetColumnMappings: readonly DatasetColumnMapping[];
+  mappingColumnsLookup: Record<DatasetColumnMappingId, DatasetColumnRead>;
+}): Record<Dataset.Id, string[]> {
   return objectValuesMap(
     makeBucketRecord(
       datasetColumnMappings.map((mapping) => {
@@ -72,10 +75,13 @@ function _buildNeededColumnsByDatasetId(
   );
 }
 
-function _getLabelMappingOrThrow(
-  datasetColumnMappings: readonly DatasetColumnMapping[],
-  labelAttribute: { id: string; name: string },
-): DatasetColumnMapping {
+function _getLabelMappingOrThrow({
+  datasetColumnMappings,
+  labelAttribute,
+}: {
+  datasetColumnMappings: readonly DatasetColumnMapping[];
+  labelAttribute: { id: string; name: string };
+}): DatasetColumnMapping {
   const labelMapping = datasetColumnMappings.find((mapping) => {
     return mapping.conceptAttributeId === labelAttribute.id;
   })!;
@@ -114,10 +120,10 @@ export async function resolveIndividualSourceMappings(
   const identifierMappings = datasetColumnMappings.filter((mapping) => {
     return identifierAttributes.some(propEq("id", mapping.conceptAttributeId));
   });
-  const labelMapping = _getLabelMappingOrThrow(
+  const labelMapping = _getLabelMappingOrThrow({
     datasetColumnMappings,
     labelAttribute,
-  );
+  });
   const identifierMappingsByDatasetId = makeObject(identifierMappings, {
     key: "datasetId",
   });
@@ -133,9 +139,9 @@ export async function resolveIndividualSourceMappings(
     titleColumn,
     titleDatasetPrimaryKeyColumn,
     mappingColumnsLookup,
-    neededColumnsByDatasetId: _buildNeededColumnsByDatasetId(
+    neededColumnsByDatasetId: _buildNeededColumnsByDatasetId({
       datasetColumnMappings,
       mappingColumnsLookup,
-    ),
+    }),
   };
 }

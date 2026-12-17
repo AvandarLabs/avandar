@@ -8,7 +8,13 @@ const OTHER_WORKSPACE_ID = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
 const SQL = 'SELECT * FROM "t"';
 
 /** The leading positions of a `useDataQuery` key, which is all it reads. */
-function _makeDataQueryKey(workspaceId: string, rawSql: string): QueryKey {
+function _makeDataQueryKey({
+  workspaceId,
+  rawSql,
+}: {
+  workspaceId: string;
+  rawSql: string;
+}): QueryKey {
   return [{ auth: "workspace", workspaceId }, {}, "rawSql", rawSql];
 }
 
@@ -20,7 +26,13 @@ let queryClient: QueryClient;
 const unsubscribers: Array<() => void> = [];
 
 /** Mounts an observer, the way the explorer's `useQuery` does. */
-function _observe(queryKey: QueryKey, queryFn: () => Promise<unknown>): void {
+function _observe({
+  queryKey,
+  queryFn,
+}: {
+  queryKey: QueryKey;
+  queryFn: () => Promise<unknown>;
+}): void {
   const observer = new QueryObserver(queryClient, { queryKey, queryFn });
   unsubscribers.push(observer.subscribe(() => {}));
 }
@@ -53,8 +65,11 @@ function _wait(
 describe("waitForAppliedSqlOutcome", () => {
   it("resolves rows once the explorer query returns rows", async () => {
     const outcome = _wait();
-    _observe(_makeDataQueryKey(WORKSPACE_ID, SQL), async () => {
-      return _makeResult(3);
+    _observe({
+      queryKey: _makeDataQueryKey({ workspaceId: WORKSPACE_ID, rawSql: SQL }),
+      queryFn: async () => {
+        return _makeResult(3);
+      },
     });
 
     await expect(outcome).resolves.toBe("rows");
@@ -62,8 +77,11 @@ describe("waitForAppliedSqlOutcome", () => {
 
   it("resolves empty when the explorer query returns no rows", async () => {
     const outcome = _wait();
-    _observe(_makeDataQueryKey(WORKSPACE_ID, SQL), async () => {
-      return _makeResult(0);
+    _observe({
+      queryKey: _makeDataQueryKey({ workspaceId: WORKSPACE_ID, rawSql: SQL }),
+      queryFn: async () => {
+        return _makeResult(0);
+      },
     });
 
     await expect(outcome).resolves.toBe("empty");
@@ -71,13 +89,16 @@ describe("waitForAppliedSqlOutcome", () => {
 
   it("resolves empty when every value in the result is blank, as a SUM over no rows is", async () => {
     const outcome = _wait();
-    _observe(_makeDataQueryKey(WORKSPACE_ID, SQL), async () => {
-      return {
-        id: "result",
-        columns: [],
-        data: [{ total_deaths: null }],
-        numRows: 1,
-      };
+    _observe({
+      queryKey: _makeDataQueryKey({ workspaceId: WORKSPACE_ID, rawSql: SQL }),
+      queryFn: async () => {
+        return {
+          id: "result",
+          columns: [],
+          data: [{ total_deaths: null }],
+          numRows: 1,
+        };
+      },
     });
 
     await expect(outcome).resolves.toBe("empty");
@@ -85,13 +106,16 @@ describe("waitForAppliedSqlOutcome", () => {
 
   it("resolves rows when a result row holds a value next to blanks", async () => {
     const outcome = _wait();
-    _observe(_makeDataQueryKey(WORKSPACE_ID, SQL), async () => {
-      return {
-        id: "result",
-        columns: [],
-        data: [{ state: "American Samoa", total_cases: null }],
-        numRows: 1,
-      };
+    _observe({
+      queryKey: _makeDataQueryKey({ workspaceId: WORKSPACE_ID, rawSql: SQL }),
+      queryFn: async () => {
+        return {
+          id: "result",
+          columns: [],
+          data: [{ state: "American Samoa", total_cases: null }],
+          numRows: 1,
+        };
+      },
     });
 
     await expect(outcome).resolves.toBe("rows");
@@ -99,8 +123,11 @@ describe("waitForAppliedSqlOutcome", () => {
 
   it("resolves failed when the explorer query errors", async () => {
     const outcome = _wait();
-    _observe(_makeDataQueryKey(WORKSPACE_ID, SQL), async () => {
-      throw new Error("refused");
+    _observe({
+      queryKey: _makeDataQueryKey({ workspaceId: WORKSPACE_ID, rawSql: SQL }),
+      queryFn: async () => {
+        throw new Error("refused");
+      },
     });
 
     await expect(outcome).resolves.toBe("failed");
@@ -110,7 +137,7 @@ describe("waitForAppliedSqlOutcome", () => {
     // Settled and cached, but with no observer: the explorer is not showing
     // it, so it must not answer for the run the chat just started.
     queryClient.setQueryData(
-      _makeDataQueryKey(WORKSPACE_ID, SQL),
+      _makeDataQueryKey({ workspaceId: WORKSPACE_ID, rawSql: SQL }),
       _makeResult(0),
     );
 
@@ -118,8 +145,14 @@ describe("waitForAppliedSqlOutcome", () => {
   });
 
   it("ignores the same SQL run against another workspace", async () => {
-    _observe(_makeDataQueryKey(OTHER_WORKSPACE_ID, SQL), async () => {
-      return _makeResult(3);
+    _observe({
+      queryKey: _makeDataQueryKey({
+        workspaceId: OTHER_WORKSPACE_ID,
+        rawSql: SQL,
+      }),
+      queryFn: async () => {
+        return _makeResult(3);
+      },
     });
 
     await expect(_wait(20)).resolves.toBe("unknown");

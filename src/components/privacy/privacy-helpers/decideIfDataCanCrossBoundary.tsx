@@ -77,10 +77,13 @@ export type CrossBoundaryResult =
  * Value-shaped row-data consent uses the same ack queue once the caller
  * provides a concrete value payload to hash.
  */
-async function _mintAckFor(
-  req: CrossBoundaryRequest,
-  text: string,
-): Promise<string> {
+async function _mintAckFor({
+  req,
+  text,
+}: {
+  req: CrossBoundaryRequest;
+  text: string;
+}): Promise<string> {
   const payloadHash = await SessionSecret.hashTextPayload(text);
   const ackToken = await SessionSecret.issueAckToken({
     workspaceId: req.workspaceId,
@@ -93,16 +96,16 @@ async function _mintAckFor(
   return ackToken;
 }
 
-function _chooseMode(args: {
+function _chooseMode(options: {
   pii: PiiDetectionResult;
   biasHits: BiasHit[];
 }): ConsentModalMode | undefined {
-  const hasPii = args.pii.severity !== "clean";
-  const hasBias = args.biasHits.length > 0;
+  const hasPii = options.pii.severity !== "clean";
+  const hasBias = options.biasHits.length > 0;
 
   // Medical-strict tier wins regardless of other detections; the
   // typed-confirmation gate is the highest-friction modal we ship.
-  if (args.pii.isMedical) {
+  if (options.pii.isMedical) {
     return "medical_strict";
   }
   // Composite: both PII and bias fired. The composite modal lets the
@@ -135,7 +138,7 @@ function _getModalTitle(mode: ConsentModalMode): string {
   }
 }
 
-function _openModal(args: {
+type OpenModalArgs = {
   mode: ConsentModalMode;
   pii: PiiDetectionResult;
   biasHits: BiasHit[];
@@ -143,7 +146,9 @@ function _openModal(args: {
   sampleValues: readonly unknown[] | undefined;
   totalCount: number | undefined;
   columnName: string | undefined;
-}): Promise<ConsentDecision> {
+};
+
+function _openModal(args: OpenModalArgs): Promise<ConsentDecision> {
   return new Promise((resolve) => {
     const title = _getModalTitle(args.mode);
     let settled = false;
@@ -179,10 +184,13 @@ function _openModal(args: {
   });
 }
 
-function _extractLabels(
-  pii: PiiDetectionResult,
-  biasHits: readonly BiasHit[],
-): { pii: string[]; bias: string[] } {
+function _extractLabels({
+  pii,
+  biasHits,
+}: {
+  pii: PiiDetectionResult;
+  biasHits: readonly BiasHit[];
+}): { pii: string[]; bias: string[] } {
   return {
     pii: pii.hits.map((hit) => {
       return hit.label;
@@ -196,7 +204,7 @@ function _extractLabels(
 async function _approveCleanSend(
   req: CrossBoundaryRequest,
 ): Promise<CrossBoundaryResult> {
-  const ackToken = await _mintAckFor(req, req.text ?? "");
+  const ackToken = await _mintAckFor({ req, text: req.text ?? "" });
   await ConsentAuditEntryClient.recordConsentDecision({
     workspaceId: req.workspaceId,
     userId: req.userId,
@@ -222,13 +230,13 @@ async function _approveCleanSend(
   };
 }
 
-async function _recordCancelledDecision(args: {
+async function _recordCancelledDecision(options: {
   req: CrossBoundaryRequest;
   mode: ConsentModalMode;
   isMedical: boolean;
   detected: { pii: string[]; bias: string[] };
 }): Promise<CrossBoundaryResult> {
-  const { req, mode, isMedical, detected } = args;
+  const { req, mode, isMedical, detected } = options;
   await ConsentAuditEntryClient.recordConsentDecision({
     workspaceId: req.workspaceId,
     userId: req.userId,
@@ -256,7 +264,7 @@ async function _recordAndFinalizeModalDecision(
   args: FinalizeDecisionArgs,
 ): Promise<CrossBoundaryResult> {
   const { req, mode, pii, biasHits, decision } = args;
-  const detected = _extractLabels(pii, biasHits);
+  const detected = _extractLabels({ pii, biasHits });
 
   if (decision.action === "cancel") {
     return _recordCancelledDecision({
@@ -274,7 +282,7 @@ async function _recordAndFinalizeModalDecision(
     decision.useSuggestion && biasHits[0]?.suggestion
       ? biasHits[0].suggestion
       : req.text;
-  const ackToken = await _mintAckFor(req, finalText ?? "");
+  const ackToken = await _mintAckFor({ req, text: finalText ?? "" });
 
   await ConsentAuditEntryClient.recordConsentDecision({
     workspaceId: req.workspaceId,

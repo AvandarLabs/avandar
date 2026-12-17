@@ -76,10 +76,13 @@ export function hasJoinKey(
   });
 }
 
-function _columnIdsForDataset(
-  draft: ChatProposedCaseType,
-  datasetId: string,
-): ReadonlySet<string> {
+function _columnIdsForDataset({
+  draft,
+  datasetId,
+}: {
+  draft: ChatProposedCaseType;
+  datasetId: string;
+}): ReadonlySet<string> {
   return new Set(
     draft.attributes.flatMap((attribute) => {
       return attribute.datasetId === datasetId ? [attribute.columnId] : [];
@@ -87,19 +90,25 @@ function _columnIdsForDataset(
   );
 }
 
-function _hasSourceDataset(
-  draft: ChatProposedCaseType,
-  datasetId: string,
-): boolean {
+function _hasSourceDataset({
+  draft,
+  datasetId,
+}: {
+  draft: ChatProposedCaseType;
+  datasetId: string;
+}): boolean {
   return draft.sourceDatasets.some((sourceDataset) => {
     return sourceDataset.datasetId === datasetId;
   });
 }
 
-function _withoutLabelFromColumns(
-  draft: ChatProposedCaseType,
-  columnIds: ReadonlySet<string>,
-): ChatProposedCaseType {
+function _withoutLabelFromColumns({
+  draft,
+  columnIds,
+}: {
+  draft: ChatProposedCaseType;
+  columnIds: ReadonlySet<string>;
+}): ChatProposedCaseType {
   if (!draft.labelColumnId || !columnIds.has(draft.labelColumnId)) {
     return draft;
   }
@@ -119,10 +128,13 @@ function _makeAddedColumn(
   };
 }
 
-function _withAddedColumn(
-  draft: ChatProposedCaseType,
-  column: CaseTypeDraftSourceColumn,
-): ChatProposedCaseType {
+function _withAddedColumn({
+  draft,
+  column,
+}: {
+  draft: ChatProposedCaseType;
+  column: CaseTypeDraftSourceColumn;
+}): ChatProposedCaseType {
   return {
     ...draft,
     attributes: [...draft.attributes, _makeAddedColumn(column)],
@@ -137,8 +149,11 @@ export function withoutSourceDataset(
   draft: ChatProposedCaseType,
   datasetId: string,
 ): ChatProposedCaseType {
-  const removedColumnIds = _columnIdsForDataset(draft, datasetId);
-  const withoutLabel = _withoutLabelFromColumns(draft, removedColumnIds);
+  const removedColumnIds = _columnIdsForDataset({ draft, datasetId });
+  const withoutLabel = _withoutLabelFromColumns({
+    draft,
+    columnIds: removedColumnIds,
+  });
   return {
     ...withoutLabel,
     sourceDatasets: withoutLabel.sourceDatasets.filter((sourceDataset) => {
@@ -161,8 +176,8 @@ export function withReplacedSourceDataset(
 ): ChatProposedCaseType {
   if (
     datasetId === nextDatasetId ||
-    !_hasSourceDataset(draft, datasetId) ||
-    _hasSourceDataset(draft, nextDatasetId)
+    !_hasSourceDataset({ draft, datasetId }) ||
+    _hasSourceDataset({ draft, datasetId: nextDatasetId })
   ) {
     return draft;
   }
@@ -182,7 +197,7 @@ export function withAddedSourceDataset(
   draft: ChatProposedCaseType,
   datasetId: string,
 ): ChatProposedCaseType {
-  if (_hasSourceDataset(draft, datasetId)) {
+  if (_hasSourceDataset({ draft, datasetId })) {
     return draft;
   }
   return {
@@ -203,14 +218,14 @@ export function withSourceColumn(
   column: CaseTypeDraftSourceColumn,
 ): ChatProposedCaseType {
   if (
-    !_hasSourceDataset(draft, column.datasetId) ||
+    !_hasSourceDataset({ draft, datasetId: column.datasetId }) ||
     draft.attributes.some((attribute) => {
       return attribute.columnId === column.columnId;
     })
   ) {
     return draft;
   }
-  const withColumn = _withAddedColumn(draft, column);
+  const withColumn = _withAddedColumn({ draft, column });
   const sourceDataset = draft.sourceDatasets.find((candidate) => {
     return candidate.datasetId === column.datasetId;
   });
@@ -237,7 +252,7 @@ export function withPrimaryKeyColumn(
   columnId: string,
   columnName: string | undefined,
 ): ChatProposedCaseType {
-  if (!_hasSourceDataset(draft, datasetId)) {
+  if (!_hasSourceDataset({ draft, datasetId })) {
     return draft;
   }
   const hasAttribute = draft.attributes.some((attribute) => {
@@ -248,10 +263,13 @@ export function withPrimaryKeyColumn(
   }
   const withAttribute = hasAttribute
     ? draft
-    : _withAddedColumn(draft, {
-        datasetId,
-        columnId,
-        name: columnName ?? "",
+    : _withAddedColumn({
+        draft,
+        column: {
+          datasetId,
+          columnId,
+          name: columnName ?? "",
+        },
       });
   const keyed = withKeyOrLabelColumn(withAttribute, columnId);
   return {

@@ -65,13 +65,16 @@ type DatasetQueryClientQueries = {
 type IDatasetQueryClient = ServiceClient & DatasetQueryClientQueries;
 
 async function _getPreviewData(
-  clientLogger: ILogger,
-  params: {
-    datasetId: DatasetId | undefined;
-    numRows: number;
-    workspaceId: Workspace.Id;
-  },
+  options: Readonly<{
+    clientLogger: ILogger;
+    params: {
+      datasetId: DatasetId | undefined;
+      numRows: number;
+      workspaceId: Workspace.Id;
+    };
+  }>,
 ): Promise<UnknownDataFrame> {
+  const { clientLogger, params } = options;
   const logger = clientLogger.appendName("getPreviewData");
   logger.log("Getting preview data for dataset", params);
   const { datasetId, numRows, workspaceId } = params;
@@ -119,9 +122,12 @@ async function _getDatasetMeta({
 }
 
 async function _getSummary(
-  clientLogger: ILogger,
-  params: { datasetId: DatasetId; workspaceId: Workspace.Id },
+  options: Readonly<{
+    clientLogger: ILogger;
+    params: { datasetId: DatasetId; workspaceId: Workspace.Id };
+  }>,
 ): Promise<DatasetSummary> {
+  const { clientLogger, params } = options;
   const logger = clientLogger.appendName("getSummary");
   logger.log("Calling `getSummary`", params);
   const { datasetId, workspaceId } = params;
@@ -153,12 +159,12 @@ function _createDatasetQueryClient(): WithLogger<
   return withLogger(baseClient, (clientLogger) => {
     const queries: DatasetQueryClientQueries = {
       getPreviewData: (params) => {
-        return _getPreviewData(clientLogger, params);
+        return _getPreviewData({ clientLogger, params });
       },
       getDatasetMeta: _getDatasetMeta,
       getColumnSummary: computeColumnSummary,
       getSummary: (params) => {
-        return _getSummary(clientLogger, params);
+        return _getSummary({ clientLogger, params });
       },
     };
     return withQueryHooks(

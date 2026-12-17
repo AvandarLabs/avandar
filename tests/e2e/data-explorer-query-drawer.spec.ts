@@ -58,10 +58,13 @@ async function _openQueryTab(
  * a 0x0 box never passes Playwright's visibility actionability check, so the
  * label is what can be clicked.
  */
-async function _selectQueryEditorMode(
-  page: import("@playwright/test").Page,
-  label: string,
-): Promise<void> {
+async function _selectQueryEditorMode({
+  page,
+  label,
+}: {
+  page: import("@playwright/test").Page;
+  label: string;
+}): Promise<void> {
   await page
     .getByRole("radiogroup", { name: "Query editor mode" })
     .getByText(label, { exact: true })
@@ -93,7 +96,7 @@ test.describe("Data Explorer query drawer", () => {
 
     // Settle on the freshly mounted panel having parsed the seeded SQL before
     // judging the URL: the parse is what could have rewritten either one.
-    await _selectQueryEditorMode(page, "SQL");
+    await _selectQueryEditorMode({ page, label: "SQL" });
     await expect(
       page.getByRole("tabpanel", { name: /^query$/i }).getByRole("code"),
     ).toContainText(/SELECT 1 AS [`"]?mocked_column[`"]? LIMIT 20/, {

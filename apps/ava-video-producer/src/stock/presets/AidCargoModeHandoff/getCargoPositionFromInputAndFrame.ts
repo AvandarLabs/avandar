@@ -2,12 +2,6 @@ import { Motion } from "../../../motion";
 import { getCarrierPositionFromInputAndFrame } from "./getCarrierPositionFromInputAndFrame";
 import type { VideoMotion } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 import type { Input } from "./AidCargoModeHandoff.schema";
-/** Inputs for getTransferMechanism. */
-type GetTransferMechanismArguments = {
-  travel: number;
-  input: Input;
-  boundary: number;
-};
 
 /** Data for getCargoPositionFromInputAndFrame. */
 type GetCargoPositionResult = {
@@ -28,7 +22,9 @@ function _getTransferMechanism({
   travel,
   input,
   boundary,
-}: Readonly<GetTransferMechanismArguments>): string | undefined {
+}: Readonly<{ travel: number; input: Input; boundary: number }>):
+  | string
+  | undefined {
   return travel > 0 && travel < 1
     ? input.transferMethod === "hoist-and-cart" && boundary === 0
       ? "hoist"

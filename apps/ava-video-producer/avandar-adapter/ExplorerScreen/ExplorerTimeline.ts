@@ -6,8 +6,6 @@ import {
 import type { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
 import type { AvaBarChartVizConfig } from "$/models/vizs/AvaBarChartVizConfig/AvaBarChartVizConfig.types";
 
-type ExplorerStageOptions = { frame: number; mode?: ExplorerMode };
-
 /** Maps a focused ExplorerScreen variant onto its authored full timeline. */
 function _getStageTime({
   frame,
@@ -113,7 +111,7 @@ type LocalExplorerBeat<Beat extends ExplorerBeat = ExplorerBeat> =
  * state. Called by `ExplorerScreen` on every frame.
  */
 function _getStageFromFrame(
-  options: Readonly<ExplorerStageOptions>,
+  options: Readonly<{ frame: number; mode?: ExplorerMode }>,
 ): ExplorerStage {
   const { frame, mode = "full" } = options;
   const time = _getStageTime({ frame, mode });

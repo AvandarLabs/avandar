@@ -64,15 +64,17 @@ export type PrefillLayoutHelpers = Readonly<{
   ) => CrosswalkMapping.Convert | undefined;
 }>;
 
+type ToMatchedFillOptions = {
+  column: PrefillColumn;
+  source: ColumnProfile.T;
+  target: ColumnProfile.T;
+  entriesById: ReadonlyMap<string, DictionaryMatch.Entry>;
+  dateFormat: string | undefined;
+  helpers: PrefillLayoutHelpers;
+};
+
 function _toMatchedFill(
-  options: Readonly<{
-    column: PrefillColumn;
-    source: ColumnProfile.T;
-    target: ColumnProfile.T;
-    entriesById: ReadonlyMap<string, DictionaryMatch.Entry>;
-    dateFormat: string | undefined;
-    helpers: PrefillLayoutHelpers;
-  }>,
+  options: Readonly<ToMatchedFillOptions>,
 ): CrosswalkMapping.Fill {
   const { column, source, helpers } = options;
   const entry =
@@ -123,15 +125,20 @@ function _getSourceKeysUsedBy(fills: readonly CarriedFill[]): Set<string> {
   );
 }
 
-function _toMatchPrefill(
-  match: CrosswalkMatchT,
-  options: PrefillLayoutOptions,
+function _toMatchPrefill({
+  match,
+  options,
+  pool,
+  helpers,
+}: {
+  match: CrosswalkMatchT;
+  options: PrefillLayoutOptions;
   pool: Readonly<{
     targets: readonly CrosswalkMatchTarget[];
     sources: readonly ColumnProfile.T[];
-  }>,
-  helpers: PrefillLayoutHelpers,
-): CrosswalkPrefill | undefined {
+  }>;
+  helpers: PrefillLayoutHelpers;
+}): CrosswalkPrefill | undefined {
   const column = options.columns.find((candidate) => {
     return candidate.id === match.columnId;
   });
@@ -162,11 +169,15 @@ function _toMatchPrefill(
 }
 
 /** The scorer's fills for the columns and sources no carried fill took. */
-function _getMatchPrefills(
-  options: PrefillLayoutOptions,
-  carried: readonly CarriedFill[],
-  helpers: PrefillLayoutHelpers,
-): CrosswalkPrefill[] {
+function _getMatchPrefills({
+  options,
+  carried,
+  helpers,
+}: {
+  options: PrefillLayoutOptions;
+  carried: readonly CarriedFill[];
+  helpers: PrefillLayoutHelpers;
+}): CrosswalkPrefill[] {
   const carriedIds = new Set(
     carried.map((item) => {
       return item.columnId;
@@ -182,7 +193,7 @@ function _getMatchPrefills(
     }),
   };
   return helpers.matchLayoutColumns(pool).flatMap((match) => {
-    const prefill = _toMatchPrefill(match, options, pool, helpers);
+    const prefill = _toMatchPrefill({ match, options, pool, helpers });
     return prefill ? [prefill] : [];
   });
 }
@@ -212,7 +223,7 @@ export function prefillLayout(
   const prefillsByColumnId = new Map<string, CrosswalkPrefill>(
     [
       ...carried.map(_toCarriedPrefill),
-      ..._getMatchPrefills(options, carried, helpers),
+      ..._getMatchPrefills({ options, carried, helpers }),
     ].map((prefill) => {
       return [prefill.columnId, prefill] as const;
     }),

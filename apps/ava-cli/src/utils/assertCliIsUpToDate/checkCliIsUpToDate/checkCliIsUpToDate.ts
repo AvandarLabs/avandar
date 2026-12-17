@@ -39,7 +39,7 @@ function _checkBundleIsNewerThanSource(
   // mtime: a fresh `git checkout` stamps every file with the current time, so
   // comparing across checkouts would report staleness constantly without saying
   // anything about whether the code differs.
-  if (!_isInsideDir(bundlePath, repoRoot)) {
+  if (!_isInsideDir({ path: bundlePath, dir: repoRoot })) {
     return { upToDate: true };
   }
 
@@ -109,7 +109,10 @@ function _getNewestSourceTime(cliDir: string): number | undefined {
 }
 
 /** Whether `path` is `dir` itself or sits somewhere beneath it. */
-function _isInsideDir(path: string, dir: string): boolean {
+function _isInsideDir({
+  path,
+  dir,
+}: Readonly<{ path: string; dir: string }>): boolean {
   const resolvedPath = resolve(path);
   const resolvedDir = resolve(dir);
   return (

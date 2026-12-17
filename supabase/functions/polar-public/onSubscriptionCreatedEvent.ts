@@ -39,10 +39,13 @@ function _buildPolarSubscriptionFields(data: SubscriptionCreatedData) {
   };
 }
 
-async function _savePolarSubscription(
-  options: PolarWebhookHandlerOptions<SubscriptionCreatedData>,
-  polarFields: ReturnType<typeof _buildPolarSubscriptionFields>,
-): Promise<WebhookResponse> {
+async function _savePolarSubscription({
+  options,
+  polarFields,
+}: {
+  options: PolarWebhookHandlerOptions<SubscriptionCreatedData>;
+  polarFields: ReturnType<typeof _buildPolarSubscriptionFields>;
+}): Promise<WebhookResponse> {
   const { polarEvent, supabaseAdminClient } = options;
   const { metadata } = polarEvent.data;
   const existingByWorkspaceResponse = await supabaseAdminClient
@@ -117,5 +120,5 @@ export async function onSubscriptionCreatedEvent(
   }
 
   const polarFields = _buildPolarSubscriptionFields(data);
-  return await _savePolarSubscription(options, polarFields);
+  return await _savePolarSubscription({ options, polarFields });
 }

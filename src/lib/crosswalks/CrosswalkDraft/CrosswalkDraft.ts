@@ -40,10 +40,13 @@ function makeEmpty(
  * spelling its column names take) stays first after a reload. An undefined
  * name sorts last.
  */
-function _compareNames(
-  nameA: string | undefined,
-  nameB: string | undefined,
-): number {
+function _compareNames({
+  nameA,
+  nameB,
+}: {
+  nameA: string | undefined;
+  nameB: string | undefined;
+}): number {
   if (nameA === nameB) {
     return 0;
   }
@@ -62,7 +65,10 @@ function sortDatasetIdsByName(
   nameOf: NameOf,
 ): Dataset.Id[] {
   return [...datasetIds].sort((idA, idB) => {
-    return _compareNames(nameOf(idA), nameOf(idB)) || (idA < idB ? -1 : 1);
+    return (
+      _compareNames({ nameA: nameOf(idA), nameB: nameOf(idB) }) ||
+      (idA < idB ? -1 : 1)
+    );
   });
 }
 
@@ -83,8 +89,10 @@ function sortLayouts(
       return layoutA.isReference ? -1 : 1;
     }
     return (
-      _compareNames(firstNameOf(layoutA), firstNameOf(layoutB)) ||
-      (layoutA.signature < layoutB.signature ? -1 : 1)
+      _compareNames({
+        nameA: firstNameOf(layoutA),
+        nameB: firstNameOf(layoutB),
+      }) || (layoutA.signature < layoutB.signature ? -1 : 1)
     );
   });
 }
@@ -107,10 +115,13 @@ function _toDraftColumns(
     });
 }
 
-function _toDraftLayouts(
-  contents: CrosswalkContents,
-  nameOf: NameOf,
-): CrosswalkDraftLayout[] {
+function _toDraftLayouts({
+  contents,
+  nameOf,
+}: {
+  contents: CrosswalkContents;
+  nameOf: NameOf;
+}): CrosswalkDraftLayout[] {
   const datasetIdsByLayoutId = new Map<string, Dataset.Id[]>();
   contents.datasets.forEach((membership) => {
     datasetIdsByLayoutId.set(membership.layoutId, [
@@ -174,7 +185,7 @@ function fromContents(
     addsSourceColumn: crosswalk.addsSourceColumn,
     outputDatasetId: crosswalk.outputDatasetId,
     columns: _toDraftColumns(contents.columns),
-    layouts: _toDraftLayouts(contents, nameOf),
+    layouts: _toDraftLayouts({ contents, nameOf }),
     mappings: _toDraftMappings(contents),
   };
 }

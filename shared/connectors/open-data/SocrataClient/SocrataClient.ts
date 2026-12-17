@@ -13,32 +13,37 @@ function _trimTrailingSlash(baseUrl: string): string {
   return baseUrl.replace(/\/+$/, "");
 }
 
-async function _getSocrataJson(args: {
+async function _getSocrataJson({
+  http,
+  url,
+  socrataDatasetId,
+}: {
   http: Readonly<OpenDataHttp>;
   url: string;
   socrataDatasetId: string;
 }): Promise<unknown> {
   try {
-    return await args.http.get(args.url);
+    return await http.get(url);
   } catch (cause) {
     throw new OpenDataAcquisitionFailedError(
-      { code: "socrata-unreachable", socrataDatasetId: args.socrataDatasetId },
+      { code: "socrata-unreachable", socrataDatasetId },
       cause,
     );
   }
 }
 
-async function _getMetadata(
-  http: Readonly<OpenDataHttp>,
-  args: Readonly<{ baseUrl: string; socrataDatasetId: string }>,
-): Promise<SocrataViewMetadata> {
-  const root = _trimTrailingSlash(args.baseUrl);
-  const url = `${root}/api/views/${args.socrataDatasetId}.json`;
-  const body = await _getSocrataJson({
-    http,
-    url,
-    socrataDatasetId: args.socrataDatasetId,
-  });
+async function _getMetadata({
+  http,
+  baseUrl,
+  socrataDatasetId,
+}: {
+  http: Readonly<OpenDataHttp>;
+  baseUrl: string;
+  socrataDatasetId: string;
+}): Promise<SocrataViewMetadata> {
+  const root = _trimTrailingSlash(baseUrl);
+  const url = `${root}/api/views/${socrataDatasetId}.json`;
+  const body = await _getSocrataJson({ http, url, socrataDatasetId });
   const wire = SocrataViewMetadataSchema.parse(body);
   return {
     id: wire.id,
@@ -48,37 +53,41 @@ async function _getMetadata(
   };
 }
 
-async function _getRowCount(
-  http: Readonly<OpenDataHttp>,
-  args: Readonly<{ baseUrl: string; socrataDatasetId: string }>,
-): Promise<number> {
-  const root = _trimTrailingSlash(args.baseUrl);
-  const url = `${root}/resource/${args.socrataDatasetId}.json?%24select=count(*)`;
-  const body = await _getSocrataJson({
-    http,
-    url,
-    socrataDatasetId: args.socrataDatasetId,
-  });
+async function _getRowCount({
+  http,
+  baseUrl,
+  socrataDatasetId,
+}: {
+  http: Readonly<OpenDataHttp>;
+  baseUrl: string;
+  socrataDatasetId: string;
+}): Promise<number> {
+  const root = _trimTrailingSlash(baseUrl);
+  const url = `${root}/resource/${socrataDatasetId}.json?%24select=count(*)`;
+  const body = await _getSocrataJson({ http, url, socrataDatasetId });
   const [row] = SocrataCountResponseSchema.parse(body);
   return Number(row?.count ?? "0");
 }
 
-async function _getRows(
-  http: Readonly<OpenDataHttp>,
-  args: Readonly<{
-    baseUrl: string;
-    socrataDatasetId: string;
-    maxRows: number;
-  }>,
-): Promise<string> {
-  const root = _trimTrailingSlash(args.baseUrl);
-  const url = `${root}/resource/${args.socrataDatasetId}.csv?%24limit=${args.maxRows}`;
+async function _getRows({
+  http,
+  baseUrl,
+  socrataDatasetId,
+  maxRows,
+}: {
+  http: Readonly<OpenDataHttp>;
+  baseUrl: string;
+  socrataDatasetId: string;
+  maxRows: number;
+}): Promise<string> {
+  const root = _trimTrailingSlash(baseUrl);
+  const url = `${root}/resource/${socrataDatasetId}.csv?%24limit=${maxRows}`;
   try {
     const bytes = await http.getBytes(url);
     return new TextDecoder().decode(bytes);
   } catch (cause) {
     throw new OpenDataAcquisitionFailedError(
-      { code: "socrata-unreachable", socrataDatasetId: args.socrataDatasetId },
+      { code: "socrata-unreachable", socrataDatasetId },
       cause,
     );
   }
@@ -97,13 +106,13 @@ export function createSocrataClient(
 ): SocrataClient {
   return {
     getMetadata: (args) => {
-      return _getMetadata(http, args);
+      return _getMetadata({ http, ...args });
     },
     getRowCount: (args) => {
-      return _getRowCount(http, args);
+      return _getRowCount({ http, ...args });
     },
     getRows: (args) => {
-      return _getRows(http, args);
+      return _getRows({ http, ...args });
     },
   };
 }

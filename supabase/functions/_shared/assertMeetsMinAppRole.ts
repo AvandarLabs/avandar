@@ -6,19 +6,13 @@ import type { AvaSupabaseClient } from "@sbfn/_shared/supabase.ts";
 type AppType = Database["public"]["Enums"]["app_type"];
 type RoleLevel = Database["public"]["Enums"]["role_level"];
 
-/** Input to {@link assertMeetsMinAppRole}. */
-type AssertMeetsMinAppRoleOptions = {
-  supabaseClient: AvaSupabaseClient;
-  workspaceId: string;
-  app: AppType;
-  minRole: RoleLevel;
-};
-
 /**
  * Confirms the caller meets at least `minRole` on `app` for `workspaceId`,
  * evaluated against the **user-scoped** client (never `SupabaseAdmin`) so
  * `util__auth_user_meets_min_app_role`'s own `auth.uid()` read reflects the
- * caller's own session, not the service role.
+ * caller's own session, not the service role. `options` is the input to
+ * {@link assertMeetsMinAppRole}: the user-scoped client, the workspace, the
+ * app, and the minimum role.
  *
  * No existing edge function calls this RPC today - `google-sheets` never
  * touches `SupabaseAdmin` at all, since it only ever reads the caller's own
@@ -31,7 +25,12 @@ type AssertMeetsMinAppRoleOptions = {
  * the throw, instead of every caller re-implementing the same `if`.
  */
 export async function assertMeetsMinAppRole(
-  options: Readonly<AssertMeetsMinAppRoleOptions>,
+  options: Readonly<{
+    supabaseClient: AvaSupabaseClient;
+    workspaceId: string;
+    app: AppType;
+    minRole: RoleLevel;
+  }>,
 ): Promise<void> {
   const { supabaseClient, workspaceId, app, minRole } = options;
 

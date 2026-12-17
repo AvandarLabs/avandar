@@ -17,7 +17,13 @@ import type { Locator, Page } from "@playwright/test";
 
 const CASE_TYPE_NAME = "E2E filtered records";
 
-function _recordLink(page: Page, recordName: string): Locator {
+function _recordLink({
+  page,
+  recordName,
+}: {
+  page: Page;
+  recordName: string;
+}): Locator {
   // A row's link names the record between its status dot and its assignee,
   // so match the record's name as whole words.
   return page.getByRole("link", { name: new RegExp(`\\b${recordName}\\b`) });
@@ -94,15 +100,15 @@ test.describe("records status filter", () => {
 
       await _toggleStatus({ page, statusName: "Confirmed" });
       await expect(_recordCount(page)).toHaveText("2");
-      await expect(_recordLink(page, "Case B")).toBeVisible();
-      await expect(_recordLink(page, "Case C")).toBeVisible();
-      await expect(_recordLink(page, "Case A")).toHaveCount(0);
-      await expect(_recordLink(page, "Case D")).toHaveCount(0);
+      await expect(_recordLink({ page, recordName: "Case B" })).toBeVisible();
+      await expect(_recordLink({ page, recordName: "Case C" })).toBeVisible();
+      await expect(_recordLink({ page, recordName: "Case A" })).toHaveCount(0);
+      await expect(_recordLink({ page, recordName: "Case D" })).toHaveCount(0);
 
       await _toggleStatus({ page, statusName: "Ruled out" });
       await expect(_recordCount(page)).toHaveText("3");
-      await expect(_recordLink(page, "Case D")).toBeVisible();
-      await expect(_recordLink(page, "Case A")).toHaveCount(0);
+      await expect(_recordLink({ page, recordName: "Case D" })).toBeVisible();
+      await expect(_recordLink({ page, recordName: "Case A" })).toHaveCount(0);
     } finally {
       if (caseType) {
         await deleteE2ECaseTypes({ supabaseAdminClient, ids: [caseType.id] });

@@ -32,11 +32,15 @@ function createFakeTransport(): FakeTransport {
   };
 }
 
-async function callHandler<TReq>(
-  transport: FakeTransport,
-  contractName: string,
-  request: TReq,
-): Promise<ReplyEnvelope> {
+async function callHandler<TReq>({
+  transport,
+  contractName,
+  request,
+}: {
+  transport: FakeTransport;
+  contractName: string;
+  request: TReq;
+}): Promise<ReplyEnvelope> {
   const listeners = transport.channels.get(contractName) ?? [];
   expect(listeners.length).toBe(1);
   const envelope: RequestEnvelope = {
@@ -75,9 +79,13 @@ describe("registerRdbHandlers", () => {
     const transport = createFakeTransport();
     registerRdbHandlers(createIpcServer(transport), db);
 
-    const reply = await callHandler(transport, RdbContracts.run.name, {
-      sql: "insert into widgets (name) values (?)",
-      params: ["a"],
+    const reply = await callHandler({
+      transport,
+      contractName: RdbContracts.run.name,
+      request: {
+        sql: "insert into widgets (name) values (?)",
+        params: ["a"],
+      },
     });
 
     expect(reply.ok).toBe(true);
@@ -101,9 +109,13 @@ describe("registerRdbHandlers", () => {
     const transport = createFakeTransport();
     registerRdbHandlers(createIpcServer(transport), db);
 
-    const reply = await callHandler(transport, RdbContracts.query.name, {
-      sql: "select id, name from widgets where id = ?",
-      params: [2],
+    const reply = await callHandler({
+      transport,
+      contractName: RdbContracts.query.name,
+      request: {
+        sql: "select id, name from widgets where id = ?",
+        params: [2],
+      },
     });
 
     expect(reply.ok).toBe(true);
@@ -123,11 +135,15 @@ describe("registerRdbHandlers", () => {
     const transport = createFakeTransport();
     registerRdbHandlers(createIpcServer(transport), db);
 
-    const reply = await callHandler(transport, RdbContracts.transaction.name, {
-      statements: [
-        { sql: "insert into widgets (name) values (?)", params: ["a"] },
-        { sql: "insert into widgets (name) values (?)", params: ["b"] },
-      ],
+    const reply = await callHandler({
+      transport,
+      contractName: RdbContracts.transaction.name,
+      request: {
+        statements: [
+          { sql: "insert into widgets (name) values (?)", params: ["a"] },
+          { sql: "insert into widgets (name) values (?)", params: ["b"] },
+        ],
+      },
     });
 
     expect(reply.ok).toBe(true);
@@ -153,11 +169,15 @@ describe("registerRdbHandlers", () => {
     const transport = createFakeTransport();
     registerRdbHandlers(createIpcServer(transport), db);
 
-    const reply = await callHandler(transport, RdbContracts.transaction.name, {
-      statements: [
-        { sql: "insert into widgets (name) values (?)", params: ["a"] },
-        { sql: "insert into nonexistent (name) values (?)", params: ["b"] },
-      ],
+    const reply = await callHandler({
+      transport,
+      contractName: RdbContracts.transaction.name,
+      request: {
+        statements: [
+          { sql: "insert into widgets (name) values (?)", params: ["a"] },
+          { sql: "insert into nonexistent (name) values (?)", params: ["b"] },
+        ],
+      },
     });
 
     expect(reply.ok).toBe(false);
@@ -173,9 +193,13 @@ describe("registerRdbHandlers", () => {
     const transport = createFakeTransport();
     registerRdbHandlers(createIpcServer(transport), db);
 
-    const reply = await callHandler(transport, RdbContracts.run.name, {
-      sql: "this is not sql",
-      params: [],
+    const reply = await callHandler({
+      transport,
+      contractName: RdbContracts.run.name,
+      request: {
+        sql: "this is not sql",
+        params: [],
+      },
     });
 
     expect(reply.ok).toBe(false);

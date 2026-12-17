@@ -14,25 +14,35 @@ type Props = {
   mode: DictionaryBinding.Mode;
 };
 
-function _isSameValue(spelling: string, key: string): boolean {
+function _isSameValue({
+  spelling,
+  key,
+}: {
+  spelling: string;
+  key: string;
+}): boolean {
   return (
     spelling.trim() !== "" && ColumnProfile.getComparisonKey(spelling) === key
   );
 }
 
-function _matchPair(
-  pair: DataDictionaryCodeList.Pair,
-  key: string,
-  direction: Props["direction"],
-): FoundPair | undefined {
+function _matchPair({
+  pair,
+  key,
+  direction,
+}: {
+  pair: DataDictionaryCodeList.Pair;
+  key: string;
+  direction: Props["direction"];
+}): FoundPair | undefined {
   const primary = direction === "decode" ? pair.code : pair.label;
-  if (_isSameValue(primary, key)) {
+  if (_isSameValue({ spelling: primary, key })) {
     return { pair, isAcceptedSpelling: false };
   }
   if (
     direction === "encode" &&
     pair.acceptedSpellings.some((spelling) => {
-      return _isSameValue(spelling, key);
+      return _isSameValue({ spelling, key });
     })
   ) {
     return { pair, isAcceptedSpelling: true };
@@ -40,14 +50,17 @@ function _matchPair(
   return undefined;
 }
 
-function _findPair(
-  value: string,
-  props: Readonly<Props>,
-): FoundPair | undefined {
+function _findPair({
+  value,
+  props,
+}: {
+  value: string;
+  props: Readonly<Props>;
+}): FoundPair | undefined {
   const key = ColumnProfile.getComparisonKey(value);
   let foundPair: FoundPair | undefined;
   props.pairs.some((pair) => {
-    foundPair = _matchPair(pair, key, props.direction);
+    foundPair = _matchPair({ pair, key, direction: props.direction });
     return foundPair !== undefined;
   });
   return foundPair;
@@ -87,7 +100,7 @@ export function ColumnValuesTable(props: Readonly<Props>): ReactNode {
               <Table.Td ta="end">{i18n.number(item.rowCount)}</Table.Td>
               <Table.Td>
                 <ColumnValueMeaningCell
-                  found={_findPair(item.value, props)}
+                  found={_findPair({ value: item.value, props })}
                   direction={props.direction}
                   mode={props.mode}
                 />

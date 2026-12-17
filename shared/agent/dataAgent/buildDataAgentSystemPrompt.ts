@@ -232,11 +232,15 @@ function _formatColumnCodesLine(
     : `  - ${column.name}: ${parts.join(". ")}`;
 }
 
-function _formatDatasetLine(
-  alias: string,
-  dataset: Readonly<DataAgentDataset>,
-  codeLines: readonly string[],
-): string {
+function _formatDatasetLine({
+  alias,
+  dataset,
+  codeLines,
+}: {
+  alias: string;
+  dataset: Readonly<DataAgentDataset>;
+  codeLines: readonly string[];
+}): string {
   const columns = dataset.columns
     .map((column) => {
       const shortType =
@@ -303,11 +307,11 @@ export function buildDataAgentSystemPrompt(
   const datasetLines = aliases.map((entry, index) => {
     const dataset = datasets[index];
     return dataset
-      ? _formatDatasetLine(
-          entry.alias,
+      ? _formatDatasetLine({
+          alias: entry.alias,
           dataset,
-          codeLinesByDataset[index] ?? [],
-        )
+          codeLines: codeLinesByDataset[index] ?? [],
+        })
       : "";
   });
   return `${INSTRUCTIONS_BY_PROMPT_ID[options.promptId]}

@@ -1,5 +1,6 @@
 import { useForm } from "@ui/hooks/useForm/useForm";
 import { useRef, useState } from "react";
+import type { FormType } from "@ui/hooks/useForm/useForm.types";
 import type { FormEvent, MutableRefObject } from "react";
 
 type FileUploadFormValues = {
@@ -7,7 +8,7 @@ type FileUploadFormValues = {
 };
 
 type UseFileUploadFormReturn = {
-  form: ReturnType<typeof useForm<FileUploadFormValues>>;
+  form: FormType<FileUploadFormValues>;
   submitBtnRef: MutableRefObject<HTMLButtonElement | null>;
   onFormSubmit: (event?: FormEvent<HTMLFormElement>) => void;
   isSubmitDisabled: boolean;
@@ -36,6 +37,6 @@ export function useFileUploadForm(
     setIsSubmitted(true);
   });
 
-  const isSubmitDisabled = form.getValues().file === null || isSubmitted;
+  const isSubmitDisabled = form.useWatchValue("file") === null || isSubmitted;
   return { form, submitBtnRef, onFormSubmit, isSubmitDisabled };
 }

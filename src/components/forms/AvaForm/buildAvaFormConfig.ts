@@ -46,10 +46,13 @@ export function hydrateAvaFormFields<
 function _buildFieldValidator<
   FieldKey extends string,
   FormValues extends ValuesOfFieldRecord<GenericFormSchemaRecord>,
->(
-  field: FormFieldSchema<FieldKey, FormValues>,
-  copy: Readonly<AvaFormValidationCopy>,
-): FormRulesRecord<FormValues, FormValues>[FieldKey] {
+>({
+  field,
+  copy,
+}: Readonly<{
+  field: FormFieldSchema<FieldKey, FormValues>;
+  copy: Readonly<AvaFormValidationCopy>;
+}>): FormRulesRecord<FormValues, FormValues>[FieldKey] {
   return ((value, allFormValues, currentFieldKey) => {
     return match(field.type)
       .with("text", () => {
@@ -105,12 +108,11 @@ export function buildAvaFormInitializer<
     >;
     initValues[fieldKey] = field.initialValue;
     if (field.validateFn) {
-      validations[fieldKey] = _buildFieldValidator(field, copy);
+      validations[fieldKey] = _buildFieldValidator({ field, copy });
     }
   });
 
   return {
-    mode: "uncontrolled" as const,
     initialValues: initValues,
     validate: validations,
     touchTrigger: anyFieldRequiresSync

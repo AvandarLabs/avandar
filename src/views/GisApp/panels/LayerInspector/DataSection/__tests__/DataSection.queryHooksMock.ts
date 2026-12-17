@@ -1,11 +1,5 @@
 import { useEffect, useRef, useState } from "react";
 
-type MockQueryOptions = {
-  enabled?: boolean;
-  queryKey: unknown;
-  queryFn: (context: { signal: AbortSignal }) => Promise<unknown>;
-};
-
 type MockQueryState = {
   data: unknown;
   isSuccess: boolean;
@@ -13,9 +7,11 @@ type MockQueryState = {
 };
 
 /** Lightweight useQuery stand-in used by DataSection tests. */
-export function useMockDataSectionQuery(
-  options: MockQueryOptions,
-): [unknown, boolean, MockQueryState] {
+export function useMockDataSectionQuery(options: {
+  enabled?: boolean;
+  queryKey: unknown;
+  queryFn: (context: { signal: AbortSignal }) => Promise<unknown>;
+}): [unknown, boolean, MockQueryState] {
   const enabled = options.enabled !== false;
   const queryFnRef = useRef(options.queryFn);
   queryFnRef.current = options.queryFn;

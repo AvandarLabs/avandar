@@ -42,14 +42,16 @@ type ChartRenderOptions<VType extends BuiltInUiVizConfig["vizType"]> =
     dateColumns: ReadonlySet<string>;
   }>;
 
+type RenderDataGridOptions = {
+  columnNames: readonly string[];
+  limitedData: UnknownDataFrame;
+  dateColumns: ReadonlySet<string>;
+  bucketGrains?: Readonly<Record<string, ConceptAttribute.BucketGrain>>;
+  periodFormatters: DataGridPeriodFormatters;
+};
+
 function _renderDataGrid(
-  options: Readonly<{
-    columnNames: readonly string[];
-    limitedData: UnknownDataFrame;
-    dateColumns: ReadonlySet<string>;
-    bucketGrains?: Readonly<Record<string, ConceptAttribute.BucketGrain>>;
-    periodFormatters: DataGridPeriodFormatters;
-  }>,
+  options: Readonly<RenderDataGridOptions>,
 ): JSX.Element {
   return (
     <Box h="100%" w="100%" mih={0}>

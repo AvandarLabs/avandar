@@ -86,22 +86,22 @@ export function createTransientError(): EtlTransientStoreError {
  */
 export function createFailingListingsStore<
   TMethod extends keyof ListingsStore,
->(args: {
+>(options: {
   listings: ListingsStore;
   method: TMethod;
   failures: number;
   error: () => Error;
 }): ListingsStore {
-  let failuresLeft = args.failures;
-  const method = args.listings[args.method] as (
+  let failuresLeft = options.failures;
+  const method = options.listings[options.method] as (
     ...callArgs: unknown[]
   ) => Promise<unknown>;
   return {
-    ...args.listings,
-    [args.method]: async (...callArgs: unknown[]) => {
+    ...options.listings,
+    [options.method]: async (...callArgs: unknown[]) => {
       if (failuresLeft > 0) {
         failuresLeft -= 1;
-        throw args.error();
+        throw options.error();
       }
       return await method(...callArgs);
     },

@@ -23,10 +23,13 @@ const DUCK_DB_DATA_TYPES = {
 } as const;
 
 /** An honest text or numeric `QueryColumn`, used only by this test file. */
-function _column(
-  name: string,
-  dataType: keyof typeof DUCK_DB_DATA_TYPES,
-): QueryColumn.T {
+function _column({
+  name,
+  dataType,
+}: Readonly<{
+  name: string;
+  dataType: keyof typeof DUCK_DB_DATA_TYPES;
+}>): QueryColumn.T {
   const now = new Date().toISOString();
   const duckDbDataType = DUCK_DB_DATA_TYPES[dataType];
   return QueryColumnModel.makeFromDatasetColumn(
@@ -69,7 +72,7 @@ function _textListColumn(name: string): QueryColumn.T {
 }
 
 function _statusColumn(): QueryColumn.T {
-  return _column("status", "varchar");
+  return _column({ name: "status", dataType: "varchar" });
 }
 
 /**
@@ -164,8 +167,8 @@ describe("DisputedStatusControls", () => {
 
   it("does not offer a numeric column", () => {
     fixtures.sourceColumns = [
-      _column("status", "varchar"),
-      _column("population", "bigint"),
+      _column({ name: "status", dataType: "varchar" }),
+      _column({ name: "population", dataType: "bigint" }),
     ];
     _render({ layer: _polygonFillLayer() });
     fireEvent.click(
@@ -182,7 +185,7 @@ describe("DisputedStatusControls", () => {
 
   it("does not offer a text list field", () => {
     fixtures.sourceColumns = [
-      _column("status", "varchar"),
+      _column({ name: "status", dataType: "varchar" }),
       _textListColumn("statuses"),
     ];
     _render({ layer: _polygonFillLayer() });
@@ -235,7 +238,7 @@ describe("DisputedStatusControls", () => {
     _render({ layer, onLayerChange });
 
     fireEvent.click(
-      screen.getByRole("textbox", { name: "Undetermined values" }),
+      screen.getByRole("combobox", { name: "Undetermined values" }),
     );
     fireEvent.click(
       screen.getByRole("option", { name: "Disputed", hidden: true }),

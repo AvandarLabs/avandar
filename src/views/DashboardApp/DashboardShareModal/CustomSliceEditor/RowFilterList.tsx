@@ -11,29 +11,39 @@ type Props = {
   setRowFilters: (filters: readonly PublishSliceConfig.RowFilter[]) => void;
 };
 
-function _replaceRowFilterAt(
-  rowFilters: readonly PublishSliceConfig.RowFilter[],
-  rowFilterIndex: number,
-  updatedRowFilter: PublishSliceConfig.RowFilter,
-): PublishSliceConfig.RowFilter[] {
+function _replaceRowFilterAt({
+  rowFilters,
+  rowFilterIndex,
+  updatedRowFilter,
+}: {
+  rowFilters: readonly PublishSliceConfig.RowFilter[];
+  rowFilterIndex: number;
+  updatedRowFilter: PublishSliceConfig.RowFilter;
+}): PublishSliceConfig.RowFilter[] {
   const updatedRowFilters = rowFilters.slice();
   updatedRowFilters[rowFilterIndex] = updatedRowFilter;
   return updatedRowFilters;
 }
 
-function _removeRowFilterAt(
-  rowFilters: readonly PublishSliceConfig.RowFilter[],
-  rowFilterIndex: number,
-): PublishSliceConfig.RowFilter[] {
+function _removeRowFilterAt({
+  rowFilters,
+  rowFilterIndex,
+}: {
+  rowFilters: readonly PublishSliceConfig.RowFilter[];
+  rowFilterIndex: number;
+}): PublishSliceConfig.RowFilter[] {
   return rowFilters.filter((_, index) => {
     return index !== rowFilterIndex;
   });
 }
 
-function _findColumnType(
-  filterableColumns: readonly FilterableColumn[],
-  columnName: string,
-): FilterableColumn["type"] {
+function _findColumnType({
+  filterableColumns,
+  columnName,
+}: {
+  filterableColumns: readonly FilterableColumn[];
+  columnName: string;
+}): FilterableColumn["type"] {
   return filterableColumns.find(propEq("name", columnName))?.type ?? "varchar";
 }
 
@@ -47,21 +57,21 @@ export function RowFilterList(props: Readonly<Props>): ReactNode {
           <PublishSliceRowFilter
             key={rowFilter.id ?? `${rowFilter.columnName}-${rowFilter.kind}`}
             rowFilter={rowFilter}
-            columnType={_findColumnType(
+            columnType={_findColumnType({
               filterableColumns,
-              rowFilter.columnName,
-            )}
+              columnName: rowFilter.columnName,
+            })}
             onChange={(updatedRowFilter) => {
               setRowFilters(
-                _replaceRowFilterAt(
+                _replaceRowFilterAt({
                   rowFilters,
                   rowFilterIndex,
                   updatedRowFilter,
-                ),
+                }),
               );
             }}
             onRemove={() => {
-              setRowFilters(_removeRowFilterAt(rowFilters, rowFilterIndex));
+              setRowFilters(_removeRowFilterAt({ rowFilters, rowFilterIndex }));
             }}
           />
         );

@@ -7,13 +7,12 @@ import type { ConceptFormValues } from "@/views/OntologyDesignerApp/ConceptCreat
 import type { FormType } from "@avandar/ui/hooks";
 import type { ReactNode } from "react";
 
-type HarnessProps = {
+function FormHarness({
+  onReadValues,
+}: Readonly<{
   onReadValues: (values: ConceptFormValues) => void;
-};
-
-function FormHarness({ onReadValues }: Readonly<HarnessProps>): ReactNode {
+}>): ReactNode {
   const conceptForm: FormType<ConceptFormValues> = useForm({
-    mode: "uncontrolled",
     initialValues: getDefaultConceptFormValues(),
   });
   return (

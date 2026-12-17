@@ -16,7 +16,13 @@ const CONVERSATION_ROLES = new Set(["user", "assistant", "toolResult"]);
 
 type ClientMessage = { role?: unknown; content?: unknown; toolName?: unknown };
 
-function _assertKnownTool(name: unknown, toolNames: ReadonlySet<string>): void {
+function _assertKnownTool({
+  name,
+  toolNames,
+}: {
+  name: unknown;
+  toolNames: ReadonlySet<string>;
+}): void {
   if (typeof name !== "string" || !toolNames.has(name)) {
     throw new AvaHTTPError(
       `The data agent has no tool "${String(name)}"`,
@@ -26,22 +32,34 @@ function _assertKnownTool(name: unknown, toolNames: ReadonlySet<string>): void {
 }
 
 /** Throws for a tool call or result naming a tool the agent was not given. */
-function _assertKnownTools(
-  message: ClientMessage,
-  toolNames: ReadonlySet<string>,
-): void {
+function _assertKnownTools({
+  message,
+  toolNames,
+}: {
+  message: ClientMessage;
+  toolNames: ReadonlySet<string>;
+}): void {
   if (message.role === "toolResult") {
-    _assertKnownTool(message.toolName, toolNames);
+    _assertKnownTool({ name: message.toolName, toolNames });
   }
   if (message.role === "assistant" && Array.isArray(message.content)) {
     (message.content as ClientMessage[]).forEach((block) => {
       const toolCall = block as { type?: unknown; name?: unknown };
       if (toolCall.type === "toolCall") {
-        _assertKnownTool(toolCall.name, toolNames);
+        _assertKnownTool({ name: toolCall.name, toolNames });
       }
     });
   }
 }
+
+/** The inputs that build the proxy context for one agent request. */
+type BuildDataAgentProxyContextOptions = {
+  clientMessages: readonly unknown[];
+  datasets: readonly DataAgentDataset[];
+  today: string;
+  promptId: DataAgentPromptId;
+  pluginTools: readonly PluginAiToolDeclaration[];
+};
 
 /**
  * The request the agent proxy sends to the model: the server's own system
@@ -55,13 +73,7 @@ function _assertKnownTools(
  * `PLUGIN_TOOL_PROMPT_IDS` is offered.
  */
 export function buildDataAgentProxyContext(
-  options: Readonly<{
-    clientMessages: readonly unknown[];
-    datasets: readonly DataAgentDataset[];
-    today: string;
-    promptId: DataAgentPromptId;
-    pluginTools: readonly PluginAiToolDeclaration[];
-  }>,
+  options: Readonly<BuildDataAgentProxyContextOptions>,
 ): Context {
   const pluginTools = PLUGIN_TOOL_PROMPT_IDS.includes(options.promptId)
     ? options.pluginTools
@@ -88,7 +100,7 @@ export function buildDataAgentProxyContext(
     return typeof role === "string" && CONVERSATION_ROLES.has(role);
   }) as ClientMessage[];
   messages.forEach((message) => {
-    _assertKnownTools(message, toolNames);
+    _assertKnownTools({ message, toolNames });
   });
   return {
     systemPrompt: buildDataAgentSystemPrompt({
