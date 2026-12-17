@@ -19,10 +19,13 @@ beforeEach(() => {
   loadColumnCodesMock.mockResolvedValue(new Map());
 });
 
-function _selectRowColumns(
-  rows: ReadonlyArray<Record<string, unknown>>,
-  selectedColumns: string | undefined,
-): Array<Record<string, unknown>> {
+function _selectRowColumns({
+  rows,
+  selectedColumns,
+}: {
+  rows: ReadonlyArray<Record<string, unknown>>;
+  selectedColumns: string | undefined;
+}): Array<Record<string, unknown>> {
   const columnNames = selectedColumns?.split(",").map((name) => {
     return name.trim();
   });
@@ -69,7 +72,7 @@ function createFakeClient(rowsByTable: Record<string, unknown[]>): {
               Record<string, unknown>
             >;
             // Answer only the columns the query selects, as PostgREST does.
-            return { data: _selectRowColumns(rows, selectedColumns) };
+            return { data: _selectRowColumns({ rows, selectedColumns }) };
           },
         };
         return chain;

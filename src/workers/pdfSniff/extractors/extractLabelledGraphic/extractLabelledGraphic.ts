@@ -44,14 +44,18 @@ type PairedTableAccumulator = {
   flags: PdfCellFlag[];
 };
 
-function _appendPairedRows(
-  pairs: ReturnType<typeof pairByProximity>["pairs"],
+function _appendPairedRows({
+  pairs,
+  byItem,
+  acc,
+}: {
+  pairs: ReturnType<typeof pairByProximity>["pairs"];
   byItem: ReadonlyMap<
     TextItem,
     ReturnType<typeof assembleQuantities>["quantities"][number]
-  >,
-  acc: PairedTableAccumulator,
-): void {
+  >;
+  acc: PairedTableAccumulator;
+}): void {
   pairs.forEach((pair, index) => {
     const quantity = byItem.get(pair.valueItem);
     acc.cells.push([pair.label, quantity?.value ?? ""]);
@@ -103,7 +107,7 @@ function _buildGraphicTable(params: {
     rowProvenance: [],
     rowUnits: [],
   };
-  _appendPairedRows(pairs, byItem, acc);
+  _appendPairedRows({ pairs, byItem, acc });
   _appendUnmatched({
     unmatchedLabels,
     unmatchedValues,

@@ -49,7 +49,9 @@ it("allocates a separate projection ID when adding a source field", async () => 
     />,
   );
   fireEvent.click(screen.getByRole("combobox", { name: "Columns" }));
-  fireEvent.click(await screen.findByRole("option", { name: "revenue" }));
+  fireEvent.click(
+    await screen.findByRole("option", { hidden: true, name: "revenue" }),
+  );
   expect(selection).toHaveLength(1);
   expect(selection[0]?.baseColumn.id).toBe(source.baseColumn.id);
   expect(selection[0]?.id).not.toBe(source.id);

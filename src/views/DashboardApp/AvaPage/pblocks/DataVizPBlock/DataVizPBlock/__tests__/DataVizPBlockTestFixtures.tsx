@@ -6,13 +6,6 @@ import { DashboardFilterStateManager } from "@/views/DashboardApp/DashboardFilte
 import type { UiVizConfig } from "$/models/vizs/UiVizConfig/UiVizConfig.types";
 import type { PuckContext } from "@puckeditor/core";
 
-type RenderBlockOptions = {
-  prompt: string;
-  rawSql: string;
-  vizType: string;
-  vizConfig: UiVizConfig;
-};
-
 const TEST_DASHBOARD_ID = "00000000-0000-4000-8000-000000000001";
 
 const TEST_WORKSPACE_ID = "00000000-0000-4000-8000-000000000002";
@@ -32,7 +25,12 @@ function fakePuckContext(): PuckContext {
   };
 }
 
-function renderBlock(props: RenderBlockOptions): ReturnType<typeof render> {
+function renderBlock(props: {
+  prompt: string;
+  rawSql: string;
+  vizType: string;
+  vizConfig: UiVizConfig;
+}): ReturnType<typeof render> {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });

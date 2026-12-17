@@ -12,11 +12,6 @@ type Props = {
   accent: string;
 };
 
-type ImpressionBoundsOptions = {
-  index: Readonly<Props>["index"];
-  progress: number;
-};
-
 type ImpressionBoundsResult = {
   x: number;
   y: number;
@@ -31,7 +26,10 @@ const IMPRESSION_DASH = "8 5";
 function _getRestoreImpressionBounds({
   index,
   progress,
-}: Readonly<ImpressionBoundsOptions>): ImpressionBoundsResult {
+}: Readonly<{
+  index: Readonly<Props>["index"];
+  progress: number;
+}>): ImpressionBoundsResult {
   return {
     x: Motion.mix({
       t: progress,

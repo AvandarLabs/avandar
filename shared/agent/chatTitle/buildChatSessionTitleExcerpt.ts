@@ -33,10 +33,13 @@ function _textParts(content: unknown): string {
     .join("\n");
 }
 
-function _latest(
-  messages: readonly ExcerptMessage[],
-  role: string,
-): ExcerptMessage | undefined {
+function _latest({
+  messages,
+  role,
+}: {
+  messages: readonly ExcerptMessage[];
+  role: string;
+}): ExcerptMessage | undefined {
   return messages.findLast((message) => {
     return message.role === role;
   });
@@ -55,8 +58,11 @@ export function buildChatSessionTitleExcerpt(options: {
   mask: (text: string) => string;
   offlineAnswerText: string;
 }): string {
-  const user = _latest(options.messages, "user");
-  const assistant = _latest(options.messages, "assistant");
+  const user = _latest({ messages: options.messages, role: "user" });
+  const assistant = _latest({
+    messages: options.messages,
+    role: "assistant",
+  });
   const userText = options.mask(
     ChatMentionToken.toModelText(_textParts(user?.content), (ref) => {
       return ref.gadgetType;

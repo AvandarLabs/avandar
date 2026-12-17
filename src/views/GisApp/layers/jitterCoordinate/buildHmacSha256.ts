@@ -21,16 +21,20 @@ const INITIAL_HASH = [
 
 const BLOCK_BYTES = 64;
 
-function _rotateRight(word: number, bits: number): number {
+function _rotateRight({ word, bits }: { word: number; bits: number }): number {
   return (word >>> bits) | (word << (32 - bits));
 }
 
 /** Expands one 64-byte block into the 64-word message schedule. */
-function _fillMessageSchedule(
-  schedule: Uint32Array,
-  view: DataView,
-  blockOffset: number,
-): void {
+function _fillMessageSchedule({
+  schedule,
+  view,
+  blockOffset,
+}: {
+  schedule: Uint32Array;
+  view: DataView;
+  blockOffset: number;
+}): void {
   schedule.subarray(0, 16).forEach((_, index) => {
     schedule[index] = view.getUint32(blockOffset + index * 4);
   });
@@ -38,9 +42,13 @@ function _fillMessageSchedule(
     const early = schedule[index - 15]!;
     const late = schedule[index - 2]!;
     const sigmaZero =
-      _rotateRight(early, 7) ^ _rotateRight(early, 18) ^ (early >>> 3);
+      _rotateRight({ word: early, bits: 7 }) ^
+      _rotateRight({ word: early, bits: 18 }) ^
+      (early >>> 3);
     const sigmaOne =
-      _rotateRight(late, 17) ^ _rotateRight(late, 19) ^ (late >>> 10);
+      _rotateRight({ word: late, bits: 17 }) ^
+      _rotateRight({ word: late, bits: 19 }) ^
+      (late >>> 10);
     schedule[index] =
       (schedule[index - 16]! + sigmaZero + schedule[index - 7]! + sigmaOne) >>>
       0;
@@ -48,17 +56,27 @@ function _fillMessageSchedule(
 }
 
 /** Runs the 64 compression rounds of one block into `state`. */
-function _compressBlock(state: Uint32Array, schedule: Uint32Array): void {
+function _compressBlock({
+  state,
+  schedule,
+}: {
+  state: Uint32Array;
+  schedule: Uint32Array;
+}): void {
   const work = Uint32Array.from(state);
   for (let index = 0; index < 64; index += 1) {
     const [a, b, c, , e, f, g, h] = work;
     const sumOne =
-      _rotateRight(e!, 6) ^ _rotateRight(e!, 11) ^ _rotateRight(e!, 25);
+      _rotateRight({ word: e!, bits: 6 }) ^
+      _rotateRight({ word: e!, bits: 11 }) ^
+      _rotateRight({ word: e!, bits: 25 });
     const choice = (e! & f!) ^ (~e! & g!);
     const temporaryOne =
       h! + sumOne + choice + ROUND_CONSTANTS[index]! + schedule[index]!;
     const sumZero =
-      _rotateRight(a!, 2) ^ _rotateRight(a!, 13) ^ _rotateRight(a!, 22);
+      _rotateRight({ word: a!, bits: 2 }) ^
+      _rotateRight({ word: a!, bits: 13 }) ^
+      _rotateRight({ word: a!, bits: 22 });
     const majority = (a! & b!) ^ (a! & c!) ^ (b! & c!);
     work.copyWithin(1, 0, 7);
     work[4] = work[4]! + temporaryOne;
@@ -84,8 +102,8 @@ function _sha256(bytes: Uint8Array): Uint8Array {
   const state = new Uint32Array(INITIAL_HASH);
   const schedule = new Uint32Array(64);
   for (let offset = 0; offset < paddedLength; offset += BLOCK_BYTES) {
-    _fillMessageSchedule(schedule, view, offset);
-    _compressBlock(state, schedule);
+    _fillMessageSchedule({ schedule, view, blockOffset: offset });
+    _compressBlock({ state, schedule });
   }
   const digest = new Uint8Array(32);
   const digestView = new DataView(digest.buffer);
@@ -96,7 +114,13 @@ function _sha256(bytes: Uint8Array): Uint8Array {
 }
 
 /** Concatenates two byte arrays. */
-function _concatBytes(first: Uint8Array, second: Uint8Array): Uint8Array {
+function _concatBytes({
+  first,
+  second,
+}: {
+  first: Uint8Array;
+  second: Uint8Array;
+}): Uint8Array {
   const joined = new Uint8Array(first.length + second.length);
   joined.set(first);
   joined.set(second, first.length);
@@ -104,7 +128,13 @@ function _concatBytes(first: Uint8Array, second: Uint8Array): Uint8Array {
 }
 
 /** XORs a block-sized key with a padding byte, as HMAC's ipad and opad do. */
-function _padKey(keyBlock: Uint8Array, padByte: number): Uint8Array {
+function _padKey({
+  keyBlock,
+  padByte,
+}: {
+  keyBlock: Uint8Array;
+  padByte: number;
+}): Uint8Array {
   return keyBlock.map((byte) => {
     return byte ^ padByte;
   });
@@ -131,7 +161,15 @@ export function buildHmacSha256({
   const keyBlock = new Uint8Array(BLOCK_BYTES);
   keyBlock.set(keyBytes.length > BLOCK_BYTES ? _sha256(keyBytes) : keyBytes);
   const innerDigest = _sha256(
-    _concatBytes(_padKey(keyBlock, 0x36), encoder.encode(message)),
+    _concatBytes({
+      first: _padKey({ keyBlock, padByte: 0x36 }),
+      second: encoder.encode(message),
+    }),
   );
-  return _sha256(_concatBytes(_padKey(keyBlock, 0x5c), innerDigest));
+  return _sha256(
+    _concatBytes({
+      first: _padKey({ keyBlock, padByte: 0x5c }),
+      second: innerDigest,
+    }),
+  );
 }

@@ -2,10 +2,13 @@ import { useCallback, useSyncExternalStore } from "react";
 import { NuxAnchors } from "@/components/Nux/NuxAnchors/NuxAnchors";
 import type { NuxAnchor } from "@/components/Nux/NuxAnchors/NuxAnchors";
 
-function _subscribeToLaidOutTarget(
-  anchor: NuxAnchor | undefined,
-  onStoreChange: () => void,
-): () => void {
+function _subscribeToLaidOutTarget({
+  anchor,
+  onStoreChange,
+}: {
+  anchor: NuxAnchor | undefined;
+  onStoreChange: () => void;
+}): () => void {
   if (anchor === undefined) {
     return () => {
       return;
@@ -45,7 +48,7 @@ export function useNuxLaidOutTarget(
 ): HTMLElement | null {
   const subscribe = useCallback(
     (onStoreChange: () => void): (() => void) => {
-      return _subscribeToLaidOutTarget(anchor, onStoreChange);
+      return _subscribeToLaidOutTarget({ anchor, onStoreChange });
     },
     [anchor],
   );

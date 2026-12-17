@@ -51,16 +51,6 @@ type BuildSliceSqlOptions = {
   treatAsAllColumns: boolean;
 };
 
-type RowFilterToSqlOptions = {
-  filter: PublishSliceConfig.RowFilter;
-  availableColumnNames: ReadonlySet<string>;
-};
-
-type WriteDashboardPublishConfigOptions = {
-  dashboardConfig: Dashboard.T["config"];
-  publishConfig: PublishSliceConfig.Dashboard;
-};
-
 function _extractDataVizSqlQueries(dashboardConfig: unknown): string[] {
   const sqlQueries: string[] = [];
   traverse(dashboardConfig, (node) => {
@@ -106,12 +96,12 @@ function _extractDatasetIdsFromSql(sql: string): Dataset.Id[] {
   return Array.from(new Set(datasetIds));
 }
 
-function _parseReferencedColumnNames(
-  parser: Parser,
-  sqlQuery: string,
-): string[] | undefined {
+function _parseReferencedColumnNames(options: {
+  parser: Parser;
+  sqlQuery: string;
+}): string[] | undefined {
   try {
-    const rawColumnNames = parser.columnList(sqlQuery, {
+    const rawColumnNames = options.parser.columnList(options.sqlQuery, {
       database: "PostgresQL",
     });
     const columnNames = rawColumnNames.map((entry) => {
@@ -148,7 +138,7 @@ function _extractReferencedColumns(
         return allDatasetIds.has(datasetId);
       },
     );
-    const columnNames = _parseReferencedColumnNames(parser, sqlQuery);
+    const columnNames = _parseReferencedColumnNames({ parser, sqlQuery });
 
     if (!columnNames) {
       datasetIds.forEach((datasetId) => {
@@ -235,7 +225,10 @@ function _buildSliceSql(options: Readonly<BuildSliceSqlOptions>): string {
 }
 
 function _rowFilterToSql(
-  options: Readonly<RowFilterToSqlOptions>,
+  options: Readonly<{
+    filter: PublishSliceConfig.RowFilter;
+    availableColumnNames: ReadonlySet<string>;
+  }>,
 ): string | undefined {
   if (!options.availableColumnNames.has(options.filter.columnName)) {
     return undefined;
@@ -293,7 +286,10 @@ function _readDashboardPublishConfig(
 }
 
 function _writeDashboardPublishConfig(
-  options: Readonly<WriteDashboardPublishConfigOptions>,
+  options: Readonly<{
+    dashboardConfig: Dashboard.T["config"];
+    publishConfig: PublishSliceConfig.Dashboard;
+  }>,
 ): Dashboard.T["config"] {
   const dashboardConfig = isPlainObject(options.dashboardConfig)
     ? (options.dashboardConfig as Record<string, Dashboard.T["config"]>)

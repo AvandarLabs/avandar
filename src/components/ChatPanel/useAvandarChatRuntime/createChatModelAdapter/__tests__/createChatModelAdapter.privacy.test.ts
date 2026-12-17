@@ -127,12 +127,7 @@ vi.mock(
   },
 );
 
-/** A thread that mentioned a tile with the switch on, then a follow-up. */
-async function _askAfterTileMention(
-  app: ChatPageContext.T["app"],
-  tile: { title: string; sql: string },
-  overrides: Partial<CreateChatModelAdapterOptions> = {},
-): Promise<string> {
+function _mockTileMention(tile: { title: string; sql: string }): void {
   loadGadgetsMock.mockResolvedValue(
     new Map([
       [
@@ -146,6 +141,19 @@ async function _askAfterTileMention(
       ],
     ]),
   );
+}
+
+/** A thread that mentioned a tile with the switch on, then a follow-up. */
+async function _askAfterTileMention({
+  app,
+  tile,
+  overrides = {},
+}: {
+  app: ChatPageContext.T["app"];
+  tile: { title: string; sql: string };
+  overrides?: Partial<CreateChatModelAdapterOptions>;
+}): Promise<string> {
+  _mockTileMention(tile);
   await createTestAdapter(app, overrides).run(
     createPartialDoubleForTest<Parameters<ChatModelAdapter["run"]>[0]>({
       messages: [
@@ -227,9 +235,12 @@ describe("createChatModelAdapter mention privacy leaks", () => {
   it("never sends today's chat a mentioned title that looks personal, with the switch off", async () => {
     isAgentEnabledMock.mockReturnValue(false);
 
-    const sent = await _askAfterTileMention("dashboards", {
-      title: "Calls to jane.doe@example.com",
-      sql: "SELECT 1",
+    const sent = await _askAfterTileMention({
+      app: "dashboards",
+      tile: {
+        title: "Calls to jane.doe@example.com",
+        sql: "SELECT 1",
+      },
     });
 
     expect(sent).not.toContain("jane.doe");
@@ -238,16 +249,16 @@ describe("createChatModelAdapter mention privacy leaks", () => {
   it("never sends today's chat a value the mentioned tile's own SQL filters on, in the case designer", async () => {
     isAgentEnabledMock.mockReturnValue(true);
 
-    const sent = await _askAfterTileMention(
-      "case-manager",
-      {
+    const sent = await _askAfterTileMention({
+      app: "case-manager",
+      tile: {
         title: "Visits by Jane Doe",
         sql: `SELECT count(*) FROM t WHERE "patient_name" = 'Jane Doe'`,
       },
-      {
+      overrides: {
         sessionKindRef: { current: "case-design" },
       } as Partial<CreateChatModelAdapterOptions>,
-    );
+    });
 
     expect(sent).not.toContain("Jane");
   });

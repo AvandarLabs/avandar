@@ -8,7 +8,13 @@ const VIEW: {
   centerLatitude: number;
   radius: number;
 } = { centerLongitude: 0, centerLatitude: 0, radius: 100 };
-const _near = (actual: number, expected: number): void => {
+const _near = ({
+  actual,
+  expected,
+}: {
+  actual: number;
+  expected: number;
+}): void => {
   return assert.ok(
     Math.abs(actual - expected) < 1e-9,
     `${actual} != ${expected}`,
@@ -17,12 +23,12 @@ const _near = (actual: number, expected: number): void => {
 
 test("center, limb and rear hemisphere markers have independent visibility", () => {
   const center = projectGlobePoint({ ...VIEW, longitude: 0, latitude: 0 });
-  _near(center.x, 0);
-  _near(center.y, 0);
+  _near({ actual: center.x, expected: 0 });
+  _near({ actual: center.y, expected: 0 });
   assert.equal(center.visible, true);
   const limb = projectGlobePoint({ ...VIEW, longitude: 90, latitude: 0 });
-  _near(limb.x, 100);
-  _near(limb.y, 0);
+  _near({ actual: limb.x, expected: 100 });
+  _near({ actual: limb.y, expected: 0 });
   assert.equal(limb.visible, true);
   assert.equal(
     projectGlobePoint({ ...VIEW, longitude: 180, latitude: 0 }).visible,
@@ -38,8 +44,8 @@ test("longitude wraps, tilted centers and poles produce equivalent stable positi
     latitude: 40,
   };
   const center = projectGlobePoint(options);
-  _near(center.x, 0);
-  _near(center.y, 0);
+  _near({ actual: center.x, expected: 0 });
+  _near({ actual: center.y, expected: 0 });
   assert.equal(center.visible, true);
   assert.deepEqual(projectGlobePoint({ ...options, longitude: 380 }), center);
   assert.deepEqual(
@@ -51,8 +57,8 @@ test("longitude wraps, tilted centers and poles produce equivalent stable positi
     centerLatitude: 90,
     latitude: 90,
   });
-  _near(pole.x, 0);
-  _near(pole.y, 0);
+  _near({ actual: pole.x, expected: 0 });
+  _near({ actual: pole.y, expected: 0 });
   assert.equal(pole.visible, true);
   assert.deepEqual(projectGlobePoint(options), center);
 });

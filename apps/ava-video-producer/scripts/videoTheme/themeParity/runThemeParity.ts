@@ -55,16 +55,6 @@ type FrameComparison =
       kind: "different";
       unexplainedPixels: number;
     };
-/** The frame and regions `_compareFrame` checks against a reference. */
-type FrameComparisonRequest = {
-  targetId: string;
-  frame: number;
-  size: {
-    width: number;
-    height: number;
-  };
-  allowedRegions: ParityRegion[];
-};
 function _frameFile({
   stage,
   id,
@@ -144,10 +134,18 @@ async function _renderTargets({
 }
 /**
  * Compares one current frame to its reference, writing a diff when they
- * differ.
+ * differ. The frame and regions `_compareFrame` checks against a reference.
  */
 async function _compareFrame(
-  options: Readonly<FrameComparisonRequest>,
+  options: Readonly<{
+    targetId: string;
+    frame: number;
+    size: {
+      width: number;
+      height: number;
+    };
+    allowedRegions: ParityRegion[];
+  }>,
 ): Promise<FrameComparison> {
   const { targetId, frame, size } = options;
   const reference = await RgbaPng.readRgbaFromPng({

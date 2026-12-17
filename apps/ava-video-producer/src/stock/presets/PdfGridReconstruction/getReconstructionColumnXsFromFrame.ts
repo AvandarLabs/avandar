@@ -3,12 +3,6 @@ import { RESULT_CUE, SETTLED_CUE } from "./getEvidenceFromFrame";
 import type { VideoMotion } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 import type { Input } from "./PdfGridReconstruction.schema";
 
-type GetReconstructionColumnXsFromFrameOptions = {
-  input: Input;
-  frame: number;
-  isResult: boolean;
-  motion: VideoMotion;
-};
 /**
  * Complete result columns travel in a clear lane beside the retained source.
  */
@@ -17,7 +11,12 @@ export function getReconstructionColumnXsFromFrame({
   frame,
   isResult,
   motion,
-}: Readonly<GetReconstructionColumnXsFromFrameOptions>): number[] {
+}: Readonly<{
+  input: Input;
+  frame: number;
+  isResult: boolean;
+  motion: VideoMotion;
+}>): number[] {
   const width = 400 / input.grid.columnLabels.length;
   return input.grid.columnLabels.map((_, columnIndex) => {
     // Columns leave one after another and all settle together.

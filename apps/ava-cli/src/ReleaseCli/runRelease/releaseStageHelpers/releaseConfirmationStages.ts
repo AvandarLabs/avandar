@@ -33,14 +33,6 @@ import type { ReleasePlan } from "@ava-cli/ReleaseCli/runRelease/releaseStageHel
  */
 
 /** What {@link confirmCiVerdict} checks, and whether it may ask or skip. */
-type ConfirmCiVerdictOptions = {
-  /** The source-branch commit being released. */
-  commitSha: string;
-  /** Stop on anything other than a pass instead of asking (`--yes`). */
-  assumeYes: boolean;
-  /** Skip the check entirely (`--skip-ci-check`). */
-  skip: boolean;
-};
 
 /** The warning printed when `--skip-ci-check` skips the source branch's CI. */
 const SKIP_CI_CHECK_WARNING = `Skipping ${RELEASE_SOURCE_BRANCH}'s CI check.`;
@@ -61,7 +53,14 @@ function _buildCiStopMessage(verdict: string): string {
  */
 export async function confirmCiVerdict(
   git: ReleaseCommands,
-  options: Readonly<ConfirmCiVerdictOptions>,
+  options: Readonly<{
+    /** The source-branch commit being released. */
+    commitSha: string;
+    /** Stop on anything other than a pass instead of asking (`--yes`). */
+    assumeYes: boolean;
+    /** Skip the check entirely (`--skip-ci-check`). */
+    skip: boolean;
+  }>,
 ): Promise<void> {
   const { commitSha, assumeYes, skip } = options;
 
@@ -115,21 +114,21 @@ function _printPlanSteps(
   ]);
 }
 
-/** What {@link confirmReleasePlan} prints and compares before asking. */
-type ConfirmReleasePlanOptions = {
-  plan: ReleasePlan;
-  /** `origin/<source>`, the commit whose tree is released. */
-  originSourceSha: string;
-  /** `origin/<target>`, compared with the source to spot an empty release. */
-  originTargetSha: string;
-  /** Skip the confirmation prompt (`--yes`). */
-  assumeYes: boolean;
-};
-
-/** Print what the release will do, then take the last chance to stop. */
+/**
+ * Print what the release will do, then take the last chance to stop.
+ * What {@link confirmReleasePlan} prints and compares before asking.
+ */
 export async function confirmReleasePlan(
   git: ReleaseCommands,
-  options: Readonly<ConfirmReleasePlanOptions>,
+  options: Readonly<{
+    plan: ReleasePlan;
+    /** `origin/<source>`, the commit whose tree is released. */
+    originSourceSha: string;
+    /** `origin/<target>`, compared with the source to spot an empty release. */
+    originTargetSha: string;
+    /** Skip the confirmation prompt (`--yes`). */
+    assumeYes: boolean;
+  }>,
 ): Promise<void> {
   const { plan, originSourceSha, originTargetSha, assumeYes } = options;
 

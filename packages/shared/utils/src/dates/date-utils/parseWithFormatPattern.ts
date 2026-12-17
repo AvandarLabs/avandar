@@ -2,15 +2,10 @@ import { escapeRegexLiteral } from "@utils/dates/date-utils/escapeRegexLiteral.t
 import { FORMAT_TOKEN_ORDER } from "@utils/dates/date-utils/formatPatternConstants.ts";
 import {
   monthLongIndex,
-  monthLongRegexSource,
   monthShortIndex,
-  monthShortRegexSource,
 } from "@utils/dates/date-utils/monthNameRegex.ts";
 import { parseFormatSegments } from "@utils/dates/date-utils/parseFormatSegments.ts";
-import {
-  weekdayLongRegexSource,
-  weekdayShortRegexSource,
-} from "@utils/dates/date-utils/weekdayNameRegex.ts";
+import { TOKEN_REGEX_SOURCES } from "@utils/dates/date-utils/parseTokenRegexSources.ts";
 import type { FormatToken } from "@utils/dates/date-utils/formatPatternConstants.ts";
 
 type PatternPiece =
@@ -35,43 +30,6 @@ const PATTERN_PIECE_REGEX = new RegExp(
   `${FORMAT_TOKEN_ORDER.join("|")}|[\\s\\S]`,
   "g",
 );
-
-const TOKEN_REGEX_SOURCES: Record<FormatToken, string | (() => string)> = {
-  YYYY: "(\\d{4})",
-  YY: "(\\d{2})",
-  MM: "(\\d{1,2})",
-  M: "(\\d{1,2})",
-  DD: "(\\d{1,2})",
-  D: "(\\d{1,2})",
-  HH: "(\\d{1,2})",
-  H: "(\\d{1,2})",
-  hh: "(\\d{1,2})",
-  h: "(\\d{1,2})",
-  mm: "(\\d{1,2})",
-  m: "(\\d{1,2})",
-  ss: "(\\d{1,2})",
-  s: "(\\d{1,2})",
-  SSS: "(\\d{3})",
-  SS: "(\\d{2})",
-  S: "(\\d)",
-  A: "(AM|PM)",
-  a: "(am|pm|AM|PM)",
-  MMM: () => {
-    return `(${monthShortRegexSource()})`;
-  },
-  MMMM: () => {
-    return `(${monthLongRegexSource()})`;
-  },
-  Z: "(Z|GMT|UTC|[+-]\\d{2}:?\\d{2})",
-  d: "([0-6])",
-  dd: "(\\d{1,2})",
-  ddd: () => {
-    return `(${weekdayShortRegexSource()})`;
-  },
-  dddd: () => {
-    return `(${weekdayLongRegexSource()})`;
-  },
-};
 
 function _tokenizePattern(pattern: string): PatternPiece[] {
   const matches = pattern.match(PATTERN_PIECE_REGEX) ?? [];
@@ -104,11 +62,15 @@ function _parseOffsetToSignedMinutes(rawOffset: string): number | undefined {
   );
 }
 
-function _applyMonthName(
-  raw: string,
-  out: ParsedCapture,
-  lookup: (name: string) => number | undefined,
-): boolean {
+function _applyMonthName({
+  raw,
+  out,
+  lookup,
+}: {
+  raw: string;
+  out: ParsedCapture;
+  lookup: (name: string) => number | undefined;
+}): boolean {
   const monthIndex = lookup(raw);
   if (monthIndex === undefined) {
     return false;
@@ -138,10 +100,10 @@ const CAPTURE_APPLIERS: Record<
     return true;
   },
   MMM: (raw, out) => {
-    return _applyMonthName(raw, out, monthShortIndex);
+    return _applyMonthName({ raw, out, lookup: monthShortIndex });
   },
   MMMM: (raw, out) => {
-    return _applyMonthName(raw, out, monthLongIndex);
+    return _applyMonthName({ raw, out, lookup: monthLongIndex });
   },
   DD: (raw, out) => {
     out.day = Number.parseInt(raw, 10);
@@ -225,10 +187,13 @@ const CAPTURE_APPLIERS: Record<
   },
 };
 
-function _applyCaptures(
-  capturePieces: PatternPiece[],
-  exec: RegExpExecArray,
-): ParsedCapture | undefined {
+function _applyCaptures({
+  capturePieces,
+  exec,
+}: {
+  capturePieces: PatternPiece[];
+  exec: RegExpExecArray;
+}): ParsedCapture | undefined {
   let groupIndex = 1;
   const out: ParsedCapture = {};
   const isValid = capturePieces.every((piece) => {
@@ -245,7 +210,13 @@ function _applyCaptures(
   return isValid ? out : undefined;
 }
 
-function _toHour24(hour12: number, period: "AM" | "PM"): number {
+function _toHour24({
+  hour12,
+  period,
+}: {
+  hour12: number;
+  period: "AM" | "PM";
+}): number {
   if (hour12 < 1 || hour12 > 12) {
     return Number.NaN;
   }
@@ -260,7 +231,7 @@ function _getValidatedTimeParts(
 ): { hour24: number; minute: number; second: number; ms: number } | undefined {
   let hour24 = parsed.hour24;
   if (hour24 === undefined && parsed.hour12 !== undefined && parsed.dayPeriod) {
-    hour24 = _toHour24(parsed.hour12, parsed.dayPeriod);
+    hour24 = _toHour24({ hour12: parsed.hour12, period: parsed.dayPeriod });
   }
   if (hour24 === undefined) {
     hour24 = 0;
@@ -284,10 +255,13 @@ function _getValidatedTimeParts(
   return { hour24, minute, second, ms };
 }
 
-function _buildDateFromParsed(
-  parsed: ParsedCapture,
-  formatHasZ: boolean,
-): Date | undefined {
+function _buildDateFromParsed({
+  parsed,
+  formatHasZ,
+}: {
+  parsed: ParsedCapture;
+  formatHasZ: boolean;
+}): Date | undefined {
   const { year, month, day } = parsed;
   if (
     year === undefined ||
@@ -378,9 +352,9 @@ export function parseWithFormatPattern(
   if (!exec) {
     return undefined;
   }
-  const parsed = _applyCaptures(capturePieces, exec);
+  const parsed = _applyCaptures({ capturePieces, exec });
   if (!parsed) {
     return undefined;
   }
-  return _buildDateFromParsed(parsed, hasZ);
+  return _buildDateFromParsed({ parsed, formatHasZ: hasZ });
 }

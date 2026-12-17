@@ -15,11 +15,6 @@ export type CaptureOptions = {
   title: string;
 };
 
-type CompositeOptions = {
-  baseCanvas: HTMLCanvasElement;
-  overlayCanvas: HTMLCanvasElement;
-};
-
 type AddPageSliceOptions = {
   document: jsPDF;
   canvas: HTMLCanvasElement;
@@ -72,7 +67,12 @@ async function _snapshotElement(
   });
 }
 
-function _composite(options: Readonly<CompositeOptions>): HTMLCanvasElement {
+function _composite(
+  options: Readonly<{
+    baseCanvas: HTMLCanvasElement;
+    overlayCanvas: HTMLCanvasElement;
+  }>,
+): HTMLCanvasElement {
   const outputCanvas = document.createElement("canvas");
   outputCanvas.width = options.baseCanvas.width;
   outputCanvas.height = options.baseCanvas.height;

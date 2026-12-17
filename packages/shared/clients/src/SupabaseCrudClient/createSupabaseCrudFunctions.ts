@@ -41,7 +41,13 @@ export type SupabaseCrudContext<M extends AnySupabaseCrudModelSpec> = {
 function _applyFiltersToSupabaseQuery<
   M extends AnySupabaseCrudModelSpec,
   Query extends AnySupabaseFilterableQuery,
->(query: Query, filters: FiltersByColumn<M["DBRead"]>): Query {
+>({
+  query,
+  filters,
+}: {
+  query: Query;
+  filters: FiltersByColumn<M["DBRead"]>;
+}): Query {
   let newQuery = query;
   // Widen to a plain column-keyed record before iterating because
   // `keyof M["DBRead"]` is `never` when registered tables share no column.
@@ -82,10 +88,13 @@ type SupabaseGetPageParams<M extends AnySupabaseCrudModelSpec> = {
   logger: ILogger;
 };
 
-async function _supabaseGetPage<M extends AnySupabaseCrudModelSpec>(
-  ctx: Readonly<SupabaseCrudContext<M>>,
-  params: SupabaseGetPageParams<M>,
-): Promise<Array<M["DBRead"]>> {
+async function _supabaseGetPage<M extends AnySupabaseCrudModelSpec>({
+  ctx,
+  params,
+}: {
+  ctx: Readonly<SupabaseCrudContext<M>>;
+  params: SupabaseGetPageParams<M>;
+}): Promise<Array<M["DBRead"]>> {
   const { where, pageSize, pageNum, logger } = params;
   /* oxlint-disable-next-line avandar/no-double-assertion --
      The table is named at runtime, so the builder's Postgrest row and filter
@@ -94,10 +103,10 @@ async function _supabaseGetPage<M extends AnySupabaseCrudModelSpec>(
     .from(ctx.tableName)
     .select("*") as unknown as AnySupabaseFilterableQuery;
   if (where) {
-    query = _applyFiltersToSupabaseQuery<M, AnySupabaseFilterableQuery>(
+    query = _applyFiltersToSupabaseQuery<M, AnySupabaseFilterableQuery>({
       query,
-      where,
-    );
+      filters: where,
+    });
   }
   (params.orderBy ?? []).forEach((order) => {
     query = query.order(String(order.column), {
@@ -118,10 +127,13 @@ async function _supabaseGetPage<M extends AnySupabaseCrudModelSpec>(
   return dbRows;
 }
 
-async function _supabaseInsert<M extends AnySupabaseCrudModelSpec>(
-  ctx: Readonly<SupabaseCrudContext<M>>,
-  params: UpsertOptions & { data: M["DBInsert"]; logger: ILogger },
-): Promise<M["DBRead"]> {
+async function _supabaseInsert<M extends AnySupabaseCrudModelSpec>({
+  ctx,
+  params,
+}: {
+  ctx: Readonly<SupabaseCrudContext<M>>;
+  params: UpsertOptions & { data: M["DBInsert"]; logger: ILogger };
+}): Promise<M["DBRead"]> {
   if (params.upsert) {
     assertIsDefined(
       params.onConflict,
@@ -152,13 +164,16 @@ async function _supabaseInsert<M extends AnySupabaseCrudModelSpec>(
   return insertedData;
 }
 
-async function _supabaseBulkInsert<M extends AnySupabaseCrudModelSpec>(
-  ctx: Readonly<SupabaseCrudContext<M>>,
+async function _supabaseBulkInsert<M extends AnySupabaseCrudModelSpec>({
+  ctx,
+  params,
+}: {
+  ctx: Readonly<SupabaseCrudContext<M>>;
   params: UpsertOptions & {
     data: ReadonlyArray<M["DBInsert"]>;
     logger: ILogger;
-  },
-): Promise<Array<M["DBRead"]>> {
+  };
+}): Promise<Array<M["DBRead"]>> {
   if (params.upsert) {
     assertIsDefined(
       params.onConflict,
@@ -189,10 +204,13 @@ async function _supabaseBulkInsert<M extends AnySupabaseCrudModelSpec>(
   return insertedRows;
 }
 
-async function _supabaseGetById<M extends AnySupabaseCrudModelSpec>(
-  ctx: Readonly<SupabaseCrudContext<M>>,
-  id: M["modelPrimaryKeyType"] | null | undefined,
-): Promise<M["DBRead"] | undefined> {
+async function _supabaseGetById<M extends AnySupabaseCrudModelSpec>({
+  ctx,
+  id,
+}: {
+  ctx: Readonly<SupabaseCrudContext<M>>;
+  id: M["modelPrimaryKeyType"] | null | undefined;
+}): Promise<M["DBRead"] | undefined> {
   if (id === undefined || id === null) {
     return undefined;
   }
@@ -205,10 +223,13 @@ async function _supabaseGetById<M extends AnySupabaseCrudModelSpec>(
   return data ?? undefined;
 }
 
-async function _supabaseGetCount<M extends AnySupabaseCrudModelSpec>(
-  ctx: Readonly<SupabaseCrudContext<M>>,
-  where: FiltersByColumn<M["DBRead"]> | undefined,
-): Promise<number | null> {
+async function _supabaseGetCount<M extends AnySupabaseCrudModelSpec>({
+  ctx,
+  where,
+}: {
+  ctx: Readonly<SupabaseCrudContext<M>>;
+  where: FiltersByColumn<M["DBRead"]> | undefined;
+}): Promise<number | null> {
   /* oxlint-disable-next-line avandar/no-double-assertion --
      The table is named at runtime, so the builder's Postgrest row and filter
      types cannot be related to AnySupabaseFilterableQuery's any-typed form. */
@@ -217,19 +238,22 @@ async function _supabaseGetCount<M extends AnySupabaseCrudModelSpec>(
     head: true,
   }) as unknown as AnySupabaseFilterableQuery;
   if (where) {
-    query = _applyFiltersToSupabaseQuery<M, AnySupabaseFilterableQuery>(
+    query = _applyFiltersToSupabaseQuery<M, AnySupabaseFilterableQuery>({
       query,
-      where,
-    );
+      filters: where,
+    });
   }
   const { count } = await query.throwOnError();
   return count ?? null;
 }
 
-async function _supabaseUpdate<M extends AnySupabaseCrudModelSpec>(
-  ctx: Readonly<SupabaseCrudContext<M>>,
-  params: { id: M["modelPrimaryKeyType"]; data: M["DBUpdate"] },
-): Promise<M["DBRead"]> {
+async function _supabaseUpdate<M extends AnySupabaseCrudModelSpec>({
+  ctx,
+  params,
+}: {
+  ctx: Readonly<SupabaseCrudContext<M>>;
+  params: { id: M["modelPrimaryKeyType"]; data: M["DBUpdate"] };
+}): Promise<M["DBRead"]> {
   const { data: updatedData } = await ctx.dbClient
     .from(ctx.tableName)
     /* oxlint-disable-next-line typescript/no-explicit-any --
@@ -251,22 +275,22 @@ export function createSupabaseCrudFunctions<M extends AnySupabaseCrudModelSpec>(
 ): ModelCrudFunctions<M> {
   return {
     getById: (params) => {
-      return _supabaseGetById(ctx, params.id);
+      return _supabaseGetById({ ctx, id: params.id });
     },
     getCount: (params) => {
-      return _supabaseGetCount(ctx, params.where);
+      return _supabaseGetCount({ ctx, where: params.where });
     },
     getPage: (params) => {
-      return _supabaseGetPage(ctx, params);
+      return _supabaseGetPage({ ctx, params });
     },
     insert: (params) => {
-      return _supabaseInsert(ctx, params);
+      return _supabaseInsert({ ctx, params });
     },
     bulkInsert: (params) => {
-      return _supabaseBulkInsert(ctx, params);
+      return _supabaseBulkInsert({ ctx, params });
     },
     update: (params) => {
-      return _supabaseUpdate(ctx, params);
+      return _supabaseUpdate({ ctx, params });
     },
     delete: async (params) => {
       await ctx.dbClient

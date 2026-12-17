@@ -46,9 +46,9 @@ function _sessions(
 }
 
 function _messages(
-  userText: string,
-  options: Readonly<{ isOffline?: boolean }> = {},
+  options: Readonly<{ userText: string; isOffline?: boolean }>,
 ): ThreadMessageLike[] {
+  const { userText } = options;
   return [
     {
       role: "user",
@@ -78,7 +78,7 @@ describe("stored chat session titles", () => {
     });
 
     requestStoredSessionTitle({
-      messages: _messages(`Cases for ${token}`),
+      messages: _messages({ userText: `Cases for ${token}` }),
       mask: (text) => {
         return text;
       },
@@ -99,7 +99,10 @@ describe("stored chat session titles", () => {
 
   it("masks an offline data-agent title excerpt with its vault", async () => {
     requestStoredSessionTitle({
-      messages: _messages("Cases for Jane Doe", { isOffline: true }),
+      messages: _messages({
+        userText: "Cases for Jane Doe",
+        isOffline: true,
+      }),
       mask: (text) => {
         return text.replaceAll("Jane Doe", "<value 1>");
       },

@@ -69,10 +69,13 @@ const SCHOOLS_LAYER = MapLayer.makeEmpty("Schools");
 const WORKSPACE_ID = uuid<Workspace.Id>();
 const CANVAS_REF = createRef<HTMLDivElement>();
 
-function _makeDrawer(
-  onRowClick: (row: MapLayerFeatureList["rows"][number]) => void,
-  layer: MapLayer.T | undefined,
-): ReactElement {
+function _makeDrawer({
+  onRowClick,
+  layer,
+}: Readonly<{
+  onRowClick: (row: MapLayerFeatureList["rows"][number]) => void;
+  layer: MapLayer.T | undefined;
+}>): ReactElement {
   return (
     <FeatureListDrawer
       layer={layer}
@@ -85,11 +88,20 @@ function _makeDrawer(
   );
 }
 
+/**
+ * Renders the drawer on the schools layer unless `options.layer` is given,
+ * including an explicit `undefined` for a drawer with no layer.
+ */
 function _renderDrawer(
-  onRowClick = vi.fn(),
-  options: { layer: MapLayer.T | undefined } = { layer: SCHOOLS_LAYER },
+  options: Readonly<{
+    onRowClick?: (row: MapLayerFeatureList["rows"][number]) => void;
+    layer?: MapLayer.T | undefined;
+  }> = {},
 ): ReturnType<typeof render> {
-  return render(_makeDrawer(onRowClick, options.layer));
+  const layer = "layer" in options ? options.layer : SCHOOLS_LAYER;
+  return render(
+    _makeDrawer({ onRowClick: options.onRowClick ?? vi.fn(), layer }),
+  );
 }
 
 function _getFirstRowText(): string {
@@ -161,7 +173,7 @@ describe("FeatureListDrawer", () => {
 
   it("renders nothing when its layer is missing", () => {
     _mockState({ access: "unavailable" });
-    _renderDrawer(vi.fn(), { layer: undefined });
+    _renderDrawer({ layer: undefined });
 
     expect(screen.queryByText(/Feature list/)).toBeNull();
     expect(screen.queryByRole("region", { hidden: true })).toBeNull();
@@ -182,7 +194,7 @@ describe("FeatureListDrawer", () => {
   it("shows a feature on the map when its row is pressed", () => {
     _mockState({ list: LIST });
     const onRowClick = vi.fn();
-    _renderDrawer(onRowClick);
+    _renderDrawer({ onRowClick });
 
     fireEvent.click(
       within(screen.getAllByRole("row", { hidden: true })[1]!).getByRole(
@@ -211,11 +223,11 @@ describe("FeatureListDrawer", () => {
     };
     _mockState({ list: listWithoutDistance });
     const onRowClick = vi.fn();
-    const { rerender } = _renderDrawer(onRowClick);
+    const { rerender } = _renderDrawer({ onRowClick });
     fireEvent.click(screen.getByRole("button", { name: "loc_name" }));
 
     _mockState({ list: LIST });
-    rerender(_makeDrawer(onRowClick, SCHOOLS_LAYER));
+    rerender(_makeDrawer({ onRowClick, layer: SCHOOLS_LAYER }));
 
     expect(
       screen.getByRole("columnheader", { name: "Distance to nearest Sites" }),

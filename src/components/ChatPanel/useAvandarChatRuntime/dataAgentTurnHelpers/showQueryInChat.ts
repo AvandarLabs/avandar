@@ -21,10 +21,11 @@ function _isAllBlank(rows: ReadonlyArray<Record<string, unknown>>): boolean {
 }
 
 /** The first rows, in column order, for an agent that asked for a preview. */
-function _getPreviewRows(
-  result: QueryResult.T,
-  previewRowCount: number,
-): ReadonlyArray<readonly unknown[]> {
+function _getPreviewRows(options: {
+  result: QueryResult.T;
+  previewRowCount: number;
+}): ReadonlyArray<readonly unknown[]> {
+  const { result, previewRowCount } = options;
   return result.data.slice(0, previewRowCount).map((row) => {
     return result.columns.map((column) => {
       return row[column.name];
@@ -32,11 +33,12 @@ function _getPreviewRows(
   });
 }
 
-function _toQueryOutcome(
-  result: QueryResult.T,
-  isEmpty: boolean,
-  previewRowCount: number | undefined,
-): DataAgentQueryOutcome {
+function _toQueryOutcome(options: {
+  result: QueryResult.T;
+  isEmpty: boolean;
+  previewRowCount: number | undefined;
+}): DataAgentQueryOutcome {
+  const { result, isEmpty, previewRowCount } = options;
   return {
     kind: isEmpty ? "empty" : "rows",
     columns: result.columns.map((column) => {
@@ -44,7 +46,7 @@ function _toQueryOutcome(
     }),
     rowCount: result.numRows,
     ...(previewRowCount !== undefined
-      ? { previewRows: _getPreviewRows(result, previewRowCount) }
+      ? { previewRows: _getPreviewRows({ result, previewRowCount }) }
       : {}),
   };
 }
@@ -85,7 +87,11 @@ export async function showQueryInChat(
         }),
       );
     }
-    return _toQueryOutcome(result, isEmpty, request.previewRowCount);
+    return _toQueryOutcome({
+      result,
+      isEmpty,
+      previewRowCount: request.previewRowCount,
+    });
   } catch (error) {
     return {
       kind: "failed",
@@ -107,7 +113,7 @@ export async function checkQueryOnDevice(
       workspaceId: options.workspaceId,
     });
     const isEmpty = result.numRows === 0 || _isAllBlank(result.data);
-    return _toQueryOutcome(result, isEmpty, undefined);
+    return _toQueryOutcome({ result, isEmpty, previewRowCount: undefined });
   } catch (error) {
     return {
       kind: "failed",

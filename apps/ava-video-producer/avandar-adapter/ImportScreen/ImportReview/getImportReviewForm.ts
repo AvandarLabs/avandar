@@ -28,9 +28,6 @@ export function getImportReviewForm({
      return type, which carries many more members, so TypeScript cannot prove
      this partial form fits it. */
   return {
-    key: (field: string) => {
-      return field;
-    },
     getInputProps: (field: string) => {
       return {
         value: field === "name" ? name : description,

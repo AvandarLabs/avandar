@@ -1,3 +1,13 @@
+// @vitest-environment happy-dom
+/**
+ * Guards the path a hosted agent reply takes: the user reads it with real
+ * values, the stored thread keeps what the model wrote, and every later
+ * request to a hosted model (the next turn, the recap after a reload, the
+ * chat title) carries placeholders and never the real value. A new
+ * conversation starts a new vault, so an earlier chat's placeholder must never
+ * resolve in the new one. Runs the real adapter, `runDataAgentTurn`, the vault,
+ * and title request with the model, network, and page read stubbed.
+ */
 import { Model } from "@avandar/models";
 import {
   afterEach,
@@ -8,18 +18,6 @@ import {
   it,
   vi,
 } from "vitest";
-// @vitest-environment happy-dom
-/**
- * Guards the path a hosted agent reply takes: the user reads it with real
- * values, the stored thread keeps what the model wrote, and every later
- * request to a hosted model (the next turn, the recap after a reload, the
- * chat title) carries placeholders and never the real value. A new
- * conversation starts a new vault whose numbers mean other values, so it
- * also guards that an earlier chat's placeholder is never read as a value of
- * the new one. Runs the real adapter, `runDataAgentTurn`, the turn's vault,
- * and the title request, with the model, the network, and the page read
- * stood in.
- */
 import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { createChatModelAdapter } from "@/components/ChatPanel/useAvandarChatRuntime/createChatModelAdapter/createChatModelAdapter";
 import { requestStoredSessionTitle } from "@/components/ChatPanel/useAvandarChatRuntime/requestStoredSessionTitle";
@@ -185,6 +183,8 @@ function _userMessage(text: string): ThreadMessageLike {
   return { role: "user", content: [{ type: "text", text }], metadata: {} };
 }
 
+const LAST_WEEK_QUESTION = _userMessage("And last week?");
+
 /**
  * The thread as the chat stores it after a reply: the result's content and
  * metadata, round-tripped through JSON as `ChatThreadStore` keeps them.
@@ -199,12 +199,12 @@ function _storedReply(result: ChatModelRunResult): ThreadMessageLike {
   );
 }
 
-async function _run(
-  adapter: ChatModelAdapter,
-  messages: readonly ThreadMessageLike[],
-): Promise<ChatModelRunResult> {
-  return (await adapter.run({
-    messages,
+async function _run(options: {
+  fixture: Fixture;
+  messages: readonly ThreadMessageLike[];
+}): Promise<ChatModelRunResult> {
+  return (await options.fixture.adapter.run({
+    messages: options.messages,
   } as Parameters<ChatModelAdapter["run"]>[0])) as ChatModelRunResult;
 }
 
@@ -221,7 +221,7 @@ async function _firstTurn(fixture: Fixture): Promise<{
   createAgentPageContextMock.mockResolvedValueOnce(PAGE_WITH_DOE);
   askMock.mockResolvedValueOnce({ text: MODEL_REPLY });
   const question = _userMessage("Who visited?");
-  const result = await _run(fixture.adapter, [question]);
+  const result = await _run({ fixture, messages: [question] });
   return { result, thread: [question, _storedReply(result)] };
 }
 
@@ -280,7 +280,7 @@ describe("hosted reply privacy", () => {
     createAgentPageContextMock.mockResolvedValueOnce(PAGE_WITH_DOE);
     askMock.mockResolvedValueOnce({ text: "Ok." });
 
-    await _run(fixture.adapter, [...thread, _userMessage("And last week?")]);
+    await _run({ fixture, messages: [...thread, LAST_WEEK_QUESTION] });
 
     expect(_askedText(1)).toContain("And last week?");
     expect(_askedText(1)).not.toContain("Doe");
@@ -295,7 +295,7 @@ describe("hosted reply privacy", () => {
     createAgentPageContextMock.mockResolvedValueOnce(PAGE_WITHOUT_VALUES);
     askMock.mockResolvedValueOnce({ text: "Ok." });
 
-    await _run(fixture.adapter, [...thread, _userMessage("And last week?")]);
+    await _run({ fixture, messages: [...thread, LAST_WEEK_QUESTION] });
 
     expect(_askedText(1)).toContain("Earlier in this conversation:");
     expect(_askedText(1)).toContain("Assistant: [earlier value] had 2 visits.");
@@ -333,7 +333,7 @@ describe("hosted reply privacy", () => {
     askMock.mockResolvedValueOnce({ text: "<value 1> had 0 visits." });
     const question = _userMessage("Who visited?");
 
-    const result = await _run(fixture.adapter, [question]);
+    const result = await _run({ fixture, messages: [question] });
 
     expect(result.content?.[0]).toEqual({
       type: "text",
@@ -353,10 +353,10 @@ describe("hosted reply privacy", () => {
       return { text: /^Assistant: (.*)$/m.exec(text)![1] };
     });
 
-    const result = await _run(fixture.adapter, [
-      ...thread,
-      _userMessage("What did you say before?"),
-    ]);
+    const result = await _run({
+      fixture,
+      messages: [...thread, _userMessage("What did you say before?")],
+    });
 
     expect(result.content?.[0]).toEqual({
       type: "text",
@@ -373,7 +373,7 @@ describe("hosted reply privacy", () => {
     createAgentPageContextMock.mockResolvedValueOnce(PAGE_WITH_SMITH);
     askMock.mockResolvedValueOnce({ text: "Ok." });
 
-    await _run(fixture.adapter, [...thread, _userMessage("And last week?")]);
+    await _run({ fixture, messages: [...thread, LAST_WEEK_QUESTION] });
 
     const asked = _askedText(1);
     const recap = asked.slice(asked.indexOf("Earlier in this conversation:"));
@@ -389,7 +389,7 @@ describe("hosted reply privacy", () => {
     askMock.mockResolvedValueOnce({ text: "<value 9> had 2 visits." });
     const question = _userMessage("Who visited?");
 
-    const result = await _run(fixture.adapter, [question]);
+    const result = await _run({ fixture, messages: [question] });
 
     expect(result.content?.[0]).toEqual({
       type: "text",

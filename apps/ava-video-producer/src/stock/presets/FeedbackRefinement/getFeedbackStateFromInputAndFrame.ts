@@ -1,12 +1,6 @@
 import { Motion } from "../../../motion";
 import type { VideoMotion } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 import type { Input } from "./FeedbackRefinement.schema";
-/** Inputs for getFeedbackStateFromInputAndFrame. */
-type FeedbackStateOptions = {
-  frame: number;
-  input: Input;
-  motion: VideoMotion;
-};
 
 /** Data for getFeedbackStateFromInputAndFrame. */
 type GetFeedbackStateResult = {
@@ -23,7 +17,12 @@ function _getFeedbackRevisionFromFrame({
   reviewAt,
   returnAt,
   travel,
-}: Readonly<GetFeedbackRevisionFromFrameOptions>): number {
+}: Readonly<{
+  frame: number;
+  reviewAt: number;
+  returnAt: number;
+  travel: VideoMotion["travel"]["easing"];
+}>): number {
   return Motion.ramp({
     frame,
     at: reviewAt + 8,
@@ -37,7 +36,11 @@ export function getFeedbackStateFromInputAndFrame({
   frame,
   input,
   motion,
-}: Readonly<FeedbackStateOptions>): GetFeedbackStateResult {
+}: Readonly<{
+  frame: number;
+  input: Input;
+  motion: VideoMotion;
+}>): GetFeedbackStateResult {
   const travel = motion.travel.easing;
   const isSingle = input.rounds.length === 1;
   const roundIndex = isSingle
@@ -72,10 +75,3 @@ export function getFeedbackStateFromInputAndFrame({
   });
   return { roundIndex, round: input.rounds[roundIndex], x, revision, doneAt };
 }
-
-type GetFeedbackRevisionFromFrameOptions = {
-  frame: number;
-  reviewAt: number;
-  returnAt: number;
-  travel: VideoMotion["travel"]["easing"];
-};

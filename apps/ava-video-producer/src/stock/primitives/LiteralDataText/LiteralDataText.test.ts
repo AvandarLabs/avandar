@@ -5,14 +5,14 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { VideoThemeScope } from "../../../videoTheme/VideoThemeScope/VideoThemeScope";
 import { LiteralDataText } from "./LiteralDataText";
 
-const render = ({ value }: Readonly<{ value: string }>): string => {
+const render = (value: string): string => {
   return renderToStaticMarkup(
     createElement(LiteralDataText, { value, x: 20, y: 30 }),
   );
 };
 test("exact data retains raw accessible content while whitespace is bounded visible marks", () => {
   const value = " \t\n\r\u00a0".repeat(5);
-  const markup = render({ value: value });
+  const markup = render(value);
   assert.ok(markup.includes(`aria-label="${value}"`));
   assert.ok(markup.includes(`data-literal-value="${value}"`));
   assert.equal((markup.match(/text-decoration="underline"/g) ?? []).length, 25);
@@ -23,13 +23,13 @@ test("exact data retains raw accessible content while whitespace is bounded visi
   assert.match(markup, /␣/);
 });
 test("literal marker glyphs remain distinguishable from whitespace substitutions", () => {
-  const space = render({ value: "A B" }),
-    literal = render({ value: "A·B" });
+  const space = render("A B"),
+    literal = render("A·B");
   assert.match(space, /text-decoration="underline"/);
   assert.doesNotMatch(literal, /text-decoration="underline"/);
 });
 test("whole graphemes keep combining marks and ZWJ sequences attached", () => {
-  const markup = render({ value: "é 👩‍🔬 \u0301" });
+  const markup = render("é 👩‍🔬 \u0301");
   assert.match(markup, />é<\/tspan>/);
   assert.match(markup, />👩‍🔬<\/tspan>/);
   assert.match(markup, />·́<\/tspan>/);
@@ -37,14 +37,14 @@ test("whole graphemes keep combining marks and ZWJ sequences attached", () => {
 });
 
 test("substituted whitespace carries a distinct authored color and literal symbols do not", () => {
-  const marked = render({ value: " " }),
-    literal = render({ value: "·" });
+  const marked = render(" "),
+    literal = render("·");
   assert.match(
     marked,
     /<tspan[^>]*fill="#f0ba83"[^>]*text-decoration="underline"/,
   );
   assert.doesNotMatch(literal, /<tspan[^>]*fill="#f0ba83"/);
-  assert.match(render({ value: "\r\n" }), />␍↵<\/tspan>/);
+  assert.match(render("\r\n"), />␍↵<\/tspan>/);
 });
 
 test("whitespace marks use the theme's highlight colour", () => {

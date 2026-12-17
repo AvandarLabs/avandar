@@ -32,11 +32,15 @@ import type { PdfAssistResult } from "./summarizePdfAssistRun";
 
 const REPO_ROOT = resolve(import.meta.dirname, "../../..");
 
-async function _runCase(
-  setup: PdfAssistSetup,
-  testCase: PdfAssistCase,
-  attempt: number,
-): Promise<PdfAssistResult> {
+async function _runCase({
+  setup,
+  testCase,
+  attempt,
+}: {
+  setup: PdfAssistSetup;
+  testCase: PdfAssistCase;
+  attempt: number;
+}): Promise<PdfAssistResult> {
   const prepared = await preparePdfAssistCase(REPO_ROOT, testCase);
   const startedAt = performance.now();
   const reply = await setup.extract(prepared);
@@ -80,7 +84,13 @@ function _parseOptions() {
   return values;
 }
 
-function _writeRun(label: string, results: readonly PdfAssistResult[]): void {
+function _writeRun({
+  label,
+  results,
+}: {
+  label: string;
+  results: readonly PdfAssistResult[];
+}): void {
   const runId = `${new Date().toISOString().replaceAll(":", "-").slice(0, 19)}-${label.replaceAll(/[^a-z0-9.-]+/gi, "_")}`;
   const runDir = join(REPO_ROOT, ".temp/ai-eval/pdf-runs", runId);
   mkdirSync(runDir, { recursive: true });
@@ -136,7 +146,7 @@ async function main(): Promise<void> {
     const batch = await Promise.all(
       (options.holdout ? _listHoldoutCases() : PDF_ASSIST_CASES).map(
         (testCase) => {
-          return _runCase(setup, testCase, attempt);
+          return _runCase({ setup, testCase, attempt });
         },
       ),
     );
@@ -149,7 +159,7 @@ async function main(): Promise<void> {
     results.push(...batch);
   }
   await setup.close();
-  _writeRun(label, results);
+  _writeRun({ label, results });
 }
 
 void main();

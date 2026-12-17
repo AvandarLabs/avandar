@@ -14,11 +14,15 @@ import type { ComponentProps, ReactNode } from "react";
 const NOW = "2026-11-13T00:00:00.000Z";
 const DATASET_ID = uuid<Dataset.Id>();
 
-function makeColumn(
-  name: string,
-  description: string | undefined,
-  columnIdx: number,
-): DatasetColumn.T {
+function makeColumn({
+  name,
+  description,
+  columnIdx,
+}: {
+  name: string;
+  description: string | undefined;
+  columnIdx: number;
+}): DatasetColumn.T {
   return Model.make("DatasetColumn", {
     id: uuid<DatasetColumn.Id>(),
     datasetId: DATASET_ID,
@@ -60,8 +64,16 @@ function makeCodes(overrides: Partial<ColumnCodes.T> = {}): ColumnCodes.T {
   };
 }
 
-const GENDER = makeColumn("GENDER", undefined, 0);
-const SEX_AT_BIRTH = makeColumn("SEX_AT_BIRTH", "Sex assigned at birth.", 1);
+const GENDER = makeColumn({
+  name: "GENDER",
+  description: undefined,
+  columnIdx: 0,
+});
+const SEX_AT_BIRTH = makeColumn({
+  name: "SEX_AT_BIRTH",
+  description: "Sex assigned at birth.",
+  columnIdx: 1,
+});
 
 const DATASET = createPartialDoubleForTest<
   ComponentProps<typeof DatasetMetadataList>["dataset"]

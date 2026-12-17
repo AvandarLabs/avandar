@@ -19,10 +19,13 @@ function _makeConnectorContext(supabaseAdminClient: object): ConnectorContext {
   });
 }
 
-function _makeFailingTableBuilder(
-  table: string,
-  deletedConnectionIds: string[],
-): ReturnType<ConnectorContext["supabaseAdminClient"]["from"]> {
+function _makeFailingTableBuilder({
+  table,
+  deletedConnectionIds,
+}: {
+  table: string;
+  deletedConnectionIds: string[];
+}): ReturnType<ConnectorContext["supabaseAdminClient"]["from"]> {
   const builder = createPartialDoubleForTest<
     ReturnType<ConnectorContext["supabaseAdminClient"]["from"]>
   >({
@@ -75,7 +78,7 @@ describe("createPostgresConnector - rolls back an orphaned Vault secret", () => 
         return { data: null, error: null };
       }),
       from: vi.fn((table: string) => {
-        return _makeFailingTableBuilder(table, deletedConnectionIds);
+        return _makeFailingTableBuilder({ table, deletedConnectionIds });
       }),
     };
 

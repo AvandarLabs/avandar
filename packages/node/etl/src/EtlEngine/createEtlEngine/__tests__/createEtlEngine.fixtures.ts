@@ -105,26 +105,32 @@ export function createRecorder(): Recorder {
   };
 }
 
-function _crawlLabel(drive: FakeDrive, scope: EtlScope): string {
+function _crawlLabel({
+  drive,
+  scope,
+}: {
+  drive: FakeDrive;
+  scope: EtlScope;
+}): string {
   return scope.key === "all" ? drive.key : `${drive.key}/${scope.key}`;
 }
 
-async function* _yieldPages(args: {
+async function* _yieldPages(options: {
   label: string;
   pages: readonly FakePage[];
   failAtPage: number | undefined;
   recorder: Recorder;
 }): AsyncGenerator<FakePage> {
   try {
-    for (const [index, page] of args.pages.entries()) {
-      if (args.failAtPage === index) {
-        throw new Error(`${args.label} failed`);
+    for (const [index, page] of options.pages.entries()) {
+      if (options.failAtPage === index) {
+        throw new Error(`${options.label} failed`);
       }
-      args.recorder.events.push(`${args.label}:page${index}`);
+      options.recorder.events.push(`${options.label}:page${index}`);
       yield page;
     }
   } finally {
-    args.recorder.events.push(`${args.label}:closed`);
+    options.recorder.events.push(`${options.label}:closed`);
   }
 }
 
@@ -153,7 +159,7 @@ function _buildExtractAndTransform(
 ): Pick<FakeConfig, "extract" | "transform"> {
   return {
     extract: ({ drive, scope, window }) => {
-      const label = _crawlLabel(drive, scope);
+      const label = _crawlLabel({ drive, scope });
       args.recorder.windows.set(drive.key, window);
       args.recorder.scopeWindows.set(`${drive.key}/${scope.key}`, window);
       return _yieldPages({

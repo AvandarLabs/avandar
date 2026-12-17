@@ -118,7 +118,13 @@ type CreateAppStateManagerWithInitFnOptions<
 function _createDefaultActions<
   State,
   ActionRegistry extends GenericActionRegistry<State>,
->(actions: ActionRegistry, name: string): ActionFunctionRecord<ActionRegistry> {
+>({
+  actions,
+  name,
+}: {
+  actions: ActionRegistry;
+  name: string;
+}): ActionFunctionRecord<ActionRegistry> {
   return objectValuesMap(actions, (_handler, actionKey) => {
     return () => {
       throw new Error(
@@ -167,13 +173,16 @@ type CreateAppStateProviderOptions<
 function _buildDispatchRecord<
   State,
   ActionRegistry extends GenericActionRegistry<State>,
->(
-  actionTypes: ReadonlyArray<keyof ActionRegistry>,
+>({
+  actionTypes,
+  dispatch,
+}: {
+  actionTypes: ReadonlyArray<keyof ActionRegistry>;
   dispatch: (action: {
     type: keyof ActionRegistry;
     payload: ActionPayload<ActionRegistry>;
-  }) => void,
-): ActionFunctionRecord<ActionRegistry> {
+  }) => void;
+}): ActionFunctionRecord<ActionRegistry> {
   const fnRecord = {} as Record<
     keyof ActionRegistry,
     (payload: ActionPayload<ActionRegistry>) => void
@@ -211,7 +220,10 @@ function _createAppStateProvider<
       reducerInitFn as any,
     );
     const appDispatch = useMemo(() => {
-      return _buildDispatchRecord<State, ActionRegistry>(actionTypes, dispatch);
+      return _buildDispatchRecord<State, ActionRegistry>({
+        actionTypes,
+        dispatch,
+      });
     }, [dispatch]);
     const context = useMemo(() => {
       return [state, appDispatch] as const;
@@ -227,13 +239,17 @@ function _createAppStateProvider<
 function useAppStateContext<
   State,
   ActionRegistry extends GenericActionRegistry<State>,
->(
+>({
+  AppStateContext,
+  name,
+  hookName,
+}: {
   AppStateContext: React.Context<
     AppStateContextTuple<State, ActionRegistry> | undefined
-  >,
-  name: string,
-  hookName: string,
-): AppStateContextTuple<State, ActionRegistry> {
+  >;
+  name: string;
+  hookName: string;
+}): AppStateContextTuple<State, ActionRegistry> {
   const context = useContext(AppStateContext);
   assertIsDefined(
     context,
@@ -328,25 +344,28 @@ export function createAppStateManager<
     options;
   // Default action registry filled with error-throwing functions, used if the
   // manager is used outside of a <Provider> tree.
-  const defaultActions = _createDefaultActions<State, ActionRegistry>(
+  const defaultActions = _createDefaultActions<State, ActionRegistry>({
     actions,
     name,
-  );
+  });
   const AppStateContext = createContext<
     AppStateContextTuple<State, ActionRegistry> | undefined
   >(defaultState !== undefined ? [defaultState, defaultActions] : undefined);
   const reducer = _createAppStateReducer<State, ActionRegistry>(actions);
   const actionTypes = objectKeys(actions);
+  const useNamedAppStateContext = (hookName: string) => {
+    return useAppStateContext({ AppStateContext, name, hookName });
+  };
 
   return {
     useContext: () => {
-      return useAppStateContext(AppStateContext, name, "useContext");
+      return useNamedAppStateContext("useContext");
     },
     useState: () => {
-      return useAppStateContext(AppStateContext, name, "useState")[0];
+      return useNamedAppStateContext("useState")[0];
     },
     useDispatch: () => {
-      return useAppStateContext(AppStateContext, name, "useDispatch")[1];
+      return useNamedAppStateContext("useDispatch")[1];
     },
     Provider: _createAppStateProvider<InitArg, State, ActionRegistry>({
       AppStateContext,

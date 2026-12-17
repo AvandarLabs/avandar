@@ -48,10 +48,13 @@ function _formatTooltipValue(value: unknown): string {
   return formatChartNumber(value);
 }
 
-function _buildScatterSeries(
-  data: UnknownDataFrame,
-  series: readonly ScatterSeries[],
-): ScatterChartSeries[] {
+function _buildScatterSeries({
+  data,
+  series,
+}: {
+  data: UnknownDataFrame;
+  series: readonly ScatterSeries[];
+}): ScatterChartSeries[] {
   return series.map((s, idx) => {
     const color =
       s.color ?? CHART_COLOR_SWATCHES[idx % CHART_COLOR_SWATCHES.length]!;
@@ -67,11 +70,15 @@ function _buildScatterSeries(
   });
 }
 
-function _buildScatterAxisConfig(
-  series: readonly ScatterSeries[],
-  styleProps: ChartStyleProps,
-  chartStyle: Readonly<ChartStyle> | undefined,
-): {
+function _buildScatterAxisConfig({
+  series,
+  styleProps,
+  chartStyle,
+}: {
+  series: readonly ScatterSeries[];
+  styleProps: ChartStyleProps;
+  chartStyle: Readonly<ChartStyle> | undefined;
+}): {
   margin: { top: number; right: number; bottom: number; left: number };
   xAxisProps: Omit<XAxisProps, "ref">;
   yAxisProps: Omit<YAxisProps, "ref">;
@@ -112,7 +119,7 @@ function _buildScatterAxisConfig(
 export function ScatterChart(props: Props): JSX.Element {
   const { data, series, height = 500, chartStyle } = props;
   const scatterSeries = useMemo(() => {
-    return _buildScatterSeries(data, series);
+    return _buildScatterSeries({ data, series });
   }, [data, series]);
   const styleProps = useScatterChartStyleProps({
     data,
@@ -120,11 +127,11 @@ export function ScatterChart(props: Props): JSX.Element {
     scatterSeries,
     chartStyle,
   });
-  const { margin, xAxisProps, yAxisProps } = _buildScatterAxisConfig(
+  const { margin, xAxisProps, yAxisProps } = _buildScatterAxisConfig({
     series,
     styleProps,
     chartStyle,
-  );
+  });
 
   return (
     <Box h={height} w="100%">

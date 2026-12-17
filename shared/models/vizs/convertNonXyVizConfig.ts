@@ -34,10 +34,13 @@ type XyTargetOptions = {
   label?: string;
 };
 
-function _buildSingleSeries(
-  options: XyTargetOptions,
-  renderAs: "bar" | "line" | "area",
-): AvaXYSeries[] {
+function _buildSingleSeries({
+  options,
+  renderAs,
+}: {
+  options: XyTargetOptions;
+  renderAs: "bar" | "line" | "area";
+}): AvaXYSeries[] {
   return makeSingleKeyXySeries({
     renderAs,
     key: options.yAxisKey,
@@ -60,7 +63,7 @@ function _makeXyTargetBuilders(
       return {
         vizType: "bar",
         ...base,
-        series: _buildSingleSeries(options, "bar"),
+        series: _buildSingleSeries({ options, renderAs: "bar" }),
         layout: "group",
       };
     },
@@ -68,14 +71,14 @@ function _makeXyTargetBuilders(
       return {
         vizType: "line",
         ...base,
-        series: _buildSingleSeries(options, "line"),
+        series: _buildSingleSeries({ options, renderAs: "line" }),
       };
     },
     area: () => {
       return {
         vizType: "area",
         ...base,
-        series: _buildSingleSeries(options, "area"),
+        series: _buildSingleSeries({ options, renderAs: "area" }),
         layout: "default",
       };
     },

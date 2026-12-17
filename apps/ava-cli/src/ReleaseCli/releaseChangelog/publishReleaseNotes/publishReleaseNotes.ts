@@ -36,11 +36,15 @@ function _parseReleaseUrl(stdout: string): string | undefined {
 }
 
 /** The best URL we can report for a tag, falling back to the tag name. */
-function _releaseUrl(
-  git: ReleaseCommands,
-  releaseTag: string,
-  parsedUrl: string | undefined,
-): string {
+function _releaseUrl({
+  git,
+  releaseTag,
+  parsedUrl,
+}: {
+  git: ReleaseCommands;
+  releaseTag: string;
+  parsedUrl: string | undefined;
+}): string {
   if (parsedUrl !== undefined) {
     return parsedUrl;
   }
@@ -98,7 +102,11 @@ function _checkExistingRelease({
   if (viewResult.ok && !update) {
     return {
       kind: "already-exists",
-      url: _releaseUrl(git, releaseTag, _parseReleaseUrl(viewResult.stdout)),
+      url: _releaseUrl({
+        git,
+        releaseTag,
+        parsedUrl: _parseReleaseUrl(viewResult.stdout),
+      }),
     };
   }
   if (!viewResult.ok && update) {
@@ -204,7 +212,10 @@ function _publishGeneratedNotes(
       reason: describeCommandFailure(createResult, "gh gave no reason"),
     };
   }
-  return { kind: "published", url: _releaseUrl(git, releaseTag, undefined) };
+  return {
+    kind: "published",
+    url: _releaseUrl({ git, releaseTag, parsedUrl: undefined }),
+  };
 }
 
 /**

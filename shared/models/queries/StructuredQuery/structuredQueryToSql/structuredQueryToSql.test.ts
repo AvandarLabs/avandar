@@ -21,7 +21,13 @@ function _makeDataset(): DatasetModel["Read"] {
   }) as DatasetModel["Read"];
 }
 
-function _makeColumn(name: string, dataType = "varchar"): QueryColumnRead {
+function _makeColumn({
+  name,
+  dataType = "varchar",
+}: {
+  name: string;
+  dataType?: string;
+}): QueryColumnRead {
   return Model.make("QueryColumn", {
     id: `qc_${name}` as QueryColumnId,
     baseColumn: Model.make("DatasetColumn", {
@@ -38,8 +44,8 @@ function _makeColumn(name: string, dataType = "varchar"): QueryColumnRead {
 function _makeQuery(
   filters: QueryFilterGroup = EMPTY_QUERY_FILTER,
 ): PartialStructuredQuery {
-  const nameColumn = _makeColumn("name");
-  const ageColumn = _makeColumn("age", "bigint");
+  const nameColumn = _makeColumn({ name: "name" });
+  const ageColumn = _makeColumn({ name: "age", dataType: "bigint" });
   return Model.make("StructuredQuery", {
     id: "q1" as StructuredQueryId,
     version: 1 as const,
@@ -221,9 +227,9 @@ describe("structuredQueryToSql", () => {
   });
 
   it("emits a HAVING clause when set", () => {
-    const nameColumn = _makeColumn("name");
+    const nameColumn = _makeColumn({ name: "name" });
     const ageColumn = {
-      ..._makeColumn("age", "bigint"),
+      ..._makeColumn({ name: "age", dataType: "bigint" }),
       outputAlias: "count_age",
     };
     const query = Model.make("StructuredQuery", {
@@ -261,7 +267,7 @@ describe("structuredQueryToSql", () => {
   });
 
   it("emits an INNER JOIN clause", () => {
-    const nameColumn = _makeColumn("name");
+    const nameColumn = _makeColumn({ name: "name" });
     const query = Model.make("StructuredQuery", {
       id: "q1" as StructuredQueryId,
       version: 1 as const,
@@ -299,7 +305,7 @@ describe("structuredQueryToSql", () => {
   });
 
   it("emits a LEFT JOIN with subquery target", () => {
-    const nameColumn = _makeColumn("name");
+    const nameColumn = _makeColumn({ name: "name" });
     const query = Model.make("StructuredQuery", {
       id: "q1" as StructuredQueryId,
       version: 1 as const,

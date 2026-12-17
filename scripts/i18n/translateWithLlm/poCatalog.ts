@@ -36,10 +36,13 @@ function _escapePoString(value: string): string {
 }
 
 /** Collects the value out of `msgid "..."` / `msgstr "..."` (multiline). */
-function _readMessageValue(
-  lines: string[],
-  startIdx: number,
-): { value: string; consumed: number } {
+function _readMessageValue({
+  lines,
+  startIdx,
+}: {
+  lines: string[];
+  startIdx: number;
+}): { value: string; consumed: number } {
   const first = lines[startIdx] ?? "";
   const match = first.match(/^(?:msgid|msgstr)\s+"(.*)"\s*$/);
   if (!match) {
@@ -65,7 +68,13 @@ function _readMessageValue(
   };
 }
 
-function _skipBlankLines(lines: string[], startIndex: number): number {
+function _skipBlankLines({
+  lines,
+  startIndex,
+}: {
+  lines: string[];
+  startIndex: number;
+}): number {
   const nonBlankOffset = lines.slice(startIndex).findIndex((line) => {
     return line !== "";
   });
@@ -79,20 +88,20 @@ function _parsePo(text: string): ParsedPo {
   });
   const preambleStart = 0;
   let cursor = firstMessageIndex === -1 ? lines.length : firstMessageIndex;
-  cursor += _readMessageValue(lines, cursor).consumed;
+  cursor += _readMessageValue({ lines, startIdx: cursor }).consumed;
   const messageStringOffset = lines.slice(cursor).findIndex((line) => {
     return line.startsWith("msgstr ");
   });
   cursor =
     messageStringOffset === -1 ? lines.length : cursor + messageStringOffset;
-  cursor += _readMessageValue(lines, cursor).consumed;
+  cursor += _readMessageValue({ lines, startIdx: cursor }).consumed;
   // The preamble ends at the last header line. Blank lines that follow are
   // the separator before the first entry; we exclude them here so that
   // serializePo's `join("\n\n")` reintroduces exactly one. Including them
   // would yield a double blank line that Lingui's formatter strips on the
   // next `lingui extract`, producing a spurious diff.
   const preambleEnd = cursor;
-  cursor = _skipBlankLines(lines, cursor);
+  cursor = _skipBlankLines({ lines, startIndex: cursor });
   const preamble = lines.slice(preambleStart, preambleEnd).join("\n");
 
   const entries: PoEntry[] = [];
@@ -102,22 +111,22 @@ function _parsePo(text: string): ParsedPo {
   while (cursor < lines.length) {
     if (lines[cursor]!.startsWith("msgid ")) {
       const headerLines = lines.slice(blockStart, cursor);
-      const { value: msgid, consumed: midConsumed } = _readMessageValue(
+      const { value: msgid, consumed: midConsumed } = _readMessageValue({
         lines,
-        cursor,
-      );
+        startIdx: cursor,
+      });
       const headerWithMsgid = [
         ...headerLines,
         ...lines.slice(cursor, cursor + midConsumed),
       ].join("\n");
       cursor += midConsumed;
-      const { value: msgstr, consumed: mstrConsumed } = _readMessageValue(
+      const { value: msgstr, consumed: mstrConsumed } = _readMessageValue({
         lines,
-        cursor,
-      );
+        startIdx: cursor,
+      });
       cursor += mstrConsumed;
       entries.push({ header: headerWithMsgid, msgid, msgstr });
-      cursor = _skipBlankLines(lines, cursor);
+      cursor = _skipBlankLines({ lines, startIndex: cursor });
       blockStart = cursor;
     } else {
       cursor++;

@@ -65,11 +65,15 @@ async function _waitForLayoutValues(page: Page): Promise<void> {
  * name starts with its label and may go on with an example value, as the
  * pane's Column Select's options do.
  */
-async function _chooseOption(
-  page: Page,
-  label: string,
-  optionName: string,
-): Promise<void> {
+async function _chooseOption({
+  page,
+  label,
+  optionName,
+}: {
+  page: Page;
+  label: string;
+  optionName: string;
+}): Promise<void> {
   const select = page.getByRole("combobox", { name: label, exact: true });
   await expect(select).toBeVisible();
   if ((await select.inputValue()) === optionName) {
@@ -85,7 +89,13 @@ async function _chooseOption(
 }
 
 /** Selects the mapping table's row for one column of the combined dataset. */
-async function _selectColumn(page: Page, columnName: string): Promise<void> {
+async function _selectColumn({
+  page,
+  columnName,
+}: {
+  page: Page;
+  columnName: string;
+}): Promise<void> {
   const nameButton = _mappingTable(page).getByRole("button", {
     name: columnName,
     exact: true,
@@ -95,7 +105,13 @@ async function _selectColumn(page: Page, columnName: string): Promise<void> {
 }
 
 /** Selects a layout in the stub by its first dataset's name, then reads it. */
-async function _selectLayout(page: Page, layoutName: string): Promise<void> {
+async function _selectLayout({
+  page,
+  layoutName,
+}: {
+  page: Page;
+  layoutName: string;
+}): Promise<void> {
   const option = page
     .getByRole("listbox", { name: "Map each dataset" })
     .getByRole("option", { name: new RegExp(_escapeRegExp(layoutName)) });
@@ -107,10 +123,13 @@ async function _selectLayout(page: Page, layoutName: string): Promise<void> {
 }
 
 /** Opens New crosswalk and adds the three line lists. */
-async function _addDatasets(
-  page: Page,
-  sources: CrosswalkSourceDatasets,
-): Promise<void> {
+async function _addDatasets({
+  page,
+  sources,
+}: {
+  page: Page;
+  sources: CrosswalkSourceDatasets;
+}): Promise<void> {
   await page.getByRole("button", { name: "New crosswalk" }).click();
   await page.getByRole("button", { name: "Add datasets", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "Add datasets" });
@@ -126,12 +145,19 @@ async function _addDatasets(
 }
 
 /** Makes the Kings layout the reference, then opens Map each dataset. */
-async function _chooseReferenceAndMap(
-  page: Page,
-  kingsLayoutName: string,
-): Promise<void> {
+async function _chooseReferenceAndMap({
+  page,
+  kingsLayoutName,
+}: {
+  page: Page;
+  kingsLayoutName: string;
+}): Promise<void> {
   await expect(page.getByText("+1 with the same layout")).toBeVisible();
-  await _chooseOption(page, "Reference layout", kingsLayoutName);
+  await _chooseOption({
+    page,
+    label: "Reference layout",
+    optionName: kingsLayoutName,
+  });
   await _footer(page)
     .getByRole("button", { name: "Next", exact: true })
     .click();
@@ -143,16 +169,20 @@ async function _chooseReferenceAndMap(
 
 /** Governs GENDER with the sex entry and translates Queens' M/F/U codes. */
 async function _translateQueensSex(page: Page): Promise<void> {
-  await _selectColumn(page, "GENDER");
-  await _chooseOption(page, "Dictionary entry", "sex");
+  await _selectColumn({ page, columnName: "GENDER" });
+  await _chooseOption({ page, label: "Dictionary entry", optionName: "sex" });
   // The entry change empties the layouts read this session.
   await _waitForLayoutValues(page);
   await page.getByText("A column", { exact: true }).click();
   await expect(
     page.getByRole("radio", { name: "A column", exact: true }),
   ).toBeChecked();
-  await _chooseOption(page, "Column", "sex");
-  await _chooseOption(page, "Translate values with", "Sex (M/F/U)");
+  await _chooseOption({ page, label: "Column", optionName: "sex" });
+  await _chooseOption({
+    page,
+    label: "Translate values with",
+    optionName: "Sex (M/F/U)",
+  });
   await expect(
     page.getByRole("radio", { name: "Source values", exact: true }),
   ).toBeChecked();
@@ -162,12 +192,15 @@ async function _translateQueensSex(page: Page): Promise<void> {
 }
 
 /** The reference layout picks the primary list for GENDER when it is read. */
-async function _expectReferenceTranslates(
-  page: Page,
-  kingsLayoutName: string,
-): Promise<void> {
-  await _selectLayout(page, kingsLayoutName);
-  await _selectColumn(page, "GENDER");
+async function _expectReferenceTranslates({
+  page,
+  kingsLayoutName,
+}: {
+  page: Page;
+  kingsLayoutName: string;
+}): Promise<void> {
+  await _selectLayout({ page, layoutName: kingsLayoutName });
+  await _selectColumn({ page, columnName: "GENDER" });
   await expect(
     page.getByRole("combobox", { name: "Translate values with", exact: true }),
   ).toHaveValue("Sex (1/2/9)", { timeout: MEDIUM_WAIT });
@@ -175,13 +208,17 @@ async function _expectReferenceTranslates(
 
 /** Fills onset_dt from Queens' text dates, read as month/day/year. */
 async function _readQueensOnsetAsDate(page: Page): Promise<void> {
-  await _selectColumn(page, "onset_dt");
+  await _selectColumn({ page, columnName: "onset_dt" });
   await page.getByText("A column", { exact: true }).click();
   await expect(
     page.getByRole("radio", { name: "A column", exact: true }),
   ).toBeChecked();
-  await _chooseOption(page, "Column", "rash_onset");
-  await _chooseOption(page, "Change the values", "Read as a date");
+  await _chooseOption({ page, label: "Column", optionName: "rash_onset" });
+  await _chooseOption({
+    page,
+    label: "Change the values",
+    optionName: "Read as a date",
+  });
   // The format detected from the values fills in, so the dates convert.
   await expect(
     page.getByRole("combobox", { name: "Date format", exact: true }),
@@ -240,13 +277,16 @@ test.describe("combining datasets with a crosswalk", () => {
       return nameA.localeCompare(nameB);
     });
 
-    await _addDatasets(page, sources);
-    await _chooseReferenceAndMap(page, kingsLayoutName!);
+    await _addDatasets({ page, sources: sources });
+    await _chooseReferenceAndMap({ page, kingsLayoutName: kingsLayoutName! });
     // Step 2 may open on either layout; map Queens first.
-    await _selectLayout(page, sources.queens.name);
+    await _selectLayout({ page, layoutName: sources.queens.name });
     await _translateQueensSex(page);
-    await _expectReferenceTranslates(page, kingsLayoutName!);
-    await _selectLayout(page, sources.queens.name);
+    await _expectReferenceTranslates({
+      page,
+      kingsLayoutName: kingsLayoutName!,
+    });
+    await _selectLayout({ page, layoutName: sources.queens.name });
     await _readQueensOnsetAsDate(page);
     await _createCombinedDataset(page);
 

@@ -96,16 +96,16 @@ async function _convertCsvToParquetBytes(
   return new Uint8Array(await blob.arrayBuffer());
 }
 
-async function _buildParquetFile(args: {
+async function _buildParquetFile(options: {
   relation: PipelineParquetRelation;
   pipelineName: string;
   pipelineRunId: EtlPipelineRunId;
 }): Promise<_ParquetFile> {
-  const { relation } = args;
+  const { relation } = options;
   const bytes = await _convertCsvToParquetBytes(relation);
   const parquetPath = getLoadParquetPathForTable({
-    pipelineName: args.pipelineName,
-    pipelineRunId: args.pipelineRunId,
+    pipelineName: options.pipelineName,
+    pipelineRunId: options.pipelineRunId,
     tableBaseName: relation.tableBaseName,
   });
   await mkdir(dirname(parquetPath), { recursive: true });

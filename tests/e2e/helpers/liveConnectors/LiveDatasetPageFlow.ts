@@ -3,15 +3,13 @@ import { LONG_WAIT } from "../timeouts";
 import type { LiveConnectorE2e } from "./LiveConnectorE2e.types";
 import type { Locator, Page } from "@playwright/test";
 
-type ExpectColumnSummaryOptions = {
-  page: Page;
-  columnName: string;
-  typeLabel: string;
-  expectedFigure: string;
-};
-
 async function _expectColumnSummary(
-  options: Readonly<ExpectColumnSummaryOptions>,
+  options: Readonly<{
+    page: Page;
+    columnName: string;
+    typeLabel: string;
+    expectedFigure: string;
+  }>,
 ): Promise<void> {
   const { page, columnName } = options;
   const section = page.locator("section").filter({

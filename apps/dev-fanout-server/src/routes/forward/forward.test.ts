@@ -68,24 +68,21 @@ function _getWrittenTargets(): NgrokDevUrlTarget[] {
   return (parsed as { targets: NgrokDevUrlTarget[] }).targets;
 }
 
-function _mockNgrokTargetsJSON(options: {
-  targets: readonly NgrokDevUrlTarget[];
-}): void {
+function _mockNgrokTargetsJSON(targets: readonly NgrokDevUrlTarget[]): void {
   vi.mocked(readFile).mockResolvedValue(
     JSON.stringify({
-      targets: options.targets,
+      targets,
     }),
   );
 }
 
-function _mockFetchSequence(options: {
-  impls: Array<(input: string, init?: FetchCall[1]) => Promise<Response>>;
-}): FetchMock {
+function _mockFetchSequence(
+  impls: Array<(input: string, init?: FetchCall[1]) => Promise<Response>>,
+): FetchMock {
   let callIndex: number = 0;
 
   const fetchMock = vi.fn(async (input: string, init?: FetchCall[1]) => {
-    const impl =
-      options.impls.at(callIndex) ?? options.impls.at(options.impls.length - 1);
+    const impl = impls.at(callIndex) ?? impls.at(impls.length - 1);
     callIndex += 1;
 
     if (!impl) {
@@ -125,20 +122,16 @@ describe("registerForwardingRoutes", () => {
   }
 
   it("fans out /forward/* to each dev target, preserving path + search", async () => {
-    _mockNgrokTargetsJSON({
-      targets: [TARGET_A, TARGET_B],
-    });
+    _mockNgrokTargetsJSON([TARGET_A, TARGET_B]);
 
-    const fetchMock = _mockFetchSequence({
-      impls: [
-        async () => {
-          return new Response(null, { status: 200 });
-        },
-        async () => {
-          return new Response(null, { status: 201 });
-        },
-      ],
-    });
+    const fetchMock = _mockFetchSequence([
+      async () => {
+        return new Response(null, { status: 200 });
+      },
+      async () => {
+        return new Response(null, { status: 201 });
+      },
+    ]);
 
     server = await _createServer();
 
@@ -202,20 +195,16 @@ describe("registerForwardingRoutes", () => {
   });
 
   it("does not forward a body for GET requests", async () => {
-    _mockNgrokTargetsJSON({
-      targets: [TARGET_A, TARGET_B],
-    });
+    _mockNgrokTargetsJSON([TARGET_A, TARGET_B]);
 
-    const fetchMock = _mockFetchSequence({
-      impls: [
-        async () => {
-          return new Response(null, { status: 204 });
-        },
-        async () => {
-          return new Response(null, { status: 204 });
-        },
-      ],
-    });
+    const fetchMock = _mockFetchSequence([
+      async () => {
+        return new Response(null, { status: 204 });
+      },
+      async () => {
+        return new Response(null, { status: 204 });
+      },
+    ]);
 
     server = await _createServer();
 
@@ -236,17 +225,13 @@ describe("registerForwardingRoutes", () => {
   });
 
   it("forwards JSON bodies as raw buffers", async () => {
-    _mockNgrokTargetsJSON({
-      targets: [TARGET_A],
-    });
+    _mockNgrokTargetsJSON([TARGET_A]);
 
-    const fetchMock = _mockFetchSequence({
-      impls: [
-        async () => {
-          return new Response(null, { status: 204 });
-        },
-      ],
-    });
+    const fetchMock = _mockFetchSequence([
+      async () => {
+        return new Response(null, { status: 204 });
+      },
+    ]);
 
     server = await _createServer();
 
@@ -278,20 +263,19 @@ describe("registerForwardingRoutes", () => {
   });
 
   it("captures fetch errors per-target and returns them in results", async () => {
-    _mockNgrokTargetsJSON({
-      targets: [TARGET_A, { ...TARGET_B, url: "https://b.example" }],
-    });
+    _mockNgrokTargetsJSON([
+      TARGET_A,
+      { ...TARGET_B, url: "https://b.example" },
+    ]);
 
-    const fetchMock = _mockFetchSequence({
-      impls: [
-        async () => {
-          throw new Error("boom");
-        },
-        async () => {
-          return new Response(null, { status: 202 });
-        },
-      ],
-    });
+    const fetchMock = _mockFetchSequence([
+      async () => {
+        throw new Error("boom");
+      },
+      async () => {
+        return new Response(null, { status: 202 });
+      },
+    ]);
 
     server = await _createServer();
 
@@ -333,20 +317,19 @@ describe("registerForwardingRoutes", () => {
   });
 
   it("does not update lastAccessedDate for 502 responses", async () => {
-    _mockNgrokTargetsJSON({
-      targets: [TARGET_A, { ...TARGET_B, url: "https://b.example" }],
-    });
+    _mockNgrokTargetsJSON([
+      TARGET_A,
+      { ...TARGET_B, url: "https://b.example" },
+    ]);
 
-    _mockFetchSequence({
-      impls: [
-        async () => {
-          return new Response(null, { status: 502 });
-        },
-        async () => {
-          return new Response(null, { status: 500 });
-        },
-      ],
-    });
+    _mockFetchSequence([
+      async () => {
+        return new Response(null, { status: 502 });
+      },
+      async () => {
+        return new Response(null, { status: 500 });
+      },
+    ]);
 
     server = await _createServer();
 

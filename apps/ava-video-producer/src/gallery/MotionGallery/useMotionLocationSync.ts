@@ -3,17 +3,16 @@ import { findMotionPreset } from "./findMotionPreset";
 import type { Preset } from "./Preset.types";
 import type { Dispatch, SetStateAction } from "react";
 
-type Options = {
-  setSelected: Dispatch<SetStateAction<Preset | undefined>>;
-  setPlaying: Dispatch<SetStateAction<boolean>>;
-};
 /**
  * Synchronizes gallery navigation and motion preference for its mounted life.
  */
 export function useMotionLocationSync({
   setSelected,
   setPlaying,
-}: Readonly<Options>): void {
+}: Readonly<{
+  setSelected: Dispatch<SetStateAction<Preset | undefined>>;
+  setPlaying: Dispatch<SetStateAction<boolean>>;
+}>): void {
   useEffect(
     function syncSelectionWithUrlAndMotionPreference() {
       const update = () => {

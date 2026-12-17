@@ -12,10 +12,13 @@ function _createChatAside(): HTMLElement {
   return aside;
 }
 
-function _dispatchTransformTransition(
-  aside: HTMLElement,
-  type: "transitionrun" | "transitionend",
-): void {
+function _dispatchTransformTransition({
+  aside,
+  type,
+}: {
+  aside: HTMLElement;
+  type: "transitionrun" | "transitionend";
+}): void {
   const event = new Event(type, { bubbles: true });
   Object.defineProperty(event, "propertyName", { value: "transform" });
   aside.dispatchEvent(event);
@@ -38,7 +41,7 @@ describe("useNuxTourRelayoutOnChatAside", () => {
     onResize.mockClear();
 
     act(() => {
-      _dispatchTransformTransition(aside, "transitionend");
+      _dispatchTransformTransition({ aside, type: "transitionend" });
     });
 
     expect(onResize).toHaveBeenCalled();
@@ -56,7 +59,7 @@ describe("useNuxTourRelayoutOnChatAside", () => {
     onResize.mockClear();
 
     act(() => {
-      _dispatchTransformTransition(aside, "transitionrun");
+      _dispatchTransformTransition({ aside, type: "transitionrun" });
     });
 
     expect(onResize).toHaveBeenCalled();

@@ -64,10 +64,13 @@ function useGarbageDatasetCollection(): void {
 }
 
 async function _findMissingLocalDatasets(
-  datasets: readonly Dataset.T[],
-  workspaceId: Workspace.Id,
-  userId: User.Id,
+  options: Readonly<{
+    datasets: readonly Dataset.T[];
+    workspaceId: Workspace.Id;
+    userId: User.Id;
+  }>,
 ): Promise<Dataset.T[]> {
+  const { datasets, workspaceId, userId } = options;
   const datasetStatuses = await promiseMap(datasets, async (dataset) => {
     const isInLocalStorage = await LocalDatasetClient.getById({
       id: dataset.id,
@@ -96,10 +99,13 @@ async function _findMissingLocalDatasets(
 }
 
 function _syncMissingDatasetsModal(
-  missingDatasets: readonly Dataset.T[] | undefined,
-  modalId: string | undefined,
-  setModalId: (nextModalId: string | undefined) => void,
+  options: Readonly<{
+    missingDatasets: readonly Dataset.T[] | undefined;
+    modalId: string | undefined;
+    setModalId: (nextModalId: string | undefined) => void;
+  }>,
 ): void {
+  const { missingDatasets, modalId, setModalId } = options;
   if (or(missingDatasets, isNullish, isEmptyArray)) {
     if (modalId) {
       modals.closeAll();
@@ -160,11 +166,11 @@ export function useSyncLocalDatasets(): void {
     queryFn: async () => {
       assertIsDefined(datasets);
       assertIsDefined(user);
-      return _findMissingLocalDatasets(
+      return _findMissingLocalDatasets({
         datasets,
-        workspace.id,
-        user.id as User.Id,
-      );
+        workspaceId: workspace.id,
+        userId: user.id as User.Id,
+      });
     },
   });
 
@@ -173,7 +179,7 @@ export function useSyncLocalDatasets(): void {
       // we use queue microtask to ensure that the Mantine ModalsProvider is
       // ready before opening a modal
       queueMicrotask(() => {
-        _syncMissingDatasetsModal(missingDatasets, modalId, setModalId);
+        _syncMissingDatasetsModal({ missingDatasets, modalId, setModalId });
       });
     },
     [missingDatasets, modalId],

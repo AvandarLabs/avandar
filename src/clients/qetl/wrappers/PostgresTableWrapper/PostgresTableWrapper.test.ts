@@ -94,7 +94,13 @@ function _csvFetch(csvText: string): EdgeFunctionFetch {
 }
 
 /** A fetch stub returning the edge function's `{error}` JSON shape. */
-function _errorFetch(code: string, message: string): EdgeFunctionFetch {
+function _errorFetch({
+  code,
+  message,
+}: {
+  code: string;
+  message: string;
+}): EdgeFunctionFetch {
   return async () => {
     return new Response(JSON.stringify({ error: { code, message } }), {
       status: 200,
@@ -167,7 +173,10 @@ describe("PostgresTableWrapper", () => {
   it("throws when the edge function returns an error response", async () => {
     const wrapper = createPostgresTableWrapper({
       readCsv: vi.fn(),
-      rowsFetch: _errorFetch("unreachable", "could not connect to server"),
+      rowsFetch: _errorFetch({
+        code: "unreachable",
+        message: "could not connect to server",
+      }),
     });
 
     await expect(

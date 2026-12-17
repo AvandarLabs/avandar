@@ -92,11 +92,15 @@ async function _requestBuild(
  * source need not wait: the build reads what it hands over, not the source
  * that may have failed it.
  */
-function _canRetryFailedBuild(
-  listing: ParquetCacheListingState,
-  now: Date,
-  hasCompleteSample: boolean,
-): boolean {
+function _canRetryFailedBuild({
+  listing,
+  now,
+  hasCompleteSample,
+}: {
+  listing: ParquetCacheListingState;
+  now: Date;
+  hasCompleteSample: boolean;
+}): boolean {
   if (listing.isInvalid) {
     return false;
   }
@@ -115,10 +119,13 @@ function _canRetryFailedBuild(
  * The token a check under `openDataFreshnessRecheckAfterMs` ago read, or
  * `undefined` when the source must be read again.
  */
-function _readRecentCheckToken(
-  listing: ParquetCacheListingState,
-  now: Date,
-): string | undefined {
+function _readRecentCheckToken({
+  listing,
+  now,
+}: {
+  listing: ParquetCacheListingState;
+  now: Date;
+}): string | undefined {
   const checkedAt = listing.parquetCacheCheckedAt;
   if (checkedAt === undefined) {
     return undefined;
@@ -130,10 +137,13 @@ function _readRecentCheckToken(
 }
 
 /** Records a check, logging rather than failing when it cannot be written. */
-async function _recordFreshnessCheck(
-  token: string,
-  deps: ParquetCacheDependencies,
-): Promise<void> {
+async function _recordFreshnessCheck({
+  token,
+  deps,
+}: {
+  token: string;
+  deps: ParquetCacheDependencies;
+}): Promise<void> {
   try {
     await deps.recordFreshnessCheck(token);
   } catch (error) {
@@ -147,11 +157,14 @@ async function _recordFreshnessCheck(
  * read that fails calls the copy current and records nothing, so the next
  * request reads again.
  */
-async function _isCopyStale(
-  listing: ParquetCacheListingState,
-  deps: ParquetCacheDependencies,
-): Promise<boolean> {
-  const recentToken = _readRecentCheckToken(listing, deps.now());
+async function _isCopyStale({
+  listing,
+  deps,
+}: {
+  listing: ParquetCacheListingState;
+  deps: ParquetCacheDependencies;
+}): Promise<boolean> {
+  const recentToken = _readRecentCheckToken({ listing, now: deps.now() });
   if (recentToken !== undefined) {
     return recentToken !== listing.parquetCacheSourceVersion;
   }
@@ -164,23 +177,32 @@ async function _isCopyStale(
   if (token === undefined) {
     return false;
   }
-  await _recordFreshnessCheck(token, deps);
+  await _recordFreshnessCheck({ token, deps });
   return token !== listing.parquetCacheSourceVersion;
 }
 
 /** Serves an existing copy, asking for a rebuild when it needs one. */
-async function _answerWithCopy(
-  listing: ParquetCacheListingState & { parquetCacheFolderPath: string },
-  partCount: number,
-  deps: ParquetCacheDependencies,
-  hasCompleteSample: boolean,
-): Promise<ParquetCacheAnswer> {
-  const isStale = await _isCopyStale(listing, deps);
+async function _answerWithCopy({
+  listing,
+  partCount,
+  deps,
+  hasCompleteSample,
+}: {
+  listing: ParquetCacheListingState & { parquetCacheFolderPath: string };
+  partCount: number;
+  deps: ParquetCacheDependencies;
+  hasCompleteSample: boolean;
+}): Promise<ParquetCacheAnswer> {
+  const isStale = await _isCopyStale({ listing, deps });
   const needsBuild =
     isStale ||
     listing.parquetCacheStatus === "building" ||
     (listing.parquetCacheStatus === "failed" &&
-      _canRetryFailedBuild(listing, deps.now(), hasCompleteSample));
+      _canRetryFailedBuild({
+        listing,
+        now: deps.now(),
+        hasCompleteSample,
+      }));
   if (needsBuild && deps.canStartBuilds) {
     await _requestBuild(deps);
   }
@@ -198,14 +220,18 @@ async function _answerWithCopy(
 }
 
 /** Answers for a listing with no copy: builds one, unless that cannot help. */
-async function _answerWithoutCopy(
-  listing: ParquetCacheListingState,
-  deps: ParquetCacheDependencies,
-  hasCompleteSample: boolean,
-): Promise<ParquetCacheAnswer> {
+async function _answerWithoutCopy({
+  listing,
+  deps,
+  hasCompleteSample,
+}: {
+  listing: ParquetCacheListingState;
+  deps: ParquetCacheDependencies;
+  hasCompleteSample: boolean;
+}): Promise<ParquetCacheAnswer> {
   if (
     listing.parquetCacheStatus === "failed" &&
-    !_canRetryFailedBuild(listing, deps.now(), hasCompleteSample)
+    !_canRetryFailedBuild({ listing, now: deps.now(), hasCompleteSample })
   ) {
     return {
       status: "failed",
@@ -236,36 +262,36 @@ async function _answerWithoutCopy(
  * can try again. A caller that hands over the whole source, as a complete
  * column type sample, may retry a failed build at once.
  *
- * @param args.listing The listing, as the caller may see it.
- * @param args.deps The freshness read and its record, the claim, the build
+ * @param options.listing The listing, as the caller may see it.
+ * @param options.deps The freshness read and its record, the claim, the build
  *   start, and the clock.
- * @param args.hasCompleteSample True when the build will copy a complete
+ * @param options.hasCompleteSample True when the build will copy a complete
  *   sample the caller handed over instead of reading the source.
  * @returns What to answer.
  */
 export async function requestParquetCache(
-  args: Readonly<{
+  options: Readonly<{
     listing: ParquetCacheListingState;
     deps: ParquetCacheDependencies;
     hasCompleteSample?: boolean;
   }>,
 ): Promise<ParquetCacheAnswer> {
-  const { listing, deps } = args;
-  const hasCompleteSample = args.hasCompleteSample ?? false;
+  const { listing, deps } = options;
+  const hasCompleteSample = options.hasCompleteSample ?? false;
   if (listing.accessKind !== "api_resource") {
     return { status: "unavailable", reason: "not-api-backed" };
   }
   const folderPath = listing.parquetCacheFolderPath;
   const partCount = listing.parquetCachePartCount;
   if (folderPath !== undefined && partCount !== undefined) {
-    return await _answerWithCopy(
-      { ...listing, parquetCacheFolderPath: folderPath },
+    return await _answerWithCopy({
+      listing: { ...listing, parquetCacheFolderPath: folderPath },
       partCount,
       deps,
       hasCompleteSample,
-    );
+    });
   }
-  return await _answerWithoutCopy(listing, deps, hasCompleteSample);
+  return await _answerWithoutCopy({ listing, deps, hasCompleteSample });
 }
 
 /**

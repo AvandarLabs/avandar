@@ -30,10 +30,13 @@ const SEX_MATCH: DictionaryMatch.T = {
   score: 1,
 };
 
-function _flow(
-  dictionaryCount: number,
-  overrides: Partial<ApplyFlow> = {},
-): ApplyFlow {
+function _flow({
+  dictionaryCount,
+  overrides = {},
+}: {
+  dictionaryCount: number;
+  overrides?: Partial<ApplyFlow>;
+}): ApplyFlow {
   const dictionaryIds = Array.from({ length: dictionaryCount }, (_, index) => {
     return (index === 0 ? NYS : `dict-${index}`) as DataDictionary.Id;
   });
@@ -65,8 +68,11 @@ function _render(flow: ApplyFlow): void {
 
 describe("MatchColumnsStep", () => {
   it("picks a dictionary's match for a column", () => {
-    const flow = _flow(1, {
-      state: { ...makeApplyFlow().state, picks: {} },
+    const flow = _flow({
+      dictionaryCount: 1,
+      overrides: {
+        state: { ...makeApplyFlow().state, picks: {} },
+      },
     });
     _render(flow);
 
@@ -90,7 +96,7 @@ describe("MatchColumnsStep", () => {
   });
 
   it("switches a converted row to reference only from its chip", () => {
-    const flow = _flow(1);
+    const flow = _flow({ dictionaryCount: 1 });
     _render(flow);
 
     const chip = screen.getByRole("button", { name: "Convert" });
@@ -107,7 +113,7 @@ describe("MatchColumnsStep", () => {
   });
 
   it("shows every column converting, and attaches every dictionary as reference", () => {
-    const flow = _flow(1);
+    const flow = _flow({ dictionaryCount: 1 });
     _render(flow);
 
     const forEvery = screen.getByRole("radiogroup", {
@@ -129,14 +135,17 @@ describe("MatchColumnsStep", () => {
   });
 
   it("explains, and does nothing, when the dataset cannot be converted", () => {
-    const flow = _flow(1, {
-      targets: {
-        ...LINKED_ONLY_TARGETS,
-        linked: { isAvailable: false, reason: "not_admin" },
-      },
-      state: {
-        ...makeApplyFlow().state,
-        picks: { [GENDER.id]: { ...SEX_PICK, mode: "reference" } },
+    const flow = _flow({
+      dictionaryCount: 1,
+      overrides: {
+        targets: {
+          ...LINKED_ONLY_TARGETS,
+          linked: { isAvailable: false, reason: "not_admin" },
+        },
+        state: {
+          ...makeApplyFlow().state,
+          picks: { [GENDER.id]: { ...SEX_PICK, mode: "reference" } },
+        },
       },
     });
     _render(flow);
@@ -156,7 +165,7 @@ describe("MatchColumnsStep", () => {
   });
 
   it("shows the selected column, and how to apply its dictionary, in the side panel", () => {
-    _render(_flow(1));
+    _render(_flow({ dictionaryCount: 1 }));
 
     const pane = screen.getByRole("region", { name: "Selected column" });
     expect(pane.closest("#apply-dictionaries-pairing-table")).toBeNull();
@@ -166,7 +175,7 @@ describe("MatchColumnsStep", () => {
   });
 
   it("uses one Select per column past three dictionaries, still with a chip", () => {
-    _render(_flow(4));
+    _render(_flow({ dictionaryCount: 4 }));
 
     expect(
       screen.getByRole("combobox", { name: "Entry to apply to GENDER" }),
@@ -175,7 +184,7 @@ describe("MatchColumnsStep", () => {
   });
 
   it("moves on to unmatched values", () => {
-    const flow = _flow(1);
+    const flow = _flow({ dictionaryCount: 1 });
     _render(flow);
 
     fireEvent.click(
@@ -189,7 +198,7 @@ describe("MatchColumnsStep", () => {
   });
 
   it("says whether the columns with no match are shown", () => {
-    _render(_flow(1));
+    _render(_flow({ dictionaryCount: 1 }));
 
     expect(
       screen.getByRole("button", { name: "Show 1 column with no match" }),
@@ -205,17 +214,22 @@ describe("MatchColumnsStep", () => {
       score: 0.6,
     };
     _render(
-      _flow(1, {
-        rows: [
-          {
-            column: GENDER,
-            profile: undefined,
-            matches: [SEX_MATCH, genderMatch],
+      _flow({
+        dictionaryCount: 1,
+        overrides: {
+          rows: [
+            {
+              column: GENDER,
+              profile: undefined,
+              matches: [SEX_MATCH, genderMatch],
+            },
+          ],
+          state: {
+            ...makeApplyFlow().state,
+            picks: {
+              [GENDER.id]: { ...SEX_PICK, entryId: genderMatch.entryId },
+            },
           },
-        ],
-        state: {
-          ...makeApplyFlow().state,
-          picks: { [GENDER.id]: { ...SEX_PICK, entryId: genderMatch.entryId } },
         },
       }),
     );

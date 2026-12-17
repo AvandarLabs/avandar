@@ -129,19 +129,19 @@ async function _inferOrReportUnparseable(
  * Asks for a listing's copy to be built from a sample that held its whole
  * source. A failure is only logged: adding the listing asks again.
  */
-async function _requestCopyFromCompleteSample(args: {
+async function _requestCopyFromCompleteSample(options: {
   catalogListingId: DataCatalogListing.Id;
   accessToken: string;
   completeSample: Readonly<{ csvText: string; token: string }>;
 }): Promise<void> {
   try {
-    await requestOpenDataParquetCopy(args.catalogListingId, {
-      accessToken: args.accessToken,
-      completeSample: args.completeSample,
+    await requestOpenDataParquetCopy(options.catalogListingId, {
+      accessToken: options.accessToken,
+      completeSample: options.completeSample,
     });
   } catch (error) {
     Logger.warn("Could not build a catalog listing's copy from its sample", {
-      catalogListingId: args.catalogListingId,
+      catalogListingId: options.catalogListingId,
       error,
     });
   }

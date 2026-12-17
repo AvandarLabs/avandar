@@ -64,10 +64,13 @@ export type MockPostgrestOptions = Readonly<{
   isFailing?: (request: RecordedRequest) => boolean;
 }>;
 
-function _buildPostgrestResponse(
-  options: MockPostgrestOptions,
-  request: RecordedRequest,
-): Response {
+function _buildPostgrestResponse({
+  options,
+  request,
+}: Readonly<{
+  options: MockPostgrestOptions;
+  request: RecordedRequest;
+}>): Response {
   if (options.isFailing?.(request) === true) {
     return new Response("boom", { status: 500 });
   }
@@ -117,7 +120,7 @@ export function mockPostgrest(
         body: init?.body === undefined ? undefined : JSON.parse(init.body),
       };
       requests.push(request);
-      return _buildPostgrestResponse(options, request);
+      return _buildPostgrestResponse({ options, request });
     }),
   );
   return requests;

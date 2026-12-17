@@ -88,11 +88,15 @@ vi.mock(
 
 const WORKSPACE_ID = "00000000-0000-4000-8000-0000000000aa" as Workspace.Id;
 
-function _column(
-  datasetId: Dataset.Id,
-  name: string,
-  columnIdx: number,
-): DatasetColumn.T {
+function _column({
+  datasetId,
+  name,
+  columnIdx,
+}: Readonly<{
+  datasetId: Dataset.Id;
+  name: string;
+  columnIdx: number;
+}>): DatasetColumn.T {
   return Model.make("DatasetColumn", {
     id: `${datasetId}-${name}` as DatasetColumn.Id,
     datasetId,
@@ -116,10 +120,10 @@ describe("useCrosswalkCatalog", () => {
       { id: KINGS_ID, name: "Kings line list" },
     ];
     mocks.columns = [
-      _column(BRONX_ID, "county", 2),
-      _column(BRONX_ID, "case_id", 0),
-      _column(BRONX_ID, "sex", 1),
-      _column(KINGS_ID, "CaseNo", 0),
+      _column({ datasetId: BRONX_ID, name: "county", columnIdx: 2 }),
+      _column({ datasetId: BRONX_ID, name: "case_id", columnIdx: 0 }),
+      _column({ datasetId: BRONX_ID, name: "sex", columnIdx: 1 }),
+      _column({ datasetId: KINGS_ID, name: "CaseNo", columnIdx: 0 }),
     ];
     mocks.bindings = [
       Model.make("DictionaryBinding", {

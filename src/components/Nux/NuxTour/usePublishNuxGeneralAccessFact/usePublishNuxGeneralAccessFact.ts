@@ -3,11 +3,6 @@ import { NuxStepFactsStore } from "@/components/Nux/NuxTour/NuxStepFactsStore/Nu
 import type { ResourceType } from "@/clients/permissions/ResourceShareClient";
 import type { GeneralAccessValue } from "@/components/permissions/ShareResourceModal/GeneralAccessModule/GeneralAccessModule";
 
-type Options = {
-  resourceType: ResourceType;
-  displayedValue: GeneralAccessValue;
-};
-
 /**
  * Keeps the tutorial's `generalAccessIsWorkspace` fact in sync with the
  * share dropdown, including the initial value. The role tooltip is gated on
@@ -15,7 +10,10 @@ type Options = {
  * already selected.
  */
 export function usePublishNuxGeneralAccessFact(
-  options: Readonly<Options>,
+  options: Readonly<{
+    resourceType: ResourceType;
+    displayedValue: GeneralAccessValue;
+  }>,
 ): void {
   const { resourceType, displayedValue } = options;
   useLayoutEffect(

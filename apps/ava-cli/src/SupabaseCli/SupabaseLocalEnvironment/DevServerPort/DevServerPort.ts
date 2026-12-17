@@ -12,13 +12,6 @@ import { isDefined } from "@avandar/utils";
 const DEV_SERVER_PORT_COMMENT =
   "# Vite dev-server port for this worktree. Managed by `ava supabase switch`.";
 
-type GetAvailableDevServerPortOptions = {
-  currentDevServerPort: number;
-  portDelta: number;
-  reservedPorts: readonly number[];
-  isPortAvailable: (port: number) => Promise<boolean>;
-};
-
 function _getEnvValueFromLine(
   options: Readonly<{ line: string; key: string }>,
 ): string | undefined {
@@ -106,7 +99,12 @@ async function _findAvailableDevServerPort(
 }
 
 async function _getAvailable(
-  options: Readonly<GetAvailableDevServerPortOptions>,
+  options: Readonly<{
+    currentDevServerPort: number;
+    portDelta: number;
+    reservedPorts: readonly number[];
+    isPortAvailable: (port: number) => Promise<boolean>;
+  }>,
 ): Promise<number> {
   const { currentDevServerPort, portDelta, reservedPorts, isPortAvailable } =
     options;

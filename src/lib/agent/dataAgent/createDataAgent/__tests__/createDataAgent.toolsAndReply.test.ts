@@ -121,10 +121,13 @@ describe("createDataAgentToolList", () => {
   });
 });
 
-function _endedOn(
-  toolName: string,
+function _endedOn({
+  toolName,
   text = "Let me add that.",
-): Parameters<typeof getDataAgentReplyText>[0] {
+}: Readonly<{
+  toolName: string;
+  text?: string;
+}>): Parameters<typeof getDataAgentReplyText>[0] {
   return [
     {
       role: "assistant",
@@ -141,16 +144,19 @@ describe("getDataAgentReplyText", () => {
     const state = createDataAgentRunState();
     state.dashboardBlock = { summary: "Added a heading to COVID 2022." };
 
-    expect(getDataAgentReplyText(_endedOn("add_dashboard_block"), state)).toBe(
-      "Added a heading to COVID 2022.",
-    );
+    expect(
+      getDataAgentReplyText(
+        _endedOn({ toolName: "add_dashboard_block" }),
+        state,
+      ),
+    ).toBe("Added a heading to COVID 2022.");
   });
 
   it("marks the chart as not built when its query cap ran out", () => {
     const state = createDataAgentRunState();
     state.queryRuns = 3;
     state.needsEscalation = true;
-    const messages = _endedOn("add_dashboard_block");
+    const messages = _endedOn({ toolName: "add_dashboard_block" });
 
     expect(getDataAgentReplyFailure(messages, state)).toBe("chart_not_built");
     expect(getDataAgentReplyText(messages, state)).toBe("");
@@ -162,7 +168,10 @@ describe("getDataAgentReplyText", () => {
     state.dashboardBlock = { summary: "Added a chart." };
 
     expect(
-      getDataAgentReplyFailure(_endedOn("add_dashboard_block"), state),
+      getDataAgentReplyFailure(
+        _endedOn({ toolName: "add_dashboard_block" }),
+        state,
+      ),
     ).toBeUndefined();
   });
 
@@ -170,11 +179,17 @@ describe("getDataAgentReplyText", () => {
     const state = createDataAgentRunState();
     state.queryRuns = 2;
 
-    expect(getDataAgentReplyText(_endedOn("add_dashboard_block"), state)).toBe(
-      "Let me add that.",
-    );
     expect(
-      getDataAgentReplyFailure(_endedOn("add_dashboard_block"), state),
+      getDataAgentReplyText(
+        _endedOn({ toolName: "add_dashboard_block" }),
+        state,
+      ),
+    ).toBe("Let me add that.");
+    expect(
+      getDataAgentReplyFailure(
+        _endedOn({ toolName: "add_dashboard_block" }),
+        state,
+      ),
     ).toBeUndefined();
   });
 });

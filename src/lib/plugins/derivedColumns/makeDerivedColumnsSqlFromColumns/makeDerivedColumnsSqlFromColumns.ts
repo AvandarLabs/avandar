@@ -59,10 +59,13 @@ function _assertDerivedColumnShapes(columns: unknown): void {
   });
 }
 
-function _buildExpressionSql(
-  column: DerivedColumn,
-  existingColumnNames: ReadonlySet<string>,
-): string {
+function _buildExpressionSql({
+  column,
+  existingColumnNames,
+}: {
+  column: DerivedColumn;
+  existingColumnNames: ReadonlySet<string>;
+}): string {
   if (!COLUMN_NAME_PATTERN.test(column.name)) {
     throw new PluginError(
       "InvalidExpression",
@@ -96,21 +99,28 @@ function _buildExpressionSql(
   return expressionSql;
 }
 
-function _buildFreeName(
-  name: string,
-  takenNames: ReadonlySet<string>,
-  suffix: number = 1,
-): string {
+function _buildFreeName({
+  name,
+  takenNames,
+  suffix = 1,
+}: {
+  name: string;
+  takenNames: ReadonlySet<string>;
+  suffix?: number;
+}): string {
   const candidate = suffix === 1 ? name : `${name}_${suffix}`;
   return takenNames.has(candidate.toLowerCase())
-    ? _buildFreeName(name, takenNames, suffix + 1)
+    ? _buildFreeName({ name, takenNames, suffix: suffix + 1 })
     : candidate;
 }
 
-function _buildAddedColumns(
-  columns: readonly DerivedColumn[],
-  existingColumnNames: readonly string[],
-): Array<{ name: string; expressionSql: string }> {
+function _buildAddedColumns({
+  columns,
+  existingColumnNames,
+}: {
+  columns: readonly DerivedColumn[];
+  existingColumnNames: readonly string[];
+}): Array<{ name: string; expressionSql: string }> {
   const existingNameSet = new Set(existingColumnNames);
   const takenNames = new Set(
     existingColumnNames.map((name) => {
@@ -118,9 +128,12 @@ function _buildAddedColumns(
     }),
   );
   return columns.map((column) => {
-    const expressionSql = _buildExpressionSql(column, existingNameSet);
+    const expressionSql = _buildExpressionSql({
+      column,
+      existingColumnNames: existingNameSet,
+    });
     // Names are lowercase, so the free name can join the lowercased set as is.
-    const name = _buildFreeName(column.name, takenNames);
+    const name = _buildFreeName({ name: column.name, takenNames });
     takenNames.add(name);
     return { name, expressionSql };
   });
@@ -170,7 +183,7 @@ export function makeDerivedColumnsSqlFromColumns(
     );
   }
   _assertNoReservedColumn(existingColumnNames);
-  const addedColumns = _buildAddedColumns(columns, existingColumnNames);
+  const addedColumns = _buildAddedColumns({ columns, existingColumnNames });
   const sql = [
     "WITH ava_source AS (",
     "  SELECT *, row_number() OVER () AS __ava_row FROM (",

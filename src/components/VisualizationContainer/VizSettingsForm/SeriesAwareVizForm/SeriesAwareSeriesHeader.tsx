@@ -11,10 +11,13 @@ type Props = {
   onAddSeries: () => void;
 };
 
-function useSeriesHelpText(
-  isRadar: boolean,
-  axisKeyValue: string | undefined,
-): string {
+function useSeriesHelpText({
+  isRadar,
+  axisKeyValue,
+}: {
+  isRadar: boolean;
+  axisKeyValue: string | undefined;
+}): string {
   const { t } = useLingui();
   if (isRadar) {
     return axisKeyValue
@@ -34,7 +37,7 @@ export function SeriesAwareSeriesHeader({
   onAddSeries,
 }: Readonly<Props>): ReactNode {
   const { t } = useLingui();
-  const helpLabel = useSeriesHelpText(isRadar, axisKeyValue);
+  const helpLabel = useSeriesHelpText({ isRadar, axisKeyValue });
 
   return (
     <Group justify="space-between">

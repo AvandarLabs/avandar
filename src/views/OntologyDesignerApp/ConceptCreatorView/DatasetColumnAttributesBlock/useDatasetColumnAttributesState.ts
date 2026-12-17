@@ -59,11 +59,16 @@ function _keepKeyFieldsSingle(conceptForm: ConceptFormType): void {
         identifierColumnIds.has(datasetColumnId));
     if (isKey && (attribute.isArray || attribute.bucketGrain !== undefined)) {
       const path = `datasetColumnAttributes.${attributeIdx}` as const;
-      conceptForm.setFieldValue(`${path}.isArray`, false);
-      conceptForm.setFieldValue(`${path}.bucketGrain`, undefined);
+      conceptForm.setFieldValue(`${path}.isArray`, false, {
+        forceUpdate: false,
+      });
+      conceptForm.setFieldValue(`${path}.bucketGrain`, undefined, {
+        forceUpdate: false,
+      });
       conceptForm.setFieldValue(
         `${path}.mappings.datasetColumn.bucketColumnId`,
         undefined,
+        { forceUpdate: false },
       );
     }
   });
@@ -85,11 +90,15 @@ function _buildDatasetColumnLookup(
   );
 }
 
-function _removeUnusedSourceDataset(
-  conceptForm: ConceptFormType,
-  remainingAttributes: readonly AttributeFormValues[],
-  sourceDatasetId: Dataset.Id | undefined,
-): void {
+function _removeUnusedSourceDataset({
+  conceptForm,
+  remainingAttributes,
+  sourceDatasetId,
+}: {
+  conceptForm: ConceptFormType;
+  remainingAttributes: readonly AttributeFormValues[];
+  sourceDatasetId: Dataset.Id | undefined;
+}): void {
   const isSourceDatasetStillUsed = remainingAttributes.some(
     propEq("mappings.datasetColumn.datasetId", sourceDatasetId),
   );
@@ -102,15 +111,8 @@ function _removeUnusedSourceDataset(
 }
 
 function useKeyFieldWatch(conceptForm: ConceptFormType): void {
-  // The ID and title selects are uncontrolled, so a pick does not re-render
-  // this block by itself. The watches trigger a re-render and keep the picked
-  // field to one value.
-  const [, setKeyPickCount] = useState(0);
   const onKeyPick = (): void => {
     _keepKeyFieldsSingle(conceptForm);
-    setKeyPickCount((pickCount) => {
-      return pickCount + 1;
-    });
   };
   conceptForm.useFieldWatch("sourceDatasets", onKeyPick);
   conceptForm.useFieldWatch("labelAttributeId", onKeyPick);
@@ -130,10 +132,13 @@ type AddColumnActionOptions = {
   updateAttributeToColumnMap: AttributeMapUpdater;
 };
 
-function _insertSourceDatasetIfMissing(
-  conceptForm: ConceptFormType,
-  dataset: Dataset.WithColumns,
-): void {
+function _insertSourceDatasetIfMissing({
+  conceptForm,
+  dataset,
+}: {
+  conceptForm: ConceptFormType;
+  dataset: Dataset.WithColumns;
+}): void {
   const { sourceDatasets } = conceptForm.getValues();
   if (!sourceDatasets.some(propEq("dataset.id", dataset.id))) {
     conceptForm.insertListItem("sourceDatasets", {
@@ -174,7 +179,7 @@ function useAddDatasetColumnAttribute(
       setSelectedAttributeId(newAttribute.id);
     }
     conceptForm.insertListItem("datasetColumnAttributes", newAttribute);
-    _insertSourceDatasetIfMissing(conceptForm, entry.dataset);
+    _insertSourceDatasetIfMissing({ conceptForm, dataset: entry.dataset });
   }, [
     addedCount,
     conceptForm,
@@ -209,16 +214,25 @@ function useRemoveDatasetColumnAttribute(
     if (!selectedAttributeId) {
       return;
     }
-    const selected = addedAttributes.find(propEq("id", selectedAttributeId));
-    const sourceDatasetId = selected?.mappings.datasetColumn.datasetId;
-    const newAttributes = removeItemWhere(
+    const selectedIdx = addedAttributes.findIndex(
+      propEq("id", selectedAttributeId),
+    );
+    const selected = addedAttributes[selectedIdx];
+    if (!selected) {
+      return;
+    }
+    const remainingAttributes = removeItemWhere(
       addedAttributes,
       propEq("id", selectedAttributeId),
     );
-    conceptForm.setFieldValue("datasetColumnAttributes", newAttributes);
+    conceptForm.removeListItem("datasetColumnAttributes", selectedIdx);
     updateAttributeToColumnMap.delete(selectedAttributeId);
-    setSelectedAttributeId(newAttributes[0]?.id);
-    _removeUnusedSourceDataset(conceptForm, newAttributes, sourceDatasetId);
+    setSelectedAttributeId(remainingAttributes[0]?.id);
+    _removeUnusedSourceDataset({
+      conceptForm,
+      remainingAttributes,
+      sourceDatasetId: selected.mappings.datasetColumn.datasetId,
+    });
   }, [
     conceptForm,
     addedAttributes,
@@ -266,10 +280,13 @@ function useDatasetColumnLookups(
   };
 }
 
-function _findSelectedAttribute(
-  addedAttributes: readonly AttributeFormValues[],
-  selectedAttributeId: ConceptAttribute.Id | undefined,
-): AttributeFormValues | undefined {
+function _findSelectedAttribute({
+  addedAttributes,
+  selectedAttributeId,
+}: {
+  addedAttributes: readonly AttributeFormValues[];
+  selectedAttributeId: ConceptAttribute.Id | undefined;
+}): AttributeFormValues | undefined {
   return selectedAttributeId
     ? addedAttributes.find(propEq("id", selectedAttributeId))
     : undefined;
@@ -312,8 +329,9 @@ export function useDatasetColumnAttributesState(
     useState<DatasetColumn.Id>();
   const [selectedAttributeId, setSelectedAttributeId] =
     useState<ConceptAttribute.Id>();
-  const values = conceptForm.getValues();
-  const addedAttributes = values.datasetColumnAttributes;
+  const addedAttributes = conceptForm.useWatchValue("datasetColumnAttributes");
+  const sourceDatasets = conceptForm.useWatchValue("sourceDatasets");
+  const labelAttributeId = conceptForm.useWatchValue("labelAttributeId");
   const lookups = useDatasetColumnLookups(addedAttributes);
   const actions = useDatasetColumnAttributeActions({
     conceptForm,
@@ -330,15 +348,15 @@ export function useDatasetColumnAttributesState(
     ...lookups,
     ...actions,
     addedAttributes,
-    sourceDatasets: values.sourceDatasets,
-    labelAttributeId: values.labelAttributeId,
-    identifierColumnIds: _getIdentifierColumnIds(values.sourceDatasets),
+    sourceDatasets,
+    labelAttributeId,
+    identifierColumnIds: _getIdentifierColumnIds(sourceDatasets),
     selectedDatasetColumnId,
     selectedAttributeId,
-    selectedAttribute: _findSelectedAttribute(
+    selectedAttribute: _findSelectedAttribute({
       addedAttributes,
       selectedAttributeId,
-    ),
+    }),
     setSelectedDatasetColumnId,
     setSelectedAttributeId,
   };

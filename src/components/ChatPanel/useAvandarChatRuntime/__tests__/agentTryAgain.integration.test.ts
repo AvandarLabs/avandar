@@ -159,10 +159,11 @@ function _assistant(text: string): ThreadMessageLike {
   };
 }
 
-async function _run(
-  adapter: ChatModelAdapter,
-  messages: readonly ThreadMessageLike[],
-): Promise<void> {
+async function _run(options: {
+  adapter: ChatModelAdapter;
+  messages: readonly ThreadMessageLike[];
+}): Promise<void> {
+  const { adapter, messages } = options;
   await adapter.run({
     messages,
   } as Parameters<ChatModelAdapter["run"]>[0]);
@@ -204,8 +205,8 @@ describe("agent Try again", () => {
     askMock.mockResolvedValue({ text: "Forty-two." });
     const thread = [_user("How many cases?")];
 
-    await _run(adapter, thread);
-    await _run(adapter, thread);
+    await _run({ adapter, messages: thread });
+    await _run({ adapter, messages: thread });
 
     expect(createDataAgentMock).toHaveBeenCalledTimes(1);
     expect(_askedText(0)).not.toContain(TRY_AGAIN_LINE);
@@ -226,10 +227,10 @@ describe("agent Try again", () => {
     const second = [...first, _assistant("Forty-two."), _user("And deaths?")];
     const third = [...second, _assistant("Seven."), _user("And in 2022?")];
 
-    await _run(adapter, first);
-    await _run(adapter, second);
-    await _run(adapter, third);
-    await _run(adapter, second);
+    await _run({ adapter, messages: first });
+    await _run({ adapter, messages: second });
+    await _run({ adapter, messages: third });
+    await _run({ adapter, messages: second });
 
     expect(createDataAgentMock).toHaveBeenCalledTimes(2);
     expect(_askedText(2)).not.toContain(TRY_AGAIN_LINE);
@@ -263,20 +264,26 @@ describe("agent Try again", () => {
       return { text: "Answered." };
     });
 
-    const firstRun = _run(adapter, [_user("First?")]);
+    const firstRun = _run({ adapter, messages: [_user("First?")] });
     await vi.waitFor(() => {
       expect(askMock).toHaveBeenCalledTimes(1);
     });
     // The stopped reply is still empty when the newer message is sent.
-    await _run(adapter, [_user("First?"), _assistant(""), _user("Second?")]);
+    await _run({
+      adapter,
+      messages: [_user("First?"), _assistant(""), _user("Second?")],
+    });
     await firstRun;
-    await _run(adapter, [
-      _user("First?"),
-      _assistant("Stopped."),
-      _user("Second?"),
-      _assistant("Answered."),
-      _user("Third?"),
-    ]);
+    await _run({
+      adapter,
+      messages: [
+        _user("First?"),
+        _assistant("Stopped."),
+        _user("Second?"),
+        _assistant("Answered."),
+        _user("Third?"),
+      ],
+    });
 
     expect(createDataAgentMock).toHaveBeenCalledTimes(1);
     expect(_askedText(2)).not.toContain("Earlier in this conversation");
@@ -291,8 +298,8 @@ describe("agent Try again", () => {
     const adapter = _createAdapter();
     const thread = [_user("How many cases?")];
 
-    await _run(adapter, thread);
-    await _run(adapter, thread);
+    await _run({ adapter, messages: thread });
+    await _run({ adapter, messages: thread });
 
     expect(apiPostMock.mock.calls[1]![0].body.retryContext).toEqual({
       priorAssistantText: "Forty-two.",

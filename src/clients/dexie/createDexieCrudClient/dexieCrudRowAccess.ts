@@ -14,10 +14,13 @@ import type { Collection, IndexableType, IndexSpec, Table } from "dexie";
 /**
  * Reads the IndexedDB primary key value from a row using the table key path.
  */
-function _extractPrimaryKeyFromRow(
-  row: Record<string, unknown>,
-  primKey: IndexSpec,
-): IndexableType | undefined {
+function _extractPrimaryKeyFromRow({
+  row,
+  primKey,
+}: {
+  row: Record<string, unknown>;
+  primKey: IndexSpec;
+}): IndexableType | undefined {
   const { keyPath } = primKey;
   if (keyPath === undefined) {
     return undefined;
@@ -130,10 +133,10 @@ export function getPrimaryKey<
     message: string;
   }>,
 ): DexieKey<M> {
-  const key = _extractPrimaryKeyFromRow(
-    options.row as Record<string, unknown>,
-    options.context.table.schema.primKey,
-  );
+  const key = _extractPrimaryKeyFromRow({
+    row: options.row as Record<string, unknown>,
+    primKey: options.context.table.schema.primKey,
+  });
   if (key === undefined) {
     throw new Error(options.message);
   }

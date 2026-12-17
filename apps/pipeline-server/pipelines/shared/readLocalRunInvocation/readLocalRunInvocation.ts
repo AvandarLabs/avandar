@@ -3,10 +3,13 @@ import type { ExecutionInvocation } from "@avandar/etl";
 /** The variable the `ava` CLI passes a local run's invocation in, as JSON. */
 export const LOCAL_RUN_INVOCATION_ENV = "AVA_PIPELINE_INVOCATION";
 
-function _readOptionalString(
-  record: Record<string, unknown>,
-  key: string,
-): Readonly<Record<string, string>> {
+function _readOptionalString({
+  record,
+  key,
+}: {
+  record: Record<string, unknown>;
+  key: string;
+}): Readonly<Record<string, string>> {
   const value = record[key];
   return typeof value === "string" ? { [key]: value } : {};
 }
@@ -17,26 +20,26 @@ function _readOptionalString(
  * such as when `scripts/runPipelineOnce.ts` is run by hand, the script's own
  * argv and host are recorded instead.
  *
- * @param args.environmentValue - `AVA_PIPELINE_INVOCATION`, if set.
- * @param args.fallbackArgv - The script's own argv.
- * @param args.fallbackHost - This machine's hostname.
+ * @param options.environmentValue - `AVA_PIPELINE_INVOCATION`, if set.
+ * @param options.fallbackArgv - The script's own argv.
+ * @param options.fallbackHost - This machine's hostname.
  */
-export function readLocalRunInvocation(args: {
+export function readLocalRunInvocation(options: {
   environmentValue: string | undefined;
   fallbackArgv: readonly string[];
   fallbackHost: string;
 }): ExecutionInvocation {
   const fallback: ExecutionInvocation = {
     invokedVia: "cli_local",
-    cliArgv: args.fallbackArgv,
-    host: args.fallbackHost,
+    cliArgv: options.fallbackArgv,
+    host: options.fallbackHost,
   };
-  if (args.environmentValue === undefined) {
+  if (options.environmentValue === undefined) {
     return fallback;
   }
   let parsed: unknown;
   try {
-    parsed = JSON.parse(args.environmentValue);
+    parsed = JSON.parse(options.environmentValue);
   } catch {
     return fallback;
   }
@@ -52,9 +55,9 @@ export function readLocalRunInvocation(args: {
     });
   return {
     invokedVia: "cli_local",
-    cliArgv: isArgvList ? (cliArgv as string[]) : args.fallbackArgv,
-    ..._readOptionalString(record, "actor"),
-    host: typeof record.host === "string" ? record.host : args.fallbackHost,
-    ..._readOptionalString(record, "codeVersion"),
+    cliArgv: isArgvList ? (cliArgv as string[]) : options.fallbackArgv,
+    ..._readOptionalString({ record, key: "actor" }),
+    host: typeof record.host === "string" ? record.host : options.fallbackHost,
+    ..._readOptionalString({ record, key: "codeVersion" }),
   };
 }

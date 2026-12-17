@@ -9,10 +9,9 @@ import type { useImportReview } from "./useImportReview";
 import type { DatasetImportValidation } from "@/views/DataManagerApp/DataImportView/DatasetImportForm/useDatasetImportValidation";
 import type { ReactNode } from "react";
 
-type Props = Pick<
-  ReturnType<typeof useImportReview>,
-  "nameRef" | "descriptionRef" | "copy" | "form"
-> & { frame: number };
+type Props = Pick<ReturnType<typeof useImportReview>, "copy" | "form"> & {
+  frame: number;
+};
 const _noop = () => {};
 /* oxlint-disable-next-line avandar/no-double-assertion --
    This static frame reads only isFormErrorSummaryVisible and
@@ -27,8 +26,6 @@ const validation = {
  * Present dataset details, preview and native save actions for a typed import.
  */
 export function ImportReviewFields({
-  nameRef,
-  descriptionRef,
   copy,
   form,
   frame,
@@ -37,8 +34,6 @@ export function ImportReviewFields({
     <Stack gap="xl">
       <AppViewSection title="Dataset details">
         <DatasetImportFields
-          nameInputRef={nameRef}
-          descriptionInputRef={descriptionRef}
           nameLabel="Dataset name"
           namePlaceholder="Enter a name for this dataset"
           descriptionLabel="Description"

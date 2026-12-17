@@ -69,7 +69,6 @@ describe("buildAgentTurnInputs", () => {
       turn: _turn(),
       privacy: "hosted",
     });
-
     expect(inputs.blocks.pageBlock).toContain("'<value 1>'");
     expect(inputs.blocks.pageBlock).not.toContain("Jane Doe");
   });
@@ -101,11 +100,15 @@ describe("buildAgentTurnInputs", () => {
       },
     };
 
-    function _pageBlock(
-      privacy: "hosted" | "device",
-      pageContext: typeof EMPTY_EXPLORER_PAGE | typeof QUERY_PAGE,
-      lastPageBlock?: string,
-    ): string | undefined {
+    function _pageBlock({
+      privacy,
+      pageContext,
+      lastPageBlock,
+    }: {
+      privacy: "hosted" | "device";
+      pageContext: typeof EMPTY_EXPLORER_PAGE | typeof QUERY_PAGE;
+      lastPageBlock?: string;
+    }): string | undefined {
       return buildAgentTurnInputs({
         conversation: { ..._conversation(), lastPageBlock },
         datasets: DATASETS,
@@ -116,25 +119,32 @@ describe("buildAgentTurnInputs", () => {
     }
 
     it("sends a device turn no page block", () => {
-      expect(_pageBlock("device", EMPTY_EXPLORER_PAGE)).toBeUndefined();
+      expect(
+        _pageBlock({ privacy: "device", pageContext: EMPTY_EXPLORER_PAGE }),
+      ).toBeUndefined();
     });
 
     it("sends a hosted turn its page block", () => {
-      expect(_pageBlock("hosted", EMPTY_EXPLORER_PAGE)).toBe(
-        "<current_page>\nPage: Data Explorer\n</current_page>",
-      );
+      expect(
+        _pageBlock({ privacy: "hosted", pageContext: EMPTY_EXPLORER_PAGE }),
+      ).toBe("<current_page>\nPage: Data Explorer\n</current_page>");
     });
 
     it("sends a device turn the block of a Data Explorer that shows a query", () => {
-      expect(_pageBlock("device", QUERY_PAGE)).toContain("Query on screen:");
+      expect(
+        _pageBlock({ privacy: "device", pageContext: QUERY_PAGE }),
+      ).toContain("Query on screen:");
     });
 
     it("sends a device turn the empty block once the model last heard of a query on screen", () => {
-      const lastBlock = _pageBlock("device", QUERY_PAGE);
-
-      expect(_pageBlock("device", EMPTY_EXPLORER_PAGE, lastBlock)).toBe(
-        "<current_page>\nPage: Data Explorer\n</current_page>",
-      );
+      const block = _pageBlock({ privacy: "device", pageContext: QUERY_PAGE });
+      expect(
+        _pageBlock({
+          privacy: "device",
+          pageContext: EMPTY_EXPLORER_PAGE,
+          lastPageBlock: block,
+        }),
+      ).toBe("<current_page>\nPage: Data Explorer\n</current_page>");
     });
   });
 
@@ -214,10 +224,13 @@ describe("buildAgentTurnInputs", () => {
       } as DataAgentTurnOptions;
     }
 
-    function _build(
-      privacy: "hosted" | "device",
-      conversation: DataAgentConversation = _conversation(),
-    ) {
+    function _build({
+      privacy,
+      conversation = _conversation(),
+    }: {
+      privacy: "hosted" | "device";
+      conversation?: DataAgentConversation;
+    }) {
       AgentDashboardCardStore.setStatus(IDENTITY, "card-1", JANE_CARD);
       const turn = _janeTurn();
       return {
@@ -233,7 +246,7 @@ describe("buildAgentTurnInputs", () => {
     }
 
     it("masks the dashboard name in a hosted card line", () => {
-      const { inputs } = _build("hosted");
+      const { inputs } = _build({ privacy: "hosted" });
 
       expect(inputs.dashboardCardLines).toEqual([
         '<dashboard_card>Confirmed: added to "<value 1> visits".</dashboard_card>',
@@ -241,7 +254,7 @@ describe("buildAgentTurnInputs", () => {
     });
 
     it("keeps the dashboard name in a device card line", () => {
-      const { inputs } = _build("device");
+      const { inputs } = _build({ privacy: "device" });
 
       expect(inputs.dashboardCardLines).toEqual([
         '<dashboard_card>Confirmed: added to "Jane Doe visits".</dashboard_card>',
@@ -288,7 +301,7 @@ describe("buildAgentTurnInputs", () => {
         privacy: "hosted",
       });
 
-      const { inputs } = _build("device", conversation);
+      const { inputs } = _build({ privacy: "device", conversation });
 
       expect(inputs.dashboardCardLines?.[0]).toContain("Jane Doe visits");
       expect(inputs.maskAssistantText("Jane Doe had 2")).toBe("Jane Doe had 2");
@@ -333,7 +346,7 @@ describe("buildAgentTurnInputs", () => {
     });
 
     it("gives a hosted turn's title the vault's mask", () => {
-      const { turn } = _build("hosted");
+      const { turn } = _build({ privacy: "hosted" });
 
       expect(turn.titleMaskRef?.current?.("Jane Doe visits")).toBe(
         "<value 1> visits",
@@ -341,13 +354,13 @@ describe("buildAgentTurnInputs", () => {
     });
 
     it("leaves a device turn's title mask unset", () => {
-      const { turn } = _build("device");
+      const { turn } = _build({ privacy: "device" });
 
       expect(turn.titleMaskRef?.current).toBeUndefined();
     });
 
     it("masks a mention's name and an earlier reply on a hosted turn", () => {
-      const { inputs } = _build("hosted");
+      const { inputs } = _build({ privacy: "hosted" });
 
       expect(inputs.nameOf(JANE_REF)).toBe("<value 1> visits");
       expect(inputs.maskAssistantText("Jane Doe had 2")).toBe(
@@ -356,7 +369,7 @@ describe("buildAgentTurnInputs", () => {
     });
 
     it("shows a hosted turn's reply with the vault's value in place of its placeholder", () => {
-      const { inputs } = _build("hosted");
+      const { inputs } = _build({ privacy: "hosted" });
 
       expect(inputs.unmaskReplyText?.("<value 1> had 2 visits.")).toBe(
         "Jane Doe had 2 visits.",
@@ -364,7 +377,7 @@ describe("buildAgentTurnInputs", () => {
     });
 
     it("leaves a placeholder the vault does not hold as written in a hosted reply", () => {
-      const { inputs } = _build("hosted");
+      const { inputs } = _build({ privacy: "hosted" });
 
       expect(inputs.unmaskReplyText?.("<value 7> had 2 visits.")).toBe(
         "<value 7> had 2 visits.",
@@ -372,13 +385,13 @@ describe("buildAgentTurnInputs", () => {
     });
 
     it("gives a device turn no way to unmask its reply", () => {
-      const { inputs } = _build("device");
+      const { inputs } = _build({ privacy: "device" });
 
       expect(inputs.unmaskReplyText).toBeUndefined();
     });
 
     it("keeps a mention's name and an earlier reply real on a device turn", () => {
-      const { inputs } = _build("device");
+      const { inputs } = _build({ privacy: "device" });
 
       expect(inputs.nameOf(JANE_REF)).toBe("Jane Doe visits");
       expect(inputs.maskAssistantText("Jane Doe had 2")).toBe("Jane Doe had 2");

@@ -17,10 +17,13 @@ export type JobEntry =
     }
   | { status: "error"; label: string; message: string };
 
-function _createJobUpdaters(
-  jobs: Map<JobId, JobEntry>,
-  bumpVersion: () => void,
-) {
+function _createJobUpdaters({
+  jobs,
+  bumpVersion,
+}: {
+  jobs: Map<JobId, JobEntry>;
+  bumpVersion: () => void;
+}) {
   return {
     /** Registers a new job in the indeterminate state and returns its id. */
     startJob: (label: string, options?: { detail?: string }): JobId => {
@@ -112,7 +115,7 @@ export const JobProgressStore = createExternalStore({
           });
         },
       },
-      updaters: _createJobUpdaters(jobs, bumpVersion),
+      updaters: _createJobUpdaters({ jobs, bumpVersion }),
     };
   },
 });

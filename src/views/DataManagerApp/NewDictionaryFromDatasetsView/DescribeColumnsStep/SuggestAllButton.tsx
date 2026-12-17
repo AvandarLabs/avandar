@@ -16,10 +16,13 @@ type Props = {
   onSuggest: (options: SuggestDescriptionsOptions) => void;
 };
 
-function _buildEntryKeysToSend(
-  entries: readonly DictionaryProposal.Entry[],
-  rewritableEntryKeys: readonly string[],
-): string[] {
+function _buildEntryKeysToSend({
+  entries,
+  rewritableEntryKeys,
+}: {
+  entries: readonly DictionaryProposal.Entry[];
+  rewritableEntryKeys: readonly string[];
+}): string[] {
   return entries
     .filter((entry) => {
       return (
@@ -31,11 +34,21 @@ function _buildEntryKeysToSend(
     });
 }
 
-function _toggleRewritableKey(
-  current: readonly string[],
-  entryKey: string,
-  isChecked: boolean,
-): string[] {
+function _toEntryKeys(entries: readonly DictionaryProposal.Entry[]): string[] {
+  return entries.map((entry) => {
+    return entry.key;
+  });
+}
+
+function _toggleRewritableKey({
+  current,
+  entryKey,
+  isChecked,
+}: {
+  current: readonly string[];
+  entryKey: string;
+  isChecked: boolean;
+}): string[] {
   return isChecked
     ? [...current, entryKey]
     : current.filter((key) => {
@@ -43,17 +56,20 @@ function _toggleRewritableKey(
       });
 }
 
-function useSuggestAllState(
-  entries: readonly DictionaryProposal.Entry[],
-  onSuggest: Props["onSuggest"],
-) {
+function useSuggestAllState({
+  entries,
+  onSuggest,
+}: {
+  entries: readonly DictionaryProposal.Entry[];
+  onSuggest: Props["onSuggest"];
+}) {
   const writtenEntries = entries.filter(hasWrittenDescription);
   const [isConfirming, setIsConfirming] = useState(false);
   const [rewritableKeys, setRewritableKeys] = useState<readonly string[]>([]);
   const suggest = (rewritableEntryKeys: readonly string[]): void => {
     setIsConfirming(false);
     onSuggest({
-      entryKeys: _buildEntryKeysToSend(entries, rewritableEntryKeys),
+      entryKeys: _buildEntryKeysToSend({ entries, rewritableEntryKeys }),
       rewritableEntryKeys,
     });
   };
@@ -62,11 +78,7 @@ function useSuggestAllState(
       suggest([]);
       return;
     }
-    setRewritableKeys(
-      writtenEntries.map((entry) => {
-        return entry.key;
-      }),
-    );
+    setRewritableKeys(_toEntryKeys(writtenEntries));
     setIsConfirming(true);
   };
   return {
@@ -79,7 +91,7 @@ function useSuggestAllState(
     onTriggerClick,
     onToggleKey: (entryKey: string, isChecked: boolean) => {
       setRewritableKeys((current) => {
-        return _toggleRewritableKey(current, entryKey, isChecked);
+        return _toggleRewritableKey({ current, entryKey, isChecked });
       });
     },
     onConfirm: () => {
@@ -99,7 +111,7 @@ export function SuggestAllButton({
   isOff,
   onSuggest,
 }: Readonly<Props>): ReactNode {
-  const state = useSuggestAllState(entries, onSuggest);
+  const state = useSuggestAllState({ entries, onSuggest });
 
   return (
     <Popover

@@ -67,10 +67,13 @@ function _selectedSessionKind(
  * on a dashboard editor keeps the dashboard placeholder. Every other enabled
  * session uses the data placeholder. A disabled data session stays disabled.
  */
-function _getPlaceholderKind(
-  context: ChatPageContext.T,
-  kind: ChatSessionKind,
-): ComposerPlaceholderKind {
+function _getPlaceholderKind({
+  context,
+  kind,
+}: {
+  context: ChatPageContext.T;
+  kind: ChatSessionKind;
+}): ComposerPlaceholderKind {
   if (!_isComposerEnabled({ app: context.app, kind })) {
     return "disabled";
   }
@@ -82,12 +85,15 @@ function _getPlaceholderKind(
   return "data";
 }
 
-function useComposerPlaceholder(
-  context: ChatPageContext.T,
-  kind: ChatSessionKind,
-): string {
+function useComposerPlaceholder({
+  context,
+  kind,
+}: {
+  context: ChatPageContext.T;
+  kind: ChatSessionKind;
+}): string {
   const { t } = useLingui();
-  return matchLiteral(_getPlaceholderKind(context, kind), {
+  return matchLiteral(_getPlaceholderKind({ context, kind }), {
     dashboard: t`Ask me to add a chart to this dashboard...`,
     data: t`Ask about your data...`,
     disabled: t`Chat is enabled in Data Explorer and Dashboards`,
@@ -116,7 +122,7 @@ export function Composer(): React.ReactNode {
     panelRef,
     composerInputRef: isAgentComposer ? editorInputRef : composerInputRef,
   });
-  const placeholder = useComposerPlaceholder(context, kind);
+  const placeholder = useComposerPlaceholder({ context, kind });
 
   return (
     <div

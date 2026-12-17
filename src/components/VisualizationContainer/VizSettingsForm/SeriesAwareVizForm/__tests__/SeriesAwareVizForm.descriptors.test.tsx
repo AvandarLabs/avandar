@@ -27,7 +27,7 @@ import type {
   ControlSpec,
 } from "$/models/vizs/VizSettingDescriptors.types";
 
-function readSetting(obj: unknown, key: string): unknown {
+function readSetting({ obj, key }: { obj: unknown; key: string }): unknown {
   return getValue(obj as never, key as never, { throwError: false });
 }
 
@@ -77,7 +77,13 @@ const TEST_VALUES: Record<ControlSpec["kind"], unknown> = {
   columnPicker: "score",
 };
 
-function _valueForControl(spec: ControlSpec, currentValue: unknown): unknown {
+function _valueForControl({
+  spec,
+  currentValue,
+}: {
+  spec: ControlSpec;
+  currentValue: unknown;
+}): unknown {
   switch (spec.kind) {
     case "switch":
       return !(currentValue === true);
@@ -150,11 +156,15 @@ function _exactLabel(label: string): RegExp {
   return new RegExp(`^${label}$`, "i");
 }
 
-function _driveOptionControl(
-  label: string,
-  spec: Extract<ControlSpec, { kind: "segmented" | "select" | "columnPicker" }>,
-  nextValue: unknown,
-): void {
+function _driveOptionControl({
+  label,
+  spec,
+  nextValue,
+}: {
+  label: string;
+  spec: Extract<ControlSpec, { kind: "segmented" | "select" | "columnPicker" }>;
+  nextValue: unknown;
+}): void {
   if (spec.kind === "columnPicker") {
     const dropdown = getMantineSelectDropdown(_exactLabel(label));
     const option = within(dropdown).getByRole("option", {
@@ -185,17 +195,21 @@ function _driveOptionControl(
   fireEvent.click(option);
 }
 
-function _driveControl(
-  label: string,
-  spec: ControlSpec,
-  nextValue: unknown,
-): void {
+function _driveControl({
+  label,
+  spec,
+  nextValue,
+}: {
+  label: string;
+  spec: ControlSpec;
+  nextValue: unknown;
+}): void {
   if (
     spec.kind === "segmented" ||
     spec.kind === "select" ||
     spec.kind === "columnPicker"
   ) {
-    _driveOptionControl(label, spec, nextValue);
+    _driveOptionControl({ label, spec, nextValue });
     return;
   }
   if (spec.kind === "switch") {
@@ -215,15 +229,18 @@ function _registerChartDescriptorTests(vizType: keyof ConfigsByVizType): void {
     chartDescriptors.forEach((desc: AnyChartSettingDescriptor) => {
       it(`changes the "${desc.label}" setting via its ${desc.control.kind} control`, () => {
         const { onConfigChange } = _renderForm(config);
-        const currentValue = readSetting(config, desc.key);
-        const nextValue = _valueForControl(desc.control, currentValue);
+        const currentValue = readSetting({ obj: config, key: desc.key });
+        const nextValue = _valueForControl({
+          spec: desc.control,
+          currentValue,
+        });
         if (nextValue === undefined && desc.control.kind !== "switch") {
           return;
         }
-        _driveControl(desc.label, desc.control, nextValue);
+        _driveControl({ label: desc.label, spec: desc.control, nextValue });
         expect(onConfigChange).toHaveBeenCalled();
         const lastCall: unknown = onConfigChange.mock.lastCall?.[0];
-        const actual = readSetting(lastCall, desc.key);
+        const actual = readSetting({ obj: lastCall, key: desc.key });
         const expected =
           desc.control.kind === "switch" ? !(currentValue === true) : nextValue;
         expect(actual).toStrictEqual(expected);
@@ -242,18 +259,21 @@ function _registerSeriesDescriptorTests(vizType: keyof ConfigsByVizType): void {
         const { onConfigChange } = _renderForm(config);
         const firstSeries: unknown = (config as { series: unknown[] })
           .series[0];
-        const currentValue = readSetting(firstSeries, desc.key);
-        const nextValue = _valueForControl(desc.control, currentValue);
+        const currentValue = readSetting({ obj: firstSeries, key: desc.key });
+        const nextValue = _valueForControl({
+          spec: desc.control,
+          currentValue,
+        });
         if (nextValue === undefined && desc.control.kind !== "switch") {
           return;
         }
-        _driveControl(desc.label, desc.control, nextValue);
+        _driveControl({ label: desc.label, spec: desc.control, nextValue });
         expect(onConfigChange).toHaveBeenCalled();
         const lastCall = onConfigChange.mock.lastCall?.[0] as {
           series: unknown[];
         };
         const updatedSeries = lastCall.series[0];
-        const actual = readSetting(updatedSeries, desc.key);
+        const actual = readSetting({ obj: updatedSeries, key: desc.key });
         const expected =
           desc.control.kind === "switch" ? !(currentValue === true) : nextValue;
         expect(actual).toStrictEqual(expected);

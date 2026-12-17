@@ -25,13 +25,6 @@ export const PointCoordinateDropColumns: Record<DropReason, string> = {
   nullIsland: "drop_null_island",
 };
 
-type CompilePointCoordinateAuditSqlOptions = {
-  /** The layer's filtered source SQL, time and AOI predicates included. */
-  sourceSql: string;
-  latitudeColumnName: string;
-  longitudeColumnName: string;
-};
-
 const RAW_LATITUDE = "__audit_raw_latitude";
 const RAW_LONGITUDE = "__audit_raw_longitude";
 const LATITUDE = "__audit_latitude";
@@ -84,7 +77,12 @@ function _buildDropCountSql(reason: DropReason): string {
  * @returns SQL returning exactly one row, whatever the source contains.
  */
 export function compilePointCoordinateAuditSql(
-  options: Readonly<CompilePointCoordinateAuditSqlOptions>,
+  options: Readonly<{
+    /** The layer's filtered source SQL, time and AOI predicates included. */
+    sourceSql: string;
+    latitudeColumnName: string;
+    longitudeColumnName: string;
+  }>,
 ): string {
   const dropCounts = (
     Object.keys(PointCoordinateDropColumns) as DropReason[]

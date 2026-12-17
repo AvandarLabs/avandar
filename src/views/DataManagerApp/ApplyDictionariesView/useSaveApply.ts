@@ -110,7 +110,13 @@ function useOnSaved(dataset: Dataset.T): (request: ApplySaveRequest) => void {
 }
 
 /** The two apply mutations, sharing their failure and settle handling. */
-function useSaveMutations(dataset: Dataset.T, refs: SaveRefs) {
+function useSaveMutations({
+  dataset,
+  refs,
+}: {
+  dataset: Dataset.T;
+  refs: SaveRefs;
+}) {
   const onSaved = useOnSaved(dataset);
   const openDataset = useOpenDataset();
   const toErrorMessage = useApplyErrorMessage(dataset.name);
@@ -157,7 +163,10 @@ export function useSaveApply(
   const { t } = useLingui();
   const isSavingRef = useRef(false);
   const requestRef = useRef<ApplySaveRequest | undefined>(undefined);
-  const mutations = useSaveMutations(dataset, { isSavingRef, requestRef });
+  const mutations = useSaveMutations({
+    dataset,
+    refs: { isSavingRef, requestRef },
+  });
   const save = (request: ApplySaveRequest): void => {
     if (isSavingRef.current) {
       return;

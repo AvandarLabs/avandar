@@ -56,14 +56,17 @@ export type ApplyFlow = {
   unmatched: UnmatchedValues;
 };
 
-function _buildRows(
-  data: Readonly<ApplyDictionariesData>,
+function _buildRows({
+  data,
+  options,
+}: {
+  data: Readonly<ApplyDictionariesData>;
   options: Readonly<{
     state: ApplyDictionariesState;
     profiles: readonly ColumnProfile.T[];
     matchesByColumnName: MatchesByColumnName;
-  }>,
-): { rows: ApplyColumnRow[]; unmatchedRows: ApplyColumnRow[] } {
+  }>;
+}): { rows: ApplyColumnRow[]; unmatchedRows: ApplyColumnRow[] } {
   const dictionaryIds = options.state.dictionaryIds ?? [];
   const profilesByName = new Map(
     options.profiles.map((profile) => {
@@ -122,28 +125,36 @@ function _indexCodeLists(
   );
 }
 
-function useFlowUnmatchedValues(
-  data: Readonly<ApplyDictionariesData>,
-  picks: ApplyDictionariesState["picks"],
-  isReady: boolean,
-): UnmatchedValues {
+function useFlowUnmatchedValues({
+  data,
+  state,
+  isReady,
+}: {
+  data: Readonly<ApplyDictionariesData>;
+  state: ApplyDictionariesState;
+  isReady: boolean;
+}): UnmatchedValues {
   const codeLists = useMemo(() => {
     return _indexCodeLists(data.codeLists);
   }, [data.codeLists]);
   return useUnmatchedValues({
     dataset: isReady ? data.dataset : undefined,
     columns: data.columns,
-    picks,
+    picks: state.picks,
     codeLists,
   });
 }
 
 /** Adds a dictionary with the picks it brings to columns with none. */
-function useAddDictionary(
-  data: Readonly<ApplyDictionariesData>,
-  matchesByColumnName: MatchesByColumnName,
-  dispatch: Dispatch<ApplyDictionariesAction>,
-): (dictionaryId: DataDictionary.Id) => void {
+function useAddDictionary({
+  data,
+  matchesByColumnName,
+  dispatch,
+}: {
+  data: Readonly<ApplyDictionariesData>;
+  matchesByColumnName: MatchesByColumnName;
+  dispatch: Dispatch<ApplyDictionariesAction>;
+}): (dictionaryId: DataDictionary.Id) => void {
   return (dictionaryId) => {
     const picks = pickDefaultsForColumns({
       columns: data.columns ?? [],
@@ -261,16 +272,18 @@ export function useApplyFlow(
     targets,
   });
   const { rows, unmatchedRows } = useMemo(() => {
-    return _buildRows(data, { state, profiles, matchesByColumnName });
+    return _buildRows({
+      data,
+      options: { state, profiles, matchesByColumnName },
+    });
   }, [data, state, profiles, matchesByColumnName]);
-  const unmatched = useFlowUnmatchedValues(data, state.picks, isReady);
-  const addDictionary = useAddDictionary(data, matchesByColumnName, dispatch);
+  const unmatched = useFlowUnmatchedValues({ data, state, isReady });
   return {
     state,
     dispatch,
     rows,
     unmatchedRows,
-    addDictionary,
+    addDictionary: useAddDictionary({ data, matchesByColumnName, dispatch }),
     isMatching: !isReady,
     hasReadFailed: read.status === "failed",
     targets,

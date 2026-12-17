@@ -44,10 +44,13 @@ type MatchedRoute = {
 
 function _parseSearchParamsFromURL<
   QParamsSchema extends QueryParamsSchema<ValidQueryParams | undefined>,
->(
-  url: string,
-  queryParamsSchema: QParamsSchema,
-): z.infer<QParamsSchema> | undefined {
+>({
+  url,
+  queryParamsSchema,
+}: {
+  url: string;
+  queryParamsSchema: QParamsSchema;
+}): z.infer<QParamsSchema> | undefined {
   const urlObj = new URL(url);
   const searchParams = urlObj.searchParams;
 
@@ -129,9 +132,10 @@ async function _invokeMatchedRoute(options: {
       supabaseClient: AvaSupabaseClient | undefined;
       user: User | undefined;
     }) => {
-      const queryParams = _parseSearchParamsFromURL(req.url, querySchema) as
-        | ValidQueryParams
-        | undefined;
+      const queryParams = _parseSearchParamsFromURL({
+        url: req.url,
+        queryParamsSchema: querySchema,
+      }) as ValidQueryParams | undefined;
       const body =
         req.method === "GET"
           ? undefined

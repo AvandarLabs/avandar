@@ -18,22 +18,43 @@ const OCHA_BARS: BBox = [300, 300, 570, 440];
 const OCHA_MAP: BBox = [305, 450, 570, 615];
 const OCHA_TILES: BBox = [330, 272, 580, 325];
 
-function h(position: number, span: readonly [number, number]): RuleSegment {
+function h({
+  position,
+  span,
+}: {
+  position: number;
+  span: readonly [number, number];
+}): RuleSegment {
   return { orientation: "horizontal", position, span };
 }
 
-function v(position: number, span: readonly [number, number]): RuleSegment {
+function v({
+  position,
+  span,
+}: {
+  position: number;
+  span: readonly [number, number];
+}): RuleSegment {
   return { orientation: "vertical", position, span };
 }
 
-function region(
-  rules: readonly RuleSegment[],
-  bbox: BBox = [30, 55, 570, 215],
-): RegionGeometry {
+function region({
+  rules,
+  bbox = [30, 55, 570, 215],
+}: {
+  rules: readonly RuleSegment[];
+  bbox?: BBox;
+}): RegionGeometry {
   return { pageIndex: 0, bbox, textItems: [], rules, marks: [] };
 }
 
-async function pageOf(path: string, pageNumber: number): Promise<PageGeometry> {
+async function pageOf({
+  path,
+  pageNumber,
+}: {
+  path: string;
+  pageNumber: number;
+}): Promise<PageGeometry> {
   const bytes = await readFile(path);
   const doc = await loadPdfDocument(new Uint8Array(bytes));
   const page = await doc.getPage(pageNumber);
@@ -47,17 +68,21 @@ async function pageOf(path: string, pageNumber: number): Promise<PageGeometry> {
 
 describe("findPlotFrame", () => {
   it("returns undefined when the region has no rules", () => {
-    expect(findPlotFrame(region([]))).toBeUndefined();
+    expect(findPlotFrame(region({ rules: [] }))).toBeUndefined();
   });
 
   it("returns undefined for a top border that meets two sides", () => {
     // A map panel's frame, not a plot: there is no x-axis along the bottom.
     expect(
       findPlotFrame(
-        region(
-          [h(590, [318.7, 519.8]), v(318.7, [442, 590]), v(519.8, [442, 590])],
-          [305, 450, 570, 615],
-        ),
+        region({
+          rules: [
+            h({ position: 590, span: [318.7, 519.8] }),
+            v({ position: 318.7, span: [442, 590] }),
+            v({ position: 519.8, span: [442, 590] }),
+          ],
+          bbox: [305, 450, 570, 615],
+        }),
       ),
     ).toBeUndefined();
   });
@@ -66,28 +91,30 @@ describe("findPlotFrame", () => {
     // Horizontal bar rectangles plus a page-edge rule that never touches them.
     expect(
       findPlotFrame(
-        region(
-          [
-            h(436.5, [357.5, 503.5]),
-            h(419.9, [357.5, 503.5]),
-            v(357.5, [419.9, 436.5]),
-            v(503.5, [419.9, 436.5]),
-            v(559.3, [282.6, 464.9]),
+        region({
+          rules: [
+            h({ position: 436.5, span: [357.5, 503.5] }),
+            h({ position: 419.9, span: [357.5, 503.5] }),
+            v({ position: 357.5, span: [419.9, 436.5] }),
+            v({ position: 503.5, span: [419.9, 436.5] }),
+            v({ position: 559.3, span: [282.6, 464.9] }),
           ],
-          [300, 300, 570, 440],
-        ),
+          bbox: [300, 300, 570, 440],
+        }),
       ),
     ).toBeUndefined();
   });
 
   it("reads a rectangle from long rules that meet at the corners", () => {
     const frame = findPlotFrame(
-      region([
-        h(187.8, [36, 559.3]),
-        h(61.1, [36, 559.3]),
-        v(36, [61.1, 187.8]),
-        v(559.3, [61.1, 187.8]),
-      ]),
+      region({
+        rules: [
+          h({ position: 187.8, span: [36, 559.3] }),
+          h({ position: 61.1, span: [36, 559.3] }),
+          v({ position: 36, span: [61.1, 187.8] }),
+          v({ position: 559.3, span: [61.1, 187.8] }),
+        ],
+      }),
     );
 
     expect(frame).toEqual({
@@ -101,13 +128,15 @@ describe("findPlotFrame", () => {
 
   it("shrinks to an inner x-axis when one sits inside the outer box", () => {
     const frame = findPlotFrame(
-      region([
-        h(187.8, [36, 559.3]),
-        h(93.5, [72, 547.9]),
-        h(61.1, [36, 559.3]),
-        v(36, [61.1, 187.8]),
-        v(559.3, [61.1, 187.8]),
-      ]),
+      region({
+        rules: [
+          h({ position: 187.8, span: [36, 559.3] }),
+          h({ position: 93.5, span: [72, 547.9] }),
+          h({ position: 61.1, span: [36, 559.3] }),
+          v({ position: 36, span: [61.1, 187.8] }),
+          v({ position: 559.3, span: [61.1, 187.8] }),
+        ],
+      }),
     );
 
     expect(frame?.left).toBeCloseTo(72, 5);
@@ -119,16 +148,18 @@ describe("findPlotFrame", () => {
 
   it("ignores duplicate strokes of the same rule", () => {
     const frame = findPlotFrame(
-      region([
-        h(187.8, [36, 559.3]),
-        h(187.8, [36, 559.3]),
-        h(61.1, [36, 559.3]),
-        h(61.1, [36, 559.3]),
-        v(36, [61.1, 187.8]),
-        v(36, [61.1, 187.8]),
-        v(559.3, [61.1, 187.8]),
-        v(559.3, [61.1, 187.8]),
-      ]),
+      region({
+        rules: [
+          h({ position: 187.8, span: [36, 559.3] }),
+          h({ position: 187.8, span: [36, 559.3] }),
+          h({ position: 61.1, span: [36, 559.3] }),
+          h({ position: 61.1, span: [36, 559.3] }),
+          v({ position: 36, span: [61.1, 187.8] }),
+          v({ position: 36, span: [61.1, 187.8] }),
+          v({ position: 559.3, span: [61.1, 187.8] }),
+          v({ position: 559.3, span: [61.1, 187.8] }),
+        ],
+      }),
     );
 
     expect(frame?.left).toBe(36);
@@ -138,7 +169,7 @@ describe("findPlotFrame", () => {
 
   it("finds the inner plot on the OCHA weekly trend chart", async () => {
     const clipped = clipToRegion({
-      page: await pageOf(OCHA, 1),
+      page: await pageOf({ path: OCHA, pageNumber: 1 }),
       bbox: OCHA_TREND,
     });
     const frame = findPlotFrame(clipped);
@@ -152,7 +183,7 @@ describe("findPlotFrame", () => {
 
   it("does not invent a plot frame on the OCHA funding bars", async () => {
     const clipped = clipToRegion({
-      page: await pageOf(OCHA, 3),
+      page: await pageOf({ path: OCHA, pageNumber: 3 }),
       bbox: OCHA_BARS,
     });
 
@@ -161,7 +192,7 @@ describe("findPlotFrame", () => {
 
   it("does not invent a plot frame on the OCHA choropleth", async () => {
     const clipped = clipToRegion({
-      page: await pageOf(OCHA, 1),
+      page: await pageOf({ path: OCHA, pageNumber: 1 }),
       bbox: OCHA_MAP,
     });
 
@@ -170,7 +201,7 @@ describe("findPlotFrame", () => {
 
   it("does not invent a plot frame on the OCHA KPI tiles", async () => {
     const clipped = clipToRegion({
-      page: await pageOf(OCHA, 1),
+      page: await pageOf({ path: OCHA, pageNumber: 1 }),
       bbox: OCHA_TILES,
     });
 

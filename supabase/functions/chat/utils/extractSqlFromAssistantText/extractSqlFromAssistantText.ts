@@ -9,7 +9,13 @@ export type ExtractedAssistantSql = {
   textWithoutSql: string;
 };
 
-function _removeMatchedSql(text: string, matchedSql: string): string {
+function _removeMatchedSql({
+  text,
+  matchedSql,
+}: {
+  text: string;
+  matchedSql: string;
+}): string {
   return text
     .replace(matchedSql, "")
     .replace(/\n{3,}/g, "\n\n")
@@ -36,7 +42,10 @@ export function extractSqlFromAssistantText(
     if (cleanedSql.length > 0) {
       return {
         sql: cleanedSql,
-        textWithoutSql: _removeMatchedSql(text, fencedSqlMatch[0]),
+        textWithoutSql: _removeMatchedSql({
+          text,
+          matchedSql: fencedSqlMatch[0],
+        }),
       };
     }
   }
@@ -49,7 +58,10 @@ export function extractSqlFromAssistantText(
     if (cleanedSql.length > 0 && /\b(FROM|WITH)\b/i.test(cleanedSql)) {
       return {
         sql: cleanedSql,
-        textWithoutSql: _removeMatchedSql(text, bareSqlMatch[0]),
+        textWithoutSql: _removeMatchedSql({
+          text,
+          matchedSql: bareSqlMatch[0],
+        }),
       };
     }
   }

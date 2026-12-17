@@ -34,7 +34,7 @@ function _buildExpectedMessage({
 }
 
 /** Wraps a loop in a function, followed by the statement after the loop. */
-function _wrap(loop: string, after: string): string {
+function _wrap({ loop, after }: { loop: string; after: string }): string {
   return `function search(items) { ${loop} ${after} }`;
 }
 
@@ -49,58 +49,58 @@ const NESTED_FIND_INDEX = "nested `findIndex` calls";
 
 it.each([
   [
-    _wrap(
-      "for (const item of items) { if (isMatch(item)) { return item; } }",
-      "return undefined;",
-    ),
+    _wrap({
+      loop: "for (const item of items) { if (isMatch(item)) { return item; } }",
+      after: "return undefined;",
+    }),
     FOR_OF,
     FIND,
   ],
   [
-    _wrap(
-      "for (const item of items) { if (isMatch(item)) return item; }",
-      "return;",
-    ),
+    _wrap({
+      loop: "for (const item of items) { if (isMatch(item)) return item; }",
+      after: "return;",
+    }),
     FOR_OF,
     FIND,
   ],
   [
-    _wrap(
-      "for (let i = 0; i < items.length; i++) { if (isMatch(items[i])) { return items[i]; } }",
-      "return undefined;",
-    ),
+    _wrap({
+      loop: "for (let i = 0; i < items.length; i++) { if (isMatch(items[i])) { return items[i]; } }",
+      after: "return undefined;",
+    }),
     INDEX_FOR,
     FIND,
   ],
   [
-    _wrap(
-      "for (let i = 0; i < items.length; i++) { if (isMatch(items[i])) { return i; } }",
-      "return -1;",
-    ),
+    _wrap({
+      loop: "for (let i = 0; i < items.length; i++) { if (isMatch(items[i])) { return i; } }",
+      after: "return -1;",
+    }),
     INDEX_FOR,
     FIND_INDEX,
   ],
   [
-    _wrap(
-      "for (const item of items) { const key = toKey(item); if (seen.has(key)) { return true; } }",
-      "return false;",
-    ),
+    _wrap({
+      loop: "for (const item of items) { const key = toKey(item); if (seen.has(key)) { return true; } }",
+      after: "return false;",
+    }),
     FOR_OF,
     SOME,
   ],
   [
-    _wrap(
-      "for (const [key, value] of entries) { if (!isValid(key, value)) { return false; } }",
-      "return true;",
-    ),
+    _wrap({
+      loop: "for (const [key, value] of entries) { if (!isValid(key, value)) { return false; } }",
+      after: "return true;",
+    }),
     FOR_OF,
     EVERY,
   ],
   [
-    _wrap(
-      "for (let i = 0; i < items.length; i += 1) { const item = items[i]; if (!item) { return false; } }",
-      "return true;",
-    ),
+    _wrap({
+      loop: "for (let i = 0; i < items.length; i += 1) { const item = items[i]; if (!item) { return false; } }",
+      after: "return true;",
+    }),
     INDEX_FOR,
     EVERY,
   ],
@@ -131,38 +131,35 @@ it("reports a nested pair search that nested findIndex calls express", () => {
 it.each([
   [
     "accumulation",
-    _wrap(
-      "for (const item of items) { total += item; if (total > 10) { return true; } }",
-      "return false;",
-    ),
+    _wrap({
+      loop: "for (const item of items) { total += item; if (total > 10) { return true; } }",
+      after: "return false;",
+    }),
   ],
   [
     "mutation",
-    _wrap(
-      "for (const item of items) { const key = seen.add(item); if (key) { return true; } }",
-      "return false;",
-    ),
+    _wrap({
+      loop: "for (const item of items) { const key = seen.add(item); if (key) { return true; } }",
+      after: "return false;",
+    }),
   ],
   [
     "a push call",
-    _wrap(
-      "for (const item of items) { const size = list.push(item); if (size > 3) { return true; } }",
-      "return false;",
-    ),
+    _wrap({
+      loop: "for (const item of items) { const size = list.push(item); if (size > 3) { return true; } }",
+      after: "return false;",
+    }),
   ],
   [
     "an update expression",
-    _wrap(
-      "for (const item of items) { const count = seen++; if (count > item) { return true; } }",
-      "return false;",
-    ),
+    _wrap({
+      loop: "for (const item of items) { const count = seen++; if (count > item) { return true; } }",
+      after: "return false;",
+    }),
   ],
   [
     "an await",
-    `async ${_wrap(
-      "for (const item of items) { const row = await load(item); if (row) { return true; } }",
-      "return false;",
-    )}`,
+    `async ${_wrap({ loop: "for (const item of items) { const row = await load(item); if (row) { return true; } }", after: "return false;" })}`,
   ],
   [
     "a yield",
@@ -170,181 +167,172 @@ it.each([
   ],
   [
     "an else branch",
-    _wrap(
-      "for (const item of items) { if (isMatch(item)) { return item; } else { log(item); } }",
-      "return undefined;",
-    ),
+    _wrap({
+      loop: "for (const item of items) { if (isMatch(item)) { return item; } else { log(item); } }",
+      after: "return undefined;",
+    }),
   ],
   [
     "a statement after the if",
-    _wrap(
-      "for (const item of items) { if (isMatch(item)) { return item; } log(item); }",
-      "return undefined;",
-    ),
+    _wrap({
+      loop: "for (const item of items) { if (isMatch(item)) { return item; } log(item); }",
+      after: "return undefined;",
+    }),
   ],
   [
     "a statement before the return",
-    _wrap(
-      "for (const item of items) { if (isMatch(item)) { log(item); return item; } }",
-      "return undefined;",
-    ),
+    _wrap({
+      loop: "for (const item of items) { if (isMatch(item)) { log(item); return item; } }",
+      after: "return undefined;",
+    }),
   ],
   [
     "a let declaration",
-    _wrap(
-      "for (const item of items) { let key = toKey(item); if (key) { return true; } }",
-      "return false;",
-    ),
+    _wrap({
+      loop: "for (const item of items) { let key = toKey(item); if (key) { return true; } }",
+      after: "return false;",
+    }),
   ],
   [
     "a non-matching return after the loop",
-    _wrap(
-      "for (const item of items) { if (isMatch(item)) { return item; } }",
-      "return fallback;",
-    ),
+    _wrap({
+      loop: "for (const item of items) { if (isMatch(item)) { return item; } }",
+      after: "return fallback;",
+    }),
   ],
   [
     "a same boolean after the loop",
-    _wrap(
-      "for (const item of items) { if (isMatch(item)) { return true; } }",
-      "return true;",
-    ),
+    _wrap({
+      loop: "for (const item of items) { if (isMatch(item)) { return true; } }",
+      after: "return true;",
+    }),
   ],
   [
     "an index returned with undefined after the loop",
-    _wrap(
-      "for (let i = 0; i < items.length; i++) { if (isMatch(items[i])) { return i; } }",
-      "return undefined;",
-    ),
+    _wrap({
+      loop: "for (let i = 0; i < items.length; i++) { if (isMatch(items[i])) { return i; } }",
+      after: "return undefined;",
+    }),
   ],
   [
     "no return after the loop",
-    _wrap(
-      "for (const item of items) { if (isMatch(item)) { return true; } }",
-      "log(items);",
-    ),
+    _wrap({
+      loop: "for (const item of items) { if (isMatch(item)) { return true; } }",
+      after: "log(items);",
+    }),
   ],
   [
     "a computed return value",
-    _wrap(
-      "for (const item of items) { if (isMatch(item)) { return item.name; } }",
-      "return undefined;",
-    ),
+    _wrap({
+      loop: "for (const item of items) { if (isMatch(item)) { return item.name; } }",
+      after: "return undefined;",
+    }),
   ],
   [
     "an element of another array",
-    _wrap(
-      "for (let i = 0; i < items.length; i++) { if (isMatch(items[i])) { return others[i]; } }",
-      "return undefined;",
-    ),
+    _wrap({
+      loop: "for (let i = 0; i < items.length; i++) { if (isMatch(items[i])) { return others[i]; } }",
+      after: "return undefined;",
+    }),
   ],
   [
     "a labeled loop",
-    _wrap(
-      "outer: for (const item of items) { if (isMatch(item)) { return true; } }",
-      "return false;",
-    ),
+    _wrap({
+      loop: "outer: for (const item of items) { if (isMatch(item)) { return true; } }",
+      after: "return false;",
+    }),
   ],
   [
     "a continue",
-    _wrap(
-      "for (const item of items) { if (!item) continue; if (isMatch(item)) { return true; } }",
-      "return false;",
-    ),
+    _wrap({
+      loop: "for (const item of items) { if (!item) continue; if (isMatch(item)) { return true; } }",
+      after: "return false;",
+    }),
   ],
   [
     "a break",
-    _wrap(
-      "for (const item of items) { if (isMatch(item)) { break; } }",
-      "return false;",
-    ),
+    _wrap({
+      loop: "for (const item of items) { if (isMatch(item)) { break; } }",
+      after: "return false;",
+    }),
   ],
   [
     "the loop item from a non-unit-step walk",
-    _wrap(
-      "for (let i = 0; i < items.length; i += 2) { if (isMatch(items[i])) { return items[i]; } }",
-      "return undefined;",
-    ),
+    _wrap({
+      loop: "for (let i = 0; i < items.length; i += 2) { if (isMatch(items[i])) { return items[i]; } }",
+      after: "return undefined;",
+    }),
   ],
   [
     "the loop item from a walk starting above zero",
-    _wrap(
-      "for (let i = 1; i < items.length; i++) { if (isMatch(items[i])) { return items[i]; } }",
-      "return undefined;",
-    ),
+    _wrap({
+      loop: "for (let i = 1; i < items.length; i++) { if (isMatch(items[i])) { return items[i]; } }",
+      after: "return undefined;",
+    }),
   ],
   [
     "an array-destructured item returned",
-    _wrap(
-      "for (const [key, value] of entries) { if (isMatch(value)) { return key; } }",
-      "return undefined;",
-    ),
+    _wrap({
+      loop: "for (const [key, value] of entries) { if (isMatch(value)) { return key; } }",
+      after: "return undefined;",
+    }),
   ],
   [
     "an object-destructured item returned",
-    _wrap(
-      "for (const { a } of items) { if (isMatch(a)) { return a; } }",
-      "return undefined;",
-    ),
+    _wrap({
+      loop: "for (const { a } of items) { if (isMatch(a)) { return a; } }",
+      after: "return undefined;",
+    }),
   ],
   [
     "an outer binding as the loop item",
-    `let item; ${_wrap(
-      "for (item of items) { if (isMatch(item)) { return item; } }",
-      "return undefined;",
-    )}`,
+    `let item; ${_wrap({ loop: "for (item of items) { if (isMatch(item)) { return item; } }", after: "return undefined;" })}`,
   ],
   [
     "an outer binding as the loop item of a boolean search",
-    `let item; ${_wrap(
-      "for (item of items) { if (isMatch(item)) { return true; } }",
-      "return false;",
-    )}`,
+    `let item; ${_wrap({ loop: "for (item of items) { if (isMatch(item)) { return true; } }", after: "return false;" })}`,
   ],
   [
     "a delete operator",
-    _wrap(
-      "for (const key of keys) { const isGone = delete record[key]; if (isGone) { return true; } }",
-      "return false;",
-    ),
+    _wrap({
+      loop: "for (const key of keys) { const isGone = delete record[key]; if (isGone) { return true; } }",
+      after: "return false;",
+    }),
   ],
   [
     "a for...in loop",
-    _wrap(
-      "for (const key in record) { if (isMatch(key)) { return true; } }",
-      "return false;",
-    ),
+    _wrap({
+      loop: "for (const key in record) { if (isMatch(key)) { return true; } }",
+      after: "return false;",
+    }),
   ],
   [
     "a for await loop",
-    `async ${_wrap(
-      "for await (const item of stream) { if (isMatch(item)) { return item; } }",
-      "return undefined;",
-    )}`,
+    `async ${_wrap({ loop: "for await (const item of stream) { if (isMatch(item)) { return item; } }", after: "return undefined;" })}`,
   ],
   [
     "a nested pair that returns other values",
-    _wrap(
-      "for (let i = 0; i < items.length; i++) { for (let j = i + 1; j < items.length; j++) { if (isPair(i, j)) { return [j, i]; } } }",
-      "return undefined;",
-    ),
+    _wrap({
+      loop: "for (let i = 0; i < items.length; i++) { for (let j = i + 1; j < items.length; j++) { if (isPair(i, j)) { return [j, i]; } } }",
+      after: "return undefined;",
+    }),
   ],
   [
     "a nested pair whose inner walk starts at zero",
-    _wrap(
-      "for (let i = 0; i < items.length; i++) { for (let j = 0; j < items.length; j++) { if (isPair(i, j)) { return [i, j]; } } }",
-      "return undefined;",
-    ),
+    _wrap({
+      loop: "for (let i = 0; i < items.length; i++) { for (let j = 0; j < items.length; j++) { if (isPair(i, j)) { return [i, j]; } } }",
+      after: "return undefined;",
+    }),
   ],
 ])("does not report a loop with %s", (_label, source) => {
   expect(_getReports(source)).toEqual([]);
 });
 
 it("reports a loop whose push sits inside a nested callback", () => {
-  const source = _wrap(
-    "for (const item of items) { const run = () => { list.push(item); }; if (run) { return true; } }",
-    "return false;",
-  );
+  const source = _wrap({
+    loop: "for (const item of items) { const run = () => { list.push(item); }; if (run) { return true; } }",
+    after: "return false;",
+  });
   expect(_getReports(source)).toEqual([
     `1: ${_buildExpectedMessage({ kind: FOR_OF, method: SOME })}`,
   ]);

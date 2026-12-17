@@ -29,10 +29,13 @@ type SqliteTableContext = {
   sqliteTransport: SqliteTransport;
 };
 
-async function _sqliteGetById<M extends AnySupabaseCrudModelSpec>(
-  ctx: Readonly<SqliteTableContext>,
-  id: M["modelPrimaryKeyType"] | null | undefined,
-): Promise<M["DBRead"] | undefined> {
+async function _sqliteGetById<M extends AnySupabaseCrudModelSpec>({
+  ctx,
+  id,
+}: {
+  ctx: Readonly<SqliteTableContext>;
+  id: M["modelPrimaryKeyType"] | null | undefined;
+}): Promise<M["DBRead"] | undefined> {
   if (id === undefined || id === null) {
     return undefined;
   }
@@ -43,10 +46,13 @@ async function _sqliteGetById<M extends AnySupabaseCrudModelSpec>(
   return (rows[0] as M["DBRead"] | undefined) ?? undefined;
 }
 
-async function _sqliteGetPage<M extends AnySupabaseCrudModelSpec>(
-  ctx: Readonly<SqliteTableContext>,
-  params: Parameters<ModelCrudFunctions<M>["getPage"]>[0],
-): Promise<Array<M["DBRead"]>> {
+async function _sqliteGetPage<M extends AnySupabaseCrudModelSpec>({
+  ctx,
+  params,
+}: {
+  ctx: Readonly<SqliteTableContext>;
+  params: Parameters<ModelCrudFunctions<M>["getPage"]>[0];
+}): Promise<Array<M["DBRead"]>> {
   const { where, params: bindings } = buildWhereClauseFromFilters(params.where);
   const offset = params.pageNum * params.pageSize;
   const sql = `select * from ${ctx.table}${where}${buildOrderByClauseFromColumns(params.orderBy)} limit ? offset ?`;
@@ -57,10 +63,13 @@ async function _sqliteGetPage<M extends AnySupabaseCrudModelSpec>(
   return rows as Array<M["DBRead"]>;
 }
 
-async function _sqliteInsert<M extends AnySupabaseCrudModelSpec>(
-  ctx: Readonly<SqliteTableContext>,
-  params: Parameters<ModelCrudFunctions<M>["insert"]>[0],
-): Promise<M["DBRead"]> {
+async function _sqliteInsert<M extends AnySupabaseCrudModelSpec>({
+  ctx,
+  params,
+}: {
+  ctx: Readonly<SqliteTableContext>;
+  params: Parameters<ModelCrudFunctions<M>["insert"]>[0];
+}): Promise<M["DBRead"]> {
   const row = serializeRowValues(params.data as Record<string, unknown>);
   const cols = objectKeys(row);
   const sql = buildInsertSqlFromRows({
@@ -81,10 +90,13 @@ async function _sqliteInsert<M extends AnySupabaseCrudModelSpec>(
   return returned as M["DBRead"];
 }
 
-async function _sqliteBulkInsert<M extends AnySupabaseCrudModelSpec>(
-  ctx: Readonly<SqliteTableContext>,
-  params: Parameters<ModelCrudFunctions<M>["bulkInsert"]>[0],
-): Promise<Array<M["DBRead"]>> {
+async function _sqliteBulkInsert<M extends AnySupabaseCrudModelSpec>({
+  ctx,
+  params,
+}: {
+  ctx: Readonly<SqliteTableContext>;
+  params: Parameters<ModelCrudFunctions<M>["bulkInsert"]>[0];
+}): Promise<Array<M["DBRead"]>> {
   if (params.data.length === 0) {
     return [];
   }
@@ -121,10 +133,13 @@ async function _sqliteBulkInsert<M extends AnySupabaseCrudModelSpec>(
   return rows as Array<M["DBRead"]>;
 }
 
-async function _sqliteUpdate<M extends AnySupabaseCrudModelSpec>(
-  ctx: Readonly<SqliteTableContext>,
-  params: Parameters<ModelCrudFunctions<M>["update"]>[0],
-): Promise<M["DBRead"]> {
+async function _sqliteUpdate<M extends AnySupabaseCrudModelSpec>({
+  ctx,
+  params,
+}: {
+  ctx: Readonly<SqliteTableContext>;
+  params: Parameters<ModelCrudFunctions<M>["update"]>[0];
+}): Promise<M["DBRead"]> {
   const row = serializeRowValues(params.data as Record<string, unknown>);
   const cols = objectKeys(row);
   if (cols.length === 0) {
@@ -157,10 +172,13 @@ async function _sqliteUpdate<M extends AnySupabaseCrudModelSpec>(
   return updated as M["DBRead"];
 }
 
-async function _sqliteGetCount<M extends AnySupabaseCrudModelSpec>(
-  ctx: Readonly<SqliteTableContext>,
-  params: Parameters<ModelCrudFunctions<M>["getCount"]>[0],
-): Promise<number> {
+async function _sqliteGetCount<M extends AnySupabaseCrudModelSpec>({
+  ctx,
+  params,
+}: {
+  ctx: Readonly<SqliteTableContext>;
+  params: Parameters<ModelCrudFunctions<M>["getCount"]>[0];
+}): Promise<number> {
   const { where, params: bindings } = buildWhereClauseFromFilters(params.where);
   const { rows } = await ctx.sqliteTransport.query({
     sql: `select count(*) as _count from ${ctx.table}${where}`,
@@ -169,10 +187,13 @@ async function _sqliteGetCount<M extends AnySupabaseCrudModelSpec>(
   return (rows[0]?._count ?? 0) as number;
 }
 
-async function _sqliteBulkDelete<M extends AnySupabaseCrudModelSpec>(
-  ctx: Readonly<SqliteTableContext>,
-  ids: ReadonlyArray<M["modelPrimaryKeyType"]>,
-): Promise<void> {
+async function _sqliteBulkDelete<M extends AnySupabaseCrudModelSpec>({
+  ctx,
+  ids,
+}: {
+  ctx: Readonly<SqliteTableContext>;
+  ids: ReadonlyArray<M["modelPrimaryKeyType"]>;
+}): Promise<void> {
   if (ids.length === 0) {
     return;
   }
@@ -192,22 +213,22 @@ function _buildSqliteCrudFunctions<M extends AnySupabaseCrudModelSpec>(
 ): ModelCrudFunctions<M> {
   return {
     getById: (params) => {
-      return _sqliteGetById<M>(ctx, params.id);
+      return _sqliteGetById<M>({ ctx, id: params.id });
     },
     getCount: (params) => {
-      return _sqliteGetCount<M>(ctx, params);
+      return _sqliteGetCount<M>({ ctx, params });
     },
     getPage: (params) => {
-      return _sqliteGetPage<M>(ctx, params);
+      return _sqliteGetPage<M>({ ctx, params });
     },
     insert: (params) => {
-      return _sqliteInsert<M>(ctx, params);
+      return _sqliteInsert<M>({ ctx, params });
     },
     bulkInsert: (params) => {
-      return _sqliteBulkInsert<M>(ctx, params);
+      return _sqliteBulkInsert<M>({ ctx, params });
     },
     update: (params) => {
-      return _sqliteUpdate<M>(ctx, params);
+      return _sqliteUpdate<M>({ ctx, params });
     },
     delete: async (params) => {
       await ctx.sqliteTransport.run({
@@ -216,7 +237,7 @@ function _buildSqliteCrudFunctions<M extends AnySupabaseCrudModelSpec>(
       });
     },
     bulkDelete: (params) => {
-      return _sqliteBulkDelete<M>(ctx, params.ids);
+      return _sqliteBulkDelete<M>({ ctx, ids: params.ids });
     },
   };
 }

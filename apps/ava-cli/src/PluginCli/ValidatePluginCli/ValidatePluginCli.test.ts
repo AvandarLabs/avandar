@@ -18,7 +18,10 @@ function _getLoggedLines(): string[] {
   });
 }
 
-function _writeRepoFile(path: string, contents: string): void {
+function _writeRepoFile({
+  path,
+  contents,
+}: Readonly<{ path: string; contents: string }>): void {
   const filePath = join(repoRoot, path);
   mkdirSync(dirname(filePath), { recursive: true });
   writeFileSync(filePath, contents);
@@ -30,16 +33,16 @@ function _writeValidPlugin(name: string): void {
   Object.entries(
     makePluginScaffoldFilesFromName({ name, publisher: "avandar" }),
   ).forEach(([path, contents]) => {
-    _writeRepoFile(`plugins/${name}/${path}`, contents);
+    _writeRepoFile({ path: `plugins/${name}/${path}`, contents });
   });
 }
 
 // A plugin folder with no entry that only bundles one content file, so it
 // has no code for tsc or oxlint to check.
 function _writeContentOnlyPlugin(name: string): void {
-  _writeRepoFile(
-    `plugins/${name}/ava.yaml`,
-    [
+  _writeRepoFile({
+    path: `plugins/${name}/ava.yaml`,
+    contents: [
       `id: avandar.${name}`,
       'name: "%plugin.name%"',
       'description: "%plugin.description%"',
@@ -57,28 +60,31 @@ function _writeContentOnlyPlugin(name: string): void {
       "      file: content/provinces.csv",
       "",
     ].join("\n"),
-  );
-  _writeRepoFile(
-    `plugins/${name}/locales/en.json`,
-    JSON.stringify({
+  });
+  _writeRepoFile({
+    path: `plugins/${name}/locales/en.json`,
+    contents: JSON.stringify({
       "plugin.name": "Boundaries",
       "plugin.description": "Province boundaries.",
       "content.provinces.title": "Provinces",
       "content.provinces.description": "Province boundaries.",
     }),
-  );
-  _writeRepoFile(`plugins/${name}/content/provinces.csv`, "code,name\n");
+  });
+  _writeRepoFile({
+    path: `plugins/${name}/content/provinces.csv`,
+    contents: "code,name\n",
+  });
 }
 
 function _writeBundledList(names: string[]): void {
-  _writeRepoFile(
-    "plugins/bundled.yaml",
-    `plugins:\n${names
+  _writeRepoFile({
+    path: "plugins/bundled.yaml",
+    contents: `plugins:\n${names
       .map((name) => {
         return `  - ${name}\n`;
       })
       .join("")}`,
-  );
+  });
 }
 
 function _makePassingRunCommand() {
@@ -88,10 +94,10 @@ function _makePassingRunCommand() {
 beforeEach(() => {
   repoRoot = mkdtempSync(join(tmpdir(), "ava-plugin-validate-"));
   ["IconPuzzle", "IconHandStop"].forEach((iconName) => {
-    _writeRepoFile(
-      `node_modules/@tabler/icons-react/dist/esm/icons/${iconName}.mjs`,
-      "",
-    );
+    _writeRepoFile({
+      path: `node_modules/@tabler/icons-react/dist/esm/icons/${iconName}.mjs`,
+      contents: "",
+    });
   });
   vi.spyOn(Acclimate, "log").mockImplementation(() => {});
 });

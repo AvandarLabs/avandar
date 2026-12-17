@@ -11,7 +11,13 @@ const BRONX: RatePlotPoint = {
   upper: 15.6,
 };
 
-function _makeText(point: RatePlotPoint, locale = "en-US"): string {
+function _makeText({
+  point,
+  locale = "en-US",
+}: {
+  point: RatePlotPoint;
+  locale?: string;
+}): string {
   return makeRateTextFromPoint({
     point,
     t: makePluginTranslator({ locale, messages: { en: englishMessages } }),
@@ -20,20 +26,24 @@ function _makeText(point: RatePlotPoint, locale = "en-US"): string {
 
 describe("makeRateTextFromPoint", () => {
   it("writes the rate followed by its interval", () => {
-    expect(_makeText(BRONX)).toBe("12.4 (9.8–15.6)");
+    expect(_makeText({ point: BRONX })).toBe("12.4 (9.8–15.6)");
   });
 
   it("formats the numbers in the translator's locale", () => {
-    expect(_makeText(BRONX, "de-DE")).toBe("12,4 (9,8–15,6)");
+    expect(_makeText({ point: BRONX, locale: "de-DE" })).toBe(
+      "12,4 (9,8–15,6)",
+    );
   });
 
   it("writes only the rate when a bound is missing", () => {
-    expect(_makeText({ ...BRONX, upper: undefined })).toBe("12.4");
+    expect(_makeText({ point: { ...BRONX, upper: undefined } })).toBe("12.4");
   });
 
   it("groups the digits of a large rate", () => {
     expect(
-      _makeText({ label: "All", rate: 1234.5, lower: 1000, upper: 1500 }),
+      _makeText({
+        point: { label: "All", rate: 1234.5, lower: 1000, upper: 1500 },
+      }),
     ).toBe("1,234.5 (1,000–1,500)");
   });
 });

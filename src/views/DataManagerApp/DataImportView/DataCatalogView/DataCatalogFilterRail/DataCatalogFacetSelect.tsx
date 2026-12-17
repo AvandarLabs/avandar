@@ -43,14 +43,21 @@ function _filterBySearch(input: {
   search: string;
 }): ComboboxParsedItem[] {
   return filterAndRankByTokenSearch(input.options, input.search, (option) => {
-    return "group" in option ? option.group : option.label;
+    if ("group" in option) {
+      // Mantine types group labels as any node. These groups are plain text.
+      return typeof option.group === "string" ? option.group : "";
+    }
+    return option.label;
   });
 }
 
-function _buildFacetSelectData(
-  options: readonly CatalogFacetOption[],
-  chosenValues: readonly string[],
-): { countsByValue: Map<string, number | undefined>; items: ComboboxItem[] } {
+function _buildFacetSelectData({
+  options,
+  chosenValues,
+}: Readonly<{
+  options: readonly CatalogFacetOption[];
+  chosenValues: readonly string[];
+}>): { countsByValue: Map<string, number | undefined>; items: ComboboxItem[] } {
   const countsByValue = new Map(
     options.map((option) => {
       return [option.value, option.count];
@@ -85,7 +92,10 @@ type UseFacetSelectStateResult = {
 function useFacetSelectState(props: Props): UseFacetSelectStateResult {
   const [search, setSearch] = useState("");
   const { countsByValue, items } = useMemo(() => {
-    return _buildFacetSelectData(props.options, props.chosenValues);
+    return _buildFacetSelectData({
+      options: props.options,
+      chosenValues: props.chosenValues,
+    });
   }, [props.options, props.chosenValues]);
   const hasChosenValues = props.chosenValues.length > 0;
   const isEmpty = props.options.length === 0;

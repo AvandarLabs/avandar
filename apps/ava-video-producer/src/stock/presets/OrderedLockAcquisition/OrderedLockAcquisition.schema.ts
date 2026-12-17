@@ -33,19 +33,11 @@ const authoredInputSchema = z.strictObject({
     after: z.string().min(1).max(38),
   }),
 });
-type ValidateOrderedLockAcquisitionResourceIdsResourcesOptions = {
-  input: Readonly<{ input: Input; context: z.RefinementCtx }>["input"];
-  context: Readonly<{ input: Input; context: z.RefinementCtx }>["context"];
-  resourceIds: Set<
-    ReturnType<
-      Readonly<{
-        input: Input;
-        context: z.RefinementCtx;
-      }>["input"]["resources"]["map"]
-    >[number]
-  >;
-};
-type ValidateOrderedLockAcquisitionOperationIdsOptions = {
+/** Checks the operation ids constraint and records any violations. */
+function _validateOrderedLockAcquisitionOperationIds({
+  context,
+  operationIds,
+}: Readonly<{
   context: Readonly<{ input: Input; context: z.RefinementCtx }>["context"];
   operationIds: ReturnType<
     Readonly<{
@@ -53,12 +45,7 @@ type ValidateOrderedLockAcquisitionOperationIdsOptions = {
       context: z.RefinementCtx;
     }>["input"]["operations"]["map"]
   >;
-};
-/** Checks the operation ids constraint and records any violations. */
-function _validateOrderedLockAcquisitionOperationIds({
-  context,
-  operationIds,
-}: Readonly<ValidateOrderedLockAcquisitionOperationIdsOptions>): void {
+}>): void {
   if (new Set(operationIds).size !== operationIds.length) {
     context.addIssue({
       code: "custom",
@@ -73,7 +60,18 @@ function _validateOrderedLockAcquisitionResourceIdsResources({
   input,
   context,
   resourceIds,
-}: Readonly<ValidateOrderedLockAcquisitionResourceIdsResourcesOptions>): void {
+}: Readonly<{
+  input: Readonly<{ input: Input; context: z.RefinementCtx }>["input"];
+  context: Readonly<{ input: Input; context: z.RefinementCtx }>["context"];
+  resourceIds: Set<
+    ReturnType<
+      Readonly<{
+        input: Input;
+        context: z.RefinementCtx;
+      }>["input"]["resources"]["map"]
+    >[number]
+  >;
+}>): void {
   if (resourceIds.size !== input.resources.length) {
     context.addIssue({
       code: "custom",

@@ -4,12 +4,6 @@ import type {
 } from "../../stock/contracts/StockContract.types";
 import type { Preset } from "./Preset.types";
 
-type Configuration = {
-  preset: Preset;
-  input: StockInputByPreset[StockPresetId];
-  accent: string;
-  background: string;
-};
 type ConfiguredStockRequest = {
   preset: StockPresetId;
   schemaVersion: 1;
@@ -23,7 +17,12 @@ export function makeStockRequestFromConfiguration({
   input,
   accent,
   background,
-}: Readonly<Configuration>): ConfiguredStockRequest {
+}: Readonly<{
+  preset: Preset;
+  input: StockInputByPreset[StockPresetId];
+  accent: string;
+  background: string;
+}>): ConfiguredStockRequest {
   return {
     preset: preset.id,
     schemaVersion: 1,

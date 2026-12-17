@@ -3,20 +3,16 @@ import { SEEDED_WORKSPACE_MENU_BUTTON_NAME } from "./constants";
 import { LONG_WAIT, SHORT_WAIT } from "./timeouts";
 import type { Frame, Page, Response } from "@playwright/test";
 
-type CreateWorkspaceViaNavbarOptions = {
-  page: Page;
-  workspaceName: string;
-  workspaceSlug: string;
-  displayName?: string;
-};
-
 /**
  * Creates a workspace through the navbar and waits for its route.
  * Use it, for example, to set up a workspace in an E2E billing flow.
  */
-export async function createWorkspaceViaNavbar(
-  options: CreateWorkspaceViaNavbarOptions,
-): Promise<void> {
+export async function createWorkspaceViaNavbar(options: {
+  page: Page;
+  workspaceName: string;
+  workspaceSlug: string;
+  displayName?: string;
+}): Promise<void> {
   const {
     page,
     workspaceName,

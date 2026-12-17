@@ -19,10 +19,13 @@ import type {
 } from "./getResolvedMapLayerMetadata.types";
 
 /** Resolves the found-or-missing state of a `queryColumn` disputed ref. */
-function _findQueryDisputedColumn(
-  layer: MapLayer.T,
-  columnId: QueryColumn.Id,
-): { columnName: string; isText: boolean } | undefined {
+function _findQueryDisputedColumn({
+  layer,
+  columnId,
+}: {
+  layer: MapLayer.T;
+  columnId: QueryColumn.Id;
+}): { columnName: string; isText: boolean } | undefined {
   const column = layer.source.queryColumns.find(propEq("id", columnId));
   if (!column) {
     return undefined;
@@ -34,11 +37,15 @@ function _findQueryDisputedColumn(
 }
 
 /** Resolves the found-or-missing state of a `boundaryColumn` disputed ref. */
-function _findBoundaryDisputedColumn(
-  columns: readonly DatasetColumn.T[],
-  datasetId: Dataset.Id,
-  columnId: DatasetColumn.Id,
-): { columnName: string; isText: boolean } | undefined {
+function _findBoundaryDisputedColumn({
+  columns,
+  datasetId,
+  columnId,
+}: {
+  columns: readonly DatasetColumn.T[];
+  datasetId: Dataset.Id;
+  columnId: DatasetColumn.Id;
+}): { columnName: string; isText: boolean } | undefined {
   const column = findBoundaryColumn(columns, datasetId, columnId);
   if (!column) {
     return undefined;
@@ -55,11 +62,15 @@ function _findBoundaryDisputedColumn(
  * each only has to locate its column and hand off the found-or-missing/text
  * decision here.
  */
-function _buildDisputedStatusColumnResult(
-  found: { columnName: string; isText: boolean } | undefined,
-  type: ResolvedColumnRef["type"],
-  referenceId: string,
-): ResolvedColumnRef | MapLayerRebindRequired {
+function _buildDisputedStatusColumnResult({
+  found,
+  type,
+  referenceId,
+}: {
+  found: { columnName: string; isText: boolean } | undefined;
+  type: ResolvedColumnRef["type"];
+  referenceId: string;
+}): ResolvedColumnRef | MapLayerRebindRequired {
   if (!found) {
     return createRebindRequired("missingDisputedStatusColumn", referenceId);
   }
@@ -85,11 +96,11 @@ export function getDisputedStatusColumn(
   }
   return match(reference)
     .with({ type: "queryColumn" }, ({ column: columnId }) => {
-      return _buildDisputedStatusColumnResult(
-        _findQueryDisputedColumn(options.layer, columnId),
-        "queryColumn",
-        columnId,
-      );
+      return _buildDisputedStatusColumnResult({
+        found: _findQueryDisputedColumn({ layer: options.layer, columnId }),
+        type: "queryColumn",
+        referenceId: columnId,
+      });
     })
     .with({ type: "boundaryColumn" }, ({ column: columnId }) => {
       const boundary = binding?.boundary;
@@ -99,15 +110,15 @@ export function getDisputedStatusColumn(
           columnId,
         );
       }
-      return _buildDisputedStatusColumnResult(
-        _findBoundaryDisputedColumn(
-          options.datasetColumns,
-          boundary.datasetId,
+      return _buildDisputedStatusColumnResult({
+        found: _findBoundaryDisputedColumn({
+          columns: options.datasetColumns,
+          datasetId: boundary.datasetId,
           columnId,
-        ),
-        "boundaryColumn",
-        columnId,
-      );
+        }),
+        type: "boundaryColumn",
+        referenceId: columnId,
+      });
     })
     .exhaustive();
 }

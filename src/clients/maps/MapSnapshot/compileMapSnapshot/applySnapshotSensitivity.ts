@@ -14,10 +14,13 @@ const POINT_GEOMETRY_TYPES: ReadonlySet<GeoJSON.Geometry["type"]> = new Set([
 ]);
 
 /** True when any feature's geometry type is outside `allowedTypes`. */
-function _hasGeometryOutside(
-  featureCollection: GeoJSON.FeatureCollection,
-  allowedTypes: ReadonlySet<GeoJSON.Geometry["type"]>,
-): boolean {
+function _hasGeometryOutside({
+  featureCollection,
+  allowedTypes,
+}: {
+  featureCollection: GeoJSON.FeatureCollection;
+  allowedTypes: ReadonlySet<GeoJSON.Geometry["type"]>;
+}): boolean {
   return featureCollection.features.some((feature) => {
     return !allowedTypes.has(feature.geometry.type);
   });
@@ -58,14 +61,22 @@ export function applySnapshotSensitivity(
     .with({ mode: "jitter" }, () => {
       if (
         isBufferOfDisplacedPoints(stack, layer.id) ||
-        _hasGeometryOutside(featureCollection, POINT_GEOMETRY_TYPES)
+        _hasGeometryOutside({
+          featureCollection,
+          allowedTypes: POINT_GEOMETRY_TYPES,
+        })
       ) {
         throw new SensitivityViolationError("jitterRequiresPoints", layer.name);
       }
       return featureCollection;
     })
     .with({ mode: "aggregateOnly" }, () => {
-      if (_hasGeometryOutside(featureCollection, AREA_GEOMETRY_TYPES)) {
+      if (
+        _hasGeometryOutside({
+          featureCollection,
+          allowedTypes: AREA_GEOMETRY_TYPES,
+        })
+      ) {
         throw new SensitivityViolationError("aggregateOnly", layer.name);
       }
       return featureCollection;

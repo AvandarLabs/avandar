@@ -15,11 +15,15 @@ type DrawingSettings = {
   strokeWidth: number;
 };
 
-function _drawOverlayCanvas(
-  overlay: HTMLCanvasElement,
-  strokes: readonly PdfAnnotationStroke[],
-  draft: PdfAnnotationStroke | null,
-): void {
+function _drawOverlayCanvas({
+  overlay,
+  strokes,
+  draft,
+}: {
+  overlay: HTMLCanvasElement;
+  strokes: readonly PdfAnnotationStroke[];
+  draft: PdfAnnotationStroke | null;
+}): void {
   const context = overlay.getContext("2d");
   if (!context) {
     return;
@@ -34,10 +38,13 @@ function _drawOverlayCanvas(
   }
 }
 
-function _toCanvasPoint(
-  event: React.PointerEvent<HTMLCanvasElement>,
-  baseCanvas: HTMLCanvasElement | null,
-): [number, number] {
+function _toCanvasPoint({
+  event,
+  baseCanvas,
+}: {
+  event: React.PointerEvent<HTMLCanvasElement>;
+  baseCanvas: HTMLCanvasElement | null;
+}): [number, number] {
   const rect = event.currentTarget.getBoundingClientRect();
   const canvasWidth = baseCanvas?.width ?? 0;
   const canvasHeight = baseCanvas?.height ?? 0;
@@ -47,10 +54,13 @@ function _toCanvasPoint(
   ];
 }
 
-function _createDraftStroke(
-  settings: DrawingSettings,
-  point: [number, number],
-): PdfAnnotationStroke | null {
+function _createDraftStroke({
+  settings,
+  point,
+}: {
+  settings: DrawingSettings;
+  point: [number, number];
+}): PdfAnnotationStroke | null {
   const seed = Math.floor(Math.random() * 100000);
   if (settings.tool === "freehand") {
     return {
@@ -88,10 +98,13 @@ type PointerHandlerOptions = {
   >;
 };
 
-function usePointerDownHandler(
-  options: PointerHandlerOptions,
-  redrawDraft: () => void,
-): (event: React.PointerEvent<HTMLCanvasElement>) => void {
+function usePointerDownHandler({
+  options,
+  redrawDraft,
+}: {
+  options: PointerHandlerOptions;
+  redrawDraft: () => void;
+}): (event: React.PointerEvent<HTMLCanvasElement>) => void {
   const { t } = useLingui();
   const { baseCanvas, displayWidth, draftRef, setStrokes, settings } = options;
   return useCallback(
@@ -99,8 +112,8 @@ function usePointerDownHandler(
       if (!baseCanvas) {
         return;
       }
-      const point = _toCanvasPoint(event, baseCanvas);
-      const draft = _createDraftStroke(settings, point);
+      const point = _toCanvasPoint({ event, baseCanvas });
+      const draft = _createDraftStroke({ settings, point });
       if (draft) {
         draftRef.current = draft;
         event.currentTarget.setPointerCapture(event.pointerId);
@@ -134,22 +147,37 @@ type AnnotationPointerHandlers = Pick<
   "onPointerDown" | "onPointerMove" | "onPointerUp"
 >;
 
+/** Releases the pointer capture, ignoring the error when capture was lost. */
+function _releasePointerCapture(
+  event: React.PointerEvent<HTMLCanvasElement>,
+): void {
+  try {
+    event.currentTarget.releasePointerCapture(event.pointerId);
+  } catch {
+    // Ignore release errors when capture was already lost.
+  }
+}
+
 function useAnnotationPointerHandlers(
   options: PointerHandlerOptions,
 ): AnnotationPointerHandlers {
   const { baseCanvas, overlayRef, draftRef, strokes, setStrokes } = options;
   const redrawDraft = useCallback((): void => {
     if (overlayRef.current && baseCanvas) {
-      _drawOverlayCanvas(overlayRef.current, strokes, draftRef.current);
+      _drawOverlayCanvas({
+        overlay: overlayRef.current,
+        strokes,
+        draft: draftRef.current,
+      });
     }
   }, [baseCanvas, draftRef, overlayRef, strokes]);
-  const onPointerDown = usePointerDownHandler(options, redrawDraft);
+  const onPointerDown = usePointerDownHandler({ options, redrawDraft });
   const onPointerMove = useCallback(
     (event: React.PointerEvent<HTMLCanvasElement>): void => {
       if (!draftRef.current) {
         return;
       }
-      const point = _toCanvasPoint(event, baseCanvas);
+      const point = _toCanvasPoint({ event, baseCanvas });
       if (draftRef.current.kind === "freehand") {
         draftRef.current.points.push(point);
       } else if (draftRef.current.kind === "arrow") {
@@ -166,11 +194,7 @@ function useAnnotationPointerHandlers(
       }
       const finished = draftRef.current;
       draftRef.current = null;
-      try {
-        event.currentTarget.releasePointerCapture(event.pointerId);
-      } catch {
-        // Ignore release errors when capture was already lost.
-      }
+      _releasePointerCapture(event);
       setStrokes((prevStrokes) => {
         return [...prevStrokes, finished];
       });
@@ -180,12 +204,17 @@ function useAnnotationPointerHandlers(
   return { onPointerDown, onPointerMove, onPointerUp };
 }
 
-function useRenderAnnotationOverlay(
-  baseCanvas: HTMLCanvasElement | null,
-  overlayRef: RefObject<HTMLCanvasElement | null>,
-  draftRef: RefObject<PdfAnnotationStroke | null>,
-  strokes: readonly PdfAnnotationStroke[],
-): void {
+function useRenderAnnotationOverlay({
+  baseCanvas,
+  overlayRef,
+  draftRef,
+  strokes,
+}: {
+  baseCanvas: HTMLCanvasElement | null;
+  overlayRef: RefObject<HTMLCanvasElement | null>;
+  draftRef: RefObject<PdfAnnotationStroke | null>;
+  strokes: readonly PdfAnnotationStroke[];
+}): void {
   useEffect(
     function renderAnnotationStrokes() {
       if (!baseCanvas || !overlayRef.current) {
@@ -193,7 +222,11 @@ function useRenderAnnotationOverlay(
       }
       overlayRef.current.width = baseCanvas.width;
       overlayRef.current.height = baseCanvas.height;
-      _drawOverlayCanvas(overlayRef.current, strokes, draftRef.current);
+      _drawOverlayCanvas({
+        overlay: overlayRef.current,
+        strokes,
+        draft: draftRef.current,
+      });
     },
     [baseCanvas, draftRef, overlayRef, strokes],
   );
@@ -230,7 +263,7 @@ export function usePdfAnnotationCanvasState(
   const [strokes, setStrokes] = useState<readonly PdfAnnotationStroke[]>([]);
   const overlayRef = useRef<HTMLCanvasElement | null>(null);
   const draftRef = useRef<PdfAnnotationStroke | null>(null);
-  useRenderAnnotationOverlay(baseCanvas, overlayRef, draftRef, strokes);
+  useRenderAnnotationOverlay({ baseCanvas, overlayRef, draftRef, strokes });
   const pointerHandlers = useAnnotationPointerHandlers({
     baseCanvas,
     displayWidth,

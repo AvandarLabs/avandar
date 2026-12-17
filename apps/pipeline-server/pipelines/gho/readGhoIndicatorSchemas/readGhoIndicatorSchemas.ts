@@ -7,7 +7,13 @@ export type GhoEntitySetSchemas = ReadonlyMap<
   readonly GhoEdmProperty[]
 >;
 
-function _readAttribute(attributes: string, name: string): string | undefined {
+function _readAttribute({
+  attributes,
+  name,
+}: {
+  attributes: string;
+  name: string;
+}): string | undefined {
   return new RegExp(`\\b${name}="([^"]*)"`).exec(attributes)?.[1];
 }
 
@@ -15,15 +21,24 @@ function _readEntityTypes(metadataXml: string): Map<string, GhoEdmProperty[]> {
   const entityTypes = new Map<string, GhoEdmProperty[]>();
   const entityTypePattern = /<EntityType\b([^>]*)>([\s\S]*?)<\/EntityType>/g;
   [...metadataXml.matchAll(entityTypePattern)].forEach((entityType) => {
-    const name = _readAttribute(entityType[1] ?? "", "Name");
+    const name = _readAttribute({
+      attributes: entityType[1] ?? "",
+      name: "Name",
+    });
     if (name === undefined) {
       return;
     }
     const properties = [
       ...(entityType[2] ?? "").matchAll(/<Property\b([^>]*?)\/?>/g),
     ].flatMap((property) => {
-      const propertyName = _readAttribute(property[1] ?? "", "Name");
-      const edmType = _readAttribute(property[1] ?? "", "Type");
+      const propertyName = _readAttribute({
+        attributes: property[1] ?? "",
+        name: "Name",
+      });
+      const edmType = _readAttribute({
+        attributes: property[1] ?? "",
+        name: "Type",
+      });
       return propertyName === undefined || edmType === undefined
         ? []
         : [{ name: propertyName, edmType }];
@@ -44,8 +59,11 @@ function _getEntitySetSchemasFromMetadata(
   const entityTypes = _readEntityTypes(metadataXml);
   const schemas = new Map<string, GhoEdmProperty[]>();
   [...metadataXml.matchAll(/<EntitySet\b([^>]*?)\/?>/g)].forEach((set) => {
-    const name = _readAttribute(set[1] ?? "", "Name");
-    const typeName = _readAttribute(set[1] ?? "", "EntityType")
+    const name = _readAttribute({ attributes: set[1] ?? "", name: "Name" });
+    const typeName = _readAttribute({
+      attributes: set[1] ?? "",
+      name: "EntityType",
+    })
       ?.split(".")
       .pop();
     const properties =

@@ -1,6 +1,7 @@
 import { announcePostgrestTarget } from "@ava-cli/PipelineCli/announcePostgrestTarget/announcePostgrestTarget";
 import { assertValidScopeKey } from "@ava-cli/PipelineCli/assertValidScopeKey/assertValidScopeKey";
 import { runRecordedCliCommand } from "@ava-cli/PipelineCli/recordCliExecution/runRecordedCliCommand";
+import { askWhatToDoWithInUseListings } from "@ava-cli/PipelineCli/ResetPipelineCli/askWhatToDoWithInUseListings";
 import {
   countCheckpoints,
   countListings,
@@ -11,10 +12,7 @@ import {
   getPostgrestTarget,
   pruneScope,
 } from "@ava-cli/PipelineCli/ResetPipelineCli/pipelineListingsRest";
-import {
-  promptForInUseListingsChoice,
-  promptToConfirmReset,
-} from "@ava-cli/PipelineCli/ResetPipelineCli/resetPipelinePrompts";
+import { promptToConfirmReset } from "@ava-cli/PipelineCli/ResetPipelineCli/resetPipelinePrompts";
 import {
   describeScopePruneCounts,
   isScopePruneEmpty,
@@ -24,7 +22,6 @@ import {
   printError,
   printInfo,
   printSuccess,
-  printWarn,
 } from "@ava-cli/utils/cliOutput/cliOutput";
 import { Acclimate } from "@avandar/acclimate";
 import type {
@@ -32,7 +29,6 @@ import type {
   CliCommandResult,
 } from "@ava-cli/PipelineCli/recordCliExecution/runRecordedCliCommand";
 import type {
-  InUseListing,
   ListingFilter,
   PostgrestTarget,
   ScopePruneCounts,
@@ -46,10 +42,13 @@ type _ResetDeletions = NonNullable<ExecutionOutcome["deletions"]>;
 type _NoteDeletions = CliCommandContext["noteDeletions"];
 
 /** A scope reset's prune counts and deleted workspace datasets. */
-function _toResetDeletions(
-  counts: ScopePruneCounts,
-  workspaceDatasetsDeleted: number,
-): _ResetDeletions {
+function _toResetDeletions({
+  counts,
+  workspaceDatasetsDeleted,
+}: Readonly<{
+  counts: ScopePruneCounts;
+  workspaceDatasetsDeleted: number;
+}>): _ResetDeletions {
   return {
     ...scopePruneCountsToDeletionCounts(counts),
     workspaceDatasetsDeleted,
@@ -66,44 +65,6 @@ export function buildListingFilterFromPipeline(
   pipelineName: string,
 ): ListingFilter {
   return { pipeline_name: `eq.${pipelineName}` };
-}
-
-/**
- * Asks what to do with the listings workspaces use, and resolves to the ids
- * of the workspace datasets to delete and the listings to keep.
- */
-async function _resolveInUseListings(
-  inUseListings: readonly InUseListing[],
-): Promise<{ datasetIds: string[]; keepListingIds: string[] }> {
-  const listingIds = [
-    ...new Set(
-      inUseListings.map((row) => {
-        return row.catalog_listing_id;
-      }),
-    ),
-  ];
-  const workspaceCount = new Set(
-    inUseListings.map((row) => {
-      return row.workspace_id;
-    }),
-  ).size;
-  printWarn(
-    `${listingIds.length} of these listings are used by ` +
-      `${inUseListings.length} dataset(s) in ${workspaceCount} workspace(s).`,
-  );
-
-  const choice = await promptForInUseListingsChoice(
-    "What should happen to the listings that workspaces use?",
-  );
-  if (choice === "keep") {
-    return { datasetIds: [], keepListingIds: listingIds };
-  }
-  return {
-    datasetIds: inUseListings.map((row) => {
-      return row.dataset_id;
-    }),
-    keepListingIds: [],
-  };
 }
 
 type _DeleteChosenRowsOptions = {
@@ -173,7 +134,7 @@ async function _deleteWholePipeline(options: {
   const { datasetIds, keepListingIds } =
     inUseListings.length === 0
       ? { datasetIds: [], keepListingIds: [] }
-      : await _resolveInUseListings(inUseListings);
+      : await askWhatToDoWithInUseListings(inUseListings);
   // Checkpoints go first. If a later delete failed with the checkpoints
   // still there, the next incremental run would resume past listings that
   // are gone and never write them again. Without a checkpoint it only
@@ -257,11 +218,20 @@ async function _deleteScopeDatasetsIfChosen(options: {
   if (inUseListings.length === 0) {
     return 0;
   }
-  const { datasetIds } = await _resolveInUseListings(inUseListings);
+  const { datasetIds } = await askWhatToDoWithInUseListings(inUseListings);
   if (datasetIds.length > 0) {
     await deleteDatasets({ target, datasetIds });
   }
   return datasetIds.length;
+}
+
+/** The arguments that prune one scope of a pipeline on every drive. */
+function _makeScopePruneArgs({
+  target,
+  name,
+  scope,
+}: Readonly<{ target: PostgrestTarget; name: string; scope: string }>) {
+  return { target, pipelineName: name, scopeKey: scope, driveKey: undefined };
 }
 
 /**
@@ -276,12 +246,7 @@ async function _resetScope(options: {
   noteDeletions: _NoteDeletions;
 }): Promise<CliCommandResult> {
   const { name, scope, target, noteDeletions } = options;
-  const pruneArgs = {
-    target,
-    pipelineName: name,
-    scopeKey: scope,
-    driveKey: undefined,
-  };
+  const pruneArgs = _makeScopePruneArgs({ target, name, scope });
   const planned = await pruneScope({ ...pruneArgs, isDryRun: true });
   if (isScopePruneEmpty(planned)) {
     printSuccess(`No ${name} listings or checkpoints have the scope ${scope}.`);
@@ -293,7 +258,13 @@ async function _resetScope(options: {
   );
   if (!isConfirmed) {
     printInfo("Reset cancelled. Nothing was deleted.");
-    return { status: "cancelled", deletions: _toResetDeletions(planned, 0) };
+    return {
+      status: "cancelled",
+      deletions: _toResetDeletions({
+        counts: planned,
+        workspaceDatasetsDeleted: 0,
+      }),
+    };
   }
   const workspaceDatasetsDeleted =
     planned.listings_kept_in_use > 0
@@ -307,7 +278,7 @@ async function _resetScope(options: {
   );
   return {
     status: "succeeded",
-    deletions: _toResetDeletions(pruned, workspaceDatasetsDeleted),
+    deletions: _toResetDeletions({ counts: pruned, workspaceDatasetsDeleted }),
   };
 }
 

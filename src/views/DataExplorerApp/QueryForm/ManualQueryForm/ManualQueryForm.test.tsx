@@ -104,12 +104,16 @@ it("filters an unselected source field through a controlled form's catalog", asy
   });
   render(<ControlledFormHarness />, { wrapper: TestProviders });
   fireEvent.click(screen.getByText("+ Condition"));
-  fireEvent.click(
-    within(screen.getByTestId("query-filters-field")).getByLabelText("Column", {
-      selector: "input",
-    }),
+  const columnInput = within(
+    screen.getByTestId("query-filters-field"),
+  ).getByLabelText("Column", { selector: "input" });
+  fireEvent.click(columnInput);
+  const listbox = document.getElementById(
+    columnInput.getAttribute("aria-controls") ?? "",
   );
-  fireEvent.click(await screen.findByRole("option", { name: "cnt" }));
+  fireEvent.click(
+    within(listbox!).getByRole("option", { hidden: true, name: "cnt" }),
+  );
   fireEvent.change(screen.getByTestId("filter-value-scalar"), {
     target: { value: "5" },
   });

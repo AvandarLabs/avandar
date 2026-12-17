@@ -13,25 +13,18 @@ export function RegistrationFields({
   registrationForm,
 }: Readonly<Props>): ReactElement {
   const { t } = useLingui();
-  const emailInputProps = registrationForm.getInputProps("email");
 
   return (
     <>
       <TextInput
-        key={registrationForm.key("email")}
         label={t`Email`}
         name="email"
         type="email"
         required
         autoComplete="email"
-        {...emailInputProps}
-        onChange={(event) => {
-          emailInputProps.onChange?.(event);
-          registrationForm.clearFieldError("email");
-        }}
+        {...registrationForm.getInputProps("email")}
       />
       <PasswordInput
-        key={registrationForm.key("password")}
         label={t`Password`}
         name="password"
         type="password"
@@ -39,7 +32,6 @@ export function RegistrationFields({
         {...registrationForm.getInputProps("password")}
       />
       <PasswordInput
-        key={registrationForm.key("confirmPassword")}
         label={t`Confirm Password`}
         name="confirmPassword"
         type="password"

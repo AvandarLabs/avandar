@@ -33,17 +33,18 @@ import type {
 
 type EntryRef = { entryKey: string };
 
-function _changeEntry(
-  proposal: Readonly<DictionaryProposalT>,
-  options: Readonly<
-    EntryRef & {
-      change: (entry: DictionaryProposalEntry) => DictionaryProposalEntry;
-    }
-  >,
-): DictionaryProposalT {
+function _changeEntry({
+  proposal,
+  entryKey,
+  change,
+}: {
+  proposal: Readonly<DictionaryProposalT>;
+  entryKey: string;
+  change: (entry: DictionaryProposalEntry) => DictionaryProposalEntry;
+}): DictionaryProposalT {
   return {
     entries: proposal.entries.map((entry) => {
-      return entry.key === options.entryKey ? options.change(entry) : entry;
+      return entry.key === entryKey ? change(entry) : entry;
     }),
   };
 }
@@ -52,7 +53,8 @@ function renameEntry(
   proposal: Readonly<DictionaryProposalT>,
   options: Readonly<EntryRef & { name: string }>,
 ): DictionaryProposalT {
-  return _changeEntry(proposal, {
+  return _changeEntry({
+    proposal,
     entryKey: options.entryKey,
     change: (entry) => {
       return { ...entry, name: options.name };
@@ -87,7 +89,8 @@ function setEntryKind(
   proposal: Readonly<DictionaryProposalT>,
   options: Readonly<EntryRef & { kind: DataDictionaryEntry.Kind }>,
 ): DictionaryProposalT {
-  return _changeEntry(proposal, {
+  return _changeEntry({
+    proposal,
     entryKey: options.entryKey,
     change: (entry) => {
       return { ...entry, kind: options.kind };
@@ -99,7 +102,8 @@ function setEntryIncluded(
   proposal: Readonly<DictionaryProposalT>,
   options: Readonly<EntryRef & { isIncluded: boolean }>,
 ): DictionaryProposalT {
-  return _changeEntry(proposal, {
+  return _changeEntry({
+    proposal,
     entryKey: options.entryKey,
     change: (entry) => {
       return { ...entry, isIncluded: options.isIncluded };
@@ -111,7 +115,8 @@ function setEntryDescription(
   proposal: Readonly<DictionaryProposalT>,
   options: Readonly<EntryRef & { description: string }>,
 ): DictionaryProposalT {
-  return _changeEntry(proposal, {
+  return _changeEntry({
+    proposal,
     entryKey: options.entryKey,
     change: (entry) => {
       return {
@@ -129,7 +134,8 @@ function suggestEntryDescription(
     EntryRef & { description: string; isRewriteAllowed?: boolean }
   >,
 ): DictionaryProposalT {
-  return _changeEntry(proposal, {
+  return _changeEntry({
+    proposal,
     entryKey: options.entryKey,
     change: (entry) => {
       const isReplaceable =
@@ -171,20 +177,26 @@ function keepApart(
   };
 }
 
-function _findEntryByName(
-  proposal: Readonly<DictionaryProposalT>,
-  name: string,
-): DictionaryProposalEntry | undefined {
+function _findEntryByName({
+  proposal,
+  name,
+}: {
+  proposal: Readonly<DictionaryProposalT>;
+  name: string;
+}): DictionaryProposalEntry | undefined {
   const key = ColumnProfile.normalizeValue(name);
   return proposal.entries.find((entry) => {
     return ColumnProfile.normalizeValue(entry.name) === key;
   });
 }
 
-function _sharesDataset(
-  entryA: Readonly<DictionaryProposalEntry>,
-  entryB: Readonly<DictionaryProposalEntry>,
-): boolean {
+function _sharesDataset({
+  entryA,
+  entryB,
+}: {
+  entryA: Readonly<DictionaryProposalEntry>;
+  entryB: Readonly<DictionaryProposalEntry>;
+}): boolean {
   const datasetIds = new Set(
     getColumns(entryA).map((column) => {
       return column.datasetId;
@@ -199,13 +211,13 @@ function _applyMeaningMatch(
   proposal: DictionaryProposalT,
   match: Readonly<DictionaryProposalMeaningMatch>,
 ): DictionaryProposalT {
-  const source = _findEntryByName(proposal, match.name);
-  const target = _findEntryByName(proposal, match.sameAs);
+  const source = _findEntryByName({ proposal, name: match.name });
+  const target = _findEntryByName({ proposal, name: match.sameAs });
   if (!source || !target || source.key === target.key) {
     return proposal;
   }
   // Two columns of one dataset are two different things, whatever a model says.
-  if (_sharesDataset(source, target)) {
+  if (_sharesDataset({ entryA: source, entryB: target })) {
     return proposal;
   }
   const merged: DictionaryProposalEntry = {

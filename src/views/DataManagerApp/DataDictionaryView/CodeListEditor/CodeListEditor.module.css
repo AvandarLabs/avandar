@@ -64,19 +64,19 @@
 }
 
 .codeListEditorArrow {
-  color: var(--mantine-color-neutral-5);
+  color: var(--mantine-color-neutral-palette-5);
 }
 
 .codeListEditorHandle {
   background: none;
   border: 0;
   border-radius: var(--mantine-radius-xs);
-  color: var(--mantine-color-neutral-5);
+  color: var(--mantine-color-neutral-palette-5);
   cursor: grab;
   display: inline-flex;
   padding: var(--mantine-spacing-xxs);
 }
 
 .codeListEditorHandle:hover {
-  color: var(--mantine-color-neutral-8);
+  color: var(--mantine-color-neutral-palette-8);
 }

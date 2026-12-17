@@ -22,10 +22,13 @@ const FAILURE_REASONS = {
   unavailable: "unavailable",
 } as const;
 
-function _confirmedStatus(
-  dashboard: AgentDashboardCandidate,
-  isUnsaved: boolean,
-): AgentDashboardCardStatus {
+function _confirmedStatus({
+  dashboard,
+  isUnsaved,
+}: {
+  dashboard: AgentDashboardCandidate;
+  isUnsaved: boolean;
+}): AgentDashboardCardStatus {
   return {
     status: "confirmed",
     dashboardId: dashboard.id,
@@ -51,10 +54,13 @@ type ConfirmAgentDashboardCardOptions = {
 };
 
 /** Logs that a confirmed card's block reached its dashboard. */
-function _logBlockAdded(
-  identity: AgentDashboardCardIdentity,
-  payload: AnalyticsEventPayloads["dashboard.block_added_via_chat"],
-): void {
+function _logBlockAdded({
+  identity,
+  payload,
+}: {
+  identity: AgentDashboardCardIdentity;
+  payload: AnalyticsEventPayloads["dashboard.block_added_via_chat"];
+}): void {
   void AnalyticsClient.logEvent({
     event: "dashboard.block_added_via_chat",
     workspaceId: identity.workspaceId as Workspace.Id,
@@ -82,8 +88,8 @@ function _confirmIntoEditor(
     block: buildPendingDashboardBlock(card.block),
     dashboardId: dashboard.id,
   });
-  _logBlockAdded(identity, payload);
-  const status = _confirmedStatus(dashboard, true);
+  _logBlockAdded({ identity, payload });
+  const status = _confirmedStatus({ dashboard, isUnsaved: true });
   AgentDashboardCardStore.setStatus(identity, card.cardId, status);
   return status;
 }
@@ -108,17 +114,17 @@ export async function confirmAgentDashboardCard(
     block: card.block,
   });
   if (result.kind === "saved") {
-    _logBlockAdded(
+    _logBlockAdded({
       identity,
-      ChatAnalyticsPayloads.fromDashboardBlock({
+      payload: ChatAnalyticsPayloads.fromDashboardBlock({
         block: card.block,
         dashboardId: dashboard.id,
       }),
-    );
+    });
   }
   const status: AgentDashboardCardStatus =
     result.kind === "saved"
-      ? _confirmedStatus(dashboard, false)
+      ? _confirmedStatus({ dashboard, isUnsaved: false })
       : { status: "failed", reason: FAILURE_REASONS[result.kind] };
   AgentDashboardCardStore.setStatus(identity, card.cardId, status);
   return status;

@@ -22,25 +22,13 @@ type TeamPhases = {
   reach: number;
 };
 
-/** Inputs for getTeamPosition. */
-type GetTeamPositionArguments = {
-  frame: number;
-  input: Input;
-  motion: VideoMotion;
-};
-
-/** Inputs for getTeamPhases. */
-type GetTeamPhasesArguments = {
-  frame: number;
-  start: number;
-  motion: VideoMotion;
-};
-
 function _getTeamPosition({
   frame,
   input,
   motion,
-}: Readonly<GetTeamPositionArguments>): TeamPosition | undefined {
+}: Readonly<{ frame: number; input: Input; motion: VideoMotion }>):
+  | TeamPosition
+  | undefined {
   const { checks } = makeObservationLayoutFromInput(input);
   const index = Math.min(
     checks.length - 1,
@@ -90,7 +78,11 @@ function _getTeamPhases({
   frame,
   start,
   motion,
-}: Readonly<GetTeamPhasesArguments>): TeamPhases {
+}: Readonly<{
+  frame: number;
+  start: number;
+  motion: VideoMotion;
+}>): TeamPhases {
   const step = (offset: number) => {
     return motion.ramp(
       frame,

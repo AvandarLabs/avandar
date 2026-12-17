@@ -334,10 +334,11 @@ describe("askConversationDataAgent page blocks and replies", () => {
   });
 
   describe("when the chat has moved on during the ask", () => {
-    function _askWithStaleness(
-      isStale: () => boolean,
-      onReplied: () => void,
-    ): Promise<unknown> {
+    function _askWithStaleness(options: {
+      isStale: () => boolean;
+      onReplied: () => void;
+    }): Promise<unknown> {
+      const { isStale, onReplied } = options;
       return askConversationDataAgent({
         conversations: new Map([["workspace-1:0", createFakeConversation()]]),
         turn: { ...makeConversationTurn("Add a heading"), isStale },
@@ -357,9 +358,12 @@ describe("askConversationDataAgent page blocks and replies", () => {
     it("keeps card lines unheard when the reply is discarded", async () => {
       const onReplied = vi.fn();
 
-      await _askWithStaleness(() => {
-        return true;
-      }, onReplied);
+      await _askWithStaleness({
+        isStale: () => {
+          return true;
+        },
+        onReplied,
+      });
 
       expect(onReplied).not.toHaveBeenCalled();
     });
@@ -367,9 +371,12 @@ describe("askConversationDataAgent page blocks and replies", () => {
     it("marks card lines heard when the chat is still current", async () => {
       const onReplied = vi.fn();
 
-      await _askWithStaleness(() => {
-        return false;
-      }, onReplied);
+      await _askWithStaleness({
+        isStale: () => {
+          return false;
+        },
+        onReplied,
+      });
 
       expect(onReplied).toHaveBeenCalledTimes(1);
     });

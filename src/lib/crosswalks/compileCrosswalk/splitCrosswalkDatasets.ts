@@ -18,10 +18,13 @@ const STACKABLE_TYPE_GROUPS: ReadonlyArray<ReadonlySet<AvaDataType.T>> = [
  * anything, two numbers, or a date with a timestamp. DuckDB fails the
  * whole query on any other pair, such as a date with a boolean.
  */
-function _areTypesStackable(
-  typeA: AvaDataType.T,
-  typeB: AvaDataType.T,
-): boolean {
+function _areTypesStackable({
+  typeA,
+  typeB,
+}: {
+  typeA: AvaDataType.T;
+  typeB: AvaDataType.T;
+}): boolean {
   return (
     typeA === typeB ||
     typeA === "varchar" ||
@@ -32,11 +35,15 @@ function _areTypesStackable(
   );
 }
 
-function _hasDifferingTypes(
-  dataset: CrosswalkLayout.Dataset,
-  baseline: CrosswalkLayout.Dataset,
-  readNames: ReadonlySet<string>,
-): boolean {
+function _hasDifferingTypes({
+  dataset,
+  baseline,
+  readNames,
+}: {
+  dataset: CrosswalkLayout.Dataset;
+  baseline: CrosswalkLayout.Dataset;
+  readNames: ReadonlySet<string>;
+}): boolean {
   const baselineTypes = new Map(
     baseline.columns.map((column) => {
       return [column.name.toLowerCase(), column.dataType] as const;
@@ -48,22 +55,28 @@ function _hasDifferingTypes(
     return (
       readNames.has(key) &&
       baselineType !== undefined &&
-      !_areTypesStackable(column.dataType, baselineType)
+      !_areTypesStackable({ typeA: column.dataType, typeB: baselineType })
     );
   });
 }
 
-function _toDatasetProblem(
-  kind: "columns_changed" | "column_types_differ",
-  dataset: Readonly<{ id: Dataset.Id; name: string }>,
-): CrosswalkProblem {
+function _toDatasetProblem({
+  kind,
+  dataset,
+}: {
+  kind: "columns_changed" | "column_types_differ";
+  dataset: Readonly<{ id: Dataset.Id; name: string }>;
+}): CrosswalkProblem {
   return { kind, datasetId: dataset.id, datasetName: dataset.name };
 }
 
-function _partitionPresentDatasets(
-  datasetIds: readonly Dataset.Id[],
-  datasetsById: CompileCrosswalkOptions["datasetsById"],
-): { datasets: CrosswalkLayout.Dataset[]; missing: CrosswalkProblem[] } {
+function _partitionPresentDatasets({
+  datasetIds,
+  datasetsById,
+}: {
+  datasetIds: readonly Dataset.Id[];
+  datasetsById: CompileCrosswalkOptions["datasetsById"];
+}): { datasets: CrosswalkLayout.Dataset[]; missing: CrosswalkProblem[] } {
   const datasets: CrosswalkLayout.Dataset[] = [];
   const missing: CrosswalkProblem[] = [];
   datasetIds.forEach((datasetId) => {
@@ -72,9 +85,9 @@ function _partitionPresentDatasets(
       datasets.push(dataset);
     } else {
       missing.push(
-        _toDatasetProblem("columns_changed", {
-          id: datasetId,
-          name: datasetId,
+        _toDatasetProblem({
+          kind: "columns_changed",
+          dataset: { id: datasetId, name: datasetId },
         }),
       );
     }
@@ -91,10 +104,10 @@ export function splitCrosswalkDatasets(
   datasetsById: CompileCrosswalkOptions["datasetsById"],
   readNames: ReadonlySet<string>,
 ): { included: CrosswalkLayout.Dataset[]; problems: CrosswalkProblem[] } {
-  const { datasets, missing } = _partitionPresentDatasets(
-    layout.datasetIds,
+  const { datasets, missing } = _partitionPresentDatasets({
+    datasetIds: layout.datasetIds,
     datasetsById,
-  );
+  });
   const changed = datasets.filter((dataset) => {
     return CrosswalkLayout.hasColumnsChanged({
       layoutKey: layout.key,
@@ -109,7 +122,8 @@ export function splitCrosswalkDatasets(
   const [baseline] = intact;
   const differing = intact.filter((dataset) => {
     return (
-      baseline !== undefined && _hasDifferingTypes(dataset, baseline, readNames)
+      baseline !== undefined &&
+      _hasDifferingTypes({ dataset, baseline, readNames })
     );
   });
   return {
@@ -119,10 +133,10 @@ export function splitCrosswalkDatasets(
     problems: [
       ...missing,
       ...changed.map((dataset) => {
-        return _toDatasetProblem("columns_changed", dataset);
+        return _toDatasetProblem({ kind: "columns_changed", dataset });
       }),
       ...differing.map((dataset) => {
-        return _toDatasetProblem("column_types_differ", dataset);
+        return _toDatasetProblem({ kind: "column_types_differ", dataset });
       }),
     ],
   };

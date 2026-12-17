@@ -31,10 +31,13 @@ type SendInviteVariables = {
   userGroupIds: readonly string[];
 };
 
-function useSendWorkspaceInviteMutation(
-  workspaceId: Workspace.Id,
-  roleGroupsRef: RefObject<readonly RoleGroupWithMatrix[]>,
-): UseMutationResultTuple<unknown, SendInviteVariables>[0] {
+function useSendWorkspaceInviteMutation({
+  workspaceId,
+  roleGroupsRef,
+}: {
+  workspaceId: Workspace.Id;
+  roleGroupsRef: RefObject<readonly RoleGroupWithMatrix[]>;
+}): UseMutationResultTuple<unknown, SendInviteVariables>[0] {
   const [sendInvite] = useMutation({
     mutationFn: (variables: SendInviteVariables) => {
       const payload = buildWorkspaceInviteRolePayload(
@@ -151,14 +154,12 @@ function _openWorkspaceInviteConfirmModal(
   });
 }
 
-type OpenInviteFormParams = {
+function useOpenInviteFormModal(params: {
   workspaceId: Workspace.Id;
   featurePlanType: string | undefined;
   roleGroups: readonly RoleGroupWithMatrix[];
   isRoleGroupsFetching: boolean;
-};
-
-function useOpenInviteFormModal(params: OpenInviteFormParams): () => void {
+}): () => void {
   const { workspaceId, featurePlanType, roleGroups, isRoleGroupsFetching } =
     params;
   const { t } = useLingui();
@@ -172,7 +173,10 @@ function useOpenInviteFormModal(params: OpenInviteFormParams): () => void {
       workspaceId,
       useQueryOptions: ALWAYS_REFETCH_ON_MOUNT,
     });
-  const sendInvite = useSendWorkspaceInviteMutation(workspaceId, roleGroupsRef);
+  const sendInvite = useSendWorkspaceInviteMutation({
+    workspaceId,
+    roleGroupsRef,
+  });
 
   return (): void => {
     _openWorkspaceInviteConfirmModal({
@@ -193,16 +197,12 @@ function useOpenInviteFormModal(params: OpenInviteFormParams): () => void {
   };
 }
 
-type WorkspaceInviteModalParams = {
+/** Opens the workspace invite modal, or a seat-limit modal when at capacity. */
+export function useWorkspaceInviteModal(params: {
   numberOfSeats: number | undefined;
   roleGroups: readonly RoleGroupWithMatrix[];
   isRoleGroupsFetching?: boolean;
-};
-
-/** Opens the workspace invite modal, or a seat-limit modal when at capacity. */
-export function useWorkspaceInviteModal(
-  params: WorkspaceInviteModalParams,
-): () => void {
+}): () => void {
   const { numberOfSeats, roleGroups, isRoleGroupsFetching = false } = params;
   const featurePlanType = useFeaturePlanType();
   const workspace = useCurrentWorkspace();

@@ -8,7 +8,10 @@ import { arrowTableToJS } from "@/clients/DuckDbClient/duckDbArrowResults/duckDb
 import { createFieldValueFormatter } from "@/components/caseFields/createFieldValueFormatter/createFieldValueFormatter";
 import type { AvaDataType } from "$/models/datasets/AvaDataType/AvaDataType";
 
-function _format(dataType: AvaDataType.T, value: unknown): string {
+function _format(
+  options: Readonly<{ dataType: AvaDataType.T; value: unknown }>,
+): string {
+  const { dataType, value } = options;
   return createFieldValueFormatter({ dataType, locale: "en" })(value);
 }
 
@@ -56,17 +59,17 @@ describe("createFieldValueFormatter", () => {
     ["varchar", "Alameda", "Alameda"],
     ["boolean", true, "true"],
   ] as const)("reads a %s value %s as %s", (dataType, value, expected) => {
-    expect(_format(dataType, value)).toBe(expected);
+    expect(_format({ dataType, value })).toBe(expected);
   });
 
   it("reads a missing value as empty", () => {
-    expect(_format("date", null)).toBe("");
-    expect(_format("varchar", undefined)).toBe("");
+    expect(_format({ dataType: "date", value: null })).toBe("");
+    expect(_format({ dataType: "varchar", value: undefined })).toBe("");
   });
 
   // `unknownToString` would answer an English "Empty text".
   it("reads empty text as empty", () => {
-    expect(_format("varchar", "")).toBe("");
+    expect(_format({ dataType: "varchar", value: "" })).toBe("");
   });
 
   it("reads a boolean in the words it is given", () => {
@@ -81,12 +84,18 @@ describe("createFieldValueFormatter", () => {
   });
 
   it("leaves a value of the wrong kind as it is", () => {
-    expect(_format("time", "half past two")).toBe("half past two");
-    expect(_format("date", "not a date")).toBe("not a date");
+    expect(_format({ dataType: "time", value: "half past two" })).toBe(
+      "half past two",
+    );
+    expect(_format({ dataType: "date", value: "not a date" })).toBe(
+      "not a date",
+    );
   });
 
   it("reads a negative or fractional number with the locale's grouping", () => {
-    expect(_format("bigint", -1_234_567)).toBe("-1,234,567");
+    expect(_format({ dataType: "bigint", value: -1_234_567 })).toBe(
+      "-1,234,567",
+    );
     expect(
       createFieldValueFormatter({ dataType: "double", locale: "de" })(1234.5),
     ).toBe("1.234,5");
@@ -101,7 +110,9 @@ describe("createFieldValueFormatter", () => {
         new arrow.DateDay(),
       );
 
-      expect(_format("date", _readArrowValue(dates))).toBe("Mar 5, 2024");
+      expect(_format({ dataType: "date", value: _readArrowValue(dates) })).toBe(
+        "Mar 5, 2024",
+      );
     });
 
     it("reads a TIMESTAMP as the instant it holds, in UTC", () => {
@@ -110,9 +121,9 @@ describe("createFieldValueFormatter", () => {
         new arrow.TimestampMillisecond(),
       );
 
-      expect(_format("timestamp", _readArrowValue(timestamps))).toBe(
-        "Jan 5, 2026, 10:30 AM",
-      );
+      expect(
+        _format({ dataType: "timestamp", value: _readArrowValue(timestamps) }),
+      ).toBe("Jan 5, 2026, 10:30 AM");
     });
 
     it("reads a microsecond TIMESTAMP as the instant it holds, in UTC", () => {
@@ -121,9 +132,9 @@ describe("createFieldValueFormatter", () => {
         new arrow.TimestampMicrosecond(),
       );
 
-      expect(_format("timestamp", _readArrowValue(timestamps))).toBe(
-        "Jan 5, 2026, 10:30 AM",
-      );
+      expect(
+        _format({ dataType: "timestamp", value: _readArrowValue(timestamps) }),
+      ).toBe("Jan 5, 2026, 10:30 AM");
     });
 
     it("reads a TIME as the clock time it holds", () => {
@@ -132,19 +143,25 @@ describe("createFieldValueFormatter", () => {
         new arrow.TimeMicrosecond(),
       );
 
-      expect(_format("time", _readArrowValue(times))).toBe("2:30 PM");
+      expect(_format({ dataType: "time", value: _readArrowValue(times) })).toBe(
+        "2:30 PM",
+      );
     });
 
     it("reads a BIGINT with grouping", () => {
       const counts = arrow.vectorFromArray([1_234_567n], new arrow.Int64());
 
-      expect(_format("bigint", _readArrowValue(counts))).toBe("1,234,567");
+      expect(
+        _format({ dataType: "bigint", value: _readArrowValue(counts) }),
+      ).toBe("1,234,567");
     });
 
     it("reads a DOUBLE as its number", () => {
       const rates = arrow.vectorFromArray([38.456], new arrow.Float64());
 
-      expect(_format("double", _readArrowValue(rates))).toBe("38.456");
+      expect(
+        _format({ dataType: "double", value: _readArrowValue(rates) }),
+      ).toBe("38.456");
     });
 
     it("reads a DECIMAL with its scale applied", () => {
@@ -157,15 +174,21 @@ describe("createFieldValueFormatter", () => {
         }),
       );
 
-      expect(_format("double", _readArrowValue(prices))).toBe("1,234.56");
+      expect(
+        _format({ dataType: "double", value: _readArrowValue(prices) }),
+      ).toBe("1,234.56");
     });
 
     it("reads a BOOLEAN and a VARCHAR as they are", () => {
       const flags = arrow.vectorFromArray([true], new arrow.Bool());
       const names = arrow.vectorFromArray(["Alameda"], new arrow.Utf8());
 
-      expect(_format("boolean", _readArrowValue(flags))).toBe("true");
-      expect(_format("varchar", _readArrowValue(names))).toBe("Alameda");
+      expect(
+        _format({ dataType: "boolean", value: _readArrowValue(flags) }),
+      ).toBe("true");
+      expect(
+        _format({ dataType: "varchar", value: _readArrowValue(names) }),
+      ).toBe("Alameda");
     });
   });
 });

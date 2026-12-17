@@ -26,10 +26,13 @@ function _getBufferBinding(layer: MapLayer.T): MapLayer.BufferOfLayerBinding {
   return binding;
 }
 
-function _getSourceLayer(
-  stack: readonly MapLayer.T[],
-  sourceId: MapLayer.Id,
-): MapLayer.T {
+function _getSourceLayer({
+  stack,
+  sourceId,
+}: {
+  stack: readonly MapLayer.T[];
+  sourceId: MapLayer.Id;
+}): MapLayer.T {
   const source = stack.find(propEq("id", sourceId));
   if (!source) {
     throw new Error("Buffer source layer is missing");
@@ -37,10 +40,13 @@ function _getSourceLayer(
   return source;
 }
 
-function _assertBufferInvariants(
-  options: Readonly<CompileOptions>,
-  source: MapLayer.T,
-): void {
+function _assertBufferInvariants({
+  options,
+  source,
+}: {
+  options: Readonly<CompileOptions>;
+  source: MapLayer.T;
+}): void {
   if (hasBufferCycle(options.stack, options.layer.id)) {
     throw new Error("Buffer layer chain contains a cycle");
   }
@@ -58,10 +64,13 @@ function _assertBufferInvariants(
 }
 
 /** The source column each ring carries, or none for dissolved rings. */
-function _getLabelColumn(
-  source: MapLayer.T,
-  binding: MapLayer.BufferOfLayerBinding,
-): QueryColumn.T | undefined {
+function _getLabelColumn({
+  source,
+  binding,
+}: {
+  source: MapLayer.T;
+  binding: MapLayer.BufferOfLayerBinding;
+}): QueryColumn.T | undefined {
   if (!binding.labelColumn || binding.dissolve) {
     return undefined;
   }
@@ -69,11 +78,15 @@ function _getLabelColumn(
 }
 
 /** The buffer source's features, with the label column among its properties. */
-function _compileSourceFeatures(
-  options: Readonly<CompileOptions>,
-  source: MapLayer.T,
-  labelColumn: QueryColumn.T | undefined,
-): MapLayerFeatureSource {
+function _compileSourceFeatures({
+  options,
+  source,
+  labelColumn,
+}: {
+  options: Readonly<CompileOptions>;
+  source: MapLayer.T;
+  labelColumn: QueryColumn.T | undefined;
+}): MapLayerFeatureSource {
   if (source.geoBinding?.type === "latLngColumns") {
     const rows = compileLatLngLayerSourceSql({
       layer: source,
@@ -196,16 +209,19 @@ export function compileBufferOfLayerQuery(
   options: Readonly<CompileOptions>,
 ): MapLayerSpatialQueryPlan {
   const binding = _getBufferBinding(options.layer);
-  const source = _getSourceLayer(options.stack, binding.layerId);
-  _assertBufferInvariants(options, source);
-  const labelColumn = _getLabelColumn(source, binding);
+  const source = _getSourceLayer({
+    stack: options.stack,
+    sourceId: binding.layerId,
+  });
+  _assertBufferInvariants({ options, source });
+  const labelColumn = _getLabelColumn({ source, binding });
   const labelColumnName = labelColumn
     ? QueryColumn.getDerivedColumnName(labelColumn)
     : undefined;
   return makeSpatialQueryPlan({
     compile: options,
     rawSql: _buildBufferSql({
-      featureSource: _compileSourceFeatures(options, source, labelColumn),
+      featureSource: _compileSourceFeatures({ options, source, labelColumn }),
       binding,
       labelColumnName,
     }),

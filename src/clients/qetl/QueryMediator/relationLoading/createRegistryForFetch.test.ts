@@ -31,10 +31,13 @@ function _createParquetRunQuery(
 }
 
 /** The `runParquetQuery` the registry is built with, bound to `runQuery`. */
-function _getRunParquetQuery(
-  runQuery: QetlRunQuery,
-  onRelationFetched?: RelationFetchedListener,
-): DefaultRegistryOptions["runParquetQuery"] {
+function _getRunParquetQuery({
+  runQuery,
+  onRelationFetched,
+}: {
+  runQuery: QetlRunQuery;
+  onRelationFetched?: RelationFetchedListener;
+}): DefaultRegistryOptions["runParquetQuery"] {
   createRegistryForFetch({
     relationSources: [],
     datasetDuckDbLease: {} as DatasetDuckDbLease,
@@ -64,7 +67,7 @@ describe("createRegistryForFetch runParquetQuery", () => {
       return parquetBlob;
     });
 
-    const result = await _getRunParquetQuery(runQuery)({
+    const result = await _getRunParquetQuery({ runQuery })({
       rawSql: `SELECT * FROM "${SHEET_ID}"`,
     });
 
@@ -76,7 +79,7 @@ describe("createRegistryForFetch runParquetQuery", () => {
       return new Blob(["rows"]);
     });
 
-    const result = await _getRunParquetQuery(runQuery)({
+    const result = await _getRunParquetQuery({ runQuery })({
       rawSql: "garbage ((",
     });
 
@@ -89,10 +92,10 @@ describe("createRegistryForFetch runParquetQuery", () => {
       return new Blob(["rows"]);
     });
 
-    await _getRunParquetQuery(
+    await _getRunParquetQuery({
       runQuery,
       onRelationFetched,
-    )({
+    })({
       rawSql: `SELECT * FROM "${SHEET_ID}"`,
     });
 

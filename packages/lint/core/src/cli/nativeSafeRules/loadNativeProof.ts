@@ -171,10 +171,13 @@ async function _provePath({
     : _proveSeed({ path, cwd, localPath, invocation });
 }
 
-function _hasUsableOutput(
-  result: Readonly<EngineResult>,
-  diagnostics: ReturnType<typeof getNativeDiagnosticsFromOutput>,
-): boolean {
+function _hasUsableOutput({
+  result,
+  diagnostics,
+}: {
+  result: Readonly<EngineResult>;
+  diagnostics: ReturnType<typeof getNativeDiagnosticsFromOutput>;
+}): boolean {
   return (
     !result.error &&
     !result.stderr.trim() &&
@@ -205,7 +208,7 @@ function _createProofFromEngine({
   suppressedRuleNames,
 }: Readonly<CreateProofFromEngineOptions>): Proof {
   const diagnostics = getNativeDiagnosticsFromOutput(result.stdout);
-  const operational = _hasUsableOutput(result, diagnostics);
+  const operational = _hasUsableOutput({ result, diagnostics });
   return {
     ...witnesses,
     suppressedRuleNames,
@@ -271,19 +274,17 @@ async function _runSeededMirror({
   });
 }
 
-type ProveSeedOptions = {
-  path: string;
-  cwd: string;
-  localPath: string;
-  invocation: Invocation;
-};
-
 async function _proveSeed({
   path,
   cwd,
   localPath,
   invocation,
-}: Readonly<ProveSeedOptions>): Promise<Proof> {
+}: Readonly<{
+  path: string;
+  cwd: string;
+  localPath: string;
+  invocation: Invocation;
+}>): Promise<Proof> {
   const directory = mkdtempSync(join(tmpdir(), "avandar-native-proof-"));
   try {
     return await _runSeededMirror({

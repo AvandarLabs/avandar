@@ -3,7 +3,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { Button, Loader, PasswordInput, Stack, TextInput } from "@mantine/core";
 import { AuthFormErrorAlert } from "@/components/forms/AuthFormErrorAlert/AuthFormErrorAlert";
 import type { CaptchaController } from "@/lib/captcha/captcha.types";
-import type { UseFormReturnType } from "@mantine/form";
+import type { FormType } from "@avandar/ui/hooks";
 import type { FormEventHandler, ReactNode } from "react";
 
 /** The values the sign-in form collects. */
@@ -13,7 +13,7 @@ export type SignInFormValues = {
 };
 
 type Props = {
-  form: UseFormReturnType<SignInFormValues>;
+  form: FormType<SignInFormValues>;
   isSignInPending: boolean;
   onSubmit: FormEventHandler<HTMLFormElement>;
   /** The invisible captcha element, or undefined when captcha is inactive. */
@@ -31,7 +31,6 @@ export function SignInForm({
   captchaErrorMessage,
 }: Readonly<Props>): ReactNode {
   const { t } = useLingui();
-  const passwordInputProps = form.getInputProps("password");
 
   return (
     <form onSubmit={onSubmit}>
@@ -42,7 +41,6 @@ export function SignInForm({
           label={t`Email`}
           name="email"
           type="email"
-          key={form.key("email")}
           {...form.getInputProps("email")}
         />
         <PasswordInput
@@ -50,12 +48,7 @@ export function SignInForm({
           label={t`Password`}
           name="password"
           type="password"
-          key={form.key("password")}
-          {...passwordInputProps}
-          onChange={(event) => {
-            passwordInputProps.onChange?.(event);
-            form.clearFieldError("password");
-          }}
+          {...form.getInputProps("password")}
         />
         <Button type="submit" disabled={isSignInPending}>
           <Trans>Sign in</Trans>

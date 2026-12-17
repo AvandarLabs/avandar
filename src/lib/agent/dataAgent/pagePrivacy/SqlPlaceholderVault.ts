@@ -136,10 +136,13 @@ function _buildBarePattern(held: HeldValue): string | undefined {
  * scope's values as whole words, longest first. One pass, so a
  * replacement is never searched again.
  */
-function _buildMaskPattern(
-  heldValues: readonly HeldValue[],
-  scope: MaskScope,
-): MaskPattern {
+function _buildMaskPattern({
+  heldValues,
+  scope,
+}: {
+  heldValues: readonly HeldValue[];
+  scope: MaskScope;
+}): MaskPattern {
   const byLength = [...heldValues].sort((first, second) => {
     return second.value.length - first.value.length;
   });
@@ -177,11 +180,15 @@ function _buildMaskPattern(
  * Placeholders already in the SQL are kept as they are, and a held value
  * is hidden wherever it appears.
  */
-function _getHoldReason(
-  literal: SqlLiteral,
-  sensitive: SensitiveSqlLiterals,
-  held: HeldValue | undefined,
-): HoldReason | undefined {
+function _getHoldReason({
+  literal,
+  sensitive,
+  held,
+}: {
+  literal: SqlLiteral;
+  sensitive: SensitiveSqlLiterals;
+  held: HeldValue | undefined;
+}): HoldReason | undefined {
   if (literal.kind === "string" && PLACEHOLDER_VALUE.test(literal.value)) {
     return undefined;
   }
@@ -198,10 +205,13 @@ function _getHoldReason(
 }
 
 /** The model-facing problem with one literal's placeholders, if any. */
-function _getLiteralPlaceholderError(
-  literal: SqlLiteral,
-  heldCount: number,
-): string | undefined {
+function _getLiteralPlaceholderError({
+  literal,
+  heldCount,
+}: {
+  literal: SqlLiteral;
+  heldCount: number;
+}): string | undefined {
   const whole =
     literal.kind === "string" ? PLACEHOLDER_VALUE.exec(literal.value) : null;
   if (whole) {
@@ -216,11 +226,15 @@ function _getLiteralPlaceholderError(
 }
 
 /** Holds a literal, or strengthens why it is held, and returns its entry. */
-function _hold(
-  store: HeldValueStore,
-  literal: SqlLiteral,
-  reason: HoldReason,
-): HeldValue {
+function _hold({
+  store,
+  literal,
+  reason,
+}: {
+  store: HeldValueStore;
+  literal: SqlLiteral;
+  reason: HoldReason;
+}): HeldValue {
   const key = SqlLiterals.getKey(literal);
   const known = store.byKey.get(key);
   const held = known ?? {
@@ -238,50 +252,69 @@ function _hold(
   return held;
 }
 
-function _getHeldFromPlaceholder(
-  store: HeldValueStore,
-  text: string,
-): HeldValue | undefined {
+function _getHeldFromPlaceholder({
+  store,
+  text,
+}: {
+  store: HeldValueStore;
+  text: string;
+}): HeldValue | undefined {
   const number = PLACEHOLDER_VALUE.exec(text)?.[1];
   return number === undefined ? undefined : store.values[Number(number) - 1];
 }
 
-function _redactSql(
-  store: HeldValueStore,
-  sql: string,
-  detectors: SqlLiteralDetectors,
-): string {
+function _redactSql({
+  store,
+  sql,
+  detectors,
+}: {
+  store: HeldValueStore;
+  sql: string;
+  detectors: SqlLiteralDetectors;
+}): string {
   const stripped = SqlLiterals.stripComments(sql);
   const sensitive = findSensitiveSqlLiterals(stripped, detectors);
   return SqlLiterals.replace(stripped, (literal) => {
     const known = store.byKey.get(SqlLiterals.getKey(literal));
-    const reason = _getHoldReason(literal, sensitive, known);
+    const reason = _getHoldReason({ literal, sensitive, held: known });
     return reason === undefined
       ? undefined
-      : `'${_hold(store, literal, reason).placeholder}'`;
+      : `'${_hold({ store, literal, reason }).placeholder}'`;
   });
 }
 
-function _restoreSql(store: HeldValueStore, sql: string): string {
+function _restoreSql({
+  store,
+  sql,
+}: {
+  store: HeldValueStore;
+  sql: string;
+}): string {
   return SqlLiterals.replace(sql, (literal) => {
     const held =
       literal.kind === "string"
-        ? _getHeldFromPlaceholder(store, literal.value)
+        ? _getHeldFromPlaceholder({ store, text: literal.value })
         : undefined;
     return held === undefined ? undefined : _toRestoredSql(held);
   });
 }
 
 /** Masks text for a scope, building that scope's pattern on first use. */
-function _maskTextWithStore(
-  store: HeldValueStore,
-  text: string,
-  scope: MaskScope,
-): string {
+function _maskTextWithStore({
+  store,
+  text,
+  scope,
+}: {
+  store: HeldValueStore;
+  text: string;
+  scope: MaskScope;
+}): string {
   if (store.values.length === 0) {
     return text;
   }
-  const mask = store.masks[scope] ?? _buildMaskPattern(store.values, scope);
+  const mask =
+    store.masks[scope] ??
+    _buildMaskPattern({ heldValues: store.values, scope });
   store.masks[scope] = mask;
   return text.replace(mask.pattern, (match: string, ...groups: unknown[]) => {
     // Exactly one capture group matched; its index names the placeholder.
@@ -292,6 +325,26 @@ function _maskTextWithStore(
   });
 }
 
+/** The first problem with a placeholder in SQL from the model, if any. */
+function _getPlaceholderError({
+  store,
+  sql,
+}: {
+  store: HeldValueStore;
+  sql: string;
+}): string | undefined {
+  return SqlLiterals.list(sql)
+    .map((literal) => {
+      return _getLiteralPlaceholderError({
+        literal,
+        heldCount: store.values.length,
+      });
+    })
+    .find((error) => {
+      return error !== undefined;
+    });
+}
+
 /**
  * Creates an empty vault. Create one per conversation, so a value's
  * placeholder means the same thing in every turn the model remembers.
@@ -300,22 +353,16 @@ export function createSqlPlaceholderVault(): SqlPlaceholderVault {
   const store: HeldValueStore = { values: [], byKey: new Map(), masks: {} };
   return {
     redact: (sql, detectors) => {
-      return _redactSql(store, sql, detectors);
+      return _redactSql({ store, sql, detectors });
     },
     restore: (sql) => {
-      return _restoreSql(store, sql);
+      return _restoreSql({ store, sql });
     },
     getPlaceholderError: (sql) => {
-      return SqlLiterals.list(sql)
-        .map((literal) => {
-          return _getLiteralPlaceholderError(literal, store.values.length);
-        })
-        .find((error) => {
-          return error !== undefined;
-        });
+      return _getPlaceholderError({ store, sql });
     },
     maskText: (text) => {
-      return _maskTextWithStore(store, text, "page");
+      return _maskTextWithStore({ store, text, scope: "page" });
     },
     unmaskText: (text) => {
       return text.replace(
@@ -328,7 +375,7 @@ export function createSqlPlaceholderVault(): SqlPlaceholderVault {
       );
     },
     maskResultText: (text) => {
-      return _maskTextWithStore(store, text, "result");
+      return _maskTextWithStore({ store, text, scope: "result" });
     },
     getPlaceholder: (value) => {
       const held =
@@ -337,7 +384,7 @@ export function createSqlPlaceholderVault(): SqlPlaceholderVault {
       return held?.placeholder;
     },
     isHeldPlaceholder: (text) => {
-      return _getHeldFromPlaceholder(store, text) !== undefined;
+      return _getHeldFromPlaceholder({ store, text }) !== undefined;
     },
   };
 }

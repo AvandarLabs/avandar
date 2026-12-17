@@ -59,10 +59,13 @@ const CONTEXT: DataExplorerToolbarContext = {
   rowCount: 1,
 };
 
-function _makeItem(
-  index: number,
-  Icon: PluginIconComponent | undefined = undefined,
-): PluginMenuItem {
+function _makeItem({
+  index,
+  Icon,
+}: {
+  index: number;
+  Icon?: PluginIconComponent | undefined;
+}): PluginMenuItem {
   return {
     key: `avandar.epidemiology/c${index}`,
     plugin: {
@@ -82,7 +85,7 @@ function _renderSlotWithItems(options: {
 }): ReturnType<typeof render> {
   mocks.usePluginMenuItems.mockReturnValue(
     Array.from({ length: options.itemCount }, (_, index) => {
-      return _makeItem(index + 1, options.icon);
+      return _makeItem({ index: index + 1, Icon: options.icon });
     }),
   );
   return render(
@@ -215,7 +218,7 @@ describe("PluginMenuSlot", () => {
     await waitFor(() => {
       expect(mocks.runPluginCommand).toHaveBeenCalledWith(
         expect.objectContaining({
-          plugin: _makeItem(2).plugin,
+          plugin: _makeItem({ index: 2 }).plugin,
           pluginName: "Epidemiology",
           commandId: "c2",
           context: CONTEXT,

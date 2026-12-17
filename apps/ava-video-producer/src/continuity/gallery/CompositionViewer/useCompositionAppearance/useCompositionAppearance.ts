@@ -10,11 +10,12 @@ import type { ContinuityAppearance } from "../../../continuityAppearance/continu
 import type { CompositionAppearanceState } from "./useCompositionAppearance.types";
 import type { RefObject } from "react";
 
-type Options = {
+/** The export options a film last acknowledged, with its id. */
+type AcknowledgedAppearance = {
   id: string;
-  player: RefObject<HTMLIFrameElement | null>;
-  isScene: boolean;
+  options: ContinuityAppearance;
 };
+
 /**
  * Synchronize validated options only with the active, same-origin film. A
  * scene study's player plays plain storyboard scenes, so it receives no
@@ -24,13 +25,14 @@ export function useCompositionAppearance({
   id,
   player,
   isScene,
-}: Readonly<Options>): CompositionAppearanceState {
+}: Readonly<{
+  id: string;
+  player: RefObject<HTMLIFrameElement | null>;
+  isScene: boolean;
+}>): CompositionAppearanceState {
   const [transport, setTransport] = useState(getStoredCompositionTransport);
   const [draft, setDraft] = useState(getStoredCompositionAppearance);
-  const [acknowledged, setAcknowledged] = useState<{
-    id: string;
-    options: ContinuityAppearance;
-  }>();
+  const [acknowledged, setAcknowledged] = useState<AcknowledgedAppearance>();
   const send = useFilmControlSender({ id, player });
   useAppearanceAcknowledgement({
     id,

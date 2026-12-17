@@ -14,10 +14,13 @@ const E2E_REQUIRED_VITE_FEATURE_FLAGS = ["enable-shared-with-me"] as const;
 export const E2E_ONLINE_TAG = "@online";
 
 /** Appends a Vite feature flag to a comma-separated list, if absent. */
-function _appendViteFeatureFlag(
-  existing: string | undefined,
-  flag: string,
-): string {
+function _appendViteFeatureFlag({
+  existing,
+  flag,
+}: {
+  existing: string | undefined;
+  flag: string;
+}): string {
   const tokens = (existing ?? "")
     .split(",")
     .map((value) => {
@@ -29,10 +32,13 @@ function _appendViteFeatureFlag(
 }
 
 /** Removes one Vite feature flag without disturbing the remaining order. */
-function _removeViteFeatureFlag(
-  existing: string | undefined,
-  flag: string,
-): string {
+function _removeViteFeatureFlag({
+  existing,
+  flag,
+}: {
+  existing: string | undefined;
+  flag: string;
+}): string {
   return (existing ?? "")
     .split(",")
     .map((value) => {
@@ -65,19 +71,19 @@ export function isE2EOfflineMode(): boolean {
  */
 export function ensureE2EViteFeatureFlags(): void {
   E2E_REQUIRED_VITE_FEATURE_FLAGS.forEach((flag) => {
-    process.env.VITE_FEATURE_FLAGS = _appendViteFeatureFlag(
-      process.env.VITE_FEATURE_FLAGS,
+    process.env.VITE_FEATURE_FLAGS = _appendViteFeatureFlag({
+      existing: process.env.VITE_FEATURE_FLAGS,
       flag,
-    );
+    });
   });
   process.env.VITE_FEATURE_FLAGS = isE2EOfflineMode()
-    ? _appendViteFeatureFlag(
-        process.env.VITE_FEATURE_FLAGS,
-        "disable-duckdb-spatial",
-      )
-    : _removeViteFeatureFlag(
-        process.env.VITE_FEATURE_FLAGS,
-        "disable-duckdb-spatial",
-      );
+    ? _appendViteFeatureFlag({
+        existing: process.env.VITE_FEATURE_FLAGS,
+        flag: "disable-duckdb-spatial",
+      })
+    : _removeViteFeatureFlag({
+        existing: process.env.VITE_FEATURE_FLAGS,
+        flag: "disable-duckdb-spatial",
+      });
   process.env.VITE_OFFLINE_CHAT_MOCK = "true";
 }

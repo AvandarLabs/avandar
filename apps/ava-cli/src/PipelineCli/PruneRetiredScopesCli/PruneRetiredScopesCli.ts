@@ -53,18 +53,18 @@ function _assertLocalOnlyInDevelopment(isLocal: boolean): void {
   }
 }
 
-function _pruneOne(args: {
+function _pruneOne(options: {
   target: PostgrestTarget;
   name: string;
   retired: RetiredScope;
   isDryRun: boolean;
 }): Promise<ScopePruneCounts> {
   return pruneScope({
-    target: args.target,
-    pipelineName: args.name,
-    scopeKey: args.retired.scopeKey,
-    driveKey: args.retired.driveKey,
-    isDryRun: args.isDryRun,
+    target: options.target,
+    pipelineName: options.name,
+    scopeKey: options.retired.scopeKey,
+    driveKey: options.retired.driveKey,
+    isDryRun: options.isDryRun,
   });
 }
 
@@ -101,18 +101,18 @@ function _printPlan(plan: _PlannedPrune): void {
  * Dry-runs each retired scope's prune and prints what it would do. Resolves
  * to the retired scopes with something to prune, with their dry-run counts.
  */
-async function _planPrunes(args: {
+async function _planPrunes(options: {
   target: PostgrestTarget;
   name: string;
   retired: readonly RetiredScope[];
 }): Promise<_PlannedPrune[]> {
   // Sequential on purpose: one dry run at a time keeps the database load
   // and the printed plan in the stored order.
-  const plans = await promiseMapSequential(args.retired, async (pair) => {
+  const plans = await promiseMapSequential(options.retired, async (pair) => {
     const startedAt = new Date();
     const counts = await _pruneOne({
-      target: args.target,
-      name: args.name,
+      target: options.target,
+      name: options.name,
       retired: pair,
       isDryRun: true,
     });
@@ -170,7 +170,7 @@ async function _pruneRecordingFailure(
   }
 }
 
-async function _pruneAll(args: {
+async function _pruneAll(options: {
   target: PostgrestTarget;
   name: string;
   plans: readonly _PlannedPrune[];
@@ -178,10 +178,14 @@ async function _pruneAll(args: {
 }): Promise<void> {
   // Sequential on purpose: each prune is its own transaction, so a failure
   // leaves the earlier ones done and a rerun picks up the rest.
-  await promiseMapSequential(args.plans, async (plan) => {
+  await promiseMapSequential(options.plans, async (plan) => {
     const startedAt = new Date();
-    const counts = await _pruneRecordingFailure({ ...args, plan, startedAt });
-    await args.recordScope(
+    const counts = await _pruneRecordingFailure({
+      ...options,
+      plan,
+      startedAt,
+    });
+    await options.recordScope(
       buildPruneExecutionScope({
         ...plan,
         counts,
@@ -195,15 +199,15 @@ async function _pruneAll(args: {
 }
 
 /** Records each plan as a scope of the execution, with its dry run's counts. */
-async function _recordPlans(args: {
+async function _recordPlans(options: {
   plans: readonly _PlannedPrune[];
   status: ExecutionScopeStatus;
   recordScope: RecordCliScope;
 }): Promise<void> {
   // Sequential on purpose: scope rows are recorded in the printed order.
-  await promiseMapSequential(args.plans, (plan) => {
-    return args.recordScope(
-      buildPruneExecutionScope({ ...plan, status: args.status }),
+  await promiseMapSequential(options.plans, (plan) => {
+    return options.recordScope(
+      buildPruneExecutionScope({ ...plan, status: options.status }),
     );
   });
 }
@@ -212,11 +216,11 @@ async function _recordPlans(args: {
  * Finds the pipeline's retired scopes and dry-runs each prune, printing
  * what it would do. Resolves to the ones with something to prune.
  */
-async function _findPrunePlans(args: {
+async function _findPrunePlans(params: {
   target: PostgrestTarget;
   options: _PruneOptions;
 }): Promise<_PlannedPrune[]> {
-  const { target, options } = args;
+  const { target, options } = params;
   const { name } = options;
   const [live, stored] = await Promise.all([
     fetchLivePipelineScopes({ pipelineName: name, local: options.local }),
@@ -240,12 +244,12 @@ async function _findPrunePlans(args: {
  * Plans each retired scope's prune and, unless it is a dry run, prunes
  * them after a confirmation. Records each planned or pruned scope.
  */
-async function _pruneRetiredScopes(args: {
+async function _pruneRetiredScopes(params: {
   target: PostgrestTarget;
   options: _PruneOptions;
   recordScope: RecordCliScope;
 }): Promise<CliCommandResult> {
-  const { target, options, recordScope } = args;
+  const { target, options, recordScope } = params;
   const plans = await _findPrunePlans({ target, options });
   if (plans.length === 0) {
     return { status: "succeeded" };
@@ -358,7 +362,7 @@ export const PruneRetiredScopesCli = Acclimate.createCli("prune-retired-scopes")
   })
   .action(
     (
-      args: Readonly<{
+      options: Readonly<{
         name: string;
         scope?: string;
         dryRun: boolean;
@@ -366,10 +370,10 @@ export const PruneRetiredScopesCli = Acclimate.createCli("prune-retired-scopes")
       }>,
     ) => {
       return pruneRetiredScopesCommand({
-        name: args.name,
-        scope: args.scope,
-        isDryRun: args.dryRun,
-        local: args.local,
+        name: options.name,
+        scope: options.scope,
+        isDryRun: options.dryRun,
+        local: options.local,
       });
     },
   );

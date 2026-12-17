@@ -184,10 +184,13 @@ function useSourceSpecificFactEntries(
     .exhaustive();
 }
 
-function useDatasetRailFactRows(
-  dataset: Dataset.T,
-  source: DatasetSourceRecord | undefined,
-): VisibleFactRow[] {
+function useDatasetRailFactRows({
+  dataset,
+  source,
+}: {
+  dataset: Dataset.T;
+  source: DatasetSourceRecord | undefined;
+}): VisibleFactRow[] {
   const { t } = useLingui();
   const sourceEntries = useSourceSpecificFactEntries(source);
   const metadataEntries: SourceFactEntry[] = [
@@ -242,7 +245,7 @@ export function DatasetSourceRail({
   columnCodes = NO_CODES,
   linkedDatasets = NO_LINKED_DATASETS,
 }: Readonly<Props>): ReactNode {
-  const factRows = useDatasetRailFactRows(dataset, source);
+  const factRows = useDatasetRailFactRows({ dataset, source });
 
   return (
     <AppViewRail>

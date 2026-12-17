@@ -1,35 +1,30 @@
 /** Pins needed-column attribution from SQL and from concept plans. */
 
 import { describe, expect, it } from "vitest";
+import {
+  A_TABLE,
+  AGE_COLUMN,
+  B_DATASET_ID,
+  B_TABLE,
+  BOTH_DATASETS_ALL,
+  CONCEPT_ID,
+  CONCEPT_PLAN,
+  CONCEPT_TABLE,
+  DATASET_ID,
+} from "@/clients/qetl/QueryMediator/getNeededColumnsFromQuery/__tests__/neededColumns.fixtures";
 import { getNeededColumnsFromQuery } from "@/clients/qetl/QueryMediator/getNeededColumnsFromQuery/getNeededColumnsFromQuery";
-import type { Dataset } from "$/models/datasets/Dataset/Dataset";
-import type { Concept } from "$/models/ontology/Concept/Concept";
-import type { ConceptAttribute } from "$/models/ontology/ConceptAttribute/ConceptAttribute";
-import type { ConceptAttributeColumn } from "@/clients/qetl/QueryMediator/conceptRelation/buildConceptViewSql/buildConceptViewSql";
 import type { ConceptRelationPlan } from "@/clients/qetl/QueryMediator/conceptRelation/conceptRelation.types";
 
-const DATASET_ID = "aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa" as Dataset.Id;
-const CONCEPT_ID = "cccccccc-3333-4333-8333-cccccccccccc" as Concept.Id;
-
-const AGE_COLUMN: Extract<ConceptAttributeColumn, { kind: "dataset_column" }> =
-  {
-    kind: "dataset_column",
-    attributeId: "attr-age" as ConceptAttribute.Id,
-    attributeName: "age",
-    selectColumnName: "age_years",
-    datasetId: DATASET_ID,
-    columnDataType: "bigint",
-    primaryKeyColumnName: "person_id",
-    valuePickerRuleType: "first",
-    valueShape: "single",
-  };
-
-const CONCEPT_PLAN: ConceptRelationPlan = {
-  ref: { kind: "concept", id: CONCEPT_ID },
-  contributingDatasetIds: [DATASET_ID],
-  spineRows: [{ externalId: "p1", statusName: "Active" }],
-  attributeColumns: [AGE_COLUMN],
-};
+/** Needed columns for SQL over datasets A and B, with no concept relations. */
+function _getTwoDatasetNeededColumns(
+  rawSql: string,
+): ReturnType<typeof getNeededColumnsFromQuery> {
+  return getNeededColumnsFromQuery({
+    rawSql,
+    datasetIds: [DATASET_ID, B_DATASET_ID],
+    conceptRelations: [],
+  });
+}
 
 describe("getNeededColumnsFromQuery", () => {
   it("takes identifier plus attribute columns from a concept plan even when the SQL names no dataset", () => {
@@ -162,5 +157,48 @@ describe("getNeededColumnsFromQuery", () => {
         conceptRelations: [],
       }),
     ).toEqual({ [DATASET_ID]: "all" });
+  });
+
+  it("returns the aliased dataset's columns when a single dataset is read through an AS alias", () => {
+    expect(
+      getNeededColumnsFromQuery({
+        rawSql: `SELECT t."id", t."name" FROM ${A_TABLE} AS t`,
+        datasetIds: [DATASET_ID],
+        conceptRelations: [],
+      }),
+    ).toEqual({ [DATASET_ID]: ["id", "name"] });
+  });
+
+  it("keeps a single-dataset self-join narrow", () => {
+    expect(
+      getNeededColumnsFromQuery({
+        rawSql:
+          `SELECT p."id", c."name" FROM ${A_TABLE} AS p ` +
+          `JOIN ${A_TABLE} AS c ON c."pid" = p."id"`,
+        datasetIds: [DATASET_ID],
+        conceptRelations: [],
+      }),
+    ).toEqual({ [DATASET_ID]: ["id", "name", "pid"] });
+  });
+
+  describe("NATURAL joins", () => {
+    it("widens both datasets joined by NATURAL JOIN", () => {
+      expect(
+        _getTwoDatasetNeededColumns(
+          `SELECT ${A_TABLE}."x", ${B_TABLE}."y" FROM ${A_TABLE} ` +
+            `NATURAL JOIN ${B_TABLE}`,
+        ),
+      ).toEqual(BOTH_DATASETS_ALL);
+    });
+
+    it("widens a dataset NATURAL JOINed to a concept view", () => {
+      expect(
+        getNeededColumnsFromQuery({
+          rawSql: `SELECT "x" FROM ${A_TABLE} NATURAL JOIN ${CONCEPT_TABLE}`,
+          datasetIds: [DATASET_ID],
+          conceptRelations: [],
+        }),
+      ).toEqual({ [DATASET_ID]: "all" });
+    });
   });
 });

@@ -54,10 +54,13 @@ function _formatTooltipValue(value: unknown): string {
   return formatChartNumber(value);
 }
 
-function _buildBubbleSeriesData(
-  data: UnknownDataFrame,
-  series: readonly BubbleSeries[],
-): BubbleSeriesPoints[] {
+function _buildBubbleSeriesData({
+  data,
+  series,
+}: {
+  data: UnknownDataFrame;
+  series: readonly BubbleSeries[];
+}): BubbleSeriesPoints[] {
   return series.map((s) => {
     const points = data
       .map((row) => {
@@ -79,10 +82,13 @@ function _buildBubbleSeriesData(
   });
 }
 
-function _buildBubbleAxisConfig(
-  styleProps: ChartStyleProps,
-  chartStyle: Readonly<ChartStyle> | undefined,
-): {
+function _buildBubbleAxisConfig({
+  styleProps,
+  chartStyle,
+}: {
+  styleProps: ChartStyleProps;
+  chartStyle: Readonly<ChartStyle> | undefined;
+}): {
   margin: { top: number; right: number; bottom: number; left: number };
   xAxisProps: Omit<XAxisProps, "ref">;
   yAxisProps: Omit<YAxisProps, "ref">;
@@ -111,7 +117,13 @@ function _buildBubbleAxisConfig(
   };
 }
 
-function _resolveBubbleSeriesColor(series: BubbleSeries, idx: number): string {
+function _resolveBubbleSeriesColor({
+  series,
+  idx,
+}: {
+  series: BubbleSeries;
+  idx: number;
+}): string {
   return (
     series.color ?? CHART_COLOR_SWATCHES[idx % CHART_COLOR_SWATCHES.length]!
   );
@@ -125,7 +137,7 @@ function _resolveBubbleSeriesColor(series: BubbleSeries, idx: number): string {
 export function BubbleChart(props: Props): JSX.Element {
   const { data, series, height = 500, chartStyle } = props;
   const seriesData = useMemo(() => {
-    return _buildBubbleSeriesData(data, series);
+    return _buildBubbleSeriesData({ data, series });
   }, [data, series]);
   const styleProps = useBubbleChartStyleProps({
     data,
@@ -133,10 +145,10 @@ export function BubbleChart(props: Props): JSX.Element {
     seriesData,
     chartStyle,
   });
-  const { margin, xAxisProps, yAxisProps } = _buildBubbleAxisConfig(
+  const { margin, xAxisProps, yAxisProps } = _buildBubbleAxisConfig({
     styleProps,
     chartStyle,
-  );
+  });
 
   return (
     <Box h={height} w="100%">
@@ -154,7 +166,7 @@ export function BubbleChart(props: Props): JSX.Element {
                 key={`${s.key}-${idx}`}
                 name={s.label ?? `${s.key} vs ${s.xKey}`}
                 data={points}
-                fill={_resolveBubbleSeriesColor(s, idx)}
+                fill={_resolveBubbleSeriesColor({ series: s, idx })}
               />
             );
           })}

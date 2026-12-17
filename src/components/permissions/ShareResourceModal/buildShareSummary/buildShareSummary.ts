@@ -66,7 +66,11 @@ function _makeNoDirectSharesSpans(
 ): SummarySpan[] {
   const { resource, app, hasGeneralAccess, generalAccessRole } = options;
   if (hasGeneralAccess) {
-    return buildGeneralAccessOnlySummary(resource, app, generalAccessRole);
+    return buildGeneralAccessOnlySummary({
+      resource,
+      app,
+      role: generalAccessRole,
+    });
   }
   return [{ kind: "text", text: t`Only you have access to this ${resource}.` }];
 }
@@ -167,7 +171,7 @@ function _makeSharedWithSpans(
       app,
     }),
     ...(hasGeneralAccess
-      ? [buildGeneralAccessFragment(app, generalAccessRole)]
+      ? [buildGeneralAccessFragment({ app, role: generalAccessRole })]
       : []),
   ];
 
@@ -178,11 +182,15 @@ function _makeSharedWithSpans(
   ];
 }
 
-function buildGeneralAccessOnlySummary(
-  resource: string,
-  app: string,
-  role: RoleLevel,
-): SummarySpan[] {
+function buildGeneralAccessOnlySummary({
+  resource,
+  app,
+  role,
+}: Readonly<{
+  resource: string;
+  app: string;
+  role: RoleLevel;
+}>): SummarySpan[] {
   return [
     {
       kind: "text",
@@ -191,10 +199,13 @@ function buildGeneralAccessOnlySummary(
   ];
 }
 
-function buildGeneralAccessFragment(
-  app: string,
-  role: RoleLevel,
-): SummarySpan[] {
+function buildGeneralAccessFragment({
+  app,
+  role,
+}: Readonly<{
+  app: string;
+  role: RoleLevel;
+}>): SummarySpan[] {
   return [
     { kind: "text", text: t`anyone with ` },
     { kind: "pill", label: app, variant: "app" },

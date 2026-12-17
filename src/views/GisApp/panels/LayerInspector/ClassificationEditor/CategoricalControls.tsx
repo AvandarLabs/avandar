@@ -9,28 +9,55 @@ type CategoricalColor = Extract<MapLayer.Color, { type: "categorical" }>;
 
 type Props = { layer: MapLayer.T; onLayerChange: LayerChangeHandler };
 
-function _getCategoryKey(category: { value: string }, index: number): string {
+function _getCategoryKey({
+  category,
+  index,
+}: Readonly<{ category: { value: string }; index: number }>): string {
   return category.value === "" ? `empty-${index}` : category.value;
 }
 
-function _applyCategoricalColor(
-  onLayerChange: LayerChangeHandler,
-  color: CategoricalColor,
-): void {
+function _applyCategoricalColor({
+  onLayerChange,
+  color,
+}: Readonly<{
+  onLayerChange: LayerChangeHandler;
+  color: CategoricalColor;
+}>): void {
   onLayerChange((current) => {
     return MapLayerUpdates.withLayerColor({ layer: current, color });
   });
 }
 
-function _withCategoryValue(
-  color: CategoricalColor,
-  index: number,
-  value: string,
-): CategoricalColor {
+function _withCategoryValue({
+  color,
+  index,
+  value,
+}: Readonly<{
+  color: CategoricalColor;
+  index: number;
+  value: string;
+}>): CategoricalColor {
   const categories = color.categories.map((current, currentIndex) => {
     return currentIndex === index ? { ...current, value } : current;
   });
   return { ...color, categories };
+}
+
+function _applyCategoryValue({
+  onLayerChange,
+  color,
+  index,
+  value,
+}: Readonly<{
+  onLayerChange: LayerChangeHandler;
+  color: CategoricalColor;
+  index: number;
+  value: string;
+}>): void {
+  _applyCategoricalColor({
+    onLayerChange,
+    color: _withCategoryValue({ color, index, value }),
+  });
 }
 
 /** Edits up to three named categories plus the Other fallback. */
@@ -48,14 +75,16 @@ export function CategoricalControls(props: Readonly<Props>): ReactNode {
       {visibleCategories.map((category, index) => {
         return (
           <TextInput
-            key={_getCategoryKey(category, index)}
+            key={_getCategoryKey({ category, index })}
             label={t`Category ${index + 1}`}
             value={category.value}
             onChange={(event) => {
-              _applyCategoricalColor(
+              _applyCategoryValue({
                 onLayerChange,
-                _withCategoryValue(color, index, event.currentTarget.value),
-              );
+                color,
+                index,
+                value: event.currentTarget.value,
+              });
             }}
           />
         );
@@ -64,9 +93,9 @@ export function CategoricalControls(props: Readonly<Props>): ReactNode {
         label={t`Other color`}
         value={color.other.color}
         onChange={(otherColor) => {
-          _applyCategoricalColor(onLayerChange, {
-            ...color,
-            other: { ...color.other, color: otherColor },
+          _applyCategoricalColor({
+            onLayerChange,
+            color: { ...color, other: { ...color.other, color: otherColor } },
           });
         }}
       />

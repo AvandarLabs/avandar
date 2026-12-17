@@ -18,7 +18,13 @@ const config: Linter.Config[] = [
   },
 ];
 
-function _getMessages(source: string, filename = TEST_FILENAME): string[] {
+function _getMessages({
+  source,
+  filename = TEST_FILENAME,
+}: {
+  source: string;
+  filename?: string;
+}): string[] {
   return LinterInstance.verify(source, config, { filename }).map(
     ({ message }) => {
       return message;
@@ -26,7 +32,13 @@ function _getMessages(source: string, filename = TEST_FILENAME): string[] {
   );
 }
 
-function _fix(source: string, filename = TEST_FILENAME): string {
+function _fix({
+  source,
+  filename = TEST_FILENAME,
+}: {
+  source: string;
+  filename?: string;
+}): string {
   return LinterInstance.verifyAndFix(source, config, { filename }).output;
 }
 
@@ -38,13 +50,13 @@ it.each([
   "const el = document.createElement('div'); consume(el instanceof HTMLElement);",
 ])("reports a .ts test that uses a DOM global: %s", (body) => {
   const source = `import { it } from "vitest";\n${body}\n`;
-  expect(_getMessages(source)).toHaveLength(1);
-  expect(_fix(source)).toBe(`${DIRECTIVE}\n${source}`);
+  expect(_getMessages({ source })).toHaveLength(1);
+  expect(_fix({ source })).toBe(`${DIRECTIVE}\n${source}`);
 });
 
 it("inserts the directive above a leading comment", () => {
   const source = "// Covers the scroll helper.\ndocument.title = 'x';\n";
-  expect(_fix(source)).toBe(`${DIRECTIVE}\n${source}`);
+  expect(_fix({ source })).toBe(`${DIRECTIVE}\n${source}`);
 });
 
 it.each([
@@ -56,7 +68,7 @@ it.each([
   "const isBrowser = typeof window !== 'undefined';",
   "consume(globalThis.process);",
 ])("ignores a file that needs no directive: %s", (source) => {
-  expect(_getMessages(source)).toEqual([]);
+  expect(_getMessages({ source })).toEqual([]);
 });
 
 it.each([
@@ -66,5 +78,7 @@ it.each([
   "apps/desktop/src/Thing.test.ts",
   "packages/web/Thing.test.ts",
 ])("ignores a file outside the frontend .ts test scope: %s", (filename) => {
-  expect(_getMessages("document.title = 'x';", filename)).toEqual([]);
+  expect(_getMessages({ source: "document.title = 'x';", filename })).toEqual(
+    [],
+  );
 });

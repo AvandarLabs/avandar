@@ -60,10 +60,13 @@ function _createQueryClient(): QueryClient {
   return new QueryClient({ defaultOptions: { queries: { retry: false } } });
 }
 
-function _renderPreview(
-  dashboard: Dashboard.T,
-  queryClient: QueryClient = _createQueryClient(),
-): ReturnType<typeof render> {
+function _renderPreview({
+  dashboard,
+  queryClient = _createQueryClient(),
+}: {
+  dashboard: Dashboard.T;
+  queryClient?: QueryClient;
+}): ReturnType<typeof render> {
   return render(
     <QueryClientProvider client={queryClient}>
       <PublishMapLayersPreview dashboard={dashboard} />
@@ -79,16 +82,18 @@ describe("PublishMapLayersPreview", () => {
   it("lists each map's published layers with their feature counts", async () => {
     prepareMapSnapshotsMock.mockResolvedValue([_makeSnapshot()]);
 
-    _renderPreview(
-      _makeDashboard([{ type: "Map", props: { id: "Map-1", mapId: MAP_ID } }]),
-    );
+    _renderPreview({
+      dashboard: _makeDashboard([
+        { type: "Map", props: { id: "Map-1", mapId: MAP_ID } },
+      ]),
+    });
 
     expect(await screen.findByText("Coverage risk")).toBeInTheDocument();
     expect(screen.getByText("Schools: 1 feature")).toBeInTheDocument();
   });
 
   it("shows nothing for a dashboard without maps", () => {
-    _renderPreview(_makeDashboard([]));
+    _renderPreview({ dashboard: _makeDashboard([]) });
 
     expect(screen.queryByText("Maps")).toBeNull();
     expect(prepareMapSnapshotsMock).not.toHaveBeenCalled();
@@ -101,10 +106,10 @@ describe("PublishMapLayersPreview", () => {
       { type: "Map", props: { id: "Map-1", mapId: MAP_ID } },
     ]);
 
-    const firstPreview = _renderPreview(dashboard, queryClient);
+    const firstPreview = _renderPreview({ dashboard, queryClient });
     expect(await screen.findByText("Schools: 1 feature")).toBeInTheDocument();
     firstPreview.unmount();
-    _renderPreview(dashboard, queryClient);
+    _renderPreview({ dashboard, queryClient });
 
     await waitFor(() => {
       expect(prepareMapSnapshotsMock).toHaveBeenCalledTimes(2);

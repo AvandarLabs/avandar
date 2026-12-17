@@ -24,11 +24,15 @@ type Props = {
   onAdd: (selection: Selection) => void;
 };
 
-function _buildGroupedPrincipalOptions(
-  members: readonly Option[],
-  groups: readonly Option[],
-  labels: Readonly<{ members: string; userGroups: string }>,
-): Array<{ group: string; items: Option[] }> {
+function _buildGroupedPrincipalOptions({
+  members,
+  groups,
+  labels,
+}: Readonly<{
+  members: readonly Option[];
+  groups: readonly Option[];
+  labels: Readonly<{ members: string; userGroups: string }>;
+}>): Array<{ group: string; items: Option[] }> {
   const data: Array<{ group: string; items: Option[] }> = [];
   if (members.length > 0) {
     data.push({
@@ -67,9 +71,10 @@ function useShareAddPrincipalForm(props: Props): ShareAddPrincipalForm {
   const [role, setRole] = useState<RoleLevel>("viewer");
   const roleOptions = useShareRoleOptions();
   const groupedOptions = useMemo(() => {
-    return _buildGroupedPrincipalOptions(members, groups, {
-      members: t`Members`,
-      userGroups: t`User groups`,
+    return _buildGroupedPrincipalOptions({
+      members,
+      groups,
+      labels: { members: t`Members`, userGroups: t`User groups` },
     });
   }, [members, groups, t]);
   const isEmptySource = members.length === 0 && groups.length === 0;
