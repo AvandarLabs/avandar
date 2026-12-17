@@ -963,8 +963,8 @@ msgstr "Tipos de caso"
 msgid "Chosen from the data: these are source values."
 msgstr "Selecionados a partir dos dados: estes são valores de origem."
 
+#: src/views/OntologyDesignerApp/ConceptCreatorView/ConceptTitleFieldSelect.tsx
 #: src/views/OntologyDesignerApp/ConceptCreatorView/DatasetColumnAttributesBlock/IdentifierBlock/SingleDatasetIdentifier.tsx
-#: src/views/OntologyDesignerApp/ConceptCreatorView/index.tsx
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/DataSlotBinding/DataSlotPanel/DataSlotAttributeSelect.tsx
 msgid "Select a field"
 msgstr "Selecionar um campo"
@@ -10575,7 +10575,7 @@ msgstr "Nada do que você perguntar, nem nenhum dos seus dados, sairá deste "
 msgid "These records failed to load"
 msgstr "Não foi possível carregar estes registros"
 
-#: src/views/OntologyDesignerApp/ConceptCreatorView/index.tsx
+#: src/views/OntologyDesignerApp/ConceptCreatorView/ConceptTitleFieldSelect.tsx
 msgid "No fields have been configured yet"
 msgstr "Nenhum campo foi configurado ainda"
 
@@ -15582,7 +15582,7 @@ msgid "Google can export at most 10 MB of a spreadsheet at a time. Split the "
 msgstr "O Google pode exportar no máximo 10 MB de uma planilha por vez. Divida "
 "a planilha e tente novamente."
 
-#: src/views/OntologyDesignerApp/ConceptCreatorView/index.tsx
+#: src/views/OntologyDesignerApp/ConceptCreatorView/ConceptTitleFieldSelect.tsx
 msgid "What field should be used as a {singularConceptName}'s name?"
 msgstr "Qual campo deve ser usado como nome de um {singularConceptName}?"
 

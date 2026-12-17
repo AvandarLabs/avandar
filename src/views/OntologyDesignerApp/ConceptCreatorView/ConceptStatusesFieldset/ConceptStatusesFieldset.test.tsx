@@ -13,7 +13,6 @@ function FormHarness({
   onReadValues: (values: ConceptFormValues) => void;
 }>): ReactNode {
   const conceptForm: FormType<ConceptFormValues> = useForm({
-    mode: "uncontrolled",
     initialValues: getDefaultConceptFormValues(),
   });
   return (

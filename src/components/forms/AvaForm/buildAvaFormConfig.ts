@@ -113,7 +113,6 @@ export function buildAvaFormInitializer<
   });
 
   return {
-    mode: "uncontrolled" as const,
     initialValues: initValues,
     validate: validations,
     touchTrigger: anyFieldRequiresSync

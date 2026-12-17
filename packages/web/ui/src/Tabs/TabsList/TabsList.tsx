@@ -8,7 +8,7 @@ import type { TabItemRefsState } from "../useTabItemRefs";
 import type { ReactNode } from "react";
 
 const UNDERLINE_LIST_STYLE = {
-  borderBottom: "2px solid var(--mantine-color-neutral-1)",
+  borderBottom: "2px solid var(--mantine-color-neutral-palette-1)",
 };
 
 type Props<TabId extends string> = {

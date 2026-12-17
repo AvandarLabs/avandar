@@ -49,7 +49,7 @@
 }
 
 .mapToolClusterTool[aria-disabled="true"] {
-  color: var(--mantine-color-neutral-4);
+  color: var(--mantine-color-neutral-palette-4);
   cursor: not-allowed;
 }
 

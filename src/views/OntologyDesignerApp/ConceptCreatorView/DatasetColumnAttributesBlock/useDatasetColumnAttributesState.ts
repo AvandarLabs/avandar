@@ -59,11 +59,16 @@ function _keepKeyFieldsSingle(conceptForm: ConceptFormType): void {
         identifierColumnIds.has(datasetColumnId));
     if (isKey && (attribute.isArray || attribute.bucketGrain !== undefined)) {
       const path = `datasetColumnAttributes.${attributeIdx}` as const;
-      conceptForm.setFieldValue(`${path}.isArray`, false);
-      conceptForm.setFieldValue(`${path}.bucketGrain`, undefined);
+      conceptForm.setFieldValue(`${path}.isArray`, false, {
+        forceUpdate: false,
+      });
+      conceptForm.setFieldValue(`${path}.bucketGrain`, undefined, {
+        forceUpdate: false,
+      });
       conceptForm.setFieldValue(
         `${path}.mappings.datasetColumn.bucketColumnId`,
         undefined,
+        { forceUpdate: false },
       );
     }
   });
@@ -106,15 +111,8 @@ function _removeUnusedSourceDataset({
 }
 
 function useKeyFieldWatch(conceptForm: ConceptFormType): void {
-  // The ID and title selects are uncontrolled, so a pick does not re-render
-  // this block by itself. The watches trigger a re-render and keep the picked
-  // field to one value.
-  const [, setKeyPickCount] = useState(0);
   const onKeyPick = (): void => {
     _keepKeyFieldsSingle(conceptForm);
-    setKeyPickCount((pickCount) => {
-      return pickCount + 1;
-    });
   };
   conceptForm.useFieldWatch("sourceDatasets", onKeyPick);
   conceptForm.useFieldWatch("labelAttributeId", onKeyPick);
@@ -216,19 +214,24 @@ function useRemoveDatasetColumnAttribute(
     if (!selectedAttributeId) {
       return;
     }
-    const selected = addedAttributes.find(propEq("id", selectedAttributeId));
-    const sourceDatasetId = selected?.mappings.datasetColumn.datasetId;
-    const newAttributes = removeItemWhere(
+    const selectedIdx = addedAttributes.findIndex(
+      propEq("id", selectedAttributeId),
+    );
+    const selected = addedAttributes[selectedIdx];
+    if (!selected) {
+      return;
+    }
+    const remainingAttributes = removeItemWhere(
       addedAttributes,
       propEq("id", selectedAttributeId),
     );
-    conceptForm.setFieldValue("datasetColumnAttributes", newAttributes);
+    conceptForm.removeListItem("datasetColumnAttributes", selectedIdx);
     updateAttributeToColumnMap.delete(selectedAttributeId);
-    setSelectedAttributeId(newAttributes[0]?.id);
+    setSelectedAttributeId(remainingAttributes[0]?.id);
     _removeUnusedSourceDataset({
       conceptForm,
-      remainingAttributes: newAttributes,
-      sourceDatasetId,
+      remainingAttributes,
+      sourceDatasetId: selected.mappings.datasetColumn.datasetId,
     });
   }, [
     conceptForm,
@@ -326,8 +329,9 @@ export function useDatasetColumnAttributesState(
     useState<DatasetColumn.Id>();
   const [selectedAttributeId, setSelectedAttributeId] =
     useState<ConceptAttribute.Id>();
-  const values = conceptForm.getValues();
-  const addedAttributes = values.datasetColumnAttributes;
+  const addedAttributes = conceptForm.useWatchValue("datasetColumnAttributes");
+  const sourceDatasets = conceptForm.useWatchValue("sourceDatasets");
+  const labelAttributeId = conceptForm.useWatchValue("labelAttributeId");
   const lookups = useDatasetColumnLookups(addedAttributes);
   const actions = useDatasetColumnAttributeActions({
     conceptForm,
@@ -344,9 +348,9 @@ export function useDatasetColumnAttributesState(
     ...lookups,
     ...actions,
     addedAttributes,
-    sourceDatasets: values.sourceDatasets,
-    labelAttributeId: values.labelAttributeId,
-    identifierColumnIds: _getIdentifierColumnIds(values.sourceDatasets),
+    sourceDatasets,
+    labelAttributeId,
+    identifierColumnIds: _getIdentifierColumnIds(sourceDatasets),
     selectedDatasetColumnId,
     selectedAttributeId,
     selectedAttribute: _findSelectedAttribute({

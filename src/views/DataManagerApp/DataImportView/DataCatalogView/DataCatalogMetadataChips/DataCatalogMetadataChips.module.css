@@ -13,9 +13,9 @@
  * is not an intent on the listing.
  */
 .dataCatalogMetadataChip {
-  background-color: var(--mantine-color-neutral-1);
+  background-color: var(--mantine-color-neutral-palette-1);
   border-radius: var(--mantine-radius-sm);
-  color: var(--mantine-color-neutral-9);
+  color: var(--mantine-color-neutral-palette-9);
   font-size: var(--mantine-font-size-xs);
   line-height: 1.4;
   overflow-wrap: anywhere;
@@ -24,12 +24,12 @@
 }
 
 .dataCatalogMetadataChip:hover {
-  background-color: var(--mantine-color-neutral-2);
+  background-color: var(--mantine-color-neutral-palette-2);
 }
 
 .dataCatalogMetadataChipsMore {
   border-radius: var(--mantine-radius-sm);
-  color: var(--mantine-color-neutral-7);
+  color: var(--mantine-color-neutral-palette-7);
   font-size: var(--mantine-font-size-xs);
   font-weight: 500;
   line-height: 1.4;
@@ -38,5 +38,5 @@
 }
 
 .dataCatalogMetadataChipsMore:hover {
-  color: var(--mantine-color-neutral-9);
+  color: var(--mantine-color-neutral-palette-9);
 }

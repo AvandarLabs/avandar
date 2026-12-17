@@ -55,10 +55,10 @@
  * Brand Blue only while the row converts.
  */
 .modeChip {
-  background-color: var(--mantine-color-neutral-1);
+  background-color: var(--mantine-color-neutral-palette-1);
   border: 1px solid var(--ava-border-default);
   border-radius: var(--mantine-radius-xl);
-  color: var(--mantine-color-neutral-7);
+  color: var(--mantine-color-neutral-palette-7);
   font-size: var(--mantine-font-size-xs);
   font-weight: 500;
   padding: 2px var(--mantine-spacing-xs);

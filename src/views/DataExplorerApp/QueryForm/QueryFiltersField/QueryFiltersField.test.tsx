@@ -161,7 +161,9 @@ describe("QueryFiltersField", () => {
     expect(combinator).toHaveValue("And");
 
     fireEvent.click(combinator);
-    fireEvent.click(await screen.findByRole("option", { name: "Or" }));
+    fireEvent.click(
+      await screen.findByRole("option", { hidden: true, name: "Or" }),
+    );
 
     await waitFor(() => {
       expect(onChange).toHaveBeenCalled();
@@ -189,9 +191,11 @@ describe("QueryFiltersField", () => {
 
     fireEvent.click(screen.getByLabelText("Condition", { selector: "input" }));
     expect(
-      await screen.findByRole("option", { name: "is between" }),
+      await screen.findByRole("option", { hidden: true, name: "is between" }),
     ).toBeInTheDocument();
-    expect(screen.queryByRole("option", { name: "contains" })).toBeNull();
+    expect(
+      screen.queryByRole("option", { hidden: true, name: "contains" }),
+    ).toBeNull();
   });
 
   it("shows full column names in the column dropdown", async () => {
@@ -199,6 +203,7 @@ describe("QueryFiltersField", () => {
     fireEvent.click(screen.getByLabelText("Column", { selector: "input" }));
     expect(
       await screen.findByRole("option", {
+        hidden: true,
         name: "province_state_administrative_name",
       }),
     ).toBeInTheDocument();
@@ -257,10 +262,10 @@ describe("QueryFiltersField", () => {
     fireEvent.click(screen.getByLabelText("Column", { selector: "input" }));
 
     expect(
-      await screen.findByRole("option", { name: "Admin2", hidden: true }),
+      await screen.findByRole("option", { hidden: true, name: "Admin2" }),
     ).toBeInTheDocument();
     expect(
-      screen.queryByRole("option", { name: "Symptoms", hidden: true }),
+      screen.queryByRole("option", { hidden: true, name: "Symptoms" }),
     ).toBeNull();
   });
 

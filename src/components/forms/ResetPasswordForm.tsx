@@ -3,7 +3,7 @@ import { Alert, Button, Group, Stack, TextInput } from "@mantine/core";
 import { AuthFormErrorAlert } from "@/components/forms/AuthFormErrorAlert/AuthFormErrorAlert";
 import { BackToLoginLink } from "@/components/layouts/AuthLayout/BackToLoginLink";
 import type { CaptchaController } from "@/lib/captcha/captcha.types";
-import type { UseFormReturnType } from "@mantine/form";
+import type { UseFieldReturnType } from "@mantine/form";
 import type { FormEventHandler, ReactNode } from "react";
 
 /** The values the password reset form collects. */
@@ -12,7 +12,8 @@ export type ResetPasswordFormValues = {
 };
 
 type Props = {
-  form: UseFormReturnType<ResetPasswordFormValues>;
+  /** The form field that holds the email address. */
+  emailField: UseFieldReturnType<ResetPasswordFormValues["email"]>;
   isOnline: boolean;
   isResetPasswordPending: boolean;
   onSubmit: FormEventHandler<HTMLFormElement>;
@@ -28,7 +29,7 @@ type Props = {
  * form state and submit handler from its own hook.
  */
 export function ResetPasswordForm({
-  form,
+  emailField,
   isOnline,
   isResetPasswordPending,
   onSubmit,
@@ -52,8 +53,7 @@ export function ResetPasswordForm({
           type="email"
           placeholder={t`Enter your email address`}
           required
-          key={form.key("email")}
-          {...form.getInputProps("email")}
+          {...emailField.getInputProps()}
         />
 
         <Group justify="space-between" gap="xl" mt="md">

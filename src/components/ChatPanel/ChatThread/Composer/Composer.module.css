@@ -43,7 +43,7 @@
   background: transparent;
   border: 0;
   caret-color: var(--mantine-color-primary-6);
-  color: var(--mantine-color-neutral-9);
+  color: var(--mantine-color-neutral-palette-9);
   font-family: inherit;
   font-size: var(--mantine-font-size-sm);
   line-height: 1.5;
@@ -55,7 +55,7 @@
 }
 
 .composerInput::placeholder {
-  color: var(--mantine-color-neutral-5);
+  color: var(--mantine-color-neutral-palette-5);
 }
 
 .composerInput:disabled {
@@ -83,7 +83,7 @@
  */
 .composerEditor {
   caret-color: var(--mantine-color-primary-6);
-  color: var(--mantine-color-neutral-9);
+  color: var(--mantine-color-neutral-palette-9);
   font-family: inherit;
   font-size: var(--mantine-font-size-sm);
   line-height: 1.5;
@@ -100,7 +100,7 @@
 }
 
 .composerEditor > p[data-placeholder]:only-child::before {
-  color: var(--mantine-color-neutral-5);
+  color: var(--mantine-color-neutral-palette-5);
   content: attr(data-placeholder);
   float: left;
   height: 0;

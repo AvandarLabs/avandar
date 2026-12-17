@@ -37,7 +37,7 @@ export function useRegistrationRequest(
     match(failure.kind)
       .with("disposable-email", () => {
         registrationForm.setFieldError("email", failure.message);
-        registrationForm.getInputNode("email")?.focus();
+        registrationForm.focusInput("email");
       })
       .with(undefined, () => {
         registrationForm.setFieldError("email", failure.message);
