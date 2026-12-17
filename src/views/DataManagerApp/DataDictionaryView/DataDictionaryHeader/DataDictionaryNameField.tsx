@@ -37,21 +37,21 @@ export function DataDictionaryNameField({
       name={t`dictionary name`}
       value={name}
       onChange={setName}
-      onSave={(newName) => {
-        updateDictionary({
-          id: dictionary.id,
-          data: { name: newName.trim() },
-        });
-      }}
-      onCancel={() => {
-        setName(dictionary.name);
+      onSave={(newName, previousName) => {
+        updateDictionary(
+          { id: dictionary.id, data: { name: newName.trim() } },
+          {
+            onError: () => {
+              setName(previousName);
+            },
+          },
+        );
       }}
       isSaving={isUpdating}
       isSaveDisabled={name.trim().length === 0}
       minRows={1}
       maxRows={2}
       emptyDisplayText={t`Untitled dictionary`}
-      displayTextProps={{ fz: "inherit", fw: "inherit", m: 0 }}
       fz="inherit"
       fw="inherit"
     />

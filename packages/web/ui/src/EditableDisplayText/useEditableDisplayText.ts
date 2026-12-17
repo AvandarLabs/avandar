@@ -1,51 +1,53 @@
-import { useState } from "react";
+import { useRef } from "react";
+import type { EditableDisplayTextProps } from "./EditableDisplayText.types";
 
-type UseEditableDisplayTextParams = {
-  value: string;
-  disabled?: boolean;
-  isSaving?: boolean;
-  isSaveDisabled?: boolean;
-  onSave: (value: string) => void;
-  onCancel?: () => void;
+type Params = Pick<
+  EditableDisplayTextProps,
+  "value" | "onChange" | "onSave" | "onCancel" | "isSaveDisabled"
+>;
+
+type EditableHandlers = {
+  onEditingChange: (isEditing: boolean) => void;
+  onValueCommit: (committedValue: string) => void;
+  onValueRevert: () => void;
 };
 
-type UseEditableDisplayTextReturn = {
-  isEditing: boolean;
-  onStartEditing: () => void;
-  onCancelClick: () => void;
-  onSaveClick: () => void;
-};
-
-/** Manages inline edit mode transitions for `EditableDisplayText`. */
+/**
+ * Turns Mantine `Editable` commits into `EditableDisplayText` saves. An
+ * unchanged commit does nothing, and a commit while `isSaveDisabled` is set
+ * restores the value from when editing started.
+ */
 export function useEditableDisplayText({
   value,
-  disabled = false,
-  isSaving = false,
-  isSaveDisabled = false,
+  onChange,
   onSave,
   onCancel,
-}: UseEditableDisplayTextParams): UseEditableDisplayTextReturn {
-  const [isEditing, setIsEditing] = useState(false);
+  isSaveDisabled = false,
+}: Params): EditableHandlers {
+  const valueAtEditStartRef = useRef(value);
 
-  const onStartEditing = (): void => {
-    if (!disabled) {
-      setIsEditing(true);
+  const onEditingChange = (isEditing: boolean): void => {
+    if (isEditing) {
+      valueAtEditStartRef.current = value;
     }
   };
 
-  const onCancelClick = (): void => {
-    if (!disabled && !isSaving) {
+  const onValueCommit = (committedValue: string): void => {
+    const valueAtEditStart = valueAtEditStartRef.current;
+    if (committedValue === valueAtEditStart) {
+      return;
+    }
+    if (isSaveDisabled) {
+      onChange(valueAtEditStart);
       onCancel?.();
-      setIsEditing(false);
+      return;
     }
+    onSave(committedValue, valueAtEditStart);
   };
 
-  const onSaveClick = (): void => {
-    if (!disabled && !isSaving && !isSaveDisabled) {
-      onSave(value);
-      setIsEditing(false);
-    }
+  const onValueRevert = (): void => {
+    onCancel?.();
   };
 
-  return { isEditing, onStartEditing, onCancelClick, onSaveClick };
+  return { onEditingChange, onValueCommit, onValueRevert };
 }
