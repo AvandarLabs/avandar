@@ -152,6 +152,7 @@ export async function runHostedAgentTurn(
       }),
     );
   } catch (error) {
+    options.dataAgentTurn.abortSignal?.throwIfAborted();
     try {
       return await recoverFromChatFailure({
         error,

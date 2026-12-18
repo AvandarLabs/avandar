@@ -18,7 +18,11 @@ import {
 } from "vitest";
 import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { APIClient } from "@/clients/APIClient";
+import { DatasetClient } from "@/clients/datasets/DatasetClient/DatasetClient";
+import { markOfflineBundleDownloaded } from "@/components/ChatPanel/useAvandarChatRuntime/createChatModelAdapter/__tests__/createChatModelAdapter.fixtures";
 import { createChatModelAdapter } from "@/components/ChatPanel/useAvandarChatRuntime/createChatModelAdapter/createChatModelAdapter";
+import { readAgentPageContext } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/buildAgentTurnInputs";
+import * as OfflineFallback from "@/components/ChatPanel/useAvandarChatRuntime/offerOfflineChatFallback";
 import { PendingAcks } from "@/components/privacy/privacy-helpers/PendingAcks";
 import { SessionSecret } from "@/components/privacy/privacy-helpers/SessionSecret";
 import { DataAgentFeature } from "@/lib/agent/dataAgent/browser/DataAgentFeature";
@@ -27,6 +31,7 @@ import {
   textMessage,
   toolCallMessage,
 } from "@/lib/agent/dataAgent/createDataAgent/__tests__/createDataAgent.fixtures";
+import { OfflineModeStore } from "@/stores/OfflineModeStore/OfflineModeStore";
 import type { CreateChatModelAdapterOptions } from "@/components/ChatPanel/useAvandarChatRuntime/createChatModelAdapter/createChatModelAdapter";
 import type { ChatModelAdapter } from "@assistant-ui/react";
 
@@ -137,6 +142,11 @@ vi.mock("@/lib/dataDictionaries/loadColumnCodes/loadColumnCodes", () => {
   return { loadColumnCodes: vi.fn().mockResolvedValue(new Map()) };
 });
 
+vi.mock(
+  "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/buildAgentTurnInputs",
+  { spy: true },
+);
+
 let workspaceCount = 0;
 
 /** A fresh adapter on its own workspace, so no conversation carries over. */
@@ -175,7 +185,7 @@ function _ask({
 }: {
   sql: string;
   question?: string;
-}): { run: Promise<unknown>; stop: () => void } {
+}): { run: Promise<unknown>; stop: (reason?: unknown) => void } {
   streamProxyMock.mockImplementation(
     scriptedStream([
       toolCallMessage("run_query", { sql, summary: "Visits." }),
@@ -199,8 +209,8 @@ function _ask({
   );
   return {
     run,
-    stop: () => {
-      controller.abort();
+    stop: (reason) => {
+      controller.abort(reason);
     },
   };
 }
@@ -226,6 +236,48 @@ describe("stopped agent turn", () => {
     PendingAcks.clearAll();
     vi.clearAllMocks();
   });
+
+  it.each([
+    { stage: "hosted dataset metadata", isOffline: false, isDatasetRead: true },
+    { stage: "hosted page context", isOffline: false, isDatasetRead: false },
+    { stage: "offline dataset metadata", isOffline: true, isDatasetRead: true },
+  ])(
+    "settles a stopped turn during $stage without waiting for the read",
+    async ({ isOffline, isDatasetRead }) => {
+      const pendingRead = Promise.withResolvers<never>();
+      const read = vi.mocked(
+        isDatasetRead
+          ? DatasetClient.getAllDatasetsWithColumns
+          : readAgentPageContext,
+      );
+      read.mockReturnValueOnce(pendingRead.promise);
+      const offerFallback = vi
+        .spyOn(OfflineFallback, "offerOfflineChatFallback")
+        .mockResolvedValue(false);
+      markOfflineBundleDownloaded();
+      OfflineModeStore.setOn(isOffline);
+      const { run, stop } = _ask({ sql: "SELECT 1" });
+      const onSettled = vi.fn();
+      void run.then(onSettled);
+      try {
+        await vi.waitFor(() => {
+          expect(read).toHaveBeenCalled();
+        });
+        stop(new TypeError("Failed to fetch"));
+        await vi.waitFor(() => {
+          expect(onSettled).toHaveBeenCalledWith({ content: [] });
+        });
+        expect(offerFallback).not.toHaveBeenCalled();
+        expect(streamProxyMock).not.toHaveBeenCalled();
+      } finally {
+        stop();
+        pendingRead.reject(new TypeError("Failed to fetch"));
+        await Promise.allSettled([pendingRead.promise, run]);
+        offerFallback.mockRestore();
+        window.localStorage.clear();
+      }
+    },
+  );
 
   it("cancels the query in flight and ends the run", async () => {
     const { run, stop } = _ask({ sql: 'SELECT count(*) FROM "t0"' });

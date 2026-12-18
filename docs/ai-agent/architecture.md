@@ -100,8 +100,9 @@ flow are reused as they are). In the eval, the simulated user answers
 inside the tool call. Both cost the same number of model calls.
 
 **Stopping a run.** A newer message or a chat session switch aborts the
-turn's signal. The adapter stops waiting for gadget loading and consent
-preflight, while an audit write already started can finish independently.
+turn's signal. The adapter stops waiting for gadget loading, consent preflight,
+dataset metadata, and page context. Reads and audit writes already started can
+finish independently. A stopped agent turn does not enter failure recovery.
 Consent acknowledgements are claimed only when the hosted chat POST is
 about to be dispatched. Each conversation ask has its own cancellation
 controller, so supersession also reaches offline preparation and Pi.

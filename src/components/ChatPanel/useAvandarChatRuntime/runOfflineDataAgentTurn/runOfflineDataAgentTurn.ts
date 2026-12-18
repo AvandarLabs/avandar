@@ -1,14 +1,11 @@
 import { LocalChatModel } from "$/models/chat/LocalChatModel/LocalChatModel";
-import {
-  buildAgentTurnInputs,
-  readAgentPageContext,
-} from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/buildAgentTurnInputs";
+import { buildAgentTurnInputs } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/buildAgentTurnInputs";
 import { createAgentConversation } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/createConversationAgentHost/createConversationAgentHost";
 import {
   askConversationDataAgent,
   buildConversationKey,
-  loadDataAgentDatasets,
 } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers";
+import { readDataAgentTurnContext } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/readDataAgentTurnContext";
 import { createOfflineDataAgent } from "@/lib/agent/dataAgent/offline/createOfflineDataAgent/createOfflineDataAgent";
 import { OFFLINE_CHAT_CONTEXT_WINDOW_SIZE } from "@/stores/OfflineChatEngineStore/createLocalModelRuntime/offlineChatContextWindow";
 import { OfflineChatEngineStore } from "@/stores/OfflineChatEngineStore/OfflineChatEngineStore";
@@ -69,11 +66,12 @@ export async function runOfflineDataAgentTurn(
   const existing = offlineConversationsByChat.get(
     buildConversationKey(options),
   );
-  const datasets =
-    existing?.datasets ?? (await loadDataAgentDatasets(options.workspaceId));
-  const pageContext = page
-    ? await readAgentPageContext(page, datasets, options.workspaceId)
-    : undefined;
+  const { datasets, pageContext } = await readDataAgentTurnContext({
+    workspaceId: options.workspaceId,
+    existingDatasets: existing?.datasets,
+    page,
+    signal: options.abortSignal,
+  });
   return askConversationDataAgent({
     conversations: offlineConversationsByChat,
     turn: { ...options, isOffline: true, pageContext },

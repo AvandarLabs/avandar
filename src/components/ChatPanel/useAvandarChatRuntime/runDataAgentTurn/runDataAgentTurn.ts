@@ -6,16 +6,13 @@ import { DATA_AGENT_PROMPT_ID } from "$/agent/dataAgent/dataAgentTools";
 import { DATA_AGENT_MODEL_ROSTER } from "$/agent/DataAgentModelRoster";
 import { AvaSupabase } from "$/db/supabase/AvaSupabase";
 import { WorkspaceQuerySession } from "@/clients/qetl/WorkspaceQuerySession/WorkspaceQuerySession";
-import {
-  buildAgentTurnInputs,
-  readAgentPageContext,
-} from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/buildAgentTurnInputs";
+import { buildAgentTurnInputs } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/buildAgentTurnInputs";
 import { createAgentConversation } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/createConversationAgentHost/createConversationAgentHost";
 import {
   askConversationDataAgent,
   buildConversationKey,
-  loadDataAgentDatasets,
 } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers";
+import { readDataAgentTurnContext } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/readDataAgentTurnContext";
 import { approveValuesForHostedModel } from "@/lib/agent/dataAgent/browser/approveValuesForHostedModel/approveValuesForHostedModel";
 import { createDataAgent } from "@/lib/agent/dataAgent/createDataAgent/createDataAgent";
 import type { DataAgentDataset } from "$/agent/dataAgent/buildDataAgentSystemPrompt";
@@ -163,11 +160,12 @@ export async function runDataAgentTurn(
   page?: Readonly<AgentPageInputs>,
 ): Promise<ChatModelRunResult> {
   const existing = conversationsByChat.get(buildConversationKey(options));
-  const datasets =
-    existing?.datasets ?? (await loadDataAgentDatasets(options.workspaceId));
-  const pageContext = page
-    ? await readAgentPageContext(page, datasets, options.workspaceId)
-    : undefined;
+  const { datasets, pageContext } = await readDataAgentTurnContext({
+    workspaceId: options.workspaceId,
+    existingDatasets: existing?.datasets,
+    page,
+    signal: options.abortSignal,
+  });
   return askConversationDataAgent({
     conversations: conversationsByChat,
     turn: { ...options, pageContext },
