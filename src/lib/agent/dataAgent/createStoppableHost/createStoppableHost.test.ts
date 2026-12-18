@@ -13,9 +13,10 @@ function _createHost(overrides: Partial<DataAgentHost> = {}): DataAgentHost {
   return {
     showQuery: vi.fn(_waitForever),
     readColumnValues: vi.fn(_waitForever),
-    askUser: vi.fn(),
+    askUser: vi.fn(_waitForever),
     approveValuesForModel: vi.fn(_waitForever),
     checkQuery: vi.fn(_waitForever),
+    addDashboardBlock: vi.fn(_waitForever),
     ...overrides,
   };
 }
@@ -37,6 +38,23 @@ describe("createStoppableHost", () => {
       signal,
     });
     expect(host.showQuery).toHaveBeenCalledWith({ ...QUERY, signal });
+  });
+
+  it("passes the tool's signal to lookup and chart-check queries", async () => {
+    const host = _createHost({
+      readColumnValues: vi.fn().mockResolvedValue([]),
+      checkQuery: vi
+        .fn()
+        .mockResolvedValue({ kind: "empty", columns: [], rowCount: 0 }),
+    });
+    const { signal } = new AbortController();
+    const stoppableHost = createStoppableHost({ host, signal });
+
+    await stoppableHost.readColumnValues("SELECT 1");
+    await stoppableHost.checkQuery!("SELECT 2");
+
+    expect(host.readColumnValues).toHaveBeenCalledWith("SELECT 1", signal);
+    expect(host.checkQuery).toHaveBeenCalledWith("SELECT 2", signal);
   });
 
   it.each([
@@ -62,6 +80,26 @@ describe("createStoppableHost", () => {
       "checkQuery",
       (host: DataAgentHost) => {
         return host.checkQuery!("SELECT 1");
+      },
+    ],
+    [
+      "askUser",
+      (host: DataAgentHost) => {
+        return host.askUser({
+          question: "Which?",
+          options: ["A", "B"],
+          isMulti: false,
+          kind: "choice",
+        });
+      },
+    ],
+    [
+      "addDashboardBlock",
+      (host: DataAgentHost) => {
+        return host.addDashboardBlock!({
+          dashboard: "current",
+          block: { kind: "HeadingBlock", text: "Deaths" },
+        });
       },
     ],
   ] as const)(

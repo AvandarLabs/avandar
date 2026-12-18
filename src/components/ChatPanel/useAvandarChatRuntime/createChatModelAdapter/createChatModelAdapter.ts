@@ -246,6 +246,7 @@ async function _verifyConsentAndCollectAcks(args: {
   options: Readonly<CreateChatModelAdapterOptions>;
   snapshot: TurnContextSnapshot;
   turnMessages: TurnMessages;
+  abortSignal: AbortSignal;
 }): Promise<
   | {
       status: "ok";
@@ -254,7 +255,10 @@ async function _verifyConsentAndCollectAcks(args: {
     }
   | { status: "stop"; result: ChatModelRunResult }
 > {
-  const { options, snapshot, turnMessages } = args;
+  const { options, snapshot, turnMessages, abortSignal } = args;
+  if (abortSignal?.aborted || snapshot.isGenerationStale()) {
+    return { status: "stop", result: { content: [] } };
+  }
   const consentMessages = snapshot.isAgentTurn
     ? turnMessages.localMessages
     : turnMessages.hostedChatMessages;
@@ -267,12 +271,16 @@ async function _verifyConsentAndCollectAcks(args: {
     workspaceId: snapshot.workspaceId,
     isGenerationStale: snapshot.isGenerationStale,
     messageNotSentText: options.copyRef.current.messageNotSent,
+    signal: abortSignal,
   });
   if (consentCheck.status === "stop") {
     return consentCheck;
   }
+  if (abortSignal?.aborted) {
+    return { status: "stop", result: { content: [] } };
+  }
   const consentAcks = await collectPendingConsentAcks(consentMessages);
-  if (snapshot.isGenerationStale()) {
+  if (abortSignal?.aborted || snapshot.isGenerationStale()) {
     return { status: "stop", result: { content: [] } };
   }
   return { status: "ok", lastUserMessage, consentAcks };
@@ -293,13 +301,11 @@ async function _runChatModelTurn(
     workspaceId: snapshot.workspaceId,
     isAgentTurn: snapshot.isAgentTurn,
   });
-  if (snapshot.isGenerationStale()) {
-    return { content: [] };
-  }
   const consent = await _verifyConsentAndCollectAcks({
     options,
     snapshot,
     turnMessages,
+    abortSignal: run.abortSignal,
   });
   if (consent.status === "stop") {
     return consent.result;

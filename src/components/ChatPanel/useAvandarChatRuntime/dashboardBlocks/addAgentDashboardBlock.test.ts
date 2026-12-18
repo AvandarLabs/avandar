@@ -69,6 +69,32 @@ describe("addAgentDashboardBlock", () => {
     expect(cards).toEqual([]);
   });
 
+  it("does not queue a block if the run stops during the permission check", async () => {
+    const permission = Promise.withResolvers<boolean>();
+    canEditMock.mockReturnValueOnce(permission.promise);
+    const controller = new AbortController();
+    const turn = _turn({});
+    const cards: AgentDashboardBlockData[] = [];
+    const adding = addAgentDashboardBlock({
+      turn,
+      cards,
+      request: {
+        dashboard: "current",
+        block: HEADING,
+        signal: controller.signal,
+      },
+    });
+
+    controller.abort();
+    permission.resolve(true);
+
+    await expect(adding).rejects.toMatchObject({ name: "AbortError" });
+    expect(
+      turn.dashboardEditor?.dispatch.queuePendingBlock,
+    ).not.toHaveBeenCalled();
+    expect(cards).toEqual([]);
+  });
+
   it("adds a card for a workspace dashboard by name", async () => {
     canEditMock.mockResolvedValue(true);
     loadCandidatesMock.mockResolvedValue([

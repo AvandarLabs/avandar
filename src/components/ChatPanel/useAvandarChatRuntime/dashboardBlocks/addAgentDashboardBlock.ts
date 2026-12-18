@@ -109,6 +109,7 @@ export async function addAgentDashboardBlock(
   }>,
 ): Promise<DataAgentDashboardBlockOutcome> {
   const { turn, request } = options;
+  request.signal?.throwIfAborted();
   const pageDashboard = turn.pageContext?.dashboard;
   const target = await resolveAgentDashboardTarget({
     requested: request.dashboard,
@@ -122,6 +123,7 @@ export async function addAgentDashboardBlock(
     },
     canEdit: canEditDashboard,
   });
+  request.signal?.throwIfAborted();
   if (target.kind === "editor" && turn.dashboardEditor) {
     _queueIntoEditor({
       turn,

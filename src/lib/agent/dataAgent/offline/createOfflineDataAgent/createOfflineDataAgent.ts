@@ -223,8 +223,11 @@ async function _askPrepared(
   session: OfflineSession,
   dataAgent: DataAgent,
   message: string,
+  signal?: AbortSignal,
 ): Promise<DataAgentReply> {
+  signal?.throwIfAborted();
   const prepared = await _prepareQuestion(options, session, message);
+  signal?.throwIfAborted();
   _replaceSystemPrompt(dataAgent.agent, prepared.systemPrompt);
   session.dashboardContext = prepared.dashboardContext;
   return dataAgent.ask(prepared.messageText);
@@ -285,8 +288,8 @@ export function createOfflineDataAgent(
   });
   return {
     agent: dataAgent.agent,
-    ask: async (message) => {
-      return _askPrepared(options, session, dataAgent, message);
+    ask: async (message, signal) => {
+      return _askPrepared(options, session, dataAgent, message, signal);
     },
   };
 }

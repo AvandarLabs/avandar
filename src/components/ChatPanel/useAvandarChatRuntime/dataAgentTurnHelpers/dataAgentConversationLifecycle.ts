@@ -69,6 +69,7 @@ export async function stopActiveAsk(
     turn: Readonly<DataAgentTurnOptions>;
   }>,
 ): Promise<void> {
+  options.turn.abortSignal?.throwIfAborted();
   _abortCurrentTurn(options.conversation);
   await options.activeAsk.catch(() => {
     // The stopped turn reports its own failure.
@@ -84,16 +85,12 @@ async function _askAgent(
   const onAbort = (): void => {
     _abortCurrentTurn(conversation);
   };
-  const ask = conversation.dataAgent.ask(text);
-  conversation.activeAsk = ask;
+  abortSignal?.throwIfAborted();
   abortSignal?.addEventListener("abort", onAbort, { once: true });
   try {
-    return await ask;
+    return await conversation.dataAgent.ask(text, abortSignal);
   } finally {
     abortSignal?.removeEventListener("abort", onAbort);
-    if (conversation.activeAsk === ask) {
-      conversation.activeAsk = undefined;
-    }
   }
 }
 
@@ -163,21 +160,15 @@ function _dropConversation(
 }
 
 /**
- * Resolves the conversation for this turn, stopping any active run and
- * replacing the conversation when the thread rewound. Throws the abort
- * reason when the user stopped this turn before it got one.
+ * Gets the conversation for a turn after the caller has drained its ask.
+ * A rewind replaces it so the agent starts from the earlier thread.
  */
-export async function resolveTurnConversation(
+export function getTurnConversation(
   options: Readonly<ConversationLookupOptions>,
-): Promise<TurnConversation> {
+): TurnConversation {
   const { turn } = options;
-  turn.abortSignal?.throwIfAborted();
   const found = _getConversation(options);
   const { conversation } = found;
-  while (conversation.activeAsk) {
-    const { activeAsk } = conversation;
-    await stopActiveAsk({ conversation, activeAsk, turn });
-  }
   const { lastAsk } = conversation;
   const kind = getAgentTurnKind({ lastAsk, apiMessages: turn.apiMessages });
   if (kind !== "rewound") {
@@ -219,12 +210,13 @@ export function startConversationTurn(
   return { results, dashboardCards };
 }
 
-/** Runs `ask` and records whether the reply was kept on the conversation. */
+/** Tracks the active ask through reply recording and reporting. */
 export async function recordConversationAsk<Reply>(
   options: Readonly<{
     conversation: DataAgentConversation;
     turn: Readonly<DataAgentTurnOptions>;
     ask: () => Promise<Reply>;
+    onKept: () => void;
   }>,
 ): Promise<Reply> {
   const { conversation, turn } = options;
@@ -236,13 +228,29 @@ export async function recordConversationAsk<Reply>(
       });
     }
   };
+  const ask = options.ask().then(
+    (reply) => {
+      const isKept =
+        conversation.turnRef.current === turn &&
+        conversation.stoppedTurn !== turn &&
+        !turn.abortSignal?.aborted &&
+        !turn.isStale?.();
+      record(isKept);
+      if (isKept) {
+        options.onKept();
+      }
+      return reply;
+    },
+    (error: unknown) => {
+      record(false);
+      throw error;
+    },
+  );
+  conversation.activeAsk = ask;
   try {
-    const reply = await options.ask();
-    record(!turn.isStale?.());
-    return reply;
-  } catch (error) {
-    record(false);
-    throw error;
+    return await ask;
+  } finally {
+    conversation.activeAsk = undefined;
   }
 }
 
@@ -255,12 +263,7 @@ export function logShownQuery(
 ): void {
   const { conversation, turn } = options;
   const shownQuery = conversation.lastShownQuery;
-  if (
-    shownQuery === undefined ||
-    turn.isStale?.() ||
-    conversation.stoppedTurn === turn ||
-    conversation.turnRef.current !== turn
-  ) {
+  if (shownQuery === undefined) {
     return;
   }
   void AnalyticsClient.logEvent({

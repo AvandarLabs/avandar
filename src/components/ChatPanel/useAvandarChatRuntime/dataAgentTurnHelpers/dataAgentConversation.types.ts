@@ -159,7 +159,7 @@ export type AgentAskRecord = {
   threadKey: string;
   /** How many user messages that thread held. */
   messageCount: number;
-  /** The ask resolved and its turn was not stale. */
+  /** The ask completed while its turn was still current and running. */
   isKept: boolean;
 };
 
@@ -188,8 +188,8 @@ export type DataAgentConversation = AgentConversationState & {
   /**
    * The last turn whose run was stopped, by a newer message or by the turn's
    * own `abortSignal`. Written when the run is stopped, and read once it
-   * settles, so the stopped turn logs no `chat.sql_generated` even when a
-   * tool still running shows a query after the stop.
+   * settles, so the stopped turn neither records a kept reply nor reports
+   * its dashboard updates or SQL analytics.
    */
   stoppedTurn?: DataAgentTurnOptions;
   /**

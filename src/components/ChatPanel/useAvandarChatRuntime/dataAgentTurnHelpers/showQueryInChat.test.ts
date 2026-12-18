@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { showQueryInChat } from "./showQueryInChat";
+import { checkQueryOnDevice, showQueryInChat } from "./showQueryInChat";
 import type { AgentQueryResultData } from "@/components/ChatPanel/ChatThread/AgentQueryResultPart/AgentQueryResult";
 
 const { runQueryMock } = vi.hoisted(() => {
@@ -181,5 +181,24 @@ describe("showQueryInChat", () => {
     });
 
     expect(results).toEqual([]);
+  });
+});
+
+describe("checkQueryOnDevice", () => {
+  it("lets the workspace query session cancel a chart check", async () => {
+    _mockRun([{ state: "Ohio" }]);
+    const { signal } = new AbortController();
+
+    await checkQueryOnDevice({
+      workspaceId: WORKSPACE_ID,
+      sql: "SELECT 1",
+      signal,
+    });
+
+    expect(runQueryMock).toHaveBeenCalledWith({
+      rawSql: "SELECT 1",
+      workspaceId: WORKSPACE_ID,
+      signal,
+    });
   });
 });

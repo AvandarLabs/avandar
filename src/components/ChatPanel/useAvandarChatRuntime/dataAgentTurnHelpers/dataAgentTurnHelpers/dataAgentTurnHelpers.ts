@@ -5,11 +5,13 @@ import { AgentDashboardBlock } from "@/components/ChatPanel/ChatThread/AgentDash
 import { AgentQueryResult } from "@/components/ChatPanel/ChatThread/AgentQueryResultPart/AgentQueryResult";
 import {
   askAndRememberBlocks,
+  buildConversationKey,
+  getTurnConversation,
   logShownQuery,
   recordConversationAsk,
-  resolveTurnConversation,
   startConversationTurn,
   stopActiveAsk,
+  type TurnConversation,
 } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentConversationLifecycle";
 import { hideEarlierPlaceholders } from "@/lib/agent/dataAgent/pagePrivacy/hideEarlierPlaceholders/hideEarlierPlaceholders";
 import type { AgentContextBlocks } from "$/agent/mentions/buildAgentContextBlocks";
@@ -149,36 +151,12 @@ function _replyTextOf(
     : reply.text;
 }
 
-function _reportReplyIfKept(
-  turn: Readonly<DataAgentTurnOptions>,
-  inputs: AgentTurnInputs | undefined,
-): void {
-  if (!turn.isStale?.()) {
-    inputs?.onReplied?.();
-  }
-}
-
-/**
- * Asks this conversation's agent the turn's message, creating the
- * conversation on its first turn, and returns the reply with any results
- * this turn added to the chat. `conversations` holds one per
- * `${workspaceId}:${chatGeneration}`, so follow-ups see earlier turns.
- * Aborting the turn's `abortSignal` stops its run. A turn aborted before its
- * run starts rejects with the abort reason instead.
- */
-export async function askConversationDataAgent(
+async function _askTurnConversation(
   options: Readonly<AskConversationDataAgentOptions>,
+  selected: Readonly<TurnConversation>,
 ): Promise<ChatModelRunResult> {
   const { turn } = options;
-  const { conversation, isNew, isRetry } =
-    await resolveTurnConversation(options);
-  // Checked again after every wait: another message may have started a run
-  // meanwhile. From the last check to the ask, nothing awaits.
-  while (conversation.activeAsk) {
-    const { activeAsk } = conversation;
-    await stopActiveAsk({ conversation, activeAsk, turn });
-  }
-  turn.abortSignal?.throwIfAborted();
+  const { conversation, isNew, isRetry } = selected;
   const { results, dashboardCards } = startConversationTurn({
     conversation,
     turn,
@@ -202,13 +180,42 @@ export async function askConversationDataAgent(
     ask: () => {
       return askAndRememberBlocks(conversation, blocks, text);
     },
+    onKept: () => {
+      inputs?.onReplied?.();
+      logShownQuery({ conversation, turn });
+    },
   });
-  _reportReplyIfKept(turn, inputs);
-  logShownQuery({ conversation, turn });
   return _toRunResult({
     replyText: _replyTextOf(reply, turn),
     inputs,
     results,
     dashboardCards,
   });
+}
+
+/**
+ * Asks this conversation's agent the turn's message, creating the
+ * conversation on its first turn, and returns the reply with any results
+ * this turn added to the chat. `conversations` holds one per
+ * `${workspaceId}:${chatGeneration}`, so follow-ups see earlier turns.
+ * Aborting the turn's `abortSignal` stops its run. A turn aborted before its
+ * run starts rejects with the abort reason instead.
+ */
+export async function askConversationDataAgent(
+  options: Readonly<AskConversationDataAgentOptions>,
+): Promise<ChatModelRunResult> {
+  const { conversations, turn } = options;
+  const key = buildConversationKey(turn);
+  let current = conversations.get(key);
+  while (current?.activeAsk) {
+    await stopActiveAsk({
+      conversation: current,
+      activeAsk: current.activeAsk,
+      turn,
+    });
+    current = conversations.get(key);
+  }
+  turn.abortSignal?.throwIfAborted();
+  // Claim the current conversation in the same stack as the last idle check.
+  return _askTurnConversation(options, getTurnConversation(options));
 }

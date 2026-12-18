@@ -99,18 +99,26 @@ arrives as their next message (the existing clarification cards and consent
 flow are reused as they are). In the eval, the simulated user answers
 inside the tool call. Both cost the same number of model calls.
 
-**Stopping a run.** A newer message, or the chat runtime cancelling the run,
-aborts the turn's `abortSignal`, which aborts the Pi agent. Each tool that
-waits on the host wraps it with `createStoppableHost`, using the signal Pi
-passes to the tool. The wait then ends at once: a query running for the chat
-is cancelled, a consent prompt closes and is recorded as cancelled, and no
-further model call is made. A query already sent to the Data Explorer keeps
-running there, since its SQL is on screen. A turn stopped before its run
-starts never reaches the agent.
+**Stopping a run.** A newer message or a chat session switch aborts the
+turn's signal. If the turn is waiting for user-message consent, the prompt
+closes and preflight exits. Once the turn has an agent, the signal aborts Pi.
+The built-in tools pass Pi's cancellation signal through `createStoppableHost`.
+Chat queries, value lookups, and dashboard chart checks pass the signal into
+the workspace query session. A query already applied to the Data Explorer
+keeps running on screen after the agent stops waiting. Tool consent prompts
+close and record cancellation. Pending clarification and dashboard placement
+calls stop waiting and suppress late cards or editor changes. A clarification
+audit write that already started can finish. Pi ends the turn at the next tool
+boundary. In offline mode, question preparation may finish after a stop, and
+the signal is checked again before Pi starts the answer. A local model call or
+plugin handler already running can still finish.
 
-**One conversation per chat.** A chat's first turn creates its conversation
-synchronously, so two first turns sent at once share it. The second stops the
-first, then asks the same agent.
+**One conversation per chat.** A turn stops and waits for any active ask,
+then reads the chat's conversation from the map again. Conversation selection,
+rewind replacement, and starting the ask run synchronously when the entry is
+idle. This keeps two first turns on the same agent and lets a rewind replace
+the conversation without overlapping a prior ask. Stopped turns are recorded
+without a kept reply and leave dashboard updates eligible for the next answer.
 
 ## 4. Privacy boundary
 

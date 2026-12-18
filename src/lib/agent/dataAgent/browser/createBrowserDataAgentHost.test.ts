@@ -66,15 +66,18 @@ describe("createBrowserDataAgentHost askUser", () => {
       kind: "choice",
     });
 
-    expect(showQuestionCard).toHaveBeenCalledWith({
-      question: "Which?",
-      responseShape: {
-        kind: "fixed_options",
-        options: ["A", "B"],
-        optionLabels: ["Alpha", "Beta"],
-        multi: true,
+    expect(showQuestionCard).toHaveBeenCalledWith(
+      {
+        question: "Which?",
+        responseShape: {
+          kind: "fixed_options",
+          options: ["A", "B"],
+          optionLabels: ["Alpha", "Beta"],
+          multi: true,
+        },
       },
-    });
+      undefined,
+    );
   });
 
   it("shows a value card as a discovery card with no turn number", async () => {
@@ -92,15 +95,18 @@ describe("createBrowserDataAgentHost askUser", () => {
       },
     });
 
-    expect(showQuestionCard).toHaveBeenCalledWith({
-      question: "Which county?",
-      responseShape: {
-        kind: "discovery",
-        query: "SELECT DISTINCT x FROM t",
-        column: "x",
-        multi: false,
-        candidateValues: ["Kings"],
+    expect(showQuestionCard).toHaveBeenCalledWith(
+      {
+        question: "Which county?",
+        responseShape: {
+          kind: "discovery",
+          query: "SELECT DISTINCT x FROM t",
+          column: "x",
+          multi: false,
+          candidateValues: ["Kings"],
+        },
       },
-    });
+      undefined,
+    );
   });
 });

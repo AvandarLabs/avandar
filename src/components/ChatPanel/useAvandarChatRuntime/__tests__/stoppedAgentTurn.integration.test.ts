@@ -169,7 +169,10 @@ function _createAdapter(): ChatModelAdapter {
 }
 
 /** Sends one question whose answer is `sql`, on a run the test can stop. */
-function _ask(sql: string): { run: Promise<unknown>; stop: () => void } {
+function _ask(
+  sql: string,
+  question = "How many visits?",
+): { run: Promise<unknown>; stop: () => void } {
   streamProxyMock.mockImplementation(
     scriptedStream([
       toolCallMessage("run_query", { sql, summary: "Visits." }),
@@ -184,7 +187,7 @@ function _ask(sql: string): { run: Promise<unknown>; stop: () => void } {
       messages: [
         {
           role: "user",
-          content: [{ type: "text", text: "How many visits?" }],
+          content: [{ type: "text", text: question }],
           metadata: {},
         },
       ],
@@ -246,6 +249,22 @@ describe("stopped agent turn", () => {
     expect(closeModalMock).toHaveBeenCalledWith("consent-modal");
     expect(runQueryMock).not.toHaveBeenCalled();
     expect(streamProxyMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("cancels user-message consent before starting the agent", async () => {
+    const { run, stop } = _ask(
+      "SELECT 1",
+      "Why are women in rural areas poor?",
+    );
+    await vi.waitFor(() => {
+      expect(openModalMock).toHaveBeenCalled();
+    });
+
+    stop();
+
+    await expect(run).resolves.toEqual({ content: [] });
+    expect(closeModalMock).toHaveBeenCalledWith("consent-modal");
+    expect(streamProxyMock).not.toHaveBeenCalled();
   });
 
   it("records the consent it closed as cancelled", async () => {

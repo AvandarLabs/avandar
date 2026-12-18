@@ -139,12 +139,14 @@ async function _executeRawQuery<RowObject extends UnknownRow>(
 ): Promise<Blob | QueryResult.T<RowObject>> {
   const { client, options, queryString, queryStringToUse } = input;
   const conn = options.conn ?? (await client.connect());
-  const removeAbortListener = options.signal
-    ? abortDuckDbQuery({ signal: options.signal, connection: conn })
-    : () => {
-        return undefined;
-      };
+  let removeAbortListener: (() => void) | undefined;
   try {
+    if (options.signal) {
+      removeAbortListener = abortDuckDbQuery({
+        signal: options.signal,
+        connection: conn,
+      });
+    }
     client.logger.log("Executing query", { query: queryStringToUse });
     if ((options.returnType ?? "js") === "js") {
       const arrowTable =
@@ -163,7 +165,7 @@ async function _executeRawQuery<RowObject extends UnknownRow>(
     });
     throw error;
   } finally {
-    removeAbortListener();
+    removeAbortListener?.();
     if (conn !== options.conn) {
       await client.closeConnection(conn);
     }

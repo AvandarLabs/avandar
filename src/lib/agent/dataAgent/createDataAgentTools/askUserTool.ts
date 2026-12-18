@@ -1,4 +1,5 @@
 import { ASK_USER_TOOL } from "$/agent/dataAgent/dataAgentTools";
+import { createStoppableHost } from "@/lib/agent/dataAgent/createStoppableHost/createStoppableHost";
 import type { DataAgentHost } from "@/lib/agent/dataAgent/DataAgentHost";
 import type { DataAgentRunState } from "@/lib/agent/dataAgent/DataAgentRunState";
 import type { AgentTool, AgentToolResult } from "@earendil-works/pi-agent-core";
@@ -108,8 +109,9 @@ export function createAskUserTool(
   return {
     ...ASK_USER_TOOL,
     executionMode: "sequential",
-    execute: async (_toolCallId, params) => {
-      return _executeAskUser(options, params);
+    execute: async (_toolCallId, params, signal) => {
+      const host = createStoppableHost({ host: options.host, signal });
+      return _executeAskUser({ ...options, host }, params);
     },
   };
 }

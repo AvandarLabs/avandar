@@ -24,6 +24,7 @@ export async function checkUserMessageConsent(
     workspaceId: Workspace.Id;
     isGenerationStale: () => boolean;
     messageNotSentText: string;
+    signal?: AbortSignal;
   }>,
 ): Promise<{ status: "ok" } | { status: "stop"; result: ChatModelRunResult }> {
   const { lastUserMessage, currentUser, workspaceId } = options;
@@ -43,8 +44,9 @@ export async function checkUserMessageConsent(
     context: "user_message_text",
     workspaceId,
     userId: currentUser.id,
+    signal: options.signal,
   });
-  if (options.isGenerationStale()) {
+  if (options.signal?.aborted || options.isGenerationStale()) {
     return { status: "stop", result: { content: [] } };
   }
   if (!consent.approved) {

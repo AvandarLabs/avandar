@@ -26,14 +26,28 @@ async function _runUntilStopped<Result>(
   }
 }
 
+function _wrapSqlQuery<Result>(
+  query: (sql: string, signal: AbortSignal) => Promise<Result>,
+  signal: AbortSignal,
+): (sql: string) => Promise<Result> {
+  return (sql) => {
+    return _runUntilStopped({
+      signal,
+      operation: () => {
+        return query(sql, signal);
+      },
+    });
+  };
+}
+
 /**
  * The host as one tool call uses it, so stopping the agent's run ends the
  * call at once. Any agent tool that waits on its host wraps it with the
  * signal Pi passes to `execute`, for example to run a query or ask for
- * consent. The query and the consent step also receive the signal, so the
- * host can cancel the query and close the prompt. After a stop, a pending
- * call rejects and a new one does not start. Without a signal, the host is
- * returned as it is.
+ * consent. The host receives the signal so it can cancel local queries,
+ * close consent prompts, and suppress late cards and dashboard changes.
+ * After a stop, pending calls reject and new calls do not start. Without a
+ * signal, the host is returned as it is.
  */
 export function createStoppableHost(
   options: Readonly<{
@@ -45,7 +59,7 @@ export function createStoppableHost(
   if (!signal) {
     return host;
   }
-  const { checkQuery } = host;
+  const { addDashboardBlock, checkQuery } = host;
   const runUntilStopped = <Result>(
     operation: () => Promise<Result>,
   ): Promise<Result> => {
@@ -63,17 +77,19 @@ export function createStoppableHost(
         return host.approveValuesForModel({ ...request, signal });
       });
     },
-    readColumnValues: (sql) => {
+    askUser: (request) => {
       return runUntilStopped(() => {
-        return host.readColumnValues(sql);
+        return host.askUser({ ...request, signal });
       });
     },
-    checkQuery: checkQuery
-      ? (sql) => {
+    addDashboardBlock: addDashboardBlock
+      ? (request) => {
           return runUntilStopped(() => {
-            return checkQuery(sql);
+            return addDashboardBlock({ ...request, signal });
           });
         }
       : undefined,
+    readColumnValues: _wrapSqlQuery(host.readColumnValues.bind(host), signal),
+    checkQuery: checkQuery && _wrapSqlQuery(checkQuery, signal),
   };
 }

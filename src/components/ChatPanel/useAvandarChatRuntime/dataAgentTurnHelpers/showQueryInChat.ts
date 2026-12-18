@@ -101,12 +101,17 @@ export async function showQueryInChat(
  * dashboard chart's check. Returns the result's shape, never rows.
  */
 export async function checkQueryOnDevice(
-  options: Readonly<{ workspaceId: Workspace.Id; sql: string }>,
+  options: Readonly<{
+    workspaceId: Workspace.Id;
+    sql: string;
+    signal?: AbortSignal;
+  }>,
 ): Promise<DataAgentQueryOutcome> {
   try {
     const result = await WorkspaceQuerySession.runQuery({
       rawSql: options.sql,
       workspaceId: options.workspaceId,
+      signal: options.signal,
     });
     const isEmpty = result.numRows === 0 || _isAllBlank(result.data);
     return _toQueryOutcome(result, isEmpty, undefined);
