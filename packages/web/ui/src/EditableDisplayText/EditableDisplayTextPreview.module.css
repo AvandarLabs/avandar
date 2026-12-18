@@ -8,7 +8,9 @@
       var(--ava-animation-easing-out);
 }
 
-.editableDisplayTextPreview:where(:not([data-disabled], [data-read-only])):hover {
+.editableDisplayTextPreview:where(
+    :not([data-disabled], [data-read-only])
+  ):hover {
   background-color: var(--ava-surface-sunken);
 }
 
