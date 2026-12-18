@@ -4327,7 +4327,7 @@ msgstr "Uondoe {pluginName}?"
 msgid "100% stacked"
 msgstr "100% iliyopangwa kwa safu"
 
-#: src/views/DataManagerApp/DataDictionaryView/DataDictionaryHeader/DataDictionaryNameField.tsx
+#: src/views/DataManagerApp/DataDictionaryView/DataDictionaryHeader/DataDictionaryNameField/DataDictionaryNameField.tsx
 msgid "The name could not be saved. Please try again or reach out to support."
 msgstr "Jina halikuweza kuhifadhiwa. Tafadhali jaribu tena au wasiliana na "
 "usaidizi."
@@ -12671,7 +12671,7 @@ msgstr "Decimal"
 msgid "Error"
 msgstr "Kosa"
 
-#: src/views/DataManagerApp/DataDictionaryView/DataDictionaryHeader/DataDictionaryNameField.tsx
+#: src/views/DataManagerApp/DataDictionaryView/DataDictionaryHeader/DataDictionaryNameField/DataDictionaryNameField.tsx
 msgid "dictionary name"
 msgstr "jina la kamusi"
 
@@ -15919,7 +15919,7 @@ msgstr "Chagua moja kutoka kwenye orodha ili ukague safu zake, uhakiki safu "
 msgid "Choose the date column for this field"
 msgstr "Chagua safu ya tarehe kwa sehemu hii"
 
-#: src/views/DataManagerApp/DataDictionaryView/DataDictionaryHeader/DataDictionaryNameField.tsx
+#: src/views/DataManagerApp/DataDictionaryView/DataDictionaryHeader/DataDictionaryNameField/DataDictionaryNameField.tsx
 msgid "Untitled dictionary"
 msgstr "Kamusi isiyo na kichwa"
 

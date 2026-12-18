@@ -4381,7 +4381,7 @@ msgstr "Désinstaller {pluginName} ?"
 msgid "100% stacked"
 msgstr "Empilé à 100 %"
 
-#: src/views/DataManagerApp/DataDictionaryView/DataDictionaryHeader/DataDictionaryNameField.tsx
+#: src/views/DataManagerApp/DataDictionaryView/DataDictionaryHeader/DataDictionaryNameField/DataDictionaryNameField.tsx
 msgid "The name could not be saved. Please try again or reach out to support."
 msgstr "Le nom n’a pas pu être enregistré. Veuillez réessayer ou contacter "
 "l’assistance."
@@ -12834,7 +12834,7 @@ msgstr "Décimal"
 msgid "Error"
 msgstr "Erreur"
 
-#: src/views/DataManagerApp/DataDictionaryView/DataDictionaryHeader/DataDictionaryNameField.tsx
+#: src/views/DataManagerApp/DataDictionaryView/DataDictionaryHeader/DataDictionaryNameField/DataDictionaryNameField.tsx
 msgid "dictionary name"
 msgstr "nom du dictionnaire"
 
@@ -16128,7 +16128,7 @@ msgstr "Sélectionnez un élément dans la liste pour examiner ses colonnes, "
 msgid "Choose the date column for this field"
 msgstr "Choisissez la colonne de date pour ce champ"
 
-#: src/views/DataManagerApp/DataDictionaryView/DataDictionaryHeader/DataDictionaryNameField.tsx
+#: src/views/DataManagerApp/DataDictionaryView/DataDictionaryHeader/DataDictionaryNameField/DataDictionaryNameField.tsx
 msgid "Untitled dictionary"
 msgstr "Dictionnaire sans titre"
 
