@@ -29,10 +29,13 @@ type NearestBuffer = {
   labelColumn: QueryColumn.T | undefined;
 };
 
-function _getListLayer(
-  config: AvaMapConfig.T,
-  layerId: MapLayer.Id,
-): MapLayer.T {
+function _getListLayer({
+  config,
+  layerId,
+}: {
+  config: AvaMapConfig.T;
+  layerId: MapLayer.Id;
+}): MapLayer.T {
   const layer = config.layers.find(propEq("id", layerId));
   if (!layer) {
     throw new Error("The feature list layer is missing");
@@ -45,10 +48,13 @@ function _getListLayer(
   return layer;
 }
 
-function _getNearestBuffer(
-  config: AvaMapConfig.T,
-  layer: MapLayer.T,
-): NearestBuffer | undefined {
+function _getNearestBuffer({
+  config,
+  layer,
+}: {
+  config: AvaMapConfig.T;
+  layer: MapLayer.T;
+}): NearestBuffer | undefined {
   const filterLayer = layer.spatialFilter
     ? config.layers.find(propEq("id", layer.spatialFilter.layerId))
     : undefined;
@@ -193,9 +199,12 @@ function _makeListRow(
 export async function fetchMapLayerFeatureList(
   options: FetchMapLayerFeatureListOptions,
 ): Promise<MapLayerFeatureList> {
-  const layer = _getListLayer(options.config, options.layerId);
+  const layer = _getListLayer({
+    config: options.config,
+    layerId: options.layerId,
+  });
   const queryColumns = getFeatureListQueryColumns(layer, options.columnIds);
-  const nearest = _getNearestBuffer(options.config, layer);
+  const nearest = _getNearestBuffer({ config: options.config, layer });
   const queryResult = await WorkspaceQuerySession.runQuery({
     rawSql: _compileListSql({
       listOptions: options,

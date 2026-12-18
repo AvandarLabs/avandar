@@ -53,13 +53,17 @@ type CommentCardState = {
   authorLabelId: string;
 };
 
-function _getCommentAuthorMeta(options: {
+type GetCommentAuthorMetaOptions = {
   comment: Comment.T;
   currentUserId: User.Id | undefined;
   getMemberName: (userId: string) => string | undefined;
   isLoadingMembers: boolean;
   formerMemberLabel: string;
-}): CommentAuthorMeta {
+};
+
+function _getCommentAuthorMeta(
+  options: GetCommentAuthorMetaOptions,
+): CommentAuthorMeta {
   const {
     comment,
     currentUserId,

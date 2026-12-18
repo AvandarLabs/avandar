@@ -126,10 +126,13 @@ export function makeTestSqlLayout(
   };
 }
 
-async function _runSqlStatements(
-  connection: { run: (sql: string) => Promise<unknown> },
-  statements: readonly string[],
-): Promise<void> {
+async function _runSqlStatements({
+  connection,
+  statements,
+}: {
+  connection: { run: (sql: string) => Promise<unknown> };
+  statements: readonly string[];
+}): Promise<void> {
   for (const statement of statements) {
     await connection.run(statement);
   }
@@ -141,7 +144,7 @@ export async function readExecutedRows(
   sql: string,
 ): Promise<Array<Record<string, unknown>>> {
   return await withDuckDb(async (connection) => {
-    await _runSqlStatements(connection, setupSql);
+    await _runSqlStatements({ connection, statements: setupSql });
     const reader = await connection.runAndReadAll(sql);
     return reader.getRowObjectsJson() as Array<Record<string, unknown>>;
   });
@@ -153,7 +156,7 @@ export async function readCombinedOnDuckDb(sql: string): Promise<{
   types: Record<string, string>;
 }> {
   return await withDuckDb(async (connection) => {
-    await _runSqlStatements(connection, TABLES_SQL);
+    await _runSqlStatements({ connection, statements: TABLES_SQL });
     await connection.run(`CREATE VIEW combined AS ${sql}`);
     const rows = await connection.runAndReadAll(
       `SELECT * FROM combined ORDER BY case_id`,

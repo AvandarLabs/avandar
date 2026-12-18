@@ -71,11 +71,15 @@ const DEFAULT_DEPENDENCIES: CatalogListingPreviewDependencies = {
   },
 };
 
-function _sniffCsvFile(
-  dependencies: CatalogListingPreviewDependencies,
-  csvFile: Blob | string | Uint8Array<ArrayBuffer>,
-  maxPreviewRows: number,
-): Promise<SniffedPreview> {
+function _sniffCsvFile({
+  dependencies,
+  csvFile,
+  maxPreviewRows,
+}: {
+  dependencies: CatalogListingPreviewDependencies;
+  csvFile: Blob | string | Uint8Array<ArrayBuffer>;
+  maxPreviewRows: number;
+}): Promise<SniffedPreview> {
   return dependencies.sniffCsv({
     file: new File([csvFile], "catalog-preview.csv", { type: "text/csv" }),
     maxPreviewRows,
@@ -150,7 +154,11 @@ async function _readApiResourcePreview(options: {
   ) {
     const csvText = await dependencies.fetchCsvSample(listing.id);
     return _toPreview(
-      await _sniffCsvFile(dependencies, csvText, maxPreviewRows),
+      await _sniffCsvFile({
+        dependencies,
+        csvFile: csvText,
+        maxPreviewRows,
+      }),
     );
   }
   if (listing.parquetCacheFolderPath === undefined) {

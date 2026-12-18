@@ -85,7 +85,9 @@ describe("PostgresConnectorImportView - accordion disclosure", () => {
     );
     expect(await screen.findByLabelText(/^host$/i)).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: /^cancel$/i }));
+    fireEvent.click(
+      screen.getByRole("button", { name: /^cancel$/i, hidden: true }),
+    );
 
     await waitFor(() => {
       expect(screen.queryByLabelText(/^host$/i)).not.toBeInTheDocument();
@@ -135,7 +137,9 @@ describe("PostgresConnectorImportView - accordion disclosure", () => {
     });
     expect(await screen.findByLabelText(/^host$/i)).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: /^cancel$/i }));
+    fireEvent.click(
+      screen.getByRole("button", { name: /^cancel$/i, hidden: true }),
+    );
 
     await waitFor(() => {
       expect(screen.queryByLabelText(/^host$/i)).not.toBeInTheDocument();
@@ -161,7 +165,7 @@ describe("PostgresConnectorImportView - accordion disclosure", () => {
       target: { value: "db.example.org" },
     });
     await act(async () => {
-      screen.getByRole("button", { name: /^connect$/i }).click();
+      screen.getByRole("button", { name: /^connect$/i, hidden: true }).click();
     });
     expect(
       await screen.findByText(/username or password was not accepted/i),
@@ -198,13 +202,15 @@ describe("PostgresConnectorImportView - accordion disclosure", () => {
       target: { value: "db.example.org" },
     });
     await act(async () => {
-      screen.getByRole("button", { name: /^connect$/i }).click();
+      screen.getByRole("button", { name: /^connect$/i, hidden: true }).click();
     });
     expect(
       await screen.findByText(/username or password was not accepted/i),
     ).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: /^cancel$/i }));
+    fireEvent.click(
+      screen.getByRole("button", { name: /^cancel$/i, hidden: true }),
+    );
     await waitFor(() => {
       expect(screen.queryByLabelText(/^host$/i)).not.toBeInTheDocument();
     });

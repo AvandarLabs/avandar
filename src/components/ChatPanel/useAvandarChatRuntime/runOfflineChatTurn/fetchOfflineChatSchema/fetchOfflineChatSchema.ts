@@ -23,9 +23,12 @@ const EMPTY_SCHEMA: OfflineChatSchema = {
 };
 
 function _mapDatasets(
-  rows: readonly Dataset.WithColumns[],
-  codesByColumnId: ReadonlyMap<string, ColumnCodes.T>,
+  options: Readonly<{
+    rows: readonly Dataset.WithColumns[];
+    codesByColumnId: ReadonlyMap<string, ColumnCodes.T>;
+  }>,
 ): Pick<OfflineChatSchema, "datasets" | "columns"> {
+  const { rows, codesByColumnId } = options;
   const datasets = rows.map((row) => {
     return { id: row.id, name: row.name };
   });
@@ -96,42 +99,42 @@ async function _fetchConceptDetails(workspaceId: Workspace.Id): Promise<{
  * caches to sessionStorage; when offline uses the cache only.
  */
 export async function fetchOfflineChatSchema(
-  args: Readonly<{
+  options: Readonly<{
     workspace: Workspace.T;
     openDatasetId?: string;
     navigatorOnLine: boolean;
   }>,
 ): Promise<OfflineChatSchema> {
-  const cached = OfflineChatSchemaCache.read(args.workspace.id);
+  const cached = OfflineChatSchemaCache.read(options.workspace.id);
 
-  if (args.navigatorOnLine) {
+  if (options.navigatorOnLine) {
     try {
       const [datasetRows, concepts, codesByColumnId] = await Promise.all([
         DatasetClient.getAllDatasetsWithColumns(
-          where("workspace_id", "eq", args.workspace.id),
+          where("workspace_id", "eq", options.workspace.id),
         ),
-        ConceptClient.getAll(where("workspace_id", "eq", args.workspace.id)),
-        loadColumnCodes(args.workspace.id),
+        ConceptClient.getAll(where("workspace_id", "eq", options.workspace.id)),
+        loadColumnCodes(options.workspace.id),
       ]);
       const conceptDetails =
         concepts.length === 0
           ? { attributes: [], statuses: [] }
-          : await _fetchConceptDetails(args.workspace.id);
+          : await _fetchConceptDetails(options.workspace.id);
       const schema: OfflineChatSchema = {
-        ..._mapDatasets(datasetRows, codesByColumnId),
+        ..._mapDatasets({ rows: datasetRows, codesByColumnId }),
         ..._mapConcepts({ concepts, ...conceptDetails }),
       };
-      OfflineChatSchemaCache.write(args.workspace.id, schema);
-      return truncateSchemaForOffline(schema, args.openDatasetId);
+      OfflineChatSchemaCache.write(options.workspace.id, schema);
+      return truncateSchemaForOffline(schema, options.openDatasetId);
     } catch {
       if (cached) {
-        return truncateSchemaForOffline(cached, args.openDatasetId);
+        return truncateSchemaForOffline(cached, options.openDatasetId);
       }
     }
   }
 
   if (cached) {
-    return truncateSchemaForOffline(cached, args.openDatasetId);
+    return truncateSchemaForOffline(cached, options.openDatasetId);
   }
 
   return EMPTY_SCHEMA;

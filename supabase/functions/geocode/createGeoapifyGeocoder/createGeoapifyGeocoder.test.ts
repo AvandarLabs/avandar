@@ -4,10 +4,10 @@ import type { AvaHTTPError } from "@sbfn/_shared/AvaHTTPError.ts";
 
 const ADDRESS = "350 W 46th St, New York";
 
-function _respondWith(body: unknown, status = 200): typeof fetch {
+function _respondWith(body: unknown): typeof fetch {
   return vi.fn(async () => {
-    return new Response(JSON.stringify(body), { status });
-  }) as unknown as typeof fetch;
+    return new Response(JSON.stringify(body), { status: 200 });
+  });
 }
 
 function _requestedUrl(fetchFn: typeof fetch): URL {
@@ -81,7 +81,11 @@ describe("createGeoapifyGeocoder", () => {
   it("fails with a message that never repeats the searched address", async () => {
     const geocoder = createGeoapifyGeocoder({
       apiKey: "k",
-      fetchFn: _respondWith({ error: "Unauthorized" }, 401),
+      fetchFn: vi.fn(async () => {
+        return new Response(JSON.stringify({ error: "Unauthorized" }), {
+          status: 401,
+        });
+      }),
     });
     const error = await geocoder
       .search({ text: ADDRESS, biasBox: undefined })
@@ -118,7 +122,7 @@ describe("createGeoapifyGeocoder", () => {
   it("maps a timeout to a fixed gateway timeout error", async () => {
     const fetchFn = vi.fn(async () => {
       throw new DOMException("signal timed out", "TimeoutError");
-    }) as unknown as typeof fetch;
+    });
     const geocoder = createGeoapifyGeocoder({ apiKey: "secret-key", fetchFn });
     const error = (await geocoder
       .search({ text: ADDRESS, biasBox: undefined })
@@ -132,7 +136,7 @@ describe("createGeoapifyGeocoder", () => {
   it("hides the key and address when the request fails", async () => {
     const fetchFn = vi.fn(async (url: unknown) => {
       throw new TypeError(`fetch failed for ${String(url)}`);
-    }) as unknown as typeof fetch;
+    });
     const geocoder = createGeoapifyGeocoder({ apiKey: "secret-key", fetchFn });
     const error = (await geocoder
       .search({ text: ADDRESS, biasBox: undefined })
@@ -151,7 +155,7 @@ describe("createGeoapifyGeocoder", () => {
   it("treats a non-JSON 200 body as an unexpected response", async () => {
     const fetchFn = vi.fn(async () => {
       return new Response("<html>oops</html>", { status: 200 });
-    }) as unknown as typeof fetch;
+    });
     const geocoder = createGeoapifyGeocoder({ apiKey: "k", fetchFn });
     await expect(
       geocoder.search({ text: ADDRESS, biasBox: undefined }),

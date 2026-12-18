@@ -39,17 +39,23 @@ export type IndividualUpsertRow = {
 export function makeBulkInsertRowsFromUpsertRows(
   rows: readonly IndividualUpsertRow[],
 ): ReadonlyArray<Individual.T<"DBInsert">> {
+  /* oxlint-disable-next-line avandar/no-double-assertion --
+     The generated `individuals` insert type requires `status_id`, which sync
+     omits on purpose, so TS cannot prove these rows are `DBInsert` rows. */
   return rows as unknown as ReadonlyArray<Individual.T<"DBInsert">>;
 }
 
-/** Builds an `IndividualUpsertRow` for the given identity and sync fields. */
-function _buildUpsertRow(options: {
+/** The identity and sync fields of one individual upsert row. */
+type BuildUpsertRowOptions = {
   workspaceId: Workspace.Id;
   conceptId: Concept.Id;
   externalId: string;
   name: string;
   missingFromSourceAt: string | null;
-}): IndividualUpsertRow {
+};
+
+/** Builds an `IndividualUpsertRow` for the given identity and sync fields. */
+function _buildUpsertRow(options: BuildUpsertRowOptions): IndividualUpsertRow {
   const { workspaceId, conceptId, externalId, name, missingFromSourceAt } =
     options;
   return {
@@ -108,6 +114,15 @@ export function diffStagedIndividualsPage(options: {
   return { rowsToWrite, matchedExternalIds };
 }
 
+/** The inputs for the final sweep that flags individuals gone from source. */
+type GetNewlyStaleIndividualsOptions = {
+  existingByExternalId: ReadonlyMap<string, ExistingIndividual>;
+  externalIdsSeenInSync: ReadonlySet<string>;
+  workspaceId: Workspace.Id;
+  conceptId: Concept.Id;
+  nowIso: string;
+};
+
 /**
  * Builds the final-sweep rows for individuals whose `external_id` was not
  * seen in any staged page of the current sync and are not already flagged.
@@ -116,13 +131,9 @@ export function diffStagedIndividualsPage(options: {
  * across the whole sync run (accumulated by the caller across all calls to
  * `diffStagedIndividualsPage`), not just the ids matched on one page.
  */
-export function getNewlyStaleIndividuals(options: {
-  existingByExternalId: ReadonlyMap<string, ExistingIndividual>;
-  externalIdsSeenInSync: ReadonlySet<string>;
-  workspaceId: Workspace.Id;
-  conceptId: Concept.Id;
-  nowIso: string;
-}): IndividualUpsertRow[] {
+export function getNewlyStaleIndividuals(
+  options: GetNewlyStaleIndividualsOptions,
+): IndividualUpsertRow[] {
   const {
     existingByExternalId,
     externalIdsSeenInSync,

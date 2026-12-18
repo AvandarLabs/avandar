@@ -1,7 +1,7 @@
 import { transformProps } from "@puckeditor/core";
 import type {
   V3_AvaPageData,
-  V3_AvaPageRootProps,
+  V3_PBlockPropsRegistry,
   V4_AvaPageData,
   V4_AvaPageRootProps,
   V4_PBlockPropsRegistry,
@@ -25,69 +25,63 @@ const SCHEMA_VERSION = 4;
  *
  * The downgrade path strips both fields so a v3 reader doesn't choke.
  *
- * Like V3's migration, both sides of `transformProps` use the V4 registry
- * type (Puck's `transformProps` is invariant on the registry argument);
- * the runtime function works fine because it reads fields that exist on
- * the inbound V3 data and writes V4-shaped output.
+ * Puck's `transformProps` takes one registry for both the props a transform
+ * receives and the props it returns. Each transform is therefore typed with
+ * the registry of the side it reads (upgrade reads V3 DataViz props and
+ * returns V4; downgrade reads V4 and returns V3-compatible props).
  */
 export const AvaPageDataMigrationV4 = {
   downgradedVersion: 3,
   upgradedVersion: SCHEMA_VERSION,
 
   upgrade: (prevData: V3_AvaPageData): V4_AvaPageData => {
-    return transformProps<
-      V4_PBlockPropsRegistry,
-      V3_AvaPageRootProps,
-      V4_PBlockPropsRegistry,
-      V4_AvaPageRootProps
-    >(prevData as unknown as V4_AvaPageData, {
-      root: (props) => {
-        return {
-          ...props,
-          schemaVersion: SCHEMA_VERSION,
-        };
+    return transformProps<V4_PBlockPropsRegistry, V4_AvaPageRootProps>(
+      prevData,
+      {
+        root: (props) => {
+          return {
+            ...props,
+            schemaVersion: SCHEMA_VERSION,
+          };
+        },
+        DataViz: (props: V3_PBlockPropsRegistry["DataViz"]) => {
+          return {
+            nlQuery: props.nlQuery,
+            vizType: props.vizType,
+            vizConfig: props.vizConfig,
+            globalFilterSubscription: {
+              mode: "all" as const,
+              subscribedFilterIds: [],
+            },
+            localFilters: [],
+          };
+        },
       },
-      DataViz: ((props: {
-        nlQuery: unknown;
-        vizType: unknown;
-        vizConfig: unknown;
-      }) => {
-        return {
-          nlQuery: props.nlQuery,
-          vizType: props.vizType,
-          vizConfig: props.vizConfig,
-          globalFilterSubscription: {
-            mode: "all" as const,
-            subscribedFilterIds: [],
-          },
-          localFilters: [],
-        };
-      }) as unknown as (
-        props: V4_PBlockPropsRegistry["DataViz"],
-      ) => V4_PBlockPropsRegistry["DataViz"],
-    });
+    ) as V4_AvaPageData;
   },
 
   downgrade: (currData: V4_AvaPageData): V3_AvaPageData => {
-    return transformProps<
+    // The root schemaVersion is set outside the transform: a V4 root
+    // transform must return schemaVersion 4, so it cannot emit 3.
+    const transformed = transformProps<
       V4_PBlockPropsRegistry,
-      V4_AvaPageRootProps,
-      V4_PBlockPropsRegistry,
-      V3_AvaPageRootProps
+      V4_AvaPageRootProps
     >(currData, {
-      root: (props) => {
-        return { ...props, schemaVersion: 3 };
-      },
-      DataViz: ((props: V4_PBlockPropsRegistry["DataViz"]) => {
+      DataViz: (props: V4_PBlockPropsRegistry["DataViz"]) => {
         const {
           globalFilterSubscription: _gfs,
           localFilters: _lf,
           ...rest
         } = props;
-        return rest;
-      }) as unknown as (
-        props: V4_PBlockPropsRegistry["DataViz"],
-      ) => V4_PBlockPropsRegistry["DataViz"],
-    }) as unknown as V3_AvaPageData;
+        return rest as V4_PBlockPropsRegistry["DataViz"];
+      },
+    });
+    return {
+      ...transformed,
+      root: {
+        ...transformed.root,
+        props: { ...transformed.root.props, schemaVersion: 3 },
+      },
+    } as V3_AvaPageData;
   },
 } satisfies AvaPageDataMigration<V3_AvaPageData, V4_AvaPageData>;

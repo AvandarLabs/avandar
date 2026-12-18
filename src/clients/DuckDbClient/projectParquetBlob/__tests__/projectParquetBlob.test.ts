@@ -1,6 +1,7 @@
 /** Pins projection SQL: selected columns, no DISTINCT, parquet return. */
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { TRUSTED_INTERNAL_SQL } from "@/clients/DuckDbClient/duckDbClientOperations";
 import type { DatasetDuckDbLease } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
 import type { DuckDbClientOperations } from "@/clients/DuckDbClient/duckDbClientOperations";
@@ -33,9 +34,9 @@ function _client(): Pick<DuckDbClientOperations, "getDb" | "runRawQuery"> {
   };
 }
 
-const LEASE = {
+const LEASE = createPartialDoubleForTest<DatasetDuckDbLease>({
   datasetIds: new Set<string>(),
-} as unknown as DatasetDuckDbLease;
+});
 
 /** Answers the schema read with `fileColumns` and the COPY with a blob. */
 function _mockFileColumns(fileColumns: readonly string[]): void {

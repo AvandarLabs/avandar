@@ -11,10 +11,16 @@ function _makeDataset(): DatasetModel["Read"] {
     __type: "Dataset",
     id: datasetId,
     name: "users",
-  } as unknown as DatasetModel["Read"];
+  } as DatasetModel["Read"];
 }
 
-function _column(name: string, dataType = "varchar"): DatasetColumnRead {
+function _column({
+  name,
+  dataType = "varchar",
+}: {
+  name: string;
+  dataType?: string;
+}): DatasetColumnRead {
   return {
     __type: "DatasetColumn",
     id: `col_${name}`,
@@ -22,17 +28,17 @@ function _column(name: string, dataType = "varchar"): DatasetColumnRead {
     originalName: name,
     dataType,
     columnIdx: 0,
-  } as unknown as DatasetColumnRead;
+  } as DatasetColumnRead;
 }
 
 const datasets = [
   {
     dataset: _makeDataset(),
     columns: [
-      _column("name"),
-      _column("age", "integer"),
-      _column("status"),
-      _column("created_at", "timestamp"),
+      _column({ name: "name" }),
+      _column({ name: "age", dataType: "integer" }),
+      _column({ name: "status" }),
+      _column({ name: "created_at", dataType: "timestamp" }),
     ],
   },
 ];

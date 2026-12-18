@@ -94,15 +94,8 @@ function _isNumericValue(value: string): boolean {
   return NUMERIC.test(normalizeCellValue(value));
 }
 
-/**
- * Builds one observation row.
- *
- * Both paths below go through here so that the column order can only be
- * written once. Two hand-maintained fourteen-element arrays would drift, and
- * a silently transposed pair of columns is not a failure any test would
- * obviously catch.
- */
-function _observation(params: {
+/** The fields of one observation row, in the order the row is written. */
+type ObservationOptions = {
   subject: string;
   metric: string;
   value: string;
@@ -113,7 +106,17 @@ function _observation(params: {
   extractedBy: ExtractedTable["extractedBy"];
   sourceText: string;
   doc: DocumentMetadata;
-}): string[] {
+};
+
+/**
+ * Builds one observation row.
+ *
+ * Both paths below go through here so that the column order can only be
+ * written once. Two hand-maintained fourteen-element arrays would drift, and
+ * a silently transposed pair of columns is not a failure any test would
+ * obviously catch.
+ */
+function _observation(params: ObservationOptions): string[] {
   return [
     params.subject,
     params.metric,
@@ -193,7 +196,7 @@ function _resolveObservationColumns(
   };
 }
 
-function _appendProseMeasurements(params: {
+type AppendProseMeasurementsOptions = {
   row: readonly string[];
   subject: string;
   subjectIndex: number;
@@ -202,7 +205,11 @@ function _appendProseMeasurements(params: {
     "subject" | "metric" | "value" | "unit" | "sourceText"
   >;
   rows: string[][];
-}): void {
+};
+
+function _appendProseMeasurements(
+  params: AppendProseMeasurementsOptions,
+): void {
   const { row, subject, subjectIndex, common, rows } = params;
   // The row's "value" is prose, so mine measurements across every non-subject
   // column instead of pouring prose into a numeric column.

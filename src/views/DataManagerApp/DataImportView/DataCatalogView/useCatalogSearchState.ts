@@ -18,11 +18,6 @@ import type {
 } from "@/views/DataManagerApp/DataImportView/DataCatalogView/catalogListingFilters/catalogListingFilters";
 import type { Dispatch, SetStateAction } from "react";
 
-type UseCatalogSearchStateInput = {
-  search: string;
-  onCatalogEmptyChange?: (isCatalogEmpty: boolean) => void;
-};
-
 /** Search, filter, facet, and sort state for DataCatalogView. */
 export type CatalogSearchState = {
   filters: CatalogListingFilters;
@@ -42,18 +37,20 @@ export type CatalogSearchState = {
   activeFilters: ReturnType<typeof useActiveCatalogFilters>;
 };
 
-function useCatalogFacetsAndKeywords(options: {
-  debouncedSearch: string;
-  filters: CatalogListingFilters;
-  onCatalogEmptyChange?: (isCatalogEmpty: boolean) => void;
-}): {
+type UseCatalogFacetsAndKeywordsResult = {
   facets: CatalogFacets | undefined;
   isCountLoading: boolean;
   isCatalogEmpty: boolean;
   keywordOptions: readonly CatalogFacetOption[];
   isKeywordCountLoading: boolean;
   onKeywordSearchChange: (keywordSearch: string) => void;
-} {
+};
+
+function useCatalogFacetsAndKeywords(options: {
+  debouncedSearch: string;
+  filters: CatalogListingFilters;
+  onCatalogEmptyChange?: (isCatalogEmpty: boolean) => void;
+}): UseCatalogFacetsAndKeywordsResult {
   const { debouncedSearch, filters, onCatalogEmptyChange } = options;
   const { facets, isCountLoading } = useDataCatalogFacets({
     query: debouncedSearch,
@@ -76,7 +73,10 @@ function useCatalogFacetsAndKeywords(options: {
 export function useCatalogSearchState({
   search,
   onCatalogEmptyChange,
-}: UseCatalogSearchStateInput): CatalogSearchState {
+}: {
+  search: string;
+  onCatalogEmptyChange?: (isCatalogEmpty: boolean) => void;
+}): CatalogSearchState {
   const [filters, setFilters] = useState<CatalogListingFilters>(
     EMPTY_CATALOG_LISTING_FILTERS,
   );

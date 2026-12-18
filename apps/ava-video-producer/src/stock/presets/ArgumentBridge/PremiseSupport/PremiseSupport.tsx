@@ -6,20 +6,18 @@ import { SupportPost } from "./SupportPost";
 import type { Props } from "./PremiseSupportShared.types";
 import type { ReactNode } from "react";
 
-type GetPremiseJoiningPathOptions = {
-  joining: Readonly<Props>["joining"];
-  center: Readonly<Props>["center"];
-  x: Readonly<Props>["x"];
-  slotWidth: Readonly<Props>["slotWidth"];
-};
-
 /** Samples the premise joining path for the current authored frame. */
 function _getPremiseJoiningPath({
   joining,
   center,
   x,
   slotWidth,
-}: Readonly<GetPremiseJoiningPathOptions>): { kind: "path"; d: string } {
+}: Readonly<{
+  joining: Readonly<Props>["joining"];
+  center: Readonly<Props>["center"];
+  x: Readonly<Props>["x"];
+  slotWidth: Readonly<Props>["slotWidth"];
+}>): { kind: "path"; d: string } {
   return {
     kind: "path",
     d: `M${center} 410 V390 M${center} 390 H${Motion.mix({

@@ -19,10 +19,13 @@ export type ServerApiHandlerOptions = {
   fetchImpl?: typeof fetch;
 };
 
-function _interpolateRoute(
-  route: string,
-  pathParams: Record<string, string | number> | undefined,
-): string {
+function _interpolateRoute({
+  route,
+  pathParams,
+}: {
+  route: string;
+  pathParams: Record<string, string | number> | undefined;
+}): string {
   if (pathParams === undefined) {
     if (route.includes(":")) {
       throw new Error(
@@ -136,7 +139,10 @@ async function _invokeEdgeFunctionRequest(
 ): Promise<{ data: unknown; status: number }> {
   const { context, request } = options;
   const { fetchImpl } = context;
-  const interpolated = _interpolateRoute(request.route, request.pathParams);
+  const interpolated = _interpolateRoute({
+    route: request.route,
+    pathParams: request.pathParams,
+  });
   const query = _buildQueryString(request.queryParams);
   const url = `${context.supabaseUrl}/functions/v1/${interpolated}${query}`;
   const hasBody =

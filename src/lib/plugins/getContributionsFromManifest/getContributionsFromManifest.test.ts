@@ -7,7 +7,7 @@ function _makeManifest(
 ): PluginManifest {
   return {
     contributes: { commands: [], menus: {}, vizTypes: [], ...contributes },
-  } as unknown as PluginManifest;
+  } as PluginManifest;
 }
 
 const REGRESSION_COMMAND = {
@@ -82,7 +82,7 @@ describe("getContributionsFromManifest", () => {
       vizTypes: [
         { id: "epicurve", title: "%viz.epicurve.title%" },
         { id: "rate-plot", title: "%viz.ratePlot.title%" },
-      ] as unknown as PluginManifest["contributes"]["vizTypes"],
+      ] as PluginManifest["contributes"]["vizTypes"],
     });
 
     expect(getContributionsFromManifest(manifest).chartTypes).toEqual([

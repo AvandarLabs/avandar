@@ -32,7 +32,7 @@ describe("manualQueryLimit", () => {
         id: "dataset_123",
         name: "Dataset",
       },
-    } as unknown as PartialStructuredQuery;
+    } as PartialStructuredQuery;
 
     expect(shouldDefaultManualQueryLimit(query)).toBe(false);
     expect(getManualQueryLimitValue(query)).toBeUndefined();

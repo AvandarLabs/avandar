@@ -1,8 +1,5 @@
 import { SegmentedControl as MantineSegmentedControl } from "@mantine/core";
-import type {
-  SegmentedControlItem as MantineSegmentedControlItem,
-  SegmentedControlProps as MantineSegmentedControlProps,
-} from "@mantine/core";
+import type { SegmentedControlProps as MantineSegmentedControlProps } from "@mantine/core";
 
 /** Public type for segmented control item. */
 export type SegmentedControlItem<T extends NonNullable<string>> = {
@@ -37,8 +34,8 @@ export function SegmentedControl<T extends NonNullable<string>>(
   return (
     <MantineSegmentedControl
       {...(restOfProps as Omit<MantineSegmentedControlProps, "data">)}
-      // Handle `data` separately to coerce the type
-      data={data as unknown as Array<string | MantineSegmentedControlItem>}
+      // Mantine expects a mutable array, so copy the readonly `data` list
+      data={[...data]}
     />
   );
 }

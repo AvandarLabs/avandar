@@ -17,8 +17,6 @@ const BASE_SQL = `SELECT "borough", "cases" FROM "nyc"`;
 const WRAPPED_SQL = `WITH ava_source AS (SELECT 1) SELECT * FROM ava_source`;
 const COLUMN_NAMES = ["double_cases"];
 
-type HookProps = { executedSql: string | undefined };
-
 function _wrapper({ children }: { children: ReactNode }): ReactNode {
   return (
     <TestProviders>
@@ -35,7 +33,7 @@ function _wrapper({ children }: { children: ReactNode }): ReactNode {
  */
 function _renderBridgeHook(executedSql: string | undefined) {
   return renderHook(
-    (props: HookProps) => {
+    (props: { executedSql: string | undefined }) => {
       return {
         getBridge: useDataExplorerPluginBridge(props),
         state: DataExplorerStateManager.useState(),

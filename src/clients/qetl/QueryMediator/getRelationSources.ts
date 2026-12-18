@@ -35,10 +35,13 @@ type SourceRecordReaderOptions = {
  * Whether the view loaded for a dataset was built with the projection the
  * query needs.
  */
-function _isProjectionCurrent(
-  datasetId: Dataset.Id,
-  projectionKeyByDatasetId: Readonly<Record<string, string>> | undefined,
-): boolean {
+function _isProjectionCurrent({
+  datasetId,
+  projectionKeyByDatasetId,
+}: {
+  datasetId: Dataset.Id;
+  projectionKeyByDatasetId: Readonly<Record<string, string>> | undefined;
+}): boolean {
   const projectionKey = projectionKeyByDatasetId?.[datasetId];
   return (
     projectionKey === undefined ||
@@ -74,7 +77,7 @@ export async function probeRelationCache(
     if (
       !inMemoryRelationIdSet.has(datasetId) ||
       QueryableRelationColumns.isStale({ datasetId, now: freshnessNow }) ||
-      !_isProjectionCurrent(datasetId, projectionKeyByDatasetId)
+      !_isProjectionCurrent({ datasetId, projectionKeyByDatasetId })
     ) {
       return true;
     }

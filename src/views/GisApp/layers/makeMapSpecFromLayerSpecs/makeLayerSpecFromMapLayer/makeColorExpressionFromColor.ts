@@ -16,6 +16,10 @@ export function makeColorExpressionFromColor(
           return categoryColor;
         });
   const noDataColor = color.noData.color;
+  /* oxlint-disable-next-line avandar/no-double-assertion --
+     MapLibre cannot type a dynamically spread match tuple as an expression,
+     so TypeScript cannot prove the spread list is a valid
+     ExpressionSpecification. */
   const classMatch = [
     "match",
     ["get", MapLayerSpatialFeatureProperties.classIndex],
@@ -23,7 +27,6 @@ export function makeColorExpressionFromColor(
       return [index, classColor];
     }),
     color.type === "categorical" ? color.other.color : noDataColor,
-    // MapLibre cannot type a dynamically spread match tuple as an expression.
   ] as unknown as ExpressionSpecification;
   return [
     "case",

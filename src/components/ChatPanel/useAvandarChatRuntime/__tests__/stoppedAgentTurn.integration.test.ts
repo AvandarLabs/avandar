@@ -16,6 +16,7 @@ import {
   it,
   vi,
 } from "vitest";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { createChatModelAdapter } from "@/components/ChatPanel/useAvandarChatRuntime/createChatModelAdapter/createChatModelAdapter";
 import {
   scriptedStream,
@@ -147,32 +148,36 @@ function _createAdapter(): ChatModelAdapter {
   const ref = <T>(current: T) => {
     return { current };
   };
-  // Stub refs and dispatches only partly match, so this needs as unknown as.
-  return createChatModelAdapter({
-    chatGenerationRef: ref(0),
-    lastTurnRef: ref(undefined),
-    pageContextRef: ref(Model.make("ChatPageContext", { app: "other" })),
-    userRef: ref({ id: "user-1" }),
-    workspaceIdRef: ref(workspaceId),
-    workspaceRef: ref({ id: workspaceId, slug: "acme" }),
-    pathnameRef: ref("/acme/settings"),
-    dashboardEditorStateRef: ref({}),
-    parseSqlRef: ref(vi.fn()),
-    copyRef: ref({ agentUnavailable: "Could not answer." }),
-    dataExplorerDispatch: {},
-    dashboardEditorDispatch: {},
-    chatPanelDispatch: { setPendingClarification: vi.fn() },
-    contextTrayRef: ref([]),
-    sessionKindRef: ref("data"),
-    activeSessionIdRef: ref(undefined),
-  } as unknown as CreateChatModelAdapterOptions);
+  return createChatModelAdapter(
+    createPartialDoubleForTest<CreateChatModelAdapterOptions>({
+      chatGenerationRef: ref(0),
+      lastTurnRef: ref(undefined),
+      pageContextRef: ref(Model.make("ChatPageContext", { app: "other" })),
+      userRef: ref({ id: "user-1" }),
+      workspaceIdRef: ref(workspaceId),
+      workspaceRef: ref({ id: workspaceId, slug: "acme" }),
+      pathnameRef: ref("/acme/settings"),
+      dashboardEditorStateRef: ref({}),
+      parseSqlRef: ref(vi.fn()),
+      copyRef: ref({ agentUnavailable: "Could not answer." }),
+      dataExplorerDispatch: {},
+      dashboardEditorDispatch: {},
+      chatPanelDispatch: { setPendingClarification: vi.fn() },
+      contextTrayRef: ref([]),
+      sessionKindRef: ref("data"),
+      activeSessionIdRef: ref(undefined),
+    }),
+  );
 }
 
 /** Sends one question whose answer is `sql`, on a run the test can stop. */
-function _ask(
-  sql: string,
+function _ask({
+  sql,
   question = "How many visits?",
-): { run: Promise<unknown>; stop: () => void } {
+}: {
+  sql: string;
+  question?: string;
+}): { run: Promise<unknown>; stop: () => void } {
   streamProxyMock.mockImplementation(
     scriptedStream([
       toolCallMessage("run_query", { sql, summary: "Visits." }),
@@ -180,19 +185,19 @@ function _ask(
     ]),
   );
   const controller = new AbortController();
-  // Partial ChatModelRunOptions stub omits fields the adapter does not read,
-  // so this needs as unknown as.
   const run = Promise.resolve(
-    _createAdapter().run({
-      messages: [
-        {
-          role: "user",
-          content: [{ type: "text", text: question }],
-          metadata: {},
-        },
-      ],
-      abortSignal: controller.signal,
-    } as unknown as Parameters<ChatModelAdapter["run"]>[0]),
+    _createAdapter().run(
+      createPartialDoubleForTest<Parameters<ChatModelAdapter["run"]>[0]>({
+        messages: [
+          {
+            role: "user",
+            content: [{ type: "text", text: question }],
+            metadata: {},
+          },
+        ],
+        abortSignal: controller.signal,
+      }),
+    ),
   );
   return {
     run,
@@ -223,7 +228,7 @@ describe("stopped agent turn", () => {
   });
 
   it("cancels the query in flight and ends the run", async () => {
-    const { run, stop } = _ask('SELECT count(*) FROM "t0"');
+    const { run, stop } = _ask({ sql: 'SELECT count(*) FROM "t0"' });
     await vi.waitFor(() => {
       expect(runQueryMock).toHaveBeenCalled();
     });
@@ -236,9 +241,9 @@ describe("stopped agent turn", () => {
   });
 
   it("closes the pending consent prompt and runs no query", async () => {
-    const { run, stop } = _ask(
-      `SELECT count(*) FROM "t0" WHERE "email" = 'jane.doe@example.com'`,
-    );
+    const { run, stop } = _ask({
+      sql: `SELECT count(*) FROM "t0" WHERE "email" = 'jane.doe@example.com'`,
+    });
     await vi.waitFor(() => {
       expect(openModalMock).toHaveBeenCalled();
     });
@@ -252,10 +257,10 @@ describe("stopped agent turn", () => {
   });
 
   it("cancels user-message consent before starting the agent", async () => {
-    const { run, stop } = _ask(
-      "SELECT 1",
-      "Why are women in rural areas poor?",
-    );
+    const { run, stop } = _ask({
+      sql: "SELECT 1",
+      question: "Why are women in rural areas poor?",
+    });
     await vi.waitFor(() => {
       expect(openModalMock).toHaveBeenCalled();
     });
@@ -268,9 +273,9 @@ describe("stopped agent turn", () => {
   });
 
   it("records the consent it closed as cancelled", async () => {
-    const { run, stop } = _ask(
-      `SELECT count(*) FROM "t0" WHERE "email" = 'jane.doe@example.com'`,
-    );
+    const { run, stop } = _ask({
+      sql: `SELECT count(*) FROM "t0" WHERE "email" = 'jane.doe@example.com'`,
+    });
     await vi.waitFor(() => {
       expect(openModalMock).toHaveBeenCalled();
     });

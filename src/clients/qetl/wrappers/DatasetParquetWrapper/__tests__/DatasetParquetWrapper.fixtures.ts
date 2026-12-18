@@ -1,6 +1,7 @@
 /** Shared mocks and helpers for `DatasetParquetWrapper` tests. */
 
 import { vi } from "vitest";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { Concept } from "$/models/ontology/Concept/Concept";
 import type { RelationRef } from "$/models/relations/RelationRef/RelationRef";
@@ -32,7 +33,7 @@ export const CONTEXT = {
   /** Workspace ID used by the dataset parquet wrapper test assertions. */
   workspaceId: WORKSPACE_ID,
   /** Logger used by the dataset parquet wrapper test assertions. */
-  logger: console as unknown as ILogger,
+  logger: createPartialDoubleForTest<ILogger>(console),
 };
 
 /** Catalog entry get one mock available to dataset parquet wrapper tests. */

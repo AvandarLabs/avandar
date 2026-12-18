@@ -60,7 +60,13 @@ function _leaseBoundTranscoders(datasetDuckDbLease: DatasetDuckDbLease) {
  * nowhere else in the fetch path.
  */
 /** Throws `message` when `value` is missing, instead of returning it. */
-function _getOrThrow<T>(value: T | undefined, message: string): T {
+function _getOrThrow<T>({
+  value,
+  message,
+}: {
+  value: T | undefined;
+  message: string;
+}): T {
   if (value === undefined) {
     throw new Error(message);
   }
@@ -95,16 +101,16 @@ export function createRegistryForFetch(
   return createDefaultRegistry({
     ..._leaseBoundTranscoders(options.datasetDuckDbLease),
     getRawSql: async (ref) => {
-      return _getOrThrow(
-        lookups.rawSqlByDatasetId[ref.id],
-        `Virtual dataset '${ref.id}' is not among the relations to fetch`,
-      );
+      return _getOrThrow({
+        value: lookups.rawSqlByDatasetId[ref.id],
+        message: `Virtual dataset '${ref.id}' is not among the relations to fetch`,
+      });
     },
     getDataset: async (id) => {
-      return _getOrThrow(
-        lookups.datasetsById[id],
-        `Dataset '${id}' is not among the relations to fetch`,
-      );
+      return _getOrThrow({
+        value: lookups.datasetsById[id],
+        message: `Dataset '${id}' is not among the relations to fetch`,
+      });
     },
     runParquetQuery: async ({ rawSql }) => {
       // The caller's spine restrictions apply only to the outer statement's

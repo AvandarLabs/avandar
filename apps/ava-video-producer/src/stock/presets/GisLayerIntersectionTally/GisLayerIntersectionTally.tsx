@@ -7,16 +7,14 @@ import { LayerGeometry } from "./LayerGeometry";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
 import type { Input } from "./GisLayerIntersectionTally.schema";
 import type { ReactNode } from "react";
-/** Inputs for isSelected. */
-type IsSelectedArguments = {
-  input: Input;
-  household: Input["households"][number];
-};
 
 function _isSelected({
   input,
   household,
-}: Readonly<IsSelectedArguments>): boolean {
+}: Readonly<{
+  input: Input;
+  household: Input["households"][number];
+}>): boolean {
   const point: [number, number] = [household.x, household.y];
   const first =
     PlanarPolygon.getPointClassification({

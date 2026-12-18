@@ -13,25 +13,6 @@ import type { QueryMetadataProvenance } from "@/clients/queries/createQueryMetad
 import type { StructuredQueryAuth } from "@/clients/queries/runStructuredQuery/runStructuredQuery.types";
 import type { QueryClient } from "@tanstack/react-query";
 
-type CreateSchemaOptions = {
-  options: Readonly<DataVizColumnBindingsOptions>;
-  columns: readonly QueryResult.Column[];
-  previous: QueryResultColumnBindingRegistry | undefined;
-  metadataProvenance: QueryMetadataProvenance;
-};
-
-type RefreshOptions = {
-  options: Readonly<DataVizColumnBindingsOptions>;
-  queryClient: QueryClient;
-  result: Readonly<
-    QueryResult.T & {
-      executedSql: string | undefined;
-      metadataProvenance?: QueryMetadataProvenance;
-    }
-  >;
-  expectedSql: string;
-};
-
 /** Query ownership and identity seeds used for unfiltered schema discovery. */
 export type DataVizColumnBindingsOptions = {
   scopeKey: string;
@@ -58,7 +39,12 @@ function _createSchema({
   columns,
   previous,
   metadataProvenance,
-}: CreateSchemaOptions): VerifiedSchema {
+}: {
+  options: Readonly<DataVizColumnBindingsOptions>;
+  columns: readonly QueryResult.Column[];
+  previous: QueryResultColumnBindingRegistry | undefined;
+  metadataProvenance: QueryMetadataProvenance;
+}): VerifiedSchema {
   const schema = reconcileQueryResultColumnBindings({
     scopeKey: options.scopeKey,
     sqlKey: normalizeSqlForSubquery(options.rawSql),
@@ -115,13 +101,55 @@ async function _get({
   return await queryClient.ensureQueryData(_getQueryOptions(options));
 }
 
+/**
+ * Keeps the cached schema unless the run's metadata is newer than it and from
+ * the same session. Otherwise the schema is rebuilt from the run's columns.
+ */
+function _mergeRefreshedSchema({
+  previous,
+  provenance,
+  options,
+  columns,
+}: {
+  previous: VerifiedSchema | undefined;
+  provenance: QueryMetadataProvenance;
+  options: Readonly<DataVizColumnBindingsOptions>;
+  columns: readonly QueryResult.Column[];
+}): VerifiedSchema | undefined {
+  if (
+    !previous ||
+    provenance.session !== previous.metadataProvenance.session ||
+    provenance.sequence <= previous.metadataProvenance.sequence
+  ) {
+    return previous;
+  }
+  return JSON.stringify(previous.rawColumns) === JSON.stringify(columns)
+    ? { ...previous, metadataProvenance: provenance }
+    : _createSchema({
+        options,
+        columns,
+        previous: previous.registry,
+        metadataProvenance: provenance,
+      });
+}
+
 /** Updates verified metadata only for the SQL executed by the owning block. */
 function _refresh({
   options,
   queryClient,
   result,
   expectedSql,
-}: Readonly<RefreshOptions>): void {
+}: Readonly<{
+  options: Readonly<DataVizColumnBindingsOptions>;
+  queryClient: QueryClient;
+  result: Readonly<
+    QueryResult.T & {
+      executedSql: string | undefined;
+      metadataProvenance?: QueryMetadataProvenance;
+    }
+  >;
+  expectedSql: string;
+}>): void {
   const provenance = result.metadataProvenance;
   if (result.executedSql !== expectedSql || !provenance) {
     return;
@@ -134,22 +162,12 @@ function _refresh({
       normalizeSqlForSubquery(options.rawSql),
     ],
     (previous) => {
-      if (
-        !previous ||
-        provenance.session !== previous.metadataProvenance.session ||
-        provenance.sequence <= previous.metadataProvenance.sequence
-      ) {
-        return previous;
-      }
-      return JSON.stringify(previous.rawColumns) ===
-        JSON.stringify(result.columns)
-        ? { ...previous, metadataProvenance: provenance }
-        : _createSchema({
-            options: options,
-            columns: result.columns,
-            previous: previous.registry,
-            metadataProvenance: provenance,
-          });
+      return _mergeRefreshedSchema({
+        previous,
+        provenance,
+        options,
+        columns: result.columns,
+      });
     },
   );
 }

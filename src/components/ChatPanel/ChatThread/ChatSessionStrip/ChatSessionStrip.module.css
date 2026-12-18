@@ -17,7 +17,7 @@
   align-items: center;
   border: 1px solid transparent;
   border-radius: var(--mantine-radius-sm);
-  color: var(--mantine-color-neutral-8);
+  color: var(--mantine-color-neutral-palette-8);
   display: flex;
   flex: 1;
   min-width: 0;
@@ -25,7 +25,7 @@
 }
 
 .tabContainer:hover {
-  background-color: var(--mantine-color-neutral-1);
+  background-color: var(--mantine-color-neutral-palette-1);
 }
 
 .tabContainerSelected {

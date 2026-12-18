@@ -16,11 +16,11 @@ export type ConnectionSelectionState = Readonly<{
   remaining: number;
 }>;
 
-function _buildRepeatKeyReader<TConnection>(args: {
+function _buildRepeatKeyReader<TConnection>(options: {
   getConnectionId: (connection: TConnection) => string;
   getConnectionTimestamp: ((connection: TConnection) => Date) | undefined;
 }): (connection: TConnection) => string {
-  const { getConnectionId, getConnectionTimestamp } = args;
+  const { getConnectionId, getConnectionTimestamp } = options;
   if (getConnectionTimestamp === undefined) {
     return getConnectionId;
   }
@@ -34,14 +34,14 @@ function _buildRepeatKeyReader<TConnection>(args: {
   };
 }
 
-function _dropRepeats<TConnection>(args: {
+function _dropRepeats<TConnection>(options: {
   page: readonly TConnection[];
   seenIds: ReadonlySet<string>;
   getRepeatKey: (connection: TConnection) => string;
 }): Readonly<{ unseen: TConnection[]; knownIds: ReadonlySet<string> }> {
-  const knownIds = new Set(args.seenIds);
-  const unseen = args.page.filter((connection) => {
-    const repeatKey = args.getRepeatKey(connection);
+  const knownIds = new Set(options.seenIds);
+  const unseen = options.page.filter((connection) => {
+    const repeatKey = options.getRepeatKey(connection);
     if (knownIds.has(repeatKey)) {
       return false;
     }
@@ -51,13 +51,17 @@ function _dropRepeats<TConnection>(args: {
   return { unseen, knownIds };
 }
 
-function _assertOldestFirst<TConnection>(args: {
+type AssertOldestFirstArgs<TConnection> = {
   connections: readonly TConnection[];
   driveKey: string;
   lastTimestamp: Date | undefined;
   getConnectionId: (connection: TConnection) => string;
   getConnectionTimestamp: (connection: TConnection) => Date;
-}): Date | undefined {
+};
+
+function _assertOldestFirst<TConnection>(
+  args: AssertOldestFirstArgs<TConnection>,
+): Date | undefined {
   return args.connections.reduce<Date | undefined>(
     (previousTimestamp, connection) => {
       const timestamp = args.getConnectionTimestamp(connection);
@@ -83,13 +87,28 @@ function _assertOldestFirst<TConnection>(args: {
   );
 }
 
-function _isInWindow(timestamp: Date, window: EtlRunWindow): boolean {
+function _isInWindow({
+  timestamp,
+  window,
+}: {
+  timestamp: Date;
+  window: EtlRunWindow;
+}): boolean {
   const time = timestamp.getTime();
   return (
     (window.since === undefined || time >= window.since.getTime()) &&
     (window.until === undefined || time < window.until.getTime())
   );
 }
+
+type SelectPageConnectionsArgs<TConnection> = {
+  page: readonly TConnection[];
+  driveKey: string;
+  window: EtlRunWindow;
+  state: ConnectionSelectionState;
+  getConnectionId: (connection: TConnection) => string;
+  getConnectionTimestamp: ((connection: TConnection) => Date) | undefined;
+};
 
 /**
  * Picks which of a page's connections to process: repeats are dropped,
@@ -104,14 +123,9 @@ function _isInWindow(timestamp: Date, window: EtlRunWindow): boolean {
  * @throws Error when a connection's timestamp is not a valid date, because
  * it would otherwise disable the order check for the rest of the drive.
  */
-export function selectPageConnections<TConnection>(args: {
-  page: readonly TConnection[];
-  driveKey: string;
-  window: EtlRunWindow;
-  state: ConnectionSelectionState;
-  getConnectionId: (connection: TConnection) => string;
-  getConnectionTimestamp: ((connection: TConnection) => Date) | undefined;
-}): Readonly<{
+export function selectPageConnections<TConnection>(
+  args: SelectPageConnectionsArgs<TConnection>,
+): Readonly<{
   connections: readonly TConnection[];
   state: ConnectionSelectionState;
 }> {
@@ -135,7 +149,10 @@ export function selectPageConnections<TConnection>(args: {
     getConnectionTimestamp === undefined
       ? unseen
       : unseen.filter((connection) => {
-          return _isInWindow(getConnectionTimestamp(connection), args.window);
+          return _isInWindow({
+            timestamp: getConnectionTimestamp(connection),
+            window: args.window,
+          });
         });
   const connections = inWindow.slice(0, state.remaining);
   return {

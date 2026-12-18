@@ -13,10 +13,13 @@ import type {
 } from "@etl/EtlEngine/EtlEngine.types";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-function _createOptionalSupabaseStores(
-  client: SupabaseClient,
-  output: EtlOutput,
-): Omit<EtlStores, "listings"> {
+function _createOptionalSupabaseStores({
+  client,
+  output,
+}: {
+  client: SupabaseClient;
+  output: EtlOutput;
+}): Omit<EtlStores, "listings"> {
   return {
     objects:
       output.bucket === undefined
@@ -67,7 +70,7 @@ function _createSupabaseStores(destination: EtlDestination): EtlStores {
       listingsTable: output.listingsTable,
       upsertListingsFunction: output.upsertListingsFunction,
     }),
-    ..._createOptionalSupabaseStores(client, output),
+    ..._createOptionalSupabaseStores({ client, output }),
   };
 }
 

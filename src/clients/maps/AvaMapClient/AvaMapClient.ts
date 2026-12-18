@@ -5,13 +5,6 @@ import { MapSaveConflictError } from "./MapSaveConflictError";
 import type { AvaMap } from "$/models/AvaMap/AvaMap";
 import type { AvaMapConfig } from "$/models/AvaMap/AvaMapConfig/AvaMapConfig";
 
-type SaveMapConfigInput = {
-  mapId: AvaMap.Id;
-  name: string;
-  mapConfig: AvaMapConfig.T;
-  expectedUpdatedAt: string;
-};
-
 function _isNoRowsError(error: unknown): boolean {
   return (
     typeof error === "object" &&
@@ -51,9 +44,12 @@ export const AvaMapClient = createUsableServiceClient(
     mutations: (config) => {
       return {
         // Persists a map's name and normalized JSON configuration.
-        saveMapConfig: async (
-          params: SaveMapConfigInput,
-        ): Promise<AvaMap.T> => {
+        saveMapConfig: async (params: {
+          mapId: AvaMap.Id;
+          name: string;
+          mapConfig: AvaMapConfig.T;
+          expectedUpdatedAt: string;
+        }): Promise<AvaMap.T> => {
           const dbUpdate = config.parsers.fromModelUpdateToDBUpdate({
             name: params.name,
             config: params.mapConfig,

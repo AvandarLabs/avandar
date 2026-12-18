@@ -123,10 +123,13 @@ function _createInitialRefs(
   };
 }
 
-function _syncRefs(
-  refs: ChatRuntimeRefs,
-  deps: Readonly<ChatRuntimeDependencies>,
-): void {
+function _syncRefs({
+  refs,
+  deps,
+}: {
+  refs: ChatRuntimeRefs;
+  deps: Readonly<ChatRuntimeDependencies>;
+}): void {
   refs.pageContextRef.current = deps.pageContext;
   refs.pathnameRef.current = deps.pathname;
   refs.dashboardEditorStateRef.current = deps.dashboardEditorState;
@@ -167,7 +170,7 @@ export function useChatRuntimeRefs(
   });
 
   useEffect(() => {
-    _syncRefs(refs, deps);
+    _syncRefs({ refs, deps });
   });
 
   return refs;

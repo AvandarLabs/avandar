@@ -21,7 +21,13 @@ const NO_EDITOR: EditorState = {
   editorData: undefined,
 };
 
-function _buildDataVizBlock(id: string, prompt: string | undefined) {
+function _buildDataVizBlock({
+  id,
+  prompt,
+}: {
+  id: string;
+  prompt: string | undefined;
+}) {
   return {
     type: "DataViz",
     props: { id, vizType: "line", nlQuery: prompt ? { prompt } : {} },
@@ -38,19 +44,20 @@ function _buildEditorState(blocks: readonly unknown[]): EditorState {
   };
 }
 
-function _build(
-  pathname: string,
-  options: {
-    chatPageContext?: ChatPageContext.T;
-    dashboardEditorState?: EditorState;
-  } = {},
-) {
+function _build({
+  pathname,
+  chatPageContext,
+  dashboardEditorState,
+}: {
+  pathname: string;
+  chatPageContext?: ChatPageContext.T;
+  dashboardEditorState?: EditorState;
+}) {
   return buildChatContextPageRefs({
     pathname,
     chatPageContext:
-      options.chatPageContext ??
-      Model.make("ChatPageContext", { app: "other" }),
-    dashboardEditorState: options.dashboardEditorState ?? NO_EDITOR,
+      chatPageContext ?? Model.make("ChatPageContext", { app: "other" }),
+    dashboardEditorState: dashboardEditorState ?? NO_EDITOR,
   });
 }
 
@@ -61,10 +68,14 @@ function _tileRef(subId: string) {
 describe("buildChatContextPageRefs", () => {
   it("lists the open dashboard, then its charts with a prompt, up to 12", () => {
     const blocks = Array.from({ length: 14 }, (_, index) => {
-      return _buildDataVizBlock(`b${index + 1}`, `Chart ${index + 1}`);
+      return _buildDataVizBlock({
+        id: `b${index + 1}`,
+        prompt: `Chart ${index + 1}`,
+      });
     });
 
-    const refs = _build(`/ws/dashboards/edit/${DASHBOARD_ID}`, {
+    const refs = _build({
+      pathname: `/ws/dashboards/edit/${DASHBOARD_ID}`,
       dashboardEditorState: _buildEditorState(blocks),
     });
 
@@ -77,11 +88,12 @@ describe("buildChatContextPageRefs", () => {
   });
 
   it("leaves out charts without a prompt", () => {
-    const refs = _build(`/ws/dashboards/preview/${DASHBOARD_ID}`, {
+    const refs = _build({
+      pathname: `/ws/dashboards/preview/${DASHBOARD_ID}`,
       dashboardEditorState: _buildEditorState([
-        _buildDataVizBlock("b1", "Weekly cases"),
-        _buildDataVizBlock("b2", undefined),
-        _buildDataVizBlock("b3", "   "),
+        _buildDataVizBlock({ id: "b1", prompt: "Weekly cases" }),
+        _buildDataVizBlock({ id: "b2", prompt: undefined }),
+        _buildDataVizBlock({ id: "b3", prompt: "   " }),
       ]),
     });
 
@@ -92,9 +104,10 @@ describe("buildChatContextPageRefs", () => {
   });
 
   it("lists no charts when the editor holds another dashboard", () => {
-    const refs = _build(`/ws/dashboards/edit/${OTHER_DASHBOARD_ID}`, {
+    const refs = _build({
+      pathname: `/ws/dashboards/edit/${OTHER_DASHBOARD_ID}`,
       dashboardEditorState: _buildEditorState([
-        _buildDataVizBlock("b1", "Weekly cases"),
+        _buildDataVizBlock({ id: "b1", prompt: "Weekly cases" }),
       ]),
     });
 
@@ -104,13 +117,16 @@ describe("buildChatContextPageRefs", () => {
   });
 
   it("lists the open dataset in the Data Explorer and on its page", () => {
-    const explorerRefs = _build("/ws/data-explorer", {
+    const explorerRefs = _build({
+      pathname: "/ws/data-explorer",
       chatPageContext: Model.make("ChatPageContext", {
         app: "data-explorer",
         openDatasetId: DATASET_ID,
       }),
     });
-    const datasetPageRefs = _build(`/ws/data-manager/${DATASET_ID}`);
+    const datasetPageRefs = _build({
+      pathname: `/ws/data-manager/${DATASET_ID}`,
+    });
 
     const datasetRef = {
       gadgetType: "dataset",
@@ -122,20 +138,22 @@ describe("buildChatContextPageRefs", () => {
   });
 
   it("lists nothing in the Data Explorer without an open dataset", () => {
-    expect(_build("/ws/data-explorer")).toEqual([]);
+    expect(_build({ pathname: "/ws/data-explorer" })).toEqual([]);
   });
 
   it("lists the open map and case type", () => {
-    expect(_build(`/ws/map/${MAP_ID}`)).toEqual([
+    expect(_build({ pathname: `/ws/map/${MAP_ID}` })).toEqual([
       { gadgetType: "map", gadgetId: MAP_ID, subId: null },
     ]);
-    expect(_build(`/ws/individual-manager/${CASE_TYPE_ID}`)).toEqual([
-      { gadgetType: "concept", gadgetId: CASE_TYPE_ID, subId: null },
-    ]);
+    expect(
+      _build({ pathname: `/ws/individual-manager/${CASE_TYPE_ID}` }),
+    ).toEqual([{ gadgetType: "concept", gadgetId: CASE_TYPE_ID, subId: null }]);
   });
 
   it("lists a case's case type, never the case", () => {
-    const refs = _build(`/ws/individual-manager/${CASE_TYPE_ID}/${CASE_ID}`);
+    const refs = _build({
+      pathname: `/ws/individual-manager/${CASE_TYPE_ID}/${CASE_ID}`,
+    });
 
     expect(refs).toEqual([
       { gadgetType: "concept", gadgetId: CASE_TYPE_ID, subId: null },
@@ -143,12 +161,12 @@ describe("buildChatContextPageRefs", () => {
   });
 
   it("lists nothing on a published dashboard opened by slug", () => {
-    expect(_build("/ws/d/my-slug")).toEqual([]);
+    expect(_build({ pathname: "/ws/d/my-slug" })).toEqual([]);
   });
 
   it("lists nothing on pages without a gadget", () => {
-    expect(_build("/ws/dashboards")).toEqual([]);
-    expect(_build("/ws/ontology-designer")).toEqual([]);
-    expect(_build("/ws/settings")).toEqual([]);
+    expect(_build({ pathname: "/ws/dashboards" })).toEqual([]);
+    expect(_build({ pathname: "/ws/ontology-designer" })).toEqual([]);
+    expect(_build({ pathname: "/ws/settings" })).toEqual([]);
   });
 });

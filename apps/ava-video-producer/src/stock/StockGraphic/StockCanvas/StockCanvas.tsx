@@ -11,16 +11,14 @@ type Props = Omit<
   "accent" | "background" | "schemaVersion"
 > & { id: string };
 
-type GetCanvasStyleOptions = {
-  transparent: Props["transparent"];
-  tokens: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>;
-};
-
 /** Samples the canvas style for the current authored frame. */
 function _getCanvasStyle({
   transparent,
   tokens,
-}: Readonly<GetCanvasStyleOptions>): {
+}: Readonly<{
+  transparent: Props["transparent"];
+  tokens: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>;
+}>): {
   display: string;
   background: string | ReturnType<typeof VideoCssValues.makeCssFromFill>;
   fontFamily: ReturnType<

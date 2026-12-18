@@ -65,10 +65,13 @@ export function canChangeReference(draft: CrosswalkDraft.T): boolean {
 }
 
 /** The state with a new draft, forgetting reads of layouts that are gone. */
-function _withDraft(
-  state: CrosswalkState,
-  draft: CrosswalkDraft.T,
-): CrosswalkState {
+function _withDraft({
+  state,
+  draft,
+}: Readonly<{
+  state: CrosswalkState;
+  draft: CrosswalkDraft.T;
+}>): CrosswalkState {
   if (draft === state.draft) {
     return state;
   }
@@ -88,16 +91,19 @@ function _withDraft(
 
 const HANDLERS: Handlers = {
   renamed: (state, action) => {
-    return _withDraft(state, { ...state.draft, name: action.name });
+    return _withDraft({ state, draft: { ...state.draft, name: action.name } });
   },
   datasets_added: (state, action) => {
-    return _withDraft(
+    return _withDraft({
       state,
-      addDatasets(state.draft, action.datasetIds, action.context),
-    );
+      draft: addDatasets(state.draft, action.datasetIds, action.context),
+    });
   },
   dataset_removed: (state, action) => {
-    return _withDraft(state, removeDataset(state.draft, action.datasetId));
+    return _withDraft({
+      state,
+      draft: removeDataset(state.draft, action.datasetId),
+    });
   },
   reference_chosen: (state, action) => {
     const draft = canChangeReference(state.draft)
@@ -108,10 +114,14 @@ const HANDLERS: Handlers = {
       : { ...state, draft, readLayoutIds: [] };
   },
   columns_seeded: (state, action) => {
-    return _withDraft(
+    return _withDraft({
       state,
-      seedColumns(state.draft, action.bindingsByColumnName, action.context),
-    );
+      draft: seedColumns(
+        state.draft,
+        action.bindingsByColumnName,
+        action.context,
+      ),
+    });
   },
   values_read: (state, action) => {
     const isKnown = state.draft.layouts.some((layout) => {
@@ -130,47 +140,64 @@ const HANDLERS: Handlers = {
     };
   },
   fill_set: (state, action) => {
-    return _withDraft(state, setFill(state.draft, action));
+    return _withDraft({ state, draft: setFill(state.draft, action) });
   },
   suggestion_accepted: (state, action) => {
-    return _withDraft(
+    return _withDraft({
       state,
-      updateMappings(state.draft, action.layoutId, (mapping, columnId) => {
-        return columnId === action.columnId && mapping.status === "suggested"
-          ? { ...mapping, status: "confirmed" }
-          : mapping;
-      }),
-    );
+      draft: updateMappings(
+        state.draft,
+        action.layoutId,
+        (mapping, columnId) => {
+          return columnId === action.columnId && mapping.status === "suggested"
+            ? { ...mapping, status: "confirmed" }
+            : mapping;
+        },
+      ),
+    });
   },
   suggestion_rejected: (state, action) => {
-    return _withDraft(
+    return _withDraft({
       state,
-      updateMappings(state.draft, action.layoutId, (mapping, columnId) => {
-        return columnId === action.columnId && mapping.status === "suggested"
-          ? undefined
-          : mapping;
-      }),
-    );
+      draft: updateMappings(
+        state.draft,
+        action.layoutId,
+        (mapping, columnId) => {
+          return columnId === action.columnId && mapping.status === "suggested"
+            ? undefined
+            : mapping;
+        },
+      ),
+    });
   },
   suggestions_accepted: (state, action) => {
-    return _withDraft(
+    return _withDraft({
       state,
-      updateMappings(state.draft, action.layoutId, (mapping) => {
+      draft: updateMappings(state.draft, action.layoutId, (mapping) => {
         return { ...mapping, status: "confirmed" };
       }),
-    );
+    });
   },
   layout_confirmed: (state, action) => {
-    return _withDraft(state, confirmLayout(state.draft, action.layoutId));
+    return _withDraft({
+      state,
+      draft: confirmLayout(state.draft, action.layoutId),
+    });
   },
   layout_skipped: (state, action) => {
-    return _withDraft(state, skipLayout(state.draft, action.layoutId));
+    return _withDraft({
+      state,
+      draft: skipLayout(state.draft, action.layoutId),
+    });
   },
   layout_reopened: (state, action) => {
-    return _withDraft(state, reopenLayout(state.draft, action.layoutId));
+    return _withDraft({
+      state,
+      draft: reopenLayout(state.draft, action.layoutId),
+    });
   },
   column_added: (state, action) => {
-    return _withDraft(state, addColumn(state.draft, action));
+    return _withDraft({ state, draft: addColumn(state.draft, action) });
   },
   column_changed: (state, action) => {
     const columnBefore = state.draft.columns.find((column) => {
@@ -183,14 +210,17 @@ const HANDLERS: Handlers = {
     // A new entry means new code lists to choose, so every layout is read
     // again.
     return columnBefore?.entryId === columnAfter?.entryId
-      ? _withDraft(state, draft)
+      ? _withDraft({ state, draft })
       : { ...state, draft, readLayoutIds: [] };
   },
   column_removed: (state, action) => {
-    return _withDraft(state, removeColumn(state.draft, action.columnId));
+    return _withDraft({
+      state,
+      draft: removeColumn(state.draft, action.columnId),
+    });
   },
   settings_changed: (state, action) => {
-    return _withDraft(state, changeSettings(state.draft, action));
+    return _withDraft({ state, draft: changeSettings(state.draft, action) });
   },
   saved: (state, action) => {
     // An edit made while the save was in flight stays, unsaved.
@@ -200,7 +230,10 @@ const HANDLERS: Handlers = {
     return { ...state, draft, savedDraft: action.draft };
   },
   meaning_matches_found: (state, action) => {
-    return _withDraft(state, applyMeaningMatches(state.draft, action));
+    return _withDraft({
+      state,
+      draft: applyMeaningMatches(state.draft, action),
+    });
   },
 };
 

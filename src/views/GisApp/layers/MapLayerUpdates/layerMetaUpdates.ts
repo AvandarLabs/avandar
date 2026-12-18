@@ -7,10 +7,13 @@ type GraduatedClassification = Extract<
 >["classification"];
 
 /** Whether two classifications cut the values into the same intervals. */
-function _isSameClassification(
-  first: GraduatedClassification,
-  second: GraduatedClassification,
-): boolean {
+function _isSameClassification({
+  first,
+  second,
+}: {
+  first: GraduatedClassification;
+  second: GraduatedClassification;
+}): boolean {
   if (first.method !== second.method) {
     return false;
   }
@@ -40,7 +43,10 @@ function _clearStaleClassLabels(
     current.type !== "graduated" ||
     color.type !== "graduated" ||
     color.classLabels !== current.classLabels ||
-    _isSameClassification(color.classification, current.classification)
+    _isSameClassification({
+      first: color.classification,
+      second: current.classification,
+    })
   ) {
     return color;
   }

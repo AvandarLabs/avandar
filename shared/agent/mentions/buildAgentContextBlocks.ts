@@ -54,10 +54,13 @@ type ContextBlockOptions = {
   maxSqlTiles?: number;
 };
 
-function _attachedBlock(
-  attached: readonly ListedGadget[],
-  render: BlockRenderOptions,
-): string | undefined {
+function _attachedBlock({
+  attached,
+  render,
+}: {
+  attached: readonly ListedGadget[];
+  render: BlockRenderOptions;
+}): string | undefined {
   if (attached.length === 0) {
     return undefined;
   }
@@ -73,10 +76,13 @@ function _attachedBlock(
   ].join("\n");
 }
 
-function _mentionedBlock(
-  planned: readonly PlannedMention[],
-  render: BlockRenderOptions,
-): string | undefined {
+function _mentionedBlock({
+  planned,
+  render,
+}: {
+  planned: readonly PlannedMention[];
+  render: BlockRenderOptions;
+}): string | undefined {
   if (planned.length === 0) {
     return undefined;
   }
@@ -167,7 +173,7 @@ export function buildAgentContextBlocks(
     pageBlock: redacted.page
       ? renderAgentPageContextBlock(redacted.page, render)
       : undefined,
-    attachedBlock: _attachedBlock(redacted.attached, render),
-    mentionedBlock: _mentionedBlock(redacted.mentioned, render),
+    attachedBlock: _attachedBlock({ attached: redacted.attached, render }),
+    mentionedBlock: _mentionedBlock({ planned: redacted.mentioned, render }),
   });
 }

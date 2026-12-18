@@ -4,14 +4,6 @@ import { useCanvasAreaHeight } from "@/components/CanvasDrawer/useDrawerResize/u
 import { useDrawerResizeCallbacks } from "@/components/CanvasDrawer/useDrawerResize/useDrawerResizeCallbacks";
 import type { KeyboardEvent, PointerEvent, RefObject } from "react";
 
-type Options = {
-  /**
-   * The canvas the drawer is docked beneath. It is the drawer's sibling, so
-   * its height plus the drawer's own height is the region the two share.
-   */
-  canvasRef: RefObject<HTMLElement | null>;
-};
-
 type DrawerResize = {
   /** Current expanded height, in pixels. */
   height: number;
@@ -33,7 +25,13 @@ type DrawerResize = {
  */
 export function useDrawerResize({
   canvasRef,
-}: Readonly<Options>): DrawerResize {
+}: Readonly<{
+  /**
+   * The canvas the drawer is docked beneath. It is the drawer's sibling, so
+   * its height plus the drawer's own height is the region the two share.
+   */
+  canvasRef: RefObject<HTMLElement | null>;
+}>): DrawerResize {
   const [height, setHeight] = useState<number>(DrawerHeight.DEFAULT_HEIGHT);
   const canvasHeight = useCanvasAreaHeight(canvasRef);
   const availableHeight = canvasHeight > 0 ? canvasHeight + height : 0;

@@ -6,10 +6,7 @@ import { pickMantineSelectOption } from "@/test-utils/pickMantineSelectOption";
 import type { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
 import type { QueryResult } from "$/models/queries/QueryResult/QueryResult";
 import type { AvaVizConfig } from "$/models/vizs/AvaVizConfig/AvaVizConfig";
-import type {
-  PluginIndexEntry,
-  PluginManifestModule,
-} from "@/lib/plugins/PluginIndex.types";
+import type { PluginIndexEntry } from "@/lib/plugins/PluginIndex.types";
 import type { ReactNode } from "react";
 
 const mocks = vi.hoisted(() => {
@@ -134,7 +131,7 @@ const MANIFEST_MODULE = {
     },
   },
   icons: {},
-} as unknown as PluginManifestModule;
+};
 
 let queryClient: QueryClient;
 
@@ -317,7 +314,7 @@ describe("PluginVizSettingsForm", () => {
       _renderForm({
         ...CONFIG,
         ...overrides,
-      } as unknown as AvaVizConfig.Plugin);
+      } as AvaVizConfig.Plugin);
 
       expect(
         await screen.findByText("These chart settings can't be read."),

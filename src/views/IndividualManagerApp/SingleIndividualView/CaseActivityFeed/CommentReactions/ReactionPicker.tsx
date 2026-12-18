@@ -24,10 +24,13 @@ type ReactionPickerDisplay = {
   onTriggerClick: () => void;
 };
 
-function useReactionPickerDisplay(
-  currentKind: CommentReaction.Kind | undefined,
-  onPick: (kind: CommentReaction.Kind) => void,
-): ReactionPickerDisplay {
+function useReactionPickerDisplay({
+  currentKind,
+  onPick,
+}: {
+  currentKind: CommentReaction.Kind | undefined;
+  onPick: (kind: CommentReaction.Kind) => void;
+}): ReactionPickerDisplay {
   const { i18n } = useLingui();
   const picker = useReactionPickerState(onPick);
   const buttonKind = currentKind ?? "like";
@@ -50,7 +53,7 @@ function useReactionPickerDisplay(
  */
 export function ReactionPicker(props: Props): ReactNode {
   const { currentKind, isSaving, onPick } = props;
-  const display = useReactionPickerDisplay(currentKind, onPick);
+  const display = useReactionPickerDisplay({ currentKind, onPick });
   const { picker, ButtonIcon } = display;
 
   return (

@@ -2,7 +2,7 @@
 
 import * as fs from "node:fs";
 import { Acclimate } from "@avandar/acclimate";
-import type { vi } from "vitest";
+import type { Mock, vi } from "vitest";
 
 /** Default `tsconfig.base.json` fixture content. */
 export const MOCK_TSCONFIG: string = JSON.stringify(
@@ -67,15 +67,17 @@ export const MOCK_EDGE_FUNCTION_DENO_TEMPLATE: string = JSON.stringify(
   2,
 );
 
+type MockPackageConfigReadsOverrides = {
+  tsconfigBase?: string;
+  tsconfigApp?: string;
+  denoTemplate?: string;
+  vscodeSettings?: string;
+  denoJson?: string;
+};
+
 /** Stubs `fs.readFileSync` to serve package config fixtures with overrides. */
 export function mockPackageConfigReads(
-  overrides: Readonly<{
-    tsconfigBase?: string;
-    tsconfigApp?: string;
-    denoTemplate?: string;
-    vscodeSettings?: string;
-    denoJson?: string;
-  }> = {},
+  overrides: Readonly<MockPackageConfigReadsOverrides> = {},
 ): void {
   const readFileSyncMock = fs.readFileSync as ReturnType<typeof vi.fn>;
   readFileSyncMock.mockImplementation((filePath: string) => {
@@ -100,10 +102,6 @@ export function mockPackageConfigReads(
 
 /** Joins every argument recorded by the `Acclimate.log` spy. */
 export function getCombinedAcclimateLogs(): string {
-  const logCalls = (
-    Acclimate.log as unknown as {
-      mock: { calls: unknown[] };
-    }
-  ).mock.calls;
+  const logCalls = (Acclimate.log as Mock).mock.calls;
   return logCalls.flat().join("\n");
 }

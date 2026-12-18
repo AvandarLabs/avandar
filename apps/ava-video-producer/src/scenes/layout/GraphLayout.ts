@@ -17,18 +17,6 @@ type GetPacketPositionsOptions = {
   end: Point;
   motion?: VideoMotion;
 };
-type NodeHighlightOptions = {
-  frame: number;
-  nodeId: string;
-  traversal: TraversalBeat[];
-  motion?: VideoMotion;
-};
-type EdgeHighlightOptions = {
-  frame: number;
-  edge: GraphEdge;
-  traversal: TraversalBeat[];
-  motion?: VideoMotion;
-};
 /** Rejects invalid graph content and references before scene layout. */
 function _validateGraph({
   nodes,
@@ -132,14 +120,27 @@ function _edgeEndpoints({
   if (!dx && !dy) {
     throw new Error("Connected graph nodes cannot share a center");
   }
-  const intersect = (box: Rect, origin: Point, x: number, y: number): Point => {
+  const intersect = ({
+    box,
+    origin,
+    x,
+    y,
+  }: {
+    box: Rect;
+    origin: Point;
+    x: number;
+    y: number;
+  }): Point => {
     const t = Math.min(
       x === 0 ? Infinity : box.width / 2 / Math.abs(x),
       y === 0 ? Infinity : box.height / 2 / Math.abs(y),
     );
     return { x: origin.x + x * t, y: origin.y + y * t };
   };
-  return { start: intersect(from, a, dx, dy), end: intersect(to, b, -dx, -dy) };
+  return {
+    start: intersect({ box: from, origin: a, x: dx, y: dy }),
+    end: intersect({ box: to, origin: b, x: -dx, y: -dy }),
+  };
 }
 /** Vertical space a node reserves per list item, in pixels. */
 export const GRAPH_ITEM_PITCH = 34;
@@ -249,7 +250,12 @@ function _nodeHighlight({
   nodeId,
   traversal,
   motion = StageTheme.getClassicStageMotion(),
-}: Readonly<NodeHighlightOptions>): number {
+}: Readonly<{
+  frame: number;
+  nodeId: string;
+  traversal: TraversalBeat[];
+  motion?: VideoMotion;
+}>): number {
   const easing = motion.reveal.easing;
   return Math.max(
     0,
@@ -278,7 +284,12 @@ function _edgeHighlight({
   edge,
   traversal,
   motion = StageTheme.getClassicStageMotion(),
-}: Readonly<EdgeHighlightOptions>): number {
+}: Readonly<{
+  frame: number;
+  edge: GraphEdge;
+  traversal: TraversalBeat[];
+  motion?: VideoMotion;
+}>): number {
   let amount = 0;
   traversal.forEach((beat, index) => {
     if (

@@ -13,10 +13,13 @@ type Props = {
   primaryProps: TooltipRenderProps["primaryProps"];
 };
 
-function _closeTourWithoutJoyrideAdvance(
-  event: MouseEvent<HTMLButtonElement>,
-  closeTour: () => void,
-): void {
+function _closeTourWithoutJoyrideAdvance({
+  event,
+  closeTour,
+}: {
+  event: MouseEvent<HTMLButtonElement>;
+  closeTour: () => void;
+}): void {
   // Joyride's close() increments the step index, which in controlled mode
   // starts waiting for the next tooltip's target: full gray overlay and a
   // center loader. Collapse ourselves instead.
@@ -39,7 +42,7 @@ export function NuxTooltipFooter({
       <Button
         {...closeProps}
         onClick={(event) => {
-          _closeTourWithoutJoyrideAdvance(event, closeTour);
+          _closeTourWithoutJoyrideAdvance({ event, closeTour });
         }}
         variant="default"
         size="xs"

@@ -112,9 +112,7 @@ describe("camelCaseKeys", () => {
       fArr: [1, 2],
       gDate: input.g_date,
     });
-    expect((result as unknown as { cNested: typeof nested }).cNested).toBe(
-      nested,
-    );
+    expect(result.cNested).toBe(nested);
   });
 
   it("does not traverse into Map or Set values when deep is false", () => {
@@ -125,12 +123,8 @@ describe("camelCaseKeys", () => {
     const result = camelCaseKeys(input);
 
     expect(result).toEqual({ mKey: map, sKey: set });
-    const remapped = result as unknown as {
-      mKey: typeof map;
-      sKey: typeof set;
-    };
-    expect(remapped.mKey).toBe(map);
-    expect(remapped.sKey).toBe(set);
+    expect(result.mKey).toBe(map);
+    expect(result.sKey).toBe(set);
   });
 
   it("uses the last value when two keys collide after camelCase", () => {

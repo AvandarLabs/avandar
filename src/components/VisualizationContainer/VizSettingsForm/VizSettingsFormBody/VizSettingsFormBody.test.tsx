@@ -54,12 +54,13 @@ const DATA: UnknownDataFrame = [
   { category: "Gamma", value: 30, score: 3 },
 ];
 
-type RenderProps = {
+function renderForm({
+  vizConfig,
+  onVizConfigChange = vi.fn(),
+}: {
   vizConfig: AvaVizConfig;
   onVizConfigChange?: (nextVizConfig: AvaVizConfig) => void;
-};
-
-function renderForm({ vizConfig, onVizConfigChange = vi.fn() }: RenderProps): {
+}): {
   onVizConfigChange: ReturnType<typeof vi.fn>;
   rerenderWith: (nextConfig: AvaVizConfig) => void;
 } {

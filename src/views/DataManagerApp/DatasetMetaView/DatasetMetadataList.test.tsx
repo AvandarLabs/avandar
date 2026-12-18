@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { uuid } from "$/lib/uuid";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { fireEvent, render, screen } from "@/test-utils";
 import { DatasetMetadataList } from "@/views/DataManagerApp/DatasetMetaView/DatasetMetadataList";
 import type { ColumnCodes } from "$/models/dataDictionaries/ColumnCodes/ColumnCodes";
@@ -13,11 +14,15 @@ import type { ComponentProps, ReactNode } from "react";
 const NOW = "2026-11-13T00:00:00.000Z";
 const DATASET_ID = uuid<Dataset.Id>();
 
-function makeColumn(
-  name: string,
-  description: string | undefined,
-  columnIdx: number,
-): DatasetColumn.T {
+function makeColumn({
+  name,
+  description,
+  columnIdx,
+}: {
+  name: string;
+  description: string | undefined;
+  columnIdx: number;
+}): DatasetColumn.T {
   return Model.make("DatasetColumn", {
     id: uuid<DatasetColumn.Id>(),
     datasetId: DATASET_ID,
@@ -59,14 +64,24 @@ function makeCodes(overrides: Partial<ColumnCodes.T> = {}): ColumnCodes.T {
   };
 }
 
-const GENDER = makeColumn("GENDER", undefined, 0);
-const SEX_AT_BIRTH = makeColumn("SEX_AT_BIRTH", "Sex assigned at birth.", 1);
+const GENDER = makeColumn({
+  name: "GENDER",
+  description: undefined,
+  columnIdx: 0,
+});
+const SEX_AT_BIRTH = makeColumn({
+  name: "SEX_AT_BIRTH",
+  description: "Sex assigned at birth.",
+  columnIdx: 1,
+});
 
-const DATASET = {
+const DATASET = createPartialDoubleForTest<
+  ComponentProps<typeof DatasetMetadataList>["dataset"]
+>({
   id: DATASET_ID,
   columns: [GENDER, SEX_AT_BIRTH],
   source: undefined,
-} as unknown as ComponentProps<typeof DatasetMetadataList>["dataset"];
+});
 
 function QueryWrapper({ children }: { children: ReactNode }): JSX.Element {
   return (

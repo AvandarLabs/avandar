@@ -98,6 +98,9 @@ function _getDataVizPBlockConfig(
     // Puck maps branded strings as objects. Runtime serialized IDs remain
     // strings.
     render:
+      /* oxlint-disable-next-line avandar/no-double-assertion --
+         Puck types branded ID strings as objects, so TypeScript cannot relate
+         DataVizPBlock's props to Puck's render type */
       DataVizPBlock as unknown as AvaPageConfig["components"]["DataViz"]["render"],
   };
 }

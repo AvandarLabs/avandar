@@ -12,10 +12,13 @@ import type { EvalQuestion, GradeContext } from "../EvalQuestion";
 import type { Verdict } from "../grading/ResultMatchers";
 
 /** Sums the result's numbers in rows or columns that name a place. */
-function _sumForPlace(
-  context: GradeContext,
-  aliases: readonly string[],
-): number[] {
+function _sumForPlace({
+  context,
+  aliases,
+}: {
+  context: GradeContext;
+  aliases: readonly string[];
+}): number[] {
   const { result } = context;
   const isPlace = (text: string): boolean => {
     const tokens = MatcherText.normalize(text).split(/[^a-z0-9]+/);
@@ -39,8 +42,11 @@ function _sumForPlace(
 }
 
 function _gradeUsVsUk(context: GradeContext): Verdict {
-  const usSums = _sumForPlace(context, ["us", "usa", "united states"]);
-  const ukSums = _sumForPlace(context, ["uk", "united kingdom"]);
+  const usSums = _sumForPlace({
+    context,
+    aliases: ["us", "usa", "united states"],
+  });
+  const ukSums = _sumForPlace({ context, aliases: ["uk", "united kingdom"] });
   const isUsFound = usSums.some((sum) => {
     return MatcherText.isClose(
       sum,

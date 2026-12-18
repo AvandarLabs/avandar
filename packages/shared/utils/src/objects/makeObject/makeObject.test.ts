@@ -30,7 +30,13 @@ describe("makeObject", () => {
   it("uses the provided default value and skips nullish keys", () => {
     const data = [
       { key: "present" },
+      /* oxlint-disable-next-line avandar/no-double-assertion --
+         makeObject's key type excludes nullish values, and this test checks
+         the runtime skip of nullish keys. */
       { key: null as unknown as string },
+      /* oxlint-disable-next-line avandar/no-double-assertion --
+         makeObject's key type excludes nullish values, and this test checks
+         the runtime skip of nullish keys. */
       { key: undefined as unknown as string },
     ];
 

@@ -12,10 +12,13 @@ vi.mock("@/clients/qetl/WorkspaceQuerySession/WorkspaceQuerySession", () => {
 
 const WORKSPACE_ID = "workspace-1" as never;
 
-function _mockRun(
-  data: Array<Record<string, unknown>>,
+function _mockRun({
+  data,
   numRows = data.length,
-): void {
+}: {
+  data: Array<Record<string, unknown>>;
+  numRows?: number;
+}): void {
   runQueryMock.mockResolvedValue({
     columns: [{ name: "state", dataType: "varchar" }],
     data,
@@ -29,7 +32,7 @@ afterEach(() => {
 
 describe("showQueryInChat", () => {
   it("adds a result for rows and reports only their shape", async () => {
-    _mockRun([{ state: "Ohio" }, { state: "Utah" }]);
+    _mockRun({ data: [{ state: "Ohio" }, { state: "Utah" }] });
     const results: AgentQueryResultData[] = [];
 
     const outcome = await showQueryInChat({
@@ -54,7 +57,7 @@ describe("showQueryInChat", () => {
   });
 
   it("adds nothing for an empty or all-blank result", async () => {
-    _mockRun([{ state: null }]);
+    _mockRun({ data: [{ state: null }] });
     const results: AgentQueryResultData[] = [];
 
     const outcome = await showQueryInChat({
@@ -69,7 +72,7 @@ describe("showQueryInChat", () => {
   });
 
   it("counts rows the result did not return as rows, as the explorer does", async () => {
-    _mockRun([], 2);
+    _mockRun({ data: [], numRows: 2 });
     const results: AgentQueryResultData[] = [];
 
     const outcome = await showQueryInChat({
@@ -84,7 +87,9 @@ describe("showQueryInChat", () => {
   });
 
   it("returns the first rows when a preview is asked for", async () => {
-    _mockRun([{ state: "Ohio" }, { state: "Utah" }, { state: "Iowa" }]);
+    _mockRun({
+      data: [{ state: "Ohio" }, { state: "Utah" }, { state: "Iowa" }],
+    });
 
     const outcome = await showQueryInChat({
       workspaceId: WORKSPACE_ID,
@@ -97,7 +102,7 @@ describe("showQueryInChat", () => {
   });
 
   it("names the result by its summary when the question is blank", async () => {
-    _mockRun([{ state: "Ohio" }]);
+    _mockRun({ data: [{ state: "Ohio" }] });
     const results: AgentQueryResultData[] = [];
 
     await showQueryInChat({
@@ -113,7 +118,7 @@ describe("showQueryInChat", () => {
   });
 
   it("adds no result when the question and summary are both blank", async () => {
-    _mockRun([{ state: "Ohio" }]);
+    _mockRun({ data: [{ state: "Ohio" }] });
     const results: AgentQueryResultData[] = [];
 
     const outcome = await showQueryInChat({
@@ -146,7 +151,7 @@ describe("showQueryInChat", () => {
   });
 
   it("runs the query under the run's signal, so a stop cancels it", async () => {
-    _mockRun([{ state: "Ohio" }]);
+    _mockRun({ data: [{ state: "Ohio" }] });
     const { signal } = new AbortController();
 
     await showQueryInChat({
@@ -186,7 +191,7 @@ describe("showQueryInChat", () => {
 
 describe("checkQueryOnDevice", () => {
   it("lets the workspace query session cancel a chart check", async () => {
-    _mockRun([{ state: "Ohio" }]);
+    _mockRun({ data: [{ state: "Ohio" }] });
     const { signal } = new AbortController();
 
     await checkQueryOnDevice({

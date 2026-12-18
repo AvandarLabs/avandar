@@ -13,6 +13,9 @@ import type { ESLint } from "eslint";
 const LinterInstance: Linter = new Linter();
 const config: Linter.Config[] = [
   {
+    /* oxlint-disable-next-line avandar/no-double-assertion --
+       The index is an @oxlint/plugins Plugin, which TypeScript cannot
+       relate to ESLint's Plugin type. ESLint's Linter accepts its rules. */
     plugins: { avandar: plugin as unknown as ESLint.Plugin },
     rules: { "avandar/object-type-style": "error" as const },
   },
@@ -26,6 +29,9 @@ const EXPECTED_MESSAGE: string = [
   "See packages/lint/docs/rules/object-type-style.md.",
 ].join(" ");
 
+/* oxlint-disable-next-line avandar/no-double-assertion --
+   The index is an @oxlint/plugins Plugin, which TypeScript cannot
+   relate to ESLint's Plugin type. ESLint's Linter accepts its rules. */
 const ruleMeta = (plugin as unknown as ESLint.Plugin).rules?.[
   "object-type-style"
 ]?.meta;

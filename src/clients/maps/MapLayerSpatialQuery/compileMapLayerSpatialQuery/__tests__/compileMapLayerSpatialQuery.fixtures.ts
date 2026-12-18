@@ -70,7 +70,13 @@ function _createDataset(): Dataset.T {
   });
 }
 
-function _createColumn(dataset: Dataset.T, name: string): DatasetColumn.T {
+function _createColumn({
+  dataset,
+  name,
+}: {
+  dataset: Dataset.T;
+  name: string;
+}): DatasetColumn.T {
   const now = new Date().toISOString();
   return Model.make("DatasetColumn", {
     id: uuid<DatasetColumn.Id>(),
@@ -88,10 +94,13 @@ function _createColumn(dataset: Dataset.T, name: string): DatasetColumn.T {
   });
 }
 
-function _createGeometryFixtureMetadata(
-  geometryId: QueryColumn.Id,
-  labelId: QueryColumn.Id,
-): ResolvedMapLayerMetadata {
+function _createGeometryFixtureMetadata({
+  geometryId,
+  labelId,
+}: {
+  geometryId: QueryColumn.Id;
+  labelId: QueryColumn.Id;
+}): ResolvedMapLayerMetadata {
   return {
     type: "resolved",
     sourceColumnNames: new Map([
@@ -115,10 +124,10 @@ export function createGeometryLayerFixture(): {
 } {
   const dataset = _createDataset();
   const geometry = QueryColumn.makeFromDatasetColumn(
-    _createColumn(dataset, 'shape"; DROP TABLE maps; --'),
+    _createColumn({ dataset, name: 'shape"; DROP TABLE maps; --' }),
   );
   const label = QueryColumn.makeFromDatasetColumn(
-    _createColumn(dataset, "label"),
+    _createColumn({ dataset, name: "label" }),
   );
   const emptyLayer = MapLayer.makeEmpty("Geometry");
   const layer: MapLayer.T = {
@@ -146,7 +155,10 @@ export function createGeometryLayerFixture(): {
   };
   return {
     layer,
-    metadata: _createGeometryFixtureMetadata(geometry.id, label.id),
+    metadata: _createGeometryFixtureMetadata({
+      geometryId: geometry.id,
+      labelId: label.id,
+    }),
   };
 }
 

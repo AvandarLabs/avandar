@@ -11,12 +11,6 @@ type Props = {
   isReplacement: boolean;
 };
 
-type EntryOptions = {
-  frame: Readonly<Props>["frame"];
-  isReplacement: Readonly<Props>["isReplacement"];
-  motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>;
-};
-
 type GetSelectionOptionEntryStateResult = {
   entry: number;
   x: number;
@@ -28,7 +22,11 @@ function _getSelectionOptionEntryState({
   frame,
   isReplacement,
   motion,
-}: Readonly<EntryOptions>): GetSelectionOptionEntryStateResult {
+}: Readonly<{
+  frame: Readonly<Props>["frame"];
+  isReplacement: Readonly<Props>["isReplacement"];
+  motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>;
+}>): GetSelectionOptionEntryStateResult {
   const move = motion.ramp(frame, 48, motion.scale(30), motion.travel.easing);
   const entry = motion.ramp(
     frame,

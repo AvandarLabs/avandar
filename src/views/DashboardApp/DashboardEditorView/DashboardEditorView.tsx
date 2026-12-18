@@ -73,28 +73,46 @@ function useRegisterActiveDashboard(
   );
 }
 
-type SaveDashboardOptions = {
+/**
+ * The dashboard update, which marks the editor saved and refreshes its
+ * queries.
+ */
+function useDashboardSaveMutation({
+  dashboard,
+  savedMessage,
+  dispatch,
+}: {
   dashboard: Dashboard.T;
-  dashboardTitle: string;
   savedMessage: string;
   dispatch: ReturnType<typeof DashboardEditorStateManager.useDispatch>;
-};
+}): ReturnType<typeof DashboardClient.useUpdate> {
+  return DashboardClient.useUpdate({
+    queriesToInvalidate: [
+      DashboardClient.QueryKeys.getAll(),
+      DashboardClient.QueryKeys.getById({ id: dashboard.id }),
+    ],
+    onSuccess: () => {
+      notifySuccess(savedMessage);
+      dispatch.markSaved();
+    },
+  });
+}
 
 function useSaveDashboard(
-  options: Readonly<SaveDashboardOptions>,
+  options: Readonly<{
+    dashboard: Dashboard.T;
+    dashboardTitle: string;
+    savedMessage: string;
+    dispatch: ReturnType<typeof DashboardEditorStateManager.useDispatch>;
+  }>,
 ): (savedData: AvaPageData) => void {
   const queryClient = useQueryClient();
   const { t } = useLingui();
   const workspaceId = options.dashboard.workspaceId;
-  const [saveDashboard] = DashboardClient.useUpdate({
-    queriesToInvalidate: [
-      DashboardClient.QueryKeys.getAll(),
-      DashboardClient.QueryKeys.getById({ id: options.dashboard.id }),
-    ],
-    onSuccess: () => {
-      notifySuccess(options.savedMessage);
-      options.dispatch.markSaved();
-    },
+  const [saveDashboard] = useDashboardSaveMutation({
+    dashboard: options.dashboard,
+    savedMessage: options.savedMessage,
+    dispatch: options.dispatch,
   });
   // Depends on the primitives, not on `options`: the caller builds that object
   // inline, so a new identity arrives on every render and the callback would

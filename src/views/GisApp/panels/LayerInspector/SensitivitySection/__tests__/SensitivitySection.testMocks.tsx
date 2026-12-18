@@ -1,23 +1,9 @@
 import type { ReactNode } from "react";
 
-type NumberInputMockProps = {
-  label: string;
-  onChange: (value: string | number) => void;
-  suffix?: string;
-  value: number;
-};
-
 type SelectOption = {
   label: string;
   value: string;
   disabled?: boolean;
-};
-
-type SelectMockProps = {
-  data: readonly SelectOption[];
-  description?: ReactNode;
-  label: string;
-  onChange: (value: string | null) => void;
 };
 
 function _renderNumberInput({
@@ -25,7 +11,12 @@ function _renderNumberInput({
   onChange,
   suffix,
   value,
-}: NumberInputMockProps): ReactNode {
+}: {
+  label: string;
+  onChange: (value: string | number) => void;
+  suffix?: string;
+  value: number;
+}): ReactNode {
   return (
     <label>
       {label}
@@ -50,7 +41,12 @@ function _renderSelect({
   description,
   label,
   onChange,
-}: SelectMockProps): ReactNode {
+}: {
+  data: readonly SelectOption[];
+  description?: ReactNode;
+  label: string;
+  onChange: (value: string | null) => void;
+}): ReactNode {
   return (
     <div>
       <span>{label}</span>

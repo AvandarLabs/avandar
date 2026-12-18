@@ -95,14 +95,18 @@ function _createProbeHttp(counts: readonly number[]): OpenDataHttp {
   };
 }
 
-/** Uploads land in a local folder, so a test reads what was uploaded. */
-export function createTestDependencies(args: {
+type CreateTestDependenciesArgs = {
   config: PipelineDownloadConfig;
   download: ListingDownload;
   bucketDir: string;
   files?: Readonly<Record<string, string>>;
   probeCounts?: readonly number[];
-}): OpenDataParquetCacheDependencies & {
+};
+
+/** Uploads land in a local folder, so a test reads what was uploaded. */
+export function createTestDependencies(
+  args: CreateTestDependenciesArgs,
+): OpenDataParquetCacheDependencies & {
   uploadedPaths: string[];
   script: ReturnType<typeof vi.fn>;
 } {

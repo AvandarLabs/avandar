@@ -25,10 +25,11 @@ type ShowQueryRequest = Readonly<{
   signal?: AbortSignal;
 }>;
 
-function _getPreviewRows(
-  read: ReturnType<typeof readAppliedSqlResult>,
-  previewRowCount: number,
-): ReadonlyArray<readonly unknown[]> {
+function _getPreviewRows(options: {
+  read: ReturnType<typeof readAppliedSqlResult>;
+  previewRowCount: number;
+}): ReadonlyArray<readonly unknown[]> {
+  const { read, previewRowCount } = options;
   const columnNames = (read.result?.columns ?? []).map((column) => {
     return column.name;
   });
@@ -39,11 +40,12 @@ function _getPreviewRows(
   });
 }
 
-function _toQueryOutcome(
-  outcome: Awaited<ReturnType<typeof waitForAppliedSqlOutcome>>,
-  read: ReturnType<typeof readAppliedSqlResult>,
-  previewRowCount: number | undefined,
-): DataAgentQueryOutcome {
+function _toQueryOutcome(options: {
+  outcome: Awaited<ReturnType<typeof waitForAppliedSqlOutcome>>;
+  read: ReturnType<typeof readAppliedSqlResult>;
+  previewRowCount: number | undefined;
+}): DataAgentQueryOutcome {
+  const { outcome, read, previewRowCount } = options;
   if (outcome === "failed" || outcome === "unknown") {
     return {
       kind: "failed",
@@ -58,7 +60,7 @@ function _toQueryOutcome(
     columns,
     rowCount: read.result?.numRows ?? 0,
     ...(previewRowCount !== undefined
-      ? { previewRows: _getPreviewRows(read, previewRowCount) }
+      ? { previewRows: _getPreviewRows({ read, previewRowCount }) }
       : {}),
   };
 }
@@ -81,9 +83,9 @@ export function getTurnQuestionLabel(
 
 /** Puts the agent's SQL into the Data Explorer, which runs and shows it. */
 function _applySqlToExplorer(
-  options: Readonly<DataAgentTurnOptions>,
-  request: ShowQueryRequest,
+  options: Readonly<DataAgentTurnOptions> & { request: ShowQueryRequest },
 ): void {
+  const { request } = options;
   const { dataExplorerDispatch } = options;
   dataExplorerDispatch.setRawSql(request.sql);
   dataExplorerDispatch.setNlPrompt(getTurnQuestionLabel(options));
@@ -110,7 +112,7 @@ export function createExplorerShowQuery(
   options: Readonly<DataAgentTurnOptions>,
 ): (request: ShowQueryRequest) => Promise<DataAgentQueryOutcome> {
   return async (request) => {
-    _applySqlToExplorer(options, request);
+    _applySqlToExplorer({ ...options, request });
     const queryCache = AvaQueryClient.getQueryCache();
     const { workspaceId } = options;
     const outcome = await waitForAppliedSqlOutcome({
@@ -119,11 +121,15 @@ export function createExplorerShowQuery(
       rawSql: request.sql,
       signal: request.signal,
     });
-    return _toQueryOutcome(
+    return _toQueryOutcome({
       outcome,
-      readAppliedSqlResult({ queryCache, workspaceId, rawSql: request.sql }),
-      request.previewRowCount,
-    );
+      read: readAppliedSqlResult({
+        queryCache,
+        workspaceId,
+        rawSql: request.sql,
+      }),
+      previewRowCount: request.previewRowCount,
+    });
   };
 }
 

@@ -22,7 +22,7 @@ vi.mock(
   },
 );
 
-const PROPOSAL = { entries: [] } as unknown as DictionaryProposal.T;
+const PROPOSAL = { entries: [] } as DictionaryProposal.T;
 const MATCHES_REQUEST = {
   task: "matches",
   locale: "en",

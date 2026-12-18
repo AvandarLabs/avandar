@@ -52,32 +52,41 @@ function _createTransitionMap({
   return mappings;
 }
 
-function _mapId(
-  mappings: ReadonlyMap<QueryColumn.Id, QueryColumn.Id>,
-  id: QueryColumn.Id,
-): QueryColumn.Id {
+function _mapId({
+  mappings,
+  id,
+}: {
+  mappings: ReadonlyMap<QueryColumn.Id, QueryColumn.Id>;
+  id: QueryColumn.Id;
+}): QueryColumn.Id {
   return mappings.get(id) ?? id;
 }
 
-function _mapOptionalId(
-  mappings: ReadonlyMap<QueryColumn.Id, QueryColumn.Id>,
-  id: QueryColumn.Id | undefined,
-): QueryColumn.Id | undefined {
-  return id ? _mapId(mappings, id) : undefined;
+function _mapOptionalId({
+  mappings,
+  id,
+}: {
+  mappings: ReadonlyMap<QueryColumn.Id, QueryColumn.Id>;
+  id: QueryColumn.Id | undefined;
+}): QueryColumn.Id | undefined {
+  return id ? _mapId({ mappings, id }) : undefined;
 }
 
-function _remapCoordinateChart(
-  chart: Extract<AvaVizConfig.T, { vizType: "scatter" | "bubble" }>,
-  mappings: ReadonlyMap<QueryColumn.Id, QueryColumn.Id>,
-): Extract<AvaVizConfig.T, { vizType: "scatter" | "bubble" }> {
+function _remapCoordinateChart({
+  chart,
+  mappings,
+}: {
+  chart: Extract<AvaVizConfig.T, { vizType: "scatter" | "bubble" }>;
+  mappings: ReadonlyMap<QueryColumn.Id, QueryColumn.Id>;
+}): Extract<AvaVizConfig.T, { vizType: "scatter" | "bubble" }> {
   if (chart.vizType === "scatter") {
     return {
       ...chart,
       series: chart.series.map((series) => {
         return {
           ...series,
-          key: _mapId(mappings, series.key),
-          xKey: _mapId(mappings, series.xKey),
+          key: _mapId({ mappings, id: series.key }),
+          xKey: _mapId({ mappings, id: series.xKey }),
         };
       }),
     };
@@ -87,43 +96,49 @@ function _remapCoordinateChart(
     series: chart.series.map((series) => {
       return {
         ...series,
-        key: _mapId(mappings, series.key),
-        xKey: _mapId(mappings, series.xKey),
-        sizeKey: _mapId(mappings, series.sizeKey),
+        key: _mapId({ mappings, id: series.key }),
+        xKey: _mapId({ mappings, id: series.xKey }),
+        sizeKey: _mapId({ mappings, id: series.sizeKey }),
       };
     }),
   };
 }
 
-function _remapSeriesKeyChart(
+function _remapSeriesKeyChart({
+  chart,
+  mappings,
+}: {
   chart: Extract<
     AvaVizConfig.T,
     { vizType: "bar" | "line" | "area" | "radar" }
-  >,
-  mappings: ReadonlyMap<QueryColumn.Id, QueryColumn.Id>,
-): Extract<AvaVizConfig.T, { vizType: "bar" | "line" | "area" | "radar" }> {
+  >;
+  mappings: ReadonlyMap<QueryColumn.Id, QueryColumn.Id>;
+}): Extract<AvaVizConfig.T, { vizType: "bar" | "line" | "area" | "radar" }> {
   if (chart.vizType === "radar") {
     return {
       ...chart,
-      nameKey: _mapOptionalId(mappings, chart.nameKey),
+      nameKey: _mapOptionalId({ mappings, id: chart.nameKey }),
       series: chart.series.map((series) => {
-        return { ...series, key: _mapId(mappings, series.key) };
+        return { ...series, key: _mapId({ mappings, id: series.key }) };
       }),
     };
   }
   return {
     ...chart,
-    xAxisKey: _mapOptionalId(mappings, chart.xAxisKey),
+    xAxisKey: _mapOptionalId({ mappings, id: chart.xAxisKey }),
     series: chart.series.map((series) => {
-      return { ...series, key: _mapId(mappings, series.key) };
+      return { ...series, key: _mapId({ mappings, id: series.key }) };
     }),
   };
 }
 
-function _remapPluginChart(
-  chart: AvaVizConfig.Plugin,
-  mappings: ReadonlyMap<QueryColumn.Id, QueryColumn.Id>,
-): AvaVizConfig.Plugin {
+function _remapPluginChart({
+  chart,
+  mappings,
+}: {
+  chart: AvaVizConfig.Plugin;
+  mappings: ReadonlyMap<QueryColumn.Id, QueryColumn.Id>;
+}): AvaVizConfig.Plugin {
   // A stored config can lack its column settings. Keep it as it is, so
   // the renderer's config check rejects it.
   const storedColumnSettings: unknown = chart.columnSettings;
@@ -133,7 +148,7 @@ function _remapPluginChart(
   return {
     ...chart,
     columnSettings: objectValuesMap(chart.columnSettings, (id) => {
-      return _mapOptionalId(mappings, id);
+      return _mapOptionalId({ mappings, id });
     }),
   };
 }
@@ -165,12 +180,12 @@ export function remapProvisionalColumnIdsInAvaVizConfig({
     .with({ vizType: "pie" }, { vizType: "funnel" }, (chart) => {
       return {
         ...chart,
-        nameKey: _mapOptionalId(mappings, chart.nameKey),
-        valueKey: _mapOptionalId(mappings, chart.valueKey),
+        nameKey: _mapOptionalId({ mappings, id: chart.nameKey }),
+        valueKey: _mapOptionalId({ mappings, id: chart.valueKey }),
       };
     })
     .with({ vizType: "scatter" }, { vizType: "bubble" }, (chart) => {
-      return _remapCoordinateChart(chart, mappings);
+      return _remapCoordinateChart({ chart, mappings });
     })
     .with(
       { vizType: "radar" },
@@ -178,11 +193,11 @@ export function remapProvisionalColumnIdsInAvaVizConfig({
       { vizType: "line" },
       { vizType: "area" },
       (chart) => {
-        return _remapSeriesKeyChart(chart, mappings);
+        return _remapSeriesKeyChart({ chart, mappings });
       },
     )
     .with({ vizType: "plugin" }, (chart) => {
-      return _remapPluginChart(chart, mappings);
+      return _remapPluginChart({ chart, mappings });
     })
     .exhaustive();
 }

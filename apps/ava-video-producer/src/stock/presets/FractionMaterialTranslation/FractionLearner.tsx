@@ -6,13 +6,6 @@ import { SceneText } from "./SceneText";
 import type { VideoMotion } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 import type { Input } from "./FractionMaterialTranslation.schema";
 import type { ReactNode } from "react";
-/** Inputs for getMaterialContact. */
-type GetMaterialContactArguments = {
-  input: Readonly<
-    Pick<Props, "input" | "representation" | "initialX" | "frame">
-  >;
-  motion: VideoMotion;
-};
 
 type Props = {
   input: Input;
@@ -26,7 +19,12 @@ type Props = {
 function _getMaterialContact({
   input: { input, representation, initialX, frame },
   motion,
-}: Readonly<GetMaterialContactArguments>): {
+}: Readonly<{
+  input: Readonly<
+    Pick<Props, "input" | "representation" | "initialX" | "frame">
+  >;
+  motion: VideoMotion;
+}>): {
   contactX: number;
   contactY: number;
 } {

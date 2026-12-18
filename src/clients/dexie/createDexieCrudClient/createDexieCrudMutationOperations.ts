@@ -138,19 +138,24 @@ function _createBulkDeleteOperation<
   };
 }
 
+type DexieCrudMutationOperations<
+  M extends DexieCrudModelSpec,
+  DB extends DexieDBType<M>,
+> = {
+  insert: ReturnType<typeof _createInsertOperation<M, DB>>;
+  bulkInsert: ReturnType<typeof _createBulkInsertOperation<M, DB>>;
+  update: ReturnType<typeof _createUpdateOperation<M, DB>>;
+  delete: ReturnType<typeof _createDeleteOperation<M, DB>>;
+  bulkDelete: ReturnType<typeof _createBulkDeleteOperation<M, DB>>;
+};
+
 /** Builds the mutation half of a model's Dexie-backed CRUD operations. */
 export function createDexieCrudMutationOperations<
   M extends DexieCrudModelSpec,
   DB extends DexieDBType<M>,
 >(
   context: Readonly<DexieCrudOperationContext<M, DB>>,
-): {
-  insert: ReturnType<typeof _createInsertOperation<M, DB>>;
-  bulkInsert: ReturnType<typeof _createBulkInsertOperation<M, DB>>;
-  update: ReturnType<typeof _createUpdateOperation<M, DB>>;
-  delete: ReturnType<typeof _createDeleteOperation<M, DB>>;
-  bulkDelete: ReturnType<typeof _createBulkDeleteOperation<M, DB>>;
-} {
+): DexieCrudMutationOperations<M, DB> {
   return {
     insert: _createInsertOperation(context),
     bulkInsert: _createBulkInsertOperation(context),

@@ -25,19 +25,31 @@ export type InMemoryRelationCache = RelationCachePort & {
   storedKeys: () => string[];
 };
 
-function _toCacheKey(principal: string, relationId: string): string {
+function _toCacheKey({
+  principal,
+  relationId,
+}: {
+  principal: string;
+  relationId: string;
+}): string {
   return `${principal}||${relationId}`;
 }
 
-function _probeStoredEntries(
-  entriesByKey: ReadonlyMap<string, StoredCacheRecord>,
-  keys: readonly RelationCacheKey[],
-): RelationCacheProbeResult {
+function _probeStoredEntries({
+  entriesByKey,
+  keys,
+}: {
+  entriesByKey: ReadonlyMap<string, StoredCacheRecord>;
+  keys: readonly RelationCacheKey[];
+}): RelationCacheProbeResult {
   const hits: RelationCacheProbeResult["hits"] = [];
   const misses: RelationCacheProbeResult["misses"] = [];
 
   keys.forEach((key) => {
-    const cacheKey = _toCacheKey(key.principal, key.relation.id);
+    const cacheKey = _toCacheKey({
+      principal: key.principal,
+      relationId: key.relation.id,
+    });
     const stored = entriesByKey.get(cacheKey);
     // A stale entry is neither served nor grown, same as the Dexie port.
     if (
@@ -64,10 +76,10 @@ function _buildStoredRecord(write: RelationCacheWrite): {
   identityKey: string;
   record: StoredCacheRecord;
 } {
-  const identityKey = _toCacheKey(
-    write.identity.principal,
-    write.identity.relation.id,
-  );
+  const identityKey = _toCacheKey({
+    principal: write.identity.principal,
+    relationId: write.identity.relation.id,
+  });
   return {
     identityKey,
     record: {
@@ -100,7 +112,7 @@ export function createInMemoryRelationCache(): InMemoryRelationCache {
 
   return {
     probe: async (keys) => {
-      return _probeStoredEntries(entriesByKey, keys);
+      return _probeStoredEntries({ entriesByKey, keys });
     },
     readPayload: async (entry) => {
       return entriesByKey.get(entry.identityKey)?.payload;
@@ -117,12 +129,14 @@ export function createInMemoryRelationCache(): InMemoryRelationCache {
     },
     evict: async (refs, principal) => {
       refs.forEach((ref) => {
-        entriesByKey.delete(_toCacheKey(principal, ref.id));
+        entriesByKey.delete(_toCacheKey({ principal, relationId: ref.id }));
       });
     },
     evictToBudget: async () => {},
     dropPayload: (principal, datasetId) => {
-      const stored = entriesByKey.get(_toCacheKey(principal, datasetId));
+      const stored = entriesByKey.get(
+        _toCacheKey({ principal, relationId: datasetId }),
+      );
       if (stored) {
         stored.payload = undefined;
       }

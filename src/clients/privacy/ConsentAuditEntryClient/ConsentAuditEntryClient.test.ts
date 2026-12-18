@@ -165,6 +165,9 @@ describe("ConsentAuditEntryClient", () => {
   });
 
   it("rejects invalid rows read from IndexedDB", async () => {
+    /* oxlint-disable-next-line avandar/no-double-assertion --
+       The row is deliberately invalid (decision "invalid") to test that
+       malformed IndexedDB rows are rejected. */
     await AvaDexie.DB.ConsentAuditEntry.put({
       ..._createEntry(),
       decision: "invalid",

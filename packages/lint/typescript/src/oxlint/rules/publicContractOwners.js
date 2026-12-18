@@ -12,7 +12,7 @@ function _getContainingScope(child) {
   return node;
 }
 
-function _getTypeDeclarations(scope, name) {
+function _getTypeDeclarations({ scope, name }) {
   if (!scope) {
     return [];
   }
@@ -27,10 +27,10 @@ function _getTypeDeclarations(scope, name) {
     });
   return declarations.length
     ? declarations
-    : _getTypeDeclarations(_getContainingScope(scope), name);
+    : _getTypeDeclarations({ scope: _getContainingScope(scope), name });
 }
 
-function _getOwnerParts(owner, scope) {
+function _getOwnerParts({ owner, scope }) {
   switch (owner.type) {
     case "TSIntersectionType":
       return { references: owner.types };
@@ -44,7 +44,7 @@ function _getOwnerParts(owner, scope) {
       const name = owner.typeName ?? owner.expression;
       const references =
         name?.type === "Identifier"
-          ? _getTypeDeclarations(scope, name.name)
+          ? _getTypeDeclarations({ scope, name: name.name })
           : [];
       return { references, isOpaque: references.length === 0 };
     }
@@ -63,7 +63,7 @@ function _collectOwnerParts({ owners, scope, seen, members }) {
       members: ownMembers,
       references,
       isOpaque,
-    } = _getOwnerParts(owner, ownerScope);
+    } = _getOwnerParts({ owner, scope: ownerScope });
     if (ownMembers) {
       members.push(...ownMembers);
     }

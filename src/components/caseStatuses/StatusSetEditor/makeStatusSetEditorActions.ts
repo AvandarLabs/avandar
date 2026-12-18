@@ -7,13 +7,6 @@ import type {
   StatusSetEditorActions,
 } from "@/components/caseStatuses/StatusSetEditor/StatusSetEditor.types";
 
-type Options = {
-  value: ConceptStatus.SetValue;
-  onChange: (value: ConceptStatus.SetValue) => void;
-  replacements: StatusReplacements;
-  onReplacementsChange: (replacements: StatusReplacements) => void;
-};
-
 function _hasDefault(value: ConceptStatus.SetValue): boolean {
   return value.statuses.some((status) => {
     return status.id === value.defaultStatusId;
@@ -88,7 +81,12 @@ function _withoutReplacementsTo(options: {
  * @returns One callback per edit, bound to the current value.
  */
 export function makeStatusSetEditorActions(
-  options: Readonly<Options>,
+  options: Readonly<{
+    value: ConceptStatus.SetValue;
+    onChange: (value: ConceptStatus.SetValue) => void;
+    replacements: StatusReplacements;
+    onReplacementsChange: (replacements: StatusReplacements) => void;
+  }>,
 ): StatusSetEditorActions {
   const { value, onChange, replacements, onReplacementsChange } = options;
   return {

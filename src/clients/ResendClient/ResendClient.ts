@@ -7,7 +7,7 @@ import type { ErrorResponse } from "resend";
 const LIMITER_ID = "resend-rate-limit";
 
 // Reuse singletons across hot reloads and serverless invocations
-const g = globalThis as unknown as {
+const g = globalThis as typeof globalThis & {
   __resendRateLimiter?: Ratelimit;
 };
 
@@ -72,10 +72,13 @@ async function _withRateLimiter<
 function _wrapResendCall<
   TArgs extends unknown[],
   TResult extends { data: unknown; error: ErrorResponse | null },
->(
-  getClient: () => Resend,
-  invoke: (resend: Resend, ...params: TArgs) => Promise<TResult>,
-): (...params: TArgs) => Promise<TResult> {
+>({
+  getClient,
+  invoke,
+}: {
+  getClient: () => Resend;
+  invoke: (resend: Resend, ...params: TArgs) => Promise<TResult>;
+}): (...params: TArgs) => Promise<TResult> {
   return async (...params: TArgs) => {
     const resend = getClient();
     return await _withRateLimiter(async () => {
@@ -113,26 +116,72 @@ function _createResendClient(): IResendClient {
   };
 
   return {
-    sendEmail: _wrapResendCall(getSending, (resend, ...params) => {
-      return resend.emails.send(...params);
+    ..._createResendSendingMethods(getSending),
+    ..._createResendFullAccessMethods(getFullAccess),
+  };
+}
+
+/** Methods that send mail and broadcasts with the sending-only API key. */
+function _createResendSendingMethods(
+  getSending: () => Resend,
+): Pick<IResendClient, "sendEmail" | "sendBroadcast"> {
+  return {
+    sendEmail: _wrapResendCall({
+      getClient: getSending,
+      invoke: (resend, ...params) => {
+        return resend.emails.send(...params);
+      },
     }),
-    createContact: _wrapResendCall(getFullAccess, (resend, ...params) => {
-      return resend.contacts.create(...params);
+    sendBroadcast: _wrapResendCall({
+      getClient: getSending,
+      invoke: (resend, ...params) => {
+        return resend.broadcasts.send(...params);
+      },
     }),
-    updateContact: _wrapResendCall(getFullAccess, (resend, ...params) => {
-      return resend.contacts.update(...params);
+  };
+}
+
+/** Methods that manage contacts and broadcasts with the full-access key. */
+function _createResendFullAccessMethods(
+  getFullAccess: () => Resend,
+): Pick<
+  IResendClient,
+  | "createContact"
+  | "updateContact"
+  | "getContact"
+  | "createBroadcast"
+  | "listTopics"
+> {
+  return {
+    createContact: _wrapResendCall({
+      getClient: getFullAccess,
+      invoke: (resend, ...params) => {
+        return resend.contacts.create(...params);
+      },
     }),
-    getContact: _wrapResendCall(getFullAccess, (resend, ...params) => {
-      return resend.contacts.get(...params);
+    updateContact: _wrapResendCall({
+      getClient: getFullAccess,
+      invoke: (resend, ...params) => {
+        return resend.contacts.update(...params);
+      },
     }),
-    createBroadcast: _wrapResendCall(getFullAccess, (resend, ...params) => {
-      return resend.broadcasts.create(...params);
+    getContact: _wrapResendCall({
+      getClient: getFullAccess,
+      invoke: (resend, ...params) => {
+        return resend.contacts.get(...params);
+      },
     }),
-    sendBroadcast: _wrapResendCall(getSending, (resend, ...params) => {
-      return resend.broadcasts.send(...params);
+    createBroadcast: _wrapResendCall({
+      getClient: getFullAccess,
+      invoke: (resend, ...params) => {
+        return resend.broadcasts.create(...params);
+      },
     }),
-    listTopics: _wrapResendCall(getFullAccess, (resend, ...params) => {
-      return resend.topics.list(...params);
+    listTopics: _wrapResendCall({
+      getClient: getFullAccess,
+      invoke: (resend, ...params) => {
+        return resend.topics.list(...params);
+      },
     }),
   };
 }

@@ -46,10 +46,13 @@ export function hydrateAvaFormFields<
 function _buildFieldValidator<
   FieldKey extends string,
   FormValues extends ValuesOfFieldRecord<GenericFormSchemaRecord>,
->(
-  field: FormFieldSchema<FieldKey, FormValues>,
-  copy: Readonly<AvaFormValidationCopy>,
-): FormRulesRecord<FormValues, FormValues>[FieldKey] {
+>({
+  field,
+  copy,
+}: Readonly<{
+  field: FormFieldSchema<FieldKey, FormValues>;
+  copy: Readonly<AvaFormValidationCopy>;
+}>): FormRulesRecord<FormValues, FormValues>[FieldKey] {
   return ((value, allFormValues, currentFieldKey) => {
     return match(field.type)
       .with("text", () => {
@@ -60,6 +63,11 @@ function _buildFieldValidator<
           ? field.validateFn(
               value,
               allFormValues,
+              /* oxlint-disable-next-line avandar/no-double-assertion --
+                 The form library passes the key of the field being validated as
+                 a path string. TypeScript cannot prove that path is this
+                 validator's FieldKey, which the validator is attached under by
+                 construction. */
               currentFieldKey as unknown as FieldKey,
             )
           : copy.nonStringText;
@@ -72,6 +80,11 @@ function _buildFieldValidator<
           ? field.validateFn(
               value,
               allFormValues,
+              /* oxlint-disable-next-line avandar/no-double-assertion --
+                 The form library passes the key of the field being validated as
+                 a path string. TypeScript cannot prove that path is this
+                 validator's FieldKey, which the validator is attached under by
+                 construction. */
               currentFieldKey as unknown as FieldKey,
             )
           : copy.nonStringSelect;
@@ -105,16 +118,15 @@ export function buildAvaFormInitializer<
     >;
     initValues[fieldKey] = field.initialValue;
     if (field.validateFn) {
-      validations[fieldKey] = _buildFieldValidator(field, copy);
+      validations[fieldKey] = _buildFieldValidator({ field, copy });
     }
   });
 
   return {
-    mode: "uncontrolled" as const,
     initialValues: initValues,
     validate: validations,
     touchTrigger: anyFieldRequiresSync
       ? ("focus" as const)
       : ("change" as const),
-  } as unknown as UseFormInput<FormValues>;
+  } as UseFormInput<FormValues>;
 }

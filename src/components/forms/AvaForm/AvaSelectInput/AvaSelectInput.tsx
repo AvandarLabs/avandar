@@ -1,68 +1,58 @@
 import { Select } from "@avandar/ui";
-import type {
-  GenericFormSchemaRecord,
-  ValuesOfFieldRecord,
-} from "@/components/forms/AvaForm/AvaForm.types";
-import type { SelectOption, SelectProps } from "@avandar/ui";
-import type { FormType } from "@avandar/ui/hooks";
-import type { ObjectPaths } from "@avandar/utils";
+import type { AvaFieldsForm } from "@/components/forms/AvaForm/AvaForm.types";
+import type { SelectData, SelectOption, SelectProps } from "@avandar/ui";
 
-type Props<
-  FieldKey extends string,
-  FieldSchemaRecord extends GenericFormSchemaRecord,
-  FormValues extends ValuesOfFieldRecord<FieldSchemaRecord> &
-    Record<FieldKey, string>,
-> = {
+type Props<FieldKey extends string, FieldValue extends string> = {
   fieldKey: FieldKey;
 
-  /** The form instance, returned by `useForm` */
-  form: FormType<FormValues>;
+  /** The form that holds this field */
+  form: AvaFieldsForm<FieldKey>;
 
-  /** The record of all field schemas */
-  fields: FieldSchemaRecord;
+  /**
+   * Called when the value changes. When the value is cleared, `option` is the
+   * one that was cleared.
+   */
   onChange?: (
-    value: FormValues[FieldKey] | null,
-    option: SelectOption<FormValues[FieldKey]>,
+    value: FieldValue | null,
+    option: SelectOption<FieldValue>,
   ) => void;
-} & Omit<SelectProps<FormValues[FieldKey]>, "onChange" | "form">;
+} & Omit<SelectProps<FieldValue>, "value" | "onChange" | "form">;
 
-/** Renders ava select input. */
+function _findSelectOption<FieldValue extends string>(
+  options: Readonly<{ data: SelectData<FieldValue>; value: string | null }>,
+): SelectOption<FieldValue> | undefined {
+  return options.data
+    .flatMap((item) => {
+      return typeof item === "object" && "items" in item ? item.items : [item];
+    })
+    .map((item) => {
+      return typeof item === "object" ? item : { value: item, label: item };
+    })
+    .find((option) => {
+      return option.value === options.value;
+    });
+}
+
+/** The select for one of an `AvaForm`'s select fields. */
 export function AvaSelectInput<
   FieldKey extends string,
-  FieldSchemaRecord extends GenericFormSchemaRecord,
-  FormValues extends ValuesOfFieldRecord<FieldSchemaRecord> &
-    Record<FieldKey, string>,
+  FieldValue extends string,
 >({
   fieldKey,
-  data,
+  data = [],
   form,
   onChange,
   ...props
-}: Props<FieldKey, FieldSchemaRecord, FormValues>): JSX.Element {
-  const formInputProps = form.getInputProps(
-    fieldKey as unknown as ObjectPaths<FormValues>,
-  );
-
-  const onValueChange = (
-    value: FormValues[FieldKey] | null,
-    option: SelectOption<FormValues[FieldKey]>,
-  ) => {
-    if (onChange) {
-      onChange(value, option);
+}: Readonly<Props<FieldKey, FieldValue>>): JSX.Element {
+  form.useFieldWatch(fieldKey, ({ value, previousValue }) => {
+    const option = _findSelectOption({
+      data,
+      value: value ?? previousValue,
+    });
+    if (option) {
+      onChange?.(value === null ? null : option.value, option);
     }
+  });
 
-    /* oxlint-disable-next-line typescript/no-explicit-any --
-       Mantine cannot prove a generic `FieldKey` is a form value path */
-    form.setFieldValue(fieldKey as any, value as FormValues[FieldKey]);
-  };
-
-  return (
-    <Select
-      key={form.key(fieldKey as unknown as ObjectPaths<FormValues>)}
-      {...formInputProps}
-      {...props}
-      data={data}
-      onChange={onValueChange}
-    />
-  );
+  return <Select {...form.getInputProps(fieldKey)} {...props} data={data} />;
 }

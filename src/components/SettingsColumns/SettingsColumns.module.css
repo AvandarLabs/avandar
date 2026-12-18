@@ -40,12 +40,12 @@
 }
 
 .columnLegend {
-  color: var(--mantine-color-neutral-6);
+  color: var(--mantine-color-neutral-palette-6);
   font-size: var(--mantine-font-size-xs);
   font-weight: 600;
   padding: 0 0 var(--mantine-spacing-xs);
 }
 
 :global([data-mantine-color-scheme="dark"]) .columnLegend {
-  color: var(--mantine-color-neutral-3);
+  color: var(--mantine-color-neutral-palette-3);
 }

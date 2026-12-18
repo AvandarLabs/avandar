@@ -17,21 +17,21 @@ export function normalizeEtlFormat(format: string): string {
  * config's global unloadable formats, minus the ones the pipeline can
  * load anyway, plus the pipeline's own.
  *
- * @param args.config - The shared ETL config.
- * @param args.pipelineOverrides - The pipeline config's
+ * @param options.config - The shared ETL config.
+ * @param options.pipelineOverrides - The pipeline config's
  *   `workspaceLoadability`. Omit for none.
  * @returns The rules, with every format normalized and listed once.
  */
-export function getWorkspaceLoadabilityRules(args: {
+export function getWorkspaceLoadabilityRules(options: {
   config: EtlConfig;
   pipelineOverrides?: EtlPipelineWorkspaceLoadability;
 }): EtlWorkspaceLoadabilityRules {
-  const overrides = args.pipelineOverrides ?? {};
+  const overrides = options.pipelineOverrides ?? {};
   const loadableFormats = new Set(
     (overrides.loadableFormats ?? []).map(normalizeEtlFormat),
   );
   const unloadableFormats = [
-    ...args.config.workspaceLoadability.unloadableFormats,
+    ...options.config.workspaceLoadability.unloadableFormats,
     ...(overrides.unloadableFormats ?? []),
   ]
     .map(normalizeEtlFormat)

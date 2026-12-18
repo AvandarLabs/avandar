@@ -16,16 +16,18 @@ import type { ConsentAck } from "$/types/chat.types";
 import type { ChatRuntimeMode } from "$/types/offlineChat.types";
 import type { ChatModelRunResult } from "@assistant-ui/react";
 
+type CheckUserMessageConsentOptions = {
+  lastUserMessage: ChatClientMessage.T | undefined;
+  currentUser: User.T | undefined;
+  workspaceId: Workspace.Id;
+  isGenerationStale: () => boolean;
+  messageNotSentText: string;
+  signal?: AbortSignal;
+};
+
 /** Checks the latest user message for PII/bias and obtains consent. */
 export async function checkUserMessageConsent(
-  options: Readonly<{
-    lastUserMessage: ChatClientMessage.T | undefined;
-    currentUser: User.T | undefined;
-    workspaceId: Workspace.Id;
-    isGenerationStale: () => boolean;
-    messageNotSentText: string;
-    signal?: AbortSignal;
-  }>,
+  options: Readonly<CheckUserMessageConsentOptions>,
 ): Promise<{ status: "ok" } | { status: "stop"; result: ChatModelRunResult }> {
   const { lastUserMessage, currentUser, workspaceId } = options;
   if (
@@ -85,16 +87,18 @@ export async function collectPendingConsentAcks(
   });
 }
 
+type LogChatMessageSentOptions = {
+  lastUserMessage: ChatClientMessage.T | undefined;
+  workspaceId: Workspace.Id;
+  analyticsApp: ReturnType<typeof ChatAnalyticsPayloads.toAnalyticsApp>;
+  pageContext: ChatPageContext.T;
+  runtimeMode: ChatRuntimeMode;
+  mentionCount: number | undefined;
+  attachedCount: number | undefined;
+};
+
 function _logChatMessageSent(
-  options: Readonly<{
-    lastUserMessage: ChatClientMessage.T | undefined;
-    workspaceId: Workspace.Id;
-    analyticsApp: ReturnType<typeof ChatAnalyticsPayloads.toAnalyticsApp>;
-    pageContext: ChatPageContext.T;
-    runtimeMode: ChatRuntimeMode;
-    mentionCount: number | undefined;
-    attachedCount: number | undefined;
-  }>,
+  options: Readonly<LogChatMessageSentOptions>,
 ): void {
   const { lastUserMessage } = options;
   if (
@@ -117,16 +121,18 @@ function _logChatMessageSent(
   });
 }
 
+type ResolveModeAndLogTurnOptions = {
+  workspaceId: Workspace.Id;
+  pageContext: ChatPageContext.T;
+  isAgentTurn: boolean;
+  attachedCount: number;
+  mentionCount: number | undefined;
+  lastUserMessage: ChatClientMessage.T | undefined;
+};
+
 /** Resolves local vs cloud runtime mode and logs `chat.message_sent`. */
 export function resolveModeAndLogTurn(
-  options: Readonly<{
-    workspaceId: Workspace.Id;
-    pageContext: ChatPageContext.T;
-    isAgentTurn: boolean;
-    attachedCount: number;
-    mentionCount: number | undefined;
-    lastUserMessage: ChatClientMessage.T | undefined;
-  }>,
+  options: Readonly<ResolveModeAndLogTurnOptions>,
 ): {
   isLocalMode: boolean;
   analyticsApp: ReturnType<typeof ChatAnalyticsPayloads.toAnalyticsApp>;

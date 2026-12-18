@@ -12,10 +12,13 @@ import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
 import type { ResolvedMapLayerMetadata } from "../../MapLayerSpatialQuery.types";
 
-function _createBoundaryJoinLayer(
-  fixture: ReturnType<typeof createGeometryLayerFixture>,
-  matching: "exact" | "normalizedName",
-) {
+function _createBoundaryJoinLayer({
+  fixture,
+  matching,
+}: {
+  fixture: ReturnType<typeof createGeometryLayerFixture>;
+  matching: "exact" | "normalizedName";
+}) {
   const sourceKey = fixture.layer.source.queryColumns[1]!;
   const boundaryDatasetId = uuid<Dataset.Id>();
   const layer = {
@@ -60,7 +63,7 @@ describe("compileMapLayerSpatialQuery boundary join", () => {
     ["normalizedName", true],
   ] as const)("compiles a %s boundary key join", (matching, isNormalized) => {
     const fixture = createGeometryLayerFixture();
-    const { layer, metadata } = _createBoundaryJoinLayer(fixture, matching);
+    const { layer, metadata } = _createBoundaryJoinLayer({ fixture, matching });
 
     const { rawSql } = compileMapLayerSpatialQuery(
       withEmptyOverlay({
@@ -90,7 +93,10 @@ describe("compileMapLayerSpatialQuery boundary join", () => {
 
   it("requires joined query-column denominators to agree per area", () => {
     const fixture = createGeometryLayerFixture();
-    const { layer, metadata } = _createBoundaryJoinLayer(fixture, "exact");
+    const { layer, metadata } = _createBoundaryJoinLayer({
+      fixture,
+      matching: "exact",
+    });
 
     const { rawSql } = compileMapLayerSpatialQuery(
       withEmptyOverlay({
@@ -118,7 +124,10 @@ describe("compileMapLayerSpatialQuery boundary join", () => {
 
   it("puts the boundary key on each feature", () => {
     const fixture = createGeometryLayerFixture();
-    const { layer, metadata } = _createBoundaryJoinLayer(fixture, "exact");
+    const { layer, metadata } = _createBoundaryJoinLayer({
+      fixture,
+      matching: "exact",
+    });
     const { rawSql } = compileMapLayerSpatialQuery(
       withEmptyOverlay({
         layer,
@@ -133,7 +142,10 @@ describe("compileMapLayerSpatialQuery boundary join", () => {
 
   it("intersects only output boundary polygons with the aoi", () => {
     const fixture = createGeometryLayerFixture();
-    const { layer, metadata } = _createBoundaryJoinLayer(fixture, "exact");
+    const { layer, metadata } = _createBoundaryJoinLayer({
+      fixture,
+      matching: "exact",
+    });
     const { rawSql } = compileMapLayerSpatialQuery(
       withAoiOverlay({
         layer,

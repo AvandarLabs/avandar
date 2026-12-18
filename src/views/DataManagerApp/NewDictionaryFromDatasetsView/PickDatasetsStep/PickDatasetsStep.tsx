@@ -18,10 +18,13 @@ type Props = {
   onRead: () => void;
 };
 
-function _sumColumns(
-  datasetIds: readonly Dataset.Id[],
-  columnCounts: ReadonlyMap<Dataset.Id, number>,
-): number {
+function _sumColumns({
+  datasetIds,
+  columnCounts,
+}: {
+  datasetIds: readonly Dataset.Id[];
+  columnCounts: ReadonlyMap<Dataset.Id, number>;
+}): number {
   return datasetIds.reduce((sum, datasetId) => {
     return sum + (columnCounts.get(datasetId) ?? 0);
   }, 0);
@@ -44,10 +47,13 @@ export function PickDatasetsStep({
   const { t, i18n } = useLingui();
   const pickedCount = pickedDatasetIds.length;
   const pickedText = i18n.number(pickedCount);
-  const columnText = plural(_sumColumns(pickedDatasetIds, columnCounts), {
-    one: "# column",
-    other: "# columns",
-  });
+  const columnText = plural(
+    _sumColumns({ datasetIds: pickedDatasetIds, columnCounts }),
+    {
+      one: "# column",
+      other: "# columns",
+    },
+  );
 
   return (
     <>

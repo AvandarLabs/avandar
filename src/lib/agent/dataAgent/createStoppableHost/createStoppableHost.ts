@@ -26,10 +26,13 @@ async function _runUntilStopped<Result>(
   }
 }
 
-function _wrapSqlQuery<Result>(
-  query: (sql: string, signal: AbortSignal) => Promise<Result>,
-  signal: AbortSignal,
-): (sql: string) => Promise<Result> {
+function _wrapSqlQuery<Result>({
+  query,
+  signal,
+}: {
+  query: (sql: string, signal: AbortSignal) => Promise<Result>;
+  signal: AbortSignal;
+}): (sql: string) => Promise<Result> {
   return (sql) => {
     return _runUntilStopped({
       signal,
@@ -60,36 +63,28 @@ export function createStoppableHost(
     return host;
   }
   const { addDashboardBlock, checkQuery } = host;
-  const runUntilStopped = <Result>(
-    operation: () => Promise<Result>,
-  ): Promise<Result> => {
-    return _runUntilStopped({ signal, operation });
+  const wrapRequest = <Request extends { signal?: AbortSignal }, Result>(
+    operation: (request: Request) => Promise<Result>,
+  ) => {
+    return (request: Request): Promise<Result> => {
+      return _runUntilStopped({
+        signal,
+        operation: () => {
+          return operation({ ...request, signal });
+        },
+      });
+    };
   };
   return {
     ...host,
-    showQuery: (request) => {
-      return runUntilStopped(() => {
-        return host.showQuery({ ...request, signal });
-      });
-    },
-    approveValuesForModel: (request) => {
-      return runUntilStopped(() => {
-        return host.approveValuesForModel({ ...request, signal });
-      });
-    },
-    askUser: (request) => {
-      return runUntilStopped(() => {
-        return host.askUser({ ...request, signal });
-      });
-    },
-    addDashboardBlock: addDashboardBlock
-      ? (request) => {
-          return runUntilStopped(() => {
-            return addDashboardBlock({ ...request, signal });
-          });
-        }
-      : undefined,
-    readColumnValues: _wrapSqlQuery(host.readColumnValues.bind(host), signal),
-    checkQuery: checkQuery && _wrapSqlQuery(checkQuery, signal),
+    showQuery: wrapRequest(host.showQuery.bind(host)),
+    approveValuesForModel: wrapRequest(host.approveValuesForModel.bind(host)),
+    askUser: wrapRequest(host.askUser.bind(host)),
+    addDashboardBlock: addDashboardBlock && wrapRequest(addDashboardBlock),
+    readColumnValues: _wrapSqlQuery({
+      query: host.readColumnValues.bind(host),
+      signal,
+    }),
+    checkQuery: checkQuery && _wrapSqlQuery({ query: checkQuery, signal }),
   };
 }

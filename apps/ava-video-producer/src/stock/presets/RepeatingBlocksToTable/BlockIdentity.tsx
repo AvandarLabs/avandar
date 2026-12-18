@@ -5,12 +5,6 @@ import type { VideoMotion } from "../../../videoTheme/makeVideoMotionFromTokens/
 import type { Input } from "./RepeatingBlocksToTable.schema";
 import type { ReactNode } from "react";
 
-type CreateIdentityPosesOptions = {
-  input: Input;
-  index: number;
-  frame: number;
-  motion: VideoMotion;
-};
 type Props = {
   input: Input;
   frame: number;
@@ -26,7 +20,12 @@ function _createIdentityPoses({
   index,
   frame,
   motion,
-}: Readonly<CreateIdentityPosesOptions>) {
+}: Readonly<{
+  input: Input;
+  index: number;
+  frame: number;
+  motion: VideoMotion;
+}>) {
   const duration = 9 / input.blocks.length,
     departure = 96 + (input.blocks.length - 1 - index) * duration;
   return [

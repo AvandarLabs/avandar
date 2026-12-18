@@ -36,10 +36,13 @@ const COLUMNS: ReadonlyArray<{ name: string; dataType: AvaDataType.T }> = [
  * registry. The `__type` brand comes from `Model.make` rather than being
  * hand-written.
  */
-function _datasetColumn(
-  name: string,
-  dataType: AvaDataType.T,
-): DatasetColumn.T {
+function _datasetColumn({
+  name,
+  dataType,
+}: {
+  name: string;
+  dataType: AvaDataType.T;
+}): DatasetColumn.T {
   return Model.make("DatasetColumn", {
     id: `col_${name}` as DatasetColumn.Id,
     name,
@@ -56,22 +59,28 @@ const DATASETS = [
       name: "round_trip",
     }) as Dataset.T,
     columns: COLUMNS.map((column) => {
-      return _datasetColumn(column.name, column.dataType);
+      return _datasetColumn({ name: column.name, dataType: column.dataType });
     }),
   },
 ];
 
-function _queryColumn(name: string, dataType: AvaDataType.T): QueryColumn.T {
+function _queryColumn({
+  name,
+  dataType,
+}: {
+  name: string;
+  dataType: AvaDataType.T;
+}): QueryColumn.T {
   return Model.make("QueryColumn", {
     id: `qc_${name}` as QueryColumn.Id,
-    baseColumn: _datasetColumn(name, dataType),
+    baseColumn: _datasetColumn({ name, dataType }),
     aggregation: undefined,
   }) as QueryColumn.T;
 }
 
 function _query(rule: QueryFilterRule): PartialStructuredQuery {
   const queryColumns = COLUMNS.map((column) => {
-    return _queryColumn(column.name, column.dataType);
+    return _queryColumn({ name: column.name, dataType: column.dataType });
   });
   return Model.make("StructuredQuery", {
     id: "q_round_trip" as StructuredQueryId,

@@ -75,18 +75,11 @@ type AskConversationDataAgentOptions = {
   ) => DataAgentConversation;
 };
 
-type RunResultOptions = {
-  /** The reply as the model wrote it, placeholders included. */
-  replyText: string;
-  inputs: AgentTurnInputs | undefined;
-  results: readonly AgentQueryResultData[];
-  dashboardCards: readonly AgentDashboardBlockData[];
-};
-
-function _buildPromptText(
-  apiMessages: ReadonlyArray<Pick<ChatClientMessage.T, "role" | "content">>,
-  isNewAgent: boolean,
-): string {
+function _buildPromptText(options: {
+  apiMessages: ReadonlyArray<Pick<ChatClientMessage.T, "role" | "content">>;
+  isNewAgent: boolean;
+}): string {
+  const { apiMessages, isNewAgent } = options;
   const latest = apiMessages.at(-1)?.content ?? "";
   if (!isNewAgent || apiMessages.length <= 1) {
     return latest;
@@ -100,11 +93,12 @@ function _buildPromptText(
   return `Earlier in this conversation:\n${recap}\n\n${latest}`;
 }
 
-function _namedMessages(
-  turn: Readonly<DataAgentTurnOptions>,
-  inputs: AgentTurnInputs | undefined,
-  isNewConversation: boolean,
-): ReadonlyArray<Pick<ChatClientMessage.T, "role" | "content">> {
+function _namedMessages(options: {
+  turn: Readonly<DataAgentTurnOptions>;
+  inputs: AgentTurnInputs | undefined;
+  isNewConversation: boolean;
+}): ReadonlyArray<Pick<ChatClientMessage.T, "role" | "content">> {
+  const { turn, inputs, isNewConversation } = options;
   if (!inputs) {
     return turn.apiMessages;
   }
@@ -127,7 +121,15 @@ function _namedMessages(
   });
 }
 
-function _toRunResult(options: Readonly<RunResultOptions>): ChatModelRunResult {
+function _toRunResult(
+  options: Readonly<{
+    /** The reply as the model wrote it, placeholders included. */
+    replyText: string;
+    inputs: AgentTurnInputs | undefined;
+    results: readonly AgentQueryResultData[];
+    dashboardCards: readonly AgentDashboardBlockData[];
+  }>,
+): ChatModelRunResult {
   const { replyText, inputs } = options;
   const shownText = inputs?.unmaskReplyText?.(replyText) ?? replyText;
   return {
@@ -142,19 +144,55 @@ function _toRunResult(options: Readonly<RunResultOptions>): ChatModelRunResult {
   };
 }
 
-function _replyTextOf(
-  reply: Awaited<ReturnType<DataAgentConversation["dataAgent"]["ask"]>>,
-  turn: Readonly<DataAgentTurnOptions>,
-): string {
+function _replyTextOf(options: {
+  reply: Awaited<ReturnType<DataAgentConversation["dataAgent"]["ask"]>>;
+  turn: Readonly<DataAgentTurnOptions>;
+}): string {
+  const { reply, turn } = options;
   return reply.failure === "chart_not_built"
     ? turn.copy.chartNotBuilt
     : reply.text;
 }
 
-async function _askTurnConversation(
-  options: Readonly<AskConversationDataAgentOptions>,
-  selected: Readonly<TurnConversation>,
-): Promise<ChatModelRunResult> {
+/** Inputs for `_buildTurnText`. */
+type BuildTurnTextOptions = {
+  turn: Readonly<DataAgentTurnOptions>;
+  inputs: AgentTurnInputs | undefined;
+  conversation: DataAgentConversation;
+  blocks: AgentContextBlocks;
+  isNew: boolean;
+  isRetry: boolean;
+};
+
+/** The turn's text for the agent: its prompt, page, and card lines. */
+function _buildTurnText(options: BuildTurnTextOptions): string {
+  const { turn, inputs, conversation, blocks, isNew, isRetry } = options;
+  return buildAgentTurnText({
+    message: _buildPromptText({
+      apiMessages: _namedMessages({
+        turn,
+        inputs,
+        isNewConversation: isNew,
+      }),
+      isNewAgent: isNew,
+    }),
+    pageBlock: blocks.pageBlock,
+    previousPageBlock: conversation.lastPageBlock,
+    attachedBlock: blocks.attachedBlock,
+    previousAttachedBlock: conversation.lastAttachedBlock,
+    mentionedBlock: blocks.mentionedBlock,
+    dashboardCardLines: inputs?.dashboardCardLines,
+    isRetry,
+  });
+}
+
+async function _askTurnConversation({
+  options,
+  selected,
+}: {
+  options: Readonly<AskConversationDataAgentOptions>;
+  selected: Readonly<TurnConversation>;
+}): Promise<ChatModelRunResult> {
   const { turn } = options;
   const { conversation, isNew, isRetry } = selected;
   const { results, dashboardCards } = startConversationTurn({
@@ -164,14 +202,12 @@ async function _askTurnConversation(
   options.onConversationReady?.(conversation);
   const inputs = options.buildTurnInputs?.(conversation);
   const blocks = inputs?.blocks ?? {};
-  const text = buildAgentTurnText({
-    message: _buildPromptText(_namedMessages(turn, inputs, isNew), isNew),
-    pageBlock: blocks.pageBlock,
-    previousPageBlock: conversation.lastPageBlock,
-    attachedBlock: blocks.attachedBlock,
-    previousAttachedBlock: conversation.lastAttachedBlock,
-    mentionedBlock: blocks.mentionedBlock,
-    dashboardCardLines: inputs?.dashboardCardLines,
+  const text = _buildTurnText({
+    turn,
+    inputs,
+    conversation,
+    blocks,
+    isNew,
     isRetry,
   });
   const reply = await recordConversationAsk({
@@ -186,7 +222,7 @@ async function _askTurnConversation(
     },
   });
   return _toRunResult({
-    replyText: _replyTextOf(reply, turn),
+    replyText: _replyTextOf({ reply, turn }),
     inputs,
     results,
     dashboardCards,
@@ -217,5 +253,8 @@ export async function askConversationDataAgent(
   }
   turn.abortSignal?.throwIfAborted();
   // Claim the current conversation in the same stack as the last idle check.
-  return _askTurnConversation(options, getTurnConversation(options));
+  return _askTurnConversation({
+    options,
+    selected: getTurnConversation(options),
+  });
 }

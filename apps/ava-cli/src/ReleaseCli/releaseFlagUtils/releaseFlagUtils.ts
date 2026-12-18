@@ -99,10 +99,13 @@ export function createReleaseFlagSpecFromOptions(
 const UNICODE_DASH_PATTERN = /^[\u2013\u2014\u2212]/;
 
 /** The problem with a token that starts with `-`, if it has one. */
-function _getProblemFromFlagToken(
-  token: string,
-  spec: Readonly<ReleaseFlagSpec>,
-): ReleaseFlagProblem | undefined {
+function _getProblemFromFlagToken({
+  token,
+  spec,
+}: Readonly<{
+  token: string;
+  spec: Readonly<ReleaseFlagSpec>;
+}>): ReleaseFlagProblem | undefined {
   const equalsIndex = token.indexOf("=");
   if (equalsIndex === -1) {
     return spec.acceptedFlags.includes(token)
@@ -128,11 +131,15 @@ function _getProblemFromFlagToken(
  * Acclimate would read the word as its value too. Reading it that way leaves
  * a mistyped `--verison 0.11.0` with one error, not two.
  */
-function _isValueExpectedAfter(
-  token: string,
-  problem: ReleaseFlagProblem | undefined,
-  spec: Readonly<ReleaseFlagSpec>,
-): boolean {
+function _isValueExpectedAfter({
+  token,
+  problem,
+  spec,
+}: Readonly<{
+  token: string;
+  problem: ReleaseFlagProblem | undefined;
+  spec: Readonly<ReleaseFlagSpec>;
+}>): boolean {
   if (problem?.kind === "unknown-flag") {
     return !token.includes("=");
   }
@@ -168,12 +175,12 @@ export function getReleaseFlagProblemsFromArgv(
       return;
     }
     if (token.startsWith("-")) {
-      const problem = _getProblemFromFlagToken(token, spec);
+      const problem = _getProblemFromFlagToken({ token, spec });
       if (problem !== undefined) {
         problems.push(problem);
       }
       isPastCommandWords = true;
-      isValueExpected = _isValueExpectedAfter(token, problem, spec);
+      isValueExpected = _isValueExpectedAfter({ token, problem, spec });
       return;
     }
     if (isPastCommandWords && !isValueExpected) {
@@ -189,10 +196,13 @@ type ReleaseFlagProblemsOfKind<TKind extends ReleaseFlagProblem["kind"]> =
   ReadonlyArray<Extract<ReleaseFlagProblem, { kind: TKind }>>;
 
 /** `Label: a, b.`, with an `s` on the label when there are several problems. */
-function _buildTokenListSentence(
-  label: string,
-  problems: readonly ReleaseFlagProblem[],
-): string {
+function _buildTokenListSentence({
+  label,
+  problems,
+}: Readonly<{
+  label: string;
+  problems: readonly ReleaseFlagProblem[];
+}>): string {
   const tokens = problems.map((problem) => {
     return problem.token;
   });
@@ -227,7 +237,7 @@ function _buildStrayValueSentence(
       ? "no option here takes a value"
       : `only these options take a value: ${valueFlagList}`;
   return [
-    _buildTokenListSentence("Unexpected word", problems),
+    _buildTokenListSentence({ label: "Unexpected word", problems }),
     `An option starts with \`--\`, and ${valueFlagClause}.`,
   ].join(" ");
 }
@@ -244,13 +254,13 @@ const RELEASE_FLAG_SENTENCE_BUILDERS: {
   ) => string;
 } = {
   "unknown-flag": (problems) => {
-    return _buildTokenListSentence("Unknown option", problems);
+    return _buildTokenListSentence({ label: "Unknown option", problems });
   },
   "unicode-dash-flag": (problems) => {
-    return _buildTokenListSentence(
-      "Retype the dashes as plain hyphens (-)",
+    return _buildTokenListSentence({
+      label: "Retype the dashes as plain hyphens (-)",
       problems,
-    );
+    });
   },
   "stray-value": _buildStrayValueSentence,
   "inline-value": (problems) => {
@@ -259,13 +269,16 @@ const RELEASE_FLAG_SENTENCE_BUILDERS: {
 };
 
 /** The sentence for one kind of problem, or undefined if there are none. */
-function _buildSentenceForKind<TKind extends ReleaseFlagProblem["kind"]>(
-  kind: TKind,
+function _buildSentenceForKind<TKind extends ReleaseFlagProblem["kind"]>({
+  kind,
+  options,
+}: Readonly<{
+  kind: TKind;
   options: Readonly<{
     problems: readonly ReleaseFlagProblem[];
     valueFlags: readonly string[];
-  }>,
-): string | undefined {
+  }>;
+}>): string | undefined {
   const problemsOfKind = options.problems.filter(
     (problem): problem is Extract<ReleaseFlagProblem, { kind: TKind }> => {
       return problem.kind === kind;
@@ -290,7 +303,7 @@ export function describeReleaseFlagProblems(
 ): string {
   return objectKeys(RELEASE_FLAG_SENTENCE_BUILDERS)
     .flatMap((kind) => {
-      return _buildSentenceForKind(kind, options) ?? [];
+      return _buildSentenceForKind({ kind, options }) ?? [];
     })
     .join(" ");
 }

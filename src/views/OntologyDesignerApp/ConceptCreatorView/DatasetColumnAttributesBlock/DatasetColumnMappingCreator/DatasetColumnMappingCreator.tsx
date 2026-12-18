@@ -31,18 +31,16 @@ type Props = {
 export function DatasetColumnMappingCreator(props: Props): JSX.Element {
   const { t } = useLingui();
   const { conceptForm, attributeIdx, attributeName } = props;
-  const [attributeKeys, attributeInputProps] = conceptForm.keysAndProps(
-    `datasetColumnAttributes.${attributeIdx}`,
-    ["allowManualEdit"],
-  );
 
   return (
     <Fieldset legend={attributeName}>
       <Stack>
         <Checkbox
-          key={attributeKeys.allowManualEdit}
           label={t`Allow manual edit`}
-          {...attributeInputProps.allowManualEdit({ type: "checkbox" })}
+          {...conceptForm.getInputProps(
+            `datasetColumnAttributes.${attributeIdx}.allowManualEdit`,
+            { type: "checkbox" },
+          )}
         />
         <ValueShapeFields {...props} />
       </Stack>

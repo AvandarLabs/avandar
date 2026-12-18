@@ -77,12 +77,6 @@ const MANTINE_GROUPS: Readonly<Record<string, string>> = {
   luminanceThreshold: "rendering",
   fontSmoothing: "rendering",
 };
-type TokenRowOptions = {
-  context: RowContext;
-  path: string;
-  definition: TokenDefinition;
-  scaleKey?: string;
-};
 
 function _tierFromRoot(root: string): TokenTier {
   if (root === "atomic") {
@@ -125,13 +119,15 @@ function _savedOverride(
   });
   return target.library.get(target.themeId)?.overrides?.[options.itemId] ?? {};
 }
-function _createRow(options: Readonly<TokenRowOptions>): TokenRow {
-  const { context, path, definition, scaleKey } = options;
-  const segments = path.split(".");
-  const tier = _tierFromRoot(segments[0]);
-  const documentPath = getDocumentPathFromTokenPath(path);
-  const overrideState = _getOverrideState({ context, documentPath });
-  const isItemOwn = context.itemOwn?.patches.some((patch) => {
+/** Whether the item's own patches set a value at the document path. */
+function _isPathOwnedByItem({
+  context,
+  documentPath,
+}: Readonly<{
+  context: RowContext;
+  documentPath: readonly string[];
+}>): boolean | undefined {
+  return context.itemOwn?.patches.some((patch) => {
     return (
       getValueAtPath({
         source: patch,
@@ -139,6 +135,21 @@ function _createRow(options: Readonly<TokenRowOptions>): TokenRow {
       }) !== undefined
     );
   });
+}
+function _createRow(
+  options: Readonly<{
+    context: RowContext;
+    path: string;
+    definition: TokenDefinition;
+    scaleKey?: string;
+  }>,
+): TokenRow {
+  const { context, path, definition, scaleKey } = options;
+  const segments = path.split(".");
+  const tier = _tierFromRoot(segments[0]);
+  const documentPath = getDocumentPathFromTokenPath(path);
+  const overrideState = _getOverrideState({ context, documentPath });
+  const isItemOwn = _isPathOwnedByItem({ context, documentPath });
   return {
     path,
     definition,

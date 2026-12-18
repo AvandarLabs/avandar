@@ -119,5 +119,5 @@ export function checkChunks(
 export function makeBundleFromOutputs(
   outputs: Record<string, object>,
 ): Rollup.OutputBundle {
-  return outputs as unknown as Rollup.OutputBundle;
+  return outputs as Rollup.OutputBundle;
 }

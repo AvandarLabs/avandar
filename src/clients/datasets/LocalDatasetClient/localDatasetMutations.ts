@@ -27,14 +27,16 @@ import type { ILogger } from "@avandar/logger";
 
 const PREVIEW_ROW_COUNT = 200;
 
+type DownloadCloudDatasetOptions = {
+  logger: ILogger;
+  insertLocalDataset: InsertLocalDatasetFn;
+  datasetId: Dataset.Id;
+  workspaceId: Workspace.Id;
+  userId: User.Id;
+};
+
 async function _downloadCloudDataset(
-  options: Readonly<{
-    logger: ILogger;
-    insertLocalDataset: InsertLocalDatasetFn;
-    datasetId: Dataset.Id;
-    workspaceId: Workspace.Id;
-    userId: User.Id;
-  }>,
+  options: Readonly<DownloadCloudDatasetOptions>,
 ): Promise<LocalDataset | undefined> {
   const { logger: baseLogger, insertLocalDataset, ...params } = options;
   const logger = baseLogger.appendName("fetchCloudDatasetToLocalStorage");
@@ -209,10 +211,13 @@ function _makeTranscodeReviewedPdfExtraction(
 }
 
 function _resolveResumeSource(
-  sourceFileType: LocalDatasetSourceFileType,
-  file: File,
-  parseOptions: NonNullable<LocalDataset["parseOptions"]>,
+  options: Readonly<{
+    sourceFileType: LocalDatasetSourceFileType;
+    file: File;
+    parseOptions: NonNullable<LocalDataset["parseOptions"]>;
+  }>,
 ) {
+  const { sourceFileType, file, parseOptions } = options;
   return match(sourceFileType)
     .with("csv", () => {
       return {
@@ -254,7 +259,11 @@ function _makeResumeImport(
       row.sourceFileName ?? `${row.datasetId}.${sourceFileType}`,
       { type: row.sourceBytes.type },
     );
-    const source = _resolveResumeSource(sourceFileType, file, row.parseOptions);
+    const source = _resolveResumeSource({
+      sourceFileType,
+      file,
+      parseOptions: row.parseOptions,
+    });
     if (!source) {
       logger.log("Cannot resume: unsupported source file type", {
         ...params,

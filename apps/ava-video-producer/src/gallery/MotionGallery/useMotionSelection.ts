@@ -5,20 +5,16 @@ import type { Preset } from "./Preset.types";
 import type { MotionGalleryState } from "./useMotionGalleryState/useMotionGalleryState.types";
 import type { Dispatch, SetStateAction } from "react";
 
-type Options = {
-  setNotice: Dispatch<SetStateAction<string>>;
-  setPlaying: Dispatch<SetStateAction<boolean>>;
-};
 /**
  * Owns the open motion and its URL while preserving gallery notice behavior.
  */
 export function useMotionSelection({
   setNotice,
   setPlaying,
-}: Readonly<Options>): Pick<
-  MotionGalleryState,
-  "selected" | "onOpen" | "onClose"
-> {
+}: Readonly<{
+  setNotice: Dispatch<SetStateAction<string>>;
+  setPlaying: Dispatch<SetStateAction<boolean>>;
+}>): Pick<MotionGalleryState, "selected" | "onOpen" | "onClose"> {
   const [selected, setSelected] = useState<Preset | undefined>(() => {
     return findMotionPreset(window.location.hash.slice(1));
   });

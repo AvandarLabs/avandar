@@ -25,18 +25,20 @@ type ToggleReaction = {
 };
 
 /** The feed with one member's reaction on one comment set, or removed. */
-function _buildFeedDataWithReaction(
-  data: CaseActivityFeedData | undefined,
-  options: {
-    commentId: Comment.Id;
-    userId: User.Id;
-    reaction: CommentReaction.T | undefined;
-  },
-): CaseActivityFeedData | undefined {
+function _buildFeedDataWithReaction({
+  data,
+  commentId,
+  userId,
+  reaction,
+}: {
+  data: CaseActivityFeedData | undefined;
+  commentId: Comment.Id;
+  userId: User.Id;
+  reaction: CommentReaction.T | undefined;
+}): CaseActivityFeedData | undefined {
   if (!data) {
     return undefined;
   }
-  const { commentId, userId, reaction } = options;
   return {
     ...data,
     pages: data.pages.map((page) => {
@@ -82,14 +84,20 @@ function _buildOptimisticReaction(
 }
 
 /** Sets one member's reaction on one comment in every cached feed copy. */
-function _setCachedReaction(
-  queryClient: QueryClient,
-  queryKey: QueryKey,
-  change: ReactionChange,
-  reaction: CommentReaction.T | undefined,
-): void {
+function _setCachedReaction({
+  queryClient,
+  queryKey,
+  change,
+  reaction,
+}: {
+  queryClient: QueryClient;
+  queryKey: QueryKey;
+  change: ReactionChange;
+  reaction: CommentReaction.T | undefined;
+}): void {
   queryClient.setQueriesData<CaseActivityFeedData>({ queryKey }, (data) => {
-    return _buildFeedDataWithReaction(data, {
+    return _buildFeedDataWithReaction({
+      data,
       commentId: change.comment.id,
       userId: change.userId,
       reaction,
@@ -142,21 +150,26 @@ async function _commitReactionToggle(options: {
   const { queryClient, change, getErrorMessage } = options;
   const queryKey = buildCaseActivityFeedQueryKey(change.comment.individualId);
   await queryClient.cancelQueries({ queryKey });
-  _setCachedReaction(
+  _setCachedReaction({
     queryClient,
     queryKey,
     change,
-    _buildOptimisticReaction(change),
-  );
+    reaction: _buildOptimisticReaction(change),
+  });
   try {
-    _setCachedReaction(
+    _setCachedReaction({
       queryClient,
       queryKey,
       change,
-      await _saveReaction(change),
-    );
+      reaction: await _saveReaction(change),
+    });
   } catch {
-    _setCachedReaction(queryClient, queryKey, change, change.myReaction);
+    _setCachedReaction({
+      queryClient,
+      queryKey,
+      change,
+      reaction: change.myReaction,
+    });
     notifyError(getErrorMessage());
   }
   // Settle on the server's state before another toggle is allowed.

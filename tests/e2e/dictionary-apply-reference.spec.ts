@@ -134,21 +134,26 @@ async function _expectCodesOnDatasetPage(page: Page): Promise<void> {
  * A grouped Data Explorer count of the bound column shows its tag in the
  * grouped column's header.
  */
-async function _expectCodesInExplorer(
-  page: Page,
-  options: Readonly<{ admin: AvaSupabaseDBClient; datasetId: string }>,
-): Promise<void> {
-  const { data: dataset } = await options.admin
+async function _expectCodesInExplorer({
+  page,
+  admin,
+  datasetId,
+}: {
+  page: Page;
+  admin: AvaSupabaseDBClient;
+  datasetId: string;
+}): Promise<void> {
+  const { data: dataset } = await admin
     .from("datasets")
     .select("name")
-    .eq("id", options.datasetId)
+    .eq("id", datasetId)
     .single()
     .throwOnError();
   await runSqlOverDataset({
     page,
     datasetName: dataset.name,
     columnName: "GENDER",
-    sql: `SELECT "GENDER", count(*) FROM "${options.datasetId}" GROUP BY 1`,
+    sql: `SELECT "GENDER", count(*) FROM "${datasetId}" GROUP BY 1`,
   });
   await expect(
     page.getByRole("button", { name: "Code list for GENDER" }),
@@ -162,14 +167,19 @@ async function _expectCodesInExplorer(
  * whose entry file merges a namespace with a value export, which
  * Playwright's Babel transform refuses as a duplicate export.
  */
-async function _getAlias(
-  admin: AvaSupabaseDBClient,
-  options: Readonly<{ workspaceId: string; datasetId: string }>,
-): Promise<string> {
+async function _getAlias({
+  admin,
+  workspaceId,
+  datasetId,
+}: {
+  admin: AvaSupabaseDBClient;
+  workspaceId: string;
+  datasetId: string;
+}): Promise<string> {
   const { data: datasetRows } = await admin
     .from("datasets")
     .select("id")
-    .eq("workspace_id", options.workspaceId)
+    .eq("workspace_id", workspaceId)
     .throwOnError();
   const sortedIds = datasetRows
     .map((datasetRow) => {
@@ -178,7 +188,7 @@ async function _getAlias(
     .sort((left, right) => {
       return left.localeCompare(right);
     });
-  return `t${sortedIds.indexOf(options.datasetId)}`;
+  return `t${sortedIds.indexOf(datasetId)}`;
 }
 
 /** The scripted offline model: a code-list question, then its reply. */
@@ -237,7 +247,13 @@ async function _useScriptedOfflineAgent(
 }
 
 /** Swaps the real script in. The offline engine reads it on every request. */
-async function _setOfflineScript(page: Page, alias: string): Promise<void> {
+async function _setOfflineScript({
+  page,
+  alias,
+}: {
+  page: Page;
+  alias: string;
+}): Promise<void> {
   await page.evaluate((script) => {
     Object.assign(window, { __AVANDAR_OFFLINE_CHAT_MOCK_SCRIPT__: script });
   }, _buildOfflineScript(alias));
@@ -308,7 +324,7 @@ test.describe("applying a dictionary as reference", () => {
 
     await _attachDictionary(page);
     await _expectCodesOnDatasetPage(page);
-    await _expectCodesInExplorer(page, { admin, datasetId });
+    await _expectCodesInExplorer({ page, admin, datasetId });
 
     const { data: bindings } = await admin
       .from("dataset_columns__dictionary_bindings")
@@ -329,13 +345,14 @@ test.describe("applying a dictionary as reference", () => {
     const offlineAgent = await _useScriptedOfflineAgent(page);
     const datasetId = await lineList.signInAndImport();
     await _attachDictionary(page);
-    await _setOfflineScript(
+    await _setOfflineScript({
       page,
-      await _getAlias(lineList.admin, {
+      alias: await _getAlias({
+        admin: lineList.admin,
         workspaceId: lineList.workspaceId,
         datasetId,
       }),
-    );
+    });
 
     await page
       .getByRole("link", { name: "Data Explorer", exact: true })

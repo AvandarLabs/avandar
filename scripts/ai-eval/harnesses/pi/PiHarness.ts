@@ -42,10 +42,13 @@ import type { DataAgentHost } from "@/lib/agent/dataAgent/DataAgentHost";
 import type { SqlPlaceholderVault } from "@/lib/agent/dataAgent/pagePrivacy/SqlPlaceholderVault";
 import type { StreamFn } from "@earendil-works/pi-agent-core";
 
-function _createPolicy(
-  models: ReturnType<typeof createModels>,
-  specs: Readonly<{ primary: PiEvalModelSpec; escalation?: PiEvalModelSpec }>,
-): DataAgentModelPolicy {
+function _createPolicy({
+  models,
+  specs,
+}: {
+  models: ReturnType<typeof createModels>;
+  specs: Readonly<{ primary: PiEvalModelSpec; escalation?: PiEvalModelSpec }>;
+}): DataAgentModelPolicy {
   const toChoice = (spec: PiEvalModelSpec) => {
     const model = models.getModel("openrouter", spec.id);
     if (!model) {
@@ -63,10 +66,13 @@ function _createPolicy(
  * Runs `ask` with the question's fit rows published as the Data Explorer's
  * result, when it has any, and clears them once it settles.
  */
-async function _withFitRegressionResult<T>(
-  question: EvalQuestion,
-  ask: () => Promise<T>,
-): Promise<T> {
+async function _withFitRegressionResult<T>({
+  question,
+  ask,
+}: {
+  question: EvalQuestion;
+  ask: () => Promise<T>;
+}): Promise<T> {
   if (!question.fitRegression) {
     return ask();
   }
@@ -96,10 +102,13 @@ type PiConversationState = {
   isLastAskKept: boolean;
 };
 
-function _withDefaultPage(
-  question: EvalQuestion,
-  state: Readonly<PiConversationState>,
-): EvalQuestion {
+function _withDefaultPage({
+  question,
+  state,
+}: {
+  question: EvalQuestion;
+  state: Readonly<PiConversationState>;
+}): EvalQuestion {
   if (question.pageContext || state.defaultPage === undefined) {
     return question;
   }
@@ -126,10 +135,13 @@ function _readExplorerFromAnswer(
   };
 }
 
-function _getPageBlockToSend(
-  state: Readonly<PiConversationState>,
-  blocks: AgentContextBlocks,
-): string | undefined {
+function _getPageBlockToSend({
+  state,
+  blocks,
+}: {
+  state: Readonly<PiConversationState>;
+  blocks: AgentContextBlocks;
+}): string | undefined {
   return state.privacy === "device"
     ? omitEmptyPageBlock({
         pageBlock: blocks.pageBlock,
@@ -145,15 +157,13 @@ type PiAttempt = {
 
 const ONLY_ATTEMPT: PiAttempt = { isRetry: false, isFirstCardDeferred: false };
 
-type BuildPiFailedAnswerOptions = {
-  dataAgent: DataAgent;
-  firstIndex: number;
-  startedAt: number;
-  error: unknown;
-};
-
 function _buildPiFailedAnswer(
-  options: Readonly<BuildPiFailedAnswerOptions>,
+  options: Readonly<{
+    dataAgent: DataAgent;
+    firstIndex: number;
+    startedAt: number;
+    error: unknown;
+  }>,
 ): EvalAnswer {
   const { dataAgent, firstIndex, startedAt, error } = options;
   return toFailedEvalAnswer({
@@ -165,13 +175,17 @@ function _buildPiFailedAnswer(
 }
 
 /** Asks one question in the conversation and records how it went. */
-async function _askPiQuestion(
-  state: PiConversationState,
-  question: EvalQuestion,
-  attempt: Readonly<PiAttempt> = ONLY_ATTEMPT,
-): Promise<EvalAnswer> {
+async function _askPiQuestion({
+  state,
+  question,
+  attempt = ONLY_ATTEMPT,
+}: {
+  state: PiConversationState;
+  question: EvalQuestion;
+  attempt?: Readonly<PiAttempt>;
+}): Promise<EvalAnswer> {
   const { dataAgent, recorder } = state;
-  const shown = _withDefaultPage(question, state);
+  const shown = _withDefaultPage({ question, state });
   Object.assign(recorder, startQuestion(shown));
   recorder.isNextCardDeferred = attempt.isFirstCardDeferred;
   const startedAt = performance.now();
@@ -181,7 +195,7 @@ async function _askPiQuestion(
     vault: state.vault,
     privacy: state.privacy,
   });
-  const pageBlock = _getPageBlockToSend(state, inputs.blocks);
+  const pageBlock = _getPageBlockToSend({ state, blocks: inputs.blocks });
   try {
     const reply = await dataAgent.ask(
       buildAgentTurnText({
@@ -207,17 +221,28 @@ async function _askPiQuestion(
   }
 }
 
-async function _askPiTryAgain(
-  state: PiConversationState,
-  question: EvalQuestion,
-): Promise<EvalAnswer> {
-  const firstAttempt = await _askPiQuestion(state, question, {
-    isRetry: false,
-    isFirstCardDeferred: question.tryAgain?.isFirstCardUnanswered === true,
+async function _askPiTryAgain({
+  state,
+  question,
+}: {
+  state: PiConversationState;
+  question: EvalQuestion;
+}): Promise<EvalAnswer> {
+  const firstAttempt = await _askPiQuestion({
+    state,
+    question,
+    attempt: {
+      isRetry: false,
+      isFirstCardDeferred: question.tryAgain?.isFirstCardUnanswered === true,
+    },
   });
-  const secondAttempt = await _askPiQuestion(state, question, {
-    isRetry: state.isLastAskKept,
-    isFirstCardDeferred: false,
+  const secondAttempt = await _askPiQuestion({
+    state,
+    question,
+    attempt: {
+      isRetry: state.isLastAskKept,
+      isFirstCardDeferred: false,
+    },
   });
   return {
     ...secondAttempt,
@@ -267,10 +292,13 @@ export function createPiConversation(
   };
   return {
     ask: (question) => {
-      return _withFitRegressionResult(question, () => {
-        return question.tryAgain
-          ? _askPiTryAgain(state, question)
-          : _askPiQuestion(state, question);
+      return _withFitRegressionResult({
+        question,
+        ask: () => {
+          return question.tryAgain
+            ? _askPiTryAgain({ state, question })
+            : _askPiQuestion({ state, question });
+        },
       });
     },
   };
@@ -293,10 +321,13 @@ type CreatePiHarnessOptions = {
   defaultPage?: PiEvalDefaultPage;
 };
 
-function _resolveHarnessPolicyAndLabel(
-  models: ReturnType<typeof createModels>,
-  options: Readonly<Pick<CreatePiHarnessOptions, "configName" | "model">>,
-): { policy: DataAgentModelPolicy; label: string } {
+function _resolveHarnessPolicyAndLabel({
+  models,
+  options,
+}: {
+  models: ReturnType<typeof createModels>;
+  options: Readonly<Pick<CreatePiHarnessOptions, "configName" | "model">>;
+}): { policy: DataAgentModelPolicy; label: string } {
   const isSingle =
     options.configName === "single" || options.configName === "default";
   const specs = isSingle
@@ -306,7 +337,7 @@ function _resolveHarnessPolicyAndLabel(
     throw new Error(`Unknown Pi eval config "${options.configName}"`);
   }
   return {
-    policy: _createPolicy(models, specs),
+    policy: _createPolicy({ models, specs }),
     label: isSingle ? `pi:${options.model}` : `pi:${options.configName}`,
   };
 }
@@ -321,7 +352,7 @@ export function createPiHarness(
 ): EvalHarness {
   const models = createModels();
   models.setProvider(openrouterProvider());
-  const { policy, label } = _resolveHarnessPolicyAndLabel(models, options);
+  const { policy, label } = _resolveHarnessPolicyAndLabel({ models, options });
   const streamFn: StreamFn = (model, context, streamOptions) => {
     return models.streamSimple(model, context, {
       ...streamOptions,

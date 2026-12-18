@@ -1,4 +1,5 @@
 import { expect, it, vi } from "vitest";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { runDuckDbRawQuery } from "@/clients/DuckDbClient/duckDbRawQuery";
 import { Logger } from "@/utils/Logger";
 import type { DuckDbClientOperations } from "@/clients/DuckDbClient/duckDbClientOperations";
@@ -35,7 +36,9 @@ it("closes a connection that opens after its query was cancelled", async () => {
   const connection = { query: vi.fn() };
 
   controller.abort();
-  connectionOpened.resolve(connection as unknown as AsyncDuckDBConnection);
+  connectionOpened.resolve(
+    createPartialDoubleForTest<AsyncDuckDBConnection>(connection),
+  );
 
   await expect(query).rejects.toMatchObject({ name: "AbortError" });
   expect(closeConnection).toHaveBeenCalledExactlyOnceWith(connection);

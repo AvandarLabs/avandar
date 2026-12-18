@@ -20,10 +20,13 @@ const SEX_MFU = "list-sex-mfu" as DataDictionaryCodeList.Id;
 
 type ColumnFill = Extract<CrosswalkMapping.Fill, { kind: "column" }>;
 
-function _columnFill(
-  sourceColumn: string,
-  overrides: Partial<ColumnFill> = {},
-): ColumnFill {
+function _columnFill({
+  sourceColumn,
+  overrides = {},
+}: {
+  sourceColumn: string;
+  overrides?: Partial<ColumnFill>;
+}): ColumnFill {
   return {
     kind: "column",
     sourceColumn,
@@ -34,10 +37,13 @@ function _columnFill(
   };
 }
 
-function _mapping(
-  fill: CrosswalkMapping.Fill,
-  status: CrosswalkMapping.Status = "confirmed",
-): CrosswalkDraft.Mapping {
+function _mapping({
+  fill,
+  status = "confirmed",
+}: {
+  fill: CrosswalkMapping.Fill;
+  status?: CrosswalkMapping.Status;
+}): CrosswalkDraft.Mapping {
   return {
     id: `mapping-${JSON.stringify(fill)}` as CrosswalkMapping.Id,
     fill,
@@ -47,11 +53,15 @@ function _mapping(
   };
 }
 
-function _layout(
-  id: CrosswalkLayout.Id,
-  datasetIds: readonly string[],
-  overrides: Partial<CrosswalkDraft.Layout> = {},
-): CrosswalkDraft.Layout {
+function _layout({
+  id,
+  datasetIds,
+  overrides = {},
+}: {
+  id: CrosswalkLayout.Id;
+  datasetIds: readonly string[];
+  overrides?: Partial<CrosswalkDraft.Layout>;
+}): CrosswalkDraft.Layout {
   return {
     id,
     key: id,
@@ -96,34 +106,56 @@ const DRAFT: CrosswalkDraft.T = {
     },
   ],
   layouts: [
-    _layout(KINGS, ["dataset-kings-03", "dataset-kings-04"], {
-      isReference: true,
-      status: "mapped",
+    _layout({
+      id: KINGS,
+      datasetIds: ["dataset-kings-03", "dataset-kings-04"],
+      overrides: { isReference: true, status: "mapped" },
     }),
-    _layout(QUEENS, ["dataset-queens-03"]),
-    _layout(BRONX, ["dataset-bronx-03"], { status: "skipped" }),
+    _layout({ id: QUEENS, datasetIds: ["dataset-queens-03"] }),
+    _layout({
+      id: BRONX,
+      datasetIds: ["dataset-bronx-03"],
+      overrides: { status: "skipped" },
+    }),
   ],
   mappings: {
     [KINGS]: {
-      [CASE_ID]: _mapping(_columnFill("CaseNo")),
-      [SEX]: _mapping(_columnFill("GENDER", { codeListId: SEX_129 })),
-      [COUNTY]: _mapping({ kind: "constant", value: "Kings" }),
+      [CASE_ID]: _mapping({
+        fill: _columnFill({ sourceColumn: "CaseNo" }),
+      }),
+      [SEX]: _mapping({
+        fill: _columnFill({
+          sourceColumn: "GENDER",
+          overrides: { codeListId: SEX_129 },
+        }),
+      }),
+      [COUNTY]: _mapping({
+        fill: { kind: "constant", value: "Kings" },
+      }),
     },
     [QUEENS]: {
-      [CASE_ID]: _mapping(
-        _columnFill("case id", {
-          convert: { kind: "trim_and_fix_case", letterCase: "upper" },
+      [CASE_ID]: _mapping({
+        fill: _columnFill({
+          sourceColumn: "case id",
+          overrides: {
+            convert: { kind: "trim_and_fix_case", letterCase: "upper" },
+          },
         }),
-        "suggested",
-      ),
-      [SEX]: _mapping(
-        _columnFill("sex", { codeListId: SEX_MFU, holdsLabels: true }),
-      ),
+        status: "suggested",
+      }),
+      [SEX]: _mapping({
+        fill: _columnFill({
+          sourceColumn: "sex",
+          overrides: { codeListId: SEX_MFU, holdsLabels: true },
+        }),
+      }),
     },
     [BRONX]: {
       [CASE_ID]: _mapping({
-        kind: "expression",
-        sql: "concat({prefix}, {number})",
+        fill: {
+          kind: "expression",
+          sql: "concat({prefix}, {number})",
+        },
       }),
     },
   },

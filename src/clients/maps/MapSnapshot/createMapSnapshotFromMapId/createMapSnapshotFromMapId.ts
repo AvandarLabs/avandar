@@ -109,10 +109,13 @@ async function _loadMapQueryInputs(avaMap: AvaMap.T): Promise<MapQueryInputs> {
 }
 
 /** True when a visible layer's query uses DuckDB Spatial functions. */
-function _layerNeedsSpatial(
-  layer: MapLayer.T,
-  config: Readonly<AvaMapConfig.T>,
-): boolean {
+function _layerNeedsSpatial({
+  layer,
+  config,
+}: {
+  layer: MapLayer.T;
+  config: Readonly<AvaMapConfig.T>;
+}): boolean {
   if (!layer.isVisible) {
     return false;
   }
@@ -130,7 +133,7 @@ async function _assertSpatialAvailable(
   config: Readonly<AvaMapConfig.T>,
 ): Promise<void> {
   const needsSpatial = config.layers.some((layer) => {
-    return _layerNeedsSpatial(layer, config);
+    return _layerNeedsSpatial({ layer, config });
   });
   if (needsSpatial && !(await DuckDbClient.ensureSpatial())) {
     throw new Error(

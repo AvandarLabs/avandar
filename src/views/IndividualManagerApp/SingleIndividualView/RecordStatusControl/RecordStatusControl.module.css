@@ -13,9 +13,9 @@
 
 .recordStatusControlTrigger:hover,
 .recordStatusControlTrigger[data-expanded] {
-  background-color: var(--mantine-color-neutral-1);
+  background-color: var(--mantine-color-neutral-palette-1);
 }
 
 .recordStatusControlChevron {
-  color: var(--mantine-color-neutral-6);
+  color: var(--mantine-color-neutral-palette-6);
 }

@@ -1,18 +1,20 @@
 import type { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 
+type MakeSizeLegendStopsOptions = {
+  values: readonly number[];
+  minRadius: number;
+  maxRadius: number;
+  scale: "sqrt" | "linear";
+  formatLabel: (value: number) => string;
+};
+
 /**
  * Creates labeled radius stops from finite values for a size legend.
  * For example, use it to show proportional-symbol sizes on a map.
  * Returns no stops when there are no finite values.
  */
 export function makeSizeLegendStops(
-  options: Readonly<{
-    values: readonly number[];
-    minRadius: number;
-    maxRadius: number;
-    scale: "sqrt" | "linear";
-    formatLabel: (value: number) => string;
-  }>,
+  options: Readonly<MakeSizeLegendStopsOptions>,
 ): MapLayer.SizeLegendStop[] {
   const sortedValues = options.values
     .filter(Number.isFinite)

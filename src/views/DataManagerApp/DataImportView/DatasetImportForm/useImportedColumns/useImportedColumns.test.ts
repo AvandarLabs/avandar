@@ -13,10 +13,13 @@ import type { DuckDbColumnSchema } from "@/clients/DuckDbClient/DuckDbClient.typ
 
 const DATASET_ID = "11111111-1111-1111-1111-111111111111" as Dataset.Id;
 
-function _duckDbColumn(
-  columnName: string,
-  columnType: DuckDbDataType,
-): DuckDbColumnSchema {
+function _duckDbColumn({
+  columnName,
+  columnType,
+}: {
+  columnName: string;
+  columnType: DuckDbDataType;
+}): DuckDbColumnSchema {
   return {
     column_name: columnName,
     column_type: columnType,
@@ -137,8 +140,8 @@ function _googleSheetsMetadata(
 describe("useImportedColumns", () => {
   it("maps csv_file DuckDB columns to imported columns", () => {
     const columns = [
-      _duckDbColumn("user_id", "BIGINT"),
-      _duckDbColumn("label", "VARCHAR"),
+      _duckDbColumn({ columnName: "user_id", columnType: "BIGINT" }),
+      _duckDbColumn({ columnName: "label", columnType: "VARCHAR" }),
     ];
     const metadata = _csvFileMetadata(columns);
 
@@ -167,7 +170,9 @@ describe("useImportedColumns", () => {
   });
 
   it("maps xlsx_file DuckDB columns the same way as csv_file", () => {
-    const columns = [_duckDbColumn("amount", "DOUBLE")];
+    const columns = [
+      _duckDbColumn({ columnName: "amount", columnType: "DOUBLE" }),
+    ];
     const metadata = _xlsxFileMetadata(columns);
 
     const { result } = renderHook(() => {
@@ -187,7 +192,9 @@ describe("useImportedColumns", () => {
   });
 
   it("maps google_sheets DuckDB columns using the XLSX load shape", () => {
-    const columns = [_duckDbColumn("flag", "BOOLEAN")];
+    const columns = [
+      _duckDbColumn({ columnName: "flag", columnType: "BOOLEAN" }),
+    ];
     const metadata = _googleSheetsMetadata(columns);
 
     const { result } = renderHook(() => {
@@ -217,7 +224,9 @@ describe("useImportedColumns", () => {
   });
 
   it("returns a stable array reference when metadata is unchanged", () => {
-    const metadata = _csvFileMetadata([_duckDbColumn("a", "VARCHAR")]);
+    const metadata = _csvFileMetadata([
+      _duckDbColumn({ columnName: "a", columnType: "VARCHAR" }),
+    ]);
 
     const { result, rerender } = renderHook(
       (props: { metadata: DataSourceMetadata }) => {

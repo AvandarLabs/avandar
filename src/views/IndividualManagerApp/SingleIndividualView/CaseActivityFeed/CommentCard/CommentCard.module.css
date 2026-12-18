@@ -41,7 +41,7 @@
 }
 
 .avatar {
-  background-color: var(--mantine-color-neutral-1);
+  background-color: var(--mantine-color-neutral-palette-1);
   border: 1px solid var(--ava-border-default);
   border-radius: 50%;
   display: grid;

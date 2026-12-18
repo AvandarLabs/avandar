@@ -47,7 +47,7 @@ function _turn(overrides: Partial<DataAgentTurnOptions>): DataAgentTurnOptions {
       },
     },
     ...overrides,
-  } as unknown as DataAgentTurnOptions;
+  } as DataAgentTurnOptions;
 }
 
 describe("addAgentDashboardBlock", () => {
@@ -164,7 +164,13 @@ describe("addAgentDashboardBlock", () => {
   });
 
   describe("when the agent names a dashboard twice in one turn", () => {
-    function _ask(turn: DataAgentTurnOptions, dashboard: string) {
+    function _ask({
+      turn,
+      dashboard,
+    }: {
+      turn: DataAgentTurnOptions;
+      dashboard: string;
+    }) {
       return addAgentDashboardBlock({
         turn,
         cards: [],
@@ -180,10 +186,10 @@ describe("addAgentDashboardBlock", () => {
       ]);
       const turn = _turn({});
 
-      await expect(_ask(turn, "Budget")).resolves.toEqual({
+      await expect(_ask({ turn, dashboard: "Budget" })).resolves.toEqual({
         kind: "not_found",
       });
-      await expect(_ask(turn, "Mortality")).resolves.toEqual({
+      await expect(_ask({ turn, dashboard: "Mortality" })).resolves.toEqual({
         kind: "card_shown",
       });
 
@@ -195,8 +201,8 @@ describe("addAgentDashboardBlock", () => {
       loadCandidatesMock.mockReset();
       loadCandidatesMock.mockResolvedValue([]);
 
-      await _ask(_turn({}), "Budget");
-      await _ask(_turn({}), "Budget");
+      await _ask({ turn: _turn({}), dashboard: "Budget" });
+      await _ask({ turn: _turn({}), dashboard: "Budget" });
 
       expect(loadCandidatesMock).toHaveBeenCalledTimes(2);
     });
@@ -209,8 +215,10 @@ describe("addAgentDashboardBlock", () => {
         .mockResolvedValue([{ id: "d-mortality", name: "Mortality" }]);
       const turn = _turn({});
 
-      await expect(_ask(turn, "Mortality")).rejects.toThrow("offline");
-      await expect(_ask(turn, "Mortality")).resolves.toEqual({
+      await expect(_ask({ turn, dashboard: "Mortality" })).rejects.toThrow(
+        "offline",
+      );
+      await expect(_ask({ turn, dashboard: "Mortality" })).resolves.toEqual({
         kind: "card_shown",
       });
     });

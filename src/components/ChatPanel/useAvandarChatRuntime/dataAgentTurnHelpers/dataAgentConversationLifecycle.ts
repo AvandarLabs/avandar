@@ -38,9 +38,12 @@ export function buildConversationKey(
 }
 
 function _dropOtherChats(
-  conversations: Map<string, DataAgentConversation>,
-  turn: Readonly<DataAgentTurnOptions>,
+  options: Readonly<{
+    conversations: Map<string, DataAgentConversation>;
+    turn: Readonly<DataAgentTurnOptions>;
+  }>,
 ): void {
+  const { conversations, turn } = options;
   const key = buildConversationKey(turn);
   [...conversations.keys()].forEach((otherKey) => {
     if (otherKey !== key && otherKey.startsWith(`${turn.workspaceId}:`)) {
@@ -95,9 +98,12 @@ async function _askAgent(
 }
 
 function _rememberBlocks(
-  conversation: DataAgentConversation,
-  blocks: AgentContextBlocks,
+  options: Readonly<{
+    conversation: DataAgentConversation;
+    blocks: AgentContextBlocks;
+  }>,
 ): void {
+  const { conversation, blocks } = options;
   conversation.lastPageBlock = blocks.pageBlock ?? conversation.lastPageBlock;
   conversation.lastAttachedBlock = blocks.attachedBlock;
 }
@@ -118,11 +124,11 @@ export async function askAndRememberBlocks(
   const transcriptLength = _countTranscriptMessages(conversation);
   try {
     const reply = await _askAgent(conversation, text);
-    _rememberBlocks(conversation, blocks);
+    _rememberBlocks({ conversation, blocks });
     return reply;
   } catch (error) {
     if (_countTranscriptMessages(conversation) > transcriptLength) {
-      _rememberBlocks(conversation, blocks);
+      _rememberBlocks({ conversation, blocks });
     }
     throw error;
   }
@@ -139,7 +145,7 @@ function _getConversation(options: Readonly<ConversationLookupOptions>): {
     return { conversation: existing, isNew: false };
   }
   const conversation = options.createConversation({ current: turn });
-  _dropOtherChats(conversations, turn);
+  _dropOtherChats({ conversations, turn });
   conversations.set(key, conversation);
   return { conversation, isNew: true };
 }

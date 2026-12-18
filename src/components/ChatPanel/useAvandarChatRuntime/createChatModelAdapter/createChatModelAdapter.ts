@@ -175,14 +175,15 @@ function _buildDataAgentTurnOptions(
   };
 }
 
-function _createOfflineTurnRunner(
-  args: DispatchTurnArgs,
-  dataAgentTurn: DataAgentTurnOptions,
+function _createOfflineTurnRunner(params: {
+  turnArgs: DispatchTurnArgs;
+  dataAgentTurn: DataAgentTurnOptions;
   applyResponseIfCurrent: (
     response: ChatResponse.T,
-  ) => Promise<ChatModelRunResult>,
-): () => Promise<ChatModelRunResult> {
-  const { options, snapshot, turnMessages } = args;
+  ) => Promise<ChatModelRunResult>;
+}): () => Promise<ChatModelRunResult> {
+  const { dataAgentTurn, applyResponseIfCurrent } = params;
+  const { options, snapshot, turnMessages } = params.turnArgs;
   return () => {
     return runOfflineModelTurn({
       adapterOptions: options,
@@ -209,11 +210,11 @@ async function _dispatchTurnByMode(
     turnMessages,
   });
   const dataAgentTurn = _buildDataAgentTurnOptions(args);
-  const runOfflineTurn = _createOfflineTurnRunner(
-    args,
+  const runOfflineTurn = _createOfflineTurnRunner({
+    turnArgs: args,
     dataAgentTurn,
     applyResponseIfCurrent,
-  );
+  });
   if (args.isLocalMode) {
     return runOfflineTurn();
   }
@@ -242,7 +243,7 @@ async function _dispatchTurnByMode(
   });
 }
 
-async function _verifyConsentAndCollectAcks(args: {
+async function _verifyConsentAndCollectAcks(params: {
   options: Readonly<CreateChatModelAdapterOptions>;
   snapshot: TurnContextSnapshot;
   turnMessages: TurnMessages;
@@ -255,7 +256,7 @@ async function _verifyConsentAndCollectAcks(args: {
     }
   | { status: "stop"; result: ChatModelRunResult }
 > {
-  const { options, snapshot, turnMessages, abortSignal } = args;
+  const { options, snapshot, turnMessages, abortSignal } = params;
   if (abortSignal?.aborted || snapshot.isGenerationStale()) {
     return { status: "stop", result: { content: [] } };
   }
@@ -286,17 +287,19 @@ async function _verifyConsentAndCollectAcks(args: {
   return { status: "ok", lastUserMessage, consentAcks };
 }
 
-async function _runChatModelTurn(
-  options: Readonly<CreateChatModelAdapterOptions>,
-  run: Readonly<{ messages: ThreadMessages; abortSignal: AbortSignal }>,
-  getPluginAiTools: () => readonly PluginAiToolDeclaration[],
-): Promise<ChatModelRunResult> {
+async function _runChatModelTurn(params: {
+  options: Readonly<CreateChatModelAdapterOptions>;
+  messages: ThreadMessages;
+  abortSignal: AbortSignal;
+  getPluginAiTools: () => readonly PluginAiToolDeclaration[];
+}): Promise<ChatModelRunResult> {
+  const { options, messages, abortSignal, getPluginAiTools } = params;
   if (options.titleMaskRef) {
     options.titleMaskRef.current = undefined;
   }
   const snapshot = _captureTurnSnapshot(options);
   const turnMessages = await prepareTurnMessages({
-    messages: run.messages,
+    messages,
     attachedRefs: snapshot.attachedRefs,
     workspaceId: snapshot.workspaceId,
     isAgentTurn: snapshot.isAgentTurn,
@@ -305,7 +308,7 @@ async function _runChatModelTurn(
     options,
     snapshot,
     turnMessages,
-    abortSignal: run.abortSignal,
+    abortSignal,
   });
   if (consent.status === "stop") {
     return consent.result;
@@ -326,7 +329,7 @@ async function _runChatModelTurn(
     getPluginAiTools,
     analyticsApp,
     isLocalMode,
-    abortSignal: run.abortSignal,
+    abortSignal,
   });
 }
 
@@ -340,11 +343,12 @@ export function createChatModelAdapter(
   const getPluginAiTools = _buildPluginAiToolsGetter(options.activePluginsRef);
   return {
     run: async ({ messages, abortSignal }): Promise<ChatModelRunResult> => {
-      return _runChatModelTurn(
+      return _runChatModelTurn({
         options,
-        { messages, abortSignal },
+        messages,
+        abortSignal,
         getPluginAiTools,
-      );
+      });
     },
   };
 }

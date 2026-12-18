@@ -23,7 +23,10 @@ function _leaveLayerSettings(app: GisAppState): void {
   app.onInspectorViewChange(backTarget.inspectorView);
 }
 
-function _backButton(app: GisAppState, backLabel: string): ReactNode {
+function _backButton({
+  app,
+  backLabel,
+}: Readonly<{ app: GisAppState; backLabel: string }>): ReactNode {
   return (
     <ActionIcon
       className={css.backAction}
@@ -39,11 +42,15 @@ function _backButton(app: GisAppState, backLabel: string): ReactNode {
   );
 }
 
-function _settingsBody(
-  app: GisAppState,
-  actions: GisAppLayerActions,
-  layer: MapLayer.T | undefined,
-): ReactNode {
+function _settingsBody({
+  app,
+  actions,
+  layer,
+}: Readonly<{
+  app: GisAppState;
+  actions: GisAppLayerActions;
+  layer: MapLayer.T | undefined;
+}>): ReactNode {
   if (app.isAnnotationRowSelected) {
     return <AnnotationSettingsBody app={app} />;
   }
@@ -92,7 +99,7 @@ export function LayerSettingsPanel({ app, actions }: Props): ReactNode {
   return (
     <section className={css.editorScroll} aria-labelledby={headingId}>
       <div className={css.editorHeader}>
-        {_backButton(app, backLabel)}
+        {_backButton({ app, backLabel })}
         <h3 id={headingId} className={css.editorHeading}>
           <TruncatedText
             className={css.editorTitle}
@@ -102,7 +109,7 @@ export function LayerSettingsPanel({ app, actions }: Props): ReactNode {
           </TruncatedText>
         </h3>
       </div>
-      {_settingsBody(app, actions, layer)}
+      {_settingsBody({ app, actions, layer })}
     </section>
   );
 }

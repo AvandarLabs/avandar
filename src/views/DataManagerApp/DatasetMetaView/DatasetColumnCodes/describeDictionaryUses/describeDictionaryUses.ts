@@ -63,11 +63,15 @@ function _getPinnedNote(
   };
 }
 
-function _getNotes(
-  dictionaryId: string,
-  group: readonly ColumnCodes.T[],
-  linkedDatasets: readonly LinkedDataset[],
-): DictionaryUseNote[] {
+function _getNotes({
+  dictionaryId,
+  group,
+  linkedDatasets,
+}: {
+  dictionaryId: string;
+  group: readonly ColumnCodes.T[];
+  linkedDatasets: readonly LinkedDataset[];
+}): DictionaryUseNote[] {
   const hasReference = group.some((codes) => {
     return codes.mode === "reference";
   });
@@ -110,7 +114,7 @@ export function describeDictionaryUses(
       return {
         dictionaryId,
         dictionaryName: group[0]?.dictionaryName ?? "",
-        notes: _getNotes(dictionaryId, group, linkedDatasets),
+        notes: _getNotes({ dictionaryId, group, linkedDatasets }),
       };
     })
     .sort((useA, useB) => {

@@ -8,21 +8,16 @@ import type { ReactNode } from "react";
 /** How tall the list of choices grows before it scrolls. */
 const OPTIONS_MAX_HEIGHT = 320;
 
-type DropdownProps = {
-  state: PickerState;
-  attachedKeys: ReadonlySet<string>;
-  onEscape: () => void;
-};
-
 /**
  * The search box, the groups of choices, and after the list, the search's
  * status, kept out of the listbox so it holds only groups and options.
  */
-export function ChatContextPickerDropdown({
-  state,
-  attachedKeys,
-  onEscape,
-}: DropdownProps): ReactNode {
+export function ChatContextPickerDropdown(options: {
+  state: PickerState;
+  attachedKeys: ReadonlySet<string>;
+  onEscape: () => void;
+}): ReactNode {
+  const { state, attachedKeys, onEscape } = options;
   const { t } = useLingui();
   const { listing, search } = state;
   return (

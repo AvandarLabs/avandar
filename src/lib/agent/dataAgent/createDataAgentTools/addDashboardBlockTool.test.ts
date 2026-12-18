@@ -47,11 +47,15 @@ function _textOf(result: { content: Array<{ type: string }> }): string {
     .join("\n");
 }
 
-async function _add(
-  host: DataAgentHost,
-  block: Record<string, unknown>,
+async function _add({
+  host,
+  block,
   state = createDataAgentRunState(),
-) {
+}: Readonly<{
+  host: DataAgentHost;
+  block: Record<string, unknown>;
+  state?: ReturnType<typeof createDataAgentRunState>;
+}>) {
   const tool = createAddDashboardBlockTool({ host, aliases: ALIASES, state });
   const result = await tool.execute("call-1", {
     dashboard: "COVID 2022",
@@ -64,7 +68,7 @@ async function _add(
 describe("add_dashboard_block", () => {
   it("shows a card for a text block and ends the turn on its summary", async () => {
     const host = _createHost();
-    const { result, state } = await _add(host, HEADING);
+    const { result, state } = await _add({ host, block: HEADING });
 
     expect(host.addDashboardBlock).toHaveBeenCalledWith({
       dashboard: "COVID 2022",
@@ -82,7 +86,7 @@ describe("add_dashboard_block", () => {
     const host = _createHost({
       addDashboardBlock: vi.fn().mockResolvedValue({ kind: "added_to_editor" }),
     });
-    const { result } = await _add(host, HEADING);
+    const { result } = await _add({ host, block: HEADING });
 
     expect(_textOf(result)).toBe("Added to the open dashboard (unsaved).");
     expect(result.terminate).toBe(true);
@@ -93,7 +97,7 @@ describe("add_dashboard_block", () => {
       checkQuery: vi.fn().mockResolvedValue(_ROWS_OUTCOME),
       addDashboardBlock: vi.fn().mockResolvedValue({ kind: "added_to_editor" }),
     });
-    const { result } = await _add(host, CHART);
+    const { result } = await _add({ host, block: CHART });
 
     expect(_textOf(result)).toBe(
       "Added to the open dashboard (unsaved). The chart has 3 rows; columns state, deaths.",
@@ -105,7 +109,7 @@ describe("add_dashboard_block", () => {
     const host = _createHost({
       checkQuery: vi.fn().mockResolvedValue(_ROWS_OUTCOME),
     });
-    const { result } = await _add(host, CHART);
+    const { result } = await _add({ host, block: CHART });
 
     expect(_textOf(result)).toBe(
       "The card is on the user's screen. Nothing changes until they confirm. The chart has 3 rows; columns state, deaths.",
@@ -122,7 +126,7 @@ describe("add_dashboard_block", () => {
       }),
       addDashboardBlock: vi.fn().mockResolvedValue({ kind: "added_to_editor" }),
     });
-    const { result, state } = await _add(host, CHART);
+    const { result, state } = await _add({ host, block: CHART });
 
     expect(host.addDashboardBlock).toHaveBeenCalledTimes(1);
     expect(_textOf(result)).toBe(
@@ -139,7 +143,7 @@ describe("add_dashboard_block", () => {
         previewRows: [["SENTINEL_STATE", 987654]],
       }),
     });
-    const { result } = await _add(host, CHART);
+    const { result } = await _add({ host, block: CHART });
 
     expect(_textOf(result)).not.toContain("SENTINEL_STATE");
     expect(_textOf(result)).not.toContain("987654");
@@ -147,7 +151,7 @@ describe("add_dashboard_block", () => {
 
   it("checks a chart's SQL with table names and the consent check first", async () => {
     const host = _createHost();
-    const { state } = await _add(host, CHART);
+    const { state } = await _add({ host, block: CHART });
     const resolvedSql = `SELECT "deaths" FROM "${DATASET_ID}" WHERE "state" = 'Ohio'`;
 
     expect(host.approveValuesForModel).toHaveBeenCalledWith({
@@ -169,7 +173,7 @@ describe("add_dashboard_block", () => {
         .fn()
         .mockResolvedValue({ kind: "failed", error: "no column deaths" }),
     });
-    const { result, state } = await _add(host, CHART);
+    const { result, state } = await _add({ host, block: CHART });
 
     expect(result.isError).toBe(true);
     expect(result.terminate).toBe(false);
@@ -183,7 +187,7 @@ describe("add_dashboard_block", () => {
     const host = _createHost({
       checkQuery: vi.fn().mockResolvedValue({ kind: "failed", error: "x" }),
     });
-    const { result } = await _add(host, CHART, state);
+    const { result } = await _add({ host, block: CHART, state });
 
     expect(result.terminate).toBe(true);
   });
@@ -192,7 +196,7 @@ describe("add_dashboard_block", () => {
     const host = _createHost({
       approveValuesForModel: vi.fn().mockResolvedValue(false),
     });
-    await _add(host, CHART);
+    await _add({ host, block: CHART });
 
     expect(host.checkQuery).not.toHaveBeenCalled();
     expect(host.addDashboardBlock).not.toHaveBeenCalled();
@@ -200,7 +204,7 @@ describe("add_dashboard_block", () => {
 
   it("returns the reason for invalid fields", async () => {
     const host = _createHost();
-    const { result } = await _add(host, { kind: "HeadingBlock" });
+    const { result } = await _add({ host, block: { kind: "HeadingBlock" } });
 
     expect(result.isError).toBe(true);
     expect(_textOf(result)).toBe("Invalid block: HeadingBlock needs text.");
@@ -209,8 +213,8 @@ describe("add_dashboard_block", () => {
 
   it("refuses a second block in one answer", async () => {
     const host = _createHost();
-    const { state } = await _add(host, HEADING);
-    const { result } = await _add(host, HEADING, state);
+    const { state } = await _add({ host, block: HEADING });
+    const { result } = await _add({ host, block: HEADING, state });
 
     expect(_textOf(result)).toMatch(/Only one block per answer/);
     expect(host.addDashboardBlock).toHaveBeenCalledTimes(1);
@@ -220,7 +224,7 @@ describe("add_dashboard_block", () => {
     const host = _createHost({
       addDashboardBlock: vi.fn().mockResolvedValue({ kind: "not_found" }),
     });
-    const { result, state } = await _add(host, HEADING);
+    const { result, state } = await _add({ host, block: HEADING });
 
     expect(_textOf(result)).toContain('No dashboard named "COVID 2022"');
     expect(result.terminate).toBeFalsy();
@@ -232,7 +236,7 @@ describe("add_dashboard_block", () => {
       addDashboardBlock: undefined,
       checkQuery: undefined,
     });
-    const { result } = await _add(host, HEADING);
+    const { result } = await _add({ host, block: HEADING });
 
     expect(_textOf(result)).toMatch(/cannot be changed from here/);
   });

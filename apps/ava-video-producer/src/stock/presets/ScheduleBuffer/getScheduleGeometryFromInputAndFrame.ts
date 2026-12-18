@@ -18,12 +18,20 @@ type GetScheduleGeometryResult = {
   reserveWidth: number;
   remaining: number;
 };
-/** Exact duration geometry preserves task widths and the fixed endpoint. */
+/**
+ * Exact duration geometry preserves task widths and the fixed endpoint.
+ *
+ * Authored schedule and motion inputs for its frame geometry.
+ */
 export function getScheduleGeometryFromInputAndFrame({
   frame,
   input,
   motion,
-}: Readonly<ScheduleGeometryOptions>): GetScheduleGeometryResult {
+}: Readonly<{
+  frame: number;
+  input: Input;
+  motion: VideoMotion;
+}>): GetScheduleGeometryResult {
   const taskUnits = input.tasks.reduce((total, task) => {
     return total + task.duration;
   }, 0);
@@ -51,21 +59,10 @@ export function getScheduleGeometryFromInputAndFrame({
     tasks,
     delayWidth,
     delayX: tasks[interruptionIndex].x + tasks[interruptionIndex].width,
-    delayY: Motion.mix({
-      t: progress,
-      from: 230,
-      to: 310,
-    }),
+    delayY: Motion.mix({ t: progress, from: 230, to: 310 }),
     reserveX: 40 + taskUnits * scale + delayWidth * progress,
     reserveWidth:
       (input.reserveUnits - input.interruption.duration * progress) * scale,
     remaining: input.reserveUnits - input.interruption.duration * progress,
   };
 }
-
-/** Authored schedule and motion inputs for its frame geometry. */
-type ScheduleGeometryOptions = {
-  frame: number;
-  input: Input;
-  motion: VideoMotion;
-};

@@ -38,10 +38,13 @@ function _sortNamedRelations<T extends { id: string }>(
   });
 }
 
-function _relationTableName(
-  kind: "dataset" | "concept",
-  relationId: string,
-): string {
+function _relationTableName({
+  kind,
+  relationId,
+}: {
+  kind: "dataset" | "concept";
+  relationId: string;
+}): string {
   // Chat schema ids are unbranded Postgres strings; RelationRef needs
   // branded ids.
   if (kind === "dataset") {
@@ -65,7 +68,10 @@ function _fromDatasets(
       alias: `t${index}`,
       datasetId: dataset.id,
       name: dataset.name,
-      tableName: _relationTableName("dataset", dataset.id),
+      tableName: _relationTableName({
+        kind: "dataset",
+        relationId: dataset.id,
+      }),
     };
   });
 }
@@ -79,20 +85,23 @@ function _fromConcepts(
       alias: `c${index}`,
       conceptId: concept.id,
       name: concept.name,
-      tableName: _relationTableName("concept", concept.id),
+      tableName: _relationTableName({
+        kind: "concept",
+        relationId: concept.id,
+      }),
     };
   });
 }
 
 function _fromSchema(
-  args: Readonly<{
+  options: Readonly<{
     datasets: readonly SqlTableAliasDataset[];
     concepts?: readonly SqlTableAliasConcept[];
   }>,
 ): SqlTableAliasT[] {
   return [
-    ..._fromDatasets(args.datasets),
-    ..._fromConcepts(args.concepts ?? []),
+    ..._fromDatasets(options.datasets),
+    ..._fromConcepts(options.concepts ?? []),
   ];
 }
 
@@ -107,10 +116,13 @@ function _getDatasetIdFromAlias(
   return datasetAlias?.kind === "dataset" ? datasetAlias.datasetId : undefined;
 }
 
-function _formatAliasLine(
-  entry: SqlTableAliasT,
-  names: readonly string[],
-): string {
+function _formatAliasLine({
+  entry,
+  names,
+}: {
+  entry: SqlTableAliasT;
+  names: readonly string[];
+}): string {
   if (names.length === 0) {
     return `- ${entry.alias}: ${entry.name}`;
   }
@@ -177,10 +189,13 @@ function _buildStatusFields(
  * brackets, then in parentheses a `list` marker (for a plain list) and, when
  * the column name differs from the field's name, `field "<name>"`.
  */
-function _formatConceptAttributeName(
-  attribute: SqlTableAliasConceptAttribute,
-  columnName: string,
-): string {
+function _formatConceptAttributeName({
+  attribute,
+  columnName,
+}: {
+  attribute: SqlTableAliasConceptAttribute;
+  columnName: string;
+}): string {
   const notes = [
     ...(attribute.is_array === true && !attribute.bucket_grain ? ["list"] : []),
     ...(columnName === attribute.name ? [] : [`field "${attribute.name}"`]),
@@ -228,12 +243,13 @@ function _formatConceptAttributeNames(
       return [
         conceptId,
         conceptAttributes.map((attribute) => {
-          return _formatConceptAttributeName(
+          return _formatConceptAttributeName({
             attribute,
-            (attribute.id === undefined
-              ? undefined
-              : columnNamesById.get(attribute.id)) ?? attribute.name,
-          );
+            columnName:
+              (attribute.id === undefined
+                ? undefined
+                : columnNamesById.get(attribute.id)) ?? attribute.name,
+          });
         }),
       ];
     }),
@@ -265,25 +281,25 @@ function _formatBucketedFieldNote(
 }
 
 function _formatSchemaBlock(
-  args: Readonly<{
+  options: Readonly<{
     aliases: readonly SqlTableAliasT[];
     columns: readonly SchemaColumn[];
     conceptAttributes?: readonly SqlTableAliasConceptAttribute[];
     conceptStatuses?: readonly SqlTableAliasConceptStatus[];
   }>,
 ): string {
-  const columnNames = _formatColumnNames(args.columns);
+  const columnNames = _formatColumnNames(options.columns);
   const namesByDatasetId = makeBucketMap(columnNames.names, {
     key: "dataset_id",
     valueKey: "label",
   });
   const namesByConceptId = _formatConceptAttributeNames(
-    args.conceptAttributes ?? [],
+    options.conceptAttributes ?? [],
   );
-  const statusesByConceptId = makeBucketMap(args.conceptStatuses ?? [], {
+  const statusesByConceptId = makeBucketMap(options.conceptStatuses ?? [], {
     key: "concept_id",
   });
-  return args.aliases
+  return options.aliases
     .map((entry) => {
       const names =
         entry.kind === "dataset"
@@ -294,7 +310,7 @@ function _formatSchemaBlock(
                 statusesByConceptId.get(entry.conceptId) ?? [],
               ),
             ];
-      return _formatAliasLine(entry, names);
+      return _formatAliasLine({ entry, names });
     })
     .concat(columnNames.hiddenNote ? [columnNames.hiddenNote] : [])
     .join("\n");

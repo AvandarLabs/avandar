@@ -160,5 +160,5 @@ export function createModuleFactory<
   // `create`'s public signature is computed by `FoldMixins` and
   // `MixinRequirementCheck`; its runtime is untyped, so the factory is
   // asserted here, once.
-  return factory as unknown as ModuleFactory<KindName, KindState, KindMembers>;
+  return factory as ModuleFactory<KindName, KindState, KindMembers>;
 }

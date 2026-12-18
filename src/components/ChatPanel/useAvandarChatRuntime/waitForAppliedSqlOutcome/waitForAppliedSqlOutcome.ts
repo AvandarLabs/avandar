@@ -85,6 +85,14 @@ function _getSettledOutcome(
     : undefined;
 }
 
+type WaitForAppliedSqlOutcomeOptions = {
+  queryCache: QueryCache;
+  workspaceId: string;
+  rawSql: string;
+  timeoutMs?: number;
+  signal?: AbortSignal;
+};
+
 /**
  * Waits for the Data Explorer to finish running SQL the chat just applied and
  * reports how it ended, so the assistant only claims results that exist.
@@ -106,13 +114,7 @@ function _getSettledOutcome(
  * @returns The outcome. Never rejects.
  */
 export async function waitForAppliedSqlOutcome(
-  options: Readonly<{
-    queryCache: QueryCache;
-    workspaceId: string;
-    rawSql: string;
-    timeoutMs?: number;
-    signal?: AbortSignal;
-  }>,
+  options: Readonly<WaitForAppliedSqlOutcomeOptions>,
 ): Promise<AppliedSqlOutcome> {
   const { queryCache, timeoutMs = DEFAULT_TIMEOUT_MS, signal } = options;
   return await new Promise<AppliedSqlOutcome>((resolve) => {

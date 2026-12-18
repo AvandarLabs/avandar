@@ -13,7 +13,9 @@ import {
   markOfflineBundleDownloaded,
   setNavigatorOnLine,
 } from "./createChatModelAdapter.fixtures";
+import type { User } from "$/models/User/User";
 import type { CreateChatModelAdapterOptions } from "../createChatModelAdapter";
+import type { DashboardEditorAppState } from "@/views/DashboardApp/DashboardEditorStateManager/DashboardEditorStateManager";
 
 const {
   apiPostMock,
@@ -131,6 +133,35 @@ function _postedLastMessage(): { role: string; content: string } {
   return apiPostMock.mock.calls[0]![0].body.messages.at(-1);
 }
 
+/** A typed user for consent checks, built with the model factory. */
+function _createUser(id: User.Id): User.T {
+  return Model.make("User", {
+    id,
+    aud: "authenticated",
+    app_metadata: {},
+    user_metadata: {},
+    created_at: "2026-01-01T00:00:00.000Z",
+    email: "test@example.com",
+  });
+}
+
+/** Dashboard editor state with the first tile selected. */
+const TILE_1_EDITOR_STATE: DashboardEditorAppState = {
+  activeDashboardId: "dashboard-1",
+  editorData: undefined,
+  hasUnsavedChanges: false,
+  editorRevision: 1,
+  appendedBlockIds: [],
+  pendingBlocks: [],
+};
+
+/** Dashboard editor state after the second tile is selected. */
+const TILE_2_EDITOR_STATE: DashboardEditorAppState = {
+  ...TILE_1_EDITOR_STATE,
+  activeDashboardId: "dashboard-2",
+  editorRevision: 2,
+};
+
 describe("createChatModelAdapter with mentions", () => {
   beforeEach(() => {
     setNavigatorOnLine(true);
@@ -201,8 +232,8 @@ describe("createChatModelAdapter with mentions", () => {
     });
 
     await askWithMention("dashboards", [], {
-      userRef: { current: { id: "user-1" } },
-    } as unknown as Partial<CreateChatModelAdapterOptions>);
+      userRef: { current: _createUser("user-1" as User.Id) },
+    });
 
     expect(detectBiasMock).toHaveBeenCalledWith('Show @"a dataset"');
     expect(decideConsentMock).toHaveBeenCalledWith(
@@ -220,8 +251,8 @@ describe("createChatModelAdapter with mentions", () => {
     });
 
     await askWithMention("dashboards", [], {
-      userRef: { current: { id: "user-1" } },
-    } as unknown as Partial<CreateChatModelAdapterOptions>);
+      userRef: { current: _createUser("user-1" as User.Id) },
+    });
 
     expect(detectBiasMock).toHaveBeenCalledWith('Show @"US deaths"');
     expect(decideConsentMock).toHaveBeenCalledWith(
@@ -294,23 +325,23 @@ describe("createChatModelAdapter with mentions", () => {
   it("keeps the page from when the turn started while gadgets load", async () => {
     isAgentEnabledMock.mockReturnValue(true);
     const pathnameRef = { current: "/acme/dashboards" };
-    const dashboardEditorStateRef = { current: { selectedItem: "tile-1" } };
+    const dashboardEditorStateRef = { current: TILE_1_EDITOR_STATE };
     loadGadgetsMock.mockImplementation(async () => {
       pathnameRef.current = "/acme/data-explorer";
-      dashboardEditorStateRef.current = { selectedItem: "tile-2" };
+      dashboardEditorStateRef.current = TILE_2_EDITOR_STATE;
       return LOADED_CONTEXTS;
     });
 
     await askWithMention("dashboards", [], {
       pathnameRef,
       dashboardEditorStateRef,
-    } as unknown as Partial<CreateChatModelAdapterOptions>);
+    });
 
     expect(runDataAgentTurnMock).toHaveBeenCalledWith(
       expect.anything(),
       expect.objectContaining({
         pathname: "/acme/dashboards",
-        dashboardEditorState: { selectedItem: "tile-1" },
+        dashboardEditorState: TILE_1_EDITOR_STATE,
       }),
     );
   });
@@ -319,15 +350,15 @@ describe("createChatModelAdapter with mentions", () => {
     detectBiasMock.mockReturnValue({
       hits: [{ category: "loaded_framing", label: "x", sample: "x" }],
     });
-    const userRef = { current: { id: "user-1" } as { id: string } | undefined };
+    const userRef: { current: User.T | undefined } = {
+      current: _createUser("user-1" as User.Id),
+    };
     loadGadgetsMock.mockImplementation(async () => {
       userRef.current = undefined;
       return LOADED_CONTEXTS;
     });
 
-    await askWithMention("dashboards", [], {
-      userRef,
-    } as unknown as Partial<CreateChatModelAdapterOptions>);
+    await askWithMention("dashboards", [], { userRef });
 
     expect(decideConsentMock).toHaveBeenCalledWith(
       expect.objectContaining({ userId: "user-1" }),

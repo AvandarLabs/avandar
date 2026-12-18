@@ -23,9 +23,9 @@ const CUE: OverlayCue = {
 
 const TABLE_ROWS = ["first", "second", "third", "fourth"];
 
-function _getOverlayReadouts({
-  pose,
-}: Readonly<{ pose: ReturnType<typeof getOverlayPose> }>): DemoReadout[] {
+function _getOverlayReadouts(
+  pose: ReturnType<typeof getOverlayPose>,
+): DemoReadout[] {
   return [
     {
       name: "x",
@@ -62,7 +62,7 @@ export function AnchoredOverlayDemo({
       frame={frame}
       frames={frames}
       label="<AnchoredOverlay frame source={cell} cue={{ at: 10, until: 130, target }} />"
-      readouts={_getOverlayReadouts({ pose })}
+      readouts={_getOverlayReadouts(pose)}
     >
       {TABLE_ROWS.map((row, index) => {
         return (

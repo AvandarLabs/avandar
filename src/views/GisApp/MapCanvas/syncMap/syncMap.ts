@@ -40,19 +40,26 @@ function _raiseChromeOverlayLayers(map: MapLibreMap): void {
 }
 
 /** Finds the spec for a layer id within a `MapSpec`, if it is present. */
-function _findLayerSpec(
-  spec: MapSpec,
-  layerId: string,
-): MapLayerSpec | undefined {
+function _findLayerSpec({
+  spec,
+  layerId,
+}: {
+  spec: MapSpec;
+  layerId: string;
+}): MapLayerSpec | undefined {
   return spec.layers.find(propEq("id", layerId));
 }
 
 /** Applies only the paint properties whose values differ. */
-function _syncPaint(
-  map: MapLibreMap,
-  layerSpec: MapLayerSpec,
-  previousLayerSpec: MapLayerSpec | undefined,
-): void {
+function _syncPaint({
+  map,
+  layerSpec,
+  previousLayerSpec,
+}: {
+  map: MapLibreMap;
+  layerSpec: MapLayerSpec;
+  previousLayerSpec: MapLayerSpec | undefined;
+}): void {
   objectEntries(layerSpec.paint).forEach((paintEntry) => {
     if (!paintEntry) {
       return;
@@ -68,11 +75,15 @@ function _syncPaint(
 }
 
 /** Applies only the layout properties whose values differ. */
-function _syncLayout(
-  map: MapLibreMap,
-  layerSpec: MapLayerSpec,
-  previousLayerSpec: MapLayerSpec | undefined,
-): void {
+function _syncLayout({
+  map,
+  layerSpec,
+  previousLayerSpec,
+}: {
+  map: MapLibreMap;
+  layerSpec: MapLayerSpec;
+  previousLayerSpec: MapLayerSpec | undefined;
+}): void {
   const nextLayout = layerSpec.layout ?? { visibility: "visible" };
   const previousLayout = previousLayerSpec?.layout ?? {
     visibility: "visible",
@@ -97,12 +108,17 @@ function _syncLayout(
  * Layers are removed before their sources, because MapLibre refuses to
  * remove a source that a layer still references.
  */
-function _removeStaleLayersAndSources(
-  map: MapLibreMap,
-  previousSpec: MapSpec,
-  nextSpec: MapSpec,
-  nextLayerIds: ReadonlySet<string>,
-): void {
+function _removeStaleLayersAndSources({
+  map,
+  previousSpec,
+  nextSpec,
+  nextLayerIds,
+}: {
+  map: MapLibreMap;
+  previousSpec: MapSpec;
+  nextSpec: MapSpec;
+  nextLayerIds: ReadonlySet<string>;
+}): void {
   previousSpec.layers.forEach((layerSpec) => {
     if (
       !_isChromeOverlayId(layerSpec.id) &&
@@ -123,10 +139,13 @@ function _removeStaleLayersAndSources(
   });
 }
 
-function _hasClusterOptionsChanged(
-  previousSourceSpec: MapSourceSpec,
-  nextSourceSpec: MapSourceSpec,
-): boolean {
+function _hasClusterOptionsChanged({
+  previousSourceSpec,
+  nextSourceSpec,
+}: {
+  previousSourceSpec: MapSourceSpec;
+  nextSourceSpec: MapSourceSpec;
+}): boolean {
   return (
     previousSourceSpec.cluster !== nextSourceSpec.cluster ||
     previousSourceSpec.clusterRadius !== nextSourceSpec.clusterRadius ||
@@ -138,16 +157,20 @@ function _hasClusterOptionsChanged(
  * Removes sources whose worker-time clustering options changed, along with
  * the layers that prevent MapLibre from removing those sources.
  */
-function _removeSourcesWithChangedClusterOptions(
-  map: MapLibreMap,
-  previousSpec: MapSpec,
-  nextSpec: MapSpec,
-): void {
+function _removeSourcesWithChangedClusterOptions({
+  map,
+  previousSpec,
+  nextSpec,
+}: {
+  map: MapLibreMap;
+  previousSpec: MapSpec;
+  nextSpec: MapSpec;
+}): void {
   objectEntries(nextSpec.sources).forEach(([sourceId, nextSourceSpec]) => {
     const previousSourceSpec = previousSpec.sources[sourceId];
     if (
       !previousSourceSpec ||
-      !_hasClusterOptionsChanged(previousSourceSpec, nextSourceSpec) ||
+      !_hasClusterOptionsChanged({ previousSourceSpec, nextSourceSpec }) ||
       !map.getSource(sourceId)
     ) {
       return;
@@ -172,11 +195,15 @@ function _removeSourcesWithChangedClusterOptions(
  * changed data. Mutating a `FeatureCollection` in place instead of replacing
  * it would defeat this check and leave the map showing stale data.
  */
-function _syncSources(
-  map: MapLibreMap,
-  previousSpec: MapSpec,
-  nextSpec: MapSpec,
-): void {
+function _syncSources({
+  map,
+  previousSpec,
+  nextSpec,
+}: {
+  map: MapLibreMap;
+  previousSpec: MapSpec;
+  nextSpec: MapSpec;
+}): void {
   objectEntries(nextSpec.sources).forEach(([sourceId, sourceSpec]) => {
     const existingSource = map.getSource(sourceId) as GeoJSONSource | undefined;
     if (existingSource) {
@@ -200,12 +227,17 @@ function _syncSources(
  * `nextSpec.layers`. A `moveLayer` pass is only needed when that effective
  * order does not already match the requested order.
  */
-function _needsReorder(
-  map: MapLibreMap,
-  previousSpec: MapSpec,
-  nextSpec: MapSpec,
-  nextLayerIds: ReadonlySet<string>,
-): boolean {
+function _needsReorder({
+  map,
+  previousSpec,
+  nextSpec,
+  nextLayerIds,
+}: {
+  map: MapLibreMap;
+  previousSpec: MapSpec;
+  nextSpec: MapSpec;
+  nextLayerIds: ReadonlySet<string>;
+}): boolean {
   const survivingIds = previousSpec.layers
     .filter(
       propPasses<MapLayerSpec, "id", string>(
@@ -231,16 +263,29 @@ function _needsReorder(
  * restores the requested draw order when it would not otherwise fall out of
  * the add pass.
  */
-function _applyLayers(
-  map: MapLibreMap,
-  previousSpec: MapSpec,
-  nextSpec: MapSpec,
-  nextLayerIds: ReadonlySet<string>,
-): void {
-  const needsReorder = _needsReorder(map, previousSpec, nextSpec, nextLayerIds);
+function _applyLayers({
+  map,
+  previousSpec,
+  nextSpec,
+  nextLayerIds,
+}: {
+  map: MapLibreMap;
+  previousSpec: MapSpec;
+  nextSpec: MapSpec;
+  nextLayerIds: ReadonlySet<string>;
+}): void {
+  const needsReorder = _needsReorder({
+    map,
+    previousSpec,
+    nextSpec,
+    nextLayerIds,
+  });
 
   nextSpec.layers.forEach((layerSpec) => {
-    const previousLayerSpec = _findLayerSpec(previousSpec, layerSpec.id);
+    const previousLayerSpec = _findLayerSpec({
+      spec: previousSpec,
+      layerId: layerSpec.id,
+    });
     const existingLayer = map.getLayer(layerSpec.id);
     if (existingLayer && existingLayer.type !== layerSpec.type) {
       map.removeLayer(layerSpec.id);
@@ -248,8 +293,8 @@ function _applyLayers(
     if (!map.getLayer(layerSpec.id)) {
       map.addLayer(layerSpec);
     } else {
-      _syncPaint(map, layerSpec, previousLayerSpec);
-      _syncLayout(map, layerSpec, previousLayerSpec);
+      _syncPaint({ map, layerSpec, previousLayerSpec });
+      _syncLayout({ map, layerSpec, previousLayerSpec });
     }
     if (needsReorder) {
       // Moving each layer to the top in requested order leaves them in the
@@ -286,9 +331,14 @@ export function syncMap({
 }): void {
   const nextLayerIds = makeSet(nextSpec.layers, { key: "id" });
 
-  _removeStaleLayersAndSources(map, previousSpec, nextSpec, nextLayerIds);
-  _removeSourcesWithChangedClusterOptions(map, previousSpec, nextSpec);
-  _syncSources(map, previousSpec, nextSpec);
-  _applyLayers(map, previousSpec, nextSpec, nextLayerIds);
+  _removeStaleLayersAndSources({
+    map,
+    previousSpec,
+    nextSpec,
+    nextLayerIds,
+  });
+  _removeSourcesWithChangedClusterOptions({ map, previousSpec, nextSpec });
+  _syncSources({ map, previousSpec, nextSpec });
+  _applyLayers({ map, previousSpec, nextSpec, nextLayerIds });
   _raiseChromeOverlayLayers(map);
 }

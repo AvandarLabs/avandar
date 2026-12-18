@@ -54,6 +54,10 @@ export const VizTypes = registry<BuiltInVizType>().keys(
 function _getVizTypeModule<VType extends BuiltInVizType>(
   type: VType,
 ): IAvaVizConfigModule<VType, AvaVizConfigType<VType>> {
+  /* oxlint-disable-next-line avandar/no-double-assertion --
+     The registry is a union of the nine concrete viz modules, and indexing it
+     by the generic VType does not narrow that union to VType's module, which
+     TypeScript cannot prove */
   return AvaVizConfigModulesRegistry[type] as unknown as IAvaVizConfigModule<
     VType,
     AvaVizConfigType<VType>

@@ -28,11 +28,10 @@ type Props = {
   onOpenFeatureList?: (id: MapLayer.Id) => void;
 };
 
-function _renderLayerRow(
-  layer: MapLayer.T,
-  rowIndex: number,
-  props: Props,
-): ReactNode {
+function _renderLayerRow({
+  layer,
+  props,
+}: Readonly<{ layer: MapLayer.T; props: Props }>): ReactNode {
   const viewState = props.viewStates.get(layer.id);
   if (!viewState) {
     return null;
@@ -47,7 +46,7 @@ function _renderLayerRow(
       key={layer.id}
       layer={layer}
       viewState={viewState}
-      rowIndex={rowIndex}
+      rowIndex={props.rowIds.indexOf(layer.id)}
       isSelected={layer.id === props.selectedLayerId}
       onSelect={bind(props.onSelectLayer)}
       onToggleVisible={bind(props.onToggleLayerVisible)}
@@ -88,7 +87,7 @@ export function LayerRows(props: Readonly<Props>): ReactNode {
         );
       })
       .with({ type: "layer" }, ({ layer }) => {
-        return _renderLayerRow(layer, props.rowIds.indexOf(layer.id), props);
+        return _renderLayerRow({ layer, props });
       })
       .exhaustive();
   });

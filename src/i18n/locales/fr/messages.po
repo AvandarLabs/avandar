@@ -969,8 +969,8 @@ msgstr "Types de dossiers"
 msgid "Chosen from the data: these are source values."
 msgstr "Sélectionnées dans les données : ce sont les valeurs sources."
 
+#: src/views/OntologyDesignerApp/ConceptCreatorView/ConceptTitleFieldSelect.tsx
 #: src/views/OntologyDesignerApp/ConceptCreatorView/DatasetColumnAttributesBlock/IdentifierBlock/SingleDatasetIdentifier.tsx
-#: src/views/OntologyDesignerApp/ConceptCreatorView/index.tsx
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/DataSlotBinding/DataSlotPanel/DataSlotAttributeSelect.tsx
 msgid "Select a field"
 msgstr "Sélectionner un champ"
@@ -1795,7 +1795,7 @@ msgstr "Joints à cette conversation"
 msgid "Request a data source connection via feedback"
 msgstr "Demander une connexion à une source de données via les retours"
 
-#: src/routes/forgot-password.tsx
+#: src/components/forms/ResetPasswordForm.tsx
 msgid "Password reset requires an internet connection."
 msgstr "La réinitialisation du mot de passe nécessite une connexion Internet."
 
@@ -5747,6 +5747,12 @@ msgstr "Le formulaire manuel montre une approximation"
 msgid "Suggest matches"
 msgstr "Suggérer des correspondances"
 
+#: src/lib/hooks/auth/useAuthErrorMessage/useAuthErrorMessage.ts
+msgid "Please use a permanent email address. Temporary email services are not "
+"supported."
+msgstr "Veuillez utiliser une adresse e-mail permanente. Les services "
+"d’adresses e-mail temporaires ne sont pas pris en charge."
+
 #: src/views/DataManagerApp/ApplyDictionariesView/AttachStep/AttachSummaryTable.tsx
 #: src/views/DataManagerApp/ApplyDictionariesView/SaveAsStep/SaveSummaryTable.tsx
 msgid "From"
@@ -5974,7 +5980,7 @@ msgstr "Rédigez une mise à jour. Saisissez @ pour mentionner un membre de "
 "l’équipe ou créer un lien vers un tableau de bord, un jeu de données ou "
 "un dossier."
 
-#. placeholder {0}: _sumColumns(pickedDatasetIds, columnCounts)
+#. placeholder {0}: _sumColumns({ datasetIds: pickedDatasetIds, columnCounts })
 #. placeholder {0}: draft.columns.length
 #: src/views/DataManagerApp/CrosswalkView/CrosswalkHeader/useCrosswalkFacts.ts
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/PickDatasetsStep/PickDatasetsStep.tsx
@@ -7965,10 +7971,6 @@ msgstr "Principalement unique : <0>{0}</0> valeurs distinctes sur <1>{1}</1> "
 msgid "Boundary display name"
 msgstr "Nom d’affichage de la limite"
 
-#: src/views/DataManagerApp/NewDictionaryFromDatasetsView/DescribeColumnsStep/DescribeEntryBlock.tsx
-msgid "Description of {entryName}"
-msgstr "Description de {entryName}"
-
 #: src/components/VisualizationContainer/VizSettingsForm/BubbleSeriesFieldset/BubbleSeriesCard.tsx
 #: src/components/VisualizationContainer/VizSettingsForm/PairSeriesFieldset/PairSeriesCard.tsx
 msgid "Y column"
@@ -7999,7 +8001,7 @@ msgstr "Comptez combien de lignes il y a dans {datasetName}"
 msgid "Column name"
 msgstr "Nom de la colonne"
 
-#. placeholder {0}: _getRowLabel(leaf, columns)
+#. placeholder {0}: _getRowLabel({ leaf, columns })
 #: src/views/GisApp/panels/FeatureInspector/ClusterFeatureTable/ClusterFeatureTableRow.tsx
 msgid "View details for {0}"
 msgstr "Voir les détails de {0}"
@@ -10512,8 +10514,8 @@ msgstr "Encodage"
 msgid "Loading dashboard tile"
 msgstr "Chargement de la vignette du tableau de bord"
 
+#: src/components/forms/ResetPasswordForm.tsx
 #: src/components/forms/SignInForm.tsx
-#: src/routes/forgot-password.tsx
 #: src/views/ProfileView/EmailSection.tsx
 #: src/views/RegisterView/RegistrationFields.tsx
 msgid "Email"
@@ -10680,7 +10682,7 @@ msgstr "Aucune de vos questions ni aucune de vos données ne quitte cet "
 msgid "These records failed to load"
 msgstr "Le chargement de ces enregistrements a échoué"
 
-#: src/views/OntologyDesignerApp/ConceptCreatorView/index.tsx
+#: src/views/OntologyDesignerApp/ConceptCreatorView/ConceptTitleFieldSelect.tsx
 msgid "No fields have been configured yet"
 msgstr "Aucun champ n'a encore été configuré"
 
@@ -10700,10 +10702,6 @@ msgstr "ne contient pas"
 msgid "One filter is active on this layer. It may be excluding everything."
 msgstr "Un filtre est actif sur cette couche. Il peut exclure tous les "
 "éléments."
-
-#: src/views/DataManagerApp/DataImportView/DataCatalogView/useAddCatalogListing/useAddCatalogListing.ts
-msgid "Recommended with it: {companionNames}"
-msgstr "Recommandé avec celui-ci : {companionNames}"
 
 #: src/views/WorkspaceSettingsPage/WorkspaceGeneralTab.tsx
 msgid "Workspace name updated"
@@ -11145,6 +11143,12 @@ msgstr "La liste des entités n’a pas pu être chargée."
 #: src/views/DataExplorerApp/useDataExplorerPluginBridge/useDataExplorerPluginBridge.ts
 msgid "The query changed after the columns were added."
 msgstr "La requête a été modifiée après l’ajout des colonnes."
+
+#: src/lib/hooks/auth/useAuthErrorMessage/useAuthErrorMessage.ts
+msgid "We could not verify your browser. Please try again. If this keeps "
+"happening, turn off content blockers for this site."
+msgstr "Nous n’avons pas pu vérifier votre navigateur. Veuillez réessayer. Si "
+"le problème persiste, désactivez les bloqueurs de contenu pour ce site."
 
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createParagraphBlockConfig.tsx
 msgid "Write your paragraph here..."
@@ -12133,7 +12137,7 @@ msgstr "{dictionaryName} a été enregistré dans les dictionnaires. Appliquez-l
 msgid "Updating dataset"
 msgstr "Mise à jour du jeu de données"
 
-#: src/routes/forgot-password.tsx
+#: src/components/forms/ResetPasswordForm.tsx
 msgid "Reset password"
 msgstr "Réinitialiser le mot de passe"
 
@@ -12855,6 +12859,11 @@ msgstr "Tolérance de simplification"
 msgid "{0} and its layers will be removed. This cannot be undone."
 msgstr "{0} et ses calques seront supprimés. Cette action est irréversible."
 
+#. placeholder {0}: _formatCompanionNames(companions)
+#: src/views/DataManagerApp/DataImportView/DataCatalogView/useAddCatalogListing/useAddCatalogListing.ts
+msgid "Recommended with it: {0}"
+msgstr "Recommandé avec : {0}"
+
 #: src/components/providers/AvandarAppProvider.tsx
 msgid "... and {remainingCount} more"
 msgstr "... et {remainingCount} de plus"
@@ -12963,7 +12972,7 @@ msgstr "Modifier les valeurs"
 msgid "Suggested rewrite:"
 msgstr "Réécriture suggérée :"
 
-#: src/stores/OfflineChatEngineStore/OfflineChatEngineStore.ts
+#: src/stores/OfflineChatEngineStore/offlineChatEngineState.ts
 msgid "The offline models could not be loaded."
 msgstr "Les modèles hors ligne n’ont pas pu être chargés."
 
@@ -15153,7 +15162,7 @@ msgstr "{dictionaryName} n’a pas été réappliqué à {datasetName}. Veuillez
 msgid "From your prompt:"
 msgstr "De votre invite :"
 
-#: src/stores/OfflineChatEngineStore/OfflineChatEngineStore.ts
+#: src/stores/OfflineChatEngineStore/offlineChatEngineState.ts
 msgid "Keep this tab open until it finishes."
 msgstr "Gardez cet onglet ouvert jusqu’à la fin."
 
@@ -15558,7 +15567,7 @@ msgid "No longer included in this deployment. Uninstall to remove it from this "
 msgstr "N’est plus inclus dans ce déploiement. Désinstallez-le pour le "
 "supprimer de cet espace de travail."
 
-#: src/routes/forgot-password.tsx
+#: src/components/forms/ResetPasswordForm.tsx
 msgid "Enter your email address"
 msgstr "Entrez votre adresse e-mail"
 
@@ -15726,7 +15735,7 @@ msgid "Google can export at most 10 MB of a spreadsheet at a time. Split the "
 msgstr "Google peut exporter au maximum 10 Mo d’une feuille de calcul à la "
 "fois. Divisez la feuille et réessayez."
 
-#: src/views/OntologyDesignerApp/ConceptCreatorView/index.tsx
+#: src/views/OntologyDesignerApp/ConceptCreatorView/ConceptTitleFieldSelect.tsx
 msgid "What field should be used as a {singularConceptName}'s name?"
 msgstr "Quel champ doit être utilisé comme nom d'un {singularConceptName} ?"
 
@@ -16625,6 +16634,11 @@ msgstr "Télécharger PNG"
 #: src/components/VisualizationContainer/UiVizConfigRenderer/useVizConfigSchemas.ts
 msgid "Add at least one X / Y series"
 msgstr "Ajoutez au moins une série X / Y"
+
+#. placeholder {0}: entry.name
+#: src/views/DataManagerApp/NewDictionaryFromDatasetsView/DescribeColumnsStep/DescribeEntryBlock.tsx
+msgid "Description of {0}"
+msgstr "Description de {0}"
 
 #: src/views/DashboardApp/DashboardShareModal/ShareUrlActions.tsx
 msgid "Show QR code"

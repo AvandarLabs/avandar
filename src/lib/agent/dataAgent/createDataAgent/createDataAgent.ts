@@ -54,7 +54,10 @@ const EMPTY_USAGE: DataAgentUsage = {
   cost: 0,
 };
 
-function _addUsage(total: DataAgentUsage, usage: Usage): DataAgentUsage {
+function _addUsage({
+  total,
+  usage,
+}: Readonly<{ total: DataAgentUsage; usage: Usage }>): DataAgentUsage {
   return {
     calls: total.calls + 1,
     inputTokens:
@@ -92,10 +95,13 @@ function _throwIfModelCallFailed(messages: Agent["state"]["messages"]): void {
 }
 
 /** Whether the answer ended on a chart whose query cap ran out. */
-function _endedOnFailedChart(
-  lastToolNames: readonly string[],
-  state: DataAgentRunState,
-): boolean {
+function _endedOnFailedChart({
+  lastToolNames,
+  state,
+}: Readonly<{
+  lastToolNames: readonly string[];
+  state: DataAgentRunState;
+}>): boolean {
   return (
     lastToolNames.includes(ADD_DASHBOARD_BLOCK_TOOL.name) &&
     !state.dashboardBlock &&
@@ -121,7 +127,10 @@ export function getDataAgentReplyFailure(
   messages: Agent["state"]["messages"],
   state: DataAgentRunState,
 ): DataAgentReplyFailure | undefined {
-  return _endedOnFailedChart(_toolNamesOfLastAssistant(messages), state)
+  return _endedOnFailedChart({
+    lastToolNames: _toolNamesOfLastAssistant(messages),
+    state,
+  })
     ? "chart_not_built"
     : undefined;
 }
@@ -142,7 +151,7 @@ export function getDataAgentReplyText(
   if (endedOnToolCall && state.dashboardBlock) {
     return state.dashboardBlock.summary;
   }
-  if (_endedOnFailedChart(lastToolNames, state)) {
+  if (_endedOnFailedChart({ lastToolNames, state })) {
     return "";
   }
   if (endedOnToolCall && state.lastQuery?.outcome.kind === "rows") {
@@ -157,10 +166,13 @@ export function getDataAgentReplyText(
   return text || state.lastQuery?.summary || "";
 }
 
-function _buildReply(
-  messages: Agent["state"]["messages"],
-  run: Pick<DataAgentReply, "state" | "usage" | "modelIds">,
-): DataAgentReply {
+function _buildReply({
+  messages,
+  run,
+}: Readonly<{
+  messages: Agent["state"]["messages"];
+  run: Pick<DataAgentReply, "state" | "usage" | "modelIds">;
+}>): DataAgentReply {
   return {
     text: getDataAgentReplyText(messages, run.state),
     failure: getDataAgentReplyFailure(messages, run.state),
@@ -210,11 +222,15 @@ function _offersDashboardTool(
  * offers it for this ask, so the browser never offers a tool the proxy
  * would refuse.
  */
-function _createBuiltInTools(
-  options: Readonly<CreateDataAgentOptions>,
-  aliases: readonly SqlTableAlias.T[],
-  state: DataAgentRunState,
-): DataAgentTool[] {
+function _createBuiltInTools({
+  options,
+  aliases,
+  state,
+}: Readonly<{
+  options: Readonly<CreateDataAgentOptions>;
+  aliases: readonly SqlTableAlias.T[];
+  state: DataAgentRunState;
+}>): DataAgentTool[] {
   const queryContext = {
     host: options.host,
     aliases,
@@ -253,7 +269,7 @@ export function createDataAgentToolList(
   aliases: readonly SqlTableAlias.T[],
   state: DataAgentRunState,
 ): DataAgentTool[] {
-  const builtInTools = _createBuiltInTools(options, aliases, state);
+  const builtInTools = _createBuiltInTools({ options, aliases, state });
   const { runPluginAiTool, getPluginAiTools = _getNoPluginAiTools } = options;
   if (options.queryTools === "plan" || runPluginAiTool === undefined) {
     return builtInTools;
@@ -264,12 +280,17 @@ export function createDataAgentToolList(
   return [...builtInTools, ...pluginTools];
 }
 
-function _createAgent(
-  options: Readonly<CreateDataAgentOptions>,
-  aliases: readonly SqlTableAlias.T[],
-  state: DataAgentRunState,
-  turnCounter: { turns: number },
-): Agent {
+function _createAgent({
+  options,
+  aliases,
+  state,
+  turnCounter,
+}: Readonly<{
+  options: Readonly<CreateDataAgentOptions>;
+  aliases: readonly SqlTableAlias.T[];
+  state: DataAgentRunState;
+  turnCounter: { turns: number };
+}>): Agent {
   const { primary, escalation } = options.policy;
   return new Agent({
     initialState: {
@@ -315,7 +336,7 @@ export function createDataAgent(
   const state = createDataAgentRunState();
   const turnCounter = { turns: 0 };
   const aliases = SqlTableAlias.fromSchema({ datasets: options.datasets });
-  const agent = _createAgent(options, aliases, state, turnCounter);
+  const agent = _createAgent({ options, aliases, state, turnCounter });
   return {
     agent,
     ask: async (message) => {
@@ -331,7 +352,7 @@ export function createDataAgent(
           event.type === "message_end" &&
           event.message.role === "assistant"
         ) {
-          usage = _addUsage(usage, event.message.usage);
+          usage = _addUsage({ total: usage, usage: event.message.usage });
           modelIds.push(event.message.model);
         }
       });
@@ -341,7 +362,10 @@ export function createDataAgent(
         unsubscribe();
       }
       _throwIfModelCallFailed(agent.state.messages);
-      return _buildReply(agent.state.messages, { state, usage, modelIds });
+      return _buildReply({
+        messages: agent.state.messages,
+        run: { state, usage, modelIds },
+      });
     },
   };
 }

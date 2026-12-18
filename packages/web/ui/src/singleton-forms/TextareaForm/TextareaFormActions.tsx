@@ -15,18 +15,27 @@ type Props = {
   onCancel?: () => void;
 };
 
-function _getIsTextareaSubmitDisabled(options: {
+type IsTextareaSubmitDisabledOptions = {
   showSubmitButton: boolean;
   isSubmitting: boolean;
   validateOnChange: boolean;
   disabledUntilDirty: boolean;
   form: UseTextareaFormReturn["form"];
-}): boolean {
+};
+
+function useIsTextareaSubmitDisabled(
+  options: IsTextareaSubmitDisabledOptions,
+): boolean {
+  const { form } = options;
+  const isDirty = form.useDirty();
+  // `isValid` does not subscribe to the value it checks, so subscribe here.
+  form.useWatchValue("value");
+  const isValid = form.isValid() === true;
   return (
     options.showSubmitButton &&
     (options.isSubmitting ||
-      (options.validateOnChange && !options.form.isValid()) ||
-      (options.disabledUntilDirty && !options.form.isDirty()))
+      (options.validateOnChange && !isValid) ||
+      (options.disabledUntilDirty && !isDirty))
   );
 }
 
@@ -43,7 +52,7 @@ export function TextareaFormActions({
   onCancel,
 }: Readonly<Props>): JSX.Element {
   const i18n = useI18nMessages();
-  const isSubmitDisabled = _getIsTextareaSubmitDisabled({
+  const isSubmitDisabled = useIsTextareaSubmitDisabled({
     showSubmitButton,
     isSubmitting,
     validateOnChange,

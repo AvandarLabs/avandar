@@ -66,10 +66,29 @@ type ColumnKeyRenderOptions = NonNullable<
   >["itemRenderOptions"]
 >["keyRenderOptions"];
 
-function _buildColumnUpdatePayload(
-  value: unknown,
-  columns: readonly DatasetColumn.T[] | undefined,
-): ColumnUpdatePayload | undefined {
+/** Sends a submitted cell value as a column update when it is a valid edit. */
+function _submitColumnValue({
+  value,
+  columns,
+  updateDatasetColumn,
+}: {
+  value: unknown;
+  columns: readonly DatasetColumn.T[] | undefined;
+  updateDatasetColumn: ReturnType<typeof useUpdateDatasetColumn>[0];
+}): void {
+  const payload = _buildColumnUpdatePayload({ value, columns });
+  if (payload) {
+    updateDatasetColumn(payload);
+  }
+}
+
+function _buildColumnUpdatePayload({
+  value,
+  columns,
+}: {
+  value: unknown;
+  columns: readonly DatasetColumn.T[] | undefined;
+}): ColumnUpdatePayload | undefined {
   if (!Model.isOfModelType(value, "DatasetColumn")) {
     return undefined;
   }
@@ -237,10 +256,11 @@ export function DatasetMetadataList({
           }),
         }}
         onSubmitChange={async (value) => {
-          const payload = _buildColumnUpdatePayload(value, dataset.columns);
-          if (payload) {
-            updateDatasetColumn(payload);
-          }
+          _submitColumnValue({
+            value,
+            columns: dataset.columns,
+            updateDatasetColumn,
+          });
         }}
       />
       <FloatingLoader

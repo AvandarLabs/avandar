@@ -18,10 +18,13 @@ type EscalationOptions = Readonly<{
   skipSqlExtraction?: boolean;
 }>;
 
-async function _runSingleAttempt(
-  options: EscalationOptions,
-  attemptRequestBody: Record<string, unknown>,
-): Promise<{ parsed: ParsedAttempt; usage: OpenRouterUsage }> {
+async function _runSingleAttempt({
+  options,
+  attemptRequestBody,
+}: {
+  options: EscalationOptions;
+  attemptRequestBody: Record<string, unknown>;
+}): Promise<{ parsed: ParsedAttempt; usage: OpenRouterUsage }> {
   const attempt = await sendOpenRouterRequest({
     requestBody: attemptRequestBody,
     apiKey: options.apiKey,
@@ -69,7 +72,10 @@ export async function runChatAttemptsWithEscalation(
     body: Record<string, unknown>,
   ): Promise<ParsedAttempt> => {
     attemptCount += 1;
-    const result = await _runSingleAttempt(options, body);
+    const result = await _runSingleAttempt({
+      options,
+      attemptRequestBody: body,
+    });
     usage = OpenRouterUsage.add(usage, result.usage);
     return result.parsed;
   };

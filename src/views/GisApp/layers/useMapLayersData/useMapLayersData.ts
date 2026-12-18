@@ -2,15 +2,15 @@ import { hashKey, useQueries } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
 import { MapLayerData } from "@/views/GisApp/layers/MapLayerData/MapLayerData";
 import { useDuckDbSpatialAvailability } from "@/views/GisApp/useDuckDbSpatialAvailability";
-import { isSpatialMapLayerBinding, runMapLayerQuery } from "./runMapLayerQuery";
+import { createLayerQuery, layerNeedsSpatial } from "./layerQueryOptions";
 import type { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
 import type { Workspace } from "$/models/Workspace/Workspace";
+import type { LayerQueryContext } from "./layerQueryOptions";
 import type { DuckDbSpatialAvailability } from "@/clients/DuckDbClient/DuckDbSpatialAvailability/DuckDbSpatialAvailability";
 import type { MapOverlay } from "@/clients/maps/MapLayerSpatialQuery/compileMapLayerSpatialQuery/compileMapLayerSpatialQuery.types";
 import type { MapLayerDataResult } from "@/views/GisApp/layers/MapLayerDataResult.types";
-import type { UseQueryOptions } from "@tanstack/react-query";
 import type { RefObject } from "react";
 
 type LayerQueryResult = {
@@ -43,58 +43,33 @@ export type MapLayerQueryState = {
   refetch: () => void;
 };
 
-/** True when the layer query uses DuckDB Spatial functions. */
-function _layerNeedsSpatial(layer: MapLayer.T, overlay: MapOverlay): boolean {
-  if (isSpatialMapLayerBinding(layer) || layer.spatialFilter !== undefined) {
-    return true;
-  }
-  return (
-    layer.geoBinding?.type === "latLngColumns" &&
-    layer.applyAoiFilter &&
-    overlay.aoi !== undefined
-  );
-}
-
 /** True while a configured spatial layer waits on the Spatial request. */
-function _isWaitingForSpatial(
-  layer: MapLayer.T,
-  overlay: MapOverlay,
-  availability: DuckDbSpatialAvailability,
-): boolean {
-  return _layerNeedsSpatial(layer, overlay) && availability === "loading";
+function _isWaitingForSpatial({
+  layer,
+  overlay,
+  availability,
+}: {
+  layer: MapLayer.T;
+  overlay: MapOverlay;
+  availability: DuckDbSpatialAvailability;
+}): boolean {
+  return layerNeedsSpatial({ layer, overlay }) && availability === "loading";
 }
 
 /** Returns a local capability error before any QETL request is attempted. */
-function _getCapabilityError(
-  layer: MapLayer.T,
-  overlay: MapOverlay,
-  availability: DuckDbSpatialAvailability,
-): Error | undefined {
-  return _layerNeedsSpatial(layer, overlay) && availability === "unavailable"
+function _getCapabilityError({
+  layer,
+  overlay,
+  availability,
+}: {
+  layer: MapLayer.T;
+  overlay: MapOverlay;
+  availability: DuckDbSpatialAvailability;
+}): Error | undefined {
+  return layerNeedsSpatial({ layer, overlay }) && availability === "unavailable"
     ? new Error("DuckDB Spatial is unavailable for this geometry layer")
     : undefined;
 }
-
-type LayerQueryContext = {
-  layers: readonly MapLayer.T[];
-  workspaceId: Workspace.Id;
-  zoomBand: number;
-  simplificationReferenceLatitude: number;
-  datasets: readonly Dataset.T[];
-  datasetColumns: readonly DatasetColumn.T[];
-  overlay: MapOverlay;
-  spatialAvailability: DuckDbSpatialAvailability;
-  jitterSalt: string;
-
-  /**
-   * The data a layer last resolved to, when it was queried under the same
-   * view-free key hash. Undefined once anything but the view has changed.
-   */
-  getLastData: (
-    layerId: MapLayer.Id,
-    viewFreeKeyHash: string,
-  ) => MapLayerDataResult | undefined;
-};
 
 /** A layer's last data and the view-free key hash it was queried under. */
 type LastLayerData = {
@@ -112,10 +87,13 @@ type LastLayerData = {
  * That is safe only because the `isEnabled` guard on the placeholder drops a
  * layer's last data once availability changes to "unavailable".
  */
-function _makeViewFreeKeyHashFromLayer(
-  layer: MapLayer.T,
-  context: Pick<LayerQueryContext, "workspaceId" | "overlay" | "layers">,
-): string {
+function _makeViewFreeKeyHashFromLayer({
+  layer,
+  context,
+}: {
+  layer: MapLayer.T;
+  context: Pick<LayerQueryContext, "workspaceId" | "overlay" | "layers">;
+}): string {
   return hashKey([
     context.workspaceId,
     ...MapLayerData.getQueryKeyFromMapLayer(
@@ -146,16 +124,19 @@ function _makeHashedLayersFromContext(
   return context.layers.map((layer) => {
     return {
       layer,
-      viewFreeKeyHash: _makeViewFreeKeyHashFromLayer(layer, context),
+      viewFreeKeyHash: _makeViewFreeKeyHashFromLayer({ layer, context }),
     };
   });
 }
 
 /** Each layer's current data and key hash, for layers that have any data. */
-function _makeLastDataByLayerIdFromResults(
-  hashedLayers: readonly HashedLayer[],
-  results: readonly LayerQueryResult[],
-): Map<MapLayer.Id, LastLayerData> {
+function _makeLastDataByLayerIdFromResults({
+  hashedLayers,
+  results,
+}: {
+  hashedLayers: readonly HashedLayer[];
+  results: readonly LayerQueryResult[];
+}): Map<MapLayer.Id, LastLayerData> {
   const lastDataByLayerId = new Map<MapLayer.Id, LastLayerData>();
   hashedLayers.forEach(({ layer, viewFreeKeyHash }, layerIndex) => {
     const data = results[layerIndex]?.data;
@@ -185,111 +166,17 @@ function _makeLastDataGetterFromRef(
   };
 }
 
-/**
- * Builds the `placeholderData` that `_createLayerQuery` gives a layer's query,
- * so a layer keeps drawing its last data while only its view changes.
- */
-function _makePlaceholderDataFromContext(
-  layer: MapLayer.T,
-  context: Pick<LayerQueryContext, "getLastData">,
-  options: { isEnabled: boolean; viewFreeKeyHash: string },
-): UseQueryOptions<MapLayerDataResult>["placeholderData"] {
-  const isLatLngPointLayer = layer.geoBinding?.type === "latLngColumns";
-  // A point layer re-aggregates on every zoom band, so without a placeholder
-  // the layer would blank out and refit on each step rather than repaint.
-  // `useQueries` gives a layer whose key changed a new observer, so the
-  // placeholder's `previous` argument is always empty and the layer's last
-  // data comes from `getLastData` instead. It is offered only when the view
-  // alone changed: a disabled layer, or one whose filters, sensitivity, or
-  // other query inputs changed, must not keep drawing its old features.
-  return options.isEnabled &&
-    (isSpatialMapLayerBinding(layer) || isLatLngPointLayer)
-    ? () => {
-        return context.getLastData(layer.id, options.viewFreeKeyHash);
-      }
-    : undefined;
-}
-
-function _buildLayerQueryKey(
-  layer: MapLayer.T,
-  context: LayerQueryContext,
-  needsSpatial: boolean,
-): unknown[] {
-  const isLatLngPointLayer = layer.geoBinding?.type === "latLngColumns";
-  return [
-    context.workspaceId,
-    ...MapLayerData.getQueryKeyFromMapLayer(
-      layer,
-      needsSpatial
-        ? {
-            availability: context.spatialAvailability,
-            zoomBand: context.zoomBand,
-            simplificationReferenceLatitude:
-              context.simplificationReferenceLatitude,
-          }
-        : undefined,
-      context.overlay,
-      context.layers,
-      isLatLngPointLayer ? { zoomBand: context.zoomBand } : undefined,
-    ),
-  ];
-}
-
-function _createLayerQuery(
-  layer: MapLayer.T,
-  context: LayerQueryContext,
-  viewFreeKeyHash: string,
-): UseQueryOptions<MapLayerDataResult> {
-  const needsSpatial = _layerNeedsSpatial(layer, context.overlay);
-  const isCapabilityReady =
-    !needsSpatial || context.spatialAvailability === "available";
-  const isEnabled =
-    MapLayerData.isQueryable(layer, context.layers) &&
-    isCapabilityReady &&
-    MapLayerData.hasReadySourceFilters({
-      layer: layer,
-      stack: context.layers,
-    });
-
-  return {
-    enabled: isEnabled,
-
-    // `context.zoomBand` is read by `runLatLngLayer` but only enters the key
-    // for a lat/lng layer, which is the only binding that reaches it: every
-    // other queryable binding is spatial and carries the zoom in
-    // `spatialContext` instead. Keying every layer on zoom would refetch fill
-    // and line layers on every zoom step for a value they never read.
-    queryKey: _buildLayerQueryKey(layer, context, needsSpatial),
-    placeholderData: _makePlaceholderDataFromContext(layer, context, {
-      isEnabled,
-      viewFreeKeyHash,
-    }),
-    queryFn: async ({ signal }): Promise<MapLayerDataResult> => {
-      return await runMapLayerQuery({
-        layer,
-        context: {
-          stack: context.layers,
-          workspaceId: context.workspaceId,
-          zoomBand: context.zoomBand,
-          simplificationReferenceLatitude:
-            context.simplificationReferenceLatitude,
-          datasets: context.datasets,
-          datasetColumns: context.datasetColumns,
-          overlay: context.overlay,
-          jitterSalt: context.jitterSalt,
-        },
-        signal,
-      });
-    },
-  };
-}
-
-function _toLayerQueryStateMap(
-  layers: readonly MapLayer.T[],
-  overlay: MapOverlay,
-  spatialAvailability: DuckDbSpatialAvailability,
-  results: readonly LayerQueryResult[],
-): Map<MapLayer.Id, MapLayerQueryState> {
+function _toLayerQueryStateMap({
+  layers,
+  overlay,
+  spatialAvailability,
+  results,
+}: {
+  layers: readonly MapLayer.T[];
+  overlay: MapOverlay;
+  spatialAvailability: DuckDbSpatialAvailability;
+  results: readonly LayerQueryResult[];
+}): Map<MapLayer.Id, MapLayerQueryState> {
   return new Map(
     layers.map((layer, layerIndex) => {
       const result = results[layerIndex];
@@ -298,12 +185,20 @@ function _toLayerQueryStateMap(
         {
           data: result?.data,
           isLoading:
-            _isWaitingForSpatial(layer, overlay, spatialAvailability) ||
+            _isWaitingForSpatial({
+              layer,
+              overlay,
+              availability: spatialAvailability,
+            }) ||
             (result?.isLoading ?? false),
           isRefreshing:
             result?.data !== undefined && (result?.isFetching ?? false),
           error:
-            _getCapabilityError(layer, overlay, spatialAvailability) ??
+            _getCapabilityError({
+              layer,
+              overlay,
+              availability: spatialAvailability,
+            }) ??
             result?.error ??
             undefined,
           refetch: () => {
@@ -351,16 +246,21 @@ export function useMapLayersData({
   const hashedLayers = _makeHashedLayersFromContext(context);
   const results = useQueries({
     queries: hashedLayers.map(({ layer, viewFreeKeyHash }) => {
-      return _createLayerQuery(layer, context, viewFreeKeyHash);
+      return createLayerQuery({ layer, context, viewFreeKeyHash });
     }),
   });
   // Runs after every commit: the `useQueries` result is a new array on each
   // render, so it cannot serve as a dependency.
   useEffect(function rememberLastLayerData() {
-    lastDataByLayerIdRef.current = _makeLastDataByLayerIdFromResults(
+    lastDataByLayerIdRef.current = _makeLastDataByLayerIdFromResults({
       hashedLayers,
       results,
-    );
+    });
   });
-  return _toLayerQueryStateMap(layers, overlay, spatialAvailability, results);
+  return _toLayerQueryStateMap({
+    layers,
+    overlay,
+    spatialAvailability,
+    results,
+  });
 }

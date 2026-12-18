@@ -7,10 +7,13 @@ import type { DuckDbSpatialAvailability } from "@/clients/DuckDbClient/DuckDbSpa
 import type { MapOverlay } from "@/clients/maps/MapLayerSpatialQuery/compileMapLayerSpatialQuery/compileMapLayerSpatialQuery.types";
 
 /** True when the layer's query returns every column a point binding names. */
-function _isPointBindingComplete(
-  layer: MapLayer.T,
-  points: MapLayer.PointBinding,
-): boolean {
+function _isPointBindingComplete({
+  layer,
+  points,
+}: {
+  layer: MapLayer.T;
+  points: MapLayer.PointBinding;
+}): boolean {
   const hasColumn = (columnId: QueryColumn.Id | undefined): boolean => {
     return (
       columnId !== undefined &&
@@ -22,10 +25,13 @@ function _isPointBindingComplete(
     : hasColumn(points.latitude) && hasColumn(points.longitude);
 }
 
-function _getBufferSourceQueryKey(
-  layer: MapLayer.T,
-  stack: readonly MapLayer.T[],
-): unknown {
+function _getBufferSourceQueryKey({
+  layer,
+  stack,
+}: {
+  layer: MapLayer.T;
+  stack: readonly MapLayer.T[];
+}): unknown {
   if (layer.geoBinding?.type !== "bufferOfLayer") {
     return undefined;
   }
@@ -45,10 +51,13 @@ function _getBufferSourceQueryKey(
 }
 
 /** Layers a layer's query reads: its buffer source and its filter layer. */
-function _getDependencyLayers(
-  layer: MapLayer.T,
-  stack: readonly MapLayer.T[],
-): MapLayer.T[] {
+function _getDependencyLayers({
+  layer,
+  stack,
+}: {
+  layer: MapLayer.T;
+  stack: readonly MapLayer.T[];
+}): MapLayer.T[] {
   const dependencyIds = [
     ...(layer.geoBinding?.type === "bufferOfLayer"
       ? [layer.geoBinding.layerId]
@@ -68,10 +77,13 @@ function _getDependencyLayers(
  * filter layer reached from it, in walk order. `undefined` for a layer with
  * no spatial filter, so unfiltered keys do not change.
  */
-function _getSpatialFilterDependencyKey(
-  layer: MapLayer.T,
-  stack: readonly MapLayer.T[],
-): unknown[] | undefined {
+function _getSpatialFilterDependencyKey({
+  layer,
+  stack,
+}: {
+  layer: MapLayer.T;
+  stack: readonly MapLayer.T[];
+}): unknown[] | undefined {
   if (!layer.spatialFilter) {
     return undefined;
   }
@@ -96,17 +108,20 @@ function _getSpatialFilterDependencyKey(
         applyAoiFilter: current.applyAoiFilter,
         spatialFilter: current.spatialFilter,
       });
-      pendingLayers.push(..._getDependencyLayers(current, stack));
+      pendingLayers.push(..._getDependencyLayers({ layer: current, stack }));
     }
   }
   return dependencyKeys;
 }
 
 /** True when `layer`'s own binding and source can compile. */
-function _isOwnBindingQueryable(
-  layer: MapLayer.T,
-  stack: readonly MapLayer.T[],
-): boolean {
+function _isOwnBindingQueryable({
+  layer,
+  stack,
+}: {
+  layer: MapLayer.T;
+  stack: readonly MapLayer.T[];
+}): boolean {
   if (layer.geoBinding?.type === "bufferOfLayer") {
     const sourceId = layer.geoBinding.layerId;
     return stack.some(propEq("id", sourceId));
@@ -119,7 +134,7 @@ function _isOwnBindingQueryable(
     return layer.source.queryColumns.some(propEq("id", binding.column));
   }
   if (binding?.type === "binPointsToGrid") {
-    return _isPointBindingComplete(layer, binding.points);
+    return _isPointBindingComplete({ layer, points: binding.points });
   }
   if (
     binding?.type === "joinToBoundaries" ||
@@ -135,16 +150,19 @@ function _isOwnBindingQueryable(
  * A missing filter layer or a cycle returns true, so the compiler can
  * report it.
  */
-function _isSpatialFilterChainQueryable(
-  layer: MapLayer.T,
-  stack: readonly MapLayer.T[],
-): boolean {
+function _isSpatialFilterChainQueryable({
+  layer,
+  stack,
+}: {
+  layer: MapLayer.T;
+  stack: readonly MapLayer.T[];
+}): boolean {
   const visitedIds = new Set<MapLayer.Id>([layer.id]);
   let filterLayer = layer.spatialFilter
     ? stack.find(propEq("id", layer.spatialFilter.layerId))
     : undefined;
   while (filterLayer && !visitedIds.has(filterLayer.id)) {
-    if (!_isOwnBindingQueryable(filterLayer, stack)) {
+    if (!_isOwnBindingQueryable({ layer: filterLayer, stack })) {
       return false;
     }
     visitedIds.add(filterLayer.id);
@@ -208,7 +226,7 @@ export const MapLayerData = {
           return false;
         }
         visitedIds.add(current.id);
-        pendingLayers.push(..._getDependencyLayers(current, stack));
+        pendingLayers.push(..._getDependencyLayers({ layer: current, stack }));
       }
     }
     return true;
@@ -225,8 +243,8 @@ export const MapLayerData = {
     stack: readonly MapLayer.T[] = [],
   ): boolean => {
     return (
-      _isOwnBindingQueryable(layer, stack) &&
-      _isSpatialFilterChainQueryable(layer, stack)
+      _isOwnBindingQueryable({ layer, stack }) &&
+      _isSpatialFilterChainQueryable({ layer, stack })
     );
   },
 
@@ -249,8 +267,8 @@ export const MapLayerData = {
     stack: readonly MapLayer.T[] = [],
     pointContext?: { zoomBand: number },
   ): unknown[] => {
-    const sourceKey = _getBufferSourceQueryKey(layer, stack);
-    const filterKey = _getSpatialFilterDependencyKey(layer, stack);
+    const sourceKey = _getBufferSourceQueryKey({ layer, stack });
+    const filterKey = _getSpatialFilterDependencyKey({ layer, stack });
     return [
       "mapLayerData",
       layer.id,

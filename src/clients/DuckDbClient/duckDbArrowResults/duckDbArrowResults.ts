@@ -148,7 +148,10 @@ function _toJsObjectFromMapRow(
         key,
         isInsideList && valueType !== undefined
           ? _toJsListItem({ itemType: valueType, item: entryValue })
-          : _toJsValueFromArrowValue(entryValue, valueType),
+          : _toJsValueFromArrowValue({
+              value: entryValue,
+              dataType: valueType,
+            }),
       ];
     }),
   );
@@ -178,7 +181,10 @@ function _toJsObjectFromStructRow(
         fieldName,
         isInsideList && fieldType !== undefined
           ? _toJsListItem({ itemType: fieldType, item: fieldValue })
-          : _toJsValueFromArrowValue(fieldValue, fieldType),
+          : _toJsValueFromArrowValue({
+              value: fieldValue,
+              dataType: fieldType,
+            }),
       ];
     }),
   );
@@ -221,7 +227,11 @@ function _toJsListItem(
   }
   return (
     _toTemporalText({ dataType: itemType, value: item }) ??
-    _toJsValueFromArrowValue(item, itemType, { isInsideList: true })
+    _toJsValueFromArrowValue({
+      value: item,
+      dataType: itemType,
+      isInsideList: true,
+    })
   );
 }
 
@@ -232,18 +242,22 @@ function _toJsListItem(
  * `isInsideList` is set for a value within a LIST element, where dates,
  * timestamps and times become text.
  */
-function _toJsValueFromArrowValue(
-  value: unknown,
-  dataType?: arrow.DataType,
-  { isInsideList = false }: Readonly<{ isInsideList?: boolean }> = {},
-): unknown {
+function _toJsValueFromArrowValue({
+  value,
+  dataType,
+  isInsideList = false,
+}: {
+  value: unknown;
+  dataType?: arrow.DataType;
+  isInsideList?: boolean;
+}): unknown {
   if (dataType instanceof arrow.Union) {
     // A union cell is its member's value, so it converts as that member.
-    return _toJsValueFromArrowValue(
+    return _toJsValueFromArrowValue({
       value,
-      _getUnionMemberType({ unionType: dataType, value }),
-      { isInsideList },
-    );
+      dataType: _getUnionMemberType({ unionType: dataType, value }),
+      isInsideList,
+    });
   }
   if (typeof value === "bigint") {
     return Number(value);
@@ -286,10 +300,10 @@ export function arrowTableToJS<RowObject extends UnknownRow>(
   const jsDataRows = arrowTable.toArray().map((row): RowObject => {
     const jsRow = row.toJSON();
     return objectValuesMap(jsRow, (value, columnName) => {
-      return _toJsValueFromArrowValue(
+      return _toJsValueFromArrowValue({
         value,
-        columnTypes.get(String(columnName)),
-      );
+        dataType: columnTypes.get(String(columnName)),
+      });
     }) as RowObject;
   });
   return {

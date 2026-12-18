@@ -14,8 +14,7 @@ const _noop = () => {};
  * typed out frame by frame.
  */
 export function ImportReview({ frame }: Readonly<Props>): ReactNode {
-  const { nameRef, descriptionRef, rootRef, file, copy, form } =
-    useImportReview({ frame });
+  const { rootRef, file, copy, form } = useImportReview({ frame });
 
   return (
     <Stack
@@ -38,13 +37,7 @@ export function ImportReview({ frame }: Readonly<Props>): ReactNode {
           return event.preventDefault();
         }}
       >
-        <ImportReviewFields
-          nameRef={nameRef}
-          descriptionRef={descriptionRef}
-          copy={copy}
-          form={form}
-          frame={frame}
-        />
+        <ImportReviewFields copy={copy} form={form} frame={frame} />
       </form>
     </Stack>
   );

@@ -7,12 +7,6 @@ import type {
 } from "./MotionSettings/MotionSettings";
 import type { CSSProperties } from "react";
 
-type GetSceneTransitionStyleOptions = {
-  progress: number;
-  entering: boolean;
-  props: SceneTransitionProps;
-  theme?: MotionSettingsTheme;
-};
 /** Reveal and continuity treatments available to any TransitionSeries. */
 export const SCENE_TRANSITION_KINDS = [
   "cut",
@@ -45,18 +39,17 @@ export type SceneTransitionProps = {
    */
   apertureOverscan?: number;
 };
-type TransitionClipPathOptions = {
-  props: SceneTransitionProps;
-  entering: boolean;
-  kind: SceneTransitionKind;
-  progress: number;
-};
 function _getTransitionClipPath({
   props,
   entering,
   kind,
   progress,
-}: Readonly<TransitionClipPathOptions>): string | undefined {
+}: Readonly<{
+  props: SceneTransitionProps;
+  entering: boolean;
+  kind: SceneTransitionKind;
+  progress: number;
+}>): string | undefined {
   const {
     width = 1600,
     height = 840,
@@ -97,7 +90,12 @@ export function getSceneTransitionStyle({
   entering,
   props,
   theme = MotionSettings.getClassicMotionSettingsTheme(),
-}: Readonly<GetSceneTransitionStyleOptions>): CSSProperties {
+}: Readonly<{
+  progress: number;
+  entering: boolean;
+  props: SceneTransitionProps;
+  theme?: MotionSettingsTheme;
+}>): CSSProperties {
   const {
     width = 1600,
     height = 840,

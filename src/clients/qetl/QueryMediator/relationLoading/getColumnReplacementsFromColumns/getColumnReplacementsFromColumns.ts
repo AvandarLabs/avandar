@@ -33,10 +33,13 @@ function _toRenameOrCast(
  * copy (a keep-original row named `keepsOriginalAs`), or undefined when it
  * loads as stored or no copy is kept.
  */
-function _getOriginalCopyDataType(
-  columns: readonly DatasetColumn.T[],
-  conversion: ColumnConversion.T,
-): ColumnReplacement["originalCopyDataType"] {
+function _getOriginalCopyDataType({
+  columns,
+  conversion,
+}: {
+  columns: readonly DatasetColumn.T[];
+  conversion: ColumnConversion.T;
+}): ColumnReplacement["originalCopyDataType"] {
   const copy = columns.find((candidate) => {
     return (
       candidate.dictionaryBindingId !== undefined &&
@@ -55,10 +58,13 @@ function _getOriginalCopyDataType(
  * loads as. The `CASE` reads the cast value, so text-stored `"01"` typed
  * `bigint` matches code `1`.
  */
-function _getInputDataType(
-  column: Readonly<DatasetColumn.T>,
-  conversion: ColumnConversion.T,
-): ColumnReplacement["dataType"] {
+function _getInputDataType({
+  column,
+  conversion,
+}: {
+  column: Readonly<DatasetColumn.T>;
+  conversion: ColumnConversion.T;
+}): ColumnReplacement["dataType"] {
   const { inputDataType } = conversion;
   return inputDataType !== undefined &&
     inputDataType !== DuckDbDataTypeUtils.toAvaDataType(column.detectedDataType)
@@ -72,17 +78,21 @@ function _getInputDataType(
  * the column becomes), with its keep-original copy cast as the copy's row
  * says.
  */
-function _toConversion(
-  column: Readonly<DatasetColumn.T>,
-  conversion: ColumnConversion.T,
-  columns: readonly DatasetColumn.T[],
-): ColumnReplacement {
+function _toConversion({
+  column,
+  conversion,
+  columns,
+}: {
+  column: Readonly<DatasetColumn.T>;
+  conversion: ColumnConversion.T;
+  columns: readonly DatasetColumn.T[];
+}): ColumnReplacement {
   return {
     originalName: column.originalName,
     alias: column.name !== column.originalName ? column.name : undefined,
-    dataType: _getInputDataType(column, conversion),
+    dataType: _getInputDataType({ column, conversion }),
     valueMapping: conversion,
-    originalCopyDataType: _getOriginalCopyDataType(columns, conversion),
+    originalCopyDataType: _getOriginalCopyDataType({ columns, conversion }),
   };
 }
 
@@ -114,7 +124,7 @@ export function getColumnReplacementsFromColumns(
       }
       const conversion = conversions.get(column.id);
       return conversion
-        ? _toConversion(column, conversion, columns)
+        ? _toConversion({ column, conversion, columns })
         : _toRenameOrCast(column);
     })
     .filter(isDefined);

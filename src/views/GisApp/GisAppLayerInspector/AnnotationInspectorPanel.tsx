@@ -9,10 +9,13 @@ type Props = {
   app: GisAppState;
 };
 
-function _replaceAnnotationFeature(
-  app: GisAppState,
-  nextFeature: AvaMapConfig.AnnotationFeature,
-): void {
+function _replaceAnnotationFeature({
+  app,
+  nextFeature,
+}: {
+  app: GisAppState;
+  nextFeature: AvaMapConfig.AnnotationFeature;
+}): void {
   app.updateConfig((current) => {
     return {
       ...current,
@@ -63,7 +66,7 @@ export function AnnotationSettingsBody({ app }: Readonly<Props>): ReactNode {
     <AnnotationFeatureInspector
       feature={feature}
       onFeatureChange={(nextFeature) => {
-        _replaceAnnotationFeature(app, nextFeature);
+        _replaceAnnotationFeature({ app, nextFeature });
       }}
       onDelete={() => {
         _deleteAnnotationFeature(app);

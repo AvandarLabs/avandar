@@ -176,7 +176,13 @@ test("mapping enrichment retains explicit correspondence and source-derived acce
 });
 
 test("all authored fixture text is passed through instead of retaining default labels", () => {
-  const textValues = (value: unknown, key = ""): string[] => {
+  const textValues = ({
+    value,
+    key = "",
+  }: {
+    value: unknown;
+    key?: string;
+  }): string[] => {
     if (["color", "command", "lines"].includes(key)) {
       return [];
     }
@@ -185,12 +191,12 @@ test("all authored fixture text is passed through instead of retaining default l
     }
     if (Array.isArray(value)) {
       return value.flatMap((item) => {
-        return textValues(item, key);
+        return textValues({ value: item, key });
       });
     }
     return value && typeof value === "object"
       ? Object.entries(value).flatMap(([field, item]) => {
-          return textValues(item, field);
+          return textValues({ value: item, key: field });
         })
       : [];
   };
@@ -207,7 +213,7 @@ test("all authored fixture text is passed through instead of retaining default l
               !input.showLegend
             ? { ...input, groups: [] }
             : input;
-      textValues(visibleInput).forEach((text) => {
+      textValues({ value: visibleInput }).forEach((text) => {
         const escaped = renderToStaticMarkup(
           createElement("text", null, text),
         ).slice(6, -7);

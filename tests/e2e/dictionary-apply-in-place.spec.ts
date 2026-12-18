@@ -44,7 +44,13 @@ const ENTRIES: readonly SeedEntry[] = [
 ];
 
 /** Converts GENDER in place, ticking the workspace-wide warning. */
-async function _convertInPlace(page: Page, datasetName: string): Promise<void> {
+async function _convertInPlace({
+  page,
+  datasetName,
+}: {
+  page: Page;
+  datasetName: string;
+}): Promise<void> {
   await page.getByRole("button", { name: "More dataset actions" }).click();
   await page.getByRole("menuitem", { name: /Apply a dictionary/ }).click();
   const genderRow = page.getByRole("row").filter({
@@ -77,7 +83,7 @@ async function _convertInPlace(page: Page, datasetName: string): Promise<void> {
 }
 
 /** The dataset rail's line for this dictionary's pinned conversion. */
-function _railNote(page: Page, text: string) {
+function _railNote({ page, text }: { page: Page; text: string }) {
   return page.getByRole("definition").filter({ hasText: text });
 }
 
@@ -97,10 +103,13 @@ async function _relabelFemale(page: Page): Promise<void> {
 }
 
 /** Used by says the dataset is behind; opens the dataset from there. */
-async function _expectBehindInUsedBy(
-  page: Page,
-  datasetName: string,
-): Promise<void> {
+async function _expectBehindInUsedBy({
+  page,
+  datasetName,
+}: {
+  page: Page;
+  datasetName: string;
+}): Promise<void> {
   await page.getByRole("tab", { name: /Used by/ }).click();
   // By its link, since the name has regex characters like ".". In the tab,
   // since the list pane links to the dataset too.
@@ -118,10 +127,13 @@ async function _expectBehindInUsedBy(
 }
 
 /** Re-applies from the rail, confirming the workspace-wide change. */
-async function _reapplyFromRail(
-  page: Page,
-  datasetName: string,
-): Promise<void> {
+async function _reapplyFromRail({
+  page,
+  datasetName,
+}: {
+  page: Page;
+  datasetName: string;
+}): Promise<void> {
   await page
     .getByRole("button", {
       name: `Re-apply ${DICTIONARY_NAME} to ${datasetName}`,
@@ -211,7 +223,7 @@ test.describe("converting a dataset in place", () => {
       .single()
       .throwOnError();
 
-    await _convertInPlace(page, dataset.name);
+    await _convertInPlace({ page, datasetName: dataset.name });
     // The apply flow's URL holds the dataset id too, so wait to leave it.
     await expect(page).not.toHaveURL(/apply-dictionaries/, {
       timeout: LONG_WAIT,
@@ -221,24 +233,24 @@ test.describe("converting a dataset in place", () => {
       page.getByRole("gridcell", { name: "Female" }).first(),
     ).toBeVisible({ timeout: LONG_WAIT });
     await expect(
-      _railNote(page, "Converted this dataset · version 1"),
+      _railNote({ page, text: "Converted this dataset · version 1" }),
     ).toBeVisible();
 
     await _relabelFemale(page);
-    await _expectBehindInUsedBy(page, dataset.name);
+    await _expectBehindInUsedBy({ page, datasetName: dataset.name });
     await expect(
       page.getByRole("gridcell", { name: "Female" }).first(),
     ).toBeVisible({ timeout: LONG_WAIT });
     await expect(
-      _railNote(page, "Applied version 1, now version 2"),
+      _railNote({ page, text: "Applied version 1, now version 2" }),
     ).toBeVisible();
 
-    await _reapplyFromRail(page, dataset.name);
+    await _reapplyFromRail({ page, datasetName: dataset.name });
     await expect(
       page.getByRole("gridcell", { name: "Woman" }).first(),
     ).toBeVisible({ timeout: LONG_WAIT });
     await expect(
-      _railNote(page, "Converted this dataset · version 2"),
+      _railNote({ page, text: "Converted this dataset · version 2" }),
     ).toBeVisible();
 
     const { data: binding } = await admin

@@ -38,10 +38,13 @@ export type ExportPageGeometry = {
 };
 
 /** Returns the page's outer dimensions for the given paper and orientation. */
-function _getPageMm(
-  paper: AvaMapConfig.ExportPaper,
-  orientation: AvaMapConfig.ExportOrientation,
-): { width: number; height: number } {
+function _getPageMm({
+  paper,
+  orientation,
+}: {
+  paper: AvaMapConfig.ExportPaper;
+  orientation: AvaMapConfig.ExportOrientation;
+}): { width: number; height: number } {
   const portrait = PAPER_SIZES_MM[paper];
   if (orientation === "landscape") {
     return { width: portrait.height, height: portrait.width };
@@ -163,7 +166,10 @@ export const ExportPageLayout = {
       orientation: AvaMapConfig.ExportOrientation;
     }>,
   ): ExportPageGeometry => {
-    const pageMm = _getPageMm(options.paper, options.orientation);
+    const pageMm = _getPageMm({
+      paper: options.paper,
+      orientation: options.orientation,
+    });
     const rest =
       options.orientation === "landscape"
         ? _fromLandscape(pageMm)

@@ -39,10 +39,13 @@ function _formatCell(value: unknown): string {
 }
 
 /** The first rows as a small pipe table, for a model on the device. */
-function _describePreview(
-  columns: ReadonlyArray<{ name: string }>,
-  rows: ReadonlyArray<readonly unknown[]>,
-): string {
+function _describePreview({
+  columns,
+  rows,
+}: Readonly<{
+  columns: ReadonlyArray<{ name: string }>;
+  rows: ReadonlyArray<readonly unknown[]>;
+}>): string {
   const header = columns
     .map((column) => {
       return column.name;
@@ -62,7 +65,7 @@ function _describeRowsForCheck(
   outcome: Exclude<DataAgentQueryOutcome, { kind: "failed" }>,
 ): string {
   return `Shown to the user: ${describeQueryShape(outcome.columns, outcome.rowCount)}. First rows:
-${_describePreview(outcome.columns, outcome.previewRows ?? [])}
+${_describePreview({ columns: outcome.columns, rows: outcome.previewRows ?? [] })}
 If these rows answer the question, reply with the answer in one or two sentences. If they do not, fix the SQL and run it again.`;
 }
 
