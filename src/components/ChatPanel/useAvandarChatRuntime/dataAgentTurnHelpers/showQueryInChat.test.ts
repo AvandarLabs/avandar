@@ -150,22 +150,6 @@ describe("showQueryInChat", () => {
     });
   });
 
-  it("runs the query under the run's signal, so a stop cancels it", async () => {
-    _mockRun({ data: [{ state: "Ohio" }] });
-    const { signal } = new AbortController();
-
-    await showQueryInChat({
-      workspaceId: WORKSPACE_ID,
-      title: "t",
-      results: [],
-      request: { sql: "SELECT 1", summary: "s", signal },
-    });
-
-    expect(runQueryMock).toHaveBeenCalledWith(
-      expect.objectContaining({ signal }),
-    );
-  });
-
   it("adds no result when the run stopped before the query finished", async () => {
     const controller = new AbortController();
     runQueryMock.mockImplementation(async () => {

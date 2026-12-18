@@ -24,10 +24,9 @@ vi.mock("@/lib/analytics/AnalyticsClient", () => {
 });
 
 /** A conversation whose runs end only when something aborts the agent. */
-function _createConversationUntilAborted(onAsk?: () => void): FakeConversation {
+function _createConversationUntilAborted(): FakeConversation {
   let finishRun: (() => void) | undefined;
   const conversation = createFakeConversation(async () => {
-    onAsk?.();
     await new Promise<void>((resolve) => {
       finishRun = resolve;
     });
@@ -235,34 +234,53 @@ describe("askConversationDataAgent with a turn the user stops", () => {
     await newerReply;
   });
 
-  it("leaves a newer ask running when the older turn stops after lookup", async () => {
+  it("leaves a newer ask running when an older turn stops while waiting for the previous ask", async () => {
     const controller = new AbortController();
-    const conversation = _createConversationUntilAborted(() => {
-      controller.abort();
+    const firstAnswer = Promise.withResolvers<{ text: string }>();
+    const newerAnswer = Promise.withResolvers<{ text: string }>();
+    const conversation = createFakeConversation((text) => {
+      return text === "First?" ? firstAnswer.promise : newerAnswer.promise;
     });
     const conversations = new Map([["workspace-1:0", conversation]]);
     const createConversation = vi.fn();
+    const firstReply = askConversationDataAgent({
+      conversations,
+      turn: makeConversationTurn("First?"),
+      createConversation,
+    });
     const newerReply = askConversationDataAgent({
       conversations,
-      turn: makeConversationTurn("Newer?"),
+      turn: makeConversationTurn(["First?", "", "Newer?"]),
       createConversation,
     });
     const olderReply = askConversationDataAgent({
       conversations,
       turn: _createStoppableTurn({
-        content: "Older?",
+        content: ["First?", "", "Older?"],
         abortSignal: controller.signal,
       }),
       createConversation,
     });
+    const olderOutcome = olderReply.catch((error: unknown) => {
+      return error;
+    });
 
     try {
-      await expect(olderReply).rejects.toMatchObject({ name: "AbortError" });
-      expect(conversation.asked).toEqual(["Newer?"]);
-      expect(conversation.dataAgent.agent.abort).not.toHaveBeenCalled();
+      expect(conversation.asked).toEqual(["First?"]);
+      expect(conversation.dataAgent.agent.abort).toHaveBeenCalledOnce();
+      controller.abort();
+      firstAnswer.resolve({ text: "First answer." });
+
+      await vi.waitFor(() => {
+        expect(conversation.asked).toEqual(["First?", "Newer?"]);
+      });
+      expect(conversation.dataAgent.agent.abort).toHaveBeenCalledOnce();
+      expect(await olderOutcome).toMatchObject({ name: "AbortError" });
     } finally {
-      conversation.dataAgent.agent.abort();
-      await newerReply;
+      controller.abort();
+      firstAnswer.resolve({ text: "First answer." });
+      newerAnswer.resolve({ text: "Newer answer." });
+      await Promise.all([firstReply, newerReply, olderOutcome]);
     }
   });
 
