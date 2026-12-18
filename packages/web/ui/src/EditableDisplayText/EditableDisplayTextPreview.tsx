@@ -1,12 +1,13 @@
 import { Editable, VisuallyHidden } from "@mantine/core";
 import { useI18nMessages } from "@ui/i18n/useI18nMessages";
 import { TruncatedText } from "../text/TruncatedText";
-import classes from "./EditableDisplayText.module.css";
+import classes from "./EditableDisplayTextPreview.module.css";
 import type { EditableDisplayTextProps } from "./EditableDisplayText.types";
 
-type PreviewProp = "value" | "name" | "emptyDisplayText";
-
-type Props = Pick<EditableDisplayTextProps, PreviewProp> & {
+type Props = Pick<
+  EditableDisplayTextProps,
+  "value" | "name" | "emptyDisplayText"
+> & {
   isTextarea: boolean;
 };
 
@@ -26,7 +27,7 @@ export function EditableDisplayTextPreview({
   const shownText =
     value.length === 0 ? (emptyDisplayText ?? i18n.empty) : value;
   return (
-    <Editable.Preview className={classes.preview}>
+    <Editable.Preview className={classes.editableDisplayTextPreview}>
       {isTextarea ? (
         shownText
       ) : (

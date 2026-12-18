@@ -3,13 +3,27 @@ import type { EditableDisplayTextProps } from "./EditableDisplayText.types";
 
 type Params = Pick<
   EditableDisplayTextProps,
-  "value" | "onChange" | "onSave" | "onCancel" | "isSaveDisabled"
+  | "value"
+  | "onChange"
+  | "onSave"
+  | "onCancel"
+  | "isSaveDisabled"
+  | "isSaving"
+  | "disabled"
+  | "textarea"
 >;
 
-type EditableHandlers = {
+type EditableControlProps = {
+  value: string;
+  onChange: (value: string) => void;
   onEditingChange: (isEditing: boolean) => void;
   onValueCommit: (committedValue: string) => void;
   onValueRevert: () => void;
+  disabled: boolean;
+  readOnly: boolean;
+  multiline: boolean;
+  autosize: boolean;
+  selectOnFocus: boolean;
 };
 
 /**
@@ -23,7 +37,10 @@ export function useEditableDisplayText({
   onSave,
   onCancel,
   isSaveDisabled = false,
-}: Params): EditableHandlers {
+  isSaving = false,
+  disabled = false,
+  textarea = false,
+}: Readonly<Params>): EditableControlProps {
   const valueAtEditStartRef = useRef(value);
 
   const onEditingChange = (isEditing: boolean): void => {
@@ -49,5 +66,16 @@ export function useEditableDisplayText({
     onCancel?.();
   };
 
-  return { onEditingChange, onValueCommit, onValueRevert };
+  return {
+    value,
+    onChange,
+    onEditingChange,
+    onValueCommit,
+    onValueRevert,
+    disabled,
+    readOnly: isSaving,
+    multiline: textarea,
+    autosize: textarea,
+    selectOnFocus: !textarea,
+  };
 }

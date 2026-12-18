@@ -1,7 +1,11 @@
+import { Model } from "@avandar/models";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen } from "@/test-utils";
-import { DataDictionaryNameField } from "@/views/DataManagerApp/DataDictionaryView/DataDictionaryHeader/DataDictionaryNameField";
+import { DataDictionaryNameField } from "@/views/DataManagerApp/DataDictionaryView/DataDictionaryHeader/DataDictionaryNameField/DataDictionaryNameField";
 import type { DataDictionary } from "$/models/dataDictionaries/DataDictionary/DataDictionary";
+import type { User } from "$/models/User/User";
+import type { UserProfile } from "$/models/User/UserProfile";
+import type { Workspace } from "$/models/Workspace/Workspace";
 
 const { updateDictionary } = vi.hoisted(() => {
   return { updateDictionary: vi.fn() };
@@ -25,7 +29,18 @@ vi.mock(
   },
 );
 
-const DICTIONARY = { id: "dictionary-1", name: "Original" } as DataDictionary.T;
+const DICTIONARY: DataDictionary.T = Model.make("DataDictionary", {
+  id: "dictionary-1" as DataDictionary.Id,
+  name: "Original",
+  description: undefined,
+  workspaceId: "workspace-1" as Workspace.Id,
+  ownerId: "user-1" as User.Id,
+  ownerProfileId: "profile-1" as UserProfile.Id,
+  createdFromDatasetIds: [],
+  version: 1,
+  createdAt: "2026-01-01T00:00:00Z",
+  updatedAt: "2026-01-01T00:00:00Z",
+});
 
 function _type(name: string): HTMLElement {
   fireEvent.click(screen.getByRole("button", { name: /Edit dictionary name/ }));

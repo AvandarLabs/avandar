@@ -5,16 +5,16 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { EditableDisplayText } from "./EditableDisplayText";
 import type { EditableDisplayTextProps } from "./EditableDisplayText.types";
 
-type HarnessProps = Partial<
-  Omit<EditableDisplayTextProps, "value" | "onChange">
-> & { initialValue?: string };
+type Props = Partial<Omit<EditableDisplayTextProps, "value" | "onChange">> & {
+  initialValue?: string;
+};
 
 /** Holds the controlled value the way every caller does. */
 function Harness({
   initialValue = "Title",
   onSave = () => {},
   ...props
-}: HarnessProps): JSX.Element {
+}: Props): JSX.Element {
   const [value, setValue] = useState(initialValue);
   return (
     <MantineProvider>

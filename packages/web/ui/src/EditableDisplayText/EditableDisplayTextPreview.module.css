@@ -1,0 +1,18 @@
+.editableDisplayTextPreview {
+  border: 1px solid transparent;
+  cursor: text;
+  transition:
+    background-color var(--ava-animation-duration-fast)
+      var(--ava-animation-easing-out),
+    border-color var(--ava-animation-duration-fast)
+      var(--ava-animation-easing-out);
+}
+
+.editableDisplayTextPreview:where(:not([data-disabled], [data-read-only])):hover {
+  background-color: var(--ava-surface-sunken);
+}
+
+.editableDisplayTextPreview[data-empty] {
+  color: var(--mantine-color-dimmed);
+  font-style: italic;
+}

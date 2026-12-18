@@ -1,58 +1,31 @@
-import { Editable, Input } from "@mantine/core";
-import { clsx } from "clsx";
+import { Input } from "@mantine/core";
+import { useId } from "react";
 import classes from "./EditableDisplayText.module.css";
-import { EditableDisplayTextField } from "./EditableDisplayTextField";
-import { EditableDisplayTextPreview } from "./EditableDisplayTextPreview";
-import { useEditableDisplayText } from "./useEditableDisplayText";
+import { EditableDisplayTextControl } from "./EditableDisplayTextControl";
 import type { EditableDisplayTextProps as Props } from "./EditableDisplayText.types";
 
 /**
- * Controlled inline text, built on Mantine's `Editable`. The text shows a
- * hover background and a text cursor. Clicking or focusing it swaps in an
- * input with the same typography. Enter (mod+Enter for a textarea) or
- * clicking away saves, and Escape cancels. There is no pencil button and no
- * save or cancel buttons.
+ * Controlled inline text built on Mantine's `Editable`, for labels or
+ * descriptions such as a dataset title or dictionary name. Clicking or
+ * focusing swaps in an input with matching typography; Enter (mod+Enter for
+ * a textarea) or blur saves, and Escape cancels without extra buttons.
  */
-export function EditableDisplayText(props: Props): JSX.Element {
-  const {
-    value,
-    onChange,
-    onSave: _onSave,
-    onCancel: _onCancel,
-    isSaving = false,
-    disabled = false,
-    name,
-    emptyDisplayText,
-    isSaveDisabled: _isSaveDisabled,
-    error,
-    textarea = false,
-    className,
-    ...boxProps
-  } = props;
-  const handlers = useEditableDisplayText(props);
+export function EditableDisplayText({
+  error,
+  ...controlProps
+}: Readonly<Props>): JSX.Element {
+  const errorId = useId();
   return (
-    <div className={classes.wrapper}>
-      <Editable
-        {...boxProps}
-        className={clsx(classes.root, className)}
-        value={value}
-        onChange={onChange}
-        {...handlers}
-        disabled={disabled}
-        readOnly={isSaving}
-        multiline={textarea}
-        autosize={textarea}
-        selectOnFocus={!textarea}
-      >
-        <EditableDisplayTextField name={name} isTextarea={textarea} />
-        <EditableDisplayTextPreview
-          value={value}
-          name={name}
-          emptyDisplayText={emptyDisplayText}
-          isTextarea={textarea}
-        />
-      </Editable>
-      {error ? <Input.Error>{error}</Input.Error> : null}
+    <div className={classes.editableDisplayTextWrapper}>
+      <EditableDisplayTextControl
+        {...controlProps}
+        errorId={error ? errorId : undefined}
+      />
+      {error ? (
+        <Input.Error id={errorId} role="alert">
+          {error}
+        </Input.Error>
+      ) : null}
     </div>
   );
 }
