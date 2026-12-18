@@ -282,7 +282,7 @@ async function _askPrepared({
     systemPrompt: prepared.systemPrompt,
   });
   session.dashboardContext = prepared.dashboardContext;
-  return dataAgent.ask(prepared.messageText);
+  return dataAgent.ask(prepared.messageText, signal);
 }
 
 function _createLocalChoice({

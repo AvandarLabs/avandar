@@ -67,11 +67,19 @@ export function createFakeConversation(
     datasets: [],
     dataAgent: {
       agent: { abort: vi.fn(), state: { messages } },
-      ask: vi.fn(async (text: string) => {
+      ask: vi.fn(async (text: string, signal?: AbortSignal) => {
         asked.push(text);
         messages.push(text);
         if (ask) {
-          return await ask(text);
+          const onAbort = (): void => {
+            conversation.dataAgent.agent.abort();
+          };
+          signal?.addEventListener("abort", onAbort, { once: true });
+          try {
+            return await ask(text);
+          } finally {
+            signal?.removeEventListener("abort", onAbort);
+          }
         }
         conversation.results.push(
           AgentQueryResult.create({ sql: "SELECT 1", title: "t" }),

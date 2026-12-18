@@ -9,10 +9,12 @@ import {
   CASE_INDIVIDUAL_ID,
   CHART_NOT_BUILT,
   createTestAdapter,
+  DATASET_TOKEN,
   markOfflineBundleDownloaded,
   setNavigatorOnLine,
 } from "./createChatModelAdapter.fixtures";
 import type { CreateChatModelAdapterOptions } from "../createChatModelAdapter";
+import type { ChatModelAdapter } from "@assistant-ui/react";
 
 const {
   apiPostMock,
@@ -51,7 +53,13 @@ vi.mock("@/lib/analytics/AnalyticsClient", () => {
 });
 
 vi.mock("@/components/privacy/privacy-helpers/PendingAcks", () => {
-  return { PendingAcks: { consumeAckForText: vi.fn() } };
+  return {
+    PendingAcks: {
+      prepareAckForText: vi.fn().mockResolvedValue(() => {
+        return undefined;
+      }),
+    },
+  };
 });
 
 vi.mock(
@@ -263,15 +271,82 @@ describe("createChatModelAdapter with the agent on", () => {
     expect(getPluginAiTools()).toEqual([]);
   });
 
+  it("settles a stopped turn while its mentioned gadget is loading", async () => {
+    const load = Promise.withResolvers<Map<string, never>>();
+    loadGadgetsMock.mockClear().mockReturnValueOnce(load.promise);
+    const controller = new AbortController();
+    const run = Promise.resolve(
+      createTestAdapter("dashboards").run(
+        createPartialDoubleForTest<Parameters<ChatModelAdapter["run"]>[0]>({
+          messages: [
+            {
+              role: "user",
+              content: [{ type: "text", text: `Show ${DATASET_TOKEN}` }],
+              metadata: {},
+            },
+          ],
+          abortSignal: controller.signal,
+        }),
+      ),
+    );
+    await vi.waitFor(() => {
+      return expect(loadGadgetsMock).toHaveBeenCalled();
+    });
+    let isSettled = false;
+    void run.then(() => {
+      isSettled = true;
+    });
+    controller.abort();
+    try {
+      await vi.waitFor(() => {
+        return expect(isSettled).toBe(true);
+      });
+      expect(runDataAgentTurnMock).not.toHaveBeenCalled();
+    } finally {
+      load.resolve(new Map<string, never>());
+      await run;
+    }
+  });
+
+  it("leaves consent acknowledgements available when dispatching a data agent turn", async () => {
+    const consume = vi.fn().mockReturnValue("approved-token");
+    vi.mocked(PendingAcks.prepareAckForText).mockResolvedValueOnce(consume);
+    await askSimple(createTestAdapter("dashboards"));
+    expect(consume).not.toHaveBeenCalled();
+    expect(runDataAgentTurnMock).toHaveBeenCalledOnce();
+  });
+
+  it("attaches the claimed consent acknowledgement to a hosted chat post", async () => {
+    isAgentEnabledMock.mockReturnValue(false);
+    const consume = vi.fn().mockReturnValue("approved-token");
+    vi.mocked(PendingAcks.prepareAckForText).mockResolvedValueOnce(consume);
+    await askSimple(createTestAdapter("dashboards"));
+    expect(apiPostMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        body: expect.objectContaining({
+          consentAcks: [
+            {
+              ackToken: "approved-token",
+              scope: { kind: "message_index", index: 0 },
+            },
+          ],
+        }),
+      }),
+    );
+    expect(consume).toHaveBeenCalledOnce();
+  });
+
   it("keeps the page from when the turn started after a navigation", async () => {
     const pathnameRef = { current: "/acme/dashboards" };
     const dashboardEditorStateRef = { current: { selectedItem: "tile-1" } };
     // The user navigates while the adapter waits on consent acks.
-    vi.mocked(PendingAcks.consumeAckForText).mockImplementationOnce(
+    vi.mocked(PendingAcks.prepareAckForText).mockImplementationOnce(
       async () => {
         pathnameRef.current = "/acme/data-explorer";
         dashboardEditorStateRef.current = { selectedItem: "tile-2" };
-        return undefined;
+        return () => {
+          return undefined;
+        };
       },
     );
 

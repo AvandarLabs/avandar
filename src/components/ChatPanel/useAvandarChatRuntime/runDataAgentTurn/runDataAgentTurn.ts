@@ -16,7 +16,7 @@ import {
   buildConversationKey,
   loadDataAgentDatasets,
 } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers";
-import { approveValuesForHostedModel } from "@/lib/agent/dataAgent/browser/approveValuesForHostedModel";
+import { approveValuesForHostedModel } from "@/lib/agent/dataAgent/browser/approveValuesForHostedModel/approveValuesForHostedModel";
 import { createDataAgent } from "@/lib/agent/dataAgent/createDataAgent/createDataAgent";
 import type { DataAgentDataset } from "$/agent/dataAgent/buildDataAgentSystemPrompt";
 import type { Workspace } from "$/models/Workspace/Workspace";

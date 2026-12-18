@@ -112,8 +112,10 @@ vi.mock("@/lib/analytics/AnalyticsClient", () => {
 vi.mock("@/components/privacy/privacy-helpers/PendingAcks", () => {
   return {
     PendingAcks: {
-      consumeAckForText: async () => {
-        return undefined;
+      prepareAckForText: async () => {
+        return () => {
+          return undefined;
+        };
       },
       clearAll: vi.fn(),
     },

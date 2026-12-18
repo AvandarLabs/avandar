@@ -47,17 +47,27 @@ function _dropOtherChats(
   const key = buildConversationKey(turn);
   [...conversations.keys()].forEach((otherKey) => {
     if (otherKey !== key && otherKey.startsWith(`${turn.workspaceId}:`)) {
-      conversations.get(otherKey)?.dataAgent.agent.abort();
+      const otherConversation = conversations.get(otherKey);
+      if (otherConversation) {
+        _abortCurrentTurn({ conversation: otherConversation });
+      }
       conversations.delete(otherKey);
     }
   });
 }
 
 /** Aborts the agent's run and marks the turn it answers as stopped. */
-function _abortCurrentTurn(conversation: DataAgentConversation): void {
+function _abortCurrentTurn(
+  options: Readonly<{ conversation: DataAgentConversation; reason?: unknown }>,
+): void {
+  const { conversation, reason } = options;
   conversation.lastShownQuery = undefined;
   conversation.stoppedTurn = conversation.turnRef.current;
-  conversation.dataAgent.agent.abort();
+  if (conversation.activeAskController) {
+    conversation.activeAskController.abort(reason);
+  } else {
+    conversation.dataAgent.agent.abort();
+  }
 }
 
 /**
@@ -73,7 +83,7 @@ export async function stopActiveAsk(
   }>,
 ): Promise<void> {
   options.turn.abortSignal?.throwIfAborted();
-  _abortCurrentTurn(options.conversation);
+  _abortCurrentTurn({ conversation: options.conversation });
   await options.activeAsk.catch(() => {
     // The stopped turn reports its own failure.
   });
@@ -85,15 +95,18 @@ async function _askAgent(
   text: string,
 ): Promise<Awaited<ReturnType<DataAgentConversation["dataAgent"]["ask"]>>> {
   const { abortSignal } = conversation.turnRef.current;
-  const onAbort = (): void => {
-    _abortCurrentTurn(conversation);
-  };
   abortSignal?.throwIfAborted();
+  const controller = new AbortController();
+  conversation.activeAskController = controller;
+  const onAbort = (): void => {
+    _abortCurrentTurn({ conversation, reason: abortSignal?.reason });
+  };
   abortSignal?.addEventListener("abort", onAbort, { once: true });
   try {
-    return await conversation.dataAgent.ask(text, abortSignal);
+    return await conversation.dataAgent.ask(text, controller.signal);
   } finally {
     abortSignal?.removeEventListener("abort", onAbort);
+    conversation.activeAskController = undefined;
   }
 }
 
@@ -159,7 +172,7 @@ function _dropConversation(
 ): void {
   const { conversations, conversation } = options;
   const key = buildConversationKey(options.turn);
-  conversation.dataAgent.agent.abort();
+  _abortCurrentTurn({ conversation });
   if (conversations.get(key) === conversation) {
     conversations.delete(key);
   }
@@ -216,7 +229,12 @@ export function startConversationTurn(
   return { results, dashboardCards };
 }
 
-/** Tracks the active ask through reply recording and reporting. */
+/**
+ * Publishes `activeAsk` synchronously for `_askTurnConversation` and
+ * `askConversationDataAgent`, so another turn waits through reply recording.
+ * Calls `onKept` only when the ask completes successfully and the turn is
+ * still current, has not been stopped, and is not stale.
+ */
 export async function recordConversationAsk<Reply>(
   options: Readonly<{
     conversation: DataAgentConversation;
@@ -226,6 +244,7 @@ export async function recordConversationAsk<Reply>(
   }>,
 ): Promise<Reply> {
   const { conversation, turn } = options;
+  const transcriptLength = _countTranscriptMessages(conversation);
   const record = (isKept: boolean): void => {
     if (conversation.turnRef.current === turn) {
       conversation.lastAsk = createAgentAskRecord({
@@ -248,7 +267,9 @@ export async function recordConversationAsk<Reply>(
       return reply;
     },
     (error: unknown) => {
-      record(false);
+      if (_countTranscriptMessages(conversation) > transcriptLength) {
+        record(false);
+      }
       throw error;
     },
   );

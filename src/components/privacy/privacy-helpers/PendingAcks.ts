@@ -21,6 +21,22 @@ function _gc(): void {
   });
 }
 
+/** Prepares a single-use lookup without removing the token yet. */
+async function _prepareAckForText(
+  text: string,
+): Promise<() => string | undefined> {
+  const hash = await SessionSecret.hashTextPayload(text);
+  return () => {
+    _gc();
+    const entry = QUEUE.get(hash);
+    if (!entry) {
+      return undefined;
+    }
+    QUEUE.delete(hash);
+    return entry.ackToken;
+  };
+}
+
 /**
  * Module-scope, single-use queue of consent ack tokens the user has approved
  * but that haven't yet been attached to a backend chat request.
@@ -46,19 +62,16 @@ export const PendingAcks = {
     });
   },
 
-  // Consume the ack matching `text`, if any. The ack is removed from the
-  // queue immediately so two parallel chat turns can't both claim the
-  // same ack for the same content.
-  /** Consume ack for text exposed by `PendingAcks`. */
+  /**
+   * Hashes the text now, returning a synchronous claim to invoke just before
+   * dispatch. An abandoned preflight leaves the token in the queue.
+   */
+  prepareAckForText: _prepareAckForText,
+
+  /** Claims a matching single-use token immediately after hashing its text. */
   consumeAckForText: async (text: string): Promise<string | undefined> => {
-    _gc();
-    const hash = await SessionSecret.hashTextPayload(text);
-    const entry = QUEUE.get(hash);
-    if (!entry) {
-      return undefined;
-    }
-    QUEUE.delete(hash);
-    return entry.ackToken;
+    const consume = await _prepareAckForText(text);
+    return consume();
   },
 
   // Wipe all pending acks. Used on logout / workspace switch.

@@ -1,30 +1,5 @@
+import { runUntilAborted } from "@/lib/utils/runUntilAborted";
 import type { DataAgentHost } from "@/lib/agent/dataAgent/DataAgentHost";
-
-/**
- * Runs `operation`, or rejects with the signal's reason as soon as it
- * aborts. An operation already started is left to settle on its own.
- */
-async function _runUntilStopped<Result>(
-  options: Readonly<{
-    signal: AbortSignal;
-    operation: () => Promise<Result>;
-  }>,
-): Promise<Result> {
-  const { signal, operation } = options;
-  signal.throwIfAborted();
-  let onAbort = (): void => {};
-  const stopped = new Promise<never>((_resolve, reject) => {
-    onAbort = () => {
-      reject(signal.reason);
-    };
-    signal.addEventListener("abort", onAbort, { once: true });
-  });
-  try {
-    return await Promise.race([operation(), stopped]);
-  } finally {
-    signal.removeEventListener("abort", onAbort);
-  }
-}
 
 function _wrapSqlQuery<Result>({
   query,
@@ -34,7 +9,7 @@ function _wrapSqlQuery<Result>({
   signal: AbortSignal;
 }): (sql: string) => Promise<Result> {
   return (sql) => {
-    return _runUntilStopped({
+    return runUntilAborted({
       signal,
       operation: () => {
         return query(sql, signal);
@@ -67,7 +42,7 @@ export function createStoppableHost(
     operation: (request: Request) => Promise<Result>,
   ) => {
     return (request: Request): Promise<Result> => {
-      return _runUntilStopped({
+      return runUntilAborted({
         signal,
         operation: () => {
           return operation({ ...request, signal });

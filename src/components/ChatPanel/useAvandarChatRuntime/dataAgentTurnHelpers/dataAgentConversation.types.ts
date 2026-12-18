@@ -148,8 +148,8 @@ export type AgentConversationState = {
 };
 
 /**
- * The user messages of the thread one ask was given, and how the ask ended.
- * `askConversationDataAgent` writes it once an ask settles, through
+ * The user messages whose ask reached the agent, and how that ask ended.
+ * `askConversationDataAgent` writes it once a submitted ask settles, through
  * `createAgentAskRecord`, and `getAgentTurnKind` reads it to classify the
  * next turn. Assistant messages are left out: a run a newer message stopped
  * can fill in its reply after the newer turn was sent without it.
@@ -185,6 +185,8 @@ export type DataAgentConversation = AgentConversationState & {
   lastAttachedBlock?: string;
   /** The agent's run in progress, if any. A conversation runs one at once. */
   activeAsk?: Promise<unknown>;
+  /** Cancels the active ask, including preparation before Pi starts. */
+  activeAskController?: AbortController;
   /**
    * The last turn whose run was stopped, by a newer message or by the turn's
    * own `abortSignal`. Written when the run is stopped, and read once it
@@ -193,9 +195,9 @@ export type DataAgentConversation = AgentConversationState & {
    */
   stoppedTurn?: DataAgentTurnOptions;
   /**
-   * The last ask that settled, to tell a Try again from a follow-up. Unset
-   * until one does. In memory only, so a reload or a session switch forgets
-   * it.
+   * The last ask whose message reached the agent, used to classify retries
+   * and include any unsent messages in an offline follow-up. In memory only,
+   * so a reload or session switch forgets it.
    */
   lastAsk?: AgentAskRecord;
 };

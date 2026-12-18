@@ -339,7 +339,8 @@ export function createDataAgent(
   const agent = _createAgent({ options, aliases, state, turnCounter });
   return {
     agent,
-    ask: async (message) => {
+    ask: async (message, signal) => {
+      signal?.throwIfAborted();
       Object.assign(state, beginDataAgentRun(state, message));
       turnCounter.turns = 0;
       agent.state.tools = createDataAgentToolList(options, aliases, state);
@@ -356,9 +357,13 @@ export function createDataAgent(
           modelIds.push(event.message.model);
         }
       });
+      const onAbort = agent.abort.bind(agent);
+      signal?.addEventListener("abort", onAbort, { once: true });
       try {
+        signal?.throwIfAborted();
         await agent.prompt(message);
       } finally {
+        signal?.removeEventListener("abort", onAbort);
         unsubscribe();
       }
       _throwIfModelCallFailed(agent.state.messages);

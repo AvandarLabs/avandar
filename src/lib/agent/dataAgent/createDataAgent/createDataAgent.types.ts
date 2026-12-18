@@ -62,6 +62,7 @@ export type DataAgentReply = {
 /** A data agent bound to one conversation. */
 export type DataAgent = {
   agent: Agent;
+  /** Asks the agent, stopping the run if the optional signal aborts. */
   ask: (message: string, signal?: AbortSignal) => Promise<DataAgentReply>;
 };
 

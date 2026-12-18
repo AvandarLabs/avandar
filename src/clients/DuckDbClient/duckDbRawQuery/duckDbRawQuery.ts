@@ -1,4 +1,5 @@
 import { MIMEType } from "@avandar/utils";
+import { Table } from "apache-arrow";
 import { uuid } from "$/lib/uuid";
 import { abortDuckDbQuery } from "@/clients/DuckDbClient/abortDuckDbQuery/abortDuckDbQuery";
 import { DatasetDuckDbCoordinator } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
@@ -126,6 +127,37 @@ function _prepareRawQueryDatasetTables(plan: RawQueryExecutionPlan): void {
   );
 }
 
+/** Materializes a pending query in the same Arrow format as `query`. */
+async function _queryArrowTable(
+  options: Readonly<{
+    conn: duckdb.AsyncDuckDBConnection;
+    sql: string;
+    signal?: AbortSignal;
+  }>,
+): Promise<arrow.Table<Record<string, arrow.DataType>>> {
+  const { conn, sql, signal } = options;
+  if (!signal) {
+    return conn.query<Record<string, arrow.DataType>>(sql);
+  }
+  const reader = await conn.send<Record<string, arrow.DataType>>(sql);
+  const batches = await reader.readAll();
+  signal.throwIfAborted();
+  return new Table(batches);
+}
+
+async function _executeParquetQuery(
+  options: Readonly<{
+    client: DuckDbClientOperations;
+    conn: duckdb.AsyncDuckDBConnection;
+    queryStringToUse: string;
+  }>,
+): Promise<Blob> {
+  const { client, conn, queryStringToUse } = options;
+  const tempViewName = uuid();
+  await conn.query(`CREATE TEMP VIEW "${tempViewName}" AS ${queryStringToUse}`);
+  return client.exportTableAsParquet(tempViewName, conn);
+}
+
 async function _executeRawQuery<RowObject extends UnknownRow>(
   input: Readonly<{
     client: DuckDbClientOperations;
@@ -136,33 +168,33 @@ async function _executeRawQuery<RowObject extends UnknownRow>(
 ): Promise<Blob | QueryResult.T<RowObject>> {
   const { client, options, queryString, queryStringToUse } = input;
   const conn = options.conn ?? (await client.connect());
-  let removeAbortListener: (() => void) | undefined;
+  let removeAbortListener: (() => Promise<void>) | undefined;
   try {
-    if (options.signal) {
-      removeAbortListener = abortDuckDbQuery({
+    removeAbortListener =
+      options.signal &&
+      abortDuckDbQuery({
         signal: options.signal,
         connection: conn,
       });
-    }
     client.logger.log("Executing query", { query: queryStringToUse });
     if ((options.returnType ?? "js") === "js") {
-      const arrowTable =
-        await conn.query<Record<string, arrow.DataType>>(queryStringToUse);
+      const arrowTable = await _queryArrowTable({
+        conn,
+        sql: queryStringToUse,
+        signal: options.signal,
+      });
       return arrowTableToJS<RowObject>(arrowTable, { logger: client.logger });
     }
-    const tempViewName = uuid();
-    await conn.query(
-      `CREATE TEMP VIEW "${tempViewName}" AS ${queryStringToUse}`,
-    );
-    return await client.exportTableAsParquet(tempViewName, conn);
+    return await _executeParquetQuery({ client, conn, queryStringToUse });
   } catch (error) {
+    options.signal?.throwIfAborted();
     client.logger.error(error, {
       executedQueryString: queryStringToUse,
       templatedQueryString: queryString,
     });
     throw error;
   } finally {
-    removeAbortListener?.();
+    await removeAbortListener?.();
     if (conn !== options.conn) {
       await client.closeConnection(conn);
     }

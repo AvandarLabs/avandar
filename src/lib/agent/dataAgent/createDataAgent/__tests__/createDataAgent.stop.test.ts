@@ -75,6 +75,52 @@ function _createStoppableAgent(
 }
 
 describe("stopping a data agent run", () => {
+  it("does not start a hosted ask with an already aborted signal", async () => {
+    const { dataAgent, streamFn } = _createStoppableAgent({
+      toolCall: ["run_query", RUN_QUERY_ARGS],
+      host: {},
+    });
+    await expect(
+      dataAgent.ask("Deaths?", AbortSignal.abort()),
+    ).rejects.toMatchObject({
+      name: "AbortError",
+    });
+    expect(streamFn).not.toHaveBeenCalled();
+  });
+
+  it("ends a directly signalled ask while its query is running", async () => {
+    const showQuery = vi.fn<DataAgentHost["showQuery"]>(_waitForever);
+    const { dataAgent, streamFn } = _createStoppableAgent({
+      toolCall: ["run_query", RUN_QUERY_ARGS],
+      host: {
+        showQuery,
+        approveValuesForModel: vi.fn().mockResolvedValue(true),
+      },
+    });
+    const controller = new AbortController();
+    const ask = dataAgent.ask("Deaths?", controller.signal);
+    let isSettled = false;
+    void ask.then(() => {
+      isSettled = true;
+    });
+    await vi.waitFor(() => {
+      return expect(showQuery).toHaveBeenCalled();
+    });
+    controller.abort();
+    try {
+      await vi.waitFor(() => {
+        return expect(showQuery.mock.calls[0]![0].signal?.aborted).toBe(true);
+      });
+      await vi.waitFor(() => {
+        return expect(isSettled).toBe(true);
+      });
+    } finally {
+      dataAgent.agent.abort();
+      await ask;
+    }
+    expect(streamFn).toHaveBeenCalledTimes(1);
+  });
+
   it("ends the run while its query is still running", async () => {
     const showQuery = vi.fn<DataAgentHost["showQuery"]>(_waitForever);
     const { dataAgent, streamFn } = _createStoppableAgent({

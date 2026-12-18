@@ -97,6 +97,75 @@ describe("askConversationDataAgent first turns sent at once", () => {
 });
 
 describe("askConversationDataAgent with a turn the user stops", () => {
+  it("cancels the superseded ask before offline preparation can start an answer", async () => {
+    const conversation = createFakeConversation();
+    const preparation = Promise.withResolvers<void>();
+    let preparationSignal: AbortSignal | undefined;
+    vi.mocked(conversation.dataAgent.ask).mockImplementationOnce(
+      async (_text, signal) => {
+        preparationSignal = signal;
+        await preparation.promise;
+        signal?.throwIfAborted();
+        return _createReply("Should have stopped");
+      },
+    );
+    const conversations = new Map([["workspace-1:0", conversation]]);
+    const createConversation = vi.fn(() => {
+      return conversation;
+    });
+    const first = askConversationDataAgent({
+      conversations,
+      turn: { ...makeConversationTurn("How many?"), isOffline: true },
+      createConversation,
+    });
+    const firstOutcome = first.catch((error: unknown) => {
+      return error;
+    });
+    const followUp = askConversationDataAgent({
+      conversations,
+      turn: {
+        ...makeConversationTurn(["How many?", "", "Only California?"]),
+        isOffline: true,
+      },
+      createConversation,
+    });
+    try {
+      expect(preparationSignal?.aborted).toBe(true);
+    } finally {
+      preparation.resolve();
+      await Promise.all([firstOutcome, followUp]);
+    }
+    expect(await firstOutcome).toMatchObject({ name: "AbortError" });
+  });
+
+  it("includes the unsent offline question in a follow-up", async () => {
+    const conversation = createFakeConversation();
+    vi.mocked(conversation.dataAgent.ask).mockRejectedValueOnce(
+      new DOMException("Stopped", "AbortError"),
+    );
+    const conversations = new Map<string, DataAgentConversation>();
+    const createConversation = () => {
+      return conversation;
+    };
+    await expect(
+      askConversationDataAgent({
+        conversations,
+        turn: { ...makeConversationTurn("How many?"), isOffline: true },
+        createConversation,
+      }),
+    ).rejects.toMatchObject({ name: "AbortError" });
+    await askConversationDataAgent({
+      conversations,
+      turn: {
+        ...makeConversationTurn(["How many?", "", "Only California?"]),
+        isOffline: true,
+      },
+      createConversation,
+    });
+    expect(conversation.asked[0]).toContain("User: How many?");
+    expect(conversation.asked[0]).toContain("Only California?");
+  });
+
   it("stops the agent's run when the turn's signal aborts", async () => {
     const conversation = _createConversationUntilAborted();
     const controller = new AbortController();

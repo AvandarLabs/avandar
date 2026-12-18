@@ -62,29 +62,25 @@ export async function checkUserMessageConsent(
   return { status: "ok" };
 }
 
-/** Drains matching pre-approved consent acks for the outgoing user messages. */
-export async function collectPendingConsentAcks(
+/** Prepares the claims for outgoing messages without consuming any tokens. */
+export async function preparePendingConsentAcks(
   consentMessages: readonly ChatClientMessage.T[],
-): Promise<ConsentAck[]> {
-  const acks = await Promise.all(
-    consentMessages.map(
-      async (message, messageIndex): Promise<ConsentAck | undefined> => {
-        if (message.role !== "user") {
-          return undefined;
-        }
-        const ackToken = await PendingAcks.consumeAckForText(message.content);
-        return ackToken
-          ? {
-              ackToken,
-              scope: { kind: "message_index" as const, index: messageIndex },
-            }
-          : undefined;
-      },
-    ),
+): Promise<() => ConsentAck[]> {
+  const claims = await Promise.all(
+    consentMessages.map(async (message) => {
+      return message.role === "user"
+        ? PendingAcks.prepareAckForText(message.content)
+        : undefined;
+    }),
   );
-  return acks.filter((consentAck): consentAck is ConsentAck => {
-    return consentAck !== undefined;
-  });
+  return () => {
+    return claims.flatMap((claim, messageIndex): ConsentAck[] => {
+      const ackToken = claim?.();
+      return ackToken
+        ? [{ ackToken, scope: { kind: "message_index", index: messageIndex } }]
+        : [];
+    });
+  };
 }
 
 type LogChatMessageSentOptions = {

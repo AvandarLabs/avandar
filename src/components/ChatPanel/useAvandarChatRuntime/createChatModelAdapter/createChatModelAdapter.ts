@@ -8,7 +8,7 @@ import {
 } from "@/components/ChatPanel/useAvandarChatRuntime/createChatModelAdapter/chatModelTurnExecutors";
 import {
   checkUserMessageConsent,
-  collectPendingConsentAcks,
+  preparePendingConsentAcks,
   resolveModeAndLogTurn,
 } from "@/components/ChatPanel/useAvandarChatRuntime/createChatModelAdapter/chatModelTurnPreflight";
 import {
@@ -17,6 +17,7 @@ import {
   type TurnMessages,
 } from "@/components/ChatPanel/useAvandarChatRuntime/createChatModelAdapter/prepareTurnMessages";
 import { DataAgentFeature } from "@/lib/agent/dataAgent/browser/DataAgentFeature";
+import { runUntilAborted } from "@/lib/utils/runUntilAborted";
 import type { PluginAiToolDeclaration } from "$/agent/dataAgent/pluginAiTools.types";
 import type { ChatPageContext } from "$/models/chat/ChatPageContext/ChatPageContext";
 import type { ChatResponse } from "$/models/chat/ChatResponse/ChatResponse";
@@ -96,7 +97,7 @@ type DispatchTurnArgs = Readonly<{
   options: Readonly<CreateChatModelAdapterOptions>;
   snapshot: TurnContextSnapshot;
   turnMessages: TurnMessages;
-  consentAcks: Awaited<ReturnType<typeof collectPendingConsentAcks>>;
+  consumeConsentAcks: Awaited<ReturnType<typeof preparePendingConsentAcks>>;
   getPluginAiTools: () => readonly PluginAiToolDeclaration[];
   analyticsApp: ReturnType<typeof ChatAnalyticsPayloads.toAnalyticsApp>;
   isLocalMode: boolean;
@@ -236,14 +237,14 @@ async function _dispatchTurnByMode(
     hostedChatMessages: turnMessages.hostedChatMessages,
     pageContext: snapshot.currentPageContext,
     sessionKind: snapshot.sessionKind,
-    consentAcks: args.consentAcks,
+    consentAcks: args.consumeConsentAcks(),
     isGenerationStale: snapshot.isGenerationStale,
     applyResponseIfCurrent,
     runOfflineTurn,
   });
 }
 
-async function _verifyConsentAndCollectAcks(params: {
+async function _prepareTurnConsent(params: {
   options: Readonly<CreateChatModelAdapterOptions>;
   snapshot: TurnContextSnapshot;
   turnMessages: TurnMessages;
@@ -252,7 +253,7 @@ async function _verifyConsentAndCollectAcks(params: {
   | {
       status: "ok";
       lastUserMessage: TurnMessages["localMessages"][number] | undefined;
-      consentAcks: Awaited<ReturnType<typeof collectPendingConsentAcks>>;
+      consumeConsentAcks: Awaited<ReturnType<typeof preparePendingConsentAcks>>;
     }
   | { status: "stop"; result: ChatModelRunResult }
 > {
@@ -280,11 +281,40 @@ async function _verifyConsentAndCollectAcks(params: {
   if (abortSignal?.aborted) {
     return { status: "stop", result: { content: [] } };
   }
-  const consentAcks = await collectPendingConsentAcks(consentMessages);
+  const consumeConsentAcks = await preparePendingConsentAcks(consentMessages);
   if (abortSignal?.aborted || snapshot.isGenerationStale()) {
     return { status: "stop", result: { content: [] } };
   }
-  return { status: "ok", lastUserMessage, consentAcks };
+  return { status: "ok", lastUserMessage, consumeConsentAcks };
+}
+
+async function _prepareChatModelTurn(
+  params: Readonly<{
+    options: Readonly<CreateChatModelAdapterOptions>;
+    snapshot: TurnContextSnapshot;
+    messages: ThreadMessages;
+    abortSignal: AbortSignal;
+  }>,
+) {
+  const { options, snapshot, messages, abortSignal } = params;
+  return runUntilAborted({
+    signal: abortSignal,
+    operation: async () => {
+      const turnMessages = await prepareTurnMessages({
+        messages,
+        attachedRefs: snapshot.attachedRefs,
+        workspaceId: snapshot.workspaceId,
+        isAgentTurn: snapshot.isAgentTurn,
+      });
+      const consent = await _prepareTurnConsent({
+        options,
+        snapshot,
+        turnMessages,
+        abortSignal,
+      });
+      return { turnMessages, consent };
+    },
+  });
 }
 
 async function _runChatModelTurn(params: {
@@ -298,20 +328,17 @@ async function _runChatModelTurn(params: {
     options.titleMaskRef.current = undefined;
   }
   const snapshot = _captureTurnSnapshot(options);
-  const turnMessages = await prepareTurnMessages({
-    messages,
-    attachedRefs: snapshot.attachedRefs,
-    workspaceId: snapshot.workspaceId,
-    isAgentTurn: snapshot.isAgentTurn,
-  });
-  const consent = await _verifyConsentAndCollectAcks({
+  const { turnMessages, consent } = await _prepareChatModelTurn({
     options,
     snapshot,
-    turnMessages,
+    messages,
     abortSignal,
   });
   if (consent.status === "stop") {
     return consent.result;
+  }
+  if (abortSignal?.aborted || snapshot.isGenerationStale()) {
+    return { content: [] };
   }
   const { isLocalMode, analyticsApp } = resolveModeAndLogTurn({
     workspaceId: snapshot.workspaceId,
@@ -325,7 +352,7 @@ async function _runChatModelTurn(params: {
     options,
     snapshot,
     turnMessages,
-    consentAcks: consent.consentAcks,
+    consumeConsentAcks: consent.consumeConsentAcks,
     getPluginAiTools,
     analyticsApp,
     isLocalMode,
@@ -343,12 +370,19 @@ export function createChatModelAdapter(
   const getPluginAiTools = _buildPluginAiToolsGetter(options.activePluginsRef);
   return {
     run: async ({ messages, abortSignal }): Promise<ChatModelRunResult> => {
-      return _runChatModelTurn({
-        options,
-        messages,
-        abortSignal,
-        getPluginAiTools,
-      });
+      try {
+        return await _runChatModelTurn({
+          options,
+          messages,
+          abortSignal,
+          getPluginAiTools,
+        });
+      } catch (error) {
+        if (abortSignal?.aborted) {
+          return { content: [] };
+        }
+        throw error;
+      }
     },
   };
 }

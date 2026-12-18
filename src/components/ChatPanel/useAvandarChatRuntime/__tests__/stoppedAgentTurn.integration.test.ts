@@ -17,7 +17,11 @@ import {
   vi,
 } from "vitest";
 import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
+import { APIClient } from "@/clients/APIClient";
 import { createChatModelAdapter } from "@/components/ChatPanel/useAvandarChatRuntime/createChatModelAdapter/createChatModelAdapter";
+import { PendingAcks } from "@/components/privacy/privacy-helpers/PendingAcks";
+import { SessionSecret } from "@/components/privacy/privacy-helpers/SessionSecret";
+import { DataAgentFeature } from "@/lib/agent/dataAgent/browser/DataAgentFeature";
 import {
   scriptedStream,
   textMessage,
@@ -91,10 +95,6 @@ vi.mock("@/components/privacy/privacy-helpers/SessionSecret", () => {
   };
 });
 
-vi.mock("@/components/privacy/privacy-helpers/PendingAcks", () => {
-  return { PendingAcks: { consumeAckForText: vi.fn(), registerAck: vi.fn() } };
-});
-
 vi.mock("@/clients/qetl/WorkspaceQuerySession/WorkspaceQuerySession", () => {
   return { WorkspaceQuerySession: { runQuery: runQueryMock } };
 });
@@ -114,9 +114,7 @@ vi.mock("@/stores/OfflineChatEngineStore/OfflineChatEngineStore", () => {
 vi.mock("@/lib/agent/dataAgent/browser/DataAgentFeature", () => {
   return {
     DataAgentFeature: {
-      isEnabled: () => {
-        return true;
-      },
+      isEnabled: vi.fn().mockReturnValue(true),
     },
   };
 });
@@ -216,6 +214,7 @@ describe("stopped agent turn", () => {
   }, 20_000);
 
   beforeEach(() => {
+    vi.mocked(DataAgentFeature.isEnabled).mockReturnValue(true);
     openModalMock.mockReturnValue("consent-modal");
     recordConsentMock.mockResolvedValue(undefined);
     runQueryMock.mockImplementation(() => {
@@ -224,6 +223,7 @@ describe("stopped agent turn", () => {
   });
 
   afterEach(() => {
+    PendingAcks.clearAll();
     vi.clearAllMocks();
   });
 
@@ -271,6 +271,62 @@ describe("stopped agent turn", () => {
     expect(closeModalMock).toHaveBeenCalledWith("consent-modal");
     expect(streamProxyMock).not.toHaveBeenCalled();
   });
+
+  it("settles stopped user-message preflight while its cancellation audit is pending", async () => {
+    const audit = Promise.withResolvers<void>();
+    recordConsentMock.mockReturnValueOnce(audit.promise);
+    const { run, stop } = _ask({
+      sql: "SELECT 1",
+      question: "Why are women in rural areas poor?",
+    });
+    await vi.waitFor(() => {
+      return expect(openModalMock).toHaveBeenCalled();
+    });
+    let isSettled = false;
+    void run.then(() => {
+      isSettled = true;
+    });
+    stop();
+    try {
+      await vi.waitFor(() => {
+        return expect(isSettled).toBe(true);
+      });
+      expect(streamProxyMock).not.toHaveBeenCalled();
+    } finally {
+      audit.resolve();
+      await run;
+    }
+  });
+
+  it.each([
+    { mode: "data agent", isAgentEnabled: true },
+    { mode: "hosted chat", isAgentEnabled: false },
+  ])(
+    "preserves the consent token when a $mode turn stops during ack collection",
+    async ({ isAgentEnabled }) => {
+      vi.mocked(DataAgentFeature.isEnabled).mockReturnValue(isAgentEnabled);
+      await PendingAcks.registerAck({
+        text: "How many visits?",
+        ackToken: "approved-token",
+      });
+      const hashing = Promise.withResolvers<string>();
+      vi.mocked(SessionSecret.hashTextPayload)
+        .mockClear()
+        .mockReturnValueOnce(hashing.promise);
+      const { run, stop } = _ask({ sql: "SELECT 1" });
+      await vi.waitFor(() => {
+        return expect(SessionSecret.hashTextPayload).toHaveBeenCalled();
+      });
+      stop();
+      hashing.resolve("hash");
+      await run;
+      expect(await PendingAcks.consumeAckForText("How many visits?")).toBe(
+        "approved-token",
+      );
+      expect(streamProxyMock).not.toHaveBeenCalled();
+      expect(APIClient.post).not.toHaveBeenCalled();
+    },
+  );
 
   it("records the consent it closed as cancelled", async () => {
     const { run, stop } = _ask({

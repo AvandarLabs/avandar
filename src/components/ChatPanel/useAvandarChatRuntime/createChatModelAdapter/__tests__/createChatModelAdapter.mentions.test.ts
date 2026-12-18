@@ -54,7 +54,13 @@ vi.mock("@/lib/analytics/AnalyticsClient", () => {
 });
 
 vi.mock("@/components/privacy/privacy-helpers/PendingAcks", () => {
-  return { PendingAcks: { consumeAckForText: vi.fn() } };
+  return {
+    PendingAcks: {
+      prepareAckForText: vi.fn().mockResolvedValue(() => {
+        return undefined;
+      }),
+    },
+  };
 });
 
 vi.mock(
@@ -239,7 +245,7 @@ describe("createChatModelAdapter with mentions", () => {
     expect(decideConsentMock).toHaveBeenCalledWith(
       expect.objectContaining({ text: 'Show @"a dataset"' }),
     );
-    expect(PendingAcks.consumeAckForText).toHaveBeenCalledWith(
+    expect(PendingAcks.prepareAckForText).toHaveBeenCalledWith(
       'Show @"a dataset"',
     );
   });
@@ -258,7 +264,7 @@ describe("createChatModelAdapter with mentions", () => {
     expect(decideConsentMock).toHaveBeenCalledWith(
       expect.objectContaining({ text: 'Show @"US deaths"' }),
     );
-    expect(PendingAcks.consumeAckForText).toHaveBeenCalledWith(
+    expect(PendingAcks.prepareAckForText).toHaveBeenCalledWith(
       'Show @"US deaths"',
     );
   });
