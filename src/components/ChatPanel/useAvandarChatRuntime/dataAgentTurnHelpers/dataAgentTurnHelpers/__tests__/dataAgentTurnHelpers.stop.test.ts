@@ -12,8 +12,8 @@ import type {
   DataAgentConversation,
   DataAgentTurnOptions,
 } from "../../dataAgentConversation.types";
-import type { DataAgentReply } from "@/lib/agent/dataAgent/createDataAgent/createDataAgent";
 import type { FakeConversation } from "./dataAgentTurnHelpers.fixtures";
+import type { DataAgentReply } from "@/lib/agent/dataAgent/createDataAgent/createDataAgent";
 
 vi.mock("@/lib/dataDictionaries/loadColumnCodes/loadColumnCodes", () => {
   return { loadColumnCodes: vi.fn().mockResolvedValue(new Map()) };
