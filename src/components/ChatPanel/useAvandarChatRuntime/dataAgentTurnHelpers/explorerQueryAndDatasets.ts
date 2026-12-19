@@ -22,6 +22,7 @@ type ShowQueryRequest = Readonly<{
   summary: string;
   chart?: string;
   previewRowCount?: number;
+  signal?: AbortSignal;
 }>;
 
 function _getPreviewRows(options: {
@@ -104,7 +105,8 @@ function _applySqlToExplorer(
 /**
  * The host's `showQuery` for the Data Explorer: applies the SQL, waits for
  * the explorer's query to settle, and reports its shape, plus its first rows
- * when the request asks for `previewRowCount` of them.
+ * when the request asks for `previewRowCount` of them. Stopping the run ends
+ * the wait. The explorer keeps the SQL and runs it, since it is on screen.
  */
 export function createExplorerShowQuery(
   options: Readonly<DataAgentTurnOptions>,
@@ -117,6 +119,7 @@ export function createExplorerShowQuery(
       queryCache,
       workspaceId,
       rawSql: request.sql,
+      signal: request.signal,
     });
     return _toQueryOutcome({
       outcome,
@@ -162,14 +165,15 @@ async function _fetchDataAgentDatasets(
  */
 export async function loadDataAgentDatasets(
   workspaceId: Workspace.Id,
+  userId?: string,
 ): Promise<DataAgentDataset[]> {
-  const cached = DataAgentDatasetCache.read(workspaceId);
+  const cached = DataAgentDatasetCache.read(workspaceId, userId);
   if (!navigator.onLine && cached) {
     return cached;
   }
   try {
     const datasets = await _fetchDataAgentDatasets(workspaceId);
-    DataAgentDatasetCache.write(workspaceId, datasets);
+    DataAgentDatasetCache.write(workspaceId, datasets, userId);
     return datasets;
   } catch (error) {
     if (cached) {

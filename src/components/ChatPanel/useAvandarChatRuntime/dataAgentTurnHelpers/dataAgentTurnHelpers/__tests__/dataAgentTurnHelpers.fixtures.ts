@@ -2,11 +2,16 @@ import { Model } from "@avandar/models";
 import { vi } from "vitest";
 import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { AgentQueryResult } from "@/components/ChatPanel/ChatThread/AgentQueryResultPart/AgentQueryResult";
-import { askConversationDataAgent } from "../dataAgentTurnHelpers";
+import { createDataAgentRunState } from "@/lib/agent/dataAgent/DataAgentRunState";
+import {
+  askConversationDataAgent,
+  buildConversationKey,
+} from "../dataAgentTurnHelpers";
 import type {
   DataAgentConversation,
   DataAgentTurnOptions,
 } from "../../dataAgentConversation.types";
+import type { DataAgentReply } from "@/lib/agent/dataAgent/createDataAgent/createDataAgent";
 import type { ChatModelRunResult } from "@assistant-ui/react";
 
 /** Fake conversation used when testing data agent turn helpers. */
@@ -50,6 +55,27 @@ export function createTurnOptions(): DataAgentTurnOptions {
   };
 }
 
+/** Default conversation key for `createTurnOptions()` in helper tests. */
+export const DEFAULT_CONVERSATION_KEY =
+  buildConversationKey(createTurnOptions());
+
+/** Builds a minimal `DataAgentReply` with zero usage for tests. */
+export function createFakeReply(text: string): DataAgentReply {
+  return {
+    text,
+    state: createDataAgentRunState(),
+    usage: {
+      calls: 0,
+      inputTokens: 0,
+      cachedInputTokens: 0,
+      outputTokens: 0,
+      reasoningTokens: 0,
+      cost: 0,
+    },
+    modelIds: [],
+  };
+}
+
 /** Builds an in-memory fake conversation that records every asked prompt. */
 export function createFakeConversation(
   ask?: (text: string) => Promise<{ text: string; failure?: string }>,
@@ -67,11 +93,19 @@ export function createFakeConversation(
     datasets: [],
     dataAgent: {
       agent: { abort: vi.fn(), state: { messages } },
-      ask: vi.fn(async (text: string) => {
+      ask: vi.fn(async (text: string, signal?: AbortSignal) => {
         asked.push(text);
         messages.push(text);
         if (ask) {
-          return await ask(text);
+          const onAbort = (): void => {
+            conversation.dataAgent.agent.abort();
+          };
+          signal?.addEventListener("abort", onAbort, { once: true });
+          try {
+            return await ask(text);
+          } finally {
+            signal?.removeEventListener("abort", onAbort);
+          }
         }
         conversation.results.push(
           AgentQueryResult.create({ sql: "SELECT 1", title: "t" }),

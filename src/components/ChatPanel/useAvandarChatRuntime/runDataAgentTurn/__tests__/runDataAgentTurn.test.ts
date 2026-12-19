@@ -166,6 +166,27 @@ afterEach(() => {
 });
 
 describe("runDataAgentTurn", () => {
+  it("gives two first turns sent at once one agent and one dataset list", async () => {
+    getAllDatasetsMock
+      .mockResolvedValueOnce([DATASET_A])
+      .mockResolvedValueOnce([DATASET_B, DATASET_A]);
+    const page = makeAgentPage(`/acme/data-manager/${DATASET_A.id}`);
+
+    await Promise.all([
+      runDataAgentTurn(makeDataAgentTurn("workspace-at-once", "First?"), page),
+      runDataAgentTurn(
+        makeDataAgentTurn("workspace-at-once", ["First?", "", "Second?"]),
+        page,
+      ),
+    ]);
+
+    expect(createDataAgentMock).toHaveBeenCalledTimes(1);
+    // The agent knows the dataset as t0. In the second turn's own list it
+    // would be t1.
+    expect(_askedTexts().join("\n")).toContain("t0");
+    expect(_askedTexts().join("\n")).not.toContain("t1");
+  });
+
   it("passes the turn's plugin tools into the agent", async () => {
     getAllDatasetsMock.mockResolvedValue([DATASET_A]);
     const getPluginAiTools = () => {

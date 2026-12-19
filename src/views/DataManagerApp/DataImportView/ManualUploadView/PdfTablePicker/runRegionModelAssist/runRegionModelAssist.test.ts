@@ -174,6 +174,12 @@ describe("runRegionModelAssist", () => {
 
     await _run();
 
+    expect(PendingAcks.consumeAckForText).toHaveBeenCalledWith({
+      workspaceId: WORKSPACE_ID,
+      userId: "user-1",
+      text: IN_REGION_SENTENCE,
+      ackToken: "ack-1",
+    });
     const request = vi.mocked(APIClient.post).mock.calls[0]![0];
     expect(request.route).toBe("chat/:workspaceId/extract-measurements");
     expect(request.body).toEqual({

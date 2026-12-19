@@ -99,6 +99,76 @@ arrives as their next message (the existing clarification cards and consent
 flow are reused as they are). In the eval, the simulated user answers
 inside the tool call. Both cost the same number of model calls.
 
+**Stopping a run.** `ChatSessionRuntimeProvider` mounts an isolated
+`useLocalRuntime` instance keyed by workspace, user, and session (via
+`buildChatSessionRuntimeKey`). Switching sessions or accounts unmounts the
+outgoing scope, persists its thread (with any pending hosted consent decision),
+pending cards, and context tray under its own owner, bumps its generation, and
+cancels its run without resetting its repository or sharing its abort
+controller, so the outgoing `adapter.run` settles and emits `runEnd` cleanly
+while the incoming session loads into its own runtime. A case-design kickoff
+starts after mount effects settle, including when a new session has only a
+hidden view event. Within a session, page changes update the view transcript
+when the active run finishes. Regeneration and clarification submissions wait
+for an idle thread, and a clarification that is no longer active cannot
+append an answer after its session unmounts. A newer message or a chat session
+switch aborts the turn's signal. The adapter stops waiting for gadget loading, consent preflight,
+dataset metadata, page context, and legacy chat POSTs, and the hosted proxy
+checks abort while acquiring the auth session before calling `streamProxy`.
+Reads and audit writes already started can finish independently. An abandoned
+or superseded agent turn suppresses its fulfilled text, fallback copy, cards,
+and results (removing unsurfaced results from `resultsByTurn`), and does not
+enter failure recovery; stopping during an offline fallback offer dismisses it
+without starting an answer. Late legacy responses drop side effects (including
+applied SQL, dashboard blocks, clarifications, title mask, and `lastTurnRef`)
+on aborted same-generation turns.
+Consent signing keys and acknowledgements are scoped by workspace and user.
+Acknowledgements are bound at prepare
+time to the turn's own token or the newest entry already queued (so concurrent
+same-text turns do not claim a later approval), deduplicated to the newest
+filtered occurrence per text, and claimed only when the request is dispatched.
+Each hosted consent outcome is stored on the turn's paired assistant message
+(`HostedUserMessage` in `metadata.custom`): denied, cancelled-before-authorization,
+and unmarked consent-required user messages (with their paired assistant
+replies) are excluded from hosted payloads, recaps, and hosted title excerpts,
+and accepted "Use suggestion" rewrites substitute their approved text (restoring
+mention tokens on the agent path). While a consent-required turn is in flight,
+its pending decision (initially `excluded`, updated synchronously to `approved`
+when the modal settles before async minting or audit completes) is kept on a
+stable runtime ref keyed to workspace, user, session, generation, and message
+IDs (never storing ack tokens), and overlaid on serialization (session/identity
+switch, unmount while active, and run end), superseding turns, and
+same-generation adapter completion. Each conversation ask has its own cancellation
+controller, so supersession also reaches offline preparation and Pi.
+The built-in tools pass Pi's cancellation signal through `createStoppableHost`.
+Chat queries, value lookups, and dashboard chart checks pass the signal into
+the workspace query session. DuckDB executes signalled row queries through
+its cancellable pending-query API. Dataset acquisition and loading can still
+hold the query session's dataset lease until safe cleanup finishes. A query
+already applied to the Data Explorer keeps running on screen after the agent
+stops waiting. Tool consent prompts
+close and record cancellation. Pending clarification and dashboard placement
+calls stop waiting and suppress late cards or editor changes. A clarification
+audit write that already started can finish. Pi ends the turn at the next tool
+boundary. In offline mode, question preparation may finish after a stop, and
+the signal is checked again before Pi starts the answer. For both hosted and
+offline conversations, a follow-up includes any earlier authorized user messages
+that did not reach Pi before submission, or the filtered thread when Pi has not
+received the conversation's first ask. A local model call or plugin handler
+already running can still finish.
+
+**One conversation per chat.** Both hosted and offline runners isolate
+conversations per adapter instance (`WeakMap` scope) and key entries by
+workspace, user, session, and chat generation (using JSON-encoded keys), while
+dataset sessionStorage cache entries also isolate by user when signed in. A turn
+stops and waits for any active ask, then reads the chat's conversation from the
+map again; aborted or stale turns return without stopping or evicting the active
+conversation. Conversation selection, rewind replacement, and starting the ask
+run synchronously when the entry is idle. This keeps two first turns on the same
+agent and lets a rewind replace the conversation without overlapping a prior
+ask. Stopped turns are recorded without a kept reply if their text reached Pi,
+and leave dashboard updates eligible for the next answer.
+
 ## 4. Privacy boundary
 
 Every tool result is classified by what it exposes, and one rule decides

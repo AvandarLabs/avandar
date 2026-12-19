@@ -43,6 +43,12 @@ export type DataAgentTurnOptions = {
   currentUser: User.T | undefined;
   /** Identifies the conversation; a new chat gets a new agent. */
   chatGeneration: number;
+  /**
+   * Per-adapter identity isolating in-memory conversations across remounted or
+   * side-by-side runtimes. Omitted by direct helper callers, which share the
+   * runner's default map keyed by workspace, user, session, and generation.
+   */
+  conversationScope?: object;
   /** Receives the completed hosted turn's page-value mask for its title. */
   titleMaskRef?: MutableRefObject<((text: string) => string) | undefined>;
   parseSqlRef: MutableRefObject<
@@ -109,6 +115,11 @@ export type DataAgentTurnOptions = {
    * reply will be thrown away. Then nothing about the reply is recorded.
    */
   isStale?: () => boolean;
+  /**
+   * Aborts when the chat runtime stops this run: a newer message was sent or
+   * the run was cancelled. Stops the agent, its query, and a consent prompt.
+   */
+  abortSignal?: AbortSignal;
 };
 
 /**
@@ -143,8 +154,8 @@ export type AgentConversationState = {
 };
 
 /**
- * The user messages of the thread one ask was given, and how the ask ended.
- * `askConversationDataAgent` writes it once an ask settles, through
+ * The user messages whose ask reached the agent, and how that ask ended.
+ * `askConversationDataAgent` writes it once a submitted ask settles, through
  * `createAgentAskRecord`, and `getAgentTurnKind` reads it to classify the
  * next turn. Assistant messages are left out: a run a newer message stopped
  * can fill in its reply after the newer turn was sent without it.
@@ -154,7 +165,7 @@ export type AgentAskRecord = {
   threadKey: string;
   /** How many user messages that thread held. */
   messageCount: number;
-  /** The ask resolved and its turn was not stale. */
+  /** The ask completed while its turn was still current and running. */
   isKept: boolean;
 };
 
@@ -180,17 +191,28 @@ export type DataAgentConversation = AgentConversationState & {
   lastAttachedBlock?: string;
   /** The agent's run in progress, if any. A conversation runs one at once. */
   activeAsk?: Promise<unknown>;
+  /** Cancels the active ask, including preparation before Pi starts. */
+  activeAskController?: AbortController;
   /**
-   * The last turn whose run a newer message stopped. Written by
-   * `askConversationDataAgent` when it stops a run, and read once that run
-   * settles, so the stopped turn logs no `chat.sql_generated` even when a
-   * tool still running shows a query after the stop.
+   * The last turn whose run was stopped, by a newer message or by the turn's
+   * own `abortSignal`. Written when the run is stopped, and read once it
+   * settles, so the stopped turn neither records a kept reply nor reports
+   * its dashboard updates or SQL analytics.
    */
   stoppedTurn?: DataAgentTurnOptions;
   /**
-   * The last ask that settled, to tell a Try again from a follow-up. Unset
-   * until one does. In memory only, so a reload or a session switch forgets
-   * it.
+   * The last ask whose message reached the agent, used to classify retries
+   * and include any unsent messages in a follow-up. In memory only, so a
+   * reload or session switch forgets it.
    */
   lastAsk?: AgentAskRecord;
+};
+
+/** Options for `recordConversationAsk`. */
+export type RecordConversationAskOptions<Reply> = {
+  conversation: DataAgentConversation;
+  turn: Readonly<DataAgentTurnOptions>;
+  ask: () => Promise<Reply>;
+  onKept: () => void;
+  onDiscarded?: () => void;
 };
