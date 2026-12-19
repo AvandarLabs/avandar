@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AvaMapConfig } from "$/models/AvaMap/AvaMapConfig/AvaMapConfig";
 import { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { render, screen, waitFor } from "@/test-utils";
 import { PublishMapLayersPreview } from "@/views/DashboardApp/DashboardShareModal/PublishMapLayersPreview/PublishMapLayersPreview";
 import type { AvaMap } from "$/models/AvaMap/AvaMap";
@@ -22,12 +23,12 @@ vi.mock(
 const MAP_ID = "00000000-0000-4000-8000-0000000000f5" as AvaMap.Id;
 
 function _makeDashboard(content: unknown[]): Dashboard.T {
-  return {
+  return createPartialDoubleForTest<Dashboard.T>({
     id: "00000000-0000-4000-8000-000000000001",
     workspaceId: "00000000-0000-4000-8000-000000000002",
     updatedAt: "2026-11-09T00:00:00Z",
     config: { root: { props: { title: "Coverage" } }, content },
-  } as unknown as Dashboard.T;
+  });
 }
 
 function _makeSnapshot(): MapSnapshot {

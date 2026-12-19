@@ -143,8 +143,11 @@
       "files": ["**/*.{ts,tsx}"],
       "rules": {
         "avandar/export-key-jsdoc": "error",
-        "avandar/name-large-inline-object-type": "error",
-        "avandar/no-double-assertion": "off",
+        "avandar/name-large-inline-object-type": [
+          "error",
+          { "moduleDetection": "force" }
+        ],
+        "avandar/no-double-assertion": "error",
         "avandar/prefer-string-union": "error",
         "avandar/test-dom-environment-directive": "error"
       }

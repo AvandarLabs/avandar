@@ -4,6 +4,7 @@
  */
 import { fetchWorkspaceSchema } from "@sbfn/chat/PostChatMessages/schema/fetchWorkspaceSchema.ts";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest.ts";
 import type { AvaSupabaseClient } from "@sbfn/_shared/supabase.ts";
 
 const { loadColumnCodesMock } = vi.hoisted(() => {
@@ -50,7 +51,7 @@ function createFakeClient(rowsByTable: Record<string, unknown[]>): {
   return {
     queriedTables,
     selectedColumnsByTable,
-    supabaseClient: {
+    supabaseClient: createPartialDoubleForTest<AvaSupabaseClient>({
       from(table: string) {
         queriedTables.push(table);
         let selectedColumns: string | undefined;
@@ -76,7 +77,7 @@ function createFakeClient(rowsByTable: Record<string, unknown[]>): {
         };
         return chain;
       },
-    } as unknown as AvaSupabaseClient,
+    }),
   };
 }
 

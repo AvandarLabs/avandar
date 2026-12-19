@@ -47,7 +47,7 @@ function _turn(overrides: Partial<DataAgentTurnOptions>): DataAgentTurnOptions {
       },
     },
     ...overrides,
-  } as unknown as DataAgentTurnOptions;
+  } as DataAgentTurnOptions;
 }
 
 describe("addAgentDashboardBlock", () => {

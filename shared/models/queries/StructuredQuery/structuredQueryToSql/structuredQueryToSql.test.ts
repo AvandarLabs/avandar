@@ -18,7 +18,7 @@ function _makeDataset(): DatasetModel["Read"] {
   return Model.make("Dataset", {
     id: "users_table",
     name: "users",
-  }) as unknown as DatasetModel["Read"];
+  }) as DatasetModel["Read"];
 }
 
 function _makeColumn({
@@ -38,7 +38,7 @@ function _makeColumn({
       columnIdx: 0,
     }),
     aggregation: undefined,
-  }) as unknown as QueryColumnRead;
+  }) as QueryColumnRead;
 }
 
 function _makeQuery(

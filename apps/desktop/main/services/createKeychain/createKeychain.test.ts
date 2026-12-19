@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { createKeychain, KEYCHAIN_NOT_FOUND_EXIT } from "./createKeychain";
 import type { KeychainSpawner } from "./createKeychain";
 
@@ -31,28 +32,30 @@ function makeFakeSpawn(result: {
   calls: SpawnCall[];
 } {
   const calls: SpawnCall[] = [];
-  const spawn = ((argv: readonly string[], _options: unknown) => {
-    const call: SpawnCall = { argv, stdinWrites: [], stdinEnded: false };
-    calls.push(call);
+  const spawn = createPartialDoubleForTest<KeychainSpawner>(
+    (argv: readonly string[], _options: unknown) => {
+      const call: SpawnCall = { argv, stdinWrites: [], stdinEnded: false };
+      calls.push(call);
 
-    const stdin = {
-      write(chunk: string): void {
-        call.stdinWrites.push(chunk);
-      },
-      end(): Promise<void> {
-        call.stdinEnded = true;
-        return Promise.resolve();
-      },
-    };
-    const stdoutStream = new Response(result.stdout).body;
-    const stderrStream = new Response(result.stderr).body;
-    return {
-      stdin,
-      stdout: stdoutStream,
-      stderr: stderrStream,
-      exited: Promise.resolve(result.exitCode),
-    };
-  }) as unknown as KeychainSpawner;
+      const stdin = {
+        write(chunk: string): void {
+          call.stdinWrites.push(chunk);
+        },
+        end(): Promise<void> {
+          call.stdinEnded = true;
+          return Promise.resolve();
+        },
+      };
+      const stdoutStream = new Response(result.stdout).body;
+      const stderrStream = new Response(result.stderr).body;
+      return {
+        stdin,
+        stdout: stdoutStream,
+        stderr: stderrStream,
+        exited: Promise.resolve(result.exitCode),
+      };
+    },
+  );
 
   return { spawn, calls };
 }

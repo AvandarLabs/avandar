@@ -11,7 +11,7 @@ function makeDashboard({
   ownerId: string;
   updatedAt: string;
 }): Dashboard.T {
-  return { id, ownerId, updatedAt } as unknown as Dashboard.T;
+  return { id, ownerId, updatedAt } as Dashboard.T;
 }
 
 describe("sortDashboardsForList", () => {

@@ -148,6 +148,9 @@ describe("makeAvaVizConfigFromUiVizConfig", () => {
   it.each([undefined, null])(
     "leaves a plugin config whose column settings are %s as it is",
     (columnSettings) => {
+      /* oxlint-disable-next-line avandar/no-double-assertion --
+         columnSettings is deliberately null or undefined, which the plugin
+         config type does not allow, so TS cannot prove this config is valid. */
       const config = {
         ...CONFIGS[9]!,
         columnSettings,

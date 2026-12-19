@@ -28,7 +28,7 @@ export function makeAgentTurn(
     chatPanelDispatch: { setPendingClarification: vi.fn() },
     pageContext: app ? { app } : undefined,
     ...overrides,
-  } as unknown as DataAgentTurnOptions;
+  } as DataAgentTurnOptions;
 }
 
 /** Builds a fresh `AgentConversationState` fixture for `turn`. */

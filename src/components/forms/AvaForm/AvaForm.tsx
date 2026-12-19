@@ -121,8 +121,9 @@ function useAvaFormInstance<
     };
   }, [form, formNodeRef]);
 
-  // TypeScript cannot tell that a field key is one of the paths of a generic
-  // `FormValues`. `AvaFormTypeTests` proves it for real ones.
+  /* oxlint-disable-next-line avandar/no-double-assertion --
+     TypeScript cannot tell that a field key is one of the paths of a generic
+     FormValues. AvaFormTypeTests proves it for real ones. */
   const fieldsForm = form as unknown as AvaFieldsForm<
     StringKeyOf<FieldSchemaRecord>
   >;

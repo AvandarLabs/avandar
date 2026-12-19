@@ -260,7 +260,7 @@ function _withSupabaseMembers({
   return {
     ...client,
     ...withSupabaseClient(dbClient)().members,
-  } as unknown as TUserClient;
+  } as TUserClient;
 }
 
 function _createUserClient(options?: {

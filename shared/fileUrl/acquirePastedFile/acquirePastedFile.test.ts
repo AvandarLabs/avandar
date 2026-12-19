@@ -26,7 +26,7 @@ function _fetchFrom(routes: Record<string, Response>): typeof fetch {
       throw new Error(`No fixture for ${url}`);
     }
     return response;
-  }) as unknown as typeof fetch;
+  }) as typeof fetch;
 }
 
 const allowPublicHost = vi.fn(async () => {});
@@ -62,7 +62,7 @@ describe("acquirePastedFile", () => {
 
     const acquired = await acquirePastedFile({
       url: "https://files.example.com/vaccines.csv",
-      fetch: fetchImpl as unknown as typeof fetch,
+      fetch: fetchImpl as typeof fetch,
       assertPublicHost: async () => {
         throw new PrivateFileHostError("files.example.com");
       },
@@ -308,7 +308,7 @@ describe("acquirePastedFile", () => {
 
     const acquired = await acquirePastedFile({
       url: "https://docs.google.com/spreadsheets/d/1AbC/edit",
-      fetch: fetchImpl as unknown as typeof fetch,
+      fetch: fetchImpl as typeof fetch,
       assertPublicHost: allowPublicHost,
     });
 

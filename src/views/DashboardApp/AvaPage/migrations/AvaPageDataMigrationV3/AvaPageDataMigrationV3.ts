@@ -281,7 +281,7 @@ export const AvaPageDataMigrationV3 = {
       V2_AvaPageRootProps,
       V3_PBlockPropsRegistry,
       V3_AvaPageRootProps
-    >(prevData as unknown as V3_AvaPageData, {
+    >(prevData as V3_AvaPageData, {
       root: (props) => {
         return {
           ...props,
@@ -305,7 +305,7 @@ export const AvaPageDataMigrationV3 = {
           vizType: props.vizType,
           vizConfig: _upgradeVizConfig(props.vizConfig as V2_VizConfig),
         };
-      }) as unknown as (
+      }) as (
         props: V3_PBlockPropsRegistry["DataViz"],
       ) => V3_PBlockPropsRegistry["DataViz"],
     });
@@ -338,9 +338,9 @@ export const AvaPageDataMigrationV3 = {
           vizType: props.vizType,
           vizConfig: _downgradeVizConfig(props.vizConfig),
         };
-      }) as unknown as (
+      }) as (
         props: V3_PBlockPropsRegistry["DataViz"],
       ) => V3_PBlockPropsRegistry["DataViz"],
-    }) as unknown as V2_AvaPageData;
+    }) as V2_AvaPageData;
   },
 } satisfies AvaPageDataMigration<V2_AvaPageData, V3_AvaPageData>;

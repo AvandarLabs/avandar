@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { PlacesNotEditableError } from "@/clients/places/PlacesNotEditableError";
 import { AvaQueryClient } from "@/config/AvaQueryClient";
 import { renderHook, TestProviders } from "@/test-utils";
@@ -73,7 +74,7 @@ const PLACE_INPUT: PlaceInput = {
 };
 
 function _createApp(): GisAppState {
-  return {
+  return createPartialDoubleForTest<GisAppState>({
     avaMap: { workspaceId: WORKSPACE_ID },
     placeToolState: {
       draft: { datasetId: DATASET_ID, placeId: undefined },
@@ -85,7 +86,7 @@ function _createApp(): GisAppState {
     setSelectedLayerId: vi.fn(),
     openLayerSettings: vi.fn(),
     closeInspector: vi.fn(),
-  } as unknown as GisAppState;
+  });
 }
 
 /**

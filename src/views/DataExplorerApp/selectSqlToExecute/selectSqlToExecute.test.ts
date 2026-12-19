@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { StructuredQuery } from "$/models/queries/StructuredQuery/StructuredQuery";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { selectSqlToExecute } from "@/views/DataExplorerApp/selectSqlToExecute/selectSqlToExecute";
 import type { DatasetId } from "$/models/datasets/Dataset/Dataset.types";
 import type { PartialStructuredQuery } from "$/models/queries/StructuredQuery/StructuredQuery.types";
@@ -7,7 +8,7 @@ import type { PartialStructuredQuery } from "$/models/queries/StructuredQuery/St
 const datasetId = "dataset_large" as DatasetId;
 
 function _datasetQuery(): PartialStructuredQuery {
-  return {
+  return createPartialDoubleForTest<PartialStructuredQuery>({
     ...StructuredQuery.makeEmpty(),
     dataSource: {
       __type: "Dataset",
@@ -28,7 +29,7 @@ function _datasetQuery(): PartialStructuredQuery {
         aggregation: "none",
       },
     ],
-  } as unknown as PartialStructuredQuery;
+  });
 }
 
 describe("selectSqlToExecute", () => {

@@ -57,7 +57,7 @@ function _extractDataVizSqlQueries(dashboardConfig: unknown): string[] {
     if (!isPlainObject(node)) {
       return;
     }
-    const dataViz = node as unknown as DataVizLike;
+    const dataViz = node as DataVizLike;
     if (dataViz.type !== "DataViz" || !isPlainObject(dataViz.props)) {
       return;
     }
@@ -75,7 +75,7 @@ function _extractFilterColumns(dashboardConfig: unknown): string[] {
     if (!isPlainObject(node)) {
       return;
     }
-    const filterBlock = node as unknown as DataVizLike;
+    const filterBlock = node as DataVizLike;
     if (filterBlock.type !== "Filter" || !isPlainObject(filterBlock.props)) {
       return;
     }

@@ -13,6 +13,11 @@ type Props = Pick<ReturnType<typeof useImportReview>, "copy" | "form"> & {
   frame: number;
 };
 const _noop = () => {};
+/* oxlint-disable-next-line avandar/no-double-assertion --
+   This static frame reads only isFormErrorSummaryVisible and
+   formErrorSummaryItems, through DatasetImportActions. The form, the input
+   refs and the submit handler are live hook values that this frame does not
+   create, and DatasetImportValidation requires all of them. */
 const validation = {
   isFormErrorSummaryVisible: false,
   formErrorSummaryItems: [],

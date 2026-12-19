@@ -66,7 +66,7 @@ const DICTIONARY = {
   ownerId: OWNER_ID,
   version: 1,
   updatedAt: "2026-01-02T00:00:00Z",
-} as unknown as DataDictionary.T;
+} as DataDictionary.T;
 
 function _renderHeader(): void {
   render(

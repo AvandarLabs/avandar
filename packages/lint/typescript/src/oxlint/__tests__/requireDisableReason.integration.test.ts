@@ -7,6 +7,8 @@ const LinterInstance: Linter = new Linter();
 const config: Linter.Config[] = [
   {
     linterOptions: { reportUnusedDisableDirectives: "off" },
+    /* oxlint-disable-next-line avandar/no-double-assertion --
+       The @oxlint/plugins Plugin type does not overlap ESLint's Plugin type */
     plugins: { avandar: plugin as unknown as ESLint.Plugin },
     rules: { "avandar/require-disable-reason": "error" as const },
   },

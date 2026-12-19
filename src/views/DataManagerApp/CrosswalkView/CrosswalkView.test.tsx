@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { render, screen } from "@/test-utils";
 import { CROSSWALK_ID } from "@/views/DataManagerApp/CrosswalkView/__tests__/crosswalk.fixtures";
 import { CrosswalkView } from "@/views/DataManagerApp/CrosswalkView/CrosswalkView";
@@ -75,7 +76,7 @@ vi.mock(
   },
 );
 
-const CONTENTS = {
+const CONTENTS = createPartialDoubleForTest<CrosswalkDraft.Contents>({
   crosswalk: {
     id: CROSSWALK_ID,
     name: "Measles line lists",
@@ -88,7 +89,7 @@ const CONTENTS = {
   layouts: [],
   datasets: [],
   mappings: [],
-} as unknown as CrosswalkDraft.Contents;
+});
 
 describe("CrosswalkView", () => {
   beforeEach(() => {

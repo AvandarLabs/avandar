@@ -12,22 +12,6 @@ vi.mock("node:fs/promises", () => {
   };
 });
 
-type MockReadFile = typeof readFile & {
-  mockResolvedValue: (value: string) => void;
-};
-
-type MockWriteFile = typeof writeFile & {
-  mockResolvedValue: (value: void) => void;
-};
-
-type MockRename = typeof rename & {
-  mockResolvedValue: (value: void) => void;
-};
-
-type MockMkdir = typeof mkdir & {
-  mockResolvedValue: (value: void) => void;
-};
-
 type FetchCall = readonly [
   input: string,
   init?:
@@ -79,18 +63,13 @@ const TARGET_B: NgrokDevUrlTarget = {
 };
 
 function _getWrittenTargets(): NgrokDevUrlTarget[] {
-  const [, writtenContents] = (
-    writeFile as unknown as {
-      mock: { calls: Array<readonly unknown[]> };
-    }
-  ).mock.calls[0]!;
+  const [, writtenContents] = vi.mocked(writeFile).mock.calls[0]!;
   const parsed: unknown = JSON.parse(String(writtenContents));
   return (parsed as { targets: NgrokDevUrlTarget[] }).targets;
 }
 
 function _mockNgrokTargetsJSON(targets: readonly NgrokDevUrlTarget[]): void {
-  const mockedReadFile = readFile as unknown as MockReadFile;
-  mockedReadFile.mockResolvedValue(
+  vi.mocked(readFile).mockResolvedValue(
     JSON.stringify({
       targets,
     }),
@@ -111,7 +90,7 @@ function _mockFetchSequence(
     }
 
     return await impl(input, init);
-  }) as unknown as FetchMock;
+  });
 
   vi.stubGlobal("fetch", fetchMock);
   return fetchMock;
@@ -123,13 +102,9 @@ describe("registerForwardingRoutes", () => {
   beforeEach(async () => {
     vi.clearAllMocks();
 
-    const mockedWriteFile = writeFile as unknown as MockWriteFile;
-    const mockedRename = rename as unknown as MockRename;
-    const mockedMkdir = mkdir as unknown as MockMkdir;
-
-    mockedWriteFile.mockResolvedValue(undefined);
-    mockedRename.mockResolvedValue(undefined);
-    mockedMkdir.mockResolvedValue(undefined);
+    vi.mocked(writeFile).mockResolvedValue(undefined);
+    vi.mocked(rename).mockResolvedValue(undefined);
+    vi.mocked(mkdir).mockResolvedValue(undefined);
   });
 
   afterEach(async () => {
@@ -167,8 +142,8 @@ describe("registerForwardingRoutes", () => {
         "x-custom": "abc",
         host: "should-not-forward.example",
         connection: "close",
-        "x-multi": ["a", "b"] as unknown as string,
-      } as unknown as Record<string, string>,
+        "x-multi": ["a", "b"],
+      },
       payload: Buffer.from("hello-world"),
     });
 

@@ -62,7 +62,7 @@ function _makeManifest(options: ManifestOptions): PluginManifest {
         return { name: `tool_${index}` };
       }),
     },
-  } as unknown as PluginManifest;
+  } as PluginManifest;
 }
 
 const EPIDEMIOLOGY_MANIFEST = _makeManifest({

@@ -55,7 +55,9 @@ describe("isReadOnlyDiscoveryQuery", () => {
   });
 
   test("rejects non-string input", () => {
-    expect(isReadOnlyDiscoveryQuery(123 as unknown as string)).toBe(false);
-    expect(isReadOnlyDiscoveryQuery(null as unknown as string)).toBe(false);
+    const numberInput: unknown = 123;
+    const nullInput: unknown = null;
+    expect(isReadOnlyDiscoveryQuery(numberInput as string)).toBe(false);
+    expect(isReadOnlyDiscoveryQuery(nullInput as string)).toBe(false);
   });
 });

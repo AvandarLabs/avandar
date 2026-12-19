@@ -266,7 +266,7 @@ describe("createChatModelAdapter agent fallbacks, resets, and analytics", () => 
     const result = await askSimple(
       createTestAdapter("dashboards", {
         chatGenerationRef,
-      } as unknown as Partial<CreateChatModelAdapterOptions>),
+      } as Partial<CreateChatModelAdapterOptions>),
     );
 
     expect(result).toEqual({ content: [] });
@@ -282,7 +282,7 @@ describe("createChatModelAdapter agent fallbacks, resets, and analytics", () => 
     const result = await askSimple(
       createTestAdapter("data-explorer", {
         chatGenerationRef,
-      } as unknown as Partial<CreateChatModelAdapterOptions>),
+      } as Partial<CreateChatModelAdapterOptions>),
     );
 
     expect(result).toEqual({ content: [] });
@@ -317,7 +317,7 @@ describe("createChatModelAdapter agent fallbacks, resets, and analytics", () => 
     await askSimple(
       createTestAdapter("dashboards", {
         dashboardEditorStateRef,
-      } as unknown as Partial<CreateChatModelAdapterOptions>),
+      } as Partial<CreateChatModelAdapterOptions>),
     );
     const laterState = {
       activeDashboardId: "d-open",

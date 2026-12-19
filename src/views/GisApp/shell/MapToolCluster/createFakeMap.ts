@@ -77,6 +77,10 @@ function _createFakeMapInstance({
   };
   handlers: Record<string, MapPointerHandler | undefined>;
 }): MapLibreMap {
+  /* oxlint-disable-next-line avandar/no-double-assertion --
+     The stub implements a subset of MapLibre's Map with simplified handler
+     signatures, and MapLibre's overloaded on() and handler classes cannot be
+     proven compatible with it. */
   return {
     on: (eventName: string, handler: MapPointerHandler) => {
       handlers[eventName] = handler;

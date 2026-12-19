@@ -1,8 +1,12 @@
 import { propEq } from "@avandar/utils";
 import { ConnectorError } from "@sbfn/connectors/Connector.ts";
-import { makeFakeSql } from "@sbfn/connectors/postgres/createPostgresConnector/__tests__/createPostgresConnector.fixtures.ts";
+import {
+  makeAdminOnlyConnectorContext,
+  makeFakeSql,
+} from "@sbfn/connectors/postgres/createPostgresConnector/__tests__/createPostgresConnector.fixtures.ts";
 import { createPostgresConnector } from "@sbfn/connectors/postgres/createPostgresConnector/createPostgresConnector.ts";
 import { describe, expect, it, vi } from "vitest";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest.ts";
 import type { ConnectorContext } from "@sbfn/connectors/Connector.ts";
 import type { PostgresConnectionConfig } from "@sbfn/connectors/postgres/PostgresConnectionConfig.ts";
 
@@ -28,33 +32,37 @@ function _makeFakeSupabaseAdminClient() {
       }
       return { data: null, error: null };
     }),
-    from: vi.fn((table: string) => {
-      const builder = {
-        select: vi.fn(() => {
-          return builder;
-        }),
-        eq: vi.fn(() => {
-          return builder;
-        }),
-        maybeSingle: vi.fn(async () => {
-          return { data: null, error: null };
-        }),
-        single: vi.fn(async () => {
-          return {
-            data: { id: "22222222-2222-2222-2222-222222222222" },
-            error: null,
-          };
-        }),
-        insert: vi.fn((row: Record<string, unknown>) => {
-          insertedRows[table] = [...(insertedRows[table] ?? []), row];
-          return builder;
-        }),
-        update: vi.fn(() => {
-          return builder;
-        }),
-      };
-      return builder;
-    }) as unknown as ConnectorContext["supabaseAdminClient"]["from"],
+    from: createPartialDoubleForTest<
+      ConnectorContext["supabaseAdminClient"]["from"]
+    >(
+      vi.fn((table: string) => {
+        const builder = {
+          select: vi.fn(() => {
+            return builder;
+          }),
+          eq: vi.fn(() => {
+            return builder;
+          }),
+          maybeSingle: vi.fn(async () => {
+            return { data: null, error: null };
+          }),
+          single: vi.fn(async () => {
+            return {
+              data: { id: "22222222-2222-2222-2222-222222222222" },
+              error: null,
+            };
+          }),
+          insert: vi.fn((row: Record<string, unknown>) => {
+            insertedRows[table] = [...(insertedRows[table] ?? []), row];
+            return builder;
+          }),
+          update: vi.fn(() => {
+            return builder;
+          }),
+        };
+        return builder;
+      }),
+    ),
   };
 
   return { client, insertedRows, rpcCalls };
@@ -79,15 +87,7 @@ describe("createPostgresConnector - field parameterization", () => {
     const connector = createPostgresConnector({ connectToPostgres });
     const { client, insertedRows, rpcCalls } = _makeFakeSupabaseAdminClient();
 
-    const context: ConnectorContext = {
-      workspaceId: "33333333-3333-3333-3333-333333333333",
-      // Not exercised by this connector method - only the admin client
-      // matters here.
-      supabaseClient:
-        undefined as unknown as ConnectorContext["supabaseClient"],
-      supabaseAdminClient:
-        client as unknown as ConnectorContext["supabaseAdminClient"],
-    };
+    const context = makeAdminOnlyConnectorContext(client);
 
     // `host` is deliberately a plain public IP here, not the injection
     // payload: it is the one field the SSRF guard resolves via real DNS
@@ -152,13 +152,7 @@ describe("createPostgresConnector - field parameterization", () => {
     const connector = createPostgresConnector({ connectToPostgres });
     const { client } = _makeFakeSupabaseAdminClient();
 
-    const context: ConnectorContext = {
-      workspaceId: "33333333-3333-3333-3333-333333333333",
-      supabaseClient:
-        undefined as unknown as ConnectorContext["supabaseClient"],
-      supabaseAdminClient:
-        client as unknown as ConnectorContext["supabaseAdminClient"],
-    };
+    const context = makeAdminOnlyConnectorContext(client);
 
     await connector.testAndSaveConnection(context, {
       workspaceId: context.workspaceId,
@@ -179,13 +173,7 @@ describe("createPostgresConnector - field parameterization", () => {
     const connector = createPostgresConnector({ connectToPostgres });
     const { client } = _makeFakeSupabaseAdminClient();
 
-    const context: ConnectorContext = {
-      workspaceId: "33333333-3333-3333-3333-333333333333",
-      supabaseClient:
-        undefined as unknown as ConnectorContext["supabaseClient"],
-      supabaseAdminClient:
-        client as unknown as ConnectorContext["supabaseAdminClient"],
-    };
+    const context = makeAdminOnlyConnectorContext(client);
 
     await expect(
       connector.testAndSaveConnection(context, {
@@ -207,13 +195,7 @@ describe("createPostgresConnector - field parameterization", () => {
     const connector = createPostgresConnector({ connectToPostgres: vi.fn() });
     const { client } = _makeFakeSupabaseAdminClient();
 
-    const context: ConnectorContext = {
-      workspaceId: "33333333-3333-3333-3333-333333333333",
-      supabaseClient:
-        undefined as unknown as ConnectorContext["supabaseClient"],
-      supabaseAdminClient:
-        client as unknown as ConnectorContext["supabaseAdminClient"],
-    };
+    const context = makeAdminOnlyConnectorContext(client);
 
     try {
       await connector.testAndSaveConnection(context, {

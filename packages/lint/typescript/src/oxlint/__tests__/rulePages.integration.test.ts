@@ -2,7 +2,6 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { expect, it } from "vitest";
 import plugin from "../index";
-import type { ESLint } from "eslint";
 
 /*
  * Every rule page a diagnostic, a rule's metadata or another rule page points
@@ -32,7 +31,7 @@ type PageLink = Readonly<{ source: string; path: string; anchor?: string }>;
 function _listRuleMetas(): ReadonlyArray<
   Readonly<{ rule: string }> & RuleMeta
 > {
-  const rules = (plugin as unknown as ESLint.Plugin).rules ?? {};
+  const rules = plugin.rules ?? {};
   return Object.entries(rules).map(([rule, definition]) => {
     return { rule, ...((definition as { meta?: RuleMeta }).meta ?? {}) };
   });

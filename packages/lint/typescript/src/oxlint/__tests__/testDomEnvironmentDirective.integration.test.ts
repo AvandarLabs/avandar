@@ -9,6 +9,10 @@ const LinterInstance: Linter = new Linter();
 const config: Linter.Config[] = [
   {
     files: ["**/*.ts", "**/*.tsx"],
+    /* oxlint-disable-next-line avandar/no-double-assertion --
+       The plugin is typed with @oxlint/plugins, whose rule metadata is not the
+       ESLint RuleDefinition that Linter expects, so TypeScript cannot relate
+       the two plugin types. */
     plugins: { avandar: plugin as unknown as ESLint.Plugin },
     rules: { "avandar/test-dom-environment-directive": "error" as const },
   },

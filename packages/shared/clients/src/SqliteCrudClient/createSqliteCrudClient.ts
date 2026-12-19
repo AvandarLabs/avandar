@@ -324,6 +324,9 @@ export function createSqliteCrudClient<
     crudFunctions: _buildSqliteCrudFunctions<M>(ctx),
   });
 
+  /* oxlint-disable-next-line avandar/no-double-assertion --
+     The mixin's Module type does not declare the parsers and CRUD members that
+     SupabaseCrudClient adds at runtime, so TypeScript cannot relate the two. */
   return modelClient.mixin(
     withSupabaseClient(dbClient),
   ) as unknown as SupabaseCrudClient<

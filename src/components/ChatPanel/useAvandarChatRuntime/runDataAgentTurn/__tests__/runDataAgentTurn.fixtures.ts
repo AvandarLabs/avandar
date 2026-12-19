@@ -2,6 +2,7 @@ import { Model } from "@avandar/models";
 import { vi } from "vitest";
 import { PLUGIN_AI_TOOLS } from "$/agent/dataAgent/pluginAiTools.gen";
 import { ChatMentionToken } from "$/agent/mentions/ChatMentionToken";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import type { AgentGadgetContext } from "$/agent/mentions/AgentGadgetContext";
 import type { AgentPageContext } from "$/agent/pageContext/AgentPageContext";
 import type { Gadget } from "$/models/gadgets/Gadget/Gadget";
@@ -84,10 +85,10 @@ export const DASHBOARD_CONTEXT: AgentGadgetContext = {
 /** A result with only an `x` column, for a plugin tool to run against. */
 export const PLUGIN_TOOL_CONTEXT = {
   slotId: "agent.tool",
-  queryHandle: "query-handle-1",
+  queryHandle: "query-handle-1" as AgentToolContext["queryHandle"],
   columns: [{ name: "x", dataType: "double" }],
   rowCount: 0,
-} as unknown as AgentToolContext;
+} satisfies AgentToolContext;
 
 /** Fit regression declaration available to run data agent turn tests. */
 export const FIT_REGRESSION_DECLARATION = PLUGIN_AI_TOOLS.find(
@@ -114,7 +115,7 @@ export function makeDataAgentTurn(
   chatGeneration = 0,
 ): DataAgentTurnOptions {
   const contents = typeof content === "string" ? [content] : content;
-  return {
+  return createPartialDoubleForTest<DataAgentTurnOptions>({
     apiMessages: contents.map((text, index) => {
       return { role: index % 2 === 0 ? "user" : "assistant", content: text };
     }),
@@ -124,7 +125,7 @@ export function makeDataAgentTurn(
     parseSqlRef: { current: vi.fn() },
     dataExplorerDispatch: {},
     chatPanelDispatch: { setPendingClarification: vi.fn() },
-  } as unknown as DataAgentTurnOptions;
+  });
 }
 
 /** Builds minimal `AgentPageInputs` for a workspace pathname. */

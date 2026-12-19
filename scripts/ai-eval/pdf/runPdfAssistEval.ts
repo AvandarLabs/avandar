@@ -114,11 +114,14 @@ function _writeRun({
  * fabrication (a number not in the text) and year-like rows are graded.
  */
 function _listHoldoutCases(): PdfAssistCase[] {
-  return (
-    holdoutRegions as unknown as Array<
-      Pick<PdfAssistCase, "file" | "page" | "bbox">
-    >
-  ).map((region, index) => {
+  /* oxlint-disable-next-line avandar/no-double-assertion --
+     Holdout regions come from a generated JSON file whose file names are
+     plain strings. TypeScript cannot prove they are keys of
+     PDF_ASSIST_FILES. */
+  const regions = holdoutRegions as unknown as Array<
+    Pick<PdfAssistCase, "file" | "page" | "bbox">
+  >;
+  return regions.map((region, index) => {
     return {
       ...region,
       id: `holdout-${index}`,

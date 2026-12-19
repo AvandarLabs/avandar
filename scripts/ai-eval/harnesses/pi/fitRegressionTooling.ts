@@ -31,6 +31,10 @@ export function getEvalPluginAiTools(): readonly PluginAiToolDeclaration[] {
 
 /** Just enough of the plugin API for `fitRegression` to read the rows. */
 function _createEvalAvandarApi(context: AgentToolContext): AvandarApi {
+  /* oxlint-disable-next-line avandar/no-double-assertion --
+     fitRegression reads only context and data.fetchRows, while AvandarApi
+     carries the full plugin API, so TypeScript cannot prove the partial
+     fits. */
   return {
     context,
     data: {

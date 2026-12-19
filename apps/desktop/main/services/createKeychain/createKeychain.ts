@@ -52,16 +52,12 @@ async function _runSecurityCommand(
     stderr: "pipe",
   });
   if (stdinPayload !== undefined && child.stdin) {
-    const writer = child.stdin as unknown as {
-      write: (chunk: string) => void;
-      end: () => Promise<void> | void;
-    };
-    writer.write(stdinPayload);
-    await writer.end();
+    child.stdin.write(stdinPayload);
+    await child.stdin.end();
   }
   const [stdout, stderr] = await Promise.all([
-    new Response(child.stdout as unknown as ReadableStream).text(),
-    new Response(child.stderr as unknown as ReadableStream).text(),
+    new Response(child.stdout).text(),
+    new Response(child.stderr).text(),
   ]);
   const exitCode = await child.exited;
   return { exitCode, stdout, stderr };

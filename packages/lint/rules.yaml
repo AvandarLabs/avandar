@@ -521,7 +521,7 @@ rules:
     phases:
       - 4
     owner: lint
-    boundary: "`avandar/no-double-assertion` on `as unknown as` and `<T><unknown>`; `as any as` is reported once by native `typescript/no-explicit-any`; off in the root config until the existing violations are cleared, so it remains fallback"
+    boundary: "`avandar/no-double-assertion` on `as unknown as` and `<T><unknown>`; `as any as` is reported once by native `typescript/no-explicit-any`"
   - id: avlint-ts-027
     slug: string-unions-instead-of-string-enums
     title: String unions instead of string enums
@@ -554,7 +554,7 @@ rules:
     phases:
       - 4
     owner: lint
-    boundary: "`avandar/name-large-inline-object-type` on object type literals with five or more property or method signatures written in code; literals inside type aliases or interfaces, nested in a reported literal, or in ambient code exempt"
+    boundary: "`avandar/name-large-inline-object-type` on object type literals with five or more property or method signatures written in code; literals inside type aliases or interfaces, nested in a reported literal, or in ambient code exempt; `--fix` extracts whole parameter and return annotations of named functions, class or object methods and constructors to `Props`, `<Class>Options`, `<Function>Options` or `<Function>Result` when every name keeps its meaning above the declaration; unnamed positions, anonymous classes, accessors, taken names, signature-only `typeof` values, `this` types, inaccessible type parameters, retargeted directives and script globals, unless the `moduleDetection` option is `force`, remain fallback"
   - id: avlint-ts-030
     slug: explicit-module-boundary-types
     title: Explicit module-boundary types

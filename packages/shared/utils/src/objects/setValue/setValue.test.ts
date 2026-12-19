@@ -128,8 +128,11 @@ describe("setValue", () => {
       expect(() => {
         setValue(
           obj,
+          /* oxlint-disable-next-line avandar/no-double-assertion --
+             "a.b" is deliberately outside ObjectPaths<{ a: string }>, which
+             only lists "a", so the test reaches the primitive error. */
           "a.b" as unknown as keyof typeof obj,
-          "x" as unknown as string,
+          "x",
         );
       }).toThrow("primitive value");
     });

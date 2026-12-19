@@ -1,6 +1,7 @@
 import { Model } from "@avandar/models";
 import { propEq } from "@avandar/utils";
 import fixtures from "./fixtures.json";
+import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
 import type { SqlDisplayCatalog } from "@/components/sql/sql-helpers/sqlDisplay.types";
 /**
@@ -88,17 +89,17 @@ export const EXPLORER_DISTRICT_COUNTS = Object.entries(
  * The single fixture dataset and its columns, in the shape the SQL editor's
  * autocomplete expects.
  */
-export const EXPLORER_SQL_CATALOG = {
+export const EXPLORER_SQL_CATALOG: SqlDisplayCatalog = {
   datasets: [
     {
-      id: EXPLORER_CASES_DATASET_ID,
+      id: EXPLORER_CASES_DATASET_ID as Dataset.Id,
       name: EXPLORER_CASES_DATASET_NAME,
       columns: EXPLORER_COLUMN_NAMES.map((name) => {
         return { name };
       }),
     },
   ],
-} as unknown as SqlDisplayCatalog;
+};
 
 /**
  * The authored SQL behind the district-count chart, matching

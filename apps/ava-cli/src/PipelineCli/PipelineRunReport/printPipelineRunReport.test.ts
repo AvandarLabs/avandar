@@ -33,8 +33,7 @@ function _report(crawls: PipelineRunReport["crawls"]): PipelineRunReport {
 }
 
 function _logs(): string {
-  const calls = (Acclimate.log as unknown as { mock: { calls: unknown[] } })
-    .mock.calls;
+  const calls = vi.mocked(Acclimate.log).mock.calls;
   return calls.flat().join("\n");
 }
 

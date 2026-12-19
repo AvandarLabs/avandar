@@ -26,7 +26,7 @@ function _fetchImpl(): typeof fetch {
     text: async () => {
       return "";
     },
-  } as Response) as unknown as typeof fetch;
+  } as Response);
 }
 
 const EMPTY_BULLETS_RESPONSE = {
@@ -49,7 +49,7 @@ function _emptyBulletsFetchImpl(): typeof fetch {
     text: async () => {
       return "";
     },
-  } as Response) as unknown as typeof fetch;
+  } as Response);
 }
 
 describe("publishReleaseNotes", () => {

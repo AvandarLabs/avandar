@@ -23,12 +23,15 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-const FIT_QUESTION = {
+const FIT_QUESTION: EvalQuestion = {
   id: "R01",
   category: "page_context",
   prompt: "Fit y on x for the result on screen.",
   clarification: "not_needed",
   truth: {},
+  grade: () => {
+    return { pass: false, detail: "unused" };
+  },
   fitRegression: {
     rows: [{ x: 1, y: 3 }],
     columns: ["x", "y"],
@@ -36,7 +39,7 @@ const FIT_QUESTION = {
     yColumn: "y",
     slope: 2,
   },
-} as unknown as EvalQuestion;
+};
 
 describe("createPiConversation with a fitRegression question", () => {
   it("shows the rows to the tool during ask, then clears them", async () => {

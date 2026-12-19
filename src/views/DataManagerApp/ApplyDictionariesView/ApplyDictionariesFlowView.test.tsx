@@ -112,7 +112,7 @@ vi.mock(
 );
 
 const DATASET = { id: "dataset-1", name: "Bronx line list" } as Dataset.T;
-const DATA = {
+const DATA: ApplyDictionariesData = {
   dataset: DATASET,
   columns: [GENDER, COUNTY],
   existingBindings: [],
@@ -120,7 +120,10 @@ const DATA = {
   dictionaries: [],
   entries: [],
   codeLists: [],
-} as unknown as ApplyDictionariesData;
+  codings: [],
+  isLoading: false,
+  hasLoadFailed: false,
+};
 
 function _render(): void {
   render(

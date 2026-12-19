@@ -65,7 +65,7 @@ function _compressBlock({
 }): void {
   const work = Uint32Array.from(state);
   for (let index = 0; index < 64; index += 1) {
-    const [a, b, c, , e, f, g, h] = work as unknown as number[];
+    const [a, b, c, , e, f, g, h] = work;
     const sumOne =
       _rotateRight({ word: e!, bits: 6 }) ^
       _rotateRight({ word: e!, bits: 11 }) ^
