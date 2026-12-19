@@ -158,6 +158,8 @@ test("malformed pill dimensions and available rectangles fail with structured in
     { x: 0, y: 0, width: 0, height: 1 },
   ].forEach((availableBounds) => {
     // Deliberately passes malformed availableBounds payloads to runtime guard.
+    /* oxlint-disable-next-line avandar/no-double-assertion --
+       The malformed bounds are the case under test and the type forbids them */
     const malformedSlot = {
       ...createSharedPillSlot(createSharedHeaderTheme(), "Ag"),
       availableBounds,

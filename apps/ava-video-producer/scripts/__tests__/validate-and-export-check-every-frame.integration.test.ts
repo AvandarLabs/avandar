@@ -127,7 +127,13 @@ test("showcase export rejects before enqueueing", async (context) => {
     },
   };
   await onApiRequest({
+    /* oxlint-disable-next-line avandar/no-double-assertion --
+       The handler reads only headers, method and the body stream, so a
+       readable with those fields stands in for the full IncomingMessage */
     request: incoming as unknown as IncomingMessage,
+    /* oxlint-disable-next-line avandar/no-double-assertion --
+       The handler calls only writeHead and end, so a two-method stub stands
+       in for the full ServerResponse */
     response: outgoing as unknown as ServerResponse,
     pathname: "/api/exports",
     context: {
