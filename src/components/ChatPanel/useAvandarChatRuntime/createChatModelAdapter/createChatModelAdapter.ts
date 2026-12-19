@@ -233,6 +233,7 @@ async function _dispatchTurnByMode(
   }
   return runHostedChatPostTurn({
     adapterOptions: options,
+    abortSignal: args.abortSignal,
     workspaceId: snapshot.workspaceId,
     hostedChatMessages: turnMessages.hostedChatMessages,
     pageContext: snapshot.currentPageContext,

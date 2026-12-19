@@ -216,11 +216,11 @@ function _ask({
 }
 
 describe("stopped agent turn", () => {
-  // The adapter loads runDataAgentTurn with a dynamic import on its first run,
-  // which can take over 5s on a cold start. Loading it here keeps that cost out
-  // of the first test's timeout.
+  // Preload both lazy agent entry points since cold imports can exceed the
+  // tests' wait windows.
   beforeAll(async () => {
     await import("@/components/ChatPanel/useAvandarChatRuntime/runDataAgentTurn/runDataAgentTurn");
+    await import("@/components/ChatPanel/useAvandarChatRuntime/runOfflineDataAgentTurn/runOfflineDataAgentTurn");
   }, 20_000);
 
   beforeEach(() => {

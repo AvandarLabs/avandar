@@ -137,8 +137,9 @@ describe("askConversationDataAgent with a turn the user stops", () => {
     expect(await firstOutcome).toMatchObject({ name: "AbortError" });
   });
 
-  it("includes the unsent offline question in a follow-up", async () => {
+  it("recaps unsent offline questions with prior assistant context", async () => {
     const conversation = createFakeConversation();
+    const history = ["Which states?", "CA, TX.", "How many?"];
     vi.mocked(conversation.dataAgent.ask).mockRejectedValueOnce(
       new DOMException("Stopped", "AbortError"),
     );
@@ -149,20 +150,21 @@ describe("askConversationDataAgent with a turn the user stops", () => {
     await expect(
       askConversationDataAgent({
         conversations,
-        turn: { ...makeConversationTurn("How many?"), isOffline: true },
+        turn: { ...makeConversationTurn(history), isOffline: true },
         createConversation,
       }),
     ).rejects.toMatchObject({ name: "AbortError" });
     await askConversationDataAgent({
       conversations,
       turn: {
-        ...makeConversationTurn(["How many?", "", "Only California?"]),
+        ...makeConversationTurn([...history, "", "Only California?"]),
         isOffline: true,
       },
       createConversation,
     });
-    expect(conversation.asked[0]).toContain("User: How many?");
-    expect(conversation.asked[0]).toContain("Only California?");
+    expect(conversation.asked[0]).toBe(
+      "Earlier in this conversation:\nUser: Which states?\nAssistant: CA, TX.\nUser: How many?\nAssistant: \n\nOnly California?",
+    );
   });
 
   it("stops the agent's run when the turn's signal aborts", async () => {

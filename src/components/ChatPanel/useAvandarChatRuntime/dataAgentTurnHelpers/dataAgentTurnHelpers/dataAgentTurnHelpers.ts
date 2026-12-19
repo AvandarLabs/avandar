@@ -164,20 +164,23 @@ type BuildTurnTextOptions = {
   isRetry: boolean;
 };
 
-/** Includes user messages an offline ask never reached during preparation. */
+/** Recaps the thread or any unsent offline questions for the agent's ask. */
 function _buildConversationPrompt(options: BuildTurnTextOptions): string {
   const { turn, inputs, conversation, isNew } = options;
+  const { lastAsk } = conversation;
+  const shouldRecapThread =
+    isNew || (turn.isOffline === true && lastAsk === undefined);
   const apiMessages = _namedMessages({
     turn,
     inputs,
-    isNewConversation: isNew,
+    isNewConversation: shouldRecapThread,
   });
-  if (turn.isOffline && !isNew) {
+  if (turn.isOffline && !isNew && lastAsk) {
     const unsentMessages = apiMessages
       .filter((message) => {
         return message.role === "user";
       })
-      .slice(conversation.lastAsk?.messageCount ?? 0);
+      .slice(lastAsk.messageCount);
     if (unsentMessages.length > 1) {
       return _buildPromptText({
         apiMessages: unsentMessages,
@@ -185,7 +188,7 @@ function _buildConversationPrompt(options: BuildTurnTextOptions): string {
       });
     }
   }
-  return _buildPromptText({ apiMessages, isNewAgent: isNew });
+  return _buildPromptText({ apiMessages, isNewAgent: shouldRecapThread });
 }
 
 /** The turn's text for the agent: its prompt, page, and card lines. */

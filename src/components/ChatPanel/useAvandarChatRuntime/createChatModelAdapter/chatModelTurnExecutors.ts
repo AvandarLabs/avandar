@@ -27,6 +27,7 @@ import type { ChatModelRunResult } from "@assistant-ui/react";
 
 type FailureRecoveryOptions = Readonly<{
   error: unknown;
+  signal: AbortSignal | undefined;
   isGenerationStale: () => boolean;
   copy: ChatRuntimeCopy;
   runOfflineTurn: () => Promise<ChatModelRunResult>;
@@ -34,6 +35,7 @@ type FailureRecoveryOptions = Readonly<{
 
 type HostedChatPostTurnOptions = Readonly<{
   adapterOptions: Readonly<CreateChatModelAdapterOptions>;
+  abortSignal: AbortSignal;
   workspaceId: Workspace.Id;
   hostedChatMessages: readonly ChatClientMessage.T[];
   pageContext: ChatPageContext.T;
@@ -100,8 +102,8 @@ export function createApplyResponseIfCurrent(
 export async function recoverFromChatFailure(
   options: FailureRecoveryOptions,
 ): Promise<ChatModelRunResult> {
-  const { error, isGenerationStale, copy, runOfflineTurn } = options;
-  if (isGenerationStale()) {
+  const { error, signal, isGenerationStale, copy, runOfflineTurn } = options;
+  if (signal?.aborted || isGenerationStale()) {
     return { content: [] };
   }
   const fallbackMode = resolveChatRuntimeMode({
@@ -115,8 +117,9 @@ export async function recoverFromChatFailure(
       title: copy.fallbackTitle,
       message: copy.fallbackMessage,
       action: copy.fallbackAction,
+      signal,
     });
-    if (isGenerationStale()) {
+    if (signal?.aborted || isGenerationStale()) {
       return { content: [] };
     }
     if (accepted) {
@@ -156,6 +159,7 @@ export async function runHostedAgentTurn(
     try {
       return await recoverFromChatFailure({
         error,
+        signal: options.dataAgentTurn.abortSignal,
         isGenerationStale: options.isGenerationStale,
         copy: options.copy,
         runOfflineTurn: options.runOfflineTurn,
@@ -269,6 +273,7 @@ export async function runHostedChatPostTurn(
   } catch (error) {
     return recoverFromChatFailure({
       error,
+      signal: options.abortSignal,
       isGenerationStale: options.isGenerationStale,
       copy: adapterOptions.copyRef.current,
       runOfflineTurn: options.runOfflineTurn,

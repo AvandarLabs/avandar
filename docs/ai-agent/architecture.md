@@ -102,7 +102,8 @@ inside the tool call. Both cost the same number of model calls.
 **Stopping a run.** A newer message or a chat session switch aborts the
 turn's signal. The adapter stops waiting for gadget loading, consent preflight,
 dataset metadata, and page context. Reads and audit writes already started can
-finish independently. A stopped agent turn does not enter failure recovery.
+finish independently. A stopped agent turn does not enter failure recovery,
+and stopping during an offline fallback offer dismisses it without starting an answer.
 Consent acknowledgements are claimed only when the hosted chat POST is
 about to be dispatched. Each conversation ask has its own cancellation
 controller, so supersession also reaches offline preparation and Pi.
@@ -118,7 +119,8 @@ calls stop waiting and suppress late cards or editor changes. A clarification
 audit write that already started can finish. Pi ends the turn at the next tool
 boundary. In offline mode, question preparation may finish after a stop, and
 the signal is checked again before Pi starts the answer. A follow-up includes
-any earlier user messages that did not reach Pi during preparation. A local
+any earlier user messages that did not reach Pi during preparation, or the
+full thread when Pi has not received the conversation's first ask. A local
 model call or plugin handler already running can still finish.
 
 **One conversation per chat.** A turn stops and waits for any active ask,
