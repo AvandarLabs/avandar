@@ -16,6 +16,7 @@ import {
   it,
   vi,
 } from "vitest";
+import { HostedUserMessage } from "$/agent/HostedUserMessage/HostedUserMessage";
 import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { APIClient } from "@/clients/APIClient";
 import { DatasetClient } from "@/clients/datasets/DatasetClient/DatasetClient";
@@ -55,23 +56,10 @@ vi.mock("@earendil-works/pi-agent-core", async (importOriginal) => {
   return { ...(await importOriginal<object>()), streamProxy: streamProxyMock };
 });
 
-vi.mock("$/db/supabase/AvaSupabase", () => {
-  return {
-    AvaSupabase: {
-      db: () => {
-        return {
-          auth: {
-            getSession: async () => {
-              return { data: { session: null } };
-            },
-          },
-        };
-      },
-      getEdgeFunctionsURL: () => {
-        return "https://example.test";
-      },
-    },
-  };
+vi.mock("$/db/supabase/AvaSupabase", async () => {
+  const { createMockAvaSupabase } =
+    await import("@/components/ChatPanel/useAvandarChatRuntime/__tests__/avaSupabase.fixtures");
+  return { AvaSupabase: createMockAvaSupabase() };
 });
 
 vi.mock("@mantine/modals", () => {
@@ -150,9 +138,9 @@ vi.mock(
 let workspaceCount = 0;
 
 /** A fresh adapter on its own workspace, so no conversation carries over. */
-function _createAdapter(): ChatModelAdapter {
+function _createAdapter(workspaceId?: string): ChatModelAdapter {
   workspaceCount += 1;
-  const workspaceId = `workspace-stopped-turn-${workspaceCount}`;
+  const id = workspaceId ?? `workspace-stopped-turn-${workspaceCount}`;
   const ref = <T>(current: T) => {
     return { current };
   };
@@ -162,8 +150,8 @@ function _createAdapter(): ChatModelAdapter {
       lastTurnRef: ref(undefined),
       pageContextRef: ref(Model.make("ChatPageContext", { app: "other" })),
       userRef: ref({ id: "user-1" }),
-      workspaceIdRef: ref(workspaceId),
-      workspaceRef: ref({ id: workspaceId, slug: "acme" }),
+      workspaceIdRef: ref(id),
+      workspaceRef: ref({ id, slug: "acme" }),
       pathnameRef: ref("/acme/settings"),
       dashboardEditorStateRef: ref({}),
       parseSqlRef: ref(vi.fn()),
@@ -179,13 +167,12 @@ function _createAdapter(): ChatModelAdapter {
 }
 
 /** Sends one question whose answer is `sql`, on a run the test can stop. */
-function _ask({
-  sql,
-  question = "How many visits?",
-}: {
+function _ask(options: {
   sql: string;
   question?: string;
-}): { run: Promise<unknown>; stop: (reason?: unknown) => void } {
+  workspaceId?: string;
+}) {
+  const { sql, question = "How many visits?", workspaceId } = options;
   streamProxyMock.mockImplementation(
     scriptedStream([
       toolCallMessage("run_query", { sql, summary: "Visits." }),
@@ -194,7 +181,7 @@ function _ask({
   );
   const controller = new AbortController();
   const run = Promise.resolve(
-    _createAdapter().run(
+    _createAdapter(workspaceId).run(
       createPartialDoubleForTest<Parameters<ChatModelAdapter["run"]>[0]>({
         messages: [
           {
@@ -209,7 +196,7 @@ function _ask({
   );
   return {
     run,
-    stop: (reason) => {
+    stop: (reason?: unknown) => {
       controller.abort(reason);
     },
   };
@@ -319,7 +306,10 @@ describe("stopped agent turn", () => {
 
     stop();
 
-    await expect(run).resolves.toEqual({ content: [] });
+    await expect(run).resolves.toEqual({
+      content: [],
+      metadata: HostedUserMessage.toExcludedMetadata(),
+    });
     expect(closeModalMock).toHaveBeenCalledWith("consent-modal");
     expect(streamProxyMock).not.toHaveBeenCalled();
   });
@@ -357,24 +347,21 @@ describe("stopped agent turn", () => {
     "preserves the consent token when a $mode turn stops during ack collection",
     async ({ isAgentEnabled }) => {
       vi.mocked(DataAgentFeature.isEnabled).mockReturnValue(isAgentEnabled);
-      await PendingAcks.registerAck({
-        text: "How many visits?",
-        ackToken: "approved-token",
-      });
+      const workspaceId = `workspace-ack-${isAgentEnabled ? "agent" : "chat"}`;
+      const owner = { workspaceId, userId: "user-1", text: "How many visits?" };
+      await PendingAcks.registerAck({ ...owner, ackToken: "approved-token" });
       const hashing = Promise.withResolvers<string>();
       vi.mocked(SessionSecret.hashTextPayload)
         .mockClear()
         .mockReturnValueOnce(hashing.promise);
-      const { run, stop } = _ask({ sql: "SELECT 1" });
+      const { run, stop } = _ask({ sql: "SELECT 1", workspaceId });
       await vi.waitFor(() => {
         return expect(SessionSecret.hashTextPayload).toHaveBeenCalled();
       });
       stop();
       hashing.resolve("hash");
       await run;
-      expect(await PendingAcks.consumeAckForText("How many visits?")).toBe(
-        "approved-token",
-      );
+      expect(await PendingAcks.consumeAckForText(owner)).toBe("approved-token");
       expect(streamProxyMock).not.toHaveBeenCalled();
       expect(APIClient.post).not.toHaveBeenCalled();
     },

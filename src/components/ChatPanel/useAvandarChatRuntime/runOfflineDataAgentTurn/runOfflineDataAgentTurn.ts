@@ -4,6 +4,7 @@ import { createAgentConversation } from "@/components/ChatPanel/useAvandarChatRu
 import {
   askConversationDataAgent,
   buildConversationKey,
+  getScopedConversations,
 } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers";
 import { readDataAgentTurnContext } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/readDataAgentTurnContext";
 import { createOfflineDataAgent } from "@/lib/agent/dataAgent/offline/createOfflineDataAgent/createOfflineDataAgent";
@@ -18,8 +19,12 @@ import type {
 } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentConversation.types";
 import type { ChatModelRunResult } from "@assistant-ui/react";
 
-/** One offline conversation per chat, so follow-ups see earlier turns. */
+/** Default offline conversation map for callers without an adapter scope. */
 const offlineConversationsByChat = new Map<string, DataAgentConversation>();
+const offlineConversationsByScope = new WeakMap<
+  object,
+  Map<string, DataAgentConversation>
+>();
 
 function _createOfflineConversation({
   turnRef,
@@ -63,17 +68,25 @@ export async function runOfflineDataAgentTurn(
   options: Readonly<DataAgentTurnOptions>,
   page?: Readonly<AgentPageInputs>,
 ): Promise<ChatModelRunResult> {
-  const existing = offlineConversationsByChat.get(
-    buildConversationKey(options),
-  );
+  options.abortSignal?.throwIfAborted();
+  if (options.isStale?.()) {
+    return { content: [] };
+  }
+  const conversations = getScopedConversations({
+    byScope: offlineConversationsByScope,
+    fallback: offlineConversationsByChat,
+    scope: options.conversationScope,
+  });
+  const existing = conversations.get(buildConversationKey(options));
   const { datasets, pageContext } = await readDataAgentTurnContext({
     workspaceId: options.workspaceId,
+    userId: options.currentUser?.id,
     existingDatasets: existing?.datasets,
     page,
     signal: options.abortSignal,
   });
   return askConversationDataAgent({
-    conversations: offlineConversationsByChat,
+    conversations,
     turn: { ...options, isOffline: true, pageContext },
     onConversationReady: (conversation) => {
       if (options.titleMaskRef) {

@@ -133,10 +133,23 @@ vi.mock(
   },
 );
 
+function _createSignedInAdapter(
+  overrides: Record<string, unknown> = {},
+): ChatModelAdapter {
+  return createTestAdapter(
+    "dashboards",
+    createPartialDoubleForTest<Partial<CreateChatModelAdapterOptions>>({
+      userRef: { current: { id: "user-1" } },
+      ...overrides,
+    }),
+  );
+}
+
 describe("createChatModelAdapter with the agent on", () => {
   beforeEach(() => {
     setNavigatorOnLine(true);
     isAgentEnabledMock.mockReturnValue(true);
+    detectBiasMock.mockReset().mockReturnValue({ hits: [] });
     apiPostMock
       .mockReset()
       .mockResolvedValue(
@@ -311,7 +324,7 @@ describe("createChatModelAdapter with the agent on", () => {
   it("leaves consent acknowledgements available when dispatching a data agent turn", async () => {
     const consume = vi.fn().mockReturnValue("approved-token");
     vi.mocked(PendingAcks.prepareAckForText).mockResolvedValueOnce(consume);
-    await askSimple(createTestAdapter("dashboards"));
+    await askSimple(_createSignedInAdapter());
     expect(consume).not.toHaveBeenCalled();
     expect(runDataAgentTurnMock).toHaveBeenCalledOnce();
   });
@@ -320,19 +333,13 @@ describe("createChatModelAdapter with the agent on", () => {
     isAgentEnabledMock.mockReturnValue(false);
     const consume = vi.fn().mockReturnValue("approved-token");
     vi.mocked(PendingAcks.prepareAckForText).mockResolvedValueOnce(consume);
-    await askSimple(createTestAdapter("dashboards"));
-    expect(apiPostMock).toHaveBeenCalledWith(
-      expect.objectContaining({
-        body: expect.objectContaining({
-          consentAcks: [
-            {
-              ackToken: "approved-token",
-              scope: { kind: "message_index", index: 0 },
-            },
-          ],
-        }),
-      }),
-    );
+    await askSimple(_createSignedInAdapter());
+    expect(apiPostMock.mock.calls[0]![0].body.consentAcks).toEqual([
+      {
+        ackToken: "approved-token",
+        scope: { kind: "message_index", index: 0 },
+      },
+    ]);
     expect(consume).toHaveBeenCalledOnce();
   });
 
@@ -351,13 +358,7 @@ describe("createChatModelAdapter with the agent on", () => {
     );
 
     await askSimple(
-      createTestAdapter(
-        "dashboards",
-        createPartialDoubleForTest<Partial<CreateChatModelAdapterOptions>>({
-          pathnameRef,
-          dashboardEditorStateRef,
-        }),
-      ),
+      _createSignedInAdapter({ pathnameRef, dashboardEditorStateRef }),
     );
 
     expect(runDataAgentTurnMock).toHaveBeenCalledWith(

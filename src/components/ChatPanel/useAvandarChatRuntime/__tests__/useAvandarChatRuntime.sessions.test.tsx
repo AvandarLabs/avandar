@@ -7,11 +7,13 @@ import { Model } from "@avandar/models";
 import {
   act,
   cleanup,
+  configure,
   fireEvent,
+  getConfig,
   screen,
   waitFor,
 } from "@testing-library/react";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { CaseDesignKickoff } from "@/components/ChatPanel/CaseDesignKickoff/CaseDesignKickoff";
 import { ChatContextTrayStore } from "@/components/ChatPanel/ChatContextTrayStore/ChatContextTrayStore";
 import {
@@ -70,6 +72,22 @@ function _countChatTurnRequests(): number {
   return apiPostMock.mock.calls.filter(([request]) => {
     return request?.route === "chat/:workspaceId/messages";
   }).length;
+}
+
+async function _appendAndWaitForRequest(options: {
+  runtime: NonNullable<typeof harness.runtime>;
+  text: string;
+  expectedCalls: number;
+}): Promise<void> {
+  act(() => {
+    options.runtime.thread.append({
+      role: "user",
+      content: [{ type: "text", text: options.text }],
+    });
+  });
+  await waitFor(() => {
+    expect(_countChatTurnRequests()).toBe(options.expectedCalls);
+  });
 }
 
 beforeEach(() => {
@@ -186,6 +204,67 @@ describe("useAvandarChatRuntime sessions", () => {
     expect(_countChatTurnRequests()).toBe(1);
   });
 
+  it("keeps the kickoff run through StrictMode effect replay", async () => {
+    const previousStrictMode = getConfig().reactStrictMode;
+    configure({ reactStrictMode: true });
+    try {
+      commitChatSessionIndex(
+        IDENTITY,
+        createChatSessionIndex({ id: "s1", kind: "data" }),
+      );
+      await renderAppAt("/alpha/data-explorer");
+      act(() => {
+        harness.sessions!.startCaseDesignSession();
+      });
+      await waitFor(() => {
+        expect(getLastAssistantText()).toBe("Let's design it.");
+      });
+      expect(_countChatTurnRequests()).toBe(1);
+    } finally {
+      cleanup();
+      configure({ reactStrictMode: previousStrictMode });
+    }
+  });
+
+  it("keeps a delayed turn running across a page change within its session", async () => {
+    commitChatSessionIndex(
+      IDENTITY,
+      createChatSessionIndex({ id: "s1", kind: "data" }),
+    );
+    const router = await renderAppAt("/alpha/data-explorer");
+    const delayedReply = Promise.withResolvers<unknown>();
+    apiPostMock.mockReturnValueOnce(delayedReply.promise);
+    const runtime = harness.runtime!;
+    try {
+      await _appendAndWaitForRequest({
+        runtime,
+        text: "Count the visits",
+        expectedCalls: 1,
+      });
+      await act(async () => {
+        await router.navigate({
+          to: "/$workspaceSlug",
+          params: { workspaceSlug: "alpha" },
+        });
+      });
+      expect(harness.runtime === runtime).toBe(true);
+      expect(runtime.thread.getState().isRunning).toBe(true);
+      act(() => {
+        runtime.thread.cancelRun();
+      });
+      await waitFor(() => {
+        expect(runtime.thread.getState().isRunning).toBe(false);
+        expect(getThreadTexts()).toContainEqual(
+          expect.stringContaining(`route=${router.state.location.pathname};`),
+        );
+      });
+    } finally {
+      delayedReply.resolve(
+        Model.make("ChatResponse", { assistantText: "Late reply" }),
+      );
+    }
+  });
+
   it("preserves pending cards when New case type clears the panel", async () => {
     const index = createChatSessionIndex({ id: "s1", kind: "data" });
     commitChatSessionIndex(IDENTITY, index);
@@ -223,5 +302,69 @@ describe("useAvandarChatRuntime sessions", () => {
       pendingClarification: CLARIFICATION,
       pendingCaseTypeDraft: CASE_TYPE_DRAFT,
     });
+  });
+
+  it("isolates runtimes and settles an outgoing delayed turn when switching sessions", async () => {
+    const index = addChatSession(
+      createChatSessionIndex({ id: "s2", kind: "data" }),
+      { id: "s1", kind: "data" },
+    );
+    commitChatSessionIndex(IDENTITY, index);
+    await renderAppAt("/alpha/data-explorer");
+    await waitFor(() => {
+      expect(harness.sessions?.index.selectedId).toBe("s1");
+    });
+    const delayedFirst = Promise.withResolvers<unknown>();
+    const delayedSecond = Promise.withResolvers<unknown>();
+    apiPostMock
+      .mockReturnValueOnce(delayedFirst.promise)
+      .mockReturnValueOnce(delayedSecond.promise);
+    const outgoingRuntime = harness.runtime!;
+    const onOutgoingRunEnd = vi.fn();
+    const stopOutgoing = outgoingRuntime.thread.unstable_on(
+      "runEnd",
+      onOutgoingRunEnd,
+    );
+    let stopNext: (() => void) | undefined;
+    try {
+      await _appendAndWaitForRequest({
+        runtime: outgoingRuntime,
+        text: "First delayed",
+        expectedCalls: 1,
+      });
+      act(() => {
+        harness.sessions!.selectSession("s2");
+      });
+      await waitFor(() => {
+        expect(harness.runtime === outgoingRuntime).toBe(false);
+        expect(onOutgoingRunEnd).toHaveBeenCalledTimes(1);
+        expect(outgoingRuntime.thread.getState().isRunning).toBe(false);
+      });
+      expect(getThreadTexts()).not.toContain("First delayed");
+      const nextRuntime = harness.runtime!;
+      const onNextRunEnd = vi.fn();
+      stopNext = nextRuntime.thread.unstable_on("runEnd", onNextRunEnd);
+      await _appendAndWaitForRequest({
+        runtime: nextRuntime,
+        text: "Second delayed",
+        expectedCalls: 2,
+      });
+      act(() => {
+        nextRuntime.thread.cancelRun();
+      });
+      await waitFor(() => {
+        expect(onNextRunEnd).toHaveBeenCalledTimes(1);
+        expect(nextRuntime.thread.getState().isRunning).toBe(false);
+      });
+    } finally {
+      delayedFirst.resolve(
+        Model.make("ChatResponse", { assistantText: "Late first" }),
+      );
+      delayedSecond.resolve(
+        Model.make("ChatResponse", { assistantText: "Late second" }),
+      );
+      stopOutgoing();
+      stopNext?.();
+    }
   });
 });

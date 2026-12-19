@@ -11,10 +11,12 @@ import { createAgentConversation } from "@/components/ChatPanel/useAvandarChatRu
 import {
   askConversationDataAgent,
   buildConversationKey,
+  getScopedConversations,
 } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers";
 import { readDataAgentTurnContext } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/readDataAgentTurnContext";
 import { approveValuesForHostedModel } from "@/lib/agent/dataAgent/browser/approveValuesForHostedModel/approveValuesForHostedModel";
 import { createDataAgent } from "@/lib/agent/dataAgent/createDataAgent/createDataAgent";
+import { runUntilAborted } from "@/lib/utils/runUntilAborted";
 import type { DataAgentDataset } from "$/agent/dataAgent/buildDataAgentSystemPrompt";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { AgentPageInputs } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/buildAgentTurnInputs";
@@ -31,8 +33,12 @@ import type { StreamFn } from "@earendil-works/pi-agent-core";
 /** The page state the adapter has when a turn starts. */
 export type { AgentPageInputs };
 
-/** One conversation per chat, so follow-ups see earlier turns. */
+/** Default conversation map for direct callers without an adapter scope. */
 const conversationsByChat = new Map<string, DataAgentConversation>();
+const conversationsByScope = new WeakMap<
+  object,
+  Map<string, DataAgentConversation>
+>();
 
 const models = createModels();
 models.setProvider(openrouterProvider());
@@ -57,7 +63,12 @@ function _createModelPolicy(): DataAgentModelPolicy {
 /** Streams each model request through the `chat` edge function's proxy. */
 function _createProxyStreamFn(workspaceId: Workspace.Id): StreamFn {
   return async (model, context, streamOptions) => {
-    const { data } = await AvaSupabase.db().auth.getSession();
+    const { data } = await runUntilAborted({
+      signal: streamOptions?.signal,
+      operation: () => {
+        return AvaSupabase.db().auth.getSession();
+      },
+    });
     return streamProxy(model, context, {
       ...streamOptions,
       authToken: data.session?.access_token ?? "",
@@ -159,15 +170,25 @@ export async function runDataAgentTurn(
   options: Readonly<DataAgentTurnOptions>,
   page?: Readonly<AgentPageInputs>,
 ): Promise<ChatModelRunResult> {
-  const existing = conversationsByChat.get(buildConversationKey(options));
+  options.abortSignal?.throwIfAborted();
+  if (options.isStale?.()) {
+    return { content: [] };
+  }
+  const conversations = getScopedConversations({
+    byScope: conversationsByScope,
+    fallback: conversationsByChat,
+    scope: options.conversationScope,
+  });
+  const existing = conversations.get(buildConversationKey(options));
   const { datasets, pageContext } = await readDataAgentTurnContext({
     workspaceId: options.workspaceId,
+    userId: options.currentUser?.id,
     existingDatasets: existing?.datasets,
     page,
     signal: options.abortSignal,
   });
   return askConversationDataAgent({
-    conversations: conversationsByChat,
+    conversations,
     turn: { ...options, pageContext },
     buildTurnInputs: (conversation) => {
       return buildAgentTurnInputs({

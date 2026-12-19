@@ -3,16 +3,23 @@ import { describe, expect, it, vi } from "vitest";
 import { ChatMentionToken } from "$/agent/mentions/ChatMentionToken";
 import { AgentQueryResult } from "@/components/ChatPanel/ChatThread/AgentQueryResultPart/AgentQueryResult";
 import { ChatViewEvent } from "@/components/ChatPanel/ChatViewEvent/ChatViewEvent";
-import { askConversationDataAgent } from "../dataAgentTurnHelpers";
+import {
+  askConversationDataAgent,
+  buildConversationKey,
+} from "../dataAgentTurnHelpers";
 import {
   askWithPageBlock,
   createFakeConversation,
+  DEFAULT_CONVERSATION_KEY,
   keepText,
   makeConversationTurn,
   noName,
   PAGE_BLOCK,
 } from "./dataAgentTurnHelpers.fixtures";
-import type { DataAgentConversation } from "../../dataAgentConversation.types";
+import type {
+  DataAgentConversation,
+  DataAgentTurnOptions,
+} from "../../dataAgentConversation.types";
 
 vi.mock("@/lib/dataDictionaries/loadColumnCodes/loadColumnCodes", () => {
   return { loadColumnCodes: vi.fn().mockResolvedValue(new Map()) };
@@ -46,7 +53,7 @@ describe("askConversationDataAgent conversations and interruptions", () => {
     await askConversationDataAgent({ conversations, turn, createConversation });
 
     expect(createConversation).toHaveBeenCalledWith({ current: turn });
-    expect(conversations.get("workspace-1:0")).toBe(conversation);
+    expect(conversations.get(DEFAULT_CONVERSATION_KEY)).toBe(conversation);
     expect(conversation.asked).toEqual(["How many?"]);
   });
 
@@ -194,10 +201,19 @@ describe("askConversationDataAgent conversations and interruptions", () => {
   });
 
   it("drops and stops the workspace's older chats when a new chat starts", async () => {
+    const otherWorkspaceKey = buildConversationKey({
+      workspaceId: "workspace-2" as DataAgentTurnOptions["workspaceId"],
+      currentUser: undefined,
+      sessionId: undefined,
+      chatGeneration: 0,
+    });
+    const nextGenerationKey = buildConversationKey(
+      makeConversationTurn("How many?", 1),
+    );
     const olderChat = createFakeConversation();
     const conversations = new Map<string, DataAgentConversation>([
-      ["workspace-1:0", olderChat],
-      ["workspace-2:0", createFakeConversation()],
+      [DEFAULT_CONVERSATION_KEY, olderChat],
+      [otherWorkspaceKey, createFakeConversation()],
     ]);
     const conversation = createFakeConversation();
 
@@ -210,8 +226,8 @@ describe("askConversationDataAgent conversations and interruptions", () => {
     });
 
     expect([...conversations.keys()]).toEqual([
-      "workspace-2:0",
-      "workspace-1:1",
+      otherWorkspaceKey,
+      nextGenerationKey,
     ]);
     expect(olderChat.dataAgent.agent.abort).toHaveBeenCalledTimes(1);
   });
@@ -239,7 +255,7 @@ describe("askConversationDataAgent conversations and interruptions", () => {
     vi.mocked(conversation.dataAgent.agent.abort).mockImplementation(() => {
       finishFirstRun?.();
     });
-    const conversations = new Map([["workspace-1:0", conversation]]);
+    const conversations = new Map([[DEFAULT_CONVERSATION_KEY, conversation]]);
 
     const firstReply = askWithPageBlock(
       conversations,
@@ -279,7 +295,7 @@ describe("askConversationDataAgent conversations and interruptions", () => {
     vi.mocked(conversation.dataAgent.agent.abort).mockImplementation(() => {
       finishFirstRun?.();
     });
-    const conversations = new Map([["workspace-1:0", conversation]]);
+    const conversations = new Map([[DEFAULT_CONVERSATION_KEY, conversation]]);
     const secondTurn = makeConversationTurn(["First?", "Stopped.", "Second?"]);
 
     const firstReply = askWithPageBlock(
@@ -288,12 +304,7 @@ describe("askConversationDataAgent conversations and interruptions", () => {
     );
     const secondReply = askWithPageBlock(conversations, secondTurn);
 
-    expect((await firstReply).content).toEqual([
-      { type: "text", text: "Stopped." },
-      AgentQueryResult.toDataPart(
-        AgentQueryResult.create({ sql: "SELECT 1", title: "first" }),
-      ),
-    ]);
+    expect((await firstReply).content).toEqual([]);
     expect((await secondReply).content).toEqual([
       { type: "text", text: "Second." },
       AgentQueryResult.toDataPart(
@@ -311,7 +322,7 @@ describe("askConversationDataAgent conversations and interruptions", () => {
         return { text: failure ? "" : "Here it is.", failure };
       });
       return askConversationDataAgent({
-        conversations: new Map([["workspace-1:0", conversation]]),
+        conversations: new Map([[DEFAULT_CONVERSATION_KEY, conversation]]),
         turn: {
           ...makeConversationTurn("Add a chart"),
           copy: { chartNotBuilt: "Translated: chart not built." },
@@ -343,7 +354,7 @@ describe("askConversationDataAgent conversations and interruptions", () => {
 
     await expect(
       askConversationDataAgent({
-        conversations: new Map([["workspace-1:0", conversation]]),
+        conversations: new Map([[DEFAULT_CONVERSATION_KEY, conversation]]),
         turn: makeConversationTurn("Add a heading"),
         buildTurnInputs: () => {
           return {
@@ -366,7 +377,7 @@ describe("askConversationDataAgent conversations and interruptions", () => {
     const staleCards = conversation.dashboardCards;
 
     await askWithPageBlock(
-      new Map([["workspace-1:0", conversation]]),
+      new Map([[DEFAULT_CONVERSATION_KEY, conversation]]),
       makeConversationTurn("How many?"),
     );
 

@@ -144,6 +144,7 @@ vi.mock(
 describe("createChatModelAdapter", () => {
   beforeEach(() => {
     isAgentEnabledMock.mockReturnValue(false);
+    detectBiasMock.mockReset().mockReturnValue({ hits: [] });
     apiPostMock
       .mockReset()
       .mockResolvedValue(

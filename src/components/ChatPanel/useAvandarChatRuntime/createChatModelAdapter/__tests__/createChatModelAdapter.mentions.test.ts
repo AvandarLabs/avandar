@@ -245,9 +245,11 @@ describe("createChatModelAdapter with mentions", () => {
     expect(decideConsentMock).toHaveBeenCalledWith(
       expect.objectContaining({ text: 'Show @"a dataset"' }),
     );
-    expect(PendingAcks.prepareAckForText).toHaveBeenCalledWith(
-      'Show @"a dataset"',
-    );
+    expect(PendingAcks.prepareAckForText).toHaveBeenCalledWith({
+      workspaceId: "workspace-1",
+      userId: "user-1",
+      text: 'Show @"a dataset"',
+    });
   });
 
   it("runs the agent path's consent check on the named text", async () => {
@@ -264,9 +266,11 @@ describe("createChatModelAdapter with mentions", () => {
     expect(decideConsentMock).toHaveBeenCalledWith(
       expect.objectContaining({ text: 'Show @"US deaths"' }),
     );
-    expect(PendingAcks.prepareAckForText).toHaveBeenCalledWith(
-      'Show @"US deaths"',
-    );
+    expect(PendingAcks.prepareAckForText).toHaveBeenCalledWith({
+      workspaceId: "workspace-1",
+      userId: "user-1",
+      text: 'Show @"US deaths"',
+    });
   });
 
   it("logs counts of mentions and attached items, never names", async () => {

@@ -136,6 +136,7 @@ describe("createChatModelAdapter agent fallbacks, resets, and analytics", () => 
   beforeEach(() => {
     setNavigatorOnLine(true);
     isAgentEnabledMock.mockReturnValue(true);
+    detectBiasMock.mockReset().mockReturnValue({ hits: [] });
     apiPostMock
       .mockReset()
       .mockResolvedValue(

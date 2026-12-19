@@ -82,7 +82,11 @@ function _showQuery(
   }>,
 ): ReturnType<DataAgentHost["showQuery"]> {
   const { state, request } = options;
+  request.signal?.throwIfAborted();
   const turn = state.turnRef.current;
+  if (turn.isStale?.() || turn.abortSignal?.aborted) {
+    throw new DOMException("The run was stopped.", "AbortError");
+  }
   const isOnExplorer = _isOnDataExplorer(turn);
   state.lastShownQuery = {
     sql: request.sql,

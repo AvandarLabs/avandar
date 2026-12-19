@@ -165,14 +165,15 @@ async function _fetchDataAgentDatasets(
  */
 export async function loadDataAgentDatasets(
   workspaceId: Workspace.Id,
+  userId?: string,
 ): Promise<DataAgentDataset[]> {
-  const cached = DataAgentDatasetCache.read(workspaceId);
+  const cached = DataAgentDatasetCache.read(workspaceId, userId);
   if (!navigator.onLine && cached) {
     return cached;
   }
   try {
     const datasets = await _fetchDataAgentDatasets(workspaceId);
-    DataAgentDatasetCache.write(workspaceId, datasets);
+    DataAgentDatasetCache.write(workspaceId, datasets, userId);
     return datasets;
   } catch (error) {
     if (cached) {

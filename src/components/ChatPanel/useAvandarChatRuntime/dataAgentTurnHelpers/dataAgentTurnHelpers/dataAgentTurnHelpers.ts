@@ -28,7 +28,10 @@ import type { ChatModelRunResult } from "@assistant-ui/react";
 
 /** Re-exported for the chat model adapter, which builds each turn's options. */
 export type { DataAgentTurnOptions } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentConversation.types";
-export { buildConversationKey } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentConversationLifecycle";
+export {
+  buildConversationKey,
+  getScopedConversations,
+} from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentConversationLifecycle";
 export {
   createExplorerShowQuery,
   getTurnQuestionLabel,
@@ -164,18 +167,17 @@ type BuildTurnTextOptions = {
   isRetry: boolean;
 };
 
-/** Recaps the thread or any unsent offline questions for the agent's ask. */
+/** Recaps the thread or any unsent user questions for the agent's ask. */
 function _buildConversationPrompt(options: BuildTurnTextOptions): string {
   const { turn, inputs, conversation, isNew } = options;
   const { lastAsk } = conversation;
-  const shouldRecapThread =
-    isNew || (turn.isOffline === true && lastAsk === undefined);
+  const shouldRecapThread = isNew || lastAsk === undefined;
   const apiMessages = _namedMessages({
     turn,
     inputs,
     isNewConversation: shouldRecapThread,
   });
-  if (turn.isOffline && !isNew && lastAsk) {
+  if (!isNew && lastAsk) {
     const unsentMessages = apiMessages
       .filter((message) => {
         return message.role === "user";
@@ -206,6 +208,23 @@ function _buildTurnText(options: BuildTurnTextOptions): string {
   });
 }
 
+function _discardTurnResults(
+  options: Readonly<{
+    conversation: DataAgentConversation;
+    turn: Readonly<DataAgentTurnOptions>;
+    results: AgentQueryResultData[];
+  }>,
+): void {
+  const { conversation, turn, results } = options;
+  const resultsIndex = conversation.resultsByTurn.indexOf(results);
+  if (resultsIndex >= 0) {
+    conversation.resultsByTurn.splice(resultsIndex, 1);
+  }
+  if (conversation.turnRef.current === turn) {
+    conversation.lastShownQuery = undefined;
+  }
+}
+
 async function _askTurnConversation({
   options,
   selected,
@@ -214,7 +233,7 @@ async function _askTurnConversation({
   selected: Readonly<TurnConversation>;
 }): Promise<ChatModelRunResult> {
   const { turn } = options;
-  const { conversation, isNew, isRetry } = selected;
+  const { conversation } = selected;
   const { results, dashboardCards } = startConversationTurn({
     conversation,
     turn,
@@ -225,12 +244,10 @@ async function _askTurnConversation({
   const text = _buildTurnText({
     turn,
     inputs,
-    conversation,
     blocks,
-    isNew,
-    isRetry,
+    ...selected,
   });
-  const reply = await recordConversationAsk({
+  const outcome = await recordConversationAsk({
     conversation,
     turn,
     ask: () => {
@@ -240,27 +257,37 @@ async function _askTurnConversation({
       inputs?.onReplied?.();
       logShownQuery({ conversation, turn });
     },
+    onDiscarded: () => {
+      _discardTurnResults({ conversation, turn, results });
+    },
   });
-  return _toRunResult({
-    replyText: _replyTextOf({ reply, turn }),
-    inputs,
-    results,
-    dashboardCards,
-  });
+  return outcome.isKept
+    ? _toRunResult({
+        replyText: _replyTextOf({ reply: outcome.reply, turn }),
+        inputs,
+        results,
+        dashboardCards,
+      })
+    : { content: [] };
 }
 
 /**
  * Asks this conversation's agent the turn's message, creating the
  * conversation on its first turn, and returns the reply with any results
- * this turn added to the chat. `conversations` holds one per
- * `${workspaceId}:${chatGeneration}`, so follow-ups see earlier turns.
- * Aborting the turn's `abortSignal` stops its run. A turn aborted before its
- * run starts rejects with the abort reason instead.
+ * this turn added to the chat. `conversations` is keyed by
+ * `buildConversationKey`, so follow-ups see earlier turns without colliding
+ * across users or sessions. Aborting the turn's `abortSignal` stops its run.
+ * A turn aborted before its run starts rejects with the abort reason; a stale
+ * turn returns an empty result without stopping or evicting the active chat.
  */
 export async function askConversationDataAgent(
   options: Readonly<AskConversationDataAgentOptions>,
 ): Promise<ChatModelRunResult> {
   const { conversations, turn } = options;
+  turn.abortSignal?.throwIfAborted();
+  if (turn.isStale?.()) {
+    return { content: [] };
+  }
   const key = buildConversationKey(turn);
   let current = conversations.get(key);
   while (current?.activeAsk) {
@@ -269,9 +296,15 @@ export async function askConversationDataAgent(
       activeAsk: current.activeAsk,
       turn,
     });
+    if (turn.isStale?.()) {
+      return { content: [] };
+    }
     current = conversations.get(key);
   }
   turn.abortSignal?.throwIfAborted();
+  if (turn.isStale?.()) {
+    return { content: [] };
+  }
   // Claim the current conversation in the same stack as the last idle check.
   return _askTurnConversation({
     options,

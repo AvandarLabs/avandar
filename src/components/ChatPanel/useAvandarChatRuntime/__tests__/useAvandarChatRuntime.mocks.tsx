@@ -216,9 +216,9 @@ vi.mock("@/components/Nux/NuxRoot/NuxRoot", () => {
 // Mounts the chat runtime where `AppShell` mounts `ChatPanel`: beside the
 // routed content, for as long as the shell is mounted.
 vi.mock("@/components/AppShell/AppShell", async () => {
-  const { AssistantRuntimeProvider } = await import("@assistant-ui/react");
-  const { useAvandarChatRuntime } =
-    await import("@/components/ChatPanel/useAvandarChatRuntime/useAvandarChatRuntime");
+  const { useAssistantRuntime } = await import("@assistant-ui/react");
+  const { ChatSessionRuntimeProvider } =
+    await import("@/components/ChatPanel/useAvandarChatRuntime/ChatSessionRuntimeProvider/ChatSessionRuntimeProvider");
   const { ChatViewTranscriptSync } =
     await import("@/components/ChatPanel/useChatViewTranscript/ChatViewTranscriptSync");
   const { ChatPanelStateManager } =
@@ -228,18 +228,25 @@ vi.mock("@/components/AppShell/AppShell", async () => {
   const { NewCaseTypeButton } =
     await import("@/views/OntologyDesignerApp/NewCaseTypeButton");
 
+  function ChatRuntimeStandInBridge(): null {
+    hoistedHarness.runtime = useAssistantRuntime();
+    return null;
+  }
+
   function ChatPanelStandIn(): React.ReactNode {
-    const { runtime, startNewChat } = useAvandarChatRuntime();
-    hoistedHarness.runtime = runtime;
-    hoistedHarness.startNewChat = startNewChat;
+    const sessions = useChatSessions();
+    hoistedHarness.startNewChat = () => {
+      sessions?.startDataSession();
+    };
     hoistedHarness.chatPanelState = ChatPanelStateManager.useState();
     hoistedHarness.chatPanelDispatch = ChatPanelStateManager.useDispatch();
-    hoistedHarness.sessions = useChatSessions();
+    hoistedHarness.sessions = sessions;
     return (
-      <AssistantRuntimeProvider runtime={runtime}>
+      <ChatSessionRuntimeProvider>
+        <ChatRuntimeStandInBridge />
         <ChatViewTranscriptSync />
         <NewCaseTypeButton />
-      </AssistantRuntimeProvider>
+      </ChatSessionRuntimeProvider>
     );
   }
 

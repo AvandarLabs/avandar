@@ -289,7 +289,7 @@ function _createAgent({
   options: Readonly<CreateDataAgentOptions>;
   aliases: readonly SqlTableAlias.T[];
   state: DataAgentRunState;
-  turnCounter: { turns: number };
+  turnCounter: { turns: number; wasAborted: boolean };
 }>): Agent {
   const { primary, escalation } = options.policy;
   return new Agent({
@@ -312,6 +312,9 @@ function _createAgent({
     },
     finishTurn: (_turn, signal) => {
       turnCounter.turns += 1;
+      if (signal?.aborted) {
+        turnCounter.wasAborted = true;
+      }
       // Pi asks the model again after a stopped tool call. A hosted request
       // would fail at once, but a model on the device would answer in full.
       return signal?.aborted || turnCounter.turns >= MAX_MODEL_TURNS_PER_ANSWER
@@ -321,20 +324,38 @@ function _createAgent({
   });
 }
 
+function _subscribeAgentUsage(agent: Agent): {
+  read: () => Pick<DataAgentReply, "usage" | "modelIds">;
+  unsubscribe: () => void;
+} {
+  let usage: DataAgentUsage = EMPTY_USAGE;
+  const modelIds: string[] = [];
+  const unsubscribe = agent.subscribe((event: AgentEvent) => {
+    if (event.type === "message_end" && event.message.role === "assistant") {
+      usage = _addUsage({ total: usage, usage: event.message.usage });
+      modelIds.push(event.message.model);
+    }
+  });
+  return {
+    read: () => {
+      return { usage, modelIds };
+    },
+    unsubscribe,
+  };
+}
+
 /**
  * Creates the Pi-based data agent for one conversation: three tools (run a
  * query, look up stored values, ask the user), `add_dashboard_block` when
  * its prompt version serves it, and the installed plugin AI tools, rebuilt
- * on every `ask`, a cache-friendly system prompt, and a
- * model policy that escalates to a stronger model only when a
- * query fails or comes back empty. `ask` rejects when a model call fails,
- * so callers can show the error or offer another way to answer.
+ * on every `ask`, a cache-friendly system prompt, and a model policy that
+ * escalates to a stronger model only when a query fails or comes back empty.
  */
 export function createDataAgent(
   options: Readonly<CreateDataAgentOptions>,
 ): DataAgent {
   const state = createDataAgentRunState();
-  const turnCounter = { turns: 0 };
+  const turnCounter = { turns: 0, wasAborted: false };
   const aliases = SqlTableAlias.fromSchema({ datasets: options.datasets });
   const agent = _createAgent({ options, aliases, state, turnCounter });
   return {
@@ -343,34 +364,29 @@ export function createDataAgent(
       signal?.throwIfAborted();
       Object.assign(state, beginDataAgentRun(state, message));
       turnCounter.turns = 0;
+      turnCounter.wasAborted = false;
       agent.state.tools = createDataAgentToolList(options, aliases, state);
       agent.state.model = options.policy.primary.model;
       agent.state.thinkingLevel = options.policy.primary.thinkingLevel;
-      let usage: DataAgentUsage = EMPTY_USAGE;
-      const modelIds: string[] = [];
-      const unsubscribe = agent.subscribe((event: AgentEvent) => {
-        if (
-          event.type === "message_end" &&
-          event.message.role === "assistant"
-        ) {
-          usage = _addUsage({ total: usage, usage: event.message.usage });
-          modelIds.push(event.message.model);
-        }
-      });
-      const onAbort = agent.abort.bind(agent);
+      const usageTracker = _subscribeAgentUsage(agent);
+      const onAbort = (): void => {
+        turnCounter.wasAborted = true;
+        agent.abort();
+      };
       signal?.addEventListener("abort", onAbort, { once: true });
       try {
         signal?.throwIfAborted();
         await agent.prompt(message);
       } finally {
         signal?.removeEventListener("abort", onAbort);
-        unsubscribe();
+        usageTracker.unsubscribe();
+      }
+      const run = { state, ...usageTracker.read() };
+      if (signal?.aborted || turnCounter.wasAborted) {
+        return { text: "", ...run };
       }
       _throwIfModelCallFailed(agent.state.messages);
-      return _buildReply({
-        messages: agent.state.messages,
-        run: { state, usage, modelIds },
-      });
+      return _buildReply({ messages: agent.state.messages, run });
     },
   };
 }

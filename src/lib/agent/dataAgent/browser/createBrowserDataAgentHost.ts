@@ -120,6 +120,7 @@ export function createBrowserDataAgentHost(
         context: "discovery_clarification",
         workspaceId: options.workspaceId,
         userId: options.userId,
+        signal: request.signal,
       });
       return consent.approved;
     },

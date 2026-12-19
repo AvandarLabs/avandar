@@ -1,7 +1,13 @@
+import { prop, propEq } from "@avandar/utils";
 import { buildChatSessionTitleExcerpt } from "$/agent/chatTitle/buildChatSessionTitleExcerpt";
+import { HostedUserMessage } from "$/agent/HostedUserMessage/HostedUserMessage";
+import { getGadgetTypeName } from "$/agent/mentions/AgentGadgetContext";
+import { ChatMentionToken } from "$/agent/mentions/ChatMentionToken";
 import { APIClient } from "@/clients/APIClient";
 import { requestChatSessionTitle } from "@/components/ChatPanel/ChatSessionTitle/requestChatSessionTitle";
 import { OfflineAnswerMessage } from "@/components/ChatPanel/OfflineAnswerMessage/OfflineAnswerMessage";
+import { extractText } from "@/components/ChatPanel/useAvandarChatRuntime/chatRuntimeTurnHelpers";
+import { filterHostedTurnMessages } from "@/components/ChatPanel/useAvandarChatRuntime/createChatModelAdapter/hostedTurnConsentHelpers";
 import { OfflineChatEngineStore } from "@/stores/OfflineChatEngineStore/OfflineChatEngineStore";
 import type { ChatSessionKind } from "@/components/ChatPanel/ChatSessionIndex/ChatSessionIndex";
 import type { useChatSessions } from "@/components/ChatPanel/ChatSessionProvider/useChatSessions";
@@ -17,6 +23,50 @@ type RequestStoredSessionTitleOptions = {
   placeholders: Readonly<Record<ChatSessionKind, string>>;
 };
 
+function _messageText(content: ThreadMessageLike["content"]): string {
+  return typeof content === "string" ? content : extractText(content);
+}
+
+function _selectTitleMessages(
+  options: Readonly<{
+    messages: readonly ThreadMessageLike[];
+    assistant: ThreadMessageLike;
+    isOffline: boolean;
+  }>,
+): readonly ThreadMessageLike[] | undefined {
+  const { messages, assistant, isOffline } = options;
+  if (isOffline) {
+    return messages;
+  }
+  const kept = filterHostedTurnMessages({
+    messages,
+    getText: (message) => {
+      return _messageText(message.content);
+    },
+    getConsentText: (_message, text) => {
+      return ChatMentionToken.toModelText(text, getGadgetTypeName);
+    },
+  });
+  const keptAssistant = kept.some((entry) => {
+    return entry.message === assistant;
+  });
+  const hasUser = kept.some((entry) => {
+    return entry.message.role === "user" && entry.text.length > 0;
+  });
+  return keptAssistant && hasUser ? kept.map(prop("message")) : undefined;
+}
+
+function _findTitleableAssistant(
+  messages: readonly ThreadMessageLike[],
+): ThreadMessageLike | undefined {
+  const assistant = messages.findLast(propEq("role", "assistant"));
+  return assistant &&
+    !HostedUserMessage.isExcluded(assistant.metadata) &&
+    assistant.content.length > 0
+    ? assistant
+    : undefined;
+}
+
 /**
  * Requests a stored reply's title with the redactor selected for that turn.
  * The runtime calls it after the thread write succeeds.
@@ -24,30 +74,36 @@ type RequestStoredSessionTitleOptions = {
 export function requestStoredSessionTitle(
   options: Readonly<RequestStoredSessionTitleOptions>,
 ): void {
-  const sessions = options.sessions;
-  if (!sessions || !options.mask) {
+  const { sessions, mask } = options;
+  if (!sessions || !mask) {
     return;
   }
   const session = sessions.index.sessions[options.sessionId];
-  const assistant = [...options.messages].reverse().find((message) => {
-    return message.role === "assistant";
-  });
+  const assistant = _findTitleableAssistant(options.messages);
   if (!session?.titleIsPlaceholder || !assistant) {
     return;
   }
-  const placeholder = options.placeholders[session.kind];
+  const isOffline = OfflineAnswerMessage.isOfflineAnswer(assistant.metadata);
+  const titleMessages = _selectTitleMessages({
+    messages: options.messages,
+    assistant,
+    isOffline,
+  });
+  if (!titleMessages) {
+    return;
+  }
   void requestChatSessionTitle({
     sessionId: options.sessionId,
     kind: session.kind,
     workspaceId: options.workspaceId,
     excerpt: buildChatSessionTitleExcerpt({
-      messages: options.messages,
-      mask: options.mask,
+      messages: titleMessages,
+      mask,
       offlineAnswerText: OfflineAnswerMessage.hostedContent,
     }),
     locale: options.locale,
-    placeholder,
-    isOffline: OfflineAnswerMessage.isOfflineAnswer(assistant.metadata),
+    placeholder: options.placeholders[session.kind],
+    isOffline,
     post: APIClient.post,
     completeOffline: OfflineChatEngineStore.complete,
     setSessionTitle: sessions.setSessionTitle,

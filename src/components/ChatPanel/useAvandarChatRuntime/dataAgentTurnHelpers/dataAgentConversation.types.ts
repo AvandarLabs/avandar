@@ -43,6 +43,12 @@ export type DataAgentTurnOptions = {
   currentUser: User.T | undefined;
   /** Identifies the conversation; a new chat gets a new agent. */
   chatGeneration: number;
+  /**
+   * Per-adapter identity isolating in-memory conversations across remounted or
+   * side-by-side runtimes. Omitted by direct helper callers, which share the
+   * runner's default map keyed by workspace, user, session, and generation.
+   */
+  conversationScope?: object;
   /** Receives the completed hosted turn's page-value mask for its title. */
   titleMaskRef?: MutableRefObject<((text: string) => string) | undefined>;
   parseSqlRef: MutableRefObject<
@@ -196,8 +202,17 @@ export type DataAgentConversation = AgentConversationState & {
   stoppedTurn?: DataAgentTurnOptions;
   /**
    * The last ask whose message reached the agent, used to classify retries
-   * and include any unsent messages in an offline follow-up. In memory only,
-   * so a reload or session switch forgets it.
+   * and include any unsent messages in a follow-up. In memory only, so a
+   * reload or session switch forgets it.
    */
   lastAsk?: AgentAskRecord;
+};
+
+/** Options for `recordConversationAsk`. */
+export type RecordConversationAskOptions<Reply> = {
+  conversation: DataAgentConversation;
+  turn: Readonly<DataAgentTurnOptions>;
+  ask: () => Promise<Reply>;
+  onKept: () => void;
+  onDiscarded?: () => void;
 };

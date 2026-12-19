@@ -1,9 +1,10 @@
 // @vitest-environment happy-dom
 import { describe, expect, it, vi } from "vitest";
-import { createDataAgentRunState } from "@/lib/agent/dataAgent/DataAgentRunState";
 import { askConversationDataAgent } from "../dataAgentTurnHelpers";
 import {
   createFakeConversation,
+  createFakeReply,
+  DEFAULT_CONVERSATION_KEY,
   keepText,
   noName,
   makeConversationTurn,
@@ -50,22 +51,6 @@ function _createStoppableTurn(
   };
 }
 
-function _createReply(text: string): DataAgentReply {
-  return {
-    text,
-    state: createDataAgentRunState(),
-    usage: {
-      calls: 0,
-      inputTokens: 0,
-      cachedInputTokens: 0,
-      outputTokens: 0,
-      reasoningTokens: 0,
-      cost: 0,
-    },
-    modelIds: [],
-  };
-}
-
 describe("askConversationDataAgent first turns sent at once", () => {
   it("share the one conversation the first of them creates", async () => {
     const conversations = new Map<string, DataAgentConversation>();
@@ -105,10 +90,10 @@ describe("askConversationDataAgent with a turn the user stops", () => {
         preparationSignal = signal;
         await preparation.promise;
         signal?.throwIfAborted();
-        return _createReply("Should have stopped");
+        return createFakeReply("Should have stopped");
       },
     );
-    const conversations = new Map([["workspace-1:0", conversation]]);
+    const conversations = new Map([[DEFAULT_CONVERSATION_KEY, conversation]]);
     const createConversation = vi.fn(() => {
       return conversation;
     });
@@ -171,7 +156,7 @@ describe("askConversationDataAgent with a turn the user stops", () => {
     const conversation = _createConversationUntilAborted();
     const controller = new AbortController();
     const reply = askConversationDataAgent({
-      conversations: new Map([["workspace-1:0", conversation]]),
+      conversations: new Map([[DEFAULT_CONVERSATION_KEY, conversation]]),
       turn: _createStoppableTurn({
         content: "How many?",
         abortSignal: controller.signal,
@@ -190,7 +175,9 @@ describe("askConversationDataAgent with a turn the user stops", () => {
 
   it("asks nothing for a turn that stopped before it reached the agent", async () => {
     const conversations = new Map<string, DataAgentConversation>();
-    const createConversation = vi.fn(createFakeConversation);
+    const createConversation = vi.fn(() => {
+      return createFakeConversation();
+    });
 
     await expect(
       askConversationDataAgent({
@@ -199,9 +186,7 @@ describe("askConversationDataAgent with a turn the user stops", () => {
           content: "How many?",
           abortSignal: AbortSignal.abort(),
         }),
-        createConversation: () => {
-          return createConversation();
-        },
+        createConversation,
       }),
     ).rejects.toMatchObject({ name: "AbortError" });
 
@@ -210,15 +195,16 @@ describe("askConversationDataAgent with a turn the user stops", () => {
 
   it("lets a newer turn's run go on when an older, stopped turn arrives late", async () => {
     const conversation = _createConversationUntilAborted();
-    const conversations = new Map([["workspace-1:0", conversation]]);
+    const conversations = new Map([[DEFAULT_CONVERSATION_KEY, conversation]]);
     const newerReply = askConversationDataAgent({
       conversations,
       turn: makeConversationTurn(["First?", "", "Second?"]),
       createConversation: vi.fn(),
     });
     await vi.waitFor(() => {
-      expect(conversation.asked).toEqual(["Second?"]);
+      expect(conversation.asked).toHaveLength(1);
     });
+    expect(conversation.asked[0]?.endsWith("Second?")).toBe(true);
 
     await expect(
       askConversationDataAgent({
@@ -243,7 +229,7 @@ describe("askConversationDataAgent with a turn the user stops", () => {
     const conversation = createFakeConversation((text) => {
       return text === "First?" ? firstAnswer.promise : newerAnswer.promise;
     });
-    const conversations = new Map([["workspace-1:0", conversation]]);
+    const conversations = new Map([[DEFAULT_CONVERSATION_KEY, conversation]]);
     const createConversation = vi.fn();
     const firstReply = askConversationDataAgent({
       conversations,
@@ -288,7 +274,7 @@ describe("askConversationDataAgent with a turn the user stops", () => {
 
   it("does not start a replacement agent until the current ask settles", async () => {
     const original = createFakeConversation();
-    const conversations = new Map([["workspace-1:0", original]]);
+    const conversations = new Map([[DEFAULT_CONVERSATION_KEY, original]]);
     const replacement = createFakeConversation();
     const createConversation = vi.fn(() => {
       return replacement;
@@ -325,7 +311,7 @@ describe("askConversationDataAgent with a turn the user stops", () => {
       expect([...conversations.values()]).toEqual([original]);
       expect(replacement.asked).toEqual([]);
     } finally {
-      followUpAnswer.resolve(_createReply("Third answer."));
+      followUpAnswer.resolve(createFakeReply("Third answer."));
       await Promise.all([followUp, rewind]);
     }
     expect([...conversations.values()]).toEqual([replacement]);
@@ -337,7 +323,7 @@ describe("askConversationDataAgent with a turn the user stops", () => {
     const controller = new AbortController();
     const onReplied = vi.fn();
     const reply = askConversationDataAgent({
-      conversations: new Map([["workspace-1:0", conversation]]),
+      conversations: new Map([[DEFAULT_CONVERSATION_KEY, conversation]]),
       turn: _createStoppableTurn({
         content: "How many?",
         abortSignal: controller.signal,
@@ -366,7 +352,7 @@ describe("askConversationDataAgent with a turn the user stops", () => {
   it("leaves a later turn's run alone when a finished turn's signal aborts", async () => {
     const conversation = createFakeConversation();
     const controller = new AbortController();
-    const conversations = new Map([["workspace-1:0", conversation]]);
+    const conversations = new Map([[DEFAULT_CONVERSATION_KEY, conversation]]);
     const createConversation = vi.fn();
     await askConversationDataAgent({
       conversations,
@@ -377,8 +363,12 @@ describe("askConversationDataAgent with a turn the user stops", () => {
       createConversation,
     });
     const laterAnswer = Promise.withResolvers<DataAgentReply>();
-    vi.mocked(conversation.dataAgent.ask).mockReturnValueOnce(
-      laterAnswer.promise,
+    let laterSignal: AbortSignal | undefined;
+    vi.mocked(conversation.dataAgent.ask).mockImplementationOnce(
+      async (_text, signal) => {
+        laterSignal = signal;
+        return laterAnswer.promise;
+      },
     );
     const laterReply = askConversationDataAgent({
       conversations,
@@ -386,15 +376,17 @@ describe("askConversationDataAgent with a turn the user stops", () => {
       createConversation,
     });
     await vi.waitFor(() => {
-      expect(conversation.activeAsk).toBeDefined();
+      expect(laterSignal).toBeDefined();
     });
 
     controller.abort();
-    laterAnswer.resolve(_createReply("Here it is by week."));
+    laterAnswer.resolve(createFakeReply("Here it is by week."));
 
+    expect(laterSignal?.aborted).toBe(false);
     expect(conversation.dataAgent.agent.abort).not.toHaveBeenCalled();
     await expect(laterReply).resolves.toMatchObject({
       content: [{ type: "text", text: "Here it is by week." }],
     });
+    expect(conversation.lastAsk?.isKept).toBe(true);
   });
 });

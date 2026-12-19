@@ -1,23 +1,21 @@
-import { propEq } from "@avandar/utils";
 import { PLUGIN_AI_TOOLS } from "$/agent/dataAgent/pluginAiTools.gen";
 import {
   createApplyResponseIfCurrent,
+  makeDataAgentTurnOptionsFromDispatch,
   runHostedAgentTurn,
   runHostedChatPostTurn,
   runOfflineModelTurn,
+  type DispatchTurnArgs,
 } from "@/components/ChatPanel/useAvandarChatRuntime/createChatModelAdapter/chatModelTurnExecutors";
 import {
-  checkUserMessageConsent,
-  preparePendingConsentAcks,
+  prepareAndConsentTurn,
   resolveModeAndLogTurn,
 } from "@/components/ChatPanel/useAvandarChatRuntime/createChatModelAdapter/chatModelTurnPreflight";
 import {
-  prepareTurnMessages,
-  type ThreadMessages,
-  type TurnMessages,
-} from "@/components/ChatPanel/useAvandarChatRuntime/createChatModelAdapter/prepareTurnMessages";
+  PendingHostedConsent,
+  type PendingHostedConsentEntry,
+} from "@/components/ChatPanel/useAvandarChatRuntime/PendingHostedConsent";
 import { DataAgentFeature } from "@/lib/agent/dataAgent/browser/DataAgentFeature";
-import { runUntilAborted } from "@/lib/utils/runUntilAborted";
 import type { PluginAiToolDeclaration } from "$/agent/dataAgent/pluginAiTools.types";
 import type { ChatPageContext } from "$/models/chat/ChatPageContext/ChatPageContext";
 import type { ChatResponse } from "$/models/chat/ChatResponse/ChatResponse";
@@ -26,8 +24,8 @@ import type { User } from "$/models/User/User";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { ChatPanelStateManager } from "@/components/ChatPanel/ChatPanelStateManager/ChatPanelStateManager";
 import type { ChatSessionKind } from "@/components/ChatPanel/ChatSessionIndex/ChatSessionIndex";
-import type { ChatAnalyticsPayloads } from "@/components/ChatPanel/useAvandarChatRuntime/ChatAnalyticsPayloads/ChatAnalyticsPayloads";
 import type { ChatRuntimeCopy } from "@/components/ChatPanel/useAvandarChatRuntime/chatRuntimeTurnHelpers";
+import type { ThreadMessages } from "@/components/ChatPanel/useAvandarChatRuntime/createChatModelAdapter/prepareTurnMessages";
 import type { DataAgentTurnOptions } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers";
 import type { ActivePlugin } from "@/lib/plugins/getActivePluginsFromLoadablePlugins/getActivePluginsFromLoadablePlugins";
 import type {
@@ -71,6 +69,10 @@ export type CreateChatModelAdapterOptions = {
   activeSessionIdRef: MutableRefObject<string | undefined>;
   /** The hosted agent turn's mask, retained until its reply is persisted. */
   titleMaskRef?: MutableRefObject<((text: string) => string) | undefined>;
+  /** Pending hosted consent decisions shared with session persistence. */
+  pendingHostedConsentRef?: MutableRefObject<
+    Map<string, PendingHostedConsentEntry>
+  >;
   /**
    * The plugins active in the workspace, from `ActivePluginsContext`. Read
    * each time the agent starts answering, so its plugin AI tools follow
@@ -79,30 +81,23 @@ export type CreateChatModelAdapterOptions = {
   activePluginsRef?: MutableRefObject<readonly ActivePlugin[]>;
 };
 
-type TurnContextSnapshot = {
+/** Snapshot of mutable runtime refs captured at the start of one turn. */
+export type TurnContextSnapshot = {
   generation: number;
   isGenerationStale: () => boolean;
+  isTurnAbandoned: () => boolean;
   finishIfCurrent: (result: ChatModelRunResult) => ChatModelRunResult;
   workspaceId: Workspace.Id;
+  workspaceSlug: string;
   currentUser: User.T | undefined;
   currentPageContext: ChatPageContext.T;
   currentPathname: string;
   currentDashboardEditorState: DashboardEditorAppState;
   sessionKind: ChatSessionKind;
+  sessionId: string | undefined;
   isAgentTurn: boolean;
   attachedRefs: readonly Gadget.Ref[];
 };
-
-type DispatchTurnArgs = Readonly<{
-  options: Readonly<CreateChatModelAdapterOptions>;
-  snapshot: TurnContextSnapshot;
-  turnMessages: TurnMessages;
-  consumeConsentAcks: Awaited<ReturnType<typeof preparePendingConsentAcks>>;
-  getPluginAiTools: () => readonly PluginAiToolDeclaration[];
-  analyticsApp: ReturnType<typeof ChatAnalyticsPayloads.toAnalyticsApp>;
-  isLocalMode: boolean;
-  abortSignal: AbortSignal;
-}>;
 
 function _buildPluginAiToolsGetter(
   activePluginsRef: MutableRefObject<readonly ActivePlugin[]> | undefined,
@@ -120,59 +115,38 @@ function _buildPluginAiToolsGetter(
 }
 
 function _captureTurnSnapshot(
-  options: Readonly<CreateChatModelAdapterOptions>,
+  params: Readonly<{
+    options: Readonly<CreateChatModelAdapterOptions>;
+    abortSignal: AbortSignal;
+  }>,
 ): TurnContextSnapshot {
+  const { options, abortSignal } = params;
   const generation = options.chatGenerationRef.current;
   const isGenerationStale = (): boolean => {
     return options.chatGenerationRef.current !== generation;
+  };
+  const isTurnAbandoned = (): boolean => {
+    return Boolean(abortSignal?.aborted) || isGenerationStale();
   };
   const sessionKind = options.sessionKindRef.current;
   const isAgentTurn = sessionKind === "data" && DataAgentFeature.isEnabled();
   return {
     generation,
     isGenerationStale,
+    isTurnAbandoned,
     finishIfCurrent: (result) => {
-      return isGenerationStale() ? { content: [] } : result;
+      return isTurnAbandoned() ? { content: [] } : result;
     },
     workspaceId: options.workspaceIdRef.current,
+    workspaceSlug: options.workspaceRef.current.slug,
     currentUser: options.userRef.current,
     currentPageContext: options.pageContextRef.current,
     currentPathname: options.pathnameRef.current,
     currentDashboardEditorState: options.dashboardEditorStateRef.current,
     sessionKind,
+    sessionId: options.activeSessionIdRef.current,
     isAgentTurn,
     attachedRefs: isAgentTurn ? options.contextTrayRef.current : [],
-  };
-}
-
-function _buildDataAgentTurnOptions(
-  args: DispatchTurnArgs,
-): DataAgentTurnOptions {
-  const { options, snapshot, turnMessages } = args;
-  return {
-    apiMessages: turnMessages.apiMessages,
-    gadgetContext: turnMessages.gadgetContext,
-    workspaceId: snapshot.workspaceId,
-    currentUser: snapshot.currentUser,
-    chatGeneration: snapshot.generation,
-    isStale: snapshot.isGenerationStale,
-    abortSignal: args.abortSignal,
-    copy: { chartNotBuilt: options.copyRef.current.chartNotBuilt },
-    titleMaskRef: options.titleMaskRef,
-    parseSqlRef: options.parseSqlRef,
-    dataExplorerDispatch: options.dataExplorerDispatch,
-    chatPanelDispatch: options.chatPanelDispatch,
-    getPluginAiTools: args.getPluginAiTools,
-    workspaceSlug: options.workspaceRef.current.slug,
-    analyticsApp: args.analyticsApp,
-    dashboardEditor: {
-      activeDashboardId: snapshot.currentDashboardEditorState.activeDashboardId,
-      dispatch: options.dashboardEditorDispatch,
-      getState: () => {
-        return options.dashboardEditorStateRef.current;
-      },
-    },
-    sessionId: options.activeSessionIdRef.current,
   };
 }
 
@@ -209,8 +183,9 @@ async function _dispatchTurnByMode(
     ...snapshot,
     adapterOptions: options,
     turnMessages,
+    abortSignal: args.abortSignal,
   });
-  const dataAgentTurn = _buildDataAgentTurnOptions(args);
+  const dataAgentTurn = makeDataAgentTurnOptionsFromDispatch(args);
   const runOfflineTurn = _createOfflineTurnRunner({
     turnArgs: args,
     dataAgentTurn,
@@ -245,120 +220,128 @@ async function _dispatchTurnByMode(
   });
 }
 
-async function _prepareTurnConsent(params: {
-  options: Readonly<CreateChatModelAdapterOptions>;
-  snapshot: TurnContextSnapshot;
-  turnMessages: TurnMessages;
-  abortSignal: AbortSignal;
-}): Promise<
-  | {
-      status: "ok";
-      lastUserMessage: TurnMessages["localMessages"][number] | undefined;
-      consumeConsentAcks: Awaited<ReturnType<typeof preparePendingConsentAcks>>;
-    }
-  | { status: "stop"; result: ChatModelRunResult }
-> {
-  const { options, snapshot, turnMessages, abortSignal } = params;
-  if (abortSignal?.aborted || snapshot.isGenerationStale()) {
-    return { status: "stop", result: { content: [] } };
-  }
-  const consentMessages = snapshot.isAgentTurn
-    ? turnMessages.localMessages
-    : turnMessages.hostedChatMessages;
-  const lastUserMessage = [...consentMessages]
-    .reverse()
-    .find(propEq("role", "user"));
-  const consentCheck = await checkUserMessageConsent({
-    lastUserMessage,
-    currentUser: snapshot.currentUser,
-    workspaceId: snapshot.workspaceId,
-    isGenerationStale: snapshot.isGenerationStale,
-    messageNotSentText: options.copyRef.current.messageNotSent,
-    signal: abortSignal,
-  });
-  if (consentCheck.status === "stop") {
-    return consentCheck;
-  }
-  if (abortSignal?.aborted) {
-    return { status: "stop", result: { content: [] } };
-  }
-  const consumeConsentAcks = await preparePendingConsentAcks(consentMessages);
-  if (abortSignal?.aborted || snapshot.isGenerationStale()) {
-    return { status: "stop", result: { content: [] } };
-  }
-  return { status: "ok", lastUserMessage, consumeConsentAcks };
-}
-
-async function _prepareChatModelTurn(
-  params: Readonly<{
-    options: Readonly<CreateChatModelAdapterOptions>;
-    snapshot: TurnContextSnapshot;
-    messages: ThreadMessages;
-    abortSignal: AbortSignal;
-  }>,
-) {
-  const { options, snapshot, messages, abortSignal } = params;
-  return runUntilAborted({
-    signal: abortSignal,
-    operation: async () => {
-      const turnMessages = await prepareTurnMessages({
-        messages,
-        attachedRefs: snapshot.attachedRefs,
-        workspaceId: snapshot.workspaceId,
-        isAgentTurn: snapshot.isAgentTurn,
-      });
-      const consent = await _prepareTurnConsent({
-        options,
-        snapshot,
-        turnMessages,
-        abortSignal,
-      });
-      return { turnMessages, consent };
-    },
-  });
-}
-
-async function _runChatModelTurn(params: {
+type RunChatModelTurnParams = {
   options: Readonly<CreateChatModelAdapterOptions>;
   messages: ThreadMessages;
   abortSignal: AbortSignal;
+  assistantMessageId: string | undefined;
+  userMessageId: string | undefined;
   getPluginAiTools: () => readonly PluginAiToolDeclaration[];
-}): Promise<ChatModelRunResult> {
-  const { options, messages, abortSignal, getPluginAiTools } = params;
-  if (options.titleMaskRef) {
-    options.titleMaskRef.current = undefined;
-  }
-  const snapshot = _captureTurnSnapshot(options);
-  const { turnMessages, consent } = await _prepareChatModelTurn({
-    options,
-    snapshot,
-    messages,
-    abortSignal,
-  });
-  if (consent.status === "stop") {
-    return consent.result;
-  }
-  if (abortSignal?.aborted || snapshot.isGenerationStale()) {
-    return { content: [] };
-  }
+  conversationScope: object;
+  pendingHostedConsent: Map<string, PendingHostedConsentEntry>;
+};
+
+type ApprovedTurnOutcome = Extract<
+  Awaited<ReturnType<typeof prepareAndConsentTurn>>,
+  { status: "ok" }
+>;
+
+async function _dispatchConsentedTurn(
+  params: Readonly<{
+    turn: RunChatModelTurnParams;
+    snapshot: TurnContextSnapshot;
+    consent: ApprovedTurnOutcome;
+  }>,
+): Promise<{ result: ChatModelRunResult; isLocalMode: boolean }> {
+  const { turn, snapshot, consent } = params;
   const { isLocalMode, analyticsApp } = resolveModeAndLogTurn({
     workspaceId: snapshot.workspaceId,
     pageContext: snapshot.currentPageContext,
     isAgentTurn: snapshot.isAgentTurn,
     attachedCount: snapshot.attachedRefs.length,
-    mentionCount: turnMessages.mentionCount,
+    mentionCount: consent.turnMessages.mentionCount,
     lastUserMessage: consent.lastUserMessage,
   });
-  return _dispatchTurnByMode({
-    options,
-    snapshot,
-    turnMessages,
-    consumeConsentAcks: consent.consumeConsentAcks,
-    getPluginAiTools,
-    analyticsApp,
-    isLocalMode,
-    abortSignal,
+  try {
+    const result = await _dispatchTurnByMode({
+      options: turn.options,
+      snapshot,
+      turnMessages: consent.turnMessages,
+      consumeConsentAcks: consent.consumeConsentAcks,
+      getPluginAiTools: turn.getPluginAiTools,
+      analyticsApp,
+      isLocalMode,
+      abortSignal: turn.abortSignal,
+      conversationScope: turn.conversationScope,
+    });
+    return { result, isLocalMode };
+  } catch (error) {
+    if (snapshot.isTurnAbandoned()) {
+      return { result: { content: [] }, isLocalMode };
+    }
+    throw error;
+  }
+}
+
+function _startTurnTracker(
+  params: Readonly<{
+    turn: RunChatModelTurnParams;
+    snapshot: TurnContextSnapshot;
+  }>,
+) {
+  const { turn, snapshot } = params;
+  const tracker = PendingHostedConsent.createTurnTracker({
+    pending: turn.pendingHostedConsent,
+    scope: {
+      workspaceId: snapshot.workspaceId,
+      userId: snapshot.currentUser?.id,
+      sessionId: snapshot.sessionId,
+      generation: snapshot.generation,
+    },
+    assistantMessageId: turn.assistantMessageId,
+    userMessageId: turn.userMessageId,
+    isGenerationStale: snapshot.isGenerationStale,
+    isTurnAbandoned: snapshot.isTurnAbandoned,
   });
+  PendingHostedConsent.prune({
+    pending: turn.pendingHostedConsent,
+    messages: turn.messages,
+    scope: tracker.scope,
+  });
+  return tracker;
+}
+
+async function _runChatModelTurn(
+  params: RunChatModelTurnParams,
+): Promise<ChatModelRunResult> {
+  const snapshot = _captureTurnSnapshot(params);
+  if (snapshot.isTurnAbandoned()) {
+    return { content: [] };
+  }
+  if (params.options.titleMaskRef) {
+    params.options.titleMaskRef.current = undefined;
+  }
+  const tracker = _startTurnTracker({ turn: params, snapshot });
+  try {
+    const consent = await prepareAndConsentTurn({
+      ...snapshot,
+      ...params,
+      pendingScope: tracker.scope,
+      messageNotSentText: params.options.copyRef.current.messageNotSent,
+      onHostedDecision: tracker.record,
+    });
+    if (snapshot.isTurnAbandoned() || consent.status === "stop") {
+      return tracker.wrap(
+        consent.status === "stop" && !snapshot.isTurnAbandoned()
+          ? consent.result
+          : { content: [] },
+      );
+    }
+    const dispatched = await _dispatchConsentedTurn({
+      turn: params,
+      snapshot,
+      consent,
+    });
+    if (dispatched.isLocalMode) {
+      tracker.clear();
+    }
+    return tracker.wrap(snapshot.finishIfCurrent(dispatched.result));
+  } catch (error) {
+    if (snapshot.isTurnAbandoned()) {
+      return tracker.wrap({ content: [] });
+    }
+    throw error;
+  }
 }
 
 /**
@@ -369,21 +352,26 @@ export function createChatModelAdapter(
   options: Readonly<CreateChatModelAdapterOptions>,
 ): ChatModelAdapter {
   const getPluginAiTools = _buildPluginAiToolsGetter(options.activePluginsRef);
+  const conversationScope = {};
+  const fallbackPending = new Map<string, PendingHostedConsentEntry>();
   return {
-    run: async ({ messages, abortSignal }): Promise<ChatModelRunResult> => {
-      try {
-        return await _runChatModelTurn({
-          options,
-          messages,
-          abortSignal,
-          getPluginAiTools,
-        });
-      } catch (error) {
-        if (abortSignal?.aborted) {
-          return { content: [] };
-        }
-        throw error;
-      }
+    run: async ({
+      messages,
+      abortSignal,
+      unstable_assistantMessageId,
+      unstable_parentId,
+    }): Promise<ChatModelRunResult> => {
+      return _runChatModelTurn({
+        options,
+        messages,
+        abortSignal,
+        assistantMessageId: unstable_assistantMessageId,
+        userMessageId: unstable_parentId ?? undefined,
+        getPluginAiTools,
+        conversationScope,
+        pendingHostedConsent:
+          options.pendingHostedConsentRef?.current ?? fallbackPending,
+      });
     },
   };
 }
