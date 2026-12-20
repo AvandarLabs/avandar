@@ -348,7 +348,13 @@ jobs:
     # Pinned rather than `ubuntu-latest`, which some runners resolve to Ubuntu
     # 26.04, so every run of this job gets the same Ubuntu release.
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 20
+    # One runner for the two full showcase builds. The others split both
+    # the remaining test files and the preset-by-theme text-fit matrix.
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9]
     permissions:
       contents: read
     steps:
@@ -391,7 +397,9 @@ jobs:
         working-directory: apps/ava-video-producer
         env:
           REMOTION_KEYS_FILE: ${{ runner.temp }}/remotion-license.env
-        run: pnpm test
+          AVA_PRODUCER_TEST_SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
+          NODE_COMPILE_CACHE: ${{ runner.temp }}/producer-compile-cache
+        run: pnpm test --test-concurrency=3
       - name: Remove the license key file
         if: always()
         run: rm -f "$RUNNER_TEMP/remotion-license.env"

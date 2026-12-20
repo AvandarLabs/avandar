@@ -3,6 +3,7 @@ import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
+import { getProducerTestShard } from "../getProducerTestShard";
 import { enumerateProducerTests } from "./enumerateProducerTests";
 
 test("discovery includes colocated producer tests and excludes unrelated or generated trees", async () => {
@@ -58,4 +59,55 @@ test("ordinary checkout discovery excludes the explicit reference browser oracle
     false,
     "The environment-specific Chrome oracle belongs only to pnpm fonts:oracle.",
   );
+});
+
+test("CI isolates the showcase server and distributes every other file exactly once except the shared preset matrix", async () => {
+  const root = process.cwd();
+  const files = await enumerateProducerTests(root);
+  const server =
+    "scripts/showcase/__tests__/showcase-server-starts-and-serves-bounded-routes.integration.test.ts";
+  const presetMatrix =
+    "src/stock/textFit/__tests__/ownBoxPresets.integration.test.tsx";
+  const [showcase, ...shards] = await Promise.all(
+    ["1/4", "2/4", "3/4", "4/4"].map((shard) => {
+      return enumerateProducerTests(root, shard);
+    }),
+  );
+  assert.deepEqual(showcase, [server]);
+  const assigned = shards.flatMap((shard) => {
+    assert.equal(
+      shard.filter((file) => {
+        return file === presetMatrix;
+      }).length,
+      1,
+    );
+    return shard.filter((file) => {
+      return file !== presetMatrix;
+    });
+  });
+  assert.deepEqual([server, presetMatrix, ...assigned].sort(), files);
+});
+
+test("invalid CI shards fail before Node can fall back to implicit discovery", async () => {
+  for (const shard of ["", "0/3", "3/2", "1/1", "x/4", "2/4x"]) {
+    await assert.rejects(
+      enumerateProducerTests(process.cwd(), shard),
+      /Invalid producer test shard/,
+    );
+  }
+});
+
+test("round-robin shards cover an uneven number of presets without repeats", () => {
+  const presets = ["a", "b", "c", "d", "e"];
+  const select = (shard?: string) => {
+    const partition = getProducerTestShard(shard);
+    return presets.filter((_, index) => {
+      return partition.includes(index);
+    });
+  };
+  assert.deepEqual(select(), presets);
+  assert.deepEqual(select("1/4"), []);
+  assert.deepEqual(select("2/4"), ["a", "d"]);
+  assert.deepEqual(select("3/4"), ["b", "e"]);
+  assert.deepEqual(select("4/4"), ["c"]);
 });

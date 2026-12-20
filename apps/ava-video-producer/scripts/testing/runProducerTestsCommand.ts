@@ -31,7 +31,10 @@ const result: ReturnType<typeof spawnSync> = spawnSync(
     "./scripts/yaml/registerYaml.ts",
     "--test",
     ...process.argv.slice(2),
-    ...(await enumerateProducerTests(appRoot)),
+    ...(await enumerateProducerTests(
+      appRoot,
+      process.env.AVA_PRODUCER_TEST_SHARD,
+    )),
   ],
   { stdio: "inherit" },
 );

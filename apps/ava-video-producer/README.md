@@ -224,8 +224,15 @@ REMOTION_KEYS_FILE=/absolute/path/to/.env.local pnpm showcase
 Pull requests that change the producer, the product source it builds from
 (`src/`, `shared/`, `packages/` or `public/` at the workspace root) or the
 workspace's install and build configuration run `pnpm test` in CI, in the
-`test-video-producer` job of `.github/workflows/pr-develop.yaml`. CI supplies
-the keys through the same file override. One step writes the
+`test-video-producer` matrix of `.github/workflows/pr-develop.yaml`. Shard 1
+runs the showcase server tests, which build the full site twice. The other
+shards split the sorted file list and the stock text-fit presets round-robin.
+Each preset runs with all three themes and all its fixtures. To reproduce a
+single shard from the producer directory, run
+`AVA_PRODUCER_TEST_SHARD=2/9 pnpm test --test-concurrency=3`, substituting
+the shard number and total from CI. Plain `pnpm test` runs the full suite.
+
+CI supplies the keys through the same file override. One step writes the
 `REMOTION_PUBLIC_KEY` and `REMOTION_PRIVATE_KEY` repository secrets to a key
 file in the runner's temporary folder that only the runner user can read
 (mode 0600), and the test step receives only the file's path in
