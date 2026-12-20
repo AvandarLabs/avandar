@@ -13,6 +13,7 @@ const { fakeDbClient } = vi.hoisted(() => {
       functions: { invoke: vi.fn() },
       auth: { refreshSession: vi.fn() },
     } as {
+      rpc: ReturnType<typeof vi.fn>;
       functions: { invoke: ReturnType<typeof vi.fn> };
       auth: { refreshSession: ReturnType<typeof vi.fn> };
     },
@@ -164,5 +165,30 @@ describe("createBrowserServerApiClient invokeFunction 401 handling", () => {
 
     await Promise.all([p1, p2]);
     expect(fakeDbClient.auth.refreshSession).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("createBrowserServerApiClient rpc", () => {
+  afterEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("calls rpc with the Supabase client as its receiver", async () => {
+    // supabase-js reads `this.rest` inside `rpc`, so a call detached from the
+    // client throws before any request is sent.
+    fakeDbClient.rpc.mockImplementationOnce(function (this: unknown) {
+      if (this !== fakeDbClient) {
+        throw new TypeError(
+          "Cannot read properties of undefined (reading 'rest')",
+        );
+      }
+      return Promise.resolve(ok({ workspaceId: "workspace-1" }));
+    });
+    const client = createBrowserServerApiClient();
+
+    const result = await client.rpc("fake_rpc", { name: "Fake" });
+
+    expect(result).toEqual({ workspaceId: "workspace-1" });
+    expect(fakeDbClient.rpc).toHaveBeenCalledWith("fake_rpc", { name: "Fake" });
   });
 });
