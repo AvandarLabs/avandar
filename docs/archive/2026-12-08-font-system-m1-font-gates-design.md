@@ -1,6 +1,6 @@
 # Font System M1: Font Gates Recorded, Font Bytes Checked in the Normal Suite (Design)
 
-- **Roadmap:** `docs/roadmaps/2026-12-08-video-producer-font-system-roadmap.md`, milestone M1.
+- **Roadmap:** `docs/archive/2026-12-08-video-producer-font-system-roadmap.md`, milestone M1.
 - **Source:** review finding 2 of the 2026-12-07 architectural review of PR 338.
 - **Branch:** `feat/fs-m1-font-gates`, cut from `a0818ccbd` on `feat/video-producer-font-system`.
 - **Kickoff decisions applied:** M1 row of the first table (a gate failure M1 cannot fix inside the font pipeline does not stop other milestones and blocks the final push until fixed or accepted, decision C1). M1 default of the second table (gate results go into a dated admission record in `docs/font-system/font-assets.md`), kept unchanged.

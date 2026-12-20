@@ -1,6 +1,6 @@
 # Font System M10: Producer Suite Passes in One Parallel Run and Runs in CI (Design)
 
-- **Roadmap:** `docs/roadmaps/2026-12-08-video-producer-font-system-roadmap.md`, milestone M10.
+- **Roadmap:** `docs/archive/2026-12-08-video-producer-font-system-roadmap.md`, milestone M10.
 - **Source:** Linear `AVA-790` ("Make the video producer test suite pass in one parallel run").
 - **Branch:** `feat/fs-m10-suite-ci`, cut from `6a45715c8` on `feat/video-producer-font-system` (the integrated head after M1).
 - **Kickoff decisions applied:** C7 (the owner added the GitHub Actions secrets `REMOTION_PUBLIC_KEY` and `REMOTION_PRIVATE_KEY`; the CI job is proven on the single push at the end of the run, not in this milestone). The M10 default of the second table (the CI job runs only when producer files or their shared dependencies change) is kept. The live code gives no reason to drop the filter. It shows that the product source compiled by the producer build is one of those shared dependencies (decision M10-Q2).

@@ -1,6 +1,6 @@
 # Font System M2: Docs Match the Shipped Text Fit Model (Design)
 
-- **Roadmap:** `docs/roadmaps/2026-12-08-video-producer-font-system-roadmap.md`, milestone M2.
+- **Roadmap:** `docs/archive/2026-12-08-video-producer-font-system-roadmap.md`, milestone M2.
 - **Source:** review finding 5 of the 2026-12-07 architectural review of PR 338 (numbered 9 in the scenes, storyboard and tokens component report).
 - **Branch:** `feat/fs-m2-docs`, cut from `1284906ff` on `feat/video-producer-font-system`.
 - **Kickoff decisions applied:** M2 row of the first table (delete the font implementation plan, move the font spec to `docs/superpowers/archive` marked historical, decision C6). The M2 design questions and the options chosen are recorded in [Decisions](#decisions).

@@ -1,6 +1,6 @@
 # Font System M9: The Classic and Curated Split Stays Inside the Text Primitives (Design)
 
-- **Roadmap:** `docs/roadmaps/2026-12-08-video-producer-font-system-roadmap.md`, milestone M9.
+- **Roadmap:** `docs/archive/2026-12-08-video-producer-font-system-roadmap.md`, milestone M9.
 - **Source:** `AVA-784`.
 - **Branch:** `feat/fs-m9-profile-split`, cut from `c28ea4966` on `feat/video-producer-font-system`.
 - **Kickoff decision applied:** branches that Classic parity needs stay, and are listed with their reason.

@@ -1,6 +1,6 @@
 # Font System M6: Preflight Runs Once per Command, Slow Presets Profiled (Design)
 
-- **Roadmap:** `docs/roadmaps/2026-12-08-video-producer-font-system-roadmap.md`, milestone M6.
+- **Roadmap:** `docs/archive/2026-12-08-video-producer-font-system-roadmap.md`, milestone M6.
 - **Sources:** Linear `AVA-789` (two presets take about a second for one sampled check) and review finding 6 of the 2026-12-07 review of PR 338: component 2 findings F3 (the gallery keeps a second fit report cache) and F4 (three preflight calls repeat a check), with the stock fit cache note under F1. F1 itself was resolved by M3 and M4.
 - **Branch:** `feat/fs-m6-preflight-once`, cut from `6f4774d19` on `feat/video-producer-font-system` (the integrated head after M1, M10, M2, M3, M4 and M11). M5 runs in parallel from `718834cc8`.
 - **Kickoff default applied, with one revision:** internal render helpers stop re-checking, and every CLI and showcase entry point still checks once. The two slow presets land within five times the median sampled check. The revision: the slow-preset fix is a per-check measurement memo in the shared stock fit entry point rather than a change in either preset, because profiling shows the repeated measurement is shared behaviour that the two presets amplify (M6-D4).

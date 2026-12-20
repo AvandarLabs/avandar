@@ -1,6 +1,6 @@
 # Font System M5: One Stage Preflight, Built on Each Scene's Own Layout (Design)
 
-- **Roadmap:** `docs/roadmaps/2026-12-08-video-producer-font-system-roadmap.md`, milestone M5.
+- **Roadmap:** `docs/archive/2026-12-08-video-producer-font-system-roadmap.md`, milestone M5.
 - **Sources:** review finding 3 of the 2026-12-07 review of PR 338, which is component 3 findings 2 (stage text fit walked twice), 3 (stage preflight restates each scene's fit call) and 4 (a tilted-window counter that cannot fit is drawn at its largest size and accepted).
 - **Branch:** `feat/fs-m5-stage-preflight`, cut from `718834cc8` on `feat/video-producer-font-system` (the integrated head after M1, M10, M2, M3 and M4).
 - **Kickoff decisions applied:** stage text with no width check today stays a known gap, filed in Linear by the run coordinator (settled; the fields are listed in "Known gap"). The revisable default "a counter that cannot fit is refused under curated themes only, Classic is unchanged" is kept (M5-D7).

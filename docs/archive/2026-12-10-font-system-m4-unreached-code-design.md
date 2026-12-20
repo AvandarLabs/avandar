@@ -1,6 +1,6 @@
 # Font System M4: Remove Code Nothing Reaches, Add the Editor Reason Code (Design)
 
-- **Roadmap:** `docs/roadmaps/2026-12-08-video-producer-font-system-roadmap.md`, milestone M4.
+- **Roadmap:** `docs/archive/2026-12-08-video-producer-font-system-roadmap.md`, milestone M4.
 - **Sources:** review findings 4 and 8 of the 2026-12-07 review of PR 338: component 1 finding 3 (layout operations with no caller), component 2 findings F2 (catalog single-item re-check) and F7 (capability errors classified by wording), component 3 findings 1 (structure-only schema twins), 8 (storyboard caption overrides) and 10 rows 1, 3 and 5 (the `admitted` flag, unused baseline modes, the test that reads a theme file back). Two residues M3 recorded, W18 and W19, are judged here as optional pure deletions.
 - **Branch:** `feat/fs-m4-unreached-code`, cut from `e229eb370` on `feat/video-producer-font-system` (the integrated head after M1, M10, M2 and M3).
 - **Kickoff decisions applied:** the catalog's single-item re-check is deleted, not re-wired (settled). The revisable default "a standalone stock request reports one issue per field, unless a consumer depends on the joined message" is kept: no consumer depends on it (see M4-D7).

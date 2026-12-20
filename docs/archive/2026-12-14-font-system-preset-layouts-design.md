@@ -1,6 +1,6 @@
 # Font System M8: Preset Layouts That Overrun or Do Not Fit the Studio Themes (Design)
 
-- **Roadmap:** `docs/roadmaps/2026-12-08-video-producer-font-system-roadmap.md`, milestone M8.
+- **Roadmap:** `docs/archive/2026-12-08-video-producer-font-system-roadmap.md`, milestone M8.
 - **Sources:** `AVA-792` (stock labels that overrun the box drawn for them while text fit accepts them) and `AVA-793` (Pooled Donor Allocation and Compute Capacity Consolidation do not fit the Studio themes), including the lower-priority dense and edge examples each lists.
 - **Branch:** `feat/fs-m8-preset-layouts`, cut from `ffac7e9ca` on `feat/video-producer-font-system`.
 - **Kickoff decisions applied:** C4, the three presets that overrun under Classic get an approved visual correction under Classic too, for those three only (Schema Column Evolution, Work Decomposition, Nested Drilldown Window). C5, Classic themes gain no positional check, edited or not, and the docs say so. The revisable default "Pooled Donor Allocation and Compute Capacity Consolidation are fixed under the Studio themes only, with Classic markup unchanged" is kept (M8-D5).

@@ -1,6 +1,6 @@
 # Font System M3: Load Every Curated Font, Delete the Per-Film Closure and Signature (Design)
 
-- **Roadmap:** `docs/roadmaps/2026-12-08-video-producer-font-system-roadmap.md`, milestone M3.
+- **Roadmap:** `docs/archive/2026-12-08-video-producer-font-system-roadmap.md`, milestone M3.
 - **Sources:** Linear `AVA-782`; review finding 1 of component 1 (font pipeline) and finding F1 of component 2 (editor, gallery, showcase), both from the 2026-12-07 review of PR 338.
 - **Branch:** `feat/fs-m3-load-all-fonts`, cut from `1284906ff` on `feat/video-producer-font-system` (the integrated head after M1 and M10).
 - **Kickoff decisions applied:** C2 (delivery metadata records one font-set digest, not a per-film font list). The two M3 defaults of the second table are kept: loading every curated font stays the rule as families are added, to be revisited past about 1 MB (today 15 files, 211,636 bytes), and a missing or corrupt font file stops every film with a named error. D10 applies to docs: M3 owns the closure, signature and identity passages, M2 edits the rest of the same files in parallel.

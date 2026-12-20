@@ -176,7 +176,7 @@ The list has one entry per curated face<sup>G4</sup> in the font manifest<sup>G1
 | Control symbol fallback (`controlSymbols`) | `Avandar Control Symbols` | 400 |
 | Legacy Figtree<sup>G20</sup> (`figtree`, bundled) | `Figtree` | one variable file, weights 300 to 900 |
 
-`getHostAssets` returns one of two frozen arrays, so a hook that calls it on every render gets the same array and its effects do not rerun. A host<sup>G18</sup> whose policy keeps legacy Figtree<sup>G20</sup> unloaded gets the 14 curated entries; every other host gets all 15. Adding a family to the manifest, with its metric records<sup>G22</sup> imported in `CuratedFontInstances`, adds it to every host with no change to any host. The font system roadmap (`docs/roadmaps/2026-12-08-video-producer-font-system-roadmap.md`, from the repository root) keeps that rule, to be revisited if the set passes about 1 MB.
+`getHostAssets` returns one of two frozen arrays, so a hook that calls it on every render gets the same array and its effects do not rerun. A host<sup>G18</sup> whose policy keeps legacy Figtree<sup>G20</sup> unloaded gets the 14 curated entries; every other host gets all 15. Adding a family to the manifest, with its metric records<sup>G22</sup> imported in `CuratedFontInstances`, adds it to every host with no change to any host. The font system roadmap (`docs/archive/2026-12-08-video-producer-font-system-roadmap.md`, from the repository root) keeps that rule, to be revisited if the set passes about 1 MB.
 
 ### 4.3 Six entry points mount the font readiness gate without passing it a font list, and each page or iframe loads each font file at most once
 

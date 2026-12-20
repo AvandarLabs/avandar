@@ -1,6 +1,6 @@
 # Font System M11: Studio Themes State Only What Differs from Classic (Design)
 
-- **Roadmap:** `docs/roadmaps/2026-12-08-video-producer-font-system-roadmap.md`, milestone M11.
+- **Roadmap:** `docs/archive/2026-12-08-video-producer-font-system-roadmap.md`, milestone M11.
 - **Source:** review finding 7 of the roadmap (component 3, finding 5 of the 2026-12-07 review of PR 338): "The studio themes restate 166 of 240 role fields that equal Classic".
 - **Branch:** `feat/fs-m11-studio-themes`, cut from `718834cc8` on `feat/video-producer-font-system` (the integrated head after M1, M10, M2, M3 and M4).
 - **Kickoff decisions applied:** none. Neither Kickoff table has an M11 row.

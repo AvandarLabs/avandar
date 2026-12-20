@@ -1,6 +1,6 @@
 # Font System M7: Stock Fit Diagnostics (Design)
 
-- **Roadmap:** `docs/roadmaps/2026-12-08-video-producer-font-system-roadmap.md`, milestone M7.
+- **Roadmap:** `docs/archive/2026-12-08-video-producer-font-system-roadmap.md`, milestone M7.
 - **Sources:** Linear `AVA-786` (a fully transparent stroke colour still insets a label's own box), `AVA-787` (Coordinate Quality Triage reports `invalid-input` under an overshooting travel easing), `AVA-788` (Fictional Conflict Globe throws on an out-of-range latitude). All three were found while converting stock presets to paint-measured text fit in PR 338.
 - **Branch:** `feat/fs-m7-stock-fit-diagnostics`, cut from `ffac7e9ca` on `feat/video-producer-font-system` (the integrated head after M1 to M6, M10 and M11).
 - **Kickoff defaults applied:** both M7 defaults are kept. A stroke colour insets fully when its alpha is above zero and not at all at zero, the same rule as stroke opacity (M7-D1). The overshoot case reports `unsupported-geometry` (M7-D6) and names the easing (M7-D5).
