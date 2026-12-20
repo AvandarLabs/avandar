@@ -8,6 +8,7 @@ import {
 } from "../showcase/makeShowcasePathsFromAppRoot";
 import { refreshPalette } from "../showcase/refreshPalette";
 import { enumerateProducerTests } from "./enumerateProducerTests/enumerateProducerTests";
+import { withStockTestBatches } from "./withStockTestBatches/withStockTestBatches";
 
 requireLicense();
 const appRoot: string = process.cwd();
@@ -22,22 +23,35 @@ await refreshPalette({
   outputDirectory: showcasePaths.theme,
   paletteFile: showcasePaths.palette,
 });
-const result: ReturnType<typeof spawnSync> = spawnSync(
-  process.execPath,
-  [
-    "--import",
-    "tsx",
-    "--import",
-    "./scripts/yaml/registerYaml.ts",
-    "--test",
-    ...process.argv.slice(2),
-    ...(await enumerateProducerTests(
-      appRoot,
-      process.env.AVA_PRODUCER_TEST_SHARD,
-    )),
-  ],
-  { stdio: "inherit" },
+const files = await enumerateProducerTests(
+  appRoot,
+  process.env.AVA_PRODUCER_TEST_SHARD,
 );
+const options = process.argv.slice(2);
+function _run(entries: readonly string[]): ReturnType<typeof spawnSync> {
+  return spawnSync(
+    process.execPath,
+    [
+      "--import",
+      "tsx",
+      "--import",
+      "./scripts/yaml/registerYaml.ts",
+      "--test",
+      ...options,
+      ...entries,
+    ],
+    { stdio: "inherit" },
+  );
+}
+
+// File-oriented options such as --test-shard and --watch need the original
+// file list. Only batch plain suite runs and the CI concurrency option.
+const canBatch = options.every((option) => {
+  return option.startsWith("--test-concurrency=");
+});
+const result = canBatch
+  ? withStockTestBatches(appRoot, files, _run)
+  : _run(files);
 if (result.error) {
   throw result.error;
 }

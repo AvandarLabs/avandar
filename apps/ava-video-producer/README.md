@@ -232,6 +232,13 @@ single shard from the producer directory, run
 `AVA_PRODUCER_TEST_SHARD=2/9 pnpm test --test-concurrency=3`, substituting
 the shard number and total from CI. Plain `pnpm test` runs the full suite.
 
+Both runs share a Node process across up to ten test files under
+`src/stock/presets/` and `src/stock/__tests__/` so they can reuse the loaded
+stock renderers. Keep those tests independent of process state. Put tests that
+change globals, hooks or caches in a separate directory. Other files keep
+their own processes. Node options other than `--test-concurrency=N` preserve
+per-file isolation, including for focused runs and native Node sharding.
+
 CI supplies the keys through the same file override. One step writes the
 `REMOTION_PUBLIC_KEY` and `REMOTION_PRIVATE_KEY` repository secrets to a key
 file in the runner's temporary folder that only the runner user can read
