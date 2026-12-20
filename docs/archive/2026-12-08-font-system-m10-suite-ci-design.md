@@ -43,7 +43,7 @@ Verified at `6a45715c8` by reading the code and by one full run of the suite, ru
 | M1 (2026-12-08) | `fefd1d469` (M1 branch) | `pnpm test` | 12:37 | 4971 s, 656% | 4815 tests, 16 failed |
 | M10 baseline (2026-12-08 15:12) | `6a45715c8` | `pnpm test`, alone, fresh worktree | 14:12 | 5646 s, 662% | 4815 tests, 11 failed (10 failing tests plus one parent), `node --test` duration 843.9 s |
 
-Logs: `/Users/pablo/jpsyx-downloads/font-system-roadmap-run/m1-provisioning/final-producer-suite.log` and `/Users/pablo/jpsyx-downloads/font-system-roadmap-run/m10-spec/baseline-run-1.log`. The tail of the baseline is one file, `src/stock/textFit/__tests__/ownBoxStockTextFit.integration.test.tsx`, running alone for about 8 minutes.
+Logs: the final producer suite run and the baseline run (kept outside the repository). The tail of the baseline is one file, `src/stock/textFit/__tests__/ownBoxStockTextFit.integration.test.tsx`, running alone for about 8 minutes.
 
 | Failing test (file) | Seen in | Cause |
 | --- | --- | --- |
@@ -270,7 +270,7 @@ For each run:
 
 A run passes when the exit code is 0, `fail` is 0, and steps 7 and 9 hold. Three consecutive passing runs meet the criterion. A failing run is recorded with its failures, the cause is fixed, and the count restarts at zero.
 
-Evidence goes to `/Users/pablo/jpsyx-downloads/font-system-roadmap-run/m10-acceptance/` (run logs, event logs, a summary). The walkthrough carries the summary table:
+Evidence goes to a local evidence folder outside the repository (run logs, event logs, a summary). The walkthrough carries the summary table:
 
 | Run | Head | Start | Load before | tsx start | Command | Wall | `duration_ms` | Tests / fail | Exit | Tree check | Slowest spawn / port test |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
