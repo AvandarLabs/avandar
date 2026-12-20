@@ -27,9 +27,9 @@ type EditableControlProps = {
 };
 
 /**
- * Turns Mantine `Editable` commits into `EditableDisplayText` saves. An
- * unchanged commit does nothing, and a commit while `isSaveDisabled` is set
- * restores the value from when editing started.
+ * Handles save and cancel callbacks for `EditableDisplayTextControl`.
+ * An unchanged commit does nothing, and a commit while `isSaveDisabled` is
+ * set restores the value from when editing started.
  */
 export function useEditableDisplayText({
   value,

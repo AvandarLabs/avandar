@@ -1,7 +1,7 @@
 import { Input } from "@mantine/core";
 import { useId } from "react";
 import classes from "./EditableDisplayText.module.css";
-import { EditableDisplayTextControl } from "./EditableDisplayTextControl";
+import { EditableDisplayTextControl } from "./EditableDisplayTextControl/EditableDisplayTextControl";
 import type { EditableDisplayTextProps as Props } from "./EditableDisplayText.types";
 
 /**

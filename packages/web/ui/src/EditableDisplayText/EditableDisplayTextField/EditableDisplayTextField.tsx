@@ -12,7 +12,7 @@ function _moveCursorToEnd(textarea: HTMLTextAreaElement | null): void {
   textarea?.setSelectionRange(textarea.value.length, textarea.value.length);
 }
 
-/** The input or textarea `EditableDisplayText` swaps in while editing. */
+/** Supplies the accessible field for `EditableDisplayTextControl`. */
 export function EditableDisplayTextField({
   name,
   isTextarea,

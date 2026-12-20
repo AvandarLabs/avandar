@@ -35,7 +35,7 @@ export type EditableDisplayTextProps = BoxProps & {
    */
   name?: string;
 
-  /** Text to show when `value` is empty. */
+  /** Text to show when `value` is empty or whitespace-only. */
   emptyDisplayText?: string;
 
   /**

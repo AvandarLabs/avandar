@@ -175,6 +175,22 @@ describe("EditableDisplayText", () => {
     ).toBeInTheDocument();
   });
 
+  it.each([false, true])(
+    "shows the empty text for whitespace-only values (textarea: %s)",
+    (textarea) => {
+      render(
+        <Harness
+          textarea={textarea}
+          initialValue={"  \t  "}
+          emptyDisplayText="Untitled dataset"
+        />,
+      );
+      expect(
+        screen.getByRole("button", { name: /Untitled dataset/ }),
+      ).toHaveAttribute("data-empty", "true");
+    },
+  );
+
   it("does not start editing when disabled", () => {
     render(<Harness disabled />);
     fireEvent.click(screen.getByText("Title"));

@@ -1,16 +1,16 @@
 import { Editable } from "@mantine/core";
 import { clsx } from "clsx";
+import { EditableDisplayTextField } from "../EditableDisplayTextField/EditableDisplayTextField";
+import { EditableDisplayTextPreview } from "../EditableDisplayTextPreview/EditableDisplayTextPreview";
+import { useEditableDisplayText } from "../useEditableDisplayText";
 import classes from "./EditableDisplayTextControl.module.css";
-import { EditableDisplayTextField } from "./EditableDisplayTextField";
-import { EditableDisplayTextPreview } from "./EditableDisplayTextPreview";
-import { useEditableDisplayText } from "./useEditableDisplayText";
-import type { EditableDisplayTextProps } from "./EditableDisplayText.types";
+import type { EditableDisplayTextProps } from "../EditableDisplayText.types";
 
 type Props = Omit<EditableDisplayTextProps, "error"> & {
   errorId?: string;
 };
 
-/** The Mantine `Editable` root and its field/preview pair. */
+/** Composes the field and resting preview for `EditableDisplayText`. */
 export function EditableDisplayTextControl({
   value,
   onChange,
