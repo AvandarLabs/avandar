@@ -3,7 +3,7 @@
 How the product rejects scripted and throwaway-address sign-ups, how to
 maintain it, and the manual steps that turn it on in a hosted environment.
 
-Design: [the signup protection spec](superpowers/specs/2026-12-07-signup-protection-design.md).
+Design: [the signup protection spec](archive/2026-12-07-signup-protection-design.md).
 
 ## How it works
 
