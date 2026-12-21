@@ -84,6 +84,23 @@ function _getSizeStopEntries({
   });
 }
 
+function _getEntryLabel(
+  options: Readonly<{
+    entry: MapLayer.LegendEntry;
+    labels: ExportLegendLabels;
+  }>,
+): string {
+  const { entry, labels } = options;
+  return (
+    entry.label.trim() ||
+    (entry.type === "suppressed"
+      ? labels.suppressedLabel
+      : entry.type === "noData"
+        ? labels.noDataLabel
+        : labels.otherLabel)
+  );
+}
+
 /**
  * One layer's printed legend rows: its classified entries when it has any,
  * a size-stop row per frozen proportional-symbol stop, else a single
@@ -125,15 +142,8 @@ function _getLayerEntries({
         ];
   }
   return entries.map((entry) => {
-    const label =
-      entry.label.trim() ||
-      (entry.type === "suppressed"
-        ? labels.suppressedLabel
-        : entry.type === "noData"
-          ? labels.noDataLabel
-          : labels.otherLabel);
     return {
-      label,
+      label: _getEntryLabel({ entry, labels }),
       swatch: _makeSwatch({ shape, color: entry.color, symbology }),
     };
   });

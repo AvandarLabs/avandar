@@ -9,7 +9,9 @@ export type CategoricalLayerColumns = {
   allColumns: QueryColumn.T[];
 };
 
-function _isNonRowLevelGeoBinding(binding: MapLayer.GeoBinding | undefined): boolean {
+function _isNonRowLevelGeoBinding(
+  binding: MapLayer.GeoBinding | undefined,
+): boolean {
   return (
     binding?.type === "joinToBoundaries" ||
     binding?.type === "aggregatePointsToBoundaries" ||

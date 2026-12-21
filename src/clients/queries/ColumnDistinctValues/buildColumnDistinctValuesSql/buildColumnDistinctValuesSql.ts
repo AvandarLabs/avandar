@@ -19,9 +19,9 @@ function _buildFromClause(relation: ColumnDistinctValuesRelation): string {
 }
 
 function _buildValueProjection(
-  quotedCol: string,
-  dataType: AvaDataType.T,
+  options: Readonly<{ quotedCol: string; dataType: AvaDataType.T }>,
 ): { valueExpr: string; nonEmptyPredicate: string } {
+  const { quotedCol, dataType } = options;
   return match(dataType)
     .with("varchar", () => {
       return {
@@ -61,10 +61,10 @@ export function buildColumnDistinctValuesSql(
 ): string {
   const { relation, dataType, limit, search } = options;
   const quotedCol = quoteSqlIdentifier(relation.columnName);
-  const { valueExpr, nonEmptyPredicate } = _buildValueProjection(
+  const { valueExpr, nonEmptyPredicate } = _buildValueProjection({
     quotedCol,
     dataType,
-  );
+  });
   const clampedLimit = Math.max(1, Math.floor(limit));
   const searchClause =
     search !== undefined && search.length > 0

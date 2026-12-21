@@ -1,18 +1,19 @@
 import { Model } from "@avandar/models";
 import { describe, expect, it } from "vitest";
 import { uuid } from "$/lib/uuid";
+import { AvaDataType } from "$/models/datasets/AvaDataType/AvaDataType";
 import { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
 import { getDefaultCategoricalColumn } from "@/views/GisApp/panels/LayerInspector/ClassificationEditor/getDefaultCategoricalColumn/getDefaultCategoricalColumn";
-import type { AvaDataType } from "$/models/datasets/AvaDataType/AvaDataType";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
 import type { Workspace } from "$/models/Workspace/Workspace";
 
 function _makeColumn(
-  name: string,
-  dataType: AvaDataType.T = "varchar",
+  options: Readonly<{ name: string; dataType?: AvaDataType.T }>,
 ): QueryColumn.T {
+  const { name, dataType = "varchar" } = options;
   const now = new Date().toISOString();
+  const duckDbType = AvaDataType.toDuckDbTypeSql(dataType);
   const baseColumn = Model.make("DatasetColumn", {
     id: uuid<DatasetColumn.Id>(),
     datasetId: uuid<Dataset.Id>(),
@@ -21,9 +22,9 @@ function _makeColumn(
     updatedAt: now,
     name,
     originalName: name,
-    originalDataType: dataType.toUpperCase(),
+    originalDataType: duckDbType,
     dataType,
-    detectedDataType: dataType.toUpperCase(),
+    detectedDataType: duckDbType,
     description: undefined,
     columnIdx: 0,
   });
@@ -32,8 +33,8 @@ function _makeColumn(
 
 describe("getDefaultCategoricalColumn", () => {
   it("falls back to first text column, then first other column, when counts are absent", () => {
-    const textCol = _makeColumn("facility_type", "varchar");
-    const numCol = _makeColumn("tier", "bigint");
+    const textCol = _makeColumn({ name: "facility_type" });
+    const numCol = _makeColumn({ name: "tier", dataType: "bigint" });
 
     expect(
       getDefaultCategoricalColumn({
@@ -55,10 +56,10 @@ describe("getDefaultCategoricalColumn", () => {
   });
 
   it("picks the lowest-cardinality text column with at least 2 distinct values", () => {
-    const country = _makeColumn("country");
-    const facilityName = _makeColumn("facility_name");
-    const facilityType = _makeColumn("facility_type");
-    const district = _makeColumn("district");
+    const country = _makeColumn({ name: "country" });
+    const facilityName = _makeColumn({ name: "facility_name" });
+    const facilityType = _makeColumn({ name: "facility_type" });
+    const district = _makeColumn({ name: "district" });
     const countsByColumnId = new Map<QueryColumn.Id, number>([
       [country.id, 1],
       [facilityName.id, 92],
@@ -78,8 +79,8 @@ describe("getDefaultCategoricalColumn", () => {
   });
 
   it("breaks equal-cardinality ties by original pool order", () => {
-    const first = _makeColumn("first");
-    const second = _makeColumn("second");
+    const first = _makeColumn({ name: "first" });
+    const second = _makeColumn({ name: "second" });
     const countsByColumnId = new Map<QueryColumn.Id, number>([
       [first.id, 3],
       [second.id, 3],
@@ -94,9 +95,9 @@ describe("getDefaultCategoricalColumn", () => {
   });
 
   it("falls back to distinctCount === 1 before distinctCount === 0 or unknown", () => {
-    const emptyCol = _makeColumn("empty_col");
-    const constantCol = _makeColumn("country");
-    const unknownCol = _makeColumn("unknown_col");
+    const emptyCol = _makeColumn({ name: "empty_col" });
+    const constantCol = _makeColumn({ name: "country" });
+    const unknownCol = _makeColumn({ name: "unknown_col" });
     const countsByColumnId = new Map<QueryColumn.Id, number>([
       [emptyCol.id, 0],
       [constantCol.id, 1],
@@ -114,9 +115,9 @@ describe("getDefaultCategoricalColumn", () => {
   });
 
   it("ranks otherColumns with the same tiers when textColumns is empty", () => {
-    const constantFlag = _makeColumn("is_valid", "boolean");
-    const tier = _makeColumn("tier", "bigint");
-    const score = _makeColumn("score", "double");
+    const constantFlag = _makeColumn({ name: "is_valid", dataType: "boolean" });
+    const tier = _makeColumn({ name: "tier", dataType: "bigint" });
+    const score = _makeColumn({ name: "score", dataType: "double" });
     const countsByColumnId = new Map<QueryColumn.Id, number>([
       [constantFlag.id, 1],
       [tier.id, 3],

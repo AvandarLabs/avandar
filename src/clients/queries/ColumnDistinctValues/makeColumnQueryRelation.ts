@@ -7,7 +7,10 @@ import { RelationRef } from "$/models/relations/RelationRef/RelationRef";
 import type { QueryDataSource } from "$/models/queries/QueryDataSource/QueryDataSource";
 import type { NeededColumnsByDatasetId } from "@/clients/qetl/QueryMediator/QueryMediator.types";
 
-/** Relation plan shared by `runColumnDistinctValuesQuery` and `runColumnCardinalityQuery`. */
+/**
+ * Relation plan shared by `runColumnDistinctValuesQuery` and
+ * `runColumnCardinalityQuery`.
+ */
 export type ColumnQueryRelationPlan =
   | {
       type: "table";

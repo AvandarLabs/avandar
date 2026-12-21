@@ -2,19 +2,20 @@ import { Model } from "@avandar/models";
 import { describe, expect, it } from "vitest";
 import { uuid } from "$/lib/uuid";
 import { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
+import { AvaDataType } from "$/models/datasets/AvaDataType/AvaDataType";
 import { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
 import { classifyLayerGeometry } from "@/views/GisApp/layers/useAvaMapRender/classifyLayerGeometry/classifyLayerGeometry";
-import type { AvaDataType } from "$/models/datasets/AvaDataType/AvaDataType";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { LayerGeometry } from "@/views/GisApp/layers/createLayerGeometryCache/createLayerGeometryCache";
 
 function _makeColumn(
-  name: string,
-  dataType: AvaDataType.T = "varchar",
+  options: Readonly<{ name: string; dataType?: AvaDataType.T }>,
 ): QueryColumn.T {
+  const { name, dataType = "varchar" } = options;
   const now = new Date().toISOString();
+  const duckDbType = AvaDataType.toDuckDbTypeSql(dataType);
   const baseColumn = Model.make("DatasetColumn", {
     id: uuid<DatasetColumn.Id>(),
     datasetId: uuid<Dataset.Id>(),
@@ -23,9 +24,9 @@ function _makeColumn(
     updatedAt: now,
     name,
     originalName: name,
-    originalDataType: dataType.toUpperCase(),
+    originalDataType: duckDbType,
     dataType,
-    detectedDataType: dataType.toUpperCase(),
+    detectedDataType: duckDbType,
     description: undefined,
     columnIdx: 0,
   });
@@ -47,15 +48,14 @@ function _makeGeometry(
         };
       }),
     },
-    dropReport: undefined,
-    spatialDiagnostics: undefined,
-    aggregation: undefined,
+    drops: [],
+    error: undefined,
   };
 }
 
 describe("classifyLayerGeometry categorical color", () => {
   it("trims string values, treats blank strings as noData, omits Other when count is 0, and falls back to raw value for blank labels", () => {
-    const col = _makeColumn("facility_type");
+    const col = _makeColumn({ name: "facility_type" });
     const base = MapLayer.makeEmpty("Facilities");
     const layer: MapLayer.T = {
       ...base,
@@ -104,7 +104,7 @@ describe("classifyLayerGeometry categorical color", () => {
   });
 
   it("includes Other with real count when unmatched values exist and skips empty placeholder categories", () => {
-    const col = _makeColumn("facility_type");
+    const col = _makeColumn({ name: "facility_type" });
     const base = MapLayer.makeEmpty("Facilities");
     const layer: MapLayer.T = {
       ...base,
@@ -143,7 +143,7 @@ describe("classifyLayerGeometry categorical color", () => {
   });
 
   it("matches JS numbers and booleans against string category values", () => {
-    const col = _makeColumn("tier", "bigint");
+    const col = _makeColumn({ name: "tier", dataType: "bigint" });
     const base = MapLayer.makeEmpty("Tiers");
     const layer: MapLayer.T = {
       ...base,

@@ -44,6 +44,9 @@ export function useColumnDistinctValues(
 
   return useQuery(
     {
+      /* oxlint-disable-next-line @tanstack/query/exhaustive-deps --
+         Keyed by primitive source/column/filter signatures so parent
+         re-renders never refetch. */
       queryKey: [
         "columnDistinctValues",
         dataSource?.id,

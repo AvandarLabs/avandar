@@ -198,7 +198,9 @@ describe("MapLayerData.getQueryKeyFromMapLayer spatial filters", () => {
     const restyledA: MapLayer.T = {
       ...layerA,
       symbology: {
-        ...layerA.symbology,
+        type: "circle",
+        radius: MapLayer.defaultSymbolRadius,
+        stroke: { width: 1, color: "#ffffff" },
         color: {
           type: "categorical",
           value: { type: "queryColumn", column: colA },
@@ -213,7 +215,9 @@ describe("MapLayerData.getQueryKeyFromMapLayer spatial filters", () => {
     const layerB: MapLayer.T = {
       ...layerA,
       symbology: {
-        ...layerA.symbology,
+        type: "circle",
+        radius: MapLayer.defaultSymbolRadius,
+        stroke: { width: 1, color: "#ffffff" },
         color: {
           type: "categorical",
           value: { type: "queryColumn", column: colB },

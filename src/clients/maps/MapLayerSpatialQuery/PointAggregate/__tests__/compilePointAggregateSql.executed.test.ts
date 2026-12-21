@@ -232,7 +232,11 @@ describe("compilePointAggregateSql executed", () => {
     });
 
     expect(rows).toHaveLength(2);
-    const categories = rows.map((row) => String(row.facility_type)).sort();
+    const categories = rows
+      .map((row) => {
+        return String(row.facility_type);
+      })
+      .sort();
     expect(categories).toEqual(["Clinic", "Hospital"]);
   });
 

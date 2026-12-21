@@ -7,9 +7,12 @@ import type { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
 type CategoricalColor = Extract<MapLayer.Color, { type: "categorical" }>;
 
 function _areCategoriesEqual(
-  first: readonly MapLayer.CategoryColor[],
-  second: readonly MapLayer.CategoryColor[],
+  options: Readonly<{
+    first: readonly MapLayer.CategoryColor[];
+    second: readonly MapLayer.CategoryColor[];
+  }>,
 ): boolean {
+  const { first, second } = options;
   return (
     first.length === second.length &&
     first.every((entry, index) => {
@@ -87,7 +90,10 @@ function _withCategories(
   return _withCategoricalColor({
     layer,
     update: (current) => {
-      return _areCategoriesEqual(current.categories, categories)
+      return _areCategoriesEqual({
+        first: current.categories,
+        second: categories,
+      })
         ? current
         : { ...current, categories };
     },
@@ -177,10 +183,16 @@ function _withCategoryOtherLabel(
  * spread onto `MapLayerUpdates`.
  */
 export const categoricalColorUpdates = {
+  /** Switches the categorical color column and resets categories to empty. */
   withCategoryColumn: _withCategoryColumn,
+  /** Replaces the layer's categorical classes list. */
   withCategories: _withCategories,
+  /** Updates one category's swatch color without changing its matched value. */
   withCategoryColor: _withCategoryColor,
+  /** Updates one category's display label without changing its value. */
   withCategoryLabel: _withCategoryLabel,
+  /** Updates the fallback Other category's swatch color. */
   withCategoryOtherColor: _withCategoryOtherColor,
+  /** Updates the fallback Other category's display label. */
   withCategoryOtherLabel: _withCategoryOtherLabel,
 };

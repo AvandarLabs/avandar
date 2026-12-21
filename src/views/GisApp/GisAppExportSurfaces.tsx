@@ -15,13 +15,24 @@ type Props = {
   setIsExportOpen: (isOpen: boolean) => void;
 };
 
+function useExportLegendLabels() {
+  const { t } = useLingui();
+  return {
+    heatmapLowLabel: t`Low`,
+    heatmapHighLabel: t`High`,
+    otherLabel: t`Other`,
+    noDataLabel: t`Not reported`,
+    suppressedLabel: t`Suppressed`,
+  };
+}
+
 /**
  * The export sheet, and the "Add to dashboard" modal its footer opens in
  * its place.
  */
 export function GisAppExportSurfaces(props: Readonly<Props>): ReactNode {
   const { app, isExportOpen, setIsExportOpen } = props;
-  const { t } = useLingui();
+  const exportLegendLabels = useExportLegendLabels();
   const workspace = useCurrentWorkspace();
   const basemapAttribution = useBasemapAttribution(app.mapConfig.basemap);
   const [isAddToDashboardOpen, setIsAddToDashboardOpen] = useState(false);
@@ -41,13 +52,7 @@ export function GisAppExportSurfaces(props: Readonly<Props>): ReactNode {
         view={app.mapConfig.view}
         legendEntries={getExportLegendEntries({
           layers: app.rows.filter(prop("isVisible")),
-          labels: {
-            heatmapLowLabel: t`Low`,
-            heatmapHighLabel: t`High`,
-            otherLabel: t`Other`,
-            noDataLabel: t`Not reported`,
-            suppressedLabel: t`Suppressed`,
-          },
+          labels: exportLegendLabels,
         })}
         hasDrawnDisputedFeature={app.hasDrawnDisputedFeature}
         onConfigChange={app.updateConfig}

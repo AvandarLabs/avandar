@@ -15,7 +15,7 @@ import type { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 import type { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
 import type { PendingCardinalityUpgrade } from "@/views/GisApp/panels/LayerInspector/ClassificationEditor/ClassificationColorModeSelect";
 import type { LayerChangeHandler } from "@/views/GisApp/panels/LayerInspector/LayerInspector";
-import type { ReactNode } from "react";
+import type { MutableRefObject, ReactNode } from "react";
 
 type Props = {
   layer: MapLayer.T;
@@ -25,10 +25,18 @@ type Props = {
   onBack: () => void;
 };
 
-function _getManualBreaks({
-  layer,
-  color,
-}: Readonly<{ layer: MapLayer.T; color: MapLayer.Color }>): number[] {
+type PendingUpgradeOptions = Readonly<{
+  layer: MapLayer.T;
+  cardinalityData: ReadonlyMap<QueryColumn.Id, number> | undefined;
+  isCardinalitySuccess: boolean;
+  pendingUpgradeRef: MutableRefObject<PendingCardinalityUpgrade | undefined>;
+  onLayerChange: LayerChangeHandler;
+}>;
+
+function _getManualBreaks(
+  options: Readonly<{ layer: MapLayer.T; color: MapLayer.Color }>,
+): number[] {
+  const { layer, color } = options;
   if (color.type === "graduated" && color.classification.method === "manual") {
     return [...color.classification.breaks];
   }
@@ -41,17 +49,30 @@ function _getManualBreaks({
     });
 }
 
-function _usePendingCardinalityUpgrade(
+function _applySettledUpgrade(
   options: Readonly<{
-    layer: MapLayer.T;
-    cardinalityData: ReadonlyMap<QueryColumn.Id, number> | undefined;
-    isCardinalitySuccess: boolean;
-    pendingUpgradeRef: React.MutableRefObject<
-      PendingCardinalityUpgrade | undefined
-    >;
-    onLayerChange: LayerChangeHandler;
+    current: MapLayer.T;
+    initialColumnId: QueryColumn.Id;
+    settledColumn: QueryColumn.T;
   }>,
-): void {
+): MapLayer.T {
+  const { current, initialColumnId, settledColumn } = options;
+  if (
+    current.symbology.type === "heatmap" ||
+    current.symbology.color.type !== "categorical" ||
+    current.symbology.color.value.type !== "queryColumn" ||
+    current.symbology.color.value.column !== initialColumnId ||
+    current.symbology.color.categories.length > 0
+  ) {
+    return current;
+  }
+  return MapLayerUpdates.withCategoryColumn({
+    layer: current,
+    column: settledColumn,
+  });
+}
+
+function usePendingCardinalityUpgrade(options: PendingUpgradeOptions): void {
   const {
     layer,
     cardinalityData,
@@ -59,13 +80,14 @@ function _usePendingCardinalityUpgrade(
     pendingUpgradeRef,
     onLayerChange,
   } = options;
-
   useEffect(() => {
     const pending = pendingUpgradeRef.current;
-    if (!pending || !isCardinalitySuccess || !cardinalityData) {
-      return;
-    }
-    if (pending.layerId !== layer.id) {
+    if (
+      !pending ||
+      !isCardinalitySuccess ||
+      !cardinalityData ||
+      pending.layerId !== layer.id
+    ) {
       return;
     }
     pendingUpgradeRef.current = undefined;
@@ -77,18 +99,10 @@ function _usePendingCardinalityUpgrade(
       return;
     }
     onLayerChange((current) => {
-      if (
-        current.symbology.type === "heatmap" ||
-        current.symbology.color.type !== "categorical" ||
-        current.symbology.color.value.type !== "queryColumn" ||
-        current.symbology.color.value.column !== pending.initialColumnId ||
-        current.symbology.color.categories.length > 0
-      ) {
-        return current;
-      }
-      return MapLayerUpdates.withCategoryColumn({
-        layer: current,
-        column: settledColumn,
+      return _applySettledUpgrade({
+        current,
+        initialColumnId: pending.initialColumnId,
+        settledColumn,
       });
     });
   }, [
@@ -100,16 +114,7 @@ function _usePendingCardinalityUpgrade(
   ]);
 }
 
-/** Focused editor for layer color classification and normalization. */
-export function ClassificationEditor({
-  layer,
-  classifiedValueDomain,
-  onLayerChange,
-  onBack,
-}: Props): ReactNode {
-  const pendingUpgradeRef = useRef<PendingCardinalityUpgrade | undefined>(
-    undefined,
-  );
+function usePrefetchedCardinalities(layer: MapLayer.T) {
   const categoricalColumns = getCategoricalLayerColumns(layer);
   const candidatePool =
     categoricalColumns.textColumns.length > 0
@@ -120,64 +125,111 @@ export function ClassificationEditor({
     layer,
     stack: [layer],
   });
-  const cardinalityQuery = useColumnCardinalities({
+  const useFilters = hasActiveFilters && hasReadyFilters;
+  return useColumnCardinalities({
     dataSource: layer.source.dataSource,
     columns: candidatePool,
-    filters: hasActiveFilters && hasReadyFilters ? layer.source.filters : undefined,
-    sourceColumns:
-      hasActiveFilters && hasReadyFilters ? layer.source.sourceColumns : undefined,
+    filters: useFilters ? layer.source.filters : undefined,
+    sourceColumns: useFilters ? layer.source.sourceColumns : undefined,
     enabled: candidatePool.length > 0 && hasReadyFilters,
   });
-  _usePendingCardinalityUpgrade({
-    layer,
+}
+
+type ModeControlsOptions = Readonly<{
+  layer: MapLayer.T;
+  color: MapLayer.Color;
+  classifiedValueDomain?: readonly [number, number];
+  onLayerChange: LayerChangeHandler;
+  onCategoricalEdit: () => void;
+}>;
+
+function _renderModeControls(options: ModeControlsOptions): ReactNode {
+  if (options.color.type === "graduated") {
+    return (
+      <GraduatedControls
+        layer={options.layer}
+        color={options.color}
+        manualBreaks={_getManualBreaks({
+          layer: options.layer,
+          color: options.color,
+        })}
+        classifiedValueDomain={options.classifiedValueDomain}
+        onLayerChange={options.onLayerChange}
+      />
+    );
+  }
+  if (options.color.type === "categorical") {
+    return (
+      <CategoricalControls
+        layer={options.layer}
+        onLayerChange={options.onLayerChange}
+        onUserEdit={options.onCategoricalEdit}
+      />
+    );
+  }
+  return null;
+}
+
+function useCardinalityController(
+  options: Readonly<{ layer: MapLayer.T; onLayerChange: LayerChangeHandler }>,
+) {
+  const pendingUpgradeRef = useRef<PendingCardinalityUpgrade | undefined>(
+    undefined,
+  );
+  const cardinalityQuery = usePrefetchedCardinalities(options.layer);
+  usePendingCardinalityUpgrade({
+    layer: options.layer,
     cardinalityData: cardinalityQuery.data,
     isCardinalitySuccess: cardinalityQuery.isSuccess,
     pendingUpgradeRef,
-    onLayerChange,
+    onLayerChange: options.onLayerChange,
   });
+  return {
+    cardinalityCounts: cardinalityQuery.data,
+    isCardinalitySettled: cardinalityQuery.isSuccess,
+    onPendingCardinalityUpgrade: (
+      pending: PendingCardinalityUpgrade | undefined,
+    ) => {
+      pendingUpgradeRef.current = pending;
+    },
+  };
+}
 
-  const { symbology } = layer;
-  if (symbology.type === "heatmap") {
+/** Focused editor for layer color classification and normalization. */
+export function ClassificationEditor(props: Readonly<Props>): ReactNode {
+  const { layer, classifiedValueDomain, onLayerChange, onBack } = props;
+  const cardinality = useCardinalityController({ layer, onLayerChange });
+  if (layer.symbology.type === "heatmap") {
     return null;
   }
-  const { color } = symbology;
+  const { color } = layer.symbology;
   return (
     <div className={css.classificationEditor}>
       <ClassificationEditorHeader onBack={onBack} />
       <ClassificationColorModeSelect
         layer={layer}
         colorType={color.type}
-        cardinalityCounts={cardinalityQuery.data}
-        isCardinalitySettled={cardinalityQuery.isSuccess}
-        onPendingCardinalityUpgrade={(pending) => {
-          pendingUpgradeRef.current = pending;
-        }}
+        cardinalityCounts={cardinality.cardinalityCounts}
+        isCardinalitySettled={cardinality.isCardinalitySettled}
+        onPendingCardinalityUpgrade={cardinality.onPendingCardinalityUpgrade}
         onLayerChange={onLayerChange}
       />
-      {color.type === "graduated" ? (
-        <GraduatedControls
-          layer={layer}
-          color={color}
-          manualBreaks={_getManualBreaks({ layer, color })}
-          classifiedValueDomain={classifiedValueDomain}
-          onLayerChange={onLayerChange}
-        />
-      ) : color.type === "categorical" ? (
-        <CategoricalControls
-          layer={layer}
-          onLayerChange={onLayerChange}
-          onUserEdit={() => {
-            pendingUpgradeRef.current = undefined;
-          }}
-        />
-      ) : null}
+      {_renderModeControls({
+        layer,
+        color,
+        classifiedValueDomain,
+        onLayerChange,
+        onCategoricalEdit: () => {
+          cardinality.onPendingCardinalityUpgrade(undefined);
+        },
+      })}
       <NoDataControls layer={layer} onLayerChange={onLayerChange} />
-      {color.type !== "single" ? (
+      {color.type !== "single" && (
         <ClassificationHistogram
           entries={layer.legend.entries}
           isCategorical={color.type === "categorical"}
         />
-      ) : null}
+      )}
     </div>
   );
 }

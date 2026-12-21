@@ -7,6 +7,8 @@ import { MAX_CARDINALITY_COLUMNS } from "@/clients/queries/ColumnDistinctValues/
 import { runColumnCardinalityQuery } from "@/clients/queries/ColumnDistinctValues/runColumnCardinalityQuery/runColumnCardinalityQuery";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
+import type { User } from "$/models/User/User";
+import type { UserProfile } from "$/models/User/UserProfile";
 import type { Workspace } from "$/models/Workspace/Workspace";
 
 function _makeDataset(workspaceId: Workspace.Id): Dataset.T {
@@ -16,36 +18,24 @@ function _makeDataset(workspaceId: Workspace.Id): Dataset.T {
     workspaceId,
     createdAt: now,
     updatedAt: now,
-    name: "Facilities",
+    dateOfLastSync: undefined,
     description: undefined,
+    isRestricted: false,
+    name: "Facilities",
     sourceType: "csv_file",
-    sourceUri: "facilities.csv",
-    storagePath: "facilities.parquet",
-    originalFileStoragePath: undefined,
-    storageFormat: "parquet",
-    status: "ready",
-    rowCount: 14,
-    fileSizeBytes: 1024,
-    lastSyncedAt: now,
-    ownerId: undefined,
-    tableName: "dataset_facilities",
-    syncError: undefined,
-    openDataListingId: undefined,
-    googleSheetsConfig: undefined,
-    connectionId: undefined,
-    sourceTableSchema: undefined,
-    sourceTableName: undefined,
-    parquetCacheStatus: undefined,
-    parquetCacheError: undefined,
-    parquetCacheUpdatedAt: undefined,
+    ownerId: uuid<User.Id>(),
+    ownerProfileId: uuid<UserProfile.Id>(),
   });
 }
 
 function _makeColumn(
-  datasetId: Dataset.Id,
-  workspaceId: Workspace.Id,
-  name: string,
+  options: Readonly<{
+    datasetId: Dataset.Id;
+    workspaceId: Workspace.Id;
+    name: string;
+  }>,
 ): QueryColumn.T {
+  const { datasetId, workspaceId, name } = options;
   const now = new Date().toISOString();
   const baseColumn = Model.make("DatasetColumn", {
     id: uuid<DatasetColumn.Id>(),
@@ -86,7 +76,11 @@ describe("runColumnCardinalityQuery", () => {
     const columns = Array.from(
       { length: MAX_CARDINALITY_COLUMNS + 5 },
       (_, index) => {
-        return _makeColumn(dataset.id, workspaceId, `col_${index}`);
+        return _makeColumn({
+          datasetId: dataset.id,
+          workspaceId,
+          name: `col_${index}`,
+        });
       },
     );
     const runQuery = vi.fn().mockResolvedValue({
@@ -111,8 +105,16 @@ describe("runColumnCardinalityQuery", () => {
   it("wraps filtered columns in a subquery and omits neededColumnsByDatasetId", async () => {
     const workspaceId = uuid<Workspace.Id>();
     const dataset = _makeDataset(workspaceId);
-    const colA = _makeColumn(dataset.id, workspaceId, "country");
-    const colB = _makeColumn(dataset.id, workspaceId, "facility_type");
+    const colA = _makeColumn({
+      datasetId: dataset.id,
+      workspaceId,
+      name: "country",
+    });
+    const colB = _makeColumn({
+      datasetId: dataset.id,
+      workspaceId,
+      name: "facility_type",
+    });
     const filters: StructuredQuery.FilterGroup = {
       ...StructuredQuery.makeEmpty().filters,
       rules: [

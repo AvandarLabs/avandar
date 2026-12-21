@@ -8,10 +8,13 @@ type CandidateRank = {
 };
 
 function _rankCandidate(
-  column: QueryColumn.T,
-  index: number,
-  countsByColumnId: ReadonlyMap<QueryColumn.Id, number>,
+  options: Readonly<{
+    column: QueryColumn.T;
+    index: number;
+    countsByColumnId: ReadonlyMap<QueryColumn.Id, number>;
+  }>,
 ): CandidateRank {
+  const { column, index, countsByColumnId } = options;
   const count = countsByColumnId.get(column.id);
   if (count !== undefined && count >= 2) {
     return { tier: 0, count, index };
@@ -22,14 +25,17 @@ function _rankCandidate(
   return { tier: 2, count: Number.POSITIVE_INFINITY, index };
 }
 
-function _isBetterRank(a: CandidateRank, b: CandidateRank): boolean {
-  if (a.tier !== b.tier) {
-    return a.tier < b.tier;
+function _isBetterRank(
+  options: Readonly<{ first: CandidateRank; second: CandidateRank }>,
+): boolean {
+  const { first, second } = options;
+  if (first.tier !== second.tier) {
+    return first.tier < second.tier;
   }
-  if (a.count !== b.count) {
-    return a.count < b.count;
+  if (first.count !== second.count) {
+    return first.count < second.count;
   }
-  return a.index < b.index;
+  return first.index < second.index;
 }
 
 /**
@@ -57,14 +63,22 @@ export function getDefaultCategoricalColumn(
   }
   const best = pool.reduce(
     (winner, candidate, index) => {
-      const candidateRank = _rankCandidate(candidate, index, countsByColumnId);
-      return _isBetterRank(candidateRank, winner.rank)
+      const candidateRank = _rankCandidate({
+        column: candidate,
+        index,
+        countsByColumnId,
+      });
+      return _isBetterRank({ first: candidateRank, second: winner.rank })
         ? { column: candidate, rank: candidateRank }
         : winner;
     },
     {
       column: pool[0]!,
-      rank: _rankCandidate(pool[0]!, 0, countsByColumnId),
+      rank: _rankCandidate({
+        column: pool[0]!,
+        index: 0,
+        countsByColumnId,
+      }),
     },
   );
   return best.column;

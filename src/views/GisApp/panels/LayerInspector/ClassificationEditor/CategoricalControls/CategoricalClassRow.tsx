@@ -20,48 +20,39 @@ type Props = {
  *
  * Rendered by `CategoricalClassList` for each category and for the Other row.
  */
-export function CategoricalClassRow({
-  color,
-  label,
-  placeholder,
-  swatchAriaLabel,
-  inputAriaLabel,
-  count,
-  onColorChange,
-  onLabelChange,
-}: Readonly<Props>): ReactNode {
+export function CategoricalClassRow(props: Readonly<Props>): ReactNode {
   return (
     <div className={css.categoricalClassRow}>
       <Popover position="bottom-start" trapFocus>
         <Popover.Target>
           <UnstyledButton
             className={css.categoricalClassSwatch}
-            aria-label={swatchAriaLabel}
-            style={{ backgroundColor: color }}
+            aria-label={props.swatchAriaLabel}
+            style={{ backgroundColor: props.color }}
           />
         </Popover.Target>
         <Popover.Dropdown p="xs">
           <ColorPicker
             format="hex"
-            defaultValue={color}
+            defaultValue={props.color}
             swatches={[...CategoricalPalettes.swatchColors]}
             swatchesPerRow={5}
-            onChangeEnd={onColorChange}
+            onChangeEnd={props.onColorChange}
           />
         </Popover.Dropdown>
       </Popover>
       <TextInput
         className={css.categoricalClassLabel}
-        aria-label={inputAriaLabel}
-        placeholder={placeholder}
-        value={label}
+        aria-label={props.inputAriaLabel}
+        placeholder={props.placeholder}
+        value={props.label}
         onChange={(event) => {
-          onLabelChange(event.currentTarget.value);
+          props.onLabelChange(event.currentTarget.value);
         }}
       />
-      {count !== undefined ? (
+      {props.count !== undefined ? (
         <span className={css.categoricalClassCount}>
-          {count.toLocaleString()}
+          {props.count.toLocaleString()}
         </span>
       ) : null}
     </div>

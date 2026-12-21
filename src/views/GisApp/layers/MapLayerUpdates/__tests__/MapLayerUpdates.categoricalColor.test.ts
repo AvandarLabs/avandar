@@ -2,18 +2,27 @@ import { Model } from "@avandar/models";
 import { describe, expect, it } from "vitest";
 import { uuid } from "$/lib/uuid";
 import { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
+import { AvaDataType } from "$/models/datasets/AvaDataType/AvaDataType";
 import { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
 import { MapLayerUpdates } from "@/views/GisApp/layers/MapLayerUpdates/MapLayerUpdates";
-import type { AvaDataType } from "$/models/datasets/AvaDataType/AvaDataType";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
 import type { Workspace } from "$/models/Workspace/Workspace";
 
+type CategoricalLayerFixture = {
+  layer: MapLayer.T;
+  lat: QueryColumn.T;
+  lng: QueryColumn.T;
+  facilityType: QueryColumn.T;
+  district: QueryColumn.T;
+};
+
 function _makeColumn(
-  name: string,
-  dataType: AvaDataType.T = "varchar",
+  options: Readonly<{ name: string; dataType?: AvaDataType.T }>,
 ): QueryColumn.T {
+  const { name, dataType = "varchar" } = options;
   const now = new Date().toISOString();
+  const duckDbType = AvaDataType.toDuckDbTypeSql(dataType);
   const baseColumn = Model.make("DatasetColumn", {
     id: uuid<DatasetColumn.Id>(),
     datasetId: uuid<Dataset.Id>(),
@@ -22,26 +31,20 @@ function _makeColumn(
     updatedAt: now,
     name,
     originalName: name,
-    originalDataType: dataType.toUpperCase(),
+    originalDataType: duckDbType,
     dataType,
-    detectedDataType: dataType.toUpperCase(),
+    detectedDataType: duckDbType,
     description: undefined,
     columnIdx: 0,
   });
   return QueryColumn.makeFromDatasetColumn(baseColumn);
 }
 
-function _makeCategoricalLayer(): {
-  layer: MapLayer.T;
-  lat: QueryColumn.T;
-  lng: QueryColumn.T;
-  facilityType: QueryColumn.T;
-  district: QueryColumn.T;
-} {
-  const lat = _makeColumn("latitude", "double");
-  const lng = _makeColumn("longitude", "double");
-  const facilityType = _makeColumn("facility_type", "varchar");
-  const district = _makeColumn("district", "varchar");
+function _makeCategoricalLayer(): CategoricalLayerFixture {
+  const lat = _makeColumn({ name: "latitude", dataType: "double" });
+  const lng = _makeColumn({ name: "longitude", dataType: "double" });
+  const facilityType = _makeColumn({ name: "facility_type" });
+  const district = _makeColumn({ name: "district" });
   const base = MapLayer.makeEmpty("Facilities");
   const layer: MapLayer.T = {
     ...base,
@@ -84,12 +87,11 @@ describe("MapLayerUpdates categorical color helpers", () => {
     });
 
     expect(updated.geoBinding).toEqual(layer.geoBinding);
-    expect(updated.source.queryColumns.map((col) => col.id)).toEqual([
-      lat.id,
-      lng.id,
-      layer.source.queryColumns[2]!.id,
-      district.id,
-    ]);
+    expect(
+      updated.source.queryColumns.map((col) => {
+        return col.id;
+      }),
+    ).toEqual([lat.id, lng.id, layer.source.queryColumns[2]!.id, district.id]);
     expect(updated.symbology).toMatchObject({
       color: {
         type: "categorical",

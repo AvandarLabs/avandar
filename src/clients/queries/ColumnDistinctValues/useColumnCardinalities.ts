@@ -35,6 +35,9 @@ export function useColumnCardinalities(
 
   return useQuery(
     {
+      /* oxlint-disable-next-line @tanstack/query/exhaustive-deps --
+         Keyed by primitive source/column/filter signatures so parent
+         re-renders never refetch. */
       queryKey: [
         "columnCardinalities",
         dataSource?.id,

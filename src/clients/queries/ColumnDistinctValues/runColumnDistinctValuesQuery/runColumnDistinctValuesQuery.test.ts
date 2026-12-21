@@ -1,12 +1,16 @@
 import { Model } from "@avandar/models";
 import { describe, expect, it, vi } from "vitest";
 import { uuid } from "$/lib/uuid";
+import { AvaDataType } from "$/models/datasets/AvaDataType/AvaDataType";
 import { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
 import { StructuredQuery } from "$/models/queries/StructuredQuery/StructuredQuery";
 import { runColumnDistinctValuesQuery } from "@/clients/queries/ColumnDistinctValues/runColumnDistinctValuesQuery/runColumnDistinctValuesQuery";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
 import type { Concept } from "$/models/ontology/Concept/Concept";
+import type { ConceptStatus } from "$/models/ontology/ConceptStatus/ConceptStatus";
+import type { User } from "$/models/User/User";
+import type { UserProfile } from "$/models/User/UserProfile";
 import type { Workspace } from "$/models/Workspace/Workspace";
 
 function _makeDataset(workspaceId: Workspace.Id): Dataset.T {
@@ -16,28 +20,13 @@ function _makeDataset(workspaceId: Workspace.Id): Dataset.T {
     workspaceId,
     createdAt: now,
     updatedAt: now,
-    name: "Facilities",
+    dateOfLastSync: undefined,
     description: undefined,
+    isRestricted: false,
+    name: "Facilities",
     sourceType: "csv_file",
-    sourceUri: "facilities.csv",
-    storagePath: "facilities.parquet",
-    originalFileStoragePath: undefined,
-    storageFormat: "parquet",
-    status: "ready",
-    rowCount: 14,
-    fileSizeBytes: 1024,
-    lastSyncedAt: now,
-    ownerId: undefined,
-    tableName: "dataset_facilities",
-    syncError: undefined,
-    openDataListingId: undefined,
-    googleSheetsConfig: undefined,
-    connectionId: undefined,
-    sourceTableSchema: undefined,
-    sourceTableName: undefined,
-    parquetCacheStatus: undefined,
-    parquetCacheError: undefined,
-    parquetCacheUpdatedAt: undefined,
+    ownerId: uuid<User.Id>(),
+    ownerProfileId: uuid<UserProfile.Id>(),
   });
 }
 
@@ -46,21 +35,27 @@ function _makeConcept(workspaceId: Workspace.Id): Concept.T {
   return Model.make("Concept", {
     id: uuid<Concept.Id>(),
     workspaceId,
+    ownerId: uuid<User.Id>(),
     createdAt: now,
     updatedAt: now,
     name: "Sites",
     description: undefined,
-    slug: "sites",
+    allowManualCreation: true,
+    defaultStatusId: uuid<ConceptStatus.Id>(),
   });
 }
 
 function _makeColumn(
-  datasetId: Dataset.Id,
-  workspaceId: Workspace.Id,
-  name: string,
-  dataType: DatasetColumn.T["dataType"] = "varchar",
+  options: Readonly<{
+    datasetId: Dataset.Id;
+    workspaceId: Workspace.Id;
+    name: string;
+    dataType?: AvaDataType.T;
+  }>,
 ): QueryColumn.T {
+  const { datasetId, workspaceId, name, dataType = "varchar" } = options;
   const now = new Date().toISOString();
+  const duckDbType = AvaDataType.toDuckDbTypeSql(dataType);
   const baseColumn = Model.make("DatasetColumn", {
     id: uuid<DatasetColumn.Id>(),
     datasetId,
@@ -69,9 +64,9 @@ function _makeColumn(
     updatedAt: now,
     name,
     originalName: name,
-    originalDataType: dataType.toUpperCase(),
+    originalDataType: duckDbType,
     dataType,
-    detectedDataType: dataType.toUpperCase(),
+    detectedDataType: duckDbType,
     description: undefined,
     columnIdx: 0,
   });
@@ -82,7 +77,11 @@ describe("runColumnDistinctValuesQuery", () => {
   it("queries an unfiltered Dataset table directly with neededColumnsByDatasetId and signal", async () => {
     const workspaceId = uuid<Workspace.Id>();
     const dataset = _makeDataset(workspaceId);
-    const column = _makeColumn(dataset.id, workspaceId, "facility_type");
+    const column = _makeColumn({
+      datasetId: dataset.id,
+      workspaceId,
+      name: "facility_type",
+    });
     const controller = new AbortController();
     const runQuery = vi.fn().mockResolvedValue({
       columns: [],
@@ -122,7 +121,11 @@ describe("runColumnDistinctValuesQuery", () => {
   it("queries an unfiltered Concept relation without neededColumnsByDatasetId", async () => {
     const workspaceId = uuid<Workspace.Id>();
     const concept = _makeConcept(workspaceId);
-    const column = _makeColumn(uuid<Dataset.Id>(), workspaceId, "status");
+    const column = _makeColumn({
+      datasetId: uuid<Dataset.Id>(),
+      workspaceId,
+      name: "status",
+    });
     const runQuery = vi.fn().mockResolvedValue({ columns: [], data: [] });
 
     await runColumnDistinctValuesQuery({
@@ -140,8 +143,16 @@ describe("runColumnDistinctValuesQuery", () => {
   it("wraps a filtered StructuredQuery as a subquery and omits neededColumnsByDatasetId", async () => {
     const workspaceId = uuid<Workspace.Id>();
     const dataset = _makeDataset(workspaceId);
-    const categoryCol = _makeColumn(dataset.id, workspaceId, "facility_type");
-    const countryCol = _makeColumn(dataset.id, workspaceId, "country");
+    const categoryCol = _makeColumn({
+      datasetId: dataset.id,
+      workspaceId,
+      name: "facility_type",
+    });
+    const countryCol = _makeColumn({
+      datasetId: dataset.id,
+      workspaceId,
+      name: "country",
+    });
     const filters: StructuredQuery.FilterGroup = {
       ...StructuredQuery.makeEmpty().filters,
       rules: [
@@ -178,7 +189,11 @@ describe("runColumnDistinctValuesQuery", () => {
   it("propagates abort rejection when the signal aborts", async () => {
     const workspaceId = uuid<Workspace.Id>();
     const dataset = _makeDataset(workspaceId);
-    const column = _makeColumn(dataset.id, workspaceId, "facility_type");
+    const column = _makeColumn({
+      datasetId: dataset.id,
+      workspaceId,
+      name: "facility_type",
+    });
     const controller = new AbortController();
     const abortError = new DOMException("Aborted", "AbortError");
     const runQuery = vi.fn().mockRejectedValue(abortError);

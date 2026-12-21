@@ -41,7 +41,7 @@ export const CategoricalPalettes = {
   /** Default color for missing ("Not reported") values. */
   defaultNoDataColor: DEFAULT_NO_DATA_COLOR,
 
-  /** Neutral steel color for multi-point cluster bubbles on classified layers. */
+  /** Neutral steel color for multi-point clusters on classified layers. */
   defaultAutoClusterColor: DEFAULT_AUTO_CLUSTER_COLOR,
 
   /** Fifteen swatches offered in the categorical color picker. */
