@@ -2,6 +2,8 @@ import { spawnSync } from "node:child_process";
 
 const BASE_EXCLUDE_ARGS = [
   "--exclude",
+  "agent-skills/**",
+  "--exclude",
   "apps/**",
   "--exclude",
   "packages/**",
