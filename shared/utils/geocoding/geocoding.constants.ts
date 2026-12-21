@@ -5,6 +5,13 @@
  */
 export const MAX_ADDRESS_COLUMNS = 6;
 
+/**
+ * Maximum UTF-8 byte length of a normalized `address_key`. Matched by
+ * `datasets__geocoded_addresses` and `rpc_datasets__set_manual_location`
+ * to stay safely below PostgreSQL's btree index entry limit.
+ */
+export const MAX_ADDRESS_KEY_BYTES = 2_000;
+
 /** How many texts one address may try, from the full address down. */
 export const MAX_CHAIN_LEVELS = 3;
 
