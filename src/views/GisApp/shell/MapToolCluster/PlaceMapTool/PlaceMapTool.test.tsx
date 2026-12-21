@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { GeocodeRequestError } from "$/ServerApiClient";
 import { i18n } from "@/i18n/i18n";
 import { act, fireEvent, render, screen } from "@/test-utils";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
@@ -14,6 +15,9 @@ const mocks = vi.hoisted(() => {
 vi.mock("@/clients/APIClient", () => {
   return { APIClient: { post: mocks.post } };
 });
+
+const { AddressSearchCooldownProvider } =
+  await import("./AddressSearchField/AddressSearchCooldownProvider");
 
 const { PlaceLocationStep } = await import("./PlaceLocationStep");
 
@@ -254,7 +258,11 @@ describe("PlaceMapTool", () => {
       draft: NEW_DRAFT,
       overrides: { targetDatasetId: DATASET_ID },
     });
-    render(<PlaceLocationStep controller={controller} />);
+    render(
+      <AddressSearchCooldownProvider>
+        <PlaceLocationStep controller={controller} />
+      </AddressSearchCooldownProvider>,
+    );
     try {
       for (const locale of ["zh-Hans", "zh-Hant"]) {
         await act(async () => {
@@ -274,6 +282,103 @@ describe("PlaceMapTool", () => {
       await act(async () => {
         i18n.activate("en");
       });
+    }
+  });
+
+  it.each(["close", "locale"])(
+    "preserves an outstanding cooldown across %s",
+    async (exit) => {
+      vi.useFakeTimers();
+      mocks.post.mockReset();
+      mocks.post.mockRejectedValueOnce(new GeocodeRequestError(429, 15));
+      const controller = _withDraft({
+        draft: NEW_DRAFT,
+        overrides: { targetDatasetId: DATASET_ID },
+      });
+      const { rerender } = render(<PlaceMapTool controller={controller} />);
+      try {
+        const input = screen.getByLabelText("Search an address");
+        fireEvent.change(input, { target: { value: "W 46th St" } });
+        fireEvent.keyDown(input, { key: "Enter" });
+        await act(async () => {
+          await vi.advanceTimersByTimeAsync(1000);
+        });
+        expect(screen.getByText("Search").closest("button")).toBeDisabled();
+        if (exit === "close") {
+          rerender(
+            <PlaceMapTool
+              controller={{
+                ...controller,
+                state: { ...controller.state, draft: undefined },
+              }}
+            />,
+          );
+          rerender(<PlaceMapTool controller={controller} />);
+        } else {
+          await act(async () => {
+            i18n.loadAndActivate({ locale: "zh-Hans", messages: {} });
+          });
+        }
+        await act(async () => {
+          await vi.advanceTimersByTimeAsync(100);
+        });
+        const reopenedInput = screen.getByLabelText("Search an address");
+        expect(reopenedInput).toHaveValue("");
+        expect(screen.queryByText("Try again")).toBeNull();
+        expect(screen.getByRole("status", { hidden: true })).toHaveTextContent(
+          "Too many searches",
+        );
+        fireEvent.change(reopenedInput, {
+          target: { value: "Another address" },
+        });
+        fireEvent.keyDown(reopenedInput, { key: "Enter" });
+        expect(mocks.post).toHaveBeenCalledTimes(1);
+        await act(async () => {
+          await vi.advanceTimersByTimeAsync(13_900);
+        });
+        expect(screen.getByRole("status", { hidden: true })).toHaveTextContent(
+          "try again now",
+        );
+        expect(screen.getByText("Search").closest("button")).toBeEnabled();
+        expect(mocks.post).toHaveBeenCalledTimes(1);
+      } finally {
+        await act(async () => {
+          i18n.activate("en");
+        });
+        vi.useRealTimers();
+      }
+    },
+  );
+
+  it("does not carry a cooldown into another search scope", async () => {
+    vi.useFakeTimers();
+    mocks.post.mockReset();
+    mocks.post.mockRejectedValueOnce(new GeocodeRequestError(429, 15));
+    const controller = _withDraft({
+      draft: NEW_DRAFT,
+      overrides: { targetDatasetId: DATASET_ID },
+    });
+    const { rerender } = render(<PlaceMapTool controller={controller} />);
+    try {
+      const input = screen.getByLabelText("Search an address");
+      fireEvent.change(input, { target: { value: "W 46th St" } });
+      fireEvent.keyDown(input, { key: "Enter" });
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(0);
+      });
+      expect(screen.getByText("Search").closest("button")).toBeDisabled();
+      rerender(
+        <PlaceMapTool
+          controller={{ ...controller, searchScopeKey: "other-scope" }}
+        />,
+      );
+      expect(screen.getByText("Search").closest("button")).toBeEnabled();
+      expect(
+        screen.getByRole("status", { hidden: true }),
+      ).toBeEmptyDOMElement();
+      expect(mocks.post).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
     }
   });
 

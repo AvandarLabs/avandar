@@ -1,8 +1,13 @@
 import { getIsOnline } from "@avandar/browser-utils";
-import { useLayoutEffect, useRef, useState } from "react";
+import { useContext, useLayoutEffect, useRef, useState } from "react";
 import { GeocodeRequestError, SessionExpiredError } from "$/ServerApiClient";
 import { APIClient } from "@/clients/APIClient";
+import { AddressSearchCooldownContext } from "@/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchCooldownContext";
 import type { PlaceToolController } from "@/views/GisApp/places/PlaceTool.types";
+import type {
+  AddressSearchCooldown,
+  AddressSearchCooldownState,
+} from "@/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchCooldownContext";
 import type {
   GeocodeCandidate,
   GeocodeSearchInput,
@@ -13,7 +18,6 @@ const MAX_SEARCH_LENGTH = 200;
 const SLOW_SEARCH_MS = 5000;
 const SEARCH_DEADLINE_MS = 30000;
 const FALLBACK_RETRY_SECONDS = 5;
-const MAX_TIMER_SECONDS = Math.floor(2_147_483_647 / 1000);
 
 /** Feedback for the current search or unsubmitted text. */
 export type AddressSearchState =
@@ -41,12 +45,11 @@ type SearchSession = {
   generation: number;
   active?: SearchAttempt;
   retryBody?: Readonly<GeocodeSearchInput>;
-  cooldownTimer?: ReturnType<typeof setTimeout>;
 };
 
 type PublishState = {
   setState: (state: AddressSearchState) => void;
-  setIsCoolingDown: (isCoolingDown: boolean) => void;
+  startCooldown: AddressSearchCooldown["start"];
 };
 
 type Options = {
@@ -61,7 +64,7 @@ type AddressSearch = {
   submit: () => void;
   retry: () => void;
   state: AddressSearchState;
-  isCoolingDown: boolean;
+  cooldownState: AddressSearchCooldownState;
 };
 
 function _getFailureState(error: unknown): SearchOutcome {
@@ -113,31 +116,6 @@ function _invalidate(session: SearchSession): void {
   attempt?.controller.abort();
 }
 
-function _scheduleCooldown({
-  session,
-  remainingSeconds,
-  onEnd,
-}: {
-  session: SearchSession;
-  remainingSeconds: number;
-  onEnd: () => void;
-}): void {
-  if (remainingSeconds === 0) {
-    session.cooldownTimer = undefined;
-    onEnd();
-    return;
-  }
-  // Retry-After can exceed the largest delay supported by browser timers.
-  const chunkSeconds = Math.min(remainingSeconds, MAX_TIMER_SECONDS);
-  session.cooldownTimer = setTimeout(() => {
-    _scheduleCooldown({
-      session,
-      remainingSeconds: remainingSeconds - chunkSeconds,
-      onEnd,
-    });
-  }, chunkSeconds * 1000);
-}
-
 type Settlement = {
   session: SearchSession;
   attempt: SearchAttempt;
@@ -156,15 +134,8 @@ function _settle({
   }
   _clearAttempt(session);
   session.retryBody = _isRecoverable(outcome) ? attempt.body : undefined;
-  if (outcome.kind === "limited" && outcome.retryAfterSeconds > 0) {
-    publish.setIsCoolingDown(true);
-    _scheduleCooldown({
-      session,
-      remainingSeconds: outcome.retryAfterSeconds,
-      onEnd: () => {
-        publish.setIsCoolingDown(false);
-      },
-    });
+  if (outcome.kind === "limited") {
+    publish.startCooldown(outcome.retryAfterSeconds);
   }
   publish.setState(outcome);
 }
@@ -235,8 +206,14 @@ function _launch({
   _sendSearch({ session, attempt, publish });
 }
 
-function _isBlocked(session: SearchSession): boolean {
-  return session.active !== undefined || session.cooldownTimer !== undefined;
+function _isBlocked({
+  session,
+  cooldown,
+}: {
+  session: SearchSession;
+  cooldown: AddressSearchCooldown;
+}): boolean {
+  return session.active !== undefined || cooldown.isBlocked();
 }
 
 function _submit({
@@ -250,9 +227,6 @@ function _submit({
   options: Options;
   publish: PublishState;
 }): void {
-  if (_isBlocked(session)) {
-    return;
-  }
   const trimmedText = text.trim();
   if (
     trimmedText.length < MIN_SEARCH_LENGTH ||
@@ -295,8 +269,6 @@ function _listenForDisconnection({
   return () => {
     window.removeEventListener("offline", onOffline);
     _invalidate(session);
-    clearTimeout(session.cooldownTimer);
-    session.cooldownTimer = undefined;
   };
 }
 
@@ -308,32 +280,44 @@ function _listenForDisconnection({
 export function useAddressSearch(options: Readonly<Options>): AddressSearch {
   const [text, setText] = useState("");
   const [state, setState] = useState<AddressSearchState>({ kind: "idle" });
-  const [isCoolingDown, setIsCoolingDown] = useState(false);
+  const cooldown = useContext(AddressSearchCooldownContext);
+  if (!cooldown) {
+    throw new Error("Address search requires a cooldown provider.");
+  }
+  const startCooldown = cooldown.start;
   const session = useRef<SearchSession>({ generation: 0 });
-  useLayoutEffect(function listenForDisconnection() {
-    return _listenForDisconnection({
-      session: session.current,
-      publish: { setState, setIsCoolingDown },
-    });
-  }, []);
-  const publish = { setState, setIsCoolingDown };
+  useLayoutEffect(
+    function listenForDisconnection() {
+      return _listenForDisconnection({
+        session: session.current,
+        publish: { setState, startCooldown },
+      });
+    },
+    [startCooldown],
+  );
+  const publish = { setState, startCooldown };
   return {
     text,
     setText: (value) => {
       _invalidate(session.current);
+      cooldown.clearReady();
       setText(value);
       setState({ kind: "idle" });
     },
     submit: () => {
-      _submit({ session: session.current, text, options, publish });
+      if (!_isBlocked({ session: session.current, cooldown })) {
+        cooldown.clearReady();
+        _submit({ session: session.current, text, options, publish });
+      }
     },
     retry: () => {
       const { retryBody } = session.current;
-      if (!_isBlocked(session.current) && retryBody) {
+      if (!_isBlocked({ session: session.current, cooldown }) && retryBody) {
+        cooldown.clearReady();
         _launch({ session: session.current, body: retryBody, publish });
       }
     },
     state,
-    isCoolingDown,
+    cooldownState: cooldown.state,
   };
 }

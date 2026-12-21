@@ -1,23 +1,20 @@
 import { Plural, Trans } from "@lingui/react/macro";
 import { Text } from "@mantine/core";
+import type { AddressSearchCooldownState } from "@/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchCooldownContext";
 import type { AddressSearchState } from "@/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/useAddressSearch";
 import type { ReactNode } from "react";
 
 type Props = {
   state: AddressSearchState;
-  isCoolingDown: boolean;
+  cooldownState: AddressSearchCooldownState;
 };
 
-function _getFailureMessage({
-  state,
-  isCoolingDown,
-}: {
+function _getFailureMessage(
   state: Exclude<
     AddressSearchState,
-    { kind: "idle" | "invalid" | "pending" | "success" }
-  >;
-  isCoolingDown: boolean;
-}): ReactNode {
+    { kind: "idle" | "invalid" | "limited" | "pending" | "success" }
+  >,
+): ReactNode {
   switch (state.kind) {
     case "offline":
       return (
@@ -30,12 +27,6 @@ function _getFailureMessage({
         <Trans>
           Search took too long. Add the city or country, or try again.
         </Trans>
-      );
-    case "limited":
-      return isCoolingDown ? (
-        <Trans>Too many searches. Wait a moment and try again.</Trans>
-      ) : (
-        <Trans>Too many searches. You can try again now.</Trans>
       );
     case "denied":
       return state.reason === "session" ? (
@@ -53,7 +44,16 @@ function _getFailureMessage({
   }
 }
 
-function _getMessage({ state, isCoolingDown }: Readonly<Props>): ReactNode {
+function _getMessage({ state, cooldownState }: Readonly<Props>): ReactNode {
+  if (cooldownState === "waiting") {
+    return <Trans>Too many searches. Wait a moment and try again.</Trans>;
+  }
+  if (
+    state.kind === "limited" ||
+    (state.kind === "idle" && cooldownState === "ready")
+  ) {
+    return <Trans>Too many searches. You can try again now.</Trans>;
+  }
   switch (state.kind) {
     case "idle":
       return null;
@@ -82,7 +82,7 @@ function _getMessage({ state, isCoolingDown }: Readonly<Props>): ReactNode {
         />
       );
     default:
-      return _getFailureMessage({ state, isCoolingDown });
+      return _getFailureMessage(state);
   }
 }
 

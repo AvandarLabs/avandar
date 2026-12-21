@@ -53,10 +53,14 @@ async function _renderField(
   },
 ): Promise<void> {
   const { AddressSearchField } = await import("../AddressSearchField");
+  const { AddressSearchCooldownProvider } =
+    await import("../AddressSearchCooldownProvider");
   const { AvaQueryClient } = await import("@/config/AvaQueryClient");
   render(
     <QueryClientProvider client={AvaQueryClient}>
-      <AddressSearchField getBiasBox={getBiasBox} onPick={vi.fn()} />
+      <AddressSearchCooldownProvider>
+        <AddressSearchField getBiasBox={getBiasBox} onPick={vi.fn()} />
+      </AddressSearchCooldownProvider>
     </QueryClientProvider>,
   );
 }

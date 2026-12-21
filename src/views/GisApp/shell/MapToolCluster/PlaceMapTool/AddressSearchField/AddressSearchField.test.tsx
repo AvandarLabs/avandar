@@ -1,9 +1,8 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { GeocodeRequestError, SessionExpiredError } from "$/ServerApiClient";
 import { act, fireEvent, render, screen, waitFor, within } from "@/test-utils";
 import css from "@/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults.module.css";
-import type { ReactNode } from "react";
+import { AddressSearchCooldownProvider } from "./AddressSearchCooldownProvider";
 
 const mocks = vi.hoisted(() => {
   return { post: vi.fn() };
@@ -26,25 +25,15 @@ const CANDIDATE = {
 
 function _renderField(): ReturnType<typeof vi.fn> {
   const onPick = vi.fn();
-  const queryClient = new QueryClient({
-    defaultOptions: { queries: { retry: false } },
-  });
   render(
-    <AddressSearchField
-      getBiasBox={() => {
-        return BIAS_BOX;
-      }}
-      onPick={onPick}
-    />,
-    {
-      wrapper: function QueryWrapper({ children }: { children: ReactNode }) {
-        return (
-          <QueryClientProvider client={queryClient}>
-            {children}
-          </QueryClientProvider>
-        );
-      },
-    },
+    <AddressSearchCooldownProvider>
+      <AddressSearchField
+        getBiasBox={() => {
+          return BIAS_BOX;
+        }}
+        onPick={onPick}
+      />
+    </AddressSearchCooldownProvider>,
   );
   return onPick;
 }
@@ -107,6 +96,12 @@ describe("AddressSearchField", () => {
     fireEvent.keyDown(input, { key: "Enter", isComposing: true });
     expect(mocks.post).not.toHaveBeenCalled();
     expect(fireEvent.keyDown(input, { key: "Enter" })).toBe(false);
+    expect(mocks.post).toHaveBeenCalledTimes(1);
+    await _advance(0);
+    expect(screen.getByRole("status")).toHaveTextContent("1 address found");
+    expect(fireEvent.keyDown(input, { key: "Enter", repeat: true })).toBe(
+      false,
+    );
     expect(mocks.post).toHaveBeenCalledTimes(1);
   });
 
@@ -202,6 +197,10 @@ describe("AddressSearchField", () => {
     _search(`  ${"A".repeat(length)}  `);
     expect(mocks.post).not.toHaveBeenCalled();
     expect(screen.getByRole("status")).toHaveTextContent("3 to 200 characters");
+    const input = screen.getByRole("textbox", { name: "Search an address" });
+    expect(input).toHaveAttribute("aria-invalid", "true");
+    _type("Valid address");
+    expect(input).not.toHaveAttribute("aria-invalid", "true");
   });
 
   it.each([3, 200])(
@@ -311,10 +310,16 @@ describe("AddressSearchField", () => {
     await _advance(0);
     _type("New address");
     expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+    expect(screen.getByRole("status")).toHaveTextContent("Too many searches");
     await _advance(2_147_483_648);
     _search("Another address");
     expect(mocks.post).toHaveBeenCalledTimes(1);
     expect(screen.getByRole("button", { name: "Search" })).toBeDisabled();
+    await _advance(3_000_000_000 - 2_147_483_648);
+    expect(screen.getByRole("status")).toHaveTextContent("try again now");
+    expect(screen.getByRole("button", { name: "Search" })).toBeEnabled();
+    expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+    expect(mocks.post).toHaveBeenCalledTimes(1);
   });
 
   it("skips requests offline and never resubmits on reconnect", async () => {

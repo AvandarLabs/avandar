@@ -25,7 +25,9 @@ function _submitOnEnter({
   event.stopPropagation();
   if (!event.nativeEvent.isComposing && event.keyCode !== 229) {
     event.preventDefault();
-    submit();
+    if (!event.repeat) {
+      submit();
+    }
   }
 }
 
@@ -47,7 +49,7 @@ export function AddressSearchInput(props: Readonly<Props>): ReactNode {
           flex={1}
           miw={0}
           value={props.text}
-          aria-invalid={props.isInvalid}
+          error={props.isInvalid}
           onChange={(event) => {
             props.setText(event.currentTarget.value);
           }}

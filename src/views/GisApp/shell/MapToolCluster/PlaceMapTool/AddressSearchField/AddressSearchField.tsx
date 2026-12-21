@@ -24,9 +24,10 @@ export function AddressSearchField({
 }: Readonly<Props>): ReactNode {
   const { t, i18n } = useLingui();
   const lang = i18n.locale.split("-")[0] ?? "en";
-  const { text, setText, state, submit, retry, isCoolingDown } =
+  const { text, setText, state, submit, retry, cooldownState } =
     useAddressSearch({ getBiasBox, lang });
   const isPending = state.kind === "pending";
+  const isCoolingDown = cooldownState === "waiting";
   const canRetry =
     state.kind === "offline" ||
     state.kind === "timeout" ||
@@ -42,7 +43,7 @@ export function AddressSearchField({
         isInvalid={state.kind === "invalid"}
         isCoolingDown={isCoolingDown}
       />
-      <AddressSearchStatus state={state} isCoolingDown={isCoolingDown} />
+      <AddressSearchStatus state={state} cooldownState={cooldownState} />
       {canRetry ? (
         <Button
           type="button"
