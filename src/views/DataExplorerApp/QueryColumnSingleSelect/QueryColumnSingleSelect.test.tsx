@@ -14,24 +14,23 @@ type ColumnsQueryState = {
   data: unknown[] | undefined;
   isLoading: boolean;
   isSuccess: boolean;
+  isFetching: boolean;
 };
 
-/**
- * What each column client's `useGetAll` returns. The mocks ignore `enabled`,
- * so a query for the other kind of source keeps returning its last columns,
- * the way a cached or placeholder result would.
- */
+/** What each column client's `useGetAll` returns. */
 const clientState = vi.hoisted(() => {
   return {
     datasetColumns: {
       data: [],
       isLoading: false,
       isSuccess: true,
+      isFetching: false,
     } as ColumnsQueryState,
     conceptAttributes: {
       data: [],
       isLoading: false,
       isSuccess: true,
+      isFetching: false,
     } as ColumnsQueryState,
   };
 });
@@ -40,8 +39,9 @@ vi.mock("@/clients/datasets/DatasetColumnClient", () => {
   return {
     DatasetColumnClient: {
       useGetAll: () => {
-        const { data, isLoading, isSuccess } = clientState.datasetColumns;
-        return [data, isLoading, { isSuccess, isPlaceholderData: false }];
+        const { data, isLoading, isSuccess, isFetching } =
+          clientState.datasetColumns;
+        return [data, isLoading, { data, isSuccess, isFetching }];
       },
     },
   };
@@ -51,26 +51,33 @@ vi.mock("@/clients/ontology/ConceptAttributeClient", () => {
   return {
     ConceptAttributeClient: {
       useGetAll: () => {
-        const { data, isLoading, isSuccess } = clientState.conceptAttributes;
-        return [data, isLoading, { isSuccess, isPlaceholderData: false }];
+        const { data, isLoading, isSuccess, isFetching } =
+          clientState.conceptAttributes;
+        return [data, isLoading, { data, isSuccess, isFetching }];
       },
     },
   };
 });
 
+function _makeLoadedState(data: unknown[]): ColumnsQueryState {
+  return { data, isLoading: false, isSuccess: true, isFetching: false };
+}
+
 const LOADING_STATE: ColumnsQueryState = {
   data: undefined,
   isLoading: true,
   isSuccess: false,
+  isFetching: true,
 };
 
 const FAILED_STATE: ColumnsQueryState = {
   data: undefined,
   isLoading: false,
   isSuccess: false,
+  isFetching: false,
 };
 
-function _createDatasetColumn(): DatasetColumn.T {
+function _createDatasetColumn(name = "boundary_key"): DatasetColumn.T {
   const timestamp = new Date().toISOString();
   return Model.make("DatasetColumn", {
     id: uuid<DatasetColumn.Id>(),
@@ -78,8 +85,8 @@ function _createDatasetColumn(): DatasetColumn.T {
     workspaceId: uuid<Workspace.Id>(),
     createdAt: timestamp,
     updatedAt: timestamp,
-    name: "boundary_key",
-    originalName: "boundary_key",
+    name,
+    originalName: name,
     originalDataType: "VARCHAR",
     dataType: "varchar",
     detectedDataType: "VARCHAR",
@@ -88,13 +95,13 @@ function _createDatasetColumn(): DatasetColumn.T {
   });
 }
 
-function _createConceptAttribute(): ConceptAttribute.T {
+function _createConceptAttribute(name = "district"): ConceptAttribute.T {
   const timestamp = new Date().toISOString();
   return Model.make("ConceptAttribute", {
     id: uuid<ConceptAttribute.Id>(),
     conceptId: uuid<Concept.Id>(),
     workspaceId: uuid<Workspace.Id>(),
-    name: "district",
+    name,
     description: undefined,
     createdAt: timestamp,
     updatedAt: timestamp,
@@ -141,12 +148,8 @@ function _renderConceptSelect(options: {
 }
 
 beforeEach(() => {
-  clientState.datasetColumns = { data: [], isLoading: false, isSuccess: true };
-  clientState.conceptAttributes = {
-    data: [],
-    isLoading: false,
-    isSuccess: true,
-  };
+  clientState.datasetColumns = _makeLoadedState([]);
+  clientState.conceptAttributes = _makeLoadedState([]);
 });
 
 it("keeps a controlled selection while its base column remains available", () => {
@@ -162,6 +165,7 @@ it("keeps a controlled selection while its base column remains available", () =>
 it("clears a controlled selection when its base column is unavailable", () => {
   const datasetColumn = _createDatasetColumn();
   const onChange = vi.fn();
+  clientState.datasetColumns.data = [_createDatasetColumn("district")];
 
   _renderDatasetSelect({ datasetColumn, onChange });
 
@@ -171,6 +175,21 @@ it("clears a controlled selection when its base column is unavailable", () => {
 it.each([
   { state: "loading", queryState: LOADING_STATE },
   { state: "failed", queryState: FAILED_STATE },
+  { state: "empty", queryState: _makeLoadedState([]) },
+  {
+    state: "cached and refetching without it",
+    queryState: {
+      ..._makeLoadedState([_createDatasetColumn("district")]),
+      isFetching: true,
+    },
+  },
+  {
+    state: "cached without it and failed to refetch",
+    queryState: {
+      ..._makeLoadedState([_createDatasetColumn("district")]),
+      isSuccess: false,
+    },
+  },
 ])(
   "keeps a controlled selection while its dataset's columns are $state",
   ({ queryState }) => {
@@ -262,7 +281,9 @@ it("clears a selection missing from a newly picked dataset only once that datase
   );
   expect(onChange).not.toHaveBeenCalled();
 
-  clientState.datasetColumns = { data: [], isLoading: false, isSuccess: true };
+  clientState.datasetColumns = _makeLoadedState([
+    _createDatasetColumn("district"),
+  ]);
   rerender(
     <QueryColumnSingleSelect
       label="Column"
@@ -275,21 +296,25 @@ it("clears a selection missing from a newly picked dataset only once that datase
   expect(onChange).toHaveBeenCalledWith(null);
 });
 
-it("clears a dataset column selection once a newly picked case type's fields load", () => {
-  const datasetColumn = _createDatasetColumn();
-  const attribute = _createConceptAttribute();
+it("clears a case type field selection that shares its id with a loaded dataset column", () => {
+  const sharedId = uuid();
+  const datasetColumn = {
+    ..._createDatasetColumn(),
+    id: uuid<DatasetColumn.Id>(sharedId),
+  };
+  const attribute = {
+    ..._createConceptAttribute(),
+    id: uuid<ConceptAttribute.Id>(sharedId),
+  };
   const onChange = vi.fn();
-  // The dataset query keeps answering with its last columns, as a cached or
-  // placeholder result does after the source changes.
   clientState.datasetColumns.data = [datasetColumn];
-  clientState.conceptAttributes.data = [attribute];
 
   render(
     <QueryColumnSingleSelect
       label="Column"
       placeholder="Select a column"
-      dataSourceId={{ __type: "Concept", id: attribute.conceptId }}
-      value={QueryColumn.makeFromDatasetColumn(datasetColumn)}
+      dataSourceId={{ __type: "Dataset", id: datasetColumn.datasetId }}
+      value={QueryColumn.makeFromConceptAttributes([attribute])[0]}
       onChange={onChange}
     />,
   );
@@ -310,6 +335,7 @@ it("keeps a case type field selection while it remains available", () => {
 it.each([
   { state: "loading", queryState: LOADING_STATE },
   { state: "failed", queryState: FAILED_STATE },
+  { state: "empty", queryState: _makeLoadedState([]) },
 ])(
   "keeps a case type field selection while the case type's fields are $state",
   ({ queryState }) => {
@@ -324,6 +350,7 @@ it.each([
 
 it("clears a case type field selection once the case type's fields load without it", () => {
   const onChange = vi.fn();
+  clientState.conceptAttributes.data = [_createConceptAttribute("region")];
 
   _renderConceptSelect({ attribute: _createConceptAttribute(), onChange });
 

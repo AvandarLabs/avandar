@@ -51,6 +51,12 @@ type SplitSingleSelectProps = {
   selectProps: Omit<Props, OwnSingleSelectPropKeys>;
 };
 
+type ColumnsQueryStatus = {
+  data: readonly unknown[] | undefined;
+  isSuccess: boolean;
+  isFetching: boolean;
+};
+
 type BuildSingleSelectOptionsParams = {
   datasetColumns: readonly DatasetColumn.T[] | undefined;
   conceptAttributes: readonly ConceptAttribute.T[] | undefined;
@@ -75,22 +81,30 @@ function _buildLoadedQueryColumns(
   >,
 ): QueryColumnRead[] {
   const { datasetColumns, conceptAttributes, currentSelectedColumn } = params;
+  const datasetQueryColumns = (datasetColumns ?? []).map((datasetColumn) => {
+    return QueryColumnModule.makeFromDatasetColumn(datasetColumn);
+  });
+  const conceptQueryColumns = QueryColumnModule.makeFromConceptAttributes(
+    conceptAttributes ?? [],
+  );
+  if (!currentSelectedColumn) {
+    return [...datasetQueryColumns, ...conceptQueryColumns];
+  }
+  // The selected column keeps its own id, so the select still matches it.
   return [
-    ...(datasetColumns ?? []).map((col) => {
-      return col.id === currentSelectedColumn?.baseColumn.id
+    ...datasetQueryColumns.map((column) => {
+      return _isSameBaseColumn({ first: column, second: currentSelectedColumn })
         ? currentSelectedColumn
-        : QueryColumnModule.makeFromDatasetColumn(col);
+        : column;
     }),
-    ...QueryColumnModule.makeFromConceptAttributes(conceptAttributes ?? []).map(
-      (column) => {
-        return column.baseColumn.id === currentSelectedColumn?.baseColumn.id
-          ? QueryColumnModule.refreshFromSourceColumn({
-              column: currentSelectedColumn,
-              sourceColumn: column,
-            })
-          : column;
-      },
-    ),
+    ...conceptQueryColumns.map((column) => {
+      return _isSameBaseColumn({ first: column, second: currentSelectedColumn })
+        ? QueryColumnModule.refreshFromSourceColumn({
+            column: currentSelectedColumn,
+            sourceColumn: column,
+          })
+        : column;
+    }),
   ];
 }
 
@@ -102,8 +116,8 @@ function _buildSingleSelectOptions(
   const selectableColumns = isColumnSelectable
     ? loadedColumns.filter(isColumnSelectable)
     : loadedColumns;
-  // Until the source's columns load, the selection cannot be checked against
-  // them. Offer it as is, so the select shows its name instead of going blank.
+  // Until the source's columns can rule the selection out, offer it as is, so
+  // the select shows its name instead of going blank.
   const shouldOfferSelection =
     !isReady &&
     currentSelectedColumn !== null &&
@@ -125,18 +139,26 @@ function _buildSingleSelectOptions(
   };
 }
 
+function _hasSettledColumns(query: Readonly<ColumnsQueryStatus>): boolean {
+  // Only a finished, successful fetch that found columns can show that a
+  // column is gone. A cached list can predate the column while it refetches,
+  // and an empty list proves nothing: row-level security returns no columns,
+  // rather than an error, to a user who cannot read the source.
+  return query.isSuccess && !query.isFetching && (query.data?.length ?? 0) > 0;
+}
+
 function _isSourceReady(params: {
   dataSourceId: Model.TypedId<QueryDataSource> | undefined;
-  datasetQuery: Readonly<{ isSuccess: boolean }>;
-  conceptQuery: Readonly<{ isSuccess: boolean }>;
+  datasetQuery: Readonly<ColumnsQueryStatus>;
+  conceptQuery: Readonly<ColumnsQueryStatus>;
 }): boolean {
   const { dataSourceId, datasetQuery, conceptQuery } = params;
   return match(dataSourceId?.__type)
     .with("Dataset", () => {
-      return datasetQuery.isSuccess;
+      return _hasSettledColumns(datasetQuery);
     })
     .with("Concept", () => {
-      return conceptQuery.isSuccess;
+      return _hasSettledColumns(conceptQuery);
     })
     .with(undefined, () => {
       return true;
@@ -150,36 +172,33 @@ function useSingleSelectColumnOptions(params: {
   isColumnSelectable: ((column: QueryColumnRead) => boolean) | undefined;
 }): SingleSelectOptions & { isLoading: boolean; isReady: boolean } {
   const { dataSourceId, currentSelectedColumn, isColumnSelectable } = params;
-  const isDataset = Model.isOfModelType(dataSourceId, "Dataset");
-  const isConcept = Model.isOfModelType(dataSourceId, "Concept");
   const [datasetColumns, isLoadingDatasetColumns, datasetQuery] =
     DatasetColumnClient.useGetAll({
       ...where("dataset_id", "eq", dataSourceId?.id),
-      useQueryOptions: { enabled: isDataset },
+      useQueryOptions: {
+        enabled: Model.isOfModelType(dataSourceId, "Dataset"),
+      },
     });
   const [conceptAttributes, isLoadingConceptAttributes, conceptQuery] =
     ConceptAttributeClient.useGetAll({
       ...where("concept_id", "eq", dataSourceId?.id),
-      useQueryOptions: { enabled: isConcept },
+      useQueryOptions: {
+        enabled: Model.isOfModelType(dataSourceId, "Concept"),
+      },
     });
   const isReady = _isSourceReady({ dataSourceId, datasetQuery, conceptQuery });
-
-  // Only the selected source's columns count. A query for the other kind of
-  // source can still hold columns from before the source changed.
-  const sourceDatasetColumns = isDataset ? datasetColumns : undefined;
-  const sourceConceptAttributes = isConcept ? conceptAttributes : undefined;
   const options = useMemo(() => {
     return _buildSingleSelectOptions({
-      datasetColumns: sourceDatasetColumns,
-      conceptAttributes: sourceConceptAttributes,
+      datasetColumns,
+      conceptAttributes,
       currentSelectedColumn,
       isColumnSelectable,
       isReady,
     });
   }, [
     currentSelectedColumn,
-    sourceDatasetColumns,
-    sourceConceptAttributes,
+    datasetColumns,
+    conceptAttributes,
     isColumnSelectable,
     isReady,
   ]);
@@ -202,10 +221,9 @@ function useClearInvalidColumnSelection(params: {
     currentSelectedColumn,
     setCurrentSelectedColumn,
   } = params;
-  // Drop the selection once the source's columns have loaded without it. Do
-  // not drop it while they are loading or after they failed to load: an empty
-  // list then says nothing about the column, and clearing it would erase a
-  // saved choice, such as a map layer's coordinate columns, on mount.
+  // Drop the selection only once the source's columns rule it out. Dropping
+  // it sooner, such as while they load, would erase a saved choice like a map
+  // layer's coordinate columns the moment the select mounts.
   useEffect(() => {
     if (!isReady || !currentSelectedColumn) {
       return;
