@@ -8385,6 +8385,10 @@ msgstr "Change custom URL?"
 msgid "Color"
 msgstr "Color"
 
+#: src/components/ChatPanel/useAvandarChatRuntime/applyChatModelTurnResponse.ts
+msgid "That map is no longer available in this workspace."
+msgstr "That map is no longer available in this workspace."
+
 #: src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CommentReactions/commentReactionKinds.ts
 msgid "Celebrate"
 msgstr "Celebrate"
@@ -14278,6 +14282,12 @@ msgid "The dictionary was not saved. Check the highlighted fields and try "
 "again."
 msgstr "The dictionary was not saved. Check the highlighted fields and try "
 "again."
+
+#: src/components/ChatPanel/useAvandarChatRuntime/applyChatModelTurnResponse.ts
+msgid "Added the map to your dashboard (unsaved). Save the dashboard to keep "
+"it."
+msgstr "Added the map to your dashboard (unsaved). Save the dashboard to keep "
+"it."
 
 #: src/components/ChatPanel/ChatThread/RegenerateErrorBanner/RegenerateErrorBanner.tsx
 msgid "Regenerate with the error"

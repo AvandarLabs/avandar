@@ -8493,6 +8493,10 @@ msgstr "Ungependa kubadilisha URL maalum?"
 msgid "Color"
 msgstr "Rangi"
 
+#: src/components/ChatPanel/useAvandarChatRuntime/applyChatModelTurnResponse.ts
+msgid "That map is no longer available in this workspace."
+msgstr ""
+
 #: src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CommentReactions/commentReactionKinds.ts
 msgid "Celebrate"
 msgstr "Sherehekea"
@@ -14444,6 +14448,11 @@ msgstr "{mapLabel}. Tumia kidirisha cha tabaka kubadilisha kinachoonyeshwa."
 msgid "The dictionary was not saved. Check the highlighted fields and try "
 "again."
 msgstr "Kamusi haikuhifadhiwa. Kagua sehemu zilizoangaziwa na ujaribu tena."
+
+#: src/components/ChatPanel/useAvandarChatRuntime/applyChatModelTurnResponse.ts
+msgid "Added the map to your dashboard (unsaved). Save the dashboard to keep "
+"it."
+msgstr ""
 
 #: src/components/ChatPanel/ChatThread/RegenerateErrorBanner/RegenerateErrorBanner.tsx
 msgid "Regenerate with the error"

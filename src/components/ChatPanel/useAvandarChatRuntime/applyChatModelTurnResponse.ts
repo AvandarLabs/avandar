@@ -1,5 +1,6 @@
 import { i18n } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
+import { readChatMap } from "@/clients/maps/readChatMap/readChatMap";
 import { applyChatTurnResponse } from "@/components/ChatPanel/applyChatTurnResponse/applyChatTurnResponse";
 import { recordClarificationShown } from "@/components/ChatPanel/recordClarificationShown/recordClarificationShown";
 import { ChatAnalyticsPayloads } from "@/components/ChatPanel/useAvandarChatRuntime/ChatAnalyticsPayloads/ChatAnalyticsPayloads";
@@ -49,6 +50,8 @@ type ApplyChatModelTurnResponseOptions = {
   questionLabel?: string;
   currentUser: User.T | undefined;
   currentPageContext: ChatPageContext.T;
+  /** Live page context ref, checked after async map access verification. */
+  pageContextRef?: MutableRefObject<ChatPageContext.T>;
   workspaceId: Workspace.Id;
   isGenerationStale: () => boolean;
   copyRef: MutableRefObject<ChatRuntimeCopy>;
@@ -256,6 +259,91 @@ function _buildUnappliedSqlResult(
   };
 }
 
+function _mapUnavailableResult(): ChatModelRunResult {
+  return {
+    content: [
+      {
+        type: "text",
+        text: i18n._(msg`That map is no longer available in this workspace.`),
+      },
+    ],
+  };
+}
+
+function _isLiveDashboardTargetCurrent(
+  options: Readonly<ApplyChatModelTurnResponseOptions>,
+): boolean {
+  const targetDashboardId = options.currentPageContext.dashboardId;
+  if (!shouldQueueDashboardBlock(targetDashboardId)) {
+    return false;
+  }
+  const activeDashboardId =
+    options.dashboardEditorStateRef.current.activeDashboardId;
+  if (activeDashboardId !== undefined) {
+    return activeDashboardId === targetDashboardId;
+  }
+  const livePage =
+    options.pageContextRef?.current ?? options.currentPageContext;
+  return (
+    livePage.app === "dashboards" && livePage.dashboardId === targetDashboardId
+  );
+}
+
+async function _applyMapDashboardBlock(options: {
+  turn: Readonly<ApplyChatModelTurnResponseOptions>;
+  block: Extract<NonNullable<ChatResponse.T["dashboardBlock"]>, { kind: "Map" }>;
+}): Promise<ChatModelRunResult> {
+  const { turn, block } = options;
+  if (!_isLiveDashboardTargetCurrent(turn)) {
+    return _mapUnavailableResult();
+  }
+  const readableMap = await readChatMap({
+    workspaceId: turn.workspaceId,
+    mapId: block.mapId,
+  });
+  if (turn.isGenerationStale()) {
+    return { content: [] };
+  }
+  if (!readableMap || !_isLiveDashboardTargetCurrent(turn)) {
+    return _mapUnavailableResult();
+  }
+  _queueDashboardBlockHandler(turn)(block);
+  turn.chatPanelDispatch.setPendingClarification(undefined);
+  return {
+    content: [
+      {
+        type: "text",
+        text: i18n._(
+          msg`Added the map to your dashboard (unsaved). Save the dashboard to keep it.`,
+        ),
+      },
+    ],
+  };
+}
+
+async function _applyMapOrBlockedResponse(options: {
+  turn: Readonly<ApplyChatModelTurnResponseOptions>;
+  explorerResponse:
+    | ReturnType<typeof dashboardBlockToExplorerResponse>
+    | undefined;
+}): Promise<ChatModelRunResult | undefined> {
+  const { turn, explorerResponse } = options;
+  if (explorerResponse?.kind === "dashboard_only") {
+    return {
+      content: [{ type: "text", text: turn.copyRef.current.dashboardOnlyBlock }],
+    };
+  }
+  if (turn.response.mapUnavailable) {
+    turn.chatPanelDispatch.setPendingClarification(undefined);
+    return _mapUnavailableResult();
+  }
+  const mapBlock = turn.response.dashboardBlock;
+  if (mapBlock?.kind === "Map") {
+    return _applyMapDashboardBlock({ turn, block: mapBlock });
+  }
+  return undefined;
+}
+
 /**
  * Applies SQL, dashboard blocks, and clarifications from a chat response
  * to the live page, or returns assistant text when SQL cannot be applied.
@@ -267,12 +355,12 @@ export async function applyChatModelTurnResponse(
     rawOptions.currentPageContext.app === "data-explorer"
       ? dashboardBlockToExplorerResponse(rawOptions.response)
       : undefined;
-  if (explorerResponse?.kind === "dashboard_only") {
-    return {
-      content: [
-        { type: "text", text: rawOptions.copyRef.current.dashboardOnlyBlock },
-      ],
-    };
+  const earlyResult = await _applyMapOrBlockedResponse({
+    turn: rawOptions,
+    explorerResponse,
+  });
+  if (earlyResult) {
+    return earlyResult;
   }
   const options = explorerResponse
     ? { ...rawOptions, response: explorerResponse.response }

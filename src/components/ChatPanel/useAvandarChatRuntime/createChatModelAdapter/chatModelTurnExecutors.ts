@@ -68,13 +68,19 @@ type CreateApplyResponseIfCurrentOptions = {
   finishIfCurrent: (result: ChatModelRunResult) => ChatModelRunResult;
 };
 
-/** Builds the response applicator guarded by generation staleness. */
+/** Builds the response applicator guarded by generation and workspace. */
 export function createApplyResponseIfCurrent(
   options: Readonly<CreateApplyResponseIfCurrentOptions>,
 ): (response: ChatResponse.T) => Promise<ChatModelRunResult> {
   const { adapterOptions, turnMessages } = options;
+  const isStale = (): boolean => {
+    return (
+      options.isGenerationStale() ||
+      adapterOptions.workspaceIdRef.current !== options.workspaceId
+    );
+  };
   return async (response) => {
-    if (options.isGenerationStale()) {
+    if (isStale()) {
       return { content: [] };
     }
     const applied = await applyChatModelTurnResponse({
@@ -83,8 +89,9 @@ export function createApplyResponseIfCurrent(
       questionLabel: turnMessages.questionLabel,
       currentUser: options.currentUser,
       currentPageContext: options.currentPageContext,
+      pageContextRef: adapterOptions.pageContextRef,
       workspaceId: options.workspaceId,
-      isGenerationStale: options.isGenerationStale,
+      isGenerationStale: isStale,
       copyRef: adapterOptions.copyRef,
       parseSqlRef: adapterOptions.parseSqlRef,
       dashboardEditorStateRef: adapterOptions.dashboardEditorStateRef,
@@ -92,7 +99,7 @@ export function createApplyResponseIfCurrent(
       dashboardEditorDispatch: adapterOptions.dashboardEditorDispatch,
       chatPanelDispatch: adapterOptions.chatPanelDispatch,
     });
-    return options.finishIfCurrent(applied);
+    return isStale() ? { content: [] } : options.finishIfCurrent(applied);
   };
 }
 
@@ -251,6 +258,9 @@ export async function runHostedChatPostTurn(
       body: {
         messages: [...options.hostedChatMessages],
         context: hostedPageContext,
+        ...(options.sessionKind !== "case-design"
+          ? { supportsDashboardMaps: true }
+          : {}),
         ...(options.consentAcks.length > 0
           ? { consentAcks: [...options.consentAcks] }
           : {}),

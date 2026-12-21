@@ -8130,6 +8130,10 @@ msgstr "要變更自訂 URL 嗎？"
 msgid "Color"
 msgstr "顏色"
 
+#: src/components/ChatPanel/useAvandarChatRuntime/applyChatModelTurnResponse.ts
+msgid "That map is no longer available in this workspace."
+msgstr ""
+
 #: src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CommentReactions/commentReactionKinds.ts
 msgid "Celebrate"
 msgstr "慶祝"
@@ -13850,6 +13854,11 @@ msgstr "{mapLabel}。使用圖層面板變更顯示內容。"
 msgid "The dictionary was not saved. Check the highlighted fields and try "
 "again."
 msgstr "字典未儲存。請檢查醒目標示的欄位，然後重試。"
+
+#: src/components/ChatPanel/useAvandarChatRuntime/applyChatModelTurnResponse.ts
+msgid "Added the map to your dashboard (unsaved). Save the dashboard to keep "
+"it."
+msgstr ""
 
 #: src/components/ChatPanel/ChatThread/RegenerateErrorBanner/RegenerateErrorBanner.tsx
 msgid "Regenerate with the error"

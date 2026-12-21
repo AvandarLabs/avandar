@@ -286,12 +286,102 @@ describe("parseOpenRouterResponse", () => {
           },
         ],
       },
-      attemptText: "",
+      attemptText: 'Added! ```sql SELECT 1 FROM "t0"```',
       lastUserPrompt: "add map",
       priorClarifications: 0,
       columns: [],
+      datasets: [{ id: CHOLERA_ID, name: "Cholera cases" }],
     });
 
     expect(parsed.dashboardBlock).toBeUndefined();
+    expect(parsed.generatedSql).toBeUndefined();
+    expect(parsed.text).toBe("");
+    expect(parsed.mapUnavailable).toBe(true);
+  });
+
+  it("keeps a sole authorized Map block and drops stray prose and SQL fences", () => {
+    const mapId = "aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa";
+    const parsed = parseOpenRouterResponse({
+      message: {
+        tool_calls: [
+          {
+            function: {
+              name: "addDashboardBlock",
+              arguments: JSON.stringify({ kind: "Map", mapId }),
+            },
+          },
+        ],
+      },
+      attemptText: 'Added "Fake"!\n```sql\nSELECT 1 FROM "t0"\n```',
+      lastUserPrompt: "add map",
+      priorClarifications: 0,
+      columns: [],
+      datasets: [{ id: CHOLERA_ID, name: "Cholera cases" }],
+      allowedMapIds: new Set([mapId]),
+    });
+
+    expect(parsed.dashboardBlock).toEqual({ kind: "Map", mapId });
+    expect(parsed.generatedSql).toBeUndefined();
+    expect(parsed.text).toBe("");
+    expect(parsed.mapUnavailable).toBeUndefined();
+  });
+
+  it("rejects mixed SQL/Map and duplicate Map calls without running SQL or keeping narration", () => {
+    const mapId = "aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa";
+    const allowedMapIds = new Set([mapId]);
+    const mixed = parseOpenRouterResponse({
+      message: {
+        tool_calls: [
+          {
+            function: {
+              name: "generateSql",
+              arguments: JSON.stringify({ sql: 'SELECT 1 FROM "t0"' }),
+            },
+          },
+          {
+            function: {
+              name: "addDashboardBlock",
+              arguments: JSON.stringify({ kind: "Map", mapId }),
+            },
+          },
+        ],
+      },
+      attemptText: "Added!",
+      lastUserPrompt: "add map",
+      priorClarifications: 0,
+      columns: [],
+      datasets: [{ id: CHOLERA_ID, name: "Cholera cases" }],
+      allowedMapIds,
+    });
+    const duplicate = parseOpenRouterResponse({
+      message: {
+        tool_calls: [
+          {
+            function: {
+              name: "addDashboardBlock",
+              arguments: JSON.stringify({ kind: "Map", mapId }),
+            },
+          },
+          {
+            function: {
+              name: "addDashboardBlock",
+              arguments: JSON.stringify({ kind: "Map", mapId }),
+            },
+          },
+        ],
+      },
+      attemptText: "Added!",
+      lastUserPrompt: "add map",
+      priorClarifications: 0,
+      columns: [],
+      allowedMapIds,
+    });
+
+    [mixed, duplicate].forEach((parsed) => {
+      expect(parsed.dashboardBlock).toBeUndefined();
+      expect(parsed.generatedSql).toBeUndefined();
+      expect(parsed.text).toBe("");
+      expect(parsed.mapUnavailable).toBe(true);
+    });
   });
 });

@@ -218,6 +218,67 @@ describe("makeChatToolConfigFromOptions", () => {
     expect(attributeSchema?.required).not.toContain("bucketGrain");
     expect(attributeSchema?.required).not.toContain("bucketColumnId");
   });
+
+  it("omits Map and mapId from addDashboardBlock for legacy requests", () => {
+    const config = makeChatToolConfigFromOptions({
+      clarificationCapReached: false,
+    });
+    const tools = config.tools as Array<{
+      function: {
+        name: string;
+        parameters: {
+          properties: {
+            kind?: { enum?: readonly string[] };
+            mapId?: unknown;
+          };
+        };
+      };
+    }>;
+    const dashboard = tools.find((tool) => {
+      return tool.function.name === "addDashboardBlock";
+    });
+
+    expect(dashboard?.function.parameters.properties.kind?.enum).not.toContain(
+      "Map",
+    );
+    expect(dashboard?.function.parameters.properties.mapId).toBeUndefined();
+  });
+
+  it("adds Map and optional uuid mapId only when supportsDashboardMaps is true", () => {
+    const config = makeChatToolConfigFromOptions({
+      clarificationCapReached: false,
+      supportsDashboardMaps: true,
+    });
+    const tools = config.tools as Array<{
+      function: {
+        name: string;
+        parameters: {
+          properties: {
+            kind?: { enum?: readonly string[] };
+            mapId?: { type?: string; format?: string };
+          };
+          required?: readonly string[];
+        };
+      };
+    }>;
+    const dashboard = tools.find((tool) => {
+      return tool.function.name === "addDashboardBlock";
+    });
+
+    expect(tools.map(prop("function.name"))).toEqual([
+      "clarify",
+      "generateSql",
+      "addDashboardBlock",
+    ]);
+    expect(dashboard?.function.parameters.properties.kind?.enum).toContain(
+      "Map",
+    );
+    expect(dashboard?.function.parameters.properties.mapId).toMatchObject({
+      type: "string",
+      format: "uuid",
+    });
+    expect(dashboard?.function.parameters.required).toEqual(["kind"]);
+  });
 });
 
 type _AttributeSchema = {

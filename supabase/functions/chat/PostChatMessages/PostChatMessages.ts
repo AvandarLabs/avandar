@@ -4,6 +4,7 @@ import { emitChatTurnAnalytics } from "@sbfn/chat/PostChatMessages/analytics/emi
 import { verifyChatConsentAcks } from "@sbfn/chat/PostChatMessages/consent/verifyChatConsentAcks.ts";
 import { runChatTurn } from "@sbfn/chat/PostChatMessages/runChatTurn/runChatTurn.ts";
 import { fetchWorkspaceSchema } from "@sbfn/chat/PostChatMessages/schema/fetchWorkspaceSchema.ts";
+import { loadDashboardMaps } from "@sbfn/chat/utils/loadDashboardMaps/loadDashboardMaps.ts";
 import { z } from "zod";
 import { getAppURL } from "$/env/getAppURL.ts";
 import { ChatModelOption } from "$/models/chat/ChatModelOption/ChatModelOption.ts";
@@ -129,11 +130,18 @@ export const PostChatMessages = POST({
         priorDashboardBlockKind: z.string().max(40).optional(),
       })
       .optional(),
+    supportsDashboardMaps: z.boolean().optional(),
   })
   .action(
     async ({ pathParams, body, supabaseClient, supabaseAdminClient, user }) => {
       const { workspaceId } = pathParams;
-      const { messages, context, consentAcks, retryContext } = body;
+      const {
+        messages,
+        context,
+        consentAcks,
+        retryContext,
+        supportsDashboardMaps,
+      } = body;
       const model = ChatModelOption.Catalog.defaultId;
 
       await verifyChatConsentAcks({
@@ -147,6 +155,14 @@ export const PostChatMessages = POST({
         supabaseClient,
         workspaceId,
       });
+      const dashboardMaps =
+        supportsDashboardMaps === true && context.app !== "case-manager"
+          ? await loadDashboardMaps({
+              supabaseClient,
+              workspaceId,
+              datasets: schema.datasets,
+            })
+          : undefined;
 
       return _runTurnWithAnalytics({
         supabaseAdminClient,
@@ -157,6 +173,7 @@ export const PostChatMessages = POST({
         model,
         retryContext,
         schema,
+        dashboardMaps,
         apiKey: openRouterApiKey,
         referer: openRouterReferer,
       });
