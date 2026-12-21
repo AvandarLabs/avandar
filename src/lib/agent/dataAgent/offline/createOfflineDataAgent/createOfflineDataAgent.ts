@@ -7,6 +7,7 @@ import {
 } from "@/lib/agent/dataAgent/offline/buildOfflineDataAgentSystemPrompt/buildOfflineDataAgentSystemPrompt";
 import {
   classifyOfflineMessage,
+  extractLatestOfflineQuestion,
   isDashboardEditRequest,
   namesDashboard,
 } from "@/lib/agent/dataAgent/offline/classifyOfflineMessage/classifyOfflineMessage";
@@ -215,15 +216,21 @@ async function _prepareQuestion(params: {
   const { options, session, message, signal } = params;
   _throwIfSignalAborted(signal);
   const { blocks, message: question } = splitAgentTurnText(message);
+  const latestQuestion = extractLatestOfflineQuestion(question);
   session.profiles ??= profileOfflineDatasets(options.host, options.datasets);
   const { context, hasDashboardContext } = _readDashboardContext({
     session,
     blocks,
-    question,
+    question: latestQuestion,
   });
   const isDashboardEditTurn =
-    hasDashboardContext && isDashboardEditRequest(question);
-  const routeParams = { options, session, question, isDashboardEditTurn };
+    hasDashboardContext && isDashboardEditRequest(latestQuestion);
+  const routeParams = {
+    options,
+    session,
+    question: latestQuestion,
+    isDashboardEditTurn,
+  };
   await _resolveRouteForTurn(routeParams);
   _throwIfSignalAborted(signal);
   const profiles = await session.profiles;

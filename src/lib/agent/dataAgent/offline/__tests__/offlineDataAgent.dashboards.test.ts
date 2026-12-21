@@ -273,6 +273,8 @@ describe("offline dashboard requests", () => {
       "How many employees per job title?",
       "Show the data columns in this dataset",
       "List column names by department",
+      "How many rows have nulls in these two columns?",
+      "Compara estas dos columnas",
     ];
     dataQuestions.forEach((prompt) => {
       expect(isDashboardEditRequest(prompt), prompt).toBe(false);
@@ -329,5 +331,35 @@ describe("offline dashboard requests", () => {
     expect(JSON.stringify(answerCall?.[0]?.jsonSchema)).not.toContain(
       '"reply"',
     );
+
+    // Resumed chat: recap rename must not relax grounding on new data queries.
+    for (const latest of [
+      "How many employees per job title?",
+      "How many rows have nulls in these two columns?",
+      "Compara estas dos columnas",
+    ]) {
+      complete.mockClear();
+      complete.mockResolvedValueOnce({
+        text: JSON.stringify({
+          action: "call",
+          name: "run_query",
+          arguments: { sql: "SELECT 1", summary: "Count" },
+        }),
+      });
+      const resumed = buildTurnTexts([
+        {
+          message: `Earlier in this conversation:\nUser: Name this dashboard\nAssistant: Renamed.\n\n${latest}`,
+          page: DASHBOARD_PAGE,
+        },
+      ])[0]!;
+      await agent.ask(resumed).catch(() => {});
+      const resumedAnswerCall = complete.mock.calls.find((call) => {
+        return call[0]?.modelId === "local-answer";
+      });
+      expect(
+        JSON.stringify(resumedAnswerCall?.[0]?.jsonSchema),
+        latest,
+      ).not.toContain('"reply"');
+    }
   });
 });
