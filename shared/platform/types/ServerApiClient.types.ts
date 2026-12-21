@@ -59,4 +59,5 @@ export type ServerApiFunctionRequest = {
   pathParams?: Readonly<Record<string, string | number>>;
   queryParams?: Readonly<Record<string, unknown>>;
   body?: unknown;
+  signal?: AbortSignal;
 };

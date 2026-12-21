@@ -1,9 +1,49 @@
 import { callIpc } from "$/platform/ipc/client.ts";
 import { ServerApiContracts } from "$/platform/ipc/contracts/ServerApiContracts.ts";
+import { GeocodeRequestError } from "$/ServerApiClient/GeocodeRequestError.ts";
 import type {
   ServerApiClient,
   ServerApiFunctionRequest,
 } from "$/platform/types/ServerApiClient.types.ts";
+
+async function _invokeGeocodeSearch(
+  send: () => Promise<{ data: unknown; status: number }>,
+): Promise<unknown> {
+  let reply: { data: unknown; status: number };
+  try {
+    reply = await send();
+  } catch {
+    throw new GeocodeRequestError(0);
+  }
+  if (
+    !reply ||
+    !Number.isInteger(reply.status) ||
+    (reply.status !== 0 && (reply.status < 100 || reply.status > 599))
+  ) {
+    throw new GeocodeRequestError(0);
+  }
+  const { status, data } = reply;
+  if (status < 200 || status >= 300) {
+    const delay =
+      status === 429 &&
+      typeof data === "object" &&
+      data !== null &&
+      "retryAfterSeconds" in data &&
+      typeof data.retryAfterSeconds === "number"
+        ? data.retryAfterSeconds
+        : undefined;
+    throw new GeocodeRequestError(status, delay);
+  }
+  if (
+    typeof data !== "object" ||
+    data === null ||
+    !("candidates" in data) ||
+    !Array.isArray(data.candidates)
+  ) {
+    throw new GeocodeRequestError(502);
+  }
+  return data;
+}
 
 /**
  * Desktop-side {@link ServerApiClient} that forwards every call to the
@@ -30,15 +70,23 @@ export function createIpcServerApiClient(): ServerApiClient {
     async invokeFunction<TResult = unknown>(
       request: ServerApiFunctionRequest,
     ): Promise<TResult> {
-      const reply = await callIpc(ServerApiContracts.invokeFunction, {
-        route: request.route,
-        method: request.method,
-        pathParams: request.pathParams as
-          | Record<string, string | number>
-          | undefined,
-        queryParams: request.queryParams as Record<string, unknown> | undefined,
-        body: request.body,
-      });
+      const send = () => {
+        return callIpc(ServerApiContracts.invokeFunction, {
+          route: request.route,
+          method: request.method,
+          pathParams: request.pathParams as
+            | Record<string, string | number>
+            | undefined,
+          queryParams: request.queryParams as
+            | Record<string, unknown>
+            | undefined,
+          body: request.body,
+        });
+      };
+      if (request.route === "geocode/search") {
+        return (await _invokeGeocodeSearch(send)) as TResult;
+      }
+      const reply = await send();
       // The Bun-main handler returns `{ data, status }`. The platform-level
       // interface narrows the return to `TResult`, matching the web adapter.
       return reply.data as TResult;

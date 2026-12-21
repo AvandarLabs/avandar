@@ -27,6 +27,7 @@ type HTTPRequestOptions<
     method: Method;
     route: Route;
     body?: APIBody<Route, Method>;
+    signal?: AbortSignal;
   } & (APIPathParams<Route, Method> extends Record<string, string | number>
     ? { pathParams: APIPathParams<Route, Method> }
     : { pathParams?: undefined }) &
@@ -57,6 +58,7 @@ async function sendHTTPRequest<
     queryParams: (options as { queryParams?: Record<string, unknown> })
       .queryParams,
     body: body !== undefined ? JSON.stringify(body) : undefined,
+    signal: options.signal,
   });
 }
 
