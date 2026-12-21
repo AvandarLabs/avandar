@@ -124,3 +124,94 @@ from
 create trigger tr__datasets__geocoding_bindings__delete_location_columns
 after delete on public.datasets__geocoding_bindings for each row
 execute function public.datasets__geocoding_bindings__delete_location_columns ();
+
+/**
+ * Raises unless the caller can see and edit the dataset, then locks the
+ * dataset row so concurrent writes to its location settings or manual
+ * locations run one after the other. Missing datasets and unauthorized
+ * callers raise the same error to avoid revealing hidden datasets.
+ *
+ * SECURITY DEFINER so the row lock reads `public.datasets` directly after
+ * the visibility and edit checks pass.
+ *
+ * @returns The dataset's workspace id.
+ */
+create or replace function public.datasets__geocoding_bindings__authorize_editor (p_dataset_id uuid) returns uuid language plpgsql security definer
+set
+  search_path = '' as $$
+declare
+  v_workspace_id uuid;
+begin
+  if p_dataset_id is null or
+    public.util__auth_user_may_select_dataset (p_dataset_id) is not true or
+    public.util__auth_user_can_access_resource (
+      'dataset'::public.resource_type,
+      p_dataset_id,
+      'editor'::public.role_level
+    ) is not true then
+    raise exception 'Only an editor of this dataset can change where its addresses are'
+      using errcode = '42501', hint = 'dataset_editor_required';
+  end if;
+
+  select ds.workspace_id
+  into v_workspace_id
+  from public.datasets ds
+  where ds.id = p_dataset_id
+  for update;
+
+  if v_workspace_id is null then
+    raise exception 'Only an editor of this dataset can change where its addresses are'
+      using errcode = '42501', hint = 'dataset_editor_required';
+  end if;
+
+  return v_workspace_id;
+end;
+$$;
+
+-- Internal to the location RPCs, which run as their owner.
+revoke
+execute on function public.datasets__geocoding_bindings__authorize_editor (uuid)
+from
+  public,
+  anon,
+  authenticated,
+  service_role;
+
+/**
+ * The first of `p_base_name`, `p_base_name_2`, `p_base_name_3`, and so on
+ * that no column of the dataset uses as its display name or its stored
+ * name, compared without case. Location columns get their names from it,
+ * so a new column never shadows a stored one, even a renamed one.
+ */
+create or replace function public.datasets__geocoding_bindings__get_free_column_name (p_dataset_id uuid, p_base_name text) returns text language sql stable
+set
+  search_path = '' as $$
+  select candidate.column_name
+  from (
+    select p_base_name as column_name, 1 as attempt
+    union all
+    select p_base_name || '_' || series.suffix::text, series.suffix
+    from generate_series(2, 999) as series (suffix)
+  ) as candidate
+  where not exists (
+    select 1
+    from public.dataset_columns dc
+    where
+      dc.dataset_id = p_dataset_id and
+      (
+        lower(dc.name) = lower(candidate.column_name) or
+        lower(dc.original_name) = lower(candidate.column_name)
+      )
+  )
+  order by candidate.attempt
+  limit 1;
+$$;
+
+-- Internal to the save RPC.
+revoke
+execute on function public.datasets__geocoding_bindings__get_free_column_name (uuid, text)
+from
+  public,
+  anon,
+  authenticated,
+  service_role;
