@@ -106,6 +106,31 @@ describe("createGeoapifyGeocoder", () => {
       ).toEqual(["building", "building"]);
     });
 
+    it("deduplicates the same feature when only one result has a district", async () => {
+      const points = await _searchResults([
+        { ...building, district: "Lima", suburb: "San Martín" },
+        { ...building, suburb: "San Martín" },
+      ]);
+      expect(
+        points.map((point) => {
+          return point.district;
+        }),
+      ).toEqual(["Lima"]);
+    });
+
+    it.each([{ district: "Callao" }, { suburb: "Miraflores" }])(
+      "preserves same-point features with conflicting administrative evidence %j",
+      async (evidence) => {
+        const first = {
+          ...building,
+          district: "Lima",
+          suburb: "San Martín",
+        };
+        const points = await _searchResults([first, { ...first, ...evidence }]);
+        expect(points).toHaveLength(2);
+      },
+    );
+
     it("keeps a usable point when other entries have corrupt coordinates", async () => {
       const points = await _searchResults([
         { ...building, lat: 91 },

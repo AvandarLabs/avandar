@@ -186,11 +186,12 @@ function _hasConflictingEvidence({ first, second }: ResultPair): boolean {
     "houseNumber",
     "unit",
     "locality",
-    "district",
     "countryCode",
     "postcode",
     "source",
   ] as const;
+  // The display district can fall back to suburb. Compare each raw
+  // administrative level separately to allow missing evidence.
   const additionalFields = [
     "name",
     "country",
