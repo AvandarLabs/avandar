@@ -1,4 +1,3 @@
-import { formatDashboardCardLine } from "$/agent/dashboardBlocks/dashboardCardLine";
 import { getAgentGadgetName } from "$/agent/mentions/AgentGadgetContext";
 import {
   buildAgentContextBlocks,
@@ -7,13 +6,13 @@ import {
 import { ChatMentionToken } from "$/agent/mentions/ChatMentionToken";
 import { omitEmptyPageBlock } from "$/agent/pageContext/omitEmptyPageBlock/omitEmptyPageBlock";
 import { SqlTableAlias } from "$/models/chat/SqlTableAlias/SqlTableAlias";
-import { AgentDashboardCardStore } from "@/components/ChatPanel/AgentDashboardCardStore/AgentDashboardCardStore";
 import { createAgentPageNameLoader } from "@/components/ChatPanel/useAvandarChatRuntime/agentPageContext/agentPageNameLoader";
 import * as agentPageContextModule from "@/components/ChatPanel/useAvandarChatRuntime/agentPageContext/createAgentPageContext";
 import { parseAgentPageRoute } from "@/components/ChatPanel/useAvandarChatRuntime/agentPageContext/parseAgentPageRoute";
 import {
+  buildDashboardCardInputs,
   buildTurnDashboardInventory,
-  maskCardDashboardName,
+  createHostedDashboardNameMasker,
 } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/attachDashboardInventory";
 import { getLastQuestionFromMessages } from "@/components/ChatPanel/useAvandarChatRuntime/getLastQuestionFromMessages/getLastQuestionFromMessages";
 import { isPersonalDataText } from "@/components/privacy/privacy-helpers/detectPii/detectPii";
@@ -26,7 +25,6 @@ import type { AgentPageContext } from "$/agent/pageContext/AgentPageContext";
 import type { ChatPageContext } from "$/models/chat/ChatPageContext/ChatPageContext";
 import type { Gadget } from "$/models/gadgets/Gadget/Gadget";
 import type { Workspace } from "$/models/Workspace/Workspace";
-import type { AgentDashboardCardIdentity } from "@/components/ChatPanel/AgentDashboardCardStore/AgentDashboardCardStore";
 import type { AgentLocalDashboardData } from "@/components/ChatPanel/useAvandarChatRuntime/agentPageContext/createAgentPageContext";
 import type {
   AgentTurnGadgetContext,
@@ -217,7 +215,13 @@ function _leaveOutEmptyPageBlock(options: {
  * Explorer that shows nothing, since a small offline model cannot use it.
  */
 type BuildBlocksOptions = Readonly<
-  TurnInputsOptions & { nameOf: (ref: Gadget.Ref) => string }
+  TurnInputsOptions & {
+    nameOf: (ref: Gadget.Ref) => string;
+    formatDashboardName?: (input: {
+      dashboardId?: string;
+      name: string;
+    }) => string;
+  }
 >;
 
 function _buildBlocks(
@@ -246,9 +250,10 @@ function _buildBlocks(
       ? ChatMentionToken.refsFromText(question).map(toContext)
       : [],
     aliases: SqlTableAlias.fromSchema({ datasets: options.datasets }),
-    isSensitive: isPersonalDataText,
+    isSensitive: isHosted ? isPersonalDataText : undefined,
     redactSql: isHosted ? redactSql : undefined,
     maskText: isHosted ? sqlVault.maskText : undefined,
+    formatDashboardName: isHosted ? options.formatDashboardName : undefined,
     maxSqlTiles: isHosted ? undefined : OFFLINE_SQL_TILE_BUDGET,
     getPageInventory: () => {
       const inventory = buildTurnDashboardInventory(options);
@@ -263,66 +268,6 @@ function _buildBlocks(
         previousPageBlock: options.conversation.lastPageBlock,
       });
   return { blocks: finalBlocks, hasFreshInventory };
-}
-
-/** The session the turn's dashboard cards belong to, when it is known. */
-function _cardIdentityOf(
-  turn: Readonly<DataAgentTurnOptions>,
-): AgentDashboardCardIdentity | undefined {
-  const userId = turn.currentUser?.id;
-  return userId && turn.sessionId
-    ? { workspaceId: turn.workspaceId, userId, sessionId: turn.sessionId }
-    : undefined;
-}
-
-/**
- * One line per card the user resolved since the agent last heard, and a
- * callback that marks them heard once the agent has replied. With no such
- * card there is no callback, so a reply writes nothing to the card store. A
- * hosted turn's name that looks personal on its own is replaced, since the
- * user may have picked a name the model never saw.
- */
-function _dashboardCardInputs(
-  options: Readonly<{
-    turn: Readonly<DataAgentTurnOptions>;
-    isHosted: boolean;
-    mask: (text: string) => string;
-  }>,
-): Pick<AgentTurnInputs, "dashboardCardLines" | "onReplied"> {
-  const identity = _cardIdentityOf(options.turn);
-  const unreported = identity
-    ? AgentDashboardCardStore.listUnreported(identity)
-    : [];
-  if (!identity || unreported.length === 0) {
-    return { dashboardCardLines: [] };
-  }
-  const maskName = (name: string): string => {
-    return maskCardDashboardName({ ...options, name });
-  };
-  return {
-    dashboardCardLines: unreported.map(({ status }) => {
-      return formatDashboardCardLine(
-        status.status === "confirmed"
-          ? {
-              kind: "confirmed",
-              dashboardName: status.dashboardName,
-              isUnsaved: status.isUnsaved,
-              operation: status.operation,
-              fallback: status.fallback,
-            }
-          : { kind: "cancelled", operation: status.operation },
-        maskName,
-      );
-    }),
-    onReplied: () => {
-      AgentDashboardCardStore.markReported(
-        identity,
-        unreported.map(({ cardId }) => {
-          return cardId;
-        }),
-      );
-    },
-  };
 }
 
 function _keepText(text: string): string {
@@ -341,50 +286,73 @@ function _buildNameOf(options: {
   gadgetContext: AgentTurnGadgetContext | undefined;
   isHosted: boolean;
   mask: (text: string) => string;
+  formatDashboardName?: (input: {
+    dashboardId?: string;
+    name: string;
+  }) => string;
 }): (ref: Gadget.Ref) => string {
-  const { gadgetContext, isHosted, mask } = options;
+  const { gadgetContext, isHosted, mask, formatDashboardName } = options;
   return (ref) => {
     const context = _contextOf({ gadgetContext, ref });
     return isHosted
       ? buildAgentGadgetModelName(context, {
           isSensitive: isPersonalDataText,
           mask,
+          formatDashboardName,
         })
       : getAgentGadgetName(context);
   };
+}
+
+function _isTrayUnknown(
+  gadgetContext: AgentTurnGadgetContext | undefined,
+): boolean {
+  return (
+    Boolean(gadgetContext && !gadgetContext.contexts) &&
+    (gadgetContext?.attachedRefs.length ?? 0) > 0
+  );
 }
 
 /** Builds turn blocks, mention names, dashboard inventory, and card lines. */
 export function buildAgentTurnInputs(
   options: Readonly<TurnInputsOptions>,
 ): AgentTurnInputs {
-  const { conversation } = options;
-  const { gadgetContext } = options.turn;
+  const { conversation, turn } = options;
   const isHosted = options.privacy === "hosted";
-  const mask = isHosted ? conversation.sqlVault.maskText : _keepText;
-  const nameOf = _buildNameOf({ gadgetContext, isHosted, mask });
-  const { blocks, hasFreshInventory } = _buildBlocks({ ...options, nameOf });
-  if (isHosted && options.turn.titleMaskRef) {
-    options.turn.titleMaskRef.current = mask;
+  const vaultMask = isHosted ? conversation.sqlVault.maskText : _keepText;
+  const hostedMasker = isHosted
+    ? createHostedDashboardNameMasker({ conversation, mask: vaultMask })
+    : undefined;
+  const formatDashboardName = hostedMasker?.formatDashboardName;
+  const mask = hostedMasker?.maskTextWithAliases ?? _keepText;
+  const nameOf = _buildNameOf({
+    gadgetContext: turn.gadgetContext,
+    isHosted,
+    mask: vaultMask,
+    formatDashboardName,
+  });
+  const { blocks, hasFreshInventory } = _buildBlocks({
+    ...options,
+    nameOf,
+    formatDashboardName,
+  });
+  if (isHosted && turn.titleMaskRef) {
+    turn.titleMaskRef.current = mask;
   }
-  // A failed load with a tray repeats last turn's tray. With an empty tray
-  // the attached block stays empty, so the model hears it was cleared.
-  const isTrayUnknown =
-    gadgetContext !== undefined &&
-    !gadgetContext.contexts &&
-    gadgetContext.attachedRefs.length > 0;
+  const finalBlocks = _isTrayUnknown(turn.gadgetContext)
+    ? { ...blocks, attachedBlock: conversation.lastAttachedBlock }
+    : blocks;
   return {
-    blocks: isTrayUnknown
-      ? { ...blocks, attachedBlock: conversation.lastAttachedBlock }
-      : blocks,
+    blocks: finalBlocks,
     hasFreshInventory,
     nameOf,
-    // Called only once the blocks above have redacted every piece of the
-    // turn's SQL, so the vault holds every value to mask.
     maskAssistantText: mask,
     ...(isHosted ? { unmaskReplyText: conversation.sqlVault.unmaskText } : {}),
-    // Built after the blocks, so the vault holds every value a name could
-    // match.
-    ..._dashboardCardInputs({ turn: options.turn, isHosted, mask }),
+    ...buildDashboardCardInputs({
+      turn,
+      isHosted,
+      mask: vaultMask,
+      formatDashboardName,
+    }),
   };
 }

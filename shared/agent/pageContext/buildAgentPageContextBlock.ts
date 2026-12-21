@@ -1,6 +1,6 @@
-import { REDACTED_DASHBOARD_NAME } from "$/agent/dashboardBlocks/dashboardCardLine.ts";
 import {
   formatBlockSql,
+  formatDashboardNameForBlock,
   formatHiddenChartsLine,
   formatTileLine,
   inlineBlockText,
@@ -142,24 +142,6 @@ function _inventoryLines(
   ];
 }
 
-function _formatDashboardName(options: {
-  name: string;
-  render: BlockRenderOptions;
-}): string {
-  const { name, render } = options;
-  const masked = render.mask(name);
-  const spaced = name.replaceAll("_", " ");
-  const missedByUnderscore = masked === name && render.mask(spaced) !== spaced;
-  if (
-    missedByUnderscore ||
-    render.isSensitive?.(masked) ||
-    render.isSensitive?.(masked.replaceAll("_", " "))
-  ) {
-    return REDACTED_DASHBOARD_NAME;
-  }
-  return masked;
-}
-
 function _dashboardLines({
   dashboard,
   options,
@@ -169,8 +151,13 @@ function _dashboardLines({
 }): string[] {
   const listed = dashboard.tiles;
   const hiddenCount = dashboard.hiddenTileCount ?? 0;
+  const safeName = formatDashboardNameForBlock({
+    dashboardId: dashboard.id,
+    name: dashboard.name,
+    render: options,
+  });
   return [
-    `Dashboard: ${quoteBlockText(_formatDashboardName({ name: dashboard.name, render: options }))}`,
+    `Dashboard: ${quoteBlockText(safeName)}`,
     ...(listed.length > 0 ? ["Charts on this dashboard:"] : []),
     ...listed.map((tile, index) => {
       return formatTileLine(tile, index, options);

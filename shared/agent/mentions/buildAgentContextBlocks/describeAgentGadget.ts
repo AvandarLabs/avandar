@@ -4,6 +4,7 @@ import {
 } from "$/agent/mentions/AgentGadgetContext.ts";
 import {
   formatBlockSql,
+  formatDashboardNameForBlock,
   formatHiddenChartsLine,
   formatTileLine,
   formatTileTitle,
@@ -97,8 +98,13 @@ function _dashboardLines({
     }),
     ...(hiddenCount > 0 ? [formatHiddenChartsLine(hiddenCount)] : []),
   ];
+  const safeName = formatDashboardNameForBlock({
+    dashboardId: context.ref.gadgetId,
+    name: context.name,
+    render,
+  });
   return [
-    `Dashboard ${_quoted({ text: context.name, render })}`,
+    `Dashboard ${quoteBlockText(safeName)}`,
     ...nested.map((line) => {
       return `   ${line}`;
     }),
@@ -114,7 +120,9 @@ function _tileText({
 }): string {
   const { tile } = context;
   const title = quoteBlockText(formatTileTitle(tile.title, render));
-  const dashboardName = _quoted({ text: context.dashboardName, render });
+  const dashboardName = quoteBlockText(
+    formatDashboardNameForBlock({ name: context.dashboardName, render }),
+  );
   const chartType = inlineBlockText(tile.chartType);
   const heading = `Chart ${title} on dashboard ${dashboardName} (${chartType})`;
   return tile.sql === ""
@@ -162,11 +170,12 @@ export function formatMentionPointerText(
     case "not_described":
       return "mentioned, not described";
     case "page": {
-      const name = _quoted({
-        text: getAgentGadgetName(item.context),
+      const safeName = formatDashboardNameForBlock({
+        dashboardId: item.context.ref.gadgetId,
+        name: getAgentGadgetName(item.context),
         render,
       });
-      return `Dashboard ${name}, the dashboard on the current page`;
+      return `Dashboard ${quoteBlockText(safeName)}, the dashboard on the current page`;
     }
   }
 }

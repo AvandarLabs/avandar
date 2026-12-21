@@ -28,11 +28,17 @@ export type ResolveAgentDashboardTargetOptions = Readonly<{
   /** Every dashboard in the workspace. Called only when needed. */
   loadWorkspaceDashboards: () => Promise<readonly AgentDashboardCandidate[]>;
   canEdit: (dashboardId: string) => Promise<boolean>;
+  /**
+   * Resolves a scoped opaque hosted alias (`Dashboard #1`, ...) to its local
+   * dashboard ID before name matching.
+   */
+  resolveDashboardAlias?: (normalizedAlias: string) => string | undefined;
 }>;
 
 type TierLoader = () => Promise<readonly AgentDashboardCandidate[]>;
 
 const CURRENT_DASHBOARD = "current";
+const OPAQUE_DASHBOARD_ALIAS = /^dashboard\s*#\d+$/i;
 
 function _normalizeName(name: string): string {
   return name.trim().replace(/\s+/g, " ").toLowerCase();
@@ -112,18 +118,55 @@ async function _resolveCurrent(
     : { kind: "no_current" };
 }
 
+async function _resolveOpaqueAlias(options: {
+  resolveOptions: ResolveAgentDashboardTargetOptions;
+  normalized: string;
+}): Promise<AgentDashboardTarget> {
+  const { resolveOptions, normalized } = options;
+  const dashboardId = resolveOptions.resolveDashboardAlias?.(normalized);
+  if (!dashboardId || !(await resolveOptions.canEdit(dashboardId))) {
+    return { kind: "not_found" };
+  }
+  if (dashboardId === resolveOptions.openEditorDashboardId) {
+    return { kind: "editor", dashboardId };
+  }
+  const known = [
+    ...(resolveOptions.pageDashboard ? [resolveOptions.pageDashboard] : []),
+    ...resolveOptions.contextDashboards,
+  ].find((candidate) => {
+    return candidate.id === dashboardId;
+  });
+  if (known) {
+    return { kind: "card", candidates: [known] };
+  }
+  const workspaceMatch = (await resolveOptions.loadWorkspaceDashboards()).find(
+    (candidate) => {
+      return candidate.id === dashboardId;
+    },
+  );
+  return workspaceMatch
+    ? { kind: "card", candidates: [workspaceMatch] }
+    : { kind: "not_found" };
+}
+
 /**
  * Where a block the agent named goes. `"current"` is the open editor, else
- * the page's dashboard. A name is matched in tiers (the page, then mentions
- * and the tray, then the workspace) and the first tier with a dashboard the
- * user can edit wins. One match open in the editor goes there. Anything
- * else becomes a card, with a picker when several share the name.
+ * the page's dashboard. Scoped opaque aliases (`Dashboard #1`, ...) resolve
+ * by local identity before name matching, and unknown aliases fail closed.
+ * Otherwise a name is matched in tiers (the page, then mentions and the tray,
+ * then the workspace) and the first tier with a dashboard the user can edit
+ * wins.
  */
 export async function resolveAgentDashboardTarget(
   options: ResolveAgentDashboardTargetOptions,
 ): Promise<AgentDashboardTarget> {
-  if (_normalizeName(options.requested) === CURRENT_DASHBOARD) {
+  const unquoted = options.requested.trim().replace(/^["'“”]+|["'“”]+$/g, "");
+  const normalized = _normalizeName(unquoted);
+  if (normalized === CURRENT_DASHBOARD) {
     return _resolveCurrent(options);
+  }
+  if (OPAQUE_DASHBOARD_ALIAS.test(normalized)) {
+    return _resolveOpaqueAlias({ resolveOptions: options, normalized });
   }
   const tiers: TierLoader[] = [
     async () => {

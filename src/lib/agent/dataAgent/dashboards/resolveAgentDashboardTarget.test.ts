@@ -104,4 +104,35 @@ describe("resolveAgentDashboardTarget", () => {
       ),
     ).resolves.toEqual({ kind: "not_found" });
   });
+
+  it("resolves scoped opaque aliases by local identity before name matching and rejects unknown aliases", async () => {
+    const aliases = new Map([["dashboard #1", "dash-b"]]);
+    const targetB = await resolveAgentDashboardTarget(
+      _options({
+        requested: "Dashboard #1",
+        openEditorDashboardId: "dash-a",
+        pageDashboard: { id: "dash-a", name: "Untitled dashboard" },
+        contextDashboards: [{ id: "dash-b", name: "Cases_Alice" }],
+        resolveDashboardAlias: (alias) => {
+          return aliases.get(alias);
+        },
+      }),
+    );
+    expect(targetB).toEqual({
+      kind: "card",
+      candidates: [{ id: "dash-b", name: "Cases_Alice" }],
+    });
+
+    const unknown = await resolveAgentDashboardTarget(
+      _options({
+        requested: "Dashboard #99",
+        openEditorDashboardId: "dash-a",
+        pageDashboard: { id: "dash-a", name: "Dashboard #99" },
+        resolveDashboardAlias: (alias) => {
+          return aliases.get(alias);
+        },
+      }),
+    );
+    expect(unknown).toEqual({ kind: "not_found" });
+  });
 });

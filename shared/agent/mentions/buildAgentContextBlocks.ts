@@ -1,4 +1,3 @@
-import { REDACTED_DASHBOARD_NAME } from "$/agent/dashboardBlocks/dashboardCardLine.ts";
 import {
   getAgentGadgetName,
   getUnavailableGadgetName,
@@ -12,6 +11,7 @@ import {
   redactAgentContextInputs,
 } from "$/agent/mentions/buildAgentContextBlocks/planAgentContextBlocks.ts";
 import {
+  formatDashboardNameForBlock,
   formatTileTitle,
   quoteBlockText,
 } from "$/agent/pageContext/agentBlockText.ts";
@@ -47,6 +47,7 @@ type ContextBlockOptions = {
   isSensitive?: (text: string) => boolean;
   redactSql?: HideText;
   maskText?: HideText;
+  formatDashboardName?: BlockRenderOptions["formatDashboardName"];
   /**
    * Charts that keep their SQL across the page, attached, and mentioned
    * blocks, the page's first. Unset keeps the usual caps: every listed page
@@ -131,26 +132,18 @@ export function buildAgentGadgetModelName(
   options: Readonly<{
     isSensitive?: (text: string) => boolean;
     mask: HideText;
+    formatDashboardName?: BlockRenderOptions["formatDashboardName"];
   }>,
 ): string {
   switch (context.kind) {
     case "dashboard_tile":
       return formatTileTitle(context.tile.title, { aliases: [], ...options });
-    case "dashboard": {
-      const name = getAgentGadgetName(context);
-      const masked = options.mask(name);
-      const spaced = name.replaceAll("_", " ");
-      const missedByUnderscore =
-        masked === name && options.mask(spaced) !== spaced;
-      if (
-        missedByUnderscore ||
-        options.isSensitive?.(masked) ||
-        options.isSensitive?.(masked.replaceAll("_", " "))
-      ) {
-        return REDACTED_DASHBOARD_NAME;
-      }
-      return masked;
-    }
+    case "dashboard":
+      return formatDashboardNameForBlock({
+        dashboardId: context.ref.gadgetId,
+        name: getAgentGadgetName(context),
+        render: options,
+      });
     case "unavailable":
       // Fixed model-facing text, never masked, so the `@` name matches the
       // entry's description.
@@ -193,6 +186,7 @@ export function buildAgentContextBlocks(
   const render: BlockRenderOptions = {
     aliases: options.aliases,
     isSensitive: options.isSensitive,
+    formatDashboardName: options.formatDashboardName,
     mask:
       options.maskText ??
       ((text) => {

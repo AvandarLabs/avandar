@@ -1,3 +1,4 @@
+import { REDACTED_DASHBOARD_NAME } from "$/agent/dashboardBlocks/dashboardCardLine.ts";
 import { MAX_PAGE_SQL_CHARACTERS } from "$/agent/pageContext/AgentPageContext.ts";
 import { SqlLiterals } from "$/agent/pageContext/SqlLiterals.ts";
 import { SqlTableAlias } from "$/models/chat/SqlTableAlias/SqlTableAlias.ts";
@@ -83,11 +84,45 @@ export const REDACTED_TILE_TITLE = "Untitled chart";
 /** What rendering a block needs once every piece of its SQL is redacted. */
 export type BlockRenderOptions = Readonly<{
   aliases: readonly SqlTableAlias.T[];
-  /** True when a chart title looks like personal data. */
+  /** True when a chart title or dashboard name looks like personal data. */
   isSensitive?: (text: string) => boolean;
   /** Hides values that page SQL revealed, in names and titles. */
   mask: (text: string) => string;
+  /**
+   * Formats a dashboard name for the model (e.g. assigning a scoped opaque
+   * alias on hosted turns when safety cannot be proven).
+   */
+  formatDashboardName?: (options: {
+    dashboardId?: string;
+    name: string;
+  }) => string;
 }>;
+
+/**
+ * Formats a dashboard name consistently across `<current_page>`, `<attached>`,
+ * `<mentioned>`, tile parent lines, and mention pointers.
+ */
+export function formatDashboardNameForBlock(options: {
+  dashboardId?: string;
+  name: string;
+  render: Pick<BlockRenderOptions, "mask" | "isSensitive" | "formatDashboardName">;
+}): string {
+  const { dashboardId, name, render } = options;
+  if (render.formatDashboardName) {
+    return render.formatDashboardName({ dashboardId, name });
+  }
+  const masked = render.mask(name);
+  const spacedMasked = masked.replaceAll("_", " ");
+  const missedByUnderscore = render.mask(spacedMasked) !== spacedMasked;
+  if (
+    missedByUnderscore ||
+    render.isSensitive?.(masked) ||
+    render.isSensitive?.(spacedMasked)
+  ) {
+    return REDACTED_DASHBOARD_NAME;
+  }
+  return masked;
+}
 
 /**
  * A name as a JSON string literal, so quotes and line breaks are escaped,

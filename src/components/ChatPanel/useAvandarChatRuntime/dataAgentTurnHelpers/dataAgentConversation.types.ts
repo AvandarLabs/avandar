@@ -38,8 +38,18 @@ export type AgentTurnGadgetContext = {
   contexts: ReadonlyMap<string, AgentGadgetContext> | undefined;
 };
 
+/** Per-conversation opaque aliases (`Dashboard #1`, ...) for hosted turns. */
+export type HostedDashboardAliasRegistry = {
+  byId: Map<string, string>;
+  byAlias: Map<string, string>;
+  byName: Map<string, string>;
+  nextIndex: number;
+};
+
 /** The chat runtime pieces a data agent turn uses, online or offline. */
 export type DataAgentTurnOptions = {
+  /** Scoped opaque dashboard aliases for hosted turns. */
+  dashboardAliases?: HostedDashboardAliasRegistry;
   apiMessages: readonly ChatClientMessage.T[];
   workspaceId: Workspace.Id;
   currentUser: User.T | undefined;
@@ -178,6 +188,8 @@ export type AgentAskRecord = {
 /** One conversation's agent, the turn it is answering, and its results. */
 export type DataAgentConversation = AgentConversationState & {
   dataAgent: DataAgent;
+  /** Per-conversation opaque aliases (`Dashboard #1`, ...) for hosted turns. */
+  dashboardAliases?: HostedDashboardAliasRegistry;
   /**
    * The datasets the agent was created with. Table aliases are positional,
    * so every page block in this conversation is built from this same list.

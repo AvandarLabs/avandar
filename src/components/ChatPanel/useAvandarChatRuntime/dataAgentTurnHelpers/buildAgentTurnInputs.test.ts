@@ -280,7 +280,7 @@ describe("buildAgentTurnInputs", () => {
 
       it("is hidden in a hosted card line", () => {
         expect(_cardLines("hosted")).toEqual([
-          '<dashboard_card>Confirmed: added to "Untitled dashboard".</dashboard_card>',
+          '<dashboard_card>Confirmed: added to "Dashboard #1".</dashboard_card>',
         ]);
       });
 

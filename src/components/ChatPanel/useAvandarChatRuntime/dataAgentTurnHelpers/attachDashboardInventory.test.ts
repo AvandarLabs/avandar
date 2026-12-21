@@ -1,6 +1,9 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { ChatMentionToken } from "$/agent/mentions/ChatMentionToken";
 import { createDashboardTokenAllocator } from "@/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardSnapshot/dashboardSnapshot";
 import { buildAgentTurnInputs } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/buildAgentTurnInputs";
+import { createPlaceholderRestoringHost } from "@/lib/agent/dataAgent/pagePrivacy/createPlaceholderRestoringHost/createPlaceholderRestoringHost";
+import { resetRestoredDashboardTitlesForTest } from "@/lib/agent/dataAgent/pagePrivacy/restoredDashboardNames";
 import { createSqlPlaceholderVault } from "@/lib/agent/dataAgent/pagePrivacy/SqlPlaceholderVault";
 import { upgradeAvaPageData } from "@/views/DashboardApp/AvaPage/utils/upgradeAvaPageData";
 import type { Workspace } from "$/models/Workspace/Workspace";
@@ -141,5 +144,137 @@ describe("buildAgentTurnInputs per-turn dashboard inventory", () => {
     expect(redactSpy).toHaveBeenCalledTimes(1);
     expect(inputs.blocks.pageBlock).toContain("b1: #1 heading");
     expect(inputs.blocks.pageBlock).not.toContain("jane.doe@example.com");
+    expect(inputs.blocks.pageBlock).toContain("Dashboard #1");
+  });
+
+  afterEach(() => {
+    resetRestoredDashboardTitlesForTest();
+  });
+
+  it("hides restored non-pattern names across fresh empty-vault chats, attachments, mentions, tiles, recaps, and titles while preserving offline names", async () => {
+    const oldVault = createSqlPlaceholderVault();
+    oldVault.redact(`SELECT * FROM "t0" WHERE "patient_name" = 'Alice'`, {
+      isSensitiveColumn: (c) => {
+        return c === "patient_name";
+      },
+      isSensitiveValue: () => {
+        return false;
+      },
+      knownColumnNames: new Set(["patient_name"]),
+    });
+    const innerRename = vi.fn().mockResolvedValue({ kind: "added_to_editor" });
+    const restoringHost = createPlaceholderRestoringHost(
+      {
+        showQuery: vi.fn(),
+        readColumnValues: vi.fn(),
+        askUser: vi.fn(),
+        approveValuesForModel: vi.fn(),
+        renameDashboard: innerRename,
+      },
+      oldVault,
+    );
+    await restoringHost.renameDashboard!({
+      dashboard: "current",
+      title: "Cases_<value 1>",
+    });
+    expect(innerRename).toHaveBeenCalledWith({
+      dashboard: "current",
+      title: "Cases_Alice",
+    });
+
+    // Fresh chat with EMPTY vault (no original SQL).
+    const freshVault = createSqlPlaceholderVault();
+    const dashRef = {
+      __type: "GadgetRef" as const,
+      gadgetType: "dashboard" as const,
+      gadgetId: "11111111-1111-4111-8111-111111111111",
+      subId: null,
+    };
+    const tileRef = {
+      __type: "GadgetRef" as const,
+      gadgetType: "dashboard_tile" as const,
+      gadgetId: "22222222-2222-4222-8222-222222222222",
+      subId: null,
+    };
+    const mentionToken = ChatMentionToken.buildToken(dashRef);
+    const titleMaskRef: { current: ((text: string) => string) | undefined } = {
+      current: undefined,
+    };
+    const turn: DataAgentTurnOptions = {
+      ..._makeTurn(`Compare ${mentionToken}`),
+      titleMaskRef,
+      gadgetContext: {
+        attachedRefs: [tileRef],
+        contexts: new Map([
+          [
+            ChatMentionToken.buildRefKey(dashRef),
+            {
+              kind: "dashboard" as const,
+              ref: dashRef,
+              name: "Cases_Alice",
+              tiles: [],
+            },
+          ],
+          [
+            ChatMentionToken.buildRefKey(tileRef),
+            {
+              kind: "dashboard_tile" as const,
+              ref: tileRef,
+              dashboardName: "Cases_Alice",
+              tile: { title: "Trend", chartType: "line", sql: "" },
+            },
+          ],
+        ]),
+      },
+    };
+    const freshConv: DataAgentConversation = {
+      sqlVault: freshVault,
+      turnRef: { current: turn },
+      allocateDashboardToken: createDashboardTokenAllocator(),
+      results: [],
+      resultsByTurn: [],
+      dashboardCards: [],
+      datasets: [],
+      dataAgent: {} as never,
+    };
+
+    const hosted = buildAgentTurnInputs({
+      conversation: freshConv,
+      datasets: [],
+      pageContext: {
+        app: "dashboard",
+        dashboard: { id: "d-open", name: "Untitled dashboard", tiles: [] },
+      },
+      turn,
+      privacy: "hosted",
+    });
+
+    const serialized = JSON.stringify({
+      blocks: hosted.blocks,
+      mention: hosted.nameOf(dashRef),
+      recap: hosted.maskAssistantText("Updated Cases_Alice"),
+      title: titleMaskRef.current?.("Cases_Alice summary"),
+    });
+    expect(serialized).not.toContain("Alice");
+    expect(hosted.blocks.pageBlock).toContain('"Untitled dashboard"');
+    expect(hosted.nameOf(dashRef)).toBe("Dashboard #1");
+    expect(hosted.blocks.attachedBlock).toContain('"Dashboard #1"');
+    expect(hosted.blocks.mentionedBlock).toContain('"Dashboard #1"');
+    expect(freshConv.dashboardAliases?.byAlias.get("dashboard #1")).toBe(
+      "11111111-1111-4111-8111-111111111111",
+    );
+
+    // Offline / device mode keeps real local names unchanged.
+    const offline = buildAgentTurnInputs({
+      conversation: freshConv,
+      datasets: [],
+      pageContext: {
+        app: "dashboard",
+        dashboard: { id: "d-sensitive", name: "Cases_Alice", tiles: [] },
+      },
+      turn,
+      privacy: "device",
+    });
+    expect(offline.blocks.pageBlock).toContain('"Cases_Alice"');
   });
 });

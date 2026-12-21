@@ -273,6 +273,9 @@ async function _resolveTargetSafe(options: {
         return _loadWorkspaceDashboardsOnce(turn);
       },
       canEdit: canEditDashboard,
+      resolveDashboardAlias: (normalizedAlias) => {
+        return turn.dashboardAliases?.byAlias.get(normalizedAlias);
+      },
     });
   } catch {
     return undefined;
