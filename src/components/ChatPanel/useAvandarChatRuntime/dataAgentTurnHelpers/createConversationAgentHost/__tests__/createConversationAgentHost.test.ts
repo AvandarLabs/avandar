@@ -79,6 +79,27 @@ afterEach(() => {
 });
 
 describe("createConversationAgentHost", () => {
+  it("ignores late consent while a stopped turn is settling in the same chat", async () => {
+    const turn = makeAgentTurn("data-explorer", {
+      isStale: () => {
+        return false;
+      },
+    });
+    const state = makeAgentState(turn);
+    const host = createConversationAgentHost(state);
+    state.stoppedTurn = turn;
+
+    const outcome = await host.showQuery(HOST_REQUEST);
+
+    expect(explorerShowQueryMock).not.toHaveBeenCalled();
+    expect(state.lastShownQuery).toBeUndefined();
+    expect(outcome.kind).toBe("failed");
+
+    state.turnRef.current = makeAgentTurn("data-explorer");
+    await host.showQuery(HOST_REQUEST);
+    expect(explorerShowQueryMock).toHaveBeenCalledOnce();
+  });
+
   it("shows results in the explorer on the Data Explorer", async () => {
     const state = makeAgentState(makeAgentTurn("data-explorer"));
     await createConversationAgentHost(state).showQuery(HOST_REQUEST);
