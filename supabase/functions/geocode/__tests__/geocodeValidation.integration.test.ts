@@ -180,6 +180,72 @@ describe("geocode validation at the MiniServer parsing boundary", () => {
     },
   );
 
+  it.each([
+    { upstreamStatus: 429, responseStatus: 429, retryAfter: "15" },
+    { upstreamStatus: 503, responseStatus: 502, retryAfter: null },
+  ])(
+    "does not replay an observed $responseStatus when its continuation reaches the deadline",
+    async ({ upstreamStatus, responseStatus, retryAfter }) => {
+      vi.useFakeTimers();
+      _captureConsole();
+      const startedAt = performance.now();
+      const clock = vi.spyOn(performance, "now");
+      const body = new ReadableStream({
+        cancel() {
+          // The terminal response has arrived, but its rejection has not
+          // reached the retry owner yet. The timer callback is also pending.
+          void Promise.resolve().then(() => {
+            clock.mockReturnValue(startedAt + 12000);
+          });
+        },
+      });
+      const fetchFn = vi
+        .fn<typeof fetch>()
+        .mockResolvedValueOnce(
+          new Response(body, {
+            status: upstreamStatus,
+            headers: { "Retry-After": "15" },
+          }),
+        )
+        .mockResolvedValueOnce(Response.json({ results: [] }));
+      const response = await _postSearch({
+        request: _createRequest(JSON.stringify({ text: PRIVATE_SENTINEL })),
+        provider: createGeoapifyGeocoder({ apiKey: "synthetic-key", fetchFn }),
+      });
+      expect(response.status).toBe(responseStatus);
+      expect(response.headers.get("Retry-After")).toBe(retryAfter);
+      expect(fetchFn).toHaveBeenCalledTimes(1);
+      expect(vi.getTimerCount()).toBe(0);
+    },
+  );
+
+  it("prioritizes caller cancellation over an observed rate-limit failure", async () => {
+    const caller = new AbortController();
+    const body = new ReadableStream({
+      cancel() {
+        void Promise.resolve().then(() => {
+          caller.abort(new Error(PRIVATE_SENTINEL));
+        });
+      },
+    });
+    _captureConsole();
+    const fetchFn = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(new Response(body, { status: 429 }));
+    const request = new Request(
+      _createRequest(JSON.stringify({ text: PRIVATE_SENTINEL })),
+      { signal: caller.signal },
+    );
+    const response = await _postSearch({
+      request,
+      provider: createGeoapifyGeocoder({ apiKey: "synthetic-key", fetchFn }),
+    });
+    expect(await response.json()).toEqual({
+      error: "Address search was cancelled.",
+    });
+    expect(fetchFn).toHaveBeenCalledTimes(1);
+  });
+
   it.each([429, 502])(
     "leaves unrelated %s responses free of retry headers",
     (httpCode) => {

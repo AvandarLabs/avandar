@@ -192,12 +192,16 @@ async function _fetchAttempt(
     // Bound waiting for headers and JSON, even if transport cancellation is
     // slow. Any response arriving after the abort is discarded and cancelled.
     assertActive();
-    // The event loop can delay timers. Check the monotonic deadline when
-    // settling the attempt as well as before starting a provider request.
-    return await Promise.race([
+    const body = await Promise.race([
       aborted.promise,
       _readResponse({ ...options, signal: controller.signal }),
-    ]).finally(assertActive);
+    ]);
+    // The event loop can delay timers. Reject late successful responses,
+    // while preserving terminal provider failures already observed.
+    assertActive();
+    return body;
+  } catch (error) {
+    throw signal?.aborted ? _createCancellationError() : error;
   } finally {
     clearTimeout(timer);
     signal?.removeEventListener("abort", abortAttempt);
