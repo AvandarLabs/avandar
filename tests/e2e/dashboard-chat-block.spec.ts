@@ -323,8 +323,13 @@ test.describe("dashboard chat → P-block", () => {
       await composer.fill("¿Y un mapa de dónde vienen las solicitudes?");
       await composer.press("Enter");
 
-      const mapsLink = page.getByRole("link", { name: "Maps", exact: true });
+      const mapsLink = page
+        .getByRole("complementary")
+        .getByRole("link", { name: "Maps", exact: true });
       await expect(mapsLink).toBeVisible({ timeout: MEDIUM_WAIT });
+      await expect(mapsLink).toHaveAttribute("href", mapsHref);
+      await expect(mapsLink).toHaveAttribute("target", "_blank");
+      await expect(mapsLink).toHaveAttribute("rel", /noopener/);
       const popupPromise = context.waitForEvent("page");
       await mapsLink.click();
       const mapsPage = await popupPromise;

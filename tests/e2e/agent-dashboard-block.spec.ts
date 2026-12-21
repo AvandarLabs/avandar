@@ -1,4 +1,5 @@
 import { execFileSync } from "node:child_process";
+import { DashboardParsers } from "$/models/Dashboard/Dashboard";
 import { expect, test } from "./fixtures/e2e.fixture";
 import { signInWithEmailPassword } from "./helpers/auth";
 import { deleteMapsByIds } from "./helpers/deleteMapsByIds";
@@ -32,6 +33,14 @@ function _buildScreenshotPath(fileName: string): string {
     .replace(/^-+|-+$/g, "");
   return `.temp/${directory}/${fileName}`;
 }
+
+type ParsedMapBlockProps = {
+  mapId?: string;
+  heightPx?: number;
+  showLegend?: boolean;
+  isInteractive?: boolean;
+  view?: { type?: string };
+};
 
 const DEFAULT_CHART_BLOCK = {
   kind: "DataViz",
@@ -244,26 +253,61 @@ test.describe("agent dashboard blocks", () => {
       expect(beforeBlocks).toHaveLength(0);
 
       await card.getByRole("button", { name: "Confirm" }).click();
-      await expect(
-        card.getByRole("link", { name: `Open ${dashboardName}` }),
-      ).toBeVisible({ timeout: MEDIUM_WAIT });
+      const openLink = card.getByRole("link", {
+        name: `Open ${dashboardName}`,
+      });
+      await expect(openLink).toBeVisible({ timeout: MEDIUM_WAIT });
 
-      const { data: afterConfirm } = await admin
+      const { data: afterConfirm, error: readError } = await admin
         .from("dashboards")
-        .select("config")
+        .select("*")
         .eq("id", dashboardId)
         .single();
-      const savedMaps = (
+      expect(readError).toBeNull();
+
+      // Raw Postgres JSON stores snake_case keys via `DashboardParsers`.
+      const rawMaps = (
         (
           afterConfirm?.config as {
-            content?: Array<{ type?: string; props?: { mapId?: string } }>;
+            content?: Array<{ type?: string; props?: { map_id?: string } }>;
           }
         )?.content ?? []
       ).filter((item) => {
         return item.type === "Map";
       });
-      expect(savedMaps).toHaveLength(1);
-      expect(savedMaps[0]?.props?.mapId).toBe(mapId);
+      expect(rawMaps).toHaveLength(1);
+      expect(rawMaps[0]?.props?.map_id).toBe(mapId);
+
+      // Verify the real DB->model parser round-trips to usable camelCase props.
+      const parsedDashboard = DashboardParsers.fromDBReadToModelRead(
+        DashboardParsers.DBReadSchema.parse(afterConfirm),
+      );
+      const parsedMaps = (
+        (
+          parsedDashboard.config as {
+            content?: Array<{ type?: string; props?: ParsedMapBlockProps }>;
+          }
+        )?.content ?? []
+      ).filter((item) => {
+        return item.type === "Map";
+      });
+      expect(parsedMaps).toHaveLength(1);
+      expect(parsedMaps[0]?.props).toMatchObject({
+        mapId,
+        heightPx: 480,
+        showLegend: true,
+        isInteractive: true,
+        view: { type: "saved" },
+      });
+
+      await openLink.click();
+      await expect(page).toHaveURL(/\/dashboards\/edit\//, {
+        timeout: LONG_WAIT,
+      });
+      const editorFrame = page.locator("iframe").first().contentFrame();
+      await expect(
+        editorFrame.getByText("Dashboard filters don't apply to this map yet."),
+      ).toHaveCount(1, { timeout: LONG_WAIT });
     } finally {
       await deleteDashboardsByIds({ admin, dashboardIds });
       await deleteMapsByIds({ admin, mapIds });
