@@ -7,7 +7,10 @@ import { createTestClaimedJob } from "@job-server/testing/createTestClaimedJob";
 import { createWorkLoop } from "@job-server/workLoop/createWorkLoop/createWorkLoop";
 import { expect } from "vitest";
 import type { BackgroundJob } from "$/models/jobs/BackgroundJob/BackgroundJob";
-import type { JobHandler } from "@job-server/jobHandlers/JobHandler.types";
+import type {
+  JobHandler,
+  RegisteredJobHandler,
+} from "@job-server/jobHandlers/JobHandler.types";
 import type {
   ClaimedJob,
   ClaimNextResult,
@@ -125,7 +128,9 @@ export function makeAbortableRun(
 type WorkLoopHarnessOptions = Readonly<{
   activeLoops: WorkLoop[];
   claimedJobs?: readonly FakeJobStoreQueueEntry[];
+  handler?: RegisteredJobHandler;
   handlerRun?: JobHandler<NoopPayload, NoopState>["run"];
+  claimTimeoutMs?: number;
   onBusy?: () => void;
   onIdle?: (workLoop: WorkLoop) => void;
 }>;
@@ -140,11 +145,12 @@ export function createWorkLoopHarness(options: WorkLoopHarnessOptions): {
   const jobStore = createFakeJobStore(options.claimedJobs ?? []);
   const logger = createRecordingLogger();
   const events: string[] = [];
+  const handler =
+    options.handler ??
+    registerJobHandler(createNoopJobHandler(options.handlerRun));
   const workLoop = createWorkLoop({
     jobStore,
-    handlerRegistry: createJobHandlerRegistry([
-      registerJobHandler(createNoopJobHandler(options.handlerRun)),
-    ]),
+    handlerRegistry: createJobHandlerRegistry([handler]),
     logger,
     onBusy: () => {
       events.push("busy");
@@ -154,6 +160,7 @@ export function createWorkLoopHarness(options: WorkLoopHarnessOptions): {
       events.push("idle");
       options.onIdle?.(workLoop);
     },
+    claimTimeoutMs: options.claimTimeoutMs,
     idlePollIntervalMs: IDLE_POLL_INTERVAL_MS,
   });
   options.activeLoops.push(workLoop);

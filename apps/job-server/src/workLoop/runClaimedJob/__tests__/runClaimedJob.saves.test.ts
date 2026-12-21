@@ -1,15 +1,26 @@
+import { registerJobHandler } from "@job-server/jobHandlers/registerJobHandler/registerJobHandler";
 import { createTestClaimedJob } from "@job-server/testing/createTestClaimedJob";
 import {
   CLAIM_ID,
   collectUnhandledRejections,
   createRunClaimedJobHarness,
   expectStateRecord,
+  runAndAbort,
   UNRESPONSIVE_GRACE_MS,
   waitForAbort,
 } from "@job-server/workLoop/runClaimedJob/__tests__/runClaimedJob.fixtures";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const CLAIM_ID_B = "66666666-6666-4666-8666-666666666666";
+
+type NestedCheckpointState = {
+  cursor: { page: number };
+  seenIds: string[];
+};
+
+function _makeNestedState(): NestedCheckpointState {
+  return { cursor: { page: 1 }, seenIds: ["row-1"] };
+}
 
 describe("runClaimedJob checkpoint saves", () => {
   beforeEach(() => {
@@ -283,5 +294,97 @@ describe("runClaimedJob checkpoint saves", () => {
     expect(logger.entries).not.toContainEqual(
       expect.objectContaining({ level: "warn" }),
     );
+  });
+
+  it("releases original nested state when an identity parseState handler mutates state in place without saveState", async () => {
+    const harness = createRunClaimedJobHarness({
+      claimedJob: createTestClaimedJob({ state: _makeNestedState() }),
+      handler: registerJobHandler<unknown, NestedCheckpointState>({
+        jobType: "geocode_dataset",
+        parsePayload: (raw) => {
+          return raw;
+        },
+        parseState: (raw) => {
+          return raw as NestedCheckpointState;
+        },
+        run: async (context) => {
+          context.state.cursor.page = 99;
+          context.state.seenIds.push("row-2");
+          await waitForAbort(context.shutdownSignal);
+          context.shutdownSignal.throwIfAborted();
+          return { status: "succeeded", result: {} };
+        },
+      }),
+    });
+
+    await runAndAbort(harness);
+    expect(harness.jobStore.releasedJobs).toEqual([
+      expectStateRecord(_makeNestedState()),
+    ]);
+  });
+
+  it("releases original nested state when parseState and run mutate nested properties without saveState", async () => {
+    const harness = createRunClaimedJobHarness({
+      claimedJob: createTestClaimedJob({ state: _makeNestedState() }),
+      handler: registerJobHandler<unknown, NestedCheckpointState>({
+        jobType: "geocode_dataset",
+        parsePayload: (raw) => {
+          return raw;
+        },
+        parseState: (raw) => {
+          const parsed = raw as NestedCheckpointState;
+          parsed.cursor.page = 50;
+          parsed.seenIds.push("parsed");
+          return parsed;
+        },
+        run: async (context) => {
+          context.state.cursor.page = 99;
+          context.state.seenIds.push("run");
+          await waitForAbort(context.shutdownSignal);
+          context.shutdownSignal.throwIfAborted();
+          return { status: "succeeded", result: {} };
+        },
+      }),
+    });
+
+    await runAndAbort(harness);
+    expect(harness.jobStore.releasedJobs).toEqual([
+      expectStateRecord(_makeNestedState()),
+    ]);
+  });
+
+  it("releases the latest saved snapshot after an identity parser handler mutates initial state and calls saveState", async () => {
+    const nextSnapshot: NestedCheckpointState = {
+      cursor: { page: 2 },
+      seenIds: ["row-1", "row-2"],
+    };
+    const harness = createRunClaimedJobHarness({
+      claimedJob: createTestClaimedJob({ state: _makeNestedState() }),
+      handler: registerJobHandler<unknown, NestedCheckpointState>({
+        jobType: "geocode_dataset",
+        parsePayload: (raw) => {
+          return raw;
+        },
+        parseState: (raw) => {
+          const parsed = raw as NestedCheckpointState;
+          parsed.cursor.page = 50;
+          return parsed;
+        },
+        run: async (context) => {
+          context.state.cursor.page = 99;
+          context.state.seenIds.push("unpersisted");
+          await context.saveState(nextSnapshot);
+          nextSnapshot.cursor.page = 777;
+          await waitForAbort(context.shutdownSignal);
+          context.shutdownSignal.throwIfAborted();
+          return { status: "succeeded", result: {} };
+        },
+      }),
+    });
+
+    await runAndAbort(harness);
+    expect(harness.jobStore.releasedJobs).toEqual([
+      expectStateRecord({ cursor: { page: 2 }, seenIds: ["row-1", "row-2"] }),
+    ]);
   });
 });

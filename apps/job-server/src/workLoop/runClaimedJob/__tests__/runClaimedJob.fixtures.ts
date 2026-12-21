@@ -15,6 +15,7 @@ import { expect, vi } from "vitest";
 import type {
   JobHandler,
   JobHandlerOutcome,
+  RegisteredJobHandler,
 } from "@job-server/jobHandlers/JobHandler.types";
 import type { ClaimedJob } from "@job-server/jobStore/JobStore.types";
 import type { FakeJobStore } from "@job-server/testing/createFakeJobStore";
@@ -36,6 +37,7 @@ export const CLAIM_ID = "55555555-5555-4555-8555-555555555555";
 
 type CreateRunClaimedJobHarnessOptions = {
   claimedJob?: ClaimedJob;
+  handler?: RegisteredJobHandler;
   handlerRun?: JobHandler<NoopPayload, NoopState>["run"];
   hasHandler?: boolean;
   inactivityTimeoutMs?: number;
@@ -58,7 +60,10 @@ export function createRunClaimedJobHarness(
   const handlers =
     options.hasHandler === false
       ? []
-      : [registerJobHandler(createNoopJobHandler(options.handlerRun))];
+      : [
+          options.handler ??
+            registerJobHandler(createNoopJobHandler(options.handlerRun)),
+        ];
   const run = async () => {
     await runClaimedJob({
       claimedJob: options.claimedJob ?? createTestClaimedJob(),

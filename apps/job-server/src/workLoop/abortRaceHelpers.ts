@@ -2,9 +2,8 @@
  * Resolves with `promise`'s value or `{ aborted: true }` immediately if
  * `signal` is already aborted or aborts before `promise` settles.
  *
- * Used by `createRunningJobTracker` so handlers awaiting `reportProgress`
- * behind a stalled heartbeat unblock promptly on shutdown, loss, or
- * inactivity.
+ * Used by `createRunningJobTracker` and `createWorkLoop` to bound waits behind
+ * stalled store calls without leaking unhandled rejections.
  */
 export function awaitOrAbort<T>(
   options: Readonly<{ promise: Promise<T>; signal: AbortSignal }>,

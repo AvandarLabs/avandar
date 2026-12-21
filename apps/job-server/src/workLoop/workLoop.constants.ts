@@ -31,6 +31,13 @@ export const FINISH_MAX_ATTEMPTS = 3;
 export const FINISH_RETRY_BASE_DELAY_MS = 250;
 
 /**
+ * Maximum time the work loop waits for an in-flight `claimNext` call to
+ * settle, including during shutdown, leaving margin inside the 25-second
+ * forced-exit budget for `SETTLEMENT_TIMEOUT_MS` release retries.
+ */
+export const CLAIM_NEXT_TIMEOUT_MS = 5_000;
+
+/**
  * Overall time budget for settling a claimed job (`finish` or `release`),
  * including retries, so settlement completes within the 25-second shutdown
  * forced-exit budget after an unresponsive grace window.

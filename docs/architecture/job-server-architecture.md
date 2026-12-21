@@ -53,9 +53,11 @@ The model is `BackgroundJob` in
    finishes), and answers `202` at once. Once shutdown has started, `POST /wake`
    answers `503` without starting work or timers.
 4. `createSupabaseJobStore`
-   (`apps/job-server/src/jobStore/createSupabaseJobStore.ts`) bounds every RPC
-   with a 10-second timeout (`JOB_STORE_RPC_TIMEOUT_MS`), propagates caller
-   abort signals, and drops Postgres messages and details when mapping errors.
+   (`apps/job-server/src/jobStore/createSupabaseJobStore.ts`) bounds
+   `claimNext` with a 5-second timeout (`JOB_STORE_CLAIM_TIMEOUT_MS`) and
+   other RPCs with a 10-second timeout (`JOB_STORE_RPC_TIMEOUT_MS`),
+   propagates caller abort signals, and drops Postgres messages and details
+   when mapping errors.
    If `parseClaimedJobRows`
    (`apps/job-server/src/jobStore/parseClaimedJobRows/parseClaimedJobRows.ts`)
    encounters an unknown job type or malformed row that still carries trusted
@@ -134,11 +136,17 @@ the HTTP server, work loop, idle exit timer, and coalesced shutdown for
   and re-arm it only after the drain confirms the queue is empty. On Fly, exit
   code `0` leaves the machine stopped until the next request starts it again.
 - **SIGTERM or SIGINT.** Both signals coalesce into one shutdown. Shutdown
-  cancels the idle timer immediately, aborts the work loop synchronously (so
-  `POST /wake` immediately answers `503` and any hung `claimNext` aborts), and
-  closes the HTTP server concurrently while the active job settles. Clean
-  shutdown exits with code `0`; failed shutdown settlement, HTTP close failure,
-  or exceeding the 25-second `FORCED_EXIT_MS` deadline exits with code `1`,
+  cancels the idle timer immediately, marks the work loop as shutting down
+  synchronously (so `POST /wake` immediately answers `503`, no new `claimNext`
+  calls start, and any running job aborts), and closes the HTTP server
+  concurrently while the active work settles. An already in-flight `claimNext`
+  is not aborted by shutdown: it runs under its own 5-second deadline
+  (`CLAIM_NEXT_TIMEOUT_MS`), releases any returned claimed job (or finishes an
+  unparseable claim) under its `claim_id` without invoking `prepare` or the
+  handler, and exits with code `1` without calling `release` if the claim
+  fails or times out. Clean shutdown exits with code `0`; a failed or timed-out
+  in-flight claim, failed shutdown settlement, HTTP close failure, or
+  exceeding the 25-second `FORCED_EXIT_MS` deadline exits with code `1`,
   leaving any unsettled job to be reclaimed once its heartbeat goes stale.
 
 ## Writing a handler

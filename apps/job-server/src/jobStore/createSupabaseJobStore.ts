@@ -14,6 +14,13 @@ import type {
  */
 export const JOB_STORE_RPC_TIMEOUT_MS = 10_000;
 
+/**
+ * Default per-RPC timeout for `claimNext` calls. Shorter than
+ * `JOB_STORE_RPC_TIMEOUT_MS` so an in-flight claim settles with margin for
+ * shutdown release retries inside the 25-second forced-exit budget.
+ */
+export const JOB_STORE_CLAIM_TIMEOUT_MS = 5_000;
+
 type BackgroundJobFunctions = Database["public"]["Functions"];
 type FinishArgs = BackgroundJobFunctions["background_jobs__finish"]["Args"];
 
@@ -337,15 +344,24 @@ async function _release(options: Readonly<StateWriteOptions>): Promise<void> {
  */
 export function createSupabaseJobStore(
   supabaseAdminClient: JobStoreRpcClient,
-  options: Readonly<{ rpcTimeoutMs?: number }> = {},
+  options: Readonly<{ rpcTimeoutMs?: number; claimTimeoutMs?: number }> = {},
 ): JobStore {
+  const rpcTimeoutMs = options.rpcTimeoutMs ?? JOB_STORE_RPC_TIMEOUT_MS;
+  const claimTimeoutMs =
+    options.claimTimeoutMs ??
+    options.rpcTimeoutMs ??
+    JOB_STORE_CLAIM_TIMEOUT_MS;
   const context: RpcContext = {
     supabaseAdminClient,
-    rpcTimeoutMs: options.rpcTimeoutMs ?? JOB_STORE_RPC_TIMEOUT_MS,
+    rpcTimeoutMs,
   };
   return {
     claimNext: (params) => {
-      return _claimNext({ ...context, signal: params?.signal });
+      return _claimNext({
+        supabaseAdminClient,
+        rpcTimeoutMs: claimTimeoutMs,
+        signal: params?.signal,
+      });
     },
     heartbeat: (params) => {
       return _heartbeat({ ...context, ...params });

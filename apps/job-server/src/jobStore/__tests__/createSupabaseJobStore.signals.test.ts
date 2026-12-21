@@ -4,7 +4,11 @@ import {
   createFakeRpcClient,
   JOB_ID,
 } from "@job-server/jobStore/__tests__/createSupabaseJobStore.fixtures";
-import { createSupabaseJobStore } from "@job-server/jobStore/createSupabaseJobStore";
+import {
+  createSupabaseJobStore,
+  JOB_STORE_CLAIM_TIMEOUT_MS,
+  JOB_STORE_RPC_TIMEOUT_MS,
+} from "@job-server/jobStore/createSupabaseJobStore";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 describe("createSupabaseJobStore abort signals", () => {
@@ -134,6 +138,116 @@ describe("createSupabaseJobStore abort signals", () => {
 
     await expect(pending).rejects.toMatchObject({
       message: "Saving job state failed.",
+      code: "timeout",
+    });
+  });
+
+  it("bounds claimNext to 5s and other RPCs to 10s by default", async () => {
+    const timeoutSpy = vi.spyOn(AbortSignal, "timeout");
+    const fake = createFakeRpcClient(async (call) => {
+      if (call.fnName === "background_jobs__heartbeat") {
+        return { data: true, error: null };
+      }
+      if (call.fnName === "background_jobs__claim_next") {
+        return { data: [], error: null };
+      }
+      return { data: null, error: null };
+    });
+    const store = createSupabaseJobStore(fake.client);
+
+    await store.claimNext();
+    await store.heartbeat({
+      jobId: JOB_ID,
+      claimId: CLAIM_ID,
+      progressCurrent: 0,
+      progressTotal: 1,
+    });
+    await store.saveState({ jobId: JOB_ID, claimId: CLAIM_ID, state: {} });
+    await store.finish({
+      jobId: JOB_ID,
+      claimId: CLAIM_ID,
+      outcome: { status: "cancelled" },
+    });
+    await store.release({ jobId: JOB_ID, claimId: CLAIM_ID, state: {} });
+
+    expect(timeoutSpy.mock.calls).toEqual([
+      [JOB_STORE_CLAIM_TIMEOUT_MS],
+      [JOB_STORE_RPC_TIMEOUT_MS],
+      [JOB_STORE_RPC_TIMEOUT_MS],
+      [JOB_STORE_RPC_TIMEOUT_MS],
+      [JOB_STORE_RPC_TIMEOUT_MS],
+    ]);
+  });
+
+  it("honors claimTimeoutMs independently while preserving rpcTimeoutMs fallback for claimNext", async () => {
+    const timeoutSpy = vi.spyOn(AbortSignal, "timeout");
+    const fake = createFakeRpcClient(async (call) => {
+      return {
+        data: call.fnName === "background_jobs__claim_next" ? [] : null,
+        error: null,
+      };
+    });
+
+    const claimOverrideStore = createSupabaseJobStore(fake.client, {
+      claimTimeoutMs: 750,
+    });
+    await claimOverrideStore.claimNext();
+    await claimOverrideStore.release({
+      jobId: JOB_ID,
+      claimId: CLAIM_ID,
+      state: {},
+    });
+
+    const bothOverrideStore = createSupabaseJobStore(fake.client, {
+      rpcTimeoutMs: 2_500,
+      claimTimeoutMs: 400,
+    });
+    await bothOverrideStore.claimNext();
+    await bothOverrideStore.release({
+      jobId: JOB_ID,
+      claimId: CLAIM_ID,
+      state: {},
+    });
+
+    const rpcFallbackStore = createSupabaseJobStore(fake.client, {
+      rpcTimeoutMs: 1_200,
+    });
+    await rpcFallbackStore.claimNext();
+    await rpcFallbackStore.release({
+      jobId: JOB_ID,
+      claimId: CLAIM_ID,
+      state: {},
+    });
+
+    expect(timeoutSpy.mock.calls).toEqual([
+      [750],
+      [JOB_STORE_RPC_TIMEOUT_MS],
+      [400],
+      [2_500],
+      [1_200],
+      [1_200],
+    ]);
+  });
+
+  it("aborts a stalled claimNext at claimTimeoutMs with timeout code", async () => {
+    const fake = createFakeRpcClient((call) => {
+      return new Promise((_resolve, reject) => {
+        call.signal?.addEventListener(
+          "abort",
+          () => {
+            reject(new DOMException("Claim timed out", "TimeoutError"));
+          },
+          { once: true },
+        );
+      });
+    });
+    const store = createSupabaseJobStore(fake.client, {
+      rpcTimeoutMs: 5_000,
+      claimTimeoutMs: 25,
+    });
+
+    await expect(store.claimNext()).rejects.toMatchObject({
+      message: "Claiming a job failed.",
       code: "timeout",
     });
   });

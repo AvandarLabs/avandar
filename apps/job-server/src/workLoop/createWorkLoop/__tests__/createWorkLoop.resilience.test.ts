@@ -1,3 +1,5 @@
+import { registerJobHandler } from "@job-server/jobHandlers/registerJobHandler/registerJobHandler";
+import { createNoopJobHandler } from "@job-server/testing/createNoopJobHandler";
 import {
   CLAIM_ID,
   createWorkLoopHarness,
@@ -13,6 +15,7 @@ import {
   UNPARSEABLE_CLAIM_ID,
 } from "@job-server/workLoop/createWorkLoop/__tests__/createWorkLoop.fixtures";
 import {
+  CLAIM_NEXT_TIMEOUT_MS,
   FINISH_RETRY_BASE_DELAY_MS,
   HANDLER_INACTIVITY_TIMEOUT_MS,
   UNRESPONSIVE_HANDLER_GRACE_MS,
@@ -81,14 +84,25 @@ describe("createWorkLoop resilience, wake semantics, and shutdown errors", () =>
     expect(getFinishedJobIdsFromStore(jobStore)).toEqual([JOB_ID_2]);
   });
 
-  it("aborts a hung claimNext cleanly when shutdown begins", async () => {
+  it("keeps an in-flight claimNext unaborted during shutdown, skips prepare and run, and releases before resolving", async () => {
+    const claimGate = Promise.withResolvers<ClaimNextResult | undefined>();
+    const releaseGate = Promise.withResolvers<void>();
+    const handlerRun = vi.fn(async () => {
+      return { status: "succeeded" as const, result: {} };
+    });
+    const registered = registerJobHandler(createNoopJobHandler(handlerRun));
+    const prepareSpy = vi.spyOn(registered, "prepare");
     let observedSignal: AbortSignal | undefined;
-    const { jobStore, logger, workLoop } = createWorkLoopHarness({
+    let claimCalls = 0;
+
+    const { jobStore, workLoop } = createWorkLoopHarness({
       activeLoops,
+      handler: registered,
     });
     jobStore.claimNext = (params) => {
+      claimCalls += 1;
       observedSignal = params?.signal;
-      return new Promise((_resolve, reject) => {
+      return new Promise((resolve, reject) => {
         params?.signal?.addEventListener(
           "abort",
           () => {
@@ -96,19 +110,133 @@ describe("createWorkLoop resilience, wake semantics, and shutdown errors", () =>
           },
           { once: true },
         );
+        void claimGate.promise.then(resolve, reject);
       });
+    };
+    const recordRelease = jobStore.release;
+    jobStore.release = async (params) => {
+      await recordRelease(params);
+      await releaseGate.promise;
     };
 
     workLoop.start();
     await vi.advanceTimersByTimeAsync(0);
+    let isShutdownSettled = false;
+    const shuttingDown = workLoop.shutdown().then(() => {
+      isShutdownSettled = true;
+    });
+    await vi.advanceTimersByTimeAsync(0);
+
     expect(observedSignal).toBeInstanceOf(AbortSignal);
     expect(observedSignal?.aborted).toBe(false);
 
-    await workLoop.shutdown();
+    claimGate.resolve({
+      kind: "claimed",
+      claimedJob: { ...makeTestJob(JOB_ID_1), state: { completedSteps: 2 } },
+    });
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(prepareSpy).not.toHaveBeenCalled();
+    expect(handlerRun).not.toHaveBeenCalled();
+    expect(jobStore.releasedJobs).toEqual([
+      { jobId: JOB_ID_1, claimId: CLAIM_ID, state: { completedSteps: 2 } },
+    ]);
+    expect(isShutdownSettled).toBe(false);
+
+    releaseGate.resolve();
+    await shuttingDown;
+    expect(isShutdownSettled).toBe(true);
+    expect(claimCalls).toBe(1);
+    expect(jobStore.finishedJobs).toEqual([]);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("rejects shutdown without releasing when an in-flight claimNext fails during shutdown", async () => {
+    const claimGate = Promise.withResolvers<ClaimNextResult | undefined>();
+    const { jobStore, logger, workLoop } = createWorkLoopHarness({
+      activeLoops,
+    });
+    jobStore.claimNext = () => {
+      return claimGate.promise;
+    };
+
+    let shutdownError: unknown;
+    const rejections = await _collectUnhandledRejections(async () => {
+      workLoop.start();
+      await vi.advanceTimersByTimeAsync(0);
+      const shuttingDown = workLoop.shutdown().catch((error: unknown) => {
+        shutdownError = error;
+      });
+      claimGate.reject(makeCodedTestError("57P01"));
+      await shuttingDown;
+    });
+
+    expect(rejections).toEqual([]);
+    expect(shutdownError).toMatchObject({ code: "57P01" });
+    expect(jobStore.releasedJobs).toEqual([]);
+    expectSafeErrorLog({ logger, code: "57P01" });
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("rejects shutdown after claimTimeoutMs when a hung claimNext never settles during shutdown", async () => {
+    const hungClaim = Promise.withResolvers<ClaimNextResult | undefined>();
+    let observedSignal: AbortSignal | undefined;
+    const { jobStore, logger, workLoop } = createWorkLoopHarness({
+      activeLoops,
+    });
+    jobStore.claimNext = (params) => {
+      observedSignal = params?.signal;
+      return hungClaim.promise;
+    };
+
+    let shutdownError: unknown;
+    const rejections = await _collectUnhandledRejections(async () => {
+      workLoop.start();
+      await vi.advanceTimersByTimeAsync(0);
+      const shuttingDown = workLoop.shutdown().catch((error: unknown) => {
+        shutdownError = error;
+      });
+      await vi.advanceTimersByTimeAsync(CLAIM_NEXT_TIMEOUT_MS - 1);
+      expect(observedSignal?.aborted).toBe(false);
+      expect(shutdownError).toBeUndefined();
+      await vi.advanceTimersByTimeAsync(1);
+      await shuttingDown;
+      hungClaim.reject(makeCodedTestError("LATE_CLAIM"));
+      await vi.advanceTimersByTimeAsync(0);
+    });
+
     expect(observedSignal?.aborted).toBe(true);
-    expect(logger.entries).not.toContainEqual(
-      expect.objectContaining({ level: "error" }),
-    );
+    expect(rejections).toEqual([]);
+    expect(shutdownError).toMatchObject({ code: "timeout" });
+    expect(jobStore.releasedJobs).toEqual([]);
+    expectSafeErrorLog({ logger, code: "timeout" });
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("dispatches no claimNext after shutdown starts following job release or wake", async () => {
+    const { jobStore, workLoop } = createWorkLoopHarness({
+      activeLoops,
+      claimedJobs: [makeTestJob(JOB_ID_1), makeTestJob(JOB_ID_2)],
+      handlerRun: makeAbortableRun(),
+    });
+    let claimCalls = 0;
+    const defaultClaim = jobStore.claimNext;
+    jobStore.claimNext = (params) => {
+      claimCalls += 1;
+      return defaultClaim(params);
+    };
+
+    workLoop.start();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(claimCalls).toBe(1);
+
+    await workLoop.shutdown();
+    expect(workLoop.wake()).toBe(false);
+    await vi.advanceTimersByTimeAsync(IDLE_POLL_INTERVAL_MS * 2);
+
+    expect(claimCalls).toBe(1);
+    expect(jobStore.releasedJobs).toHaveLength(1);
+    expect(jobStore.queue).toHaveLength(1);
     expect(vi.getTimerCount()).toBe(0);
   });
 

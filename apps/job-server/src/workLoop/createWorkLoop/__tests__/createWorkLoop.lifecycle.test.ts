@@ -10,6 +10,7 @@ import {
   makeTestJob,
 } from "@job-server/workLoop/createWorkLoop/__tests__/createWorkLoop.fixtures";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { BackgroundJob } from "$/models/jobs/BackgroundJob/BackgroundJob";
 import type { ClaimNextResult } from "@job-server/jobStore/JobStore.types";
 import type { WorkLoop } from "@job-server/workLoop/createWorkLoop/createWorkLoop";
 
@@ -217,6 +218,104 @@ describe("createWorkLoop lifecycle", () => {
     expect(jobStore.releasedJobs).toEqual([
       { jobId: JOB_ID_1, claimId: CLAIM_ID, state: {} },
     ]);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("drains a 500-job stream serially in FIFO order and reports idle once", async () => {
+    const jobIds = Array.from({ length: 500 }, (_unused, index) => {
+      const suffix = String(index + 1).padStart(12, "0");
+      return `00000000-0000-4000-8000-${suffix}` as BackgroundJob.Id;
+    });
+    const startedIds: BackgroundJob.Id[] = [];
+    let activeCount = 0;
+    let maxActiveCount = 0;
+
+    const { jobStore, events, workLoop } = createWorkLoopHarness({
+      activeLoops,
+      claimedJobs: jobIds.map((jobId) => {
+        return makeTestJob(jobId);
+      }),
+      handlerRun: async (context) => {
+        activeCount += 1;
+        maxActiveCount = Math.max(maxActiveCount, activeCount);
+        startedIds.push(context.job.id);
+        await Promise.resolve();
+        activeCount -= 1;
+        return { status: "succeeded", result: {} };
+      },
+    });
+
+    workLoop.start();
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(maxActiveCount).toBe(1);
+    expect(startedIds).toEqual(jobIds);
+    expect(getFinishedJobIdsFromStore(jobStore)).toEqual(jobIds);
+    expect(
+      events.filter((event) => {
+        return event === "idle";
+      }),
+    ).toEqual(["idle"]);
+    expect(events.at(-1)).toBe("idle");
+  });
+
+  it("stops draining mid-stream on shutdown, releases the active job, leaves queued jobs untouched, and clears timers", async () => {
+    const secondJobStarted = Promise.withResolvers<void>();
+    const abortableRun = makeAbortableRun();
+    let claimCalls = 0;
+
+    const { jobStore, workLoop } = createWorkLoopHarness({
+      activeLoops,
+      claimedJobs: [
+        makeTestJob(JOB_ID_1),
+        makeTestJob(JOB_ID_2),
+        makeTestJob(JOB_ID_3),
+      ],
+      handlerRun: async (context) => {
+        if (context.job.id === JOB_ID_1) {
+          return { status: "succeeded", result: {} };
+        }
+        secondJobStarted.resolve();
+        return await abortableRun(context);
+      },
+    });
+    const defaultClaim = jobStore.claimNext;
+    jobStore.claimNext = (params) => {
+      claimCalls += 1;
+      return defaultClaim(params);
+    };
+
+    workLoop.start();
+    await secondJobStarted.promise;
+    await vi.advanceTimersByTimeAsync(0);
+    await workLoop.shutdown();
+
+    expect(claimCalls).toBe(2);
+    expect(getFinishedJobIdsFromStore(jobStore)).toEqual([JOB_ID_1]);
+    expect(jobStore.releasedJobs).toEqual([
+      { jobId: JOB_ID_2, claimId: CLAIM_ID, state: { completedSteps: 1 } },
+    ]);
+    expect(jobStore.queue).toEqual([makeTestJob(JOB_ID_3)]);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("resolves shutdown cleanly when an in-flight claimNext returns empty during shutdown", async () => {
+    const claimGate = Promise.withResolvers<ClaimNextResult | undefined>();
+    const { jobStore, events, workLoop } = createWorkLoopHarness({
+      activeLoops,
+    });
+    jobStore.claimNext = () => {
+      return claimGate.promise;
+    };
+
+    workLoop.start();
+    const shuttingDown = workLoop.shutdown();
+    claimGate.resolve(undefined);
+    await shuttingDown;
+
+    expect(jobStore.releasedJobs).toEqual([]);
+    expect(jobStore.finishedJobs).toEqual([]);
+    expect(events).not.toContain("idle");
     expect(vi.getTimerCount()).toBe(0);
   });
 });

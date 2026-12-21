@@ -1,7 +1,9 @@
 import { describeErrorForLog } from "@job-server/logging/describeErrorForLog";
+import { awaitOrAbort } from "@job-server/workLoop/abortRaceHelpers";
 import { retryJobStoreWrite } from "@job-server/workLoop/retryJobStoreWrite";
 import { runClaimedJob } from "@job-server/workLoop/runClaimedJob/runClaimedJob";
 import {
+  CLAIM_NEXT_TIMEOUT_MS,
   FINISH_RETRY_BASE_DELAY_MS,
   HANDLER_INACTIVITY_TIMEOUT_MS,
   HEARTBEAT_INTERVAL_MS,
@@ -32,8 +34,8 @@ export type WorkLoop = {
    */
   wake: () => boolean;
   /**
-   * Stops claiming, aborts any running job, waits for settlement, and rejects
-   * if settling a claimed job failed during shutdown.
+   * Stops new claims, waits for any in-flight claim or running job to settle,
+   * and rejects if an in-flight claim or shutdown settlement fails.
    */
   shutdown: () => Promise<void>;
 };
@@ -46,6 +48,7 @@ type WorkLoopOptions = {
   onBusy: () => void;
   /** Called whenever a drain ends with nothing left to claim. */
   onIdle: () => void;
+  claimTimeoutMs?: number;
   heartbeatIntervalMs?: number;
   idlePollIntervalMs?: number;
   inactivityTimeoutMs?: number;
@@ -55,6 +58,7 @@ type WorkLoopOptions = {
 
 type DrainContext = WorkLoopOptions & {
   shutdownSignal: AbortSignal;
+  claimTimeoutMs: number;
   heartbeatIntervalMs: number;
   idlePollIntervalMs: number;
   inactivityTimeoutMs: number;
@@ -108,18 +112,34 @@ function _reportBusy(
 }
 
 async function _claimNextOrNothing(
-  context: Readonly<DrainContext>,
+  options: LoopRuntime,
 ): Promise<ClaimNextResult | undefined> {
+  const { context, state } = options;
+  // Do not pass shutdownSignal: an in-flight claim must finish under its own
+  // deadline so a committed claim can be released with its returned claimId.
+  const claimController = new AbortController();
+  const claimTimer = setTimeout(() => {
+    claimController.abort(
+      Object.assign(new Error("Claiming a job timed out."), {
+        code: "timeout",
+      }),
+    );
+  }, context.claimTimeoutMs);
   try {
-    return await context.jobStore.claimNext({ signal: context.shutdownSignal });
-  } catch (error) {
-    if (!context.shutdownSignal.aborted) {
-      context.logger.error(
-        describeErrorForLog(error),
-        "Claiming a job failed.",
-      );
+    const claimRace = await awaitOrAbort({
+      promise: context.jobStore.claimNext({ signal: claimController.signal }),
+      signal: claimController.signal,
+    });
+    if (claimRace.aborted) {
+      throw claimController.signal.reason;
     }
+    return claimRace.value;
+  } catch (error) {
+    context.logger.error(describeErrorForLog(error), "Claiming a job failed.");
+    _recordShutdownError({ context, state, error });
     return undefined;
+  } finally {
+    clearTimeout(claimTimer);
   }
 }
 
@@ -198,22 +218,20 @@ async function _runSingleClaimedJob(
 
 /** Claims and runs jobs until a claim finds nothing or shutdown starts. */
 async function _drainQueue(options: LoopRuntime): Promise<void> {
-  if (options.context.shutdownSignal.aborted) {
-    return;
+  while (!options.context.shutdownSignal.aborted) {
+    const claimResult = await _claimNextOrNothing(options);
+    if (!claimResult) {
+      return;
+    }
+    if (claimResult.kind === "unparseable") {
+      await _finishUnparseableClaim({ ...options, claimResult });
+    } else {
+      await _runSingleClaimedJob({
+        ...options,
+        claimedJob: claimResult.claimedJob,
+      });
+    }
   }
-  const claimResult = await _claimNextOrNothing(options.context);
-  if (!claimResult) {
-    return;
-  }
-  if (claimResult.kind === "unparseable") {
-    await _finishUnparseableClaim({ ...options, claimResult });
-  } else {
-    await _runSingleClaimedJob({
-      ...options,
-      claimedJob: claimResult.claimedJob,
-    });
-  }
-  await _drainQueue(options);
 }
 
 function _clearPollTimer(state: WorkLoopState): void {
@@ -289,6 +307,29 @@ function _startDrain(options: LoopRuntime): void {
     });
 }
 
+function _buildDrainContext(
+  options: Readonly<{
+    loopOptions: Readonly<WorkLoopOptions>;
+    shutdownSignal: AbortSignal;
+  }>,
+): DrainContext {
+  const { loopOptions, shutdownSignal } = options;
+  return {
+    ...loopOptions,
+    shutdownSignal,
+    claimTimeoutMs: loopOptions.claimTimeoutMs ?? CLAIM_NEXT_TIMEOUT_MS,
+    heartbeatIntervalMs:
+      loopOptions.heartbeatIntervalMs ?? HEARTBEAT_INTERVAL_MS,
+    idlePollIntervalMs: loopOptions.idlePollIntervalMs ?? IDLE_POLL_INTERVAL_MS,
+    inactivityTimeoutMs:
+      loopOptions.inactivityTimeoutMs ?? HANDLER_INACTIVITY_TIMEOUT_MS,
+    unresponsiveGraceMs:
+      loopOptions.unresponsiveGraceMs ?? UNRESPONSIVE_HANDLER_GRACE_MS,
+    finishRetryDelayMs:
+      loopOptions.finishRetryDelayMs ?? FINISH_RETRY_BASE_DELAY_MS,
+  };
+}
+
 /**
  * Creates a work loop that runs background jobs one at a time, wakes on
  * demand, polls while idle, and releases any running job on shutdown. Every
@@ -299,18 +340,10 @@ function _startDrain(options: LoopRuntime): void {
  */
 export function createWorkLoop(options: Readonly<WorkLoopOptions>): WorkLoop {
   const shutdownController = new AbortController();
-  const context: DrainContext = {
-    ...options,
+  const context = _buildDrainContext({
+    loopOptions: options,
     shutdownSignal: shutdownController.signal,
-    heartbeatIntervalMs: options.heartbeatIntervalMs ?? HEARTBEAT_INTERVAL_MS,
-    idlePollIntervalMs: options.idlePollIntervalMs ?? IDLE_POLL_INTERVAL_MS,
-    inactivityTimeoutMs:
-      options.inactivityTimeoutMs ?? HANDLER_INACTIVITY_TIMEOUT_MS,
-    unresponsiveGraceMs:
-      options.unresponsiveGraceMs ?? UNRESPONSIVE_HANDLER_GRACE_MS,
-    finishRetryDelayMs:
-      options.finishRetryDelayMs ?? FINISH_RETRY_BASE_DELAY_MS,
-  };
+  });
   const state: WorkLoopState = {
     activeDrain: undefined,
     isDraining: false,

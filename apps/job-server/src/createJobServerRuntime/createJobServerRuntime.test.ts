@@ -5,6 +5,7 @@ import { createFakeJobStore } from "@job-server/testing/createFakeJobStore";
 import { createNoopJobHandler } from "@job-server/testing/createNoopJobHandler";
 import { createTestClaimedJob } from "@job-server/testing/createTestClaimedJob";
 import {
+  CLAIM_NEXT_TIMEOUT_MS,
   FINISH_RETRY_BASE_DELAY_MS,
   IDLE_POLL_INTERVAL_MS,
 } from "@job-server/workLoop/workLoop.constants";
@@ -312,5 +313,59 @@ describe("createJobServerRuntime", () => {
     const resolvedExitCode = await shuttingDown;
     expect(resolvedExitCode).toBe(1);
     expect(exitCodes).toEqual([1]);
+  });
+
+  it("exits with code 1 and zero unhandled rejections when an in-flight claimNext fails during shutdown", async () => {
+    const claimGate = Promise.withResolvers<ClaimNextResult | undefined>();
+    const { jobStore, exitCodes, runtime } = _createHarness({ activeRuntimes });
+    jobStore.claimNext = () => {
+      return claimGate.promise;
+    };
+
+    let shutdownExitCode: number | undefined;
+    const rejections = await _collectUnhandledRejections(async () => {
+      await runtime.app.ready();
+      runtime.start();
+      await vi.advanceTimersByTimeAsync(0);
+      const shuttingDown = runtime.shutdown("SIGTERM");
+      claimGate.reject(
+        Object.assign(new Error("Claim failed for 350 Fifth Avenue"), {
+          code: "57P01",
+        }),
+      );
+      shutdownExitCode = await shuttingDown;
+    });
+
+    expect(rejections).toEqual([]);
+    expect(shutdownExitCode).toBe(1);
+    expect(exitCodes).toEqual([1]);
+    expect(jobStore.releasedJobs).toEqual([]);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("exits with code 1 and zero unhandled rejections when an in-flight claimNext times out during shutdown", async () => {
+    const hungClaim = Promise.withResolvers<ClaimNextResult | undefined>();
+    const { jobStore, exitCodes, runtime } = _createHarness({ activeRuntimes });
+    jobStore.claimNext = () => {
+      return hungClaim.promise;
+    };
+
+    let shutdownExitCode: number | undefined;
+    const rejections = await _collectUnhandledRejections(async () => {
+      await runtime.app.ready();
+      runtime.start();
+      await vi.advanceTimersByTimeAsync(0);
+      const shuttingDown = runtime.shutdown("SIGTERM");
+      await vi.advanceTimersByTimeAsync(CLAIM_NEXT_TIMEOUT_MS);
+      shutdownExitCode = await shuttingDown;
+      hungClaim.reject(new Error("Late claim failure for 350 Fifth Avenue"));
+      await vi.advanceTimersByTimeAsync(0);
+    });
+
+    expect(rejections).toEqual([]);
+    expect(shutdownExitCode).toBe(1);
+    expect(exitCodes).toEqual([1]);
+    expect(jobStore.releasedJobs).toEqual([]);
+    expect(vi.getTimerCount()).toBe(0);
   });
 });

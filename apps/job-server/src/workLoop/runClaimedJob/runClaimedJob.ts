@@ -285,9 +285,9 @@ async function _finishAsFailed(
 function _buildTrackerForRun(
   options: Readonly<{
     runOptions: Readonly<RunClaimedJobOptions>;
+    initialState: unknown;
     runAbortController: AbortController;
     runSignal: AbortSignal;
-    unresponsiveGraceMs: number;
   }>,
 ): RunningJobTracker {
   const { runOptions, runAbortController, runSignal } = options;
@@ -296,7 +296,7 @@ function _buildTrackerForRun(
     jobStore: runOptions.jobStore,
     jobId: claimedJob.job.id,
     claimId: claimedJob.claimId,
-    initialState: claimedJob.state,
+    initialState: options.initialState,
     initialProgress: {
       current: claimedJob.job.progressCurrent,
       total: claimedJob.job.progressTotal,
@@ -304,7 +304,8 @@ function _buildTrackerForRun(
     heartbeatIntervalMs: runOptions.heartbeatIntervalMs,
     inactivityTimeoutMs:
       runOptions.inactivityTimeoutMs ?? HANDLER_INACTIVITY_TIMEOUT_MS,
-    unresponsiveGraceMs: options.unresponsiveGraceMs,
+    unresponsiveGraceMs:
+      runOptions.unresponsiveGraceMs ?? UNRESPONSIVE_HANDLER_GRACE_MS,
     logger: runOptions.logger,
     runSignal,
     onAbort: (reason) => {
@@ -320,6 +321,7 @@ async function _executePreparedRun(
     runOptions: Readonly<RunClaimedJobOptions>;
     settlement: Readonly<SettlementContext>;
     preparedRun: PreparedJobRun;
+    initialState: unknown;
   }>,
 ): Promise<void> {
   const { runOptions, settlement } = options;
@@ -332,9 +334,9 @@ async function _executePreparedRun(
   ]);
   const tracker = _buildTrackerForRun({
     runOptions,
+    initialState: options.initialState,
     runAbortController,
     runSignal,
-    unresponsiveGraceMs,
   });
   let runResult: RunResult;
   try {
@@ -365,29 +367,33 @@ async function _executePreparedRun(
 export async function runClaimedJob(
   options: Readonly<RunClaimedJobOptions>,
 ): Promise<void> {
+  const { claimedJob } = options;
   const settlement: SettlementContext = {
-    claimedJob: options.claimedJob,
+    claimedJob,
     jobStore: options.jobStore,
     logger: options.logger,
     finishRetryDelayMs:
       options.finishRetryDelayMs ?? FINISH_RETRY_BASE_DELAY_MS,
   };
   if (options.shutdownSignal.aborted) {
-    await _releaseForShutdown({
-      ...settlement,
-      state: options.claimedJob.state,
-    });
+    await _releaseForShutdown({ ...settlement, state: claimedJob.state });
     return;
   }
-  const handler = options.handlerRegistry.get(options.claimedJob.job.jobType);
+  const handler = options.handlerRegistry.get(claimedJob.job.jobType);
   if (!handler) {
     await _finishAsFailed({ ...settlement, errorCode: "unsupported_job_type" });
     return;
   }
-  const preparedRun = _prepareRun({ handler, claimedJob: options.claimedJob });
+  const initialState = structuredClone(claimedJob.state);
+  const preparedRun = _prepareRun({ handler, claimedJob });
   if (!preparedRun) {
     await _finishAsFailed({ ...settlement, errorCode: "invalid_payload" });
     return;
   }
-  await _executePreparedRun({ runOptions: options, settlement, preparedRun });
+  await _executePreparedRun({
+    runOptions: options,
+    settlement,
+    preparedRun,
+    initialState,
+  });
 }

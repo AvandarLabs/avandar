@@ -1,3 +1,5 @@
+import { registerJobHandler } from "@job-server/jobHandlers/registerJobHandler/registerJobHandler";
+import { createNoopJobHandler } from "@job-server/testing/createNoopJobHandler";
 import {
   CLAIM_ID,
   createWorkLoopHarness,
@@ -12,8 +14,12 @@ import {
   UNPARSEABLE_CLAIM_ID,
   wrapThrowOnce,
 } from "@job-server/workLoop/createWorkLoop/__tests__/createWorkLoop.fixtures";
+import { FINISH_RETRY_BASE_DELAY_MS } from "@job-server/workLoop/workLoop.constants";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { UnparseableClaimErrorCode } from "@job-server/jobStore/JobStore.types";
+import type {
+  ClaimNextResult,
+  UnparseableClaimErrorCode,
+} from "@job-server/jobStore/JobStore.types";
 import type { WorkLoop } from "@job-server/workLoop/createWorkLoop/createWorkLoop";
 
 describe("createWorkLoop recovery", () => {
@@ -26,7 +32,7 @@ describe("createWorkLoop recovery", () => {
   afterEach(async () => {
     await Promise.all(
       activeLoops.splice(0).map((loop) => {
-        return loop.shutdown();
+        return loop.shutdown().catch(() => {});
       }),
     );
     vi.useRealTimers();
@@ -189,5 +195,84 @@ describe("createWorkLoop recovery", () => {
     expectSafeErrorLog({ logger, code: "57P01", jobId: JOB_ID_1 });
     expect(getFinishedJobIdsFromStore(jobStore)).toEqual([JOB_ID_2]);
     expect(JSON.stringify(logger.entries)).not.toContain(UNPARSEABLE_CLAIM_ID);
+  });
+
+  it("goes idle, logs timeout safely, and resumes polling when claimNext times out", async () => {
+    const hungClaim = Promise.withResolvers<ClaimNextResult | undefined>();
+    const { jobStore, logger, events, workLoop } = createWorkLoopHarness({
+      activeLoops,
+      claimTimeoutMs: 500,
+    });
+    const defaultClaim = jobStore.claimNext;
+    let hungFirstClaim = false;
+    jobStore.claimNext = (params) => {
+      if (!hungFirstClaim) {
+        hungFirstClaim = true;
+        return hungClaim.promise;
+      }
+      return defaultClaim(params);
+    };
+
+    workLoop.start();
+    await vi.advanceTimersByTimeAsync(500);
+    expect(events).toEqual(["idle"]);
+    expectSafeErrorLog({ logger, code: "timeout" });
+
+    jobStore.queue.push(makeTestJob(JOB_ID_1));
+    await vi.advanceTimersByTimeAsync(IDLE_POLL_INTERVAL_MS);
+    expect(getFinishedJobIdsFromStore(jobStore)).toEqual([JOB_ID_1]);
+  });
+
+  it("finishes an unparseable claim during shutdown without invoking handlers and rejects shutdown on finish failure", async () => {
+    const claimGate = Promise.withResolvers<ClaimNextResult | undefined>();
+    const handlerRun = vi.fn(async () => {
+      return { status: "succeeded" as const, result: {} };
+    });
+    const registered = registerJobHandler(createNoopJobHandler(handlerRun));
+    const prepareSpy = vi.spyOn(registered, "prepare");
+    const { jobStore, workLoop } = createWorkLoopHarness({
+      activeLoops,
+      handler: registered,
+    });
+    jobStore.claimNext = () => {
+      return claimGate.promise;
+    };
+
+    workLoop.start();
+    const shuttingDown = workLoop.shutdown();
+    claimGate.resolve(makeUnparseableClaim("invalid_payload"));
+    await shuttingDown;
+    expect(prepareSpy).not.toHaveBeenCalled();
+    expect(handlerRun).not.toHaveBeenCalled();
+    expect(jobStore.finishedJobs).toEqual([
+      {
+        jobId: JOB_ID_1,
+        claimId: UNPARSEABLE_CLAIM_ID,
+        outcome: { status: "failed", errorCode: "invalid_payload" },
+      },
+    ]);
+
+    const failingGate = Promise.withResolvers<ClaimNextResult | undefined>();
+    const failingHarness = createWorkLoopHarness({ activeLoops });
+    failingHarness.jobStore.claimNext = () => {
+      return failingGate.promise;
+    };
+    failingHarness.jobStore.finish = async () => {
+      throw makeCodedTestError("57P01");
+    };
+    failingHarness.workLoop.start();
+    let shutdownError: unknown;
+    const failingShutdown = failingHarness.workLoop
+      .shutdown()
+      .catch((error: unknown) => {
+        shutdownError = error;
+      });
+    failingGate.resolve(makeUnparseableClaim("unsupported_job_type"));
+    await vi.advanceTimersByTimeAsync(FINISH_RETRY_BASE_DELAY_MS * 3);
+    await failingShutdown;
+    expect(shutdownError).toMatchObject({ code: "57P01" });
+    expect(JSON.stringify(failingHarness.logger.entries)).not.toContain(
+      UNPARSEABLE_CLAIM_ID,
+    );
   });
 });

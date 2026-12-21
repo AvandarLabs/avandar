@@ -42,6 +42,7 @@ type JobServerRuntimeOptions = {
   createHandlerRegistry: (logger: JobServerLogger) => JobHandlerRegistry;
   onExit: (exitCode: number) => void;
   forcedExitMs?: number;
+  claimTimeoutMs?: number;
   heartbeatIntervalMs?: number;
   idlePollIntervalMs?: number;
   inactivityTimeoutMs?: number;
@@ -161,6 +162,7 @@ function _createRuntimeWorkLoop(
     logger: options.logger,
     onBusy: options.idleExitTimer.markBusy,
     onIdle: options.idleExitTimer.markIdle,
+    claimTimeoutMs: runtimeOptions.claimTimeoutMs,
     heartbeatIntervalMs: runtimeOptions.heartbeatIntervalMs,
     idlePollIntervalMs: runtimeOptions.idlePollIntervalMs,
     inactivityTimeoutMs: runtimeOptions.inactivityTimeoutMs,
