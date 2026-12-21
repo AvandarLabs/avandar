@@ -253,4 +253,31 @@ describe("DashboardEditorStateManager", () => {
 
     expect(result.current.state.editorData?.root.props?.title).toBe("After");
   });
+
+  it("keeps later edits dirty when an earlier markSaved completes", () => {
+    const { result } = renderManagerHooks();
+    const initial = createPartialDoubleForTest<AvaPageData>({
+      root: { props: { title: "First" } },
+      content: [],
+    });
+    const newer = createPartialDoubleForTest<AvaPageData>({
+      root: { props: { title: "Second" } },
+      content: [],
+    });
+
+    act(() => {
+      result.current.dispatch.setActiveDashboard({
+        dashboardId: "dashboard-id",
+        editorData: initial,
+      });
+      result.current.dispatch.updateEditorData(newer);
+      result.current.dispatch.markSaved({
+        dashboardId: "dashboard-id",
+        epoch: 1,
+        savedData: initial,
+      });
+    });
+
+    expect(result.current.state.hasUnsavedChanges).toBe(true);
+  });
 });

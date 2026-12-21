@@ -314,8 +314,33 @@ export const DashboardEditorStateManager = createAppStateManager({
       };
     },
 
-    /** Mark the current editor data as persisted. */
-    markSaved: (state: DashboardEditorAppState): DashboardEditorAppState => {
+    /**
+     * Mark the current editor data as persisted when the completed save
+     * still matches the active dashboard, route epoch, and current draft.
+     */
+    markSaved: (
+      state: DashboardEditorAppState,
+      payload?: {
+        dashboardId: string;
+        epoch: number;
+        savedData: AvaPageData;
+      },
+    ): DashboardEditorAppState => {
+      if (payload) {
+        const currentEpoch = state.routeEpoch ?? 0;
+        const wrongDashboard = state.activeDashboardId !== payload.dashboardId;
+        const wrongEpoch =
+          currentEpoch > 0 &&
+          payload.epoch > 0 &&
+          currentEpoch !== payload.epoch;
+        const draftMovedOn = !areJsonValuesEqual({
+          left: state.editorData,
+          right: payload.savedData,
+        });
+        if (wrongDashboard || wrongEpoch || draftMovedOn) {
+          return state;
+        }
+      }
       return {
         ...state,
         hasUnsavedChanges: false,

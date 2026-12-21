@@ -1,7 +1,9 @@
+import { act } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, screen, waitFor } from "@/test-utils";
 import { DashboardEditorTestFixtures } from "./DashboardEditorTestFixtures";
 import { EditorRevisionProbe } from "./EditorRevisionProbe";
+import { resetCurrentPuckMockData } from "./PuckMock.helpers";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
 import type { ReactElement } from "react";
 
@@ -73,8 +75,13 @@ vi.mock(
       useDashboardPuckConfig: (): Record<string, unknown> => {
         return {};
       },
-      getDashboardTitleFromPuckData: (): string => {
-        return "Test Dashboard";
+      getDashboardTitleFromPuckData: (data: {
+        root?: { props?: { title?: string } };
+      }): string | undefined => {
+        const title = data?.root?.props?.title;
+        return typeof title === "string" && title.trim() !== ""
+          ? title
+          : undefined;
       },
     };
   },
@@ -110,35 +117,57 @@ vi.mock(
   },
 );
 
-const { saveDashboard } = vi.hoisted<{
+const { saveDashboard, deferredSave } = vi.hoisted<{
   saveDashboard: ReturnType<typeof vi.fn>;
+  deferredSave: { resolve?: () => void; pending: boolean };
 }>(() => {
-  return { saveDashboard: vi.fn() };
+  return {
+    saveDashboard: vi.fn(),
+    deferredSave: { resolve: undefined, pending: false },
+  };
 });
 beforeEach(() => {
-  return saveDashboard.mockClear();
+  saveDashboard.mockClear();
+  deferredSave.resolve = undefined;
+  deferredSave.pending = false;
+  resetCurrentPuckMockData();
 });
 
 vi.mock("@/clients/dashboards/DashboardClient/DashboardClient", () => {
+  const makeSaveFn = (onSuccess?: () => void) => {
+    const saveAsync = (...args: unknown[]): Promise<void> => {
+      saveDashboard(...args);
+      if (deferredSave.pending) {
+        return new Promise<void>((resolve) => {
+          deferredSave.resolve = () => {
+            onSuccess?.();
+            resolve();
+          };
+        });
+      }
+      onSuccess?.();
+      return Promise.resolve();
+    };
+    return Object.assign(
+      (...args: unknown[]) => {
+        void saveAsync(...args);
+      },
+      { async: saveAsync },
+    );
+  };
   return {
     DashboardClient: {
-      useUpdate: (config: {
-        onSuccess?: () => void;
-      }): [(...args: unknown[]) => void, boolean] => {
-        const saveFn = (...args: unknown[]) => {
-          saveDashboard(...args);
-          config.onSuccess?.();
-        };
-        return [saveFn, false];
+      useUpdate: (config: { onSuccess?: () => void }) => {
+        return [makeSaveFn(config.onSuccess), false];
       },
-      useFullDelete: (): [ReturnType<typeof vi.fn>, boolean] => {
+      useFullDelete: () => {
         return [vi.fn(), false];
       },
       QueryKeys: {
-        getAll: (): string[] => {
+        getAll: () => {
           return ["dashboards"];
         },
-        getById: (): string[] => {
+        getById: () => {
           return ["dashboards", "id"];
         },
       },
@@ -238,6 +267,64 @@ describe("DashboardEditorView", () => {
         screen.getByTestId("dashboard-share-button"),
       ).toHaveAttribute("data-has-unsaved-changes", "false");
     });
+  });
+
+  it("follows a live rename in document.title, saves name with config, and restores title on unmount", async () => {
+    const previousTitle = "Avandar";
+    document.title = previousTitle;
+    const view = renderWithProviders(
+      <DashboardEditorView
+        dashboard={_makeDashboard()}
+        workspaceSlug="test-workspace"
+      />,
+    );
+
+    expect(document.title).toBe("Test Dashboard");
+
+    fireEvent.click(screen.getByTestId("puck-rename-title"));
+    expect(document.title).toBe("Solicitudes Fundacion Oli");
+
+    fireEvent.click(screen.getByRole("button", { name: /save/i }));
+    await waitFor(() => {
+      expect(saveDashboard).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ name: "Solicitudes Fundacion Oli" }),
+        }),
+      );
+    });
+
+    view.unmount();
+    expect(document.title).toBe(previousTitle);
+  });
+
+  it("keeps later edits dirty when an earlier Save finishes after a newer rename", async () => {
+    deferredSave.pending = true;
+    renderWithProviders(
+      <DashboardEditorView
+        dashboard={_makeDashboard()}
+        workspaceSlug="test-workspace"
+      />,
+    );
+
+    fireEvent.click(screen.getByTestId("puck-add-component"));
+    fireEvent.click(screen.getByRole("button", { name: /save/i }));
+
+    await waitFor(() => {
+      expect(saveDashboard).toHaveBeenCalledTimes(1);
+    });
+
+    // User renames while the first Save is still in flight
+    fireEvent.click(screen.getByTestId("puck-rename-title"));
+
+    // First Save now completes
+    await act(async () => {
+      deferredSave.resolve?.();
+      await Promise.resolve();
+    });
+    expect(screen.getByTestId("dashboard-share-button")).toHaveAttribute(
+      "data-has-unsaved-changes",
+      "true",
+    );
   });
 });
 

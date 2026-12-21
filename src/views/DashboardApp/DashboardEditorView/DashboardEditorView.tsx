@@ -9,7 +9,9 @@ import { DashboardColumnBindingPreparation } from "@/views/DashboardApp/AvaPage/
 import { getAvaPageMetadataFromDashboard } from "@/views/DashboardApp/AvaPage/utils/getAvaPageMetadataFromDashboard/getAvaPageMetadataFromDashboard";
 import { upgradeAvaPageData } from "@/views/DashboardApp/AvaPage/utils/upgradeAvaPageData";
 import { DashboardEditorStateManager } from "@/views/DashboardApp/DashboardEditorStateManager/DashboardEditorStateManager";
+import { useDashboardEditBridge } from "@/views/DashboardApp/DashboardEditorStateManager/DashboardEditBridgeContext";
 import { DashboardEditorContent } from "@/views/DashboardApp/DashboardEditorView/DashboardEditorContent";
+import { useDashboardDocumentTitle } from "@/views/DashboardApp/useDashboardDocumentTitle";
 import {
   getDashboardTitleFromPuckData,
   useDashboardPuckConfig,
@@ -73,75 +75,93 @@ function useRegisterActiveDashboard(
   );
 }
 
-/**
- * The dashboard update, which marks the editor saved and refreshes its
- * queries.
- */
-function useDashboardSaveMutation({
-  dashboard,
-  savedMessage,
-  dispatch,
-}: {
-  dashboard: Dashboard.T;
-  savedMessage: string;
-  dispatch: ReturnType<typeof DashboardEditorStateManager.useDispatch>;
-}): ReturnType<typeof DashboardClient.useUpdate> {
+/** The dashboard update mutation with cache invalidation. */
+function useDashboardSaveMutation(
+  dashboard: Readonly<Dashboard.T>,
+): ReturnType<typeof DashboardClient.useUpdate> {
   return DashboardClient.useUpdate({
     queriesToInvalidate: [
       DashboardClient.QueryKeys.getAll(),
       DashboardClient.QueryKeys.getById({ id: dashboard.id }),
     ],
-    onSuccess: () => {
-      notifySuccess(savedMessage);
-      dispatch.markSaved();
+  });
+}
+
+type PrepareAndPersistDashboardOptions = {
+  savedData: AvaPageData;
+  dashboardId: Dashboard.Id;
+  dashboardTitle: string;
+  workspaceId: Dashboard.T["workspaceId"];
+  queryClient: ReturnType<typeof useQueryClient>;
+  saveAsync: ReturnType<typeof DashboardClient.useUpdate>[0]["async"];
+};
+
+async function _prepareAndPersistDashboard(
+  options: PrepareAndPersistDashboardOptions,
+): Promise<void> {
+  const preparedData = await DashboardColumnBindingPreparation.prepareDocument({
+    data: options.savedData,
+    auth: { auth: "workspace", workspaceId: options.workspaceId },
+    queryClient: options.queryClient,
+  });
+  await options.saveAsync({
+    id: options.dashboardId,
+    data: {
+      name:
+        getDashboardTitleFromPuckData(options.savedData) ??
+        options.dashboardTitle,
+      config: preparedData as Dashboard.T["config"],
     },
   });
 }
 
+type SaveDashboardOptions = Readonly<{
+  dashboard: Dashboard.T;
+  dashboardTitle: string;
+  savedMessage: string;
+  dispatch: ReturnType<typeof DashboardEditorStateManager.useDispatch>;
+}>;
+
 function useSaveDashboard(
-  options: Readonly<{
-    dashboard: Dashboard.T;
-    dashboardTitle: string;
-    savedMessage: string;
-    dispatch: ReturnType<typeof DashboardEditorStateManager.useDispatch>;
-  }>,
+  options: SaveDashboardOptions,
 ): (savedData: AvaPageData) => void {
   const queryClient = useQueryClient();
   const { t } = useLingui();
-  const workspaceId = options.dashboard.workspaceId;
-  const [saveDashboard] = useDashboardSaveMutation({
-    dashboard: options.dashboard,
-    savedMessage: options.savedMessage,
-    dispatch: options.dispatch,
-  });
-  // Depends on the primitives, not on `options`: the caller builds that object
-  // inline, so a new identity arrives on every render and the callback would
-  // memoize nothing.
-  const dashboardId = options.dashboard.id;
-  const { dashboardTitle } = options;
+  const bridge = useDashboardEditBridge();
+  const [saveDashboard] = useDashboardSaveMutation(options.dashboard);
+  const { id: dashboardId, workspaceId } = options.dashboard;
+  const { dashboardTitle, savedMessage, dispatch } = options;
   return useCallback(
     (savedData: AvaPageData): void => {
-      void DashboardColumnBindingPreparation.prepareDocument({
-        data: savedData,
-        auth: { auth: "workspace", workspaceId },
-        queryClient: queryClient,
+      const epoch = bridge.getRoute().epoch;
+      void _prepareAndPersistDashboard({
+        savedData,
+        dashboardId,
+        dashboardTitle,
+        workspaceId,
+        queryClient,
+        saveAsync: saveDashboard.async,
       })
-        .then((preparedData) => {
-          return saveDashboard({
-            id: dashboardId,
-            data: {
-              name: getDashboardTitleFromPuckData(savedData) ?? dashboardTitle,
-              config: preparedData as Dashboard.T["config"],
-            },
-          });
+        .then(() => {
+          notifySuccess(savedMessage);
+          dispatch.markSaved({ dashboardId, epoch, savedData });
         })
         .catch((error: unknown) => {
-          return notifyError(
-            t`Failed to save dashboard: ${error instanceof Error ? error.message : String(error)}`,
-          );
+          const msg = error instanceof Error ? error.message : String(error);
+          notifyError(t`Failed to save dashboard: ${msg}`);
         });
     },
-    [dashboardId, dashboardTitle, saveDashboard, workspaceId, queryClient, t],
+    [
+      bridge,
+      dashboardId,
+      dashboardTitle,
+      dispatch,
+      queryClient,
+      saveDashboard,
+      savedMessage,
+      t,
+      workspaceId,
+    ],
   );
 }
 
@@ -190,10 +210,7 @@ function useDashboardEditorViewState(
   const { editorData, editorRevision, hasUnsavedChanges } =
     DashboardEditorStateManager.useState();
   const dashboardTitle = dashboard.name ?? t`Untitled dashboard`;
-  const initialEditorData = useInitialEditorData({
-    dashboard,
-    dashboardTitle,
-  });
+  const initialEditorData = useInitialEditorData({ dashboard, dashboardTitle });
   useRegisterActiveDashboard({
     dashboardId: dashboard.id,
     initialEditorData,
@@ -232,6 +249,13 @@ export function DashboardEditorView({
   workspaceSlug,
 }: Readonly<Props>): ReactElement {
   const state = useDashboardEditorViewState(dashboard);
+  const { activeDashboardId } = DashboardEditorStateManager.useState();
+  useDashboardDocumentTitle(
+    activeDashboardId === dashboard.id && state.editorData
+      ? (getDashboardTitleFromPuckData(state.editorData) ??
+          state.dashboardTitle)
+      : state.dashboardTitle,
+  );
   return (
     <DashboardEditorContent
       dashboard={dashboard}

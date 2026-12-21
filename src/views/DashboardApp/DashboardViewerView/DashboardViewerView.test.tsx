@@ -289,4 +289,41 @@ describe("DashboardViewerView", () => {
       },
     });
   });
+
+  it("sets document.title to the viewed version and restores the previous title on unmount", () => {
+    const previousTitle = "Avandar Workspace";
+    document.title = previousTitle;
+    const dashboard = {
+      ..._createDashboard({ visibility: "public" }),
+      name: "Published name",
+    };
+
+    const view = render(
+      <TestProviders>
+        <DashboardViewerView
+          dashboard={dashboard}
+          workspaceSlug="acme"
+          mode="published"
+        />
+      </TestProviders>,
+    );
+
+    expect(document.title).toBe("Published name");
+
+    view.unmount();
+    expect(document.title).toBe(previousTitle);
+  });
+
+  it("does not overwrite document.title when published access is denied", () => {
+    document.title = "Avandar Workspace";
+    _renderViewer({
+      dashboard: {
+        ..._createDashboard({ visibility: "draft" }),
+        name: "Secret draft",
+      },
+      mode: "published",
+    });
+
+    expect(document.title).toBe("Avandar Workspace");
+  });
 });

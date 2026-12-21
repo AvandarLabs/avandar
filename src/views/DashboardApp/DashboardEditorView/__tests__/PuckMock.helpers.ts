@@ -11,6 +11,26 @@ export type TestHeadingBlock = {
   };
 };
 
+type PuckMockStoreData = {
+  content: unknown[];
+  root: { props: Record<string, unknown> };
+};
+
+let currentPuckMockData: PuckMockStoreData = {
+  content: [],
+  root: { props: {} },
+};
+
+/** Sets the current Puck mock store data read by `usePuck` selectors. */
+export function setCurrentPuckMockData(data: PuckMockStoreData): void {
+  currentPuckMockData = data;
+}
+
+/** Resets the Puck mock store data between unit tests. */
+export function resetCurrentPuckMockData(): void {
+  currentPuckMockData = { content: [], root: { props: {} } };
+}
+
 /** Builds a test HeadingBlock payload inserted when adding a component. */
 export function createTestHeadingBlock(): TestHeadingBlock {
   return {
@@ -28,8 +48,8 @@ export function createTestHeadingBlock(): TestHeadingBlock {
 export function createUsePuckMock<T = unknown>(): (
   selector?: (state: unknown) => T,
 ) => T {
-  const state = { appState: { data: { content: [], root: { props: {} } } } };
   return (selector?: (stateArg: unknown) => T): T => {
+    const state = { appState: { data: currentPuckMockData } };
     return (selector ? selector(state) : state) as T;
   };
 }
