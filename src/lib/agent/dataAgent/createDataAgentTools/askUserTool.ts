@@ -47,6 +47,8 @@ function _recordAndBuildAnswerResult(
 ): AgentToolResult<undefined> {
   const { state, question, answer } = options;
   if (answer.kind === "deferred") {
+    state.isWaitingForUser = true;
+    state.hasTerminatedTurn = true;
     state.questions.push({
       kind: "choice",
       question,
@@ -87,6 +89,15 @@ async function _executeAskUser({
   options: AskUserToolOptions;
   params: AskUserParams;
 }>): Promise<AgentToolResult<undefined>> {
+  if (options.state.hasTerminatedTurn) {
+    return {
+      content: [
+        { type: "text", text: "This turn has already completed an action." },
+      ],
+      details: undefined,
+      terminate: true,
+    };
+  }
   const askedCount = options.state.questions.filter((question) => {
     return question.kind === "choice";
   }).length;

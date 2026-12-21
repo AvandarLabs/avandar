@@ -92,6 +92,9 @@ function _toToolResult(
   const isLastRun = state.queryRuns >= MAX_QUERY_RUNS_PER_ANSWER;
   const details = { sql, outcome: outcome.kind };
   if (outcome.kind === "rows" && options.previewRowCount) {
+    if (isLastRun) {
+      state.hasTerminatedTurn = true;
+    }
     return {
       content: [{ type: "text", text: _describeRowsForCheck(outcome) }],
       details,
@@ -99,6 +102,7 @@ function _toToolResult(
     };
   }
   if (outcome.kind === "rows") {
+    state.hasTerminatedTurn = true;
     const shape = describeQueryShape(outcome.columns, outcome.rowCount);
     return {
       content: [{ type: "text", text: `Shown to the user: ${shape}.` }],
@@ -107,6 +111,9 @@ function _toToolResult(
     };
   }
   state.needsEscalation = true;
+  if (isLastRun) {
+    state.hasTerminatedTurn = true;
+  }
   return {
     content: [{ type: "text", text: _describeProblem(outcome) }],
     details,
@@ -142,6 +149,18 @@ function _schemaAnswerResult(
   };
 }
 
+function _alreadyTerminatedResult(
+  sql: string,
+): AgentToolResult<{ sql: string; outcome: string }> {
+  return {
+    content: [
+      { type: "text", text: "This turn has already completed an action." },
+    ],
+    details: { sql, outcome: "already_terminated" },
+    terminate: true,
+  };
+}
+
 /**
  * Runs SQL written over the dataset aliases for the user: asks consent for
  * the filter values when they call for it, shows the result, records it,
@@ -153,6 +172,9 @@ export async function runQueryForUser(
   context: QueryToolContext,
   request: Readonly<{ aliasSql: string; summary: string; chart?: string }>,
 ): Promise<AgentToolResult<{ sql: string; outcome: string }>> {
+  if (context.state.hasTerminatedTurn) {
+    return _alreadyTerminatedResult(request.aliasSql);
+  }
   if (isSchemaAnswerTurn(context.state.userTexts)) {
     return _schemaAnswerResult(request.aliasSql);
   }

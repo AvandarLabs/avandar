@@ -189,12 +189,24 @@ function _replyTextOf(options: {
   return _dashboardActionReplyText(reply) ?? reply.text;
 }
 
+function _createAbortError(): Error {
+  const error = new Error("Aborted");
+  error.name = "AbortError";
+  return error;
+}
+
+function _throwIfAborted(turn: Readonly<DataAgentTurnOptions>): void {
+  if (turn.abortSignal?.aborted) {
+    throw _createAbortError();
+  }
+}
+
 function _reportReplyIfKept(options: {
   turn: Readonly<DataAgentTurnOptions>;
   inputs: AgentTurnInputs | undefined;
 }): void {
   const { turn, inputs } = options;
-  if (!turn.isStale?.()) {
+  if (!turn.isStale?.() && !turn.abortSignal?.aborted) {
     inputs?.onReplied?.();
   }
 }
@@ -242,12 +254,15 @@ export async function askConversationDataAgent(
   options: Readonly<AskConversationDataAgentOptions>,
 ): Promise<ChatModelRunResult> {
   const { turn } = options;
+  _throwIfAborted(turn);
   const { conversation, isNew, isRetry } =
     await resolveTurnConversation(options);
+  _throwIfAborted(turn);
   // Checked again after every wait: another message may have started a run
   // meanwhile. From the last check to the ask, nothing awaits.
   while (conversation.activeAsk) {
     await stopActiveAsk(conversation, conversation.activeAsk);
+    _throwIfAborted(turn);
   }
   const { results, dashboardCards } = startConversationTurn({
     conversation,
@@ -271,6 +286,7 @@ export async function askConversationDataAgent(
       return askAndRememberBlocks(conversation, blocks, text);
     },
   });
+  _throwIfAborted(turn);
   _reportReplyIfKept({ turn, inputs });
   logShownQuery({ conversation, turn });
   return _toRunResult({

@@ -35,6 +35,7 @@ function _toRenameResult(options: {
     outcome.kind === "unchanged" ||
     outcome.kind === "stale"
   ) {
+    context.state.hasTerminatedTurn = true;
     context.state.dashboardAction = { kind: "rename", outcome, title };
     const textByKind = {
       added_to_editor: "Renamed the open dashboard (unsaved).",
@@ -66,6 +67,46 @@ function _toRenameResult(options: {
   });
 }
 
+async function _executeRenameDashboard(options: {
+  context: QueryToolContext;
+  params: Readonly<{ dashboard: string; title: string }>;
+}): Promise<RenameToolResult> {
+  const { context, params } = options;
+  if (context.state.dashboardAction || context.state.dashboardBlock) {
+    return _reply({
+      text: "Only one dashboard edit can be applied per answer.",
+      outcome: "already_applied",
+      flags: { isError: true, terminate: true },
+    });
+  }
+  if (context.state.hasTerminatedTurn) {
+    return _reply({
+      text: "This turn has already completed an action.",
+      outcome: "already_terminated",
+      flags: { terminate: true },
+    });
+  }
+  const placeholderSafe = params.title.replace(/<value [1-9]\d*>/g, "v");
+  if (!parseChatTitle(placeholderSafe)) {
+    return _reply({
+      text: "The title must be a non-empty single-line string of at most 200 characters.",
+      outcome: "invalid",
+      flags: { isError: true },
+    });
+  }
+  const parsedTitle = params.title.trim();
+  const { renameDashboard } = context.host;
+  if (!renameDashboard) {
+    return _reply({
+      text: "Renaming dashboards is not available right now.",
+      outcome: "unavailable",
+    });
+  }
+  const { dashboard } = params;
+  const outcome = await renameDashboard({ dashboard, title: parsedTitle });
+  return _toRenameResult({ outcome, dashboard, title: parsedTitle, context });
+}
+
 /**
  * The tool that renames one dashboard's title: unsaved in the open editor, or
  * via a confirmation card for another dashboard. One dashboard edit per answer.
@@ -76,40 +117,8 @@ export function createRenameDashboardTool(
   return {
     ...RENAME_DASHBOARD_TOOL,
     executionMode: "sequential",
-    execute: async (_toolCallId, params) => {
-      if (context.state.dashboardAction || context.state.dashboardBlock) {
-        return _reply({
-          text: "Only one dashboard edit can be applied per answer.",
-          outcome: "already_applied",
-          flags: { isError: true },
-        });
-      }
-      const placeholderSafe = params.title.replace(/<value [1-9]\d*>/g, "v");
-      if (!parseChatTitle(placeholderSafe)) {
-        return _reply({
-          text: "The title must be a non-empty single-line string of at most 200 characters.",
-          outcome: "invalid",
-          flags: { isError: true },
-        });
-      }
-      const parsedTitle = params.title.trim();
-      const renameDashboard = context.host.renameDashboard;
-      if (!renameDashboard) {
-        return _reply({
-          text: "Renaming dashboards is not available right now.",
-          outcome: "unavailable",
-        });
-      }
-      const outcome = await renameDashboard({
-        dashboard: params.dashboard,
-        title: parsedTitle,
-      });
-      return _toRenameResult({
-        outcome,
-        dashboard: params.dashboard,
-        title: parsedTitle,
-        context,
-      });
+    execute: (_toolCallId, params) => {
+      return _executeRenameDashboard({ context, params });
     },
   };
 }

@@ -203,16 +203,22 @@ async function _prepareQuestion({
 }): Promise<PreparedQuestion> {
   const { blocks, message: question } = splitAgentTurnText(message);
   session.profiles ??= profileOfflineDatasets(options.host, options.datasets);
-  await _routeQuestion({ options, session, question });
-  const profiles = await session.profiles;
   const { context, hasDashboardContext } = _readDashboardContext({
     session,
     blocks,
     question,
   });
-  session.hasDashboardContext = hasDashboardContext;
-  session.isDashboardEditTurn =
+  const isDashboardEditTurn =
     hasDashboardContext && isDashboardEditRequest(question);
+  if (isDashboardEditTurn) {
+    session.route.current = "data";
+    session.previousMessage = question;
+  } else {
+    await _routeQuestion({ options, session, question });
+  }
+  const profiles = await session.profiles;
+  session.hasDashboardContext = hasDashboardContext;
+  session.isDashboardEditTurn = isDashboardEditTurn;
   const systemPrompt = buildOfflineDataAgentSystemPrompt({
     datasets: options.datasets,
     profiles,

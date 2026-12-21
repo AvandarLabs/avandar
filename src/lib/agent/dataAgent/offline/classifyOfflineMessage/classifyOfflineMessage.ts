@@ -28,15 +28,25 @@ export function namesDashboard(message: string): boolean {
 }
 
 /**
- * Words that signal a dashboard layout or title edit (rename, title, place,
- * add block) rather than an ordinary data-analysis query.
+ * Signals a dashboard title/rename request (English or Spanish, including
+ * unaccented Spanish) without matching ordinary data columns like "job title".
  */
-const DASHBOARD_EDIT_PATTERN =
-  /\b(rename|retitle|title|heading|callout|paragraph|divider|put|place|insert|pin|add\s+(a|an|the|this)?\s*(heading|title|note|callout|paragraph|text|divider|quote|list|code|card|chart|table|block)|renombr\w*|t[ií]tul\w*|pon(er|le)?|coloc\w*|agreg\w*|a[nñ]ad\w*|encabezad\w*|cambiar\s+el\s+nombre|ll[aá]m\w*)\b/i;
+const DASHBOARD_RENAME_PATTERN =
+  /\b(rename|retitle|renombr\w*|nombra\w*|cambia(r)?\s+el\s+nombre|pon(le|erle)?\s+(de\s+)?t[ií]tul\w*)\b|\b(call|name|title)\s+(it|this|the\s+dashboard)\b|\b(set|change|give)\s+(the\s+|this\s+|its\s+)?(dashboard(?:'s)?\s+)?(title|name)\b|\bll[aá]m\w*\s+(lo|la|a\s+est[eo]|al\s+tablero|al\s+panel)\b/i;
+
+/**
+ * Signals a dashboard block placement or layout edit (including unsupported
+ * multi-column or nested-card requests) without matching bare "columns".
+ */
+const DASHBOARD_LAYOUT_PATTERN =
+  /\b(insert|pin)\b|\b(add|put|place)\s+(?:a|an|the|this|some)?\s*(?:new\s+)?(heading|section\s+heading|note|callout|paragraph|text|divider|quote|list|code|card|chart|graph|table|block|summary|kpi|metric)\b|\b(put|place|move)\s+(it|this|that)\s+(at\s+the\s+top|at\s+the\s+bottom|above|below|before|after)\b|\b(two\s+columns?|side\s+by\s+side|inside\s+(?:a|the|this)\s+card|nested\s+(?:layout|block|card)|(?:en\s+)?dos\s+columnas?|lado\s+a\s+lado|dentro\s+de\s+(?:una?\s+)?(?:tarjeta|card|columna))\b|\b(agreg\w*|a[nñ]ad\w*|coloc\w*|pon(?:er)?)\s+(?:un|una|el|la|este|esta)?\s*(encabezad\w*|nota|bloque|gr[aá]fic\w*|tabla|tarjet\w*|p[aá]rraf\w*|divisor|lista|c[oó]digo|cita|resumen|total)\b/i;
 
 /** True when a message looks like a dashboard edit rather than a data query. */
 export function isDashboardEditRequest(message: string): boolean {
-  return DASHBOARD_EDIT_PATTERN.test(message);
+  return (
+    DASHBOARD_RENAME_PATTERN.test(message) ||
+    DASHBOARD_LAYOUT_PATTERN.test(message)
+  );
 }
 
 /** Words that only a question about the data would use. */

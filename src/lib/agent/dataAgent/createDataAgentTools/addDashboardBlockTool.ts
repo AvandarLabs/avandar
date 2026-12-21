@@ -84,14 +84,13 @@ async function _checkChart({
     };
   }
   state.needsEscalation = true;
+  const hitCap = state.queryRuns >= MAX_QUERY_RUNS_PER_ANSWER;
+  state.hasTerminatedTurn = state.hasTerminatedTurn || hitCap;
   return {
     result: _reply({
       text: `The chart's query failed (${sanitizeQueryError(outcome.error)}). Fix the SQL and call add_dashboard_block again.`,
       outcome: "failed",
-      flags: {
-        isError: true,
-        terminate: state.queryRuns >= MAX_QUERY_RUNS_PER_ANSWER,
-      },
+      flags: { isError: true, terminate: hitCap },
     }),
   };
 }
@@ -166,6 +165,7 @@ function _toToolResult({
   shape?: string;
 }>): DashboardToolResult {
   if (outcome.kind === "added_to_editor" || outcome.kind === "card_shown") {
+    context.state.hasTerminatedTurn = true;
     context.state.dashboardBlock = { summary: params.summary };
     context.state.dashboardAction = { kind: "insert", outcome };
     return _reply({
@@ -179,6 +179,7 @@ function _toToolResult({
     });
   }
   if (outcome.kind === "unchanged" || outcome.kind === "stale") {
+    context.state.hasTerminatedTurn = true;
     context.state.dashboardAction = { kind: "insert", outcome };
   }
   return _nonAppliedToolResult({ outcome, dashboard: params.dashboard });
@@ -194,13 +195,10 @@ type AddDashboardBlockToolSpec =
  * in the open editor, or on a card the user confirms. Either way the turn
  * ends and the tool's summary is the reply. One dashboard edit per answer.
  */
-async function _executeAddBlock(options: {
-  context: QueryToolContext;
-  params: Readonly<{ dashboard: string; block: unknown; summary: string }>;
-}): Promise<DashboardToolResult> {
-  const { context, params } = options;
-  const { addDashboardBlock, checkQuery } = context.host;
-  if (!addDashboardBlock || !checkQuery) {
+function _precheckAddBlock(
+  context: QueryToolContext,
+): DashboardToolResult | undefined {
+  if (!context.host.addDashboardBlock || !context.host.checkQuery) {
     return _reply({
       text: "Dashboards cannot be changed from here. Tell the user.",
       outcome: "unavailable",
@@ -210,6 +208,33 @@ async function _executeAddBlock(options: {
     return _reply({
       text: "Only one block per answer. Tell the user what else you would add.",
       outcome: "second_block",
+      flags: { terminate: true },
+    });
+  }
+  if (context.state.hasTerminatedTurn) {
+    return _reply({
+      text: "This turn has already completed an action.",
+      outcome: "already_terminated",
+      flags: { terminate: true },
+    });
+  }
+  return undefined;
+}
+
+async function _executeAddBlock(options: {
+  context: QueryToolContext;
+  params: Readonly<{ dashboard: string; block: unknown; summary: string }>;
+}): Promise<DashboardToolResult> {
+  const { context, params } = options;
+  const rejected = _precheckAddBlock(context);
+  if (rejected) {
+    return rejected;
+  }
+  const { addDashboardBlock, checkQuery } = context.host;
+  if (!addDashboardBlock || !checkQuery) {
+    return _reply({
+      text: "Dashboards cannot be changed from here. Tell the user.",
+      outcome: "unavailable",
     });
   }
   const parsed = parseDashboardBlockFields(params.block);

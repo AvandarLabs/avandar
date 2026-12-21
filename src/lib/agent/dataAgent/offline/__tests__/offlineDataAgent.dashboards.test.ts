@@ -14,6 +14,7 @@ import {
 import { buildOfflineDataAgentSystemPrompt } from "@/lib/agent/dataAgent/offline/buildOfflineDataAgentSystemPrompt/buildOfflineDataAgentSystemPrompt";
 import {
   classifyOfflineMessage,
+  isDashboardEditRequest,
   routeOfflineMessageByRules,
 } from "@/lib/agent/dataAgent/offline/classifyOfflineMessage/classifyOfflineMessage";
 import { createOfflineDataAgent } from "@/lib/agent/dataAgent/offline/createOfflineDataAgent/createOfflineDataAgent";
@@ -248,5 +249,85 @@ describe("offline dashboard requests", () => {
     expect(asked.matchedQuestion).toBe("how many deaths in total?");
     expect(asked.modelText.startsWith("<current_page>")).toBe(true);
     expect(asked.modelText).toContain("how many deaths in total?");
+  });
+
+  it("classifies EN/ES dashboard edits without bypassing grounding for job title or data columns", () => {
+    const editRequests = [
+      "Call it Applications",
+      "Name this dashboard",
+      "Name it Q3",
+      "Nombra este tablero",
+      "Cambia el nombre a Solicitudes",
+      "Ponle de titulo Solicitudes Fundacion Oli",
+      "Put it in two columns",
+      "Place charts side by side",
+      "Add a note inside a card",
+      "Ponlo en dos columnas",
+      "Agrega una nota dentro de la tarjeta",
+    ];
+    editRequests.forEach((prompt) => {
+      expect(isDashboardEditRequest(prompt), prompt).toBe(true);
+    });
+
+    const dataQuestions = [
+      "How many employees per job title?",
+      "Show the data columns in this dataset",
+      "List column names by department",
+    ];
+    dataQuestions.forEach((prompt) => {
+      expect(isDashboardEditRequest(prompt), prompt).toBe(false);
+    });
+  });
+
+  it("lets offline dashboard edit turns clarify without a router LLM call and requires queries for job title", async () => {
+    const complete = vi.fn().mockResolvedValue({
+      text: JSON.stringify({
+        action: "reply",
+        text: "What would you like to name this dashboard?",
+      }),
+    });
+    const agent = createOfflineDataAgent({
+      datasets: [],
+      host: {
+        showQuery: vi.fn(),
+        readColumnValues: vi.fn().mockResolvedValue([]),
+        askUser: vi.fn(),
+        approveValuesForModel: vi.fn().mockResolvedValue(true),
+      },
+      llm: { complete },
+      models: { answer: "local-answer", router: "local-router" },
+      contextWindow: 8192,
+      today: "2026-12-21",
+    });
+
+    const editMsg = buildTurnTexts([
+      { message: "Name this dashboard", page: DASHBOARD_PAGE },
+    ])[0]!;
+    await agent.ask(editMsg);
+
+    expect(complete).toHaveBeenCalledTimes(1);
+    expect(complete.mock.calls[0]?.[0]?.modelId).toBe("local-answer");
+    expect(JSON.stringify(complete.mock.calls[0]?.[0]?.jsonSchema)).toContain(
+      '"reply"',
+    );
+
+    complete.mockClear();
+    complete.mockResolvedValueOnce({
+      text: JSON.stringify({
+        action: "call",
+        name: "run_query",
+        arguments: { sql: "SELECT 1", summary: "Count" },
+      }),
+    });
+    const dataMsg = buildTurnTexts([
+      { message: "How many employees per job title?", page: DASHBOARD_PAGE },
+    ])[0]!;
+    await agent.ask(dataMsg).catch(() => {});
+    const answerCall = complete.mock.calls.find((call) => {
+      return call[0]?.modelId === "local-answer";
+    });
+    expect(JSON.stringify(answerCall?.[0]?.jsonSchema)).not.toContain(
+      '"reply"',
+    );
   });
 });

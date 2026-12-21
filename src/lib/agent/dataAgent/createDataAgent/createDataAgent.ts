@@ -91,8 +91,14 @@ function _findLastAssistant(
  * assistant message whose `stopReason` is `error`. A stopped run
  * (`aborted`) is not a failure.
  */
-function _throwIfModelCallFailed(messages: Agent["state"]["messages"]): void {
-  const lastAssistant = _findLastAssistant(messages);
+function _throwIfModelCallFailed(options: {
+  messages: Agent["state"]["messages"];
+  state: DataAgentRunState;
+}): void {
+  if (options.state.dashboardAction) {
+    return;
+  }
+  const lastAssistant = _findLastAssistant(options.messages);
   if (lastAssistant?.stopReason === "error") {
     throw new Error(lastAssistant.errorMessage || FALLBACK_ERROR_MESSAGE);
   }
@@ -109,6 +115,7 @@ function _endedOnFailedChart({
   return (
     lastToolNames.includes(ADD_DASHBOARD_BLOCK_TOOL.name) &&
     !state.dashboardBlock &&
+    !state.dashboardAction &&
     state.queryRuns >= MAX_QUERY_RUNS_PER_ANSWER
   );
 }
@@ -214,24 +221,20 @@ function _createDashboardTools(options: {
   const promptId = agentOptions.promptId ?? DATA_AGENT_PROMPT_ID;
   const specs = DATA_AGENT_TOOLS_BY_PROMPT_ID[promptId];
   const tools: DataAgentTool[] = [];
-  const addSpec = specs.find((tool) => {
-    return tool.name === ADD_DASHBOARD_BLOCK_TOOL.name;
+  const addSpec = specs.find((t) => {
+    return t.name === ADD_DASHBOARD_BLOCK_TOOL.name;
   });
   if (addSpec) {
-    tools.push(
-      createAddDashboardBlockTool(
-        queryContext,
-        addSpec === ADD_DASHBOARD_BLOCK_TOOL
-          ? ADD_DASHBOARD_BLOCK_TOOL
-          : ADD_DASHBOARD_BLOCK_V7_TOOL,
-      ),
-    );
+    const spec =
+      addSpec === ADD_DASHBOARD_BLOCK_TOOL
+        ? ADD_DASHBOARD_BLOCK_TOOL
+        : ADD_DASHBOARD_BLOCK_V7_TOOL;
+    tools.push(createAddDashboardBlockTool(queryContext, spec));
   }
-  if (
-    specs.some((tool) => {
-      return tool.name === RENAME_DASHBOARD_TOOL.name;
-    })
-  ) {
+  const hasRename = specs.some((t) => {
+    return t.name === RENAME_DASHBOARD_TOOL.name;
+  });
+  if (hasRename) {
     tools.push(createRenameDashboardTool(queryContext));
   }
   return tools;
@@ -338,9 +341,11 @@ function _createAgent({
     },
     finishTurn: () => {
       turnCounter.turns += 1;
-      return turnCounter.turns >= MAX_MODEL_TURNS_PER_ANSWER
-        ? { action: "end" }
-        : undefined;
+      const shouldEnd =
+        state.hasTerminatedTurn ||
+        Boolean(state.dashboardAction) ||
+        turnCounter.turns >= MAX_MODEL_TURNS_PER_ANSWER;
+      return shouldEnd ? { action: "end" } : undefined;
     },
   });
 }
@@ -385,7 +390,7 @@ export function createDataAgent(
       } finally {
         unsubscribe();
       }
-      _throwIfModelCallFailed(agent.state.messages);
+      _throwIfModelCallFailed({ messages: agent.state.messages, state });
       return _buildReply({
         messages: agent.state.messages,
         run: { state, usage, modelIds },

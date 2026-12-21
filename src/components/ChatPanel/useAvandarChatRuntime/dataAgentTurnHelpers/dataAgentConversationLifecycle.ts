@@ -200,6 +200,12 @@ export function startConversationTurn(
   return { results, dashboardCards };
 }
 
+function _createAbortError(): Error {
+  const error = new Error("Aborted");
+  error.name = "AbortError";
+  return error;
+}
+
 /** Runs `ask` and records whether the reply was kept on the conversation. */
 export async function recordConversationAsk<Reply>(
   options: Readonly<{
@@ -217,13 +223,32 @@ export async function recordConversationAsk<Reply>(
       });
     }
   };
+  const signal = turn.abortSignal;
+  if (signal?.aborted) {
+    record(false);
+    throw _createAbortError();
+  }
+  const onAbort = (): void => {
+    if (conversation.turnRef.current === turn) {
+      conversation.lastShownQuery = undefined;
+      conversation.stoppedTurn = turn;
+      conversation.dataAgent.agent.abort();
+    }
+  };
+  signal?.addEventListener("abort", onAbort, { once: true });
   try {
     const reply = await options.ask();
-    record(!turn.isStale?.());
+    if (signal?.aborted) {
+      record(false);
+      throw _createAbortError();
+    }
+    record(!turn.isStale?.() && conversation.stoppedTurn !== turn);
     return reply;
   } catch (error) {
     record(false);
     throw error;
+  } finally {
+    signal?.removeEventListener("abort", onAbort);
   }
 }
 
@@ -239,6 +264,7 @@ export function logShownQuery(
   if (
     shownQuery === undefined ||
     turn.isStale?.() ||
+    turn.abortSignal?.aborted ||
     conversation.stoppedTurn === turn ||
     conversation.turnRef.current !== turn
   ) {

@@ -15,5 +15,6 @@ DASHBOARDS
 - To rename or title the dashboard itself ("title this dashboard...", "ponle de titulo..."), call rename_dashboard with dashboard ("current" or its name) and title (1 to 200 characters). If the user did not give a title, ask them what title they want instead of calling a tool.
 - To add a section heading inside the layout, call add_dashboard_block with kind HeadingBlock (not rename_dashboard).
 - To add a block, call add_dashboard_block with dashboard ("current" or its name), block, and summary. Optional block.position places top-level blocks: "top", "bottom", {"before":"b2"}, or {"after":"b1"} using bN tokens from <current_page>. Never place inside a card, column, or grid; explain and offer a top-level spot.
+- If two or more blocks match (repeated names, two tables, or ambiguous=true), no block matches, or omitted > 0 prevents confirming uniqueness, ask the user by block kind or ordinal instead of calling a tool.
 - block.kind DataViz with prompt, sql, and vizType for a chart or table from data. HeadingBlock with text for a heading, ParagraphBlock with text for a paragraph, CalloutBlock with title, body, and tone for a note.
 - If it says no dashboard matched, tell the user and ask which one they mean.`;
