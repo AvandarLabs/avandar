@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { z } from "zod";
 import { DatasetGeocodingBindingParsers } from "$/models/datasets/DatasetGeocodingBinding/DatasetGeocodingBinding.ts";
+import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn.ts";
+import type { DatasetGeocodingBinding } from "$/models/datasets/DatasetGeocodingBinding/DatasetGeocodingBinding.ts";
 
 const DB_ROW = {
   address_column_ids: [
@@ -20,6 +23,25 @@ const DB_ROW = {
   workspace_id: "c2100001-0000-4000-8000-000000000001",
 };
 
+function _makeDesktopRow(
+  addressColumnIdsJson: string,
+): DatasetGeocodingBinding.T<"DBRead"> {
+  const row: Record<string, unknown> = {
+    ...DB_ROW,
+    address_column_ids: addressColumnIdsJson,
+  };
+  return row as DatasetGeocodingBinding.T<"DBRead">;
+}
+
+function _captureThrownError(action: () => unknown): unknown {
+  try {
+    action();
+    return undefined;
+  } catch (error) {
+    return error;
+  }
+}
+
 describe("DatasetGeocodingBindingParsers", () => {
   it("keeps the address columns in their stored order, most specific first", () => {
     const model = DatasetGeocodingBindingParsers.fromDBReadToModelRead(DB_ROW);
@@ -27,6 +49,78 @@ describe("DatasetGeocodingBindingParsers", () => {
       "c2500002-0000-4000-8000-000000000002",
       "c2500001-0000-4000-8000-000000000001",
     ]);
+  });
+
+  it("reads a desktop SQLite row with a JSON-encoded address_column_ids string in its stored order", () => {
+    const desktopRow = _makeDesktopRow(
+      JSON.stringify(DB_ROW.address_column_ids),
+    );
+    const model =
+      DatasetGeocodingBindingParsers.fromDBReadToModelRead(desktopRow);
+    const expectedModel =
+      DatasetGeocodingBindingParsers.fromDBReadToModelRead(DB_ROW);
+
+    expect(model.addressColumnIds satisfies DatasetColumn.Id[]).toEqual([
+      "c2500002-0000-4000-8000-000000000002",
+      "c2500001-0000-4000-8000-000000000001",
+    ]);
+    expect(model).toEqual(expectedModel);
+  });
+
+  it("rejects a malformed JSON address_column_ids string with a ZodError", () => {
+    const error = _captureThrownError(() => {
+      return DatasetGeocodingBindingParsers.fromDBReadToModelRead(
+        _makeDesktopRow("not-json"),
+      );
+    });
+
+    expect(error).toBeInstanceOf(z.ZodError);
+    expect((error as z.ZodError).issues).toEqual([
+      expect.objectContaining({
+        code: "invalid_type",
+        path: ["address_column_ids"],
+      }),
+    ]);
+    expect((error as z.ZodError).message).toContain(
+      "[DatasetGeocodingBinding:DBReadSchema]",
+    );
+  });
+
+  it("rejects a non-array JSON address_column_ids string with a ZodError", () => {
+    const error = _captureThrownError(() => {
+      return DatasetGeocodingBindingParsers.fromDBReadToModelRead(
+        _makeDesktopRow('{"a":1}'),
+      );
+    });
+
+    expect(error).toBeInstanceOf(z.ZodError);
+    expect((error as z.ZodError).issues).toEqual([
+      expect.objectContaining({
+        code: "invalid_type",
+        path: ["address_column_ids"],
+      }),
+    ]);
+    expect((error as z.ZodError).message).toContain(
+      "[DatasetGeocodingBinding:DBReadSchema]",
+    );
+  });
+
+  it("rejects a JSON-encoded address_column_ids array containing a non-UUID with a ZodError", () => {
+    const error = _captureThrownError(() => {
+      return DatasetGeocodingBindingParsers.fromDBReadToModelRead(
+        _makeDesktopRow('["not-a-uuid"]'),
+      );
+    });
+
+    expect(error).toBeInstanceOf(z.ZodError);
+    expect((error as z.ZodError).issues).toEqual([
+      expect.objectContaining({
+        path: ["address_column_ids", 0],
+      }),
+    ]);
+    expect((error as z.ZodError).message).toContain(
+      "[DatasetGeocodingBinding:DBReadSchema]",
+    );
   });
 
   it("reads the three location column ids", () => {
