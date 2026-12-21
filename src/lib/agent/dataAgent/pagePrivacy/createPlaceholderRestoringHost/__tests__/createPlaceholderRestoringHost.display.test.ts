@@ -204,6 +204,35 @@ describe("createPlaceholderRestoringHost (dashboard and display)", () => {
     expect(renameDashboard).not.toHaveBeenCalled();
   });
 
+  it("rejects [earlier value] markers in DataViz SQL before checkQuery or addDashboardBlock", async () => {
+    const checkQuery = vi.fn().mockResolvedValue({ kind: "rows", columns: [], rowCount: 1 });
+    const addDashboardBlock = vi
+      .fn()
+      .mockResolvedValue({ kind: "card_shown" });
+    const host = createPlaceholderRestoringHost(
+      createInnerHost({ checkQuery, addDashboardBlock }),
+      createVault(),
+    );
+
+    const checkResult = await host.checkQuery!(
+      `SELECT * FROM "t0" WHERE "patient" = '[earlier value]'`,
+    );
+    const blockResult = await host.addDashboardBlock!({
+      dashboard: "current",
+      block: {
+        kind: "DataViz",
+        prompt: "Cases",
+        sql: `SELECT * FROM "t0" WHERE "patient" = '[earlier value]'`,
+        vizType: "table",
+      },
+    });
+
+    expect(checkResult.kind).toBe("failed");
+    expect(blockResult).toEqual({ kind: "invalid" });
+    expect(checkQuery).not.toHaveBeenCalled();
+    expect(addDashboardBlock).not.toHaveBeenCalled();
+  });
+
   it("changes nothing a device turn shows, since its vault holds no value", async () => {
     const inner = createInnerHost({});
     const host = createPlaceholderRestoringHost(

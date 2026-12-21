@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { createDashboardTokenAllocator } from "@/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardSnapshot/dashboardSnapshot";
 import { buildAgentTurnInputs } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/buildAgentTurnInputs";
 import { createSqlPlaceholderVault } from "@/lib/agent/dataAgent/pagePrivacy/SqlPlaceholderVault";
@@ -86,5 +86,60 @@ describe("buildAgentTurnInputs per-turn dashboard inventory", () => {
       "live-heading",
     );
     expect(turn2.dashboardSnapshot?.anchors.get("b1")).toBeUndefined();
+  });
+
+  it("redacts SQL only once per turn even when building a dashboard inventory and hides underscore-joined sensitive names", () => {
+    const vault = createSqlPlaceholderVault();
+    const redactSpy = vi.spyOn(vault, "redact");
+    const turn = _makeTurn("Add after Summary");
+    const conversation: DataAgentConversation = {
+      sqlVault: vault,
+      turnRef: { current: turn },
+      allocateDashboardToken: createDashboardTokenAllocator(),
+      results: [],
+      resultsByTurn: [],
+      dashboardCards: [],
+      datasets: [],
+      dataAgent: {} as never,
+    };
+    const localDashboard = {
+      dashboardId: "d-1",
+      data: upgradeAvaPageData({
+        root: { props: { title: "Cases_jane.doe@example.com" } },
+        content: [
+          {
+            type: "HeadingBlock",
+            props: { id: "live-heading", text: "Summary" },
+          },
+        ],
+      }),
+    };
+    const pageContext = {
+      app: "dashboard" as const,
+      dashboard: {
+        id: "d-1",
+        name: "Cases_jane.doe@example.com",
+        tiles: [
+          {
+            title: "Chart",
+            chartType: "bar",
+            sql: `SELECT * FROM "t0" WHERE "patient_name" = 'Alice'`,
+          },
+        ],
+      },
+    };
+
+    const inputs = buildAgentTurnInputs({
+      conversation,
+      datasets: [],
+      pageContext,
+      localDashboard,
+      turn,
+      privacy: "hosted",
+    });
+
+    expect(redactSpy).toHaveBeenCalledTimes(1);
+    expect(inputs.blocks.pageBlock).toContain("b1: #1 heading");
+    expect(inputs.blocks.pageBlock).not.toContain("jane.doe@example.com");
   });
 });

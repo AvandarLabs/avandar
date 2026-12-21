@@ -1,3 +1,4 @@
+import { REDACTED_DASHBOARD_NAME } from "$/agent/dashboardBlocks/dashboardCardLine.ts";
 import {
   getAgentGadgetName,
   getUnavailableGadgetName,
@@ -15,6 +16,7 @@ import {
   quoteBlockText,
 } from "$/agent/pageContext/agentBlockText.ts";
 import { renderAgentPageContextBlock } from "$/agent/pageContext/buildAgentPageContextBlock.ts";
+import type { DashboardInventory } from "$/agent/dashboardBlocks/DashboardInventory.ts";
 import type { AgentGadgetContext } from "$/agent/mentions/AgentGadgetContext.ts";
 import type {
   HideText,
@@ -52,6 +54,11 @@ type ContextBlockOptions = {
    * small context window sets it.
    */
   maxSqlTiles?: number;
+  /**
+   * Optional hook invoked once after SQL redaction and before page rendering
+   * to attach a per-turn dashboard structural inventory in a single pass.
+   */
+  getPageInventory?: () => DashboardInventory | undefined;
 };
 
 function _attachedBlock({
@@ -129,6 +136,21 @@ export function buildAgentGadgetModelName(
   switch (context.kind) {
     case "dashboard_tile":
       return formatTileTitle(context.tile.title, { aliases: [], ...options });
+    case "dashboard": {
+      const name = getAgentGadgetName(context);
+      const masked = options.mask(name);
+      const spaced = name.replaceAll("_", " ");
+      const missedByUnderscore =
+        masked === name && options.mask(spaced) !== spaced;
+      if (
+        missedByUnderscore ||
+        options.isSensitive?.(masked) ||
+        options.isSensitive?.(masked.replaceAll("_", " "))
+      ) {
+        return REDACTED_DASHBOARD_NAME;
+      }
+      return masked;
+    }
     case "unavailable":
       // Fixed model-facing text, never masked, so the `@` name matches the
       // entry's description.
@@ -160,6 +182,14 @@ export function buildAgentContextBlocks(
     redactAgentContextInputs(options),
     options.maxSqlTiles,
   );
+  const inventory = options.getPageInventory?.();
+  const pageWithInventory =
+    redacted.page?.dashboard && inventory
+      ? {
+          ...redacted.page,
+          dashboard: { ...redacted.page.dashboard, inventory },
+        }
+      : redacted.page;
   const render: BlockRenderOptions = {
     aliases: options.aliases,
     isSensitive: options.isSensitive,
@@ -170,8 +200,8 @@ export function buildAgentContextBlocks(
       }),
   };
   return _withoutUndefined({
-    pageBlock: redacted.page
-      ? renderAgentPageContextBlock(redacted.page, render)
+    pageBlock: pageWithInventory
+      ? renderAgentPageContextBlock(pageWithInventory, render)
       : undefined,
     attachedBlock: _attachedBlock({ attached: redacted.attached, render }),
     mentionedBlock: _mentionedBlock({ planned: redacted.mentioned, render }),

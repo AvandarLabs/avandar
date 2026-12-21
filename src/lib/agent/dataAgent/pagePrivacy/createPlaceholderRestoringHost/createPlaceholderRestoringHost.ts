@@ -57,6 +57,19 @@ function _maskOutcome({
   };
 }
 
+const EARLIER_VALUE_SQL_ERROR =
+  "SQL cannot contain [earlier value] markers; ask the user or use a current placeholder.";
+
+function _getSqlPlaceholderError(options: {
+  sql: string;
+  vault: SqlPlaceholderVault;
+}): string | undefined {
+  if (options.sql.includes(EARLIER_VALUE_TEXT)) {
+    return EARLIER_VALUE_SQL_ERROR;
+  }
+  return options.vault.getPlaceholderError(options.sql);
+}
+
 /** The host's chart check, with placeholders restored and the result masked. */
 function _restoringCheckQuery({
   checkQuery,
@@ -66,7 +79,7 @@ function _restoringCheckQuery({
   vault: SqlPlaceholderVault;
 }): NonNullable<DataAgentHost["checkQuery"]> {
   return async (sql) => {
-    const problem = vault.getPlaceholderError(sql);
+    const problem = _getSqlPlaceholderError({ sql, vault });
     if (problem !== undefined) {
       return { kind: "failed", error: problem };
     }
@@ -96,7 +109,7 @@ function _restoringAddDashboardBlock({
     });
     const restoredBlock = mapDashboardBlockText(request.block, {
       mapSql: (sql) => {
-        if (vault.getPlaceholderError(sql) !== undefined) {
+        if (_getSqlPlaceholderError({ sql, vault }) !== undefined) {
           hasInvalidPlaceholder = true;
         }
         return vault.restore(sql);
@@ -157,7 +170,7 @@ function _restoringShowQuery({
   vault: SqlPlaceholderVault;
 }): DataAgentHost["showQuery"] {
   return async (request) => {
-    const problem = vault.getPlaceholderError(request.sql);
+    const problem = _getSqlPlaceholderError({ sql: request.sql, vault });
     if (problem !== undefined) {
       return { kind: "failed", error: problem };
     }
@@ -226,7 +239,7 @@ export function createPlaceholderRestoringHost(
     showQuery: _restoringShowQuery({ showQuery: host.showQuery, vault }),
     askUser: _restoringAskUser({ askUser: host.askUser, vault }),
     readColumnValues: async (sql) => {
-      const problem = vault.getPlaceholderError(sql);
+      const problem = _getSqlPlaceholderError({ sql, vault });
       if (problem !== undefined) {
         return { error: problem };
       }

@@ -1,7 +1,4 @@
-import {
-  formatDashboardCardLine,
-  REDACTED_DASHBOARD_NAME,
-} from "$/agent/dashboardBlocks/dashboardCardLine";
+import { formatDashboardCardLine } from "$/agent/dashboardBlocks/dashboardCardLine";
 import { getAgentGadgetName } from "$/agent/mentions/AgentGadgetContext";
 import {
   buildAgentContextBlocks,
@@ -14,7 +11,10 @@ import { AgentDashboardCardStore } from "@/components/ChatPanel/AgentDashboardCa
 import { createAgentPageNameLoader } from "@/components/ChatPanel/useAvandarChatRuntime/agentPageContext/agentPageNameLoader";
 import * as agentPageContextModule from "@/components/ChatPanel/useAvandarChatRuntime/agentPageContext/createAgentPageContext";
 import { parseAgentPageRoute } from "@/components/ChatPanel/useAvandarChatRuntime/agentPageContext/parseAgentPageRoute";
-import { attachDashboardInventory } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/attachDashboardInventory";
+import {
+  buildTurnDashboardInventory,
+  maskCardDashboardName,
+} from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/attachDashboardInventory";
 import { getLastQuestionFromMessages } from "@/components/ChatPanel/useAvandarChatRuntime/getLastQuestionFromMessages/getLastQuestionFromMessages";
 import { isPersonalDataText } from "@/components/privacy/privacy-helpers/detectPii/detectPii";
 import { OFFLINE_SQL_TILE_BUDGET } from "@/lib/agent/dataAgent/offline/offlineContextBudget";
@@ -216,15 +216,18 @@ function _leaveOutEmptyPageBlock(options: {
  * names are masked too. A device turn sends no page block for a Data
  * Explorer that shows nothing, since a small offline model cannot use it.
  */
+type BuildBlocksOptions = Readonly<
+  TurnInputsOptions & { nameOf: (ref: Gadget.Ref) => string }
+>;
+
 function _buildBlocks(
-  options: Readonly<TurnInputsOptions>,
-): AgentContextBlocks {
+  options: BuildBlocksOptions,
+): { blocks: AgentContextBlocks; hasFreshInventory: boolean } {
   const { gadgetContext } = options.turn;
   const { sqlVault } = options.conversation;
   const isHosted = options.privacy === "hosted";
   const detectors = _createPageSqlDetectors(options.datasets);
   const isLoaded = gadgetContext?.contexts !== undefined;
-  // The raw question, which still holds the ref tokens.
   const question = getLastQuestionFromMessages(options.turn.apiMessages);
   const toContext = (ref: Gadget.Ref): AgentGadgetContext => {
     return _contextOf({ gadgetContext, ref });
@@ -232,10 +235,10 @@ function _buildBlocks(
   const redactSql = (sql: string): string => {
     return sqlVault.redact(sql, detectors);
   };
-  // Every redaction happens before `buildAgentContextBlocks` masks a name.
   if (isHosted) {
     _redactEarlierMentionSql({ turn: options.turn, question, redactSql });
   }
+  let hasFreshInventory = false;
   const blocks = buildAgentContextBlocks({
     page: options.pageContext,
     attached: isLoaded ? gadgetContext.attachedRefs.map(toContext) : [],
@@ -247,13 +250,19 @@ function _buildBlocks(
     redactSql: isHosted ? redactSql : undefined,
     maskText: isHosted ? sqlVault.maskText : undefined,
     maxSqlTiles: isHosted ? undefined : OFFLINE_SQL_TILE_BUDGET,
+    getPageInventory: () => {
+      const inventory = buildTurnDashboardInventory(options);
+      hasFreshInventory = inventory !== undefined;
+      return inventory;
+    },
   });
-  return isHosted
+  const finalBlocks = isHosted
     ? blocks
     : _leaveOutEmptyPageBlock({
         blocks,
         previousPageBlock: options.conversation.lastPageBlock,
       });
+  return { blocks: finalBlocks, hasFreshInventory };
 }
 
 /** The session the turn's dashboard cards belong to, when it is known. */
@@ -281,18 +290,15 @@ function _dashboardCardInputs(
   }>,
 ): Pick<AgentTurnInputs, "dashboardCardLines" | "onReplied"> {
   const identity = _cardIdentityOf(options.turn);
-  if (!identity) {
+  const unreported = identity
+    ? AgentDashboardCardStore.listUnreported(identity)
+    : [];
+  if (!identity || unreported.length === 0) {
     return { dashboardCardLines: [] };
   }
   const maskName = (name: string): string => {
-    return options.isHosted && isPersonalDataText(name)
-      ? REDACTED_DASHBOARD_NAME
-      : options.mask(name);
+    return maskCardDashboardName({ ...options, name });
   };
-  const unreported = AgentDashboardCardStore.listUnreported(identity);
-  if (unreported.length === 0) {
-    return { dashboardCardLines: [] };
-  }
   return {
     dashboardCardLines: unreported.map(({ status }) => {
       return formatDashboardCardLine(
@@ -356,23 +362,11 @@ export function buildAgentTurnInputs(
   const { gadgetContext } = options.turn;
   const isHosted = options.privacy === "hosted";
   const mask = isHosted ? conversation.sqlVault.maskText : _keepText;
-  const baseBlocks = _buildBlocks(options);
+  const nameOf = _buildNameOf({ gadgetContext, isHosted, mask });
+  const { blocks, hasFreshInventory } = _buildBlocks({ ...options, nameOf });
   if (isHosted && options.turn.titleMaskRef) {
     options.turn.titleMaskRef.current = mask;
   }
-  const nameOf = _buildNameOf({ gadgetContext, isHosted, mask });
-  const { blocks, hasFreshInventory } = attachDashboardInventory({
-    conversation,
-    pageContext: options.pageContext,
-    localDashboard: options.localDashboard,
-    isNewConversation: options.isNewConversation,
-    turn: options.turn,
-    blocks: baseBlocks,
-    nameOf,
-    rebuildBlocks: (pageContext) => {
-      return _buildBlocks({ ...options, pageContext });
-    },
-  });
   // A failed load with a tray repeats last turn's tray. With an empty tray
   // the attached block stays empty, so the model hears it was cleared.
   const isTrayUnknown =
