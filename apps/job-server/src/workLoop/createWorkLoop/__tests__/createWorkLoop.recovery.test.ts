@@ -177,9 +177,15 @@ describe("createWorkLoop recovery", () => {
         makeTestJob(JOB_ID_2),
       ],
     });
-    jobStore.finish = wrapThrowOnce({ code: "57P01", next: jobStore.finish });
+    const recordFinish = jobStore.finish;
+    jobStore.finish = async (params) => {
+      if (params.jobId === JOB_ID_1) {
+        throw makeCodedTestError("57P01");
+      }
+      await recordFinish(params);
+    };
     workLoop.start();
-    await vi.advanceTimersByTimeAsync(0);
+    await vi.advanceTimersByTimeAsync(1_000);
     expectSafeErrorLog({ logger, code: "57P01", jobId: JOB_ID_1 });
     expect(getFinishedJobIdsFromStore(jobStore)).toEqual([JOB_ID_2]);
     expect(JSON.stringify(logger.entries)).not.toContain(UNPARSEABLE_CLAIM_ID);

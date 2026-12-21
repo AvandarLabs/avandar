@@ -1,6 +1,6 @@
 /** Counts down to an exit while the server has nothing to do. */
 export type IdleExitTimer = {
-  /** Stops the countdown. Called when a job is claimed. */
+  /** Stops the countdown. Called on an accepted wake or a claimed job. */
   markBusy: () => void;
   /** Starts the countdown unless one is already running. */
   markIdle: () => void;

@@ -79,7 +79,7 @@ describe("createWorkLoop lifecycle", () => {
     workLoop.start();
     await vi.advanceTimersByTimeAsync(0);
     expect(getFinishedJobIdsFromStore(jobStore)).toEqual([JOB_ID_3]);
-    expect(events).toEqual(["busy", "idle"]);
+    expect(events).toEqual(["busy", "busy", "idle"]);
   });
 
   it("polls for work while idle", async () => {

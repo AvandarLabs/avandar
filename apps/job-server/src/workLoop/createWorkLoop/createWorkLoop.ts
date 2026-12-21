@@ -1,9 +1,14 @@
 import { describeErrorForLog } from "@job-server/logging/describeErrorForLog";
+import { retryJobStoreWrite } from "@job-server/workLoop/retryJobStoreWrite";
 import { runClaimedJob } from "@job-server/workLoop/runClaimedJob/runClaimedJob";
 import {
+  FINISH_RETRY_BASE_DELAY_MS,
+  HANDLER_INACTIVITY_TIMEOUT_MS,
   HEARTBEAT_INTERVAL_MS,
   IDLE_POLL_INTERVAL_MS,
+  UNRESPONSIVE_HANDLER_GRACE_MS,
 } from "@job-server/workLoop/workLoop.constants";
+import type { BackgroundJob } from "$/models/jobs/BackgroundJob/BackgroundJob";
 import type { JobHandlerRegistry } from "@job-server/jobHandlers/createJobHandlerRegistry/createJobHandlerRegistry";
 import type {
   ClaimedJob,
@@ -20,9 +25,16 @@ import type { JobServerLogger } from "@job-server/logging/JobServerLogger.types"
 export type WorkLoop = {
   /** Starts draining, recovering stalled jobs on the first claim. */
   start: () => void;
-  /** Drains now, or once more after the current drain ends. */
-  wake: () => void;
-  /** Stops claiming, signals the running job to stop, and waits for it. */
+  /**
+   * Accepts an external wake, suspends idle exit synchronously, and drains now
+   * (or once more after the active drain ends). Returns false once shutdown
+   * has started.
+   */
+  wake: () => boolean;
+  /**
+   * Stops claiming, aborts any running job, waits for settlement, and rejects
+   * if settling a claimed job failed during shutdown.
+   */
   shutdown: () => Promise<void>;
 };
 
@@ -30,18 +42,24 @@ type WorkLoopOptions = {
   jobStore: JobStore;
   handlerRegistry: JobHandlerRegistry;
   logger: JobServerLogger;
-  /** Called when a job is claimed. */
+  /** Called synchronously on an accepted external wake or a claimed job. */
   onBusy: () => void;
   /** Called whenever a drain ends with nothing left to claim. */
   onIdle: () => void;
   heartbeatIntervalMs?: number;
   idlePollIntervalMs?: number;
+  inactivityTimeoutMs?: number;
+  unresponsiveGraceMs?: number;
+  finishRetryDelayMs?: number;
 };
 
 type DrainContext = WorkLoopOptions & {
   shutdownSignal: AbortSignal;
   heartbeatIntervalMs: number;
   idlePollIntervalMs: number;
+  inactivityTimeoutMs: number;
+  unresponsiveGraceMs: number;
+  finishRetryDelayMs: number;
 };
 
 type WorkLoopState = {
@@ -49,62 +67,105 @@ type WorkLoopState = {
   isDraining: boolean;
   hasPendingWake: boolean;
   pollTimer: ReturnType<typeof setTimeout> | undefined;
+  hasShutdownSettlementError: boolean;
+  shutdownSettlementError: unknown;
 };
+
+type LoopRuntime = Readonly<{
+  context: Readonly<DrainContext>;
+  state: WorkLoopState;
+}>;
+
+function _recordShutdownError(
+  options: LoopRuntime & Readonly<{ error: unknown }>,
+): void {
+  if (
+    options.context.shutdownSignal.aborted &&
+    !options.state.hasShutdownSettlementError
+  ) {
+    options.state.hasShutdownSettlementError = true;
+    options.state.shutdownSettlementError = options.error;
+  }
+}
+
+function _reportBusy(
+  options: Readonly<{
+    context: Readonly<DrainContext>;
+    jobId?: BackgroundJob.Id;
+  }>,
+): void {
+  try {
+    options.context.onBusy();
+  } catch (error) {
+    options.context.logger.error(
+      {
+        ...(options.jobId === undefined ? {} : { jobId: options.jobId }),
+        ...describeErrorForLog(error),
+      },
+      "Reporting the loop busy failed.",
+    );
+  }
+}
 
 async function _claimNextOrNothing(
   context: Readonly<DrainContext>,
 ): Promise<ClaimNextResult | undefined> {
   try {
-    return await context.jobStore.claimNext();
+    return await context.jobStore.claimNext({ signal: context.shutdownSignal });
   } catch (error) {
-    context.logger.error(describeErrorForLog(error), "Claiming a job failed.");
+    if (!context.shutdownSignal.aborted) {
+      context.logger.error(
+        describeErrorForLog(error),
+        "Claiming a job failed.",
+      );
+    }
     return undefined;
   }
 }
 
 async function _finishUnparseableClaim(
-  options: Readonly<{
-    context: Readonly<DrainContext>;
-    claimResult: Extract<ClaimNextResult, { kind: "unparseable" }>;
-  }>,
+  options: LoopRuntime &
+    Readonly<{
+      claimResult: Extract<ClaimNextResult, { kind: "unparseable" }>;
+    }>,
 ): Promise<void> {
-  const { context, claimResult } = options;
+  const { context, state, claimResult } = options;
   const { jobId, claimId, errorCode } = claimResult;
+  _reportBusy({ context, jobId });
   context.logger.error(
     { jobId, errorCode },
     "Claimed job could not be parsed.",
   );
   try {
-    await context.jobStore.finish({
+    await retryJobStoreWrite({
       jobId,
-      claimId,
-      outcome: { status: "failed", errorCode },
-      signal: context.shutdownSignal,
+      operation: "finish",
+      logger: context.logger,
+      baseDelayMs: context.finishRetryDelayMs,
+      write: (signal) => {
+        return context.jobStore.finish({
+          jobId,
+          claimId,
+          outcome: { status: "failed", errorCode },
+          signal,
+        });
+      },
     });
   } catch (error) {
     context.logger.error(
-      { jobId, errorCode, ...describeErrorForLog(error) },
+      { jobId, claimErrorCode: errorCode, ...describeErrorForLog(error) },
       "Finishing an unparseable job failed.",
     );
+    _recordShutdownError({ context, state, error });
   }
 }
 
 async function _runSingleClaimedJob(
-  options: Readonly<{
-    context: Readonly<DrainContext>;
-    claimedJob: ClaimedJob;
-  }>,
+  options: LoopRuntime & Readonly<{ claimedJob: ClaimedJob }>,
 ): Promise<void> {
-  const { context, claimedJob } = options;
+  const { context, state, claimedJob } = options;
   const { job } = claimedJob;
-  try {
-    context.onBusy();
-  } catch (error) {
-    context.logger.error(
-      { jobId: job.id, ...describeErrorForLog(error) },
-      "Reporting the loop busy failed.",
-    );
-  }
+  _reportBusy({ context, jobId: job.id });
   const startedAtMs = Date.now();
   context.logger.info(
     { jobId: job.id, jobType: job.jobType, attemptCount: job.attemptCount },
@@ -118,12 +179,16 @@ async function _runSingleClaimedJob(
       logger: context.logger,
       shutdownSignal: context.shutdownSignal,
       heartbeatIntervalMs: context.heartbeatIntervalMs,
+      inactivityTimeoutMs: context.inactivityTimeoutMs,
+      unresponsiveGraceMs: context.unresponsiveGraceMs,
+      finishRetryDelayMs: context.finishRetryDelayMs,
     });
   } catch (error) {
     context.logger.error(
       { jobId: job.id, ...describeErrorForLog(error) },
       "Recording how the job ended failed.",
     );
+    _recordShutdownError({ context, state, error });
   }
   context.logger.info(
     { jobId: job.id, durationMs: Date.now() - startedAtMs },
@@ -132,21 +197,23 @@ async function _runSingleClaimedJob(
 }
 
 /** Claims and runs jobs until a claim finds nothing or shutdown starts. */
-async function _drainQueue(context: Readonly<DrainContext>): Promise<void> {
-  while (!context.shutdownSignal.aborted) {
-    const claimResult = await _claimNextOrNothing(context);
-    if (!claimResult) {
-      return;
-    }
-    if (claimResult.kind === "unparseable") {
-      await _finishUnparseableClaim({ context, claimResult });
-      continue;
-    }
+async function _drainQueue(options: LoopRuntime): Promise<void> {
+  if (options.context.shutdownSignal.aborted) {
+    return;
+  }
+  const claimResult = await _claimNextOrNothing(options.context);
+  if (!claimResult) {
+    return;
+  }
+  if (claimResult.kind === "unparseable") {
+    await _finishUnparseableClaim({ ...options, claimResult });
+  } else {
     await _runSingleClaimedJob({
-      context,
+      ...options,
       claimedJob: claimResult.claimedJob,
     });
   }
+  await _drainQueue(options);
 }
 
 function _clearPollTimer(state: WorkLoopState): void {
@@ -154,9 +221,7 @@ function _clearPollTimer(state: WorkLoopState): void {
   state.pollTimer = undefined;
 }
 
-function _finishDrain(
-  options: Readonly<{ context: Readonly<DrainContext>; state: WorkLoopState }>,
-): void {
+function _finishDrain(options: LoopRuntime): void {
   const { context, state } = options;
   state.activeDrain = undefined;
   state.isDraining = false;
@@ -166,7 +231,7 @@ function _finishDrain(
   }
   if (state.hasPendingWake) {
     state.hasPendingWake = false;
-    _wakeLoop(options);
+    _startDrain(options);
     return;
   }
   try {
@@ -181,14 +246,12 @@ function _finishDrain(
   if (!context.shutdownSignal.aborted && !state.isDraining) {
     state.pollTimer = setTimeout(() => {
       state.pollTimer = undefined;
-      _wakeLoop(options);
+      _startDrain(options);
     }, context.idlePollIntervalMs);
   }
 }
 
-function _wakeLoop(
-  options: Readonly<{ context: Readonly<DrainContext>; state: WorkLoopState }>,
-): void {
+function _startDrain(options: LoopRuntime): void {
   const { context, state } = options;
   if (context.shutdownSignal.aborted) {
     return;
@@ -201,12 +264,13 @@ function _wakeLoop(
   const drainDone = Promise.withResolvers<void>();
   state.isDraining = true;
   state.activeDrain = drainDone.promise;
-  void _drainQueue(context)
+  void _drainQueue(options)
     .catch((error: unknown) => {
       context.logger.error(
         describeErrorForLog(error),
         "Draining the job queue failed unexpectedly.",
       );
+      _recordShutdownError({ context, state, error });
     })
     .finally(() => {
       try {
@@ -240,25 +304,42 @@ export function createWorkLoop(options: Readonly<WorkLoopOptions>): WorkLoop {
     shutdownSignal: shutdownController.signal,
     heartbeatIntervalMs: options.heartbeatIntervalMs ?? HEARTBEAT_INTERVAL_MS,
     idlePollIntervalMs: options.idlePollIntervalMs ?? IDLE_POLL_INTERVAL_MS,
+    inactivityTimeoutMs:
+      options.inactivityTimeoutMs ?? HANDLER_INACTIVITY_TIMEOUT_MS,
+    unresponsiveGraceMs:
+      options.unresponsiveGraceMs ?? UNRESPONSIVE_HANDLER_GRACE_MS,
+    finishRetryDelayMs:
+      options.finishRetryDelayMs ?? FINISH_RETRY_BASE_DELAY_MS,
   };
   const state: WorkLoopState = {
     activeDrain: undefined,
     isDraining: false,
     hasPendingWake: false,
     pollTimer: undefined,
-  };
-  const wake = () => {
-    _wakeLoop({ context, state });
+    hasShutdownSettlementError: false,
+    shutdownSettlementError: undefined,
   };
 
   return {
-    start: wake,
-    wake,
+    start: () => {
+      _startDrain({ context, state });
+    },
+    wake: () => {
+      if (context.shutdownSignal.aborted) {
+        return false;
+      }
+      _reportBusy({ context });
+      _startDrain({ context, state });
+      return true;
+    },
     shutdown: async () => {
       shutdownController.abort();
       state.hasPendingWake = false;
       _clearPollTimer(state);
       await state.activeDrain;
+      if (state.hasShutdownSettlementError) {
+        throw state.shutdownSettlementError;
+      }
     },
   };
 }
