@@ -4,6 +4,7 @@ import { DatasetClient } from "@/clients/datasets/DatasetClient/DatasetClient";
 import { DatasetColumnClient } from "@/clients/datasets/DatasetColumnClient";
 import { VirtualPlacesStore as PlacesStore } from "@/clients/places/VirtualPlacesStore/VirtualPlacesStore";
 import { useCurrentUser } from "@/hooks/users/useCurrentUser";
+import { getAddressSearchBias } from "@/views/GisApp/places/getAddressSearchBias/getAddressSearchBias";
 import { getPlacesLayerDatasetIds } from "@/views/GisApp/places/getPlacesLayerDatasetIds/getPlacesLayerDatasetIds";
 import { useKnownPlacesDatasetIds } from "@/views/GisApp/places/useKnownPlacesDatasetIds";
 import { usePlacesActions } from "@/views/GisApp/places/usePlacesActions";
@@ -12,28 +13,6 @@ import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { User } from "$/models/User/User";
 import type { PlaceToolController } from "@/views/GisApp/places/PlaceTool.types";
 import type { GisAppState } from "@/views/GisApp/useGisApp/useGisApp";
-import type { GeocodeBiasBox } from "@sbfn/geocode/GeocoderProvider.types";
-
-function _clamp({
-  value,
-  limit,
-}: Readonly<{ value: number; limit: number }>): number {
-  return Math.max(-limit, Math.min(limit, value));
-}
-
-/** The current map view as a geocoder bias box, clamped to WGS 84 bounds. */
-function _getBiasBox(app: GisAppState): GeocodeBiasBox | undefined {
-  const bounds = app.mapInstance.mapRef.current?.getBounds();
-  if (!bounds) {
-    return undefined;
-  }
-  return {
-    west: _clamp({ value: bounds.getWest(), limit: 180 }),
-    south: _clamp({ value: bounds.getSouth(), limit: 90 }),
-    east: _clamp({ value: bounds.getEast(), limit: 180 }),
-    north: _clamp({ value: bounds.getNorth(), limit: 90 }),
-  };
-}
 
 function _toDatasetOptions({
   datasets,
@@ -95,7 +74,7 @@ export function usePlaceTool(app: GisAppState): PlaceToolController {
     targetDatasetId,
     placesDatasetOptions: _toDatasetOptions({ datasets, placesDatasetIds }),
     getBiasBox: () => {
-      return _getBiasBox(app);
+      return getAddressSearchBias(app);
     },
     armMapPick: () => {
       app.setMapToolMode({ type: "place" });
