@@ -54,6 +54,45 @@ describe("wakeJobServer", () => {
     expect(fetchImpl).not.toHaveBeenCalled();
   });
 
+  it("answers 503 without leaking the value when the trimmed secret is shorter than 16 characters", async () => {
+    const fetchImpl = vi.fn<typeof fetch>();
+
+    const response = await wakeJobServer({
+      getEnv: _env({
+        AVA_JOB_SERVER_URL: "https://jobs.example",
+        AVA_JOB_SERVER_SECRET: "     too-short     ",
+      }),
+      fetchImpl,
+    });
+
+    expect(response.status).toBe(503);
+    expect(response.headers.get("Access-Control-Allow-Origin")).toBe("*");
+    expect(fetchImpl).not.toHaveBeenCalled();
+    expect(await response.text()).not.toContain("too-short");
+  });
+
+  it("trims surrounding whitespace on the shared secret before sending the wake header", async () => {
+    const fetchImpl = vi.fn<typeof fetch>(async () => {
+      return new Response(null, { status: 202 });
+    });
+
+    const response = await wakeJobServer({
+      getEnv: _env({
+        AVA_JOB_SERVER_URL: "  https://jobs.example/  ",
+        AVA_JOB_SERVER_SECRET: `  ${SECRET}  `,
+      }),
+      fetchImpl,
+    });
+
+    expect(response.status).toBe(204);
+    const [url, init] = fetchImpl.mock.calls[0] as [
+      string,
+      RequestInit & { headers: Record<string, string> },
+    ];
+    expect(url).toBe("https://jobs.example/wake");
+    expect(init.headers.authorization).toBe(`Bearer ${SECRET}`);
+  });
+
   it("forwards the wake with the shared secret and answers 204", async () => {
     const cancelSpy = vi.fn();
     const upstreamBody = new ReadableStream({

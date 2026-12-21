@@ -11,6 +11,9 @@ import {
  */
 const WAKE_TIMEOUT_MS = 10_000;
 
+/** Matches `readJobServerEnv` so both sides enforce the same minimum length. */
+const MIN_JOB_SERVER_SECRET_LENGTH = 16;
+
 type GetEnv = (name: string) => string | undefined;
 
 type JobServerTarget = { serverUrl: string; serverSecret: string };
@@ -33,15 +36,19 @@ function _jsonErrorResponse(
 
 /**
  * Reads the job server URL and shared secret from `getEnv`, or returns
- * `undefined` when either is missing. Used by `wakeJobServer` before sending
- * a wake request.
+ * `undefined` when either is missing or the trimmed secret is shorter than 16
+ * characters. Used by `wakeJobServer` before sending a wake request.
  */
 export function readJobServerTarget(
   getEnv: GetEnv,
 ): JobServerTarget | undefined {
   const serverUrl = _readSetting({ getEnv, name: "AVA_JOB_SERVER_URL" });
   const serverSecret = _readSetting({ getEnv, name: "AVA_JOB_SERVER_SECRET" });
-  if (!serverUrl || !serverSecret) {
+  if (
+    !serverUrl ||
+    !serverSecret ||
+    serverSecret.length < MIN_JOB_SERVER_SECRET_LENGTH
+  ) {
     return undefined;
   }
   return { serverUrl, serverSecret };

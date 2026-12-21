@@ -1,11 +1,27 @@
+import { JobServerEnvError } from "@job-server/readJobServerEnv/JobServerEnvError";
 import { z } from "zod";
 
+/**
+ * Largest positive delay Node's `setTimeout` accepts without overflowing into
+ * a 1 ms timer (2^31 - 1 milliseconds).
+ */
+export const MAX_IDLE_EXIT_MS = 2_147_483_647;
+
+// Operational note: a stale job becomes reclaimable after 120 s and the idle
+// poll runs every 30 s, so values below 150_000 ms allow the process to exit
+// before an in-process stale retry. Shorter positive values remain permitted
+// for controlled local smoke overrides.
 const JobServerEnvSchema = z.object({
   PORT: z.coerce.number().int().min(1).max(65_535).default(8790),
   SUPABASE_URL: z.url(),
   SB_SECRET_KEY: z.string().min(1),
   AVA_JOB_SERVER_SECRET: z.string().min(16),
-  JOB_SERVER_IDLE_EXIT_MS: z.coerce.number().int().positive().default(300_000),
+  JOB_SERVER_IDLE_EXIT_MS: z.coerce
+    .number()
+    .int()
+    .positive()
+    .max(MAX_IDLE_EXIT_MS)
+    .default(300_000),
 });
 
 /** The job server's settings, read once at startup. */
@@ -21,25 +37,27 @@ export type JobServerEnv = {
   idleExitMs: number;
 };
 
-function _dropBlankValues(
+function _normalizeValues(
   environment: Readonly<Record<string, string | undefined>>,
 ): Record<string, string> {
   return Object.fromEntries(
-    Object.entries(environment).filter((entry): entry is [string, string] => {
-      return entry[1] !== undefined && entry[1].trim() !== "";
+    Object.entries(environment).flatMap(([key, rawValue]) => {
+      const trimmed = rawValue?.trim();
+      return trimmed ? [[key, trimmed]] : [];
     }),
   );
 }
 
 /**
- * Reads and validates the job server's environment. A blank value counts as
- * missing. Throws an error that names every missing or invalid variable and
- * never repeats a value.
+ * Reads and validates the job server's environment. Surrounding whitespace is
+ * stripped before validation and blank values count as missing. Throws a
+ * `JobServerEnvError` naming every missing or invalid variable without
+ * repeating any value.
  */
 export function readJobServerEnv(
   environment: Readonly<Record<string, string | undefined>>,
 ): JobServerEnv {
-  const parsed = JobServerEnvSchema.safeParse(_dropBlankValues(environment));
+  const parsed = JobServerEnvSchema.safeParse(_normalizeValues(environment));
   if (!parsed.success) {
     const variableNames = [
       ...new Set(
@@ -48,9 +66,7 @@ export function readJobServerEnv(
         }),
       ),
     ].sort();
-    throw new Error(
-      `The job server cannot start. Missing or invalid environment variables: ${variableNames.join(", ")}.`,
-    );
+    throw new JobServerEnvError(variableNames);
   }
   return {
     port: parsed.data.PORT,
