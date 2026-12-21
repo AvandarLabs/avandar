@@ -102,7 +102,11 @@ function _buildAssistantText({
   if (clarification) {
     return clarification.question;
   }
-  if (dashboardBlock || parsed.dashboardRename) {
+  if (
+    dashboardBlock ||
+    parsed.dashboardRename ||
+    parsed.dashboardEditRejected
+  ) {
     return "";
   }
   if (parsed.createdCaseTypes && parsed.createdCaseTypes.length > 0) {
@@ -135,6 +139,9 @@ function _toChatResponse({
     ...(dashboardBlock ? { dashboardBlock } : {}),
     ...(parsed.dashboardRename
       ? { dashboardRename: parsed.dashboardRename }
+      : {}),
+    ...(parsed.dashboardEditRejected
+      ? { dashboardEditRejected: parsed.dashboardEditRejected }
       : {}),
     ...(parsed.createdCaseTypes
       ? { createdCaseTypes: parsed.createdCaseTypes }

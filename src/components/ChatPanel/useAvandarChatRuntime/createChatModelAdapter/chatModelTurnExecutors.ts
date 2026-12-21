@@ -104,6 +104,7 @@ function _recordFallbackRetryIfNeeded(
     !isGenerationStale() &&
     !response.dashboardRename &&
     !response.dashboardBlock &&
+    !response.dashboardEditRejected &&
     (applied.content?.length ?? 0) > 0
   ) {
     onTurnApplied(response);

@@ -144,7 +144,34 @@ describe("chatModelTurnExecutors hosted dashboard retryContext", () => {
       submitOutcome: "fallback",
     });
     expect(fallbackRetry).toEqual({
-      priorDashboardAction: "insert:fallback:HeadingBlock",
+      priorDashboardAction: "insert:fallback:bottom:HeadingBlock",
+    });
+
+    const topInsertRetry = await _runTurnAndRetry({
+      firstResponse: Model.make("ChatResponse", {
+        assistantText: "Added and saved!",
+        dashboardBlock: {
+          kind: "HeadingBlock",
+          text: "Overview",
+          position: "top",
+        },
+      }),
+      submitOutcome: "applied",
+    });
+    expect(topInsertRetry).toEqual({
+      priorDashboardAction: "insert:applied:top:HeadingBlock",
+    });
+    expect(topInsertRetry?.priorDashboardBlockKind).toBeUndefined();
+
+    const rejectedRetry = await _runTurnAndRetry({
+      firstResponse: Model.make("ChatResponse", {
+        assistantText: "",
+        dashboardEditRejected: { kind: "rename", reason: "unavailable" },
+      }),
+      submitOutcome: "applied",
+    });
+    expect(rejectedRetry).toEqual({
+      priorDashboardAction: "rename:unavailable",
     });
 
     const navRetry = await _runTurnAndRetry({

@@ -94,10 +94,16 @@ function _stripPosition(
   return stored;
 }
 
-function _isRelativePosition(
+const _isRelativePosition = (
   position: ChatGeneratedDashboardBlock["position"],
-): boolean {
-  return position !== undefined && typeof position === "object";
+): boolean => {return position !== undefined && typeof position === "object"};
+
+function _getOpenEditorDashboardId(
+  editor: DataAgentTurnOptions["dashboardEditor"],
+): string | undefined {
+  return editor
+    ? (editor.route?.dashboardId ?? editor.activeDashboardId)
+    : undefined;
 }
 
 function _getInsertPlacement(
@@ -207,14 +213,22 @@ async function _deliverToEditor(
   if (editor.bridge) {
     return _submitToBridge({ ...options, edit, payload });
   }
-  if (request.kind !== "insert" || !storedBlock) {
+  const pendingId = turn.turnId ?? crypto.randomUUID();
+  const isBottom =
+    edit.kind === "insert" &&
+    "edge" in edit.placement &&
+    edit.placement.edge === "bottom";
+  if (editor.dispatch.queuePendingEdit) {
+    editor.dispatch.queuePendingEdit({ pendingId, edit, dashboardId });
+  } else if (isBottom && storedBlock) {
+    editor.dispatch.queuePendingBlock({
+      pendingId,
+      block: edit.item,
+      dashboardId,
+    });
+  } else {
     return { kind: "unavailable" };
   }
-  editor.dispatch.queuePendingBlock({
-    pendingId: turn.turnId ?? crypto.randomUUID(),
-    block: buildPendingDashboardBlock(storedBlock),
-    dashboardId,
-  });
   if (payload) {
     _logBlockAdded({ turn, payload });
   }
@@ -252,16 +266,6 @@ function _pushCard(options: {
     }),
   );
   return { kind: "card_shown" };
-}
-
-function _getOpenEditorDashboardId(
-  editor: DataAgentTurnOptions["dashboardEditor"],
-): string | undefined {
-  return editor
-    ? editor.route
-      ? editor.route.dashboardId
-      : editor.activeDashboardId
-    : undefined;
 }
 
 async function _resolveTargetSafe(options: {
@@ -368,14 +372,16 @@ async function _routeDashboardEdit(
   return target.kind === "editor" ? { kind: "no_current" } : target;
 }
 
+type PublicDashboardEditOptions<T> = Readonly<{
+  turn: DataAgentTurnOptions;
+  cards: AgentDashboardBlockData[];
+  request: T;
+  isCurrentTurn?: () => boolean;
+}>;
+
 /** Finds the target dashboard and delivers or shows a card for the edit. */
 export function addAgentDashboardBlock(
-  options: Readonly<{
-    turn: DataAgentTurnOptions;
-    cards: AgentDashboardBlockData[];
-    request: AddDashboardBlockRequest;
-    isCurrentTurn?: () => boolean;
-  }>,
+  options: PublicDashboardEditOptions<AddDashboardBlockRequest>,
 ): Promise<DataAgentDashboardBlockOutcome> {
   return _routeDashboardEdit({
     ...options,
@@ -385,12 +391,7 @@ export function addAgentDashboardBlock(
 
 /** Finds the target dashboard and renames the draft or shows a card. */
 export function renameAgentDashboard(
-  options: Readonly<{
-    turn: DataAgentTurnOptions;
-    cards: AgentDashboardBlockData[];
-    request: RenameDashboardRequest;
-    isCurrentTurn?: () => boolean;
-  }>,
+  options: PublicDashboardEditOptions<RenameDashboardRequest>,
 ): Promise<DataAgentDashboardBlockOutcome> {
   return _routeDashboardEdit({
     ...options,

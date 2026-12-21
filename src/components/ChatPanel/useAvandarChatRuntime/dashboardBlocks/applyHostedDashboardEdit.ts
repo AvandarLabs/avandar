@@ -109,22 +109,19 @@ async function _deliverHostedEdit(options: {
       bridge: editOptions.dashboardEditBridge,
     });
   }
-  if (edit.kind === "rename") {
-    if (!editOptions.dashboardEditorDispatch.queuePendingEdit) {
-      return { outcome: "failed" };
-    }
-    editOptions.dashboardEditorDispatch.queuePendingEdit({
-      dashboardId,
-      pendingId,
-      edit,
-    });
+  const dispatch = editOptions.dashboardEditorDispatch;
+  if (dispatch.queuePendingEdit) {
+    dispatch.queuePendingEdit({ dashboardId, pendingId, edit });
     return { outcome: "applied" };
   }
-  editOptions.dashboardEditorDispatch.queuePendingBlock({
-    pendingId,
-    block: edit.item,
-    dashboardId,
-  });
+  const isBottom =
+    edit.kind === "insert" &&
+    "edge" in edit.placement &&
+    edit.placement.edge === "bottom";
+  if (!isBottom) {
+    return { outcome: "failed" };
+  }
+  dispatch.queuePendingBlock({ pendingId, block: edit.item, dashboardId });
   return { outcome: "applied" };
 }
 
@@ -218,12 +215,16 @@ async function _applyRename(
 
 function _buildInsertRetrySource(options: {
   blockKind: string;
+  placement: Extract<DashboardEdit, { kind: "insert" }>["placement"];
   outcome: Exclude<DashboardEditDeliveryOutcome, "stale"> | "failed";
 }): RetryContextSource {
-  const { blockKind, outcome } = options;
+  const { blockKind, placement, outcome } = options;
+  const label = "edge" in placement ? placement.edge : "relative";
   return {
-    ...(outcome === "applied" ? { dashboardBlock: { kind: blockKind } } : {}),
-    dashboardAction: `insert:${outcome}:${blockKind}`,
+    ...(outcome === "applied" && label === "bottom"
+      ? { dashboardBlock: { kind: blockKind } }
+      : {}),
+    dashboardAction: `insert:${outcome}:${label}:${blockKind}`,
   };
 }
 
@@ -257,14 +258,14 @@ async function _deliverBlockInsert(
   ) {
     _logBlockAdded({ editOptions, block, dashboardId, blockCountAfter });
   }
-  const shouldOverride =
-    outcome !== "applied" || editOptions.response.assistantText.trim() === "";
   return {
     handled: true,
-    ...(shouldOverride
-      ? { overrideText: dashboardEditCopy({ kind: "insert", outcome }) }
-      : {}),
-    retrySource: _buildInsertRetrySource({ blockKind: block.kind, outcome }),
+    overrideText: dashboardEditCopy({ kind: "insert", outcome }),
+    retrySource: _buildInsertRetrySource({
+      blockKind: block.kind,
+      placement: edit.placement,
+      outcome,
+    }),
   };
 }
 
@@ -343,9 +344,9 @@ async function _applyBlockInsert(
   }
   const dashboardId = _getValidEditorDashboardId(options);
   if (!dashboardId) {
-    return options.currentPageContext.app === "dashboards"
-      ? _unavailableResult({ kind: "insert", blockKind: block.kind })
-      : { handled: false };
+    return options.currentPageContext.app === "data-explorer"
+      ? { handled: false }
+      : _unavailableResult({ kind: "insert", blockKind: block.kind });
   }
   const turnId = options.turnId ?? crypto.randomUUID();
   const resolved = await _resolveBlockPlacement({
@@ -374,6 +375,16 @@ async function _applyBlockInsert(
 export async function applyHostedDashboardEdit(
   options: ApplyHostedDashboardEditOptions,
 ): Promise<HostedDashboardEditResult> {
+  if (options.response.dashboardEditRejected) {
+    const { kind, reason } = options.response.dashboardEditRejected;
+    return reason === "unavailable"
+      ? _unavailableResult({ kind })
+      : {
+          handled: true,
+          overrideText: dashboardEditCopy({ kind, outcome: "failed" }),
+          retrySource: { dashboardAction: `${kind}:failed` },
+        };
+  }
   if (options.response.dashboardRename) {
     return _applyRename(options);
   }

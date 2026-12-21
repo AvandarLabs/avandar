@@ -42,6 +42,14 @@ export type ChatResponseRead = Model.Base<
      */
     dashboardRename?: { title: string };
     /**
+     * Present when a dashboard edit tool call was rejected on the server
+     * because the route does not support it or the payload was invalid.
+     */
+    dashboardEditRejected?: {
+      kind: "rename" | "insert";
+      reason: "unavailable" | "invalid";
+    };
+    /**
      * Present when the model called `createCaseTypes` in Case Manager.
      * The client inserts the concepts with the same path as the creator form.
      */

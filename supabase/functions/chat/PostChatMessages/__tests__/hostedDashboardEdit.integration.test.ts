@@ -198,7 +198,7 @@ describe("hostedDashboardEdit integration", () => {
     });
     expect(mixedPrimary.generatedSql?.sql).toBe('SELECT 1 AS "n"');
     expect(mixedPrimary.dashboardRename).toBeUndefined();
-    expect(mixedPrimary.text).toBe("Query result");
+    expect(mixedPrimary.text).toBe("");
   });
 
   it("advertises position and distinguishes section headings from dashboard rename in transmitted tools and prompt", async () => {
@@ -302,6 +302,10 @@ describe("hostedDashboardEdit integration", () => {
 
     expect(conflicting.dashboardRename).toBeUndefined();
     expect(conflicting.dashboardBlock).toBeUndefined();
+    expect(conflicting.dashboardEditRejected).toEqual({
+      kind: "rename",
+      reason: "invalid",
+    });
   });
 
   it("emits bounded structural inventory in the volatile turn suffix", () => {

@@ -29,6 +29,7 @@ export type ParsedAttempt = {
   clarification?: ChatClarifyRequest;
   dashboardBlock?: ChatGeneratedDashboardBlock;
   dashboardRename?: { title: string };
+  dashboardEditRejected?: ChatResponse.T["dashboardEditRejected"];
   createdCaseTypes?: ChatCreatedCaseType[];
   proposedCaseType?: ChatProposedCaseType;
 };
@@ -89,41 +90,60 @@ function _isDashboardToolCall(call: OpenRouterToolCall): boolean {
   return name === "addDashboardBlock" || name === "renameDashboard";
 }
 
+type SingleDashboardCallResult = {
+  text: string;
+  dashboardBlock?: ChatGeneratedDashboardBlock;
+  dashboardRename?: { title: string };
+  dashboardEditRejected?: ChatResponse.T["dashboardEditRejected"];
+};
+
+function _rejectedDashboardCall(options: {
+  kind: "rename" | "insert";
+  reason: "unavailable" | "invalid";
+}): SingleDashboardCallResult {
+  return { text: "", dashboardEditRejected: options };
+}
+
 function _parseSingleDashboardCall(options: {
   call: OpenRouterToolCall | undefined;
   text: string;
   app?: ChatPageContext.ChatApp;
   dashboardId?: string;
-}): {
-  text: string;
-  dashboardBlock?: ChatGeneratedDashboardBlock;
-  dashboardRename?: { title: string };
-} {
+}): SingleDashboardCallResult {
+  const args = options.call?.function?.arguments ?? "";
   if (options.call?.function?.name === "renameDashboard") {
-    const canRename =
-      options.app === "dashboards" && Boolean(options.dashboardId);
-    const dashboardRename = canRename
-      ? parseDashboardRename(options.call.function.arguments ?? "")
-      : undefined;
+    if (options.app !== "dashboards" || !options.dashboardId) {
+      return _rejectedDashboardCall({ kind: "rename", reason: "unavailable" });
+    }
+    const dashboardRename = parseDashboardRename(args);
     return dashboardRename
       ? { text: options.text, dashboardRename }
-      : { text: "" };
+      : _rejectedDashboardCall({ kind: "rename", reason: "invalid" });
   }
   const canAddBlock =
-    options.app !== "case-manager" &&
-    !(options.app === "dashboards" && !options.dashboardId);
-  const dashboardBlock = canAddBlock
-    ? parseDashboardBlock(options.call?.function?.arguments ?? "")
-    : undefined;
-  return dashboardBlock ? { text: options.text, dashboardBlock } : { text: "" };
+    options.app === undefined ||
+    options.app === "data-explorer" ||
+    (options.app === "dashboards" && Boolean(options.dashboardId));
+  if (!canAddBlock) {
+    return _rejectedDashboardCall({ kind: "insert", reason: "unavailable" });
+  }
+  const dashboardBlock = parseDashboardBlock(args);
+  return dashboardBlock
+    ? { text: options.text, dashboardBlock }
+    : _rejectedDashboardCall({ kind: "insert", reason: "invalid" });
 }
 
-function _parseFallbackSqlAndBlock(options: ParseFallbackSqlAndBlockOptions): {
+type ParseFallbackSqlAndBlockResult = {
   text: string;
   generatedSql?: ChatResponse.GeneratedSql;
   dashboardBlock?: ChatGeneratedDashboardBlock;
   dashboardRename?: { title: string };
-} {
+  dashboardEditRejected?: ChatResponse.T["dashboardEditRejected"];
+};
+
+function _parseFallbackSqlAndBlock(
+  options: ParseFallbackSqlAndBlockOptions,
+): ParseFallbackSqlAndBlockResult {
   const dashboardCalls = options.calls.filter(_isDashboardToolCall);
   if (
     dashboardCalls.length === 0 &&
@@ -145,7 +165,14 @@ function _parseFallbackSqlAndBlock(options: ParseFallbackSqlAndBlockOptions): {
     return { text: options.text };
   }
   if (dashboardCalls.length > 1) {
-    return { text: "" };
+    const kind =
+      dashboardCalls[0]?.function?.name === "renameDashboard"
+        ? "rename"
+        : "insert";
+    return {
+      text: "",
+      dashboardEditRejected: { kind, reason: "invalid" },
+    };
   }
   return _parseSingleDashboardCall({
     call: dashboardCalls[0],
@@ -296,7 +323,7 @@ export function parseOpenRouterResponse(
     primary.proposedCaseType,
   );
   const fallback = hasPrimaryResult
-    ? { text: hasDashboardCall ? primary.sqlSummary : baseText }
+    ? { text: hasDashboardCall ? "" : baseText }
     : _parseFallbackSqlAndBlock({
         calls,
         attemptText: options.attemptText,
@@ -314,6 +341,7 @@ export function parseOpenRouterResponse(
       clarification: primary.clarification,
       dashboardBlock: fallback.dashboardBlock,
       dashboardRename: fallback.dashboardRename,
+      dashboardEditRejected: fallback.dashboardEditRejected,
       createdCaseTypes: primary.createdCaseTypes,
       proposedCaseType: primary.proposedCaseType,
     },

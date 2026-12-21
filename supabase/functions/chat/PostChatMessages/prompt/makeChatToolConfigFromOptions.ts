@@ -193,6 +193,11 @@ export function makeChatToolConfigFromOptions(
   const generateSqlTools = explorerTools.filter(
     propEq("function.name", "generateSql"),
   );
+  const canAddBlock =
+    options.app === undefined ||
+    options.app === "data-explorer" ||
+    (options.app === "dashboards" && Boolean(options.dashboardId));
+  const dashboardTools = canAddBlock ? DASHBOARD_TOOL_DEFINITIONS : [];
   const renameTools =
     options.app === "dashboards" && Boolean(options.dashboardId)
       ? RENAME_DASHBOARD_TOOL_DEFINITIONS
@@ -200,7 +205,7 @@ export function makeChatToolConfigFromOptions(
   const tools = [
     ...clarifyTools,
     ...generateSqlTools,
-    ...DASHBOARD_TOOL_DEFINITIONS,
+    ...dashboardTools,
     ...renameTools,
   ];
   return { tools, tool_choice: "auto" };
