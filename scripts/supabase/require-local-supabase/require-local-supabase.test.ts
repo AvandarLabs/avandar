@@ -138,6 +138,28 @@ describe("require-local-supabase", () => {
     expect(result.stderr).toContain("ava supabase restore");
   });
 
+  it.each([
+    { location: "from a nested directory", explicitRoot: false },
+    { location: "with an explicit root", explicitRoot: true },
+  ])("refuses a hosted project when invoked $location", ({ explicitRoot }) => {
+    const root = _makeProject();
+    writeFileSync(
+      path.join(root, ".env.development"),
+      "AVA_SUPABASE_REMOTE_PROJECT_ID=hosted\n",
+    );
+    const result = spawnSync(
+      "bash",
+      [GUARD_PATH, ...(explicitRoot ? [root] : [])],
+      {
+        cwd: explicitRoot ? _makeProject() : path.join(root, "supabase"),
+        encoding: "utf8",
+        env: { PATH: process.env.PATH, HOME: root },
+      },
+    );
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain("ava supabase restore");
+  });
+
   it("blocks shared mutations and explains the switch and explicit override", () => {
     const result = _runGuard({});
     expect(result.status).toBe(1);
@@ -256,7 +278,11 @@ describe("require-local-supabase", () => {
   it("never accepts the shared ID as a branch project", () => {
     const root = _makeProject();
     _writeSwitch({ root, manifest: { temporaryProjectId: "avandar" } });
-    expect(_runGuard({ root }).status).toBe(1);
+    const result = _runGuard({
+      root,
+      envContents: SWITCHED_ENV.replace("private-x", "avandar"),
+    });
+    expect(result.status).toBe(1);
   });
 
   it("uses the last assignment even if the shell matches the manifest", () => {
@@ -312,6 +338,37 @@ describe("require-local-supabase", () => {
     });
     expect(result.status).toBe(1);
   });
+
+  it.each([
+    {
+      reason: "no ports",
+      derivedPorts: {},
+      envContents: "SUPABASE_URL=http://127.0.0.1:54321\n",
+    },
+    {
+      reason: "missing API port",
+      derivedPorts: { "db.port": 55322 },
+      envContents:
+        "SUPABASE_DB_PORT=55322\nSUPABASE_URL=http://127.0.0.1:54321\n",
+    },
+    {
+      reason: "missing DB port",
+      derivedPorts: { "api.port": 55321 },
+      envContents:
+        "SUPABASE_API_PORT=55321\nSUPABASE_URL=http://127.0.0.1:55321\nSUPABASE_POSTGRES_URL=postgresql://127.0.0.1:54322/postgres\n",
+    },
+  ])(
+    "rejects a switch manifest with $reason",
+    ({ derivedPorts, envContents }) => {
+      const root = _makeProject();
+      _writeSwitch({ root, manifest: { derivedPorts } });
+      const result = _runGuard({
+        root,
+        envContents: `SUPABASE_PROJECT_ID=private-x\n${envContents}`,
+      });
+      expect(result.status).toBe(1);
+    },
+  );
 
   it("refuses the shared override for a stray override in the worktree", () => {
     expect(_runGuard({ env: OVERRIDE, envContents: SWITCHED_ENV }).status).toBe(

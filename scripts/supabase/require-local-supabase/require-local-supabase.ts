@@ -1,7 +1,8 @@
 /** Refuse unsafe database scripts before starting Supabase or editing files. */
+import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync, realpathSync } from "node:fs";
 import path from "node:path";
-import { parseArgs } from "node:util";
+import { isDeepStrictEqual, parseArgs } from "node:util";
 import { createSupabaseLocalEnvironmentIo } from "@ava-cli/SupabaseCli/SupabaseLocalEnvironment/createSupabaseLocalEnvironmentIo/createSupabaseLocalEnvironmentIo";
 import { EnvFileLine } from "@ava-cli/SupabaseCli/SupabaseLocalEnvironment/EnvFileLine/EnvFileLine";
 import { SupabaseConfigOverrides } from "@ava-cli/SupabaseCli/SupabaseLocalEnvironment/SupabaseConfigOverrides/SupabaseConfigOverrides";
@@ -81,9 +82,7 @@ function _requireBranchProject(
     manifest.state === "active" &&
     manifest.branch === branch &&
     manifest.worktreePath === root &&
-    Object.entries(manifest.derivedPorts).every(([key, port]) => {
-      return state.config.ports[key] === port;
-    })
+    isDeepStrictEqual(manifest.derivedPorts, state.config.ports)
   ) {
     return;
   }
@@ -99,12 +98,19 @@ function _requireBranchProject(
   }
 }
 
+function _getDefaultProjectRoot(): string {
+  const result = spawnSync("git", ["rev-parse", "--show-toplevel"], {
+    encoding: "utf8",
+  });
+  return result.status === 0 ? result.stdout.trim() : process.cwd();
+}
+
 async function _main(): Promise<void> {
   const { values, positionals } = parseArgs({
     options: { mutating: { type: "boolean" } },
     allowPositionals: true,
   });
-  const root = realpathSync(positionals[0] ?? process.cwd());
+  const root = realpathSync(positionals[0] ?? _getDefaultProjectRoot());
   const envPath = path.join(root, DEVELOPMENT_ENV_FILE);
   const sources = values.mutating
     ? await SupabaseSwitchState.readSources(
