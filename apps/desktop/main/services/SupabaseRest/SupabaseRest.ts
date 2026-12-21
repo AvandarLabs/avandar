@@ -1,5 +1,8 @@
 import { createClient } from "@supabase/supabase-js";
 
+const MAX_PAGE_SIZE = 1_000;
+const VETTED_ERROR_CODE_PATTERN = /^(?:PGRST\d{3}|[0-9A-Z]{5})$/;
+
 const KEYSET_ORDERED_TABLES: ReadonlySet<string> = new Set([
   "datasets__geocoding_bindings",
   "datasets__geocoded_addresses",
@@ -7,7 +10,7 @@ const KEYSET_ORDERED_TABLES: ReadonlySet<string> = new Set([
 
 type SupabaseQueryResult = PromiseLike<{
   data: Array<Record<string, unknown>> | null;
-  error: { message: string } | null;
+  error: { message: string; code?: string | null } | null;
 }>;
 
 type SupabaseKeysetQuery = {
@@ -132,6 +135,24 @@ function _validateKeysetPage(
   return cursorId;
 }
 
+function _buildKeysetError(
+  options: Readonly<{
+    table: string;
+    pageIndex: number;
+    code: string | null | undefined;
+  }>,
+): Error {
+  const { table, pageIndex, code } = options;
+  if (typeof code === "string" && VETTED_ERROR_CODE_PATTERN.test(code)) {
+    return new Error(
+      `Supabase selectAll ${table} failed (keyset page ${pageIndex}, code ${code})`,
+    );
+  }
+  return new Error(
+    `Supabase selectAll ${table} failed (keyset page ${pageIndex})`,
+  );
+}
+
 async function _selectAllByKeyset(
   options: Readonly<{
     client: SupabaseRestQueryClient;
@@ -156,17 +177,19 @@ async function _selectAllByKeyset(
         ? await orderedQuery.limit(pageSize)
         : await orderedQuery.gt("id", lastId).limit(pageSize);
     if (error) {
+      throw _buildKeysetError({ table, pageIndex, code: error.code });
+    }
+    if (!Array.isArray(data)) {
       throw new Error(
-        `Supabase selectAll ${table} failed (keyset page ${pageIndex}): ${error.message}`,
+        `Supabase selectAll ${table} failed (keyset page ${pageIndex}): expected array response`,
       );
     }
-    const page = data ?? [];
-    if (page.length === 0) {
+    if (data.length === 0) {
       break;
     }
-    lastId = _validateKeysetPage({ table, page, previousLastId: lastId });
-    all.push(...page);
-    if (page.length < pageSize) {
+    lastId = _validateKeysetPage({ table, page: data, previousLastId: lastId });
+    all.push(...data);
+    if (data.length < pageSize) {
       break;
     }
     pageIndex += 1;
@@ -237,12 +260,14 @@ export function createSupabaseRestClient(
 ): SupabaseRestClient {
   const url = overrides.url ?? process.env.VITE_SUPABASE_API_URL ?? "";
   const anonKey = overrides.anonKey ?? process.env.VITE_SUPABASE_ANON_KEY ?? "";
-  const pageSize = overrides.pageSize ?? 1000;
+  const pageSize = overrides.pageSize ?? MAX_PAGE_SIZE;
   const createClientFn =
     overrides.createClientFn ?? _createDefaultSupabaseClient;
 
-  if (!Number.isInteger(pageSize) || pageSize <= 0) {
-    throw new Error("pageSize must be a positive integer");
+  if (!Number.isInteger(pageSize) || pageSize < 1 || pageSize > MAX_PAGE_SIZE) {
+    throw new Error(
+      `pageSize must be an integer between 1 and ${MAX_PAGE_SIZE}`,
+    );
   }
   if (!url || !anonKey) {
     throw new Error(

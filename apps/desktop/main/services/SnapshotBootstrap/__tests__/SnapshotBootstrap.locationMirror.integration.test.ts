@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { createSupabaseRestClient } from "../../SupabaseRest/SupabaseRest";
 import {
   bootstrapSnapshotIfNeeded,
   LOCATION_MIRROR_TABLES,
@@ -24,6 +25,61 @@ import {
   readLocationBindings,
   seedLocationMirrorAccountA,
 } from "./SnapshotBootstrap.fixtures";
+import type { SupabaseRestClientFactory } from "../../SupabaseRest/SupabaseRest";
+
+type FakeKeysetPage = Readonly<{
+  data: Array<Record<string, unknown>> | null;
+  error: null;
+}>;
+
+function _makeKeysetSelectQuery(
+  nextPage: () => Promise<FakeKeysetPage>,
+): ReturnType<
+  ReturnType<ReturnType<SupabaseRestClientFactory>["from"]>["select"]
+> {
+  return {
+    range: () => {
+      return nextPage();
+    },
+    order: () => {
+      return {
+        gt: () => {
+          return {
+            limit: () => {
+              return nextPage();
+            },
+          };
+        },
+        limit: () => {
+          return nextPage();
+        },
+      };
+    },
+  };
+}
+
+function _makeKeysetClientFactory(
+  pagesByTable: Readonly<Record<string, readonly FakeKeysetPage[]>>,
+): SupabaseRestClientFactory {
+  const cursors = new Map<string, number>();
+  return () => {
+    return {
+      from: (table) => {
+        return {
+          select: () => {
+            return _makeKeysetSelectQuery(() => {
+              const index = cursors.get(table) ?? 0;
+              cursors.set(table, index + 1);
+              return Promise.resolve(
+                pagesByTable[table]?.[index] ?? { data: [], error: null },
+              );
+            });
+          },
+        };
+      },
+    };
+  };
+}
 
 describe("bootstrapSnapshotIfNeeded location mirror refresh", () => {
   let dir = "";
@@ -217,6 +273,59 @@ describe("bootstrapSnapshotIfNeeded location mirror refresh", () => {
       expect(calls).toEqual(["datasets", ...LOCATION_MIRROR_TABLES]);
       expect(readLocationBindings(db)).toEqual([makeSampleBindingA()]);
       expect(readLocationAddresses(db)).toEqual([makeSampleAddressA()]);
+    } finally {
+      db.close();
+    }
+  });
+
+  it("rejects null location keyset pages while preserving prior rows and still clears on genuine empty arrays", async () => {
+    const db = openLocationMirrorTestDb(dir);
+    try {
+      await seedLocationMirrorAccountA({ db, accountId: "account-a" });
+
+      const nullPageRest = createSupabaseRestClient({
+        url: "https://example.supabase.test",
+        anonKey: "anon-key",
+        pageSize: 2,
+        createClientFn: _makeKeysetClientFactory({
+          datasets__geocoding_bindings: [
+            { data: [makeSampleBindingB()], error: null },
+          ],
+          datasets__geocoded_addresses: [{ data: null, error: null }],
+        }),
+      });
+      await expect(
+        bootstrapSnapshotIfNeeded({
+          db,
+          rest: nullPageRest,
+          accessToken: "token-a",
+          accountId: "account-a",
+          tables: [...LOCATION_MIRROR_TABLES],
+        }),
+      ).rejects.toThrow("expected array response");
+
+      expect(readLocationBindings(db)).toEqual([makeSampleBindingA()]);
+      expect(readLocationAddresses(db)).toEqual([makeSampleAddressA()]);
+
+      const emptyPagesRest = createSupabaseRestClient({
+        url: "https://example.supabase.test",
+        anonKey: "anon-key",
+        pageSize: 2,
+        createClientFn: _makeKeysetClientFactory({
+          datasets__geocoding_bindings: [{ data: [], error: null }],
+          datasets__geocoded_addresses: [{ data: [], error: null }],
+        }),
+      });
+      await bootstrapSnapshotIfNeeded({
+        db,
+        rest: emptyPagesRest,
+        accessToken: "token-a",
+        accountId: "account-a",
+        tables: [...LOCATION_MIRROR_TABLES],
+      });
+
+      expect(readLocationBindings(db)).toEqual([]);
+      expect(readLocationAddresses(db)).toEqual([]);
     } finally {
       db.close();
     }

@@ -69,10 +69,8 @@ export type SqliteCall = { sql: string; params: unknown[] };
 /** Configuration accepted by `createTestClient` in unit tests. */
 export type TestClientOptions = {
   desktop?: boolean;
-  pages?: ReadonlyArray<ReadonlyArray<Record<string, unknown>> | null>;
-  onPage?: (
-    lastId: string | undefined,
-  ) => Array<Record<string, unknown>> | null;
+  pages?: readonly unknown[];
+  onPage?: (lastId: string | undefined) => unknown;
   webError?: unknown;
   sqliteError?: unknown;
   rpcResult?: unknown;
@@ -156,9 +154,7 @@ export const MANUAL_ROW: GeocodedAddress.T<"DBRead"> = {
   matched_label: FICTION.matchedLabel,
 };
 
-type PageProvider = (
-  lastId: string | undefined,
-) => Array<Record<string, unknown>> | null;
+type PageProvider = (lastId: string | undefined) => unknown;
 
 function _createWebBuilder(options: {
   ops: WebQueryOps;
@@ -239,7 +235,12 @@ function _createSqliteHarness(options: {
       }
       const lastId =
         request.params.length === 3 ? (request.params[1] as string) : undefined;
-      return Promise.resolve({ rows: options.nextPage(lastId) ?? [] });
+      const page = options.nextPage(lastId);
+      return Promise.resolve({
+        rows: Array.isArray(page)
+          ? (page as Array<Record<string, unknown>>)
+          : [],
+      });
     },
     run: vi.fn(),
   };
@@ -254,8 +255,11 @@ function _createPageProvider(
     if (options.onPage) {
       return options.onPage(lastId);
     }
+    if (pageQueue.length === 0) {
+      return [];
+    }
     const page = pageQueue.shift();
-    return page === null ? null : [...(page ?? [])];
+    return Array.isArray(page) ? [...page] : page;
   };
 }
 

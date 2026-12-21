@@ -242,10 +242,51 @@ describe.each([
 });
 
 describe("GeocodedAddressClient default pageSize and platform lifecycle", () => {
-  it("returns an empty array when a web response yields data: null", async () => {
-    const harness = createTestClient({ desktop: false, pages: [null] });
-    expect(await harness.readAll()).toEqual([]);
-    expect(harness.webQueries).toHaveLength(1);
+  it.each([
+    {
+      label: "data: null on the first page",
+      pages: [null],
+      expectedQueries: 1,
+    },
+    {
+      label: "data: null on a later page after a full page",
+      pages: [[R0, R1], null],
+      expectedQueries: 2,
+    },
+    {
+      label: "non-array data on a web page",
+      pages: [{ id: R0.id }],
+      expectedQueries: 1,
+    },
+  ])(
+    "rejects web reads on $label without returning partial rows",
+    async ({ pages, expectedQueries }) => {
+      const harness = createTestClient({
+        desktop: false,
+        pages,
+        pageSize: 2,
+      });
+      await expect(harness.readAll()).rejects.toThrow(
+        "Failed to read found locations: expected array response",
+      );
+      expect(harness.webQueries).toHaveLength(expectedQueries);
+    },
+  );
+
+  it("resolves genuine empty arrays on first and later web pages", async () => {
+    const firstEmpty = createTestClient({
+      desktop: false,
+      pages: [[]],
+      pageSize: 2,
+    });
+    expect(await firstEmpty.readAll()).toEqual([]);
+
+    const laterEmpty = createTestClient({
+      desktop: false,
+      pages: [[R0, R1], []],
+      pageSize: 2,
+    });
+    expect(await laterEmpty.readAll()).toEqual(MODELS.slice(0, 2));
   });
 
   it("evaluates isDesktop fresh across consecutive reads", async () => {

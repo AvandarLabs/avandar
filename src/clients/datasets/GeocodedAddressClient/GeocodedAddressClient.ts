@@ -82,6 +82,35 @@ type IGeocodedAddressClient = ServiceClient &
   GeocodedAddressQueries &
   GeocodedAddressMutations;
 
+function _hasErrorCode(error: unknown): boolean {
+  if (typeof error !== "object" || error === null || !("code" in error)) {
+    return false;
+  }
+  return typeof error.code === "string" && error.code.trim().length > 0;
+}
+
+function _rethrowSanitizedWebError(
+  options: Readonly<{ error: unknown; fallbackMessage: string }>,
+): never {
+  if (_hasErrorCode(options.error)) {
+    throw options.error;
+  }
+  throw new Error(options.fallbackMessage);
+}
+
+async function _awaitSanitizedWebCall<T>(
+  options: Readonly<{ request: PromiseLike<T>; fallbackMessage: string }>,
+): Promise<T> {
+  try {
+    return await options.request;
+  } catch (error) {
+    _rethrowSanitizedWebError({
+      error,
+      fallbackMessage: options.fallbackMessage,
+    });
+  }
+}
+
 async function _readWebFoundLocationPage(
   options: Readonly<{
     getDbClient: () => AvaSupabaseDBClient;
@@ -100,8 +129,14 @@ async function _readWebFoundLocationPage(
     options.lastId === undefined
       ? baseQuery
       : baseQuery.gt("id", options.lastId);
-  const { data } = await pageQuery.limit(options.pageSize).throwOnError();
-  return data ?? [];
+  const { data } = await _awaitSanitizedWebCall({
+    request: pageQuery.limit(options.pageSize).throwOnError(),
+    fallbackMessage: "Failed to read found locations",
+  });
+  if (!Array.isArray(data)) {
+    throw new Error("Failed to read found locations: expected array response");
+  }
+  return data;
 }
 
 async function _readDesktopFoundLocationPage(
@@ -246,19 +281,20 @@ function _buildMutations(
   return {
     setManualLocation: async (params) => {
       const logger = clientLogger.appendName("setManualLocation");
-      logger.log("Placing a location by hand", {
-        datasetId: params.datasetId,
+      logger.log("Placing a location by hand", { datasetId: params.datasetId });
+      const { data } = await _awaitSanitizedWebCall({
+        request: getDbClient()
+          .rpc("rpc_datasets__set_manual_location", {
+            p_dataset_id: params.datasetId,
+            p_address_key: params.addressKey,
+            p_address_text: params.addressText,
+            p_latitude: params.latitude,
+            p_longitude: params.longitude,
+            p_matched_label: params.matchedLabel ?? "",
+          })
+          .throwOnError(),
+        fallbackMessage: "Failed to save manual location",
       });
-      const { data } = await getDbClient()
-        .rpc("rpc_datasets__set_manual_location", {
-          p_dataset_id: params.datasetId,
-          p_address_key: params.addressKey,
-          p_address_text: params.addressText,
-          p_latitude: params.latitude,
-          p_longitude: params.longitude,
-          p_matched_label: params.matchedLabel ?? "",
-        })
-        .throwOnError();
       return GeocodedAddressParsers.fromDBReadToModelRead(data);
     },
     clearManualLocation: async (params) => {
@@ -266,12 +302,15 @@ function _buildMutations(
       logger.log("Clearing a location placed by hand", {
         datasetId: params.datasetId,
       });
-      await getDbClient()
-        .rpc("rpc_datasets__clear_manual_location", {
-          p_dataset_id: params.datasetId,
-          p_address_key: params.addressKey,
-        })
-        .throwOnError();
+      await _awaitSanitizedWebCall({
+        request: getDbClient()
+          .rpc("rpc_datasets__clear_manual_location", {
+            p_dataset_id: params.datasetId,
+            p_address_key: params.addressKey,
+          })
+          .throwOnError(),
+        fallbackMessage: "Failed to clear manual location",
+      });
     },
   };
 }

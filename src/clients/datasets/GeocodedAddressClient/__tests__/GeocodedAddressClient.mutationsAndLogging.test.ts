@@ -185,4 +185,104 @@ describe("GeocodedAddressClient logging and error-path PII safety", () => {
     expect((thrown as { hint?: string }).hint).toBe("dataset_editor_required");
     spies.assertNoMarkers(String(thrown));
   });
+
+  it.each(
+    [
+      {
+        operation: "getAllByDatasetId" as const,
+        expectedMessage: "Failed to read found locations",
+      },
+      {
+        operation: "setManualLocation" as const,
+        expectedMessage: "Failed to save manual location",
+      },
+      {
+        operation: "clearManualLocation" as const,
+        expectedMessage: "Failed to clear manual location",
+      },
+    ].flatMap((entry) => {
+      return [
+        {
+          ...entry,
+          errorKind: "code-less Error",
+          makeError: (dummy: string) => {
+            return new Error(dummy);
+          },
+        },
+        {
+          ...entry,
+          errorKind: "empty-code object",
+          makeError: (dummy: string) => {
+            return {
+              message: dummy,
+              details: dummy,
+              hint: dummy,
+              code: "",
+            };
+          },
+        },
+        {
+          ...entry,
+          errorKind: "whitespace-code object",
+          makeError: (dummy: string) => {
+            return {
+              message: dummy,
+              details: dummy,
+              hint: dummy,
+              code: "   ",
+            };
+          },
+        },
+      ];
+    }),
+  )(
+    "throws identical fixed text omitting dummy markers for $operation on $errorKind",
+    async ({ operation, expectedMessage, makeError }) => {
+      const spies = spyConsole();
+      const dummyA = FICTION.addressText;
+      const dummyB = "999 Other Dummy Ave";
+
+      const run = async (dummy: string): Promise<unknown> => {
+        const err = makeError(dummy);
+        const { client } = createTestClient(
+          operation === "getAllByDatasetId"
+            ? { desktop: false, webError: err }
+            : { rpcError: err },
+        );
+        const logged = client.withLogger();
+        const call =
+          operation === "getAllByDatasetId"
+            ? logged.getAllByDatasetId({ datasetId: DATASET_ID })
+            : operation === "setManualLocation"
+              ? logged.setManualLocation(MANUAL_PARAMS)
+              : logged.clearManualLocation({
+                  datasetId: DATASET_ID,
+                  addressKey: FICTION.addressKey,
+                });
+        return call.catch((caught: unknown) => {
+          return caught;
+        });
+      };
+
+      const first = await run(dummyA);
+      const second = await run(dummyB);
+
+      expect(first).toBeInstanceOf(Error);
+      expect(second).toBeInstanceOf(Error);
+      expect((first as Error).message).toBe(expectedMessage);
+      expect((second as Error).message).toBe((first as Error).message);
+
+      const serializedThrown = `${String(first)}\n${JSON.stringify(first)}\n${String(second)}\n${JSON.stringify(second)}`;
+      spies.assertNoMarkers(serializedThrown);
+      const loggedText = [spies.log, spies.warn, spies.error]
+        .flatMap((spy) => {
+          return spy.mock.calls.flat();
+        })
+        .map((entry) => {
+          return typeof entry === "string" ? entry : JSON.stringify(entry);
+        })
+        .join("\n");
+      expect(`${serializedThrown}\n${loggedText}`).not.toContain(dummyB);
+    },
+  );
 });
