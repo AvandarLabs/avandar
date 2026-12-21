@@ -5,12 +5,12 @@
 import { mock } from "bun:test";
 import { join } from "node:path";
 import { openSqliteDatabase, runMigrations } from "../../SqliteService/Sqlite";
-import type { AvaSqliteDatabase } from "../../SqliteService/Sqlite";
-import type { SupabaseRestClient } from "../../SupabaseRest";
 import {
   bootstrapSnapshotIfNeeded,
   LOCATION_MIRROR_TABLES,
 } from "../SnapshotBootstrap";
+import type { AvaSqliteDatabase } from "../../SqliteService/Sqlite";
+import type { SupabaseRestClient } from "../../SupabaseRest";
 
 /** Sample row shape for `datasets__geocoding_bindings` integration tests. */
 export type LocationBindingRow = {

@@ -27,7 +27,9 @@ function _makeFakeSelectQuery(
     queries: RecordedQuery[];
     nextResponse: () => Promise<FakePageResponse>;
   }>,
-): ReturnType<ReturnType<ReturnType<SupabaseRestClientFactory>["from"]>["select"]> {
+): ReturnType<
+  ReturnType<ReturnType<SupabaseRestClientFactory>["from"]>["select"]
+> {
   const record: RecordedQuery = {
     table: options.table,
     selectColumns: options.selectColumns,

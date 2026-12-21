@@ -194,6 +194,83 @@ describe("bootstrapSnapshotIfNeeded location mirror account isolation", () => {
     }
   });
 
+  it("clears legacy unowned location rows before failing when accountId is undefined and accessToken is opaque", async () => {
+    const db = openLocationMirrorTestDb(dir);
+    try {
+      db.run(
+        "insert into datasets__geocoding_bindings (id, dataset_id, country_code) values ('bind-legacy', 'ds-1', 'GB');",
+      );
+      db.run(
+        "insert into datasets__geocoded_addresses (id, dataset_id, address_key, address_text, latitude, longitude) values ('addr-legacy', 'ds-1', '10 example lane', '10 Example Lane', 40.7128, -74.006);",
+      );
+
+      const failedRefresh = makeFailingRest({
+        failOnTable: "datasets__geocoding_bindings",
+        errorMessage: "offline",
+      });
+      await expect(
+        bootstrapSnapshotIfNeeded({
+          db,
+          rest: failedRefresh.rest,
+          accessToken: "opaque-non-jwt-token",
+          tables: [...LOCATION_MIRROR_TABLES],
+        }),
+      ).rejects.toThrow("offline");
+
+      expect(readLocationBindings(db)).toEqual([]);
+      expect(readLocationAddresses(db)).toEqual([]);
+    } finally {
+      db.close();
+    }
+  });
+
+  it("falls back to JWT sub when accountId is blank whitespace", async () => {
+    const db = openLocationMirrorTestDb(dir);
+    try {
+      const jwtA = makeSyntheticJwtWithSub("account-a");
+      const jwtB = makeSyntheticJwtWithSub("account-b");
+      await seedLocationMirrorAccountA({
+        db,
+        accessToken: jwtA,
+        accountId: "   ",
+      });
+
+      const sameAccountFail = makeFailingRest({
+        failOnTable: "datasets__geocoding_bindings",
+        errorMessage: "temporary outage",
+      });
+      await expect(
+        bootstrapSnapshotIfNeeded({
+          db,
+          rest: sameAccountFail.rest,
+          accessToken: jwtA,
+          accountId: "   ",
+          tables: [...LOCATION_MIRROR_TABLES],
+        }),
+      ).rejects.toThrow("temporary outage");
+      expect(readLocationBindings(db)).toEqual([makeSampleBindingA()]);
+      expect(readLocationAddresses(db)).toEqual([makeSampleAddressA()]);
+
+      const otherAccountFail = makeFailingRest({
+        failOnTable: "datasets__geocoding_bindings",
+        errorMessage: "temporary outage",
+      });
+      await expect(
+        bootstrapSnapshotIfNeeded({
+          db,
+          rest: otherAccountFail.rest,
+          accessToken: jwtB,
+          accountId: "   ",
+          tables: [...LOCATION_MIRROR_TABLES],
+        }),
+      ).rejects.toThrow("temporary outage");
+      expect(readLocationBindings(db)).toEqual([]);
+      expect(readLocationAddresses(db)).toEqual([]);
+    } finally {
+      db.close();
+    }
+  });
+
   it("clears prior owned location rows when clearLocationMirrorIfAccountChanged receives undefined accountId", async () => {
     const db = openLocationMirrorTestDb(dir);
     try {

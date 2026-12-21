@@ -364,7 +364,8 @@ export function registerAuthHandlers(
   }> = {},
 ): void {
   const context: AuthHandlerContext = {
-    supabaseUrl: overrides.supabaseUrl ?? process.env.VITE_SUPABASE_API_URL ?? "",
+    supabaseUrl:
+      overrides.supabaseUrl ?? process.env.VITE_SUPABASE_API_URL ?? "",
     supabaseAnonKey:
       overrides.supabaseAnonKey ?? process.env.VITE_SUPABASE_ANON_KEY ?? "",
     keychain,

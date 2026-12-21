@@ -1,5 +1,3 @@
-import type { AvaSqliteDatabase } from "../SqliteService/Sqlite";
-import type { SupabaseRestClient } from "../SupabaseRest";
 import {
   insertRowsInActiveTransaction,
   listLocalSqliteTables,
@@ -7,6 +5,8 @@ import {
   readSqlitePragma,
   readSqliteRowCount,
 } from "./SnapshotBootstrapSqliteHelpers";
+import type { AvaSqliteDatabase } from "../SqliteService/Sqlite";
+import type { SupabaseRestClient } from "../SupabaseRest";
 
 /**
  * Location mirror tables that require per-account isolation and atomic full
@@ -57,9 +57,11 @@ type BootstrapRunContext = {
 function _normalizeAccountId(
   accountId: string | undefined,
 ): string | undefined {
-  return accountId !== undefined && accountId.length > 0
-    ? accountId
-    : undefined;
+  if (accountId === undefined) {
+    return undefined;
+  }
+  const trimmed = accountId.trim();
+  return trimmed.length > 0 ? trimmed : undefined;
 }
 
 function _extractAccountIdFromJwt(accessToken: string): string | undefined {
@@ -88,8 +90,8 @@ function _extractAccountIdFromJwt(accessToken: string): string | undefined {
     ) {
       return undefined;
     }
-    return typeof parsed.sub === "string" && parsed.sub.length > 0
-      ? parsed.sub
+    return typeof parsed.sub === "string"
+      ? _normalizeAccountId(parsed.sub)
       : undefined;
   } catch {
     return undefined;
@@ -290,19 +292,22 @@ export function clearLocationMirrorTables(db: AvaSqliteDatabase): void {
 }
 
 /**
- * Clears the local location mirror tables whenever the stored account owner
- * does not match `accountId`, including unowned legacy rows for a known
- * account or previously owned rows when `accountId` is unknown.
+ * Clears the local location mirror tables whenever `accountId` cannot be
+ * positively matched to the stored account owner, including missing or blank
+ * account IDs, unowned legacy rows, or a different stored owner.
  *
  * Called before authenticated snapshot refreshes so a failed fetch can never
- * expose another account's cached location rows.
+ * expose legacy or another account's cached location rows.
  */
 export function clearLocationMirrorIfAccountChanged(
   options: Readonly<{ db: AvaSqliteDatabase; accountId: string | undefined }>,
 ): void {
   const normalizedAccountId = _normalizeAccountId(options.accountId);
   const storedOwner = _readLocationMirrorOwnerAccountId(options.db);
-  if (storedOwner !== normalizedAccountId) {
+  if (
+    normalizedAccountId === undefined ||
+    storedOwner !== normalizedAccountId
+  ) {
     clearLocationMirrorTables(options.db);
   }
 }
@@ -325,9 +330,8 @@ export async function bootstrapSnapshotIfNeeded(
     logger: args.logger ?? NOOP_LOGGER,
   };
   const effectiveAccountId =
-    args.accountId !== undefined
-      ? _normalizeAccountId(args.accountId)
-      : _extractAccountIdFromJwt(args.accessToken);
+    _normalizeAccountId(args.accountId) ??
+    _extractAccountIdFromJwt(args.accessToken);
   const { liveNonLocationTables, liveLocationTables } =
     _partitionBootstrapTables({
       tables: args.tables,

@@ -3,10 +3,10 @@
  */
 import { describe, expect, it, vi } from "vitest";
 import { AuthContracts } from "$/platform/ipc/contracts/AuthContracts";
+import { createAuthState, registerAuthHandlers } from "./registerAuthHandlers";
 import type { IpcContract } from "$/platform/ipc/contracts/defineIpcContract";
 import type { Keychain } from "../../services/createKeychain/createKeychain";
 import type { IpcServer } from "../createIpcServer/createIpcServer";
-import { createAuthState, registerAuthHandlers } from "./registerAuthHandlers";
 
 type RegisteredHandler = (request: unknown) => Promise<unknown> | unknown;
 

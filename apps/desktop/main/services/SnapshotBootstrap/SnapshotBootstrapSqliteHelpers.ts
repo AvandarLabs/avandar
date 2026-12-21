@@ -2,8 +2,9 @@
  * Low-level SQLite inspection and row-insertion helpers shared inside
  * SnapshotBootstrap.
  */
-import type { SQLQueryBindings } from "bun:sqlite";
+
 import type { AvaSqliteDatabase } from "../SqliteService/Sqlite";
+import type { SQLQueryBindings } from "bun:sqlite";
 
 /**
  * Quotes a SQLite identifier with double quotes, escaping any embedded quotes.
