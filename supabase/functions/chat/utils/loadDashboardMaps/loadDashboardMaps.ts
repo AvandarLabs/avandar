@@ -2,11 +2,32 @@ import { DashboardMaps } from "$/agent/dashboardMaps/DashboardMaps/DashboardMaps
 import type {
   DashboardMapContext,
   DashboardMapRow,
+  ProjectedDashboardMapRow,
 } from "$/agent/dashboardMaps/DashboardMaps/DashboardMaps.ts";
 import type { AvaSupabaseClient } from "@sbfn/_shared/supabase.ts";
 
 /** Page size for reading workspace maps within PostgREST's default row cap. */
 export const MAPS_PAGE_SIZE = 1000;
+
+/**
+ * Maximum map pages scanned per chat turn before degrading to unavailable so
+ * oversized workspaces stay bounded and never return a partial map list.
+ */
+export const MAX_DASHBOARD_MAP_SCAN_PAGES = 3;
+
+const MAX_PROJECTED_MAP_ROWS = 2000;
+
+/** Workspace slug and projected map rows fetched independently of datasets. */
+export type DashboardMapCatalog = Readonly<{
+  workspaceSlug: string | undefined;
+  rows: readonly ProjectedDashboardMapRow[] | undefined;
+  overflowed: boolean;
+}>;
+
+type ReadMapPagesResult = Readonly<{
+  rows: readonly ProjectedDashboardMapRow[];
+  overflowed: boolean;
+}>;
 
 async function _readWorkspaceSlug(
   options: Readonly<{ supabaseClient: AvaSupabaseClient; workspaceId: string }>,
@@ -25,46 +46,112 @@ async function _readWorkspaceSlug(
   }
 }
 
+function _appendProjectedPage(options: {
+  page: readonly DashboardMapRow[];
+  collected: ProjectedDashboardMapRow[];
+}): boolean {
+  let exceededRowCap = false;
+  options.page.forEach((row) => {
+    if (exceededRowCap) {
+      return;
+    }
+    const projected = DashboardMaps.projectRow(row);
+    if (!projected) {
+      return;
+    }
+    if (options.collected.length >= MAX_PROJECTED_MAP_ROWS) {
+      exceededRowCap = true;
+      return;
+    }
+    options.collected.push(projected);
+  });
+  return exceededRowCap;
+}
+
 async function _readMapPages(options: {
   supabaseClient: AvaSupabaseClient;
   workspaceId: string;
-  offset: number;
-  accumulated: readonly DashboardMapRow[];
-}): Promise<readonly DashboardMapRow[]> {
+  pageIndex: number;
+  collected: ProjectedDashboardMapRow[];
+}): Promise<ReadMapPagesResult> {
+  const offset = options.pageIndex * MAPS_PAGE_SIZE;
   const { data } = await options.supabaseClient
     .from("maps")
     .select("id, name, layers:config->layers")
     .eq("workspace_id", options.workspaceId)
     .order("id")
-    .range(options.offset, options.offset + MAPS_PAGE_SIZE - 1)
+    .range(offset, offset + MAPS_PAGE_SIZE - 1)
     .throwOnError();
   const page = (data ?? []) as readonly DashboardMapRow[];
-  const accumulatedRows = [...options.accumulated, ...page];
+  if (_appendProjectedPage({ page, collected: options.collected })) {
+    return { rows: [], overflowed: true };
+  }
   if (page.length < MAPS_PAGE_SIZE) {
-    return accumulatedRows;
+    return { rows: options.collected, overflowed: false };
+  }
+  if (options.pageIndex + 1 >= MAX_DASHBOARD_MAP_SCAN_PAGES) {
+    return { rows: [], overflowed: true };
   }
   return _readMapPages({
     supabaseClient: options.supabaseClient,
     workspaceId: options.workspaceId,
-    offset: options.offset + MAPS_PAGE_SIZE,
-    accumulated: accumulatedRows,
+    pageIndex: options.pageIndex + 1,
+    collected: options.collected,
   });
 }
 
 async function _readWorkspaceMaps(
   options: Readonly<{ supabaseClient: AvaSupabaseClient; workspaceId: string }>,
-): Promise<readonly DashboardMapRow[] | undefined> {
+): Promise<ReadMapPagesResult | undefined> {
   try {
     return await _readMapPages({
       supabaseClient: options.supabaseClient,
       workspaceId: options.workspaceId,
-      offset: 0,
-      accumulated: [],
+      pageIndex: 0,
+      collected: [],
     });
   } catch (error) {
     console.error("Could not read saved maps for dashboard chat", error);
     return undefined;
   }
+}
+
+/**
+ * Fetches the active workspace slug and bounded, projected saved-map rows
+ * concurrently so chat routes can run map discovery alongside schema reads.
+ */
+export async function fetchDashboardMapCatalog(
+  options: Readonly<{
+    supabaseClient: AvaSupabaseClient;
+    workspaceId: string;
+  }>,
+): Promise<DashboardMapCatalog> {
+  const [workspaceSlug, readResult] = await Promise.all([
+    _readWorkspaceSlug(options),
+    _readWorkspaceMaps(options),
+  ]);
+  return {
+    workspaceSlug,
+    rows: readResult?.rows,
+    overflowed: readResult?.overflowed ?? false,
+  };
+}
+
+/**
+ * Joins a fetched workspace map catalog with the caller's readable datasets.
+ */
+export function makeDashboardMapContextFromCatalog(
+  options: Readonly<{
+    catalog: DashboardMapCatalog;
+    datasets: ReadonlyArray<{ id: string; name: string }>;
+  }>,
+): DashboardMapContext {
+  return DashboardMaps.fromProjectedRows({
+    rows: options.catalog.rows,
+    datasets: options.datasets,
+    workspaceSlug: options.catalog.workspaceSlug,
+    overflowed: options.catalog.overflowed,
+  });
 }
 
 /**
@@ -80,19 +167,12 @@ export async function loadDashboardMaps(
     datasets: ReadonlyArray<{ id: string; name: string }>;
   }>,
 ): Promise<DashboardMapContext> {
-  const [workspaceSlug, rows] = await Promise.all([
-    _readWorkspaceSlug({
-      supabaseClient: options.supabaseClient,
-      workspaceId: options.workspaceId,
-    }),
-    _readWorkspaceMaps({
-      supabaseClient: options.supabaseClient,
-      workspaceId: options.workspaceId,
-    }),
-  ]);
-  return DashboardMaps.fromRows({
-    rows,
+  const catalog = await fetchDashboardMapCatalog({
+    supabaseClient: options.supabaseClient,
+    workspaceId: options.workspaceId,
+  });
+  return makeDashboardMapContextFromCatalog({
+    catalog,
     datasets: options.datasets,
-    workspaceSlug,
   });
 }

@@ -4,6 +4,10 @@ import {
   CREATE_CASE_TYPES_TOOL_DEFINITIONS,
   PROPOSE_CASE_TYPE_TOOL_DEFINITIONS,
 } from "@sbfn/chat/PostChatMessages/prompt/caseManagerToolDefinitions.ts";
+import {
+  DASHBOARD_BLOCK_KINDS,
+  DASHBOARD_BLOCK_KINDS_V6,
+} from "$/agent/dashboardBlocks/DashboardBlockFields.ts";
 import type { ChatPageContext } from "$/models/chat/ChatPageContext/ChatPageContext.ts";
 
 const DASHBOARD_TOOL_BASE_PROPERTIES = {
@@ -89,21 +93,6 @@ const DASHBOARD_TOOL_BASE_PROPERTIES = {
   },
 } as const;
 
-const LEGACY_DASHBOARD_KINDS = [
-  "DataViz",
-  "HeadingBlock",
-  "ParagraphBlock",
-  "QuoteBlock",
-  "DividerBlock",
-  "CalloutBlock",
-  "ListBlock",
-  "CodeBlock",
-  "TableBlock",
-  "Card",
-] as const;
-
-const CAPABLE_DASHBOARD_KINDS = [...LEGACY_DASHBOARD_KINDS, "Map"] as const;
-
 function _buildDashboardToolDefinition(supportsDashboardMaps: boolean) {
   return {
     type: "function",
@@ -117,8 +106,8 @@ function _buildDashboardToolDefinition(supportsDashboardMaps: boolean) {
           kind: {
             type: "string",
             enum: supportsDashboardMaps
-              ? CAPABLE_DASHBOARD_KINDS
-              : LEGACY_DASHBOARD_KINDS,
+              ? DASHBOARD_BLOCK_KINDS
+              : DASHBOARD_BLOCK_KINDS_V6,
             description: supportsDashboardMaps
               ? "Block type to create. Use HeadingBlock for titles, ParagraphBlock for body text, DataViz for SQL-driven charts/tables, and Map for a saved workspace map."
               : "Block type to create. Use HeadingBlock for titles, ParagraphBlock for body text, DataViz only for SQL-driven charts/tables.",

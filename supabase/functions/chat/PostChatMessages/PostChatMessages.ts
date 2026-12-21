@@ -2,9 +2,8 @@ import { AvaModelSchema } from "@models/zod/index.ts";
 import { POST } from "@sbfn/_shared/MiniServer/MiniServer.ts";
 import { emitChatTurnAnalytics } from "@sbfn/chat/PostChatMessages/analytics/emitChatTurnAnalytics/emitChatTurnAnalytics.ts";
 import { verifyChatConsentAcks } from "@sbfn/chat/PostChatMessages/consent/verifyChatConsentAcks.ts";
+import { loadChatTurnInputs } from "@sbfn/chat/PostChatMessages/loadChatTurnInputs/loadChatTurnInputs.ts";
 import { runChatTurn } from "@sbfn/chat/PostChatMessages/runChatTurn/runChatTurn.ts";
-import { fetchWorkspaceSchema } from "@sbfn/chat/PostChatMessages/schema/fetchWorkspaceSchema.ts";
-import { loadDashboardMaps } from "@sbfn/chat/utils/loadDashboardMaps/loadDashboardMaps.ts";
 import { z } from "zod";
 import { getAppURL } from "$/env/getAppURL.ts";
 import { ChatModelOption } from "$/models/chat/ChatModelOption/ChatModelOption.ts";
@@ -151,18 +150,12 @@ export const PostChatMessages = POST({
         userId: user.id,
       });
 
-      const schema = await fetchWorkspaceSchema({
+      const { schema, dashboardMaps } = await loadChatTurnInputs({
         supabaseClient,
         workspaceId,
+        app: context.app,
+        supportsDashboardMaps,
       });
-      const dashboardMaps =
-        supportsDashboardMaps === true && context.app !== "case-manager"
-          ? await loadDashboardMaps({
-              supabaseClient,
-              workspaceId,
-              datasets: schema.datasets,
-            })
-          : undefined;
 
       return _runTurnWithAnalytics({
         supabaseAdminClient,

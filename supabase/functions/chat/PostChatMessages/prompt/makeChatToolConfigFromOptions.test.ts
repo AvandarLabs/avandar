@@ -2,6 +2,10 @@
 import { prop } from "@avandar/utils";
 import { makeChatToolConfigFromOptions } from "@sbfn/chat/PostChatMessages/prompt/makeChatToolConfigFromOptions.ts";
 import { describe, expect, it } from "vitest";
+import {
+  DASHBOARD_BLOCK_KINDS,
+  DASHBOARD_BLOCK_KINDS_V6,
+} from "$/agent/dashboardBlocks/DashboardBlockFields.ts";
 
 describe("makeChatToolConfigFromOptions", () => {
   it("always advertises clarify, generateSql, and addDashboardBlock in that order", () => {
@@ -238,8 +242,8 @@ describe("makeChatToolConfigFromOptions", () => {
       return tool.function.name === "addDashboardBlock";
     });
 
-    expect(dashboard?.function.parameters.properties.kind?.enum).not.toContain(
-      "Map",
+    expect(dashboard?.function.parameters.properties.kind?.enum).toEqual(
+      DASHBOARD_BLOCK_KINDS_V6,
     );
     expect(dashboard?.function.parameters.properties.mapId).toBeUndefined();
   });
@@ -270,8 +274,8 @@ describe("makeChatToolConfigFromOptions", () => {
       "generateSql",
       "addDashboardBlock",
     ]);
-    expect(dashboard?.function.parameters.properties.kind?.enum).toContain(
-      "Map",
+    expect(dashboard?.function.parameters.properties.kind?.enum).toEqual(
+      DASHBOARD_BLOCK_KINDS,
     );
     expect(dashboard?.function.parameters.properties.mapId).toMatchObject({
       type: "string",

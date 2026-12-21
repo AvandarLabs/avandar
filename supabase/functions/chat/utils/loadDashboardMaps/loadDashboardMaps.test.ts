@@ -3,8 +3,11 @@
  * pagination, and isolated failure handling.
  */
 import {
+  fetchDashboardMapCatalog,
   loadDashboardMaps,
+  makeDashboardMapContextFromCatalog,
   MAPS_PAGE_SIZE,
+  MAX_DASHBOARD_MAP_SCAN_PAGES,
 } from "@sbfn/chat/utils/loadDashboardMaps/loadDashboardMaps.ts";
 import { describe, expect, it } from "vitest";
 import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest.ts";
@@ -325,6 +328,72 @@ describe("loadDashboardMaps", () => {
       status: "unavailable",
       maps: [],
       links: [{ datasetId: D1, href: `/north%20team/map?datasetId=${D1}` }],
+    });
+  });
+
+  it("stops at the scan page cap and degrades to unavailable instead of returning a partial list", async () => {
+    const fullPages = Array.from(
+      { length: MAX_DASHBOARD_MAP_SCAN_PAGES + 1 },
+      (_, pageIndex) => {return {
+        rows: Array.from({ length: MAPS_PAGE_SIZE }, (_row, rowIndex) => {
+          const serial = pageIndex * MAPS_PAGE_SIZE + rowIndex;
+          return {
+            id: `00000000-0000-4000-8000-${String(serial).padStart(12, "0")}`,
+            name: `Map ${serial}`,
+            workspace_id: WORKSPACE_A,
+            layers:
+              serial === 0
+                ? [{ source: { dataSource: { __type: "Dataset", id: D1 } } }]
+                : [],
+          };
+        }),
+      }},
+    );
+    const { client, queries } = _createClient({
+      workspaceSlugs: { [WORKSPACE_A]: "acme" },
+      mapPages: fullPages,
+    });
+    const context = await loadDashboardMaps({
+      supabaseClient: client,
+      workspaceId: WORKSPACE_A,
+      datasets: [{ id: D1, name: "Requests" }],
+    });
+
+    expect(queries.filter((query) => {return query.table === "maps"})).toHaveLength(
+      MAX_DASHBOARD_MAP_SCAN_PAGES,
+    );
+    expect(context).toEqual({
+      status: "unavailable",
+      maps: [],
+      links: [{ datasetId: D1, href: `/acme/map?datasetId=${D1}` }],
+    });
+  });
+
+  it("supports independent catalog loading joined with datasets afterward", async () => {
+    const { client } = _createClient({
+      workspaceSlugs: { [WORKSPACE_A]: "acme" },
+      mapRows: [
+        {
+          id: M1,
+          name: "Origins",
+          workspace_id: WORKSPACE_A,
+          layers: [{ source: { dataSource: { __type: "Dataset", id: D1 } } }],
+        },
+      ],
+    });
+    const catalog = await fetchDashboardMapCatalog({
+      supabaseClient: client,
+      workspaceId: WORKSPACE_A,
+    });
+    expect(
+      makeDashboardMapContextFromCatalog({
+        catalog,
+        datasets: [{ id: D1, name: "Requests" }],
+      }),
+    ).toEqual({
+      status: "available",
+      maps: [{ id: M1, name: "Origins", datasetIds: [D1] }],
+      links: [{ datasetId: D1, href: `/acme/map?datasetId=${D1}` }],
     });
   });
 });

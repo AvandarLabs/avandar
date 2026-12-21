@@ -1,4 +1,5 @@
 import { makeBucketMap } from "@avandar/utils";
+import { formatShortColumnType } from "$/models/chat/SqlTableAlias/formatShortColumnType.ts";
 import { ColumnCodes } from "$/models/dataDictionaries/ColumnCodes/ColumnCodes.ts";
 import { ConceptAttribute } from "$/models/ontology/ConceptAttribute/ConceptAttribute.ts";
 import { ConceptStatus } from "$/models/ontology/ConceptStatus/ConceptStatus.ts";
@@ -129,11 +130,7 @@ function _formatAliasLine({
   return `- ${entry.alias}: ${entry.name} (${names.join(", ")})`;
 }
 
-/**
- * The code list the schema block writes after a column's name: ` [1=Male,
- * 2=Female]` for a column holding codes, ` [values Male, Female]` for one
- * holding labels, and nothing otherwise.
- */
+/** Formats the `[1=Male, 2=Female]` or `[values ...]` code suffix. */
 function _formatColumnCodes(column: Readonly<SchemaColumn>): string {
   const pairsText = column.codes ? ColumnCodes.formatPairs(column.codes) : "";
   if (pairsText === "") {
@@ -144,22 +141,22 @@ function _formatColumnCodes(column: Readonly<SchemaColumn>): string {
     : ` [${pairsText}]`;
 }
 
-/**
- * Each dataset column as the schema block names it, such as `GENDER [1=Male,
- * 2=Female]`, with the note that says how many columns' lists the block's
- * code-list budget left out. A list stays whole however the block is cut,
- * because it is part of the column's name.
- */
-function _formatColumnNames(columns: readonly SchemaColumn[]): {
-  names: Array<{ dataset_id: string; label: string }>;
-  hiddenNote: string | undefined;
-} {
-  const codeTexts = columns.map(_formatColumnCodes);
+/** Formats a dataset column with optional type and code-list suffix. */
+function _formatColumnNames(options: {
+  columns: readonly SchemaColumn[];
+  includeColumnTypes?: boolean;
+}) {
+  const codeTexts = options.columns.map(_formatColumnCodes);
   const { isKept, hiddenCount } = ColumnCodes.fitToPromptBudget(codeTexts);
-  const names = columns.map((column, index) => {
+  const names = options.columns.map((column, index) => {
+    const label = formatShortColumnType({
+      name: column.name,
+      dataType: column.data_type,
+      includeColumnTypes: options.includeColumnTypes,
+    });
     return {
       dataset_id: column.dataset_id,
-      label: isKept[index] ? `${column.name}${codeTexts[index]}` : column.name,
+      label: isKept[index] ? `${label}${codeTexts[index]}` : label,
     };
   });
   const note = ColumnCodes.formatHiddenCodesNote(hiddenCount);
@@ -280,15 +277,18 @@ function _formatBucketedFieldNote(
     : "";
 }
 
+type FormatSchemaBlockOptions = {
+  aliases: readonly SqlTableAliasT[];
+  columns: readonly SchemaColumn[];
+  conceptAttributes?: readonly SqlTableAliasConceptAttribute[];
+  conceptStatuses?: readonly SqlTableAliasConceptStatus[];
+  includeColumnTypes?: boolean;
+};
+
 function _formatSchemaBlock(
-  options: Readonly<{
-    aliases: readonly SqlTableAliasT[];
-    columns: readonly SchemaColumn[];
-    conceptAttributes?: readonly SqlTableAliasConceptAttribute[];
-    conceptStatuses?: readonly SqlTableAliasConceptStatus[];
-  }>,
+  options: Readonly<FormatSchemaBlockOptions>,
 ): string {
-  const columnNames = _formatColumnNames(options.columns);
+  const columnNames = _formatColumnNames(options);
   const namesByDatasetId = makeBucketMap(columnNames.names, {
     key: "dataset_id",
     valueKey: "label",
@@ -301,14 +301,16 @@ function _formatSchemaBlock(
   });
   return options.aliases
     .map((entry) => {
+      const conceptStatuses =
+        entry.kind === "concept"
+          ? _buildStatusFields(statusesByConceptId.get(entry.conceptId) ?? [])
+          : [];
       const names =
         entry.kind === "dataset"
           ? (namesByDatasetId.get(entry.datasetId) ?? [])
           : [
               ...(namesByConceptId.get(entry.conceptId) ?? []),
-              ..._buildStatusFields(
-                statusesByConceptId.get(entry.conceptId) ?? [],
-              ),
+              ...conceptStatuses,
             ];
       return _formatAliasLine({ entry, names });
     })

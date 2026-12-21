@@ -229,6 +229,27 @@ const PARSERS: Readonly<
 };
 
 /**
+ * Extracts the trimmed raw `kind` string from a model block payload, using
+ * the same whitespace normalization as `parseDashboardBlockFields`.
+ */
+export function getDashboardBlockKindFromRaw(raw: unknown): string | undefined {
+  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) {
+    return undefined;
+  }
+  const { kind } = raw as BlockFields;
+  return typeof kind === "string" ? kind.trim() : undefined;
+}
+
+/**
+ * True when a raw model block payload targets `Map` after trimming and
+ * lowercasing, so version guards and failure handlers match whitespace-padded
+ * or malformed Map tool calls consistently.
+ */
+export function isMapDashboardBlockInput(raw: unknown): boolean {
+  return getDashboardBlockKindFromRaw(raw)?.toLowerCase() === "map";
+}
+
+/**
  * Checks a dashboard block's fields as a model sent them, keeping only
  * allowed optional values. A block with no `kind` (or a non-string `kind`)
  * but a `prompt` and `sql` is read as a chart. An invalid block comes back
@@ -242,12 +263,13 @@ export function parseDashboardBlockFields(raw: unknown): DashboardBlockParse {
     return _invalid("block must be an object.");
   }
   const fields = raw as BlockFields;
+  const rawKind = getDashboardBlockKindFromRaw(raw);
   const isUntypedChart =
-    typeof fields.kind !== "string" &&
+    rawKind === undefined &&
     typeof fields.sql === "string" &&
     typeof fields.prompt === "string";
   const kind =
-    _oneOf({ options: DASHBOARD_BLOCK_KINDS, value: fields.kind }) ??
+    _oneOf({ options: DASHBOARD_BLOCK_KINDS, value: rawKind }) ??
     (isUntypedChart ? "DataViz" : undefined);
   return kind
     ? PARSERS[kind](fields)

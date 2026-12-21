@@ -267,6 +267,24 @@ describe("add_dashboard_block", () => {
     expect(state.dashboardBlock).toBeUndefined();
   });
 
+  it("refuses whitespace-padded Map kinds under v6", async () => {
+    const host = _createHost();
+    const { result, state } = await _add({
+      host,
+      block: {
+        kind: " Map ",
+        mapId: "aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa",
+      },
+      promptId: "data-agent-v6",
+    });
+
+    expect(result.isError).toBe(true);
+    expect(result.terminate).toBe(true);
+    expect(state.mapUnavailable).toBe(true);
+    expect(host.addDashboardBlock).not.toHaveBeenCalled();
+    expect(state.dashboardBlock).toBeUndefined();
+  });
+
   it("places a valid Map under v7 without running SQL and records mapPlacement while ignoring forged summary", async () => {
     const mapId = "aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa";
     const editorHost = _createHost({

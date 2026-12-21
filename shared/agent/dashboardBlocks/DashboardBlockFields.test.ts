@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  getDashboardBlockKindFromRaw,
+  isMapDashboardBlockInput,
   mapDashboardBlockText,
   parseDashboardBlockFields,
 } from "$/agent/dashboardBlocks/DashboardBlockFields.ts";
@@ -208,5 +210,18 @@ describe("mapDashboardBlockText", () => {
     };
 
     expect(mapDashboardBlockText(MAP, { mapText, mapSql })).toEqual(MAP);
+  });
+});
+
+describe("isMapDashboardBlockInput", () => {
+  it("normalizes trimmed case-insensitive Map kinds to match parseDashboardBlockFields", () => {
+    expect(getDashboardBlockKindFromRaw({ kind: " Map " })).toBe("Map");
+    expect(isMapDashboardBlockInput({ kind: "Map" })).toBe(true);
+    expect(isMapDashboardBlockInput({ kind: " Map " })).toBe(true);
+    expect(isMapDashboardBlockInput({ kind: "\tmap\n" })).toBe(true);
+    expect(isMapDashboardBlockInput({ kind: "DataViz" })).toBe(false);
+    expect(isMapDashboardBlockInput({ kind: null })).toBe(false);
+    expect(isMapDashboardBlockInput(null)).toBe(false);
+    expect(isMapDashboardBlockInput(["Map"])).toBe(false);
   });
 });

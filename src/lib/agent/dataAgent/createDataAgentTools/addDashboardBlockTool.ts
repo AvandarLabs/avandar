@@ -1,4 +1,7 @@
-import { parseDashboardBlockFields } from "$/agent/dashboardBlocks/DashboardBlockFields";
+import {
+  isMapDashboardBlockInput,
+  parseDashboardBlockFields,
+} from "$/agent/dashboardBlocks/DashboardBlockFields";
 import {
   ADD_DASHBOARD_BLOCK_TOOL,
   ADD_DASHBOARD_BLOCK_TOOL_V7,
@@ -163,12 +166,17 @@ function _toToolResult({
   }
 }
 
-function _isRawMapBlock(rawBlock: unknown): boolean {
-  if (typeof rawBlock !== "object" || rawBlock === null) {
-    return false;
-  }
-  const kind = (rawBlock as { kind?: unknown }).kind;
-  return typeof kind === "string" && kind.toLowerCase() === "map";
+function _rejectUnsupportedMap(
+  state: QueryToolContext["state"],
+): { result: DashboardToolResult } {
+  state.mapUnavailable = true;
+  return {
+    result: _reply({
+      text: "Invalid block: Map is not supported by this version.",
+      outcome: "invalid",
+      flags: { isError: true, terminate: true },
+    }),
+  };
 }
 
 function _parseToolBlock({
@@ -180,16 +188,9 @@ function _parseToolBlock({
   supportsMap: boolean;
   state: QueryToolContext["state"];
 }>): { block: ChatGeneratedDashboardBlock } | { result: DashboardToolResult } {
-  const isMapAttempt = _isRawMapBlock(rawBlock);
+  const isMapAttempt = isMapDashboardBlockInput(rawBlock);
   if (isMapAttempt && !supportsMap) {
-    state.mapUnavailable = true;
-    return {
-      result: _reply({
-        text: "Invalid block: Map is not supported by this version.",
-        outcome: "invalid",
-        flags: { isError: true, terminate: true },
-      }),
-    };
+    return _rejectUnsupportedMap(state);
   }
   const parsed = parseDashboardBlockFields(rawBlock);
   if (parsed.kind === "invalid") {
@@ -203,6 +204,9 @@ function _parseToolBlock({
         flags: { isError: true, ...(isMapAttempt ? { terminate: true } : {}) },
       }),
     };
+  }
+  if (parsed.block.kind === "Map" && !supportsMap) {
+    return _rejectUnsupportedMap(state);
   }
   return { block: parsed.block };
 }

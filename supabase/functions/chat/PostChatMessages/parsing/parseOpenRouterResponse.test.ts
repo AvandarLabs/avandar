@@ -326,58 +326,50 @@ describe("parseOpenRouterResponse", () => {
     expect(parsed.mapUnavailable).toBeUndefined();
   });
 
-  it("rejects mixed SQL/Map and duplicate Map calls without running SQL or keeping narration", () => {
+  it("rejects mixed SQL/Map, duplicate Map, whitespace-padded, and malformed Map calls without SQL or narration", () => {
     const mapId = "aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa";
     const allowedMapIds = new Set([mapId]);
-    const mixed = parseOpenRouterResponse({
-      message: {
-        tool_calls: [
-          {
-            function: {
-              name: "generateSql",
-              arguments: JSON.stringify({ sql: 'SELECT 1 FROM "t0"' }),
-            },
-          },
-          {
-            function: {
-              name: "addDashboardBlock",
-              arguments: JSON.stringify({ kind: "Map", mapId }),
-            },
-          },
-        ],
-      },
-      attemptText: "Added!",
-      lastUserPrompt: "add map",
-      priorClarifications: 0,
-      columns: [],
-      datasets: [{ id: CHOLERA_ID, name: "Cholera cases" }],
-      allowedMapIds,
+    const toolCall = (options: { name: string; rawArgs: string }) => {
+      return {
+        function: { name: options.name, arguments: options.rawArgs },
+      };
+    };
+    const sqlCall = toolCall({
+      name: "generateSql",
+      rawArgs: JSON.stringify({ sql: 'SELECT 1 FROM "t0"' }),
     });
-    const duplicate = parseOpenRouterResponse({
-      message: {
-        tool_calls: [
-          {
-            function: {
-              name: "addDashboardBlock",
-              arguments: JSON.stringify({ kind: "Map", mapId }),
-            },
-          },
-          {
-            function: {
-              name: "addDashboardBlock",
-              arguments: JSON.stringify({ kind: "Map", mapId }),
-            },
-          },
+    const mapCall = (kind: string) => {
+      return toolCall({
+        name: "addDashboardBlock",
+        rawArgs: JSON.stringify({ kind, mapId }),
+      });
+    };
+    const cases = [
+      { calls: [sqlCall, mapCall("Map")], allowedMapIds },
+      { calls: [mapCall("Map"), mapCall("Map")], allowedMapIds },
+      { calls: [sqlCall, mapCall(" Map ")], allowedMapIds },
+      { calls: [mapCall(" Map ")], allowedMapIds: undefined },
+      {
+        calls: [
+          toolCall({
+            name: "addDashboardBlock",
+            rawArgs: '{"kind": " Map ", "mapId": ',
+          }),
         ],
+        allowedMapIds,
       },
-      attemptText: "Added!",
-      lastUserPrompt: "add map",
-      priorClarifications: 0,
-      columns: [],
-      allowedMapIds,
-    });
+    ];
 
-    [mixed, duplicate].forEach((parsed) => {
+    cases.forEach(({ calls, allowedMapIds: allowed }) => {
+      const parsed = parseOpenRouterResponse({
+        message: { tool_calls: calls },
+        attemptText: 'Added! ```sql SELECT 1 FROM "t0"```',
+        lastUserPrompt: "add map",
+        priorClarifications: 0,
+        columns: [],
+        datasets: [{ id: CHOLERA_ID, name: "Cholera cases" }],
+        allowedMapIds: allowed,
+      });
       expect(parsed.dashboardBlock).toBeUndefined();
       expect(parsed.generatedSql).toBeUndefined();
       expect(parsed.text).toBe("");

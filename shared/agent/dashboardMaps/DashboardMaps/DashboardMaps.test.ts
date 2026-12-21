@@ -312,4 +312,74 @@ describe("DashboardMaps.format", () => {
     expect(unavailable).toContain('"status":"unavailable"');
     expect(availableEmpty).not.toBe(unavailable);
   });
+
+  it("truncates long titles and degrades oversized catalogs or escaped payloads to unavailable without partial lists", () => {
+    const datasets = [{ id: D1, name: "Requests" }];
+    const aliases = SqlTableAlias.fromDatasets(datasets);
+    const longTitle = `${"A".repeat(200)} ${"<".repeat(80)}`;
+    const singleLong = DashboardMaps.fromRows({
+      rows: [
+        {
+          id: M1,
+          name: longTitle,
+          layers: [{ source: { dataSource: { __type: "Dataset", id: D1 } } }],
+        },
+      ],
+      datasets,
+      workspaceSlug: "acme",
+    });
+    const singlePrompt = DashboardMaps.toPromptSection(singleLong, aliases);
+
+    expect(singlePrompt.status).toBe("available");
+    expect(singlePrompt.allowedMapIds).toEqual(new Set([M1]));
+    expect(singlePrompt.text.length).toBeLessThan(1000);
+
+    const oversizedRows = Array.from({ length: 205 }, (_, index) => {
+      return {
+        id: `aaaaaaaa-1111-4111-8111-${String(index).padStart(12, "0")}`,
+        name: `Map ${index}`,
+        layers: [{ source: { dataSource: { __type: "Dataset", id: D1 } } }],
+      };
+    });
+    const oversizedContext = DashboardMaps.fromRows({
+      rows: oversizedRows,
+      datasets,
+      workspaceSlug: "acme",
+    });
+    const oversizedPrompt = DashboardMaps.toPromptSection(
+      oversizedContext,
+      aliases,
+    );
+
+    expect(oversizedContext.status).toBe("unavailable");
+    expect(oversizedContext.maps).toEqual([]);
+    expect(oversizedPrompt.status).toBe("unavailable");
+    expect(oversizedPrompt.allowedMapIds).toBeUndefined();
+    expect(oversizedPrompt.text).toContain('"status":"unavailable"');
+    expect(oversizedPrompt.text).toContain('"maps":[]');
+
+    const adversarialEscaped: Parameters<
+      typeof DashboardMaps.toPromptSection
+    >[0] = {
+      status: "available",
+      maps: Array.from({ length: 80 }, (_, index) => {
+        return {
+          id: `aaaaaaaa-2222-4222-8222-${String(index).padStart(12, "0")}`,
+          name: "<".repeat(120),
+          datasetIds: [D1],
+        };
+      }),
+      links: [{ datasetId: D1, href: `/acme/map?datasetId=${D1}` }],
+    };
+    const escapedPrompt = DashboardMaps.toPromptSection(
+      adversarialEscaped,
+      aliases,
+    );
+
+    expect(escapedPrompt.status).toBe("unavailable");
+    expect(escapedPrompt.allowedMapIds).toBeUndefined();
+    expect(escapedPrompt.text).toContain('"status":"unavailable"');
+    expect(escapedPrompt.text).toContain('"maps":[]');
+    expect(escapedPrompt.text.length).toBeLessThanOrEqual(13_000);
+  });
 });

@@ -35,18 +35,8 @@ const EXPECTED_HREF = DashboardMaps.href({
 const BASE_SCHEMA: WorkspaceChatSchema = {
   datasets: [{ id: REQUESTS_DATASET_ID, name: "Requests" }],
   columns: [
-    {
-      id: "col-1",
-      dataset_id: REQUESTS_DATASET_ID,
-      name: "request_id",
-      data_type: "bigint",
-    },
-    {
-      id: "col-2",
-      dataset_id: REQUESTS_DATASET_ID,
-      name: "address",
-      data_type: "varchar",
-    },
+    { id: "col-1", dataset_id: REQUESTS_DATASET_ID, name: "request_id", data_type: "bigint" },
+    { id: "col-2", dataset_id: REQUESTS_DATASET_ID, name: "address", data_type: "varchar" },
   ],
   concepts: [],
   conceptAttributes: [],
@@ -94,6 +84,7 @@ function _mockResponse(options: { text?: string; toolCalls?: ToolCallStub[] }) {
 function _runTurn(options: {
   messages?: readonly ChatClientMessage.T[];
   dashboardMaps?: DashboardMapContext;
+  schema?: WorkspaceChatSchema;
 }) {
   return runChatTurn({
     messages: options.messages ?? [
@@ -116,7 +107,7 @@ function _runTurn(options: {
     }),
     model: "test-model",
     retryContext: undefined,
-    schema: BASE_SCHEMA,
+    schema: options.schema ?? BASE_SCHEMA,
     apiKey: "test-key",
     referer: "https://example.test",
     ...(options.dashboardMaps ? { dashboardMaps: options.dashboardMaps } : {}),
@@ -316,12 +307,10 @@ describe("runChatTurn hosted dashboard maps", () => {
   );
 
   it("handles an empty first attempt followed by a valid or denied Map call", async () => {
+    const mapReply = _mockResponse({ toolCalls: [_mapCall(ORIGINS_MAP_ID)] });
     sendOpenRouterRequestMock
       .mockResolvedValueOnce(_mockResponse({ text: "" }))
-      .mockResolvedValueOnce(
-        _mockResponse({ toolCalls: [_mapCall(ORIGINS_MAP_ID)] }),
-      );
-
+      .mockResolvedValueOnce(mapReply);
     const validTurn = await _runTurn({ dashboardMaps: AVAILABLE_MAPS });
     expect(validTurn.attemptCount).toBe(2);
     expect(validTurn.result.dashboardBlock).toEqual({
@@ -329,12 +318,13 @@ describe("runChatTurn hosted dashboard maps", () => {
       mapId: ORIGINS_MAP_ID,
     });
 
+    const deniedReply = _mockResponse({
+      text: "Added!",
+      toolCalls: [_mapCall(PRIVATE_MAP_ID)],
+    });
     sendOpenRouterRequestMock
       .mockResolvedValueOnce(_mockResponse({ text: "" }))
-      .mockResolvedValueOnce(
-        _mockResponse({ text: "Added!", toolCalls: [_mapCall(PRIVATE_MAP_ID)] }),
-      );
-
+      .mockResolvedValueOnce(deniedReply);
     const deniedTurn = await _runTurn({ dashboardMaps: AVAILABLE_MAPS });
     expect(deniedTurn.attemptCount).toBe(2);
     expect(deniedTurn.result.dashboardBlock).toBeUndefined();
@@ -357,5 +347,54 @@ describe("runChatTurn hosted dashboard maps", () => {
     expect(legacy.result.assistantText).not.toContain("Added!");
     expect(legacy.result.assistantText.length).toBeGreaterThan(0);
     expect(legacy.attemptCount).toBe(1);
+  });
+
+  it("includes compact column types on map-capable turns so numeric and text coordinates are distinguishable while preserving legacy schema", async () => {
+    const makeSchema = (dataType: string): WorkspaceChatSchema => {return {
+      ...BASE_SCHEMA,
+      columns: [
+        { id: "c1", dataset_id: REQUESTS_DATASET_ID, name: "pickup_lat", data_type: dataType },
+        { id: "c2", dataset_id: REQUESTS_DATASET_ID, name: "pickup_lon", data_type: dataType },
+      ],
+    }};
+    sendOpenRouterRequestMock.mockResolvedValue(_mockResponse({ text: "Ok." }));
+
+    await _runTurn({ schema: makeSchema("double"), dashboardMaps: AVAILABLE_MAPS });
+    await _runTurn({ schema: makeSchema("varchar"), dashboardMaps: AVAILABLE_MAPS });
+    await _runTurn({ schema: makeSchema("double") });
+
+    const [numericPrompt, textPrompt, legacyPrompt] = [0, 1, 2].map((i) => {
+      return _getCapturedRequest(i).system;
+    });
+    expect(numericPrompt).toContain("pickup_lat: number, pickup_lon: number");
+    expect(textPrompt).toContain("pickup_lat: text, pickup_lon: text");
+    expect(legacyPrompt).toContain("- t0: Requests (pickup_lat, pickup_lon)");
+    expect(legacyPrompt).not.toContain("pickup_lat: number");
+  });
+
+  it("degrades oversized map catalogs to unavailable in the prompt and empties the server allowlist", async () => {
+    const oversizedMaps: DashboardMapContext = {
+      status: "available",
+      maps: Array.from({ length: 250 }, (_, index) => {return {
+        id:
+          index === 0
+            ? ORIGINS_MAP_ID
+            : `aaaaaaaa-1111-4111-8111-${String(index).padStart(12, "0")}`,
+        name: `Map ${"<".repeat(40)} ${index}`,
+        datasetIds: [REQUESTS_DATASET_ID],
+      }}),
+      links: [{ datasetId: REQUESTS_DATASET_ID, href: EXPECTED_HREF }],
+    };
+    sendOpenRouterRequestMock.mockResolvedValueOnce(
+      _mockResponse({ text: "Added!", toolCalls: [_mapCall(ORIGINS_MAP_ID)] }),
+    );
+
+    const turn = await _runTurn({ dashboardMaps: oversizedMaps });
+
+    expect(_getCapturedRequest(0).system).toContain('"status":"unavailable"');
+    expect(_getCapturedRequest(0).system).toContain('"maps":[]');
+    expect(turn.result.dashboardBlock).toBeUndefined();
+    expect(turn.result.mapUnavailable).toBe(true);
+    expect(turn.result.assistantText).toBe("");
   });
 });

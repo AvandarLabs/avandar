@@ -42,23 +42,13 @@ export type RunChatTurnOptions = {
 
 const LEGACY_MAP_FALLBACK = "I could not add a map to your dashboard.";
 
-function _getAllowedMapIds(
-  dashboardMaps: Readonly<DashboardMapContext> | undefined,
-): ReadonlySet<string> | undefined {
-  if (dashboardMaps?.status !== "available") {
-    return undefined;
-  }
-  return new Set(
-    dashboardMaps.maps.map((map) => {
-      return map.id;
-    }),
-  );
-}
-
 function _buildSystemContent(
-  options: Readonly<RunChatTurnOptions> & { lastUserPrompt: string },
+  options: Readonly<RunChatTurnOptions> & {
+    lastUserPrompt: string;
+    formattedMapsText: string | undefined;
+  },
 ): string {
-  const { schema, context, lastUserPrompt, dashboardMaps } = options;
+  const { schema, context, lastUserPrompt, formattedMapsText } = options;
   if (context.app === "case-manager") {
     return buildCaseManagerSystemPrompt({
       datasets: schema.datasets,
@@ -74,28 +64,25 @@ function _buildSystemContent(
     conceptAttributes: schema.conceptAttributes,
     conceptStatuses: schema.conceptStatuses,
     includeSpatialDocumentation: false,
+    includeColumnTypes: formattedMapsText !== undefined,
   });
   const basePrompt = `${unifiedSystemPrefix}\n\n${sqlSystemPrompt}`;
-  if (!dashboardMaps) {
+  if (!formattedMapsText) {
     return basePrompt;
   }
-  const aliases = SqlTableAlias.fromSchema({
-    datasets: schema.datasets,
-    concepts: schema.concepts,
-  });
-  const formattedMaps = DashboardMaps.format(dashboardMaps, aliases);
-  return `${basePrompt}\n\n${dashboardMapCapableAddendum}\n\n${formattedMaps}`;
+  return `${basePrompt}\n\n${dashboardMapCapableAddendum}\n\n${formattedMapsText}`;
 }
 
 function _buildRequestBody(
   options: Readonly<RunChatTurnOptions> & {
     lastUserPrompt: string;
     clarificationCapReached: boolean;
+    formattedMapsText: string | undefined;
   },
 ): Record<string, unknown> {
   const { context, retryContext, lastUserPrompt } = options;
   const supportsDashboardMaps =
-    context.app !== "case-manager" && options.dashboardMaps !== undefined;
+    context.app !== "case-manager" && options.formattedMapsText !== undefined;
   const turnSuffix =
     context.app === "case-manager"
       ? ""
@@ -203,6 +190,22 @@ type RunChatTurnResult = {
   lastUserPrompt: string;
 };
 
+function _buildMapPromptSection(options: Readonly<RunChatTurnOptions>) {
+  if (
+    options.context.app === "case-manager" ||
+    options.dashboardMaps === undefined
+  ) {
+    return undefined;
+  }
+  return DashboardMaps.toPromptSection(
+    options.dashboardMaps,
+    SqlTableAlias.fromSchema({
+      datasets: options.schema.datasets,
+      concepts: options.schema.concepts,
+    }),
+  );
+}
+
 /**
  * Runs one chat turn against a loaded workspace schema: builds the prompt and
  * tools for the page, calls OpenRouter (escalating on empty answers), and
@@ -215,14 +218,13 @@ export async function runChatTurn(
 ): Promise<RunChatTurnResult> {
   const lastUserPrompt = getLastUserPromptFromMessages(options.messages);
   const priorClarifications = countClarificationsInHistory(options.messages);
-  const supportsDashboardMaps =
-    options.context.app !== "case-manager" &&
-    options.dashboardMaps !== undefined;
+  const mapPromptSection = _buildMapPromptSection(options);
   const requestBody = _buildRequestBody({
     ...options,
     lastUserPrompt,
     clarificationCapReached:
       priorClarifications >= MAX_CLARIFICATIONS_PER_QUESTION,
+    formattedMapsText: mapPromptSection?.text,
   });
   const { parsed, attemptCount, usage } = await runChatAttemptsWithEscalation({
     requestBody,
@@ -234,15 +236,13 @@ export async function runChatTurn(
     concepts: options.schema.concepts,
     columns: options.schema.columns,
     skipSqlExtraction: options.context.app === "case-manager",
-    allowedMapIds: supportsDashboardMaps
-      ? _getAllowedMapIds(options.dashboardMaps)
-      : undefined,
+    allowedMapIds: mapPromptSection?.allowedMapIds,
   });
   return {
     result: _toChatResponse({
       parsed,
       app: options.context.app,
-      supportsDashboardMaps,
+      supportsDashboardMaps: mapPromptSection !== undefined,
     }),
     parsed,
     attemptCount,

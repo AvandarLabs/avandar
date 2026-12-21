@@ -4,6 +4,7 @@ import { parseDashboardBlock } from "@sbfn/chat/PostChatMessages/parsing/parseDa
 import { parseProposeCaseType } from "@sbfn/chat/PostChatMessages/parsing/parseProposeCaseType.ts";
 import { cleanLlmGeneratedSql } from "@sbfn/chat/utils/cleanLlmGeneratedSql/cleanLlmGeneratedSql.ts";
 import { extractSqlFromAssistantText } from "@sbfn/chat/utils/extractSqlFromAssistantText/extractSqlFromAssistantText.ts";
+import { isMapDashboardBlockInput } from "$/agent/dashboardBlocks/DashboardBlockFields.ts";
 import { SqlTableAlias } from "$/models/chat/SqlTableAlias/SqlTableAlias.ts";
 import type { ChatResponse } from "$/models/chat/ChatResponse/ChatResponse.ts";
 import type {
@@ -29,7 +30,7 @@ export type ParsedAttempt = {
   proposedCaseType?: ChatProposedCaseType;
 };
 
-const MALFORMED_MAP_KIND_PATTERN = /["']?kind["']?\s*:\s*["']map["']/i;
+const MALFORMED_MAP_KIND_PATTERN = /["']?kind["']?\s*:\s*["']\s*map\s*["']/i;
 
 function _isMapBlockToolCall(call: OpenRouterToolCall | undefined): boolean {
   if (call?.function?.name !== "addDashboardBlock") {
@@ -37,13 +38,7 @@ function _isMapBlockToolCall(call: OpenRouterToolCall | undefined): boolean {
   }
   const rawArgs = call.function.arguments ?? "";
   try {
-    const parsed: unknown = JSON.parse(rawArgs);
-    return (
-      typeof parsed === "object" &&
-      parsed !== null &&
-      typeof (parsed as { kind?: unknown }).kind === "string" &&
-      (parsed as { kind: string }).kind.toLowerCase() === "map"
-    );
+    return isMapDashboardBlockInput(JSON.parse(rawArgs));
   } catch {
     return MALFORMED_MAP_KIND_PATTERN.test(rawArgs);
   }
