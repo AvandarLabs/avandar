@@ -49,6 +49,9 @@ describe("savePostgresTableDataset", () => {
         columns: [
           _column({ columnName: "id", columnType: "BIGINT" }),
           _column({ columnName: "zip_code", columnType: "VARCHAR" }),
+          _column({ columnName: "rate", columnType: "DOUBLE" }),
+          _column({ columnName: "day", columnType: "DATE" }),
+          _column({ columnName: "observed_at", columnType: "TIMESTAMP" }),
         ],
       },
       parseOptions: { type: "postgres_table" },
@@ -81,6 +84,9 @@ describe("savePostgresTableDataset", () => {
     ).toEqual([
       ["id", "VARCHAR", "bigint", "BIGINT"],
       ["zip_code", "VARCHAR", "varchar", "VARCHAR"],
+      ["rate", "VARCHAR", "double", "DOUBLE"],
+      ["day", "VARCHAR", "date", "DATE"],
+      ["observed_at", "VARCHAR", "timestamp", "TIMESTAMP"],
     ]);
   });
 });

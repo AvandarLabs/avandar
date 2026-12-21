@@ -16,9 +16,21 @@ async function _expectColumnSummary(
     has: page.getByRole("heading", { name: columnName, exact: true }),
   });
   // Sections load their summary only once scrolled near the viewport.
+  await expect(section).toBeVisible({ timeout: LONG_WAIT });
   await section.scrollIntoViewIfNeeded();
-  await expect(section).toContainText(options.typeLabel);
-  await expect(section).toContainText(options.expectedFigure, {
+  await expect(
+    section.getByText(options.typeLabel, { exact: true }),
+  ).toBeVisible({ timeout: LONG_WAIT });
+  const headline = section
+    .locator("p")
+    .filter({
+      hasText: ["Date", "Timestamp"].includes(options.typeLabel)
+        ? "Covers"
+        : "averaging",
+    });
+  await expect(
+    headline.getByText(options.expectedFigure, { exact: true }),
+  ).toBeVisible({
     timeout: LONG_WAIT,
   });
   await expect(section).not.toContainText("Could not summarize");
