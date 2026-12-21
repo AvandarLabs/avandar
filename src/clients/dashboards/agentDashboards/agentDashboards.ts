@@ -6,6 +6,10 @@ import { updateDashboardRowIfUnchanged } from "@/clients/dashboards/updateDashbo
 import { UserClient } from "@/clients/UserClient";
 import { AvaQueryClient } from "@/config/AvaQueryClient";
 import { buildPendingDashboardBlock } from "@/views/DashboardApp/AvaPage/pblocks/buildPendingDashboardBlock/buildPendingDashboardBlock";
+import {
+  applyDashboardEdit,
+  type DashboardEdit,
+} from "@/views/DashboardApp/AvaPage/utils/applyDashboardEdit/applyDashboardEdit";
 import { DashboardColumnBindingPreparation } from "@/views/DashboardApp/AvaPage/utils/DashboardColumnBindingPreparation/DashboardColumnBindingPreparation";
 import { upgradeAvaPageData } from "@/views/DashboardApp/AvaPage/utils/upgradeAvaPageData";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
@@ -17,18 +21,34 @@ import type { AvaPageGenericData } from "@/views/DashboardApp/AvaPage/AvaPage.ty
 /** How saving a block to a dashboard ended. */
 export type AppendDashboardBlockResult =
   | { kind: "saved" }
-  /** Another save changed the row twice in a row. Retrying may work. */
   | { kind: "stale" }
-  /** The dashboard is gone, or the user can no longer edit it. */
   | { kind: "unavailable" }
-  /** The request failed, most often for want of a connection. */
   | { kind: "failed" };
+
+/** How saving a resolved dashboard edit (rename or positioned insert) ended. */
+export type SaveDashboardEditResult = {
+  readonly kind:
+    | "saved"
+    | "unchanged"
+    | "stale"
+    | "failed"
+    | "unavailable"
+    | "editor";
+  readonly fallback?: boolean;
+};
+
+/** Inputs for `saveDashboardEdit`. */
+export type SaveDashboardEditOptions = Readonly<{
+  workspaceId: Workspace.Id;
+  dashboardId: string;
+  edit: DashboardEdit;
+  isCurrent: () => boolean;
+  isEditing: () => boolean;
+}>;
 
 /**
  * Every dashboard in the workspace, as candidates for the agent's name
- * match: id, name, chart count, and last save. The workspace filter is
- * load-bearing: without it, the select policy also returns public
- * dashboards of other workspaces.
+ * match: id, name, chart count, and last save.
  */
 export async function loadWorkspaceDashboardCandidates(
   workspaceId: string,
@@ -55,73 +75,109 @@ export function canEditDashboard(dashboardId: string): Promise<boolean> {
   });
 }
 
-/** The dashboard's content with the block appended and bindings prepared. */
-async function _appendedConfig(
-  options: Readonly<{
-    dashboard: Dashboard.T;
-    block: ChatGeneratedDashboardBlock;
-    workspaceId: Workspace.Id;
-  }>,
-): Promise<Dashboard.T["config"]> {
-  const { dashboard, block, workspaceId } = options;
-  const data = upgradeAvaPageData(dashboard.config as AvaPageGenericData);
-  const appended = {
-    ...data,
-    content: [...(data.content ?? []), buildPendingDashboardBlock(block)],
-  };
+async function _buildDbUpdate(options: {
+  dashboard: Dashboard.T;
+  edit: DashboardEdit;
+  workspaceId: Workspace.Id;
+}): Promise<
+  | { changed: false }
+  | {
+      changed: true;
+      fallback: boolean;
+      dbUpdate: ReturnType<typeof DashboardParsers.fromModelUpdateToDBUpdate>;
+    }
+> {
+  const { dashboard, edit, workspaceId } = options;
+  const upgraded = upgradeAvaPageData(dashboard.config as AvaPageGenericData);
+  const applied = applyDashboardEdit({ data: upgraded, edit });
+  if (!applied.changed) {
+    return { changed: false };
+  }
+  if (edit.kind === "rename") {
+    return {
+      changed: true,
+      fallback: false,
+      dbUpdate: DashboardParsers.fromModelUpdateToDBUpdate({
+        name: edit.title,
+        config: applied.data as Dashboard.T["config"],
+      }),
+    };
+  }
   const prepared = await DashboardColumnBindingPreparation.prepareDocument({
-    data: appended,
+    data: applied.data,
     auth: { auth: "workspace", workspaceId },
     queryClient: AvaQueryClient,
   });
-  return prepared as Dashboard.T["config"];
+  return {
+    changed: true,
+    fallback: applied.fallback,
+    dbUpdate: DashboardParsers.fromModelUpdateToDBUpdate({
+      config: prepared as Dashboard.T["config"],
+    }),
+  };
 }
 
-/** One read, append, and save. Undefined when the row changed meanwhile. */
-async function _trySave(
-  options: Readonly<{
-    workspaceId: Workspace.Id;
-    dashboardId: string;
-    block: ChatGeneratedDashboardBlock;
-  }>,
-): Promise<AppendDashboardBlockResult | undefined> {
+async function _trySaveEdit(
+  options: SaveDashboardEditOptions,
+): Promise<SaveDashboardEditResult | undefined> {
+  if (!options.isCurrent()) {
+    return { kind: "stale" };
+  }
+  if (options.isEditing()) {
+    return { kind: "editor" };
+  }
   const dashboard = await DashboardClient.getById({
     id: options.dashboardId as Dashboard.Id,
   });
-  if (!dashboard) {
+  if (
+    !dashboard ||
+    (dashboard.workspaceId !== undefined &&
+      dashboard.workspaceId !== options.workspaceId)
+  ) {
     return { kind: "unavailable" };
   }
-  const config = await _appendedConfig({
+  if (!options.isCurrent()) {
+    return { kind: "stale" };
+  }
+  if (options.isEditing()) {
+    return { kind: "editor" };
+  }
+  const built = await _buildDbUpdate({
     dashboard,
-    block: options.block,
+    edit: options.edit,
     workspaceId: options.workspaceId,
   });
+  if (!built.changed) {
+    return { kind: "unchanged" };
+  }
   const updated = await updateDashboardRowIfUnchanged({
     dbClient: AvaSupabase.db(),
     dashboard,
-    dbUpdate: DashboardParsers.fromModelUpdateToDBUpdate({ config }),
+    dbUpdate: built.dbUpdate,
   });
-  return updated ? { kind: "saved" } : undefined;
+  if (!updated) {
+    return undefined;
+  }
+  return { kind: "saved", ...(built.fallback ? { fallback: true } : {}) };
 }
 
 /**
- * Appends one block to a dashboard's stored content, prepares column
- * bindings as the editor's Save does, and saves only if nobody changed the
- * row since it was read, reading again and retrying once. The published
- * snapshot is never touched.
+ * Applies a validated dashboard edit (rename or positioned insert) to a saved
+ * dashboard with permission, route, and optimistic-concurrency checks,
+ * retrying once on conflict and invalidating dashboard query caches.
  */
-export async function appendBlockToDashboard(
-  options: Readonly<{
-    workspaceId: Workspace.Id;
-    dashboardId: string;
-    block: ChatGeneratedDashboardBlock;
-  }>,
-): Promise<AppendDashboardBlockResult> {
+export async function saveDashboardEdit(
+  options: SaveDashboardEditOptions,
+): Promise<SaveDashboardEditResult> {
   try {
+    if (!options.isCurrent()) {
+      return { kind: "stale" };
+    }
     if (!(await canEditDashboard(options.dashboardId))) {
       return { kind: "unavailable" };
     }
-    const result = (await _trySave(options)) ?? (await _trySave(options));
+    const result =
+      (await _trySaveEdit(options)) ?? (await _trySaveEdit(options));
     if (result?.kind === "saved") {
       void AvaQueryClient.invalidateQueries({
         queryKey: DashboardClient.QueryKeys.getAll(),
@@ -136,4 +192,42 @@ export async function appendBlockToDashboard(
   } catch {
     return { kind: "failed" };
   }
+}
+
+/**
+ * Appends one block to a dashboard's stored content (bottom-insert wrapper
+ * around `saveDashboardEdit`).
+ */
+export async function appendBlockToDashboard(
+  options: Readonly<{
+    workspaceId: Workspace.Id;
+    dashboardId: string;
+    block: ChatGeneratedDashboardBlock;
+  }>,
+): Promise<AppendDashboardBlockResult> {
+  const result = await saveDashboardEdit({
+    workspaceId: options.workspaceId,
+    dashboardId: options.dashboardId,
+    edit: {
+      kind: "insert",
+      item: buildPendingDashboardBlock(options.block),
+      placement: { edge: "bottom", fallback: false },
+    },
+    isCurrent: () => {
+      return true;
+    },
+    isEditing: () => {
+      return false;
+    },
+  });
+  if (result.kind === "saved" || result.kind === "unchanged") {
+    return { kind: "saved" };
+  }
+  if (result.kind === "unavailable") {
+    return { kind: "unavailable" };
+  }
+  if (result.kind === "stale" || result.kind === "editor") {
+    return { kind: "stale" };
+  }
+  return { kind: "failed" };
 }

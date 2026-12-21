@@ -4,6 +4,7 @@ import { AgentDashboardCardStore } from "@/components/ChatPanel/AgentDashboardCa
 import { AgentDashboardChoice } from "@/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardChoice";
 import { AgentDashboardPendingButtons } from "@/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardPendingButtons";
 import { confirmAgentDashboardCard } from "@/components/ChatPanel/ChatThread/AgentDashboardBlockPart/confirmAgentDashboardCard";
+import { useDashboardEditBridge } from "@/views/DashboardApp/DashboardEditorStateManager/DashboardEditBridgeContext";
 import { DashboardEditorStateManager } from "@/views/DashboardApp/DashboardEditorStateManager/DashboardEditorStateManager";
 import type { AgentDashboardCardIdentity } from "@/components/ChatPanel/AgentDashboardCardStore/AgentDashboardCardStore";
 import type { AgentDashboardBlockData } from "@/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardBlock";
@@ -24,9 +25,10 @@ function useConfirmCard(
   const { card, identity, dashboard } = options;
   const editorState = DashboardEditorStateManager.useState();
   const dispatch = DashboardEditorStateManager.useDispatch();
+  const bridge = useDashboardEditBridge();
   const [isBusy, setIsBusy] = useState(false);
   const confirm = async (): Promise<void> => {
-    if (dashboard === undefined) {
+    if (dashboard === undefined || isBusy) {
       return;
     }
     setIsBusy(true);
@@ -39,6 +41,7 @@ function useConfirmCard(
           activeDashboardId: editorState.activeDashboardId,
           editorData: editorState.editorData,
           dispatch,
+          bridge,
         },
       });
     } finally {
@@ -64,9 +67,15 @@ export function AgentDashboardPendingActions({
   });
   const { isBusy, confirm } = useConfirmCard({ card, identity, dashboard });
   const cancel = (): void => {
+    if (isBusy) {
+      return;
+    }
     AgentDashboardCardStore.setStatus(identity, card.cardId, {
       status: "cancelled",
       isReported: false,
+      ...(card.proposal.kind === "rename"
+        ? { operation: "rename" as const }
+        : {}),
     });
   };
   return (

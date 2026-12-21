@@ -2031,6 +2031,10 @@ msgstr "分類"
 msgid "Remove access for {displayName}"
 msgstr "移除 {displayName} 的訪問權限"
 
+#: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardStatusMessage.tsx
+msgid "Renamed in the open editor. Save the dashboard to keep it."
+msgstr ""
+
 #: src/views/DataExplorerApp/DataExplorerSaveMenu/DataExplorerSaveMenu.tsx
 msgid "Run a query first."
 msgstr "請先執行查詢。"
@@ -3085,6 +3089,11 @@ msgstr "我瞭解這會變更整個工作區的 {datasetName}"
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/PluginDetails/PluginDataAccessSection.tsx
 msgid "Data it can read"
 msgstr "它可以讀取的資料"
+
+#. placeholder {0}: placement.ordinal
+#: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardBlockPreview.tsx
+msgid "Placement: before block #{0}"
+msgstr ""
 
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryUsedByTab/HowAppliedCell.tsx
 msgid "Changed the data"
@@ -5930,6 +5939,11 @@ msgstr "沒有描述"
 msgid "Back to the original values"
 msgstr "返回原始值"
 
+#. placeholder {0}: card.proposal.title
+#: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardBlockPreview.tsx
+msgid "New title: \"{0}\""
+msgstr ""
+
 #: src/views/DataManagerApp/DataImportView/DataCatalogView/DataCatalogListingDetail/DataCatalogListingDescription.tsx
 #: src/views/IndividualManagerApp/AssignedToMeView/AssignedRecordGroups/AssignedRecordGroups.tsx
 msgid "Show more"
@@ -7603,6 +7617,10 @@ msgstr "已對應的值"
 #: src/components/ChatPanel/ChatEmptyState/useChatSuggestions.ts
 msgid "Count how many rows there are in {datasetName}"
 msgstr "計算 {datasetName} 中有多少行"
+
+#: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardStatusMessage.tsx
+msgid "Dashboard renamed."
+msgstr ""
 
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/AddColumnForm.tsx
 msgid "Column name"
@@ -9397,6 +9415,11 @@ msgstr "地圖「{mapName}」的篩選條件已不再符合其資料。請開啟
 msgid "This is a Google Sheet. Add it from Connectors so it stays connected."
 msgstr "這是 Google 試算表。請從「連接器」新增，讓它保持連線。"
 
+#: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardBlockPart.tsx
+#: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardBlockPlaceholder.tsx
+msgid "Rename dashboard"
+msgstr ""
+
 #: src/views/WorkspaceSettingsPage/PrivacyLogTab/ConsentLogTable.tsx
 msgid "Detected"
 msgstr "已檢測到"
@@ -10653,6 +10676,11 @@ msgstr "日期"
 msgid "This dashboard doesn't reference any datasets: nothing to publish."
 msgstr "此儀表板未引用任何數據集：無法發布。"
 
+#. placeholder {0}: placement.ordinal
+#: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardBlockPreview.tsx
+msgid "Placement: after block #{0}"
+msgstr ""
+
 #: src/views/DataExplorerApp/copy/queryFilterOperatorLabel/queryFilterOperatorLabel.ts
 msgid "does not match regex"
 msgstr "不符合正規表示式"
@@ -11730,6 +11758,10 @@ msgstr "{chartCount, plural, one {# 張圖表} other {# 張張圖表}}"
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/GraduatedControls/GraduatedRampSelect.tsx
 msgid "Custom colors"
 msgstr "自訂顏色"
+
+#: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardStatusMessage.tsx
+msgid "The dashboard was not renamed."
+msgstr ""
 
 #: src/views/DataManagerApp/DataImportView/ManualUploadView/UploadedFileBar/UploadedFileBar.tsx
 msgid "Use a link"
@@ -13024,6 +13056,11 @@ msgstr "日期"
 msgid "Column 2"
 msgstr "第 2 欄"
 
+#: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardStatusMessage.tsx
+msgid "Could not find that position, so it was added at the bottom of the "
+"dashboard."
+msgstr ""
+
 #: src/views/DataManagerApp/DataImportView/DataCatalogView/useAddCatalogListing/useRequestCatalogParquetCopy.ts
 msgid "Data not ready"
 msgstr "資料尚未準備就緒"
@@ -13122,6 +13159,10 @@ msgstr "靠左"
 msgid "Avandar couldn't check your access to {existingName}. Reload the page "
 "and try again."
 msgstr "Avandar 無法確認您對 {existingName} 的存取權限。請重新載入頁面後再試一次。"
+
+#: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardBlockPreview.tsx
+msgid "Placement: top"
+msgstr ""
 
 #. placeholder {0}: vizTypeLabel(vizType)
 #. placeholder {1}: limit.max
@@ -15423,6 +15464,11 @@ msgstr "大於"
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/UninstallPluginModal/openUninstallPluginModal.tsx
 msgid "Close"
 msgstr "關閉"
+
+#: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardStatusMessage.tsx
+msgid "Could not find that position, so it was added at the bottom of the open "
+"editor. Save the dashboard to keep it."
+msgstr ""
 
 #: src/components/RichText/RichTextComposer/RichTextComposer.tsx
 msgid "Link"

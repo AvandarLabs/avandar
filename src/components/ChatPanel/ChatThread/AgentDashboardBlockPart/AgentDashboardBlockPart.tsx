@@ -33,13 +33,36 @@ function useCardIdentity(): AgentDashboardCardIdentity | undefined {
   return { workspaceId: workspace.id, userId, sessionId };
 }
 
+function _renderCardFooter(options: {
+  card: ReturnType<typeof AgentDashboardBlock.parse>;
+  identity: AgentDashboardCardIdentity | undefined;
+  status: ReturnType<typeof useAgentDashboardCardStatus>;
+}): ReactNode {
+  const { card, identity, status } = options;
+  if (!card) {
+    return null;
+  }
+  if (status) {
+    return (
+      <AgentDashboardStatusActions
+        status={status}
+        onRetry={() => {
+          if (identity) {
+            AgentDashboardCardStore.clearStatus(identity, card.cardId);
+          }
+        }}
+      />
+    );
+  }
+  if (identity) {
+    return <AgentDashboardPendingActions card={card} identity={identity} />;
+  }
+  return <AgentDashboardUnavailableNote />;
+}
+
 /**
- * The agent's proposal to add one block to a dashboard, inside an
- * assistant message: a preview of the block, the dashboard it goes to (or
- * a picker), and Confirm and Cancel. Confirming saves the block with no
- * model call. What the user did is kept in `AgentDashboardCardStore`, so
- * the card shows its outcome after a reload and the agent hears of it on
- * the next turn.
+ * The agent's proposal to rename or add one block to a dashboard, inside an
+ * assistant message.
  */
 export function AgentDashboardBlockPart(
   props: DataMessagePartProps,
@@ -52,11 +75,10 @@ export function AgentDashboardBlockPart(
   if (!card) {
     return null;
   }
-  const onRetry = (): void => {
-    if (identity) {
-      AgentDashboardCardStore.clearStatus(identity, card.cardId);
-    }
-  };
+  const title =
+    card.proposal.kind === "rename"
+      ? t`Rename dashboard`
+      : t`Add to dashboard`;
   return (
     <div
       role="group"
@@ -68,19 +90,13 @@ export function AgentDashboardBlockPart(
           <IconLayoutDashboard aria-hidden size={16} />
         </span>
         <Text id={titleId} fw={600} size="sm">
-          {t`Add to dashboard`}
+          {title}
         </Text>
       </div>
       <Stack gap="sm" className={classes.body}>
         <AgentDashboardBlockPreview card={card} />
         <AgentDashboardStatusRegion status={status} />
-        {status ? (
-          <AgentDashboardStatusActions status={status} onRetry={onRetry} />
-        ) : null}
-        {!status && identity && (
-          <AgentDashboardPendingActions card={card} identity={identity} />
-        )}
-        {!status && !identity && <AgentDashboardUnavailableNote />}
+        {_renderCardFooter({ card, identity, status })}
       </Stack>
     </div>
   );

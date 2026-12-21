@@ -3,6 +3,7 @@ import {
   appendBlockToDashboard,
   canEditDashboard,
   loadWorkspaceDashboardCandidates,
+  saveDashboardEdit,
 } from "@/clients/dashboards/agentDashboards/agentDashboards";
 import type { Workspace } from "$/models/Workspace/Workspace";
 
@@ -185,5 +186,114 @@ describe("appendBlockToDashboard", () => {
     await expect(appendBlockToDashboard(APPEND_OPTIONS)).resolves.toEqual({
       kind: "failed",
     });
+  });
+});
+
+describe("saveDashboardEdit", () => {
+  it("writes both name and root.props.title together on rename", async () => {
+    _givenEditableDashboard();
+    updateIfUnchangedMock.mockResolvedValue({ id: "d-1" });
+
+    const result = await saveDashboardEdit({
+      workspaceId: "ws-1" as Workspace.Id,
+      dashboardId: "d-1",
+      edit: { kind: "rename", title: "Applications" },
+      isCurrent: () => {
+        return true;
+      },
+      isEditing: () => {
+        return false;
+      },
+    });
+
+    expect(result).toEqual({ kind: "saved" });
+    const updateArg = updateIfUnchangedMock.mock.calls[0]?.[0]?.dbUpdate;
+    expect(updateArg).toMatchObject({
+      name: "Applications",
+      config: { root: { props: { title: "Applications" } } },
+    });
+  });
+
+  it("recomputes placement after conflict and reports fallback when the anchor disappeared", async () => {
+    canAccessMock.mockResolvedValue(true);
+    prepareDocumentMock.mockImplementation(async ({ data }) => {
+      return data;
+    });
+    getByIdMock
+      .mockResolvedValueOnce({
+        ...DASHBOARD,
+        config: {
+          root: { props: { title: "COVID 2022" } },
+          content: [
+            { type: "HeadingBlock", props: { id: "A", text: "A", level: 2, align: "left" } },
+            { type: "HeadingBlock", props: { id: "B", text: "B", level: 2, align: "left" } },
+          ],
+        },
+      })
+      .mockResolvedValueOnce({
+        ...DASHBOARD,
+        config: {
+          root: { props: { title: "COVID 2022" } },
+          content: [
+            { type: "HeadingBlock", props: { id: "A", text: "A", level: 2, align: "left" } },
+          ],
+        },
+      });
+    updateIfUnchangedMock
+      .mockResolvedValueOnce(undefined)
+      .mockResolvedValueOnce({ id: "d-1" });
+
+    const retryResult = await saveDashboardEdit({
+      workspaceId: "ws-1" as Workspace.Id,
+      dashboardId: "d-1",
+      edit: {
+        kind: "insert",
+        item: {
+          type: "HeadingBlock",
+          props: { id: "new", text: "New", level: 2, align: "left" },
+        },
+        placement: { side: "after", anchorId: "B", ordinal: 2 },
+      },
+      isCurrent: () => {
+        return true;
+      },
+      isEditing: () => {
+        return false;
+      },
+    });
+
+    expect(retryResult).toEqual({ kind: "saved", fallback: true });
+    expect(updateIfUnchangedMock).toHaveBeenCalledTimes(2);
+    const savedContent =
+      updateIfUnchangedMock.mock.calls[1]?.[0]?.dbUpdate?.config?.content ?? [];
+    expect(
+      savedContent.map((item: { props: { id: string } }) => {
+        return item.props.id;
+      }),
+    ).toEqual(["A", "new"]);
+  });
+
+  it("returns editor when the dashboard opens in the editor during the read", async () => {
+    _givenEditableDashboard();
+    let editing = false;
+    getByIdMock.mockImplementationOnce(async () => {
+      editing = true;
+      return DASHBOARD;
+    });
+
+    const result = await saveDashboardEdit({
+      workspaceId: "ws-1" as Workspace.Id,
+      dashboardId: "d-1",
+      edit: { kind: "rename", title: "Applications" },
+      isCurrent: () => {
+        return true;
+      },
+      isEditing: () => {
+        return editing;
+      },
+    });
+
+    expect(result).toEqual({ kind: "editor" });
+    expect(updateIfUnchangedMock).not.toHaveBeenCalled();
   });
 });

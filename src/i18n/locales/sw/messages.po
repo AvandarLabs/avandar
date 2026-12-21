@@ -2125,6 +2125,10 @@ msgstr "Uainishaji"
 msgid "Remove access for {displayName}"
 msgstr "Ondoa ufikiaji kwa {displayName}"
 
+#: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardStatusMessage.tsx
+msgid "Renamed in the open editor. Save the dashboard to keep it."
+msgstr ""
+
 #: src/views/DataExplorerApp/DataExplorerSaveMenu/DataExplorerSaveMenu.tsx
 msgid "Run a query first."
 msgstr "Endesha swali kwanza."
@@ -3228,6 +3232,11 @@ msgstr "Ninaelewa kuwa hii inabadilisha {datasetName} kwa workspace nzima"
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/PluginDetails/PluginDataAccessSection.tsx
 msgid "Data it can read"
 msgstr "Data inayoweza kusoma"
+
+#. placeholder {0}: placement.ordinal
+#: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardBlockPreview.tsx
+msgid "Placement: before block #{0}"
+msgstr ""
 
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryUsedByTab/HowAppliedCell.tsx
 msgid "Changed the data"
@@ -6200,6 +6209,11 @@ msgstr "Hakuna maelezo"
 msgid "Back to the original values"
 msgstr "Rudi kwenye thamani asili"
 
+#. placeholder {0}: card.proposal.title
+#: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardBlockPreview.tsx
+msgid "New title: \"{0}\""
+msgstr ""
+
 #: src/views/DataManagerApp/DataImportView/DataCatalogView/DataCatalogListingDetail/DataCatalogListingDescription.tsx
 #: src/views/IndividualManagerApp/AssignedToMeView/AssignedRecordGroups/AssignedRecordGroups.tsx
 msgid "Show more"
@@ -7936,6 +7950,10 @@ msgstr "Thamani zilizopangiliwa"
 #: src/components/ChatPanel/ChatEmptyState/useChatSuggestions.ts
 msgid "Count how many rows there are in {datasetName}"
 msgstr "Hesabu ni mistari mingapi katika {datasetName}"
+
+#: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardStatusMessage.tsx
+msgid "Dashboard renamed."
+msgstr ""
 
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/AddColumnForm.tsx
 msgid "Column name"
@@ -9808,6 +9826,11 @@ msgid "This is a Google Sheet. Add it from Connectors so it stays connected."
 msgstr "Hii ni Google Sheet. Iongeze kutoka kwenye Viunganishi ili ibaki "
 "imeunganishwa."
 
+#: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardBlockPart.tsx
+#: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardBlockPlaceholder.tsx
+msgid "Rename dashboard"
+msgstr ""
+
 #: src/views/WorkspaceSettingsPage/PrivacyLogTab/ConsentLogTable.tsx
 msgid "Detected"
 msgstr "Imetambuliwa"
@@ -11107,6 +11130,11 @@ msgid "This dashboard doesn't reference any datasets: nothing to publish."
 msgstr "Dashibodi hii hairejelei seti yoyote ya data: hakuna kitu cha "
 "kuchapisha."
 
+#. placeholder {0}: placement.ordinal
+#: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardBlockPreview.tsx
+msgid "Placement: after block #{0}"
+msgstr ""
+
 #: src/views/DataExplorerApp/copy/queryFilterOperatorLabel/queryFilterOperatorLabel.ts
 msgid "does not match regex"
 msgstr "hailingani na regex"
@@ -12238,6 +12266,10 @@ msgstr "{chartCount, plural, one {# chati} other {# chati}}"
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/GraduatedControls/GraduatedRampSelect.tsx
 msgid "Custom colors"
 msgstr "Rangi maalum"
+
+#: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardStatusMessage.tsx
+msgid "The dashboard was not renamed."
+msgstr ""
 
 #: src/views/DataManagerApp/DataImportView/ManualUploadView/UploadedFileBar/UploadedFileBar.tsx
 msgid "Use a link"
@@ -13584,6 +13616,11 @@ msgstr "Tarehe"
 msgid "Column 2"
 msgstr "Safu wima ya 2"
 
+#: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardStatusMessage.tsx
+msgid "Could not find that position, so it was added at the bottom of the "
+"dashboard."
+msgstr ""
+
 #: src/views/DataManagerApp/DataImportView/DataCatalogView/useAddCatalogListing/useRequestCatalogParquetCopy.ts
 msgid "Data not ready"
 msgstr "Data haiko tayari"
@@ -13685,6 +13722,10 @@ msgid "Avandar couldn't check your access to {existingName}. Reload the page "
 "and try again."
 msgstr "Avandar haikuweza kuangalia ufikiaji wako wa {existingName}. Pakia upya "
 "ukurasa na ujaribu tena."
+
+#: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardBlockPreview.tsx
+msgid "Placement: top"
+msgstr ""
 
 #. placeholder {0}: vizTypeLabel(vizType)
 #. placeholder {1}: limit.max
@@ -16082,6 +16123,11 @@ msgstr "ni kubwa kuliko"
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/UninstallPluginModal/openUninstallPluginModal.tsx
 msgid "Close"
 msgstr "Funga"
+
+#: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardStatusMessage.tsx
+msgid "Could not find that position, so it was added at the bottom of the open "
+"editor. Save the dashboard to keep it."
+msgstr ""
 
 #: src/components/RichText/RichTextComposer/RichTextComposer.tsx
 msgid "Link"

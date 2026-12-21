@@ -267,8 +267,10 @@ function _dashboardCardInputs(
               kind: "confirmed",
               dashboardName: status.dashboardName,
               isUnsaved: status.isUnsaved,
+              operation: status.operation,
+              fallback: status.fallback,
             }
-          : { kind: "cancelled" },
+          : { kind: "cancelled", operation: status.operation },
         maskName,
       );
     }),

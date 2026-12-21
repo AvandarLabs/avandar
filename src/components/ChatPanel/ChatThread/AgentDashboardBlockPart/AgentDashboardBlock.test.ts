@@ -46,4 +46,23 @@ describe("AgentDashboardBlock", () => {
       AgentDashboardBlock.parse({ ...card, candidates: [] }),
     ).toBeUndefined();
   });
+
+  it("round-trips a v2 rename card and rejects relative v2 cards with mismatched candidates", () => {
+    const renameCard = AgentDashboardBlock.createEdit({
+      proposal: { kind: "rename", title: "Applications" },
+      candidates: [COVID],
+    });
+    expect(AgentDashboardBlock.parse(renameCard)).toEqual(renameCard);
+
+    const badRelative = AgentDashboardBlock.createEdit({
+      proposal: {
+        kind: "insert",
+        block: HEADING,
+        placement: { side: "after", anchorId: "puck-1", ordinal: 1 },
+        anchorDashboardId: "other-id",
+      },
+      candidates: [COVID],
+    });
+    expect(AgentDashboardBlock.parse(badRelative)).toBeUndefined();
+  });
 });

@@ -181,7 +181,7 @@ describe("AgentDashboardBlockPart pending card", () => {
 
   it("holds Confirm until one of several dashboards is picked", async () => {
     const card = AgentDashboardBlock.create({
-      block: HEADING_CARD.block,
+      block: HEADING_CARD.block!,
       candidates: [
         {
           id: "d-1",

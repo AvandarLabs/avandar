@@ -33,13 +33,17 @@ export function AgentDashboardBlockPlaceholder({
           <IconLayoutDashboard aria-hidden size={16} />
         </span>
         <Text id={titleId} fw={600} size="sm">
-          {t`Add to dashboard`}
+          {card.proposal.kind === "rename"
+            ? t`Rename dashboard`
+            : t`Add to dashboard`}
         </Text>
       </div>
       <div
         className={clsx(
           classes.body,
-          card.block.kind === "DataViz" && classes.preview,
+          card.proposal.kind === "insert" &&
+            card.proposal.block.kind === "DataViz" &&
+            classes.preview,
         )}
         data-testid="agent-dashboard-block-placeholder-body"
       >

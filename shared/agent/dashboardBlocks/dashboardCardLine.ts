@@ -8,21 +8,35 @@ export const REDACTED_DASHBOARD_NAME = "Untitled dashboard";
 
 /** What the user did with a dashboard card, as the agent hears it. */
 export type DashboardCardOutcome =
-  | { kind: "confirmed"; dashboardName: string; isUnsaved: boolean }
-  | { kind: "cancelled" };
+  | {
+      kind: "confirmed";
+      dashboardName: string;
+      isUnsaved: boolean;
+      operation?: "rename" | "insert";
+      fallback?: boolean;
+    }
+  | { kind: "cancelled"; operation?: "rename" | "insert" };
 
 /**
  * One `<dashboard_card>` line telling the agent what the user did with a
- * block it proposed. `mask` hides personal values in the dashboard name
- * for a hosted model; an offline turn passes the name through.
+ * dashboard edit it proposed. `mask` hides personal values in the dashboard
+ * name for a hosted model; rename lines omit the new name entirely.
  */
 export function formatDashboardCardLine(
   outcome: DashboardCardOutcome,
   mask: (text: string) => string,
 ): string {
   if (outcome.kind === "cancelled") {
-    return "<dashboard_card>Cancelled: nothing was added.</dashboard_card>";
+    return outcome.operation === "rename"
+      ? "<dashboard_card>Cancelled: dashboard was not renamed.</dashboard_card>"
+      : "<dashboard_card>Cancelled: nothing was added.</dashboard_card>";
   }
   const where = outcome.isUnsaved ? " in the open editor, not saved yet" : "";
-  return `<dashboard_card>Confirmed: added to ${quoteBlockText(mask(outcome.dashboardName))}${where}.</dashboard_card>`;
+  if (outcome.operation === "rename") {
+    return `<dashboard_card>Confirmed: renamed dashboard${where}.</dashboard_card>`;
+  }
+  const fallbackNote = outcome.fallback
+    ? " (anchor missing, appended at bottom)"
+    : "";
+  return `<dashboard_card>Confirmed: added to ${quoteBlockText(mask(outcome.dashboardName))}${where}${fallbackNote}.</dashboard_card>`;
 }

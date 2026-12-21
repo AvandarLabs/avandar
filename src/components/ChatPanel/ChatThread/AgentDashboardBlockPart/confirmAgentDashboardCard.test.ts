@@ -6,12 +6,15 @@ import { AnalyticsClient } from "@/lib/analytics/AnalyticsClient";
 import { renderHook } from "@/test-utils";
 import type { DashboardEditorAppState } from "@/views/DashboardApp/DashboardEditorStateManager/DashboardEditorStateManager";
 
-const { appendMock } = vi.hoisted(() => {
-  return { appendMock: vi.fn() };
+const { saveEditMock, canEditMock } = vi.hoisted(() => {
+  return { saveEditMock: vi.fn(), canEditMock: vi.fn() };
 });
 
 vi.mock("@/clients/dashboards/agentDashboards/agentDashboards", () => {
-  return { appendBlockToDashboard: appendMock };
+  return {
+    saveDashboardEdit: saveEditMock,
+    canEditDashboard: canEditMock,
+  };
 });
 
 vi.mock("@/lib/analytics/AnalyticsClient", () => {
@@ -31,6 +34,11 @@ const CARD = {
   version: 1 as const,
   cardId: "card-1",
   block: { kind: "HeadingBlock", text: "Deaths" } as const,
+  proposal: {
+    kind: "insert" as const,
+    block: { kind: "HeadingBlock", text: "Deaths" } as const,
+    placement: { edge: "bottom" as const, fallback: false },
+  },
   candidates: [{ id: "d-1", name: "COVID 2022" }],
 };
 
@@ -59,7 +67,7 @@ afterEach(() => {
 
 describe("confirmAgentDashboardCard", () => {
   it("saves to the dashboard and records it confirmed", async () => {
-    appendMock.mockResolvedValue({ kind: "saved" });
+    saveEditMock.mockResolvedValue({ kind: "saved" });
 
     await confirmAgentDashboardCard({
       card: CARD,
@@ -68,11 +76,12 @@ describe("confirmAgentDashboardCard", () => {
       editor: _closedEditor(),
     });
 
-    expect(appendMock).toHaveBeenCalledWith({
-      workspaceId: "ws-1",
-      dashboardId: "d-1",
-      block: CARD.block,
-    });
+    expect(saveEditMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        workspaceId: "ws-1",
+        dashboardId: "d-1",
+      }),
+    );
     expect(_statusOf("card-1")).toEqual({
       status: "confirmed",
       dashboardId: "d-1",
@@ -83,6 +92,7 @@ describe("confirmAgentDashboardCard", () => {
   });
 
   it("queues into the editor when the dashboard is open there now", async () => {
+    canEditMock.mockResolvedValue(true);
     const queuePendingBlock = vi.fn();
 
     await confirmAgentDashboardCard({
@@ -96,7 +106,7 @@ describe("confirmAgentDashboardCard", () => {
       },
     });
 
-    expect(appendMock).not.toHaveBeenCalled();
+    expect(saveEditMock).not.toHaveBeenCalled();
     expect(queuePendingBlock).toHaveBeenCalledWith(
       expect.objectContaining({ dashboardId: "d-1" }),
     );
@@ -105,12 +115,50 @@ describe("confirmAgentDashboardCard", () => {
     );
   });
 
+  it("refuses a revoked target even when open in the editor", async () => {
+    canEditMock.mockResolvedValue(false);
+    const queuePendingBlock = vi.fn();
+
+    const status = await confirmAgentDashboardCard({
+      card: CARD,
+      dashboard: CARD.candidates[0]!,
+      identity: IDENTITY,
+      editor: {
+        activeDashboardId: "d-1",
+        editorData: EDITOR_DATA,
+        dispatch: { queuePendingBlock },
+      },
+    });
+
+    expect(queuePendingBlock).not.toHaveBeenCalled();
+    expect(status).toEqual({ status: "failed", reason: "unavailable" });
+  });
+
+  it("redirects to the newly open editor when saveDashboardEdit reports editor", async () => {
+    saveEditMock.mockResolvedValue({ kind: "editor" });
+    const queuePendingBlock = vi.fn();
+
+    const status = await confirmAgentDashboardCard({
+      card: CARD,
+      dashboard: CARD.candidates[0]!,
+      identity: IDENTITY,
+      editor: {
+        activeDashboardId: undefined,
+        editorData: EDITOR_DATA,
+        dispatch: { queuePendingBlock },
+      },
+    });
+
+    expect(status).toMatchObject({ status: "confirmed", isUnsaved: true });
+    expect(queuePendingBlock).toHaveBeenCalledTimes(1);
+  });
+
   it.each([
     [{ kind: "stale" }, "stale"],
     [{ kind: "failed" }, "network"],
     [{ kind: "unavailable" }, "unavailable"],
   ])("records %j as a failure", async (result, reason) => {
-    appendMock.mockResolvedValue(result);
+    saveEditMock.mockResolvedValue(result);
 
     await confirmAgentDashboardCard({
       card: CARD,
@@ -125,6 +173,7 @@ describe("confirmAgentDashboardCard", () => {
     });
   });
   it("logs a block confirmed into the editor with the editor's count", async () => {
+    canEditMock.mockResolvedValue(true);
     await confirmAgentDashboardCard({
       card: CARD,
       dashboard: CARD.candidates[0]!,
@@ -150,7 +199,7 @@ describe("confirmAgentDashboardCard", () => {
   });
 
   it("logs a saved block with no count", async () => {
-    appendMock.mockResolvedValue({ kind: "saved" });
+    saveEditMock.mockResolvedValue({ kind: "saved" });
 
     await confirmAgentDashboardCard({
       card: CARD,
@@ -167,7 +216,7 @@ describe("confirmAgentDashboardCard", () => {
   });
 
   it("logs nothing for a failed save, and once for the Retry that succeeds", async () => {
-    appendMock.mockResolvedValueOnce({ kind: "failed" });
+    saveEditMock.mockResolvedValueOnce({ kind: "failed" });
     const confirm = () => {
       return confirmAgentDashboardCard({
         card: CARD,
@@ -179,7 +228,7 @@ describe("confirmAgentDashboardCard", () => {
 
     await confirm();
     expect(AnalyticsClient.logEvent).not.toHaveBeenCalled();
-    appendMock.mockResolvedValueOnce({ kind: "saved" });
+    saveEditMock.mockResolvedValueOnce({ kind: "saved" });
     await confirm();
 
     expect(AnalyticsClient.logEvent).toHaveBeenCalledTimes(1);
