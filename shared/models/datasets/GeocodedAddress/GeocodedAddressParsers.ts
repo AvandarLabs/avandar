@@ -2,7 +2,7 @@ import { makeParserRegistry } from "@avandar/clients";
 import { Model } from "@avandar/models";
 import {
   camelCaseKeysDeep,
-  excludeNullsDeep,
+  excludeNullsExceptInProps,
   nullsToUndefinedDeep,
   snakeCaseKeysDeep,
   undefinedsToNullsDeep,
@@ -38,7 +38,14 @@ const DBReadSchema = z.object({
 function _snakeCaseRow(
   row: Readonly<Record<string, unknown>>,
 ): Record<string, unknown> {
-  return excludeNullsDeep(undefinedsToNullsDeep(snakeCaseKeysDeep(row)));
+  return excludeNullsExceptInProps([
+    "confidence",
+    "latitude",
+    "longitude",
+    "matched_label",
+    "matched_level",
+    "precision",
+  ])(undefinedsToNullsDeep(snakeCaseKeysDeep(row)));
 }
 
 /**
