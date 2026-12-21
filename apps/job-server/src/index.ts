@@ -23,9 +23,30 @@ type ShutdownParts = {
   idleExitTimer: IdleExitTimer;
 };
 
+async function _runShutdownStep(
+  options: Readonly<{
+    run: () => Promise<void>;
+    app: FastifyInstance;
+    reason: string;
+    failureMessage: string;
+  }>,
+): Promise<boolean> {
+  try {
+    await options.run();
+    return false;
+  } catch (error) {
+    options.app.log.error(
+      { reason: options.reason, ...describeErrorForLog(error) },
+      options.failureMessage,
+    );
+    return true;
+  }
+}
+
 /**
  * Stops claiming, lets the running job release itself, closes the server,
- * and exits with code 0, which leaves a Fly machine stopped.
+ * and exits with code 0 on clean shutdown (which leaves a Fly machine
+ * stopped) or code 1 if shutdown fails or times out.
  */
 async function _shutdown(
   options: Readonly<ShutdownParts & { reason: string }>,
@@ -39,27 +60,30 @@ async function _shutdown(
     );
     process.exit(1);
   }, FORCED_EXIT_MS);
-  forcedExitTimer.unref();
   let hasShutdownError = false;
   try {
-    try {
-      await options.workLoop.shutdown();
-    } catch (error) {
-      hasShutdownError = true;
-      options.app.log.error(
-        { reason: options.reason, ...describeErrorForLog(error) },
-        "Stopping the work loop failed during shutdown.",
-      );
-    }
-    try {
-      await options.app.close();
-    } catch (error) {
-      hasShutdownError = true;
-      options.app.log.error(
-        { reason: options.reason, ...describeErrorForLog(error) },
-        "Closing the HTTP server failed during shutdown.",
-      );
-    }
+    // Start workLoop shutdown first so shutdownSignal aborts synchronously.
+    const workLoopStopped = _runShutdownStep({
+      run: () => {
+        return options.workLoop.shutdown();
+      },
+      app: options.app,
+      reason: options.reason,
+      failureMessage: "Stopping the work loop failed during shutdown.",
+    });
+    const appClosed = _runShutdownStep({
+      run: async () => {
+        await options.app.close();
+      },
+      app: options.app,
+      reason: options.reason,
+      failureMessage: "Closing the HTTP server failed during shutdown.",
+    });
+    const [didWorkLoopFail, didAppCloseFail] = await Promise.all([
+      workLoopStopped,
+      appClosed,
+    ]);
+    hasShutdownError = didWorkLoopFail || didAppCloseFail;
   } finally {
     clearTimeout(forcedExitTimer);
   }
@@ -77,9 +101,7 @@ function _createShutdown(
   };
 }
 
-function _describeStartupError(
-  error: unknown,
-): Readonly<Record<string, string>> {
+function _describeStartupError(error: unknown): Record<string, string> {
   const details = describeErrorForLog(error);
   if (
     error instanceof Error &&
@@ -122,10 +144,10 @@ async function _main(): Promise<void> {
     onIdle: idleExitTimer.markIdle,
   });
   const shutdown = _createShutdown({ app, workLoop, idleExitTimer });
-  process.once("SIGTERM", () => {
+  process.on("SIGTERM", () => {
     void shutdown("SIGTERM");
   });
-  process.once("SIGINT", () => {
+  process.on("SIGINT", () => {
     void shutdown("SIGINT");
   });
   await app.listen({ host: "0.0.0.0", port: env.port });

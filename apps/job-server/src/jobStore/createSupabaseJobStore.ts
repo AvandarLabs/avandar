@@ -21,7 +21,7 @@ function _throwIfError(
 ): void {
   if (options.error !== null) {
     throw Object.assign(new Error(`${options.operation} failed.`), {
-      code: options.error.code ?? "unknown",
+      code: options.error.code?.trim() || "unknown",
     });
   }
 }
@@ -30,22 +30,30 @@ function _buildFinishArgs(
   options: Readonly<{ jobId: BackgroundJob.Id; outcome: JobHandlerOutcome }>,
 ): FinishArgs {
   const { jobId, outcome } = options;
-  if (outcome.status === "succeeded") {
-    return {
-      p_job_id: jobId,
-      p_status: "succeeded",
-      p_result: outcome.result as Json,
-    };
+  switch (outcome.status) {
+    case "succeeded":
+      return {
+        p_job_id: jobId,
+        p_status: "succeeded",
+        p_result: outcome.result as Json,
+      };
+    case "failed":
+      return {
+        p_job_id: jobId,
+        p_status: "failed",
+        p_error_code: outcome.errorCode,
+        ...(outcome.result ? { p_result: outcome.result as Json } : {}),
+      };
+    case "cancelled":
+      return { p_job_id: jobId, p_status: "cancelled" };
+    default: {
+      void (outcome satisfies never);
+      throw Object.assign(
+        new Error("Finishing a job received an unexpected outcome."),
+        { code: "invalid_outcome" },
+      );
+    }
   }
-  if (outcome.status === "failed") {
-    return {
-      p_job_id: jobId,
-      p_status: "failed",
-      p_error_code: outcome.errorCode,
-      ...(outcome.result ? { p_result: outcome.result as Json } : {}),
-    };
-  }
-  return { p_job_id: jobId, p_status: "cancelled" };
 }
 
 async function _claimNext(
@@ -75,7 +83,13 @@ async function _heartbeat(
     },
   );
   _throwIfError({ error, operation: "Writing a heartbeat" });
-  return data === true;
+  if (typeof data !== "boolean") {
+    throw Object.assign(
+      new Error("Writing a heartbeat returned an unexpected response."),
+      { code: "invalid_response" },
+    );
+  }
+  return data;
 }
 
 async function _saveState(

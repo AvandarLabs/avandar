@@ -56,4 +56,25 @@ describe("parseClaimedJobRows", () => {
       return parseClaimedJobRows([row, row]);
     }).toThrow();
   });
+
+  it("throws when the nested job row is malformed", () => {
+    const malformedRow = {
+      job: { ...CLAIMED_JOB_ROW, id: "not-a-uuid" },
+      payload: {},
+      state: {},
+    };
+
+    expect(() => {
+      return parseClaimedJobRows([malformedRow]);
+    }).toThrow();
+  });
+
+  it("throws when the response is not an array", () => {
+    expect(() => {
+      return parseClaimedJobRows(null);
+    }).toThrow();
+    expect(() => {
+      return parseClaimedJobRows({});
+    }).toThrow();
+  });
 });
