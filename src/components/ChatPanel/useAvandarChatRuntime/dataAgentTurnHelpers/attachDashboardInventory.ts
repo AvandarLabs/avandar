@@ -16,8 +16,8 @@ import type {
 type BuildDashboardInventoryOptions = Readonly<{
   conversation: DataAgentConversation;
   pageContext: AgentPageContext | undefined;
-  localDashboard: AgentLocalDashboardData | undefined;
-  isNewConversation: boolean | undefined;
+  localDashboard?: AgentLocalDashboardData;
+  isNewConversation?: boolean;
   turn: Readonly<DataAgentTurnOptions>;
   nameOf: (ref: Gadget.Ref) => string;
 }>;

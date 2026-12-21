@@ -198,16 +198,16 @@ function useSaveDashboard(
         queryClient: deps.queryClient,
         saveAsync: deps.saveDashboard.async,
         dispatch: deps.options.dispatch,
-        onError: (err) => {
+        onError: (error) => {
           notifyError(
-            deps.t`Failed to save dashboard: ${err instanceof Error ? err.message : String(err)}`,
+            t`Failed to save dashboard: ${error instanceof Error ? error.message : String(error)}`,
           );
         },
         inFlightRef,
         queuedRef,
       });
     },
-    [bridge],
+    [bridge, t],
   );
 }
 

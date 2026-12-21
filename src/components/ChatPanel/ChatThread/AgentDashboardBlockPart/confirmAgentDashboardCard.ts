@@ -82,7 +82,10 @@ function _buildEdit(options: {
   const stableId = `${built.type}-${cardId}-${dashboardId}`;
   return {
     kind: "insert",
-    item: { ...built, props: { ...built.props, id: stableId } },
+    item: {
+      ...built,
+      props: { ...built.props, id: stableId },
+    } as typeof built,
     placement: proposal.placement,
   };
 }

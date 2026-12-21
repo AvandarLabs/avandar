@@ -85,6 +85,31 @@ type CreateApplyResponseIfCurrentOptions = {
   finishIfCurrent: (result: ChatModelRunResult) => ChatModelRunResult;
 };
 
+type RecordFallbackRetryIfNeededOptions = {
+  recorded: boolean;
+  onTurnApplied?: (retrySource: RetryContextSource) => void;
+  isGenerationStale: () => boolean;
+  response: ChatResponse.T;
+  applied: ChatModelRunResult;
+};
+
+function _recordFallbackRetryIfNeeded(
+  options: RecordFallbackRetryIfNeededOptions,
+): void {
+  const { recorded, onTurnApplied, isGenerationStale, response, applied } =
+    options;
+  if (
+    !recorded &&
+    onTurnApplied &&
+    !isGenerationStale() &&
+    !response.dashboardRename &&
+    !response.dashboardBlock &&
+    (applied.content?.length ?? 0) > 0
+  ) {
+    onTurnApplied(response);
+  }
+}
+
 /** Builds the response applicator guarded by generation staleness. */
 export function createApplyResponseIfCurrent(
   options: Readonly<CreateApplyResponseIfCurrentOptions>,
@@ -93,31 +118,33 @@ export function createApplyResponseIfCurrent(
   dashboardSnapshot?: DashboardSnapshot,
   onTurnApplied?: (retrySource: RetryContextSource) => void,
 ) => Promise<ChatModelRunResult> {
-  const { adapterOptions, turnMessages } = options;
+  const { adapterOptions, turnMessages, isGenerationStale } = options;
   return async (response, dashboardSnapshot, onTurnApplied) => {
-    if (options.isGenerationStale()) {
+    if (isGenerationStale()) {
       return { content: [] };
     }
+    let recorded = false;
+    const trackApplied = onTurnApplied
+      ? (retrySource: RetryContextSource) => {
+          recorded = true;
+          onTurnApplied(retrySource);
+        }
+      : undefined;
     const applied = await applyChatModelTurnResponse({
+      ...options,
+      ...adapterOptions,
       response,
       apiMessages: turnMessages.localMessages,
       questionLabel: turnMessages.questionLabel,
-      currentUser: options.currentUser,
-      currentPageContext: options.currentPageContext,
-      workspaceId: options.workspaceId,
-      turnId: options.turnId,
-      editorRoute: options.editorRoute,
-      abortSignal: options.abortSignal,
       dashboardSnapshot,
-      isGenerationStale: options.isGenerationStale,
-      copyRef: adapterOptions.copyRef,
-      parseSqlRef: adapterOptions.parseSqlRef,
-      dashboardEditorStateRef: adapterOptions.dashboardEditorStateRef,
-      dataExplorerDispatch: adapterOptions.dataExplorerDispatch,
-      dashboardEditorDispatch: adapterOptions.dashboardEditorDispatch,
-      dashboardEditBridge: adapterOptions.dashboardEditBridge,
-      chatPanelDispatch: adapterOptions.chatPanelDispatch,
+      onTurnApplied: trackApplied,
+    });
+    _recordFallbackRetryIfNeeded({
+      recorded,
       onTurnApplied,
+      isGenerationStale,
+      response,
+      applied,
     });
     return options.finishIfCurrent(applied);
   };

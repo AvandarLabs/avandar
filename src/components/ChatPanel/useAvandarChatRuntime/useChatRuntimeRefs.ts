@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import type { ChatPageContext } from "$/models/chat/ChatPageContext/ChatPageContext";
-import type { ChatResponse } from "$/models/chat/ChatResponse/ChatResponse";
 import type { User } from "$/models/User/User";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { ChatContextTrayStore } from "@/components/ChatPanel/ChatContextTrayStore/ChatContextTrayStore";

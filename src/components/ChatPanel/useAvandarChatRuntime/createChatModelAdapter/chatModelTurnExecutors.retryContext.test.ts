@@ -43,6 +43,13 @@ const _IDENTITY = <T,>(value: T): T => {
   return value;
 };
 
+const _TEST_MESSAGES = [
+  Model.make("ChatClientMessage", {
+    role: "user",
+    content: "Call it SecretClinicTitle",
+  }),
+];
+
 function _runSingleHostedTurn(options: {
   adapterOptions: CreateChatModelAdapterOptions;
   route: { dashboardId?: string; epoch: number };
@@ -51,18 +58,15 @@ function _runSingleHostedTurn(options: {
     app: "dashboards",
     dashboardId: DASHBOARD_ID,
   });
-  const messages = [
-    Model.make("ChatClientMessage", {
-      role: "user",
-      content: "Call it SecretClinicTitle",
-    }),
-  ];
   const applyResponseIfCurrent = createApplyResponseIfCurrent({
     adapterOptions: options.adapterOptions,
     turnMessages: {
-      localMessages: messages,
-      localTokenMessages: messages,
-      hostedMessages: messages,
+      apiMessages: _TEST_MESSAGES,
+      localMessages: _TEST_MESSAGES,
+      localTokenMessages: _TEST_MESSAGES,
+      hostedChatMessages: _TEST_MESSAGES,
+      gadgetContext: undefined,
+      mentionCount: 0,
       questionLabel: "Call it SecretClinicTitle",
     },
     currentUser: undefined,
@@ -76,7 +80,7 @@ function _runSingleHostedTurn(options: {
   return runHostedChatPostTurn({
     adapterOptions: options.adapterOptions,
     workspaceId: "ws-1" as Workspace.Id,
-    hostedChatMessages: messages,
+    hostedChatMessages: _TEST_MESSAGES,
     pageContext,
     turnId: "turn-1",
     editorRoute: options.route,
