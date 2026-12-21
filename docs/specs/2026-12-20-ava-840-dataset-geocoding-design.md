@@ -202,6 +202,14 @@ Units, each with one purpose:
 All names below are proposals the implementation plan pins. Every table
 has RLS on, follows `docs/rules/sql.md`, and declares its grants.
 
+Dataset reads follow `util__auth_user_may_select_dataset(dataset_id)`.
+Dataset editors must pass that visibility check and the editor role check.
+A workspace-wide editor role alone can cover another member's unshared
+dataset even when the dataset itself is hidden. Apply both checks before
+changing settings, placing or clearing a location, starting a run, or
+cancelling another person's run. Job creators retain access to their own
+progress and cancellation. That exception never grants access to addresses.
+
 ### 7.1 `datasets__geocoding_bindings`
 
 One row per located dataset: how its addresses are read.
@@ -238,7 +246,7 @@ One row per distinct address text of one dataset.
 | `source` | `provider` or `manual`. |
 
 Select: anyone who can read the dataset
-(`util__auth_user_can_access_resource('dataset', dataset_id, 'viewer')`).
+(`util__auth_user_may_select_dataset(dataset_id)`).
 Provider rows are written by the job server with the service role. Manual
 rows are written by `rpc_datasets__set_manual_location` and removed by
 `rpc_datasets__clear_manual_location`, both requiring dataset editor. The
@@ -739,8 +747,10 @@ slice is built test first.
 - **Query engine.** A changed found-locations stamp rebuilds the view. A
   query needing `latitude` loads the address columns. A failed read still
   runs the query.
-- **Database (pgTAP).** A person who cannot read a dataset reads none of
-  its binding, found locations, or jobs. A viewer cannot save a binding or
+- **Database (pgTAP).** A workspace editor without visibility of another
+  member's unshared dataset cannot read or change its settings or locations,
+  start a run, or read or cancel another person's job. Test the owner,
+  explicit shares, and the job creator separately. A viewer cannot save a binding or
   a manual location. The start RPC refuses without a binding and over the
   allowance, with its hints. Two concurrent claims never take one job. The
   usage counter adds up within a month and starts again in the next.
