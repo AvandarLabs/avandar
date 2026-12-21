@@ -312,8 +312,12 @@ finishes.
 Functions the job server calls, all service role only:
 `background_jobs__claim_next`, `background_jobs__heartbeat`,
 `background_jobs__save_state`, `background_jobs__finish`, and
-`background_jobs__release`. The heartbeat answers whether the job is still
-running, which is how a handler learns it was cancelled.
+`background_jobs__release`. Each claim returns a fresh UUID to the job
+server. The server must supply it when reporting progress, saving state,
+finishing or releasing the job. Each write checks the current claim and
+running status atomically. A stale heartbeat returns false. Other stale
+writes leave the job and its payload untouched. Keep the claim ID out of
+user-readable metadata, handler inputs and logs.
 
 A current workspace member can call `rpc_background_jobs__cancel` if
 they created the job or can see and edit its dataset.
@@ -479,9 +483,11 @@ secret, starts the work loop if it is idle, and answers at once.
 **Work loop.** Claim the next job, run its handler, repeat. A claim takes
 the oldest `queued` job, or a `running` job whose heartbeat is older than
 two minutes and that has been attempted fewer than three times. The claim
-locks the row and skips locked ones, so two machines never run one job.
-While a job runs, the loop writes a heartbeat every 15 seconds. One job
-runs at a time in this version.
+locks the row and skips locked ones. A stalled worker may resume after a
+replacement has claimed the job. Only the current claim can update the
+queue or saved state. The loop runs one job at a time per server and
+sends a heartbeat every 15 seconds. A false response tells the worker to
+stop because the job ended or another worker now owns it.
 
 **Waking and sleeping.** The Fly service sets `auto_stop_machines = "off"`
 and `auto_start_machines = true`, with no minimum running machines. The
@@ -758,8 +764,11 @@ slice is built test first.
   workspace. Test that a removed creator sees no job and cannot change its
   status or payload by cancelling. A viewer cannot save a binding or
   a manual location. The start RPC refuses without a binding and over the
-  allowance, with its hints. Two concurrent claims never take one job. The
-  usage counter adds up within a month and starts again in the next.
+  allowance, with its hints. Two concurrent claims never take one job.
+  After a timeout or a release followed by another claim, verify that the
+  old worker cannot update progress, save state, finish or release the new
+  worker's job. The usage counter adds up within a month and starts again
+  in the next.
 - **Component.** No address-carrying request is made before "Agree and
   preview". The column order drives the example texts. The Locations
   section shows the new-address count. Each review action saves a manual
