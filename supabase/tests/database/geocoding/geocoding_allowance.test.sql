@@ -76,18 +76,19 @@ values
   ('a1300004-0000-4000-8000-000000000004'::uuid, 'a1100004-0000-4000-8000-000000000004'::uuid, 'a1000001-0000-4000-8000-000000000001'::uuid, 'premium'::public.subscriptions__feature_plan_type, 'trialing'::public.subscriptions__status, 10),
   ('a1300005-0000-4000-8000-000000000005'::uuid, 'a1100005-0000-4000-8000-000000000005'::uuid, 'a1000001-0000-4000-8000-000000000001'::uuid, 'premium'::public.subscriptions__feature_plan_type, 'canceled'::public.subscriptions__status, 10);
 
--- This month's first and last days count. The day before this month and
--- the first day of next month do not. None of them is today, so the test
--- passes on any date.
+-- This month's first and last UTC days count. The day before this month and
+-- the first day of next month do not. All boundary dates are computed from
+-- the current UTC month so the test stays valid on any date.
 insert into public.workspaces__geocoding_usage (workspace_id, usage_date, lookup_count)
 values
   ('a1100001-0000-4000-8000-000000000001'::uuid, date_trunc('month', now() at time zone 'utc')::date, 30),
   ('a1100001-0000-4000-8000-000000000001'::uuid, (date_trunc('month', now() at time zone 'utc') + interval '1 month' - interval '1 day')::date, 120),
   ('a1100001-0000-4000-8000-000000000001'::uuid, (date_trunc('month', now() at time zone 'utc') - interval '1 day')::date, 400),
   ('a1100001-0000-4000-8000-000000000001'::uuid, (date_trunc('month', now() at time zone 'utc') + interval '1 month')::date, 700),
-  ('a1100002-0000-4000-8000-000000000002'::uuid, date_trunc('month', now() at time zone 'utc')::date, 999);
+  ('a1100002-0000-4000-8000-000000000002'::uuid, date_trunc('month', now() at time zone 'utc')::date, 999),
+  ('a1100005-0000-4000-8000-000000000005'::uuid, date_trunc('month', now() at time zone 'utc')::date, 50);
 
-select plan (17);
+select plan (20);
 
 -- 1.
 select is (
@@ -181,6 +182,16 @@ select is (
 -- 12.
 select is (
   pg_temp.query_as (
+    'a1000001-0000-4000-8000-000000000001'::uuid,
+    $$select count(*) from public.workspaces__geocoding_usage where workspace_id = 'a1100005-0000-4000-8000-000000000005'::uuid$$
+  ),
+  '0',
+  'a member cannot read usage rows from a workspace they do not belong to'
+);
+
+-- 13.
+select is (
+  pg_temp.query_as (
     'a1000002-0000-4000-8000-000000000002'::uuid,
     $$select count(*) from public.workspaces__geocoding_usage$$
   ),
@@ -188,35 +199,55 @@ select is (
   'someone outside the workspace reads no usage rows'
 );
 
--- 13.
+-- 14.
 select is (
   pg_temp.error_as (
     'a1000001-0000-4000-8000-000000000001'::uuid,
-    $$insert into public.workspaces__geocoding_usage (workspace_id, usage_date, lookup_count) values ('a1100003-0000-4000-8000-000000000003'::uuid, current_date, 1)$$
+    $$insert into public.workspaces__geocoding_usage (workspace_id, usage_date, lookup_count) values ('a1100001-0000-4000-8000-000000000001'::uuid, (date_trunc('month', now() at time zone 'utc') - interval '2 days')::date, 1)$$
   ),
   '42501',
-  'a member cannot write usage rows'
+  'a member cannot insert usage rows for their workspace'
 );
 
--- 14.
+-- 15.
+select is (
+  pg_temp.error_as (
+    'a1000001-0000-4000-8000-000000000001'::uuid,
+    $$update public.workspaces__geocoding_usage set lookup_count = 0 where workspace_id = 'a1100001-0000-4000-8000-000000000001'::uuid$$
+  ),
+  '42501',
+  'a member cannot update usage rows for their workspace'
+);
+
+-- 16.
+select is (
+  pg_temp.error_as (
+    'a1000001-0000-4000-8000-000000000001'::uuid,
+    $$delete from public.workspaces__geocoding_usage where workspace_id = 'a1100001-0000-4000-8000-000000000001'::uuid$$
+  ),
+  '42501',
+  'a member cannot delete usage rows for their workspace'
+);
+
+-- 17.
 select ok (
   not has_function_privilege ('authenticated', 'public.util__geocoding_monthly_allowance(uuid)', 'execute'),
   'signed-in users cannot call the allowance helper directly'
 );
 
--- 15.
+-- 18.
 select ok (
   not has_function_privilege ('authenticated', 'public.workspaces__geocoding_usage__used_this_month(uuid)', 'execute'),
   'signed-in users cannot call the usage helper directly'
 );
 
--- 16.
+-- 19.
 select ok (
   has_function_privilege ('service_role', 'public.util__geocoding_monthly_allowance(uuid)', 'execute'),
   'the service role can read a workspace''s allowance'
 );
 
--- 17.
+-- 20.
 select ok (
   not has_function_privilege ('anon', 'public.rpc_workspaces__get_geocoding_allowance(uuid)', 'execute'),
   'signed-out visitors cannot read an allowance'
