@@ -94,7 +94,7 @@ async function _prepareOwnedWorkbook({
     parseOptions,
     lease,
   });
-  params.signal?.throwIfAborted();
+  // Once installation commits, the owner must reach job settlement.
   return { owner, parseOptions, sniff, savedColumns };
 }
 
@@ -128,7 +128,7 @@ async function _prepareAndLoad(options: {
       savedColumns,
     },
   });
-  if (!params.requireReady) {
+  if (!params.requireReady && !params.signal?.aborted) {
     preview.resolve(result);
   }
   await job;

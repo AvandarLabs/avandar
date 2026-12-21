@@ -645,8 +645,10 @@ when no E2E file is initially touched.
 
 **Workbook preparation:** The worker resolves the selected OOXML sheet via
 package relationships and streams its XML through a namespace-aware parser.
-Other worksheet parts are left compressed. Shared strings and styles are
-read when present. Cached formulas are read as values. Calendar formats
+Other worksheet parts are left compressed. Selected deflate members must
+consume the advertised compressed range and finish within the XML output
+limit. Shared strings and styles are read when present. Number formats
+are scanned once per distinct style format into reusable type evidence. Cached formulas are read as values. Calendar formats
 and native dates establish dates or timestamps under the workbook epoch.
 Compatible General serials join the calendar interpretation. Built-in formats
 with ambiguous locale-specific meanings and accounting measures are numeric
@@ -676,17 +678,22 @@ to restart supported interrupted imports under the existing cache limits.
 A durable source owner identifies each import attempt across tabs. Preview
 validation, source installation, load, publication and drop share the dataset
 lease. Validated source bytes and cache evictions commit in one transaction,
-excluding replaced bytes from the budget. Explicit drops cancel pending
-workbook attempts and discard the current derived data under the lease.
+excluding replaced bytes from the budget. Cancellation rolls back a live
+transaction while possible. A committed source proceeds through job
+settlement, and a committed ready row survives caller-only cancellation.
+Explicit drops cancel pending workbook attempts and discard the current
+derived data under the lease.
 Failed registrations are discarded under that lease even if the durable
 owner can no longer be read. Stored row mutations check durable ownership.
 Automatic startup resume is tracked separately. Worker and staging handles
 are released on completion and failure. Resync verifies the expected saved
 column identities, reconstructs legacy header names when they match
-unambiguously, and awaits the usable workbook projection. Physical column
+unambiguously, stops impossible legacy comparisons early, and awaits the usable workbook projection. Physical column
 types are cached locally with the Parquet so casts honor saved effective
 types and dictionary copies even when detected-type metadata is stale.
-Resync refreshes matching cached catalog choices before publication.
+Resync refreshes matching dataset and workspace catalog snapshots before
+publication. Incomplete observer fetches restart outside the publication
+critical path and merge their own generation without replacing newer edits.
 Opening old Parquet preserves its stored schema. Sheets still downloads one
 tab as CSV.
 

@@ -1,5 +1,5 @@
 import { strFromU8, strToU8, unzipSync, zipSync } from "fflate";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import * as XLSX from "xlsx";
 import { prepareXlsx } from "./prepareXlsx";
 
@@ -257,4 +257,89 @@ it("bounds expansion of legacy formatted header identities", () => {
       expectedOriginalNames: ["4"],
     });
   }).toThrow(/schema|header/i);
+});
+
+it("resyncs its own modern identities without expanding an impossible legacy candidate", () => {
+  const headers = Array.from({ length: 1200 }, (_, index) => {
+    return index + 1;
+  });
+  const sheet = XLSX.utils.aoa_to_sheet([headers, [42]]);
+  headers.forEach((_, index) => {
+    sheet[`${XLSX.utils.encode_col(index)}1`]!.z = `0"${"x".repeat(220)}"`;
+  });
+  const bytes = _bytes(sheet);
+  const fresh = prepareXlsx({ bytes, maxPreviewRows: 1 });
+  const saved = prepareXlsx({
+    bytes,
+    maxPreviewRows: 1,
+    expectedOriginalNames: fresh.columns.map((column) => {
+      return column.column_name;
+    }),
+  });
+  expect(saved.columns).toEqual(fresh.columns);
+  expect(saved.previewRows).toEqual(fresh.previewRows);
+});
+
+it("rejects ambiguous permutations between modern and legacy identities", () => {
+  const sheet = XLSX.utils.aoa_to_sheet([
+    [1, 2],
+    [42, 43],
+  ]);
+  sheet.A1!.z = '"2"';
+  sheet.B1!.z = '"1"';
+  expect(() => {
+    return prepareXlsx({
+      bytes: _bytes(sheet),
+      maxPreviewRows: 1,
+      expectedOriginalNames: ["1", "2"],
+    });
+  }).toThrow(/saved column identities/);
+});
+
+it("scans a shared malformed style once with bounded character reads", () => {
+  const format = `${"0".repeat(2048)}_`;
+  const sheet = XLSX.utils.aoa_to_sheet([
+    ["amount"],
+    ...Array.from({ length: 8 }, () => {
+      return [42, "note"];
+    }),
+  ]);
+  Array.from({ length: 8 }, (_, index) => {
+    sheet[`A${index + 2}`]!.z = format;
+    sheet[`B${index + 2}`]!.z = format;
+  });
+  const bytes = _bytes(sheet);
+  const reads = vi.spyOn(String.prototype, "charAt");
+  try {
+    const prepared = prepareXlsx({ bytes, maxPreviewRows: 1 });
+    const work = reads.mock.contexts.filter((context) => {
+      return String(context) === format;
+    }).length;
+    expect(work).toBeGreaterThan(0);
+    expect(work).toBeLessThanOrEqual(format.length);
+    expect(prepared.columns[0]?.column_type).toBe("BIGINT");
+    expect(prepared.columns[1]?.column_type).toBe("VARCHAR");
+  } finally {
+    reads.mockRestore();
+  }
+});
+
+it("rejects an actual expanded legacy match exceeding the schema budget", () => {
+  const headers = Array.from({ length: 1200 }, (_, index) => {
+    return index + 1;
+  });
+  const sheet = XLSX.utils.aoa_to_sheet([headers, [42]]);
+  const literal = "x".repeat(300);
+  headers.forEach((_, index) => {
+    sheet[`${XLSX.utils.encode_col(index)}1`]!.z = `0"${literal}"`;
+  });
+  expect(() => {
+    return prepareXlsx({
+      bytes: _bytes(sheet),
+      maxPreviewRows: 0,
+      expectedOriginalNames: headers.map((header) => {
+        return `${header}${literal}`;
+      }),
+    });
+  }).toThrow("Workbook expanded schema budget exceeded");
 });

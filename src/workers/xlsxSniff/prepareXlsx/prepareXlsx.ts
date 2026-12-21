@@ -229,30 +229,47 @@ function _legacyNames({
   table,
   first,
   hasHeader,
-}: Pick<
-  ResolveSavedNamesOptions,
-  "rows" | "table" | "first" | "hasHeader"
->): string[] {
+  expected,
+  enforceLegacyBudget,
+}: Pick<ResolveSavedNamesOptions, "rows" | "table" | "first" | "hasHeader"> & {
+  expected: ReadonlySet<string>;
+  enforceLegacyBudget: boolean;
+}): string[] | undefined {
   const used = new Set<string>();
+  const folded = new Set<string>();
   const nextSuffix = new Map<string, number>();
   const budget = _headerBudget();
-  return Array.from({ length: table.width }, (_, index) => {
+  const names: string[] = [];
+  for (let index = 0; index < table.width; index++) {
     const cell = rows.get(first)?.get(table.left + index);
     const base = hasHeader
       ? cell
         ? formatLegacyXlsxHeader({ cell, date1904: table.date1904 })
         : "__EMPTY"
       : XLSX.utils.encode_col(table.left + index);
-    budget(base);
     let name = base;
     let suffix = nextSuffix.get(base) ?? 1;
     while (used.has(name)) {
       name = `${base}_${suffix++}`;
     }
+    if (!expected.has(name)) {
+      return undefined;
+    }
+    // With a modern match, every retained candidate belongs to the already
+    // bounded modern name set. Charge a separate budget only for legacy output.
+    if (enforceLegacyBudget) {
+      budget(base);
+    }
+    const normalized = name.toLowerCase();
+    if (folded.has(normalized)) {
+      return undefined;
+    }
     nextSuffix.set(base, suffix);
     used.add(name);
-    return name;
-  });
+    folded.add(normalized);
+    names.push(name);
+  }
+  return names;
 }
 
 function _resolveSavedNames({
@@ -263,38 +280,40 @@ function _resolveSavedNames({
   columns,
   expected,
 }: ResolveSavedNamesOptions): string[] {
+  const expectedSet = new Set(expected);
   const modern = columns.map((column) => {
     return column.column_name;
   });
-  const legacy = _legacyNames({ rows, table, first, hasHeader });
-  const matches = (names: string[]) => {
-    const exact = new Set(names);
-    return (
-      names.length === expected.length &&
-      new Set(
-        names.map((name) => {
-          return name.toLowerCase();
-        }),
-      ).size === names.length &&
-      expected.every((name) => {
-        return exact.has(name);
+  const sameWidth =
+    expectedSet.size === expected.length && expectedSet.size === table.width;
+  const modernMatches =
+    sameWidth &&
+    modern.every((name) => {
+      return expectedSet.has(name);
+    });
+  const legacy = sameWidth
+    ? _legacyNames({
+        rows,
+        table,
+        first,
+        hasHeader,
+        expected: expectedSet,
+        enforceLegacyBudget: !modernMatches,
       })
-    );
-  };
-  const modernMatches = matches(modern);
-  const legacyMatches = matches(legacy);
+    : undefined;
   if (
-    new Set(expected).size !== expected.length ||
-    (!modernMatches && !legacyMatches) ||
+    (!modernMatches && !legacy) ||
     (modernMatches &&
-      legacyMatches &&
+      legacy &&
       modern.some((name, index) => {
         return name !== legacy[index];
       }))
   ) {
-    throw new Error("Workbook columns do not match saved column identities");
+    throw new Error(
+      "Workbook header schema does not match saved column identities",
+    );
   }
-  return modernMatches ? modern : legacy;
+  return modernMatches ? modern : legacy!;
 }
 
 function _emit({

@@ -1,5 +1,6 @@
 import * as XLSX from "xlsx";
 import { readXlsxRows } from "./readXlsxRows";
+import { parseXlsxFormat } from "./xlsxCalendar";
 import {
   parseXlsxXml,
   xlsxAttribute,
@@ -285,12 +286,13 @@ function _numberFormats({
       }
     },
   });
+  const parsed = new Map<string, ReturnType<typeof parseXlsxFormat>>();
   return styles.map((id) => {
     const explicit = formats.get(id);
-    return {
-      format: explicit ?? _builtinFormat({ id, builtins }),
-      legacyFormat: explicit ?? id,
-    };
+    const format = explicit ?? _builtinFormat({ id, builtins });
+    const classifyFormat = parsed.get(format) ?? parseXlsxFormat(format);
+    parsed.set(format, classifyFormat);
+    return { format, legacyFormat: explicit ?? id, classifyFormat };
   });
 }
 

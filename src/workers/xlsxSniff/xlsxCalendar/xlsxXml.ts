@@ -1,4 +1,5 @@
-import { Inflate, unzipSync } from "fflate";
+import { unzipSync } from "fflate";
+import { Inflate } from "pako";
 import { SaxesParser } from "saxes";
 import type { UnzipFileInfo } from "fflate";
 import type { SaxesTagNS } from "saxes";
@@ -225,6 +226,54 @@ function _findPart({
   return matched;
 }
 
+function _inflatePart({
+  compressed,
+  originalSize,
+}: Pick<XlsxZipPart, "compressed" | "originalSize">): Uint8Array {
+  const result = new Uint8Array(originalSize);
+  let length = 0;
+  const inflate = new Inflate({ raw: true, chunkSize: 16384 });
+  // Pako exposes the zlib stream's input accounting, which its type
+  // declarations omit. data_type's low six bits count buffered unused bits.
+  const stream = (
+    inflate as Inflate & {
+      strm: { avail_in: number; data_type: number };
+    }
+  ).strm;
+  let ended = false;
+  inflate.onEnd = (status) => {
+    ended = status === 0;
+  };
+  inflate.onData = (data) => {
+    const chunk = data instanceof Uint8Array ? data : new Uint8Array(data);
+    if (length + chunk.length > result.length) {
+      throw new Error("Invalid inflated workbook XML size");
+    }
+    result.set(chunk, length);
+    length += chunk.length;
+  };
+  // Fixed input and output strides bound temporary decoder allocations.
+  // oxlint-disable-next-line avandar/require-imperative-reason -- byte stride
+  for (let offset = 0; offset < compressed.length; offset += 4096) {
+    const end = Math.min(offset + 4096, compressed.length);
+    const valid = inflate.push(
+      compressed.subarray(offset, end),
+      end === compressed.length,
+    );
+    if (
+      !valid ||
+      stream.avail_in !== 0 ||
+      (ended && (end !== compressed.length || (stream.data_type & 63) >= 8))
+    ) {
+      throw new Error("Invalid deflated workbook XML stream");
+    }
+  }
+  if (!ended || length !== originalSize) {
+    throw new Error("Invalid inflated workbook XML size");
+  }
+  return result;
+}
+
 /** Inflates only the named package part within its verified size limit. */
 export function readXlsxPart(bytes: Uint8Array, path: string): Uint8Array {
   const { compressed, originalSize, compression } = _findPart({ bytes, path });
@@ -234,28 +283,7 @@ export function readXlsxPart(bytes: Uint8Array, path: string): Uint8Array {
   if (compression !== 8) {
     throw new Error("Unsupported workbook part compression");
   }
-  const result = new Uint8Array(originalSize);
-  let length = 0;
-  const inflate = new Inflate((chunk) => {
-    if (length + chunk.length > result.length) {
-      throw new Error("Invalid inflated workbook XML size");
-    }
-    result.set(chunk, length);
-    length += chunk.length;
-  });
-  // A bounded compressed chunk limits the decoder's allocation independently
-  // of the archive's declared uncompressed length.
-  // oxlint-disable-next-line avandar/require-imperative-reason -- byte stride
-  for (let offset = 0; offset < compressed.length; offset += 4096) {
-    inflate.push(
-      compressed.subarray(offset, offset + 4096),
-      offset + 4096 >= compressed.length,
-    );
-  }
-  if (length !== originalSize) {
-    throw new Error("Invalid inflated workbook XML size");
-  }
-  return result;
+  return _inflatePart({ compressed, originalSize });
 }
 
 /** Decodes Excel escaped characters once, after XML entity decoding. */

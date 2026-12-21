@@ -61,15 +61,25 @@ export type ColumnEvidence = {
   calendarEligible: boolean;
 };
 
-function _hasCalendar(cell: XLSX.CellObject): boolean {
-  const format = classifyXlsxFormat(
-    typeof cell.z === "string" ? cell.z : undefined,
-    typeof cell.v === "number" ? cell.v : undefined,
-  );
+function _cellFormat({ cell, value }: { cell: XlsxCell; value?: number }) {
   return (
-    cell.t === "d" ||
-    (cell.t === "n" && (format === "calendar" || format === "datetime"))
+    cell.classifyFormat?.(value) ??
+    classifyXlsxFormat(typeof cell.z === "string" ? cell.z : undefined, value)
   );
+}
+
+function _hasCalendar(cell: XlsxCell): boolean {
+  if (cell.t === "d") {
+    return true;
+  }
+  if (cell.t !== "n") {
+    return false;
+  }
+  const format = _cellFormat({
+    cell,
+    value: typeof cell.v === "number" ? cell.v : undefined,
+  });
+  return format === "calendar" || format === "datetime";
 }
 
 function _decodeNative({
@@ -127,23 +137,16 @@ function _calendarValue({
 }): CalendarValue | undefined {
   if (cell.t === "d") {
     const decoded = _decodeNative({ value: cell.v, date1904 });
-    const format = classifyXlsxFormat(
-      typeof cell.z === "string" ? cell.z : undefined,
-      decoded?.serial,
-    );
+    const format = _cellFormat({ cell, value: decoded?.serial });
     return decoded && (format === "datetime" || format === "clock")
       ? { ...decoded, type: "TIMESTAMP" }
       : decoded;
   }
-  const format = classifyXlsxFormat(
-    typeof cell.z === "string" ? cell.z : undefined,
-    typeof cell.v === "number" ? cell.v : undefined,
-  );
-  if (
-    cell.t !== "n" ||
-    typeof cell.v !== "number" ||
-    !["general", "calendar", "datetime"].includes(format)
-  ) {
+  if (cell.t !== "n" || typeof cell.v !== "number") {
+    return undefined;
+  }
+  const format = _cellFormat({ cell, value: cell.v });
+  if (!["general", "calendar", "datetime"].includes(format)) {
     return undefined;
   }
   const decoded = decodeXlsxSerial({ value: cell.v, date1904 });

@@ -1,3 +1,4 @@
+import { Dexie } from "dexie";
 import { uuid } from "$/lib/uuid";
 import { requiresOriginalFileRetention } from "$/models/datasets/DatasetSource/DatasetSource";
 import { DatasetDuckDbCoordinator } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
@@ -14,6 +15,7 @@ import type {
   LocalDatasetSourceFileType,
   LocalDatasetXlsxParseOptions,
 } from "@/models/LocalDataset/LocalDataset.types";
+import type { Transaction } from "dexie";
 
 /** Per-file ceiling for the unpinned source-bytes resume cache. */
 const SOURCE_CACHE_PER_FILE_MAX_BYTES = 200 * 1024 * 1024;
@@ -90,6 +92,51 @@ async function _evictSourceCache({
   }
 }
 
+async function _abortableSourceTransaction<Result>({
+  signal,
+  operation,
+}: {
+  signal?: AbortSignal;
+  operation: () => Promise<Result>;
+}): Promise<Result> {
+  let transaction: Transaction | null = null;
+  const abort = () => {
+    try {
+      transaction?.abort();
+    } catch (error) {
+      // IndexedDB may have committed before Dexie's complete event runs.
+      // The transaction promise determines whether the write committed.
+      if (
+        !(error instanceof DOMException && error.name === "InvalidStateError")
+      ) {
+        throw error;
+      }
+    }
+  };
+  signal?.throwIfAborted();
+  try {
+    return await AvaDexie.DB.transaction(
+      "rw",
+      AvaDexie.DB.LocalDataset,
+      async () => {
+        signal?.throwIfAborted();
+        const result = await operation();
+        signal?.throwIfAborted();
+        // While the operation awaits IndexedDB, its checkpoints roll it back.
+        // Once it returns, the listener covers the remaining commit window.
+        transaction = Dexie.currentTransaction;
+        signal?.addEventListener("abort", abort);
+        return result;
+      },
+    );
+  } catch (error) {
+    signal?.throwIfAborted();
+    throw error;
+  } finally {
+    signal?.removeEventListener("abort", abort);
+  }
+}
+
 async function _putParsingDataset(
   options: Readonly<PutParsingDatasetOptions>,
 ): Promise<string> {
@@ -103,33 +150,35 @@ async function _putParsingDataset(
       ? options.file
       : undefined;
   const importOwner = uuid();
-  await AvaDexie.DB.transaction("rw", AvaDexie.DB.LocalDataset, async () => {
-    options.signal?.throwIfAborted();
-    if (cachedBytes) {
-      await _evictSourceCache({
-        reservedBytes: cachedBytes.size,
-        replacedId: options.datasetId,
+  await _abortableSourceTransaction({
+    signal: options.signal,
+    operation: async () => {
+      if (cachedBytes) {
+        await _evictSourceCache({
+          reservedBytes: cachedBytes.size,
+          replacedId: options.datasetId,
+        });
+      }
+      options.signal?.throwIfAborted();
+      await AvaDexie.DB.LocalDataset.put({
+        importOwner,
+        datasetId: options.datasetId,
+        workspaceId: options.workspaceId,
+        userId: options.userId,
+        parquetData: undefined,
+        parseStatus: "parsing",
+        parseStartedAt: Date.now(),
+        parseFailedReason: undefined,
+        sourceBytes: cachedBytes,
+        sourceFileName: options.file.name,
+        sourceFileType: options.sourceFileType,
+        sourceFileSize: options.file.size,
+        lastSourceAccessedAt: cachedBytes ? Date.now() : undefined,
+        isSourcePinned,
+        parseOptions: options.parseOptions,
       });
-    }
-    options.signal?.throwIfAborted();
-    await AvaDexie.DB.LocalDataset.put({
-      importOwner,
-      datasetId: options.datasetId,
-      workspaceId: options.workspaceId,
-      userId: options.userId,
-      parquetData: undefined,
-      parseStatus: "parsing",
-      parseStartedAt: Date.now(),
-      parseFailedReason: undefined,
-      sourceBytes: cachedBytes,
-      sourceFileName: options.file.name,
-      sourceFileType: options.sourceFileType,
-      sourceFileSize: options.file.size,
-      lastSourceAccessedAt: cachedBytes ? Date.now() : undefined,
-      isSourcePinned,
-      parseOptions: options.parseOptions,
-    });
-    options.signal?.throwIfAborted();
+      options.signal?.throwIfAborted();
+    },
   });
   return importOwner;
 }
@@ -164,10 +213,15 @@ export async function updateOwnedWorkbook(options: {
   datasetId: Dataset.Id;
   owner: string;
   update: Partial<LocalDataset>;
+  signal?: AbortSignal;
 }): Promise<number> {
-  return AvaDexie.DB.transaction("rw", AvaDexie.DB.LocalDataset, async () => {
-    await readOwnedWorkbook(options);
-    return AvaDexie.DB.LocalDataset.update(options.datasetId, options.update);
+  return _abortableSourceTransaction({
+    signal: options.signal,
+    operation: async () => {
+      await readOwnedWorkbook(options);
+      options.signal?.throwIfAborted();
+      return AvaDexie.DB.LocalDataset.update(options.datasetId, options.update);
+    },
   });
 }
 

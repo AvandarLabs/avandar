@@ -1,12 +1,20 @@
 import * as XLSX from "xlsx";
 import { parseXlsxXml, xlsxAttribute, decodeExcelText } from "./xlsxXml";
+import type { XlsxFormatClassifier } from "./xlsxCalendar";
 import type { SaxesTagNS } from "saxes";
 
 /** Inference and original display format for worksheet cells. */
-export type XlsxCellStyle = { format: string; legacyFormat: string | number };
+export type XlsxCellStyle = {
+  format: string;
+  legacyFormat: string | number;
+  classifyFormat: XlsxFormatClassifier;
+};
 
 /** Cell evidence including the original workbook number format. */
-export type XlsxCell = XLSX.CellObject & { legacyFormat?: string | number };
+export type XlsxCell = XLSX.CellObject & {
+  legacyFormat?: string | number;
+  classifyFormat?: XlsxFormatClassifier;
+};
 
 type RawCell = {
   type: string;
@@ -19,20 +27,32 @@ type RawCell = {
 
 function _numericCell({
   value,
-  z,
-  legacyFormat,
+  format,
 }: {
   value: string;
-  z: string;
-  legacyFormat: string | number;
+  format: Pick<XlsxCell, "z" | "legacyFormat" | "classifyFormat">;
 }): XlsxCell | undefined {
   if (value.trim() === "") {
     return undefined;
   }
   const number = Number(value);
   return Number.isFinite(number)
-    ? { t: "n", v: number, z, legacyFormat }
-    : { t: "s", v: value, z };
+    ? { t: "n", v: number, ...format }
+    : { t: "s", v: value, z: format.z };
+}
+
+function _sharedString({
+  value,
+  strings,
+}: {
+  value: string;
+  strings: string[];
+}): string {
+  const index = Number(value);
+  if (!/^\d+$/.test(value) || strings[index] === undefined) {
+    throw new Error("Invalid shared string reference");
+  }
+  return strings[index];
 }
 
 function _cellValue({
@@ -46,7 +66,11 @@ function _cellValue({
 }): XlsxCell | undefined {
   const style = styles[cell.style];
   const z = style?.format ?? "General";
-  const legacyFormat = style?.legacyFormat ?? 0;
+  const format = {
+    z,
+    legacyFormat: style?.legacyFormat ?? 0,
+    classifyFormat: style?.classifyFormat,
+  };
   if (cell.type === "inlineStr") {
     return cell.hasInline ? { t: "s", v: cell.inline, z } : undefined;
   }
@@ -56,25 +80,20 @@ function _cellValue({
   const value = cell.value;
   switch (cell.type) {
     case "d":
-      return { t: "d", v: value, z, legacyFormat };
+      return { t: "d", v: value, ...format };
     case "str":
       return { t: "s", v: decodeExcelText(value), z };
     case "e":
       return { t: "e", w: value, z };
-    case "s": {
-      const index = Number(value);
-      if (!/^\d+$/.test(value) || strings[index] === undefined) {
-        throw new Error("Invalid shared string reference");
-      }
-      return { t: "s", v: strings[index], z };
-    }
+    case "s":
+      return { t: "s", v: _sharedString({ value, strings }), z };
     case "b":
       if (!["0", "1", "true", "false"].includes(value)) {
         throw new Error("Invalid worksheet boolean");
       }
       return { t: "b", v: value === "1" || value === "true", z };
     case "n":
-      return _numericCell({ value, z, legacyFormat });
+      return _numericCell({ value, format });
     default:
       throw new Error("Unsupported worksheet cell type");
   }

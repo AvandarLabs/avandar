@@ -163,14 +163,16 @@ async function _readColumns(
 ): Promise<DatasetColumn.T[] | undefined> {
   const params = where("dataset_id", "in", datasetIds);
   try {
-    return await _fetchOrCached({
-      queryKey: DatasetColumnClient.QueryKeys.getAll(params),
+    const queryKey = DatasetColumnClient.QueryKeys.getAll(params);
+    const rows = await _fetchOrCached({
+      queryKey,
       fetch: () => {
         return DatasetColumnClient.withCache(AvaQueryClient)
           .withFetchQuery()
           .getAll(params);
       },
     });
+    return AvaQueryClient.getQueryData<DatasetColumn.T[]>(queryKey) ?? rows;
   } catch (error) {
     Logger.error(
       "Could not read dataset columns; the datasets load with no replacements",

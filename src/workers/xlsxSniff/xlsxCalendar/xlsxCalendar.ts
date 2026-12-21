@@ -1,35 +1,104 @@
 type FormatKind = "general" | "calendar" | "datetime" | "clock" | "measure";
 
-function _splitFormat(format: string): string[] {
-  const matches = Array.from(
-    format.matchAll(/((?:[^;"\\_*]|"[^"]*"|[\\_*].)*)(;|$)/g),
-  );
-  const sections = matches.filter((match, index) => {
-    return index === 0 || match[0] !== "" || matches[index - 1]?.[2] === ";";
-  });
-  const consumed = sections.reduce((length, match) => {
-    return length + match[0].length;
-  }, 0);
-  return consumed === format.length
-    ? sections.map((match) => {
-        return match[1]!;
-      })
-    : [format];
+/** A parsed number format, reused for every cell sharing a worksheet style. */
+export type XlsxFormatClassifier = (value?: number) => FormatKind;
+
+type Section = {
+  kind: FormatKind;
+  condition?: { operator: string; threshold: number };
+  conditional: boolean;
+};
+
+function _sectionEvidence({
+  raw,
+  masked,
+}: {
+  raw: string;
+  masked: string;
+}): Section {
+  const condition = /\[(<=|>=|<>|<|>|=)(-?\d+(?:\.\d+)?)\]/.exec(masked);
+  const tokens = masked.toLowerCase().replace(/\[(?![hms]+\])[^\]]*\]/g, "");
+  const hasClock = /[hs]|\[m+\]|am\/pm|a\/p/.test(tokens);
+  const calendarTokens = tokens.replace(/\[[hms]+\]/g, "");
+  const hasCalendar =
+    /[yd]|m{3,}/.test(calendarTokens) ||
+    (!hasClock && /m/.test(calendarTokens));
+  const kind = /^general$/i.test(raw)
+    ? "general"
+    : hasCalendar
+      ? hasClock
+        ? "datetime"
+        : "calendar"
+      : hasClock
+        ? "clock"
+        : "measure";
+  return {
+    kind,
+    conditional: /\[(?:[<>]=?|=)/.test(masked),
+    condition: condition
+      ? { operator: condition[1]!, threshold: Number(condition[2]) }
+      : undefined,
+  };
+}
+
+function _readSection({
+  format,
+  start,
+}: {
+  format: string;
+  start: number;
+}): { section: Section; end: number } | undefined {
+  const visible: string[] = [];
+  let cursor = start;
+  let plain = start;
+  // oxlint-disable-next-line avandar/require-imperative-reason -- token cursor
+  while (cursor < format.length) {
+    const char = format.charAt(cursor);
+    if (char === ";") {
+      break;
+    }
+    if (char === "[") {
+      const end = format.indexOf("]", cursor + 1);
+      if (end < 0 || format.slice(cursor + 1, end).includes("[")) {
+        return undefined;
+      }
+      cursor = end + 1;
+      continue;
+    }
+    if (char === '"' || char === "\\" || char === "_" || char === "*") {
+      visible.push(format.slice(plain, cursor));
+      const end = char === '"' ? format.indexOf('"', cursor + 1) : cursor + 1;
+      if (end < 0 || end >= format.length) {
+        return undefined;
+      }
+      cursor = end + 1;
+      plain = cursor;
+      continue;
+    }
+    cursor++;
+  }
+  visible.push(format.slice(plain, cursor));
+  return {
+    section: _sectionEvidence({
+      raw: format.slice(start, cursor),
+      masked: visible.join(""),
+    }),
+    end: cursor,
+  };
 }
 
 function _matchesCondition({
-  section,
+  condition,
   value,
 }: {
-  section: string;
+  condition: Section["condition"];
   value: number;
 }): boolean {
-  const condition = /\[(<=|>=|<>|<|>|=)(-?\d+(?:\.\d+)?)\]/.exec(section);
   if (!condition) {
     return true;
   }
-  const threshold = Number(condition[2]);
-  switch (condition[1]) {
+  const { operator, threshold } = condition;
+  switch (operator) {
     case "<":
       return value < threshold;
     case ">":
@@ -45,34 +114,46 @@ function _matchesCondition({
   }
 }
 
-function _activeFormat({
-  format,
-  value,
-}: {
-  format: string;
-  value: number;
-}): string | undefined {
-  const sections = _splitFormat(format);
+/** Parses a worksheet number format using a monotonically advancing cursor. */
+export function parseXlsxFormat(
+  format: string | undefined,
+): XlsxFormatClassifier {
+  if (format === undefined || /^general$/i.test(format)) {
+    return () => {
+      return "general";
+    };
+  }
+  const sections: Section[] = [];
+  let start = 0;
+  // oxlint-disable-next-line avandar/require-imperative-reason -- section step
+  while (start <= format.length) {
+    const parsed = _readSection({ format, start });
+    if (!parsed || sections.length === 4) {
+      return () => {
+        return "measure";
+      };
+    }
+    sections.push(parsed.section);
+    start = parsed.end + 1;
+  }
   const numeric = sections.slice(0, 3);
-  const masked = numeric.map((section) => {
-    return section.replace(/"[^"]*"|\\.|_.|\*./g, "");
+  const conditional = numeric.some((section) => {
+    return section.conditional;
   });
-  const conditional = masked.some((section) => {
-    return /\[(?:[<>]=?|=)/.test(section);
-  });
-  return conditional
-    ? numeric[
-        masked.findIndex((section) => {
-          return _matchesCondition({ section, value });
+  return (value = 0) => {
+    const active = conditional
+      ? numeric.find((section) => {
+          return _matchesCondition({ condition: section.condition, value });
         })
-      ]
-    : numeric[
-        value < 0 && numeric.length > 1
-          ? 1
-          : value === 0 && numeric.length > 2
-            ? 2
-            : 0
-      ];
+      : numeric[
+          value < 0 && numeric.length > 1
+            ? 1
+            : value === 0 && numeric.length > 2
+              ? 2
+              : 0
+        ];
+    return active?.kind ?? "measure";
+  };
 }
 
 /** Classifies Excel number-format evidence for workbook preparation. */
@@ -80,29 +161,7 @@ export function classifyXlsxFormat(
   format: string | undefined,
   value = 0,
 ): FormatKind {
-  if (format === undefined || /^general$/i.test(format)) {
-    return "general";
-  }
-  const active = _activeFormat({ format, value });
-  if (active !== undefined && /^general$/i.test(active)) {
-    return "general";
-  }
-  if (active === undefined) {
-    return "measure";
-  }
-  const tokens = active
-    .toLowerCase()
-    .replace(/"[^"]*"|\\.|_.|\*./g, "")
-    .replace(/\[(?![hms]+\])[^\]]*\]/g, "");
-  const hasClock = /[hs]|\[m+\]|am\/pm|a\/p/.test(tokens);
-  const calendarTokens = tokens.replace(/\[[hms]+\]/g, "");
-  const hasCalendar =
-    /[yd]|m{3,}/.test(calendarTokens) ||
-    (!hasClock && /m/.test(calendarTokens));
-  if (hasCalendar) {
-    return hasClock ? "datetime" : "calendar";
-  }
-  return hasClock ? "clock" : "measure";
+  return parseXlsxFormat(format)(value);
 }
 
 const DAY_MS = 86400000;

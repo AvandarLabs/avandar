@@ -59,3 +59,10 @@ describe("active formats", () => {
     expect(classifyXlsxFormat("[>100]yyyy-mm-dd;0.0", 101)).toBe("calendar");
   });
 });
+
+it.each(["yyyy_", "yyyy*", "yyyy\\", 'yyyy"'])(
+  "treats malformed trailing format syntax conservatively (%s)",
+  (format) => {
+    expect(classifyXlsxFormat(format)).toBe("measure");
+  },
+);

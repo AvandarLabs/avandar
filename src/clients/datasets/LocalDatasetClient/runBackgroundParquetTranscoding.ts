@@ -125,6 +125,7 @@ type WriteCompletedRowOptions = {
   result: CompleteTranscodeOptions["result"];
   currentRow?: LocalDataset;
   owner?: string;
+  signal?: AbortSignal;
 };
 
 async function _writeCompletedRow({
@@ -133,6 +134,7 @@ async function _writeCompletedRow({
   result,
   currentRow,
   owner,
+  signal,
 }: WriteCompletedRowOptions): Promise<number> {
   const update: Partial<LocalDataset> = {
     ...makeTranscodeCompletionUpdateFromParquet({
@@ -150,7 +152,7 @@ async function _writeCompletedRow({
       : {}),
   };
   return owner
-    ? updateOwnedWorkbook({ datasetId, owner, update })
+    ? updateOwnedWorkbook({ datasetId, owner, update, signal })
     : AvaDexie.DB.LocalDataset.update(datasetId, update);
 }
 
@@ -208,6 +210,7 @@ async function _completeTranscode({
     result,
     currentRow,
     owner,
+    signal: params.signal,
   });
   if (!updated) {
     ImportJobsManager.clearJob(datasetId, generation);
@@ -216,7 +219,8 @@ async function _completeTranscode({
     }
     return;
   }
-  params.signal?.throwIfAborted();
+  // The ready write committed. Caller cancellation cannot undo it, but
+  // an explicit drop still invalidates this generation.
   _assertCurrentXlsxJob({ isXlsx, datasetId, generation });
   finishSuccessfulJob({ datasetId, generation, displayName, changedCount });
 }
