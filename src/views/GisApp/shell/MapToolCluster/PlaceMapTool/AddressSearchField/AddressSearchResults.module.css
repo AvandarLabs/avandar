@@ -4,9 +4,9 @@
   gap: 2px;
   list-style: none;
   margin: 0;
-  padding: 0;
   max-block-size: min(45vh, 24rem);
   overflow-y: auto;
+  padding: 0;
 }
 
 .addressSearchResultRow {
@@ -16,12 +16,12 @@
 
 /* A result shows its whole address, wrapping onto as many lines as needed */
 .addressSearchResult {
-  display: flex;
   align-items: flex-start;
-  gap: var(--mantine-spacing-xs);
   border-radius: var(--mantine-radius-sm);
   color: var(--mantine-color-text);
+  display: flex;
   font-size: var(--mantine-font-size-xs);
+  gap: var(--mantine-spacing-xs);
   line-height: 1.4;
   overflow-wrap: anywhere;
   padding: var(--mantine-spacing-xxs) var(--mantine-spacing-xs);
@@ -40,9 +40,9 @@
 }
 
 .addressSearchResultDetails {
-  min-width: 0;
   display: flex;
   flex-direction: column;
+  min-width: 0;
 }
 
 .addressSearchEvidence {
@@ -51,21 +51,22 @@
 
 .addressSearchOrdinal,
 .addressPreviewMarker {
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
-  inline-size: 1.5rem;
+  background: var(--mantine-primary-color-filled);
   block-size: 1.5rem;
   border-radius: var(--mantine-radius-sm);
-  background: var(--mantine-primary-color-filled);
   color: var(--mantine-color-white);
-  font-weight: 600;
+  display: grid;
+  flex-shrink: 0;
   font-size: var(--mantine-font-size-xs);
+  font-weight: 600;
+  inline-size: 1.5rem;
+  place-items: center;
 }
 
+/* stylelint-disable-next-line selector-class-pattern -- third-party MapLibre class name */
 .addressPreviewMarker:global(.maplibregl-marker) {
-  pointer-events: none;
   border: 1px solid var(--mantine-color-white);
+  pointer-events: none;
 }
 
 .showOnMap {
