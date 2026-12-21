@@ -227,46 +227,107 @@ describe("DataGrid", () => {
     unmount();
   });
 
-  it("keeps observers stable across row updates, disconnects on unmount, and ignores destroyed GridApi", async () => {
-    const resizeDisconnect = vi.spyOn(ResizeObserver.prototype, "disconnect");
-    const mutationDisconnect = vi.spyOn(
-      MutationObserver.prototype,
-      "disconnect",
-    );
-    let gridApi: GridApi | undefined;
-    const { rerender, unmount } = render(
-      <DataGrid
-        columnNames={["name"]}
-        data={[{ name: "Row 1" }]}
-        fitDashboardRows={true}
-        onGridReady={(event) => {
-          gridApi = event.api;
-        }}
-      />,
-    );
-    await waitFor(() => {
-      expect(gridApi).toBeDefined();
+  it("keeps observers stable across row updates, disconnects active instances on unmount, and ignores late callbacks after GridApi destruction", async () => {
+    type ObservedEntry<TCb> = {
+      callback: TCb;
+      disconnect: ReturnType<typeof vi.fn>;
+    };
+    const resizeEntries: Array<ObservedEntry<ResizeObserverCallback>> = [];
+    const mutationEntries: Array<ObservedEntry<MutationCallback>> = [];
+    const OriginalResizeObserver = globalThis.ResizeObserver;
+    const OriginalMutationObserver = globalThis.MutationObserver;
+
+    const TrackingResizeObserver = vi.fn(function (
+      callback: ResizeObserverCallback,
+    ) {
+      const instance = new OriginalResizeObserver(callback);
+      const originalDisconnect = instance.disconnect.bind(instance);
+      const disconnect = vi.fn(() => {
+        originalDisconnect();
+      });
+      instance.disconnect = disconnect;
+      resizeEntries.push({ callback, disconnect });
+      return instance;
     });
-    const disconnectsAfterMount = resizeDisconnect.mock.calls.length;
+    const TrackingMutationObserver = vi.fn(function (
+      callback: MutationCallback,
+    ) {
+      const instance = new OriginalMutationObserver(callback);
+      const originalDisconnect = instance.disconnect.bind(instance);
+      const disconnect = vi.fn(() => {
+        originalDisconnect();
+      });
+      instance.disconnect = disconnect;
+      mutationEntries.push({ callback, disconnect });
+      return instance;
+    });
 
-    // Row count change must not tear down and recreate ResizeObserver.
-    rerender(
-      <DataGrid
-        columnNames={["name"]}
-        data={[{ name: "Row 1" }, { name: "Row 2" }, { name: "Row 3" }]}
-        fitDashboardRows={true}
-      />,
-    );
-    expect(resizeDisconnect.mock.calls.length).toBe(disconnectsAfterMount);
+    vi.stubGlobal("ResizeObserver", TrackingResizeObserver);
+    vi.stubGlobal("MutationObserver", TrackingMutationObserver);
+    try {
+      let gridApi: GridApi | undefined;
+      const { rerender, unmount } = render(
+        <DataGrid
+          columnNames={["name"]}
+          data={[{ name: "Row 1" }]}
+          fitDashboardRows={true}
+          onGridReady={(event) => {
+            gridApi = event.api;
+          }}
+        />,
+      );
+      await waitFor(() => {
+        expect(gridApi).toBeDefined();
+      });
 
-    // Unmount disconnects both observers and marks GridApi destroyed.
-    unmount();
-    expect(resizeDisconnect.mock.calls.length).toBeGreaterThan(
-      disconnectsAfterMount,
-    );
-    expect(mutationDisconnect).toHaveBeenCalled();
-    expect(gridApi!.isDestroyed()).toBe(true);
-    resizeDisconnect.mockRestore();
-    mutationDisconnect.mockRestore();
+      const activeResize = resizeEntries.filter((entry) => {
+        return entry.disconnect.mock.calls.length === 0;
+      });
+      const activeMutation = mutationEntries.filter((entry) => {
+        return entry.disconnect.mock.calls.length === 0;
+      });
+      expect(activeResize.length).toBeGreaterThan(0);
+      expect(activeMutation.length).toBeGreaterThan(0);
+      const resizeCountBeforeRerender = resizeEntries.length;
+
+      // Row count change must not tear down and recreate ResizeObserver.
+      rerender(
+        <DataGrid
+          columnNames={["name"]}
+          data={[{ name: "Row 1" }, { name: "Row 2" }, { name: "Row 3" }]}
+          fitDashboardRows={true}
+        />,
+      );
+      expect(resizeEntries.length).toBe(resizeCountBeforeRerender);
+      activeResize.forEach((entry) => {
+        expect(entry.disconnect).not.toHaveBeenCalled();
+      });
+
+      const rowCountSpy = vi.spyOn(gridApi!, "getDisplayedRowCount");
+
+      // Unmount disconnects active observers and destroys GridApi.
+      unmount();
+      activeResize.forEach((entry) => {
+        expect(entry.disconnect).toHaveBeenCalledTimes(1);
+      });
+      activeMutation.forEach((entry) => {
+        expect(entry.disconnect).toHaveBeenCalledTimes(1);
+      });
+      expect(gridApi!.isDestroyed()).toBe(true);
+
+      // Late observer callbacks firing after teardown must be ignored cleanly.
+      rowCountSpy.mockClear();
+      expect(() => {
+        activeResize.forEach((entry) => {
+          entry.callback([], {} as ResizeObserver);
+        });
+        activeMutation.forEach((entry) => {
+          entry.callback([], {} as MutationObserver);
+        });
+      }).not.toThrow();
+      expect(rowCountSpy).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });
