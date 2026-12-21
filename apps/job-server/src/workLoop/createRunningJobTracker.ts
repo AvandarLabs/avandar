@@ -87,15 +87,21 @@ function _startHeartbeat(
   return heartbeatPromise;
 }
 
-async function _waitForIdleHeartbeat(
-  state: Readonly<TrackerState>,
-): Promise<void> {
-  const pending = state.inFlightHeartbeat;
-  if (pending === undefined) {
-    return;
+async function _sendLatestHeartbeatWhenIdle(
+  options: Readonly<{
+    trackerOptions: Readonly<RunningJobTrackerOptions>;
+    state: TrackerState;
+  }>,
+): Promise<boolean> {
+  const { state } = options;
+  if (state.isStopped || state.isJobCancelled) {
+    return false;
   }
-  await pending;
-  await _waitForIdleHeartbeat(state);
+  if (state.inFlightHeartbeat !== undefined) {
+    await state.inFlightHeartbeat;
+    return await _sendLatestHeartbeatWhenIdle(options);
+  }
+  return await _startHeartbeat(options);
 }
 
 function _waitForHeartbeatOrAbort(
@@ -119,7 +125,7 @@ function _waitForHeartbeatOrAbort(
   });
 }
 
-async function _reportProgress(
+function _reportProgress(
   options: Readonly<{
     trackerOptions: Readonly<RunningJobTrackerOptions>;
     state: TrackerState;
@@ -128,17 +134,13 @@ async function _reportProgress(
 ): Promise<boolean> {
   const { state } = options;
   if (state.isStopped || state.isJobCancelled) {
-    return false;
+    return Promise.resolve(false);
   }
   state.latestProgress = {
     current: options.progress.current,
     total: options.progress.total,
   };
-  await _waitForIdleHeartbeat(state);
-  if (state.isStopped || state.isJobCancelled) {
-    return false;
-  }
-  return await _startHeartbeat({
+  return _sendLatestHeartbeatWhenIdle({
     trackerOptions: options.trackerOptions,
     state,
   });
@@ -209,12 +211,8 @@ export function createRunningJobTracker(
   }, options.heartbeatIntervalMs);
 
   return {
-    reportProgress: async (progress) => {
-      return await _reportProgress({
-        trackerOptions: options,
-        state,
-        progress,
-      });
+    reportProgress: (progress) => {
+      return _reportProgress({ trackerOptions: options, state, progress });
     },
     saveState: async (nextState) => {
       await _saveState({ trackerOptions: options, state, nextState });
