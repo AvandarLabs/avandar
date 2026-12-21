@@ -1,8 +1,8 @@
 \set ON_ERROR_STOP on
 
 /**
- * RLS and table privileges for `background_jobs` and
- * `background_jobs__payloads`.
+ * RLS, table privileges, and job server function privileges for
+ * `background_jobs` and `background_jobs__payloads`.
  *
  *   creator: SELECT their own jobs while a current member of the job's
  *     workspace (counts-only metadata, never payloads)
@@ -10,9 +10,9 @@
  *     dataset RLS (so a Global Editor without an explicit share reads 0 rows
  *     on another owner's unrestricted dataset)
  *   offboarded member: 0 rows once removed from `workspace_memberships`
- *   everyone signed in: no INSERT, UPDATE, or DELETE on jobs, and no access
- *     to payloads at all
- *   anon: no access to jobs or payloads
+ *   everyone signed in: no INSERT, UPDATE, or DELETE on jobs, no access to
+ *     payloads at all, and no EXECUTE on `background_jobs__*` functions
+ *   anon: no access to jobs, payloads, or `background_jobs__*` functions
  */
 begin;
 
@@ -105,7 +105,7 @@ begin
 end;
 $$;
 
-select plan (24);
+select plan (34);
 
 -- 1.
 select is (
@@ -357,6 +357,74 @@ select is (
   pg_temp.visible_jobs ('b0000003-0000-4000-8000-000000000003'::uuid, 'b5000001-0000-4000-8000-000000000001'::uuid),
   0,
   'An offboarded member reads 0 rows on a previously shared dataset''s job'
+);
+
+-- 25.
+select ok (
+  not has_function_privilege ('authenticated', 'public.background_jobs__claim_next()', 'execute'),
+  'Signed-in users cannot execute background_jobs__claim_next'
+);
+
+-- 26.
+select ok (
+  not has_function_privilege ('authenticated', 'public.background_jobs__heartbeat(uuid, integer, integer)', 'execute'),
+  'Signed-in users cannot execute background_jobs__heartbeat'
+);
+
+-- 27.
+select ok (
+  not has_function_privilege ('authenticated', 'public.background_jobs__save_state(uuid, jsonb)', 'execute'),
+  'Signed-in users cannot execute background_jobs__save_state'
+);
+
+-- 28.
+select ok (
+  not has_function_privilege (
+    'authenticated',
+    'public.background_jobs__finish(uuid, public.background_jobs__status, jsonb, text)',
+    'execute'
+  ),
+  'Signed-in users cannot execute background_jobs__finish'
+);
+
+-- 29.
+select ok (
+  not has_function_privilege ('authenticated', 'public.background_jobs__release(uuid, jsonb)', 'execute'),
+  'Signed-in users cannot execute background_jobs__release'
+);
+
+-- 30.
+select ok (
+  not has_function_privilege ('anon', 'public.background_jobs__claim_next()', 'execute'),
+  'Anon cannot execute background_jobs__claim_next'
+);
+
+-- 31.
+select ok (
+  not has_function_privilege ('anon', 'public.background_jobs__heartbeat(uuid, integer, integer)', 'execute'),
+  'Anon cannot execute background_jobs__heartbeat'
+);
+
+-- 32.
+select ok (
+  not has_function_privilege ('anon', 'public.background_jobs__save_state(uuid, jsonb)', 'execute'),
+  'Anon cannot execute background_jobs__save_state'
+);
+
+-- 33.
+select ok (
+  not has_function_privilege (
+    'anon',
+    'public.background_jobs__finish(uuid, public.background_jobs__status, jsonb, text)',
+    'execute'
+  ),
+  'Anon cannot execute background_jobs__finish'
+);
+
+-- 34.
+select ok (
+  not has_function_privilege ('anon', 'public.background_jobs__release(uuid, jsonb)', 'execute'),
+  'Anon cannot execute background_jobs__release'
 );
 
 select * from finish ();

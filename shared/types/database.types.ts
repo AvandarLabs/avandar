@@ -3609,6 +3609,39 @@ export type Database = {
     }
     Functions: {
       auth_hook__before_user_created: { Args: { event: Json }; Returns: Json }
+      background_jobs__claim_next: {
+        Args: never
+        Returns: {
+          job: Database["public"]["Tables"]["background_jobs"]["Row"]
+          payload: Json
+          state: Json
+        }[]
+      }
+      background_jobs__finish: {
+        Args: {
+          p_error_code?: string
+          p_job_id: string
+          p_result?: Json
+          p_status: Database["public"]["Enums"]["background_jobs__status"]
+        }
+        Returns: undefined
+      }
+      background_jobs__heartbeat: {
+        Args: {
+          p_job_id: string
+          p_progress_current: number
+          p_progress_total: number
+        }
+        Returns: boolean
+      }
+      background_jobs__release: {
+        Args: { p_job_id: string; p_state: Json }
+        Returns: undefined
+      }
+      background_jobs__save_state: {
+        Args: { p_job_id: string; p_state: Json }
+        Returns: undefined
+      }
       crosswalks__authorize: {
         Args: { p_crosswalk_id: string }
         Returns: string

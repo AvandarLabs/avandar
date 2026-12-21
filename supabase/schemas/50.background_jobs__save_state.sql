@@ -1,0 +1,25 @@
+/**
+ * Saves a job's progress state, so a restarted job resumes where it stopped.
+ *
+ * @param p_job_id The job.
+ * @param p_state The handler's state, in the shape its handler parses.
+ */
+create or replace function public.background_jobs__save_state (p_job_id uuid, p_state jsonb) returns void language sql security invoker
+set
+  search_path = '' as $$
+  update public.background_jobs__payloads p
+  set state = p_state
+  where p.job_id = p_job_id;
+$$;
+
+revoke
+execute on function public.background_jobs__save_state (uuid, jsonb)
+from
+  public,
+  anon,
+  authenticated,
+  service_role;
+
+-- Service role only: the job server calls it.
+grant
+execute on function public.background_jobs__save_state (uuid, jsonb) to service_role;
