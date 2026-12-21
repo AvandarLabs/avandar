@@ -180,6 +180,7 @@
               "@product-assets",
               "@ava-cli",
               "@fanout-server",
+              "@job-server",
               "@pipeline-server",
               "@pipelines",
               "@avandar/",
