@@ -1,3 +1,4 @@
+import { getEventListeners } from "node:events";
 import {
   CLAIM_ID,
   createAbortingStore,
@@ -15,6 +16,42 @@ describe("createSupabaseJobStore abort signals", () => {
   afterEach(() => {
     vi.restoreAllMocks();
   });
+
+  it.each(["success", "RPC error", "thrown error"] as const)(
+    "removes both abort listeners after %s",
+    async (outcome) => {
+      const caller = new AbortController();
+      const timeout = new AbortController();
+      vi.spyOn(AbortSignal, "timeout").mockReturnValue(timeout.signal);
+      const fake = createFakeRpcClient(async () => {
+        if (outcome === "thrown error") {
+          throw new Error("RPC failed");
+        }
+        return {
+          data: null,
+          error: outcome === "RPC error" ? { code: "XX000" } : undefined,
+        };
+      });
+      const store = createSupabaseJobStore({
+        supabaseAdminClient: fake.client,
+      });
+
+      const [result] = await Promise.allSettled([
+        store.saveState({
+          jobId: JOB_ID,
+          claimId: CLAIM_ID,
+          state: {},
+          signal: caller.signal,
+        }),
+      ]);
+
+      expect(result?.status).toBe(
+        outcome === "success" ? "fulfilled" : "rejected",
+      );
+      expect(getEventListeners(caller.signal, "abort")).toEqual([]);
+      expect(getEventListeners(timeout.signal, "abort")).toEqual([]);
+    },
+  );
 
   it("propagates caller abort to the RPC signal and maps failures to aborted", async () => {
     const store = createAbortingStore({

@@ -10,9 +10,9 @@ type AbortCauseRecord = {
 
 type AbortSignalContext = {
   effectiveSignal: AbortSignal;
-  timeoutSignal: AbortSignal | undefined;
   callerSignal?: AbortSignal;
   abortCause: AbortCauseRecord;
+  cleanup: () => void;
 };
 
 function _didTimeoutAbort(options: Readonly<AbortSignalContext>): boolean {
@@ -34,37 +34,36 @@ function _buildAbortSignalContext(
   if (options.callerSignal?.aborted) {
     return {
       effectiveSignal: options.callerSignal,
-      timeoutSignal: undefined,
       callerSignal: options.callerSignal,
       abortCause: { current: "aborted" },
+      cleanup: () => {},
     };
   }
   const timeoutSignal = AbortSignal.timeout(options.rpcTimeoutMs);
   const abortCause: AbortCauseRecord = { current: undefined };
   // Latch the first abort now. AbortSignal.any().reason can report a later
   // abort if nothing read that reason when the first signal aborted.
-  timeoutSignal.addEventListener(
-    "abort",
-    () => {
-      _recordAbortCause({ abortCause, cause: "timeout" });
-    },
-    { once: true },
-  );
-  options.callerSignal?.addEventListener(
-    "abort",
-    () => {
-      _recordAbortCause({ abortCause, cause: "aborted" });
-    },
-    { once: true },
-  );
+  const onTimeout = () => {
+    _recordAbortCause({ abortCause, cause: "timeout" });
+  };
+  const onCallerAbort = () => {
+    _recordAbortCause({ abortCause, cause: "aborted" });
+  };
+  timeoutSignal.addEventListener("abort", onTimeout, { once: true });
+  options.callerSignal?.addEventListener("abort", onCallerAbort, {
+    once: true,
+  });
   return {
     effectiveSignal:
       options.callerSignal === undefined
         ? timeoutSignal
         : AbortSignal.any([timeoutSignal, options.callerSignal]),
-    timeoutSignal,
     callerSignal: options.callerSignal,
     abortCause,
+    cleanup: () => {
+      timeoutSignal.removeEventListener("abort", onTimeout);
+      options.callerSignal?.removeEventListener("abort", onCallerAbort);
+    },
   };
 }
 
@@ -152,6 +151,8 @@ export async function executeJobStoreRpc(
     throw Object.assign(new Error(`${options.operation} failed.`), {
       code: _getThrownErrorCode({ error, ...signalContext }),
     });
+  } finally {
+    signalContext.cleanup();
   }
   _throwIfError({
     error: response.error ?? undefined,

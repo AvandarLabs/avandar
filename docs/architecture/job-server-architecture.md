@@ -46,6 +46,8 @@ The model is `BackgroundJob` in
    `Authorization: Bearer <AVA_JOB_SERVER_SECRET>`, `redirect: "manual"`, and
    a 10-second timeout, answering `204` on success and `502` on redirect,
    refusal, invalid/credentialed/non-HTTP(S) URL, or network/timeout error.
+   `APIClient.post({ route: "jobs/wake" })` returns `null` on success on both
+   web and desktop.
 3. The server exposes `GET /healthz` and `POST /wake`
    (`apps/job-server/src/createJobServer/createJobServer.ts`). It verifies the
    bearer token in constant time and calls `workLoop.wake()`. While active,

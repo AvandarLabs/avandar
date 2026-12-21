@@ -10,8 +10,10 @@ export type JobsAPI = APITypeDef<
   {
     "/wake": {
       POST: {
-        /** 204 with no body once the job server accepted the wake. */
+        /** Raw HTTP response from the edge handler. */
         returnType: Response;
+        /** 204 with no body once the job server accepted the wake. */
+        clientReturnType: null;
       };
     };
   }

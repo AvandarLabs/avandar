@@ -91,6 +91,35 @@ describe("createBrowserServerApiClient invokeFunction 401 handling", () => {
     expect(fakeDbClient.functions.invoke).toHaveBeenCalledTimes(2);
   });
 
+  it("returns null when a refreshed request receives HTTP 204", async () => {
+    fakeDbClient.functions.invoke
+      .mockResolvedValueOnce(unauthorized())
+      .mockResolvedValueOnce({
+        data: "",
+        error: null,
+        response: new Response(null, { status: 204 }),
+      });
+    fakeDbClient.auth.refreshSession.mockResolvedValueOnce(refreshedSession());
+    const client = createBrowserServerApiClient();
+
+    await expect(
+      client.invokeFunction({ route: "jobs/wake", method: "POST" }),
+    ).resolves.toBeNull();
+  });
+
+  it("preserves an empty text payload for HTTP 200", async () => {
+    fakeDbClient.functions.invoke.mockResolvedValueOnce({
+      data: "",
+      error: null,
+      response: new Response("", { status: 200 }),
+    });
+    const client = createBrowserServerApiClient();
+
+    await expect(
+      client.invokeFunction({ route: "fake/route", method: "GET" }),
+    ).resolves.toBe("");
+  });
+
   it("throws SessionExpiredError and fires the handler once when refresh fails", async () => {
     fakeDbClient.functions.invoke.mockResolvedValueOnce(unauthorized());
     fakeDbClient.auth.refreshSession.mockResolvedValueOnce(refreshFailed());

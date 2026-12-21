@@ -59,14 +59,16 @@ type UnionToIntersection<U> =
 /** Public type for API. */
 export type API = Simplify<UnionToIntersection<FlattenedAPI>>;
 
-/** Public type for API return type. */
+/** Payload returned by APIClient after a successful edge request. */
 export type APIReturnType<
   Route extends keyof API,
   Method extends HTTPMethod,
 > = Method extends keyof API[Route]
-  ? "returnType" extends keyof API[Route][Method]
-    ? API[Route][Method]["returnType"]
-    : never
+  ? "clientReturnType" extends keyof API[Route][Method]
+    ? API[Route][Method]["clientReturnType"]
+    : "returnType" extends keyof API[Route][Method]
+      ? API[Route][Method]["returnType"]
+      : never
   : never;
 
 /** Public type for API route. */

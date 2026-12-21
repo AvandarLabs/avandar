@@ -110,7 +110,7 @@ async function _invokeEdgeFunction<TResult = unknown>(
     });
   };
 
-  let { data, error } = await sendOnce();
+  let { data, error, response } = await sendOnce();
 
   // A 401 (and only a 401) may be a stale access token: one signed by a
   // retired JWT signing key. Refresh the session once (shared across all
@@ -121,7 +121,7 @@ async function _invokeEdgeFunction<TResult = unknown>(
     if (session === undefined) {
       throw new SessionExpiredError(request.route);
     }
-    ({ data, error } = await sendOnce());
+    ({ data, error, response } = await sendOnce());
     if (_isUnauthorized(error)) {
       throw new SessionExpiredError(request.route);
     }
@@ -132,7 +132,8 @@ async function _invokeEdgeFunction<TResult = unknown>(
       `serverApi.invokeFunction('${request.route}') failed: ${error.message}`,
     );
   }
-  return data as TResult;
+  // Supabase parses a bodyless 204 as empty text. Match the desktop payload.
+  return (response?.status === 204 ? null : data) as TResult;
 }
 
 /**
