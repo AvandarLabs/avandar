@@ -411,10 +411,12 @@ stored file does not hold. The location join extends that same path.
 ### 9.2 Invariants this adds
 
 - `ava_geo_` is an internal name. `RelationRef.fromTableName` must not
-  resolve it, and the SQL analyzer treats it as reading nothing, like
-  `ava_staging_individuals_`.
-- The lookup table is created and dropped with the dataset's view, under
-  the same lease.
+  resolve it, and the SQL analyzer is not taught it, so a query a person
+  writes that names it is refused. Only the loader's own trusted
+  statements read it.
+- The lookup table is dropped and recreated on every load that joins,
+  under the dataset's lease. A dataset with no location settings issues
+  no `ava_geo_` statement at all.
 - The join never multiplies rows: `address_key` is unique per dataset.
 
 ### 9.3 Readers that must learn the three columns are not stored
@@ -790,19 +792,21 @@ Each slice is one PR. Estimates are Fibonacci points.
 | # | Slice | Points | Needs | Can run beside |
 | --- | --- | --- | --- | --- |
 | 1 | Data model for found locations: tables, RLS, RPCs, models, clients, desktop sync, allowance | 5 | nothing | 3 |
-| 2 | Fill the three columns when a dataset loads | 8 | 1 | 3, 4, 5, 6, 9 |
+| 2 | Fill the three columns when a dataset loads | 8 | 1 | 3, 4, 5, 6 |
 | 3 | Background jobs and the job server core, with `jobs/wake` | 8 | nothing | 1, 2 |
 | 4 | Deploy the job server to Fly, with its runbook | 3 | 3 | 2, 5, 6 |
-| 5 | The Geoapify batch lookup job, usage, and the start RPC | 8 | 1, 3 | 2, 4, 6, 9 |
-| 6 | Job progress in the app | 3 | 3 | 2, 4, 5, 9 |
+| 5 | The Geoapify batch lookup job, usage, and the start RPC | 8 | 1, 3 | 2, 4, 6 |
+| 6 | Job progress in the app | 3 | 3 | 2, 4, 5 |
 | 7 | The Find locations flow and its Data Sources entry | 8 | 2, 5, 6, AVA-878 | 9 |
-| 8 | Locations status and the new-address prompt | 3 | 7 | 9, 10 |
-| 9 | Fan out map points that share one spot | 5 | 1 | 2 to 8 |
-| 10 | Review and fix locations | 5 | 7, AVA-878 | 8, 9 |
-| 11 | The Maps entry point (AVA-882, already filed) | 2 | 7 | 8, 9, 10 |
+| 8 | Locations status and the new-address prompt | 3 | 7 | 9 |
+| 9 | Fan out map points that share one spot | 5 | 2 | 3 to 8, 10, 11 |
+| 10 | Review and fix locations | 5 | 7, 8, AVA-878 | 9, 11 |
+| 11 | The Maps entry point (AVA-882, already filed) | 2 | 7, 8 | 9, 10 |
 
 Total: 58 points. Slices 1 to 7 reach "upload, find locations, see the
-map" at 43 points.
+map" at 43 points. Slice 9 reads a dataset's location settings through
+the cached read slice 2 adds. Slices 10 and 11 reuse the settings hook
+and the new-address prompt slice 8 adds.
 
 ## 22. Risks and follow-ups
 
@@ -818,6 +822,22 @@ map" at 43 points.
   not designed.
 - **The free provider plan is shared by every workspace.** The daily
   ceiling protects it, at the cost of failing runs on a busy day.
+- **A located dataset's rows are not promised in file order.** The join
+  may reorder them. Anything that shows rows in file order already reads
+  the row-numbered view and sorts by row number.
+- **The three columns are kept out of dictionary conversions by the
+  conversion screen only.** The database does not refuse one. Refusing it
+  there is a small follow-up to the dictionary functions.
+- **Unreadable settings with nothing cached.** The dataset then loads as
+  if it had no location settings, and a query that names a location
+  column fails on a missing column instead of drawing a wrong map. A
+  located database table does not load at all in that case.
+- **Counting addresses not located yet holds every distinct address in
+  memory.** Fine at the 10,000-address run limit. A dataset with millions
+  of distinct addresses needs paging later.
+- **A lookup table can outlive its dataset** inside the in-browser
+  database until the page reloads, the same gap the dataset's other
+  internal views have today.
 - **Follow-ups:** the offline gazetteer (AVA-845), reuse across datasets,
   a second provider, translated match values, and locating virtual
   datasets.
