@@ -32,9 +32,11 @@ export const DESKTOP_IPC_BRIDGE_SCRIPT = `
         detail: { channel: channel, message: message }
       }));
     },
-    once: function (channel, callback) {
+    once: function (channel, callback, requestId) {
       function handle(ev) {
-        if (ev.detail && ev.detail.channel === channel) {
+        if (ev.detail && ev.detail.channel === channel &&
+            (requestId === undefined ||
+              (ev.detail.message && ev.detail.message.id === requestId))) {
           document.removeEventListener(IN_EVENT, handle);
           callback(ev.detail.message);
         }

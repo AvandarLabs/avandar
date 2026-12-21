@@ -28,7 +28,12 @@ import type {
  */
 export type IpcBridge = {
   send: (channel: string, message: unknown) => void;
-  once: (channel: string, callback: (message: unknown) => void) => void;
+  /** Listens once for the channel, optionally restricted to a request ID. */
+  once: (
+    channel: string,
+    callback: (message: unknown) => void,
+    requestId?: string,
+  ) => void;
 };
 
 let bridge: IpcBridge | undefined;
@@ -71,7 +76,7 @@ function makeRequestId(): string {
 /**
  * Issue a typed IPC request through the Electrobun bridge and resolve with
  * the parsed response. Sends a request envelope on `contract.name` and
- * listens once on `${contract.name}.reply` for a matching reply envelope.
+ * listens once on `${contract.name}.reply` for that request's reply envelope.
  *
  * @param contract - The shared {@link IpcContract} declaring the channel and
  *   the request/response shapes. Both the client and the server import the
@@ -98,22 +103,26 @@ export function callIpc<TRequest, TResponse>(
     const requestId = makeRequestId();
     const replyChannel = `${contract.name}.reply`;
 
-    activeBridge.once(replyChannel, (raw: unknown) => {
-      const reply = raw as ReplyEnvelope;
-      if (reply.id !== requestId) {
-        reject(
-          new Error(
-            `IPC reply id mismatch on ${contract.name}: expected ${requestId}, got ${reply.id}`,
-          ),
-        );
-        return;
-      }
-      if (reply.ok) {
-        resolve(contract.parseResponse(reply.result));
-        return;
-      }
-      reject(new Error(reply.error ?? `${contract.name} failed`));
-    });
+    activeBridge.once(
+      replyChannel,
+      (raw: unknown) => {
+        const reply = raw as ReplyEnvelope;
+        if (reply.id !== requestId) {
+          reject(
+            new Error(
+              `IPC reply id mismatch on ${contract.name}: expected ${requestId}, got ${reply.id}`,
+            ),
+          );
+          return;
+        }
+        if (reply.ok) {
+          resolve(contract.parseResponse(reply.result));
+          return;
+        }
+        reject(new Error(reply.error ?? `${contract.name} failed`));
+      },
+      requestId,
+    );
 
     const envelope: RequestEnvelope = { id: requestId, payload: request };
     activeBridge.send(contract.name, envelope);

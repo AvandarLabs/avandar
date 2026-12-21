@@ -53,6 +53,7 @@ describe("callIpc", () => {
     expect(onceMock).toHaveBeenCalledWith(
       "test.echo.reply",
       expect.any(Function),
+      (sendMock.mock.calls[0]![1] as RequestEnvelope).id,
     );
   });
 
