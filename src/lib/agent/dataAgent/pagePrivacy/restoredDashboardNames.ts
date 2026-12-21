@@ -9,15 +9,15 @@ function _normalizeTitle(title: string): string {
 
 /** Non-reversible 64-bit FNV-1a hex fingerprint so no plaintext is stored. */
 function _hashTitle(title: string): string {
-  const [h1, h2] = Array.from(_normalizeTitle(title)).reduce(
+  const [h1, h2] = Array.from(_normalizeTitle(title)).reduce<[number, number]>(
     ([acc1, acc2], char, index) => {
       const code = char.charCodeAt(0);
       return [
         Math.imul(acc1 ^ code, 0x01000193),
         Math.imul(acc2 ^ (code + index), 0x85ebca6b),
-      ] as const;
+      ];
     },
-    [0x811c9dc5, 0x9e3779b9] as const,
+    [0x811c9dc5, 0x9e3779b9],
   );
   return `${(h1 >>> 0).toString(16).padStart(8, "0")}${(h2 >>> 0).toString(16).padStart(8, "0")}`;
 }

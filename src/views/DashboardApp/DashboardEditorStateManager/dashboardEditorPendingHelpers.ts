@@ -6,6 +6,7 @@ import type { AvaPageData } from "@/views/DashboardApp/AvaPage/AvaPage.types";
 import type {
   DashboardEditOutcome,
   DashboardEditReceipt,
+  DashboardEditorAppState,
   DashboardEditorPendingEdit,
   UpdateEditorDataPayload,
 } from "@/views/DashboardApp/DashboardEditorStateManager/DashboardEditorStateManager";

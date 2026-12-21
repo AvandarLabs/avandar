@@ -41,8 +41,13 @@ function _makeBridge(options: {
       return { dashboardId: "d-1", epoch: 1 };
     },
     submit: vi.fn().mockResolvedValue(outcome),
-    getReceipt: () => {
-      return { outcome, blockCountAfter: 4 };
+    getReceipt: ({ pendingId }) => {
+      return {
+        pendingId,
+        dashboardId: "d-1",
+        outcome,
+        blockCountAfter: 4,
+      };
     },
     claimAnalytics: ({ epoch, pendingId }) => {
       const key = `${epoch}:${pendingId}`;
@@ -90,7 +95,7 @@ describe("confirmAgentDashboardCard idempotency and unchanged states", () => {
 
     const closedEditor = {
       activeDashboardId: undefined,
-      editorData: null,
+      editorData: undefined,
       dispatch: { queuePendingBlock: vi.fn() },
     };
     const firstStatus = await confirmAgentDashboardCard({
@@ -134,7 +139,7 @@ describe("confirmAgentDashboardCard idempotency and unchanged states", () => {
         identity: IDENTITY,
         editor: {
           activeDashboardId: "d-1",
-          editorData: null,
+          editorData: undefined,
           dispatch: { queuePendingBlock: vi.fn() },
           bridge: appliedBridge,
         },
@@ -145,7 +150,7 @@ describe("confirmAgentDashboardCard idempotency and unchanged states", () => {
         identity: IDENTITY,
         editor: {
           activeDashboardId: "d-1",
-          editorData: null,
+          editorData: undefined,
           dispatch: { queuePendingBlock: vi.fn() },
           bridge: appliedBridge,
         },
@@ -164,7 +169,7 @@ describe("confirmAgentDashboardCard idempotency and unchanged states", () => {
       identity: IDENTITY,
       editor: {
         activeDashboardId: "d-1",
-        editorData: null,
+        editorData: undefined,
         isDirty: true,
         dispatch: { queuePendingBlock: vi.fn() },
         bridge: _makeBridge({ outcome: "unchanged", isDirty: true, claimed }),
@@ -185,7 +190,7 @@ describe("confirmAgentDashboardCard idempotency and unchanged states", () => {
       identity: IDENTITY,
       editor: {
         activeDashboardId: "d-1",
-        editorData: null,
+        editorData: undefined,
         isDirty: false,
         dispatch: { queuePendingBlock: vi.fn() },
         bridge: _makeBridge({ outcome: "unchanged", isDirty: false, claimed }),

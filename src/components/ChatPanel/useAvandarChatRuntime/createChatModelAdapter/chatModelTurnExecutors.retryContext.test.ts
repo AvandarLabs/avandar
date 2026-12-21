@@ -161,7 +161,10 @@ describe("chatModelTurnExecutors hosted dashboard retryContext", () => {
     expect(topInsertRetry).toEqual({
       priorDashboardAction: "insert:applied:top:HeadingBlock",
     });
-    expect(topInsertRetry?.priorDashboardBlockKind).toBeUndefined();
+    expect(
+      (topInsertRetry as { priorDashboardBlockKind?: string } | undefined)
+        ?.priorDashboardBlockKind,
+    ).toBeUndefined();
 
     const rejectedRetry = await _runTurnAndRetry({
       firstResponse: Model.make("ChatResponse", {

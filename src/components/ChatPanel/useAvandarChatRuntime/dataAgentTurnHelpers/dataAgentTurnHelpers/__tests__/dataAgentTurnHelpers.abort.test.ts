@@ -320,10 +320,9 @@ describe("askConversationDataAgent abortSignal lifecycle", () => {
       results: [],
       resultsByTurn: [],
       dashboardCards: [],
-      datasets: [],
     };
     const host = createConversationAgentHost(state);
-    const result = await host.checkQuery("SELECT 1");
+    const result = await host.checkQuery!("SELECT 1");
     expect(result).toEqual({ kind: "failed", error: "Aborted" });
   });
 });

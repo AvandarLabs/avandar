@@ -284,7 +284,7 @@ function useBridgeReaders(options: {
     [],
   );
   const isDirty = useCallback(() => {
-    return latestStateRef.current.isDirty;
+    return latestStateRef.current.hasUnsavedChanges;
   }, [latestStateRef]);
   return { getRoute, getReceipt, claimAnalytics, isDirty };
 }
