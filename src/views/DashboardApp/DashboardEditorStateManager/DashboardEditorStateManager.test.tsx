@@ -1,17 +1,21 @@
 import { act, renderHook } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { DashboardEditorStateManager } from "@/views/DashboardApp/DashboardEditorStateManager/DashboardEditorStateManager";
 import type { AvaPageData } from "@/views/DashboardApp/AvaPage/AvaPage.types";
 import type { ReactNode } from "react";
 
 function createEditorData(): AvaPageData {
-  return {
+  return createPartialDoubleForTest<AvaPageData>({
     root: { props: {} },
     content: [],
-  } as unknown as AvaPageData;
+  });
 }
 
 function createBlock(id: string): AvaPageData["content"][number] {
+  /* oxlint-disable-next-line avandar/no-double-assertion --
+     the test uses a stand-in block type that is not in PBlockPropsRegistry,
+     because the queue only compares block identity */
   return {
     type: "Text",
     props: { id },
@@ -167,7 +171,7 @@ describe("DashboardEditorStateManager", () => {
       result.current.dispatch.updateEditorData({
         root: { props: {} },
         content: [block],
-      } as unknown as AvaPageData);
+      } as AvaPageData);
     });
     expect(result.current.state.pendingBlocks).toHaveLength(0);
 
@@ -196,10 +200,12 @@ describe("DashboardEditorStateManager", () => {
     expect(result.current.state.hasUnsavedChanges).toBe(false);
 
     act(() => {
-      result.current.dispatch.updateEditorData({
-        root: { props: {} },
-        content: [],
-      } as unknown as AvaPageData);
+      result.current.dispatch.updateEditorData(
+        createPartialDoubleForTest<AvaPageData>({
+          root: { props: {} },
+          content: [],
+        }),
+      );
     });
 
     expect(result.current.state.hasUnsavedChanges).toBe(false);

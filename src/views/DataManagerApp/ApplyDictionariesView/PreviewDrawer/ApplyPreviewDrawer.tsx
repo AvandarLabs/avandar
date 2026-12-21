@@ -47,11 +47,15 @@ function usePreviewPlans(props: Readonly<Props>): PreviewColumnPlan[] {
   }, [columns, picks, resolutions, unmatched, lookups.codeLists]);
 }
 
-function useFocusRegionOnOpen(
-  regionRef: RefObject<HTMLElement | null>,
-  takesFocusOnOpen: boolean,
-  onFocused: () => void,
-): void {
+function useFocusRegionOnOpen({
+  regionRef,
+  takesFocusOnOpen,
+  onFocused,
+}: {
+  regionRef: RefObject<HTMLElement | null>;
+  takesFocusOnOpen: boolean;
+  onFocused: () => void;
+}): void {
   useEffect(() => {
     if (takesFocusOnOpen) {
       regionRef.current?.focus();
@@ -75,7 +79,11 @@ export function ApplyPreviewDrawer(props: Readonly<Props>): ReactNode {
     columns: plans,
     isEnabled: true,
   });
-  useFocusRegionOnOpen(regionRef, props.takesFocusOnOpen, props.onFocused);
+  useFocusRegionOnOpen({
+    regionRef,
+    takesFocusOnOpen: props.takesFocusOnOpen,
+    onFocused: props.onFocused,
+  });
   const shown = plans.flatMap((plan, index) => {
     return !isOnlyTouched || plan.isTouched ? [{ index, plan }] : [];
   });

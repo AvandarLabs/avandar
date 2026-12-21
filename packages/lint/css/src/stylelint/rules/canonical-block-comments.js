@@ -92,7 +92,7 @@ function _getLineWidth(line) {
   }, 0);
 }
 
-function _fitReplacement(replacement, indent) {
+function _fitReplacement({ replacement, indent }) {
   return `${indent}${replacement}`.split(/\r?\n/).every((line) => {
     return _getLineWidth(line) <= 80;
   })
@@ -114,7 +114,10 @@ function _buildReplacement(comment) {
     return undefined;
   }
   if (!body.includes("\n")) {
-    return _fitReplacement(`/* ${prose[0]} */`, source.indent);
+    return _fitReplacement({
+      replacement: `/* ${prose[0]} */`,
+      indent: source.indent,
+    });
   }
   const newline = body.includes("\r\n") ? "\r\n" : "\n";
   const content = prose
@@ -122,10 +125,10 @@ function _buildReplacement(comment) {
       return `${source.indent} *${line ? ` ${line}` : ""}`;
     })
     .join(newline);
-  return _fitReplacement(
-    `/*${newline}${content}${newline}${source.indent} */`,
-    source.indent,
-  );
+  return _fitReplacement({
+    replacement: `/*${newline}${content}${newline}${source.indent} */`,
+    indent: source.indent,
+  });
 }
 
 /** Formats only standalone, unambiguous ordinary CSS prose comment nodes. */

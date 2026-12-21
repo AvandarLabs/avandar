@@ -79,10 +79,13 @@ function _getPlaceView(
   };
 }
 
-function _getHiddenClusterColumns(
-  layer: MapLayer.T | undefined,
-  placeActions: PlaceFeatureActionHandlers | undefined,
-): readonly string[] | undefined {
+function _getHiddenClusterColumns({
+  layer,
+  placeActions,
+}: Readonly<{
+  layer: MapLayer.T | undefined;
+  placeActions: PlaceFeatureActionHandlers | undefined;
+}>): readonly string[] | undefined {
   return getPlacesLayerDatasetId(
     layer,
     placeActions?.placesDatasetIds ?? NO_PLACES_DATASETS,
@@ -105,6 +108,7 @@ export function FeatureInspector(props: Readonly<Props>): ReactNode {
   const title = showTable
     ? t`Features in cluster (${cluster.pointCount})`
     : t`Feature`;
+  const hiddenColumnNames = _getHiddenClusterColumns({ layer, placeActions });
 
   return (
     <CanvasDrawer opened={props.opened} canvasRef={props.canvasRef}>
@@ -122,7 +126,7 @@ export function FeatureInspector(props: Readonly<Props>): ReactNode {
               layer={layer}
               mapRef={props.mapRef}
               onRowClick={props.onRowClick}
-              hiddenColumnNames={_getHiddenClusterColumns(layer, placeActions)}
+              hiddenColumnNames={hiddenColumnNames}
             />
           ) : (
             <FeatureInspectorSingleView

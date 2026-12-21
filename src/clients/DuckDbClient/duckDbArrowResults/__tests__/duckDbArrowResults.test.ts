@@ -229,7 +229,24 @@ describe("arrowTableToJS", () => {
   });
 
   it("describes a list column as a text list without logging an error", () => {
-    const logger = { error: vi.fn() } as unknown as ILogger;
+    const errorSpy = vi.fn();
+    const logger: ILogger = {
+      error: errorSpy,
+      warn: () => {},
+      log: () => {},
+      isEnabled: () => {
+        return true;
+      },
+      setEnabled: () => {
+        return logger;
+      },
+      appendName: () => {
+        return logger;
+      },
+      setCallerName: () => {
+        return logger;
+      },
+    };
     const symptoms = arrow.vectorFromArray(
       [["Rash"]],
       new arrow.List(new arrow.Field("item", new arrow.Utf8(), true)),
@@ -242,6 +259,6 @@ describe("arrowTableToJS", () => {
     expect(result.columns).toEqual([
       { name: "Symptoms", dataType: "varchar", isArray: true },
     ]);
-    expect(logger.error).not.toHaveBeenCalled();
+    expect(errorSpy).not.toHaveBeenCalled();
   });
 });

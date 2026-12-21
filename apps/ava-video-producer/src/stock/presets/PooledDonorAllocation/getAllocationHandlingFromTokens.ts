@@ -4,13 +4,6 @@ import { getAllocationTokensFromInputAndFrame } from "./getAllocationTokensFromI
 import type { VideoMotion } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 import type { Input } from "./PooledDonorAllocation.schema";
 
-type GetPreviousScoopOptions = {
-  input: Input;
-  index: number;
-  batch: ReturnType<typeof _getBatchBounds>;
-  motion: VideoMotion;
-};
-
 type Token = ReturnType<typeof getAllocationTokensFromInputAndFrame>[number];
 
 type BatchOptions = {
@@ -28,13 +21,6 @@ type BatchResult = {
   handX: number;
   handY: number;
   retreat: number;
-};
-
-type ActiveHandlingOptions = {
-  input: AllocationHandlingArgs["input"];
-  frame: AllocationHandlingArgs["frame"];
-  tokens: AllocationHandlingArgs["tokens"];
-  motion: AllocationHandlingArgs["motion"];
 };
 
 type ActiveHandlingResult = {
@@ -164,7 +150,12 @@ function _getPreviousScoop({
   index,
   batch,
   motion,
-}: Readonly<GetPreviousScoopOptions>) {
+}: Readonly<{
+  input: Input;
+  index: number;
+  batch: ReturnType<typeof _getBatchBounds>;
+  motion: VideoMotion;
+}>) {
   if (index === 0) {
     return { ...batch, right: 893, bottom: 355 };
   }
@@ -222,7 +213,12 @@ function _getActiveAllocationHandling({
   frame,
   tokens,
   motion,
-}: Readonly<ActiveHandlingOptions>): ActiveHandlingResult {
+}: Readonly<{
+  input: AllocationHandlingArgs["input"];
+  frame: AllocationHandlingArgs["frame"];
+  tokens: AllocationHandlingArgs["tokens"];
+  motion: AllocationHandlingArgs["motion"];
+}>): ActiveHandlingResult {
   const index = Math.max(
     0,
     Math.min(input.requests.length - 1, Math.floor((frame - 62) / 20)),

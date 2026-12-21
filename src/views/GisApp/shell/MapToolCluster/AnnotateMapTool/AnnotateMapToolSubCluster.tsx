@@ -28,11 +28,17 @@ type SubTool = {
   icon: ReactNode;
 };
 
-function _isKindPressed(mapToolMode: MapToolMode, kind: AnnotateKind): boolean {
+function _isKindPressed({
+  mapToolMode,
+  kind,
+}: Readonly<{ mapToolMode: MapToolMode; kind: AnnotateKind }>): boolean {
   return mapToolMode.type === "annotate" && mapToolMode.kind === kind;
 }
 
-function _subToolFromKind(kind: AnnotateKind, i18n: I18n): SubTool {
+function _subToolFromKind({
+  kind,
+  i18n,
+}: Readonly<{ kind: AnnotateKind; i18n: I18n }>): SubTool {
   return matchLiteral(kind, {
     text: {
       kind: "text" as const,
@@ -59,7 +65,7 @@ function _subToolFromKind(kind: AnnotateKind, i18n: I18n): SubTool {
 
 function _annotateSubTools(i18n: I18n): readonly SubTool[] {
   return AvaMapConfigValues.annotationKinds.map((kind) => {
-    return _subToolFromKind(kind, i18n);
+    return _subToolFromKind({ kind, i18n });
   });
 }
 
@@ -83,7 +89,7 @@ export function AnnotateMapToolSubCluster({
               type="button"
               className={css.mapToolClusterTool}
               aria-label={tool.label}
-              aria-pressed={_isKindPressed(mapToolMode, tool.kind)}
+              aria-pressed={_isKindPressed({ mapToolMode, kind: tool.kind })}
               onClick={() => {
                 onMapToolModeChange({ type: "annotate", kind: tool.kind });
               }}

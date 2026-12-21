@@ -44,14 +44,18 @@ type PairedTableAccumulator = {
   flags: PdfCellFlag[];
 };
 
-function _appendPairedRows(
-  pairs: ReturnType<typeof pairByProximity>["pairs"],
+function _appendPairedRows({
+  pairs,
+  byItem,
+  acc,
+}: {
+  pairs: ReturnType<typeof pairByProximity>["pairs"];
   byItem: ReadonlyMap<
     TextItem,
     ReturnType<typeof assembleQuantities>["quantities"][number]
-  >,
-  acc: PairedTableAccumulator,
-): void {
+  >;
+  acc: PairedTableAccumulator;
+}): void {
   pairs.forEach((pair, index) => {
     const quantity = byItem.get(pair.valueItem);
     acc.cells.push([pair.label, quantity?.value ?? ""]);
@@ -103,7 +107,7 @@ function _buildGraphicTable(params: {
     rowProvenance: [],
     rowUnits: [],
   };
-  _appendPairedRows(pairs, byItem, acc);
+  _appendPairedRows({ pairs, byItem, acc });
   _appendUnmatched({
     unmatchedLabels,
     unmatchedValues,
@@ -121,7 +125,7 @@ function _buildGraphicTable(params: {
   };
 }
 
-function _appendUnmatched(params: {
+type AppendUnmatchedOptions = {
   unmatchedLabels: readonly string[];
   unmatchedValues: readonly string[];
   region: RegionGeometry;
@@ -129,7 +133,9 @@ function _appendUnmatched(params: {
   rowProvenance: Array<{ page: number; bbox: BBox }>;
   rowUnits: Array<PdfValueUnit | undefined>;
   flags: PdfCellFlag[];
-}): void {
+};
+
+function _appendUnmatched(params: AppendUnmatchedOptions): void {
   const {
     unmatchedLabels,
     unmatchedValues,

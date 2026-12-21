@@ -85,21 +85,21 @@ export const SessionSecret = {
   // is hex-encoded HMAC-SHA256 over the encoded header. The two are joined
   // by a `.`.
   /** Signs a five-minute acknowledgement for a user, workspace and payload. */
-  issueAckToken: async (args: {
+  issueAckToken: async (options: {
     workspaceId: Workspace.Id;
     userId: string;
     payloadHash: string;
   }): Promise<string> => {
-    const { key } = await _getSessionSecret(args.workspaceId);
+    const { key } = await _getSessionSecret(options.workspaceId);
 
     const now = Date.now();
     const header = {
       nonce: crypto.randomUUID(),
-      workspaceId: args.workspaceId,
-      userId: args.userId,
+      workspaceId: options.workspaceId,
+      userId: options.userId,
       issuedAt: now,
       expiresAt: now + 5 * 60 * 1000,
-      payloadHash: args.payloadHash,
+      payloadHash: options.payloadHash,
     };
     const headerJson = JSON.stringify(header);
     const headerB64 = base64UrlEncode(TEXT_ENCODER.encode(headerJson));

@@ -1,6 +1,7 @@
 import { buildDiagnosticMessage } from "@avandar/lint/diagnostics";
 import { getRuleMetadataFromIdentity } from "@avandar/lint/metadata";
 import { isInAmbientContext } from "./ambientContext.js";
+import { getInlineObjectTypeFixes } from "./inlineObjectTypeFix.js";
 import {
   countObjectTypeProperties,
   MINIMUM_NAMED_PROPERTIES,
@@ -60,12 +61,15 @@ function _isInDeclaredClass(node) {
 }
 
 /**
- * Reports an object type literal with four or more property or method
+ * Reports an object type literal with five or more property or method
  * signatures that is written inline in code: in a parameter, a return type,
  * a variable, an assertion, a type argument or a type parameter constraint
  * of a function, for example. Index signatures do not count. A literal in a
  * type alias or interface is already named, and one nested in a reported
  * literal is left to that report. Ambient code is not reported.
+ *
+ * Reports wait for the end of the file, because whether a literal's alias
+ * name is free depends on every other literal the file reports.
  */
 export const nameLargeInlineObjectType = {
   meta: {
@@ -75,11 +79,22 @@ export const nameLargeInlineObjectType = {
         "https://github.com/AvandarLabs/avandar/blob/develop/packages/lint/docs/rules/name-large-inline-object-type.md",
     }),
     type: "suggestion",
-    schema: [],
+    fixable: "code",
+    schema: [
+      {
+        type: "object",
+        properties: {
+          // Mirrors TypeScript's `moduleDetection`. With "force", every
+          // file is a module, so a top-level alias stays private to it.
+          moduleDetection: { enum: ["legacy", "auto", "force"] },
+        },
+        additionalProperties: false,
+      },
+    ],
     messages: {
       largeInlineObjectType: buildDiagnosticMessage({
         ruleId: RULE_ID,
-        requirement: "Name object types that have four or more properties",
+        requirement: "Name object types that have five or more properties",
         fact: "This inline object type has {{propertyCount}} properties",
         objective:
           "Extract it into a named type alias, such as `Props` for a component's props or `<Function>Options` for an options object",
@@ -90,7 +105,11 @@ export const nameLargeInlineObjectType = {
   },
   /** Registers a visitor for large object types written in code. */
   createOnce: (context) => {
+    let reported = [];
     return {
+      Program: () => {
+        reported = [];
+      },
       TSTypeLiteral: (node) => {
         const propertyCount = countObjectTypeProperties(node);
         if (
@@ -99,12 +118,24 @@ export const nameLargeInlineObjectType = {
           !isInAmbientContext(context, node) &&
           !_isInDeclaredClass(node)
         ) {
+          reported.push({ node, propertyCount });
+        }
+      },
+      "Program:exit": () => {
+        const fixes = getInlineObjectTypeFixes({
+          context,
+          nodes: reported.map(({ node }) => {
+            return node;
+          }),
+        });
+        reported.forEach(({ node, propertyCount }) => {
           context.report({
             node,
             messageId: "largeInlineObjectType",
             data: { propertyCount: String(propertyCount) },
+            fix: fixes.get(node),
           });
-        }
+        });
       },
     };
   },

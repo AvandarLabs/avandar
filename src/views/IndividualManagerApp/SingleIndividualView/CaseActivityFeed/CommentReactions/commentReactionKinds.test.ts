@@ -5,10 +5,13 @@ import {
 } from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CommentReactions/commentReactionKinds";
 import type { CommentReaction } from "$/models/comments/CommentReaction/CommentReaction";
 
-function _reaction(
-  userId: string,
-  kind: CommentReaction.Kind,
-): CommentReaction.T {
+function _reaction({
+  userId,
+  kind,
+}: {
+  userId: string;
+  kind: CommentReaction.Kind;
+}): CommentReaction.T {
   return {
     commentId: "c" as CommentReaction.T["commentId"],
     createdAt: "2026-11-06T10:00:00+00:00",
@@ -38,9 +41,9 @@ describe("summarizeReactions", () => {
   it("counts reactions, orders kinds by count, and groups names", () => {
     const summary = summarizeReactions(
       [
-        _reaction("1", "support"),
-        _reaction("2", "support"),
-        _reaction("3", "like"),
+        _reaction({ userId: "1", kind: "support" }),
+        _reaction({ userId: "2", kind: "support" }),
+        _reaction({ userId: "3", kind: "like" }),
       ],
       (userId) => {
         return { "1": "Dana", "2": "Luis", "3": "Grace" }[userId];

@@ -15,7 +15,13 @@ afterEach(async () => {
   await rm(testDir, { force: true, recursive: true });
 });
 
-async function _coverageOf(csv: string, columnNames: readonly string[]) {
+async function _coverageOf({
+  csv,
+  columnNames,
+}: {
+  csv: string;
+  columnNames: readonly string[];
+}) {
   const csvPath = join(testDir, "WDIfootnote.csv");
   await writeFile(csvPath, csv);
   const db = createNodeDuckDb();
@@ -29,22 +35,28 @@ async function _coverageOf(csv: string, columnNames: readonly string[]) {
 describe("getWdiYearCoverageFromCsv", () => {
   it("reads the first and last year from YRxxxx codes", async () => {
     await expect(
-      _coverageOf("Country,Year\nAruba,YR1960\nAruba,YR2020\n", [
-        "Country",
-        "Year",
-      ]),
+      _coverageOf({
+        csv: "Country,Year\nAruba,YR1960\nAruba,YR2020\n",
+        columnNames: ["Country", "Year"],
+      }),
     ).resolves.toEqual({ minYear: 1960, maxYear: 2020 });
   });
 
   it("is undefined for a CSV with no Year column", async () => {
     await expect(
-      _coverageOf("Country,Topic\nAruba,Health\n", ["Country", "Topic"]),
+      _coverageOf({
+        csv: "Country,Topic\nAruba,Health\n",
+        columnNames: ["Country", "Topic"],
+      }),
     ).resolves.toBeUndefined();
   });
 
   it("is undefined when the Year column holds no parseable year", async () => {
     await expect(
-      _coverageOf("Country,Year\nAruba,n/a\nAruba,\n", ["Country", "Year"]),
+      _coverageOf({
+        csv: "Country,Year\nAruba,n/a\nAruba,\n",
+        columnNames: ["Country", "Year"],
+      }),
     ).resolves.toBeUndefined();
   });
 });

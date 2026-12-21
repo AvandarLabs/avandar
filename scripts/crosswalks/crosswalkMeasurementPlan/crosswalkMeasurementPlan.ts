@@ -208,10 +208,13 @@ const COMBINED_COLUMNS = MEASUREMENT_LAYOUTS[0]!.columns.map((column) => {
   return { name: column.name, dataType: column.dataType };
 });
 
-function _columnFill(
-  sourceColumn: string,
-  convert?: CrosswalkMapping.Convert,
-): CrosswalkMapping.Fill {
+function _columnFill({
+  sourceColumn,
+  convert,
+}: {
+  sourceColumn: string;
+  convert?: CrosswalkMapping.Convert;
+}): CrosswalkMapping.Fill {
   return {
     kind: "column",
     sourceColumn,
@@ -227,20 +230,29 @@ const FILLS_BY_LAYOUT: Record<
   readonly CrosswalkMapping.Fill[]
 > = {
   kings: COMBINED_COLUMNS.map((column) => {
-    return _columnFill(column.name);
+    return _columnFill({ sourceColumn: column.name });
   }),
   queens: [
-    _columnFill("CaseNo"),
-    _columnFill("GENDER"),
-    _columnFill("onset_dt", { kind: "parse_date", format: "%m/%d/%Y" }),
-    _columnFill("zip", { kind: "pad_text", length: 5 }),
+    _columnFill({ sourceColumn: "CaseNo" }),
+    _columnFill({ sourceColumn: "GENDER" }),
+    _columnFill({
+      sourceColumn: "onset_dt",
+      convert: { kind: "parse_date", format: "%m/%d/%Y" },
+    }),
+    _columnFill({
+      sourceColumn: "zip",
+      convert: { kind: "pad_text", length: 5 },
+    }),
     { kind: "constant", value: "Queens" },
   ],
   bronx: [
-    _columnFill("id"),
-    _columnFill("sex_cd"),
-    _columnFill("rash_onset", { kind: "parse_date", format: "%Y-%m-%d" }),
-    _columnFill("postal_code"),
+    _columnFill({ sourceColumn: "id" }),
+    _columnFill({ sourceColumn: "sex_cd" }),
+    _columnFill({
+      sourceColumn: "rash_onset",
+      convert: { kind: "parse_date", format: "%Y-%m-%d" },
+    }),
+    _columnFill({ sourceColumn: "postal_code" }),
     { kind: "empty" },
   ],
 };

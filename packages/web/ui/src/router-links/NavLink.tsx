@@ -38,10 +38,13 @@ const MantineNavLinkComponent = forwardRef<
 
 const MantineRouterNavLink = createLink(MantineNavLinkComponent);
 
-function _getInactiveHoverColorHex(
-  inactiveHoverColor: MantineColor | undefined,
-  theme: MantineTheme,
-): string | undefined {
+function _getInactiveHoverColorHex({
+  inactiveHoverColor,
+  theme,
+}: {
+  inactiveHoverColor: MantineColor | undefined;
+  theme: MantineTheme;
+}): string | undefined {
   if (!inactiveHoverColor) {
     return undefined;
   }
@@ -95,7 +98,7 @@ export const NavLink: LinkComponent<typeof MantineRouterNavLink> = (props) => {
   // inactive link, so we have to do it ourselves using `useHover`,
   // `data-status` and overriding the `style` object.
   const inactiveHoverColorHex = useMemo(() => {
-    return _getInactiveHoverColorHex(inactiveHoverColor, theme);
+    return _getInactiveHoverColorHex({ inactiveHoverColor, theme });
   }, [inactiveHoverColor, theme]);
 
   return (

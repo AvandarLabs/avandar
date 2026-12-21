@@ -27,7 +27,7 @@ function _getSuperclassRoot(superClass) {
  * slash. Any other entry matches itself or its subpaths, so `@ui` matches
  * `@ui` and `@ui/x` but not `@uiw/react-codemirror`.
  */
-function _matchesFirstPartySource(source, entry) {
+function _matchesFirstPartySource({ source, entry }) {
   const prefix = entry.endsWith("/") ? entry : `${entry}/`;
   return source === entry.replace(/\/$/, "") || source.startsWith(prefix);
 }
@@ -37,13 +37,13 @@ function _matchesFirstPartySource(source, entry) {
  * specifier that is neither a relative or absolute path nor a configured
  * first-party source.
  */
-function _isThirdPartySource(source, firstPartySources) {
+function _isThirdPartySource({ source, firstPartySources }) {
   return (
     typeof source === "string" &&
     !source.startsWith(".") &&
     !source.startsWith("/") &&
     !firstPartySources.some((entry) => {
-      return _matchesFirstPartySource(source, entry);
+      return _matchesFirstPartySource({ source, entry });
     })
   );
 }
@@ -53,7 +53,7 @@ function _isThirdPartySource(source, firstPartySources) {
  * from a third-party package, resolved through the scope manager so a local
  * binding that shadows the import does not count.
  */
-function _extendsThirdPartyImport(context, node) {
+function _extendsThirdPartyImport({ context, node }) {
   const root = _getSuperclassRoot(node.superClass);
   const variable = root
     ? findVariableFromIdentifier(context.sourceCode, root)
@@ -64,7 +64,10 @@ function _extendsThirdPartyImport(context, node) {
   return (
     definition?.type === "ImportBinding" &&
     definition.parent?.type === "ImportDeclaration" &&
-    _isThirdPartySource(definition.parent.source.value, firstPartySources)
+    _isThirdPartySource({
+      source: definition.parent.source.value,
+      firstPartySources,
+    })
   );
 }
 
@@ -73,7 +76,7 @@ function _extendsThirdPartyImport(context, node) {
  * declaration file, or nested in a `declare module` or `declare global`
  * block.
  */
-function _isAmbientClass(context, node) {
+function _isAmbientClass({ context, node }) {
   return node.declare || isInAmbientContext(context, node);
 }
 
@@ -120,9 +123,9 @@ export const classDeclarations = {
   createOnce: (context) => {
     const check = (node) => {
       if (
-        !_isAmbientClass(context, node) &&
+        !_isAmbientClass({ context, node }) &&
         !isErrorSubclass(node) &&
-        !_extendsThirdPartyImport(context, node)
+        !_extendsThirdPartyImport({ context, node })
       ) {
         context.report({ node, messageId: "classDeclaration" });
       }

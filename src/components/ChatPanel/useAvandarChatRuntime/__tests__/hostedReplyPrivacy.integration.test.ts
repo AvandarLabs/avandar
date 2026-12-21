@@ -4,11 +4,9 @@
  * values, the stored thread keeps what the model wrote, and every later
  * request to a hosted model (the next turn, the recap after a reload, the
  * chat title) carries placeholders and never the real value. A new
- * conversation starts a new vault whose numbers mean other values, so it
- * also guards that an earlier chat's placeholder is never read as a value of
- * the new one. Runs the real adapter, `runDataAgentTurn`, the turn's vault,
- * and the title request, with the model, the network, and the page read
- * stood in.
+ * conversation starts a new vault, so an earlier chat's placeholder must never
+ * resolve in the new one. Runs the real adapter, `runDataAgentTurn`, the vault,
+ * and title request with the model, network, and page read stubbed.
  */
 import { Model } from "@avandar/models";
 import {
@@ -20,12 +18,14 @@ import {
   it,
   vi,
 } from "vitest";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { createChatModelAdapter } from "@/components/ChatPanel/useAvandarChatRuntime/createChatModelAdapter/createChatModelAdapter";
 import { requestStoredSessionTitle } from "@/components/ChatPanel/useAvandarChatRuntime/requestStoredSessionTitle";
 import type {
   AgentPageContext,
   AgentPageTile,
 } from "$/agent/pageContext/AgentPageContext";
+import type { Workspace } from "$/models/Workspace/Workspace";
 import type { ChatSessionActions } from "@/components/ChatPanel/ChatSessionProvider/useChatSessions";
 import type { CreateChatModelAdapterOptions } from "@/components/ChatPanel/useAvandarChatRuntime/createChatModelAdapter/createChatModelAdapter";
 import type {
@@ -145,37 +145,45 @@ let workspaceCount = 0;
 /** A fresh adapter on its own workspace, so no conversation carries over. */
 function _createFixture(): Fixture {
   workspaceCount += 1;
-  const workspaceId = `workspace-hosted-reply-${workspaceCount}`;
+  const workspaceId =
+    `workspace-hosted-reply-${workspaceCount}` as Workspace.Id;
   const ref = <T>(current: T) => {
     return { current };
   };
   const chatGenerationRef = ref(0);
   const titleMaskRef = ref<((text: string) => string) | undefined>(undefined);
-  const adapter = createChatModelAdapter({
-    chatGenerationRef,
-    lastTurnRef: ref(undefined),
-    pageContextRef: ref(Model.make("ChatPageContext", { app: "dashboards" })),
-    userRef: ref(undefined),
-    workspaceIdRef: ref(workspaceId),
-    workspaceRef: ref({ id: workspaceId, slug: "acme" }),
-    pathnameRef: ref(`/acme/dashboards/edit/${DASHBOARD_ID}`),
-    dashboardEditorStateRef: ref({}),
-    parseSqlRef: ref(vi.fn()),
-    copyRef: ref({ agentUnavailable: "Could not answer." }),
-    dataExplorerDispatch: {},
-    dashboardEditorDispatch: {},
-    chatPanelDispatch: { setPendingClarification: vi.fn() },
-    contextTrayRef: ref([]),
-    sessionKindRef: ref("data"),
-    activeSessionIdRef: ref(undefined),
-    titleMaskRef,
-  } as unknown as CreateChatModelAdapterOptions);
+  const adapter = createChatModelAdapter(
+    createPartialDoubleForTest<CreateChatModelAdapterOptions>({
+      chatGenerationRef,
+      lastTurnRef: ref(undefined),
+      pageContextRef: ref(Model.make("ChatPageContext", { app: "dashboards" })),
+      userRef: ref(undefined),
+      workspaceIdRef: ref(workspaceId),
+      workspaceRef: ref({
+        id: workspaceId,
+        slug: "acme",
+      } satisfies Partial<Workspace.T>),
+      pathnameRef: ref(`/acme/dashboards/edit/${DASHBOARD_ID}`),
+      dashboardEditorStateRef: ref({}),
+      parseSqlRef: ref(vi.fn()),
+      copyRef: ref({ agentUnavailable: "Could not answer." }),
+      dataExplorerDispatch: {},
+      dashboardEditorDispatch: {},
+      chatPanelDispatch: { setPendingClarification: vi.fn() },
+      contextTrayRef: ref([]),
+      sessionKindRef: ref("data"),
+      activeSessionIdRef: ref(undefined),
+      titleMaskRef,
+    }),
+  );
   return { adapter, chatGenerationRef, titleMaskRef };
 }
 
 function _userMessage(text: string): ThreadMessageLike {
   return { role: "user", content: [{ type: "text", text }], metadata: {} };
 }
+
+const LAST_WEEK_QUESTION = _userMessage("And last week?");
 
 /**
  * The thread as the chat stores it after a reply: the result's content and
@@ -191,15 +199,13 @@ function _storedReply(result: ChatModelRunResult): ThreadMessageLike {
   );
 }
 
-async function _run(
-  adapter: ChatModelAdapter,
-  messages: readonly ThreadMessageLike[],
-): Promise<ChatModelRunResult> {
-  return (await adapter.run({
-    messages,
-  } as unknown as Parameters<
-    ChatModelAdapter["run"]
-  >[0])) as ChatModelRunResult;
+async function _run(options: {
+  fixture: Fixture;
+  messages: readonly ThreadMessageLike[];
+}): Promise<ChatModelRunResult> {
+  return (await options.fixture.adapter.run({
+    messages: options.messages,
+  } as Parameters<ChatModelAdapter["run"]>[0])) as ChatModelRunResult;
 }
 
 /** The text the agent was asked on its `index`th ask. */
@@ -215,7 +221,7 @@ async function _firstTurn(fixture: Fixture): Promise<{
   createAgentPageContextMock.mockResolvedValueOnce(PAGE_WITH_DOE);
   askMock.mockResolvedValueOnce({ text: MODEL_REPLY });
   const question = _userMessage("Who visited?");
-  const result = await _run(fixture.adapter, [question]);
+  const result = await _run({ fixture, messages: [question] });
   return { result, thread: [question, _storedReply(result)] };
 }
 
@@ -274,7 +280,7 @@ describe("hosted reply privacy", () => {
     createAgentPageContextMock.mockResolvedValueOnce(PAGE_WITH_DOE);
     askMock.mockResolvedValueOnce({ text: "Ok." });
 
-    await _run(fixture.adapter, [...thread, _userMessage("And last week?")]);
+    await _run({ fixture, messages: [...thread, LAST_WEEK_QUESTION] });
 
     expect(_askedText(1)).toContain("And last week?");
     expect(_askedText(1)).not.toContain("Doe");
@@ -289,7 +295,7 @@ describe("hosted reply privacy", () => {
     createAgentPageContextMock.mockResolvedValueOnce(PAGE_WITHOUT_VALUES);
     askMock.mockResolvedValueOnce({ text: "Ok." });
 
-    await _run(fixture.adapter, [...thread, _userMessage("And last week?")]);
+    await _run({ fixture, messages: [...thread, LAST_WEEK_QUESTION] });
 
     expect(_askedText(1)).toContain("Earlier in this conversation:");
     expect(_askedText(1)).toContain("Assistant: [earlier value] had 2 visits.");
@@ -327,7 +333,7 @@ describe("hosted reply privacy", () => {
     askMock.mockResolvedValueOnce({ text: "<value 1> had 0 visits." });
     const question = _userMessage("Who visited?");
 
-    const result = await _run(fixture.adapter, [question]);
+    const result = await _run({ fixture, messages: [question] });
 
     expect(result.content?.[0]).toEqual({
       type: "text",
@@ -347,10 +353,10 @@ describe("hosted reply privacy", () => {
       return { text: /^Assistant: (.*)$/m.exec(text)![1] };
     });
 
-    const result = await _run(fixture.adapter, [
-      ...thread,
-      _userMessage("What did you say before?"),
-    ]);
+    const result = await _run({
+      fixture,
+      messages: [...thread, _userMessage("What did you say before?")],
+    });
 
     expect(result.content?.[0]).toEqual({
       type: "text",
@@ -367,7 +373,7 @@ describe("hosted reply privacy", () => {
     createAgentPageContextMock.mockResolvedValueOnce(PAGE_WITH_SMITH);
     askMock.mockResolvedValueOnce({ text: "Ok." });
 
-    await _run(fixture.adapter, [...thread, _userMessage("And last week?")]);
+    await _run({ fixture, messages: [...thread, LAST_WEEK_QUESTION] });
 
     const asked = _askedText(1);
     const recap = asked.slice(asked.indexOf("Earlier in this conversation:"));
@@ -383,7 +389,7 @@ describe("hosted reply privacy", () => {
     askMock.mockResolvedValueOnce({ text: "<value 9> had 2 visits." });
     const question = _userMessage("Who visited?");
 
-    const result = await _run(fixture.adapter, [question]);
+    const result = await _run({ fixture, messages: [question] });
 
     expect(result.content?.[0]).toEqual({
       type: "text",

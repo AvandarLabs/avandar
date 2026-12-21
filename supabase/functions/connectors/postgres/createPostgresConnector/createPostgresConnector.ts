@@ -25,14 +25,6 @@ import type {
 
 const MAX_PREVIEW_ROWS = 50;
 
-type CreatePostgresConnectorOptions = {
-  /** Injectable for tests - defaults to opening a real connection. */
-  connectToPostgres?: (config: PostgresConnectionConfig) => PostgresSql;
-
-  /** Injectable for tests - defaults to a real DNS lookup and SSRF check. */
-  getSafeAddressFromHost?: (host: string) => Promise<string>;
-};
-
 /** A saved connection, and how to open it. */
 type SavedConnectionTarget = OpenSavedConnectionOptions & {
   context: ConnectorContext;
@@ -192,7 +184,13 @@ async function _getRelationRows(
  * `rpc_connections__{create,update,get_decrypted}_secret`.
  */
 export function createPostgresConnector(
-  options: CreatePostgresConnectorOptions = {},
+  options: {
+    /** Injectable for tests - defaults to opening a real connection. */
+    connectToPostgres?: (config: PostgresConnectionConfig) => PostgresSql;
+
+    /** Injectable for tests - defaults to a real DNS lookup and SSRF check. */
+    getSafeAddressFromHost?: (host: string) => Promise<string>;
+  } = {},
 ): Connector {
   const dependencies = {
     connect: options.connectToPostgres ?? defaultConnectToPostgres,

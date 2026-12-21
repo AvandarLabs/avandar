@@ -78,6 +78,9 @@ it("rebinds a plugin chart's provisional column settings", () => {
 it.each([undefined, null])(
   "leaves a stored plugin config whose column settings are %s as it is",
   (columnSettings) => {
+    /* oxlint-disable-next-line avandar/no-double-assertion --
+       The test stores a legacy row whose columnSettings is null, which the
+       Plugin type does not allow, so TypeScript cannot prove the row fits. */
     const config = {
       vizType: "plugin",
       pluginId: "avandar.epidemiology",

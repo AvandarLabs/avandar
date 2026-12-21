@@ -78,11 +78,15 @@ function _getFeatureId(options: {
   return String(reservedId ?? options.feature.id ?? options.index);
 }
 
-function _buildCategoryLegendEntries(
-  color: Extract<MapLayer.Color, { type: "categorical" }>,
-  counts: readonly number[],
-  noDataCount: number,
-): MapLayer.LegendEntry[] {
+function _buildCategoryLegendEntries({
+  color,
+  counts,
+  noDataCount,
+}: {
+  color: Extract<MapLayer.Color, { type: "categorical" }>;
+  counts: readonly number[];
+  noDataCount: number;
+}): MapLayer.LegendEntry[] {
   const entries: MapLayer.LegendEntry[] = color.categories.map(
     (category, index) => {
       return { type: "value", ...category, count: counts[index] ?? 0 };
@@ -132,7 +136,7 @@ function _classifyCategories(options: {
   return {
     breaks: [],
     classIndexByFeatureId: classIndexes,
-    entries: _buildCategoryLegendEntries(color, counts, noDataCount),
+    entries: _buildCategoryLegendEntries({ color, counts, noDataCount }),
     valueDomain: undefined,
   };
 }

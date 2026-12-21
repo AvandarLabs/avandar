@@ -57,7 +57,7 @@ beforeAll(() => {
     const noRect = (): null => {
       return null;
     };
-    return Object.assign([], { item: noRect }) as unknown as DOMRectList;
+    return Object.assign([], { item: noRect }) as DOMRectList;
   };
   const emptyRect = (): DOMRect => {
     return new DOMRect(0, 0, 0, 0);

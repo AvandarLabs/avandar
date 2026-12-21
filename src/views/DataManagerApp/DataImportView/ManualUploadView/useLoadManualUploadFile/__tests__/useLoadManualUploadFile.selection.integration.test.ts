@@ -145,7 +145,7 @@ describe("useLoadManualUploadFile", () => {
       arrayBuffer: async () => {
         return new ArrayBuffer(8);
       },
-    } as unknown as File;
+    } as File;
 
     await act(async () => {
       await result.current.loadFile.async({

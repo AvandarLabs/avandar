@@ -2,7 +2,7 @@ import { useForm } from "@avandar/ui/hooks";
 import { isDefined, prop, propEq, setValue } from "@avandar/utils";
 import { useLingui } from "@lingui/react/macro";
 import { isNotEmpty } from "@mantine/form";
-import { useEffect, useRef } from "react";
+import { useDebouncedCallback } from "@mantine/hooks";
 import { ConceptStatus } from "$/models/ontology/ConceptStatus/ConceptStatus";
 import {
   getDefaultConceptFormValues,
@@ -88,31 +88,8 @@ function _transformConceptFormValues(
   };
 }
 
-function useDebouncedNameWatch(
-  conceptForm: ConceptFormType,
-  onDebouncedNameChange: (name: string) => void,
-): void {
-  const nameUpdateTimeoutRef = useRef<ReturnType<typeof setTimeout>>(undefined);
-  useEffect(() => {
-    return () => {
-      if (nameUpdateTimeoutRef.current) {
-        clearTimeout(nameUpdateTimeoutRef.current);
-      }
-    };
-  }, []);
-
-  conceptForm.useFieldWatch("name", ({ value }) => {
-    if (nameUpdateTimeoutRef.current) {
-      clearTimeout(nameUpdateTimeoutRef.current);
-    }
-    nameUpdateTimeoutRef.current = setTimeout(() => {
-      onDebouncedNameChange(value);
-    }, 150);
-  });
-}
-
 /**
- * Creates the uncontrolled case-type creator form with validation, submit
+ * Creates the case-type creator form with validation, submit
  * transformation, and debounced name syncing into `ConceptCreatorStore`.
  */
 export function useConceptCreatorForm(
@@ -120,7 +97,6 @@ export function useConceptCreatorForm(
 ): ConceptFormType {
   const { t } = useLingui();
   const conceptForm: ConceptFormType = useForm({
-    mode: "uncontrolled",
     initialValues: getDefaultConceptFormValues(),
     validate: {
       labelAttributeId: isNotEmpty(t`Title field is required`),
@@ -154,7 +130,10 @@ export function useConceptCreatorForm(
     transformValues: _transformConceptFormValues,
   });
 
-  useDebouncedNameWatch(conceptForm, onDebouncedNameChange);
+  const onNameChange = useDebouncedCallback(onDebouncedNameChange, 150);
+  conceptForm.useFieldWatch("name", ({ value }) => {
+    onNameChange(value);
+  });
 
   return conceptForm;
 }

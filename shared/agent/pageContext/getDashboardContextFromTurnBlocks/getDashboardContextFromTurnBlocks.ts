@@ -42,7 +42,13 @@ const ATTACHED_DASHBOARD_LINE = /^\d+\. (?:Dashboard|Chart) /m;
 /** A mentioned block's line for a dashboard or one of its charts. */
 const MENTIONED_DASHBOARD_LINE = /^@"(?:[^"\\]|\\.)*": (?:Dashboard|Chart) /m;
 
-function _readBlock(blocks: string, tag: string): string | undefined {
+function _readBlock({
+  blocks,
+  tag,
+}: {
+  blocks: string;
+  tag: string;
+}): string | undefined {
   return new RegExp(`<${tag}>[\\s\\S]*?</${tag}>`).exec(blocks)?.[0];
 }
 
@@ -50,8 +56,14 @@ function _readBlock(blocks: string, tag: string): string | undefined {
  * The page flag for a turn: false without a page block, carried over from
  * `previous` when the block says "unchanged", else read from the block.
  */
-function _readPageFlag(blocks: string, previous: boolean): boolean {
-  const page = _readBlock(blocks, "current_page");
+function _readPageFlag({
+  blocks,
+  previous,
+}: {
+  blocks: string;
+  previous: boolean;
+}): boolean {
+  const page = _readBlock({ blocks, tag: "current_page" });
   if (page === undefined) {
     return false;
   }
@@ -65,8 +77,14 @@ function _readPageFlag(blocks: string, previous: boolean): boolean {
  * cleared, carried over from `previous` when it says "unchanged", else read
  * from the block.
  */
-function _readAttachedFlag(blocks: string, previous: boolean): boolean {
-  const attached = _readBlock(blocks, "attached");
+function _readAttachedFlag({
+  blocks,
+  previous,
+}: {
+  blocks: string;
+  previous: boolean;
+}): boolean {
+  const attached = _readBlock({ blocks, tag: "attached" });
   if (attached === undefined || attached === ATTACHED_CLEARED_BLOCK) {
     return false;
   }
@@ -92,13 +110,16 @@ export function getDashboardContextFromTurnBlocks(
     "isPageDashboard" | "isAttachedDashboard"
   >,
 ): TurnDashboardContext {
-  const mentioned = _readBlock(blocks, "mentioned") ?? "";
+  const mentioned = _readBlock({ blocks, tag: "mentioned" }) ?? "";
   return {
-    isPageDashboard: _readPageFlag(blocks, previous.isPageDashboard),
-    isAttachedDashboard: _readAttachedFlag(
+    isPageDashboard: _readPageFlag({
       blocks,
-      previous.isAttachedDashboard,
-    ),
+      previous: previous.isPageDashboard,
+    }),
+    isAttachedDashboard: _readAttachedFlag({
+      blocks,
+      previous: previous.isAttachedDashboard,
+    }),
     hasDashboardInTurn:
       blocks.includes("<dashboard_card>") ||
       MENTIONED_DASHBOARD_LINE.test(mentioned),

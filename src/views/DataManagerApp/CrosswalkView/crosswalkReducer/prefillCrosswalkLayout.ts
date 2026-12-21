@@ -35,10 +35,13 @@ type CarriedFill = {
 };
 
 /** Mappings for prefills, keeping the id of a mapping each replaces. */
-function _toMappings(
-  prefills: readonly CrosswalkMatch.Prefill[],
-  existing: LayoutMappings,
-): Record<string, CrosswalkDraft.Mapping> {
+function _toMappings({
+  prefills,
+  existing,
+}: Readonly<{
+  prefills: readonly CrosswalkMatch.Prefill[];
+  existing: LayoutMappings;
+}>): Record<string, CrosswalkDraft.Mapping> {
   return Object.fromEntries(
     prefills.map((prefill) => {
       const mapping: CrosswalkDraft.Mapping = {
@@ -54,10 +57,13 @@ function _toMappings(
 }
 
 /** The combined dataset's columns as name-and-type profiles to match. */
-function _toNameAndTypeTargets(
-  draft: CrosswalkDraft.T,
-  context: CrosswalkContext,
-): CrosswalkMatch.Target[] {
+function _toNameAndTypeTargets({
+  draft,
+  context,
+}: Readonly<{
+  draft: CrosswalkDraft.T;
+  context: CrosswalkContext;
+}>): CrosswalkMatch.Target[] {
   const referenceDatasetId =
     CrosswalkDraft.getReferenceLayout(draft)?.datasetIds[0];
   const referenceDataset = referenceDatasetId
@@ -78,10 +84,13 @@ function _toNameAndTypeTargets(
 }
 
 /** A layout's first dataset's columns as name-and-type profiles. */
-function _toNameAndTypeSources(
-  layout: CrosswalkDraft.Layout,
-  context: CrosswalkContext,
-): ColumnProfile.T[] | undefined {
+function _toNameAndTypeSources({
+  layout,
+  context,
+}: Readonly<{
+  layout: CrosswalkDraft.Layout;
+  context: CrosswalkContext;
+}>): ColumnProfile.T[] | undefined {
   const firstId = layout.datasetIds[0];
   const dataset = firstId ? context.datasetsById.get(firstId) : undefined;
   return dataset
@@ -98,10 +107,13 @@ function _toNameAndTypeSources(
  * one. The reference layout is never the source: its fills are identity
  * fills, which name-and-type matching finds anyway, and better.
  */
-function _carryOverFromSimilarLayout(
-  draft: CrosswalkDraft.T,
-  layout: CrosswalkDraft.Layout,
-): CarriedFill[] {
+function _carryOverFromSimilarLayout({
+  draft,
+  layout,
+}: Readonly<{
+  draft: CrosswalkDraft.T;
+  layout: CrosswalkDraft.Layout;
+}>): CarriedFill[] {
   const confirmedFillsOf = (layoutId: string): CarriedFill[] => {
     return Object.entries(draft.mappings[layoutId] ?? {}).flatMap(
       ([columnId, mapping]) => {
@@ -145,8 +157,8 @@ export function prefillLayoutByNameAndType(
   layout: CrosswalkDraft.Layout,
   context: CrosswalkContext,
 ): CrosswalkDraft.T {
-  const sources = _toNameAndTypeSources(layout, context);
-  const targets = _toNameAndTypeTargets(draft, context);
+  const sources = _toNameAndTypeSources({ layout, context });
+  const targets = _toNameAndTypeTargets({ draft, context });
   if (sources === undefined || targets.length === 0) {
     return draft;
   }
@@ -154,10 +166,14 @@ export function prefillLayoutByNameAndType(
     columns: draft.columns,
     targets,
     sources,
-    carriedOver: _carryOverFromSimilarLayout(draft, layout),
+    carriedOver: _carryOverFromSimilarLayout({ draft, layout }),
     entriesById: context.entriesById,
   });
-  return withLayoutMappings(draft, layout.id, _toMappings(prefills, {}));
+  return withLayoutMappings(
+    draft,
+    layout.id,
+    _toMappings({ prefills, existing: {} }),
+  );
 }
 
 /**
@@ -167,11 +183,15 @@ export function prefillLayoutByNameAndType(
  * pending, before the values were read has a `reason` and is chosen again
  * from them.
  */
-function _chooseCodeListsFromValues(
-  draft: CrosswalkDraft.T,
-  confirmed: LayoutMappings,
-  action: ValuesRead,
-): Record<string, CrosswalkDraft.Mapping> {
+function _chooseCodeListsFromValues({
+  draft,
+  confirmed,
+  action,
+}: Readonly<{
+  draft: CrosswalkDraft.T;
+  confirmed: LayoutMappings;
+  action: ValuesRead;
+}>): Record<string, CrosswalkDraft.Mapping> {
   return Object.fromEntries(
     Object.entries(confirmed).map(([columnId, mapping]) => {
       const { fill } = mapping;
@@ -186,29 +206,53 @@ function _chooseCodeListsFromValues(
       if (!entry || fill.kind !== "column" || fill.convert || isChosenByUser) {
         return [columnId, mapping];
       }
-      const profile = action.sources.find((candidate) => {
-        return (
-          candidate.columnName.toLowerCase() === fill.sourceColumn.toLowerCase()
-        );
+      const profile = _findSourceProfile({
+        sources: action.sources,
+        sourceColumn: fill.sourceColumn,
       });
       const choice = profile
         ? CrosswalkMatch.chooseCodeList({ profile, entry })
         : undefined;
-      return [
-        columnId,
-        choice
-          ? {
-              ...mapping,
-              fill: {
-                ...fill,
-                codeListId: choice.codeListId,
-                holdsLabels: choice.holdsLabels,
-              },
-            }
-          : mapping,
-      ];
+      return [columnId, _withChosenCodeList({ mapping, fill, choice })];
     }),
   );
+}
+
+/** The mapping with the chosen code list in its fill, or unchanged. */
+function _withChosenCodeList({
+  mapping,
+  fill,
+  choice,
+}: Readonly<{
+  mapping: CrosswalkDraft.Mapping;
+  fill: Extract<CrosswalkMapping.Fill, { kind: "column" }>;
+  choice: ReturnType<typeof CrosswalkMatch.chooseCodeList> | undefined;
+}>): CrosswalkDraft.Mapping {
+  if (!choice) {
+    return mapping;
+  }
+  return {
+    ...mapping,
+    fill: {
+      ...fill,
+      codeListId: choice.codeListId,
+      holdsLabels: choice.holdsLabels,
+    },
+  };
+}
+
+/** The source column's profile that a fill reads, matched without case. */
+function _findSourceProfile({
+  sources,
+  sourceColumn,
+}: Readonly<{
+  sources: ValuesRead["sources"];
+  sourceColumn: string;
+}>): ValuesRead["sources"][number] | undefined {
+  const foldedSourceColumn = sourceColumn.toLowerCase();
+  return sources.find((candidate) => {
+    return candidate.columnName.toLowerCase() === foldedSourceColumn;
+  });
 }
 
 function _confirmedOnly(mappings: LayoutMappings): LayoutMappings {
@@ -224,10 +268,13 @@ function _confirmedOnly(mappings: LayoutMappings): LayoutMappings {
  * column is still one of the layout's. They carry no values, so reading the
  * values neither confirms nor rebuilds them.
  */
-function _keptMeaningSuggestions(
-  mappings: LayoutMappings,
-  layout: CrosswalkDraft.Layout,
-): LayoutMappings {
+function _keptMeaningSuggestions({
+  mappings,
+  layout,
+}: Readonly<{
+  mappings: LayoutMappings;
+  layout: CrosswalkDraft.Layout;
+}>): LayoutMappings {
   const layoutColumns = new Set(
     layout.columnNames.map((name) => {
       return name.toLowerCase();
@@ -245,12 +292,17 @@ function _keptMeaningSuggestions(
   );
 }
 
-function _prefillOpenColumns(
-  draft: CrosswalkDraft.T,
-  layout: CrosswalkDraft.Layout,
-  action: ValuesRead,
-  kept: LayoutMappings,
-): CrosswalkMatch.Prefill[] {
+function _prefillOpenColumns({
+  draft,
+  layout,
+  action,
+  kept,
+}: Readonly<{
+  draft: CrosswalkDraft.T;
+  layout: CrosswalkDraft.Layout;
+  action: ValuesRead;
+  kept: LayoutMappings;
+}>): CrosswalkMatch.Prefill[] {
   const usedSources = getUsedSourceColumns(kept);
   const isOpen = (columnId: string): boolean => {
     return kept[columnId] === undefined;
@@ -265,7 +317,7 @@ function _prefillOpenColumns(
     sources: action.sources.filter((profile) => {
       return !usedSources.has(profile.columnName.toLowerCase());
     }),
-    carriedOver: _carryOverFromSimilarLayout(draft, layout).filter(
+    carriedOver: _carryOverFromSimilarLayout({ draft, layout }).filter(
       (carried) => {
         return isOpen(carried.columnId);
       },
@@ -300,14 +352,19 @@ export function applyLayoutValues(
   }
   const current = draft.mappings[layout.id] ?? {};
   const confirmed = _confirmedOnly(current);
-  const meaning = _keptMeaningSuggestions(current, layout);
-  const prefills = _prefillOpenColumns(draft, layout, action, {
-    ...confirmed,
-    ...meaning,
+  const meaning = _keptMeaningSuggestions({ mappings: current, layout });
+  const prefills = _prefillOpenColumns({
+    draft,
+    layout,
+    action,
+    kept: {
+      ...confirmed,
+      ...meaning,
+    },
   });
   return withLayoutMappings(draft, layout.id, {
-    ..._chooseCodeListsFromValues(draft, confirmed, action),
+    ..._chooseCodeListsFromValues({ draft, confirmed, action }),
     ...meaning,
-    ..._toMappings(prefills, current),
+    ..._toMappings({ prefills, existing: current }),
   });
 }

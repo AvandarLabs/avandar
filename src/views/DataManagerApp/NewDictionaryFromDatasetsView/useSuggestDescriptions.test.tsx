@@ -51,10 +51,13 @@ function _wrapper(props: { children: ReactNode }): JSX.Element {
   return <TestProviders>{props.children}</TestProviders>;
 }
 
-function _render(
-  requestReply: (request: unknown) => Promise<string | undefined>,
-  proposal: DictionaryProposal.T = PROPOSAL,
-) {
+function _render({
+  requestReply,
+  proposal = PROPOSAL,
+}: {
+  requestReply: (request: unknown) => Promise<string | undefined>;
+  proposal?: DictionaryProposal.T;
+}) {
   const dispatch = vi.fn();
   const rendered = renderHook(
     () => {
@@ -81,7 +84,7 @@ describe("useSuggestDescriptions", () => {
       description: "Free text the nurse wrote",
     });
     const requestReply = vi.fn().mockResolvedValue(_reply("Nurse notes."));
-    const { result, dispatch } = _render(requestReply, typed);
+    const { result, dispatch } = _render({ requestReply, proposal: typed });
     act(() => {
       result.current.suggestDescriptions({
         entryKeys: [NOTES],
@@ -113,7 +116,7 @@ describe("useSuggestDescriptions", () => {
         finish = resolve;
       }),
     );
-    const { result } = _render(requestReply);
+    const { result } = _render({ requestReply });
     act(() => {
       result.current.suggestDescriptions({
         entryKeys: [SUMMARY],
@@ -145,7 +148,7 @@ describe("useSuggestDescriptions", () => {
       inFlight -= 1;
       return _reply(`About ${name}.`);
     });
-    const { result, dispatch } = _render(requestReply);
+    const { result, dispatch } = _render({ requestReply });
     act(() => {
       result.current.suggestDescriptions({
         entryKeys: [NOTES, TRIAGE],
@@ -164,7 +167,7 @@ describe("useSuggestDescriptions", () => {
       .fn()
       .mockRejectedValueOnce(new Error("The model is down"))
       .mockResolvedValueOnce(_reply("Triage comment."));
-    const { result, dispatch } = _render(requestReply);
+    const { result, dispatch } = _render({ requestReply });
     act(() => {
       result.current.suggestDescriptions({
         entryKeys: [NOTES, TRIAGE],
@@ -186,7 +189,7 @@ describe("useSuggestDescriptions", () => {
 
   it("marks an entry failed when the reply holds no description", async () => {
     const requestReply = vi.fn().mockResolvedValue("I am not sure.");
-    const { result, dispatch } = _render(requestReply);
+    const { result, dispatch } = _render({ requestReply });
     act(() => {
       result.current.suggestDescriptions({
         entryKeys: [NOTES],
@@ -204,7 +207,7 @@ describe("useSuggestDescriptions", () => {
       .fn()
       .mockRejectedValueOnce(new Error("Down"))
       .mockResolvedValueOnce(_reply("Notes."));
-    const { result } = _render(requestReply);
+    const { result } = _render({ requestReply });
     act(() => {
       result.current.suggestDescriptions({
         entryKeys: [NOTES],
@@ -227,7 +230,7 @@ describe("useSuggestDescriptions", () => {
 
   it("fills nothing in and shows no failure when the user does not let a request go online", async () => {
     const requestReply = vi.fn().mockResolvedValue(undefined);
-    const { result, dispatch } = _render(requestReply);
+    const { result, dispatch } = _render({ requestReply });
     act(() => {
       result.current.suggestDescriptions({
         entryKeys: [NOTES],
@@ -252,7 +255,7 @@ describe("useSuggestDescriptions", () => {
           finish = resolve;
         }),
       );
-    const { result } = _render(requestReply);
+    const { result } = _render({ requestReply });
     act(() => {
       result.current.suggestDescriptions({
         entryKeys: [NOTES, SUMMARY],

@@ -18,7 +18,7 @@
 .periodHeading,
 .valueHeading {
   border-bottom: 1px solid var(--ava-border-default);
-  color: var(--mantine-color-neutral-6);
+  color: var(--mantine-color-neutral-palette-6);
   font-weight: 500;
   padding-block-end: 2px;
 }
@@ -40,12 +40,12 @@
 }
 
 .period {
-  color: var(--mantine-color-neutral-7);
+  color: var(--mantine-color-neutral-palette-7);
   font-weight: 400;
 }
 
 .value {
-  color: var(--mantine-color-neutral-9);
+  color: var(--mantine-color-neutral-palette-9);
   font-variant-numeric: tabular-nums;
 }
 

@@ -12,13 +12,13 @@ export function buildParquetCachePartName(partIndex: number): string {
  * The `opendata` bucket paths of every part of an ODC listing's Parquet
  * copy, in row order. A reader that reads them as one table reads the copy.
  *
- * @param args.folderPath - The copy's folder, as the listing records it.
- * @param args.partCount - How many parts the folder holds.
+ * @param options.folderPath - The copy's folder, as the listing records it.
+ * @param options.partCount - How many parts the folder holds.
  */
 export function buildParquetCachePartPaths(
-  args: Readonly<{ folderPath: string; partCount: number }>,
+  options: Readonly<{ folderPath: string; partCount: number }>,
 ): string[] {
-  return Array.from({ length: args.partCount }, (_, partIndex) => {
-    return `${args.folderPath}/${buildParquetCachePartName(partIndex)}`;
+  return Array.from({ length: options.partCount }, (_, partIndex) => {
+    return `${options.folderPath}/${buildParquetCachePartName(partIndex)}`;
   });
 }

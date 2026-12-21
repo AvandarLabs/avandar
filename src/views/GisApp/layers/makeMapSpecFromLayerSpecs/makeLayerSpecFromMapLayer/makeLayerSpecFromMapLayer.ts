@@ -177,15 +177,17 @@ function _buildLayerSourceSpec(
   };
 }
 
+type BuildPaintLayerSpecsOptions = {
+  layer: MapLayer.T;
+  stats: LayerStats;
+  valueColumnName: string | undefined;
+  sourceId: string;
+  isAggregated: boolean;
+  paintsAsClusters: boolean;
+};
+
 function _buildPaintLayerSpecs(
-  options: Readonly<{
-    layer: MapLayer.T;
-    stats: LayerStats;
-    valueColumnName: string | undefined;
-    sourceId: string;
-    isAggregated: boolean;
-    paintsAsClusters: boolean;
-  }>,
+  options: Readonly<BuildPaintLayerSpecsOptions>,
 ): MapLayerSpec[] {
   const { layer, stats, valueColumnName, sourceId } = options;
   const countSource: ClusterCountSource = options.isAggregated

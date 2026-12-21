@@ -29,10 +29,13 @@ export type BrowserDataAgentHostOptions = {
   ) => Promise<void>;
 };
 
-async function _readColumnValues(
-  workspaceId: Workspace.Id,
-  sql: string,
-): Promise<string[] | { error: string }> {
+async function _readColumnValues({
+  workspaceId,
+  sql,
+}: Readonly<{
+  workspaceId: Workspace.Id;
+  sql: string;
+}>): Promise<string[] | { error: string }> {
   try {
     const result = await WorkspaceQuerySession.runQuery<
       Record<string, unknown>
@@ -87,7 +90,7 @@ export function createBrowserDataAgentHost(
     checkQuery: options.checkQuery,
     addDashboardBlock: options.addDashboardBlock,
     readColumnValues: (sql) => {
-      return _readColumnValues(options.workspaceId, sql);
+      return _readColumnValues({ workspaceId: options.workspaceId, sql });
     },
     askUser: async (request) => {
       await options.showQuestionCard({

@@ -113,11 +113,14 @@ async function _getStaticFileFromPath(pathname: string): Promise<string> {
         }))
   );
 }
+/** The request and response a route handler serves. */
+type RouteRequestParams = Readonly<{
+  request: IncomingMessage;
+  response: ServerResponse;
+}>;
+
 /** Opens the shared source-watch stream for one page. */
-function _onEventsRequest(
-  request: IncomingMessage,
-  response: ServerResponse,
-): void {
+function _onEventsRequest({ request, response }: RouteRequestParams): void {
   response.writeHead(200, {
     "Content-Type": "text/event-stream",
     "Cache-Control": "no-store",
@@ -130,10 +133,10 @@ function _onEventsRequest(
   });
 }
 /** Routes one request to the API, the event stream, or a static file. */
-async function _onRequest(
-  request: IncomingMessage,
-  response: ServerResponse,
-): Promise<void> {
+async function _onRequest({
+  request,
+  response,
+}: RouteRequestParams): Promise<void> {
   if (!_isAllowedHost(request)) {
     response.writeHead(403).end();
     return;
@@ -160,7 +163,7 @@ async function _onRequest(
     return;
   }
   if (pathname === "/events") {
-    _onEventsRequest(request, response);
+    _onEventsRequest({ request, response });
     return;
   }
   const file = await _getStaticFileFromPath(pathname);
@@ -176,7 +179,7 @@ async function _onRequest(
 }
 const server = createServer(async (request, response) => {
   try {
-    await _onRequest(request, response);
+    await _onRequest({ request, response });
   } catch (error) {
     console.error(error);
     if (!response.headersSent) {

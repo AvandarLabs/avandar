@@ -205,12 +205,16 @@ function _buildTurnResponseHandlers(
   };
 }
 
-async function _applyGeneratedSqlIfNeeded(
-  options: Readonly<ApplyChatModelTurnResponseOptions>,
+async function _applyGeneratedSqlIfNeeded(params: {
+  options: Readonly<ApplyChatModelTurnResponseOptions>;
   explorerResponse:
     | ReturnType<typeof dashboardBlockToExplorerResponse>
-    | undefined,
-): Promise<{ sqlApplied: boolean; sqlOutcome: AppliedSqlOutcome | undefined }> {
+    | undefined;
+}): Promise<{
+  sqlApplied: boolean;
+  sqlOutcome: AppliedSqlOutcome | undefined;
+}> {
+  const { options, explorerResponse } = params;
   const userTexts = options.apiMessages.flatMap((message) => {
     return message.role === "user" ? [message.content] : [];
   });
@@ -273,10 +277,10 @@ export async function applyChatModelTurnResponse(
   const options = explorerResponse
     ? { ...rawOptions, response: explorerResponse.response }
     : rawOptions;
-  const { sqlApplied, sqlOutcome } = await _applyGeneratedSqlIfNeeded(
+  const { sqlApplied, sqlOutcome } = await _applyGeneratedSqlIfNeeded({
     options,
     explorerResponse,
-  );
+  });
   if (options.isGenerationStale()) {
     return { content: [] };
   }

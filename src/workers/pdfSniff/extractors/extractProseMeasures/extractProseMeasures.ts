@@ -56,10 +56,13 @@ export function joinRegionText(region: RegionGeometry): string {
   return _joinLines(groupLines(region.textItems));
 }
 
-function _buildCoverageFlags(
-  text: string,
-  measurementCount: number,
-): PdfCellFlag[] {
+function _buildCoverageFlags({
+  text,
+  measurementCount,
+}: {
+  text: string;
+  measurementCount: number;
+}): PdfCellFlag[] {
   const numeralCount = _countNumerals(text);
   if (
     numeralCount === 0 ||
@@ -81,6 +84,23 @@ function _buildCoverageFlags(
   ];
 }
 
+function _measurementCells(
+  measurements: ReturnType<typeof extractMeasurements>,
+): string[][] {
+  return [
+    ["subject", "metric", "value", "unit", "source_text"],
+    ...measurements.map((measurement) => {
+      return [
+        measurement.subject ?? "",
+        measurement.metric,
+        String(measurement.value),
+        measurement.unit,
+        measurement.sourceText,
+      ];
+    }),
+  ];
+}
+
 /**
  * Reads measurements out of a region of running prose.
  *
@@ -99,7 +119,10 @@ export function extractProseMeasures(
   // Coverage is reported whether or not anything was read, because a region
   // full of numerals that produced no rows at all is the strongest signal
   // that rules were the wrong tool for it.
-  const flags = _buildCoverageFlags(text, measurements.length);
+  const flags = _buildCoverageFlags({
+    text,
+    measurementCount: measurements.length,
+  });
 
   if (measurements.length === 0) {
     return {
@@ -112,18 +135,7 @@ export function extractProseMeasures(
     };
   }
 
-  const cells: string[][] = [
-    ["subject", "metric", "value", "unit", "source_text"],
-    ...measurements.map((measurement) => {
-      return [
-        measurement.subject ?? "",
-        measurement.metric,
-        String(measurement.value),
-        measurement.unit,
-        measurement.sourceText,
-      ];
-    }),
-  ];
+  const cells = _measurementCells(measurements);
   // Sentence-level provenance would need per-sentence geometry, which the
   // line join discards. Region-level is honest and still lets the reviewer
   // find the passage.

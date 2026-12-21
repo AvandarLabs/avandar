@@ -182,29 +182,41 @@ function _transform({
   }, frame);
 }
 
-/** Inputs for createFrame. */
-type CreateFrameOptions = {
+/** Inherited opacity times the element's own, which is zero when hidden. */
+function _getOpacityFromAttributes({
+  parent,
+  attributes,
+}: Readonly<{
   parent: Frame;
-  tag: string;
   attributes: Attributes;
-  hasRelevantText: boolean;
-};
+}>): number {
+  return (
+    parent.opacity *
+    _getSvgNumber({ value: attributes.opacity, fallback: 1 }) *
+    (attributes.display === "none" || attributes.visibility === "hidden"
+      ? 0
+      : 1)
+  );
+}
 
 /**
  * Creates inherited SVG layout state and validates relevant paint attributes.
+ * Inputs for createFrame.
  */
-function _makeFrameFromSvg(options: Readonly<CreateFrameOptions>): Frame {
+function _makeFrameFromSvg(
+  options: Readonly<{
+    parent: Frame;
+    tag: string;
+    attributes: Attributes;
+    hasRelevantText: boolean;
+  }>,
+): Frame {
   const { parent, tag, attributes, hasRelevantText } = options;
   const isInert =
     parent.isInert ||
     !hasRelevantText ||
     ["defs", "clipPath", "mask", "symbol"].includes(tag);
-  const opacity =
-    parent.opacity *
-    _getSvgNumber({ value: attributes.opacity, fallback: 1 }) *
-    (attributes.display === "none" || attributes.visibility === "hidden"
-      ? 0
-      : 1);
+  const opacity = _getOpacityFromAttributes({ parent, attributes });
   if (isInert || opacity === 0) {
     return { ...parent, tag, isInert, opacity };
   }

@@ -143,7 +143,12 @@ function _assertBatchJourney({
   input,
   requestId,
   index,
-}: Readonly<Journey>): void {
+}: Readonly<{
+  render: Render;
+  input: Input;
+  requestId: string;
+  index: number;
+}>): void {
   const start = 64 + index * 20;
   const ids = [
     ...render({ frame: start + 1, input: input }).matchAll(
@@ -378,10 +383,3 @@ export function registerFundingActionAssertions(render: Render): void {
     });
   });
 }
-
-type Journey = {
-  render: Render;
-  input: Input;
-  requestId: string;
-  index: number;
-};

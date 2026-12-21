@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import {
   makeInitialSelection,
   resolutionsFromBindings,
@@ -57,7 +58,7 @@ const MATCHES = new Map([
   ],
 ]);
 const DICTIONARIES = [{ id: NYS }, { id: CDC }];
-const REFERENCE_BINDING = {
+const REFERENCE_BINDING = createPartialDoubleForTest<DictionaryBinding.T>({
   datasetColumnId: GENDER.id,
   dictionaryId: NYS,
   entryId: "entry-nys-sex" as DataDictionaryEntry.Id,
@@ -69,19 +70,19 @@ const REFERENCE_BINDING = {
   pinnedPairs: undefined,
   pinnedIsOrdered: undefined,
   replacedDataType: undefined,
-} as unknown as DictionaryBinding.T;
+});
 
 const SEX_LIST_ID = "list-129" as DataDictionaryCodeList.Id;
 const CODE_LISTS = new Map([
   [
     SEX_LIST_ID,
-    {
+    createPartialDoubleForTest<DataDictionaryCodeList.T>({
       id: SEX_LIST_ID,
       pairs: [
         { code: "1", label: "Male", acceptedSpellings: [], isMissing: false },
         { code: "2", label: "Female", acceptedSpellings: [], isMissing: false },
       ],
-    } as unknown as DataDictionaryCodeList.T,
+    }),
   ],
 ]);
 const CONVERTED_BINDING = {
@@ -164,7 +165,13 @@ describe("makeInitialSelection", () => {
   it("gives a tied column to the dictionary that covers the most columns", () => {
     const AGE = { id: "col-age" as DatasetColumn.Id, name: "AGE" };
     const OUTCOME = { id: "col-outcome" as DatasetColumn.Id, name: "OUTCOME" };
-    const fitting = (dictionaryId: DataDictionary.Id, rank: number) => {
+    const fitting = ({
+      dictionaryId,
+      rank,
+    }: {
+      dictionaryId: DataDictionary.Id;
+      rank: number;
+    }) => {
       return _match({
         dictionaryId,
         dictionaryRank: rank,
@@ -177,9 +184,15 @@ describe("makeInitialSelection", () => {
     const selection = makeInitialSelection({
       columns: [GENDER, AGE, OUTCOME],
       matchesByColumnName: new Map([
-        ["GENDER", [fitting(CDC, 1)]],
-        ["AGE", [fitting(CDC, 1)]],
-        ["OUTCOME", [fitting(NYS, 0), fitting(CDC, 1)]],
+        ["GENDER", [fitting({ dictionaryId: CDC, rank: 1 })]],
+        ["AGE", [fitting({ dictionaryId: CDC, rank: 1 })]],
+        [
+          "OUTCOME",
+          [
+            fitting({ dictionaryId: NYS, rank: 0 }),
+            fitting({ dictionaryId: CDC, rank: 1 }),
+          ],
+        ],
       ]),
       existingBindings: [],
       preselectedDictionaryId: undefined,

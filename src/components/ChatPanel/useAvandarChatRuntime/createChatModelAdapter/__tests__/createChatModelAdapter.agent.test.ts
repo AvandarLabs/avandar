@@ -1,6 +1,7 @@
-// @vitest-environment happy-dom
 import { Model } from "@avandar/models";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+// @vitest-environment happy-dom
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { PendingAcks } from "@/components/privacy/privacy-helpers/PendingAcks";
 import {
   askAfterStoredCaseView,
@@ -161,11 +162,14 @@ describe("createChatModelAdapter with the agent on", () => {
   it("gives the agent the open editor and the session", async () => {
     const queuePendingBlock = vi.fn();
     await askSimple(
-      createTestAdapter("dashboards", {
-        dashboardEditorStateRef: { current: { activeDashboardId: "d-open" } },
-        dashboardEditorDispatch: { queuePendingBlock },
-        activeSessionIdRef: { current: "s-1" },
-      } as unknown as Partial<CreateChatModelAdapterOptions>),
+      createTestAdapter(
+        "dashboards",
+        createPartialDoubleForTest<Partial<CreateChatModelAdapterOptions>>({
+          dashboardEditorStateRef: { current: { activeDashboardId: "d-open" } },
+          dashboardEditorDispatch: { queuePendingBlock },
+          activeSessionIdRef: { current: "s-1" },
+        }),
+      ),
     );
 
     const turn = runDataAgentTurnMock.mock.calls[0]![0];
@@ -210,9 +214,12 @@ describe("createChatModelAdapter with the agent on", () => {
 
   it("passes the page state to the agent", async () => {
     await askSimple(
-      createTestAdapter("dashboards", {
-        dashboardEditorStateRef: { current: { selectedItem: "tile-1" } },
-      } as unknown as Partial<CreateChatModelAdapterOptions>),
+      createTestAdapter(
+        "dashboards",
+        createPartialDoubleForTest<Partial<CreateChatModelAdapterOptions>>({
+          dashboardEditorStateRef: { current: { selectedItem: "tile-1" } },
+        }),
+      ),
     );
 
     expect(runDataAgentTurnMock).toHaveBeenCalledWith(
@@ -230,9 +237,12 @@ describe("createChatModelAdapter with the agent on", () => {
       current: [{ entry: { id: "avandar.epidemiology" } }],
     };
     await askSimple(
-      createTestAdapter("dashboards", {
-        activePluginsRef,
-      } as unknown as Partial<CreateChatModelAdapterOptions>),
+      createTestAdapter(
+        "dashboards",
+        createPartialDoubleForTest<Partial<CreateChatModelAdapterOptions>>({
+          activePluginsRef,
+        }),
+      ),
     );
     const { getPluginAiTools } = runDataAgentTurnMock.mock.calls[0]![0];
     const toToolNames = () => {
@@ -266,10 +276,13 @@ describe("createChatModelAdapter with the agent on", () => {
     );
 
     await askSimple(
-      createTestAdapter("dashboards", {
-        pathnameRef,
-        dashboardEditorStateRef,
-      } as unknown as Partial<CreateChatModelAdapterOptions>),
+      createTestAdapter(
+        "dashboards",
+        createPartialDoubleForTest<Partial<CreateChatModelAdapterOptions>>({
+          pathnameRef,
+          dashboardEditorStateRef,
+        }),
+      ),
     );
 
     expect(runDataAgentTurnMock).toHaveBeenCalledWith(

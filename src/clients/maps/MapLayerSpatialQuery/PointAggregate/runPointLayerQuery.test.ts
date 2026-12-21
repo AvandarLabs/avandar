@@ -22,11 +22,11 @@ function _makeQueryResult(
   rows: readonly UnknownRow[],
 ): QueryResult.T<UnknownRow> {
   return {
-    id: "result",
+    id: "99999999-9999-4999-8999-999999999999" as QueryResult.Id,
     columns: [],
     data: [...rows],
     numRows: rows.length,
-  } as unknown as QueryResult.T<UnknownRow>;
+  };
 }
 
 /**
@@ -34,16 +34,16 @@ function _makeQueryResult(
  * dispatching on the result column each shape is defined by rather than on
  * call order, so a reordering of the loader's steps does not silently pass.
  */
-function _makeRunner(
-  options: Readonly<{
-    sourceRowCount: number;
-    mappableRowCount?: number;
-    distinctCoordinateCount?: number;
-    dropNullCoordinateCount?: number;
-    /** Cells the grid produces, by the resolution asked for. */
-    cellCountByCellsAcross?: (cellsAcross: number) => number;
-  }>,
-): {
+type MakeRunnerOptions = {
+  sourceRowCount: number;
+  mappableRowCount?: number;
+  distinctCoordinateCount?: number;
+  dropNullCoordinateCount?: number;
+  /** Cells the grid produces, by the resolution asked for. */
+  cellCountByCellsAcross?: (cellsAcross: number) => number;
+};
+
+function _makeRunner(options: Readonly<MakeRunnerOptions>): {
   runQuery: (rawSql: string) => Promise<QueryResult.T<UnknownRow>>;
   calls: string[];
 } {

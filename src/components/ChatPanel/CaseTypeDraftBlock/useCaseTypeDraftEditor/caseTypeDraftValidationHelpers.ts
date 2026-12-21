@@ -59,12 +59,15 @@ function _hasSourceWithoutJoinKey(draft: ChatProposedCaseType): boolean {
   });
 }
 
-function _hasPeriodWithoutDateColumn(
-  draft: ChatProposedCaseType,
+function _hasPeriodWithoutDateColumn({
+  draft,
+  dateColumnOptionsByDatasetId,
+}: {
+  draft: ChatProposedCaseType;
   dateColumnOptionsByDatasetId: Readonly<
     Record<string, readonly DateColumnOption[]>
-  >,
-): boolean {
+  >;
+}): boolean {
   return draft.attributes.some((attribute) => {
     if (!attribute.isIncluded || attribute.valueShape !== "bucketed_list") {
       return false;
@@ -93,7 +96,7 @@ export function canCreateCaseTypeDraft(
     draft.sourceDatasets.length > 0 &&
     !_hasSourceWithoutJoinKey(draft) &&
     !_hasReservedAttributeName(draft) &&
-    !_hasPeriodWithoutDateColumn(draft, dateColumnOptionsByDatasetId) &&
+    !_hasPeriodWithoutDateColumn({ draft, dateColumnOptionsByDatasetId }) &&
     ConceptStatus.findSetIssues({ value: statusSet }).length === 0
   );
 }

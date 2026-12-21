@@ -27,10 +27,13 @@ export type FitRegressionResult = {
  */
 const MIN_FIT_ROW_COUNT = 10;
 
-function _assertColumnsAreValid(
-  avandar: AvandarApi,
-  args: FitRegressionArgs,
-): void {
+function _assertColumnsAreValid({
+  avandar,
+  args,
+}: {
+  avandar: AvandarApi;
+  args: FitRegressionArgs;
+}): void {
   const dataTypesByColumnName = new Map(
     avandar.context.columns.map((column) => {
       return [column.name, column.dataType];
@@ -68,7 +71,7 @@ export async function runFitRegression(
   avandar: AvandarApi,
   args: FitRegressionArgs,
 ): Promise<FitRegressionResult> {
-  _assertColumnsAreValid(avandar, args);
+  _assertColumnsAreValid({ avandar, args });
   const { xColumn, yColumn } = args;
   const { rows, isTruncated } = await avandar.data.fetchRows(
     avandar.context.queryHandle,
@@ -92,16 +95,24 @@ export async function runFitRegression(
   };
 }
 
-function _assertIsColumnArgument(
-  argumentName: keyof FitRegressionArgs,
-  value: unknown,
-): asserts value is string {
+/**
+ * Returns `value` as a column name. Throws `PluginError` when `value` is not a
+ * string, naming `argumentName` and never echoing the value.
+ */
+function _toColumnArgument({
+  argumentName,
+  value,
+}: {
+  argumentName: keyof FitRegressionArgs;
+  value: unknown;
+}): string {
   if (typeof value !== "string") {
     throw new PluginError(
       "InvalidToolInput",
       `Column "${argumentName}" is not on the result.`,
     );
   }
+  return value;
 }
 
 /**
@@ -113,7 +124,8 @@ function _assertIsColumnArgument(
  */
 export const runFitRegressionTool: AiToolHandler = async (avandar, args) => {
   const { xColumn, yColumn } = args;
-  _assertIsColumnArgument("xColumn", xColumn);
-  _assertIsColumnArgument("yColumn", yColumn);
-  return runFitRegression(avandar, { xColumn, yColumn });
+  return runFitRegression(avandar, {
+    xColumn: _toColumnArgument({ argumentName: "xColumn", value: xColumn }),
+    yColumn: _toColumnArgument({ argumentName: "yColumn", value: yColumn }),
+  });
 };

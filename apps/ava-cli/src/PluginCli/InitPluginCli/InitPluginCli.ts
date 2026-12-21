@@ -203,19 +203,23 @@ async function _resolveInitOptions(options: {
   return { name: askedName, publisher: askedPublisher };
 }
 
+type RunInitPluginCliOptions = {
+  name?: string;
+  publisher?: string;
+  help?: boolean;
+  isInteractive?: boolean;
+  repoRoot?: string;
+};
+
 /**
  * Runs `ava plugin init` end to end: shows help, asks for a missing name in a
  * terminal, scaffolds the plugin, and turns a failure into an error message
  * and a nonzero exit code. The CLI action calls it, and tests call it with a
  * fake terminal and repository root.
  */
-export function runInitPluginCli(options: {
-  name?: string;
-  publisher?: string;
-  help?: boolean;
-  isInteractive?: boolean;
-  repoRoot?: string;
-}): Promise<void> {
+export function runInitPluginCli(
+  options: RunInitPluginCliOptions,
+): Promise<void> {
   const { name, publisher, help, isInteractive, repoRoot } = options;
   return runPluginCommandAction({
     commandName: INIT_PLUGIN_HELP.command,
@@ -257,7 +261,9 @@ export const InitPluginCli = Acclimate.createCli("init")
     description: HELP_DESCRIPTION,
   })
   .action(
-    (args: Readonly<{ name?: string; publisher?: string; help?: boolean }>) => {
-      return runInitPluginCli(args);
+    (
+      options: Readonly<{ name?: string; publisher?: string; help?: boolean }>,
+    ) => {
+      return runInitPluginCli(options);
     },
   );

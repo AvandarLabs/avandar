@@ -30,6 +30,6 @@ export function createUsePuckMock<T = unknown>(): (
 ) => T {
   const state = { appState: { data: { content: [], root: { props: {} } } } };
   return (selector?: (stateArg: unknown) => T): T => {
-    return (selector ? selector(state) : (state as unknown as T)) as T;
+    return (selector ? selector(state) : state) as T;
   };
 }

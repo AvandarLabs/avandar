@@ -21,10 +21,13 @@ type Props = {
   layers?: readonly MapLayer.T[];
 };
 
-function _getBufferSourceName(
-  layer: MapLayer.T,
-  layers: readonly MapLayer.T[],
-): string {
+function _getBufferSourceName({
+  layer,
+  layers,
+}: Readonly<{
+  layer: MapLayer.T;
+  layers: readonly MapLayer.T[];
+}>): string {
   const binding = layer.geoBinding;
   if (binding?.type !== "bufferOfLayer") {
     return "";
@@ -86,7 +89,7 @@ export function DataSection({
         layer={layer}
         sourceColumns={sourceColumns}
         boundaryOptions={boundarySources.options}
-        sourceName={_getBufferSourceName(layer, layers)}
+        sourceName={_getBufferSourceName({ layer, layers })}
         onLayerChange={onLayerChange}
       />
       <TimeColumnSelect layer={layer} onLayerChange={onLayerChange} />

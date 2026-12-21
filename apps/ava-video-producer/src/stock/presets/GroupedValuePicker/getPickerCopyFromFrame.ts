@@ -5,17 +5,16 @@ import type { VideoMotion } from "../../../videoTheme/makeVideoMotionFromTokens/
 import type { PickerValueGroup } from "./getPickerGroupsFromInput";
 import type { Input } from "./GroupedValuePicker.schema";
 
-type PickerCopyTravelOptions = {
-  frame: number;
-  motion: VideoMotion;
-  travel: VideoMotion["travel"]["easing"];
-};
 /** Samples departure, crossing and arrival on the authored copy cues. */
 function _getPickerCopyTravel({
   frame,
   motion,
   travel,
-}: Readonly<PickerCopyTravelOptions>): {
+}: Readonly<{
+  frame: number;
+  motion: VideoMotion;
+  travel: VideoMotion["travel"]["easing"];
+}>): {
   departure: number;
   horizontal: number;
   arrival: number;
@@ -73,7 +72,7 @@ function _getPickerCopyOpacityFromFrame({
   frame,
   motion,
   isMode,
-}: Readonly<GetPickerCopyOpacityFromFrameOptions>): number {
+}: Readonly<{ frame: number; motion: VideoMotion; isMode: boolean }>): number {
   return (
     Motion.ramp({
       frame,
@@ -138,9 +137,3 @@ export function getPickerCopyFromFrame({
     opacity: _getPickerCopyOpacityFromFrame({ frame, motion, isMode }),
   };
 }
-
-type GetPickerCopyOpacityFromFrameOptions = {
-  frame: number;
-  motion: VideoMotion;
-  isMode: boolean;
-};

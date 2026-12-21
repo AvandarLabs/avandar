@@ -28,9 +28,7 @@ function _writeBundledList(text: string): void {
 }
 
 function _getLoggedLines(): string[] {
-  const logCalls = (
-    Acclimate.log as unknown as { mock: { calls: unknown[][] } }
-  ).mock.calls;
+  const logCalls = vi.mocked(Acclimate.log).mock.calls;
   return logCalls.map((call) => {
     return String(call[0]);
   });

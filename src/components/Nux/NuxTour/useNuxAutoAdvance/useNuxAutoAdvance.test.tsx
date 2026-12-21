@@ -24,10 +24,13 @@ function StepIndex(): ReactNode {
   );
 }
 
-function _renderAutoAdvance(
-  ui: ReactNode = null,
-  stateOverrides: Partial<NuxAppState> = {},
-): ReturnType<typeof render> {
+function _renderAutoAdvance({
+  ui = null,
+  stateOverrides = {},
+}: {
+  ui?: ReactNode;
+  stateOverrides?: Partial<NuxAppState>;
+} = {}): ReturnType<typeof render> {
   const wrapper = createNuxTestWrapper({
     isHydrated: true,
     progressId: "p1",
@@ -68,8 +71,11 @@ describe("useNuxAutoAdvance", () => {
   });
 
   it("does not bounce forward again after the user goes back", () => {
-    _renderAutoAdvance(<form data-nux="dataset-import-form" />, {
-      activeStepIndex: 1,
+    _renderAutoAdvance({
+      ui: <form data-nux="dataset-import-form" />,
+      stateOverrides: {
+        activeStepIndex: 1,
+      },
     });
     expect(screen.getByTestId("step-index")).toHaveTextContent("1");
 

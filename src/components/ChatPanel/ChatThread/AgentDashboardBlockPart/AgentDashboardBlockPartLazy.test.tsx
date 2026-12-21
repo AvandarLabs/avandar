@@ -40,7 +40,7 @@ const PROPS = {
     block: { kind: "HeadingBlock", text: "Deaths" },
     candidates: [{ id: "d-1", name: "COVID 2022" }],
   }),
-} as unknown as DataMessagePartProps;
+} as DataMessagePartProps;
 
 describe("AgentDashboardBlockPartLazy", () => {
   it("holds the card's place while its code loads, then shows the card", async () => {
@@ -64,7 +64,7 @@ describe("AgentDashboardBlockPartLazy", () => {
   it("draws nothing for data that is not a card", () => {
     render(
       <AgentDashboardBlockPartLazy
-        {...({ data: { nope: true } } as unknown as DataMessagePartProps)}
+        {...({ data: { nope: true } } as DataMessagePartProps)}
       />,
     );
 

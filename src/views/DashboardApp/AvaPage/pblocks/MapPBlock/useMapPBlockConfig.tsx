@@ -71,7 +71,7 @@ export function useMapPBlockConfig(): ComponentConfig<MapPBlockProps> {
       },
       // Puck maps branded strings as objects. Runtime serialized IDs remain
       // strings.
-      render: MapPBlock as unknown as ComponentConfig<MapPBlockProps>["render"],
+      render: MapPBlock as ComponentConfig<MapPBlockProps>["render"],
     };
   }, [t]);
 }

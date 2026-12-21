@@ -60,7 +60,13 @@ function _normalizeColumnName(name: string): string {
  * It applies only to the high-confidence names, because `x` and `y` are single
  * letters that qualify plenty of columns holding no coordinate at all.
  */
-function _hasQualifiedName(name: string, names: ReadonlySet<string>): boolean {
+function _hasQualifiedName({
+  name,
+  names,
+}: {
+  name: string;
+  names: ReadonlySet<string>;
+}): boolean {
   const parts = _normalizeColumnName(name)
     .split(/[^a-z0-9]+/)
     .filter((part) => {
@@ -75,29 +81,37 @@ function _hasQualifiedName(name: string, names: ReadonlySet<string>): boolean {
 }
 
 /** Finds the first numeric column whose normalized name is in `names`. */
-function _findNumericColumn(
-  columns: readonly GeoBindingCandidateColumn[],
-  names: ReadonlySet<string>,
-  { allowQualified = false }: { allowQualified?: boolean } = {},
-): GeoBindingCandidateColumn | undefined {
+function _findNumericColumn({
+  columns,
+  names,
+  allowQualified = false,
+}: {
+  columns: readonly GeoBindingCandidateColumn[];
+  names: ReadonlySet<string>;
+  allowQualified?: boolean;
+}): GeoBindingCandidateColumn | undefined {
   return columns.filter(prop("isNumeric")).find(
     propPasses<GeoBindingCandidateColumn, "name", string>(
       "name",
       (name): name is string => {
         return (
           names.has(_normalizeColumnName(name)) ||
-          (allowQualified && _hasQualifiedName(name, names))
+          (allowQualified && _hasQualifiedName({ name, names }))
         );
       },
     ),
   );
 }
 
-function _buildGuess(
-  latitudeColumn: GeoBindingCandidateColumn,
-  longitudeColumn: GeoBindingCandidateColumn,
-  confidence: GeoBindingGuessConfidence,
-): GeoBindingGuess {
+function _buildGuess({
+  latitudeColumn,
+  longitudeColumn,
+  confidence,
+}: {
+  latitudeColumn: GeoBindingCandidateColumn;
+  longitudeColumn: GeoBindingCandidateColumn;
+  confidence: GeoBindingGuessConfidence;
+}): GeoBindingGuess {
   return {
     latitudeColumnName: latitudeColumn.name,
     longitudeColumnName: longitudeColumn.name,
@@ -109,24 +123,33 @@ function _buildGuess(
 export function getGeoBindingGuessFromColumns(
   columns: readonly GeoBindingCandidateColumn[],
 ): GeoBindingGuess | undefined {
-  const highLatitude = _findNumericColumn(
+  const highLatitude = _findNumericColumn({
     columns,
-    HIGH_CONFIDENCE_LATITUDE_NAMES,
-    { allowQualified: true },
-  );
-  const highLongitude = _findNumericColumn(
+    names: HIGH_CONFIDENCE_LATITUDE_NAMES,
+    allowQualified: true,
+  });
+  const highLongitude = _findNumericColumn({
     columns,
-    HIGH_CONFIDENCE_LONGITUDE_NAMES,
-    { allowQualified: true },
-  );
+    names: HIGH_CONFIDENCE_LONGITUDE_NAMES,
+    allowQualified: true,
+  });
   const latitude =
-    highLatitude ?? _findNumericColumn(columns, LOW_CONFIDENCE_LATITUDE_NAMES);
+    highLatitude ??
+    _findNumericColumn({ columns, names: LOW_CONFIDENCE_LATITUDE_NAMES });
   const longitude =
     highLongitude ??
-    _findNumericColumn(columns, LOW_CONFIDENCE_LONGITUDE_NAMES);
+    _findNumericColumn({ columns, names: LOW_CONFIDENCE_LONGITUDE_NAMES });
   return highLatitude && highLongitude
-    ? _buildGuess(highLatitude, highLongitude, "high")
+    ? _buildGuess({
+        latitudeColumn: highLatitude,
+        longitudeColumn: highLongitude,
+        confidence: "high",
+      })
     : latitude && longitude
-      ? _buildGuess(latitude, longitude, "low")
+      ? _buildGuess({
+          latitudeColumn: latitude,
+          longitudeColumn: longitude,
+          confidence: "low",
+        })
       : undefined;
 }

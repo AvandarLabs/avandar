@@ -1,8 +1,12 @@
+import { Model } from "@avandar/models";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { uuid } from "$/lib/uuid";
 import { fireEvent, render, screen } from "@/test-utils";
 import { NewDictionaryFlowView } from "@/views/DataManagerApp/NewDictionaryFromDatasetsView/NewDictionaryFlowView";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
+import type { User } from "$/models/User/User";
+import type { UserProfile } from "$/models/User/UserProfile";
+import type { Workspace } from "$/models/Workspace/Workspace";
 import type { NewDictionarySources } from "@/views/DataManagerApp/NewDictionaryFromDatasetsView/useNewDictionarySources";
 
 const DATASET_ID = uuid<Dataset.Id>();
@@ -11,7 +15,11 @@ const { navigateMock, sourcesState } = vi.hoisted(() => {
   return {
     navigateMock: vi.fn(),
     sourcesState: {
-      value: undefined as unknown as NewDictionarySources,
+      value: {
+        datasets: [],
+        columnsByDatasetId: new Map(),
+        isLoading: false,
+      } as NewDictionarySources,
     },
   };
 });
@@ -74,15 +82,35 @@ vi.mock(
   },
 );
 
+/** A workspace dataset with the fields the flow's Pick step reads. */
+function _createDataset(options: { id: Dataset.Id; name: string }): Dataset.T {
+  const now = "2026-01-01T00:00:00.000Z";
+  return Model.make("Dataset", {
+    id: options.id,
+    createdAt: now,
+    updatedAt: now,
+    dateOfLastSync: undefined,
+    description: undefined,
+    isRestricted: false,
+    name: options.name,
+    sourceType: "csv_file",
+    ownerId: uuid<User.Id>(),
+    ownerProfileId: uuid<UserProfile.Id>(),
+    workspaceId: uuid<Workspace.Id>(),
+  });
+}
+
 function _setSources(options: {
   isLoading: boolean;
   datasets: Array<{ id: Dataset.Id; name: string }>;
 }): void {
   sourcesState.value = {
-    datasets: options.datasets,
+    datasets: options.datasets.map((dataset) => {
+      return _createDataset(dataset);
+    }),
     columnsByDatasetId: new Map(),
     isLoading: options.isLoading,
-  } as unknown as NewDictionarySources;
+  };
 }
 
 describe("NewDictionaryFlowView", () => {

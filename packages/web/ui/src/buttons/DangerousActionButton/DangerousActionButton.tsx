@@ -22,10 +22,13 @@ type Props = {
 
 const trashIcon = <IconTrash size="1rem" />;
 
-function _openConfirmModal(
-  modalProps: ConfirmModalOptions,
-  loading: boolean,
-): void {
+function _openConfirmModal({
+  modalProps,
+  loading,
+}: {
+  modalProps: ConfirmModalOptions;
+  loading: boolean;
+}): void {
   const modalId = modals.openConfirmModal({
     title: modalProps.title,
     children: modalProps.message,
@@ -65,7 +68,7 @@ export function DangerousActionButton({
   };
 
   const onClick = (): void => {
-    _openConfirmModal(modalProps, loading);
+    _openConfirmModal({ modalProps, loading });
   };
 
   if (asIcon) {

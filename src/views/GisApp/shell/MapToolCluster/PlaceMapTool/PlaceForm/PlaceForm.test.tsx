@@ -30,7 +30,7 @@ function _renderForm(draft: PlaceDraft = NEW_DRAFT): {
   return { onSubmit, onChangeLocation };
 }
 
-function _type(name: RegExp, value: string): void {
+function _type({ name, value }: { name: RegExp; value: string }): void {
   fireEvent.change(screen.getByRole("textbox", { name }), {
     target: { value },
   });
@@ -48,8 +48,8 @@ describe("PlaceForm", () => {
 
   it("saves the typed fields with the picked location", () => {
     const { onSubmit } = _renderForm();
-    _type(/Place name/, "Restaurant, W 46th St");
-    _type(/Notes/, "Exposure 10/02 6-10pm");
+    _type({ name: /Place name/, value: "Restaurant, W 46th St" });
+    _type({ name: /Notes/, value: "Exposure 10/02 6-10pm" });
     fireEvent.click(screen.getByRole("button", { name: "Save place" }));
     expect(onSubmit).toHaveBeenCalledWith({
       name: "Restaurant, W 46th St",

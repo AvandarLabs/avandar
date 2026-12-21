@@ -39,11 +39,11 @@
     "type-fest": "catalog:"
   },
   "peerDependencies": {
-    "@mantine/core": "^9.2.0",
-    "@mantine/form": "^9.2.0",
-    "@mantine/hooks": "^9.2.0",
-    "@mantine/modals": "^9.2.0",
-    "@mantine/notifications": "^9.2.0",
+    "@mantine/core": "^10.0.0-alpha.0",
+    "@mantine/form": "^10.0.0-alpha.0",
+    "@mantine/hooks": "^10.0.0-alpha.0",
+    "@mantine/modals": "^10.0.0-alpha.0",
+    "@mantine/notifications": "^10.0.0-alpha.0",
     "@tabler/icons-react": "^3.31.0",
     "@tanstack/react-router": "^1.170.0",
     "react": "^19.0.0",

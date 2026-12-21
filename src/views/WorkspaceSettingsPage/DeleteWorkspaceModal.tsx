@@ -51,10 +51,13 @@ function useDeleteWorkspaceMutation(
   });
 }
 
-function useDeleteWorkspaceModalState(
-  workspace: Workspace.WithSubscription,
-  onClose: () => void,
-): DeleteWorkspaceModalState {
+function useDeleteWorkspaceModalState({
+  workspace,
+  onClose,
+}: {
+  workspace: Workspace.WithSubscription;
+  onClose: () => void;
+}): DeleteWorkspaceModalState {
   const [deleteConfirmName, setDeleteConfirmName] = useState("");
   const [deleteWorkspace, isDeletingWorkspace] = useDeleteWorkspaceMutation(
     workspace.id,
@@ -77,7 +80,10 @@ function useDeleteWorkspaceModalState(
 /** Name-confirmation modal for permanently deleting a workspace. */
 export function DeleteWorkspaceModal(props: Props): ReactNode {
   const { t } = useLingui();
-  const state = useDeleteWorkspaceModalState(props.workspace, props.onClose);
+  const state = useDeleteWorkspaceModalState({
+    workspace: props.workspace,
+    onClose: props.onClose,
+  });
 
   return (
     <Modal

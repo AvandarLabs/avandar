@@ -62,16 +62,18 @@ function _getSqlFromColumn(column: DerivedColumn): string {
  * Runs the column over `table` and returns its value per row, keyed by the
  * row's `key` SQL, such as `borough || ' ' || report_date`.
  */
+type ReadAveragesOptions = {
+  table: string;
+  key: string;
+  dateColumn?: string;
+  window: RollingWindow;
+  groupByColumn?: string;
+  /** True to count each row as 1 instead of averaging a value column. */
+  countRows?: boolean;
+};
+
 async function _readAverages(
-  options: Readonly<{
-    table: string;
-    key: string;
-    dateColumn?: string;
-    window: RollingWindow;
-    groupByColumn?: string;
-    /** True to count each row as 1 instead of averaging a value column. */
-    countRows?: boolean;
-  }>,
+  options: Readonly<ReadAveragesOptions>,
 ): Promise<Map<string, number>> {
   const column = makeRollingAverageColumnFromOptions({
     valueColumn: options.countRows ? undefined : "cases",

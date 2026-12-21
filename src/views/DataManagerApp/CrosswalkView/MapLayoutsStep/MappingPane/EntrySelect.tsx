@@ -20,18 +20,17 @@ type Props = {
 };
 
 /**
- * The entry Select's options: "No code list", then every entry with a code
- * list, grouped by dictionary in the user's dictionary order. The entry
- * that governs the column now is always listed, so the Select never shows
- * blank: even when it has no code list, or is no longer in the catalog.
+ * The catalog entries offered: those with a code list, plus the current one
+ * even when it has none, ordered by dictionary rank and position.
  */
-function useEntryOptions(
-  context: CrosswalkContext,
-  currentEntryId: DataDictionaryEntry.Id | undefined,
-): ComboboxData {
-  const { t } = useLingui();
-  const dictionaryNames = useDictionaryNames();
-  const entries = [...context.entriesById.values()]
+function _entriesToOffer({
+  context,
+  currentEntryId,
+}: Readonly<{
+  context: CrosswalkContext;
+  currentEntryId: DataDictionaryEntry.Id | undefined;
+}>) {
+  return [...context.entriesById.values()]
     .filter((entry) => {
       return entry.codeLists.length > 0 || entry.entryId === currentEntryId;
     })
@@ -41,6 +40,24 @@ function useEntryOptions(
         entryA.position - entryB.position
       );
     });
+}
+
+/**
+ * The entry Select's options: "No code list", then every entry with a code
+ * list, grouped by dictionary in the user's dictionary order. The entry
+ * that governs the column now is always listed, so the Select never shows
+ * blank: even when it has no code list, or is no longer in the catalog.
+ */
+function useEntryOptions({
+  context,
+  currentEntryId,
+}: Readonly<{
+  context: CrosswalkContext;
+  currentEntryId: DataDictionaryEntry.Id | undefined;
+}>): ComboboxData {
+  const { t } = useLingui();
+  const dictionaryNames = useDictionaryNames();
+  const entries = _entriesToOffer({ context, currentEntryId });
   const dictionaryIds = [
     ...new Set(
       entries.map((entry) => {
@@ -78,7 +95,7 @@ export function EntrySelect({
   dispatch,
 }: Readonly<Props>): ReactNode {
   const { t } = useLingui();
-  const options = useEntryOptions(context, column.entryId);
+  const options = useEntryOptions({ context, currentEntryId: column.entryId });
   return (
     <Select
       size="xs"

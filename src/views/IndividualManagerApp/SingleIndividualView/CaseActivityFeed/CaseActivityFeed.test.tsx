@@ -27,7 +27,15 @@ function _wrapper({ children }: { children: ReactNode }) {
   );
 }
 
-function _commentEntry(id: string, text: string, occurredAt: string) {
+function _commentEntry({
+  id,
+  text,
+  occurredAt,
+}: {
+  id: string;
+  text: string;
+  occurredAt: string;
+}) {
   return {
     actorUserId: "u1",
     commentId: `c-${id}`,
@@ -68,7 +76,13 @@ describe("CaseActivityFeed", () => {
   it("shows a loading author, not a former member, while members are undefined", async () => {
     vi.spyOn(ActivityEventClient, "getCaseActivityPage").mockResolvedValue({
       hasMore: false,
-      entries: [_commentEntry("e1", "Specimens sent", "2026-10-27T13:40:00")],
+      entries: [
+        _commentEntry({
+          id: "e1",
+          text: "Specimens sent",
+          occurredAt: "2026-10-27T13:40:00",
+        }),
+      ],
     });
     render(
       <CaseActivityFeed
@@ -94,7 +108,11 @@ describe("CaseActivityFeed", () => {
         return {
           hasMore: true,
           entries: [
-            _commentEntry("e1", "Specimens sent", "2026-10-27T13:40:00"),
+            _commentEntry({
+              id: "e1",
+              text: "Specimens sent",
+              occurredAt: "2026-10-27T13:40:00",
+            }),
           ],
         };
       });
@@ -125,8 +143,16 @@ describe("CaseActivityFeed", () => {
     vi.spyOn(ActivityEventClient, "getCaseActivityPage").mockResolvedValue({
       hasMore: false,
       entries: [
-        _commentEntry("e1", "Specimens sent", "2026-10-27T13:40:00"),
-        _commentEntry("e2", "Results back", "2026-10-28T09:00:00"),
+        _commentEntry({
+          id: "e1",
+          text: "Specimens sent",
+          occurredAt: "2026-10-27T13:40:00",
+        }),
+        _commentEntry({
+          id: "e2",
+          text: "Results back",
+          occurredAt: "2026-10-28T09:00:00",
+        }),
       ],
     });
     const scrollSpy = vi.spyOn(HTMLElement.prototype, "scrollIntoView");
@@ -151,7 +177,13 @@ describe("CaseActivityFeed", () => {
       .mockRejectedValueOnce(new Error("offline"))
       .mockResolvedValue({
         hasMore: false,
-        entries: [_commentEntry("e1", "Specimens sent", "2026-10-27T13:40:00")],
+        entries: [
+          _commentEntry({
+            id: "e1",
+            text: "Specimens sent",
+            occurredAt: "2026-10-27T13:40:00",
+          }),
+        ],
       });
     render(
       <CaseActivityFeed

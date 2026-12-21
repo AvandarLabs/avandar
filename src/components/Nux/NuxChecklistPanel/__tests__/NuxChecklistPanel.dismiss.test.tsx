@@ -113,7 +113,7 @@ describe("NuxChecklistPanel", () => {
       );
     });
 
-    it("shows Mark done on an incomplete check and Mark not done after", async () => {
+    it("shows Mark done on an incomplete check", async () => {
       renderNuxChecklistPanel({});
       const check = screen.getByTestId("nux-milestone-check-run_query");
       expect(check).toHaveAccessibleName("Mark done");
@@ -122,6 +122,12 @@ describe("NuxChecklistPanel", () => {
         expect(screen.getByRole("tooltip")).toHaveTextContent("Mark done");
       });
       fireEvent.click(check);
+      expect(check).toHaveAccessibleName("Mark not done");
+    });
+
+    it("shows Mark not done on a completed check", async () => {
+      renderNuxChecklistPanel({ completedMilestones: ["run_query"] });
+      const check = screen.getByTestId("nux-milestone-check-run_query");
       expect(check).toHaveAccessibleName("Mark not done");
       fireEvent.focus(check);
       await waitFor(() => {

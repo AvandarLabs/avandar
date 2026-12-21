@@ -38,10 +38,13 @@ type UrlSyncDataSourceLookup = Pick<
   "datasets" | "restoredDataSource" | "isDatasetSource"
 > & { isConceptSource: boolean };
 
-function useUrlSyncDataSourceLookup(
-  dsId: string | undefined,
-  workspaceId: Workspace.Id,
-): UrlSyncDataSourceLookup {
+function useUrlSyncDataSourceLookup({
+  dsId,
+  workspaceId,
+}: {
+  dsId: string | undefined;
+  workspaceId: Workspace.Id;
+}): UrlSyncDataSourceLookup {
   // Data source lookup. These are already fetched by QueryDataSourceSelect
   // so TanStack Query will return cached results with no extra network call.
   const [datasets] = DatasetClient.useGetAll(
@@ -74,12 +77,15 @@ function useUrlSyncDataSourceLookup(
   return { datasets, restoredDataSource, isDatasetSource, isConceptSource };
 }
 
-function useUrlSyncSources(
-  urlState: ParsedUrlState,
-  workspaceId: Workspace.Id,
-): UrlSyncSourceData {
+function useUrlSyncSources({
+  urlState,
+  workspaceId,
+}: {
+  urlState: ParsedUrlState;
+  workspaceId: Workspace.Id;
+}): UrlSyncSourceData {
   const { datasets, restoredDataSource, isDatasetSource, isConceptSource } =
-    useUrlSyncDataSourceLookup(urlState.dsId, workspaceId);
+    useUrlSyncDataSourceLookup({ dsId: urlState.dsId, workspaceId });
   const needsColumns =
     (urlState.colNames?.length ?? 0) > 0 && Boolean(urlState.dsId);
   const [datasetColumns] = DatasetColumnClient.useGetAll({
@@ -93,8 +99,6 @@ function useUrlSyncSources(
   const [allDatasetColumns] = DatasetColumnClient.useGetAll(
     where("workspace_id", "eq", workspaceId),
   );
-  const sqlMappingMetadataLoaded =
-    datasets !== undefined && allDatasetColumns !== undefined;
   return useMemo(() => {
     return {
       datasets,
@@ -104,7 +108,8 @@ function useUrlSyncSources(
       needsColumns,
       datasetColumns,
       conceptAttributes,
-      sqlMappingMetadataLoaded,
+      sqlMappingMetadataLoaded:
+        datasets !== undefined && allDatasetColumns !== undefined,
     };
   }, [
     datasets,
@@ -114,7 +119,6 @@ function useUrlSyncSources(
     needsColumns,
     datasetColumns,
     conceptAttributes,
-    sqlMappingMetadataLoaded,
   ]);
 }
 
@@ -240,7 +244,7 @@ export function useDataExplorerUrlSync({
   const urlState = useMemo(() => {
     return parseUrlSearch(urlSearch);
   }, [urlSearch]);
-  const sources = useUrlSyncSources(urlState, workspace.id);
+  const sources = useUrlSyncSources({ urlState, workspaceId: workspace.id });
   const isHydrated = useHydrateExplorerFromUrl({
     urlState,
     sources,

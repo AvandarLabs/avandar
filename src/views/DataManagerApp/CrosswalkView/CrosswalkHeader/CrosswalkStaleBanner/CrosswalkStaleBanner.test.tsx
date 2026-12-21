@@ -29,7 +29,7 @@ const CROSSWALK = {
   compiledCodeLists: [
     { codeListId: "list-sex", fingerprint: "p1.0000000000000000" },
   ],
-} as unknown as Crosswalk.T;
+} as Crosswalk.T;
 
 describe("CrosswalkStaleBanner", () => {
   beforeEach(() => {

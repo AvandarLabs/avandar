@@ -98,7 +98,6 @@ function BlockHarness({
   onForm?: (conceptForm: ConceptFormType) => void;
 }>): React.ReactNode {
   const conceptForm = useForm<ConceptFormValues, ConceptFormSubmitValues>({
-    mode: "uncontrolled",
     initialValues: getDefaultConceptFormValues(),
     transformValues: (values) => {
       return { ...values, attributes: [] };
@@ -263,6 +262,42 @@ describe("DatasetColumnAttributesBlock", () => {
           return attribute.name === "district";
         })?.isArray,
       ).toBe(false);
+    });
+
+    it("shows each field's own settings when another field is selected", () => {
+      _addDistrictAndCounty();
+      fireEvent.click(
+        screen.getByRole("checkbox", { name: "Allow manual edit" }),
+      );
+
+      fireEvent.click(screen.getByRole("radio", { name: "county" }));
+      expect(
+        screen.getByRole("checkbox", { name: "Allow manual edit" }),
+      ).not.toBeChecked();
+
+      fireEvent.click(screen.getByRole("radio", { name: "district" }));
+      expect(
+        screen.getByRole("checkbox", { name: "Allow manual edit" }),
+      ).toBeChecked();
+    });
+
+    it("keeps the other field's error when a field is removed", () => {
+      _addDistrictAndCounty();
+      act(() => {
+        conceptForm.setFieldError(
+          "datasetColumnAttributes.1.bucketGrain",
+          "Choose the date column",
+        );
+      });
+
+      fireEvent.click(screen.getByRole("button", { name: "Remove field" }));
+
+      expect(conceptForm.getValues().datasetColumnAttributes).toEqual([
+        expect.objectContaining({ name: "county" }),
+      ]);
+      expect(conceptForm.errors).toEqual({
+        "datasetColumnAttributes.0.bucketGrain": "Choose the date column",
+      });
     });
   });
 });

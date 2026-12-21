@@ -2,7 +2,13 @@ import { describe, expect, it } from "vitest";
 import { summarizeEvalRun } from "./summarizeEvalRun";
 import type { GradedAnswer } from "./gradeEvalAnswer";
 
-function _createGradedAnswer(id: string, isRepeat?: boolean): GradedAnswer {
+function _createGradedAnswer({
+  id,
+  isRepeat,
+}: {
+  id: string;
+  isRepeat?: boolean;
+}): GradedAnswer {
   return {
     id,
     category: "try_again",
@@ -35,9 +41,9 @@ function _createGradedAnswer(id: string, isRepeat?: boolean): GradedAnswer {
 describe("summarizeEvalRun", () => {
   it("counts the Try again answers that repeated their first attempt", () => {
     const summary = summarizeEvalRun("run", [
-      _createGradedAnswer("T01", true),
-      _createGradedAnswer("T02", false),
-      _createGradedAnswer("B01"),
+      _createGradedAnswer({ id: "T01", isRepeat: true }),
+      _createGradedAnswer({ id: "T02", isRepeat: false }),
+      _createGradedAnswer({ id: "B01" }),
     ]);
 
     expect(summary.repeatCount).toBe(1);

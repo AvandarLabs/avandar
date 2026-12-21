@@ -5,12 +5,6 @@ import type { VideoMotion } from "../../../videoTheme/makeVideoMotionFromTokens/
 import type { ShotTransition } from "../../schema/shotTransitionSchema";
 import type { CSSProperties } from "react";
 
-type CreateDissolveLayersOptions = {
-  frame: number;
-  localFrame: number;
-  transitionInFrames: number;
-  motion: VideoMotion;
-};
 /** How `StoryFilm` draws the outgoing shot during a transition. */
 export type OutgoingShotLayer = {
   /** The outgoing shot's own frame to render. */
@@ -41,7 +35,12 @@ function _createDissolveLayers({
   localFrame,
   transitionInFrames,
   motion,
-}: Readonly<CreateDissolveLayersOptions>): ShotTransitionLayers {
+}: Readonly<{
+  frame: number;
+  localFrame: number;
+  transitionInFrames: number;
+  motion: VideoMotion;
+}>): ShotTransitionLayers {
   return {
     outgoing: { frame, offsetX: 0, blurX: 0 },
     incoming: {
@@ -54,19 +53,21 @@ function _createDissolveLayers({
     },
   };
 }
+type _CreateSteppedWipeLayersOptions = {
+  transition: Extract<ShotTransition, { kind: "stepped-column-wipe" }>;
+  localFrame: number;
+  transitionInFrames: number;
+  width: number;
+  motion: VideoMotion;
+};
+
 /** Columns cover the outgoing shot while it drifts and blurs away. */
 function _createSteppedWipeLayers({
   frame,
   options,
 }: Readonly<{
   frame: number;
-  options: Readonly<{
-    transition: Extract<ShotTransition, { kind: "stepped-column-wipe" }>;
-    localFrame: number;
-    transitionInFrames: number;
-    width: number;
-    motion: VideoMotion;
-  }>;
+  options: Readonly<_CreateSteppedWipeLayersOptions>;
 }>): ShotTransitionLayers {
   const { transition, localFrame, transitionInFrames, width, motion } = options;
   // The outgoing layer accelerates away while the columns cover it.

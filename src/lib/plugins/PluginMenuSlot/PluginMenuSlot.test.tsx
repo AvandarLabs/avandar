@@ -59,10 +59,13 @@ const CONTEXT: DataExplorerToolbarContext = {
   rowCount: 1,
 };
 
-function _makeItem(
-  index: number,
-  Icon: PluginIconComponent | undefined = undefined,
-): PluginMenuItem {
+function _makeItem({
+  index,
+  Icon,
+}: {
+  index: number;
+  Icon?: PluginIconComponent | undefined;
+}): PluginMenuItem {
   return {
     key: `avandar.epidemiology/c${index}`,
     plugin: {
@@ -82,7 +85,7 @@ function _renderSlotWithItems(options: {
 }): ReturnType<typeof render> {
   mocks.usePluginMenuItems.mockReturnValue(
     Array.from({ length: options.itemCount }, (_, index) => {
-      return _makeItem(index + 1, options.icon);
+      return _makeItem({ index: index + 1, Icon: options.icon });
     }),
   );
   return render(
@@ -215,7 +218,7 @@ describe("PluginMenuSlot", () => {
     await waitFor(() => {
       expect(mocks.runPluginCommand).toHaveBeenCalledWith(
         expect.objectContaining({
-          plugin: _makeItem(2).plugin,
+          plugin: _makeItem({ index: 2 }).plugin,
           pluginName: "Epidemiology",
           commandId: "c2",
           context: CONTEXT,
@@ -346,6 +349,9 @@ describe("PluginMenuSlot", () => {
     // JSON persistence turns a component into `{}`, which React cannot render.
     _renderSlotWithItems({
       itemCount: 1,
+      /* oxlint-disable-next-line avandar/no-double-assertion --
+         The value under test is the `{}` that JSON persistence leaves in
+         place of a component, which TypeScript cannot type as a component */
       icon: {} as unknown as PluginIconComponent,
     });
 
@@ -356,6 +362,9 @@ describe("PluginMenuSlot", () => {
   it("still renders a menu item when its icon is not a component", async () => {
     _renderSlotWithItems({
       itemCount: 3,
+      /* oxlint-disable-next-line avandar/no-double-assertion --
+         The value under test is the `{}` that JSON persistence leaves in
+         place of a component, which TypeScript cannot type as a component */
       icon: {} as unknown as PluginIconComponent,
     });
 

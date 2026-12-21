@@ -18,7 +18,13 @@ const PREVIEW_WIDTH_PX = 260;
 type RectMm = Readonly<{ x: number; y: number; width: number; height: number }>;
 
 /** Converts one millimetre rectangle to an absolutely-positioned CSS style. */
-function _toStyle(rect: RectMm, scale: number): CSSProperties {
+function _toStyle({
+  rect,
+  scale,
+}: {
+  rect: RectMm;
+  scale: number;
+}): CSSProperties {
   return {
     left: rect.x * scale,
     top: rect.y * scale,
@@ -59,7 +65,7 @@ export function ExportSheetPreview({
     >
       <div
         className={`${css.exportSheetPreviewBand} ${css.exportSheetPreviewHeader}`}
-        style={_toStyle(page.headerMm, scale)}
+        style={_toStyle({ rect: page.headerMm, scale })}
       >
         {text.title !== undefined ? (
           <span className={css.exportSheetPreviewText}>{text.title}</span>
@@ -67,15 +73,15 @@ export function ExportSheetPreview({
       </div>
       <div
         className={`${css.exportSheetPreviewBand} ${css.exportSheetPreviewMapFrame}`}
-        style={_toStyle(page.mapFrameMm, scale)}
+        style={_toStyle({ rect: page.mapFrameMm, scale })}
       />
       <div
         className={`${css.exportSheetPreviewBand} ${css.exportSheetPreviewLegend}`}
-        style={_toStyle(page.legendMm, scale)}
+        style={_toStyle({ rect: page.legendMm, scale })}
       />
       <div
         className={`${css.exportSheetPreviewBand} ${css.exportSheetPreviewFooter}`}
-        style={_toStyle(page.footerMm, scale)}
+        style={_toStyle({ rect: page.footerMm, scale })}
       >
         <span className={css.exportSheetPreviewText}>{text.sourceLine}</span>
       </div>

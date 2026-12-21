@@ -30,7 +30,15 @@ const ARCHIVED_FILES = ["summary.json", "results.jsonl"] as const;
 type ArchivedRun = { runId: string; summary: EvalRunSummary };
 
 /** Copies one run's files. Returns false if the run is unfinished. */
-function _copyRun(runsDir: string, archiveDir: string, runId: string): boolean {
+function _copyRun({
+  runsDir,
+  archiveDir,
+  runId,
+}: {
+  runsDir: string;
+  archiveDir: string;
+  runId: string;
+}): boolean {
   const source = join(runsDir, runId);
   if (!existsSync(join(source, "summary.json"))) {
     return false;
@@ -46,13 +54,19 @@ function _copyRun(runsDir: string, archiveDir: string, runId: string): boolean {
 }
 
 /** Copies every finished run from `runsDir` into `archiveDir`. */
-function _copyRunsToArchive(runsDir: string, archiveDir: string): number {
+function _copyRunsToArchive({
+  runsDir,
+  archiveDir,
+}: {
+  runsDir: string;
+  archiveDir: string;
+}): number {
   mkdirSync(archiveDir, { recursive: true });
   if (!existsSync(runsDir)) {
     return 0;
   }
   return readdirSync(runsDir).filter((runId) => {
-    return _copyRun(runsDir, archiveDir, runId);
+    return _copyRun({ runsDir, archiveDir, runId });
   }).length;
 }
 
@@ -157,10 +171,16 @@ ${rows.join("\n")}
 }
 
 function main(): void {
-  const copiedCount = _copyRunsToArchive(RUNS_DIR, ARCHIVE_DIR);
+  const copiedCount = _copyRunsToArchive({
+    runsDir: RUNS_DIR,
+    archiveDir: ARCHIVE_DIR,
+  });
   const runs = _readArchive<EvalRunSummary>(ARCHIVE_DIR);
   writeFileSync(join(ARCHIVE_DIR, "README.md"), _buildIndex(runs));
-  const copiedPdfCount = _copyRunsToArchive(PDF_RUNS_DIR, PDF_ARCHIVE_DIR);
+  const copiedPdfCount = _copyRunsToArchive({
+    runsDir: PDF_RUNS_DIR,
+    archiveDir: PDF_ARCHIVE_DIR,
+  });
   const pdfRuns = _readArchive<PdfAssistRunSummary>(PDF_ARCHIVE_DIR);
   writeFileSync(join(PDF_ARCHIVE_DIR, "README.md"), _buildPdfIndex(pdfRuns));
   console.log(

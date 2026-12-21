@@ -112,10 +112,7 @@ function _getRawQueryExecutionPlan(
   return { datasetIds, mutatedDatasetIds, readDatasetIds, readScope };
 }
 
-function _prepareRawQueryDatasetTables(
-  input: Readonly<{ plan: RawQueryExecutionPlan }>,
-): void {
-  const { plan } = input;
+function _prepareRawQueryDatasetTables(plan: RawQueryExecutionPlan): void {
   if (plan.readScope.kind === "public") {
     DatasetDuckDbCoordinator.assertPublicSnapshotDatasetOwners({
       datasetIds: plan.readDatasetIds,
@@ -194,7 +191,7 @@ export async function runDuckDbRawQuery<RowObject extends UnknownRow>(
     datasetIds: plan.datasetIds,
     lease: options.datasetDuckDbLease,
     operation: async () => {
-      _prepareRawQueryDatasetTables({ plan });
+      _prepareRawQueryDatasetTables(plan);
       return await _executeRawQuery<RowObject>({
         client,
         options,

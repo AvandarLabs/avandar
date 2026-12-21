@@ -22,10 +22,13 @@ const RESULT: SocrataDiscoveryResult = {
   columns: [],
 };
 
-function _make(
-  columns: SocrataDiscoveryColumn[],
-  overrides: Partial<SocrataDiscoveryResult> = {},
-) {
+function _make({
+  columns,
+  overrides = {},
+}: {
+  columns: SocrataDiscoveryColumn[];
+  overrides?: Partial<SocrataDiscoveryResult>;
+}) {
   return makeApiResourceRelationFromSocrataResult({
     drive: DRIVE,
     result: { ...RESULT, columns, ...overrides },
@@ -34,13 +37,23 @@ function _make(
   });
 }
 
-function _column(fieldName: string, dataType: string): SocrataDiscoveryColumn {
+function _column({
+  fieldName,
+  dataType,
+}: {
+  fieldName: string;
+  dataType: string;
+}): SocrataDiscoveryColumn {
   return { fieldName, name: fieldName.toUpperCase(), dataType };
 }
 
 describe("makeApiResourceRelationFromSocrataResult", () => {
   it("builds one CSV relation per dataset, dated by its updatedAt", () => {
-    expect(_make([_column("unique_key", "Text")])).toEqual({
+    expect(
+      _make({
+        columns: [_column({ fieldName: "unique_key", dataType: "Text" })],
+      }),
+    ).toEqual({
       kind: "api_resource",
       externalDatasetId: "erm2-nwe9",
       apiResourceId: "erm2-nwe9",
@@ -64,9 +77,11 @@ describe("makeApiResourceRelationFromSocrataResult", () => {
 
   it("names each column by its API field name, which the CSV export's header uses", () => {
     expect(
-      _make([
-        { fieldName: "created_date", name: "Created Date", dataType: "Text" },
-      ]).columns.map((column) => {
+      _make({
+        columns: [
+          { fieldName: "created_date", name: "Created Date", dataType: "Text" },
+        ],
+      }).columns.map((column) => {
         return column.name;
       }),
     ).toEqual(["created_date"]);
@@ -74,8 +89,12 @@ describe("makeApiResourceRelationFromSocrataResult", () => {
 
   it("reads every column as text, keeping Socrata's type label", () => {
     expect(
-      _make([_column("amount", "Number"), _column("opened", "Calendar date")])
-        .columns,
+      _make({
+        columns: [
+          _column({ fieldName: "amount", dataType: "Number" }),
+          _column({ fieldName: "opened", dataType: "Calendar date" }),
+        ],
+      }).columns,
     ).toEqual([
       { name: "amount", originalDataType: "Number", castDataType: "VARCHAR" },
       {
@@ -87,24 +106,38 @@ describe("makeApiResourceRelationFromSocrataResult", () => {
   });
 
   it("leaves the column types unverified", () => {
-    expect(_make([_column("amount", "Number")]).columnTypesVerifiedAt).toBe(
-      undefined,
-    );
+    expect(
+      _make({
+        columns: [_column({ fieldName: "amount", dataType: "Number" })],
+      }).columnTypesVerifiedAt,
+    ).toBe(undefined);
   });
 
   it("leaves out computed region columns, which the CSV export does not have", () => {
     expect(
-      _make([
-        _column("borough", "Text"),
-        _column(":@computed_region_92fq_4b7q", "Number"),
-      ]).columns.map((column) => {
+      _make({
+        columns: [
+          _column({ fieldName: "borough", dataType: "Text" }),
+          _column({
+            fieldName: ":@computed_region_92fq_4b7q",
+            dataType: "Number",
+          }),
+        ],
+      }).columns.map((column) => {
         return column.name;
       }),
     ).toEqual(["borough"]);
   });
 
   it("marks a dataset with no exportable columns unloadable, with no columns", () => {
-    const relation = _make([_column(":@computed_region_92fq_4b7q", "Number")]);
+    const relation = _make({
+      columns: [
+        _column({
+          fieldName: ":@computed_region_92fq_4b7q",
+          dataType: "Number",
+        }),
+      ],
+    });
 
     expect([relation.isWorkspaceLoadable, relation.columns]).toEqual([
       false,
@@ -113,8 +146,9 @@ describe("makeApiResourceRelationFromSocrataResult", () => {
   });
 
   it("reads a filtered view as CSV, like a dataset", () => {
-    const relation = _make([_column("borough", "Text")], {
-      assetType: "filter",
+    const relation = _make({
+      columns: [_column({ fieldName: "borough", dataType: "Text" })],
+      overrides: { assetType: "filter" },
     });
 
     expect([
@@ -125,7 +159,7 @@ describe("makeApiResourceRelationFromSocrataResult", () => {
   });
 
   it("lists a map as unloadable, with no format and no download", () => {
-    const relation = _make([], { assetType: "map" });
+    const relation = _make({ columns: [], overrides: { assetType: "map" } });
 
     expect({
       apiResourceFormat: relation.apiResourceFormat,
@@ -145,9 +179,12 @@ describe("makeApiResourceRelationFromSocrataResult", () => {
   });
 
   it("lists a file by the format of its MIME type, with its download URL", () => {
-    const relation = _make([], {
-      assetType: "file",
-      blobMimeType: "application/pdf",
+    const relation = _make({
+      columns: [],
+      overrides: {
+        assetType: "file",
+        blobMimeType: "application/pdf",
+      },
     });
 
     expect([
@@ -169,16 +206,22 @@ describe("makeApiResourceRelationFromSocrataResult", () => {
       "text/csv",
       "application/octet-stream",
     ].map((blobMimeType) => {
-      return _make([], { assetType: "file", blobMimeType }).apiResourceFormat;
+      return _make({
+        columns: [],
+        overrides: { assetType: "file", blobMimeType },
+      }).apiResourceFormat;
     });
 
     expect(formats).toEqual(["ZIP", "ZIP", "XLSX", "CSV", undefined]);
   });
 
   it("never marks a file loadable, since only a dataset's CSV export is read", () => {
-    const relation = _make([], {
-      assetType: "file",
-      blobMimeType: "text/csv",
+    const relation = _make({
+      columns: [],
+      overrides: {
+        assetType: "file",
+        blobMimeType: "text/csv",
+      },
     });
 
     expect(relation.isWorkspaceLoadable).toBe(false);

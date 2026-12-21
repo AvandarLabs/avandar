@@ -63,7 +63,13 @@ function _dropDuplicateCloseVertex(vertices: readonly Vertex[]): Vertex[] {
   return [...vertices];
 }
 
-function _commitAoiRing(ring: Vertex[], callbacks: AoiGestureCallbacks): void {
+function _commitAoiRing({
+  ring,
+  callbacks,
+}: {
+  ring: Vertex[];
+  callbacks: AoiGestureCallbacks;
+}): void {
   callbacks.updateConfig((current) => {
     return AvaMapConfig.withAoi({
       config: current,
@@ -94,11 +100,15 @@ function _isTypingTarget(target: EventTarget | null): boolean {
   );
 }
 
-function _shouldSnapCloseMeasure(
-  map: MapLibreMap,
-  event: MapMouseEvent,
-  vertices: readonly Vertex[],
-): boolean {
+function _shouldSnapCloseMeasure({
+  map,
+  event,
+  vertices,
+}: {
+  map: MapLibreMap;
+  event: MapMouseEvent;
+  vertices: readonly Vertex[];
+}): boolean {
   const firstVertex = vertices[0];
   if (!firstVertex || vertices.length < 3) {
     return false;
@@ -113,15 +123,25 @@ function _shouldSnapCloseMeasure(
   });
 }
 
-function _appendVertexFromClick(
-  map: MapLibreMap,
-  event: MapMouseEvent,
-  callbacks: MeasureGestureCallbacks,
-): void {
+function _appendVertexFromClick({
+  map,
+  event,
+  callbacks,
+}: {
+  map: MapLibreMap;
+  event: MapMouseEvent;
+  callbacks: MeasureGestureCallbacks;
+}): void {
   if (isClosedRingValid(callbacks.verticesRef.current)) {
     return;
   }
-  if (_shouldSnapCloseMeasure(map, event, callbacks.verticesRef.current)) {
+  if (
+    _shouldSnapCloseMeasure({
+      map,
+      event,
+      vertices: callbacks.verticesRef.current,
+    })
+  ) {
     _closeMeasureRing(callbacks);
     return;
   }
@@ -148,7 +168,7 @@ export function attachAoiGestures(
     setVertices: callbacks.setVertices,
     verticesRef: callbacks.verticesRef,
     commitRing: (ring) => {
-      _commitAoiRing(ring, callbacks);
+      _commitAoiRing({ ring, callbacks });
     },
   });
 }
@@ -163,7 +183,7 @@ export function attachMeasureGestures(
 ): () => void {
   map.doubleClickZoom.disable();
   const onClick = (event: MapMouseEvent): void => {
-    _appendVertexFromClick(map, event, callbacks);
+    _appendVertexFromClick({ map, event, callbacks });
   };
   const onKeyDown = (event: KeyboardEvent): void => {
     if (_isTypingTarget(event.target)) {

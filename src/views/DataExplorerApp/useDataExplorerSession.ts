@@ -28,14 +28,6 @@ import type { UnknownDataFrame } from "@avandar/utils";
 const NO_COLUMNS: readonly QueryResult.ColumnWithId[] = [];
 const NO_ROWS: UnknownDataFrame = [];
 
-type Options = {
-  urlSearch: DataExplorerUrlSearch;
-  navigate: (options: {
-    search: DataExplorerUrlSearch;
-    replace: boolean;
-  }) => void;
-};
-
 function useAutoOpenChatPanel(): void {
   const [, chatPanelDispatch] = ChatPanelStateManager.useContext();
   useEffect(
@@ -126,10 +118,13 @@ function _buildExplorerProjections(params: {
       });
 }
 
-function useSyncColumnBindingsToState(
-  schema: ReturnType<typeof useQueryResultColumnBindings>,
-  isLoadingResults: boolean,
-): void {
+function useSyncColumnBindingsToState({
+  schema,
+  isLoadingResults,
+}: {
+  schema: ReturnType<typeof useQueryResultColumnBindings>;
+  isLoadingResults: boolean;
+}): void {
   const state = DataExplorerStateManager.useState();
   const dispatch = DataExplorerStateManager.useDispatch();
   useEffect(
@@ -187,15 +182,18 @@ function useExplorerColumnSchema(params: {
     projections,
     initialRegistry: state.columnBindings,
   });
-  useSyncColumnBindingsToState(schema, isLoadingResults);
+  useSyncColumnBindingsToState({ schema, isLoadingResults });
 
   return { queryResultColumns: schema?.columns ?? NO_COLUMNS, columnCodes };
 }
 
-function useExplorerNuxFacts(
-  rowCount: number,
-  savableSql: string | undefined,
-): void {
+function useExplorerNuxFacts({
+  rowCount,
+  savableSql,
+}: {
+  rowCount: number;
+  savableSql: string | undefined;
+}): void {
   useEffect(
     function publishExplorerQueryResultsForNux() {
       NuxStepFactsStore.setExplorerHasQueryResults(
@@ -278,7 +276,7 @@ function useExplorerPresentation(params: {
     dateColumns,
     vizConfig,
   });
-  useExplorerNuxFacts(queryResultData.length, savableSql);
+  useExplorerNuxFacts({ rowCount: queryResultData.length, savableSql });
   return {
     queryResultData,
     pluginContext,
@@ -307,10 +305,12 @@ export type DataExplorerSession = {
 };
 
 /** Coordinates Data Explorer querying, URL sync, bindings, and plugins. */
-export function useDataExplorerSession(options: Options): DataExplorerSession {
+export function useDataExplorerSession(options: {
+  urlSearch: DataExplorerUrlSearch;
+  navigate: Parameters<typeof useDataExplorerUrlSync>[0]["navigate"];
+}): DataExplorerSession {
   const state = DataExplorerStateManager.useState();
   const dispatch = DataExplorerStateManager.useDispatch();
-  const workspace = useCurrentWorkspace();
 
   useDataExplorerUrlSync(options);
   useAutoOpenChatPanel();
@@ -337,7 +337,7 @@ export function useDataExplorerSession(options: Options): DataExplorerSession {
 
   return {
     state,
-    workspace,
+    workspace: useCurrentWorkspace(),
     queryResults,
     isLoadingResults,
     savableSql,

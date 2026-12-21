@@ -102,14 +102,17 @@ async function _openCreateFromDataset(page: Page): Promise<void> {
   });
 }
 
-async function _suggestGenderLabels(
-  page: Page,
-  options: Readonly<{ isOnline: boolean }>,
-): Promise<void> {
+async function _suggestGenderLabels({
+  page,
+  isOnline,
+}: {
+  page: Page;
+  isOnline: boolean;
+}): Promise<void> {
   await page.getByRole("button", { name: "Next: map values" }).click();
   await page.getByRole("button", { name: /gender \(1\/2\/9\)/ }).click();
   await page.getByRole("button", { name: "Suggest target values" }).click();
-  if (options.isOnline) {
+  if (isOnline) {
     await _agreeToSend(page);
   }
   await expect(
@@ -147,7 +150,7 @@ test.describe("learning a dictionary from a dataset", () => {
       await expect(
         page.getByRole("textbox", { name: "Name of the entry from GENDER" }),
       ).toHaveValue("gender");
-      await _suggestGenderLabels(page, { isOnline: true });
+      await _suggestGenderLabels({ page, isOnline: true });
       await page.getByRole("button", { name: "Accept and next list" }).click();
       await page
         .getByRole("button", { name: "Next: describe columns" })
@@ -307,7 +310,7 @@ test.describe("learning a dictionary from a dataset", () => {
       });
 
       await _openCreateFromDataset(page);
-      await _suggestGenderLabels(page, { isOnline: false });
+      await _suggestGenderLabels({ page, isOnline: false });
       await expect(page.getByRole("dialog")).toHaveCount(0);
       expect(onlineRequestCount).toBe(0);
       await page.getByRole("button", { name: "Cancel" }).click();

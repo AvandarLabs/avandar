@@ -104,11 +104,15 @@ function _markBBox(points: readonly PathPoint[]): BBox {
   ];
 }
 
-function _centerOnPage(
-  bbox: BBox,
-  pageWidth: number,
-  pageHeight: number,
-): boolean {
+function _centerOnPage({
+  bbox,
+  pageWidth,
+  pageHeight,
+}: {
+  bbox: BBox;
+  pageWidth: number;
+  pageHeight: number;
+}): boolean {
   const centerX = (bbox[0] + bbox[2]) / 2;
   const centerY = (bbox[1] + bbox[3]) / 2;
   return (
@@ -119,23 +123,35 @@ function _centerOnPage(
   );
 }
 
-function _coversPage(
-  bbox: BBox,
-  pageWidth: number,
-  pageHeight: number,
-): boolean {
+function _coversPage({
+  bbox,
+  pageWidth,
+  pageHeight,
+}: {
+  bbox: BBox;
+  pageWidth: number;
+  pageHeight: number;
+}): boolean {
   const width = Math.max(0, bbox[2] - bbox[0]);
   const height = Math.max(0, bbox[3] - bbox[1]);
   return width * height >= PAGE_COVER_FRACTION * pageWidth * pageHeight;
 }
 
-function _flushMark(
-  geometry: PathGeometry,
-  buffer: MarkBuffer,
-  isFilled: boolean,
-  pageWidth: number,
-  pageHeight: number,
-): void {
+type FlushMarkOptions = {
+  geometry: PathGeometry;
+  buffer: MarkBuffer;
+  isFilled: boolean;
+  pageWidth: number;
+  pageHeight: number;
+};
+
+function _flushMark({
+  geometry,
+  buffer,
+  isFilled,
+  pageWidth,
+  pageHeight,
+}: FlushMarkOptions): void {
   if (buffer.points.length < 2) {
     return;
   }
@@ -145,8 +161,8 @@ function _flushMark(
   }
   const bbox = _markBBox(buffer.points);
   if (
-    !_centerOnPage(bbox, pageWidth, pageHeight) ||
-    _coversPage(bbox, pageWidth, pageHeight)
+    !_centerOnPage({ bbox, pageWidth, pageHeight }) ||
+    _coversPage({ bbox, pageWidth, pageHeight })
   ) {
     return;
   }
@@ -163,13 +179,21 @@ function _emptyBuffer(): MarkBuffer {
   return { points: [], closed: false };
 }
 
-function _pushIfAxisAligned(
-  rules: RuleSegment[],
-  x0: number,
-  y0: number,
-  x1: number,
-  y1: number,
-): void {
+type PushIfAxisAlignedOptions = {
+  rules: RuleSegment[];
+  x0: number;
+  y0: number;
+  x1: number;
+  y1: number;
+};
+
+function _pushIfAxisAligned({
+  rules,
+  x0,
+  y0,
+  x1,
+  y1,
+}: PushIfAxisAlignedOptions): void {
   const dx = Math.abs(x1 - x0);
   const dy = Math.abs(y1 - y0);
 
@@ -190,9 +214,21 @@ function _pushIfAxisAligned(
   }
 }
 
-function _stepMoveTo(state: PathWalkState, options: PathWalkOptions): void {
+function _stepMoveTo({
+  state,
+  options,
+}: {
+  state: PathWalkState;
+  options: PathWalkOptions;
+}): void {
   const { geometry, pathData, isFilled, pageWidth, pageHeight } = options;
-  _flushMark(geometry, state.buffer, isFilled, pageWidth, pageHeight);
+  _flushMark({
+    geometry,
+    buffer: state.buffer,
+    isFilled,
+    pageWidth,
+    pageHeight,
+  });
   state.buffer = _emptyBuffer();
   state.currentX = pathData[state.index] ?? 0;
   state.currentY = pathData[state.index + 1] ?? 0;
@@ -202,36 +238,46 @@ function _stepMoveTo(state: PathWalkState, options: PathWalkOptions): void {
   state.buffer.points.push({ x: state.currentX, y: state.currentY });
 }
 
-function _stepLineTo(state: PathWalkState, options: PathWalkOptions): void {
+function _stepLineTo({
+  state,
+  options,
+}: {
+  state: PathWalkState;
+  options: PathWalkOptions;
+}): void {
   const { geometry, pathData } = options;
   const nextX = pathData[state.index] ?? 0;
   const nextY = pathData[state.index + 1] ?? 0;
   state.index += 2;
-  _pushIfAxisAligned(
-    geometry.rules,
-    state.currentX,
-    state.currentY,
-    nextX,
-    nextY,
-  );
+  _pushIfAxisAligned({
+    rules: geometry.rules,
+    x0: state.currentX,
+    y0: state.currentY,
+    x1: nextX,
+    y1: nextY,
+  });
   state.currentX = nextX;
   state.currentY = nextY;
   state.buffer.points.push({ x: state.currentX, y: state.currentY });
 }
 
-function _stepConstructPath(
-  state: PathWalkState,
-  op: number | undefined,
-  options: PathWalkOptions,
-): boolean {
+function _stepConstructPath({
+  state,
+  op,
+  options,
+}: {
+  state: PathWalkState;
+  op: number | undefined;
+  options: PathWalkOptions;
+}): boolean {
   const { geometry, pathData } = options;
 
   if (op === DRAW_OPS.moveTo) {
-    _stepMoveTo(state, options);
+    _stepMoveTo({ state, options });
     return true;
   }
   if (op === DRAW_OPS.lineTo) {
-    _stepLineTo(state, options);
+    _stepLineTo({ state, options });
     return true;
   }
   if (op === DRAW_OPS.curveTo || op === DRAW_OPS.quadraticCurveTo) {
@@ -243,13 +289,13 @@ function _stepConstructPath(
     return true;
   }
   if (op === DRAW_OPS.closePath) {
-    _pushIfAxisAligned(
-      geometry.rules,
-      state.currentX,
-      state.currentY,
-      state.startX,
-      state.startY,
-    );
+    _pushIfAxisAligned({
+      rules: geometry.rules,
+      x0: state.currentX,
+      y0: state.currentY,
+      x1: state.startX,
+      y1: state.startY,
+    });
     state.currentX = state.startX;
     state.currentY = state.startY;
     state.buffer.closed = true;
@@ -277,11 +323,17 @@ function _walkConstructPath(options: PathWalkOptions): void {
   while (state.index < pathData.length) {
     const op = pathData[state.index];
     state.index += 1;
-    if (!_stepConstructPath(state, op, options)) {
+    if (!_stepConstructPath({ state, op, options })) {
       break;
     }
   }
-  _flushMark(geometry, state.buffer, isFilled, pageWidth, pageHeight);
+  _flushMark({
+    geometry,
+    buffer: state.buffer,
+    isFilled,
+    pageWidth,
+    pageHeight,
+  });
 }
 
 /**

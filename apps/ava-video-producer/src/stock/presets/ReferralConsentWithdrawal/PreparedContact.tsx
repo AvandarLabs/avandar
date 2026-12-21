@@ -6,12 +6,6 @@ import type { VideoMotion } from "../../../videoTheme/makeVideoMotionFromTokens/
 import type { Input } from "./ReferralConsentWithdrawal.schema";
 import type { ReactNode } from "react";
 
-type GetPreparationOptions = {
-  frame: number;
-  index: number;
-  order: number;
-  motion: VideoMotion;
-};
 type Props = {
   frame: number;
   labels: Input["labels"];
@@ -30,7 +24,12 @@ function _getPreparation({
   index,
   order,
   motion,
-}: Readonly<GetPreparationOptions>) {
+}: Readonly<{
+  frame: number;
+  index: number;
+  order: number;
+  motion: VideoMotion;
+}>) {
   const progress =
     order < 0
       ? 0

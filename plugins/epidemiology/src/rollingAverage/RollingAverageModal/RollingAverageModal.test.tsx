@@ -27,14 +27,18 @@ const DAILY_COLUMNS: readonly Column[] = [
   { name: "district_id", dataType: "bigint" },
 ];
 
-function _buildModalApi(
+function _buildModalApi({
+  options,
+  addColumns,
+  closeModal,
+}: {
   options: Readonly<{
     columns?: readonly Column[];
     hasDataExplorer?: boolean;
-  }>,
-  addColumns: AddColumns,
-  closeModal: () => void,
-): AvandarApi {
+  }>;
+  addColumns: AddColumns;
+  closeModal: () => void;
+}): AvandarApi {
   return {
     context: {
       slotId: "dataExplorer.toolbar",
@@ -75,7 +79,7 @@ function _renderModal(
       }),
   );
   const closeModal = vi.fn();
-  const api = _buildModalApi(options, addColumns, closeModal);
+  const api = _buildModalApi({ options, addColumns, closeModal });
   render(
     <MantineProvider>
       <AvandarProvider api={api}>
@@ -91,7 +95,13 @@ function _openOptions(selectLabel: string): HTMLElement {
   return screen.getByRole("listbox", { name: selectLabel, hidden: true });
 }
 
-function _pickOption(selectLabel: string, optionName: string): void {
+function _pickOption({
+  selectLabel,
+  optionName,
+}: {
+  selectLabel: string;
+  optionName: string;
+}): void {
   fireEvent.click(
     within(_openOptions(selectLabel)).getByRole("option", {
       name: optionName,
@@ -144,7 +154,7 @@ describe("RollingAverageModal", () => {
     const { addColumns } = _renderModal({});
     _setWindowSize("2");
     fireEvent.click(screen.getByRole("radio", { name: "Weeks" }));
-    _pickOption("Group by", "borough");
+    _pickOption({ selectLabel: "Group by", optionName: "borough" });
     _clickAdd();
     await waitFor(() => {
       expect(addColumns).toHaveBeenCalledWith([
@@ -172,8 +182,8 @@ describe("RollingAverageModal", () => {
 
   it("drops a group-by column once it becomes the value column", async () => {
     const { addColumns } = _renderModal({});
-    _pickOption("Group by", "district_id");
-    _pickOption("Value column", "district_id");
+    _pickOption({ selectLabel: "Group by", optionName: "district_id" });
+    _pickOption({ selectLabel: "Value column", optionName: "district_id" });
     _clickAdd();
     await waitFor(() => {
       expect(addColumns).toHaveBeenCalledTimes(1);

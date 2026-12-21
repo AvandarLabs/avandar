@@ -24,7 +24,7 @@ const EDITOR_DATA = {
     { type: "Card", props: { id: "block-1", content: [], title: "First" } },
     { type: "Card", props: { id: "block-2", content: [], title: "Second" } },
   ],
-} as unknown as DashboardEditorAppState["editorData"];
+} as DashboardEditorAppState["editorData"];
 
 const IDENTITY = { workspaceId: "ws-1", userId: "user-1", sessionId: "s-1" };
 const CARD = {

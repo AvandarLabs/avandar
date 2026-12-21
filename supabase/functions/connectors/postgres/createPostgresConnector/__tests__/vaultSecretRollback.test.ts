@@ -1,13 +1,34 @@
 import { makeFakeSql } from "@sbfn/connectors/postgres/createPostgresConnector/__tests__/createPostgresConnector.fixtures.ts";
 import { createPostgresConnector } from "@sbfn/connectors/postgres/createPostgresConnector/createPostgresConnector.ts";
 import { describe, expect, it, vi } from "vitest";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest.ts";
 import type { ConnectorContext } from "@sbfn/connectors/Connector.ts";
 
-function _makeFailingTableBuilder(
-  table: string,
-  deletedConnectionIds: string[],
-): ReturnType<ConnectorContext["supabaseAdminClient"]["from"]> {
-  const builder = {
+/**
+ * Assembles the connector context from the fake admin client. The fake
+ * implements only the `rpc` and `from` members this path calls, and the
+ * context has no user-scoped client, so TypeScript cannot prove the fakes
+ * are the full `SupabaseClient` and `AvaSupabaseClient` types the context
+ * declares.
+ */
+function _makeConnectorContext(supabaseAdminClient: object): ConnectorContext {
+  return createPartialDoubleForTest<ConnectorContext>({
+    workspaceId: "33333333-3333-3333-3333-333333333333",
+    supabaseClient: undefined,
+    supabaseAdminClient,
+  });
+}
+
+function _makeFailingTableBuilder({
+  table,
+  deletedConnectionIds,
+}: {
+  table: string;
+  deletedConnectionIds: string[];
+}): ReturnType<ConnectorContext["supabaseAdminClient"]["from"]> {
+  const builder = createPartialDoubleForTest<
+    ReturnType<ConnectorContext["supabaseAdminClient"]["from"]>
+  >({
     select: vi.fn(() => {
       return builder;
     }),
@@ -32,9 +53,7 @@ function _makeFailingTableBuilder(
     delete: vi.fn(() => {
       return builder;
     }),
-    // `insert` above returns either `builder` itself or a differently-shaped
-    // error object, which TypeScript cannot infer as one self-referencing type.
-  } as unknown as ReturnType<ConnectorContext["supabaseAdminClient"]["from"]>;
+  });
   return builder;
 }
 
@@ -59,8 +78,8 @@ describe("createPostgresConnector - rolls back an orphaned Vault secret", () => 
         return { data: null, error: null };
       }),
       from: vi.fn((table: string) => {
-        return _makeFailingTableBuilder(table, deletedConnectionIds);
-      }) as unknown as ConnectorContext["supabaseAdminClient"]["from"],
+        return _makeFailingTableBuilder({ table, deletedConnectionIds });
+      }),
     };
 
     return { client, rpcCalls, deletedConnectionIds };
@@ -77,13 +96,7 @@ describe("createPostgresConnector - rolls back an orphaned Vault secret", () => 
     const { client, rpcCalls, deletedConnectionIds } =
       _makeFailingSatelliteInsertAdminClient();
 
-    const context: ConnectorContext = {
-      workspaceId: "33333333-3333-3333-3333-333333333333",
-      supabaseClient:
-        undefined as unknown as ConnectorContext["supabaseClient"],
-      supabaseAdminClient:
-        client as unknown as ConnectorContext["supabaseAdminClient"],
-    };
+    const context = _makeConnectorContext(client);
 
     await expect(
       connector.testAndSaveConnection(context, {

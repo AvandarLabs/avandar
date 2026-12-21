@@ -115,9 +115,10 @@ describe("getValue", () => {
 
     it("throws when traversing through a primitive value", () => {
       const obj = { a: "hello" };
+      const traversedPath: string = "a.b";
 
       expect(() => {
-        getValue(obj, "a.b" as unknown as keyof typeof obj);
+        getValue(obj, traversedPath as keyof typeof obj);
       }).toThrow("primitive value");
     });
 

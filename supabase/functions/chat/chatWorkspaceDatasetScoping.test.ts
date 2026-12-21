@@ -19,6 +19,7 @@ import { parseOpenRouterResponse } from "@sbfn/chat/PostChatMessages/parsing/par
 import { fetchWorkspaceSchema } from "@sbfn/chat/PostChatMessages/schema/fetchWorkspaceSchema.ts";
 import { buildSqlSystemPrompt } from "@sbfn/chat/utils/buildSqlSystemPrompt/buildSqlSystemPrompt.ts";
 import { describe, expect, it } from "vitest";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest.ts";
 import type { AvaSupabaseClient } from "@sbfn/_shared/supabase.ts";
 
 type Row = Record<string, unknown>;
@@ -35,7 +36,13 @@ const ACTIVE_DATASET_ID = "d2222222-2222-4222-8222-222222222222";
 const OTHER_DATASET_ID = "d1111111-1111-4111-8111-111111111111";
 const DATASET_NAME = "Casos de colera";
 
-function _makeDataset(datasetId: string, workspaceId: string): Row {
+function _makeDataset({
+  datasetId,
+  workspaceId,
+}: {
+  datasetId: string;
+  workspaceId: string;
+}): Row {
   return {
     id: datasetId,
     name: DATASET_NAME,
@@ -45,7 +52,13 @@ function _makeDataset(datasetId: string, workspaceId: string): Row {
   };
 }
 
-function _makeColumns(datasetId: string, workspaceId: string): Row[] {
+function _makeColumns({
+  datasetId,
+  workspaceId,
+}: {
+  datasetId: string;
+  workspaceId: string;
+}): Row[] {
   return ["region", "casos"].map((columnName) => {
     return {
       id: `${datasetId}-${columnName}`,
@@ -60,12 +73,24 @@ function _makeColumns(datasetId: string, workspaceId: string): Row[] {
 /** Every row the user may SELECT under RLS, across both workspaces. */
 const RLS_VISIBLE_ROWS: Record<string, Row[]> = {
   datasets: [
-    _makeDataset(ACTIVE_DATASET_ID, ACTIVE_WORKSPACE_ID),
-    _makeDataset(OTHER_DATASET_ID, OTHER_WORKSPACE_ID),
+    _makeDataset({
+      datasetId: ACTIVE_DATASET_ID,
+      workspaceId: ACTIVE_WORKSPACE_ID,
+    }),
+    _makeDataset({
+      datasetId: OTHER_DATASET_ID,
+      workspaceId: OTHER_WORKSPACE_ID,
+    }),
   ],
   dataset_columns: [
-    ..._makeColumns(ACTIVE_DATASET_ID, ACTIVE_WORKSPACE_ID),
-    ..._makeColumns(OTHER_DATASET_ID, OTHER_WORKSPACE_ID),
+    ..._makeColumns({
+      datasetId: ACTIVE_DATASET_ID,
+      workspaceId: ACTIVE_WORKSPACE_ID,
+    }),
+    ..._makeColumns({
+      datasetId: OTHER_DATASET_ID,
+      workspaceId: OTHER_WORKSPACE_ID,
+    }),
   ],
   concepts: [],
   concept_attributes: [],
@@ -80,7 +105,7 @@ function _createRlsScopedClient(rowsByTable: Record<string, Row[]>): {
   supabaseClient: AvaSupabaseClient;
   selectUnfiltered: (table: string) => Row[];
 } {
-  const supabaseClient = {
+  const supabaseClient = createPartialDoubleForTest<AvaSupabaseClient>({
     from(table: string) {
       const filters: RowFilter[] = [];
       const chain = {
@@ -110,7 +135,7 @@ function _createRlsScopedClient(rowsByTable: Record<string, Row[]>): {
       };
       return chain;
     },
-  } as unknown as AvaSupabaseClient;
+  });
 
   return {
     supabaseClient,

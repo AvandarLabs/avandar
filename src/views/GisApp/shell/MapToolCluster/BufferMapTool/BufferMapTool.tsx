@@ -36,10 +36,13 @@ function _getSpatialAvailability(): DuckDbSpatialAvailability {
 }
 
 /** Why the selected layer cannot be buffered, or undefined when it can. */
-function _getLayerUnavailableReason(
-  i18n: I18n,
-  selectedLayer: MapLayer.T | undefined,
-): string | undefined {
+function _getLayerUnavailableReason({
+  i18n,
+  selectedLayer,
+}: {
+  i18n: I18n;
+  selectedLayer: MapLayer.T | undefined;
+}): string | undefined {
   if (!selectedLayer) {
     return i18n._(msg`Select a data layer to buffer.`);
   }
@@ -55,11 +58,15 @@ function _getLayerUnavailableReason(
   return undefined;
 }
 
-function _bufferUnavailableReason(
-  i18n: I18n,
-  availability: DuckDbSpatialAvailability,
-  selectedLayer: MapLayer.T | undefined,
-): string | undefined {
+function _bufferUnavailableReason({
+  i18n,
+  availability,
+  selectedLayer,
+}: {
+  i18n: I18n;
+  availability: DuckDbSpatialAvailability;
+  selectedLayer: MapLayer.T | undefined;
+}): string | undefined {
   if (availability === "loading") {
     return i18n._(
       msg`This tool turns on when geometry support finishes downloading.`,
@@ -70,7 +77,7 @@ function _bufferUnavailableReason(
       msg`This tool needs geometry support, which could not be loaded.`,
     );
   }
-  return _getLayerUnavailableReason(i18n, selectedLayer);
+  return _getLayerUnavailableReason({ i18n, selectedLayer });
 }
 
 /** Source columns a ring can carry: only for layers drawn from rows. */
@@ -106,7 +113,11 @@ export function BufferMapTool({
   );
   const label = i18n._(msg`Buffer around a layer`);
   const icon = <IconCircleDashed size={17} stroke={1.6} />;
-  const reason = _bufferUnavailableReason(i18n, availability, selectedLayer);
+  const reason = _bufferUnavailableReason({
+    i18n,
+    availability,
+    selectedLayer,
+  });
   if (reason) {
     return <UnavailableMapTool icon={icon} label={label} reason={reason} />;
   }

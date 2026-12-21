@@ -49,7 +49,7 @@ test("only the selected branch receives the traveling scenario marker", () => {
         branches: DECISION_FORK_DENSE_INPUT.branches.slice(0, branchCount),
         selectedBranchId: DECISION_FORK_DENSE_INPUT.branches[selectedIndex].id,
       };
-      const render = ({ frame }: Readonly<{ frame: number }>) => {
+      const render = (frame: number) => {
         return renderToStaticMarkup(
           createElement(StockGraphic, {
             preset: "decision-fork",
@@ -58,8 +58,8 @@ test("only the selected branch receives the traveling scenario marker", () => {
           }),
         );
       };
-      assert.deepEqual(_markerPosition(render({ frame: 50 })), [480, 235]);
-      const final = render({ frame: 150 });
+      assert.deepEqual(_markerPosition(render(50)), [480, 235]);
+      const final = render(150);
       assert.equal((final.match(/data-marker-branch=/g) ?? []).length, 1);
       assert.match(
         final,
@@ -83,9 +83,7 @@ test("only the selected branch receives the traveling scenario marker", () => {
 });
 
 test("hiding alternate outcomes keeps the selected route and its condition", () => {
-  const render = ({
-    showUnchosenOutcomes,
-  }: Readonly<{ showUnchosenOutcomes: boolean }>) => {
+  const render = (showUnchosenOutcomes: boolean) => {
     return renderToStaticMarkup(
       createElement(StockGraphic, {
         preset: "decision-fork",
@@ -94,8 +92,8 @@ test("hiding alternate outcomes keeps the selected route and its condition", () 
       }),
     );
   };
-  const shown = render({ showUnchosenOutcomes: true });
-  const hidden = render({ showUnchosenOutcomes: false });
+  const shown = render(true);
+  const hidden = render(false);
   assert.match(shown, /Continue to review/);
   assert.doesNotMatch(
     hidden,
@@ -124,7 +122,7 @@ test("the complete contract rejects foreign branch IDs and keeps authored select
   ]);
   decisionForkContract.fixtures.forEach(({ input }) => {
     assert.deepEqual(decisionForkContract.inputSchema.parse(input), input);
-    const render = ({ frame }: Readonly<{ frame: number }>) => {
+    const render = (frame: number) => {
       return renderToStaticMarkup(
         createElement(StockGraphic, { preset: "decision-fork", frame, input }),
       );
@@ -132,18 +130,15 @@ test("the complete contract rejects foreign branch IDs and keeps authored select
     const samples = [0, 36, 90, 150, 179].map((frame) => {
       return {
         frame,
-        markup: render({ frame: frame }),
+        markup: render(frame),
       };
     });
     [...samples].reverse().forEach(({ frame, markup }) => {
-      return assert.equal(render({ frame: frame }), markup);
+      return assert.equal(render(frame), markup);
     });
-    assert.equal(
-      (render({ frame: 150 }).match(/data-marker-branch=/g) ?? []).length,
-      1,
-    );
+    assert.equal((render(150).match(/data-marker-branch=/g) ?? []).length, 1);
     assert.match(
-      render({ frame: 150 }),
+      render(150),
       new RegExp(`data-marker-branch="${input.selectedBranchId}"`),
     );
   });

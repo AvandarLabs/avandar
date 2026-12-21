@@ -60,7 +60,7 @@ export function defineIpcContract<TRequest, TResponse>(
     parseResponse: (raw: unknown): TResponse => {
       return raw as TResponse;
     },
-    __request: undefined as unknown as TRequest,
-    __response: undefined as unknown as TResponse,
+    __request: undefined as TRequest,
+    __response: undefined as TResponse,
   };
 }

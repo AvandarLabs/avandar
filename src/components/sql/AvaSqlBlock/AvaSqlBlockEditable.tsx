@@ -27,10 +27,13 @@ type EditablePillController = {
   onSelect: (replacement: { insert: string }) => void;
 };
 
-function useEditablePillController(
-  value: string,
-  catalog: SqlDisplayCatalog,
-): EditablePillController {
+function useEditablePillController({
+  value,
+  catalog,
+}: Readonly<{
+  value: string;
+  catalog: SqlDisplayCatalog;
+}>): EditablePillController {
   const editorViewRef = useRef<EditorView | null>(null);
   const [activePill, setActivePill] = useState<SqlPillClickInfo | null>(null);
   const scope = useMemo(() => {
@@ -66,7 +69,7 @@ function useEditablePillController(
 /** Renders ava SQL block editable. */
 export function AvaSqlBlockEditable(props: Readonly<Props>): ReactNode {
   const { value, catalog, onChange, minRows, className, dataTestId } = props;
-  const controller = useEditablePillController(value, catalog);
+  const controller = useEditablePillController({ value, catalog });
   const { outOfScopeCount } = controller;
 
   return (

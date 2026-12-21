@@ -12,7 +12,13 @@ function _fetchAnswering(statuses: readonly number[]): FetchLike {
   });
 }
 
-function _client(fetchImpl: FetchLike, sleep: (ms: number) => Promise<void>) {
+function _client({
+  fetchImpl,
+  sleep,
+}: {
+  fetchImpl: FetchLike;
+  sleep: (ms: number) => Promise<void>;
+}) {
   return HttpClientFactory.create("Retrying", {
     state: { maxResponseBytes: 1000, fetchImpl },
     mixins: [
@@ -30,7 +36,7 @@ describe("withRetryOnTooManyRequests", () => {
     const fetchImpl = _fetchAnswering([429, 200]);
 
     await expect(
-      _client(fetchImpl, async () => {}).get("https://a.example/x"),
+      _client({ fetchImpl, sleep: async () => {} }).get("https://a.example/x"),
     ).resolves.toEqual({});
     expect(vi.mocked(fetchImpl).mock.calls.length).toBe(2);
   });
@@ -40,7 +46,7 @@ describe("withRetryOnTooManyRequests", () => {
     const sleep = vi.fn(async () => {});
 
     await expect(
-      _client(fetchImpl, sleep).get("https://a.example/x"),
+      _client({ fetchImpl, sleep }).get("https://a.example/x"),
     ).rejects.toThrow("status 429");
     expect([vi.mocked(fetchImpl).mock.calls.length, sleep.mock.calls]).toEqual([
       4,
@@ -53,7 +59,7 @@ describe("withRetryOnTooManyRequests", () => {
     const sleep = vi.fn(async () => {});
 
     await expect(
-      _client(fetchImpl, sleep).get("https://a.example/x"),
+      _client({ fetchImpl, sleep }).get("https://a.example/x"),
     ).rejects.toThrow("status 404");
     expect([
       vi.mocked(fetchImpl).mock.calls.length,

@@ -20,7 +20,15 @@ const { fetchMapLayerFeatureList } = await import("./fetchMapLayerFeatureList");
 
 /** Two schools, the farther first, as the list SQL returns them. */
 function _makeQueryResult(): QueryResult.T {
-  const makeRow = (name: string, meters: number, site: string) => {
+  const makeRow = ({
+    name,
+    meters,
+    site,
+  }: {
+    name: string;
+    meters: number;
+    site: string;
+  }) => {
     return {
       __avandar_properties: JSON.stringify({ school_name: name }),
       __avandar_longitude: -73.99,
@@ -30,8 +38,12 @@ function _makeQueryResult(): QueryResult.T {
     };
   };
   const data = [
-    makeRow("Far school", 804.672, "Union Square"),
-    makeRow("Near school", 160.9344, "Washington Square"),
+    makeRow({ name: "Far school", meters: 804.672, site: "Union Square" }),
+    makeRow({
+      name: "Near school",
+      meters: 160.9344,
+      site: "Washington Square",
+    }),
   ];
   return { id: uuid<QueryResult.Id>(), columns: [], data, numRows: 2 };
 }

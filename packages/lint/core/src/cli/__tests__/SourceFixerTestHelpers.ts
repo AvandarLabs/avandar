@@ -14,14 +14,6 @@ import { runProcess } from "../../__tests__/runProcess";
 import { runCli } from "../cliHelpers";
 import type { CoverageReport } from "../coverageHelpers";
 
-/** Inputs consumed by fixSource. */
-type FixSourceOptions = {
-  source: string;
-  extension?: string;
-  rules?: string[];
-  root?: boolean;
-};
-
 const ROOT: string = resolve(import.meta.dirname, "../../../../../..");
 
 const directories: string[] = [];
@@ -101,6 +93,18 @@ export async function collectSourceCoverage({
   return JSON.parse(stdout.join(""));
 }
 
+/** Runs oxlint with `--fix` on the fixture file inside its repository. */
+function _runOxlintFix({
+  directory,
+  extension,
+}: Readonly<{ directory: string; extension: string }>) {
+  return runProcess(
+    join(ROOT, "node_modules/.bin/oxlint"),
+    ["--fix", `src/reviewed.${extension}`],
+    { cwd: directory },
+  );
+}
+
 /** Fixes source declarations and verifies an idempotent second pass. */
 export async function fixSource({
   source,
@@ -109,7 +113,12 @@ export async function fixSource({
     return name;
   }),
   root = false,
-}: Readonly<FixSourceOptions>): Promise<string> {
+}: Readonly<{
+  source: string;
+  extension?: string;
+  rules?: string[];
+  root?: boolean;
+}>): Promise<string> {
   const directory = createSourceRepository(extension);
   const path = join(directory, `src/reviewed.${extension}`);
   const config = JSON.parse(
@@ -132,12 +141,8 @@ export async function fixSource({
   disableGuidedDocumentationRules(config);
   writeFileSync(join(directory, ".oxlintrc.json"), JSON.stringify(config));
   writeFileSync(path, source);
-  const run = async () => {
-    return await runProcess(
-      join(ROOT, "node_modules/.bin/oxlint"),
-      ["--fix", `src/reviewed.${extension}`],
-      { cwd: directory },
-    );
+  const run = () => {
+    return _runOxlintFix({ directory, extension });
   };
   const first = await run();
   expect(first.error, first.stdout + first.stderr).toBeUndefined();

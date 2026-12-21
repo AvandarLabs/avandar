@@ -24,10 +24,13 @@ type Props = {
 
 type DataSourceChangeState = ReturnType<typeof useManualQueryDataSourceChange>;
 
-function _createSourceFieldsProps(
-  props: Readonly<Props>,
-  dataSourceChange: DataSourceChangeState,
-): ComponentProps<typeof SourceFields> {
+function _createSourceFieldsProps({
+  props,
+  dataSourceChange,
+}: {
+  props: Readonly<Props>;
+  dataSourceChange: DataSourceChangeState;
+}): ComponentProps<typeof SourceFields> {
   return {
     dataSource: props.query.dataSource,
     sourceCatalog: props.sourceCatalog,
@@ -64,10 +67,13 @@ function _createSortFieldsProps(
   };
 }
 
-function _createLimitFieldsProps(
-  props: Readonly<Props>,
-  dataSourceChange: DataSourceChangeState,
-): ComponentProps<typeof LimitFields> {
+function _createLimitFieldsProps({
+  props,
+  dataSourceChange,
+}: {
+  props: Readonly<Props>;
+  dataSourceChange: DataSourceChangeState;
+}): ComponentProps<typeof LimitFields> {
   return {
     query: props.query,
     onSetLimit: props.handlers.onSetLimit,
@@ -107,7 +113,9 @@ export function ManualQueryFormView(props: Readonly<Props>): ReactNode {
         ) : undefined
       }
       sourceFields={
-        <SourceFields {..._createSourceFieldsProps(props, dataSourceChange)} />
+        <SourceFields
+          {..._createSourceFieldsProps({ props, dataSourceChange })}
+        />
       }
       aggregationFields={
         <AggregationFields {..._createAggregationFieldsProps(props)} />
@@ -121,7 +129,9 @@ export function ManualQueryFormView(props: Readonly<Props>): ReactNode {
       }
       sortFields={<SortFields {..._createSortFieldsProps(props)} />}
       limitFields={
-        <LimitFields {..._createLimitFieldsProps(props, dataSourceChange)} />
+        <LimitFields
+          {..._createLimitFieldsProps({ props, dataSourceChange })}
+        />
       }
     />
   );

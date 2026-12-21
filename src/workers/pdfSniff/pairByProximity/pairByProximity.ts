@@ -32,7 +32,13 @@ export type ProximityResult = {
   unmatchedValues: readonly string[];
 };
 
-function _distance(item: TextItem, label: AssembledLabel): number {
+function _distance({
+  item,
+  label,
+}: {
+  item: TextItem;
+  label: AssembledLabel;
+}): number {
   const cx = item.x + item.width / 2;
   const cy = item.y + item.height / 2;
   return Math.hypot(cx - label.cx, cy - label.cy);
@@ -44,14 +50,21 @@ type ScoredCandidate = {
   distance: number;
 };
 
-function _scorePairs(
-  values: readonly TextItem[],
-  labels: readonly AssembledLabel[],
-): ScoredCandidate[] {
+function _scorePairs({
+  values,
+  labels,
+}: {
+  values: readonly TextItem[];
+  labels: readonly AssembledLabel[];
+}): ScoredCandidate[] {
   return values
     .flatMap((valueItem) => {
       return labels.map((label) => {
-        return { valueItem, label, distance: _distance(valueItem, label) };
+        return {
+          valueItem,
+          label,
+          distance: _distance({ item: valueItem, label }),
+        };
       });
     })
     .sort((a, b) => {
@@ -59,11 +72,15 @@ function _scorePairs(
     });
 }
 
-function _buildProximityPair(
-  candidate: ScoredCandidate,
-  labels: readonly AssembledLabel[],
-  threshold: number,
-): ProximityPair {
+function _buildProximityPair({
+  candidate,
+  labels,
+  threshold,
+}: {
+  candidate: ScoredCandidate;
+  labels: readonly AssembledLabel[];
+  threshold: number;
+}): ProximityPair {
   // The runner-up is the nearest label this value did NOT get, whether or
   // not that label is still free: what matters is how close the decision
   // was, not what happened to it afterwards.
@@ -72,7 +89,7 @@ function _buildProximityPair(
       return label !== candidate.label;
     })
     .reduce<number>((best, label) => {
-      return Math.min(best, _distance(candidate.valueItem, label));
+      return Math.min(best, _distance({ item: candidate.valueItem, label }));
     }, Number.POSITIVE_INFINITY);
 
   const ambiguityRatio =
@@ -89,6 +106,38 @@ function _buildProximityPair(
     valueItem: candidate.valueItem,
     labelCentroid: { cx: candidate.label.cx, cy: candidate.label.cy },
   };
+}
+
+function _unmatchedLabelTexts({
+  labels,
+  usedLabels,
+}: {
+  labels: readonly AssembledLabel[];
+  usedLabels: ReadonlySet<AssembledLabel>;
+}): string[] {
+  return labels
+    .filter((label) => {
+      return !usedLabels.has(label);
+    })
+    .map((label) => {
+      return label.text;
+    });
+}
+
+function _unmatchedValueTexts({
+  values,
+  usedValues,
+}: {
+  values: readonly TextItem[];
+  usedValues: ReadonlySet<TextItem>;
+}): string[] {
+  return values
+    .filter((item) => {
+      return !usedValues.has(item);
+    })
+    .map((item) => {
+      return item.text;
+    });
 }
 
 /**
@@ -117,7 +166,7 @@ export function pairByProximity({
   labels: readonly AssembledLabel[];
   ambiguityThreshold?: number;
 }): ProximityResult {
-  const scored = _scorePairs(values, labels);
+  const scored = _scorePairs({ values, labels });
   const usedValues = new Set<TextItem>();
   const usedLabels = new Set<AssembledLabel>();
   const pairs: ProximityPair[] = [];
@@ -131,24 +180,18 @@ export function pairByProximity({
     }
     usedValues.add(candidate.valueItem);
     usedLabels.add(candidate.label);
-    pairs.push(_buildProximityPair(candidate, labels, ambiguityThreshold));
+    pairs.push(
+      _buildProximityPair({
+        candidate,
+        labels,
+        threshold: ambiguityThreshold,
+      }),
+    );
   });
 
   return {
     pairs,
-    unmatchedLabels: labels
-      .filter((label) => {
-        return !usedLabels.has(label);
-      })
-      .map((label) => {
-        return label.text;
-      }),
-    unmatchedValues: values
-      .filter((item) => {
-        return !usedValues.has(item);
-      })
-      .map((item) => {
-        return item.text;
-      }),
+    unmatchedLabels: _unmatchedLabelTexts({ labels, usedLabels }),
+    unmatchedValues: _unmatchedValueTexts({ values, usedValues }),
   };
 }

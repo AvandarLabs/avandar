@@ -32,20 +32,6 @@ type CachedClient = {
 
 type ClientCache = Record<string, CachedClient>;
 
-type CreateQetlClientOptions = {
-  bucket: SnapshotBucketName;
-  dashboardId: Dashboard.Id;
-  publishedDatasetIds: readonly Dataset.Id[];
-  snapshotRevision: string;
-};
-
-type GetClientOptions = {
-  clientCache: ClientCache;
-  dashboardId: Dashboard.Id;
-  visibility: PublishedVisibility;
-  snapshotRevision: string;
-};
-
 function _buildClientCacheKey(
   options: Readonly<{
     dashboardId: Dashboard.Id;
@@ -72,7 +58,12 @@ function _getReferencedPublishedDatasetIds(
 }
 
 function _createQetlClient(
-  options: Readonly<CreateQetlClientOptions>,
+  options: Readonly<{
+    bucket: SnapshotBucketName;
+    dashboardId: Dashboard.Id;
+    publishedDatasetIds: readonly Dataset.Id[];
+    snapshotRevision: string;
+  }>,
 ): IQueryMediator {
   const { bucket, dashboardId, publishedDatasetIds, snapshotRevision } =
     options;
@@ -118,7 +109,12 @@ function _createQetlClient(
 }
 
 async function _getClient(
-  options: Readonly<GetClientOptions>,
+  options: Readonly<{
+    clientCache: ClientCache;
+    dashboardId: Dashboard.Id;
+    visibility: PublishedVisibility;
+    snapshotRevision: string;
+  }>,
 ): Promise<CachedClient> {
   const { clientCache, dashboardId, visibility, snapshotRevision } = options;
   const cacheKey = _buildClientCacheKey(options);

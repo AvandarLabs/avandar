@@ -36,10 +36,11 @@ type InWorkspace = <T extends { workspaceId: string }>(
   row: T | undefined,
 ) => T | undefined;
 
-async function _loadDashboard(
-  ref: Gadget.Ref,
-  inWorkspace: InWorkspace,
-): Promise<Loaded> {
+async function _loadDashboard(options: {
+  ref: Gadget.Ref;
+  inWorkspace: InWorkspace;
+}): Promise<Loaded> {
+  const { ref, inWorkspace } = options;
   const dashboard = inWorkspace(
     await DashboardClient.getById({ id: ref.gadgetId as Dashboard.Id }),
   );
@@ -59,20 +60,22 @@ async function _loadDashboard(
     : undefined;
 }
 
-async function _loadDataset(
-  ref: Gadget.Ref,
-  inWorkspace: InWorkspace,
-): Promise<Loaded> {
+async function _loadDataset(options: {
+  ref: Gadget.Ref;
+  inWorkspace: InWorkspace;
+}): Promise<Loaded> {
+  const { ref, inWorkspace } = options;
   const dataset = inWorkspace(
     await DatasetClient.getById({ id: ref.gadgetId as Dataset.Id }),
   );
   return dataset ? { kind: "dataset", name: dataset.name } : undefined;
 }
 
-async function _loadMap(
-  ref: Gadget.Ref,
-  inWorkspace: InWorkspace,
-): Promise<Loaded> {
+async function _loadMap(options: {
+  ref: Gadget.Ref;
+  inWorkspace: InWorkspace;
+}): Promise<Loaded> {
+  const { ref, inWorkspace } = options;
   const map = inWorkspace(
     await AvaMapClient.getById({ id: ref.gadgetId as AvaMap.Id }),
   );
@@ -91,10 +94,11 @@ async function _loadMap(
   };
 }
 
-async function _loadConcept(
-  ref: Gadget.Ref,
-  inWorkspace: InWorkspace,
-): Promise<Loaded> {
+async function _loadConcept(options: {
+  ref: Gadget.Ref;
+  inWorkspace: InWorkspace;
+}): Promise<Loaded> {
+  const { ref, inWorkspace } = options;
   const concept = inWorkspace(
     await ConceptClient.getById({ id: ref.gadgetId as Concept.Id }),
   );
@@ -113,31 +117,33 @@ async function _loadConcept(
   };
 }
 
-function _loadByType(
-  ref: Gadget.Ref,
-  inWorkspace: InWorkspace,
-): Promise<Loaded> {
+function _loadByType(options: {
+  ref: Gadget.Ref;
+  inWorkspace: InWorkspace;
+}): Promise<Loaded> {
+  const { ref } = options;
   switch (ref.gadgetType) {
     case "dashboard":
     case "dashboard_tile":
-      return _loadDashboard(ref, inWorkspace);
+      return _loadDashboard(options);
     case "dataset":
-      return _loadDataset(ref, inWorkspace);
+      return _loadDataset(options);
     case "map":
-      return _loadMap(ref, inWorkspace);
+      return _loadMap(options);
     case "concept":
-      return _loadConcept(ref, inWorkspace);
+      return _loadConcept(options);
     case "individual":
       return Promise.resolve(undefined);
   }
 }
 
-async function _loadOne(
-  ref: Gadget.Ref,
-  inWorkspace: InWorkspace,
-): Promise<AgentGadgetContext> {
+async function _loadOne(options: {
+  ref: Gadget.Ref;
+  inWorkspace: InWorkspace;
+}): Promise<AgentGadgetContext> {
+  const { ref } = options;
   try {
-    const loaded = await _loadByType(ref, inWorkspace);
+    const loaded = await _loadByType(options);
     return loaded
       ? ({ ...loaded, ref } as AgentGadgetContext)
       : { kind: "unavailable", ref };
@@ -168,7 +174,7 @@ export function createAgentGadgetContextLoader(
       );
       const entries = await Promise.all(
         [...uniqueRefs].map(async ([key, ref]) => {
-          return [key, await _loadOne(ref, inWorkspace)] as const;
+          return [key, await _loadOne({ ref, inWorkspace })] as const;
         }),
       );
       return new Map(entries);

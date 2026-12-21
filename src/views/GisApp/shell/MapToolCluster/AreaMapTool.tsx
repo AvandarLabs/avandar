@@ -24,10 +24,13 @@ function _getSpatialAvailability(): DuckDbSpatialAvailability {
   return DuckDbClient.getSpatialAvailability();
 }
 
-function _spatialUnavailableReason(
-  i18n: I18n,
-  availability: DuckDbSpatialAvailability,
-): string {
+function _spatialUnavailableReason({
+  i18n,
+  availability,
+}: {
+  i18n: I18n;
+  availability: DuckDbSpatialAvailability;
+}): string {
   if (availability === "loading") {
     return i18n._(
       msg`This tool turns on when geometry support finishes downloading.`,
@@ -56,7 +59,7 @@ export function AreaMapTool({
       <UnavailableMapTool
         icon={icon}
         label={label}
-        reason={_spatialUnavailableReason(i18n, availability)}
+        reason={_spatialUnavailableReason({ i18n, availability })}
       />
     );
   }

@@ -9,6 +9,7 @@ import { appendFileSync } from "node:fs";
  */
 const SKIP_MARKER_PATTERN =
   /\[(?:skip|no) ?(?:deploy|build)\]|\((?:skip|no) ?(?:deploy|build)\)/;
+const COMMIT_LOG_FORMAT = "--format=%H%x1f%P%x1f%s";
 const SYMLINK_MODE = "120000";
 const GIT_MAX_BUFFER_BYTES = 64 * 1024 * 1024;
 const ALL_ZERO_SHA_PATTERN = /^0+$/;
@@ -217,49 +218,52 @@ function _getRangeFromEnv(options: CheckSkipEnv): CommitRangeResult {
   };
 }
 
-function _runGitRaw(args: string[], repoDir: string): string {
-  return execFileSync("git", args, {
-    cwd: repoDir,
+function _runGitRaw(options: { args: string[]; repoDir: string }): string {
+  return execFileSync("git", options.args, {
+    cwd: options.repoDir,
     encoding: "utf8",
     maxBuffer: GIT_MAX_BUFFER_BYTES,
     stdio: ["ignore", "pipe", "pipe"],
   });
 }
 
-function _commitExists(sha: string, repoDir: string): boolean {
+function _commitExists(options: { sha: string; repoDir: string }): boolean {
+  const { sha, repoDir } = options;
   try {
-    _runGitRaw(["cat-file", "-e", `${sha}^{commit}`], repoDir);
+    _runGitRaw({ args: ["cat-file", "-e", `${sha}^{commit}`], repoDir });
     return true;
   } catch {
     return false;
   }
 }
 
-function _isAncestor(
-  ancestorSha: string,
-  descendantSha: string,
-  repoDir: string,
-): boolean {
+function _isAncestor(options: {
+  baseSha: string;
+  headSha: string;
+  repoDir: string;
+}): boolean {
+  const { baseSha, headSha, repoDir } = options;
   try {
-    _runGitRaw(
-      ["merge-base", "--is-ancestor", ancestorSha, descendantSha],
+    _runGitRaw({
+      args: ["merge-base", "--is-ancestor", baseSha, headSha],
       repoDir,
-    );
+    });
     return true;
   } catch {
     return false;
   }
 }
 
-function _loadCommitRecord(
-  entry: CommitLogEntry,
-  repoDir: string,
-): CommitRecord {
+function _loadCommitRecord(options: {
+  entry: CommitLogEntry;
+  repoDir: string;
+}): CommitRecord {
+  const { entry, repoDir } = options;
   if (SKIP_MARKER_PATTERN.test(entry.subject)) {
     return { sha: entry.sha, subject: entry.subject, changes: [] };
   }
-  const rawDiff = _runGitRaw(
-    [
+  const rawDiff = _runGitRaw({
+    args: [
       "diff-tree",
       "--raw",
       "-r",
@@ -272,7 +276,7 @@ function _loadCommitRecord(
       entry.sha,
     ],
     repoDir,
-  );
+  });
   return {
     sha: entry.sha,
     subject: entry.subject,
@@ -280,10 +284,11 @@ function _loadCommitRecord(
   };
 }
 
-function _evaluateLogEntries(
-  entries: readonly CommitLogEntry[],
-  repoDir: string,
-): SkipDecision {
+function _evaluateLogEntries(options: {
+  entries: readonly CommitLogEntry[];
+  repoDir: string;
+}): SkipDecision {
+  const { entries, repoDir } = options;
   if (entries.length === 0) {
     return {
       shouldSkip: false,
@@ -292,7 +297,7 @@ function _evaluateLogEntries(
   }
   // Stop at the first blocking commit to avoid diffing thousands of commits.
   const blockingEntry = entries.find((entry) => {
-    return !_isCommitSkippable(_loadCommitRecord(entry, repoDir));
+    return !_isCommitSkippable(_loadCommitRecord({ entry, repoDir }));
   });
   if (blockingEntry !== undefined) {
     return {
@@ -314,8 +319,8 @@ function _evaluateGitRange(options: CheckSkipEnv): SkipDecision {
   const repoDir = options.repoDir ?? process.cwd();
   try {
     if (
-      !_commitExists(range.baseSha, repoDir) ||
-      !_commitExists(range.headSha, repoDir)
+      !_commitExists({ sha: range.baseSha, repoDir }) ||
+      !_commitExists({ sha: range.headSha, repoDir })
     ) {
       return {
         shouldSkip: false,
@@ -324,18 +329,21 @@ function _evaluateGitRange(options: CheckSkipEnv): SkipDecision {
     }
     if (
       options.eventName === "push" &&
-      !_isAncestor(range.baseSha, range.headSha, repoDir)
+      !_isAncestor({ baseSha: range.baseSha, headSha: range.headSha, repoDir })
     ) {
       return {
         shouldSkip: false,
         reason: "Push is not a fast-forward from base commit; running CI.",
       };
     }
-    const logOutput = _runGitRaw(
-      ["log", "--format=%H%x1f%P%x1f%s", `${range.baseSha}..${range.headSha}`],
+    const logOutput = _runGitRaw({
+      args: ["log", COMMIT_LOG_FORMAT, `${range.baseSha}..${range.headSha}`],
       repoDir,
-    );
-    return _evaluateLogEntries(_parseCommitLog(logOutput), repoDir);
+    });
+    return _evaluateLogEntries({
+      entries: _parseCommitLog(logOutput),
+      repoDir,
+    });
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : String(error);
     return {

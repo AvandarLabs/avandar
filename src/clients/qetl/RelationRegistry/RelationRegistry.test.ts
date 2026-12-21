@@ -48,12 +48,13 @@ const CONCEPT_REF: RelationRef.T = {
  * handles every kind is not a legal registry entry, and a fixture typed that
  * way hid a real variance bug until the production wrappers were assembled.
  */
-function _fakeWrapper<Kind extends RelationRef.T["kind"]>(
-  kind: Kind,
-  overrides: Partial<
-    SourceWrapper<Extract<RelationRef.T, { kind: Kind }>>
-  > = {},
-): SourceWrapper<Extract<RelationRef.T, { kind: Kind }>> {
+function _fakeWrapper<Kind extends RelationRef.T["kind"]>({
+  kind,
+  overrides = {},
+}: {
+  kind: Kind;
+  overrides?: Partial<SourceWrapper<Extract<RelationRef.T, { kind: Kind }>>>;
+}): SourceWrapper<Extract<RelationRef.T, { kind: Kind }>> {
   return {
     name: `fake-${kind}`,
     capabilities: INERT_CAPABILITIES,
@@ -68,8 +69,8 @@ function _fakeWrapper<Kind extends RelationRef.T["kind"]>(
 describe("createRelationRegistry", () => {
   it("resolves a ref to the wrapper that handles its kind", () => {
     const registry = createRelationRegistry([
-      _fakeWrapper("dataset"),
-      _fakeWrapper("concept"),
+      _fakeWrapper({ kind: "dataset" }),
+      _fakeWrapper({ kind: "concept" }),
     ]);
 
     expect(registry.resolve(CONCEPT_REF)?.name).toBe("fake-concept");
@@ -77,13 +78,17 @@ describe("createRelationRegistry", () => {
   });
 
   it("returns undefined rather than throwing for an unclaimed ref", () => {
-    const registry = createRelationRegistry([_fakeWrapper("dataset")]);
+    const registry = createRelationRegistry([
+      _fakeWrapper({ kind: "dataset" }),
+    ]);
 
     expect(registry.resolve(CONCEPT_REF)).toBeUndefined();
   });
 
   it("separates resolved from unresolved so callers can ask for clarification", () => {
-    const registry = createRelationRegistry([_fakeWrapper("dataset")]);
+    const registry = createRelationRegistry([
+      _fakeWrapper({ kind: "dataset" }),
+    ]);
 
     const result = registry.resolveAll([DATASET_REF, CONCEPT_REF]);
 
@@ -98,8 +103,8 @@ describe("createRelationRegistry", () => {
 
   it("pairs every ref with its own wrapper, preserving the order asked for", () => {
     const registry = createRelationRegistry([
-      _fakeWrapper("dataset"),
-      _fakeWrapper("concept"),
+      _fakeWrapper({ kind: "dataset" }),
+      _fakeWrapper({ kind: "concept" }),
     ]);
 
     const result = registry.resolveAll([CONCEPT_REF, DATASET_REF, CONCEPT_REF]);
@@ -128,16 +133,19 @@ describe("createRelationRegistry", () => {
   it("rejects two wrappers claiming the same kind, which is a wiring bug", () => {
     expect(() => {
       return createRelationRegistry([
-        _fakeWrapper("dataset"),
-        _fakeWrapper("dataset", { name: "other-dataset-wrapper" }),
+        _fakeWrapper({ kind: "dataset" }),
+        _fakeWrapper({
+          kind: "dataset",
+          overrides: { name: "other-dataset-wrapper" },
+        }),
       ]);
     }).toThrow(/'dataset' is already registered.*other-dataset-wrapper/s);
   });
 
   it("exposes every registered wrapper, in registration order", () => {
     const registry = createRelationRegistry([
-      _fakeWrapper("concept"),
-      _fakeWrapper("dataset"),
+      _fakeWrapper({ kind: "concept" }),
+      _fakeWrapper({ kind: "dataset" }),
     ]);
 
     expect(
@@ -150,8 +158,11 @@ describe("createRelationRegistry", () => {
   it("rejects a wrapper declaring pushdown it cannot perform", () => {
     expect(() => {
       return createRelationRegistry([
-        _fakeWrapper("dataset", {
-          capabilities: { ...INERT_CAPABILITIES, predicatePushdown: "full" },
+        _fakeWrapper({
+          kind: "dataset",
+          overrides: {
+            capabilities: { ...INERT_CAPABILITIES, predicatePushdown: "full" },
+          },
         }),
       ]);
     }).toThrow(/'fake-dataset'.*predicatePushdown.*no pushDown/s);
@@ -160,10 +171,13 @@ describe("createRelationRegistry", () => {
   it("rejects a wrapper declaring acquirability it cannot perform", () => {
     expect(() => {
       return createRelationRegistry([
-        _fakeWrapper("concept", {
-          capabilities: {
-            ...INERT_CAPABILITIES,
-            wholeRelationAcquirable: "probe",
+        _fakeWrapper({
+          kind: "concept",
+          overrides: {
+            capabilities: {
+              ...INERT_CAPABILITIES,
+              wholeRelationAcquirable: "probe",
+            },
           },
         }),
       ]);
@@ -172,14 +186,17 @@ describe("createRelationRegistry", () => {
 
   it("accepts a wrapper whose declarations are backed by methods", () => {
     const registry = createRelationRegistry([
-      _fakeWrapper("dataset", {
-        capabilities: {
-          ...INERT_CAPABILITIES,
-          predicatePushdown: "equality",
-          wholeRelationAcquirable: "yes",
+      _fakeWrapper({
+        kind: "dataset",
+        overrides: {
+          capabilities: {
+            ...INERT_CAPABILITIES,
+            predicatePushdown: "equality",
+            wholeRelationAcquirable: "yes",
+          },
+          acquire: vi.fn(),
+          pushDown: vi.fn(),
         },
-        acquire: vi.fn(),
-        pushDown: vi.fn(),
       }),
     ]);
 

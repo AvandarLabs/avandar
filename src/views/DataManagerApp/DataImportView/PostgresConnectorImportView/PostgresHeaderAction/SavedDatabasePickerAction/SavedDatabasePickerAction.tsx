@@ -27,10 +27,13 @@ type Props = {
 /**
  * Maps saved Postgres connections plus the new-database entry to Select data.
  */
-function _buildDatabaseOptions(
-  savedConnections: readonly PostgresDatabaseConnectionWithDetails[],
-  newDatabaseLabel: string,
-): DatabaseOption[] {
+function _buildDatabaseOptions({
+  savedConnections,
+  newDatabaseLabel,
+}: {
+  savedConnections: readonly PostgresDatabaseConnectionWithDetails[];
+  newDatabaseLabel: string;
+}): DatabaseOption[] {
   return [
     ...savedConnections.map((details) => {
       return {
@@ -56,7 +59,10 @@ export function SavedDatabasePickerAction({
   onTogglePanel,
 }: Readonly<Props>): JSX.Element {
   const { t } = useLingui();
-  const options = _buildDatabaseOptions(savedConnections, t`+ New database`);
+  const options = _buildDatabaseOptions({
+    savedConnections,
+    newDatabaseLabel: t`+ New database`,
+  });
 
   return (
     <Group gap="xs" wrap="nowrap">

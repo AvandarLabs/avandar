@@ -18,10 +18,13 @@ type Props = {
   onSeatsAdded: () => void;
 };
 
-function usePurchaseSeatsMutation(
-  subscription: SubscriptionRead,
-  onSeatsAdded: () => void,
-): UseMutationResultTuple<unknown, { seatsToAdd: number }> {
+function usePurchaseSeatsMutation({
+  subscription,
+  onSeatsAdded,
+}: {
+  subscription: SubscriptionRead;
+  onSeatsAdded: () => void;
+}): UseMutationResultTuple<unknown, { seatsToAdd: number }> {
   const { t } = useLingui();
   return useMutation({
     mutationFn: (variables: { seatsToAdd: number }) => {
@@ -51,10 +54,10 @@ export function PurchaseSeatsModalContents(props: Props): JSX.Element {
   const { currentSeatUsage } = props;
   const { t } = useLingui();
   const [seatsToAdd, setSeatsToAdd] = useState(1);
-  const [purchaseSeats, isPurchasing] = usePurchaseSeatsMutation(
-    props.subscription,
-    props.onSeatsAdded,
-  );
+  const [purchaseSeats, isPurchasing] = usePurchaseSeatsMutation({
+    subscription: props.subscription,
+    onSeatsAdded: props.onSeatsAdded,
+  });
   const totalSeats = props.subscription.maxSeatsAllowed;
 
   return (

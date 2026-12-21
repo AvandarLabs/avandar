@@ -21,16 +21,7 @@ const LIFT_CUE = 53;
 const SORT_CUE = 61;
 /** The cue the strips are sorted and the lifted request drops back on. */
 const SORTED_CUE = 82;
-/** The lifted request pose preserves the cue-to-cue strip sorting. */
-function _getRequestPoseFromInputAndFrame({
-  input,
-  resourceId,
-  requestIndex,
-  sorting,
-  frame,
-  travel,
-  motion,
-}: Readonly<{
+type _GetRequestPoseFromInputAndFrameArgs = {
   input: Input;
   resourceId: string;
   requestIndex: number;
@@ -40,7 +31,22 @@ function _getRequestPoseFromInputAndFrame({
     typeof GraphicThemeHooks.useGraphicMotion
   >["travel"]["easing"];
   motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>;
-}>): { resource: Input["resources"][number]; x: number; arc: number } {
+};
+
+/** The lifted request pose preserves the cue-to-cue strip sorting. */
+function _getRequestPoseFromInputAndFrame({
+  input,
+  resourceId,
+  requestIndex,
+  sorting,
+  frame,
+  travel,
+  motion,
+}: Readonly<_GetRequestPoseFromInputAndFrameArgs>): {
+  resource: Input["resources"][number];
+  x: number;
+  arc: number;
+} {
   const canonicalIndex = input.resources.findIndex(propEq("id", resourceId)),
     resource = input.resources[canonicalIndex];
   const x = Motion.mix({

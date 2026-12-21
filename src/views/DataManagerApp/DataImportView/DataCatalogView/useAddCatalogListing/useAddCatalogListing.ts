@@ -33,10 +33,13 @@ type CatalogListingAdder = {
  * The companions to offer once `catalogListingId` is added. A failure to
  * read them costs only the offer, so it reads as none.
  */
-async function _readCompanionsToRecommend(
-  catalogListingId: DataCatalogListing.Id,
-  workspaceId: Workspace.Id,
-): Promise<DataCatalogListing.ResolvedCompanion[]> {
+async function _readCompanionsToRecommend({
+  catalogListingId,
+  workspaceId,
+}: Readonly<{
+  catalogListingId: DataCatalogListing.Id;
+  workspaceId: Workspace.Id;
+}>): Promise<DataCatalogListing.ResolvedCompanion[]> {
   try {
     return getCompanionsToRecommend(
       await DataCatalogListingClient.getCompanions({
@@ -53,12 +56,15 @@ async function _readCompanionsToRecommend(
   }
 }
 
-async function _addCompanionsInTurn(
-  companions: readonly DataCatalogListing.ResolvedCompanion[],
+async function _addCompanionsInTurn({
+  companions,
+  addCompanion,
+}: Readonly<{
+  companions: readonly DataCatalogListing.ResolvedCompanion[];
   addCompanion: (
     companion: DataCatalogListing.ResolvedCompanion,
-  ) => Promise<void>,
-): Promise<void> {
+  ) => Promise<void>;
+}>): Promise<void> {
   for (const companion of companions) {
     await addCompanion(companion);
   }
@@ -95,11 +101,10 @@ export function useAddCatalogListing(): CatalogListingAdder {
     if (dataset === undefined) {
       return undefined;
     }
-    const companions = await _readCompanionsToRecommend(
-      listing.id,
-      workspace.id,
-    );
-    const companionNames = _formatCompanionNames(companions);
+    const companions = await _readCompanionsToRecommend({
+      catalogListingId: listing.id,
+      workspaceId: workspace.id,
+    });
     notifyDatasetAdded({
       title: t`Dataset added`,
       message: t`"${dataset.name}" is now in your workspace.`,
@@ -107,10 +112,13 @@ export function useAddCatalogListing(): CatalogListingAdder {
         companions.length === 0
           ? undefined
           : {
-              message: t`Recommended with it: ${companionNames}`,
+              message: t`Recommended with it: ${_formatCompanionNames(companions)}`,
               action: t`Add them too`,
               onAddAll: () => {
-                void _addCompanionsInTurn(companions, addCompanionAsync);
+                void _addCompanionsInTurn({
+                  companions,
+                  addCompanion: addCompanionAsync,
+                });
               },
             },
     });
@@ -122,7 +130,7 @@ export function useAddCatalogListing(): CatalogListingAdder {
     waitingToAddListingId,
     addListing,
     addCompanion: (companion) => {
-      void addCompanionAsync(companion);
+      return addCompanionAsync(companion);
     },
   };
 }

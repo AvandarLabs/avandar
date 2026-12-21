@@ -57,7 +57,7 @@ const _readCsvWithDuckDb: PostgresRelationCsvReader<Row[]> = async ({
     const reader = await connection.runAndReadAll(
       `SELECT * FROM read_csv('${stagedFile}', header = true)`,
     );
-    return reader.getRowObjects() as unknown as Row[];
+    return reader.getRowObjects() as Row[];
   });
 };
 
@@ -72,7 +72,13 @@ function _csvFetch(csvText: string): EdgeFunctionFetch {
 }
 
 /** A fetch stub returning the edge function's `{error}` JSON shape. */
-function _errorFetch(code: string, message: string): EdgeFunctionFetch {
+function _errorFetch({
+  code,
+  message,
+}: {
+  code: string;
+  message: string;
+}): EdgeFunctionFetch {
   return async () => {
     return new Response(JSON.stringify({ error: { code, message } }), {
       status: 200,
@@ -121,7 +127,10 @@ describe("acquirePostgresTableRelation", () => {
       await acquirePostgresTableRelation({
         datasetId: DATASET_ID,
         readCsv: _readCsvWithDuckDb,
-        rowsFetch: _errorFetch("unreachable", "could not connect to server"),
+        rowsFetch: _errorFetch({
+          code: "unreachable",
+          message: "could not connect to server",
+        }),
       });
       expect.unreachable("Expected acquirePostgresTableRelation to throw");
     } catch (error) {

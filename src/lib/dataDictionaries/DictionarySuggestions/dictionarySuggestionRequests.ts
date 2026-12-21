@@ -40,10 +40,13 @@ type LabelsRequestCheck =
   | { type: "ready"; request: DictionarySuggestionsRequest }
   | { type: "blocked"; reason: LabelsBlockReason };
 
-function _canSendValues(
-  entries: ReadonlyArray<Readonly<DictionaryProposal.Entry>>,
-  allNames: readonly string[],
-): boolean {
+function _canSendValues({
+  entries,
+  allNames,
+}: {
+  entries: ReadonlyArray<Readonly<DictionaryProposal.Entry>>;
+  allNames: readonly string[];
+}): boolean {
   return (
     entries.every((entry) => {
       return (
@@ -62,10 +65,13 @@ function _areValuesShortEnough(values: readonly string[]): boolean {
   });
 }
 
-function _makeColumn(
-  entry: Readonly<DictionaryProposal.Entry>,
-  values: string[],
-): DictionarySuggestionColumn {
+function _makeColumn({
+  entry,
+  values,
+}: {
+  entry: Readonly<DictionaryProposal.Entry>;
+  values: string[];
+}): DictionarySuggestionColumn {
   const otherNames = DictionaryProposal.getColumnNames(entry).filter((name) => {
     return name !== entry.name;
   });
@@ -77,10 +83,13 @@ function _makeColumn(
   };
 }
 
-function _fitsModel(
-  request: Readonly<DictionarySuggestionsRequest>,
-  model: DictionarySuggestionModel,
-): boolean {
+function _fitsModel({
+  request,
+  model,
+}: {
+  request: Readonly<DictionarySuggestionsRequest>;
+  model: DictionarySuggestionModel;
+}): boolean {
   if (model !== "on_device") {
     return (
       stringifyDictionarySuggestionsRequest(request).length <=
@@ -100,10 +109,13 @@ function _fitsModel(
   );
 }
 
-function _capMatchValues(
-  request: Extract<DictionarySuggestionsRequest, { task: "matches" }>,
-  limit: number,
-): Extract<DictionarySuggestionsRequest, { task: "matches" }> {
+function _capMatchValues({
+  request,
+  limit,
+}: {
+  request: Extract<DictionarySuggestionsRequest, { task: "matches" }>;
+  limit: number;
+}): Extract<DictionarySuggestionsRequest, { task: "matches" }> {
   return {
     ...request,
     columns: request.columns.map((column) => {
@@ -112,14 +124,17 @@ function _capMatchValues(
   };
 }
 
-function _fitMatchesRequest(
-  request: Extract<DictionarySuggestionsRequest, { task: "matches" }>,
-  model: DictionarySuggestionModel,
-): DictionarySuggestionsRequest | undefined {
+function _fitMatchesRequest({
+  request,
+  model,
+}: {
+  request: Extract<DictionarySuggestionsRequest, { task: "matches" }>;
+  model: DictionarySuggestionModel;
+}): DictionarySuggestionsRequest | undefined {
   if (request.columns.length < 2) {
     return undefined;
   }
-  if (_fitsModel(request, model)) {
+  if (_fitsModel({ request, model })) {
     return request;
   }
   const mostValues = Math.max(
@@ -128,12 +143,15 @@ function _fitMatchesRequest(
     }),
   );
   if (model === "on_device" && mostValues > 0) {
-    return _fitMatchesRequest(_capMatchValues(request, mostValues - 1), model);
+    return _fitMatchesRequest({
+      request: _capMatchValues({ request, limit: mostValues - 1 }),
+      model,
+    });
   }
-  return _fitMatchesRequest(
-    { ...request, columns: request.columns.slice(0, -1) },
+  return _fitMatchesRequest({
+    request: { ...request, columns: request.columns.slice(0, -1) },
     model,
-  );
+  });
 }
 
 function _checkLabelsRequestFromCodeList(
@@ -155,26 +173,26 @@ function _checkLabelsRequestFromCodeList(
   const column =
     entries.length > 1
       ? {
-          ..._makeColumn(first, values),
+          ..._makeColumn({ entry: first, values }),
           name: options.codeList.name.slice(
             0,
             DICTIONARY_SUGGESTIONS_MAX_NAME_LENGTH,
           ),
           otherNames: names.slice(0, DICTIONARY_SUGGESTIONS_MAX_OTHER_NAMES),
         }
-      : _makeColumn(first, values);
+      : _makeColumn({ entry: first, values });
   const request: DictionarySuggestionsRequest = {
     task: "labels",
     locale: options.locale,
     column,
   };
-  if (!_canSendValues(entries, [column.name, ...names])) {
+  if (!_canSendValues({ entries, allNames: [column.name, ...names] })) {
     return { type: "blocked", reason: "personal" };
   }
   if (!_areValuesShortEnough(values)) {
     return { type: "blocked", reason: "code_too_long" };
   }
-  return _fitsModel(request, options.model)
+  return _fitsModel({ request, model: options.model })
     ? { type: "ready", request }
     : { type: "blocked", reason: "too_large_for_model" };
 }
@@ -256,11 +274,12 @@ export function makeDescribeRequestFromEntry(
     .slice(0, DICTIONARY_SUGGESTIONS_MAX_MATCH_VALUES)
     .map(prop("value"));
   const canSendValues =
-    _canSendValues([entry], allNames) && _areValuesShortEnough(values);
+    _canSendValues({ entries: [entry], allNames }) &&
+    _areValuesShortEnough(values);
   return {
     task: "describe",
     locale: options.locale,
-    column: _makeColumn(entry, canSendValues ? values : []),
+    column: _makeColumn({ entry, values: canSendValues ? values : [] }),
     datasetNames: _getDatasetNames(entry),
     description: _getWrittenDescription(entry),
   };
@@ -282,7 +301,7 @@ export function makeMatchesRequestFromProposal(
     .filter(prop("isIncluded"))
     .slice(0, DICTIONARY_SUGGESTIONS_MAX_MATCH_COLUMNS)
     .map((entry) => {
-      const column = _makeColumn(entry, []);
+      const column = _makeColumn({ entry, values: [] });
       const allNames = [
         entry.name,
         ...DictionaryProposal.getColumnNames(entry),
@@ -293,15 +312,16 @@ export function makeMatchesRequestFromProposal(
       return {
         ...column,
         values:
-          _canSendValues([entry], allNames) && _areValuesShortEnough(values)
+          _canSendValues({ entries: [entry], allNames }) &&
+          _areValuesShortEnough(values)
             ? values
             : [],
       };
     });
-  return _fitMatchesRequest(
-    { task: "matches", locale: options.locale, columns },
-    options.model,
-  );
+  return _fitMatchesRequest({
+    request: { task: "matches", locale: options.locale, columns },
+    model: options.model,
+  });
 }
 
 /** Builds a meaning-match request from arbitrary profiled columns. */
@@ -328,8 +348,8 @@ export function makeMatchesRequestFromColumns(
         values: _getMatchColumnValues(column),
       };
     });
-  return _fitMatchesRequest(
-    { task: "matches", locale: options.locale, columns },
-    options.model,
-  );
+  return _fitMatchesRequest({
+    request: { task: "matches", locale: options.locale, columns },
+    model: options.model,
+  });
 }

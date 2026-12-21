@@ -17,10 +17,13 @@ function _makeSitesLayer(): MapLayer.T {
   };
 }
 
-function _makeBufferOf(
-  source: MapLayer.T,
-  labelColumn: QueryColumn.Id | undefined,
-): MapLayer.T {
+function _makeBufferOf({
+  source,
+  labelColumn,
+}: {
+  source: MapLayer.T;
+  labelColumn: QueryColumn.Id | undefined;
+}): MapLayer.T {
   return {
     ...MapLayer.createArea("Buffer of Sites"),
     geoBinding: {
@@ -65,7 +68,10 @@ describe("AvaMapConfigSchema v7 spatial filters", () => {
 
   it("round-trips a spatial filter, a ring label, and a typed unit", () => {
     const sites = _makeSitesLayer();
-    const buffer = _makeBufferOf(sites, uuid<QueryColumn.Id>());
+    const buffer = _makeBufferOf({
+      source: sites,
+      labelColumn: uuid<QueryColumn.Id>(),
+    });
     const schools = {
       ..._makeSitesLayer(),
       name: "Schools",
@@ -80,7 +86,7 @@ describe("AvaMapConfigSchema v7 spatial filters", () => {
 
   it("rejects a spatial filter cycle at the json boundary", () => {
     const sites = _makeSitesLayer();
-    const buffer = _makeBufferOf(sites, undefined);
+    const buffer = _makeBufferOf({ source: sites, labelColumn: undefined });
     const filteredSites = { ...sites, spatialFilter: { layerId: buffer.id } };
     const json = AvaMapConfigSchema.toJson(
       _makeConfig([filteredSites, buffer]),

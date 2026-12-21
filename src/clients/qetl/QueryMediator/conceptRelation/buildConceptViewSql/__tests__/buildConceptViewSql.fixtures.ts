@@ -35,10 +35,13 @@ export type ViewWorld = Readonly<{
   spineTableName: string;
 }>;
 
-async function _writeDefaultParquetFiles(
-  connection: DuckDBConnection,
-  paths: Readonly<{ pathA: string; pathB: string; pathC: string }>,
-): Promise<void> {
+async function _writeDefaultParquetFiles({
+  connection,
+  paths,
+}: {
+  connection: DuckDBConnection;
+  paths: Readonly<{ pathA: string; pathB: string; pathC: string }>;
+}): Promise<void> {
   await connection.run(`
     COPY (
       SELECT * FROM (VALUES
@@ -78,7 +81,10 @@ export async function seedDefaultConceptWorld(
   const pathA = join(tmpdir(), `ava-concept-a-${runId}.parquet`);
   const pathB = join(tmpdir(), `ava-concept-b-${runId}.parquet`);
   const pathC = join(tmpdir(), `ava-concept-c-${runId}.parquet`);
-  await _writeDefaultParquetFiles(connection, { pathA, pathB, pathC });
+  await _writeDefaultParquetFiles({
+    connection,
+    paths: { pathA, pathB, pathC },
+  });
 
   await connection.run(`
     CREATE VIEW "${DATASET_A}" AS SELECT * FROM read_parquet('${pathA}');

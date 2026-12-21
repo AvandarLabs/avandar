@@ -62,7 +62,7 @@ beforeAll(() => {
     const noRect = (): null => {
       return null;
     };
-    return Object.assign([], { item: noRect }) as unknown as DOMRectList;
+    return Object.assign([], { item: noRect }) as DOMRectList;
   };
   Range.prototype.getClientRects ??= emptyRects;
   Range.prototype.getBoundingClientRect ??= () => {

@@ -44,10 +44,13 @@ type MatchedRoute = {
 
 function _parseSearchParamsFromURL<
   QParamsSchema extends QueryParamsSchema<ValidQueryParams | undefined>,
->(
-  url: string,
-  queryParamsSchema: QParamsSchema,
-): z.infer<QParamsSchema> | undefined {
+>({
+  url,
+  queryParamsSchema,
+}: {
+  url: string;
+  queryParamsSchema: QParamsSchema;
+}): z.infer<QParamsSchema> | undefined {
   const urlObj = new URL(url);
   const searchParams = urlObj.searchParams;
 
@@ -129,9 +132,10 @@ async function _invokeMatchedRoute(options: {
       supabaseClient: AvaSupabaseClient | undefined;
       user: User | undefined;
     }) => {
-      const queryParams = _parseSearchParamsFromURL(req.url, querySchema) as
-        | ValidQueryParams
-        | undefined;
+      const queryParams = _parseSearchParamsFromURL({
+        url: req.url,
+        queryParamsSchema: querySchema,
+      }) as ValidQueryParams | undefined;
       const body =
         req.method === "GET"
           ? undefined
@@ -153,13 +157,15 @@ async function _invokeMatchedRoute(options: {
   });
 }
 
-async function _serveRequest(options: {
+type ServeRequestOptions = {
   functionName: string;
   routeNames: readonly string[];
   routeHandlers: Record<string, Record<string, ErasedRouteHandler | undefined>>;
   request: Request;
   info: Deno.ServeHandlerInfo<Deno.NetAddr>;
-}): Promise<Response> {
+};
+
+async function _serveRequest(options: ServeRequestOptions): Promise<Response> {
   const { request, info, functionName, routeNames, routeHandlers } = options;
   // This is needed for functions invoked from a browser.
   if (request.method === "OPTIONS") {
@@ -221,6 +227,10 @@ export function MiniServer<API extends GenericRouteAPIRecord>(
     );
   }
   const functionName = functionNames[0]!;
+  /* oxlint-disable-next-line avandar/no-double-assertion --
+     Each route handler is typed for its own method, path, and body, and this
+     erased table is the runtime dispatch over all of them, so TypeScript cannot
+     prove a route-specific handler is an ErasedRouteHandler. */
   const routeHandlers = routeAPI[
     functionName as keyof typeof routeAPI
   ] as unknown as Record<

@@ -17,11 +17,15 @@ type Props = {
   onReplacementsChange: (replacements: StatusReplacements) => void;
 };
 
-function _getRemovedStatusesWithRecords(
-  savedStatuses: readonly ConceptStatus.T[],
-  statuses: readonly ConceptStatus.Draft[],
-  recordCounts: Partial<Record<ConceptStatus.Id, number>>,
-): ConceptStatus.T[] {
+function _getRemovedStatusesWithRecords({
+  savedStatuses,
+  statuses,
+  recordCounts,
+}: Readonly<{
+  savedStatuses: readonly ConceptStatus.T[];
+  statuses: readonly ConceptStatus.Draft[];
+  recordCounts: Partial<Record<ConceptStatus.Id, number>>;
+}>): ConceptStatus.T[] {
   const removedIds = new Set(
     ConceptStatus.getRemovedStatusIds({
       savedStatusIds: savedStatuses.map(prop("id")),
@@ -41,11 +45,11 @@ function _getRemovedStatusesWithRecords(
 export function RemovedStatusList(props: Readonly<Props>): ReactNode {
   const { value, savedStatuses, recordCounts, replacements } = props;
   const removedWithRecords = useMemo(() => {
-    return _getRemovedStatusesWithRecords(
+    return _getRemovedStatusesWithRecords({
       savedStatuses,
-      value.statuses,
+      statuses: value.statuses,
       recordCounts,
-    );
+    });
   }, [savedStatuses, value.statuses, recordCounts]);
 
   if (removedWithRecords.length === 0) {

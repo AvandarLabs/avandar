@@ -15,10 +15,13 @@ type Props = Readonly<{
 }>;
 
 /** Case types named like the slot's `concept` hint first, any case. */
-function _sortConceptsByHint(
-  concepts: readonly Concept.T[],
-  conceptHint: string | undefined,
-): Concept.T[] {
+function _sortConceptsByHint({
+  concepts,
+  conceptHint,
+}: {
+  concepts: readonly Concept.T[];
+  conceptHint: string | undefined;
+}): Concept.T[] {
   const isHinted = (concept: Concept.T): boolean => {
     return concept.name.toLowerCase() === conceptHint?.toLowerCase();
   };
@@ -30,10 +33,13 @@ function _sortConceptsByHint(
   ];
 }
 
-function _makeDraftFromValue(
-  slotId: string,
-  value: string,
-): PluginDataSlotBinding.Draft {
+function _makeDraftFromValue({
+  slotId,
+  value,
+}: {
+  slotId: string;
+  value: string;
+}): PluginDataSlotBinding.Draft {
   const [sourceType, id] = value.split(":") as ["concept" | "dataset", string];
   return {
     slotId,
@@ -55,11 +61,12 @@ export function DataSlotSourceSelect(props: Props): JSX.Element {
   const groups = [
     {
       group: t`Case types`,
-      items: _sortConceptsByHint(sourceOptions.concepts, slot.concept).map(
-        (concept) => {
-          return { value: `concept:${concept.id}`, label: concept.name };
-        },
-      ),
+      items: _sortConceptsByHint({
+        concepts: sourceOptions.concepts,
+        conceptHint: slot.concept,
+      }).map((concept) => {
+        return { value: `concept:${concept.id}`, label: concept.name };
+      }),
     },
     {
       group: t`Datasets`,
@@ -86,7 +93,7 @@ export function DataSlotSourceSelect(props: Props): JSX.Element {
       }
       onChange={(value) => {
         onDraftChange(
-          value === null ? undefined : _makeDraftFromValue(slotId, value),
+          value === null ? undefined : _makeDraftFromValue({ slotId, value }),
         );
       }}
     />

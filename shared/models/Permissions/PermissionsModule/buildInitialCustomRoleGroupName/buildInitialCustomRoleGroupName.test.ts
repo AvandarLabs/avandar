@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { Permissions } from "$/models/Permissions/Permissions.ts";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest.ts";
 import type { WorkspaceId } from "$/models/Workspace/Workspace.types.ts";
 import type { AvaSupabaseDBClient } from "$/types/AvaSupabaseDbClient.types.ts";
 
@@ -49,7 +50,7 @@ function _createMockRoleGroupsDb(options: {
   nonBuiltinCount: number | null;
   isNameTaken: (name: string) => boolean;
 }): AvaSupabaseDBClient {
-  return {
+  return createPartialDoubleForTest<AvaSupabaseDBClient>({
     from(table: string) {
       if (table !== "role_groups") {
         throw new Error(`Unexpected table: ${table}`);
@@ -64,7 +65,7 @@ function _createMockRoleGroupsDb(options: {
         },
       };
     },
-  } as unknown as AvaSupabaseDBClient;
+  });
 }
 
 describe("Permissions.buildInitialCustomRoleGroupName", () => {

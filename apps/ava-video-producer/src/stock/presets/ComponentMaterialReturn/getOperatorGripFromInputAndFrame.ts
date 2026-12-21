@@ -4,25 +4,6 @@ import { getMaterialPlacementFromInputAndFrame } from "./getMaterialPlacementFro
 import type { VideoMotion } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 import type { Input } from "./ComponentMaterialReturn.schema";
 
-type PointOptions = {
-  input: Readonly<{
-    input: Input;
-    frame: number;
-    motion: VideoMotion;
-  }>["input"];
-  frame: Readonly<{
-    input: Input;
-    frame: number;
-    motion: VideoMotion;
-  }>["frame"];
-  motion: Readonly<{
-    input: Input;
-    frame: number;
-    motion: VideoMotion;
-  }>["motion"];
-  index: number;
-};
-
 type PointResult = {
   point: ReturnType<typeof getMaterialPlacementFromInputAndFrame>;
   prior:
@@ -43,7 +24,7 @@ function _getGripPhases({
   start: number;
   motion: VideoMotion;
 }>) {
-  const phase = (offset: number, length: number) => {
+  const phase = ({ offset, length }: { offset: number; length: number }) => {
     return motion.ramp(
       frame,
       start + offset,
@@ -52,9 +33,9 @@ function _getGripPhases({
     );
   };
   return {
-    withdraw: phase(0, 0.3),
-    traverse: phase(0.3, 0.4),
-    approach: phase(0.7, 0.3),
+    withdraw: phase({ offset: 0, length: 0.3 }),
+    traverse: phase({ offset: 0.3, length: 0.4 }),
+    approach: phase({ offset: 0.7, length: 0.3 }),
   };
 }
 
@@ -67,7 +48,12 @@ function _getOperatorGripFromInputAndFramePointState({
   frame,
   motion,
   index,
-}: Readonly<PointOptions>): PointResult {
+}: Readonly<{
+  input: Input;
+  frame: number;
+  motion: VideoMotion;
+  index: number;
+}>): PointResult {
   const point = getMaterialPlacementFromInputAndFrame({
     motion,
     input,

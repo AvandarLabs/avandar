@@ -13,12 +13,6 @@ type Props = GraphicProps & {
   input: Input;
 };
 
-type ValueOptions = {
-  frame: Readonly<Props>["frame"];
-  input: Readonly<Props>["input"];
-  motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>;
-};
-
 type ValueResult = {
   value: ReturnType<typeof getRehearsalStateFromInputAndFrame>["value"];
   label: ReturnType<typeof getRehearsalStateFromInputAndFrame>["label"];
@@ -37,7 +31,11 @@ function _getLinkedParameterRehearsalValueState({
   frame,
   input,
   motion,
-}: Readonly<ValueOptions>): ValueResult {
+}: Readonly<{
+  frame: Readonly<Props>["frame"];
+  input: Readonly<Props>["input"];
+  motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>;
+}>): ValueResult {
   const { value, label } = getRehearsalStateFromInputAndFrame({
     frame,
     input,

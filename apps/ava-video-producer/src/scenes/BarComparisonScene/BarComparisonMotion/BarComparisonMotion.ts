@@ -2,18 +2,6 @@ import { TextLayout } from "../../layout/TextLayout";
 import { StageTheme } from "../../StageTheme/StageTheme";
 import type { VideoMotion } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 
-type GetBarComparisonBeatsOptions = {
-  revealAtFrame: number;
-  panelIndex: number;
-  panelStaggerFrames: number;
-  motion?: VideoMotion;
-};
-type GetEraseStartFramesOptions = {
-  atFrame: number;
-  elementCounts: number[];
-  staggerFrames: number;
-  panelStaggerFrames: number;
-};
 /**
  * When each layer of one `BarComparisonScene` panel starts: the hero number,
  * the row labels, the bars and the row values. Panels after the first start
@@ -25,7 +13,12 @@ function _getBarComparisonBeats({
   panelIndex,
   panelStaggerFrames,
   motion = StageTheme.getClassicStageMotion(),
-}: Readonly<GetBarComparisonBeatsOptions>): {
+}: Readonly<{
+  revealAtFrame: number;
+  panelIndex: number;
+  panelStaggerFrames: number;
+  motion?: VideoMotion;
+}>): {
   heroAt: number;
   labelsAt: number;
   barsAt: number;
@@ -69,7 +62,12 @@ function _getEraseStartFrames({
   elementCounts,
   staggerFrames,
   panelStaggerFrames,
-}: GetEraseStartFramesOptions): number[][] {
+}: {
+  atFrame: number;
+  elementCounts: number[];
+  staggerFrames: number;
+  panelStaggerFrames: number;
+}): number[][] {
   return elementCounts.map((count, panelIndex) => {
     return Array.from({ length: count }, (_, elementIndex) => {
       return (

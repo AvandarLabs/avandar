@@ -23,12 +23,6 @@ export type Props = GraphicProps & {
   input: Input;
 };
 
-type GetPickerResultCopyOptions = {
-  frame: number;
-  input: Input;
-  motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>;
-};
-
 /** The type of `_getSelectLabel` used by GroupedValuePicker. */
 export type GroupedValuePickerGetSelectLabelCallable = typeof _getSelectLabel;
 
@@ -61,7 +55,11 @@ function _getPickerResultCopy({
   frame,
   input,
   motion,
-}: Readonly<GetPickerResultCopyOptions>): PickerResultCopy {
+}: Readonly<{
+  frame: number;
+  input: Input;
+  motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>;
+}>): PickerResultCopy {
   const value = getPickedValueFromInput(input),
     attachment = Motion.ramp({
       frame,

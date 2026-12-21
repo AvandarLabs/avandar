@@ -24,14 +24,13 @@ type FetchMock = ((input: string, init?: FetchCall[1]) => Promise<Response>) & {
 function _mockFetch(
   impl: (input: string, init?: FetchCall[1]) => Promise<Response>,
 ): FetchMock {
-  const fetchMock = vi.fn(impl) as unknown as FetchMock;
+  const fetchMock = vi.fn(impl) as FetchMock;
   vi.stubGlobal("fetch", fetchMock);
   return fetchMock;
 }
 
 function _getCombinedLogs(): string {
-  const logCalls = (Acclimate.log as unknown as { mock: { calls: unknown[] } })
-    .mock.calls;
+  const logCalls = vi.mocked(Acclimate.log).mock.calls;
   return logCalls.flat().join("\n");
 }
 

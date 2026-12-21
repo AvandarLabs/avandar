@@ -40,7 +40,13 @@ const GENDER_CODES: ColumnCodes.T = {
 };
 const CODES = new Map([["GENDER", GENDER_CODES]]);
 
-function _projections(sql: string, columnNames: readonly string[]) {
+function _projections({
+  sql,
+  columnNames,
+}: {
+  sql: string;
+  columnNames: readonly string[];
+}) {
   return makeProjectionDescriptorsFromSql({
     sql,
     columns: columnNames.map((name) => {
@@ -49,10 +55,13 @@ function _projections(sql: string, columnNames: readonly string[]) {
   });
 }
 
-function _codesOf(
-  projections: readonly ProjectionDescriptor[],
-  resultColumnNames: readonly string[],
-): Map<string, ColumnCodes.T> {
+function _codesOf({
+  projections,
+  resultColumnNames,
+}: {
+  projections: readonly ProjectionDescriptor[];
+  resultColumnNames: readonly string[];
+}): Map<string, ColumnCodes.T> {
   return getResultColumnCodes({
     projections,
     datasetId: DATASET_ID,
@@ -78,7 +87,13 @@ function _makeDataset(): Dataset.T {
   });
 }
 
-function _makeQueryColumn(dataset: Dataset.T, name: string): QueryColumn.T {
+function _makeQueryColumn({
+  dataset,
+  name,
+}: {
+  dataset: Dataset.T;
+  name: string;
+}): QueryColumn.T {
   const now = new Date().toISOString();
   return QueryColumn.makeFromDatasetColumn(
     Model.make("DatasetColumn", {
@@ -100,55 +115,60 @@ function _makeQueryColumn(dataset: Dataset.T, name: string): QueryColumn.T {
 
 describe("getResultColumnCodes", () => {
   it("gives a column selected as is its code list", () => {
-    const projections = _projections(
-      `SELECT "GENDER", "county" FROM "${DATASET_ID}"`,
-      ["GENDER", "county"],
-    );
+    const projections = _projections({
+      sql: `SELECT "GENDER", "county" FROM "${DATASET_ID}"`,
+      columnNames: ["GENDER", "county"],
+    });
 
     expect(getSourceDatasetIdFromProjections(projections)).toBe(DATASET_ID);
-    expect(_codesOf(projections, ["GENDER", "county"]).get("GENDER")).toBe(
-      GENDER_CODES,
-    );
+    expect(
+      _codesOf({
+        projections,
+        resultColumnNames: ["GENDER", "county"],
+      }).get("GENDER"),
+    ).toBe(GENDER_CODES);
   });
 
   it("finds the codes of an unquoted lowercase column under its stored name", () => {
-    const projections = _projections(`SELECT gender FROM "${DATASET_ID}"`, [
-      "GENDER",
-    ]);
+    const projections = _projections({
+      sql: `SELECT gender FROM "${DATASET_ID}"`,
+      columnNames: ["GENDER"],
+    });
 
-    expect([..._codesOf(projections, ["GENDER"])]).toEqual([
-      ["GENDER", GENDER_CODES],
-    ]);
+    expect([
+      ..._codesOf({ projections, resultColumnNames: ["GENDER"] }),
+    ]).toEqual([["GENDER", GENDER_CODES]]);
   });
 
   it("finds the codes of a quoted lowercase column under its stored name", () => {
-    const projections = _projections(`SELECT "gender" FROM "${DATASET_ID}"`, [
-      "GENDER",
-    ]);
+    const projections = _projections({
+      sql: `SELECT "gender" FROM "${DATASET_ID}"`,
+      columnNames: ["GENDER"],
+    });
 
-    expect([..._codesOf(projections, ["GENDER"])]).toEqual([
-      ["GENDER", GENDER_CODES],
-    ]);
+    expect([
+      ..._codesOf({ projections, resultColumnNames: ["GENDER"] }),
+    ]).toEqual([["GENDER", GENDER_CODES]]);
   });
 
   it("keys an aliased column by its alias", () => {
-    const projections = _projections(
-      `SELECT "GENDER" AS sex FROM "${DATASET_ID}"`,
-      ["sex"],
-    );
+    const projections = _projections({
+      sql: `SELECT "GENDER" AS sex FROM "${DATASET_ID}"`,
+      columnNames: ["sex"],
+    });
 
-    expect([..._codesOf(projections, ["sex"])]).toEqual([
+    expect([..._codesOf({ projections, resultColumnNames: ["sex"] })]).toEqual([
       ["sex", GENDER_CODES],
     ]);
   });
 
   it("gives an aggregated column none", () => {
-    const projections = _projections(
-      `SELECT max("GENDER") AS top FROM "${DATASET_ID}"`,
-      ["top"],
-    );
+    const projections = _projections({
+      sql: `SELECT max("GENDER") AS top FROM "${DATASET_ID}"`,
+      columnNames: ["top"],
+    });
 
-    expect(_codesOf(projections, ["top"]).size).toBe(0);
+    expect(_codesOf({ projections, resultColumnNames: ["top"] }).size).toBe(0);
   });
 
   it.each([
@@ -161,17 +181,23 @@ describe("getResultColumnCodes", () => {
       "cases",
     ],
   ])("tags the grouped column of a grouped SQL count: %s", (sql, countName) => {
-    const projections = _projections(sql, ["GENDER", countName]);
+    const projections = _projections({
+      sql,
+      columnNames: ["GENDER", countName],
+    });
 
     expect(getSourceDatasetIdFromProjections(projections)).toBe(DATASET_ID);
-    expect([..._codesOf(projections, ["GENDER", countName])]).toEqual([
-      ["GENDER", GENDER_CODES],
-    ]);
+    expect([
+      ..._codesOf({
+        projections,
+        resultColumnNames: ["GENDER", countName],
+      }),
+    ]).toEqual([["GENDER", GENDER_CODES]]);
   });
 
   it("tags a column the query builder groups by", () => {
     const dataset = _makeDataset();
-    const gender = _makeQueryColumn(dataset, "GENDER");
+    const gender = _makeQueryColumn({ dataset, name: "GENDER" });
     const projections = makeProjectionDescriptorsFromStructuredQuery({
       ...StructuredQuery.makeEmpty(),
       dataSource: dataset,
@@ -180,7 +206,9 @@ describe("getResultColumnCodes", () => {
     });
 
     expect(getSourceDatasetIdFromProjections(projections)).toBe(DATASET_ID);
-    expect(_codesOf(projections, ["GENDER"]).get("GENDER")).toBe(GENDER_CODES);
+    expect(
+      _codesOf({ projections, resultColumnNames: ["GENDER"] }).get("GENDER"),
+    ).toBe(GENDER_CODES);
   });
 });
 
@@ -188,9 +216,10 @@ describe("getSourceDatasetIdFromProjections", () => {
   it("is undefined when no projection selects a dataset column", () => {
     expect(
       getSourceDatasetIdFromProjections(
-        _projections(`SELECT count(*) AS total FROM "${DATASET_ID}"`, [
-          "total",
-        ]),
+        _projections({
+          sql: `SELECT count(*) AS total FROM "${DATASET_ID}"`,
+          columnNames: ["total"],
+        }),
       ),
     ).toBeUndefined();
   });
@@ -198,7 +227,10 @@ describe("getSourceDatasetIdFromProjections", () => {
   it("is undefined for a relation that is not a dataset", () => {
     expect(
       getSourceDatasetIdFromProjections(
-        _projections(`SELECT "GENDER" FROM "${CONCEPT_TABLE}"`, ["GENDER"]),
+        _projections({
+          sql: `SELECT "GENDER" FROM "${CONCEPT_TABLE}"`,
+          columnNames: ["GENDER"],
+        }),
       ),
     ).toBeUndefined();
   });

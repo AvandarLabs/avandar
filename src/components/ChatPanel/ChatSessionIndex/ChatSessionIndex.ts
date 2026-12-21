@@ -104,10 +104,13 @@ export function selectChatSession(
   };
 }
 
-function _evictOldest(
-  archivedIds: readonly string[],
-  sessions: Readonly<Record<string, ChatSessionMeta>>,
-): {
+function _evictOldest({
+  archivedIds,
+  sessions,
+}: {
+  archivedIds: readonly string[];
+  sessions: Readonly<Record<string, ChatSessionMeta>>;
+}): {
   archivedIds: readonly string[];
   sessions: Readonly<Record<string, ChatSessionMeta>>;
   evictedSessionId?: string;
@@ -139,15 +142,15 @@ export function archiveChatSession(
   const openIds = index.openIds.filter((id) => {
     return id !== options.sessionId;
   });
-  const evicted = _evictOldest(
-    [
+  const evicted = _evictOldest({
+    archivedIds: [
       options.sessionId,
       ...index.archivedIds.filter((id) => {
         return id !== options.sessionId;
       }),
     ],
-    index.sessions,
-  );
+    sessions: index.sessions,
+  });
   const wasSelected = index.selectedId === options.sessionId;
   const closed: ChatSessionIndex = {
     ...index,

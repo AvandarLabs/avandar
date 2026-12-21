@@ -9,6 +9,16 @@ import type {
   ExecutionScopeStatus,
 } from "@etl/stores/ExecutionStore.types";
 
+type BuildPruneExecutionScopeArgs = {
+  driveKey: string;
+  scopeKey: string;
+  counts: ScopePruneCounts;
+  status: ExecutionScopeStatus;
+  error?: string;
+  startedAt: Date;
+  finishedAt: Date;
+};
+
 /**
  * One drive and scope of a prune, as its execution records it: the prune's
  * counts, with the zero timings and denominators of a step that crawled
@@ -18,15 +28,9 @@ import type {
  * for one a declined prune left alone, `failed` for one whose prune threw.
  * @param args.error - Why a `failed` pair's prune threw.
  */
-export function buildPruneExecutionScope(args: {
-  driveKey: string;
-  scopeKey: string;
-  counts: ScopePruneCounts;
-  status: ExecutionScopeStatus;
-  error?: string;
-  startedAt: Date;
-  finishedAt: Date;
-}): ExecutionScope {
+export function buildPruneExecutionScope(
+  args: BuildPruneExecutionScopeArgs,
+): ExecutionScope {
   return {
     driveKey: args.driveKey,
     scopeKey: args.scopeKey,

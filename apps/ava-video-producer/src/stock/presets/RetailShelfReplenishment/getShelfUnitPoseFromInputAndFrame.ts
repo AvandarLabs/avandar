@@ -2,13 +2,6 @@ import { Motion } from "../../../motion";
 import type { VideoMotion } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 import type { Input } from "./RetailShelfReplenishment.schema";
 
-type GetUnitOwnerOptions = {
-  isSelected: boolean;
-  purchase: number;
-  isIncoming: boolean;
-  load: number;
-};
-
 type Unit = {
   goodIndex: number;
   unitIndex: number;
@@ -143,7 +136,12 @@ function _getUnitOwner({
   purchase,
   isIncoming,
   load,
-}: Readonly<GetUnitOwnerOptions>): string {
+}: Readonly<{
+  isSelected: boolean;
+  purchase: number;
+  isIncoming: boolean;
+  load: number;
+}>): string {
   return isSelected && purchase > 0
     ? purchase === 1
       ? "basket"
