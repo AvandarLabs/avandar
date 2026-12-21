@@ -61,7 +61,7 @@ describe("doesSourceRequireIsolation", () => {
     expect(doesSourceRequireIsolation("vi.resetModules();")).toBe(true);
   });
 
-  it("returns true for @vitest-environment, @vitest-isolate, process.env, and global DOM or i18n mutations", () => {
+  it("returns true for @vitest-environment, @vitest-isolate, process.env, and global DOM, i18n, or onlineManager mutations", () => {
     expect(
       doesSourceRequireIsolation("// @vitest-environment jsdom\nexport {};"),
     ).toBe(true);
@@ -79,6 +79,9 @@ describe("doesSourceRequireIsolation", () => {
     expect(
       doesSourceRequireIsolation("i18n.loadAndActivate({ locale: 'fr' });"),
     ).toBe(true);
+    expect(doesSourceRequireIsolation("onlineManager.setOnline(false);")).toBe(
+      true,
+    );
     expect(doesSourceRequireIsolation('import "fake-indexeddb/auto";')).toBe(
       true,
     );

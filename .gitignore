@@ -129,3 +129,7 @@ supabase/migrations/*.sql.tmp
 
 # Temporary implementation plans. Never commit: a finished plan is deleted.
 docs/plans/
+
+# The Superpowers skills write here by default. Specs belong in docs/specs/
+# and plans in docs/plans/, so nothing in this directory is ever committed.
+docs/superpowers/

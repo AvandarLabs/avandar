@@ -369,6 +369,11 @@ msgstr "Não é possível adicionar isso agora. Recarregue a página ou solicite
 msgid "Search datasets..."
 msgstr "Pesquisar conjuntos de dados..."
 
+#: src/views/GisApp/useAvaMapEditor/useAvaMapEditor.ts
+msgid "Your latest changes to the map could not be saved before you left it."
+msgstr "Não foi possível salvar suas últimas alterações no mapa antes de você "
+"sair."
+
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/PlaceCoordinateField.tsx
 msgid "Latitude and longitude"
 msgstr "Latitude e longitude"
@@ -749,6 +754,12 @@ msgstr "Destaque"
 msgid "Process"
 msgstr "Processar"
 
+#: src/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.tsx
+msgid "Could not save: connection or server problem. Your changes are still on "
+"screen."
+msgstr "Não foi possível salvar: problema de conexão ou do servidor. Suas "
+"alterações ainda estão na tela."
+
 #: shared/copy/vizSettingGroupLabel.ts
 #: src/views/GisApp/panels/LayerInspector/StyleSection/StyleSection.tsx
 msgid "Style"
@@ -1009,10 +1020,6 @@ msgstr "Estes valores são frações; insira uma porcentagem, como 95."
 msgid "This server requires SSL. Set SSL mode to \"Require\" and try again."
 msgstr "Este servidor exige SSL. Defina o modo SSL como \"Require\" e tente "
 "novamente."
-
-#: src/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.tsx
-msgid "Could not save. Your last change is still on screen."
-msgstr "Não foi possível salvar. Sua última alteração ainda está na tela."
 
 #: src/components/badges/SourceBadge.tsx
 msgid "From Excel"
@@ -1857,6 +1864,10 @@ msgstr "Entendo que esses dados serão enviados ao provedor de IA"
 #: src/views/GisApp/panels/LayerInspector/DataSection/CrsOverrideField/CrsOverrideField.tsx
 msgid "4326 - WGS 84"
 msgstr "4326 - WGS 84"
+
+#: src/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.tsx
+msgid "Could not save: you do not have access to edit this map."
+msgstr "Não foi possível salvar: você não tem permissão para editar este mapa."
 
 #: shared/copy/sqlFailedMappingReasonLabel.ts
 msgid "Comma-joined tables are not mapped; treat them as INNER JOIN with ON "
@@ -3975,6 +3986,12 @@ msgstr "{linkedCount, plural, one {Este conjunto de dados vinculado lê esses "
 "conjuntos de dados vinculados leem esses dados e param de funcionar "
 "quando eles são excluídos:}}"
 
+#: src/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.tsx
+msgid "Could not save: this map was changed somewhere else. Reload to see the "
+"latest version."
+msgstr "Não foi possível salvar: este mapa foi alterado em outro lugar. "
+"Recarregue para ver a versão mais recente."
+
 #: src/views/GisApp/panels/LayerInspector/SensitivitySection/SensitivityModeSelect.tsx
 #: src/views/GisApp/panels/LayerInspector/SensitivitySection/SensitivitySection.tsx
 msgid "Aggregate only"
@@ -4800,6 +4817,10 @@ msgid "There is nothing to combine yet. Map at least one dataset that isn't "
 "skipped."
 msgstr "Ainda não há nada para combinar. Mapeie pelo menos um conjunto de dados "
 "que não esteja sendo ignorado."
+
+#: src/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.tsx
+msgid "Saving again. {failureLabel}"
+msgstr "Tentando salvar novamente. {failureLabel}"
 
 #: src/components/Nux/tutorials/firstDashboard/firstDashboard.ts
 msgid "Your dashboard exists, but nobody else can open it yet. Let's choose who "
@@ -7284,6 +7305,10 @@ msgstr "Tipo de rótulo"
 msgid "Displace within"
 msgstr "Deslocar dentro de"
 
+#: src/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.tsx
+msgid "Reload"
+msgstr "Recarregar"
+
 #: src/views/DataManagerApp/CrosswalkView/CrosswalkHeader/CrosswalkActionsMenu/CrosswalkActionsMenu.tsx
 msgid "The crosswalk could not be deleted. Please try again or reach out to "
 "support."
@@ -7332,6 +7357,10 @@ msgstr "Aba para importar"
 #: src/components/RichText/MentionMenu/MentionMenuList/MentionMenuSearchStatus.tsx
 msgid "Couldn't search. Keep typing to retry."
 msgstr "Não foi possível pesquisar. Continue digitando para tentar novamente."
+
+#: src/views/GisApp/useConfirmLeavingFailedMapSave/useConfirmLeavingFailedMapSave.tsx
+msgid "Leave this map?"
+msgstr "Sair deste mapa?"
 
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/UninstallPluginModal/useRunUninstall/useRunUninstall.ts
 msgid "These datasets were not deleted because we could not check them, and "
@@ -8640,6 +8669,7 @@ msgstr "Criar Espaço de Trabalho"
 
 #: src/components/AppErrorBoundary/GenericError.tsx
 #: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantMessage.tsx
+#: src/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.tsx
 #: src/views/IndividualManagerApp/AssignedToMeView/AssignedToMeError.tsx
 #: src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityFeedLoadError.tsx
 #: src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/EarlierActivityControl.tsx
@@ -9087,6 +9117,12 @@ msgstr "Selecione os conjuntos de dados"
 #: src/components/VisualizationContainer/VizSettingsForm/PairSeriesFieldset/PairSeriesCard.tsx
 msgid "X column"
 msgstr "Coluna X"
+
+#: src/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.tsx
+msgid "Could not save: some map settings are not valid. Your changes are still "
+"on screen."
+msgstr "Não foi possível salvar: algumas configurações do mapa são inválidas. "
+"Suas alterações ainda estão na tela."
 
 #: src/views/OntologyDesignerApp/ConceptCreatorView/DatasetColumnAttributesBlock/DatasetColumnMappingCreator/ValueRuleField.tsx
 msgid "Choose the most frequent value"
@@ -11525,6 +11561,7 @@ msgstr "Blocos rotulados repetidos"
 msgid "Only me"
 msgstr "Somente eu"
 
+#: src/views/DataManagerApp/DataImportView/DatasetImportForm/useDatasetImportCopy.ts
 #: src/views/DataManagerApp/DataImportView/DatasetImportForm/useSaveDataset/useSaveDataset.ts
 msgid "An error occurred while saving the dataset"
 msgstr "Ocorreu um erro ao salvar o conjunto de dados"
@@ -11750,6 +11787,10 @@ msgstr "Falha no processamento de dados"
 #: src/views/DataExplorerApp/QueryForm/QueryFiltersField/QueryFiltersField.tsx
 msgid "And"
 msgstr "E"
+
+#: src/views/GisApp/useConfirmLeavingFailedMapSave/useConfirmLeavingFailedMapSave.tsx
+msgid "Leave anyway"
+msgstr "Sair mesmo assim"
 
 #: src/utils/notifications/notifyNotImplemented.ts
 msgid "This feature is not implemented yet."
@@ -13050,6 +13091,7 @@ msgstr "Verificando o que lê este conjunto de dados"
 msgid "Chat message"
 msgstr "Mensagem de chat"
 
+#: src/views/DataManagerApp/DataImportView/DatasetImportForm/useDatasetImportCopy.ts
 #: src/views/DataManagerApp/DataImportView/DatasetImportForm/useSaveDataset/useSaveDataset.ts
 msgid "Error saving dataset"
 msgstr "Erro ao salvar o conjunto de dados"
@@ -14003,6 +14045,12 @@ msgstr "Carregando plugins"
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createDashboardRootConfig.tsx
 msgid "Schema version"
 msgstr "Versão do esquema"
+
+#: src/views/GisApp/useConfirmLeavingFailedMapSave/useConfirmLeavingFailedMapSave.tsx
+msgid "Your latest map changes could not be saved. If you leave now, they may "
+"be lost."
+msgstr "Não foi possível salvar suas últimas alterações no mapa. Se você sair "
+"agora, elas poderão ser perdidas."
 
 #: src/views/DataExplorerApp/AppliedFilterSummary/AppliedFilterSummary.tsx
 msgid ", {ignored, plural, one {# not applied} other {# not applied}}"
@@ -15837,6 +15885,10 @@ msgstr "Remover este conjunto de dados"
 msgid "CSV or Excel file"
 msgstr "Arquivo CSV ou Excel"
 
+#: src/views/GisApp/useConfirmLeavingFailedMapSave/useConfirmLeavingFailedMapSave.tsx
+msgid "Stay on this map"
+msgstr "Permanecer neste mapa"
+
 #: src/views/DataManagerApp/CrosswalkView/CombineStep/CombineProblems.tsx
 msgid "{datasetName} was left out: its columns changed since it was mapped. "
 "Remove it and add it again to map its new columns."
@@ -16382,6 +16434,10 @@ msgstr "A expressão SELECT do tipo \"{exprType}\" não é compatível com o "
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/PlaceMapTool.tsx
 msgid "Add a place"
 msgstr "Adicionar local"
+
+#: src/views/GisApp/useAvaMapEditor/useAvaMapEditor.ts
+msgid "Map changes not saved"
+msgstr "Alterações do mapa não salvas"
 
 #: src/views/GisApp/shell/MapToolCluster/AnnotateMapTool/AnnotateMapToolSubCluster.tsx
 msgid "Draw an annotation area"

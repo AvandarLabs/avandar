@@ -156,6 +156,25 @@
   export function useWorkspaceId(): string {}
   ```
 
+- Comments never point at planning artifacts a reader cannot resolve from the
+  codebase: roadmap phase numbers ("Phase 3"), plan or migration step labels
+  tied to a doc ("Phase A" / "Phase B"), ticket or milestone labels, or any
+  sequencing that lives outside the code. A human engineer reading the file
+  has no access to that plan. Describe the actual behavior instead, for
+  example "the background parquet transcode" rather than "Phase B".
+  - Exception: when the code itself implements a real multi-phase process (a
+    data migration, an import/transform pipeline, a render pass), it is fine,
+    and good for greppability, to name those phases, as long as the name is
+    descriptive and refers to the code rather than an external plan. Use a
+    real name like "CSV Import Phase" or "CSV Transform Phase", never a bare
+    "Phase A" or "Phase 2". The test: could a new engineer grep the name and
+    understand it from the code alone? If yes it is a code phase and allowed.
+    If it only makes sense against a roadmap or spec, it is banned.
+- Do not use em dashes in comments. Prefer a period to separate clauses, a
+  colon if the second clause is an explanation, or a hyphen (-) as a short
+  dash for an interjected explanation.
+- Do not use a semicolon in a comment where a period would be clearer by
+  creating distinct sentences.
 - **Use functional and declarative programming patterns.**
   - Avoid classes or imperative programming patterns.
   - Use higher-order functions (map, filter, reduce).
@@ -1024,6 +1043,20 @@
   belong on that interface, which is the intellisense source for every
   implementation. Do not duplicate them on the object keys or the functions.
 
+## Models (`shared/models`, `src/models`)
+
+- Import the main model entry (`$/models/.../MyModel/MyModel.ts`), not
+  `MyModel.types.ts`.
+- Use the model namespace and dot notation for variants and related types. Do
+  not import `MyModelRead`, `MyModelId`, or other symbols from `*.types.ts` in
+  app, edge, or shared utility code.
+- Default read shape: `MyModel.T` (same as `MyModel.T<"Read">`).
+- Other exports on the namespace: `MyModel.Id`, `MyModel.SomeEnum`, and nested
+  DTOs re-exported from the namespace (for example
+  `ChatResponse.ChatGeneratedSql`).
+- Exception: files inside the model folder (`*.types.ts`, parsers, modules)
+  may import sibling type files as needed to define the namespace.
+
 ## Immutability
 
 - Follow **input contravariance, output covariance**: widen inputs, narrow
@@ -1200,6 +1233,15 @@ type AuditLogEntry = Readonly<{
   // Good:
   <div>{someCondition ? <MyComponent /> : null}</div>
   ```
+
+### Styling
+
+- Use Mantine theme tokens and style prop shorthands (`c`, `mt`, `p`, `bg`,
+  and so on).
+- Use CSS Modules instead of inline `style={}` or `styles={}` props. Use an
+  inline style only when the value has to be computed at runtime.
+- Use `clsx` for conditional classes.
+- Never use TailwindCSS. It is being removed.
 
 ## Data Fetching
 

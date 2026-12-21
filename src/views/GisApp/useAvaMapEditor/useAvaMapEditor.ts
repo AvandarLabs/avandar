@@ -1,21 +1,63 @@
+import { i18n } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 import { useDebouncedCallback } from "@mantine/hooks";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AvaMapClient } from "@/clients/maps/AvaMapClient/AvaMapClient";
+import { MapSaveConflictError } from "@/clients/maps/AvaMapClient/MapSaveConflictError";
+import { MapSavePermissionError } from "@/clients/maps/AvaMapClient/MapSavePermissionError";
+import { MapSaveValidationError } from "@/clients/maps/AvaMapClient/MapSaveValidationError";
 import { AvaQueryClient } from "@/config/AvaQueryClient";
+import { Logger } from "@/utils/Logger";
+import { notifyError } from "@/utils/notifications/notify";
+import { useWarnBeforeUnloadingUnsavedMap } from "@/views/GisApp/useAvaMapEditor/useWarnBeforeUnloadingUnsavedMap";
 import type { AvaMap } from "$/models/AvaMap/AvaMap";
 import type { AvaMapConfig } from "$/models/AvaMap/AvaMapConfig/AvaMapConfig";
 import type { Dispatch, RefObject, SetStateAction } from "react";
 
-/** What the top bar's indicator reports about persistence. */
+/** Whether the map's latest changes are persisted. */
 export type MapSaveState = "saved" | "saving" | "unsaved" | "failed";
+
+/**
+ * Why the latest save failed. `validation` means the map config broke its
+ * schema before anything was sent, `conflict` means the map changed elsewhere
+ * since this editor loaded it, `permission` means the user cannot edit the
+ * map, and `network` covers every other failure.
+ */
+export type MapSaveFailureReason =
+  | "validation"
+  | "conflict"
+  | "permission"
+  | "network";
+
+/**
+ * What the top bar's indicator reports about persistence. `failureReason` is
+ * the latest failure no save has resolved yet: always set while the save
+ * failed, and kept while a retry is saving.
+ */
+export type MapSaveStatus =
+  | { saveState: "saved" | "unsaved"; failureReason: undefined }
+  | { saveState: "saving"; failureReason: MapSaveFailureReason | undefined }
+  | { saveState: "failed"; failureReason: MapSaveFailureReason };
 
 /** How long editing pauses before a save runs, in ms. */
 const AUTOSAVE_DELAY_MS = 800;
 
+const SAVED_STATUS: MapSaveStatus = {
+  saveState: "saved",
+  failureReason: undefined,
+};
+
+const UNSAVED_STATUS: MapSaveStatus = {
+  saveState: "unsaved",
+  failureReason: undefined,
+};
+
+const MAP_EDITOR_LOGGER = Logger.appendName("useAvaMapEditor");
+
 type AvaMapEditor = {
   name: string;
   mapConfig: AvaMapConfig.T;
-  saveState: MapSaveState;
+  saveStatus: MapSaveStatus;
   updateName: (name: string) => void;
   updateConfig: (update: (current: AvaMapConfig.T) => AvaMapConfig.T) => void;
   saveNow: () => void;
@@ -30,13 +72,19 @@ type SaveQueueState = {
   savedRevision: number;
   isSaveRunning: boolean;
   isMounted: boolean;
+  /** Set by a failure no later save can fix. Every later save is skipped. */
+  terminalFailureReason:
+    | Extract<MapSaveFailureReason, "conflict" | "permission">
+    | undefined;
+  /** The revision rejected during validation, if it is still unresolved. */
+  failedValidationRevision: number | undefined;
 };
 
 type MapSaveController = {
   markEdited: () => void;
   pendingRef: RefObject<PendingMapState>;
   saveNow: () => void;
-  saveState: MapSaveState;
+  saveStatus: MapSaveStatus;
 };
 
 type MapDraftController = Pick<
@@ -44,7 +92,23 @@ type MapDraftController = Pick<
   "mapConfig" | "name" | "updateConfig" | "updateName"
 >;
 
-/** Saves the pending map, and reports whether the save went through. */
+function _getSaveFailureReason(error: unknown): MapSaveFailureReason {
+  if (error instanceof MapSaveValidationError) {
+    return "validation";
+  }
+  if (error instanceof MapSaveConflictError) {
+    return "conflict";
+  }
+  if (error instanceof MapSavePermissionError) {
+    return "permission";
+  }
+  return "network";
+}
+
+/**
+ * Saves the pending map. Returns why the save failed, or undefined once it
+ * went through.
+ */
 async function _saveMapRevision({
   avaMapId,
   pendingState,
@@ -55,7 +119,7 @@ async function _saveMapRevision({
   pendingState: PendingMapState;
   queue: SaveQueueState;
   revisionAtStart: number;
-}): Promise<boolean> {
+}): Promise<MapSaveFailureReason | undefined> {
   try {
     const savedMap = await AvaMapClient.saveMapConfig({
       mapId: avaMapId,
@@ -70,10 +134,23 @@ async function _saveMapRevision({
       queryKey: AvaMapClient.QueryKeys.getAll(),
     });
     queue.savedRevision = revisionAtStart;
-    return true;
-  } catch {
-    return false;
+    return undefined;
+  } catch (error) {
+    const failureReason = _getSaveFailureReason(error);
+    MAP_EDITOR_LOGGER.error(error, { mapId: avaMapId, failureReason });
+    if (failureReason === "conflict" || failureReason === "permission") {
+      queue.terminalFailureReason = failureReason;
+    }
+    return failureReason;
   }
+}
+
+/** Whether the current revision can be attempted without a new edit. */
+function _canSaveRevision(queue: Readonly<SaveQueueState>): boolean {
+  return (
+    queue.terminalFailureReason === undefined &&
+    queue.failedValidationRevision !== queue.editCount
+  );
 }
 
 /** Drains all requested revisions without overlapping persistence calls. */
@@ -81,33 +158,45 @@ async function _drainSaveQueue(options: {
   avaMapId: AvaMap.Id;
   pendingRef: RefObject<PendingMapState>;
   saveQueueRef: RefObject<SaveQueueState>;
-  setSaveState: Dispatch<SetStateAction<MapSaveState>>;
+  setSaveStatus: Dispatch<SetStateAction<MapSaveStatus>>;
 }): Promise<void> {
   const queue = options.saveQueueRef.current;
   const revisionAtStart = queue.editCount;
-  const pendingAtStart = options.pendingRef.current;
   if (queue.isMounted) {
-    options.setSaveState("saving");
+    options.setSaveStatus((current) => {
+      return { saveState: "saving", failureReason: current.failureReason };
+    });
   }
-  const didSaveSucceed = await _saveMapRevision({
+  const failureReason = await _saveMapRevision({
     avaMapId: options.avaMapId,
-    pendingState: pendingAtStart,
+    pendingState: options.pendingRef.current,
     queue,
     revisionAtStart,
   });
-  if (queue.requestedRevision > revisionAtStart) {
+  queue.failedValidationRevision =
+    failureReason === "validation" ? revisionAtStart : undefined;
+  if (queue.isMounted) {
+    options.setSaveStatus(
+      failureReason !== undefined
+        ? { saveState: "failed", failureReason }
+        : queue.editCount !== revisionAtStart
+          ? UNSAVED_STATUS
+          : SAVED_STATUS,
+    );
+  }
+  const canSaveAgain = _canSaveRevision(queue);
+  if (canSaveAgain && queue.requestedRevision > revisionAtStart) {
     await _drainSaveQueue(options);
     return;
   }
   queue.isSaveRunning = false;
-  if (queue.isMounted) {
-    options.setSaveState(
-      didSaveSucceed
-        ? queue.editCount === revisionAtStart
-          ? "saved"
-          : "unsaved"
-        : "failed",
-    );
+  if (!queue.isMounted && failureReason !== undefined) {
+    notifyError({
+      title: i18n._(msg`Map changes not saved`),
+      message: i18n._(
+        msg`Your latest changes to the map could not be saved before you left it.`,
+      ),
+    });
   }
 }
 
@@ -119,6 +208,8 @@ function _makeSaveQueueState(avaMap: AvaMap.T): SaveQueueState {
     savedRevision: 0,
     isSaveRunning: false,
     isMounted: true,
+    terminalFailureReason: undefined,
+    failedValidationRevision: undefined,
   };
 }
 
@@ -159,7 +250,7 @@ function useFlushMapSaveOnUnmount({
 
 /** Owns the queued persistence state and save commands. */
 function useMapSaveController(avaMap: AvaMap.T): MapSaveController {
-  const [saveState, setSaveState] = useState<MapSaveState>("saved");
+  const [saveStatus, setSaveStatus] = useState<MapSaveStatus>(SAVED_STATUS);
   const pendingRef = useRef<PendingMapState>({
     name: avaMap.name,
     mapConfig: avaMap.config,
@@ -170,6 +261,9 @@ function useMapSaveController(avaMap: AvaMap.T): MapSaveController {
   const saveQueueRef = useRef(initialSaveQueue);
   const runSave = useCallback((): void => {
     const queue = saveQueueRef.current;
+    if (!_canSaveRevision(queue)) {
+      return;
+    }
     queue.requestedRevision = queue.editCount;
     if (queue.isSaveRunning) {
       return;
@@ -179,13 +273,16 @@ function useMapSaveController(avaMap: AvaMap.T): MapSaveController {
       avaMapId: avaMap.id,
       pendingRef,
       saveQueueRef,
-      setSaveState,
+      setSaveStatus,
     });
   }, [avaMap.id]);
   const scheduleSave = useDebouncedCallback(runSave, AUTOSAVE_DELAY_MS);
   const markEdited = useCallback(() => {
     saveQueueRef.current.editCount += 1;
-    setSaveState("unsaved");
+    // An edit keeps an unresolved failure on screen until a save resolves it.
+    setSaveStatus((current) => {
+      return current.failureReason === undefined ? UNSAVED_STATUS : current;
+    });
     scheduleSave();
   }, [scheduleSave]);
   const saveNow = useCallback(() => {
@@ -193,7 +290,8 @@ function useMapSaveController(avaMap: AvaMap.T): MapSaveController {
     runSave();
   }, [runSave, scheduleSave]);
   useFlushMapSaveOnUnmount({ runSave, saveQueueRef, scheduleSave });
-  return { markEdited, pendingRef, saveNow, saveState };
+  useWarnBeforeUnloadingUnsavedMap(saveStatus);
+  return { markEdited, pendingRef, saveNow, saveStatus };
 }
 
 /** Owns the editable name and map configuration. */
@@ -241,8 +339,10 @@ function useMapDraftController({
  * users who have been burned by autosave elsewhere reach for it.
  *
  * A failed save never rolls the config back. The author's last change stays on
- * screen and the indicator says the save failed: discarding work to keep a
- * status label honest is the wrong trade.
+ * screen and the indicator says why the save failed until a later save
+ * succeeds: discarding work to keep a status label honest is the wrong trade.
+ * A conflict or a missing edit permission stops saving altogether, because no
+ * retry can fix either one.
  */
 export function useAvaMapEditor(avaMap: AvaMap.T): AvaMapEditor {
   const saveController = useMapSaveController(avaMap);
@@ -254,6 +354,6 @@ export function useAvaMapEditor(avaMap: AvaMap.T): AvaMapEditor {
   return {
     ...draftController,
     saveNow: saveController.saveNow,
-    saveState: saveController.saveState,
+    saveStatus: saveController.saveStatus,
   };
 }

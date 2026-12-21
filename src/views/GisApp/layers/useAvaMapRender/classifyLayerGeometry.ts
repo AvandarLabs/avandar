@@ -1,4 +1,4 @@
-import { isNumber, propEq } from "@avandar/utils";
+import { isDefined, isNumber, propEq } from "@avandar/utils";
 import { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
 import { MapLayerSpatialFeatureProperties } from "@/clients/maps/MapLayerSpatialQuery/MapLayerSpatialQuery.constants";
 import { classifyLayerValues } from "@/views/GisApp/layers/classifyLayerValues/classifyLayerValues";
@@ -87,21 +87,32 @@ function _buildCategoryLegendEntries({
   counts: readonly number[];
   noDataCount: number;
 }): MapLayer.LegendEntry[] {
-  const entries: MapLayer.LegendEntry[] = color.categories.map(
-    (category, index) => {
-      return { type: "value", ...category, count: counts[index] ?? 0 };
+  // Copy only the legend entry fields: the persisted legend schema is strict,
+  // so a spread category's `value` key would make every save fail.
+  return [
+    ...color.categories.map((category, index): MapLayer.LegendEntry => {
+      return {
+        type: "value",
+        color: category.color,
+        label: category.label,
+        count: counts[index] ?? 0,
+      };
+    }),
+    {
+      type: "value" as const,
+      color: color.other.color,
+      label: color.other.label,
+      count: counts.at(-1) ?? 0,
     },
-  );
-  entries.push({
-    type: "value",
-    color: color.other.color,
-    label: color.other.label,
-    count: counts.at(-1) ?? 0,
-  });
-  if (noDataCount > 0) {
-    entries.push({ type: "noData", ...color.noData, count: noDataCount });
-  }
-  return entries;
+    noDataCount > 0
+      ? {
+          type: "noData" as const,
+          color: color.noData.color,
+          label: color.noData.label,
+          count: noDataCount,
+        }
+      : undefined,
+  ].filter(isDefined);
 }
 
 /** Classifies configured categories in author order, followed by Other. */
