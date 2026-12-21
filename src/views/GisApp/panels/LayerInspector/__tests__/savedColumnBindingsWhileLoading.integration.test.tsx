@@ -1,48 +1,32 @@
 /**
  * Checks that opening a layer's inspector leaves the layer's saved column
  * bindings alone until the dataset's columns can rule them out: while the
- * columns load, after they fail to load, and while a cached list refetches.
+ * columns load, after they fail to load, and while a cached list waits to
+ * refetch offline and then refetches.
  * The pickers run the real `QueryColumnSingleSelect`, column query hooks built
  * by the real `withQueryHooks` under a real `QueryClient`, and the real
  * `MapLayerUpdates`. Only the column fetches themselves are replaced.
  */
 import { Model } from "@avandar/models";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+  onlineManager,
+  QueryClient,
+  QueryClientProvider,
+} from "@tanstack/react-query";
 import { beforeEach, expect, it, vi } from "vitest";
-import { uuid } from "$/lib/uuid";
-import { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
-import { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
 import { render, waitFor } from "@/test-utils";
 import { CoordinateColumnSelects } from "@/views/GisApp/panels/LayerInspector/DataSection/CoordinateColumnSelects";
 import { PointCoordinateSelect } from "@/views/GisApp/panels/LayerInspector/DataSection/PointAggregationControls/PointCoordinateSelect";
 import { ProportionalSymbolControls } from "@/views/GisApp/panels/LayerInspector/StyleSection/ProportionalSymbolControls/ProportionalSymbolControls";
-import type { Dataset } from "$/models/datasets/Dataset/Dataset";
+import {
+  createBoundPointLayer,
+  createNumericColumn,
+  createPointAggregationBinding,
+} from "./savedColumnBindings.fixtures";
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
-import type { User } from "$/models/User/User";
-import type { UserProfile } from "$/models/User/UserProfile";
-import type { Workspace } from "$/models/Workspace/Workspace";
 import type { LayerChangeHandler } from "@/views/GisApp/panels/LayerInspector/LayerInspector";
 import type { RenderResult } from "@testing-library/react";
 import type { ReactElement, ReactNode } from "react";
-
-type Props = { children: ReactNode };
-
-type PointAggregationBinding = Extract<
-  MapLayer.GeoBinding,
-  { type: "aggregatePointsToBoundaries" }
->;
-
-type ProportionalSymbology = Extract<
-  MapLayer.Symbology,
-  { type: "proportionalSymbol" }
->;
-
-type BoundPointLayer = {
-  layer: MapLayer.Standard;
-  dataset: Dataset.T;
-  datasetColumns: DatasetColumn.T[];
-  symbology: ProportionalSymbology;
-};
 
 type ColumnsFetchState = "loading" | "failed";
 
@@ -91,134 +75,11 @@ vi.mock("@/clients/ontology/ConceptAttributeClient", () => {
 });
 
 beforeEach(() => {
+  onlineManager.setOnline(true);
   columnsFetch.getAll = () => {
     return Promise.resolve([]);
   };
 });
-
-function _createDataset(): Dataset.T {
-  const now = new Date().toISOString();
-  return Model.make("Dataset", {
-    id: uuid<Dataset.Id>(),
-    createdAt: now,
-    updatedAt: now,
-    dateOfLastSync: undefined,
-    description: undefined,
-    isRestricted: false,
-    name: "Escuelas",
-    sourceType: "csv_file",
-    ownerId: uuid<User.Id>(),
-    ownerProfileId: uuid<UserProfile.Id>(),
-    workspaceId: uuid<Workspace.Id>(),
-  });
-}
-
-function _createNumericColumn(options: {
-  name: string;
-  datasetId: Dataset.Id;
-}): DatasetColumn.T {
-  const now = new Date().toISOString();
-  return Model.make("DatasetColumn", {
-    id: uuid<DatasetColumn.Id>(),
-    datasetId: options.datasetId,
-    workspaceId: uuid<Workspace.Id>(),
-    createdAt: now,
-    updatedAt: now,
-    name: options.name,
-    originalName: options.name,
-    originalDataType: "DOUBLE",
-    dataType: "double",
-    detectedDataType: "DOUBLE",
-    description: undefined,
-    columnIdx: 0,
-  });
-}
-
-function _createProportionalSymbology(
-  value: QueryColumn.Id,
-): ProportionalSymbology {
-  return {
-    type: "proportionalSymbol",
-    value,
-    minRadius: 4,
-    maxRadius: 24,
-    scale: "sqrt",
-    color: { type: "single", color: "#228be6" },
-    stroke: { width: 1, color: "#ffffff" },
-  };
-}
-
-/**
- * A point layer over a dataset whose coordinate columns are named so the
- * coordinate guesser would not recognize them, bound by latitude and
- * longitude and sized by enrollment.
- */
-function _createBoundPointLayer(): BoundPointLayer {
-  const dataset = _createDataset();
-  const latitudeColumn = _createNumericColumn({
-    name: "Latitud",
-    datasetId: dataset.id,
-  });
-  const longitudeColumn = _createNumericColumn({
-    name: "Longitud",
-    datasetId: dataset.id,
-  });
-  const enrollmentColumn = _createNumericColumn({
-    name: "Matricula",
-    datasetId: dataset.id,
-  });
-  const latitude = QueryColumn.makeFromDatasetColumn(latitudeColumn);
-  const longitude = QueryColumn.makeFromDatasetColumn(longitudeColumn);
-  const enrollment = QueryColumn.makeFromDatasetColumn(enrollmentColumn);
-  const symbology = _createProportionalSymbology(enrollment.id);
-  const layer = MapLayer.makeEmpty("Escuelas");
-  return {
-    dataset,
-    datasetColumns: [latitudeColumn, longitudeColumn, enrollmentColumn],
-    symbology,
-    layer: {
-      ...layer,
-      source: {
-        ...layer.source,
-        dataSource: dataset,
-        queryColumns: [latitude, longitude, enrollment],
-      },
-      geoBinding: {
-        type: "latLngColumns",
-        latitude: latitude.id,
-        longitude: longitude.id,
-      },
-      symbology,
-    },
-  };
-}
-
-function _createPointAggregationBinding(
-  layer: MapLayer.Standard,
-): PointAggregationBinding {
-  const points =
-    layer.geoBinding?.type === "latLngColumns" ? layer.geoBinding : undefined;
-  return {
-    type: "aggregatePointsToBoundaries",
-    points: {
-      type: "latLngColumns",
-      latitude: points?.latitude,
-      longitude: points?.longitude,
-    },
-    boundary: {
-      datasetId: uuid<Dataset.Id>(),
-      geometryColumnId: uuid<DatasetColumn.Id>(),
-      geometryEncoding: "wkt",
-      keyColumnId: uuid<DatasetColumn.Id>(),
-      displayNameColumnId: undefined,
-      simplification: { tolerancePixels: 0.75 },
-    },
-    aggregation: {
-      operation: "count",
-      outputValueId: uuid<MapLayer.AreaAggregationOutputId>(),
-    },
-  };
-}
 
 function _renderWithQueryClient(options: {
   ui: ReactElement;
@@ -226,7 +87,7 @@ function _renderWithQueryClient(options: {
 }): RenderResult {
   const { ui, queryClient } = options;
   return render(ui, {
-    wrapper: ({ children }: Readonly<Props>) => {
+    wrapper: ({ children }: Readonly<{ children: ReactNode }>) => {
       return (
         <QueryClientProvider client={queryClient}>
           {children}
@@ -263,7 +124,7 @@ async function _renderWhileColumnsFetch(options: {
 it.each(COLUMNS_FETCH_STATES)(
   "keeps a point layer's latitude and longitude while its dataset's columns are $state",
   async ({ state }) => {
-    const { layer, dataset } = _createBoundPointLayer();
+    const { layer, dataset } = createBoundPointLayer();
     const onLayerChange = vi.fn<LayerChangeHandler>();
 
     await _renderWhileColumnsFetch({
@@ -284,8 +145,8 @@ it.each(COLUMNS_FETCH_STATES)(
 it.each(COLUMNS_FETCH_STATES)(
   "keeps a point aggregation's coordinate columns while its dataset's columns are $state",
   async ({ state }) => {
-    const { layer } = _createBoundPointLayer();
-    const binding = _createPointAggregationBinding(layer);
+    const { layer } = createBoundPointLayer();
+    const binding = createPointAggregationBinding(layer);
     const updatePoints = vi.fn();
 
     await _renderWhileColumnsFetch({
@@ -317,7 +178,7 @@ it.each(COLUMNS_FETCH_STATES)(
 it.each(COLUMNS_FETCH_STATES)(
   "keeps a proportional symbol's size column while its dataset's columns are $state",
   async ({ state }) => {
-    const { layer, symbology } = _createBoundPointLayer();
+    const { layer, symbology } = createBoundPointLayer();
     const onLayerChange = vi.fn<LayerChangeHandler>();
 
     await _renderWhileColumnsFetch({
@@ -335,15 +196,16 @@ it.each(COLUMNS_FETCH_STATES)(
   },
 );
 
-it("keeps a point layer's latitude and longitude while a cached column list without them refetches", async () => {
-  const { layer, dataset, datasetColumns } = _createBoundPointLayer();
+it("keeps a point layer's latitude and longitude while a cached column list without them waits to refetch offline", async () => {
+  const { layer, dataset, datasetColumns } = createBoundPointLayer();
   const dataSourceId = Model.getTypedId(dataset);
+  // The cached list stays fresh, so only a refetch on mount replaces it.
   const queryClient = new QueryClient({
-    defaultOptions: { queries: { retry: false } },
+    defaultOptions: { queries: { retry: false, staleTime: Infinity } },
   });
   const getAll = vi.fn<() => Promise<DatasetColumn.T[]>>(() => {
     return Promise.resolve([
-      _createNumericColumn({ name: "Nombre", datasetId: dataset.id }),
+      createNumericColumn({ name: "Nombre", datasetId: dataset.id }),
     ]);
   });
   columnsFetch.getAll = getAll;
@@ -371,6 +233,7 @@ it("keeps a point layer's latitude and longitude while a cached column list with
     });
   });
   const onLayerChange = vi.fn<LayerChangeHandler>();
+  onlineManager.setOnline(false);
 
   _renderWithQueryClient({
     queryClient,
@@ -382,6 +245,12 @@ it("keeps a point layer's latitude and longitude while a cached column list with
       />
     ),
   });
+  await waitFor(() => {
+    const [cachedColumns] = queryClient.getQueryCache().getAll();
+    expect(cachedColumns?.state.fetchStatus).toBe("paused");
+  });
+  expect(onLayerChange).not.toHaveBeenCalled();
+  onlineManager.setOnline(true);
   await waitFor(() => {
     expect(getAll).toHaveBeenCalledTimes(2);
   });

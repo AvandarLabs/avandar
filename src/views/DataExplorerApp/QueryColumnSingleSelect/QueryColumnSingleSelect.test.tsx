@@ -14,7 +14,7 @@ type ColumnsQueryState = {
   data: unknown[] | undefined;
   isLoading: boolean;
   isSuccess: boolean;
-  isFetching: boolean;
+  fetchStatus: "fetching" | "paused" | "idle";
 };
 
 /** What each column client's `useGetAll` returns. */
@@ -24,13 +24,13 @@ const clientState = vi.hoisted(() => {
       data: [],
       isLoading: false,
       isSuccess: true,
-      isFetching: false,
+      fetchStatus: "idle",
     } as ColumnsQueryState,
     conceptAttributes: {
       data: [],
       isLoading: false,
       isSuccess: true,
-      isFetching: false,
+      fetchStatus: "idle",
     } as ColumnsQueryState,
   };
 });
@@ -39,9 +39,9 @@ vi.mock("@/clients/datasets/DatasetColumnClient", () => {
   return {
     DatasetColumnClient: {
       useGetAll: () => {
-        const { data, isLoading, isSuccess, isFetching } =
+        const { data, isLoading, isSuccess, fetchStatus } =
           clientState.datasetColumns;
-        return [data, isLoading, { data, isSuccess, isFetching }];
+        return [data, isLoading, { data, isSuccess, fetchStatus }];
       },
     },
   };
@@ -51,30 +51,30 @@ vi.mock("@/clients/ontology/ConceptAttributeClient", () => {
   return {
     ConceptAttributeClient: {
       useGetAll: () => {
-        const { data, isLoading, isSuccess, isFetching } =
+        const { data, isLoading, isSuccess, fetchStatus } =
           clientState.conceptAttributes;
-        return [data, isLoading, { data, isSuccess, isFetching }];
+        return [data, isLoading, { data, isSuccess, fetchStatus }];
       },
     },
   };
 });
 
 function _makeLoadedState(data: unknown[]): ColumnsQueryState {
-  return { data, isLoading: false, isSuccess: true, isFetching: false };
+  return { data, isLoading: false, isSuccess: true, fetchStatus: "idle" };
 }
 
 const LOADING_STATE: ColumnsQueryState = {
   data: undefined,
   isLoading: true,
   isSuccess: false,
-  isFetching: true,
+  fetchStatus: "fetching",
 };
 
 const FAILED_STATE: ColumnsQueryState = {
   data: undefined,
   isLoading: false,
   isSuccess: false,
-  isFetching: false,
+  fetchStatus: "idle",
 };
 
 function _createDatasetColumn(name = "boundary_key"): DatasetColumn.T {
@@ -172,7 +172,7 @@ it("clears a controlled selection when its base column is unavailable", () => {
   expect(onChange).toHaveBeenCalledWith(null);
 });
 
-it.each([
+it.each<{ state: string; queryState: ColumnsQueryState }>([
   { state: "loading", queryState: LOADING_STATE },
   { state: "failed", queryState: FAILED_STATE },
   { state: "empty", queryState: _makeLoadedState([]) },
@@ -180,7 +180,14 @@ it.each([
     state: "cached and refetching without it",
     queryState: {
       ..._makeLoadedState([_createDatasetColumn("district")]),
-      isFetching: true,
+      fetchStatus: "fetching",
+    },
+  },
+  {
+    state: "cached without it and paused before refetching",
+    queryState: {
+      ..._makeLoadedState([_createDatasetColumn("district")]),
+      fetchStatus: "paused",
     },
   },
   {

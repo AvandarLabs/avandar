@@ -8,6 +8,7 @@ import { match } from "ts-pattern";
 import { QueryColumn as QueryColumnModule } from "$/models/queries/QueryColumn/QueryColumn";
 import { DatasetColumnClient } from "@/clients/datasets/DatasetColumnClient";
 import { ConceptAttributeClient } from "@/clients/ontology/ConceptAttributeClient";
+import { ALWAYS_REFETCH_ON_MOUNT } from "@/config/queryOptions.constants";
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
 import type { ConceptAttribute } from "$/models/ontology/ConceptAttribute/ConceptAttribute";
 import type {
@@ -54,7 +55,7 @@ type SplitSingleSelectProps = {
 type ColumnsQueryStatus = {
   data: readonly unknown[] | undefined;
   isSuccess: boolean;
-  isFetching: boolean;
+  fetchStatus: "fetching" | "paused" | "idle";
 };
 
 type BuildSingleSelectOptionsParams = {
@@ -141,10 +142,15 @@ function _buildSingleSelectOptions(
 
 function _hasSettledColumns(query: Readonly<ColumnsQueryStatus>): boolean {
   // Only a finished, successful fetch that found columns can show that a
-  // column is gone. A cached list can predate the column while it refetches,
-  // and an empty list proves nothing: row-level security returns no columns,
-  // rather than an error, to a user who cannot read the source.
-  return query.isSuccess && !query.isFetching && (query.data?.length ?? 0) > 0;
+  // column is gone. A cached list can predate the column until the mount's
+  // refetch settles, and a refetch paused offline or in a hidden tab has not
+  // settled. An empty list proves nothing: row-level security returns no
+  // columns, rather than an error, to a user who cannot read the source.
+  return (
+    query.isSuccess &&
+    query.fetchStatus === "idle" &&
+    (query.data?.length ?? 0) > 0
+  );
 }
 
 function _isSourceReady(params: {
@@ -175,7 +181,11 @@ function useSingleSelectColumnOptions(params: {
   const [datasetColumns, isLoadingDatasetColumns, datasetQuery] =
     DatasetColumnClient.useGetAll({
       ...where("dataset_id", "eq", dataSourceId?.id),
+      // Refetch on every mount, so a saved selection is only ever dropped
+      // against columns fetched now, never against a fresh-looking cached list
+      // that can predate the column.
       useQueryOptions: {
+        ...ALWAYS_REFETCH_ON_MOUNT,
         enabled: Model.isOfModelType(dataSourceId, "Dataset"),
       },
     });
@@ -183,6 +193,7 @@ function useSingleSelectColumnOptions(params: {
     ConceptAttributeClient.useGetAll({
       ...where("concept_id", "eq", dataSourceId?.id),
       useQueryOptions: {
+        ...ALWAYS_REFETCH_ON_MOUNT,
         enabled: Model.isOfModelType(dataSourceId, "Concept"),
       },
     });
