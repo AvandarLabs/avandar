@@ -162,7 +162,7 @@ async function _submitToBridge(
     pendingId: turn.turnId ?? crypto.randomUUID(),
     edit,
     isCurrent,
-    signal: turn.abortSignal,
+    signal: turn.turnCancelSignal ?? turn.abortSignal,
   });
   if (outcome === "applied" || outcome === "fallback") {
     if (payload) {
@@ -309,7 +309,8 @@ function _isTurnStillCurrent(options: RouteDashboardEditOptions): boolean {
   return (
     (isCurrentTurn?.() ?? true) &&
     !turn.isStale?.() &&
-    !turn.abortSignal?.aborted
+    !turn.abortSignal?.aborted &&
+    !turn.turnCancelSignal?.aborted
   );
 }
 

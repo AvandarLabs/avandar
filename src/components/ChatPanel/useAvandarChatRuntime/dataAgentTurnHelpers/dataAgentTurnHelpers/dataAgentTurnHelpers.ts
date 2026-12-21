@@ -6,6 +6,7 @@ import { AgentQueryResult } from "@/components/ChatPanel/ChatThread/AgentQueryRe
 import { dashboardEditCopy } from "@/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardEditCopy";
 import {
   askAndRememberBlocks,
+  isTurnKept,
   logShownQuery,
   recordConversationAsk,
   resolveTurnConversation,
@@ -202,11 +203,12 @@ function _throwIfAborted(turn: Readonly<DataAgentTurnOptions>): void {
 }
 
 function _reportReplyIfKept(options: {
+  conversation: DataAgentConversation;
   turn: Readonly<DataAgentTurnOptions>;
   inputs: AgentTurnInputs | undefined;
 }): void {
-  const { turn, inputs } = options;
-  if (!turn.isStale?.() && !turn.abortSignal?.aborted) {
+  const { conversation, turn, inputs } = options;
+  if (isTurnKept({ conversation, turn })) {
     inputs?.onReplied?.();
   }
 }
@@ -282,12 +284,12 @@ export async function askConversationDataAgent(
   const reply = await recordConversationAsk({
     conversation,
     turn,
-    ask: () => {
-      return askAndRememberBlocks(conversation, blocks, text);
+    ask: (signal) => {
+      return askAndRememberBlocks(conversation, blocks, text, signal);
     },
   });
   _throwIfAborted(turn);
-  _reportReplyIfKept({ turn, inputs });
+  _reportReplyIfKept({ conversation, turn, inputs });
   logShownQuery({ conversation, turn });
   return _toRunResult({
     replyText: _replyTextOf({ reply, turn }),

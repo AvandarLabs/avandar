@@ -50,6 +50,8 @@ export type HostedDashboardAliasRegistry = {
 export type DataAgentTurnOptions = {
   /** Scoped opaque dashboard aliases for hosted turns. */
   dashboardAliases?: HostedDashboardAliasRegistry;
+  /** Per-turn cancellation signal combining external Stop and supersession. */
+  turnCancelSignal?: AbortSignal;
   apiMessages: readonly ChatClientMessage.T[];
   workspaceId: Workspace.Id;
   currentUser: User.T | undefined;
@@ -209,6 +211,8 @@ export type DataAgentConversation = AgentConversationState & {
   lastAttachedBlock?: string;
   /** The agent's run in progress, if any. A conversation runs one at once. */
   activeAsk?: Promise<unknown>;
+  /** Cancels the currently active turn on Stop or supersession. */
+  activeTurnController?: AbortController;
   /**
    * The last ask that settled, to tell a Try again from a follow-up. Unset
    * until one does. In memory only, so a reload or a session switch forgets

@@ -182,25 +182,38 @@ async function _routeQuestion({
   session.previousMessage = question;
 }
 
-/**
- * Routes the question, profiles the datasets once per conversation, and
- * finds the question's stored values. Returns the system prompt (the same
- * for every plain question, so it stays cached, and longer only when the
- * turn can be about a dashboard) and the message the model reads for this
- * question, with what the turn's blocks said about the page and the tray, for
- * the session to remember once the model has the turn. Records on the session
- * whether the turn has dashboard context. Routing and value matching read
- * only the user's message; the blocks before it go to the model unchanged.
- */
-async function _prepareQuestion({
-  options,
-  session,
-  message,
-}: {
+/** Throws an AbortError when the turn signal is already aborted. */
+function _throwIfSignalAborted(signal: AbortSignal | undefined): void {
+  if (!signal?.aborted) {
+    return;
+  }
+  const error = new Error("Aborted");
+  error.name = "AbortError";
+  throw error;
+}
+
+async function _resolveRouteForTurn(params: {
+  options: Readonly<CreateOfflineDataAgentOptions>;
+  session: OfflineSession;
+  question: string;
+  isDashboardEditTurn: boolean;
+}): Promise<void> {
+  if (params.isDashboardEditTurn) {
+    params.session.route.current = "data";
+    params.session.previousMessage = params.question;
+    return;
+  }
+  await _routeQuestion(params);
+}
+
+async function _prepareQuestion(params: {
   options: Readonly<CreateOfflineDataAgentOptions>;
   session: OfflineSession;
   message: string;
+  signal?: AbortSignal;
 }): Promise<PreparedQuestion> {
+  const { options, session, message, signal } = params;
+  _throwIfSignalAborted(signal);
   const { blocks, message: question } = splitAgentTurnText(message);
   session.profiles ??= profileOfflineDatasets(options.host, options.datasets);
   const { context, hasDashboardContext } = _readDashboardContext({
@@ -210,13 +223,11 @@ async function _prepareQuestion({
   });
   const isDashboardEditTurn =
     hasDashboardContext && isDashboardEditRequest(question);
-  if (isDashboardEditTurn) {
-    session.route.current = "data";
-    session.previousMessage = question;
-  } else {
-    await _routeQuestion({ options, session, question });
-  }
+  const routeParams = { options, session, question, isDashboardEditTurn };
+  await _resolveRouteForTurn(routeParams);
+  _throwIfSignalAborted(signal);
   const profiles = await session.profiles;
+  _throwIfSignalAborted(signal);
   session.hasDashboardContext = hasDashboardContext;
   session.isDashboardEditTurn = isDashboardEditTurn;
   const systemPrompt = buildOfflineDataAgentSystemPrompt({
@@ -230,11 +241,9 @@ async function _prepareQuestion({
     session.route.current === "chat"
       ? question
       : await _buildDataQuestionMessage({ options, profiles, question });
-  return {
-    systemPrompt,
-    messageText: _withBlocks({ blocks, text }),
-    dashboardContext: context,
-  };
+  _throwIfSignalAborted(signal);
+  const messageText = _withBlocks({ blocks, text });
+  return { systemPrompt, messageText, dashboardContext: context };
 }
 
 /** The question's message for a data question, with its values as stored. */
@@ -259,6 +268,14 @@ async function _buildDataQuestionMessage({
   });
 }
 
+type AskPreparedOptions = {
+  options: Readonly<CreateOfflineDataAgentOptions>;
+  session: OfflineSession;
+  dataAgent: DataAgent;
+  message: string;
+  signal?: AbortSignal;
+};
+
 /**
  * Prepares the question, then hands it to the agent. The session takes the
  * turn's page and tray context only at that hand-off, so a turn that failed
@@ -271,19 +288,21 @@ async function _askPrepared({
   session,
   dataAgent,
   message,
-}: {
-  options: Readonly<CreateOfflineDataAgentOptions>;
-  session: OfflineSession;
-  dataAgent: DataAgent;
-  message: string;
-}): Promise<DataAgentReply> {
-  const prepared = await _prepareQuestion({ options, session, message });
+  signal,
+}: AskPreparedOptions): Promise<DataAgentReply> {
+  const prepared = await _prepareQuestion({
+    options,
+    session,
+    message,
+    signal,
+  });
+  _throwIfSignalAborted(signal);
   _replaceSystemPrompt({
     agent: dataAgent.agent,
     systemPrompt: prepared.systemPrompt,
   });
   session.dashboardContext = prepared.dashboardContext;
-  return dataAgent.ask(prepared.messageText);
+  return dataAgent.ask(prepared.messageText, { signal });
 }
 
 function _createLocalChoice({
@@ -359,8 +378,14 @@ export function createOfflineDataAgent(
   });
   return {
     agent: dataAgent.agent,
-    ask: async (message) => {
-      return _askPrepared({ options, session, dataAgent, message });
+    ask: async (message, askOptions) => {
+      return _askPrepared({
+        options,
+        session,
+        dataAgent,
+        message,
+        signal: askOptions?.signal,
+      });
     },
   };
 }

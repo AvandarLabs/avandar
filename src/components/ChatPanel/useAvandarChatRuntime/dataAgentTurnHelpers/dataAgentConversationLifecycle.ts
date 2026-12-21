@@ -59,6 +59,7 @@ export async function stopActiveAsk(
 ): Promise<void> {
   conversation.lastShownQuery = undefined;
   conversation.stoppedTurn = conversation.turnRef.current;
+  conversation.activeTurnController?.abort();
   conversation.dataAgent.agent.abort();
   await activeAsk.catch(() => {
     // The stopped turn reports its own failure.
@@ -68,8 +69,9 @@ export async function stopActiveAsk(
 async function _askAgent(
   conversation: DataAgentConversation,
   text: string,
+  signal?: AbortSignal,
 ): Promise<Awaited<ReturnType<DataAgentConversation["dataAgent"]["ask"]>>> {
-  const ask = conversation.dataAgent.ask(text);
+  const ask = conversation.dataAgent.ask(text, signal ? { signal } : undefined);
   conversation.activeAsk = ask;
   try {
     return await ask;
@@ -103,10 +105,11 @@ export async function askAndRememberBlocks(
   conversation: DataAgentConversation,
   blocks: AgentContextBlocks,
   text: string,
+  signal?: AbortSignal,
 ): Promise<Awaited<ReturnType<typeof _askAgent>>> {
   const transcriptLength = _countTranscriptMessages(conversation);
   try {
-    const reply = await _askAgent(conversation, text);
+    const reply = await _askAgent(conversation, text, signal);
     _rememberBlocks({ conversation, blocks });
     return reply;
   } catch (error) {
@@ -115,6 +118,10 @@ export async function askAndRememberBlocks(
     }
     throw error;
   }
+}
+
+function _isTurnCanceled(turn: Readonly<DataAgentTurnOptions>): boolean {
+  return Boolean(turn.abortSignal?.aborted);
 }
 
 async function _getConversation(
@@ -127,6 +134,15 @@ async function _getConversation(
     return { conversation: existing, isNew: false };
   }
   const conversation = await options.createConversation({ current: turn });
+  if (_isTurnCanceled(turn)) {
+    conversation.dataAgent.agent.abort();
+    throw _createAbortError();
+  }
+  const raced = conversations.get(key);
+  if (raced) {
+    conversation.dataAgent.agent.abort();
+    return { conversation: raced, isNew: false };
+  }
   _dropOtherChats({ conversations, turn });
   conversations.set(key, conversation);
   return { conversation, isNew: true };
@@ -141,6 +157,7 @@ function _dropConversation(
 ): void {
   const { conversations, conversation } = options;
   const key = buildConversationKey(options.turn);
+  conversation.activeTurnController?.abort();
   conversation.dataAgent.agent.abort();
   if (conversations.get(key) === conversation) {
     conversations.delete(key);
@@ -156,8 +173,14 @@ export async function resolveTurnConversation(
 ): Promise<TurnConversation> {
   const { turn } = options;
   const found = await _getConversation(options);
+  if (_isTurnCanceled(turn)) {
+    throw _createAbortError();
+  }
   while (found.conversation.activeAsk) {
     await stopActiveAsk(found.conversation, found.conversation.activeAsk);
+    if (_isTurnCanceled(turn)) {
+      throw _createAbortError();
+    }
   }
   const { lastAsk } = found.conversation;
   const kind = getAgentTurnKind({ lastAsk, apiMessages: turn.apiMessages });
@@ -175,7 +198,11 @@ export async function resolveTurnConversation(
     turn,
     conversation: found.conversation,
   });
-  return { ...(await _getConversation(options)), isRetry: false };
+  const fresh = await _getConversation(options);
+  if (_isTurnCanceled(turn)) {
+    throw _createAbortError();
+  }
+  return { ...fresh, isRetry: false };
 }
 
 /** Attaches fresh per-turn result/card lists and clears prior turn state. */
@@ -206,12 +233,57 @@ function _createAbortError(): Error {
   return error;
 }
 
+/** True when a turn's reply, card acknowledgements, and analytics are kept. */
+export function isTurnKept(
+  options: Readonly<{
+    conversation: DataAgentConversation;
+    turn: Readonly<DataAgentTurnOptions>;
+  }>,
+): boolean {
+  const { conversation, turn } = options;
+  return (
+    !turn.isStale?.() &&
+    !turn.abortSignal?.aborted &&
+    conversation.stoppedTurn !== turn &&
+    conversation.turnRef.current === turn
+  );
+}
+
+function _bindTurnAbortController(options: {
+  conversation: DataAgentConversation;
+  turn: Readonly<DataAgentTurnOptions>;
+}): { controller: AbortController; cleanup: () => void } {
+  const { conversation, turn } = options;
+  const controller = new AbortController();
+  conversation.activeTurnController = controller;
+  (turn as { turnCancelSignal?: AbortSignal }).turnCancelSignal =
+    controller.signal;
+  const onAbort = (): void => {
+    controller.abort();
+    if (conversation.turnRef.current === turn) {
+      conversation.lastShownQuery = undefined;
+      conversation.stoppedTurn = turn;
+      conversation.dataAgent.agent.abort();
+    }
+  };
+  turn.abortSignal?.addEventListener("abort", onAbort, { once: true });
+  return {
+    controller,
+    cleanup: () => {
+      turn.abortSignal?.removeEventListener("abort", onAbort);
+      if (conversation.activeTurnController === controller) {
+        conversation.activeTurnController = undefined;
+      }
+    },
+  };
+}
+
 /** Runs `ask` and records whether the reply was kept on the conversation. */
 export async function recordConversationAsk<Reply>(
   options: Readonly<{
     conversation: DataAgentConversation;
     turn: Readonly<DataAgentTurnOptions>;
-    ask: () => Promise<Reply>;
+    ask: (signal: AbortSignal) => Promise<Reply>;
   }>,
 ): Promise<Reply> {
   const { conversation, turn } = options;
@@ -223,32 +295,24 @@ export async function recordConversationAsk<Reply>(
       });
     }
   };
-  const signal = turn.abortSignal;
-  if (signal?.aborted) {
+  if (turn.abortSignal?.aborted) {
     record(false);
     throw _createAbortError();
   }
-  const onAbort = (): void => {
-    if (conversation.turnRef.current === turn) {
-      conversation.lastShownQuery = undefined;
-      conversation.stoppedTurn = turn;
-      conversation.dataAgent.agent.abort();
-    }
-  };
-  signal?.addEventListener("abort", onAbort, { once: true });
+  const bound = _bindTurnAbortController({ conversation, turn });
   try {
-    const reply = await options.ask();
-    if (signal?.aborted) {
+    const reply = await options.ask(bound.controller.signal);
+    if (turn.abortSignal?.aborted) {
       record(false);
       throw _createAbortError();
     }
-    record(!turn.isStale?.() && conversation.stoppedTurn !== turn);
+    record(isTurnKept({ conversation, turn }));
     return reply;
   } catch (error) {
     record(false);
     throw error;
   } finally {
-    signal?.removeEventListener("abort", onAbort);
+    bound.cleanup();
   }
 }
 
@@ -261,13 +325,7 @@ export function logShownQuery(
 ): void {
   const { conversation, turn } = options;
   const shownQuery = conversation.lastShownQuery;
-  if (
-    shownQuery === undefined ||
-    turn.isStale?.() ||
-    turn.abortSignal?.aborted ||
-    conversation.stoppedTurn === turn ||
-    conversation.turnRef.current !== turn
-  ) {
+  if (shownQuery === undefined || !isTurnKept({ conversation, turn })) {
     return;
   }
   void AnalyticsClient.logEvent({

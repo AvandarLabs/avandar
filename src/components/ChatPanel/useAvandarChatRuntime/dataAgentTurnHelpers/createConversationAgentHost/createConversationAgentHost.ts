@@ -62,7 +62,7 @@ async function _showQuestionCard(
     workspaceId: turn.workspaceId,
     clarification,
   });
-  if (turn.isStale?.() || state.turnRef.current !== turn) {
+  if (!_isTurnActive({ state, turn })) {
     return;
   }
   turn.chatPanelDispatch.setPendingClarification({
@@ -85,7 +85,7 @@ function _showQuery(
   const { state, request } = options;
   const turn = state.turnRef.current;
   // A follow-up stops the old ask before it can replace the current turn.
-  if (state.stoppedTurn === turn || turn.isStale?.()) {
+  if (!_isTurnActive({ state, turn })) {
     return Promise.resolve({
       kind: "failed",
       error: "The chat turn was superseded.",
@@ -116,8 +116,23 @@ function _isTurnActive(options: {
     state.stoppedTurn !== turn &&
     state.turnRef.current === turn &&
     !turn.isStale?.() &&
-    !turn.abortSignal?.aborted
+    !turn.abortSignal?.aborted &&
+    !turn.turnCancelSignal?.aborted
   );
+}
+
+async function _checkQueryIfActive(options: {
+  state: AgentConversationState;
+  sql: string;
+}) {
+  const turn = options.state.turnRef.current;
+  if (!_isTurnActive({ state: options.state, turn })) {
+    return { kind: "failed" as const, error: "Aborted" };
+  }
+  return checkQueryOnDevice({
+    workspaceId: turn.workspaceId,
+    sql: options.sql,
+  });
 }
 
 /**
@@ -139,10 +154,7 @@ export function createConversationAgentHost(
       return _showQuery({ state, request });
     },
     checkQuery: (sql) => {
-      return checkQueryOnDevice({
-        workspaceId: state.turnRef.current.workspaceId,
-        sql,
-      });
+      return _checkQueryIfActive({ state, sql });
     },
     addDashboardBlock: (request) => {
       const turn = state.turnRef.current;

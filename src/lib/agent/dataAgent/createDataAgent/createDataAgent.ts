@@ -368,7 +368,10 @@ export function createDataAgent(
   const agent = _createAgent({ options, aliases, state, turnCounter });
   return {
     agent,
-    ask: async (message) => {
+    ask: async (message, askOptions) => {
+      if (askOptions?.signal?.aborted) {
+        throw Object.assign(new Error("Aborted"), { name: "AbortError" });
+      }
       Object.assign(state, beginDataAgentRun(state, message));
       turnCounter.turns = 0;
       agent.state.tools = createDataAgentToolList(options, aliases, state);
@@ -377,10 +380,7 @@ export function createDataAgent(
       let usage: DataAgentUsage = EMPTY_USAGE;
       const modelIds: string[] = [];
       const unsubscribe = agent.subscribe((event: AgentEvent) => {
-        if (
-          event.type === "message_end" &&
-          event.message.role === "assistant"
-        ) {
+        if (event.type === "message_end" && event.message.role === "assistant") {
           usage = _addUsage({ total: usage, usage: event.message.usage });
           modelIds.push(event.message.model);
         }
