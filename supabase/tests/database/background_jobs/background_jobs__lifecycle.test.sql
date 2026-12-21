@@ -87,6 +87,30 @@ create temporary table snapshots (
 grant all on claims to service_role;
 grant all on snapshots to service_role;
 
+/**
+ * Checks whether a job's current full snapshot matches the saved snapshot
+ * for `p_label`, requiring both snapshots to exist and be non-null. Returns
+ * a boolean so pgTAP `ok()` checks do not print raw snapshot fields or
+ * `claim_id` values on failure.
+ */
+create function pg_temp.job_snapshot_matches (p_job_id uuid, p_label text) returns boolean language sql as $$
+  select coalesce(
+    (
+      select
+        s.snapshot is not null
+        and c.snapshot is not null
+        and c.snapshot is not distinct from s.snapshot
+      from (
+        select snapshot from snapshots where label = p_label
+      ) s
+      cross join (
+        select pg_temp.job_full_snapshot (p_job_id) as snapshot
+      ) c
+    ),
+    false
+  );
+$$;
+
 set local role service_role;
 
 select plan (108);
@@ -102,9 +126,11 @@ select is ((select attempt_count from claims where claim_number = 1), 1, 'A clai
 select is ((select payload from claims where claim_number = 1), '{"stepCount": 2}'::jsonb, 'A claim returns the payload');
 select is ((select state from claims where claim_number = 1), '{}'::jsonb, 'A claim returns the saved state');
 select ok ((select claim_id is not null from claims where claim_number = 1), 'A claim returns a non-null claim_id');
-select is (
-  (select claim_id from public.background_jobs__claims where job_id = 'b6500001-0000-4000-8000-000000000001'::uuid),
-  (select claim_id from claims where claim_number = 1),
+select ok (
+  (
+    (select claim_id from public.background_jobs__claims where job_id = 'b6500001-0000-4000-8000-000000000001'::uuid) =
+    (select claim_id from claims where claim_number = 1)
+  ),
   'A claim stores its claim_id in background_jobs__claims'
 );
 select is ((select status::text from public.background_jobs where id = 'b6500001-0000-4000-8000-000000000001'::uuid), 'running', 'A claimed job is running');
@@ -383,9 +409,8 @@ select ok (
   ),
   'Stale worker A heartbeat after timeout reclaim answers false'
 );
-select is (
-  pg_temp.job_full_snapshot ('b6500004-0000-4000-8000-000000000004'::uuid),
-  (select snapshot from snapshots where label = 'timeout_b'),
+select ok (
+  pg_temp.job_snapshot_matches ('b6500004-0000-4000-8000-000000000004'::uuid, 'timeout_b'),
   'Stale worker A heartbeat leaves replacement worker B state unchanged'
 );
 
@@ -394,9 +419,8 @@ select public.background_jobs__save_state (
   (select claim_id from claims where claim_number = 5),
   '{"worker": "stale_a"}'::jsonb
 );
-select is (
-  pg_temp.job_full_snapshot ('b6500004-0000-4000-8000-000000000004'::uuid),
-  (select snapshot from snapshots where label = 'timeout_b'),
+select ok (
+  pg_temp.job_snapshot_matches ('b6500004-0000-4000-8000-000000000004'::uuid, 'timeout_b'),
   'Stale worker A save_state leaves replacement worker B state unchanged'
 );
 
@@ -405,9 +429,8 @@ select public.background_jobs__release (
   (select claim_id from claims where claim_number = 5),
   '{"worker": "stale_a"}'::jsonb
 );
-select is (
-  pg_temp.job_full_snapshot ('b6500004-0000-4000-8000-000000000004'::uuid),
-  (select snapshot from snapshots where label = 'timeout_b'),
+select ok (
+  pg_temp.job_snapshot_matches ('b6500004-0000-4000-8000-000000000004'::uuid, 'timeout_b'),
   'Stale worker A release leaves replacement worker B state unchanged'
 );
 
@@ -418,9 +441,8 @@ select public.background_jobs__finish (
   '{"stale": true}'::jsonb,
   'stale_err'
 );
-select is (
-  pg_temp.job_full_snapshot ('b6500004-0000-4000-8000-000000000004'::uuid),
-  (select snapshot from snapshots where label = 'timeout_b'),
+select ok (
+  pg_temp.job_snapshot_matches ('b6500004-0000-4000-8000-000000000004'::uuid, 'timeout_b'),
   'Stale worker A finish leaves replacement worker B state unchanged'
 );
 
@@ -544,9 +566,8 @@ select ok (
   ),
   'Stale worker A heartbeat after explicit release reclaim answers false'
 );
-select is (
-  pg_temp.job_full_snapshot ('b6500005-0000-4000-8000-000000000005'::uuid),
-  (select snapshot from snapshots where label = 'release_b'),
+select ok (
+  pg_temp.job_snapshot_matches ('b6500005-0000-4000-8000-000000000005'::uuid, 'release_b'),
   'Stale worker A heartbeat at same attempt_count leaves worker B unchanged'
 );
 
@@ -555,9 +576,8 @@ select public.background_jobs__save_state (
   (select claim_id from claims where claim_number = 7),
   '{"worker": "stale_a"}'::jsonb
 );
-select is (
-  pg_temp.job_full_snapshot ('b6500005-0000-4000-8000-000000000005'::uuid),
-  (select snapshot from snapshots where label = 'release_b'),
+select ok (
+  pg_temp.job_snapshot_matches ('b6500005-0000-4000-8000-000000000005'::uuid, 'release_b'),
   'Stale worker A save_state at same attempt_count leaves worker B unchanged'
 );
 
@@ -566,9 +586,8 @@ select public.background_jobs__release (
   (select claim_id from claims where claim_number = 7),
   '{"worker": "stale_a"}'::jsonb
 );
-select is (
-  pg_temp.job_full_snapshot ('b6500005-0000-4000-8000-000000000005'::uuid),
-  (select snapshot from snapshots where label = 'release_b'),
+select ok (
+  pg_temp.job_snapshot_matches ('b6500005-0000-4000-8000-000000000005'::uuid, 'release_b'),
   'Stale worker A release at same attempt_count leaves worker B unchanged'
 );
 
@@ -579,9 +598,8 @@ select public.background_jobs__finish (
   '{"stale": true}'::jsonb,
   'stale_err'
 );
-select is (
-  pg_temp.job_full_snapshot ('b6500005-0000-4000-8000-000000000005'::uuid),
-  (select snapshot from snapshots where label = 'release_b'),
+select ok (
+  pg_temp.job_snapshot_matches ('b6500005-0000-4000-8000-000000000005'::uuid, 'release_b'),
   'Stale worker A finish at same attempt_count leaves worker B unchanged'
 );
 
@@ -697,30 +715,26 @@ select ok (
   not public.background_jobs__heartbeat ('b6500007-0000-4000-8000-000000000007'::uuid, null, 99, 100),
   'Heartbeat with null claim_id answers false'
 );
-select is (
-  pg_temp.job_full_snapshot ('b6500007-0000-4000-8000-000000000007'::uuid),
-  (select snapshot from snapshots where label = 'null_claim_before'),
+select ok (
+  pg_temp.job_snapshot_matches ('b6500007-0000-4000-8000-000000000007'::uuid, 'null_claim_before'),
   'Heartbeat with null claim_id leaves running job, claim, and payload unchanged'
 );
 
 select public.background_jobs__save_state ('b6500007-0000-4000-8000-000000000007'::uuid, null, '{"null_claim": true}'::jsonb);
-select is (
-  pg_temp.job_full_snapshot ('b6500007-0000-4000-8000-000000000007'::uuid),
-  (select snapshot from snapshots where label = 'null_claim_before'),
+select ok (
+  pg_temp.job_snapshot_matches ('b6500007-0000-4000-8000-000000000007'::uuid, 'null_claim_before'),
   'Save state with null claim_id leaves running job, claim, and payload unchanged'
 );
 
 select public.background_jobs__release ('b6500007-0000-4000-8000-000000000007'::uuid, null, '{"null_claim": true}'::jsonb);
-select is (
-  pg_temp.job_full_snapshot ('b6500007-0000-4000-8000-000000000007'::uuid),
-  (select snapshot from snapshots where label = 'null_claim_before'),
+select ok (
+  pg_temp.job_snapshot_matches ('b6500007-0000-4000-8000-000000000007'::uuid, 'null_claim_before'),
   'Release with null claim_id leaves running job, claim, and payload unchanged'
 );
 
 select public.background_jobs__finish ('b6500007-0000-4000-8000-000000000007'::uuid, null, 'failed', '{"null_claim": true}'::jsonb, 'null_err');
-select is (
-  pg_temp.job_full_snapshot ('b6500007-0000-4000-8000-000000000007'::uuid),
-  (select snapshot from snapshots where label = 'null_claim_before'),
+select ok (
+  pg_temp.job_snapshot_matches ('b6500007-0000-4000-8000-000000000007'::uuid, 'null_claim_before'),
   'Finish with null claim_id leaves running job, claim, and payload unchanged'
 );
 
@@ -750,9 +764,8 @@ select ok (
   ),
   'Heartbeat with the pre-cancel claim_id answers false'
 );
-select is (
-  pg_temp.job_full_snapshot ('b6500007-0000-4000-8000-000000000007'::uuid),
-  (select snapshot from snapshots where label = 'cancelled_after'),
+select ok (
+  pg_temp.job_snapshot_matches ('b6500007-0000-4000-8000-000000000007'::uuid, 'cancelled_after'),
   'Heartbeat after cancel leaves the cancelled job unchanged'
 );
 
@@ -761,9 +774,8 @@ select public.background_jobs__save_state (
   (select claim_id from claims where claim_number = 10),
   '{"after_cancel": true}'::jsonb
 );
-select is (
-  pg_temp.job_full_snapshot ('b6500007-0000-4000-8000-000000000007'::uuid),
-  (select snapshot from snapshots where label = 'cancelled_after'),
+select ok (
+  pg_temp.job_snapshot_matches ('b6500007-0000-4000-8000-000000000007'::uuid, 'cancelled_after'),
   'Save state after cancel leaves the cancelled job unchanged'
 );
 
@@ -772,9 +784,8 @@ select public.background_jobs__release (
   (select claim_id from claims where claim_number = 10),
   '{"after_cancel": true}'::jsonb
 );
-select is (
-  pg_temp.job_full_snapshot ('b6500007-0000-4000-8000-000000000007'::uuid),
-  (select snapshot from snapshots where label = 'cancelled_after'),
+select ok (
+  pg_temp.job_snapshot_matches ('b6500007-0000-4000-8000-000000000007'::uuid, 'cancelled_after'),
   'Release after cancel leaves the cancelled job unchanged'
 );
 
@@ -785,9 +796,8 @@ select public.background_jobs__finish (
   '{"after_cancel": true}'::jsonb,
   'after_cancel'
 );
-select is (
-  pg_temp.job_full_snapshot ('b6500007-0000-4000-8000-000000000007'::uuid),
-  (select snapshot from snapshots where label = 'cancelled_after'),
+select ok (
+  pg_temp.job_snapshot_matches ('b6500007-0000-4000-8000-000000000007'::uuid, 'cancelled_after'),
   'Finish after cancel leaves the cancelled job unchanged'
 );
 
