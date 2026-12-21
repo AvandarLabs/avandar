@@ -207,8 +207,10 @@ Dataset editors must pass that visibility check and the editor role check.
 A workspace-wide editor role alone can cover another member's unshared
 dataset even when the dataset itself is hidden. Apply both checks before
 changing settings, placing or clearing a location, starting a run, or
-cancelling another person's run. Job creators retain access to their own
-progress and cancellation. That exception never grants access to addresses.
+cancelling another person's run. While they belong to the job's workspace,
+creators can read their own job's progress and cancel it even after losing
+dataset access. Leaving the workspace ends both permissions. This exception
+never grants access to addresses.
 
 ### 7.1 `datasets__geocoding_bindings`
 
@@ -298,8 +300,9 @@ A general queue for long user jobs. Geocoding is its first job type.
 | `error_code` | A stable code the client maps to translated copy. |
 | `attempt_count`, `heartbeat_at`, `started_at`, `finished_at` | Liveness and recovery. |
 
-Select: the creator, and anyone who can read `dataset_id`. No direct
-writes: jobs are created by a per-type RPC and changed by the job server.
+Current workspace members can read jobs they created or jobs for datasets
+they can read. A per-type RPC creates jobs and the job server updates them.
+Users cannot write directly to the table.
 
 `background_jobs__payloads` holds each job's input and its saved working
 state (`payload jsonb`, `state jsonb`). Service role only. The address list
@@ -312,8 +315,8 @@ Functions the job server calls, all service role only:
 `background_jobs__release`. The heartbeat answers whether the job is still
 running, which is how a handler learns it was cancelled.
 
-A person cancels through `rpc_background_jobs__cancel`, allowed for the
-job's creator and for editors of its dataset.
+A current workspace member can call `rpc_background_jobs__cancel` if
+they created the job or can see and edit its dataset.
 
 ### 7.6 Desktop
 
@@ -750,7 +753,10 @@ slice is built test first.
 - **Database (pgTAP).** A workspace editor without visibility of another
   member's unshared dataset cannot read or change its settings or locations,
   start a run, or read or cancel another person's job. Test the owner,
-  explicit shares, and the job creator separately. A viewer cannot save a binding or
+  explicit shares, and the job creator separately. A creator who loses
+  dataset access can still check progress and cancel until they leave the
+  workspace. Test that a removed creator sees no job and cannot change its
+  status or payload by cancelling. A viewer cannot save a binding or
   a manual location. The start RPC refuses without a binding and over the
   allowance, with its hints. Two concurrent claims never take one job. The
   usage counter adds up within a month and starts again in the next.
