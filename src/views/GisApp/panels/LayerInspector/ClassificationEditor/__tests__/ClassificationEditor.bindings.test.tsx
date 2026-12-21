@@ -2,7 +2,10 @@ import { describe, expect, it, vi } from "vitest";
 import { uuid } from "$/lib/uuid";
 import { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 import { fireEvent, render, screen, within } from "@/test-utils";
-import { getMantineSelectDropdown } from "@/test-utils/pickMantineSelectOption";
+import {
+  getMantineSelectDropdown,
+  pickMantineSelectOption,
+} from "@/test-utils/pickMantineSelectOption";
 import { ClassificationEditor } from "../ClassificationEditor";
 import {
   createColumn,
@@ -12,6 +15,7 @@ import {
 } from "./ClassificationEditor.testFixtures";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
+import type { LayerChangeHandler } from "@/views/GisApp/panels/LayerInspector/LayerInspector";
 
 const boundarySourceState = vi.hoisted(() => {
   return { options: [] as unknown[] };
@@ -279,5 +283,53 @@ describe("ClassificationEditor bindings and measures", () => {
         return column.id;
       }),
     ).toContain(measles.id);
+  });
+
+  it("keeps a point layer's latitude and longitude through Categories and back to Single color", () => {
+    const latitude = createColumn("Latitud", "double");
+    const longitude = createColumn("Longitud", "double");
+    const emptyLayer = MapLayer.makeEmpty("Schools");
+    const pointLayer: MapLayer.T = {
+      ...emptyLayer,
+      source: { ...emptyLayer.source, queryColumns: [latitude, longitude] },
+      geoBinding: {
+        type: "latLngColumns",
+        latitude: latitude.id,
+        longitude: longitude.id,
+      },
+    };
+    const onLayerChange = vi.fn<LayerChangeHandler>();
+    const { rerender } = render(
+      <ClassificationEditor
+        layer={pointLayer}
+        onLayerChange={onLayerChange}
+        onBack={vi.fn()}
+      />,
+    );
+
+    pickMantineSelectOption("Color mode", "Categories");
+    const categorizedLayer = onLayerChange.mock.calls[0]![0](pointLayer);
+    rerender(
+      <ClassificationEditor
+        layer={categorizedLayer}
+        onLayerChange={onLayerChange}
+        onBack={vi.fn()}
+      />,
+    );
+    pickMantineSelectOption("Color mode", "Single color");
+    const roundTrippedLayer = onLayerChange.mock.calls[1]![0](categorizedLayer);
+
+    expect(categorizedLayer.symbology).toMatchObject({
+      color: { type: "categorical" },
+    });
+    expect(roundTrippedLayer.symbology).toMatchObject({
+      color: { type: "single" },
+    });
+    expect(roundTrippedLayer.geoBinding).toEqual(pointLayer.geoBinding);
+    expect(
+      roundTrippedLayer.source.queryColumns.map((column: QueryColumn.T) => {
+        return column.id;
+      }),
+    ).toEqual(expect.arrayContaining([latitude.id, longitude.id]));
   });
 });
