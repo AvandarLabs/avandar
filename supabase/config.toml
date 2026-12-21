@@ -454,3 +454,9 @@ enabled = true
 verify_jwt = false
 import_map = "./functions/geocode/deno.json"
 entrypoint = "./functions/geocode/index.ts"
+
+[functions.jobs]
+enabled = true
+verify_jwt = false
+import_map = "./functions/jobs/deno.json"
+entrypoint = "./functions/jobs/index.ts"
