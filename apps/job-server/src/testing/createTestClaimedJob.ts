@@ -1,10 +1,13 @@
 import type { BackgroundJob } from "$/models/jobs/BackgroundJob/BackgroundJob";
 import type { ClaimedJob } from "@job-server/jobStore/JobStore.types";
 
+const DEFAULT_CLAIM_ID = "55555555-5555-4555-8555-555555555555";
+
 type TestClaimedJobOverrides = Readonly<{
   job?: Partial<BackgroundJob.T>;
   payload?: unknown;
   state?: unknown;
+  claimId?: string;
 }>;
 
 /** Builds a claimed job on its first attempt, for tests. */
@@ -37,5 +40,6 @@ export function createTestClaimedJob(
     job,
     payload: "payload" in overrides ? overrides.payload : { stepCount: 2 },
     state: "state" in overrides ? overrides.state : {},
+    claimId: overrides.claimId ?? DEFAULT_CLAIM_ID,
   };
 }

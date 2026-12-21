@@ -5,7 +5,11 @@ import {
   IDLE_POLL_INTERVAL_MS,
 } from "@job-server/workLoop/workLoop.constants";
 import type { JobHandlerRegistry } from "@job-server/jobHandlers/createJobHandlerRegistry/createJobHandlerRegistry";
-import type { ClaimedJob, JobStore } from "@job-server/jobStore/JobStore.types";
+import type {
+  ClaimedJob,
+  ClaimNextResult,
+  JobStore,
+} from "@job-server/jobStore/JobStore.types";
 import type { JobServerLogger } from "@job-server/logging/JobServerLogger.types";
 
 /**
@@ -49,12 +53,39 @@ type WorkLoopState = {
 
 async function _claimNextOrNothing(
   context: Readonly<DrainContext>,
-): Promise<ClaimedJob | undefined> {
+): Promise<ClaimNextResult | undefined> {
   try {
     return await context.jobStore.claimNext();
   } catch (error) {
     context.logger.error(describeErrorForLog(error), "Claiming a job failed.");
     return undefined;
+  }
+}
+
+async function _finishUnparseableClaim(
+  options: Readonly<{
+    context: Readonly<DrainContext>;
+    claimResult: Extract<ClaimNextResult, { kind: "unparseable" }>;
+  }>,
+): Promise<void> {
+  const { context, claimResult } = options;
+  const { jobId, claimId, errorCode } = claimResult;
+  context.logger.error(
+    { jobId, errorCode },
+    "Claimed job could not be parsed.",
+  );
+  try {
+    await context.jobStore.finish({
+      jobId,
+      claimId,
+      outcome: { status: "failed", errorCode },
+      signal: context.shutdownSignal,
+    });
+  } catch (error) {
+    context.logger.error(
+      { jobId, errorCode, ...describeErrorForLog(error) },
+      "Finishing an unparseable job failed.",
+    );
   }
 }
 
@@ -103,11 +134,18 @@ async function _runSingleClaimedJob(
 /** Claims and runs jobs until a claim finds nothing or shutdown starts. */
 async function _drainQueue(context: Readonly<DrainContext>): Promise<void> {
   while (!context.shutdownSignal.aborted) {
-    const claimedJob = await _claimNextOrNothing(context);
-    if (!claimedJob) {
+    const claimResult = await _claimNextOrNothing(context);
+    if (!claimResult) {
       return;
     }
-    await _runSingleClaimedJob({ context, claimedJob });
+    if (claimResult.kind === "unparseable") {
+      await _finishUnparseableClaim({ context, claimResult });
+      continue;
+    }
+    await _runSingleClaimedJob({
+      context,
+      claimedJob: claimResult.claimedJob,
+    });
   }
 }
 

@@ -30,6 +30,14 @@ type SettleOptions = RunClaimedJobOptions & {
   tracker: RunningJobTracker;
 };
 
+type ReleaseForShutdownOptions = {
+  jobId: BackgroundJob.Id;
+  claimId: string;
+  state: unknown;
+  jobStore: JobStore;
+  logger: JobServerLogger;
+};
+
 function _prepareRun(
   options: Readonly<{ handler: RegisteredJobHandler; claimedJob: ClaimedJob }>,
 ): PreparedJobRun | undefined {
@@ -65,12 +73,7 @@ async function _runToResult(
 }
 
 async function _releaseForShutdown(
-  options: Readonly<{
-    jobId: BackgroundJob.Id;
-    state: unknown;
-    jobStore: JobStore;
-    logger: JobServerLogger;
-  }>,
+  options: Readonly<ReleaseForShutdownOptions>,
 ): Promise<void> {
   options.logger.info(
     { jobId: options.jobId },
@@ -78,6 +81,7 @@ async function _releaseForShutdown(
   );
   await options.jobStore.release({
     jobId: options.jobId,
+    claimId: options.claimId,
     state: options.state,
   });
 }
@@ -90,7 +94,7 @@ async function _releaseForShutdown(
 async function _settleThrownRun(
   options: Readonly<SettleOptions & { error: unknown }>,
 ): Promise<void> {
-  const { job } = options.claimedJob;
+  const { job, claimId } = options.claimedJob;
   if (options.shutdownSignal.aborted) {
     if (options.error !== options.shutdownSignal.reason) {
       options.logger.warn(
@@ -100,6 +104,7 @@ async function _settleThrownRun(
     }
     await _releaseForShutdown({
       jobId: job.id,
+      claimId,
       state: options.tracker.getLatestState(),
       jobStore: options.jobStore,
       logger: options.logger,
@@ -117,22 +122,31 @@ async function _settleThrownRun(
   if (job.attemptCount >= MAX_JOB_ATTEMPTS) {
     await options.jobStore.finish({
       jobId: job.id,
+      claimId,
       outcome: { status: "failed", errorCode: "gave_up" },
     });
   }
 }
 
 async function _settleRun(options: Readonly<SettleOptions>): Promise<void> {
-  const jobId = options.claimedJob.job.id;
+  const { job, claimId } = options.claimedJob;
   if (options.tracker.isCancelled()) {
-    await options.jobStore.finish({ jobId, outcome: { status: "cancelled" } });
+    await options.jobStore.finish({
+      jobId: job.id,
+      claimId,
+      outcome: { status: "cancelled" },
+    });
     return;
   }
   if (options.runResult.didThrow) {
     await _settleThrownRun({ ...options, error: options.runResult.error });
     return;
   }
-  await options.jobStore.finish({ jobId, outcome: options.runResult.outcome });
+  await options.jobStore.finish({
+    jobId: job.id,
+    claimId,
+    outcome: options.runResult.outcome,
+  });
 }
 
 async function _finishAsFailed(
@@ -143,13 +157,14 @@ async function _finishAsFailed(
     errorCode: string;
   }>,
 ): Promise<void> {
-  const { job } = options.claimedJob;
+  const { job, claimId } = options.claimedJob;
   options.logger.error(
     { jobId: job.id, jobType: job.jobType, errorCode: options.errorCode },
     "The job cannot run.",
   );
   await options.jobStore.finish({
     jobId: job.id,
+    claimId,
     outcome: { status: "failed", errorCode: options.errorCode },
   });
 }
@@ -167,6 +182,7 @@ export async function runClaimedJob(
   if (options.shutdownSignal.aborted) {
     await _releaseForShutdown({
       jobId: claimedJob.job.id,
+      claimId: claimedJob.claimId,
       state: claimedJob.state,
       jobStore: options.jobStore,
       logger: options.logger,
@@ -186,6 +202,7 @@ export async function runClaimedJob(
   const tracker = createRunningJobTracker({
     jobStore: options.jobStore,
     jobId: claimedJob.job.id,
+    claimId: claimedJob.claimId,
     initialState: claimedJob.state,
     initialProgress: {
       current: claimedJob.job.progressCurrent,

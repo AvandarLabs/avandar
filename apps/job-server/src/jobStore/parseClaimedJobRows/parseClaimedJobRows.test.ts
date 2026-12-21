@@ -1,6 +1,8 @@
 import { parseClaimedJobRows } from "@job-server/jobStore/parseClaimedJobRows/parseClaimedJobRows";
 import { describe, expect, it } from "vitest";
 
+const CLAIM_ID = "55555555-5555-4555-8555-555555555555";
+
 const CLAIMED_JOB_ROW = {
   attempt_count: 1,
   created_at: "2026-12-20T10:00:00.123456+00:00",
@@ -25,47 +27,124 @@ describe("parseClaimedJobRows", () => {
     expect(parseClaimedJobRows([])).toBeUndefined();
   });
 
-  it("reads the claimed job and keeps its payload and state as stored", () => {
-    const claimedJob = parseClaimedJobRows([
+  it("reads the claimed job, claimId, payload, and state as stored", () => {
+    const result = parseClaimedJobRows([
       {
         job: CLAIMED_JOB_ROW,
         payload: { step_count: 2 },
         state: { completed_steps: 1 },
+        claim_id: CLAIM_ID,
       },
     ]);
 
-    expect(claimedJob?.job.id).toBe("33333333-3333-4333-8333-333333333333");
-    expect(claimedJob?.job.attemptCount).toBe(1);
-    expect(claimedJob?.job.datasetId).toBeUndefined();
-    expect(claimedJob?.payload).toEqual({ step_count: 2 });
-    expect(claimedJob?.state).toEqual({ completed_steps: 1 });
+    expect(result).toEqual({
+      kind: "claimed",
+      claimedJob: {
+        job: expect.objectContaining({
+          id: "33333333-3333-4333-8333-333333333333",
+          attemptCount: 1,
+          datasetId: undefined,
+        }),
+        payload: { step_count: 2 },
+        state: { completed_steps: 1 },
+        claimId: CLAIM_ID,
+      },
+    });
   });
 
   it("treats a missing state as empty", () => {
-    const claimedJob = parseClaimedJobRows([
-      { job: CLAIMED_JOB_ROW, payload: null, state: null },
+    const result = parseClaimedJobRows([
+      { job: CLAIMED_JOB_ROW, payload: null, state: null, claim_id: CLAIM_ID },
     ]);
 
-    expect(claimedJob?.state).toEqual({});
+    expect(result).toEqual({
+      kind: "claimed",
+      claimedJob: expect.objectContaining({ state: {}, claimId: CLAIM_ID }),
+    });
   });
 
-  it("throws when more than one row comes back", () => {
-    const row = { job: CLAIMED_JOB_ROW, payload: {}, state: {} };
+  it("returns an unparseable unsupported_job_type result for an unknown future job type", () => {
+    const result = parseClaimedJobRows([
+      {
+        job: { ...CLAIMED_JOB_ROW, job_type: "export_report" },
+        payload: { format: "csv" },
+        state: {},
+        claim_id: CLAIM_ID,
+      },
+    ]);
 
+    expect(result).toEqual({
+      kind: "unparseable",
+      jobId: CLAIMED_JOB_ROW.id,
+      claimId: CLAIM_ID,
+      errorCode: "unsupported_job_type",
+    });
+  });
+
+  it("returns an unparseable invalid_payload result when the row fails schema checks with trusted IDs", () => {
+    const result = parseClaimedJobRows([
+      {
+        job: { ...CLAIMED_JOB_ROW, status: "unexpected_status" },
+        payload: {},
+        state: {},
+        claim_id: CLAIM_ID,
+      },
+    ]);
+
+    expect(result).toEqual({
+      kind: "unparseable",
+      jobId: CLAIMED_JOB_ROW.id,
+      claimId: CLAIM_ID,
+      errorCode: "invalid_payload",
+    });
+  });
+
+  it("throws when claim_id is missing or not a UUID", () => {
     expect(() => {
-      return parseClaimedJobRows([row, row]);
+      return parseClaimedJobRows([
+        { job: CLAIMED_JOB_ROW, payload: {}, state: {} },
+      ]);
+    }).toThrow();
+    expect(() => {
+      return parseClaimedJobRows([
+        {
+          job: CLAIMED_JOB_ROW,
+          payload: {},
+          state: {},
+          claim_id: "not-a-uuid",
+        },
+      ]);
     }).toThrow();
   });
 
-  it("throws when the nested job row is malformed", () => {
-    const malformedRow = {
-      job: { ...CLAIMED_JOB_ROW, id: "not-a-uuid" },
+  it("throws when job.id is missing or not a UUID", () => {
+    expect(() => {
+      return parseClaimedJobRows([
+        {
+          job: { ...CLAIMED_JOB_ROW, id: "not-a-uuid" },
+          payload: {},
+          state: {},
+          claim_id: CLAIM_ID,
+        },
+      ]);
+    }).toThrow();
+    expect(() => {
+      return parseClaimedJobRows([
+        { job: null, payload: {}, state: {}, claim_id: CLAIM_ID },
+      ]);
+    }).toThrow();
+  });
+
+  it("throws when more than one row comes back", () => {
+    const row = {
+      job: CLAIMED_JOB_ROW,
       payload: {},
       state: {},
+      claim_id: CLAIM_ID,
     };
 
     expect(() => {
-      return parseClaimedJobRows([malformedRow]);
+      return parseClaimedJobRows([row, row]);
     }).toThrow();
   });
 

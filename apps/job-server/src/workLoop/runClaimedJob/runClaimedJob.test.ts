@@ -19,6 +19,7 @@ import type {
 import type { RecordingLogger } from "@job-server/testing/createRecordingLogger";
 
 const HEARTBEAT_INTERVAL_MS = 15_000;
+const CLAIM_ID = "55555555-5555-4555-8555-555555555555";
 
 function _createHarness(
   options: Readonly<{
@@ -39,21 +40,17 @@ function _createHarness(
     options.hasHandler === false
       ? []
       : [registerJobHandler(createNoopJobHandler(options.handlerRun))];
-  return {
-    jobStore,
-    logger,
-    shutdownController,
-    run: async () => {
-      await runClaimedJob({
-        claimedJob: options.claimedJob ?? createTestClaimedJob(),
-        handlerRegistry: createJobHandlerRegistry(handlers),
-        jobStore,
-        logger,
-        shutdownSignal: shutdownController.signal,
-        heartbeatIntervalMs: HEARTBEAT_INTERVAL_MS,
-      });
-    },
+  const run = async () => {
+    await runClaimedJob({
+      claimedJob: options.claimedJob ?? createTestClaimedJob(),
+      handlerRegistry: createJobHandlerRegistry(handlers),
+      jobStore,
+      logger,
+      shutdownSignal: shutdownController.signal,
+      heartbeatIntervalMs: HEARTBEAT_INTERVAL_MS,
+    });
   };
+  return { jobStore, logger, shutdownController, run };
 }
 
 function _waitForAbort(signal: AbortSignal): Promise<void> {
@@ -92,7 +89,11 @@ async function _throwLookupError(): Promise<JobHandlerOutcome> {
 }
 
 function _finished(outcome: JobHandlerOutcome): Record<string, unknown> {
-  return { jobId: expect.any(String), outcome };
+  return { jobId: expect.any(String), claimId: CLAIM_ID, outcome };
+}
+
+function _released(state: unknown = {}): Record<string, unknown> {
+  return { jobId: expect.any(String), claimId: CLAIM_ID, state };
 }
 
 function _errorLogEntry(level: "error" | "warn"): unknown {
@@ -133,20 +134,31 @@ describe("runClaimedJob", () => {
   beforeEach(() => {
     vi.useFakeTimers();
   });
-
   afterEach(() => {
     vi.useRealTimers();
   });
 
   it("runs the handler and finishes the job with its outcome", async () => {
-    const { jobStore, run } = _createHarness();
+    const noopRun = createNoopJobHandler().run;
+    const contextKeys: string[][] = [];
+    const { jobStore, logger, run } = _createHarness({
+      handlerRun: async (context) => {
+        contextKeys.push(Object.keys(context));
+        return await noopRun(context);
+      },
+    });
     await run();
+    expect(contextKeys[0]).not.toContain("claimId");
+    expect(JSON.stringify(logger.entries)).not.toContain(CLAIM_ID);
     expect(jobStore.heartbeats).toEqual([
-      { jobId: expect.any(String), progressCurrent: 2, progressTotal: 2 },
+      {
+        jobId: expect.any(String),
+        claimId: CLAIM_ID,
+        progressCurrent: 2,
+        progressTotal: 2,
+      },
     ]);
-    expect(jobStore.savedStates).toEqual([
-      { jobId: expect.any(String), state: { completedSteps: 2 } },
-    ]);
+    expect(jobStore.savedStates).toEqual([_released({ completedSteps: 2 })]);
     expect(jobStore.finishedJobs).toEqual([
       _finished({ status: "succeeded", result: { completedSteps: 2 } }),
     ]);
@@ -200,10 +212,10 @@ describe("runClaimedJob", () => {
       },
     });
     await _runAndAbort(harness);
-    expect(harness.jobStore.releasedJobs).toEqual([
-      { jobId: expect.any(String), state: { completedSteps: 1 } },
-    ]);
-    expect(harness.jobStore.finishedJobs).toEqual([]);
+    const { jobStore, logger } = harness;
+    expect(jobStore.releasedJobs).toEqual([_released({ completedSteps: 1 })]);
+    expect(jobStore.finishedJobs).toEqual([]);
+    expect(JSON.stringify(logger.entries)).not.toContain(CLAIM_ID);
   });
 
   it("fails a job whose type has no handler", async () => {
@@ -331,9 +343,7 @@ describe("runClaimedJob", () => {
     await run();
     expect(handlerRun).not.toHaveBeenCalled();
     expect(jobStore.heartbeats).toEqual([]);
-    expect(jobStore.releasedJobs).toEqual([
-      { jobId: expect.any(String), state: { completedSteps: 1 } },
-    ]);
+    expect(jobStore.releasedJobs).toEqual([_released({ completedSteps: 1 })]);
     expect(jobStore.finishedJobs).toEqual([]);
   });
 
@@ -346,13 +356,10 @@ describe("runClaimedJob", () => {
       },
     });
     await _runAndAbort(harness);
-    expect(harness.jobStore.releasedJobs).toEqual([
-      { jobId: expect.any(String), state: { completedSteps: 1 } },
-    ]);
-    expect(JSON.stringify(harness.logger.entries)).not.toContain(
-      "Fifth Avenue",
-    );
-    expect(harness.logger.entries).toContainEqual(_errorLogEntry("warn"));
+    const { jobStore, logger } = harness;
+    expect(jobStore.releasedJobs).toEqual([_released({ completedSteps: 1 })]);
+    expect(JSON.stringify(logger.entries)).not.toContain("Fifth Avenue");
+    expect(logger.entries).toContainEqual(_errorLogEntry("warn"));
   });
 
   it("logs a warning without the error message and keeps running when a heartbeat throws", async () => {
@@ -383,10 +390,9 @@ describe("runClaimedJob", () => {
     await _runAndAbort({ ...harness, delayMs: HEARTBEAT_INTERVAL_MS });
     stuckHeartbeat.reject(new Error("Socket closed for 350 Fifth Avenue"));
     await vi.advanceTimersByTimeAsync(0);
-    expect(harness.jobStore.releasedJobs).toEqual([
-      { jobId: expect.any(String), state: {} },
-    ]);
-    expect(harness.logger.entries).not.toContainEqual(
+    const { jobStore, logger } = harness;
+    expect(jobStore.releasedJobs).toEqual([_released()]);
+    expect(logger.entries).not.toContainEqual(
       expect.objectContaining({ level: "warn" }),
     );
   });

@@ -26,6 +26,7 @@ export type RunningJobTracker = {
 type RunningJobTrackerOptions = {
   jobStore: JobStore;
   jobId: BackgroundJob.Id;
+  claimId: string;
   initialState: unknown;
   initialProgress: Readonly<JobProgress>;
   heartbeatIntervalMs: number;
@@ -48,10 +49,11 @@ async function _writeHeartbeat(
     state: Readonly<TrackerState>;
   }>,
 ): Promise<boolean> {
-  const { jobStore, jobId, logger } = options.trackerOptions;
+  const { jobStore, jobId, claimId, logger } = options.trackerOptions;
   try {
     return await jobStore.heartbeat({
       jobId,
+      claimId,
       progressCurrent: options.state.latestProgress.current,
       progressTotal: options.state.latestProgress.total,
     });
@@ -159,6 +161,7 @@ async function _saveState(
   const stateSnapshot = structuredClone(options.nextState);
   await options.trackerOptions.jobStore.saveState({
     jobId: options.trackerOptions.jobId,
+    claimId: options.trackerOptions.claimId,
     state: stateSnapshot,
   });
   // Keep the last confirmed snapshot so shutdown release sends the latest
