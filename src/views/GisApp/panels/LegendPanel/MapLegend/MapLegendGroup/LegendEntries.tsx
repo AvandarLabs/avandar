@@ -22,7 +22,7 @@ export function LegendEntries({ entries, showNoData }: Props): ReactNode {
   const { t } = useLingui();
   return (
     <>
-      {entries.map((entry) => {
+      {entries.map((entry, index) => {
         if (entry.type === "noData" && !showNoData) {
           return null;
         }
@@ -34,7 +34,10 @@ export function LegendEntries({ entries, showNoData }: Props): ReactNode {
               ? t`Not reported`
               : t`Other`);
         return (
-          <li className={css.mapLegendGroupItem} key={JSON.stringify(entry)}>
+          <li
+            className={css.mapLegendGroupItem}
+            key={`${entry.type}-${index}-${entry.label}`}
+          >
             <span
               aria-label={label}
               className={_getEntryClassName(entry)}

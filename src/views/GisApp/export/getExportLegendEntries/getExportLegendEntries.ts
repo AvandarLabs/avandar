@@ -8,10 +8,13 @@ type SwatchShape = ExportLegendEntry["swatch"]["type"];
 /** Every symbology except the heatmap ramp, which is handled separately. */
 type NonHeatmapSymbology = Exclude<MapLayer.Symbology, { type: "heatmap" }>;
 
-/** The low and high endpoint labels a heatmap ramp prints, localized. */
-export type HeatmapEndpointLabels = Readonly<{
+/** Localized fallback labels printed in the PDF legend. */
+export type ExportLegendLabels = Readonly<{
   heatmapLowLabel: string;
   heatmapHighLabel: string;
+  otherLabel: string;
+  noDataLabel: string;
+  suppressedLabel: string;
 }>;
 
 /** The printed swatch shape that matches a non-heatmap symbology. */
@@ -90,9 +93,11 @@ function _getSizeStopEntries({
 function _getLayerEntries({
   layer,
   symbology,
+  labels,
 }: {
   layer: MapLayer.T;
   symbology: NonHeatmapSymbology;
+  labels: ExportLegendLabels;
 }): ExportLegendEntry[] {
   const shape = _getSwatchShape(symbology);
   const flatColor = _getFlatColor(symbology);
@@ -120,8 +125,15 @@ function _getLayerEntries({
         ];
   }
   return entries.map((entry) => {
+    const label =
+      entry.label.trim() ||
+      (entry.type === "suppressed"
+        ? labels.suppressedLabel
+        : entry.type === "noData"
+          ? labels.noDataLabel
+          : labels.otherLabel);
     return {
-      label: entry.label,
+      label,
       swatch: _makeSwatch({ shape, color: entry.color, symbology }),
     };
   });
@@ -139,7 +151,7 @@ function _getHeatmapEntries({
   labels,
 }: {
   ramp: readonly string[];
-  labels: HeatmapEndpointLabels;
+  labels: ExportLegendLabels;
 }): ExportLegendEntry[] {
   const lastIndex = ramp.length - 1;
   return ramp.map((color, index) => {
@@ -167,7 +179,7 @@ function _getHeatmapEntries({
 export function getExportLegendEntries(
   options: Readonly<{
     layers: readonly MapLayer.T[];
-    labels: HeatmapEndpointLabels;
+    labels: ExportLegendLabels;
   }>,
 ): ExportLegendEntry[] {
   const { layers, labels } = options;
@@ -178,6 +190,6 @@ export function getExportLegendEntries(
     if (layer.symbology.type === "heatmap") {
       return _getHeatmapEntries({ ramp: layer.symbology.ramp, labels });
     }
-    return _getLayerEntries({ layer, symbology: layer.symbology });
+    return _getLayerEntries({ layer, symbology: layer.symbology, labels });
   });
 }

@@ -41,7 +41,13 @@ export function GisAppExportSurfaces(props: Readonly<Props>): ReactNode {
         view={app.mapConfig.view}
         legendEntries={getExportLegendEntries({
           layers: app.rows.filter(prop("isVisible")),
-          labels: { heatmapLowLabel: t`Low`, heatmapHighLabel: t`High` },
+          labels: {
+            heatmapLowLabel: t`Low`,
+            heatmapHighLabel: t`High`,
+            otherLabel: t`Other`,
+            noDataLabel: t`Not reported`,
+            suppressedLabel: t`Suppressed`,
+          },
         })}
         hasDrawnDisputedFeature={app.hasDrawnDisputedFeature}
         onConfigChange={app.updateConfig}

@@ -78,6 +78,17 @@ function _getFeatureId(options: {
   return String(reservedId ?? options.feature.id ?? options.index);
 }
 
+function _normalizeCategoryValue(value: unknown): string | undefined {
+  if (value === null || value === undefined) {
+    return undefined;
+  }
+  if (typeof value === "string") {
+    const trimmed = value.trim();
+    return trimmed === "" ? undefined : trimmed;
+  }
+  return String(value);
+}
+
 function _buildCategoryLegendEntries({
   color,
   counts,
@@ -87,17 +98,27 @@ function _buildCategoryLegendEntries({
   counts: readonly number[];
   noDataCount: number;
 }): MapLayer.LegendEntry[] {
-  const entries: MapLayer.LegendEntry[] = color.categories.map(
-    (category, index) => {
-      return { type: "value", ...category, count: counts[index] ?? 0 };
-    },
-  );
-  entries.push({
-    type: "value",
-    color: color.other.color,
-    label: color.other.label,
-    count: counts.at(-1) ?? 0,
+  const entries: MapLayer.LegendEntry[] = [];
+  color.categories.forEach((category, index) => {
+    if (category.value === "") {
+      return;
+    }
+    entries.push({
+      type: "value",
+      color: category.color,
+      label: category.label.trim() || category.value,
+      count: counts[index] ?? 0,
+    });
   });
+  const otherCount = counts.at(-1) ?? 0;
+  if (otherCount > 0) {
+    entries.push({
+      type: "value",
+      color: color.other.color,
+      label: color.other.label.trim(),
+      count: otherCount,
+    });
+  }
   if (noDataCount > 0) {
     entries.push({ type: "noData", ...color.noData, count: noDataCount });
   }
@@ -117,16 +138,18 @@ function _classifyCategories(options: {
   });
   let noDataCount = 0;
   features.forEach((feature, index) => {
-    const value = _getFeatureColorValue({
-      layer,
-      properties: feature.properties,
-    });
-    if (value === null || value === undefined) {
+    const normalized = _normalizeCategoryValue(
+      _getFeatureColorValue({
+        layer,
+        properties: feature.properties,
+      }),
+    );
+    if (normalized === undefined) {
       noDataCount += 1;
       return;
     }
     const categoryIndex = color.categories.findIndex(({ value: category }) => {
-      return category === String(value);
+      return category !== "" && category === normalized;
     });
     const classIndex =
       categoryIndex === -1 ? color.categories.length : categoryIndex;

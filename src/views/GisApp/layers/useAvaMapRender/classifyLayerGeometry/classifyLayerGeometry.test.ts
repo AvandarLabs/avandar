@@ -1,0 +1,179 @@
+import { Model } from "@avandar/models";
+import { describe, expect, it } from "vitest";
+import { uuid } from "$/lib/uuid";
+import { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
+import { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
+import { classifyLayerGeometry } from "@/views/GisApp/layers/useAvaMapRender/classifyLayerGeometry/classifyLayerGeometry";
+import type { AvaDataType } from "$/models/datasets/AvaDataType/AvaDataType";
+import type { Dataset } from "$/models/datasets/Dataset/Dataset";
+import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
+import type { Workspace } from "$/models/Workspace/Workspace";
+import type { LayerGeometry } from "@/views/GisApp/layers/createLayerGeometryCache/createLayerGeometryCache";
+
+function _makeColumn(
+  name: string,
+  dataType: AvaDataType.T = "varchar",
+): QueryColumn.T {
+  const now = new Date().toISOString();
+  const baseColumn = Model.make("DatasetColumn", {
+    id: uuid<DatasetColumn.Id>(),
+    datasetId: uuid<Dataset.Id>(),
+    workspaceId: uuid<Workspace.Id>(),
+    createdAt: now,
+    updatedAt: now,
+    name,
+    originalName: name,
+    originalDataType: dataType.toUpperCase(),
+    dataType,
+    detectedDataType: dataType.toUpperCase(),
+    description: undefined,
+    columnIdx: 0,
+  });
+  return QueryColumn.makeFromDatasetColumn(baseColumn);
+}
+
+function _makeGeometry(
+  propertiesList: ReadonlyArray<Record<string, unknown>>,
+): LayerGeometry {
+  return {
+    featureCollection: {
+      type: "FeatureCollection",
+      features: propertiesList.map((properties, index) => {
+        return {
+          type: "Feature",
+          id: index,
+          geometry: { type: "Point", coordinates: [index, index] },
+          properties,
+        };
+      }),
+    },
+    dropReport: undefined,
+    spatialDiagnostics: undefined,
+    aggregation: undefined,
+  };
+}
+
+describe("classifyLayerGeometry categorical color", () => {
+  it("trims string values, treats blank strings as noData, omits Other when count is 0, and falls back to raw value for blank labels", () => {
+    const col = _makeColumn("facility_type");
+    const base = MapLayer.makeEmpty("Facilities");
+    const layer: MapLayer.T = {
+      ...base,
+      source: { ...base.source, queryColumns: [col] },
+      symbology: {
+        type: "circle",
+        radius: MapLayer.defaultSymbolRadius,
+        stroke: { width: 1, color: "#ffffff" },
+        color: {
+          type: "categorical",
+          value: { type: "queryColumn", column: col.id },
+          categories: [
+            { value: "Clinic", label: "", color: "#0072b2" },
+            { value: "Hospital", label: " General hospital ", color: "#e69f00" },
+          ],
+          other: { color: "#969696", label: "" },
+          noData: { color: "#ced4da", label: "" },
+        },
+      },
+    };
+
+    const result = classifyLayerGeometry({
+      layer,
+      geometry: _makeGeometry([
+        { facility_type: " Clinic " },
+        { facility_type: "Hospital" },
+        { facility_type: "   " },
+        { facility_type: null },
+        {},
+      ]),
+      hasQueryData: true,
+    });
+
+    const features = result.geometry.featureCollection.features;
+    expect(features[0]?.properties?.__avandar_class_index).toBe(0);
+    expect(features[1]?.properties?.__avandar_class_index).toBe(1);
+    expect(features[2]?.properties?.__avandar_class_index).toBeUndefined();
+    expect(features[3]?.properties?.__avandar_class_index).toBeUndefined();
+    expect(features[4]?.properties?.__avandar_class_index).toBeUndefined();
+
+    expect(result.legendUpdate?.entries).toEqual([
+      { type: "value", color: "#0072b2", label: "Clinic", count: 1 },
+      { type: "value", color: "#e69f00", label: "General hospital", count: 1 },
+      { type: "noData", color: "#ced4da", label: "", count: 3 },
+    ]);
+  });
+
+  it("includes Other with real count when unmatched values exist and skips empty placeholder categories", () => {
+    const col = _makeColumn("facility_type");
+    const base = MapLayer.makeEmpty("Facilities");
+    const layer: MapLayer.T = {
+      ...base,
+      source: { ...base.source, queryColumns: [col] },
+      symbology: {
+        type: "circle",
+        radius: MapLayer.defaultSymbolRadius,
+        stroke: { width: 1, color: "#ffffff" },
+        color: {
+          type: "categorical",
+          value: { type: "queryColumn", column: col.id },
+          categories: [
+            { value: "Clinic", label: "", color: "#0072b2" },
+            { value: "", label: "", color: "#f16913" },
+          ],
+          other: { color: "#969696", label: " Remaining " },
+          noData: { color: "#ced4da", label: "" },
+        },
+      },
+    };
+
+    const result = classifyLayerGeometry({
+      layer,
+      geometry: _makeGeometry([
+        { facility_type: "Clinic", point_count: 5 },
+        { facility_type: "Lab", point_count: 3 },
+        { facility_type: "Pharmacy" },
+      ]),
+      hasQueryData: true,
+    });
+
+    expect(result.legendUpdate?.entries).toEqual([
+      { type: "value", color: "#0072b2", label: "Clinic", count: 1 },
+      { type: "value", color: "#969696", label: "Remaining", count: 2 },
+    ]);
+  });
+
+  it("matches JS numbers and booleans against string category values", () => {
+    const col = _makeColumn("tier", "bigint");
+    const base = MapLayer.makeEmpty("Tiers");
+    const layer: MapLayer.T = {
+      ...base,
+      source: { ...base.source, queryColumns: [col] },
+      symbology: {
+        type: "circle",
+        radius: MapLayer.defaultSymbolRadius,
+        stroke: { width: 1, color: "#ffffff" },
+        color: {
+          type: "categorical",
+          value: { type: "queryColumn", column: col.id },
+          categories: [
+            { value: "1", label: "Tier 1", color: "#0072b2" },
+            { value: "true", label: "Active", color: "#009e73" },
+          ],
+          other: { color: "#969696", label: "" },
+          noData: { color: "#ced4da", label: "" },
+        },
+      },
+    };
+
+    const result = classifyLayerGeometry({
+      layer,
+      geometry: _makeGeometry([{ tier: 1 }, { tier: true }]),
+      hasQueryData: true,
+    });
+
+    expect(result.legendUpdate?.entries).toEqual([
+      { type: "value", color: "#0072b2", label: "Tier 1", count: 1 },
+      { type: "value", color: "#009e73", label: "Active", count: 1 },
+    ]);
+  });
+});
