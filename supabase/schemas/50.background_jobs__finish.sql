@@ -17,7 +17,7 @@ create or replace function public.background_jobs__finish (
 set
   search_path = '' as $$
 begin
-  if p_status not in ('succeeded', 'failed', 'cancelled') then
+  if p_status is null or p_status not in ('succeeded', 'failed', 'cancelled') then
     raise exception 'A job can only finish as succeeded, failed, or cancelled' using errcode = '22023';
   end if;
 

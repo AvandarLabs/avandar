@@ -44,7 +44,7 @@ grant all on claims to service_role;
 
 set local role service_role;
 
-select plan (21);
+select plan (32);
 
 -- 1. A claim takes the oldest queued job.
 insert into claims
@@ -65,9 +65,16 @@ select is ((select array[progress_current, progress_total] from public.backgroun
 select public.background_jobs__save_state ('b6500001-0000-4000-8000-000000000001'::uuid, '{"completedSteps": 1}'::jsonb);
 select is ((select state from public.background_jobs__payloads where job_id = 'b6500001-0000-4000-8000-000000000001'::uuid), '{"completedSteps": 1}'::jsonb, 'Save state stores the state');
 
+select public.background_jobs__save_state ('b6500002-0000-4000-8000-000000000002'::uuid, '{"completedSteps": 99}'::jsonb);
+select is ((select state from public.background_jobs__payloads where job_id = 'b6500002-0000-4000-8000-000000000002'::uuid), '{}'::jsonb, 'Save state does not overwrite a queued job');
+
 -- 3. Release puts the job back without counting the attempt.
-select public.background_jobs__release ('b6500001-0000-4000-8000-000000000001'::uuid, '{"completedSteps": 1}'::jsonb);
+select public.background_jobs__release ('b6500001-0000-4000-8000-000000000001'::uuid, '{"completedSteps": 2}'::jsonb);
 select is ((select status::text || ':' || attempt_count from public.background_jobs where id = 'b6500001-0000-4000-8000-000000000001'::uuid), 'queued:0', 'Release requeues the job and takes back the attempt');
+select ok ((select heartbeat_at is null from public.background_jobs where id = 'b6500001-0000-4000-8000-000000000001'::uuid), 'Release clears heartbeat_at');
+
+select public.background_jobs__save_state ('b6500001-0000-4000-8000-000000000001'::uuid, '{"completedSteps": 99}'::jsonb);
+select is ((select state from public.background_jobs__payloads where job_id = 'b6500001-0000-4000-8000-000000000001'::uuid), '{"completedSteps": 2}'::jsonb, 'Save state does not overwrite a released queued job');
 
 -- 4. The released job is claimed again with its saved state.
 insert into claims
@@ -75,11 +82,12 @@ select 2, (c.job).id, (c.job).attempt_count, c.payload, c.state
 from public.background_jobs__claim_next () c;
 
 select is ((select job_id from claims where claim_number = 2), 'b6500001-0000-4000-8000-000000000001'::uuid, 'The released job is claimed again first');
-select is ((select state from claims where claim_number = 2), '{"completedSteps": 1}'::jsonb, 'The second claim resumes from the saved state');
+select is ((select state from claims where claim_number = 2), '{"completedSteps": 2}'::jsonb, 'The second claim resumes from the state saved on release');
 
 -- 5. Finish.
 select public.background_jobs__finish ('b6500001-0000-4000-8000-000000000001'::uuid, 'succeeded', '{"located": 2}'::jsonb);
 select is ((select status::text from public.background_jobs where id = 'b6500001-0000-4000-8000-000000000001'::uuid), 'succeeded', 'Finish sets the status');
+select is ((select result from public.background_jobs where id = 'b6500001-0000-4000-8000-000000000001'::uuid), '{"located": 2}'::jsonb, 'Finish persists the result');
 select is ((select count(*)::int from public.background_jobs__payloads where job_id = 'b6500001-0000-4000-8000-000000000001'::uuid), 0, 'Finish deletes the payload');
 select ok (not public.background_jobs__heartbeat ('b6500001-0000-4000-8000-000000000001'::uuid, 2, 2), 'A heartbeat on a finished job answers false');
 
@@ -87,6 +95,7 @@ select public.background_jobs__finish ('b6500001-0000-4000-8000-000000000001'::u
 select is ((select status::text from public.background_jobs where id = 'b6500001-0000-4000-8000-000000000001'::uuid), 'succeeded', 'Finish does nothing to a job that is no longer running');
 
 select throws_ok ($$ select public.background_jobs__finish ('b6500002-0000-4000-8000-000000000002'::uuid, 'queued') $$, '22023', null, 'Finish refuses a status that is not final');
+select throws_ok ($$ select public.background_jobs__finish ('b6500002-0000-4000-8000-000000000002'::uuid, null) $$, '22023', null, 'Finish refuses a null status');
 
 -- 6. A stalled job with attempts left is claimed again.
 update public.background_jobs
@@ -116,6 +125,27 @@ where
 
 select is_empty ($$ select * from public.background_jobs__claim_next () $$, 'A stalled job with no attempts left is not claimed');
 select is ((select status::text || ':' || error_code from public.background_jobs where id = 'b6500002-0000-4000-8000-000000000002'::uuid), 'failed:gave_up', 'A stalled job with no attempts left fails with gave_up');
+select is ((select count(*)::int from public.background_jobs__payloads where job_id = 'b6500002-0000-4000-8000-000000000002'::uuid), 0, 'A stalled job given up by claim_next deletes its payload');
+
+-- 9. Finish as failed persists status, error_code, finished_at, and deletes
+-- the payload.
+insert into public.background_jobs (id, workspace_id, created_by, job_type, created_at)
+values ('b6500003-0000-4000-8000-000000000003'::uuid, 'b6100001-0000-4000-8000-000000000001'::uuid, 'b6000001-0000-4000-8000-000000000001'::uuid, 'geocode_dataset', '2000-01-01 00:00:02+00');
+
+insert into public.background_jobs__payloads (job_id, payload)
+values ('b6500003-0000-4000-8000-000000000003'::uuid, '{"stepCount": 1}'::jsonb);
+
+insert into claims
+select 4, (c.job).id, (c.job).attempt_count, c.payload, c.state
+from public.background_jobs__claim_next () c;
+
+select throws_ok ($$ select public.background_jobs__finish ('b6500003-0000-4000-8000-000000000003'::uuid, null) $$, '22023', null, 'Finish refuses a null status on a running job');
+
+select public.background_jobs__finish ('b6500003-0000-4000-8000-000000000003'::uuid, 'failed', null, 'provider_error');
+select is ((select status::text from public.background_jobs where id = 'b6500003-0000-4000-8000-000000000003'::uuid), 'failed', 'Finish sets failed status on a running job');
+select is ((select error_code from public.background_jobs where id = 'b6500003-0000-4000-8000-000000000003'::uuid), 'provider_error', 'Finish persists error_code for a failed job');
+select ok ((select finished_at is not null from public.background_jobs where id = 'b6500003-0000-4000-8000-000000000003'::uuid), 'Finish stamps finished_at for a failed job');
+select is ((select count(*)::int from public.background_jobs__payloads where job_id = 'b6500003-0000-4000-8000-000000000003'::uuid), 0, 'Finish deletes the payload for a failed job');
 
 reset role;
 
