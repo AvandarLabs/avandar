@@ -970,7 +970,8 @@ msgstr "Personas"
 #: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers.ts
 msgid "Saved maps cannot be added while offline. Reconnect to discover or add "
 "saved maps."
-msgstr ""
+msgstr "No se pueden agregar mapas guardados sin conexión. Vuelve a conectarte "
+"para ver o agregar mapas guardados."
 
 #: src/components/RichText/MentionMenu/MentionMenuList/MentionMenuGroupTitle.tsx
 #: src/views/OntologyDesignerApp/CaseTypeHome/CaseTypeHome.tsx
@@ -2688,7 +2689,7 @@ msgstr "Inicio del intervalo de tiempo: {startLabel}"
 #. placeholder {0}: preselectedDataset.name
 #: src/views/GisApp/MapListView/CreateMapButton.tsx
 msgid "New map with {0}"
-msgstr ""
+msgstr "Nuevo mapa con {0}"
 
 #: src/views/DataManagerApp/DataDictionaryView/ApplyToDatasetButton/ApplyToDatasetSelect.tsx
 msgid "No dataset has that name"
@@ -8538,10 +8539,10 @@ msgstr "¿Cambiar la URL personalizada?"
 msgid "Color"
 msgstr "Color"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/applyChatModelTurnResponse.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/applyHostedMapOrBlockedResponse.ts
 #: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers.ts
 msgid "That map is no longer available in this workspace."
-msgstr ""
+msgstr "Ese mapa ya no está disponible en este espacio de trabajo."
 
 #: src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CommentReactions/commentReactionKinds.ts
 msgid "Celebrate"
@@ -9812,6 +9813,11 @@ msgstr "No se encontraron conjuntos de datos guardados."
 #: src/views/OntologyDesignerApp/index.tsx
 msgid "Case Manager"
 msgstr "Gestor de casos"
+
+#: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardMapPreview.tsx
+msgid "Couldn't load map details. Check your connection and try again."
+msgstr "No se pudieron cargar los detalles del mapa. Verifica tu conexión e "
+"inténtalo de nuevo."
 
 #: src/views/GisApp/shell/MapTopBar/BasemapControl/BasemapMenuDropdown.tsx
 msgid "Built in"
@@ -13447,7 +13453,8 @@ msgstr "Inicie sesión con otra cuenta"
 #: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers.ts
 msgid "Ready to add the map to your dashboard. Confirm the card below to save "
 "it."
-msgstr ""
+msgstr "Listo para agregar el mapa a tu panel. Confirma la tarjeta de abajo "
+"para guardarlo."
 
 #: src/views/DashboardApp/DashboardEditorView/ExportPdfModal/PdfAnnotationToolPicker.tsx
 msgid "Freehand"
@@ -14540,11 +14547,12 @@ msgid "The dictionary was not saved. Check the highlighted fields and try "
 msgstr "El diccionario no se guardó. Revise los campos resaltados y vuelva a "
 "intentarlo."
 
-#: src/components/ChatPanel/useAvandarChatRuntime/applyChatModelTurnResponse.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/applyHostedMapOrBlockedResponse.ts
 #: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers.ts
 msgid "Added the map to your dashboard (unsaved). Save the dashboard to keep "
 "it."
-msgstr ""
+msgstr "Se agregó el mapa a tu panel (sin guardar). Guarda el panel para "
+"conservarlo."
 
 #: src/components/ChatPanel/ChatThread/RegenerateErrorBanner/RegenerateErrorBanner.tsx
 msgid "Regenerate with the error"
@@ -15004,7 +15012,7 @@ msgstr "Agregue los conjuntos de datos que desea combinar."
 #: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardFailedMessage.tsx
 #: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardMapPreview.tsx
 msgid "This map is no longer available."
-msgstr ""
+msgstr "Este mapa ya no está disponible."
 
 #: src/views/GisApp/panels/LayerInspector/PopupSection/PopupSection.tsx
 msgid "Popup"

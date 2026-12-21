@@ -8391,7 +8391,7 @@ msgstr "Change custom URL?"
 msgid "Color"
 msgstr "Color"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/applyChatModelTurnResponse.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/applyHostedMapOrBlockedResponse.ts
 #: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers.ts
 msgid "That map is no longer available in this workspace."
 msgstr "That map is no longer available in this workspace."
@@ -9648,6 +9648,10 @@ msgstr "No saved datasets found."
 #: src/views/OntologyDesignerApp/index.tsx
 msgid "Case Manager"
 msgstr "Case Manager"
+
+#: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardMapPreview.tsx
+msgid "Couldn't load map details. Check your connection and try again."
+msgstr "Couldn't load map details. Check your connection and try again."
 
 #: src/views/GisApp/shell/MapTopBar/BasemapControl/BasemapMenuDropdown.tsx
 msgid "Built in"
@@ -14296,7 +14300,7 @@ msgid "The dictionary was not saved. Check the highlighted fields and try "
 msgstr "The dictionary was not saved. Check the highlighted fields and try "
 "again."
 
-#: src/components/ChatPanel/useAvandarChatRuntime/applyChatModelTurnResponse.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/applyHostedMapOrBlockedResponse.ts
 #: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers.ts
 msgid "Added the map to your dashboard (unsaved). Save the dashboard to keep "
 "it."

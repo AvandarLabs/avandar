@@ -8136,7 +8136,7 @@ msgstr "要更改自定义 URL 吗？"
 msgid "Color"
 msgstr "颜色"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/applyChatModelTurnResponse.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/applyHostedMapOrBlockedResponse.ts
 #: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers.ts
 msgid "That map is no longer available in this workspace."
 msgstr ""
@@ -9360,6 +9360,10 @@ msgstr "未找到已保存的数据集。"
 #: src/views/OntologyDesignerApp/index.tsx
 msgid "Case Manager"
 msgstr "案例管理器"
+
+#: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardMapPreview.tsx
+msgid "Couldn't load map details. Check your connection and try again."
+msgstr ""
 
 #: src/views/GisApp/shell/MapTopBar/BasemapControl/BasemapMenuDropdown.tsx
 msgid "Built in"
@@ -13867,7 +13871,7 @@ msgid "The dictionary was not saved. Check the highlighted fields and try "
 "again."
 msgstr "字典未保存。请检查突出显示的字段，然后重试。"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/applyChatModelTurnResponse.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/applyHostedMapOrBlockedResponse.ts
 #: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers.ts
 msgid "Added the map to your dashboard (unsaved). Save the dashboard to keep "
 "it."

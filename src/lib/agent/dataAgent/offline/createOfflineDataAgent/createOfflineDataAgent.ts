@@ -7,7 +7,7 @@ import {
 } from "@/lib/agent/dataAgent/offline/buildOfflineDataAgentSystemPrompt/buildOfflineDataAgentSystemPrompt";
 import {
   classifyOfflineMessage,
-  isOfflineDataQueryMessage,
+  isOfflineMapFollowUp,
   isOfflineMapRequest,
   namesDashboard,
 } from "@/lib/agent/dataAgent/offline/classifyOfflineMessage/classifyOfflineMessage";
@@ -194,13 +194,17 @@ async function _routeQuestion({
 function _isMapTurn(options: {
   session: OfflineSession;
   question: string;
+  datasetNames: readonly string[];
 }): boolean {
   if (isOfflineMapRequest(options.question)) {
     return true;
   }
   return (
     options.session.wasPreviousTurnMapRequest &&
-    !isOfflineDataQueryMessage(options.question)
+    isOfflineMapFollowUp({
+      message: options.question,
+      datasetNames: options.datasetNames,
+    })
   );
 }
 
@@ -240,7 +244,10 @@ async function _prepareQuestion({
   message: string;
 }): Promise<PreparedQuestion> {
   const { blocks, message: question } = splitAgentTurnText(message);
-  const isMapRequest = _isMapTurn({ session, question });
+  const datasetNames = options.datasets.map((dataset) => {
+    return dataset.name;
+  });
+  const isMapRequest = _isMapTurn({ session, question, datasetNames });
   session.profiles ??= profileOfflineDatasets(options.host, options.datasets);
   await _routeQuestion({ options, session, question, isMapRequest });
   const profiles = await session.profiles;
@@ -380,7 +387,7 @@ export function createOfflineDataAgent(
     previewRowCount: OFFLINE_PREVIEW_ROW_COUNT,
     queryTools: options.queryStyle ?? "sql",
     shouldOfferDashboardTool: () => {
-      return session.hasDashboardContext;
+      return session.hasDashboardContext && !session.isMapRequest;
     },
   });
   return {

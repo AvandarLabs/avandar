@@ -210,6 +210,61 @@ describe("createOfflineDataAgent", () => {
     expect(host.addDashboardBlock).not.toHaveBeenCalled();
     expect(host.showQuery).not.toHaveBeenCalled();
   });
+
+  it("allows plain reconnect reply for 'show a map of total requests' and resets map mode on fresh Spanish/heading/table turns", async () => {
+    const host = createHost({ addDashboardBlock: vi.fn() });
+    const { llm, requests } = createLlm([
+      '{"action":"reply","text":"Reconnect to use saved maps."}',
+      '{"action":"run_query","args":{"sql":"SELECT 1 FROM \\"t0\\"","summary":"Yesterday."}}',
+      '{"action":"reply","text":"Hubo 10."}',
+      '{"action":"run_query","args":{"sql":"SELECT 1 FROM \\"t0\\"","summary":"By state."}}',
+      '{"action":"reply","text":"Por estado."}',
+      '{"action":"run_query","args":{"sql":"SELECT 1 FROM \\"t0\\"","summary":"Avg by region."}}',
+      '{"action":"reply","text":"Promedio."}',
+      '{"action":"run_query","args":{"sql":"SELECT 1 FROM \\"t0\\"","summary":"Mapa rows."}}',
+      '{"action":"reply","text":"Hay 5 filas."}',
+      '{"action":"add_dashboard_block","args":{"dashboard":"Budget","block":{"kind":"HeadingBlock","text":"Summary"},"summary":"Added heading."}}',
+    ]);
+    const agent = createOfflineDataAgent({
+      datasets: [US],
+      host,
+      llm,
+      models: MODELS,
+      contextWindow: 8192,
+      today: "2026-11-07",
+      workspaceSlug: "acme",
+    });
+
+    const first = await agent.ask("show a map of total requests");
+    expect(first.text).toContain("Reconnect");
+    expect(JSON.stringify(requests[0]?.jsonSchema)).toContain('"reply"');
+    expect(JSON.stringify(requests[0]?.jsonSchema)).not.toContain(
+      "add_dashboard_block",
+    );
+
+    const dataTurns = [
+      "¿Cuántas solicitudes hubo ayer?",
+      "¿Cuántas solicitudes hay por estado?",
+      "Dame el promedio por región",
+      "¿Cuántas filas tiene la tabla mapa?",
+    ];
+    for (const question of dataTurns) {
+      const startIndex = requests.length;
+      await agent.ask(question);
+      expect(JSON.stringify(requests[startIndex]?.jsonSchema)).not.toContain(
+        '"reply"',
+      );
+      expect(requests[startIndex]?.messages.at(-1)?.content).toContain(
+        "VALUES IN THE QUESTION",
+      );
+    }
+
+    const headingStart = requests.length;
+    await agent.ask("Add a heading 'Summary' to the Budget dashboard");
+    expect(JSON.stringify(requests[headingStart]?.jsonSchema)).toContain(
+      "add_dashboard_block",
+    );
+  });
 });
 
 describe("routeOfflineMessageByRules", () => {
@@ -223,9 +278,14 @@ describe("routeOfflineMessageByRules", () => {
     ["¿Y un mapa de dónde vienen las solicitudes?", "chat"],
     ["Add the Origins map to the Budget dashboard", "chat"],
     ["Show me a map of us", "chat"],
+    ["show a map of total requests", "chat"],
     ["How many rows have map type A?", "data"],
     ["Total map counts by state", "data"],
     ["Show average map score per county", "data"],
+    ["¿Cuántas filas tiene la tabla mapa?", "data"],
+    ["¿Cuántas solicitudes hubo ayer?", "data"],
+    ["¿Cuántas solicitudes hay por estado?", "data"],
+    ["Dame el promedio por región", "data"],
   ])("routes %j as %s", (message, route) => {
     expect(routeOfflineMessageByRules(message, ["us.csv"])).toBe(route);
   });

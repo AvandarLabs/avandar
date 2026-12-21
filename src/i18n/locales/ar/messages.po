@@ -8385,7 +8385,7 @@ msgstr "هل تريد تغيير عنوان URL المخصص؟"
 msgid "Color"
 msgstr "لون"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/applyChatModelTurnResponse.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/applyHostedMapOrBlockedResponse.ts
 #: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers.ts
 msgid "That map is no longer available in this workspace."
 msgstr ""
@@ -9639,6 +9639,10 @@ msgstr "لم يتم العثور على مجموعات بيانات محفوظة
 #: src/views/OntologyDesignerApp/index.tsx
 msgid "Case Manager"
 msgstr "مدير الحالات"
+
+#: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardMapPreview.tsx
+msgid "Couldn't load map details. Check your connection and try again."
+msgstr ""
 
 #: src/views/GisApp/shell/MapTopBar/BasemapControl/BasemapMenuDropdown.tsx
 msgid "Built in"
@@ -14270,7 +14274,7 @@ msgid "The dictionary was not saved. Check the highlighted fields and try "
 "again."
 msgstr "لم يُحفظ القاموس. تحقّق من الحقول المميزة وحاول مرة أخرى."
 
-#: src/components/ChatPanel/useAvandarChatRuntime/applyChatModelTurnResponse.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/applyHostedMapOrBlockedResponse.ts
 #: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers.ts
 msgid "Added the map to your dashboard (unsaved). Save the dashboard to keep "
 "it."

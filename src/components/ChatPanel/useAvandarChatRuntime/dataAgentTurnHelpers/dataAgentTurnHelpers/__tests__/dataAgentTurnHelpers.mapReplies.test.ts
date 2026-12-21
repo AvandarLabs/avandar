@@ -1,5 +1,7 @@
 // @vitest-environment happy-dom
+import { i18n } from "@lingui/core";
 import { describe, expect, it, vi } from "vitest";
+import { messages as esMessages } from "@/i18n/locales/es/messages";
 import { askConversationDataAgent } from "../dataAgentTurnHelpers";
 import {
   createFakeConversation,
@@ -125,5 +127,64 @@ describe("askConversationDataAgent map replies", () => {
 
     expect(_firstText(online)).toMatch(/no longer available|unavailable/i);
     expect(_firstText(offline)).toMatch(/reconnect/i);
+  });
+
+  it("renders compiled Spanish copy for unsaved editor confirmation, card prompt, unavailable, and offline replies", async () => {
+    const previousLocale = i18n.locale;
+    i18n.load("es", esMessages);
+    i18n.activate("es");
+    try {
+      const editor = await _askWithReply({
+        reply: {
+          text: "",
+          state: {
+            queryRuns: 0,
+            needsEscalation: false,
+            questions: [],
+            isWaitingForUser: false,
+            valuesSentToModel: [],
+            userTexts: [],
+            dashboardBlock: { summary: "", mapPlacement: "added_to_editor" },
+          },
+        },
+      });
+      const card = await _askWithReply({
+        reply: {
+          text: "",
+          state: {
+            queryRuns: 0,
+            needsEscalation: false,
+            questions: [],
+            isWaitingForUser: false,
+            valuesSentToModel: [],
+            userTexts: [],
+            dashboardBlock: { summary: "", mapPlacement: "card_shown" },
+          },
+        },
+      });
+      const unavailable = await _askWithReply({
+        reply: { text: "", failure: "map_unavailable" },
+        isOffline: false,
+      });
+      const offline = await _askWithReply({
+        reply: { text: "", failure: "map_unavailable" },
+        isOffline: true,
+      });
+
+      expect(_firstText(editor)).toBe(
+        "Se agregó el mapa a tu panel (sin guardar). Guarda el panel para conservarlo.",
+      );
+      expect(_firstText(card)).toBe(
+        "Listo para agregar el mapa a tu panel. Confirma la tarjeta de abajo para guardarlo.",
+      );
+      expect(_firstText(unavailable)).toBe(
+        "Ese mapa ya no está disponible en este espacio de trabajo.",
+      );
+      expect(_firstText(offline)).toBe(
+        "No se pueden agregar mapas guardados sin conexión. Vuelve a conectarte para ver o agregar mapas guardados.",
+      );
+    } finally {
+      i18n.activate(previousLocale || "en");
+    }
   });
 });

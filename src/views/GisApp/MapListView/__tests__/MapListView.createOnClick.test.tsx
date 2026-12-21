@@ -3,9 +3,11 @@
  * guards, and double-click protection in `CreateMapButton`.
  */
 import { Model } from "@avandar/models";
+import { i18n } from "@lingui/core";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AvaMapConfig } from "$/models/AvaMap/AvaMapConfig/AvaMapConfig";
+import { messages as esMessages } from "@/i18n/locales/es/messages";
 import {
   act,
   fireEvent,
@@ -250,5 +252,20 @@ describe("CreateMapButton click-time re-resolution", () => {
         config: AvaMapConfig.makeEmpty(),
       }),
     });
+  });
+
+  it("renders the translated Spanish preselected action label with dataset interpolation", async () => {
+    const previousLocale = i18n.locale;
+    i18n.load("es", esMessages);
+    i18n.activate("es");
+    datasetGetAllMock.mockResolvedValueOnce([_makeDataset()]);
+    try {
+      _renderButton({ datasetId: D1 });
+      expect(
+        await screen.findByRole("button", { name: "Nuevo mapa con Requests" }),
+      ).toBeEnabled();
+    } finally {
+      i18n.activate(previousLocale || "en");
+    }
   });
 });

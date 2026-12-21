@@ -189,10 +189,11 @@ describe("offline dashboard tool", () => {
     ]);
   });
 
-  it("does not enable add_dashboard_block for a map request on an unrelated page and keeps v6 schema on dashboards", async () => {
+  it("disables add_dashboard_block and removes tool-forcing rules on offline map turns even with dashboard context, then restores them for headings", async () => {
     const { llm, requests } = createLlm([
       '{"action":"reply","text":"Reconnect to use saved maps."}',
       '{"action":"reply","text":"Reconnect to add saved maps."}',
+      '{"action":"add_dashboard_block","args":{"dashboard":"current","block":{"kind":"HeadingBlock","text":"Summary"},"summary":"Added heading."}}',
     ]);
     const agent = createOfflineDataAgent({
       datasets: [US],
@@ -203,27 +204,69 @@ describe("offline dashboard tool", () => {
       today: "2026-11-11",
       workspaceSlug: "acme",
     });
-    const [explorerTurn, dashboardTurn] = buildTurnTexts([
-      {
-        message: "¿Y un mapa de dónde vienen las solicitudes?",
-        page: EXPLORER_PAGE,
-      },
-      {
-        message: "Add a map of cases to this dashboard",
-        page: DASHBOARD_PAGE,
-      },
-    ]);
+    const [explorerTurn, dashboardMapTurn, dashboardHeadingTurn] =
+      buildTurnTexts([
+        {
+          message: "¿Y un mapa de dónde vienen las solicitudes?",
+          page: EXPLORER_PAGE,
+        },
+        {
+          message: "Add a map of cases to this dashboard",
+          page: DASHBOARD_PAGE,
+        },
+        {
+          message: "Add a heading Summary to this dashboard",
+          page: DASHBOARD_PAGE,
+        },
+      ]);
 
     await agent.ask(explorerTurn!);
-    await agent.ask(dashboardTurn!);
+    await agent.ask(dashboardMapTurn!);
+    await agent.ask(dashboardHeadingTurn!);
 
     expect(JSON.stringify(requests[0]?.jsonSchema)).not.toContain(
       "add_dashboard_block",
     );
-    expect(JSON.stringify(requests[1]?.jsonSchema)).toContain(
+    expect(JSON.stringify(requests[1]?.jsonSchema)).not.toContain(
       "add_dashboard_block",
     );
-    expect(JSON.stringify(requests[1]?.jsonSchema)).not.toContain("mapId");
+    expect(JSON.stringify(requests[1]?.jsonSchema)).toContain('"reply"');
+    expect(requests[1]?.messages[0]?.content).not.toMatch(
+      /Never answer a data question without/i,
+    );
+    expect(requests[1]?.messages[0]?.content).not.toContain(
+      "call add_dashboard_block",
+    );
+    expect(JSON.stringify(requests[2]?.jsonSchema)).toContain(
+      "add_dashboard_block",
+    );
+
+    const planNoRouter = createLlm([
+      '{"action":"reply","text":"Reconnect to add saved maps."}',
+    ]);
+    const planAgent = createOfflineDataAgent({
+      datasets: [US],
+      host: createHost(),
+      llm: planNoRouter.llm,
+      models: { answer: "answer-model" },
+      contextWindow: 8192,
+      today: "2026-11-11",
+      queryStyle: "plan",
+      workspaceSlug: "acme",
+    });
+    const [planMapTurn] = buildTurnTexts([
+      { message: "show a map of total requests", page: DASHBOARD_PAGE },
+    ]);
+    await planAgent.ask(planMapTurn!);
+    expect(JSON.stringify(planNoRouter.requests[0]?.jsonSchema)).toContain(
+      '"reply"',
+    );
+    expect(JSON.stringify(planNoRouter.requests[0]?.jsonSchema)).not.toContain(
+      "add_dashboard_block",
+    );
+    expect(planNoRouter.requests[0]?.messages[0]?.content).not.toMatch(
+      /Never answer a data question without/i,
+    );
   });
 });
 
