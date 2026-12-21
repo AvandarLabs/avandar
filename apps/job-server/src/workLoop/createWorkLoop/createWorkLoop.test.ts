@@ -22,235 +22,242 @@ const JOB_ID_1 = "00000000-0000-4000-8000-000000000001";
 const JOB_ID_2 = "00000000-0000-4000-8000-000000000002";
 const JOB_ID_3 = "00000000-0000-4000-8000-000000000003";
 
-function _claimedJobWithId(jobId: string): ClaimedJob {
+function _job(jobId: string): ClaimedJob {
   return createTestClaimedJob({ job: { id: jobId as BackgroundJob.Id } });
 }
 
-function _finishedJobIds(jobStore: Readonly<FakeJobStore>): BackgroundJob.Id[] {
+function _finishedIds(jobStore: Readonly<FakeJobStore>): BackgroundJob.Id[] {
   return jobStore.finishedJobs.map((finishedJob) => {
     return finishedJob.jobId;
   });
 }
 
-function _waitForAbort(signal: AbortSignal): Promise<void> {
-  return new Promise((resolve) => {
-    const onAbort = () => {
-      resolve();
-    };
-    signal.addEventListener("abort", onAbort, { once: true });
+function _codedError(code: string): Error {
+  return Object.assign(new Error(`Failed for 350 Fifth Avenue (${code})`), {
+    code,
   });
 }
 
-function _createLoopHarness(
-  options: Readonly<{
-    claimedJobs?: readonly ClaimedJob[];
-    handlerRun?: JobHandler<NoopPayload, NoopState>["run"];
-    onIdle?: (workLoop: WorkLoop) => void;
-  }> = {},
-): {
-  jobStore: FakeJobStore;
-  logger: RecordingLogger;
-  busyAndIdleEvents: string[];
-  workLoop: WorkLoop;
-} {
-  const jobStore = createFakeJobStore(options.claimedJobs ?? []);
-  const logger = createRecordingLogger();
-  const busyAndIdleEvents: string[] = [];
-  const workLoop = createWorkLoop({
-    jobStore,
-    handlerRegistry: createJobHandlerRegistry([
-      registerJobHandler(createNoopJobHandler(options.handlerRun)),
-    ]),
-    logger,
-    onBusy: () => {
-      busyAndIdleEvents.push("busy");
-    },
-    onIdle: () => {
-      busyAndIdleEvents.push("idle");
-      options.onIdle?.(workLoop);
-    },
-    idlePollIntervalMs: IDLE_POLL_INTERVAL_MS,
-  });
-  return { jobStore, logger, busyAndIdleEvents, workLoop };
+function _throwOnce<TArgs extends readonly unknown[], TResult>(
+  options: Readonly<{ code: string; next: (...args: TArgs) => TResult }>,
+): (...args: TArgs) => TResult {
+  let hasThrown = false;
+  return (...args) => {
+    if (!hasThrown) {
+      hasThrown = true;
+      throw _codedError(options.code);
+    }
+    return options.next(...args);
+  };
+}
+
+function _expectErrorLog(
+  options: Readonly<{ logger: RecordingLogger; code: string; jobId?: string }>,
+): void {
+  expect(JSON.stringify(options.logger.entries)).not.toContain("Fifth Avenue");
+  expect(options.logger.entries).toContainEqual(
+    expect.objectContaining({
+      level: "error",
+      details: expect.objectContaining({
+        errorName: "Error",
+        errorCode: options.code,
+        ...(options.jobId === undefined ? {} : { jobId: options.jobId }),
+      }),
+    }),
+  );
+}
+
+function _abortableRun(
+  afterAbort?: Promise<void>,
+): JobHandler<NoopPayload, NoopState>["run"] {
+  return async (context) => {
+    await context.saveState({ completedSteps: 1 });
+    await new Promise<void>((resolve) => {
+      context.shutdownSignal.addEventListener("abort", () => {
+        resolve();
+      }, { once: true });
+    });
+    await afterAbort;
+    context.shutdownSignal.throwIfAborted();
+    return { status: "succeeded", result: {} };
+  };
 }
 
 describe("createWorkLoop", () => {
+  const activeLoops: WorkLoop[] = [];
+
+  const createHarness = (
+    options: Readonly<{
+      claimedJobs?: readonly ClaimedJob[];
+      handlerRun?: JobHandler<NoopPayload, NoopState>["run"];
+      onBusy?: () => void;
+      onIdle?: (workLoop: WorkLoop) => void;
+    }> = {},
+  ) => {
+    const jobStore = createFakeJobStore(options.claimedJobs ?? []);
+    const logger = createRecordingLogger();
+    const events: string[] = [];
+    const workLoop = createWorkLoop({
+      jobStore,
+      handlerRegistry: createJobHandlerRegistry([
+        registerJobHandler(createNoopJobHandler(options.handlerRun)),
+      ]),
+      logger,
+      onBusy: () => {
+        events.push("busy");
+        options.onBusy?.();
+      },
+      onIdle: () => {
+        events.push("idle");
+        options.onIdle?.(workLoop);
+      },
+      idlePollIntervalMs: IDLE_POLL_INTERVAL_MS,
+    });
+    activeLoops.push(workLoop);
+    return { jobStore, logger, events, workLoop };
+  };
+
   beforeEach(() => {
     vi.useFakeTimers();
   });
 
-  afterEach(() => {
+  afterEach(async () => {
+    await Promise.all(
+      activeLoops.splice(0).map((loop) => {
+        return loop.shutdown();
+      }),
+    );
     vi.useRealTimers();
   });
 
   it("claims and runs every queued job, then reports idle", async () => {
-    const harness = _createLoopHarness({
-      claimedJobs: [_claimedJobWithId(JOB_ID_1), _claimedJobWithId(JOB_ID_2)],
+    const { jobStore, events, workLoop } = createHarness({
+      claimedJobs: [_job(JOB_ID_1), _job(JOB_ID_2)],
     });
-
-    harness.workLoop.start();
+    workLoop.start();
     await vi.advanceTimersByTimeAsync(0);
-
-    expect(_finishedJobIds(harness.jobStore)).toEqual([JOB_ID_1, JOB_ID_2]);
-    expect(harness.busyAndIdleEvents).toEqual(["busy", "busy", "idle"]);
-    await harness.workLoop.shutdown();
+    expect(_finishedIds(jobStore)).toEqual([JOB_ID_1, JOB_ID_2]);
+    expect(events).toEqual(["busy", "busy", "idle"]);
   });
 
   it("runs one job at a time however often it is woken", async () => {
-    const { promise: firstJobCanFinish, resolve: finishFirstJob } =
-      Promise.withResolvers<void>();
-    const harness = _createLoopHarness({
-      claimedJobs: [_claimedJobWithId(JOB_ID_1), _claimedJobWithId(JOB_ID_2)],
+    const firstJobGate = Promise.withResolvers<void>();
+    const { jobStore, workLoop } = createHarness({
+      claimedJobs: [_job(JOB_ID_1), _job(JOB_ID_2)],
       handlerRun: async () => {
-        await firstJobCanFinish;
+        await firstJobGate.promise;
         return { status: "succeeded", result: {} };
       },
     });
-
-    harness.workLoop.start();
-    harness.workLoop.wake();
-    harness.workLoop.wake();
+    workLoop.start();
+    workLoop.wake();
+    workLoop.wake();
     await vi.advanceTimersByTimeAsync(0);
-    expect(harness.jobStore.queue).toHaveLength(1);
-    expect(harness.jobStore.finishedJobs).toEqual([]);
-
-    finishFirstJob();
+    expect(jobStore.queue).toHaveLength(1);
+    expect(jobStore.finishedJobs).toEqual([]);
+    firstJobGate.resolve();
     await vi.advanceTimersByTimeAsync(0);
-    expect(harness.jobStore.finishedJobs).toHaveLength(2);
-    await harness.workLoop.shutdown();
+    expect(jobStore.finishedJobs).toHaveLength(2);
   });
 
   it("drains again when a wake arrives during the last, empty claim", async () => {
-    const harness = _createLoopHarness();
-    const claimFromQueue = harness.jobStore.claimNext;
+    const { jobStore, events, workLoop } = createHarness();
+    const claimFromQueue = jobStore.claimNext;
     let hasQueuedLateJob = false;
-    harness.jobStore.claimNext = async () => {
+    jobStore.claimNext = async () => {
       const claimedJob = await claimFromQueue();
       if (!claimedJob && !hasQueuedLateJob) {
         hasQueuedLateJob = true;
-        harness.jobStore.queue.push(_claimedJobWithId(JOB_ID_3));
-        harness.workLoop.wake();
+        jobStore.queue.push(_job(JOB_ID_3));
+        workLoop.wake();
       }
       return claimedJob;
     };
-
-    harness.workLoop.start();
+    workLoop.start();
     await vi.advanceTimersByTimeAsync(0);
-
-    expect(_finishedJobIds(harness.jobStore)).toEqual([JOB_ID_3]);
-    expect(harness.busyAndIdleEvents).toEqual(["busy", "idle"]);
-    await harness.workLoop.shutdown();
+    expect(_finishedIds(jobStore)).toEqual([JOB_ID_3]);
+    expect(events).toEqual(["busy", "idle"]);
   });
 
   it("polls for work while idle", async () => {
-    const harness = _createLoopHarness();
-
-    harness.workLoop.start();
+    const { jobStore, events, workLoop } = createHarness();
+    workLoop.start();
     await vi.advanceTimersByTimeAsync(0);
-    expect(harness.busyAndIdleEvents).toEqual(["idle"]);
-
-    harness.jobStore.queue.push(_claimedJobWithId(JOB_ID_1));
+    expect(events).toEqual(["idle"]);
+    jobStore.queue.push(_job(JOB_ID_1));
     await vi.advanceTimersByTimeAsync(IDLE_POLL_INTERVAL_MS);
-
-    expect(harness.jobStore.finishedJobs).toHaveLength(1);
-    await harness.workLoop.shutdown();
+    expect(jobStore.finishedJobs).toHaveLength(1);
   });
 
   it("resets the idle poll timer when woken before the poll interval elapses", async () => {
-    const harness = _createLoopHarness();
-
-    harness.workLoop.start();
+    const { jobStore, workLoop } = createHarness();
+    workLoop.start();
     await vi.advanceTimersByTimeAsync(IDLE_POLL_INTERVAL_MS / 2);
-
-    harness.jobStore.queue.push(_claimedJobWithId(JOB_ID_1));
-    harness.workLoop.wake();
+    jobStore.queue.push(_job(JOB_ID_1));
+    workLoop.wake();
     await vi.advanceTimersByTimeAsync(0);
-    expect(harness.jobStore.finishedJobs).toHaveLength(1);
-
-    harness.jobStore.queue.push(_claimedJobWithId(JOB_ID_2));
+    expect(jobStore.finishedJobs).toHaveLength(1);
+    jobStore.queue.push(_job(JOB_ID_2));
     await vi.advanceTimersByTimeAsync(IDLE_POLL_INTERVAL_MS / 2);
-    expect(harness.jobStore.finishedJobs).toHaveLength(1);
-
+    expect(jobStore.finishedJobs).toHaveLength(1);
     await vi.advanceTimersByTimeAsync(IDLE_POLL_INTERVAL_MS / 2);
-    expect(harness.jobStore.finishedJobs).toHaveLength(2);
-    await harness.workLoop.shutdown();
+    expect(jobStore.finishedJobs).toHaveLength(2);
   });
 
   it("releases the running job and stops claiming on shutdown", async () => {
-    const harness = _createLoopHarness({
-      claimedJobs: [_claimedJobWithId(JOB_ID_1), _claimedJobWithId(JOB_ID_2)],
-      handlerRun: async (context) => {
-        await context.saveState({ completedSteps: 1 });
-        await _waitForAbort(context.shutdownSignal);
-        context.shutdownSignal.throwIfAborted();
-        return { status: "succeeded", result: {} };
-      },
+    const { jobStore, workLoop } = createHarness({
+      claimedJobs: [_job(JOB_ID_1), _job(JOB_ID_2)],
+      handlerRun: _abortableRun(),
     });
-
-    harness.workLoop.start();
+    workLoop.start();
     await vi.advanceTimersByTimeAsync(0);
-    await harness.workLoop.shutdown();
-    harness.workLoop.wake();
+    await workLoop.shutdown();
+    workLoop.wake();
     await vi.advanceTimersByTimeAsync(IDLE_POLL_INTERVAL_MS);
-
-    expect(harness.jobStore.releasedJobs).toEqual([
+    expect(jobStore.releasedJobs).toEqual([
       { jobId: JOB_ID_1, state: { completedSteps: 1 } },
     ]);
-    expect(harness.jobStore.finishedJobs).toEqual([]);
-    expect(harness.jobStore.queue).toHaveLength(1);
+    expect(jobStore.finishedJobs).toEqual([]);
+    expect(jobStore.queue).toHaveLength(1);
     expect(vi.getTimerCount()).toBe(0);
   });
 
   it("clears the idle poll timer on shutdown while idle", async () => {
-    const harness = _createLoopHarness();
-
-    harness.workLoop.start();
+    const { jobStore, workLoop } = createHarness();
+    workLoop.start();
     await vi.advanceTimersByTimeAsync(0);
     expect(vi.getTimerCount()).toBe(1);
-
-    await harness.workLoop.shutdown();
+    await workLoop.shutdown();
     expect(vi.getTimerCount()).toBe(0);
-
-    harness.jobStore.queue.push(_claimedJobWithId(JOB_ID_1));
-    harness.workLoop.wake();
+    jobStore.queue.push(_job(JOB_ID_1));
+    workLoop.wake();
     await vi.advanceTimersByTimeAsync(IDLE_POLL_INTERVAL_MS * 2);
-    expect(harness.jobStore.finishedJobs).toEqual([]);
-    expect(harness.jobStore.queue).toHaveLength(1);
+    expect(jobStore.finishedJobs).toEqual([]);
+    expect(jobStore.queue).toHaveLength(1);
   });
 
   it("awaits the active drain across concurrent and repeated shutdown calls", async () => {
     const releaseGate = Promise.withResolvers<void>();
-    const harness = _createLoopHarness({
-      claimedJobs: [_claimedJobWithId(JOB_ID_1)],
-      handlerRun: async (context) => {
-        await _waitForAbort(context.shutdownSignal);
-        await releaseGate.promise;
-        context.shutdownSignal.throwIfAborted();
-        return { status: "succeeded", result: {} };
-      },
+    const { jobStore, workLoop } = createHarness({
+      claimedJobs: [_job(JOB_ID_1)],
+      handlerRun: _abortableRun(releaseGate.promise),
     });
-
-    harness.workLoop.start();
+    workLoop.start();
     await vi.advanceTimersByTimeAsync(0);
-
-    let isFirstResolved = false;
-    let isSecondResolved = false;
-    const firstShutdown = harness.workLoop.shutdown().then(() => {
-      isFirstResolved = true;
-    });
-    const secondShutdown = harness.workLoop.shutdown().then(() => {
-      isSecondResolved = true;
-    });
-
+    const resolved: string[] = [];
+    const track = (label: string) => {
+      return workLoop.shutdown().then(() => {
+        resolved.push(label);
+      });
+    };
+    const pending = Promise.all([track("first"), track("second")]);
     await vi.advanceTimersByTimeAsync(0);
-    expect(isFirstResolved).toBe(false);
-    expect(isSecondResolved).toBe(false);
-
+    expect(resolved).toEqual([]);
     releaseGate.resolve();
-    await Promise.all([firstShutdown, secondShutdown]);
-    await harness.workLoop.shutdown();
-
-    expect(harness.jobStore.releasedJobs).toHaveLength(1);
+    await pending;
+    await workLoop.shutdown();
+    expect(resolved).toHaveLength(2);
+    expect(jobStore.releasedJobs).toHaveLength(1);
     expect(vi.getTimerCount()).toBe(0);
   });
 
@@ -259,113 +266,131 @@ describe("createWorkLoop", () => {
     const handlerRun = vi.fn(async () => {
       return { status: "succeeded" as const, result: {} };
     });
-    const harness = _createLoopHarness({
-      claimedJobs: [_claimedJobWithId(JOB_ID_2)],
+    const { jobStore, events, workLoop } = createHarness({
+      claimedJobs: [_job(JOB_ID_2)],
       handlerRun,
     });
-    harness.jobStore.claimNext = async () => {
-      return await claimGate.promise;
+    jobStore.claimNext = () => {
+      return claimGate.promise;
     };
-
-    harness.workLoop.start();
-    const shuttingDown = harness.workLoop.shutdown();
-    claimGate.resolve(
-      createTestClaimedJob({
-        job: { id: JOB_ID_1 as BackgroundJob.Id },
-        state: { completedSteps: 1 },
-      }),
-    );
+    workLoop.start();
+    const shuttingDown = workLoop.shutdown();
+    claimGate.resolve({ ..._job(JOB_ID_1), state: { completedSteps: 1 } });
     await shuttingDown;
-
     expect(handlerRun).not.toHaveBeenCalled();
-    expect(harness.jobStore.releasedJobs).toEqual([
+    expect(jobStore.releasedJobs).toEqual([
       { jobId: JOB_ID_1, state: { completedSteps: 1 } },
     ]);
-    expect(harness.jobStore.queue).toHaveLength(1);
-    expect(harness.busyAndIdleEvents).not.toContain("idle");
+    expect(jobStore.queue).toHaveLength(1);
+    expect(events).not.toContain("idle");
     expect(vi.getTimerCount()).toBe(0);
   });
 
-  it("goes idle and logs the error code without its message when a claim fails", async () => {
-    const harness = _createLoopHarness();
-    harness.jobStore.claimNext = async () => {
-      throw Object.assign(
-        new Error("connect ECONNREFUSED for 350 Fifth Avenue"),
-        { code: "ECONNREFUSED" },
-      );
+  it("awaits drain completion when shutdown is called synchronously inside claimNext", async () => {
+    const claimGate = Promise.withResolvers<ClaimedJob | undefined>();
+    let shuttingDown: Promise<void> | undefined;
+    let isShutdownResolved = false;
+    const { jobStore, workLoop } = createHarness();
+    jobStore.claimNext = () => {
+      shuttingDown = workLoop.shutdown().then(() => {
+        isShutdownResolved = true;
+      });
+      return claimGate.promise;
     };
-
-    harness.workLoop.start();
+    workLoop.start();
     await vi.advanceTimersByTimeAsync(0);
-
-    expect(harness.busyAndIdleEvents).toEqual(["idle"]);
-    expect(JSON.stringify(harness.logger.entries)).not.toContain(
-      "Fifth Avenue",
-    );
-    expect(harness.logger.entries).toContainEqual(
-      expect.objectContaining({
-        level: "error",
-        details: expect.objectContaining({
-          errorName: "Error",
-          errorCode: "ECONNREFUSED",
-        }),
-      }),
-    );
-    await harness.workLoop.shutdown();
+    expect(isShutdownResolved).toBe(false);
+    claimGate.resolve(_job(JOB_ID_1));
+    await shuttingDown;
+    expect(isShutdownResolved).toBe(true);
+    expect(jobStore.releasedJobs).toEqual([{ jobId: JOB_ID_1, state: {} }]);
     expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("goes idle, logs the error code without its message, and resumes polling after a claim fails", async () => {
+    const { jobStore, logger, events, workLoop } = createHarness();
+    jobStore.claimNext = _throwOnce({
+      code: "ECONNREFUSED",
+      next: jobStore.claimNext,
+    });
+    workLoop.start();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(events).toEqual(["idle"]);
+    _expectErrorLog({ logger, code: "ECONNREFUSED" });
+    jobStore.queue.push(_job(JOB_ID_1));
+    await vi.advanceTimersByTimeAsync(IDLE_POLL_INTERVAL_MS);
+    expect(_finishedIds(jobStore)).toEqual([JOB_ID_1]);
   });
 
   it("logs the error without its message and keeps draining when recording a job outcome fails", async () => {
-    const harness = _createLoopHarness({
-      claimedJobs: [_claimedJobWithId(JOB_ID_1), _claimedJobWithId(JOB_ID_2)],
+    const { jobStore, logger, events, workLoop } = createHarness({
+      claimedJobs: [_job(JOB_ID_1), _job(JOB_ID_2)],
     });
-    const recordFinish = harness.jobStore.finish;
-    let hasFailedOnce = false;
-    harness.jobStore.finish = async (params) => {
-      if (!hasFailedOnce) {
-        hasFailedOnce = true;
-        throw Object.assign(new Error("Write failed for 350 Fifth Avenue"), {
-          code: "57P01",
-        });
-      }
-      await recordFinish(params);
-    };
-
-    harness.workLoop.start();
+    jobStore.finish = _throwOnce({ code: "57P01", next: jobStore.finish });
+    workLoop.start();
     await vi.advanceTimersByTimeAsync(0);
+    _expectErrorLog({ logger, code: "57P01", jobId: JOB_ID_1 });
+    expect(_finishedIds(jobStore)).toEqual([JOB_ID_2]);
+    expect(events).toEqual(["busy", "busy", "idle"]);
+  });
 
-    expect(JSON.stringify(harness.logger.entries)).not.toContain(
-      "Fifth Avenue",
-    );
-    expect(harness.logger.entries).toContainEqual(
-      expect.objectContaining({
-        level: "error",
-        details: expect.objectContaining({
-          jobId: JOB_ID_1,
-          errorName: "Error",
-          errorCode: "57P01",
-        }),
-      }),
-    );
-    expect(_finishedJobIds(harness.jobStore)).toEqual([JOB_ID_2]);
-    expect(harness.busyAndIdleEvents).toEqual(["busy", "busy", "idle"]);
-    await harness.workLoop.shutdown();
-    expect(vi.getTimerCount()).toBe(0);
+  it("logs the error without its message and still finishes the job when onBusy throws", async () => {
+    const { jobStore, logger, events, workLoop } = createHarness({
+      claimedJobs: [_job(JOB_ID_1)],
+      onBusy: () => {
+        throw _codedError("E_BUSY");
+      },
+    });
+    workLoop.start();
+    await vi.advanceTimersByTimeAsync(0);
+    _expectErrorLog({ logger, code: "E_BUSY", jobId: JOB_ID_1 });
+    expect(_finishedIds(jobStore)).toEqual([JOB_ID_1]);
+    expect(events).toEqual(["busy", "idle"]);
+  });
+
+  it("logs the error without its message and keeps polling when onIdle throws", async () => {
+    const { jobStore, logger, workLoop } = createHarness({
+      onIdle: _throwOnce({ code: "E_IDLE", next: () => {} }),
+    });
+    workLoop.start();
+    await vi.advanceTimersByTimeAsync(0);
+    _expectErrorLog({ logger, code: "E_IDLE" });
+    expect(vi.getTimerCount()).toBe(1);
+    jobStore.queue.push(_job(JOB_ID_1));
+    await vi.advanceTimersByTimeAsync(IDLE_POLL_INTERVAL_MS);
+    expect(_finishedIds(jobStore)).toEqual([JOB_ID_1]);
   });
 
   it("does not schedule a poll timer when onIdle triggers shutdown", async () => {
-    const harness = _createLoopHarness({
-      onIdle: (workLoop) => {
-        void workLoop.shutdown();
+    const { jobStore, workLoop } = createHarness({
+      onIdle: (loop) => {
+        void loop.shutdown();
       },
     });
-
-    harness.workLoop.start();
+    workLoop.start();
     await vi.advanceTimersByTimeAsync(0);
     expect(vi.getTimerCount()).toBe(0);
-
-    harness.jobStore.queue.push(_claimedJobWithId(JOB_ID_1));
+    jobStore.queue.push(_job(JOB_ID_1));
     await vi.advanceTimersByTimeAsync(IDLE_POLL_INTERVAL_MS * 2);
-    expect(harness.jobStore.finishedJobs).toEqual([]);
+    expect(jobStore.finishedJobs).toEqual([]);
+  });
+
+  it("does not schedule a duplicate poll timer when onIdle triggers wake", async () => {
+    let hasWokenOnce = false;
+    const { jobStore, workLoop } = createHarness({
+      onIdle: (loop) => {
+        if (!hasWokenOnce) {
+          hasWokenOnce = true;
+          jobStore.queue.push(_job(JOB_ID_1));
+          loop.wake();
+        }
+      },
+    });
+    workLoop.start();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(_finishedIds(jobStore)).toEqual([JOB_ID_1]);
+    expect(vi.getTimerCount()).toBe(1);
+    await workLoop.shutdown();
+    expect(vi.getTimerCount()).toBe(0);
   });
 });

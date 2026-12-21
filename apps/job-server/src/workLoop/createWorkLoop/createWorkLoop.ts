@@ -65,8 +65,15 @@ async function _runSingleClaimedJob(
   }>,
 ): Promise<void> {
   const { context, claimedJob } = options;
-  context.onBusy();
   const { job } = claimedJob;
+  try {
+    context.onBusy();
+  } catch (error) {
+    context.logger.error(
+      { jobId: job.id, ...describeErrorForLog(error) },
+      "Reporting the loop busy failed.",
+    );
+  }
   const startedAtMs = Date.now();
   context.logger.info(
     { jobId: job.id, jobType: job.jobType, attemptCount: job.attemptCount },
@@ -95,15 +102,13 @@ async function _runSingleClaimedJob(
 
 /** Claims and runs jobs until a claim finds nothing or shutdown starts. */
 async function _drainQueue(context: Readonly<DrainContext>): Promise<void> {
-  if (context.shutdownSignal.aborted) {
-    return;
+  while (!context.shutdownSignal.aborted) {
+    const claimedJob = await _claimNextOrNothing(context);
+    if (!claimedJob) {
+      return;
+    }
+    await _runSingleClaimedJob({ context, claimedJob });
   }
-  const claimedJob = await _claimNextOrNothing(context);
-  if (!claimedJob) {
-    return;
-  }
-  await _runSingleClaimedJob({ context, claimedJob });
-  await _drainQueue(context);
 }
 
 function _clearPollTimer(state: WorkLoopState): void {
@@ -126,7 +131,14 @@ function _finishDrain(
     _wakeLoop(options);
     return;
   }
-  context.onIdle();
+  try {
+    context.onIdle();
+  } catch (error) {
+    context.logger.error(
+      describeErrorForLog(error),
+      "Reporting the loop idle failed.",
+    );
+  }
   // Guard against an onIdle callback that synchronously wakes or shuts down.
   if (!context.shutdownSignal.aborted && !state.isDraining) {
     state.pollTimer = setTimeout(() => {
@@ -148,10 +160,31 @@ function _wakeLoop(
     return;
   }
   _clearPollTimer(state);
+  const drainDone = Promise.withResolvers<void>();
   state.isDraining = true;
-  state.activeDrain = _drainQueue(context).finally(() => {
-    _finishDrain(options);
-  });
+  state.activeDrain = drainDone.promise;
+  void _drainQueue(context)
+    .catch((error: unknown) => {
+      context.logger.error(
+        describeErrorForLog(error),
+        "Draining the job queue failed unexpectedly.",
+      );
+    })
+    .finally(() => {
+      try {
+        _finishDrain(options);
+      } catch (error) {
+        context.logger.error(
+          describeErrorForLog(error),
+          "Finishing a drain failed unexpectedly.",
+        );
+      } finally {
+        drainDone.resolve();
+      }
+    })
+    .catch(() => {
+      // Terminal safety net so a detached drain never rejects unhandled.
+    });
 }
 
 /**
