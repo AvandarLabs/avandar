@@ -14,13 +14,23 @@ export type JobHandlerContext<Payload, State> = {
   job: BackgroundJob.T;
   payload: Payload;
   state: State;
-  /** Writes progress and a heartbeat. False means the job was cancelled. */
+  /**
+   * Writes progress and a heartbeat, resetting the run's inactivity timer on
+   * success. Stop on false: the job ended, was cancelled, or lost its claim.
+   */
   reportProgress: (progress: {
     current: number;
     total: number;
   }) => Promise<boolean>;
+  /**
+   * Serializes checkpoint persistence in call order and resets the run's
+   * inactivity timer on success.
+   */
   saveState: (state: State) => Promise<void>;
-  /** Aborted when the server is shutting down. */
+  /**
+   * Aborted on server shutdown, cancellation, lost claim ownership, or
+   * prolonged handler inactivity.
+   */
   shutdownSignal: AbortSignal;
 };
 

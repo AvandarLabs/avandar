@@ -1,25 +1,40 @@
 import { describeErrorForLog } from "@job-server/logging/describeErrorForLog";
+import {
+  awaitAllWithBoundedGrace,
+  awaitOrAbort,
+} from "@job-server/workLoop/abortRaceHelpers";
 import type { BackgroundJob } from "$/models/jobs/BackgroundJob/BackgroundJob";
 import type { JobStore } from "@job-server/jobStore/JobStore.types";
 import type { JobServerLogger } from "@job-server/logging/JobServerLogger.types";
 
 type JobProgress = { current: number; total: number };
 
+/** Why the tracker asked `runClaimedJob` to abort the running handler. */
+export type TrackerAbortReason = "ownership_lost" | "inactivity";
+
 /**
- * Heartbeats, progress, saved state, and the cancel flag of one running job.
- * Created by `createRunningJobTracker` for `runClaimedJob` to pass into a
- * handler context and inspect when settling the run.
+ * Heartbeats, progress, inactivity tracking, serialized checkpoint saves, and
+ * ownership state for one running job. Created by `createRunningJobTracker`
+ * for `runClaimedJob` to pass into a handler context and inspect on settlement.
  */
 export type RunningJobTracker = {
-  /** Records progress and writes a heartbeat. False once cancelled. */
+  /** Records progress and writes a heartbeat. False once stopped or lost. */
   reportProgress: (progress: Readonly<JobProgress>) => Promise<boolean>;
-  /** Persists handler state and remembers it for shutdown release. */
+  /**
+   * Serializes checkpoint persistence in call order and retains the latest
+   * intended snapshot for shutdown release.
+   */
   saveState: (state: unknown) => Promise<void>;
-  /** The last state saved, or the state the job was claimed with. */
+  /**
+   * The latest intended state snapshot recorded while active, or the initial
+   * state the job was claimed with.
+   */
   getLatestState: () => unknown;
-  /** True once any heartbeat answered that the job stopped running. */
-  isCancelled: () => boolean;
-  /** Stops heartbeats and waits for any in-flight one unless shutting down. */
+  /** True once any heartbeat answered false (cancelled or claim reclaimed). */
+  hasLostOwnership: () => boolean;
+  /** True once the handler inactivity timer expired before stop or loss. */
+  didTimeOutForInactivity: () => boolean;
+  /** Stops timers and waits briefly on clean exit without hanging on stalls. */
   stop: () => Promise<void>;
 };
 
@@ -30,204 +45,344 @@ type RunningJobTrackerOptions = {
   initialState: unknown;
   initialProgress: Readonly<JobProgress>;
   heartbeatIntervalMs: number;
+  inactivityTimeoutMs: number;
+  unresponsiveGraceMs: number;
   logger: JobServerLogger;
-  shutdownSignal: AbortSignal;
+  runSignal: AbortSignal;
+  onAbort: (reason: TrackerAbortReason) => void;
 };
 
 type TrackerState = {
   latestState: unknown;
   latestProgress: JobProgress;
-  isJobCancelled: boolean;
+  hasLostOwnership: boolean;
+  didTimeOutForInactivity: boolean;
   isStopped: boolean;
+  hasFinalizedStop: boolean;
   inFlightHeartbeat: Promise<boolean> | undefined;
+  inFlightSave: Promise<void> | undefined;
+  saveChain: Promise<void>;
   heartbeatTimer: ReturnType<typeof setInterval> | undefined;
+  inactivityTimer: ReturnType<typeof setTimeout> | undefined;
+  trackerAbortController: AbortController;
+  rpcSignal: AbortSignal;
+  onRunSignalAbort: () => void;
 };
 
+type TrackerContext = Readonly<{
+  trackerOptions: Readonly<RunningJobTrackerOptions>;
+  state: TrackerState;
+}>;
+
+type HeartbeatWriteOutcome = {
+  isStillRunning: boolean;
+  didSucceed: boolean;
+};
+
+function _isTrackerClosed(state: Readonly<TrackerState>): boolean {
+  return (
+    state.isStopped || state.hasLostOwnership || state.didTimeOutForInactivity
+  );
+}
+
+function _isTrackerInactive(
+  options: Readonly<{ state: Readonly<TrackerState>; runSignal: AbortSignal }>,
+): boolean {
+  return _isTrackerClosed(options.state) || options.runSignal.aborted;
+}
+
+function _stopTimers(
+  options: Readonly<{ state: TrackerState; runSignal: AbortSignal }>,
+): void {
+  clearInterval(options.state.heartbeatTimer);
+  options.state.heartbeatTimer = undefined;
+  clearTimeout(options.state.inactivityTimer);
+  options.state.inactivityTimer = undefined;
+  options.runSignal.removeEventListener("abort", options.state.onRunSignalAbort);
+}
+
+function _armInactivityTimer(context: TrackerContext): void {
+  const { state, trackerOptions } = context;
+  clearTimeout(state.inactivityTimer);
+  state.inactivityTimer = undefined;
+  if (_isTrackerInactive({ state, runSignal: trackerOptions.runSignal })) {
+    return;
+  }
+  state.inactivityTimer = setTimeout(() => {
+    state.inactivityTimer = undefined;
+    if (_isTrackerInactive({ state, runSignal: trackerOptions.runSignal })) {
+      return;
+    }
+    state.didTimeOutForInactivity = true;
+    _stopTimers({ state, runSignal: trackerOptions.runSignal });
+    state.trackerAbortController.abort();
+    trackerOptions.onAbort("inactivity");
+  }, trackerOptions.inactivityTimeoutMs);
+}
+
 async function _writeHeartbeat(
-  options: Readonly<{
-    trackerOptions: Readonly<RunningJobTrackerOptions>;
-    state: Readonly<TrackerState>;
-  }>,
-): Promise<boolean> {
-  const { jobStore, jobId, claimId, logger } = options.trackerOptions;
+  context: TrackerContext,
+): Promise<HeartbeatWriteOutcome> {
+  const { jobStore, jobId, claimId, logger, runSignal } =
+    context.trackerOptions;
   try {
-    return await jobStore.heartbeat({
+    const isStillRunning = await jobStore.heartbeat({
       jobId,
       claimId,
-      progressCurrent: options.state.latestProgress.current,
-      progressTotal: options.state.latestProgress.total,
+      progressCurrent: context.state.latestProgress.current,
+      progressTotal: context.state.latestProgress.total,
+      signal: context.state.rpcSignal,
     });
+    return { isStillRunning, didSucceed: true };
   } catch (error) {
-    if (!options.state.isStopped) {
+    if (!_isTrackerInactive({ state: context.state, runSignal })) {
       logger.warn(
         { jobId, ...describeErrorForLog(error) },
         "A heartbeat failed. The job keeps running.",
       );
     }
-    return true;
+    return { isStillRunning: true, didSucceed: false };
   }
 }
 
 function _startHeartbeat(
-  options: Readonly<{
-    trackerOptions: Readonly<RunningJobTrackerOptions>;
-    state: TrackerState;
-  }>,
+  options: TrackerContext & Readonly<{ resetInactivityOnSuccess: boolean }>,
 ): Promise<boolean> {
-  const { state } = options;
-  const heartbeatPromise = _writeHeartbeat(options).then((isStillRunning) => {
-    if (!isStillRunning) {
-      state.isJobCancelled = true;
-      clearInterval(state.heartbeatTimer);
-    }
-    if (state.inFlightHeartbeat === heartbeatPromise) {
-      state.inFlightHeartbeat = undefined;
-    }
-    return !state.isJobCancelled;
-  });
+  const { state, trackerOptions } = options;
+  const heartbeatPromise = _writeHeartbeat({ trackerOptions, state }).then(
+    ({ isStillRunning, didSucceed }) => {
+      if (state.inFlightHeartbeat === heartbeatPromise) {
+        state.inFlightHeartbeat = undefined;
+      }
+      if (state.hasFinalizedStop) {
+        return false;
+      }
+      if (!isStillRunning) {
+        state.hasLostOwnership = true;
+        _stopTimers({ state, runSignal: trackerOptions.runSignal });
+        state.trackerAbortController.abort();
+        trackerOptions.onAbort("ownership_lost");
+        return false;
+      }
+      if (
+        didSucceed &&
+        options.resetInactivityOnSuccess &&
+        !_isTrackerInactive({ state, runSignal: trackerOptions.runSignal })
+      ) {
+        _armInactivityTimer({ trackerOptions, state });
+      }
+      return !state.hasLostOwnership;
+    },
+  );
   state.inFlightHeartbeat = heartbeatPromise;
   return heartbeatPromise;
 }
 
 async function _sendLatestHeartbeatWhenIdle(
-  options: Readonly<{
-    trackerOptions: Readonly<RunningJobTrackerOptions>;
-    state: TrackerState;
-  }>,
+  context: TrackerContext,
 ): Promise<boolean> {
-  const { state } = options;
-  if (state.isStopped || state.isJobCancelled) {
+  const { state, trackerOptions } = context;
+  if (_isTrackerInactive({ state, runSignal: trackerOptions.runSignal })) {
     return false;
   }
   if (state.inFlightHeartbeat !== undefined) {
-    await state.inFlightHeartbeat;
-    return await _sendLatestHeartbeatWhenIdle(options);
-  }
-  return await _startHeartbeat(options);
-}
-
-function _waitForHeartbeatOrAbort(
-  options: Readonly<{
-    heartbeatPromise: Promise<boolean>;
-    shutdownSignal: AbortSignal;
-  }>,
-): Promise<void> {
-  if (options.shutdownSignal.aborted) {
-    return Promise.resolve();
-  }
-  return new Promise((resolve) => {
-    const onAbort = () => {
-      resolve();
-    };
-    options.shutdownSignal.addEventListener("abort", onAbort, { once: true });
-    void options.heartbeatPromise.then(() => {
-      options.shutdownSignal.removeEventListener("abort", onAbort);
-      resolve();
+    const waitResult = await awaitOrAbort({
+      promise: state.inFlightHeartbeat,
+      signal: state.rpcSignal,
     });
+    if (waitResult.aborted) {
+      return false;
+    }
+    return await _sendLatestHeartbeatWhenIdle(context);
+  }
+  const heartbeatPromise = _startHeartbeat({
+    trackerOptions,
+    state,
+    resetInactivityOnSuccess: true,
   });
+  const result = await awaitOrAbort({
+    promise: heartbeatPromise,
+    signal: state.rpcSignal,
+  });
+  return result.aborted ? false : result.value;
 }
 
 function _reportProgress(
-  options: Readonly<{
-    trackerOptions: Readonly<RunningJobTrackerOptions>;
-    state: TrackerState;
-    progress: Readonly<JobProgress>;
-  }>,
+  options: TrackerContext & Readonly<{ progress: Readonly<JobProgress> }>,
 ): Promise<boolean> {
-  const { state } = options;
-  if (state.isStopped || state.isJobCancelled) {
+  const { state, trackerOptions } = options;
+  if (_isTrackerInactive({ state, runSignal: trackerOptions.runSignal })) {
     return Promise.resolve(false);
   }
   state.latestProgress = {
     current: options.progress.current,
     total: options.progress.total,
   };
-  return _sendLatestHeartbeatWhenIdle({
-    trackerOptions: options.trackerOptions,
-    state,
-  });
+  return _sendLatestHeartbeatWhenIdle({ trackerOptions, state });
+}
+
+async function _persistStateSnapshot(
+  options: TrackerContext & Readonly<{ stateSnapshot: unknown }>,
+): Promise<void> {
+  const { state, trackerOptions } = options;
+  if (_isTrackerClosed(state)) {
+    return;
+  }
+  try {
+    await trackerOptions.jobStore.saveState({
+      jobId: trackerOptions.jobId,
+      claimId: trackerOptions.claimId,
+      state: options.stateSnapshot,
+      signal: state.rpcSignal,
+    });
+  } catch (error) {
+    if (state.hasFinalizedStop) {
+      return;
+    }
+    throw error;
+  }
+  if (!_isTrackerInactive({ state, runSignal: trackerOptions.runSignal })) {
+    _armInactivityTimer({ trackerOptions, state });
+  }
 }
 
 async function _saveState(
-  options: Readonly<{
-    trackerOptions: Readonly<RunningJobTrackerOptions>;
-    state: TrackerState;
-    nextState: unknown;
-  }>,
+  options: TrackerContext & Readonly<{ nextState: unknown }>,
 ): Promise<void> {
-  if (options.state.isStopped) {
+  const { state, trackerOptions } = options;
+  if (_isTrackerClosed(state)) {
     return;
   }
+  // Clone once at submission so caller mutations cannot alter the snapshot,
+  // and retain it immediately so an ambiguous commit-then-reject on shutdown
+  // releases the latest intended state rather than rolling back.
   const stateSnapshot = structuredClone(options.nextState);
-  await options.trackerOptions.jobStore.saveState({
-    jobId: options.trackerOptions.jobId,
-    claimId: options.trackerOptions.claimId,
-    state: stateSnapshot,
+  state.latestState = stateSnapshot;
+  const savePromise = state.saveChain.then(() => {
+    return _persistStateSnapshot({ trackerOptions, state, stateSnapshot });
   });
-  // Keep the last confirmed snapshot so shutdown release sends the latest
-  // state known to be persisted, without aliasing in-place mutations.
-  options.state.latestState = stateSnapshot;
+  const settledChain = savePromise.then(
+    () => {},
+    () => {},
+  );
+  state.saveChain = settledChain;
+  state.inFlightSave = settledChain;
+  void settledChain.then(() => {
+    if (state.inFlightSave === settledChain) {
+      state.inFlightSave = undefined;
+    }
+  });
+  await savePromise;
 }
 
-async function _stopTracker(
-  options: Readonly<{
-    trackerOptions: Readonly<RunningJobTrackerOptions>;
-    state: TrackerState;
-  }>,
-): Promise<void> {
-  options.state.isStopped = true;
-  clearInterval(options.state.heartbeatTimer);
-  const pending = options.state.inFlightHeartbeat;
-  if (pending !== undefined) {
-    await _waitForHeartbeatOrAbort({
-      heartbeatPromise: pending,
-      shutdownSignal: options.trackerOptions.shutdownSignal,
+async function _stopTracker(context: TrackerContext): Promise<void> {
+  const { state, trackerOptions } = context;
+  state.isStopped = true;
+  _stopTimers({ state, runSignal: trackerOptions.runSignal });
+  const isAborted =
+    trackerOptions.runSignal.aborted ||
+    state.hasLostOwnership ||
+    state.didTimeOutForInactivity;
+  if (!isAborted) {
+    const pendingWrites = [
+      state.inFlightHeartbeat,
+      state.inFlightSave,
+    ].filter((pending): pending is Promise<unknown> => {
+      return pending !== undefined;
+    });
+    await awaitAllWithBoundedGrace({
+      promises: pendingWrites,
+      signal: state.rpcSignal,
+      graceMs: trackerOptions.unresponsiveGraceMs,
     });
   }
+  state.hasFinalizedStop = true;
+  state.trackerAbortController.abort();
 }
 
-/**
- * Starts periodic heartbeats for one claimed job and tracks its latest
- * progress, saved state, and cancellation flag. Called by `runClaimedJob`
- * while a handler runs. Await `stop` once the handler finishes or throws.
- */
-export function createRunningJobTracker(
+function _buildTrackerState(
   options: Readonly<RunningJobTrackerOptions>,
-): RunningJobTracker {
+): TrackerState {
+  const trackerAbortController = new AbortController();
   const state: TrackerState = {
-    latestState: structuredClone(options.initialState),
+    latestState: options.initialState,
     latestProgress: { ...options.initialProgress },
-    isJobCancelled: false,
+    hasLostOwnership: false,
+    didTimeOutForInactivity: false,
     isStopped: false,
+    hasFinalizedStop: false,
     inFlightHeartbeat: undefined,
+    inFlightSave: undefined,
+    saveChain: Promise.resolve(),
     heartbeatTimer: undefined,
+    inactivityTimer: undefined,
+    trackerAbortController,
+    rpcSignal: AbortSignal.any([
+      options.runSignal,
+      trackerAbortController.signal,
+    ]),
+    onRunSignalAbort: () => {
+      _stopTimers({ state, runSignal: options.runSignal });
+      trackerAbortController.abort();
+    },
   };
+  return state;
+}
+
+function _startTrackerTimers(context: TrackerContext): void {
+  const { state, trackerOptions } = context;
+  if (trackerOptions.runSignal.aborted) {
+    state.trackerAbortController.abort();
+    return;
+  }
+  trackerOptions.runSignal.addEventListener("abort", state.onRunSignalAbort, {
+    once: true,
+  });
+  _armInactivityTimer(context);
   state.heartbeatTimer = setInterval(() => {
     if (
-      state.isStopped ||
-      state.isJobCancelled ||
+      _isTrackerInactive({ state, runSignal: trackerOptions.runSignal }) ||
       state.inFlightHeartbeat !== undefined
     ) {
       return;
     }
-    void _startHeartbeat({ trackerOptions: options, state });
-  }, options.heartbeatIntervalMs);
+    void _startHeartbeat({
+      trackerOptions,
+      state,
+      resetInactivityOnSuccess: false,
+    });
+  }, trackerOptions.heartbeatIntervalMs);
+}
 
+/**
+ * Starts periodic heartbeats and inactivity tracking for one claimed job,
+ * serializes checkpoint saves, and watches for cancellation or lost claim
+ * ownership. Called by `runClaimedJob` while a handler runs.
+ */
+export function createRunningJobTracker(
+  options: Readonly<RunningJobTrackerOptions>,
+): RunningJobTracker {
+  const state = _buildTrackerState(options);
+  const context: TrackerContext = { trackerOptions: options, state };
+  _startTrackerTimers(context);
   return {
     reportProgress: (progress) => {
-      return _reportProgress({ trackerOptions: options, state, progress });
+      return _reportProgress({ ...context, progress });
     },
     saveState: async (nextState) => {
-      await _saveState({ trackerOptions: options, state, nextState });
+      await _saveState({ ...context, nextState });
     },
     getLatestState: () => {
-      return structuredClone(state.latestState);
+      return state.latestState;
     },
-    isCancelled: () => {
-      return state.isJobCancelled;
+    hasLostOwnership: () => {
+      return state.hasLostOwnership;
+    },
+    didTimeOutForInactivity: () => {
+      return state.didTimeOutForInactivity;
     },
     stop: async () => {
-      await _stopTracker({ trackerOptions: options, state });
+      await _stopTracker(context);
     },
   };
 }
