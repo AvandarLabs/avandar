@@ -89,7 +89,7 @@ function _parseCachedSessionPayload(
     const record = parsed as Record<string, unknown>;
     if (
       typeof record.userId !== "string" ||
-      record.userId.length === 0 ||
+      record.userId.trim().length === 0 ||
       typeof record.email !== "string" ||
       typeof record.accessToken !== "string" ||
       typeof record.accessTokenExpiresAt !== "number" ||
@@ -262,6 +262,7 @@ export function persistSessionTokensToKeychain(
         data.refresh_token,
       );
       if (!isCurrent()) {
+        await _rollbackPartialKeychainWrite(keychain);
         return false;
       }
       const cached: CachedSessionPayload = {
@@ -280,7 +281,11 @@ export function persistSessionTokensToKeychain(
         await _rollbackPartialKeychainWrite(keychain);
         throw err;
       }
-      return isCurrent();
+      if (!isCurrent()) {
+        await _rollbackPartialKeychainWrite(keychain);
+        return false;
+      }
+      return true;
     },
   });
 }
