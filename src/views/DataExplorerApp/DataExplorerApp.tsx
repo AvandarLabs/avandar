@@ -31,10 +31,7 @@ function useDataExplorerControls({ urlSearch, navigate }: Props) {
     onTabChange("visualizations");
   }, [onTabChange]);
   const onOpenDataset = useCallback(
-    (
-      info: Parameters<typeof session.onOpenDataset>[0],
-      rawSql: string,
-    ) => {
+    (info: Parameters<typeof session.onOpenDataset>[0], rawSql: string) => {
       session.onOpenDataset(info, rawSql);
       openModal.close();
     },

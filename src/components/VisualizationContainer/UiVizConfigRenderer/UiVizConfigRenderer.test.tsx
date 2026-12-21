@@ -207,7 +207,8 @@ describe("UiVizConfigRenderer", () => {
           vizType: "bubble",
           series: [],
         },
-        expectedGuidance: "Add at least one series with X, Y, and size columns.",
+        expectedGuidance:
+          "Add at least one series with X, Y, and size columns.",
       },
     ];
 
@@ -280,5 +281,50 @@ describe("UiVizConfigRenderer", () => {
       "data-row-count",
       String(barMax),
     );
+  });
+
+  it("rejects whitespace-only axis keys and renders the empty state instead of the chart", () => {
+    render(
+      <UiVizConfigRenderer
+        uiVizConfig={{
+          vizType: "bar",
+          xAxisKey: "   ",
+          series: [{ renderAs: "bar", key: "cases" }],
+          layout: "group",
+          withLegend: false,
+        }}
+        data={DATA}
+        dateColumns={NO_DATE_COLUMNS}
+        columnNames={["week", "cases"]}
+      />,
+    );
+
+    expect(screen.queryByTestId("bar-chart")).not.toBeInTheDocument();
+    expect(
+      screen.getByText("Choose an X axis to draw this chart."),
+    ).toBeInTheDocument();
+  });
+
+  it("renders the empty state safely when a malformed persisted config has non-string keys or non-array series", () => {
+    const malformedBar = JSON.parse(
+      '{"vizType":"bar","xAxisKey":null,"series":null,"layout":"group","withLegend":false}',
+    ) as BuiltInUiVizConfig;
+
+    render(
+      <UiVizConfigRenderer
+        uiVizConfig={malformedBar}
+        data={DATA}
+        dateColumns={NO_DATE_COLUMNS}
+        columnNames={["week", "cases"]}
+      />,
+    );
+
+    expect(screen.queryByTestId("bar-chart")).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "Set up this chart" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("Choose an X axis and at least one series."),
+    ).toBeInTheDocument();
   });
 });

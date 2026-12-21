@@ -1,8 +1,8 @@
 import { Box } from "@mantine/core";
 import { match } from "ts-pattern";
+import { BuiltInVizConfigSchemas } from "@/components/VisualizationContainer/UiVizConfigRenderer/BuiltInVizConfigSchemas";
 import { IncompleteChartEmptyState } from "@/components/VisualizationContainer/UiVizConfigRenderer/IncompleteChartEmptyState/IncompleteChartEmptyState";
 import css from "@/components/VisualizationContainer/UiVizConfigRenderer/UiVizConfigRenderer.module.css";
-import { useVizConfigSchemas } from "@/components/VisualizationContainer/UiVizConfigRenderer/useVizConfigSchemas";
 import { useDataGridPeriodFormatters } from "@/components/VisualizationContainer/useDataGridPeriodFormatters/useDataGridPeriodFormatters";
 import { useVizDataLimit } from "@/components/VisualizationContainer/useVizDataLimit/useVizDataLimit";
 import { AreaChart } from "@/lib/ui/viz/AreaChart";
@@ -40,7 +40,6 @@ type Props = Readonly<{
 type ChartRenderOptions<VType extends BuiltInUiVizConfig["vizType"]> =
   Readonly<{
     config: Extract<BuiltInUiVizConfig, { vizType: VType }>;
-    schemas: ReturnType<typeof useVizConfigSchemas>;
     limitedData: UnknownDataFrame;
     dateColumns: ReadonlySet<string>;
     onOpenVizSettings?: () => void;
@@ -73,10 +72,9 @@ function _renderDataGrid(
 }
 
 function _renderBarChart(options: ChartRenderOptions<"bar">): JSX.Element {
-  const { config, schemas, limitedData, dateColumns, onOpenVizSettings } =
-    options;
+  const { config, limitedData, dateColumns, onOpenVizSettings } = options;
   const { success, data: validConfig } =
-    schemas.XYSeriesConfigSchema.safeParse(config);
+    BuiltInVizConfigSchemas.XYSeries.safeParse(config);
   if (success) {
     return (
       <Box className={css.chartWrapper}>
@@ -103,10 +101,9 @@ function _renderBarChart(options: ChartRenderOptions<"bar">): JSX.Element {
 }
 
 function _renderLineChart(options: ChartRenderOptions<"line">): JSX.Element {
-  const { config, schemas, limitedData, dateColumns, onOpenVizSettings } =
-    options;
+  const { config, limitedData, dateColumns, onOpenVizSettings } = options;
   const { success, data: validConfig } =
-    schemas.XYSeriesConfigSchema.safeParse(config);
+    BuiltInVizConfigSchemas.XYSeries.safeParse(config);
   if (success) {
     return (
       <Box className={css.chartWrapper}>
@@ -131,10 +128,9 @@ function _renderLineChart(options: ChartRenderOptions<"line">): JSX.Element {
 }
 
 function _renderAreaChart(options: ChartRenderOptions<"area">): JSX.Element {
-  const { config, schemas, limitedData, dateColumns, onOpenVizSettings } =
-    options;
+  const { config, limitedData, dateColumns, onOpenVizSettings } = options;
   const { success, data: validConfig } =
-    schemas.XYSeriesConfigSchema.safeParse(config);
+    BuiltInVizConfigSchemas.XYSeries.safeParse(config);
   if (success) {
     return (
       <Box className={css.chartWrapper}>
@@ -162,9 +158,9 @@ function _renderAreaChart(options: ChartRenderOptions<"area">): JSX.Element {
 function _renderScatterChart(
   options: ChartRenderOptions<"scatter">,
 ): JSX.Element {
-  const { config, schemas, limitedData, onOpenVizSettings } = options;
+  const { config, limitedData, onOpenVizSettings } = options;
   const { success, data: validConfig } =
-    schemas.ScatterPlotConfigSchema.safeParse(config);
+    BuiltInVizConfigSchemas.ScatterPlot.safeParse(config);
   if (success) {
     return (
       <Box className={css.chartWrapper}>
@@ -186,9 +182,9 @@ function _renderScatterChart(
 }
 
 function _renderPieChart(options: ChartRenderOptions<"pie">): JSX.Element {
-  const { config, schemas, limitedData, onOpenVizSettings } = options;
+  const { config, limitedData, onOpenVizSettings } = options;
   const { success, data: validConfig } =
-    schemas.PieChartConfigSchema.safeParse(config);
+    BuiltInVizConfigSchemas.PieChart.safeParse(config);
   if (success) {
     return (
       <Box className={css.chartWrapper}>
@@ -215,9 +211,9 @@ function _renderPieChart(options: ChartRenderOptions<"pie">): JSX.Element {
 function _renderFunnelChart(
   options: ChartRenderOptions<"funnel">,
 ): JSX.Element {
-  const { config, schemas, limitedData, onOpenVizSettings } = options;
+  const { config, limitedData, onOpenVizSettings } = options;
   const { success, data: validConfig } =
-    schemas.FunnelChartConfigSchema.safeParse(config);
+    BuiltInVizConfigSchemas.FunnelChart.safeParse(config);
   if (success) {
     return (
       <Box className={css.chartWrapper}>
@@ -239,9 +235,9 @@ function _renderFunnelChart(
 }
 
 function _renderRadarChart(options: ChartRenderOptions<"radar">): JSX.Element {
-  const { config, schemas, limitedData, onOpenVizSettings } = options;
+  const { config, limitedData, onOpenVizSettings } = options;
   const { success, data: validConfig } =
-    schemas.RadarChartConfigSchema.safeParse(config);
+    BuiltInVizConfigSchemas.RadarChart.safeParse(config);
   if (success) {
     return (
       <Box className={css.chartWrapper}>
@@ -266,9 +262,9 @@ function _renderRadarChart(options: ChartRenderOptions<"radar">): JSX.Element {
 function _renderBubbleChart(
   options: ChartRenderOptions<"bubble">,
 ): JSX.Element {
-  const { config, schemas, limitedData, onOpenVizSettings } = options;
+  const { config, limitedData, onOpenVizSettings } = options;
   const { success, data: validConfig } =
-    schemas.BubbleChartConfigSchema.safeParse(config);
+    BuiltInVizConfigSchemas.BubbleChart.safeParse(config);
   if (success) {
     return (
       <Box className={css.chartWrapper}>
@@ -289,15 +285,14 @@ function _renderBubbleChart(
   );
 }
 
-type RenderChartOptions = Readonly<{
-  uiVizConfig: Exclude<BuiltInUiVizConfig, { vizType: "table" }>;
-  schemas: ReturnType<typeof useVizConfigSchemas>;
-  limitedData: UnknownDataFrame;
-  dateColumns: ReadonlySet<string>;
-  onOpenVizSettings?: () => void;
-}>;
-
-function _renderChart(options: RenderChartOptions): JSX.Element {
+function _renderChart(
+  options: Readonly<{
+    uiVizConfig: Exclude<BuiltInUiVizConfig, { vizType: "table" }>;
+    limitedData: UnknownDataFrame;
+    dateColumns: ReadonlySet<string>;
+    onOpenVizSettings?: () => void;
+  }>,
+): JSX.Element {
   const { uiVizConfig, ...shared } = options;
   return match(uiVizConfig)
     .with({ vizType: "bar" }, (config) => {
@@ -337,7 +332,6 @@ function _renderChart(options: RenderChartOptions): JSX.Element {
  * example a chart built from rows a plugin transform produced.
  */
 export function UiVizConfigRenderer(props: Props): JSX.Element {
-  const schemas = useVizConfigSchemas();
   const limitedData = useVizDataLimit(props.uiVizConfig.vizType, props.data);
   const periodFormatters = useDataGridPeriodFormatters();
   if (props.uiVizConfig.vizType === "table") {
@@ -351,7 +345,6 @@ export function UiVizConfigRenderer(props: Props): JSX.Element {
   }
   return _renderChart({
     uiVizConfig: props.uiVizConfig,
-    schemas,
     limitedData,
     dateColumns: props.dateColumns,
     onOpenVizSettings: props.onOpenVizSettings,

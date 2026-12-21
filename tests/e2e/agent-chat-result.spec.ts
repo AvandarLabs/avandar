@@ -237,7 +237,9 @@ test.describe("agent results in the chat", () => {
     await expect(grid.getByText("Duplicate", { exact: true })).toBeVisible({
       timeout: MEDIUM_WAIT,
     });
-    await expect(canvas.getByText(/xAxisKey|You haven't chosen/)).toHaveCount(0);
+    await expect(canvas.getByText(/xAxisKey|You haven't chosen/)).toHaveCount(
+      0,
+    );
     await page.screenshot({
       path: _buildScreenshotPath("explorer-chat-table-fallback.png"),
     });

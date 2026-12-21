@@ -1,10 +1,8 @@
+import { isPlainObject } from "@avandar/utils";
 import { msg } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Button, Flex, Stack, Text, ThemeIcon, Title } from "@mantine/core";
-import {
-  IconAdjustmentsHorizontal,
-  IconChartBar,
-} from "@tabler/icons-react";
+import { IconAdjustmentsHorizontal, IconChartBar } from "@tabler/icons-react";
 import { match } from "ts-pattern";
 import css from "@/components/VisualizationContainer/UiVizConfigRenderer/IncompleteChartEmptyState/IncompleteChartEmptyState.module.css";
 import type { BuiltInUiVizConfig } from "$/models/vizs/UiVizConfig/UiVizConfig.types";
@@ -27,17 +25,16 @@ type Props = Readonly<{
   onOpenVizSettings?: () => void;
 }>;
 
-function _hasText(value: string | undefined): boolean {
-  return value !== undefined && value.trim().length > 0;
+function _hasText(value: unknown): boolean {
+  return typeof value === "string" && value.trim().length > 0;
 }
 
-function _hasValidKeySeries(
-  series: ReadonlyArray<{ key: string }>,
-): boolean {
+function _hasValidKeySeries(series: unknown): boolean {
   return (
+    Array.isArray(series) &&
     series.length > 0 &&
     series.every((entry) => {
-      return _hasText(entry.key);
+      return isPlainObject(entry) && _hasText(entry.key);
     })
   );
 }
