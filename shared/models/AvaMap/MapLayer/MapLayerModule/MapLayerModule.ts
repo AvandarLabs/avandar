@@ -108,6 +108,22 @@ function _isPointGeoBinding(binding: MapLayerRead["geoBinding"]): boolean {
   );
 }
 
+/** Query column ids required by paint rules regardless of popup trimming. */
+function _getPaintColumnIds(layer: MapLayerRead): QueryColumn.Id[] {
+  const columnIds: QueryColumn.Id[] = [];
+  if (layer.disputedStatusColumn?.type === "queryColumn") {
+    columnIds.push(layer.disputedStatusColumn.column);
+  }
+  if (
+    layer.symbology.type !== "heatmap" &&
+    layer.symbology.color.type !== "single" &&
+    layer.symbology.color.value.type === "queryColumn"
+  ) {
+    columnIds.push(layer.symbology.color.value.column);
+  }
+  return columnIds;
+}
+
 /** Constructors, defaults, and binding helpers for map layers. */
 export const MapLayerModule = {
   /** Fallback symbol color when the author has not picked one. */
@@ -325,27 +341,27 @@ export const MapLayerModule = {
 
   /**
    * Column names a feature must carry: the popup's columns plus any column
-   * paint depends on. The disputed bind is here rather than in the popup so a
-   * dashed casing cannot vanish because the author trimmed the popup.
+   * paint depends on (the disputed-status bind and any classified color
+   * query column), so styling cannot break when the author trims the popup.
    *
-   * @param layer The layer whose popup config, disputed bind, and query
-   * columns are read.
+   * @param layer The layer whose popup config, paint binds, and query columns
+   * are read.
    * @returns `"all"` when the popup shows everything, otherwise the popup's
-   * resolved column names plus the bound disputed-status column when it is a
-   * query column not already among them.
+   * derived column names plus any missing paint-dependent query columns.
    */
   toPropertyColumnNames: (layer: MapLayerRead): string[] | "all" => {
     const popupNames = MapLayerModule.toPopupColumnNames(layer);
-    const reference = layer.disputedStatusColumn;
-    if (popupNames === "all" || reference?.type !== "queryColumn") {
+    if (popupNames === "all") {
       return popupNames;
     }
-    const column = layer.source.queryColumns.find(
-      propEq("id", reference.column),
-    );
-    const name = column ? QueryColumn.getDerivedColumnName(column) : undefined;
-    return name && !popupNames.includes(name)
-      ? [...popupNames, name]
-      : popupNames;
+    const extraNames = _getPaintColumnIds(layer)
+      .map((columnId) => {
+        const column = layer.source.queryColumns.find(propEq("id", columnId));
+        return column ? QueryColumn.getDerivedColumnName(column) : undefined;
+      })
+      .filter(isDefined);
+    return extraNames.reduce<string[]>((acc, name) => {
+      return acc.includes(name) ? acc : [...acc, name];
+    }, popupNames);
   },
 };
