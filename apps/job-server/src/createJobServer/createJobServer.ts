@@ -6,7 +6,13 @@ import {
   validatorCompiler,
 } from "fastify-type-provider-zod";
 import { z } from "zod";
-import type { FastifyInstance, FastifyLoggerOptions } from "fastify";
+import type {
+  FastifyError,
+  FastifyInstance,
+  FastifyLoggerOptions,
+  FastifyReply,
+  FastifyRequest,
+} from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
 
 type SerializedLogError = ReturnType<
@@ -60,6 +66,21 @@ function _getErrorStatusCode(error: unknown): number {
     return error.statusCode;
   }
   return 500;
+}
+
+function _onFrameworkError(
+  error: FastifyError,
+  request: FastifyRequest,
+  reply: FastifyReply,
+): void {
+  const statusCode = _getErrorStatusCode(error);
+  request.log.error(
+    { ...describeErrorForLog(error), statusCode },
+    "Framework request handling failed.",
+  );
+  const errorMessage =
+    statusCode >= 500 ? "Internal server error." : "Bad request.";
+  reply.status(statusCode).send({ error: errorMessage });
 }
 
 function _registerErrorHandlers(app: FastifyInstance): void {
@@ -148,6 +169,7 @@ export function createJobServer(
       isLoggingEnabled: options.isLoggingEnabled,
       logDestination: options.logDestination,
     }),
+    frameworkErrors: _onFrameworkError,
   });
   app.setValidatorCompiler(validatorCompiler);
   app.setSerializerCompiler(serializerCompiler);

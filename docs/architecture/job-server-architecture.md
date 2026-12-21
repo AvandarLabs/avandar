@@ -190,7 +190,8 @@ names and codes. They never carry a `claimId`, payload, address, secret, URL
 path/query string, or raw error message, since messages can repeat stored data.
 Fastify runs with `disableRequestLogging: true`, redacts
 `req.headers.authorization`, installs safe `req`, `res`, and `err` serializers,
-and handles 404 and request errors with fixed messages. Use
+and handles 404, framework-level errors (such as malformed URLs), and request
+errors with fixed messages and safe error fields. Use
 `describeErrorForLog(error)`
 (`apps/job-server/src/logging/describeErrorForLog.ts`) for runtime errors.
 Startup errors use `describeStartupError(error)`

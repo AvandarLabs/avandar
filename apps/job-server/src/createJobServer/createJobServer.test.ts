@@ -260,4 +260,61 @@ describe("createJobServer", () => {
       }),
     );
   });
+
+  it("answers 400 safely and logs only safe fields for malformed URLs", async () => {
+    const logCapture = _createLogCapture();
+    const server = createJobServer({
+      jobServerSecret: SECRET,
+      isLoggingEnabled: true,
+      logDestination: logCapture.destination,
+      onWake: vi.fn(),
+    });
+    servers.push(server);
+
+    const invalidUtf8Path = await server.inject({
+      method: "GET",
+      url: "/%E0%A4%A/SYNTHETIC_BAD_URL_MARKER_11",
+    });
+    const invalidHexPath = await server.inject({
+      method: "POST",
+      url: "/%ZZ/SYNTHETIC_BAD_URL_MARKER_12?addr=SYNTHETIC_BAD_URL_QUERY_13",
+      headers: { authorization: "Bearer SYNTHETIC_BAD_URL_AUTH_14" },
+    });
+
+    expect(invalidUtf8Path.statusCode).toBe(400);
+    expect(invalidUtf8Path.json()).toEqual({ error: "Bad request." });
+    expect(invalidHexPath.statusCode).toBe(400);
+    expect(invalidHexPath.json()).toEqual({ error: "Bad request." });
+
+    const allCapturedText = [
+      ...logCapture.lines,
+      invalidUtf8Path.body,
+      invalidHexPath.body,
+    ].join("\n");
+    const markers = [
+      "SYNTHETIC_BAD_URL_MARKER_11",
+      "SYNTHETIC_BAD_URL_MARKER_12",
+      "SYNTHETIC_BAD_URL_QUERY_13",
+      "SYNTHETIC_BAD_URL_AUTH_14",
+      SECRET,
+    ];
+    markers.forEach((marker) => {
+      expect(allCapturedText).not.toContain(marker);
+    });
+
+    const parsedLogs = logCapture.lines.map((line) => {
+      return JSON.parse(line) as Record<string, unknown>;
+    });
+    const frameworkErrorLogs = parsedLogs.filter((entry) => {
+      return (
+        entry.errorCode === "FST_ERR_BAD_URL" &&
+        entry.statusCode === 400 &&
+        entry.msg === "Framework request handling failed."
+      );
+    });
+    expect(frameworkErrorLogs).toHaveLength(2);
+    expect(parsedLogs).not.toContainEqual(
+      expect.objectContaining({ msg: "incoming request" }),
+    );
+  });
 });
