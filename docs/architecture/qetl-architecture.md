@@ -662,7 +662,8 @@ a CSV File in 16 Ki-character chunks. Limits are 200 MiB for the workbook,
 128 MiB per compressed or inflated XML part, 131,072 characters per stored
 string, 100,000 relationships, sheets, number formats or styles per table,
 128 MiB of estimated shared-string storage, 256 MiB of estimated sparse
-cell storage, 5 million populated cells, 10 million output cells including
+cell storage, 1 MiB of estimated expanded header names including generated
+suffixes and SQL escaping, 5 million populated cells, 10 million output cells including
 gaps, and 128 MiB of encoded CSV.
 These limits reject oversized inputs with an error before materializing
 unbounded output.
@@ -672,9 +673,13 @@ under the dataset lease with explicit types, then writes ZSTD Parquet. Save
 uses the same ordered schema regardless of COPY completion order. Original
 bytes and resolved parse settings allow the callable `resumeImport` mutation
 to restart supported interrupted imports under the existing cache limits.
-A durable source owner identifies each import attempt across tabs. Source
-reservation, load, publication and drop share the dataset lease, with
-transactional ownership checks on stored row mutations.
+A durable source owner identifies each import attempt across tabs. Preview
+validation, source installation, load, publication and drop share the dataset
+lease. Validated source bytes and cache evictions commit in one transaction,
+excluding replaced bytes from the budget. Explicit drops cancel pending
+workbook attempts and discard the current derived data under the lease.
+Failed registrations are discarded under that lease even if the durable
+owner can no longer be read. Stored row mutations check durable ownership.
 Automatic startup resume is tracked separately. Worker and staging handles
 are released on completion and failure. Resync verifies the expected saved
 column identities, reconstructs legacy header names when they match

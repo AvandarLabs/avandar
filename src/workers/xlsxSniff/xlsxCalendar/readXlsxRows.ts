@@ -2,6 +2,12 @@ import * as XLSX from "xlsx";
 import { parseXlsxXml, xlsxAttribute, decodeExcelText } from "./xlsxXml";
 import type { SaxesTagNS } from "saxes";
 
+/** Inference and original display format for worksheet cells. */
+export type XlsxCellStyle = { format: string; legacyFormat: string | number };
+
+/** Cell evidence including the original workbook number format. */
+export type XlsxCell = XLSX.CellObject & { legacyFormat?: string | number };
+
 type RawCell = {
   type: string;
   style: number;
@@ -14,16 +20,18 @@ type RawCell = {
 function _numericCell({
   value,
   z,
+  legacyFormat,
 }: {
   value: string;
   z: string;
-}): XLSX.CellObject | undefined {
+  legacyFormat: string | number;
+}): XlsxCell | undefined {
   if (value.trim() === "") {
     return undefined;
   }
   const number = Number(value);
   return Number.isFinite(number)
-    ? { t: "n", v: number, z }
+    ? { t: "n", v: number, z, legacyFormat }
     : { t: "s", v: value, z };
 }
 
@@ -34,9 +42,11 @@ function _cellValue({
 }: {
   cell: RawCell;
   strings: string[];
-  styles: string[];
-}): XLSX.CellObject | undefined {
-  const z = styles[cell.style] ?? "General";
+  styles: XlsxCellStyle[];
+}): XlsxCell | undefined {
+  const style = styles[cell.style];
+  const z = style?.format ?? "General";
+  const legacyFormat = style?.legacyFormat ?? 0;
   if (cell.type === "inlineStr") {
     return cell.hasInline ? { t: "s", v: cell.inline, z } : undefined;
   }
@@ -46,7 +56,7 @@ function _cellValue({
   const value = cell.value;
   switch (cell.type) {
     case "d":
-      return { t: "d", v: value, z };
+      return { t: "d", v: value, z, legacyFormat };
     case "str":
       return { t: "s", v: decodeExcelText(value), z };
     case "e":
@@ -63,9 +73,8 @@ function _cellValue({
         throw new Error("Invalid worksheet boolean");
       }
       return { t: "b", v: value === "1" || value === "true", z };
-    case "n": {
-      return _numericCell({ value, z });
-    }
+    case "n":
+      return _numericCell({ value, z, legacyFormat });
     default:
       throw new Error("Unsupported worksheet cell type");
   }
@@ -270,7 +279,7 @@ export function readXlsxRows({
 }: {
   bytes: Uint8Array;
   strings: string[];
-  styles: string[];
+  styles: XlsxCellStyle[];
 }): {
   rows: XlsxSparseRows;
   firstRow: number;

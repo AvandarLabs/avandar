@@ -1,16 +1,48 @@
 type FormatKind = "general" | "calendar" | "datetime" | "clock" | "measure";
 
 function _splitFormat(format: string): string[] {
-  return (
-    format
-      .match(/(?:[^;"\\]|"[^"]*"|\\.)*(?:;|$)/g)
-      ?.filter((section, index, items) => {
-        return index < items.length - 1 || section !== "";
-      })
-      .map((section) => {
-        return section.endsWith(";") ? section.slice(0, -1) : section;
-      }) ?? [format]
+  const matches = Array.from(
+    format.matchAll(/((?:[^;"\\_*]|"[^"]*"|[\\_*].)*)(;|$)/g),
   );
+  const sections = matches.filter((match, index) => {
+    return index === 0 || match[0] !== "" || matches[index - 1]?.[2] === ";";
+  });
+  const consumed = sections.reduce((length, match) => {
+    return length + match[0].length;
+  }, 0);
+  return consumed === format.length
+    ? sections.map((match) => {
+        return match[1]!;
+      })
+    : [format];
+}
+
+function _matchesCondition({
+  section,
+  value,
+}: {
+  section: string;
+  value: number;
+}): boolean {
+  const condition = /\[(<=|>=|<>|<|>|=)(-?\d+(?:\.\d+)?)\]/.exec(section);
+  if (!condition) {
+    return true;
+  }
+  const threshold = Number(condition[2]);
+  switch (condition[1]) {
+    case "<":
+      return value < threshold;
+    case ">":
+      return value > threshold;
+    case "<=":
+      return value <= threshold;
+    case ">=":
+      return value >= threshold;
+    case "<>":
+      return value !== threshold;
+    default:
+      return value === threshold;
+  }
 }
 
 function _activeFormat({
@@ -21,34 +53,19 @@ function _activeFormat({
   value: number;
 }): string | undefined {
   const sections = _splitFormat(format);
-  const numeric = sections.slice(0, 3).map((section) => {
+  const numeric = sections.slice(0, 3);
+  const masked = numeric.map((section) => {
     return section.replace(/"[^"]*"|\\.|_.|\*./g, "");
   });
-  const conditional = numeric.some((section) => {
+  const conditional = masked.some((section) => {
     return /\[(?:[<>]=?|=)/.test(section);
   });
   return conditional
-    ? numeric.find((section) => {
-        const condition = /\[(<=|>=|<>|<|>|=)(-?\d+(?:\.\d+)?)\]/.exec(section);
-        if (!condition) {
-          return true;
-        }
-        const threshold = Number(condition[2]);
-        switch (condition[1]) {
-          case "<":
-            return value < threshold;
-          case ">":
-            return value > threshold;
-          case "<=":
-            return value <= threshold;
-          case ">=":
-            return value >= threshold;
-          case "<>":
-            return value !== threshold;
-          default:
-            return value === threshold;
-        }
-      })
+    ? numeric[
+        masked.findIndex((section) => {
+          return _matchesCondition({ section, value });
+        })
+      ]
     : numeric[
         value < 0 && numeric.length > 1
           ? 1
@@ -63,12 +80,15 @@ export function classifyXlsxFormat(
   format: string | undefined,
   value = 0,
 ): FormatKind {
-  if (!format || /^general$/i.test(format)) {
+  if (format === undefined || /^general$/i.test(format)) {
     return "general";
   }
   const active = _activeFormat({ format, value });
-  if (active === undefined || /^general$/i.test(active)) {
+  if (active !== undefined && /^general$/i.test(active)) {
     return "general";
+  }
+  if (active === undefined) {
+    return "measure";
   }
   const tokens = active
     .toLowerCase()

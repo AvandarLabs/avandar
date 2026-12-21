@@ -291,6 +291,10 @@ export const DatasetDuckDbCoordinator = {
   hasPublicSnapshotDatasetOwner: _hasPublicSnapshotDatasetOwner,
   /** Returns whether a dataset table belongs to the given snapshot. */
   isPublicSnapshotDatasetOwner: _isPublicSnapshotDatasetOwner,
+  /** Whether a failed or incomplete registration is unsafe to query. */
+  isDatasetDuckDbTableInvalid: (datasetId: Dataset.Id): boolean => {
+    return invalidDatasetTableIds.has(datasetId);
+  },
   /** Marks a possibly mutated table as unsafe for every data source. */
   markDatasetDuckDbTableInvalid: _markDatasetDuckDbTableInvalid,
   /** Marks a completely reloaded table as safe workspace data. */

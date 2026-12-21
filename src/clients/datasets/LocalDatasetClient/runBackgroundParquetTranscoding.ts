@@ -108,6 +108,7 @@ type RunBackgroundParquetTranscodingParams = {
   displayName?: string;
   source: BackgroundTranscodeSource;
   lease?: DatasetDuckDbLease;
+  signal?: AbortSignal;
 };
 
 type CompleteTranscodeOptions = {
@@ -187,15 +188,19 @@ async function _completeTranscode({
   const currentRow = owner
     ? await readOwnedWorkbook({ datasetId, owner })
     : await AvaDexie.DB.LocalDataset.get(datasetId);
+  params.signal?.throwIfAborted();
   _assertCurrentXlsxJob({ isXlsx, datasetId, generation });
   await _publishIfResync({ params, result, lease });
   if (owner) {
     await readOwnedWorkbook({ datasetId, owner });
   }
+  params.signal?.throwIfAborted();
+  _assertCurrentXlsxJob({ isXlsx, datasetId, generation });
   const { changedCount } = await reconcileImportedColumns({
     datasetId,
     transcodeColumns: result.columns,
   });
+  params.signal?.throwIfAborted();
   _assertCurrentXlsxJob({ isXlsx, datasetId, generation });
   const updated = await _writeCompletedRow({
     datasetId,
@@ -211,6 +216,7 @@ async function _completeTranscode({
     }
     return;
   }
+  params.signal?.throwIfAborted();
   _assertCurrentXlsxJob({ isXlsx, datasetId, generation });
   finishSuccessfulJob({ datasetId, generation, displayName, changedCount });
 }
@@ -239,6 +245,7 @@ async function _discardXlsxView({
   datasetId: DatasetId;
   lease?: DatasetDuckDbLease;
 }): Promise<void> {
+  DatasetDuckDbCoordinator.markDatasetDuckDbTableInvalid(datasetId);
   try {
     await DuckDbClient.dropTableViewAndFile({
       tableOrViewName: datasetId,
@@ -263,6 +270,7 @@ async function _resolveSource({
     parseStartedAt: Date.now(),
     parseFailedReason: undefined,
   };
+  params.signal?.throwIfAborted();
   _assertCurrentXlsxJob({ isXlsx: !!owner, datasetId, generation });
   if (owner) {
     await updateOwnedWorkbook({ datasetId, owner, update });
@@ -276,6 +284,7 @@ async function _resolveSource({
   if (owner) {
     await readOwnedWorkbook({ datasetId, owner });
   }
+  params.signal?.throwIfAborted();
   _assertCurrentXlsxJob({ isXlsx: !!owner, datasetId, generation });
   return resolved;
 }
@@ -311,14 +320,9 @@ async function _performTranscode({
     return result;
   } catch (err) {
     if (owner && touchedView) {
-      // A stale attempt must not drop a replacement's view. The lease covers
-      // this check through cleanup, including failures during publication.
-      const row = await AvaDexie.DB.LocalDataset.get(datasetId).catch(() => {
-        return undefined;
-      });
-      if (row?.importOwner === owner) {
-        await _discardXlsxView({ datasetId, lease });
-      }
+      // This tab's lease spans the registration and its disposal. A remote
+      // owner change cannot replace the DuckDB view in this tab.
+      await _discardXlsxView({ datasetId, lease });
     }
     throw err;
   }

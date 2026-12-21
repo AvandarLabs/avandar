@@ -19,6 +19,7 @@ const mocks = vi.hoisted(() => {
     loadPrepared: vi.fn(),
     loadXlsx: vi.fn(),
     drop: vi.fn().mockResolvedValue(undefined),
+    getNames: vi.fn().mockResolvedValue([]),
     markSucceeded: vi.fn(),
     markFailed: vi.fn(),
     notifySuccess: vi.fn(),
@@ -33,6 +34,7 @@ vi.mock("@/clients/DuckDbClient/DuckDbClient", () => {
       loadPreparedXlsx: mocks.loadPrepared,
       loadXlsx: mocks.loadXlsx,
       dropTableViewAndFile: mocks.drop,
+      getTableOrViewNames: mocks.getNames,
     },
   };
 });

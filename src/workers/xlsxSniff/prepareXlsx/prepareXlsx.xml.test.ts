@@ -211,3 +211,50 @@ it("classifies builtin date formats without custom format metadata", () => {
   });
   expect(result.previewRows).toEqual([{ date: "2026-01-05" }]);
 });
+
+it("rejects repeated shared strings above the expanded header budget", () => {
+  const book = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(book, XLSX.utils.aoa_to_sheet([["x"]]), "North");
+  const parts = unzipSync(
+    new Uint8Array(XLSX.write(book, { type: "array", bookSST: true })),
+  );
+  parts["xl/sharedStrings.xml"] = strToU8(
+    strFromU8(parts["xl/sharedStrings.xml"]!).replace(
+      ">x<",
+      `>${'"'.repeat(16384)}<`,
+    ),
+  );
+  const row = Array.from({ length: 100 }, (_, i) => {
+    return `<c r="${XLSX.utils.encode_col(i)}1" t="s"><v>0</v></c>`;
+  }).join("");
+  const path = "xl/worksheets/sheet1.xml";
+  parts[path] = strToU8(
+    strFromU8(parts[path]!).replace(
+      /<sheetData>.*?<\/sheetData>/s,
+      `<sheetData><row r="1">${row}</row><row r="2"><c r="A2"><v>42</v></c></row></sheetData>`,
+    ),
+  );
+  expect(() => {
+    return prepareXlsx({
+      bytes: Uint8Array.from(zipSync(parts)).buffer,
+      maxPreviewRows: 1,
+    });
+  }).toThrow(/schema|header/i);
+});
+
+it("bounds expansion of legacy formatted header identities", () => {
+  const headers = Array.from({ length: 1200 }, () => {
+    return 4;
+  });
+  const sheet = XLSX.utils.aoa_to_sheet([headers, [42]]);
+  headers.forEach((_, index) => {
+    sheet[`${XLSX.utils.encode_col(index)}1`]!.z = `0"${"x".repeat(300)}"`;
+  });
+  expect(() => {
+    return prepareXlsx({
+      bytes: _bytes(sheet),
+      maxPreviewRows: 0,
+      expectedOriginalNames: ["4"],
+    });
+  }).toThrow(/schema|header/i);
+});

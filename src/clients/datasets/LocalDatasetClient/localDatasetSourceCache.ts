@@ -34,6 +34,7 @@ export type PutParsingDatasetOptions = {
     | LocalDatasetPdfParseOptions;
   displayName?: string;
   lease?: DatasetDuckDbLease;
+  signal?: AbortSignal;
 };
 
 /**
@@ -44,13 +45,19 @@ export type PutParsingDatasetOptions = {
  */
 export async function evictSourceCache(reservedBytes: number): Promise<void> {
   return AvaDexie.DB.transaction("rw", AvaDexie.DB.LocalDataset, () => {
-    return _evictSourceCache(reservedBytes);
+    return _evictSourceCache({ reservedBytes });
   });
 }
 
-async function _evictSourceCache(reservedBytes: number): Promise<void> {
+async function _evictSourceCache({
+  reservedBytes,
+  replacedId,
+}: {
+  reservedBytes: number;
+  replacedId?: Dataset.Id;
+}): Promise<void> {
   const rows = (await AvaDexie.DB.LocalDataset.toArray()).filter((row) => {
-    return row.sourceBytes !== undefined;
+    return row.sourceBytes !== undefined && row.datasetId !== replacedId;
   });
   let total = rows.reduce((sum, row) => {
     return sum + (row.sourceBytes?.size ?? 0);
@@ -83,17 +90,6 @@ async function _evictSourceCache(reservedBytes: number): Promise<void> {
   }
 }
 
-async function _maybeCacheSourceBytes(
-  options: Readonly<{ file: File; mustRetain: boolean }>,
-): Promise<Blob | undefined> {
-  const { file } = options;
-  if (!options.mustRetain && file.size > SOURCE_CACHE_PER_FILE_MAX_BYTES) {
-    return undefined;
-  }
-  await evictSourceCache(file.size);
-  return file;
-}
-
 async function _putParsingDataset(
   options: Readonly<PutParsingDatasetOptions>,
 ): Promise<string> {
@@ -102,27 +98,38 @@ async function _putParsingDataset(
   const isSourcePinned = requiresOriginalFileRetention(
     getDatasetSourceTypeFromSourceFileType(options.sourceFileType),
   );
-  const cachedBytes = await _maybeCacheSourceBytes({
-    file: options.file,
-    mustRetain: isSourcePinned,
-  });
+  const cachedBytes =
+    isSourcePinned || options.file.size <= SOURCE_CACHE_PER_FILE_MAX_BYTES
+      ? options.file
+      : undefined;
   const importOwner = uuid();
-  await AvaDexie.DB.LocalDataset.put({
-    importOwner,
-    datasetId: options.datasetId,
-    workspaceId: options.workspaceId,
-    userId: options.userId,
-    parquetData: undefined,
-    parseStatus: "parsing",
-    parseStartedAt: Date.now(),
-    parseFailedReason: undefined,
-    sourceBytes: cachedBytes,
-    sourceFileName: options.file.name,
-    sourceFileType: options.sourceFileType,
-    sourceFileSize: options.file.size,
-    lastSourceAccessedAt: cachedBytes ? Date.now() : undefined,
-    isSourcePinned,
-    parseOptions: options.parseOptions,
+  await AvaDexie.DB.transaction("rw", AvaDexie.DB.LocalDataset, async () => {
+    options.signal?.throwIfAborted();
+    if (cachedBytes) {
+      await _evictSourceCache({
+        reservedBytes: cachedBytes.size,
+        replacedId: options.datasetId,
+      });
+    }
+    options.signal?.throwIfAborted();
+    await AvaDexie.DB.LocalDataset.put({
+      importOwner,
+      datasetId: options.datasetId,
+      workspaceId: options.workspaceId,
+      userId: options.userId,
+      parquetData: undefined,
+      parseStatus: "parsing",
+      parseStartedAt: Date.now(),
+      parseFailedReason: undefined,
+      sourceBytes: cachedBytes,
+      sourceFileName: options.file.name,
+      sourceFileType: options.sourceFileType,
+      sourceFileSize: options.file.size,
+      lastSourceAccessedAt: cachedBytes ? Date.now() : undefined,
+      isSourcePinned,
+      parseOptions: options.parseOptions,
+    });
+    options.signal?.throwIfAborted();
   });
   return importOwner;
 }
@@ -161,29 +168,6 @@ export async function updateOwnedWorkbook(options: {
   return AvaDexie.DB.transaction("rw", AvaDexie.DB.LocalDataset, async () => {
     await readOwnedWorkbook(options);
     return AvaDexie.DB.LocalDataset.update(options.datasetId, options.update);
-  });
-}
-
-/** Rolls back an incomplete preview only while it still owns the source. */
-export async function discardOwnedWorkbook(options: {
-  datasetId: Dataset.Id;
-  owner: string;
-  previous?: LocalDataset;
-}): Promise<void> {
-  await AvaDexie.DB.transaction("rw", AvaDexie.DB.LocalDataset, async () => {
-    const row = await AvaDexie.DB.LocalDataset.get(options.datasetId);
-    if (row?.importOwner !== options.owner) {
-      return;
-    }
-    if (options.previous) {
-      await AvaDexie.DB.LocalDataset.put({
-        ...options.previous,
-        // The previous job must never regain authority over the restored row.
-        importOwner: uuid(),
-      });
-    } else {
-      await AvaDexie.DB.LocalDataset.delete(options.datasetId);
-    }
   });
 }
 

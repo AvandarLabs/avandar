@@ -1,5 +1,6 @@
-import { unzipSync } from "fflate";
+import { Inflate, unzipSync } from "fflate";
 import { SaxesParser } from "saxes";
+import type { UnzipFileInfo } from "fflate";
 import type { SaxesTagNS } from "saxes";
 
 const MAIN = [
@@ -93,38 +94,165 @@ function _normalizePartName(name: string): string {
     });
 }
 
-/** Inflates only the named package part. */
-export function readXlsxPart(bytes: Uint8Array, path: string): Uint8Array {
+function _centralDirectoryOffset(view: DataView): number {
+  // The end record can carry a ZIP comment of up to 65,535 bytes.
+  const min = Math.max(0, view.byteLength - 65557);
+  for (let end = view.byteLength - 22; end >= min; end--) {
+    if (view.getUint32(end, true) !== 0x06054b50) {
+      continue;
+    }
+    if (end >= 20 && view.getUint32(end - 20, true) === 0x07064b50) {
+      const zip64 = Number(view.getBigUint64(end - 12, true));
+      if (view.getUint32(zip64, true) === 0x06064b50) {
+        return Number(view.getBigUint64(zip64 + 48, true));
+      }
+    }
+    return view.getUint32(end + 16, true);
+  }
+  throw new Error("Invalid workbook archive directory");
+}
+
+function _localHeaderOffset({
+  view,
+  entry,
+}: {
+  view: DataView;
+  entry: number;
+}): number {
+  const offset = view.getUint32(entry + 42, true);
+  if (offset !== 0xffffffff) {
+    return offset;
+  }
+  const extra = entry + 46 + view.getUint16(entry + 28, true);
+  const end = extra + view.getUint16(entry + 30, true);
+  // ZIP64 stores only the values whose 32-bit fields contain the sentinel.
+  const sizeFields =
+    Number(view.getUint32(entry + 20, true) === 0xffffffff) +
+    Number(view.getUint32(entry + 24, true) === 0xffffffff);
+  for (let field = extra; field + 4 <= end;) {
+    const length = view.getUint16(field + 2, true);
+    if (view.getUint16(field, true) === 1 && length >= 8 * (sizeFields + 1)) {
+      return Number(view.getBigUint64(field + 4 + 8 * sizeFields, true));
+    }
+    field += 4 + length;
+  }
+  throw new Error("Invalid workbook ZIP64 part offset");
+}
+
+type XlsxZipPart = {
+  compressed: Uint8Array;
+  originalSize: number;
+  compression: number;
+};
+
+type CheckedPartOptions = {
+  bytes: Uint8Array;
+  view: DataView;
+  current: number;
+  directory: number;
+  file: UnzipFileInfo;
+};
+function _checkedPart({
+  bytes,
+  view,
+  current,
+  directory,
+  file,
+}: CheckedPartOptions): XlsxZipPart {
+  if (
+    file.originalSize > MAX_PART_BYTES ||
+    file.size > MAX_PART_BYTES ||
+    (file.compression === 0 && file.size !== file.originalSize)
+  ) {
+    throw new Error("Invalid workbook XML part size");
+  }
+  const local = _localHeaderOffset({ view, entry: current });
+  const start =
+    local +
+    30 +
+    view.getUint16(local + 26, true) +
+    view.getUint16(local + 28, true);
+  if (
+    view.getUint32(local, true) !== 0x04034b50 ||
+    view.getUint16(local + 8, true) !== file.compression ||
+    start + file.size > directory
+  ) {
+    throw new Error("Invalid workbook XML part location");
+  }
+  return {
+    compressed: bytes.subarray(start, start + file.size),
+    originalSize: file.originalSize,
+    compression: file.compression,
+  };
+}
+
+function _findPart({
+  bytes,
+  path,
+}: {
+  bytes: Uint8Array;
+  path: string;
+}): XlsxZipPart {
   const normalized = _normalizePartName(path);
-  let matched: { name: string; size: number } | undefined;
-  const files = unzipSync(bytes, {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const directory = _centralDirectoryOffset(view);
+  let entry = directory;
+  let matched: XlsxZipPart | undefined;
+  // Use fflate's central directory metadata, but never inflate into its
+  // declaration-sized output buffer. The directory identifies the exact
+  // compressed range even for parts that use a trailing data descriptor.
+  unzipSync(bytes, {
     filter: (file) => {
+      const current = entry;
+      entry +=
+        46 +
+        view.getUint16(entry + 28, true) +
+        view.getUint16(entry + 30, true) +
+        view.getUint16(entry + 32, true);
       if (_normalizePartName(file.name) !== normalized) {
         return false;
       }
       if (matched) {
         throw new Error("Duplicate workbook part");
       }
-      if (
-        file.originalSize > MAX_PART_BYTES ||
-        file.size > MAX_PART_BYTES ||
-        (file.compression === 0 && file.size !== file.originalSize)
-      ) {
-        throw new Error("Invalid workbook XML part size");
-      }
-      matched = { name: file.name, size: file.originalSize };
-      return true;
+      matched = _checkedPart({ bytes, view, current, directory, file });
+      return false;
     },
   });
   if (!matched) {
     throw new Error(`Missing workbook part: ${path}`);
   }
-  const result = files[matched.name];
-  if (
-    !result ||
-    result.length !== matched.size ||
-    result.length > MAX_PART_BYTES
-  ) {
+  return matched;
+}
+
+/** Inflates only the named package part within its verified size limit. */
+export function readXlsxPart(bytes: Uint8Array, path: string): Uint8Array {
+  const { compressed, originalSize, compression } = _findPart({ bytes, path });
+  if (compression === 0) {
+    return compressed;
+  }
+  if (compression !== 8) {
+    throw new Error("Unsupported workbook part compression");
+  }
+  const result = new Uint8Array(originalSize);
+  let length = 0;
+  const inflate = new Inflate((chunk) => {
+    if (length + chunk.length > result.length) {
+      throw new Error("Invalid inflated workbook XML size");
+    }
+    result.set(chunk, length);
+    length += chunk.length;
+  });
+  // A bounded compressed chunk limits the decoder's allocation independently
+  // of the archive's declared uncompressed length.
+  // oxlint-disable-next-line avandar/require-imperative-reason -- byte stride
+  for (let offset = 0; offset < compressed.length; offset += 4096) {
+    inflate.push(
+      compressed.subarray(offset, offset + 4096),
+      offset + 4096 >= compressed.length,
+    );
+  }
+  if (length !== originalSize) {
     throw new Error("Invalid inflated workbook XML size");
   }
   return result;

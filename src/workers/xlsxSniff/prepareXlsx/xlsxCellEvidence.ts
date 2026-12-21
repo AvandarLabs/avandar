@@ -3,6 +3,7 @@ import {
   classifyXlsxFormat,
   decodeXlsxSerial,
 } from "../xlsxCalendar/xlsxCalendar";
+import type { XlsxCell } from "../xlsxCalendar/readXlsxRows";
 import type { DuckDbColumnSchema } from "@/clients/DuckDbClient/DuckDbClient.types";
 
 type CellType = "VARCHAR" | "BIGINT" | "DOUBLE" | "BOOLEAN";
@@ -213,19 +214,86 @@ export function getNormalizedXlsxCellValue({
   return type === "VARCHAR" ? String(value) : value;
 }
 
+// SheetJS resolves missing built-in formats differently from type inference.
+// Keep this table independent of the mutable SSF table used to read workbooks.
+const LEGACY_BUILTIN_FORMATS: Record<number, string> = {
+  5: '"$"#,##0_);\\("$"#,##0\\)',
+  6: '"$"#,##0_);[Red]\\("$"#,##0\\)',
+  7: '"$"#,##0.00_);\\("$"#,##0.00\\)',
+  8: '"$"#,##0.00_);[Red]\\("$"#,##0.00\\)',
+  27: "m/d/yy",
+  28: "m/d/yy",
+  29: "m/d/yy",
+  30: "m/d/yy",
+  31: "m/d/yy",
+  32: "h:mm:ss",
+  33: "h:mm:ss",
+  34: "h:mm:ss",
+  35: "h:mm:ss",
+  36: "m/d/yy",
+  41: '_(* #,##0_);_(* (#,##0);_(* "-"_);_(@_)',
+  42: '_("$"* #,##0_);_("$"* (#,##0);_("$"* "-"_);_(@_)',
+  43: '_(* #,##0.00_);_(* (#,##0.00);_(* "-"??_);_(@_)',
+  44: '_("$"* #,##0.00_);_("$"* (#,##0.00);_("$"* "-"??_);_(@_)',
+  50: "m/d/yy",
+  51: "m/d/yy",
+  52: "m/d/yy",
+  53: "m/d/yy",
+  54: "m/d/yy",
+  55: "m/d/yy",
+  56: "m/d/yy",
+  57: "m/d/yy",
+  58: "m/d/yy",
+  59: "0",
+  60: "0.00",
+  61: "#,##0",
+  62: "#,##0.00",
+  63: '"$"#,##0_);\\("$"#,##0\\)',
+  64: '"$"#,##0_);[Red]\\("$"#,##0\\)',
+  65: '"$"#,##0.00_);\\("$"#,##0.00\\)',
+  66: '"$"#,##0.00_);[Red]\\("$"#,##0.00\\)',
+  67: "0%",
+  68: "0.00%",
+  69: "# ?/?",
+  70: "# ??/??",
+  71: "m/d/yy",
+  72: "m/d/yy",
+  73: "d-mmm-yy",
+  74: "d-mmm",
+  75: "mmm-yy",
+  76: "h:mm",
+  77: "h:mm:ss",
+  78: "m/d/yy h:mm",
+  79: "mm:ss",
+  80: "[h]:mm:ss",
+  81: "mmss.0",
+  ...XLSX.SSF.get_table(),
+};
+
+function _legacyNativeSerial(value: string): number {
+  const date = new Date(value);
+  date.setTime(date.getTime() + date.getTimezoneOffset() * 60000);
+  const epoch = new Date(1899, 11, 30);
+  return (
+    (date.getTime() -
+      epoch.getTime() -
+      (date.getTimezoneOffset() - epoch.getTimezoneOffset()) * 60000) /
+    86400000
+  );
+}
+
 /** Reconstructs the formatted header identity of an earlier SheetJS import. */
 export function formatLegacyXlsxHeader({
   cell,
   date1904,
 }: {
-  cell: XLSX.CellObject;
+  cell: XlsxCell;
   date1904: boolean;
 }): string {
-  // SheetJS previously converted native dates using its 1899-12-30 epoch
-  // and parsed offsets before applying the workbook's format and epoch.
+  // Legacy SheetJS applies the local offset before converting to its serial.
   const value =
     cell.t === "d" && typeof cell.v === "string"
-      ? (Date.parse(cell.v) - Date.UTC(1899, 11, 30)) / 86400000
+      ? _legacyNativeSerial(cell.v)
       : cell.v;
   if (
     typeof value === "number" &&
@@ -233,8 +301,16 @@ export function formatLegacyXlsxHeader({
     cell.t !== "e" &&
     typeof cell.z === "string"
   ) {
+    const format = cell.legacyFormat ?? cell.z;
+    if (typeof format === "string" && format.length > 131072) {
+      throw new Error("Workbook expanded schema budget exceeded");
+    }
     try {
-      return String(XLSX.SSF.format(cell.z, value, { date1904 }));
+      const displayFormat =
+        typeof format === "number"
+          ? (LEGACY_BUILTIN_FORMATS[format] ?? "General")
+          : format;
+      return String(XLSX.SSF.format(displayFormat, value, { date1904 }));
     } catch {
       // Use the workbook cell's fallback display.
     }

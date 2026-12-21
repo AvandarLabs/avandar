@@ -22,6 +22,7 @@ async function _claimCachedWorkbook(row: LocalDataset) {
       const cached = await AvaDexie.DB.LocalDataset.get(row.datasetId);
       if (
         !cached?.sourceBytes ||
+        cached.parseStatus === "ready" ||
         cached.importOwner !== row.importOwner ||
         cached.parseStartedAt !== row.parseStartedAt ||
         cached.sourceFileType !== "xlsx" ||
@@ -42,7 +43,9 @@ async function _claimCachedWorkbook(row: LocalDataset) {
 async function _prepareSavedResumeSource({
   source,
   datasetId,
+  signal,
 }: {
+  signal?: AbortSignal;
   source: { file: File; options: LocalDatasetXlsxParseOptions };
   datasetId: Dataset.Id;
 }): Promise<{
@@ -68,6 +71,7 @@ async function _prepareSavedResumeSource({
     hasHeader: source.options.hasHeader,
     rowsToSkip: source.options.rowsToSkip,
     maxPreviewRows: 0,
+    signal,
     expectedOriginalNames: getSavedXlsxOriginalNames(savedColumns),
   });
   if (!prepared.rowCount) {
@@ -79,11 +83,14 @@ async function _prepareSavedResumeSource({
 /** Resumes only the source captured before waiting for its dataset lease. */
 export async function resumeXlsxImport(
   row: LocalDataset,
+  signal?: AbortSignal,
 ): Promise<DuckDbLoadXlsxResult | DuckDbLoadCsvResult | undefined> {
   return DatasetDuckDbCoordinator.runCoordinatedDatasetDuckDbOperation({
     datasetIds: [row.datasetId],
     operation: async (lease) => {
+      signal?.throwIfAborted();
       const { owner, current } = await _claimCachedWorkbook(row);
+      signal?.throwIfAborted();
       if (!current?.sourceBytes || current.parseOptions?.type !== "xlsx") {
         return undefined;
       }
@@ -102,6 +109,7 @@ export async function resumeXlsxImport(
         workspaceId: current.workspaceId,
         userId: current.userId,
         lease,
+        signal,
         source: {
           ...source,
           owner,
@@ -109,6 +117,7 @@ export async function resumeXlsxImport(
             return _prepareSavedResumeSource({
               source,
               datasetId: current.datasetId,
+              signal,
             });
           },
         },

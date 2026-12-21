@@ -1,12 +1,7 @@
 import { sniffXlsxFile } from "@/clients/datasets/xlsxSniff";
 import { DatasetDuckDbCoordinator } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
-import { AvaDexie } from "@/db/dexie/AvaDexie";
 import { normalizeXlsxRowsToSkip } from "@/utils/xlsx/xlsxRowsToSkip";
-import {
-  putParsingDataset,
-  discardOwnedWorkbook,
-  updateOwnedWorkbook,
-} from "./localDatasetSourceCache";
+import { putParsingDataset } from "./localDatasetSourceCache";
 import { runBackgroundParquetTranscoding } from "./runBackgroundParquetTranscoding";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
@@ -14,6 +9,7 @@ import type {
   LocalDatasetMutationContext,
   LocalDatasetMutationRecord,
 } from "./localDatasetMutations.types";
+import type { beginWorkbookImport } from "./workbookImportCancellation";
 import type { DatasetDuckDbLease } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
 
 const PREVIEW_ROW_COUNT = 200;
@@ -76,7 +72,6 @@ async function _prepareOwnedWorkbook({
   params: StartParams;
   lease: DatasetDuckDbLease;
 }) {
-  const { datasetId } = params;
   params.signal?.throwIfAborted();
   const parseOptions = {
     ...params.parseOptions,
@@ -84,30 +79,23 @@ async function _prepareOwnedWorkbook({
     hasHeader: params.parseOptions.hasHeader ?? true,
     rowsToSkip: normalizeXlsxRowsToSkip(params.parseOptions.rowsToSkip),
   };
-  const previous = await AvaDexie.DB.LocalDataset.get(datasetId);
+  const { sniff, savedColumns } = await _prepareWorkbook(params);
+  params.signal?.throwIfAborted();
+  if (!sniff.rowCount) {
+    if (params.requireReady) {
+      throw new Error("Workbook contains no data rows");
+    }
+    return { owner: undefined, parseOptions, sniff, savedColumns };
+  }
+  parseOptions.sheet = sniff.defaultSheet;
   const owner = await putParsingDataset({
     ...params,
     sourceFileType: "xlsx",
     parseOptions,
     lease,
   });
-  try {
-    const { sniff, savedColumns } = await _prepareWorkbook(params);
-    params.signal?.throwIfAborted();
-    if (!sniff.rowCount) {
-      if (params.requireReady) {
-        throw new Error("Workbook contains no data rows");
-      }
-      await discardOwnedWorkbook({ datasetId, owner, previous });
-    } else {
-      parseOptions.sheet = sniff.defaultSheet;
-      await updateOwnedWorkbook({ datasetId, owner, update: { parseOptions } });
-    }
-    return { owner, parseOptions, sniff, savedColumns };
-  } catch (error) {
-    await discardOwnedWorkbook({ datasetId, owner, previous }).catch(() => {});
-    throw error;
-  }
+  params.signal?.throwIfAborted();
+  return { owner, parseOptions, sniff, savedColumns };
 }
 
 async function _prepareAndLoad(options: {
@@ -124,7 +112,7 @@ async function _prepareAndLoad(options: {
     columns: sniff.columns,
     previewRows: sniff.previewRows,
   };
-  if (!sniff.rowCount) {
+  if (!owner) {
     preview.resolve(result);
     return;
   }
@@ -148,20 +136,33 @@ async function _prepareAndLoad(options: {
 }
 
 /** Builds the preview and awaited resync workbook import mutation. */
-export function makeStartXlsxImport(
-  context: Readonly<LocalDatasetMutationContext>,
-): LocalDatasetMutationRecord["startXlsxImport"] {
+export function makeStartXlsxImport({
+  context,
+  tracked,
+}: {
+  context: Readonly<LocalDatasetMutationContext>;
+  tracked: ReturnType<typeof beginWorkbookImport>;
+}): LocalDatasetMutationRecord["startXlsxImport"] {
   return async (params) => {
     context.logger.log("Preparing XLSX workbook", {
       datasetId: params.datasetId,
     });
     const preview = Promise.withResolvers<SniffResult>();
+    const signal = params.signal
+      ? AbortSignal.any([params.signal, tracked.signal])
+      : tracked.signal;
     void DatasetDuckDbCoordinator.runCoordinatedDatasetDuckDbOperation({
       datasetIds: [params.datasetId],
       operation: (lease) => {
-        return _prepareAndLoad({ params, lease, preview });
+        return _prepareAndLoad({
+          params: { ...params, signal },
+          lease,
+          preview,
+        });
       },
-    }).catch(preview.reject);
+    })
+      .catch(preview.reject)
+      .finally(tracked.finish);
     return preview.promise;
   };
 }

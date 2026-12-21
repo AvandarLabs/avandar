@@ -6,6 +6,7 @@ import {
   readXlsxPart,
   decodeExcelText,
 } from "./xlsxXml";
+import type { XlsxCellStyle } from "./readXlsxRows";
 
 const DOCUMENT_REL = [
   "http://schemas.openxmlformats.org/officeDocument/2006/relationships",
@@ -257,7 +258,7 @@ function _numberFormats({
 }: {
   bytes: Uint8Array;
   path: string | undefined;
-}): string[] {
+}): XlsxCellStyle[] {
   if (!path) {
     return [];
   }
@@ -271,7 +272,11 @@ function _numberFormats({
         if (formats.size >= MAX_METADATA_ENTRIES) {
           throw new Error("Too many workbook number formats");
         }
-        formats.set(id, xlsxAttribute(tag, "formatCode") ?? "General");
+        const format = xlsxAttribute(tag, "formatCode") ?? "General";
+        if (format.length > 131072) {
+          throw new Error("Workbook number format exceeds string limit");
+        }
+        formats.set(id, format);
       } else if (parents.join("/") === "styleSheet/cellXfs/xf") {
         if (styles.length >= MAX_METADATA_ENTRIES) {
           throw new Error("Too many workbook styles");
@@ -281,7 +286,11 @@ function _numberFormats({
     },
   });
   return styles.map((id) => {
-    return formats.get(id) ?? _builtinFormat({ id, builtins });
+    const explicit = formats.get(id);
+    return {
+      format: explicit ?? _builtinFormat({ id, builtins }),
+      legacyFormat: explicit ?? id,
+    };
   });
 }
 

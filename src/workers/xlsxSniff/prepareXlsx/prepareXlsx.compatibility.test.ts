@@ -120,7 +120,9 @@ describe("workbook compatibility", () => {
   it("rejects duplicate package parts under ASCII case folding", () => {
     const archive = _archive(XLSX.utils.aoa_to_sheet([[1]]));
     archive["XL/WORKSHEETS/Sheet1.XML"] = archive[SHEET]!;
-    expect(() => {return _prepare({ archive })}).toThrow("Duplicate workbook part");
+    expect(() => {
+      return _prepare({ archive });
+    }).toThrow("Duplicate workbook part");
   });
 
   it("rejects an external styles reference instead of ignoring its date evidence", () => {
@@ -305,4 +307,85 @@ describe("workbook compatibility", () => {
     });
     expect(result.previewRows).toEqual([{ "1/6/30": 42 }]);
   });
+  it.each(['"$"General', "\\$General", 'General" kg"'])(
+    "keeps decorated General measures as text beside calendar values (%s)",
+    (format) => {
+      const sheet = XLSX.utils.aoa_to_sheet([["value"], [46027], [4]]);
+      sheet.A2!.z = "yyyy-mm-dd";
+      sheet.A3!.z = format;
+      expect(_prepare({ archive: _archive(sheet) }).previewRows).toEqual([
+        { value: "2026-01-05" },
+        { value: "4" },
+      ]);
+    },
+  );
+
+  it("rejects understated deflated part sizes", () => {
+    const bytes = zipSync({ "sheet.xml": strToU8(" ".repeat(1000)) });
+    const view = new DataView(bytes.buffer);
+    const central = bytes.findIndex((value, i) => {
+      return (
+        value === 0x50 &&
+        bytes[i + 1] === 0x4b &&
+        bytes[i + 2] === 1 &&
+        bytes[i + 3] === 2
+      );
+    });
+    view.setUint32(central + 24, 999, true);
+    view.setUint32(22, 999, true);
+    expect(() => {
+      return readXlsxPart(bytes, "sheet.xml");
+    }).toThrow();
+  });
+
+  it.each([
+    [42, 4],
+    [42, -4],
+    [44, 4],
+    [44, -4],
+    [55, 4],
+    [5, 4],
+  ])("matches actual legacy builtin header %s at %s", (id, amount) => {
+    const sheet = XLSX.utils.aoa_to_sheet([[amount], [42]]);
+    sheet.A1!.z = "0.0000";
+    const archive = _archive(sheet);
+    const styles = strFromU8(archive[STYLES]!);
+    const custom = /<numFmt numFmtId="(\d+)" formatCode="0.0000"/.exec(
+      styles,
+    )![1];
+    archive[STYLES] = strToU8(
+      styles.replace(`<xf numFmtId="${custom}"`, `<xf numFmtId="${id}"`),
+    );
+    const legacy = XLSX.read(zipSync(archive), { type: "array" });
+    const rows = XLSX.utils.sheet_to_json(legacy.Sheets.North!);
+    expect(
+      _prepare({
+        archive,
+        options: { expectedOriginalNames: Object.keys(rows[0] as object) },
+      }).previewRows,
+    ).toEqual(rows);
+  });
+
+  it.each(["2026-03-08T04:00:00Z", "2026-11-01T04:00:00Z"])(
+    "matches actual legacy native date across DST (%s)",
+    (date) => {
+      const sheet = XLSX.utils.aoa_to_sheet([[46027], [42]]);
+      sheet.A1!.z = "m/d/yy hh:mm";
+      const archive = _archive(sheet);
+      archive[SHEET] = strToU8(
+        strFromU8(archive[SHEET]!).replace(
+          /(<c r="A1"[^>]*?)><v>46027<\/v>/,
+          `$1 t="d"><v>${date}</v>`,
+        ),
+      );
+      const legacy = XLSX.read(zipSync(archive), { type: "array" });
+      const rows = XLSX.utils.sheet_to_json(legacy.Sheets.North!);
+      expect(
+        _prepare({
+          archive,
+          options: { expectedOriginalNames: Object.keys(rows[0] as object) },
+        }).previewRows,
+      ).toEqual(rows);
+    },
+  );
 });

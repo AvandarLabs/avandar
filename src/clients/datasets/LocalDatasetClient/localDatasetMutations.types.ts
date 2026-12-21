@@ -93,7 +93,7 @@ export type LocalDatasetMutationRecord = {
     params: Readonly<{ datasetId: Dataset.Id }>,
   ) => Promise<DuckDbLoadCsvResult | DuckDbLoadXlsxResult | undefined>;
   dropLocalDataset: (
-    params: Readonly<{ datasetId: Dataset.Id }>,
+    params: Readonly<{ datasetId: Dataset.Id; expectedOwner?: string }>,
   ) => Promise<void>;
   fetchCloudDatasetToLocalStorage: (
     params: Readonly<{

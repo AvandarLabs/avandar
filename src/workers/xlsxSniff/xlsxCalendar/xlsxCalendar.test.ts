@@ -31,6 +31,9 @@ describe("decodeXlsxSerial", () => {
 describe("classifyXlsxFormat", () => {
   it.each([
     ["General", "general"],
+    ["", "measure"],
+    ["\\$General", "measure"],
+    ["General_;", "measure"],
     ["yyyy-mm-dd", "calendar"],
     ["yyyy-mm-dd hh:mm", "datetime"],
     ["hh:mm", "clock"],
@@ -49,6 +52,7 @@ describe("classifyXlsxFormat", () => {
 
 describe("active formats", () => {
   it("uses the active numeric section and elapsed-minute tokens", () => {
+    expect(classifyXlsxFormat("General;;", 0)).toBe("measure");
     expect(classifyXlsxFormat("[m]")).toBe("clock");
     expect(classifyXlsxFormat("[mm].0")).toBe("clock");
     expect(classifyXlsxFormat("[>100]yyyy-mm-dd;0.0", 2.5)).toBe("measure");

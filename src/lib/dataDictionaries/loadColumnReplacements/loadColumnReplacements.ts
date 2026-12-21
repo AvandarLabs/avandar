@@ -1,4 +1,5 @@
 import { isDefined, makeBucketRecord, where } from "@avandar/utils";
+import { isCancelledError } from "@tanstack/react-query";
 import { ColumnConversion } from "$/models/dataDictionaries/ColumnConversion/ColumnConversion";
 import { DataDictionaryCodeListClient } from "@/clients/dataDictionaries/DataDictionaryCodeListClient";
 import { DictionaryBindingClient } from "@/clients/dataDictionaries/DictionaryBindingClient";
@@ -47,6 +48,9 @@ async function _fetchOrCached<Row>(
   } catch (error) {
     const cachedRows = AvaQueryClient.getQueryData<Row[]>(options.queryKey);
     if (cachedRows === undefined) {
+      if (isCancelledError(error)) {
+        return options.fetch();
+      }
       throw error;
     }
     return cachedRows;

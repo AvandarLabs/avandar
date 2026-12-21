@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import { QueryObserver } from "@tanstack/react-query";
+import { describe, expect, it, vi } from "vitest";
 import { AvaQueryClient } from "@/config/AvaQueryClient";
 import {
   COLUMNS_QUERY_KEY,
@@ -59,6 +60,98 @@ describe("workbook column replacements", () => {
     const loaded = await loadColumnReplacements([DATASET_ID, workbookId]);
     expect(loaded.replacementsByDatasetId[workbookId]).toEqual([
       { originalName: "GENDER", alias: undefined, dataType: "VARCHAR" },
+    ]);
+  });
+
+  it("settles first-fetch observers for the affected workbook and unrelated datasets", async () => {
+    const otherId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa" as Dataset.Id;
+    const other = { ...GENDER, datasetId: otherId, name: "Other" };
+    const current = { ...GENDER, name: "New" };
+    const stale = { ...GENDER, name: "Old" };
+    const pending = Promise.withResolvers<DatasetColumn.T[]>();
+    const unrelated = new QueryObserver(AvaQueryClient, {
+      queryKey: [
+        "DatasetColumnClient",
+        "getAll",
+        { where: { dataset_id: { in: [otherId] } } },
+      ],
+      queryFn: () => {
+        return pending.promise;
+      },
+    });
+    const first = Promise.withResolvers<DatasetColumn.T[]>();
+    const mixed = new QueryObserver(AvaQueryClient, {
+      queryKey: [
+        "DatasetColumnClient",
+        "getAll",
+        { where: { dataset_id: { in: [DATASET_ID, otherId] } } },
+      ],
+      queryFn: vi
+        .fn()
+        .mockReturnValueOnce(first.promise)
+        .mockResolvedValue([current, other]),
+    });
+    const single = new QueryObserver(AvaQueryClient, {
+      queryKey: COLUMNS_QUERY_KEY,
+      queryFn: () => {
+        return first.promise;
+      },
+    });
+    const stops = [unrelated, mixed, single].map((observer) => {
+      return observer.subscribe(() => {});
+    });
+    try {
+      const { refreshWorkbookColumnCache } =
+        await import("./refreshWorkbookColumnCache");
+      await refreshWorkbookColumnCache({
+        datasetId: DATASET_ID,
+        columns: [current],
+      });
+      pending.resolve([other]);
+      first.resolve([stale]);
+      await vi.waitFor(() => {
+        expect(unrelated.getCurrentResult().data).toEqual([other]);
+        expect(mixed.getCurrentResult().data).toEqual([other, current]);
+        expect(single.getCurrentResult().data).toEqual([current]);
+      });
+    } finally {
+      stops.forEach((stop) => {
+        return stop();
+      });
+    }
+  });
+
+  it("retries an affected first-fetch query reader without an observer or snapshot", async () => {
+    const otherId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa" as Dataset.Id;
+    const current = { ...GENDER, name: "New" };
+    const other = { ...GENDER, datasetId: otherId, name: "Other" };
+    const first = Promise.withResolvers<DatasetColumn.T[]>();
+    columnsGetAllMock
+      .mockReturnValueOnce(first.promise)
+      .mockResolvedValueOnce([current, other]);
+    physicalBulkGetMock.mockResolvedValue([
+      {
+        xlsxPhysicalColumns: [{ column_name: "GENDER", column_type: "BIGINT" }],
+      },
+      undefined,
+    ]);
+    const loading = loadColumnReplacements([DATASET_ID, otherId]);
+    await vi.waitFor(() => {
+      return expect(columnsGetAllMock).toHaveBeenCalledTimes(1);
+    });
+    const { refreshWorkbookColumnCache } =
+      await import("./refreshWorkbookColumnCache");
+    await refreshWorkbookColumnCache({
+      datasetId: DATASET_ID,
+      columns: [current],
+    });
+    first.resolve([{ ...GENDER, name: "Old" }, other]);
+    const result = await loading;
+    expect(result.replacementsByDatasetId[DATASET_ID]).toEqual([
+      { originalName: "GENDER", alias: "New", dataType: "VARCHAR" },
+    ]);
+    expect(result.replacementsByDatasetId[otherId]).toEqual([
+      { originalName: "GENDER", alias: "Other", dataType: "VARCHAR" },
     ]);
   });
 

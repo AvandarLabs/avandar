@@ -36,6 +36,18 @@ export type PreparedXlsx = {
   csvFile: File;
 };
 
+// Bound expanded names before case folding, suffixing and SQL escaping.
+function _headerBudget() {
+  let bytes = 0;
+  return (header: string) => {
+    bytes += 4 * header.length + 32;
+    if (bytes > 1024 * 1024) {
+      throw new Error("Workbook expanded schema budget exceeded");
+    }
+    return header;
+  };
+}
+
 function _uniqueNames(headers: readonly string[]): string[] {
   const reserved = new Set(
     headers.filter(Boolean).map((name) => {
@@ -177,13 +189,16 @@ function _makeColumns({
   table: ReturnType<typeof _scanTable>;
 }): DuckDbColumnSchema[] {
   const { left, width, evidence } = table;
+  const budget = _headerBudget();
   const headers = Array.from({ length: width }, (_, index) => {
-    return _headerName({
-      cell: rows.get(first)?.get(left + index),
-      hasHeader,
-      columnIndex: left + index,
-      date1904: table.date1904,
-    });
+    return budget(
+      _headerName({
+        cell: rows.get(first)?.get(left + index),
+        hasHeader,
+        columnIndex: left + index,
+        date1904: table.date1904,
+      }),
+    );
   });
   const columns: DuckDbColumnSchema[] = _uniqueNames(headers).map(
     (name, index) => {
@@ -220,6 +235,7 @@ function _legacyNames({
 >): string[] {
   const used = new Set<string>();
   const nextSuffix = new Map<string, number>();
+  const budget = _headerBudget();
   return Array.from({ length: table.width }, (_, index) => {
     const cell = rows.get(first)?.get(table.left + index);
     const base = hasHeader
@@ -227,6 +243,7 @@ function _legacyNames({
         ? formatLegacyXlsxHeader({ cell, date1904: table.date1904 })
         : "__EMPTY"
       : XLSX.utils.encode_col(table.left + index);
+    budget(base);
     let name = base;
     let suffix = nextSuffix.get(base) ?? 1;
     while (used.has(name)) {

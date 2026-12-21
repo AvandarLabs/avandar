@@ -152,7 +152,7 @@ describe("workbook source ownership", () => {
     spy.mockRestore();
   });
 
-  it("does not publish or discard a view after the durable owner changes during COPY", async () => {
+  it("discards its local view without changing a replacement owner during COPY", async () => {
     const file = makeWorkbookFile(),
       parseOptions = { type: "xlsx" as const, sheet: "Todas", rowsToSkip: 2 };
     const prepared = prepareXlsx({
@@ -187,7 +187,9 @@ describe("workbook source ownership", () => {
     const replacement = await AvaDexie.DB.LocalDataset.get(IDS.datasetId);
     expect(await replacement?.sourceBytes?.text()).toBe("replacement");
     expect(replacement?.parseStatus).toBe("parsing");
-    expect(mocks.drop).not.toHaveBeenCalled();
+    expect(mocks.drop).toHaveBeenCalledWith(
+      expect.objectContaining({ tableOrViewName: IDS.datasetId }),
+    );
     expect(mocks.markSucceeded).not.toHaveBeenCalled();
   });
 
@@ -250,7 +252,10 @@ describe("workbook source ownership", () => {
         },
       });
     await entered.promise;
-    const drop = mutations.dropLocalDataset({ datasetId: IDS.datasetId });
+    const drop = mutations.dropLocalDataset({
+      datasetId: IDS.datasetId,
+      expectedOwner: owner,
+    });
     await new Promise((resolve) => {
       setTimeout(resolve, 20);
     });
