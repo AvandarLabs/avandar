@@ -1,58 +1,71 @@
 import { propEq } from "@avandar/utils";
 import { createAppStateManager } from "@/lib/utils/state/createAppStateManager/createAppStateManager";
+import {
+  applyImmediatePendingEdit,
+  areJsonValuesEqual,
+  contentHasBlockId,
+  foldPendingEdits,
+  getBlockId,
+  isGuardedUpdatePayload,
+  makeDashboardEditReceiptKey,
+  mergePendingBlocks,
+} from "@/views/DashboardApp/DashboardEditorStateManager/dashboardEditorPendingHelpers";
 import type { AvaPageData } from "@/views/DashboardApp/AvaPage/AvaPage.types";
+import type { DashboardEdit } from "@/views/DashboardApp/AvaPage/utils/applyDashboardEdit/applyDashboardEdit";
+
+export { makeDashboardEditReceiptKey };
+
+/** Outcome recorded for a submitted dashboard edit. */
+export type DashboardEditOutcome =
+  | "applied"
+  | "unchanged"
+  | "fallback"
+  | "stale";
+
+/** Queued chat edit waiting for or applied to the active dashboard draft. */
+export type DashboardEditorPendingEdit = {
+  readonly edit: DashboardEdit;
+  readonly pendingId: string;
+  readonly dashboardId?: string | undefined;
+  readonly epoch?: number | undefined;
+};
+
+/** Committed reducer receipt for one pending dashboard edit. */
+export type DashboardEditReceipt = {
+  readonly pendingId: string;
+  readonly dashboardId: string;
+  readonly epoch?: number | undefined;
+  readonly outcome: DashboardEditOutcome;
+};
+
+/** Payload accepted by `updateEditorData`, with optional stale-echo guard. */
+export type UpdateEditorDataPayload =
+  | AvaPageData
+  | {
+      readonly dashboardId: string;
+      readonly revision: number;
+      readonly editorData: AvaPageData;
+    };
 
 /** Public type for dashboard editor pending block. */
 export type DashboardEditorPendingBlock = {
-  /**
-   * The block payload to append to the active dashboard's content. We carry
-   * the raw `unknown` shape because Puck doesn't expose a fully-typed
-   * "ContentItem" type in our @puckeditor/core version.
-   */
   block: AvaPageData["content"][number];
-  /** Stable id from the LLM so duplicate emits can be de-duplicated. */
   pendingId: string;
-  /**
-   * The dashboard this block was generated for (from the chat page context).
-   * Lets a block queued before the editor registers be flushed onto the
-   * correct dashboard and dropped when a different dashboard becomes active.
-   * `undefined` means "whatever dashboard is active", which preserves the
-   * behavior of callers that don't know the id.
-   */
   dashboardId?: string | undefined;
 };
 
 /** Public type for dashboard editor app state. */
 export type DashboardEditorAppState = {
-  /**
-   * Set only when a dashboard editor is currently mounted. The chat panel
-   * reads this to decide whether it can offer the "add block" tool to the
-   * model and to attach the right metadata to the LLM call.
-   */
   activeDashboardId: string | undefined;
-
-  /** Current in-memory Puck data for the active editor. */
   editorData: AvaPageData | undefined;
-
-  /** Changes not yet persisted to the dashboard record. */
   hasUnsavedChanges: boolean;
-
-  /** Revision used to remount Puck when a different dashboard is loaded. */
   editorRevision: number;
-
-  /** Generated block ids already appended to the active dashboard. */
   appendedBlockIds: readonly string[];
-
-  /**
-   * Chat-generated blocks that arrived before the editor was ready to receive
-   * them (e.g. the heavy Puck editor route is still mounting, so
-   * `setActiveDashboard` has not run yet). They are held here instead of being
-   * dropped, and flushed onto the content the moment the matching dashboard
-   * registers itself as active. Kept across the register cycle (including
-   * React StrictMode's mount → unmount → mount) so the flushed block is not
-   * lost, and cleared per-block once it is absorbed into `editorData`.
-   */
   pendingBlocks: readonly DashboardEditorPendingBlock[];
+  pendingEdits?: readonly DashboardEditorPendingEdit[];
+  editReceipts?: Readonly<Record<string, DashboardEditReceipt>>;
+  routeDashboardId?: string | undefined;
+  routeEpoch?: number;
 };
 
 const INITIAL_STATE: DashboardEditorAppState = {
@@ -62,124 +75,147 @@ const INITIAL_STATE: DashboardEditorAppState = {
   editorRevision: 0,
   appendedBlockIds: [],
   pendingBlocks: [],
+  pendingEdits: [],
+  editReceipts: {},
+  routeDashboardId: undefined,
+  routeEpoch: 0,
 };
 
-/**
- * True when two JSON-like values have the same structure and primitive
- * values.
- */
-function _areJsonValuesEqual({
-  left,
-  right,
-}: {
-  left: unknown;
-  right: unknown;
-}): boolean {
-  if (Object.is(left, right)) {
-    return true;
-  }
-  if (left === null || right === null || typeof left !== typeof right) {
-    return false;
-  }
-  if (Array.isArray(left) && Array.isArray(right)) {
+function _filterPendingEditsForDashboard(options: {
+  pendingEdits: readonly DashboardEditorPendingEdit[];
+  dashboardId: string;
+  currentEpoch: number;
+}): readonly DashboardEditorPendingEdit[] {
+  return options.pendingEdits.filter((pending) => {
+    const matchesDashboard =
+      pending.dashboardId === undefined ||
+      pending.dashboardId === options.dashboardId;
+    const matchesEpoch =
+      pending.epoch === undefined ||
+      options.currentEpoch === 0 ||
+      pending.epoch === options.currentEpoch;
+    return matchesDashboard && matchesEpoch;
+  });
+}
+
+function _activateDashboard(options: {
+  state: DashboardEditorAppState;
+  activeDashboard: { dashboardId: string; editorData: AvaPageData };
+}): DashboardEditorAppState {
+  const { state, activeDashboard } = options;
+  const pendingBlocks = state.pendingBlocks.filter((pending) => {
     return (
-      left.length === right.length &&
-      left.every((item, index) => {
-        return _areJsonValuesEqual({ left: item, right: right[index] });
-      })
-    );
-  }
-  if (typeof left !== "object" || typeof right !== "object") {
-    return false;
-  }
-  const leftRecord = left as Record<string, unknown>;
-  const rightRecord = right as Record<string, unknown>;
-  const leftKeys = Object.keys(leftRecord);
-  if (leftKeys.length !== Object.keys(rightRecord).length) {
-    return false;
-  }
-  return leftKeys.every((key) => {
-    return (
-      Object.prototype.hasOwnProperty.call(rightRecord, key) &&
-      _areJsonValuesEqual({
-        left: leftRecord[key],
-        right: rightRecord[key],
-      })
+      pending.dashboardId === undefined ||
+      pending.dashboardId === activeDashboard.dashboardId
     );
   });
+  const pendingEdits = _filterPendingEditsForDashboard({
+    pendingEdits: state.pendingEdits ?? [],
+    dashboardId: activeDashboard.dashboardId,
+    currentEpoch: state.routeEpoch ?? 0,
+  });
+  const merged = mergePendingBlocks({
+    content: activeDashboard.editorData.content ?? [],
+    pendingBlocks,
+  });
+  const folded = foldPendingEdits({
+    dashboardId: activeDashboard.dashboardId,
+    initialData: { ...activeDashboard.editorData, content: merged.content },
+    pendingEdits,
+  });
+  return {
+    ...state,
+    activeDashboardId: activeDashboard.dashboardId,
+    editorData: folded.data,
+    hasUnsavedChanges: merged.appliedPendingIds.length > 0 || folded.anyChanged,
+    editorRevision: state.editorRevision + 1,
+    appendedBlockIds: [...merged.appliedPendingIds, ...folded.appliedIds],
+    pendingBlocks,
+    pendingEdits,
+    editReceipts: { ...(state.editReceipts ?? {}), ...folded.receipts },
+  };
 }
 
-/** Reads the stable Puck content-item id used to de-duplicate blocks. */
-function _getBlockId(
-  block: AvaPageData["content"][number],
-): string | undefined {
-  const id: unknown = (block as { props?: { id?: unknown } }).props?.id;
-  return typeof id === "string" ? id : undefined;
-}
-
-/** True when `content` already contains a block with the given id. */
-function _contentHasBlockId({
-  content,
-  blockId,
-}: {
-  content: AvaPageData["content"] | undefined;
-  blockId: string | undefined;
-}): boolean {
-  if (!content || blockId === undefined) {
-    return false;
+function _applyOrBufferEdit(options: {
+  state: DashboardEditorAppState;
+  pendingEdit: DashboardEditorPendingEdit;
+}): DashboardEditorAppState {
+  const { state, pendingEdit } = options;
+  const currentEpoch = state.routeEpoch ?? 0;
+  const isStaleEpoch =
+    pendingEdit.epoch !== undefined &&
+    currentEpoch > 0 &&
+    pendingEdit.epoch !== currentEpoch;
+  const pendingEdits = state.pendingEdits ?? [];
+  const isDuplicate =
+    state.appendedBlockIds.includes(pendingEdit.pendingId) ||
+    pendingEdits.some(propEq("pendingId", pendingEdit.pendingId));
+  if (isStaleEpoch || isDuplicate) {
+    return state;
   }
-  return content.some((item) => {
-    return _getBlockId(item) === blockId;
+  const targetsActive =
+    pendingEdit.dashboardId === undefined ||
+    pendingEdit.dashboardId === state.activeDashboardId;
+  if (!state.editorData || !targetsActive) {
+    return { ...state, pendingEdits: [...pendingEdits, pendingEdit] };
+  }
+  const applied = applyImmediatePendingEdit({
+    editorData: state.editorData,
+    edit: pendingEdit.edit,
+    pendingId: pendingEdit.pendingId,
+    dashboardId: pendingEdit.dashboardId ?? state.activeDashboardId ?? "",
+    epoch: pendingEdit.epoch,
   });
-}
-
-/**
- * Appends the given pending blocks onto `content`, skipping any whose stable id
- * is already present. Returns the merged content and the list of pending ids
- * that were applied (for the de-dup guard).
- */
-function _mergePendingBlocks(options: {
-  content: AvaPageData["content"];
-  pendingBlocks: readonly DashboardEditorPendingBlock[];
-}): {
-  content: AvaPageData["content"];
-  appliedPendingIds: string[];
-} {
-  // De-dup reads the growing content, so appending is an order-dependent fold:
-  // push onto a single accumulator (O(n)) rather than spreading it each step.
-  const content = [...options.content];
-  options.pendingBlocks.forEach((pending) => {
-    if (!_contentHasBlockId({ content, blockId: _getBlockId(pending.block) })) {
-      content.push(pending.block);
-    }
-  });
-  const appliedPendingIds = options.pendingBlocks.map((pending) => {
-    return pending.pendingId;
-  });
-  return { content, appliedPendingIds };
+  return {
+    ...state,
+    editorData: applied.data,
+    hasUnsavedChanges: state.hasUnsavedChanges || applied.changed,
+    editorRevision: applied.changed
+      ? state.editorRevision + 1
+      : state.editorRevision,
+    appendedBlockIds: [...state.appendedBlockIds, pendingEdit.pendingId],
+    editReceipts: {
+      ...(state.editReceipts ?? {}),
+      [applied.receiptKey]: applied.receipt,
+    },
+  };
 }
 
 /**
  * Workspace-scoped state for the currently-active dashboard editor. Lets the
- * chat panel push generated P-blocks into the dashboard without depending on
- * the editor instance directly. Mounted at the WorkspaceLayout so any
- * dashboard route can populate it.
+ * chat panel push generated P-blocks and title edits into the dashboard
+ * without depending on the editor instance directly.
  */
 export const DashboardEditorStateManager = createAppStateManager({
   name: "DashboardEditor",
   initialState: INITIAL_STATE,
   actions: {
-    /**
-     * Register the dashboard whose editor is currently visible. Called by
-     * `DashboardEditorView` on mount and on dashboard id change.
-     *
-     * Flushes any `pendingBlocks` targeting this dashboard onto the initial
-     * content so a block generated by chat before the editor finished mounting
-     * still reaches the canvas. Pending blocks for a *different* dashboard are
-     * dropped here; pending blocks are retained across an `undefined`
-     * (unmount / StrictMode cleanup) transition so the following remount can
-     * re-flush them.
-     */
+    /** Records the committed editor route and visit epoch. */
+    setEditorRoute: (
+      state: DashboardEditorAppState,
+      route: { dashboardId: string | undefined; epoch: number },
+    ): DashboardEditorAppState => {
+      if (
+        state.routeDashboardId === route.dashboardId &&
+        (state.routeEpoch ?? 0) === route.epoch
+      ) {
+        return state;
+      }
+      return {
+        ...state,
+        routeDashboardId: route.dashboardId,
+        routeEpoch: route.epoch,
+        activeDashboardId: undefined,
+        editorData: undefined,
+        hasUnsavedChanges: false,
+        appendedBlockIds: [],
+        pendingBlocks: [],
+        pendingEdits: [],
+        editReceipts: {},
+      };
+    },
+
+    /** Register the dashboard whose editor is currently visible. */
     setActiveDashboard: (
       state: DashboardEditorAppState,
       activeDashboard:
@@ -189,7 +225,6 @@ export const DashboardEditorStateManager = createAppStateManager({
       if (state.activeDashboardId === activeDashboard?.dashboardId) {
         return state;
       }
-
       if (!activeDashboard) {
         return {
           ...state,
@@ -198,49 +233,20 @@ export const DashboardEditorStateManager = createAppStateManager({
           hasUnsavedChanges: false,
           editorRevision: state.editorRevision + 1,
           appendedBlockIds: [],
-          // Keep pending blocks: an `undefined` transition is either a
-          // StrictMode cleanup (immediately followed by a remount) or a real
-          // unmount. In both cases the next dashboard's `setActiveDashboard`
-          // decides what to keep, so nothing is lost here.
         };
       }
-
-      const pendingForThisDashboard = state.pendingBlocks.filter((pending) => {
-        return (
-          pending.dashboardId === undefined ||
-          pending.dashboardId === activeDashboard.dashboardId
-        );
-      });
-      const { content, appliedPendingIds } = _mergePendingBlocks({
-        content: activeDashboard.editorData.content ?? [],
-        pendingBlocks: pendingForThisDashboard,
-      });
-
-      return {
-        ...state,
-        activeDashboardId: activeDashboard.dashboardId,
-        editorData: { ...activeDashboard.editorData, content },
-        hasUnsavedChanges: appliedPendingIds.length > 0,
-        editorRevision: state.editorRevision + 1,
-        appendedBlockIds: appliedPendingIds,
-        // Retain only the pending blocks for this dashboard; a block queued for
-        // a different dashboard is no longer relevant once we switch.
-        pendingBlocks: pendingForThisDashboard,
-      };
+      return _activateDashboard({ state, activeDashboard });
     },
 
-    /**
-     * Append a generated block to the active editor's Puck data and bump
-     * `editorRevision`. Puck seeds its internal store from the `data` prop only
-     * on mount, so appending to `editorData` alone would not reach the canvas
-     * or Save (both read Puck's store). Bumping the revision remounts Puck
-     * with the appended block, keeping the two in agreement: an appended block
-     * is both visible on the canvas and persisted by Save.
-     *
-     * If the editor has not registered yet (`editorData` is still `undefined`),
-     * the block is buffered in `pendingBlocks` instead of being dropped, and
-     * `setActiveDashboard` flushes it once the editor mounts.
-     */
+    /** Apply or buffer an ordered chat edit (rename or positioned insert). */
+    queuePendingEdit: (
+      state: DashboardEditorAppState,
+      pendingEdit: DashboardEditorPendingEdit,
+    ): DashboardEditorAppState => {
+      return _applyOrBufferEdit({ state, pendingEdit });
+    },
+
+    /** Append a generated block (bottom-insert adapter). */
     queuePendingBlock: (
       state: DashboardEditorAppState,
       block: DashboardEditorPendingBlock,
@@ -252,14 +258,10 @@ export const DashboardEditorStateManager = createAppStateManager({
       if (alreadyAppended || alreadyBuffered) {
         return state;
       }
-
-      const targetsActiveDashboard =
+      const targetsActive =
         block.dashboardId === undefined ||
         block.dashboardId === state.activeDashboardId;
-
-      // Fast path: the editor is registered and this block targets it, so
-      // append directly and remount Puck via the revision bump.
-      if (state.editorData && targetsActiveDashboard) {
+      if (state.editorData && targetsActive) {
         return {
           ...state,
           editorData: {
@@ -271,51 +273,55 @@ export const DashboardEditorStateManager = createAppStateManager({
           appendedBlockIds: [...state.appendedBlockIds, block.pendingId],
         };
       }
-
-      // The editor is not ready (or the block targets a not-yet-active
-      // dashboard). Buffer it so `setActiveDashboard` can flush it on mount.
-      return {
-        ...state,
-        pendingBlocks: [...state.pendingBlocks, block],
-      };
+      return { ...state, pendingBlocks: [...state.pendingBlocks, block] };
     },
 
-    /**
-     * Replace the active Puck data after an editor interaction. Puck also
-     * echoes data on load after `resolveData`; that echo is not an edit, so
-     * structurally equal payloads keep `hasUnsavedChanges` as-is.
-     */
+    /** Replace the active Puck data after an editor interaction. */
     updateEditorData: (
       state: DashboardEditorAppState,
-      editorData: AvaPageData,
+      payload: UpdateEditorDataPayload,
     ): DashboardEditorAppState => {
-      // Absorb: once a buffered block is present in the editor's own data it is
-      // owned by Puck, so drop it from the buffer to prevent it re-appearing on
-      // a later remount (e.g. after the user deletes it).
+      const editorData = isGuardedUpdatePayload(payload)
+        ? payload.editorData
+        : payload;
+      if (
+        isGuardedUpdatePayload(payload) &&
+        (payload.dashboardId !== state.activeDashboardId ||
+          payload.revision !== state.editorRevision)
+      ) {
+        return state;
+      }
       const remainingPending = state.pendingBlocks.filter((pending) => {
-        const blockId = _getBlockId(pending.block);
-        return !_contentHasBlockId({ content: editorData.content, blockId });
+        return !contentHasBlockId({
+          content: editorData.content,
+          blockId: getBlockId(pending.block),
+        });
       });
-      const pendingUnchanged =
-        remainingPending.length === state.pendingBlocks.length;
-      if (_areJsonValuesEqual({ left: state.editorData, right: editorData })) {
-        return pendingUnchanged
+      const unchangedQueues =
+        remainingPending.length === state.pendingBlocks.length &&
+        (state.pendingEdits ?? []).length === 0;
+      if (areJsonValuesEqual({ left: state.editorData, right: editorData })) {
+        return unchangedQueues
           ? state
-          : { ...state, pendingBlocks: remainingPending };
+          : { ...state, pendingBlocks: remainingPending, pendingEdits: [] };
       }
       return {
         ...state,
         editorData,
         hasUnsavedChanges: true,
         pendingBlocks: remainingPending,
+        pendingEdits: [],
       };
     },
 
     /** Mark the current editor data as persisted. */
     markSaved: (state: DashboardEditorAppState): DashboardEditorAppState => {
-      // Everything mounted has been persisted, so any remaining buffered blocks
-      // are now saved too (or belong to a dashboard we're not editing).
-      return { ...state, hasUnsavedChanges: false, pendingBlocks: [] };
+      return {
+        ...state,
+        hasUnsavedChanges: false,
+        pendingBlocks: [],
+        pendingEdits: [],
+      };
     },
   },
 });

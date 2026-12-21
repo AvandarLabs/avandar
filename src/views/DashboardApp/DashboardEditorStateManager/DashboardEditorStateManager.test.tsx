@@ -210,4 +210,47 @@ describe("DashboardEditorStateManager", () => {
 
     expect(result.current.state.hasUnsavedChanges).toBe(false);
   });
+
+  it("ignores a stale Puck echo from an earlier revision or another dashboard", () => {
+    const { result } = renderManagerHooks();
+
+    act(() => {
+      result.current.dispatch.setActiveDashboard({
+        dashboardId: "dashboard-id",
+        editorData: createPartialDoubleForTest<AvaPageData>({
+          root: { props: { title: "Before" } },
+          content: [],
+        }),
+      });
+      result.current.dispatch.queuePendingEdit({
+        dashboardId: "dashboard-id",
+        pendingId: "rename-1",
+        edit: { kind: "rename", title: "After" },
+      });
+    });
+
+    const latestRevision = result.current.state.editorRevision;
+    expect(result.current.state.editorData?.root.props?.title).toBe("After");
+
+    act(() => {
+      result.current.dispatch.updateEditorData({
+        dashboardId: "dashboard-id",
+        revision: latestRevision - 1,
+        editorData: createPartialDoubleForTest<AvaPageData>({
+          root: { props: { title: "Stale Echo" } },
+          content: [],
+        }),
+      });
+      result.current.dispatch.updateEditorData({
+        dashboardId: "other-dashboard",
+        revision: latestRevision,
+        editorData: createPartialDoubleForTest<AvaPageData>({
+          root: { props: { title: "Other Echo" } },
+          content: [],
+        }),
+      });
+    });
+
+    expect(result.current.state.editorData?.root.props?.title).toBe("After");
+  });
 });
