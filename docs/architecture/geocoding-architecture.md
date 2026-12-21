@@ -59,10 +59,21 @@ desktop app mirrors `datasets__geocoding_bindings` and
 on each authenticated bootstrap: both tables are fetched under the
 current token first, then both tables and the local owner marker are
 replaced in a single transaction so an empty result clears prior rows
-and a failed same-account fetch preserves offline rows. Both mirror
-tables and the owner marker are cleared on sign-out, and cleared before
-failing when the authenticated account changes or cannot be identified.
-Revocation cannot be learned while offline and takes effect at the next
+and a failed same-account fetch preserves offline rows. During
+bootstrap, the location mirror refresh is still attempted after an
+unrelated non-location loader failure, rethrowing that non-location
+failure afterward if the location refresh succeeds. During authenticated
+session commit, mandatory session preparation gates keychain persistence
+and session publication: for a non-blank user ID, preparation clears
+both mirror tables and the owner marker when the stored owner differs or
+is missing, and any preparation failure aborts commit before persistence
+and publication. A blank user ID fails preparation before the clear hook
+runs, leaving the local mirror intact with no tokens persisted and no
+session published. Distinct from that auth preparation gate, bootstrap
+itself clears both mirror tables and the owner marker before proceeding
+whenever its effective account changes or cannot be identified, and
+sign-out clears both mirror tables and the owner marker. Revocation
+cannot be learned while offline and takes effect at the next
 authenticated bootstrap. `workspaces__geocoding_usage` remains online
 only.
 
