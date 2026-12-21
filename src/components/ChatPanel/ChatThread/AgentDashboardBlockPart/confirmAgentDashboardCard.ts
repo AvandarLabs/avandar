@@ -6,7 +6,12 @@ import { readChatMap } from "@/clients/maps/readChatMap/readChatMap";
 import { AgentDashboardCardStore } from "@/components/ChatPanel/AgentDashboardCardStore/AgentDashboardCardStore";
 import { ChatAnalyticsPayloads } from "@/components/ChatPanel/useAvandarChatRuntime/ChatAnalyticsPayloads/ChatAnalyticsPayloads";
 import { AnalyticsClient } from "@/lib/analytics/AnalyticsClient";
-import { buildPendingDashboardBlock } from "@/views/DashboardApp/AvaPage/pblocks/buildPendingDashboardBlock/buildPendingDashboardBlock";
+import {
+  buildPendingDashboardBlock,
+  buildPendingMapBlock,
+  makeMapBlockIdFromCardId,
+} from "@/views/DashboardApp/AvaPage/pblocks/buildPendingDashboardBlock/buildPendingDashboardBlock";
+import { inspectDocumentForMapCard } from "@/views/DashboardApp/AvaPage/pblocks/buildPendingDashboardBlock/inspectDocumentForMapCard";
 import type { AnalyticsEventPayloads } from "$/analytics/AnalyticsEvents/AnalyticsEvents.types";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type {
@@ -43,6 +48,12 @@ function _confirmedStatus({
   };
 }
 
+type LiveEditorSnapshot = Readonly<{
+  activeDashboardId: string | undefined;
+  editorData: DashboardEditorAppState["editorData"];
+  hasUnsavedChanges?: boolean;
+}>;
+
 /** What confirming a card needs: the card, its dashboard, and the editor. */
 type ConfirmAgentDashboardCardOptions = {
   card: AgentDashboardBlockData;
@@ -51,6 +62,8 @@ type ConfirmAgentDashboardCardOptions = {
   editor: {
     activeDashboardId: string | undefined;
     editorData: DashboardEditorAppState["editorData"];
+    hasUnsavedChanges?: boolean;
+    getLiveEditorState?: () => LiveEditorSnapshot;
     dispatch: Pick<
       ReturnType<typeof DashboardEditorStateManager.useDispatch>,
       "queuePendingBlock"
@@ -96,17 +109,29 @@ function _recordFailure(
  * its count reads the editor's content before the block lands.
  */
 function _confirmIntoEditor(
-  options: Readonly<ConfirmAgentDashboardCardOptions>,
+  options: Readonly<ConfirmAgentDashboardCardOptions> & {
+    liveEditor?: LiveEditorSnapshot;
+    stableMapBlockId?: string;
+  },
 ): AgentDashboardCardStatus {
-  const { card, dashboard, identity, editor } = options;
+  const { card, dashboard, identity, editor, liveEditor, stableMapBlockId } =
+    options;
+  const editorSnapshot = liveEditor ?? editor;
   const payload = ChatAnalyticsPayloads.fromDashboardBlock({
     block: card.block,
     dashboardId: dashboard.id,
-    editorState: editor,
+    editorState: editorSnapshot,
   });
+  const blockItem =
+    card.block.kind === "Map" && stableMapBlockId
+      ? buildPendingMapBlock({
+          mapId: card.block.mapId,
+          blockId: stableMapBlockId,
+        })
+      : buildPendingDashboardBlock(card.block);
   editor.dispatch.queuePendingBlock({
     pendingId: card.cardId,
-    block: buildPendingDashboardBlock(card.block),
+    block: blockItem,
     dashboardId: dashboard.id,
   });
   _logBlockAdded({ identity, payload });
@@ -127,7 +152,7 @@ async function _checkDashboardEditability(
   }
 }
 
-async function _verifyMapAccessBeforeEditorConfirm(
+async function _verifyOpenEditorMapAccess(
   options: Readonly<ConfirmAgentDashboardCardOptions>,
 ): Promise<AgentDashboardCardStatus | undefined> {
   const { card, dashboard, identity, isCurrent } = options;
@@ -167,13 +192,59 @@ async function _verifyMapAccessBeforeEditorConfirm(
   return undefined;
 }
 
+async function _confirmMapIntoOpenEditor(
+  options: Readonly<ConfirmAgentDashboardCardOptions>,
+): Promise<AgentDashboardCardStatus> {
+  const { card, dashboard, identity, editor } = options;
+  if (card.block.kind !== "Map") {
+    return _confirmIntoEditor(options);
+  }
+  const stableMapBlockId = makeMapBlockIdFromCardId(card.cardId);
+  if (!stableMapBlockId) {
+    return _recordFailure({
+      identity,
+      cardId: card.cardId,
+      reason: "unavailable",
+    });
+  }
+  const accessFailure = await _verifyOpenEditorMapAccess(options);
+  if (accessFailure) {
+    return accessFailure;
+  }
+  const liveEditor = editor.getLiveEditorState?.() ?? editor;
+  if (liveEditor.activeDashboardId !== dashboard.id) {
+    return _recordFailure({ identity, cardId: card.cardId, reason: "stale" });
+  }
+  const match = inspectDocumentForMapCard({
+    document: liveEditor.editorData,
+    blockId: stableMapBlockId,
+    mapId: card.block.mapId,
+  });
+  if (match === "collision") {
+    return _recordFailure({
+      identity,
+      cardId: card.cardId,
+      reason: "unavailable",
+    });
+  }
+  if (match === "already_saved") {
+    const status = _confirmedStatus({
+      dashboard,
+      isUnsaved: Boolean(liveEditor.hasUnsavedChanges),
+    });
+    AgentDashboardCardStore.setStatus(identity, card.cardId, status);
+    return status;
+  }
+  return _confirmIntoEditor({ ...options, liveEditor, stableMapBlockId });
+}
+
 /**
  * Confirms a dashboard card. When the dashboard is open in the editor right
  * now, the block goes there unsaved, since the editor's next Save would
  * overwrite a row written underneath it. Otherwise the block is saved to
  * the dashboard. Map cards recheck map access, workspace dashboard
- * editability, and caller currency before open-editor placement, while
- * closed-dashboard saves verify them fresh on every attempt.
+ * editability, caller currency, and fresh nested document identity before
+ * open-editor placement or closed-dashboard writes.
  */
 export async function confirmAgentDashboardCard(
   options: Readonly<ConfirmAgentDashboardCardOptions>,
@@ -183,11 +254,7 @@ export async function confirmAgentDashboardCard(
     return _recordFailure({ identity, cardId: card.cardId, reason: "stale" });
   }
   if (editor.activeDashboardId === dashboard.id) {
-    const mapFailure = await _verifyMapAccessBeforeEditorConfirm(options);
-    if (mapFailure) {
-      return mapFailure;
-    }
-    return _confirmIntoEditor(options);
+    return _confirmMapIntoOpenEditor(options);
   }
   const result = await appendBlockToDashboard({
     workspaceId: identity.workspaceId as Workspace.Id,

@@ -11,6 +11,7 @@ import {
   buildPendingMapBlock,
   makeMapBlockIdFromCardId,
 } from "@/views/DashboardApp/AvaPage/pblocks/buildPendingDashboardBlock/buildPendingDashboardBlock";
+import { inspectDocumentForMapCard } from "@/views/DashboardApp/AvaPage/pblocks/buildPendingDashboardBlock/inspectDocumentForMapCard";
 import { DashboardColumnBindingPreparation } from "@/views/DashboardApp/AvaPage/utils/DashboardColumnBindingPreparation/DashboardColumnBindingPreparation";
 import { upgradeAvaPageData } from "@/views/DashboardApp/AvaPage/utils/upgradeAvaPageData";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
@@ -97,24 +98,23 @@ type AppendBlockOptions = Readonly<{
   isCurrent?: () => boolean;
 }>;
 
-function _checkExistingCardMapBlock(
-  options: Readonly<{
-    data: ReturnType<typeof upgradeAvaPageData>;
-    stableMapBlockId: string;
-    mapId: string;
-  }>,
-): "already_saved" | "collision" | "absent" {
-  const existing = (options.data.content ?? []).find((item) => {
-    return item.props?.id === options.stableMapBlockId;
-  });
-  if (!existing) {
-    return "absent";
+async function _verifyMapAccess(
+  append: AppendBlockOptions,
+): Promise<AppendDashboardBlockResult | undefined> {
+  if (append.block.kind !== "Map") {
+    return undefined;
   }
-  const existingMapId = (existing.props as { mapId?: unknown } | undefined)
-    ?.mapId;
-  return existing.type === "Map" && existingMapId === options.mapId
-    ? "already_saved"
-    : "collision";
+  const mapResult = await readChatMap({
+    workspaceId: append.workspaceId,
+    mapId: append.block.mapId,
+  });
+  if (append.isCurrent && !append.isCurrent()) {
+    return { kind: "stale" };
+  }
+  if (mapResult.kind === "network_error") {
+    return { kind: "failed" };
+  }
+  return mapResult.kind === "ready" ? undefined : { kind: "map_unavailable" };
 }
 
 async function _appendedConfig(
@@ -142,7 +142,12 @@ async function _appendedConfig(
   return prepared as Dashboard.T["config"];
 }
 
-async function _verifyMapForSave(
+/**
+ * Scans the whole upgraded document (including nested slots, Cards, sections,
+ * and zones) before preparation so collisions fail closed and replays verify
+ * current map access without writing.
+ */
+async function _scanBeforePrepare(
   options: Readonly<{
     append: AppendBlockOptions;
     data: ReturnType<typeof upgradeAvaPageData>;
@@ -150,35 +155,24 @@ async function _verifyMapForSave(
   }>,
 ): Promise<AppendDashboardBlockResult | undefined> {
   const { append, data, stableMapBlockId } = options;
-  if (append.block.kind !== "Map") {
+  if (append.block.kind !== "Map" || !stableMapBlockId) {
     return undefined;
   }
-  if (stableMapBlockId) {
-    const match = _checkExistingCardMapBlock({
-      data,
-      stableMapBlockId,
-      mapId: append.block.mapId,
-    });
-    if (match === "already_saved") {
-      return append.isCurrent && !append.isCurrent()
-        ? { kind: "stale" }
-        : { kind: "saved" };
-    }
-    if (match === "collision") {
-      return { kind: "unavailable" };
-    }
-  }
-  const mapResult = await readChatMap({
-    workspaceId: append.workspaceId,
+  const match = inspectDocumentForMapCard({
+    document: data,
+    blockId: stableMapBlockId,
     mapId: append.block.mapId,
   });
-  if (mapResult.kind === "network_error") {
-    return { kind: "failed" };
+  if (match === "collision") {
+    return { kind: "unavailable" };
   }
-  return mapResult.kind === "ready" ? undefined : { kind: "map_unavailable" };
+  if (match === "already_saved") {
+    return (await _verifyMapAccess(append)) ?? { kind: "saved" };
+  }
+  return undefined;
 }
 
-/** One read, append, and save. Undefined when the row changed meanwhile. */
+/** One read, scan, prepare, verify, and save; undefined on conflict. */
 async function _trySave(
   params: Readonly<{
     append: AppendBlockOptions;
@@ -193,13 +187,13 @@ async function _trySave(
     return { kind: "unavailable" };
   }
   const data = upgradeAvaPageData(dashboard.config as AvaPageGenericData);
-  const earlyOutcome = await _verifyMapForSave({
+  const scanOutcome = await _scanBeforePrepare({
     append,
     data,
     stableMapBlockId,
   });
-  if (earlyOutcome) {
-    return earlyOutcome;
+  if (scanOutcome) {
+    return scanOutcome;
   }
   const config = await _appendedConfig({
     data,
@@ -209,6 +203,10 @@ async function _trySave(
   });
   if (append.isCurrent && !append.isCurrent()) {
     return { kind: "stale" };
+  }
+  const mapFailure = await _verifyMapAccess(append);
+  if (mapFailure) {
+    return mapFailure;
   }
   const updated = await updateDashboardRowIfUnchanged({
     dbClient: AvaSupabase.db(),

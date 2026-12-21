@@ -27,14 +27,14 @@ function _isSameIdentity(
 function useLiveConfirmRefs(
   options: Readonly<{
     identity: AgentDashboardCardIdentity;
-    activeDashboardId: string | undefined;
+    editorState: ReturnType<typeof DashboardEditorStateManager.useState>;
   }>,
 ) {
   const isMountedRef = useRef(true);
   const liveIdentityRef = useRef(options.identity);
   liveIdentityRef.current = options.identity;
-  const liveActiveDashboardIdRef = useRef(options.activeDashboardId);
-  liveActiveDashboardIdRef.current = options.activeDashboardId;
+  const liveEditorStateRef = useRef(options.editorState);
+  liveEditorStateRef.current = options.editorState;
 
   useEffect(() => {
     isMountedRef.current = true;
@@ -56,12 +56,36 @@ function useLiveConfirmRefs(
           left: liveIdentityRef.current,
           right: started.identity,
         }) &&
-        liveActiveDashboardIdRef.current === started.activeDashboardId
+        liveEditorStateRef.current.activeDashboardId ===
+          started.activeDashboardId
       );
     };
   };
 
-  return { isMountedRef, makeIsCurrent };
+  return { isMountedRef, liveEditorStateRef, makeIsCurrent };
+}
+
+function _buildEditorConfirmHandle(options: {
+  editorState: ReturnType<typeof DashboardEditorStateManager.useState>;
+  liveEditorStateRef: {
+    current: ReturnType<typeof DashboardEditorStateManager.useState>;
+  };
+  dispatch: ReturnType<typeof DashboardEditorStateManager.useDispatch>;
+}) {
+  const { editorState, liveEditorStateRef, dispatch } = options;
+  return {
+    activeDashboardId: editorState.activeDashboardId,
+    editorData: editorState.editorData,
+    hasUnsavedChanges: editorState.hasUnsavedChanges,
+    getLiveEditorState: () => {
+      return {
+        activeDashboardId: liveEditorStateRef.current.activeDashboardId,
+        editorData: liveEditorStateRef.current.editorData,
+        hasUnsavedChanges: liveEditorStateRef.current.hasUnsavedChanges,
+      };
+    },
+    dispatch,
+  };
 }
 
 /**
@@ -81,22 +105,19 @@ function useConfirmCard(
   const dispatch = DashboardEditorStateManager.useDispatch();
   const [isBusy, setIsBusy] = useState(false);
   const isSubmittingRef = useRef(false);
-  const { isMountedRef, makeIsCurrent } = useLiveConfirmRefs({
-    identity,
-    activeDashboardId: editorState.activeDashboardId,
-  });
+  const { isMountedRef, liveEditorStateRef, makeIsCurrent } =
+    useLiveConfirmRefs({ identity, editorState });
 
   const confirm = async (): Promise<void> => {
     if (dashboard === undefined || isSubmittingRef.current) {
       return;
     }
     isSubmittingRef.current = true;
-    const activeDashboardId = editorState.activeDashboardId;
-    const editor = {
-      activeDashboardId,
-      editorData: editorState.editorData,
+    const editor = _buildEditorConfirmHandle({
+      editorState,
+      liveEditorStateRef,
       dispatch,
-    };
+    });
     setIsBusy(true);
     try {
       await confirmAgentDashboardCard({
@@ -104,7 +125,10 @@ function useConfirmCard(
         dashboard,
         identity,
         editor,
-        isCurrent: makeIsCurrent({ identity, activeDashboardId }),
+        isCurrent: makeIsCurrent({
+          identity,
+          activeDashboardId: editor.activeDashboardId,
+        }),
       });
     } finally {
       isSubmittingRef.current = false;
