@@ -36,10 +36,20 @@ export type ChatDashboardListType = "ordered" | "unordered";
 export type ChatDashboardTableDelimiter = "comma" | "tab" | "pipe";
 
 /**
- * A P-block the LLM produced for the dashboard editor. The client converts
- * this to a Puck content item before appending it to the dashboard.
+ * Optional top-level placement for a chat-generated dashboard block.
+ * Relative anchors carry turn-local `bN` tokens resolved on the device.
  */
-export type ChatGeneratedDashboardBlock =
+export type ChatDashboardPosition =
+  | "top"
+  | "bottom"
+  | { readonly before: string }
+  | { readonly after: string };
+
+/**
+ * A P-block the LLM produced for the dashboard editor. The client converts
+ * this to a Puck content item before inserting it into the dashboard.
+ */
+export type ChatGeneratedDashboardBlock = (
   | {
       kind: "DataViz";
       prompt: string;
@@ -88,7 +98,10 @@ export type ChatGeneratedDashboardBlock =
   | {
       kind: "Card";
       title: string;
-    };
+    }
+) & {
+  position?: ChatDashboardPosition;
+};
 
 /**
  * The shape of a clarification request the LLM may emit instead of, or

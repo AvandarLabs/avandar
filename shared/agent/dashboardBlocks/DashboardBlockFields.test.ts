@@ -1,8 +1,14 @@
 import { describe, expect, it } from "vitest";
 import {
+  DASHBOARD_BLOCK_KINDS,
   mapDashboardBlockText,
   parseDashboardBlockFields,
 } from "$/agent/dashboardBlocks/DashboardBlockFields.ts";
+import {
+  parseChatTitle,
+  parsePosition,
+} from "$/agent/dashboardBlocks/DashboardEditFields.ts";
+import type { ChatDashboardPosition } from "$/types/chat.types.ts";
 
 describe("parseDashboardBlockFields", () => {
   it("reads a chart, trimming and unfencing its SQL", () => {
@@ -181,5 +187,137 @@ describe("mapDashboardBlockText", () => {
         },
       ),
     ).toEqual({ kind: "ListBlock", items: ["A", "B"] });
+  });
+
+  it("preserves placement metadata through text mapping", () => {
+    expect(
+      mapDashboardBlockText(
+        {
+          kind: "HeadingBlock",
+          text: "<value 1>",
+          position: { after: "b2" },
+        },
+        {
+          mapSql: (sql) => {
+            return sql;
+          },
+          mapText: (text) => {
+            return text.replace("<value 1>", "Summary");
+          },
+        },
+      ),
+    ).toEqual({
+      kind: "HeadingBlock",
+      text: "Summary",
+      position: { after: "b2" },
+    });
+  });
+});
+
+describe("parseChatTitle", () => {
+  it("trims a chat title", () => {
+    expect(parseChatTitle("  Applications  ")).toBe("Applications");
+  });
+
+  it("accepts exactly 200 characters including multi-byte code points", () => {
+    expect(parseChatTitle("a".repeat(200))).toHaveLength(200);
+    expect(parseChatTitle("😀".repeat(200))).toBe("😀".repeat(200));
+  });
+
+  it.each([
+    "",
+    " ",
+    42,
+    null,
+    undefined,
+    "x".repeat(201),
+    "😀".repeat(201),
+    "A\nB",
+    "A\rB",
+    "A\tB",
+    "A\u0000B",
+    "<b>X</b>",
+    "<script>alert(1)</script>",
+    "<value 1>",
+  ])("rejects invalid title %j", (value) => {
+    expect(parseChatTitle(value)).toBeUndefined();
+  });
+});
+
+describe("parsePosition", () => {
+  it.each<[unknown, ChatDashboardPosition]>([
+    ["top", "top"],
+    ["bottom", "bottom"],
+    [{ before: "b1" }, { before: "b1" }],
+    [{ after: "b42" }, { after: "b42" }],
+  ])("accepts valid position %j", (input, expected) => {
+    expect(parsePosition(input)).toEqual(expected);
+  });
+
+  it.each([
+    null,
+    undefined,
+    {},
+    [],
+    "left",
+    "top ",
+    { before: "" },
+    { before: "b0" },
+    { before: "b01" },
+    { before: "b99999999999999999999" },
+    { after: 4 },
+    { before: "b1", after: "b2" },
+    { after: "b1", x: 1 },
+  ])("rejects invalid position %j", (position) => {
+    expect(parsePosition(position)).toBeUndefined();
+    if (position !== undefined) {
+      expect(
+        parseDashboardBlockFields({ kind: "DividerBlock", position }).kind,
+      ).toBe("invalid");
+    }
+  });
+
+  it("accepts each valid position and omission across all block kinds", () => {
+    const validByKind: Record<
+      (typeof DASHBOARD_BLOCK_KINDS)[number],
+      Record<string, unknown>
+    > = {
+      DataViz: {
+        kind: "DataViz",
+        prompt: "Total",
+        sql: "SELECT 1",
+        vizType: "table",
+      },
+      HeadingBlock: { kind: "HeadingBlock", text: "Overview" },
+      ParagraphBlock: { kind: "ParagraphBlock", text: "Notes" },
+      QuoteBlock: { kind: "QuoteBlock", quote: "Quoted" },
+      DividerBlock: { kind: "DividerBlock" },
+      CalloutBlock: { kind: "CalloutBlock", title: "Tip", body: "Detail" },
+      ListBlock: { kind: "ListBlock", items: ["One"] },
+      CodeBlock: { kind: "CodeBlock", code: "SELECT 1" },
+      TableBlock: { kind: "TableBlock", data: "a,b" },
+      Card: { kind: "Card", title: "Summary" },
+    };
+    const positions: Array<ChatDashboardPosition | undefined> = [
+      undefined,
+      "top",
+      "bottom",
+      { before: "b1" },
+      { after: "b3" },
+    ];
+
+    DASHBOARD_BLOCK_KINDS.forEach((kind) => {
+      positions.forEach((position) => {
+        const raw =
+          position === undefined
+            ? validByKind[kind]
+            : { ...validByKind[kind], position };
+        const parsed = parseDashboardBlockFields(raw);
+        expect(parsed.kind).toBe("valid");
+        if (parsed.kind === "valid") {
+          expect(parsed.block.position).toEqual(position);
+        }
+      });
+    });
   });
 });

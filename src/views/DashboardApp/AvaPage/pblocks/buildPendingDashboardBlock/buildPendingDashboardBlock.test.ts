@@ -25,4 +25,13 @@ describe("buildPendingDashboardBlock", () => {
     const props = item.props as { nlQuery: { prompt: string } };
     expect(props.nlQuery.prompt).toBe("Monthly revenue");
   });
+
+  it("keeps placement out of Puck props", () => {
+    const item = buildPendingDashboardBlock({
+      kind: "HeadingBlock",
+      text: "Summary",
+      position: { before: "b2" },
+    });
+    expect(item.props).not.toHaveProperty("position");
+  });
 });

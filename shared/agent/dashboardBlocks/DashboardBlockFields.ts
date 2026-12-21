@@ -1,4 +1,5 @@
 import { cleanLlmGeneratedSql } from "$/utils/cleanLlmGeneratedSql/cleanLlmGeneratedSql.ts";
+import { parsePosition } from "$/agent/dashboardBlocks/DashboardEditFields.ts";
 import type {
   ChatDashboardVizType,
   ChatGeneratedDashboardBlock,
@@ -225,6 +226,15 @@ export function parseDashboardBlockFields(raw: unknown): DashboardBlockParse {
     return _invalid("block must be an object.");
   }
   const fields = raw as BlockFields;
+  const hasPosition =
+    Object.prototype.hasOwnProperty.call(fields, "position") &&
+    fields.position !== undefined;
+  const position = hasPosition ? parsePosition(fields.position) : undefined;
+  if (hasPosition && !position) {
+    return _invalid(
+      'position must be "top", "bottom", { before: "bN" }, or { after: "bN" }.',
+    );
+  }
   const isUntypedChart =
     typeof fields.kind !== "string" &&
     typeof fields.sql === "string" &&
@@ -232,9 +242,14 @@ export function parseDashboardBlockFields(raw: unknown): DashboardBlockParse {
   const kind =
     _oneOf({ options: DASHBOARD_BLOCK_KINDS, value: fields.kind }) ??
     (isUntypedChart ? "DataViz" : undefined);
-  return kind
-    ? PARSERS[kind](fields)
-    : _invalid(`kind must be one of: ${DASHBOARD_BLOCK_KINDS.join(", ")}.`);
+  if (!kind) {
+    return _invalid(`kind must be one of: ${DASHBOARD_BLOCK_KINDS.join(", ")}.`);
+  }
+  const parsed = PARSERS[kind](fields);
+  if (parsed.kind === "invalid" || !position) {
+    return parsed;
+  }
+  return _valid({ ...parsed.block, position });
 }
 
 /** How to rewrite a block's SQL and the text it shows. */
