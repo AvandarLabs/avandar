@@ -181,6 +181,7 @@ async function _askUserToPick({
       isAutomatic: false,
     });
     context.state.isWaitingForUser = true;
+    context.state.hasTerminatedTurn = true;
     return DEFERRED_ANSWER_TEXT;
   }
   if (answer.kind === "dismissed") {
@@ -353,6 +354,13 @@ export function createLookupValuesTool(
     ...LOOKUP_VALUES_TOOL,
     executionMode: "sequential",
     execute: async (_toolCallId, params) => {
+      if (options.state.hasTerminatedTurn) {
+        return {
+          content: [{ type: "text", text: "Skipped: turn already completed." }],
+          details: undefined,
+          terminate: true,
+        };
+      }
       const alias = options.aliases.find((entry) => {
         return entry.alias === params.table;
       });

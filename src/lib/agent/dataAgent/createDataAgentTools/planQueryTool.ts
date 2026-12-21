@@ -124,6 +124,13 @@ export function createPlanQueryTool(
     parameters: QUERY_PLAN_PARAMETERS,
     executionMode: "sequential",
     execute: async (_toolCallId, plan) => {
+      if (context.state.hasTerminatedTurn) {
+        return {
+          content: [{ type: "text", text: "Skipped: turn already completed." }],
+          details: { sql: "", outcome: "terminated" },
+          terminate: true,
+        };
+      }
       const compiled = compileQueryPlan(plan, tables);
       if (compiled.kind === "error") {
         return _toPlanError(compiled.message);
