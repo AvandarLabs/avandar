@@ -1,7 +1,17 @@
+import {
+  AssistantRuntimeProvider,
+  MessagePrimitive,
+  ThreadPrimitive,
+  useLocalRuntime,
+} from "@assistant-ui/react";
 import { describe, expect, it, vi } from "vitest";
 import { AvandarAppProvider } from "@/components/providers/AvandarAppProvider";
 import { render, screen } from "@/test-utils";
-import { ChatSyntaxHighlighterRouter } from "./MarkdownTextPart";
+import {
+  ChatSyntaxHighlighterRouter,
+  MarkdownTextPart,
+} from "./MarkdownTextPart";
+import type { ReactNode } from "react";
 
 vi.mock("@/components/sql/sql-helpers/useSqlDisplayCatalog", () => {
   return {
@@ -80,5 +90,82 @@ describe("ChatSyntaxHighlighterRouter", () => {
     const fallback = screen.getByTestId("prism-fallback");
     expect(fallback).toBeInTheDocument();
     expect(fallback.getAttribute("data-lang")).toBe("python");
+  });
+});
+
+const D1 = "bbbbbbbb-2222-4222-8222-bbbbbbbbbbbb";
+
+const THREAD_MESSAGE_COMPONENTS = {
+  UserMessage: () => {
+    return null;
+  },
+  AssistantMessage: () => {
+    return (
+      <MessagePrimitive.Root>
+        <MessagePrimitive.Parts components={{ Text: MarkdownTextPart }} />
+      </MessagePrimitive.Root>
+    );
+  },
+};
+
+function MarkdownThread({ markdown }: { markdown: string }): ReactNode {
+  const runtime = useLocalRuntime(
+    {
+      run: async () => {
+        return { content: [] };
+      },
+    },
+    {
+      initialMessages: [{ role: "assistant", content: markdown }],
+    },
+  );
+  return (
+    <AvandarAppProvider>
+      <AssistantRuntimeProvider runtime={runtime}>
+        <ThreadPrimitive.Messages components={THREAD_MESSAGE_COMPONENTS} />
+      </AssistantRuntimeProvider>
+    </AvandarAppProvider>
+  );
+}
+
+describe("MarkdownTextPart link protection", () => {
+  it("opens only canonical Maps links in a new tab with opener protection", async () => {
+    const markdown = [
+      `[Open Maps](/north%20team/map?datasetId=${D1})`,
+      `[External](https://example.com/acme/map?datasetId=${D1})`,
+      `[Protocol Relative](//evil.example/acme/map?datasetId=${D1})`,
+      `[Other Route](/acme/dashboards)`,
+      `[Malformed](/acme/map?datasetId=not-a-uuid)`,
+      `[Extra Param](/acme/map?datasetId=${D1}&extra=1)`,
+      `[Javascript](javascript:alert(1))`,
+    ].join("\n\n");
+
+    render(<MarkdownThread markdown={markdown} />);
+
+    const mapsLink = await screen.findByRole<HTMLAnchorElement>("link", {
+      name: "Open Maps",
+    });
+    expect(mapsLink).toHaveAttribute(
+      "href",
+      `/north%20team/map?datasetId=${D1}`,
+    );
+    expect(mapsLink).toHaveAttribute("target", "_blank");
+    expect(mapsLink.relList.contains("noopener")).toBe(true);
+    expect(mapsLink.relList.contains("noreferrer")).toBe(true);
+
+    const nonMapsLabels = [
+      "External",
+      "Protocol Relative",
+      "Other Route",
+      "Malformed",
+      "Extra Param",
+    ];
+    nonMapsLabels.forEach((label) => {
+      const otherLink = screen.getByRole("link", { name: label });
+      expect(otherLink).not.toHaveAttribute("target", "_blank");
+    });
+
+    const jsLink = screen.queryByRole("link", { name: "Javascript" });
+    expect(jsLink?.getAttribute("href") ?? "").not.toMatch(/^javascript:/i);
   });
 });

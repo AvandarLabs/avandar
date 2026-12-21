@@ -2547,6 +2547,11 @@ msgstr "插件可能已过时。请让管理员检查“设置 → 插件”。"
 msgid "Start of time range: {startLabel}"
 msgstr "时间范围开始：{startLabel}"
 
+#. placeholder {0}: preselectedDataset.name
+#: src/views/GisApp/MapListView/CreateMapButton.tsx
+msgid "New map with {0}"
+msgstr ""
+
 #: src/views/DataManagerApp/DataDictionaryView/ApplyToDatasetButton/ApplyToDatasetSelect.tsx
 msgid "No dataset has that name"
 msgstr "没有名为该名称的数据集"

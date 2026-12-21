@@ -2547,6 +2547,11 @@ msgstr "外掛可能已過時。請要求管理員檢查「設定」→「外掛
 msgid "Start of time range: {startLabel}"
 msgstr "時間範圍開始：{startLabel}"
 
+#. placeholder {0}: preselectedDataset.name
+#: src/views/GisApp/MapListView/CreateMapButton.tsx
+msgid "New map with {0}"
+msgstr ""
+
 #: src/views/DataManagerApp/DataDictionaryView/ApplyToDatasetButton/ApplyToDatasetSelect.tsx
 msgid "No dataset has that name"
 msgstr "沒有該名稱的資料集"

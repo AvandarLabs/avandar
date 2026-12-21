@@ -2664,6 +2664,11 @@ msgstr "Huenda plugin imepitwa na wakati. Mwombe msimamizi aangalie Mipangilio "
 msgid "Start of time range: {startLabel}"
 msgstr "Mwanzo wa kipindi cha muda: {startLabel}"
 
+#. placeholder {0}: preselectedDataset.name
+#: src/views/GisApp/MapListView/CreateMapButton.tsx
+msgid "New map with {0}"
+msgstr ""
+
 #: src/views/DataManagerApp/DataDictionaryView/ApplyToDatasetButton/ApplyToDatasetSelect.tsx
 msgid "No dataset has that name"
 msgstr "Hakuna seti ya data yenye jina hilo"

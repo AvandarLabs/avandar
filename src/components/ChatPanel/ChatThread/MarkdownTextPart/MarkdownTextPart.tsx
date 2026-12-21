@@ -4,6 +4,7 @@ import {
 } from "@assistant-ui/react-markdown";
 import { clsx } from "clsx";
 import remarkGfm from "remark-gfm";
+import { DashboardMaps } from "$/agent/dashboardMaps/DashboardMaps/DashboardMaps";
 import { MarkdownCodeHeader } from "@/components/ChatPanel/ChatThread/MarkdownCodeHeader/MarkdownCodeHeader";
 import { ChatSyntaxHighlighterRouter } from "./ChatSyntaxHighlighterRouter";
 import css from "./MarkdownTextPart.module.css";
@@ -13,6 +14,19 @@ export { ChatSyntaxHighlighterRouter } from "./ChatSyntaxHighlighterRouter";
 const markdownComponents = memoizeMarkdownComponents({
   SyntaxHighlighter: ChatSyntaxHighlighterRouter,
   CodeHeader: MarkdownCodeHeader,
+  a: ({ href, ...props }) => {
+    const isProtectedMapsLink =
+      typeof href === "string" && DashboardMaps.isHref(href);
+    return (
+      <a
+        {...props}
+        href={href}
+        {...(isProtectedMapsLink
+          ? { target: "_blank", rel: "noopener noreferrer" }
+          : {})}
+      />
+    );
+  },
   pre: ({ className, ...props }) => {
     return (
       <pre

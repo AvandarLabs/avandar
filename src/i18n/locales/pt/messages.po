@@ -2674,6 +2674,11 @@ msgstr "O plugin pode estar desatualizado. Peça a um administrador para "
 msgid "Start of time range: {startLabel}"
 msgstr "Início do intervalo de tempo: {startLabel}"
 
+#. placeholder {0}: preselectedDataset.name
+#: src/views/GisApp/MapListView/CreateMapButton.tsx
+msgid "New map with {0}"
+msgstr ""
+
 #: src/views/DataManagerApp/DataDictionaryView/ApplyToDatasetButton/ApplyToDatasetSelect.tsx
 msgid "No dataset has that name"
 msgstr "Nenhum conjunto de dados tem esse nome"

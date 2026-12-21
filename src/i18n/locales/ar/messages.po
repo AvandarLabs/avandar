@@ -2622,6 +2622,11 @@ msgstr "قد يكون المكوّن الإضافي قديماً. اطلب من 
 msgid "Start of time range: {startLabel}"
 msgstr "بداية النطاق الزمني: {startLabel}"
 
+#. placeholder {0}: preselectedDataset.name
+#: src/views/GisApp/MapListView/CreateMapButton.tsx
+msgid "New map with {0}"
+msgstr ""
+
 #: src/views/DataManagerApp/DataDictionaryView/ApplyToDatasetButton/ApplyToDatasetSelect.tsx
 msgid "No dataset has that name"
 msgstr "لا توجد مجموعة بيانات بهذا الاسم"
