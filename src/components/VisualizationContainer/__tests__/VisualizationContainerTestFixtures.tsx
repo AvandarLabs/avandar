@@ -23,6 +23,7 @@ const EMPTY_DATE_COLUMNS: ReadonlySet<string> = new Set();
 function renderViz(
   vizConfig: Parameters<typeof VisualizationContainer>[0]["vizConfig"],
   data: UnknownDataFrame = DATA,
+  options: { onOpenVizSettings?: () => void } = {},
 ): ReturnType<typeof render> {
   // A plugin chart looks its manifest up through React Query, so the
   // container renders under a query client, as it does in the app.
@@ -37,6 +38,7 @@ function renderViz(
           data={data}
           dateColumns={EMPTY_DATE_COLUMNS}
           vizConfig={vizConfig}
+          onOpenVizSettings={options.onOpenVizSettings}
         />
       </QueryClientProvider>
     </AvandarAppProvider>,

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { screen } from "@/test-utils";
+import { fireEvent, screen } from "@/test-utils";
 import { VisualizationContainerTestFixtures } from "./VisualizationContainerTestFixtures";
 import type { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
 import type { UnknownDataFrame } from "@avandar/utils";
@@ -200,7 +200,7 @@ describe("VisualizationContainer", () => {
     expect(bar).toHaveAttribute("data-y", "value");
   });
 
-  it("shows an error callout when the bar chart is missing axes", () => {
+  it("shows how to finish a bar chart that is missing its axes", () => {
     renderViz({
       vizType: "bar",
       xAxisKey: undefined,
@@ -209,8 +209,40 @@ describe("VisualizationContainer", () => {
       withLegend: true,
     });
     expect(screen.queryByTestId("bar-chart")).not.toBeInTheDocument();
-    expect(screen.getByText(/cannot be displayed/i)).toBeInTheDocument();
-    expect(screen.getByText(/X axis/i)).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "Finish setting up this chart" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Open chart settings" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("shows how to finish a chart whose columns left the result", () => {
+    renderViz({
+      vizType: "line",
+      xAxisKey: "gone" as QueryColumn.Id,
+      series: [{ renderAs: "line", key: "also-gone" as QueryColumn.Id }],
+      withLegend: true,
+    });
+    expect(screen.queryByTestId("line-chart")).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "Finish setting up this chart" }),
+    ).toBeInTheDocument();
+  });
+
+  it("passes the chart settings opener to an unfinished chart", () => {
+    const onOpenVizSettings = vi.fn();
+    renderViz(
+      { vizType: "funnel", nameKey: undefined, valueKey: undefined },
+      undefined,
+      { onOpenVizSettings },
+    );
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Open chart settings" }),
+    );
+
+    expect(onOpenVizSettings).toHaveBeenCalledOnce();
   });
 
   it("renders the line chart with the chosen axes", () => {

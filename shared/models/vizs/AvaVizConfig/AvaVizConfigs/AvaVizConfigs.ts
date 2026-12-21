@@ -8,6 +8,7 @@ import { AvaPieChartVizConfigs } from "$/models/vizs/AvaPieChartVizConfig/AvaPie
 import { AvaRadarChartVizConfigs } from "$/models/vizs/AvaRadarChartVizConfig/AvaRadarChartVizConfigs.ts";
 import { AvaScatterPlotVizConfigs } from "$/models/vizs/AvaScatterPlotVizConfig/AvaScatterPlotVizConfigs.ts";
 import { AvaTableVizConfigs } from "$/models/vizs/AvaTableVizConfig/AvaTableVizConfigs.ts";
+import { isAvaVizConfigSatisfiedByColumns } from "$/models/vizs/AvaVizConfig/isAvaVizConfigSatisfiedByColumns/isAvaVizConfigSatisfiedByColumns.ts";
 import { makeAvaVizConfigFromUiVizConfig } from "$/models/vizs/AvaVizConfig/makeAvaVizConfigFromUiVizConfig/makeAvaVizConfigFromUiVizConfig.ts";
 import { makeUiVizConfigFromAvaVizConfig } from "$/models/vizs/AvaVizConfig/makeUiVizConfigFromAvaVizConfig/makeUiVizConfigFromAvaVizConfig.ts";
 import { remapProvisionalColumnIdsInAvaVizConfig } from "$/models/vizs/AvaVizConfig/remapProvisionalColumnIdsInAvaVizConfig/remapProvisionalColumnIdsInAvaVizConfig.ts";
@@ -165,6 +166,12 @@ export const AvaVizConfigs = {
   isEqual: (a: Readonly<AvaVizConfig>, b: Readonly<AvaVizConfig>): boolean => {
     return JSON.stringify(a) === JSON.stringify(b);
   },
+
+  /**
+   * Whether a chart config can be drawn in full from a query result: every
+   * column it reads is in the result and every required slot is set.
+   */
+  isSatisfiedByColumns: isAvaVizConfigSatisfiedByColumns,
 
   /**
    * Replaces each column ID in a chart config with that column's current

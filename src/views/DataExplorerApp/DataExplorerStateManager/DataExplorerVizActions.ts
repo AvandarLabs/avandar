@@ -10,7 +10,116 @@ import type { QueryResult } from "$/models/queries/QueryResult/QueryResult";
 import type { QueryResultColumnBindingRegistry } from "$/models/queries/QueryResultColumnBindings/QueryResultColumnBindings.types";
 import type { AvaVizConfig } from "$/models/vizs/AvaVizConfig/AvaVizConfig";
 import type { UiVizConfig } from "$/models/vizs/UiVizConfig/UiVizConfig.types";
-import type { DataExplorerAppState } from "@/views/DataExplorerApp/DataExplorerStateManager/DataExplorerAppState.types";
+import type {
+  DataExplorerAppState,
+  PendingChatQuery,
+} from "@/views/DataExplorerApp/DataExplorerStateManager/DataExplorerAppState.types";
+
+function _activateBuiltInVizType(
+  options: Readonly<{
+    state: DataExplorerAppState;
+    target: AvaVizConfig.Type;
+  }>,
+): DataExplorerAppState {
+  const { state, target } = options;
+  const { vizConfig, query, vizConfigMemory, lastResultColumns } = state;
+
+  // A bare "plugin" type names no plugin chart type, so there is nothing
+  // to activate.
+  if (vizConfig.vizType === target || target === "plugin") {
+    return state;
+  }
+
+  const rememberedVizConfig = vizConfigMemory[target];
+  const initialVizConfig =
+    rememberedVizConfig ?? AvaVizConfigs.convertVizConfig(vizConfig, target);
+  const nextVizConfig =
+    lastResultColumns !== undefined
+      ? AvaVizConfigs.hydrateFromQueryResult(
+          initialVizConfig,
+          lastResultColumns,
+        )
+      : rememberedVizConfig === undefined && state.isStructuredQueryInSync
+        ? AvaVizConfigs.hydrateFromQuery(initialVizConfig, query)
+        : initialVizConfig;
+
+  return {
+    ...state,
+    ...makeVizConfigMemoriesFromState(state),
+    vizConfig: nextVizConfig,
+    pendingUrlVizConfig: undefined,
+  };
+}
+
+function _clearPendingChatQuery(
+  state: DataExplorerAppState,
+): DataExplorerAppState {
+  return state.pendingChatQuery === undefined
+    ? state
+    : { ...state, pendingChatQuery: undefined };
+}
+
+/**
+ * Fits the chart to a chat answer's result. A chart whose columns are all in
+ * the result is kept. Otherwise an answer that asked for a chart gets a fresh
+ * one of that type built from the result's columns, and an answer that asked
+ * for none gets the table.
+ */
+function _makeVizConfigForChatResult(
+  options: Readonly<{
+    vizConfig: AvaVizConfig.T;
+    columns: readonly QueryResult.ColumnWithId[];
+    pendingChatQuery: PendingChatQuery;
+  }>,
+): AvaVizConfig.T {
+  const { vizConfig, columns, pendingChatQuery } = options;
+  if (AvaVizConfigs.isSatisfiedByColumns({ config: vizConfig, columns })) {
+    return vizConfig;
+  }
+  if (
+    pendingChatQuery.chartType === undefined ||
+    vizConfig.vizType === "plugin"
+  ) {
+    return { vizType: "table" };
+  }
+  return AvaVizConfigs.hydrateFromQueryResult(
+    AvaVizConfigs.makeEmptyConfig(vizConfig.vizType),
+    columns,
+  );
+}
+
+/**
+ * The chart to show over a new query result: the active config, or the one
+ * restored from the URL, with its empty slots filled from the result's
+ * columns, then fitted to the result when it answers a chat query.
+ */
+function _makeVizConfigForQueryResult(
+  options: Readonly<{
+    state: DataExplorerAppState;
+    columns: readonly QueryResult.ColumnWithId[];
+  }>,
+): AvaVizConfig.T {
+  const { state, columns } = options;
+  const { pendingUrlVizConfig, pendingChatQuery } = state;
+  const hydratedVizConfig = AvaVizConfigs.hydrateFromQueryResult(
+    pendingUrlVizConfig
+      ? AvaVizConfigs.makeFromUiVizConfig({
+          config: pendingUrlVizConfig,
+          columns: columns,
+        }).config
+      : state.vizConfig,
+    columns,
+  );
+  // A pending chat query for other SQL was overtaken by a later edit.
+  return pendingChatQuery !== undefined &&
+    pendingChatQuery.rawSql === state.rawSql
+    ? _makeVizConfigForChatResult({
+        vizConfig: hydratedVizConfig,
+        columns,
+        pendingChatQuery,
+      })
+    : hydratedVizConfig;
+}
 
 /**
  * The Data Explorer actions that switch visualization types, reconcile chart
@@ -30,35 +139,30 @@ export const DataExplorerVizActions = {
     state: DataExplorerAppState,
     target: AvaVizConfig.Type | AvaVizConfig.Plugin,
   ): DataExplorerAppState => {
-    if (typeof target !== "string") {
-      return makeStateFromPluginVizConfig({ state, pluginVizConfig: target });
-    }
-    const { vizConfig, query, vizConfigMemory, lastResultColumns } = state;
+    return _clearPendingChatQuery(
+      typeof target === "string"
+        ? _activateBuiltInVizType({ state, target })
+        : makeStateFromPluginVizConfig({ state, pluginVizConfig: target }),
+    );
+  },
 
-    // A bare "plugin" type names no plugin chart type, so there is nothing
-    // to activate.
-    if (vizConfig.vizType === target || target === "plugin") {
-      return state;
-    }
-
-    const rememberedVizConfig = vizConfigMemory[target];
-    const initialVizConfig =
-      rememberedVizConfig ?? AvaVizConfigs.convertVizConfig(vizConfig, target);
-    const nextVizConfig =
-      lastResultColumns !== undefined
-        ? AvaVizConfigs.hydrateFromQueryResult(
-            initialVizConfig,
-            lastResultColumns,
-          )
-        : rememberedVizConfig === undefined && state.isStructuredQueryInSync
-          ? AvaVizConfigs.hydrateFromQuery(initialVizConfig, query)
-          : initialVizConfig;
-
+  /**
+   * Marks the SQL now in `rawSql` as a chat answer's and switches to the
+   * chart type the answer asked for, if any. When that SQL's result arrives,
+   * `syncVizFromQueryResult` checks the chart against its columns. Dispatch
+   * it right after the `setRawSql` that applies the answer's SQL.
+   */
+  applyChatQueryViz: (
+    state: DataExplorerAppState,
+    chartType: AvaVizConfig.Type | undefined,
+  ): DataExplorerAppState => {
+    const nextState =
+      chartType === undefined
+        ? state
+        : _activateBuiltInVizType({ state, target: chartType });
     return {
-      ...state,
-      ...makeVizConfigMemoriesFromState(state),
-      vizConfig: nextVizConfig,
-      pendingUrlVizConfig: undefined,
+      ...nextState,
+      pendingChatQuery: { rawSql: state.rawSql, chartType },
     };
   },
 
@@ -86,21 +190,17 @@ export const DataExplorerVizActions = {
    * selections while their `QueryResult` column is unavailable. A chart
    * config restored from the URL is first bound to these columns by
    * `QueryResult` column name.
+   *
+   * The result of a chat answer's SQL is the exception to preserving: the
+   * user did not write that query, so a chart that cannot be drawn from its
+   * columns is replaced. See `applyChatQueryViz`.
    */
   syncVizFromQueryResult: (
     state: DataExplorerAppState,
     columns: readonly QueryResult.ColumnWithId[],
   ): DataExplorerAppState => {
-    const { pendingUrlVizConfig } = state;
-    const nextVizConfig = AvaVizConfigs.hydrateFromQueryResult(
-      pendingUrlVizConfig
-        ? AvaVizConfigs.makeFromUiVizConfig({
-            config: pendingUrlVizConfig,
-            columns: columns,
-          }).config
-        : state.vizConfig,
-      columns,
-    );
+    const { pendingUrlVizConfig, pendingChatQuery } = state;
+    const nextVizConfig = _makeVizConfigForQueryResult({ state, columns });
 
     const columnsChanged = !isSameColumnSchema({
       previousColumns: state.lastResultColumns,
@@ -111,7 +211,12 @@ export const DataExplorerVizActions = {
       state.vizConfig,
     );
 
-    if (!columnsChanged && !vizConfigChanged && !pendingUrlVizConfig) {
+    if (
+      !columnsChanged &&
+      !vizConfigChanged &&
+      !pendingUrlVizConfig &&
+      !pendingChatQuery
+    ) {
       return state;
     }
 
@@ -120,6 +225,7 @@ export const DataExplorerVizActions = {
       ...(vizConfigChanged ? { vizConfig: nextVizConfig } : {}),
       ...(columnsChanged ? { lastResultColumns: columns } : {}),
       pendingUrlVizConfig: undefined,
+      pendingChatQuery: undefined,
     };
   },
 
@@ -177,6 +283,7 @@ export const DataExplorerVizActions = {
     return {
       ...setValue(state, "vizConfig", vizConfig),
       pendingUrlVizConfig: undefined,
+      pendingChatQuery: undefined,
     };
   },
 };

@@ -130,10 +130,12 @@ function useSyncColumnBindingsToState({
   useEffect(
     function synchronizeQueryResultColumnBindings() {
       if (schema && !isLoadingResults) {
-        dispatch.syncVizFromQueryResult(schema.columns);
+        // Bindings first: they move the chart off provisional column IDs, and
+        // the sync then judges a chat answer's chart by the IDs it ends on.
         if (schema.registry !== state.columnBindings) {
           dispatch.setColumnBindings(schema.registry);
         }
+        dispatch.syncVizFromQueryResult(schema.columns);
       }
     },
     [

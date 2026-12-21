@@ -226,8 +226,12 @@ async function _applyGeneratedSqlIfNeeded(params: {
   const sqlApplied = generatedSql
     ? await _reviewAndApplySql({ ...options, sql: generatedSql })
     : false;
-  if (sqlApplied && explorerResponse?.kind === "chart") {
-    options.dataExplorerDispatch.setActiveVizType(explorerResponse.vizType);
+  if (sqlApplied) {
+    // Dispatched for every applied answer, chart or not, so a chart left by
+    // an earlier answer is checked against this one's columns.
+    options.dataExplorerDispatch.applyChatQueryViz(
+      explorerResponse?.kind === "chart" ? explorerResponse.vizType : undefined,
+    );
   }
   if (options.isGenerationStale()) {
     return { sqlApplied, sqlOutcome: undefined };

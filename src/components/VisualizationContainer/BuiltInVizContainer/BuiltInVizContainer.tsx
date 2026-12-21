@@ -21,6 +21,13 @@ type Props = {
 
   /** The built-in chart or table config that drives what is rendered. */
   vizConfig: AvaVizConfig.BuiltIn;
+
+  /**
+   * Opens the settings the chart is configured in, for a built-in chart that
+   * cannot be drawn yet to offer as a button. Leave it out where the chart
+   * has no settings of its own on screen.
+   */
+  onOpenVizSettings?: () => void;
 };
 
 /**
@@ -34,6 +41,7 @@ export function BuiltInVizContainer({
   data,
   dateColumns,
   vizConfig,
+  onOpenVizSettings,
 }: Props): JSX.Element {
   // The period of each per-period column the query builder knew about.
   const bucketGrains = useMemo(() => {
@@ -55,6 +63,7 @@ export function BuiltInVizContainer({
       dateColumns={dateColumns}
       columnNames={rawColumns.map(prop("name"))}
       bucketGrains={bucketGrains}
+      onOpenVizSettings={onOpenVizSettings}
     />
   );
 }

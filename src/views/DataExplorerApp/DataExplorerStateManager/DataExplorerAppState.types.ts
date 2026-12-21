@@ -42,6 +42,19 @@ export type SourceColumnCatalog = {
   columns: readonly QueryColumn.T[];
 };
 
+/**
+ * Marks the next result of `rawSql` as a chat answer's, so the chart on
+ * screen is checked against that result's columns instead of being kept as
+ * the user's own.
+ */
+export type PendingChatQuery = {
+  /** The SQL the chat answer put in the explorer. */
+  rawSql: string | undefined;
+
+  /** The chart type the answer asked for, if it asked for one. */
+  chartType: AvaVizConfig.Type | undefined;
+};
+
 /** Public type for data explorer app state. */
 export type DataExplorerAppState = {
   query: PartialStructuredQuery;
@@ -85,6 +98,14 @@ export type DataExplorerAppState = {
    * drop it.
    */
   pendingUrlVizConfig?: UiVizConfig;
+
+  /**
+   * Set while a chat answer's query is still to return. Written by
+   * `applyChatQueryViz`. Cleared by `syncVizFromQueryResult` once a result
+   * arrives, and by the actions a user edits the chart with, since from then
+   * on the chart is the user's.
+   */
+  pendingChatQuery?: PendingChatQuery;
 
   /**
    * The last config the user actually saw for each viz type, so switching

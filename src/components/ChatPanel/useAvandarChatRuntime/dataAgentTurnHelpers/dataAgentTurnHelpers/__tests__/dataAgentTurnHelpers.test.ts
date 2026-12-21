@@ -119,6 +119,30 @@ describe("createExplorerShowQuery", () => {
     );
   });
 
+  it("tells the explorer an answer without a chart came from the chat", async () => {
+    const turn = createTurnOptions();
+
+    await createExplorerShowQuery(turn)({ sql: "select 1", summary: "s" });
+
+    expect(turn.dataExplorerDispatch.applyChatQueryViz).toHaveBeenCalledWith(
+      undefined,
+    );
+  });
+
+  it("tells the explorer which chart an answer asked for", async () => {
+    const turn = createTurnOptions();
+
+    await createExplorerShowQuery(turn)({
+      sql: "select 1",
+      summary: "s",
+      chart: "bar",
+    });
+
+    expect(turn.dataExplorerDispatch.applyChatQueryViz).toHaveBeenCalledWith(
+      "bar",
+    );
+  });
+
   it("returns no rows when no preview is asked for", async () => {
     const showQuery = createExplorerShowQuery(createTurnOptions());
 

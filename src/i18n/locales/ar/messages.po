@@ -454,6 +454,10 @@ msgstr "دعوة عضو"
 msgid "Ask Avandar"
 msgstr "اسأل أفاندار"
 
+#: src/components/VisualizationContainer/IncompleteChartEmptyState/IncompleteChartEmptyState.tsx
+msgid "Choose an X axis and at least one series to draw it."
+msgstr ""
+
 #: src/components/dataDictionaries/ValueSideHint/ValueSideHint.tsx
 msgid "What is a source value?"
 msgstr "ما قيمة المصدر؟"
@@ -493,8 +497,8 @@ msgstr "تم حذف إدخال قاموس يستخدمه جدول المطابق
 "العمود."
 
 #: src/components/VisualizationContainer/VisualizationRenderError.tsx
-msgid "The {chartName} cannot be displayed."
-msgstr "لا يمكن عرض {chartName}."
+#~ msgid "The {chartName} cannot be displayed."
+#~ msgstr "لا يمكن عرض {chartName}."
 
 #. placeholder {0}: region.label
 #: src/views/DataManagerApp/DataImportView/ManualUploadView/PdfTablePicker/PdfRegionCard.tsx
@@ -1267,8 +1271,8 @@ msgstr "تتناسب مساحة الرمز مع القيمة، وليس نصف �
 "مرات رمزاً أعرض بنحو ثلاث مرات."
 
 #: src/components/VisualizationContainer/VisualizationRenderError.tsx
-msgid "Cannot display {chartName}"
-msgstr "لا يمكن عرض {chartName}"
+#~ msgid "Cannot display {chartName}"
+#~ msgstr "لا يمكن عرض {chartName}"
 
 #: src/clients/datasets/LocalDatasetClient/runBackgroundParquetTranscoding.ts
 msgid "Dataset failed to process"
@@ -2795,8 +2799,8 @@ msgstr "فعّل هذا الخيار للقيم التي تعني أنه لم ت
 "ويُبلَّغ Avandar's AI بأنها مفقودة، لذا لن يتعامل معها كإجابة فعلية."
 
 #: src/components/VisualizationContainer/UiVizConfigRenderer/useVizConfigSchemas.ts
-msgid "Invalid name column selected"
-msgstr "تم اختيار عمود اسم غير صالح"
+#~ msgid "Invalid name column selected"
+#~ msgstr "تم اختيار عمود اسم غير صالح"
 
 #: src/components/Nux/tutorials/firstDashboard/firstDashboard.ts
 msgid "Let's save your results now"
@@ -5195,8 +5199,8 @@ msgid "Annotation text:"
 msgstr "نص التعليق:"
 
 #: src/components/VisualizationContainer/UiVizConfigRenderer/useVizConfigSchemas.ts
-msgid "You haven't chosen an X axis"
-msgstr "لم تختار محور X"
+#~ msgid "You haven't chosen an X axis"
+#~ msgstr "لم تختار محور X"
 
 #: src/views/OntologyDesignerApp/ConceptCreatorView/DatasetColumnAttributesBlock/IdentifierBlock/MultiDatasetIdentifier.tsx
 msgid "and is also equal to..."
@@ -5586,6 +5590,10 @@ msgstr "قاموس جديد"
 msgid "Manual form shows an approximation"
 msgstr "تظهر النموذج اليدوي تقريبًا"
 
+#: src/components/VisualizationContainer/IncompleteChartEmptyState/IncompleteChartEmptyState.tsx
+msgid "Choose a name column and a value column to draw it."
+msgstr ""
+
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/SuggestMatchesButton/SuggestMatchesButton.tsx
 msgid "Suggest matches"
 msgstr "اقتراح التطابقات"
@@ -5840,8 +5848,8 @@ msgid "Press Enter to use it."
 msgstr "اضغط على Enter لاستخدامه."
 
 #: src/components/VisualizationContainer/UiVizConfigRenderer/useVizConfigSchemas.ts
-msgid "Invalid X axis selected"
-msgstr "تم اختيار محور X غير صالح"
+#~ msgid "Invalid X axis selected"
+#~ msgstr "تم اختيار محور X غير صالح"
 
 #: shared/copy/vizSettingControlLabel/vizSettingControlLabel.ts
 msgid "X axis maximum"
@@ -8674,9 +8682,9 @@ msgid "Time column"
 msgstr "عمود الوقت"
 
 #: src/components/VisualizationContainer/VisualizationRenderError.tsx
-msgid "The {chartName} cannot be displayed because there are missing axes or "
-"series."
-msgstr "لا يمكن عرض {chartName} لأنه يوجد محاور أو سلاسل مفقودة."
+#~ msgid "The {chartName} cannot be displayed because there are missing axes or "
+#~ "series."
+#~ msgstr "لا يمكن عرض {chartName} لأنه يوجد محاور أو سلاسل مفقودة."
 
 #: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardTextPreview.tsx
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createCardConfig.tsx
@@ -9417,6 +9425,10 @@ msgstr "اسأل عن بياناتك..."
 msgid "Title"
 msgstr "العنوان"
 
+#: src/components/VisualizationContainer/IncompleteChartEmptyState/IncompleteChartEmptyState.tsx
+msgid "Add at least one series with X, Y, and size columns to draw it."
+msgstr ""
+
 #: shared/copy/vizSettingControlLabel/vizSettingControlLabel.ts
 msgid "Curve"
 msgstr "منحنى"
@@ -9528,6 +9540,10 @@ msgstr "يقرأ {pluginName} هذه السجلات عند تشغيل أحد أ�
 #: src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CommentReactions/useToggleReaction.ts
 msgid "Your reaction could not be saved. Try again."
 msgstr "تعذّر حفظ تفاعلك. حاول مرة أخرى."
+
+#: src/components/VisualizationContainer/IncompleteChartEmptyState/IncompleteChartEmptyState.tsx
+msgid "Finish setting up this chart"
+msgstr ""
 
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/PluginDataSlotsSection/PluginDataSlotRowActions.tsx
 msgid "Choose"
@@ -10209,8 +10225,8 @@ msgid "Enter values; press Enter after each"
 msgstr "أدخل القيم؛ اضغط على Enter بعد كل واحدة"
 
 #: src/components/VisualizationContainer/UiVizConfigRenderer/useVizConfigSchemas.ts
-msgid "You haven't added any series"
-msgstr "لم تقم بإضافة أي سلاسل"
+#~ msgid "You haven't added any series"
+#~ msgstr "لم تقم بإضافة أي سلاسل"
 
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createDashboardRootConfig.tsx
 msgid "Hide author"
@@ -12571,8 +12587,8 @@ msgid "Each case type is a kind of record you manage."
 msgstr "كل نوع حالة هو نوع من السجلات التي تديرها."
 
 #: src/components/VisualizationContainer/UiVizConfigRenderer/UiVizConfigRenderer.tsx
-msgid "bar chart"
-msgstr "مخطط شريطي"
+#~ msgid "bar chart"
+#~ msgstr "مخطط شريطي"
 
 #: src/components/badges/SourceBadge.tsx
 msgid "From Open Data"
@@ -12986,8 +13002,8 @@ msgid "Making offline-only…"
 msgstr "جارٍ جعلها متاحة دون اتصال فقط…"
 
 #: src/components/VisualizationContainer/UiVizConfigRenderer/useVizConfigSchemas.ts
-msgid "You haven't chosen a name column"
-msgstr "لم تختار عمود الاسم"
+#~ msgid "You haven't chosen a name column"
+#~ msgstr "لم تختار عمود الاسم"
 
 #: shared/copy/vizSettingControlLabel/vizSettingControlLabel.ts
 msgid "Grouped"
@@ -13307,6 +13323,10 @@ msgstr "رقم آخر"
 msgid "Editor"
 msgstr "محرر"
 
+#: src/components/VisualizationContainer/IncompleteChartEmptyState/IncompleteChartEmptyState.tsx
+msgid "Open chart settings"
+msgstr ""
+
 #: src/views/OntologyDesignerApp/ConceptMetaView/CaseTypeAttributesList/CaseTypeAttributeChips.tsx
 msgid "Entered manually"
 msgstr "تم الإدخال يدويًا"
@@ -13345,8 +13365,8 @@ msgid "The map's saved view"
 msgstr "العرض المحفوظ للخريطة"
 
 #: src/components/VisualizationContainer/UiVizConfigRenderer/useVizConfigSchemas.ts
-msgid "You haven't chosen a value column"
-msgstr "لم تختار عمود القيمة"
+#~ msgid "You haven't chosen a value column"
+#~ msgstr "لم تختار عمود القيمة"
 
 #: src/views/DashboardApp/AvaPage/pfields/LocalFiltersPField/LocalFilterModeAndValues.tsx
 msgid "Text contains"
@@ -13626,8 +13646,8 @@ msgid "This dataset will be offline-only"
 msgstr "ستكون مجموعة البيانات هذه متاحة فقط في وضع عدم الاتصال"
 
 #: src/components/VisualizationContainer/UiVizConfigRenderer/useVizConfigSchemas.ts
-msgid "Add at least one X / Y / Size series"
-msgstr "أضف على الأقل سلسلة واحدة من X / Y / الحجم"
+#~ msgid "Add at least one X / Y / Size series"
+#~ msgstr "أضف على الأقل سلسلة واحدة من X / Y / الحجم"
 
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createSidebarLayoutConfig.tsx
 msgid "Sidebar"
@@ -14815,8 +14835,8 @@ msgid "Nothing is assigned to you."
 msgstr "لا يوجد شيء مُسنَد إليك."
 
 #: src/components/VisualizationContainer/UiVizConfigRenderer/useVizConfigSchemas.ts
-msgid "Invalid value column selected"
-msgstr "تم اختيار عمود قيمة غير صالح"
+#~ msgid "Invalid value column selected"
+#~ msgstr "تم اختيار عمود قيمة غير صالح"
 
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/DashboardConfigHelpers.tsx
 msgid "Row {rowNum} / Col {colNum}"
@@ -15629,6 +15649,10 @@ msgstr "لكل ربع سنة"
 msgid "{0} (boundary)"
 msgstr "{0} (الحدود)"
 
+#: src/components/VisualizationContainer/IncompleteChartEmptyState/IncompleteChartEmptyState.tsx
+msgid "Choose a name column and at least one series to draw it."
+msgstr ""
+
 #: src/views/GisApp/panels/LayerInspector/LayerLeadStatus/LayerLeadStatus.tsx
 #: src/views/GisApp/panels/LayerPanel/LayerRow/LayerStatusBadge/LayerLoadStatus.tsx
 msgid "Loading"
@@ -15997,6 +16021,10 @@ msgstr "قيم، مفصولة بفواصل"
 msgid "Heading"
 msgstr "عنوان"
 
+#: src/components/VisualizationContainer/IncompleteChartEmptyState/IncompleteChartEmptyState.tsx
+msgid "Add at least one series with an X and a Y column to draw it."
+msgstr ""
+
 #: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardTextPreview.tsx
 #: src/components/RichText/RichTextComposer/RichTextComposer.tsx
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createQuoteBlockConfig.tsx
@@ -16208,8 +16236,8 @@ msgid "Download PNG"
 msgstr "تحميل PNG"
 
 #: src/components/VisualizationContainer/UiVizConfigRenderer/useVizConfigSchemas.ts
-msgid "Add at least one X / Y series"
-msgstr "أضف على الأقل سلسلة واحدة من X / Y"
+#~ msgid "Add at least one X / Y series"
+#~ msgstr "أضف على الأقل سلسلة واحدة من X / Y"
 
 #. placeholder {0}: entry.name
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/DescribeColumnsStep/DescribeEntryBlock.tsx

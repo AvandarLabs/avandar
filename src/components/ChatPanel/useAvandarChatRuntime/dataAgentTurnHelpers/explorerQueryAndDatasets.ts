@@ -94,11 +94,11 @@ function _applySqlToExplorer(
   } catch {
     // The structured form stays out of sync; the SQL still runs.
   }
-  if (request.chart) {
-    dataExplorerDispatch.setActiveVizType(
-      request.chart as ChatDashboardVizType,
-    );
-  }
+  // Dispatched for every answer, chart or not, so a chart left by an earlier
+  // answer is checked against this one's columns.
+  dataExplorerDispatch.applyChatQueryViz(
+    request.chart ? (request.chart as ChatDashboardVizType) : undefined,
+  );
 }
 
 /**
