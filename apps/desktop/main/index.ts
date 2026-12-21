@@ -191,6 +191,12 @@ registerAuthHandlers(ipcServer, keychain, authState, {
       console.error("[snapshot-bootstrap] post-signin failed:", err);
     }
   },
+  onOfflineSessionRestored: (userId) => {
+    clearLocationMirrorIfAccountChanged({
+      db: sqliteDb,
+      accountId: userId,
+    });
+  },
   onSignedOut: () => {
     clearLocationMirrorTables(sqliteDb);
   },

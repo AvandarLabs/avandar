@@ -14,6 +14,7 @@ import {
   LOCATION_MIRROR_TABLES,
 } from "../SnapshotBootstrap";
 import {
+  makeDeferred,
   makeFailingRest,
   makeSampleAddressA,
   makeSampleBindingA,
@@ -21,8 +22,10 @@ import {
   makeSyntheticJwtWithSub,
   openLocationMirrorTestDb,
   readDatasetRows,
+  readForeignKeysPragma,
   readLocationAddresses,
   readLocationBindings,
+  readLocationOwnerRows,
   seedLocationMirrorAccountA,
 } from "./SnapshotBootstrap.fixtures";
 
@@ -54,12 +57,7 @@ describe("bootstrapSnapshotIfNeeded location mirror account isolation", () => {
       expect(readLocationBindings(db)).toEqual([]);
       expect(readLocationAddresses(db)).toEqual([]);
       expect(readDatasetRows(db)).toEqual([makeSampleDatasetA()]);
-      const ownerRows = db
-        .query<{ account_id: string }, []>(
-          "select account_id from _location_mirror_owner",
-        )
-        .all();
-      expect(ownerRows).toEqual([]);
+      expect(readLocationOwnerRows(db)).toEqual([]);
     } finally {
       db.close();
     }
@@ -275,31 +273,22 @@ describe("bootstrapSnapshotIfNeeded location mirror account isolation", () => {
     const db = openLocationMirrorTestDb(dir);
     try {
       await seedLocationMirrorAccountA({ db, accountId: "account-a" });
-
-      let markFetchStarted: () => void = () => {};
-      const fetchStarted = new Promise<void>((resolve) => {
-        markFetchStarted = resolve;
-      });
-      let finishAddressFetch: () => void = () => {};
-      const addressFetchGate = new Promise<void>((resolve) => {
-        finishAddressFetch = resolve;
-      });
-
+      const fetchStarted = makeDeferred();
+      const addressFetchGate = makeDeferred();
       let allowCommit = true;
-      const slowRest = {
-        selectAll: async (table: string) => {
-          if (table === "datasets__geocoding_bindings") {
-            return [makeSampleBindingA()];
-          }
-          markFetchStarted();
-          await addressFetchGate;
-          return [makeSampleAddressA()];
-        },
-      };
 
       const refreshPromise = bootstrapSnapshotIfNeeded({
         db,
-        rest: slowRest,
+        rest: {
+          selectAll: async (table: string) => {
+            if (table === "datasets__geocoding_bindings") {
+              return [makeSampleBindingA()];
+            }
+            fetchStarted.resolve();
+            await addressFetchGate.promise;
+            return [makeSampleAddressA()];
+          },
+        },
         accessToken: "token-a",
         accountId: "account-a",
         tables: [...LOCATION_MIRROR_TABLES],
@@ -308,20 +297,15 @@ describe("bootstrapSnapshotIfNeeded location mirror account isolation", () => {
         },
       });
 
-      await fetchStarted;
+      await fetchStarted.promise;
       allowCommit = false;
       clearLocationMirrorTables(db);
-      finishAddressFetch();
+      addressFetchGate.resolve();
       await refreshPromise;
 
       expect(readLocationBindings(db)).toEqual([]);
       expect(readLocationAddresses(db)).toEqual([]);
-      const ownerRows = db
-        .query<{ account_id: string }, []>(
-          "select account_id from _location_mirror_owner",
-        )
-        .all();
-      expect(ownerRows).toEqual([]);
+      expect(readLocationOwnerRows(db)).toEqual([]);
     } finally {
       db.close();
     }
@@ -334,6 +318,56 @@ describe("bootstrapSnapshotIfNeeded location mirror account isolation", () => {
       clearLocationMirrorIfAccountChanged({ db, accountId: undefined });
       expect(readLocationBindings(db)).toEqual([]);
       expect(readLocationAddresses(db)).toEqual([]);
+    } finally {
+      db.close();
+    }
+  });
+
+  it("keeps PRAGMA foreign_keys ON during async fetches and across overlapping bootstrap runs", async () => {
+    const db = openLocationMirrorTestDb(dir);
+    try {
+      const run1Started = makeDeferred();
+      const run1Gate = makeDeferred();
+      let fkDuringRun1Fetch: number | undefined;
+      let allowRun1 = true;
+
+      const run1 = bootstrapSnapshotIfNeeded({
+        db,
+        rest: {
+          selectAll: async () => {
+            fkDuringRun1Fetch = readForeignKeysPragma(db);
+            run1Started.resolve();
+            await run1Gate.promise;
+            return [makeSampleBindingA()];
+          },
+        },
+        accessToken: "token-a",
+        accountId: "account-a",
+        tables: ["datasets__geocoding_bindings"],
+        shouldCommit: () => {
+          return allowRun1;
+        },
+      });
+
+      await run1Started.promise;
+      expect(fkDuringRun1Fetch).toBe(1);
+
+      allowRun1 = false;
+      await bootstrapSnapshotIfNeeded({
+        db,
+        rest: {
+          selectAll: async () => {
+            return [makeSampleBindingA()];
+          },
+        },
+        accessToken: "token-b",
+        accountId: "account-b",
+        tables: ["datasets__geocoding_bindings"],
+      });
+
+      run1Gate.resolve();
+      await run1;
+      expect(readForeignKeysPragma(db)).toBe(1);
     } finally {
       db.close();
     }

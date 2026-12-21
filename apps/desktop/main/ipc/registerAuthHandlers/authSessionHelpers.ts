@@ -1,6 +1,6 @@
 /*
- * Keychain persistence and Supabase Auth token-exchange helpers shared by
- * registerAuthHandlers.
+ * Keychain serialization, persistence, and Supabase Auth token-exchange helpers
+ * shared by registerAuthHandlers.
  */
 
 import type { Keychain } from "../../services/createKeychain/createKeychain";
@@ -50,6 +50,11 @@ export type AuthTransportContext = {
   fetchFn: AuthFetch;
 };
 
+/** Mutable queue tail serializing desktop keychain reads and mutations. */
+export type KeychainQueueState = {
+  keychainQueue: Promise<void>;
+};
+
 /**
  * Outcome of exchanging the stored keychain refresh token with Supabase Auth.
  */
@@ -57,6 +62,29 @@ export type RefreshExchangeResult =
   | { status: "missing" }
   | { status: "failed" }
   | { status: "ok"; data: SupabaseTokenResponse };
+
+/**
+ * Runs a keychain operation strictly after every previously queued keychain
+ * operation settles, without letting an earlier failure poison later tasks.
+ */
+export function enqueueKeychainOp<T>(
+  options: Readonly<{
+    queueState: KeychainQueueState;
+    task: () => Promise<T>;
+  }>,
+): Promise<T> {
+  const { queueState, task } = options;
+  const run = queueState.keychainQueue.then(task);
+  queueState.keychainQueue = run.then(
+    () => {
+      return undefined;
+    },
+    () => {
+      return undefined;
+    },
+  );
+  return run;
+}
 
 /**
  * Exchanges credentials or a refresh token against Supabase `/auth/v1/token`.
@@ -93,17 +121,27 @@ export async function exchangeForSession(
 }
 
 /**
- * Reads the stored refresh token from the keychain and exchanges it with
- * Supabase Auth, distinguishing a missing token from a failed exchange.
+ * Reads the stored refresh token after queued keychain writes/deletes settle
+ * and exchanges it with Supabase Auth.
  */
 export async function exchangeStoredRefreshToken(
-  context: Readonly<AuthTransportContext>,
+  options: Readonly<{
+    context: Readonly<AuthTransportContext>;
+    queueState: KeychainQueueState;
+    isCurrent: () => boolean;
+  }>,
 ): Promise<RefreshExchangeResult> {
-  const refreshToken = await context.keychain.get(
-    KEYCHAIN_SERVICE,
-    REFRESH_TOKEN_ACCOUNT,
-  );
-  if (refreshToken === null) {
+  const { context, queueState, isCurrent } = options;
+  const refreshToken = await enqueueKeychainOp({
+    queueState,
+    task: async () => {
+      if (!isCurrent()) {
+        return null;
+      }
+      return context.keychain.get(KEYCHAIN_SERVICE, REFRESH_TOKEN_ACCOUNT);
+    },
+  });
+  if (refreshToken === null || !isCurrent()) {
     return { status: "missing" };
   }
   const data = await exchangeForSession({
@@ -116,12 +154,28 @@ export async function exchangeStoredRefreshToken(
   return data === null ? { status: "failed" } : { status: "ok", data };
 }
 
-/** Reads and parses the cached offline session from the desktop keychain. */
+/**
+ * Reads and parses the cached offline session from the desktop keychain after
+ * any queued keychain mutations finish.
+ */
 export async function readCachedSession(
-  keychain: Keychain,
+  options: Readonly<{
+    keychain: Keychain;
+    queueState: KeychainQueueState;
+    isCurrent: () => boolean;
+  }>,
 ): Promise<CachedSessionPayload | null> {
-  const raw = await keychain.get(KEYCHAIN_SERVICE, CACHED_SESSION_ACCOUNT);
-  if (raw === null) {
+  const { keychain, queueState, isCurrent } = options;
+  const raw = await enqueueKeychainOp({
+    queueState,
+    task: async () => {
+      if (!isCurrent()) {
+        return null;
+      }
+      return keychain.get(KEYCHAIN_SERVICE, CACHED_SESSION_ACCOUNT);
+    },
+  });
+  if (raw === null || !isCurrent()) {
     return null;
   }
   try {
@@ -132,39 +186,90 @@ export async function readCachedSession(
 }
 
 /**
- * Persists the rotated refresh token and cached offline session in the desktop
- * keychain while `isCurrent()` stays true. Returns `false` if superseded.
+ * Options for serializing session token persistence through the keychain queue.
  */
-export async function persistSessionTokensToKeychain(
+export type PersistSessionTokensOptions = {
+  keychain: Keychain;
+  queueState: KeychainQueueState;
+  data: SupabaseTokenResponse;
+  expiresAt: number;
+  isCurrent: () => boolean;
+};
+
+/**
+ * Persists the rotated refresh token and cached offline session through the
+ * serialized keychain queue while `isCurrent()` remains true.
+ */
+export function persistSessionTokensToKeychain(
+  options: Readonly<PersistSessionTokensOptions>,
+): Promise<boolean> {
+  const { keychain, queueState, data, expiresAt, isCurrent } = options;
+  return enqueueKeychainOp({
+    queueState,
+    task: async () => {
+      if (!isCurrent()) {
+        return false;
+      }
+      await keychain.set(
+        KEYCHAIN_SERVICE,
+        REFRESH_TOKEN_ACCOUNT,
+        data.refresh_token,
+      );
+      if (!isCurrent()) {
+        return false;
+      }
+      const cached: CachedSessionPayload = {
+        accessToken: data.access_token,
+        accessTokenExpiresAt: expiresAt,
+        userId: data.user.id,
+        email: data.user.email,
+      };
+      await keychain.set(
+        KEYCHAIN_SERVICE,
+        CACHED_SESSION_ACCOUNT,
+        JSON.stringify(cached),
+      );
+      return isCurrent();
+    },
+  });
+}
+
+/**
+ * Deletes both desktop auth keychain entries through the serialized keychain
+ * queue while `isCurrent()` stays true, attempting both before rethrowing.
+ */
+export function deleteSessionTokensFromKeychain(
   options: Readonly<{
     keychain: Keychain;
-    data: SupabaseTokenResponse;
-    expiresAt: number;
+    queueState: KeychainQueueState;
     isCurrent: () => boolean;
   }>,
-): Promise<boolean> {
-  const { keychain, data, expiresAt, isCurrent } = options;
-  if (!isCurrent()) {
-    return false;
-  }
-  await keychain.set(
-    KEYCHAIN_SERVICE,
-    REFRESH_TOKEN_ACCOUNT,
-    data.refresh_token,
-  );
-  if (!isCurrent()) {
-    return false;
-  }
-  const cached: CachedSessionPayload = {
-    accessToken: data.access_token,
-    accessTokenExpiresAt: expiresAt,
-    userId: data.user.id,
-    email: data.user.email,
-  };
-  await keychain.set(
-    KEYCHAIN_SERVICE,
-    CACHED_SESSION_ACCOUNT,
-    JSON.stringify(cached),
-  );
-  return isCurrent();
+): Promise<void> {
+  const { keychain, queueState, isCurrent } = options;
+  return enqueueKeychainOp({
+    queueState,
+    task: async () => {
+      let firstError: unknown;
+      if (!isCurrent()) {
+        return;
+      }
+      try {
+        await keychain.delete(KEYCHAIN_SERVICE, REFRESH_TOKEN_ACCOUNT);
+      } catch (err) {
+        firstError = err;
+      }
+      if (isCurrent()) {
+        try {
+          await keychain.delete(KEYCHAIN_SERVICE, CACHED_SESSION_ACCOUNT);
+        } catch (err) {
+          if (firstError === undefined) {
+            firstError = err;
+          }
+        }
+      }
+      if (firstError !== undefined) {
+        throw firstError;
+      }
+    },
+  });
 }

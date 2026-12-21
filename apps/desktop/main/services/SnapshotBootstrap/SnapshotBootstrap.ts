@@ -182,7 +182,9 @@ function _replaceLocationMirrorTables(
     }
     return true;
   });
-  return tx();
+  return runWithSqliteForeignKeysSuspended(db, () => {
+    return tx();
+  });
 }
 
 async function _bootstrapNonLocationTables(
@@ -221,7 +223,10 @@ async function _bootstrapNonLocationTables(
       insertRowsInActiveTransaction({ db, table, rows });
       return true;
     });
-    if (!tx()) {
+    const committed = runWithSqliteForeignKeysSuspended(db, () => {
+      return tx();
+    });
+    if (!committed) {
       return;
     }
     logger.log(`[snapshot-bootstrap] ${table}: inserted ${rows.length} rows`);
@@ -288,7 +293,9 @@ export function clearLocationMirrorTables(db: AvaSqliteDatabase): void {
       db.run(`delete from ${quoteSqliteIdent(LOCATION_MIRROR_OWNER_TABLE)};`);
     }
   });
-  tx();
+  runWithSqliteForeignKeysSuspended(db, () => {
+    tx();
+  });
 }
 
 /**
@@ -353,32 +360,26 @@ export async function bootstrapSnapshotIfNeeded(
       logger: context.logger,
     });
 
-  await runWithSqliteForeignKeysSuspended({
-    db: context.db,
-    onStart: () => {
-      context.logger.log("[snapshot-bootstrap] starting");
-    },
-    onDone: () => {
-      context.logger.log("[snapshot-bootstrap] done");
-    },
-    task: async () => {
-      if (liveLocationTables.length > 0 && context.shouldCommit()) {
-        clearLocationMirrorIfAccountChanged({
-          db: context.db,
-          accountId: effectiveAccountId,
-        });
-      }
-      await _bootstrapNonLocationTables({
-        context,
-        tables: liveNonLocationTables,
+  context.logger.log("[snapshot-bootstrap] starting");
+  try {
+    if (liveLocationTables.length > 0 && context.shouldCommit()) {
+      clearLocationMirrorIfAccountChanged({
+        db: context.db,
+        accountId: effectiveAccountId,
       });
-      if (liveLocationTables.length > 0 && context.shouldCommit()) {
-        await _refreshLocationMirrorTables({
-          context,
-          tables: liveLocationTables,
-          accountId: effectiveAccountId,
-        });
-      }
-    },
-  });
+    }
+    await _bootstrapNonLocationTables({
+      context,
+      tables: liveNonLocationTables,
+    });
+    if (liveLocationTables.length > 0 && context.shouldCommit()) {
+      await _refreshLocationMirrorTables({
+        context,
+        tables: liveLocationTables,
+        accountId: effectiveAccountId,
+      });
+    }
+  } finally {
+    context.logger.log("[snapshot-bootstrap] done");
+  }
 }

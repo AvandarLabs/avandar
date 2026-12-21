@@ -190,6 +190,37 @@ export function readDatasetRows(
     .all();
 }
 
+/** Creates a manually resolvable promise for deterministic async tests. */
+export function makeDeferred(): {
+  promise: Promise<void>;
+  resolve: () => void;
+} {
+  let resolveDeferred: () => void = () => {};
+  const promise = new Promise<void>((resolve) => {
+    resolveDeferred = resolve;
+  });
+  return { promise, resolve: resolveDeferred };
+}
+
+/** Reads all rows from `_location_mirror_owner`. */
+export function readLocationOwnerRows(
+  db: AvaSqliteDatabase,
+): Array<{ account_id: string }> {
+  return db
+    .query<{ account_id: string }, []>(
+      "select account_id from _location_mirror_owner",
+    )
+    .all();
+}
+
+/** Reads the current SQLite `PRAGMA foreign_keys` integer value. */
+export function readForeignKeysPragma(
+  db: AvaSqliteDatabase,
+): number | undefined {
+  return db.query<{ foreign_keys: number }, []>("pragma foreign_keys;").get()
+    ?.foreign_keys;
+}
+
 /**
  * Seeds account A's fixture rows through `bootstrapSnapshotIfNeeded` so tests
  * start from an authenticated, owner-tracked local mirror state.
