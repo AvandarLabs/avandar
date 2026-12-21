@@ -211,4 +211,64 @@ describe("compilePointAggregateSql executed", () => {
     // rows however many source rows there are.
     expect(rows.length).toBeLessThanOrEqual(121);
   });
+
+  it("projects trimmed mode for a text categoryColumn and ignores blank strings", async () => {
+    const sql = compilePointAggregateSql({
+      sourceSql: `SELECT * FROM (VALUES
+        (10.0000, 10.0000, ' Clinic '),
+        (10.0001, 10.0001, 'Clinic'),
+        (10.0002, 10.0002, '   '),
+        (-70.0000, 40.0000, ' Hospital ')
+      ) AS t(lon, lat, facility_type)`,
+      latitudeColumnName: "lat",
+      longitudeColumnName: "lon",
+      cellsAcross: 32,
+      categoryColumn: { columnName: "facility_type", isText: true },
+    });
+
+    const rows = await withDuckDb(async (connection: DuckDBConnection) => {
+      const result = await connection.runAndReadAll(sql);
+      return result.getRowObjects();
+    });
+
+    expect(rows).toHaveLength(2);
+    const categories = rows.map((row) => String(row.facility_type)).sort();
+    expect(categories).toEqual(["Clinic", "Hospital"]);
+  });
+
+  it("projects untrimmed mode for a non-text categoryColumn", async () => {
+    const sql = compilePointAggregateSql({
+      sourceSql: `SELECT * FROM (VALUES
+        (10.0000, 10.0000, 2),
+        (10.0001, 10.0001, 2),
+        (10.0002, 10.0002, 1)
+      ) AS t(lon, lat, tier)`,
+      latitudeColumnName: "lat",
+      longitudeColumnName: "lon",
+      cellsAcross: 32,
+      categoryColumn: { columnName: "tier", isText: false },
+    });
+
+    const rows = await withDuckDb(async (connection: DuckDBConnection) => {
+      const result = await connection.runAndReadAll(sql);
+      return result.getRowObjects();
+    });
+
+    expect(rows).toHaveLength(1);
+    expect(Number(rows[0]?.tier)).toBe(2);
+  });
+
+  it("does not duplicate projection when categoryColumn matches valueColumnName", () => {
+    const sql = compilePointAggregateSql({
+      sourceSql: SOURCE_SQL,
+      latitudeColumnName: "lat",
+      longitudeColumnName: "lon",
+      cellsAcross: 32,
+      valueColumnName: "deaths",
+      categoryColumn: { columnName: "deaths", isText: false },
+    });
+
+    expect(sql).toContain('sum(__point_aggregate_value) AS "deaths"');
+    expect(sql).not.toContain('mode(__point_aggregate_category)');
+  });
 });

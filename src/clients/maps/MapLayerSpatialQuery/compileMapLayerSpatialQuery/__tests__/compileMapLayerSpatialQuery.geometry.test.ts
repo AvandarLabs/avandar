@@ -247,4 +247,71 @@ describe("compileMapLayerSpatialQuery geometry column", () => {
 
     expect(rawSql).not.toContain("ST_Intersects");
   });
+
+  it("retains a categorical color column in properties when popup.columnIds excludes it", () => {
+    const fixture = createGeometryLayerFixture();
+    const labelColumn = fixture.layer.source.queryColumns.find((col) => {
+      return fixture.metadata.sourceColumnNames.get(col.id) === "label";
+    })!;
+    const layer: MapLayer.T = {
+      ...fixture.layer,
+      popup: { columnIds: [], action: undefined },
+      symbology: {
+        ...fixture.layer.symbology,
+        color: {
+          type: "categorical",
+          value: { type: "queryColumn", column: labelColumn.id },
+          categories: [],
+          other: { color: "#969696", label: "" },
+          noData: { color: "#ced4da", label: "" },
+        },
+      },
+    } as MapLayer.T;
+
+    const plan = compileMapLayerSpatialQuery(
+      withEmptyOverlay({
+        layer,
+        metadata: fixture.metadata,
+        zoomBand: 0,
+        simplificationReferenceLatitude: 0,
+      }),
+    );
+
+    expect(plan.sourcePropertyColumnNames).toEqual(["label"]);
+    expect(plan.rawSql).toContain('\'label\', "label"');
+  });
+
+  it("retains a graduated color column without duplicating it when already in popup.columnIds", () => {
+    const fixture = createGeometryLayerFixture();
+    const labelColumn = fixture.layer.source.queryColumns.find((col) => {
+      return fixture.metadata.sourceColumnNames.get(col.id) === "label";
+    })!;
+    const layer: MapLayer.T = {
+      ...fixture.layer,
+      popup: { columnIds: [labelColumn.id], action: undefined },
+      symbology: {
+        ...fixture.layer.symbology,
+        color: {
+          type: "graduated",
+          value: { type: "queryColumn", column: labelColumn.id },
+          ramp: ["#eff3ff", "#08519c"],
+          classification: { method: "quantile", classCount: 2 },
+          normalization: undefined,
+          noData: { color: "#ced4da", label: "" },
+          classLabels: [undefined, undefined],
+        },
+      },
+    } as MapLayer.T;
+
+    const plan = compileMapLayerSpatialQuery(
+      withEmptyOverlay({
+        layer,
+        metadata: fixture.metadata,
+        zoomBand: 0,
+        simplificationReferenceLatitude: 0,
+      }),
+    );
+
+    expect(plan.sourcePropertyColumnNames).toEqual(["label"]);
+  });
 });

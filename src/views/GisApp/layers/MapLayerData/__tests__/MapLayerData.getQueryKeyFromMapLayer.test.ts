@@ -175,4 +175,60 @@ describe("MapLayerData.getQueryKeyFromMapLayer spatial filters", () => {
       ]),
     ).toEqual(MapLayerData.getQueryKeyFromMapLayer(cases));
   });
+
+  it("changes when the categorical color column changes, but not when only category colors or labels change", () => {
+    const colA = uuid<QueryColumn.Id>();
+    const colB = uuid<QueryColumn.Id>();
+    const base = MapLayer.makeEmpty("Facilities");
+    const layerA: MapLayer.T = {
+      ...base,
+      symbology: {
+        type: "circle",
+        radius: MapLayer.defaultSymbolRadius,
+        stroke: { width: 1, color: "#ffffff" },
+        color: {
+          type: "categorical",
+          value: { type: "queryColumn", column: colA },
+          categories: [{ value: "Clinic", color: "#0072b2", label: "" }],
+          other: { color: "#969696", label: "" },
+          noData: { color: "#ced4da", label: "" },
+        },
+      },
+    };
+    const restyledA: MapLayer.T = {
+      ...layerA,
+      symbology: {
+        ...layerA.symbology,
+        color: {
+          type: "categorical",
+          value: { type: "queryColumn", column: colA },
+          categories: [
+            { value: "Clinic", color: "#d55e00", label: "Health clinic" },
+          ],
+          other: { color: "#486581", label: "Rest" },
+          noData: { color: "#ced4da", label: "Missing" },
+        },
+      },
+    };
+    const layerB: MapLayer.T = {
+      ...layerA,
+      symbology: {
+        ...layerA.symbology,
+        color: {
+          type: "categorical",
+          value: { type: "queryColumn", column: colB },
+          categories: [],
+          other: { color: "#969696", label: "" },
+          noData: { color: "#ced4da", label: "" },
+        },
+      },
+    };
+
+    expect(MapLayerData.getQueryKeyFromMapLayer(layerA)).toEqual(
+      MapLayerData.getQueryKeyFromMapLayer(restyledA),
+    );
+    expect(MapLayerData.getQueryKeyFromMapLayer(layerA)).not.toEqual(
+      MapLayerData.getQueryKeyFromMapLayer(layerB),
+    );
+  });
 });

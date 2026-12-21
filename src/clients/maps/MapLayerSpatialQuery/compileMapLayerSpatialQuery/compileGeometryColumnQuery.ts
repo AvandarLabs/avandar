@@ -56,10 +56,19 @@ function _getPropertyColumnNames(options: {
     metadata.disputedStatusColumn?.type === "queryColumn"
       ? metadata.disputedStatusColumn.columnName
       : undefined;
-  return disputedStatusColumnName &&
-    !columnNames.includes(disputedStatusColumnName)
-    ? [...columnNames, disputedStatusColumnName]
-    : columnNames;
+  const classifiedColorColumnName =
+    layer.symbology.type !== "heatmap" &&
+    layer.symbology.color.type !== "single" &&
+    layer.symbology.color.value.type === "queryColumn"
+      ? metadata.sourceColumnNames.get(layer.symbology.color.value.column)
+      : undefined;
+  const extraColumnNames = [
+    disputedStatusColumnName,
+    classifiedColorColumnName,
+  ].filter(isDefined);
+  return extraColumnNames.reduce<string[]>((acc, columnName) => {
+    return acc.includes(columnName) ? acc : [...acc, columnName];
+  }, columnNames);
 }
 
 /** Builds a DuckDB JSON object expression for selected source properties. */

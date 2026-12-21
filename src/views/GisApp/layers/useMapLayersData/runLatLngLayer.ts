@@ -1,3 +1,6 @@
+import { propEq } from "@avandar/utils";
+import { AvaDataType } from "$/models/datasets/AvaDataType/AvaDataType";
+import { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
 import { compileLatLngLayerSourceSql } from "@/clients/maps/MapLayerSpatialQuery/compileLatLngLayerSourceSql/compileLatLngLayerSourceSql";
 import { compileSpatialFilterEnvelopeSql } from "@/clients/maps/MapLayerSpatialQuery/compileSpatialFilteredQuery/compileSpatialFilteredQuery";
 import { runPointLayerQuery } from "@/clients/maps/MapLayerSpatialQuery/PointAggregate/runPointLayerQuery";
@@ -10,6 +13,7 @@ import type {
   MapOverlay,
   SpatialFilterCompileOptions,
 } from "@/clients/maps/MapLayerSpatialQuery/compileMapLayerSpatialQuery/compileMapLayerSpatialQuery.types";
+import type { PointAggregateCategoryColumn } from "@/clients/maps/MapLayerSpatialQuery/PointAggregate/compilePointAggregateSql";
 import type { PointLayerSource } from "@/clients/maps/MapLayerSpatialQuery/PointAggregate/runPointLayerQuery";
 import type { MapLayerDataResult } from "@/views/GisApp/layers/MapLayerDataResult.types";
 
@@ -35,6 +39,28 @@ function _getLatLngLayerSource(
   });
 }
 
+function _getCategoryColumn(
+  layer: MapLayer.T,
+): PointAggregateCategoryColumn | undefined {
+  if (
+    layer.symbology.type === "heatmap" ||
+    layer.symbology.color.type !== "categorical" ||
+    layer.symbology.color.value.type !== "queryColumn"
+  ) {
+    return undefined;
+  }
+  const column = layer.source.queryColumns.find(
+    propEq("id", layer.symbology.color.value.column),
+  );
+  if (!column) {
+    return undefined;
+  }
+  return {
+    columnName: QueryColumn.getDerivedColumnName(column),
+    isText: AvaDataType.isText(column.baseColumn.dataType),
+  };
+}
+
 /** The filtered SQL and column names a lat/lng layer aggregates over. */
 function _getLatLngPointSource(
   options: RunLatLngLayerOptions,
@@ -48,6 +74,7 @@ function _getLatLngPointSource(
     latitudeColumnName: layerSource.latitudeColumnName,
     longitudeColumnName: layerSource.longitudeColumnName,
     valueColumnName: getPaintValueColumnName(options.layer),
+    categoryColumn: _getCategoryColumn(options.layer),
   };
 }
 

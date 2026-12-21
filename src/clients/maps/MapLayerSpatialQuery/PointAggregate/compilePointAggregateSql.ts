@@ -12,9 +12,16 @@ const AggregateAliases = {
   latitude: "__point_aggregate_latitude",
   longitude: "__point_aggregate_longitude",
   value: "__point_aggregate_value",
+  category: "__point_aggregate_category",
   cellX: "__point_aggregate_cell_x",
   cellY: "__point_aggregate_cell_y",
 } as const;
+
+/** Categorical color column aggregated with `mode()` per grid cell. */
+export type PointAggregateCategoryColumn = {
+  columnName: string;
+  isText: boolean;
+};
 
 type CompilePointAggregateSqlOptions = {
   /** The layer's filtered source SQL, time and AOI predicates included. */
@@ -30,6 +37,9 @@ type CompilePointAggregateSqlOptions = {
    * when the layer's symbology paints no value.
    */
   valueColumnName?: string;
+
+  /** Categorical color column projected via `mode()` per cell, if any. */
+  categoryColumn?: PointAggregateCategoryColumn;
 };
 
 /**
@@ -82,6 +92,17 @@ function _buildAbbreviatedCountSql(countSql: string): string {
  * is excluded by the mappable filter, instead of failing the whole query and
  * blanking a layer because of one bad row.
  */
+function _hasDistinctCategoryColumn(
+  options: Readonly<CompilePointAggregateSqlOptions>,
+): options is Readonly<CompilePointAggregateSqlOptions> & {
+  categoryColumn: PointAggregateCategoryColumn;
+} {
+  return (
+    options.categoryColumn !== undefined &&
+    options.categoryColumn.columnName !== options.valueColumnName
+  );
+}
+
 function _buildCoordinateProjectionSql(
   options: Readonly<CompilePointAggregateSqlOptions>,
 ): string {
@@ -89,9 +110,16 @@ function _buildCoordinateProjectionSql(
     options.valueColumnName === undefined
       ? ""
       : `,\n        TRY_CAST(${quoteSqlIdentifier(options.valueColumnName)} AS DOUBLE) AS ${AggregateAliases.value}`;
+  const categorySelection = _hasDistinctCategoryColumn(options)
+    ? `,\n        ${
+        options.categoryColumn.isText
+          ? `NULLIF(trim(${quoteSqlIdentifier(options.categoryColumn.columnName)}), '')`
+          : quoteSqlIdentifier(options.categoryColumn.columnName)
+      } AS ${AggregateAliases.category}`
+    : "";
   return `SELECT
         TRY_CAST(${quoteSqlIdentifier(options.latitudeColumnName)} AS DOUBLE) AS ${AggregateAliases.latitude},
-        TRY_CAST(${quoteSqlIdentifier(options.longitudeColumnName)} AS DOUBLE) AS ${AggregateAliases.longitude}${valueSelection}
+        TRY_CAST(${quoteSqlIdentifier(options.longitudeColumnName)} AS DOUBLE) AS ${AggregateAliases.longitude}${valueSelection}${categorySelection}
       FROM ${AggregateAliases.source}`;
 }
 
@@ -145,6 +173,9 @@ export function compilePointAggregateSql(
     options.valueColumnName === undefined
       ? ""
       : `,\n    sum(${AggregateAliases.value}) AS ${quoteSqlIdentifier(options.valueColumnName)}`;
+  const categorySelection = _hasDistinctCategoryColumn(options)
+    ? `,\n    mode(${AggregateAliases.category}) AS ${quoteSqlIdentifier(options.categoryColumn.columnName)}`
+    : "";
 
   return `WITH ${AggregateAliases.source} AS (${options.sourceSql}),
   ${AggregateAliases.coordinates} AS (${_buildCoordinateProjectionSql(options)}),
@@ -160,7 +191,7 @@ SELECT
     avg(${AggregateAliases.latitude}) AS ${quoteSqlIdentifier(options.latitudeColumnName)},
     avg(${AggregateAliases.longitude}) AS ${quoteSqlIdentifier(options.longitudeColumnName)},
     ${cellCountSql} AS ${quoteSqlIdentifier(PointAggregateProperties.pointCount)},
-    ${_buildAbbreviatedCountSql(cellCountSql)} AS ${quoteSqlIdentifier(PointAggregateProperties.abbreviated)}${valueSelection}
+    ${_buildAbbreviatedCountSql(cellCountSql)} AS ${quoteSqlIdentifier(PointAggregateProperties.abbreviated)}${valueSelection}${categorySelection}
   FROM ${AggregateAliases.cells}
   GROUP BY ${AggregateAliases.cellX}, ${AggregateAliases.cellY}`;
 }

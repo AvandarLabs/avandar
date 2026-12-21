@@ -269,6 +269,12 @@ export const MapLayerData = {
   ): unknown[] => {
     const sourceKey = _getBufferSourceQueryKey({ layer, stack });
     const filterKey = _getSpatialFilterDependencyKey({ layer, stack });
+    const classifiedColorColumnId =
+      layer.symbology.type !== "heatmap" &&
+      layer.symbology.color.type !== "single" &&
+      layer.symbology.color.value.type === "queryColumn"
+        ? layer.symbology.color.value.column
+        : undefined;
     return [
       "mapLayerData",
       layer.id,
@@ -282,6 +288,7 @@ export const MapLayerData = {
       layer.disputedStatusValues,
       overlay?.timeRange,
       overlay?.aoi,
+      ...(classifiedColorColumnId ? [classifiedColorColumnId] : []),
       ...(spatialContext ? [spatialContext] : []),
       ...(pointContext ? [pointContext] : []),
       ...(sourceKey ? [sourceKey] : []),
