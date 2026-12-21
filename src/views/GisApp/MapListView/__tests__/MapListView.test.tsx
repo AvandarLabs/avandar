@@ -59,12 +59,13 @@ vi.mock("@/hooks/permissions/useHasPermission/useHasPermission", () => {return {
   useHasPermission: permissionMock,
 }});
 vi.mock("@/clients/maps/AvaMapClient/AvaMapClient", () => {
+  const mutateFn = Object.assign(insertMock, { async: insertMock });
   return {
     AvaMapClient: {
       QueryKeys: { getAll: () => {return ["maps"]} },
       useInsert: (options: unknown) => {
         useInsertOptionsMock(options);
-        return [insertMock, false];
+        return [mutateFn, false];
       },
       useDelete: (options: unknown) => {
         useDeleteOptionsMock(options);
@@ -158,11 +159,6 @@ function _makeDataset(overrides: Partial<Dataset.T> = {}): Dataset.T {
     ...overrides,
   });
 }
-function _lastInsertOptions() {
-  return useInsertOptionsMock.mock.lastCall?.[0] as
-    | { onSuccess?: (avaMap: AvaMap.T) => void; onSettled?: () => void }
-    | undefined;
-}
 function _createDeferred<T>() {
   let resolve!: (value: T) => void;
   const promise = new Promise<T>((res) => {
@@ -220,21 +216,21 @@ describe("MapListView", () => {
       };
       options.onSuccess?.();
     });
-    insertMock.mockImplementation((params: { data: AvaMap.T }) => {
-      _lastInsertOptions()?.onSuccess?.(
-        _makeMap({
-          ...params.data,
-          id: "00000000-0000-4000-8000-000000000002" as AvaMap.Id,
-        }),
-      );
+    insertMock.mockImplementation(async (params: { data: AvaMap.T }) => {
+      return _makeMap({
+        ...params.data,
+        id: "00000000-0000-4000-8000-000000000002" as AvaMap.Id,
+      });
     });
   });
 
-  it("renders an instructive empty state and creates a map", () => {
+  it("renders an instructive empty state and creates a map", async () => {
     const { container } = _renderList();
     expect(screen.getByRole("heading", { name: "Maps" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "No maps yet" })).toBeVisible();
-    fireEvent.click(screen.getByRole("button", { name: "New map" }));
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "New map" }));
+    });
     expect(insertMock).toHaveBeenCalledWith({
       data: expect.objectContaining({
         name: "Untitled map",
@@ -307,6 +303,8 @@ describe("MapListView", () => {
     expect(insertMock).not.toHaveBeenCalled();
     view.unmount();
 
+    const pendingInsert = _createDeferred<AvaMap.T>();
+    insertMock.mockReturnValueOnce(pendingInsert.promise);
     datasetGetAllMock.mockResolvedValue([_makeDataset()]);
     _renderList({ datasetId: D1 });
     const button = await screen.findByRole("button", {
@@ -322,28 +320,29 @@ describe("MapListView", () => {
     const insertedData = insertMock.mock.calls[0]?.[0]?.data as AvaMap.T;
     expect(insertedData.config.layers).toHaveLength(1);
     expect(insertedData.config.layers[0]?.source.dataSource?.id).toBe(D1);
-    act(() => {
-      _lastInsertOptions()?.onSuccess?.(_makeMap({ ...insertedData }));
-      _lastInsertOptions()?.onSettled?.();
+    await act(async () => {
+      pendingInsert.resolve(_makeMap({ ...insertedData }));
+      await pendingInsert.promise;
     });
     expect(navigateMock).toHaveBeenCalledTimes(1);
   });
 
   it("allows retry after failure and disables without a profile", async () => {
     datasetGetAllMock.mockResolvedValue([_makeDataset()]);
-    insertMock.mockImplementation(() => {});
+    insertMock.mockRejectedValue(new Error("insert failed"));
     const { rerenderList } = _renderList({ datasetId: D1 });
     const btn = await screen.findByRole("button", {
       name: "New map with Requests",
     });
-    fireEvent.click(btn);
+    await act(async () => {
+      fireEvent.click(btn);
+    });
     await waitFor(() => {
       expect(insertMock).toHaveBeenCalledTimes(1);
     });
-    act(() => {
-      _lastInsertOptions()?.onSettled?.();
+    await act(async () => {
+      fireEvent.click(btn);
     });
-    fireEvent.click(btn);
     await waitFor(() => {
       expect(insertMock).toHaveBeenCalledTimes(2);
     });

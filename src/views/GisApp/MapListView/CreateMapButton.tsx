@@ -60,7 +60,11 @@ function usePreselectedDataset(
     ? MapDatasetSearch.parse({ datasetId: options.datasetId }).datasetId
     : undefined;
   const [loadedDataset, isLoading, queryResult] = useQuery({
-    queryKey: ["map-create-preselected-dataset", options.workspaceId, validDatasetId],
+    queryKey: [
+      "map-create-preselected-dataset",
+      options.workspaceId,
+      validDatasetId,
+    ],
     enabled: Boolean(validDatasetId),
     staleTime: 0,
     retry: false,
@@ -134,140 +138,137 @@ function useLiveCreateMapRefs(snapshot: CreateMapContextSnapshot) {
   const isMountedRef = useRef(true);
   const liveSnapshotRef = useRef(snapshot);
   liveSnapshotRef.current = snapshot;
-  const activeSubmissionRef = useRef<CreateMapContextSnapshot | undefined>(
-    undefined,
-  );
+  const isSubmittingRef = useRef(false);
   useEffect(() => {
     isMountedRef.current = true;
     return () => {
       isMountedRef.current = false;
     };
   }, []);
-  return { isMountedRef, liveSnapshotRef, activeSubmissionRef };
+  return { isMountedRef, liveSnapshotRef, isSubmittingRef };
 }
 
-function useInsertMapMutation(options: {
+type ResolveDatasetForInsertOptions = {
+  started: CreateMapContextSnapshot;
+  expectedDatasetId: string | undefined;
   isMountedRef: { current: boolean };
   liveSnapshotRef: { current: CreateMapContextSnapshot };
-  activeSubmissionRef: { current: CreateMapContextSnapshot | undefined };
-}) {
-  const navigate = useNavigate();
-  return AvaMapClient.useInsert({
-    queryToInvalidate: AvaMapClient.QueryKeys.getAll(),
-    onSuccess: (createdMap) => {
-      const started = options.activeSubmissionRef.current;
-      options.activeSubmissionRef.current = undefined;
-      if (!started) {
-        return;
-      }
-      const isCurrent = _isSnapshotCurrent({
-        started,
-        live: options.liveSnapshotRef.current,
-        isMounted: options.isMountedRef.current,
-      });
-      if (!isCurrent || createdMap.workspaceId !== started.workspaceId) {
-        return;
-      }
-      const link = AppLinks.mapEditor({
-        workspaceSlug: started.workspaceSlug,
-        mapId: createdMap.id,
-      });
-      navigate({ to: link.to, params: link.params });
-    },
-    onSettled: () => {
-      options.activeSubmissionRef.current = undefined;
-    },
+  queryClient: ReturnType<typeof useQueryClient>;
+};
+
+type ResolvedDatasetResult =
+  | { proceed: true; dataset: Dataset.T | undefined }
+  | { proceed: false };
+
+async function _resolveDatasetForInsert(
+  options: Readonly<ResolveDatasetForInsertOptions>,
+): Promise<ResolvedDatasetResult> {
+  const { started, expectedDatasetId, isMountedRef, liveSnapshotRef } = options;
+  if (!expectedDatasetId) {
+    return { proceed: true, dataset: undefined };
+  }
+  const freshDataset = await _fetchPreselectedDataset({
+    workspaceId: started.workspaceId,
+    datasetId: expectedDatasetId,
   });
+  const stillCurrent = _isSnapshotCurrent({
+    started,
+    live: liveSnapshotRef.current,
+    isMounted: isMountedRef.current,
+  });
+  if (!stillCurrent || !freshDataset) {
+    if (stillCurrent && !freshDataset) {
+      options.queryClient.setQueryData(
+        [
+          "map-create-preselected-dataset",
+          started.workspaceId,
+          expectedDatasetId,
+        ],
+        null,
+      );
+    }
+    return { proceed: false };
+  }
+  return { proceed: true, dataset: freshDataset };
 }
 
-type VerifyAndSubmitOptions = {
+type RunCreateMapFlowOptions = {
   started: CreateMapContextSnapshot;
   userProfile: UserProfileIds;
-  expectedDatasetId: string;
+  expectedDatasetId: string | undefined;
   untitledName: string;
   isMountedRef: { current: boolean };
   liveSnapshotRef: { current: CreateMapContextSnapshot };
-  activeSubmissionRef: { current: CreateMapContextSnapshot | undefined };
+  isSubmittingRef: { current: boolean };
   setIsVerifying: (value: boolean) => void;
   queryClient: ReturnType<typeof useQueryClient>;
-  insertMap: ReturnType<typeof AvaMapClient.useInsert>[0];
+  insertMapAsync: ReturnType<typeof AvaMapClient.useInsert>[0]["async"];
+  navigate: ReturnType<typeof useNavigate>;
 };
 
-type SubmitCapturedMapOptions = {
+type NavigateIfCurrentOptions = {
   started: CreateMapContextSnapshot;
-  userProfile: UserProfileIds;
-  untitledName: string;
-  dataset: Dataset.T | undefined;
-  activeSubmissionRef: { current: CreateMapContextSnapshot | undefined };
-  insertMap: ReturnType<typeof AvaMapClient.useInsert>[0];
+  live: CreateMapContextSnapshot;
+  isMounted: boolean;
+  createdMap: { id: string; workspaceId: string };
+  navigate: ReturnType<typeof useNavigate>;
 };
 
-function _submitCapturedMap(options: SubmitCapturedMapOptions): void {
-  try {
-    const data = _buildNewMapData({
-      name: options.untitledName,
-      workspaceId: options.started.workspaceId,
-      userProfile: options.userProfile,
-      dataset: options.dataset,
-    });
-    options.insertMap({ data });
-  } catch {
-    options.activeSubmissionRef.current = undefined;
+function _navigateIfCurrent(options: NavigateIfCurrentOptions): void {
+  const stillCurrent = _isSnapshotCurrent({
+    started: options.started,
+    live: options.live,
+    isMounted: options.isMounted,
+  });
+  if (
+    !stillCurrent ||
+    options.createdMap.workspaceId !== options.started.workspaceId
+  ) {
+    return;
   }
+  const link = AppLinks.mapEditor({
+    workspaceSlug: options.started.workspaceSlug,
+    mapId: options.createdMap.id,
+  });
+  options.navigate({ to: link.to, params: link.params });
 }
 
-function _clearPreselectedDatasetCache(options: {
-  queryClient: ReturnType<typeof useQueryClient>;
-  workspaceId: Workspace.Id;
-  datasetId: string;
-}): void {
-  const key = [
-    "map-create-preselected-dataset",
-    options.workspaceId,
-    options.datasetId,
-  ];
-  options.queryClient.setQueryData(key, null);
-}
-
-async function _verifyAndSubmitPreselectedMap(
-  options: Readonly<VerifyAndSubmitOptions>,
+async function _runCreateMapFlow(
+  options: Readonly<RunCreateMapFlowOptions>,
 ): Promise<void> {
-  const { started, expectedDatasetId, isMountedRef, liveSnapshotRef } = options;
-  let handedOffToInsert = false;
-  options.setIsVerifying(true);
+  const { started, isMountedRef, liveSnapshotRef } = options;
+  options.isSubmittingRef.current = true;
+  if (options.expectedDatasetId) {
+    options.setIsVerifying(true);
+  }
   try {
-    const freshDataset = await _fetchPreselectedDataset({
-      workspaceId: started.workspaceId,
-      datasetId: expectedDatasetId,
+    let datasetForMap: Dataset.T | undefined;
+    if (options.expectedDatasetId) {
+      const resolved = await _resolveDatasetForInsert(options);
+      if (!resolved.proceed) {
+        return;
+      }
+      datasetForMap = resolved.dataset;
+    }
+    const createdMap = await options.insertMapAsync({
+      data: _buildNewMapData({
+        name: options.untitledName,
+        workspaceId: started.workspaceId,
+        userProfile: options.userProfile,
+        dataset: datasetForMap,
+      }),
     });
-    const stillCurrent = _isSnapshotCurrent({
+    _navigateIfCurrent({
       started,
       live: liveSnapshotRef.current,
       isMounted: isMountedRef.current,
+      createdMap,
+      navigate: options.navigate,
     });
-    if (!stillCurrent || !freshDataset) {
-      if (stillCurrent && !freshDataset) {
-        _clearPreselectedDatasetCache({
-          queryClient: options.queryClient,
-          workspaceId: started.workspaceId,
-          datasetId: expectedDatasetId,
-        });
-      }
-      return;
-    }
-    handedOffToInsert = true;
-    _submitCapturedMap({
-      started,
-      userProfile: options.userProfile,
-      untitledName: options.untitledName,
-      dataset: freshDataset,
-      activeSubmissionRef: options.activeSubmissionRef,
-      insertMap: options.insertMap,
-    });
+  } catch {
+    // `useMutation` reports insert errors via its default error reporter.
   } finally {
-    if (!handedOffToInsert) {
-      options.activeSubmissionRef.current = undefined;
-    }
+    options.isSubmittingRef.current = false;
     if (isMountedRef.current) {
       options.setIsVerifying(false);
     }
@@ -283,37 +284,13 @@ type UseCreateMapActionOptions = {
   untitledName: string;
 };
 
-function _startCreateSubmission(
-  options: Readonly<
-    Omit<VerifyAndSubmitOptions, "expectedDatasetId"> & {
-      expectedDatasetId: string | undefined;
-    }
-  >,
-): void {
-  options.activeSubmissionRef.current = options.started;
-  if (!options.expectedDatasetId) {
-    _submitCapturedMap({
-      started: options.started,
-      userProfile: options.userProfile,
-      untitledName: options.untitledName,
-      dataset: undefined,
-      activeSubmissionRef: options.activeSubmissionRef,
-      insertMap: options.insertMap,
-    });
-    return;
-  }
-  void _verifyAndSubmitPreselectedMap({
-    ...options,
-    expectedDatasetId: options.expectedDatasetId,
-  });
-}
-
 function useCreateMapAction(options: Readonly<UseCreateMapActionOptions>): {
   onCreateClick: () => void;
   isPending: boolean;
   isDisabled: boolean;
 } {
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
   const [userProfile] = useCurrentUserProfile();
   const [isVerifying, setIsVerifying] = useState(false);
   const snapshot: CreateMapContextSnapshot = {
@@ -322,32 +299,30 @@ function useCreateMapAction(options: Readonly<UseCreateMapActionOptions>): {
     validDatasetId: options.validDatasetId,
     userProfile,
   };
-  const { isMountedRef, liveSnapshotRef, activeSubmissionRef } =
+  const { isMountedRef, liveSnapshotRef, isSubmittingRef } =
     useLiveCreateMapRefs(snapshot);
-  const [insertMap, isInsertPending] = useInsertMapMutation({
-    isMountedRef,
-    liveSnapshotRef,
-    activeSubmissionRef,
+  const [insertMap, isInsertPending] = AvaMapClient.useInsert({
+    queryToInvalidate: AvaMapClient.QueryKeys.getAll(),
   });
   const isPending = isVerifying || isInsertPending;
   const isDisabled = !userProfile || options.isResolving || isPending;
 
   const onCreateClick = () => {
-    const isBusy = activeSubmissionRef.current !== undefined;
-    if (isDisabled || isBusy || !userProfile) {
+    if (isDisabled || isSubmittingRef.current || !userProfile) {
       return;
     }
-    _startCreateSubmission({
+    void _runCreateMapFlow({
       started: snapshot,
       userProfile,
       expectedDatasetId: options.preselectedDataset?.id,
       untitledName: options.untitledName,
       isMountedRef,
       liveSnapshotRef,
-      activeSubmissionRef,
+      isSubmittingRef,
       setIsVerifying,
       queryClient,
-      insertMap,
+      insertMapAsync: insertMap.async,
+      navigate,
     });
   };
   return { onCreateClick, isPending, isDisabled };
@@ -355,7 +330,7 @@ function useCreateMapAction(options: Readonly<UseCreateMapActionOptions>): {
 
 /**
  * Creates a new map and navigates to its editor. Captures one context
- * snapshot across click-time dataset verification and asynchronous insertion,
+ * snapshot across click-time dataset verification and `insertMap.async`,
  * rechecking currency and workspace ownership before navigating.
  */
 export function CreateMapButton({

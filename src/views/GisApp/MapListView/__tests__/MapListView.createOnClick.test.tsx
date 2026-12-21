@@ -1,6 +1,7 @@
 /**
  * Tests click-time dataset re-resolution, stale workspace/identity/selection
- * guards, and double-click protection in `CreateMapButton`.
+ * guards, async insert rejection retry, and double-click protection in
+ * `CreateMapButton`.
  */
 import { Model } from "@avandar/models";
 import { i18n } from "@lingui/core";
@@ -31,9 +32,10 @@ const USER_1 = "00000000-0000-4000-8000-0000000000bb" as User.Id;
 const USER_2 = "00000000-0000-4000-8000-0000000000bd" as User.Id;
 const PROFILE_1 = "00000000-0000-4000-8000-0000000000cc" as UserProfile.Id;
 const PROFILE_2 = "00000000-0000-4000-8000-0000000000cd" as UserProfile.Id;
+const CREATED_MAP_ID = "00000000-0000-4000-8000-000000000099" as AvaMap.Id;
 
 const {
-  insertMock,
+  insertAsyncMock,
   navigateMock,
   useInsertOptionsMock,
   useCurrentUserProfileMock,
@@ -41,7 +43,7 @@ const {
   datasetGetAllMock,
 } = vi.hoisted(() => {
   return {
-    insertMock: vi.fn(),
+    insertAsyncMock: vi.fn(),
     navigateMock: vi.fn(),
     useInsertOptionsMock: vi.fn(),
     useCurrentUserProfileMock: vi.fn(),
@@ -60,6 +62,7 @@ vi.mock("@/hooks/users/useCurrentUserProfile", () => {
   return { useCurrentUserProfile: useCurrentUserProfileMock };
 });
 vi.mock("@/clients/maps/AvaMapClient/AvaMapClient", () => {
+  const mutateFn = Object.assign(vi.fn(), { async: insertAsyncMock });
   return {
     AvaMapClient: {
       QueryKeys: {
@@ -69,7 +72,7 @@ vi.mock("@/clients/maps/AvaMapClient/AvaMapClient", () => {
       },
       useInsert: (options: unknown) => {
         useInsertOptionsMock(options);
-        return [insertMock, false];
+        return [mutateFn, false];
       },
     },
   };
@@ -104,10 +107,12 @@ function _makeDataset(overrides: Partial<Dataset.T> = {}): Dataset.T {
 
 function _deferred<T>() {
   let resolve!: (value: T) => void;
-  const promise = new Promise<T>((res) => {
+  let reject!: (reason?: unknown) => void;
+  const promise = new Promise<T>((res, rej) => {
     resolve = res;
+    reject = rej;
   });
-  return { promise, resolve };
+  return { promise, resolve, reject };
 }
 
 type ButtonProps = { workspaceSlug?: string; datasetId?: string };
@@ -144,9 +149,13 @@ beforeEach(() => {
     false,
   ]);
   datasetGetAllMock.mockResolvedValue([]);
+  insertAsyncMock.mockResolvedValue({
+    id: CREATED_MAP_ID,
+    workspaceId: WORKSPACE_A,
+  });
 });
 
-describe("CreateMapButton click-time re-resolution", () => {
+describe("CreateMapButton click-time re-resolution and async flow", () => {
   it("freshly re-resolves the selected dataset on click and prevents accidental empty insert when revoked", async () => {
     datasetGetAllMock
       .mockResolvedValueOnce([_makeDataset()])
@@ -163,10 +172,10 @@ describe("CreateMapButton click-time re-resolution", () => {
     await waitFor(() => {
       expect(datasetGetAllMock).toHaveBeenCalledTimes(2);
     });
-    expect(insertMock).not.toHaveBeenCalled();
+    expect(insertAsyncMock).not.toHaveBeenCalled();
   });
 
-  it("blocks duplicate clicks during click-time re-resolution and inserts one map with the fresh dataset", async () => {
+  it("blocks duplicate clicks during re-resolution and inserts one map with the fresh dataset", async () => {
     const clickFetch = _deferred<Dataset.T[]>();
     datasetGetAllMock
       .mockResolvedValueOnce([_makeDataset()])
@@ -179,18 +188,23 @@ describe("CreateMapButton click-time re-resolution", () => {
     fireEvent.click(button);
     fireEvent.click(button);
     expect(datasetGetAllMock).toHaveBeenCalledTimes(2);
-    expect(insertMock).not.toHaveBeenCalled();
+    expect(insertAsyncMock).not.toHaveBeenCalled();
 
     await act(async () => {
       clickFetch.resolve([_makeDataset({ name: "Requests Renamed" })]);
       await clickFetch.promise;
     });
 
-    expect(insertMock).toHaveBeenCalledTimes(1);
-    const inserted = insertMock.mock.calls[0]?.[0]?.data as AvaMap.T;
+    await waitFor(() => {
+      expect(insertAsyncMock).toHaveBeenCalledTimes(1);
+    });
+    const inserted = insertAsyncMock.mock.calls[0]?.[0]?.data as AvaMap.T;
     expect(inserted.config.layers).toHaveLength(1);
     expect(inserted.config.layers[0]?.name).toBe("Requests Renamed");
     expect(inserted.config.layers[0]?.source.dataSource?.id).toBe(D1);
+    expect(useInsertOptionsMock).toHaveBeenCalledWith({
+      queryToInvalidate: ["maps"],
+    });
   });
 
   it("rejects insertion when selection, workspace, or user identity changes while awaiting click-time check", async () => {
@@ -235,22 +249,28 @@ describe("CreateMapButton click-time re-resolution", () => {
         clickFetch.resolve([_makeDataset()]);
         await clickFetch.promise;
       });
-      expect(insertMock).not.toHaveBeenCalled();
+      expect(insertAsyncMock).not.toHaveBeenCalled();
       unmount();
     }
   });
 
-  it("keeps ordinary New map creation working without extra dataset lookups", () => {
+  it("keeps ordinary New map creation working without extra dataset lookups", async () => {
     _renderButton();
-    fireEvent.click(screen.getByRole("button", { name: "New map" }));
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "New map" }));
+    });
 
     expect(datasetGetAllMock).not.toHaveBeenCalled();
-    expect(insertMock).toHaveBeenCalledWith({
+    expect(insertAsyncMock).toHaveBeenCalledWith({
       data: expect.objectContaining({
         name: "Untitled map",
         workspaceId: WORKSPACE_A,
         config: AvaMapConfig.makeEmpty(),
       }),
+    });
+    expect(navigateMock).toHaveBeenCalledWith({
+      to: "/$workspaceSlug/map/$mapId",
+      params: { workspaceSlug: "acme", mapId: CREATED_MAP_ID },
     });
   });
 
@@ -269,16 +289,8 @@ describe("CreateMapButton click-time re-resolution", () => {
     }
   });
 
-  it("does not navigate when a delayed insert settles after unmount, workspace/user/selection change, or mismatched workspaceId", () => {
-    const getLastInsertOptions = () => {
-      return useInsertOptionsMock.mock.lastCall?.[0] as {
-        onSuccess?: (createdMap: { id: string; workspaceId: string }) => void;
-        onSettled?: () => void;
-      };
-    };
-
+  it("does not navigate when a delayed async insert resolves after unmount, context change, or mismatched workspaceId", async () => {
     const delayedCases: Array<{
-      label: string;
       createdWorkspaceId?: Workspace.Id;
       mutateDuringInsert: (controls: {
         rerenderButton: RerenderButton;
@@ -286,26 +298,22 @@ describe("CreateMapButton click-time re-resolution", () => {
       }) => void;
     }> = [
       {
-        label: "unmount",
         mutateDuringInsert: ({ unmount }) => {
           unmount();
         },
       },
       {
-        label: "workspace switch",
         mutateDuringInsert: ({ rerenderButton }) => {
           useCurrentWorkspaceMock.mockReturnValue({ id: WORKSPACE_B });
           rerenderButton({ workspaceSlug: "other" });
         },
       },
       {
-        label: "selection change",
         mutateDuringInsert: ({ rerenderButton }) => {
           rerenderButton({ datasetId: D2 });
         },
       },
       {
-        label: "user change",
         mutateDuringInsert: ({ rerenderButton }) => {
           useCurrentUserProfileMock.mockReturnValue([
             { userId: USER_2, profileId: PROFILE_2 },
@@ -315,64 +323,73 @@ describe("CreateMapButton click-time re-resolution", () => {
         },
       },
       {
-        label: "createdMap workspaceId mismatch",
         createdWorkspaceId: WORKSPACE_B,
         mutateDuringInsert: () => {},
       },
     ];
 
-    delayedCases.forEach(({ createdWorkspaceId, mutateDuringInsert }) => {
+    for (const { createdWorkspaceId, mutateDuringInsert } of delayedCases) {
       vi.clearAllMocks();
       useCurrentWorkspaceMock.mockReturnValue({ id: WORKSPACE_A });
       useCurrentUserProfileMock.mockReturnValue([
         { userId: USER_1, profileId: PROFILE_1 },
         false,
       ]);
+      const pendingInsert = _deferred<{
+        id: AvaMap.Id;
+        workspaceId: Workspace.Id;
+      }>();
+      insertAsyncMock.mockReturnValueOnce(pendingInsert.promise);
 
       const { rerenderButton, unmount } = _renderButton({
         workspaceSlug: "acme",
       });
       fireEvent.click(screen.getByRole("button", { name: "New map" }));
-      expect(insertMock).toHaveBeenCalledTimes(1);
+      expect(insertAsyncMock).toHaveBeenCalledTimes(1);
 
       mutateDuringInsert({ rerenderButton, unmount });
-      getLastInsertOptions().onSuccess?.({
-        id: "00000000-0000-4000-8000-000000000099",
-        workspaceId: createdWorkspaceId ?? WORKSPACE_A,
+      await act(async () => {
+        pendingInsert.resolve({
+          id: CREATED_MAP_ID,
+          workspaceId: createdWorkspaceId ?? WORKSPACE_A,
+        });
+        await pendingInsert.promise;
       });
-      getLastInsertOptions().onSettled?.();
 
       expect(navigateMock).not.toHaveBeenCalled();
       unmount();
-    });
+    }
   });
 
-  it("navigates with the captured slug when context stays current and releases the guard after settlement", () => {
+  it("blocks double-click during insert, recovers cleanly on rejected insert, and navigates on retry", async () => {
+    const firstInsert = _deferred<{
+      id: AvaMap.Id;
+      workspaceId: Workspace.Id;
+    }>();
+    insertAsyncMock
+      .mockReturnValueOnce(firstInsert.promise)
+      .mockResolvedValueOnce({ id: CREATED_MAP_ID, workspaceId: WORKSPACE_A });
+
     const { unmount } = _renderButton({ workspaceSlug: "acme" });
-    const getLastInsertOptions = () => {
-      return useInsertOptionsMock.mock.lastCall?.[0] as {
-        onSuccess?: (createdMap: { id: string; workspaceId: string }) => void;
-        onSettled?: () => void;
-      };
-    };
+    const button = screen.getByRole("button", { name: "New map" });
 
-    fireEvent.click(screen.getByRole("button", { name: "New map" }));
-    // Duplicate click while insert is still in flight is ignored.
-    fireEvent.click(screen.getByRole("button", { name: "New map" }));
-    expect(insertMock).toHaveBeenCalledTimes(1);
+    fireEvent.click(button);
+    fireEvent.click(button);
+    expect(insertAsyncMock).toHaveBeenCalledTimes(1);
 
-    getLastInsertOptions().onSuccess?.({
-      id: "00000000-0000-4000-8000-000000000099",
-      workspaceId: WORKSPACE_A,
+    await act(async () => {
+      firstInsert.reject(new Error("network failed"));
+      await firstInsert.promise.catch(() => {});
     });
-    getLastInsertOptions().onSettled?.();
+    expect(navigateMock).not.toHaveBeenCalled();
 
+    await act(async () => {
+      fireEvent.click(button);
+    });
+    expect(insertAsyncMock).toHaveBeenCalledTimes(2);
     expect(navigateMock).toHaveBeenCalledWith({
       to: "/$workspaceSlug/map/$mapId",
-      params: {
-        workspaceSlug: "acme",
-        mapId: "00000000-0000-4000-8000-000000000099",
-      },
+      params: { workspaceSlug: "acme", mapId: CREATED_MAP_ID },
     });
     unmount();
   });
