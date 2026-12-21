@@ -791,7 +791,7 @@ select is (
   'Finish after cancel leaves the cancelled job unchanged'
 );
 
--- 14. No legacy unfenced overloads exist for the four service write functions.
+-- 14. Each of the four service write functions has a single overload.
 -- 105..108
 select is (
   (

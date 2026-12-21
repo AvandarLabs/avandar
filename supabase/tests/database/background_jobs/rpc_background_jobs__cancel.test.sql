@@ -218,11 +218,7 @@ create function pg_temp.job_snapshot_digest (p_job_id uuid) returns jsonb langua
   select jsonb_build_object(
     'status', j.status::text,
     'finished_at', j.finished_at,
-    'payload_count', (
-      select count(*)::int
-      from public.background_jobs__payloads p_count
-      where p_count.job_id = j.id
-    ),
+    'payload_count', case when p.job_id is null then 0 else 1 end,
     'payload_md5', md5(coalesce(p.payload::text, '')),
     'state_md5', md5(coalesce(p.state::text, ''))
   )

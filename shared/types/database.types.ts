@@ -266,6 +266,35 @@ export type Database = {
           },
         ]
       }
+      background_jobs__claims: {
+        Row: {
+          claim_id: string
+          created_at: string
+          job_id: string
+          updated_at: string
+        }
+        Insert: {
+          claim_id: string
+          created_at?: string
+          job_id: string
+          updated_at?: string
+        }
+        Update: {
+          claim_id?: string
+          created_at?: string
+          job_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "background_jobs__claims_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: true
+            referencedRelation: "background_jobs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       background_jobs__payloads: {
         Row: {
           created_at: string
@@ -3612,6 +3641,7 @@ export type Database = {
       background_jobs__claim_next: {
         Args: never
         Returns: {
+          claim_id: string
           job: Database["public"]["Tables"]["background_jobs"]["Row"]
           payload: Json
           state: Json
@@ -3619,6 +3649,7 @@ export type Database = {
       }
       background_jobs__finish: {
         Args: {
+          p_claim_id: string
           p_error_code?: string
           p_job_id: string
           p_result?: Json
@@ -3628,6 +3659,7 @@ export type Database = {
       }
       background_jobs__heartbeat: {
         Args: {
+          p_claim_id: string
           p_job_id: string
           p_progress_current: number
           p_progress_total: number
@@ -3635,11 +3667,11 @@ export type Database = {
         Returns: boolean
       }
       background_jobs__release: {
-        Args: { p_job_id: string; p_state: Json }
+        Args: { p_claim_id: string; p_job_id: string; p_state: Json }
         Returns: undefined
       }
       background_jobs__save_state: {
-        Args: { p_job_id: string; p_state: Json }
+        Args: { p_claim_id: string; p_job_id: string; p_state: Json }
         Returns: undefined
       }
       crosswalks__authorize: {
