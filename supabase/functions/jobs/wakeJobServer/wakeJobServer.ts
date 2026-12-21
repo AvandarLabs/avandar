@@ -68,9 +68,13 @@ export async function wakeJobServer(
     if (wakeUrl.protocol !== "http:" && wakeUrl.protocol !== "https:") {
       throw new TypeError("Unsupported job server URL protocol.");
     }
+    if (wakeUrl.username !== "" || wakeUrl.password !== "") {
+      throw new TypeError("Job server URL must not include credentials.");
+    }
     const response = await options.fetchImpl(wakeUrl.toString(), {
       method: "POST",
       headers: { authorization: `Bearer ${target.serverSecret}` },
+      redirect: "manual",
       signal: AbortSignal.timeout(WAKE_TIMEOUT_MS),
     });
     await response.body?.cancel();
