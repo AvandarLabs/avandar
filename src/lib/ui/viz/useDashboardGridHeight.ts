@@ -1,18 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  computeFallbackGridLayout,
+  DASHBOARD_TABLE_MAX_HEIGHT,
+  DASHBOARD_TABLE_PAGE_SIZE,
+  isGridApiUsable,
+  measureGridLayoutFromApi,
+  mergeGridLayout,
+  type MeasuredGridLayout,
+} from "@/lib/ui/viz/dashboardGridHeightHelpers";
 import type { GridApi } from "ag-grid-community";
 import type { RefObject } from "react";
 
-/** Maximum height in pixels for a compact dashboard result table. */
-export const DASHBOARD_TABLE_MAX_HEIGHT = 420;
-
-/** Fixed page size for dashboard result tables. */
-export const DASHBOARD_TABLE_PAGE_SIZE = 50;
-
-const DEFAULT_HEADER_HEIGHT = 48;
-const DEFAULT_ROW_HEIGHT = 42;
-const DEFAULT_BORDERS_HEIGHT = 2;
-const DEFAULT_PAGER_HEIGHT = 48;
-const MIN_EMPTY_BODY_HEIGHT = 96;
+export { DASHBOARD_TABLE_MAX_HEIGHT, DASHBOARD_TABLE_PAGE_SIZE };
 
 type DashboardGridHeightOptions = Readonly<{
   enabled: boolean;
@@ -20,153 +19,6 @@ type DashboardGridHeightOptions = Readonly<{
   rows: number;
   containerRef: RefObject<HTMLDivElement | null>;
 }>;
-
-type MeasuredLayout = Readonly<{
-  height: number;
-  showPager: boolean;
-}>;
-
-type EstimateHeightOptions = {
-  rows: number;
-  headerHeight: number;
-  rowHeight: number;
-  borders: number;
-  scrollbar: number;
-  pager: number;
-};
-
-function _estimateHeight(options: EstimateHeightOptions): number {
-  const { rows, headerHeight, rowHeight, borders, scrollbar, pager } = options;
-  const bodyHeight =
-    rows > 0
-      ? rowHeight * rows
-      : Math.max(rowHeight * 2, MIN_EMPTY_BODY_HEIGHT);
-  return Math.min(
-    DASHBOARD_TABLE_MAX_HEIGHT,
-    Math.ceil(headerHeight + bodyHeight + borders + scrollbar + pager),
-  );
-}
-
-function _measureChrome(options: {
-  container: HTMLDivElement | null;
-  showPager: boolean;
-}): { borders: number; scrollbar: number; pager: number } {
-  const { container, showPager } = options;
-  if (!container) {
-    return {
-      borders: DEFAULT_BORDERS_HEIGHT,
-      scrollbar: 0,
-      pager: showPager ? DEFAULT_PAGER_HEIGHT : 0,
-    };
-  }
-  const win = container.ownerDocument?.defaultView;
-  const wrapper = container.querySelector<HTMLElement>(".ag-root-wrapper");
-  const styles = wrapper && win ? win.getComputedStyle(wrapper) : undefined;
-  const borders = styles
-    ? (Number.parseFloat(styles.borderTopWidth) || 0) +
-      (Number.parseFloat(styles.borderBottomWidth) || 0)
-    : DEFAULT_BORDERS_HEIGHT;
-  const hScroll = container.querySelector<HTMLElement>(
-    ".ag-body-horizontal-scroll",
-  );
-  const scrollbar =
-    hScroll && !hScroll.classList.contains("ag-hidden")
-      ? hScroll.offsetHeight
-      : 0;
-  const pagerEl = container.querySelector<HTMLElement>(".ag-paging-panel");
-  const pager = showPager
-    ? pagerEl && pagerEl.offsetHeight > 0
-      ? pagerEl.offsetHeight
-      : DEFAULT_PAGER_HEIGHT
-    : 0;
-  return { borders, scrollbar, pager };
-}
-
-function _isApiUsable(api: GridApi | null): api is GridApi {
-  return (
-    api !== null &&
-    !(typeof api.isDestroyed === "function" && api.isDestroyed())
-  );
-}
-
-function _readApiCounts(options: {
-  api: GridApi;
-  fallbackRows: number;
-  pagination: boolean;
-}): {
-  showPager: boolean;
-  currentPageRows: number;
-  headerHeight: number;
-  rowHeight: number;
-} {
-  const { api, fallbackRows, pagination } = options;
-  const filteredCount =
-    typeof api.getDisplayedRowCount === "function"
-      ? api.getDisplayedRowCount()
-      : fallbackRows;
-  const showPager = pagination && filteredCount > DASHBOARD_TABLE_PAGE_SIZE;
-  const rawPage =
-    typeof api.paginationGetCurrentPage === "function"
-      ? api.paginationGetCurrentPage()
-      : 0;
-  const maxPage = showPager
-    ? Math.max(0, Math.ceil(filteredCount / DASHBOARD_TABLE_PAGE_SIZE) - 1)
-    : 0;
-  const currentPage = Math.min(Math.max(0, rawPage), maxPage);
-  if (rawPage > currentPage && typeof api.paginationGoToPage === "function") {
-    api.paginationGoToPage(currentPage);
-  }
-  const remaining = Math.max(
-    0,
-    filteredCount - currentPage * DASHBOARD_TABLE_PAGE_SIZE,
-  );
-  const currentPageRows = showPager
-    ? Math.min(DASHBOARD_TABLE_PAGE_SIZE, remaining)
-    : filteredCount;
-  const sizes =
-    typeof api.getSizesForCurrentTheme === "function"
-      ? api.getSizesForCurrentTheme()
-      : undefined;
-  return {
-    showPager,
-    currentPageRows,
-    headerHeight: sizes?.headerHeight ?? DEFAULT_HEADER_HEIGHT,
-    rowHeight: sizes?.rowHeight ?? DEFAULT_ROW_HEIGHT,
-  };
-}
-
-function _computeFallbackLayout(options: {
-  enabled: boolean;
-  pagination: boolean;
-  rows: number;
-  container: HTMLDivElement | null;
-}): MeasuredLayout {
-  const showPager =
-    options.enabled &&
-    options.pagination &&
-    options.rows > DASHBOARD_TABLE_PAGE_SIZE;
-  const chrome = _measureChrome({ container: options.container, showPager });
-  return {
-    height: _estimateHeight({
-      rows: Math.min(options.rows, DASHBOARD_TABLE_PAGE_SIZE),
-      headerHeight: DEFAULT_HEADER_HEIGHT,
-      rowHeight: DEFAULT_ROW_HEIGHT,
-      ...chrome,
-    }),
-    showPager,
-  };
-}
-
-function _mergeLayout(options: {
-  currentLayout: MeasuredLayout;
-  nextLayout: MeasuredLayout;
-}): MeasuredLayout {
-  const { currentLayout, nextLayout } = options;
-  return currentLayout.height === nextLayout.height &&
-    currentLayout.showPager === nextLayout.showPager
-    ? currentLayout
-    : nextLayout;
-}
 
 function _attachGridObservers(options: {
   container: HTMLDivElement;
@@ -230,7 +82,7 @@ function useGridResizeObserver(options: {
     const controller = _attachGridObservers({
       container,
       remeasure: () => {
-        if (_isApiUsable(apiRef.current)) {
+        if (isGridApiUsable(apiRef.current)) {
           measure(apiRef.current);
         }
       },
@@ -247,32 +99,6 @@ function useGridResizeObserver(options: {
   }, []);
 }
 
-function _measureLayoutFromApi(options: {
-  api: GridApi;
-  fallbackRows: number;
-  pagination: boolean;
-  container: HTMLDivElement | null;
-}): MeasuredLayout {
-  const counts = _readApiCounts({
-    api: options.api,
-    fallbackRows: options.fallbackRows,
-    pagination: options.pagination,
-  });
-  const chrome = _measureChrome({
-    container: options.container,
-    showPager: counts.showPager,
-  });
-  return {
-    height: _estimateHeight({
-      rows: counts.currentPageRows,
-      headerHeight: counts.headerHeight,
-      rowHeight: counts.rowHeight,
-      ...chrome,
-    }),
-    showPager: counts.showPager,
-  };
-}
-
 type UseSyncGridHeightEffectOptions = {
   enabled: boolean;
   pagination: boolean;
@@ -280,7 +106,7 @@ type UseSyncGridHeightEffectOptions = {
   containerRef: RefObject<HTMLDivElement | null>;
   apiRef: RefObject<GridApi | null>;
   measure: (api: GridApi) => void;
-  setLayout: React.Dispatch<React.SetStateAction<MeasuredLayout>>;
+  setLayout: React.Dispatch<React.SetStateAction<MeasuredGridLayout>>;
 };
 
 function useSyncGridHeightEffect(
@@ -299,27 +125,90 @@ function useSyncGridHeightEffect(
     if (!enabled) {
       return;
     }
-    if (_isApiUsable(apiRef.current)) {
+    if (isGridApiUsable(apiRef.current)) {
       measure(apiRef.current);
       return;
     }
-    const nextLayout = _computeFallbackLayout({
+    const nextLayout = computeFallbackGridLayout({
       enabled,
       pagination,
       rows,
       container: containerRef.current,
     });
     setLayout((currentLayout) => {
-      return _mergeLayout({ currentLayout, nextLayout });
+      return mergeGridLayout({ currentLayout, nextLayout });
     });
   }, [enabled, pagination, rows, containerRef, apiRef, measure, setLayout]);
+}
+
+function useLatestGridRefs(options: { rows: number; pagination: boolean }) {
+  const apiRef = useRef<GridApi | null>(null);
+  const rowsRef = useRef(options.rows);
+  const paginationRef = useRef(options.pagination);
+  const isClampingPageRef = useRef(false);
+  const syncObserversRef = useRef<() => void>(() => {});
+  rowsRef.current = options.rows;
+  paginationRef.current = options.pagination;
+  const clearApi = useCallback(() => {
+    apiRef.current = null;
+  }, []);
+  useEffect(() => {
+    return clearApi;
+  }, [clearApi]);
+  return {
+    apiRef,
+    rowsRef,
+    paginationRef,
+    isClampingPageRef,
+    syncObserversRef,
+    clearApi,
+  };
 }
 
 type DashboardGridHeightResult = {
   height: number;
   showPager: boolean;
   measure: (api: GridApi) => void;
+  clearApi: () => void;
 };
+
+function useMeasureGrid(options: {
+  enabled: boolean;
+  containerRef: RefObject<HTMLDivElement | null>;
+  refs: ReturnType<typeof useLatestGridRefs>;
+  setLayout: React.Dispatch<React.SetStateAction<MeasuredGridLayout>>;
+}): (api: GridApi) => void {
+  const { enabled, containerRef, refs, setLayout } = options;
+  return useCallback(
+    (api: GridApi) => {
+      if (!enabled || !isGridApiUsable(api)) {
+        return;
+      }
+      refs.apiRef.current = api;
+      refs.syncObserversRef.current();
+      const nextLayout = measureGridLayoutFromApi({
+        api,
+        fallbackRows: refs.rowsRef.current,
+        pagination: refs.paginationRef.current,
+        container: containerRef.current,
+        isClampingPageRef: refs.isClampingPageRef,
+      });
+      setLayout((currentLayout) => {
+        return mergeGridLayout({ currentLayout, nextLayout });
+      });
+    },
+    [
+      enabled,
+      containerRef,
+      refs.apiRef,
+      refs.syncObserversRef,
+      refs.rowsRef,
+      refs.paginationRef,
+      refs.isClampingPageRef,
+      setLayout,
+    ],
+  );
+}
 
 /**
  * Computes a compact height for dashboard result tables capped at 420px and
@@ -329,44 +218,26 @@ export function useDashboardGridHeight(
   options: DashboardGridHeightOptions,
 ): DashboardGridHeightResult {
   const { enabled, pagination, rows, containerRef } = options;
-  const [layout, setLayout] = useState<MeasuredLayout>(() => {
-    return _computeFallbackLayout({ ...options, container: null });
+  const [layout, setLayout] = useState<MeasuredGridLayout>(() => {
+    return computeFallbackGridLayout({ ...options, container: null });
   });
-  const apiRef = useRef<GridApi | null>(null);
-  const syncObserversRef = useRef<() => void>(() => {});
-  useEffect(() => {
-    return () => {
-      apiRef.current = null;
-    };
-  }, []);
-  const measure = useCallback(
-    (api: GridApi) => {
-      if (!enabled || !_isApiUsable(api)) {
-        return;
-      }
-      apiRef.current = api;
-      syncObserversRef.current();
-      const nextLayout = _measureLayoutFromApi({
-        api,
-        fallbackRows: rows,
-        pagination,
-        container: containerRef.current,
-      });
-      setLayout((currentLayout) => {
-        return _mergeLayout({ currentLayout, nextLayout });
-      });
-    },
-    [enabled, pagination, rows, containerRef],
-  );
-  useSyncGridHeightEffect({ ...options, apiRef, measure, setLayout });
-  syncObserversRef.current = useGridResizeObserver({
+  const refs = useLatestGridRefs({ rows, pagination });
+  const measure = useMeasureGrid({ enabled, containerRef, refs, setLayout });
+  useSyncGridHeightEffect({
     ...options,
-    apiRef,
+    apiRef: refs.apiRef,
+    measure,
+    setLayout,
+  });
+  refs.syncObserversRef.current = useGridResizeObserver({
+    ...options,
+    apiRef: refs.apiRef,
     measure,
   });
   return {
     height: enabled ? layout.height : 500,
     showPager: enabled ? layout.showPager : pagination,
     measure,
+    clearApi: refs.clearApi,
   };
 }

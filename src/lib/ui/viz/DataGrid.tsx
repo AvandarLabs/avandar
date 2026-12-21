@@ -215,6 +215,7 @@ export function DataGrid(props: Props): JSX.Element {
     height: fitDashboardRows ? gridHeight.height : height,
     style: props.style,
   });
+  const suppressPager = fitDashboardRows ? !gridHeight.showPager : undefined;
   return (
     <Box ref={containerRef} className={props.className} style={boxStyle}>
       <AgGridReact
@@ -226,10 +227,9 @@ export function DataGrid(props: Props): JSX.Element {
         pagination={fitDashboardRows ? gridHeight.showPager : pagination}
         paginationPageSize={DASHBOARD_TABLE_PAGE_SIZE}
         paginationPageSizeSelector={fitDashboardRows ? false : undefined}
-        suppressPaginationPanel={
-          fitDashboardRows ? !gridHeight.showPager : undefined
-        }
+        suppressPaginationPanel={suppressPager}
         onGridReady={callbacks.onReady}
+        onGridPreDestroyed={gridHeight.clearApi}
         onGridSizeChanged={callbacks.onSizeChanged}
         onRowDataUpdated={callbacks.onRowsUpdated}
         {...dashboardEvents}

@@ -269,43 +269,107 @@ test.describe("dashboard table sizing", () => {
         )
         .toBeGreaterThanOrEqual(416);
 
-      // Narrowing viewport on a 1-row wide table keeps the row unclipped.
-      await page.goto(
-        `/${e2eWorkerDb.workspaceSlug}/dashboards/preview/${wideOneRowId}`,
-      );
-      const widePreviewTile = page.locator("[data-tile-id]").first();
+      // Live column filter changes displayed rows (51 -> 1 -> 0 -> 51)
+      const labelFilterBtn = previewTile
+        .locator('.ag-header-cell[col-id="label"] .ag-header-cell-filter-button')
+        .first();
+      await labelFilterBtn.click();
+      const filterInput = page
+        .locator('.ag-filter input[type="text"], .ag-filter input.ag-input-field-input')
+        .first();
+      await expect(filterInput).toBeVisible({ timeout: MEDIUM_WAIT });
+      await filterInput.fill("Item 51");
       await expect(
-        widePreviewTile.getByRole("gridcell", { name: "1", exact: true }),
-      ).toBeVisible({ timeout: LONG_WAIT });
-      await page.setViewportSize({ width: 480, height: 800 });
+        previewTile.getByRole("gridcell", { name: "Item 51", exact: true }),
+      ).toBeVisible({ timeout: MEDIUM_WAIT });
+      await expect(previewPager).toHaveCount(0);
       await expect
         .poll(
           async () => {
-            return widePreviewTile.evaluate((tile) => {
+            const box = await previewTile
+              .locator(".ag-root-wrapper")
+              .boundingBox();
+            return box ? Math.round(box.height) : 999;
+          },
+          { timeout: MEDIUM_WAIT },
+        )
+        .toBeLessThan(200);
+
+      // Filter to 0 rows -> empty state, still compact
+      await filterInput.fill("NoSuchItem999");
+      await expect(previewTile.getByText("No Rows To Show")).toBeVisible({
+        timeout: MEDIUM_WAIT,
+      });
+      await expect(previewPager).toHaveCount(0);
+
+      // Clear filter -> 51 rows, 420px cap, pager returns
+      await filterInput.fill("");
+      await page.keyboard.press("Escape");
+      await expect(previewPager).toBeVisible({ timeout: MEDIUM_WAIT });
+      await expect
+        .poll(
+          async () => {
+            const box = await previewTile
+              .locator(".ag-root-wrapper")
+              .boundingBox();
+            return box ? Math.round(box.height) : 0;
+          },
+          { timeout: MEDIUM_WAIT },
+        )
+        .toBeGreaterThanOrEqual(416);
+
+      // Widen a column at fixed 1280x800 viewport until overflow appears
+      await page.goto(
+        `/${e2eWorkerDb.workspaceSlug}/dashboards/preview/${oneRowId}`,
+      );
+      const narrowPreviewTile = page.locator("[data-tile-id]").first();
+      await expect(
+        narrowPreviewTile.getByRole("gridcell", { name: "Alpha", exact: true }),
+      ).toBeVisible({ timeout: LONG_WAIT });
+      const resizeGrabber = narrowPreviewTile
+        .locator('.ag-header-cell[col-id="id"] .ag-header-cell-resize')
+        .first();
+      const grabberBox = await resizeGrabber.boundingBox();
+      expect(grabberBox).not.toBeNull();
+      const grabberY = grabberBox!.y + grabberBox!.height / 2;
+      await page.mouse.move(grabberBox!.x + grabberBox!.width / 2, grabberY);
+      await page.mouse.down();
+      await page.mouse.move(grabberBox!.x + 1100, grabberY, { steps: 10 });
+      await page.mouse.up();
+
+      // Assert horizontal overflow, visible scrollbar, and unclipped row
+      await expect
+        .poll(
+          async () => {
+            return narrowPreviewTile.evaluate((tile) => {
+              const viewport = tile.querySelector<HTMLElement>(
+                ".ag-center-cols-viewport",
+              );
               const row = tile.querySelector<HTMLElement>(
                 ".ag-center-cols-container .ag-row",
               );
               const hScroll = tile.querySelector<HTMLElement>(
                 ".ag-body-horizontal-scroll",
               );
-              if (!row) {
+              if (!viewport || !row || !hScroll) {
+                return false;
+              }
+              if (hScroll.classList.contains("ag-hidden")) {
                 return false;
               }
               const rowRect = row.getBoundingClientRect();
-              const scrollRect =
-                hScroll && !hScroll.classList.contains("ag-hidden")
-                  ? hScroll.getBoundingClientRect()
-                  : null;
+              const scrollRect = hScroll.getBoundingClientRect();
               return (
+                viewport.scrollWidth > viewport.clientWidth &&
+                scrollRect.height > 0 &&
                 rowRect.height >= 36 &&
-                (!scrollRect || rowRect.bottom <= scrollRect.top + 2)
+                rowRect.bottom <= scrollRect.top + 2
               );
             });
           },
           { timeout: MEDIUM_WAIT },
         )
         .toBe(true);
-      await page.setViewportSize({ width: 1280, height: 800 });
 
       // 6. Bar chart retains 420px container height
       await page.goto(

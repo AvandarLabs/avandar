@@ -1,6 +1,6 @@
 import { screen, waitFor } from "@testing-library/react";
 import { AllCommunityModule, ModuleRegistry } from "ag-grid-community";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { DataGrid } from "@/lib/ui/viz/DataGrid";
 import { ColumnCodesContext } from "@/lib/ui/viz/DataGridColumnTitle/ColumnCodesContext";
 import { DataGridColumnTitle } from "@/lib/ui/viz/DataGridColumnTitle/DataGridColumnTitle";
@@ -213,18 +213,60 @@ describe("DataGrid", () => {
     const hScroll = container.querySelector<HTMLElement>(
       ".ag-body-horizontal-scroll",
     );
-    if (hScroll) {
-      Object.defineProperty(hScroll, "offsetHeight", {
-        configurable: true,
-        value: 16,
-      });
-      hScroll.classList.remove("ag-hidden");
-      await waitFor(() => {
-        const after = Number.parseInt(wrapper.style.height, 10);
-        expect(after).toBeGreaterThanOrEqual(beforeScroll + 16);
-      });
-    }
+    expect(hScroll).not.toBeNull();
+    Object.defineProperty(hScroll!, "offsetHeight", {
+      configurable: true,
+      value: 16,
+    });
+    hScroll!.classList.remove("ag-hidden");
+    await waitFor(() => {
+      const after = Number.parseInt(wrapper.style.height, 10);
+      expect(after).toBeGreaterThanOrEqual(beforeScroll + 16);
+    });
 
     unmount();
+  });
+
+  it("keeps observers stable across row updates, disconnects on unmount, and ignores destroyed GridApi", async () => {
+    const resizeDisconnect = vi.spyOn(ResizeObserver.prototype, "disconnect");
+    const mutationDisconnect = vi.spyOn(
+      MutationObserver.prototype,
+      "disconnect",
+    );
+    let gridApi: GridApi | undefined;
+    const { rerender, unmount } = render(
+      <DataGrid
+        columnNames={["name"]}
+        data={[{ name: "Row 1" }]}
+        fitDashboardRows={true}
+        onGridReady={(event) => {
+          gridApi = event.api;
+        }}
+      />,
+    );
+    await waitFor(() => {
+      expect(gridApi).toBeDefined();
+    });
+    const disconnectsAfterMount = resizeDisconnect.mock.calls.length;
+
+    // Row count change must not tear down and recreate ResizeObserver.
+    rerender(
+      <DataGrid
+        columnNames={["name"]}
+        data={[{ name: "Row 1" }, { name: "Row 2" }, { name: "Row 3" }]}
+        fitDashboardRows={true}
+      />,
+    );
+    expect(resizeDisconnect.mock.calls.length).toBe(disconnectsAfterMount);
+
+    // Unmount disconnects both observers and marks GridApi destroyed.
+    unmount();
+    expect(resizeDisconnect.mock.calls.length).toBeGreaterThan(
+      disconnectsAfterMount,
+    );
+    expect(mutationDisconnect).toHaveBeenCalled();
+    expect(gridApi!.isDestroyed()).toBe(true);
+    resizeDisconnect.mockRestore();
+    mutationDisconnect.mockRestore();
   });
 });
