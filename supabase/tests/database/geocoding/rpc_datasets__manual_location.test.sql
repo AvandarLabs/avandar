@@ -11,8 +11,10 @@ begin;
 
 set search_path to extensions, public;
 
--- Runs a statement as the given signed-in user. Returns `SQLSTATE:hint`
--- when an error carries a hint, `SQLSTATE` when it has none, or 'no error'.
+/**
+ * Runs a statement as the given signed-in user. Returns `SQLSTATE:hint`
+ * when an error carries a hint, `SQLSTATE` when it has none, or 'no error'.
+ */
 create function pg_temp.error_as (p_user_id uuid, p_sql text) returns text language plpgsql as $$
 declare
   v_hint text;
@@ -60,8 +62,10 @@ create function pg_temp.set_location_raw_as (
   );
 $$;
 
--- Places one address by hand as the given user using title-cased address
--- text and a fixed label.
+/**
+ * Places one address by hand as the given user using title-cased address
+ * text and a fixed label.
+ */
 create function pg_temp.set_location_as (
   p_user_id uuid,
   p_dataset_id uuid,
@@ -80,8 +84,10 @@ create function pg_temp.set_location_as (
   );
 $$;
 
--- Places one address by hand as the given user and returns a summary of
--- the row returned by the RPC.
+/**
+ * Places one address by hand as the given user and returns a summary of
+ * the row returned by the RPC.
+ */
 create function pg_temp.set_location_returning_as (
   p_user_id uuid,
   p_dataset_id uuid,

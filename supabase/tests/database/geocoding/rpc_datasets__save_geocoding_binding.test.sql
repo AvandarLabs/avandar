@@ -14,8 +14,10 @@ begin;
 
 set search_path to extensions, public;
 
--- Runs a statement as the given signed-in user. Returns `SQLSTATE:hint`
--- when an error carries a hint, `SQLSTATE` when it has none, or 'no error'.
+/**
+ * Runs a statement as the given signed-in user. Returns `SQLSTATE:hint`
+ * when an error carries a hint, `SQLSTATE` when it has none, or 'no error'.
+ */
 create function pg_temp.error_as (p_user_id uuid, p_sql text) returns text language plpgsql as $$
 declare
   v_hint text;
@@ -39,8 +41,10 @@ begin
 end;
 $$;
 
--- Saves location settings as the given user and returns `SQLSTATE:hint`,
--- `SQLSTATE`, or 'no error'.
+/**
+ * Saves location settings as the given user and returns `SQLSTATE:hint`,
+ * `SQLSTATE`, or 'no error'.
+ */
 create function pg_temp.save_as (
   p_user_id uuid,
   p_dataset_id uuid,

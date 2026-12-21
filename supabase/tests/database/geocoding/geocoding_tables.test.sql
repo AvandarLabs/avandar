@@ -15,8 +15,10 @@ begin;
 
 set search_path to extensions, public;
 
--- Runs a one-value query as the given signed-in user and returns the value
--- as text, or `error:SQLSTATE` if the query raises.
+/**
+ * Runs a one-value query as the given signed-in user and returns the value
+ * as text, or `error:SQLSTATE` if the query raises.
+ */
 create function pg_temp.query_as (p_user_id uuid, p_sql text) returns text language plpgsql as $$
 declare
   v_value text;
@@ -37,8 +39,10 @@ begin
 end;
 $$;
 
--- Runs a statement as the given signed-in user. Returns `SQLSTATE:hint`
--- when an error carries a hint, `SQLSTATE` when it has none, or 'no error'.
+/**
+ * Runs a statement as the given signed-in user. Returns `SQLSTATE:hint`
+ * when an error carries a hint, `SQLSTATE` when it has none, or 'no error'.
+ */
 create function pg_temp.error_as (p_user_id uuid, p_sql text) returns text language plpgsql as $$
 declare
   v_hint text;

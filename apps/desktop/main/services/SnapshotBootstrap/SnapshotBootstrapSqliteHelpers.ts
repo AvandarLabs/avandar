@@ -1,4 +1,3 @@
-import { prop } from "@avandar/utils";
 import type { AvaSqliteDatabase } from "../SqliteService/Sqlite";
 import type { SQLQueryBindings } from "bun:sqlite";
 
@@ -12,7 +11,11 @@ function _listLocalSqliteTables(db: AvaSqliteDatabase): Set<string> {
       "select name from sqlite_master where type='table'",
     )
     .all();
-  return new Set(rows.map(prop("name")));
+  return new Set(
+    rows.map((row) => {
+      return row.name;
+    }),
+  );
 }
 
 function _readSqliteRowCount(
