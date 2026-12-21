@@ -95,6 +95,8 @@ def start_and_finish(record_path: Path, role: str) -> dict:
     printed.
     """
     started = json.loads(run_cli("start", "--record", str(record_path), "--role", role))
+    if role == "thread-writer":
+        Path(started["pendingThreads"]).write_text("[]", encoding="utf-8")
     run_cli("finish", "--record", str(record_path), "--id", started["id"], "--outcome", "done", "--agent-id", started["id"])
     return started
 

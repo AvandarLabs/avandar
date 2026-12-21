@@ -241,6 +241,54 @@ class SnapshotTests(RecordCase):
         self.assertTrue(self.draft.read_text(encoding="utf-8").endswith("More.\n"))
 
 
+class ThreadWriterTests(RecordCase):
+    def test_retry_starts_without_failed_threads_or_their_correction(self) -> None:
+        self.begin()
+        self.draft.write_text(DRAFT, encoding="utf-8")
+        corrected = DRAFT.replace("Why.", "Corrected.")
+        for outcome in ("failed", "blocked"):
+            started = self.start("thread-writer")
+            pending = Path(started["pendingThreads"])
+            self.assertFalse(pending.exists())
+            pending.write_text('[{"body":"Partial"}]', encoding="utf-8")
+            self.draft.write_text(corrected, encoding="utf-8")
+            code, result, stderr = self.finish(started["id"], outcome)
+            self.assertEqual(code, 0, stderr)
+            self.assertNotIn("acceptedThreads", result)
+            self.assertFalse(pending.exists())
+            self.assertEqual(self.draft.read_text(encoding="utf-8"), DRAFT)
+
+        retry = self.start("thread-writer")
+        batch = Path(retry["pendingThreads"])
+        self.assertNotEqual(batch, pending)
+        batch.write_text('[{"body":"Corrected"}]', encoding="utf-8")
+        self.draft.write_text(corrected, encoding="utf-8")
+        code, result, stderr = self.finish(retry["id"])
+        self.assertEqual(code, 0, stderr)
+        self.assertEqual(Path(result["acceptedThreads"]).read_text(encoding="utf-8"), '[{"body":"Corrected"}]')
+        self.assertEqual(self.draft.read_text(encoding="utf-8"), corrected)
+
+    def test_reused_writer_cannot_publish_a_batch_even_when_it_reports_done(self) -> None:
+        self.begin()
+        self.run_role("author", edit=DRAFT)
+        started = self.start("thread-writer")
+        pending = Path(started["pendingThreads"])
+        pending.write_text("[]", encoding="utf-8")
+        code, result, _ = self.finish(started["id"], agent_id="agent-d1")
+        self.assertEqual(code, 1)
+        self.assertNotIn("acceptedThreads", result)
+        self.assertFalse(pending.exists())
+
+    def test_missing_batch_fails_and_restores_the_draft(self) -> None:
+        self.begin()
+        started = self.start("thread-writer")
+        self.draft.write_text(DRAFT, encoding="utf-8")
+        code, result, _ = self.finish(started["id"])
+        self.assertEqual(code, 1)
+        self.assertEqual(result["outcome"], "failed")
+        self.assertFalse(self.draft.exists())
+
+
 class AgentTests(RecordCase):
     def test_a_reused_agent_closes_the_dispatch_as_failed_so_a_retry_can_start(self) -> None:
         self.begin()

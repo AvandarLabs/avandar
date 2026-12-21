@@ -4,8 +4,11 @@
 The controller runs `start` before it launches a subagent and `finish` after
 the subagent returns. `start` prints the role's tier, the attempt, the route,
 and the brief's absolute path, and snapshots the walkthrough draft beside the
-record. `finish` restores that snapshot when the dispatch failed. The record
-refuses what the orchestration contract forbids: a second open dispatch, a
+record. A thread writer stages its batch at the returned pendingThreads
+path. On failure `finish` restores the snapshot and discards the batch.
+Only a successful finish returns acceptedThreads for publication.
+
+The record refuses what the orchestration contract forbids: a second open dispatch, a
 fourth attempt in a row, a round past its dispatch cap, a pass before its
 predecessor, a pass the round's pass tier skips, and a style confirmation that is not owed or has already run.
 `finish` forces a failure for a reused agent, and for a clarity pass that
@@ -162,6 +165,11 @@ def restore_draft(record: dict[str, Any], entry: dict[str, Any]) -> bool:
     return True
 
 
+def pending_threads_path(record_path: Path, dispatch_id: str) -> Path:
+    """Return the scratch path reserved for this attempt's explainer batch."""
+    return record_path.absolute().with_name(f"{dispatch_id}-threads.json")
+
+
 def start(args: argparse.Namespace) -> dict[str, Any]:
     """Open a dispatch for one role and return what the controller launches
     with.
@@ -192,6 +200,8 @@ def start(args: argparse.Namespace) -> dict[str, Any]:
     save_record(record_path, record)
     result = {key: entry[key] for key in ("id", "role", "tier", "attempt", "route", "snapshot", "confirmation")}
     result.update({"brief": str(SKILL_DIR / brief), "inline": args.inline_authorization is not None})
+    if args.role == "thread-writer":
+        result["pendingThreads"] = str(pending_threads_path(record_path, dispatch_id))
     if sections is not None:
         result["changedSections"] = sections
     return result
@@ -239,7 +249,12 @@ def finish(args: argparse.Namespace) -> tuple[dict[str, Any], str | None]:
     if entry["inlineAuthorization"] is None and not args.agent_id:
         raise RefusalError("A subagent dispatch needs --agent-id.", "Pass the launcher's agent id, or the dispatch id when it gives none.")
     reason = forced_failure(record, entry, args.agent_id, args.outcome)
+    batch = pending_threads_path(record_path, entry["id"]) if entry["role"] == "thread-writer" else None
+    if batch and not reason and args.outcome == "done" and not batch.is_file():
+        reason = "the thread writer did not stage its explainer batch"
     outcome = "failed" if reason else args.outcome
+    if batch and outcome != "done":
+        batch.unlink(missing_ok=True)
     restored = restore_draft(record, entry) if outcome != "done" else False
     entry.update({"agentId": args.agent_id, "outcome": outcome, "note": reason or args.note or ""})
     entry["endHash"] = hash_file(Path(record["draft"]))
@@ -247,6 +262,8 @@ def finish(args: argparse.Namespace) -> tuple[dict[str, Any], str | None]:
         record_style_done(record, record_path, entry)
     save_record(record_path, record)
     result = {"id": entry["id"], "outcome": outcome, "restored": restored, "draftChanged": entry["endHash"] != entry["startHash"]}
+    if batch and outcome == "done":
+        result["acceptedThreads"] = str(batch)
     return result, reason
 
 

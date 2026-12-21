@@ -87,9 +87,20 @@ writes none of the artifacts.
    result, the style confirmation when one is owed, and publishing.
 4. **Dispatch the thread writer,** per
    [`roles/thread-writer.md`](../roles/thread-writer.md), telling it that
-   this round wrote the walkthrough. When the record shows it changed the
-   draft, publish the draft again and render the PDF, per step 12 of
-   [Walkthrough](walkthrough.md).
+   this round wrote the walkthrough. Give it the `pendingThreads` path from
+   `start`. Check coverage with the pending batch per
+   [Acceptance checks](../contracts/orchestration.md#acceptance-checks).
+   Continue only when `finish` returns `done` and `acceptedThreads`.
+   If the draft changed, publish it again and render the PDF per step 12 of
+   [Walkthrough](walkthrough.md) before appending the accepted batch once.
+
+   ```bash
+   python3 <skill-dir>/scripts/review_store.py --comparison <comparison> threads create --input <acceptedThreads> >/dev/null
+   ```
+
+   Skip the command for an empty batch. If publication fails, stop and
+   report the failed step and accepted batch path. Check the store before
+   retrying an interrupted append to avoid duplicates.
 5. **Report** per [Prepare report](../contracts/reporting.md#prepare-report).
 
 Prepare never edits source files, commits, pushes, or answers human comments.

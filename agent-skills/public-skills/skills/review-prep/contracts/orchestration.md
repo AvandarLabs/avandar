@@ -41,7 +41,7 @@ its own judgment:
 | Run the skill's scripts | `dispatch-record.py`, `mark-glossary-terms.py`, `list-changed-units.py`, `prepared-date.py --update`, `save-artifact.py`, `render-pdf.py`, `review-summary.py` |
 | Write dispatch inputs | The intent brief and the decision files |
 | Decide | Accept, correct, reject, or restore each reported item |
-| Publish | Copy the linked captures, save the draft, render the PDF, per step 12 of [Walkthrough](../modes/walkthrough.md) |
+| Publish | Copy the linked captures, save the draft and render the PDF per step 12 of [Walkthrough](../modes/walkthrough.md). Append accepted explainers per [Prepare](../modes/prepare.md#writing-the-walkthrough) |
 | Clean up | Stop an app a role reported leaving running |
 | Report | The navigation summary, the walkthrough report, the dispatch table |
 
@@ -174,7 +174,9 @@ Then, for each dispatch:
    `dispatch-record.py finish --record <record> --id <id> --outcome <done|blocked|failed> --agent-id <agent>`,
    where `<agent>` is the id the launcher gave the subagent, or the dispatch
    id where it gives none. Give a failure's reason with `--note`. A failed or
-   blocked outcome puts the draft back as it was when the dispatch started.
+   blocked outcome restores the draft and discards that attempt's pending
+   threads. Only a successful thread-writer finish returns `acceptedThreads`
+   for publication. Always use the new `pendingThreads` path on a retry.
 
 **The brief** is short, because the brief file carries the rules:
 
@@ -216,7 +218,7 @@ beyond the code, say so in the author's brief in place of the path.
 | `background`, `clarity`, `content-review` | Nothing more | The intent brief, the plan, another role's report |
 | `style` | The plan. On a confirmation, the sections that changed | The intent brief, another role's report |
 | `reviser` | The decision file, the report it refers to, the plan, the intent brief, the app notes, and for `restore` rows the pre-content-review snapshot | |
-| `thread-writer` | The intent brief, and whether this round wrote the walkthrough | |
+| `thread-writer` | The intent brief, whether this round wrote the walkthrough, and the `pendingThreads` path from `start` | |
 
 The "never receives" column protects the independent readers. A content
 reviewer that has read the author's intent checks the draft against the
@@ -293,7 +295,7 @@ A check that fails makes the outcome `failed`, whatever the subagent said.
 | `reviser` | `mark-glossary-terms.py <draft> --check` passes, and the report gives a result for every decision id |
 | `content-review` | Every reported change has an `R` id, the text before and after, and its evidence |
 | `style` | `mark-glossary-terms.py <draft> --check` passes, and the report gives the preview's page count and path |
-| `thread-writer` | Every unit `list-changed-units.py <comparison> --threads <reviewDir>/threads.json` still lists is named in the report with its exemption, and `mark-glossary-terms.py <draft> --check` passes when it changed the draft |
+| `thread-writer` | `list-changed-units.py <comparison> --threads <reviewDir>/threads.json --pending-threads <pendingThreads>` succeeds, every remaining unit has a reported exemption, and `mark-glossary-terms.py <draft> --check` passes when it changed the draft |
 
 ## When a dispatch fails
 
