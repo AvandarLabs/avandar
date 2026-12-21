@@ -4,6 +4,7 @@ import type {
   AddressPreview,
   AddressPreviewOptions,
 } from "@/views/GisApp/places/PlaceTool.types";
+import type { MapChromeInsets } from "@/views/GisApp/shell/useMapChromeInsets/useMapChromeInsets";
 import type { GeocodeCandidate } from "@sbfn/geocode/GeocoderProvider.types";
 import type { Map as MapLibreMap } from "maplibre-gl";
 
@@ -16,16 +17,47 @@ type Preview = {
 
 type PreviewView = {
   canvas: DOMRect;
+  safeCanvas: DOMRect;
   marker: DOMRect;
   avoid: DOMRect | undefined;
 };
 
+function _getSafeCanvas({
+  canvas,
+  element,
+  insets,
+}: {
+  canvas: DOMRect;
+  element: HTMLCanvasElement;
+  insets: MapChromeInsets | undefined;
+}): DOMRect {
+  if (!insets) {
+    return canvas;
+  }
+  // The shell's first grid column occupies the physical right in RTL.
+  const isRtl = getComputedStyle(element).direction === "rtl";
+  const left = isRtl ? insets.right : insets.left;
+  const right = isRtl ? insets.left : insets.right;
+  return new DOMRect(
+    canvas.left + Math.min(left, canvas.width),
+    canvas.top + Math.min(insets.top, canvas.height),
+    Math.max(0, canvas.width - left - right),
+    Math.max(0, canvas.height - insets.top - insets.bottom),
+  );
+}
+
 function _readView({ map, marker, options }: Preview): PreviewView {
-  const canvas = map.getCanvas().getBoundingClientRect();
+  const element = map.getCanvas();
+  const canvas = element.getBoundingClientRect();
   const markerSize = marker.getElement().getBoundingClientRect();
   const point = map.project(marker.getLngLat());
   return {
     canvas,
+    safeCanvas: _getSafeCanvas({
+      canvas,
+      element,
+      insets: options.chromeInsetsRef?.current,
+    }),
     marker: new DOMRect(
       canvas.left + point.x - markerSize.width / 2,
       canvas.top + point.y - markerSize.height / 2,
@@ -51,7 +83,11 @@ function _intersects({
   );
 }
 
-function _isInView({ canvas, marker, avoid }: PreviewView): boolean {
+function _isInView({
+  safeCanvas: canvas,
+  marker,
+  avoid,
+}: PreviewView): boolean {
   return (
     canvas.width > 0 &&
     canvas.height > 0 &&
@@ -101,7 +137,14 @@ function _getExposedAreas({
   ];
 }
 
-function _getExposedCanvas({ canvas, marker, avoid }: PreviewView): DOMRect {
+function _getExposedCanvas({
+  safeCanvas: canvas,
+  marker,
+  avoid,
+}: PreviewView): DOMRect {
+  if (canvas.width < marker.width || canvas.height < marker.height) {
+    return canvas;
+  }
   const centeredMarker = new DOMRect(
     canvas.left + (canvas.width - marker.width) / 2,
     canvas.top + (canvas.height - marker.height) / 2,
@@ -131,6 +174,12 @@ function _getShowOffset(preview: Preview): [number, number] | undefined {
       return undefined;
     }
     const exposed = _getExposedCanvas(view);
+    if (
+      exposed.width < view.marker.width ||
+      exposed.height < view.marker.height
+    ) {
+      return undefined;
+    }
     // MapLibre defines offsets relative to its (potentially padded) center.
     const {
       left = 0,
@@ -163,6 +212,41 @@ function _createMarker(ordinal: number): Marker {
   return new Marker({ element, draggable: false });
 }
 
+function _observePopover({
+  element,
+  update,
+}: {
+  element: Element | undefined;
+  update: () => void;
+}): () => void {
+  const resizeObserver =
+    element && typeof ResizeObserver !== "undefined"
+      ? new ResizeObserver(update)
+      : undefined;
+  const positionObserver =
+    element && typeof MutationObserver !== "undefined"
+      ? new MutationObserver(update)
+      : undefined;
+  const cleanup = () => {
+    resizeObserver?.disconnect();
+    positionObserver?.disconnect();
+  };
+  try {
+    if (element) {
+      resizeObserver?.observe(element);
+      // Floating UI can change top/left without changing dialog dimensions.
+      positionObserver?.observe(element, {
+        attributes: true,
+        attributeFilter: ["style"],
+      });
+    }
+  } catch (error) {
+    cleanup();
+    throw error;
+  }
+  return cleanup;
+}
+
 function _subscribeToView({
   map,
   options,
@@ -172,17 +256,16 @@ function _subscribeToView({
   update: () => void;
   onRemove: () => void;
 }): () => void {
-  const observer =
-    options.avoidElement && typeof ResizeObserver !== "undefined"
-      ? new ResizeObserver(update)
-      : undefined;
+  let stopObservingPopover: (() => void) | undefined;
+  let unsubscribeFromChrome: (() => void) | undefined;
   const listeners = [
     { type: "move", listener: update },
     { type: "resize", listener: update },
     { type: "remove", listener: onRemove },
   ] as const;
   const unsubscribe = () => {
-    observer?.disconnect();
+    stopObservingPopover?.();
+    unsubscribeFromChrome?.();
     listeners.forEach(({ type, listener }) => {
       try {
         map.off(type, listener);
@@ -195,9 +278,11 @@ function _subscribeToView({
     listeners.forEach(({ type, listener }) => {
       map.on(type, listener);
     });
-    if (options.avoidElement) {
-      observer?.observe(options.avoidElement);
-    }
+    stopObservingPopover = _observePopover({
+      element: options.avoidElement,
+      update,
+    });
+    unsubscribeFromChrome = options.subscribeToChromeInsets?.(update);
   } catch (error) {
     unsubscribe();
     throw error;

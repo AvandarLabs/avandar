@@ -44,6 +44,52 @@ function _isVisiblePreview(
   return isAtCandidate && isInsideCanvas && isOutsidePopover;
 }
 
+function _isUnobscuredPreview(
+  _element: Element,
+  { ordinal }: PreviewTarget,
+): boolean {
+  const map = window.__avandarE2EMap;
+  if (!map || map.isMoving()) {
+    return false;
+  }
+  const pin = Array.from(
+    map.getCanvasContainer().querySelectorAll(".maplibregl-marker"),
+  ).find((marker) => {
+    return marker.textContent === String(ordinal);
+  });
+  if (!pin) {
+    return false;
+  }
+  const bounds = pin.getBoundingClientRect();
+  const sidePanels = document.querySelectorAll(
+    '[aria-labelledby="gis-layers-panel-title"], [aria-labelledby="gis-inspector-title"]',
+  );
+  const isOutsideSideColumns = Array.from(sidePanels).every((panel) => {
+    const panelBounds = panel.getBoundingClientRect();
+    return (
+      panelBounds.width === 0 ||
+      panelBounds.height === 0 ||
+      bounds.right <= panelBounds.left ||
+      bounds.left >= panelBounds.right
+    );
+  });
+  const canvasElement = map.getCanvas();
+  const isUnobscured = [
+    bounds.left + 1,
+    bounds.left + bounds.width / 2,
+    bounds.right - 1,
+  ].every((x) => {
+    return [
+      bounds.top + 1,
+      bounds.top + bounds.height / 2,
+      bounds.bottom - 1,
+    ].every((y) => {
+      return document.elementFromPoint(x, y) === canvasElement;
+    });
+  });
+  return isOutsideSideColumns && isUnobscured;
+}
+
 /** Verifies that a settled map shows a candidate's pin outside the dialog. */
 export async function expectAddressPreview({
   dialog,
@@ -52,7 +98,15 @@ export async function expectAddressPreview({
 }: PreviewTarget & { dialog: Locator }): Promise<void> {
   await expect
     .poll(async () => {
-      return await dialog.evaluate(_isVisiblePreview, { candidate, ordinal });
+      const projected = await dialog.evaluate(_isVisiblePreview, {
+        candidate,
+        ordinal,
+      });
+      const unobscured = await dialog.evaluate(_isUnobscuredPreview, {
+        candidate,
+        ordinal,
+      });
+      return { projected, unobscured };
     })
-    .toBe(true);
+    .toEqual({ projected: true, unobscured: true });
 }

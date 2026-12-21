@@ -4,6 +4,7 @@ import type {
   PlaceInput,
   PlaceRow,
 } from "@/clients/places/places.types";
+import type { MapChromeInsets } from "@/views/GisApp/shell/useMapChromeInsets/useMapChromeInsets";
 import type {
   GeocodeBiasBox,
   GeocodeCandidate,
@@ -70,6 +71,8 @@ export type AddressPreview = {
 /** Geometry and live visibility feedback for a temporary address marker. */
 export type AddressPreviewOptions = {
   avoidElement?: Element;
+  chromeInsetsRef?: Readonly<{ current: MapChromeInsets }>;
+  subscribeToChromeInsets?: (onChange: () => void) => () => void;
   onViewChange?: (inView: boolean) => void;
 };
 

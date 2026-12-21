@@ -151,6 +151,115 @@ describe("createAddressPreview", () => {
     },
   );
 
+  it.each([
+    {
+      direction: "ltr",
+      dialogLeft: 350,
+      hiddenPointX: 150,
+      expectedOffset: [273, -19],
+    },
+    {
+      direction: "rtl",
+      dialogLeft: 330,
+      hiddenPointX: 650,
+      expectedOffset: [-273, -19],
+    },
+  ])(
+    "avoids the large layers column and popover in $direction",
+    ({ direction, dialogLeft, hiddenPointX, expectedOffset }) => {
+      const { map, mapInstance, canvas } = _createMap(true);
+      canvas.style.direction = direction;
+      document.body.append(canvas);
+      vi.mocked(canvas.getBoundingClientRect).mockReturnValue(
+        new DOMRect(100, 200, 800, 500),
+      );
+      map.project.mockReturnValue({ x: hiddenPointX, y: 250 });
+      const panel = document.createElement("div");
+      vi.spyOn(panel, "getBoundingClientRect").mockReturnValue(
+        new DOMRect(dialogLeft, 250, 320, 340),
+      );
+      const preview = createAddressPreview(mapInstance, CANDIDATE, 1, {
+        avoidElement: panel,
+        chromeInsetsRef: {
+          current: { left: 300, right: 24, top: 50, bottom: 88 },
+        },
+      });
+      try {
+        expect(preview.inView).toBe(false);
+        expect(map.easeTo).not.toHaveBeenCalled();
+        preview.show();
+        expect(map.easeTo).toHaveBeenCalledWith(
+          expect.objectContaining({ center: POINT, offset: expectedOffset }),
+        );
+      } finally {
+        preview.clear();
+        canvas.remove();
+      }
+    },
+  );
+
+  it("refreshes visibility when a chrome column changes without camera movement", () => {
+    const { map, mapInstance } = _createMap(true);
+    const chromeInsetsRef = {
+      current: { left: 0, right: 0, top: 0, bottom: 0 },
+    };
+    let refresh: (() => void) | undefined;
+    const unsubscribe = vi.fn();
+    const onViewChange = vi.fn();
+    const preview = createAddressPreview(mapInstance, CANDIDATE, 1, {
+      chromeInsetsRef,
+      subscribeToChromeInsets: (listener: () => void) => {
+        refresh = listener;
+        return unsubscribe;
+      },
+      onViewChange,
+    });
+    expect(preview.inView).toBe(true);
+    chromeInsetsRef.current = { ...chromeInsetsRef.current, left: 60 };
+    refresh?.();
+    expect(onViewChange).toHaveBeenLastCalledWith(false);
+    expect(preview.inView).toBe(false);
+    expect(map.easeTo).not.toHaveBeenCalled();
+    preview.clear();
+    expect(unsubscribe).toHaveBeenCalledTimes(1);
+    chromeInsetsRef.current = { ...chromeInsetsRef.current, left: 0 };
+    refresh?.();
+    expect(onViewChange).toHaveBeenCalledTimes(1);
+  });
+
+  it("refreshes visibility after the same-size dialog is repositioned after resize", async () => {
+    const { map, mapInstance, listeners } = _createMap(true);
+    const dialog = document.createElement("div");
+    vi.spyOn(dialog, "getBoundingClientRect").mockReturnValue(
+      new DOMRect(100, 200, 30, 30),
+    );
+    const onViewChange = vi.fn();
+    const disconnect = vi.spyOn(MutationObserver.prototype, "disconnect");
+    const preview = createAddressPreview(mapInstance, CANDIDATE, 1, {
+      avoidElement: dialog,
+      onViewChange,
+    });
+    try {
+      expect(preview.inView).toBe(true);
+      listeners.get("resize")?.();
+      expect(onViewChange).not.toHaveBeenCalled();
+      vi.mocked(dialog.getBoundingClientRect).mockReturnValue(
+        new DOMRect(135, 235, 30, 30),
+      );
+      dialog.style.top = "235px";
+      await vi.waitFor(() => {
+        expect(onViewChange).toHaveBeenLastCalledWith(false);
+      });
+      expect(preview.inView).toBe(false);
+      expect(map.easeTo).not.toHaveBeenCalled();
+      preview.clear();
+      expect(disconnect).toHaveBeenCalled();
+    } finally {
+      preview.clear();
+      disconnect.mockRestore();
+    }
+  });
+
   it("reports visibility changes during map movement and resize until cleared", () => {
     const { map, mapInstance, listeners, canvas } = _createMap(true);
     const onViewChange = vi.fn();

@@ -43,7 +43,11 @@ function _createLocationActions(
         app.mapInstance.mapRef.current,
         candidate,
         ordinal,
-        options,
+        {
+          ...options,
+          chromeInsetsRef: app.insetsRef,
+          subscribeToChromeInsets: app.subscribeToInsets,
+        },
       );
     },
     armMapPick: () => {
