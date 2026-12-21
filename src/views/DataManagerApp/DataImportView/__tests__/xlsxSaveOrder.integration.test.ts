@@ -44,13 +44,20 @@ vi.mock("@/clients/datasets/LocalDatasetClient/LocalDatasetClient", () => {
     },
   };
 });
-vi.mock("@/clients/datasets/ImportJobsManager", () => {
+vi.mock("@/clients/datasets/ImportJobsManager", async (importOriginal) => {
+  const actual =
+    await importOriginal<
+      typeof import("@/clients/datasets/ImportJobsManager")
+    >();
   return {
     ImportJobsManager: {
-      startJob: vi.fn(),
-      clearJob: vi.fn(),
-      markSucceeded: mocks.markSucceeded,
-      markFailed: vi.fn(),
+      ...actual.ImportJobsManager,
+      markSucceeded: (
+        ...args: Parameters<typeof actual.ImportJobsManager.markSucceeded>
+      ) => {
+        mocks.markSucceeded(...args);
+        actual.ImportJobsManager.markSucceeded(...args);
+      },
     },
   };
 });

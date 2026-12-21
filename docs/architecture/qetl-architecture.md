@@ -643,27 +643,36 @@ Live sources also run the live connector contract.
 New and changed dataset source or import paths require this coverage even
 when no E2E file is initially touched.
 
-**Workbook preparation:** A dense SheetJS worker reads the chosen sheet once.
-It scans all rows until the first wholly empty data row and accumulates ordered
-column evidence before emitting a bounded preview (up to 200 rows) and
-a CSV File emitted in 16 Ki-character chunks. Calendar formats and native dates establish dates or
-timestamps under the workbook epoch. Compatible General serials in that
-column join the calendar interpretation, so ambiguous formatting is visible
-in the preview. Mixed or invalid evidence widens only its own column to text.
-Native OOXML date literals are restored from the selected worksheet package
-part using a bounded value window, preserving the source wall-clock time.
-The file and schema are transient: DuckDB reads the file via a browser handle
+**Workbook preparation:** The worker resolves the selected OOXML sheet via
+package relationships and streams its XML through a namespace-aware parser.
+Other worksheet parts are left compressed. Shared strings and styles are
+read when present. Cached formulas are read as values. Calendar formats
+and native dates establish dates or timestamps under the workbook epoch.
+Compatible General serials join the calendar interpretation. Native dates
+preserve wall-clock time and fractional seconds. Mixed or invalid evidence
+widens only its own column to text.
+
+The worker scans actual rows until the first wholly empty data row. It
+accumulates column evidence before emitting a preview of at most 200 rows and
+a CSV File in 16 Ki-character chunks. Limits are 200 MiB for the workbook,
+128 MiB per XML part, 131,072 characters per stored string, 5 million populated
+cells, 10 million output cells including gaps, and 128 MiB of encoded CSV.
+These limits reject oversized inputs with an error before materializing
+unbounded output.
+
+The file and schema are transient. DuckDB reads the file via a browser handle
 under the dataset lease with explicit types, then writes ZSTD Parquet. Save
-uses the same ordered schema whether COPY finishes before or after it.
-Only original bytes and resolved parse settings are cached for resume under
-the existing 200 MiB unpinned per-file and 1 GiB total limits. The parsed
-workbook and normalized bytes can scale with input size; preview and CSV
-chunks are bounded, and the temporary worker and staging handles are
-released. Resync matches eligible columns by original
-name to refresh detected types and retains effective choices, original types,
-names, edits and dictionary bindings. A fresh import from the original
-workbook upgrades a legacy all-text dataset. Opening old Parquet preserves its
-stored schema. Sheets still downloads one tab as CSV.
+uses the same ordered schema regardless of COPY completion order. Original
+bytes and resolved parse settings allow the callable `resumeImport` mutation
+to restart supported interrupted imports under the existing cache limits.
+Automatic startup resume is tracked separately. Worker and staging handles
+are released on completion and failure. Resync verifies the expected saved
+column identities, reconstructs legacy header names when they match
+unambiguously, and awaits the usable workbook projection. Physical column
+types are cached locally with the Parquet so casts honor saved effective
+types and dictionary copies even when detected-type metadata is stale.
+Opening old Parquet preserves its stored schema. Sheets still downloads one
+tab as CSV.
 
 **Written for the connector:**
 

@@ -131,7 +131,11 @@ async function _fetchRelationSource(
   );
   const acquired = await wrapper.acquire(
     { ref, columns: acquireSet },
-    { workspaceId: dataset.workspaceId, logger: _relationLogger },
+    {
+      workspaceId: dataset.workspaceId,
+      logger: _relationLogger,
+      holdsDatasetLease: true,
+    },
   );
   return {
     columns: acquireSet,

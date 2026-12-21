@@ -63,6 +63,7 @@ async function _resyncXlsxDataset(options: {
     `Excel parse options could not be found for dataset (ID: ${dataset.id})`,
   );
   await LocalDatasetClient.startXlsxImport({
+    requireReady: true,
     datasetId: dataset.id,
     workspaceId: dataset.workspaceId,
     userId,

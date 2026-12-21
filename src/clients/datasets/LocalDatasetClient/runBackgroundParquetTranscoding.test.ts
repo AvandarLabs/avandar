@@ -2,7 +2,6 @@ import "fake-indexeddb/auto";
 import { Model } from "@avandar/models";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import {
-  getReconcilableColumnsByOriginalName,
   makeTranscodeCompletionUpdateFromParquet,
   runBackgroundParquetTranscoding,
 } from "@/clients/datasets/LocalDatasetClient/runBackgroundParquetTranscoding";
@@ -23,6 +22,7 @@ const mocks = vi.hoisted(() => {
   return {
     loadCsv: vi.fn(),
     loadPrepared: vi.fn(),
+    loadParquet: vi.fn().mockResolvedValue({ numRows: 1 }),
     getDataset: vi.fn(),
     getColumns: vi.fn(),
     updateColumn: vi.fn(),
@@ -37,6 +37,8 @@ vi.mock("@/clients/DuckDbClient/DuckDbClient", () => {
     DuckDbClient: {
       loadCsv: mocks.loadCsv,
       loadPreparedXlsx: mocks.loadPrepared,
+      loadParquet: mocks.loadParquet,
+      dropTableViewAndFile: vi.fn().mockResolvedValue(undefined),
     },
   };
 });
@@ -45,16 +47,6 @@ vi.mock("@/utils/notifications/notify", () => {
     notifySuccess: mocks.notifySuccess,
     notifyWarning: mocks.notifyWarning,
     notifyError: mocks.notifyError,
-  };
-});
-vi.mock("@/clients/datasets/ImportJobsManager", () => {
-  return {
-    ImportJobsManager: {
-      startJob: vi.fn(),
-      markSucceeded: vi.fn(),
-      markFailed: vi.fn(),
-      clearJob: vi.fn(),
-    },
   };
 });
 vi.mock("@/clients/datasets/DatasetClient/DatasetClient", () => {
@@ -74,6 +66,23 @@ vi.mock("@/clients/datasets/DatasetColumnClient", () => {
   };
 });
 
+vi.mock(
+  "@/lib/dataDictionaries/loadColumnReplacements/loadColumnReplacements",
+  () => {
+    return {
+      loadSavedXlsxProjection: (options: {
+        columns: DatasetColumn.T[];
+        physicalColumns: Parameters<typeof getColumnReplacementsFromColumns>[2];
+      }) => {
+        return getColumnReplacementsFromColumns(
+          options.columns,
+          undefined,
+          options.physicalColumns,
+        );
+      },
+    };
+  },
+);
 const db = AvaDexieVersionManager.getVersion(CURRENT_AVA_DEXIE_VERSION);
 
 const datasetId = "77777777-7777-4777-8777-777777777777" as DatasetId;
@@ -162,49 +171,6 @@ describe("makeTranscodeCompletionUpdateFromParquet", () => {
     expect(row).toHaveProperty("sourceBytes");
     expect(row?.sourceBytes).toBeDefined();
     expect(row?.sourceFileSize).toBe(64);
-  });
-});
-
-describe("getReconcilableColumnsByOriginalName", () => {
-  function _makeColumn({
-    name,
-    dictionaryBindingId,
-  }: {
-    name: string;
-    dictionaryBindingId: DictionaryBinding.Id | undefined;
-  }): DatasetColumn.T {
-    return Model.make("DatasetColumn", {
-      id: `${name}-id` as DatasetColumn.Id,
-      datasetId: "33333333-3333-4333-8333-333333333333" as Dataset.Id,
-      workspaceId: "44444444-4444-4444-8444-444444444444" as Workspace.Id,
-      createdAt: "2026-11-13T00:00:00.000Z",
-      updatedAt: "2026-11-13T00:00:00.000Z",
-      name,
-      originalName: "GENDER",
-      originalDataType: "BIGINT",
-      detectedDataType: "BIGINT",
-      dataType: "varchar",
-      description: undefined,
-      columnIdx: 0,
-      dictionaryBindingId,
-    });
-  }
-
-  it("keeps the converted column, not its keep-original copy", () => {
-    const gender = _makeColumn({
-      name: "GENDER",
-      dictionaryBindingId: undefined,
-    });
-    const copy = _makeColumn({
-      name: "GENDER_original",
-      dictionaryBindingId:
-        "55555555-5555-4555-8555-555555555555" as DictionaryBinding.Id,
-    });
-
-    const byName = getReconcilableColumnsByOriginalName([gender, copy]);
-
-    expect(byName.get("GENDER")).toBe(gender);
-    expect(byName.size).toBe(1);
   });
 });
 
@@ -325,6 +291,8 @@ describe("runBackgroundParquetTranscoding toasts", () => {
       originalName: "missing",
     });
     const columns = [cases, copy, rate, missing];
+    const pendingUpdate = Promise.withResolvers<void>();
+    mocks.updateColumn.mockReturnValueOnce(pendingUpdate.promise);
     const persisted = structuredClone(columns);
     mocks.getDataset.mockResolvedValue({ id: datasetId });
     mocks.getColumns.mockResolvedValue(columns);
@@ -336,7 +304,7 @@ describe("runBackgroundParquetTranscoding toasts", () => {
       ],
     });
     const file = new File(["workbook"], "legacy.xlsx");
-    await runBackgroundParquetTranscoding({
+    const job = runBackgroundParquetTranscoding({
       datasetId,
       workspaceId,
       userId,
@@ -344,6 +312,7 @@ describe("runBackgroundParquetTranscoding toasts", () => {
         kind: "xlsx",
         file,
         options: { type: "xlsx", sheet: "Todas" },
+        savedColumns: columns,
         prepared: {
           sheets: ["Todas"],
           defaultSheet: "Todas",
@@ -354,6 +323,30 @@ describe("runBackgroundParquetTranscoding toasts", () => {
         },
       },
     });
+    await vi.waitFor(() => {
+      return expect(mocks.updateColumn).toHaveBeenCalled();
+    });
+    expect((await db.LocalDataset.get(datasetId))?.parseStatus).toBe("parsing");
+    expect(mocks.loadParquet).toHaveBeenCalledWith(
+      expect.objectContaining({
+        columnReplacements: expect.objectContaining({
+          cases: expect.objectContaining({
+            dataType: "VARCHAR",
+            alias: "Count",
+          }),
+          rate: expect.objectContaining({ dataType: "BIGINT" }),
+        }),
+      }),
+    );
+    pendingUpdate.reject(new Error("metadata update failed"));
+    await job;
+    expect((await db.LocalDataset.get(datasetId))?.parseStatus).toBe("ready");
+    expect((await db.LocalDataset.get(datasetId))?.xlsxPhysicalColumns).toEqual(
+      [
+        { column_name: "rate", column_type: "DOUBLE" },
+        { column_name: "cases", column_type: "BIGINT" },
+      ],
+    );
     expect(mocks.updateColumn.mock.calls).toEqual([
       [{ id: cases.id, data: { detectedDataType: "BIGINT" } }],
     ]);

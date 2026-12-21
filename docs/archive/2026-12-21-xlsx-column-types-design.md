@@ -5,7 +5,8 @@ coordinates as soon as a workbook is imported. One unexpected note far down a
 column should cost that column its numeric type, never the note or the table.
 
 This design covers new XLSX imports through the browser pipeline, including
-reparse, recovery and local resync. It also requires every dataset source to
+reparse, recovery through the callable `resumeImport` mutation and local resync.
+Automatic startup resume is tracked separately. It also requires every dataset source to
 prove that saved column types and query results agree. Changes to the separate
 desktop IPC reader, new type controls, repairing arbitrary text casts, data
 migrations and evaluating formulas are outside this change.

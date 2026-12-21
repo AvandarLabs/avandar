@@ -2,6 +2,7 @@ import { makeParserRegistry } from "@avandar/clients";
 import { identity } from "@avandar/utils";
 import { z } from "zod";
 import { uuidType } from "$/lib/zodHelpers";
+import { DuckDbDataTypes } from "$/models/datasets/DatasetColumn/DuckDbDataTypes";
 import type { DatasetId } from "$/models/datasets/Dataset/Dataset.types";
 import type { UserId } from "$/models/User/User.types";
 import type { WorkspaceId } from "$/models/Workspace/Workspace.types";
@@ -32,6 +33,14 @@ const DBReadSchema = z.object({
   workspaceId: uuidType<WorkspaceId>(),
   userId: uuidType<UserId>(),
   parquetData: z.union([z.instanceof(Blob), z.undefined()]),
+  xlsxPhysicalColumns: z
+    .array(
+      z.object({
+        column_name: z.string(),
+        column_type: z.enum(DuckDbDataTypes),
+      }),
+    )
+    .optional(),
   parseStatus: z.enum(["ready", "parsing", "failed"]),
   parseStartedAt: z.union([z.number(), z.undefined()]),
   parseFailedReason: z.union([z.string(), z.undefined()]),

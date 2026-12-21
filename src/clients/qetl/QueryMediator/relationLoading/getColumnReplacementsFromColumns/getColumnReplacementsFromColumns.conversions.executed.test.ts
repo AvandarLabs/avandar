@@ -152,3 +152,46 @@ describe("conversions through relation loading's projection", () => {
     expect(genders[0]).toBe("Man");
   });
 });
+
+it("casts a saved legacy text copy and conversion input using the physical workbook schema", async () => {
+  const legacy = {
+    ...GENDER,
+    originalDataType: "VARCHAR",
+    detectedDataType: "VARCHAR" as const,
+  };
+  const copy = {
+    ...legacy,
+    id: CASE_ID.id,
+    name: "original_gender",
+    dictionaryBindingId: "55555555-5555-4555-8555-555555555555" as NonNullable<
+      DatasetColumn.T["dictionaryBindingId"]
+    >,
+  };
+  const conversion = {
+    ..._decodeWith(PAIRS_V1),
+    keepsOriginalAs: copy.name,
+    inputDataType: "varchar" as const,
+  };
+  const replacements = getColumnReplacementsFromColumns(
+    [legacy, copy],
+    new Map([[legacy.id, conversion]]),
+    [{ column_name: "GENDER", column_type: "BIGINT" }],
+  );
+  const { excludeClause, replaceClause } = getParquetProjectionClauses(
+    makeIdLookupRecord(replacements, { key: "originalName" }),
+  );
+  await withDuckDb(async (connection) => {
+    await connection.run(
+      `COPY (SELECT 1::BIGINT AS "GENDER") TO '${PARQUET_FILE}' (FORMAT parquet)`,
+    );
+    await connection.run(
+      `CREATE VIEW cases AS SELECT * ${excludeClause}${replaceClause} FROM read_parquet('${PARQUET_FILE}')`,
+    );
+    const result = await connection.runAndReadAll(
+      'SELECT "GENDER", original_gender, typeof(original_gender) AS original_type FROM cases',
+    );
+    expect(result.getRowObjects()).toEqual([
+      { GENDER: "Male", original_gender: "1", original_type: "VARCHAR" },
+    ]);
+  });
+});

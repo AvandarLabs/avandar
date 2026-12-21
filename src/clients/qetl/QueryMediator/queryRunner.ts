@@ -1,3 +1,4 @@
+import { ImportJobsManager } from "@/clients/datasets/ImportJobsManager";
 import { DatasetDuckDbCoordinator } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
 import { DuckDbClient } from "@/clients/DuckDbClient/DuckDbClient";
 import { loadConceptRelations } from "@/clients/qetl/QueryMediator/conceptRelation/loadConceptRelations";
@@ -144,6 +145,30 @@ function _toLeasedQueryOptions(
   };
 }
 
+async function _getLeaseDatasetIds(options: {
+  runnerOptions: QetlRunnerOptions;
+  queryOptions: RunQetlQueryOptions;
+  queryDependencies: readonly Dataset.Id[];
+}) {
+  const { queryDependencies } = options;
+  const leaseDatasetIds = options.queryOptions.datasetDuckDbLease
+    ? queryDependencies
+    : ((await options.runnerOptions.getDuckDbLeaseDatasetIds?.(
+        queryDependencies,
+      )) ?? queryDependencies);
+  if (
+    !options.queryOptions.datasetDuckDbLease &&
+    options.runnerOptions.datasetColumnSource !== "stored"
+  ) {
+    await Promise.all(
+      leaseDatasetIds.map((datasetId) => {
+        return ImportJobsManager.waitForCompletion(datasetId);
+      }),
+    );
+  }
+  return leaseDatasetIds;
+}
+
 async function _runQuery<RowObject extends UnknownObject = UnknownRow>(
   options: Readonly<{
     runnerOptions: QetlRunnerOptions;
@@ -160,11 +185,10 @@ async function _runQuery<RowObject extends UnknownObject = UnknownRow>(
     datasetIds: namedDatasetIds,
     conceptRelations,
   });
-  const leaseDatasetIds = options.queryOptions.datasetDuckDbLease
-    ? queryDependencies
-    : ((await options.runnerOptions.getDuckDbLeaseDatasetIds?.(
-        queryDependencies,
-      )) ?? queryDependencies);
+  const leaseDatasetIds = await _getLeaseDatasetIds({
+    ...options,
+    queryDependencies,
+  });
   return DatasetDuckDbCoordinator.runCoordinatedDatasetDuckDbOperation({
     datasetIds: _getLeaseNames({
       datasetIds: leaseDatasetIds,

@@ -1,4 +1,5 @@
 import { match } from "ts-pattern";
+import { ImportJobsManager } from "@/clients/datasets/ImportJobsManager";
 import {
   dropLocalDatasetData,
   putParsingDataset,
@@ -6,12 +7,14 @@ import {
 import { runBackgroundParquetTranscoding } from "@/clients/datasets/LocalDatasetClient/runBackgroundParquetTranscoding";
 import { sniffPdfFile } from "@/clients/datasets/pdfSniff";
 import { sniffXlsxFile } from "@/clients/datasets/xlsxSniff";
+import { DatasetDuckDbCoordinator } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
 import { DuckDbClient } from "@/clients/DuckDbClient/DuckDbClient";
 import { DatasetParquetStorageClient } from "@/clients/storage/DatasetParquetStorageClient/DatasetParquetStorageClient";
 import { AvaDexie } from "@/db/dexie/AvaDexie";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { User } from "$/models/User/User";
 import type { Workspace } from "$/models/Workspace/Workspace";
+import type { BackgroundTranscodeSource } from "./runBackgroundParquetTranscoding";
 import type {
   InsertLocalDatasetFn,
   LocalDatasetMutationContext,
@@ -95,69 +98,6 @@ function _makeStartCsvImport(
       },
     });
     return sniff;
-  };
-}
-
-async function _startPreparedXlsxJob({
-  params,
-  sniff,
-}: {
-  params: Parameters<LocalDatasetMutationRecord["startXlsxImport"]>[0];
-  sniff: Awaited<ReturnType<typeof sniffXlsxFile>>;
-}): Promise<void> {
-  const parseOptions = {
-    ...params.parseOptions,
-    type: "xlsx" as const,
-    sheet: sniff.defaultSheet,
-    hasHeader: params.parseOptions.hasHeader ?? true,
-    rowsToSkip: Math.max(0, Math.trunc(params.parseOptions.rowsToSkip ?? 0)),
-  };
-  await putParsingDataset({
-    ...params,
-    sourceFileType: "xlsx",
-    parseOptions,
-  });
-  if (params.signal?.aborted) {
-    await dropLocalDatasetData(params.datasetId);
-    params.signal.throwIfAborted();
-  }
-  void runBackgroundParquetTranscoding({
-    datasetId: params.datasetId,
-    workspaceId: params.workspaceId,
-    userId: params.userId,
-    displayName: params.displayName,
-    source: {
-      kind: "xlsx",
-      file: params.file,
-      options: parseOptions,
-      prepared: sniff,
-    },
-  }).catch(() => {});
-}
-
-function _makeStartXlsxImport(
-  context: Readonly<LocalDatasetMutationContext>,
-): LocalDatasetMutationRecord["startXlsxImport"] {
-  return async (params) => {
-    context.logger.log("Preparing XLSX workbook", {
-      datasetId: params.datasetId,
-    });
-    const sniff = await sniffXlsxFile({
-      file: params.file,
-      sheet: params.parseOptions.sheet,
-      hasHeader: params.parseOptions.hasHeader,
-      rowsToSkip: params.parseOptions.rowsToSkip,
-      maxPreviewRows: PREVIEW_ROW_COUNT,
-      signal: params.signal,
-    });
-    params.signal?.throwIfAborted();
-    const { sheets, defaultSheet, columns, previewRows } = sniff;
-    const result = { sheets, defaultSheet, columns, previewRows };
-    if (!sniff.rowCount) {
-      return result;
-    }
-    await _startPreparedXlsxJob({ params, sniff });
-    return result;
   };
 }
 
@@ -264,6 +204,41 @@ function _resolveResumeSource(
     .exhaustive();
 }
 
+async function _prepareSavedResumeSource({
+  source,
+  datasetId,
+}: {
+  source: NonNullable<ReturnType<typeof _resolveResumeSource>>;
+  datasetId: Dataset.Id;
+}): Promise<BackgroundTranscodeSource> {
+  if (source.kind !== "xlsx") {
+    return source;
+  }
+  const { DatasetClient } =
+    await import("@/clients/datasets/DatasetClient/DatasetClient");
+  const dataset = await DatasetClient.getOne({
+    where: { id: { eq: datasetId } },
+  });
+  if (!dataset) {
+    return source;
+  }
+  const { readSavedXlsxColumns, getSavedXlsxOriginalNames } =
+    await import("./startXlsxImport");
+  const savedColumns = await readSavedXlsxColumns(datasetId);
+  const prepared = await sniffXlsxFile({
+    file: source.file,
+    sheet: source.options.sheet,
+    hasHeader: source.options.hasHeader,
+    rowsToSkip: source.options.rowsToSkip,
+    maxPreviewRows: 0,
+    expectedOriginalNames: getSavedXlsxOriginalNames(savedColumns),
+  });
+  if (!prepared.rowCount) {
+    throw new Error("Workbook contains no data rows");
+  }
+  return { ...source, prepared, savedColumns };
+}
+
 function _makeResumeImport(
   context: Readonly<LocalDatasetMutationContext>,
 ): LocalDatasetMutationRecord["resumeImport"] {
@@ -299,7 +274,10 @@ function _makeResumeImport(
       datasetId: row.datasetId,
       workspaceId: row.workspaceId,
       userId: row.userId,
-      source,
+      source: await _prepareSavedResumeSource({
+        source,
+        datasetId: row.datasetId,
+      }),
     });
   };
 }
@@ -309,15 +287,33 @@ function _makeDropLocalDataset(
 ): LocalDatasetMutationRecord["dropLocalDataset"] {
   return async (params) => {
     const logger = context.logger.appendName("dropLocalDataset");
-    const { retainedOriginal } = await dropLocalDatasetData(params.datasetId);
+    ImportJobsManager.clearJob(params.datasetId);
+    const { retainedOriginal } = await AvaDexie.DB.transaction(
+      "rw",
+      AvaDexie.DB.LocalDataset,
+      () => {
+        return dropLocalDatasetData(params.datasetId);
+      },
+    );
     logger.log(
       retainedOriginal
         ? "Dropped local dataset's derived data, keeping its retained original"
         : "Dropping local dataset",
       params,
     );
-    await DuckDbClient.dropTableViewAndFile({
-      tableOrViewName: params.datasetId,
+    await DatasetDuckDbCoordinator.runCoordinatedDatasetDuckDbOperation({
+      datasetIds: [params.datasetId],
+      operation: async (lease) => {
+        // A replacement import can have been cached while this drop waited.
+        const current = await AvaDexie.DB.LocalDataset.get(params.datasetId);
+        if (current && !retainedOriginal) {
+          return;
+        }
+        await DuckDbClient.dropTableViewAndFile({
+          tableOrViewName: params.datasetId,
+          datasetDuckDbLease: lease,
+        });
+      },
     });
   };
 }
@@ -354,7 +350,10 @@ export function createLocalDatasetMutations(
   };
   return {
     startCsvImport: _makeStartCsvImport(context),
-    startXlsxImport: _makeStartXlsxImport(context),
+    startXlsxImport: async (params) => {
+      const { makeStartXlsxImport } = await import("./startXlsxImport");
+      return makeStartXlsxImport(context)(params);
+    },
     startPdfImport: _makeStartPdfImport(context),
     transcodePdfExtraction: _makeTranscodePdfExtraction(context),
     transcodeReviewedPdfExtraction:

@@ -8,12 +8,18 @@ import {
   getProjectionKey,
 } from "@/clients/qetl/QueryMediator/relationLoading/getColumnReplacementsFromColumns/getColumnReplacementsFromColumns";
 import { AvaQueryClient } from "@/config/AvaQueryClient";
+import { AvaDexie } from "@/db/dexie/AvaDexie";
 import { Logger } from "@/utils/Logger";
 import type { DataDictionaryCodeList } from "$/models/dataDictionaries/DataDictionaryCodeList/DataDictionaryCodeList";
 import type { DictionaryBinding } from "$/models/dataDictionaries/DictionaryBinding/DictionaryBinding";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
-import type { LoadedColumnReplacements } from "@/clients/qetl/QueryMediator/QueryMediator.types";
+import type { DuckDbColumnSchema } from "@/clients/DuckDbClient/DuckDbClient.types";
+import type {
+  ColumnReplacement,
+  LoadedColumnReplacements,
+} from "@/clients/qetl/QueryMediator/QueryMediator.types";
+import type { LocalDataset } from "@/models/LocalDataset/LocalDataset.types";
 import type { QueryKey } from "@tanstack/react-query";
 
 const NO_CONVERSIONS: ReadonlyMap<string, ColumnConversion.T> = new Map();
@@ -102,6 +108,7 @@ async function _readConversions(
   options: Readonly<{
     datasetIds: readonly Dataset.Id[];
     columns: readonly DatasetColumn.T[];
+    strict?: boolean;
   }>,
 ): Promise<ReadonlyMap<string, ColumnConversion.T>> {
   try {
@@ -113,12 +120,21 @@ async function _readConversions(
     // Every column of the datasets, keep-original copies included: a
     // conversion finds its copy's name among them, and relation loading
     // narrows to the loaded subset only after the replacements are built.
-    return ColumnConversion.fromRows({
+    const conversions = ColumnConversion.fromRows({
       bindings,
       codeLists,
       columns: options.columns,
     });
+    if (options.strict && conversions.size !== bindings.length) {
+      throw new Error(
+        "Could not resolve saved workbook dictionary conversions",
+      );
+    }
+    return conversions;
   } catch (error) {
+    if (options.strict) {
+      throw error;
+    }
     Logger.error(
       "Could not read dictionary conversions; the datasets load unconverted",
       { error },
@@ -155,12 +171,87 @@ async function _readColumns(
   }
 }
 
+function _assertSavedWorkbookCopies({
+  columns,
+  conversions,
+}: {
+  columns: readonly DatasetColumn.T[];
+  conversions: ReadonlyMap<string, ColumnConversion.T>;
+}): void {
+  const copyNames = new Set(
+    columns.map((column) => {
+      return conversions.get(column.id)?.keepsOriginalAs;
+    }),
+  );
+  if (
+    columns.some((column) => {
+      return (
+        column.dictionaryBindingId !== undefined && !copyNames.has(column.name)
+      );
+    })
+  ) {
+    throw new Error("Could not resolve saved workbook dictionary copies");
+  }
+}
+
+/** Builds a saved workbook projection against its actual physical columns. */
+export async function loadSavedXlsxProjection(options: {
+  datasetId: Dataset.Id;
+  columns: readonly DatasetColumn.T[];
+  physicalColumns: readonly DuckDbColumnSchema[];
+}): Promise<ColumnReplacement[]> {
+  const conversions = await _readConversions({
+    datasetIds: [options.datasetId],
+    columns: options.columns,
+    strict: true,
+  });
+  _assertSavedWorkbookCopies({ columns: options.columns, conversions });
+  return getColumnReplacementsFromColumns(
+    options.columns,
+    conversions,
+    options.physicalColumns,
+  );
+}
+
+function _buildReplacements({
+  datasetIds,
+  columns,
+  physicalRows,
+  conversions,
+}: {
+  datasetIds: readonly Dataset.Id[];
+  columns: DatasetColumn.T[];
+  physicalRows: Array<LocalDataset | undefined>;
+  conversions: ReadonlyMap<string, ColumnConversion.T>;
+}): LoadedColumnReplacements["replacementsByDatasetId"] {
+  const columnsByDatasetId = makeBucketRecord(columns, { key: "datasetId" });
+  return Object.fromEntries(
+    datasetIds.map((datasetId, index) => {
+      const datasetColumns = columnsByDatasetId[datasetId] ?? [];
+      if (physicalRows[index]?.xlsxPhysicalColumns) {
+        if (!datasetColumns.length) {
+          throw new Error("Could not read saved workbook columns");
+        }
+        _assertSavedWorkbookCopies({ columns: datasetColumns, conversions });
+      }
+      return [
+        datasetId,
+        getColumnReplacementsFromColumns(
+          datasetColumns,
+          conversions,
+          physicalRows[index]?.xlsxPhysicalColumns,
+        ),
+      ];
+    }),
+  );
+}
+
 /**
  * Each dataset's renames, casts, and conversions, and the projection key the
  * queryable tier checks its loaded view against, read from the dataset
  * catalog with the user's own permissions. Used by the query runner before
  * every workspace query that names a dataset. When the columns cannot be
- * read, it returns no replacements and no keys rather than failing the query.
+ * read, a typed workbook requires its saved choices before rebuilding a view.
  */
 export async function loadColumnReplacements(
   datasetIds: readonly Dataset.Id[],
@@ -168,25 +259,32 @@ export async function loadColumnReplacements(
   if (datasetIds.length === 0) {
     return NO_REPLACEMENTS;
   }
+  const physicalRows = await AvaDexie.DB.LocalDataset.bulkGet([
+    ...datasetIds,
+  ]).catch(() => {
+    return [];
+  });
+  const hasTypedWorkbook = physicalRows.some((row) => {
+    return row?.xlsxPhysicalColumns !== undefined;
+  });
   const columns = await _readColumns(datasetIds);
   if (columns === undefined) {
+    if (hasTypedWorkbook) {
+      throw new Error("Could not read saved workbook columns");
+    }
     return NO_REPLACEMENTS;
   }
-  // Read whole, never narrowed to the columns a query needs, so each
-  // conversion sees its keep-original copy.
-  const conversions = await _readConversions({ datasetIds, columns });
-  const columnsByDatasetId = makeBucketRecord(columns, { key: "datasetId" });
-  const replacementsByDatasetId = Object.fromEntries(
-    datasetIds.map((datasetId) => {
-      return [
-        datasetId,
-        getColumnReplacementsFromColumns(
-          columnsByDatasetId[datasetId] ?? [],
-          conversions,
-        ),
-      ];
-    }),
-  );
+  const conversions = await _readConversions({
+    datasetIds,
+    columns,
+    strict: hasTypedWorkbook,
+  });
+  const replacementsByDatasetId = _buildReplacements({
+    datasetIds,
+    columns,
+    physicalRows,
+    conversions,
+  });
   return {
     replacementsByDatasetId,
     projectionKeyByDatasetId: Object.fromEntries(

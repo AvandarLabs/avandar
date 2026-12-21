@@ -1,13 +1,15 @@
-import "fake-indexeddb/auto";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import * as XLSX from "xlsx";
+import "fake-indexeddb/auto";
 import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
+import { DatasetColumnClient } from "@/clients/datasets/DatasetColumnClient";
 import { createLocalDatasetMutations } from "@/clients/datasets/LocalDatasetClient/localDatasetMutations";
 import { putParsingDataset } from "@/clients/datasets/LocalDatasetClient/localDatasetSourceCache";
 import { runBackgroundParquetTranscoding } from "@/clients/datasets/LocalDatasetClient/runBackgroundParquetTranscoding";
 import { AvaDexie } from "@/db/dexie/AvaDexie";
 import { prepareXlsx } from "@/workers/xlsxSniff/prepareXlsx/prepareXlsx";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
+import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
 import type { User } from "$/models/User/User";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { PreparedXlsx } from "@/workers/xlsxSniff/prepareXlsx/prepareXlsx";
@@ -18,7 +20,7 @@ const mocks = vi.hoisted(() => {
     sniff: vi.fn(),
     loadPrepared: vi.fn(),
     loadXlsx: vi.fn(),
-    drop: vi.fn(),
+    drop: vi.fn().mockResolvedValue(undefined),
     markSucceeded: vi.fn(),
     markFailed: vi.fn(),
     notifySuccess: vi.fn(),
@@ -36,13 +38,26 @@ vi.mock("@/clients/DuckDbClient/DuckDbClient", () => {
     },
   };
 });
-vi.mock("@/clients/datasets/ImportJobsManager", () => {
+vi.mock("@/clients/datasets/ImportJobsManager", async (importOriginal) => {
+  const actual =
+    await importOriginal<
+      typeof import("@/clients/datasets/ImportJobsManager")
+    >();
   return {
     ImportJobsManager: {
-      startJob: vi.fn(),
-      clearJob: vi.fn(),
-      markSucceeded: mocks.markSucceeded,
-      markFailed: mocks.markFailed,
+      ...actual.ImportJobsManager,
+      markSucceeded: (
+        ...args: Parameters<typeof actual.ImportJobsManager.markSucceeded>
+      ) => {
+        mocks.markSucceeded(...args);
+        actual.ImportJobsManager.markSucceeded(...args);
+      },
+      markFailed: (
+        ...args: Parameters<typeof actual.ImportJobsManager.markFailed>
+      ) => {
+        mocks.markFailed(...args);
+        actual.ImportJobsManager.markFailed(...args);
+      },
     },
   };
 });
@@ -123,6 +138,45 @@ afterAll(async () => {
 });
 
 describe("workbook recovery", () => {
+  it.each([true, false])(
+    "rejects resync when empty or COPY fails (empty=%s)",
+    async (empty) => {
+      const names = ["cases", "rate", "day", "at", "flag", "note"];
+      const saved = names.map((originalName) => {
+        return createPartialDoubleForTest<DatasetColumn.T>({
+          originalName,
+          dictionaryBindingId: undefined,
+        });
+      });
+      vi.mocked(DatasetColumnClient.getAll).mockResolvedValueOnce(saved);
+      mocks.loadPrepared.mockRejectedValueOnce(new Error("COPY failed"));
+      await expect(
+        mutations.startXlsxImport({
+          ...IDS,
+          file: _file(),
+          requireReady: true,
+          parseOptions: {
+            sheet: "Todas",
+            hasHeader: true,
+            rowsToSkip: empty ? 20 : 2,
+          },
+        }),
+      ).rejects.toThrow(empty ? "no data rows" : "COPY failed");
+      expect(mocks.markSucceeded).not.toHaveBeenCalled();
+      expect(mocks.notifySuccess).not.toHaveBeenCalled();
+      if (empty) {
+        expect(
+          await AvaDexie.DB.LocalDataset.get(IDS.datasetId),
+        ).toBeUndefined();
+        mocks.loadPrepared.mockReset();
+      } else {
+        expect(
+          (await AvaDexie.DB.LocalDataset.get(IDS.datasetId))?.parseStatus,
+        ).toBe("failed");
+      }
+    },
+  );
+
   it("resumes original bytes without persisting the prepared file", async () => {
     const file = _file();
     mocks.loadPrepared.mockRejectedValueOnce(new Error("interrupted"));
@@ -234,9 +288,16 @@ describe("workbook recovery", () => {
     await vi.waitFor(() => {
       return expect(mocks.loadPrepared).toHaveBeenCalled();
     });
-    await mutations.dropLocalDataset({ datasetId: IDS.datasetId });
+    const dropping = mutations.dropLocalDataset({ datasetId: IDS.datasetId });
+    await vi.waitFor(async () => {
+      expect(await AvaDexie.DB.LocalDataset.get(IDS.datasetId)).toBeUndefined();
+    });
     pending.resolve(_loaded(prepared));
-    await job;
+    await expect(job).rejects.toThrow("discarded");
+    await dropping;
+    expect(mocks.drop).toHaveBeenCalledWith(
+      expect.objectContaining({ tableOrViewName: IDS.datasetId }),
+    );
     expect(mocks.markSucceeded).not.toHaveBeenCalled();
     expect(await AvaDexie.DB.LocalDataset.get(IDS.datasetId)).toBeUndefined();
     expect(mocks.notifySuccess).not.toHaveBeenCalled();

@@ -62,6 +62,7 @@ export type LocalDatasetMutationRecord = {
     params: Readonly<
       LocalImportParams<Omit<LocalDatasetXlsxParseOptions, "type">> & {
         signal?: AbortSignal;
+        requireReady?: boolean;
       }
     >,
   ) => Promise<LocalXlsxSniffResult>;

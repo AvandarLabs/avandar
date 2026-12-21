@@ -25,6 +25,7 @@ export type ImportJobStatus = "running" | "succeeded" | "failed";
 /** Public type for import job. */
 export type ImportJob = {
   datasetId: DatasetId;
+  generation: number;
   /**
    * Total byte size of the source file. Used together with `startedAt`
    * (and the assumption of a roughly constant per-byte transcode cost)
@@ -59,7 +60,11 @@ const _state: { current: ImportJobsState } = {
 };
 
 const _listeners = new Set<Listener>();
-const _completionWaiters = new Map<DatasetId, Set<(job: ImportJob) => void>>();
+const _completionWaiters = new Map<
+  DatasetId,
+  Set<(job: ImportJob | undefined) => void>
+>();
+let _generation = 0;
 
 function _setState(nextState: ImportJobsState): void {
   _state.current = nextState;
@@ -68,12 +73,18 @@ function _setState(nextState: ImportJobsState): void {
   });
 }
 
-function _resolveCompletionWaiters(job: ImportJob): void {
-  const waiters = _completionWaiters.get(job.datasetId);
+function _resolveCompletionWaiters({
+  datasetId,
+  job,
+}: {
+  datasetId: DatasetId;
+  job: ImportJob | undefined;
+}): void {
+  const waiters = _completionWaiters.get(datasetId);
   if (!waiters) {
     return;
   }
-  _completionWaiters.delete(job.datasetId);
+  _completionWaiters.delete(datasetId);
   waiters.forEach((resolve) => {
     resolve(job);
   });
@@ -101,9 +112,11 @@ export const ImportJobsManager = {
     datasetId: DatasetId;
     sourceFileSize: number;
     startedAt?: number;
-  }): void => {
+  }): number => {
+    _resolveCompletionWaiters({ datasetId: params.datasetId, job: undefined });
     const job: ImportJob = {
       datasetId: params.datasetId,
+      generation: ++_generation,
       sourceFileSize: params.sourceFileSize,
       status: "running",
       startedAt: params.startedAt ?? Date.now(),
@@ -111,6 +124,7 @@ export const ImportJobsManager = {
     _setState({
       byDatasetId: { ..._state.current.byDatasetId, [params.datasetId]: job },
     });
+    return job.generation;
   },
 
   /**
@@ -118,9 +132,12 @@ export const ImportJobsManager = {
    * status) until `clearJob` is called so the success toast / parquet
    * upload paths can observe the resolution.
    */
-  markSucceeded: (datasetId: DatasetId): void => {
+  markSucceeded: (datasetId: DatasetId, generation?: number): void => {
     const current = _state.current.byDatasetId[datasetId];
-    if (!current) {
+    if (
+      !current ||
+      (generation !== undefined && generation !== current.generation)
+    ) {
       return;
     }
     const updated: ImportJob = {
@@ -131,13 +148,20 @@ export const ImportJobsManager = {
     _setState({
       byDatasetId: { ..._state.current.byDatasetId, [datasetId]: updated },
     });
-    _resolveCompletionWaiters(updated);
+    _resolveCompletionWaiters({ datasetId, job: updated });
   },
 
   /** Mark a job as failed with the message we surface to the user. */
-  markFailed: (datasetId: DatasetId, reason: string): void => {
+  markFailed: (
+    datasetId: DatasetId,
+    reason: string,
+    generation?: number,
+  ): void => {
     const current = _state.current.byDatasetId[datasetId];
-    if (!current) {
+    if (
+      !current ||
+      (generation !== undefined && generation !== current.generation)
+    ) {
       return;
     }
     const updated: ImportJob = {
@@ -149,16 +173,21 @@ export const ImportJobsManager = {
     _setState({
       byDatasetId: { ..._state.current.byDatasetId, [datasetId]: updated },
     });
-    _resolveCompletionWaiters(updated);
+    _resolveCompletionWaiters({ datasetId, job: updated });
   },
 
   /** Remove a terminal job from the registry. */
-  clearJob: (datasetId: DatasetId): void => {
-    if (!_state.current.byDatasetId[datasetId]) {
+  clearJob: (datasetId: DatasetId, generation?: number): void => {
+    const current = _state.current.byDatasetId[datasetId];
+    if (
+      !current ||
+      (generation !== undefined && generation !== current.generation)
+    ) {
       return;
     }
     const nextByDatasetId = { ..._state.current.byDatasetId };
     delete nextByDatasetId[datasetId];
+    _resolveCompletionWaiters({ datasetId, job: undefined });
     _setState({ byDatasetId: nextByDatasetId });
   },
 

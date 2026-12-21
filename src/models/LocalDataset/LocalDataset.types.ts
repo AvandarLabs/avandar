@@ -2,6 +2,7 @@ import type { DatasetId } from "$/models/datasets/Dataset/Dataset.types";
 import type { UserId } from "$/models/User/User.types";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { DexieCrudModelSpec } from "@/clients/dexie/DexieCrudClient/DexieCrudClient.types";
+import type { DuckDbColumnSchema } from "@/clients/DuckDbClient/DuckDbClient.types";
 
 /**
  * The parsing lifecycle of a locally-stored dataset.
@@ -89,6 +90,11 @@ type LocalDatasetDBRead = {
    * "parsing"` or `"failed"`).
    */
   parquetData: Blob | undefined;
+
+  /** Physical workbook columns, independent of saved column choices. */
+  xlsxPhysicalColumns?: Array<
+    Pick<DuckDbColumnSchema, "column_name" | "column_type">
+  >;
 
   /** Current parsing lifecycle stage. See `LocalDatasetParseStatus`. */
   parseStatus: LocalDatasetParseStatus;
