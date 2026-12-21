@@ -84,13 +84,52 @@ type ParseFallbackSqlAndBlockOptions = {
   dashboardId?: string;
 };
 
+function _isDashboardToolCall(call: OpenRouterToolCall): boolean {
+  const name = call?.function?.name;
+  return name === "addDashboardBlock" || name === "renameDashboard";
+}
+
+function _parseSingleDashboardCall(options: {
+  call: OpenRouterToolCall | undefined;
+  text: string;
+  app?: ChatPageContext.ChatApp;
+  dashboardId?: string;
+}): {
+  text: string;
+  dashboardBlock?: ChatGeneratedDashboardBlock;
+  dashboardRename?: { title: string };
+} {
+  if (options.call?.function?.name === "renameDashboard") {
+    const canRename =
+      options.app === "dashboards" && Boolean(options.dashboardId);
+    const dashboardRename = canRename
+      ? parseDashboardRename(options.call.function.arguments ?? "")
+      : undefined;
+    return dashboardRename
+      ? { text: options.text, dashboardRename }
+      : { text: "" };
+  }
+  const canAddBlock =
+    options.app !== "case-manager" &&
+    !(options.app === "dashboards" && !options.dashboardId);
+  const dashboardBlock = canAddBlock
+    ? parseDashboardBlock(options.call?.function?.arguments ?? "")
+    : undefined;
+  return dashboardBlock ? { text: options.text, dashboardBlock } : { text: "" };
+}
+
 function _parseFallbackSqlAndBlock(options: ParseFallbackSqlAndBlockOptions): {
   text: string;
   generatedSql?: ChatResponse.GeneratedSql;
   dashboardBlock?: ChatGeneratedDashboardBlock;
   dashboardRename?: { title: string };
 } {
-  if (!options.skipSqlExtraction && options.attemptText.length > 0) {
+  const dashboardCalls = options.calls.filter(_isDashboardToolCall);
+  if (
+    dashboardCalls.length === 0 &&
+    !options.skipSqlExtraction &&
+    options.attemptText.length > 0
+  ) {
     const extracted = extractSqlFromAssistantText(options.attemptText);
     if (extracted) {
       return {
@@ -102,26 +141,18 @@ function _parseFallbackSqlAndBlock(options: ParseFallbackSqlAndBlockOptions): {
       };
     }
   }
-  const dashboardCalls = options.calls.filter((call) => {
-    const name = call?.function?.name;
-    return name === "addDashboardBlock" || name === "renameDashboard";
-  });
-  if (dashboardCalls.length !== 1) {
+  if (dashboardCalls.length === 0) {
     return { text: options.text };
   }
-  const [singleCall] = dashboardCalls;
-  if (singleCall?.function?.name === "renameDashboard") {
-    const canRename =
-      options.app === "dashboards" && Boolean(options.dashboardId);
-    const dashboardRename = canRename
-      ? parseDashboardRename(singleCall.function.arguments ?? "")
-      : undefined;
-    return { text: options.text, dashboardRename };
+  if (dashboardCalls.length > 1) {
+    return { text: "" };
   }
-  const dashboardBlock = parseDashboardBlock(
-    singleCall?.function?.arguments ?? "",
-  );
-  return { text: options.text, dashboardBlock };
+  return _parseSingleDashboardCall({
+    call: dashboardCalls[0],
+    text: options.text,
+    app: options.app,
+    dashboardId: options.dashboardId,
+  });
 }
 
 type ParsePrimaryToolCallsResult = {
@@ -256,8 +287,7 @@ export function parseOpenRouterResponse(
     columns: options.columns,
   });
 
-  // A model that wrote no prose alongside the tool call still explains the
-  // result through generateSql's summary.
+  const hasDashboardCall = calls.some(_isDashboardToolCall);
   const baseText = options.attemptText || primary.sqlSummary;
   const hasPrimaryResult = Boolean(
     primary.generatedSql ||
@@ -266,7 +296,7 @@ export function parseOpenRouterResponse(
     primary.proposedCaseType,
   );
   const fallback = hasPrimaryResult
-    ? { text: baseText }
+    ? { text: hasDashboardCall ? primary.sqlSummary : baseText }
     : _parseFallbackSqlAndBlock({
         calls,
         attemptText: options.attemptText,

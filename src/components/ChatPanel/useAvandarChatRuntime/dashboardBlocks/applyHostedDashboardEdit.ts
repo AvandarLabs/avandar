@@ -11,8 +11,12 @@ import { buildPendingDashboardBlock } from "@/views/DashboardApp/AvaPage/pblocks
 import type { ChatPageContext } from "$/models/chat/ChatPageContext/ChatPageContext";
 import type { ChatResponse } from "$/models/chat/ChatResponse/ChatResponse";
 import type { Workspace } from "$/models/Workspace/Workspace";
+import type { RetryContextSource } from "@/components/ChatPanel/useAvandarChatRuntime/chatRuntimeTurnHelpers";
 import type { DashboardEdit } from "@/views/DashboardApp/AvaPage/utils/applyDashboardEdit/applyDashboardEdit";
-import type { DashboardEditBridge } from "@/views/DashboardApp/DashboardEditorStateManager/DashboardEditBridgeContext";
+import type {
+  DashboardEditBridge,
+  DashboardEditDeliveryOutcome,
+} from "@/views/DashboardApp/DashboardEditorStateManager/DashboardEditBridgeContext";
 import type {
   DashboardEditorAppState,
   DashboardEditorStateManager,
@@ -24,6 +28,7 @@ export type HostedDashboardEditResult = {
   readonly handled: boolean;
   readonly stale?: boolean;
   readonly overrideText?: string;
+  readonly retrySource?: RetryContextSource;
 };
 
 /** Inputs for applying a hosted dashboard edit response. */
@@ -44,39 +49,72 @@ export type ApplyHostedDashboardEditOptions = Readonly<{
   dashboardEditBridge?: DashboardEditBridge;
 }>;
 
-async function _submitViaBridge(options: {
+function _isTurnCanceled(options: ApplyHostedDashboardEditOptions): boolean {
+  return options.isGenerationStale() || Boolean(options.abortSignal?.aborted);
+}
+
+type DeliverHostedEditResult = {
+  outcome: DashboardEditDeliveryOutcome | "failed";
+  blockCountAfter?: number;
+};
+
+async function _deliverHostedEdit(options: {
   editOptions: ApplyHostedDashboardEditOptions;
   dashboardId: string;
   pendingId: string;
   edit: DashboardEdit;
-}) {
+}): Promise<DeliverHostedEditResult> {
   const { editOptions, dashboardId, pendingId, edit } = options;
   const bridge = editOptions.dashboardEditBridge;
-  if (!bridge || editOptions.editorRoute?.dashboardId !== dashboardId) {
-    return "stale" as const;
+  if (bridge) {
+    if (editOptions.editorRoute?.dashboardId !== dashboardId) {
+      return { outcome: "stale" };
+    }
+    const { epoch } = editOptions.editorRoute;
+    const outcome = await bridge.submit({
+      dashboardId,
+      epoch,
+      pendingId,
+      edit,
+      isCurrent: () => {
+        return !editOptions.isGenerationStale();
+      },
+      signal: editOptions.abortSignal,
+    });
+    const receipt = bridge.getReceipt?.({ epoch, pendingId });
+    return { outcome, blockCountAfter: receipt?.blockCountAfter };
   }
-  return bridge.submit({
-    dashboardId,
-    epoch: editOptions.editorRoute.epoch,
+  if (edit.kind === "rename") {
+    if (!editOptions.dashboardEditorDispatch.queuePendingEdit) {
+      return { outcome: "failed" };
+    }
+    editOptions.dashboardEditorDispatch.queuePendingEdit({
+      dashboardId,
+      pendingId,
+      edit,
+    });
+    return { outcome: "applied" };
+  }
+  editOptions.dashboardEditorDispatch.queuePendingBlock({
     pendingId,
-    edit,
-    isCurrent: () => {
-      return !editOptions.isGenerationStale();
-    },
-    signal: editOptions.abortSignal,
+    block: edit.item,
+    dashboardId,
   });
+  return { outcome: "applied" };
 }
 
 function _logBlockAdded(options: {
   editOptions: ApplyHostedDashboardEditOptions;
   block: NonNullable<ChatResponse.T["dashboardBlock"]>;
   dashboardId: string;
+  blockCountAfter?: number;
 }): void {
-  const { editOptions, block, dashboardId } = options;
+  const { editOptions, block, dashboardId, blockCountAfter } = options;
   const payload = ChatAnalyticsPayloads.fromDashboardBlock({
     block,
     dashboardId,
     editorState: editOptions.dashboardEditorStateRef.current,
+    blockCountAfter,
   });
   void AnalyticsClient.logEvent({
     event: "dashboard.block_added_via_chat",
@@ -100,49 +138,68 @@ function _getValidEditorDashboardId(
   return dashboardId;
 }
 
+function _unavailableResult(options: {
+  kind: "rename" | "insert";
+  title?: string;
+  blockKind?: string;
+}): HostedDashboardEditResult {
+  const action = options.blockKind
+    ? `${options.kind}:unavailable:${options.blockKind}`
+    : `${options.kind}:unavailable`;
+  return {
+    handled: true,
+    overrideText: dashboardEditCopy({
+      kind: options.kind,
+      title: options.title,
+      outcome: "unavailable",
+    }),
+    retrySource: { dashboardAction: action },
+  };
+}
+
 async function _applyRename(
   options: ApplyHostedDashboardEditOptions,
 ): Promise<HostedDashboardEditResult> {
   const dashboardId = _getValidEditorDashboardId(options);
   if (!dashboardId) {
-    return { handled: true };
+    return _unavailableResult({ kind: "rename" });
   }
   const title = parseChatTitle(options.response.dashboardRename?.title);
   if (!title) {
     return {
       handled: true,
       overrideText: dashboardEditCopy({ kind: "rename", outcome: "failed" }),
+      retrySource: { dashboardAction: "rename:failed" },
     };
   }
   const pendingId = options.turnId ?? crypto.randomUUID();
-  const edit: DashboardEdit = { kind: "rename", title };
-  if (!options.dashboardEditBridge) {
-    options.dashboardEditorDispatch.queuePendingEdit?.({
-      dashboardId,
-      pendingId,
-      edit,
-    });
-    return {
-      handled: true,
-      overrideText: dashboardEditCopy({
-        kind: "rename",
-        title,
-        outcome: "applied",
-      }),
-    };
-  }
-  const outcome = await _submitViaBridge({
+  const { outcome } = await _deliverHostedEdit({
     editOptions: options,
     dashboardId,
     pendingId,
-    edit,
+    edit: { kind: "rename", title },
   });
-  return outcome === "stale"
-    ? { handled: true, stale: true }
-    : {
-        handled: true,
-        overrideText: dashboardEditCopy({ kind: "rename", title, outcome }),
-      };
+  if (outcome === "stale") {
+    return _isTurnCanceled(options)
+      ? { handled: true, stale: true }
+      : _unavailableResult({ kind: "rename", title });
+  }
+  return {
+    handled: true,
+    overrideText: dashboardEditCopy({ kind: "rename", title, outcome }),
+    retrySource: { dashboardAction: `rename:${outcome}` },
+  };
+}
+
+function _buildInsertRetrySource(options: {
+  blockKind: string;
+  outcome: Exclude<DashboardEditDeliveryOutcome, "stale"> | "failed";
+}): RetryContextSource {
+  const { blockKind, outcome } = options;
+  return {
+    ...(outcome === "applied" ? { dashboardBlock: { kind: blockKind } } : {}),
+    dashboardAction: `insert:${outcome}:${blockKind}`,
+  };
 }
 
 type DeliverBlockInsertOptions = {
@@ -157,26 +214,19 @@ async function _deliverBlockInsert(
   options: DeliverBlockInsertOptions,
 ): Promise<HostedDashboardEditResult> {
   const { editOptions, dashboardId, turnId, block, edit } = options;
-  if (!editOptions.dashboardEditBridge) {
-    _logBlockAdded({ editOptions, block, dashboardId });
-    editOptions.dashboardEditorDispatch.queuePendingBlock({
-      pendingId: turnId,
-      block: edit.item,
-      dashboardId,
-    });
-    return { handled: true };
-  }
-  const outcome = await _submitViaBridge({
+  const { outcome, blockCountAfter } = await _deliverHostedEdit({
     editOptions,
     dashboardId,
     pendingId: turnId,
     edit,
   });
   if (outcome === "stale") {
-    return { handled: true, stale: true };
+    return _isTurnCanceled(editOptions)
+      ? { handled: true, stale: true }
+      : _unavailableResult({ kind: "insert", blockKind: block.kind });
   }
   if (outcome === "applied" || outcome === "fallback") {
-    _logBlockAdded({ editOptions, block, dashboardId });
+    _logBlockAdded({ editOptions, block, dashboardId, blockCountAfter });
   }
   const shouldOverride =
     outcome !== "applied" || editOptions.response.assistantText.trim() === "";
@@ -185,44 +235,98 @@ async function _deliverBlockInsert(
     ...(shouldOverride
       ? { overrideText: dashboardEditCopy({ kind: "insert", outcome }) }
       : {}),
+    retrySource: _buildInsertRetrySource({ blockKind: block.kind, outcome }),
   };
+}
+
+type ResolveBlockPlacementResult =
+  | {
+      kind: "ready";
+      placement: Extract<DashboardEdit, { kind: "insert" }>["placement"];
+    }
+  | { kind: "result"; result: HostedDashboardEditResult };
+
+function _placementErrorResult(options: {
+  placement: "stale" | "open_dashboard";
+  blockKind: string;
+}): HostedDashboardEditResult {
+  if (options.placement === "stale") {
+    return _unavailableResult({ kind: "insert", blockKind: options.blockKind });
+  }
+  return {
+    handled: true,
+    overrideText: dashboardEditCopy({
+      kind: "insert",
+      outcome: "open_dashboard",
+    }),
+    retrySource: {
+      dashboardAction: `insert:open_dashboard:${options.blockKind}`,
+    },
+  };
+}
+
+async function _resolveBlockPlacement(options: {
+  editOptions: ApplyHostedDashboardEditOptions;
+  dashboardId: string;
+  turnId: string;
+  block: NonNullable<ChatResponse.T["dashboardBlock"]>;
+}): Promise<ResolveBlockPlacementResult> {
+  const { editOptions, dashboardId, turnId, block } = options;
+  if (block.kind === "DataViz" && !(await editOptions.approveSql(block.sql))) {
+    return {
+      kind: "result",
+      result: _isTurnCanceled(editOptions)
+        ? { handled: true, stale: true }
+        : {
+            handled: true,
+            overrideText: dashboardEditCopy({
+              kind: "insert",
+              outcome: "failed",
+            }),
+            retrySource: { dashboardAction: `insert:declined:${block.kind}` },
+          },
+    };
+  }
+  if (_isTurnCanceled(editOptions)) {
+    return { kind: "result", result: { handled: true, stale: true } };
+  }
+  const placement = getPlacementFromPosition({
+    dashboardId,
+    turnId,
+    snapshot: editOptions.dashboardSnapshot,
+    position: block.position,
+  });
+  if (placement === "stale" || placement === "open_dashboard") {
+    return {
+      kind: "result",
+      result: _placementErrorResult({ placement, blockKind: block.kind }),
+    };
+  }
+  return { kind: "ready", placement };
 }
 
 async function _applyBlockInsert(
   options: ApplyHostedDashboardEditOptions,
 ): Promise<HostedDashboardEditResult> {
   const block = options.response.dashboardBlock;
-  const dashboardId = _getValidEditorDashboardId(options);
-  if (!block || !dashboardId) {
+  if (!block) {
     return { handled: false };
   }
-  if (block.kind === "DataViz" && !(await options.approveSql(block.sql))) {
-    const failed = dashboardEditCopy({ kind: "insert", outcome: "failed" });
-    return {
-      handled: true,
-      stale: options.isGenerationStale(),
-      overrideText: failed,
-    };
-  }
-  if (options.isGenerationStale()) {
-    return { handled: true, stale: true };
+  const dashboardId = _getValidEditorDashboardId(options);
+  if (!dashboardId) {
+    return options.currentPageContext.app === "dashboards"
+      ? _unavailableResult({ kind: "insert", blockKind: block.kind })
+      : { handled: false };
   }
   const turnId = options.turnId ?? crypto.randomUUID();
-  const placement = getPlacementFromPosition({
+  const resolved = await _resolveBlockPlacement({
+    editOptions: options,
     dashboardId,
     turnId,
-    snapshot: options.dashboardSnapshot,
-    position: block.position,
+    block,
   });
-  if (placement === "stale") {
-    return { handled: true, stale: true };
-  }
-  if (placement === "open_dashboard") {
-    const open = dashboardEditCopy({
-      kind: "insert",
-      outcome: "open_dashboard",
-    });
-    return { handled: true, overrideText: open };
+  if (resolved.kind === "result") {
+    return resolved.result;
   }
   const item = buildPendingDashboardBlock(block);
   return _deliverBlockInsert({
@@ -230,7 +334,7 @@ async function _applyBlockInsert(
     dashboardId,
     turnId,
     block,
-    edit: { kind: "insert", item, placement },
+    edit: { kind: "insert", item, placement: resolved.placement },
   });
 }
 

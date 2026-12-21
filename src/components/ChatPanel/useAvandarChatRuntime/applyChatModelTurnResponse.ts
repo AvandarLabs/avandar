@@ -29,7 +29,10 @@ import type { ChatResponse } from "$/models/chat/ChatResponse/ChatResponse";
 import type { User } from "$/models/User/User";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { ChatPanelStateManager } from "@/components/ChatPanel/ChatPanelStateManager/ChatPanelStateManager";
-import type { ChatRuntimeCopy } from "@/components/ChatPanel/useAvandarChatRuntime/chatRuntimeTurnHelpers";
+import type {
+  ChatRuntimeCopy,
+  RetryContextSource,
+} from "@/components/ChatPanel/useAvandarChatRuntime/chatRuntimeTurnHelpers";
 import type { DashboardSnapshot } from "@/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardSnapshot/dashboardSnapshot";
 import type { AppliedSqlOutcome } from "@/components/ChatPanel/useAvandarChatRuntime/waitForAppliedSqlOutcome/waitForAppliedSqlOutcome";
 import type { DashboardEditBridge } from "@/views/DashboardApp/DashboardEditorStateManager/DashboardEditBridgeContext";
@@ -69,6 +72,7 @@ type ApplyChatModelTurnResponseOptions = {
   >;
   dashboardEditBridge?: DashboardEditBridge;
   chatPanelDispatch: ReturnType<typeof ChatPanelStateManager.useDispatch>;
+  onTurnApplied?: (retrySource: RetryContextSource) => void;
 };
 
 type ReviewSqlOptions = Readonly<
@@ -327,6 +331,9 @@ export async function applyChatModelTurnResponse(
       ? dashboardBlockToExplorerResponse(rawOptions.response)
       : undefined;
   if (explorerResponse?.kind === "dashboard_only") {
+    rawOptions.onTurnApplied?.({
+      assistantText: rawOptions.copyRef.current.dashboardOnlyBlock,
+    });
     return {
       content: [
         { type: "text", text: rawOptions.copyRef.current.dashboardOnlyBlock },
@@ -348,11 +355,15 @@ export async function applyChatModelTurnResponse(
     !sqlApplied &&
     assumptionNeedsSignInOrApproval(options.response, options.apiMessages)
   ) {
+    options.onTurnApplied?.(options.response);
     return _buildUnappliedSqlResult(options);
   }
   const dashboardEditResult = await _runHostedDashboardEdit(options);
   if (dashboardEditResult.stale || options.isGenerationStale()) {
     return { content: [] };
   }
+  options.onTurnApplied?.(
+    dashboardEditResult.retrySource ?? options.response,
+  );
   return _finalizeTurnResponse({ options, sqlOutcome, dashboardEditResult });
 }

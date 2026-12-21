@@ -3,6 +3,7 @@ import { Model } from "@avandar/models";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { AvaDexie } from "@/db/dexie/AvaDexie";
+import { AnalyticsClient } from "@/lib/analytics/AnalyticsClient";
 import { applyChatModelTurnResponse } from "./applyChatModelTurnResponse";
 import type { ChatRuntimeCopy } from "@/components/ChatPanel/useAvandarChatRuntime/chatRuntimeTurnHelpers";
 
@@ -271,6 +272,121 @@ describe("applyChatModelTurnResponse question cards", () => {
     );
 
     expect(submit).not.toHaveBeenCalled();
-    expect(staleResult.content).toEqual([]);
+    expect(staleResult.content).toEqual([
+      {
+        type: "text",
+        text: "That dashboard is no longer available to rename.",
+      },
+    ]);
+
+    const canceledResult = await applyChatModelTurnResponse(
+      createPartialDoubleForTest<
+        Parameters<typeof applyChatModelTurnResponse>[0]
+      >({
+        response: Model.make("ChatResponse", {
+          assistantText: "Applications",
+          dashboardRename: { title: "Applications" },
+        }),
+        apiMessages: [],
+        currentUser: undefined,
+        currentPageContext: Model.make("ChatPageContext", {
+          app: "dashboards",
+          dashboardId,
+        }),
+        workspaceId: "workspace-1",
+        turnId: "turn-3",
+        editorRoute: { dashboardId, epoch: 1 },
+        isGenerationStale: () => {
+          return true;
+        },
+        copyRef: { current: {} as ChatRuntimeCopy },
+        parseSqlRef: { current: vi.fn() },
+        dashboardEditorStateRef: { current: {} },
+        dataExplorerDispatch: {},
+        dashboardEditorDispatch: {},
+        dashboardEditBridge: {
+          getRoute: () => {
+            return { dashboardId, epoch: 1 };
+          },
+          submit,
+        },
+        chatPanelDispatch: { setPendingClarification: vi.fn() },
+      }),
+    );
+    expect(canceledResult.content).toEqual([]);
+  });
+
+  it("uses receipt blockCountAfter for insert analytics and skips replay", async () => {
+    const dashboardId = "11111111-1111-4111-8111-111111111111";
+    const logSpy = vi
+      .spyOn(AnalyticsClient, "logEvent")
+      .mockResolvedValue(undefined);
+    const submit = vi
+      .fn()
+      .mockResolvedValueOnce("applied")
+      .mockResolvedValueOnce("unchanged");
+    const getReceipt = vi.fn().mockReturnValue({
+      pendingId: "turn-1",
+      outcome: "applied",
+      blockCountAfter: 1,
+    });
+    const baseOptions = createPartialDoubleForTest<
+      Parameters<typeof applyChatModelTurnResponse>[0]
+    >({
+      response: Model.make("ChatResponse", {
+        assistantText: "",
+        dashboardBlock: { kind: "HeadingBlock", text: "Resumen" },
+      }),
+      apiMessages: [],
+      currentUser: undefined,
+      currentPageContext: Model.make("ChatPageContext", {
+        app: "dashboards",
+        dashboardId,
+      }),
+      workspaceId: "workspace-1",
+      turnId: "turn-1",
+      editorRoute: { dashboardId, epoch: 1 },
+      isGenerationStale: () => {
+        return false;
+      },
+      copyRef: { current: {} as ChatRuntimeCopy },
+      parseSqlRef: { current: vi.fn() },
+      dashboardEditorStateRef: {
+        current: {
+          activeDashboardId: dashboardId,
+          editorData: { content: [{ type: "HeadingBlock", props: { id: "h1" } }] },
+        },
+      },
+      dataExplorerDispatch: {},
+      dashboardEditorDispatch: {},
+      dashboardEditBridge: {
+        getRoute: () => {
+          return { dashboardId, epoch: 1 };
+        },
+        getReceipt,
+        submit,
+      },
+      chatPanelDispatch: { setPendingClarification: vi.fn() },
+    });
+
+    const first = await applyChatModelTurnResponse(baseOptions);
+    expect(first.content?.[0]).toMatchObject({
+      type: "text",
+      text: expect.stringMatching(/Added the block.*Save/),
+    });
+    expect(logSpy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        event: "dashboard.block_added_via_chat",
+        payload: expect.objectContaining({ blockCountAfter: 1 }),
+      }),
+    );
+    logSpy.mockClear();
+    const replay = await applyChatModelTurnResponse(baseOptions);
+    expect(logSpy).not.toHaveBeenCalled();
+    expect(replay.content?.[0]).toMatchObject({
+      type: "text",
+      text: expect.stringMatching(/already on your dashboard/i),
+    });
+    logSpy.mockRestore();
   });
 });

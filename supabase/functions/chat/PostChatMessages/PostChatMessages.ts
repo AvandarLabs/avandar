@@ -134,6 +134,7 @@ export const PostChatMessages = POST({
         priorGeneratedSql: z.string().max(8000).optional(),
         priorClarificationQuestion: z.string().max(400).optional(),
         priorDashboardBlockKind: z.string().max(40).optional(),
+        priorDashboardAction: z.string().max(80).optional(),
       })
       .optional(),
   })

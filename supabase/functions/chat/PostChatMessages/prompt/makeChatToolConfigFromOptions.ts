@@ -12,7 +12,7 @@ const DASHBOARD_TOOL_DEFINITIONS = [
     function: {
       name: "addDashboardBlock",
       description:
-        "Append a new dashboard block (P-block) to the page the user is editing. Set `kind` and the fields for that block type.",
+        "Add a new top-level dashboard block (P-block) to the page the user is editing, optionally placed at top, bottom, or before/after a current-turn inventory block token. Set `kind` and the fields for that block type.",
       parameters: {
         type: "object",
         properties: {
@@ -31,7 +31,7 @@ const DASHBOARD_TOOL_DEFINITIONS = [
               "Card",
             ],
             description:
-              "Block type to create. Use HeadingBlock for titles, ParagraphBlock for body text, DataViz only for SQL-driven charts/tables.",
+              "Block type to create. Use HeadingBlock for section headings inside the page (use renameDashboard for the dashboard's own title), ParagraphBlock for body text, DataViz only for SQL-driven charts/tables.",
           },
           prompt: {
             type: "string",

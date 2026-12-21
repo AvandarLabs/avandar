@@ -7,7 +7,10 @@ import type { ChatContextTrayStore } from "@/components/ChatPanel/ChatContextTra
 import type { ChatSessionKind } from "@/components/ChatPanel/ChatSessionIndex/ChatSessionIndex";
 import type { ChatSessionActions } from "@/components/ChatPanel/ChatSessionProvider/useChatSessions";
 import type { StoredChatThread } from "@/components/ChatPanel/ChatThreadStore/ChatThreadStore";
-import type { ChatRuntimeCopy } from "@/components/ChatPanel/useAvandarChatRuntime/chatRuntimeTurnHelpers";
+import type {
+  ChatRuntimeCopy,
+  RetryContextSource,
+} from "@/components/ChatPanel/useAvandarChatRuntime/chatRuntimeTurnHelpers";
 import type { TitleRequestCopy } from "@/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy";
 import type { ActivePlugin } from "@/lib/plugins/getActivePluginsFromLoadablePlugins/getActivePluginsFromLoadablePlugins";
 import type { DashboardEditorAppState } from "@/views/DashboardApp/DashboardEditorStateManager/DashboardEditorStateManager";
@@ -84,7 +87,7 @@ export type ChatRuntimeRefs = {
   chatGenerationRef: MutableRefObject<number>;
   copyRef: MutableRefObject<ChatRuntimeCopy>;
   lastTurnRef: MutableRefObject<
-    { messagesKey: string; response: ChatResponse.T } | undefined
+    { messagesKey: string; response: RetryContextSource } | undefined
   >;
 };
 

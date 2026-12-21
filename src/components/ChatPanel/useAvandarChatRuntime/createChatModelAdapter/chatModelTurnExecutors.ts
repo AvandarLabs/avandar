@@ -22,7 +22,10 @@ import type { User } from "$/models/User/User";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { ConsentAck } from "$/types/chat.types";
 import type { ChatSessionKind } from "@/components/ChatPanel/ChatSessionIndex/ChatSessionIndex";
-import type { ChatRuntimeCopy } from "@/components/ChatPanel/useAvandarChatRuntime/chatRuntimeTurnHelpers";
+import type {
+  ChatRuntimeCopy,
+  RetryContextSource,
+} from "@/components/ChatPanel/useAvandarChatRuntime/chatRuntimeTurnHelpers";
 import type { CreateChatModelAdapterOptions } from "@/components/ChatPanel/useAvandarChatRuntime/createChatModelAdapter/createChatModelAdapter";
 import type { TurnMessages } from "@/components/ChatPanel/useAvandarChatRuntime/createChatModelAdapter/prepareTurnMessages";
 import type { DataAgentTurnOptions } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers";
@@ -52,6 +55,7 @@ type HostedChatPostTurnOptions = Readonly<{
   applyResponseIfCurrent: (
     response: ChatResponse.T,
     dashboardSnapshot?: DashboardSnapshot,
+    onTurnApplied?: (retrySource: RetryContextSource) => void,
   ) => Promise<ChatModelRunResult>;
   runOfflineTurn: () => Promise<ChatModelRunResult>;
 }>;
@@ -87,9 +91,10 @@ export function createApplyResponseIfCurrent(
 ): (
   response: ChatResponse.T,
   dashboardSnapshot?: DashboardSnapshot,
+  onTurnApplied?: (retrySource: RetryContextSource) => void,
 ) => Promise<ChatModelRunResult> {
   const { adapterOptions, turnMessages } = options;
-  return async (response, dashboardSnapshot) => {
+  return async (response, dashboardSnapshot, onTurnApplied) => {
     if (options.isGenerationStale()) {
       return { content: [] };
     }
@@ -112,6 +117,7 @@ export function createApplyResponseIfCurrent(
       dashboardEditorDispatch: adapterOptions.dashboardEditorDispatch,
       dashboardEditBridge: adapterOptions.dashboardEditBridge,
       chatPanelDispatch: adapterOptions.chatPanelDispatch,
+      onTurnApplied,
     });
     return options.finishIfCurrent(applied);
   };
@@ -301,17 +307,27 @@ function _buildHostedChatPostContext(options: HostedChatPostTurnOptions) {
   };
 }
 
+function _buildHostedChatPostBody(params: {
+  options: HostedChatPostTurnOptions;
+  context: ReturnType<typeof _buildHostedChatPostContext>;
+}) {
+  const { options, context } = params;
+  return {
+    messages: [...options.hostedChatMessages],
+    context: context.hostedPageContext,
+    ...(options.consentAcks.length > 0
+      ? { consentAcks: [...options.consentAcks] }
+      : {}),
+    ...(context.retryContext ? { retryContext: context.retryContext } : {}),
+  };
+}
+
 /** Posts a turn to the hosted `chat/:workspaceId/messages` endpoint. */
 export async function runHostedChatPostTurn(
   options: HostedChatPostTurnOptions,
 ): Promise<ChatModelRunResult> {
   const { adapterOptions } = options;
-  const {
-    currentMessagesKey,
-    retryContext,
-    hostedPageContext,
-    dashboardSnapshot,
-  } = _buildHostedChatPostContext(options);
+  const context = _buildHostedChatPostContext(options);
   try {
     if (adapterOptions.titleMaskRef) {
       adapterOptions.titleMaskRef.current = _identityTitleMask;
@@ -319,23 +335,21 @@ export async function runHostedChatPostTurn(
     const response = await APIClient.post({
       route: "chat/:workspaceId/messages",
       pathParams: { workspaceId: options.workspaceId },
-      body: {
-        messages: [...options.hostedChatMessages],
-        context: hostedPageContext,
-        ...(options.consentAcks.length > 0
-          ? { consentAcks: [...options.consentAcks] }
-          : {}),
-        ...(retryContext ? { retryContext } : {}),
-      },
+      body: _buildHostedChatPostBody({ options, context }),
     });
     if (options.isGenerationStale()) {
       return { content: [] };
     }
-    adapterOptions.lastTurnRef.current = {
-      messagesKey: currentMessagesKey,
+    return options.applyResponseIfCurrent(
       response,
-    };
-    return options.applyResponseIfCurrent(response, dashboardSnapshot);
+      context.dashboardSnapshot,
+      (retrySource) => {
+        adapterOptions.lastTurnRef.current = {
+          messagesKey: context.currentMessagesKey,
+          response: retrySource,
+        };
+      },
+    );
   } catch (error) {
     return recoverFromChatFailure({
       error,

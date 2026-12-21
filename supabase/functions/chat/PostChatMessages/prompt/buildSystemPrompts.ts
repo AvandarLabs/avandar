@@ -298,6 +298,11 @@ export function buildRetryContextNote(
       `Previously appended dashboard block kind: ${retryContext.priorDashboardBlockKind}`,
     );
   }
+  if (retryContext.priorDashboardAction) {
+    lines.push(
+      `Previous dashboard action outcome: ${retryContext.priorDashboardAction}`,
+    );
+  }
   if (retryContext.priorAssistantText) {
     lines.push(
       `Previous assistant message: "${retryContext.priorAssistantText}"`,

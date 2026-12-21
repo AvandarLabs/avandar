@@ -141,6 +141,137 @@ describe("hostedDashboardEdit integration", () => {
     });
 
     expect(listResult.dashboardRename).toBeUndefined();
+    expect(listResult.text).toBe("");
+  });
+
+  it("drops misleading prose on forged list addDashboardBlock and mixed primary+dashboard calls", () => {
+    const forgedBlock = parseOpenRouterResponse({
+      message: {
+        tool_calls: [
+          {
+            function: {
+              name: "addDashboardBlock",
+              arguments: JSON.stringify({
+                kind: "HeadingBlock",
+                text: "Forged",
+              }),
+            },
+          },
+        ],
+      },
+      attemptText: "Added the heading to your dashboard!",
+      lastUserPrompt: "Add heading",
+      priorClarifications: 0,
+      columns: [],
+      app: "dashboards",
+      dashboardId: undefined,
+    });
+    expect(forgedBlock.dashboardBlock).toBeUndefined();
+    expect(forgedBlock.text).toBe("");
+
+    const mixedPrimary = parseOpenRouterResponse({
+      message: {
+        tool_calls: [
+          {
+            function: {
+              name: "generateSql",
+              arguments: JSON.stringify({
+                sql: 'SELECT 1 AS "n"',
+                summary: "Query result",
+              }),
+            },
+          },
+          {
+            function: {
+              name: "renameDashboard",
+              arguments: JSON.stringify({ title: "Forged" }),
+            },
+          },
+        ],
+      },
+      attemptText: "Renamed the dashboard and ran SQL.",
+      lastUserPrompt: "Count rows",
+      priorClarifications: 0,
+      columns: [],
+      app: "dashboards",
+      dashboardId: DASHBOARD_ID,
+    });
+    expect(mixedPrimary.generatedSql?.sql).toBe('SELECT 1 AS "n"');
+    expect(mixedPrimary.dashboardRename).toBeUndefined();
+    expect(mixedPrimary.text).toBe("Query result");
+  });
+
+  it("advertises position and distinguishes section headings from dashboard rename in transmitted tools and prompt", async () => {
+    sendOpenRouterRequestMock.mockResolvedValueOnce({
+      message: {
+        tool_calls: [
+          {
+            function: {
+              name: "addDashboardBlock",
+              arguments: JSON.stringify({
+                kind: "HeadingBlock",
+                text: "Resumen",
+                position: "top",
+              }),
+            },
+          },
+        ],
+      },
+      text: "",
+      usage: { promptTokens: 10, completionTokens: 5, costUsd: 0 },
+    });
+
+    const turn = await runChatTurn({
+      messages: [
+        Model.make("ChatClientMessage", {
+          role: "user",
+          content: "Pon un encabezado arriba",
+        }),
+      ],
+      context: ChatPageContext.createDashboardsViewContext({
+        dashboardId: DASHBOARD_ID,
+      }),
+      model: "test-model",
+      retryContext: undefined,
+      schema: {
+        datasets: [],
+        columns: [],
+        concepts: [],
+        conceptAttributes: [],
+        conceptStatuses: [],
+      },
+      apiKey: "test-key",
+      referer: "http://localhost",
+    });
+
+    const callArg = sendOpenRouterRequestMock.mock.calls[0]?.[0] as {
+      requestBody?: Record<string, unknown>;
+      body?: Record<string, unknown>;
+    };
+    const sentBody = (callArg?.requestBody ?? callArg?.body) as {
+      messages: Array<{ role: string; content: string }>;
+      tools: Array<{
+        function: {
+          name: string;
+          description: string;
+          parameters: { properties: { kind?: { description: string } } };
+        };
+      }>;
+    };
+    const addTool = sentBody.tools.find((t) => {
+      return t.function.name === "addDashboardBlock";
+    });
+    const kindDescription =
+      addTool?.function.parameters.properties.kind?.description ?? "";
+    expect(addTool?.function.description).not.toMatch(/^Append\b/);
+    expect(addTool?.function.description).toMatch(/top, bottom, or before\/after/);
+    expect(kindDescription).not.toContain("Use HeadingBlock for titles");
+    expect(kindDescription).toContain("renameDashboard");
+    const systemText = sentBody.messages[0]?.content ?? "";
+    expect(systemText).toContain("Call it Applications");
+    expect(systemText).toContain("Ponle de titulo");
+    // Tool-only block insert leaves assistantText empty for client i18n.
+    expect(turn.result.assistantText).toBe("");
   });
 
   it("rejects conflicting dashboard calls in the same turn", () => {

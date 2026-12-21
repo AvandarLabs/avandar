@@ -65,6 +65,7 @@ export type RetryContextSource = {
   generatedSql?: { sql: string };
   clarification?: { question: string };
   dashboardBlock?: { kind: string };
+  dashboardAction?: string;
 };
 
 /**
@@ -93,6 +94,9 @@ export function buildRetryContext(
       : {}),
     ...(response.dashboardBlock?.kind
       ? { priorDashboardBlockKind: response.dashboardBlock.kind.slice(0, 40) }
+      : {}),
+    ...(response.dashboardAction
+      ? { priorDashboardAction: response.dashboardAction.slice(0, 80) }
       : {}),
   };
   return Object.keys(retryContext).length > 0 ? retryContext : undefined;

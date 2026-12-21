@@ -354,6 +354,8 @@ export type ChatRetryContext = {
   priorClarificationQuestion?: string;
   /** Kind of dashboard block the prior turn appended, if any. */
   priorDashboardBlockKind?: string;
+  /** Model-safe marker of the prior dashboard edit action and outcome. */
+  priorDashboardAction?: string;
 };
 
 /**
