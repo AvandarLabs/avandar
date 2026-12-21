@@ -175,7 +175,7 @@ describe("offline dashboard requests", () => {
     expect(_sha256(planPrompt)).toBe(PLAIN_PLAN_PROMPT_SHA256);
   });
 
-  it("names the dashboard tool in the never-answer rule once it applies", () => {
+  it("names the dashboard tools in the never-answer rule once they apply", () => {
     const prompt = buildOfflineDataAgentSystemPrompt({
       datasets: [],
       profiles: [],
@@ -184,8 +184,10 @@ describe("offline dashboard requests", () => {
     });
 
     expect(prompt).toContain(
-      "Never answer a data question without calling run_query, or add_dashboard_block when the user asks to add something to a dashboard. Never ask",
+      "Never answer a data question without calling run_query, or add_dashboard_block / rename_dashboard when the user asks to edit a dashboard. Never ask",
     );
+    expect(prompt).toContain("rename_dashboard");
+    expect(prompt).toContain("block.position");
   });
 
   it("sends no dashboard text with a plain question", async () => {

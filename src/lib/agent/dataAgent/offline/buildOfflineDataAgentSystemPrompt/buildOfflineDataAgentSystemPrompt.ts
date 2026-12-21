@@ -17,9 +17,9 @@ import type {
 const RUN_QUERY_RULE =
   "Never answer a data question without calling run_query.";
 
-/** {@link RUN_QUERY_RULE} once the dashboard tool is in play. */
+/** {@link RUN_QUERY_RULE} once the dashboard tools are in play. */
 const RUN_QUERY_OR_DASHBOARD_RULE =
-  "Never answer a data question without calling run_query, or add_dashboard_block when the user asks to add something to a dashboard.";
+  "Never answer a data question without calling run_query, or add_dashboard_block / rename_dashboard when the user asks to edit a dashboard.";
 
 /**
  * Instructions for a small model on the user's device. Shorter and more

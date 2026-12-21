@@ -880,6 +880,16 @@ needs Pablo's review), **Proposed** (designed, not built), or **Open**
   `dashboard.block_added_via_chat` (1E, D40). Editing, moving, removing,
   and creating dashboards (Phase 3.1). Confirmation for other tools
   (tracked in Avandar's Linear roadmap).
+- **Follow-up (2026-12-21, `data-agent-v7`).** Prompt `data-agent-v7` extends
+  dashboard chat with `rename_dashboard` and optional top-level
+  `block.position` (`"top"`, `"bottom"`, `{"before":"bN"}`, `{"after":"bN"}`)
+  across hosted chat, online agent, and offline agent. Versions v1 through v6
+  stay frozen for older clients. Per-turn structural inventories expose only
+  closed kinds, labels, ordinals, and UTF-16 question match spans with
+  non-recycled `bN` tokens mapped locally on device, keeping saved text and
+  Puck IDs off hosted requests. Off-page edits use v2 confirmation cards with
+  permission and concurrency conflict checks; restored titles stay display-only
+  via `HostedAnswerText` metadata.
 
 ## D45. Try again keeps the first attempt, and cards and analytics share today's code (built)
 

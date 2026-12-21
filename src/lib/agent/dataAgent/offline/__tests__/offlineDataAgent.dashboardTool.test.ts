@@ -110,6 +110,58 @@ describe("offline dashboard tool", () => {
     ).toEqual([false]);
   });
 
+  it("supports offline rename, nested block position, and missing-title clarification without forcing SQL", async () => {
+    const checkQuery = vi.fn();
+    const renameDashboard = vi
+      .fn()
+      .mockResolvedValue({ kind: "added_to_editor" });
+    const addDashboardBlock = vi
+      .fn()
+      .mockResolvedValue({ kind: "added_to_editor" });
+    const { llm, requests } = createLlm([
+      '{"action":"rename_dashboard","args":{"dashboard":"current","title":"Solicitudes Fundacion Oli"}}',
+      '{"action":"add_dashboard_block","args":{"dashboard":"current","block":{"kind":"HeadingBlock","text":"Resumen","level":2,"position":{"before":"b2"}},"summary":"Added heading."}}',
+      '{"action":"reply","text":"What title would you like for this dashboard?"}',
+    ]);
+    const agent = createOfflineDataAgent({
+      datasets: [US],
+      host: createHost({ checkQuery, renameDashboard, addDashboardBlock }),
+      llm,
+      models: { answer: "answer-model" },
+      contextWindow: 8192,
+      today: "2026-11-11",
+    });
+    const turns = buildTurnTexts([
+      {
+        message: "Ponle de titulo Solicitudes Fundacion Oli",
+        page: DASHBOARD_PAGE,
+      },
+      { message: "Add a heading before b2", page: DASHBOARD_PAGE },
+      { message: "Rename this dashboard", page: DASHBOARD_PAGE },
+    ]);
+
+    await agent.ask(turns[0]!);
+    await agent.ask(turns[1]!);
+    const clarify = await agent.ask(turns[2]!);
+
+    expect(renameDashboard).toHaveBeenCalledWith({
+      dashboard: "current",
+      title: "Solicitudes Fundacion Oli",
+    });
+    expect(addDashboardBlock).toHaveBeenCalledWith({
+      dashboard: "current",
+      block: expect.objectContaining({
+        kind: "HeadingBlock",
+        position: { before: "b2" },
+      }),
+    });
+    expect(checkQuery).not.toHaveBeenCalled();
+    expect(clarify.text).toContain("What title");
+    expect(JSON.stringify(requests[0]?.jsonSchema)).toContain(
+      "rename_dashboard",
+    );
+  });
+
   it.each([
     ["on a dashboard page", { page: DASHBOARD_PAGE }],
     [

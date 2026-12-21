@@ -54,7 +54,15 @@ vi.mock(
   "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/buildAgentTurnInputs",
   async (importOriginal) => {
     const original = await importOriginal<object>();
-    return { ...original, readAgentPageContext: readAgentPageContextMock };
+    return {
+      ...original,
+      readAgentPageContext: readAgentPageContextMock,
+      readAgentPageContextWithLocalDashboard: async (
+        ...args: unknown[]
+      ) => {
+        return { pageContext: await readAgentPageContextMock(...args) };
+      },
+    };
   },
 );
 

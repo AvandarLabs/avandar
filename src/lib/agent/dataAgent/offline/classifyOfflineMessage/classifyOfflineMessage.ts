@@ -20,11 +20,23 @@ const CHAT_PATTERN =
   /^((hi|hello|hey)( there)?|thanks|thank you|thx|ok|okay|great|cool|bye|good (morning|afternoon|evening))[\s!.,]*$|^(how do i|how can i|what can you|who are you|what are you|help\b)/i;
 
 /** A request to change a dashboard, which only the data tools can do. */
-const DASHBOARD_PATTERN = /\bdashboards?\b/i;
+const DASHBOARD_PATTERN = /\b(dashboards?|tableros?|paneles?|panel)\b/i;
 
-/** True when a message names a dashboard. */
+/** True when a message names a dashboard (English or Spanish). */
 export function namesDashboard(message: string): boolean {
   return DASHBOARD_PATTERN.test(message);
+}
+
+/**
+ * Words that signal a dashboard layout or title edit (rename, title, place,
+ * add block) rather than an ordinary data-analysis query.
+ */
+const DASHBOARD_EDIT_PATTERN =
+  /\b(rename|retitle|title|heading|callout|paragraph|divider|put|place|insert|pin|add\s+(a|an|the|this)?\s*(heading|title|note|callout|paragraph|text|divider|quote|list|code|card|chart|table|block)|renombr\w*|t[ií]tul\w*|pon(er|le)?|coloc\w*|agreg\w*|a[nñ]ad\w*|encabezad\w*|cambiar\s+el\s+nombre|ll[aá]m\w*)\b/i;
+
+/** True when a message looks like a dashboard edit rather than a data query. */
+export function isDashboardEditRequest(message: string): boolean {
+  return DASHBOARD_EDIT_PATTERN.test(message);
 }
 
 /** Words that only a question about the data would use. */

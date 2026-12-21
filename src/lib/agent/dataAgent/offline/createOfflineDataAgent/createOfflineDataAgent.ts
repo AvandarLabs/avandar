@@ -7,6 +7,7 @@ import {
 } from "@/lib/agent/dataAgent/offline/buildOfflineDataAgentSystemPrompt/buildOfflineDataAgentSystemPrompt";
 import {
   classifyOfflineMessage,
+  isDashboardEditRequest,
   namesDashboard,
 } from "@/lib/agent/dataAgent/offline/classifyOfflineMessage/classifyOfflineMessage";
 import { findQuestionValues } from "@/lib/agent/dataAgent/offline/findQuestionValues/findQuestionValues";
@@ -91,9 +92,15 @@ type OfflineSession = {
    * Whether the latest turn can be about a dashboard: the page or an
    * attached gadget is one, a card line or mention brings one, or the
    * message names one. Adds the dashboard rules to its prompt and the
-   * dashboard tool to its tool list.
+   * dashboard tools to its tool list.
    */
   hasDashboardContext: boolean;
+  /**
+   * True when the current turn is a dashboard edit request (rename, title, or
+   * block placement) with dashboard context, allowing clarification or
+   * layout-limit replies without forcing a SQL query first.
+   */
+  isDashboardEditTurn: boolean;
   /**
    * What the latest turn's blocks said about the page and the tray, so a
    * later block that says "unchanged" still counts.
@@ -204,6 +211,8 @@ async function _prepareQuestion({
     question,
   });
   session.hasDashboardContext = hasDashboardContext;
+  session.isDashboardEditTurn =
+    hasDashboardContext && isDashboardEditRequest(question);
   const systemPrompt = buildOfflineDataAgentSystemPrompt({
     datasets: options.datasets,
     profiles,
@@ -211,21 +220,13 @@ async function _prepareQuestion({
     queryStyle: options.queryStyle,
     hasDashboardContext,
   });
-  if (session.route.current === "chat") {
-    return {
-      systemPrompt,
-      messageText: _withBlocks({ blocks, text: question }),
-      dashboardContext: context,
-    };
-  }
-  const questionMessage = await _buildDataQuestionMessage({
-    options,
-    profiles,
-    question,
-  });
+  const text =
+    session.route.current === "chat"
+      ? question
+      : await _buildDataQuestionMessage({ options, profiles, question });
   return {
     systemPrompt,
-    messageText: _withBlocks({ blocks, text: questionMessage }),
+    messageText: _withBlocks({ blocks, text }),
     dashboardContext: context,
   };
 }
@@ -302,19 +303,27 @@ function _createLocalChoice({
  * rules come only on a turn that can use them, since a small model reads a
  * longer prompt and tool list less well.
  */
-export function createOfflineDataAgent(
-  options: Readonly<CreateOfflineDataAgentOptions>,
-): DataAgent {
-  const route: { current: OfflineMessageRoute } = { current: "data" };
-  const session: OfflineSession = {
+function _createInitialSession(
+  route: { current: OfflineMessageRoute },
+): OfflineSession {
+  return {
     route,
     hasDashboardContext: false,
+    isDashboardEditTurn: false,
     dashboardContext: {
       isPageDashboard: false,
       isAttachedDashboard: false,
       hasDashboardInTurn: false,
     },
   };
+}
+
+/** Creates the offline Pi data agent for one conversation. */
+export function createOfflineDataAgent(
+  options: Readonly<CreateOfflineDataAgentOptions>,
+): DataAgent {
+  const route: { current: OfflineMessageRoute } = { current: "data" };
+  const session = _createInitialSession(route);
   const { models, contextWindow } = options;
   const dataAgent = createDataAgent({
     datasets: options.datasets,
@@ -328,7 +337,11 @@ export function createOfflineDataAgent(
     streamFn: createLocalModelStreamFn({
       llm: options.llm,
       isReplyAllowed: (context) => {
-        return route.current === "chat" || _hasToolResultSinceUser(context);
+        return (
+          route.current === "chat" ||
+          session.isDashboardEditTurn ||
+          _hasToolResultSinceUser(context)
+        );
       },
     }),
     today: options.today,

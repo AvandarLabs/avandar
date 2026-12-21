@@ -186,8 +186,10 @@ The approved plan (D33) is tracked in Linear, in the "Ship the app-wide AI
 assistant with chat sessions" project; this section is the design behind it.
 
 1. Move the remaining Data Explorer features into the agent path: charts
-   (done through `run_query`'s `chart`), dashboards (`add_dashboard_block`,
-   done in 1D, [spec](../archive/phase-1d.md)), and "Try again" (done in 1E,
+   (done through `run_query`'s `chart`), dashboards (`add_dashboard_block`
+   with optional top-level `position` and `rename_dashboard` in
+   `data-agent-v7`, backed by volatile per-turn structural inventories and
+   v2 confirmation cards), and "Try again" (done in 1E,
    [spec](../archive/phase-1e.md)). Phase 1A is done: the agent answers on every
    page and results outside the Data Explorer show in the chat
    ([spec](../archive/phase-1a.md)).
