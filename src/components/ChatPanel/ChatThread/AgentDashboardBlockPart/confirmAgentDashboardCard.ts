@@ -1,4 +1,8 @@
-import { appendBlockToDashboard } from "@/clients/dashboards/agentDashboards/agentDashboards";
+import {
+  appendBlockToDashboard,
+  canEditWorkspaceDashboard,
+} from "@/clients/dashboards/agentDashboards/agentDashboards";
+import { readChatMap } from "@/clients/maps/readChatMap/readChatMap";
 import { AgentDashboardCardStore } from "@/components/ChatPanel/AgentDashboardCardStore/AgentDashboardCardStore";
 import { ChatAnalyticsPayloads } from "@/components/ChatPanel/useAvandarChatRuntime/ChatAnalyticsPayloads/ChatAnalyticsPayloads";
 import { AnalyticsClient } from "@/lib/analytics/AnalyticsClient";
@@ -20,6 +24,7 @@ const FAILURE_REASONS = {
   stale: "stale",
   failed: "network",
   unavailable: "unavailable",
+  map_unavailable: "map_unavailable",
 } as const;
 
 function _confirmedStatus({
@@ -51,6 +56,7 @@ type ConfirmAgentDashboardCardOptions = {
       "queuePendingBlock"
     >;
   };
+  isCurrent?: () => boolean;
 };
 
 /** Logs that a confirmed card's block reached its dashboard. */
@@ -67,6 +73,21 @@ function _logBlockAdded({
     app: "dashboards",
     payload,
   });
+}
+
+function _recordFailure(
+  options: Readonly<{
+    identity: AgentDashboardCardIdentity;
+    cardId: string;
+    reason: Extract<AgentDashboardCardStatus, { status: "failed" }>["reason"];
+  }>,
+): AgentDashboardCardStatus {
+  const status: AgentDashboardCardStatus = {
+    status: "failed",
+    reason: options.reason,
+  };
+  AgentDashboardCardStore.setStatus(options.identity, options.cardId, status);
+  return status;
 }
 
 /**
@@ -94,17 +115,71 @@ function _confirmIntoEditor(
   return status;
 }
 
+async function _checkDashboardEditability(
+  options: Readonly<{ workspaceId: string; dashboardId: string }>,
+): Promise<"editable" | "unavailable" | "network"> {
+  try {
+    return (await canEditWorkspaceDashboard(options))
+      ? "editable"
+      : "unavailable";
+  } catch {
+    return "network";
+  }
+}
+
+async function _verifyMapAccessBeforeConfirm(
+  options: Readonly<ConfirmAgentDashboardCardOptions>,
+): Promise<AgentDashboardCardStatus | undefined> {
+  const { card, dashboard, identity, isCurrent } = options;
+  if (card.block.kind !== "Map") {
+    return undefined;
+  }
+  const map = await readChatMap({
+    workspaceId: identity.workspaceId,
+    mapId: card.block.mapId,
+  });
+  if (!map) {
+    return _recordFailure({
+      identity,
+      cardId: card.cardId,
+      reason: "map_unavailable",
+    });
+  }
+  const editability = await _checkDashboardEditability({
+    workspaceId: identity.workspaceId,
+    dashboardId: dashboard.id,
+  });
+  if (editability !== "editable") {
+    return _recordFailure({
+      identity,
+      cardId: card.cardId,
+      reason: editability,
+    });
+  }
+  if (isCurrent && !isCurrent()) {
+    return _recordFailure({ identity, cardId: card.cardId, reason: "stale" });
+  }
+  return undefined;
+}
+
 /**
  * Confirms a dashboard card. When the dashboard is open in the editor right
  * now, the block goes there unsaved, since the editor's next Save would
  * overwrite a row written underneath it. Otherwise the block is saved to
- * the dashboard. A block that reaches the dashboard is logged once. The
- * card's status records how it ended.
+ * the dashboard. Map cards recheck map access, workspace dashboard
+ * editability, and caller currency before either path.
  */
 export async function confirmAgentDashboardCard(
   options: Readonly<ConfirmAgentDashboardCardOptions>,
 ): Promise<AgentDashboardCardStatus> {
-  const { card, dashboard, identity, editor } = options;
+  const { card, dashboard, identity, editor, isCurrent } = options;
+  if (isCurrent && !isCurrent()) {
+    return _recordFailure({ identity, cardId: card.cardId, reason: "stale" });
+  }
+  const mapFailure = await _verifyMapAccessBeforeConfirm(options);
+  if (mapFailure) {
+    return mapFailure;
+  }
   if (editor.activeDashboardId === dashboard.id) {
     return _confirmIntoEditor(options);
   }
@@ -112,6 +187,7 @@ export async function confirmAgentDashboardCard(
     workspaceId: identity.workspaceId as Workspace.Id,
     dashboardId: dashboard.id,
     block: card.block,
+    ...(isCurrent ? { isCurrent } : {}),
   });
   if (result.kind === "saved") {
     _logBlockAdded({

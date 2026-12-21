@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   appendBlockToDashboard,
   canEditDashboard,
+  canEditWorkspaceDashboard,
   loadWorkspaceDashboardCandidates,
 } from "@/clients/dashboards/agentDashboards/agentDashboards";
 import type { Workspace } from "$/models/Workspace/Workspace";
@@ -13,6 +14,7 @@ const {
   updateIfUnchangedMock,
   prepareDocumentMock,
   invalidateMock,
+  readChatMapMock,
 } = vi.hoisted(() => {
   return {
     getAllMock: vi.fn(),
@@ -21,7 +23,12 @@ const {
     updateIfUnchangedMock: vi.fn(),
     prepareDocumentMock: vi.fn(),
     invalidateMock: vi.fn(),
+    readChatMapMock: vi.fn(),
   };
+});
+
+vi.mock("@/clients/maps/readChatMap/readChatMap", () => {
+  return { readChatMap: readChatMapMock };
 });
 
 vi.mock("@/clients/dashboards/DashboardClient/DashboardClient", () => {
@@ -71,10 +78,13 @@ vi.mock("$/db/supabase/AvaSupabase", () => {
 
 const DASHBOARD = {
   id: "d-1",
+  workspaceId: "ws-1",
   name: "COVID 2022",
   updatedAt: "2026-11-10T10:00:00Z",
   config: { root: { props: { title: "COVID 2022" } }, content: [] },
 };
+const M1 = "aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa";
+const MAP_BLOCK = { kind: "Map", mapId: M1 } as const;
 const HEADING = { kind: "HeadingBlock", text: "Deaths" } as const;
 const APPEND_OPTIONS = {
   workspaceId: "ws-1" as Workspace.Id,
@@ -185,5 +195,67 @@ describe("appendBlockToDashboard", () => {
     await expect(appendBlockToDashboard(APPEND_OPTIONS)).resolves.toEqual({
       kind: "failed",
     });
+  });
+
+  it("rejects a closed dashboard belonging to another workspace", async () => {
+    canAccessMock.mockResolvedValue(true);
+    getByIdMock.mockResolvedValue({ ...DASHBOARD, workspaceId: "ws-other" });
+
+    await expect(appendBlockToDashboard(APPEND_OPTIONS)).resolves.toEqual({
+      kind: "unavailable",
+    });
+    expect(updateIfUnchangedMock).not.toHaveBeenCalled();
+  });
+
+  it("rechecks map access before each optimistic write and stops when revoked between attempts", async () => {
+    _givenEditableDashboard();
+    readChatMapMock
+      .mockResolvedValueOnce({ id: M1, name: "Origins" })
+      .mockResolvedValueOnce(undefined);
+    updateIfUnchangedMock.mockResolvedValueOnce(undefined);
+
+    const result = await appendBlockToDashboard({
+      workspaceId: "ws-1" as Workspace.Id,
+      dashboardId: "d-1",
+      block: MAP_BLOCK,
+    });
+
+    expect(updateIfUnchangedMock).toHaveBeenCalledTimes(1);
+    expect(readChatMapMock).toHaveBeenCalledTimes(2);
+    expect(result).toEqual({ kind: "map_unavailable" });
+  });
+
+  it("returns stale without writing when isCurrent turns false before a Map write", async () => {
+    _givenEditableDashboard();
+    let current = true;
+    readChatMapMock.mockImplementationOnce(async () => {
+      current = false;
+      return { id: M1, name: "Origins" };
+    });
+
+    const result = await appendBlockToDashboard({
+      workspaceId: "ws-1" as Workspace.Id,
+      dashboardId: "d-1",
+      block: MAP_BLOCK,
+      isCurrent: () => {
+        return current;
+      },
+    });
+
+    expect(result).toEqual({ kind: "stale" });
+    expect(updateIfUnchangedMock).not.toHaveBeenCalled();
+  });
+
+  it("verifies workspace ownership alongside edit permission in canEditWorkspaceDashboard", async () => {
+    canAccessMock.mockResolvedValue(true);
+    getAllMock.mockResolvedValueOnce([DASHBOARD]);
+    await expect(
+      canEditWorkspaceDashboard({ workspaceId: "ws-1", dashboardId: "d-1" }),
+    ).resolves.toBe(true);
+
+    getAllMock.mockResolvedValueOnce([]);
+    await expect(
+      canEditWorkspaceDashboard({ workspaceId: "ws-1", dashboardId: "d-1" }),
+    ).resolves.toBe(false);
   });
 });

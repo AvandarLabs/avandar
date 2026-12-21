@@ -1,24 +1,42 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { addAgentDashboardBlock } from "@/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/addAgentDashboardBlock";
 import { AnalyticsClient } from "@/lib/analytics/AnalyticsClient";
 import type { AgentDashboardBlockData } from "@/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardBlock";
 import type { DataAgentTurnOptions } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentConversation.types";
 
-const { loadCandidatesMock, canEditMock } = vi.hoisted(() => {
-  return { loadCandidatesMock: vi.fn(), canEditMock: vi.fn() };
+const {
+  loadCandidatesMock,
+  canEditMock,
+  canEditWorkspaceDashboardMock,
+  readChatMapMock,
+} = vi.hoisted(() => {
+  return {
+    loadCandidatesMock: vi.fn(),
+    canEditMock: vi.fn(),
+    canEditWorkspaceDashboardMock: vi.fn(),
+    readChatMapMock: vi.fn(),
+  };
 });
 
 vi.mock("@/clients/dashboards/agentDashboards/agentDashboards", () => {
   return {
     loadWorkspaceDashboardCandidates: loadCandidatesMock,
     canEditDashboard: canEditMock,
+    canEditWorkspaceDashboard: canEditWorkspaceDashboardMock,
   };
+});
+
+vi.mock("@/clients/maps/readChatMap/readChatMap", () => {
+  return { readChatMap: readChatMapMock };
 });
 
 vi.mock("@/lib/analytics/AnalyticsClient", () => {
   return { AnalyticsClient: { logEvent: vi.fn() } };
 });
 
+const M1 = "aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa";
+const MAP = { kind: "Map", mapId: M1 } as const;
 const HEADING = { kind: "HeadingBlock", text: "Deaths" } as const;
 
 /** The open editor, showing two blocks of the open dashboard. */
@@ -238,6 +256,145 @@ describe("addAgentDashboardBlock", () => {
       });
 
       expect(AnalyticsClient.logEvent).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("Map access and placement checks", () => {
+    beforeEach(() => {
+      vi.clearAllMocks();
+      canEditMock.mockResolvedValue(true);
+      canEditWorkspaceDashboardMock.mockResolvedValue(true);
+      readChatMapMock.mockResolvedValue({ id: M1, name: "Origins" });
+    });
+
+    it("rejects offline Map placement before loading dashboard targets", async () => {
+      const turn = _turn({ isOffline: true });
+      const cards: AgentDashboardBlockData[] = [];
+
+      await expect(
+        addAgentDashboardBlock({
+          turn,
+          cards,
+          request: { dashboard: "Mortality", block: MAP },
+        }),
+      ).resolves.toEqual({ kind: "map_unavailable" });
+      expect(readChatMapMock).not.toHaveBeenCalled();
+      expect(loadCandidatesMock).not.toHaveBeenCalled();
+      expect(cards).toEqual([]);
+      expect(AnalyticsClient.logEvent).not.toHaveBeenCalled();
+    });
+
+    it("places a verified Map in an open editor or on a pending card", async () => {
+      const turn = _turn({});
+      const cards: AgentDashboardBlockData[] = [];
+
+      await expect(
+        addAgentDashboardBlock({
+          turn,
+          cards,
+          request: { dashboard: "current", block: MAP },
+        }),
+      ).resolves.toEqual({ kind: "added_to_editor" });
+      expect(
+        turn.dashboardEditor?.dispatch.queuePendingBlock,
+      ).toHaveBeenCalledTimes(1);
+      expect(readChatMapMock).toHaveBeenCalledTimes(2);
+      expect(AnalyticsClient.logEvent).toHaveBeenCalledTimes(1);
+
+      loadCandidatesMock.mockResolvedValue([
+        { id: "d-other", name: "Mortality" },
+      ]);
+      await expect(
+        addAgentDashboardBlock({
+          turn: _turn({}),
+          cards,
+          request: { dashboard: "Mortality", block: MAP },
+        }),
+      ).resolves.toEqual({ kind: "card_shown" });
+      expect(cards).toHaveLength(1);
+      expect(cards[0]?.block).toEqual(MAP);
+    });
+
+    it("fails closed when map access is revoked before placement recheck or target is cross-workspace", async () => {
+      readChatMapMock
+        .mockResolvedValueOnce({ id: M1, name: "Origins" })
+        .mockResolvedValueOnce(undefined);
+      const turn = _turn({});
+
+      await expect(
+        addAgentDashboardBlock({
+          turn,
+          cards: [],
+          request: { dashboard: "current", block: MAP },
+        }),
+      ).resolves.toEqual({ kind: "map_unavailable" });
+      expect(
+        turn.dashboardEditor?.dispatch.queuePendingBlock,
+      ).not.toHaveBeenCalled();
+      expect(AnalyticsClient.logEvent).not.toHaveBeenCalled();
+
+      readChatMapMock.mockResolvedValue({ id: M1, name: "Origins" });
+      canEditWorkspaceDashboardMock.mockResolvedValue(false);
+      loadCandidatesMock.mockResolvedValue([
+        { id: "d-foreign", name: "Foreign" },
+      ]);
+      await expect(
+        addAgentDashboardBlock({
+          turn: _turn({}),
+          cards: [],
+          request: { dashboard: "Foreign", block: MAP },
+        }),
+      ).resolves.toEqual({ kind: "not_found" });
+    });
+
+    it("rejects placement when the turn becomes stale or the live editor switches during awaits", async () => {
+      let liveEditorId: string | undefined = "d-open";
+      let stale = false;
+      readChatMapMock.mockImplementationOnce(async () => {
+        liveEditorId = "d-switched";
+        return { id: M1, name: "Origins" };
+      });
+      const turn = _turn({
+        dashboardEditor: createPartialDoubleForTest<
+          NonNullable<DataAgentTurnOptions["dashboardEditor"]>
+        >({
+          activeDashboardId: "d-open",
+          dispatch: { queuePendingBlock: vi.fn() },
+          getState: () => {
+            return { ...EDITOR_STATE, activeDashboardId: liveEditorId };
+          },
+        }),
+        isStale: () => {
+          return stale;
+        },
+      });
+
+      await expect(
+        addAgentDashboardBlock({
+          turn,
+          cards: [],
+          request: { dashboard: "current", block: MAP },
+        }),
+      ).resolves.toEqual({ kind: "no_current" });
+      expect(
+        turn.dashboardEditor?.dispatch.queuePendingBlock,
+      ).not.toHaveBeenCalled();
+
+      liveEditorId = "d-open";
+      readChatMapMock.mockImplementationOnce(async () => {
+        stale = true;
+        return { id: M1, name: "Origins" };
+      });
+      await expect(
+        addAgentDashboardBlock({
+          turn,
+          cards: [],
+          request: { dashboard: "current", block: MAP },
+        }),
+      ).resolves.toEqual({ kind: "map_unavailable" });
+      expect(
+        turn.dashboardEditor?.dispatch.queuePendingBlock,
+      ).not.toHaveBeenCalled();
     });
   });
 });

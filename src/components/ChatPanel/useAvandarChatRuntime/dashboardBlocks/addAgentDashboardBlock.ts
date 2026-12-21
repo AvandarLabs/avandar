@@ -1,7 +1,9 @@
 import {
   canEditDashboard,
+  canEditWorkspaceDashboard,
   loadWorkspaceDashboardCandidates,
 } from "@/clients/dashboards/agentDashboards/agentDashboards";
+import { readChatMap } from "@/clients/maps/readChatMap/readChatMap";
 import { AgentDashboardBlock } from "@/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardBlock";
 import { ChatAnalyticsPayloads } from "@/components/ChatPanel/useAvandarChatRuntime/ChatAnalyticsPayloads/ChatAnalyticsPayloads";
 import { resolveAgentDashboardTarget } from "@/lib/agent/dataAgent/dashboards/resolveAgentDashboardTarget";
@@ -95,6 +97,119 @@ function _queueIntoEditor(
   });
 }
 
+async function _canEditTarget(
+  options: Readonly<{
+    turn: DataAgentTurnOptions;
+    dashboardId: string;
+    isMap: boolean;
+  }>,
+): Promise<boolean> {
+  return options.isMap
+    ? canEditWorkspaceDashboard({
+        workspaceId: options.turn.workspaceId,
+        dashboardId: options.dashboardId,
+      })
+    : canEditDashboard(options.dashboardId);
+}
+
+async function _verifyMapPlacement(
+  options: Readonly<{
+    turn: DataAgentTurnOptions;
+    mapId: string;
+    editorDashboardId: string | undefined;
+  }>,
+): Promise<DataAgentDashboardBlockOutcome | undefined> {
+  const { turn, mapId, editorDashboardId } = options;
+  const verifiedMap = await readChatMap({
+    workspaceId: turn.workspaceId,
+    mapId,
+  });
+  if (!verifiedMap || turn.isStale?.()) {
+    return { kind: "map_unavailable" };
+  }
+  if (editorDashboardId !== undefined) {
+    const canEdit = await canEditWorkspaceDashboard({
+      workspaceId: turn.workspaceId,
+      dashboardId: editorDashboardId,
+    });
+    if (!canEdit || turn.isStale?.()) {
+      return { kind: "no_current" };
+    }
+    const liveEditorId = turn.dashboardEditor?.getState().activeDashboardId;
+    if (liveEditorId !== editorDashboardId) {
+      return { kind: "no_current" };
+    }
+  }
+  return undefined;
+}
+
+async function _preflightMapAccess(
+  options: Readonly<{ turn: DataAgentTurnOptions; mapId: string }>,
+): Promise<boolean> {
+  if (options.turn.isOffline) {
+    return false;
+  }
+  const readableMap = await readChatMap({
+    workspaceId: options.turn.workspaceId,
+    mapId: options.mapId,
+  });
+  return Boolean(readableMap && !options.turn.isStale?.());
+}
+
+function _applyTarget(
+  options: Readonly<{
+    turn: DataAgentTurnOptions;
+    cards: AgentDashboardBlockData[];
+    block: ChatGeneratedDashboardBlock;
+    target:
+      | { kind: "editor"; dashboardId: string }
+      | { kind: "card"; candidates: readonly AgentDashboardCandidate[] };
+  }>,
+): DataAgentDashboardBlockOutcome {
+  const { turn, cards, block, target } = options;
+  if (target.kind === "editor" && turn.dashboardEditor) {
+    _queueIntoEditor({
+      turn,
+      editor: turn.dashboardEditor,
+      block,
+      dashboardId: target.dashboardId,
+    });
+    return { kind: "added_to_editor" };
+  }
+  if (target.kind === "card") {
+    cards.push(
+      AgentDashboardBlock.create({ block, candidates: target.candidates }),
+    );
+    return { kind: "card_shown" };
+  }
+  return { kind: "no_current" };
+}
+
+function _findTarget(
+  options: Readonly<{
+    turn: DataAgentTurnOptions;
+    requested: string;
+    isMap: boolean;
+  }>,
+) {
+  const { turn, requested, isMap } = options;
+  const pageDashboard = turn.pageContext?.dashboard;
+  return resolveAgentDashboardTarget({
+    requested,
+    openEditorDashboardId: turn.dashboardEditor?.activeDashboardId,
+    pageDashboard: pageDashboard
+      ? { id: pageDashboard.id, name: pageDashboard.name }
+      : undefined,
+    contextDashboards: _contextDashboardsOf(turn.gadgetContext),
+    loadWorkspaceDashboards: () => {
+      return _loadWorkspaceDashboardsOnce(turn);
+    },
+    canEdit: (dashboardId) => {
+      return _canEditTarget({ turn, dashboardId, isMap });
+    },
+  });
+}
+
 /**
  * The browser's `addDashboardBlock`. Finds the dashboard the agent named
  * on this device, then queues the block unsaved into the open editor, or
@@ -109,36 +224,36 @@ export async function addAgentDashboardBlock(
   }>,
 ): Promise<DataAgentDashboardBlockOutcome> {
   const { turn, request } = options;
-  const pageDashboard = turn.pageContext?.dashboard;
-  const target = await resolveAgentDashboardTarget({
+  const isMap = request.block.kind === "Map";
+  if (
+    isMap &&
+    !(await _preflightMapAccess({ turn, mapId: request.block.mapId }))
+  ) {
+    return { kind: "map_unavailable" };
+  }
+  const target = await _findTarget({
+    turn,
     requested: request.dashboard,
-    openEditorDashboardId: turn.dashboardEditor?.activeDashboardId,
-    pageDashboard: pageDashboard
-      ? { id: pageDashboard.id, name: pageDashboard.name }
-      : undefined,
-    contextDashboards: _contextDashboardsOf(turn.gadgetContext),
-    loadWorkspaceDashboards: () => {
-      return _loadWorkspaceDashboardsOnce(turn);
-    },
-    canEdit: canEditDashboard,
+    isMap,
   });
-  if (target.kind === "editor" && turn.dashboardEditor) {
-    _queueIntoEditor({
+  if (target.kind !== "editor" && target.kind !== "card") {
+    return target;
+  }
+  if (request.block.kind === "Map") {
+    const denial = await _verifyMapPlacement({
       turn,
-      editor: turn.dashboardEditor,
-      block: request.block,
-      dashboardId: target.dashboardId,
+      mapId: request.block.mapId,
+      editorDashboardId:
+        target.kind === "editor" ? target.dashboardId : undefined,
     });
-    return { kind: "added_to_editor" };
+    if (denial) {
+      return denial;
+    }
   }
-  if (target.kind === "card") {
-    options.cards.push(
-      AgentDashboardBlock.create({
-        block: request.block,
-        candidates: target.candidates,
-      }),
-    );
-    return { kind: "card_shown" };
-  }
-  return target.kind === "editor" ? { kind: "no_current" } : target;
+  return _applyTarget({
+    turn,
+    cards: options.cards,
+    block: request.block,
+    target,
+  });
 }

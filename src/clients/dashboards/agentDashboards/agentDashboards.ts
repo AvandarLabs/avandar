@@ -3,6 +3,7 @@ import { DashboardParsers } from "$/models/Dashboard/DashboardParsers";
 import { DashboardClient } from "@/clients/dashboards/DashboardClient/DashboardClient";
 import { countDashboardTiles } from "@/clients/dashboards/findDashboardTile/findDashboardTile";
 import { updateDashboardRowIfUnchanged } from "@/clients/dashboards/updateDashboardRowIfUnchanged";
+import { readChatMap } from "@/clients/maps/readChatMap/readChatMap";
 import { UserClient } from "@/clients/UserClient";
 import { AvaQueryClient } from "@/config/AvaQueryClient";
 import { buildPendingDashboardBlock } from "@/views/DashboardApp/AvaPage/pblocks/buildPendingDashboardBlock/buildPendingDashboardBlock";
@@ -21,6 +22,8 @@ export type AppendDashboardBlockResult =
   | { kind: "stale" }
   /** The dashboard is gone, or the user can no longer edit it. */
   | { kind: "unavailable" }
+  /** The referenced map is no longer readable in this workspace. */
+  | { kind: "map_unavailable" }
   /** The request failed, most often for want of a connection. */
   | { kind: "failed" };
 
@@ -55,6 +58,33 @@ export function canEditDashboard(dashboardId: string): Promise<boolean> {
   });
 }
 
+/**
+ * Whether the dashboard belongs to `workspaceId` under caller RLS and the
+ * caller holds editor access to it.
+ */
+export async function canEditWorkspaceDashboard(
+  options: Readonly<{ workspaceId: string; dashboardId: string }>,
+): Promise<boolean> {
+  const [isEditable, dashboards] = await Promise.all([
+    canEditDashboard(options.dashboardId),
+    DashboardClient.getAll({
+      where: {
+        workspace_id: { eq: options.workspaceId },
+        id: { eq: options.dashboardId },
+      },
+    }),
+  ]);
+  return (
+    isEditable &&
+    dashboards.some((dashboard) => {
+      return (
+        dashboard.id === options.dashboardId &&
+        dashboard.workspaceId === options.workspaceId
+      );
+    })
+  );
+}
+
 /** The dashboard's content with the block appended and bindings prepared. */
 async function _appendedConfig(
   options: Readonly<{
@@ -77,18 +107,21 @@ async function _appendedConfig(
   return prepared as Dashboard.T["config"];
 }
 
+type AppendBlockOptions = Readonly<{
+  workspaceId: Workspace.Id;
+  dashboardId: string;
+  block: ChatGeneratedDashboardBlock;
+  isCurrent?: () => boolean;
+}>;
+
 /** One read, append, and save. Undefined when the row changed meanwhile. */
 async function _trySave(
-  options: Readonly<{
-    workspaceId: Workspace.Id;
-    dashboardId: string;
-    block: ChatGeneratedDashboardBlock;
-  }>,
+  options: AppendBlockOptions,
 ): Promise<AppendDashboardBlockResult | undefined> {
   const dashboard = await DashboardClient.getById({
     id: options.dashboardId as Dashboard.Id,
   });
-  if (!dashboard) {
+  if (!dashboard || dashboard.workspaceId !== options.workspaceId) {
     return { kind: "unavailable" };
   }
   const config = await _appendedConfig({
@@ -96,6 +129,18 @@ async function _trySave(
     block: options.block,
     workspaceId: options.workspaceId,
   });
+  if (options.block.kind === "Map") {
+    const map = await readChatMap({
+      workspaceId: options.workspaceId,
+      mapId: options.block.mapId,
+    });
+    if (!map) {
+      return { kind: "map_unavailable" };
+    }
+  }
+  if (options.isCurrent && !options.isCurrent()) {
+    return { kind: "stale" };
+  }
   const updated = await updateDashboardRowIfUnchanged({
     dbClient: AvaSupabase.db(),
     dashboard,
@@ -111,13 +156,12 @@ async function _trySave(
  * snapshot is never touched.
  */
 export async function appendBlockToDashboard(
-  options: Readonly<{
-    workspaceId: Workspace.Id;
-    dashboardId: string;
-    block: ChatGeneratedDashboardBlock;
-  }>,
+  options: AppendBlockOptions,
 ): Promise<AppendDashboardBlockResult> {
   try {
+    if (options.isCurrent && !options.isCurrent()) {
+      return { kind: "stale" };
+    }
     if (!(await canEditDashboard(options.dashboardId))) {
       return { kind: "unavailable" };
     }

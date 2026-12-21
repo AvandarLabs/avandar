@@ -47,16 +47,23 @@ describe("AgentDashboardBlock", () => {
     ).toBeUndefined();
   });
 
-  it("rejects stored Map cards until access checks are enabled", () => {
+  it("round-trips a validated Map card keeping only version 1 and mapId", () => {
+    const M1 = "aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa";
     const card = AgentDashboardBlock.create({
-      block: HEADING,
+      block: { kind: "Map", mapId: M1 },
       candidates: [COVID],
     });
 
     expect(
       AgentDashboardBlock.parse({
         ...card,
-        block: { kind: "Map", mapId: "aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa" },
+        block: { kind: "Map", mapId: M1, name: "Fake" },
+      }),
+    ).toEqual(card);
+    expect(
+      AgentDashboardBlock.parse({
+        ...card,
+        block: { kind: "Map", mapId: "not-a-uuid" },
       }),
     ).toBeUndefined();
   });

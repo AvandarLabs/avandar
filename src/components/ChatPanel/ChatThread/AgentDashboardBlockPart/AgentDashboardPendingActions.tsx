@@ -1,5 +1,5 @@
 import { Stack } from "@mantine/core";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AgentDashboardCardStore } from "@/components/ChatPanel/AgentDashboardCardStore/AgentDashboardCardStore";
 import { AgentDashboardChoice } from "@/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardChoice";
 import { AgentDashboardPendingButtons } from "@/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardPendingButtons";
@@ -10,9 +10,64 @@ import type { AgentDashboardBlockData } from "@/components/ChatPanel/ChatThread/
 import type { AgentDashboardCandidate } from "@/lib/agent/dataAgent/dashboards/resolveAgentDashboardTarget";
 import type { ReactNode } from "react";
 
+function _isSameIdentity(
+  options: Readonly<{
+    left: AgentDashboardCardIdentity;
+    right: AgentDashboardCardIdentity;
+  }>,
+): boolean {
+  const { left, right } = options;
+  return (
+    left.workspaceId === right.workspaceId &&
+    left.userId === right.userId &&
+    left.sessionId === right.sessionId
+  );
+}
+
+function useLiveConfirmRefs(
+  options: Readonly<{
+    identity: AgentDashboardCardIdentity;
+    activeDashboardId: string | undefined;
+  }>,
+) {
+  const isMountedRef = useRef(true);
+  const liveIdentityRef = useRef(options.identity);
+  liveIdentityRef.current = options.identity;
+  const liveActiveDashboardIdRef = useRef(options.activeDashboardId);
+  liveActiveDashboardIdRef.current = options.activeDashboardId;
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
+
+  const makeIsCurrent = (
+    started: Readonly<{
+      identity: AgentDashboardCardIdentity;
+      activeDashboardId: string | undefined;
+    }>,
+  ) => {
+    return (): boolean => {
+      return (
+        isMountedRef.current &&
+        _isSameIdentity({
+          left: liveIdentityRef.current,
+          right: started.identity,
+        }) &&
+        liveActiveDashboardIdRef.current === started.activeDashboardId
+      );
+    };
+  };
+
+  return { isMountedRef, makeIsCurrent };
+}
+
 /**
  * Confirms the card on the dashboard picked now. The editor's state is read
- * at render time, so the check sees the editor as the user clicks.
+ * at render time and checked again after async reads so an unmount, identity
+ * switch, or editor transition cannot apply a stale confirmation.
  */
 function useConfirmCard(
   options: Readonly<{
@@ -25,10 +80,16 @@ function useConfirmCard(
   const editorState = DashboardEditorStateManager.useState();
   const dispatch = DashboardEditorStateManager.useDispatch();
   const [isBusy, setIsBusy] = useState(false);
+  const { isMountedRef, makeIsCurrent } = useLiveConfirmRefs({
+    identity,
+    activeDashboardId: editorState.activeDashboardId,
+  });
+
   const confirm = async (): Promise<void> => {
     if (dashboard === undefined) {
       return;
     }
+    const startedEditorId = editorState.activeDashboardId;
     setIsBusy(true);
     try {
       await confirmAgentDashboardCard({
@@ -36,13 +97,19 @@ function useConfirmCard(
         dashboard,
         identity,
         editor: {
-          activeDashboardId: editorState.activeDashboardId,
+          activeDashboardId: startedEditorId,
           editorData: editorState.editorData,
           dispatch,
         },
+        isCurrent: makeIsCurrent({
+          identity,
+          activeDashboardId: startedEditorId,
+        }),
       });
     } finally {
-      setIsBusy(false);
+      if (isMountedRef.current) {
+        setIsBusy(false);
+      }
     }
   };
   return { isBusy, confirm };

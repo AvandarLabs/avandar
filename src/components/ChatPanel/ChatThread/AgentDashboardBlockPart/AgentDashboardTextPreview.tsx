@@ -4,7 +4,10 @@ import { Stack, Text } from "@mantine/core";
 import type { AgentDashboardBlockData } from "@/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardBlock";
 import type { ReactNode } from "react";
 
-type TextBlock = Exclude<AgentDashboardBlockData["block"], { kind: "DataViz" }>;
+type TextBlock = Exclude<
+  AgentDashboardBlockData["block"],
+  { kind: "DataViz" | "Map" }
+>;
 
 /** What each kind of block is called to the user. */
 const BLOCK_KIND_LABELS = {
@@ -17,7 +20,6 @@ const BLOCK_KIND_LABELS = {
   CodeBlock: msg`Code`,
   TableBlock: msg`Table`,
   Card: msg`Card`,
-  Map: msg`Map`,
 };
 
 /** The text of a block worth showing in a preview, if it has any. */
@@ -40,8 +42,6 @@ function _blockPreviewText(block: TextBlock): string | undefined {
       return block.data;
     case "Card":
       return block.title;
-    case "Map":
-      return undefined;
   }
 }
 

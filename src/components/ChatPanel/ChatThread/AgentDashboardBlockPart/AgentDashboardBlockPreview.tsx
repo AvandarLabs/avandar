@@ -1,4 +1,5 @@
 import { AgentDashboardChartPreview } from "@/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardChartPreview";
+import { AgentDashboardMapPreview } from "@/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardMapPreview";
 import { AgentDashboardTextPreview } from "@/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardTextPreview";
 import type { AgentDashboardBlockData } from "@/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardBlock";
 import type { ReactNode } from "react";
@@ -9,9 +10,11 @@ export function AgentDashboardBlockPreview({
 }: {
   card: AgentDashboardBlockData;
 }): ReactNode {
-  return card.block.kind === "DataViz" ? (
-    <AgentDashboardChartPreview block={card.block} />
-  ) : (
-    <AgentDashboardTextPreview block={card.block} />
-  );
+  if (card.block.kind === "DataViz") {
+    return <AgentDashboardChartPreview block={card.block} />;
+  }
+  if (card.block.kind === "Map") {
+    return <AgentDashboardMapPreview block={card.block} />;
+  }
+  return <AgentDashboardTextPreview block={card.block} />;
 }

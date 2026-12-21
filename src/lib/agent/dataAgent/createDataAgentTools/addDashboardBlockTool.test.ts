@@ -253,4 +253,15 @@ describe("add_dashboard_block", () => {
     expect(host.checkQuery).not.toHaveBeenCalled();
     expect(state.dashboardBlock).toBeUndefined();
   });
+
+  it("returns an error with no success state when host reports map_unavailable", async () => {
+    const host = _createHost({
+      addDashboardBlock: vi.fn().mockResolvedValue({ kind: "map_unavailable" }),
+    });
+    const { result, state } = await _add({ host, block: HEADING });
+
+    expect(result.isError).toBe(true);
+    expect(result.details).toEqual({ outcome: "map_unavailable" });
+    expect(state.dashboardBlock).toBeUndefined();
+  });
 });

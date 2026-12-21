@@ -141,6 +141,12 @@ function _toToolResult({
         text: `No dashboard named "${params.dashboard}" that the user can edit. Tell the user, and ask which dashboard they mean.`,
         outcome: outcome.kind,
       });
+    case "map_unavailable":
+      return _reply({
+        text: "That map is no longer available in this workspace. Tell the user.",
+        outcome: outcome.kind,
+        flags: { isError: true, terminate: true },
+      });
   }
 }
 

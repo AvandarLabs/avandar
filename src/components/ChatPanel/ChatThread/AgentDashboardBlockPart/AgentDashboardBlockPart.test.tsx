@@ -5,21 +5,29 @@ import {
 } from "@/components/ChatPanel/AgentDashboardCardStore/AgentDashboardCardStore";
 import { AgentDashboardBlock } from "@/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardBlock";
 import { AgentDashboardBlockPart } from "@/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardBlockPart";
-import { AgentDashboardBlockPreview } from "@/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardBlockPreview";
-import { fireEvent, render, renderHook, screen, waitFor } from "@/test-utils";
+import { act, fireEvent, render, renderHook, screen, waitFor } from "@/test-utils";
 import type { AgentDashboardCardStatus } from "@/components/ChatPanel/AgentDashboardCardStore/AgentDashboardCardStore";
 import type { AgentDashboardBlockData } from "@/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardBlock";
 import type { DataMessagePartProps } from "@assistant-ui/react";
 import type { ReactNode } from "react";
 
-const { confirmMock, useAgentQueryResultViewMock, useChatSessionsMock } =
-  vi.hoisted(() => {
-    return {
-      confirmMock: vi.fn(),
-      useAgentQueryResultViewMock: vi.fn(),
-      useChatSessionsMock: vi.fn(),
-    };
-  });
+const {
+  confirmMock,
+  useAgentQueryResultViewMock,
+  useChatSessionsMock,
+  readChatMapMock,
+} = vi.hoisted(() => {
+  return {
+    confirmMock: vi.fn(),
+    useAgentQueryResultViewMock: vi.fn(),
+    useChatSessionsMock: vi.fn(),
+    readChatMapMock: vi.fn(),
+  };
+});
+
+vi.mock("@/clients/maps/readChatMap/readChatMap", () => {
+  return { readChatMap: readChatMapMock };
+});
 
 // Renders the link target into `href`, so a test can assert params
 // without a router.
@@ -276,7 +284,6 @@ describe("AgentDashboardBlockPart resolved card", () => {
       isReported: false,
     });
     render(<AgentDashboardBlockPart {..._props(HEADING_CARD)} />);
-
     expect(
       screen.getByRole("link", { name: "Open COVID 2022" }),
     ).toHaveAttribute("href", "/acme/dashboards/edit/d-1");
@@ -284,7 +291,6 @@ describe("AgentDashboardBlockPart resolved card", () => {
     expect(screen.queryByRole("button")).toBeNull();
     expect(screen.queryByText(/Save the dashboard/)).toBeNull();
   });
-
   it("says an unsaved block still needs saving in the open editor", () => {
     _withStatus({
       status: "confirmed",
@@ -294,44 +300,35 @@ describe("AgentDashboardBlockPart resolved card", () => {
       isReported: false,
     });
     render(<AgentDashboardBlockPart {..._props(HEADING_CARD)} />);
-
     expect(
       screen.getByText(
         "It is in the open editor. Save the dashboard to keep it.",
       ),
     ).toBeVisible();
   });
-
   it("offers Retry after a network failure and makes the card pending", () => {
     _withStatus({ status: "failed", reason: "network" });
     render(<AgentDashboardBlockPart {..._props(HEADING_CARD)} />);
-
     expect(
       screen.getByText("Couldn't save. Check your connection and try again."),
     ).toBeVisible();
-
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));
-
     expect(_statusOf(HEADING_CARD.cardId)).toBeUndefined();
     expect(screen.getByRole("button", { name: "Confirm" })).toBeEnabled();
   });
-
   it("offers Retry after a stale save", () => {
     _withStatus({ status: "failed", reason: "stale" });
     render(<AgentDashboardBlockPart {..._props(HEADING_CARD)} />);
-
     expect(
       screen.getByText("The dashboard changed while saving. Try again."),
     ).toBeVisible();
     expect(screen.getByRole("button", { name: "Retry" })).toBeEnabled();
   });
-
   it("announces only the message, not the Retry button or the link", () => {
     _withStatus({ status: "failed", reason: "network" });
     const { unmount } = render(
       <AgentDashboardBlockPart {..._props(HEADING_CARD)} />,
     );
-
     const failedRegion = screen.getByRole("status");
     expect(failedRegion).toHaveTextContent(
       "Couldn't save. Check your connection and try again.",
@@ -340,7 +337,6 @@ describe("AgentDashboardBlockPart resolved card", () => {
       screen.getByRole("button", { name: "Retry" }),
     );
     unmount();
-
     _withStatus({
       status: "confirmed",
       dashboardId: "d-1",
@@ -354,43 +350,49 @@ describe("AgentDashboardBlockPart resolved card", () => {
       screen.getByRole("link", { name: "Open COVID 2022" }),
     );
   });
-
   it("moves focus to the status once Cancel removes the buttons", () => {
     render(<AgentDashboardBlockPart {..._props(HEADING_CARD)} />);
-
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
-
     expect(screen.getByRole("status")).toHaveFocus();
   });
-
   it("leaves focus alone while a card is first drawn", () => {
     _withStatus({ status: "cancelled", isReported: false });
     render(<AgentDashboardBlockPart {..._props(HEADING_CARD)} />);
-
     expect(screen.getByRole("status")).not.toHaveFocus();
   });
-
   it("offers no Retry when the dashboard is gone", () => {
     _withStatus({ status: "failed", reason: "unavailable" });
     render(<AgentDashboardBlockPart {..._props(HEADING_CARD)} />);
-
     expect(
       screen.getByText("This dashboard is no longer available."),
     ).toBeVisible();
     expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
   });
-
   it("draws nothing for data it cannot read", () => {
     render(<AgentDashboardBlockPart {..._props({ cardId: 3 } as never)} />);
     expect(screen.queryByRole("group")).not.toBeInTheDocument();
   });
-  it("renders a translated Map preview label with no fabricated text", () => {
-    const mapCard = AgentDashboardBlock.create({
-      block: { kind: "Map", mapId: "aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa" },
-      candidates: [{ id: "d-1", name: "COVID 2022" }],
+  it("renders a Map card using readChatMap, ignores spoofed names, and hides Retry on map_unavailable", async () => {
+    const M1 = "aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa";
+    readChatMapMock.mockResolvedValueOnce({ id: M1, name: "Origins" });
+    const rawCard = {
+      ...AgentDashboardBlock.create({
+        block: { kind: "Map", mapId: M1 },
+        candidates: [{ id: "d-1", name: "COVID 2022" }],
+      }),
+      block: { kind: "Map", mapId: M1, name: "Fake" },
+    };
+    const mapProps = _props(rawCard as AgentDashboardBlockData);
+    const { rerender } = render(<AgentDashboardBlockPart {...mapProps} />);
+    expect(await screen.findByText("Origins")).toBeVisible();
+    expect(screen.queryByText("Fake")).toBeNull();
+    expect(useAgentQueryResultViewMock).not.toHaveBeenCalled();
+
+    act(() => {
+      _withStatus({ status: "failed", reason: "map_unavailable" });
     });
-    const { container } = render(<AgentDashboardBlockPreview card={mapCard} />);
-    expect(screen.getByText("Map")).toBeVisible();
-    expect(container.querySelectorAll("p")).toHaveLength(1);
+    rerender(<AgentDashboardBlockPart {..._props(HEADING_CARD)} />);
+    expect(screen.getByText("This map is no longer available.")).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
   });
 });
