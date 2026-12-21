@@ -63,7 +63,7 @@ export const AgentDashboardBlock = {
       return undefined;
     }
     const block = parseDashboardBlockFields(parsed.data.block);
-    return block.kind === "valid"
+    return block.kind === "valid" && block.block.kind !== "Map"
       ? { ...parsed.data, block: block.block }
       : undefined;
   },

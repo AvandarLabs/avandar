@@ -46,4 +46,18 @@ describe("AgentDashboardBlock", () => {
       AgentDashboardBlock.parse({ ...card, candidates: [] }),
     ).toBeUndefined();
   });
+
+  it("rejects stored Map cards until access checks are enabled", () => {
+    const card = AgentDashboardBlock.create({
+      block: HEADING,
+      candidates: [COVID],
+    });
+
+    expect(
+      AgentDashboardBlock.parse({
+        ...card,
+        block: { kind: "Map", mapId: "aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa" },
+      }),
+    ).toBeUndefined();
+  });
 });

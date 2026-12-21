@@ -5,6 +5,7 @@ import {
 } from "@/components/ChatPanel/AgentDashboardCardStore/AgentDashboardCardStore";
 import { AgentDashboardBlock } from "@/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardBlock";
 import { AgentDashboardBlockPart } from "@/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardBlockPart";
+import { AgentDashboardBlockPreview } from "@/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardBlockPreview";
 import { fireEvent, render, renderHook, screen, waitFor } from "@/test-utils";
 import type { AgentDashboardCardStatus } from "@/components/ChatPanel/AgentDashboardCardStore/AgentDashboardCardStore";
 import type { AgentDashboardBlockData } from "@/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardBlock";
@@ -60,7 +61,6 @@ vi.mock("@/hooks/workspaces/useCurrentWorkspace", () => {
     },
   };
 });
-
 vi.mock("@/components/VisualizationContainer/VisualizationContainer", () => {
   return {
     VisualizationContainer: () => {
@@ -68,7 +68,6 @@ vi.mock("@/components/VisualizationContainer/VisualizationContainer", () => {
     },
   };
 });
-
 vi.mock("@/hooks/users/useCurrentUser", () => {
   return {
     useCurrentUser: () => {
@@ -76,18 +75,15 @@ vi.mock("@/hooks/users/useCurrentUser", () => {
     },
   };
 });
-
 vi.mock("@/components/ChatPanel/ChatSessionProvider/useChatSessions", () => {
   return { useChatSessions: useChatSessionsMock };
 });
-
 vi.mock(
   "@/components/ChatPanel/ChatThread/AgentDashboardBlockPart/confirmAgentDashboardCard",
   () => {
     return { confirmAgentDashboardCard: confirmMock };
   },
 );
-
 vi.mock(
   "@/views/DashboardApp/DashboardEditorStateManager/DashboardEditorStateManager",
   () => {
@@ -254,23 +250,18 @@ describe("AgentDashboardBlockPart card with no chat session", () => {
   it("explains why there is nothing to confirm when no chat is loaded", () => {
     useChatSessionsMock.mockReturnValue(undefined);
     render(<AgentDashboardBlockPart {..._props(HEADING_CARD)} />);
-
     expect(screen.getByText("Deaths by month")).toBeVisible();
     expect(screen.getByText(NOTE)).toBeVisible();
     expect(screen.queryByRole("button")).toBeNull();
   });
-
   it("explains it when the chat has no selected session", () => {
     useChatSessionsMock.mockReturnValue({ index: { selectedId: undefined } });
     render(<AgentDashboardBlockPart {..._props(HEADING_CARD)} />);
-
     expect(screen.getByText(NOTE)).toBeVisible();
     expect(screen.queryByRole("button")).toBeNull();
   });
-
   it("shows no note once the card can be confirmed", () => {
     render(<AgentDashboardBlockPart {..._props(HEADING_CARD)} />);
-
     expect(screen.queryByText(NOTE)).toBeNull();
   });
 });
@@ -391,7 +382,15 @@ describe("AgentDashboardBlockPart resolved card", () => {
 
   it("draws nothing for data it cannot read", () => {
     render(<AgentDashboardBlockPart {..._props({ cardId: 3 } as never)} />);
-
     expect(screen.queryByRole("group")).not.toBeInTheDocument();
+  });
+  it("renders a translated Map preview label with no fabricated text", () => {
+    const mapCard = AgentDashboardBlock.create({
+      block: { kind: "Map", mapId: "aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa" },
+      candidates: [{ id: "d-1", name: "COVID 2022" }],
+    });
+    const { container } = render(<AgentDashboardBlockPreview card={mapCard} />);
+    expect(screen.getByText("Map")).toBeVisible();
+    expect(container.querySelectorAll("p")).toHaveLength(1);
   });
 });

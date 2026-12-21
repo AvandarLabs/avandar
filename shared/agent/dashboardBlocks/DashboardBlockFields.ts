@@ -1,11 +1,12 @@
+import { z } from "zod";
 import { cleanLlmGeneratedSql } from "$/utils/cleanLlmGeneratedSql/cleanLlmGeneratedSql.ts";
 import type {
   ChatDashboardVizType,
   ChatGeneratedDashboardBlock,
 } from "$/types/chat.types.ts";
 
-/** Every block kind a model may add to a dashboard. */
-export const DASHBOARD_BLOCK_KINDS = [
+/** Block kinds supported by legacy v6 agent tools (before saved maps). */
+export const DASHBOARD_BLOCK_KINDS_V6 = [
   "DataViz",
   "HeadingBlock",
   "ParagraphBlock",
@@ -17,6 +18,14 @@ export const DASHBOARD_BLOCK_KINDS = [
   "TableBlock",
   "Card",
 ] as const;
+
+/** Every block kind a model may add to a dashboard. */
+export const DASHBOARD_BLOCK_KINDS = [
+  ...DASHBOARD_BLOCK_KINDS_V6,
+  "Map",
+] as const;
+
+const MAP_ID_SCHEMA = z.uuid();
 
 /** One dashboard block kind. */
 export type DashboardBlockKind = (typeof DASHBOARD_BLOCK_KINDS)[number];
@@ -194,6 +203,13 @@ function _parseCard(fields: BlockFields): DashboardBlockParse {
     : _invalid("Card needs title.");
 }
 
+function _parseMap(fields: BlockFields): DashboardBlockParse {
+  const parsed = MAP_ID_SCHEMA.safeParse(fields.mapId);
+  return parsed.success
+    ? _valid({ kind: "Map", mapId: parsed.data })
+    : _invalid("Map needs a valid UUID mapId.");
+}
+
 const PARSERS: Readonly<
   Record<DashboardBlockKind, (fields: BlockFields) => DashboardBlockParse>
 > = {
@@ -209,6 +225,7 @@ const PARSERS: Readonly<
   CodeBlock: _parseCode,
   TableBlock: _parseTable,
   Card: _parseCard,
+  Map: _parseMap,
 };
 
 /**
@@ -283,6 +300,7 @@ export function mapDashboardBlockText(
     case "Card":
       return { ...block, title: mapText(block.title) };
     case "DividerBlock":
+    case "Map":
       return block;
   }
 }

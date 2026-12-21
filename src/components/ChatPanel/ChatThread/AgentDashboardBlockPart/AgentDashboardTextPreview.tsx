@@ -17,6 +17,7 @@ const BLOCK_KIND_LABELS = {
   CodeBlock: msg`Code`,
   TableBlock: msg`Table`,
   Card: msg`Card`,
+  Map: msg`Map`,
 };
 
 /** The text of a block worth showing in a preview, if it has any. */
@@ -39,6 +40,8 @@ function _blockPreviewText(block: TextBlock): string | undefined {
       return block.data;
     case "Card":
       return block.title;
+    case "Map":
+      return undefined;
   }
 }
 

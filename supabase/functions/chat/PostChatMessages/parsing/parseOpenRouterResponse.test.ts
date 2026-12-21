@@ -270,4 +270,28 @@ describe("parseOpenRouterResponse", () => {
       "most_frequent",
     );
   });
+
+  it("rejects Map dashboard blocks when no allowed map set is supplied", () => {
+    const parsed = parseOpenRouterResponse({
+      message: {
+        tool_calls: [
+          {
+            function: {
+              name: "addDashboardBlock",
+              arguments: JSON.stringify({
+                kind: "Map",
+                mapId: "aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa",
+              }),
+            },
+          },
+        ],
+      },
+      attemptText: "",
+      lastUserPrompt: "add map",
+      priorClarifications: 0,
+      columns: [],
+    });
+
+    expect(parsed.dashboardBlock).toBeUndefined();
+  });
 });

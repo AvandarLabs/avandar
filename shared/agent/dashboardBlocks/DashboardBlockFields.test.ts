@@ -4,6 +4,9 @@ import {
   parseDashboardBlockFields,
 } from "$/agent/dashboardBlocks/DashboardBlockFields.ts";
 
+const M = "aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa";
+const MAP = { kind: "Map", mapId: M } as const;
+
 describe("parseDashboardBlockFields", () => {
   it("reads a chart, trimming and unfencing its SQL", () => {
     expect(
@@ -109,6 +112,19 @@ describe("parseDashboardBlockFields", () => {
     );
   });
 
+  it("keeps only a valid UUID mapId for Map blocks and ignores extra fields", () => {
+    expect(
+      parseDashboardBlockFields({ ...MAP, name: "Fake", sql: "SELECT 1" }),
+    ).toEqual({ kind: "valid", block: MAP });
+    expect(
+      parseDashboardBlockFields({ kind: "Map", mapId: "not-an-id" }).kind,
+    ).toBe("invalid");
+    expect(parseDashboardBlockFields({ kind: "Map" }).kind).toBe("invalid");
+    expect(parseDashboardBlockFields({ kind: "Map", mapId: null }).kind).toBe(
+      "invalid",
+    );
+  });
+
   it.each([
     [
       { kind: "ParagraphBlock", text: "a" },
@@ -181,5 +197,16 @@ describe("mapDashboardBlockText", () => {
         },
       ),
     ).toEqual({ kind: "ListBlock", items: ["A", "B"] });
+  });
+
+  it("passes Map blocks through untouched without calling either mapper", () => {
+    const mapText = (text: string) => {
+      throw new Error(`unexpected mapText(${text})`);
+    };
+    const mapSql = (sql: string) => {
+      throw new Error(`unexpected mapSql(${sql})`);
+    };
+
+    expect(mapDashboardBlockText(MAP, { mapText, mapSql })).toEqual(MAP);
   });
 });

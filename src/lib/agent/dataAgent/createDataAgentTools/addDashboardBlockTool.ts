@@ -144,6 +144,31 @@ function _toToolResult({
   }
 }
 
+function _parseToolBlock(
+  rawBlock: unknown,
+): { block: ChatGeneratedDashboardBlock } | { result: DashboardToolResult } {
+  const parsed = parseDashboardBlockFields(rawBlock);
+  if (parsed.kind === "invalid") {
+    return {
+      result: _reply({
+        text: `Invalid block: ${parsed.reason}`,
+        outcome: "invalid",
+        flags: { isError: true },
+      }),
+    };
+  }
+  if (parsed.block.kind === "Map") {
+    return {
+      result: _reply({
+        text: "Invalid block: Map is not supported by this version.",
+        outcome: "invalid",
+        flags: { isError: true },
+      }),
+    };
+  }
+  return { block: parsed.block };
+}
+
 /**
  * The tool that adds one block to a dashboard. It validates the block,
  * checks a chart's SQL on the device, and lets the host place it: unsaved
@@ -170,13 +195,9 @@ export function createAddDashboardBlockTool(
           outcome: "second_block",
         });
       }
-      const parsed = parseDashboardBlockFields(params.block);
-      if (parsed.kind === "invalid") {
-        return _reply({
-          text: `Invalid block: ${parsed.reason}`,
-          outcome: "invalid",
-          flags: { isError: true },
-        });
+      const parsed = _parseToolBlock(params.block);
+      if ("result" in parsed) {
+        return parsed.result;
       }
       const checked: CheckedBlock =
         parsed.block.kind === "DataViz"

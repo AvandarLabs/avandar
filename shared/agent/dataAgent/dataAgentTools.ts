@@ -8,7 +8,7 @@ import {
   str,
 } from "@earendil-works/pi-schema";
 import {
-  DASHBOARD_BLOCK_KINDS,
+  DASHBOARD_BLOCK_KINDS_V6,
   DASHBOARD_VIZ_TYPES,
 } from "$/agent/dashboardBlocks/DashboardBlockFields.ts";
 
@@ -103,7 +103,7 @@ export const ASK_USER_TOOL = {
 };
 
 const DASHBOARD_BLOCK_PARAMETERS = obj({
-  kind: oneOf(DASHBOARD_BLOCK_KINDS, {
+  kind: oneOf(DASHBOARD_BLOCK_KINDS_V6, {
     description:
       "DataViz for a chart or table from SQL. Every other kind holds text you write.",
   }),

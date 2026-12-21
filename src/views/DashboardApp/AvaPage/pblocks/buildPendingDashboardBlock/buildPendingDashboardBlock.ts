@@ -1,5 +1,8 @@
+import { uuidType } from "$/lib/zodHelpers";
 import { AvaVizConfigs } from "$/models/vizs/AvaVizConfig/AvaVizConfigs/AvaVizConfigs";
 import { DataVizFilters } from "@/views/DashboardApp/AvaPage/pblocks/DataVizPBlock/DataVizPBlock/DataVizFilters/DataVizFilters";
+import { DEFAULT_MAP_PBLOCK_SETTINGS } from "@/views/DashboardApp/AvaPage/pblocks/MapPBlock/parseMapPBlockSettings/parseMapPBlockSettings";
+import type { AvaMap } from "$/models/AvaMap/AvaMap";
 import type { ChatGeneratedDashboardBlock } from "$/types/chat.types";
 import type { AvaPageData } from "@/views/DashboardApp/AvaPage/AvaPage.types";
 
@@ -163,6 +166,15 @@ export function buildPendingDashboardBlock(
     case "TableBlock":
     case "Card":
       return _buildTableOrCardBlock(block);
+    case "Map":
+      return {
+        type: "Map",
+        props: {
+          ...DEFAULT_MAP_PBLOCK_SETTINGS,
+          id: createBlockId("Map"),
+          mapId: uuidType<AvaMap.Id>().parse(block.mapId),
+        },
+      };
     default: {
       const _exhaustive: never = block;
       return _exhaustive;

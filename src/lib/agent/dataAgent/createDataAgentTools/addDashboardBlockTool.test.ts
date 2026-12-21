@@ -240,4 +240,17 @@ describe("add_dashboard_block", () => {
 
     expect(_textOf(result)).toMatch(/cannot be changed from here/);
   });
+
+  it("refuses a Map block under v6 even on direct execute", async () => {
+    const host = _createHost();
+    const { result, state } = await _add({
+      host,
+      block: { kind: "Map", mapId: "aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa" },
+    });
+
+    expect(result.isError).toBe(true);
+    expect(host.addDashboardBlock).not.toHaveBeenCalled();
+    expect(host.checkQuery).not.toHaveBeenCalled();
+    expect(state.dashboardBlock).toBeUndefined();
+  });
 });

@@ -62,6 +62,13 @@ describe("DATA_AGENT_TOOLS_BY_PROMPT_ID", () => {
     ]);
   });
 
+  it("keeps v6's add_dashboard_block schema free of Map and mapId", () => {
+    const serialized = JSON.stringify(ADD_DASHBOARD_BLOCK_TOOL.parameters);
+
+    expect(serialized).not.toContain('"Map"');
+    expect(serialized).not.toContain('"mapId"');
+  });
+
   it("lists a tool list for every served version", () => {
     expect(Object.keys(DATA_AGENT_TOOLS_BY_PROMPT_ID).sort()).toEqual(
       [...DATA_AGENT_PROMPT_IDS].sort(),

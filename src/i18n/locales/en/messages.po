@@ -1598,6 +1598,7 @@ msgstr "Detected column types for 1 column in \"{displayName}\" differed from "
 msgid "The sheet has a header row"
 msgstr "The sheet has a header row"
 
+#: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardTextPreview.tsx
 #: src/components/RichText/Gadget/gadgetRegistry/gadgetRegistry.ts
 #: src/config/AppLinks/AppLinks.tsx
 #: src/views/DashboardApp/AvaPage/pblocks/MapPBlock/useMapPBlockConfig.tsx
