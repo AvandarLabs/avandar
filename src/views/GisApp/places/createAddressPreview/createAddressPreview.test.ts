@@ -1,6 +1,8 @@
 // @vitest-environment happy-dom
+/* oxlint-disable max-lines -- Geometry and lifecycle share a map double. */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
+import chromeCss from "@/views/GisApp/shell/MapShell/MapShell.module.css";
 import { createAddressPreview } from "./createAddressPreview";
 import type { Map as MapLibreMap, MarkerOptions } from "maplibre-gl";
 
@@ -71,6 +73,21 @@ function _createMap(inView: boolean) {
   };
 }
 
+function _mountChrome(canvas: HTMLCanvasElement) {
+  const surface = document.createElement("div");
+  const chrome = document.createElement("div");
+  const column = document.createElement("div");
+  const panel = document.createElement("section");
+  surface.className = chromeCss.mapShellSurface!;
+  chrome.className = chromeCss.mapShellChrome!;
+  column.className = chromeCss.mapShellLeftColumn!;
+  surface.append(canvas, chrome);
+  chrome.append(column);
+  column.append(panel);
+  document.body.append(surface);
+  return { surface, panel };
+}
+
 describe("createAddressPreview", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -80,7 +97,9 @@ describe("createAddressPreview", () => {
 
   it("shows a numbered noninteractive marker in view without moving the camera", () => {
     const { map, mapInstance } = _createMap(true);
-    const preview = createAddressPreview(mapInstance, CANDIDATE, 2);
+    const preview = createAddressPreview(mapInstance, CANDIDATE, 2, {
+      chromeInsetsRef: { current: { left: 80, right: 0, top: 0, bottom: 0 } },
+    });
     expect(preview.inView).toBe(true);
     expect(marker.setLngLat).toHaveBeenCalledWith(POINT);
     expect(marker.addTo).toHaveBeenCalledWith(mapInstance);
@@ -178,6 +197,9 @@ describe("createAddressPreview", () => {
       vi.spyOn(panel, "getBoundingClientRect").mockReturnValue(
         new DOMRect(dialogLeft, 250, 320, 340),
       );
+      const hitTest = vi
+        .spyOn(document, "elementFromPoint")
+        .mockReturnValue(panel);
       const preview = createAddressPreview(mapInstance, CANDIDATE, 1, {
         avoidElement: panel,
         chromeInsetsRef: {
@@ -193,16 +215,114 @@ describe("createAddressPreview", () => {
         );
       } finally {
         preview.clear();
+        hitTest.mockRestore();
         canvas.remove();
       }
     },
   );
 
+  it.each([
+    { name: "below a short Layers panel", point: { x: 150, y: 350 } },
+    { name: "in blank space along the bottom edge", point: { x: 800, y: 650 } },
+  ])(
+    "recognizes exposed map pixels $name despite camera-fit clearance",
+    ({ point }) => {
+      const { map, mapInstance, canvas } = _createMap(true);
+      const { surface } = _mountChrome(canvas);
+      vi.mocked(canvas.getBoundingClientRect).mockReturnValue(
+        new DOMRect(100, 200, 1000, 700),
+      );
+      map.project.mockReturnValue(point);
+      const hitTest = vi
+        .spyOn(document, "elementFromPoint")
+        .mockReturnValue(canvas);
+      const preview = createAddressPreview(mapInstance, CANDIDATE, 1, {
+        chromeInsetsRef: {
+          current: { left: 344, right: 24, top: 72, bottom: 88 },
+        },
+      });
+      try {
+        expect(preview.inView).toBe(true);
+        expect(map.easeTo).not.toHaveBeenCalled();
+      } finally {
+        preview.clear();
+        hitTest.mockRestore();
+        surface.remove();
+      }
+    },
+  );
+
+  it("tracks actual panel occlusion when height changes without inset or camera changes", () => {
+    const { map, mapInstance, canvas } = _createMap(true);
+    const { surface, panel } = _mountChrome(canvas);
+    vi.mocked(canvas.getBoundingClientRect).mockReturnValue(
+      new DOMRect(100, 200, 1000, 700),
+    );
+    map.project.mockReturnValue({ x: 150, y: 350 });
+    let panelBottom = 380;
+    const hitTest = vi
+      .spyOn(document, "elementFromPoint")
+      .mockImplementation((x, y) => {
+        return x < 420 && y < panelBottom ? panel : canvas;
+      });
+    const observed = new Map<Element, () => void>();
+    vi.stubGlobal(
+      "ResizeObserver",
+      function MockResizeObserver(callback: () => void) {
+        return {
+          observe: (element: Element) => {
+            observed.set(element, callback);
+          },
+          unobserve: (element: Element) => {
+            observed.delete(element);
+          },
+          disconnect: () => {
+            observed.clear();
+          },
+        };
+      },
+    );
+    const onViewChange = vi.fn();
+    const preview = createAddressPreview(mapInstance, CANDIDATE, 1, {
+      onViewChange,
+    });
+    try {
+      expect(preview.inView).toBe(true);
+      const refreshPanel = observed.get(panel);
+      expect(refreshPanel).toBeDefined();
+      panelBottom = 600;
+      refreshPanel?.();
+      expect(preview.inView).toBe(false);
+      expect(onViewChange).toHaveBeenLastCalledWith(false);
+      panelBottom = 380;
+      refreshPanel?.();
+      expect(preview.inView).toBe(true);
+      expect(onViewChange).toHaveBeenLastCalledWith(true);
+      expect(map.easeTo).not.toHaveBeenCalled();
+      preview.clear();
+      expect(observed.size).toBe(0);
+      panelBottom = 600;
+      refreshPanel?.();
+      expect(onViewChange).toHaveBeenCalledTimes(2);
+    } finally {
+      preview.clear();
+      vi.unstubAllGlobals();
+      hitTest.mockRestore();
+      surface.remove();
+    }
+  });
+
   it("refreshes visibility when a chrome column changes without camera movement", () => {
-    const { map, mapInstance } = _createMap(true);
+    const { map, mapInstance, canvas } = _createMap(true);
+    const { surface, panel } = _mountChrome(canvas);
     const chromeInsetsRef = {
       current: { left: 0, right: 0, top: 0, bottom: 0 },
     };
+    const hitTest = vi
+      .spyOn(document, "elementFromPoint")
+      .mockImplementation((x) => {
+        return x < 100 + chromeInsetsRef.current.left ? panel : canvas;
+      });
     let refresh: (() => void) | undefined;
     const unsubscribe = vi.fn();
     const onViewChange = vi.fn();
@@ -214,17 +334,23 @@ describe("createAddressPreview", () => {
       },
       onViewChange,
     });
-    expect(preview.inView).toBe(true);
-    chromeInsetsRef.current = { ...chromeInsetsRef.current, left: 60 };
-    refresh?.();
-    expect(onViewChange).toHaveBeenLastCalledWith(false);
-    expect(preview.inView).toBe(false);
-    expect(map.easeTo).not.toHaveBeenCalled();
-    preview.clear();
-    expect(unsubscribe).toHaveBeenCalledTimes(1);
-    chromeInsetsRef.current = { ...chromeInsetsRef.current, left: 0 };
-    refresh?.();
-    expect(onViewChange).toHaveBeenCalledTimes(1);
+    try {
+      expect(preview.inView).toBe(true);
+      chromeInsetsRef.current = { ...chromeInsetsRef.current, left: 60 };
+      refresh?.();
+      expect(onViewChange).toHaveBeenLastCalledWith(false);
+      expect(preview.inView).toBe(false);
+      expect(map.easeTo).not.toHaveBeenCalled();
+      preview.clear();
+      expect(unsubscribe).toHaveBeenCalledTimes(1);
+      chromeInsetsRef.current = { ...chromeInsetsRef.current, left: 0 };
+      refresh?.();
+      expect(onViewChange).toHaveBeenCalledTimes(1);
+    } finally {
+      preview.clear();
+      hitTest.mockRestore();
+      surface.remove();
+    }
   });
 
   it("refreshes visibility after the same-size dialog is repositioned after resize", async () => {

@@ -109,4 +109,5 @@ export async function expectAddressPreview({
       return { projected, unobscured };
     })
     .toEqual({ projected: true, unobscured: true });
+  await expect(dialog.getByText("Outside the current map view")).toHaveCount(0);
 }
