@@ -260,7 +260,7 @@ function _buildUnappliedSqlResult(
   };
 }
 
-function _dashboardBlockFallback(
+function _buildDashboardBlockFallback(
   options: Readonly<ApplyChatModelTurnResponseOptions>,
 ): string | undefined {
   const block = options.response.dashboardBlock;
@@ -311,7 +311,7 @@ export async function applyChatModelTurnResponse(
   const copy = options.copyRef.current;
   return applyChatTurnResponse({
     response: options.response,
-    dashboardBlockFallback: _dashboardBlockFallback(options),
+    dashboardBlockFallback: _buildDashboardBlockFallback(options),
     sqlOutcome,
     sqlOutcomeCopy: {
       rows: copy.sqlResultsReady,

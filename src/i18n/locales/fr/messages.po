@@ -650,7 +650,7 @@ msgstr "Masquer les jeux de données qui ne peuvent pas être chargés"
 msgid "Join key"
 msgstr "Clé de jointure"
 
-#: src/components/ChatPanel/copy/dashboardBlockAddedMessage.ts
+#: src/components/ChatPanel/copy/dashboardBlockAddedMessage/dashboardBlockAddedMessage.ts
 msgid "Added \"{prompt}\" to your dashboard as a bar chart."
 msgstr "« {prompt} » a été ajouté à votre tableau de bord sous forme de "
 "graphique à barres."
@@ -2564,8 +2564,8 @@ msgstr "Chargement des plans..."
 msgid "Use an existing target value"
 msgstr "Utiliser une valeur cible existante"
 
-#. placeholder {0}: block.items.length
-#: src/components/ChatPanel/copy/dashboardBlockAddedMessage.ts
+#. placeholder {0}: listBlock.items.length
+#: src/components/ChatPanel/copy/dashboardBlockAddedMessage/dashboardBlockAddedMessage.ts
 msgid "{0, plural, one {Added a list with # item to your dashboard.} other "
 "{Added a list with # items to your dashboard.}}"
 msgstr "{0, plural, one {Une liste contenant # élément a été ajoutée à votre "
@@ -3417,7 +3417,7 @@ msgstr "Sélectionnez un(e) {conceptName}"
 msgid "\"{0}\" is now in your workspace."
 msgstr "\"{0}\" est maintenant dans votre espace de travail."
 
-#: src/components/ChatPanel/copy/dashboardBlockAddedMessage.ts
+#: src/components/ChatPanel/copy/dashboardBlockAddedMessage/dashboardBlockAddedMessage.ts
 msgid "Added \"{prompt}\" to your dashboard as an area chart."
 msgstr "« {prompt} » a été ajouté à votre tableau de bord sous forme de "
 "graphique en aires."
@@ -3569,8 +3569,8 @@ msgstr "Rayon"
 msgid "Week of {day}"
 msgstr "Semaine du {day}"
 
-#. placeholder {0}: block.title
-#: src/components/ChatPanel/copy/dashboardBlockAddedMessage.ts
+#. placeholder {0}: calloutBlock.title
+#: src/components/ChatPanel/copy/dashboardBlockAddedMessage/dashboardBlockAddedMessage.ts
 msgid "Added a callout: \"{0}\"."
 msgstr "Un encadré a été ajouté : « {0} »."
 
@@ -8286,8 +8286,8 @@ msgstr "Toute personne disposant du lien peut consulter ce {resource}. Les "
 msgid "The title field keeps one value."
 msgstr "Le champ du titre garde une seule valeur."
 
-#. placeholder {0}: block.text
-#: src/components/ChatPanel/copy/dashboardBlockAddedMessage.ts
+#. placeholder {0}: headingBlock.text
+#: src/components/ChatPanel/copy/dashboardBlockAddedMessage/dashboardBlockAddedMessage.ts
 msgid "Added a heading: \"{0}\"."
 msgstr "Un titre a été ajouté : « {0} »."
 
@@ -8375,7 +8375,7 @@ msgstr "Envoyer"
 msgid "Generated SQL assumptions"
 msgstr "Hypothèses SQL générées"
 
-#: src/components/ChatPanel/copy/dashboardBlockAddedMessage.ts
+#: src/components/ChatPanel/copy/dashboardBlockAddedMessage/dashboardBlockAddedMessage.ts
 msgid "Added \"{prompt}\" to your dashboard as a line chart."
 msgstr "« {prompt} » a été ajouté à votre tableau de bord sous forme de "
 "graphique linéaire."
@@ -10669,7 +10669,7 @@ msgid "{numUnavailableMaps, plural, one {a map hidden from you} other {# maps "
 msgstr "{numUnavailableMaps, plural, one {une carte masquée pour vous} other {# "
 "cartes masquées pour vous}}"
 
-#: src/components/ChatPanel/copy/dashboardBlockAddedMessage.ts
+#: src/components/ChatPanel/copy/dashboardBlockAddedMessage/dashboardBlockAddedMessage.ts
 msgid "Added \"{prompt}\" to your dashboard as a table."
 msgstr "« {prompt} » a été ajouté à votre tableau de bord sous forme de "
 "tableau."
@@ -10821,7 +10821,7 @@ msgstr "Commencez par explorer votre espace de travail ou en téléchargeant "
 msgid "Geometry support unavailable"
 msgstr "Prise en charge de la géométrie indisponible"
 
-#: src/components/ChatPanel/copy/dashboardBlockAddedMessage.ts
+#: src/components/ChatPanel/copy/dashboardBlockAddedMessage/dashboardBlockAddedMessage.ts
 msgid "Added a divider to your dashboard."
 msgstr "Un séparateur a été ajouté à votre tableau de bord."
 
@@ -10963,7 +10963,7 @@ msgstr "Les lignes non mappées sont toujours comptabilisées dans les totaux de
 msgid "Get an average of the values"
 msgstr "Obtenir une moyenne des valeurs"
 
-#: src/components/ChatPanel/copy/dashboardBlockAddedMessage.ts
+#: src/components/ChatPanel/copy/dashboardBlockAddedMessage/dashboardBlockAddedMessage.ts
 msgid "Added a table to your dashboard."
 msgstr "Un tableau a été ajouté à votre tableau de bord."
 
@@ -11976,7 +11976,7 @@ msgstr "Ce jeu de données est volumineux, nous avons donc appliqué une limite 
 msgid "Pick the code list this entry uses."
 msgstr "Sélectionnez la liste de codes utilisée par cette entrée."
 
-#: src/components/ChatPanel/copy/dashboardBlockAddedMessage.ts
+#: src/components/ChatPanel/copy/dashboardBlockAddedMessage/dashboardBlockAddedMessage.ts
 msgid "Added \"{prompt}\" to your dashboard as a scatter plot."
 msgstr "« {prompt} » a été ajouté à votre tableau de bord sous forme de nuage "
 "de points."
@@ -13391,7 +13391,7 @@ msgid "Its charts see only the rows of the chart they draw"
 msgstr "Ses graphiques n’affichent que les lignes du graphique qu’ils "
 "représentent"
 
-#: src/components/ChatPanel/copy/dashboardBlockAddedMessage.ts
+#: src/components/ChatPanel/copy/dashboardBlockAddedMessage/dashboardBlockAddedMessage.ts
 msgid "Added a paragraph to your dashboard."
 msgstr "Un paragraphe a été ajouté à votre tableau de bord."
 
@@ -13618,8 +13618,8 @@ msgstr "Impossible de supprimer le lieu."
 msgid "Switch Workspace"
 msgstr "Changer d'espace de travail"
 
-#. placeholder {0}: block.title
-#: src/components/ChatPanel/copy/dashboardBlockAddedMessage.ts
+#. placeholder {0}: cardBlock.title
+#: src/components/ChatPanel/copy/dashboardBlockAddedMessage/dashboardBlockAddedMessage.ts
 msgid "Added a card: \"{0}\"."
 msgstr "Une carte a été ajoutée : « {0} »."
 
@@ -13641,7 +13641,7 @@ msgstr "{totalCount, plural, one {# entité} other {# entités}} dans {layerName
 msgid "Admin"
 msgstr "Administrateur"
 
-#: src/components/ChatPanel/copy/dashboardBlockAddedMessage.ts
+#: src/components/ChatPanel/copy/dashboardBlockAddedMessage/dashboardBlockAddedMessage.ts
 msgid "Added a code block to your dashboard."
 msgstr "Un bloc de code a été ajouté à votre tableau de bord."
 
@@ -15254,7 +15254,7 @@ msgid "{dictionaryName} was not re-applied to {datasetName}. Please try again."
 msgstr "{dictionaryName} n’a pas été réappliqué à {datasetName}. Veuillez "
 "réessayer."
 
-#: src/components/ChatPanel/copy/dashboardBlockAddedMessage.ts
+#: src/components/ChatPanel/copy/dashboardBlockAddedMessage/dashboardBlockAddedMessage.ts
 msgid "Added a quote to your dashboard."
 msgstr "Une citation a été ajoutée à votre tableau de bord."
 
@@ -15721,7 +15721,7 @@ msgstr "Sélectionnez une colonne de valeurs pour générer ce graphique."
 msgid "Entry name"
 msgstr "Nom de l’entrée"
 
-#: src/components/ChatPanel/copy/dashboardBlockAddedMessage.ts
+#: src/components/ChatPanel/copy/dashboardBlockAddedMessage/dashboardBlockAddedMessage.ts
 msgid "Added \"{prompt}\" to your dashboard as a pie chart."
 msgstr "« {prompt} » a été ajouté à votre tableau de bord sous forme de "
 "graphique circulaire."

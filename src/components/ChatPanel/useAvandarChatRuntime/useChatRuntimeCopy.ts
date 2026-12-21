@@ -1,5 +1,5 @@
-import { dashboardBlockAddedMessage } from "@/components/ChatPanel/copy/dashboardBlockAddedMessage";
 import { useLingui } from "@lingui/react/macro";
+import { dashboardBlockAddedMessage } from "@/components/ChatPanel/copy/dashboardBlockAddedMessage/dashboardBlockAddedMessage";
 import type { ChatRuntimeCopy } from "@/components/ChatPanel/useAvandarChatRuntime/chatRuntimeTurnHelpers";
 
 /**
@@ -36,8 +36,9 @@ export function useChatRuntimeCopy(): {
     sqlResultsEmpty: t`I ran the query, but no data matched it.`,
     sqlQueryFailed: t`I ran the query, but it failed.`,
     sqlQueryApplied: t`I applied the query in the Data Explorer.`,
-    formatDashboardBlockAdded: (block) =>
-      {return dashboardBlockAddedMessage(i18n, block)},
+    formatDashboardBlockAdded: (block) => {
+      return dashboardBlockAddedMessage({ i18n, block });
+    },
     dashboardOnlyBlock: t`I can only add that to a dashboard. Open a dashboard and ask me again there.`,
     fallbackTitle: t`Chat request failed`,
     fallbackMessage: t`The online assistant is unreachable. Answer this message with the offline models on this computer instead?`,

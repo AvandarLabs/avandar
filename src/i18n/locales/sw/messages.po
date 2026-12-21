@@ -642,7 +642,7 @@ msgstr "Ficha seti za data ambazo haziwezi kupakiwa"
 msgid "Join key"
 msgstr "Ufunguo wa kuunganisha"
 
-#: src/components/ChatPanel/copy/dashboardBlockAddedMessage.ts
+#: src/components/ChatPanel/copy/dashboardBlockAddedMessage/dashboardBlockAddedMessage.ts
 msgid "Added \"{prompt}\" to your dashboard as a bar chart."
 msgstr "Imeongeza \"{prompt}\" kwenye dashibodi yako kama chati ya pau."
 
@@ -2528,8 +2528,8 @@ msgstr "Inapakia mipango..."
 msgid "Use an existing target value"
 msgstr "Tumia thamani lengwa iliyopo"
 
-#. placeholder {0}: block.items.length
-#: src/components/ChatPanel/copy/dashboardBlockAddedMessage.ts
+#. placeholder {0}: listBlock.items.length
+#: src/components/ChatPanel/copy/dashboardBlockAddedMessage/dashboardBlockAddedMessage.ts
 msgid "{0, plural, one {Added a list with # item to your dashboard.} other "
 "{Added a list with # items to your dashboard.}}"
 msgstr "{0, plural, one {Imeongeza orodha yenye kipengee # kwenye dashibodi "
@@ -3373,7 +3373,7 @@ msgstr "Chagua {conceptName}"
 msgid "\"{0}\" is now in your workspace."
 msgstr "\"{0}\" sasa iko katika eneo lako la kazi."
 
-#: src/components/ChatPanel/copy/dashboardBlockAddedMessage.ts
+#: src/components/ChatPanel/copy/dashboardBlockAddedMessage/dashboardBlockAddedMessage.ts
 msgid "Added \"{prompt}\" to your dashboard as an area chart."
 msgstr "Imeongeza \"{prompt}\" kwenye dashibodi yako kama chati ya eneo."
 
@@ -3524,8 +3524,8 @@ msgstr "Radius"
 msgid "Week of {day}"
 msgstr "Wiki ya {day}"
 
-#. placeholder {0}: block.title
-#: src/components/ChatPanel/copy/dashboardBlockAddedMessage.ts
+#. placeholder {0}: calloutBlock.title
+#: src/components/ChatPanel/copy/dashboardBlockAddedMessage/dashboardBlockAddedMessage.ts
 msgid "Added a callout: \"{0}\"."
 msgstr "Imeongeza dondoo: \"{0}\"."
 
@@ -8177,8 +8177,8 @@ msgstr "Mtu yeyote aliye na kiungo anaweza kutazama {resource} hii. Watu na "
 msgid "The title field keeps one value."
 msgstr "Sehemu ya kichwa hubaki na thamani moja."
 
-#. placeholder {0}: block.text
-#: src/components/ChatPanel/copy/dashboardBlockAddedMessage.ts
+#. placeholder {0}: headingBlock.text
+#: src/components/ChatPanel/copy/dashboardBlockAddedMessage/dashboardBlockAddedMessage.ts
 msgid "Added a heading: \"{0}\"."
 msgstr "Imeongeza kichwa: \"{0}\"."
 
@@ -8266,7 +8266,7 @@ msgstr "Tuma"
 msgid "Generated SQL assumptions"
 msgstr "Kukadiria dhana za SQL"
 
-#: src/components/ChatPanel/copy/dashboardBlockAddedMessage.ts
+#: src/components/ChatPanel/copy/dashboardBlockAddedMessage/dashboardBlockAddedMessage.ts
 msgid "Added \"{prompt}\" to your dashboard as a line chart."
 msgstr "Imeongeza \"{prompt}\" kwenye dashibodi yako kama chati ya mistari."
 
@@ -10530,7 +10530,7 @@ msgid "{numUnavailableMaps, plural, one {a map hidden from you} other {# maps "
 msgstr "{numUnavailableMaps, plural, one {ramani iliyofichwa usiweze kuiona} "
 "other {ramani # zilizofichwa usiweze kuziona}}"
 
-#: src/components/ChatPanel/copy/dashboardBlockAddedMessage.ts
+#: src/components/ChatPanel/copy/dashboardBlockAddedMessage/dashboardBlockAddedMessage.ts
 msgid "Added \"{prompt}\" to your dashboard as a table."
 msgstr "Imeongeza \"{prompt}\" kwenye dashibodi yako kama jedwali."
 
@@ -10680,7 +10680,7 @@ msgstr "Anza kwa kuchunguza eneo lako la kazi au kupakia dataset yako ya "
 msgid "Geometry support unavailable"
 msgstr "Usaidizi wa jiometri haupatikani"
 
-#: src/components/ChatPanel/copy/dashboardBlockAddedMessage.ts
+#: src/components/ChatPanel/copy/dashboardBlockAddedMessage/dashboardBlockAddedMessage.ts
 msgid "Added a divider to your dashboard."
 msgstr "Imeongeza kitenganishi kwenye dashibodi yako."
 
@@ -10822,7 +10822,7 @@ msgstr "Safu ambazo hazijaunganishwa bado zinahesabiwa katika jumla za safu "
 msgid "Get an average of the values"
 msgstr "Pata wastani wa thamani"
 
-#: src/components/ChatPanel/copy/dashboardBlockAddedMessage.ts
+#: src/components/ChatPanel/copy/dashboardBlockAddedMessage/dashboardBlockAddedMessage.ts
 msgid "Added a table to your dashboard."
 msgstr "Imeongeza jedwali kwenye dashibodi yako."
 
@@ -11820,7 +11820,7 @@ msgstr "Seti hii ya data ni kubwa, hivyo tumetumia kikomo cha safu 100. Unaweza 
 msgid "Pick the code list this entry uses."
 msgstr "Chagua orodha ya misimbo inayotumiwa na ingizo hili."
 
-#: src/components/ChatPanel/copy/dashboardBlockAddedMessage.ts
+#: src/components/ChatPanel/copy/dashboardBlockAddedMessage/dashboardBlockAddedMessage.ts
 msgid "Added \"{prompt}\" to your dashboard as a scatter plot."
 msgstr "Imeongeza \"{prompt}\" kwenye dashibodi yako kama ploti ya mtawanyiko."
 
@@ -13215,7 +13215,7 @@ msgstr "Kamusi haikuweza kufutwa. Tafadhali jaribu tena au wasiliana na "
 msgid "Its charts see only the rows of the chart they draw"
 msgstr "Chati zake huona tu safu za chati inayochora"
 
-#: src/components/ChatPanel/copy/dashboardBlockAddedMessage.ts
+#: src/components/ChatPanel/copy/dashboardBlockAddedMessage/dashboardBlockAddedMessage.ts
 msgid "Added a paragraph to your dashboard."
 msgstr "Imeongeza aya kwenye dashibodi yako."
 
@@ -13439,8 +13439,8 @@ msgstr "Haikuweza kufuta eneo."
 msgid "Switch Workspace"
 msgstr "Badilisha Nafasi ya Kazi"
 
-#. placeholder {0}: block.title
-#: src/components/ChatPanel/copy/dashboardBlockAddedMessage.ts
+#. placeholder {0}: cardBlock.title
+#: src/components/ChatPanel/copy/dashboardBlockAddedMessage/dashboardBlockAddedMessage.ts
 msgid "Added a card: \"{0}\"."
 msgstr "Imeongeza kadi: \"{0}\"."
 
@@ -13463,7 +13463,7 @@ msgstr "{totalCount, plural, one {# feature} other {# features}} katika "
 msgid "Admin"
 msgstr "Admin"
 
-#: src/components/ChatPanel/copy/dashboardBlockAddedMessage.ts
+#: src/components/ChatPanel/copy/dashboardBlockAddedMessage/dashboardBlockAddedMessage.ts
 msgid "Added a code block to your dashboard."
 msgstr "Imeongeza bloku ya msimbo kwenye dashibodi yako."
 
@@ -15053,7 +15053,7 @@ msgid "{dictionaryName} was not re-applied to {datasetName}. Please try again."
 msgstr "{dictionaryName} haikutumika tena kwa {datasetName}. Tafadhali jaribu "
 "tena."
 
-#: src/components/ChatPanel/copy/dashboardBlockAddedMessage.ts
+#: src/components/ChatPanel/copy/dashboardBlockAddedMessage/dashboardBlockAddedMessage.ts
 msgid "Added a quote to your dashboard."
 msgstr "Imeongeza nukuu kwenye dashibodi yako."
 
@@ -15515,7 +15515,7 @@ msgstr "Chagua safu wima ya thamani ili kuchora chati hii."
 msgid "Entry name"
 msgstr "Jina la ingizo"
 
-#: src/components/ChatPanel/copy/dashboardBlockAddedMessage.ts
+#: src/components/ChatPanel/copy/dashboardBlockAddedMessage/dashboardBlockAddedMessage.ts
 msgid "Added \"{prompt}\" to your dashboard as a pie chart."
 msgstr "Imeongeza \"{prompt}\" kwenye dashibodi yako kama chati ya pai."
 

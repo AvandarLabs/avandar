@@ -32,7 +32,7 @@ function _applyChatTurnResponse(
 }
 
 describe("applyChatTurnResponse", () => {
-  it("uses localized confirmation for a queued dashboard block without prose", async () => {
+  it("returns dashboardBlockFallback when assistant text is empty", async () => {
     const result = await _applyChatTurnResponse({
       response: Model.make("ChatResponse", {
         assistantText: "",

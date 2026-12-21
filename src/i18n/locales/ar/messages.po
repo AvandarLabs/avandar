@@ -627,7 +627,7 @@ msgstr "إخفاء مجموعات البيانات التي يتعذّر تحم�
 msgid "Join key"
 msgstr "مفتاح الربط"
 
-#: src/components/ChatPanel/copy/dashboardBlockAddedMessage.ts
+#: src/components/ChatPanel/copy/dashboardBlockAddedMessage/dashboardBlockAddedMessage.ts
 msgid "Added \"{prompt}\" to your dashboard as a bar chart."
 msgstr "تمت إضافة \"{prompt}\" إلى لوحة المعلومات كمخطط شريطي."
 
@@ -2487,8 +2487,8 @@ msgstr "جارٍ تحميل الخطط..."
 msgid "Use an existing target value"
 msgstr "استخدام قيمة هدف موجودة"
 
-#. placeholder {0}: block.items.length
-#: src/components/ChatPanel/copy/dashboardBlockAddedMessage.ts
+#. placeholder {0}: listBlock.items.length
+#: src/components/ChatPanel/copy/dashboardBlockAddedMessage/dashboardBlockAddedMessage.ts
 msgid "{0, plural, one {Added a list with # item to your dashboard.} other "
 "{Added a list with # items to your dashboard.}}"
 msgstr "{0, plural, one {تمت إضافة قائمة تحتوي على # عنصر إلى لوحة المعلومات.} "
@@ -3320,7 +3320,7 @@ msgstr "حدّد {conceptName}"
 msgid "\"{0}\" is now in your workspace."
 msgstr "\"{0}\" الآن في مساحة العمل الخاصة بك."
 
-#: src/components/ChatPanel/copy/dashboardBlockAddedMessage.ts
+#: src/components/ChatPanel/copy/dashboardBlockAddedMessage/dashboardBlockAddedMessage.ts
 msgid "Added \"{prompt}\" to your dashboard as an area chart."
 msgstr "تمت إضافة \"{prompt}\" إلى لوحة المعلومات كمخطط مساحي."
 
@@ -3470,8 +3470,8 @@ msgstr "نصف القطر"
 msgid "Week of {day}"
 msgstr "أسبوع {day}"
 
-#. placeholder {0}: block.title
-#: src/components/ChatPanel/copy/dashboardBlockAddedMessage.ts
+#. placeholder {0}: calloutBlock.title
+#: src/components/ChatPanel/copy/dashboardBlockAddedMessage/dashboardBlockAddedMessage.ts
 msgid "Added a callout: \"{0}\"."
 msgstr "تمت إضافة تعليق بارز: \"{0}\"."
 
@@ -8068,8 +8068,8 @@ msgstr "يمكن لأي شخص لديه الرابط عرض هذا {resource}. �
 msgid "The title field keeps one value."
 msgstr "حقل العنوان يحتفظ بقيمة واحدة."
 
-#. placeholder {0}: block.text
-#: src/components/ChatPanel/copy/dashboardBlockAddedMessage.ts
+#. placeholder {0}: headingBlock.text
+#: src/components/ChatPanel/copy/dashboardBlockAddedMessage/dashboardBlockAddedMessage.ts
 msgid "Added a heading: \"{0}\"."
 msgstr "تمت إضافة عنوان: \"{0}\"."
 
@@ -8155,7 +8155,7 @@ msgstr "إرسال"
 msgid "Generated SQL assumptions"
 msgstr "افتراضيات SQL المولدة"
 
-#: src/components/ChatPanel/copy/dashboardBlockAddedMessage.ts
+#: src/components/ChatPanel/copy/dashboardBlockAddedMessage/dashboardBlockAddedMessage.ts
 msgid "Added \"{prompt}\" to your dashboard as a line chart."
 msgstr "تمت إضافة \"{prompt}\" إلى لوحة المعلومات كمخطط خطي."
 
@@ -10395,7 +10395,7 @@ msgid "{numUnavailableMaps, plural, one {a map hidden from you} other {# maps "
 msgstr "{numUnavailableMaps, plural, one {خريطة مخفية عنك} other {# خرائط مخفية "
 "عنك}}"
 
-#: src/components/ChatPanel/copy/dashboardBlockAddedMessage.ts
+#: src/components/ChatPanel/copy/dashboardBlockAddedMessage/dashboardBlockAddedMessage.ts
 msgid "Added \"{prompt}\" to your dashboard as a table."
 msgstr "تمت إضافة \"{prompt}\" إلى لوحة المعلومات كجدول."
 
@@ -10542,7 +10542,7 @@ msgstr "ابدأ باستكشاف مساحة العمل الخاصة بك أو �
 msgid "Geometry support unavailable"
 msgstr "دعم الأشكال الهندسية غير متاح"
 
-#: src/components/ChatPanel/copy/dashboardBlockAddedMessage.ts
+#: src/components/ChatPanel/copy/dashboardBlockAddedMessage/dashboardBlockAddedMessage.ts
 msgid "Added a divider to your dashboard."
 msgstr "تمت إضافة فاصل إلى لوحة المعلومات."
 
@@ -10683,7 +10683,7 @@ msgstr "لا تزال الصفوف غير المُعيّنة محتسبة ضمن
 msgid "Get an average of the values"
 msgstr "احصل على متوسط القيم"
 
-#: src/components/ChatPanel/copy/dashboardBlockAddedMessage.ts
+#: src/components/ChatPanel/copy/dashboardBlockAddedMessage/dashboardBlockAddedMessage.ts
 msgid "Added a table to your dashboard."
 msgstr "تمت إضافة جدول إلى لوحة المعلومات."
 
@@ -11661,7 +11661,7 @@ msgstr "هذه مجموعة البيانات كبيرة، لذا قمنا بتط
 msgid "Pick the code list this entry uses."
 msgstr "اختر قائمة الرموز التي يستخدمها هذا الإدخال."
 
-#: src/components/ChatPanel/copy/dashboardBlockAddedMessage.ts
+#: src/components/ChatPanel/copy/dashboardBlockAddedMessage/dashboardBlockAddedMessage.ts
 msgid "Added \"{prompt}\" to your dashboard as a scatter plot."
 msgstr "تمت إضافة \"{prompt}\" إلى لوحة المعلومات كمخطط مبعثر."
 
@@ -13038,7 +13038,7 @@ msgstr "تعذّر حذف القاموس. يُرجى المحاولة مرة أ�
 msgid "Its charts see only the rows of the chart they draw"
 msgstr "لا ترى مخططاته سوى صفوف المخطط الذي ترسمه"
 
-#: src/components/ChatPanel/copy/dashboardBlockAddedMessage.ts
+#: src/components/ChatPanel/copy/dashboardBlockAddedMessage/dashboardBlockAddedMessage.ts
 msgid "Added a paragraph to your dashboard."
 msgstr "تمت إضافة فقرة إلى لوحة المعلومات."
 
@@ -13261,8 +13261,8 @@ msgstr "تعذّر حذف المكان."
 msgid "Switch Workspace"
 msgstr "تبديل مساحة العمل"
 
-#. placeholder {0}: block.title
-#: src/components/ChatPanel/copy/dashboardBlockAddedMessage.ts
+#. placeholder {0}: cardBlock.title
+#: src/components/ChatPanel/copy/dashboardBlockAddedMessage/dashboardBlockAddedMessage.ts
 msgid "Added a card: \"{0}\"."
 msgstr "تمت إضافة بطاقة: \"{0}\"."
 
@@ -13284,7 +13284,7 @@ msgstr "{totalCount, plural, one {# معلم} other {# معالم}} في {layerN
 msgid "Admin"
 msgstr "مدير"
 
-#: src/components/ChatPanel/copy/dashboardBlockAddedMessage.ts
+#: src/components/ChatPanel/copy/dashboardBlockAddedMessage/dashboardBlockAddedMessage.ts
 msgid "Added a code block to your dashboard."
 msgstr "تمت إضافة كتلة تعليمات برمجية إلى لوحة المعلومات."
 
@@ -14860,7 +14860,7 @@ msgid "{dictionaryName} was not re-applied to {datasetName}. Please try again."
 msgstr "لم تتم إعادة تطبيق {dictionaryName} على {datasetName}. يُرجى المحاولة "
 "مرة أخرى."
 
-#: src/components/ChatPanel/copy/dashboardBlockAddedMessage.ts
+#: src/components/ChatPanel/copy/dashboardBlockAddedMessage/dashboardBlockAddedMessage.ts
 msgid "Added a quote to your dashboard."
 msgstr "تمت إضافة اقتباس إلى لوحة المعلومات."
 
@@ -15314,7 +15314,7 @@ msgstr "اختر عمود القيم لرسم هذا المخطط."
 msgid "Entry name"
 msgstr "اسم الإدخال"
 
-#: src/components/ChatPanel/copy/dashboardBlockAddedMessage.ts
+#: src/components/ChatPanel/copy/dashboardBlockAddedMessage/dashboardBlockAddedMessage.ts
 msgid "Added \"{prompt}\" to your dashboard as a pie chart."
 msgstr "تمت إضافة \"{prompt}\" إلى لوحة المعلومات كمخطط دائري."
 

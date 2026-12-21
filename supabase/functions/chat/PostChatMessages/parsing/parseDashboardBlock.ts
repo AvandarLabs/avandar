@@ -17,4 +17,3 @@ export function parseDashboardBlock(
   const result = parseDashboardBlockFields(parsed);
   return result.kind === "valid" ? result.block : undefined;
 }
-
