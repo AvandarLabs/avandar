@@ -2,10 +2,10 @@ import { Marker } from "maplibre-gl";
 import {
   getAddressPreviewOffset,
   isAddressPreviewVisible,
-} from "@/views/GisApp/places/createAddressPreview/addressPreviewGeometry";
+} from "@/views/GisApp/places/createAddressPreview/addressPreviewGeometry/addressPreviewGeometry";
 import chromeCss from "@/views/GisApp/shell/MapShell/MapShell.module.css";
 import css from "@/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults.module.css";
-import type { AddressPreviewGeometry } from "@/views/GisApp/places/createAddressPreview/addressPreviewGeometry";
+import type { AddressPreviewGeometry } from "@/views/GisApp/places/createAddressPreview/addressPreviewGeometry/addressPreviewGeometry";
 import type {
   AddressPreview,
   AddressPreviewOptions,

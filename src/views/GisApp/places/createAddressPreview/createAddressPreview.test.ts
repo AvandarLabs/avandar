@@ -199,7 +199,10 @@ describe("createAddressPreview", () => {
       );
       const hitTest = vi
         .spyOn(document, "elementFromPoint")
-        .mockReturnValue(panel);
+        .mockImplementation((x) => {
+          const isBehindLayers = direction === "ltr" ? x < 400 : x > 600;
+          return isBehindLayers ? panel : canvas;
+        });
       const preview = createAddressPreview(mapInstance, CANDIDATE, 1, {
         avoidElement: panel,
         chromeInsetsRef: {
