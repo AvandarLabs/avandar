@@ -169,8 +169,9 @@ values
 on conflict (id) do nothing;
 
 -- Assign built-in role groups. The dataset owner and unshared editor hold
--- workspace-wide Global Editor. The viewer and explicitly shared editor
--- hold Global Viewer, and only the workspace owner holds Global Admin.
+-- workspace-wide Global Editor. The viewer, explicitly shared editor, and
+-- removed member (e1000007, before membership removal) hold Global Viewer,
+-- and only the workspace owner holds Global Admin.
 update public.workspace_memberships wm
 set role_group_id = rg.id
 from public.role_groups rg
@@ -348,7 +349,7 @@ select is (
   'a user with zero workspace memberships gets the uniform editor error placing on a missing dataset'
 );
 
--- 7.
+-- 9.
 select is (
   (select count(*)::integer from public.datasets__geocoded_addresses where address_key = 'unauthorized street, london'),
   0,
@@ -357,14 +358,14 @@ select is (
 
 -- Binding and input validation refusals on set.
 
--- 8.
+-- 10.
 select is (
   pg_temp.set_location_as ('e1000001-0000-4000-8000-000000000001'::uuid, 'e1400002-0000-4000-8000-000000000002'::uuid, 'baker street museum, london', 51.5237, -0.1585),
   'P0002:no_binding',
   'a location cannot be placed before the dataset has location settings'
 );
 
--- 9.
+-- 11.
 select is (
   pg_temp.set_location_raw_as ('e1000001-0000-4000-8000-000000000001'::uuid, 'e1400001-0000-4000-8000-000000000001'::uuid, '', 'Baker Street', 51.5237, -0.1585, 'Label'),
   '22023:location_invalid',
@@ -427,84 +428,84 @@ select is (
   'a tab and newline only address text is refused'
 );
 
--- 14.
+-- 20.
 select is (
   pg_temp.set_location_raw_as ('e1000001-0000-4000-8000-000000000001'::uuid, 'e1400001-0000-4000-8000-000000000001'::uuid, 'valid key, london', null, 51.5237, -0.1585, 'Label'),
   '22023:location_invalid',
   'a null address text is refused'
 );
 
--- 15.
+-- 21.
 select is (
   pg_temp.set_location_as ('e1000001-0000-4000-8000-000000000001'::uuid, 'e1400001-0000-4000-8000-000000000001'::uuid, 'valid key, london', 120, -0.1585),
   '22023:location_invalid',
   'a latitude above 90 is refused'
 );
 
--- 16.
+-- 22.
 select is (
   pg_temp.set_location_as ('e1000001-0000-4000-8000-000000000001'::uuid, 'e1400001-0000-4000-8000-000000000001'::uuid, 'valid key, london', -90.1, -0.1585),
   '22023:location_invalid',
   'a latitude below -90 is refused'
 );
 
--- 17.
+-- 23.
 select is (
   pg_temp.set_location_as ('e1000001-0000-4000-8000-000000000001'::uuid, 'e1400001-0000-4000-8000-000000000001'::uuid, 'valid key, london', 51.5237, 180.1),
   '22023:location_invalid',
   'a longitude above 180 is refused'
 );
 
--- 18.
+-- 24.
 select is (
   pg_temp.set_location_as ('e1000001-0000-4000-8000-000000000001'::uuid, 'e1400001-0000-4000-8000-000000000001'::uuid, 'valid key, london', 51.5237, -181),
   '22023:location_invalid',
   'a longitude below -180 is refused'
 );
 
--- 19.
+-- 25.
 select is (
   pg_temp.set_location_as ('e1000001-0000-4000-8000-000000000001'::uuid, 'e1400001-0000-4000-8000-000000000001'::uuid, 'valid key, london', null, -0.1585),
   '22023:location_invalid',
   'a null latitude is refused'
 );
 
--- 20.
+-- 26.
 select is (
   pg_temp.set_location_as ('e1000001-0000-4000-8000-000000000001'::uuid, 'e1400001-0000-4000-8000-000000000001'::uuid, 'valid key, london', 51.5237, null),
   '22023:location_invalid',
   'a null longitude is refused'
 );
 
--- 21.
+-- 27.
 select is (
   pg_temp.set_location_as ('e1000001-0000-4000-8000-000000000001'::uuid, 'e1400001-0000-4000-8000-000000000001'::uuid, 'valid key, london', 'NaN'::double precision, -0.1585),
   '22023:location_invalid',
   'a NaN latitude is refused'
 );
 
--- 22.
+-- 28.
 select is (
   pg_temp.set_location_as ('e1000001-0000-4000-8000-000000000001'::uuid, 'e1400001-0000-4000-8000-000000000001'::uuid, 'valid key, london', 51.5237, 'NaN'::double precision),
   '22023:location_invalid',
   'a NaN longitude is refused'
 );
 
--- 23.
+-- 29.
 select is (
   pg_temp.set_location_as ('e1000001-0000-4000-8000-000000000001'::uuid, 'e1400001-0000-4000-8000-000000000001'::uuid, 'valid key, london', 'Infinity'::double precision, -0.1585),
   '22023:location_invalid',
   'an infinite latitude is refused'
 );
 
--- 24.
+-- 30.
 select is (
   pg_temp.set_location_as ('e1000001-0000-4000-8000-000000000001'::uuid, 'e1400001-0000-4000-8000-000000000001'::uuid, 'valid key, london', 51.5237, '-Infinity'::double precision),
   '22023:location_invalid',
   'a negative infinite longitude is refused'
 );
 
--- 25.
+-- 31.
 select is (
   (
     select count(*)::integer
@@ -517,42 +518,42 @@ select is (
 
 -- Authorization refusals on clear. None of them deletes anything.
 
--- 26.
+-- 32.
 select is (
   pg_temp.clear_location_as ('e1000002-0000-4000-8000-000000000002'::uuid, 'e1400001-0000-4000-8000-000000000001'::uuid, 'preplaced manual, london'),
   '42501:dataset_editor_required',
   'a workspace viewer cannot clear a location'
 );
 
--- 27.
+-- 33.
 select is (
   pg_temp.clear_location_as ('e1000003-0000-4000-8000-000000000003'::uuid, 'e1400001-0000-4000-8000-000000000001'::uuid, 'preplaced manual, london'),
   '42501:dataset_editor_required',
   'someone outside the workspace cannot clear a location'
 );
 
--- 28.
+-- 34.
 select is (
   pg_temp.clear_location_as ('e1000004-0000-4000-8000-000000000004'::uuid, 'e1400001-0000-4000-8000-000000000001'::uuid, 'preplaced manual, london'),
   '42501:dataset_editor_required',
   'an unshared workspace-wide global editor cannot clear on another member''s unrestricted dataset'
 );
 
--- 29.
+-- 35.
 select is (
   pg_temp.clear_location_as ('e1000000-0000-4000-8000-000000000000'::uuid, 'e1400004-0000-4000-8000-000000000004'::uuid, 'private manual, london'),
   '42501:dataset_editor_required',
   'a workspace owner and admin cannot clear on a private-to-owner dataset'
 );
 
--- 30.
+-- 36.
 select is (
   pg_temp.clear_location_as ('e1000001-0000-4000-8000-000000000001'::uuid, 'e1499999-0000-4000-8000-000000000099'::uuid, 'preplaced manual, london'),
   '42501:dataset_editor_required',
   'a missing dataset raises the same editor error on clear'
 );
 
--- 31.
+-- 37.
 select is (
   pg_temp.clear_location_as ('e1000001-0000-4000-8000-000000000001'::uuid, null, 'preplaced manual, london'),
   '42501:dataset_editor_required',
@@ -573,7 +574,7 @@ select is (
   'a user with zero workspace memberships gets the uniform editor error clearing on a missing dataset'
 );
 
--- 32.
+-- 40.
 select is (
   (
     select count(*)::integer
@@ -586,14 +587,14 @@ select is (
 
 -- Placing by hand: dataset owner and explicitly shared editor.
 
--- 33.
+-- 41.
 select is (
   pg_temp.set_location_raw_as ('e1000001-0000-4000-8000-000000000001'::uuid, 'e1400001-0000-4000-8000-000000000001'::uuid, 'baker street museum, london', 'Baker Street Museum, London', 51.5237, -0.1585, '  Placed on the map  '),
   'no error',
   'the dataset owner places a new address by hand'
 );
 
--- 34.
+-- 42.
 select is (
   (
     select
@@ -610,14 +611,14 @@ select is (
   'a hand-placed location is found, manual, trims its label, and has no lookup metadata'
 );
 
--- 35.
+-- 43.
 select is (
   pg_temp.set_location_raw_as ('e1000001-0000-4000-8000-000000000001'::uuid, 'e1400001-0000-4000-8000-000000000001'::uuid, 'south pole station', 'South Pole Station', -90, 180, '   '),
   'no error',
   'boundary coordinates and a blank label are accepted'
 );
 
--- 36.
+-- 44.
 select is (
   (
     select a.latitude::text || '/' || a.longitude::text || '/' || coalesce(a.matched_label, 'null')
@@ -628,14 +629,14 @@ select is (
   'a blank matched label is stored as null'
 );
 
--- 37.
+-- 45.
 select is (
   pg_temp.set_location_raw_as ('e1000001-0000-4000-8000-000000000001'::uuid, 'e1400001-0000-4000-8000-000000000001'::uuid, 'nowhere lane, london', 'Nowhere Lane, London', 51.5, -0.12, null),
   'no error',
   'an editor places an address the lookup did not find'
 );
 
--- 38.
+-- 46.
 select is (
   (
     select a.source::text || '/' || a.status::text || '/' || a.latitude::text || '/' || coalesce(a.matched_label, 'null')
@@ -646,14 +647,14 @@ select is (
   'placing by hand replaces an unfound lookup result and stores null label as null'
 );
 
--- 39.
+-- 47.
 select is (
   pg_temp.set_location_raw_as ('e1000001-0000-4000-8000-000000000001'::uuid, 'e1400001-0000-4000-8000-000000000001'::uuid, 'st paul cathedral, london', 'St Paul Cathedral, London', 51.514, -0.099, 'Hand-placed St Pauls'),
   'no error',
   'an editor overwrites a found lookup result by hand'
 );
 
--- 40.
+-- 48.
 select is (
   (
     select
@@ -672,14 +673,14 @@ select is (
   'overwriting a lookup result clears precision, matched_level, and confidence'
 );
 
--- 41.
+-- 49.
 select is (
   pg_temp.set_location_returning_as ('e1000005-0000-4000-8000-000000000005'::uuid, 'e1400003-0000-4000-8000-000000000003'::uuid, 'greenwich observatory, london', 'Greenwich Observatory, London', 51.4769, -0.0005, 'Royal Observatory'),
   'manual/found/51.4769/-0.0005/none/none/none/Royal Observatory',
   'an explicitly shared editor places a location on a restricted dataset and receives the saved row'
 );
 
--- 42.
+-- 50.
 select is (
   (
     select count(*)::integer
@@ -693,7 +694,7 @@ select is (
   'the shared editor''s hand-placed row is persisted on the restricted dataset'
 );
 
--- 43.
+-- 51.
 select is (
   pg_temp.set_location_as ('e1000005-0000-4000-8000-000000000005'::uuid, 'e1400001-0000-4000-8000-000000000001'::uuid, 'shared pin, london', 51.5074, -0.1278),
   'no error',
@@ -745,28 +746,28 @@ select is (
 
 -- Clearing by hand: dataset owner and explicitly shared editor.
 
--- 44.
+-- 57.
 select is (
   pg_temp.clear_location_as ('e1000001-0000-4000-8000-000000000001'::uuid, 'e1400001-0000-4000-8000-000000000001'::uuid, 'nowhere lane, london'),
   'no error',
   'the dataset owner clears a hand-placed location'
 );
 
--- 45.
+-- 58.
 select is (
   (select count(*)::integer from public.datasets__geocoded_addresses where address_key = 'nowhere lane, london'),
   0,
   'a cleared address is removed so the next run looks it up'
 );
 
--- 46.
+-- 59.
 select is (
   pg_temp.clear_location_as ('e1000005-0000-4000-8000-000000000005'::uuid, 'e1400003-0000-4000-8000-000000000003'::uuid, 'greenwich observatory, london'),
   'no error',
   'an explicitly shared editor clears a hand-placed location on a restricted dataset'
 );
 
--- 47.
+-- 60.
 select is (
   (
     select count(*)::integer
@@ -777,14 +778,14 @@ select is (
   'the shared editor''s cleared hand-placed location is removed'
 );
 
--- 48.
+-- 61.
 select is (
   pg_temp.clear_location_as ('e1000001-0000-4000-8000-000000000001'::uuid, 'e1400001-0000-4000-8000-000000000001'::uuid, 'tower of london, london'),
   'no error',
   'clearing an address that was not placed by hand is not an error'
 );
 
--- 49.
+-- 62.
 select is (
   (
     select count(*)::integer
@@ -795,7 +796,7 @@ select is (
   'clearing never removes a lookup result'
 );
 
--- 50.
+-- 63.
 select is (
   pg_temp.clear_location_as ('e1000001-0000-4000-8000-000000000001'::uuid, 'e1400001-0000-4000-8000-000000000001'::uuid, 'absent address, london'),
   'no error',
@@ -851,49 +852,49 @@ select is (
 
 -- Privileges.
 
--- 51.
+-- 70.
 select ok (
   not has_function_privilege ('public', 'public.rpc_datasets__set_manual_location(uuid, text, text, double precision, double precision, text)', 'execute'),
   'public cannot execute rpc_datasets__set_manual_location'
 );
 
--- 52.
+-- 71.
 select ok (
   not has_function_privilege ('anon', 'public.rpc_datasets__set_manual_location(uuid, text, text, double precision, double precision, text)', 'execute'),
   'signed-out visitors cannot place a location'
 );
 
--- 53.
+-- 72.
 select ok (
   has_function_privilege ('authenticated', 'public.rpc_datasets__set_manual_location(uuid, text, text, double precision, double precision, text)', 'execute'),
   'signed-in users can call the place RPC, which checks edit rights itself'
 );
 
--- 54.
+-- 73.
 select ok (
   not has_function_privilege ('service_role', 'public.rpc_datasets__set_manual_location(uuid, text, text, double precision, double precision, text)', 'execute'),
   'service_role has no execute grant on rpc_datasets__set_manual_location'
 );
 
--- 55.
+-- 74.
 select ok (
   not has_function_privilege ('public', 'public.rpc_datasets__clear_manual_location(uuid, text)', 'execute'),
   'public cannot execute rpc_datasets__clear_manual_location'
 );
 
--- 56.
+-- 75.
 select ok (
   not has_function_privilege ('anon', 'public.rpc_datasets__clear_manual_location(uuid, text)', 'execute'),
   'signed-out visitors cannot clear a location'
 );
 
--- 57.
+-- 76.
 select ok (
   has_function_privilege ('authenticated', 'public.rpc_datasets__clear_manual_location(uuid, text)', 'execute'),
   'signed-in users can call the clear RPC, which checks edit rights itself'
 );
 
--- 58.
+-- 77.
 select ok (
   not has_function_privilege ('service_role', 'public.rpc_datasets__clear_manual_location(uuid, text)', 'execute'),
   'service_role has no execute grant on rpc_datasets__clear_manual_location'
