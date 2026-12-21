@@ -23,8 +23,12 @@ export type QueuedDashboardSave = Readonly<{
 }>;
 
 type SaveQueueSlot = {
+  dashboardId: string;
   inFlight: boolean;
+  active: QueuedDashboardSave | undefined;
   queued: QueuedDashboardSave | undefined;
+  settled: Promise<void>;
+  resolveSettled: () => void;
 };
 
 const _saveQueuesByKey = new Map<string, SaveQueueSlot>();
@@ -33,6 +37,21 @@ function _queueKey(
   entry: Pick<QueuedDashboardSave, "workspaceId" | "dashboardId">,
 ): string {
   return `${entry.workspaceId}:${entry.dashboardId}`;
+}
+
+function _createSlot(dashboardId: string): SaveQueueSlot {
+  let resolveSettled = () => {};
+  const settled = new Promise<void>((resolve) => {
+    resolveSettled = resolve;
+  });
+  return {
+    dashboardId,
+    inFlight: false,
+    active: undefined,
+    queued: undefined,
+    settled,
+    resolveSettled,
+  };
 }
 
 async function _persistEntry(entry: QueuedDashboardSave): Promise<void> {
@@ -66,6 +85,7 @@ async function _drainSlot(options: {
 }): Promise<void> {
   const { key, slot, entry } = options;
   slot.inFlight = true;
+  slot.active = entry;
   try {
     await _persistEntry(entry);
     entry.dispatch.markSaved({
@@ -85,9 +105,11 @@ async function _drainSlot(options: {
       void _drainSlot({ key, slot, entry: nextEntry });
     } else {
       slot.inFlight = false;
+      slot.active = undefined;
       if (_saveQueuesByKey.get(key) === slot) {
         _saveQueuesByKey.delete(key);
       }
+      slot.resolveSettled();
     }
   }
 }
@@ -101,7 +123,7 @@ export function enqueueDashboardSave(entry: QueuedDashboardSave): void {
   const key = _queueKey(entry);
   let slot = _saveQueuesByKey.get(key);
   if (!slot) {
-    slot = { inFlight: false, queued: undefined };
+    slot = _createSlot(entry.dashboardId);
     _saveQueuesByKey.set(key, slot);
   }
   if (slot.inFlight) {
@@ -111,7 +133,45 @@ export function enqueueDashboardSave(entry: QueuedDashboardSave): void {
   void _drainSlot({ key, slot, entry });
 }
 
+/**
+ * Awaits all in-flight and queued saves for `dashboardId` so route loaders
+ * and saved-card writes never read stale rows over a pending editor save.
+ */
+export async function waitForPendingDashboardSaves(
+  dashboardId: string,
+): Promise<void> {
+  while (true) {
+    const matching = [..._saveQueuesByKey.values()].filter((slot) => {
+      return slot.dashboardId === dashboardId && slot.inFlight;
+    });
+    if (matching.length === 0) {
+      return;
+    }
+    await Promise.all(
+      matching.map((slot) => {
+        return slot.settled;
+      }),
+    );
+  }
+}
+
+/**
+ * Returns the latest pending document for `(workspaceId, dashboardId)`
+ * if an editor save has not finished committing yet, preventing a reopened
+ * editor from seeding stale config over that pending write.
+ */
+export function getLatestPendingDashboardSnapshot(options: {
+  workspaceId: string;
+  dashboardId: string;
+}): AvaPageData | undefined {
+  const slot = _saveQueuesByKey.get(_queueKey(options as QueuedDashboardSave));
+  return slot?.queued?.savedData ?? slot?.active?.savedData;
+}
+
 /** Clears all save queue slots; for tests only. */
 export function resetDashboardSaveQueuesForTest(): void {
+  _saveQueuesByKey.forEach((slot) => {
+    slot.resolveSettled();
+  });
   _saveQueuesByKey.clear();
 }

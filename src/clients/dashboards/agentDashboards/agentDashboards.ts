@@ -12,6 +12,7 @@ import {
 } from "@/views/DashboardApp/AvaPage/utils/applyDashboardEdit/applyDashboardEdit";
 import { DashboardColumnBindingPreparation } from "@/views/DashboardApp/AvaPage/utils/DashboardColumnBindingPreparation/DashboardColumnBindingPreparation";
 import { upgradeAvaPageData } from "@/views/DashboardApp/AvaPage/utils/upgradeAvaPageData";
+import { waitForPendingDashboardSaves } from "@/views/DashboardApp/DashboardEditorView/dashboardSaveQueue";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { ChatGeneratedDashboardBlock } from "$/types/chat.types";
@@ -189,9 +190,10 @@ export async function saveDashboardEdit(
     if (!(await canEditDashboard(options.dashboardId))) {
       return { kind: "unavailable" };
     }
+    await waitForPendingDashboardSaves(options.dashboardId);
     const result =
       (await _trySaveEdit(options)) ?? (await _trySaveEdit(options));
-    if (result?.kind === "saved") {
+    if (result?.kind === "saved" || result?.kind === "unchanged") {
       void AvaQueryClient.invalidateQueries({
         queryKey: DashboardClient.QueryKeys.getAll(),
       });

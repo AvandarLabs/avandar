@@ -10,7 +10,10 @@ import { upgradeAvaPageData } from "@/views/DashboardApp/AvaPage/utils/upgradeAv
 import { DashboardEditorStateManager } from "@/views/DashboardApp/DashboardEditorStateManager/DashboardEditorStateManager";
 import { useDashboardEditBridge } from "@/views/DashboardApp/DashboardEditorStateManager/DashboardEditBridgeContext";
 import { DashboardEditorContent } from "@/views/DashboardApp/DashboardEditorView/DashboardEditorContent";
-import { enqueueDashboardSave } from "@/views/DashboardApp/DashboardEditorView/dashboardSaveQueue";
+import {
+  enqueueDashboardSave,
+  getLatestPendingDashboardSnapshot,
+} from "@/views/DashboardApp/DashboardEditorView/dashboardSaveQueue";
 import { useDashboardDocumentTitle } from "@/views/DashboardApp/useDashboardDocumentTitle";
 import {
   getDashboardTitleFromPuckData,
@@ -29,6 +32,13 @@ type Props = {
 function _getInitialEditorData(
   options: Readonly<{ dashboard: Dashboard.T; untitledDashboard: string }>,
 ): AvaPageData {
+  const pendingSnapshot = getLatestPendingDashboardSnapshot({
+    workspaceId: options.dashboard.workspaceId,
+    dashboardId: options.dashboard.id,
+  });
+  if (pendingSnapshot) {
+    return pendingSnapshot;
+  }
   const dashboardConfigData = options.dashboard.config as AvaPageData;
   return upgradeAvaPageData({
     ...dashboardConfigData,
