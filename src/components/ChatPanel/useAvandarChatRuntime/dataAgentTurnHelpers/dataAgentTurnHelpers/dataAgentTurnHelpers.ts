@@ -246,6 +246,28 @@ function _buildTurnText(options: BuildTurnTextOptions): string {
   });
 }
 
+function _wasTurnSuperseded(options: {
+  conversation: DataAgentConversation;
+  turn: Readonly<DataAgentTurnOptions>;
+}): boolean {
+  const { conversation, turn } = options;
+  return (
+    Boolean(turn.turnCancelSignal?.aborted) ||
+    conversation.stoppedTurn === turn ||
+    conversation.turnRef.current !== turn
+  );
+}
+
+async function _stopAnyActiveAsk(options: {
+  conversation: DataAgentConversation;
+  turn: Readonly<DataAgentTurnOptions>;
+}): Promise<void> {
+  while (options.conversation.activeAsk) {
+    await stopActiveAsk(options.conversation, options.conversation.activeAsk);
+    _throwIfAborted(options.turn);
+  }
+}
+
 /**
  * Asks this conversation's agent the turn's message, creating the
  * conversation on its first turn, and returns the reply with any results
@@ -257,19 +279,16 @@ export async function askConversationDataAgent(
 ): Promise<ChatModelRunResult> {
   const { turn } = options;
   _throwIfAborted(turn);
-  const { conversation, isNew, isRetry } =
+  const { conversation, isNew, isRetry, owned } =
     await resolveTurnConversation(options);
   _throwIfAborted(turn);
-  // Checked again after every wait: another message may have started a run
-  // meanwhile. From the last check to the ask, nothing awaits.
-  while (conversation.activeAsk) {
-    await stopActiveAsk(conversation, conversation.activeAsk);
-    _throwIfAborted(turn);
+  if (!owned) {
+    return { content: [] };
   }
-  const { results, dashboardCards } = startConversationTurn({
-    conversation,
-    turn,
-  });
+  if (conversation.activeAsk) {
+    await _stopAnyActiveAsk({ conversation, turn });
+  }
+  const turnState = startConversationTurn({ conversation, turn });
   options.onConversationReady?.(conversation);
   const inputs = options.buildTurnInputs?.(conversation, { isNew });
   const blocks = inputs?.blocks ?? {};
@@ -289,12 +308,14 @@ export async function askConversationDataAgent(
     },
   });
   _throwIfAborted(turn);
+  if (_wasTurnSuperseded({ conversation, turn })) {
+    return { content: [] };
+  }
   _reportReplyIfKept({ conversation, turn, inputs });
   logShownQuery({ conversation, turn });
   return _toRunResult({
     replyText: _replyTextOf({ reply, turn }),
     inputs,
-    results,
-    dashboardCards,
+    ...turnState,
   });
 }

@@ -288,12 +288,7 @@ describe("askConversationDataAgent conversations and interruptions", () => {
     );
     const secondReply = askWithPageBlock(conversations, secondTurn);
 
-    expect((await firstReply).content).toEqual([
-      { type: "text", text: "Stopped." },
-      AgentQueryResult.toDataPart(
-        AgentQueryResult.create({ sql: "SELECT 1", title: "first" }),
-      ),
-    ]);
+    expect((await firstReply).content).toEqual([]);
     expect((await secondReply).content).toEqual([
       { type: "text", text: "Second." },
       AgentQueryResult.toDataPart(

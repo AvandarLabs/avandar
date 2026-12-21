@@ -292,6 +292,9 @@ async function _buildLookupParts({
     ...describeCodeListMatches(fromCodeList),
     ...(await _reportDataMatches({ context, matched: fromData, question })),
   ];
+  if (context.host.isTurnActive?.() === false) {
+    return parts;
+  }
   if (unmatched.length > 0) {
     parts.push(await _askUserToPick({ context, unmatched, question }));
   }

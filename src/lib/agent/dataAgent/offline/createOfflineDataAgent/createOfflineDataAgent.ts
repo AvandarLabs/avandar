@@ -6,13 +6,17 @@ import {
   buildOfflineQuestionMessage,
 } from "@/lib/agent/dataAgent/offline/buildOfflineDataAgentSystemPrompt/buildOfflineDataAgentSystemPrompt";
 import {
-  classifyOfflineMessage,
   extractLatestOfflineQuestion,
   isDashboardEditRequest,
   namesDashboard,
 } from "@/lib/agent/dataAgent/offline/classifyOfflineMessage/classifyOfflineMessage";
+import {
+  loadOfflineProfilesIfNeeded,
+  resolveOfflineRouteForTurn,
+  throwIfOfflineAborted,
+  type OfflineSession,
+} from "@/lib/agent/dataAgent/offline/createOfflineDataAgent/offlineSessionHelpers";
 import { findQuestionValues } from "@/lib/agent/dataAgent/offline/findQuestionValues/findQuestionValues";
-import { profileOfflineDatasets } from "@/lib/agent/dataAgent/offline/profileOfflineDatasets/profileOfflineDatasets";
 import {
   createLocalModel,
   createLocalModelStreamFn,
@@ -86,31 +90,6 @@ function _replaceSystemPrompt({
   agent.state.messages = [{ ...leading, content: systemPrompt }, ...rest];
 }
 
-/** What the offline agent remembers between questions. */
-type OfflineSession = {
-  route: { current: OfflineMessageRoute };
-  /**
-   * Whether the latest turn can be about a dashboard: the page or an
-   * attached gadget is one, a card line or mention brings one, or the
-   * message names one. Adds the dashboard rules to its prompt and the
-   * dashboard tools to its tool list.
-   */
-  hasDashboardContext: boolean;
-  /**
-   * True when the current turn is a dashboard edit request (rename, title, or
-   * block placement) with dashboard context, allowing clarification or
-   * layout-limit replies without forcing a SQL query first.
-   */
-  isDashboardEditTurn: boolean;
-  /**
-   * What the latest turn's blocks said about the page and the tray, so a
-   * later block that says "unchanged" still counts.
-   */
-  dashboardContext: TurnDashboardContext;
-  profiles?: Promise<OfflineDatasetProfile[]>;
-  previousMessage?: string;
-};
-
 /** Puts the turn's leading blocks back in front of the model's text. */
 function _withBlocks({
   blocks,
@@ -160,51 +139,39 @@ type PreparedQuestion = {
   dashboardContext: TurnDashboardContext;
 };
 
-/** Sorts the user's message into data or chat, and remembers it. */
-async function _routeQuestion({
-  options,
-  session,
-  question,
-}: {
+type BuildPreparedQuestionOptions = {
   options: Readonly<CreateOfflineDataAgentOptions>;
   session: OfflineSession;
+  profiles: OfflineDatasetProfile[];
+  blocks: string;
   question: string;
-}): Promise<void> {
-  session.route.current = options.models.router
-    ? await classifyOfflineMessage(options.llm, {
-        modelId: options.models.router,
-        message: question,
-        previousMessage: session.previousMessage,
-        datasetNames: options.datasets.map((dataset) => {
-          return dataset.name;
-        }),
-      })
-    : "data";
-  session.previousMessage = question;
-}
+  context: TurnDashboardContext;
+  hasDashboardContext: boolean;
+  signal?: AbortSignal;
+};
 
-/** Throws an AbortError when the turn signal is already aborted. */
-function _throwIfSignalAborted(signal: AbortSignal | undefined): void {
-  if (!signal?.aborted) {
-    return;
-  }
-  const error = new Error("Aborted");
-  error.name = "AbortError";
-  throw error;
-}
-
-async function _resolveRouteForTurn(params: {
-  options: Readonly<CreateOfflineDataAgentOptions>;
-  session: OfflineSession;
-  question: string;
-  isDashboardEditTurn: boolean;
-}): Promise<void> {
-  if (params.isDashboardEditTurn) {
-    params.session.route.current = "data";
-    params.session.previousMessage = params.question;
-    return;
-  }
-  await _routeQuestion(params);
+async function _buildPreparedQuestion(
+  params: BuildPreparedQuestionOptions,
+): Promise<PreparedQuestion> {
+  const { options, session, profiles, blocks, question, context, signal } =
+    params;
+  const systemPrompt = buildOfflineDataAgentSystemPrompt({
+    datasets: options.datasets,
+    profiles,
+    today: options.today,
+    queryStyle: options.queryStyle,
+    hasDashboardContext: params.hasDashboardContext,
+  });
+  const text =
+    session.route.current === "chat"
+      ? question
+      : await _buildDataQuestionMessage({ options, profiles, question });
+  throwIfOfflineAborted(signal);
+  return {
+    systemPrompt,
+    messageText: _withBlocks({ blocks, text }),
+    dashboardContext: context,
+  };
 }
 
 async function _prepareQuestion(params: {
@@ -214,10 +181,14 @@ async function _prepareQuestion(params: {
   signal?: AbortSignal;
 }): Promise<PreparedQuestion> {
   const { options, session, message, signal } = params;
-  _throwIfSignalAborted(signal);
+  throwIfOfflineAborted(signal);
   const { blocks, message: question } = splitAgentTurnText(message);
   const latestQuestion = extractLatestOfflineQuestion(question);
-  session.profiles ??= profileOfflineDatasets(options.host, options.datasets);
+  const profilesPromise = loadOfflineProfilesIfNeeded({
+    options,
+    session,
+    signal,
+  });
   const { context, hasDashboardContext } = _readDashboardContext({
     session,
     blocks,
@@ -225,32 +196,28 @@ async function _prepareQuestion(params: {
   });
   const isDashboardEditTurn =
     hasDashboardContext && isDashboardEditRequest(latestQuestion);
-  const routeParams = {
+  await resolveOfflineRouteForTurn({
     options,
     session,
     question: latestQuestion,
     isDashboardEditTurn,
-  };
-  await _resolveRouteForTurn(routeParams);
-  _throwIfSignalAborted(signal);
-  const profiles = await session.profiles;
-  _throwIfSignalAborted(signal);
+    signal,
+  });
+  throwIfOfflineAborted(signal);
+  const profiles = await profilesPromise;
+  throwIfOfflineAborted(signal);
   session.hasDashboardContext = hasDashboardContext;
   session.isDashboardEditTurn = isDashboardEditTurn;
-  const systemPrompt = buildOfflineDataAgentSystemPrompt({
-    datasets: options.datasets,
+  return _buildPreparedQuestion({
+    options,
+    session,
     profiles,
-    today: options.today,
-    queryStyle: options.queryStyle,
+    blocks,
+    question,
+    context,
     hasDashboardContext,
+    signal,
   });
-  const text =
-    session.route.current === "chat"
-      ? question
-      : await _buildDataQuestionMessage({ options, profiles, question });
-  _throwIfSignalAborted(signal);
-  const messageText = _withBlocks({ blocks, text });
-  return { systemPrompt, messageText, dashboardContext: context };
 }
 
 /** The question's message for a data question, with its values as stored. */
@@ -303,7 +270,7 @@ async function _askPrepared({
     message,
     signal,
   });
-  _throwIfSignalAborted(signal);
+  throwIfOfflineAborted(signal);
   _replaceSystemPrompt({
     agent: dataAgent.agent,
     systemPrompt: prepared.systemPrompt,

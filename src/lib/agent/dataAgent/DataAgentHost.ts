@@ -97,6 +97,8 @@ export type DataAgentHost = {
       reason: "matched_lookup" | "picked_lookup" | "query_filter";
     }>,
   ) => Promise<boolean>;
+  /** False once the originating turn is stopped, aborted, or superseded. */
+  isTurnActive?: () => boolean;
   /**
    * Runs a dashboard chart's SQL on this device without showing it, so the
    * agent learns whether it works before anything is added. Returns the

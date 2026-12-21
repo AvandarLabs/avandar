@@ -233,8 +233,9 @@ describe("askConversationDataAgent abortSignal lifecycle", () => {
       },
     });
 
-    await Promise.resolve();
-    await Promise.resolve();
+    await vi.waitFor(() => {
+      expect(resolveFirst).toBeDefined();
+    });
     const turn2 = _makeTurn();
     const secondPromise = askConversationDataAgent({
       conversations,
@@ -244,11 +245,13 @@ describe("askConversationDataAgent abortSignal lifecycle", () => {
       },
     });
 
-    await Promise.resolve();
-    expect(firstSignal?.aborted).toBe(true);
+    await vi.waitFor(() => {
+      expect(firstSignal?.aborted).toBe(true);
+    });
     resolveFirst({ text: "Old answer", state: {} });
-    await firstPromise;
+    const firstResult = await firstPromise;
     const second = await secondPromise;
+    expect(firstResult.content).toEqual([]);
     expect(onReplied1).not.toHaveBeenCalled();
     expect(second.content?.[0]).toEqual({
       type: "text",

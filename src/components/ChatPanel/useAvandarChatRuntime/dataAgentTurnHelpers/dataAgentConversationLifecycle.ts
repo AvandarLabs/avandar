@@ -3,6 +3,10 @@ import {
   createAgentAskRecord,
   getAgentTurnKind,
 } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/getAgentTurnKind/getAgentTurnKind";
+import {
+  claimConversationTurnOwnership,
+  stillOwnsConversationTurn,
+} from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/turnOwnershipTracker";
 import { AnalyticsClient } from "@/lib/analytics/AnalyticsClient";
 import type { AgentContextBlocks } from "$/agent/mentions/buildAgentContextBlocks";
 import type { AgentDashboardBlockData } from "@/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardBlock";
@@ -19,6 +23,8 @@ export type TurnConversation = {
   isNew: boolean;
   /** A hosted Try again of the latest answer after a kept reply. */
   isRetry: boolean;
+  /** False when a newer turn took ownership during async setup. */
+  owned: boolean;
 };
 
 type ConversationLookupOptions = {
@@ -46,7 +52,9 @@ function _dropOtherChats(
   const key = buildConversationKey(turn);
   [...conversations.keys()].forEach((otherKey) => {
     if (otherKey !== key && otherKey.startsWith(`${turn.workspaceId}:`)) {
-      conversations.get(otherKey)?.dataAgent.agent.abort();
+      const other = conversations.get(otherKey);
+      other?.activeTurnController?.abort();
+      other?.dataAgent.agent.abort();
       conversations.delete(otherKey);
     }
   });
@@ -110,10 +118,15 @@ export async function askAndRememberBlocks(
   const transcriptLength = _countTranscriptMessages(conversation);
   try {
     const reply = await _askAgent(conversation, text, signal);
-    _rememberBlocks({ conversation, blocks });
+    if (!signal?.aborted) {
+      _rememberBlocks({ conversation, blocks });
+    }
     return reply;
   } catch (error) {
-    if (_countTranscriptMessages(conversation) > transcriptLength) {
+    if (
+      !signal?.aborted &&
+      _countTranscriptMessages(conversation) > transcriptLength
+    ) {
       _rememberBlocks({ conversation, blocks });
     }
     throw error;
@@ -125,27 +138,39 @@ function _isTurnCanceled(turn: Readonly<DataAgentTurnOptions>): boolean {
 }
 
 async function _getConversation(
-  options: Readonly<ConversationLookupOptions>,
-): Promise<{ conversation: DataAgentConversation; isNew: boolean }> {
-  const { conversations, turn } = options;
+  options: Readonly<ConversationLookupOptions> & { seq: number },
+): Promise<{
+  conversation: DataAgentConversation;
+  isNew: boolean;
+  owned: boolean;
+}> {
+  const { conversations, turn, seq } = options;
   const key = buildConversationKey(turn);
   const existing = conversations.get(key);
   if (existing) {
-    return { conversation: existing, isNew: false };
+    return {
+      conversation: existing,
+      isNew: false,
+      owned: stillOwnsConversationTurn({ conversations, key, turn, seq }),
+    };
   }
   const conversation = await options.createConversation({ current: turn });
   if (_isTurnCanceled(turn)) {
     conversation.dataAgent.agent.abort();
     throw _createAbortError();
   }
+  if (!stillOwnsConversationTurn({ conversations, key, turn, seq })) {
+    conversation.dataAgent.agent.abort();
+    return { conversation, isNew: false, owned: false };
+  }
   const raced = conversations.get(key);
   if (raced) {
     conversation.dataAgent.agent.abort();
-    return { conversation: raced, isNew: false };
+    return { conversation: raced, isNew: false, owned: true };
   }
   _dropOtherChats({ conversations, turn });
   conversations.set(key, conversation);
-  return { conversation, isNew: true };
+  return { conversation, isNew: true, owned: true };
 }
 
 function _dropConversation(
@@ -164,6 +189,24 @@ function _dropConversation(
   }
 }
 
+async function _stopActiveIfOwner(options: {
+  conversation: DataAgentConversation;
+  turn: Readonly<DataAgentTurnOptions>;
+  isOwner: () => boolean;
+}): Promise<boolean> {
+  const { conversation, turn, isOwner } = options;
+  while (conversation.activeAsk) {
+    await stopActiveAsk(conversation, conversation.activeAsk);
+    if (_isTurnCanceled(turn)) {
+      throw _createAbortError();
+    }
+    if (!isOwner()) {
+      return false;
+    }
+  }
+  return true;
+}
+
 /**
  * Resolves the conversation for this turn, stopping any active run and
  * replacing the conversation when the thread rewound.
@@ -171,38 +214,33 @@ function _dropConversation(
 export async function resolveTurnConversation(
   options: Readonly<ConversationLookupOptions>,
 ): Promise<TurnConversation> {
-  const { turn } = options;
-  const found = await _getConversation(options);
-  if (_isTurnCanceled(turn)) {
-    throw _createAbortError();
-  }
-  while (found.conversation.activeAsk) {
-    await stopActiveAsk(found.conversation, found.conversation.activeAsk);
-    if (_isTurnCanceled(turn)) {
-      throw _createAbortError();
+  const { conversations, turn } = options;
+  const key = buildConversationKey(turn);
+  const seq = claimConversationTurnOwnership({ conversations, key, turn });
+  const isOwner = () => {
+    return stillOwnsConversationTurn({ conversations, key, turn, seq });
+  };
+  const existing = conversations.get(key);
+  if (existing) {
+    if (existing.activeAsk) {
+      await _stopActiveIfOwner({ conversation: existing, turn, isOwner });
     }
-  }
-  const { lastAsk } = found.conversation;
-  const kind = getAgentTurnKind({ lastAsk, apiMessages: turn.apiMessages });
-  if (kind !== "rewound") {
-    return {
-      ...found,
-      isRetry:
+    const { lastAsk } = existing;
+    const kind = getAgentTurnKind({ lastAsk, apiMessages: turn.apiMessages });
+    if (kind !== "rewound") {
+      const isRetry =
         kind === "same_thread" &&
         lastAsk?.isKept === true &&
-        turn.isOffline !== true,
-    };
+        turn.isOffline !== true;
+      return { conversation: existing, isNew: false, owned: true, isRetry };
+    }
+    _dropConversation({ conversations, turn, conversation: existing });
   }
-  _dropConversation({
-    conversations: options.conversations,
-    turn,
-    conversation: found.conversation,
-  });
-  const fresh = await _getConversation(options);
+  const found = await _getConversation({ ...options, seq });
   if (_isTurnCanceled(turn)) {
     throw _createAbortError();
   }
-  return { ...fresh, isRetry: false };
+  return { ...found, isRetry: false, owned: found.owned && isOwner() };
 }
 
 /** Attaches fresh per-turn result/card lists and clears prior turn state. */

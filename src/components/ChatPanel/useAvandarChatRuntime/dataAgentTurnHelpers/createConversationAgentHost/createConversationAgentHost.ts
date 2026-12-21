@@ -54,6 +54,9 @@ async function _showQuestionCard(
 ): Promise<void> {
   const { state, card } = options;
   const turn = state.turnRef.current;
+  if (!_isTurnActive({ state, turn })) {
+    return;
+  }
   const clarification: ChatClarifyRequest = {
     ...card,
     turnNumber: buildClarificationTurnNumber(turn.apiMessages),
@@ -135,6 +138,37 @@ async function _checkQueryIfActive(options: {
   });
 }
 
+function _guardHostForTurn(options: {
+  host: DataAgentHost;
+  state: AgentConversationState;
+}): DataAgentHost {
+  const { host, state } = options;
+  return {
+    ...host,
+    isTurnActive: () => {
+      return _isTurnActive({ state, turn: state.turnRef.current });
+    },
+    readColumnValues: async (sql) => {
+      if (!_isTurnActive({ state, turn: state.turnRef.current })) {
+        return [];
+      }
+      return host.readColumnValues(sql);
+    },
+    askUser: async (request) => {
+      if (!_isTurnActive({ state, turn: state.turnRef.current })) {
+        return { kind: "dismissed" };
+      }
+      return host.askUser(request);
+    },
+    approveValuesForModel: async (request) => {
+      if (!_isTurnActive({ state, turn: state.turnRef.current })) {
+        return false;
+      }
+      return host.approveValuesForModel(request);
+    },
+  };
+}
+
 /**
  * The browser host for one conversation's agent. Each call reads the
  * current turn, so a follow-up sent from another page shows its result
@@ -182,7 +216,10 @@ export function createConversationAgentHost(
       return _showQuestionCard({ state, card });
     },
   });
-  return createPlaceholderRestoringHost(browserHost, state.sqlVault);
+  return createPlaceholderRestoringHost(
+    _guardHostForTurn({ host: browserHost, state }),
+    state.sqlVault,
+  );
 }
 
 /**
