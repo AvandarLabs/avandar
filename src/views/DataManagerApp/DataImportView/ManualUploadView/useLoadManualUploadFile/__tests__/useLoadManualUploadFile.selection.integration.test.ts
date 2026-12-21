@@ -19,7 +19,7 @@ import type { UnknownObject } from "@avandar/utils";
 
 describe("useLoadManualUploadFile", () => {
   it("loads csv files and stores returned metadata", async () => {
-    const previewRows: UnknownObject[] = [{ city: "LA" }];
+    const previewRows: UnknownObject[] = [{ city: 123 }];
     useGetPreviewDataMock.mockReturnValue([previewRows]);
     startCsvImportMock.mockResolvedValue({
       columns: [columnSchema("city", "VARCHAR")],
@@ -124,12 +124,12 @@ describe("useLoadManualUploadFile", () => {
   });
 
   it("loads xlsx files and includes available sheet names", async () => {
-    const previewRows: UnknownObject[] = [{ city: "LA" }];
+    const previewRows: UnknownObject[] = [{ city: 123 }];
     useGetPreviewDataMock.mockReturnValue([previewRows]);
     startXlsxImportMock.mockResolvedValue({
       sheets: ["Sheet1", "Sheet2"],
       defaultSheet: "Sheet2",
-      columns: ["city"],
+      columns: [columnSchema("city", "BIGINT")],
       previewRows,
     });
 
@@ -175,6 +175,10 @@ describe("useLoadManualUploadFile", () => {
         result.current.dataSourceMetadata?.datasetLoadResult
           .availableSheetNames,
       ).toEqual(["Sheet1", "Sheet2"]);
+      expect(
+        result.current.dataSourceMetadata.datasetLoadResult.columns,
+      ).toEqual([columnSchema("city", "BIGINT")]);
+      expect(result.current.previewRows).toEqual(previewRows);
     }
   });
 

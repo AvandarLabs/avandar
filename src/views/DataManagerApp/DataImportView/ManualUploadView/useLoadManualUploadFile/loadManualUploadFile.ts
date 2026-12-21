@@ -35,23 +35,6 @@ type PdfSniffResult = Awaited<
   ReturnType<typeof LocalDatasetClient.startPdfImport>
 >;
 
-/**
- * Convert XLSX sniff column names to VARCHAR schemas for the sniff phase.
- * Background parquet transcoding reconciles to real types afterward.
- */
-function _xlsxColumnNamesToSchema(columnNames: string[]): DuckDbColumnSchema[] {
-  return columnNames.map((name) => {
-    return {
-      column_name: name,
-      column_type: "VARCHAR",
-      null: "YES",
-      key: null,
-      default: null,
-      extra: null,
-    };
-  });
-}
-
 async function _loadCsvManualFile({
   options,
   context,
@@ -98,7 +81,7 @@ async function _loadXlsxManualFile({
     file,
     parseOptions: { sheet: sheetName, hasHeader, rowsToSkip: numRowsToSkip },
   });
-  context.onPreviewRows(sniff.previewRows as UnknownRow[]);
+  context.onPreviewRows(sniff.previewRows);
   return {
     datasetId,
     numRows: sniff.previewRows.length,
@@ -106,7 +89,7 @@ async function _loadXlsxManualFile({
     type: "xlsx",
     tableName: datasetId,
     xlsxName: datasetId,
-    columns: _xlsxColumnNamesToSchema(sniff.columns),
+    columns: sniff.columns,
     sheet: sniff.defaultSheet,
     parquetData: EMPTY_PARQUET_PLACEHOLDER,
     availableSheetNames: sniff.sheets,

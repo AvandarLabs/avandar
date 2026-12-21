@@ -31,8 +31,8 @@ export type LocalImportParams<ParseOptions> = {
 export type LocalXlsxSniffResult = {
   sheets: string[];
   defaultSheet: string;
-  columns: string[];
-  previewRows: Array<Record<string, unknown>>;
+  columns: DuckDbColumnSchema[];
+  previewRows: UnknownRow[];
 };
 
 /** Callback that inserts a LocalDataset row via the Dexie CRUD client. */

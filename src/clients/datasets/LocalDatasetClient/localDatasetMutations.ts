@@ -102,12 +102,9 @@ function _makeStartXlsxImport(
   context: Readonly<LocalDatasetMutationContext>,
 ): LocalDatasetMutationRecord["startXlsxImport"] {
   return async (params) => {
-    context.logger
-      .appendName("startXlsxImport")
-      .log("Starting XLSX import (sniff phase)", {
-        datasetId: params.datasetId,
-        size: params.file.size,
-      });
+    context.logger.log("Preparing XLSX workbook", {
+      datasetId: params.datasetId,
+    });
     const sniff = await sniffXlsxFile({
       file: params.file,
       sheet: params.parseOptions.sheet,
@@ -115,11 +112,15 @@ function _makeStartXlsxImport(
       rowsToSkip: params.parseOptions.rowsToSkip,
       maxPreviewRows: PREVIEW_ROW_COUNT,
     });
+    const { sheets, defaultSheet, columns, previewRows } = sniff;
+    const result = { sheets, defaultSheet, columns, previewRows };
+    if (!sniff.rowCount) {
+      return result;
+    }
     const parseOptions = {
+      ...params.parseOptions,
       type: "xlsx" as const,
-      sheet: params.parseOptions.sheet ?? sniff.defaultSheet,
-      hasHeader: params.parseOptions.hasHeader,
-      rowsToSkip: params.parseOptions.rowsToSkip,
+      sheet: defaultSheet,
     };
     await putParsingDataset({
       ...params,
@@ -131,9 +132,14 @@ function _makeStartXlsxImport(
       workspaceId: params.workspaceId,
       userId: params.userId,
       displayName: params.displayName,
-      source: { kind: "xlsx", file: params.file, options: parseOptions },
-    });
-    return sniff;
+      source: {
+        kind: "xlsx",
+        file: params.file,
+        options: parseOptions,
+        prepared: sniff,
+      },
+    }).catch(() => {});
+    return result;
   };
 }
 

@@ -1,3 +1,4 @@
+import { assertXlsxFileReadable } from "@/clients/DuckDbClient/duckDbFileRegistry";
 // oxlint-disable-next-line import/default -- Vite query has virtual default
 import XlsxSniffWorker from "@/workers/xlsxSniff.worker?worker";
 import type { XlsxSniffResult } from "@/workers/xlsxSniff.worker";
@@ -8,56 +9,62 @@ type SniffXlsxFileParams = {
   hasHeader?: boolean;
   rowsToSkip?: number;
   maxPreviewRows: number;
+  signal?: AbortSignal;
 };
 
-/**
- * Main-thread driver for the XLSX sniff worker. Owns one worker per call
- * (workers are cheap to spawn and SheetJS is the bulk of the cost
- * anyway), spawns it, awaits the result, and terminates.
- *
- * The worker self-closes after replying, so we don't have to worry about
- * dangling postMessage listeners; the `terminate()` here is a defensive
- * fallback for the error path.
- */
+function _waitForResult({
+  params,
+  worker,
+  listeners,
+}: {
+  params: Readonly<SniffXlsxFileParams>;
+  worker: Worker;
+  listeners: AbortController;
+}): Promise<XlsxSniffResult> {
+  return new Promise<XlsxSniffResult>((resolve, reject) => {
+    const listenerOptions = { signal: listeners.signal };
+    worker.onmessage = (event) => {
+      const reply: XlsxSniffResult | { type: "error"; message: string } =
+        event.data;
+      if (reply.type === "result") {
+        resolve(reply);
+      } else {
+        reject(new Error(reply.message));
+      }
+    };
+    worker.onerror = (event) => {
+      reject(new Error(event.message));
+    };
+    worker.onmessageerror = () => {
+      reject(new Error("XLSX message error"));
+    };
+    params.signal?.addEventListener(
+      "abort",
+      () => {
+        reject(params.signal?.reason);
+      },
+      listenerOptions,
+    );
+    const { signal, ...request } = params;
+    worker.postMessage({ type: "sniff", ...request });
+  });
+}
+
+/** Prepares a workbook in a dedicated worker, with cancellation and cleanup. */
 export async function sniffXlsxFile(
-  params: SniffXlsxFileParams,
+  params: Readonly<SniffXlsxFileParams>,
 ): Promise<XlsxSniffResult> {
+  assertXlsxFileReadable(params.file);
+  params.signal?.throwIfAborted();
   const worker = new XlsxSniffWorker();
+  const listeners = new AbortController();
   try {
-    const result = await new Promise<XlsxSniffResult>((resolve, reject) => {
-      worker.addEventListener(
-        "message",
-        (
-          event: MessageEvent<
-            XlsxSniffResult | { type: "error"; message: string }
-          >,
-        ) => {
-          if (event.data.type === "result") {
-            resolve(event.data);
-          } else {
-            reject(new Error(event.data.message));
-          }
-        },
-        { once: true },
-      );
-      worker.addEventListener(
-        "error",
-        (event) => {
-          reject(new Error(event.message || "XLSX sniff worker errored"));
-        },
-        { once: true },
-      );
-      worker.postMessage({
-        type: "sniff",
-        file: params.file,
-        sheet: params.sheet,
-        hasHeader: params.hasHeader,
-        rowsToSkip: params.rowsToSkip,
-        maxPreviewRows: params.maxPreviewRows,
-      });
-    });
-    return result;
+    return await _waitForResult({ params, worker, listeners });
   } finally {
+    listeners.abort();
+    worker.onmessage = null;
+    worker.onerror = null;
+    worker.onmessageerror = null;
     worker.terminate();
   }
 }

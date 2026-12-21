@@ -23,10 +23,16 @@ import type {
   LocalDatasetCsvParseOptions,
   LocalDatasetXlsxParseOptions,
 } from "@/models/LocalDataset/LocalDataset.types";
+import type { PreparedXlsx } from "@/workers/xlsxSniff/prepareXlsx/prepareXlsx";
 
 type BackgroundTranscodeSource =
   | { kind: "csv"; file: File; options: LocalDatasetCsvParseOptions }
-  | { kind: "xlsx"; file: File; options: LocalDatasetXlsxParseOptions };
+  | {
+      kind: "xlsx";
+      file: File;
+      options: LocalDatasetXlsxParseOptions;
+      prepared?: PreparedXlsx;
+    };
 
 /**
  * The columns background transcoding may reconcile, by original name. A
@@ -155,6 +161,12 @@ function _loadSourceIntoDuckDb({
       file: source.file,
       numRowsToSkip: source.options.numRowsToSkip,
       delimiter: source.options.delimiter,
+    });
+  }
+  if (source.prepared) {
+    return DuckDbClient.loadPreparedXlsx({
+      tableName: datasetId,
+      prepared: source.prepared,
     });
   }
   return DuckDbClient.loadXlsx({
