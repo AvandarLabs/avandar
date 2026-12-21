@@ -75,6 +75,14 @@ function _replaceSystemPrompt({
   agent.state.messages = [{ ...leading, content: systemPrompt }, ...rest];
 }
 
+type AskPreparedOptions = {
+  options: Readonly<CreateOfflineDataAgentOptions>;
+  session: OfflineSession;
+  dataAgent: DataAgent;
+  message: string;
+  askOptions?: DataAgentAskOptions;
+};
+
 /**
  * Prepares the question, then hands it to the agent. The session takes the
  * turn's page and tray context only at that hand-off, so a turn that failed
@@ -88,13 +96,7 @@ async function _askPrepared({
   dataAgent,
   message,
   askOptions,
-}: {
-  options: Readonly<CreateOfflineDataAgentOptions>;
-  session: OfflineSession;
-  dataAgent: DataAgent;
-  message: string;
-  askOptions?: DataAgentAskOptions;
-}): Promise<DataAgentReply> {
+}: AskPreparedOptions): Promise<DataAgentReply> {
   const prepared = await prepareOfflineQuestion({
     agentOptions: options,
     session,
