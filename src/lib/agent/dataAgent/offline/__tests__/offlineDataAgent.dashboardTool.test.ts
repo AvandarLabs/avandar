@@ -188,6 +188,43 @@ describe("offline dashboard tool", () => {
       false,
     ]);
   });
+
+  it("does not enable add_dashboard_block for a map request on an unrelated page and keeps v6 schema on dashboards", async () => {
+    const { llm, requests } = createLlm([
+      '{"action":"reply","text":"Reconnect to use saved maps."}',
+      '{"action":"reply","text":"Reconnect to add saved maps."}',
+    ]);
+    const agent = createOfflineDataAgent({
+      datasets: [US],
+      host: createHost(),
+      llm,
+      models: { answer: "answer-model", router: "router-model" },
+      contextWindow: 8192,
+      today: "2026-11-11",
+      workspaceSlug: "acme",
+    });
+    const [explorerTurn, dashboardTurn] = buildTurnTexts([
+      {
+        message: "¿Y un mapa de dónde vienen las solicitudes?",
+        page: EXPLORER_PAGE,
+      },
+      {
+        message: "Add a map of cases to this dashboard",
+        page: DASHBOARD_PAGE,
+      },
+    ]);
+
+    await agent.ask(explorerTurn!);
+    await agent.ask(dashboardTurn!);
+
+    expect(JSON.stringify(requests[0]?.jsonSchema)).not.toContain(
+      "add_dashboard_block",
+    );
+    expect(JSON.stringify(requests[1]?.jsonSchema)).toContain(
+      "add_dashboard_block",
+    );
+    expect(JSON.stringify(requests[1]?.jsonSchema)).not.toContain("mapId");
+  });
 });
 
 /**

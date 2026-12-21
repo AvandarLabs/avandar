@@ -7,6 +7,8 @@ import {
 } from "@/lib/agent/dataAgent/offline/buildOfflineDataAgentSystemPrompt/buildOfflineDataAgentSystemPrompt";
 import {
   classifyOfflineMessage,
+  isOfflineDataQueryMessage,
+  isOfflineMapRequest,
   namesDashboard,
 } from "@/lib/agent/dataAgent/offline/classifyOfflineMessage/classifyOfflineMessage";
 import { findQuestionValues } from "@/lib/agent/dataAgent/offline/findQuestionValues/findQuestionValues";
@@ -55,6 +57,8 @@ export type CreateOfflineDataAgentOptions = {
    * SQL directly. Default `sql`.
    */
   queryStyle?: "sql" | "plan";
+  /** Trusted workspace slug used for offline Maps creation links. */
+  workspaceSlug?: string;
 };
 
 /** True once a tool has answered since the user's latest message. */
@@ -94,6 +98,10 @@ type OfflineSession = {
    * dashboard tool to its tool list.
    */
   hasDashboardContext: boolean;
+  /** True when the current turn asks about or follows up on saved maps. */
+  isMapRequest: boolean;
+  /** True when the last handed-off turn was an offline map request. */
+  wasPreviousTurnMapRequest: boolean;
   /**
    * What the latest turn's blocks said about the page and the tray, so a
    * later block that says "unchanged" still counts.
@@ -150,6 +158,7 @@ type PreparedQuestion = {
   messageText: string;
   /** What the turn's blocks said, to remember once the agent has the turn. */
   dashboardContext: TurnDashboardContext;
+  isMapRequest: boolean;
 };
 
 /** Sorts the user's message into data or chat, and remembers it. */
@@ -157,11 +166,18 @@ async function _routeQuestion({
   options,
   session,
   question,
+  isMapRequest,
 }: {
   options: Readonly<CreateOfflineDataAgentOptions>;
   session: OfflineSession;
   question: string;
+  isMapRequest: boolean;
 }): Promise<void> {
+  if (isMapRequest) {
+    session.route.current = "chat";
+    session.previousMessage = question;
+    return;
+  }
   session.route.current = options.models.router
     ? await classifyOfflineMessage(options.llm, {
         modelId: options.models.router,
@@ -175,16 +191,45 @@ async function _routeQuestion({
   session.previousMessage = question;
 }
 
-/**
- * Routes the question, profiles the datasets once per conversation, and
- * finds the question's stored values. Returns the system prompt (the same
- * for every plain question, so it stays cached, and longer only when the
- * turn can be about a dashboard) and the message the model reads for this
- * question, with what the turn's blocks said about the page and the tray, for
- * the session to remember once the model has the turn. Records on the session
- * whether the turn has dashboard context. Routing and value matching read
- * only the user's message; the blocks before it go to the model unchanged.
- */
+function _isMapTurn(options: {
+  session: OfflineSession;
+  question: string;
+}): boolean {
+  if (isOfflineMapRequest(options.question)) {
+    return true;
+  }
+  return (
+    options.session.wasPreviousTurnMapRequest &&
+    !isOfflineDataQueryMessage(options.question)
+  );
+}
+
+type BuildTurnMessageTextOptions = {
+  options: Readonly<CreateOfflineDataAgentOptions>;
+  profiles: OfflineDatasetProfile[];
+  blocks: string;
+  question: string;
+  isPlainReply: boolean;
+};
+
+async function _buildTurnMessageText({
+  options,
+  profiles,
+  blocks,
+  question,
+  isPlainReply,
+}: BuildTurnMessageTextOptions): Promise<string> {
+  if (isPlainReply) {
+    return _withBlocks({ blocks, text: question });
+  }
+  const questionMessage = await _buildDataQuestionMessage({
+    options,
+    profiles,
+    question,
+  });
+  return _withBlocks({ blocks, text: questionMessage });
+}
+
 async function _prepareQuestion({
   options,
   session,
@@ -195,8 +240,9 @@ async function _prepareQuestion({
   message: string;
 }): Promise<PreparedQuestion> {
   const { blocks, message: question } = splitAgentTurnText(message);
+  const isMapRequest = _isMapTurn({ session, question });
   session.profiles ??= profileOfflineDatasets(options.host, options.datasets);
-  await _routeQuestion({ options, session, question });
+  await _routeQuestion({ options, session, question, isMapRequest });
   const profiles = await session.profiles;
   const { context, hasDashboardContext } = _readDashboardContext({
     session,
@@ -204,30 +250,24 @@ async function _prepareQuestion({
     question,
   });
   session.hasDashboardContext = hasDashboardContext;
+  session.isMapRequest = isMapRequest;
   const systemPrompt = buildOfflineDataAgentSystemPrompt({
     datasets: options.datasets,
     profiles,
     today: options.today,
     queryStyle: options.queryStyle,
     hasDashboardContext,
+    isMapRequest,
+    workspaceSlug: options.workspaceSlug,
   });
-  if (session.route.current === "chat") {
-    return {
-      systemPrompt,
-      messageText: _withBlocks({ blocks, text: question }),
-      dashboardContext: context,
-    };
-  }
-  const questionMessage = await _buildDataQuestionMessage({
+  const messageText = await _buildTurnMessageText({
     options,
     profiles,
+    blocks,
     question,
+    isPlainReply: session.route.current === "chat" || isMapRequest,
   });
-  return {
-    systemPrompt,
-    messageText: _withBlocks({ blocks, text: questionMessage }),
-    dashboardContext: context,
-  };
+  return { systemPrompt, messageText, dashboardContext: context, isMapRequest };
 }
 
 /** The question's message for a data question, with its values as stored. */
@@ -276,6 +316,7 @@ async function _askPrepared({
     systemPrompt: prepared.systemPrompt,
   });
   session.dashboardContext = prepared.dashboardContext;
+  session.wasPreviousTurnMapRequest = prepared.isMapRequest;
   return dataAgent.ask(prepared.messageText);
 }
 
@@ -292,33 +333,33 @@ function _createLocalChoice({
   };
 }
 
-/**
- * The data agent for offline mode: the same Pi agent, tools, and host as the
- * hosted agent, with its model calls answered on the device. Because the
- * model is local, it may see the data, so each question gets more help than
- * a hosted model would: a profile of every dataset, the question's values as
- * stored, the first rows of each result to check, and a router that makes a
- * data question run a query before the agent replies. Its dashboard tool and
- * rules come only on a turn that can use them, since a small model reads a
- * longer prompt and tool list less well.
- */
-export function createOfflineDataAgent(
-  options: Readonly<CreateOfflineDataAgentOptions>,
-): DataAgent {
-  const route: { current: OfflineMessageRoute } = { current: "data" };
-  const session: OfflineSession = {
+function _createOfflineSession(
+  route: OfflineSession["route"],
+): OfflineSession {
+  return {
     route,
     hasDashboardContext: false,
+    isMapRequest: false,
+    wasPreviousTurnMapRequest: false,
     dashboardContext: {
       isPageDashboard: false,
       isAttachedDashboard: false,
       hasDashboardInTurn: false,
     },
   };
+}
+
+/** Creates the offline Pi data agent with local routing and profiles. */
+export function createOfflineDataAgent(
+  options: Readonly<CreateOfflineDataAgentOptions>,
+): DataAgent {
+  const route: { current: OfflineMessageRoute } = { current: "data" };
+  const session = _createOfflineSession(route);
   const { models, contextWindow } = options;
   const dataAgent = createDataAgent({
     datasets: options.datasets,
     host: options.host,
+    promptId: "data-agent-v6",
     policy: {
       primary: _createLocalChoice({ modelId: models.answer, contextWindow }),
       escalation: models.escalation
@@ -328,7 +369,11 @@ export function createOfflineDataAgent(
     streamFn: createLocalModelStreamFn({
       llm: options.llm,
       isReplyAllowed: (context) => {
-        return route.current === "chat" || _hasToolResultSinceUser(context);
+        return (
+          route.current === "chat" ||
+          session.isMapRequest ||
+          _hasToolResultSinceUser(context)
+        );
       },
     }),
     today: options.today,

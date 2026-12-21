@@ -247,4 +247,37 @@ describe("offline dashboard requests", () => {
     expect(asked.modelText.startsWith("<current_page>")).toBe(true);
     expect(asked.modelText).toContain("how many deaths in total?");
   });
+
+  it("adds concise offline map guidance and valid dataset links only when isMapRequest is true", () => {
+    const sqlMapPrompt = buildOfflineDataAgentSystemPrompt({
+      datasets: [US],
+      profiles: [],
+      today: "2026-11-11",
+      isMapRequest: true,
+      workspaceSlug: "acme",
+    });
+    const planMapPrompt = buildOfflineDataAgentSystemPrompt({
+      datasets: [US],
+      profiles: [],
+      today: "2026-11-11",
+      queryStyle: "plan",
+      isMapRequest: true,
+      workspaceSlug: "acme",
+    });
+    const noSlugPrompt = buildOfflineDataAgentSystemPrompt({
+      datasets: [US],
+      profiles: [],
+      today: "2026-11-11",
+      isMapRequest: true,
+      workspaceSlug: "bad/slug",
+    });
+
+    [sqlMapPrompt, planMapPrompt].forEach((prompt) => {
+      expect(prompt).toMatch(/reconnect/i);
+      expect(prompt).toContain(`/acme/map?datasetId=${US.id}`);
+      expect(prompt).not.toContain("add_dashboard_block");
+    });
+    expect(noSlugPrompt).toMatch(/reconnect/i);
+    expect(noSlugPrompt).not.toContain("/map?datasetId=");
+  });
 });

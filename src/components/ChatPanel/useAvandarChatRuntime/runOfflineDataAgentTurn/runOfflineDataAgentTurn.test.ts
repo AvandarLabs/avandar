@@ -149,11 +149,14 @@ describe("runOfflineDataAgentTurn", () => {
   });
 
   it("runs the agent on the offline bundle through the engine store", async () => {
-    await runOfflineDataAgentTurn(_createTurnOptions({ chatGeneration: 2 }));
+    await runOfflineDataAgentTurn(
+      _createTurnOptions({ chatGeneration: 2, workspaceSlug: "acme" }),
+    );
 
     const options = _lastAgentOptions();
     expect(options.models).toEqual(LocalChatModel.OFFLINE_BUNDLE);
     expect(options.llm).toBe(OfflineChatEngineStore);
+    expect(options.workspaceSlug).toBe("acme");
     expect(
       options.datasets.map((dataset) => {
         return dataset.name;

@@ -144,6 +144,72 @@ describe("createOfflineDataAgent", () => {
     // The chat turns this message into its "too long" reply.
     await expect(agent.ask("hi there")).rejects.toThrow(/context window/);
   });
+
+  it("answers offline map requests with reconnect guidance and dataset links without running queries or Map writes", async () => {
+    const host = createHost({ addDashboardBlock: vi.fn() });
+    const { llm, requests } = createLlm([
+      '{"action":"reply","text":"Conéctate para ver o añadir mapas guardados."}',
+      '{"action":"reply","text":"Reconnect to discover or add saved maps."}',
+      '{"action":"run_query","args":{"sql":"SELECT 1 FROM \\"t0\\"","summary":"Ohio."}}',
+      '{"action":"reply","text":"There were 42 cases."}',
+    ]);
+    const agent = createOfflineDataAgent({
+      datasets: [US],
+      host,
+      llm,
+      models: MODELS,
+      contextWindow: 8192,
+      today: "2026-11-07",
+      workspaceSlug: "acme",
+    });
+
+    const spanishReply = await agent.ask(
+      "¿Y un mapa de dónde vienen las solicitudes?",
+    );
+    const firstPrompt = requests[0]?.messages[0]?.content ?? "";
+
+    expect(firstPrompt).toMatch(/reconnect/i);
+    expect(firstPrompt).toContain(`/acme/map?datasetId=${US.id}`);
+    expect(JSON.stringify(requests[0]?.jsonSchema)).toContain('"reply"');
+    expect(JSON.stringify(requests[0]?.jsonSchema)).not.toContain("mapId");
+    expect(spanishReply.text).toContain("Conéctate");
+    expect(host.addDashboardBlock).not.toHaveBeenCalled();
+    expect(host.showQuery).not.toHaveBeenCalled();
+
+    const followUp = await agent.ask("Add it to the Budget dashboard");
+    expect(followUp.text).toContain("Reconnect");
+    expect(host.addDashboardBlock).not.toHaveBeenCalled();
+
+    const dataReply = await agent.ask("How many cases in Ohio?");
+    expect(dataReply.text).toBe("There were 42 cases.");
+    expect(host.showQuery).toHaveBeenCalledTimes(1);
+  });
+
+  it("permits a plain offline map reply even when no router model is configured", async () => {
+    const host = createHost({ addDashboardBlock: vi.fn() });
+    const { llm, requests } = createLlm([
+      '{"action":"reply","text":"Reconnect to add saved maps to your dashboard."}',
+    ]);
+    const agent = createOfflineDataAgent({
+      datasets: [US],
+      host,
+      llm,
+      models: { answer: "answer-model" },
+      contextWindow: 8192,
+      today: "2026-11-07",
+      workspaceSlug: "acme",
+    });
+
+    const reply = await agent.ask(
+      "Add the Origins map to the Budget dashboard",
+    );
+
+    expect(JSON.stringify(requests[0]?.jsonSchema)).toContain('"reply"');
+    expect(JSON.stringify(requests[0]?.jsonSchema)).not.toContain("mapId");
+    expect(reply.text).toContain("Reconnect");
+    expect(host.addDashboardBlock).not.toHaveBeenCalled();
+    expect(host.showQuery).not.toHaveBeenCalled();
+  });
 });
 
 describe("routeOfflineMessageByRules", () => {
@@ -154,6 +220,12 @@ describe("routeOfflineMessageByRules", () => {
     ["thanks, now show it by week", "data"],
     ["Total covid cases in New York in 2021", "data"],
     ["covid in georgia", undefined],
+    ["¿Y un mapa de dónde vienen las solicitudes?", "chat"],
+    ["Add the Origins map to the Budget dashboard", "chat"],
+    ["Show me a map of us", "chat"],
+    ["How many rows have map type A?", "data"],
+    ["Total map counts by state", "data"],
+    ["Show average map score per county", "data"],
   ])("routes %j as %s", (message, route) => {
     expect(routeOfflineMessageByRules(message, ["us.csv"])).toBe(route);
   });

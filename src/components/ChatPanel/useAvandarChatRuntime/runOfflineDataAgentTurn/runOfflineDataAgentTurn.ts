@@ -27,9 +27,11 @@ const offlineConversationsByChat = new Map<string, DataAgentConversation>();
 function _createOfflineConversation({
   turnRef,
   datasets,
+  workspaceSlug,
 }: {
   turnRef: AgentConversationState["turnRef"];
   datasets: readonly DataAgentDataset[];
+  workspaceSlug?: string;
 }): DataAgentConversation {
   return createAgentConversation({
     turnRef,
@@ -49,6 +51,7 @@ function _createOfflineConversation({
         models: LocalChatModel.OFFLINE_BUNDLE,
         contextWindow: OFFLINE_CHAT_CONTEXT_WINDOW_SIZE,
         today: new Date().toISOString().slice(0, 10),
+        workspaceSlug,
       });
     },
   });
@@ -92,7 +95,11 @@ export async function runOfflineDataAgentTurn(
       });
     },
     createConversation: async (turnRef) => {
-      return _createOfflineConversation({ turnRef, datasets });
+      return _createOfflineConversation({
+        turnRef,
+        datasets,
+        workspaceSlug: options.workspaceSlug,
+      });
     },
   });
 }

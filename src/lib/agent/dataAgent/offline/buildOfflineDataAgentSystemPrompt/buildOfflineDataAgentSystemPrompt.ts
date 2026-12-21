@@ -1,6 +1,6 @@
 import { SqlTableAlias } from "$/models/chat/SqlTableAlias/SqlTableAlias";
 import { ColumnCodes } from "$/models/dataDictionaries/ColumnCodes/ColumnCodes";
-import { OFFLINE_CONTEXT_AND_DASHBOARD_RULES } from "@/lib/agent/dataAgent/offline/buildOfflineDataAgentSystemPrompt/offlineDashboardInstructions";
+import { applyOfflineTurnInstructions } from "@/lib/agent/dataAgent/offline/buildOfflineDataAgentSystemPrompt/offlineDashboardInstructions";
 import { OFFLINE_PLAN_INSTRUCTIONS } from "@/lib/agent/dataAgent/offline/buildOfflineDataAgentSystemPrompt/offlinePlanInstructions";
 import {
   hasListedCodes,
@@ -16,10 +16,6 @@ import type {
 /** The rule that makes every data question run a query. */
 const RUN_QUERY_RULE =
   "Never answer a data question without calling run_query.";
-
-/** {@link RUN_QUERY_RULE} once the dashboard tool is in play. */
-const RUN_QUERY_OR_DASHBOARD_RULE =
-  "Never answer a data question without calling run_query, or add_dashboard_block when the user asks to add something to a dashboard.";
 
 /**
  * Instructions for a small model on the user's device. Shorter and more
@@ -320,54 +316,34 @@ export function formatQuestionValues(
   ].join("\n");
 }
 
-/**
- * The instructions for a turn. With dashboard context, the run-query rule
- * also names the dashboard tool, and the context and dashboard rules follow.
- * Without it, the instructions are the plain ones, unchanged.
- */
-function _buildInstructions({
-  queryStyle,
-  hasDashboardContext,
-}: Readonly<{
-  queryStyle: "sql" | "plan" | undefined;
-  hasDashboardContext: boolean;
-}>): string {
-  const instructions =
-    queryStyle === "plan" ? OFFLINE_PLAN_INSTRUCTIONS : OFFLINE_INSTRUCTIONS;
-  if (!hasDashboardContext) {
-    return instructions;
-  }
-  return `${instructions.replace(RUN_QUERY_RULE, RUN_QUERY_OR_DASHBOARD_RULE)}${OFFLINE_CONTEXT_AND_DASHBOARD_RULES}`;
-}
-
 type BuildOfflineDataAgentSystemPromptOptions = {
   datasets: readonly DataAgentDataset[];
   profiles: readonly OfflineDatasetProfile[];
   today: string;
   /** `plan` teaches `plan_query`; `sql` (default) teaches SQL. */
   queryStyle?: "sql" | "plan";
-  /**
-   * True when the turn can be about a dashboard (the page or an attached
-   * gadget is one, or the turn mentions or names one): adds how to read
-   * the blocks and use `add_dashboard_block`. Default false.
-   */
+  /** True when the turn can be about a dashboard. Default false. */
   hasDashboardContext?: boolean;
+  /** True when the turn asks for a saved map or follows up on one offline. */
+  isMapRequest?: boolean;
+  /** Trusted active workspace slug used to format Maps creation links. */
+  workspaceSlug?: string;
 };
 
-/**
- * Builds the offline agent's system prompt for a question: instructions,
- * each dataset's profile, and today's date. It stays the same across plain
- * questions, so WebLLM can reuse what it cached. A question's own values
- * travel in its message ({@link buildOfflineQuestionMessage}), and the
- * context and dashboard rules join the prompt only for a turn that has
- * dashboard context.
- */
+/** Builds the offline agent's system prompt for one turn. */
 export function buildOfflineDataAgentSystemPrompt(
   options: Readonly<BuildOfflineDataAgentSystemPromptOptions>,
 ): string {
-  const instructions = _buildInstructions({
-    queryStyle: options.queryStyle,
+  const baseInstructions =
+    options.queryStyle === "plan"
+      ? OFFLINE_PLAN_INSTRUCTIONS
+      : OFFLINE_INSTRUCTIONS;
+  const instructions = applyOfflineTurnInstructions({
+    baseInstructions,
     hasDashboardContext: options.hasDashboardContext ?? false,
+    isMapRequest: options.isMapRequest ?? false,
+    datasets: options.datasets,
+    workspaceSlug: options.workspaceSlug,
   });
   return `${instructions}
 
