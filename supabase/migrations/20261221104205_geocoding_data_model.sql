@@ -360,6 +360,24 @@ AS $function$
 $function$
 ;
 
+CREATE OR REPLACE FUNCTION public.rpc_datasets__clear_manual_location(p_dataset_id uuid, p_address_key text)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+begin
+  perform public.datasets__geocoding_bindings__authorize_editor (p_dataset_id);
+
+  delete from public.datasets__geocoded_addresses a
+  where
+    a.dataset_id = p_dataset_id and
+    a.address_key = p_address_key and
+    a.source = 'manual'::public.datasets__geocoded_addresses__source;
+end;
+$function$
+;
+
 CREATE OR REPLACE FUNCTION public.rpc_datasets__save_geocoding_binding(p_dataset_id uuid, p_address_column_ids uuid[], p_country_code text, p_language text)
  RETURNS public.datasets__geocoding_bindings
  LANGUAGE plpgsql
@@ -407,6 +425,68 @@ begin
   where b.id = v_existing.id
   returning * into strict v_binding;
   return v_binding;
+end;
+$function$
+;
+
+CREATE OR REPLACE FUNCTION public.rpc_datasets__set_manual_location(p_dataset_id uuid, p_address_key text, p_address_text text, p_latitude double precision, p_longitude double precision, p_matched_label text)
+ RETURNS public.datasets__geocoded_addresses
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  v_workspace_id uuid;
+  v_row public.datasets__geocoded_addresses;
+begin
+  v_workspace_id := public.datasets__geocoding_bindings__authorize_editor (p_dataset_id);
+
+  perform 1
+  from public.datasets__geocoding_bindings b
+  where b.dataset_id = p_dataset_id
+  for key share;
+
+  if not found then
+    raise exception 'This dataset has no location settings yet'
+      using errcode = 'P0002', hint = 'no_binding';
+  end if;
+
+  if coalesce(btrim(p_address_key), '') = '' or
+    coalesce(btrim(p_address_text), '') = '' or
+    p_latitude is null or
+    p_longitude is null or
+    p_latitude not between -90 and 90 or
+    p_longitude not between -180 and 180 then
+    raise exception 'A location needs an address and coordinates in range'
+      using errcode = '22023', hint = 'location_invalid';
+  end if;
+
+  insert into public.datasets__geocoded_addresses (workspace_id, dataset_id, address_key, address_text, status, latitude, longitude, matched_label, source)
+  values (
+    v_workspace_id,
+    p_dataset_id,
+    p_address_key,
+    p_address_text,
+    'found'::public.datasets__geocoded_addresses__status,
+    p_latitude,
+    p_longitude,
+    nullif(btrim(coalesce(p_matched_label, '')), ''),
+    'manual'::public.datasets__geocoded_addresses__source
+  )
+  on conflict (dataset_id, address_key) do update
+  set
+    address_text = excluded.address_text,
+    status = excluded.status,
+    latitude = excluded.latitude,
+    longitude = excluded.longitude,
+    precision = null,
+    matched_level = null,
+    matched_label = excluded.matched_label,
+    confidence = null,
+    source = excluded.source
+  returning * into strict v_row;
+
+  return v_row;
 end;
 $function$
 ;
@@ -559,8 +639,12 @@ revoke all privileges on function public.datasets__geocoding_bindings__check_add
 revoke all privileges on function public.datasets__geocoding_bindings__check_settings(p_address_column_ids uuid[], p_country_code text, p_language text) from public, anon, authenticated, service_role;
 revoke all privileges on function public.datasets__geocoding_bindings__delete_location_columns() from public, anon, authenticated, service_role;
 revoke all privileges on function public.datasets__geocoding_bindings__get_free_column_name(p_dataset_id uuid, p_base_name text) from public, anon, authenticated, service_role;
+revoke all privileges on function public.rpc_datasets__clear_manual_location(p_dataset_id uuid, p_address_key text) from public, anon, authenticated, service_role;
+grant EXECUTE on function public.rpc_datasets__clear_manual_location(p_dataset_id uuid, p_address_key text) to "authenticated";
 revoke all privileges on function public.rpc_datasets__save_geocoding_binding(p_dataset_id uuid, p_address_column_ids uuid[], p_country_code text, p_language text) from public, anon, authenticated, service_role;
 grant EXECUTE on function public.rpc_datasets__save_geocoding_binding(p_dataset_id uuid, p_address_column_ids uuid[], p_country_code text, p_language text) to "authenticated";
+revoke all privileges on function public.rpc_datasets__set_manual_location(p_dataset_id uuid, p_address_key text, p_address_text text, p_latitude double precision, p_longitude double precision, p_matched_label text) from public, anon, authenticated, service_role;
+grant EXECUTE on function public.rpc_datasets__set_manual_location(p_dataset_id uuid, p_address_key text, p_address_text text, p_latitude double precision, p_longitude double precision, p_matched_label text) to "authenticated";
 revoke all privileges on function public.rpc_workspaces__get_geocoding_allowance(p_workspace_id uuid) from public, anon, authenticated, service_role;
 grant EXECUTE on function public.rpc_workspaces__get_geocoding_allowance(p_workspace_id uuid) to "authenticated";
 revoke all privileges on function public.util__geocoding_monthly_allowance(p_workspace_id uuid) from public, anon, authenticated, service_role;
