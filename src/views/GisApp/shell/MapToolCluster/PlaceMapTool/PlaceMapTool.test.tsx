@@ -1,21 +1,21 @@
 import { describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen } from "@/test-utils";
+import { i18n } from "@/i18n/i18n";
+import { act, fireEvent, render, screen } from "@/test-utils";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type {
   PlaceDraft,
   PlaceToolController,
 } from "@/views/GisApp/places/PlaceTool.types";
 
-vi.mock(
-  "@/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchField",
-  () => {
-    return {
-      AddressSearchField: () => {
-        return <div data-testid="address-search" />;
-      },
-    };
-  },
-);
+const mocks = vi.hoisted(() => {
+  return { post: vi.fn() };
+});
+
+vi.mock("@/clients/APIClient", () => {
+  return { APIClient: { post: mocks.post } };
+});
+
+const { PlaceLocationStep } = await import("./PlaceLocationStep");
 
 const { PlaceMapTool } =
   await import("@/views/GisApp/shell/MapToolCluster/PlaceMapTool/PlaceMapTool");
@@ -47,6 +47,7 @@ function _createController(
     isSaving: false,
     targetDatasetId: undefined,
     placesDatasetOptions: [],
+    searchScopeKey: "test-scope",
     getBiasBox: () => {
       return undefined;
     },
@@ -198,6 +199,82 @@ describe("PlaceMapTool", () => {
     });
     render(<PlaceMapTool controller={controller} />);
     expect(screen.getByRole("dialog", { name: "Edit place" })).toBeVisible();
+  });
+
+  it.each(["scope", "close", "coordinates", "map click"] as const)(
+    "aborts a pending address search on %s",
+    async (exit) => {
+      mocks.post.mockReset();
+      mocks.post.mockReturnValue(new Promise(() => {}));
+      const controller = _withDraft({
+        draft: NEW_DRAFT,
+        overrides: { targetDatasetId: DATASET_ID },
+      });
+      const { rerender } = render(<PlaceMapTool controller={controller} />);
+      const input = screen.getByRole("textbox", { name: "Search an address" });
+      fireEvent.change(input, { target: { value: "W 46th St" } });
+      fireEvent.keyDown(input, { key: "Enter" });
+      const signal = mocks.post.mock.calls[0]?.[0].signal as AbortSignal;
+      expect(signal.aborted).toBe(false);
+      const updatedController = {
+        ...controller,
+        searchScopeKey:
+          exit === "scope" ? "other-scope" : controller.searchScopeKey,
+        isArmed: exit === "map click",
+        state: {
+          ...controller.state,
+          draft:
+            exit === "close"
+              ? undefined
+              : exit === "coordinates"
+                ? { ...NEW_DRAFT, coordinate: { latitude: 40, longitude: -73 } }
+                : NEW_DRAFT,
+        },
+      };
+      expect(
+        screen.getByRole("button", { name: "Click the map" }),
+      ).toBeEnabled();
+      expect(
+        screen.getByRole("textbox", { name: "Latitude and longitude" }),
+      ).toBeEnabled();
+      rerender(<PlaceMapTool controller={updatedController} />);
+      expect(signal.aborted).toBe(true);
+      rerender(<PlaceMapTool controller={controller} />);
+      expect(
+        screen.getByRole("textbox", { name: "Search an address" }),
+      ).toHaveValue("");
+      expect(mocks.post).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it("clears the current search on locale change and sends zh for both Chinese locales", async () => {
+    mocks.post.mockReset();
+    mocks.post.mockReturnValue(new Promise(() => {}));
+    const controller = _withDraft({
+      draft: NEW_DRAFT,
+      overrides: { targetDatasetId: DATASET_ID },
+    });
+    render(<PlaceLocationStep controller={controller} />);
+    try {
+      for (const locale of ["zh-Hans", "zh-Hant"]) {
+        await act(async () => {
+          i18n.loadAndActivate({ locale, messages: {} });
+        });
+        const input = screen.getByRole("textbox", {
+          name: "Search an address",
+        });
+        expect(input).toHaveValue("");
+        fireEvent.change(input, { target: { value: "北京市" } });
+        fireEvent.keyDown(input, { key: "Enter" });
+        expect(mocks.post.mock.lastCall?.[0].body.lang).toBe("zh");
+      }
+      expect(mocks.post.mock.calls[0]?.[0].signal.aborted).toBe(true);
+      expect(mocks.post).toHaveBeenCalledTimes(2);
+    } finally {
+      await act(async () => {
+        i18n.activate("en");
+      });
+    }
   });
 
   it("gets out of the way while waiting for the map click", () => {

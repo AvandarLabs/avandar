@@ -1,7 +1,6 @@
 import { useLingui } from "@lingui/react/macro";
 import { Button, Stack } from "@mantine/core";
 import { IconPointer } from "@tabler/icons-react";
-import { useState } from "react";
 import { AddressSearchField } from "@/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchField";
 import { PlaceCoordinateField } from "@/views/GisApp/shell/MapToolCluster/PlaceMapTool/PlaceCoordinateField";
 import type { PlaceToolController } from "@/views/GisApp/places/PlaceTool.types";
@@ -14,8 +13,7 @@ type Props = { controller: PlaceToolController };
  * an address search.
  */
 export function PlaceLocationStep({ controller }: Props): ReactNode {
-  const { t } = useLingui();
-  const [biasBox] = useState(controller.getBiasBox);
+  const { t, i18n } = useLingui();
   return (
     <Stack gap="sm">
       <Button
@@ -28,7 +26,8 @@ export function PlaceLocationStep({ controller }: Props): ReactNode {
       </Button>
       <PlaceCoordinateField onPlacePicked={controller.state.onPlacePicked} />
       <AddressSearchField
-        biasBox={biasBox}
+        key={`${controller.searchScopeKey}:${i18n.locale}`}
+        getBiasBox={controller.getBiasBox}
         onPick={(candidate) => {
           controller.state.onSearchResultPicked({
             coordinate: {

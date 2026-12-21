@@ -1,17 +1,15 @@
 import { useLingui } from "@lingui/react/macro";
-import { Loader, Stack, TextInput } from "@mantine/core";
-import { useState } from "react";
+import { Button, Stack } from "@mantine/core";
+import { AddressSearchInput } from "@/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchInput";
 import { AddressSearchResults } from "@/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults";
 import { AddressSearchStatus } from "@/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchStatus";
 import { useAddressSearch } from "@/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/useAddressSearch";
-import type {
-  GeocodeBiasBox,
-  GeocodeCandidate,
-} from "@sbfn/geocode/GeocoderProvider.types";
+import type { PlaceToolController } from "@/views/GisApp/places/PlaceTool.types";
+import type { GeocodeCandidate } from "@sbfn/geocode/GeocoderProvider.types";
 import type { ReactNode } from "react";
 
 type Props = {
-  biasBox: GeocodeBiasBox | undefined;
+  getBiasBox: PlaceToolController["getBiasBox"];
   onPick: (candidate: GeocodeCandidate) => void;
 };
 
@@ -20,35 +18,45 @@ type Props = {
  * the search leaves Avandar, so contact home addresses (protected health
  * information) must never be typed here.
  */
-export function AddressSearchField({ biasBox, onPick }: Props): ReactNode {
-  const { t } = useLingui();
-  const [text, setText] = useState("");
-  const { candidates, isSearching, isError, hasResult } = useAddressSearch({
-    text,
-    biasBox,
-  });
+export function AddressSearchField({
+  getBiasBox,
+  onPick,
+}: Readonly<Props>): ReactNode {
+  const { t, i18n } = useLingui();
+  const lang = i18n.locale.split("-")[0] ?? "en";
+  const { text, setText, state, submit, retry, isCoolingDown } =
+    useAddressSearch({ getBiasBox, lang });
+  const isPending = state.kind === "pending";
+  const canRetry =
+    state.kind === "offline" ||
+    state.kind === "timeout" ||
+    state.kind === "limited" ||
+    state.kind === "unavailable";
   return (
     <Stack gap={4}>
-      <TextInput
-        size="xs"
-        label={t`Search an address`}
-        description={t`For public places only. The search goes to an outside service, so never type a person's home address.`}
-        value={text}
-        onChange={(event) => {
-          setText(event.currentTarget.value);
-        }}
-        rightSection={isSearching ? <Loader size="xs" /> : null}
-        error={
-          isError ? t`Address search is not available right now.` : undefined
-        }
+      <AddressSearchInput
+        text={text}
+        setText={setText}
+        submit={submit}
+        isPending={isPending}
+        isInvalid={state.kind === "invalid"}
+        isCoolingDown={isCoolingDown}
       />
-      {candidates.length > 0 ? (
-        <AddressSearchResults candidates={candidates} onPick={onPick} />
+      <AddressSearchStatus state={state} isCoolingDown={isCoolingDown} />
+      {canRetry ? (
+        <Button
+          type="button"
+          variant="default"
+          size="xs"
+          disabled={isCoolingDown}
+          onClick={retry}
+        >
+          {t`Try again`}
+        </Button>
       ) : null}
-      <AddressSearchStatus
-        hasResult={hasResult}
-        resultCount={candidates.length}
-      />
+      {state.kind === "success" && state.candidates.length > 0 ? (
+        <AddressSearchResults candidates={state.candidates} onPick={onPick} />
+      ) : null}
     </Stack>
   );
 }

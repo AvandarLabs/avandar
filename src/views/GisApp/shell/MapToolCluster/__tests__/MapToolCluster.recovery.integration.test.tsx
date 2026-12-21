@@ -98,6 +98,7 @@ describe("MapToolCluster", () => {
       isSaving: false,
       targetDatasetId: undefined,
       placesDatasetOptions: [],
+      searchScopeKey: "test-scope",
       getBiasBox: () => {
         return undefined;
       },

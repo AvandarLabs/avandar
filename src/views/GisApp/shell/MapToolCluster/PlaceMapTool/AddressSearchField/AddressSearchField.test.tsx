@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, waitFor, within } from "@/test-utils";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { GeocodeRequestError, SessionExpiredError } from "$/ServerApiClient";
+import { act, fireEvent, render, screen, waitFor, within } from "@/test-utils";
 import css from "@/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults.module.css";
 import type { ReactNode } from "react";
 
@@ -28,21 +29,45 @@ function _renderField(): ReturnType<typeof vi.fn> {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
-  render(<AddressSearchField biasBox={BIAS_BOX} onPick={onPick} />, {
-    wrapper: function QueryWrapper({ children }: { children: ReactNode }) {
-      return (
-        <QueryClientProvider client={queryClient}>
-          {children}
-        </QueryClientProvider>
-      );
+  render(
+    <AddressSearchField
+      getBiasBox={() => {
+        return BIAS_BOX;
+      }}
+      onPick={onPick}
+    />,
+    {
+      wrapper: function QueryWrapper({ children }: { children: ReactNode }) {
+        return (
+          <QueryClientProvider client={queryClient}>
+            {children}
+          </QueryClientProvider>
+        );
+      },
     },
-  });
+  );
   return onPick;
 }
 
-function _search(text: string): void {
+function _type(text: string): void {
   fireEvent.change(screen.getByRole("textbox", { name: "Search an address" }), {
     target: { value: text },
+  });
+}
+
+function _search(text: string): void {
+  _type(text);
+  fireEvent.keyDown(
+    screen.getByRole("textbox", { name: "Search an address" }),
+    {
+      key: "Enter",
+    },
+  );
+}
+
+async function _advance(milliseconds: number): Promise<void> {
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(milliseconds);
   });
 }
 
@@ -60,13 +85,39 @@ describe("AddressSearchField", () => {
     mocks.post.mockResolvedValue({ candidates: [CANDIDATE] });
   });
 
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("waits for a deliberate search", async () => {
+    vi.useFakeTimers();
+    _renderField();
+    const input = screen.getByRole("textbox", { name: "Search an address" });
+    fireEvent.paste(input, {
+      clipboardData: {
+        getData: () => {
+          return "W 46th St";
+        },
+      },
+    });
+    // The DOM test environment does not perform the default paste insertion.
+    _type("W 46th St");
+    await _advance(1000);
+    expect(mocks.post).not.toHaveBeenCalled();
+    fireEvent.keyDown(input, { key: "Enter", isComposing: true });
+    expect(mocks.post).not.toHaveBeenCalled();
+    expect(fireEvent.keyDown(input, { key: "Enter" })).toBe(false);
+    expect(mocks.post).toHaveBeenCalledTimes(1);
+  });
+
   it("searches the typed address with the map view as its bias", async () => {
     _renderField();
     _search("W 46th St");
     await _findCandidate();
     expect(mocks.post).toHaveBeenCalledWith({
       route: "geocode/search",
-      body: { text: "W 46th St", biasBox: BIAS_BOX },
+      body: { text: "W 46th St", biasBox: BIAS_BOX, lang: "en" },
+      signal: expect.any(AbortSignal),
     });
   });
 
@@ -146,13 +197,193 @@ describe("AddressSearchField", () => {
     expect(onPick).toHaveBeenCalledWith(CANDIDATE);
   });
 
-  it("does not search fewer than three characters", async () => {
+  it.each([2, 201])("rejects %i trimmed characters locally", (length) => {
     _renderField();
-    _search("W4");
-    await new Promise((resolve) => {
-      setTimeout(resolve, 700);
-    });
+    _search(`  ${"A".repeat(length)}  `);
     expect(mocks.post).not.toHaveBeenCalled();
+    expect(screen.getByRole("status")).toHaveTextContent("3 to 200 characters");
+  });
+
+  it.each([3, 200])(
+    "accepts %i trimmed characters without replacing the typed input",
+    async (length) => {
+      const text = `  ${"A".repeat(length)}  `;
+      _renderField();
+      _search(text);
+      await _findCandidate();
+      expect(mocks.post.mock.calls[0]?.[0].body.text).toBe(text.trim());
+      expect(
+        screen.getByRole("textbox", { name: "Search an address" }),
+      ).toHaveValue(text);
+    },
+  );
+
+  it("does not submit twice while a search is pending", () => {
+    mocks.post.mockReturnValue(new Promise(() => {}));
+    _renderField();
+    _type("W 46th St");
+    const button = screen.getByRole("button", { name: "Search" });
+    fireEvent.click(button);
+    fireEvent.click(button);
+    fireEvent.keyDown(
+      screen.getByRole("textbox", { name: "Search an address" }),
+      { key: "Enter" },
+    );
+    expect(mocks.post).toHaveBeenCalledTimes(1);
+    expect(button).toBeDisabled();
+  });
+
+  it.each([
+    { status: 400, message: "Check the address", hasRetry: false },
+    { status: 401, message: "Sign in again", hasRetry: false },
+    { status: 403, message: "permission", hasRetry: false },
+    { status: 502, message: "couldn’t reach address search", hasRetry: true },
+    { status: 503, message: "couldn’t reach address search", hasRetry: true },
+    { status: 0, message: "couldn’t reach address search", hasRetry: true },
+  ])(
+    "shows guidance for HTTP $status",
+    async ({ status, message, hasRetry }) => {
+      mocks.post.mockRejectedValue(new GeocodeRequestError(status));
+      _renderField();
+      _search("W 46th St");
+      await waitFor(() => {
+        expect(screen.getByRole("status")).toHaveTextContent(message);
+      });
+      expect(Boolean(screen.queryByRole("button", { name: "Try again" }))).toBe(
+        hasRetry,
+      );
+    },
+  );
+
+  it("shows sign-in guidance for an expired session", async () => {
+    mocks.post.mockRejectedValue(new SessionExpiredError("geocode/search"));
+    _renderField();
+    _search("W 46th St");
+    await waitFor(() => {
+      expect(screen.getByRole("status")).toHaveTextContent("Sign in again");
+    });
+    expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+  });
+
+  it.each([
+    { retryAfter: undefined, delayMs: 5000 },
+    { retryAfter: 15, delayMs: 15000 },
+  ])(
+    "blocks both submit actions for the $delayMs ms rate-limit cooldown",
+    async ({ retryAfter, delayMs }) => {
+      vi.useFakeTimers();
+      mocks.post.mockRejectedValueOnce(
+        new GeocodeRequestError(429, retryAfter),
+      );
+      _renderField();
+      _search("W 46th St");
+      await _advance(0);
+      const search = screen.getByRole("button", {
+        name: "Search",
+      });
+      const retry = screen.getByRole("button", { name: "Try again" });
+      expect(search).toBeDisabled();
+      expect(retry).toBeDisabled();
+      await _advance(delayMs - 1);
+      fireEvent.keyDown(
+        screen.getByRole("textbox", { name: "Search an address" }),
+        { key: "Enter" },
+      );
+      expect(mocks.post).toHaveBeenCalledTimes(1);
+      await _advance(1);
+      expect(search).toBeEnabled();
+      expect(retry).toBeEnabled();
+      expect(screen.getByRole("status")).toHaveTextContent("try again now");
+      fireEvent.click(retry);
+      await _advance(0);
+      expect(mocks.post).toHaveBeenCalledTimes(2);
+      expect(
+        screen.getByRole("button", { name: CANDIDATE.label }),
+      ).toBeVisible();
+    },
+  );
+
+  it("does not bypass a very long provider cooldown by editing", async () => {
+    vi.useFakeTimers();
+    mocks.post.mockRejectedValueOnce(new GeocodeRequestError(429, 3_000_000));
+    _renderField();
+    _search("W 46th St");
+    await _advance(0);
+    _type("New address");
+    expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+    await _advance(2_147_483_648);
+    _search("Another address");
+    expect(mocks.post).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("button", { name: "Search" })).toBeDisabled();
+  });
+
+  it("skips requests offline and never resubmits on reconnect", async () => {
+    const online = vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+    try {
+      _renderField();
+      _search("W 46th St");
+      expect(screen.getByRole("status")).toHaveTextContent("Connect to search");
+      expect(mocks.post).not.toHaveBeenCalled();
+      online.mockReturnValue(true);
+      fireEvent(window, new Event("online"));
+      expect(mocks.post).not.toHaveBeenCalled();
+      fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+      await _findCandidate();
+      expect(mocks.post).toHaveBeenCalledTimes(1);
+    } finally {
+      online.mockRestore();
+    }
+  });
+
+  it("ignores a disconnected search's late response", async () => {
+    let resolveRequest!: (value: { candidates: [typeof CANDIDATE] }) => void;
+    mocks.post.mockReturnValue(
+      new Promise((resolve) => {
+        resolveRequest = resolve;
+      }),
+    );
+    const online = vi.spyOn(navigator, "onLine", "get").mockReturnValue(true);
+    try {
+      _renderField();
+      _search("W 46th St");
+      online.mockReturnValue(false);
+      fireEvent(window, new Event("offline"));
+      expect(mocks.post.mock.calls[0]?.[0].signal.aborted).toBe(true);
+      expect(screen.getByRole("status")).toHaveTextContent("Connect to search");
+      online.mockReturnValue(true);
+      fireEvent(window, new Event("online"));
+      await act(async () => {
+        resolveRequest({ candidates: [CANDIDATE] });
+      });
+      expect(screen.queryByText(CANDIDATE.label)).toBeNull();
+      expect(mocks.post).toHaveBeenCalledTimes(1);
+    } finally {
+      online.mockRestore();
+    }
+  });
+
+  it("aborts at the 30-second deadline and ignores a late response", async () => {
+    vi.useFakeTimers();
+    let resolveRequest!: (value: { candidates: [typeof CANDIDATE] }) => void;
+    mocks.post.mockReturnValue(
+      new Promise((resolve) => {
+        resolveRequest = resolve;
+      }),
+    );
+    _renderField();
+    _search("W 46th St");
+    const signal = mocks.post.mock.calls[0]?.[0].signal as AbortSignal;
+    await _advance(29999);
+    expect(signal.aborted).toBe(false);
+    await _advance(1);
+    expect(signal.aborted).toBe(true);
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Search took too long",
+    );
+    await act(async () => {
+      resolveRequest({ candidates: [CANDIDATE] });
+    });
+    expect(screen.queryByText(CANDIDATE.label)).toBeNull();
   });
 
   it("warns that the search is for public places, not home addresses", () => {

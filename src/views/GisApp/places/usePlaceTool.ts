@@ -54,13 +54,12 @@ export function usePlaceTool(app: GisAppState): PlaceToolController {
       placesDatasetIds,
     });
   }, [app.mapConfig.layers, placesDatasetIds]);
-  const targetDatasetId = placesLayerDatasetIds[0];
   const actions = usePlacesActions({
     app,
     datasets,
     datasetColumns,
     placesDatasetIds,
-    targetDatasetId,
+    targetDatasetId: placesLayerDatasetIds[0],
   });
   useRefreshPlacesOnMapOpen({
     placesLayerDatasetIds,
@@ -71,8 +70,9 @@ export function usePlaceTool(app: GisAppState): PlaceToolController {
     ...actions,
     state: app.placeToolState,
     isArmed: app.mapToolMode.type === "place",
-    targetDatasetId,
+    targetDatasetId: placesLayerDatasetIds[0],
     placesDatasetOptions: _toDatasetOptions({ datasets, placesDatasetIds }),
+    searchScopeKey: JSON.stringify([user?.id, workspaceId, app.avaMap.id]),
     getBiasBox: () => {
       return getAddressSearchBias(app);
     },

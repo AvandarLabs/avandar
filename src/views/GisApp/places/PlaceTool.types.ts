@@ -69,6 +69,8 @@ export type PlaceToolController = {
   /** The places dataset a new place is saved to: the first one on the map. */
   targetDatasetId: Dataset.Id | undefined;
   placesDatasetOptions: ReadonlyArray<{ value: Dataset.Id; label: string }>;
+  /** Invalidates searches when the user, workspace or map changes. */
+  searchScopeKey: string;
   getBiasBox: () => GeocodeBiasBox | undefined;
   armMapPick: () => void;
   createPlacesDataset: (datasetName: string) => void;
