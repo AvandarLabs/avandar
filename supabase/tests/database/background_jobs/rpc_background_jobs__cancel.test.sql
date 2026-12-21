@@ -118,18 +118,18 @@ values
   ('b7500010-0000-4000-8000-000000000010'::uuid, 'b7100001-0000-4000-8000-000000000001'::uuid, 'b7000006-0000-4000-8000-000000000006'::uuid, 'geocode_dataset', 'b7450001-0000-4000-8000-000000000001'::uuid, 'queued', 0, null, null, null),
   ('b7500011-0000-4000-8000-000000000011'::uuid, 'b7100001-0000-4000-8000-000000000001'::uuid, 'b7000006-0000-4000-8000-000000000006'::uuid, 'geocode_dataset', null, 'running', 1, now(), now(), null);
 
-insert into public.background_jobs__payloads (job_id, payload)
+insert into public.background_jobs__payloads (job_id, payload, state)
 values
-  ('b7500001-0000-4000-8000-000000000001'::uuid, '{"stepCount": 1}'::jsonb),
-  ('b7500002-0000-4000-8000-000000000002'::uuid, '{"stepCount": 1}'::jsonb),
-  ('b7500003-0000-4000-8000-000000000003'::uuid, '{"stepCount": 1}'::jsonb),
-  ('b7500004-0000-4000-8000-000000000004'::uuid, '{"stepCount": 1}'::jsonb),
-  ('b7500005-0000-4000-8000-000000000005'::uuid, '{"stepCount": 1}'::jsonb),
-  ('b7500006-0000-4000-8000-000000000006'::uuid, '{"stepCount": 1}'::jsonb),
-  ('b7500008-0000-4000-8000-000000000008'::uuid, '{"stepCount": 1}'::jsonb),
-  ('b7500009-0000-4000-8000-000000000009'::uuid, '{"stepCount": 1}'::jsonb),
-  ('b7500010-0000-4000-8000-000000000010'::uuid, '{"stepCount": 1}'::jsonb),
-  ('b7500011-0000-4000-8000-000000000011'::uuid, '{"stepCount": 1}'::jsonb);
+  ('b7500001-0000-4000-8000-000000000001'::uuid, '{"stepCount": 1}'::jsonb, '{}'::jsonb),
+  ('b7500002-0000-4000-8000-000000000002'::uuid, '{"stepCount": 2}'::jsonb, '{}'::jsonb),
+  ('b7500003-0000-4000-8000-000000000003'::uuid, '{"stepCount": 3}'::jsonb, '{"step": 5}'::jsonb),
+  ('b7500004-0000-4000-8000-000000000004'::uuid, '{"stepCount": 4}'::jsonb, '{}'::jsonb),
+  ('b7500005-0000-4000-8000-000000000005'::uuid, '{"stepCount": 5}'::jsonb, '{}'::jsonb),
+  ('b7500006-0000-4000-8000-000000000006'::uuid, '{"stepCount": 6}'::jsonb, '{}'::jsonb),
+  ('b7500008-0000-4000-8000-000000000008'::uuid, '{"stepCount": 8}'::jsonb, '{"step": 1}'::jsonb),
+  ('b7500009-0000-4000-8000-000000000009'::uuid, '{"stepCount": 9}'::jsonb, '{"step": 2}'::jsonb),
+  ('b7500010-0000-4000-8000-000000000010'::uuid, '{"stepCount": 10}'::jsonb, '{"step": 3}'::jsonb),
+  ('b7500011-0000-4000-8000-000000000011'::uuid, '{"stepCount": 11}'::jsonb, '{"step": 4}'::jsonb);
 
 /**
  * Expected error tuple for every refused or missing cancel call.
@@ -211,7 +211,7 @@ $$;
 
 create temporary table saved_timestamps (label text primary key, finished_at timestamptz) on commit drop;
 
-select plan (53);
+select plan (69);
 
 -- 1. Baseline refusal for a missing job. Every denial below must match it.
 select is (
@@ -418,20 +418,35 @@ select ok (
   'Cancelling an already succeeded job leaves status and finished_at unchanged'
 );
 
--- 25.
+-- 25. Unauthorized callers must still be refused on already-finished jobs so
+-- cancel never leaks job existence via a silent no-op.
+select is (
+  pg_temp.cancel_error ('b7000002-0000-4000-8000-000000000002'::uuid, 'b7500007-0000-4000-8000-000000000007'::uuid),
+  pg_temp.expected_refusal (),
+  'A viewer attempting to cancel an already succeeded job is refused identically to a missing job'
+);
+
+-- 26.
+select is (
+  pg_temp.cancel_error ('b7000004-0000-4000-8000-000000000004'::uuid, 'b7500007-0000-4000-8000-000000000007'::uuid),
+  pg_temp.expected_refusal (),
+  'An outsider attempting to cancel an already succeeded job is refused identically to a missing job'
+);
+
+-- 27.
 select lives_ok (
   $$ select pg_temp.cancel_as ('b7000002-0000-4000-8000-000000000002'::uuid, 'b7500004-0000-4000-8000-000000000004'::uuid) $$,
   'A creator who is only a dataset viewer can cancel their own job'
 );
 
--- 26.
+-- 28.
 select is (
   pg_temp.job_status ('b7500004-0000-4000-8000-000000000004'::uuid),
   'cancelled',
   'Viewer creator cancel sets status to cancelled'
 );
 
--- 27.
+-- 29.
 select ok (
   (
     select finished_at is not null
@@ -441,27 +456,27 @@ select ok (
   'Viewer creator cancel stamps finished_at'
 );
 
--- 28.
+-- 30.
 select is (
   pg_temp.payload_count ('b7500004-0000-4000-8000-000000000004'::uuid),
   0,
   'Viewer creator cancel deletes the payload'
 );
 
--- 29.
+-- 31.
 select lives_ok (
   $$ select pg_temp.cancel_as ('b7000003-0000-4000-8000-000000000003'::uuid, 'b7500005-0000-4000-8000-000000000005'::uuid) $$,
   'A current member who created a job on an unreadable restricted dataset can cancel it'
 );
 
--- 30.
+-- 32.
 select is (
   pg_temp.job_status ('b7500005-0000-4000-8000-000000000005'::uuid),
   'cancelled',
   'Restricted-dataset creator cancel sets status to cancelled'
 );
 
--- 31.
+-- 33.
 select ok (
   (
     select finished_at is not null
@@ -471,27 +486,27 @@ select ok (
   'Restricted-dataset creator cancel stamps finished_at'
 );
 
--- 32.
+-- 34.
 select is (
   pg_temp.payload_count ('b7500005-0000-4000-8000-000000000005'::uuid),
   0,
   'Restricted-dataset creator cancel deletes the payload'
 );
 
--- 33.
+-- 35.
 select lives_ok (
   $$ select pg_temp.cancel_as ('b7000002-0000-4000-8000-000000000002'::uuid, 'b7500006-0000-4000-8000-000000000006'::uuid) $$,
   'A current member who created a dataset-less job can cancel it'
 );
 
--- 34.
+-- 36.
 select is (
   pg_temp.job_status ('b7500006-0000-4000-8000-000000000006'::uuid),
   'cancelled',
   'Dataset-less creator cancel sets status to cancelled'
 );
 
--- 35.
+-- 37.
 select ok (
   (
     select finished_at is not null
@@ -501,11 +516,30 @@ select ok (
   'Dataset-less creator cancel stamps finished_at'
 );
 
--- 36.
+-- 38.
 select is (
   pg_temp.payload_count ('b7500006-0000-4000-8000-000000000006'::uuid),
   0,
   'Dataset-less creator cancel deletes the payload'
+);
+
+-- Grant b7000006 an explicit editor share on the restricted dataset before
+-- offboarding so the share lingers after membership removal.
+insert into public.resource_shares (
+  workspace_id,
+  resource_type,
+  resource_id,
+  principal_type,
+  principal_id,
+  role
+)
+values (
+  'b7100001-0000-4000-8000-000000000001'::uuid,
+  'dataset'::public.resource_type,
+  'b7450002-0000-4000-8000-000000000002'::uuid,
+  'user'::public.share_principal_type,
+  'b7000006-0000-4000-8000-000000000006'::uuid,
+  'editor'::public.role_level
 );
 
 -- Offboard both creators from b7100001 while retaining their auth.users rows.
@@ -518,7 +552,7 @@ where
     'b7000006-0000-4000-8000-000000000006'::uuid
   );
 
--- 37.
+-- 39.
 select is (
   (
     select count(*)::int
@@ -529,7 +563,7 @@ select is (
   'Zero-workspace offboarded creator still exists in auth.users'
 );
 
--- 38.
+-- 40.
 select is (
   (
     select count(*)::int
@@ -540,7 +574,7 @@ select is (
   'Multi-workspace offboarded creator still exists in auth.users'
 );
 
--- 39.
+-- 41.
 select is (
   (
     select count(*)::int
@@ -553,98 +587,247 @@ select is (
   'Multi-workspace offboarded creator still belongs to the second workspace'
 );
 
--- 40.
+-- 42.
 select is (
   pg_temp.cancel_error ('b7000005-0000-4000-8000-000000000005'::uuid, 'b7500008-0000-4000-8000-000000000008'::uuid),
   pg_temp.expected_refusal (),
   'Zero-workspace offboarded creator cannot cancel their dataset-backed job (identical to missing job)'
 );
 
--- 41.
+-- 43.
 select is (
   pg_temp.job_status ('b7500008-0000-4000-8000-000000000008'::uuid),
   'queued',
   'Zero-workspace offboarded creator denial leaves dataset-backed job queued'
 );
 
--- 42.
+-- 44.
 select is (
   pg_temp.payload_count ('b7500008-0000-4000-8000-000000000008'::uuid),
   1,
-  'Zero-workspace offboarded creator denial leaves dataset-backed payload intact'
+  'Zero-workspace offboarded creator denial leaves dataset-backed payload row intact'
 );
 
--- 43.
+-- 45.
+select is (
+  (
+    select payload
+    from public.background_jobs__payloads
+    where job_id = 'b7500008-0000-4000-8000-000000000008'::uuid
+  ),
+  '{"stepCount": 8}'::jsonb,
+  'Zero-workspace offboarded creator denial leaves dataset-backed payload value unchanged'
+);
+
+-- 46.
+select is (
+  (
+    select state
+    from public.background_jobs__payloads
+    where job_id = 'b7500008-0000-4000-8000-000000000008'::uuid
+  ),
+  '{"step": 1}'::jsonb,
+  'Zero-workspace offboarded creator denial leaves dataset-backed state value unchanged'
+);
+
+-- 47.
 select is (
   pg_temp.cancel_error ('b7000005-0000-4000-8000-000000000005'::uuid, 'b7500009-0000-4000-8000-000000000009'::uuid),
   pg_temp.expected_refusal (),
   'Zero-workspace offboarded creator cannot cancel their dataset-less job (identical to missing job)'
 );
 
--- 44.
+-- 48.
 select is (
   pg_temp.job_status ('b7500009-0000-4000-8000-000000000009'::uuid),
   'running',
   'Zero-workspace offboarded creator denial leaves dataset-less job running'
 );
 
--- 45.
+-- 49.
 select is (
   pg_temp.payload_count ('b7500009-0000-4000-8000-000000000009'::uuid),
   1,
-  'Zero-workspace offboarded creator denial leaves dataset-less payload intact'
+  'Zero-workspace offboarded creator denial leaves dataset-less payload row intact'
 );
 
--- 46.
+-- 50.
+select is (
+  (
+    select payload
+    from public.background_jobs__payloads
+    where job_id = 'b7500009-0000-4000-8000-000000000009'::uuid
+  ),
+  '{"stepCount": 9}'::jsonb,
+  'Zero-workspace offboarded creator denial leaves dataset-less payload value unchanged'
+);
+
+-- 51.
+select is (
+  (
+    select state
+    from public.background_jobs__payloads
+    where job_id = 'b7500009-0000-4000-8000-000000000009'::uuid
+  ),
+  '{"step": 2}'::jsonb,
+  'Zero-workspace offboarded creator denial leaves dataset-less state value unchanged'
+);
+
+-- 52.
 select is (
   pg_temp.cancel_error ('b7000005-0000-4000-8000-000000000005'::uuid, 'b7500003-0000-4000-8000-000000000003'::uuid),
   pg_temp.expected_refusal (),
   'Zero-workspace offboarded user cannot cancel another user''s dataset-backed job'
 );
 
--- 47.
+-- 53.
 select is (
   pg_temp.cancel_error ('b7000006-0000-4000-8000-000000000006'::uuid, 'b7500010-0000-4000-8000-000000000010'::uuid),
   pg_temp.expected_refusal (),
   'Multi-workspace offboarded creator cannot cancel their dataset-backed job (identical to missing job)'
 );
 
--- 48.
+-- 54.
 select is (
   pg_temp.job_status ('b7500010-0000-4000-8000-000000000010'::uuid),
   'queued',
   'Multi-workspace offboarded creator denial leaves dataset-backed job queued'
 );
 
--- 49.
+-- 55.
 select is (
   pg_temp.payload_count ('b7500010-0000-4000-8000-000000000010'::uuid),
   1,
-  'Multi-workspace offboarded creator denial leaves dataset-backed payload intact'
+  'Multi-workspace offboarded creator denial leaves dataset-backed payload row intact'
 );
 
--- 50.
+-- 56.
+select is (
+  (
+    select payload
+    from public.background_jobs__payloads
+    where job_id = 'b7500010-0000-4000-8000-000000000010'::uuid
+  ),
+  '{"stepCount": 10}'::jsonb,
+  'Multi-workspace offboarded creator denial leaves dataset-backed payload value unchanged'
+);
+
+-- 57.
+select is (
+  (
+    select state
+    from public.background_jobs__payloads
+    where job_id = 'b7500010-0000-4000-8000-000000000010'::uuid
+  ),
+  '{"step": 3}'::jsonb,
+  'Multi-workspace offboarded creator denial leaves dataset-backed state value unchanged'
+);
+
+-- 58.
 select is (
   pg_temp.cancel_error ('b7000006-0000-4000-8000-000000000006'::uuid, 'b7500011-0000-4000-8000-000000000011'::uuid),
   pg_temp.expected_refusal (),
   'Multi-workspace offboarded creator cannot cancel their dataset-less job (identical to missing job)'
 );
 
--- 51.
+-- 59.
 select is (
   pg_temp.job_status ('b7500011-0000-4000-8000-000000000011'::uuid),
   'running',
   'Multi-workspace offboarded creator denial leaves dataset-less job running'
 );
 
--- 52.
+-- 60.
 select is (
   pg_temp.payload_count ('b7500011-0000-4000-8000-000000000011'::uuid),
   1,
-  'Multi-workspace offboarded creator denial leaves dataset-less payload intact'
+  'Multi-workspace offboarded creator denial leaves dataset-less payload row intact'
 );
 
--- 53.
+-- 61.
+select is (
+  (
+    select payload
+    from public.background_jobs__payloads
+    where job_id = 'b7500011-0000-4000-8000-000000000011'::uuid
+  ),
+  '{"stepCount": 11}'::jsonb,
+  'Multi-workspace offboarded creator denial leaves dataset-less payload value unchanged'
+);
+
+-- 62.
+select is (
+  (
+    select state
+    from public.background_jobs__payloads
+    where job_id = 'b7500011-0000-4000-8000-000000000011'::uuid
+  ),
+  '{"step": 4}'::jsonb,
+  'Multi-workspace offboarded creator denial leaves dataset-less state value unchanged'
+);
+
+-- 63. Confirm the lingering editor share row survives offboarding, yet the
+-- workspace-membership gate still refuses cancel.
+select is (
+  (
+    select count(*)::int
+    from public.resource_shares
+    where
+      workspace_id = 'b7100001-0000-4000-8000-000000000001'::uuid and
+      resource_type = 'dataset'::public.resource_type and
+      resource_id = 'b7450002-0000-4000-8000-000000000002'::uuid and
+      principal_type = 'user'::public.share_principal_type and
+      principal_id = 'b7000006-0000-4000-8000-000000000006'::uuid and
+      role = 'editor'::public.role_level
+  ),
+  1,
+  'Lingering editor resource_shares row still exists for offboarded user'
+);
+
+-- 64.
+select is (
+  pg_temp.cancel_error ('b7000006-0000-4000-8000-000000000006'::uuid, 'b7500003-0000-4000-8000-000000000003'::uuid),
+  pg_temp.expected_refusal (),
+  'Offboarded user with a lingering editor share is still refused identically to a missing job'
+);
+
+-- 65.
+select is (
+  pg_temp.job_status ('b7500003-0000-4000-8000-000000000003'::uuid),
+  'queued',
+  'Lingering-share offboarded denial leaves restricted dataset job queued'
+);
+
+-- 66.
+select is (
+  pg_temp.payload_count ('b7500003-0000-4000-8000-000000000003'::uuid),
+  1,
+  'Lingering-share offboarded denial leaves restricted dataset payload row intact'
+);
+
+-- 67.
+select is (
+  (
+    select payload
+    from public.background_jobs__payloads
+    where job_id = 'b7500003-0000-4000-8000-000000000003'::uuid
+  ),
+  '{"stepCount": 3}'::jsonb,
+  'Lingering-share offboarded denial leaves restricted dataset payload value unchanged'
+);
+
+-- 68.
+select is (
+  (
+    select state
+    from public.background_jobs__payloads
+    where job_id = 'b7500003-0000-4000-8000-000000000003'::uuid
+  ),
+  '{"step": 5}'::jsonb,
+  'Lingering-share offboarded denial leaves restricted dataset state value unchanged'
+);
+
+-- 69.
 select is (
   pg_temp.cancel_error (null, 'b7500003-0000-4000-8000-000000000003'::uuid),
   pg_temp.expected_refusal (),
