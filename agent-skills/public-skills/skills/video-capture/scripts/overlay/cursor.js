@@ -20,7 +20,7 @@ function _ensureCursor() {
   }
   // Untagged on purpose: clear() must never remove the cursor.
   cursor = _createLayer({ className: "vc-cursor", html: CURSOR_SVG });
-  cursorPoint = cursorPoint ?? _readState().cursor ?? _getDefaultCursorPoint();
+  cursorPoint = cursorPoint ?? _getDefaultCursorPoint();
   _placeCursorNode(cursorPoint);
   return cursor;
 }
@@ -34,11 +34,11 @@ function _getGlideMs(distance) {
  * Resolves when it arrives, so the real click happens under the cursor.
  */
 function moveCursor(x, y) {
+  hasDirectCursor = true;
   _ensureCursor();
   const from = cursorPoint;
   const distance = Math.hypot(x - from.x, y - from.y);
   cursorPoint = { x, y };
-  _writeState({ cursor: cursorPoint });
   if (distance < 2) {
     _placeCursorNode(cursorPoint);
     return Promise.resolve();

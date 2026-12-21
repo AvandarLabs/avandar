@@ -12,14 +12,26 @@
 //   <name>.mp4, <name>.srt, review/<name>/ (frames + contact-sheet.jpg),
 //   raw/<name>/ (segment webms + segments.json), shots/ (snapshots).
 // Exit code 1 means no video was built. The error says why.
-import { mkdirSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  realpathSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 import { launchBrowser } from "./lib/browser.mjs";
-import { buildVideo, printBuildSummary } from "./lib/build-video.mjs";
+import {
+  buildVideo,
+  printBuildSummary,
+  replacePath,
+} from "./lib/build-video.mjs";
 import { MODES, buildOverlayScript } from "./lib/overlay-script.mjs";
-import { createSegment } from "./lib/segment.mjs";
+import { assertSafeName, resolveWithinDir } from "./lib/paths.mjs";
+import { createSegment, normalizeViewport } from "./lib/segment.mjs";
 
 const DEFAULT_VIEWPORT = { width: 1600, height: 1000 };
 
@@ -49,12 +61,13 @@ async function _loadScene(scenePath) {
       "A scene must export `video` with a `name` and a default record(capture) function.",
     );
   }
+  assertSafeName(scene.video.name, "video name");
   return scene;
 }
 
 /**
  * Creates the `capture` controller passed to a scene's `record(capture)` hook,
- * enforcing unique segment names so recordings never overwrite each other.
+ * enforcing unique, safe segment names so recordings never overwrite each other.
  */
 export function createCapture({
   browser,
@@ -64,16 +77,18 @@ export function createCapture({
   shotsDir,
   segmentFactory = createSegment,
 }) {
+  const resolvedViewport = normalizeViewport(viewport);
   const overlayScript = buildOverlayScript(mode);
   const segments = [];
   const openSegments = new Set();
   const usedNames = new Set();
   return {
     mode,
-    viewport,
+    viewport: resolvedViewport,
     segments,
     /** Opens a new recorded browser context (a fresh profile by default). */
     segment: async (name, contextOptions = {}) => {
+      assertSafeName(name, "segment name");
       if (usedNames.has(name)) {
         throw new Error(
           `Segment name "${name}" was already used. Give each segment a unique name.`,
@@ -84,7 +99,7 @@ export function createCapture({
         browser,
         name,
         mode,
-        viewport,
+        viewport: resolvedViewport,
         rawDir,
         shotsDir,
         overlayScript,
@@ -92,11 +107,18 @@ export function createCapture({
       });
       openSegments.add(segment);
       const end = segment.end;
-      segment.end = async () => {
+      let endResultPromise = null;
+      segment.end = () => {
         openSegments.delete(segment);
-        const result = await end();
-        segments.push(result);
-        return result;
+        if (!endResultPromise) {
+          endResultPromise = Promise.resolve()
+            .then(() => end())
+            .then((result) => {
+              segments.push(result);
+              return result;
+            });
+        }
+        return endResultPromise;
       };
       return segment;
     },
@@ -109,11 +131,9 @@ export function createCapture({
   };
 }
 
-async function _recordScene({ scene, mode, outDir }) {
-  const viewport = scene.video.viewport ?? DEFAULT_VIEWPORT;
-  const rawDir = join(outDir, "raw", scene.video.name);
-  rmSync(rawDir, { recursive: true, force: true });
-  mkdirSync(rawDir, { recursive: true });
+async function _recordIntoStage({ scene, mode, outDir, stageRawDir }) {
+  const viewport = normalizeViewport(scene.video.viewport ?? DEFAULT_VIEWPORT);
+  mkdirSync(stageRawDir, { recursive: true });
   const browser = await launchBrowser();
   try {
     const prepared = scene.prepare
@@ -123,20 +143,20 @@ async function _recordScene({ scene, mode, outDir }) {
       browser,
       mode,
       viewport,
-      rawDir,
+      rawDir: stageRawDir,
       shotsDir: join(outDir, "shots"),
     });
     await scene.default(capture, prepared);
     await capture.endOpenSegments();
     writeFileSync(
-      join(rawDir, "segments.json"),
+      join(stageRawDir, "segments.json"),
       JSON.stringify(
         { name: scene.video.name, mode, viewport, segments: capture.segments },
         null,
         2,
       ),
     );
-    return { rawDir, segments: capture.segments };
+    return capture.segments;
   } finally {
     await browser.close();
   }
@@ -149,23 +169,56 @@ async function _main() {
   if (!MODES.includes(mode)) {
     throw new Error(`Unknown mode "${mode}". Use one of: ${MODES.join(", ")}.`);
   }
+  const safeName = assertSafeName(scene.video.name, "video name");
   const outDir = resolve(
     options.out ?? join(dirname(options.scenePath), "out"),
   );
-  const { rawDir, segments } = await _recordScene({ scene, mode, outDir });
-  if (!segments.length) {
-    throw new Error(
-      "The scene recorded no segments. Call capture.segment(name).",
-    );
-  }
-  const result = buildVideo({
-    outDir,
-    rawDir,
-    name: scene.video.name,
-    segments,
-    withReviewFrames: !options["no-frames"],
+  const finalRawDir = resolveWithinDir({
+    baseDir: outDir,
+    parts: ["raw", safeName],
+    label: "raw directory",
   });
-  printBuildSummary(mode, result);
+  const existingVideoPath = resolveWithinDir({
+    baseDir: outDir,
+    parts: [`${safeName}.mp4`],
+    label: "video path",
+  });
+  mkdirSync(outDir, { recursive: true });
+  const stageDir = mkdtempSync(join(outDir, ".vc-capture-"));
+  const stageRawDir = join(stageDir, "raw");
+  try {
+    const segments = await _recordIntoStage({
+      scene,
+      mode,
+      outDir,
+      stageRawDir,
+    });
+    if (!segments.length) {
+      throw new Error(
+        "The scene recorded no segments. Call capture.segment(name).",
+      );
+    }
+    const result = buildVideo({
+      outDir,
+      rawDir: stageRawDir,
+      name: safeName,
+      segments,
+      withReviewFrames: !options["no-frames"],
+    });
+    replacePath({
+      sourcePath: stageRawDir,
+      targetPath: finalRawDir,
+      backupDir: stageDir,
+    });
+    printBuildSummary(mode, result);
+  } catch (error) {
+    if (existsSync(existingVideoPath)) {
+      error.staleVideoPath = existingVideoPath;
+    }
+    throw error;
+  } finally {
+    rmSync(stageDir, { recursive: true, force: true });
+  }
 }
 
 function _isCliEntrypoint() {
@@ -184,7 +237,10 @@ function _isCliEntrypoint() {
 
 if (_isCliEntrypoint()) {
   _main().catch((error) => {
-    console.error(`\nNo video was built. ${error.stack ?? error}`);
+    const staleNote = error?.staleVideoPath
+      ? `\nNote: existing ${error.staleVideoPath} is from an earlier run and was left untouched.`
+      : "";
+    console.error(`\nNo video was built. ${error.stack ?? error}${staleNote}`);
     process.exit(1);
   });
 }

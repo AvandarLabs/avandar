@@ -12,7 +12,6 @@
 
 const ROOT_ID = "__video-capture";
 const Z_INDEX = 2147483646;
-const STORAGE_KEY = "__video-capture-state";
 const TONES = { problem: "#e03131", fine: "#2f9e44", info: "#1c7ed6" };
 const IS_BUG_MODE = VIDEO_CAPTURE_MODE === "bug";
 
@@ -62,26 +61,9 @@ let root = null;
 let cursor = null;
 let cursorPoint = null;
 let currentCaption = null;
+let hasDirectCaption = false;
+let hasDirectCursor = false;
 const focusRects = new Map();
-
-function _readState() {
-  try {
-    return JSON.parse(sessionStorage.getItem(STORAGE_KEY) ?? "{}");
-  } catch {
-    return {};
-  }
-}
-
-function _writeState(patch) {
-  try {
-    sessionStorage.setItem(
-      STORAGE_KEY,
-      JSON.stringify({ ..._readState(), ...patch }),
-    );
-  } catch {
-    // Storage can be unavailable (sandboxed frames). The overlay still works.
-  }
-}
 
 /**
  * Returns the overlay layer, creating it if the page lost it. The layer lives
@@ -137,12 +119,12 @@ function remove(id) {
 
 /**
  * Removes every annotation except the ids in `keep` (the caption by
- * default). Clears persisted caption state when `"caption"` is dropped.
+ * default). Clears caption state when `"caption"` is dropped.
  */
 function clear(keep = ["caption"]) {
   if (!keep.includes("caption")) {
     currentCaption = null;
-    _writeState({ caption: null });
+    hasDirectCaption = true;
   }
   _getTaggedNodes()
     .filter((node) => !keep.includes(node.dataset.vc))
@@ -161,19 +143,14 @@ function _toRect(node) {
 }
 
 /**
- * The app element under a rect's center, climbing to the first ancestor at
- * least `minWidth` wide. Used to box a whole toast or badge when the scene
+ * Starts from a located DOM element and climbs to the first ancestor at least
+ * `minWidth` wide. Used to box or zoom a whole toast or badge when the scene
  * pointed at the text inside it.
  */
-function _climb({ rect, minWidth }) {
-  _ensureRoot();
-  host.style.display = "none";
-  let node = document.elementFromPoint(
-    rect.x + rect.width / 2,
-    rect.y + rect.height / 2,
-  );
-  host.style.display = "";
+function _climbFromElement({ element, minWidth }) {
+  let node = element;
   while (
+    minWidth > 0 &&
     node &&
     node.parentElement &&
     node.getBoundingClientRect().width < minWidth

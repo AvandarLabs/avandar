@@ -36,9 +36,15 @@ describe("buildOverlayScript", () => {
     assert.equal(childWindow.__videoCapture, undefined);
   });
 
-  it("uses a closed shadow root so overlay nodes stay hidden from app locators", () => {
+  it("uses a closed shadow root, direct element targeting, inert zooms, and Node-synced state", () => {
     const script = buildOverlayScript("bug");
     assert.match(script, /attachShadow\(\{\s*mode:\s*"closed"\s*\}\)/);
     assert.doesNotMatch(script, /attachShadow\(\{\s*mode:\s*"open"\s*\}\)/);
+    assert.doesNotMatch(script, /elementFromPoint/);
+    assert.doesNotMatch(script, /sessionStorage/);
+    assert.match(script, /frame\.inert\s*=\s*true/);
+    assert.match(script, /\bboxElement\b/);
+    assert.match(script, /\bzoomElement\b/);
+    assert.match(script, /\bsyncState\b/);
   });
 });

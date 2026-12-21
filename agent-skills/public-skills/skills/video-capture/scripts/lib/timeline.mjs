@@ -1,21 +1,38 @@
-// Pure timeline math: segment trims, SRT cues, the ffmpeg concat filter and
-// the review frame times. Times are seconds in each segment's own video
-// clock unless a name says otherwise.
+// Pure timeline math: frame-aligned segment plans, SRT cues, the ffmpeg
+// concat filter, and review frame times. All functions derive segment offsets
+// from `createFramePlan` so video frames, SRT cues, and review grabs stay on
+// one exact clock across arbitrary segment counts.
 
 function _padNumber(value) {
   return String(value).padStart(2, "0");
 }
 
-/** Returns where each segment starts on the joined video's clock. */
-function _getSegmentOffsets(segments) {
-  return segments.map((_segment, index) => {
-    return segments
-      .slice(0, index)
-      .reduce(
-        (total, earlier) => total + earlier.trimEnd - earlier.trimStart,
-        0,
-      );
+/**
+ * Quantizes each segment's `[trimStart, trimEnd]` window to exact integer
+ * frame bounds at `fps` and computes cumulative joined-video offsets.
+ */
+export function createFramePlan(segments, fps = 25) {
+  const entries = [];
+  let offsetFrames = 0;
+  segments.forEach((segment, index) => {
+    const startFrame = Math.max(0, Math.round(segment.trimStart * fps));
+    const endFrame = Math.max(startFrame, Math.round(segment.trimEnd * fps));
+    const frameCount = endFrame - startFrame;
+    entries.push({
+      index,
+      segment,
+      startFrame,
+      endFrame,
+      frameCount,
+      effectiveStart: startFrame / fps,
+      effectiveEnd: endFrame / fps,
+      effectiveDuration: frameCount / fps,
+      offsetFrames,
+      offsetSeconds: offsetFrames / fps,
+    });
+    offsetFrames += frameCount;
   });
+  return entries;
 }
 
 /** Formats seconds as an SRT timestamp, `HH:MM:SS,mmm`. */
@@ -29,25 +46,27 @@ export function buildSrtTimestamp(seconds) {
 }
 
 /**
- * Clips each segment's captions to its trim window and shifts them onto the
- * joined video's clock, so cue times match the final mp4.
+ * Clips each segment's captions to its frame-aligned trim window and shifts
+ * them onto the joined video's clock, so cue times match the final mp4.
  */
-export function createCuesFromSegments(segments) {
-  const offsets = _getSegmentOffsets(segments);
-  return segments.flatMap((segment, index) => {
-    return segment.captions
+export function createCuesFromSegments(segments, fps = 25) {
+  return createFramePlan(segments, fps).flatMap((entry) => {
+    if (entry.frameCount === 0) {
+      return [];
+    }
+    return entry.segment.captions
       .map((caption) => {
         return {
-          start: Math.max(caption.start, segment.trimStart),
-          end: Math.min(caption.end, segment.trimEnd),
+          start: Math.max(caption.start, entry.effectiveStart),
+          end: Math.min(caption.end, entry.effectiveEnd),
           text: caption.text,
         };
       })
       .filter((clipped) => clipped.end > clipped.start)
       .map((clipped) => {
         return {
-          start: clipped.start - segment.trimStart + offsets[index],
-          end: clipped.end - segment.trimStart + offsets[index],
+          start: clipped.start - entry.effectiveStart + entry.offsetSeconds,
+          end: clipped.end - entry.effectiveStart + entry.offsetSeconds,
           text: clipped.text,
         };
       });
@@ -65,43 +84,51 @@ export function buildSrt(cues) {
 }
 
 /**
- * Builds the ffmpeg `-filter_complex` value that trims every input to its
- * window, resets its timestamps, and joins them in order into `[v]`.
+ * Builds the ffmpeg `-filter_complex` value that normalizes each input to
+ * `fps`, trims by exact frame bounds, resets timestamps, and joins them into
+ * `[v]`.
  */
-export function buildConcatFilter(segments, fps) {
-  const chains = segments.map((segment, index) => {
-    const trim = `trim=start=${segment.trimStart.toFixed(3)}:end=${segment.trimEnd.toFixed(3)}`;
-    return `[${index}:v]${trim},setpts=PTS-STARTPTS,fps=${fps}[v${index}]`;
+export function buildConcatFilter(segments, fps = 25) {
+  const active = createFramePlan(segments, fps).filter(
+    (entry) => entry.frameCount > 0,
+  );
+  if (!active.length) {
+    throw new Error("No segment has a positive trimmed duration to encode.");
+  }
+  const chains = active.map((entry, outputIndex) => {
+    const trim = `trim=start_frame=${entry.startFrame}:end_frame=${entry.endFrame}`;
+    return `[${entry.index}:v]fps=${fps},${trim},setpts=PTS-STARTPTS[v${outputIndex}]`;
   });
-  const labels = segments.map((_segment, index) => `[v${index}]`).join("");
-  return `${chains.join(";")};${labels}concat=n=${segments.length}:v=1:a=0[v]`;
+  const labels = active
+    .map((_entry, outputIndex) => `[v${outputIndex}]`)
+    .join("");
+  return `${chains.join(";")};${labels}concat=n=${active.length}:v=1:a=0[v]`;
 }
 
 /**
- * Maps every click inside a segment's `[trimStart, trimEnd)` window onto the
- * joined video's clock, shifted by `peakSeconds` and clamped to the segment's
- * last available frame at `fps`.
+ * Maps every click inside a segment's half-open `[effectiveStart, effectiveEnd)`
+ * window onto the joined video's clock, shifted by `peakSeconds` and clamped
+ * to the segment's last available frame at `fps`.
  */
 export function getClickFrameTimes(segments, peakSeconds, fps = 25) {
-  const offsets = _getSegmentOffsets(segments);
-  return segments.flatMap((segment, index) => {
-    const duration = segment.trimEnd - segment.trimStart;
-    if (duration <= 0) {
+  return createFramePlan(segments, fps).flatMap((entry) => {
+    if (entry.frameCount === 0) {
       return [];
     }
-    const maxLocalTime = Math.max(0, duration - 1 / fps);
-    return (segment.clicks ?? [])
+    const maxLocalTime = Math.max(0, entry.effectiveDuration - 1 / fps);
+    return (entry.segment.clicks ?? [])
       .filter((click) => {
         return (
-          click.seconds >= segment.trimStart && click.seconds < segment.trimEnd
+          click.seconds >= entry.effectiveStart &&
+          click.seconds < entry.effectiveEnd
         );
       })
       .map((click) => {
         const localTime = Math.min(
-          click.seconds - segment.trimStart + peakSeconds,
+          click.seconds - entry.effectiveStart + peakSeconds,
           maxLocalTime,
         );
-        return offsets[index] + localTime;
+        return entry.offsetSeconds + localTime;
       });
   });
 }

@@ -39,16 +39,9 @@ function _getUnionRect({ firstRect, secondRect }) {
   };
 }
 
-/** Returns the rect to box: the wide ancestor `minWidth` asks for, if any. */
-function _getBoxTarget({ rect, minWidth }) {
-  const ancestor = minWidth ? _climb({ rect, minWidth }) : null;
-  return ancestor ? _toRect(ancestor) : rect;
-}
-
-/** Draws a box around a rect with an optional label on one side. */
-function box({ id, rect, label, tone, side = "right", minWidth = 0 }) {
+/** Draws a box around `target` with an optional label on one side. */
+function _drawBoxAtRect({ id, target, label, tone, side = "right" }) {
   remove(id);
-  const target = _getBoxTarget({ rect, minWidth });
   const pad = 6;
   const color = TONES[tone] ?? TONES.info;
   const frame = _createLayer({
@@ -86,6 +79,30 @@ function box({ id, rect, label, tone, side = "right", minWidth = 0 }) {
   }
   _tagNodes({ nodes, id });
   focus(id, focusRect);
+  return target;
+}
+
+/** Draws a box around an explicit viewport rect (e.g. iframe targets). */
+function box({ id, rect, label, tone, side = "right" }) {
+  return _drawBoxAtRect({ id, target: rect, label, tone, side });
+}
+
+/**
+ * Draws a box directly around a located DOM element, climbing to the first
+ * ancestor at least `minWidth` wide when requested.
+ */
+function boxElement(
+  element,
+  { id, label, tone, side = "right", minWidth = 0 },
+) {
+  const targetNode = _climbFromElement({ element, minWidth });
+  return _drawBoxAtRect({
+    id,
+    target: _toRect(targetNode),
+    label,
+    tone,
+    side,
+  });
 }
 
 const ZOOM_STYLE_PROPS = [
@@ -131,10 +148,72 @@ const ZOOM_STYLE_PROPS = [
   "wordBreak",
 ];
 
-/** Copies computed styles and live form state onto a detached clone subtree. */
+/** Strips interactive attributes and focusability from a cloned node. */
+function _sanitizeCloneNode(clone) {
+  clone.removeAttribute("id");
+  clone.removeAttribute("autofocus");
+  clone.removeAttribute("tabindex");
+  [...clone.attributes].forEach((attribute) => {
+    if (/^on/i.test(attribute.name)) {
+      clone.removeAttribute(attribute.name);
+    }
+  });
+  if ("tabIndex" in clone) {
+    clone.tabIndex = -1;
+  }
+}
+
+/** Copies the live pixel buffer from a source `<canvas>` onto its clone. */
+function _copyCanvasBitmap({ source, clone }) {
+  const rect = source.getBoundingClientRect();
+  clone.width = source.width;
+  clone.height = source.height;
+  clone.style.width = `${rect.width}px`;
+  clone.style.height = `${rect.height}px`;
+  const context = clone.getContext("2d");
+  if (!context || source.width === 0 || source.height === 0) {
+    return;
+  }
+  try {
+    context.drawImage(source, 0, 0);
+  } catch {
+    // Tainted cross-origin canvases cannot be drawn; keep styled placeholder.
+  }
+}
+
+/** Snapshots a live `<video>` frame onto a `<canvas>` in place of its clone. */
+function _replaceVideoWithFrame({ source, clone }) {
+  if (!source.videoWidth || !source.videoHeight) {
+    return clone;
+  }
+  const rect = source.getBoundingClientRect();
+  const snapshot = document.createElement("canvas");
+  snapshot.width = source.videoWidth;
+  snapshot.height = source.videoHeight;
+  snapshot.style.cssText = clone.style.cssText;
+  snapshot.style.width = `${rect.width}px`;
+  snapshot.style.height = `${rect.height}px`;
+  snapshot.tabIndex = -1;
+  const context = snapshot.getContext("2d");
+  if (!context) {
+    return clone;
+  }
+  try {
+    context.drawImage(source, 0, 0, snapshot.width, snapshot.height);
+    clone.replaceWith(snapshot);
+    return snapshot;
+  } catch {
+    return clone;
+  }
+}
+
+/**
+ * Copies computed styles, live form state, and canvas/video frames onto a
+ * detached clone subtree while stripping IDs, focusability, and handlers.
+ */
 function _copySubtreeStyles({ source, clone, isRoot = false }) {
   const computed = getComputedStyle(source);
-  clone.removeAttribute("id");
+  _sanitizeCloneNode(clone);
   ZOOM_STYLE_PROPS.forEach((prop) => {
     clone.style[prop] = computed[prop];
   });
@@ -144,10 +223,14 @@ function _copySubtreeStyles({ source, clone, isRoot = false }) {
   if ("checked" in source && "checked" in clone) {
     clone.checked = source.checked;
   }
+  if (source.tagName === "CANVAS" && clone.tagName === "CANVAS") {
+    _copyCanvasBitmap({ source, clone });
+  }
   if (isRoot) {
     const { width, height } = source.getBoundingClientRect();
     Object.assign(clone.style, {
-      display: computed.display === "inline" ? "inline-block" : computed.display,
+      display:
+        computed.display === "inline" ? "inline-block" : computed.display,
       boxSizing: "border-box",
       width: `${width}px`,
       height: `${height}px`,
@@ -162,16 +245,27 @@ function _copySubtreeStyles({ source, clone, isRoot = false }) {
       _copySubtreeStyles({ source: sourceChild, clone: cloneChild });
     }
   });
+  if (source.tagName === "VIDEO") {
+    return _replaceVideoWithFrame({ source, clone });
+  }
+  return clone;
 }
 
-/** Returns a sizer element holding a styled copy of `target` scaled by `scale`. */
+/** Returns a sizer element holding a sanitized, styled copy scaled by `scale`. */
 function _cloneAtScale({ target, scale }) {
-  const clone = target.cloneNode(true);
   const { width, height } = target.getBoundingClientRect();
-  _copySubtreeStyles({ source: target, clone, isRoot: true });
+  const rawClone = target.cloneNode(true);
+  const clone = _copySubtreeStyles({
+    source: target,
+    clone: rawClone,
+    isRoot: true,
+  });
+  clone.querySelectorAll("script").forEach((node) => node.remove());
   const reset = document.createElement("div");
   reset.className = "vc-zoom-reset";
-  reset.appendChild(clone);
+  if (clone.tagName !== "SCRIPT") {
+    reset.appendChild(clone);
+  }
   const scaled = document.createElement("div");
   Object.assign(scaled.style, {
     transform: `scale(${scale})`,
@@ -190,11 +284,11 @@ function _cloneAtScale({ target, scale }) {
 }
 
 /**
- * Mounts the zoom frame inside the closed shadow layer so cloned text, IDs,
- * and roles can never match Playwright locators in the host page.
+ * Mounts an inert zoom frame inside the closed shadow layer so cloned text,
+ * IDs, focusable controls, and roles stay invisible to app locators and focus.
  */
 function _createZoomFrame({ x, y, color }) {
-  return _createLayer({
+  const frame = _createLayer({
     className: "vc-zoom",
     styles: {
       left: `${x}px`,
@@ -202,14 +296,20 @@ function _createZoomFrame({ x, y, color }) {
       borderColor: color,
     },
   });
+  frame.inert = true;
+  frame.setAttribute("aria-hidden", "true");
+  return frame;
 }
 
-/** Shows a magnified copy of the element at `rect`, placed at (x, y). */
-function zoom({ id, rect, x, y, scale = 3, tone, label, minWidth = 0 }) {
+/** Shows a magnified copy of `element` placed at (x, y). */
+function zoomElement(
+  element,
+  { id, x, y, scale = 3, tone, label, minWidth = 0 },
+) {
   remove(id);
-  const target = _climb({ rect, minWidth });
+  const target = _climbFromElement({ element, minWidth });
   if (!target) {
-    return;
+    return null;
   }
   const color = TONES[tone] ?? TONES.info;
   const frame = _createZoomFrame({ x, y, color });
@@ -230,10 +330,13 @@ function zoom({ id, rect, x, y, scale = 3, tone, label, minWidth = 0 }) {
   }
   _tagNodes({ nodes, id });
   focus(id, focusRect);
+  return _toRect(target);
 }
 
 /** Covers the frame with the closing card (already-escaped HTML). */
 function card(html) {
+  hasDirectCaption = true;
+  currentCaption = null;
   remove("card");
   const cardNode = _createLayer({ className: "vc-card", html });
   _tagNodes({ nodes: [cardNode], id: "card" });

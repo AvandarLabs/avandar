@@ -5,6 +5,7 @@ import {
   buildSrt,
   buildSrtTimestamp,
   createCuesFromSegments,
+  createFramePlan,
   findShortCues,
   getClickFrameTimes,
   getReviewFrameTimes,
@@ -41,6 +42,29 @@ describe("buildSrtTimestamp", () => {
   });
 });
 
+describe("createFramePlan", () => {
+  it("keeps frame counts, offsets, and cues aligned across fractional trims", () => {
+    const fractionalSegments = Array.from({ length: 10 }, (_unused, index) => {
+      return {
+        file: `seg-${index}.webm`,
+        trimStart: 0.13,
+        trimEnd: 3.94,
+        captions: [{ start: 0, end: 5, text: `Beat ${index}` }],
+      };
+    });
+    const plan = createFramePlan(fractionalSegments, 25);
+    const totalFrames = plan.reduce((sum, entry) => sum + entry.frameCount, 0);
+    const cues = createCuesFromSegments(fractionalSegments, 25);
+
+    assert.equal(totalFrames, 960);
+    assert.equal(plan[9].offsetFrames, 864);
+    assert.equal(plan[9].offsetSeconds, 34.56);
+    assert.equal(cues[9].start, 34.56);
+    assert.ok(Math.abs(cues[9].end - 38.4) < 1e-9);
+    assert.equal(buildSrtTimestamp(cues[9].end), "00:00:38,400");
+  });
+});
+
 describe("createCuesFromSegments", () => {
   it("clips cues to each trim window and offsets later segments", () => {
     const cues = createCuesFromSegments(segments);
@@ -66,13 +90,21 @@ describe("buildSrt", () => {
 });
 
 describe("buildConcatFilter", () => {
-  it("trims each input and joins them in order", () => {
+  it("normalizes fps, trims each input by exact frames, and joins them in order", () => {
     const filter = buildConcatFilter(segments, 25);
     assert.equal(
       filter,
-      "[0:v]trim=start=2.000:end=12.000,setpts=PTS-STARTPTS,fps=25[v0];" +
-        "[1:v]trim=start=1.000:end=6.000,setpts=PTS-STARTPTS,fps=25[v1];" +
+      "[0:v]fps=25,trim=start_frame=50:end_frame=300,setpts=PTS-STARTPTS[v0];" +
+        "[1:v]fps=25,trim=start_frame=25:end_frame=150,setpts=PTS-STARTPTS[v1];" +
         "[v0][v1]concat=n=2:v=1:a=0[v]",
+    );
+  });
+
+  it("throws when every segment has zero trimmed duration", () => {
+    assert.throws(
+      () =>
+        buildConcatFilter([{ file: "a.webm", trimStart: 2, trimEnd: 2 }], 25),
+      /positive trimmed duration/,
     );
   });
 });

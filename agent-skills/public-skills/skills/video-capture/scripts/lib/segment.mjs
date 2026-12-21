@@ -2,7 +2,6 @@
 // scene file calls (caption, click, box, zoom, card, gate, ...). Every helper
 // is awaited in order, so the scene reads as the video's script.
 import { mkdirSync } from "node:fs";
-import { join } from "node:path";
 import { performance } from "node:perf_hooks";
 import {
   buildCardHtml,
@@ -10,6 +9,7 @@ import {
   captionToPlainText,
   escapeHtml,
 } from "./markup.mjs";
+import { assertSafeName, resolveWithinDir } from "./paths.mjs";
 
 /** Thrown when a gate finds the app in a state the captions do not claim. */
 export class GateError extends Error {
@@ -22,25 +22,71 @@ export class GateError extends Error {
 /** Normalizes a gate check's return value to `{ ok, detail }`. */
 export function toGateResult(result) {
   if (result !== null && typeof result === "object") {
-    return { ok: Boolean(result.ok), detail: result.detail ?? null };
+    return { ok: result.ok === true, detail: result.detail ?? null };
   }
-  return { ok: Boolean(result), detail: null };
+  return { ok: result === true, detail: null };
 }
 
-const POST_CLICK_SECONDS = 0.45;
-const PRE_CLICK_SECONDS = 0.12;
+/**
+ * Validates a viewport and rounds dimensions down to even integers so
+ * Playwright's recorded WebM frame size matches the page viewport.
+ */
+export function normalizeViewport(viewport) {
+  if (!viewport || typeof viewport !== "object") {
+    throw new Error(
+      "Viewport must be an object with numeric width and height (>= 2).",
+    );
+  }
+  const { width, height } = viewport;
+  if (
+    !Number.isFinite(width) ||
+    !Number.isFinite(height) ||
+    width < 2 ||
+    height < 2
+  ) {
+    throw new Error(
+      `Invalid viewport (${width}x${height}). Width and height must be finite numbers >= 2.`,
+    );
+  }
+  return {
+    width: Math.floor(width / 2) * 2,
+    height: Math.floor(height / 2) * 2,
+  };
+}
+
+/** Returns true when `rect` has positive size and intersects `viewport`. */
+export function isRectInViewport({ rect, viewport }) {
+  return (
+    rect.width > 0 &&
+    rect.height > 0 &&
+    rect.x + rect.width > 0 &&
+    rect.y + rect.height > 0 &&
+    rect.x < viewport.width &&
+    rect.y < viewport.height
+  );
+}
+
+const PRE_CLICK_SECONDS = 0.08;
+// Holds past CLICK_PEAK_SECONDS (0.20 s) plus one 25 fps frame before calling
+// locator.click(), so immediate full-page navigations cannot destroy the click
+// effect before its review frame is sampled.
+const CLICK_EFFECT_LEAD_SECONDS = 0.25;
+const POST_CLICK_SECONDS = 0.3;
 const CLICK_FOCUS_MS = 2500;
 const POSITION_FOCUS_SIZE = 48;
 const DEFAULT_TONE = { showcase: "info", bug: "problem" };
 
 /**
  * Resolves a viewport point for an element rect, honoring Playwright's
- * `options.position` (relative to the element's top-left corner) when passed
- * and defaulting to the rect center otherwise.
+ * `options.position` (relative to the element's padding-box top-left corner)
+ * when passed and defaulting to the rect center otherwise.
  */
-export function getTargetPoint({ rect, position = null }) {
+export function getTargetPoint({ rect, position = null, borderOffset = null }) {
   if (position) {
-    return { x: rect.x + position.x, y: rect.y + position.y };
+    return {
+      x: rect.x + (borderOffset?.left ?? 0) + position.x,
+      y: rect.y + (borderOffset?.top ?? 0) + position.y,
+    };
   }
   return { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 };
 }
@@ -67,10 +113,15 @@ export function getClickFocusRect({ rect, point, position = null }) {
  * Builds the `shot.clear({ keep })` handler. When `"caption"` is not kept,
  * closes the active caption log and clears the overlay's persisted caption.
  */
-export function createClearHandler({ captionLog, callOverlay }) {
+export function createClearHandler({
+  captionLog,
+  callOverlay,
+  onCaptionClear = null,
+}) {
   return async ({ keep = ["caption"] } = {}) => {
     if (!keep.includes("caption")) {
       captionLog.close();
+      onCaptionClear?.();
       await callOverlay("caption", null, null, "bottom");
     }
     await callOverlay("clear", keep);
@@ -87,6 +138,27 @@ async function _getRect(locator) {
     throw new Error(`Nothing visible to point at for ${locator}`);
   }
   return rect;
+}
+
+async function _prepareTarget({ locator, viewport }) {
+  await locator.scrollIntoViewIfNeeded();
+  const rect = await _getRect(locator);
+  if (!isRectInViewport({ rect, viewport })) {
+    throw new Error(
+      `Target for ${locator} is outside the visible viewport (${viewport.width}x${viewport.height}).`,
+    );
+  }
+  return rect;
+}
+
+async function _getBorderOffset(locator) {
+  return locator.evaluate((element) => {
+    const style = getComputedStyle(element);
+    return {
+      left: Number.parseFloat(style.borderLeftWidth) || 0,
+      top: Number.parseFloat(style.borderTopWidth) || 0,
+    };
+  });
 }
 
 /** Escapes text that may hold app data. An empty value becomes null. */
@@ -117,6 +189,30 @@ function _createOverlayCaller(page) {
   };
 }
 
+async function _callElementOverlay({ page, locator, method, payload }) {
+  const run = () => {
+    return locator.evaluate(
+      (element, [name, arg]) => {
+        if (!window.__videoCapture) {
+          return { handled: false, rect: null };
+        }
+        const rect = window.__videoCapture[name](element, arg);
+        return { handled: true, rect: rect ?? null };
+      },
+      [method, payload],
+    );
+  };
+  try {
+    return await run();
+  } catch (error) {
+    if (!LOST_CONTEXT_PATTERN.test(String(error))) {
+      throw error;
+    }
+    await page.waitForLoadState("domcontentloaded");
+    return run();
+  }
+}
+
 function _createCaptionLog(now) {
   const captions = [];
   let openCaption = null;
@@ -140,6 +236,16 @@ function _createCaptionLog(now) {
   };
 }
 
+function _assertSinglePage({ name, state }) {
+  if (!state.unexpectedPages.length) {
+    return;
+  }
+  const urls = state.unexpectedPages.map((entry) => entry.url).join(", ");
+  throw new Error(
+    `Segment "${name}" opened an unrecorded extra page (${urls}). Each segment records only its primary shot.page; navigate within shot.page or record the flow in another segment.`,
+  );
+}
+
 /**
  * Creates a recorded segment. The video clock starts when the page is
  * created, which is when `now()` reads 0.
@@ -154,10 +260,14 @@ export async function createSegment({
   overlayScript,
   contextOptions = {},
 }) {
+  const safeName = assertSafeName(name, "segment name");
+  const resolvedViewport = normalizeViewport(
+    contextOptions.viewport ?? viewport,
+  );
   const context = await browser.newContext({
-    viewport,
     ...contextOptions,
-    recordVideo: { dir: rawDir, size: viewport },
+    viewport: resolvedViewport,
+    recordVideo: { dir: rawDir, size: resolvedViewport },
   });
   await context.addInitScript({ content: overlayScript });
   const page = await context.newPage();
@@ -170,26 +280,70 @@ export async function createSegment({
     marks: [],
     clicks: [],
     autoId: 0,
+    unexpectedPages: [],
   };
+  const overlayState = { caption: null, cursor: null };
+
+  const onExtraPage = (extraPage) => {
+    const entry = { url: extraPage.url() || "about:blank" };
+    state.unexpectedPages.push(entry);
+    extraPage.on("framenavigated", (frame) => {
+      if (frame === extraPage.mainFrame() && frame.url()) {
+        entry.url = frame.url();
+      }
+    });
+  };
+  const onDomContentLoaded = () => {
+    const snapshot = {
+      caption: overlayState.caption ? { ...overlayState.caption } : null,
+      cursor: overlayState.cursor ? { ...overlayState.cursor } : null,
+    };
+    page
+      .evaluate((nextState) => {
+        window.__videoCapture?.syncState(nextState);
+      }, snapshot)
+      .catch(() => {
+        // Ignore transient navigation or shutdown races.
+      });
+  };
+  context.on("page", onExtraPage);
+  page.on("domcontentloaded", onDomContentLoaded);
+  const cleanup = () => {
+    context.off("page", onExtraPage);
+    page.off("domcontentloaded", onDomContentLoaded);
+  };
+
   mkdirSync(shotsDir, { recursive: true });
   return _createSegmentApi({
-    name,
+    name: safeName,
     mode,
+    viewport: resolvedViewport,
     page,
     context,
     now,
     callOverlay: _createOverlayCaller(page),
     captionLog: _createCaptionLog(now),
     state,
+    overlayState,
     rawDir,
     shotsDir,
+    cleanup,
   });
 }
 
 function _createSegmentApi(dependencies) {
-  const { name, mode, page, now, callOverlay, captionLog, state } =
-    dependencies;
+  const {
+    name,
+    mode,
+    page,
+    now,
+    callOverlay,
+    captionLog,
+    state,
+    overlayState,
+  } = dependencies;
   const nextId = (prefix) => `${prefix}-${(state.autoId += 1)}`;
+  let endPromise = null;
   return {
     name,
     mode,
@@ -198,29 +352,37 @@ function _createSegmentApi(dependencies) {
     /** Seconds elapsed on this segment's video clock. */
     now,
     /** Waits `seconds` of video time, so a caption or box stays readable. */
-    hold: (seconds) => page.waitForTimeout(seconds * 1000),
+    hold: async (seconds) => {
+      await page.waitForTimeout(seconds * 1000);
+      _assertSinglePage({ name, state });
+    },
     /** Marks where the final video starts. Everything before is cut. */
     start: () => {
+      _assertSinglePage({ name, state });
       state.trimStart = now();
     },
     /** Shows a caption. `**bold**` is allowed. Anything else is escaped. */
     caption: async (text, { step = null, position = "bottom" } = {}) => {
+      _assertSinglePage({ name, state });
+      const html = text ? captionToHtml(text) : null;
+      const escapedStep = _escapeOptional(step);
       captionLog.open(text, step);
-      await callOverlay(
-        "caption",
-        text ? captionToHtml(text) : null,
-        _escapeOptional(step),
-        position,
-      );
+      overlayState.caption = html
+        ? { html, step: escapedStep, position }
+        : null;
+      await callOverlay("caption", html, escapedStep, position);
     },
     ..._createPointerApi(dependencies),
     ..._createAnnotationApi({ ...dependencies, nextId }),
     ..._createCheckApi(dependencies),
     /**
      * Closes the page, saves its recording and returns the segment's trims,
-     * captions, gates, boxes and clicks. Call it last.
+     * captions, gates, boxes and clicks. Safe to call more than once.
      */
-    end: () => _endSegment(dependencies),
+    end: () => {
+      endPromise ??= _endSegment(dependencies);
+      return endPromise;
+    },
   };
 }
 
@@ -232,32 +394,53 @@ async function _endSegment({
   captionLog,
   state,
   rawDir,
+  cleanup,
 }) {
+  cleanup();
   captionLog.close();
   state.trimEnd = state.trimEnd ?? now();
   const video = page.video();
-  await context.close();
-  const file = `${name}.webm`;
-  await video.saveAs(join(rawDir, file));
-  await video.delete();
-  return {
-    name,
-    file,
-    trimStart: state.trimStart,
-    trimEnd: state.trimEnd,
-    captions: captionLog.captions,
-    steps: state.steps,
-    marks: state.marks,
-    clicks: state.clicks,
-  };
+  try {
+    await context.close();
+    _assertSinglePage({ name, state });
+    const file = `${name}.webm`;
+    const videoPath = resolveWithinDir({
+      baseDir: rawDir,
+      parts: [file],
+      label: "segment video path",
+    });
+    await video.saveAs(videoPath);
+    return {
+      name,
+      file,
+      trimStart: state.trimStart,
+      trimEnd: state.trimEnd,
+      captions: captionLog.captions,
+      steps: state.steps,
+      marks: state.marks,
+      clicks: state.clicks,
+    };
+  } finally {
+    await video.delete().catch(() => {});
+  }
 }
 
-function _createPointerApi({ page, now, callOverlay, state }) {
+function _createPointerApi({
+  name,
+  viewport,
+  page,
+  now,
+  callOverlay,
+  state,
+  overlayState,
+}) {
   const pointAt = async (locator, position = null) => {
-    await locator.scrollIntoViewIfNeeded();
-    const rect = await _getRect(locator);
-    const point = getTargetPoint({ rect, position });
+    _assertSinglePage({ name, state });
+    const rect = await _prepareTarget({ locator, viewport });
+    const borderOffset = position ? await _getBorderOffset(locator) : null;
+    const point = getTargetPoint({ rect, position, borderOffset });
     const focusRect = getClickFocusRect({ rect, point, position });
+    overlayState.cursor = { x: point.x, y: point.y };
     await callOverlay("focus", "click", focusRect, CLICK_FOCUS_MS);
     await callOverlay("moveCursor", point.x, point.y);
     return { rect, point };
@@ -265,10 +448,12 @@ function _createPointerApi({ page, now, callOverlay, state }) {
   const click = async (locator, options = {}) => {
     const { rect, point } = await pointAt(locator, options.position ?? null);
     await page.waitForTimeout(PRE_CLICK_SECONDS * 1000);
-    state.clicks.push({ seconds: now() });
     await callOverlay("clickEffect", point.x, point.y, rect);
+    state.clicks.push({ seconds: now() });
+    await page.waitForTimeout(CLICK_EFFECT_LEAD_SECONDS * 1000);
     await locator.click(options);
     await page.waitForTimeout(POST_CLICK_SECONDS * 1000);
+    _assertSinglePage({ name, state });
   };
   return {
     /** Glides the cursor onto an element without clicking it. */
@@ -281,12 +466,13 @@ function _createPointerApi({ page, now, callOverlay, state }) {
     type: async (locator, text, { delayMs = 55 } = {}) => {
       await click(locator);
       await locator.pressSequentially(text, { delay: delayMs });
+      _assertSinglePage({ name, state });
     },
   };
 }
 
 function _createAnnotationApi(dependencies) {
-  const { callOverlay, captionLog } = dependencies;
+  const { name, state, callOverlay, captionLog, overlayState } = dependencies;
   return {
     /** Boxes an element, with an optional label. Tones: problem, fine, info. */
     box: (locator, label = null, options = {}) => {
@@ -297,12 +483,27 @@ function _createAnnotationApi(dependencies) {
       return _drawZoom({ ...dependencies, locator, options });
     },
     /** Removes one annotation by the id box() or zoom() returned. */
-    remove: (id) => callOverlay("remove", id),
+    remove: async (id) => {
+      _assertSinglePage({ name, state });
+      await callOverlay("remove", id);
+    },
     /** Removes annotations. The caption stays unless `keep` drops it. */
-    clear: createClearHandler({ captionLog, callOverlay }),
+    clear: async (options) => {
+      _assertSinglePage({ name, state });
+      const handler = createClearHandler({
+        captionLog,
+        callOverlay,
+        onCaptionClear: () => {
+          overlayState.caption = null;
+        },
+      });
+      await handler(options);
+    },
     /** Covers the frame with a closing card: { title, rows?, points? }. */
     card: async (content) => {
+      _assertSinglePage({ name, state });
       captionLog.close();
+      overlayState.caption = null;
       await callOverlay("clear", []);
       await callOverlay("caption", null, null, "bottom");
       await callOverlay("card", buildCardHtml(content));
@@ -311,7 +512,10 @@ function _createAnnotationApi(dependencies) {
 }
 
 async function _drawBox({
+  name,
   mode,
+  viewport,
+  page,
   now,
   callOverlay,
   state,
@@ -320,22 +524,47 @@ async function _drawBox({
   label,
   options,
 }) {
+  _assertSinglePage({ name, state });
   const { side = "right", minWidth = 0, id = nextId("box") } = options;
   const tone = options.tone ?? DEFAULT_TONE[mode];
-  const rect = await _getRect(locator);
-  state.marks.push({ seconds: now(), id, label, tone, rect });
-  await callOverlay("box", {
+  const rect = await _prepareTarget({ locator, viewport });
+  const payload = {
     id,
-    rect,
     label: _escapeOptional(label),
     tone,
     side,
     minWidth,
+  };
+  const result = await _callElementOverlay({
+    page,
+    locator,
+    method: "boxElement",
+    payload,
+  });
+  if (!result.handled) {
+    await callOverlay("box", { ...payload, rect });
+  }
+  state.marks.push({
+    seconds: now(),
+    id,
+    label,
+    tone,
+    rect: result.rect ?? rect,
   });
   return id;
 }
 
-async function _drawZoom({ mode, callOverlay, nextId, locator, options }) {
+async function _drawZoom({
+  name,
+  mode,
+  viewport,
+  page,
+  state,
+  nextId,
+  locator,
+  options,
+}) {
+  _assertSinglePage({ name, state });
   const {
     at,
     label = null,
@@ -343,17 +572,26 @@ async function _drawZoom({ mode, callOverlay, nextId, locator, options }) {
     minWidth = 0,
     id = nextId("zoom"),
   } = options;
-  const rect = await _getRect(locator);
-  await callOverlay("zoom", {
-    id,
-    rect,
-    x: at.x,
-    y: at.y,
-    scale,
-    tone: options.tone ?? DEFAULT_TONE[mode],
-    label: _escapeOptional(label),
-    minWidth,
+  await _prepareTarget({ locator, viewport });
+  const result = await _callElementOverlay({
+    page,
+    locator,
+    method: "zoomElement",
+    payload: {
+      id,
+      x: at.x,
+      y: at.y,
+      scale,
+      tone: options.tone ?? DEFAULT_TONE[mode],
+      label: _escapeOptional(label),
+      minWidth,
+    },
   });
+  if (!result.handled) {
+    throw new Error(
+      "shot.zoom() only supports elements in the top-level document.",
+    );
+  }
   return id;
 }
 
@@ -365,7 +603,9 @@ function _createCheckApi({ name, page, now, state, shotsDir }) {
      * video claims something the app did not do.
      */
     gate: async (label, check) => {
+      _assertSinglePage({ name, state });
       const { ok, detail } = toGateResult(await check());
+      _assertSinglePage({ name, state });
       state.steps.push({ seconds: now(), label, passed: ok, detail });
       const suffix = detail ? ` (${detail})` : "";
       console.log(
@@ -377,7 +617,14 @@ function _createCheckApi({ name, page, now, state, shotsDir }) {
     },
     /** Saves a screenshot to the run's shots folder, for debugging. */
     snapshot: async (label) => {
-      await page.screenshot({ path: join(shotsDir, `${name}-${label}.png`) });
+      _assertSinglePage({ name, state });
+      const safeLabel = assertSafeName(label, "snapshot label");
+      const shotPath = resolveWithinDir({
+        baseDir: shotsDir,
+        parts: [`${name}-${safeLabel}.png`],
+        label: "snapshot path",
+      });
+      await page.screenshot({ path: shotPath });
     },
   };
 }

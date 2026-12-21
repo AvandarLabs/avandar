@@ -43,11 +43,11 @@ when a bug needs two users or a fresh browser.
 | `shot.page` | The Playwright page, for navigation and locators |
 | `shot.start()` | Cuts everything recorded before this call |
 | `shot.caption(text, { step, position })` | Shows a caption. `**bold**` is allowed; everything else is escaped. `step` adds a badge (`"Step 2"`). `position` is the preferred edge, `"bottom"` (default) or `"top"`. The caption moves to the other edge when what is in focus is under it. `caption(null)` hides it |
-| `shot.click(locator, options?)` | Glides the cursor to the element, plays the click effect, clicks. `options` go to `locator.click()` |
+| `shot.click(locator, options?)` | Glides the cursor to the element, plays the click effect, clicks. `options` go to `locator.click()` (including `position` relative to the element's padding box) |
 | `shot.type(locator, text, { delayMs })` | Clicks the field, then types at a readable pace (55 ms per key) |
-| `shot.moveTo(locator)` | Glides the cursor onto an element without clicking, to point at it |
-| `shot.box(locator, label?, { tone, side, minWidth, id })` | Boxes an element. Tones: `problem` (red), `fine` (green), `info` (blue). The default is `info` in showcase and `problem` in bug. `side` places the label: `right` (default), `left`, `top`, `bottom`. `minWidth` climbs from the element to an ancestor at least that wide, to box a whole toast when the locator found its text. Returns the id |
-| `shot.zoom(locator, { at, label, scale, tone, minWidth, id })` | Shows a magnified copy whose top-left corner is at `at` (`{ x, y }` viewport pixels). Its label sits 44 px above that corner, so leave room. `scale` defaults to 3 |
+| `shot.moveTo(locator, options?)` | Glides the cursor onto an element without clicking, to point at it (honors `options.position`) |
+| `shot.box(locator, label?, { tone, side, minWidth, id })` | Scrolls the element into view and boxes it (fails if still outside the viewport). Tones: `problem` (red), `fine` (green), `info` (blue). The default is `info` in showcase and `problem` in bug. `side` places the label: `right` (default), `left`, `top`, `bottom`. `minWidth` climbs from the element to an ancestor at least that wide, to box a whole toast when the locator found its text. Returns the id |
+| `shot.zoom(locator, { at, label, scale, tone, minWidth, id })` | Scrolls the element into view and shows a magnified copy whose top-left corner is at `at` (`{ x, y }` viewport pixels). Fails if the element stays outside the viewport. Its label sits 44 px above that corner, so leave room. `scale` defaults to 3 |
 | `shot.remove(id)` | Removes one box or zoom |
 | `shot.clear({ keep })` | Removes every box and zoom. The caption stays unless `keep` is `[]` |
 | `shot.card({ title, rows, points })` | Covers the frame with the closing card. `rows` is a list of `[label, text]` (bug: Steps, Expected, Actual). `points` is a list of strings (showcase summary). Hides the caption |
@@ -58,15 +58,19 @@ when a bug needs two users or a fresh browser.
 
 ## What happens automatically
 
-- The overlay survives reloads. The cursor's position and the current caption
-  are restored after a reload.
+- The overlay survives reloads and cross-origin navigations. The cursor's
+  position and the current caption are synced from the recorder after each
+  document load.
+- Each segment records only its primary `shot.page`. If the app opens a popup
+  or second tab inside that browser context, the segment fails so unrecorded
+  windows are never silently omitted from the video.
 - Boxes, zoom frames, labels and click targets are "in focus" while shown (a
   click target for 2.5 s). A caption that would cover one moves to the other
   edge, with a short fade. Removing focus never moves a caption back mid-beat.
 - The overlay lives in a closed shadow root, so app CSS cannot restyle
   captions or cards and overlay text or zooms never match Playwright locators.
-  Zoom clones copy computed styles from the source element so they keep the
-  app's typography and colors inside the closed shadow root.
+  Zoom frames are `inert` and sanitized (no IDs, scripts, or inline handlers),
+  and copy computed styles plus canvas/video pixels from the source element.
 
 ## Outputs
 

@@ -17,8 +17,19 @@ export default async function record(capture) {
   const shot = await capture.segment("repro");
   const { page } = shot;
   const openCount = page.getByRole("status", { name: "Open tasks" });
+  const venueCheckbox = page.getByRole("checkbox", {
+    name: "Done: Book the venue",
+  });
   await page.goto(APP_URL);
   await page.getByRole("list", { name: "Tasks" }).waitFor();
+  await shot.gate("starts with two open tasks", async () => {
+    const checked = await venueCheckbox.isChecked();
+    const text = await openCount.textContent();
+    return {
+      ok: !checked && text === "2 open",
+      detail: `checked=${checked}, header reads "${text}"`,
+    };
+  });
   shot.start();
 
   await shot.caption("Before: two open tasks, and the header says **2 open**.");
@@ -28,13 +39,15 @@ export default async function record(capture) {
 
   await shot.caption("Mark **Book the venue** as done.", { step: "Step 1" });
   await shot.hold(1.5);
-  await shot.click(
-    page.getByRole("checkbox", { name: "Done: Book the venue" }),
-  );
+  await shot.click(venueCheckbox);
   await shot.hold(1.5);
-  await shot.gate("count did not update", async () => {
+  await shot.gate("count stayed stale after task completed", async () => {
+    const checked = await venueCheckbox.isChecked();
     const text = await openCount.textContent();
-    return { ok: text === "2 open", detail: `header reads "${text}"` };
+    return {
+      ok: checked && text === "2 open",
+      detail: `checked=${checked}, header reads "${text}"`,
+    };
   });
 
   await shot.caption(
@@ -56,7 +69,7 @@ export default async function record(capture) {
     rows: [
       ["Steps", "Open Team tasks with two open tasks. Tick one."],
       ["Expected", "The header says 1 open."],
-      ["Actual", "The header still says 2 open until another task is added."],
+      ["Actual", "The header still says 2 open after marking a task done."],
     ],
   });
   await shot.hold(6);

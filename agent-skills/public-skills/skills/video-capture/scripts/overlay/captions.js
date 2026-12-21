@@ -49,8 +49,8 @@ function _renderCaption(animate) {
 
 /** Shows a caption (escaped HTML), or hides it when `html` is empty. */
 function caption(html, step = null, position = "bottom") {
+  hasDirectCaption = true;
   currentCaption = html ? { html, step, position } : null;
-  _writeState({ caption: currentCaption });
   _renderCaption(false);
 }
 
