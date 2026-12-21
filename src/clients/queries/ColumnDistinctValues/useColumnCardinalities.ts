@@ -1,7 +1,9 @@
-import { useQuery } from "@tanstack/react-query";
+import { QueryClientContext, useQuery } from "@tanstack/react-query";
+import { useContext } from "react";
 import { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
 import { MAX_CARDINALITY_COLUMNS } from "@/clients/queries/ColumnDistinctValues/buildColumnCardinalitySql/buildColumnCardinalitySql";
 import { runColumnCardinalityQuery } from "@/clients/queries/ColumnDistinctValues/runColumnCardinalityQuery/runColumnCardinalityQuery";
+import { AvaQueryClient } from "@/config/AvaQueryClient";
 import type { QueryDataSource } from "$/models/queries/QueryDataSource/QueryDataSource";
 import type { StructuredQuery } from "$/models/queries/StructuredQuery/StructuredQuery";
 import type { UseQueryResult } from "@tanstack/react-query";
@@ -26,29 +28,33 @@ export function useColumnCardinalities(
   options: UseColumnCardinalitiesOptions,
 ): UseQueryResult<Map<QueryColumn.Id, number>> {
   const { dataSource, columns, filters, sourceColumns, enabled } = options;
+  const queryClient = useContext(QueryClientContext) ?? AvaQueryClient;
   const cappedColumns = columns.slice(0, MAX_CARDINALITY_COLUMNS);
   const serializedFilters =
     filters && filters.rules.length > 0 ? JSON.stringify(filters) : "";
 
-  return useQuery({
-    queryKey: [
-      "columnCardinalities",
-      dataSource?.id,
-      cappedColumns.map(QueryColumn.getSourceColumnName),
-      serializedFilters,
-    ],
-    enabled:
-      enabled !== false &&
-      dataSource !== undefined &&
-      cappedColumns.length > 0,
-    queryFn: ({ signal }) => {
-      return runColumnCardinalityQuery({
-        dataSource: dataSource!,
-        columns: cappedColumns,
-        filters,
-        sourceColumns,
-        signal,
-      });
+  return useQuery(
+    {
+      queryKey: [
+        "columnCardinalities",
+        dataSource?.id,
+        cappedColumns.map(QueryColumn.getSourceColumnName),
+        serializedFilters,
+      ],
+      enabled:
+        enabled !== false &&
+        dataSource !== undefined &&
+        cappedColumns.length > 0,
+      queryFn: ({ signal }) => {
+        return runColumnCardinalityQuery({
+          dataSource: dataSource!,
+          columns: cappedColumns,
+          filters,
+          sourceColumns,
+          signal,
+        });
+      },
     },
-  });
+    queryClient,
+  );
 }

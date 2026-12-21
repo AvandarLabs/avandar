@@ -1,6 +1,8 @@
-import { useQuery } from "@tanstack/react-query";
+import { QueryClientContext, useQuery } from "@tanstack/react-query";
+import { useContext } from "react";
 import { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
 import { runColumnDistinctValuesQuery } from "@/clients/queries/ColumnDistinctValues/runColumnDistinctValuesQuery/runColumnDistinctValuesQuery";
+import { AvaQueryClient } from "@/config/AvaQueryClient";
 import type { QueryDataSource } from "$/models/queries/QueryDataSource/QueryDataSource";
 import type { StructuredQuery } from "$/models/queries/StructuredQuery/StructuredQuery";
 import type { ColumnDistinctValuesResult } from "@/clients/queries/ColumnDistinctValues/ColumnDistinctValues.types";
@@ -36,31 +38,35 @@ export function useColumnDistinctValues(
     sourceColumns,
     enabled,
   } = options;
+  const queryClient = useContext(QueryClientContext) ?? AvaQueryClient;
   const serializedFilters =
     filters && filters.rules.length > 0 ? JSON.stringify(filters) : "";
 
-  return useQuery({
-    queryKey: [
-      "columnDistinctValues",
-      dataSource?.id,
-      column ? QueryColumn.getSourceColumnName(column) : undefined,
-      column?.baseColumn.dataType,
-      limit,
-      search ?? "",
-      serializedFilters,
-    ],
-    enabled:
-      enabled !== false && dataSource !== undefined && column !== undefined,
-    queryFn: ({ signal }) => {
-      return runColumnDistinctValuesQuery({
-        dataSource: dataSource!,
-        column: column!,
+  return useQuery(
+    {
+      queryKey: [
+        "columnDistinctValues",
+        dataSource?.id,
+        column ? QueryColumn.getSourceColumnName(column) : undefined,
+        column?.baseColumn.dataType,
         limit,
-        search,
-        filters,
-        sourceColumns,
-        signal,
-      });
+        search ?? "",
+        serializedFilters,
+      ],
+      enabled:
+        enabled !== false && dataSource !== undefined && column !== undefined,
+      queryFn: ({ signal }) => {
+        return runColumnDistinctValuesQuery({
+          dataSource: dataSource!,
+          column: column!,
+          limit,
+          search,
+          filters,
+          sourceColumns,
+          signal,
+        });
+      },
     },
-  });
+    queryClient,
+  );
 }
