@@ -295,10 +295,11 @@ describe("prepareXlsx", () => {
     XLSX.utils.book_append_sheet(workbook, sheet, "North");
     const bytes = XLSX.write(workbook, { type: "array", bookType: "xlsx" });
     const result = prepareXlsx({ bytes, maxPreviewRows: 200 });
-    expect(result.columns.map((c) => {return c.column_type})).toEqual([
-      "DATE",
-      "TIMESTAMP",
-    ]);
+    expect(
+      result.columns.map((c) => {
+        return c.column_type;
+      }),
+    ).toEqual(["DATE", "TIMESTAMP"]);
     expect(result.previewRows).toEqual([
       { date: "1904-01-01", timestamp: "1904-03-01 12:00:00.000" },
       { date: "1904-03-01", timestamp: "1904-01-01 00:00:00.000" },

@@ -1,6 +1,7 @@
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { strFromU8, strToU8, unzipSync, zipSync } from "fflate";
 import { describe, expect, it } from "vitest";
 import * as XLSX from "xlsx";
 import { prepareXlsx } from "@/workers/xlsxSniff/prepareXlsx/prepareXlsx";
@@ -60,16 +61,18 @@ describe("typed XLSX Parquet", () => {
         "observed_at",
         "comment",
       ],
-      ...Array.from({ length: 701 }, (_, i) => {return [
-        i + 1,
-        i === 700 ? "review last" : i,
-        i + 1.25,
-        i === 0 ? false : i === 700 ? true : null,
-        "0012",
-        46027,
-        46352.537541331018,
-        i === 0 ? '  a,"b"\n雪  ' : i === 1 ? "" : i === 2 ? "x" : null,
-      ]}),
+      ...Array.from({ length: 701 }, (_, i) => {
+        return [
+          i + 1,
+          i === 700 ? "review last" : i,
+          i + 1.25,
+          i === 0 ? false : i === 700 ? true : null,
+          "0012",
+          46027,
+          46352.537541331018,
+          i === 0 ? '  a,"b"\n雪  ' : i === 1 ? "" : i === 2 ? "x" : null,
+        ];
+      }),
     ]);
     sheet.F2!.z = "yyyy-mm-dd";
     sheet.G2!.z = "yyyy-mm-dd hh:mm:ss";
@@ -81,7 +84,11 @@ describe("typed XLSX Parquet", () => {
       prepared,
       check: async (connection) => {
         const shape = await connection.runAndReadAll("DESCRIBE workbook");
-        expect(shape.getRows().map((row) => {return row.slice(0, 2)})).toEqual([
+        expect(
+          shape.getRows().map((row) => {
+            return row.slice(0, 2);
+          }),
+        ).toEqual([
           ["seq", "BIGINT"],
           ["note", "VARCHAR"],
           ["rate", "DOUBLE"],
@@ -139,13 +146,9 @@ describe("typed XLSX Parquet", () => {
     const payload = `雪😀${"x".repeat(128)}\r\n" '`;
     const sheet = XLSX.utils.aoa_to_sheet([
       ["10", "2", "__proto__", "a'b\"c", "$pqFile$"],
-      ...Array.from({ length: 4096 }, (_, i) => {return [
-        i,
-        payload,
-        null,
-        i % 2 === 0,
-        false,
-      ]}),
+      ...Array.from({ length: 4096 }, (_, i) => {
+        return [i, payload, null, i % 2 === 0, false];
+      }),
     ]);
     const prepared = prepareXlsx({
       bytes: _workbookBytes(sheet),
@@ -158,13 +161,9 @@ describe("typed XLSX Parquet", () => {
       check: async (connection) => {
         const actual = await connection.runAndReadAll("SELECT * FROM workbook");
         expect(actual.getRows()).toEqual(
-          Array.from({ length: 4096 }, (_, i) => {return [
-            BigInt(i),
-            payload,
-            null,
-            i % 2 === 0,
-            false,
-          ]}),
+          Array.from({ length: 4096 }, (_, i) => {
+            return [BigInt(i), payload, null, i % 2 === 0, false];
+          }),
         );
       },
     });
@@ -227,14 +226,16 @@ describe("typed XLSX Parquet", () => {
     const serial = 46352.537541331018;
     const sheet = XLSX.utils.aoa_to_sheet([
       ["early", "late", "control", "invalid", "date", "latePromotion"],
-      ...Array.from({ length: 202 }, (_, i) => {return [
-        serial,
-        serial,
-        serial,
-        i === 1 ? 60 : 46027,
-        46027,
-        i === 200 ? 2.5 : 2,
-      ]}),
+      ...Array.from({ length: 202 }, (_, i) => {
+        return [
+          serial,
+          serial,
+          serial,
+          i === 1 ? 60 : 46027,
+          46027,
+          i === 200 ? 2.5 : 2,
+        ];
+      }),
     ]);
     sheet.A2!.z = "yyyy-mm-dd hh:mm:ss";
     sheet.B94!.z = "yyyy-mm-dd hh:mm:ss";
@@ -268,5 +269,40 @@ describe("typed XLSX Parquet", () => {
         expect(invalid.getRows()).toEqual([[1n]]);
       },
     });
+  });
+});
+
+it("round trips cached OOXML dates, errors and Unicode without changing the wall clock", async () => {
+  const sheet = XLSX.utils.aoa_to_sheet([
+    ["at", "error", "text"],
+    [1, 2, 3],
+  ]);
+  const archive = unzipSync(new Uint8Array(_workbookBytes(sheet)));
+  const path = "xl/worksheets/sheet1.xml";
+  archive[path] = strToU8(
+    strFromU8(archive[path]!)
+      .replace(
+        /<c r="A2"[^>]*>.*?<\/c>/,
+        '<c r="A2" t="d"><f>TODAY()</f><v>2026-03-08T02:30:00.5005</v></c>',
+      )
+      .replace(/<c r="B2"[^>]*>.*?<\/c>/, '<c t="e"><v>#CALC!</v></c>')
+      .replace(
+        /<c r="C2"[^>]*>.*?<\/c>/,
+        '<c t="str"><f>1</f><v>caf&#233; &#128512; &amp;#128512;</v></c>',
+      ),
+  );
+  await _roundTrip({
+    prepared: prepareXlsx({
+      bytes: Uint8Array.from(zipSync(archive)).buffer,
+      maxPreviewRows: 1,
+    }),
+    check: async (connection) => {
+      const result = await connection.runAndReadAll(
+        `SELECT typeof("at"), "at"::VARCHAR, error, text FROM workbook`,
+      );
+      expect(result.getRows()).toEqual([
+        ["TIMESTAMP", "2026-03-08 02:30:00.501", "#CALC!", "café 😀 &#128512;"],
+      ]);
+    },
   });
 });

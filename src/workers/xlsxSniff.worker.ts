@@ -17,6 +17,9 @@ self.addEventListener("message", async (event: MessageEvent<SniffRequest>) => {
     return;
   }
   try {
+    if (req.file.size > 200 * 1024 * 1024) {
+      throw new Error("Workbook exceeds 200 MiB");
+    }
     const bytes = await req.file.arrayBuffer();
     const signature = new Uint8Array(bytes, 0, Math.min(4, bytes.byteLength));
     if (signature[0] !== 0x50 || signature[1] !== 0x4b) {

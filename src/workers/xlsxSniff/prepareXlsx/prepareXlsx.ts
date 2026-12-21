@@ -1,9 +1,10 @@
 import * as XLSX from "xlsx";
-import { restoreXlsxNativeDates } from "../xlsxCalendar/xlsxNativeDates";
+import { normalizeXlsxRowsToSkip } from "@/utils/xlsx/xlsxRowsToSkip";
+import { readXlsxWorksheet } from "../xlsxCalendar/readXlsxWorksheet";
+import { makeXlsxCsvWriter } from "./makeXlsxCsvWriter";
 import {
   addXlsxColumnEvidence,
   getNormalizedXlsxCellValue,
-  getXlsxCellValue,
   getXlsxColumnType,
   isXlsxCellPresent,
 } from "./xlsxCellEvidence";
@@ -20,6 +21,7 @@ export type XlsxInput = {
   hasHeader?: boolean;
   rowsToSkip?: number;
   maxPreviewRows: number;
+  expectedOriginalNames?: readonly string[];
 };
 
 /** Ordered schema and normalized data for one selected workbook sheet. */
@@ -62,14 +64,22 @@ function _headerName({
   cell,
   hasHeader,
   columnIndex,
+  date1904,
 }: {
   cell: XLSX.CellObject | undefined;
   hasHeader: boolean;
   columnIndex: number;
+  date1904: boolean;
 }): string {
   return hasHeader
     ? isXlsxCellPresent(cell)
-      ? String(getXlsxCellValue(cell))
+      ? String(
+          getNormalizedXlsxCellValue({
+            cell,
+            date1904,
+            column: { column_type: "VARCHAR" },
+          }),
+        )
       : ""
     : XLSX.utils.encode_col(columnIndex);
 }
@@ -85,7 +95,9 @@ function _scanRow({
 }) {
   let left = Infinity;
   let right = -1;
-  row?.forEach((cell, index) => {
+  Object.keys(row ?? []).forEach((key) => {
+    const index = Number(key);
+    const cell = row?.[index];
     if (!isXlsxCellPresent(cell)) {
       return;
     }
@@ -105,21 +117,17 @@ function _scanRow({
   return right < 0 ? undefined : { left, right };
 }
 
-type ScanTableOptions = {
-  date1904: boolean;
-  rows: DenseRows;
-  range: XLSX.Range | undefined;
-  first: number;
-  hasHeader: boolean;
-};
-
 function _scanTable({
   rows,
-  range,
   first,
   hasHeader,
   date1904,
-}: ScanTableOptions) {
+}: {
+  date1904: boolean;
+  rows: DenseRows;
+  first: number;
+  hasHeader: boolean;
+}) {
   const firstData = first + Number(hasHeader);
   let left = Infinity;
   let right = -1;
@@ -138,11 +146,12 @@ function _scanTable({
     right = Math.max(right, bounds.right);
     return true;
   }
-  if (hasHeader && range) {
+  if (hasHeader) {
     scan(first);
   }
   // Stop at the first missing data row, independent of used-range padding.
-  while (end <= (range?.e.r ?? -1) && scan(end)) {
+  // oxlint-disable-next-line avandar/require-imperative-reason -- first blank
+  while (end < rows.length && scan(end)) {
     end++;
   }
   return {
@@ -173,6 +182,7 @@ function _makeColumns({
       cell: rows[first]?.[left + index],
       hasHeader,
       columnIndex: left + index,
+      date1904: table.date1904,
     });
   });
   const columns: DuckDbColumnSchema[] = _uniqueNames(headers).map(
@@ -190,40 +200,81 @@ function _makeColumns({
   return columns;
 }
 
-function _makeCsvWriter() {
-  const parts: Array<Uint8Array<ArrayBuffer>> = [];
-  const encoder = new TextEncoder();
-  const chunkSize = 16 * 1024;
-  let chunk = "";
-  return {
-    append(text: string): void {
-      // A chunk holds at most 64 KiB of UTF-8 and preserves surrogate pairs.
-      let offset = 0;
-      // Offset advances by a variable stride to preserve Unicode boundaries.
-      // oxlint-disable-next-line avandar/require-imperative-reason -- stride
-      while (offset < text.length) {
-        let limit = Math.min(text.length, offset + chunkSize - chunk.length);
-        if (
-          limit < text.length &&
-          /[\uD800-\uDBFF]/u.test(text.charAt(limit - 1))
-        ) {
-          limit--;
-        }
-        chunk = `${chunk}${text.slice(offset, limit)}`;
-        offset = limit;
-        if (chunk.length >= chunkSize - 1) {
-          parts.push(encoder.encode(chunk));
-          chunk = "";
-        }
-      }
-    },
-    finish(): File {
-      if (chunk) {
-        parts.push(encoder.encode(chunk));
-      }
-      return new File(parts, "sheet.csv", { type: "text/csv" });
-    },
+type ResolveSavedNamesOptions = {
+  rows: DenseRows;
+  table: ReturnType<typeof _scanTable>;
+  first: number;
+  hasHeader: boolean;
+  columns: DuckDbColumnSchema[];
+  expected: readonly string[];
+};
+
+function _legacyNames({
+  rows,
+  table,
+  first,
+  hasHeader,
+}: Pick<
+  ResolveSavedNamesOptions,
+  "rows" | "table" | "first" | "hasHeader"
+>): string[] {
+  const used = new Set<string>();
+  return Array.from({ length: table.width }, (_, index) => {
+    const cell = rows[first]?.[table.left + index];
+    const base = hasHeader
+      ? cell
+        ? XLSX.utils.format_cell({ ...cell })
+        : "__EMPTY"
+      : XLSX.utils.encode_col(table.left + index);
+    let name = base;
+    let suffix = 1;
+    while (used.has(name)) {
+      name = `${base}_${suffix++}`;
+    }
+    used.add(name);
+    return name;
+  });
+}
+
+function _resolveSavedNames({
+  rows,
+  table,
+  first,
+  hasHeader,
+  columns,
+  expected,
+}: ResolveSavedNamesOptions): string[] {
+  const modern = columns.map((column) => {
+    return column.column_name;
+  });
+  const legacy = _legacyNames({ rows, table, first, hasHeader });
+  const matches = (names: string[]) => {
+    return (
+      names.length === expected.length &&
+      new Set(
+        names.map((name) => {
+          return name.toLowerCase();
+        }),
+      ).size === names.length &&
+      expected.every((name) => {
+        return names.includes(name);
+      })
+    );
   };
+  const modernMatches = matches(modern);
+  const legacyMatches = matches(legacy);
+  if (
+    new Set(expected).size !== expected.length ||
+    (!modernMatches && !legacyMatches) ||
+    (modernMatches &&
+      legacyMatches &&
+      modern.some((name, index) => {
+        return name !== legacy[index];
+      }))
+  ) {
+    throw new Error("Workbook columns do not match saved column identities");
+  }
+  return modernMatches ? modern : legacy;
 }
 
 function _emit({
@@ -237,7 +288,7 @@ function _emit({
 }) {
   const { left, firstData, end, columns, date1904 } = table;
   const previewRows: UnknownRow[] = [];
-  const writer = _makeCsvWriter();
+  const writer = makeXlsxCsvWriter();
   for (let index = firstData; index < end; index++) {
     const values = columns.map((column, columnIndex) => {
       const cell = rows[index]?.[left + columnIndex];
@@ -268,48 +319,39 @@ function _emit({
   return { previewRows, csvFile: writer.finish() };
 }
 
-function _readWorkbook(bytes: ArrayBuffer) {
-  return XLSX.read(bytes, {
-    type: "array",
-    dense: true,
-    cellNF: true,
-    bookFiles: true,
-    cellDates: false,
-    cellFormula: false,
-    cellHTML: false,
-    cellStyles: false,
-  });
-}
-
 /** Prepares the selected sheet for preview and typed Parquet loading. */
 export function prepareXlsx(input: Readonly<XlsxInput>): PreparedXlsx {
-  const workbook = _readWorkbook(input.bytes);
-  const defaultSheet = input.sheet ?? workbook.SheetNames[0] ?? "";
-  if (!workbook.SheetNames.includes(defaultSheet)) {
-    throw new Error("Worksheet missing");
-  }
-  const sheet = workbook.Sheets[defaultSheet]!;
-  const sheetRef = sheet["!ref"];
-  if (!Array.isArray(sheet)) {
-    throw new Error("Expected dense worksheet");
-  }
-  const rows: DenseRows = sheet;
-  restoreXlsxNativeDates({ workbook, sheet: defaultSheet, rows });
-  Reflect.deleteProperty(workbook, "files");
-  const range = sheetRef ? XLSX.utils.decode_range(sheetRef) : undefined;
-  const first =
-    (range?.s.r ?? 0) + Math.max(0, Math.trunc(input.rowsToSkip ?? 0));
+  const { rows, firstRow, sheets, defaultSheet, date1904 } = readXlsxWorksheet(
+    input.bytes,
+    input.sheet,
+  );
+  const first = firstRow + normalizeXlsxRowsToSkip(input.rowsToSkip);
   const hasHeader = input.hasHeader ?? true;
-  const date1904 = workbook.Workbook?.WBProps?.date1904 ?? false;
-  const table = _scanTable({ rows, range, first, hasHeader, date1904 });
+  const table = _scanTable({ rows, first, hasHeader, date1904 });
+  if (table.rowCount * table.width > 10_000_000) {
+    throw new Error("Worksheet exceeds 10 million output cells");
+  }
   const columns = _makeColumns({ rows, first, hasHeader, table });
+  if (input.expectedOriginalNames && table.rowCount) {
+    const names = _resolveSavedNames({
+      rows,
+      table,
+      first,
+      hasHeader,
+      columns,
+      expected: input.expectedOriginalNames,
+    });
+    columns.forEach((column, index) => {
+      column.column_name = names[index]!;
+    });
+  }
   const { previewRows, csvFile } = _emit({
     rows,
     table: { ...table, columns },
     previewLimit: Math.min(200, input.maxPreviewRows),
   });
   return {
-    sheets: workbook.SheetNames,
+    sheets,
     defaultSheet,
     columns,
     previewRows,

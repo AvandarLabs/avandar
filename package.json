@@ -210,6 +210,7 @@
     "recharts": "^3.8.1",
     "remark-gfm": "^4.0.1",
     "roughjs": "^4.6.6",
+    "saxes": "6.0.0",
     "ts-pattern": "catalog:",
     "uuid": "^11.1.0",
     "workbox-window": "7.4.1",

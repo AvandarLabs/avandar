@@ -1,17 +1,82 @@
 type FormatKind = "general" | "calendar" | "datetime" | "clock" | "measure";
 
+function _splitFormat(format: string): string[] {
+  return (
+    format
+      .match(/(?:[^;"\\]|"[^"]*"|\\.)*(?:;|$)/g)
+      ?.filter((section, index, items) => {
+        return index < items.length - 1 || section !== "";
+      })
+      .map((section) => {
+        return section.endsWith(";") ? section.slice(0, -1) : section;
+      }) ?? [format]
+  );
+}
+
+function _activeFormat({
+  format,
+  value,
+}: {
+  format: string;
+  value: number;
+}): string | undefined {
+  const sections = _splitFormat(format);
+  const numeric = sections.slice(0, 3);
+  const conditional = numeric.some((section) => {
+    return /\[(?:[<>]=?|=)/.test(section);
+  });
+  return conditional
+    ? numeric.find((section) => {
+        const condition = /\[(<=|>=|<>|<|>|=)(-?\d+(?:\.\d+)?)\]/.exec(section);
+        if (!condition) {
+          return true;
+        }
+        const threshold = Number(condition[2]);
+        switch (condition[1]) {
+          case "<":
+            return value < threshold;
+          case ">":
+            return value > threshold;
+          case "<=":
+            return value <= threshold;
+          case ">=":
+            return value >= threshold;
+          case "<>":
+            return value !== threshold;
+          default:
+            return value === threshold;
+        }
+      })
+    : numeric[
+        value < 0 && numeric.length > 1
+          ? 1
+          : value === 0 && numeric.length > 2
+            ? 2
+            : 0
+      ];
+}
+
 /** Classifies Excel number-format evidence for workbook preparation. */
-export function classifyXlsxFormat(format: string | undefined): FormatKind {
-  if (!format || /^general$/i.test(format)) {
+export function classifyXlsxFormat(
+  format: string | undefined,
+  value = 0,
+): FormatKind {
+  if (!format) {
     return "general";
   }
-  const tokens = format
+  const active = _activeFormat({ format, value });
+  if (active === undefined || /^general$/i.test(active)) {
+    return "general";
+  }
+  const tokens = active
     .toLowerCase()
     .replace(/"[^"]*"|\\.|_.|\*./g, "")
     .replace(/\[(?![hms]+\])[^\]]*\]/g, "");
-  const hasClock = /[hs]|am\/pm|a\/p/.test(tokens);
+  const hasClock = /[hs]|\[m+\]|am\/pm|a\/p/.test(tokens);
+  const calendarTokens = tokens.replace(/\[[hms]+\]/g, "");
   const hasCalendar =
-    /[yd]|m{3,}/.test(tokens) || (!hasClock && /m/.test(tokens));
+    /[yd]|m{3,}/.test(calendarTokens) ||
+    (!hasClock && /m/.test(calendarTokens));
   if (hasCalendar) {
     return hasClock ? "datetime" : "calendar";
   }

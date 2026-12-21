@@ -11,7 +11,11 @@ type CellType = "VARCHAR" | "BIGINT" | "DOUBLE" | "BOOLEAN";
 export function isXlsxCellPresent(
   cell: XLSX.CellObject | undefined,
 ): cell is XLSX.CellObject {
-  return cell !== undefined && cell.t !== "z" && cell.v != null;
+  return (
+    cell !== undefined &&
+    cell.t !== "z" &&
+    (cell.v != null || (cell.t === "e" && cell.w != null))
+  );
 }
 
 /** Reads raw cell values, preserving Excel error text. */
@@ -59,6 +63,7 @@ export type ColumnEvidence = {
 function _hasCalendar(cell: XLSX.CellObject): boolean {
   const format = classifyXlsxFormat(
     typeof cell.z === "string" ? cell.z : undefined,
+    typeof cell.v === "number" ? cell.v : undefined,
   );
   return (
     cell.t === "d" ||
@@ -86,7 +91,9 @@ function _decodeNative(value: unknown): CalendarValue | undefined {
   ) {
     return undefined;
   }
-  const millis = Math.round(Number(`0.${match[3] ?? "0"}`) * 1000);
+  const millis =
+    Number((match[3] ?? "").padEnd(3, "0").slice(0, 3)) +
+    Number((match[3]?.[3] ?? "0") >= "5");
   const iso = new Date(parsed + millis).toISOString();
   if (iso.length !== 24) {
     return undefined;
@@ -106,10 +113,17 @@ function _calendarValue({
   date1904: boolean;
 }): CalendarValue | undefined {
   if (cell.t === "d") {
-    return _decodeNative(cell.v);
+    const decoded = _decodeNative(cell.v);
+    const format = classifyXlsxFormat(
+      typeof cell.z === "string" ? cell.z : undefined,
+    );
+    return decoded && (format === "datetime" || format === "clock")
+      ? { ...decoded, type: "TIMESTAMP" }
+      : decoded;
   }
   const format = classifyXlsxFormat(
     typeof cell.z === "string" ? cell.z : undefined,
+    typeof cell.v === "number" ? cell.v : undefined,
   );
   if (
     cell.t !== "n" ||
@@ -170,7 +184,7 @@ export function getNormalizedXlsxCellValue({
   date1904,
 }: {
   cell: XLSX.CellObject;
-  column: DuckDbColumnSchema;
+  column: Pick<DuckDbColumnSchema, "column_type">;
   date1904: boolean;
 }): unknown {
   const type = column.column_type;

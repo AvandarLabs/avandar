@@ -46,3 +46,12 @@ describe("classifyXlsxFormat", () => {
     expect(classifyXlsxFormat(format)).toBe(expected);
   });
 });
+
+describe("active formats", () => {
+  it("uses the active numeric section and elapsed-minute tokens", () => {
+    expect(classifyXlsxFormat("[m]")).toBe("clock");
+    expect(classifyXlsxFormat("[mm].0")).toBe("clock");
+    expect(classifyXlsxFormat("[>100]yyyy-mm-dd;0.0", 2.5)).toBe("measure");
+    expect(classifyXlsxFormat("[>100]yyyy-mm-dd;0.0", 101)).toBe("calendar");
+  });
+});

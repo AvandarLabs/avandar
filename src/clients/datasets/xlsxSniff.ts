@@ -9,6 +9,7 @@ type SniffXlsxFileParams = {
   hasHeader?: boolean;
   rowsToSkip?: number;
   maxPreviewRows: number;
+  expectedOriginalNames?: readonly string[];
   signal?: AbortSignal;
 };
 
