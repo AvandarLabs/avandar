@@ -217,7 +217,9 @@ rules for committing, pushing, merging, or publication.
 ## Workspace and private video projects
 
 - This app is `@avandar/ava-video-producer` under `apps/ava-video-producer`. Use the
-  root pnpm workspace lockfile and catalog singleton dependencies.
+  root pnpm workspace lockfile and catalog singleton dependencies. Paths in
+  this file are relative to this app directory. Run commands here, or from
+  the workspace root with `pnpm --filter @avandar/ava-video-producer <command>`.
 - `component:review` watches the same worktree's product components and adapters,
   rebuilding and reloading the browser. `video preview` and `video render` rebuild
   product components automatically. Compiled product bundles remain ignored.
