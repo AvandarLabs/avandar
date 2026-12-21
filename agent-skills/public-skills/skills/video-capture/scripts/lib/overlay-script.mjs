@@ -32,5 +32,15 @@ export function buildOverlayScript(mode) {
     throw new Error(`Unknown mode "${mode}". Use one of: ${MODES.join(", ")}.`);
   }
   const placement = PLACEMENT_SOURCE.replace(/^export /gm, "");
-  return `(() => {\nconst VIDEO_CAPTURE_MODE = ${JSON.stringify(mode)};\n${placement}\n${OVERLAY_SOURCE}\n})();\n`;
+  return [
+    "(() => {",
+    "if (window.top !== window.self) {",
+    "  return;",
+    "}",
+    `const VIDEO_CAPTURE_MODE = ${JSON.stringify(mode)};`,
+    placement,
+    OVERLAY_SOURCE,
+    "})();",
+    "",
+  ].join("\n");
 }

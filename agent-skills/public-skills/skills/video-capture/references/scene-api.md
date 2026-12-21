@@ -63,9 +63,10 @@ when a bug needs two users or a fresh browser.
 - Boxes, zoom frames, labels and click targets are "in focus" while shown (a
   click target for 2.5 s). A caption that would cover one moves to the other
   edge, with a short fade. Removing focus never moves a caption back mid-beat.
-- Overlay styles live in a shadow root, so app CSS cannot restyle captions or
-  cards. Zoom frames live in the page so the copied element keeps the app's
-  CSS.
+- The overlay lives in a closed shadow root, so app CSS cannot restyle
+  captions or cards and overlay text or zooms never match Playwright locators.
+  Zoom clones copy computed styles from the source element so they keep the
+  app's typography and colors inside the closed shadow root.
 
 ## Outputs
 

@@ -18,4 +18,27 @@ describe("buildOverlayScript", () => {
   it("parses as a classic script", () => {
     assert.doesNotThrow(() => new vm.Script(buildOverlayScript("showcase")));
   });
+
+  it("exits early in child iframes without creating an overlay or window API", () => {
+    const script = buildOverlayScript("bug");
+    const childWindow = {};
+    childWindow.self = childWindow;
+    childWindow.top = {};
+    const context = vm.createContext({
+      window: childWindow,
+      document: {
+        get readyState() {
+          throw new Error("should not access document in child iframe");
+        },
+      },
+    });
+    assert.doesNotThrow(() => vm.runInContext(script, context));
+    assert.equal(childWindow.__videoCapture, undefined);
+  });
+
+  it("uses a closed shadow root so overlay nodes stay hidden from app locators", () => {
+    const script = buildOverlayScript("bug");
+    assert.match(script, /attachShadow\(\{\s*mode:\s*"closed"\s*\}\)/);
+    assert.doesNotMatch(script, /attachShadow\(\{\s*mode:\s*"open"\s*\}\)/);
+  });
 });

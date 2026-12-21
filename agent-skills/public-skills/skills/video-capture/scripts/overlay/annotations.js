@@ -88,27 +88,90 @@ function box({ id, rect, label, tone, side = "right", minWidth = 0 }) {
   focus(id, focusRect);
 }
 
-/** Returns a sizer element holding a copy of `target` magnified by `scale`. */
+const ZOOM_STYLE_PROPS = [
+  "alignItems",
+  "backgroundColor",
+  "backgroundImage",
+  "borderBottom",
+  "borderLeft",
+  "borderRadius",
+  "borderRight",
+  "borderTop",
+  "boxShadow",
+  "boxSizing",
+  "color",
+  "display",
+  "fill",
+  "flexBasis",
+  "flexDirection",
+  "flexGrow",
+  "flexShrink",
+  "flexWrap",
+  "fontFamily",
+  "fontSize",
+  "fontStyle",
+  "fontWeight",
+  "gap",
+  "gridTemplateColumns",
+  "gridTemplateRows",
+  "justifyContent",
+  "letterSpacing",
+  "lineHeight",
+  "margin",
+  "opacity",
+  "overflow",
+  "padding",
+  "stroke",
+  "strokeWidth",
+  "textAlign",
+  "textDecoration",
+  "textTransform",
+  "verticalAlign",
+  "whiteSpace",
+  "wordBreak",
+];
+
+/** Copies computed styles and live form state onto a detached clone subtree. */
+function _copySubtreeStyles({ source, clone, isRoot = false }) {
+  const computed = getComputedStyle(source);
+  clone.removeAttribute("id");
+  ZOOM_STYLE_PROPS.forEach((prop) => {
+    clone.style[prop] = computed[prop];
+  });
+  if ("value" in source && "value" in clone) {
+    clone.value = source.value;
+  }
+  if ("checked" in source && "checked" in clone) {
+    clone.checked = source.checked;
+  }
+  if (isRoot) {
+    const { width, height } = source.getBoundingClientRect();
+    Object.assign(clone.style, {
+      display: computed.display === "inline" ? "inline-block" : computed.display,
+      boxSizing: "border-box",
+      width: `${width}px`,
+      height: `${height}px`,
+      margin: "0",
+      position: "static",
+      transform: "none",
+    });
+  }
+  [...source.children].forEach((sourceChild, index) => {
+    const cloneChild = clone.children[index];
+    if (cloneChild) {
+      _copySubtreeStyles({ source: sourceChild, clone: cloneChild });
+    }
+  });
+}
+
+/** Returns a sizer element holding a styled copy of `target` scaled by `scale`. */
 function _cloneAtScale({ target, scale }) {
   const clone = target.cloneNode(true);
-  const computed = getComputedStyle(target);
   const { width, height } = target.getBoundingClientRect();
-  // The clone leaves its parent (a flex row blockifies a span, a parent sets
-  // the font), so its text styles are copied. A sub-pixel of lost width
-  // would wrap the text.
-  Object.assign(clone.style, {
-    display: computed.display === "inline" ? "inline-block" : computed.display,
-    boxSizing: "border-box",
-    width: `${width}px`,
-    margin: "0",
-    color: computed.color,
-    fontFamily: computed.fontFamily,
-    fontSize: computed.fontSize,
-    fontWeight: computed.fontWeight,
-    letterSpacing: computed.letterSpacing,
-    lineHeight: computed.lineHeight,
-    whiteSpace: computed.whiteSpace,
-  });
+  _copySubtreeStyles({ source: target, clone, isRoot: true });
+  const reset = document.createElement("div");
+  reset.className = "vc-zoom-reset";
+  reset.appendChild(clone);
   const scaled = document.createElement("div");
   Object.assign(scaled.style, {
     transform: `scale(${scale})`,
@@ -116,7 +179,7 @@ function _cloneAtScale({ target, scale }) {
     width: `${width + 1}px`,
     height: `${height}px`,
   });
-  scaled.appendChild(clone);
+  scaled.appendChild(reset);
   const sizer = document.createElement("div");
   Object.assign(sizer.style, {
     width: `${(width + 1) * scale}px`,
@@ -127,15 +190,18 @@ function _cloneAtScale({ target, scale }) {
 }
 
 /**
- * A zoom's frame lives in the page, not the shadow layer, so the cloned app
- * element keeps the app's CSS. Only inline styles are used on the frame.
+ * Mounts the zoom frame inside the closed shadow layer so cloned text, IDs,
+ * and roles can never match Playwright locators in the host page.
  */
 function _createZoomFrame({ x, y, color }) {
-  const frame = document.createElement("div");
-  frame.style.cssText = `position:fixed;left:${x}px;top:${y}px;z-index:${Z_INDEX};pointer-events:none;background:#fff;border:4px solid ${color};border-radius:12px;padding:10px;box-shadow:0 10px 30px rgba(0,0,0,.35)`;
-  document.body.appendChild(frame);
-  frame.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300 });
-  return frame;
+  return _createLayer({
+    className: "vc-zoom",
+    styles: {
+      left: `${x}px`,
+      top: `${y}px`,
+      borderColor: color,
+    },
+  });
 }
 
 /** Shows a magnified copy of the element at `rect`, placed at (x, y). */

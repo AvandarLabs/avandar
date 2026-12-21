@@ -30,7 +30,52 @@ export function toGateResult(result) {
 const POST_CLICK_SECONDS = 0.45;
 const PRE_CLICK_SECONDS = 0.12;
 const CLICK_FOCUS_MS = 2500;
+const POSITION_FOCUS_SIZE = 48;
 const DEFAULT_TONE = { showcase: "info", bug: "problem" };
+
+/**
+ * Resolves a viewport point for an element rect, honoring Playwright's
+ * `options.position` (relative to the element's top-left corner) when passed
+ * and defaulting to the rect center otherwise.
+ */
+export function getTargetPoint({ rect, position = null }) {
+  if (position) {
+    return { x: rect.x + position.x, y: rect.y + position.y };
+  }
+  return { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 };
+}
+
+/**
+ * Returns the viewport focus rect a caption stays off during a click: the full
+ * element rect by default, or a tight box around `point` when an explicit
+ * `position` offset was requested (such as clicking inside a large canvas).
+ */
+export function getClickFocusRect({ rect, point, position = null }) {
+  if (!position) {
+    return rect;
+  }
+  const half = POSITION_FOCUS_SIZE / 2;
+  return {
+    x: point.x - half,
+    y: point.y - half,
+    width: POSITION_FOCUS_SIZE,
+    height: POSITION_FOCUS_SIZE,
+  };
+}
+
+/**
+ * Builds the `shot.clear({ keep })` handler. When `"caption"` is not kept,
+ * closes the active caption log and clears the overlay's persisted caption.
+ */
+export function createClearHandler({ captionLog, callOverlay }) {
+  return async ({ keep = ["caption"] } = {}) => {
+    if (!keep.includes("caption")) {
+      captionLog.close();
+      await callOverlay("caption", null, null, "bottom");
+    }
+    await callOverlay("clear", keep);
+  };
+}
 
 /** Playwright errors that mean a navigation replaced the page mid-call. */
 const LOST_CONTEXT_PATTERN =
@@ -208,16 +253,17 @@ async function _endSegment({
 }
 
 function _createPointerApi({ page, now, callOverlay, state }) {
-  const pointAt = async (locator) => {
+  const pointAt = async (locator, position = null) => {
     await locator.scrollIntoViewIfNeeded();
     const rect = await _getRect(locator);
-    const point = { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 };
-    await callOverlay("focus", "click", rect, CLICK_FOCUS_MS);
+    const point = getTargetPoint({ rect, position });
+    const focusRect = getClickFocusRect({ rect, point, position });
+    await callOverlay("focus", "click", focusRect, CLICK_FOCUS_MS);
     await callOverlay("moveCursor", point.x, point.y);
     return { rect, point };
   };
   const click = async (locator, options = {}) => {
-    const { rect, point } = await pointAt(locator);
+    const { rect, point } = await pointAt(locator, options.position ?? null);
     await page.waitForTimeout(PRE_CLICK_SECONDS * 1000);
     state.clicks.push({ seconds: now() });
     await callOverlay("clickEffect", point.x, point.y, rect);
@@ -226,8 +272,8 @@ function _createPointerApi({ page, now, callOverlay, state }) {
   };
   return {
     /** Glides the cursor onto an element without clicking it. */
-    moveTo: async (locator) => {
-      await pointAt(locator);
+    moveTo: async (locator, options = {}) => {
+      await pointAt(locator, options.position ?? null);
     },
     /** Glides the cursor to the element, plays the click effect, clicks. */
     click,
@@ -253,7 +299,7 @@ function _createAnnotationApi(dependencies) {
     /** Removes one annotation by the id box() or zoom() returned. */
     remove: (id) => callOverlay("remove", id),
     /** Removes annotations. The caption stays unless `keep` drops it. */
-    clear: ({ keep = ["caption"] } = {}) => callOverlay("clear", keep),
+    clear: createClearHandler({ captionLog, callOverlay }),
     /** Covers the frame with a closing card: { title, rows?, points? }. */
     card: async (content) => {
       captionLog.close();

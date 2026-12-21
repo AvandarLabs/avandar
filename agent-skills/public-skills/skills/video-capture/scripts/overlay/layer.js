@@ -51,6 +51,8 @@ const STYLES = `
 .vc-card.vc-showcase table{border-collapse:collapse;text-align:left}
 .vc-card.vc-showcase td{padding:8px 18px;vertical-align:top}
 .vc-card.vc-showcase td:first-child{font-weight:700}
+.vc-zoom{position:fixed;background:#fff;border:4px solid;border-radius:12px;padding:10px;box-shadow:0 10px 30px rgba(0,0,0,.35);animation:vc-fade .3s ease-out both}
+.vc-zoom-reset{all:initial;display:block}
 @keyframes vc-enter{from{opacity:0;transform:scale(1.04)}to{opacity:1;transform:scale(1)}}
 @keyframes vc-fade{from{opacity:0}to{opacity:1}}
 `;
@@ -83,8 +85,8 @@ function _writeState(patch) {
 
 /**
  * Returns the overlay layer, creating it if the page lost it. The layer lives
- * in a shadow root, so the app's CSS (a global `li` or `h1` rule) can never
- * restyle a caption or card.
+ * in a closed shadow root, so app CSS cannot restyle overlay chrome and
+ * Playwright locators never match overlay captions or zooms.
  */
 function _ensureRoot() {
   if (host && root && document.body && document.body.contains(host)) {
@@ -93,7 +95,7 @@ function _ensureRoot() {
   host = document.createElement("div");
   host.id = ROOT_ID;
   host.style.cssText = `all:initial;position:fixed;inset:0;z-index:${Z_INDEX};pointer-events:none`;
-  const shadow = host.attachShadow({ mode: "open" });
+  const shadow = host.attachShadow({ mode: "closed" });
   const style = document.createElement("style");
   style.textContent = STYLES;
   root = document.createElement("div");
@@ -120,12 +122,9 @@ function _tagNodes({ nodes, id }) {
   });
 }
 
-/** Every tagged annotation node, in the shadow layer and the page. */
+/** Every tagged annotation node inside the closed shadow layer. */
 function _getTaggedNodes() {
-  return [
-    ..._ensureRoot().querySelectorAll("[data-vc]"),
-    ...document.querySelectorAll("[data-vc]"),
-  ];
+  return [..._ensureRoot().querySelectorAll("[data-vc]")];
 }
 
 /** Removes one annotation, and its focus rect, by id. */
@@ -138,9 +137,13 @@ function remove(id) {
 
 /**
  * Removes every annotation except the ids in `keep` (the caption by
- * default).
+ * default). Clears persisted caption state when `"caption"` is dropped.
  */
 function clear(keep = ["caption"]) {
+  if (!keep.includes("caption")) {
+    currentCaption = null;
+    _writeState({ caption: null });
+  }
   _getTaggedNodes()
     .filter((node) => !keep.includes(node.dataset.vc))
     .forEach((node) => node.remove());

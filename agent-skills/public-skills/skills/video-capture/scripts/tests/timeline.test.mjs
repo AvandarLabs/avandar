@@ -99,6 +99,26 @@ describe("getClickFrameTimes", () => {
       [],
     );
   });
+
+  it("treats trimEnd as exclusive and clamps peak offsets within the originating segment", () => {
+    const times = getClickFrameTimes(
+      [
+        {
+          trimStart: 0,
+          trimEnd: 5,
+          clicks: [{ seconds: 4.9 }, { seconds: 5 }],
+        },
+        {
+          trimStart: 1,
+          trimEnd: 1.02,
+          clicks: [{ seconds: 1.01 }],
+        },
+      ],
+      0.2,
+      25,
+    );
+    assert.deepEqual(times, [4.96, 5]);
+  });
 });
 
 describe("findShortCues", () => {

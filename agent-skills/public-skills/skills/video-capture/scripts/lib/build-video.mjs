@@ -150,7 +150,7 @@ function _extractReviewFrames({ videoPath, cues, segments, reviewDir }) {
   });
   const clickFrames = _grabFrameSheet({
     videoPath,
-    times: getClickFrameTimes(segments, CLICK_PEAK_SECONDS),
+    times: getClickFrameTimes(segments, CLICK_PEAK_SECONDS, FPS),
     reviewDir,
     prefix: "click",
     sheetName: "clicks-sheet.jpg",

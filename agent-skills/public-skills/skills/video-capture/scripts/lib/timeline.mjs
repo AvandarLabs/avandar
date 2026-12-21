@@ -78,20 +78,30 @@ export function buildConcatFilter(segments, fps) {
 }
 
 /**
- * Maps every click inside a trim window onto the joined video's clock, plus
- * `peakSeconds` so the frame shows the click effect at its largest.
+ * Maps every click inside a segment's `[trimStart, trimEnd)` window onto the
+ * joined video's clock, shifted by `peakSeconds` and clamped to the segment's
+ * last available frame at `fps`.
  */
-export function getClickFrameTimes(segments, peakSeconds) {
+export function getClickFrameTimes(segments, peakSeconds, fps = 25) {
   const offsets = _getSegmentOffsets(segments);
   return segments.flatMap((segment, index) => {
+    const duration = segment.trimEnd - segment.trimStart;
+    if (duration <= 0) {
+      return [];
+    }
+    const maxLocalTime = Math.max(0, duration - 1 / fps);
     return (segment.clicks ?? [])
       .filter((click) => {
         return (
-          click.seconds >= segment.trimStart && click.seconds <= segment.trimEnd
+          click.seconds >= segment.trimStart && click.seconds < segment.trimEnd
         );
       })
       .map((click) => {
-        return click.seconds - segment.trimStart + offsets[index] + peakSeconds;
+        const localTime = Math.min(
+          click.seconds - segment.trimStart + peakSeconds,
+          maxLocalTime,
+        );
+        return offsets[index] + localTime;
       });
   });
 }

@@ -12,9 +12,9 @@
 //   <name>.mp4, <name>.srt, review/<name>/ (frames + contact-sheet.jpg),
 //   raw/<name>/ (segment webms + segments.json), shots/ (snapshots).
 // Exit code 1 means no video was built. The error says why.
-import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
-import { pathToFileURL } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 import { launchBrowser } from "./lib/browser.mjs";
 import { buildVideo, printBuildSummary } from "./lib/build-video.mjs";
@@ -52,17 +52,35 @@ async function _loadScene(scenePath) {
   return scene;
 }
 
-function _createCapture({ browser, mode, viewport, rawDir, shotsDir }) {
+/**
+ * Creates the `capture` controller passed to a scene's `record(capture)` hook,
+ * enforcing unique segment names so recordings never overwrite each other.
+ */
+export function createCapture({
+  browser,
+  mode,
+  viewport,
+  rawDir,
+  shotsDir,
+  segmentFactory = createSegment,
+}) {
   const overlayScript = buildOverlayScript(mode);
   const segments = [];
   const openSegments = new Set();
+  const usedNames = new Set();
   return {
     mode,
     viewport,
     segments,
     /** Opens a new recorded browser context (a fresh profile by default). */
     segment: async (name, contextOptions = {}) => {
-      const segment = await createSegment({
+      if (usedNames.has(name)) {
+        throw new Error(
+          `Segment name "${name}" was already used. Give each segment a unique name.`,
+        );
+      }
+      usedNames.add(name);
+      const segment = await segmentFactory({
         browser,
         name,
         mode,
@@ -101,7 +119,7 @@ async function _recordScene({ scene, mode, outDir }) {
     const prepared = scene.prepare
       ? await scene.prepare({ browser })
       : undefined;
-    const capture = _createCapture({
+    const capture = createCapture({
       browser,
       mode,
       viewport,
@@ -150,7 +168,23 @@ async function _main() {
   printBuildSummary(mode, result);
 }
 
-_main().catch((error) => {
-  console.error(`\nNo video was built. ${error.stack ?? error}`);
-  process.exit(1);
-});
+function _isCliEntrypoint() {
+  if (!process.argv[1]) {
+    return false;
+  }
+  try {
+    return (
+      realpathSync(process.argv[1]) ===
+      realpathSync(fileURLToPath(import.meta.url))
+    );
+  } catch {
+    return false;
+  }
+}
+
+if (_isCliEntrypoint()) {
+  _main().catch((error) => {
+    console.error(`\nNo video was built. ${error.stack ?? error}`);
+    process.exit(1);
+  });
+}
