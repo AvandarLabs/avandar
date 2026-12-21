@@ -233,12 +233,14 @@ test.describe("agent context in the chat", () => {
       expect(body).toContain('@\\"');
       // The body is JSON, so each quote inside the message is escaped.
       expect(body).toContain(`@\\"${datasetName}\\"`);
-      // The system prompt names the tags too, so the turn's block is the
-      // last one.
+      expect(dashboardName.length).toBeGreaterThan(0);
+      // Hosted turns replace dashboard names with opaque ID-keyed references
+      // so unproven dashboard titles never leave the device.
       const attachedBlock = [
         ...body.matchAll(/<attached>[\s\S]*?<\/attached>/g),
       ].at(-1);
-      expect(attachedBlock?.[0]).toContain(`\\"${dashboardName}\\"`);
+      expect(attachedBlock?.[0]).toContain('Dashboard \\"[dashboard 1]\\"');
+      expect(attachedBlock?.[0]).not.toContain(dashboardName);
       expect(body).not.toContain("@{");
       expect(body).not.toContain(datasetId);
       // The recap of earlier messages still carries the chat's view change
