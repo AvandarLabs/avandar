@@ -1,7 +1,8 @@
 import { runInNewContext } from "node:vm";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { callIpc, __setIpcBridgeForTests } from "$/platform/ipc/client";
 import { defineIpcContract } from "$/platform/ipc/contracts/defineIpcContract";
+import { createIpcServerApiClient } from "$/ServerApiClient/createIpcServerApiClient";
 import { DESKTOP_IPC_BRIDGE_SCRIPT } from "./desktopIpcBridgeScript";
 import type { IpcBridge } from "$/platform/ipc/client";
 import type { ReplyEnvelope, RequestEnvelope } from "$/platform/ipc/envelopes";
@@ -20,6 +21,7 @@ function _installBridge() {
   __setIpcBridgeForTests(window.electrobun);
   return {
     requests,
+    document,
     bridge: window.electrobun!,
     receive: (detail: _BridgeMessage<ReplyEnvelope>) => {
       document.dispatchEvent(new CustomEvent("ava-ipc-in", { detail }));
@@ -102,6 +104,69 @@ describe("desktopIpcBridgeScript", () => {
       { status: "rejected", reason: new Error("original failed") },
       { status: "fulfilled", value: { label: "B" } },
     ]);
+  });
+
+  it("disposes an aborted geocode listener without a reply and ignores a stale reply", async () => {
+    const { requests, document, receive } = _installBridge();
+    const remove = vi.spyOn(document, "removeEventListener");
+    const client = createIpcServerApiClient();
+    const controller = new AbortController();
+    const pending = client.invokeFunction({
+      route: "geocode/search",
+      method: "POST",
+      body: JSON.stringify({ text: "A" }),
+      signal: controller.signal,
+    });
+    const settled = pending.catch((error: unknown) => {
+      return error;
+    });
+    expect(requests[0]?.message.payload).not.toHaveProperty("signal");
+    controller.abort();
+    expect(remove).toHaveBeenCalledWith("ava-ipc-in", expect.any(Function));
+    expect(await settled).toMatchObject({ status: 0 });
+
+    const replacement = client.invokeFunction({
+      route: "geocode/search",
+      method: "POST",
+      body: JSON.stringify({ text: "B" }),
+    });
+    receive({
+      channel: "serverApi.invokeFunction.reply",
+      message: {
+        id: requests[0]!.message.id,
+        ok: true,
+        result: { status: 200, data: { candidates: ["stale"] } },
+      },
+    });
+    expect(remove).toHaveBeenCalledTimes(1);
+    receive({
+      channel: "serverApi.invokeFunction.reply",
+      message: {
+        id: requests[1]!.message.id,
+        ok: true,
+        result: { status: 200, data: { candidates: [] } },
+      },
+    });
+    await expect(replacement).resolves.toEqual({ candidates: [] });
+  });
+
+  it("never registers or sends a pre-aborted geocode request", async () => {
+    const { requests, document } = _installBridge();
+    const add = vi.spyOn(document, "addEventListener");
+    const controller = new AbortController();
+    controller.abort();
+    const pending = createIpcServerApiClient().invokeFunction({
+      route: "geocode/search",
+      method: "POST",
+      body: "{}",
+      signal: controller.signal,
+    });
+    const settled = pending.catch((error: unknown) => {
+      return error;
+    });
+    expect(requests).toHaveLength(0);
+    expect(add).not.toHaveBeenCalled();
+    expect(await settled).toMatchObject({ status: 0 });
   });
 
   it("consumes a matching request listener exactly once", () => {

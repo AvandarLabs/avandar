@@ -22,7 +22,10 @@ export function PlaceMapTool({ controller }: Props): ReactNode {
   const isOpen = draft !== undefined && !controller.isArmed;
   const title = draft?.placeId ? t`Edit place` : label;
   return (
-    <AddressSearchCooldownProvider key={controller.searchScopeKey}>
+    <AddressSearchCooldownProvider
+      key={controller.searchScopeKey}
+      scopeKey={controller.searchScopeKey}
+    >
       <Popover
         opened={isOpen}
         onDismiss={controller.state.close}

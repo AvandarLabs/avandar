@@ -58,7 +58,7 @@ async function _renderField(
   const { AvaQueryClient } = await import("@/config/AvaQueryClient");
   render(
     <QueryClientProvider client={AvaQueryClient}>
-      <AddressSearchCooldownProvider>
+      <AddressSearchCooldownProvider scopeKey="adapter-integration">
         <AddressSearchField getBiasBox={getBiasBox} onPick={vi.fn()} />
       </AddressSearchCooldownProvider>
     </QueryClientProvider>,
@@ -169,6 +169,41 @@ describe("address search through the browser and desktop adapters", () => {
     });
     expect(screen.getByText("Latest A")).toBeVisible();
   });
+
+  it.each([
+    { status: 200, data: { candidates: [CANDIDATE] } },
+    { status: 429, data: { retryAfterSeconds: 15 } },
+  ])(
+    "rejects a late desktop reply ($status) before the throttled deadline timer runs",
+    async (reply) => {
+      mocks.isDesktop = true;
+      let resolveReply!: (response: unknown) => void;
+      mocks.callIpc.mockImplementation(() => {
+        return new Promise((resolve) => {
+          resolveReply = resolve;
+        });
+      });
+      const now = vi.spyOn(performance, "now").mockReturnValue(0);
+      try {
+        await _renderField();
+        _search("São Paulo");
+        now.mockReturnValue(30000);
+        // A throttled tab can process a transport completion before a timer.
+        await act(async () => {
+          resolveReply(reply);
+        });
+        expect(screen.queryByText(CANDIDATE.label)).toBeNull();
+        expect(screen.getByRole("status")).toHaveTextContent(
+          "Search took too long",
+        );
+        expect(screen.getByRole("button", { name: "Try again" })).toBeEnabled();
+        expect(mocks.callIpc).toHaveBeenCalledTimes(1);
+        expect(mocks.callIpc.mock.calls[0]?.[2].aborted).toBe(true);
+      } finally {
+        now.mockRestore();
+      }
+    },
+  );
 
   it("times out a stalled desktop request even if IPC never settles", async () => {
     mocks.isDesktop = true;

@@ -37,6 +37,7 @@ type SearchAttempt = {
   generation: number;
   controller: AbortController;
   body: Readonly<GeocodeSearchInput>;
+  deadlineAt: number;
   slowTimer?: ReturnType<typeof setTimeout>;
   deadlineTimer?: ReturnType<typeof setTimeout>;
 };
@@ -145,6 +146,22 @@ function _stopAttempt(options: Readonly<Settlement>): void {
   options.attempt.controller.abort();
 }
 
+function _settleResponse(options: Readonly<Settlement>): void {
+  const { session, attempt, outcome } = options;
+  if (session.active?.generation !== attempt.generation) {
+    return;
+  }
+  if (outcome.kind === "offline") {
+    _stopAttempt(options);
+    return;
+  }
+  if (performance.now() >= attempt.deadlineAt) {
+    _stopAttempt({ ...options, outcome: { kind: "timeout" } });
+    return;
+  }
+  _settle(options);
+}
+
 function _sendSearch({
   session,
   attempt,
@@ -159,11 +176,11 @@ function _sendSearch({
       const outcome: SearchOutcome = getIsOnline()
         ? { kind: "success", candidates }
         : { kind: "offline" };
-      _settle({ session, attempt, outcome, publish });
+      _settleResponse({ session, attempt, outcome, publish });
     },
     (error: unknown) => {
       const outcome: SearchOutcome = _getFailureState(error);
-      _settle({
+      _settleResponse({
         session,
         attempt,
         outcome: getIsOnline() ? outcome : { kind: "offline" },
@@ -191,13 +208,23 @@ function _launch({
     generation: ++session.generation,
     controller: new AbortController(),
     body,
+    deadlineAt: performance.now() + SEARCH_DEADLINE_MS,
   };
   session.active = attempt;
   session.retryBody = undefined;
   publish.setState({ kind: "pending", isSlow: false });
   attempt.slowTimer = setTimeout(() => {
     if (session.active?.generation === attempt.generation) {
-      publish.setState({ kind: "pending", isSlow: true });
+      if (performance.now() >= attempt.deadlineAt) {
+        _stopAttempt({
+          session,
+          attempt,
+          outcome: { kind: "timeout" },
+          publish,
+        });
+      } else {
+        publish.setState({ kind: "pending", isSlow: true });
+      }
     }
   }, SLOW_SEARCH_MS);
   attempt.deadlineTimer = setTimeout(() => {

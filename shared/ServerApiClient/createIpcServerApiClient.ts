@@ -70,23 +70,25 @@ export function createIpcServerApiClient(): ServerApiClient {
     async invokeFunction<TResult = unknown>(
       request: ServerApiFunctionRequest,
     ): Promise<TResult> {
-      const send = () => {
-        return callIpc(ServerApiContracts.invokeFunction, {
-          route: request.route,
-          method: request.method,
-          pathParams: request.pathParams as
-            | Record<string, string | number>
-            | undefined,
-          queryParams: request.queryParams as
-            | Record<string, unknown>
-            | undefined,
-          body: request.body,
-        });
+      const payload = {
+        route: request.route,
+        method: request.method,
+        pathParams: request.pathParams as
+          | Record<string, string | number>
+          | undefined,
+        queryParams: request.queryParams as Record<string, unknown> | undefined,
+        body: request.body,
       };
       if (request.route === "geocode/search") {
-        return (await _invokeGeocodeSearch(send)) as TResult;
+        return (await _invokeGeocodeSearch(() => {
+          return callIpc(
+            ServerApiContracts.invokeFunction,
+            payload,
+            request.signal,
+          );
+        })) as TResult;
       }
-      const reply = await send();
+      const reply = await callIpc(ServerApiContracts.invokeFunction, payload);
       // The Bun-main handler returns `{ data, status }`. The platform-level
       // interface narrows the return to `TResult`, matching the web adapter.
       return reply.data as TResult;

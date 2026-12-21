@@ -7,7 +7,6 @@ import { AddressSearchCooldownProvider } from "./AddressSearchCooldownProvider";
 const mocks = vi.hoisted(() => {
   return { post: vi.fn() };
 });
-
 vi.mock("@/clients/APIClient", () => {
   return { APIClient: { post: mocks.post } };
 });
@@ -25,8 +24,9 @@ const CANDIDATE = {
 
 function _renderField(): ReturnType<typeof vi.fn> {
   const onPick = vi.fn();
+  const scopeKey = expect.getState().currentTestName!;
   render(
-    <AddressSearchCooldownProvider>
+    <AddressSearchCooldownProvider scopeKey={scopeKey}>
       <AddressSearchField
         getBiasBox={() => {
           return BIAS_BOX;

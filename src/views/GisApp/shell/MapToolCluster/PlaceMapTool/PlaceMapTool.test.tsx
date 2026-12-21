@@ -1,3 +1,4 @@
+/* oxlint-disable max-lines -- Tool lifecycle cases share a controller. */
 import { describe, expect, it, vi } from "vitest";
 import { GeocodeRequestError } from "$/ServerApiClient";
 import { i18n } from "@/i18n/i18n";
@@ -51,7 +52,7 @@ function _createController(
     isSaving: false,
     targetDatasetId: undefined,
     placesDatasetOptions: [],
-    searchScopeKey: "test-scope",
+    searchScopeKey: expect.getState().currentTestName!,
     getBiasBox: () => {
       return undefined;
     },
@@ -78,6 +79,12 @@ function _withDraft({
 }): PlaceToolController {
   const controller = _createController(overrides);
   return { ...controller, state: { ...controller.state, draft } };
+}
+
+async function _advance(milliseconds: number): Promise<void> {
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(milliseconds);
+  });
 }
 
 describe("PlaceMapTool", () => {
@@ -259,7 +266,7 @@ describe("PlaceMapTool", () => {
       overrides: { targetDatasetId: DATASET_ID },
     });
     render(
-      <AddressSearchCooldownProvider>
+      <AddressSearchCooldownProvider scopeKey={controller.searchScopeKey}>
         <PlaceLocationStep controller={controller} />
       </AddressSearchCooldownProvider>,
     );
@@ -300,9 +307,7 @@ describe("PlaceMapTool", () => {
         const input = screen.getByLabelText("Search an address");
         fireEvent.change(input, { target: { value: "W 46th St" } });
         fireEvent.keyDown(input, { key: "Enter" });
-        await act(async () => {
-          await vi.advanceTimersByTimeAsync(1000);
-        });
+        await _advance(1000);
         expect(screen.getByText("Search").closest("button")).toBeDisabled();
         if (exit === "close") {
           rerender(
@@ -318,10 +323,12 @@ describe("PlaceMapTool", () => {
           await act(async () => {
             i18n.loadAndActivate({ locale: "zh-Hans", messages: {} });
           });
+          // WorkspaceI18nProvider keys the entire GIS subtree by locale.
+          rerender(
+            <PlaceMapTool key="locale-remount" controller={controller} />,
+          );
         }
-        await act(async () => {
-          await vi.advanceTimersByTimeAsync(100);
-        });
+        await _advance(100);
         const reopenedInput = screen.getByLabelText("Search an address");
         expect(reopenedInput).toHaveValue("");
         expect(screen.queryByText("Try again")).toBeNull();
@@ -333,14 +340,17 @@ describe("PlaceMapTool", () => {
         });
         fireEvent.keyDown(reopenedInput, { key: "Enter" });
         expect(mocks.post).toHaveBeenCalledTimes(1);
-        await act(async () => {
-          await vi.advanceTimersByTimeAsync(13_900);
-        });
+        await _advance(13_900);
         expect(screen.getByRole("status", { hidden: true })).toHaveTextContent(
           "try again now",
         );
         expect(screen.getByText("Search").closest("button")).toBeEnabled();
         expect(mocks.post).toHaveBeenCalledTimes(1);
+        rerender(<PlaceMapTool key="after-expiry" controller={controller} />);
+        expect(screen.getByText("Search").closest("button")).toBeEnabled();
+        expect(
+          screen.getByRole("status", { hidden: true }),
+        ).toBeEmptyDOMElement();
       } finally {
         await act(async () => {
           i18n.activate("en");
@@ -363,9 +373,7 @@ describe("PlaceMapTool", () => {
       const input = screen.getByLabelText("Search an address");
       fireEvent.change(input, { target: { value: "W 46th St" } });
       fireEvent.keyDown(input, { key: "Enter" });
-      await act(async () => {
-        await vi.advanceTimersByTimeAsync(0);
-      });
+      await _advance(0);
       expect(screen.getByText("Search").closest("button")).toBeDisabled();
       rerender(
         <PlaceMapTool
@@ -377,6 +385,7 @@ describe("PlaceMapTool", () => {
         screen.getByRole("status", { hidden: true }),
       ).toBeEmptyDOMElement();
       expect(mocks.post).toHaveBeenCalledTimes(1);
+      await _advance(15000);
     } finally {
       vi.useRealTimers();
     }

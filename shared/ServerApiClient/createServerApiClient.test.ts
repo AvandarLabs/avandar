@@ -98,18 +98,23 @@ describe("geocode/search through the IPC adapter", () => {
     });
     vi.resetModules();
     const { APIClient } = await import("@/clients/APIClient.ts");
+    const signal = new AbortController().signal;
     await expect(
       APIClient.post({
         route: "geocode/search",
         body: GEOCODE_BODY,
-        signal: new AbortController().signal,
+        signal,
       }),
     ).resolves.toEqual({ candidates: [] });
-    expect(fakeCallIpc).toHaveBeenCalledWith(expect.any(Object), {
-      ...GEOCODE_REQUEST,
-      pathParams: undefined,
-      queryParams: undefined,
-    });
+    expect(fakeCallIpc).toHaveBeenCalledWith(
+      expect.any(Object),
+      {
+        ...GEOCODE_REQUEST,
+        pathParams: undefined,
+        queryParams: undefined,
+      },
+      signal,
+    );
     const request = fakeCallIpc.mock.calls[0]?.[1];
     expect(request).not.toHaveProperty("signal");
     expect(JSON.parse(request.body)).toEqual(GEOCODE_BODY);
@@ -176,13 +181,17 @@ describe("geocode/search through the IPC adapter", () => {
       data: { message: "existing result" },
       status: 400,
     });
+    const controller = new AbortController();
+    controller.abort();
     await expect(
       createServerApiClient().invokeFunction({
         route: "other/search",
         method: "POST",
         body: "{}",
+        signal: controller.signal,
       }),
     ).resolves.toEqual({ message: "existing result" });
+    expect(fakeCallIpc.mock.calls[0]).toHaveLength(2);
   });
 });
 
