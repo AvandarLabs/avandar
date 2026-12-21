@@ -80,6 +80,8 @@ type SaveQueueState = {
   isMounted: boolean;
   /** Set by a failure no later save can fix. Every later save is skipped. */
   terminalFailureReason: TerminalFailureReason | undefined;
+  /** The revision rejected during validation, if it is still unresolved. */
+  failedValidationRevision: number | undefined;
 };
 
 type MapSaveController = {
@@ -201,6 +203,8 @@ async function _drainSaveQueue(options: {
     queue,
     revisionAtStart,
   });
+  queue.failedValidationRevision =
+    failureReason === "validation" ? revisionAtStart : undefined;
   if (queue.isMounted) {
     options.setSaveStatus(
       _getSettledSaveStatus({
@@ -229,6 +233,7 @@ function _makeSaveQueueState(avaMap: AvaMap.T): SaveQueueState {
     isSaveRunning: false,
     isMounted: true,
     terminalFailureReason: undefined,
+    failedValidationRevision: undefined,
   };
 }
 
@@ -258,7 +263,10 @@ function useFlushMapSaveOnUnmount({
       return () => {
         queue.isMounted = false;
         scheduleSaveRef.current.cancel();
-        if (queue.savedRevision < queue.editCount) {
+        if (
+          queue.savedRevision < queue.editCount &&
+          queue.failedValidationRevision !== queue.editCount
+        ) {
           runSaveRef.current();
         }
       };

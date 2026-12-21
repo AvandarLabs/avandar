@@ -9,7 +9,7 @@ import {
 } from "@tanstack/react-router";
 import { describe, expect, it } from "vitest";
 import { DEFAULT_MODAL_PROPS } from "@/config/Theme";
-import { act, fireEvent, render, screen } from "@/test-utils";
+import { act, fireEvent, render, screen, waitFor } from "@/test-utils";
 import { useConfirmLeavingFailedMapSave } from "@/views/GisApp/useConfirmLeavingFailedMapSave/useConfirmLeavingFailedMapSave";
 import type { MapSaveStatus } from "@/views/GisApp/useAvaMapEditor/useAvaMapEditor";
 import type { ReactNode } from "react";
@@ -102,6 +102,22 @@ describe("useConfirmLeavingFailedMapSave", () => {
       await screen.findByRole("button", { name: "Stay on this map" }),
     );
     expect(router.state.location.pathname).toBe("/map");
+  });
+
+  it("allows jumping to another part of the same map without asking", async () => {
+    const router = await _renderMapRoute({
+      saveState: "failed",
+      failureReason: "conflict",
+    });
+
+    act(() => {
+      router.history.push("/map#map-tools");
+    });
+
+    await waitFor(() => {
+      expect(router.history.location.hash).toBe("#map-tools");
+    });
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
   it.each<MapSaveStatus>([
