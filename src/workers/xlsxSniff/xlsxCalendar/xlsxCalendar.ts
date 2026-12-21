@@ -21,7 +21,9 @@ function _activeFormat({
   value: number;
 }): string | undefined {
   const sections = _splitFormat(format);
-  const numeric = sections.slice(0, 3);
+  const numeric = sections.slice(0, 3).map((section) => {
+    return section.replace(/"[^"]*"|\\.|_.|\*./g, "");
+  });
   const conditional = numeric.some((section) => {
     return /\[(?:[<>]=?|=)/.test(section);
   });
@@ -61,7 +63,7 @@ export function classifyXlsxFormat(
   format: string | undefined,
   value = 0,
 ): FormatKind {
-  if (!format) {
+  if (!format || /^general$/i.test(format)) {
     return "general";
   }
   const active = _activeFormat({ format, value });

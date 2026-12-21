@@ -306,3 +306,63 @@ it("round trips cached OOXML dates, errors and Unicode without changing the wall
     },
   });
 });
+
+it("round trips native conditions, accounting measures and 1904 legacy headers", async () => {
+  const sheet = XLSX.utils.aoa_to_sheet([
+    [46027, "native", "amount", "quantity", "clock"],
+    [42, 46027, 46027, 2.5, 46027],
+    [43, 46028, 4, 3.5, 4],
+  ]);
+  sheet.A1!.z = "m/d/yy";
+  sheet.B2!.z = "[>100]yyyy-mm-dd hh:mm;0.0";
+  sheet.B3!.z = sheet.B2!.z;
+  sheet.C2!.z = "yyyy-mm-dd";
+  sheet.C3!.z = "0.0000";
+  sheet.D2!.z = '"quantity [>100] "0.0;yyyy-mm-dd';
+  sheet.D3!.z = sheet.D2!.z;
+  sheet.E2!.z = "yyyy-mm-dd";
+  sheet.E3!.z = "0.00000";
+  const workbook = XLSX.utils.book_new();
+  workbook.Workbook = { WBProps: { date1904: true } };
+  XLSX.utils.book_append_sheet(workbook, sheet, "Data");
+  const parts = unzipSync(
+    new Uint8Array(XLSX.write(workbook, { type: "array", bookType: "xlsx" })),
+  );
+  const xml = strFromU8(parts["xl/worksheets/sheet1.xml"]!);
+  parts["xl/worksheets/sheet1.xml"] = strToU8(
+    xml
+      .replace(/(<c r="B2"[^>]*?)><v>46027<\/v>/, '$1 t="d"><v>2030-01-06</v>')
+      .replace(/(<c r="B3"[^>]*?)><v>46028<\/v>/, '$1 t="d"><v>2030-01-07</v>'),
+  );
+  const styles = strFromU8(parts["xl/styles.xml"]!);
+  const accounting = styles.match(
+    /<numFmt numFmtId="(\d+)" formatCode="0\.0000"/,
+  )?.[1];
+  const clock = styles.match(
+    /<numFmt numFmtId="(\d+)" formatCode="0\.00000"/,
+  )?.[1];
+  expect(accounting).toBeDefined();
+  expect(clock).toBeDefined();
+  parts["xl/styles.xml"] = strToU8(
+    styles
+      .replaceAll(`<xf numFmtId="${accounting}"`, '<xf numFmtId="42"')
+      .replaceAll(`<xf numFmtId="${clock}"`, '<xf numFmtId="55"'),
+  );
+  const prepared = prepareXlsx({
+    bytes: Uint8Array.from(zipSync(parts)).buffer,
+    maxPreviewRows: 0,
+    expectedOriginalNames: ["1/6/30", "native", "amount", "quantity", "clock"],
+  });
+  await _roundTrip({
+    prepared,
+    check: async (connection) => {
+      const rows = await connection.runAndReadAll(
+        'SELECT "1/6/30", native::VARCHAR, amount, quantity, clock FROM workbook ORDER BY "1/6/30"',
+      );
+      expect(rows.getRows()).toEqual([
+        [42n, "2030-01-06 00:00:00", "2030-01-06", 2.5, "2030-01-06"],
+        [43n, "2030-01-07 00:00:00", "4", 3.5, "4"],
+      ]);
+    },
+  });
+});

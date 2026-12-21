@@ -6,8 +6,10 @@ import {
   addXlsxColumnEvidence,
   getNormalizedXlsxCellValue,
   getXlsxColumnType,
+  formatLegacyXlsxHeader,
   isXlsxCellPresent,
 } from "./xlsxCellEvidence";
+import type { XlsxSparseRows } from "../xlsxCalendar/readXlsxRows";
 import type { ColumnEvidence } from "./xlsxCellEvidence";
 import type {
   DuckDbColumnSchema,
@@ -41,24 +43,25 @@ function _uniqueNames(headers: readonly string[]): string[] {
     }),
   );
   const used = new Set<string>();
+  const nextSuffix = new Map<string, number>();
   return headers.map((header, index) => {
     const base = header || `column_${index + 1}`;
     let candidate = base;
-    let suffix = 2;
+    const normalized = base.toLowerCase();
+    let suffix = nextSuffix.get(normalized) ?? 2;
     while (
       used.has(candidate.toLowerCase()) ||
       ((!header || candidate !== base) && reserved.has(candidate.toLowerCase()))
     ) {
       candidate = `${base}_${suffix++}`;
     }
+    nextSuffix.set(normalized, suffix);
     used.add(candidate.toLowerCase());
     return candidate;
   });
 }
 
-type DenseRows = ReadonlyArray<
-  ReadonlyArray<XLSX.CellObject | undefined> | undefined
->;
+type SparseRows = XlsxSparseRows;
 
 function _headerName({
   cell,
@@ -90,14 +93,12 @@ function _scanRow({
   date1904,
 }: {
   date1904: boolean;
-  row: DenseRows[number];
+  row: ReadonlyMap<number, XLSX.CellObject> | undefined;
   evidence: Map<number, ColumnEvidence> | undefined;
 }) {
   let left = Infinity;
   let right = -1;
-  Object.keys(row ?? []).forEach((key) => {
-    const index = Number(key);
-    const cell = row?.[index];
+  row?.forEach((cell, index) => {
     if (!isXlsxCellPresent(cell)) {
       return;
     }
@@ -124,7 +125,7 @@ function _scanTable({
   date1904,
 }: {
   date1904: boolean;
-  rows: DenseRows;
+  rows: SparseRows;
   first: number;
   hasHeader: boolean;
 }) {
@@ -135,7 +136,7 @@ function _scanTable({
   const evidence = new Map<number, ColumnEvidence>();
   function scan(rowIndex: number): boolean {
     const bounds = _scanRow({
-      row: rows[rowIndex],
+      row: rows.get(rowIndex),
       date1904,
       evidence: rowIndex >= firstData ? evidence : undefined,
     });
@@ -150,8 +151,7 @@ function _scanTable({
     scan(first);
   }
   // Stop at the first missing data row, independent of used-range padding.
-  // oxlint-disable-next-line avandar/require-imperative-reason -- first blank
-  while (end < rows.length && scan(end)) {
+  while (scan(end)) {
     end++;
   }
   return {
@@ -171,7 +171,7 @@ function _makeColumns({
   hasHeader,
   table,
 }: {
-  rows: DenseRows;
+  rows: SparseRows;
   first: number;
   hasHeader: boolean;
   table: ReturnType<typeof _scanTable>;
@@ -179,7 +179,7 @@ function _makeColumns({
   const { left, width, evidence } = table;
   const headers = Array.from({ length: width }, (_, index) => {
     return _headerName({
-      cell: rows[first]?.[left + index],
+      cell: rows.get(first)?.get(left + index),
       hasHeader,
       columnIndex: left + index,
       date1904: table.date1904,
@@ -201,7 +201,7 @@ function _makeColumns({
 }
 
 type ResolveSavedNamesOptions = {
-  rows: DenseRows;
+  rows: SparseRows;
   table: ReturnType<typeof _scanTable>;
   first: number;
   hasHeader: boolean;
@@ -219,18 +219,20 @@ function _legacyNames({
   "rows" | "table" | "first" | "hasHeader"
 >): string[] {
   const used = new Set<string>();
+  const nextSuffix = new Map<string, number>();
   return Array.from({ length: table.width }, (_, index) => {
-    const cell = rows[first]?.[table.left + index];
+    const cell = rows.get(first)?.get(table.left + index);
     const base = hasHeader
       ? cell
-        ? XLSX.utils.format_cell({ ...cell })
+        ? formatLegacyXlsxHeader({ cell, date1904: table.date1904 })
         : "__EMPTY"
       : XLSX.utils.encode_col(table.left + index);
     let name = base;
-    let suffix = 1;
+    let suffix = nextSuffix.get(base) ?? 1;
     while (used.has(name)) {
       name = `${base}_${suffix++}`;
     }
+    nextSuffix.set(base, suffix);
     used.add(name);
     return name;
   });
@@ -249,6 +251,7 @@ function _resolveSavedNames({
   });
   const legacy = _legacyNames({ rows, table, first, hasHeader });
   const matches = (names: string[]) => {
+    const exact = new Set(names);
     return (
       names.length === expected.length &&
       new Set(
@@ -257,7 +260,7 @@ function _resolveSavedNames({
         }),
       ).size === names.length &&
       expected.every((name) => {
-        return names.includes(name);
+        return exact.has(name);
       })
     );
   };
@@ -282,7 +285,7 @@ function _emit({
   table,
   previewLimit,
 }: {
-  rows: DenseRows;
+  rows: SparseRows;
   table: ReturnType<typeof _scanTable> & { columns: DuckDbColumnSchema[] };
   previewLimit: number;
 }) {
@@ -291,7 +294,7 @@ function _emit({
   const writer = makeXlsxCsvWriter();
   for (let index = firstData; index < end; index++) {
     const values = columns.map((column, columnIndex) => {
-      const cell = rows[index]?.[left + columnIndex];
+      const cell = rows.get(index)?.get(left + columnIndex);
       if (!isXlsxCellPresent(cell)) {
         return null;
       }

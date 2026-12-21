@@ -1,9 +1,9 @@
+import * as XLSX from "xlsx";
 import {
   classifyXlsxFormat,
   decodeXlsxSerial,
 } from "../xlsxCalendar/xlsxCalendar";
 import type { DuckDbColumnSchema } from "@/clients/DuckDbClient/DuckDbClient.types";
-import type * as XLSX from "xlsx";
 
 type CellType = "VARCHAR" | "BIGINT" | "DOUBLE" | "BOOLEAN";
 
@@ -71,7 +71,13 @@ function _hasCalendar(cell: XLSX.CellObject): boolean {
   );
 }
 
-function _decodeNative(value: unknown): CalendarValue | undefined {
+function _decodeNative({
+  value,
+  date1904,
+}: {
+  value: unknown;
+  date1904: boolean;
+}): (CalendarValue & { serial: number }) | undefined {
   if (typeof value !== "string") {
     return undefined;
   }
@@ -98,7 +104,13 @@ function _decodeNative(value: unknown): CalendarValue | undefined {
   if (iso.length !== 24) {
     return undefined;
   }
+  const epoch = date1904 ? Date.UTC(1904, 0, 1) : Date.UTC(1899, 11, 31);
+  const serial =
+    (parsed - epoch) / 86400000 +
+    Number(!date1904 && parsed >= Date.UTC(1900, 2, 1)) +
+    Number(`0.${match[3] ?? "0"}`) / 86400;
   return {
+    serial,
     type: match[2] ? "TIMESTAMP" : "DATE",
     date: iso.slice(0, 10),
     timestamp: iso.slice(0, -1).replace("T", " "),
@@ -113,9 +125,10 @@ function _calendarValue({
   date1904: boolean;
 }): CalendarValue | undefined {
   if (cell.t === "d") {
-    const decoded = _decodeNative(cell.v);
+    const decoded = _decodeNative({ value: cell.v, date1904 });
     const format = classifyXlsxFormat(
       typeof cell.z === "string" ? cell.z : undefined,
+      decoded?.serial,
     );
     return decoded && (format === "datetime" || format === "clock")
       ? { ...decoded, type: "TIMESTAMP" }
@@ -198,4 +211,33 @@ export function getNormalizedXlsxCellValue({
   }
   const value = getXlsxCellValue(cell);
   return type === "VARCHAR" ? String(value) : value;
+}
+
+/** Reconstructs the formatted header identity of an earlier SheetJS import. */
+export function formatLegacyXlsxHeader({
+  cell,
+  date1904,
+}: {
+  cell: XLSX.CellObject;
+  date1904: boolean;
+}): string {
+  // SheetJS previously converted native dates using its 1899-12-30 epoch
+  // and parsed offsets before applying the workbook's format and epoch.
+  const value =
+    cell.t === "d" && typeof cell.v === "string"
+      ? (Date.parse(cell.v) - Date.UTC(1899, 11, 30)) / 86400000
+      : cell.v;
+  if (
+    typeof value === "number" &&
+    Number.isFinite(value) &&
+    cell.t !== "e" &&
+    typeof cell.z === "string"
+  ) {
+    try {
+      return String(XLSX.SSF.format(cell.z, value, { date1904 }));
+    } catch {
+      // Use the workbook cell's fallback display.
+    }
+  }
+  return XLSX.utils.format_cell({ ...cell });
 }

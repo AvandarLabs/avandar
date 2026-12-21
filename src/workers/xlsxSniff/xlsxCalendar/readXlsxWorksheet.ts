@@ -12,9 +12,17 @@ const DOCUMENT_REL = [
   "http://purl.oclc.org/ooxml/officeDocument/relationships",
 ];
 
-function _resolve({ base, target }: { base: string; target: string }): string {
-  const parts = target.startsWith("/") ? [] : base.split("/").slice(0, -1);
-  decodeURI(target)
+function _resolve({ base, target, external }: Relationship): string {
+  const normalized = target.replaceAll("\\", "/");
+  if (
+    external ||
+    /^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(normalized) ||
+    /[?#]/.test(normalized)
+  ) {
+    throw new Error("Invalid workbook relationship");
+  }
+  const parts = normalized.startsWith("/") ? [] : base.split("/").slice(0, -1);
+  decodeURI(normalized)
     .split("/")
     .forEach((part) => {
       if (part === "..") {
@@ -29,7 +37,14 @@ function _resolve({ base, target }: { base: string; target: string }): string {
   return parts.join("/");
 }
 
-type Relationship = { id: string; type: string; target: string };
+type Relationship = {
+  id: string;
+  type: string;
+  target: string;
+  base: string;
+  external: boolean;
+};
+const MAX_METADATA_ENTRIES = 100_000;
 function _relationships({
   bytes,
   path,
@@ -40,14 +55,12 @@ function _relationships({
   base: string;
 }): Relationship[] {
   const relationships: Relationship[] = [];
+  const seen = new Set<string>();
   parseXlsxXml(
     readXlsxPart(bytes, path),
     {
       open: (tag, parents) => {
-        if (
-          parents.join("/") !== "Relationships/Relationship" ||
-          xlsxAttribute(tag, "TargetMode") === "External"
-        ) {
+        if (parents.join("/") !== "Relationships/Relationship") {
           return;
         }
         const id = xlsxAttribute(tag, "Id");
@@ -57,13 +70,20 @@ function _relationships({
           !id ||
           !type ||
           !target ||
-          relationships.some((item) => {
-            return item.id === id;
-          })
+          seen.has(id) ||
+          seen.size >= MAX_METADATA_ENTRIES
         ) {
           throw new Error("Invalid workbook relationship");
         }
-        relationships.push({ id, type, target: _resolve({ base, target }) });
+        seen.add(id);
+        relationships.push({
+          id,
+          type,
+          target,
+          base,
+          external:
+            xlsxAttribute(tag, "TargetMode")?.toLowerCase() === "external",
+        });
       },
     },
     "relationships",
@@ -78,11 +98,15 @@ function _relationship({
   relationships: Relationship[];
   type: string;
 }): Relationship | undefined {
-  return relationships.find((item) => {
+  const matches = relationships.filter((item) => {
     return DOCUMENT_REL.some((prefix) => {
       return item.type === `${prefix}/${type}`;
     });
   });
+  if (matches.length > 1) {
+    throw new Error("Ambiguous workbook relationship");
+  }
+  return matches[0];
 }
 
 function _workbook(bytes: Uint8Array) {
@@ -93,22 +117,36 @@ function _workbook(bytes: Uint8Array) {
   if (!root) {
     throw new Error("Missing workbook relationship");
   }
-  const workbookPath = root.target;
+  const workbookPath = _resolve(root);
   const split = workbookPath.lastIndexOf("/");
   const rels = _relationships({
     bytes,
     path: `${workbookPath.slice(0, split + 1)}_rels/${workbookPath.slice(split + 1)}.rels`,
     base: workbookPath,
   });
+  return { ..._readWorkbookSheets({ bytes, workbookPath }), rels };
+}
+
+function _readWorkbookSheets({
+  bytes,
+  workbookPath,
+}: {
+  bytes: Uint8Array;
+  workbookPath: string;
+}) {
   const sheets: Array<{ name: string; id: string }> = [];
   let date1904 = false;
+  const seenNames = new Set<string>();
+  const seenIds = new Set<string>();
   parseXlsxXml(readXlsxPart(bytes, workbookPath), {
     open: (tag, path) => {
       if (path.join("/") === "workbook/workbookPr") {
         date1904 = ["1", "true"].includes(xlsxAttribute(tag, "date1904") ?? "");
       }
       if (path.join("/") === "workbook/sheets/sheet") {
-        const name = xlsxAttribute(tag, "name");
+        const rawName = xlsxAttribute(tag, "name");
+        const name =
+          rawName === undefined ? undefined : decodeExcelText(rawName);
         const id = Object.values(tag.attributes).find((attribute) => {
           return (
             attribute.local === "id" && DOCUMENT_REL.includes(attribute.uri)
@@ -117,17 +155,19 @@ function _workbook(bytes: Uint8Array) {
         if (
           !name ||
           !id ||
-          sheets.some((sheet) => {
-            return sheet.name === name;
-          })
+          seenNames.has(name.toLowerCase()) ||
+          seenIds.has(id) ||
+          seenNames.size >= MAX_METADATA_ENTRIES
         ) {
           throw new Error("Invalid worksheet relationship");
         }
+        seenNames.add(name.toLowerCase());
+        seenIds.add(id);
         sheets.push({ name, id });
       }
     },
   });
-  return { sheets, date1904, rels };
+  return { sheets, date1904 };
 }
 
 function _sharedStrings({
@@ -143,12 +183,12 @@ function _sharedStrings({
   }
   let value = "";
   let runText = "";
+  let estimatedBytes = 0;
   parseXlsxXml(readXlsxPart(bytes, path), {
     open: (_, parents) => {
       if (parents.join("/") === "sst/si") {
         value = "";
-      }
-      if (["sst/si/t", "sst/si/r/t"].includes(parents.join("/"))) {
+      } else if (["sst/si/t", "sst/si/r/t"].includes(parents.join("/"))) {
         runText = "";
       }
     },
@@ -165,11 +205,50 @@ function _sharedStrings({
         value += decodeExcelText(runText);
       }
       if (parents.join("/") === "sst/si") {
+        estimatedBytes += 32 + value.length * 2;
+        if (estimatedBytes > 128 * 1024 * 1024) {
+          throw new Error("Workbook shared strings memory budget exceeded");
+        }
         strings.push(value);
       }
     },
   });
   return strings;
+}
+
+function _builtinFormat({
+  id,
+  builtins,
+}: {
+  id: number;
+  builtins: Record<number, string>;
+}): string {
+  // Locale-dependent date/clock IDs have no unambiguous calendar evidence.
+  if ([34, 35, 52, 53, 55, 56].includes(id)) {
+    return "0.00";
+  }
+  if ([32, 33, 75, 76, 78, 79, 80].includes(id)) {
+    return "hh:mm:ss";
+  }
+  if (id === 77) {
+    return "yyyy-mm-dd hh:mm:ss";
+  }
+  if (
+    (id >= 27 && id <= 31) ||
+    id === 36 ||
+    [50, 51, 54, 57, 58, 81].includes(id) ||
+    (id >= 71 && id <= 74)
+  ) {
+    return "m/d/yy";
+  }
+  if (
+    (id >= 5 && id <= 8) ||
+    (id >= 41 && id <= 44) ||
+    (id >= 59 && id <= 70)
+  ) {
+    return "0.00";
+  }
+  return builtins[id] ?? "General";
 }
 
 function _numberFormats({
@@ -189,32 +268,20 @@ function _numberFormats({
     open: (tag, parents) => {
       const id = Number(xlsxAttribute(tag, "numFmtId") ?? "0");
       if (parents.join("/") === "styleSheet/numFmts/numFmt") {
+        if (formats.size >= MAX_METADATA_ENTRIES) {
+          throw new Error("Too many workbook number formats");
+        }
         formats.set(id, xlsxAttribute(tag, "formatCode") ?? "General");
       } else if (parents.join("/") === "styleSheet/cellXfs/xf") {
+        if (styles.length >= MAX_METADATA_ENTRIES) {
+          throw new Error("Too many workbook styles");
+        }
         styles.push(id);
       }
     },
   });
   return styles.map((id) => {
-    return (
-      formats.get(id) ??
-      builtins[id] ??
-      (id === 32 || id === 33
-        ? "hh:mm:ss"
-        : (id >= 27 && id <= 36) ||
-            (id >= 50 && id <= 58) ||
-            (id >= 71 && id <= 75)
-          ? "m/d/yy"
-          : id === 76 || id === 77
-            ? "hh:mm:ss"
-            : id === 78
-              ? "yyyy-mm-dd hh:mm:ss"
-              : id === 79 || id === 80 || id === 81
-                ? "[h]:mm:ss"
-                : (id >= 5 && id <= 8) || (id >= 59 && id <= 70)
-                  ? "0.00"
-                  : "General")
-    );
+    return formats.get(id) ?? _builtinFormat({ id, builtins });
   });
 }
 
@@ -262,17 +329,22 @@ export function readXlsxWorksheet(
     sheet,
     date1904,
   });
+  const stringsRel = _relationship({
+    relationships: rels,
+    type: "sharedStrings",
+  });
   const strings = _sharedStrings({
     bytes,
-    path: _relationship({ relationships: rels, type: "sharedStrings" })?.target,
+    path: stringsRel ? _resolve(stringsRel) : undefined,
   });
+  const stylesRel = _relationship({ relationships: rels, type: "styles" });
   const styles = _numberFormats({
     bytes,
-    path: _relationship({ relationships: rels, type: "styles" })?.target,
+    path: stylesRel ? _resolve(stylesRel) : undefined,
   });
   return {
     ...readXlsxRows({
-      bytes: readXlsxPart(bytes, relationship.target),
+      bytes: readXlsxPart(bytes, _resolve(relationship)),
       strings,
       styles,
     }),

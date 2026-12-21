@@ -66,15 +66,25 @@ it("reports physical legacy header identities for duplicate names", () => {
 });
 
 it("rejects sparse output expansion before generating CSV", () => {
-  const sheet = XLSX.utils.aoa_to_sheet(
-    Array.from({ length: 615 }, (_, index) => {
-      return [index];
-    }),
+  const archive = unzipSync(
+    new Uint8Array(_bytes(XLSX.utils.aoa_to_sheet([[1]]))),
   );
-  sheet.XFD615 = { t: "n", v: 1 };
-  sheet["!ref"] = "A1:XFD615";
+  const path = "xl/worksheets/sheet1.xml";
+  const rows = Array.from({ length: 615 }, (_, index) => {
+    const row = index + 1;
+    return `<row r="${row}"><c r="A${row}"><v>${index}</v></c>${row === 615 ? '<c r="XFD615"><v>1</v></c>' : ""}</row>`;
+  }).join("");
+  archive[path] = strToU8(
+    strFromU8(archive[path]!).replace(
+      /<sheetData>.*?<\/sheetData>/s,
+      `<sheetData>${rows}</sheetData>`,
+    ),
+  );
   expect(() => {
-    return prepareXlsx({ bytes: _bytes(sheet), maxPreviewRows: 0 });
+    return prepareXlsx({
+      bytes: Uint8Array.from(zipSync(archive)).buffer,
+      maxPreviewRows: 0,
+    });
   }).toThrow("output cells");
 });
 

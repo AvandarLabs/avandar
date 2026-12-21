@@ -7,6 +7,7 @@ type RawCell = {
   style: number;
   value?: string;
   inline: string;
+  hasInline?: boolean;
   inlineRun?: string;
 };
 
@@ -37,7 +38,7 @@ function _cellValue({
 }): XLSX.CellObject | undefined {
   const z = styles[cell.style] ?? "General";
   if (cell.type === "inlineStr") {
-    return { t: "s", v: cell.inline, z };
+    return cell.hasInline ? { t: "s", v: cell.inline, z } : undefined;
   }
   if (cell.value === undefined) {
     return undefined;
@@ -96,6 +97,42 @@ function _startCachedValue(cell: RawCell): void {
   }
   cell.value = "";
 }
+function _startCell({
+  tag,
+  state,
+}: {
+  tag: SaxesTagNS;
+  state: RowState;
+}): void {
+  const address = xlsxAttribute(tag, "r");
+  const decoded =
+    address && /^[A-Z]{1,3}[1-9]\d*$/.test(address)
+      ? XLSX.utils.decode_cell(address)
+      : undefined;
+  if (
+    state.implicitRow &&
+    state.column === -1 &&
+    decoded &&
+    decoded.r >= state.row
+  ) {
+    state.row = decoded.r;
+  }
+  state.column = decoded?.c ?? state.column + 1;
+  if (
+    (address && (!decoded || decoded.r !== state.row)) ||
+    state.column < 0 ||
+    state.column >= 16384 ||
+    state.row >= 1048576
+  ) {
+    throw new Error("Invalid worksheet cell address");
+  }
+  state.cell = {
+    type: xlsxAttribute(tag, "t") ?? "n",
+    style: Number(xlsxAttribute(tag, "s") ?? 0),
+    inline: "",
+  };
+}
+
 function _openCell({
   tag,
   path,
@@ -109,35 +146,14 @@ function _openCell({
   if (location === "worksheet/sheetData/row") {
     _startRow({ tag, state });
   } else if (location === "worksheet/sheetData/row/c") {
-    const address = xlsxAttribute(tag, "r");
-    const decoded =
-      address && /^[A-Z]{1,3}[1-9]\d*$/.test(address)
-        ? XLSX.utils.decode_cell(address)
-        : undefined;
-    if (
-      state.implicitRow &&
-      state.column === -1 &&
-      decoded &&
-      decoded.r >= state.row
-    ) {
-      state.row = decoded.r;
+    _startCell({ tag, state });
+  } else if (state.cell) {
+    if (location === "worksheet/sheetData/row/c/is") {
+      state.cell.hasInline = true;
     }
-    state.column = decoded?.c ?? state.column + 1;
-    if (
-      (address && (!decoded || decoded.r !== state.row)) ||
-      state.column < 0 ||
-      state.column >= 16384 ||
-      state.row >= 1048576
-    ) {
-      throw new Error("Invalid worksheet cell address");
+    if (location === "worksheet/sheetData/row/c/v") {
+      _startCachedValue(state.cell);
     }
-    state.cell = {
-      type: xlsxAttribute(tag, "t") ?? "n",
-      style: Number(xlsxAttribute(tag, "s") ?? 0),
-      inline: "",
-    };
-  } else if (state.cell && location === "worksheet/sheetData/row/c/v") {
-    _startCachedValue(state.cell);
   }
 }
 
@@ -193,6 +209,59 @@ function _finishInlineRun({
   }
 }
 
+/** Sparse cells indexed by their physical worksheet row and column. */
+export type XlsxSparseRows = ReadonlyMap<
+  number,
+  ReadonlyMap<number, XLSX.CellObject>
+>;
+
+function _dimensionStart(tag: SaxesTagNS): number {
+  const first = xlsxAttribute(tag, "ref")?.split(":")[0];
+  if (!first || !/^[A-Z]{1,3}[1-9]\d*$/.test(first)) {
+    return Infinity;
+  }
+  const { r, c } = XLSX.utils.decode_cell(first);
+  return r < 1048576 && c < 16384 ? r : Infinity;
+}
+
+type StoreCellOptions = {
+  rows: Map<number, Map<number, XLSX.CellObject>>;
+  row: number;
+  column: number;
+  value: XLSX.CellObject;
+  rawType: string;
+  budget: { count: number; estimatedBytes: number };
+};
+
+function _storeCell({
+  rows,
+  row,
+  column,
+  value,
+  rawType,
+  budget,
+}: StoreCellOptions): void {
+  if (++budget.count > 5_000_000) {
+    throw new Error("Worksheet exceeds 5 million populated cells");
+  }
+  const prior = rows.get(row);
+  budget.estimatedBytes +=
+    128 +
+    (prior ? 0 : 192) +
+    (typeof value.v === "string" && rawType !== "s" ? 2 * value.v.length : 0);
+  if (budget.estimatedBytes > 256 * 1024 * 1024) {
+    throw new Error("Worksheet sparse cell memory budget exceeded");
+  }
+  const cells = prior ?? new Map<number, XLSX.CellObject>();
+  if (cells.has(column)) {
+    throw new Error("Duplicate worksheet cell address");
+  }
+  cells.set(column, value);
+  if (!prior) {
+    rows.set(row, cells);
+  }
+}
+
 /** Reads sparse rows and preserves the actual physical cell addresses. */
 export function readXlsxRows({
   bytes,
@@ -203,16 +272,22 @@ export function readXlsxRows({
   strings: string[];
   styles: string[];
 }): {
-  rows: Array<Array<XLSX.CellObject | undefined> | undefined>;
+  rows: XlsxSparseRows;
   firstRow: number;
 } {
-  const rows: Array<Array<XLSX.CellObject | undefined> | undefined> = [];
+  const rows = new Map<number, Map<number, XLSX.CellObject>>();
   const state: RowState = { row: -1, column: -1 };
   let firstRow = Infinity;
-  let count = 0;
+  const budget = { count: 0, estimatedBytes: 0 };
   parseXlsxXml(bytes, {
     open: (tag, path) => {
+      if (path.join("/") === "worksheet/dimension") {
+        firstRow = Math.min(firstRow, _dimensionStart(tag));
+      }
       _openCell({ tag, path, state });
+      if (state.cell && path.join("/") === "worksheet/sheetData/row/c") {
+        firstRow = Math.min(firstRow, state.row);
+      }
     },
     text: (value, path) => {
       _appendCellText({ value, path, cell: state.cell });
@@ -223,14 +298,7 @@ export function readXlsxRows({
       if (cell && path.join("/") === "worksheet/sheetData/row/c") {
         const value = _cellValue({ cell, strings, styles });
         if (value) {
-          if (++count > 5_000_000) {
-            throw new Error("Worksheet exceeds 5 million populated cells");
-          }
-          const cells = (rows[row] ??= []);
-          if (cells[column]) {
-            throw new Error("Duplicate worksheet cell address");
-          }
-          cells[column] = value;
+          _storeCell({ rows, row, column, value, rawType: cell.type, budget });
           firstRow = Math.min(firstRow, row);
         }
         state.cell = undefined;

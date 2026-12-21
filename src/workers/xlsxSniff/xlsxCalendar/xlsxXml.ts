@@ -84,26 +84,48 @@ export function xlsxAttribute(
   return tag.attributes[name]?.value;
 }
 
+function _normalizePartName(name: string): string {
+  return name
+    .replaceAll("\\", "/")
+    .replace(/^\/+/, "")
+    .replace(/[A-Z]/g, (letter) => {
+      return letter.toLowerCase();
+    });
+}
+
 /** Inflates only the named package part. */
 export function readXlsxPart(bytes: Uint8Array, path: string): Uint8Array {
-  let found = false;
-  const result = unzipSync(bytes, {
+  const normalized = _normalizePartName(path);
+  let matched: { name: string; size: number } | undefined;
+  const files = unzipSync(bytes, {
     filter: (file) => {
-      if (file.name !== path) {
+      if (_normalizePartName(file.name) !== normalized) {
         return false;
       }
-      if (found) {
+      if (matched) {
         throw new Error("Duplicate workbook part");
       }
-      found = true;
-      if (file.originalSize > MAX_PART_BYTES) {
-        throw new Error("Workbook XML part exceeds 128 MiB");
+      if (
+        file.originalSize > MAX_PART_BYTES ||
+        file.size > MAX_PART_BYTES ||
+        (file.compression === 0 && file.size !== file.originalSize)
+      ) {
+        throw new Error("Invalid workbook XML part size");
       }
+      matched = { name: file.name, size: file.originalSize };
       return true;
     },
-  })[path];
-  if (!result) {
+  });
+  if (!matched) {
     throw new Error(`Missing workbook part: ${path}`);
+  }
+  const result = files[matched.name];
+  if (
+    !result ||
+    result.length !== matched.size ||
+    result.length > MAX_PART_BYTES
+  ) {
+    throw new Error("Invalid inflated workbook XML size");
   }
   return result;
 }
