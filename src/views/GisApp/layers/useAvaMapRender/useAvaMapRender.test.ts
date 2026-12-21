@@ -3,10 +3,12 @@ import { prop } from "@avandar/utils";
 import { describe, expect, it } from "vitest";
 import { uuid } from "$/lib/uuid";
 import { AvaMapConfig } from "$/models/AvaMap/AvaMapConfig/AvaMapConfig";
+import { AvaMapConfigSchema } from "$/models/AvaMap/AvaMapConfig/AvaMapConfigSchema/AvaMapConfigSchema";
 import { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 import { MapLayerSpatialFeatureProperties } from "@/clients/maps/MapLayerSpatialQuery/MapLayerSpatialQuery.constants";
 import { renderHook } from "@/test-utils";
 import { MapLayerIds } from "@/views/GisApp/layers/MapLayerIds";
+import { PersistedLayerLegends } from "@/views/GisApp/layers/PersistedLayerLegends/PersistedLayerLegends";
 import { useAvaMapRender } from "@/views/GisApp/layers/useAvaMapRender/useAvaMapRender";
 import { createQueryableLayer } from "@/views/GisApp/layers/useMapLayersData/useMapLayersData.fixtures";
 import type { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
@@ -271,6 +273,55 @@ describe("useAvaMapRender classified values", () => {
     expect(
       result.current.layerViewStates.get(layer.id)?.classifiedValueDomain,
     ).toEqual([0.82, 0.97]);
+  });
+
+  it("derives a categorical legend that the saved map config accepts", () => {
+    const boundLayer = _makeBoundFillLayer();
+    const layer: MapLayer.T = {
+      ...boundLayer,
+      symbology: {
+        ...MapLayer.createDefaultFillSymbology(),
+        color: {
+          type: "categorical",
+          value: {
+            type: "areaAggregation",
+            outputValueId: uuid<MapLayer.AreaAggregationOutputId>(),
+          },
+          categories: [{ value: "0.97", color: "#d7301f", label: "High" }],
+          other: { color: "#d9d9d9", label: "Other" },
+          noData: { color: "#ced4da", label: "No data" },
+        },
+      },
+    };
+    const mapConfig = _makeMapConfig({
+      layer,
+      annotations: { isVisible: true, features: [] },
+      annotationsZIndex: 0,
+    });
+    const { result } = renderHook(() => {
+      return useAvaMapRender({
+        jitterSalt: "test-map-salt",
+        mapConfig,
+        layerQueryStates: new Map([
+          [
+            layer.id,
+            _makeReadyQueryState({
+              type: "FeatureCollection",
+              features: [_makeValuedPolygon(0.97), _makeValuedPolygon(0.82)],
+            }),
+          ],
+        ]),
+      });
+    });
+
+    const configWithLegend = PersistedLayerLegends.withLegendUpdates({
+      mapConfig,
+      legendUpdates: result.current.legendUpdates,
+    });
+    expect(configWithLegend.layers[0]?.legend.entries).toHaveLength(2);
+    expect(() => {
+      return AvaMapConfigSchema.toJson(configWithLegend);
+    }).not.toThrow();
   });
 });
 

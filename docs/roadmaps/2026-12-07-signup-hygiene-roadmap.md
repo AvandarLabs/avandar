@@ -16,7 +16,7 @@
 
 | ID | Milestone | Source Issues | Depends On | Parallelizable With | Status |
 | --- | --- | --- | --- | --- | --- |
-| M1 | Signup protection | - | None | M2, M4 | Implemented and merged (#354). Hosted environments are not protected until a person performs the manual steps in the [runbook](../signup-protection.md). [Spec](../superpowers/specs/2026-12-07-signup-protection-design.md), [plan](../superpowers/plans/2026-12-07-signup-protection.md). |
+| M1 | Signup protection | - | None | M2, M4 | Implemented and merged (#354). Hosted environments are not protected until a person performs the manual steps in the [runbook](../signup-protection.md). [Spec](../archive/2026-12-07-signup-protection-design.md), plan (deleted once implemented). |
 | M2 | `ava user delete` command | - | None | M1, M4 | Implemented on `feat/ava-user-delete`, pending merge. [Spec](../archive/2026-12-15-ava-user-delete-design.md), [runbook](../user-deletion.md). |
 | M3 | Unverified-account lifecycle | - | M1 | M4 | Pending |
 | M4 | Read-only reporting access | - | None | M1, M2, M3 | Pending |
@@ -102,7 +102,7 @@ It does not block M2, M3, or M4.
   confirmed against current Supabase docs). How the domain list is stored and
   refreshed. Whether production currently has email confirmation enabled,
   since the repository holds only the local value. All three are settled in
-  [the M1 spec](../superpowers/specs/2026-12-07-signup-protection-design.md).
+  [the M1 spec](../archive/2026-12-07-signup-protection-design.md).
 
 ## M2: `ava user delete` Command
 
