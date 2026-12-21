@@ -23,14 +23,20 @@ const DB_ROW = {
   workspace_id: "c2100001-0000-4000-8000-000000000001",
 };
 
+// Simulates an untyped SQLite or wire row before schema validation runs.
+function _asDatabaseReadRow(
+  rawValue: unknown,
+): DatasetGeocodingBinding.T<"DBRead"> {
+  return rawValue as DatasetGeocodingBinding.T<"DBRead">;
+}
+
 function _makeDesktopRow(
   addressColumnIdsJson: string,
 ): DatasetGeocodingBinding.T<"DBRead"> {
-  const row: Record<string, unknown> = {
+  return _asDatabaseReadRow({
     ...DB_ROW,
     address_column_ids: addressColumnIdsJson,
-  };
-  return row as DatasetGeocodingBinding.T<"DBRead">;
+  });
 }
 
 function _captureThrownError(action: () => unknown): unknown {
@@ -122,6 +128,27 @@ describe("DatasetGeocodingBindingParsers", () => {
       "[DatasetGeocodingBinding:DBReadSchema]",
     );
   });
+
+  it.each([
+    { label: "null", value: null },
+    { label: "undefined", value: undefined },
+    { label: "an array", value: [] },
+    { label: "a primitive string", value: "not-a-row" },
+  ])(
+    "rejects $label input with a ZodError instead of a TypeError",
+    ({ value }) => {
+      const error = _captureThrownError(() => {
+        return DatasetGeocodingBindingParsers.fromDBReadToModelRead(
+          _asDatabaseReadRow(value),
+        );
+      });
+
+      expect(error).toBeInstanceOf(z.ZodError);
+      expect((error as z.ZodError).message).toContain(
+        "[DatasetGeocodingBinding:DBReadSchema]",
+      );
+    },
+  );
 
   it("reads the three location column ids", () => {
     const model = DatasetGeocodingBindingParsers.fromDBReadToModelRead(DB_ROW);

@@ -44,6 +44,10 @@ function _snakeCaseRow(
 function _coerceDesktopAddressColumnIds(
   row: DatasetGeocodingBindingModel["DBRead"],
 ): DatasetGeocodingBindingModel["DBRead"] {
+  if (typeof row !== "object" || row === null || Array.isArray(row)) {
+    return row;
+  }
+
   const rawAddressColumnIds = row.address_column_ids as unknown;
   if (typeof rawAddressColumnIds !== "string") {
     return row;
