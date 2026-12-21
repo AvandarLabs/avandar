@@ -7,7 +7,7 @@ import css from "@/components/VisualizationContainer/IncompleteChartEmptyState/I
 import type { BuiltInUiVizConfig } from "$/models/vizs/UiVizConfig/UiVizConfig.types";
 import type { ReactNode } from "react";
 
-type Props = Readonly<{
+type Props = {
   /** The chart type that cannot be drawn yet. */
   vizType: Exclude<BuiltInUiVizConfig["vizType"], "table">;
 
@@ -16,7 +16,7 @@ type Props = Readonly<{
    * chart is shown without settings of its own, and no button is offered.
    */
   onOpenVizSettings?: () => void;
-}>;
+};
 
 /** The sentence that says which columns `vizType` still needs. */
 function useMissingColumnsMessage(vizType: Props["vizType"]): string {
@@ -49,11 +49,11 @@ function useMissingColumnsMessage(vizType: Props["vizType"]): string {
 export function IncompleteChartEmptyState({
   vizType,
   onOpenVizSettings,
-}: Props): ReactNode {
+}: Readonly<Props>): ReactNode {
   const { t } = useLingui();
   const message = useMissingColumnsMessage(vizType);
   return (
-    <Box className={css.container}>
+    <Box className={css.incompleteChartEmptyStateContainer}>
       <AppSlateEmptyState
         icon={<IconChartDots size={32} stroke={1.5} aria-hidden />}
         title={t`Finish setting up this chart`}

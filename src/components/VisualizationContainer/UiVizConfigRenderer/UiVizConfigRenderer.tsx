@@ -72,17 +72,6 @@ function _renderDataGrid(
   );
 }
 
-function _renderIncompleteChart(
-  options: ChartRenderOptions<Exclude<BuiltInUiVizConfig["vizType"], "table">>,
-): JSX.Element {
-  return (
-    <IncompleteChartEmptyState
-      vizType={options.config.vizType}
-      onOpenVizSettings={options.onOpenVizSettings}
-    />
-  );
-}
-
 function _renderBarChart(options: ChartRenderOptions<"bar">): JSX.Element {
   const { config, limitedData, dateColumns } = options;
   const { success, data: validConfig } =
@@ -104,7 +93,12 @@ function _renderBarChart(options: ChartRenderOptions<"bar">): JSX.Element {
       </Box>
     );
   }
-  return _renderIncompleteChart(options);
+  return (
+    <IncompleteChartEmptyState
+      vizType={config.vizType}
+      onOpenVizSettings={options.onOpenVizSettings}
+    />
+  );
 }
 
 function _renderLineChart(options: ChartRenderOptions<"line">): JSX.Element {
@@ -126,7 +120,12 @@ function _renderLineChart(options: ChartRenderOptions<"line">): JSX.Element {
       </Box>
     );
   }
-  return _renderIncompleteChart(options);
+  return (
+    <IncompleteChartEmptyState
+      vizType={config.vizType}
+      onOpenVizSettings={options.onOpenVizSettings}
+    />
+  );
 }
 
 function _renderAreaChart(options: ChartRenderOptions<"area">): JSX.Element {
@@ -149,7 +148,12 @@ function _renderAreaChart(options: ChartRenderOptions<"area">): JSX.Element {
       </Box>
     );
   }
-  return _renderIncompleteChart(options);
+  return (
+    <IncompleteChartEmptyState
+      vizType={config.vizType}
+      onOpenVizSettings={options.onOpenVizSettings}
+    />
+  );
 }
 
 function _renderScatterChart(
@@ -170,7 +174,12 @@ function _renderScatterChart(
       </Box>
     );
   }
-  return _renderIncompleteChart(options);
+  return (
+    <IncompleteChartEmptyState
+      vizType={config.vizType}
+      onOpenVizSettings={options.onOpenVizSettings}
+    />
+  );
 }
 
 function _renderPieChart(options: ChartRenderOptions<"pie">): JSX.Element {
@@ -192,7 +201,12 @@ function _renderPieChart(options: ChartRenderOptions<"pie">): JSX.Element {
       </Box>
     );
   }
-  return _renderIncompleteChart(options);
+  return (
+    <IncompleteChartEmptyState
+      vizType={config.vizType}
+      onOpenVizSettings={options.onOpenVizSettings}
+    />
+  );
 }
 
 function _renderFunnelChart(
@@ -213,7 +227,12 @@ function _renderFunnelChart(
       </Box>
     );
   }
-  return _renderIncompleteChart(options);
+  return (
+    <IncompleteChartEmptyState
+      vizType={config.vizType}
+      onOpenVizSettings={options.onOpenVizSettings}
+    />
+  );
 }
 
 function _renderRadarChart(options: ChartRenderOptions<"radar">): JSX.Element {
@@ -233,7 +252,12 @@ function _renderRadarChart(options: ChartRenderOptions<"radar">): JSX.Element {
       </Box>
     );
   }
-  return _renderIncompleteChart(options);
+  return (
+    <IncompleteChartEmptyState
+      vizType={config.vizType}
+      onOpenVizSettings={options.onOpenVizSettings}
+    />
+  );
 }
 
 function _renderBubbleChart(
@@ -254,7 +278,12 @@ function _renderBubbleChart(
       </Box>
     );
   }
-  return _renderIncompleteChart(options);
+  return (
+    <IncompleteChartEmptyState
+      vizType={config.vizType}
+      onOpenVizSettings={options.onOpenVizSettings}
+    />
+  );
 }
 
 /**

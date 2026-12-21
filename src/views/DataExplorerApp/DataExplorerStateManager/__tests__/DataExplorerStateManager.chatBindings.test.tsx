@@ -1,9 +1,11 @@
+import { pickProps } from "@avandar/utils";
 import { makeProjectionDescriptorsFromSql } from "$/models/queries/QueryResultColumnBindings/makeProjectionDescriptorsFromSql/makeProjectionDescriptorsFromSql";
 import { makeProjectionDescriptorsFromStructuredQuery } from "$/models/queries/QueryResultColumnBindings/makeProjectionDescriptorsFromStructuredQuery/makeProjectionDescriptorsFromStructuredQuery";
 import { reconcileQueryResultColumnBindings } from "$/models/queries/QueryResultColumnBindings/reconcileQueryResultColumnBindings/reconcileQueryResultColumnBindings";
 import { sqlToStructuredQuery } from "$/models/queries/StructuredQuery/sqlToStructuredQuery/sqlToStructuredQuery";
 import { DataExplorerIdentityTestFixtures } from "./DataExplorerIdentityTestFixtures";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
+import type { QueryResult } from "$/models/queries/QueryResult/QueryResult";
 
 const { Model, act, it, expect, _createSourceColumn, _renderStateManager } =
   DataExplorerIdentityTestFixtures;
@@ -16,8 +18,7 @@ const COLUMNS = [
   _createSourceColumn({ name: "revenue", dataType: "double" }),
 ];
 const SIMPLE_SQL = 'SELECT "quarter", "revenue" FROM "sales"';
-const CTE_SQL =
-  "WITH totals AS (" + SIMPLE_SQL + ") SELECT quarter, revenue FROM totals";
+const CTE_SQL = `WITH totals AS (${SIMPLE_SQL}) SELECT quarter, revenue FROM totals`;
 
 type StateHook = ReturnType<typeof _renderStateManager>["result"];
 
@@ -42,13 +43,11 @@ function _applyAnswer({
   });
 }
 
-function _bindResult(result: StateHook) {
+function _bindResult(result: StateHook): readonly QueryResult.ColumnWithId[] {
   const [{ rawSql, query, columnBindings, isStructuredQueryInSync }, dispatch] =
     result.current;
   const sql = rawSql ?? "";
-  const columns = COLUMNS.map(({ name, dataType }) => {
-    return { name, dataType };
-  });
+  const columns = COLUMNS.map(pickProps(["name", "dataType"]));
   const schema = reconcileQueryResultColumnBindings({
     scopeKey: "explorer",
     sqlKey: sql,
@@ -81,7 +80,7 @@ it.each([SIMPLE_SQL, CTE_SQL])(
       });
     });
 
-    _applyAnswer({ result, sql: sql + ' WHERE "revenue" > 20' });
+    _applyAnswer({ result, sql: `${sql} WHERE "revenue" > 20` });
     const filtered = _bindResult(result);
     expect(result.current[0].vizConfig).toMatchObject({
       vizType: "bar",
@@ -107,7 +106,7 @@ it("does not bind a different calculation to an old chart by alias alone", () =>
 
 it("keeps the chat SQL when the manual form refreshes its catalog before the result", () => {
   const { result } = _renderStateManager();
-  const sql = SIMPLE_SQL + " LIMIT 5";
+  const sql = `${SIMPLE_SQL} LIMIT 5`;
   act(() => {
     result.current[1].setVizConfig(
       DataExplorerIdentityTestFixtures._STYLED_BAR_CONFIG,
@@ -128,13 +127,21 @@ it("keeps the chat SQL when the manual form refreshes its catalog before the res
   expect(result.current[0].vizConfig.vizType).toBe("table");
 });
 
-it("ends the chat check on a manual query builder edit", () => {
+it("keeps the chart when a manual query builder edit follows a chat answer", () => {
   const { result } = _renderStateManager();
+  act(() => {
+    result.current[1].setVizConfig(
+      DataExplorerIdentityTestFixtures._STYLED_BAR_CONFIG,
+    );
+  });
   _applyAnswer({ result, sql: SIMPLE_SQL });
   act(() => {
     result.current[1].setLimit(3);
   });
-  expect(result.current[0].pendingChatQuery).toBeUndefined();
+  _bindResult(result);
+  expect(result.current[0].vizConfig).toEqual(
+    DataExplorerIdentityTestFixtures._STYLED_BAR_CONFIG,
+  );
 });
 
 it.each([
@@ -167,7 +174,7 @@ it("restores a remembered bar chart on the columns of a filtered line chart", ()
   const { result } = _renderStateManager();
   _applyAnswer({ result, sql: SIMPLE_SQL, chart: "bar" });
   _bindResult(result);
-  _applyAnswer({ result, sql: SIMPLE_SQL + " LIMIT 5", chart: "line" });
+  _applyAnswer({ result, sql: `${SIMPLE_SQL} LIMIT 5`, chart: "line" });
   const filtered = _bindResult(result);
   expect(result.current[0].vizConfig.vizType).toBe("line");
   act(() => {
@@ -195,7 +202,7 @@ it("keeps both chart memories bound when a table answer is filtered", () => {
     result.current[1].setActiveVizType(plugin);
     result.current[1].setActiveVizType("table");
   });
-  _applyAnswer({ result, sql: CTE_SQL + " LIMIT 5" });
+  _applyAnswer({ result, sql: `${CTE_SQL} LIMIT 5` });
   const filtered = _bindResult(result);
   expect(result.current[0].vizConfig.vizType).toBe("table");
   act(() => {

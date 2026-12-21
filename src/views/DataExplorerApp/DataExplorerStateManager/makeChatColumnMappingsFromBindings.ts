@@ -1,4 +1,4 @@
-import { isPlainObject, makeBucketMap, makeMap } from "@avandar/utils";
+import { isPlainObject, makeBucketMap, makeMap, omit } from "@avandar/utils";
 import { Parser } from "node-sql-parser";
 import type { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
 import type { QueryResultColumnBindingRegistry } from "$/models/queries/QueryResultColumnBindings/QueryResultColumnBindings.types";
@@ -17,13 +17,9 @@ function _buildQueryShape(sql: string): string | undefined {
     }
     // Only changes to the outer row selection are refinements. Ordering,
     // filters and limits in subqueries can change the measure itself.
-    return JSON.stringify({
-      ...statement,
-      where: undefined,
-      having: undefined,
-      orderby: undefined,
-      limit: undefined,
-    });
+    return JSON.stringify(
+      omit(statement, ["where", "having", "orderby", "limit"]),
+    );
   } catch {
     return undefined;
   }
@@ -32,10 +28,10 @@ function _buildQueryShape(sql: string): string | undefined {
 function _hasSameQueryShape({
   previous,
   current,
-}: {
+}: Readonly<{
   previous: QueryResultColumnBindingRegistry;
   current: QueryResultColumnBindingRegistry;
-}): boolean {
+}>): boolean {
   const shape = _buildQueryShape(previous.sqlKey);
   return shape !== undefined && shape === _buildQueryShape(current.sqlKey);
 }
@@ -45,13 +41,13 @@ function _hasSameQueryShape({
  * setColumnBindings applies these replacements to the active chart and
  * both chart memories before replacing the previous result bindings.
  */
-export function createChatColumnMappings({
+export function makeChatColumnMappingsFromBindings({
   previous,
   current,
 }: Readonly<{
   previous: QueryResultColumnBindingRegistry;
   current: QueryResultColumnBindingRegistry;
-}>): ReadonlyMap<QueryColumn.Id, QueryColumn.Id> {
+}>): Map<QueryColumn.Id, QueryColumn.Id> {
   const mappings = new Map<QueryColumn.Id, QueryColumn.Id>();
   if (previous.scopeKey !== current.scopeKey) {
     return mappings;

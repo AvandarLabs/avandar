@@ -11,10 +11,8 @@ import { AvaTableVizConfigs } from "$/models/vizs/AvaTableVizConfig/AvaTableVizC
 import { isAvaVizConfigSatisfiedByColumns } from "$/models/vizs/AvaVizConfig/isAvaVizConfigSatisfiedByColumns/isAvaVizConfigSatisfiedByColumns.ts";
 import { makeAvaVizConfigFromUiVizConfig } from "$/models/vizs/AvaVizConfig/makeAvaVizConfigFromUiVizConfig/makeAvaVizConfigFromUiVizConfig.ts";
 import { makeUiVizConfigFromAvaVizConfig } from "$/models/vizs/AvaVizConfig/makeUiVizConfigFromAvaVizConfig/makeUiVizConfigFromAvaVizConfig.ts";
-import {
-  remapColumnIdsInAvaVizConfig,
-  remapProvisionalColumnIdsInAvaVizConfig,
-} from "$/models/vizs/AvaVizConfig/remapProvisionalColumnIdsInAvaVizConfig/remapProvisionalColumnIdsInAvaVizConfig.ts";
+import { remapColumnIdsInAvaVizConfig } from "$/models/vizs/AvaVizConfig/remapColumnIdsInAvaVizConfig.ts";
+import { remapProvisionalColumnIdsInAvaVizConfig } from "$/models/vizs/AvaVizConfig/remapProvisionalColumnIdsInAvaVizConfig/remapProvisionalColumnIdsInAvaVizConfig.ts";
 import type { QueryResult } from "$/models/queries/QueryResult/QueryResult.ts";
 import type { PartialStructuredQuery } from "$/models/queries/StructuredQuery/StructuredQuery.types.ts";
 import type {

@@ -1,11 +1,11 @@
-import { objectValuesMap, setValue } from "@avandar/utils";
+import { isNotEmpty, objectValuesMap, setValue } from "@avandar/utils";
 import { AvaVizConfigs } from "$/models/vizs/AvaVizConfig/AvaVizConfigs/AvaVizConfigs";
 import {
   isSameColumnSchema,
   makeStateFromPluginVizConfig,
   makeVizConfigMemoriesFromState,
 } from "@/views/DataExplorerApp/DataExplorerStateManager/dataExplorerStateHelpers";
-import { createChatColumnMappings } from "./createChatColumnMappings";
+import { makeChatColumnMappingsFromBindings } from "@/views/DataExplorerApp/DataExplorerStateManager/makeChatColumnMappingsFromBindings";
 import type { QueryResult } from "$/models/queries/QueryResult/QueryResult";
 import type { QueryResultColumnBindingRegistry } from "$/models/queries/QueryResultColumnBindings/QueryResultColumnBindings.types";
 import type { AvaVizConfig } from "$/models/vizs/AvaVizConfig/AvaVizConfig";
@@ -49,14 +49,6 @@ function _activateBuiltInVizType(
     vizConfig: nextVizConfig,
     pendingUrlVizConfig: undefined,
   };
-}
-
-function _clearPendingChatQuery(
-  state: DataExplorerAppState,
-): DataExplorerAppState {
-  return state.pendingChatQuery === undefined
-    ? state
-    : { ...state, pendingChatQuery: undefined };
 }
 
 /**
@@ -153,11 +145,13 @@ export const DataExplorerVizActions = {
     state: DataExplorerAppState,
     target: AvaVizConfig.Type | AvaVizConfig.Plugin,
   ): DataExplorerAppState => {
-    return _clearPendingChatQuery(
+    const nextState =
       typeof target === "string"
         ? _activateBuiltInVizType({ state, target })
-        : makeStateFromPluginVizConfig({ state, pluginVizConfig: target }),
-    );
+        : makeStateFromPluginVizConfig({ state, pluginVizConfig: target });
+    return nextState.pendingChatQuery === undefined
+      ? nextState
+      : { ...nextState, pendingChatQuery: undefined };
   },
 
   /**
@@ -265,9 +259,9 @@ export const DataExplorerVizActions = {
     const mappings =
       state.pendingChatQuery &&
       (state.vizConfig.vizType !== "table" ||
-        Object.keys(state.vizConfigMemory).length > 0 ||
-        Object.keys(state.pluginVizConfigMemory).length > 0)
-        ? createChatColumnMappings(bindings)
+        isNotEmpty(state.vizConfigMemory) ||
+        isNotEmpty(state.pluginVizConfigMemory))
+        ? makeChatColumnMappingsFromBindings(bindings)
         : undefined;
     const remapConfig = (config: AvaVizConfig.T): AvaVizConfig.T => {
       const bound = AvaVizConfigs.remapProvisionalColumnIds({
