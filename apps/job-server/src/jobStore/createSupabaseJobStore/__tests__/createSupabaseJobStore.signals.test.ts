@@ -3,12 +3,12 @@ import {
   createAbortingStore,
   createFakeRpcClient,
   JOB_ID,
-} from "@job-server/jobStore/__tests__/createSupabaseJobStore.fixtures";
+} from "@job-server/jobStore/createSupabaseJobStore/__tests__/createSupabaseJobStore.fixtures";
 import {
   createSupabaseJobStore,
   JOB_STORE_CLAIM_TIMEOUT_MS,
   JOB_STORE_RPC_TIMEOUT_MS,
-} from "@job-server/jobStore/createSupabaseJobStore";
+} from "@job-server/jobStore/createSupabaseJobStore/createSupabaseJobStore";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 describe("createSupabaseJobStore abort signals", () => {
@@ -76,11 +76,12 @@ describe("createSupabaseJobStore abort signals", () => {
     const fake = createFakeRpcClient(async () => {
       throw new DOMException("Aborted", "AbortError");
     });
-    const store = createSupabaseJobStore(fake.client, { rpcTimeoutMs: 5_000 });
+    const store = createSupabaseJobStore({
+      supabaseAdminClient: fake.client,
+      rpcTimeoutMs: 5_000,
+    });
 
-    await expect(
-      store.claimNext({ signal: controller.signal }),
-    ).rejects.toMatchObject({
+    await expect(store.claimNext(controller.signal)).rejects.toMatchObject({
       message: "Claiming a job failed.",
       code: "aborted",
     });
@@ -95,7 +96,10 @@ describe("createSupabaseJobStore abort signals", () => {
       await settleRpc.promise;
       return { data: null, error: { code: "" } };
     });
-    const store = createSupabaseJobStore(fake.client, { rpcTimeoutMs: 20 });
+    const store = createSupabaseJobStore({
+      supabaseAdminClient: fake.client,
+      rpcTimeoutMs: 20,
+    });
 
     const pending = store.saveState({
       jobId: JOB_ID,
@@ -122,7 +126,10 @@ describe("createSupabaseJobStore abort signals", () => {
       await settleRpc.promise;
       throw new Error("RPC cancelled");
     });
-    const store = createSupabaseJobStore(fake.client, { rpcTimeoutMs: 20 });
+    const store = createSupabaseJobStore({
+      supabaseAdminClient: fake.client,
+      rpcTimeoutMs: 20,
+    });
 
     const pending = store.saveState({
       jobId: JOB_ID,
@@ -142,18 +149,16 @@ describe("createSupabaseJobStore abort signals", () => {
     });
   });
 
-  it("bounds claimNext to 5s and other RPCs to 10s by default", async () => {
+  it("passes claim and RPC timeout constants to AbortSignal.timeout", async () => {
     const timeoutSpy = vi.spyOn(AbortSignal, "timeout");
     const fake = createFakeRpcClient(async (call) => {
-      if (call.fnName === "background_jobs__heartbeat") {
-        return { data: true, error: null };
-      }
-      if (call.fnName === "background_jobs__claim_next") {
-        return { data: [], error: null };
-      }
-      return { data: null, error: null };
+      return call.functionName === "background_jobs__heartbeat"
+        ? { data: true, error: undefined }
+        : call.functionName === "background_jobs__claim_next"
+          ? { data: [], error: undefined }
+          : { data: null, error: undefined };
     });
-    const store = createSupabaseJobStore(fake.client);
+    const store = createSupabaseJobStore({ supabaseAdminClient: fake.client });
 
     await store.claimNext();
     await store.heartbeat({
@@ -183,12 +188,13 @@ describe("createSupabaseJobStore abort signals", () => {
     const timeoutSpy = vi.spyOn(AbortSignal, "timeout");
     const fake = createFakeRpcClient(async (call) => {
       return {
-        data: call.fnName === "background_jobs__claim_next" ? [] : null,
-        error: null,
+        data: call.functionName === "background_jobs__claim_next" ? [] : null,
+        error: undefined,
       };
     });
 
-    const claimOverrideStore = createSupabaseJobStore(fake.client, {
+    const claimOverrideStore = createSupabaseJobStore({
+      supabaseAdminClient: fake.client,
       claimTimeoutMs: 750,
     });
     await claimOverrideStore.claimNext();
@@ -198,7 +204,8 @@ describe("createSupabaseJobStore abort signals", () => {
       state: {},
     });
 
-    const bothOverrideStore = createSupabaseJobStore(fake.client, {
+    const bothOverrideStore = createSupabaseJobStore({
+      supabaseAdminClient: fake.client,
       rpcTimeoutMs: 2_500,
       claimTimeoutMs: 400,
     });
@@ -209,7 +216,8 @@ describe("createSupabaseJobStore abort signals", () => {
       state: {},
     });
 
-    const rpcFallbackStore = createSupabaseJobStore(fake.client, {
+    const rpcFallbackStore = createSupabaseJobStore({
+      supabaseAdminClient: fake.client,
       rpcTimeoutMs: 1_200,
     });
     await rpcFallbackStore.claimNext();
@@ -241,7 +249,8 @@ describe("createSupabaseJobStore abort signals", () => {
         );
       });
     });
-    const store = createSupabaseJobStore(fake.client, {
+    const store = createSupabaseJobStore({
+      supabaseAdminClient: fake.client,
       rpcTimeoutMs: 5_000,
       claimTimeoutMs: 25,
     });

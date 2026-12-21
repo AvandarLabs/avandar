@@ -5,8 +5,8 @@ import type { JobServerSupabaseClient } from "@job-server/supabase/createJobServ
 
 /** How a handler's run ended. The work loop finishes the job with it. */
 export type JobHandlerOutcome =
-  | { status: "succeeded"; result: Record<string, unknown> }
-  | { status: "failed"; errorCode: string; result?: Record<string, unknown> }
+  | { status: "succeeded"; result: BackgroundJob.Result }
+  | { status: "failed"; errorCode: string; result?: BackgroundJob.Result }
   | { status: "cancelled" };
 
 /** What a handler's `run` receives. */
@@ -68,14 +68,11 @@ export type RegisteredJobHandler = {
   ) => PreparedJobRun;
 };
 
-/** What the server gives every handler factory at startup. */
-export type JobHandlerDependencies = Readonly<{
-  env: JobServerEnv;
-  supabaseAdminClient: JobServerSupabaseClient;
-  logger: JobServerLogger;
-}>;
-
 /** Builds one job type's handler. Listed in `JOB_HANDLER_FACTORIES`. */
 export type JobHandlerFactory = (
-  dependencies: JobHandlerDependencies,
+  dependencies: Readonly<{
+    env: JobServerEnv;
+    supabaseAdminClient: JobServerSupabaseClient;
+    logger: JobServerLogger;
+  }>,
 ) => RegisteredJobHandler;

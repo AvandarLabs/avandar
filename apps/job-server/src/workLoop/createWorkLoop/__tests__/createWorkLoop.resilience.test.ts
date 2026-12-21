@@ -1,9 +1,10 @@
-import { registerJobHandler } from "@job-server/jobHandlers/registerJobHandler/registerJobHandler";
-import { createNoopJobHandler } from "@job-server/testing/createNoopJobHandler";
 import {
   CLAIM_ID,
+  collectUnhandledRejections,
+  createShutdownClaimHarness,
   createWorkLoopHarness,
   expectSafeErrorLog,
+  expectShutdownReleasedClaimWithoutRunning,
   getFinishedJobIdsFromStore,
   IDLE_POLL_INTERVAL_MS,
   JOB_ID_1,
@@ -23,23 +24,6 @@ import {
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ClaimNextResult } from "@job-server/jobStore/JobStore.types";
 import type { WorkLoop } from "@job-server/workLoop/createWorkLoop/createWorkLoop";
-
-async function _collectUnhandledRejections(
-  run: () => Promise<void>,
-): Promise<unknown[]> {
-  const rejections: unknown[] = [];
-  const onUnhandled = (reason: unknown) => {
-    rejections.push(reason);
-  };
-  process.on("unhandledRejection", onUnhandled);
-  try {
-    await run();
-    await Promise.resolve();
-  } finally {
-    process.off("unhandledRejection", onUnhandled);
-  }
-  return rejections;
-}
 
 describe("createWorkLoop resilience, wake semantics, and shutdown errors", () => {
   const activeLoops: WorkLoop[] = [];
@@ -70,7 +54,7 @@ describe("createWorkLoop resilience, wake semantics, and shutdown errors", () =>
       },
     });
 
-    const rejections = await _collectUnhandledRejections(async () => {
+    const rejections = await collectUnhandledRejections(async () => {
       workLoop.start();
       await vi.advanceTimersByTimeAsync(
         HANDLER_INACTIVITY_TIMEOUT_MS + UNRESPONSIVE_HANDLER_GRACE_MS,
@@ -85,39 +69,15 @@ describe("createWorkLoop resilience, wake semantics, and shutdown errors", () =>
   });
 
   it("keeps an in-flight claimNext unaborted during shutdown, skips prepare and run, and releases before resolving", async () => {
-    const claimGate = Promise.withResolvers<ClaimNextResult | undefined>();
-    const releaseGate = Promise.withResolvers<void>();
-    const handlerRun = vi.fn(async () => {
-      return { status: "succeeded" as const, result: {} };
-    });
-    const registered = registerJobHandler(createNoopJobHandler(handlerRun));
-    const prepareSpy = vi.spyOn(registered, "prepare");
-    let observedSignal: AbortSignal | undefined;
-    let claimCalls = 0;
-
-    const { jobStore, workLoop } = createWorkLoopHarness({
-      activeLoops,
-      handler: registered,
-    });
-    jobStore.claimNext = (params) => {
-      claimCalls += 1;
-      observedSignal = params?.signal;
-      return new Promise((resolve, reject) => {
-        params?.signal?.addEventListener(
-          "abort",
-          () => {
-            reject(Object.assign(new Error("Aborted"), { code: "aborted" }));
-          },
-          { once: true },
-        );
-        void claimGate.promise.then(resolve, reject);
-      });
-    };
-    const recordRelease = jobStore.release;
-    jobStore.release = async (params) => {
-      await recordRelease(params);
-      await releaseGate.promise;
-    };
+    const {
+      claimGate,
+      releaseGate,
+      handlerRun,
+      prepareSpy,
+      claimObservation,
+      jobStore,
+      workLoop,
+    } = createShutdownClaimHarness(activeLoops);
 
     workLoop.start();
     await vi.advanceTimersByTimeAsync(0);
@@ -127,8 +87,8 @@ describe("createWorkLoop resilience, wake semantics, and shutdown errors", () =>
     });
     await vi.advanceTimersByTimeAsync(0);
 
-    expect(observedSignal).toBeInstanceOf(AbortSignal);
-    expect(observedSignal?.aborted).toBe(false);
+    expect(claimObservation.signal).toBeInstanceOf(AbortSignal);
+    expect(claimObservation.signal?.aborted).toBe(false);
 
     claimGate.resolve({
       kind: "claimed",
@@ -136,17 +96,17 @@ describe("createWorkLoop resilience, wake semantics, and shutdown errors", () =>
     });
     await vi.advanceTimersByTimeAsync(0);
 
-    expect(prepareSpy).not.toHaveBeenCalled();
-    expect(handlerRun).not.toHaveBeenCalled();
-    expect(jobStore.releasedJobs).toEqual([
-      { jobId: JOB_ID_1, claimId: CLAIM_ID, state: { completedSteps: 2 } },
-    ]);
-    expect(isShutdownSettled).toBe(false);
+    expectShutdownReleasedClaimWithoutRunning({
+      prepareSpy,
+      handlerRun,
+      jobStore,
+      isShutdownSettled,
+    });
 
     releaseGate.resolve();
     await shuttingDown;
     expect(isShutdownSettled).toBe(true);
-    expect(claimCalls).toBe(1);
+    expect(claimObservation.calls).toBe(1);
     expect(jobStore.finishedJobs).toEqual([]);
     expect(vi.getTimerCount()).toBe(0);
   });
@@ -161,7 +121,7 @@ describe("createWorkLoop resilience, wake semantics, and shutdown errors", () =>
     };
 
     let shutdownError: unknown;
-    const rejections = await _collectUnhandledRejections(async () => {
+    const rejections = await collectUnhandledRejections(async () => {
       workLoop.start();
       await vi.advanceTimersByTimeAsync(0);
       const shuttingDown = workLoop.shutdown().catch((error: unknown) => {
@@ -184,13 +144,13 @@ describe("createWorkLoop resilience, wake semantics, and shutdown errors", () =>
     const { jobStore, logger, workLoop } = createWorkLoopHarness({
       activeLoops,
     });
-    jobStore.claimNext = (params) => {
-      observedSignal = params?.signal;
+    jobStore.claimNext = (signal) => {
+      observedSignal = signal;
       return hungClaim.promise;
     };
 
     let shutdownError: unknown;
-    const rejections = await _collectUnhandledRejections(async () => {
+    const rejections = await collectUnhandledRejections(async () => {
       workLoop.start();
       await vi.advanceTimersByTimeAsync(0);
       const shuttingDown = workLoop.shutdown().catch((error: unknown) => {
@@ -221,9 +181,9 @@ describe("createWorkLoop resilience, wake semantics, and shutdown errors", () =>
     });
     let claimCalls = 0;
     const defaultClaim = jobStore.claimNext;
-    jobStore.claimNext = (params) => {
+    jobStore.claimNext = (signal) => {
       claimCalls += 1;
-      return defaultClaim(params);
+      return defaultClaim(signal);
     };
 
     workLoop.start();
@@ -283,7 +243,7 @@ describe("createWorkLoop resilience, wake semantics, and shutdown errors", () =>
     };
 
     let shutdownError: unknown;
-    const rejections = await _collectUnhandledRejections(async () => {
+    const rejections = await collectUnhandledRejections(async () => {
       workLoop.start();
       await vi.advanceTimersByTimeAsync(0);
       const shuttingDown = workLoop.shutdown().catch((error: unknown) => {
@@ -299,7 +259,7 @@ describe("createWorkLoop resilience, wake semantics, and shutdown errors", () =>
     expect(JSON.stringify(logger.entries)).not.toContain(CLAIM_ID);
   });
 
-  it("retries a transient unparseable claim finish and preserves claimErrorCode on persistent failure", async () => {
+  it("retries a transient unparseable claim finish and then finishes the next job", async () => {
     const { jobStore, logger, workLoop } = createWorkLoopHarness({
       activeLoops,
       claimedJobs: [
@@ -324,28 +284,28 @@ describe("createWorkLoop resilience, wake semantics, and shutdown errors", () =>
     expect(attemptsForJob1).toBe(2);
     expect(getFinishedJobIdsFromStore(jobStore)).toEqual([JOB_ID_1, JOB_ID_2]);
     expect(JSON.stringify(logger.entries)).not.toContain(UNPARSEABLE_CLAIM_ID);
+  });
 
-    const persistentHarness = createWorkLoopHarness({
+  it("preserves claimErrorCode when an unparseable claim finish keeps failing", async () => {
+    const { jobStore, logger, workLoop } = createWorkLoopHarness({
       activeLoops,
       claimedJobs: [
         makeUnparseableClaim("unsupported_job_type"),
         makeTestJob(JOB_ID_2),
       ],
     });
-    const recordPersistentFinish = persistentHarness.jobStore.finish;
-    persistentHarness.jobStore.finish = async (params) => {
+    const recordFinish = jobStore.finish;
+    jobStore.finish = async (params) => {
       if (params.jobId === JOB_ID_1) {
         throw makeCodedTestError("57P01");
       }
-      await recordPersistentFinish(params);
+      await recordFinish(params);
     };
 
-    persistentHarness.workLoop.start();
+    workLoop.start();
     await vi.advanceTimersByTimeAsync(FINISH_RETRY_BASE_DELAY_MS * 3);
-    expect(getFinishedJobIdsFromStore(persistentHarness.jobStore)).toEqual([
-      JOB_ID_2,
-    ]);
-    expect(persistentHarness.logger.entries).toContainEqual(
+    expect(getFinishedJobIdsFromStore(jobStore)).toEqual([JOB_ID_2]);
+    expect(logger.entries).toContainEqual(
       expect.objectContaining({
         level: "error",
         details: expect.objectContaining({
@@ -355,8 +315,6 @@ describe("createWorkLoop resilience, wake semantics, and shutdown errors", () =>
         }),
       }),
     );
-    expect(JSON.stringify(persistentHarness.logger.entries)).not.toContain(
-      UNPARSEABLE_CLAIM_ID,
-    );
+    expect(JSON.stringify(logger.entries)).not.toContain(UNPARSEABLE_CLAIM_ID);
   });
 });

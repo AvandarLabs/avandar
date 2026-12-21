@@ -6,8 +6,8 @@
     "node": ">=22.0.0"
   },
   "scripts": {
-    "dev": "tsx watch src/index.ts",
-    "start": "tsx src/index.ts",
+    "dev": "tsx watch src/startJobServer.ts",
+    "start": "tsx src/startJobServer.ts",
     "lint": "oxlint .",
     "test": "vitest run -c vitest.config.ts"
   },

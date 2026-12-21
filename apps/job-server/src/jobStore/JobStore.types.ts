@@ -53,9 +53,7 @@ export type JobStoreHeartbeatParams = {
  */
 export type JobStore = {
   /** Takes the next job, or answers undefined when there is none. */
-  claimNext: (
-    params?: Readonly<{ signal?: AbortSignal }>,
-  ) => Promise<ClaimNextResult | undefined>;
+  claimNext: (signal?: AbortSignal) => Promise<ClaimNextResult | undefined>;
   /**
    * Writes progress and a heartbeat. False once the claim is no longer live.
    */

@@ -3,7 +3,7 @@ import { fileURLToPath } from "node:url";
 import { defineConfig } from "vitest/config";
 import { getAppVitestAliases } from "../../tests/vitestAliases";
 
-const repoRootDir: string = resolve(
+const repoRootDir = resolve(
   fileURLToPath(new URL(".", import.meta.url)),
   "../..",
 );

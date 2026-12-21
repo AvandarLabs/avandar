@@ -1,5 +1,5 @@
 import { describeErrorForLog } from "@job-server/logging/describeErrorForLog";
-import { awaitOrAbort } from "@job-server/workLoop/abortRaceHelpers";
+import { AbortRaceHelpers } from "@job-server/workLoop/AbortRaceHelpers/AbortRaceHelpers";
 import { retryJobStoreWrite } from "@job-server/workLoop/retryJobStoreWrite";
 import { runClaimedJob } from "@job-server/workLoop/runClaimedJob/runClaimedJob";
 import {
@@ -75,10 +75,10 @@ type WorkLoopState = {
   shutdownSettlementError: unknown;
 };
 
-type LoopRuntime = Readonly<{
+type LoopRuntime = {
   context: Readonly<DrainContext>;
   state: WorkLoopState;
-}>;
+};
 
 function _recordShutdownError(
   options: LoopRuntime & Readonly<{ error: unknown }>,
@@ -126,8 +126,8 @@ async function _claimNextOrNothing(
     );
   }, context.claimTimeoutMs);
   try {
-    const claimRace = await awaitOrAbort({
-      promise: context.jobStore.claimNext({ signal: claimController.signal }),
+    const claimRace = await AbortRaceHelpers.awaitOrAbort({
+      promise: context.jobStore.claimNext(claimController.signal),
       signal: claimController.signal,
     });
     if (claimRace.aborted) {

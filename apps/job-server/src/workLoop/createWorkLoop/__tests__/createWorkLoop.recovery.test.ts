@@ -44,7 +44,7 @@ describe("createWorkLoop recovery", () => {
     });
     jobStore.claimNext = wrapThrowOnce({
       code: "ECONNREFUSED",
-      next: jobStore.claimNext,
+      originalCallback: jobStore.claimNext,
     });
     workLoop.start();
     await vi.advanceTimersByTimeAsync(0);
@@ -92,7 +92,7 @@ describe("createWorkLoop recovery", () => {
   it("logs the error without its message and keeps polling when onIdle throws", async () => {
     const { jobStore, logger, workLoop } = createWorkLoopHarness({
       activeLoops,
-      onIdle: wrapThrowOnce({ code: "E_IDLE", next: () => {} }),
+      onIdle: wrapThrowOnce({ code: "E_IDLE", originalCallback: () => {} }),
     });
     workLoop.start();
     await vi.advanceTimersByTimeAsync(0);
@@ -205,12 +205,12 @@ describe("createWorkLoop recovery", () => {
     });
     const defaultClaim = jobStore.claimNext;
     let hungFirstClaim = false;
-    jobStore.claimNext = (params) => {
+    jobStore.claimNext = (signal) => {
       if (!hungFirstClaim) {
         hungFirstClaim = true;
         return hungClaim.promise;
       }
-      return defaultClaim(params);
+      return defaultClaim(signal);
     };
 
     workLoop.start();

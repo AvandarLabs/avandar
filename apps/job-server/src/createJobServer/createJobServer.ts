@@ -15,10 +15,6 @@ import type {
 } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
 
-type SerializedLogError = ReturnType<
-  NonNullable<NonNullable<FastifyLoggerOptions["serializers"]>["err"]>
->;
-
 function _digest(value: string): Buffer {
   return createHash("sha256").update(value).digest();
 }
@@ -45,7 +41,9 @@ function _buildLoggerOptions(
         // Fastify's logger types require `type`, `message`, and `stack` on
         // the `err` serializer return type, while this server intentionally
         // emits only safe error names and codes.
-        return describeErrorForLog(error) as SerializedLogError;
+        return describeErrorForLog(error) as ReturnType<
+          NonNullable<NonNullable<FastifyLoggerOptions["serializers"]>["err"]>
+        >;
       },
     },
     ...(options.logDestination === undefined
@@ -55,17 +53,14 @@ function _buildLoggerOptions(
 }
 
 function _getErrorStatusCode(error: unknown): number {
-  if (
-    error instanceof Error &&
+  return error instanceof Error &&
     "statusCode" in error &&
     typeof error.statusCode === "number" &&
     Number.isInteger(error.statusCode) &&
     error.statusCode >= 400 &&
     error.statusCode < 600
-  ) {
-    return error.statusCode;
-  }
-  return 500;
+    ? error.statusCode
+    : 500;
 }
 
 function _onFrameworkError(

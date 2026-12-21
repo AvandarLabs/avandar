@@ -7,7 +7,7 @@ import type {
   BackgroundJobType,
 } from "$/models/jobs/BackgroundJob/BackgroundJob.types.ts";
 
-export { BackgroundJobParsers } from "$/models/jobs/BackgroundJob/BackgroundJobParsers.ts";
+export { BackgroundJobParsers } from "$/models/jobs/BackgroundJob/BackgroundJobParsers/BackgroundJobParsers.ts";
 
 /** Work the job server runs outside a request, and how far it got. */
 export namespace BackgroundJob {

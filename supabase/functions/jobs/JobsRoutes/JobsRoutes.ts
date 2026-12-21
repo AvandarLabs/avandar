@@ -1,6 +1,6 @@
 import { defineRoutes, POST } from "@sbfn/_shared/MiniServer/MiniServer.ts";
 import { wakeJobServer } from "@sbfn/jobs/wakeJobServer/wakeJobServer.ts";
-import type { JobsAPI } from "@sbfn/jobs/JobsRoutes.types.ts";
+import type { JobsAPI } from "@sbfn/jobs/JobsRoutes/JobsRoutes.types.ts";
 
 /**
  * Routes for background jobs, mounted by `MiniServer`. Signed-in only:

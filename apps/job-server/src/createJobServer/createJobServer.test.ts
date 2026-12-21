@@ -27,6 +27,63 @@ function _createLogCapture(): {
   };
 }
 
+async function _injectSensitiveRequests(server: FastifyInstance): Promise<{
+  unauthorizedWake: Awaited<ReturnType<FastifyInstance["inject"]>>;
+  healthCheck: Awaited<ReturnType<FastifyInstance["inject"]>>;
+  missingRoute: Awaited<ReturnType<FastifyInstance["inject"]>>;
+  badJsonWake: Awaited<ReturnType<FastifyInstance["inject"]>>;
+}> {
+  const unauthorizedWake = await server.inject({
+    method: "POST",
+    url: "/wake?token=SYNTHETIC_QUERY_MARKER_01",
+    headers: { authorization: "Bearer SYNTHETIC_AUTH_MARKER_03" },
+  });
+  const healthCheck = await server.inject({
+    method: "GET",
+    url: "/healthz?q=SYNTHETIC_QUERY_MARKER_02",
+  });
+  const missingRoute = await server.inject({
+    method: "GET",
+    url: "/missing/SYNTHETIC_PATH_MARKER_04?addr=SYNTHETIC_QUERY_MARKER_05",
+  });
+  const badJsonWake = await server.inject({
+    method: "POST",
+    url: "/wake",
+    headers: {
+      authorization: `Bearer ${SECRET}`,
+      "content-type": "application/json",
+    },
+    payload: '{"addr":"SYNTHETIC_BODY_MARKER_06"',
+  });
+  return { unauthorizedWake, healthCheck, missingRoute, badJsonWake };
+}
+
+function _expectNoSensitiveEcho(
+  options: Readonly<{
+    logLines: readonly string[];
+    responses: ReadonlyArray<{ body: string }>;
+  }>,
+): void {
+  const allCapturedText = [
+    ...options.logLines,
+    ...options.responses.map((response) => {
+      return response.body;
+    }),
+  ].join("\n");
+  const markers = [
+    "SYNTHETIC_QUERY_MARKER_01",
+    "SYNTHETIC_QUERY_MARKER_02",
+    "SYNTHETIC_AUTH_MARKER_03",
+    "SYNTHETIC_PATH_MARKER_04",
+    "SYNTHETIC_QUERY_MARKER_05",
+    "SYNTHETIC_BODY_MARKER_06",
+    SECRET,
+  ];
+  markers.forEach((marker) => {
+    expect(allCapturedText).not.toContain(marker);
+  });
+}
+
 describe("createJobServer", () => {
   const servers: FastifyInstance[] = [];
 
@@ -132,28 +189,8 @@ describe("createJobServer", () => {
     });
     servers.push(server);
 
-    const unauthorizedWake = await server.inject({
-      method: "POST",
-      url: "/wake?token=SYNTHETIC_QUERY_MARKER_01",
-      headers: { authorization: "Bearer SYNTHETIC_AUTH_MARKER_03" },
-    });
-    const healthCheck = await server.inject({
-      method: "GET",
-      url: "/healthz?q=SYNTHETIC_QUERY_MARKER_02",
-    });
-    const missingRoute = await server.inject({
-      method: "GET",
-      url: "/missing/SYNTHETIC_PATH_MARKER_04?addr=SYNTHETIC_QUERY_MARKER_05",
-    });
-    const badJsonWake = await server.inject({
-      method: "POST",
-      url: "/wake",
-      headers: {
-        authorization: `Bearer ${SECRET}`,
-        "content-type": "application/json",
-      },
-      payload: '{"addr":"SYNTHETIC_BODY_MARKER_06"',
-    });
+    const { unauthorizedWake, healthCheck, missingRoute, badJsonWake } =
+      await _injectSensitiveRequests(server);
 
     expect(unauthorizedWake.statusCode).toBe(401);
     expect(healthCheck.statusCode).toBe(200);
@@ -161,29 +198,13 @@ describe("createJobServer", () => {
     expect(missingRoute.json()).toEqual({ error: "Not found." });
     expect(badJsonWake.statusCode).toBe(400);
     expect(badJsonWake.json()).toEqual({ error: "Bad request." });
-
-    const allCapturedText = [
-      ...logCapture.lines,
-      unauthorizedWake.body,
-      healthCheck.body,
-      missingRoute.body,
-      badJsonWake.body,
-    ].join("\n");
-    const markers = [
-      "SYNTHETIC_QUERY_MARKER_01",
-      "SYNTHETIC_QUERY_MARKER_02",
-      "SYNTHETIC_AUTH_MARKER_03",
-      "SYNTHETIC_PATH_MARKER_04",
-      "SYNTHETIC_QUERY_MARKER_05",
-      "SYNTHETIC_BODY_MARKER_06",
-      SECRET,
-    ];
-    markers.forEach((marker) => {
-      expect(allCapturedText).not.toContain(marker);
+    _expectNoSensitiveEcho({
+      logLines: logCapture.lines,
+      responses: [unauthorizedWake, healthCheck, missingRoute, badJsonWake],
     });
 
     const parsedLogs = logCapture.lines.map((line) => {
-      return JSON.parse(line) as Record<string, unknown>;
+      return JSON.parse(line);
     });
     expect(parsedLogs).not.toContainEqual(
       expect.objectContaining({ msg: "incoming request" }),
@@ -249,7 +270,7 @@ describe("createJobServer", () => {
     });
 
     const parsedLogs = logCapture.lines.map((line) => {
-      return JSON.parse(line) as Record<string, unknown>;
+      return JSON.parse(line);
     });
     expect(parsedLogs).toContainEqual(
       expect.objectContaining({
@@ -303,7 +324,7 @@ describe("createJobServer", () => {
     });
 
     const parsedLogs = logCapture.lines.map((line) => {
-      return JSON.parse(line) as Record<string, unknown>;
+      return JSON.parse(line);
     });
     const frameworkErrorLogs = parsedLogs.filter((entry) => {
       return (

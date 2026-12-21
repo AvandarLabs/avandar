@@ -1,7 +1,10 @@
+import { matchLiteral } from "@avandar/utils";
+import { executeJobStoreRpc } from "@job-server/jobStore/createSupabaseJobStore/executeJobStoreRpc";
 import { parseClaimedJobRows } from "@job-server/jobStore/parseClaimedJobRows/parseClaimedJobRows";
 import type { BackgroundJob } from "$/models/jobs/BackgroundJob/BackgroundJob";
 import type { Database, Json } from "$/types/database.types";
 import type { JobHandlerOutcome } from "@job-server/jobHandlers/JobHandler.types";
+import type { JobStoreRpcResponse } from "@job-server/jobStore/createSupabaseJobStore/executeJobStoreRpc";
 import type {
   ClaimNextResult,
   JobStore,
@@ -24,13 +27,8 @@ export const JOB_STORE_CLAIM_TIMEOUT_MS = 5_000;
 type BackgroundJobFunctions = Database["public"]["Functions"];
 type FinishArgs = BackgroundJobFunctions["background_jobs__finish"]["Args"];
 
-type RpcResponse = {
-  data: unknown;
-  error: Readonly<{ code?: string }> | null;
-};
-
-type AbortableRpcRequest = PromiseLike<RpcResponse> & {
-  abortSignal: (signal: AbortSignal) => PromiseLike<RpcResponse>;
+type AbortableRpcRequest = PromiseLike<JobStoreRpcResponse> & {
+  abortSignal: (signal: AbortSignal) => PromiseLike<JobStoreRpcResponse>;
 };
 
 /**
@@ -80,126 +78,6 @@ type FinishOptions = RpcContext & {
   signal?: AbortSignal;
 };
 
-type AbortSignalContext = {
-  effectiveSignal: AbortSignal;
-  timeoutSignal: AbortSignal | undefined;
-  callerSignal?: AbortSignal;
-};
-
-function _didTimeoutAbort(options: Readonly<AbortSignalContext>): boolean {
-  return (
-    options.timeoutSignal !== undefined &&
-    options.timeoutSignal.aborted &&
-    options.effectiveSignal.reason === options.timeoutSignal.reason
-  );
-}
-
-function _buildAbortSignalContext(
-  options: Readonly<{ rpcTimeoutMs: number; callerSignal?: AbortSignal }>,
-): AbortSignalContext {
-  if (options.callerSignal?.aborted) {
-    return {
-      effectiveSignal: options.callerSignal,
-      timeoutSignal: undefined,
-      callerSignal: options.callerSignal,
-    };
-  }
-  const timeoutSignal = AbortSignal.timeout(options.rpcTimeoutMs);
-  return {
-    effectiveSignal:
-      options.callerSignal === undefined
-        ? timeoutSignal
-        : AbortSignal.any([timeoutSignal, options.callerSignal]),
-    timeoutSignal,
-    callerSignal: options.callerSignal,
-  };
-}
-
-function _getResponseErrorCode(
-  options: Readonly<AbortSignalContext & { errorCode?: string }>,
-): string {
-  if (_didTimeoutAbort(options)) {
-    return "timeout";
-  }
-  if (options.callerSignal?.aborted) {
-    return "aborted";
-  }
-  return options.errorCode?.trim() || "unknown";
-}
-
-function _getThrownErrorCode(
-  options: Readonly<AbortSignalContext & { error: unknown }>,
-): string {
-  if (_didTimeoutAbort(options)) {
-    return "timeout";
-  }
-  if (options.callerSignal?.aborted) {
-    return "aborted";
-  }
-  if (options.error instanceof Error) {
-    if (options.error.name === "TimeoutError") {
-      return "timeout";
-    }
-    if (options.error.name === "AbortError") {
-      return "aborted";
-    }
-    if ("code" in options.error && typeof options.error.code === "string") {
-      return options.error.code.trim() || "unknown";
-    }
-  }
-  return "unknown";
-}
-
-/**
- * Throws when a call failed. The error carries a safe code and a fixed
- * message. Original Postgres or PostgREST messages and details are dropped,
- * since they can echo stored values.
- */
-function _throwIfError(
-  options: Readonly<{
-    error: Readonly<{ code?: string }> | null;
-    operation: string;
-    signalContext: Readonly<AbortSignalContext>;
-  }>,
-): void {
-  if (options.error !== null) {
-    throw Object.assign(new Error(`${options.operation} failed.`), {
-      code: _getResponseErrorCode({
-        errorCode: options.error.code,
-        ...options.signalContext,
-      }),
-    });
-  }
-}
-
-async function _executeRpc(
-  options: Readonly<{
-    operation: string;
-    rpcTimeoutMs: number;
-    callerSignal?: AbortSignal;
-    call: (effectiveSignal: AbortSignal) => PromiseLike<RpcResponse>;
-  }>,
-): Promise<unknown> {
-  const signalContext = _buildAbortSignalContext({
-    rpcTimeoutMs: options.rpcTimeoutMs,
-    callerSignal: options.callerSignal,
-  });
-  let response: RpcResponse;
-  try {
-    response = await options.call(signalContext.effectiveSignal);
-  } catch (error) {
-    throw Object.assign(new Error(`${options.operation} failed.`), {
-      code: _getThrownErrorCode({ error, ...signalContext }),
-    });
-  }
-  _throwIfError({
-    error: response.error,
-    operation: options.operation,
-    signalContext,
-  });
-  return response.data;
-}
-
 function _buildFinishArgs(
   options: Readonly<{
     jobId: BackgroundJob.Id;
@@ -208,42 +86,41 @@ function _buildFinishArgs(
   }>,
 ): FinishArgs {
   const { jobId, claimId, outcome } = options;
-  switch (outcome.status) {
-    case "succeeded":
+  return matchLiteral(outcome.status, {
+    succeeded: (): FinishArgs => {
       return {
         p_job_id: jobId,
         p_claim_id: claimId,
         p_status: "succeeded",
-        p_result: outcome.result as Json,
+        p_result: outcome.status === "succeeded" ? outcome.result : {},
       };
-    case "failed":
+    },
+    failed: (): FinishArgs => {
       return {
         p_job_id: jobId,
         p_claim_id: claimId,
         p_status: "failed",
-        p_error_code: outcome.errorCode,
-        ...(outcome.result ? { p_result: outcome.result as Json } : {}),
+        p_error_code:
+          outcome.status === "failed" ? outcome.errorCode : "invalid_outcome",
+        ...(outcome.status === "failed" && outcome.result
+          ? { p_result: outcome.result }
+          : {}),
       };
-    case "cancelled":
+    },
+    cancelled: (): FinishArgs => {
       return {
         p_job_id: jobId,
         p_claim_id: claimId,
         p_status: "cancelled",
       };
-    default: {
-      void (outcome satisfies never);
-      throw Object.assign(
-        new Error("Finishing a job received an unexpected outcome."),
-        { code: "invalid_outcome" },
-      );
-    }
-  }
+    },
+  });
 }
 
 async function _claimNext(
   options: Readonly<RpcContext & { signal?: AbortSignal }>,
 ): Promise<ClaimNextResult | undefined> {
-  const data = await _executeRpc({
+  const data = await executeJobStoreRpc({
     operation: "Claiming a job",
     rpcTimeoutMs: options.rpcTimeoutMs,
     callerSignal: options.signal,
@@ -259,7 +136,7 @@ async function _claimNext(
 async function _heartbeat(
   options: Readonly<HeartbeatOptions>,
 ): Promise<boolean> {
-  const data = await _executeRpc({
+  const data = await executeJobStoreRpc({
     operation: "Writing a heartbeat",
     rpcTimeoutMs: options.rpcTimeoutMs,
     callerSignal: options.signal,
@@ -284,7 +161,7 @@ async function _heartbeat(
 }
 
 async function _saveState(options: Readonly<StateWriteOptions>): Promise<void> {
-  await _executeRpc({
+  await executeJobStoreRpc({
     operation: "Saving job state",
     rpcTimeoutMs: options.rpcTimeoutMs,
     callerSignal: options.signal,
@@ -293,6 +170,7 @@ async function _saveState(options: Readonly<StateWriteOptions>): Promise<void> {
         .rpc("background_jobs__save_state", {
           p_job_id: options.jobId,
           p_claim_id: options.claimId,
+          // RPC Args require Json. Handler checkpoint state is unknown.
           p_state: options.state as Json,
         })
         .abortSignal(effectiveSignal);
@@ -301,7 +179,7 @@ async function _saveState(options: Readonly<StateWriteOptions>): Promise<void> {
 }
 
 async function _finish(options: Readonly<FinishOptions>): Promise<void> {
-  await _executeRpc({
+  await executeJobStoreRpc({
     operation: "Finishing a job",
     rpcTimeoutMs: options.rpcTimeoutMs,
     callerSignal: options.signal,
@@ -321,7 +199,7 @@ async function _finish(options: Readonly<FinishOptions>): Promise<void> {
 }
 
 async function _release(options: Readonly<StateWriteOptions>): Promise<void> {
-  await _executeRpc({
+  await executeJobStoreRpc({
     operation: "Releasing a job",
     rpcTimeoutMs: options.rpcTimeoutMs,
     callerSignal: options.signal,
@@ -330,6 +208,7 @@ async function _release(options: Readonly<StateWriteOptions>): Promise<void> {
         .rpc("background_jobs__release", {
           p_job_id: options.jobId,
           p_claim_id: options.claimId,
+          // RPC Args require Json. Handler checkpoint state is unknown.
           p_state: options.state as Json,
         })
         .abortSignal(effectiveSignal);
@@ -343,8 +222,11 @@ async function _release(options: Readonly<StateWriteOptions>): Promise<void> {
  * at server startup to give `createWorkLoop` live queue persistence.
  */
 export function createSupabaseJobStore(
-  supabaseAdminClient: JobStoreRpcClient,
-  options: Readonly<{ rpcTimeoutMs?: number; claimTimeoutMs?: number }> = {},
+  options: Readonly<{
+    supabaseAdminClient: JobStoreRpcClient;
+    rpcTimeoutMs?: number;
+    claimTimeoutMs?: number;
+  }>,
 ): JobStore {
   const rpcTimeoutMs = options.rpcTimeoutMs ?? JOB_STORE_RPC_TIMEOUT_MS;
   const claimTimeoutMs =
@@ -352,15 +234,15 @@ export function createSupabaseJobStore(
     options.rpcTimeoutMs ??
     JOB_STORE_CLAIM_TIMEOUT_MS;
   const context: RpcContext = {
-    supabaseAdminClient,
+    supabaseAdminClient: options.supabaseAdminClient,
     rpcTimeoutMs,
   };
   return {
-    claimNext: (params) => {
+    claimNext: (signal) => {
       return _claimNext({
-        supabaseAdminClient,
+        supabaseAdminClient: options.supabaseAdminClient,
         rpcTimeoutMs: claimTimeoutMs,
-        signal: params?.signal,
+        signal,
       });
     },
     heartbeat: (params) => {

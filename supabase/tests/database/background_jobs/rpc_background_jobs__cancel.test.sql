@@ -131,9 +131,7 @@ values
   ('b7500010-0000-4000-8000-000000000010'::uuid, '{"stepCount": 10}'::jsonb, '{"step": 3}'::jsonb),
   ('b7500011-0000-4000-8000-000000000011'::uuid, '{"stepCount": 11}'::jsonb, '{"step": 4}'::jsonb);
 
-/**
- * Expected error tuple for every refused or missing cancel call.
- */
+/** Expected error tuple for every refused or missing cancel call. */
 create function pg_temp.expected_refusal () returns jsonb language sql immutable as $$
   select jsonb_build_object(
     'sqlstate', '42501',
@@ -195,16 +193,12 @@ begin
 end;
 $$;
 
-/**
- * Reads a job's status as the table owner.
- */
+/** Reads a job's status as the table owner. */
 create function pg_temp.job_status (p_job_id uuid) returns text language sql as $$
   select status::text from public.background_jobs where id = p_job_id;
 $$;
 
-/**
- * Counts payload rows remaining for a job as the table owner.
- */
+/** Counts payload rows remaining for a job as the table owner. */
 create function pg_temp.payload_count (p_job_id uuid) returns integer language sql as $$
   select count(*)::int from public.background_jobs__payloads where job_id = p_job_id;
 $$;

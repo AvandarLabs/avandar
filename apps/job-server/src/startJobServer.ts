@@ -1,7 +1,7 @@
 import { createJobServerRuntime } from "@job-server/createJobServerRuntime/createJobServerRuntime";
 import { createJobHandlerRegistry } from "@job-server/jobHandlers/createJobHandlerRegistry/createJobHandlerRegistry";
 import { JOB_HANDLER_FACTORIES } from "@job-server/jobHandlers/jobHandlers";
-import { createSupabaseJobStore } from "@job-server/jobStore/createSupabaseJobStore";
+import { createSupabaseJobStore } from "@job-server/jobStore/createSupabaseJobStore/createSupabaseJobStore";
 import { describeStartupError } from "@job-server/logging/describeStartupError/describeStartupError";
 import { readJobServerEnv } from "@job-server/readJobServerEnv/readJobServerEnv";
 import { createJobServerSupabaseClient } from "@job-server/supabase/createJobServerSupabaseClient";
@@ -13,7 +13,7 @@ async function _main(): Promise<void> {
     jobServerSecret: env.jobServerSecret,
     idleExitMs: env.idleExitMs,
     isLoggingEnabled: true,
-    jobStore: createSupabaseJobStore(supabaseAdminClient),
+    jobStore: createSupabaseJobStore({ supabaseAdminClient }),
     createHandlerRegistry: (logger) => {
       return createJobHandlerRegistry(
         JOB_HANDLER_FACTORIES.map((createJobHandler) => {

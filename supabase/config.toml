@@ -459,4 +459,4 @@ entrypoint = "./functions/geocode/index.ts"
 enabled = true
 verify_jwt = false
 import_map = "./functions/jobs/deno.json"
-entrypoint = "./functions/jobs/index.ts"
+entrypoint = "./functions/jobs/serveJobs.ts"

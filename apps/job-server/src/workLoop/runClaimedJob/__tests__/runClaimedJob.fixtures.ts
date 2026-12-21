@@ -35,6 +35,36 @@ export {
 /** Default claim token matching `createTestClaimedJob`. */
 export const CLAIM_ID = "55555555-5555-4555-8555-555555555555";
 
+/** Nested checkpoint used by save-isolation tests. */
+export type NestedCheckpointState = {
+  cursor: { page: number };
+  seenIds: string[];
+};
+
+/** Builds the default nested checkpoint for save-isolation tests. */
+export function makeNestedCheckpointState(): NestedCheckpointState {
+  return { cursor: { page: 1 }, seenIds: ["row-1"] };
+}
+
+function _isNestedCheckpointState(raw: unknown): raw is NestedCheckpointState {
+  return (
+    typeof raw === "object" &&
+    raw !== null &&
+    "cursor" in raw &&
+    "seenIds" in raw
+  );
+}
+
+/** Parses a nested checkpoint or throws when the shape is missing. */
+export function parseNestedCheckpointState(
+  raw: unknown,
+): NestedCheckpointState {
+  if (!_isNestedCheckpointState(raw)) {
+    throw new Error("expected nested checkpoint state");
+  }
+  return raw;
+}
+
 type CreateRunClaimedJobHarnessOptions = {
   claimedJob?: ClaimedJob;
   handler?: RegisteredJobHandler;
@@ -154,7 +184,8 @@ export function trackSerializedHeartbeats(
 ): { maxActive: number; writes: string[] } {
   let active = 0;
   let calls = 0;
-  const probe = { maxActive: 0, writes: [] as string[] };
+  const writes: string[] = [];
+  const probe = { maxActive: 0, writes };
   options.jobStore.heartbeat = async (params) => {
     calls += 1;
     active += 1;

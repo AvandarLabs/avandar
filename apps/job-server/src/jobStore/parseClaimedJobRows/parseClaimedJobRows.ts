@@ -1,49 +1,41 @@
+import { isPlainObject } from "@avandar/utils";
 import { z } from "zod";
+import { uuidType } from "$/lib/zodHelpers";
 import { BackgroundJobParsers } from "$/models/jobs/BackgroundJob/BackgroundJob";
 import { Constants } from "$/types/database.types";
-import type { BackgroundJob } from "$/models/jobs/BackgroundJob/BackgroundJob";
 import type {
   ClaimNextResult,
   UnparseableClaimErrorCode,
 } from "@job-server/jobStore/JobStore.types";
 
 const UuidSchema = z.uuid();
-const KnownJobTypeSchema = z.enum(Constants.public.Enums.background_jobs__type);
-
-function _isPlainObject(value: unknown): value is Record<string, unknown> {
-  if (typeof value !== "object" || value === null || Array.isArray(value)) {
-    return false;
-  }
-  const prototype = Object.getPrototypeOf(value);
-  return prototype === Object.prototype || prototype === null;
-}
+const JobIdSchema = uuidType<"BackgroundJob">();
 
 function _classifyUnparseableJob(
   job: Readonly<Record<string, unknown>>,
 ): UnparseableClaimErrorCode {
-  if (
-    typeof job.job_type === "string" &&
+  return typeof job.job_type === "string" &&
     job.job_type.trim() !== "" &&
-    !KnownJobTypeSchema.safeParse(job.job_type).success
-  ) {
-    return "unsupported_job_type";
-  }
-  return "invalid_payload";
+    !z
+      .enum(Constants.public.Enums.background_jobs__type)
+      .safeParse(job.job_type).success
+    ? "unsupported_job_type"
+    : "invalid_payload";
 }
 
 function _parseUnparseableClaim(
   options: Readonly<{ rawJob: unknown; claimId: string }>,
 ): ClaimNextResult {
-  if (!_isPlainObject(options.rawJob)) {
+  if (!isPlainObject(options.rawJob)) {
     throw new Error("Claimed job row does not contain a job object.");
   }
-  const parsedJobId = UuidSchema.safeParse(options.rawJob.id);
+  const parsedJobId = JobIdSchema.safeParse(options.rawJob.id);
   if (!parsedJobId.success) {
     throw new Error("Claimed job row is missing a valid job id.");
   }
   return {
     kind: "unparseable",
-    jobId: parsedJobId.data as BackgroundJob.Id,
+    jobId: parsedJobId.data,
     claimId: options.claimId,
     errorCode: _classifyUnparseableJob(options.rawJob),
   };
@@ -68,7 +60,7 @@ export function parseClaimedJobRows(
     return undefined;
   }
   const [claimRow] = rows;
-  if (!_isPlainObject(claimRow)) {
+  if (!isPlainObject(claimRow)) {
     throw new Error("Claimed job row is not a plain object.");
   }
   const parsedClaimId = UuidSchema.safeParse(claimRow.claim_id);

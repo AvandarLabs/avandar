@@ -10,6 +10,7 @@ import {
   makeTestJob,
 } from "@job-server/workLoop/createWorkLoop/__tests__/createWorkLoop.fixtures";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { uuid } from "$/lib/uuid";
 import type { BackgroundJob } from "$/models/jobs/BackgroundJob/BackgroundJob";
 import type { ClaimNextResult } from "@job-server/jobStore/JobStore.types";
 import type { WorkLoop } from "@job-server/workLoop/createWorkLoop/createWorkLoop";
@@ -224,7 +225,7 @@ describe("createWorkLoop lifecycle", () => {
   it("drains a 500-job stream serially in FIFO order and reports idle once", async () => {
     const jobIds = Array.from({ length: 500 }, (_unused, index) => {
       const suffix = String(index + 1).padStart(12, "0");
-      return `00000000-0000-4000-8000-${suffix}` as BackgroundJob.Id;
+      return uuid<"BackgroundJob">(`00000000-0000-4000-8000-${suffix}`);
     });
     const startedIds: BackgroundJob.Id[] = [];
     let activeCount = 0;
@@ -280,9 +281,9 @@ describe("createWorkLoop lifecycle", () => {
       },
     });
     const defaultClaim = jobStore.claimNext;
-    jobStore.claimNext = (params) => {
+    jobStore.claimNext = (signal) => {
       claimCalls += 1;
-      return defaultClaim(params);
+      return defaultClaim(signal);
     };
 
     workLoop.start();

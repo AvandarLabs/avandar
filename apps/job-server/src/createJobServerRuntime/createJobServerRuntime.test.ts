@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { createJobServerRuntime } from "@job-server/createJobServerRuntime/createJobServerRuntime";
 import { createJobHandlerRegistry } from "@job-server/jobHandlers/createJobHandlerRegistry/createJobHandlerRegistry";
 import { registerJobHandler } from "@job-server/jobHandlers/registerJobHandler/registerJobHandler";
@@ -10,6 +11,7 @@ import {
   IDLE_POLL_INTERVAL_MS,
 } from "@job-server/workLoop/workLoop.constants";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { uuid } from "$/lib/uuid";
 import type { BackgroundJob } from "$/models/jobs/BackgroundJob/BackgroundJob";
 import type { JobServerRuntime } from "@job-server/createJobServerRuntime/createJobServerRuntime";
 import type { JobHandler } from "@job-server/jobHandlers/JobHandler.types";
@@ -26,8 +28,8 @@ import type { LightMyRequestResponse } from "fastify";
 
 const SECRET = "example-shared-secret-0001";
 const IDLE_EXIT_MS = 120_000;
-const JOB_ID_1 = "00000000-0000-4000-8000-000000000001" as BackgroundJob.Id;
-const JOB_ID_2 = "00000000-0000-4000-8000-000000000002" as BackgroundJob.Id;
+const JOB_ID_1 = uuid<"BackgroundJob">("00000000-0000-4000-8000-000000000001");
+const JOB_ID_2 = uuid<"BackgroundJob">("00000000-0000-4000-8000-000000000002");
 
 function _makeJob(jobId: BackgroundJob.Id): FakeJobStoreQueueEntry {
   return createTestClaimedJob({ job: { id: jobId } });
@@ -193,9 +195,7 @@ describe("createJobServerRuntime", () => {
     // Empty poll completes; the pending wake immediately claims JOB_ID_2.
     inFlightPoll.resolve(undefined);
     await vi.advanceTimersByTimeAsync(0);
-    const finishedIds = jobStore.finishedJobs.map((job) => {
-      return job.jobId;
-    });
+    const finishedIds = jobStore.finishedJobs.map(prop("jobId"));
     expect(finishedIds).toEqual([JOB_ID_2]);
     expect(exitCodes).toEqual([]);
   });
@@ -300,6 +300,8 @@ describe("createJobServerRuntime", () => {
     });
     await runtime.app.ready();
     const closeApp = runtime.app.close.bind(runtime.app);
+    // Fastify's close overloads include a listener form that returns
+    // undefined, which this async stub cannot satisfy without a cast.
     runtime.app.close = (async () => {
       await closeGate.promise;
       await closeApp();

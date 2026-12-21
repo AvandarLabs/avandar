@@ -85,12 +85,15 @@ describe("wakeJobServer", () => {
     });
 
     expect(response.status).toBe(204);
-    const [url, init] = fetchImpl.mock.calls[0] as [
-      string,
-      RequestInit & { headers: Record<string, string> },
-    ];
+    const firstCall = fetchImpl.mock.calls[0];
+    if (firstCall === undefined) {
+      throw new Error("expected a wake fetch");
+    }
+    const [url, init] = firstCall;
     expect(url).toBe("https://jobs.example/wake");
-    expect(init.headers.authorization).toBe(`Bearer ${SECRET}`);
+    expect(init?.headers).toEqual(
+      expect.objectContaining({ authorization: `Bearer ${SECRET}` }),
+    );
   });
 
   it("forwards the wake with the shared secret and answers 204", async () => {
@@ -120,15 +123,18 @@ describe("wakeJobServer", () => {
     expect(response.status).toBe(204);
     expect(response.headers.get("Access-Control-Allow-Origin")).toBe("*");
     expect(cancelSpy).toHaveBeenCalledTimes(1);
-    const [url, init] = fetchImpl.mock.calls[0] as [
-      string,
-      RequestInit & { headers: Record<string, string> },
-    ];
+    const firstCall = fetchImpl.mock.calls[0];
+    if (firstCall === undefined) {
+      throw new Error("expected a wake fetch");
+    }
+    const [url, init] = firstCall;
     expect(url).toBe("https://jobs.example/wake");
-    expect(init.method).toBe("POST");
-    expect(init.headers.authorization).toBe(`Bearer ${SECRET}`);
-    expect(init.redirect).toBe("manual");
-    expect(init.signal).toBeInstanceOf(AbortSignal);
+    expect(init?.method).toBe("POST");
+    expect(init?.headers).toEqual(
+      expect.objectContaining({ authorization: `Bearer ${SECRET}` }),
+    );
+    expect(init?.redirect).toBe("manual");
+    expect(init?.signal).toBeInstanceOf(AbortSignal);
   });
 
   it("answers 502 without the redirect target or secret when the job server redirects", async () => {

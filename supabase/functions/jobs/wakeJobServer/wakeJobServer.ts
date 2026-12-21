@@ -16,8 +16,6 @@ const MIN_JOB_SERVER_SECRET_LENGTH = 16;
 
 type GetEnv = (name: string) => string | undefined;
 
-type JobServerTarget = { serverUrl: string; serverSecret: string };
-
 function _readSetting(
   options: Readonly<{ getEnv: GetEnv; name: string }>,
 ): string | undefined {
@@ -41,7 +39,7 @@ function _jsonErrorResponse(
  */
 export function readJobServerTarget(
   getEnv: GetEnv,
-): JobServerTarget | undefined {
+): { serverUrl: string; serverSecret: string } | undefined {
   const serverUrl = _readSetting({ getEnv, name: "AVA_JOB_SERVER_URL" });
   const serverSecret = _readSetting({ getEnv, name: "AVA_JOB_SERVER_SECRET" });
   if (

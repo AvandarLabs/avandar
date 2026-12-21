@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { createJobHandlerRegistry } from "@job-server/jobHandlers/createJobHandlerRegistry/createJobHandlerRegistry";
 import { registerJobHandler } from "@job-server/jobHandlers/registerJobHandler/registerJobHandler";
 import { createFakeJobStore } from "@job-server/testing/createFakeJobStore";
@@ -5,7 +6,8 @@ import { createNoopJobHandler } from "@job-server/testing/createNoopJobHandler";
 import { createRecordingLogger } from "@job-server/testing/createRecordingLogger";
 import { createTestClaimedJob } from "@job-server/testing/createTestClaimedJob";
 import { createWorkLoop } from "@job-server/workLoop/createWorkLoop/createWorkLoop";
-import { expect } from "vitest";
+import { expect, vi } from "vitest";
+import { uuid } from "$/lib/uuid";
 import type { BackgroundJob } from "$/models/jobs/BackgroundJob/BackgroundJob";
 import type {
   JobHandler,
@@ -26,18 +28,22 @@ import type {
 } from "@job-server/testing/createNoopJobHandler";
 import type { RecordingLogger } from "@job-server/testing/createRecordingLogger";
 import type { WorkLoop } from "@job-server/workLoop/createWorkLoop/createWorkLoop";
+import type { Mock, MockInstance } from "vitest";
 
 /** Idle poll interval used by `createWorkLoop` tests. */
 export const IDLE_POLL_INTERVAL_MS = 30_000;
 /** First synthetic job ID for `createWorkLoop` tests. */
-export const JOB_ID_1 =
-  "00000000-0000-4000-8000-000000000001" as BackgroundJob.Id;
+export const JOB_ID_1 = uuid<"BackgroundJob">(
+  "00000000-0000-4000-8000-000000000001",
+);
 /** Second synthetic job ID for `createWorkLoop` tests. */
-export const JOB_ID_2 =
-  "00000000-0000-4000-8000-000000000002" as BackgroundJob.Id;
+export const JOB_ID_2 = uuid<"BackgroundJob">(
+  "00000000-0000-4000-8000-000000000002",
+);
 /** Third synthetic job ID for `createWorkLoop` tests. */
-export const JOB_ID_3 =
-  "00000000-0000-4000-8000-000000000003" as BackgroundJob.Id;
+export const JOB_ID_3 = uuid<"BackgroundJob">(
+  "00000000-0000-4000-8000-000000000003",
+);
 /** Default claim token matching `createTestClaimedJob`. */
 export const CLAIM_ID = "55555555-5555-4555-8555-555555555555";
 /** Distinct claim token for unparseable claim tests. */
@@ -64,9 +70,7 @@ export function makeUnparseableClaim(
 export function getFinishedJobIdsFromStore(
   jobStore: Readonly<FakeJobStore>,
 ): BackgroundJob.Id[] {
-  return jobStore.finishedJobs.map((finishedJob) => {
-    return finishedJob.jobId;
-  });
+  return jobStore.finishedJobs.map(prop("jobId"));
 }
 
 /** Builds an error carrying a synthetic address message and error code. */
@@ -78,7 +82,10 @@ export function makeCodedTestError(code: string): Error {
 
 /** Wraps a callback so its first invocation throws a coded error. */
 export function wrapThrowOnce<TArgs extends readonly unknown[], TResult>(
-  options: Readonly<{ code: string; next: (...args: TArgs) => TResult }>,
+  options: Readonly<{
+    code: string;
+    originalCallback: (...args: TArgs) => TResult;
+  }>,
 ): (...args: TArgs) => TResult {
   let hasThrown = false;
   return (...args) => {
@@ -86,7 +93,7 @@ export function wrapThrowOnce<TArgs extends readonly unknown[], TResult>(
       hasThrown = true;
       throw makeCodedTestError(options.code);
     }
-    return options.next(...args);
+    return options.originalCallback(...args);
   };
 }
 
@@ -165,4 +172,116 @@ export function createWorkLoopHarness(options: WorkLoopHarnessOptions): {
   });
   options.activeLoops.push(workLoop);
   return { jobStore, logger, events, workLoop };
+}
+
+/** Captures unhandled rejections occurring while `run` executes. */
+export async function collectUnhandledRejections(
+  run: () => Promise<void>,
+): Promise<unknown[]> {
+  const rejections: unknown[] = [];
+  const onUnhandled = (reason: unknown) => {
+    rejections.push(reason);
+  };
+  process.on("unhandledRejection", onUnhandled);
+  try {
+    await run();
+    await Promise.resolve();
+  } finally {
+    process.off("unhandledRejection", onUnhandled);
+  }
+  return rejections;
+}
+
+/** Asserts shutdown released the claimed job without prepare or run. */
+export function expectShutdownReleasedClaimWithoutRunning(
+  options: Readonly<{
+    prepareSpy: MockInstance;
+    handlerRun: Mock;
+    jobStore: FakeJobStore;
+    isShutdownSettled: boolean;
+  }>,
+): void {
+  expect(options.prepareSpy).not.toHaveBeenCalled();
+  expect(options.handlerRun).not.toHaveBeenCalled();
+  expect(options.jobStore.releasedJobs).toEqual([
+    { jobId: JOB_ID_1, claimId: CLAIM_ID, state: { completedSteps: 2 } },
+  ]);
+  expect(options.isShutdownSettled).toBe(false);
+}
+
+/** Holds claimNext and release until the shutdown test opens those gates. */
+export function installShutdownClaimAndReleaseGates(
+  options: Readonly<{
+    jobStore: FakeJobStore;
+    claimGate: PromiseWithResolvers<ClaimNextResult | undefined>;
+    releaseGate: PromiseWithResolvers<void>;
+    claimObservation: { signal: AbortSignal | undefined; calls: number };
+  }>,
+): void {
+  options.jobStore.claimNext = (signal) => {
+    options.claimObservation.calls += 1;
+    options.claimObservation.signal = signal;
+    return new Promise((resolve, reject) => {
+      signal?.addEventListener(
+        "abort",
+        () => {
+          reject(Object.assign(new Error("Aborted"), { code: "aborted" }));
+        },
+        { once: true },
+      );
+      void options.claimGate.promise.then(resolve, reject);
+    });
+  };
+  const recordRelease = options.jobStore.release;
+  options.jobStore.release = async (params) => {
+    await recordRelease(params);
+    await options.releaseGate.promise;
+  };
+}
+
+type CreateShutdownClaimHarnessResult = {
+  claimGate: PromiseWithResolvers<ClaimNextResult | undefined>;
+  releaseGate: PromiseWithResolvers<void>;
+  handlerRun: Mock;
+  prepareSpy: MockInstance;
+  claimObservation: { signal: AbortSignal | undefined; calls: number };
+  jobStore: FakeJobStore;
+  workLoop: WorkLoop;
+};
+
+/** Builds a shutdown harness whose claim and release stay gated. */
+export function createShutdownClaimHarness(
+  activeLoops: WorkLoop[],
+): CreateShutdownClaimHarnessResult {
+  const claimGate = Promise.withResolvers<ClaimNextResult | undefined>();
+  const releaseGate = Promise.withResolvers<void>();
+  const handlerRun = vi.fn(async () => {
+    return { status: "succeeded" as const, result: {} };
+  });
+  const registered = registerJobHandler(createNoopJobHandler(handlerRun));
+  const prepareSpy = vi.spyOn(registered, "prepare");
+  const claimObservation: CreateShutdownClaimHarnessResult["claimObservation"] =
+    {
+      signal: undefined,
+      calls: 0,
+    };
+  const { jobStore, workLoop } = createWorkLoopHarness({
+    activeLoops,
+    handler: registered,
+  });
+  installShutdownClaimAndReleaseGates({
+    jobStore,
+    claimGate,
+    releaseGate,
+    claimObservation,
+  });
+  return {
+    claimGate,
+    releaseGate,
+    handlerRun,
+    prepareSpy,
+    claimObservation,
+    jobStore,
+    workLoop,
+  };
 }

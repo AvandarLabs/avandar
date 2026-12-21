@@ -2,7 +2,7 @@ import type { Dataset } from "$/models/datasets/Dataset/Dataset.ts";
 import type { SupabaseCrudModelSpec } from "$/models/SupabaseCrudModelSpec.ts";
 import type { User } from "$/models/User/User.ts";
 import type { Workspace } from "$/models/Workspace/Workspace.ts";
-import type { Enums } from "$/types/database.types.ts";
+import type { Enums, Json } from "$/types/database.types.ts";
 import type { UUID } from "@avandar/utils";
 import type { SetOptional } from "type-fest";
 
@@ -17,7 +17,7 @@ export type BackgroundJobStatus = Enums<"background_jobs__status">;
  * Counts a finished job wrote. Keys are stored as each job type's handler
  * writes them.
  */
-export type BackgroundJobResult = Readonly<Record<string, unknown>>;
+export type BackgroundJobResult = { [key: string]: Json | undefined };
 
 type BackgroundJobRead = {
   attemptCount: number;

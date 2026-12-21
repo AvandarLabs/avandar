@@ -96,9 +96,7 @@ values
   ('b5000001-0000-4000-8000-000000000001'::uuid, 'b6000001-0000-4000-8000-000000000001'::uuid),
   ('b5000002-0000-4000-8000-000000000002'::uuid, 'b6000002-0000-4000-8000-000000000002'::uuid);
 
-/**
- * Counts the jobs with one id that a user can read.
- */
+/** Counts the jobs with one id that a user can read. */
 create function pg_temp.visible_jobs (p_user_id uuid, p_job_id uuid) returns integer language plpgsql as $$
 declare
   v_count integer;
@@ -114,9 +112,7 @@ begin
 end;
 $$;
 
-/**
- * Counts the jobs in one workspace that a user can read.
- */
+/** Counts the jobs in one workspace that a user can read. */
 create function pg_temp.visible_workspace_jobs (p_user_id uuid, p_workspace_id uuid) returns integer language plpgsql as $$
 declare
   v_count integer;

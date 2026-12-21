@@ -10,12 +10,11 @@ import { JobServerEnvError } from "@job-server/readJobServerEnv/JobServerEnvErro
  */
 export function describeStartupError(error: unknown): Record<string, unknown> {
   const details = describeErrorForLog(error);
-  if (error instanceof JobServerEnvError) {
-    return {
-      ...details,
-      variableNames: [...error.variableNames],
-      msg: error.message,
-    };
-  }
-  return { ...details, msg: "The job server failed to start." };
+  return error instanceof JobServerEnvError
+    ? {
+        ...details,
+        variableNames: [...error.variableNames],
+        msg: error.message,
+      }
+    : { ...details, msg: "The job server failed to start." };
 }

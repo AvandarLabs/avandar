@@ -4,34 +4,27 @@ import {
   JOB_ID,
   makeClaimedJobRow,
   makeClaimRow,
-} from "@job-server/jobStore/__tests__/createSupabaseJobStore.fixtures";
-import {
-  createSupabaseJobStore,
-  JOB_STORE_RPC_TIMEOUT_MS,
-} from "@job-server/jobStore/createSupabaseJobStore";
+} from "@job-server/jobStore/createSupabaseJobStore/__tests__/createSupabaseJobStore.fixtures";
+import { createSupabaseJobStore } from "@job-server/jobStore/createSupabaseJobStore/createSupabaseJobStore";
 import { describe, expect, it } from "vitest";
 import type { JobHandlerOutcome } from "@job-server/jobHandlers/JobHandler.types";
 
 describe("createSupabaseJobStore RPCs", () => {
-  it("exports a 10-second default RPC timeout", () => {
-    expect(JOB_STORE_RPC_TIMEOUT_MS).toBe(10_000);
-  });
-
   it("returns undefined on an empty claim and attaches an abort signal", async () => {
     const fake = createFakeRpcClient(async () => {
-      return { data: [], error: null };
+      return { data: [], error: undefined };
     });
-    const store = createSupabaseJobStore(fake.client);
+    const store = createSupabaseJobStore({ supabaseAdminClient: fake.client });
     await expect(store.claimNext()).resolves.toBeUndefined();
-    expect(fake.calls[0]?.fnName).toBe("background_jobs__claim_next");
+    expect(fake.calls[0]?.functionName).toBe("background_jobs__claim_next");
     expect(fake.calls[0]?.signal).toBeInstanceOf(AbortSignal);
   });
 
   it("parses a claimed job row with its private claimId", async () => {
     const fake = createFakeRpcClient(async () => {
-      return { data: [makeClaimRow()], error: null };
+      return { data: [makeClaimRow()], error: undefined };
     });
-    const store = createSupabaseJobStore(fake.client);
+    const store = createSupabaseJobStore({ supabaseAdminClient: fake.client });
     await expect(store.claimNext()).resolves.toEqual({
       kind: "claimed",
       claimedJob: {
@@ -53,9 +46,9 @@ describe("createSupabaseJobStore RPCs", () => {
       ],
     ];
     const fake = createFakeRpcClient(async () => {
-      return { data: responses.shift(), error: null };
+      return { data: responses.shift(), error: undefined };
     });
-    const store = createSupabaseJobStore(fake.client);
+    const store = createSupabaseJobStore({ supabaseAdminClient: fake.client });
     await expect(store.claimNext()).resolves.toEqual({
       kind: "unparseable",
       jobId: JOB_ID,
@@ -70,14 +63,14 @@ describe("createSupabaseJobStore RPCs", () => {
     });
   });
 
-  it("throws when a claimed row lacks a trusted job.id or claim_id", async () => {
+  it("throws when a claimed row has an unparseable job.id", async () => {
     const fake = createFakeRpcClient(async () => {
       return {
         data: [makeClaimRow({ job: makeClaimedJobRow({ id: "bad" }) })],
-        error: null,
+        error: undefined,
       };
     });
-    const store = createSupabaseJobStore(fake.client);
+    const store = createSupabaseJobStore({ supabaseAdminClient: fake.client });
     await expect(store.claimNext()).rejects.toThrow();
   });
 
@@ -93,7 +86,9 @@ describe("createSupabaseJobStore RPCs", () => {
         },
       };
     });
-    const caught = await createSupabaseJobStore(fake.client)
+    const caught = await createSupabaseJobStore({
+      supabaseAdminClient: fake.client,
+    })
       .claimNext()
       .catch((error: unknown) => {
         return error;
@@ -104,15 +99,18 @@ describe("createSupabaseJobStore RPCs", () => {
       code: "57P01",
     });
     expect(JSON.stringify(caught)).not.toContain("Fifth Avenue");
-    expect((caught as Error).message).not.toContain("Fifth Avenue");
+    if (!(caught instanceof Error)) {
+      throw new Error("expected an Error");
+    }
+    expect(caught.message).not.toContain("Fifth Avenue");
   });
 
   it("sends p_claim_id on heartbeat and returns the boolean response", async () => {
     const results = [true, false];
     const fake = createFakeRpcClient(async () => {
-      return { data: results.shift(), error: null };
+      return { data: results.shift(), error: undefined };
     });
-    const store = createSupabaseJobStore(fake.client);
+    const store = createSupabaseJobStore({ supabaseAdminClient: fake.client });
     const params = {
       jobId: JOB_ID,
       claimId: CLAIM_ID,
@@ -122,7 +120,7 @@ describe("createSupabaseJobStore RPCs", () => {
     await expect(store.heartbeat(params)).resolves.toBe(true);
     await expect(store.heartbeat(params)).resolves.toBe(false);
     expect(fake.calls[0]).toMatchObject({
-      fnName: "background_jobs__heartbeat",
+      functionName: "background_jobs__heartbeat",
       args: {
         p_job_id: JOB_ID,
         p_claim_id: CLAIM_ID,
@@ -137,9 +135,11 @@ describe("createSupabaseJobStore RPCs", () => {
     "throws invalid_response when heartbeat returns non-boolean %j",
     async (badData) => {
       const fake = createFakeRpcClient(async () => {
-        return { data: badData, error: null };
+        return { data: badData, error: undefined };
       });
-      const store = createSupabaseJobStore(fake.client);
+      const store = createSupabaseJobStore({
+        supabaseAdminClient: fake.client,
+      });
       await expect(
         store.heartbeat({
           jobId: JOB_ID,
@@ -153,18 +153,18 @@ describe("createSupabaseJobStore RPCs", () => {
 
   it("sends p_claim_id on saveState and release with abort signals", async () => {
     const fake = createFakeRpcClient(async () => {
-      return { data: null, error: null };
+      return { data: null, error: undefined };
     });
-    const store = createSupabaseJobStore(fake.client);
+    const store = createSupabaseJobStore({ supabaseAdminClient: fake.client });
     const params = { jobId: JOB_ID, claimId: CLAIM_ID, state: { step: 2 } };
     await store.saveState(params);
     await store.release(params);
     expect(fake.calls[0]).toMatchObject({
-      fnName: "background_jobs__save_state",
+      functionName: "background_jobs__save_state",
       args: { p_job_id: JOB_ID, p_claim_id: CLAIM_ID, p_state: { step: 2 } },
     });
     expect(fake.calls[1]).toMatchObject({
-      fnName: "background_jobs__release",
+      functionName: "background_jobs__release",
       args: { p_job_id: JOB_ID, p_claim_id: CLAIM_ID, p_state: { step: 2 } },
     });
     expect(fake.calls[0]?.signal).toBeInstanceOf(AbortSignal);
@@ -216,11 +216,13 @@ describe("createSupabaseJobStore RPCs", () => {
     "sends exact finish args with p_claim_id for %s",
     async (_label, outcome, expectedArgs) => {
       const fake = createFakeRpcClient(async () => {
-        return { data: null, error: null };
+        return { data: null, error: undefined };
       });
-      const store = createSupabaseJobStore(fake.client);
+      const store = createSupabaseJobStore({
+        supabaseAdminClient: fake.client,
+      });
       await store.finish({ jobId: JOB_ID, claimId: CLAIM_ID, outcome });
-      expect(fake.calls[0]?.fnName).toBe("background_jobs__finish");
+      expect(fake.calls[0]?.functionName).toBe("background_jobs__finish");
       expect(fake.calls[0]?.args).toEqual(expectedArgs);
       expect(fake.calls[0]?.signal).toBeInstanceOf(AbortSignal);
     },

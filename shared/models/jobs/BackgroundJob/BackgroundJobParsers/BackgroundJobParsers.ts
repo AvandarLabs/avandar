@@ -8,6 +8,7 @@ import {
 } from "@avandar/utils";
 import { z } from "zod";
 import { supabaseJSONSchema } from "$/lib/zodHelpers.ts";
+import { Constants } from "$/types/database.types.ts";
 import type {
   BackgroundJobModel,
   BackgroundJobResult,
@@ -25,12 +26,12 @@ const DBReadSchema = z.object({
   finished_at: z.iso.datetime({ offset: true }).nullable(),
   heartbeat_at: z.iso.datetime({ offset: true }).nullable(),
   id: z.uuid(),
-  job_type: z.enum(["geocode_dataset"]),
+  job_type: z.enum(Constants.public.Enums.background_jobs__type),
   progress_current: z.number(),
   progress_total: z.number(),
   result: supabaseJSONSchema.nullable(),
   started_at: z.iso.datetime({ offset: true }).nullable(),
-  status: z.enum(["queued", "running", "succeeded", "failed", "cancelled"]),
+  status: z.enum(Constants.public.Enums.background_jobs__status),
   updated_at: z.iso.datetime({ offset: true }),
   workspace_id: z.uuid(),
 });
@@ -48,10 +49,22 @@ const NULLABLE_COLUMNS = [
   "started_at",
 ] as const;
 
+function _readResult(result: Json | null): BackgroundJobResult | undefined {
+  if (result === null) {
+    return undefined;
+  }
+  if (typeof result !== "object" || Array.isArray(result)) {
+    throw new Error("Background job result must be a JSON object.");
+  }
+  return result;
+}
+
 /** Converts every column except `result`, whose keys stay as stored. */
 function _camelCaseReadRow(
   row: Omit<BackgroundJobModel["DBRead"], "result">,
 ): ModelReadWithoutResult {
+  // camelCaseKeysDeep and nullsToUndefinedDeep drop branded IDs and
+  // model field types, so TypeScript cannot prove the rebuilt row.
   const camelCaseRow = camelCaseKeysDeep(row) as ModelReadWithoutResult;
   return nullsToUndefinedDeep(camelCaseRow) as ModelReadWithoutResult;
 }
@@ -59,6 +72,8 @@ function _camelCaseReadRow(
 function _snakeCaseInsertRow(
   row: Omit<BackgroundJobModel["Insert"], "result">,
 ): DBInsertWithoutResult {
+  // snakeCaseKeysDeep and excludeNullsExceptInProps return untyped
+  // objects, so TypeScript cannot prove the insert row shape.
   const snakeCaseRow = snakeCaseKeysDeep(row) as DBInsertWithoutResult;
   const nullableRow = undefinedsToNullsDeep(snakeCaseRow);
   return excludeNullsExceptInProps(NULLABLE_COLUMNS)(
@@ -69,6 +84,8 @@ function _snakeCaseInsertRow(
 function _snakeCaseUpdateRow(
   row: Omit<BackgroundJobModel["Update"], "result">,
 ): DBUpdateWithoutResult {
+  // snakeCaseKeysDeep and excludeNullsExceptInProps return untyped
+  // objects, so TypeScript cannot prove the update row shape.
   const snakeCaseRow = snakeCaseKeysDeep(row) as DBUpdateWithoutResult;
   const nullableRow = undefinedsToNullsDeep(snakeCaseRow);
   return excludeNullsExceptInProps(NULLABLE_COLUMNS)(
@@ -88,21 +105,21 @@ export const BackgroundJobParsers =
       const { result, ...row } = databaseReadRow;
       return {
         ..._camelCaseReadRow(row),
-        result: (result ?? undefined) as BackgroundJobResult | undefined,
+        result: _readResult(result),
       };
     },
     fromModelInsertToDBInsert: (model) => {
       const { result, ...row } = model;
       return {
         ..._snakeCaseInsertRow(row),
-        result: (result ?? null) as Json,
+        result: result ?? null,
       };
     },
     fromModelUpdateToDBUpdate: (model) => {
       const { result, ...row } = model;
       return {
         ..._snakeCaseUpdateRow(row),
-        ...(result === undefined ? {} : { result: result as Json }),
+        ...(result === undefined ? {} : { result }),
       };
     },
   });

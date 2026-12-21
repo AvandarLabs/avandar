@@ -1,11 +1,12 @@
-import { createSupabaseJobStore } from "@job-server/jobStore/createSupabaseJobStore";
-import type { BackgroundJob } from "$/models/jobs/BackgroundJob/BackgroundJob";
-import type { JobStoreRpcClient } from "@job-server/jobStore/createSupabaseJobStore";
+import { createSupabaseJobStore } from "@job-server/jobStore/createSupabaseJobStore/createSupabaseJobStore";
+import { uuid } from "$/lib/uuid";
+import type { JobStoreRpcClient } from "@job-server/jobStore/createSupabaseJobStore/createSupabaseJobStore";
 import type { JobStore } from "@job-server/jobStore/JobStore.types";
 
 /** Synthetic job ID used across `createSupabaseJobStore` tests. */
-export const JOB_ID =
-  "33333333-3333-4333-8333-333333333333" as BackgroundJob.Id;
+export const JOB_ID = uuid<"BackgroundJob">(
+  "33333333-3333-4333-8333-333333333333",
+);
 
 /** Synthetic claim token used across `createSupabaseJobStore` tests. */
 export const CLAIM_ID = "55555555-5555-4555-8555-555555555555";
@@ -38,7 +39,7 @@ export function makeClaimedJobRow(
 
 /** Captured RPC invocation recorded by the fake RPC client. */
 export type RecordedRpcCall = {
-  fnName: string;
+  functionName: string;
   args: unknown;
   signal: AbortSignal | undefined;
 };
@@ -46,27 +47,40 @@ export type RecordedRpcCall = {
 /** Response shape produced by fake RPC handlers in store tests. */
 export type FakeRpcResponse = {
   data: unknown;
-  error: {
-    code?: string;
-    message?: string;
-    details?: string;
-    hint?: string;
-  } | null;
+  error:
+    | {
+        code?: string;
+        message?: string;
+        details?: string;
+        hint?: string;
+      }
+    | undefined;
 };
+
+function _makeRpcResponseFromFake(response: FakeRpcResponse): {
+  data: unknown;
+  error: NonNullable<FakeRpcResponse["error"]> | null;
+} {
+  return {
+    data: response.data,
+    error: response.error ?? null,
+  };
+}
 
 /** Creates a fake `JobStoreRpcClient` that records calls and delegates. */
 export function createFakeRpcClient(
   execute: (call: Readonly<RecordedRpcCall>) => Promise<FakeRpcResponse>,
 ): { calls: RecordedRpcCall[]; client: JobStoreRpcClient } {
   const calls: RecordedRpcCall[] = [];
-  const rpc = (fnName: string, args?: unknown) => {
-    const call: RecordedRpcCall = { fnName, args, signal: undefined };
+  const rpc = (functionName: string, args?: unknown) => {
+    const call: RecordedRpcCall = { functionName, args, signal: undefined };
     calls.push(call);
-    const then: PromiseLike<FakeRpcResponse>["then"] = (
-      onfulfilled,
-      onrejected,
-    ) => {
-      return execute(call).then(onfulfilled, onrejected);
+    const then: PromiseLike<
+      ReturnType<typeof _makeRpcResponseFromFake>
+    >["then"] = (onfulfilled, onrejected) => {
+      return execute(call)
+        .then(_makeRpcResponseFromFake)
+        .then(onfulfilled, onrejected);
     };
     const builder = {
       abortSignal: (signal: AbortSignal) => {
@@ -80,28 +94,21 @@ export function createFakeRpcClient(
   return { calls, client: { rpc } };
 }
 
-/** Creates a store whose fake RPC rejects or returns an error when aborted. */
-export function createAbortingStore(
-  options: Readonly<{
-    rpcTimeoutMs: number;
-    errorName: "AbortError" | "TimeoutError";
-  }>,
-): JobStore {
+function _createAbortingRpcExecute(
+  errorName: "AbortError" | "TimeoutError",
+): (call: Readonly<RecordedRpcCall>) => Promise<FakeRpcResponse> {
   const modes: Array<"error_result" | "throw"> = ["error_result", "throw"];
-  const fake = createFakeRpcClient((call) => {
+  return (call) => {
     const mode = modes.shift();
     const onAbort = async (): Promise<FakeRpcResponse> => {
       if (mode === "throw") {
-        throw new DOMException(
-          "Failed for 350 Fifth Avenue",
-          options.errorName,
-        );
+        throw new DOMException("Failed for 350 Fifth Avenue", errorName);
       }
       return {
         data: null,
         error: {
           code: "",
-          message: `${options.errorName}: 350 Fifth Avenue`,
+          message: `${errorName}: 350 Fifth Avenue`,
         },
       };
     };
@@ -121,8 +128,21 @@ export function createAbortingStore(
         { once: true },
       );
     });
-  });
-  return createSupabaseJobStore(fake.client, {
+  };
+}
+
+/** Creates a store whose fake RPC rejects or returns an error when aborted. */
+export function createAbortingStore(
+  options: Readonly<{
+    rpcTimeoutMs: number;
+    errorName: "AbortError" | "TimeoutError";
+  }>,
+): JobStore {
+  const fake = createFakeRpcClient(
+    _createAbortingRpcExecute(options.errorName),
+  );
+  return createSupabaseJobStore({
+    supabaseAdminClient: fake.client,
     rpcTimeoutMs: options.rpcTimeoutMs,
   });
 }

@@ -5,22 +5,16 @@ import {
   collectUnhandledRejections,
   createRunClaimedJobHarness,
   expectStateRecord,
+  makeNestedCheckpointState,
+  parseNestedCheckpointState,
   runAndAbort,
   UNRESPONSIVE_GRACE_MS,
   waitForAbort,
+  type NestedCheckpointState,
 } from "@job-server/workLoop/runClaimedJob/__tests__/runClaimedJob.fixtures";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const CLAIM_ID_B = "66666666-6666-4666-8666-666666666666";
-
-type NestedCheckpointState = {
-  cursor: { page: number };
-  seenIds: string[];
-};
-
-function _makeNestedState(): NestedCheckpointState {
-  return { cursor: { page: 1 }, seenIds: ["row-1"] };
-}
 
 describe("runClaimedJob checkpoint saves", () => {
   beforeEach(() => {
@@ -298,14 +292,14 @@ describe("runClaimedJob checkpoint saves", () => {
 
   it("releases original nested state when an identity parseState handler mutates state in place without saveState", async () => {
     const harness = createRunClaimedJobHarness({
-      claimedJob: createTestClaimedJob({ state: _makeNestedState() }),
+      claimedJob: createTestClaimedJob({ state: makeNestedCheckpointState() }),
       handler: registerJobHandler<unknown, NestedCheckpointState>({
         jobType: "geocode_dataset",
         parsePayload: (raw) => {
           return raw;
         },
         parseState: (raw) => {
-          return raw as NestedCheckpointState;
+          return parseNestedCheckpointState(raw);
         },
         run: async (context) => {
           context.state.cursor.page = 99;
@@ -319,20 +313,20 @@ describe("runClaimedJob checkpoint saves", () => {
 
     await runAndAbort(harness);
     expect(harness.jobStore.releasedJobs).toEqual([
-      expectStateRecord(_makeNestedState()),
+      expectStateRecord(makeNestedCheckpointState()),
     ]);
   });
 
   it("releases original nested state when parseState and run mutate nested properties without saveState", async () => {
     const harness = createRunClaimedJobHarness({
-      claimedJob: createTestClaimedJob({ state: _makeNestedState() }),
+      claimedJob: createTestClaimedJob({ state: makeNestedCheckpointState() }),
       handler: registerJobHandler<unknown, NestedCheckpointState>({
         jobType: "geocode_dataset",
         parsePayload: (raw) => {
           return raw;
         },
         parseState: (raw) => {
-          const parsed = raw as NestedCheckpointState;
+          const parsed = parseNestedCheckpointState(raw);
           parsed.cursor.page = 50;
           parsed.seenIds.push("parsed");
           return parsed;
@@ -349,7 +343,7 @@ describe("runClaimedJob checkpoint saves", () => {
 
     await runAndAbort(harness);
     expect(harness.jobStore.releasedJobs).toEqual([
-      expectStateRecord(_makeNestedState()),
+      expectStateRecord(makeNestedCheckpointState()),
     ]);
   });
 
@@ -359,14 +353,14 @@ describe("runClaimedJob checkpoint saves", () => {
       seenIds: ["row-1", "row-2"],
     };
     const harness = createRunClaimedJobHarness({
-      claimedJob: createTestClaimedJob({ state: _makeNestedState() }),
+      claimedJob: createTestClaimedJob({ state: makeNestedCheckpointState() }),
       handler: registerJobHandler<unknown, NestedCheckpointState>({
         jobType: "geocode_dataset",
         parsePayload: (raw) => {
           return raw;
         },
         parseState: (raw) => {
-          const parsed = raw as NestedCheckpointState;
+          const parsed = parseNestedCheckpointState(raw);
           parsed.cursor.page = 50;
           return parsed;
         },

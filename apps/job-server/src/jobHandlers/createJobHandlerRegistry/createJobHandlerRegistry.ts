@@ -1,3 +1,4 @@
+import { makeMap, prop } from "@avandar/utils";
 import type { BackgroundJob } from "$/models/jobs/BackgroundJob/BackgroundJob";
 import type { RegisteredJobHandler } from "@job-server/jobHandlers/JobHandler.types";
 
@@ -14,9 +15,7 @@ export function createJobHandlerRegistry(
   handlers: readonly RegisteredJobHandler[],
 ): JobHandlerRegistry {
   const duplicateJobType = handlers
-    .map((handler) => {
-      return handler.jobType;
-    })
+    .map(prop("jobType"))
     .find((jobType, index, jobTypes) => {
       return jobTypes.indexOf(jobType) !== index;
     });
@@ -25,11 +24,7 @@ export function createJobHandlerRegistry(
       `Two job handlers are registered for "${duplicateJobType}".`,
     );
   }
-  const handlersByJobType = new Map(
-    handlers.map((handler) => {
-      return [handler.jobType, handler] as const;
-    }),
-  );
+  const handlersByJobType = makeMap(handlers, { key: "jobType" });
   return {
     get: (jobType) => {
       return handlersByJobType.get(jobType);

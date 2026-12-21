@@ -1,8 +1,5 @@
 import { describeErrorForLog } from "@job-server/logging/describeErrorForLog";
-import {
-  awaitAllWithBoundedGrace,
-  awaitOrAbort,
-} from "@job-server/workLoop/abortRaceHelpers";
+import { AbortRaceHelpers } from "@job-server/workLoop/AbortRaceHelpers/AbortRaceHelpers";
 import type { BackgroundJob } from "$/models/jobs/BackgroundJob/BackgroundJob";
 import type { JobStore } from "@job-server/jobStore/JobStore.types";
 import type { JobServerLogger } from "@job-server/logging/JobServerLogger.types";
@@ -69,14 +66,9 @@ type TrackerState = {
   onRunSignalAbort: () => void;
 };
 
-type TrackerContext = Readonly<{
+type TrackerContext = {
   trackerOptions: Readonly<RunningJobTrackerOptions>;
   state: TrackerState;
-}>;
-
-type HeartbeatWriteOutcome = {
-  isStillRunning: boolean;
-  didSucceed: boolean;
 };
 
 function _isTrackerClosed(state: Readonly<TrackerState>): boolean {
@@ -123,7 +115,7 @@ function _armInactivityTimer(context: TrackerContext): void {
 
 async function _writeHeartbeat(
   context: TrackerContext,
-): Promise<HeartbeatWriteOutcome> {
+): Promise<{ isStillRunning: boolean; didSucceed: boolean }> {
   const { jobStore, jobId, claimId, logger } = context.trackerOptions;
   try {
     const isStillRunning = await jobStore.heartbeat({
@@ -186,7 +178,7 @@ async function _sendLatestHeartbeatWhenIdle(
     return false;
   }
   if (state.inFlightHeartbeat !== undefined) {
-    const waitResult = await awaitOrAbort({
+    const waitResult = await AbortRaceHelpers.awaitOrAbort({
       promise: state.inFlightHeartbeat,
       signal: state.rpcSignal,
     });
@@ -199,7 +191,7 @@ async function _sendLatestHeartbeatWhenIdle(
     ...context,
     resetInactivityOnSuccess: true,
   });
-  const result = await awaitOrAbort({
+  const result = await AbortRaceHelpers.awaitOrAbort({
     promise: heartbeatPromise,
     signal: state.rpcSignal,
   });
@@ -299,7 +291,7 @@ async function _stopTracker(context: TrackerContext): Promise<void> {
         : [state.inFlightHeartbeat]),
       ...(state.inFlightSave === undefined ? [] : [state.inFlightSave]),
     ];
-    await awaitAllWithBoundedGrace({
+    await AbortRaceHelpers.awaitAllWithBoundedGrace({
       promises: pendingWrites,
       signal: state.rpcSignal,
       graceMs: trackerOptions.unresponsiveGraceMs,

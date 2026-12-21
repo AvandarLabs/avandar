@@ -172,9 +172,8 @@ function _createRuntimeWorkLoop(
 }
 
 /**
- * Wires `createJobServer`, `createIdleExitTimer`, `createWorkLoop`, and
- * coalesced shutdown so accepted wakes suspend idle exit, shutdown rejects
- * new wakes with 503, and settlement failures produce exit code 1.
+ * Creates the running job server: HTTP app, work loop, idle exit, and
+ * shutdown. Returns a runtime callers start, and that tests can shut down.
  *
  * Use it to start a job server process with an HTTP wake endpoint, or in
  * integration tests with a fake job store.

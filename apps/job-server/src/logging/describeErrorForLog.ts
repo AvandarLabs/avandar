@@ -3,9 +3,7 @@
  * row data such as an address. Keeps the error's name and, when it has one,
  * its string `code` (a Postgres or PostgREST error code).
  */
-export function describeErrorForLog(
-  error: unknown,
-): Readonly<Record<string, string>> {
+export function describeErrorForLog(error: unknown): Record<string, string> {
   if (!(error instanceof Error)) {
     return { errorName: typeof error };
   }

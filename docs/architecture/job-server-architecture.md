@@ -37,7 +37,8 @@ The model is `BackgroundJob` in
 1. Something queues a job: a `security definer` RPC inserts the job row and
    its payload row in one transaction.
 2. The app calls the signed-in edge route `POST /jobs/wake`
-   (`supabase/functions/jobs/JobsRoutes.ts`,
+   (`supabase/functions/jobs/serveJobs.ts`,
+   `supabase/functions/jobs/JobsRoutes/JobsRoutes.ts`,
    `supabase/functions/jobs/wakeJobServer/wakeJobServer.ts`). It trims
    `AVA_JOB_SERVER_URL` and `AVA_JOB_SERVER_SECRET` and answers `503` when
    either is missing, blank, or when the trimmed secret is shorter than 16
@@ -53,7 +54,7 @@ The model is `BackgroundJob` in
    finishes), and answers `202` at once. Once shutdown has started, `POST /wake`
    answers `503` without starting work or timers.
 4. `createSupabaseJobStore`
-   (`apps/job-server/src/jobStore/createSupabaseJobStore.ts`) bounds
+   (`apps/job-server/src/jobStore/createSupabaseJobStore/createSupabaseJobStore.ts`) bounds
    `claimNext` with a 5-second timeout (`JOB_STORE_CLAIM_TIMEOUT_MS`) and
    other RPCs with a 10-second timeout (`JOB_STORE_RPC_TIMEOUT_MS`),
    propagates caller abort signals, and drops Postgres messages and details
@@ -125,7 +126,7 @@ the server.
 `createJobServerRuntime`
 (`apps/job-server/src/createJobServerRuntime/createJobServerRuntime.ts`) wires
 the HTTP server, work loop, idle exit timer, and coalesced shutdown for
-`apps/job-server/src/index.ts`.
+`apps/job-server/src/startJobServer.ts`.
 
 - **Idle.** After `JOB_SERVER_IDLE_EXIT_MS` (default `300000` ms, 5 minutes)
   with no accepted wake or claimed job, `createIdleExitTimer`

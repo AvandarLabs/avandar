@@ -22,9 +22,7 @@ set search_path to extensions, public;
 
 create extension if not exists dblink with schema extensions;
 
-/**
- * Builds a connection string to the current database for `dblink`.
- */
+/** Builds a connection string to the current database for `dblink`. */
 create function pg_temp.connection_string () returns text language sql as $$
   -- Uses inet_server_addr() instead of 127.0.0.1: local loopback uses trust
   -- auth, which Postgres rejects for non-superuser dblink connections.

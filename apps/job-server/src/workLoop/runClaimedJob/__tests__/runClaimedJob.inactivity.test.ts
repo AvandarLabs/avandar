@@ -28,7 +28,7 @@ describe("runClaimedJob inactivity and ownership loss", () => {
     vi.useRealTimers();
   });
 
-  it("aborts a hung handler after 35 minutes despite periodic heartbeats, bounds grace, ignores late callbacks and rejections, and leaves attempt < 3 for stale reclaim", async () => {
+  it("aborts a hung handler after 35 minutes despite periodic heartbeats, bounds grace, and ignores late callbacks and rejections", async () => {
     const neverSettles = Promise.withResolvers<never>();
     let capturedContext: JobHandlerContext<NoopPayload, NoopState> | undefined;
     const { jobStore, logger, run } = createRunClaimedJobHarness({

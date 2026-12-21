@@ -1,4 +1,4 @@
-import { awaitOrAbort } from "@job-server/workLoop/abortRaceHelpers";
+import { AbortRaceHelpers } from "@job-server/workLoop/AbortRaceHelpers/AbortRaceHelpers";
 import { describe, expect, it, vi } from "vitest";
 
 async function _collectUnhandledRejections(
@@ -26,7 +26,7 @@ describe("awaitOrAbort", () => {
     const removeSpy = vi.spyOn(controller.signal, "removeEventListener");
     const deferred = Promise.withResolvers<string>();
 
-    const waiting = awaitOrAbort({
+    const waiting = AbortRaceHelpers.awaitOrAbort({
       promise: deferred.promise,
       signal: controller.signal,
     });
@@ -44,7 +44,7 @@ describe("awaitOrAbort", () => {
     let caught: unknown;
 
     const rejections = await _collectUnhandledRejections(async () => {
-      const waiting = awaitOrAbort({
+      const waiting = AbortRaceHelpers.awaitOrAbort({
         promise: deferred.promise,
         signal: controller.signal,
       }).catch((error: unknown) => {
@@ -65,7 +65,7 @@ describe("awaitOrAbort", () => {
     let result: unknown;
 
     const rejections = await _collectUnhandledRejections(async () => {
-      const waiting = awaitOrAbort({
+      const waiting = AbortRaceHelpers.awaitOrAbort({
         promise: deferred.promise,
         signal: controller.signal,
       });
@@ -85,7 +85,7 @@ describe("awaitOrAbort", () => {
     let result: unknown;
 
     const rejections = await _collectUnhandledRejections(async () => {
-      result = await awaitOrAbort({
+      result = await AbortRaceHelpers.awaitOrAbort({
         promise: deferred.promise,
         signal: controller.signal,
       });

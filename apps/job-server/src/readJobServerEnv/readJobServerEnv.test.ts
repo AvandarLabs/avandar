@@ -90,10 +90,11 @@ describe("readJobServerEnv", () => {
       code: "invalid_job_server_env",
       variableNames: ["AVA_JOB_SERVER_SECRET"],
     });
-    expect((caught as JobServerEnvError).message).toContain(
-      "AVA_JOB_SERVER_SECRET",
-    );
-    expect((caught as JobServerEnvError).message).not.toContain("too-short");
+    if (!(caught instanceof JobServerEnvError)) {
+      throw new Error("expected a JobServerEnvError");
+    }
+    expect(caught.message).toContain("AVA_JOB_SERVER_SECRET");
+    expect(caught.message).not.toContain("too-short");
   });
 
   it("rejects an idle exit delay above the 32-bit timer ceiling", () => {
