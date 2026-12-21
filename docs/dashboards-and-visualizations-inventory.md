@@ -829,8 +829,15 @@ Recorded because they bound what exists today, not as a work plan.
   (no funnel, radar, bubble).
 - **Date-column detection is heuristic** — flagged in-code as "not a great
   way to handle date columns".
-- **`DataViz` block height is fixed** at 420px, with no per-block sizing
-  control.
+- **`DataViz` chart height is fixed** at 420px, while dashboard result tables
+  (`vizType === "table"`) fit their displayed rows up to a 420px cap and hide
+  the pagination bar at 50 or fewer filtered rows.
+- **Dashboard chat edits** — hosted chat, online data agent, and offline data
+  agent support dashboard title renames and top-level block placement
+  (`top`, `bottom`, `before`/`after` a per-turn structural token) delivered
+  through the workspace-scoped `DashboardEditBridge` for open drafts (tracking
+  browser tab title and Save dirty state) or v2 confirmation cards with
+  permission and concurrency checks for off-page dashboards.
 - **Dataset id extraction is regex-based** — any UUID in the SQL text is
   treated as a candidate dataset id.
 - **Legacy `DashboardConfig` model** remains in `shared/models/` with a

@@ -35,6 +35,8 @@ type Props = Readonly<{
    * chart has no settings of its own on screen.
    */
   onOpenVizSettings?: () => void;
+  /** Fits dashboard table height to displayed rows up to 420px. */
+  fitDashboardRows?: boolean;
 }>;
 
 /** What each chart branch reads: its own config plus the shared inputs. */
@@ -52,13 +54,14 @@ type RenderDataGridOptions = {
   dateColumns: ReadonlySet<string>;
   bucketGrains?: Readonly<Record<string, ConceptAttribute.BucketGrain>>;
   periodFormatters: DataGridPeriodFormatters;
+  fitDashboardRows?: boolean;
 };
 
 function _renderDataGrid(
   options: Readonly<RenderDataGridOptions>,
 ): JSX.Element {
   return (
-    <Box h="100%" w="100%" mih={0}>
+    <Box h={options.fitDashboardRows ? undefined : "100%"} w="100%" mih={0}>
       <DataGrid
         columnNames={options.columnNames}
         data={options.limitedData}
@@ -66,7 +69,8 @@ function _renderDataGrid(
         dateFormat="YYYY-MM-DD HH:mm:ss Z"
         bucketGrains={options.bucketGrains}
         periodFormatters={options.periodFormatters}
-        height="100%"
+        height={options.fitDashboardRows ? undefined : "100%"}
+        fitDashboardRows={options.fitDashboardRows}
       />
     </Box>
   );
@@ -343,6 +347,7 @@ export function UiVizConfigRenderer(props: Props): JSX.Element {
         dateColumns: props.dateColumns,
         bucketGrains: props.bucketGrains,
         periodFormatters,
+        fitDashboardRows: props.fitDashboardRows,
       });
     })
     .with({ vizType: "bar" }, (config) => {

@@ -87,6 +87,8 @@ export function DataVizContent(props: Readonly<Props>): ReactElement {
     return _renderEmptyState({ tileId: props.tileId, message: emptyMessage });
   }
 
+  const isTable = props.displayVizConfig.vizType === "table";
+
   return (
     <Paper
       data-tile-id={props.tileId}
@@ -107,7 +109,7 @@ export function DataVizContent(props: Readonly<Props>): ReactElement {
           localFilters={props.filterProps.localFilters}
           state={props.localFilterState}
         />
-        <Box pos="relative" w="100%" h={420}>
+        <Box pos="relative" w="100%" h={isTable ? undefined : 420}>
           <LoadingOverlay visible={props.isLoading} zIndex={10} />
           <VisualizationContainer
             rawColumns={props.rawColumns}
@@ -115,6 +117,7 @@ export function DataVizContent(props: Readonly<Props>): ReactElement {
             data={props.data}
             dateColumns={props.dateColumns}
             vizConfig={props.displayVizConfig}
+            fitDashboardRows={isTable}
           />
         </Box>
       </Stack>

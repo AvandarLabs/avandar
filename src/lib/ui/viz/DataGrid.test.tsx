@@ -71,4 +71,62 @@ describe("DataGrid", () => {
       screen.queryByRole("button", { name: "Code list for county" }),
     ).toBeNull();
   });
+
+  it("keeps unrelated grids at 500px default height", () => {
+    const { container } = render(
+      <DataGrid columnNames={["name"]} data={[{ name: "A" }]} />,
+    );
+    const wrapper = container.querySelector(
+      '[style*="display: flex"]',
+    ) as HTMLElement;
+    expect(wrapper.style.height).toBe("500px");
+  });
+
+  it("fits dashboard tables to displayed rows and hides pager at <=50 rows or pagination=false", async () => {
+    const { container, rerender } = render(
+      <DataGrid
+        columnNames={["name"]}
+        data={[{ name: "A" }]}
+        fitDashboardRows={true}
+      />,
+    );
+    const wrapper = container.querySelector(
+      '[style*="display: flex"]',
+    ) as HTMLElement;
+    expect(Number.parseInt(wrapper.style.height, 10)).toBeLessThan(200);
+    expect(
+      container.querySelector(".ag-paging-panel:not(.ag-hidden)"),
+    ).toBeNull();
+
+    const fiftyOneRows = Array.from({ length: 51 }, (_v, idx) => {
+      return { name: `Row ${idx}` };
+    });
+    rerender(
+      <DataGrid
+        columnNames={["name"]}
+        data={fiftyOneRows}
+        fitDashboardRows={true}
+      />,
+    );
+    await waitFor(() => {
+      expect(wrapper.style.height).toBe("420px");
+      expect(
+        container.querySelector(".ag-paging-panel:not(.ag-hidden)"),
+      ).not.toBeNull();
+    });
+
+    rerender(
+      <DataGrid
+        columnNames={["name"]}
+        data={fiftyOneRows}
+        fitDashboardRows={true}
+        pagination={false}
+      />,
+    );
+    await waitFor(() => {
+      expect(
+        container.querySelector(".ag-paging-panel:not(.ag-hidden)"),
+      ).toBeNull();
+    });
+  });
 });
