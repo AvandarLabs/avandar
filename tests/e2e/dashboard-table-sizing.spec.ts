@@ -242,6 +242,70 @@ test.describe("dashboard table sizing", () => {
       await expect(
         previewTile.getByRole("gridcell", { name: "Item 51", exact: true }),
       ).toBeVisible({ timeout: MEDIUM_WAIT });
+      // Page 2 has 1 row + pager, so height shrinks dynamically below 420px.
+      await expect
+        .poll(
+          async () => {
+            const box = await previewTile
+              .locator(".ag-root-wrapper")
+              .boundingBox();
+            return box ? Math.round(box.height) : 999;
+          },
+          { timeout: MEDIUM_WAIT },
+        )
+        .toBeLessThan(240);
+
+      // Navigate back to Page 1 -> returns to 420px cap.
+      await previewPager.getByRole("button", { name: "Previous Page" }).click();
+      await expect
+        .poll(
+          async () => {
+            const box = await previewTile
+              .locator(".ag-root-wrapper")
+              .boundingBox();
+            return box ? Math.round(box.height) : 0;
+          },
+          { timeout: MEDIUM_WAIT },
+        )
+        .toBeGreaterThanOrEqual(416);
+
+      // Narrowing viewport on a 1-row wide table keeps the row unclipped.
+      await page.goto(
+        `/${e2eWorkerDb.workspaceSlug}/dashboards/preview/${wideOneRowId}`,
+      );
+      const widePreviewTile = page.locator("[data-tile-id]").first();
+      await expect(
+        widePreviewTile.getByRole("gridcell", { name: "1", exact: true }),
+      ).toBeVisible({ timeout: LONG_WAIT });
+      await page.setViewportSize({ width: 480, height: 800 });
+      await expect
+        .poll(
+          async () => {
+            return widePreviewTile.evaluate((tile) => {
+              const row = tile.querySelector<HTMLElement>(
+                ".ag-center-cols-container .ag-row",
+              );
+              const hScroll = tile.querySelector<HTMLElement>(
+                ".ag-body-horizontal-scroll",
+              );
+              if (!row) {
+                return false;
+              }
+              const rowRect = row.getBoundingClientRect();
+              const scrollRect =
+                hScroll && !hScroll.classList.contains("ag-hidden")
+                  ? hScroll.getBoundingClientRect()
+                  : null;
+              return (
+                rowRect.height >= 36 &&
+                (!scrollRect || rowRect.bottom <= scrollRect.top + 2)
+              );
+            });
+          },
+          { timeout: MEDIUM_WAIT },
+        )
+        .toBe(true);
+      await page.setViewportSize({ width: 1280, height: 800 });
 
       // 6. Bar chart retains 420px container height
       await page.goto(

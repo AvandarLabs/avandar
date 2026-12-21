@@ -82,6 +82,13 @@ function _measureChrome(options: {
   return { borders, scrollbar, pager };
 }
 
+function _isApiUsable(api: GridApi | null): api is GridApi {
+  return (
+    api !== null &&
+    !(typeof api.isDestroyed === "function" && api.isDestroyed())
+  );
+}
+
 function _readApiCounts(options: {
   api: GridApi;
   fallbackRows: number;
@@ -98,10 +105,17 @@ function _readApiCounts(options: {
       ? api.getDisplayedRowCount()
       : fallbackRows;
   const showPager = pagination && filteredCount > DASHBOARD_TABLE_PAGE_SIZE;
-  const currentPage =
-    showPager && typeof api.paginationGetCurrentPage === "function"
+  const rawPage =
+    typeof api.paginationGetCurrentPage === "function"
       ? api.paginationGetCurrentPage()
       : 0;
+  const maxPage = showPager
+    ? Math.max(0, Math.ceil(filteredCount / DASHBOARD_TABLE_PAGE_SIZE) - 1)
+    : 0;
+  const currentPage = Math.min(Math.max(0, rawPage), maxPage);
+  if (rawPage > currentPage && typeof api.paginationGoToPage === "function") {
+    api.paginationGoToPage(currentPage);
+  }
   const remaining = Math.max(
     0,
     filteredCount - currentPage * DASHBOARD_TABLE_PAGE_SIZE,
@@ -154,29 +168,83 @@ function _mergeLayout(options: {
     : nextLayout;
 }
 
+function _attachGridObservers(options: {
+  container: HTMLDivElement;
+  remeasure: () => void;
+}): { syncTargets: () => void; disconnect: () => void } {
+  const { container, remeasure } = options;
+  const win = container.ownerDocument?.defaultView;
+  const observedResize = new Set<Element>();
+  let observedHScroll: HTMLElement | null = null;
+  const resizeObs = win?.ResizeObserver
+    ? new win.ResizeObserver(remeasure)
+    : undefined;
+  const mutationObs = win?.MutationObserver
+    ? new win.MutationObserver(remeasure)
+    : undefined;
+  const syncTargets = () => {
+    const hScroll = container.querySelector<HTMLElement>(
+      ".ag-body-horizontal-scroll",
+    );
+    const viewport = container.querySelector<HTMLElement>(
+      ".ag-center-cols-viewport",
+    );
+    [container, hScroll, viewport].forEach((el) => {
+      if (resizeObs && el && !observedResize.has(el)) {
+        observedResize.add(el);
+        resizeObs.observe(el);
+      }
+    });
+    if (mutationObs && hScroll && hScroll !== observedHScroll) {
+      mutationObs.disconnect();
+      observedHScroll = hScroll;
+      mutationObs.observe(hScroll, {
+        attributes: true,
+        attributeFilter: ["class"],
+      });
+    }
+  };
+  return {
+    syncTargets,
+    disconnect: () => {
+      resizeObs?.disconnect();
+      mutationObs?.disconnect();
+      observedResize.clear();
+    },
+  };
+}
+
 function useGridResizeObserver(options: {
   enabled: boolean;
   containerRef: RefObject<HTMLDivElement | null>;
   apiRef: RefObject<GridApi | null>;
   measure: (api: GridApi) => void;
-}): void {
+}): () => void {
   const { enabled, containerRef, apiRef, measure } = options;
+  const syncTargetsRef = useRef<() => void>(() => {});
   useEffect(() => {
     const container = containerRef.current;
-    const ResizeObs = container?.ownerDocument?.defaultView?.ResizeObserver;
-    if (!enabled || !container || !ResizeObs) {
+    if (!enabled || !container) {
       return;
     }
-    const observer = new ResizeObs(() => {
-      if (apiRef.current) {
-        measure(apiRef.current);
-      }
+    const controller = _attachGridObservers({
+      container,
+      remeasure: () => {
+        if (_isApiUsable(apiRef.current)) {
+          measure(apiRef.current);
+        }
+      },
     });
-    observer.observe(container);
+    syncTargetsRef.current = controller.syncTargets;
+    controller.syncTargets();
     return () => {
-      observer.disconnect();
+      syncTargetsRef.current = () => {};
+      controller.disconnect();
     };
   }, [enabled, containerRef, apiRef, measure]);
+  return useCallback(() => {
+    syncTargetsRef.current();
+  }, []);
 }
 
 function _measureLayoutFromApi(options: {
@@ -231,7 +299,7 @@ function useSyncGridHeightEffect(
     if (!enabled) {
       return;
     }
-    if (apiRef.current) {
+    if (_isApiUsable(apiRef.current)) {
       measure(apiRef.current);
       return;
     }
@@ -262,20 +330,22 @@ export function useDashboardGridHeight(
 ): DashboardGridHeightResult {
   const { enabled, pagination, rows, containerRef } = options;
   const [layout, setLayout] = useState<MeasuredLayout>(() => {
-    return _computeFallbackLayout({
-      enabled,
-      pagination,
-      rows,
-      container: null,
-    });
+    return _computeFallbackLayout({ ...options, container: null });
   });
   const apiRef = useRef<GridApi | null>(null);
+  const syncObserversRef = useRef<() => void>(() => {});
+  useEffect(() => {
+    return () => {
+      apiRef.current = null;
+    };
+  }, []);
   const measure = useCallback(
     (api: GridApi) => {
-      if (!enabled) {
+      if (!enabled || !_isApiUsable(api)) {
         return;
       }
       apiRef.current = api;
+      syncObserversRef.current();
       const nextLayout = _measureLayoutFromApi({
         api,
         fallbackRows: rows,
@@ -289,7 +359,11 @@ export function useDashboardGridHeight(
     [enabled, pagination, rows, containerRef],
   );
   useSyncGridHeightEffect({ ...options, apiRef, measure, setLayout });
-  useGridResizeObserver({ enabled, containerRef, apiRef, measure });
+  syncObserversRef.current = useGridResizeObserver({
+    ...options,
+    apiRef,
+    measure,
+  });
   return {
     height: enabled ? layout.height : 500,
     showPager: enabled ? layout.showPager : pagination,

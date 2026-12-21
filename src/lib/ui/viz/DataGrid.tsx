@@ -13,7 +13,11 @@ import type { ConceptAttribute } from "$/models/ontology/ConceptAttribute/Concep
 import type { DataGridPeriodFormatters } from "@/lib/ui/viz/makeDataGridColumnDefs/makeDataGridColumnDefs";
 import type { FormattableTimezone, UnknownDataFrame } from "@avandar/utils";
 import type {
+  ColumnResizedEvent,
+  ComponentStateChangedEvent,
+  DisplayedColumnsChangedEvent,
   FilterChangedEvent,
+  FirstDataRenderedEvent,
   GridReadyEvent,
   GridSizeChangedEvent,
   ModelUpdatedEvent,
@@ -138,7 +142,14 @@ function useDataGridCallbacks(options: {
   );
   const onModelEvent = useCallback(
     (
-      params: ModelUpdatedEvent | FilterChangedEvent | PaginationChangedEvent,
+      params:
+        | ModelUpdatedEvent
+        | FilterChangedEvent
+        | PaginationChangedEvent
+        | FirstDataRenderedEvent
+        | ColumnResizedEvent
+        | DisplayedColumnsChangedEvent
+        | ComponentStateChangedEvent,
     ) => {
       measure(params.api);
     },
@@ -157,6 +168,20 @@ function _makeGridBoxStyle(options: {
     minHeight: 0,
     width: "100%",
     ...options.style,
+  };
+}
+
+function _makeDashboardGridEvents(
+  modelCallback: ((params: never) => void) | undefined,
+) {
+  return {
+    onFirstDataRendered: modelCallback,
+    onColumnResized: modelCallback,
+    onDisplayedColumnsChanged: modelCallback,
+    onComponentStateChanged: modelCallback,
+    onModelUpdated: modelCallback,
+    onFilterChanged: modelCallback,
+    onPaginationChanged: modelCallback,
   };
 }
 
@@ -183,7 +208,9 @@ export function DataGrid(props: Props): JSX.Element {
     onGridSizeChanged: props.onGridSizeChanged,
     onRowDataUpdated: props.onRowDataUpdated,
   });
-  const modelCallback = fitDashboardRows ? callbacks.onModelEvent : undefined;
+  const dashboardEvents = _makeDashboardGridEvents(
+    fitDashboardRows ? callbacks.onModelEvent : undefined,
+  );
   const boxStyle = _makeGridBoxStyle({
     height: fitDashboardRows ? gridHeight.height : height,
     style: props.style,
@@ -205,9 +232,7 @@ export function DataGrid(props: Props): JSX.Element {
         onGridReady={callbacks.onReady}
         onGridSizeChanged={callbacks.onSizeChanged}
         onRowDataUpdated={callbacks.onRowsUpdated}
-        onModelUpdated={modelCallback}
-        onFilterChanged={modelCallback}
-        onPaginationChanged={modelCallback}
+        {...dashboardEvents}
       />
     </Box>
   );

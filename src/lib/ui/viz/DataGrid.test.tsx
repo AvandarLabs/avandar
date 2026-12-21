@@ -129,4 +129,102 @@ describe("DataGrid", () => {
       ).toBeNull();
     });
   });
+
+  it("resizes across live filter 51->1->0->51, clamps stale page on shrink, and tracks delayed scrollbar", async () => {
+    const fiftyOneRows = Array.from({ length: 51 }, (_v, idx) => {
+      return { name: `Row ${idx + 1}` };
+    });
+    let gridApi: GridApi | undefined;
+    const { container, rerender, unmount } = render(
+      <DataGrid
+        columnNames={["name"]}
+        data={fiftyOneRows}
+        fitDashboardRows={true}
+        onGridReady={(event) => {
+          gridApi = event.api;
+        }}
+      />,
+    );
+    const wrapper = container.querySelector(
+      '[style*="display: flex"]',
+    ) as HTMLElement;
+    await waitFor(() => {
+      expect(gridApi).toBeDefined();
+      expect(wrapper.style.height).toBe("420px");
+    });
+
+    // Navigate to page 2 (1 row: Row 51) -> height shrinks below 420px.
+    gridApi!.paginationGoToNextPage();
+    await waitFor(() => {
+      expect(gridApi!.paginationGetCurrentPage()).toBe(1);
+      expect(Number.parseInt(wrapper.style.height, 10)).toBeLessThan(200);
+    });
+
+    // Filter down to 1 row -> pager hides and stays compact.
+    gridApi!.setFilterModel({
+      name: { filterType: "text", type: "equals", filter: "Row 1" },
+    });
+    await waitFor(() => {
+      expect(gridApi!.getDisplayedRowCount()).toBe(1);
+      expect(
+        container.querySelector(".ag-paging-panel:not(.ag-hidden)"),
+      ).toBeNull();
+      expect(Number.parseInt(wrapper.style.height, 10)).toBeLessThan(200);
+    });
+
+    // Filter down to 0 rows -> empty height, no pager.
+    gridApi!.setFilterModel({
+      name: { filterType: "text", type: "equals", filter: "NoSuchRow" },
+    });
+    await waitFor(() => {
+      expect(gridApi!.getDisplayedRowCount()).toBe(0);
+      expect(Number.parseInt(wrapper.style.height, 10)).toBeGreaterThanOrEqual(
+        120,
+      );
+      expect(Number.parseInt(wrapper.style.height, 10)).toBeLessThan(240);
+    });
+
+    // Clear filter back to 51 rows -> 420px and pager returns.
+    gridApi!.setFilterModel(null);
+    await waitFor(() => {
+      expect(gridApi!.getDisplayedRowCount()).toBe(51);
+      expect(wrapper.style.height).toBe("420px");
+      expect(
+        container.querySelector(".ag-paging-panel:not(.ag-hidden)"),
+      ).not.toBeNull();
+    });
+
+    // Shrink from page 2 across threshold (51 -> 1 row): clamps page to 0.
+    gridApi!.paginationGoToPage(1);
+    rerender(
+      <DataGrid
+        columnNames={["name"]}
+        data={[{ name: "Only row" }]}
+        fitDashboardRows={true}
+      />,
+    );
+    await waitFor(() => {
+      expect(gridApi!.paginationGetCurrentPage()).toBe(0);
+      expect(Number.parseInt(wrapper.style.height, 10)).toBeLessThan(200);
+    });
+
+    // Delayed horizontal scrollbar at fixed outer width grows grid height.
+    const beforeScroll = Number.parseInt(wrapper.style.height, 10);
+    const hScroll = container.querySelector<HTMLElement>(
+      ".ag-body-horizontal-scroll",
+    );
+    if (hScroll) {
+      Object.defineProperty(hScroll, "offsetHeight", {
+        configurable: true,
+        value: 16,
+      });
+      hScroll.classList.remove("ag-hidden");
+      await waitFor(() => {
+        const after = Number.parseInt(wrapper.style.height, 10);
+        expect(after).toBeGreaterThanOrEqual(beforeScroll + 16);
+      });
+    }
+
+    unmount();
+  });
 });
