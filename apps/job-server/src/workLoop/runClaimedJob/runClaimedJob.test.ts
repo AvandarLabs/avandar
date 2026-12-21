@@ -36,9 +36,9 @@ function _createHarness(
   const logger = createRecordingLogger();
   const shutdownController = new AbortController();
   const handlers =
-    options.hasHandler === false ?
-      []
-    : [registerJobHandler(createNoopJobHandler(options.handlerRun))];
+    options.hasHandler === false
+      ? []
+      : [registerJobHandler(createNoopJobHandler(options.handlerRun))];
   return {
     jobStore,
     logger,
@@ -117,9 +117,9 @@ function _trackSerializedHeartbeats(
     active += 1;
     probe.maxActive = Math.max(probe.maxActive, active);
     try {
-      await (calls === options.blockCallIndex ?
-        options.gate
-      : Promise.resolve());
+      await (calls === options.blockCallIndex
+        ? options.gate
+        : Promise.resolve());
       probe.writes.push(`${params.progressCurrent}/${params.progressTotal}`);
       return true;
     } finally {

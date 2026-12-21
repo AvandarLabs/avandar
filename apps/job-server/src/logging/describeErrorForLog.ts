@@ -11,7 +11,7 @@ export function describeErrorForLog(
   }
   const errorCode =
     "code" in error && typeof error.code === "string" ? error.code : undefined;
-  return errorCode === undefined ?
-      { errorName: error.name }
+  return errorCode === undefined
+    ? { errorName: error.name }
     : { errorName: error.name, errorCode };
 }

@@ -1,7 +1,7 @@
+import type { BackgroundJob } from "$/models/jobs/BackgroundJob/BackgroundJob";
 import type { JobServerLogger } from "@job-server/logging/JobServerLogger.types";
 import type { JobServerEnv } from "@job-server/readJobServerEnv/readJobServerEnv";
 import type { JobServerSupabaseClient } from "@job-server/supabase/createJobServerSupabaseClient";
-import type { BackgroundJob } from "$/models/jobs/BackgroundJob/BackgroundJob";
 
 /** How a handler's run ended. The work loop finishes the job with it. */
 export type JobHandlerOutcome =

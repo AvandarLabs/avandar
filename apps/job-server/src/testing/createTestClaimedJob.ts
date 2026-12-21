@@ -1,5 +1,5 @@
-import type { ClaimedJob } from "@job-server/jobStore/JobStore.types";
 import type { BackgroundJob } from "$/models/jobs/BackgroundJob/BackgroundJob";
+import type { ClaimedJob } from "@job-server/jobStore/JobStore.types";
 
 type TestClaimedJobOverrides = Readonly<{
   job?: Partial<BackgroundJob.T>;

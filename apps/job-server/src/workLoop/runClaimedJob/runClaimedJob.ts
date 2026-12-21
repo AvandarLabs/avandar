@@ -1,6 +1,7 @@
 import { describeErrorForLog } from "@job-server/logging/describeErrorForLog";
 import { createRunningJobTracker } from "@job-server/workLoop/createRunningJobTracker";
 import { MAX_JOB_ATTEMPTS } from "@job-server/workLoop/workLoop.constants";
+import type { BackgroundJob } from "$/models/jobs/BackgroundJob/BackgroundJob";
 import type { JobHandlerRegistry } from "@job-server/jobHandlers/createJobHandlerRegistry/createJobHandlerRegistry";
 import type {
   JobHandlerOutcome,
@@ -10,7 +11,6 @@ import type {
 import type { ClaimedJob, JobStore } from "@job-server/jobStore/JobStore.types";
 import type { JobServerLogger } from "@job-server/logging/JobServerLogger.types";
 import type { RunningJobTracker } from "@job-server/workLoop/createRunningJobTracker";
-import type { BackgroundJob } from "$/models/jobs/BackgroundJob/BackgroundJob";
 
 type RunClaimedJobOptions = {
   claimedJob: ClaimedJob;

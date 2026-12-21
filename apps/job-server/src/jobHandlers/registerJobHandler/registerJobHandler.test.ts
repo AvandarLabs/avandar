@@ -48,7 +48,10 @@ describe("registerJobHandler", () => {
     const registeredHandler = registerJobHandler(createNoopJobHandler());
 
     expect(() => {
-      return registeredHandler.prepare({ payload: { steps: "two" }, state: {} });
+      return registeredHandler.prepare({
+        payload: { steps: "two" },
+        state: {},
+      });
     }).toThrow();
   });
 });

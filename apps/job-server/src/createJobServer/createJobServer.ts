@@ -67,21 +67,22 @@ export function createJobServer(
   }>,
 ): FastifyInstance {
   const app = Fastify({
-    logger:
-      options.isLoggingEnabled ?
-        { redact: ["req.headers.authorization"] }
+    logger: options.isLoggingEnabled
+      ? { redact: ["req.headers.authorization"] }
       : false,
   });
   app.setValidatorCompiler(validatorCompiler);
   app.setSerializerCompiler(serializerCompiler);
 
-  app.withTypeProvider<ZodTypeProvider>().get(
-    "/healthz",
-    { schema: { response: { 200: z.object({ status: z.literal("ok") }) } } },
-    async () => {
-      return { status: "ok" as const };
-    },
-  );
+  app
+    .withTypeProvider<ZodTypeProvider>()
+    .get(
+      "/healthz",
+      { schema: { response: { 200: z.object({ status: z.literal("ok") }) } } },
+      async () => {
+        return { status: "ok" as const };
+      },
+    );
 
   _registerWakeRoute({
     app,

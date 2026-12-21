@@ -1,5 +1,5 @@
-import type { JobHandlerOutcome } from "@job-server/jobHandlers/JobHandler.types";
 import type { BackgroundJob } from "$/models/jobs/BackgroundJob/BackgroundJob";
+import type { JobHandlerOutcome } from "@job-server/jobHandlers/JobHandler.types";
 
 /** One job taken from the queue, with its stored input and saved progress. */
 export type ClaimedJob = {

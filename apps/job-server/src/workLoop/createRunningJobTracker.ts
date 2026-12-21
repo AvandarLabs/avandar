@@ -1,7 +1,7 @@
 import { describeErrorForLog } from "@job-server/logging/describeErrorForLog";
+import type { BackgroundJob } from "$/models/jobs/BackgroundJob/BackgroundJob";
 import type { JobStore } from "@job-server/jobStore/JobStore.types";
 import type { JobServerLogger } from "@job-server/logging/JobServerLogger.types";
-import type { BackgroundJob } from "$/models/jobs/BackgroundJob/BackgroundJob";
 
 type JobProgress = { current: number; total: number };
 

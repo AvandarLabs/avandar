@@ -6,6 +6,7 @@ import { createRecordingLogger } from "@job-server/testing/createRecordingLogger
 import { createTestClaimedJob } from "@job-server/testing/createTestClaimedJob";
 import { createWorkLoop } from "@job-server/workLoop/createWorkLoop/createWorkLoop";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { BackgroundJob } from "$/models/jobs/BackgroundJob/BackgroundJob";
 import type { JobHandler } from "@job-server/jobHandlers/JobHandler.types";
 import type { ClaimedJob } from "@job-server/jobStore/JobStore.types";
 import type { FakeJobStore } from "@job-server/testing/createFakeJobStore";
@@ -15,7 +16,6 @@ import type {
 } from "@job-server/testing/createNoopJobHandler";
 import type { RecordingLogger } from "@job-server/testing/createRecordingLogger";
 import type { WorkLoop } from "@job-server/workLoop/createWorkLoop/createWorkLoop";
-import type { BackgroundJob } from "$/models/jobs/BackgroundJob/BackgroundJob";
 
 const IDLE_POLL_INTERVAL_MS = 30_000;
 const JOB_ID_1 = "00000000-0000-4000-8000-000000000001";
@@ -73,9 +73,13 @@ function _abortableRun(
   return async (context) => {
     await context.saveState({ completedSteps: 1 });
     await new Promise<void>((resolve) => {
-      context.shutdownSignal.addEventListener("abort", () => {
-        resolve();
-      }, { once: true });
+      context.shutdownSignal.addEventListener(
+        "abort",
+        () => {
+          resolve();
+        },
+        { once: true },
+      );
     });
     await afterAbort;
     context.shutdownSignal.throwIfAborted();

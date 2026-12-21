@@ -1,6 +1,6 @@
+import type { BackgroundJob } from "$/models/jobs/BackgroundJob/BackgroundJob";
 import type { JobHandlerOutcome } from "@job-server/jobHandlers/JobHandler.types";
 import type { ClaimedJob, JobStore } from "@job-server/jobStore/JobStore.types";
-import type { BackgroundJob } from "$/models/jobs/BackgroundJob/BackgroundJob";
 
 type JobStateWrite = { jobId: BackgroundJob.Id; state: unknown };
 

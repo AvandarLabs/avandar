@@ -1,5 +1,5 @@
-import type { RegisteredJobHandler } from "@job-server/jobHandlers/JobHandler.types";
 import type { BackgroundJob } from "$/models/jobs/BackgroundJob/BackgroundJob";
+import type { RegisteredJobHandler } from "@job-server/jobHandlers/JobHandler.types";
 
 /** Finds the handler for a job type. */
 export type JobHandlerRegistry = {
