@@ -134,8 +134,8 @@ function _activateDashboard(options: {
     pendingBlocks: [],
     pendingEdits,
     editReceipts: {
-      ...(state.editReceipts ?? {}),
       ...dropped,
+      ...(state.editReceipts ?? {}),
       ...folded.receipts,
     },
   };
@@ -254,8 +254,8 @@ export const DashboardEditorStateManager = createAppStateManager({
         ...state,
         pendingEdits: nextEdits,
         editReceipts: {
-          ...(state.editReceipts ?? {}),
           ...buildStaleReceipts(removed),
+          ...(state.editReceipts ?? {}),
         },
       };
     },
@@ -298,7 +298,7 @@ export const DashboardEditorStateManager = createAppStateManager({
       const dropped =
         pendingEdits.length > 0 ? buildStaleReceipts(pendingEdits) : undefined;
       const nextReceipts = dropped
-        ? { ...(state.editReceipts ?? {}), ...dropped }
+        ? { ...dropped, ...(state.editReceipts ?? {}) }
         : state.editReceipts;
       if (areJsonValuesEqual({ left: state.editorData, right: editorData })) {
         return dropped

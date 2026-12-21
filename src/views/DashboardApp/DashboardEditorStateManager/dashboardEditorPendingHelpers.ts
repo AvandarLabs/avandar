@@ -321,10 +321,23 @@ export function applyOrBufferPendingEdit(options: {
     return terminal;
   }
   const pendingEdits = state.pendingEdits ?? [];
-  const alreadyBuffered = pendingEdits.some((p) => {
+  const existingIndex = pendingEdits.findIndex((p) => {
     return p.pendingId === pendingEdit.pendingId;
   });
-  if (alreadyBuffered) {
+  if (existingIndex >= 0) {
+    const existing = pendingEdits[existingIndex]!;
+    if (existing.epoch === undefined && pendingEdit.epoch !== undefined) {
+      const upgraded = pendingEdits.map((entry, idx) => {
+        return idx === existingIndex
+          ? {
+              ...entry,
+              epoch: pendingEdit.epoch,
+              dashboardId: entry.dashboardId ?? pendingEdit.dashboardId,
+            }
+          : entry;
+      });
+      return { ...state, pendingEdits: upgraded };
+    }
     return state;
   }
   const targetsActive =
