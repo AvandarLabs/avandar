@@ -131,7 +131,8 @@ describe("runDataAgentTurn attached and mentioned gadgets", () => {
 
     const asked = _askedTexts()[0]!;
     expect(asked).toContain("<attached>");
-    expect(asked).toContain('1. Dashboard "Weekly outbreak"');
+    expect(asked).toContain('1. Dashboard "[dashboard 1]"');
+    expect(asked).not.toContain("Weekly outbreak");
     expect(asked).toContain("<mentioned>");
     expect(asked).toContain(
       '@"US deaths": Dataset "US deaths" (query it as t0)',
@@ -220,7 +221,7 @@ describe("runDataAgentTurn attached and mentioned gadgets", () => {
     });
 
     const asked = _askedTexts()[1]!;
-    expect(_askedTexts()[0]).toContain('1. Dashboard "Weekly outbreak"');
+    expect(_askedTexts()[0]).toContain('1. Dashboard "[dashboard 1]"');
     expect(asked).toContain(
       "<attached>Unchanged since the last message.</attached>",
     );

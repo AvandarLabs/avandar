@@ -1,9 +1,8 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { ChatMentionToken } from "$/agent/mentions/ChatMentionToken";
+import { addAgentDashboardBlock } from "@/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/addAgentDashboardBlock";
 import { createDashboardTokenAllocator } from "@/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardSnapshot/dashboardSnapshot";
 import { buildAgentTurnInputs } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/buildAgentTurnInputs";
-import { createPlaceholderRestoringHost } from "@/lib/agent/dataAgent/pagePrivacy/createPlaceholderRestoringHost/createPlaceholderRestoringHost";
-import { resetRestoredDashboardTitlesForTest } from "@/lib/agent/dataAgent/pagePrivacy/restoredDashboardNames";
 import { createSqlPlaceholderVault } from "@/lib/agent/dataAgent/pagePrivacy/SqlPlaceholderVault";
 import { upgradeAvaPageData } from "@/views/DashboardApp/AvaPage/utils/upgradeAvaPageData";
 import type { Workspace } from "$/models/Workspace/Workspace";
@@ -11,6 +10,13 @@ import type {
   DataAgentConversation,
   DataAgentTurnOptions,
 } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentConversation.types";
+
+vi.mock("@/clients/dashboards/agentDashboards/agentDashboards", () => {
+  return {
+    canEditDashboard: vi.fn().mockResolvedValue(true),
+    loadWorkspaceDashboardCandidates: vi.fn().mockResolvedValue([]),
+  };
+});
 
 function _makeTurn(content: string): DataAgentTurnOptions {
   return {
@@ -25,21 +31,24 @@ function _makeTurn(content: string): DataAgentTurnOptions {
   };
 }
 
-describe("buildAgentTurnInputs per-turn dashboard inventory", () => {
-  it("allocates fresh non-recycled tokens across turns without leaking saved text", () => {
-    const allocateDashboardToken = createDashboardTokenAllocator();
+function _makeConversation(turn: DataAgentTurnOptions): DataAgentConversation {
+  return {
+    sqlVault: createSqlPlaceholderVault(),
+    turnRef: { current: turn },
+    allocateDashboardToken: createDashboardTokenAllocator(),
+    results: [],
+    resultsByTurn: [],
+    dashboardCards: [],
+    datasets: [],
+    dataAgent: {} as never,
+  };
+}
+
+describe("buildAgentTurnInputs per-turn dashboard inventory and hosted privacy", () => {
+  it("allocates fresh non-recycled inventory tokens across turns without leaking saved text", () => {
     const turn1 = _makeTurn("Add after Summary");
     const turn2 = _makeTurn("Add before Summary");
-    const conversation: DataAgentConversation = {
-      sqlVault: createSqlPlaceholderVault(),
-      turnRef: { current: turn1 },
-      allocateDashboardToken,
-      results: [],
-      resultsByTurn: [],
-      dashboardCards: [],
-      datasets: [],
-      dataAgent: {} as never,
-    };
+    const conversation = _makeConversation(turn1);
     const localDashboard = {
       dashboardId: "d-1",
       data: upgradeAvaPageData({
@@ -81,7 +90,7 @@ describe("buildAgentTurnInputs per-turn dashboard inventory", () => {
     expect(second.blocks.pageBlock).toContain("b2: #1 heading");
     expect(second.blocks.pageBlock).not.toContain("b1:");
     expect(first.blocks.pageBlock).not.toContain("SECRET_HEADING");
-    expect(first.blocks.attachedBlock ?? "").not.toContain("b1");
+    expect(first.blocks.pageBlock).toContain("[dashboard 1]");
     expect(turn1.dashboardSnapshot?.anchors.get("b1")?.anchorId).toBe(
       "live-heading",
     );
@@ -91,24 +100,18 @@ describe("buildAgentTurnInputs per-turn dashboard inventory", () => {
     expect(turn2.dashboardSnapshot?.anchors.get("b1")).toBeUndefined();
   });
 
-  it("redacts SQL only once per turn even when building a dashboard inventory and hides underscore-joined sensitive names", () => {
-    const vault = createSqlPlaceholderVault();
-    const redactSpy = vi.spyOn(vault, "redact");
+  it("redacts SQL once per turn and masks unproven hosted names with zero storage or vault history", () => {
     const turn = _makeTurn("Add after Summary");
-    const conversation: DataAgentConversation = {
-      sqlVault: vault,
-      turnRef: { current: turn },
-      allocateDashboardToken: createDashboardTokenAllocator(),
-      results: [],
-      resultsByTurn: [],
-      dashboardCards: [],
-      datasets: [],
-      dataAgent: {} as never,
+    const conversation = _makeConversation(turn);
+    const redactSpy = vi.spyOn(conversation.sqlVault, "redact");
+    const titleMaskRef: { current: ((text: string) => string) | undefined } = {
+      current: undefined,
     };
+    turn.titleMaskRef = titleMaskRef;
     const localDashboard = {
       dashboardId: "d-1",
       data: upgradeAvaPageData({
-        root: { props: { title: "Cases_jane.doe@example.com" } },
+        root: { props: { title: "Cases_Alice Q3" } },
         content: [
           {
             type: "HeadingBlock",
@@ -121,7 +124,7 @@ describe("buildAgentTurnInputs per-turn dashboard inventory", () => {
       app: "dashboard" as const,
       dashboard: {
         id: "d-1",
-        name: "Cases_jane.doe@example.com",
+        name: "Cases_Alice Q3",
         tiles: [
           {
             title: "Chart",
@@ -142,84 +145,55 @@ describe("buildAgentTurnInputs per-turn dashboard inventory", () => {
     });
 
     expect(redactSpy).toHaveBeenCalledTimes(1);
-    expect(inputs.blocks.pageBlock).toContain("b1: #1 heading");
-    expect(inputs.blocks.pageBlock).not.toContain("jane.doe@example.com");
-    expect(inputs.blocks.pageBlock).toContain("Dashboard #1");
-  });
-
-  afterEach(() => {
-    resetRestoredDashboardTitlesForTest();
-  });
-
-  it("hides restored non-pattern names across fresh empty-vault chats, attachments, mentions, tiles, recaps, and titles while preserving offline names", async () => {
-    const oldVault = createSqlPlaceholderVault();
-    oldVault.redact(`SELECT * FROM "t0" WHERE "patient_name" = 'Alice'`, {
-      isSensitiveColumn: (c) => {
-        return c === "patient_name";
-      },
-      isSensitiveValue: () => {
-        return false;
-      },
-      knownColumnNames: new Set(["patient_name"]),
-    });
-    const innerRename = vi.fn().mockResolvedValue({ kind: "added_to_editor" });
-    const restoringHost = createPlaceholderRestoringHost(
-      {
-        showQuery: vi.fn(),
-        readColumnValues: vi.fn(),
-        askUser: vi.fn(),
-        approveValuesForModel: vi.fn(),
-        renameDashboard: innerRename,
-      },
-      oldVault,
+    expect(inputs.blocks.pageBlock).toContain("[dashboard 1]");
+    expect(inputs.blocks.pageBlock).not.toContain("Alice");
+    expect(
+      inputs.maskAssistantText('Renamed this dashboard to "Cases_Alice Q3".'),
+    ).not.toContain("Alice");
+    expect(titleMaskRef.current?.("Cases_Alice Q3 summary")).not.toContain(
+      "Alice",
     );
-    await restoringHost.renameDashboard!({
-      dashboard: "current",
-      title: "Cases_<value 1>",
-    });
-    expect(innerRename).toHaveBeenCalledWith({
-      dashboard: "current",
-      title: "Cases_Alice",
-    });
+  });
 
-    // Fresh chat with EMPTY vault (no original SQL).
-    const freshVault = createSqlPlaceholderVault();
-    const dashRef = {
-      __type: "GadgetRef" as const,
-      gadgetType: "dashboard" as const,
-      gadgetId: "11111111-1111-4111-8111-111111111111",
-      subId: null,
-    };
-    const tileRef = {
+  it("allocates distinct ID-keyed tokens for equal names, resolves tile-only targets, and retires detached tokens", async () => {
+    const dashAId = "11111111-1111-4111-8111-111111111111";
+    const dashBId = "22222222-2222-4222-8222-222222222222";
+    const tileBRef = {
       __type: "GadgetRef" as const,
       gadgetType: "dashboard_tile" as const,
-      gadgetId: "22222222-2222-4222-8222-222222222222",
-      subId: null,
+      gadgetId: dashBId,
+      subId: "tile-1",
     };
-    const mentionToken = ChatMentionToken.buildToken(dashRef);
-    const titleMaskRef: { current: ((text: string) => string) | undefined } = {
-      current: undefined,
-    };
-    const turn: DataAgentTurnOptions = {
-      ..._makeTurn(`Compare ${mentionToken}`),
-      titleMaskRef,
+    const turn1: DataAgentTurnOptions = {
+      ..._makeTurn("Update the attached chart's dashboard"),
+      pageContext: {
+        app: "dashboard",
+        dashboard: { id: dashAId, name: "Cases_Alice", tiles: [] },
+      },
+      dashboardEditor: {
+        activeDashboardId: dashAId,
+        route: { dashboardId: dashAId, epoch: 1 },
+        getState: () => {
+          return {
+            activeDashboardId: dashAId,
+            editorData: undefined,
+            hasUnsavedChanges: false,
+            editorRevision: 0,
+            pendingBlocks: [],
+            pendingEdits: [],
+            editReceipts: {},
+          };
+        },
+        dispatch: { queuePendingBlock: vi.fn() },
+      },
       gadgetContext: {
-        attachedRefs: [tileRef],
+        attachedRefs: [tileBRef],
         contexts: new Map([
           [
-            ChatMentionToken.buildRefKey(dashRef),
-            {
-              kind: "dashboard" as const,
-              ref: dashRef,
-              name: "Cases_Alice",
-              tiles: [],
-            },
-          ],
-          [
-            ChatMentionToken.buildRefKey(tileRef),
+            ChatMentionToken.buildRefKey(tileBRef),
             {
               kind: "dashboard_tile" as const,
-              ref: tileRef,
+              ref: tileBRef,
               dashboardName: "Cases_Alice",
               tile: { title: "Trend", chartType: "line", sql: "" },
             },
@@ -227,52 +201,82 @@ describe("buildAgentTurnInputs per-turn dashboard inventory", () => {
         ]),
       },
     };
-    const freshConv: DataAgentConversation = {
-      sqlVault: freshVault,
-      turnRef: { current: turn },
-      allocateDashboardToken: createDashboardTokenAllocator(),
-      results: [],
-      resultsByTurn: [],
-      dashboardCards: [],
-      datasets: [],
-      dataAgent: {} as never,
-    };
+    const conv = _makeConversation(turn1);
 
-    const hosted = buildAgentTurnInputs({
-      conversation: freshConv,
+    const inputs1 = buildAgentTurnInputs({
+      conversation: conv,
       datasets: [],
-      pageContext: {
-        app: "dashboard",
-        dashboard: { id: "d-open", name: "Untitled dashboard", tiles: [] },
-      },
-      turn,
+      pageContext: turn1.pageContext,
+      turn: turn1,
       privacy: "hosted",
     });
 
-    const serialized = JSON.stringify({
-      blocks: hosted.blocks,
-      mention: hosted.nameOf(dashRef),
-      recap: hosted.maskAssistantText("Updated Cases_Alice"),
-      title: titleMaskRef.current?.("Cases_Alice summary"),
-    });
+    // Distinct IDs with identical names get distinct tokens without leaking.
+    const serialized = JSON.stringify(inputs1.blocks);
     expect(serialized).not.toContain("Alice");
-    expect(hosted.blocks.pageBlock).toContain('"Untitled dashboard"');
-    expect(hosted.nameOf(dashRef)).toBe("Dashboard #1");
-    expect(hosted.blocks.attachedBlock).toContain('"Dashboard #1"');
-    expect(hosted.blocks.mentionedBlock).toContain('"Dashboard #1"');
-    expect(freshConv.dashboardAliases?.byAlias.get("dashboard #1")).toBe(
-      "11111111-1111-4111-8111-111111111111",
-    );
+    expect(inputs1.blocks.pageBlock).toContain("[dashboard 1]");
+    expect(inputs1.blocks.attachedBlock).toContain("[dashboard 2]");
 
-    // Offline / device mode keeps real local names unchanged.
+    // Targeting [dashboard 2] shows a card for dashB, never editing dashA.
+    const cards: Parameters<typeof addAgentDashboardBlock>[0]["cards"] = [];
+    const outcomeB = await addAgentDashboardBlock({
+      turn: turn1,
+      cards,
+      request: {
+        dashboard: "[dashboard 2]",
+        block: { kind: "HeadingBlock", text: "Notes" },
+      },
+    });
+    expect(outcomeB).toEqual({ kind: "card_shown" });
+    expect(cards).toHaveLength(1);
+    expect(cards[0]?.candidates).toEqual([{ id: dashBId, name: "Cases_Alice" }]);
+
+    // Turn 2 detaches tileB -> [dashboard 2] retires and fails closed.
+    const turn2: DataAgentTurnOptions = {
+      ..._makeTurn("Add to previous dashboard"),
+      pageContext: turn1.pageContext,
+    };
+    conv.turnRef.current = turn2;
+    buildAgentTurnInputs({
+      conversation: conv,
+      datasets: [],
+      pageContext: turn2.pageContext,
+      turn: turn2,
+      privacy: "hosted",
+    });
+    const retiredOutcome = await addAgentDashboardBlock({
+      turn: turn2,
+      cards: [],
+      request: {
+        dashboard: "[dashboard 2]",
+        block: { kind: "HeadingBlock", text: "Notes" },
+      },
+    });
+    expect(retiredOutcome).toEqual({ kind: "not_found" });
+
+    // Resumed turn with no dashboard in scope still masks rename history.
+    const turn3 = _makeTurn("Summarize earlier changes");
+    conv.turnRef.current = turn3;
+    const inputs3 = buildAgentTurnInputs({
+      conversation: conv,
+      datasets: [],
+      pageContext: { app: "data-explorer" },
+      turn: turn3,
+      privacy: "hosted",
+    });
+    expect(
+      inputs3.maskAssistantText('Renamed this dashboard to "Secret Patient".'),
+    ).not.toContain("Secret Patient");
+
+    // Offline / device mode preserves local names verbatim.
     const offline = buildAgentTurnInputs({
-      conversation: freshConv,
+      conversation: conv,
       datasets: [],
       pageContext: {
         app: "dashboard",
-        dashboard: { id: "d-sensitive", name: "Cases_Alice", tiles: [] },
+        dashboard: { id: dashAId, name: "Cases_Alice", tiles: [] },
       },
-      turn,
+      turn: turn1,
       privacy: "device",
     });
     expect(offline.blocks.pageBlock).toContain('"Cases_Alice"');

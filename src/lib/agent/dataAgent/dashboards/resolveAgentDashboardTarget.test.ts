@@ -105,16 +105,16 @@ describe("resolveAgentDashboardTarget", () => {
     ).resolves.toEqual({ kind: "not_found" });
   });
 
-  it("resolves scoped opaque aliases by local identity before name matching and rejects unknown aliases", async () => {
-    const aliases = new Map([["dashboard #1", "dash-b"]]);
+  it("resolves scoped [dashboard N] refs by identity, rejects unknown/detached refs, and preserves literal Dashboard #1 on hosted and offline", async () => {
+    const activeAliases = new Map([["[dashboard 1]", "dash-b"]]);
     const targetB = await resolveAgentDashboardTarget(
       _options({
-        requested: "Dashboard #1",
+        requested: "[dashboard 1]",
         openEditorDashboardId: "dash-a",
         pageDashboard: { id: "dash-a", name: "Untitled dashboard" },
         contextDashboards: [{ id: "dash-b", name: "Cases_Alice" }],
         resolveDashboardAlias: (alias) => {
-          return aliases.get(alias);
+          return activeAliases.get(alias);
         },
       }),
     );
@@ -123,16 +123,46 @@ describe("resolveAgentDashboardTarget", () => {
       candidates: [{ id: "dash-b", name: "Cases_Alice" }],
     });
 
-    const unknown = await resolveAgentDashboardTarget(
+    // Unknown/retired synthetic token fails closed without workspace fallback.
+    const retired = await resolveAgentDashboardTarget(
       _options({
-        requested: "Dashboard #99",
+        requested: "[dashboard 99]",
         openEditorDashboardId: "dash-a",
-        pageDashboard: { id: "dash-a", name: "Dashboard #99" },
+        pageDashboard: { id: "dash-a", name: "Alpha" },
+        loadWorkspaceDashboards: vi
+          .fn()
+          .mockResolvedValue([{ id: "dash-z", name: "[dashboard 99]" }]),
         resolveDashboardAlias: (alias) => {
-          return aliases.get(alias);
+          return activeAliases.get(alias);
         },
       }),
     );
-    expect(unknown).toEqual({ kind: "not_found" });
+    expect(retired).toEqual({ kind: "not_found" });
+
+    // Literal "Dashboard #1" resolves normally on both hosted and offline.
+    const hostedLiteral = await resolveAgentDashboardTarget(
+      _options({
+        requested: "Dashboard #1",
+        openEditorDashboardId: "dash-a",
+        pageDashboard: { id: "dash-a", name: "Cases_Alice" },
+        contextDashboards: [{ id: "dash-real", name: "Dashboard #1" }],
+        resolveDashboardAlias: (alias) => {
+          return activeAliases.get(alias);
+        },
+      }),
+    );
+    expect(hostedLiteral).toEqual({
+      kind: "card",
+      candidates: [{ id: "dash-real", name: "Dashboard #1" }],
+    });
+
+    const offlineLiteral = await resolveAgentDashboardTarget(
+      _options({
+        requested: "Dashboard #1",
+        openEditorDashboardId: "dash-real",
+        pageDashboard: { id: "dash-real", name: "Dashboard #1" },
+      }),
+    );
+    expect(offlineLiteral).toEqual({ kind: "editor", dashboardId: "dash-real" });
   });
 });

@@ -38,11 +38,14 @@ export type AgentTurnGadgetContext = {
   contexts: ReadonlyMap<string, AgentGadgetContext> | undefined;
 };
 
-/** Per-conversation opaque aliases (`Dashboard #1`, ...) for hosted turns. */
+/** Per-conversation opaque references (`<dashboard N>`) for hosted turns. */
 export type HostedDashboardAliasRegistry = {
+  /** Monotonic dashboardId -> `<dashboard N>` mapping (never reassigned). */
   byId: Map<string, string>;
-  byAlias: Map<string, string>;
-  byName: Map<string, string>;
+  /** Active `<dashboard n>` -> dashboardId mappings for the current turn. */
+  activeByAlias: Map<string, string>;
+  /** Raw dashboard names seen in this conversation, for text masking only. */
+  maskedNames: Map<string, string>;
   nextIndex: number;
 };
 

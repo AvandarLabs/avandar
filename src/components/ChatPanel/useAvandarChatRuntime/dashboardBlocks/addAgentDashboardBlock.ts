@@ -68,7 +68,9 @@ function _contextDashboardsOf(
   return [...(gadgetContext?.contexts?.values() ?? [])].flatMap((context) => {
     return context.kind === "dashboard"
       ? [{ id: context.ref.gadgetId, name: context.name }]
-      : [];
+      : context.kind === "dashboard_tile"
+        ? [{ id: context.ref.gadgetId, name: context.dashboardName }]
+        : [];
   });
 }
 
@@ -145,16 +147,11 @@ function _logBlockAdded(options: {
   });
 }
 
-type SubmitToBridgeOptions = {
-  turn: DataAgentTurnOptions;
-  editor: NonNullable<DataAgentTurnOptions["dashboardEditor"]>;
-  dashboardId: string;
+type SubmitToBridgeOptions = DeliverToEditorOptions & {
   edit: DashboardEdit;
   payload:
     | ReturnType<typeof ChatAnalyticsPayloads.fromDashboardBlock>
     | undefined;
-  fallback: boolean;
-  isCurrent: () => boolean;
 };
 
 async function _submitToBridge(
@@ -289,7 +286,7 @@ async function _resolveTargetSafe(options: {
       },
       canEdit: canEditDashboard,
       resolveDashboardAlias: (normalizedAlias) => {
-        return turn.dashboardAliases?.byAlias.get(normalizedAlias);
+        return turn.dashboardAliases?.activeByAlias.get(normalizedAlias);
       },
     });
   } catch {

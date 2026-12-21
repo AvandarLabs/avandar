@@ -3,9 +3,7 @@ import { ChatMentionToken } from "$/agent/mentions/ChatMentionToken";
 import { AgentDashboardCardStore } from "@/components/ChatPanel/AgentDashboardCardStore/AgentDashboardCardStore";
 import { makeDashboardSnapshot } from "@/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardSnapshot/dashboardSnapshot";
 import { getLastQuestionFromMessages } from "@/components/ChatPanel/useAvandarChatRuntime/getLastQuestionFromMessages/getLastQuestionFromMessages";
-import { isPersonalDataText } from "@/components/privacy/privacy-helpers/detectPii/detectPii";
 import { hideEarlierPlaceholders } from "@/lib/agent/dataAgent/pagePrivacy/hideEarlierPlaceholders/hideEarlierPlaceholders";
-import { isRestoredDashboardTitle } from "@/lib/agent/dataAgent/pagePrivacy/restoredDashboardNames";
 import type { DashboardInventory } from "$/agent/dashboardBlocks/DashboardInventory";
 import type { AgentPageContext } from "$/agent/pageContext/AgentPageContext";
 import type { Gadget } from "$/models/gadgets/Gadget/Gadget";
@@ -66,6 +64,9 @@ export function buildTurnDashboardInventory(
   return snapshot.inventory;
 }
 
+const RENAME_HISTORY_TITLE_PATTERN =
+  /(Renamed this dashboard to |This dashboard is already named |Ready to rename the dashboard to )"([^"]+)"/gi;
+
 function _getAliasRegistry(
   conversation: DataAgentConversation,
 ): HostedDashboardAliasRegistry {
@@ -73,12 +74,13 @@ function _getAliasRegistry(
   if (!registry) {
     registry = {
       byId: new Map(),
-      byAlias: new Map(),
-      byName: new Map(),
+      activeByAlias: new Map(),
+      maskedNames: new Map(),
       nextIndex: 1,
     };
     conversation.dashboardAliases = registry;
   }
+  registry.activeByAlias.clear();
   if (conversation.turnRef) {
     conversation.turnRef.current.dashboardAliases = registry;
   }
@@ -92,55 +94,35 @@ function _allocateOpaqueAlias(options: {
 }): string {
   const { registry, dashboardId, name } = options;
   const trimmed = name.trim();
-  const existing =
-    (dashboardId ? registry.byId.get(dashboardId) : undefined) ??
-    registry.byName.get(trimmed);
-  if (existing) {
-    if (dashboardId) {
-      registry.byId.set(dashboardId, existing);
-      registry.byAlias.set(existing.toLowerCase(), dashboardId);
-    }
+  if (!dashboardId) {
     if (trimmed) {
-      registry.byName.set(trimmed, existing);
+      registry.maskedNames.set(trimmed, "[dashboard]");
     }
-    return existing;
+    return "[dashboard]";
   }
-  const alias = `Dashboard #${registry.nextIndex}`;
-  registry.nextIndex += 1;
-  if (dashboardId) {
+  let alias = registry.byId.get(dashboardId);
+  if (!alias) {
+    alias = `[dashboard ${registry.nextIndex}]`;
+    registry.nextIndex += 1;
     registry.byId.set(dashboardId, alias);
-    registry.byAlias.set(alias.toLowerCase(), dashboardId);
   }
+  registry.activeByAlias.set(alias.toLowerCase(), dashboardId);
   if (trimmed) {
-    registry.byName.set(trimmed, alias);
+    registry.maskedNames.set(trimmed, alias);
   }
   return alias;
 }
 
-function _isUnsafeHostedDashboardName(options: {
-  name: string;
-  masked: string;
-  mask: (text: string) => string;
-}): boolean {
-  const { name, masked, mask } = options;
-  const spacedMasked = masked.replaceAll("_", " ");
-  return (
-    isRestoredDashboardTitle(name) ||
-    isPersonalDataText(masked) ||
-    isPersonalDataText(spacedMasked) ||
-    mask(spacedMasked) !== spacedMasked
-  );
-}
-
-/** Formats one hosted dashboard name, returning an opaque alias if unsafe. */
+/** Formats one hosted dashboard name as a scoped opaque `<dashboard N>` ref. */
 export type FormatHostedDashboardName = (input: {
   dashboardId?: string;
   name: string;
 }) => string;
 
 /**
- * Creates a unified hosted dashboard-name formatter and text masker backed by
- * per-conversation opaque aliases (`Dashboard #1`, `Dashboard #2`, ...).
+ * Creates a hosted dashboard-name formatter and text masker backed by
+ * monotonic, ID-keyed opaque references (`<dashboard 1>`, ...).
+ * Detached tokens expire each turn and are never reassigned.
  */
 export function createHostedDashboardNameMasker(options: {
   conversation: DataAgentConversation;
@@ -154,16 +136,6 @@ export function createHostedDashboardNameMasker(options: {
     dashboardId?: string;
     name: string;
   }): string => {
-    const masked = options.mask(input.name);
-    if (
-      !_isUnsafeHostedDashboardName({
-        name: input.name,
-        masked,
-        mask: options.mask,
-      })
-    ) {
-      return masked;
-    }
     return _allocateOpaqueAlias({
       registry,
       dashboardId: input.dashboardId,
@@ -171,8 +143,8 @@ export function createHostedDashboardNameMasker(options: {
     });
   };
   const maskTextWithAliases = (text: string): string => {
-    let result = text;
-    const entries = [...registry.byName.entries()].sort((a, b) => {
+    let result = text.replace(RENAME_HISTORY_TITLE_PATTERN, '$1"[dashboard]"');
+    const entries = [...registry.maskedNames.entries()].sort((a, b) => {
       return b[0].length - a[0].length;
     });
     entries.forEach(([rawName, alias]) => {

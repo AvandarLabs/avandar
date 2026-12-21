@@ -166,7 +166,7 @@ describe("buildAgentTurnInputs", () => {
 
     const first = buildAgentTurnInputs(options);
     expect(first.dashboardCardLines).toEqual([
-      '<dashboard_card>Confirmed: added to "COVID 2022".</dashboard_card>',
+      '<dashboard_card>Confirmed: added to "[dashboard 1]".</dashboard_card>',
     ]);
     expect(buildAgentTurnInputs(options).dashboardCardLines).toHaveLength(1);
 
@@ -249,7 +249,7 @@ describe("buildAgentTurnInputs", () => {
       const { inputs } = _build({ privacy: "hosted" });
 
       expect(inputs.dashboardCardLines).toEqual([
-        '<dashboard_card>Confirmed: added to "<value 1> visits".</dashboard_card>',
+        '<dashboard_card>Confirmed: added to "[dashboard 1]".</dashboard_card>',
       ]);
     });
 
@@ -280,7 +280,7 @@ describe("buildAgentTurnInputs", () => {
 
       it("is hidden in a hosted card line", () => {
         expect(_cardLines("hosted")).toEqual([
-          '<dashboard_card>Confirmed: added to "Dashboard #1".</dashboard_card>',
+          '<dashboard_card>Confirmed: added to "[dashboard 1]".</dashboard_card>',
         ]);
       });
 
@@ -347,9 +347,8 @@ describe("buildAgentTurnInputs", () => {
 
     it("gives a hosted turn's title the vault's mask", () => {
       const { turn } = _build({ privacy: "hosted" });
-
-      expect(turn.titleMaskRef?.current?.("Jane Doe visits")).toBe(
-        "<value 1> visits",
+      expect(turn.titleMaskRef?.current?.("Jane Doe summary")).toBe(
+        "<value 1> summary",
       );
     });
 

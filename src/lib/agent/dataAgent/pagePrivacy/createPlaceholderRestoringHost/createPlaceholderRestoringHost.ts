@@ -1,7 +1,6 @@
 import { mapDashboardBlockText } from "$/agent/dashboardBlocks/DashboardBlockFields";
 import { parseChatTitle } from "$/agent/dashboardBlocks/DashboardEditFields";
 import { EARLIER_VALUE_TEXT } from "@/lib/agent/dataAgent/pagePrivacy/hideEarlierPlaceholders/hideEarlierPlaceholders";
-import { markRestoredDashboardTitle } from "@/lib/agent/dataAgent/pagePrivacy/restoredDashboardNames";
 import { PLACEHOLDER_LIKE } from "@/lib/agent/dataAgent/pagePrivacy/SqlPlaceholderVault";
 import type {
   DataAgentHost,
@@ -150,9 +149,6 @@ function _restoringRenameDashboard({
     const restoredTitle = parseChatTitle(vault.unmaskText(request.title));
     if (!restoredTitle) {
       return { kind: "invalid" };
-    }
-    if (restoredTitle !== request.title.trim()) {
-      markRestoredDashboardTitle(restoredTitle);
     }
     return renameDashboard({
       dashboard: vault.unmaskText(request.dashboard),

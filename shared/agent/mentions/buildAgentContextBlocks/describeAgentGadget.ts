@@ -121,7 +121,11 @@ function _tileText({
   const { tile } = context;
   const title = quoteBlockText(formatTileTitle(tile.title, render));
   const dashboardName = quoteBlockText(
-    formatDashboardNameForBlock({ name: context.dashboardName, render }),
+    formatDashboardNameForBlock({
+      dashboardId: context.ref.gadgetId,
+      name: context.dashboardName,
+      render,
+    }),
   );
   const chartType = inlineBlockText(tile.chartType);
   const heading = `Chart ${title} on dashboard ${dashboardName} (${chartType})`;

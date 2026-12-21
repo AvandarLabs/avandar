@@ -38,7 +38,7 @@ export type ResolveAgentDashboardTargetOptions = Readonly<{
 type TierLoader = () => Promise<readonly AgentDashboardCandidate[]>;
 
 const CURRENT_DASHBOARD = "current";
-const OPAQUE_DASHBOARD_ALIAS = /^dashboard\s*#\d+$/i;
+const OPAQUE_DASHBOARD_ALIAS = /^\[dashboard\s+\d+\]$/i;
 
 function _normalizeName(name: string): string {
   return name.trim().replace(/\s+/g, " ").toLowerCase();
@@ -136,26 +136,16 @@ async function _resolveOpaqueAlias(options: {
   ].find((candidate) => {
     return candidate.id === dashboardId;
   });
-  if (known) {
-    return { kind: "card", candidates: [known] };
-  }
-  const workspaceMatch = (await resolveOptions.loadWorkspaceDashboards()).find(
-    (candidate) => {
-      return candidate.id === dashboardId;
-    },
-  );
-  return workspaceMatch
-    ? { kind: "card", candidates: [workspaceMatch] }
-    : { kind: "not_found" };
+  return known ? { kind: "card", candidates: [known] } : { kind: "not_found" };
 }
 
 /**
  * Where a block the agent named goes. `"current"` is the open editor, else
- * the page's dashboard. Scoped opaque aliases (`Dashboard #1`, ...) resolve
- * by local identity before name matching, and unknown aliases fail closed.
- * Otherwise a name is matched in tiers (the page, then mentions and the tray,
- * then the workspace) and the first tier with a dashboard the user can edit
- * wins.
+ * the page's dashboard. Scoped opaque references (`<dashboard 1>`, ...)
+ * resolve by local identity against active references when a hosted resolver
+ * is supplied, and unknown/retired references fail closed. Otherwise a name is
+ * matched in tiers (the page, then mentions and the tray, then the workspace)
+ * and the first tier with a dashboard the user can edit wins.
  */
 export async function resolveAgentDashboardTarget(
   options: ResolveAgentDashboardTargetOptions,
@@ -165,7 +155,10 @@ export async function resolveAgentDashboardTarget(
   if (normalized === CURRENT_DASHBOARD) {
     return _resolveCurrent(options);
   }
-  if (OPAQUE_DASHBOARD_ALIAS.test(normalized)) {
+  if (
+    options.resolveDashboardAlias &&
+    OPAQUE_DASHBOARD_ALIAS.test(normalized)
+  ) {
     return _resolveOpaqueAlias({ resolveOptions: options, normalized });
   }
   const tiers: TierLoader[] = [
