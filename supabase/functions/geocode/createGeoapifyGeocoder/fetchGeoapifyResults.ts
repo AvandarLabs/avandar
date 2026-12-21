@@ -11,6 +11,7 @@ type _FetchOptions = {
   url: URL;
   fetchFn: typeof fetch;
   signal?: AbortSignal;
+  onAttempt: () => void;
 };
 
 function _createTimeoutError(): AvaHTTPError {
@@ -20,8 +21,11 @@ function _createTimeoutError(): AvaHTTPError {
   );
 }
 
-function _createCancellationError(): AvaHTTPError {
-  return new AvaHTTPError("Address search was cancelled.", BAD_GATEWAY);
+/** The caller cancelled an in-progress geocoding search. */
+export class GeoapifyCancellationError extends AvaHTTPError {
+  constructor() {
+    super("Address search was cancelled.", BAD_GATEWAY);
+  }
 }
 
 function _parseHttpDate(value: string): Date {
@@ -128,8 +132,14 @@ async function _readResponse({
   url,
   fetchFn,
   signal,
+  onAttempt,
 }: _FetchOptions & { signal: AbortSignal }): Promise<unknown> {
   let response: Response;
+  try {
+    onAttempt();
+  } catch {
+    // Diagnostics must never interrupt the provider fetch.
+  }
   try {
     response = await fetchFn(url, { signal });
   } catch {
@@ -143,7 +153,7 @@ async function _readResponse({
     // must not extend the attempt deadline or expose stream failure details.
     void response.body?.cancel().catch(() => {});
     throw signal.aborted
-      ? _createCancellationError()
+      ? new GeoapifyCancellationError()
       : _createResponseError(response);
   }
   try {
@@ -171,7 +181,7 @@ async function _fetchAttempt(
     if (signal?.aborted || performance.now() >= attemptDeadline) {
       controller.abort();
       throw signal?.aborted
-        ? _createCancellationError()
+        ? new GeoapifyCancellationError()
         : _createTimeoutError();
     }
   };
@@ -179,7 +189,7 @@ async function _fetchAttempt(
   const aborted = Promise.withResolvers<never>();
   const abortAttempt = () => {
     aborted.reject(
-      signal?.aborted ? _createCancellationError() : _createTimeoutError(),
+      signal?.aborted ? new GeoapifyCancellationError() : _createTimeoutError(),
     );
     controller.abort();
   };
@@ -201,7 +211,7 @@ async function _fetchAttempt(
     assertActive();
     return body;
   } catch (error) {
-    throw signal?.aborted ? _createCancellationError() : error;
+    throw signal?.aborted ? new GeoapifyCancellationError() : error;
   } finally {
     clearTimeout(timer);
     signal?.removeEventListener("abort", abortAttempt);

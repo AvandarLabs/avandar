@@ -8,6 +8,7 @@ import type {
   AddressSearchCooldown,
   AddressSearchCooldownState,
 } from "@/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchCooldownContext";
+import type { AddressSearchCounters } from "@/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/addressSearchCounters/addressSearchCounters";
 import type {
   GeocodeCandidate,
   GeocodeSearchInput,
@@ -56,6 +57,7 @@ type PublishState = {
 type Options = {
   getBiasBox: PlaceToolController["getBiasBox"];
   lang: string;
+  counters: AddressSearchCounters;
 };
 
 /** The controls and transient state owned by an address search field. */
@@ -264,6 +266,7 @@ function _submit({
     return;
   }
   const biasBox = options.getBiasBox();
+  options.counters.recordAddressAction("submit");
   _launch({
     session,
     body: {
@@ -341,6 +344,7 @@ export function useAddressSearch(options: Readonly<Options>): AddressSearch {
       const { retryBody } = session.current;
       if (!_isBlocked({ session: session.current, cooldown }) && retryBody) {
         cooldown.clearReady();
+        options.counters.recordAddressAction("retry");
         _launch({ session: session.current, body: retryBody, publish });
       }
     },

@@ -174,6 +174,17 @@ describe("geocode validation at the MiniServer parsing boundary", () => {
         expected === null ? null : "Retry-After",
       );
       expect(fetchFn).toHaveBeenCalledTimes(1);
+      expect(vi.mocked(console.log).mock.calls).toEqual([
+        [
+          "Geocode search summary",
+          {
+            outcome: "quota",
+            elapsedMs: 0,
+            attempts: 1,
+            precision: {},
+          },
+        ],
+      ]);
       const loggedAndReturnedText = [...getLogs(), responseText].join("\n");
       expect(loggedAndReturnedText).not.toContain(PRIVATE_SENTINEL);
       expect(loggedAndReturnedText).not.toContain("synthetic-key");

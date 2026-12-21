@@ -1,5 +1,8 @@
 import { useLingui } from "@lingui/react/macro";
 import { Button, Stack } from "@mantine/core";
+import { useLayoutEffect, useState } from "react";
+import { Logger } from "@/utils/Logger";
+import { createAddressSearchCounters } from "@/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/addressSearchCounters/addressSearchCounters";
 import { AddressSearchInput } from "@/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchInput";
 import { AddressSearchResults } from "@/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults";
 import { AddressSearchStatus } from "@/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchStatus";
@@ -24,6 +27,32 @@ function _canRetry(state: AddressSearchState): boolean {
   );
 }
 
+function useFieldCounters(onPick: Props["onPick"]) {
+  const [counters] = useState(createAddressSearchCounters);
+  useLayoutEffect(
+    function reportActionsOnUnmount() {
+      return () => {
+        try {
+          const counts = counters.readAddressCounts();
+          if (counts.submit || counts.retry || counts.pick) {
+            Logger.log("Address search actions", counts);
+          }
+        } catch {
+          // Logging must never interrupt field teardown.
+        }
+      };
+    },
+    [counters],
+  );
+  return {
+    counters,
+    pick: (candidate: GeocodeCandidate) => {
+      counters.recordAddressAction("pick");
+      onPick(candidate);
+    },
+  };
+}
+
 /**
  * Finds a public place by address for the place tool. Its help text says
  * the search leaves Avandar, so contact home addresses (protected health
@@ -36,8 +65,9 @@ export function AddressSearchField({
 }: Readonly<Props>): ReactNode {
   const { t, i18n } = useLingui();
   const lang = i18n.locale.split("-")[0] ?? "en";
+  const { counters, pick } = useFieldCounters(onPick);
   const { text, setText, state, submit, retry, cooldownState } =
-    useAddressSearch({ getBiasBox, lang });
+    useAddressSearch({ getBiasBox, lang, counters });
   const isPending = state.kind === "pending";
   const isCoolingDown = cooldownState === "waiting";
   return (
@@ -66,7 +96,7 @@ export function AddressSearchField({
         <AddressSearchResults
           candidates={state.candidates}
           previewAddress={previewAddress}
-          onPick={onPick}
+          onPick={pick}
         />
       ) : null}
     </Stack>
