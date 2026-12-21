@@ -268,4 +268,112 @@ describe("CreateMapButton click-time re-resolution", () => {
       i18n.activate(previousLocale || "en");
     }
   });
+
+  it("does not navigate when a delayed insert settles after unmount, workspace/user/selection change, or mismatched workspaceId", () => {
+    const getLastInsertOptions = () => {
+      return useInsertOptionsMock.mock.lastCall?.[0] as {
+        onSuccess?: (createdMap: { id: string; workspaceId: string }) => void;
+        onSettled?: () => void;
+      };
+    };
+
+    const delayedCases: Array<{
+      label: string;
+      createdWorkspaceId?: Workspace.Id;
+      mutateDuringInsert: (controls: {
+        rerenderButton: RerenderButton;
+        unmount: () => void;
+      }) => void;
+    }> = [
+      {
+        label: "unmount",
+        mutateDuringInsert: ({ unmount }) => {
+          unmount();
+        },
+      },
+      {
+        label: "workspace switch",
+        mutateDuringInsert: ({ rerenderButton }) => {
+          useCurrentWorkspaceMock.mockReturnValue({ id: WORKSPACE_B });
+          rerenderButton({ workspaceSlug: "other" });
+        },
+      },
+      {
+        label: "selection change",
+        mutateDuringInsert: ({ rerenderButton }) => {
+          rerenderButton({ datasetId: D2 });
+        },
+      },
+      {
+        label: "user change",
+        mutateDuringInsert: ({ rerenderButton }) => {
+          useCurrentUserProfileMock.mockReturnValue([
+            { userId: USER_2, profileId: PROFILE_2 },
+            false,
+          ]);
+          rerenderButton({});
+        },
+      },
+      {
+        label: "createdMap workspaceId mismatch",
+        createdWorkspaceId: WORKSPACE_B,
+        mutateDuringInsert: () => {},
+      },
+    ];
+
+    delayedCases.forEach(({ createdWorkspaceId, mutateDuringInsert }) => {
+      vi.clearAllMocks();
+      useCurrentWorkspaceMock.mockReturnValue({ id: WORKSPACE_A });
+      useCurrentUserProfileMock.mockReturnValue([
+        { userId: USER_1, profileId: PROFILE_1 },
+        false,
+      ]);
+
+      const { rerenderButton, unmount } = _renderButton({
+        workspaceSlug: "acme",
+      });
+      fireEvent.click(screen.getByRole("button", { name: "New map" }));
+      expect(insertMock).toHaveBeenCalledTimes(1);
+
+      mutateDuringInsert({ rerenderButton, unmount });
+      getLastInsertOptions().onSuccess?.({
+        id: "00000000-0000-4000-8000-000000000099",
+        workspaceId: createdWorkspaceId ?? WORKSPACE_A,
+      });
+      getLastInsertOptions().onSettled?.();
+
+      expect(navigateMock).not.toHaveBeenCalled();
+      unmount();
+    });
+  });
+
+  it("navigates with the captured slug when context stays current and releases the guard after settlement", () => {
+    const { unmount } = _renderButton({ workspaceSlug: "acme" });
+    const getLastInsertOptions = () => {
+      return useInsertOptionsMock.mock.lastCall?.[0] as {
+        onSuccess?: (createdMap: { id: string; workspaceId: string }) => void;
+        onSettled?: () => void;
+      };
+    };
+
+    fireEvent.click(screen.getByRole("button", { name: "New map" }));
+    // Duplicate click while insert is still in flight is ignored.
+    fireEvent.click(screen.getByRole("button", { name: "New map" }));
+    expect(insertMock).toHaveBeenCalledTimes(1);
+
+    getLastInsertOptions().onSuccess?.({
+      id: "00000000-0000-4000-8000-000000000099",
+      workspaceId: WORKSPACE_A,
+    });
+    getLastInsertOptions().onSettled?.();
+
+    expect(navigateMock).toHaveBeenCalledWith({
+      to: "/$workspaceSlug/map/$mapId",
+      params: {
+        workspaceSlug: "acme",
+        mapId: "00000000-0000-4000-8000-000000000099",
+      },
+    });
+    unmount();
+  });
 });
