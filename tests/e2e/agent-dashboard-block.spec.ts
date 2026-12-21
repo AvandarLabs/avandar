@@ -2,10 +2,12 @@ import { execFileSync } from "node:child_process";
 import { DashboardParsers } from "$/models/Dashboard/Dashboard";
 import { expect, test } from "./fixtures/e2e.fixture";
 import { signInWithEmailPassword } from "./helpers/auth";
+import { deleteDatasetFixture } from "./helpers/deleteDatasetFixture";
 import { deleteMapsByIds } from "./helpers/deleteMapsByIds";
 import { openAgentChat } from "./helpers/openAgentChat";
 import { seedAvaMap } from "./helpers/seedAvaMap";
 import { deleteDashboardsByIds, seedDashboard } from "./helpers/seedDashboard";
+import { seedDatasetForMap } from "./helpers/seedDatasetForMap";
 import {
   createSupabaseAdminClient,
   getWorkspaceIdBySlug,
@@ -186,8 +188,10 @@ test.describe("agent dashboard blocks", () => {
     });
     const dashboardName = `Map target ${crypto.randomUUID().slice(0, 6)}`;
     const mapName = `Origins ${crypto.randomUUID().slice(0, 6)}`;
+    const datasetName = `Requests ${crypto.randomUUID().slice(0, 6)}`;
     const dashboardIds: string[] = [];
     const mapIds: string[] = [];
+    let seededDatasetId: string | undefined;
     const capturedStreamUrls: string[] = [];
 
     await page.addInitScript(() => {
@@ -202,11 +206,19 @@ test.describe("agent dashboard blocks", () => {
         name: dashboardName,
       });
       dashboardIds.push(dashboardId);
+      const sourceDataset = await seedDatasetForMap({
+        admin,
+        workspaceId,
+        ownerEmail: primaryUser.email,
+        name: datasetName,
+      });
+      seededDatasetId = sourceDataset.id;
       const mapId = await seedAvaMap({
         admin,
         workspaceId,
         ownerEmail: primaryUser.email,
         name: mapName,
+        sourceDataset,
       });
       mapIds.push(mapId);
 
@@ -269,7 +281,10 @@ test.describe("agent dashboard blocks", () => {
       const rawMaps = (
         (
           afterConfirm?.config as {
-            content?: Array<{ type?: string; props?: { map_id?: string } }>;
+            content?: Array<{
+              type?: string;
+              props?: { id?: string; map_id?: string };
+            }>;
           }
         )?.content ?? []
       ).filter((item) => {
@@ -277,6 +292,7 @@ test.describe("agent dashboard blocks", () => {
       });
       expect(rawMaps).toHaveLength(1);
       expect(rawMaps[0]?.props?.map_id).toBe(mapId);
+      expect(rawMaps[0]?.props?.id).toMatch(/^Map-card-/);
 
       // Verify the real DB->model parser round-trips to usable camelCase props.
       const parsedDashboard = DashboardParsers.fromDBReadToModelRead(
@@ -311,6 +327,13 @@ test.describe("agent dashboard blocks", () => {
     } finally {
       await deleteDashboardsByIds({ admin, dashboardIds });
       await deleteMapsByIds({ admin, mapIds });
+      if (seededDatasetId) {
+        await deleteDatasetFixture({
+          admin,
+          datasetId: seededDatasetId,
+          workspaceId,
+        });
+      }
     }
   });
 });

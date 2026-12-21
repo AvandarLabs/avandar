@@ -6,12 +6,12 @@ import { deleteMapsByIds } from "./helpers/deleteMapsByIds";
 import { parseDashboardIdFromEditorUrl } from "./helpers/parseDashboardIdFromEditorUrl";
 import { seedAvaMap } from "./helpers/seedAvaMap";
 import { deleteDashboardsByIds } from "./helpers/seedDashboard";
+import { seedDatasetForMap } from "./helpers/seedDatasetForMap";
 import {
   createSupabaseAdminClient,
   getWorkspaceIdBySlug,
 } from "./helpers/supabaseAdminClient";
 import { LONG_WAIT, MEDIUM_WAIT } from "./helpers/timeouts";
-import type { AvaSupabaseDBClient } from "$/types/AvaSupabaseDbClient.types";
 import type { Locator, Page } from "@playwright/test";
 
 /**
@@ -44,7 +44,7 @@ async function _openFreshDashboardWithChat(options: {
   const { page, workspaceSlug } = options;
   await page.goto(`/${workspaceSlug}/dashboards`);
   await page
-    .getByRole("button", { name: "Create a dashboard" })
+    .getByRole("button", { name: /^(Create a dashboard|Crear un tablero)$/ })
     .first()
     .click();
   await expect(page).toHaveURL(
@@ -60,50 +60,12 @@ async function _openFreshDashboardWithChat(options: {
     await chatToggle.click();
   }
   const composer = page
-    .getByPlaceholder(/Ask me to add a chart/i)
+    .getByPlaceholder(
+      /Ask me to add a chart|Pídeme que agregue un gráfico/i,
+    )
     .or(page.locator('[data-testid="composer-input"]'))
     .first();
   return { dashboardId, composer };
-}
-
-async function _seedMapSourceDataset(options: {
-  admin: AvaSupabaseDBClient;
-  workspaceId: string;
-  name: string;
-}): Promise<string> {
-  const { admin, workspaceId, name } = options;
-  const { data: workspace, error: workspaceError } = await admin
-    .from("workspaces")
-    .select("owner_id")
-    .eq("id", workspaceId)
-    .single();
-  if (workspaceError || !workspace.owner_id) {
-    throw new Error(`[e2e] owner missing: ${workspaceError?.message}`);
-  }
-  const { data: profile, error: profileError } = await admin
-    .from("user_profiles")
-    .select("id")
-    .eq("workspace_id", workspaceId)
-    .eq("user_id", workspace.owner_id)
-    .single();
-  if (profileError) {
-    throw new Error(`[e2e] profile missing: ${profileError.message}`);
-  }
-  const { data: dataset, error: datasetError } = await admin
-    .from("datasets")
-    .insert({
-      workspace_id: workspaceId,
-      owner_id: workspace.owner_id,
-      owner_profile_id: profile.id,
-      name,
-      source_type: "csv_file",
-    })
-    .select("id")
-    .single();
-  if (datasetError) {
-    throw new Error(`[e2e] dataset insert failed: ${datasetError.message}`);
-  }
-  return dataset.id;
 }
 
 test.describe("dashboard chat → P-block", () => {
@@ -179,16 +141,33 @@ test.describe("dashboard chat → P-block", () => {
       slug: workspaceSlug,
     });
     const mapName = `Origins ${crypto.randomUUID().slice(0, 6)}`;
+    const datasetName = `Requests ${crypto.randomUUID().slice(0, 6)}`;
     const mapIds: string[] = [];
     const dashboardIds: string[] = [];
+    let seededDatasetId: string | undefined;
     const postedBodies: Array<{ supportsDashboardMaps?: boolean }> = [];
 
+    await page.addInitScript((targetWorkspaceId: string) => {
+      window.localStorage.setItem(
+        `avandar:workspace-language:${targetWorkspaceId}`,
+        "es",
+      );
+    }, workspaceId);
+
     try {
+      const sourceDataset = await seedDatasetForMap({
+        admin,
+        workspaceId,
+        ownerEmail: primaryUser.email,
+        name: datasetName,
+      });
+      seededDatasetId = sourceDataset.id;
       const mapId = await seedAvaMap({
         admin,
         workspaceId,
         ownerEmail: primaryUser.email,
         name: mapName,
+        sourceDataset,
       });
       mapIds.push(mapId);
 
@@ -246,9 +225,17 @@ test.describe("dashboard chat → P-block", () => {
       await composer.fill("Sí, añádelo");
       await composer.press("Enter");
 
+      await expect(
+        page.getByText(
+          "Se agregó el mapa a tu panel (sin guardar). Guarda el panel para conservarlo.",
+        ),
+      ).toBeVisible({ timeout: MEDIUM_WAIT });
+
       const editorFrame = page.locator("iframe").first().contentFrame();
       await expect(
-        editorFrame.getByText("Dashboard filters don't apply to this map yet."),
+        editorFrame.getByText(
+          "Los filtros del panel aún no se aplican a este mapa.",
+        ),
       ).toHaveCount(1, { timeout: LONG_WAIT });
 
       const { data: afterQueue } = await admin
@@ -260,6 +247,13 @@ test.describe("dashboard chat → P-block", () => {
     } finally {
       await deleteDashboardsByIds({ admin, dashboardIds });
       await deleteMapsByIds({ admin, mapIds });
+      if (seededDatasetId) {
+        await deleteDatasetFixture({
+          admin,
+          datasetId: seededDatasetId,
+          workspaceId,
+        });
+      }
     }
   });
 
@@ -277,11 +271,13 @@ test.describe("dashboard chat → P-block", () => {
     const datasetName = `Requests ${crypto.randomUUID().slice(0, 6)}`;
     const dashboardIds: string[] = [];
     const createdMapIds: string[] = [];
-    const datasetId = await _seedMapSourceDataset({
+    const dataset = await seedDatasetForMap({
       admin,
       workspaceId,
+      ownerEmail: primaryUser.email,
       name: datasetName,
     });
+    const datasetId = dataset.id;
     const mapsHref = `/${workspaceSlug}/map?datasetId=${datasetId}`;
     let mapInsertCount = 0;
 
