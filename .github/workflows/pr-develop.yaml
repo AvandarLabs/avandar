@@ -15,8 +15,8 @@ env:
 
 jobs:
   # Skip heavy PR checks when every PR commit says `[skip deploy]` or only
-  # touches safe documentation and agent-skill files. `lint-pr-title` still
-  # runs unconditionally so malformed titles never reach develop.
+  # touches safe documentation and agent-skill files. Agent sync checks run
+  # even on docs-only PRs because a new AGENTS.md needs a sibling link.
   check-skip:
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -31,6 +31,9 @@ jobs:
         uses: ./.github/actions/check-skip
         with:
           node-version: ${{ env.NODE_VERSION }}
+      - run: corepack enable
+      - run: pnpm agent-rules:sync --check
+      - run: pnpm agent-hooks:sync --check
 
   # Validates that the PR title follows this repo's Conventional Commit
   # format (see AGENTS.md). release-packages.yaml's auto-changeset step

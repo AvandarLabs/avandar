@@ -28,10 +28,11 @@ runs:
         node-version: ${{ inputs.node-version }}
         package-manager-cache: false
 
-    - name: Install Acclimate for the check-skip CLI
+    # The skip CLI and PR agent sync checks both import Acclimate from scripts/.
+    - name: Install Acclimate for the CI scripts
       shell: bash
       run: >-
-        npm install --prefix scripts/ci/should-skip-ci --no-save
+        npm install --prefix scripts --no-save
         --no-package-lock --ignore-scripts @avandar/acclimate@0.6.0
 
     - name: Evaluate commit range for CI skip

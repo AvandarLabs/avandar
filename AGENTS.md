@@ -7,17 +7,13 @@
   migrations, `execute_sql`, DDL, data changes, and every other write.
   Read-only inspection is allowed. If a query's safety is uncertain, do not
   run it: give the user the exact SQL or command instead.
-- Every worktree shares one local Supabase stack. On any branch other than
-  `develop`:
-  - Before editing a migration, `supabase/schemas/`, `supabase/config.toml`,
-    a storage bucket or policy, or `seed/`, run `ava supabase switch`. Do not
-    switch for anything else.
-  - Before `pnpm db:reset`, `pnpm db:seed`, `pnpm db:new-migration`,
-    `supabase start`, `supabase stop`, or `supabase db diff`, run
-    `ava supabase status`. Continue only if it names this branch's own
-    project. Otherwise the command rebuilds the stack every other worktree
-    is using.
-  - Full protocol: `docs/rules/local-supabase.md`.
+- Outside `develop`, protect the shared Supabase stack (see
+  `docs/rules/local-supabase.md`). Never bypass the pnpm database guard.
+  - Run `ava supabase switch` before editing migrations, `supabase/schemas/`,
+    `supabase/config.toml`, buckets, storage policies, the Supabase CLI
+    version, or `seed/`. Do not switch for other work.
+  - Before raw `supabase start`, `supabase stop`, or `supabase db diff`, run
+    `ava supabase status` and proceed only on this branch's own project.
 - Never hand-edit `*.gen.*` files. Never hand-edit or review a `messages.ts`
   that sits beside a `messages.po`: it is a compiled Lingui catalog.
 - Never run the whole E2E suite. Run one spec at a time:
