@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { strFromU8, strToU8, unzipSync, zipSync } from "fflate";
 import { describe, expect, it } from "vitest";
 import * as XLSX from "xlsx";
 import { prepareXlsx } from "./prepareXlsx";
@@ -193,13 +194,114 @@ describe("prepareXlsx", () => {
       ]),
     );
     const result = prepareXlsx({ bytes, maxPreviewRows: 200 });
-    expect(result.columns.map((c) => {return c.column_type})).toEqual([
-      "DOUBLE",
-      "VARCHAR",
-    ]);
+    expect(
+      result.columns.map((c) => {
+        return c.column_type;
+      }),
+    ).toEqual(["DOUBLE", "VARCHAR"]);
     expect(result.previewRows[0]).toEqual({
       unsafe: 9007199254740992,
       flag: "false",
     });
+  });
+
+  it("promotes plain serials regardless of evidence order", () => {
+    const serial = 46352.537541331018;
+    const sheet = XLSX.utils.aoa_to_sheet([
+      ["early", "late", "control", "day", "clock", "mixed", "invalid"],
+      ...Array.from({ length: 202 }, () => {
+        return [serial, serial, serial, 46027, 0.5, 46027, 60];
+      }),
+    ]);
+    sheet.A2!.z = "yyyy-mm-dd hh:mm:ss";
+    sheet.A94!.z = "yyyy-mm-dd hh:mm:ss";
+    sheet.B93!.z = "yyyy-mm-dd hh:mm:ss";
+    sheet.B94!.z = "yyyy-mm-dd hh:mm:ss";
+    sheet.D202!.z = "yyyy-mm-dd";
+    sheet.E2!.z = "hh:mm";
+    sheet.F2!.z = "yyyy-mm-dd";
+    sheet.F3!.z = "0.00%";
+    sheet.G2!.z = "yyyy-mm-dd";
+    const result = prepareXlsx({ bytes: _bytes(sheet), maxPreviewRows: 200 });
+    expect(
+      result.columns.map((c) => {
+        return c.column_type;
+      }),
+    ).toEqual([
+      "TIMESTAMP",
+      "TIMESTAMP",
+      "DOUBLE",
+      "DATE",
+      "DOUBLE",
+      "VARCHAR",
+      "VARCHAR",
+    ]);
+    expect(result.previewRows[0]).toEqual({
+      early: "2026-11-26 12:54:03.571",
+      late: "2026-11-26 12:54:03.571",
+      control: serial,
+      day: "2026-01-05",
+      clock: 0.5,
+      mixed: "2026-01-05",
+      invalid: "60",
+    });
+    expect(result.previewRows[1]?.mixed).toBe("46027");
+  });
+
+  it("preserves native date literals and midnight timestamps", () => {
+    const sheet = XLSX.utils.aoa_to_sheet([
+      ["native", "day", "midnight"],
+      [1, 1, 46027],
+    ]);
+    sheet.C2!.z = "yyyy-mm-dd hh:mm";
+    const archive = unzipSync(new Uint8Array(_bytes(sheet)));
+    const name = "xl/worksheets/sheet1.xml";
+    const xml = strFromU8(archive[name]!);
+    archive[name] = strToU8(
+      xml
+        .replace(
+          /<c r="A2"[^>]*>.*?<\/c>/,
+          '<c r="A2" t="d"><v>2026-03-08T02:30:00.125</v></c>',
+        )
+        .replace(
+          /<c r="B2"[^>]*>.*?<\/c>/,
+          '<c r="B2" t="d"><v>2026-01-05</v></c>',
+        ),
+    );
+    const bytes = Uint8Array.from(zipSync(archive)).buffer;
+    const result = prepareXlsx({ bytes, maxPreviewRows: 200 });
+    expect(
+      result.columns.map((c) => {
+        return c.column_type;
+      }),
+    ).toEqual(["TIMESTAMP", "DATE", "TIMESTAMP"]);
+    expect(result.previewRows[0]).toEqual({
+      native: "2026-03-08 02:30:00.125",
+      day: "2026-01-05",
+      midnight: "2026-01-05 00:00:00.000",
+    });
+  });
+
+  it("uses the 1904 calendar from workbook metadata", () => {
+    const workbook = XLSX.utils.book_new();
+    workbook.Workbook = { WBProps: { date1904: true } };
+    const sheet = XLSX.utils.aoa_to_sheet([
+      ["date", "timestamp"],
+      [0, 60.5],
+      [60, 0],
+    ]);
+    sheet.A2!.z = "yyyy-mm-dd";
+    sheet.B2!.z = "yyyy-mm-dd";
+    XLSX.utils.book_append_sheet(workbook, sheet, "North");
+    const bytes = XLSX.write(workbook, { type: "array", bookType: "xlsx" });
+    const result = prepareXlsx({ bytes, maxPreviewRows: 200 });
+    expect(result.columns.map((c) => {return c.column_type})).toEqual([
+      "DATE",
+      "TIMESTAMP",
+    ]);
+    expect(result.previewRows).toEqual([
+      { date: "1904-01-01", timestamp: "1904-03-01 12:00:00.000" },
+      { date: "1904-03-01", timestamp: "1904-01-01 00:00:00.000" },
+    ]);
   });
 });

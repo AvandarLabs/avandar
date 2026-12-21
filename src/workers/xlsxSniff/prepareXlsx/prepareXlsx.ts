@@ -1,4 +1,13 @@
 import * as XLSX from "xlsx";
+import { restoreXlsxNativeDates } from "../xlsxCalendar/xlsxNativeDates";
+import {
+  addXlsxColumnEvidence,
+  getNormalizedXlsxCellValue,
+  getXlsxCellValue,
+  getXlsxColumnType,
+  isXlsxCellPresent,
+} from "./xlsxCellEvidence";
+import type { ColumnEvidence } from "./xlsxCellEvidence";
 import type {
   DuckDbColumnSchema,
   UnknownRow,
@@ -22,43 +31,6 @@ export type PreparedXlsx = {
   rowCount: number;
   csvFile: File;
 };
-
-type CellType = "VARCHAR" | "BIGINT" | "DOUBLE" | "BOOLEAN";
-
-function _present(cell: XLSX.CellObject | undefined): cell is XLSX.CellObject {
-  return cell !== undefined && cell.t !== "z" && cell.v != null;
-}
-
-function _value(cell: XLSX.CellObject): unknown {
-  return cell.t === "e" ? (cell.w ?? String(cell.v)) : cell.v;
-}
-
-function _type(cell: XLSX.CellObject): CellType {
-  const value = _value(cell);
-  if (typeof value === "number" && Number.isFinite(value)) {
-    return Number.isSafeInteger(value) ? "BIGINT" : "DOUBLE";
-  }
-  return typeof value === "boolean" ? "BOOLEAN" : "VARCHAR";
-}
-
-function _merge({
-  previous,
-  nextType,
-}: {
-  previous: CellType | undefined;
-  nextType: CellType;
-}): CellType {
-  if (!previous || previous === nextType) {
-    return nextType;
-  }
-  if (
-    (previous === "BIGINT" || previous === "DOUBLE") &&
-    (nextType === "BIGINT" || nextType === "DOUBLE")
-  ) {
-    return "DOUBLE";
-  }
-  return "VARCHAR";
-}
 
 function _uniqueNames(headers: readonly string[]): string[] {
   const reserved = new Set(
@@ -96,8 +68,8 @@ function _headerName({
   columnIndex: number;
 }): string {
   return hasHeader
-    ? _present(cell)
-      ? String(_value(cell))
+    ? isXlsxCellPresent(cell)
+      ? String(getXlsxCellValue(cell))
       : ""
     : XLSX.utils.encode_col(columnIndex);
 }
@@ -105,14 +77,16 @@ function _headerName({
 function _scanRow({
   row,
   evidence,
+  date1904,
 }: {
+  date1904: boolean;
   row: DenseRows[number];
-  evidence: Map<number, CellType> | undefined;
+  evidence: Map<number, ColumnEvidence> | undefined;
 }) {
   let left = Infinity;
   let right = -1;
   row?.forEach((cell, index) => {
-    if (!_present(cell)) {
+    if (!isXlsxCellPresent(cell)) {
       return;
     }
     left = Math.min(left, index);
@@ -120,32 +94,41 @@ function _scanRow({
     if (evidence) {
       evidence.set(
         index,
-        _merge({ previous: evidence.get(index), nextType: _type(cell) }),
+        addXlsxColumnEvidence({
+          previous: evidence.get(index),
+          cell,
+          date1904,
+        }),
       );
     }
   });
   return right < 0 ? undefined : { left, right };
 }
 
+type ScanTableOptions = {
+  date1904: boolean;
+  rows: DenseRows;
+  range: XLSX.Range | undefined;
+  first: number;
+  hasHeader: boolean;
+};
+
 function _scanTable({
   rows,
   range,
   first,
   hasHeader,
-}: {
-  rows: DenseRows;
-  range: XLSX.Range | undefined;
-  first: number;
-  hasHeader: boolean;
-}) {
+  date1904,
+}: ScanTableOptions) {
   const firstData = first + Number(hasHeader);
   let left = Infinity;
   let right = -1;
   let end = firstData;
-  const evidence = new Map<number, CellType>();
+  const evidence = new Map<number, ColumnEvidence>();
   function scan(rowIndex: number): boolean {
     const bounds = _scanRow({
       row: rows[rowIndex],
+      date1904,
       evidence: rowIndex >= firstData ? evidence : undefined,
     });
     if (!bounds) {
@@ -155,14 +138,12 @@ function _scanTable({
     right = Math.max(right, bounds.right);
     return true;
   }
-  if (range && first <= range.e.r) {
-    if (hasHeader) {
-      scan(first);
-    }
-    // Stop at the first missing data row, independent of used-range padding.
-    while (end <= range.e.r && scan(end)) {
-      end++;
-    }
+  if (hasHeader && range) {
+    scan(first);
+  }
+  // Stop at the first missing data row, independent of used-range padding.
+  while (end <= (range?.e.r ?? -1) && scan(end)) {
+    end++;
   }
   return {
     left,
@@ -171,6 +152,7 @@ function _scanTable({
     rowCount: end - firstData,
     width: end > firstData ? right - left + 1 : 0,
     evidence,
+    date1904,
   };
 }
 
@@ -197,7 +179,7 @@ function _makeColumns({
     (name, index) => {
       return {
         column_name: name,
-        column_type: evidence.get(left + index) ?? "VARCHAR",
+        column_type: getXlsxColumnType(evidence.get(left + index)),
         null: "YES",
         key: null,
         default: null,
@@ -253,17 +235,16 @@ function _emit({
   table: ReturnType<typeof _scanTable> & { columns: DuckDbColumnSchema[] };
   previewLimit: number;
 }) {
-  const { left, firstData, end, columns } = table;
+  const { left, firstData, end, columns, date1904 } = table;
   const previewRows: UnknownRow[] = [];
   const writer = _makeCsvWriter();
   for (let index = firstData; index < end; index++) {
     const values = columns.map((column, columnIndex) => {
       const cell = rows[index]?.[left + columnIndex];
-      if (!_present(cell)) {
+      if (!isXlsxCellPresent(cell)) {
         return null;
       }
-      const value = _value(cell);
-      return column.column_type === "VARCHAR" ? String(value) : value;
+      return getNormalizedXlsxCellValue({ cell, column, date1904 });
     });
     values.forEach((value, columnIndex) => {
       if (columnIndex) {
@@ -292,6 +273,7 @@ function _readWorkbook(bytes: ArrayBuffer) {
     type: "array",
     dense: true,
     cellNF: true,
+    bookFiles: true,
     cellDates: false,
     cellFormula: false,
     cellHTML: false,
@@ -312,11 +294,14 @@ export function prepareXlsx(input: Readonly<XlsxInput>): PreparedXlsx {
     throw new Error("Expected dense worksheet");
   }
   const rows: DenseRows = sheet;
+  restoreXlsxNativeDates({ workbook, sheet: defaultSheet, rows });
+  Reflect.deleteProperty(workbook, "files");
   const range = sheetRef ? XLSX.utils.decode_range(sheetRef) : undefined;
   const first =
     (range?.s.r ?? 0) + Math.max(0, Math.trunc(input.rowsToSkip ?? 0));
   const hasHeader = input.hasHeader ?? true;
-  const table = _scanTable({ rows, range, first, hasHeader });
+  const date1904 = workbook.Workbook?.WBProps?.date1904 ?? false;
+  const table = _scanTable({ rows, range, first, hasHeader, date1904 });
   const columns = _makeColumns({ rows, first, hasHeader, table });
   const { previewRows, csvFile } = _emit({
     rows,
