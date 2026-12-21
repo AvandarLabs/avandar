@@ -58,11 +58,14 @@ function _parseRetryAfterSeconds(value: string | null): number | undefined {
   }
   const httpDate = date.toUTCString();
   const [weekday, day, month, year, time] = httpDate.split(" ");
+  if (year === undefined || !/^\d{4}$/.test(year)) {
+    return undefined;
+  }
   const fullWeekday = date.toLocaleDateString("en-US", {
     weekday: "long",
     timeZone: "UTC",
   });
-  const rfc850Date = `${fullWeekday}, ${day}-${month}-${year!.slice(-2)} ${time} GMT`;
+  const rfc850Date = `${fullWeekday}, ${day}-${month}-${year.slice(-2)} ${time} GMT`;
   const asctimeDate = `${weekday!.slice(0, 3)} ${month} ${day!.replace(/^0/, " ")} ${time} ${year}`;
   if (![httpDate, rfc850Date, asctimeDate].includes(value)) {
     return undefined;
@@ -87,11 +90,45 @@ function _createResponseError(response: Response): AvaHTTPError {
   );
 }
 
+async function _readBodyJson({
+  body,
+  signal,
+}: {
+  body: ReadableStream<Uint8Array>;
+  signal: AbortSignal;
+}): Promise<unknown> {
+  // Own the reader so abort can stop a body read even when the transport
+  // ignores the fetch signal. UTF-8 decoding retains split characters.
+  const reader = body.getReader();
+  const cancelBody = () => {
+    void reader.cancel().catch(() => {});
+  };
+  signal.addEventListener("abort", cancelBody, { once: true });
+  try {
+    const decoder = new TextDecoder();
+    let jsonText = "";
+    while (true) {
+      const { done, value } = await reader.read();
+      signal.throwIfAborted();
+      if (done) {
+        return JSON.parse(`${jsonText}${decoder.decode()}`);
+      }
+      jsonText = `${jsonText}${decoder.decode(value, { stream: true })}`;
+    }
+  } finally {
+    signal.removeEventListener("abort", cancelBody);
+    // Cancel any unread bytes on failure. A completed stream is already
+    // closed. Release the lock without waiting on underlying cancellation.
+    cancelBody();
+    reader.releaseLock();
+  }
+}
+
 async function _readResponse({
   url,
   fetchFn,
   signal,
-}: _FetchOptions): Promise<unknown> {
+}: _FetchOptions & { signal: AbortSignal }): Promise<unknown> {
   let response: Response;
   try {
     response = await fetchFn(url, { signal });
@@ -101,16 +138,18 @@ async function _readResponse({
       BAD_GATEWAY,
     );
   }
-  if (signal?.aborted || !response.ok) {
+  if (signal.aborted || !response.ok) {
     // Failed or late responses need no further body consumption. Cancellation
     // must not extend the attempt deadline or expose stream failure details.
     void response.body?.cancel().catch(() => {});
-    throw signal?.aborted
+    throw signal.aborted
       ? _createCancellationError()
       : _createResponseError(response);
   }
   try {
-    return await response.json();
+    return response.body
+      ? await _readBodyJson({ body: response.body, signal })
+      : await response.json();
   } catch {
     throw new AvaHTTPError(
       "The address search provider sent an unexpected response.",

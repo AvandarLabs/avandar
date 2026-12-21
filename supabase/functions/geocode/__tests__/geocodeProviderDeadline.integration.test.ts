@@ -169,6 +169,73 @@ describe("Geoapify attempt deadlines", () => {
     expect(cancelLateBody).toHaveBeenCalledTimes(1);
   });
 
+  it("cancels and unlocks a stalled body at the deadline even if its transport ignores abort", async () => {
+    const cancel = vi.fn(() => {
+      return new Promise<void>(() => {});
+    });
+    const body = new ReadableStream({ cancel });
+    const fetchFn = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(new Response(body))
+      .mockResolvedValueOnce(Response.json(SUCCESS_BODY));
+    const search = _search({ fetchFn });
+    await vi.advanceTimersByTimeAsync(11999);
+    expect(body.locked).toBe(true);
+    expect(cancel).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(fetchFn).toHaveBeenCalledTimes(2);
+    expect(await search).toMatchObject([{ precision: "building" }]);
+    expect(cancel).toHaveBeenCalledTimes(1);
+    expect(body.locked).toBe(false);
+  });
+
+  it("cancels and unlocks a stalled body when the caller disconnects", async () => {
+    const caller = new AbortController();
+    const cancel = vi.fn(() => {
+      return new Promise<void>(() => {});
+    });
+    const body = new ReadableStream({ cancel });
+    const fetchFn = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(new Response(body));
+    const result = _search({ fetchFn, signal: caller.signal }).catch(
+      (caught: unknown) => {
+        return caught;
+      },
+    );
+    await vi.advanceTimersByTimeAsync(100);
+    expect(body.locked).toBe(true);
+    caller.abort();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(await result).toMatchObject({
+      message: "Address search was cancelled.",
+    });
+    expect(fetchFn).toHaveBeenCalledTimes(1);
+    expect(cancel).toHaveBeenCalledTimes(1);
+    expect(body.locked).toBe(false);
+  });
+
+  it("preserves UTF-8 address text split across response body chunks", async () => {
+    const label = "Parque de Perú";
+    const json = JSON.stringify({
+      results: [{ ...SUCCESS_BODY.results[0], formatted: label }],
+    });
+    const bytes = new TextEncoder().encode(`\uFEFF${json}`);
+    const splitPoint = bytes.indexOf(0xc3) + 1;
+    const body = new ReadableStream({
+      start(controller) {
+        controller.enqueue(bytes.subarray(0, splitPoint));
+        controller.enqueue(bytes.subarray(splitPoint));
+        controller.close();
+      },
+    });
+    const fetchFn = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(new Response(body));
+    expect(await _search({ fetchFn })).toMatchObject([{ label }]);
+    expect(body.locked).toBe(false);
+  });
+
   it("maps an ordinary body failure to a sanitized 502 without replay", async () => {
     const fetchFn = vi.fn<typeof fetch>(async () => {
       const body = new ReadableStream({

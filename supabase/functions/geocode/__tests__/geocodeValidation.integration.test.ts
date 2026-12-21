@@ -148,6 +148,8 @@ describe("geocode validation at the MiniServer parsing boundary", () => {
     { header: "-1", expected: null },
     { header: "99999999999999999999999999", expected: null },
     { header: "Sun, 31 Feb 2026 12:00:15 GMT", expected: null },
+    { header: "Sat, 01 Jan 10000 00:00:00 GMT", expected: null },
+    { header: "Sat Jan  1 00:00:00 10000", expected: null },
     { header: PRIVATE_SENTINEL, expected: null },
   ])(
     "returns only a safe provider Retry-After delay for $header",
