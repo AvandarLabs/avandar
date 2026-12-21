@@ -56,4 +56,14 @@ describe("clarificationAnswerFormat", () => {
     expect(parseClarificationAnswer("[Clarification answer: foo")).toBeUndefined();
   });
 
+  it.each([
+    "[Clarification answer: North]\nActually include South",
+    "[Clarification answer: (custom answer: Use [foo]\nNot bar",
+    "[Clarification answer: (custom answer:   )]",
+    "[Clarification answer: (custom answer: )]",
+    "[Clarification answer: (custom answer: foo]",
+  ])("does not parse malformed or unrelated content", (content) => {
+    expect(parseClarificationAnswer(content)).toBeUndefined();
+  });
+
 });

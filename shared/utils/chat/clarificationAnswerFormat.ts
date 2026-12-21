@@ -64,7 +64,9 @@ export function parseClarificationAnswerBody(
   const noteLineStart = content.lastIndexOf("\n");
   const answerLine =
     !content.endsWith(ANSWER_SUFFIX) &&
-    noteLineStart > 0 && content.slice(0, noteLineStart).endsWith(ANSWER_SUFFIX)
+    noteLineStart > 0 &&
+    content.slice(noteLineStart + 1).startsWith("(Matched automatically ") &&
+    content.slice(0, noteLineStart).endsWith(ANSWER_SUFFIX)
       ? content.slice(0, noteLineStart)
       : content;
   if (
@@ -80,7 +82,7 @@ export function parseClarificationAnswerBody(
 
 /** Extracts the text from a custom answer body, if it is one. */
 export function parseCustomAnswerText(body: string): string | undefined {
-  return body.match(CUSTOM_BODY_RE)?.[1];
+  return body.match(CUSTOM_BODY_RE)?.[1]?.trim() || undefined;
 }
 
 /** Parses a thread answer for display without changing its wire format. */
@@ -93,5 +95,8 @@ export function parseClarificationAnswer(content: string):
   if (!body) {return undefined;}
   if (body === CLARIFICATION_NONE_OF_ABOVE_BODY) {return { kind: "none_of_above" };}
   const custom = parseCustomAnswerText(body);
+  if (body.startsWith("(custom answer:") && custom === undefined) {
+    return undefined;
+  }
   return custom === undefined ? { kind: "preset", text: body } : { kind: "custom", text: custom };
 }
