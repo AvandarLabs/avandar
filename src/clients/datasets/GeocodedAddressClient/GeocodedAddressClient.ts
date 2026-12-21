@@ -52,9 +52,11 @@ type BuildQueriesOptions = {
 
 type GeocodedAddressQueries = {
   /** Every found location of the dataset, ordered by ID. */
-  getAllByDatasetId: (params: {
-    datasetId: Dataset.Id;
-  }) => Promise<GeocodedAddress.T[]>;
+  getAllByDatasetId: (
+    params: Readonly<{
+      datasetId: Dataset.Id;
+    }>,
+  ) => Promise<GeocodedAddress.T[]>;
 };
 
 type GeocodedAddressMutations = {

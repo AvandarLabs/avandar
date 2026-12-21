@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { buildAddressPartSql } from "@/clients/qetl/QueryMediator/datasetLocations/buildAddressPartSql/buildAddressPartSql";
 
 describe("buildAddressPartSql", () => {
-  it("builds the exact expression that stored address keys depend on", () => {
+  it("returns the DuckDB expression stored address keys depend on", () => {
     expect(buildAddressPartSql('"street"')).toBe(
       String.raw`coalesce(trim(regexp_replace(CAST("street" AS VARCHAR), '\s+', ' ', 'g')), '')`,
     );

@@ -50,7 +50,7 @@ describe("createGeocodeChainFromParts", () => {
     ]);
   });
 
-  it("looks up a one-column address at level 0 only", () => {
+  it("returns only level 0 for a one-column address", () => {
     const chain = createGeocodeChainFromParts({
       row: _createRow(["221B Baker Street, London"]),
       countryName: COUNTRY_NAME,

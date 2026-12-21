@@ -18,9 +18,9 @@ type SupabaseKeysetQuery = {
     column: string,
     value: string,
   ) => {
-    limit: (count: number) => SupabaseQueryResult;
+    limit: (pageSize: number) => SupabaseQueryResult;
   };
-  limit: (count: number) => SupabaseQueryResult;
+  limit: (pageSize: number) => SupabaseQueryResult;
 };
 
 type SupabaseTableSelectQuery = {

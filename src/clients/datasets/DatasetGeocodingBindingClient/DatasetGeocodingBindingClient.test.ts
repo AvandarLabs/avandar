@@ -47,7 +47,7 @@ beforeEach(() => {
 });
 
 describe("DatasetGeocodingBindingClient.save", () => {
-  it("sends the address columns most specific first, with the country and language", async () => {
+  it("saves the address columns most specific first, with the country and language", async () => {
     rpcMock.mockReturnValue({
       throwOnError: () => {
         return Promise.resolve({ data: SAVED_ROW });
@@ -87,7 +87,7 @@ describe("DatasetGeocodingBindingClient.save", () => {
 });
 
 describe("DatasetGeocodingBindingClient.getByDatasetId", () => {
-  it("reads the dataset's one settings row through the mirrored getOne", async () => {
+  it("loads the dataset's one settings row through the mirrored getOne", async () => {
     const getOneSpy = vi
       .spyOn(DatasetGeocodingBindingClient, "getOne")
       .mockResolvedValue(undefined);

@@ -303,7 +303,7 @@ describe("registerAuthHandlers keychain serialization and rollback", () => {
     expect(authState.user).toBeNull();
   });
 
-  it("executes subsequent keychain operations cleanly after rejected set and delete", async () => {
+  it("completes later keychain set and delete after a rejected set and delete", async () => {
     let failSetOnce = true;
     let failDeleteOnce = true;
     const { keychain, store } = makeInMemoryKeychain({

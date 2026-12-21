@@ -4,22 +4,6 @@ import { createUsableServiceClient } from "@/utils/createUsableServiceClient";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
 import type { DatasetGeocodingBinding } from "$/models/datasets/DatasetGeocodingBinding/DatasetGeocodingBinding";
-import type { FiltersByColumn } from "@avandar/utils";
-
-type DatasetGeocodingBindingReads = {
-  getOne: (params: {
-    where: FiltersByColumn<DatasetGeocodingBinding.T<"DBRead">>;
-  }) => Promise<DatasetGeocodingBinding.T | undefined>;
-};
-
-// `getByDatasetId` reads through the generated `getOne`, which the desktop
-// app serves from its local mirror. It reaches the client lazily so the
-// query never imports the client it belongs to.
-const bindingReads: DatasetGeocodingBindingReads = {
-  getOne: async (params) => {
-    return await DatasetGeocodingBindingClient.getOne(params);
-  },
-};
 
 /**
  * Reads and saves how a dataset's addresses are read to find their
@@ -35,12 +19,16 @@ export const DatasetGeocodingBindingClient = createUsableServiceClient(
     queries: ({ clientLogger }) => {
       return {
         /** The dataset's location settings, or undefined when it has none. */
-        getByDatasetId: async (params: {
-          datasetId: Dataset.Id;
-        }): Promise<DatasetGeocodingBinding.T | undefined> => {
+        getByDatasetId: async (
+          params: Readonly<{
+            datasetId: Dataset.Id;
+          }>,
+        ): Promise<DatasetGeocodingBinding.T | undefined> => {
           const logger = clientLogger.appendName("getByDatasetId");
           logger.log("Reading location settings", params);
-          return await bindingReads.getOne({
+          // Call `getOne` on the finished client so the desktop app can
+          // serve this read from its local mirror.
+          return await DatasetGeocodingBindingClient.getOne({
             where: { dataset_id: { eq: params.datasetId } },
           });
         },
@@ -53,12 +41,14 @@ export const DatasetGeocodingBindingClient = createUsableServiceClient(
          * save adds the three location columns. A save that changes the
          * address columns or the country deletes the found locations.
          */
-        save: async (params: {
-          datasetId: Dataset.Id;
-          addressColumnIds: readonly DatasetColumn.Id[];
-          countryCode: string;
-          language: string;
-        }): Promise<DatasetGeocodingBinding.T> => {
+        save: async (
+          params: Readonly<{
+            datasetId: Dataset.Id;
+            addressColumnIds: readonly DatasetColumn.Id[];
+            countryCode: string;
+            language: string;
+          }>,
+        ): Promise<DatasetGeocodingBinding.T> => {
           const logger = clientLogger.appendName("save");
           logger.log("Saving location settings", {
             datasetId: params.datasetId,

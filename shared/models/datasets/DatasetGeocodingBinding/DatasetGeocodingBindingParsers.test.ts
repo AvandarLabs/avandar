@@ -57,7 +57,7 @@ describe("DatasetGeocodingBindingParsers", () => {
     ]);
   });
 
-  it("reads a desktop SQLite row with a JSON-encoded address_column_ids string in its stored order", () => {
+  it("keeps the stored address-column order when desktop SQLite stores address_column_ids as JSON", () => {
     const desktopRow = _makeDesktopRow(
       JSON.stringify(DB_ROW.address_column_ids),
     );
@@ -150,7 +150,7 @@ describe("DatasetGeocodingBindingParsers", () => {
     },
   );
 
-  it("reads the three location column ids", () => {
+  it("returns the three location column ids", () => {
     const model = DatasetGeocodingBindingParsers.fromDBReadToModelRead(DB_ROW);
     expect([
       model.latitudeColumnId,

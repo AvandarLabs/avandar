@@ -54,10 +54,8 @@ export function readSqliteRowCount(
 export function readSqlitePragma(
   options: Readonly<{ db: AvaSqliteDatabase; name: string }>,
 ): unknown {
-  const row = options.db.query(`pragma ${options.name};`).get() as
-    | Record<string, unknown>
-    | undefined;
-  if (!row) {
+  const row: unknown = options.db.query(`pragma ${options.name};`).get();
+  if (typeof row !== "object" || row === null) {
     return undefined;
   }
   return Object.values(row)[0];

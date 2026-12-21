@@ -119,11 +119,11 @@ export function makeDbRow(id: string): GeocodedAddress.T<"DBRead"> {
   };
 }
 
-/** Builds `count` DB rows with strictly ascending canonical UUID IDs. */
+/** Builds `rowCount` DB rows with strictly ascending canonical UUID IDs. */
 export function makeSequentialDbRows(
-  count: number,
+  rowCount: number,
 ): Array<GeocodedAddress.T<"DBRead">> {
-  return Array.from({ length: count }, (_, index) => {
+  return Array.from({ length: rowCount }, (_, index) => {
     const suffix = String(index + 1).padStart(12, "0");
     return makeDbRow(`c2700000-0000-4000-8000-${suffix}`);
   });
@@ -237,9 +237,7 @@ function _createSqliteHarness(options: {
         request.params.length === 3 ? (request.params[1] as string) : undefined;
       const page = options.nextPage(lastId);
       return Promise.resolve({
-        rows: Array.isArray(page)
-          ? (page as Array<Record<string, unknown>>)
-          : [],
+        rows: Array.isArray(page) ? page : [],
       });
     },
     run: vi.fn(),

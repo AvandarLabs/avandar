@@ -14,7 +14,7 @@ function _createServerApi(rows: unknown): {
 }
 
 describe("GeocodingAllowanceClient.get", () => {
-  it("asks for the given workspace's allowance", async () => {
+  it("passes the given workspace id to rpc_workspaces__get_geocoding_allowance", async () => {
     const { serverApi, rpc } = _createServerApi([
       { monthly_allowance: 500, used_this_month: 150, remaining: 350 },
     ]);

@@ -68,7 +68,7 @@ describe.each([
   { mode: "web", desktop: false },
   { mode: "desktop", desktop: true },
 ])("GeocodedAddressClient.getAllByDatasetId ($mode)", ({ desktop }) => {
-  it("reads an empty dataset in one count-free id-ordered query", async () => {
+  it("returns no found locations from one count-free id-ordered query", async () => {
     const harness = createTestClient({ desktop, pages: [[]] });
     expect(await harness.readAll()).toEqual([]);
     if (desktop) {
@@ -97,7 +97,7 @@ describe.each([
     expect(desktop ? harness.sqliteCalls : harness.webQueries).toHaveLength(1);
   });
 
-  it("paginates non-multiple results using the last page ID cursor", async () => {
+  it("returns every found location when the last page is shorter than pageSize", async () => {
     const harness = createTestClient({
       desktop,
       pages: [[R0, R1], [R2]],
@@ -305,7 +305,7 @@ describe("GeocodedAddressClient default pageSize and platform lifecycle", () => 
     expect(await laterEmpty.readAll()).toEqual(MODELS.slice(0, 2));
   });
 
-  it("evaluates isDesktop fresh across consecutive reads", async () => {
+  it("uses the current isDesktop value on each consecutive read", async () => {
     const harness = createTestClient({ pages: [[R0], [R1]] });
     expect(await harness.readAll()).toEqual([MODELS[0]]);
     harness.setDesktop(true);
@@ -340,7 +340,7 @@ describe("GeocodedAddressClient default pageSize and platform lifecycle", () => 
     { rowCount: 501, expectedQueries: 2 },
     { rowCount: 10_000, expectedQueries: 21 },
   ])(
-    "reads $rowCount rows at default pageSize 500 in $expectedQueries count-free queries",
+    "returns $rowCount found locations at default pageSize 500 in $expectedQueries count-free queries",
     async ({ rowCount, expectedQueries }) => {
       const store = makeSequentialDbRows(rowCount);
       let cursorIndex = 0;

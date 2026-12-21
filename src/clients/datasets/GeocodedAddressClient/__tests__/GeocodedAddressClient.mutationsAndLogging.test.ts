@@ -14,7 +14,7 @@ afterEach(() => {
 });
 
 describe("GeocodedAddressClient manual location RPCs", () => {
-  it("sends an empty label when matchedLabel is undefined and parses the model", async () => {
+  it("passes an empty matchedLabel and returns a manual location", async () => {
     const { client, rpc } = createTestClient({ rpcResult: MANUAL_ROW });
     const saved = await client.setManualLocation({
       ...MANUAL_PARAMS,
@@ -31,7 +31,7 @@ describe("GeocodedAddressClient manual location RPCs", () => {
     ]);
   });
 
-  it("passes an explicit matchedLabel to rpc_datasets__set_manual_location", async () => {
+  it("keeps an explicit matchedLabel on the set-manual RPC call", async () => {
     const { client, rpc } = createTestClient({ rpcResult: MANUAL_ROW });
     await client.setManualLocation(MANUAL_PARAMS);
     expect(rpc).toHaveBeenCalledWith("rpc_datasets__set_manual_location", {
@@ -40,7 +40,7 @@ describe("GeocodedAddressClient manual location RPCs", () => {
     });
   });
 
-  it("clears one manual location via rpc_datasets__clear_manual_location", async () => {
+  it("clears one manual location through the clear-manual RPC", async () => {
     const { client, rpc } = createTestClient({ rpcResult: null });
     await client.clearManualLocation({
       datasetId: DATASET_ID,

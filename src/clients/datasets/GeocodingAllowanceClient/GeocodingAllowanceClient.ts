@@ -26,7 +26,9 @@ type GeocodingAllowanceRow = {
 };
 
 type GeocodingAllowanceQueries = {
-  get: (params: { workspaceId: Workspace.Id }) => Promise<GeocodingAllowance>;
+  get: (
+    params: Readonly<{ workspaceId: Workspace.Id }>,
+  ) => Promise<GeocodingAllowance>;
 };
 
 type IGeocodingAllowanceClient = ServiceClient & GeocodingAllowanceQueries;
@@ -39,9 +41,11 @@ type IGeocodingAllowanceClient = ServiceClient & GeocodingAllowanceQueries;
  *   Called on every read, never at module load, so the desktop shell's
  *   client is used once the page knows it runs on desktop.
  */
-export function createGeocodingAllowanceClient(options?: {
-  getServerApi?: () => ServerApiClient;
-}): WithLogger<
+export function createGeocodingAllowanceClient(
+  options?: Readonly<{
+    getServerApi?: () => ServerApiClient;
+  }>,
+): WithLogger<
   WithQueryHooks<
     IGeocodingAllowanceClient,
     keyof GeocodingAllowanceQueries,

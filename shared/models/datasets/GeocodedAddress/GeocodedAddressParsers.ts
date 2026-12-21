@@ -8,12 +8,7 @@ import {
   undefinedsToNullsDeep,
 } from "@avandar/utils";
 import { z } from "zod";
-import type { Dataset } from "$/models/datasets/Dataset/Dataset.ts";
-import type {
-  GeocodedAddressId,
-  GeocodedAddressModel,
-} from "$/models/datasets/GeocodedAddress/GeocodedAddress.types.ts";
-import type { Workspace } from "$/models/Workspace/Workspace.ts";
+import type { GeocodedAddressModel } from "$/models/datasets/GeocodedAddress/GeocodedAddress.types.ts";
 import type { Expect } from "@avandar/utils";
 import type { ZodSchemaEqualsTypes } from "@utils/zod/index.ts";
 
@@ -61,18 +56,13 @@ export const GeocodedAddressParsers =
       const modelRow = nullsToUndefinedDeep(
         camelCaseKeysDeep(databaseReadRow),
       ) as GeocodedAddressModel["Read"];
-      return Model.make("GeocodedAddress", {
-        ...modelRow,
-        datasetId: modelRow.datasetId as Dataset.Id,
-        id: modelRow.id as GeocodedAddressId,
-        workspaceId: modelRow.workspaceId as Workspace.Id,
-      });
+      return Model.make("GeocodedAddress", modelRow);
     },
     fromModelInsertToDBInsert: (model) => {
       return _snakeCaseRow(model) as GeocodedAddressModel["DBInsert"];
     },
     fromModelUpdateToDBUpdate: (model) => {
-      return _snakeCaseRow(model) as GeocodedAddressModel["DBUpdate"];
+      return _snakeCaseRow(model);
     },
   });
 

@@ -35,10 +35,12 @@ function _buildLevelText(options: {
  * @param options.countryName The country's name in the chosen language.
  * @returns The chain, most specific level first.
  */
-export function createGeocodeChainFromParts(options: {
-  row: AddressPartsRow;
-  countryName: string;
-}): GeocodeChain {
+export function createGeocodeChainFromParts(
+  options: Readonly<{
+    row: AddressPartsRow;
+    countryName: string;
+  }>,
+): GeocodeChain {
   const { row, countryName } = options;
   const levelCount = Math.min(MAX_CHAIN_LEVELS, row.parts.length);
   const candidateLevels = Array.from(

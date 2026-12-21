@@ -35,7 +35,7 @@ const NOT_FOUND_ROW = {
 };
 
 describe("GeocodedAddressParsers", () => {
-  it("reads a found location's coordinates and precision", () => {
+  it("returns a found location with its coordinates and precision", () => {
     const model = GeocodedAddressParsers.fromDBReadToModelRead(FOUND_ROW);
     expect([model.latitude, model.longitude, model.precision]).toEqual([
       51.5238,
@@ -44,7 +44,7 @@ describe("GeocodedAddressParsers", () => {
     ]);
   });
 
-  it("reads the empty fields of an address that was not found as undefined", () => {
+  it("leaves the empty fields of an address that was not found as undefined", () => {
     const model = GeocodedAddressParsers.fromDBReadToModelRead(NOT_FOUND_ROW);
     expect([
       model.latitude,

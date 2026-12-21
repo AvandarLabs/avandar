@@ -13,7 +13,7 @@ import {
 } from "./registerAuthHandlers.fixtures";
 
 describe("registerAuthHandlers lifecycle hooks", () => {
-  it("invokes onAuthenticated with accessToken, userId, and isCurrent on signIn", async () => {
+  it("passes accessToken, userId, and isCurrent to onAuthenticated on signIn", async () => {
     const onAuthenticated = vi.fn();
     const { invoke } = makeAuthHarness({
       onAuthenticated,
@@ -65,7 +65,7 @@ describe("registerAuthHandlers lifecycle hooks", () => {
     }
   });
 
-  it("invokes onAuthenticated with accessToken, userId, and isCurrent on getSession online refresh", async () => {
+  it("passes accessToken, userId, and isCurrent to onAuthenticated on getSession online refresh", async () => {
     const onAuthenticated = vi.fn();
     const { invoke } = makeAuthHarness({
       keychainEntries: {
@@ -117,7 +117,7 @@ describe("registerAuthHandlers lifecycle hooks", () => {
     }
   });
 
-  it("invokes onOfflineSessionRestored and skips onAuthenticated on offline cached fallback", async () => {
+  it("restores the offline session through onOfflineSessionRestored and skips onAuthenticated", async () => {
     const onAuthenticated = vi.fn();
     const onOfflineSessionRestored = vi.fn();
     const { invoke } = makeAuthHarness({
@@ -268,7 +268,7 @@ describe("registerAuthHandlers lifecycle hooks", () => {
     expect(supersededHarness.store.size).toBe(0);
   });
 
-  it("awaits onSignedOut before resolving signOut", async () => {
+  it("keeps signOut unresolved until onSignedOut finishes", async () => {
     const events: string[] = [];
     const hookStarted = makeDeferred();
     const finishHook = makeDeferred();

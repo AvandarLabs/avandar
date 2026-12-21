@@ -150,7 +150,15 @@ describe("registerAuthHandlers concurrency guards", () => {
 
     const { authState, store, invoke } = makeAuthHarness({
       fetchFn: async (_url, init) => {
-        const parsed = JSON.parse(init.body) as { email: string };
+        const parsed: unknown = JSON.parse(init.body);
+        if (
+          typeof parsed !== "object" ||
+          parsed === null ||
+          !("email" in parsed) ||
+          typeof parsed.email !== "string"
+        ) {
+          throw new Error("auth request body is missing an email");
+        }
         const userId = parsed.email.startsWith("user-a") ? "user-a" : "user-b";
         return {
           ok: true,

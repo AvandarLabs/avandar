@@ -65,15 +65,15 @@ function _makeFakeSelectQuery(
         gt: (gtColumn, gtValue) => {
           record.gt = { column: gtColumn, value: gtValue };
           return {
-            limit: (count) => {
-              record.limit = count;
+            limit: (pageSize) => {
+              record.limit = pageSize;
               options.queries.push(record);
               return options.nextResponse();
             },
           };
         },
-        limit: (count) => {
-          record.limit = count;
+        limit: (pageSize) => {
+          record.limit = pageSize;
           options.queries.push(record);
           return options.nextResponse();
         },
@@ -186,7 +186,7 @@ describe("createSupabaseRestClient", () => {
       secondCursor: "addr-2",
     },
   ])(
-    "paginates $table with id-ordered keyset queries and no range calls",
+    "returns every $table row from id-ordered keyset queries and no range calls",
     async ({ table, pages, expectedRows, secondCursor }) => {
       const { client, queries, factoryCalls } = _makeRestClient({ pages });
 
@@ -269,7 +269,7 @@ describe("createSupabaseRestClient", () => {
   );
 
   it.each([1, 1_000])(
-    "accepts boundary pageSize %s and sends it as the query limit",
+    "accepts boundary pageSize %s as the query limit",
     async (pageSize) => {
       const { client, queries } = _makeRestClient({
         pages: [_ok([])],
@@ -303,7 +303,9 @@ describe("createSupabaseRestClient", () => {
 
       expect(a.isError).toBe(true);
       expect(b.isError).toBe(true);
-      expect(a.message).toBe(`Supabase selectAll ${table} failed (keyset page 0)`);
+      expect(a.message).toBe(
+        `Supabase selectAll ${table} failed (keyset page 0)`,
+      );
       expect(b.message).toBe(a.message);
       const output = [a.message, a.logged, b.message, b.logged].join("\n");
       [...Object.values(errA), ...Object.values(errB)].forEach((marker) => {
@@ -363,14 +365,24 @@ describe("createSupabaseRestClient", () => {
   it.each(
     LOCATION_TABLES.flatMap((table) => {
       return [
-        { table, label: "null first page", pages: [_ok(null)], expectedPage: 0 },
+        {
+          table,
+          label: "null first page",
+          pages: [_ok(null)],
+          expectedPage: 0,
+        },
         {
           table,
           label: "null later page after a full page",
           pages: [_ok([{ id: "0001" }, { id: "0002" }]), _ok(null)],
           expectedPage: 1,
         },
-        { table, label: "non-array data", pages: [_ok({ id: "0001" })], expectedPage: 0 },
+        {
+          table,
+          label: "non-array data",
+          pages: [_ok({ id: "0001" })],
+          expectedPage: 0,
+        },
       ];
     }),
   )("rejects $label for $table", async ({ table, pages, expectedPage }) => {

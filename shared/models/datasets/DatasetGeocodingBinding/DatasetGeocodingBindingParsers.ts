@@ -7,14 +7,7 @@ import {
   undefinedsToNullsDeep,
 } from "@avandar/utils";
 import { z } from "zod";
-import type { Dataset } from "$/models/datasets/Dataset/Dataset.ts";
-import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn.ts";
-import type {
-  DatasetGeocodingBindingId,
-  DatasetGeocodingBindingModel,
-} from "$/models/datasets/DatasetGeocodingBinding/DatasetGeocodingBinding.types.ts";
-import type { User } from "$/models/User/User.ts";
-import type { Workspace } from "$/models/Workspace/Workspace.ts";
+import type { DatasetGeocodingBindingModel } from "$/models/datasets/DatasetGeocodingBinding/DatasetGeocodingBinding.types.ts";
 import type { ModelCrudParserRegistry } from "@avandar/clients";
 import type { Expect } from "@avandar/utils";
 import type { ZodSchemaEqualsTypes } from "@utils/zod/index.ts";
@@ -48,19 +41,25 @@ function _coerceDesktopAddressColumnIds(
     return row;
   }
 
-  const rawAddressColumnIds = row.address_column_ids as unknown;
+  const rawAddressColumnIds: unknown = row.address_column_ids;
   if (typeof rawAddressColumnIds !== "string") {
     return row;
   }
 
   try {
-    const parsed = JSON.parse(rawAddressColumnIds) as unknown;
+    const parsed: unknown = JSON.parse(rawAddressColumnIds);
     if (!Array.isArray(parsed)) {
+      return row;
+    }
+    const addressColumnIds = parsed.filter((item): item is string => {
+      return typeof item === "string";
+    });
+    if (addressColumnIds.length !== parsed.length) {
       return row;
     }
     return {
       ...row,
-      address_column_ids: parsed as string[],
+      address_column_ids: addressColumnIds,
     };
   } catch {
     // Leave invalid JSON intact so DBReadSchema reports a structured ZodError.
@@ -77,23 +76,13 @@ const baseParsers = makeParserRegistry<DatasetGeocodingBindingModel>().build({
     const modelRow = camelCaseKeysDeep(
       databaseReadRow,
     ) as DatasetGeocodingBindingModel["Read"];
-    return Model.make("DatasetGeocodingBinding", {
-      ...modelRow,
-      addressColumnIds: modelRow.addressColumnIds as DatasetColumn.Id[],
-      consentedBy: modelRow.consentedBy as User.Id,
-      datasetId: modelRow.datasetId as Dataset.Id,
-      id: modelRow.id as DatasetGeocodingBindingId,
-      latitudeColumnId: modelRow.latitudeColumnId as DatasetColumn.Id,
-      longitudeColumnId: modelRow.longitudeColumnId as DatasetColumn.Id,
-      matchColumnId: modelRow.matchColumnId as DatasetColumn.Id,
-      workspaceId: modelRow.workspaceId as Workspace.Id,
-    });
+    return Model.make("DatasetGeocodingBinding", modelRow);
   },
   fromModelInsertToDBInsert: (model) => {
     return _snakeCaseRow(model) as DatasetGeocodingBindingModel["DBInsert"];
   },
   fromModelUpdateToDBUpdate: (model) => {
-    return _snakeCaseRow(model) as DatasetGeocodingBindingModel["DBUpdate"];
+    return _snakeCaseRow(model);
   },
 });
 
