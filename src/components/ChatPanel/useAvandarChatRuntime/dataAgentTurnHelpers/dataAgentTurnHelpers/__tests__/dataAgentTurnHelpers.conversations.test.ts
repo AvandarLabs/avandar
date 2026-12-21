@@ -120,7 +120,7 @@ describe("askConversationDataAgent conversations and interruptions", () => {
       },
     });
 
-    expect(buildTurnInputs).toHaveBeenCalledWith(conversation);
+    expect(buildTurnInputs).toHaveBeenCalledWith(conversation, { isNew: true });
     expect(conversation.asked[0]).toBe(`${PAGE_BLOCK}\n\nHow many?`);
   });
 

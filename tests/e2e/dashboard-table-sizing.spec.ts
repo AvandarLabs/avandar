@@ -7,9 +7,44 @@ import {
   getWorkspaceIdBySlug,
 } from "./helpers/supabaseAdminClient";
 import { LONG_WAIT, MEDIUM_WAIT } from "./helpers/timeouts";
+import type { FrameLocator } from "@playwright/test";
+
+const SCREENSHOT_DIR =
+  ".temp/feat-ava-873-dashboard-chat-title-placement/acceptance";
+
+async function _measureGridMetrics(frame: FrameLocator) {
+  return frame.locator("[data-tile-id]").first().evaluate((tile) => {
+    const wrapper = tile.querySelector<HTMLElement>(".ag-root-wrapper");
+    const header = tile.querySelector<HTMLElement>(".ag-header");
+    const row = tile.querySelector<HTMLElement>(".ag-center-cols-container .ag-row");
+    const hScroll = tile.querySelector<HTMLElement>(
+      ".ag-body-horizontal-scroll",
+    );
+    const viewport = tile.querySelector<HTMLElement>(
+      ".ag-center-cols-viewport",
+    );
+    const styles = wrapper ? getComputedStyle(wrapper) : undefined;
+    const borders = styles
+      ? (Number.parseFloat(styles.borderTopWidth) || 0) +
+        (Number.parseFloat(styles.borderBottomWidth) || 0)
+      : 0;
+    return {
+      gridHeight: wrapper?.getBoundingClientRect().height ?? 0,
+      headerHeight: header?.getBoundingClientRect().height ?? 0,
+      rowHeight: row?.getBoundingClientRect().height ?? 0,
+      borders,
+      scrollbarHeight:
+        hScroll && !hScroll.classList.contains("ag-hidden")
+          ? hScroll.getBoundingClientRect().height
+          : 0,
+      scrollWidth: viewport?.scrollWidth ?? 0,
+      clientWidth: viewport?.clientWidth ?? 0,
+    };
+  });
+}
 
 test.describe("dashboard table sizing", () => {
-  test("fits a one-row table tightly and caps a 51-row table at 420px with pager", async ({
+  test("sizes 0, 1, wide, 50, and 51 row tables accurately while keeping charts at 420px", async ({
     page,
     e2eWorkerDb,
   }) => {
@@ -21,6 +56,16 @@ test.describe("dashboard table sizing", () => {
     const createdIds: string[] = [];
 
     try {
+      const zeroRowId = await createDashboardWithDataVizBlock({
+        admin,
+        workspaceId,
+        ownerEmail: e2eWorkerDb.primaryUser.email,
+        rawSql: "SELECT 1 AS id, 'None' AS label WHERE 1 = 0",
+        vizConfig: { vizType: "table" },
+        name: "Zero Row Table",
+      });
+      createdIds.push(zeroRowId);
+
       const oneRowId = await createDashboardWithDataVizBlock({
         admin,
         workspaceId,
@@ -31,16 +76,38 @@ test.describe("dashboard table sizing", () => {
       });
       createdIds.push(oneRowId);
 
-      const largeId = await createDashboardWithDataVizBlock({
+      const wideOneRowId = await createDashboardWithDataVizBlock({
         admin,
         workspaceId,
         ownerEmail: e2eWorkerDb.primaryUser.email,
         rawSql:
-          "SELECT range AS id, 'Row ' || range AS label FROM range(1, 52)",
+          "SELECT 1 AS c1, 2 AS c2, 3 AS c3, 4 AS c4, 5 AS c5, 6 AS c6, 7 AS c7, 8 AS c8, 9 AS c9, 10 AS c10, 11 AS c11, 12 AS c12",
+        vizConfig: { vizType: "table" },
+        name: "Wide One Row Table",
+      });
+      createdIds.push(wideOneRowId);
+
+      const fiftyRowId = await createDashboardWithDataVizBlock({
+        admin,
+        workspaceId,
+        ownerEmail: e2eWorkerDb.primaryUser.email,
+        rawSql:
+          "SELECT range AS id, 'Item ' || range AS label FROM range(1, 51)",
+        vizConfig: { vizType: "table" },
+        name: "Fifty Row Table",
+      });
+      createdIds.push(fiftyRowId);
+
+      const fiftyOneRowId = await createDashboardWithDataVizBlock({
+        admin,
+        workspaceId,
+        ownerEmail: e2eWorkerDb.primaryUser.email,
+        rawSql:
+          "SELECT range AS id, 'Item ' || range AS label FROM range(1, 52)",
         vizConfig: { vizType: "table" },
         name: "Fifty One Row Table",
       });
-      createdIds.push(largeId);
+      createdIds.push(fiftyOneRowId);
 
       const chartId = await createDashboardWithDataVizBlock({
         admin,
@@ -63,49 +130,128 @@ test.describe("dashboard table sizing", () => {
         workspaceSlug: e2eWorkerDb.workspaceSlug,
       });
 
+      // 1. 0 rows: legible empty state, no pager
+      await page.goto(
+        `/${e2eWorkerDb.workspaceSlug}/dashboards/edit/${zeroRowId}`,
+      );
+      const frame0 = page.locator("iframe").first().contentFrame();
+      await expect(
+        frame0.locator("[data-tile-id]").getByText("No Rows To Show"),
+      ).toBeVisible({ timeout: LONG_WAIT });
+      const metrics0 = await _measureGridMetrics(frame0);
+      expect(metrics0.gridHeight).toBeGreaterThanOrEqual(120);
+      expect(metrics0.gridHeight).toBeLessThan(240);
+      await expect(
+        frame0.locator("[data-tile-id] .ag-paging-panel:not(.ag-hidden)"),
+      ).toHaveCount(0);
+
+      // 2. 1 row: fits header + 1 row + borders tightly, no pager
       await page.goto(
         `/${e2eWorkerDb.workspaceSlug}/dashboards/edit/${oneRowId}`,
       );
       const frame1 = page.locator("iframe").first().contentFrame();
-      await expect(frame1.getByText("Alpha")).toBeVisible({
-        timeout: LONG_WAIT,
-      });
-      const grid1Box = await frame1
-        .locator("[data-tile-id] .ag-root-wrapper")
-        .first()
-        .boundingBox();
-      expect(grid1Box).not.toBeNull();
-      expect(grid1Box!.height).toBeLessThan(200);
+      await expect(
+        frame1
+          .locator("[data-tile-id]")
+          .getByRole("gridcell", { name: "Alpha", exact: true }),
+      ).toBeVisible({ timeout: LONG_WAIT });
+      const metrics1 = await _measureGridMetrics(frame1);
+      const expected1 =
+        metrics1.headerHeight +
+        metrics1.rowHeight +
+        metrics1.borders +
+        metrics1.scrollbarHeight;
+      expect(Math.abs(metrics1.gridHeight - expected1)).toBeLessThanOrEqual(4);
       await expect(
         frame1.locator("[data-tile-id] .ag-paging-panel:not(.ag-hidden)"),
       ).toHaveCount(0);
+      await page.screenshot({ path: `${SCREENSHOT_DIR}/01-table-1-row.png` });
 
+      // 3. 1-row wide table: includes horizontal scrollbar without clipping row
       await page.goto(
-        `/${e2eWorkerDb.workspaceSlug}/dashboards/edit/${largeId}`,
+        `/${e2eWorkerDb.workspaceSlug}/dashboards/edit/${wideOneRowId}`,
       );
-      const frame2 = page.locator("iframe").first().contentFrame();
-      await expect(frame2.getByText("Row 1")).toBeVisible({
-        timeout: LONG_WAIT,
-      });
-      const grid2Box = await frame2
-        .locator("[data-tile-id] .ag-root-wrapper")
-        .first()
-        .boundingBox();
-      expect(grid2Box).not.toBeNull();
-      expect(Math.round(grid2Box!.height)).toBeLessThanOrEqual(422);
-      expect(Math.round(grid2Box!.height)).toBeGreaterThanOrEqual(416);
+      const frameWide = page.locator("iframe").first().contentFrame();
       await expect(
-        frame2.locator("[data-tile-id] .ag-paging-panel:not(.ag-hidden)"),
+        frameWide
+          .locator("[data-tile-id]")
+          .getByRole("gridcell", { name: "1", exact: true }),
+      ).toBeVisible({ timeout: LONG_WAIT });
+      const metricsWide = await _measureGridMetrics(frameWide);
+      expect(metricsWide.scrollWidth).toBeGreaterThan(metricsWide.clientWidth);
+      const expectedWide =
+        metricsWide.headerHeight +
+        metricsWide.rowHeight +
+        metricsWide.borders +
+        metricsWide.scrollbarHeight;
+      expect(
+        Math.abs(metricsWide.gridHeight - expectedWide),
+      ).toBeLessThanOrEqual(4);
+
+      // 4. 50 rows: capped at 420px, no pager
+      await page.goto(
+        `/${e2eWorkerDb.workspaceSlug}/dashboards/edit/${fiftyRowId}`,
+      );
+      const frame50 = page.locator("iframe").first().contentFrame();
+      await expect(
+        frame50
+          .locator("[data-tile-id]")
+          .getByRole("gridcell", { name: "Item 1", exact: true }),
+      ).toBeVisible({ timeout: LONG_WAIT });
+      const metrics50 = await _measureGridMetrics(frame50);
+      expect(Math.round(metrics50.gridHeight)).toBeLessThanOrEqual(422);
+      expect(Math.round(metrics50.gridHeight)).toBeGreaterThanOrEqual(416);
+      await expect(
+        frame50.locator("[data-tile-id] .ag-paging-panel:not(.ag-hidden)"),
+      ).toHaveCount(0);
+
+      // 5. 51 rows: capped at 420px, visible pager, Next Page reaches Item 51
+      await page.goto(
+        `/${e2eWorkerDb.workspaceSlug}/dashboards/edit/${fiftyOneRowId}`,
+      );
+      const frame51 = page.locator("iframe").first().contentFrame();
+      await expect(
+        frame51
+          .locator("[data-tile-id]")
+          .getByRole("gridcell", { name: "Item 1", exact: true }),
+      ).toBeVisible({ timeout: LONG_WAIT });
+      const metrics51 = await _measureGridMetrics(frame51);
+      expect(Math.round(metrics51.gridHeight)).toBeLessThanOrEqual(422);
+      expect(Math.round(metrics51.gridHeight)).toBeGreaterThanOrEqual(416);
+      const pager = frame51.locator(
+        "[data-tile-id] .ag-paging-panel:not(.ag-hidden)",
+      );
+      await expect(pager).toBeVisible({ timeout: MEDIUM_WAIT });
+      await page.screenshot({
+        path: `${SCREENSHOT_DIR}/02-table-51-rows-pager.png`,
+      });
+
+      // Open preview (no Puck drag overlay) and click Next Page
+      await page.goto(
+        `/${e2eWorkerDb.workspaceSlug}/dashboards/preview/${fiftyOneRowId}`,
+      );
+      const previewTile = page.locator("[data-tile-id]").first();
+      await expect(
+        previewTile.getByRole("gridcell", { name: "Item 1", exact: true }),
+      ).toBeVisible({ timeout: LONG_WAIT });
+      const previewPager = previewTile.locator(
+        ".ag-paging-panel:not(.ag-hidden)",
+      );
+      await expect(previewPager).toBeVisible({ timeout: MEDIUM_WAIT });
+      await previewPager.getByRole("button", { name: "Next Page" }).click();
+      await expect(
+        previewTile.getByRole("gridcell", { name: "Item 51", exact: true }),
       ).toBeVisible({ timeout: MEDIUM_WAIT });
 
+      // 6. Bar chart retains 420px container height
       await page.goto(
         `/${e2eWorkerDb.workspaceSlug}/dashboards/edit/${chartId}`,
       );
-      const frame3 = page.locator("iframe").first().contentFrame();
-      await expect(frame3.locator(".recharts-bar").first()).toBeVisible({
+      const frameChart = page.locator("iframe").first().contentFrame();
+      await expect(frameChart.locator(".recharts-bar").first()).toBeVisible({
         timeout: LONG_WAIT,
       });
-      const chartBox = await frame3
+      const chartBox = await frameChart
         .locator("[data-tile-id] .recharts-responsive-container")
         .first()
         .boundingBox();
