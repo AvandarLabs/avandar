@@ -261,6 +261,64 @@ describe("askConversationDataAgent map replies", () => {
     expect(promptText).toContain("¿Y un mapa de dónde vienen las solicitudes?");
     expect(askOptions).toEqual({
       latestUserText: "¿Cuántas solicitudes hubo ayer?",
+      previousUserText: "¿Y un mapa de dónde vienen las solicitudes?",
+    });
+
+    // An intervening unrelated user message replaces previousUserText.
+    const askSpyIntervening = vi.fn().mockResolvedValue({
+      text: "Ok.",
+      state: {
+        queryRuns: 0,
+        needsEscalation: false,
+        questions: [],
+        isWaitingForUser: false,
+        valuesSentToModel: [],
+        userTexts: [],
+      },
+    } as Partial<DataAgentReply>);
+    await askConversationDataAgent({
+      conversations: new Map(),
+      turn: {
+        ...makeConversationTurn("Sí"),
+        apiMessages: [
+          {
+            __type: "ChatClientMessage" as const,
+            role: "user" as const,
+            content: "¿Y un mapa de dónde vienen las solicitudes?",
+          },
+          {
+            __type: "ChatClientMessage" as const,
+            role: "assistant" as const,
+            content: "Tengo el mapa Origins.",
+          },
+          {
+            __type: "ChatClientMessage" as const,
+            role: "user" as const,
+            content: "¿Cuántas solicitudes hubo ayer?",
+          },
+          {
+            __type: "ChatClientMessage" as const,
+            role: "assistant" as const,
+            content: "Hubo 42.",
+          },
+          {
+            __type: "ChatClientMessage" as const,
+            role: "user" as const,
+            content: "Sí",
+          },
+        ],
+        isOffline: true,
+      },
+      buildTurnInputs: () => {
+        return { blocks: {}, nameOf: noName, maskAssistantText: keepText };
+      },
+      createConversation: vi
+        .fn()
+        .mockResolvedValue(createFakeConversation(askSpyIntervening)),
+    });
+    expect(askSpyIntervening.mock.calls[0]?.[1]).toEqual({
+      latestUserText: "Sí",
+      previousUserText: "¿Cuántas solicitudes hubo ayer?",
     });
   });
 });

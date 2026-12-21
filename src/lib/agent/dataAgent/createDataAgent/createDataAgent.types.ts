@@ -72,6 +72,8 @@ export type DataAgentReply = {
 export type DataAgentAskOptions = Readonly<{
   /** The latest user message without any prepended conversation recap. */
   latestUserText?: string;
+  /** Immediately preceding structured user message when restoring a session. */
+  previousUserText?: string;
 }>;
 
 /** A data agent bound to one conversation. */

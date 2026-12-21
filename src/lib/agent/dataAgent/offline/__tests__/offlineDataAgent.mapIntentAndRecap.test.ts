@@ -72,10 +72,15 @@ describe("offline map intent classification and Unicode follow-ups", () => {
 
   it.each([
     "show it",
+    "Yes, add it",
+    "Add it to the Budget dashboard",
+    "Put it on my dashboard",
     "Sí",
     "Sí.",
     "Sí, por favor",
     "Sí, el primero",
+    "Sí, añádelo al panel",
+    "Añádelo al tablero",
     "Ábrelo",
     "Por favor, ábrelo",
     "Úsalo",
@@ -91,7 +96,10 @@ describe("offline map intent classification and Unicode follow-ups", () => {
     "Dame el promedio por región",
     "¿Cuántas filas tiene la tabla mapa?",
     "Add a heading saying Summary",
+    "Add a heading to the Budget dashboard",
+    "Add a chart to my dashboard",
     "Show total by map",
+    "Show it by state",
   ])("does not treat unrelated follow-up %j as a map follow-up", (message) => {
     expect(
       isOfflineMapFollowUp({
@@ -104,21 +112,24 @@ describe("offline map intent classification and Unicode follow-ups", () => {
   it.each([
     ["with router", { answer: "answer-model", router: "router-model" }],
     ["without router", { answer: "answer-model" }],
-  ])("keeps plain first-action schema without dashboard tool on 'show it' and 'Sí' after a map (%s)", async (_label, models) => {
-    const { llm, requests } = createLlm([
-      JSON.stringify({
-        action: "reply",
-        text: "Reconnect to add saved maps.",
+  ])("keeps plain first-action schema without dashboard tool on destination and assent follow-ups (%s)", async (_label, models) => {
+    const followUps = [
+      "show it",
+      "Yes, add it",
+      "Add it to the Budget dashboard",
+      "Put it on my dashboard",
+      "Sí",
+      "Sí, añádelo al panel",
+      "Añádelo al tablero",
+    ];
+    const { llm, requests } = createLlm(
+      Array.from({ length: followUps.length + 1 }, () => {
+        return JSON.stringify({
+          action: "reply",
+          text: "Reconnect to add saved maps.",
+        });
       }),
-      JSON.stringify({
-        action: "reply",
-        text: "Still need to reconnect for saved maps.",
-      }),
-      JSON.stringify({
-        action: "reply",
-        text: "Reconnect to open saved maps.",
-      }),
-    ]);
+    );
     const agent = createOfflineDataAgent({
       datasets: [US],
       host: createHost(),
@@ -134,29 +145,108 @@ describe("offline map intent classification and Unicode follow-ups", () => {
         pageBlock: DASHBOARD_PAGE,
       }),
     );
-    await agent.ask(
-      buildAgentTurnText({
-        message: "show it",
-        pageBlock: DASHBOARD_PAGE,
-        previousPageBlock: DASHBOARD_PAGE,
-      }),
-    );
-    await agent.ask(
-      buildAgentTurnText({
-        message: "Sí",
-        pageBlock: DASHBOARD_PAGE,
-        previousPageBlock: DASHBOARD_PAGE,
-      }),
-    );
+    for (const followUp of followUps) {
+      const startIndex = requests.length;
+      await agent.ask(
+        buildAgentTurnText({
+          message: followUp,
+          pageBlock: DASHBOARD_PAGE,
+          previousPageBlock: DASHBOARD_PAGE,
+        }),
+      );
+      const firstAnswer = requests
+        .slice(startIndex)
+        .find((req) => {
+          return req.modelId === "answer-model";
+        });
+      expect(_hasActionKind({ request: firstAnswer, action: "reply" })).toBe(
+        true,
+      );
+      expect(_offersDashboardTool(firstAnswer)).toBe(false);
+    }
+  });
 
-    const answerRequests = requests.filter((req) => {
+  it("inherits only the immediately preceding structured map intent on a fresh offline session", async () => {
+    const recapPrompt =
+      "Earlier in this conversation:\nUser: ¿Y un mapa de dónde vienen las solicitudes?\nAssistant: Tengo el mapa Origins.\n\n";
+    const mapFollowUps = [
+      "show it",
+      "Sí, por favor",
+      "Sí, añádelo al panel",
+      "Add it to the Budget dashboard",
+    ];
+
+    for (const followUp of mapFollowUps) {
+      vi.mocked(findQuestionValues).mockClear();
+      const { llm, requests } = createLlm([
+        JSON.stringify({
+          action: "reply",
+          text: "Reconnect to add saved maps.",
+        }),
+      ]);
+      const agent = createOfflineDataAgent({
+        datasets: [US],
+        host: createHost(),
+        llm,
+        models: { answer: "answer-model", router: "router-model" },
+        contextWindow: 8192,
+        today: "2026-12-21",
+      });
+
+      await agent.ask(
+        buildAgentTurnText({
+          message: `${recapPrompt}${followUp}`,
+          pageBlock: DASHBOARD_PAGE,
+        }),
+        {
+          latestUserText: followUp,
+          previousUserText: "¿Y un mapa de dónde vienen las solicitudes?",
+        },
+      );
+
+      const firstAnswer = requests.find((req) => {
+        return req.modelId === "answer-model";
+      });
+      expect(_hasActionKind({ request: firstAnswer, action: "reply" })).toBe(
+        true,
+      );
+      expect(_offersDashboardTool(firstAnswer)).toBe(false);
+      expect(findQuestionValues).not.toHaveBeenCalled();
+    }
+
+    // No prior map or an intervening unrelated turn must not enter map mode.
+    const { llm: noMapLlm, requests: noMapRequests } = createLlm([
+      '{"route":"data"}',
+      JSON.stringify({
+        action: "run_query",
+        args: {
+          sql: 'SELECT COUNT(*) AS total FROM "t0"',
+          summary: "Counted.",
+        },
+      }),
+      JSON.stringify({ action: "reply", text: "Done." }),
+    ]);
+    const noMapAgent = createOfflineDataAgent({
+      datasets: [US],
+      host: createHost(),
+      llm: noMapLlm,
+      models: { answer: "answer-model", router: "router-model" },
+      contextWindow: 8192,
+      today: "2026-12-21",
+    });
+    await noMapAgent.ask(`${recapPrompt}Sí`, {
+      latestUserText: "Sí",
+      previousUserText: "¿Cuántas solicitudes hubo ayer?",
+    });
+    const noMapAnswer = noMapRequests.find((req) => {
       return req.modelId === "answer-model";
     });
-    expect(answerRequests).toHaveLength(3);
-    answerRequests.forEach((request) => {
-      expect(_hasActionKind({ request, action: "reply" })).toBe(true);
-      expect(_offersDashboardTool(request)).toBe(false);
-    });
+    expect(_hasActionKind({ request: noMapAnswer, action: "reply" })).toBe(
+      false,
+    );
+    expect(_hasActionKind({ request: noMapAnswer, action: "run_query" })).toBe(
+      true,
+    );
   });
 
   it("retains conversation recap for the model while classifying and matching values only on latestUserText", async () => {

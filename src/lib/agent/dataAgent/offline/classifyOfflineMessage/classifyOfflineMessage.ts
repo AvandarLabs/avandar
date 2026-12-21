@@ -47,13 +47,25 @@ const ROW_METRIC_QUERY_PATTERN =
 const NON_MAP_BLOCK_PATTERN =
   /(?<![\p{L}\p{N}_])(heading|title|paragraph|callout|note|quote|divider|list|code|table|chart|graph|plot|bar|line|pie|scatter|area|card|t[ií]tulo|encabezado|p[aá]rrafo|nota|cita|lista|tabla|gr[aá]fico|tarjeta)(?![\p{L}\p{N}_])/iu;
 
-/** Standalone English anaphoric follow-ups referring to a prior map turn. */
-const ENGLISH_MAP_FOLLOW_UP_PATTERN =
-  /^(?:please[,\s]+)?(?:add|put|pin|embed|open|use|show|insert)\s+(?:it|that|this|the\s+first|the\s+second|that\s+one|this\s+one)(?:\s+please)?[\s!.,?]*$/iu;
+/** Optional English dashboard destination clause on an anaphoric map reply. */
+const ENGLISH_DASHBOARD_DEST_PATTERN =
+  /\s+(?:to|on|onto|in|into)\s+(?:(?:my|the|this|that)\s+)?(?:dashboards?(?:\s+[\p{L}\p{N}_'-]+){0,3}|(?:[\p{L}\p{N}_'-]+\s+){0,4}dashboards?)/iu;
 
-/** Standalone Spanish enclitic follow-ups referring to a prior map turn. */
-const SPANISH_MAP_FOLLOW_UP_PATTERN =
-  /^(?:(?:s[ií]|claro|vale|dale|ok|okay|por\s+favor)[,\s]+)*(?:añ[aá]del[oa]|agr[eé]gal[oa]|ponl[oa]|ins[eé]rtal[oa]|[aá]brel[oa]|mu[eé]stral[oa]|[uú]sal[oa])(?:\s+por\s+favor)?[\s!.,?]*$/iu;
+/** Optional Spanish dashboard destination clause on an anaphoric map reply. */
+const SPANISH_DASHBOARD_DEST_PATTERN =
+  /\s+(?:al|en\s+el|a\s+mi|en\s+mi|a\s+este|en\s+este)\s+(?:panel|tablero)(?:\s+(?:de\s+)?[\p{L}\p{N}_'-]+){0,4}/iu;
+
+/** English anaphoric follow-ups referring to a prior map turn. */
+const ENGLISH_MAP_FOLLOW_UP_PATTERN = new RegExp(
+  `^(?:(?:yes|yeah|yep|sure|ok|okay|please)[,\\s]+)*(?:add|put|pin|embed|open|use|show|insert)\\s+(?:it|that|this|the\\s+(?:first|second|third)(?:\\s+one)?|that\\s+one|this\\s+one)(?:${ENGLISH_DASHBOARD_DEST_PATTERN.source})?(?:\\s+please)?[\\s!.,?]*$`,
+  "iu",
+);
+
+/** Spanish enclitic follow-ups referring to a prior map turn. */
+const SPANISH_MAP_FOLLOW_UP_PATTERN = new RegExp(
+  `^(?:(?:s[ií]|claro|vale|dale|ok|okay|por\\s+favor)[,\\s]+)*(?:añ[aá]del[oa]|agr[eé]gal[oa]|ponl[oa]|ins[eé]rtal[oa]|[aá]brel[oa]|mu[eé]stral[oa]|[uú]sal[oa])(?:${SPANISH_DASHBOARD_DEST_PATTERN.source})?(?:\\s+por\\s+favor)?[\\s!.,?]*$`,
+  "iu",
+);
 
 /** Standalone confirmations or ordinal picks referring to a prior map turn. */
 const STANDALONE_CONFIRM_FOLLOW_UP_PATTERN =

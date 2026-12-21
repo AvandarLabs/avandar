@@ -176,11 +176,21 @@ describe("createOfflineDataAgent", () => {
     expect(host.addDashboardBlock).not.toHaveBeenCalled();
     expect(host.showQuery).not.toHaveBeenCalled();
 
+    const followUpStart = requests.length;
     const followUp = await agent.ask("Add it to the Budget dashboard");
+    const followUpSchema = JSON.stringify(
+      requests[followUpStart]?.jsonSchema ?? {},
+    );
+    expect(followUpSchema).toContain('"reply"');
+    expect(followUpSchema).not.toContain("add_dashboard_block");
     expect(followUp.text).toContain("Reconnect");
     expect(host.addDashboardBlock).not.toHaveBeenCalled();
 
+    const dataStart = requests.length;
     const dataReply = await agent.ask("How many cases in Ohio?");
+    expect(JSON.stringify(requests[dataStart]?.jsonSchema ?? {})).not.toContain(
+      '"reply"',
+    );
     expect(dataReply.text).toBe("There were 42 cases.");
     expect(host.showQuery).toHaveBeenCalledTimes(1);
   });

@@ -102,12 +102,14 @@ async function _askPrepared({
     session,
     message,
     latestUserText: askOptions?.latestUserText,
+    previousUserText: askOptions?.previousUserText,
   });
   _replaceSystemPrompt({
     agent: dataAgent.agent,
     systemPrompt: prepared.systemPrompt,
   });
   session.dashboardContext = prepared.dashboardContext;
+  session.hasProcessedTurn = true;
   session.wasPreviousTurnMapRequest = prepared.isMapRequest;
   return dataAgent.ask(prepared.messageText);
 }
@@ -132,6 +134,7 @@ function _createOfflineSession(
     route,
     hasDashboardContext: false,
     isMapRequest: false,
+    hasProcessedTurn: false,
     wasPreviousTurnMapRequest: false,
     dashboardContext: {
       isPageDashboard: false,

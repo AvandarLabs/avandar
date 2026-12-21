@@ -22,6 +22,7 @@ export type OfflineSession = {
   route: { current: OfflineMessageRoute };
   hasDashboardContext: boolean;
   isMapRequest: boolean;
+  hasProcessedTurn: boolean;
   wasPreviousTurnMapRequest: boolean;
   dashboardContext: TurnDashboardContext;
   profiles?: Promise<OfflineDatasetProfile[]>;
@@ -101,13 +102,20 @@ async function _routeQuestion({
 function _isMapTurn(options: {
   session: OfflineSession;
   question: string;
+  previousUserText?: string;
   datasetNames: readonly string[];
 }): boolean {
   if (isOfflineMapRequest(options.question)) {
     return true;
   }
+  const previousWasMap = options.session.hasProcessedTurn
+    ? options.session.wasPreviousTurnMapRequest
+    : Boolean(
+        options.previousUserText &&
+        isOfflineMapRequest(options.previousUserText),
+      );
   return (
-    options.session.wasPreviousTurnMapRequest &&
+    previousWasMap &&
     isOfflineMapFollowUp({
       message: options.question,
       datasetNames: options.datasetNames,
@@ -149,14 +157,16 @@ async function _resolveTurnRouting(options: {
   agentOptions: Readonly<CreateOfflineDataAgentOptions>;
   session: OfflineSession;
   latestQuestion: string;
+  previousUserText?: string;
 }): Promise<{ isMapRequest: boolean; profiles: OfflineDatasetProfile[] }> {
-  const { agentOptions, session, latestQuestion } = options;
+  const { agentOptions, session, latestQuestion, previousUserText } = options;
   const datasetNames = agentOptions.datasets.map((dataset) => {
     return dataset.name;
   });
   const isMapRequest = _isMapTurn({
     session,
     question: latestQuestion,
+    previousUserText,
     datasetNames,
   });
   session.profiles ??= profileOfflineDatasets(
@@ -173,24 +183,31 @@ async function _resolveTurnRouting(options: {
   return { isMapRequest, profiles };
 }
 
+type PrepareOfflineQuestionOptions = {
+  agentOptions: Readonly<CreateOfflineDataAgentOptions>;
+  session: OfflineSession;
+  message: string;
+  latestUserText?: string;
+  previousUserText?: string;
+};
+
 /**
  * Classifies and prepares one offline turn using only `latestUserText` for
  * intent routing and value matching while keeping any prepended conversation
  * recap in the model prompt. Called by `createOfflineDataAgent`.
  */
-export async function prepareOfflineQuestion(options: {
-  agentOptions: Readonly<CreateOfflineDataAgentOptions>;
-  session: OfflineSession;
-  message: string;
-  latestUserText?: string;
-}): Promise<PreparedOfflineQuestion> {
-  const { agentOptions, session, message, latestUserText } = options;
+export async function prepareOfflineQuestion(
+  options: PrepareOfflineQuestionOptions,
+): Promise<PreparedOfflineQuestion> {
+  const { agentOptions, session, message, latestUserText, previousUserText } =
+    options;
   const { blocks, message: fullQuestion } = splitAgentTurnText(message);
   const latestQuestion = (latestUserText ?? fullQuestion).trim();
   const { isMapRequest, profiles } = await _resolveTurnRouting({
     agentOptions,
     session,
     latestQuestion,
+    previousUserText,
   });
   const { context, hasDashboardContext } = _readDashboardContext({
     session,

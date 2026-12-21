@@ -207,10 +207,11 @@ type BuildTurnTextOptions = {
   isRetry: boolean;
 };
 
-/** The turn's text for the agent plus the latest user message without recap. */
+/** The turn's text plus latest and prior structured user text without recap. */
 function _buildTurnText(options: BuildTurnTextOptions): {
   text: string;
   latestUserText: string;
+  previousUserText: string | undefined;
 } {
   const { turn, inputs, conversation, blocks, isNew, isRetry } = options;
   const apiMessages = _namedMessages({
@@ -219,6 +220,11 @@ function _buildTurnText(options: BuildTurnTextOptions): {
     isNewConversation: isNew,
   });
   const latestUserText = apiMessages.at(-1)?.content ?? "";
+  const previousUserText = isNew
+    ? apiMessages.slice(0, -1).findLast((message) => {
+        return message.role === "user";
+      })?.content
+    : undefined;
   const text = buildAgentTurnText({
     message: _buildPromptText({
       apiMessages,
@@ -232,7 +238,7 @@ function _buildTurnText(options: BuildTurnTextOptions): {
     dashboardCardLines: inputs?.dashboardCardLines,
     isRetry,
   });
-  return { text, latestUserText };
+  return { text, latestUserText, previousUserText };
 }
 
 /**
@@ -259,7 +265,7 @@ export async function askConversationDataAgent(
   options.onConversationReady?.(conversation);
   const inputs = options.buildTurnInputs?.(conversation);
   const blocks = inputs?.blocks ?? {};
-  const { text, latestUserText } = _buildTurnText({
+  const { text, latestUserText, previousUserText } = _buildTurnText({
     turn,
     inputs,
     conversation,
@@ -273,6 +279,7 @@ export async function askConversationDataAgent(
     ask: () => {
       return askAndRememberBlocks(conversation, blocks, text, {
         latestUserText,
+        ...(previousUserText !== undefined ? { previousUserText } : {}),
       });
     },
   });
