@@ -4,12 +4,27 @@ import type { FastifyInstance } from "fastify";
 
 const SECRET = "example-shared-secret-0001";
 
-function _createServer(onWake: () => void): FastifyInstance {
+function _createServer(onWake: () => boolean | void): FastifyInstance {
   return createJobServer({
     jobServerSecret: SECRET,
     isLoggingEnabled: false,
     onWake,
   });
+}
+
+function _createLogCapture(): {
+  lines: string[];
+  destination: { write: (message: string) => void };
+} {
+  const lines: string[] = [];
+  return {
+    lines,
+    destination: {
+      write: (message) => {
+        lines.push(message);
+      },
+    },
+  };
 }
 
 describe("createJobServer", () => {
@@ -49,6 +64,42 @@ describe("createJobServer", () => {
     expect(onWake).toHaveBeenCalledTimes(1);
   });
 
+  it("answers 202 when onWake returns true", async () => {
+    const onWake = vi.fn(() => {
+      return true;
+    });
+    const server = _createServer(onWake);
+    servers.push(server);
+
+    const response = await server.inject({
+      method: "POST",
+      url: "/wake",
+      headers: { authorization: `Bearer ${SECRET}` },
+    });
+
+    expect(response.statusCode).toBe(202);
+    expect(response.json()).toEqual({ status: "accepted" });
+    expect(onWake).toHaveBeenCalledTimes(1);
+  });
+
+  it("answers 503 when onWake reports that the server is shutting down", async () => {
+    const onWake = vi.fn(() => {
+      return false;
+    });
+    const server = _createServer(onWake);
+    servers.push(server);
+
+    const response = await server.inject({
+      method: "POST",
+      url: "/wake",
+      headers: { authorization: `Bearer ${SECRET}` },
+    });
+
+    expect(response.statusCode).toBe(503);
+    expect(response.json()).toEqual({ error: "Server is shutting down." });
+    expect(onWake).toHaveBeenCalledTimes(1);
+  });
+
   it.each<[string, string | undefined]>([
     ["no authorization header", undefined],
     ["a wrong secret", "Bearer another-shared-secret-0001"],
@@ -69,5 +120,144 @@ describe("createJobServer", () => {
     expect(response.statusCode).toBe(401);
     expect(response.json()).toEqual({ error: "Unauthorized." });
     expect(onWake).not.toHaveBeenCalled();
+  });
+
+  it("never logs or echoes query strings, unmatched paths, auth headers, or malformed bodies", async () => {
+    const logCapture = _createLogCapture();
+    const server = createJobServer({
+      jobServerSecret: SECRET,
+      isLoggingEnabled: true,
+      logDestination: logCapture.destination,
+      onWake: vi.fn(),
+    });
+    servers.push(server);
+
+    const unauthorizedWake = await server.inject({
+      method: "POST",
+      url: "/wake?token=SYNTHETIC_QUERY_MARKER_01",
+      headers: { authorization: "Bearer SYNTHETIC_AUTH_MARKER_03" },
+    });
+    const healthCheck = await server.inject({
+      method: "GET",
+      url: "/healthz?q=SYNTHETIC_QUERY_MARKER_02",
+    });
+    const missingRoute = await server.inject({
+      method: "GET",
+      url: "/missing/SYNTHETIC_PATH_MARKER_04?addr=SYNTHETIC_QUERY_MARKER_05",
+    });
+    const badJsonWake = await server.inject({
+      method: "POST",
+      url: "/wake",
+      headers: {
+        authorization: `Bearer ${SECRET}`,
+        "content-type": "application/json",
+      },
+      payload: '{"addr":"SYNTHETIC_BODY_MARKER_06"',
+    });
+
+    expect(unauthorizedWake.statusCode).toBe(401);
+    expect(healthCheck.statusCode).toBe(200);
+    expect(missingRoute.statusCode).toBe(404);
+    expect(missingRoute.json()).toEqual({ error: "Not found." });
+    expect(badJsonWake.statusCode).toBe(400);
+    expect(badJsonWake.json()).toEqual({ error: "Bad request." });
+
+    const allCapturedText = [
+      ...logCapture.lines,
+      unauthorizedWake.body,
+      healthCheck.body,
+      missingRoute.body,
+      badJsonWake.body,
+    ].join("\n");
+    const markers = [
+      "SYNTHETIC_QUERY_MARKER_01",
+      "SYNTHETIC_QUERY_MARKER_02",
+      "SYNTHETIC_AUTH_MARKER_03",
+      "SYNTHETIC_PATH_MARKER_04",
+      "SYNTHETIC_QUERY_MARKER_05",
+      "SYNTHETIC_BODY_MARKER_06",
+      SECRET,
+    ];
+    markers.forEach((marker) => {
+      expect(allCapturedText).not.toContain(marker);
+    });
+
+    const parsedLogs = logCapture.lines.map((line) => {
+      return JSON.parse(line) as Record<string, unknown>;
+    });
+    expect(parsedLogs).not.toContainEqual(
+      expect.objectContaining({ msg: "incoming request" }),
+    );
+    expect(parsedLogs).toContainEqual(
+      expect.objectContaining({
+        route: "not_found",
+        statusCode: 404,
+        msg: "Route not found.",
+      }),
+    );
+    expect(parsedLogs).toContainEqual(
+      expect.objectContaining({
+        statusCode: 400,
+        msg: "Request handling failed.",
+      }),
+    );
+  });
+
+  it("answers 500 safely and strips sensitive fields in logger serializers", async () => {
+    const logCapture = _createLogCapture();
+    const server = createJobServer({
+      jobServerSecret: SECRET,
+      isLoggingEnabled: true,
+      logDestination: logCapture.destination,
+      onWake: () => {
+        throw new Error("Wake failed for SYNTHETIC_ERR_MARKER_07");
+      },
+    });
+    servers.push(server);
+
+    const response = await server.inject({
+      method: "POST",
+      url: "/wake",
+      headers: { authorization: `Bearer ${SECRET}` },
+    });
+
+    expect(response.statusCode).toBe(500);
+    expect(response.json()).toEqual({ error: "Internal server error." });
+
+    server.log.error(
+      {
+        err: new Error("Leak SYNTHETIC_SERIALIZER_ERR_08"),
+        req: {
+          method: "POST",
+          url: "/wake?q=SYNTHETIC_SERIALIZER_URL_09",
+          headers: { authorization: "Bearer SYNTHETIC_SERIALIZER_AUTH_10" },
+        },
+        res: { statusCode: 500 },
+      },
+      "Serializer check.",
+    );
+
+    const allCapturedText = [...logCapture.lines, response.body].join("\n");
+    const markers = [
+      "SYNTHETIC_ERR_MARKER_07",
+      "SYNTHETIC_SERIALIZER_ERR_08",
+      "SYNTHETIC_SERIALIZER_URL_09",
+      "SYNTHETIC_SERIALIZER_AUTH_10",
+    ];
+    markers.forEach((marker) => {
+      expect(allCapturedText).not.toContain(marker);
+    });
+
+    const parsedLogs = logCapture.lines.map((line) => {
+      return JSON.parse(line) as Record<string, unknown>;
+    });
+    expect(parsedLogs).toContainEqual(
+      expect.objectContaining({
+        msg: "Serializer check.",
+        req: { method: "POST" },
+        res: { statusCode: 500 },
+        err: { errorName: "Error" },
+      }),
+    );
   });
 });
