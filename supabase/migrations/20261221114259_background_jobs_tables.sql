@@ -112,7 +112,11 @@ grant update on table "public"."background_jobs__payloads" to "service_role";
   as permissive
   for select
   to authenticated
-using (((created_by = ( SELECT auth.uid() AS uid)) OR ((dataset_id IS NOT NULL) AND public.util__auth_user_may_select_dataset(dataset_id))));
+using (
+CASE
+    WHEN public.util__is_workspace_member(workspace_id, ( SELECT auth.uid() AS uid)) THEN ((created_by = ( SELECT auth.uid() AS uid)) OR ((dataset_id IS NOT NULL) AND public.util__auth_user_may_select_dataset(dataset_id)))
+    ELSE false
+END);
 
 
 CREATE TRIGGER tr__background_jobs__set_updated_at BEFORE UPDATE ON public.background_jobs FOR EACH ROW EXECUTE FUNCTION public.util__set_updated_at();

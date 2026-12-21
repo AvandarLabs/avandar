@@ -1,11 +1,11 @@
 /**
  * Work the job server runs outside a request, such as finding locations for
- * a dataset's addresses. Signed-in users read the jobs they started and the
- * jobs on datasets they can read, so a page can show progress. Nobody
- * writes directly: the job server writes through the `background_jobs__*`
- * functions, and users cancel through `rpc_background_jobs__cancel`. A job's
- * input lives in `background_jobs__payloads`, which only the job server
- * reads.
+ * a dataset's addresses. Current workspace members read the jobs they
+ * started and the jobs on datasets they can read, so a page can show
+ * progress. Nobody writes directly: the job server writes through the
+ * `background_jobs__*` functions, and users cancel through
+ * `rpc_background_jobs__cancel`. A job's input lives in
+ * `background_jobs__payloads`, which only the job server reads.
  */
 create table public.background_jobs (
   -- Primary key
@@ -95,19 +95,30 @@ select
 update,
 delete on table public.background_jobs to service_role;
 
--- A job is visible to the person who started it, and to anyone who can read
--- its dataset, so a teammate sees that locations are being found. Uses
--- `util__auth_user_may_select_dataset` so a workspace editor cannot read a
--- job on another owner's unshared dataset.
+-- Members can see jobs they started even after losing dataset access.
+-- Other members need permission to read the dataset. The outer membership
+-- gate also ensures non-members short-circuit before dataset permission
+-- checks run.
 create policy "Creators and dataset readers can select background jobs" on public.background_jobs for
 select
   to authenticated using (
-    public.background_jobs.created_by = (
-      select
-        auth.uid ()
-    ) or
-    (
-      public.background_jobs.dataset_id is not null and
-      public.util__auth_user_may_select_dataset (public.background_jobs.dataset_id)
-    )
+    case
+      when public.util__is_workspace_member (
+        public.background_jobs.workspace_id,
+        (
+          select
+            auth.uid ()
+        )
+      ) then (
+        public.background_jobs.created_by = (
+          select
+            auth.uid ()
+        ) or
+        (
+          public.background_jobs.dataset_id is not null and
+          public.util__auth_user_may_select_dataset (public.background_jobs.dataset_id)
+        )
+      )
+      else false
+    end
   );
