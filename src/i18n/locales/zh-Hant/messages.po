@@ -3373,7 +3373,7 @@ msgstr "{day}當週"
 #. placeholder {0}: block.title
 #: src/components/ChatPanel/copy/dashboardBlockAddedMessage.ts
 msgid "Added a callout: \"{0}\"."
-msgstr "已新增註 callout：「{0}」。"
+msgstr "已新增標註框：「{0}」。"
 
 #: src/views/DataExplorerApp/QueryForm/ManualQueryForm/ManualQueryFormView/ManualQueryFormColumnsLayout.tsx
 msgid "Sort & limit"

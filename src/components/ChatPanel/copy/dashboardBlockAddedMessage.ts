@@ -18,7 +18,8 @@ export function dashboardBlockAddedMessage(
         case "pie": return i18n._(msg`Added "${prompt}" to your dashboard as a pie chart.`);
         case "table": return i18n._(msg`Added "${prompt}" to your dashboard as a table.`);
       }
-      throw new Error("Unknown visualization type");
+      const exhaustive: never = block.vizType;
+      return exhaustive;
     }
     case "HeadingBlock": return i18n._(msg`Added a heading: "${block.text}".`);
     case "ParagraphBlock": return i18n._(msg`Added a paragraph to your dashboard.`);
