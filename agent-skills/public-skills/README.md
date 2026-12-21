@@ -109,6 +109,22 @@ npx skills add https://github.com/AvandarLabs/avandar/tree/develop/agent-skills/
 `${XDG_CONFIG_HOME:-$HOME/.config}/ava-review/reply-style.md`. It wins on any
 conflict with the bundled voice.
 
+### video-capture
+
+Records a scripted, captioned mp4 of a web app with headless Playwright and
+ffmpeg: a bug report for a developer or a short feature showcase. The agent
+writes one scene file per video. The bundled scripts add a cursor that glides
+to every click, a click effect, captions that move away from what is clicked,
+labeled boxes, zooms, a closing card, an SRT sidecar, and review frames. It
+also covers posting the result to Linear so the video plays inline.
+
+```bash
+npx skills add https://github.com/AvandarLabs/avandar/tree/develop/agent-skills/public-skills/skills/video-capture
+```
+
+**Prerequisites:** Node 18 or later, Playwright with Chromium in the project
+being recorded, and `ffmpeg` and `ffprobe` on `PATH`.
+
 The three review skills install and run independently; each carries its own
 copy of the review store helper. Personal overrides at the legacy
 `~/.diff-review/` location are not read: copy them once to

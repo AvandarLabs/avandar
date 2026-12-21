@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Team tasks</title>
+    <style>
+      body {
+        margin: 0;
+        font:
+          18px/1.5 system-ui,
+          sans-serif;
+        background: #f4f5f8;
+        color: #1d2030;
+      }
+      header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 18px 40px;
+        background: #fff;
+        border-bottom: 1px solid #e3e5ec;
+      }
+      main {
+        max-width: 760px;
+        margin: 48px auto;
+      }
+      form {
+        display: flex;
+        gap: 12px;
+      }
+      #new-task {
+        flex: 1;
+        font: inherit;
+        padding: 12px 16px;
+        border: 1px solid #cdd1dc;
+        border-radius: 10px;
+      }
+      button {
+        font: inherit;
+        padding: 12px 20px;
+        border: 0;
+        border-radius: 10px;
+        background: #3b5bdb;
+        color: #fff;
+        cursor: pointer;
+      }
+      ul {
+        list-style: none;
+        padding: 0;
+        margin: 28px 0;
+      }
+      li {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        background: #fff;
+        padding: 14px 18px;
+        border-radius: 10px;
+        margin-bottom: 10px;
+        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+      }
+      li.done span {
+        text-decoration: line-through;
+        color: #8a8fa3;
+      }
+      footer {
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        display: flex;
+        justify-content: center;
+        padding: 22px;
+        background: #fff;
+        border-top: 1px solid #e3e5ec;
+      }
+      footer button {
+        background: #fff;
+        color: #c92a2a;
+        border: 1px solid #f1b5b5;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <strong>Team tasks</strong>
+      <span id="open-count" role="status" aria-label="Open tasks">2 open</span>
+    </header>
+    <main>
+      <form id="add-form">
+        <input
+          id="new-task"
+          aria-label="New task"
+          placeholder="What needs doing?"
+        />
+        <button type="submit">Add task</button>
+      </form>
+      <ul id="tasks" aria-label="Tasks">
+        <li>
+          <input type="checkbox" aria-label="Done: Book the venue" /><span
+            >Book the venue</span
+          >
+        </li>
+        <li>
+          <input type="checkbox" aria-label="Done: Send the invites" /><span
+            >Send the invites</span
+          >
+        </li>
+      </ul>
+    </main>
+    <footer>
+      <button id="clear-done" type="button">Clear completed</button>
+    </footer>
+    <script>
+      // `?bug=1` makes completing a task forget to update the open count, so
+      // the bug example has a real defect to show.
+      const hasBug = new URLSearchParams(location.search).has("bug");
+      const tasks = document.getElementById("tasks");
+      const openCount = document.getElementById("open-count");
+
+      function refreshCount() {
+        const open = tasks.querySelectorAll("li:not(.done)").length;
+        openCount.textContent = `${open} open`;
+      }
+
+      tasks.addEventListener("change", (event) => {
+        event.target
+          .closest("li")
+          .classList.toggle("done", event.target.checked);
+        if (!hasBug) refreshCount();
+      });
+
+      document
+        .getElementById("add-form")
+        .addEventListener("submit", (event) => {
+          event.preventDefault();
+          const input = document.getElementById("new-task");
+          if (!input.value.trim()) return;
+          const item = document.createElement("li");
+          const box = document.createElement("input");
+          box.type = "checkbox";
+          box.setAttribute("aria-label", `Done: ${input.value}`);
+          const label = document.createElement("span");
+          label.textContent = input.value;
+          item.append(box, label);
+          tasks.append(item);
+          input.value = "";
+          refreshCount();
+        });
+
+      document.getElementById("clear-done").addEventListener("click", () => {
+        tasks.querySelectorAll("li.done").forEach((item) => item.remove());
+        refreshCount();
+      });
+    </script>
+  </body>
+</html>

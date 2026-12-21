@@ -1,0 +1,86 @@
+# Scene file API
+
+A scene file is an ES module next to where its outputs should go.
+
+```js
+export const video = {
+  name: "team-tasks-count-bug", // the mp4, SRT and review folder names
+  mode: "bug", // "showcase" (default) or "bug"; --mode overrides it
+  viewport: { width: 1600, height: 1000 }, // the default
+};
+
+// Optional, never recorded. Its return value is record()'s second argument.
+export async function prepare({ browser }) {
+  return { storageState: await signIn(browser) };
+}
+
+export default async function record(capture, prepared) {
+  const shot = await capture.segment("repro", {
+    storageState: prepared.storageState,
+  });
+  await shot.page.goto(URL); // off camera: before start()
+  shot.start(); // the final video starts here
+  // ... beats ...
+  await shot.end(); // optional: open segments end automatically
+}
+```
+
+## `capture`
+
+| Member | What it does |
+| --- | --- |
+| `capture.segment(name, contextOptions?)` | Opens a recorded browser context with a fresh profile and returns a `shot`. `contextOptions` go to `browser.newContext()`, e.g. `storageState`, `locale`, `colorScheme`. Segments are joined in the order they end |
+| `capture.mode` | `"showcase"` or `"bug"` |
+| `capture.viewport` | The recording size |
+
+Use one segment per browser profile, for example "browser A" and "browser B"
+when a bug needs two users or a fresh browser.
+
+## `shot`
+
+| Method | What it does |
+| --- | --- |
+| `shot.page` | The Playwright page, for navigation and locators |
+| `shot.start()` | Cuts everything recorded before this call |
+| `shot.caption(text, { step, position })` | Shows a caption. `**bold**` is allowed; everything else is escaped. `step` adds a badge (`"Step 2"`). `position` is the preferred edge, `"bottom"` (default) or `"top"`. The caption moves to the other edge when what is in focus is under it. `caption(null)` hides it |
+| `shot.click(locator, options?)` | Glides the cursor to the element, plays the click effect, clicks. `options` go to `locator.click()` |
+| `shot.type(locator, text, { delayMs })` | Clicks the field, then types at a readable pace (55 ms per key) |
+| `shot.moveTo(locator)` | Glides the cursor onto an element without clicking, to point at it |
+| `shot.box(locator, label?, { tone, side, minWidth, id })` | Boxes an element. Tones: `problem` (red), `fine` (green), `info` (blue). The default is `info` in showcase and `problem` in bug. `side` places the label: `right` (default), `left`, `top`, `bottom`. `minWidth` climbs from the element to an ancestor at least that wide, to box a whole toast when the locator found its text. Returns the id |
+| `shot.zoom(locator, { at, label, scale, tone, minWidth, id })` | Shows a magnified copy whose top-left corner is at `at` (`{ x, y }` viewport pixels). Its label sits 44 px above that corner, so leave room. `scale` defaults to 3 |
+| `shot.remove(id)` | Removes one box or zoom |
+| `shot.clear({ keep })` | Removes every box and zoom. The caption stays unless `keep` is `[]` |
+| `shot.card({ title, rows, points })` | Covers the frame with the closing card. `rows` is a list of `[label, text]` (bug: Steps, Expected, Actual). `points` is a list of strings (showcase summary). Hides the caption |
+| `shot.hold(seconds)` | Waits on camera |
+| `shot.gate(label, check)` | Runs `check()`, which returns a boolean or `{ ok, detail }`. A false result throws and no video is built. Logged with its detail |
+| `shot.snapshot(label)` | Saves a PNG to `out/shots/`, for debugging only |
+| `shot.end()` | Closes the context and saves its recording |
+
+## What happens automatically
+
+- The overlay survives reloads. The cursor's position and the current caption
+  are restored after a reload.
+- Boxes, zoom frames, labels and click targets are "in focus" while shown (a
+  click target for 2.5 s). A caption that would cover one moves to the other
+  edge, with a short fade. Removing focus never moves a caption back mid-beat.
+- Overlay styles live in a shadow root, so app CSS cannot restyle captions or
+  cards. Zoom frames live in the page so the copied element keeps the app's
+  CSS.
+
+## Outputs
+
+| Path | What it is |
+| --- | --- |
+| `out/<name>.mp4` | H.264, 25 fps, CRF 24, faststart. Usually under 3 MB a minute at 1600 x 1000, and much less for a mostly static UI |
+| `out/<name>.srt` | The captions as a sidecar, for search and accessibility (they are already burned in) |
+| `out/review/<name>/` | `frame-NN.jpg`: one per caption midpoint plus one near the end, tiled in `contact-sheet.jpg`. `click-NN.jpg`: one per `shot.click()` at the click effect's peak, tiled in `clicks-sheet.jpg` |
+| Console warnings | Any caption on screen under 3 s, which is too short to read |
+| `out/raw/<name>/` | Segment webms and `segments.json` (trims, captions, gates, boxes) |
+
+## Tips
+
+- Prefer role locators (`getByRole("button", { name: "Save" })`). They also
+  document the beat.
+- A race that recording slows down may fire more or less often on camera.
+  Gate on it and rerun rather than adding sleeps until it "works".
+- Start an app with its dev tools hidden, so they stay out of frame.
