@@ -1,0 +1,137 @@
+import { i18n } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
+import { ImportJobsManager } from "@/clients/datasets/ImportJobsManager";
+import { AvaDexie } from "@/db/dexie/AvaDexie";
+import {
+  notifyError,
+  notifySuccess,
+  notifyWarning,
+} from "@/utils/notifications/notify";
+import { updateOwnedWorkbook } from "./localDatasetSourceCache";
+import type { DatasetId } from "$/models/datasets/Dataset/Dataset.types";
+
+function _notifyTranscodeSuccess({
+  displayName,
+  changedCount,
+}: {
+  displayName: string;
+  changedCount: number;
+}): void {
+  notifySuccess({
+    title: i18n._(msg`Dataset ready`),
+    message: i18n._(
+      msg`"${displayName}" finished processing and is ready to use.`,
+    ),
+  });
+  if (changedCount <= 0) {
+    return;
+  }
+  notifyWarning({
+    title: i18n._(msg`Column types updated`),
+    message:
+      changedCount === 1
+        ? i18n._(
+            msg`Detected column types for 1 column in "${displayName}" differed from the import preview and have been overwritten with the actual values.`,
+          )
+        : i18n._(
+            msg`Detected column types for ${changedCount} columns in "${displayName}" differed from the import preview and have been overwritten with the actual values.`,
+          ),
+  });
+}
+
+async function _persistFailure({
+  datasetId,
+  owner,
+  message,
+}: {
+  datasetId: DatasetId;
+  owner?: string;
+  message: string;
+}): Promise<boolean> {
+  const update = { parseStatus: "failed" as const, parseFailedReason: message };
+  try {
+    const updated = owner
+      ? await updateOwnedWorkbook({ datasetId, owner, update })
+      : await AvaDexie.DB.LocalDataset.update(datasetId, update);
+    if (!updated) {
+      return false;
+    }
+  } catch {
+    // Preserve the original error and settle waiters even if persistence fails.
+    if (owner) {
+      try {
+        const row = await AvaDexie.DB.LocalDataset.get(datasetId);
+        if (!row || row.importOwner !== owner) {
+          return false;
+        }
+      } catch {
+        // The in-memory generation still needs to settle.
+      }
+    }
+  }
+  return true;
+}
+
+type OnTranscodeFailureOptions = {
+  datasetId: DatasetId;
+  displayName: string;
+  err: unknown;
+  generation: number;
+  owner?: string;
+};
+
+/** Persists failure and settles only the corresponding import job. */
+export async function recordTranscodeFailure({
+  datasetId,
+  displayName,
+  err,
+  generation,
+  owner,
+}: OnTranscodeFailureOptions): Promise<void> {
+  if (ImportJobsManager.getJob(datasetId)?.generation !== generation) {
+    return;
+  }
+  const message = err instanceof Error ? err.message : String(err);
+  if (!(await _persistFailure({ datasetId, owner, message }))) {
+    ImportJobsManager.clearJob(datasetId, generation);
+    return;
+  }
+  if (ImportJobsManager.getJob(datasetId)?.generation !== generation) {
+    return;
+  }
+  ImportJobsManager.markFailed(datasetId, message, generation);
+  notifyError({
+    title: i18n._(msg`Dataset failed to process`),
+    message: i18n._(msg`"${displayName}" could not be parsed.`),
+    detail: message,
+  });
+  _clearSettledJobLater({ datasetId, generation });
+}
+
+/** Settles the completed job and schedules its generation-scoped cleanup. */
+export function finishSuccessfulJob({
+  datasetId,
+  generation,
+  displayName,
+  changedCount,
+}: {
+  datasetId: DatasetId;
+  generation: number;
+  displayName: string;
+  changedCount: number;
+}): void {
+  ImportJobsManager.markSucceeded(datasetId, generation);
+  _notifyTranscodeSuccess({ displayName, changedCount });
+  _clearSettledJobLater({ datasetId, generation });
+}
+function _clearSettledJobLater({
+  datasetId,
+  generation,
+}: {
+  datasetId: DatasetId;
+  generation: number;
+}): void {
+  setTimeout(() => {
+    ImportJobsManager.clearJob(datasetId, generation);
+  }, 2000);
+}

@@ -96,6 +96,9 @@ type LocalDatasetDBRead = {
     Pick<DuckDbColumnSchema, "column_name" | "column_type">
   >;
 
+  /** Unique source or resume owner across browser tabs. */
+  importOwner?: string;
+
   /** Current parsing lifecycle stage. See `LocalDatasetParseStatus`. */
   parseStatus: LocalDatasetParseStatus;
 

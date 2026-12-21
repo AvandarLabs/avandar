@@ -1,141 +1,26 @@
-import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
-import * as XLSX from "xlsx";
-import "fake-indexeddb/auto";
+import { describe, expect, it, vi } from "vitest";
 import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
-import { DatasetColumnClient } from "@/clients/datasets/DatasetColumnClient";
-import { createLocalDatasetMutations } from "@/clients/datasets/LocalDatasetClient/localDatasetMutations";
-import { putParsingDataset } from "@/clients/datasets/LocalDatasetClient/localDatasetSourceCache";
-import { runBackgroundParquetTranscoding } from "@/clients/datasets/LocalDatasetClient/runBackgroundParquetTranscoding";
-import { AvaDexie } from "@/db/dexie/AvaDexie";
 import { prepareXlsx } from "@/workers/xlsxSniff/prepareXlsx/prepareXlsx";
+import {
+  IDS,
+  mocks,
+  mutations,
+  makeWorkbookFile,
+  makeLoadedResult,
+} from "./xlsxRecovery.fixtures";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
-import type { User } from "$/models/User/User";
-import type { Workspace } from "$/models/Workspace/Workspace";
 import type { PreparedXlsx } from "@/workers/xlsxSniff/prepareXlsx/prepareXlsx";
-import type { ILogger } from "@avandar/logger";
 
-const mocks = vi.hoisted(() => {
-  return {
-    sniff: vi.fn(),
-    loadPrepared: vi.fn(),
-    loadXlsx: vi.fn(),
-    drop: vi.fn().mockResolvedValue(undefined),
-    markSucceeded: vi.fn(),
-    markFailed: vi.fn(),
-    notifySuccess: vi.fn(),
-  };
-});
-vi.mock("@/clients/datasets/xlsxSniff", () => {
-  return { sniffXlsxFile: mocks.sniff };
-});
-vi.mock("@/clients/DuckDbClient/DuckDbClient", () => {
-  return {
-    DuckDbClient: {
-      loadPreparedXlsx: mocks.loadPrepared,
-      loadXlsx: mocks.loadXlsx,
-      dropTableViewAndFile: mocks.drop,
-    },
-  };
-});
-vi.mock("@/clients/datasets/ImportJobsManager", async (importOriginal) => {
-  const actual =
-    await importOriginal<
-      typeof import("@/clients/datasets/ImportJobsManager")
-    >();
-  return {
-    ImportJobsManager: {
-      ...actual.ImportJobsManager,
-      markSucceeded: (
-        ...args: Parameters<typeof actual.ImportJobsManager.markSucceeded>
-      ) => {
-        mocks.markSucceeded(...args);
-        actual.ImportJobsManager.markSucceeded(...args);
-      },
-      markFailed: (
-        ...args: Parameters<typeof actual.ImportJobsManager.markFailed>
-      ) => {
-        mocks.markFailed(...args);
-        actual.ImportJobsManager.markFailed(...args);
-      },
-    },
-  };
-});
-vi.mock("@/utils/notifications/notify", () => {
-  return {
-    notifySuccess: mocks.notifySuccess,
-    notifyWarning: vi.fn(),
-    notifyError: vi.fn(),
-  };
-});
-vi.mock("@/clients/datasets/DatasetClient/DatasetClient", () => {
-  return {
-    DatasetClient: { getOne: vi.fn().mockResolvedValue(undefined) },
-  };
-});
-vi.mock("@/clients/datasets/DatasetColumnClient", () => {
-  return {
-    DatasetColumnClient: { getAll: vi.fn(), update: vi.fn() },
-  };
-});
-
-const IDS = {
-  datasetId: "77777777-7777-4777-8777-777777777777" as Dataset.Id,
-  workspaceId: "22222222-2222-4222-8222-222222222222" as Workspace.Id,
-  userId: "33333333-3333-4333-8333-333333333333" as User.Id,
-};
-
-function _file(): File {
-  const sheet = XLSX.utils.aoa_to_sheet([
-    ["title"],
-    ["subtitle"],
-    ["cases", "rate", "day", "at", "flag", "note"],
-    [1, 1.25, 46027, 46027.25, false, "0012"],
-  ]);
-  sheet.C4!.z = "yyyy-mm-dd";
-  sheet.D4!.z = "yyyy-mm-dd hh:mm";
-  const workbook = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(workbook, sheet, "Todas");
-  return new File(
-    [XLSX.write(workbook, { type: "array", bookType: "xlsx" })],
-    "cases.xlsx",
-  );
-}
-
-const logger = createPartialDoubleForTest<ILogger>({
-  appendName: vi.fn(() => {
-    return logger;
-  }),
-  log: vi.fn(),
-});
-const mutations = createLocalDatasetMutations(logger, vi.fn());
-
-function _loaded(prepared: PreparedXlsx) {
-  return {
-    type: "xlsx",
-    columns: prepared.columns,
-    numRows: prepared.rowCount,
-    parquetData: new Blob(["parquet"]),
-  };
-}
-
-beforeEach(async () => {
-  await AvaDexie.DB.open();
-  await AvaDexie.DB.LocalDataset.clear();
-  vi.clearAllMocks();
-  mocks.sniff.mockImplementation(async ({ file, ...options }) => {
-    return {
-      type: "result",
-      ...prepareXlsx({ bytes: await file.arrayBuffer(), ...options }),
-    };
-  });
-  mocks.loadXlsx.mockImplementation(async ({ file, ...options }) => {
-    return _loaded(await mocks.sniff({ file, ...options, maxPreviewRows: 0 }));
-  });
-});
-afterAll(async () => {
-  await AvaDexie.DB.delete();
-});
+const { DatasetClient } =
+  await import("@/clients/datasets/DatasetClient/DatasetClient");
+const { DatasetColumnClient } =
+  await import("@/clients/datasets/DatasetColumnClient");
+const { putParsingDataset } =
+  await import("@/clients/datasets/LocalDatasetClient/localDatasetSourceCache");
+const { runBackgroundParquetTranscoding } =
+  await import("@/clients/datasets/LocalDatasetClient/runBackgroundParquetTranscoding");
+const { AvaDexie } = await import("@/db/dexie/AvaDexie");
 
 describe("workbook recovery", () => {
   it.each([true, false])(
@@ -153,7 +38,7 @@ describe("workbook recovery", () => {
       await expect(
         mutations.startXlsxImport({
           ...IDS,
-          file: _file(),
+          file: makeWorkbookFile(),
           requireReady: true,
           parseOptions: {
             sheet: "Todas",
@@ -177,8 +62,42 @@ describe("workbook recovery", () => {
     },
   );
 
+  it("retains the previous ready workbook when replacement preparation fails", async () => {
+    await AvaDexie.DB.LocalDataset.put({
+      ...IDS,
+      importOwner: "old-source",
+      parseStatus: "ready",
+      parquetData: new Blob(["previous parquet"]),
+      sourceBytes: new Blob(["previous original"]),
+      sourceFileType: "xlsx",
+      sourceFileName: "previous.xlsx",
+      sourceFileSize: new Blob(["previous original"]).size,
+      parseStartedAt: undefined,
+      parseFailedReason: undefined,
+      lastSourceAccessedAt: undefined,
+      parseOptions: { type: "xlsx", sheet: "Todas", rowsToSkip: 2 },
+      isSourcePinned: true,
+    });
+    const file = makeWorkbookFile();
+    vi.mocked(DatasetColumnClient.getAll).mockResolvedValueOnce([
+      createPartialDoubleForTest<DatasetColumn.T>({ originalName: "cases" }),
+    ]);
+    await expect(
+      mutations.startXlsxImport({
+        ...IDS,
+        file,
+        requireReady: true,
+        parseOptions: { sheet: "Missing", rowsToSkip: 2, hasHeader: true },
+      }),
+    ).rejects.toThrow();
+    const row = await AvaDexie.DB.LocalDataset.get(IDS.datasetId);
+    expect(row?.parseStatus).toBe("ready");
+    expect(await row?.parquetData?.text()).toBe("previous parquet");
+    expect(await row?.sourceBytes?.text()).toBe("previous original");
+  });
+
   it("resumes original bytes without persisting the prepared file", async () => {
-    const file = _file();
+    const file = makeWorkbookFile();
     mocks.loadPrepared.mockRejectedValueOnce(new Error("interrupted"));
     const preview = await mutations.startXlsxImport({
       ...IDS,
@@ -231,43 +150,57 @@ describe("workbook recovery", () => {
     ).toBeUndefined();
   });
 
-  it("records a failed resume when the saved worksheet no longer exists", async () => {
-    const file = _file();
-    await AvaDexie.DB.LocalDataset.put({
-      ...IDS,
-      parseStatus: "parsing",
-      parquetData: undefined,
-      parseStartedAt: undefined,
-      parseFailedReason: undefined,
-      lastSourceAccessedAt: undefined,
-      sourceBytes: file,
-      sourceFileName: file.name,
-      sourceFileType: "xlsx",
-      sourceFileSize: file.size,
-      isSourcePinned: false,
-      parseOptions: {
-        type: "xlsx",
-        sheet: "Missing",
-        rowsToSkip: 2,
-        hasHeader: true,
-      },
-    });
-    await expect(
-      mutations.resumeImport({ datasetId: IDS.datasetId }),
-    ).rejects.toThrow();
-    const row = await AvaDexie.DB.LocalDataset.get(IDS.datasetId);
-    expect(row?.parseStatus).toBe("failed");
-    expect(row?.parseFailedReason).toBeTruthy();
-    expect(row?.sourceBytes).toBeDefined();
-    expect(row?.parquetData).toBeUndefined();
-    expect(mocks.markFailed).toHaveBeenCalled();
-    expect(mocks.markSucceeded).not.toHaveBeenCalled();
-  });
+  it.each([false, true])(
+    "records a failed resume when the worksheet no longer exists (catalog=%s)",
+    async (hasCatalog) => {
+      if (hasCatalog) {
+        vi.mocked(DatasetClient.getOne).mockResolvedValueOnce(
+          createPartialDoubleForTest<Dataset.T>({ id: IDS.datasetId }),
+        );
+        vi.mocked(DatasetColumnClient.getAll).mockResolvedValueOnce([
+          createPartialDoubleForTest<DatasetColumn.T>({
+            originalName: "cases",
+          }),
+        ]);
+      }
+      const file = makeWorkbookFile();
+      await AvaDexie.DB.LocalDataset.put({
+        ...IDS,
+        parseStatus: "parsing",
+        parquetData: undefined,
+        parseStartedAt: undefined,
+        parseFailedReason: undefined,
+        lastSourceAccessedAt: undefined,
+        sourceBytes: file,
+        sourceFileName: file.name,
+        sourceFileType: "xlsx",
+        sourceFileSize: file.size,
+        isSourcePinned: false,
+        parseOptions: {
+          type: "xlsx",
+          sheet: "Missing",
+          rowsToSkip: 2,
+          hasHeader: true,
+        },
+      });
+      await expect(
+        mutations.resumeImport({ datasetId: IDS.datasetId }),
+      ).rejects.toThrow();
+      const row = await AvaDexie.DB.LocalDataset.get(IDS.datasetId);
+      expect(row?.parseStatus).toBe("failed");
+      expect(row?.parseFailedReason).toBeTruthy();
+      expect(row?.sourceBytes).toBeDefined();
+      expect(row?.parquetData).toBeUndefined();
+      expect(mocks.markFailed).toHaveBeenCalled();
+      expect(mocks.markSucceeded).not.toHaveBeenCalled();
+    },
+  );
 
   it("does not report ready when the pending workbook has been discarded", async () => {
-    const pending = Promise.withResolvers<ReturnType<typeof _loaded>>();
+    const pending =
+      Promise.withResolvers<ReturnType<typeof makeLoadedResult>>();
     mocks.loadPrepared.mockReturnValueOnce(pending.promise);
-    const file = _file();
+    const file = makeWorkbookFile();
     const prepared = prepareXlsx({
       bytes: await file.arrayBuffer(),
       sheet: "Todas",
@@ -275,7 +208,7 @@ describe("workbook recovery", () => {
       maxPreviewRows: 200,
     });
     const options = { type: "xlsx" as const, sheet: "Todas", rowsToSkip: 2 };
-    await putParsingDataset({
+    const owner = await putParsingDataset({
       ...IDS,
       file,
       sourceFileType: "xlsx",
@@ -283,16 +216,13 @@ describe("workbook recovery", () => {
     });
     const job = runBackgroundParquetTranscoding({
       ...IDS,
-      source: { kind: "xlsx", file, options, prepared },
+      source: { kind: "xlsx", file, options, prepared, owner },
     });
     await vi.waitFor(() => {
       return expect(mocks.loadPrepared).toHaveBeenCalled();
     });
     const dropping = mutations.dropLocalDataset({ datasetId: IDS.datasetId });
-    await vi.waitFor(async () => {
-      expect(await AvaDexie.DB.LocalDataset.get(IDS.datasetId)).toBeUndefined();
-    });
-    pending.resolve(_loaded(prepared));
+    pending.resolve(makeLoadedResult(prepared));
     await expect(job).rejects.toThrow("discarded");
     await dropping;
     expect(mocks.drop).toHaveBeenCalledWith(
@@ -304,7 +234,7 @@ describe("workbook recovery", () => {
   });
 
   it("never caches a failed or cancelled worker result", async () => {
-    const file = _file();
+    const file = makeWorkbookFile();
     mocks.sniff.mockRejectedValueOnce(new Error("Cannot prepare workbook"));
     await expect(
       mutations.startXlsxImport({
@@ -338,7 +268,7 @@ describe("workbook recovery", () => {
   });
 
   it("keeps pinned original workbook bytes after a successful resume", async () => {
-    const file = _file();
+    const file = makeWorkbookFile();
     await AvaDexie.DB.LocalDataset.put({
       ...IDS,
       parseStatus: "parsing",

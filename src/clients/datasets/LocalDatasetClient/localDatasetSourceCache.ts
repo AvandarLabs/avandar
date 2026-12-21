@@ -1,10 +1,14 @@
+import { uuid } from "$/lib/uuid";
 import { requiresOriginalFileRetention } from "$/models/datasets/DatasetSource/DatasetSource";
+import { DatasetDuckDbCoordinator } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
 import { AvaDexie } from "@/db/dexie/AvaDexie";
 import { getDatasetSourceTypeFromSourceFileType } from "@/models/LocalDataset/getDatasetSourceTypeFromSourceFileType/getDatasetSourceTypeFromSourceFileType";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { User } from "$/models/User/User";
 import type { Workspace } from "$/models/Workspace/Workspace";
+import type { DatasetDuckDbLease } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
 import type {
+  LocalDataset,
   LocalDatasetCsvParseOptions,
   LocalDatasetPdfParseOptions,
   LocalDatasetSourceFileType,
@@ -29,6 +33,7 @@ export type PutParsingDatasetOptions = {
     | LocalDatasetXlsxParseOptions
     | LocalDatasetPdfParseOptions;
   displayName?: string;
+  lease?: DatasetDuckDbLease;
 };
 
 /**
@@ -38,6 +43,12 @@ export type PutParsingDatasetOptions = {
  * never eviction candidates.
  */
 export async function evictSourceCache(reservedBytes: number): Promise<void> {
+  return AvaDexie.DB.transaction("rw", AvaDexie.DB.LocalDataset, () => {
+    return _evictSourceCache(reservedBytes);
+  });
+}
+
+async function _evictSourceCache(reservedBytes: number): Promise<void> {
   const rows = (await AvaDexie.DB.LocalDataset.toArray()).filter((row) => {
     return row.sourceBytes !== undefined;
   });
@@ -83,10 +94,9 @@ async function _maybeCacheSourceBytes(
   return file;
 }
 
-/** Writes a `parsing` LocalDataset row, pinning source bytes when required. */
-export async function putParsingDataset(
+async function _putParsingDataset(
   options: Readonly<PutParsingDatasetOptions>,
-): Promise<void> {
+): Promise<string> {
   // Derived, never hardcoded: the pin means "these bytes are the retained
   // original", which is a property of the source type alone.
   const isSourcePinned = requiresOriginalFileRetention(
@@ -96,7 +106,9 @@ export async function putParsingDataset(
     file: options.file,
     mustRetain: isSourcePinned,
   });
+  const importOwner = uuid();
   await AvaDexie.DB.LocalDataset.put({
+    importOwner,
     datasetId: options.datasetId,
     workspaceId: options.workspaceId,
     userId: options.userId,
@@ -112,6 +124,67 @@ export async function putParsingDataset(
     isSourcePinned,
     parseOptions: options.parseOptions,
   });
+  return importOwner;
+}
+
+/** Reserves a source under the lease and evicts cache transactionally. */
+export async function putParsingDataset(
+  options: Readonly<PutParsingDatasetOptions>,
+): Promise<string> {
+  return DatasetDuckDbCoordinator.runCoordinatedDatasetDuckDbOperation({
+    datasetIds: [options.datasetId],
+    lease: options.lease,
+    operation: () => {
+      return _putParsingDataset(options);
+    },
+  });
+}
+
+/** Reads only the source owned by this workbook import attempt. */
+export async function readOwnedWorkbook(options: {
+  datasetId: Dataset.Id;
+  owner: string;
+}): Promise<LocalDataset> {
+  const row = await AvaDexie.DB.LocalDataset.get(options.datasetId);
+  if (!row || row.importOwner !== options.owner) {
+    throw new Error("Workbook import was discarded");
+  }
+  return row;
+}
+
+/** Updates a workbook source only while its durable owner is still current. */
+export async function updateOwnedWorkbook(options: {
+  datasetId: Dataset.Id;
+  owner: string;
+  update: Partial<LocalDataset>;
+}): Promise<number> {
+  return AvaDexie.DB.transaction("rw", AvaDexie.DB.LocalDataset, async () => {
+    await readOwnedWorkbook(options);
+    return AvaDexie.DB.LocalDataset.update(options.datasetId, options.update);
+  });
+}
+
+/** Rolls back an incomplete preview only while it still owns the source. */
+export async function discardOwnedWorkbook(options: {
+  datasetId: Dataset.Id;
+  owner: string;
+  previous?: LocalDataset;
+}): Promise<void> {
+  await AvaDexie.DB.transaction("rw", AvaDexie.DB.LocalDataset, async () => {
+    const row = await AvaDexie.DB.LocalDataset.get(options.datasetId);
+    if (row?.importOwner !== options.owner) {
+      return;
+    }
+    if (options.previous) {
+      await AvaDexie.DB.LocalDataset.put({
+        ...options.previous,
+        // The previous job must never regain authority over the restored row.
+        importOwner: uuid(),
+      });
+    } else {
+      await AvaDexie.DB.LocalDataset.delete(options.datasetId);
+    }
+  });
 }
 
 /**
@@ -126,6 +199,8 @@ export async function dropLocalDatasetData(
   if (row?.isSourcePinned && row.sourceBytes) {
     await AvaDexie.DB.LocalDataset.update(datasetId, {
       parquetData: undefined,
+      importOwner: uuid(),
+      xlsxPhysicalColumns: undefined,
       // Back to "needs materializing". `parseStatus === "ready"` with no
       // parquet would advertise queryable data that isn't there.
       parseStatus: "parsing",

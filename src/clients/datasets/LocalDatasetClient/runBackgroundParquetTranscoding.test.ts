@@ -10,6 +10,7 @@ import {
   AvaDexieVersionManager,
   CURRENT_AVA_DEXIE_VERSION,
 } from "@/db/dexie/dexieVersions/dexieVersions";
+import { putParsingDataset } from "./localDatasetSourceCache";
 import type { DictionaryBinding } from "$/models/dataDictionaries/DictionaryBinding/DictionaryBinding";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { DatasetId } from "$/models/datasets/Dataset/Dataset.types";
@@ -304,12 +305,21 @@ describe("runBackgroundParquetTranscoding toasts", () => {
       ],
     });
     const file = new File(["workbook"], "legacy.xlsx");
+    const owner = await putParsingDataset({
+      datasetId,
+      workspaceId,
+      userId,
+      file,
+      sourceFileType: "xlsx",
+      parseOptions: { type: "xlsx", sheet: "Todas" },
+    });
     const job = runBackgroundParquetTranscoding({
       datasetId,
       workspaceId,
       userId,
       source: {
         kind: "xlsx",
+        owner,
         file,
         options: { type: "xlsx", sheet: "Todas" },
         savedColumns: columns,

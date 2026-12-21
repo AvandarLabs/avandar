@@ -1,17 +1,14 @@
-import { reconcileImportedColumns } from "./reconcileImportedColumns";
-
-import { i18n } from "@lingui/core";
-import { msg } from "@lingui/core/macro";
 import { ImportJobsManager } from "@/clients/datasets/ImportJobsManager";
 import { DatasetDuckDbCoordinator } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
 import { DuckDbClient } from "@/clients/DuckDbClient/DuckDbClient";
 import { QueryableRelationColumns } from "@/clients/qetl/QueryMediator/QueryableRelationColumns/QueryableRelationColumns";
 import { AvaDexie } from "@/db/dexie/AvaDexie";
 import {
-  notifyError,
-  notifySuccess,
-  notifyWarning,
-} from "@/utils/notifications/notify";
+  readOwnedWorkbook,
+  updateOwnedWorkbook,
+} from "./localDatasetSourceCache";
+import { reconcileImportedColumns } from "./reconcileImportedColumns";
+import { finishSuccessfulJob, recordTranscodeFailure } from "./settleImportJob";
 import type { DatasetId } from "$/models/datasets/Dataset/Dataset.types";
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
 import type { UserId } from "$/models/User/User.types";
@@ -35,6 +32,11 @@ export type BackgroundTranscodeSource =
       kind: "xlsx";
       file: File;
       options: LocalDatasetXlsxParseOptions;
+      owner: string;
+      prepare?: () => Promise<{
+        prepared?: PreparedXlsx;
+        savedColumns?: readonly DatasetColumn.T[];
+      }>;
       prepared?: PreparedXlsx;
       savedColumns?: readonly DatasetColumn.T[];
     };
@@ -99,73 +101,13 @@ function _loadSourceIntoDuckDb({
   });
 }
 
-function _notifyTranscodeSuccess({
-  displayName,
-  changedCount,
-}: {
-  displayName: string;
-  changedCount: number;
-}): void {
-  notifySuccess({
-    title: i18n._(msg`Dataset ready`),
-    message: i18n._(
-      msg`"${displayName}" finished processing and is ready to use.`,
-    ),
-  });
-  if (changedCount <= 0) {
-    return;
-  }
-  notifyWarning({
-    title: i18n._(msg`Column types updated`),
-    message:
-      changedCount === 1
-        ? i18n._(
-            msg`Detected column types for 1 column in "${displayName}" differed from the import preview and have been overwritten with the actual values.`,
-          )
-        : i18n._(
-            msg`Detected column types for ${changedCount} columns in "${displayName}" differed from the import preview and have been overwritten with the actual values.`,
-          ),
-  });
-}
-
-async function _onTranscodeFailure({
-  datasetId,
-  displayName,
-  err,
-  generation,
-}: {
-  datasetId: DatasetId;
-  displayName: string;
-  err: unknown;
-  generation: number;
-}): Promise<void> {
-  if (ImportJobsManager.getJob(datasetId)?.generation !== generation) {
-    return;
-  }
-  const message = err instanceof Error ? err.message : String(err);
-  const updated = await AvaDexie.DB.LocalDataset.update(datasetId, {
-    parseStatus: "failed",
-    parseFailedReason: message,
-  });
-  if (!updated) {
-    ImportJobsManager.clearJob(datasetId, generation);
-    return;
-  }
-  ImportJobsManager.markFailed(datasetId, message, generation);
-  notifyError({
-    title: i18n._(msg`Dataset failed to process`),
-    message: i18n._(msg`"${displayName}" could not be parsed.`),
-    detail: message,
-  });
-  _clearSettledJobLater({ datasetId, generation });
-}
-
 type RunBackgroundParquetTranscodingParams = {
   datasetId: DatasetId;
   workspaceId: Workspace.Id;
   userId: UserId;
   displayName?: string;
   source: BackgroundTranscodeSource;
+  lease?: DatasetDuckDbLease;
 };
 
 type CompleteTranscodeOptions = {
@@ -181,7 +123,7 @@ type WriteCompletedRowOptions = {
   isXlsx: boolean;
   result: CompleteTranscodeOptions["result"];
   currentRow?: LocalDataset;
-  generation: number;
+  owner?: string;
 };
 
 async function _writeCompletedRow({
@@ -189,7 +131,7 @@ async function _writeCompletedRow({
   isXlsx,
   result,
   currentRow,
-  generation,
+  owner,
 }: WriteCompletedRowOptions): Promise<number> {
   const update: Partial<LocalDataset> = {
     ...makeTranscodeCompletionUpdateFromParquet({
@@ -206,17 +148,9 @@ async function _writeCompletedRow({
         }
       : {}),
   };
-  if (!isXlsx) {
-    return AvaDexie.DB.LocalDataset.update(datasetId, update);
-  }
-  return AvaDexie.DB.transaction("rw", AvaDexie.DB.LocalDataset, async () => {
-    const row = await AvaDexie.DB.LocalDataset.get(datasetId);
-    _assertCurrentXlsxJob({ isXlsx, datasetId, generation });
-    if (!row || row.parseStartedAt !== currentRow?.parseStartedAt) {
-      throw new Error("Workbook import was discarded");
-    }
-    return AvaDexie.DB.LocalDataset.update(datasetId, update);
-  });
+  return owner
+    ? updateOwnedWorkbook({ datasetId, owner, update })
+    : AvaDexie.DB.LocalDataset.update(datasetId, update);
 }
 
 async function _publishIfResync({
@@ -249,12 +183,15 @@ async function _completeTranscode({
 }: CompleteTranscodeOptions): Promise<void> {
   const { datasetId, source } = params;
   const isXlsx = source.kind === "xlsx";
-  const currentRow = await AvaDexie.DB.LocalDataset.get(datasetId);
+  const owner = source.kind === "xlsx" ? source.owner : undefined;
+  const currentRow = owner
+    ? await readOwnedWorkbook({ datasetId, owner })
+    : await AvaDexie.DB.LocalDataset.get(datasetId);
   _assertCurrentXlsxJob({ isXlsx, datasetId, generation });
-  if (isXlsx && !currentRow) {
-    throw new Error("Workbook import was discarded");
-  }
   await _publishIfResync({ params, result, lease });
+  if (owner) {
+    await readOwnedWorkbook({ datasetId, owner });
+  }
   const { changedCount } = await reconcileImportedColumns({
     datasetId,
     transcodeColumns: result.columns,
@@ -265,7 +202,7 @@ async function _completeTranscode({
     isXlsx,
     result,
     currentRow,
-    generation,
+    owner,
   });
   if (!updated) {
     ImportJobsManager.clearJob(datasetId, generation);
@@ -275,34 +212,7 @@ async function _completeTranscode({
     return;
   }
   _assertCurrentXlsxJob({ isXlsx, datasetId, generation });
-  _finishSuccessfulJob({ datasetId, generation, displayName, changedCount });
-}
-
-function _finishSuccessfulJob({
-  datasetId,
-  generation,
-  displayName,
-  changedCount,
-}: {
-  datasetId: DatasetId;
-  generation: number;
-  displayName: string;
-  changedCount: number;
-}): void {
-  ImportJobsManager.markSucceeded(datasetId, generation);
-  _notifyTranscodeSuccess({ displayName, changedCount });
-  _clearSettledJobLater({ datasetId, generation });
-}
-function _clearSettledJobLater({
-  datasetId,
-  generation,
-}: {
-  datasetId: DatasetId;
-  generation: number;
-}): void {
-  setTimeout(() => {
-    ImportJobsManager.clearJob(datasetId, generation);
-  }, 2000);
+  finishSuccessfulJob({ datasetId, generation, displayName, changedCount });
 }
 
 function _assertCurrentXlsxJob({
@@ -329,12 +239,47 @@ async function _discardXlsxView({
   datasetId: DatasetId;
   lease?: DatasetDuckDbLease;
 }): Promise<void> {
-  await DuckDbClient.dropTableViewAndFile({
-    tableOrViewName: datasetId,
-    datasetDuckDbLease: lease,
-  }).catch(() => {});
+  try {
+    await DuckDbClient.dropTableViewAndFile({
+      tableOrViewName: datasetId,
+      datasetDuckDbLease: lease,
+    });
+  } catch {
+    // Preserve the first error.
+  }
   QueryableRelationColumns.forget(datasetId);
 }
+async function _resolveSource({
+  params,
+  generation,
+}: {
+  params: RunBackgroundParquetTranscodingParams;
+  generation: number;
+}): Promise<BackgroundTranscodeSource> {
+  const { datasetId, source } = params;
+  const owner = source.kind === "xlsx" ? source.owner : undefined;
+  const update = {
+    parseStatus: "parsing" as const,
+    parseStartedAt: Date.now(),
+    parseFailedReason: undefined,
+  };
+  _assertCurrentXlsxJob({ isXlsx: !!owner, datasetId, generation });
+  if (owner) {
+    await updateOwnedWorkbook({ datasetId, owner, update });
+  } else {
+    await AvaDexie.DB.LocalDataset.update(datasetId, update);
+  }
+  const resolved =
+    source.kind === "xlsx" && source.prepare
+      ? { ...source, ...(await source.prepare()) }
+      : source;
+  if (owner) {
+    await readOwnedWorkbook({ datasetId, owner });
+  }
+  _assertCurrentXlsxJob({ isXlsx: !!owner, datasetId, generation });
+  return resolved;
+}
+
 async function _performTranscode({
   params,
   generation,
@@ -344,26 +289,20 @@ async function _performTranscode({
   generation: number;
   lease?: DatasetDuckDbLease;
 }): Promise<DuckDbLoadCsvResult | DuckDbLoadXlsxResult> {
-  const { datasetId } = params;
-  const displayName = params.displayName ?? params.source.file.name;
-  const isXlsx = params.source.kind === "xlsx";
+  const { datasetId, source } = params;
+  const displayName = params.displayName ?? source.file.name;
+  const owner = source.kind === "xlsx" ? source.owner : undefined;
+  let touchedView = false;
   try {
-    _assertCurrentXlsxJob({ isXlsx, datasetId, generation });
-    const started = await AvaDexie.DB.LocalDataset.update(datasetId, {
-      parseStatus: "parsing",
-      parseStartedAt: Date.now(),
-      parseFailedReason: undefined,
-    });
-    if (!started && isXlsx) {
-      throw new Error("Workbook import was discarded");
-    }
+    const resolved = await _resolveSource({ params, generation });
+    touchedView = true;
     const result = await _loadSourceIntoDuckDb({
       datasetId,
-      source: params.source,
+      source: resolved,
       lease,
     });
     await _completeTranscode({
-      params,
+      params: { ...params, source: resolved },
       result,
       displayName,
       generation,
@@ -371,30 +310,55 @@ async function _performTranscode({
     });
     return result;
   } catch (err) {
-    if (isXlsx) {
-      await _discardXlsxView({ datasetId, lease });
+    if (owner && touchedView) {
+      // A stale attempt must not drop a replacement's view. The lease covers
+      // this check through cleanup, including failures during publication.
+      const row = await AvaDexie.DB.LocalDataset.get(datasetId).catch(() => {
+        return undefined;
+      });
+      if (row?.importOwner === owner) {
+        await _discardXlsxView({ datasetId, lease });
+      }
     }
-    await _onTranscodeFailure({ datasetId, displayName, err, generation });
     throw err;
   }
 }
 
-/** Runs a transcode and publishes only the current generation. */
+/** Runs a transcode and publishes only the current durable source owner. */
 export async function runBackgroundParquetTranscoding(
   params: RunBackgroundParquetTranscodingParams,
 ): Promise<DuckDbLoadCsvResult | DuckDbLoadXlsxResult> {
-  const { datasetId } = params;
+  const { datasetId, source } = params;
+  const owner = source.kind === "xlsx" ? source.owner : undefined;
+  // Callers already holding the lease reserve the owner before starting.
+  // A direct queued attempt must first establish it still owns the input.
+  if (owner && !params.lease) {
+    await readOwnedWorkbook({ datasetId, owner });
+  }
   const generation = ImportJobsManager.startJob({
     datasetId,
-    sourceFileSize: params.source.file.size,
+    sourceFileSize: source.file.size,
   });
-  if (params.source.kind === "xlsx") {
-    return DatasetDuckDbCoordinator.runCoordinatedDatasetDuckDbOperation({
-      datasetIds: [datasetId],
-      operation: (lease) => {
-        return _performTranscode({ params, generation, lease });
-      },
+  try {
+    if (owner) {
+      const { runCoordinatedDatasetDuckDbOperation } = DatasetDuckDbCoordinator;
+      return await runCoordinatedDatasetDuckDbOperation({
+        datasetIds: [datasetId],
+        lease: params.lease,
+        operation: (lease) => {
+          return _performTranscode({ params, generation, lease });
+        },
+      });
+    }
+    return await _performTranscode({ params, generation });
+  } catch (err) {
+    await recordTranscodeFailure({
+      datasetId,
+      generation,
+      owner,
+      err,
+      displayName: params.displayName ?? source.file.name,
     });
+    throw err;
   }
-  return _performTranscode({ params, generation });
 }

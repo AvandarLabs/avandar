@@ -6,7 +6,6 @@ import {
 } from "@/clients/datasets/LocalDatasetClient/localDatasetSourceCache";
 import { runBackgroundParquetTranscoding } from "@/clients/datasets/LocalDatasetClient/runBackgroundParquetTranscoding";
 import { sniffPdfFile } from "@/clients/datasets/pdfSniff";
-import { sniffXlsxFile } from "@/clients/datasets/xlsxSniff";
 import { DatasetDuckDbCoordinator } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
 import { DuckDbClient } from "@/clients/DuckDbClient/DuckDbClient";
 import { DatasetParquetStorageClient } from "@/clients/storage/DatasetParquetStorageClient/DatasetParquetStorageClient";
@@ -14,7 +13,6 @@ import { AvaDexie } from "@/db/dexie/AvaDexie";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { User } from "$/models/User/User";
 import type { Workspace } from "$/models/Workspace/Workspace";
-import type { BackgroundTranscodeSource } from "./runBackgroundParquetTranscoding";
 import type {
   InsertLocalDatasetFn,
   LocalDatasetMutationContext,
@@ -204,41 +202,6 @@ function _resolveResumeSource(
     .exhaustive();
 }
 
-async function _prepareSavedResumeSource({
-  source,
-  datasetId,
-}: {
-  source: NonNullable<ReturnType<typeof _resolveResumeSource>>;
-  datasetId: Dataset.Id;
-}): Promise<BackgroundTranscodeSource> {
-  if (source.kind !== "xlsx") {
-    return source;
-  }
-  const { DatasetClient } =
-    await import("@/clients/datasets/DatasetClient/DatasetClient");
-  const dataset = await DatasetClient.getOne({
-    where: { id: { eq: datasetId } },
-  });
-  if (!dataset) {
-    return source;
-  }
-  const { readSavedXlsxColumns, getSavedXlsxOriginalNames } =
-    await import("./startXlsxImport");
-  const savedColumns = await readSavedXlsxColumns(datasetId);
-  const prepared = await sniffXlsxFile({
-    file: source.file,
-    sheet: source.options.sheet,
-    hasHeader: source.options.hasHeader,
-    rowsToSkip: source.options.rowsToSkip,
-    maxPreviewRows: 0,
-    expectedOriginalNames: getSavedXlsxOriginalNames(savedColumns),
-  });
-  if (!prepared.rowCount) {
-    throw new Error("Workbook contains no data rows");
-  }
-  return { ...source, prepared, savedColumns };
-}
-
 function _makeResumeImport(
   context: Readonly<LocalDatasetMutationContext>,
 ): LocalDatasetMutationRecord["resumeImport"] {
@@ -248,6 +211,10 @@ function _makeResumeImport(
     if (!row?.sourceBytes || !row.sourceFileType || !row.parseOptions) {
       logger.log("Cannot resume: no cached source bytes", params);
       return undefined;
+    }
+    if (row.sourceFileType === "xlsx") {
+      const { resumeXlsxImport } = await import("./resumeXlsxImport");
+      return resumeXlsxImport(row);
     }
     const sourceFileType = row.sourceFileType;
     await AvaDexie.DB.LocalDataset.update(params.datasetId, {
@@ -263,7 +230,7 @@ function _makeResumeImport(
       file,
       parseOptions: row.parseOptions,
     });
-    if (!source) {
+    if (source?.kind !== "csv") {
       logger.log("Cannot resume: unsupported source file type", {
         ...params,
         sourceFileType,
@@ -274,12 +241,31 @@ function _makeResumeImport(
       datasetId: row.datasetId,
       workspaceId: row.workspaceId,
       userId: row.userId,
-      source: await _prepareSavedResumeSource({
-        source,
-        datasetId: row.datasetId,
-      }),
+      source,
     });
   };
+}
+
+async function _dropIfCurrent({
+  datasetId,
+  requested,
+}: {
+  datasetId: Dataset.Id;
+  requested: LocalDataset | undefined;
+}) {
+  return AvaDexie.DB.transaction("rw", AvaDexie.DB.LocalDataset, async () => {
+    const current = await AvaDexie.DB.LocalDataset.get(datasetId);
+    if (
+      current &&
+      (!requested ||
+        current.importOwner !== requested.importOwner ||
+        (!current.importOwner &&
+          current.parseStartedAt !== requested.parseStartedAt))
+    ) {
+      return undefined;
+    }
+    return dropLocalDatasetData(datasetId);
+  });
 }
 
 function _makeDropLocalDataset(
@@ -287,28 +273,27 @@ function _makeDropLocalDataset(
 ): LocalDatasetMutationRecord["dropLocalDataset"] {
   return async (params) => {
     const logger = context.logger.appendName("dropLocalDataset");
-    ImportJobsManager.clearJob(params.datasetId);
-    const { retainedOriginal } = await AvaDexie.DB.transaction(
-      "rw",
-      AvaDexie.DB.LocalDataset,
-      () => {
-        return dropLocalDatasetData(params.datasetId);
-      },
-    );
-    logger.log(
-      retainedOriginal
-        ? "Dropped local dataset's derived data, keeping its retained original"
-        : "Dropping local dataset",
-      params,
-    );
+    const generation = ImportJobsManager.getJob(params.datasetId)?.generation;
+    if (generation !== undefined) {
+      ImportJobsManager.clearJob(params.datasetId, generation);
+    }
+    const requested = await AvaDexie.DB.LocalDataset.get(params.datasetId);
     await DatasetDuckDbCoordinator.runCoordinatedDatasetDuckDbOperation({
       datasetIds: [params.datasetId],
       operation: async (lease) => {
-        // A replacement import can have been cached while this drop waited.
-        const current = await AvaDexie.DB.LocalDataset.get(params.datasetId);
-        if (current && !retainedOriginal) {
+        const dropped = await _dropIfCurrent({
+          datasetId: params.datasetId,
+          requested,
+        });
+        if (!dropped) {
           return;
         }
+        logger.log(
+          dropped.retainedOriginal
+            ? "Dropped local dataset's derived data, keeping its retained original"
+            : "Dropping local dataset",
+          params,
+        );
         await DuckDbClient.dropTableViewAndFile({
           tableOrViewName: params.datasetId,
           datasetDuckDbLease: lease,

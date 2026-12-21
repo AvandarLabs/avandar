@@ -41,6 +41,7 @@ const DBReadSchema = z.object({
       }),
     )
     .optional(),
+  importOwner: z.string().optional(),
   parseStatus: z.enum(["ready", "parsing", "failed"]),
   parseStartedAt: z.union([z.number(), z.undefined()]),
   parseFailedReason: z.union([z.string(), z.undefined()]),
