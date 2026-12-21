@@ -330,4 +330,29 @@ describe("useAvaMapEditor save failures", () => {
       expect(notifyErrorMock).toHaveBeenCalledTimes(1);
     });
   });
+
+  it("reports a permission failure that arrives after navigation", async () => {
+    const avaMap = createAvaMapFixture();
+    const rejectSaves: Array<(error: Error) => void> = [];
+    saveMapConfigMock.mockImplementationOnce(() => {
+      return new Promise<void>((_resolve, reject) => {
+        rejectSaves.push(reject);
+      });
+    });
+    const { result, unmount } = renderHook(() => {
+      return useAvaMapEditor(avaMap);
+    });
+
+    act(() => {
+      result.current.updateName("Cholera response");
+      result.current.saveNow();
+    });
+    unmount();
+    await act(async () => {
+      rejectSaves[0]?.(new MapSavePermissionError(avaMap.id));
+    });
+
+    expect(notifyErrorMock).toHaveBeenCalledTimes(1);
+    expect(saveMapConfigMock).toHaveBeenCalledTimes(1);
+  });
 });

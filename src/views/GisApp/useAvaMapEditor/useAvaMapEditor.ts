@@ -215,11 +215,7 @@ async function _drainSaveQueue(options: {
     return;
   }
   queue.isSaveRunning = false;
-  if (
-    !queue.isMounted &&
-    failureReason !== undefined &&
-    failureReason !== "permission"
-  ) {
+  if (!queue.isMounted && failureReason !== undefined) {
     _notifyUnmountedSaveFailure();
   }
 }
