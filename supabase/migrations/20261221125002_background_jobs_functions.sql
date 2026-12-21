@@ -151,20 +151,23 @@ $function$
 
 CREATE OR REPLACE FUNCTION public.background_jobs__save_state(p_job_id uuid, p_state jsonb)
  RETURNS void
- LANGUAGE sql
+ LANGUAGE plpgsql
  SET search_path TO ''
 AS $function$
-  update public.background_jobs__payloads p
-  set state = p_state
+begin
+  perform 1
+  from public.background_jobs j
   where
-    p.job_id = p_job_id and
-    exists (
-      select 1
-      from public.background_jobs j
-      where
-        j.id = p.job_id and
-        j.status = 'running'
-    );
+    j.id = p_job_id and
+    j.status = 'running'
+  for share;
+
+  if found then
+    update public.background_jobs__payloads p
+    set state = p_state
+    where p.job_id = p_job_id;
+  end if;
+end;
 $function$
 ;
 

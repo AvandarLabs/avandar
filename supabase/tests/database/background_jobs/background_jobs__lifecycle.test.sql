@@ -44,7 +44,7 @@ grant all on claims to service_role;
 
 set local role service_role;
 
-select plan (32);
+select plan (34);
 
 -- 1. A claim takes the oldest queued job.
 insert into claims
@@ -76,12 +76,25 @@ select ok ((select heartbeat_at is null from public.background_jobs where id = '
 select public.background_jobs__save_state ('b6500001-0000-4000-8000-000000000001'::uuid, '{"completedSteps": 99}'::jsonb);
 select is ((select state from public.background_jobs__payloads where job_id = 'b6500001-0000-4000-8000-000000000001'::uuid), '{"completedSteps": 2}'::jsonb, 'Save state does not overwrite a released queued job');
 
+select public.background_jobs__release ('b6500001-0000-4000-8000-000000000001'::uuid, '{"completedSteps": 99}'::jsonb);
+select is (
+  (
+    select jsonb_build_object('status', j.status::text, 'attemptCount', j.attempt_count, 'state', p.state)
+    from public.background_jobs j
+    join public.background_jobs__payloads p on p.job_id = j.id
+    where j.id = 'b6500001-0000-4000-8000-000000000001'::uuid
+  ),
+  '{"status": "queued", "attemptCount": 0, "state": {"completedSteps": 2}}'::jsonb,
+  'Release leaves status, attempt_count, and state unchanged for a queued job'
+);
+
 -- 4. The released job is claimed again with its saved state.
 insert into claims
 select 2, (c.job).id, (c.job).attempt_count, c.payload, c.state
 from public.background_jobs__claim_next () c;
 
 select is ((select job_id from claims where claim_number = 2), 'b6500001-0000-4000-8000-000000000001'::uuid, 'The released job is claimed again first');
+select is ((select payload from claims where claim_number = 2), '{"stepCount": 2}'::jsonb, 'The second claim preserves the payload after release');
 select is ((select state from claims where claim_number = 2), '{"completedSteps": 2}'::jsonb, 'The second claim resumes from the state saved on release');
 
 -- 5. Finish.
