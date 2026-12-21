@@ -64,10 +64,10 @@ export const LoggerMockModule = {
 
 /** Creates a persisted map fixture with non-default editor state. */
 export function createAvaMapFixture(): AvaMap.T {
-  const config = {
+  const config: AvaMapConfig.T = {
     ...AvaMapConfig.makeEmpty(),
-    basemap: { type: "none" as const, background: "#123456" },
-    view: { center: [12, 34] as [number, number], zoom: 7 },
+    basemap: { type: "none", background: "#123456" },
+    view: { center: [12, 34], zoom: 7 },
     layers: [MapLayer.makeEmpty("Persisted layer")],
   };
 

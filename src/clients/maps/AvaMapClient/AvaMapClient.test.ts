@@ -158,15 +158,9 @@ describe("AvaMapClient.saveMapConfig", () => {
     );
   });
 
-  it("reports a save the caller may not make when the revision is unchanged", async () => {
-    _mockNoRowsUpdate(false);
-
-    await expect(_saveEmptyMap()).rejects.toBeInstanceOf(
-      MapSavePermissionError,
-    );
-  });
-
-  it("reports a save to a map the caller can no longer read as not permitted", async () => {
+  // Both an unchanged revision (filtered out by `.neq`) and a map hidden by
+  // RLS yield a null re-read from `.maybeSingle()`.
+  it("reports a save as not permitted when the revision re-read finds no newer row", async () => {
     _mockNoRowsUpdate(false);
 
     await expect(_saveEmptyMap()).rejects.toBeInstanceOf(

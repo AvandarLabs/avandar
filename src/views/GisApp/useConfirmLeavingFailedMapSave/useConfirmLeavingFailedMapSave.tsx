@@ -17,7 +17,7 @@ import type { ShouldBlockFn } from "@tanstack/react-router";
  * for a user who cannot edit the map.
  */
 export function useConfirmLeavingFailedMapSave(
-  saveStatus: MapSaveStatus,
+  saveStatus: Readonly<MapSaveStatus>,
 ): void {
   const { t } = useLingui();
   const shouldBlockFn = useCallback<ShouldBlockFn>(

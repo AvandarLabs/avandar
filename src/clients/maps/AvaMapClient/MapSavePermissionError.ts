@@ -1,8 +1,9 @@
 import type { AvaMap } from "$/models/AvaMap/AvaMap";
 
 /**
- * Indicates that a map save changed no row although the map's revision did
- * not move: the caller cannot update the map, or can no longer read it.
+ * Signals that a map save matched no row while the map's revision stayed
+ * unchanged, meaning the caller cannot update or read it. Catch it to report
+ * an access failure and stop retrying, for example in a map editor.
  */
 export class MapSavePermissionError extends Error {
   /** Creates an error for a save the caller is not allowed to make. */

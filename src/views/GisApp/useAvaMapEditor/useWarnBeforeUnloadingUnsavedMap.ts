@@ -9,7 +9,7 @@ import type { MapSaveStatus } from "@/views/GisApp/useAvaMapEditor/useAvaMapEdit
  * never asked.
  */
 export function useWarnBeforeUnloadingUnsavedMap(
-  saveStatus: MapSaveStatus,
+  saveStatus: Readonly<MapSaveStatus>,
 ): void {
   const hasUnsavedChanges =
     saveStatus.saveState !== "saved" &&

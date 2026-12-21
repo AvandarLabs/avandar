@@ -84,14 +84,15 @@ export const AvaMapClient = createUsableServiceClient(
           .neq("updated_at", params.expectedUpdatedAt)
           .maybeSingle()
           .throwOnError();
-        if (data) {
-          return new MapSaveConflictError(params.mapId);
-        }
-        return new MapSavePermissionError(params.mapId);
+        return data
+          ? new MapSaveConflictError(params.mapId)
+          : new MapSavePermissionError(params.mapId);
       };
       return {
-        // Persists a map's name and normalized JSON configuration.
-        saveMapConfig: async (params: MapSaveParams): Promise<AvaMap.T> => {
+        /** Persists a map's name and normalized JSON configuration. */
+        saveMapConfig: async (
+          params: Readonly<MapSaveParams>,
+        ): Promise<AvaMap.T> => {
           const dbUpdate = _makeMapSaveUpdate(params);
           try {
             const { data } = await config.dbClient

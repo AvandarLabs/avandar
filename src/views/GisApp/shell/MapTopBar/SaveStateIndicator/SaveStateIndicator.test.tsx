@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@/test-utils";
 import { SaveStateIndicator } from "@/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator";
@@ -120,9 +121,9 @@ describe("SaveStateIndicator", () => {
     ({ failureReason, actionName }) => {
       _renderFailure({ failureReason });
 
-      const buttonNames = screen.queryAllByRole("button").map((button) => {
-        return button.textContent;
-      });
+      const buttonNames = screen
+        .queryAllByRole("button")
+        .map(prop("textContent"));
       expect(buttonNames).toEqual(actionName ? [actionName] : []);
     },
   );

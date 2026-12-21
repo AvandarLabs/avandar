@@ -1,8 +1,9 @@
-import { Model } from "@avandar/models";
 /**
  * GisApp must sit inside AppSlate so the map uses the shared slate Paper,
  * and it is the only place in the GIS view that asks for DuckDB Spatial.
  */
+
+import { Model } from "@avandar/models";
 import { ModalsProvider } from "@mantine/modals";
 import {
   createMemoryHistory,
