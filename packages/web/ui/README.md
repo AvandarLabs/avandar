@@ -149,23 +149,29 @@ Pencil-icon action button for edit flows. Renders as a `<button>` (default) or
 
 ### `EditableDisplayText`
 
-Inline-editable text. Shows truncated text with a tooltip when overflowing;
-clicking the edit affordance reveals an input or textarea. Controlled
-(`value`, `onChange`) with explicit `onSave` / `onCancel`.
+Inline-editable text, built on Mantine's `Editable`. At rest it is plain text
+with a hover background and a text cursor. Clicking or focusing it swaps in an
+input with the same typography. Enter (mod+Enter for a textarea) or clicking
+away saves, and Escape cancels. There is no pencil button and there are no
+save or cancel buttons. A single-line value that does not fit is truncated and
+shows in full on hover. Controlled (`value`, `onChange`), and Mantine style
+props (`fz`, `fw`, `w`) go to the root.
 
-| Prop                 | Description                                         |
-| -------------------- | --------------------------------------------------- |
-| `value`              | Current text (controlled)                           |
-| `onChange`           | Called as the user types in edit mode               |
-| `onSave`             | Called when the user confirms the edit              |
-| `onCancel`           | Called when the user cancels                        |
-| `isSaving`           | Disables saving while a save is in flight           |
-| `disabled`           | Disables the edit affordance                        |
-| `name`               | Item name; populates the edit tooltip               |
-| `emptyDisplayText`   | Placeholder shown when `value` is empty             |
-| `isSaveDisabled`     | Disables the save button                            |
-| `displayTextProps`   | Mantine `TextProps` for the display variant         |
-| `textarea`           | Render as a multi-line textarea                     |
+| Prop               | Description                                              |
+| ------------------ | -------------------------------------------------------- |
+| `value`            | Current text (controlled)                                |
+| `onChange`         | Called as the user types in edit mode                    |
+| `onSave`           | Called with the new and previous text on a changed commit |
+| `onCancel`         | Called when an edit is discarded                         |
+| `isSaving`         | Blocks editing while a save is in flight                 |
+| `disabled`         | Disables editing                                         |
+| `name`             | Labels the input; the text announces "Edit {name}"       |
+| `emptyDisplayText` | Shown when `value` is empty                              |
+| `isSaveDisabled`   | A commit restores the previous value instead of saving   |
+| `error`            | Error shown below the text                               |
+| `textarea`         | Edit in an autosizing multi-line textarea                |
+| `minRows`          | Minimum textarea rows                                    |
+| `maxRows`          | Maximum textarea rows                                    |
 
 ### `ObjectDescriptionList`
 
