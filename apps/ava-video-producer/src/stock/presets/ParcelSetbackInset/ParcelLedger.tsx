@@ -15,6 +15,12 @@ export function ParcelLedger({ input }: Readonly<Props>): ReactNode {
         return (
           <g key={parcel.id}>
             <LabelSlots
+              fits={[
+                {
+                  slotId: `parcels.${index}.label`,
+                  fieldPath: ["parcels", index, "label"],
+                },
+              ]}
               labels={[[parcel.label, 640, 162 + index * 140, 290, 12, 1]]}
             />
             <ParcelMeasurements parcel={parcel} index={index} input={input} />

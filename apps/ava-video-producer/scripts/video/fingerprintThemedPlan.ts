@@ -4,9 +4,11 @@ import { ROOT } from "./video.constants";
 import type { Storyboard } from "../../src/storyboard/schema/schema";
 import type { VideoThemeSnapshot } from "../../src/videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
 import type { PlanFingerprint } from "../lib/planHelpers/planHelpers.types";
+
 /**
- * The plan fingerprint plus the resolved theme hash, so a preview only unlocks
- * a render of the same theme.
+ * The plan fingerprint, which covers every shipped font file, plus the
+ * resolved theme hash, so a preview only unlocks a render of the same theme
+ * and the same font files.
  */
 export async function fingerprintThemedPlan({
   plan,
@@ -18,11 +20,7 @@ export async function fingerprintThemedPlan({
   filename: string;
   workspace: string;
   theme: VideoThemeSnapshot;
-}>): Promise<
-  PlanFingerprint & {
-    themeHash: string;
-  }
-> {
+}>): Promise<PlanFingerprint & { themeHash: string }> {
   return {
     ...(await fingerprintPlan({
       root: ROOT,

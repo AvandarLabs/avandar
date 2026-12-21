@@ -103,6 +103,17 @@ export function makeShowcaseViteConfigFromAppRoot({
       createShowcaseThemePlugin({ appRoot, themeDirectory: paths.theme }),
       ...(isWatching ? [createStaleOutputPrunePlugin()] : []),
     ],
+    // Module workers, such as the catalog fit check, are bundled separately
+    // and need the same YAML and theme imports as the pages.
+    worker: {
+      format: "es",
+      plugins: () => {
+        return [
+          yamlVitePlugin,
+          createShowcaseThemePlugin({ appRoot, themeDirectory: paths.theme }),
+        ];
+      },
+    },
     build: _createBuildOptions({ paths, isWatching }),
   };
 }

@@ -11,11 +11,7 @@ type Props = {
 };
 
 /** The authored boundary turns and closes only the distribution outlet. */
-export function RevenueTerm({
-  frame,
-  input,
-  accent,
-}: Readonly<Props>): ReactNode {
+export function RevenueTerm({ frame, input }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const motion = GraphicThemeHooks.useGraphicMotion();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
@@ -37,6 +33,12 @@ export function RevenueTerm({
         y={y}
       />
       <LabelSlots
+        fits={[
+          {
+            slotId: "arrangement.termBoundaryLabel",
+            fieldPath: ["arrangement", "termBoundaryLabel"],
+          },
+        ]}
         labels={[
           [
             input.arrangement.termBoundaryLabel,

@@ -1,9 +1,8 @@
-import { LabelSlots } from "../../../primitives/LabelSlots/LabelSlots";
-import { SketchedShape } from "../../../primitives/SketchedShape";
 import { StockRect } from "../../../primitives/StockRect";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getFloorTileGeometryFromInputAndFrame } from "../getFloorTileGeometryFromInputAndFrame";
 import { CutawayLip } from "./CutawayLip";
+import { FloorTileRole } from "./FloorTileRole";
 import type { Input } from "../ShelterUsableAreaCapacity.schema";
 import type { ReactNode } from "react";
 
@@ -44,7 +43,17 @@ export function ShelterTile({
         stroke={isSleeping ? accent : tokens.color.highlight}
       />
       {!isSleeping ? (
-        <LabelSlots labels={[[roleNumber, x + 32, y + 36, 30, 16, 1]]} />
+        <FloorTileRole
+          {...{
+            tile,
+            roleNumber,
+            x,
+            y,
+            width,
+            height,
+            index: input.floorTiles.indexOf(tile),
+          }}
+        />
       ) : undefined}
     </g>
   );

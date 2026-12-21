@@ -9,7 +9,6 @@ type Props = { input: Input; learnerX: number; accent: string };
 /** The learner carries the same ordered two-action strip. */
 export function PracticeStrip(props: Readonly<Props>): ReactNode {
   const presentation = usePracticeStripPresentation(props);
-
   return (
     <g>
       {" "}
@@ -27,11 +26,7 @@ export function PracticeStrip(props: Readonly<Props>): ReactNode {
             )}
           />
           <StockRect
-            x={props.learnerX - 160}
-            y={430}
-            width={320}
-            height={100}
-            rx={presentation.scales.corner(5)}
+            {...presentation.strip}
             fill={presentation.tokens.color.surface}
             stroke={props.accent}
           />

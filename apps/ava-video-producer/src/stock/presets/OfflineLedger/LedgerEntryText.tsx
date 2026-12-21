@@ -6,28 +6,40 @@ import type { ReactNode } from "react";
 
 type Props = {
   entry: Input["entries"][number];
+  index: number;
   y: number;
   showLabels: boolean;
 };
+function _createPageContainer(radius: number) {
+  return { left: 194, top: 162, width: 572, height: 252, radius, stroke: 0.5 };
+}
+
 /** Complete entry text occupies fixed two-line label and value slots. */
 export function LedgerEntryText({
   entry,
+  index,
   y,
   showLabels,
 }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
+  const container = _createPageContainer(scales.corner(3));
   const labels = [
-    { text: entry.label, x: 232, width: 220 },
-    { text: entry.value, x: 472, width: 280 },
+    { field: "label", text: entry.label, x: 232, width: 220 },
+    { field: "value", text: entry.value, x: 472, width: 280 },
   ];
   return showLabels ? (
     <g>
-      {labels.map(({ text, x, width }) => {
+      {labels.map(({ field, text, x, width }) => {
         return (
           <FitText
             key={x}
             {...{ text, x, width, y }}
+            fit={{
+              slotId: `entries.${index}.${field}`,
+              fieldPath: ["entries", index, field],
+              container,
+            }}
             fontSize={14}
             maxLines={2}
             normalizeWhitespace

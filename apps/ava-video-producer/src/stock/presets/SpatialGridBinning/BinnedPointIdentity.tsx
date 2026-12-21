@@ -19,10 +19,20 @@ export function BinnedPointIdentity(options: Readonly<Props>): ReactNode {
         x={40 + (options.index % 4) * 220}
         y={534 + Math.floor(options.index / 4) * 28}
         role="data"
+        fit={{
+          slotId: `points.${options.index}.ordinal`,
+          fieldPath: ["points", options.index],
+        }}
       >
         {options.index + 1}·
       </Text>
       <LabelSlots
+        fits={[
+          {
+            slotId: `points.${options.index}.id`,
+            fieldPath: ["points", options.index, "id"],
+          },
+        ]}
         labels={[
           [
             options.point.id,

@@ -18,6 +18,7 @@ export function getReportPageGeometryFromInputAndFrame({
   x: number;
   y: number;
   margins: number;
+  isTravelling: boolean;
 } {
   const binding = motion.ramp(
     frame,
@@ -38,5 +39,6 @@ export function getReportPageGeometryFromInputAndFrame({
       to: (isStack ? 136 : 128) + index * (isStack ? 124 : 138),
     }),
     margins: motion.ramp(frame, 38, motion.scale(66), motion.travel.easing),
+    isTravelling: binding !== 0 && binding !== 1,
   };
 }

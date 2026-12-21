@@ -1,13 +1,13 @@
 import { Motion } from "../../../../motion";
-import { FitText } from "../../../primitives/FitText/FitText";
-import { SketchedShape } from "../../../primitives/SketchedShape";
 import { StockRect } from "../../../primitives/StockRect";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { EnvelopeLabel } from "../EnvelopeLabel";
 import { BriefLinePlaceholder } from "./BriefLinePlaceholder";
 import type { Input } from "../SealedHandoff.schema";
 import type { ReactNode } from "react";
 
 type Props = {
+  canvasOffset: { x: number; y: number };
   frame: number;
   input: Input;
 };
@@ -15,22 +15,23 @@ type Props = {
  * The intact brief slides into its enclosure. Its text never fades to simulate
  * concealment.
  */
-export function HandoffBrief({ frame, input }: Readonly<Props>): ReactNode {
+export function HandoffBrief(props: Readonly<Props>): ReactNode {
+  const { frame, input, canvasOffset } = props;
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const motion = GraphicThemeHooks.useGraphicMotion();
-  const y = Motion.mix({
-    t: motion.reveal(frame, 36),
-    from: -54,
-    to: 16,
-  });
+  const y = Motion.mix({ t: motion.reveal(frame, 36), from: -54, to: 16 });
+  const paper = { x: 24, y, width: 488, height: 246 };
+  const bounds = {
+    x: paper.x + 0.5,
+    y: paper.y + 0.5,
+    width: paper.width - 1,
+    height: paper.height - 1,
+  };
   return (
     <g data-brief-content="retained">
       <StockRect
         data-brief-paper="intact"
-        x={24}
-        y={y}
-        width={488}
-        height={246}
+        {...paper}
         fill={tokens.color.ground}
         stroke={tokens.color.line}
       />
@@ -38,15 +39,13 @@ export function HandoffBrief({ frame, input }: Readonly<Props>): ReactNode {
         return (
           <g key={id} data-brief-line={id}>
             {input.showLabels ? (
-              <FitText
+              <EnvelopeLabel
                 text={line}
                 x={36}
                 y={y + 24 + index * 48}
-                width={464}
-                fontSize={14}
-                maxLines={2}
-                normalizeWhitespace
-                breakLongWords
+                {...{ fittedSize: 14, canvasOffset, bounds }}
+                slotId={`brief.${index}.line`}
+                fieldPath={["brief", index, "line"]}
               />
             ) : (
               <BriefLinePlaceholder y={y} index={index} />

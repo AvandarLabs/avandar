@@ -24,6 +24,7 @@ export function CtaUrl({ frame, box, beats, url }: Readonly<Props>): ReactNode {
         ...StageTheme.getStageTextStyle({
           role: badge,
           fields: ["fontWeight"],
+          sizePx: box.height * 0.09,
         }),
         ...motion.enter(frame, beats.urlAt, { y: 0 }),
       }}

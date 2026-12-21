@@ -23,7 +23,7 @@ export function RevenueLegend({ input, accent }: Readonly<Props>): ReactNode {
       <RulerEndLabel x={420} anchor="end">
         {input.periods[0].receiptsMinor / input.money.minorUnitsPerUnit}
       </RulerEndLabel>
-      {[input.copy.operating, input.copy.distribution, input.copy.retained].map(
+      {(["operating", "distribution", "retained"] as const).map(
         (label, index) => {
           return (
             <g key={index}>
@@ -39,7 +39,10 @@ export function RevenueLegend({ input, accent }: Readonly<Props>): ReactNode {
                 }
               />
               <LabelSlots
-                labels={[[label, 80 + index * 290, 511, 260, 12, 3]]}
+                fits={[{ slotId: `copy.${label}`, fieldPath: ["copy", label] }]}
+                labels={[
+                  [input.copy[label], 80 + index * 290, 511, 260, 12, 3],
+                ]}
               />
             </g>
           );

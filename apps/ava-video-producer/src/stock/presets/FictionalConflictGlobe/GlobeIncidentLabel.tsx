@@ -25,6 +25,10 @@ export function GlobeIncidentLabel({
       opacity={visible ? 1 : atomic.opacity["45"]}
     >
       <FitText
+        fit={{
+          slotId: `incidents.${index}.ordinal`,
+          fieldPath: ["incidents", index],
+        }}
         text={String(index + 1)}
         x={616}
         y={labelY}
@@ -35,6 +39,10 @@ export function GlobeIncidentLabel({
         normalizeWhitespace
       />
       <FitText
+        fit={{
+          slotId: `incidents.${index}.label`,
+          fieldPath: ["incidents", index, "label"],
+        }}
         text={incident.label}
         x={650}
         y={labelY}

@@ -80,3 +80,18 @@ test("adding no patches returns the same snapshot", () => {
     CLASSIC_VIDEO_THEME_SNAPSHOT,
   );
 });
+
+test("an avandar snapshot with no documents or patches resolves the legacy figtree and arial font ids", () => {
+  const legacySnapshot = {
+    themeId: "avandar",
+    documents: [],
+    patches: [],
+  };
+  const resolved = VideoThemeSnapshots.toResolvedTheme({
+    snapshot: legacySnapshot,
+    overrideIds: [],
+  });
+  assert.equal(resolved.semantic.text.stage.heading.fontId, "figtree");
+  assert.equal(resolved.semantic.text.graphic.data.fontId, "arial");
+  assert.ok(resolved.typographySignature.length > 0);
+});

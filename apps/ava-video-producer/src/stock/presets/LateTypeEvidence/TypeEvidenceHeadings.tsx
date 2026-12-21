@@ -5,6 +5,29 @@ import type { Input } from "./LateTypeEvidence.schema";
 import type { ReactNode } from "react";
 
 type Props = { input: Input; frame: number };
+const HEADING_FITS = [
+  { slotId: "copy.context", fieldPath: ["copy", "context"] },
+  { slotId: "labels.column", fieldPath: ["labels", "column"] },
+  { slotId: "copy.source", fieldPath: ["copy", "source"] },
+  { slotId: "copy.result", fieldPath: ["copy", "result"] },
+  {
+    slotId: "labels.provisional",
+    fieldPath: ["labels", "provisional"],
+  },
+  { slotId: "labels.rows", fieldPath: ["labels", "rows"] },
+];
+
+function _getPolicyFits(
+  isWidened: boolean,
+): Parameters<typeof LabelSlots>[0]["fits"] {
+  return [
+    {
+      slotId: isWidened ? "labels.text" : "labels.review",
+      fieldPath: ["labels", isWidened ? "text" : "review"],
+    },
+  ];
+}
+
 /**
  * Column captions retain provisional source context and explicit policy state.
  */
@@ -16,6 +39,7 @@ export function TypeEvidenceHeadings({
   return (
     <g>
       <LabelSlots
+        fits={HEADING_FITS}
         labels={[
           [input.copy.context, 40, 30, 880, 16, 2],
           [input.labels.column, 40, 82, 880, 20, 2],
@@ -27,6 +51,7 @@ export function TypeEvidenceHeadings({
       />
       {frame >= TRANSFER_CUE ? (
         <LabelSlots
+          fits={_getPolicyFits(isWidened)}
           labels={[
             [
               isWidened ? input.labels.text : input.labels.review,
@@ -39,7 +64,12 @@ export function TypeEvidenceHeadings({
           ]}
         />
       ) : undefined}
-      <Text x={900} y={558} anchor="end">
+      <Text
+        x={900}
+        y={558}
+        anchor="end"
+        fit={{ slotId: "rowCount", fieldPath: ["values"] }}
+      >
         {input.values.length}
       </Text>
     </g>

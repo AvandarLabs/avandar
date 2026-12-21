@@ -1,8 +1,8 @@
 import { getStockDisplayCopyFromDescriptor } from "../../copy/getStockDisplayCopyFromDescriptor/getStockDisplayCopyFromDescriptor";
-import { Pill } from "../../graphics-common/Pill";
 import { Text } from "../../graphics-common/Text";
 import { LEGACY_DISPLAY_COPY } from "../../presets/legacy/legacyDisplayCopy";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { ChartBadge } from "./ChartBadge";
 import { ChartDefinitions } from "./ChartDefinitions";
 import { ChartGrid } from "./ChartGrid";
 import { ChartLegend } from "./ChartLegend";
@@ -11,22 +11,32 @@ import { SAMPLE_NOTE_SIZE } from "./LineTrace.constants";
 import { ReferenceSeries } from "./ReferenceSeries";
 import { RevealedTrace } from "./RevealedTrace";
 import { TraceHead } from "./TraceHead";
-import type { Props } from "./LineTrace.types";
+import type { Drawing, Props } from "./LineTrace.types";
 import type { ReactNode } from "react";
 
-/** Renders the authored chart study for StockGraphic at an explicit frame. */
-export function LineTrace(props: Readonly<Props>): ReactNode {
+const SAMPLE_PERIODS_FIT = {
+  slotId: "displayCopy.samplePeriods",
+  fieldPath: ["displayCopy", "samplePeriods"],
+} as const;
+
+function useTraceDrawing({
+  input,
+  frame,
+  ...graphic
+}: Readonly<Props>): Drawing {
   const { atomic } = GraphicThemeHooks.useGraphicTheme();
   const { color, stroke, dash, sketch } = GraphicThemeHooks.useGraphicTokens();
   const shapes = GraphicThemeHooks.useGraphicShapeScales();
   const motion = GraphicThemeHooks.useGraphicMotion();
   const geometry = getTraceGeometryFromFrame({
-    input: props.input,
-    frame: props.frame,
+    input,
+    frame,
     motion,
   });
-  const drawing = {
-    ...props,
+  return {
+    ...graphic,
+    input,
+    frame,
     atomic,
     color,
     stroke,
@@ -35,24 +45,28 @@ export function LineTrace(props: Readonly<Props>): ReactNode {
     shapes,
     geometry,
   };
+}
+
+/** Renders the authored chart study for StockGraphic at an explicit frame. */
+export function LineTrace({ accent, ...graphic }: Readonly<Props>): ReactNode {
+  const drawing = useTraceDrawing({ ...graphic, accent });
   return (
     <g>
       <ChartDefinitions {...drawing} />
-      <Pill
-        x={748}
-        y={44}
-        width={148}
-        text={getStockDisplayCopyFromDescriptor({
-          descriptor: LEGACY_DISPLAY_COPY["line-trace"].fictionalData,
-        })}
-        color={props.accent}
-      />
+      <ChartBadge accent={accent} />
       <ChartGrid {...drawing} />
       <ReferenceSeries {...drawing} />
       <RevealedTrace {...drawing} />
       <TraceHead {...drawing} />
       <ChartLegend {...drawing} />
-      <Text role="note" x={896} y={548} size={SAMPLE_NOTE_SIZE} anchor="end">
+      <Text
+        role="note"
+        x={896}
+        y={548}
+        size={SAMPLE_NOTE_SIZE}
+        anchor="end"
+        fit={SAMPLE_PERIODS_FIT}
+      >
         {getStockDisplayCopyFromDescriptor({
           descriptor: LEGACY_DISPLAY_COPY["line-trace"].samplePeriods,
         })}

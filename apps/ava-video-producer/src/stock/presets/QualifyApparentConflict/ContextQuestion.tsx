@@ -1,10 +1,11 @@
 import { FitText } from "../../primitives/FitText/FitText";
+import { STOCK_TEXT_CANVAS } from "../../primitives/stockTextSlots";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { QuestionMark } from "./QuestionMark";
 import type { Props } from "./QualifyApparentConflict";
 import type { ReactNode } from "react";
 /** The opening question holds between the two apparently conflicting claims. */
 export function ContextQuestion({ frame, input }: Readonly<Props>): ReactNode {
-  const tokens = GraphicThemeHooks.useGraphicTokens();
   const motion = GraphicThemeHooks.useGraphicMotion();
   const resolution = motion.ramp(frame, 96, motion.scale(24));
   return (
@@ -17,6 +18,11 @@ export function ContextQuestion({ frame, input }: Readonly<Props>): ReactNode {
       >
         <FitText
           text={input.openingLabel}
+          fit={{
+            slotId: "openingLabel",
+            fieldPath: ["openingLabel"],
+            bounds: STOCK_TEXT_CANVAS,
+          }}
           x={480}
           y={66}
           width={840}
@@ -27,19 +33,7 @@ export function ContextQuestion({ frame, input }: Readonly<Props>): ReactNode {
           normalizeWhitespace
         />
       </g>
-      <text
-        x={480}
-        y={270}
-        fill={tokens.text.graphic.mark.color}
-        fontSize={tokens.text.graphic.mark.fontSize}
-        fontFamily={tokens.text.graphic.mark.fontFamily}
-        fontWeight={tokens.text.graphic.mark.fontWeight}
-        textAnchor="middle"
-        opacity={1 - resolution}
-        aria-hidden="true"
-      >
-        ?
-      </text>
+      <QuestionMark opacity={1 - resolution} />
     </>
   );
 }

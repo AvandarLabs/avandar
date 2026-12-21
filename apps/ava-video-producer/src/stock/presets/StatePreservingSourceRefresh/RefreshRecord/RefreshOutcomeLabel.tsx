@@ -1,4 +1,5 @@
 import { LabelSlots } from "../../../primitives/LabelSlots/LabelSlots";
+import type { TextFitContainer } from "../../../textFit/textFit.types";
 import type { Input } from "../StatePreservingSourceRefresh.schema";
 import type { ReactNode } from "react";
 
@@ -14,6 +15,8 @@ type Props = {
   input: Readonly<ParentProps>["input"];
   source: Readonly<ParentProps>["input"]["sourceRows"][number] | undefined;
   y: number;
+  index: number;
+  container: TextFitContainer;
   isApplied: boolean;
   isChanged: boolean;
 };
@@ -24,6 +27,13 @@ export function RefreshOutcomeLabel(options: Readonly<Props>): ReactNode {
     <>
       {options.isApplied ? (
         <LabelSlots
+          fits={[
+            {
+              slotId: `records.${options.index}.outcome`,
+              fieldPath: ["labels", options.source ? "unchanged" : "missing"],
+              container: options.container,
+            },
+          ]}
           labels={[
             [
               !options.source

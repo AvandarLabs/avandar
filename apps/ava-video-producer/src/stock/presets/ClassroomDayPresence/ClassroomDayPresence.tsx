@@ -22,11 +22,12 @@ export function ClassroomDayPresence({
   return (
     <g>
       <ClassroomDays input={input} activeIndex={activeIndex} />
-      {desks.map((desk) => {
+      {desks.map((desk, learnerIndex) => {
         return (
           <ClassroomDesk
             key={desk.id}
             desk={desk}
+            learnerIndex={learnerIndex}
             transition={transition}
             accent={accent}
             input={input}

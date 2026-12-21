@@ -6,18 +6,22 @@ import { TableFieldHeadings } from "./TableFieldHeadings";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
 import type { Input } from "./RepeatingBlocksToTable.schema";
 import type { ReactNode } from "react";
+
+const COPY_FITS = [
+  { slotId: "copy.context", fieldPath: ["copy", "context"] },
+  { slotId: "copy.source", fieldPath: ["copy", "source"] },
+];
+
 /** Complete validated repeated blocks and shared frame palette. */
 export type Props = GraphicProps & { input: Input };
 /** Reorients repeated run-in labels into identity-aligned table columns. */
-export function RepeatingBlocksToTable({
-  input,
-  frame,
-  accent,
-}: Readonly<Props>): ReactNode {
+export function RepeatingBlocksToTable(props: Readonly<Props>): ReactNode {
+  const { input, frame, accent } = props;
   const motion = GraphicThemeHooks.useGraphicMotion();
   return (
     <g opacity={motion.reveal(frame, 0)}>
       <LabelSlots
+        fits={COPY_FITS}
         labels={[
           [input.copy.context, 52, 40, 856, 18, 2],
           [input.copy.source, 52, 96, 856, 14, 2],

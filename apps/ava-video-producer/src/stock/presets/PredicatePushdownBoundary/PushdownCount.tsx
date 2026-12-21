@@ -21,9 +21,14 @@ export function PushdownCount({
   width,
   input,
 }: Readonly<Props>): ReactNode {
+  const labelField = kind === "excluded" ? "retained" : kind;
   return (
     <g data-accounting={kind}>
       <LabelSlots
+        fits={[
+          { slotId: `ledger.${kind}.label`, fieldPath: ["labels", labelField] },
+          { slotId: `ledger.${kind}.total`, fieldPath: ["metric", "rowUnit"] },
+        ]}
         labels={[
           [label, x, 506, width, 12, 3],
           ...(input.showTotals

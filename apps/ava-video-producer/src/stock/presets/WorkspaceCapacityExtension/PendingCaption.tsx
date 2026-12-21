@@ -22,7 +22,10 @@ export function PendingCaption({
   const tokens = GraphicThemeHooks.useGraphicTokens();
   return (
     <g>
-      <LabelSlots labels={[[label, 60, 438, requestX - 84, 12, 7]]} />
+      <LabelSlots
+        fits={[{ slotId: "copy.pending", fieldPath: ["copy", "pending"] }]}
+        labels={[[label, 60, 438, requestX - 84, 12, 7]]}
+      />
       <SketchedShape
         shape={{
           kind: "path",

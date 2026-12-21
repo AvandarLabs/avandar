@@ -1,12 +1,15 @@
-import { PersonGlyph } from "../../../primitives/PersonGlyph/PersonGlyph";
 import { SketchedShape } from "../../../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { ConvoyOrdinal } from "../ConvoyOrdinal";
 import { getConvoyRouteFromRole } from "../getConvoyRouteFromRole";
 import { ArrivalGate } from "./ArrivalGate";
 import type { Input } from "../ConvoyRouteDetour.schema";
 import type { ReactNode } from "react";
 
 type Props = { input: Input; frame: number; accent: string };
+
+const LANDMARKS = ["depot", "destination", "junction"] as const;
+
 /** Numbered depot, receiving gate and branch junction match the label rail. */
 export function ConvoyLandmarks({
   input,
@@ -22,18 +25,15 @@ export function ConvoyLandmarks({
     <g>
       {[points[0], destination, points[1]].map((point, index) => {
         return (
-          <text
-            key={index}
+          <ConvoyOrdinal
+            key={LANDMARKS[index]}
+            slotId={`landmarks.${index}`}
+            fieldPath={["routes"]}
             x={80 + point.x * 800}
             y={180 + point.y * 280 + 44}
-            fill={tokens.color.accentAlt}
-            fontFamily={tokens.text.graphic.value.fontFamily}
-            fontWeight={tokens.text.graphic.value.fontWeight}
-            fontSize={tokens.text.graphic.value.fontSize}
-            textAnchor="middle"
-          >
-            {index + 1}
-          </text>
+            ordinal={index + 1}
+            anchor="middle"
+          />
         );
       })}
       <SketchedShape

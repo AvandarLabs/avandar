@@ -23,6 +23,7 @@ export function MetricLabel({
         ...StageTheme.getStageTextStyle({
           role: tokens.text.stage.caption,
           fields: ["lineHeight", "fontWeight"],
+          sizePx: layout.label.fontSize,
         }),
         textAlign: "center",
         color: scene.mutedForeground,

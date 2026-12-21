@@ -1,4 +1,4 @@
-import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
+import { RefreshHeadings } from "./RefreshHeadings";
 import { RefreshRecord } from "./RefreshRecord/RefreshRecord";
 import { RefreshWriteCount } from "./RefreshWriteCount";
 import { useStatePreservingSourceRefreshPresentation } from "./useStatePreservingSourceRefreshPresentation";
@@ -17,23 +17,7 @@ export function StatePreservingSourceRefresh(
 
   return (
     <g>
-      <LabelSlots
-        labels={[
-          [props.input.copy.context, 50, 580, 850, 14, 1],
-          [
-            props.frame >= 140
-              ? props.input.copy.after
-              : props.input.copy.before,
-            50,
-            30,
-            850,
-            14,
-            1,
-          ],
-          [props.input.labels.derived, 220, 58, 350, 14, 3],
-          [props.input.labels.human, 610, 58, 290, 14, 3],
-        ]}
-      />
+      <RefreshHeadings input={props.input} frame={props.frame} />
       {props.input.records.map((record, index) => {
         return (
           <RefreshRecord

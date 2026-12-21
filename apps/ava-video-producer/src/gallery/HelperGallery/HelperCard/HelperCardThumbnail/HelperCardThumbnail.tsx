@@ -1,4 +1,5 @@
 import { Thumbnail } from "@remotion/player";
+import { FontReadinessGate } from "../../../../textMetrics/loading/FontReadinessGate";
 import { HELPER_CANVAS } from "../../HelperFilmIds";
 import { HelperComposition } from "../../HelperPlayer/HelperComposition";
 import type { HelperEntry } from "../../helperCatalog.types";
@@ -19,15 +20,17 @@ export function HelperCardThumbnail({
   frame,
 }: Readonly<Props>): ReactNode {
   return (
-    <Thumbnail
-      component={HelperComposition}
-      inputProps={{ helperId: helper.id }}
-      frameToDisplay={frame}
-      durationInFrames={helper.demo.frames}
-      compositionWidth={HELPER_CANVAS.width}
-      compositionHeight={HELPER_CANVAS.height}
-      fps={30}
-      style={THUMBNAIL_STYLE}
-    />
+    <FontReadinessGate>
+      <Thumbnail
+        component={HelperComposition}
+        inputProps={{ helperId: helper.id }}
+        frameToDisplay={frame}
+        durationInFrames={helper.demo.frames}
+        compositionWidth={HELPER_CANVAS.width}
+        compositionHeight={HELPER_CANVAS.height}
+        fps={30}
+        style={THUMBNAIL_STYLE}
+      />
+    </FontReadinessGate>
   );
 }

@@ -39,7 +39,10 @@ export function PickerFormula({ input, frame }: Readonly<Props>): ReactNode {
         easing: motion.reveal.easing,
       })}
     >
-      <LabelSlots labels={[[formula, 60, 440, 535, 12, 6]]} />
+      <LabelSlots
+        labels={[[formula, 60, 440, 535, 12, 6]]}
+        fits={[{ slotId: "formula", fieldPath: ["observations"] }]}
+      />
     </g>
   );
 }

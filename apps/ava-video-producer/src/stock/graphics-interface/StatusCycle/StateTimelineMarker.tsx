@@ -20,7 +20,15 @@ export function StateTimelineMarker(props: Readonly<Props>): ReactNode {
             props.atomic.opacity["80"]
         }
       />
-      <Text role="secondary" x={268 + props.stateIndex * 230} y={516}>
+      <Text
+        role="secondary"
+        x={268 + props.stateIndex * 230}
+        y={516}
+        fit={{
+          slotId: `timeline.${props.stateIndex}.label`,
+          fieldPath: ["states", props.stateIndex, "label"],
+        }}
+      >
         {props.state.label}
       </Text>
       {props.stateIndex < props.states.length - 1 ? (

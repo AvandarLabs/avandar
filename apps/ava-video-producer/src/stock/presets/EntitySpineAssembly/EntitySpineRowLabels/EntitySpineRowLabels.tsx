@@ -1,5 +1,10 @@
 import { Motion } from "../../../../motion";
 import { LabelSlots } from "../../../primitives/LabelSlots/LabelSlots";
+import { measureSlotForPaint } from "../../../textFit/measureSlotForPaint";
+import { getWrappedSlotFromHint } from "../../../textFit/textFitSlotHelpers";
+import { useTextFitCollector } from "../../../textFit/useTextFitCollector";
+import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import type { TextFitContainer } from "../../../textFit/textFit.types";
 import type { Input } from "../EntitySpineAssembly.schema";
 import type { ReactNode } from "react";
 
@@ -9,7 +14,52 @@ type Props = {
   frame: number;
   input: Input;
   y: number;
+  index: number;
+  card: TextFitContainer;
 };
+
+function useRowLabelMeasure({
+  value,
+  attachment,
+  input,
+  y,
+  index,
+  card,
+}: Readonly<Omit<Props, "frame">>) {
+  const collector = useTextFitCollector();
+  const role = GraphicThemeHooks.useGraphicTokens().text.graphic.data;
+  const isMissing = value === null;
+  const xOffset = isMissing
+    ? Motion.mix({ t: attachment, from: 30, to: 0 })
+    : 0;
+  const text = isMissing ? input.field.missingLabel : String(value);
+  const label = {
+    text,
+    x: 690,
+    y: y + 18,
+    width: 195,
+    fontSize: 14,
+    maxLines: 4,
+  } as const;
+  const slotId = `entities.${index}.value`;
+  const slot = getWrappedSlotFromHint({
+    ...label,
+    x: label.x + xOffset,
+    item: "entity-spine-assembly",
+    tokenPath: "text.graphic.data",
+    role,
+    normalizeWhitespace: true,
+    breakLongWords: true,
+    hint: {
+      slotId,
+      fieldPath: isMissing ? ["field", "missingLabel"] : ["observations"],
+      // The sliding value must clear the card where it is painted.
+      container: card,
+    },
+  });
+  const measured = measureSlotForPaint({ collector, slot });
+  return { label, xOffset, slotId, measured };
+}
 
 /** Renders the labels with authored geometry. */
 export function EntitySpineRowLabels({
@@ -18,26 +68,37 @@ export function EntitySpineRowLabels({
   frame,
   input,
   y,
+  index,
+  card,
 }: Readonly<Props>): ReactNode {
+  const { label, xOffset, slotId, measured } = useRowLabelMeasure({
+    value,
+    attachment,
+    input,
+    y,
+    index,
+    card,
+  });
   return (
     <g
       opacity={value === null ? attachment : frame >= 139 ? 1 : 0}
-      transform={`translate(${
-        value === null ? Motion.mix({ t: attachment, from: 30, to: 0 }) : 0
-      } 0)`}
+      transform={`translate(${xOffset} 0)`}
     >
-      <LabelSlots
-        labels={[
-          [
-            value === null ? input.field.missingLabel : String(value),
-            690,
-            y + 18,
-            195,
-            14,
-            4,
-          ],
-        ]}
-      />
+      {measured ? (
+        <LabelSlots
+          labels={[
+            [
+              label.text,
+              label.x,
+              label.y,
+              label.width,
+              label.fontSize,
+              label.maxLines,
+            ],
+          ]}
+          fits={[{ slotId, skip: true }]}
+        />
+      ) : null}
     </g>
   );
 }

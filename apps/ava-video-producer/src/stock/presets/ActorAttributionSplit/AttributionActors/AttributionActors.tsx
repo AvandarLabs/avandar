@@ -22,7 +22,6 @@ export function AttributionActors({
   accent,
 }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
-  const scales = GraphicThemeHooks.useGraphicShapeScales();
   const motion = GraphicThemeHooks.useGraphicMotion();
   const separation = Motion.ramp({
     frame,
@@ -30,7 +29,10 @@ export function AttributionActors({
     dur: motion.scale(SEPARATION_FRAMES),
     easing: motion.travel.easing,
   });
-  const shared = input.accounts.find(propEq("id", input.sharedAccountId))!;
+  const accountIndex = input.accounts.findIndex(
+    propEq("id", input.sharedAccountId),
+  );
+  const shared = input.accounts[accountIndex];
   return (
     <g>
       {input.collaborators.map((person, index) => {
@@ -47,9 +49,9 @@ export function AttributionActors({
       })}
       <AttributionActorsSharedStamp
         tokens={tokens}
-        scales={scales}
         separation={separation}
         shared={shared}
+        accountIndex={accountIndex}
       />
     </g>
   );

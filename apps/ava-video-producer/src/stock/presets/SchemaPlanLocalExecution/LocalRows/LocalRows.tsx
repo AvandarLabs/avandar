@@ -14,6 +14,10 @@ export function LocalRows(props: Readonly<Props>): ReactNode {
   return (
     <g data-local-table="true">
       <LabelSlots
+        fits={[
+          { slotId: "columns.category", fieldPath: ["columns", "category"] },
+          { slotId: "columns.measure", fieldPath: ["columns", "measure"] },
+        ]}
         labels={[
           [props.input.columns.category, 60, 312, 230, 16, 2],
           [props.input.columns.measure, 310, 312, 230, 16, 2],

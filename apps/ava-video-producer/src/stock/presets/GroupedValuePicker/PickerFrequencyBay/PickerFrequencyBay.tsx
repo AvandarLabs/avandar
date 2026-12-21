@@ -17,15 +17,15 @@ type Props = {
   group: (readonly PickerValueGroup[])[number];
 };
 /** Keeps frequency marks inside their keyed counting bay. */
-export function PickerFrequencyBay({
-  input,
-  frame,
-  accent,
-  tokens,
-  scales,
-  motion,
-  group,
-}: Readonly<Props>): ReactNode {
+export function PickerFrequencyBay(props: Readonly<Props>): ReactNode {
+  const { input, frame, accent, tokens, scales, motion, group } = props;
+  const radius = scales.corner(tokens.corner.chip);
+  const opacity = Motion.ramp({
+    frame,
+    at: 90,
+    dur: motion.scale(MARK_FRAMES),
+    easing: motion.reveal.easing,
+  });
   return (
     <g key={String(group.value)} data-mode-group={String(group.value)}>
       <StockRect
@@ -34,11 +34,14 @@ export function PickerFrequencyBay({
         y={group.y}
         width={174}
         height={group.height}
-        rx={scales.corner(tokens.corner.chip)}
+        rx={radius}
         fill={tokens.color.surface}
         stroke={tokens.color.line}
       />
-      <PickerModeGroupsLabels {...{ frame, motion, group, input }} />
+      <PickerModeGroupsLabels
+        {...{ frame, motion, group, input }}
+        radius={radius}
+      />
       {Array.from({ length: group.count }, (_, index) => {
         return (
           // prettier-ignore
@@ -52,9 +55,7 @@ export function PickerFrequencyBay({
               y={group.y + (group.value === null ? 90 : 50) +
                 index * (group.value === null ? 20 : 36)}
               width={12} height={8} fill={accent}
-              opacity={Motion.ramp({ frame, at: 90,
-                dur: motion.scale(MARK_FRAMES), easing: motion.reveal.easing,
-              })}
+              opacity={opacity}
             />
         );
       })}

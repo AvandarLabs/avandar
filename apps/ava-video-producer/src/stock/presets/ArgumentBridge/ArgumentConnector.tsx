@@ -22,6 +22,7 @@ export function ArgumentConnector({
         })}
       >
         <FitText
+          fit={{ slotId: "connectorText", fieldPath: ["connectorText"] }}
           text={input.connectorText}
           x={480}
           y={294}

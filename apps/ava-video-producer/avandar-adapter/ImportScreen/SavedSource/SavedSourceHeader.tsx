@@ -21,7 +21,6 @@ export function SavedSourceHeader(): ReactNode {
           minRows={1}
           maxRows={2}
           emptyDisplayText="Untitled dataset"
-          displayTextProps={{ fz: "inherit", fw: "inherit", m: 0 }}
           fz="inherit"
           fw="inherit"
         />

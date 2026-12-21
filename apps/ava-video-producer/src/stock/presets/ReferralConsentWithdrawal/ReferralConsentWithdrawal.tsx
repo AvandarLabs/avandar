@@ -22,6 +22,14 @@ export function ReferralConsentWithdrawal({
   return (
     <g>
       <LabelSlots
+        fits={[
+          { slotId: "labels.example", fieldPath: ["labels", "example"] },
+          {
+            slotId: "people.participant",
+            fieldPath: ["people", "participant"],
+          },
+          { slotId: "people.worker", fieldPath: ["people", "worker"] },
+        ]}
         labels={[
           [input.labels.example, 48, 38, 864, 18, 1],
           [input.people.participant, 48, 80, 300, 14, 3],

@@ -146,7 +146,10 @@ export function ClassZone({
         y={y}
         color={color}
       />
-      <ZoneLabels zone={zone} noDataLabel={noDataLabel} x={x} y={y} />
+      <ZoneLabels
+        {...{ zone, index, noDataLabel, x, y }}
+        halfStroke={shapes.stroke(stroke.hairline) / 2}
+      />
     </g>
   );
 }

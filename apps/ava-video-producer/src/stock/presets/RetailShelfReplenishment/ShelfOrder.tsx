@@ -1,12 +1,20 @@
 import { FitText } from "../../primitives/FitText/FitText";
 import { SketchedShape } from "../../primitives/SketchedShape";
 import { StockRect } from "../../primitives/StockRect";
+import { STOCK_TEXT_CANVAS } from "../../primitives/stockTextSlots";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getOrderSlipPoseFromFrame } from "./getOrderSlipPoseFromFrame";
 import type { Input } from "./RetailShelfReplenishment.schema";
 import type { ReactNode } from "react";
 
 type Props = { input: Input; frame: number };
+
+const ORDER_FIT = {
+  slotId: "labels.order",
+  fieldPath: ["labels", "order"],
+  bounds: STOCK_TEXT_CANVAS,
+};
+
 /** The retailer places a visible authored request on the counter. */
 export function ShelfOrder({ input, frame }: Readonly<Props>): ReactNode {
   const motion = GraphicThemeHooks.useGraphicMotion();
@@ -40,6 +48,7 @@ export function ShelfOrder({ input, frame }: Readonly<Props>): ReactNode {
       {input.showOrderSlip ? (
         <FitText
           text={input.labels.order}
+          fit={ORDER_FIT}
           x={42}
           y={80}
           width={470}

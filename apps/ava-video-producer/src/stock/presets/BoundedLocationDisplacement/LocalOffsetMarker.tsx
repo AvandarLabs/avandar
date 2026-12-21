@@ -3,6 +3,7 @@ import { Text } from "../../graphics-common/Text";
 import { SketchedShape } from "../../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { VideoMotion } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
+import type { StockTextRectangle } from "../../contracts/stockTextLayout/stockTextLayout.types";
 import type { Input } from "./BoundedLocationDisplacement.schema";
 import type { ReactNode } from "react";
 
@@ -23,6 +24,7 @@ type GetOffsetGeometryArguments = Pick<Props, "location" | "frame"> & {
 type Props = {
   location: Input["locations"][number];
   index: number;
+  mapInterior: StockTextRectangle;
   showOriginal: boolean;
   frame: number;
   accent: string;
@@ -51,14 +53,20 @@ function _getOffsetGeometry({
   };
   return { progress, source, displaced, vector };
 }
-/** Bounded vector and source identity remain inside the retained local map. */
-export function LocalOffsetMarker({
-  location,
+function _getIndexFit({
   index,
-  showOriginal,
-  frame,
-  accent,
-}: Readonly<Props>): ReactNode {
+  bounds,
+}: Readonly<{ index: number; bounds: StockTextRectangle }>) {
+  return {
+    slotId: `locations.${index}.localIndex`,
+    fieldPath: ["locations", index],
+    bounds,
+  };
+}
+
+/** Bounded vector and source identity remain inside the retained local map. */
+export function LocalOffsetMarker(props: Readonly<Props>): ReactNode {
+  const { location, index, mapInterior, showOriginal, frame, accent } = props;
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
   const motion = GraphicThemeHooks.useGraphicMotion();
@@ -89,7 +97,13 @@ export function LocalOffsetMarker({
         strokeWidth={scales.stroke(tokens.stroke.hairline)}
         opacity={offset.progress}
       />
-      <Text x={offset.displaced.cx} y={offset.displaced.cy + 4} role="data">
+      {/* The index stays beside the settled marker as the vector appears. */}
+      <Text
+        x={offset.displaced.cx}
+        y={offset.displaced.cy + 4}
+        role="data"
+        fit={_getIndexFit({ index, bounds: mapInterior })}
+      >
         {index + 1}
       </Text>
     </g>

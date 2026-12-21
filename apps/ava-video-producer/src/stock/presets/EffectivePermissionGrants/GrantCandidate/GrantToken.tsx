@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 
 type Props = {
   grant: Input["grants"][number];
+  index: number;
   x: number;
   y: number;
   closure: number;
@@ -12,6 +13,7 @@ type Props = {
 /** The grant's token at its rank, pushed aside as its gate closes. */
 export function GrantToken({
   grant,
+  index,
   x,
   y,
   closure,
@@ -26,7 +28,15 @@ export function GrantToken({
         r={11}
         fill={color}
       />
-      <LabelSlots labels={[[grant.label, x - 40, 486, 80, 12, 5]]} />
+      <LabelSlots
+        fits={[
+          {
+            slotId: `grants.${index}.label`,
+            fieldPath: ["grants", index, "label"],
+          },
+        ]}
+        labels={[[grant.label, x - 40, 486, 80, 12, 5]]}
+      />
     </>
   );
 }
