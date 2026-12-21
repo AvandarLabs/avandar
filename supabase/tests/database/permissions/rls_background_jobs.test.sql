@@ -1,18 +1,21 @@
 \set ON_ERROR_STOP on
 
 /**
- * RLS, table privileges, and job server function privileges for
- * `background_jobs` and `background_jobs__payloads`.
+ * RLS, table privileges, and function privileges for `background_jobs`,
+ * `background_jobs__payloads`, and `rpc_background_jobs__cancel`.
  *
  *   creator: SELECT their own jobs while a current member of the job's
  *     workspace (counts-only metadata, never payloads)
  *   dataset reader: SELECT jobs on datasets they may select under hardened
  *     dataset RLS (so a Global Editor without an explicit share reads 0 rows
  *     on another owner's unrestricted dataset)
- *   offboarded member: 0 rows once removed from `workspace_memberships`
+ *   offboarded member: 0 rows once removed from `workspace_memberships`,
+ *     whether they belong to zero workspaces or to another workspace
  *   everyone signed in: no INSERT, UPDATE, or DELETE on jobs, no access to
- *     payloads at all, and no EXECUTE on `background_jobs__*` functions
- *   anon: no access to jobs, payloads, or `background_jobs__*` functions
+ *     payloads at all, no EXECUTE on `background_jobs__*` functions, and
+ *     EXECUTE on `rpc_background_jobs__cancel`
+ *   anon: no access to jobs, payloads, `background_jobs__*` functions, or
+ *     `rpc_background_jobs__cancel`
  */
 begin;
 
@@ -105,7 +108,25 @@ begin
 end;
 $$;
 
-select plan (34);
+/**
+ * Counts the jobs in one workspace that a user can read.
+ */
+create function pg_temp.visible_workspace_jobs (p_user_id uuid, p_workspace_id uuid) returns integer language plpgsql as $$
+declare
+  v_count integer;
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', p_user_id, 'role', 'authenticated')::text, true);
+  set local role authenticated;
+  select count(*)::int into v_count
+  from public.background_jobs
+  where workspace_id = p_workspace_id;
+  reset role;
+  perform set_config('request.jwt.claims', '', true);
+  return v_count;
+end;
+$$;
+
+select plan (37);
 
 -- 1.
 select is (
@@ -359,25 +380,41 @@ select is (
   'An offboarded member reads 0 rows on a previously shared dataset''s job'
 );
 
+-- Give the offboarded creator membership in a second workspace so they are no
+-- longer a zero-workspace user, and confirm former-workspace jobs stay hidden.
+insert into public.workspace_memberships (id, workspace_id, user_id)
+values (
+  'b2000005-0000-4000-8000-000000000005'::uuid,
+  'b1000002-0000-4000-8000-000000000002'::uuid,
+  'b0000003-0000-4000-8000-000000000003'::uuid
+);
+
 -- 25.
+select is (
+  pg_temp.visible_workspace_jobs ('b0000003-0000-4000-8000-000000000003'::uuid, 'b1000001-0000-4000-8000-000000000001'::uuid),
+  0,
+  'An offboarded creator who belongs to another workspace reads 0 rows from their former workspace'
+);
+
+-- 26.
 select ok (
   not has_function_privilege ('authenticated', 'public.background_jobs__claim_next()', 'execute'),
   'Signed-in users cannot execute background_jobs__claim_next'
 );
 
--- 26.
+-- 27.
 select ok (
   not has_function_privilege ('authenticated', 'public.background_jobs__heartbeat(uuid, integer, integer)', 'execute'),
   'Signed-in users cannot execute background_jobs__heartbeat'
 );
 
--- 27.
+-- 28.
 select ok (
   not has_function_privilege ('authenticated', 'public.background_jobs__save_state(uuid, jsonb)', 'execute'),
   'Signed-in users cannot execute background_jobs__save_state'
 );
 
--- 28.
+-- 29.
 select ok (
   not has_function_privilege (
     'authenticated',
@@ -387,31 +424,31 @@ select ok (
   'Signed-in users cannot execute background_jobs__finish'
 );
 
--- 29.
+-- 30.
 select ok (
   not has_function_privilege ('authenticated', 'public.background_jobs__release(uuid, jsonb)', 'execute'),
   'Signed-in users cannot execute background_jobs__release'
 );
 
--- 30.
+-- 31.
 select ok (
   not has_function_privilege ('anon', 'public.background_jobs__claim_next()', 'execute'),
   'Anon cannot execute background_jobs__claim_next'
 );
 
--- 31.
+-- 32.
 select ok (
   not has_function_privilege ('anon', 'public.background_jobs__heartbeat(uuid, integer, integer)', 'execute'),
   'Anon cannot execute background_jobs__heartbeat'
 );
 
--- 32.
+-- 33.
 select ok (
   not has_function_privilege ('anon', 'public.background_jobs__save_state(uuid, jsonb)', 'execute'),
   'Anon cannot execute background_jobs__save_state'
 );
 
--- 33.
+-- 34.
 select ok (
   not has_function_privilege (
     'anon',
@@ -421,10 +458,22 @@ select ok (
   'Anon cannot execute background_jobs__finish'
 );
 
--- 34.
+-- 35.
 select ok (
   not has_function_privilege ('anon', 'public.background_jobs__release(uuid, jsonb)', 'execute'),
   'Anon cannot execute background_jobs__release'
+);
+
+-- 36.
+select ok (
+  not has_function_privilege ('anon', 'public.rpc_background_jobs__cancel(uuid)', 'execute'),
+  'Anon cannot execute rpc_background_jobs__cancel'
+);
+
+-- 37.
+select ok (
+  has_function_privilege ('authenticated', 'public.rpc_background_jobs__cancel(uuid)', 'execute'),
+  'Signed-in users can execute rpc_background_jobs__cancel'
 );
 
 select * from finish ();

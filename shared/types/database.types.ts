@@ -4123,6 +4123,10 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      rpc_background_jobs__cancel: {
+        Args: { p_job_id: string }
+        Returns: undefined
+      }
       rpc_concept_statuses__save: {
         Args: {
           p_concept_id: string
