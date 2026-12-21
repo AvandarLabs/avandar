@@ -14,21 +14,29 @@ begin;
 set search_path to extensions, public;
 
 -- Runs a one-value query as the given signed-in user and returns the value
--- as text.
+-- as text, or `error:SQLSTATE` if the query raises.
 create function pg_temp.query_as (p_user_id uuid, p_sql text) returns text language plpgsql as $$
 declare
   v_value text;
+  v_state text;
 begin
   perform set_config('request.jwt.claims', json_build_object('sub', p_user_id, 'role', 'authenticated')::text, true);
   execute 'set local role authenticated';
-  execute p_sql into v_value;
+  begin
+    execute p_sql into v_value;
+  exception
+    when others then
+      get stacked diagnostics v_state = returned_sqlstate;
+      execute 'reset role';
+      return 'error:' || v_state;
+  end;
   execute 'reset role';
   return v_value;
 end;
 $$;
 
--- Runs a statement as the given signed-in user. Returns its error hint, its
--- SQLSTATE when it has no hint, or 'no error'.
+-- Runs a statement as the given signed-in user. Returns `SQLSTATE:hint`
+-- when an error carries a hint, `SQLSTATE` when it has none, or 'no error'.
 create function pg_temp.error_as (p_user_id uuid, p_sql text) returns text language plpgsql as $$
 declare
   v_hint text;
@@ -42,7 +50,10 @@ begin
     when others then
       get stacked diagnostics v_hint = pg_exception_hint, v_state = returned_sqlstate;
       execute 'reset role';
-      return coalesce(nullif(v_hint, ''), v_state);
+      if nullif(v_hint, '') is not null then
+        return v_state || ':' || v_hint;
+      end if;
+      return v_state;
   end;
   execute 'reset role';
   return 'no error';
@@ -56,7 +67,10 @@ values
   ('b1000002-0000-4000-8000-000000000002'::uuid, 'tables_viewer@test.dev', 'authenticated', 'authenticated'),
   ('b1000003-0000-4000-8000-000000000003'::uuid, 'tables_outsider@test.dev', 'authenticated', 'authenticated'),
   ('b1000004-0000-4000-8000-000000000004'::uuid, 'tables_unshared_editor@test.dev', 'authenticated', 'authenticated'),
-  ('b1000005-0000-4000-8000-000000000005'::uuid, 'tables_shared_editor@test.dev', 'authenticated', 'authenticated')
+  ('b1000005-0000-4000-8000-000000000005'::uuid, 'tables_shared_editor@test.dev', 'authenticated', 'authenticated'),
+  ('b1000006-0000-4000-8000-000000000006'::uuid, 'tables_zero_member@test.dev', 'authenticated', 'authenticated'),
+  ('b1000007-0000-4000-8000-000000000007'::uuid, 'tables_removed_member@test.dev', 'authenticated', 'authenticated'),
+  ('b1000008-0000-4000-8000-000000000008'::uuid, 'tables_hidden_ds_admin@test.dev', 'authenticated', 'authenticated')
 on conflict (id) do nothing;
 
 -- One user owns the workspace, another member owns the datasets, and an
@@ -74,7 +88,9 @@ values
   ('b1200002-0000-4000-8000-000000000002'::uuid, 'b1100001-0000-4000-8000-000000000001'::uuid, 'b1000002-0000-4000-8000-000000000002'::uuid),
   ('b1200003-0000-4000-8000-000000000003'::uuid, 'b1100002-0000-4000-8000-000000000002'::uuid, 'b1000003-0000-4000-8000-000000000003'::uuid),
   ('b1200004-0000-4000-8000-000000000004'::uuid, 'b1100001-0000-4000-8000-000000000001'::uuid, 'b1000004-0000-4000-8000-000000000004'::uuid),
-  ('b1200005-0000-4000-8000-000000000005'::uuid, 'b1100001-0000-4000-8000-000000000001'::uuid, 'b1000005-0000-4000-8000-000000000005'::uuid)
+  ('b1200005-0000-4000-8000-000000000005'::uuid, 'b1100001-0000-4000-8000-000000000001'::uuid, 'b1000005-0000-4000-8000-000000000005'::uuid),
+  ('b1200007-0000-4000-8000-000000000007'::uuid, 'b1100001-0000-4000-8000-000000000001'::uuid, 'b1000007-0000-4000-8000-000000000007'::uuid),
+  ('b1200008-0000-4000-8000-000000000008'::uuid, 'b1100001-0000-4000-8000-000000000001'::uuid, 'b1000008-0000-4000-8000-000000000008'::uuid)
 on conflict (id) do nothing;
 
 insert into public.user_profiles (id, user_id, workspace_id, membership_id, full_name, display_name)
@@ -84,31 +100,53 @@ values
   ('b1300002-0000-4000-8000-000000000002'::uuid, 'b1000002-0000-4000-8000-000000000002'::uuid, 'b1100001-0000-4000-8000-000000000001'::uuid, 'b1200002-0000-4000-8000-000000000002'::uuid, 'Viewer', 'Viewer'),
   ('b1300003-0000-4000-8000-000000000003'::uuid, 'b1000003-0000-4000-8000-000000000003'::uuid, 'b1100002-0000-4000-8000-000000000002'::uuid, 'b1200003-0000-4000-8000-000000000003'::uuid, 'Outsider', 'Outsider'),
   ('b1300004-0000-4000-8000-000000000004'::uuid, 'b1000004-0000-4000-8000-000000000004'::uuid, 'b1100001-0000-4000-8000-000000000001'::uuid, 'b1200004-0000-4000-8000-000000000004'::uuid, 'Unshared Editor', 'Unshared Editor'),
-  ('b1300005-0000-4000-8000-000000000005'::uuid, 'b1000005-0000-4000-8000-000000000005'::uuid, 'b1100001-0000-4000-8000-000000000001'::uuid, 'b1200005-0000-4000-8000-000000000005'::uuid, 'Shared Editor', 'Shared Editor')
+  ('b1300005-0000-4000-8000-000000000005'::uuid, 'b1000005-0000-4000-8000-000000000005'::uuid, 'b1100001-0000-4000-8000-000000000001'::uuid, 'b1200005-0000-4000-8000-000000000005'::uuid, 'Shared Editor', 'Shared Editor'),
+  ('b1300007-0000-4000-8000-000000000007'::uuid, 'b1000007-0000-4000-8000-000000000007'::uuid, 'b1100001-0000-4000-8000-000000000001'::uuid, 'b1200007-0000-4000-8000-000000000007'::uuid, 'Removed Member', 'Removed Member'),
+  ('b1300008-0000-4000-8000-000000000008'::uuid, 'b1000008-0000-4000-8000-000000000008'::uuid, 'b1100001-0000-4000-8000-000000000001'::uuid, 'b1200008-0000-4000-8000-000000000008'::uuid, 'Hidden Data Sources Admin', 'Hidden Data Sources Admin')
+on conflict (id) do nothing;
+
+-- Custom role group with data_sources admin and no settings role.
+insert into public.role_groups (id, workspace_id, name, is_builtin)
+values
+  ('b1250001-0000-4000-8000-000000000001'::uuid, 'b1100001-0000-4000-8000-000000000001'::uuid, 'Data Sources Admin Only', false)
+on conflict (id) do nothing;
+
+insert into public.role_group_app_roles (id, role_group_id, app, role)
+values
+  ('b1260001-0000-4000-8000-000000000001'::uuid, 'b1250001-0000-4000-8000-000000000001'::uuid, 'data_sources'::public.app_type, 'admin'::public.role_level)
 on conflict (id) do nothing;
 
 -- Assign built-in role groups. The dataset owner, unshared editor, and
 -- shared editor all hold workspace-wide Global Editor (data_sources: editor,
--- no settings admin). Only the workspace owner holds Global Admin.
+-- no settings admin). Only the workspace owner holds Global Admin. The
+-- hidden data_sources admin receives the custom role group.
 update public.workspace_memberships wm
 set role_group_id = rg.id
 from public.role_groups rg
 where
   wm.workspace_id = 'b1100001-0000-4000-8000-000000000001'::uuid and
+  wm.user_id <> 'b1000008-0000-4000-8000-000000000008'::uuid and
   rg.workspace_id = wm.workspace_id and
   rg.is_builtin and
   rg.name = case wm.user_id
     when 'b1000000-0000-4000-8000-000000000000'::uuid then 'Global Admin'
     when 'b1000002-0000-4000-8000-000000000002'::uuid then 'Global Viewer'
+    when 'b1000007-0000-4000-8000-000000000007'::uuid then 'Global Viewer'
     else 'Global Editor'
   end;
+
+update public.workspace_memberships
+set role_group_id = 'b1250001-0000-4000-8000-000000000001'::uuid
+where id = 'b1200008-0000-4000-8000-000000000008'::uuid;
 
 insert into public.datasets (id, workspace_id, owner_id, owner_profile_id, name, source_type, is_restricted)
 values
   ('b1400001-0000-4000-8000-000000000001'::uuid, 'b1100001-0000-4000-8000-000000000001'::uuid, 'b1000001-0000-4000-8000-000000000001'::uuid, 'b1300001-0000-4000-8000-000000000001'::uuid, 'London landmarks', 'csv_file'::public.datasets__source_type, false),
   ('b1400002-0000-4000-8000-000000000002'::uuid, 'b1100001-0000-4000-8000-000000000001'::uuid, 'b1000001-0000-4000-8000-000000000001'::uuid, 'b1300001-0000-4000-8000-000000000001'::uuid, 'Other landmarks', 'csv_file'::public.datasets__source_type, false),
   ('b1400003-0000-4000-8000-000000000003'::uuid, 'b1100001-0000-4000-8000-000000000001'::uuid, 'b1000001-0000-4000-8000-000000000001'::uuid, 'b1300001-0000-4000-8000-000000000001'::uuid, 'Private landmarks', 'csv_file'::public.datasets__source_type, true),
-  ('b1400004-0000-4000-8000-000000000004'::uuid, 'b1100001-0000-4000-8000-000000000001'::uuid, 'b1000001-0000-4000-8000-000000000001'::uuid, 'b1300001-0000-4000-8000-000000000001'::uuid, 'Restricted shared landmarks', 'csv_file'::public.datasets__source_type, true)
+  ('b1400004-0000-4000-8000-000000000004'::uuid, 'b1100001-0000-4000-8000-000000000001'::uuid, 'b1000001-0000-4000-8000-000000000001'::uuid, 'b1300001-0000-4000-8000-000000000001'::uuid, 'Restricted shared landmarks', 'csv_file'::public.datasets__source_type, true),
+  ('b1400005-0000-4000-8000-000000000005'::uuid, 'b1100001-0000-4000-8000-000000000001'::uuid, 'b1000001-0000-4000-8000-000000000001'::uuid, 'b1300001-0000-4000-8000-000000000001'::uuid, 'Admin cascade dataset', 'csv_file'::public.datasets__source_type, false),
+  ('b1400006-0000-4000-8000-000000000006'::uuid, 'b1100001-0000-4000-8000-000000000001'::uuid, 'b1000001-0000-4000-8000-000000000001'::uuid, 'b1300001-0000-4000-8000-000000000001'::uuid, 'Direct delete binding dataset', 'csv_file'::public.datasets__source_type, false)
 on conflict (id) do nothing;
 
 -- Explicit direct shares: one on the unrestricted dataset and one on the
@@ -132,11 +170,20 @@ values
     'user'::public.share_principal_type,
     'b1000005-0000-4000-8000-000000000005'::uuid,
     'viewer'::public.role_level
+  ),
+  (
+    'b1450003-0000-4000-8000-000000000003'::uuid,
+    'b1100001-0000-4000-8000-000000000001'::uuid,
+    'dataset'::public.resource_type,
+    'b1400001-0000-4000-8000-000000000001'::uuid,
+    'user'::public.share_principal_type,
+    'b1000007-0000-4000-8000-000000000007'::uuid,
+    'viewer'::public.role_level
   )
 on conflict (id) do nothing;
 
 -- Each dataset has two stored address columns followed by its own three
--- location columns.
+-- location columns. Dataset 1 also has an extra non-location column.
 insert into public.dataset_columns (id, dataset_id, workspace_id, original_name, name, original_data_type, detected_data_type, data_type, column_idx)
 values
   ('b1500001-0000-4000-8000-000000000001'::uuid, 'b1400001-0000-4000-8000-000000000001'::uuid, 'b1100001-0000-4000-8000-000000000001'::uuid, 'street', 'street', 'VARCHAR', 'VARCHAR', 'varchar', 0),
@@ -144,6 +191,7 @@ values
   ('b1500003-0000-4000-8000-000000000003'::uuid, 'b1400001-0000-4000-8000-000000000001'::uuid, 'b1100001-0000-4000-8000-000000000001'::uuid, 'latitude', 'latitude', 'DOUBLE', 'DOUBLE', 'double', 2),
   ('b1500004-0000-4000-8000-000000000004'::uuid, 'b1400001-0000-4000-8000-000000000001'::uuid, 'b1100001-0000-4000-8000-000000000001'::uuid, 'longitude', 'longitude', 'DOUBLE', 'DOUBLE', 'double', 3),
   ('b1500005-0000-4000-8000-000000000005'::uuid, 'b1400001-0000-4000-8000-000000000001'::uuid, 'b1100001-0000-4000-8000-000000000001'::uuid, 'location_match', 'location_match', 'VARCHAR', 'VARCHAR', 'varchar', 4),
+  ('b1500006-0000-4000-8000-000000000006'::uuid, 'b1400001-0000-4000-8000-000000000001'::uuid, 'b1100001-0000-4000-8000-000000000001'::uuid, 'notes', 'notes', 'VARCHAR', 'VARCHAR', 'varchar', 5),
   ('b1520001-0000-4000-8000-000000000001'::uuid, 'b1400002-0000-4000-8000-000000000002'::uuid, 'b1100001-0000-4000-8000-000000000001'::uuid, 'street', 'street', 'VARCHAR', 'VARCHAR', 'varchar', 0),
   ('b1520002-0000-4000-8000-000000000002'::uuid, 'b1400002-0000-4000-8000-000000000002'::uuid, 'b1100001-0000-4000-8000-000000000001'::uuid, 'city', 'city', 'VARCHAR', 'VARCHAR', 'varchar', 1),
   ('b1520003-0000-4000-8000-000000000003'::uuid, 'b1400002-0000-4000-8000-000000000002'::uuid, 'b1100001-0000-4000-8000-000000000001'::uuid, 'latitude', 'latitude', 'DOUBLE', 'DOUBLE', 'double', 2),
@@ -158,7 +206,17 @@ values
   ('b1540002-0000-4000-8000-000000000002'::uuid, 'b1400004-0000-4000-8000-000000000004'::uuid, 'b1100001-0000-4000-8000-000000000001'::uuid, 'city', 'city', 'VARCHAR', 'VARCHAR', 'varchar', 1),
   ('b1540003-0000-4000-8000-000000000003'::uuid, 'b1400004-0000-4000-8000-000000000004'::uuid, 'b1100001-0000-4000-8000-000000000001'::uuid, 'latitude', 'latitude', 'DOUBLE', 'DOUBLE', 'double', 2),
   ('b1540004-0000-4000-8000-000000000004'::uuid, 'b1400004-0000-4000-8000-000000000004'::uuid, 'b1100001-0000-4000-8000-000000000001'::uuid, 'longitude', 'longitude', 'DOUBLE', 'DOUBLE', 'double', 3),
-  ('b1540005-0000-4000-8000-000000000005'::uuid, 'b1400004-0000-4000-8000-000000000004'::uuid, 'b1100001-0000-4000-8000-000000000001'::uuid, 'location_match', 'location_match', 'VARCHAR', 'VARCHAR', 'varchar', 4)
+  ('b1540005-0000-4000-8000-000000000005'::uuid, 'b1400004-0000-4000-8000-000000000004'::uuid, 'b1100001-0000-4000-8000-000000000001'::uuid, 'location_match', 'location_match', 'VARCHAR', 'VARCHAR', 'varchar', 4),
+  ('b1550001-0000-4000-8000-000000000001'::uuid, 'b1400005-0000-4000-8000-000000000005'::uuid, 'b1100001-0000-4000-8000-000000000001'::uuid, 'street', 'street', 'VARCHAR', 'VARCHAR', 'varchar', 0),
+  ('b1550002-0000-4000-8000-000000000002'::uuid, 'b1400005-0000-4000-8000-000000000005'::uuid, 'b1100001-0000-4000-8000-000000000001'::uuid, 'city', 'city', 'VARCHAR', 'VARCHAR', 'varchar', 1),
+  ('b1550003-0000-4000-8000-000000000003'::uuid, 'b1400005-0000-4000-8000-000000000005'::uuid, 'b1100001-0000-4000-8000-000000000001'::uuid, 'latitude', 'latitude', 'DOUBLE', 'DOUBLE', 'double', 2),
+  ('b1550004-0000-4000-8000-000000000004'::uuid, 'b1400005-0000-4000-8000-000000000005'::uuid, 'b1100001-0000-4000-8000-000000000001'::uuid, 'longitude', 'longitude', 'DOUBLE', 'DOUBLE', 'double', 3),
+  ('b1550005-0000-4000-8000-000000000005'::uuid, 'b1400005-0000-4000-8000-000000000005'::uuid, 'b1100001-0000-4000-8000-000000000001'::uuid, 'location_match', 'location_match', 'VARCHAR', 'VARCHAR', 'varchar', 4),
+  ('b1560001-0000-4000-8000-000000000001'::uuid, 'b1400006-0000-4000-8000-000000000006'::uuid, 'b1100001-0000-4000-8000-000000000001'::uuid, 'street', 'street', 'VARCHAR', 'VARCHAR', 'varchar', 0),
+  ('b1560002-0000-4000-8000-000000000002'::uuid, 'b1400006-0000-4000-8000-000000000006'::uuid, 'b1100001-0000-4000-8000-000000000001'::uuid, 'city', 'city', 'VARCHAR', 'VARCHAR', 'varchar', 1),
+  ('b1560003-0000-4000-8000-000000000003'::uuid, 'b1400006-0000-4000-8000-000000000006'::uuid, 'b1100001-0000-4000-8000-000000000001'::uuid, 'latitude', 'latitude', 'DOUBLE', 'DOUBLE', 'double', 2),
+  ('b1560004-0000-4000-8000-000000000004'::uuid, 'b1400006-0000-4000-8000-000000000006'::uuid, 'b1100001-0000-4000-8000-000000000001'::uuid, 'longitude', 'longitude', 'DOUBLE', 'DOUBLE', 'double', 3),
+  ('b1560005-0000-4000-8000-000000000005'::uuid, 'b1400006-0000-4000-8000-000000000006'::uuid, 'b1100001-0000-4000-8000-000000000001'::uuid, 'location_match', 'location_match', 'VARCHAR', 'VARCHAR', 'varchar', 4)
 on conflict (id) do nothing;
 
 insert into public.datasets__geocoding_bindings (id, workspace_id, dataset_id, address_column_ids, country_code, language, latitude_column_id, longitude_column_id, match_column_id, consented_by, consented_at)
@@ -201,6 +259,32 @@ values
     'b1540005-0000-4000-8000-000000000005'::uuid,
     'b1000001-0000-4000-8000-000000000001'::uuid,
     now()
+  ),
+  (
+    'b1600005-0000-4000-8000-000000000005'::uuid,
+    'b1100001-0000-4000-8000-000000000001'::uuid,
+    'b1400005-0000-4000-8000-000000000005'::uuid,
+    array['b1550001-0000-4000-8000-000000000001', 'b1550002-0000-4000-8000-000000000002']::uuid[],
+    'gb',
+    'en',
+    'b1550003-0000-4000-8000-000000000003'::uuid,
+    'b1550004-0000-4000-8000-000000000004'::uuid,
+    'b1550005-0000-4000-8000-000000000005'::uuid,
+    'b1000001-0000-4000-8000-000000000001'::uuid,
+    now()
+  ),
+  (
+    'b1600006-0000-4000-8000-000000000006'::uuid,
+    'b1100001-0000-4000-8000-000000000001'::uuid,
+    'b1400006-0000-4000-8000-000000000006'::uuid,
+    array['b1560001-0000-4000-8000-000000000001', 'b1560002-0000-4000-8000-000000000002']::uuid[],
+    'gb',
+    'en',
+    'b1560003-0000-4000-8000-000000000003'::uuid,
+    'b1560004-0000-4000-8000-000000000004'::uuid,
+    'b1560005-0000-4000-8000-000000000005'::uuid,
+    'b1000001-0000-4000-8000-000000000001'::uuid,
+    now()
   );
 
 insert into public.datasets__geocoded_addresses (id, workspace_id, dataset_id, address_key, address_text, status, latitude, longitude, precision, matched_level, matched_label, confidence, source)
@@ -208,9 +292,11 @@ values
   ('b1700001-0000-4000-8000-000000000001'::uuid, 'b1100001-0000-4000-8000-000000000001'::uuid, 'b1400001-0000-4000-8000-000000000001'::uuid, '221b baker street, london', '221B Baker Street, London', 'found', 51.5238, -0.1586, 'address', 0, 'Baker Street', 0.92, 'provider'),
   ('b1700002-0000-4000-8000-000000000002'::uuid, 'b1100001-0000-4000-8000-000000000001'::uuid, 'b1400001-0000-4000-8000-000000000001'::uuid, 'nowhere lane, london', 'Nowhere Lane, London', 'not_found', null, null, null, null, null, null, 'provider'),
   ('b1700004-0000-4000-8000-000000000004'::uuid, 'b1100001-0000-4000-8000-000000000001'::uuid, 'b1400003-0000-4000-8000-000000000003'::uuid, '10 downing street, london', '10 Downing Street, London', 'found', 51.5034, -0.1276, 'address', 0, 'Downing Street', 0.99, 'provider'),
-  ('b1700005-0000-4000-8000-000000000005'::uuid, 'b1100001-0000-4000-8000-000000000001'::uuid, 'b1400004-0000-4000-8000-000000000004'::uuid, 'buckingham palace, london', 'Buckingham Palace, London', 'found', 51.5014, -0.1419, 'address', 0, 'Buckingham Palace', 0.98, 'provider');
+  ('b1700005-0000-4000-8000-000000000005'::uuid, 'b1100001-0000-4000-8000-000000000001'::uuid, 'b1400004-0000-4000-8000-000000000004'::uuid, 'buckingham palace, london', 'Buckingham Palace, London', 'found', 51.5014, -0.1419, 'address', 0, 'Buckingham Palace', 0.98, 'provider'),
+  ('b1700006-0000-4000-8000-000000000006'::uuid, 'b1100001-0000-4000-8000-000000000001'::uuid, 'b1400005-0000-4000-8000-000000000005'::uuid, 'synth-key-admin-1', 'Synth Address Admin 1', 'found', 12.34, 56.78, 'address', 0, 'Synth Admin 1', 0.91, 'provider'),
+  ('b1700007-0000-4000-8000-000000000007'::uuid, 'b1100001-0000-4000-8000-000000000001'::uuid, 'b1400006-0000-4000-8000-000000000006'::uuid, 'synth-key-direct-1', 'Synth Address Direct 1', 'found', 23.45, 67.89, 'address', 0, 'Synth Direct 1', 0.93, 'provider');
 
-select plan (72);
+select plan (117);
 
 -- Reading unrestricted dataset.
 
@@ -368,6 +454,81 @@ select is (
   pg_temp.query_as ('b1000002-0000-4000-8000-000000000002'::uuid, $$select count(*) from public.datasets__geocoding_bindings where dataset_id = 'b1400004-0000-4000-8000-000000000004'::uuid$$),
   '0',
   'an unshared global viewer sees no location settings on a restricted shared dataset'
+);
+
+-- Zero-membership and formerly authorized removed-membership reads.
+
+-- 23.
+select is (
+  pg_temp.query_as ('b1000006-0000-4000-8000-000000000006'::uuid, $$select count(*) from public.datasets__geocoding_bindings where dataset_id = 'b1400001-0000-4000-8000-000000000001'::uuid$$),
+  '0',
+  'a user with zero workspace memberships sees no location settings on an existing dataset without error'
+);
+
+-- 24.
+select is (
+  pg_temp.query_as ('b1000006-0000-4000-8000-000000000006'::uuid, $$select count(*) from public.datasets__geocoding_bindings where dataset_id = 'b1499999-0000-4000-8000-000000000099'::uuid$$),
+  '0',
+  'a user with zero workspace memberships sees no location settings on a missing dataset without error'
+);
+
+-- 25.
+select is (
+  pg_temp.query_as ('b1000006-0000-4000-8000-000000000006'::uuid, $$select count(*) from public.datasets__geocoded_addresses where dataset_id = 'b1400001-0000-4000-8000-000000000001'::uuid$$),
+  '0',
+  'a user with zero workspace memberships sees no found locations on an existing dataset without error'
+);
+
+-- 26.
+select is (
+  pg_temp.query_as ('b1000006-0000-4000-8000-000000000006'::uuid, $$select count(*) from public.datasets__geocoded_addresses where dataset_id = 'b1499999-0000-4000-8000-000000000099'::uuid$$),
+  '0',
+  'a user with zero workspace memberships sees no found locations on a missing dataset without error'
+);
+
+-- 27.
+select is (
+  pg_temp.query_as ('b1000007-0000-4000-8000-000000000007'::uuid, $$select count(*) from public.datasets__geocoding_bindings where dataset_id = 'b1400001-0000-4000-8000-000000000001'::uuid$$),
+  '1',
+  'a workspace member with a share reads location settings before membership removal'
+);
+
+-- 28.
+select is (
+  pg_temp.query_as ('b1000007-0000-4000-8000-000000000007'::uuid, $$select count(*) from public.datasets__geocoded_addresses where dataset_id = 'b1400001-0000-4000-8000-000000000001'::uuid$$),
+  '2',
+  'a workspace member with a share reads found locations before membership removal'
+);
+
+delete from public.workspace_memberships
+where user_id = 'b1000007-0000-4000-8000-000000000007'::uuid;
+
+-- 29.
+select is (
+  pg_temp.query_as ('b1000007-0000-4000-8000-000000000007'::uuid, $$select count(*) from public.datasets__geocoding_bindings where dataset_id = 'b1400001-0000-4000-8000-000000000001'::uuid$$),
+  '0',
+  'a formerly authorized user sees no location settings on an existing dataset after membership removal'
+);
+
+-- 30.
+select is (
+  pg_temp.query_as ('b1000007-0000-4000-8000-000000000007'::uuid, $$select count(*) from public.datasets__geocoding_bindings where dataset_id = 'b1499999-0000-4000-8000-000000000099'::uuid$$),
+  '0',
+  'a formerly authorized user sees no location settings on a missing dataset after membership removal'
+);
+
+-- 31.
+select is (
+  pg_temp.query_as ('b1000007-0000-4000-8000-000000000007'::uuid, $$select count(*) from public.datasets__geocoded_addresses where dataset_id = 'b1400001-0000-4000-8000-000000000001'::uuid$$),
+  '0',
+  'a formerly authorized user sees no found locations on an existing dataset after membership removal'
+);
+
+-- 32.
+select is (
+  pg_temp.query_as ('b1000007-0000-4000-8000-000000000007'::uuid, $$select count(*) from public.datasets__geocoded_addresses where dataset_id = 'b1499999-0000-4000-8000-000000000099'::uuid$$),
+  '0',
+  'a formerly authorized user sees no found locations on a missing dataset after membership removal'
 );
 
 -- Direct writes.
@@ -590,10 +751,64 @@ select throws_ok (
   'a found location must belong to its dataset''s workspace'
 );
 
--- 47.
+-- 57.
 select lives_ok (
   $$insert into public.datasets__geocoded_addresses (workspace_id, dataset_id, address_key, address_text, status, latitude, longitude, matched_label, source) values ('b1100001-0000-4000-8000-000000000001'::uuid, 'b1400001-0000-4000-8000-000000000001'::uuid, 'big ben, london', 'Big Ben, London', 'found', 51.5007, -0.1246, 'Big Ben', 'manual')$$,
   'a valid location placed by hand is accepted'
+);
+
+-- 58.
+select throws_ok (
+  $$insert into public.datasets__geocoded_addresses (workspace_id, dataset_id, address_key, address_text, status, source) values ('b1100001-0000-4000-8000-000000000001'::uuid, 'b1400001-0000-4000-8000-000000000001'::uuid, '   ', 'Synth Place 1', 'not_found', 'provider')$$,
+  '23514',
+  null,
+  'a spaces-only address key is refused'
+);
+
+-- 59.
+select throws_ok (
+  $$insert into public.datasets__geocoded_addresses (workspace_id, dataset_id, address_key, address_text, status, source) values ('b1100001-0000-4000-8000-000000000001'::uuid, 'b1400001-0000-4000-8000-000000000001'::uuid, E'\t\n\r', 'Synth Place 2', 'not_found', 'provider')$$,
+  '23514',
+  null,
+  'a control-whitespace-only address key is refused'
+);
+
+-- 60.
+select throws_ok (
+  $$insert into public.datasets__geocoded_addresses (workspace_id, dataset_id, address_key, address_text, status, source) values ('b1100001-0000-4000-8000-000000000001'::uuid, 'b1400001-0000-4000-8000-000000000001'::uuid, 'synth-key-ws-1', '   ', 'not_found', 'provider')$$,
+  '23514',
+  null,
+  'a spaces-only address text is refused'
+);
+
+-- 61.
+select throws_ok (
+  $$insert into public.datasets__geocoded_addresses (workspace_id, dataset_id, address_key, address_text, status, source) values ('b1100001-0000-4000-8000-000000000001'::uuid, 'b1400001-0000-4000-8000-000000000001'::uuid, 'synth-key-ws-2', E'\t\n\r', 'not_found', 'provider')$$,
+  '23514',
+  null,
+  'a control-whitespace-only address text is refused'
+);
+
+-- 62.
+select lives_ok (
+  $$insert into public.datasets__geocoded_addresses (workspace_id, dataset_id, address_key, address_text, status, source) values ('b1100001-0000-4000-8000-000000000001'::uuid, 'b1400001-0000-4000-8000-000000000001'::uuid, repeat('a', 2000), 'Synth Max Key', 'not_found', 'provider')$$,
+  'a 2000-byte address key is accepted'
+);
+
+-- 63.
+select throws_ok (
+  $$insert into public.datasets__geocoded_addresses (workspace_id, dataset_id, address_key, address_text, status, source) values ('b1100001-0000-4000-8000-000000000001'::uuid, 'b1400001-0000-4000-8000-000000000001'::uuid, repeat('a', 2001), 'Synth Overlong ASCII Key', 'not_found', 'provider')$$,
+  '23514',
+  null,
+  'a 2001-byte ASCII address key is refused'
+);
+
+-- 64.
+select throws_ok (
+  $$insert into public.datasets__geocoded_addresses (workspace_id, dataset_id, address_key, address_text, status, source) values ('b1100001-0000-4000-8000-000000000001'::uuid, 'b1400001-0000-4000-8000-000000000001'::uuid, repeat('é', 1001), 'Synth Overlong Multibyte Key', 'not_found', 'provider')$$,
+  '23514',
+  null,
+  'a multibyte address key over 2000 bytes is refused'
 );
 
 -- Location settings constraints, composite foreign keys, and reparenting.
@@ -694,29 +909,183 @@ select throws_ok (
   'location settings cannot reference a location column from another dataset'
 );
 
--- 60.
+-- Bound location column mutation guard.
+
+-- 77.
+select is (
+  pg_temp.error_as (
+    'b1000004-0000-4000-8000-000000000004'::uuid,
+    $$update public.dataset_columns set name = 'hijacked' where id = 'b1500003-0000-4000-8000-000000000003'::uuid$$
+  ),
+  '42501:dataset_editor_required',
+  'an unshared global editor cannot rename a bound location column'
+);
+
+-- 78.
+select is (
+  (select name from public.dataset_columns where id = 'b1500003-0000-4000-8000-000000000003'::uuid),
+  'latitude',
+  'a refused rename leaves the bound location column name unchanged'
+);
+
+-- 79.
+select is (
+  pg_temp.error_as (
+    'b1000004-0000-4000-8000-000000000004'::uuid,
+    $$update public.dataset_columns set workspace_id = 'b1100002-0000-4000-8000-000000000002'::uuid where id = 'b1500003-0000-4000-8000-000000000003'::uuid$$
+  ),
+  '42501:dataset_editor_required',
+  'an unshared global editor cannot move a bound location column to another workspace'
+);
+
+-- 80.
+select is (
+  (select workspace_id from public.dataset_columns where id = 'b1500003-0000-4000-8000-000000000003'::uuid),
+  'b1100001-0000-4000-8000-000000000001'::uuid,
+  'a refused workspace change leaves the bound location column workspace unchanged'
+);
+
+-- 81.
 select is (
   pg_temp.error_as (
     'b1000004-0000-4000-8000-000000000004'::uuid,
     $$update public.dataset_columns set dataset_id = 'b1400002-0000-4000-8000-000000000002'::uuid where id = 'b1500003-0000-4000-8000-000000000003'::uuid$$
   ),
-  '23503',
+  '42501:dataset_editor_required',
   'an unshared global editor cannot reparent a bound location column onto another dataset'
 );
 
--- 61.
+-- 82.
+select is (
+  pg_temp.error_as (
+    'b1000008-0000-4000-8000-000000000008'::uuid,
+    $$delete from public.dataset_columns where id = 'b1500003-0000-4000-8000-000000000003'::uuid$$
+  ),
+  '42501:dataset_editor_required',
+  'an unshared data_sources admin cannot delete a bound location column on another owner''s dataset'
+);
+
+-- 83.
+select is (
+  (
+    select count(*)::integer
+    from public.dataset_columns
+    where id in (
+      'b1500003-0000-4000-8000-000000000003'::uuid,
+      'b1500004-0000-4000-8000-000000000004'::uuid,
+      'b1500005-0000-4000-8000-000000000005'::uuid
+    )
+  ),
+  3,
+  'the refused delete leaves all three bound location columns intact'
+);
+
+-- 84.
+select is (
+  (select count(*)::integer from public.datasets__geocoding_bindings where dataset_id = 'b1400001-0000-4000-8000-000000000001'::uuid),
+  1,
+  'the refused delete leaves the location settings intact'
+);
+
+-- 85.
+select is (
+  (select count(*)::integer from public.datasets__geocoded_addresses where dataset_id = 'b1400001-0000-4000-8000-000000000001'::uuid),
+  4,
+  'the refused delete leaves the dataset''s found locations intact'
+);
+
+-- 86.
+select is (
+  pg_temp.error_as (
+    'b1000008-0000-4000-8000-000000000008'::uuid,
+    $$update public.dataset_columns set name = 'hijacked' where id = 'b1500003-0000-4000-8000-000000000003'::uuid$$
+  ),
+  '42501:dataset_editor_required',
+  'an unshared data_sources admin cannot rename a bound location column on another owner''s dataset'
+);
+
+-- 87.
+select is (
+  (select name from public.dataset_columns where id = 'b1500003-0000-4000-8000-000000000003'::uuid),
+  'latitude',
+  'the refused rename by an unshared data_sources admin leaves the column name unchanged'
+);
+
+-- 88.
+select is (
+  pg_temp.error_as (
+    'b1000001-0000-4000-8000-000000000001'::uuid,
+    $$update public.dataset_columns set name = 'my_lat' where id = 'b1500003-0000-4000-8000-000000000003'::uuid$$
+  ),
+  'no error',
+  'the authorized dataset owner can rename a bound location column'
+);
+
+-- 89.
+select is (
+  (select name from public.dataset_columns where id = 'b1500003-0000-4000-8000-000000000003'::uuid),
+  'my_lat',
+  'the owner''s rename of a bound location column persists'
+);
+
+-- 90.
+select is (
+  pg_temp.error_as (
+    'b1000001-0000-4000-8000-000000000001'::uuid,
+    $$update public.dataset_columns set workspace_id = 'b1100002-0000-4000-8000-000000000002'::uuid where id = 'b1500003-0000-4000-8000-000000000003'::uuid$$
+  ),
+  '23514:location_column_identity_immutable',
+  'the dataset owner cannot move a bound location column to another workspace'
+);
+
+-- 91.
+select is (
+  (select workspace_id from public.dataset_columns where id = 'b1500003-0000-4000-8000-000000000003'::uuid),
+  'b1100001-0000-4000-8000-000000000001'::uuid,
+  'a refused owner workspace change leaves the bound location column workspace unchanged'
+);
+
+-- 92.
 select is (
   pg_temp.error_as (
     'b1000001-0000-4000-8000-000000000001'::uuid,
     $$update public.dataset_columns set dataset_id = 'b1400002-0000-4000-8000-000000000002'::uuid where id = 'b1500003-0000-4000-8000-000000000003'::uuid$$
   ),
-  '23503',
+  '23514:location_column_identity_immutable',
   'a dataset owner cannot reparent a bound location column onto another dataset'
 );
 
--- Removing a location column as authenticated owner, then deleting datasets.
+-- 93.
+select is (
+  pg_temp.error_as (
+    'b1000001-0000-4000-8000-000000000001'::uuid,
+    $$update public.dataset_columns set name = 'notes_renamed' where id = 'b1500006-0000-4000-8000-000000000006'::uuid$$
+  ),
+  'no error',
+  'a non-location column on a dataset with active settings can still be updated'
+);
 
--- 62.
+-- 94.
+select is (
+  pg_temp.error_as (
+    'b1000001-0000-4000-8000-000000000001'::uuid,
+    $$delete from public.dataset_columns where id = 'b1500006-0000-4000-8000-000000000006'::uuid$$
+  ),
+  'no error',
+  'a non-location column on a dataset with active settings can still be deleted'
+);
+
+-- 95.
+select is (
+  (select count(*)::integer from public.datasets__geocoding_bindings where dataset_id = 'b1400001-0000-4000-8000-000000000001'::uuid),
+  1,
+  'deleting a non-location column leaves the location settings intact'
+);
+
+-- Removing a location column as owner or settings admin, direct binding
+-- delete, and deleting datasets.
+
+-- 96.
 select is (
   pg_temp.error_as (
     'b1000001-0000-4000-8000-000000000001'::uuid,
@@ -726,34 +1095,125 @@ select is (
   'the authenticated dataset owner can remove a location column'
 );
 
--- 63.
+-- 97.
 select is (
   (select count(*)::integer from public.datasets__geocoding_bindings where dataset_id = 'b1400001-0000-4000-8000-000000000001'::uuid),
   0,
   'removing a location column removes the location settings'
 );
 
--- 64.
+-- 98.
 select is (
   (select array_agg(dc.name order by dc.column_idx) from public.dataset_columns dc where dc.dataset_id = 'b1400001-0000-4000-8000-000000000001'::uuid),
   array['street', 'city'],
   'the other two location columns go with the settings, and the stored columns stay'
 );
 
--- 65.
+-- 99.
+select is (
+  (select count(*)::integer from public.datasets__geocoded_addresses where dataset_id = 'b1400001-0000-4000-8000-000000000001'::uuid),
+  0,
+  'removing a location column also deletes that dataset''s found locations'
+);
+
+-- 100.
+select is (
+  (
+    select count(*)::integer
+    from public.datasets__geocoded_addresses
+    where dataset_id in (
+      'b1400003-0000-4000-8000-000000000003'::uuid,
+      'b1400004-0000-4000-8000-000000000004'::uuid,
+      'b1400005-0000-4000-8000-000000000005'::uuid,
+      'b1400006-0000-4000-8000-000000000006'::uuid
+    )
+  ),
+  4,
+  'removing a location column preserves other datasets'' found locations'
+);
+
+-- 101.
+select is (
+  pg_temp.error_as (
+    'b1000000-0000-4000-8000-000000000000'::uuid,
+    $$delete from public.dataset_columns where id = 'b1550003-0000-4000-8000-000000000003'::uuid$$
+  ),
+  'no error',
+  'a workspace owner and settings admin can remove a location column on a non-private dataset'
+);
+
+-- 102.
+select is (
+  (select count(*)::integer from public.datasets__geocoding_bindings where dataset_id = 'b1400005-0000-4000-8000-000000000005'::uuid),
+  0,
+  'workspace owner column removal cascades to the location settings'
+);
+
+-- 103.
+select is (
+  (select array_agg(dc.name order by dc.column_idx) from public.dataset_columns dc where dc.dataset_id = 'b1400005-0000-4000-8000-000000000005'::uuid),
+  array['street', 'city'],
+  'workspace owner column removal cleans up the other two location columns'
+);
+
+-- 104.
+select is (
+  (select count(*)::integer from public.datasets__geocoded_addresses where dataset_id = 'b1400005-0000-4000-8000-000000000005'::uuid),
+  0,
+  'workspace owner column removal cleans up the dataset''s found locations'
+);
+
+-- 105.
+select lives_ok (
+  $$delete from public.datasets__geocoding_bindings where dataset_id = 'b1400006-0000-4000-8000-000000000006'::uuid$$,
+  'deleting location settings directly succeeds for the table owner'
+);
+
+-- 106.
+select is (
+  (select array_agg(dc.name order by dc.column_idx) from public.dataset_columns dc where dc.dataset_id = 'b1400006-0000-4000-8000-000000000006'::uuid),
+  array['street', 'city'],
+  'deleting location settings directly removes all three location columns'
+);
+
+-- 107.
+select is (
+  (select count(*)::integer from public.datasets__geocoded_addresses where dataset_id = 'b1400006-0000-4000-8000-000000000006'::uuid),
+  0,
+  'deleting location settings directly removes that dataset''s found locations'
+);
+
+-- 108.
+select is (
+  (
+    select count(*)::integer
+    from public.datasets__geocoded_addresses
+    where dataset_id in (
+      'b1400003-0000-4000-8000-000000000003'::uuid,
+      'b1400004-0000-4000-8000-000000000004'::uuid
+    )
+  ),
+  2,
+  'deleting location settings directly preserves other datasets'' found locations'
+);
+
+insert into public.datasets__geocoded_addresses (workspace_id, dataset_id, address_key, address_text, status, source)
+values ('b1100001-0000-4000-8000-000000000001'::uuid, 'b1400001-0000-4000-8000-000000000001'::uuid, 'synth-key-ds-del', 'Synth Dataset Delete', 'not_found', 'provider');
+
+-- 109.
 select lives_ok (
   $$delete from public.datasets where id = 'b1400001-0000-4000-8000-000000000001'::uuid$$,
   'a dataset with found locations can be deleted'
 );
 
--- 66.
+-- 110.
 select is (
   (select count(*)::integer from public.datasets__geocoded_addresses where dataset_id = 'b1400001-0000-4000-8000-000000000001'::uuid),
   0,
   'deleting a dataset deletes its found locations'
 );
 
--- 67.
+-- 111.
 select lives_ok (
   $$
   insert into public.datasets__geocoding_bindings (id, workspace_id, dataset_id, address_column_ids, country_code, language, latitude_column_id, longitude_column_id, match_column_id, consented_by, consented_at)
@@ -764,7 +1224,7 @@ select lives_ok (
   'a dataset can hold active location settings and found locations'
 );
 
--- 68.
+-- 112.
 select is (
   pg_temp.error_as (
     'b1000001-0000-4000-8000-000000000001'::uuid,
@@ -774,28 +1234,28 @@ select is (
   'deleting a dataset while its location settings are active succeeds cleanly'
 );
 
--- 69.
+-- 113.
 select is (
   (select count(*)::integer from public.datasets__geocoding_bindings where dataset_id = 'b1400002-0000-4000-8000-000000000002'::uuid),
   0,
   'deleting a dataset with active settings removes the settings'
 );
 
--- 70.
+-- 114.
 select is (
   (select count(*)::integer from public.dataset_columns where dataset_id = 'b1400002-0000-4000-8000-000000000002'::uuid),
   0,
   'deleting a dataset with active settings removes all its columns'
 );
 
--- 71.
+-- 115.
 select is (
   (select count(*)::integer from public.datasets__geocoded_addresses where dataset_id = 'b1400002-0000-4000-8000-000000000002'::uuid),
   0,
   'deleting a dataset with active settings removes its found locations'
 );
 
--- 72.
+-- 116.
 select ok (
   not has_function_privilege (
     'authenticated',
@@ -803,6 +1263,21 @@ select ok (
     'execute'
   ),
   'signed-in users cannot call the binding cleanup trigger function'
+);
+
+-- 117.
+select is (
+  (
+    select count(*)::integer
+    from unnest(array['public', 'anon', 'authenticated', 'service_role']) as r (role_name)
+    where has_function_privilege (
+      r.role_name,
+      'public.dataset_columns__guard_location_columns()',
+      'execute'
+    )
+  ),
+  0,
+  'no Data API role can call the location column guard trigger function'
 );
 
 select * from finish ();

@@ -91,12 +91,42 @@ create index idx_datasets__geocoding_bindings__longitude_column_id on public.dat
 create index idx_datasets__geocoding_bindings__match_column_id on public.datasets__geocoding_bindings (match_column_id);
 
 /**
- * Deletes the three location columns of deleted settings. Removing any one
- * of them removes the settings through its foreign key, and a location
- * column left without settings would read as a stored column the file does
- * not have.
+ * Whether the caller can both see and edit `p_dataset_id`. Checking
+ * visibility alongside the resource role keeps an unshared workspace-wide
+ * editor from modifying another member's unrestricted dataset.
+ */
+create or replace function public.datasets__geocoding_bindings__caller_can_edit_dataset (p_dataset_id uuid) returns boolean language sql stable
+set
+  search_path = '' as $$
+  select
+    p_dataset_id is not null and
+    public.util__auth_user_may_select_dataset (p_dataset_id) is true and
+    public.util__auth_user_can_access_resource (
+      'dataset'::public.resource_type,
+      p_dataset_id,
+      'editor'::public.role_level
+    ) is true;
+$$;
+
+-- Internal to the location RPCs and trigger guards, which run as their
+-- owner.
+revoke
+execute on function public.datasets__geocoding_bindings__caller_can_edit_dataset (uuid)
+from
+  public,
+  anon,
+  authenticated,
+  service_role;
+
+/**
+ * Deletes the three location columns and the dataset's found locations when
+ * settings are deleted. Removing any one of the location columns removes
+ * the settings through its foreign key, so cleaning up both prevents
+ * orphaned location columns and stale found locations from remaining on the
+ * dataset.
  *
- * SECURITY DEFINER so the cleanup runs whoever removed the first column.
+ * SECURITY DEFINER so the cleanup runs whoever removed the settings or the
+ * first location column.
  */
 create or replace function public.datasets__geocoding_bindings__delete_location_columns () returns trigger language plpgsql security definer
 set
@@ -106,6 +136,10 @@ begin
   where
     dc.dataset_id = old.dataset_id and
     dc.id in (old.latitude_column_id, old.longitude_column_id, old.match_column_id);
+
+  delete from public.datasets__geocoded_addresses a
+  where
+    a.dataset_id = old.dataset_id;
 
   return old;
 end;
@@ -126,10 +160,105 @@ after delete on public.datasets__geocoding_bindings for each row
 execute function public.datasets__geocoding_bindings__delete_location_columns ();
 
 /**
- * Raises unless the caller can see and edit the dataset, locks the dataset
- * row, and re-checks visibility and edit rights so concurrent permission
- * changes cannot slip through. Missing datasets and unauthorized callers
- * raise the same error to avoid revealing hidden datasets.
+ * Protects bound location columns on `public.dataset_columns` from
+ * unauthorized updates or deletions and keeps their identity columns
+ * (`id`, `dataset_id`, `workspace_id`) immutable while bound.
+ *
+ * SECURITY DEFINER so the guard inspects `public.datasets__geocoding_bindings`
+ * and `public.datasets` directly regardless of the caller's table policies.
+ */
+create or replace function public.dataset_columns__guard_location_columns () returns trigger language plpgsql security definer
+set
+  search_path = '' as $$
+declare
+  v_binding_workspace_id uuid;
+  v_role text;
+  v_is_authenticated boolean;
+begin
+  select b.workspace_id
+  into v_binding_workspace_id
+  from public.datasets__geocoding_bindings b
+  where
+    b.dataset_id = old.dataset_id and
+    old.id in (b.latitude_column_id, b.longitude_column_id, b.match_column_id);
+
+  if not found then
+    if tg_op = 'DELETE' then
+      return old;
+    end if;
+
+    return new;
+  end if;
+
+  v_role := coalesce(nullif(current_setting('role', true), ''), 'none');
+  v_is_authenticated := (
+    v_role = 'authenticated' or
+    (v_role = 'none' and session_user = 'authenticated')
+  );
+
+  if tg_op = 'UPDATE' then
+    if v_is_authenticated and
+      public.datasets__geocoding_bindings__caller_can_edit_dataset (old.dataset_id) is not true then
+      raise exception 'Only an editor of this dataset can change its location columns'
+        using errcode = '42501', hint = 'dataset_editor_required';
+    end if;
+
+    if new.id is distinct from old.id or
+      new.dataset_id is distinct from old.dataset_id or
+      new.workspace_id is distinct from v_binding_workspace_id or
+      (v_is_authenticated and new.workspace_id is distinct from old.workspace_id) then
+      raise exception 'A bound location column cannot change its identity or parent'
+        using errcode = '23514', hint = 'location_column_identity_immutable';
+    end if;
+
+    return new;
+  end if;
+
+  if not exists (
+    select 1
+    from public.datasets ds
+    where ds.id = old.dataset_id
+  ) then
+    return old;
+  end if;
+
+  if v_is_authenticated and (
+    public.util__auth_user_may_select_dataset (old.dataset_id) is not true or
+    public.util__auth_user_can_access_resource (
+      'dataset'::public.resource_type,
+      old.dataset_id,
+      'admin'::public.role_level
+    ) is not true
+  ) then
+    raise exception 'Only an admin of this dataset can remove its location columns'
+      using errcode = '42501', hint = 'dataset_editor_required';
+  end if;
+
+  return old;
+end;
+$$;
+
+-- Trigger-only. The trigger machinery does not consult EXECUTE, so no
+-- Data API role needs a grant for the trigger to fire.
+revoke
+execute on function public.dataset_columns__guard_location_columns ()
+from
+  public,
+  anon,
+  authenticated,
+  service_role;
+
+create trigger tr__dataset_columns__guard_location_columns before
+update or
+delete on public.dataset_columns for each row
+execute function public.dataset_columns__guard_location_columns ();
+
+/**
+ * Checks visibility and edit rights for `p_dataset_id`, locks the
+ * `public.datasets` row (`FOR NO KEY UPDATE`), and re-checks visibility
+ * and edit rights after acquiring the lock. Missing datasets and
+ * unauthorized callers raise the same error to avoid revealing hidden
+ * datasets.
  *
  * SECURITY DEFINER so the row lock reads `public.datasets` directly after
  * the visibility and edit checks pass.
@@ -142,13 +271,7 @@ set
 declare
   v_workspace_id uuid;
 begin
-  if p_dataset_id is null or
-    public.util__auth_user_may_select_dataset (p_dataset_id) is not true or
-    public.util__auth_user_can_access_resource (
-      'dataset'::public.resource_type,
-      p_dataset_id,
-      'editor'::public.role_level
-    ) is not true then
+  if public.datasets__geocoding_bindings__caller_can_edit_dataset (p_dataset_id) is not true then
     raise exception 'Only an editor of this dataset can change where its addresses are'
       using errcode = '42501', hint = 'dataset_editor_required';
   end if;
@@ -160,12 +283,7 @@ begin
   for no key update;
 
   if v_workspace_id is null or
-    public.util__auth_user_may_select_dataset (p_dataset_id) is not true or
-    public.util__auth_user_can_access_resource (
-      'dataset'::public.resource_type,
-      p_dataset_id,
-      'editor'::public.role_level
-    ) is not true then
+    public.datasets__geocoding_bindings__caller_can_edit_dataset (p_dataset_id) is not true then
     raise exception 'Only an editor of this dataset can change where its addresses are'
       using errcode = '42501', hint = 'dataset_editor_required';
   end if;

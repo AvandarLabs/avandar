@@ -4112,6 +4112,10 @@ export type Database = {
         Args: { p_dataset_id: string }
         Returns: string
       }
+      datasets__geocoding_bindings__caller_can_edit_dataset: {
+        Args: { p_dataset_id: string }
+        Returns: boolean
+      }
       datasets__geocoding_bindings__check_address_columns: {
         Args: { p_address_column_ids: string[]; p_dataset_id: string }
         Returns: undefined

@@ -26,8 +26,11 @@ create table public.datasets__geocoded_addresses (
   updated_at timestamptz not null default now(),
   foreign key (dataset_id, workspace_id) references public.datasets (id, workspace_id) on update cascade on delete cascade,
   constraint datasets__geocoded_addresses__dataset_id_address_key_key unique (dataset_id, address_key),
-  constraint datasets__geocoded_addresses__address_key_not_blank check (address_key <> ''),
-  constraint datasets__geocoded_addresses__address_text_not_blank check (address_text <> ''),
+  constraint datasets__geocoded_addresses__address_key_not_blank check (address_key ~ '[^[:space:]]'),
+  -- Mirrors MAX_ADDRESS_KEY_BYTES in
+  -- shared/utils/geocoding/geocoding.constants.ts.
+  constraint datasets__geocoded_addresses__address_key_max_bytes check (octet_length(address_key) <= 2000),
+  constraint datasets__geocoded_addresses__address_text_not_blank check (address_text ~ '[^[:space:]]'),
   constraint datasets__geocoded_addresses__found_has_coordinates check (
     status <> 'found' or
     (

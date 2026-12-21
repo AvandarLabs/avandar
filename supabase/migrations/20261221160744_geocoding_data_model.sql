@@ -83,11 +83,15 @@ alter table "public"."workspaces__geocoding_usage" add constraint "workspaces__g
 
 alter table "public"."dataset_columns" add constraint "dataset_columns__id_dataset_id_key" UNIQUE using index "dataset_columns__id_dataset_id_key";
 
-alter table "public"."datasets__geocoded_addresses" add constraint "datasets__geocoded_addresses__address_key_not_blank" CHECK ((address_key <> ''::text)) not valid;
+alter table "public"."datasets__geocoded_addresses" add constraint "datasets__geocoded_addresses__address_key_max_bytes" CHECK ((octet_length(address_key) <= 2000)) not valid;
+
+alter table "public"."datasets__geocoded_addresses" validate constraint "datasets__geocoded_addresses__address_key_max_bytes";
+
+alter table "public"."datasets__geocoded_addresses" add constraint "datasets__geocoded_addresses__address_key_not_blank" CHECK ((address_key ~ '[^[:space:]]'::text)) not valid;
 
 alter table "public"."datasets__geocoded_addresses" validate constraint "datasets__geocoded_addresses__address_key_not_blank";
 
-alter table "public"."datasets__geocoded_addresses" add constraint "datasets__geocoded_addresses__address_text_not_blank" CHECK ((address_text <> ''::text)) not valid;
+alter table "public"."datasets__geocoded_addresses" add constraint "datasets__geocoded_addresses__address_text_not_blank" CHECK ((address_text ~ '[^[:space:]]'::text)) not valid;
 
 alter table "public"."datasets__geocoded_addresses" validate constraint "datasets__geocoded_addresses__address_text_not_blank";
 
@@ -173,6 +177,81 @@ alter table "public"."workspaces__geocoding_usage" validate constraint "workspac
 
 set check_function_bodies = off;
 
+CREATE OR REPLACE FUNCTION public.dataset_columns__guard_location_columns()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  v_binding_workspace_id uuid;
+  v_role text;
+  v_is_authenticated boolean;
+begin
+  select b.workspace_id
+  into v_binding_workspace_id
+  from public.datasets__geocoding_bindings b
+  where
+    b.dataset_id = old.dataset_id and
+    old.id in (b.latitude_column_id, b.longitude_column_id, b.match_column_id);
+
+  if not found then
+    if tg_op = 'DELETE' then
+      return old;
+    end if;
+
+    return new;
+  end if;
+
+  v_role := coalesce(nullif(current_setting('role', true), ''), 'none');
+  v_is_authenticated := (
+    v_role = 'authenticated' or
+    (v_role = 'none' and session_user = 'authenticated')
+  );
+
+  if tg_op = 'UPDATE' then
+    if v_is_authenticated and
+      public.datasets__geocoding_bindings__caller_can_edit_dataset (old.dataset_id) is not true then
+      raise exception 'Only an editor of this dataset can change its location columns'
+        using errcode = '42501', hint = 'dataset_editor_required';
+    end if;
+
+    if new.id is distinct from old.id or
+      new.dataset_id is distinct from old.dataset_id or
+      new.workspace_id is distinct from v_binding_workspace_id or
+      (v_is_authenticated and new.workspace_id is distinct from old.workspace_id) then
+      raise exception 'A bound location column cannot change its identity or parent'
+        using errcode = '23514', hint = 'location_column_identity_immutable';
+    end if;
+
+    return new;
+  end if;
+
+  if not exists (
+    select 1
+    from public.datasets ds
+    where ds.id = old.dataset_id
+  ) then
+    return old;
+  end if;
+
+  if v_is_authenticated and (
+    public.util__auth_user_may_select_dataset (old.dataset_id) is not true or
+    public.util__auth_user_can_access_resource (
+      'dataset'::public.resource_type,
+      old.dataset_id,
+      'admin'::public.role_level
+    ) is not true
+  ) then
+    raise exception 'Only an admin of this dataset can remove its location columns'
+      using errcode = '42501', hint = 'dataset_editor_required';
+  end if;
+
+  return old;
+end;
+$function$
+;
+
 CREATE OR REPLACE FUNCTION public.datasets__geocoding_bindings__add_location_columns(p_dataset_id uuid, p_workspace_id uuid)
  RETURNS uuid[]
  LANGUAGE plpgsql
@@ -222,13 +301,7 @@ AS $function$
 declare
   v_workspace_id uuid;
 begin
-  if p_dataset_id is null or
-    public.util__auth_user_may_select_dataset (p_dataset_id) is not true or
-    public.util__auth_user_can_access_resource (
-      'dataset'::public.resource_type,
-      p_dataset_id,
-      'editor'::public.role_level
-    ) is not true then
+  if public.datasets__geocoding_bindings__caller_can_edit_dataset (p_dataset_id) is not true then
     raise exception 'Only an editor of this dataset can change where its addresses are'
       using errcode = '42501', hint = 'dataset_editor_required';
   end if;
@@ -240,18 +313,30 @@ begin
   for no key update;
 
   if v_workspace_id is null or
-    public.util__auth_user_may_select_dataset (p_dataset_id) is not true or
-    public.util__auth_user_can_access_resource (
-      'dataset'::public.resource_type,
-      p_dataset_id,
-      'editor'::public.role_level
-    ) is not true then
+    public.datasets__geocoding_bindings__caller_can_edit_dataset (p_dataset_id) is not true then
     raise exception 'Only an editor of this dataset can change where its addresses are'
       using errcode = '42501', hint = 'dataset_editor_required';
   end if;
 
   return v_workspace_id;
 end;
+$function$
+;
+
+CREATE OR REPLACE FUNCTION public.datasets__geocoding_bindings__caller_can_edit_dataset(p_dataset_id uuid)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE
+ SET search_path TO ''
+AS $function$
+  select
+    p_dataset_id is not null and
+    public.util__auth_user_may_select_dataset (p_dataset_id) is true and
+    public.util__auth_user_can_access_resource (
+      'dataset'::public.resource_type,
+      p_dataset_id,
+      'editor'::public.role_level
+    ) is true;
 $function$
 ;
 
@@ -326,6 +411,10 @@ begin
   where
     dc.dataset_id = old.dataset_id and
     dc.id in (old.latitude_column_id, old.longitude_column_id, old.match_column_id);
+
+  delete from public.datasets__geocoded_addresses a
+  where
+    a.dataset_id = old.dataset_id;
 
   return old;
 end;
@@ -441,6 +530,8 @@ declare
 begin
   v_workspace_id := public.datasets__geocoding_bindings__authorize_editor (p_dataset_id);
 
+  -- Holds the settings row against concurrent cascade deletion through
+  -- location column removal, preserving lock order datasets -> bindings.
   perform 1
   from public.datasets__geocoding_bindings b
   where b.dataset_id = p_dataset_id
@@ -451,8 +542,13 @@ begin
       using errcode = 'P0002', hint = 'no_binding';
   end if;
 
-  if coalesce(btrim(p_address_key), '') = '' or
-    coalesce(btrim(p_address_text), '') = '' or
+  -- 2000 mirrors MAX_ADDRESS_KEY_BYTES in
+  -- shared/utils/geocoding/geocoding.constants.ts.
+  if p_address_key is null or
+    p_address_key !~ '[^[:space:]]' or
+    octet_length(p_address_key) > 2000 or
+    p_address_text is null or
+    p_address_text !~ '[^[:space:]]' or
     p_latitude is null or
     p_longitude is null or
     p_latitude not between -90 and 90 or
@@ -470,7 +566,15 @@ begin
     'found'::public.datasets__geocoded_addresses__status,
     p_latitude,
     p_longitude,
-    nullif(btrim(coalesce(p_matched_label, '')), ''),
+    nullif(
+      regexp_replace(
+        coalesce(p_matched_label, ''),
+        '^[[:space:]]+|[[:space:]]+$',
+        '',
+        'g'
+      ),
+      ''
+    ),
     'manual'::public.datasets__geocoded_addresses__source
   )
   on conflict (dataset_id, address_key) do update
@@ -563,6 +667,130 @@ AS $function$
 $function$
 ;
 
+CREATE OR REPLACE FUNCTION public.util__auth_user_may_select_dataset(p_dataset_id uuid)
+ RETURNS boolean
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare
+  v_uid uuid := auth.uid ();
+  v_ws uuid;
+  v_owner uuid;
+  v_restricted boolean;
+  v_app_role public.role_level;
+  v_editor_rank int := public.util__role_level_rank ('editor'::public.role_level);
+  v_user_rank int;
+  v_has_share boolean;
+begin
+  if v_uid is null then
+    return false;
+  end if;
+
+  select
+    ds.workspace_id,
+    ds.owner_id,
+    coalesce(ds.is_restricted, false)
+  into v_ws, v_owner, v_restricted
+  from
+    public.datasets ds
+  where
+    ds.id = p_dataset_id;
+
+  if v_ws is null then
+    return false;
+  end if;
+
+  if not exists (
+    select
+      1
+    from
+      public.workspace_memberships wm
+    where
+      wm.workspace_id = v_ws and
+      wm.user_id = v_uid
+  ) then
+    return false;
+  end if;
+
+  if not public.util__auth_user_can_access_resource (
+    'dataset'::public.resource_type,
+    p_dataset_id,
+    'viewer'::public.role_level
+  ) then
+    return false;
+  end if;
+
+  if public.util__can_manage_workspace_settings (v_ws) then
+    return true;
+  end if;
+
+  if v_owner = v_uid then
+    return true;
+  end if;
+
+  select exists (
+    select
+      1
+    from
+      public.resource_shares rs
+    where
+      rs.workspace_id = v_ws and
+      rs.resource_type = 'dataset'::public.resource_type and
+      rs.resource_id = p_dataset_id and
+      (
+        rs.principal_type = 'workspace'::public.share_principal_type or
+        (
+          rs.principal_type = 'user'::public.share_principal_type and
+          rs.principal_id = v_uid
+        ) or
+        (
+          rs.principal_type = 'user_group'::public.share_principal_type and
+          exists (
+            select
+              1
+            from
+              public.user_group_memberships ugm
+            where
+              ugm.user_group_id = rs.principal_id and
+              ugm.user_id = v_uid
+          ) and
+          (
+            rs.requires_app_access = false or
+            public.util__get_auth_user_app_role (
+              v_ws,
+              'data_sources'::public.app_type
+            ) is not null
+          )
+        )
+      )
+  )
+  into v_has_share;
+
+  -- Restricted rows never inherit workspace app roles; require a share grant.
+  if v_restricted then
+    return coalesce(v_has_share, false);
+  end if;
+
+  v_app_role := public.util__get_auth_user_app_role (
+    v_ws,
+    'data_sources'::public.app_type
+  );
+  v_user_rank := coalesce(public.util__role_level_rank (v_app_role), 0);
+
+  if v_user_rank < v_editor_rank then
+    return true;
+  end if;
+
+  if v_has_share then
+    return true;
+  end if;
+
+  return false;
+end;
+$function$
+;
+
 grant select on table "public"."datasets__geocoded_addresses" to "authenticated";
 
 grant delete on table "public"."datasets__geocoded_addresses" to "service_role";
@@ -620,6 +848,8 @@ using (public.util__auth_user_may_select_dataset(dataset_id));
 using ((workspace_id = ANY (ARRAY( SELECT unnest(public.util__get_auth_user_workspaces()) AS unnest))));
 
 
+CREATE TRIGGER tr__dataset_columns__guard_location_columns BEFORE DELETE OR UPDATE ON public.dataset_columns FOR EACH ROW EXECUTE FUNCTION public.dataset_columns__guard_location_columns();
+
 CREATE TRIGGER tr__datasets__geocoded_addresses__set_updated_at BEFORE UPDATE ON public.datasets__geocoded_addresses FOR EACH ROW EXECUTE FUNCTION public.util__set_updated_at();
 
 CREATE TRIGGER tr__datasets__geocoding_bindings__delete_location_columns AFTER DELETE ON public.datasets__geocoding_bindings FOR EACH ROW EXECUTE FUNCTION public.datasets__geocoding_bindings__delete_location_columns();
@@ -633,8 +863,10 @@ CREATE TRIGGER tr__workspaces__geocoding_usage__set_updated_at BEFORE UPDATE ON 
 -- Privileges that `supabase db diff` cannot see: default, schema, column,
 -- and view grants. Appended by `pnpm db:new-migration` from what
 -- `supabase/schemas/` declares. Do not hand-edit; re-run the command.
+revoke all privileges on function public.dataset_columns__guard_location_columns() from public, anon, authenticated, service_role;
 revoke all privileges on function public.datasets__geocoding_bindings__add_location_columns(p_dataset_id uuid, p_workspace_id uuid) from public, anon, authenticated, service_role;
 revoke all privileges on function public.datasets__geocoding_bindings__authorize_editor(p_dataset_id uuid) from public, anon, authenticated, service_role;
+revoke all privileges on function public.datasets__geocoding_bindings__caller_can_edit_dataset(p_dataset_id uuid) from public, anon, authenticated, service_role;
 revoke all privileges on function public.datasets__geocoding_bindings__check_address_columns(p_dataset_id uuid, p_address_column_ids uuid[]) from public, anon, authenticated, service_role;
 revoke all privileges on function public.datasets__geocoding_bindings__check_settings(p_address_column_ids uuid[], p_country_code text, p_language text) from public, anon, authenticated, service_role;
 revoke all privileges on function public.datasets__geocoding_bindings__delete_location_columns() from public, anon, authenticated, service_role;

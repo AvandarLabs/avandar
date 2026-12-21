@@ -133,7 +133,9 @@ values
   ('e1000002-0000-4000-8000-000000000002'::uuid, 'manual_viewer@test.dev', 'authenticated', 'authenticated'),
   ('e1000003-0000-4000-8000-000000000003'::uuid, 'manual_outsider@test.dev', 'authenticated', 'authenticated'),
   ('e1000004-0000-4000-8000-000000000004'::uuid, 'manual_unshared_editor@test.dev', 'authenticated', 'authenticated'),
-  ('e1000005-0000-4000-8000-000000000005'::uuid, 'manual_shared_editor@test.dev', 'authenticated', 'authenticated')
+  ('e1000005-0000-4000-8000-000000000005'::uuid, 'manual_shared_editor@test.dev', 'authenticated', 'authenticated'),
+  ('e1000006-0000-4000-8000-000000000006'::uuid, 'manual_zero_member@test.dev', 'authenticated', 'authenticated'),
+  ('e1000007-0000-4000-8000-000000000007'::uuid, 'manual_removed_member@test.dev', 'authenticated', 'authenticated')
 on conflict (id) do nothing;
 
 -- One member owns the workspace, another owns the datasets, and an
@@ -151,7 +153,8 @@ values
   ('e1200002-0000-4000-8000-000000000002'::uuid, 'e1100001-0000-4000-8000-000000000001'::uuid, 'e1000002-0000-4000-8000-000000000002'::uuid),
   ('e1200003-0000-4000-8000-000000000003'::uuid, 'e1100002-0000-4000-8000-000000000002'::uuid, 'e1000003-0000-4000-8000-000000000003'::uuid),
   ('e1200004-0000-4000-8000-000000000004'::uuid, 'e1100001-0000-4000-8000-000000000001'::uuid, 'e1000004-0000-4000-8000-000000000004'::uuid),
-  ('e1200005-0000-4000-8000-000000000005'::uuid, 'e1100001-0000-4000-8000-000000000001'::uuid, 'e1000005-0000-4000-8000-000000000005'::uuid)
+  ('e1200005-0000-4000-8000-000000000005'::uuid, 'e1100001-0000-4000-8000-000000000001'::uuid, 'e1000005-0000-4000-8000-000000000005'::uuid),
+  ('e1200007-0000-4000-8000-000000000007'::uuid, 'e1100001-0000-4000-8000-000000000001'::uuid, 'e1000007-0000-4000-8000-000000000007'::uuid)
 on conflict (id) do nothing;
 
 insert into public.user_profiles (id, user_id, workspace_id, membership_id, full_name, display_name)
@@ -161,7 +164,8 @@ values
   ('e1300002-0000-4000-8000-000000000002'::uuid, 'e1000002-0000-4000-8000-000000000002'::uuid, 'e1100001-0000-4000-8000-000000000001'::uuid, 'e1200002-0000-4000-8000-000000000002'::uuid, 'Viewer', 'Viewer'),
   ('e1300003-0000-4000-8000-000000000003'::uuid, 'e1000003-0000-4000-8000-000000000003'::uuid, 'e1100002-0000-4000-8000-000000000002'::uuid, 'e1200003-0000-4000-8000-000000000003'::uuid, 'Outsider', 'Outsider'),
   ('e1300004-0000-4000-8000-000000000004'::uuid, 'e1000004-0000-4000-8000-000000000004'::uuid, 'e1100001-0000-4000-8000-000000000001'::uuid, 'e1200004-0000-4000-8000-000000000004'::uuid, 'Unshared Editor', 'Unshared Editor'),
-  ('e1300005-0000-4000-8000-000000000005'::uuid, 'e1000005-0000-4000-8000-000000000005'::uuid, 'e1100001-0000-4000-8000-000000000001'::uuid, 'e1200005-0000-4000-8000-000000000005'::uuid, 'Shared Editor', 'Shared Editor')
+  ('e1300005-0000-4000-8000-000000000005'::uuid, 'e1000005-0000-4000-8000-000000000005'::uuid, 'e1100001-0000-4000-8000-000000000001'::uuid, 'e1200005-0000-4000-8000-000000000005'::uuid, 'Shared Editor', 'Shared Editor'),
+  ('e1300007-0000-4000-8000-000000000007'::uuid, 'e1000007-0000-4000-8000-000000000007'::uuid, 'e1100001-0000-4000-8000-000000000001'::uuid, 'e1200007-0000-4000-8000-000000000007'::uuid, 'Removed Member', 'Removed Member')
 on conflict (id) do nothing;
 
 -- Assign built-in role groups. The dataset owner and unshared editor hold
@@ -208,6 +212,15 @@ values
     'e1400003-0000-4000-8000-000000000003'::uuid,
     'user'::public.share_principal_type,
     'e1000005-0000-4000-8000-000000000005'::uuid,
+    'editor'::public.role_level
+  ),
+  (
+    'e1450003-0000-4000-8000-000000000003'::uuid,
+    'e1100001-0000-4000-8000-000000000001'::uuid,
+    'dataset'::public.resource_type,
+    'e1400001-0000-4000-8000-000000000001'::uuid,
+    'user'::public.share_principal_type,
+    'e1000007-0000-4000-8000-000000000007'::uuid,
     'editor'::public.role_level
   )
 on conflict (id) do nothing;
@@ -275,7 +288,7 @@ values
   ('e1100001-0000-4000-8000-000000000001'::uuid, 'e1400001-0000-4000-8000-000000000001'::uuid, 'preplaced manual, london', 'Preplaced Manual, London', 'found', 51.501, -0.141, null, null, 'Preplaced', null, 'manual'),
   ('e1100001-0000-4000-8000-000000000001'::uuid, 'e1400004-0000-4000-8000-000000000004'::uuid, 'private manual, london', 'Private Manual, London', 'found', 51.505, -0.11, null, null, 'Private', null, 'manual');
 
-select plan (58);
+select plan (77);
 
 -- Authorization refusals on set. None of them writes anything.
 
@@ -323,6 +336,20 @@ select is (
 
 -- 7.
 select is (
+  pg_temp.set_location_as ('e1000006-0000-4000-8000-000000000006'::uuid, 'e1400001-0000-4000-8000-000000000001'::uuid, 'unauthorized street, london', 51.5237, -0.1585),
+  '42501:dataset_editor_required',
+  'a user with zero workspace memberships gets the uniform editor error placing on an existing dataset'
+);
+
+-- 8.
+select is (
+  pg_temp.set_location_as ('e1000006-0000-4000-8000-000000000006'::uuid, 'e1499999-0000-4000-8000-000000000099'::uuid, 'unauthorized street, london', 51.5237, -0.1585),
+  '42501:dataset_editor_required',
+  'a user with zero workspace memberships gets the uniform editor error placing on a missing dataset'
+);
+
+-- 7.
+select is (
   (select count(*)::integer from public.datasets__geocoded_addresses where address_key = 'unauthorized street, london'),
   0,
   'the unauthorized place calls wrote nothing'
@@ -344,32 +371,60 @@ select is (
   'an empty address key is refused'
 );
 
--- 10.
+-- 12.
 select is (
   pg_temp.set_location_raw_as ('e1000001-0000-4000-8000-000000000001'::uuid, 'e1400001-0000-4000-8000-000000000001'::uuid, '   ', 'Baker Street', 51.5237, -0.1585, 'Label'),
   '22023:location_invalid',
   'a whitespace-only address key is refused'
 );
 
--- 11.
+-- 13.
+select is (
+  pg_temp.set_location_raw_as ('e1000001-0000-4000-8000-000000000001'::uuid, 'e1400001-0000-4000-8000-000000000001'::uuid, E'\t\n', 'Synth Place', 51.5237, -0.1585, 'Label'),
+  '22023:location_invalid',
+  'a tab and newline only address key is refused'
+);
+
+-- 14.
+select is (
+  pg_temp.set_location_raw_as ('e1000001-0000-4000-8000-000000000001'::uuid, 'e1400001-0000-4000-8000-000000000001'::uuid, repeat('a', 2001), 'Synth Place', 51.5237, -0.1585, 'Label'),
+  '22023:location_invalid',
+  'a 2001-byte ASCII address key is refused'
+);
+
+-- 15.
+select is (
+  pg_temp.set_location_raw_as ('e1000001-0000-4000-8000-000000000001'::uuid, 'e1400001-0000-4000-8000-000000000001'::uuid, repeat('é', 1001), 'Synth Place', 51.5237, -0.1585, 'Label'),
+  '22023:location_invalid',
+  'a multibyte address key over 2000 bytes is refused'
+);
+
+-- 16.
 select is (
   pg_temp.set_location_raw_as ('e1000001-0000-4000-8000-000000000001'::uuid, 'e1400001-0000-4000-8000-000000000001'::uuid, null, 'Baker Street', 51.5237, -0.1585, 'Label'),
   '22023:location_invalid',
   'a null address key is refused'
 );
 
--- 12.
+-- 17.
 select is (
   pg_temp.set_location_raw_as ('e1000001-0000-4000-8000-000000000001'::uuid, 'e1400001-0000-4000-8000-000000000001'::uuid, 'valid key, london', '', 51.5237, -0.1585, 'Label'),
   '22023:location_invalid',
   'an empty address text is refused'
 );
 
--- 13.
+-- 18.
 select is (
   pg_temp.set_location_raw_as ('e1000001-0000-4000-8000-000000000001'::uuid, 'e1400001-0000-4000-8000-000000000001'::uuid, 'valid key, london', '   ', 51.5237, -0.1585, 'Label'),
   '22023:location_invalid',
   'a whitespace-only address text is refused'
+);
+
+-- 19.
+select is (
+  pg_temp.set_location_raw_as ('e1000001-0000-4000-8000-000000000001'::uuid, 'e1400001-0000-4000-8000-000000000001'::uuid, 'valid key, london', E'\t\n', 51.5237, -0.1585, 'Label'),
+  '22023:location_invalid',
+  'a tab and newline only address text is refused'
 );
 
 -- 14.
@@ -504,6 +559,20 @@ select is (
   'a null dataset id raises the same editor error on clear'
 );
 
+-- 38.
+select is (
+  pg_temp.clear_location_as ('e1000006-0000-4000-8000-000000000006'::uuid, 'e1400001-0000-4000-8000-000000000001'::uuid, 'preplaced manual, london'),
+  '42501:dataset_editor_required',
+  'a user with zero workspace memberships gets the uniform editor error clearing on an existing dataset'
+);
+
+-- 39.
+select is (
+  pg_temp.clear_location_as ('e1000006-0000-4000-8000-000000000006'::uuid, 'e1499999-0000-4000-8000-000000000099'::uuid, 'preplaced manual, london'),
+  '42501:dataset_editor_required',
+  'a user with zero workspace memberships gets the uniform editor error clearing on a missing dataset'
+);
+
 -- 32.
 select is (
   (
@@ -631,6 +700,49 @@ select is (
   'an explicitly shared editor places a location on an unrestricted dataset'
 );
 
+-- 52.
+select is (
+  pg_temp.set_location_raw_as ('e1000001-0000-4000-8000-000000000001'::uuid, 'e1400001-0000-4000-8000-000000000001'::uuid, repeat('a', 2000), 'Synth Max Key', 10.5, 20.5, 'Max key label'),
+  'no error',
+  'a 2000-byte address key is accepted when placing a location'
+);
+
+-- 53.
+select is (
+  pg_temp.set_location_raw_as ('e1000001-0000-4000-8000-000000000001'::uuid, 'e1400001-0000-4000-8000-000000000001'::uuid, 'synth-label-blank', 'Synth Label Blank', 11.5, 21.5, E' \t\n\r '),
+  'no error',
+  'a control-whitespace matched label is accepted'
+);
+
+-- 54.
+select is (
+  (
+    select coalesce(a.matched_label, 'null')
+    from public.datasets__geocoded_addresses a
+    where a.dataset_id = 'e1400001-0000-4000-8000-000000000001'::uuid and a.address_key = 'synth-label-blank'
+  ),
+  'null',
+  'a control-whitespace matched label is normalized to null'
+);
+
+-- 55.
+select is (
+  pg_temp.set_location_raw_as ('e1000001-0000-4000-8000-000000000001'::uuid, 'e1400001-0000-4000-8000-000000000001'::uuid, 'synth-label-trim', 'Synth Label Trim', 12.5, 22.5, E'\t\n Placed on map \r\n'),
+  'no error',
+  'a matched label with surrounding control whitespace is accepted'
+);
+
+-- 56.
+select is (
+  (
+    select a.matched_label
+    from public.datasets__geocoded_addresses a
+    where a.dataset_id = 'e1400001-0000-4000-8000-000000000001'::uuid and a.address_key = 'synth-label-trim'
+  ),
+  'Placed on map',
+  'leading and trailing control whitespace is trimmed from matched_label'
+);
+
 -- Clearing by hand: dataset owner and explicitly shared editor.
 
 -- 44.
@@ -688,6 +800,53 @@ select is (
   pg_temp.clear_location_as ('e1000001-0000-4000-8000-000000000001'::uuid, 'e1400001-0000-4000-8000-000000000001'::uuid, 'absent address, london'),
   'no error',
   'clearing an absent address key is a no-op'
+);
+
+-- Membership removal.
+
+-- 64.
+select is (
+  pg_temp.set_location_as ('e1000007-0000-4000-8000-000000000007'::uuid, 'e1400001-0000-4000-8000-000000000001'::uuid, 'synth-removed-member-pin', 13.5, 23.5),
+  'no error',
+  'an explicitly shared editor places a location before membership removal'
+);
+
+-- 65.
+select is (
+  pg_temp.clear_location_as ('e1000007-0000-4000-8000-000000000007'::uuid, 'e1400001-0000-4000-8000-000000000001'::uuid, 'synth-removed-member-pin'),
+  'no error',
+  'an explicitly shared editor clears a location before membership removal'
+);
+
+delete from public.workspace_memberships
+where user_id = 'e1000007-0000-4000-8000-000000000007'::uuid;
+
+-- 66.
+select is (
+  pg_temp.set_location_as ('e1000007-0000-4000-8000-000000000007'::uuid, 'e1400001-0000-4000-8000-000000000001'::uuid, 'synth-removed-member-after', 13.5, 23.5),
+  '42501:dataset_editor_required',
+  'a formerly authorized editor gets the uniform editor error placing on an existing dataset after membership removal'
+);
+
+-- 67.
+select is (
+  pg_temp.set_location_as ('e1000007-0000-4000-8000-000000000007'::uuid, 'e1499999-0000-4000-8000-000000000099'::uuid, 'synth-removed-member-after', 13.5, 23.5),
+  '42501:dataset_editor_required',
+  'a formerly authorized editor gets the uniform editor error placing on a missing dataset after membership removal'
+);
+
+-- 68.
+select is (
+  pg_temp.clear_location_as ('e1000007-0000-4000-8000-000000000007'::uuid, 'e1400001-0000-4000-8000-000000000001'::uuid, 'preplaced manual, london'),
+  '42501:dataset_editor_required',
+  'a formerly authorized editor gets the uniform editor error clearing on an existing dataset after membership removal'
+);
+
+-- 69.
+select is (
+  pg_temp.clear_location_as ('e1000007-0000-4000-8000-000000000007'::uuid, 'e1499999-0000-4000-8000-000000000099'::uuid, 'preplaced manual, london'),
+  '42501:dataset_editor_required',
+  'a formerly authorized editor gets the uniform editor error clearing on a missing dataset after membership removal'
 );
 
 -- Privileges.

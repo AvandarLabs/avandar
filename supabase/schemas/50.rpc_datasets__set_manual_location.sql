@@ -23,6 +23,8 @@ declare
 begin
   v_workspace_id := public.datasets__geocoding_bindings__authorize_editor (p_dataset_id);
 
+  -- Holds the settings row against concurrent cascade deletion through
+  -- location column removal, preserving lock order datasets -> bindings.
   perform 1
   from public.datasets__geocoding_bindings b
   where b.dataset_id = p_dataset_id
@@ -33,8 +35,13 @@ begin
       using errcode = 'P0002', hint = 'no_binding';
   end if;
 
-  if coalesce(btrim(p_address_key), '') = '' or
-    coalesce(btrim(p_address_text), '') = '' or
+  -- 2000 mirrors MAX_ADDRESS_KEY_BYTES in
+  -- shared/utils/geocoding/geocoding.constants.ts.
+  if p_address_key is null or
+    p_address_key !~ '[^[:space:]]' or
+    octet_length(p_address_key) > 2000 or
+    p_address_text is null or
+    p_address_text !~ '[^[:space:]]' or
     p_latitude is null or
     p_longitude is null or
     p_latitude not between -90 and 90 or
@@ -52,7 +59,15 @@ begin
     'found'::public.datasets__geocoded_addresses__status,
     p_latitude,
     p_longitude,
-    nullif(btrim(coalesce(p_matched_label, '')), ''),
+    nullif(
+      regexp_replace(
+        coalesce(p_matched_label, ''),
+        '^[[:space:]]+|[[:space:]]+$',
+        '',
+        'g'
+      ),
+      ''
+    ),
     'manual'::public.datasets__geocoded_addresses__source
   )
   on conflict (dataset_id, address_key) do update

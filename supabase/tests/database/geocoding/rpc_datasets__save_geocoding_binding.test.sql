@@ -68,7 +68,9 @@ values
   ('c1000003-0000-4000-8000-000000000003'::uuid, 'save_outsider@test.dev', 'authenticated', 'authenticated'),
   ('c1000004-0000-4000-8000-000000000004'::uuid, 'save_unshared_editor@test.dev', 'authenticated', 'authenticated'),
   ('c1000005-0000-4000-8000-000000000005'::uuid, 'save_shared_editor@test.dev', 'authenticated', 'authenticated'),
-  ('c1000006-0000-4000-8000-000000000006'::uuid, 'save_pg_shared_editor@test.dev', 'authenticated', 'authenticated')
+  ('c1000006-0000-4000-8000-000000000006'::uuid, 'save_pg_shared_editor@test.dev', 'authenticated', 'authenticated'),
+  ('c1000007-0000-4000-8000-000000000007'::uuid, 'save_zero_member@test.dev', 'authenticated', 'authenticated'),
+  ('c1000008-0000-4000-8000-000000000008'::uuid, 'save_removed_member@test.dev', 'authenticated', 'authenticated')
 on conflict (id) do nothing;
 
 -- One member owns the workspace, another owns the datasets, and an
@@ -87,7 +89,8 @@ values
   ('c1200003-0000-4000-8000-000000000003'::uuid, 'c1100002-0000-4000-8000-000000000002'::uuid, 'c1000003-0000-4000-8000-000000000003'::uuid),
   ('c1200004-0000-4000-8000-000000000004'::uuid, 'c1100001-0000-4000-8000-000000000001'::uuid, 'c1000004-0000-4000-8000-000000000004'::uuid),
   ('c1200005-0000-4000-8000-000000000005'::uuid, 'c1100001-0000-4000-8000-000000000001'::uuid, 'c1000005-0000-4000-8000-000000000005'::uuid),
-  ('c1200006-0000-4000-8000-000000000006'::uuid, 'c1100001-0000-4000-8000-000000000001'::uuid, 'c1000006-0000-4000-8000-000000000006'::uuid)
+  ('c1200006-0000-4000-8000-000000000006'::uuid, 'c1100001-0000-4000-8000-000000000001'::uuid, 'c1000006-0000-4000-8000-000000000006'::uuid),
+  ('c1200008-0000-4000-8000-000000000008'::uuid, 'c1100001-0000-4000-8000-000000000001'::uuid, 'c1000008-0000-4000-8000-000000000008'::uuid)
 on conflict (id) do nothing;
 
 insert into public.user_profiles (id, user_id, workspace_id, membership_id, full_name, display_name)
@@ -98,7 +101,8 @@ values
   ('c1300003-0000-4000-8000-000000000003'::uuid, 'c1000003-0000-4000-8000-000000000003'::uuid, 'c1100002-0000-4000-8000-000000000002'::uuid, 'c1200003-0000-4000-8000-000000000003'::uuid, 'Outsider', 'Outsider'),
   ('c1300004-0000-4000-8000-000000000004'::uuid, 'c1000004-0000-4000-8000-000000000004'::uuid, 'c1100001-0000-4000-8000-000000000001'::uuid, 'c1200004-0000-4000-8000-000000000004'::uuid, 'Unshared Editor', 'Unshared Editor'),
   ('c1300005-0000-4000-8000-000000000005'::uuid, 'c1000005-0000-4000-8000-000000000005'::uuid, 'c1100001-0000-4000-8000-000000000001'::uuid, 'c1200005-0000-4000-8000-000000000005'::uuid, 'Shared Editor', 'Shared Editor'),
-  ('c1300006-0000-4000-8000-000000000006'::uuid, 'c1000006-0000-4000-8000-000000000006'::uuid, 'c1100001-0000-4000-8000-000000000001'::uuid, 'c1200006-0000-4000-8000-000000000006'::uuid, 'Postgres Shared Editor', 'Postgres Shared Editor')
+  ('c1300006-0000-4000-8000-000000000006'::uuid, 'c1000006-0000-4000-8000-000000000006'::uuid, 'c1100001-0000-4000-8000-000000000001'::uuid, 'c1200006-0000-4000-8000-000000000006'::uuid, 'Postgres Shared Editor', 'Postgres Shared Editor'),
+  ('c1300008-0000-4000-8000-000000000008'::uuid, 'c1000008-0000-4000-8000-000000000008'::uuid, 'c1100001-0000-4000-8000-000000000001'::uuid, 'c1200008-0000-4000-8000-000000000008'::uuid, 'Removed Member', 'Removed Member')
 on conflict (id) do nothing;
 
 -- Assign built-in role groups. The dataset owner, unshared editor, and
@@ -127,7 +131,8 @@ values
   ('c1400004-0000-4000-8000-000000000004'::uuid, 'c1100001-0000-4000-8000-000000000001'::uuid, 'c1000001-0000-4000-8000-000000000001'::uuid, 'c1300001-0000-4000-8000-000000000001'::uuid, 'Postgres landmarks', 'postgres_table'::public.datasets__source_type, false),
   ('c1400005-0000-4000-8000-000000000005'::uuid, 'c1100001-0000-4000-8000-000000000001'::uuid, 'c1000001-0000-4000-8000-000000000001'::uuid, 'c1300001-0000-4000-8000-000000000001'::uuid, 'Restricted shared landmarks', 'csv_file'::public.datasets__source_type, true),
   ('c1400006-0000-4000-8000-000000000006'::uuid, 'c1100001-0000-4000-8000-000000000001'::uuid, 'c1000001-0000-4000-8000-000000000001'::uuid, 'c1300001-0000-4000-8000-000000000001'::uuid, 'Private landmarks', 'csv_file'::public.datasets__source_type, true),
-  ('c1400007-0000-4000-8000-000000000007'::uuid, 'c1100001-0000-4000-8000-000000000001'::uuid, 'c1000001-0000-4000-8000-000000000001'::uuid, 'c1300001-0000-4000-8000-000000000001'::uuid, 'Collision landmarks', 'csv_file'::public.datasets__source_type, false)
+  ('c1400007-0000-4000-8000-000000000007'::uuid, 'c1100001-0000-4000-8000-000000000001'::uuid, 'c1000001-0000-4000-8000-000000000001'::uuid, 'c1300001-0000-4000-8000-000000000001'::uuid, 'Collision landmarks', 'csv_file'::public.datasets__source_type, false),
+  ('c1400008-0000-4000-8000-000000000008'::uuid, 'c1100001-0000-4000-8000-000000000001'::uuid, 'c1000001-0000-4000-8000-000000000001'::uuid, 'c1300001-0000-4000-8000-000000000001'::uuid, 'Membership removal landmarks', 'csv_file'::public.datasets__source_type, false)
 on conflict (id) do nothing;
 
 -- Explicit direct editor shares. Unshared editor c1000004 has zero shares.
@@ -159,6 +164,15 @@ values
     'user'::public.share_principal_type,
     'c1000006-0000-4000-8000-000000000006'::uuid,
     'editor'::public.role_level
+  ),
+  (
+    'c1450004-0000-4000-8000-000000000004'::uuid,
+    'c1100001-0000-4000-8000-000000000001'::uuid,
+    'dataset'::public.resource_type,
+    'c1400008-0000-4000-8000-000000000008'::uuid,
+    'user'::public.share_principal_type,
+    'c1000008-0000-4000-8000-000000000008'::uuid,
+    'editor'::public.role_level
   )
 on conflict (id) do nothing;
 
@@ -181,10 +195,11 @@ values
   ('c1500012-0000-4000-8000-000000000012'::uuid, 'c1400007-0000-4000-8000-000000000007'::uuid, 'c1100001-0000-4000-8000-000000000001'::uuid, 'latitude', 'latitude', 'DOUBLE', 'DOUBLE', 'double', 1),
   ('c1500013-0000-4000-8000-000000000013'::uuid, 'c1400007-0000-4000-8000-000000000007'::uuid, 'c1100001-0000-4000-8000-000000000001'::uuid, 'location_latitude', 'location_latitude', 'DOUBLE', 'DOUBLE', 'double', 2),
   ('c1500014-0000-4000-8000-000000000014'::uuid, 'c1400007-0000-4000-8000-000000000007'::uuid, 'c1100001-0000-4000-8000-000000000001'::uuid, 'location_longitude', 'location_longitude', 'DOUBLE', 'DOUBLE', 'double', 3),
-  ('c1500015-0000-4000-8000-000000000015'::uuid, 'c1400007-0000-4000-8000-000000000007'::uuid, 'c1100001-0000-4000-8000-000000000001'::uuid, 'location_match', 'location_match', 'VARCHAR', 'VARCHAR', 'varchar', 4)
+  ('c1500015-0000-4000-8000-000000000015'::uuid, 'c1400007-0000-4000-8000-000000000007'::uuid, 'c1100001-0000-4000-8000-000000000001'::uuid, 'location_match', 'location_match', 'VARCHAR', 'VARCHAR', 'varchar', 4),
+  ('c1500016-0000-4000-8000-000000000016'::uuid, 'c1400008-0000-4000-8000-000000000008'::uuid, 'c1100001-0000-4000-8000-000000000001'::uuid, 'street', 'street', 'VARCHAR', 'VARCHAR', 'varchar', 0)
 on conflict (id) do nothing;
 
-select plan (53);
+select plan (58);
 
 -- Refusals. None of them changes anything.
 
@@ -228,6 +243,20 @@ select is (
   pg_temp.save_as ('c1000001-0000-4000-8000-000000000001'::uuid, null, array['c1500001-0000-4000-8000-000000000001']::uuid[], 'gb', 'en'),
   '42501:dataset_editor_required',
   'a null dataset id raises the same editor error'
+);
+
+-- 7.
+select is (
+  pg_temp.save_as ('c1000007-0000-4000-8000-000000000007'::uuid, 'c1400001-0000-4000-8000-000000000001'::uuid, array['c1500001-0000-4000-8000-000000000001']::uuid[], 'gb', 'en'),
+  '42501:dataset_editor_required',
+  'a user with zero workspace memberships gets the uniform editor error on an existing dataset'
+);
+
+-- 8.
+select is (
+  pg_temp.save_as ('c1000007-0000-4000-8000-000000000007'::uuid, 'c1499999-0000-4000-8000-000000000099'::uuid, array['c1500001-0000-4000-8000-000000000001']::uuid[], 'gb', 'en'),
+  '42501:dataset_editor_required',
+  'a user with zero workspace memberships gets the uniform editor error on a missing dataset'
 );
 
 -- 7.
@@ -570,7 +599,7 @@ select is (
   'an editor saves settings when location_latitude, location_longitude, and location_match are all taken'
 );
 
--- 49.
+-- 51.
 select is (
   (
     select array_agg(dc.name order by dc.column_idx)
@@ -581,32 +610,59 @@ select is (
   'taken fallback names receive numbered suffixes'
 );
 
+-- Membership removal.
+
+-- 52.
+select is (
+  pg_temp.save_as ('c1000008-0000-4000-8000-000000000008'::uuid, 'c1400008-0000-4000-8000-000000000008'::uuid, array['c1500016-0000-4000-8000-000000000016']::uuid[], 'gb', 'en'),
+  'no error',
+  'an explicitly shared editor saves settings before membership removal'
+);
+
+delete from public.workspace_memberships
+where user_id = 'c1000008-0000-4000-8000-000000000008'::uuid;
+
+-- 53.
+select is (
+  pg_temp.save_as ('c1000008-0000-4000-8000-000000000008'::uuid, 'c1400008-0000-4000-8000-000000000008'::uuid, array['c1500016-0000-4000-8000-000000000016']::uuid[], 'gb', 'fr'),
+  '42501:dataset_editor_required',
+  'a formerly authorized editor gets the uniform editor error on an existing dataset after membership removal'
+);
+
+-- 54.
+select is (
+  pg_temp.save_as ('c1000008-0000-4000-8000-000000000008'::uuid, 'c1499999-0000-4000-8000-000000000099'::uuid, array['c1500016-0000-4000-8000-000000000016']::uuid[], 'gb', 'fr'),
+  '42501:dataset_editor_required',
+  'a formerly authorized editor gets the uniform editor error on a missing dataset after membership removal'
+);
+
 -- Privileges.
 
--- 50.
+-- 55.
 select ok (
   not has_function_privilege ('anon', 'public.rpc_datasets__save_geocoding_binding(uuid, uuid[], text, text)', 'execute'),
   'signed-out visitors cannot save location settings'
 );
 
--- 51.
+-- 56.
 select ok (
   has_function_privilege ('authenticated', 'public.rpc_datasets__save_geocoding_binding(uuid, uuid[], text, text)', 'execute'),
   'signed-in users can call the save location settings RPC'
 );
 
--- 52.
+-- 57.
 select ok (
   not has_function_privilege ('service_role', 'public.rpc_datasets__save_geocoding_binding(uuid, uuid[], text, text)', 'execute'),
   'service_role has no execute grant on the save location settings RPC'
 );
 
--- 53.
+-- 58.
 select is (
   (
     select count(*)::integer
     from unnest(
       array[
+        'public.datasets__geocoding_bindings__caller_can_edit_dataset(uuid)',
         'public.datasets__geocoding_bindings__authorize_editor(uuid)',
         'public.datasets__geocoding_bindings__get_free_column_name(uuid, text)',
         'public.datasets__geocoding_bindings__check_settings(uuid[], text, text)',
