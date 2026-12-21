@@ -12,9 +12,8 @@ function _assertAddressColumnCount(columnCount: number): void {
 /**
  * Builds the DuckDB expression for an address as written: each column's
  * normalized part, blank parts dropped, the rest joined with ", " in the
- * order given. DuckDB's `concat_ws` skips null inputs, which is how blank
- * parts drop out. The review list shows this text, and
- * `buildAddressKeySql` lowercases it into the key.
+ * order given. The review list shows this text, and `buildAddressKeySql`
+ * lowercases it into the key.
  *
  * @param columnSqls The address columns, already quoted for DuckDB, most
  *   specific first. One to MAX_ADDRESS_COLUMNS of them.
@@ -22,6 +21,7 @@ function _assertAddressColumnCount(columnCount: number): void {
  */
 export function buildAddressTextSql(columnSqls: readonly string[]): string {
   _assertAddressColumnCount(columnSqls.length);
+  // concat_ws skips null inputs, which is how blank parts drop out.
   const nonBlankPartSqls = columnSqls.map((columnSql) => {
     return `NULLIF(${buildAddressPartSql(columnSql)}, '')`;
   });

@@ -2,7 +2,15 @@
  * How closely a found location pins its address. Mirrors the
  * `datasets__geocoded_addresses__precision` database enum.
  */
-export type GeocodePrecision = "address" | "street" | "district" | "region";
+export const GEOCODE_PRECISIONS = [
+  "address",
+  "street",
+  "district",
+  "region",
+] as const;
+
+/** How closely a found location pins its address. */
+export type GeocodePrecision = (typeof GEOCODE_PRECISIONS)[number];
 
 /**
  * One text to look up for an address. `level` is how many of the most

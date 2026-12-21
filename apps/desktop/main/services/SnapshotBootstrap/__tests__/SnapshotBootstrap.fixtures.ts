@@ -5,12 +5,9 @@
 import { mock } from "bun:test";
 import { join } from "node:path";
 import { openSqliteDatabase, runMigrations } from "../../SqliteService/Sqlite";
-import {
-  bootstrapSnapshotIfNeeded,
-  LOCATION_MIRROR_TABLES,
-} from "../SnapshotBootstrap";
+import { SnapshotBootstrap } from "../SnapshotBootstrap";
+import type { SupabaseRestClient } from "../../createSupabaseRestClient/createSupabaseRestClient";
 import type { AvaSqliteDatabase } from "../../SqliteService/Sqlite";
-import type { SupabaseRestClient } from "../../SupabaseRest/SupabaseRest";
 
 /** Sample row shape for `datasets__geocoding_bindings` integration tests. */
 export type LocationBindingRow = {
@@ -101,9 +98,9 @@ export function makeRest(
 ): { rest: SupabaseRestClient; calls: string[] } {
   const calls: string[] = [];
   const rest: SupabaseRestClient = {
-    selectAll: mock(async (table: string) => {
-      calls.push(table);
-      return responsesByTable[table] ?? [];
+    selectAll: mock(async (options: { table: string; accessToken: string }) => {
+      calls.push(options.table);
+      return responsesByTable[options.table] ?? [];
     }),
   };
   return { rest, calls };
@@ -122,13 +119,17 @@ export function makeFailingRest(
 ): { rest: SupabaseRestClient; calls: string[] } {
   const calls: string[] = [];
   const rest: SupabaseRestClient = {
-    selectAll: mock(async (table: string) => {
-      calls.push(table);
-      if (table === options.failOnTable) {
-        throw new Error(options.errorMessage ?? `fetch failed for ${table}`);
-      }
-      return options.responsesByTable?.[table] ?? [];
-    }),
+    selectAll: mock(
+      async (selectOptions: { table: string; accessToken: string }) => {
+        calls.push(selectOptions.table);
+        if (selectOptions.table === options.failOnTable) {
+          throw new Error(
+            options.errorMessage ?? `fetch failed for ${selectOptions.table}`,
+          );
+        }
+        return options.responsesByTable?.[selectOptions.table] ?? [];
+      },
+    ),
   };
   return { rest, calls };
 }
@@ -239,9 +240,9 @@ export async function seedLocationMirrorAccountA(
     datasets__geocoded_addresses: [makeSampleAddressA()],
   });
   const tables = options.includeDatasets
-    ? ["datasets", ...LOCATION_MIRROR_TABLES]
-    : [...LOCATION_MIRROR_TABLES];
-  await bootstrapSnapshotIfNeeded({
+    ? ["datasets", ...SnapshotBootstrap.LOCATION_MIRROR_TABLES]
+    : [...SnapshotBootstrap.LOCATION_MIRROR_TABLES];
+  await SnapshotBootstrap.bootstrapSnapshotIfNeeded({
     db: options.db,
     rest,
     accessToken: options.accessToken ?? "token-a",

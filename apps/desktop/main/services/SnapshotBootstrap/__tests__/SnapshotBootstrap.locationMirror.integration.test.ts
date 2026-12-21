@@ -6,11 +6,8 @@ import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { createSupabaseRestClient } from "../../SupabaseRest/SupabaseRest";
-import {
-  bootstrapSnapshotIfNeeded,
-  LOCATION_MIRROR_TABLES,
-} from "../SnapshotBootstrap";
+import { createSupabaseRestClient } from "../../createSupabaseRestClient/createSupabaseRestClient";
+import { SnapshotBootstrap } from "../SnapshotBootstrap";
 import {
   makeFailingRest,
   makeRest,
@@ -25,7 +22,7 @@ import {
   readLocationBindings,
   seedLocationMirrorAccountA,
 } from "./SnapshotBootstrap.fixtures";
-import type { SupabaseRestClientFactory } from "../../SupabaseRest/SupabaseRest";
+import type { SupabaseRestClientFactory } from "../../createSupabaseRestClient/createSupabaseRestClient";
 
 type FakeKeysetPage = Readonly<{
   data: Array<Record<string, unknown>> | null;
@@ -81,7 +78,7 @@ function _makeKeysetClientFactory(
   };
 }
 
-describe("bootstrapSnapshotIfNeeded location mirror refresh", () => {
+describe("SnapshotBootstrap.bootstrapSnapshotIfNeeded location mirror refresh", () => {
   let dir = "";
 
   beforeEach(() => {
@@ -109,15 +106,17 @@ describe("bootstrapSnapshotIfNeeded location mirror refresh", () => {
         datasets__geocoding_bindings: [],
         datasets__geocoded_addresses: [],
       });
-      await bootstrapSnapshotIfNeeded({
+      await SnapshotBootstrap.bootstrapSnapshotIfNeeded({
         db,
         rest: revoked.rest,
         accessToken: "token-a",
         accountId: "account-a",
-        tables: ["datasets", ...LOCATION_MIRROR_TABLES],
+        tables: ["datasets", ...SnapshotBootstrap.LOCATION_MIRROR_TABLES],
       });
 
-      expect(revoked.calls).toEqual([...LOCATION_MIRROR_TABLES]);
+      expect(revoked.calls).toEqual([
+        ...SnapshotBootstrap.LOCATION_MIRROR_TABLES,
+      ]);
       expect(readLocationBindings(db)).toEqual([]);
       expect(readLocationAddresses(db)).toEqual([]);
       expect(readDatasetRows(db)).toEqual([makeSampleDatasetA()]);
@@ -135,12 +134,12 @@ describe("bootstrapSnapshotIfNeeded location mirror refresh", () => {
         datasets__geocoding_bindings: [makeSampleBindingB()],
         datasets__geocoded_addresses: [makeSampleAddressB()],
       });
-      await bootstrapSnapshotIfNeeded({
+      await SnapshotBootstrap.bootstrapSnapshotIfNeeded({
         db,
         rest: refreshed.rest,
         accessToken: "token-a",
         accountId: "account-a",
-        tables: [...LOCATION_MIRROR_TABLES],
+        tables: [...SnapshotBootstrap.LOCATION_MIRROR_TABLES],
       });
 
       expect(readLocationBindings(db)).toEqual([makeSampleBindingB()]);
@@ -163,12 +162,12 @@ describe("bootstrapSnapshotIfNeeded location mirror refresh", () => {
         ],
       });
       await expect(
-        bootstrapSnapshotIfNeeded({
+        SnapshotBootstrap.bootstrapSnapshotIfNeeded({
           db,
           rest: brokenBatch.rest,
           accessToken: "token-a",
           accountId: "account-a",
-          tables: [...LOCATION_MIRROR_TABLES],
+          tables: [...SnapshotBootstrap.LOCATION_MIRROR_TABLES],
         }),
       ).rejects.toThrow();
 
@@ -192,12 +191,12 @@ describe("bootstrapSnapshotIfNeeded location mirror refresh", () => {
         errorMessage: "network timeout",
       });
       await expect(
-        bootstrapSnapshotIfNeeded({
+        SnapshotBootstrap.bootstrapSnapshotIfNeeded({
           db,
           rest: partialFailure.rest,
           accessToken: "token-a",
           accountId: "account-a",
-          tables: [...LOCATION_MIRROR_TABLES],
+          tables: [...SnapshotBootstrap.LOCATION_MIRROR_TABLES],
         }),
       ).rejects.toThrow("network timeout");
 
@@ -222,18 +221,18 @@ describe("bootstrapSnapshotIfNeeded location mirror refresh", () => {
         },
       });
       await expect(
-        bootstrapSnapshotIfNeeded({
+        SnapshotBootstrap.bootstrapSnapshotIfNeeded({
           db,
           rest: failedNonLocation.rest,
           accessToken: "token-a",
           accountId: "account-a",
-          tables: ["datasets", ...LOCATION_MIRROR_TABLES],
+          tables: ["datasets", ...SnapshotBootstrap.LOCATION_MIRROR_TABLES],
         }),
       ).rejects.toThrow("datasets loader failed");
 
       expect(failedNonLocation.calls).toEqual([
         "datasets",
-        ...LOCATION_MIRROR_TABLES,
+        ...SnapshotBootstrap.LOCATION_MIRROR_TABLES,
       ]);
       expect(readLocationBindings(db)).toEqual([]);
       expect(readLocationAddresses(db)).toEqual([]);
@@ -249,28 +248,33 @@ describe("bootstrapSnapshotIfNeeded location mirror refresh", () => {
 
       const calls: string[] = [];
       const rest = {
-        selectAll: async (table: string) => {
-          calls.push(table);
-          if (table === "datasets") {
+        selectAll: async (
+          options: Readonly<{ table: string; accessToken: string }>,
+        ) => {
+          calls.push(options.table);
+          if (options.table === "datasets") {
             throw new Error("datasets loader failed");
           }
-          if (table === "datasets__geocoded_addresses") {
+          if (options.table === "datasets__geocoded_addresses") {
             throw new Error("location fetch failed");
           }
           return [makeSampleBindingB()];
         },
       };
       await expect(
-        bootstrapSnapshotIfNeeded({
+        SnapshotBootstrap.bootstrapSnapshotIfNeeded({
           db,
           rest,
           accessToken: "token-a",
           accountId: "account-a",
-          tables: ["datasets", ...LOCATION_MIRROR_TABLES],
+          tables: ["datasets", ...SnapshotBootstrap.LOCATION_MIRROR_TABLES],
         }),
       ).rejects.toThrow("location fetch failed");
 
-      expect(calls).toEqual(["datasets", ...LOCATION_MIRROR_TABLES]);
+      expect(calls).toEqual([
+        "datasets",
+        ...SnapshotBootstrap.LOCATION_MIRROR_TABLES,
+      ]);
       expect(readLocationBindings(db)).toEqual([makeSampleBindingA()]);
       expect(readLocationAddresses(db)).toEqual([makeSampleAddressA()]);
     } finally {
@@ -295,12 +299,12 @@ describe("bootstrapSnapshotIfNeeded location mirror refresh", () => {
         }),
       });
       await expect(
-        bootstrapSnapshotIfNeeded({
+        SnapshotBootstrap.bootstrapSnapshotIfNeeded({
           db,
           rest: nullPageRest,
           accessToken: "token-a",
           accountId: "account-a",
-          tables: [...LOCATION_MIRROR_TABLES],
+          tables: [...SnapshotBootstrap.LOCATION_MIRROR_TABLES],
         }),
       ).rejects.toThrow("expected array response");
 
@@ -316,12 +320,12 @@ describe("bootstrapSnapshotIfNeeded location mirror refresh", () => {
           datasets__geocoded_addresses: [{ data: [], error: null }],
         }),
       });
-      await bootstrapSnapshotIfNeeded({
+      await SnapshotBootstrap.bootstrapSnapshotIfNeeded({
         db,
         rest: emptyPagesRest,
         accessToken: "token-a",
         accountId: "account-a",
-        tables: [...LOCATION_MIRROR_TABLES],
+        tables: [...SnapshotBootstrap.LOCATION_MIRROR_TABLES],
       });
 
       expect(readLocationBindings(db)).toEqual([]);

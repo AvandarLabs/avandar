@@ -1,18 +1,8 @@
-/*
- * Keychain serialization, persistence, and Supabase Auth token-exchange helpers
- * shared by registerAuthHandlers.
- */
-
 import type { Keychain } from "../../services/createKeychain/createKeychain";
 
-/** macOS Keychain service identifier for desktop auth entries. */
-export const KEYCHAIN_SERVICE = "com.avandarlabs.desktop";
-
-/** Keychain account key storing the Supabase refresh token. */
-export const REFRESH_TOKEN_ACCOUNT = "supabase-refresh-token";
-
-/** Keychain account key storing the offline cached session JSON payload. */
-export const CACHED_SESSION_ACCOUNT = "supabase-cached-session";
+const KEYCHAIN_SERVICE = "com.avandarlabs.desktop";
+const REFRESH_TOKEN_ACCOUNT = "supabase-refresh-token";
+const CACHED_SESSION_ACCOUNT = "supabase-cached-session";
 
 /** Cached session payload stored in the keychain for offline boot fallback. */
 export type CachedSessionPayload = {
@@ -40,7 +30,7 @@ export type AuthFetch = (
     headers: Readonly<Record<string, string>>;
     body: string;
   }>,
-) => Promise<Readonly<{ ok: boolean; json: () => Promise<unknown> }>>;
+) => Promise<{ ok: boolean; json: () => Promise<unknown> }>;
 
 /** Configuration needed to talk to Supabase Auth and the desktop keychain. */
 export type AuthTransportContext = {
@@ -123,11 +113,7 @@ async function _rollbackPartialKeychainWrite(
   }
 }
 
-/**
- * Runs a keychain operation strictly after every previously queued keychain
- * operation settles, without letting an earlier failure poison later tasks.
- */
-export function enqueueKeychainOp<T>(
+function _enqueueKeychainOp<T>(
   options: Readonly<{
     queueState: KeychainQueueState;
     task: () => Promise<T>;
@@ -146,24 +132,20 @@ export function enqueueKeychainOp<T>(
   return run;
 }
 
-/**
- * Exchanges credentials or a refresh token against Supabase `/auth/v1/token`.
- * Returns `null` when the server responds with a non-OK status.
- */
-export async function exchangeForSession(
+async function _exchangeForSession(
   options: Readonly<{
     context: Readonly<AuthTransportContext>;
     grantType: "password" | "refresh_token";
     body: Record<string, unknown>;
   }>,
-): Promise<SupabaseTokenResponse | null> {
+): Promise<SupabaseTokenResponse | undefined> {
   const { context, grantType, body } = options;
   if (!context.supabaseUrl || !context.supabaseAnonKey) {
     throw new Error(
       "Supabase URL or anon key missing; set VITE_SUPABASE_API_URL and VITE_SUPABASE_ANON_KEY in the desktop env.",
     );
   }
-  const res = await context.fetchFn(
+  const tokenResponse = await context.fetchFn(
     `${context.supabaseUrl}/auth/v1/token?grant_type=${grantType}`,
     {
       method: "POST",
@@ -174,17 +156,12 @@ export async function exchangeForSession(
       body: JSON.stringify(body),
     },
   );
-  if (!res.ok) {
-    return null;
-  }
-  return (await res.json()) as SupabaseTokenResponse;
+  return !tokenResponse.ok
+    ? undefined
+    : ((await tokenResponse.json()) as SupabaseTokenResponse);
 }
 
-/**
- * Reads the stored refresh token after queued keychain writes/deletes settle
- * and exchanges it with Supabase Auth.
- */
-export async function exchangeStoredRefreshToken(
+async function _exchangeStoredRefreshToken(
   options: Readonly<{
     context: Readonly<AuthTransportContext>;
     queueState: KeychainQueueState;
@@ -192,7 +169,7 @@ export async function exchangeStoredRefreshToken(
   }>,
 ): Promise<RefreshExchangeResult> {
   const { context, queueState, isCurrent } = options;
-  const refreshToken = await enqueueKeychainOp({
+  const refreshToken = await _enqueueKeychainOp({
     queueState,
     task: async () => {
       if (!isCurrent()) {
@@ -204,21 +181,17 @@ export async function exchangeStoredRefreshToken(
   if (refreshToken === null || !isCurrent()) {
     return { status: "missing" };
   }
-  const data = await exchangeForSession({
+  const data = await _exchangeForSession({
     context,
     grantType: "refresh_token",
     body: { refresh_token: refreshToken },
   }).catch(() => {
-    return null;
+    return undefined;
   });
-  return data === null ? { status: "failed" } : { status: "ok", data };
+  return data === undefined ? { status: "failed" } : { status: "ok", data };
 }
 
-/**
- * Reads and validates the cached offline session from the desktop keychain
- * after any queued keychain mutations finish.
- */
-export async function readCachedSession(
+async function _readCachedSession(
   options: Readonly<{
     keychain: Keychain;
     queueState: KeychainQueueState;
@@ -226,7 +199,7 @@ export async function readCachedSession(
   }>,
 ): Promise<CachedSessionPayload | undefined> {
   const { keychain, queueState, isCurrent } = options;
-  const raw = await enqueueKeychainOp({
+  const raw = await _enqueueKeychainOp({
     queueState,
     task: async () => {
       if (!isCurrent()) {
@@ -241,16 +214,11 @@ export async function readCachedSession(
   return _parseCachedSessionPayload(raw);
 }
 
-/**
- * Persists the rotated refresh token and cached offline session through the
- * serialized keychain queue while `isCurrent()` remains true, rolling back
- * both entries if the second write fails.
- */
-export function persistSessionTokensToKeychain(
+function _persistSessionTokensToKeychain(
   options: Readonly<PersistSessionTokensOptions>,
 ): Promise<boolean> {
   const { keychain, queueState, data, expiresAt, isCurrent } = options;
-  return enqueueKeychainOp({
+  return _enqueueKeychainOp({
     queueState,
     task: async () => {
       if (!isCurrent()) {
@@ -277,9 +245,9 @@ export function persistSessionTokensToKeychain(
           CACHED_SESSION_ACCOUNT,
           JSON.stringify(cached),
         );
-      } catch (err) {
+      } catch (error) {
         await _rollbackPartialKeychainWrite(keychain);
-        throw err;
+        throw error;
       }
       if (!isCurrent()) {
         await _rollbackPartialKeychainWrite(keychain);
@@ -290,31 +258,27 @@ export function persistSessionTokensToKeychain(
   });
 }
 
-/**
- * Deletes both desktop auth keychain entries unconditionally through the
- * serialized FIFO keychain queue, attempting both keys before rethrowing.
- */
-export function deleteSessionTokensFromKeychain(
+function _deleteSessionTokensFromKeychain(
   options: Readonly<{
     keychain: Keychain;
     queueState: KeychainQueueState;
   }>,
 ): Promise<void> {
   const { keychain, queueState } = options;
-  return enqueueKeychainOp({
+  return _enqueueKeychainOp({
     queueState,
     task: async () => {
       let firstError: unknown;
       try {
         await keychain.delete(KEYCHAIN_SERVICE, REFRESH_TOKEN_ACCOUNT);
-      } catch (err) {
-        firstError = err;
+      } catch (error) {
+        firstError = error;
       }
       try {
         await keychain.delete(KEYCHAIN_SERVICE, CACHED_SESSION_ACCOUNT);
-      } catch (err) {
+      } catch (error) {
         if (firstError === undefined) {
-          firstError = err;
+          firstError = error;
         }
       }
       if (firstError !== undefined) {
@@ -323,3 +287,67 @@ export function deleteSessionTokensFromKeychain(
     },
   });
 }
+
+/**
+ * Desktop keychain and Supabase Auth helpers used by `registerAuthHandlers`
+ * to serialize keychain access, exchange tokens, and persist or clear the
+ * offline session.
+ */
+export const AuthSessionHelpers = {
+  /** macOS Keychain service identifier for desktop auth entries. */
+  KEYCHAIN_SERVICE,
+  /** Keychain account key storing the Supabase refresh token. */
+  REFRESH_TOKEN_ACCOUNT,
+  /** Keychain account key storing the offline cached session JSON payload. */
+  CACHED_SESSION_ACCOUNT,
+
+  /**
+   * Runs a keychain operation strictly after every previously queued keychain
+   * operation settles, without letting an earlier failure poison later tasks.
+   *
+   * Called by `AuthSessionHelpers` methods and by `AuthSessionCommitHelpers`.
+   */
+  enqueueKeychainOp: _enqueueKeychainOp,
+
+  /**
+   * Exchanges credentials or a refresh token against Supabase `/auth/v1/token`.
+   * Returns `undefined` when the server responds with a non-OK status.
+   *
+   * Called by `registerAuthHandlers` during sign-in and by
+   * `AuthSessionHelpers.exchangeStoredRefreshToken`.
+   */
+  exchangeForSession: _exchangeForSession,
+
+  /**
+   * Reads the stored refresh token after queued keychain writes/deletes settle
+   * and exchanges it with Supabase Auth.
+   *
+   * Called by `registerAuthHandlers` and `AuthSessionCommitHelpers`.
+   */
+  exchangeStoredRefreshToken: _exchangeStoredRefreshToken,
+
+  /**
+   * Reads and validates the cached offline session from the desktop keychain
+   * after any queued keychain mutations finish.
+   *
+   * Called by `AuthSessionCommitHelpers.restoreOfflineCachedSession`.
+   */
+  readCachedSession: _readCachedSession,
+
+  /**
+   * Stores the rotated refresh token and cached offline session. Resolves
+   * true when both writes land while the session is still current.
+   *
+   * Called by `AuthSessionCommitHelpers.commitAuthenticatedSession` and
+   * `AuthSessionCommitHelpers.refreshSessionIfNeeded`.
+   */
+  persistSessionTokensToKeychain: _persistSessionTokensToKeychain,
+
+  /**
+   * Deletes both desktop auth keychain entries through the serialized FIFO
+   * keychain queue, attempting both keys before rethrowing.
+   *
+   * Called by `registerAuthHandlers` on sign-out.
+   */
+  deleteSessionTokensFromKeychain: _deleteSessionTokensFromKeychain,
+};

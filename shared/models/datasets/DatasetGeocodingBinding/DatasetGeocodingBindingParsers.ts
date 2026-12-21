@@ -3,6 +3,7 @@ import { Model } from "@avandar/models";
 import {
   camelCaseKeysDeep,
   excludeNullsDeep,
+  isString,
   snakeCaseKeysDeep,
   undefinedsToNullsDeep,
 } from "@avandar/utils";
@@ -51,9 +52,7 @@ function _coerceDesktopAddressColumnIds(
     if (!Array.isArray(parsed)) {
       return row;
     }
-    const addressColumnIds = parsed.filter((item): item is string => {
-      return typeof item === "string";
-    });
+    const addressColumnIds = parsed.filter(isString);
     if (addressColumnIds.length !== parsed.length) {
       return row;
     }
@@ -88,11 +87,13 @@ const baseParsers = makeParserRegistry<DatasetGeocodingBindingModel>().build({
 
 /**
  * Converts `public.datasets__geocoding_bindings` rows to and from the
- * `DatasetGeocodingBinding` model. `DatasetGeocodingBindingClient` uses it.
- * The address column ids keep their stored order, most specific first,
- * because the address key depends on that order. Desktop SQLite stores
- * `address_column_ids` as a JSON string, which is decoded before schema
- * validation.
+ * `DatasetGeocodingBinding` model. The address column ids keep their stored
+ * order, most specific first, because the address key depends on that order.
+ * Desktop SQLite stores `address_column_ids` as a JSON string, which is
+ * decoded before schema validation.
+ *
+ * Use it when reading or writing location settings rows, for example a
+ * dataset settings load or a save of the address columns.
  */
 export const DatasetGeocodingBindingParsers = {
   ...baseParsers,

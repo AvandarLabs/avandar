@@ -1,3 +1,4 @@
+import { matchLiteral } from "@avandar/utils";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   createTestClient,
@@ -243,22 +244,27 @@ describe("GeocodedAddressClient logging and error-path PII safety", () => {
       const dummyB = "999 Other Dummy Ave";
 
       const run = async (dummy: string): Promise<unknown> => {
-        const err = makeError(dummy);
+        const error = makeError(dummy);
         const { client } = createTestClient(
           operation === "getAllByDatasetId"
-            ? { desktop: false, webError: err }
-            : { rpcError: err },
+            ? { desktop: false, webError: error }
+            : { rpcError: error },
         );
         const logged = client.withLogger();
-        const call =
-          operation === "getAllByDatasetId"
-            ? logged.getAllByDatasetId({ datasetId: DATASET_ID })
-            : operation === "setManualLocation"
-              ? logged.setManualLocation(MANUAL_PARAMS)
-              : logged.clearManualLocation({
-                  datasetId: DATASET_ID,
-                  addressKey: FICTION.addressKey,
-                });
+        const call = matchLiteral(operation, {
+          getAllByDatasetId: () => {
+            return logged.getAllByDatasetId({ datasetId: DATASET_ID });
+          },
+          setManualLocation: () => {
+            return logged.setManualLocation(MANUAL_PARAMS);
+          },
+          clearManualLocation: () => {
+            return logged.clearManualLocation({
+              datasetId: DATASET_ID,
+              addressKey: FICTION.addressKey,
+            });
+          },
+        });
         return call.catch((caught: unknown) => {
           return caught;
         });

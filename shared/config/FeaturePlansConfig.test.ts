@@ -6,7 +6,7 @@ import {
 } from "$/config/FeaturePlansConfig.ts";
 
 describe("maxGeocodingLookupsPerMonth", () => {
-  it("matches the allowances util__geocoding_monthly_allowance grants", () => {
+  it("keeps the agreed monthly lookup limits 500, 5000, and 25000", () => {
     expect([
       FreePlanLimitsConfig.maxGeocodingLookupsPerMonth,
       BasicPlanLimitsConfig.maxGeocodingLookupsPerMonth,

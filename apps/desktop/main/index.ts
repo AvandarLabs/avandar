@@ -19,17 +19,13 @@ import { getUserDataDir } from "./platform/getUserDataDir";
 import { createDuckDbService } from "./services/createDuckDbService/createDuckDbService";
 import { createFileSystemDatasetBlobStore } from "./services/createFileSystemDatasetBlobStore/createFileSystemDatasetBlobStore";
 import { createKeychain } from "./services/createKeychain/createKeychain";
+import { createSupabaseRestClient } from "./services/createSupabaseRestClient/createSupabaseRestClient";
 import { loadMigrationsFromDir } from "./services/loadMigrations/loadMigrations";
-import {
-  bootstrapSnapshotIfNeeded,
-  clearLocationMirrorIfAccountChanged,
-  clearLocationMirrorTables,
-} from "./services/SnapshotBootstrap/SnapshotBootstrap";
+import { SnapshotBootstrap } from "./services/SnapshotBootstrap/SnapshotBootstrap";
 import {
   openSqliteDatabase,
   runMigrations,
 } from "./services/SqliteService/Sqlite";
-import { createSupabaseRestClient } from "./services/SupabaseRest/SupabaseRest";
 
 const APP_NAME = "Avandar";
 
@@ -99,7 +95,7 @@ const supabaseAnonKey = process.env.VITE_SUPABASE_ANON_KEY;
 
 if (devToken && supabaseUrl && supabaseAnonKey) {
   try {
-    await bootstrapSnapshotIfNeeded({
+    await SnapshotBootstrap.bootstrapSnapshotIfNeeded({
       db: sqliteDb,
       rest: createSupabaseRestClient(),
       accessToken: devToken,
@@ -158,52 +154,57 @@ const ipcServer = createIpcServer(ipcTransport);
 
 registerRdbHandlers(ipcServer, sqliteDb);
 registerDuckDbHandlers(ipcServer, duckdbSvc);
-registerAuthHandlers(ipcServer, keychain, authState, {
-  // Clear another account's location mirror rows before persisting tokens or
-  // publishing an authenticated session. Any failure blocks session commit.
-  onPrepareAuthenticatedSession: (userId, isCurrent) => {
-    if (!isCurrent()) {
-      return;
-    }
-    clearLocationMirrorIfAccountChanged({
-      db: sqliteDb,
-      accountId: userId,
-    });
-  },
-  // Best-effort snapshot refresh after session preparation succeeds. Failures
-  // are logged and do not block sign-in or online session refresh.
-  onAuthenticated: async (accessToken, userId, isCurrent) => {
-    if (!isCurrent()) {
-      return;
-    }
-    if (!supabaseUrl || !supabaseAnonKey) {
-      console.log(
-        "[snapshot-bootstrap] post-signin skipped: Supabase env missing",
-      );
-      return;
-    }
-    try {
-      await bootstrapSnapshotIfNeeded({
+registerAuthHandlers({
+  server: ipcServer,
+  keychain,
+  authState,
+  hooks: {
+    // Clear another account's location mirror rows before persisting tokens or
+    // publishing an authenticated session. Any failure blocks session commit.
+    onPrepareAuthenticatedSession: (userId, isCurrent) => {
+      if (!isCurrent()) {
+        return;
+      }
+      SnapshotBootstrap.clearLocationMirrorIfAccountChanged({
         db: sqliteDb,
-        rest: createSupabaseRestClient(),
-        accessToken,
         accountId: userId,
-        tables: SYNCABLE_TABLES,
-        shouldCommit: isCurrent,
-        logger: { log: console.log, error: console.error },
       });
-    } catch (err) {
-      console.error("[snapshot-bootstrap] post-signin failed:", err);
-    }
-  },
-  onOfflineSessionRestored: (userId) => {
-    clearLocationMirrorIfAccountChanged({
-      db: sqliteDb,
-      accountId: userId,
-    });
-  },
-  onSignedOut: () => {
-    clearLocationMirrorTables(sqliteDb);
+    },
+    // Best-effort snapshot refresh after session preparation succeeds. Failures
+    // are logged and do not block sign-in or online session refresh.
+    onAuthenticated: async (accessToken, userId, isCurrent) => {
+      if (!isCurrent()) {
+        return;
+      }
+      if (!supabaseUrl || !supabaseAnonKey) {
+        console.log(
+          "[snapshot-bootstrap] post-signin skipped: Supabase env missing",
+        );
+        return;
+      }
+      try {
+        await SnapshotBootstrap.bootstrapSnapshotIfNeeded({
+          db: sqliteDb,
+          rest: createSupabaseRestClient(),
+          accessToken,
+          accountId: userId,
+          tables: SYNCABLE_TABLES,
+          shouldCommit: isCurrent,
+          logger: { log: console.log, error: console.error },
+        });
+      } catch (err) {
+        console.error("[snapshot-bootstrap] post-signin failed:", err);
+      }
+    },
+    onOfflineSessionRestored: (userId) => {
+      SnapshotBootstrap.clearLocationMirrorIfAccountChanged({
+        db: sqliteDb,
+        accountId: userId,
+      });
+    },
+    onSignedOut: () => {
+      SnapshotBootstrap.clearLocationMirrorTables(sqliteDb);
+    },
   },
 });
 registerDatasetBlobHandlers(ipcServer, datasetBlobStore);

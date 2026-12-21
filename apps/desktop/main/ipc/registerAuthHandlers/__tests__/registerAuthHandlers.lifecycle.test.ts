@@ -292,11 +292,13 @@ describe("registerAuthHandlers lifecycle hooks", () => {
     authState.user = { id: "user-1", email: "user-1@example.test" };
 
     let resolved = false;
-    const signOutPromise = invoke(AuthContracts.signOut, {}).then((res) => {
-      resolved = true;
-      events.push("signOut-resolved");
-      return res;
-    });
+    const signOutPromise = invoke(AuthContracts.signOut, {}).then(
+      (response) => {
+        resolved = true;
+        events.push("signOut-resolved");
+        return response;
+      },
+    );
 
     await hookStarted.promise;
     expect(events).toEqual(["hook-start"]);

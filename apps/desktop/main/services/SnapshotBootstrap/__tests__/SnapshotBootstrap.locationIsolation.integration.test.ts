@@ -7,12 +7,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { openSqliteDatabase, runMigrations } from "../../SqliteService/Sqlite";
-import {
-  bootstrapSnapshotIfNeeded,
-  clearLocationMirrorIfAccountChanged,
-  clearLocationMirrorTables,
-  LOCATION_MIRROR_TABLES,
-} from "../SnapshotBootstrap";
+import { SnapshotBootstrap } from "../SnapshotBootstrap";
 import {
   makeDeferred,
   makeFailingRest,
@@ -43,7 +38,7 @@ describe("bootstrapSnapshotIfNeeded location mirror account isolation", () => {
     }
   });
 
-  it("clears both location tables on sign-out while leaving non-location tables intact", async () => {
+  it("clearLocationMirrorTables empties both location tables and leaves datasets rows", async () => {
     const db = openLocationMirrorTestDb(dir);
     try {
       await seedLocationMirrorAccountA({
@@ -52,7 +47,7 @@ describe("bootstrapSnapshotIfNeeded location mirror account isolation", () => {
         accountId: "account-a",
       });
 
-      clearLocationMirrorTables(db);
+      SnapshotBootstrap.clearLocationMirrorTables(db);
 
       expect(readLocationBindings(db)).toEqual([]);
       expect(readLocationAddresses(db)).toEqual([]);
@@ -77,12 +72,12 @@ describe("bootstrapSnapshotIfNeeded location mirror account isolation", () => {
         errorMessage: "offline",
       });
       await expect(
-        bootstrapSnapshotIfNeeded({
+        SnapshotBootstrap.bootstrapSnapshotIfNeeded({
           db,
           rest: failedSwitch.rest,
           accessToken: "token-b",
           accountId: "account-b",
-          tables: ["datasets", ...LOCATION_MIRROR_TABLES],
+          tables: ["datasets", ...SnapshotBootstrap.LOCATION_MIRROR_TABLES],
         }),
       ).rejects.toThrow("offline");
 
@@ -104,12 +99,12 @@ describe("bootstrapSnapshotIfNeeded location mirror account isolation", () => {
         errorMessage: "datasets fetch failed",
       });
       await expect(
-        bootstrapSnapshotIfNeeded({
+        SnapshotBootstrap.bootstrapSnapshotIfNeeded({
           db,
           rest: failedEarly.rest,
           accessToken: "token-b",
           accountId: "account-b",
-          tables: ["datasets", ...LOCATION_MIRROR_TABLES],
+          tables: ["datasets", ...SnapshotBootstrap.LOCATION_MIRROR_TABLES],
         }),
       ).rejects.toThrow("datasets fetch failed");
 
@@ -132,11 +127,11 @@ describe("bootstrapSnapshotIfNeeded location mirror account isolation", () => {
         errorMessage: "temporary outage",
       });
       await expect(
-        bootstrapSnapshotIfNeeded({
+        SnapshotBootstrap.bootstrapSnapshotIfNeeded({
           db,
           rest: sameAccountFail.rest,
           accessToken: jwtA,
-          tables: [...LOCATION_MIRROR_TABLES],
+          tables: [...SnapshotBootstrap.LOCATION_MIRROR_TABLES],
         }),
       ).rejects.toThrow("temporary outage");
       expect(readLocationBindings(db)).toEqual([makeSampleBindingA()]);
@@ -147,11 +142,11 @@ describe("bootstrapSnapshotIfNeeded location mirror account isolation", () => {
         errorMessage: "temporary outage",
       });
       await expect(
-        bootstrapSnapshotIfNeeded({
+        SnapshotBootstrap.bootstrapSnapshotIfNeeded({
           db,
           rest: otherAccountFail.rest,
           accessToken: jwtB,
-          tables: [...LOCATION_MIRROR_TABLES],
+          tables: [...SnapshotBootstrap.LOCATION_MIRROR_TABLES],
         }),
       ).rejects.toThrow("temporary outage");
       expect(readLocationBindings(db)).toEqual([]);
@@ -176,12 +171,12 @@ describe("bootstrapSnapshotIfNeeded location mirror account isolation", () => {
         errorMessage: "offline",
       });
       await expect(
-        bootstrapSnapshotIfNeeded({
+        SnapshotBootstrap.bootstrapSnapshotIfNeeded({
           db,
           rest: failedRefresh.rest,
           accessToken: "token-a",
           accountId: "account-a",
-          tables: [...LOCATION_MIRROR_TABLES],
+          tables: [...SnapshotBootstrap.LOCATION_MIRROR_TABLES],
         }),
       ).rejects.toThrow("offline");
 
@@ -207,11 +202,11 @@ describe("bootstrapSnapshotIfNeeded location mirror account isolation", () => {
         errorMessage: "offline",
       });
       await expect(
-        bootstrapSnapshotIfNeeded({
+        SnapshotBootstrap.bootstrapSnapshotIfNeeded({
           db,
           rest: failedRefresh.rest,
           accessToken: "opaque-non-jwt-token",
-          tables: [...LOCATION_MIRROR_TABLES],
+          tables: [...SnapshotBootstrap.LOCATION_MIRROR_TABLES],
         }),
       ).rejects.toThrow("offline");
 
@@ -238,12 +233,12 @@ describe("bootstrapSnapshotIfNeeded location mirror account isolation", () => {
         errorMessage: "temporary outage",
       });
       await expect(
-        bootstrapSnapshotIfNeeded({
+        SnapshotBootstrap.bootstrapSnapshotIfNeeded({
           db,
           rest: sameAccountFail.rest,
           accessToken: jwtA,
           accountId: "   ",
-          tables: [...LOCATION_MIRROR_TABLES],
+          tables: [...SnapshotBootstrap.LOCATION_MIRROR_TABLES],
         }),
       ).rejects.toThrow("temporary outage");
       expect(readLocationBindings(db)).toEqual([makeSampleBindingA()]);
@@ -254,12 +249,12 @@ describe("bootstrapSnapshotIfNeeded location mirror account isolation", () => {
         errorMessage: "temporary outage",
       });
       await expect(
-        bootstrapSnapshotIfNeeded({
+        SnapshotBootstrap.bootstrapSnapshotIfNeeded({
           db,
           rest: otherAccountFail.rest,
           accessToken: jwtB,
           accountId: "   ",
-          tables: [...LOCATION_MIRROR_TABLES],
+          tables: [...SnapshotBootstrap.LOCATION_MIRROR_TABLES],
         }),
       ).rejects.toThrow("temporary outage");
       expect(readLocationBindings(db)).toEqual([]);
@@ -277,11 +272,13 @@ describe("bootstrapSnapshotIfNeeded location mirror account isolation", () => {
       const addressFetchGate = makeDeferred();
       let allowCommit = true;
 
-      const refreshPromise = bootstrapSnapshotIfNeeded({
+      const refreshPromise = SnapshotBootstrap.bootstrapSnapshotIfNeeded({
         db,
         rest: {
-          selectAll: async (table: string) => {
-            if (table === "datasets__geocoding_bindings") {
+          selectAll: async (
+            options: Readonly<{ table: string; accessToken: string }>,
+          ) => {
+            if (options.table === "datasets__geocoding_bindings") {
               return [makeSampleBindingA()];
             }
             fetchStarted.resolve();
@@ -291,7 +288,7 @@ describe("bootstrapSnapshotIfNeeded location mirror account isolation", () => {
         },
         accessToken: "token-a",
         accountId: "account-a",
-        tables: [...LOCATION_MIRROR_TABLES],
+        tables: [...SnapshotBootstrap.LOCATION_MIRROR_TABLES],
         shouldCommit: () => {
           return allowCommit;
         },
@@ -299,7 +296,7 @@ describe("bootstrapSnapshotIfNeeded location mirror account isolation", () => {
 
       await fetchStarted.promise;
       allowCommit = false;
-      clearLocationMirrorTables(db);
+      SnapshotBootstrap.clearLocationMirrorTables(db);
       addressFetchGate.resolve();
       await refreshPromise;
 
@@ -315,7 +312,10 @@ describe("bootstrapSnapshotIfNeeded location mirror account isolation", () => {
     const db = openLocationMirrorTestDb(dir);
     try {
       await seedLocationMirrorAccountA({ db, accountId: "account-a" });
-      clearLocationMirrorIfAccountChanged({ db, accountId: undefined });
+      SnapshotBootstrap.clearLocationMirrorIfAccountChanged({
+        db,
+        accountId: undefined,
+      });
       expect(readLocationBindings(db)).toEqual([]);
       expect(readLocationAddresses(db)).toEqual([]);
     } finally {
@@ -331,7 +331,7 @@ describe("bootstrapSnapshotIfNeeded location mirror account isolation", () => {
       let fkDuringRun1Fetch: number | undefined;
       let allowRun1 = true;
 
-      const run1 = bootstrapSnapshotIfNeeded({
+      const run1 = SnapshotBootstrap.bootstrapSnapshotIfNeeded({
         db,
         rest: {
           selectAll: async () => {
@@ -353,7 +353,7 @@ describe("bootstrapSnapshotIfNeeded location mirror account isolation", () => {
       expect(fkDuringRun1Fetch).toBe(1);
 
       allowRun1 = false;
-      await bootstrapSnapshotIfNeeded({
+      await SnapshotBootstrap.bootstrapSnapshotIfNeeded({
         db,
         rest: {
           selectAll: async () => {
@@ -383,7 +383,7 @@ describe("bootstrapSnapshotIfNeeded location mirror account isolation", () => {
         },
       ]);
       db.run("insert into datasets (id, name) values ('ds-1', 'Example');");
-      clearLocationMirrorTables(db);
+      SnapshotBootstrap.clearLocationMirrorTables(db);
       expect(readDatasetRows(db)).toEqual([{ id: "ds-1", name: "Example" }]);
     } finally {
       db.close();

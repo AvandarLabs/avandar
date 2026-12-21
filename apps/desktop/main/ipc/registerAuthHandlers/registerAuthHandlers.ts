@@ -1,22 +1,15 @@
+import { match } from "ts-pattern";
 import { AuthContracts } from "../../../../../shared/platform/ipc/contracts/AuthContracts";
-import {
-  commitAuthenticatedSession,
-  refreshSessionIfNeeded,
-  restoreOfflineCachedSession,
-} from "./authSessionCommitHelpers";
-import {
-  deleteSessionTokensFromKeychain,
-  exchangeForSession,
-  exchangeStoredRefreshToken,
-} from "./authSessionHelpers";
+import { AuthSessionCommitHelpers } from "./AuthSessionCommitHelpers";
+import { AuthSessionHelpers } from "./AuthSessionHelpers";
 import type { Keychain } from "../../services/createKeychain/createKeychain";
 import type { IpcServer } from "../createIpcServer/createIpcServer";
-import type { AuthLifecycleHooks } from "./authSessionCommitHelpers";
+import type { AuthLifecycleHooks } from "./AuthSessionCommitHelpers";
 import type {
   AuthFetch,
   AuthTransportContext,
   KeychainQueueState,
-} from "./authSessionHelpers";
+} from "./AuthSessionHelpers";
 
 /**
  * Mutable Bun-main auth state shared between the auth IPC handler and
@@ -66,6 +59,22 @@ type OnlineSessionResponseFields = Omit<
   "mode"
 >;
 
+/**
+ * IPC server, keychain, auth state, lifecycle hooks, and optional
+ * Supabase transport overrides needed to register desktop auth handlers.
+ */
+export type RegisterAuthHandlersOptions = {
+  server: IpcServer;
+  keychain: Keychain;
+  authState: AuthState;
+  hooks?: Readonly<AuthLifecycleHooks>;
+  overrides?: Readonly<{
+    supabaseUrl?: string;
+    supabaseAnonKey?: string;
+    fetchFn?: AuthFetch;
+  }>;
+};
+
 function _advanceGeneration(context: Readonly<AuthHandlerContext>): {
   isCurrent: () => boolean;
 } {
@@ -112,12 +121,12 @@ async function _runSignIn(
   options: Readonly<RunSignInOptions>,
 ): Promise<(typeof AuthContracts.signIn)["__response"]> {
   const { context, hooks, request, priorSignOut, isCurrent } = options;
-  const data = await exchangeForSession({
+  const data = await AuthSessionHelpers.exchangeForSession({
     context,
     grantType: "password",
     body: { email: request.email, password: request.password },
   });
-  if (data === null) {
+  if (data === undefined) {
     throw new Error("Sign-in failed");
   }
   await priorSignOut?.catch(() => {
@@ -128,7 +137,7 @@ async function _runSignIn(
   }
   context.authState.accessToken = null;
   context.authState.user = null;
-  const result = await commitAuthenticatedSession({
+  const result = await AuthSessionCommitHelpers.commitAuthenticatedSession({
     context,
     hooks,
     data,
@@ -173,6 +182,34 @@ async function _signInWithPassword(
   }
 }
 
+async function _commitOkDesktopSession(
+  options: Readonly<{
+    context: Readonly<AuthHandlerContext>;
+    hooks: Readonly<AuthLifecycleHooks>;
+    data: Parameters<
+      typeof AuthSessionCommitHelpers.commitAuthenticatedSession
+    >[0]["data"];
+    isCurrent: () => boolean;
+  }>,
+): Promise<(typeof AuthContracts.getSession)["__response"]> {
+  const { context, hooks, data, isCurrent } = options;
+  const result = await AuthSessionCommitHelpers.commitAuthenticatedSession({
+    context,
+    hooks,
+    data,
+    isCurrent,
+  });
+  if (!result.committed) {
+    return { session: null };
+  }
+  return _buildOnlineSessionResponse({
+    userId: data.user.id,
+    email: data.user.email,
+    accessToken: result.accessToken,
+    accessTokenExpiresAt: result.expiresAt,
+  });
+}
+
 async function _runDesktopSessionLookup(
   options: Readonly<{
     context: Readonly<AuthHandlerContext>;
@@ -184,32 +221,29 @@ async function _runDesktopSessionLookup(
   const isCurrent = () => {
     return context.sessionControl.generation === generation;
   };
-  const exchanged = await exchangeStoredRefreshToken({
+  const exchanged = await AuthSessionHelpers.exchangeStoredRefreshToken({
     context,
     queueState: context.sessionControl,
     isCurrent,
   });
-  if (!isCurrent() || exchanged.status === "missing") {
+  if (!isCurrent()) {
     return { session: null };
   }
-  if (exchanged.status === "failed") {
-    return restoreOfflineCachedSession({ context, hooks, isCurrent });
-  }
-  const result = await commitAuthenticatedSession({
-    context,
-    hooks,
-    data: exchanged.data,
-    isCurrent,
-  });
-  if (!result.committed) {
-    return { session: null };
-  }
-  return _buildOnlineSessionResponse({
-    userId: exchanged.data.user.id,
-    email: exchanged.data.user.email,
-    accessToken: result.accessToken,
-    accessTokenExpiresAt: result.expiresAt,
-  });
+  return match(exchanged)
+    .with({ status: "missing" }, () => {
+      return { session: null };
+    })
+    .with({ status: "failed" }, () => {
+      return AuthSessionCommitHelpers.restoreOfflineCachedSession({
+        context,
+        hooks,
+        isCurrent,
+      });
+    })
+    .with({ status: "ok" }, ({ data }) => {
+      return _commitOkDesktopSession({ context, hooks, data, isCurrent });
+    })
+    .exhaustive();
 }
 
 async function _getDesktopSession(
@@ -259,8 +293,8 @@ async function _executeSignOut(
   if (hooks.onSignedOut) {
     try {
       await hooks.onSignedOut();
-    } catch (err) {
-      firstError = err;
+    } catch (error) {
+      firstError = error;
     }
   }
   const deleteError = await deleteOutcome;
@@ -286,15 +320,15 @@ async function _signOut(
   context.authState.accessToken = null;
   context.authState.user = null;
   const priorSignOut = context.sessionControl.inFlightSignOut;
-  const deleteOutcome = deleteSessionTokensFromKeychain({
+  const deleteOutcome = AuthSessionHelpers.deleteSessionTokensFromKeychain({
     keychain: context.keychain,
     queueState: context.sessionControl,
   }).then(
     () => {
       return undefined;
     },
-    (err: unknown) => {
-      return err;
+    (error: unknown) => {
+      return error;
     },
   );
   const signOutPromise = _executeSignOut({
@@ -323,16 +357,9 @@ async function _signOut(
  * sign-out and keychain write rollback.
  */
 export function registerAuthHandlers(
-  server: IpcServer,
-  keychain: Keychain,
-  authState: AuthState,
-  hooks: Readonly<AuthLifecycleHooks> = {},
-  overrides: Readonly<{
-    supabaseUrl?: string;
-    supabaseAnonKey?: string;
-    fetchFn?: AuthFetch;
-  }> = {},
+  options: Readonly<RegisterAuthHandlersOptions>,
 ): void {
+  const { server, keychain, authState, hooks = {}, overrides = {} } = options;
   const context: AuthHandlerContext = {
     supabaseUrl:
       overrides.supabaseUrl ?? process.env.VITE_SUPABASE_API_URL ?? "",
@@ -360,6 +387,6 @@ export function registerAuthHandlers(
     return _getDesktopSession({ context, hooks });
   });
   server.handle(AuthContracts.refreshIfNeeded, () => {
-    return refreshSessionIfNeeded(context);
+    return AuthSessionCommitHelpers.refreshSessionIfNeeded(context);
   });
 }

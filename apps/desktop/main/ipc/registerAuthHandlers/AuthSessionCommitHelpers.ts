@@ -1,19 +1,10 @@
-/*
- * Authenticated session commit and offline-session restore helpers shared by
- * registerAuthHandlers.
- */
-
-import {
-  exchangeStoredRefreshToken,
-  persistSessionTokensToKeychain,
-  readCachedSession,
-} from "./authSessionHelpers";
+import { AuthSessionHelpers } from "./AuthSessionHelpers";
 import type { AuthContracts } from "../../../../../shared/platform/ipc/contracts/AuthContracts";
 import type {
   AuthTransportContext,
   KeychainQueueState,
   SupabaseTokenResponse,
-} from "./authSessionHelpers";
+} from "./AuthSessionHelpers";
 
 /** Minimal auth state surface updated when a session commits or restores. */
 export type MutableAuthState = {
@@ -111,8 +102,8 @@ async function _notifyAuthenticated(
       options.userId,
       options.isCurrent,
     );
-  } catch (err) {
-    console.error("[auth] onAuthenticated hook failed:", err);
+  } catch (error) {
+    console.error("[auth] onAuthenticated hook failed:", error);
   }
 }
 
@@ -121,32 +112,26 @@ async function _persistSessionTokensOrRollback(
 ): Promise<boolean> {
   const { context, hooks, data, expiresAt, isCurrent } = options;
   try {
-    return await persistSessionTokensToKeychain({
+    return await AuthSessionHelpers.persistSessionTokensToKeychain({
       keychain: context.keychain,
       queueState: context.sessionControl,
       data,
       expiresAt,
       isCurrent,
     });
-  } catch (err) {
+  } catch (error) {
     if (isCurrent() && hooks.onSignedOut) {
       try {
         await hooks.onSignedOut();
-      } catch (cleanupErr) {
-        console.error("[auth] rollback onSignedOut failed:", cleanupErr);
+      } catch (cleanupError) {
+        console.error("[auth] rollback onSignedOut failed:", cleanupError);
       }
     }
-    throw err;
+    throw error;
   }
 }
 
-/**
- * Runs mandatory `onPrepareAuthenticatedSession` preparation, best-effort
- * `onAuthenticated` refresh, serialized keychain persistence (rolling back via
- * `onSignedOut` if keychain persistence throws), and `authState` publication
- * only while `isCurrent` remains true.
- */
-export async function commitAuthenticatedSession(
+async function _commitAuthenticatedSession(
   options: Readonly<{
     context: Readonly<AuthCommitContext>;
     hooks: Readonly<AuthLifecycleHooks>;
@@ -188,11 +173,7 @@ export async function commitAuthenticatedSession(
   return { committed: true, accessToken: data.access_token, expiresAt };
 }
 
-/**
- * Restores the cached offline session from the keychain when online refresh
- * fails, invoking `onOfflineSessionRestored` before publishing `authState`.
- */
-export async function restoreOfflineCachedSession(
+async function _restoreOfflineCachedSession(
   options: Readonly<{
     context: Readonly<AuthCommitContext>;
     hooks: Readonly<AuthLifecycleHooks>;
@@ -200,7 +181,7 @@ export async function restoreOfflineCachedSession(
   }>,
 ): Promise<(typeof AuthContracts.getSession)["__response"]> {
   const { context, hooks, isCurrent } = options;
-  const cached = await readCachedSession({
+  const cached = await AuthSessionHelpers.readCachedSession({
     keychain: context.keychain,
     queueState: context.sessionControl,
     isCurrent,
@@ -211,8 +192,8 @@ export async function restoreOfflineCachedSession(
   if (hooks.onOfflineSessionRestored) {
     try {
       await hooks.onOfflineSessionRestored(cached.userId);
-    } catch (err) {
-      console.error("[auth] onOfflineSessionRestored hook failed:", err);
+    } catch (error) {
+      console.error("[auth] onOfflineSessionRestored hook failed:", error);
       return { session: null };
     }
   }
@@ -254,12 +235,7 @@ function _getRefreshableUserId(
     : undefined;
 }
 
-/**
- * Refreshes an expiring active session when no auth transition is in flight,
- * checking session generation and user identity before persisting or mutating
- * `authState`.
- */
-export async function refreshSessionIfNeeded(
+async function _refreshSessionIfNeeded(
   context: Readonly<AuthRefreshContext>,
 ): Promise<(typeof AuthContracts.refreshIfNeeded)["__response"]> {
   const expectedUserId = _getRefreshableUserId(context);
@@ -271,7 +247,7 @@ export async function refreshSessionIfNeeded(
   const isCurrent = () => {
     return sessionControl.generation === generation;
   };
-  const exchanged = await exchangeStoredRefreshToken({
+  const exchanged = await AuthSessionHelpers.exchangeStoredRefreshToken({
     context,
     queueState: sessionControl,
     isCurrent,
@@ -284,7 +260,7 @@ export async function refreshSessionIfNeeded(
     return { refreshed: false };
   }
   const expiresAt = Date.now() + exchanged.data.expires_in * 1000;
-  const stillCurrent = await persistSessionTokensToKeychain({
+  const stillCurrent = await AuthSessionHelpers.persistSessionTokensToKeychain({
     keychain: context.keychain,
     queueState: sessionControl,
     data: exchanged.data,
@@ -301,3 +277,35 @@ export async function refreshSessionIfNeeded(
   };
   return { refreshed: true };
 }
+
+/**
+ * Authenticated session commit, offline restore, and refresh helpers used by
+ * `registerAuthHandlers` after a successful token exchange or cached fallback.
+ */
+export const AuthSessionCommitHelpers = {
+  /**
+   * Commits an authenticated session and returns whether the commit landed
+   * plus the access token and expiry.
+   *
+   * Called by `registerAuthHandlers` after sign-in and online session lookup.
+   */
+  commitAuthenticatedSession: _commitAuthenticatedSession,
+
+  /**
+   * Restores the cached offline session from the keychain when online refresh
+   * fails, invoking `onOfflineSessionRestored` before publishing `authState`.
+   *
+   * Called by `registerAuthHandlers` when the stored refresh token cannot be
+   * exchanged.
+   */
+  restoreOfflineCachedSession: _restoreOfflineCachedSession,
+
+  /**
+   * Refreshes an expiring active session when no auth transition is in flight,
+   * checking session generation and user identity before persisting or mutating
+   * `authState`.
+   *
+   * Called by `registerAuthHandlers` for `auth.refreshIfNeeded`.
+   */
+  refreshSessionIfNeeded: _refreshSessionIfNeeded,
+};

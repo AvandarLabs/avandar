@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { DatasetGeocodingBindingParsers } from "$/models/datasets/DatasetGeocodingBinding/DatasetGeocodingBinding";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
+import type { DatasetGeocodingBinding } from "$/models/datasets/DatasetGeocodingBinding/DatasetGeocodingBinding";
 
 const { rpcMock } = vi.hoisted(() => {
   return { rpcMock: vi.fn() };
@@ -25,7 +27,7 @@ const STREET_COLUMN_ID =
 const CITY_COLUMN_ID =
   "c2500002-0000-4000-8000-000000000002" as DatasetColumn.Id;
 
-const SAVED_ROW = {
+const SAVED_ROW: DatasetGeocodingBinding.T<"DBRead"> = {
   address_column_ids: [STREET_COLUMN_ID, CITY_COLUMN_ID],
   consented_at: "2026-12-20T10:00:00+00:00",
   consented_by: "c2000001-0000-4000-8000-000000000001",
@@ -87,15 +89,27 @@ describe("DatasetGeocodingBindingClient.save", () => {
 });
 
 describe("DatasetGeocodingBindingClient.getByDatasetId", () => {
-  it("loads the dataset's one settings row through the mirrored getOne", async () => {
-    const getOneSpy = vi
-      .spyOn(DatasetGeocodingBindingClient, "getOne")
-      .mockResolvedValue(undefined);
-    await DatasetGeocodingBindingClient.getByDatasetId({
-      datasetId: DATASET_ID,
-    });
-    expect(getOneSpy).toHaveBeenCalledWith({
-      where: { dataset_id: { eq: DATASET_ID } },
-    });
+  it("returns undefined when the dataset has no location settings", async () => {
+    vi.spyOn(DatasetGeocodingBindingClient, "getOne").mockResolvedValue(
+      undefined,
+    );
+    await expect(
+      DatasetGeocodingBindingClient.getByDatasetId({
+        datasetId: DATASET_ID,
+      }),
+    ).resolves.toBeUndefined();
+  });
+
+  it("returns the dataset's location settings model when a row exists", async () => {
+    const binding =
+      DatasetGeocodingBindingParsers.fromDBReadToModelRead(SAVED_ROW);
+    vi.spyOn(DatasetGeocodingBindingClient, "getOne").mockResolvedValue(
+      binding,
+    );
+    await expect(
+      DatasetGeocodingBindingClient.getByDatasetId({
+        datasetId: DATASET_ID,
+      }),
+    ).resolves.toEqual(binding);
   });
 });

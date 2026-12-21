@@ -5,7 +5,7 @@
 
 import { describe, expect, it, vi } from "vitest";
 import { AuthContracts } from "$/platform/ipc/contracts/AuthContracts";
-import { commitAuthenticatedSession } from "../authSessionCommitHelpers";
+import { AuthSessionCommitHelpers } from "../AuthSessionCommitHelpers";
 import {
   CACHED_SESSION_KEYCHAIN_KEY,
   makeAuthHarness,
@@ -29,7 +29,7 @@ describe("commitAuthenticatedSession mandatory preparation", () => {
     const onSignedOut = vi.fn();
 
     await expect(
-      commitAuthenticatedSession({
+      AuthSessionCommitHelpers.commitAuthenticatedSession({
         context,
         hooks: {
           onPrepareAuthenticatedSession,
@@ -68,7 +68,7 @@ describe("commitAuthenticatedSession mandatory preparation", () => {
     const onAuthenticated = vi.fn();
 
     await expect(
-      commitAuthenticatedSession({
+      AuthSessionCommitHelpers.commitAuthenticatedSession({
         context,
         hooks: {
           onPrepareAuthenticatedSession,
@@ -102,7 +102,7 @@ describe("commitAuthenticatedSession mandatory preparation", () => {
     const onPrepareAuthenticatedSession = vi.fn();
     const onAuthenticated = vi.fn();
 
-    const result = await commitAuthenticatedSession({
+    const result = await AuthSessionCommitHelpers.commitAuthenticatedSession({
       context,
       hooks: {
         onPrepareAuthenticatedSession,
@@ -140,7 +140,7 @@ describe("commitAuthenticatedSession mandatory preparation", () => {
     });
     const onAuthenticated = vi.fn();
 
-    const commitPromise = commitAuthenticatedSession({
+    const commitPromise = AuthSessionCommitHelpers.commitAuthenticatedSession({
       context,
       hooks: {
         onPrepareAuthenticatedSession,
@@ -183,7 +183,7 @@ describe("commitAuthenticatedSession mandatory preparation", () => {
       events.push("authenticated");
     });
 
-    const result = await commitAuthenticatedSession({
+    const result = await AuthSessionCommitHelpers.commitAuthenticatedSession({
       context,
       hooks: {
         onPrepareAuthenticatedSession,
@@ -220,7 +220,7 @@ describe("commitAuthenticatedSession mandatory preparation", () => {
     const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
 
     try {
-      const result = await commitAuthenticatedSession({
+      const result = await AuthSessionCommitHelpers.commitAuthenticatedSession({
         context,
         hooks: {
           onPrepareAuthenticatedSession,

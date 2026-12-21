@@ -230,9 +230,9 @@ describe("registerAuthHandlers concurrency guards", () => {
     const firstCall = invoke(AuthContracts.getSession, {});
     await hookStarted.promise;
     let secondSettled = false;
-    const secondCall = invoke(AuthContracts.getSession, {}).then((res) => {
+    const secondCall = invoke(AuthContracts.getSession, {}).then((response) => {
       secondSettled = true;
-      return res;
+      return response;
     });
 
     await Promise.resolve();

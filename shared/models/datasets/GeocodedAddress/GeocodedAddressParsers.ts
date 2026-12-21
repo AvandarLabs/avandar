@@ -8,6 +8,7 @@ import {
   undefinedsToNullsDeep,
 } from "@avandar/utils";
 import { z } from "zod";
+import { GEOCODE_PRECISIONS } from "$/utils/geocoding/geocoding.types.ts";
 import type { GeocodedAddressModel } from "$/models/datasets/GeocodedAddress/GeocodedAddress.types.ts";
 import type { Expect } from "@avandar/utils";
 import type { ZodSchemaEqualsTypes } from "@utils/zod/index.ts";
@@ -23,7 +24,7 @@ const DBReadSchema = z.object({
   longitude: z.number().nullable(),
   matched_label: z.string().nullable(),
   matched_level: z.number().nullable(),
-  precision: z.enum(["address", "street", "district", "region"]).nullable(),
+  precision: z.enum(GEOCODE_PRECISIONS).nullable(),
   source: z.enum(["provider", "manual"]),
   status: z.enum(["found", "not_found"]),
   updated_at: z.iso.datetime({ offset: true }),
@@ -45,8 +46,10 @@ function _snakeCaseRow(
 
 /**
  * Converts `public.datasets__geocoded_addresses` rows to and from the
- * `GeocodedAddress` model. `GeocodedAddressClient` uses it. Null columns
- * read as `undefined`.
+ * `GeocodedAddress` model. Null columns read as `undefined`.
+ *
+ * Use it when reading found-location rows into the model, for example a
+ * dataset location list or a review screen.
  */
 export const GeocodedAddressParsers =
   makeParserRegistry<GeocodedAddressModel>().build({

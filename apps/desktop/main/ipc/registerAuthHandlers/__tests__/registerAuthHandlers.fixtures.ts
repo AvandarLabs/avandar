@@ -8,7 +8,7 @@ import { createAuthState, registerAuthHandlers } from "../registerAuthHandlers";
 import type { IpcContract } from "$/platform/ipc/contracts/defineIpcContract";
 import type { Keychain } from "../../../services/createKeychain/createKeychain";
 import type { IpcServer } from "../../createIpcServer/createIpcServer";
-import type { AuthCommitContext } from "../authSessionCommitHelpers";
+import type { AuthCommitContext } from "../AuthSessionCommitHelpers";
 import type { AuthState } from "../registerAuthHandlers";
 
 type RegisteredHandler = (request: unknown) => Promise<unknown> | unknown;
@@ -215,21 +215,21 @@ export function makeAuthHarness(
     };
   });
 
-  registerAuthHandlers(
+  registerAuthHandlers({
     server,
     keychain,
     authState,
-    {
+    hooks: {
       onPrepareAuthenticatedSession: options.onPrepareAuthenticatedSession,
       onAuthenticated: options.onAuthenticated,
       onOfflineSessionRestored: options.onOfflineSessionRestored,
       onSignedOut: options.onSignedOut,
     },
-    {
+    overrides: {
       supabaseUrl: "https://auth.example.test",
       supabaseAnonKey: "anon-key",
       fetchFn,
     },
-  );
+  });
   return { authState, store, fetchFn, invoke };
 }

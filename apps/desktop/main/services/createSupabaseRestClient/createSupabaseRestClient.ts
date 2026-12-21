@@ -57,24 +57,21 @@ export type SupabaseRestClientFactory = (
 /**
  * Minimal "read every row of a table" surface used by the snapshot
  * bootstrap. Lives in Bun main so the webview never sees the anon key.
- * For now, this is the only Supabase-talking code path outside the
- * webview; the sync engine will eventually reuse the same surface.
  */
 export type SupabaseRestClient = {
   /**
    * Page through every row of `table` from Supabase under the user's
    * JWT (so RLS scopes the result to that user's data).
    *
-   * @param table - Public-schema table name.
-   * @param accessToken - User access token (passed as `Authorization:
-   *   Bearer …` on every request).
+   * @param options.table - Public-schema table name.
+   * @param options.accessToken - User access token (passed as
+   *   `Authorization: Bearer …` on every request).
    * @returns Every row in the table as Supabase JS returned it
    *   (booleans are real booleans, `jsonb` columns are already parsed
    *   JS objects).
    */
   selectAll: (
-    table: string,
-    accessToken: string,
+    options: Readonly<{ table: string; accessToken: string }>,
   ) => Promise<ReadonlyArray<Record<string, unknown>>>;
 };
 
@@ -139,18 +136,17 @@ function _buildKeysetError(
   options: Readonly<{
     table: string;
     pageIndex: number;
-    code: string | null | undefined;
+    code: string | undefined;
   }>,
 ): Error {
   const { table, pageIndex, code } = options;
-  if (typeof code === "string" && VETTED_ERROR_CODE_PATTERN.test(code)) {
-    return new Error(
-      `Supabase selectAll ${table} failed (keyset page ${pageIndex}, code ${code})`,
-    );
-  }
-  return new Error(
-    `Supabase selectAll ${table} failed (keyset page ${pageIndex})`,
-  );
+  return typeof code === "string" && VETTED_ERROR_CODE_PATTERN.test(code)
+    ? new Error(
+        `Supabase selectAll ${table} failed (keyset page ${pageIndex}, code ${code})`,
+      )
+    : new Error(
+        `Supabase selectAll ${table} failed (keyset page ${pageIndex})`,
+      );
 }
 
 async function _selectAllByKeyset(
@@ -159,7 +155,7 @@ async function _selectAllByKeyset(
     pageSize: number;
     table: string;
   }>,
-): Promise<ReadonlyArray<Record<string, unknown>>> {
+): Promise<Array<Record<string, unknown>>> {
   const { client, pageSize, table } = options;
   const all: Array<Record<string, unknown>> = [];
   let lastId: string | undefined;
@@ -177,7 +173,11 @@ async function _selectAllByKeyset(
         ? await orderedQuery.limit(pageSize)
         : await orderedQuery.gt("id", lastId).limit(pageSize);
     if (error) {
-      throw _buildKeysetError({ table, pageIndex, code: error.code });
+      throw _buildKeysetError({
+        table,
+        pageIndex,
+        code: error.code ?? undefined,
+      });
     }
     if (!Array.isArray(data)) {
       throw new Error(
@@ -203,7 +203,7 @@ async function _selectAllByRange(
     pageSize: number;
     table: string;
   }>,
-): Promise<ReadonlyArray<Record<string, unknown>>> {
+): Promise<Array<Record<string, unknown>>> {
   const { client, pageSize, table } = options;
   const all: Array<Record<string, unknown>> = [];
   let from = 0;
@@ -234,14 +234,13 @@ async function _selectAllByRange(
 
 async function _selectAllTableRows(
   options: Readonly<_SelectAllTableRowsOptions>,
-): Promise<ReadonlyArray<Record<string, unknown>>> {
+): Promise<Array<Record<string, unknown>>> {
   const { url, anonKey, pageSize, table, accessToken, createClientFn } =
     options;
   const client = createClientFn({ url, anonKey, accessToken });
-  if (KEYSET_ORDERED_TABLES.has(table)) {
-    return _selectAllByKeyset({ client, pageSize, table });
-  }
-  return _selectAllByRange({ client, pageSize, table });
+  return KEYSET_ORDERED_TABLES.has(table)
+    ? _selectAllByKeyset({ client, pageSize, table })
+    : _selectAllByRange({ client, pageSize, table });
 }
 
 /**
@@ -276,13 +275,13 @@ export function createSupabaseRestClient(
   }
 
   return {
-    selectAll: (table, accessToken) => {
+    selectAll: (options) => {
       return _selectAllTableRows({
         url,
         anonKey,
         pageSize,
-        table,
-        accessToken,
+        table: options.table,
+        accessToken: options.accessToken,
         createClientFn,
       });
     },
