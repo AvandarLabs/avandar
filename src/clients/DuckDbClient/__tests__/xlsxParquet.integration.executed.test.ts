@@ -1,0 +1,272 @@
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import * as XLSX from "xlsx";
+import { prepareXlsx } from "@/workers/xlsxSniff/prepareXlsx/prepareXlsx";
+import { LATE_PROSE } from "../../../../tests/data/google-sheet-late-prose/makeTestXlsxData";
+import { withDuckDb } from "../../../../tests/integration/queries/executedDuckDb";
+import { makeXlsxCopySql } from "../makeXlsxCopySql";
+import type { PreparedXlsx } from "@/workers/xlsxSniff/prepareXlsx/prepareXlsx";
+import type { DuckDBConnection } from "@duckdb/node-api";
+
+function _workbookBytes(sheet: XLSX.WorkSheet): ArrayBuffer {
+  const workbook = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(workbook, sheet, "Data");
+  return XLSX.write(workbook, { type: "array", bookType: "xlsx" });
+}
+
+async function _roundTrip({
+  prepared,
+  check,
+}: {
+  prepared: PreparedXlsx;
+  check: (connection: DuckDBConnection) => Promise<void>;
+}): Promise<void> {
+  const dir = await mkdtemp(join(tmpdir(), "xlsx-parquet-"));
+  try {
+    const csvPath = join(dir, "source.csv");
+    const parquetPath = join(dir, "output.parquet");
+    await writeFile(
+      csvPath,
+      new Uint8Array(await prepared.csvFile.arrayBuffer()),
+    );
+    await withDuckDb(async (connection) => {
+      await connection.run(
+        makeXlsxCopySql({ csvPath, parquetPath, columns: prepared.columns }),
+      );
+    });
+    await withDuckDb(async (connection) => {
+      await connection.run(
+        `CREATE VIEW workbook AS SELECT * FROM read_parquet('${parquetPath}')`,
+      );
+      await check(connection);
+    });
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+}
+
+describe("typed XLSX Parquet", () => {
+  it("reopens all 701 rows with text confined to the late note", async () => {
+    const sheet = XLSX.utils.aoa_to_sheet([
+      [
+        "seq",
+        "note",
+        "rate",
+        "flag",
+        "id",
+        "reported_on",
+        "observed_at",
+        "comment",
+      ],
+      ...Array.from({ length: 701 }, (_, i) => {return [
+        i + 1,
+        i === 700 ? "review last" : i,
+        i + 1.25,
+        i === 0 ? false : i === 700 ? true : null,
+        "0012",
+        46027,
+        46352.537541331018,
+        i === 0 ? '  a,"b"\n雪  ' : i === 1 ? "" : i === 2 ? "x" : null,
+      ]}),
+    ]);
+    sheet.F2!.z = "yyyy-mm-dd";
+    sheet.G2!.z = "yyyy-mm-dd hh:mm:ss";
+    const prepared = prepareXlsx({
+      bytes: _workbookBytes(sheet),
+      maxPreviewRows: 200,
+    });
+    await _roundTrip({
+      prepared,
+      check: async (connection) => {
+        const shape = await connection.runAndReadAll("DESCRIBE workbook");
+        expect(shape.getRows().map((row) => {return row.slice(0, 2)})).toEqual([
+          ["seq", "BIGINT"],
+          ["note", "VARCHAR"],
+          ["rate", "DOUBLE"],
+          ["flag", "BOOLEAN"],
+          ["id", "VARCHAR"],
+          ["reported_on", "DATE"],
+          ["observed_at", "TIMESTAMP"],
+          ["comment", "VARCHAR"],
+        ]);
+        const counts = await connection.runAndReadAll(
+          "SELECT count(*),count(*)-count(flag),count(*)-count(comment),count(*) FILTER(WHERE comment='') FROM workbook",
+        );
+        expect(counts.getRows()).toEqual([[701n, 699n, 698n, 1n]]);
+        const first = await connection.runAndReadAll(
+          "SELECT seq,note,rate,flag,id,reported_on::VARCHAR,observed_at::VARCHAR,comment FROM workbook WHERE seq=1",
+        );
+        expect(first.getRows()).toEqual([
+          [
+            1n,
+            "0",
+            1.25,
+            false,
+            "0012",
+            "2026-01-05",
+            "2026-11-26 12:54:03.571",
+            '  a,"b"\n雪  ',
+          ],
+        ]);
+        const last = await connection.runAndReadAll(
+          "SELECT seq,note,rate,flag FROM workbook WHERE seq=701",
+        );
+        expect(last.getRows()).toEqual([[701n, "review last", 701.25, true]]);
+      },
+    });
+  });
+
+  it("retains the late prose row from the real series workbook", async () => {
+    const bytes = Uint8Array.from(
+      await readFile(
+        "tests/data/google-sheet-late-prose/google-sheet-late-prose.xlsx",
+      ),
+    ).buffer;
+    await _roundTrip({
+      prepared: prepareXlsx({ bytes, sheet: "Series", maxPreviewRows: 200 }),
+      check: async (connection) => {
+        const rows = await connection.runAndReadAll(
+          "SELECT count(*),count(*)-count(indicator_value),first(indicator_value),last(indicator_value) FROM workbook",
+        );
+        expect(rows.getRows()).toEqual([[701n, 0n, "0", LATE_PROSE]]);
+      },
+    });
+  });
+
+  it("preserves the ordered special headers and multi-chunk values", async () => {
+    const payload = `雪😀${"x".repeat(128)}\r\n" '`;
+    const sheet = XLSX.utils.aoa_to_sheet([
+      ["10", "2", "__proto__", "a'b\"c", "$pqFile$"],
+      ...Array.from({ length: 4096 }, (_, i) => {return [
+        i,
+        payload,
+        null,
+        i % 2 === 0,
+        false,
+      ]}),
+    ]);
+    const prepared = prepareXlsx({
+      bytes: _workbookBytes(sheet),
+      maxPreviewRows: 200,
+    });
+    expect(prepared.previewRows).toHaveLength(200);
+    expect(prepared.csvFile.size).toBeGreaterThan(512 * 1024);
+    await _roundTrip({
+      prepared,
+      check: async (connection) => {
+        const actual = await connection.runAndReadAll("SELECT * FROM workbook");
+        expect(actual.getRows()).toEqual(
+          Array.from({ length: 4096 }, (_, i) => {return [
+            BigInt(i),
+            payload,
+            null,
+            i % 2 === 0,
+            false,
+          ]}),
+        );
+      },
+    });
+  });
+
+  it("rejects invalid typed input instead of silently dropping a value", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "xlsx-invalid-"));
+    try {
+      const csvPath = join(dir, "invalid.csv");
+      const parquetPath = join(dir, "invalid.parquet");
+      await writeFile(csvPath, '"oops"\n');
+      const prepared = prepareXlsx({
+        bytes: _workbookBytes(XLSX.utils.aoa_to_sheet([["value"], [1]])),
+        maxPreviewRows: 0,
+      });
+      await withDuckDb(async (connection) => {
+        await expect(
+          connection.run(
+            makeXlsxCopySql({
+              csvPath,
+              parquetPath,
+              columns: prepared.columns,
+            }),
+          ),
+        ).rejects.toThrow();
+      });
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("matches raw values in the real California workbook", async () => {
+    const bytes = Uint8Array.from(
+      await readFile(
+        "tests/data/small-california-covid-sample/small-california-covid-sample.xlsx",
+      ),
+    ).buffer;
+    await _roundTrip({
+      prepared: prepareXlsx({ bytes, sheet: "Sheet1", maxPreviewRows: 200 }),
+      check: async (connection) => {
+        const actual = await connection.runAndReadAll(
+          "SELECT count(*),typeof(first(Lat)),first(Lat),typeof(first(daily_new_cases)),first(daily_new_cases),typeof(first(date)),first(date) FROM workbook",
+        );
+        expect(actual.getRows()).toEqual([
+          [
+            100n,
+            "DOUBLE",
+            37.64629437,
+            "BIGINT",
+            31n,
+            "BIGINT",
+            1588291200000n,
+          ],
+        ]);
+      },
+    });
+  });
+
+  it("round trips calendar evidence, bad serials and numeric magnitude independently", async () => {
+    const serial = 46352.537541331018;
+    const sheet = XLSX.utils.aoa_to_sheet([
+      ["early", "late", "control", "invalid", "date", "latePromotion"],
+      ...Array.from({ length: 202 }, (_, i) => {return [
+        serial,
+        serial,
+        serial,
+        i === 1 ? 60 : 46027,
+        46027,
+        i === 200 ? 2.5 : 2,
+      ]}),
+    ]);
+    sheet.A2!.z = "yyyy-mm-dd hh:mm:ss";
+    sheet.B94!.z = "yyyy-mm-dd hh:mm:ss";
+    sheet.D2!.z = "yyyy-mm-dd";
+    sheet.D3!.z = "yyyy-mm-dd";
+    sheet.E202!.z = "yyyy-mm-dd";
+    await _roundTrip({
+      prepared: prepareXlsx({
+        bytes: _workbookBytes(sheet),
+        maxPreviewRows: 200,
+      }),
+      check: async (connection) => {
+        const actual = await connection.runAndReadAll(
+          "SELECT count(*),count(*) FILTER (WHERE early=TIMESTAMP '2026-11-26 12:54:03.571' AND late=early),typeof(max(control)),max(control),first(invalid),last(date)::VARCHAR,typeof(max(latePromotion)),max(latePromotion) FROM workbook",
+        );
+        expect(actual.getRows()).toEqual([
+          [
+            202n,
+            202n,
+            "DOUBLE",
+            serial,
+            "2026-01-05",
+            "2026-01-05",
+            "DOUBLE",
+            2.5,
+          ],
+        ]);
+        const invalid = await connection.runAndReadAll(
+          "SELECT count(*) FROM workbook WHERE invalid='60'",
+        );
+        expect(invalid.getRows()).toEqual([[1n]]);
+      },
+    });
+  });
+});
