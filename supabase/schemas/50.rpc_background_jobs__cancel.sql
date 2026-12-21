@@ -1,7 +1,7 @@
 /**
- * Cancels a queued or running job and deletes its payload. The job server
- * sees the cancel at its next heartbeat and stops. Cancelling a job that
- * already finished does nothing.
+ * Cancels a queued or running job and deletes its active claim and payload.
+ * The job server sees the cancel at its next heartbeat and stops. Cancelling
+ * a job that already finished does nothing.
  *
  * SECURITY DEFINER because signed-in users cannot write `background_jobs`.
  * It checks workspace membership first, then verifies that the caller either
@@ -66,6 +66,9 @@ begin
     j.status in ('queued', 'running');
 
   if found then
+    delete from public.background_jobs__claims c
+    where c.job_id = p_job_id;
+
     delete from public.background_jobs__payloads p
     where p.job_id = p_job_id;
   end if;
