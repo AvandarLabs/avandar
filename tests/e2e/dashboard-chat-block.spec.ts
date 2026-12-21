@@ -109,9 +109,11 @@ test.describe("dashboard chat → P-block", () => {
     await composer.fill("add a bar chart of California cases by region");
     await composer.press("Enter");
 
-    // The assistant text should appear, confirming the round-trip.
+    // The verified localized insert confirmation should appear.
     await expect(
-      page.getByText(/Added a bar chart of California cases/i),
+      page.getByText(
+        /Added the block to your dashboard\. Remember to Save your changes\./i,
+      ),
     ).toBeVisible({ timeout: MEDIUM_WAIT });
 
     expect(chatTurns).toBeGreaterThanOrEqual(1);
