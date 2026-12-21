@@ -49,6 +49,8 @@ with public_tables as (
       'data_dictionaries__entries',
       'data_dictionaries__entry_codings',
       'dataset_columns__dictionary_bindings',
+      'datasets__geocoded_addresses',
+      'datasets__geocoding_bindings',
       'datasets__postgres_table',
       'map_jitter_salts',
       'plugin_content_imports',
@@ -120,6 +122,8 @@ with public_tables as (
       'data_dictionaries__entries',
       'data_dictionaries__entry_codings',
       'dataset_columns__dictionary_bindings',
+      'datasets__geocoded_addresses',
+      'datasets__geocoding_bindings',
       'subscriptions',
       'usage_analytics_events',
       'workspaces__geocoding_usage'
