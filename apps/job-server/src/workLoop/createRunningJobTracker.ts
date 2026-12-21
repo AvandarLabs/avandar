@@ -19,8 +19,8 @@ export type RunningJobTracker = {
   getLatestState: () => unknown;
   /** True once any heartbeat answered that the job stopped running. */
   isCancelled: () => boolean;
-  /** Stops the heartbeat interval. */
-  stop: () => void;
+  /** Stops heartbeats and waits for any in-flight one unless shutting down. */
+  stop: () => Promise<void>;
 };
 
 type RunningJobTrackerOptions = {
@@ -30,75 +30,203 @@ type RunningJobTrackerOptions = {
   initialProgress: Readonly<JobProgress>;
   heartbeatIntervalMs: number;
   logger: JobServerLogger;
+  shutdownSignal: AbortSignal;
+};
+
+type TrackerState = {
+  latestState: unknown;
+  latestProgress: JobProgress;
+  isJobCancelled: boolean;
+  isStopped: boolean;
+  inFlightHeartbeat: Promise<boolean> | undefined;
+  heartbeatTimer: ReturnType<typeof setInterval> | undefined;
 };
 
 async function _writeHeartbeat(
   options: Readonly<{
-    jobStore: JobStore;
-    jobId: BackgroundJob.Id;
-    progress: Readonly<JobProgress>;
-    logger: JobServerLogger;
+    trackerOptions: Readonly<RunningJobTrackerOptions>;
+    state: Readonly<TrackerState>;
   }>,
 ): Promise<boolean> {
+  const { jobStore, jobId, logger } = options.trackerOptions;
   try {
-    return await options.jobStore.heartbeat({
-      jobId: options.jobId,
-      progressCurrent: options.progress.current,
-      progressTotal: options.progress.total,
+    return await jobStore.heartbeat({
+      jobId,
+      progressCurrent: options.state.latestProgress.current,
+      progressTotal: options.state.latestProgress.total,
     });
   } catch (error) {
-    options.logger.warn(
-      { jobId: options.jobId, ...describeErrorForLog(error) },
-      "A heartbeat failed. The job keeps running.",
-    );
+    if (!options.state.isStopped) {
+      logger.warn(
+        { jobId, ...describeErrorForLog(error) },
+        "A heartbeat failed. The job keeps running.",
+      );
+    }
     return true;
+  }
+}
+
+function _startHeartbeat(
+  options: Readonly<{
+    trackerOptions: Readonly<RunningJobTrackerOptions>;
+    state: TrackerState;
+  }>,
+): Promise<boolean> {
+  const { state } = options;
+  const heartbeatPromise = _writeHeartbeat(options).then((isStillRunning) => {
+    if (!isStillRunning) {
+      state.isJobCancelled = true;
+      clearInterval(state.heartbeatTimer);
+    }
+    if (state.inFlightHeartbeat === heartbeatPromise) {
+      state.inFlightHeartbeat = undefined;
+    }
+    return !state.isJobCancelled;
+  });
+  state.inFlightHeartbeat = heartbeatPromise;
+  return heartbeatPromise;
+}
+
+async function _waitForIdleHeartbeat(
+  state: Readonly<TrackerState>,
+): Promise<void> {
+  const pending = state.inFlightHeartbeat;
+  if (pending === undefined) {
+    return;
+  }
+  await pending;
+  await _waitForIdleHeartbeat(state);
+}
+
+function _waitForHeartbeatOrAbort(
+  options: Readonly<{
+    heartbeatPromise: Promise<boolean>;
+    shutdownSignal: AbortSignal;
+  }>,
+): Promise<void> {
+  if (options.shutdownSignal.aborted) {
+    return Promise.resolve();
+  }
+  return new Promise((resolve) => {
+    const onAbort = () => {
+      resolve();
+    };
+    options.shutdownSignal.addEventListener("abort", onAbort, { once: true });
+    void options.heartbeatPromise.then(() => {
+      options.shutdownSignal.removeEventListener("abort", onAbort);
+      resolve();
+    });
+  });
+}
+
+async function _reportProgress(
+  options: Readonly<{
+    trackerOptions: Readonly<RunningJobTrackerOptions>;
+    state: TrackerState;
+    progress: Readonly<JobProgress>;
+  }>,
+): Promise<boolean> {
+  const { state } = options;
+  if (state.isStopped || state.isJobCancelled) {
+    return false;
+  }
+  state.latestProgress = {
+    current: options.progress.current,
+    total: options.progress.total,
+  };
+  await _waitForIdleHeartbeat(state);
+  if (state.isStopped || state.isJobCancelled) {
+    return false;
+  }
+  return await _startHeartbeat({
+    trackerOptions: options.trackerOptions,
+    state,
+  });
+}
+
+async function _saveState(
+  options: Readonly<{
+    trackerOptions: Readonly<RunningJobTrackerOptions>;
+    state: TrackerState;
+    nextState: unknown;
+  }>,
+): Promise<void> {
+  if (options.state.isStopped) {
+    return;
+  }
+  const stateSnapshot = structuredClone(options.nextState);
+  await options.trackerOptions.jobStore.saveState({
+    jobId: options.trackerOptions.jobId,
+    state: stateSnapshot,
+  });
+  // Keep the last confirmed snapshot so shutdown release sends the latest
+  // state known to be persisted, without aliasing in-place mutations.
+  options.state.latestState = stateSnapshot;
+}
+
+async function _stopTracker(
+  options: Readonly<{
+    trackerOptions: Readonly<RunningJobTrackerOptions>;
+    state: TrackerState;
+  }>,
+): Promise<void> {
+  options.state.isStopped = true;
+  clearInterval(options.state.heartbeatTimer);
+  const pending = options.state.inFlightHeartbeat;
+  if (pending !== undefined) {
+    await _waitForHeartbeatOrAbort({
+      heartbeatPromise: pending,
+      shutdownSignal: options.trackerOptions.shutdownSignal,
+    });
   }
 }
 
 /**
  * Starts periodic heartbeats for one claimed job and tracks its latest
  * progress, saved state, and cancellation flag. Called by `runClaimedJob`
- * while a handler runs. Call `stop` once the handler finishes or throws.
+ * while a handler runs. Await `stop` once the handler finishes or throws.
  */
 export function createRunningJobTracker(
   options: Readonly<RunningJobTrackerOptions>,
 ): RunningJobTracker {
-  const { jobStore, jobId, logger } = options;
-  let latestState = options.initialState;
-  let latestProgress = { ...options.initialProgress };
-  let isJobCancelled = false;
-
-  const sendHeartbeat = async () => {
-    const isStillRunning = await _writeHeartbeat({
-      jobStore,
-      jobId,
-      progress: latestProgress,
-      logger,
-    });
-    isJobCancelled = isJobCancelled || !isStillRunning;
-    return !isJobCancelled;
+  const state: TrackerState = {
+    latestState: structuredClone(options.initialState),
+    latestProgress: { ...options.initialProgress },
+    isJobCancelled: false,
+    isStopped: false,
+    inFlightHeartbeat: undefined,
+    heartbeatTimer: undefined,
   };
-  const heartbeatTimer = setInterval(() => {
-    void sendHeartbeat();
+  state.heartbeatTimer = setInterval(() => {
+    if (
+      state.isStopped ||
+      state.isJobCancelled ||
+      state.inFlightHeartbeat !== undefined
+    ) {
+      return;
+    }
+    void _startHeartbeat({ trackerOptions: options, state });
   }, options.heartbeatIntervalMs);
 
   return {
     reportProgress: async (progress) => {
-      latestProgress = { current: progress.current, total: progress.total };
-      return await sendHeartbeat();
+      return await _reportProgress({
+        trackerOptions: options,
+        state,
+        progress,
+      });
     },
-    saveState: async (state) => {
-      await jobStore.saveState({ jobId, state });
-      latestState = state;
+    saveState: async (nextState) => {
+      await _saveState({ trackerOptions: options, state, nextState });
     },
     getLatestState: () => {
-      return latestState;
+      return structuredClone(state.latestState);
     },
     isCancelled: () => {
-      return isJobCancelled;
+      return state.isJobCancelled;
     },
-    stop: () => {
-      clearInterval(heartbeatTimer);
+    stop: async () => {
+      await _stopTracker({ trackerOptions: options, state });
     },
   };
 }

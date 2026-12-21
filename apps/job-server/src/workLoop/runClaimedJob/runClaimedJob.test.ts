@@ -53,6 +53,28 @@ function _createHarness(
   };
 }
 
+function _waitForAbort(signal: AbortSignal): Promise<void> {
+  return new Promise((resolve) => {
+    const onAbort = () => {
+      resolve();
+    };
+    signal.addEventListener("abort", onAbort, { once: true });
+  });
+}
+
+async function _runAndAbort(
+  options: Readonly<{
+    run: () => Promise<void>;
+    shutdownController: AbortController;
+    delayMs?: number;
+  }>,
+): Promise<void> {
+  const running = options.run();
+  await vi.advanceTimersByTimeAsync(options.delayMs ?? 0);
+  options.shutdownController.abort();
+  await running;
+}
+
 describe("runClaimedJob", () => {
   beforeEach(() => {
     vi.useFakeTimers();
@@ -64,7 +86,6 @@ describe("runClaimedJob", () => {
 
   it("runs the handler and finishes the job with its outcome", async () => {
     const harness = _createHarness();
-
     await harness.run();
 
     expect(harness.jobStore.heartbeats).toEqual([
@@ -82,41 +103,38 @@ describe("runClaimedJob", () => {
   });
 
   it("writes a heartbeat every 15 seconds while the handler runs", async () => {
-    const { promise: handlerCanFinish, resolve: finishHandler } =
-      Promise.withResolvers<void>();
+    const gate = Promise.withResolvers<void>();
     const harness = _createHarness({
       handlerRun: async () => {
-        await handlerCanFinish;
+        await gate.promise;
         return { status: "succeeded", result: {} };
       },
     });
-
     const running = harness.run();
     await vi.advanceTimersByTimeAsync(HEARTBEAT_INTERVAL_MS * 2);
     expect(harness.jobStore.heartbeats).toHaveLength(2);
 
-    finishHandler();
+    gate.resolve();
     await running;
     await vi.advanceTimersByTimeAsync(HEARTBEAT_INTERVAL_MS * 2);
     expect(harness.jobStore.heartbeats).toHaveLength(2);
   });
 
-  it("treats a false heartbeat as cancelled, whatever the handler returns", async () => {
-    const { promise: handlerCanFinish, resolve: finishHandler } =
-      Promise.withResolvers<void>();
+  it("treats a false heartbeat as cancelled and stops periodic heartbeats", async () => {
+    const gate = Promise.withResolvers<void>();
     const harness = _createHarness({
       handlerRun: async () => {
-        await handlerCanFinish;
+        await gate.promise;
         return { status: "succeeded", result: {} };
       },
     });
     harness.jobStore.isJobStillRunning = false;
-
     const running = harness.run();
-    await vi.advanceTimersByTimeAsync(HEARTBEAT_INTERVAL_MS);
-    finishHandler();
+    await vi.advanceTimersByTimeAsync(HEARTBEAT_INTERVAL_MS * 3);
+    gate.resolve();
     await running;
 
+    expect(harness.jobStore.heartbeats).toHaveLength(1);
     expect(harness.jobStore.finishedJobs).toEqual([
       { jobId: expect.any(String), outcome: { status: "cancelled" } },
     ]);
@@ -125,7 +143,6 @@ describe("runClaimedJob", () => {
   it("tells the handler a reported progress hit a cancelled job", async () => {
     const harness = _createHarness();
     harness.jobStore.isJobStillRunning = false;
-
     await harness.run();
 
     expect(harness.jobStore.savedStates).toEqual([]);
@@ -134,28 +151,18 @@ describe("runClaimedJob", () => {
     ]);
   });
 
-  it("releases the job with its latest saved state when the server shuts down", async () => {
+  it("releases the job with a snapshot of its latest saved state on shutdown", async () => {
     const harness = _createHarness({
       handlerRun: async (context) => {
-        await context.saveState({ completedSteps: 1 });
-        await new Promise<void>((resolve) => {
-          context.shutdownSignal.addEventListener(
-            "abort",
-            () => {
-              resolve();
-            },
-            { once: true },
-          );
-        });
+        const state = { completedSteps: 1 };
+        await context.saveState(state);
+        state.completedSteps = 99;
+        await _waitForAbort(context.shutdownSignal);
         context.shutdownSignal.throwIfAborted();
         return { status: "succeeded", result: {} };
       },
     });
-
-    const running = harness.run();
-    await vi.advanceTimersByTimeAsync(0);
-    harness.shutdownController.abort();
-    await running;
+    await _runAndAbort(harness);
 
     expect(harness.jobStore.releasedJobs).toEqual([
       { jobId: expect.any(String), state: { completedSteps: 1 } },
@@ -165,7 +172,6 @@ describe("runClaimedJob", () => {
 
   it("fails a job whose type has no handler", async () => {
     const harness = _createHarness({ hasHandler: false });
-
     await harness.run();
 
     expect(harness.jobStore.finishedJobs).toEqual([
@@ -180,7 +186,6 @@ describe("runClaimedJob", () => {
     const harness = _createHarness({
       claimedJob: createTestClaimedJob({ payload: null }),
     });
-
     await harness.run();
 
     expect(harness.jobStore.finishedJobs).toEqual([
@@ -198,7 +203,6 @@ describe("runClaimedJob", () => {
         throw new Error("Lookup failed for 350 Fifth Avenue");
       },
     });
-
     await harness.run();
 
     expect(harness.jobStore.finishedJobs).toEqual([
@@ -209,17 +213,18 @@ describe("runClaimedJob", () => {
     ]);
   });
 
-  it("leaves the job running for a later retry when the handler throws earlier", async () => {
+  it("leaves the job running without further heartbeats when the handler throws earlier", async () => {
     const harness = _createHarness({
       handlerRun: async () => {
         throw new Error("Lookup failed for 350 Fifth Avenue");
       },
     });
-
     await harness.run();
+    await vi.advanceTimersByTimeAsync(HEARTBEAT_INTERVAL_MS * 3);
 
     expect(harness.jobStore.finishedJobs).toEqual([]);
     expect(harness.jobStore.releasedJobs).toEqual([]);
+    expect(harness.jobStore.heartbeats).toEqual([]);
   });
 
   it("never logs an error's message", async () => {
@@ -228,7 +233,6 @@ describe("runClaimedJob", () => {
         throw new Error("Lookup failed for 350 Fifth Avenue");
       },
     });
-
     await harness.run();
 
     expect(JSON.stringify(harness.logger.entries)).not.toContain(
@@ -239,6 +243,157 @@ describe("runClaimedJob", () => {
         level: "error",
         details: expect.objectContaining({ errorName: "Error" }),
       }),
+    );
+  });
+
+  it("serializes periodic heartbeats and waits before reporting newer progress", async () => {
+    const firstHeartbeat = Promise.withResolvers<boolean>();
+    let activeHeartbeats = 0;
+    let maxActiveHeartbeats = 0;
+    const progressWritten: Array<[number, number]> = [];
+    const harness = _createHarness({
+      handlerRun: async (context) => {
+        await vi.advanceTimersByTimeAsync(HEARTBEAT_INTERVAL_MS * 2);
+        const progressReport = context.reportProgress({ current: 2, total: 2 });
+        firstHeartbeat.resolve(true);
+        await progressReport;
+        return { status: "succeeded", result: {} };
+      },
+    });
+    harness.jobStore.heartbeat = async (params) => {
+      activeHeartbeats += 1;
+      maxActiveHeartbeats = Math.max(maxActiveHeartbeats, activeHeartbeats);
+      try {
+        if (progressWritten.length === 0) {
+          await firstHeartbeat.promise;
+        }
+        progressWritten.push([params.progressCurrent, params.progressTotal]);
+        return true;
+      } finally {
+        activeHeartbeats -= 1;
+      }
+    };
+    await harness.run();
+
+    expect(maxActiveHeartbeats).toBe(1);
+    expect(progressWritten).toEqual([
+      [0, 0],
+      [2, 2],
+    ]);
+  });
+
+  it("observes cancellation from an in-flight heartbeat before settling", async () => {
+    const inFlightHeartbeat = Promise.withResolvers<boolean>();
+    const handlerCanFinish = Promise.withResolvers<void>();
+    const harness = _createHarness({
+      handlerRun: async () => {
+        await handlerCanFinish.promise;
+        return { status: "succeeded", result: {} };
+      },
+    });
+    harness.jobStore.heartbeat = async () => {
+      return await inFlightHeartbeat.promise;
+    };
+    const running = harness.run();
+    await vi.advanceTimersByTimeAsync(HEARTBEAT_INTERVAL_MS);
+    handlerCanFinish.resolve();
+    await Promise.resolve();
+    inFlightHeartbeat.resolve(false);
+    await running;
+
+    expect(harness.jobStore.finishedJobs).toEqual([
+      { jobId: expect.any(String), outcome: { status: "cancelled" } },
+    ]);
+  });
+
+  it("releases immediately without running the handler when shutdown is already aborted", async () => {
+    const handlerRun = vi.fn(async () => {
+      return { status: "succeeded" as const, result: {} };
+    });
+    const harness = _createHarness({
+      claimedJob: createTestClaimedJob({ state: { completedSteps: 1 } }),
+      handlerRun,
+    });
+    harness.shutdownController.abort();
+    await harness.run();
+
+    expect(handlerRun).not.toHaveBeenCalled();
+    expect(harness.jobStore.heartbeats).toEqual([]);
+    expect(harness.jobStore.releasedJobs).toEqual([
+      { jobId: expect.any(String), state: { completedSteps: 1 } },
+    ]);
+    expect(harness.jobStore.finishedJobs).toEqual([]);
+  });
+
+  it("logs a warning without the error message when a non-abort error is thrown during shutdown", async () => {
+    const harness = _createHarness({
+      handlerRun: async (context) => {
+        await context.saveState({ completedSteps: 1 });
+        await _waitForAbort(context.shutdownSignal);
+        throw new Error("Save failed for 350 Fifth Avenue");
+      },
+    });
+    await _runAndAbort(harness);
+
+    expect(harness.jobStore.releasedJobs).toEqual([
+      { jobId: expect.any(String), state: { completedSteps: 1 } },
+    ]);
+    expect(JSON.stringify(harness.logger.entries)).not.toContain(
+      "Fifth Avenue",
+    );
+    expect(harness.logger.entries).toContainEqual(
+      expect.objectContaining({
+        level: "warn",
+        details: expect.objectContaining({ errorName: "Error" }),
+      }),
+    );
+  });
+
+  it("logs a warning without the error message and keeps running when a heartbeat throws", async () => {
+    const harness = _createHarness();
+    harness.jobStore.heartbeat = async () => {
+      throw new Error("Connection reset for 350 Fifth Avenue");
+    };
+    await harness.run();
+
+    expect(JSON.stringify(harness.logger.entries)).not.toContain(
+      "Fifth Avenue",
+    );
+    expect(harness.logger.entries).toContainEqual(
+      expect.objectContaining({
+        level: "warn",
+        details: expect.objectContaining({ errorName: "Error" }),
+      }),
+    );
+    expect(harness.jobStore.finishedJobs).toEqual([
+      {
+        jobId: expect.any(String),
+        outcome: { status: "succeeded", result: { completedSteps: 2 } },
+      },
+    ]);
+  });
+
+  it("does not hang shutdown or log post-stop warnings when a heartbeat is stuck", async () => {
+    const stuckHeartbeat = Promise.withResolvers<boolean>();
+    const harness = _createHarness({
+      handlerRun: async (context) => {
+        await _waitForAbort(context.shutdownSignal);
+        context.shutdownSignal.throwIfAborted();
+        return { status: "succeeded", result: {} };
+      },
+    });
+    harness.jobStore.heartbeat = async () => {
+      return await stuckHeartbeat.promise;
+    };
+    await _runAndAbort({ ...harness, delayMs: HEARTBEAT_INTERVAL_MS });
+    stuckHeartbeat.reject(new Error("Socket closed for 350 Fifth Avenue"));
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(harness.jobStore.releasedJobs).toEqual([
+      { jobId: expect.any(String), state: {} },
+    ]);
+    expect(harness.logger.entries).not.toContainEqual(
+      expect.objectContaining({ level: "warn" }),
     );
   });
 });

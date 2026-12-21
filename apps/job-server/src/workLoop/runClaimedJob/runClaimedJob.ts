@@ -10,6 +10,7 @@ import type {
 import type { ClaimedJob, JobStore } from "@job-server/jobStore/JobStore.types";
 import type { JobServerLogger } from "@job-server/logging/JobServerLogger.types";
 import type { RunningJobTracker } from "@job-server/workLoop/createRunningJobTracker";
+import type { BackgroundJob } from "$/models/jobs/BackgroundJob/BackgroundJob";
 
 type RunClaimedJobOptions = {
   claimedJob: ClaimedJob;
@@ -63,6 +64,24 @@ async function _runToResult(
   }
 }
 
+async function _releaseForShutdown(
+  options: Readonly<{
+    jobId: BackgroundJob.Id;
+    state: unknown;
+    jobStore: JobStore;
+    logger: JobServerLogger;
+  }>,
+): Promise<void> {
+  options.logger.info(
+    { jobId: options.jobId },
+    "Releasing the job because the server is shutting down.",
+  );
+  await options.jobStore.release({
+    jobId: options.jobId,
+    state: options.state,
+  });
+}
+
 /**
  * A handler threw. During shutdown the job goes back to the queue. On the
  * last attempt it is given up. Otherwise it stays running, its heartbeat goes
@@ -73,13 +92,17 @@ async function _settleThrownRun(
 ): Promise<void> {
   const { job } = options.claimedJob;
   if (options.shutdownSignal.aborted) {
-    options.logger.info(
-      { jobId: job.id },
-      "Releasing the job because the server is shutting down.",
-    );
-    await options.jobStore.release({
+    if (options.error !== options.shutdownSignal.reason) {
+      options.logger.warn(
+        { jobId: job.id, ...describeErrorForLog(options.error) },
+        "The job's handler threw a non-abort error during shutdown.",
+      );
+    }
+    await _releaseForShutdown({
       jobId: job.id,
       state: options.tracker.getLatestState(),
+      jobStore: options.jobStore,
+      logger: options.logger,
     });
     return;
   }
@@ -141,6 +164,15 @@ export async function runClaimedJob(
   options: Readonly<RunClaimedJobOptions>,
 ): Promise<void> {
   const { claimedJob } = options;
+  if (options.shutdownSignal.aborted) {
+    await _releaseForShutdown({
+      jobId: claimedJob.job.id,
+      state: claimedJob.state,
+      jobStore: options.jobStore,
+      logger: options.logger,
+    });
+    return;
+  }
   const handler = options.handlerRegistry.get(claimedJob.job.jobType);
   if (!handler) {
     await _finishAsFailed({ ...options, errorCode: "unsupported_job_type" });
@@ -161,8 +193,13 @@ export async function runClaimedJob(
     },
     heartbeatIntervalMs: options.heartbeatIntervalMs,
     logger: options.logger,
+    shutdownSignal: options.shutdownSignal,
   });
-  const runResult = await _runToResult({ ...options, preparedRun, tracker });
-  tracker.stop();
+  let runResult: RunResult;
+  try {
+    runResult = await _runToResult({ ...options, preparedRun, tracker });
+  } finally {
+    await tracker.stop();
+  }
   await _settleRun({ ...options, runResult, tracker });
 }
