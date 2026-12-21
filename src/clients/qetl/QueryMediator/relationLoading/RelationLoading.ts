@@ -1,4 +1,4 @@
-import { makeIdLookupRecord, promiseMap } from "@avandar/utils";
+import { promiseMap } from "@avandar/utils";
 import { unionColumnSets } from "$/models/relations/RelationCacheKey/RelationCacheKey";
 import { DuckDbClient } from "@/clients/DuckDbClient/DuckDbClient";
 import { notifyRelationFetched } from "@/clients/qetl/QueryMediator/notifyRelationFetched/notifyRelationFetched";
@@ -221,14 +221,17 @@ async function _loadRelationBytes(
       tableName: relation.datasetId,
       blob: relation.parquetBlob,
       datasetDuckDbLease: options.datasetDuckDbLease,
-      columnReplacements: makeIdLookupRecord(
-        replacements.filter((replacement) => {
-          return _isReplacementInLoadedRelation({
-            loadedColumns: relation.columns,
-            replacement,
-          });
-        }),
-        { key: "originalName" },
+      columnReplacements: Object.fromEntries(
+        replacements
+          .filter((replacement) => {
+            return _isReplacementInLoadedRelation({
+              loadedColumns: relation.columns,
+              replacement,
+            });
+          })
+          .map((replacement) => {
+            return [replacement.originalName, replacement];
+          }),
       ),
     });
     QueryableRelationColumns.remember({

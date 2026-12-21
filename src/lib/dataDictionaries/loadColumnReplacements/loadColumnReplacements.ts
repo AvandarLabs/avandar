@@ -10,6 +10,7 @@ import {
 import { AvaQueryClient } from "@/config/AvaQueryClient";
 import { AvaDexie } from "@/db/dexie/AvaDexie";
 import { Logger } from "@/utils/Logger";
+import { refreshWorkbookColumnCache } from "./refreshWorkbookColumnCache";
 import type { DataDictionaryCodeList } from "$/models/dataDictionaries/DataDictionaryCodeList/DataDictionaryCodeList";
 import type { DictionaryBinding } from "$/models/dataDictionaries/DictionaryBinding/DictionaryBinding";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
@@ -112,7 +113,11 @@ async function _readConversions(
   }>,
 ): Promise<ReadonlyMap<string, ColumnConversion.T>> {
   try {
-    const bindings = await _readConvertBindings(options.datasetIds);
+    const bindings = (await _readConvertBindings(options.datasetIds)).filter(
+      (binding) => {
+        return options.datasetIds.includes(binding.datasetId);
+      },
+    );
     if (bindings.length === 0) {
       return NO_CONVERSIONS;
     }
@@ -206,6 +211,10 @@ export async function loadSavedXlsxProjection(options: {
     strict: true,
   });
   _assertSavedWorkbookCopies({ columns: options.columns, conversions });
+  await refreshWorkbookColumnCache({
+    datasetId: options.datasetId,
+    columns: options.columns,
+  });
   return getColumnReplacementsFromColumns(
     options.columns,
     conversions,
@@ -246,6 +255,56 @@ function _buildReplacements({
   );
 }
 
+async function _readPhysicalRows(datasetIds: readonly Dataset.Id[]) {
+  return AvaDexie.DB.LocalDataset.bulkGet([...datasetIds]).catch(
+    (error: unknown) => {
+      // No IndexedDB implementation exists in some query runtimes. A local
+      // workbook cannot be present there. Other read errors need actual rows.
+      if (
+        !globalThis.indexedDB &&
+        error instanceof Error &&
+        (error.name === "MissingAPIError" ||
+          Reflect.get(error, "inner")?.name === "MissingAPIError")
+      ) {
+        return datasetIds.map(() => {
+          return undefined;
+        });
+      }
+      return Promise.all(
+        datasetIds.map((datasetId) => {
+          return AvaDexie.DB.LocalDataset.get(datasetId);
+        }),
+      );
+    },
+  );
+}
+
+async function _readScopedConversions({
+  datasetIds,
+  columns,
+  physicalRows,
+}: {
+  datasetIds: readonly Dataset.Id[];
+  columns: NonNullable<Awaited<ReturnType<typeof _readColumns>>>;
+  physicalRows: Awaited<ReturnType<typeof _readPhysicalRows>>;
+}) {
+  const strictIds = datasetIds.filter((_, index) => {
+    return physicalRows[index]?.xlsxPhysicalColumns !== undefined;
+  });
+  const looseIds = datasetIds.filter((id) => {
+    return !strictIds.includes(id);
+  });
+  const [strictConversions, looseConversions] = await Promise.all([
+    strictIds.length
+      ? _readConversions({ datasetIds: strictIds, columns, strict: true })
+      : NO_CONVERSIONS,
+    looseIds.length
+      ? _readConversions({ datasetIds: looseIds, columns })
+      : NO_CONVERSIONS,
+  ]);
+  return new Map([...strictConversions, ...looseConversions]);
+}
+
 /**
  * Each dataset's renames, casts, and conversions, and the projection key the
  * queryable tier checks its loaded view against, read from the dataset
@@ -259,11 +318,7 @@ export async function loadColumnReplacements(
   if (datasetIds.length === 0) {
     return NO_REPLACEMENTS;
   }
-  const physicalRows = await AvaDexie.DB.LocalDataset.bulkGet([
-    ...datasetIds,
-  ]).catch(() => {
-    return [];
-  });
+  const physicalRows = await _readPhysicalRows(datasetIds);
   const hasTypedWorkbook = physicalRows.some((row) => {
     return row?.xlsxPhysicalColumns !== undefined;
   });
@@ -274,10 +329,10 @@ export async function loadColumnReplacements(
     }
     return NO_REPLACEMENTS;
   }
-  const conversions = await _readConversions({
+  const conversions = await _readScopedConversions({
     datasetIds,
     columns,
-    strict: hasTypedWorkbook,
+    physicalRows,
   });
   const replacementsByDatasetId = _buildReplacements({
     datasetIds,

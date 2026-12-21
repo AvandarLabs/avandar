@@ -1,4 +1,3 @@
-import { makeIdLookupRecord } from "@avandar/utils";
 import { makePrincipalKeyFromWorkspaceSession } from "$/models/relations/RelationCacheKey/RelationCacheKey";
 import { DuckDbClient } from "@/clients/DuckDbClient/DuckDbClient";
 import { QueryableRelationColumns } from "@/clients/qetl/QueryMediator/QueryableRelationColumns/QueryableRelationColumns";
@@ -54,9 +53,11 @@ export async function publishSavedXlsxProjection({
   await DuckDbClient.loadParquet({
     tableName: datasetId,
     blob: result.parquetData,
-    columnReplacements: makeIdLookupRecord(replacements, {
-      key: "originalName",
-    }),
+    columnReplacements: Object.fromEntries(
+      replacements.map((replacement) => {
+        return [replacement.originalName, replacement];
+      }),
+    ),
     datasetDuckDbLease: lease,
   });
   QueryableRelationColumns.remember({
