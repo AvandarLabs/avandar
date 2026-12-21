@@ -39,7 +39,7 @@ const DASHBOARD_RENAME_PATTERN =
  * multi-column or nested-card requests) without matching bare "columns".
  */
 const DASHBOARD_LAYOUT_PATTERN =
-  /\b(insert|pin)\b|\b(add|put|place)\s+(?:a|an|the|this|some)?\s*(?:new\s+)?(heading|section\s+heading|note|callout|paragraph|text|divider|quote|list|code|card|chart|graph|table|block|summary|kpi|metric)\b|\b(put|place|move)\s+(it|this|that)\s+(at\s+the\s+top|at\s+the\s+bottom|above|below|before|after)\b|\b((?:put|place|arrange|split|make|layout|display|show)\b[^.?]*\b(?:two\s+columns?|side\s+by\s+side)|(?:in|into)\s+two\s+columns?|side\s+by\s+side|inside\s+(?:a|the|this)\s+card|nested\s+(?:layout|block|card)|(?:pon\w*|coloc\w*|divid\w*|organiz\w*|distribuy\w*)\b[^.?]*\bdos\s+columnas?|en\s+dos\s+columnas?|lado\s+a\s+lado|dentro\s+de\s+(?:una?\s+)?(?:tarjeta|card|columna))\b|\b(agreg\w*|a[nñ]ad\w*|coloc\w*|pon(?:er)?)\s+(?:un|una|el|la|este|esta)?\s*(encabezad\w*|nota|bloque|gr[aá]fic\w*|tabla|tarjet\w*|p[aá]rraf\w*|divisor|lista|c[oó]digo|cita|resumen|total)\b/i;
+  /\b(insert|pin)\b|\b(add|put|place)\s+(?:a|an|the|this|some)?\s*(?:new\s+)?(heading|section\s+heading|note|callout|paragraph|text|divider|quote|list|code|card|chart|graph|table|block|summary|kpi|metric)\b|\b(put|place|move)\s+(it|this|that)\s+(at\s+the\s+top|at\s+the\s+bottom|above|below|before|after)\b|\b((?:put|place|arrange|split|organize|lay\s*out)\b[^.?]*\b(?:(?:in|into)\s+two\s+columns?|side\s+by\s+side)|side\s+by\s+side|inside\s+(?:a|the|this)\s+card|nested\s+(?:layout|block|card)|(?:pon\w*|coloc\w*|divid\w*|organiz\w*|distribuy\w*|acomod\w*)\b[^.?]*\b(?:en\s+)?dos\s+columnas?|lado\s+a\s+lado|dentro\s+de\s+(?:una?\s+)?(?:tarjeta|card|columna))\b|\b(agreg\w*|a[nñ]ad\w*|coloc\w*|pon(?:er)?)\s+(?:un|una|el|la|este|esta)?\s*(encabezad\w*|nota|bloque|gr[aá]fic\w*|tabla|tarjet\w*|p[aá]rraf\w*|divisor|lista|c[oó]digo|cita|resumen|total)\b/i;
 
 /** True when a message looks like a dashboard edit rather than a data query. */
 export function isDashboardEditRequest(message: string): boolean {
@@ -54,7 +54,7 @@ export function extractLatestOfflineQuestion(question: string): string {
   if (!question.startsWith("Earlier in this conversation:\n")) {
     return question;
   }
-  const splitAt = question.indexOf("\n\n");
+  const splitAt = question.lastIndexOf("\n\n");
   return splitAt >= 0 ? question.slice(splitAt + 2).trim() : question;
 }
 

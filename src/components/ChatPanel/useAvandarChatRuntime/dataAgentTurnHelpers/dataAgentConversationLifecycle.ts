@@ -74,12 +74,21 @@ export async function stopActiveAsk(
   });
 }
 
-async function _askAgent(
-  conversation: DataAgentConversation,
-  text: string,
-  signal?: AbortSignal,
-): Promise<Awaited<ReturnType<DataAgentConversation["dataAgent"]["ask"]>>> {
-  const ask = conversation.dataAgent.ask(text, signal ? { signal } : undefined);
+async function _askAgent(options: {
+  conversation: DataAgentConversation;
+  text: string;
+  signal?: AbortSignal;
+  latestQuestion?: string;
+}): Promise<Awaited<ReturnType<DataAgentConversation["dataAgent"]["ask"]>>> {
+  const { conversation, text, signal, latestQuestion } = options;
+  const askOpts =
+    signal || latestQuestion !== undefined
+      ? {
+          ...(signal ? { signal } : {}),
+          ...(latestQuestion !== undefined ? { latestQuestion } : {}),
+        }
+      : undefined;
+  const ask = conversation.dataAgent.ask(text, askOpts);
   conversation.activeAsk = ask;
   try {
     return await ask;
@@ -114,10 +123,16 @@ export async function askAndRememberBlocks(
   blocks: AgentContextBlocks,
   text: string,
   signal?: AbortSignal,
+  latestQuestion?: string,
 ): Promise<Awaited<ReturnType<typeof _askAgent>>> {
   const transcriptLength = _countTranscriptMessages(conversation);
   try {
-    const reply = await _askAgent(conversation, text, signal);
+    const reply = await _askAgent({
+      conversation,
+      text,
+      signal,
+      latestQuestion,
+    });
     if (!signal?.aborted) {
       _rememberBlocks({ conversation, blocks });
     }

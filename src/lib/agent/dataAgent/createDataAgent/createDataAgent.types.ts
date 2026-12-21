@@ -64,7 +64,7 @@ export type DataAgent = {
   agent: Agent;
   ask: (
     message: string,
-    options?: Readonly<{ signal?: AbortSignal }>,
+    options?: Readonly<{ signal?: AbortSignal; latestQuestion?: string }>,
   ) => Promise<DataAgentReply>;
 };
 

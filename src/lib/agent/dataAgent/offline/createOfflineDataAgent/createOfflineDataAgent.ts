@@ -145,6 +145,7 @@ type BuildPreparedQuestionOptions = {
   profiles: OfflineDatasetProfile[];
   blocks: string;
   question: string;
+  latestQuestion: string;
   context: TurnDashboardContext;
   hasDashboardContext: boolean;
   signal?: AbortSignal;
@@ -153,8 +154,16 @@ type BuildPreparedQuestionOptions = {
 async function _buildPreparedQuestion(
   params: BuildPreparedQuestionOptions,
 ): Promise<PreparedQuestion> {
-  const { options, session, profiles, blocks, question, context, signal } =
-    params;
+  const {
+    options,
+    session,
+    profiles,
+    blocks,
+    question,
+    latestQuestion,
+    context,
+    signal,
+  } = params;
   const systemPrompt = buildOfflineDataAgentSystemPrompt({
     datasets: options.datasets,
     profiles,
@@ -165,7 +174,12 @@ async function _buildPreparedQuestion(
   const text =
     session.route.current === "chat"
       ? question
-      : await _buildDataQuestionMessage({ options, profiles, question });
+      : await _buildDataQuestionMessage({
+          options,
+          profiles,
+          question,
+          latestQuestion,
+        });
   throwIfOfflineAborted(signal);
   return {
     systemPrompt,
@@ -174,21 +188,23 @@ async function _buildPreparedQuestion(
   };
 }
 
-async function _prepareQuestion(params: {
+type PrepareQuestionOptions = {
   options: Readonly<CreateOfflineDataAgentOptions>;
   session: OfflineSession;
   message: string;
+  latestQuestion?: string;
   signal?: AbortSignal;
-}): Promise<PreparedQuestion> {
+};
+
+async function _prepareQuestion(
+  params: PrepareQuestionOptions,
+): Promise<PreparedQuestion> {
   const { options, session, message, signal } = params;
   throwIfOfflineAborted(signal);
   const { blocks, message: question } = splitAgentTurnText(message);
-  const latestQuestion = extractLatestOfflineQuestion(question);
-  const profilesPromise = loadOfflineProfilesIfNeeded({
-    options,
-    session,
-    signal,
-  });
+  const latestQuestion =
+    params.latestQuestion ?? extractLatestOfflineQuestion(question);
+  const profilesPromise = loadOfflineProfilesIfNeeded(params);
   const { context, hasDashboardContext } = _readDashboardContext({
     session,
     blocks,
@@ -197,11 +213,9 @@ async function _prepareQuestion(params: {
   const isDashboardEditTurn =
     hasDashboardContext && isDashboardEditRequest(latestQuestion);
   await resolveOfflineRouteForTurn({
-    options,
-    session,
+    ...params,
     question: latestQuestion,
     isDashboardEditTurn,
-    signal,
   });
   throwIfOfflineAborted(signal);
   const profiles = await profilesPromise;
@@ -209,14 +223,13 @@ async function _prepareQuestion(params: {
   session.hasDashboardContext = hasDashboardContext;
   session.isDashboardEditTurn = isDashboardEditTurn;
   return _buildPreparedQuestion({
-    options,
-    session,
+    ...params,
     profiles,
     blocks,
     question,
+    latestQuestion,
     context,
     hasDashboardContext,
-    signal,
   });
 }
 
@@ -225,15 +238,17 @@ async function _buildDataQuestionMessage({
   options,
   profiles,
   question,
+  latestQuestion,
 }: {
   options: Readonly<CreateOfflineDataAgentOptions>;
   profiles: OfflineDatasetProfile[];
   question: string;
+  latestQuestion: string;
 }): Promise<string> {
   const matches = await findQuestionValues(options.host, {
     datasets: options.datasets,
     profiles,
-    question,
+    question: latestQuestion,
   });
   return buildOfflineQuestionMessage({
     question,
@@ -247,6 +262,7 @@ type AskPreparedOptions = {
   session: OfflineSession;
   dataAgent: DataAgent;
   message: string;
+  latestQuestion?: string;
   signal?: AbortSignal;
 };
 
@@ -262,12 +278,14 @@ async function _askPrepared({
   session,
   dataAgent,
   message,
+  latestQuestion,
   signal,
 }: AskPreparedOptions): Promise<DataAgentReply> {
   const prepared = await _prepareQuestion({
     options,
     session,
     message,
+    latestQuestion,
     signal,
   });
   throwIfOfflineAborted(signal);
@@ -358,7 +376,7 @@ export function createOfflineDataAgent(
         session,
         dataAgent,
         message,
-        signal: askOptions?.signal,
+        ...askOptions,
       });
     },
   };

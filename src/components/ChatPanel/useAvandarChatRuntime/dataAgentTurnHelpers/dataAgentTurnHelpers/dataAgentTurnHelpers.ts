@@ -223,16 +223,21 @@ type BuildTurnTextOptions = {
   isRetry: boolean;
 };
 
-/** The turn's text for the agent: its prompt, page, and card lines. */
-function _buildTurnText(options: BuildTurnTextOptions): string {
+/** The turn's text and latest question for the agent. */
+function _buildTurnText(options: BuildTurnTextOptions): {
+  text: string;
+  latestQuestion: string;
+} {
   const { turn, inputs, conversation, blocks, isNew, isRetry } = options;
-  return buildAgentTurnText({
+  const messages = _namedMessages({
+    turn,
+    inputs,
+    isNewConversation: isNew,
+  });
+  const latestQuestion = messages.at(-1)?.content ?? "";
+  const text = buildAgentTurnText({
     message: _buildPromptText({
-      apiMessages: _namedMessages({
-        turn,
-        inputs,
-        isNewConversation: isNew,
-      }),
+      apiMessages: messages,
       isNewAgent: isNew,
     }),
     pageBlock: blocks.pageBlock,
@@ -244,6 +249,7 @@ function _buildTurnText(options: BuildTurnTextOptions): string {
     hasFreshInventory: inputs?.hasFreshInventory,
     isRetry,
   });
+  return { text, latestQuestion };
 }
 
 function _wasTurnSuperseded(options: {
@@ -268,6 +274,52 @@ async function _stopAnyActiveAsk(options: {
   }
 }
 
+async function _runOwnedConversationTurn(options: {
+  askOptions: Readonly<AskConversationDataAgentOptions>;
+  conversation: DataAgentConversation;
+  isNew: boolean;
+  isRetry: boolean;
+}): Promise<ChatModelRunResult> {
+  const { askOptions, conversation, isNew, isRetry } = options;
+  const { turn } = askOptions;
+  const turnState = startConversationTurn({ conversation, turn });
+  askOptions.onConversationReady?.(conversation);
+  const inputs = askOptions.buildTurnInputs?.(conversation, { isNew });
+  const blocks = inputs?.blocks ?? {};
+  const built = _buildTurnText({
+    turn,
+    inputs,
+    conversation,
+    blocks,
+    isNew,
+    isRetry,
+  });
+  const reply = await recordConversationAsk({
+    conversation,
+    turn,
+    ask: (signal) => {
+      return askAndRememberBlocks(
+        conversation,
+        blocks,
+        built.text,
+        signal,
+        built.latestQuestion,
+      );
+    },
+  });
+  _throwIfAborted(turn);
+  if (_wasTurnSuperseded({ conversation, turn })) {
+    return { content: [] };
+  }
+  _reportReplyIfKept({ conversation, turn, inputs });
+  logShownQuery({ conversation, turn });
+  return _toRunResult({
+    replyText: _replyTextOf({ reply, turn }),
+    inputs,
+    ...turnState,
+  });
+}
+
 /**
  * Asks this conversation's agent the turn's message, creating the
  * conversation on its first turn, and returns the reply with any results
@@ -288,34 +340,10 @@ export async function askConversationDataAgent(
   if (conversation.activeAsk) {
     await _stopAnyActiveAsk({ conversation, turn });
   }
-  const turnState = startConversationTurn({ conversation, turn });
-  options.onConversationReady?.(conversation);
-  const inputs = options.buildTurnInputs?.(conversation, { isNew });
-  const blocks = inputs?.blocks ?? {};
-  const text = _buildTurnText({
-    turn,
-    inputs,
+  return _runOwnedConversationTurn({
+    askOptions: options,
     conversation,
-    blocks,
     isNew,
     isRetry,
-  });
-  const reply = await recordConversationAsk({
-    conversation,
-    turn,
-    ask: (signal) => {
-      return askAndRememberBlocks(conversation, blocks, text, signal);
-    },
-  });
-  _throwIfAborted(turn);
-  if (_wasTurnSuperseded({ conversation, turn })) {
-    return { content: [] };
-  }
-  _reportReplyIfKept({ conversation, turn, inputs });
-  logShownQuery({ conversation, turn });
-  return _toRunResult({
-    replyText: _replyTextOf({ reply, turn }),
-    inputs,
-    ...turnState,
   });
 }
