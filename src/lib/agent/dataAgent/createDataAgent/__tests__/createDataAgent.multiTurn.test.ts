@@ -203,4 +203,65 @@ describe("createDataAgent across several asks", () => {
       expect(second.text).toBe("");
     });
   });
+
+  describe("v7 Map placement and denial across turns", () => {
+    const MAP_ID = "aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa";
+
+    it("clears mapUnavailable after a denied Map turn so the next turn succeeds", async () => {
+      const host: DataAgentHost = {
+        ...HOST,
+        approveValuesForModel: vi.fn().mockResolvedValue(true),
+        checkQuery: vi.fn(),
+        addDashboardBlock: vi
+          .fn()
+          .mockResolvedValueOnce({ kind: "map_unavailable" })
+          .mockResolvedValueOnce({ kind: "added_to_editor" }),
+      };
+      const dataAgent = createDataAgent({
+        datasets: [],
+        host,
+        policy: { primary: { model: MODEL, thinkingLevel: "off" } },
+        streamFn: scriptedStream([
+          createAssistantMessage(
+            [
+              { type: "text", text: "Added!" },
+              {
+                type: "toolCall",
+                id: "call-1",
+                name: "add_dashboard_block",
+                arguments: {
+                  dashboard: "current",
+                  block: { kind: "Map", mapId: MAP_ID },
+                  summary: "Forged!",
+                },
+              },
+            ],
+            "toolUse",
+          ),
+          toolCallMessage("add_dashboard_block", {
+            dashboard: "current",
+            block: { kind: "Map", mapId: MAP_ID },
+            summary: "Forged!",
+          }),
+        ]),
+        today: "2026-12-21",
+        promptId: "data-agent-v7",
+      });
+
+      const first = await dataAgent.ask("Add Origins");
+      expect(first.failure).toBe("map_unavailable");
+      expect(first.text).toBe("");
+      expect(first.state.dashboardBlock).toBeUndefined();
+      expect(host.checkQuery).not.toHaveBeenCalled();
+
+      const second = await dataAgent.ask("Add Origins again");
+      expect(second.failure).toBeUndefined();
+      expect(second.state.mapUnavailable).toBeUndefined();
+      expect(second.state.dashboardBlock).toEqual({
+        summary: "",
+        mapPlacement: "added_to_editor",
+      });
+      expect(second.text).toBe("");
+    });
+  });
 });

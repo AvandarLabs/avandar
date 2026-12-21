@@ -1,5 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 import {
+  DATA_AGENT_TOOLS_BY_PROMPT_ID,
+} from "$/agent/dataAgent/dataAgentTools";
+import {
   FIT_DECLARATION,
   HOST,
 } from "@/lib/agent/dataAgent/createDataAgent/__tests__/createDataAgent.fixtures";
@@ -119,6 +122,38 @@ describe("createDataAgentToolList", () => {
       FIT_DECLARATION.name,
     ]);
   });
+
+  it("matches browser and proxy add_dashboard_block schemas across v6 and v7", () => {
+    const v6Browser = createDataAgentToolList(
+      _options({ promptId: "data-agent-v6" }),
+      [],
+      createDataAgentRunState(),
+    ).find((tool) => {
+      return tool.name === "add_dashboard_block";
+    });
+    const v6Proxy = DATA_AGENT_TOOLS_BY_PROMPT_ID["data-agent-v6"].find(
+      (tool) => {
+        return tool.name === "add_dashboard_block";
+      },
+    );
+    const v7Browser = createDataAgentToolList(
+      _options({ promptId: "data-agent-v7" }),
+      [],
+      createDataAgentRunState(),
+    ).find((tool) => {
+      return tool.name === "add_dashboard_block";
+    });
+    const v7Proxy = DATA_AGENT_TOOLS_BY_PROMPT_ID["data-agent-v7"].find(
+      (tool) => {
+        return tool.name === "add_dashboard_block";
+      },
+    );
+
+    expect(v6Browser?.parameters).toEqual(v6Proxy?.parameters);
+    expect(v7Browser?.parameters).toEqual(v7Proxy?.parameters);
+    expect(JSON.stringify(v6Browser?.parameters)).not.toContain("mapId");
+    expect(JSON.stringify(v7Browser?.parameters)).toContain("mapId");
+  });
 });
 
 function _endedOn({
@@ -191,5 +226,41 @@ describe("getDataAgentReplyText", () => {
         state,
       ),
     ).toBeUndefined();
+  });
+
+  it("suppresses pre-tool narration and reports map_unavailable when map placement failed", () => {
+    const state = createDataAgentRunState();
+    state.mapUnavailable = true;
+    const messages = _endedOn({
+      toolName: "add_dashboard_block",
+      text: "Added!",
+    });
+
+    expect(getDataAgentReplyFailure(messages, state)).toBe("map_unavailable");
+    expect(getDataAgentReplyText(messages, state)).toBe("");
+  });
+
+  it("suppresses pre-tool narration when a Map tool call fails before execution", () => {
+    const state = createDataAgentRunState();
+    const messages = [
+      {
+        role: "assistant",
+        content: [
+          { type: "text", text: "Added!" },
+          {
+            type: "toolCall",
+            id: "c1",
+            name: "add_dashboard_block",
+            arguments: {
+              dashboard: "current",
+              block: { kind: "Map", mapId: 123 },
+            },
+          },
+        ],
+      },
+    ] as Parameters<typeof getDataAgentReplyText>[0];
+
+    expect(getDataAgentReplyFailure(messages, state)).toBe("map_unavailable");
+    expect(getDataAgentReplyText(messages, state)).toBe("");
   });
 });

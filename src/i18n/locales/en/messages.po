@@ -945,6 +945,12 @@ msgstr "Could not determine a base table from FROM clause."
 msgid "People"
 msgstr "People"
 
+#: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers.ts
+msgid "Saved maps cannot be added while offline. Reconnect to discover or add "
+"saved maps."
+msgstr "Saved maps cannot be added while offline. Reconnect to discover or add "
+"saved maps."
+
 #: src/components/RichText/MentionMenu/MentionMenuList/MentionMenuGroupTitle.tsx
 #: src/views/OntologyDesignerApp/CaseTypeHome/CaseTypeHome.tsx
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/DataSlotBinding/DataSlotPanel/DataSlotSourceSelect.tsx
@@ -8386,6 +8392,7 @@ msgid "Color"
 msgstr "Color"
 
 #: src/components/ChatPanel/useAvandarChatRuntime/applyChatModelTurnResponse.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers.ts
 msgid "That map is no longer available in this workspace."
 msgstr "That map is no longer available in this workspace."
 
@@ -13214,6 +13221,12 @@ msgstr "Email address updated"
 msgid "Sign in with a different account"
 msgstr "Sign in with a different account"
 
+#: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers.ts
+msgid "Ready to add the map to your dashboard. Confirm the card below to save "
+"it."
+msgstr "Ready to add the map to your dashboard. Confirm the card below to save "
+"it."
+
 #: src/views/DashboardApp/DashboardEditorView/ExportPdfModal/PdfAnnotationToolPicker.tsx
 msgid "Freehand"
 msgstr "Freehand"
@@ -14284,6 +14297,7 @@ msgstr "The dictionary was not saved. Check the highlighted fields and try "
 "again."
 
 #: src/components/ChatPanel/useAvandarChatRuntime/applyChatModelTurnResponse.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers.ts
 msgid "Added the map to your dashboard (unsaved). Save the dashboard to keep "
 "it."
 msgstr "Added the map to your dashboard (unsaved). Save the dashboard to keep "

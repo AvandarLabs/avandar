@@ -2,9 +2,12 @@ import { RESERVED_AI_TOOL_NAMES } from "@avandar/plugin-manifest";
 import { describe, expect, it } from "vitest";
 import {
   ADD_DASHBOARD_BLOCK_TOOL,
+  ADD_DASHBOARD_BLOCK_TOOL_V7,
+  DATA_AGENT_PROMPT_ID,
   DATA_AGENT_PROMPT_IDS,
   DATA_AGENT_TOOLS,
   DATA_AGENT_TOOLS_BY_PROMPT_ID,
+  PLUGIN_TOOL_PROMPT_IDS,
 } from "$/agent/dataAgent/dataAgentTools.ts";
 
 function _namesOf(promptId: (typeof DATA_AGENT_PROMPT_IDS)[number]): string[] {
@@ -67,6 +70,20 @@ describe("DATA_AGENT_TOOLS_BY_PROMPT_ID", () => {
 
     expect(serialized).not.toContain('"Map"');
     expect(serialized).not.toContain('"mapId"');
+  });
+
+  it("serves data-agent-v7 as default with Map and mapId in add_dashboard_block", () => {
+    expect(DATA_AGENT_PROMPT_ID).toBe("data-agent-v7");
+    expect(PLUGIN_TOOL_PROMPT_IDS).toContain("data-agent-v7");
+    expect(_namesOf("data-agent-v7")).toEqual([
+      "run_query",
+      "lookup_values",
+      "ask_user",
+      ADD_DASHBOARD_BLOCK_TOOL_V7.name,
+    ]);
+    const serialized = JSON.stringify(ADD_DASHBOARD_BLOCK_TOOL_V7.parameters);
+    expect(serialized).toContain('"Map"');
+    expect(serialized).toContain('"mapId"');
   });
 
   it("lists a tool list for every served version", () => {

@@ -1,5 +1,9 @@
 import { parseDashboardBlockFields } from "$/agent/dashboardBlocks/DashboardBlockFields";
-import { ADD_DASHBOARD_BLOCK_TOOL } from "$/agent/dataAgent/dataAgentTools";
+import {
+  ADD_DASHBOARD_BLOCK_TOOL,
+  ADD_DASHBOARD_BLOCK_TOOL_V7,
+  DATA_AGENT_PROMPT_ID,
+} from "$/agent/dataAgent/dataAgentTools";
 import { SqlTableAlias } from "$/models/chat/SqlTableAlias/SqlTableAlias";
 import { extractSingleQuotedSqlLiterals } from "@/components/privacy/privacy-helpers/generatedSqlAssumptions/generatedSqlAssumptions";
 import {
@@ -7,6 +11,7 @@ import {
   describeQueryShape,
 } from "@/lib/agent/dataAgent/createDataAgentTools/runQueryTool";
 import { sanitizeQueryError } from "@/lib/agent/dataAgent/sanitizeQueryError/sanitizeQueryError";
+import type { DataAgentPromptId } from "$/agent/dataAgent/dataAgentTools";
 import type { ChatGeneratedDashboardBlock } from "$/types/chat.types";
 import type { QueryToolContext } from "@/lib/agent/dataAgent/createDataAgentTools/runQueryTool";
 import type {
@@ -110,22 +115,29 @@ function _describePlacement({
   return shape ? `${placement} The chart has ${shape}.` : placement;
 }
 
+type ToToolResultOptions = {
+  outcome: DataAgentDashboardBlockOutcome;
+  params: Readonly<{ dashboard: string; summary: string }>;
+  blockKind: ChatGeneratedDashboardBlock["kind"];
+  context: QueryToolContext;
+  shape?: string;
+};
+
 /** What the model reads once the host has placed the block, or could not. */
 function _toToolResult({
   outcome,
   params,
+  blockKind,
   context,
   shape,
-}: Readonly<{
-  outcome: DataAgentDashboardBlockOutcome;
-  params: Readonly<{ dashboard: string; summary: string }>;
-  context: QueryToolContext;
-  shape?: string;
-}>): DashboardToolResult {
+}: Readonly<ToToolResultOptions>): DashboardToolResult {
   switch (outcome.kind) {
     case "added_to_editor":
     case "card_shown":
-      context.state.dashboardBlock = { summary: params.summary };
+      context.state.dashboardBlock =
+        blockKind === "Map"
+          ? { summary: "", mapPlacement: outcome.kind }
+          : { summary: params.summary };
       return _reply({
         text: _describePlacement({ kind: outcome.kind, shape }),
         outcome: outcome.kind,
@@ -142,6 +154,7 @@ function _toToolResult({
         outcome: outcome.kind,
       });
     case "map_unavailable":
+      context.state.mapUnavailable = true;
       return _reply({
         text: "That map is no longer available in this workspace. Tell the user.",
         outcome: outcome.kind,
@@ -150,29 +163,122 @@ function _toToolResult({
   }
 }
 
-function _parseToolBlock(
-  rawBlock: unknown,
-): { block: ChatGeneratedDashboardBlock } | { result: DashboardToolResult } {
-  const parsed = parseDashboardBlockFields(rawBlock);
-  if (parsed.kind === "invalid") {
-    return {
-      result: _reply({
-        text: `Invalid block: ${parsed.reason}`,
-        outcome: "invalid",
-        flags: { isError: true },
-      }),
-    };
+function _isRawMapBlock(rawBlock: unknown): boolean {
+  if (typeof rawBlock !== "object" || rawBlock === null) {
+    return false;
   }
-  if (parsed.block.kind === "Map") {
+  const kind = (rawBlock as { kind?: unknown }).kind;
+  return typeof kind === "string" && kind.toLowerCase() === "map";
+}
+
+function _parseToolBlock({
+  rawBlock,
+  supportsMap,
+  state,
+}: Readonly<{
+  rawBlock: unknown;
+  supportsMap: boolean;
+  state: QueryToolContext["state"];
+}>): { block: ChatGeneratedDashboardBlock } | { result: DashboardToolResult } {
+  const isMapAttempt = _isRawMapBlock(rawBlock);
+  if (isMapAttempt && !supportsMap) {
+    state.mapUnavailable = true;
     return {
       result: _reply({
         text: "Invalid block: Map is not supported by this version.",
         outcome: "invalid",
-        flags: { isError: true },
+        flags: { isError: true, terminate: true },
+      }),
+    };
+  }
+  const parsed = parseDashboardBlockFields(rawBlock);
+  if (parsed.kind === "invalid") {
+    if (isMapAttempt) {
+      state.mapUnavailable = true;
+    }
+    return {
+      result: _reply({
+        text: `Invalid block: ${parsed.reason}`,
+        outcome: "invalid",
+        flags: { isError: true, ...(isMapAttempt ? { terminate: true } : {}) },
       }),
     };
   }
   return { block: parsed.block };
+}
+
+type AddDashboardBlockToolSpec =
+  | typeof ADD_DASHBOARD_BLOCK_TOOL
+  | typeof ADD_DASHBOARD_BLOCK_TOOL_V7;
+
+function _checkDashboardToolPreconditions(
+  context: QueryToolContext,
+): DashboardToolResult | undefined {
+  if (!context.host.addDashboardBlock || !context.host.checkQuery) {
+    return _reply({
+      text: "Dashboards cannot be changed from here. Tell the user.",
+      outcome: "unavailable",
+    });
+  }
+  if (context.state.mapUnavailable) {
+    return _reply({
+      text: "That map is no longer available in this workspace. Tell the user.",
+      outcome: "map_unavailable",
+      flags: { isError: true, terminate: true },
+    });
+  }
+  if (context.state.dashboardBlock) {
+    return _reply({
+      text: "Only one block per answer. Tell the user what else you would add.",
+      outcome: "second_block",
+    });
+  }
+  return undefined;
+}
+
+async function _executeAddDashboardBlock({
+  context,
+  params,
+  supportsMap,
+}: Readonly<{
+  context: QueryToolContext;
+  params: Readonly<{ dashboard: string; block: unknown; summary: string }>;
+  supportsMap: boolean;
+}>): Promise<DashboardToolResult> {
+  const blocked = _checkDashboardToolPreconditions(context);
+  if (blocked) {
+    return blocked;
+  }
+  const parsed = _parseToolBlock({
+    rawBlock: params.block,
+    supportsMap,
+    state: context.state,
+  });
+  if ("result" in parsed) {
+    return parsed.result;
+  }
+  const checked: CheckedBlock =
+    parsed.block.kind === "DataViz"
+      ? await _checkChart({
+          context,
+          block: parsed.block,
+          checkQuery: context.host.checkQuery!,
+        })
+      : { block: parsed.block };
+  if ("result" in checked) {
+    return checked.result;
+  }
+  const outcome = await context.host.addDashboardBlock!({
+    dashboard: params.dashboard,
+    block: checked.block,
+  });
+  return _toToolResult({
+    outcome,
+    params,
+    blockKind: checked.block.kind,
+    context,
+    shape: checked.shape,
+  });
 }
 
 /**
@@ -183,40 +289,17 @@ function _parseToolBlock(
  */
 export function createAddDashboardBlockTool(
   context: QueryToolContext,
-): AgentTool<typeof ADD_DASHBOARD_BLOCK_TOOL.parameters> {
+  promptId: DataAgentPromptId = DATA_AGENT_PROMPT_ID,
+): AgentTool<AddDashboardBlockToolSpec["parameters"]> {
+  const supportsMap = promptId === "data-agent-v7";
+  const toolSpec: AddDashboardBlockToolSpec = supportsMap
+    ? ADD_DASHBOARD_BLOCK_TOOL_V7
+    : ADD_DASHBOARD_BLOCK_TOOL;
   return {
-    ...ADD_DASHBOARD_BLOCK_TOOL,
+    ...toolSpec,
     executionMode: "sequential",
     execute: async (_toolCallId, params) => {
-      const { addDashboardBlock, checkQuery } = context.host;
-      if (!addDashboardBlock || !checkQuery) {
-        return _reply({
-          text: "Dashboards cannot be changed from here. Tell the user.",
-          outcome: "unavailable",
-        });
-      }
-      if (context.state.dashboardBlock) {
-        return _reply({
-          text: "Only one block per answer. Tell the user what else you would add.",
-          outcome: "second_block",
-        });
-      }
-      const parsed = _parseToolBlock(params.block);
-      if ("result" in parsed) {
-        return parsed.result;
-      }
-      const checked: CheckedBlock =
-        parsed.block.kind === "DataViz"
-          ? await _checkChart({ context, block: parsed.block, checkQuery })
-          : { block: parsed.block };
-      if ("result" in checked) {
-        return checked.result;
-      }
-      const outcome = await addDashboardBlock({
-        dashboard: params.dashboard,
-        block: checked.block,
-      });
-      return _toToolResult({ outcome, params, context, shape: checked.shape });
+      return _executeAddDashboardBlock({ context, params, supportsMap });
     },
   };
 }

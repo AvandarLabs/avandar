@@ -1,5 +1,8 @@
+import { DASHBOARD_MAP_RULES } from "$/agent/dashboardMaps/dashboardMapRules.constants.ts";
+import { DashboardMaps } from "$/agent/dashboardMaps/DashboardMaps/DashboardMaps.ts";
 import { SqlTableAlias } from "$/models/chat/SqlTableAlias/SqlTableAlias.ts";
 import { ColumnCodes } from "$/models/dataDictionaries/ColumnCodes/ColumnCodes.ts";
+import type { DashboardMapContext } from "$/agent/dashboardMaps/DashboardMaps/DashboardMaps.ts";
 import type { DataAgentPromptId } from "$/agent/dataAgent/dataAgentTools.ts";
 
 /**
@@ -192,6 +195,18 @@ DASHBOARD BLOCKS
 const DATA_AGENT_INSTRUCTIONS_V6 =
   DATA_AGENT_INSTRUCTIONS_V5 + DASHBOARD_BLOCK_RULES;
 
+const DASHBOARD_BLOCK_RULES_V7 = `${DASHBOARD_BLOCK_RULES.replace(
+  "Every other kind holds text you write: HeadingBlock",
+  "Map embeds a saved workspace map using its exact mapId from SAVED MAPS DATA (for example add_dashboard_block({ dashboard: \"current\", block: { kind: \"Map\", mapId: \"<uuid>\" }, summary: \"...\" }), or a named dashboard). The remaining kinds hold text you write: HeadingBlock",
+)}
+
+${DASHBOARD_MAP_RULES}
+- You may ask for saved-map confirmation or disambiguation in ordinary localized conversation without calling ask_user.`;
+
+/** v7: v5's instructions, plus map-aware dashboard block rules. */
+const DATA_AGENT_INSTRUCTIONS_V7 =
+  DATA_AGENT_INSTRUCTIONS_V5 + DASHBOARD_BLOCK_RULES_V7;
+
 const INSTRUCTIONS_BY_PROMPT_ID: Record<DataAgentPromptId, string> = {
   "data-agent-v1": DATA_AGENT_INSTRUCTIONS_V1,
   "data-agent-v2": DATA_AGENT_INSTRUCTIONS_V2,
@@ -199,6 +214,7 @@ const INSTRUCTIONS_BY_PROMPT_ID: Record<DataAgentPromptId, string> = {
   "data-agent-v4": DATA_AGENT_INSTRUCTIONS_V4,
   "data-agent-v5": DATA_AGENT_INSTRUCTIONS_V5,
   "data-agent-v6": DATA_AGENT_INSTRUCTIONS_V6,
+  "data-agent-v7": DATA_AGENT_INSTRUCTIONS_V7,
 };
 
 /**
@@ -212,6 +228,13 @@ const LISTS_COLUMN_CODES: Record<DataAgentPromptId, boolean> = {
   "data-agent-v4": false,
   "data-agent-v5": true,
   "data-agent-v6": true,
+  "data-agent-v7": true,
+};
+
+const UNAVAILABLE_DASHBOARD_MAPS: DashboardMapContext = {
+  status: "unavailable",
+  maps: [],
+  links: [],
 };
 
 /** `  - GENDER: codes 1=Male, 2=Female. Sex at intake.`, or undefined. */
@@ -291,6 +314,7 @@ export function buildDataAgentSystemPrompt(
     datasets: readonly DataAgentDataset[];
     today: string;
     promptId: DataAgentPromptId;
+    dashboardMaps?: DashboardMapContext;
   }>,
 ): string {
   const aliases = SqlTableAlias.fromSchema({ datasets: options.datasets });
@@ -314,10 +338,14 @@ export function buildDataAgentSystemPrompt(
         })
       : "";
   });
+  const mapsSection =
+    options.promptId === "data-agent-v7"
+      ? `\n\n${DashboardMaps.format(options.dashboardMaps ?? UNAVAILABLE_DASHBOARD_MAPS, aliases)}`
+      : "";
   return `${INSTRUCTIONS_BY_PROMPT_ID[options.promptId]}
 
 DATASETS
-${[...datasetLines, ...(hiddenNote ? [hiddenNote] : [])].join("\n")}
+${[...datasetLines, ...(hiddenNote ? [hiddenNote] : [])].join("\n")}${mapsSection}
 
 Today is ${options.today}.`;
 }

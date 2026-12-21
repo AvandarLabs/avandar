@@ -9,6 +9,7 @@ import { buildDataAgentProxyContext } from "@sbfn/chat/PostAgentStream/buildData
 import { loadDataAgentDatasets } from "@sbfn/chat/PostAgentStream/loadDataAgentDatasets.ts";
 import { loadInstalledPluginAiTools } from "@sbfn/chat/PostAgentStream/loadInstalledPluginAiTools.ts";
 import { toProxyEvent } from "@sbfn/chat/PostAgentStream/toProxyEvent.ts";
+import { loadDashboardMaps } from "@sbfn/chat/utils/loadDashboardMaps/loadDashboardMaps.ts";
 import { z } from "zod";
 import { isDataAgentPromptId } from "$/agent/dataAgent/dataAgentTools.ts";
 import {
@@ -76,16 +77,26 @@ async function _loadProxyContext(options: {
     supabaseClient: options.supabaseClient,
     workspaceId: options.workspaceId,
   });
-  const pluginTools = await loadInstalledPluginAiTools({
-    supabaseClient: options.supabaseClient,
-    workspaceId: options.workspaceId,
-  });
+  const [pluginTools, dashboardMaps] = await Promise.all([
+    loadInstalledPluginAiTools({
+      supabaseClient: options.supabaseClient,
+      workspaceId: options.workspaceId,
+    }),
+    options.promptId === "data-agent-v7"
+      ? loadDashboardMaps({
+          supabaseClient: options.supabaseClient,
+          workspaceId: options.workspaceId,
+          datasets,
+        })
+      : Promise.resolve(undefined),
+  ]);
   return buildDataAgentProxyContext({
     clientMessages: options.clientMessages,
     datasets,
     today: new Date().toISOString().slice(0, 10),
     promptId: options.promptId,
     pluginTools,
+    dashboardMaps,
   });
 }
 

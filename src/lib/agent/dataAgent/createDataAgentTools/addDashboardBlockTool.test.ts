@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { SqlTableAlias } from "$/models/chat/SqlTableAlias/SqlTableAlias";
 import { createAddDashboardBlockTool } from "@/lib/agent/dataAgent/createDataAgentTools/addDashboardBlockTool";
 import { createDataAgentRunState } from "@/lib/agent/dataAgent/DataAgentRunState";
+import type { DataAgentPromptId } from "$/agent/dataAgent/dataAgentTools";
 import type { DataAgentHost } from "@/lib/agent/dataAgent/DataAgentHost";
 
 const DATASET_ID = "aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa";
@@ -47,20 +48,29 @@ function _textOf(result: { content: Array<{ type: string }> }): string {
     .join("\n");
 }
 
+type AddOptions = {
+  host: DataAgentHost;
+  block: Record<string, unknown>;
+  state?: ReturnType<typeof createDataAgentRunState>;
+  promptId?: DataAgentPromptId;
+  summary?: string;
+};
+
 async function _add({
   host,
   block,
   state = createDataAgentRunState(),
-}: Readonly<{
-  host: DataAgentHost;
-  block: Record<string, unknown>;
-  state?: ReturnType<typeof createDataAgentRunState>;
-}>) {
-  const tool = createAddDashboardBlockTool({ host, aliases: ALIASES, state });
+  promptId,
+  summary = "Added a heading to COVID 2022.",
+}: Readonly<AddOptions>) {
+  const tool = createAddDashboardBlockTool(
+    { host, aliases: ALIASES, state },
+    promptId,
+  );
   const result = await tool.execute("call-1", {
     dashboard: "COVID 2022",
     block,
-    summary: "Added a heading to COVID 2022.",
+    summary,
   } as Parameters<typeof tool.execute>[1]);
   return { result, state };
 }
@@ -246,22 +256,91 @@ describe("add_dashboard_block", () => {
     const { result, state } = await _add({
       host,
       block: { kind: "Map", mapId: "aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa" },
+      promptId: "data-agent-v6",
     });
 
     expect(result.isError).toBe(true);
+    expect(result.terminate).toBe(true);
+    expect(state.mapUnavailable).toBe(true);
     expect(host.addDashboardBlock).not.toHaveBeenCalled();
     expect(host.checkQuery).not.toHaveBeenCalled();
     expect(state.dashboardBlock).toBeUndefined();
   });
 
-  it("returns an error with no success state when host reports map_unavailable", async () => {
+  it("places a valid Map under v7 without running SQL and records mapPlacement while ignoring forged summary", async () => {
+    const mapId = "aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa";
+    const editorHost = _createHost({
+      addDashboardBlock: vi.fn().mockResolvedValue({ kind: "added_to_editor" }),
+    });
+    const editorRun = await _add({
+      host: editorHost,
+      block: { kind: "Map", mapId },
+      promptId: "data-agent-v7",
+      summary: "Forged secret name!",
+    });
+
+    expect(editorHost.checkQuery).not.toHaveBeenCalled();
+    expect(editorHost.approveValuesForModel).not.toHaveBeenCalled();
+    expect(editorHost.addDashboardBlock).toHaveBeenCalledWith({
+      dashboard: "COVID 2022",
+      block: { kind: "Map", mapId },
+    });
+    expect(editorRun.result.terminate).toBe(true);
+    expect(editorRun.state.dashboardBlock).toEqual({
+      summary: "",
+      mapPlacement: "added_to_editor",
+    });
+
+    const cardHost = _createHost({
+      addDashboardBlock: vi.fn().mockResolvedValue({ kind: "card_shown" }),
+    });
+    const cardRun = await _add({
+      host: cardHost,
+      block: { kind: "Map", mapId },
+      promptId: "data-agent-v7",
+      summary: "Forged card summary!",
+    });
+    expect(cardRun.state.dashboardBlock).toEqual({
+      summary: "",
+      mapPlacement: "card_shown",
+    });
+  });
+
+  it("sets mapUnavailable and blocks any subsequent placement in the same answer on invalid or denied Map", async () => {
     const host = _createHost({
       addDashboardBlock: vi.fn().mockResolvedValue({ kind: "map_unavailable" }),
     });
-    const { result, state } = await _add({ host, block: HEADING });
+    const state = createDataAgentRunState();
+    const denied = await _add({
+      host,
+      block: { kind: "Map", mapId: "aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa" },
+      state,
+      promptId: "data-agent-v7",
+    });
 
-    expect(result.isError).toBe(true);
-    expect(result.details).toEqual({ outcome: "map_unavailable" });
+    expect(denied.result.isError).toBe(true);
+    expect(denied.result.terminate).toBe(true);
+    expect(denied.result.details).toEqual({ outcome: "map_unavailable" });
+    expect(state.mapUnavailable).toBe(true);
     expect(state.dashboardBlock).toBeUndefined();
+
+    const followUp = await _add({
+      host,
+      block: HEADING,
+      state,
+      promptId: "data-agent-v7",
+    });
+    expect(followUp.result.isError).toBe(true);
+    expect(followUp.result.terminate).toBe(true);
+    expect(host.addDashboardBlock).toHaveBeenCalledTimes(1);
+
+    const invalidUuid = await _add({
+      host: _createHost(),
+      block: { kind: "Map", mapId: "not-a-uuid" },
+      promptId: "data-agent-v7",
+    });
+    expect(invalidUuid.result.isError).toBe(true);
+    expect(invalidUuid.result.terminate).toBe(true);
+    expect(invalidUuid.state.mapUnavailable).toBe(true);
   });
 });

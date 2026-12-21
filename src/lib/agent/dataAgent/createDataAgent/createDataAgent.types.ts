@@ -41,8 +41,9 @@ export type DataAgentUsage = {
  * writes the words, in the user's language.
  *
  * - `chart_not_built`: a chart's query kept failing until the query cap.
+ * - `map_unavailable`: a Map block was invalid, refused, or unavailable.
  */
-export type DataAgentReplyFailure = "chart_not_built";
+export type DataAgentReplyFailure = "chart_not_built" | "map_unavailable";
 
 /** What one user message produced. */
 export type DataAgentReply = {

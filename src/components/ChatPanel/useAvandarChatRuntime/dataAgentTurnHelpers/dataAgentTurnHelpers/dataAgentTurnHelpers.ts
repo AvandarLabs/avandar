@@ -1,3 +1,5 @@
+import { i18n } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 import { HostedAnswerText } from "$/agent/HostedAnswerText/HostedAnswerText";
 import { ChatMentionToken } from "$/agent/mentions/ChatMentionToken";
 import { buildAgentTurnText } from "$/agent/pageContext/buildAgentTurnText";
@@ -147,6 +149,24 @@ function _replyTextOf(options: {
   turn: Readonly<DataAgentTurnOptions>;
 }): string {
   const { reply, turn } = options;
+  const mapPlacement = reply.state?.dashboardBlock?.mapPlacement;
+  if (mapPlacement === "added_to_editor") {
+    return i18n._(
+      msg`Added the map to your dashboard (unsaved). Save the dashboard to keep it.`,
+    );
+  }
+  if (mapPlacement === "card_shown") {
+    return i18n._(
+      msg`Ready to add the map to your dashboard. Confirm the card below to save it.`,
+    );
+  }
+  if (reply.failure === "map_unavailable" || reply.state?.mapUnavailable) {
+    return turn.isOffline
+      ? i18n._(
+          msg`Saved maps cannot be added while offline. Reconnect to discover or add saved maps.`,
+        )
+      : i18n._(msg`That map is no longer available in this workspace.`);
+  }
   return reply.failure === "chart_not_built"
     ? turn.copy.chartNotBuilt
     : reply.text;

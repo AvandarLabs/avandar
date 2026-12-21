@@ -117,16 +117,39 @@ function _toolNamesOfLastAssistant(
   });
 }
 
+function _hasFailedMapToolCall({
+  messages,
+  state,
+}: Readonly<{
+  messages: Agent["state"]["messages"];
+  state: DataAgentRunState;
+}>): boolean {
+  if (state.mapUnavailable) {
+    return true;
+  }
+  if (state.dashboardBlock) {
+    return false;
+  }
+  return (_findLastAssistant(messages)?.content ?? []).some((block) => {
+    const rawKind =
+      block.type === "toolCall" && block.name === ADD_DASHBOARD_BLOCK_TOOL.name
+        ? (block.arguments as { block?: { kind?: unknown } })?.block?.kind
+        : undefined;
+    return typeof rawKind === "string" && rawKind.toLowerCase() === "map";
+  });
+}
+
 /**
- * Why the answer has no text of its own, if it does not: its dashboard
- * chart could not be built because the query cap ran out. Read with
- * `getDataAgentReplyText` for every answer, so the code that shows the
- * reply can write the failure's words in the user's language.
+ * Why the answer has no text of its own, if it does not: a Map placement
+ * failed or was rejected, or a dashboard chart's query cap ran out.
  */
 export function getDataAgentReplyFailure(
   messages: Agent["state"]["messages"],
   state: DataAgentRunState,
 ): DataAgentReplyFailure | undefined {
+  if (_hasFailedMapToolCall({ messages, state })) {
+    return "map_unavailable";
+  }
   return _endedOnFailedChart({
     lastToolNames: _toolNamesOfLastAssistant(messages),
     state,
@@ -139,8 +162,8 @@ export function getDataAgentReplyFailure(
  * The reply to show. When the turn ended on a query, the query's summary is
  * the answer; any text the model wrote beside the tool call is narration
  * ("let me run that") written before the query ran. When it ended on a
- * dashboard block, that tool's summary is the reply. It is empty when the
- * chart could not be built, which `getDataAgentReplyFailure` reports.
+ * dashboard block, that tool's summary is the reply (or empty for Map, which
+ * renders localized copy from `mapPlacement`). It is empty on failure.
  */
 export function getDataAgentReplyText(
   messages: Agent["state"]["messages"],
@@ -148,8 +171,11 @@ export function getDataAgentReplyText(
 ): string {
   const lastToolNames = _toolNamesOfLastAssistant(messages);
   const endedOnToolCall = lastToolNames.length > 0;
+  if (_hasFailedMapToolCall({ messages, state })) {
+    return "";
+  }
   if (endedOnToolCall && state.dashboardBlock) {
-    return state.dashboardBlock.summary;
+    return state.dashboardBlock.mapPlacement ? "" : state.dashboardBlock.summary;
   }
   if (_endedOnFailedChart({ lastToolNames, state })) {
     return "";
@@ -237,9 +263,10 @@ function _createBuiltInTools({
     state,
     previewRowCount: options.previewRowCount,
   };
+  const promptId = options.promptId ?? DATA_AGENT_PROMPT_ID;
   const askUser = createAskUserTool({ host: options.host, state });
   const dashboardTools = _offersDashboardTool(options)
-    ? [createAddDashboardBlockTool(queryContext)]
+    ? [createAddDashboardBlockTool(queryContext, promptId)]
     : [];
   const queryTools =
     options.queryTools === "plan"

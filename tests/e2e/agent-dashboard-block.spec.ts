@@ -1,7 +1,9 @@
 import { execFileSync } from "node:child_process";
 import { expect, test } from "./fixtures/e2e.fixture";
 import { signInWithEmailPassword } from "./helpers/auth";
+import { deleteMapsByIds } from "./helpers/deleteMapsByIds";
 import { openAgentChat } from "./helpers/openAgentChat";
+import { seedAvaMap } from "./helpers/seedAvaMap";
 import { deleteDashboardsByIds, seedDashboard } from "./helpers/seedDashboard";
 import {
   createSupabaseAdminClient,
@@ -31,29 +33,38 @@ function _buildScreenshotPath(fileName: string): string {
   return `.temp/${directory}/${fileName}`;
 }
 
+const DEFAULT_CHART_BLOCK = {
+  kind: "DataViz",
+  prompt: "Cases by state",
+  sql: CHART_SQL,
+  vizType: "bar",
+};
+
+const STREAM_USAGE = {
+  input: 10,
+  output: 5,
+  cacheRead: 0,
+  cacheWrite: 0,
+  totalTokens: 15,
+  cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 },
+};
+
 /** Pi `streamProxy` events for one add_dashboard_block call. */
-function _addBlockStream(dashboardName: string): string {
-  const usage = {
-    input: 10,
-    output: 5,
-    cacheRead: 0,
-    cacheWrite: 0,
-    totalTokens: 15,
-    cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 },
-  };
+function _addBlockStream({
+  dashboardName,
+  block = DEFAULT_CHART_BLOCK,
+}: {
+  dashboardName: string;
+  block?: Record<string, unknown>;
+}): string {
   const toolCall = {
     type: "toolCall",
     id: "call-1",
     name: "add_dashboard_block",
     arguments: {
       dashboard: dashboardName,
-      block: {
-        kind: "DataViz",
-        prompt: "Cases by state",
-        sql: CHART_SQL,
-        vizType: "bar",
-      },
-      summary: `A cases chart is ready to add to ${dashboardName}.`,
+      block,
+      summary: `A block is ready to add to ${dashboardName}.`,
     },
   };
   const events = [
@@ -65,7 +76,7 @@ function _addBlockStream(dashboardName: string): string {
       toolName: "add_dashboard_block",
     },
     { type: "toolcall_end", contentIndex: 0, toolCall },
-    { type: "done", reason: "toolUse", usage },
+    { type: "done", reason: "toolUse", usage: STREAM_USAGE },
   ];
   return events
     .map((event) => {
@@ -91,11 +102,11 @@ test.describe("agent dashboard blocks", () => {
       window.localStorage.setItem("avandar:data-agent", "on");
     });
     await page.route(
-      "**/functions/v1/chat/*/agent/data-agent-v6/api/stream",
+      "**/functions/v1/chat/*/agent/data-agent-v7/api/stream",
       async (route) => {
         await route.fulfill({
           contentType: "text/event-stream",
-          body: _addBlockStream(dashboardName),
+          body: _addBlockStream({ dashboardName }),
         });
       },
     );
@@ -151,6 +162,111 @@ test.describe("agent dashboard blocks", () => {
       });
     } finally {
       await deleteDashboardsByIds({ admin, dashboardIds });
+    }
+  });
+
+  test("adds a saved Map block to a named dashboard only after the user confirms", async ({
+    page,
+    e2eWorkerDb,
+  }) => {
+    const admin = createSupabaseAdminClient();
+    const { primaryUser, workspaceSlug } = e2eWorkerDb;
+    const workspaceId = await getWorkspaceIdBySlug({
+      supabaseAdminClient: admin,
+      slug: workspaceSlug,
+    });
+    const dashboardName = `Map target ${crypto.randomUUID().slice(0, 6)}`;
+    const mapName = `Origins ${crypto.randomUUID().slice(0, 6)}`;
+    const dashboardIds: string[] = [];
+    const mapIds: string[] = [];
+    const capturedStreamUrls: string[] = [];
+
+    await page.addInitScript(() => {
+      window.localStorage.setItem("avandar:data-agent", "on");
+    });
+
+    try {
+      const dashboardId = await seedDashboard({
+        admin,
+        workspaceId,
+        ownerEmail: primaryUser.email,
+        name: dashboardName,
+      });
+      dashboardIds.push(dashboardId);
+      const mapId = await seedAvaMap({
+        admin,
+        workspaceId,
+        ownerEmail: primaryUser.email,
+        name: mapName,
+      });
+      mapIds.push(mapId);
+
+      // Version-neutral glob so a prompt mismatch cannot reach a live provider.
+      await page.route(
+        "**/functions/v1/chat/*/agent/*/api/stream",
+        async (route) => {
+          capturedStreamUrls.push(route.request().url());
+          await route.fulfill({
+            contentType: "text/event-stream",
+            body: _addBlockStream({
+              dashboardName,
+              block: { kind: "Map", mapId },
+            }),
+          });
+        },
+      );
+
+      await signInWithEmailPassword(page, {
+        email: primaryUser.email,
+        password: primaryUser.password,
+        workspaceSlug,
+      });
+      await page.goto(`/${workspaceSlug}/data-explorer`);
+      await openAgentChat(page);
+      const composer = page.getByLabel("Message", { exact: true });
+      await composer.fill(`Add ${mapName} to ${dashboardName}`);
+      await composer.press("Enter");
+
+      const card = page.getByRole("group", { name: "Add to dashboard" });
+      await expect(card.getByText(mapName, { exact: true })).toBeVisible({
+        timeout: MEDIUM_WAIT,
+      });
+      expect(capturedStreamUrls[0]).toContain("/agent/data-agent-v7/api/stream");
+
+      const { data: beforeConfirm } = await admin
+        .from("dashboards")
+        .select("config")
+        .eq("id", dashboardId)
+        .single();
+      const beforeBlocks =
+        (beforeConfirm?.config as { content?: Array<{ type?: string }> })
+          ?.content ?? [];
+      expect(beforeBlocks).toHaveLength(0);
+
+      await card.getByRole("button", { name: "Confirm" }).click();
+      await expect(
+        card.getByRole("link", { name: `Open ${dashboardName}` }),
+      ).toBeVisible({ timeout: MEDIUM_WAIT });
+
+      const { data: afterConfirm } = await admin
+        .from("dashboards")
+        .select("config")
+        .eq("id", dashboardId)
+        .single();
+      const savedMaps = (
+        (
+          afterConfirm?.config as {
+            content?: Array<{ type?: string; props?: { mapId?: string } }>;
+          }
+        )?.content ?? []
+      ).filter((item) => {
+        return item.type === "Map";
+      });
+      expect(savedMaps).toHaveLength(1);
+      expect(savedMaps[0]?.props?.mapId).toBe(mapId);
+    } finally {
+      await deleteDashboardsByIds({ admin, dashboardIds });
+      await deleteMapsByIds({ admin, mapIds });
     }
   });
 });
