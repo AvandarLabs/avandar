@@ -21,8 +21,18 @@ export type MutableAuthState = {
   user: { id: string; email: string } | null;
 };
 
-/** Optional lifecycle hooks invoked by desktop auth IPC handlers. */
+/**
+ * Optional lifecycle hooks invoked by desktop auth IPC handlers.
+ *
+ * `onPrepareAuthenticatedSession` runs before persistence and publication and
+ * aborts the commit if it throws. `onAuthenticated` runs after preparation as
+ * a best-effort refresh.
+ */
 export type AuthLifecycleHooks = {
+  onPrepareAuthenticatedSession?: (
+    userId: string,
+    isCurrent: () => boolean,
+  ) => Promise<void> | void;
   onAuthenticated?: (
     accessToken: string,
     userId: string,
@@ -52,6 +62,36 @@ export type AuthRefreshContext = AuthTransportContext & {
   sessionControl: AuthRefreshControl;
 };
 
+type PersistOrRollbackOptions = {
+  context: AuthCommitContext;
+  hooks: AuthLifecycleHooks;
+  data: SupabaseTokenResponse;
+  expiresAt: number;
+  isCurrent: () => boolean;
+};
+
+async function _prepareAuthenticatedSession(
+  options: Readonly<{
+    hooks: Readonly<AuthLifecycleHooks>;
+    userId: string;
+    isCurrent: () => boolean;
+  }>,
+): Promise<void> {
+  if (!options.hooks.onPrepareAuthenticatedSession) {
+    return;
+  }
+  const normalizedUserId = options.userId.trim();
+  if (normalizedUserId.length === 0) {
+    throw new Error(
+      "Authenticated session preparation failed: missing user id",
+    );
+  }
+  await options.hooks.onPrepareAuthenticatedSession(
+    normalizedUserId,
+    options.isCurrent,
+  );
+}
+
 async function _notifyAuthenticated(
   options: Readonly<{
     hooks: Readonly<AuthLifecycleHooks>;
@@ -76,31 +116,12 @@ async function _notifyAuthenticated(
   }
 }
 
-/**
- * Runs `onAuthenticated`, persists rotated tokens through the serialized
- * keychain queue (rolling back local location state via `onSignedOut` if
- * keychain persistence throws), and publishes `authState` only if still
- * current.
- */
-export async function commitAuthenticatedSession(
-  options: Readonly<{
-    context: Readonly<AuthCommitContext>;
-    hooks: Readonly<AuthLifecycleHooks>;
-    data: SupabaseTokenResponse;
-    isCurrent: () => boolean;
-  }>,
-): Promise<{ committed: boolean; accessToken: string; expiresAt: number }> {
-  const { context, hooks, data, isCurrent } = options;
-  const expiresAt = Date.now() + data.expires_in * 1000;
-  await _notifyAuthenticated({
-    hooks,
-    accessToken: data.access_token,
-    userId: data.user.id,
-    isCurrent,
-  });
-  let stillCurrent = false;
+async function _persistSessionTokensOrRollback(
+  options: Readonly<PersistOrRollbackOptions>,
+): Promise<boolean> {
+  const { context, hooks, data, expiresAt, isCurrent } = options;
   try {
-    stillCurrent = await persistSessionTokensToKeychain({
+    return await persistSessionTokensToKeychain({
       keychain: context.keychain,
       queueState: context.sessionControl,
       data,
@@ -117,6 +138,48 @@ export async function commitAuthenticatedSession(
     }
     throw err;
   }
+}
+
+/**
+ * Runs mandatory `onPrepareAuthenticatedSession` preparation, best-effort
+ * `onAuthenticated` refresh, serialized keychain persistence (rolling back via
+ * `onSignedOut` if keychain persistence throws), and `authState` publication
+ * only while `isCurrent` remains true.
+ */
+export async function commitAuthenticatedSession(
+  options: Readonly<{
+    context: Readonly<AuthCommitContext>;
+    hooks: Readonly<AuthLifecycleHooks>;
+    data: SupabaseTokenResponse;
+    isCurrent: () => boolean;
+  }>,
+): Promise<{ committed: boolean; accessToken: string; expiresAt: number }> {
+  const { context, hooks, data, isCurrent } = options;
+  const expiresAt = Date.now() + data.expires_in * 1000;
+  if (!isCurrent()) {
+    return { committed: false, accessToken: data.access_token, expiresAt };
+  }
+  await _prepareAuthenticatedSession({
+    hooks,
+    userId: data.user.id,
+    isCurrent,
+  });
+  if (!isCurrent()) {
+    return { committed: false, accessToken: data.access_token, expiresAt };
+  }
+  await _notifyAuthenticated({
+    hooks,
+    accessToken: data.access_token,
+    userId: data.user.id,
+    isCurrent,
+  });
+  const stillCurrent = await _persistSessionTokensOrRollback({
+    context,
+    hooks,
+    data,
+    expiresAt,
+    isCurrent,
+  });
   if (!stillCurrent || !isCurrent()) {
     return { committed: false, accessToken: data.access_token, expiresAt };
   }

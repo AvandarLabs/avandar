@@ -182,12 +182,7 @@ function _replaceLocationMirrorTables(
     }
     return true;
   });
-  return runWithSqliteForeignKeysSuspended({
-    db,
-    task: () => {
-      return tx();
-    },
-  });
+  return runWithSqliteForeignKeysSuspended({ db, task: tx });
 }
 
 async function _bootstrapNonLocationTables(
@@ -195,47 +190,47 @@ async function _bootstrapNonLocationTables(
     context: Readonly<BootstrapRunContext>;
     tables: readonly string[];
   }>,
-): Promise<void> {
+): Promise<{ error: unknown } | undefined> {
   const { db, rest, accessToken, shouldCommit, logger } = options.context;
 
-  // Sequential `for...of` because each iteration awaits a Supabase request and
-  // keeps per-table bootstrap ordering deterministic.
-  for (const table of options.tables) {
-    if (!shouldCommit()) {
-      return;
-    }
-    const existing = readSqliteRowCount({ db, table });
-    if (existing > 0) {
-      logger.log(
-        `[snapshot-bootstrap] skip ${table}: already has ${existing} rows`,
-      );
-      continue;
-    }
-
-    logger.log(`[snapshot-bootstrap] fetching ${table}`);
-    const rows = await rest.selectAll(table, accessToken);
-    if (rows.length === 0) {
-      logger.log(`[snapshot-bootstrap] ${table}: 0 rows`);
-      continue;
-    }
-
-    const tx = db.transaction(() => {
+  try {
+    // Sequential `for...of` because each iteration awaits a Supabase request
+    // and keeps per-table bootstrap ordering deterministic.
+    for (const table of options.tables) {
       if (!shouldCommit()) {
-        return false;
+        return undefined;
       }
-      insertRowsInActiveTransaction({ db, table, rows });
-      return true;
-    });
-    const committed = runWithSqliteForeignKeysSuspended({
-      db,
-      task: () => {
-        return tx();
-      },
-    });
-    if (!committed) {
-      return;
+      const existing = readSqliteRowCount({ db, table });
+      if (existing > 0) {
+        logger.log(
+          `[snapshot-bootstrap] skip ${table}: already has ${existing} rows`,
+        );
+        continue;
+      }
+
+      logger.log(`[snapshot-bootstrap] fetching ${table}`);
+      const rows = await rest.selectAll(table, accessToken);
+      if (rows.length === 0) {
+        logger.log(`[snapshot-bootstrap] ${table}: 0 rows`);
+        continue;
+      }
+
+      const tx = db.transaction(() => {
+        if (!shouldCommit()) {
+          return false;
+        }
+        insertRowsInActiveTransaction({ db, table, rows });
+        return true;
+      });
+      const committed = runWithSqliteForeignKeysSuspended({ db, task: tx });
+      if (!committed) {
+        return undefined;
+      }
+      logger.log(`[snapshot-bootstrap] ${table}: inserted ${rows.length} rows`);
     }
-    logger.log(`[snapshot-bootstrap] ${table}: inserted ${rows.length} rows`);
+    return undefined;
+  } catch (error) {
+    return { error };
   }
 }
 
@@ -299,12 +294,7 @@ export function clearLocationMirrorTables(db: AvaSqliteDatabase): void {
       db.run(`delete from ${quoteSqliteIdent(LOCATION_MIRROR_OWNER_TABLE)};`);
     }
   });
-  runWithSqliteForeignKeysSuspended({
-    db,
-    task: () => {
-      tx();
-    },
-  });
+  runWithSqliteForeignKeysSuspended({ db, task: tx });
 }
 
 /**
@@ -377,7 +367,7 @@ export async function bootstrapSnapshotIfNeeded(
         accountId: effectiveAccountId,
       });
     }
-    await _bootstrapNonLocationTables({
+    const nonLocationFailure = await _bootstrapNonLocationTables({
       context,
       tables: liveNonLocationTables,
     });
@@ -387,6 +377,9 @@ export async function bootstrapSnapshotIfNeeded(
         tables: liveLocationTables,
         accountId: effectiveAccountId,
       });
+    }
+    if (nonLocationFailure !== undefined) {
+      throw nonLocationFailure.error;
     }
   } finally {
     context.logger.log("[snapshot-bootstrap] done");

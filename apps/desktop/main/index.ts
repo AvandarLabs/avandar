@@ -159,11 +159,9 @@ const ipcServer = createIpcServer(ipcTransport);
 registerRdbHandlers(ipcServer, sqliteDb);
 registerDuckDbHandlers(ipcServer, duckdbSvc);
 registerAuthHandlers(ipcServer, keychain, authState, {
-  // After sign-in or an online session refresh, clear another account's
-  // location mirror rows before syncing, then refresh location tables and seed
-  // any empty syncable tables from Supabase. Failures are non-fatal; the
-  // webview still loads against whatever remains in SQLite.
-  onAuthenticated: async (accessToken, userId, isCurrent) => {
+  // Clear another account's location mirror rows before persisting tokens or
+  // publishing an authenticated session. Any failure blocks session commit.
+  onPrepareAuthenticatedSession: (userId, isCurrent) => {
     if (!isCurrent()) {
       return;
     }
@@ -171,6 +169,13 @@ registerAuthHandlers(ipcServer, keychain, authState, {
       db: sqliteDb,
       accountId: userId,
     });
+  },
+  // Best-effort snapshot refresh after session preparation succeeds. Failures
+  // are logged and do not block sign-in or online session refresh.
+  onAuthenticated: async (accessToken, userId, isCurrent) => {
+    if (!isCurrent()) {
+      return;
+    }
     if (!supabaseUrl || !supabaseAnonKey) {
       console.log(
         "[snapshot-bootstrap] post-signin skipped: Supabase env missing",

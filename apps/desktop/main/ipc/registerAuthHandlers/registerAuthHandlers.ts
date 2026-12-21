@@ -317,10 +317,10 @@ async function _signOut(
  * `refreshIfNeeded`) into `server`, keeping refresh tokens in the keychain and
  * access tokens in memory.
  *
- * `onAuthenticated` fires after `signIn` and after an online token refresh in
- * `getSession` with an `isCurrent` guard. `onOfflineSessionRestored` fires on
- * offline cached fallback. `onSignedOut` runs during `signOut` and on keychain
- * write rollback.
+ * `onPrepareAuthenticatedSession` gates `signIn` and online `getSession`
+ * before best-effort `onAuthenticated`, keychain writes, and publication.
+ * `onOfflineSessionRestored` runs on cached fallback. `onSignedOut` runs on
+ * sign-out and keychain write rollback.
  */
 export function registerAuthHandlers(
   server: IpcServer,

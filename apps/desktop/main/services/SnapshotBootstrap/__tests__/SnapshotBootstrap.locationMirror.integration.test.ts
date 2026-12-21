@@ -151,4 +151,74 @@ describe("bootstrapSnapshotIfNeeded location mirror refresh", () => {
       db.close();
     }
   });
+
+  it("fetches and clears both location tables for the same account even when an unrelated table fetch fails", async () => {
+    const db = openLocationMirrorTestDb(dir);
+    try {
+      await seedLocationMirrorAccountA({ db, accountId: "account-a" });
+
+      const failedNonLocation = makeFailingRest({
+        failOnTable: "datasets",
+        errorMessage: "datasets loader failed",
+        responsesByTable: {
+          datasets__geocoding_bindings: [],
+          datasets__geocoded_addresses: [],
+        },
+      });
+      await expect(
+        bootstrapSnapshotIfNeeded({
+          db,
+          rest: failedNonLocation.rest,
+          accessToken: "token-a",
+          accountId: "account-a",
+          tables: ["datasets", ...LOCATION_MIRROR_TABLES],
+        }),
+      ).rejects.toThrow("datasets loader failed");
+
+      expect(failedNonLocation.calls).toEqual([
+        "datasets",
+        ...LOCATION_MIRROR_TABLES,
+      ]);
+      expect(readLocationBindings(db)).toEqual([]);
+      expect(readLocationAddresses(db)).toEqual([]);
+    } finally {
+      db.close();
+    }
+  });
+
+  it("preserves prior same-account location rows and rejects when both an unrelated table fetch and a location fetch fail", async () => {
+    const db = openLocationMirrorTestDb(dir);
+    try {
+      await seedLocationMirrorAccountA({ db, accountId: "account-a" });
+
+      const calls: string[] = [];
+      const rest = {
+        selectAll: async (table: string) => {
+          calls.push(table);
+          if (table === "datasets") {
+            throw new Error("datasets loader failed");
+          }
+          if (table === "datasets__geocoded_addresses") {
+            throw new Error("location fetch failed");
+          }
+          return [makeSampleBindingB()];
+        },
+      };
+      await expect(
+        bootstrapSnapshotIfNeeded({
+          db,
+          rest,
+          accessToken: "token-a",
+          accountId: "account-a",
+          tables: ["datasets", ...LOCATION_MIRROR_TABLES],
+        }),
+      ).rejects.toThrow("location fetch failed");
+
+      expect(calls).toEqual(["datasets", ...LOCATION_MIRROR_TABLES]);
+      expect(readLocationBindings(db)).toEqual([makeSampleBindingA()]);
+      expect(readLocationAddresses(db)).toEqual([makeSampleAddressA()]);
+    } finally {
+      db.close();
+    }
+  });
 });

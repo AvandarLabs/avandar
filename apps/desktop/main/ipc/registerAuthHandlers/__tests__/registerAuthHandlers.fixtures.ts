@@ -8,6 +8,7 @@ import { createAuthState, registerAuthHandlers } from "../registerAuthHandlers";
 import type { IpcContract } from "$/platform/ipc/contracts/defineIpcContract";
 import type { Keychain } from "../../../services/createKeychain/createKeychain";
 import type { IpcServer } from "../../createIpcServer/createIpcServer";
+import type { AuthCommitContext } from "../authSessionCommitHelpers";
 import type { AuthState } from "../registerAuthHandlers";
 
 type RegisteredHandler = (request: unknown) => Promise<unknown> | unknown;
@@ -136,6 +137,10 @@ export type AuthTestHarnessOptions = {
       body: string;
     }>,
   ) => Promise<Readonly<{ ok: boolean; json: () => Promise<unknown> }>>;
+  onPrepareAuthenticatedSession?: (
+    userId: string,
+    isCurrent: () => boolean,
+  ) => Promise<void> | void;
   onAuthenticated?: (
     accessToken: string,
     userId: string,
@@ -144,6 +149,39 @@ export type AuthTestHarnessOptions = {
   onOfflineSessionRestored?: (userId: string) => Promise<void> | void;
   onSignedOut?: () => Promise<void> | void;
 };
+
+/**
+ * Builds an `AuthCommitContext` backed by an in-memory keychain and fresh
+ * `AuthState` for direct `commitAuthenticatedSession` unit tests.
+ */
+export function makeCommitContext(
+  options: Readonly<{
+    initialEntries?: Readonly<Record<string, string>>;
+    onSet?: (key: string, value: string) => Promise<void> | void;
+  }> = {},
+): {
+  context: AuthCommitContext;
+  authState: AuthState;
+  store: Map<string, string>;
+} {
+  const { keychain, store } = makeInMemoryKeychain({
+    initialEntries: options.initialEntries,
+    onSet: options.onSet,
+  });
+  const authState = createAuthState();
+  return {
+    context: {
+      supabaseUrl: "https://auth.example.test",
+      supabaseAnonKey: "anon-key",
+      keychain,
+      fetchFn: vi.fn(),
+      authState,
+      sessionControl: { keychainQueue: Promise.resolve() },
+    },
+    authState,
+    store,
+  };
+}
 
 /**
  * Wires `registerAuthHandlers` against an in-memory IPC server, fake keychain,
@@ -182,6 +220,7 @@ export function makeAuthHarness(
     keychain,
     authState,
     {
+      onPrepareAuthenticatedSession: options.onPrepareAuthenticatedSession,
       onAuthenticated: options.onAuthenticated,
       onOfflineSessionRestored: options.onOfflineSessionRestored,
       onSignedOut: options.onSignedOut,
