@@ -146,6 +146,10 @@ msgid "{count, plural, one {# value in the data has no target value.} other {# "
 msgstr "{count, plural, one {# thamani katika data haina thamani lengwa.} other "
 "{# thamani katika data hazina thamani lengwa.}}"
 
+#: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardEditCopy.ts
+msgid "Could not add the block to the dashboard."
+msgstr ""
+
 #. placeholder {0}: counts.attachedCount
 #: src/views/DataManagerApp/ApplyDictionariesView/AttachStep/AttachSummaryText.tsx
 msgid "{0, plural, one {Nothing in your data changes. # column keeps its "
@@ -271,6 +275,10 @@ msgstr "Thamani za kuongeza"
 #: src/views/GisApp/panels/LayerInspector/LayerLeadStatus/LayerLeadStatus.tsx
 msgid "0 rows"
 msgstr "Safu 0"
+
+#: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardEditCopy.ts
+msgid "Ready to rename the dashboard to \"{title}\". Confirm below to save."
+msgstr ""
 
 #: src/views/WorkspaceSettingsPage/WorkspaceBillingView/PlanCard/openChangePlanModal/useChangePlanModal.tsx
 msgid "Monthly"
@@ -1226,6 +1234,10 @@ msgstr "Mpaka unaobishaniwa au usioamuliwa"
 msgid "Delete map?"
 msgstr "Ungependa kufuta ramani?"
 
+#: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardEditCopy.ts
+msgid "That dashboard is no longer available to rename."
+msgstr ""
+
 #: src/views/GisApp/shell/MapTopBar/BasemapControl/CustomBasemapActions.tsx
 msgid "Use this basemap"
 msgstr "Tumia ramani hii ya msingi"
@@ -1489,6 +1501,10 @@ msgstr "Fungua data"
 #: src/views/GisApp/panels/LayerInspector/PopupSection/PopupSection.tsx
 msgid "All fields"
 msgstr "Sehemu zote"
+
+#: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardEditCopy.ts
+msgid "Open that dashboard first to rename it."
+msgstr ""
 
 #: src/views/GisApp/shell/AnnotationTextOverlay/AnnotationTextSelectFrame.tsx
 msgid "Resize annotation text"
@@ -3371,6 +3387,10 @@ msgid "No entries yet. Add one for each kind of column this dictionary "
 "describes."
 msgstr "Bado hakuna maingizo. Ongeza moja kwa kila aina ya safu ambayo kamusi "
 "hii inaelezea."
+
+#: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardEditCopy.ts
+msgid "Could not rename the dashboard."
+msgstr ""
 
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createColumnsConfig.tsx
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createDashboardRootConfig.tsx
@@ -6702,6 +6722,10 @@ msgstr "Bar"
 msgid "No {conceptName} records yet"
 msgstr "Bado hakuna rekodi za {conceptName}"
 
+#: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardEditCopy.ts
+msgid "Renamed this dashboard to \"{title}\". Remember to Save your changes."
+msgstr ""
+
 #: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardChartPreview.tsx
 msgid "This chart has no rows yet."
 msgstr "Chati hii bado haina safu."
@@ -8590,6 +8614,10 @@ msgstr "{pluginName} inahitaji rekodi hizi kabla ya kusakinishwa."
 msgid "Break {0} of {1}, {value}"
 msgstr "Sehemu {0} kati ya {1}, {value}"
 
+#: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardEditCopy.ts
+msgid "That dashboard is no longer available to edit."
+msgstr ""
+
 #: src/views/DataManagerApp/CrosswalkView/CombineStep/CombineProblems.tsx
 msgid "Blocks:"
 msgstr "Vizuizi:"
@@ -8805,6 +8833,10 @@ msgstr "Imeshindikana kufungua tovuti ya malipo. Tafadhali jaribu tena baadaye."
 #: src/views/GisApp/panels/LayerInspector/DataSection/TimeColumnSelect/TimeColumnSelect.tsx
 msgid "Time column"
 msgstr "Safu ya muda"
+
+#: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardEditCopy.ts
+msgid "Added the block to your dashboard. Remember to Save your changes."
+msgstr ""
 
 #: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardTextPreview.tsx
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createCardConfig.tsx
@@ -10540,6 +10572,11 @@ msgstr "Kutoka nyekundu hadi bluu"
 msgid "{entryName} · {codeListName}"
 msgstr "{entryName} · {codeListName}"
 
+#: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardEditCopy.ts
+msgid "Open that dashboard first so I can place the block relative to its "
+"content."
+msgstr ""
+
 #: src/views/DataManagerApp/DataDictionaryView/CodeListEditor/CodePairRow/CodePairOptions.tsx
 msgid "Also accept"
 msgstr "Pia kubali"
@@ -11056,6 +11093,10 @@ msgstr "Futa kichujio cha eneo"
 #: src/views/DashboardApp/DashboardShareModal/CopyShareUrlButton.tsx
 msgid "Copied!"
 msgstr "Imekopiwa!"
+
+#: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardEditCopy.ts
+msgid "This dashboard is already named \"{title}\"."
+msgstr ""
 
 #: src/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/datasetSummaryLabels.ts
 msgid "date"
@@ -13770,6 +13811,11 @@ msgid "Give each source value its target value. Suggestions are only a starting 
 msgstr "Wape kila thamani ya chanzo thamani yake lengwa. Mapendekezo ni mwanzo "
 "tu."
 
+#: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardEditCopy.ts
+msgid "Could not find that position, so I added the block at the bottom of your "
+"dashboard. Remember to Save your changes."
+msgstr ""
+
 #. placeholder {0}: bookmark.name
 #: src/views/GisApp/shell/MapTopBar/ViewsMenu/BookmarkMenuItems.tsx
 msgid "Delete the view {0}"
@@ -14125,6 +14171,10 @@ msgstr "H2"
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/FillExampleTable.tsx
 msgid "In the combined dataset"
 msgstr "Katika seti ya data iliyounganishwa"
+
+#: src/views/DashboardApp/DashboardEditorView/DashboardEditorView.tsx
+#~ msgid "Failed to save dashboard: {msg}"
+#~ msgstr ""
 
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/EntrySelect.tsx
 msgid "Entry no longer available"
@@ -16097,6 +16147,10 @@ msgstr "Dashibodi hii imechapishwa hadharani."
 msgid "Unavailable dashboard tile"
 msgstr "Kigae cha dashibodi hakipatikani"
 
+#: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardEditCopy.ts
+msgid "That block is already on your dashboard."
+msgstr ""
+
 #: src/views/GisApp/panels/FeatureInspector/FeatureFields.tsx
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/NoDataControls.tsx
 #: src/views/GisApp/panels/LegendPanel/MapLegend/MapLegendGroup/FlatLegendEntry.tsx
@@ -16294,6 +16348,10 @@ msgid "Only the first {MAX_DESCRIBED_MENTIONS} mentions are described to the "
 "assistant."
 msgstr "Ni mitajo {MAX_DESCRIBED_MENTIONS} ya kwanza tu inayoelezwa kwa "
 "msaidizi."
+
+#: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardEditCopy.ts
+msgid "Ready to add the block to the dashboard. Confirm below to save."
+msgstr ""
 
 #: src/components/VisualizationContainer/VizSettingsForm/PluginVizSettingsForm/PluginVizSettingsForm.tsx
 msgid "Loading chart settings"

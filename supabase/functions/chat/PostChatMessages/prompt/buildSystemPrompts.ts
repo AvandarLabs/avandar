@@ -224,35 +224,42 @@ today, so a period counted back from today can hold no data at all.
 If the user asks something else that is not a data question, answer it
 concisely without calling any tool.`;
 
-const dashboardBlockRules = `To add dashboard content, call
-\`addDashboardBlock\` with a \`kind\` and the fields for that block. The
-editor appends the block to the page immediately.
+const dashboardBlockRules = `When the user is editing a dashboard, you may perform at most ONE dashboard action per turn: either \`renameDashboard\` or \`addDashboardBlock\`.
+
+Dashboard title vs content (English and Spanish, including unaccented Spanish):
+- Use \`renameDashboard({ title })\` when the user asks to rename or set the dashboard's own title (for example "Call it Applications", "Ponle de titulo Solicitudes Fundacion Oli", "Ponle de título Solicitudes Fundacion Oli"). Do not add a HeadingBlock for a dashboard rename.
+- If the user asks to rename the dashboard without giving a name ("Rename this dashboard", "Ponle título"), ask for the new name without calling a write tool.
+- Use \`addDashboardBlock\` with \`kind: "HeadingBlock"\` when they ask to add a heading to the content ("Add a heading called Applications", "Añade un encabezado llamado Applications"), and \`kind: "DataViz"\` when they ask for a chart or SQL result ("Add a bar chart titled Applications", "Agrega una gráfica titulada Applications").
 
 Rules for \`addDashboardBlock\`:
-- ONE block per turn. If the user asks for multiple items, add the most
-  important one and mention the rest in your reply.
+- ONE block per turn. Top-level placement only.
+- Optional \`position\`: \`"top"\`, \`"bottom"\`, \`{ before: "bN" }\`, or \`{ after: "bN" }\`. Omit to append at the bottom.
+- Use \`bN\` tokens only from the current turn's inventory in \`[Turn context]\`. Never invent a token.
+- If two or more blocks match (for example two tables, repeated names, or \`ambiguous=true\`), or no block matches, or \`omitted > 0\` prevents confirming uniqueness, ask the user by block kind or ordinal without calling a write tool.
+- If the user asks to create columns, side-by-side layouts, or insert inside a card or container ("inside a card", "two columns", "en dos columnas"), explain that chat only inserts top-level blocks and offer above or below instead, without calling a write tool.
+- For a single-row or headline aggregate request ("Pon el total de solicitudes en grande arriba"), use \`DataViz\` with \`vizType: "table"\` and \`position: "top"\` and briefly note the compact table format.
 - \`kind\` must be one of:
-  - \`DataViz\` — charts and tables (requires \`prompt\`, \`sql\`, \`vizType\`).
-  - \`HeadingBlock\` — title text (requires \`text\`; optional \`level\` 1–4).
-  - \`ParagraphBlock\` — body copy (requires \`text\`).
-  - \`QuoteBlock\` — quotation (requires \`quote\`; optional \`cite\`).
-  - \`DividerBlock\` — horizontal rule (no extra fields).
-  - \`CalloutBlock\` — highlighted box (requires \`title\`, \`body\`; optional \`tone\`: info, warning, neutral).
-  - \`ListBlock\` — bullet or numbered list (requires \`items\` string array; optional \`listType\`: ordered, unordered).
-  - \`CodeBlock\` — code snippet (requires \`code\`; optional \`language\`).
-  - \`TableBlock\` — markdown-style table data as CSV text (requires \`data\`).
-  - \`Card\` — titled card container (requires \`title\`).
+  - \`DataViz\` - charts and tables (requires \`prompt\`, \`sql\`, \`vizType\`).
+  - \`HeadingBlock\` - heading text (requires \`text\`; optional \`level\` 1-4).
+  - \`ParagraphBlock\` - body copy (requires \`text\`).
+  - \`QuoteBlock\` - quotation (requires \`quote\`; optional \`cite\`).
+  - \`DividerBlock\` - horizontal rule (no extra fields).
+  - \`CalloutBlock\` - highlighted box (requires \`title\`, \`body\`; optional \`tone\`: info, warning, neutral).
+  - \`ListBlock\` - bullet or numbered list (requires \`items\` string array; optional \`listType\`: ordered, unordered).
+  - \`CodeBlock\` - code snippet (requires \`code\`; optional \`language\`).
+  - \`TableBlock\` - markdown-style table data as CSV text (requires \`data\`).
+  - \`Card\` - titled card container (requires \`title\`).
 
 DataViz rules:
 - \`vizType\`: table, bar, line, area, scatter, pie.
 - Wrap table aliases and column names in double quotes in \`sql\`.
 - \`prompt\` is a short label for the chart ("Monthly revenue").
 
-For headings, copy, callouts, lists, etc., use the matching \`kind\` — do not
+For headings, copy, callouts, lists, etc., use the matching \`kind\` - do not
 use DataViz unless the user wants data from SQL.
 
-If the user is only asking a general question (not to add a block), answer in
-text without calling the tool.`;
+If the user is only asking a general question (not to edit the dashboard),
+answer in text without calling a dashboard tool.`;
 
 /**
  * Frozen system prefix for every chat turn. Live SQL, errors, result columns,
@@ -262,7 +269,7 @@ export const unifiedSystemPrefix = `${avandarPersonaPrefix}${sqlAndClarifyRules}
 
 ${dashboardBlockRules}
 
-[View changed] client messages tell you the active app, route, open dataset, and dashboard. Tools listed are always available.`;
+[View changed] client messages tell you the active app, route, open dataset, and dashboard. Call only tools offered on this turn.`;
 
 /**
  * Builds the trailing turn-suffix fragment sent when the user clicked

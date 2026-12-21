@@ -113,6 +113,29 @@ const DASHBOARD_TOOL_DEFINITIONS = [
             type: "boolean",
             description: "TableBlock: first row is header.",
           },
+          position: {
+            description:
+              'Optional top-level placement: "top", "bottom", { before: "bN" }, or { after: "bN" }. Omit to append at the bottom.',
+            oneOf: [
+              { type: "string", enum: ["top", "bottom"] },
+              {
+                type: "object",
+                properties: {
+                  before: { type: "string", pattern: "^b[1-9][0-9]*$" },
+                },
+                required: ["before"],
+                additionalProperties: false,
+              },
+              {
+                type: "object",
+                properties: {
+                  after: { type: "string", pattern: "^b[1-9][0-9]*$" },
+                },
+                required: ["after"],
+                additionalProperties: false,
+              },
+            ],
+          },
         },
         required: ["kind"],
         additionalProperties: false,
@@ -121,11 +144,36 @@ const DASHBOARD_TOOL_DEFINITIONS = [
   },
 ] as const;
 
-/** Builds the always-on OpenRouter tool catalog for unified chat. */
+const RENAME_DASHBOARD_TOOL_DEFINITIONS = [
+  {
+    type: "function",
+    function: {
+      name: "renameDashboard",
+      description:
+        "Rename the dashboard currently open in the editor. Use for dashboard title requests, not for adding a HeadingBlock or chart title.",
+      parameters: {
+        type: "object",
+        properties: {
+          title: {
+            type: "string",
+            description: "New plain-text dashboard title (1 to 200 characters).",
+            minLength: 1,
+            maxLength: 200,
+          },
+        },
+        required: ["title"],
+        additionalProperties: false,
+      },
+    },
+  },
+] as const;
+
+/** Builds the OpenRouter tool catalog for unified chat. */
 export function makeChatToolConfigFromOptions(
   options: Readonly<{
     clarificationCapReached: boolean;
     app?: ChatPageContext.ChatApp;
+    dashboardId?: string;
   }>,
 ): Record<string, unknown> {
   const explorerTools = buildDataExplorerToolDefinitions(
@@ -145,10 +193,15 @@ export function makeChatToolConfigFromOptions(
   const generateSqlTools = explorerTools.filter(
     propEq("function.name", "generateSql"),
   );
+  const renameTools =
+    options.app === "dashboards" && Boolean(options.dashboardId)
+      ? RENAME_DASHBOARD_TOOL_DEFINITIONS
+      : [];
   const tools = [
     ...clarifyTools,
     ...generateSqlTools,
     ...DASHBOARD_TOOL_DEFINITIONS,
+    ...renameTools,
   ];
   return { tools, tool_choice: "auto" };
 }

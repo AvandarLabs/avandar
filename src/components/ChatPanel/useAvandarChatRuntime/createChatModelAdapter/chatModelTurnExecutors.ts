@@ -7,6 +7,10 @@ import {
   chatMessagesKey,
 } from "@/components/ChatPanel/useAvandarChatRuntime/chatRuntimeTurnHelpers";
 import { runLocalChatTurn } from "@/components/ChatPanel/useAvandarChatRuntime/createChatModelAdapter/runLocalChatTurn";
+import {
+  makeDashboardSnapshot,
+  type DashboardSnapshot,
+} from "@/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardSnapshot/dashboardSnapshot";
 import { isAgentAccessDenied } from "@/components/ChatPanel/useAvandarChatRuntime/isAgentAccessDenied";
 import { isNetworkChatFailure } from "@/components/ChatPanel/useAvandarChatRuntime/isNetworkChatFailure";
 import { offerOfflineChatFallback } from "@/components/ChatPanel/useAvandarChatRuntime/offerOfflineChatFallback";
@@ -37,11 +41,17 @@ type HostedChatPostTurnOptions = Readonly<{
   workspaceId: Workspace.Id;
   hostedChatMessages: readonly ChatClientMessage.T[];
   pageContext: ChatPageContext.T;
+  dashboardEditorState?: DashboardEditorAppState;
+  turnId?: string;
+  editorRoute?: { dashboardId?: string; epoch: number };
+  abortSignal?: AbortSignal;
+  allocateDashboardToken?: () => string;
   sessionKind: ChatSessionKind;
   consentAcks: readonly ConsentAck[];
   isGenerationStale: () => boolean;
   applyResponseIfCurrent: (
     response: ChatResponse.T,
+    dashboardSnapshot?: DashboardSnapshot,
   ) => Promise<ChatModelRunResult>;
   runOfflineTurn: () => Promise<ChatModelRunResult>;
 }>;
@@ -64,6 +74,9 @@ type CreateApplyResponseIfCurrentOptions = {
   currentUser: User.T | undefined;
   currentPageContext: ChatPageContext.T;
   workspaceId: Workspace.Id;
+  turnId?: string;
+  editorRoute?: { dashboardId?: string; epoch: number };
+  abortSignal?: AbortSignal;
   isGenerationStale: () => boolean;
   finishIfCurrent: (result: ChatModelRunResult) => ChatModelRunResult;
 };
@@ -71,9 +84,12 @@ type CreateApplyResponseIfCurrentOptions = {
 /** Builds the response applicator guarded by generation staleness. */
 export function createApplyResponseIfCurrent(
   options: Readonly<CreateApplyResponseIfCurrentOptions>,
-): (response: ChatResponse.T) => Promise<ChatModelRunResult> {
+): (
+  response: ChatResponse.T,
+  dashboardSnapshot?: DashboardSnapshot,
+) => Promise<ChatModelRunResult> {
   const { adapterOptions, turnMessages } = options;
-  return async (response) => {
+  return async (response, dashboardSnapshot) => {
     if (options.isGenerationStale()) {
       return { content: [] };
     }
@@ -84,12 +100,17 @@ export function createApplyResponseIfCurrent(
       currentUser: options.currentUser,
       currentPageContext: options.currentPageContext,
       workspaceId: options.workspaceId,
+      turnId: options.turnId,
+      editorRoute: options.editorRoute,
+      abortSignal: options.abortSignal,
+      dashboardSnapshot,
       isGenerationStale: options.isGenerationStale,
       copyRef: adapterOptions.copyRef,
       parseSqlRef: adapterOptions.parseSqlRef,
       dashboardEditorStateRef: adapterOptions.dashboardEditorStateRef,
       dataExplorerDispatch: adapterOptions.dataExplorerDispatch,
       dashboardEditorDispatch: adapterOptions.dashboardEditorDispatch,
+      dashboardEditBridge: adapterOptions.dashboardEditBridge,
       chatPanelDispatch: adapterOptions.chatPanelDispatch,
     });
     return options.finishIfCurrent(applied);
@@ -220,6 +241,21 @@ export async function runOfflineModelTurn(
   return OfflineAnswerMessage.mark(result);
 }
 
+const VIEW_CHANGE_PREFIX = "[View changed:";
+
+function _getLastHostedUserQuestion(
+  messages: readonly ChatClientMessage.T[],
+): string {
+  return (
+    [...messages].reverse().find((message) => {
+      return (
+        message.role === "user" &&
+        !message.content.startsWith(VIEW_CHANGE_PREFIX)
+      );
+    })?.content ?? ""
+  );
+}
+
 function _buildHostedChatPostContext(options: HostedChatPostTurnOptions) {
   const currentMessagesKey = chatMessagesKey(options.hostedChatMessages);
   const cachedTurn = options.adapterOptions.lastTurnRef.current;
@@ -227,11 +263,42 @@ function _buildHostedChatPostContext(options: HostedChatPostTurnOptions) {
     cachedTurn && cachedTurn.messagesKey === currentMessagesKey
       ? buildRetryContext(cachedTurn.response)
       : undefined;
-  const hostedPageContext =
+  const basePageContext =
     options.sessionKind === "case-design"
       ? ChatPageContext.createCaseManagerViewContext()
       : options.pageContext;
-  return { currentMessagesKey, retryContext, hostedPageContext };
+  const dashboardId =
+    basePageContext.app === "dashboards"
+      ? basePageContext.dashboardId
+      : undefined;
+  const editorState = options.dashboardEditorState;
+  const canSnapshot =
+    Boolean(dashboardId) &&
+    editorState?.activeDashboardId === dashboardId &&
+    Boolean(editorState?.editorData);
+  const dashboardSnapshot =
+    canSnapshot && dashboardId && editorState?.editorData
+      ? makeDashboardSnapshot({
+          dashboardId,
+          turnId: options.turnId ?? crypto.randomUUID(),
+          data: editorState.editorData,
+          question: _getLastHostedUserQuestion(options.hostedChatMessages),
+          allocateToken: options.allocateDashboardToken,
+        })
+      : undefined;
+  const hostedPageContext =
+    dashboardSnapshot && dashboardId
+      ? ChatPageContext.createDashboardsViewContext({
+          dashboardId,
+          dashboardInventory: dashboardSnapshot.inventory,
+        })
+      : basePageContext;
+  return {
+    currentMessagesKey,
+    retryContext,
+    hostedPageContext,
+    dashboardSnapshot,
+  };
 }
 
 /** Posts a turn to the hosted `chat/:workspaceId/messages` endpoint. */
@@ -239,8 +306,12 @@ export async function runHostedChatPostTurn(
   options: HostedChatPostTurnOptions,
 ): Promise<ChatModelRunResult> {
   const { adapterOptions } = options;
-  const { currentMessagesKey, retryContext, hostedPageContext } =
-    _buildHostedChatPostContext(options);
+  const {
+    currentMessagesKey,
+    retryContext,
+    hostedPageContext,
+    dashboardSnapshot,
+  } = _buildHostedChatPostContext(options);
   try {
     if (adapterOptions.titleMaskRef) {
       adapterOptions.titleMaskRef.current = _identityTitleMask;
@@ -264,7 +335,7 @@ export async function runHostedChatPostTurn(
       messagesKey: currentMessagesKey,
       response,
     };
-    return options.applyResponseIfCurrent(response);
+    return options.applyResponseIfCurrent(response, dashboardSnapshot);
   } catch (error) {
     return recoverFromChatFailure({
       error,

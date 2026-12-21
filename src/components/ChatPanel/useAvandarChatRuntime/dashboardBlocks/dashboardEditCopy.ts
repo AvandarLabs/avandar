@@ -1,0 +1,83 @@
+import { i18n } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
+
+/** Outcome of a dashboard rename or block insertion shown to the user. */
+export type DashboardEditCopyOutcome =
+  | "applied"
+  | "fallback"
+  | "unchanged"
+  | "pending"
+  | "unavailable"
+  | "failed"
+  | "open_dashboard";
+
+function _renameCopy(options: {
+  title: string;
+  outcome: DashboardEditCopyOutcome;
+}): string {
+  const { title, outcome } = options;
+  switch (outcome) {
+    case "applied":
+    case "fallback":
+      return i18n._(
+        msg`Renamed this dashboard to "${title}". Remember to Save your changes.`,
+      );
+    case "unchanged":
+      return i18n._(msg`This dashboard is already named "${title}".`);
+    case "pending":
+      return i18n._(
+        msg`Ready to rename the dashboard to "${title}". Confirm below to save.`,
+      );
+    case "unavailable":
+      return i18n._(msg`That dashboard is no longer available to rename.`);
+    case "open_dashboard":
+      return i18n._(msg`Open that dashboard first to rename it.`);
+    case "failed":
+      return i18n._(msg`Could not rename the dashboard.`);
+  }
+}
+
+function _insertCopy(outcome: DashboardEditCopyOutcome): string {
+  switch (outcome) {
+    case "applied":
+      return i18n._(
+        msg`Added the block to your dashboard. Remember to Save your changes.`,
+      );
+    case "fallback":
+      return i18n._(
+        msg`Could not find that position, so I added the block at the bottom of your dashboard. Remember to Save your changes.`,
+      );
+    case "unchanged":
+      return i18n._(msg`That block is already on your dashboard.`);
+    case "pending":
+      return i18n._(
+        msg`Ready to add the block to the dashboard. Confirm below to save.`,
+      );
+    case "unavailable":
+      return i18n._(msg`That dashboard is no longer available to edit.`);
+    case "open_dashboard":
+      return i18n._(
+        msg`Open that dashboard first so I can place the block relative to its content.`,
+      );
+    case "failed":
+      return i18n._(msg`Could not add the block to the dashboard.`);
+  }
+}
+
+/**
+ * Localized confirmation or status copy for a dashboard rename or block
+ * insertion across hosted chat and Data Agent paths.
+ */
+export function dashboardEditCopy(options: {
+  kind: "rename" | "insert";
+  title?: string;
+  outcome: DashboardEditCopyOutcome;
+}): string {
+  if (options.kind === "rename") {
+    return _renameCopy({
+      title: options.title ?? "",
+      outcome: options.outcome,
+    });
+  }
+  return _insertCopy(options.outcome);
+}

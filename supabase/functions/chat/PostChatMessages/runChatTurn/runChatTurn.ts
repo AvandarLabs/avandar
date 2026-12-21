@@ -81,6 +81,7 @@ function _buildRequestBody(
     ...makeChatToolConfigFromOptions({
       clarificationCapReached: options.clarificationCapReached,
       app: context.app,
+      dashboardId: context.dashboardId,
     }),
   };
 }
@@ -107,6 +108,9 @@ function _buildAssistantText({
     // runs in the Data Explorer), so "added to your dashboard" would be
     // untrue there.
     return app === "dashboards" ? dashboardBlockSummary(dashboardBlock) : "";
+  }
+  if (parsed.dashboardRename) {
+    return parsed.dashboardRename.title;
   }
   if (parsed.createdCaseTypes && parsed.createdCaseTypes.length > 0) {
     return parsed.createdCaseTypes
@@ -136,6 +140,9 @@ function _toChatResponse({
     ...(generatedSql ? { generatedSql: generatedSql } : {}),
     ...(clarification ? { clarification } : {}),
     ...(dashboardBlock ? { dashboardBlock } : {}),
+    ...(parsed.dashboardRename
+      ? { dashboardRename: parsed.dashboardRename }
+      : {}),
     ...(parsed.createdCaseTypes
       ? { createdCaseTypes: parsed.createdCaseTypes }
       : {}),
@@ -182,6 +189,8 @@ export async function runChatTurn(
     concepts: options.schema.concepts,
     columns: options.schema.columns,
     skipSqlExtraction: options.context.app === "case-manager",
+    app: options.context.app,
+    dashboardId: options.context.dashboardId,
   });
   return {
     result: _toChatResponse({ parsed, app: options.context.app }),

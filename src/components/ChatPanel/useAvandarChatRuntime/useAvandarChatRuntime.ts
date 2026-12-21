@@ -16,6 +16,7 @@ import { makeNewChatThreadMessagesFromPageContext } from "@/components/ChatPanel
 import { useCurrentUser } from "@/hooks/users/useCurrentUser";
 import { useCurrentWorkspace } from "@/hooks/workspaces/useCurrentWorkspace";
 import { ActivePluginsContext } from "@/lib/plugins/PluginHost/ActivePluginsContext";
+import { useDashboardEditBridge } from "@/views/DashboardApp/DashboardEditorStateManager/DashboardEditBridgeContext";
 import { DashboardEditorStateManager } from "@/views/DashboardApp/DashboardEditorStateManager/DashboardEditorStateManager";
 import { DataExplorerStateManager } from "@/views/DataExplorerApp/DataExplorerStateManager/DataExplorerStateManager";
 import { useSqlToStructuredQuery } from "@/views/DataExplorerApp/QueryForm/useSqlToStructuredQuery";
@@ -94,6 +95,7 @@ export function useAvandarChatRuntime(): {
 } {
   const dataExplorerDispatch = DataExplorerStateManager.useDispatch();
   const dashboardEditorDispatch = DashboardEditorStateManager.useDispatch();
+  const dashboardEditBridge = useDashboardEditBridge();
   const chatPanelDispatch = ChatPanelStateManager.useDispatch();
   const deps = useChatRuntimeDependencies();
   const refs = useChatRuntimeRefs(deps);
@@ -104,9 +106,16 @@ export function useAvandarChatRuntime(): {
       ...refs,
       dataExplorerDispatch,
       dashboardEditorDispatch,
+      dashboardEditBridge,
       chatPanelDispatch,
     });
-  }, [chatPanelDispatch, dashboardEditorDispatch, dataExplorerDispatch, refs]);
+  }, [
+    chatPanelDispatch,
+    dashboardEditBridge,
+    dashboardEditorDispatch,
+    dataExplorerDispatch,
+    refs,
+  ]);
 
   const runtime = useLocalRuntime(adapter, { initialMessages });
   useChatSessionLifecycle({

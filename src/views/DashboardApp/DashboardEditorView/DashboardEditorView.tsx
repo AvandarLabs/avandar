@@ -147,8 +147,9 @@ function useSaveDashboard(
           dispatch.markSaved({ dashboardId, epoch, savedData });
         })
         .catch((error: unknown) => {
-          const msg = error instanceof Error ? error.message : String(error);
-          notifyError(t`Failed to save dashboard: ${msg}`);
+          return notifyError(
+            t`Failed to save dashboard: ${error instanceof Error ? error.message : String(error)}`,
+          );
         });
     },
     [

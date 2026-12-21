@@ -24,11 +24,13 @@ function _classifyOutcome(parsed: ParsedAttempt): ChatTurnOutcome {
       ? "clarification"
       : parsed.dashboardBlock
         ? "dashboard_block"
-        : parsed.createdCaseTypes && parsed.createdCaseTypes.length > 0
+        : parsed.dashboardRename
           ? "text"
-          : parsed.text
+          : parsed.createdCaseTypes && parsed.createdCaseTypes.length > 0
             ? "text"
-            : "empty";
+            : parsed.text
+              ? "text"
+              : "empty";
 }
 
 /**

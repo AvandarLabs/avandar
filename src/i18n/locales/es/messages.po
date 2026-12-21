@@ -149,6 +149,10 @@ msgstr "{count, plural, one {# valor de los datos no tiene un valor de "
 "destino.} other {# valores de los datos no tienen un valor de "
 "destino.}}"
 
+#: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardEditCopy.ts
+msgid "Could not add the block to the dashboard."
+msgstr "No se pudo agregar el bloque al panel."
+
 #. placeholder {0}: counts.attachedCount
 #: src/views/DataManagerApp/ApplyDictionariesView/AttachStep/AttachSummaryText.tsx
 msgid "{0, plural, one {Nothing in your data changes. # column keeps its "
@@ -277,6 +281,11 @@ msgstr "Valores que se agregarán"
 #: src/views/GisApp/panels/LayerInspector/LayerLeadStatus/LayerLeadStatus.tsx
 msgid "0 rows"
 msgstr "0 filas"
+
+#: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardEditCopy.ts
+msgid "Ready to rename the dashboard to \"{title}\". Confirm below to save."
+msgstr "Listo para cambiar el nombre del panel a \"{title}\". Confirma abajo "
+"para guardar."
 
 #: src/views/WorkspaceSettingsPage/WorkspaceBillingView/PlanCard/openChangePlanModal/useChangePlanModal.tsx
 msgid "Monthly"
@@ -1233,6 +1242,10 @@ msgstr "Límite en disputa o indeterminado"
 msgid "Delete map?"
 msgstr "¿Eliminar mapa?"
 
+#: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardEditCopy.ts
+msgid "That dashboard is no longer available to rename."
+msgstr "Ese panel ya no está disponible para cambiar de nombre."
+
 #: src/views/GisApp/shell/MapTopBar/BasemapControl/CustomBasemapActions.tsx
 msgid "Use this basemap"
 msgstr "Usar este mapa base"
@@ -1499,6 +1512,10 @@ msgstr "Abrir datos"
 #: src/views/GisApp/panels/LayerInspector/PopupSection/PopupSection.tsx
 msgid "All fields"
 msgstr "Todos los campos"
+
+#: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardEditCopy.ts
+msgid "Open that dashboard first to rename it."
+msgstr "Abre ese panel primero para cambiarle el nombre."
 
 #: src/views/GisApp/shell/AnnotationTextOverlay/AnnotationTextSelectFrame.tsx
 msgid "Resize annotation text"
@@ -3388,6 +3405,10 @@ msgid "No entries yet. Add one for each kind of column this dictionary "
 "describes."
 msgstr "Aún no hay entradas. Agregue una para cada tipo de columna que describa "
 "este diccionario."
+
+#: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardEditCopy.ts
+msgid "Could not rename the dashboard."
+msgstr "No se pudo cambiar el nombre del panel."
 
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createColumnsConfig.tsx
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createDashboardRootConfig.tsx
@@ -6733,6 +6754,11 @@ msgstr "Barra"
 msgid "No {conceptName} records yet"
 msgstr "Aún no hay registros de {conceptName}"
 
+#: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardEditCopy.ts
+msgid "Renamed this dashboard to \"{title}\". Remember to Save your changes."
+msgstr "Se cambió el nombre de este panel a \"{title}\". Recuerda guardar los "
+"cambios."
+
 #: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardChartPreview.tsx
 msgid "This chart has no rows yet."
 msgstr "Este gráfico aún no tiene filas."
@@ -8632,6 +8658,10 @@ msgstr "{pluginName} necesita estos registros antes de poder instalarse."
 msgid "Break {0} of {1}, {value}"
 msgstr "Separador {0} de {1}, {value}"
 
+#: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardEditCopy.ts
+msgid "That dashboard is no longer available to edit."
+msgstr "Ese panel ya no está disponible para editar."
+
 #: src/views/DataManagerApp/CrosswalkView/CombineStep/CombineProblems.tsx
 msgid "Blocks:"
 msgstr "Bloques:"
@@ -8850,6 +8880,10 @@ msgstr "No se pudo abrir el portal de facturación. Inténtelo de nuevo más "
 #: src/views/GisApp/panels/LayerInspector/DataSection/TimeColumnSelect/TimeColumnSelect.tsx
 msgid "Time column"
 msgstr "Columna de tiempo"
+
+#: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardEditCopy.ts
+msgid "Added the block to your dashboard. Remember to Save your changes."
+msgstr "Se agregó el bloque a tu panel. Recuerda guardar los cambios."
 
 #: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardTextPreview.tsx
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createCardConfig.tsx
@@ -10587,6 +10621,12 @@ msgstr "De rojo a azul"
 msgid "{entryName} · {codeListName}"
 msgstr "{entryName} · {codeListName}"
 
+#: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardEditCopy.ts
+msgid "Open that dashboard first so I can place the block relative to its "
+"content."
+msgstr "Abre ese panel primero para poder ubicar el bloque respecto a su "
+"contenido."
+
 #: src/views/DataManagerApp/DataDictionaryView/CodeListEditor/CodePairRow/CodePairOptions.tsx
 msgid "Also accept"
 msgstr "También aceptar"
@@ -11101,6 +11141,10 @@ msgstr "Borrar filtro de área"
 #: src/views/DashboardApp/DashboardShareModal/CopyShareUrlButton.tsx
 msgid "Copied!"
 msgstr "¡Copiado!"
+
+#: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardEditCopy.ts
+msgid "This dashboard is already named \"{title}\"."
+msgstr "Este panel ya se llama \"{title}\"."
 
 #: src/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/datasetSummaryLabels.ts
 msgid "date"
@@ -13843,6 +13887,12 @@ msgid "Give each source value its target value. Suggestions are only a starting 
 msgstr "Asigna a cada valor de origen su valor de destino. Las sugerencias son "
 "solo un punto de partida."
 
+#: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardEditCopy.ts
+msgid "Could not find that position, so I added the block at the bottom of your "
+"dashboard. Remember to Save your changes."
+msgstr "No encontré esa posición, así que agregué el bloque al final del panel. "
+"Recuerda guardar los cambios."
+
 #. placeholder {0}: bookmark.name
 #: src/views/GisApp/shell/MapTopBar/ViewsMenu/BookmarkMenuItems.tsx
 msgid "Delete the view {0}"
@@ -14203,6 +14253,10 @@ msgstr "H2"
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/FillExampleTable.tsx
 msgid "In the combined dataset"
 msgstr "En el conjunto de datos combinado"
+
+#: src/views/DashboardApp/DashboardEditorView/DashboardEditorView.tsx
+#~ msgid "Failed to save dashboard: {msg}"
+#~ msgstr ""
 
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/EntrySelect.tsx
 msgid "Entry no longer available"
@@ -16190,6 +16244,10 @@ msgstr "Este panel está publicado públicamente."
 msgid "Unavailable dashboard tile"
 msgstr "Mosaico del panel no disponible"
 
+#: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardEditCopy.ts
+msgid "That block is already on your dashboard."
+msgstr "Ese bloque ya está en tu panel."
+
 #: src/views/GisApp/panels/FeatureInspector/FeatureFields.tsx
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/NoDataControls.tsx
 #: src/views/GisApp/panels/LegendPanel/MapLegend/MapLegendGroup/FlatLegendEntry.tsx
@@ -16389,6 +16447,10 @@ msgid "Only the first {MAX_DESCRIBED_MENTIONS} mentions are described to the "
 "assistant."
 msgstr "Solo las primeras {MAX_DESCRIBED_MENTIONS} menciones se describen al "
 "asistente."
+
+#: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardEditCopy.ts
+msgid "Ready to add the block to the dashboard. Confirm below to save."
+msgstr "Listo para agregar el bloque al panel. Confirma abajo para guardar."
 
 #: src/components/VisualizationContainer/VizSettingsForm/PluginVizSettingsForm/PluginVizSettingsForm.tsx
 msgid "Loading chart settings"

@@ -2,6 +2,7 @@ import { OpenRouterUsage } from "@sbfn/chat/PostChatMessages/openRouter/OpenRout
 import { sendOpenRouterRequest } from "@sbfn/chat/PostChatMessages/openRouter/sendOpenRouterRequest.ts";
 import { isEmptyParsedAttempt } from "@sbfn/chat/PostChatMessages/parsing/isEmptyParsedAttempt.ts";
 import { parseOpenRouterResponse } from "@sbfn/chat/PostChatMessages/parsing/parseOpenRouterResponse.ts";
+import type { ChatPageContext } from "$/models/chat/ChatPageContext/ChatPageContext.ts";
 import type { ParsedAttempt } from "@sbfn/chat/PostChatMessages/parsing/parseOpenRouterResponse.ts";
 import type { DatasetColumn } from "@sbfn/chat/PostChatMessages/schema/fetchWorkspaceSchema.ts";
 
@@ -16,6 +17,8 @@ type EscalationOptions = Readonly<{
   /** Catalog columns, so proposed value rules are held to their types. */
   columns: readonly DatasetColumn[];
   skipSqlExtraction?: boolean;
+  app?: ChatPageContext.ChatApp;
+  dashboardId?: string;
 }>;
 
 async function _runSingleAttempt({
@@ -39,6 +42,8 @@ async function _runSingleAttempt({
     concepts: options.concepts,
     columns: options.columns,
     skipSqlExtraction: options.skipSqlExtraction,
+    app: options.app,
+    dashboardId: options.dashboardId,
   });
   return { parsed, usage: attempt.usage };
 }

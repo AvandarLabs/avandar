@@ -1,4 +1,5 @@
 import { ChatPageContext } from "$/models/chat/ChatPageContext/ChatPageContext";
+import { getEditorDashboardIdFromPathname } from "@/views/DashboardApp/DashboardEditorStateManager/DashboardEditBridgeContext";
 
 /**
  * Inputs for mapping a workspace pathname and explorer state into page
@@ -28,9 +29,7 @@ export function makeChatPageContextFromPathname(
     });
   }
   if (pathname.includes("/dashboards")) {
-    const dashboardId = pathname.match(
-      /\/dashboards\/edit\/([0-9a-f-]{36})/i,
-    )?.[1];
+    const dashboardId = getEditorDashboardIdFromPathname(pathname);
     return ChatPageContext.createDashboardsViewContext({ dashboardId });
   }
   if (

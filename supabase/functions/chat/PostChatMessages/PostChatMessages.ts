@@ -2,11 +2,17 @@ import { AvaModelSchema } from "@models/zod/index.ts";
 import { POST } from "@sbfn/_shared/MiniServer/MiniServer.ts";
 import { emitChatTurnAnalytics } from "@sbfn/chat/PostChatMessages/analytics/emitChatTurnAnalytics/emitChatTurnAnalytics.ts";
 import { verifyChatConsentAcks } from "@sbfn/chat/PostChatMessages/consent/verifyChatConsentAcks.ts";
+import { getLastUserPromptFromMessages } from "@sbfn/chat/PostChatMessages/prompt/getLastUserPromptFromMessages.ts";
 import { runChatTurn } from "@sbfn/chat/PostChatMessages/runChatTurn/runChatTurn.ts";
 import { fetchWorkspaceSchema } from "@sbfn/chat/PostChatMessages/schema/fetchWorkspaceSchema.ts";
 import { z } from "zod";
+import {
+  DashboardInventorySchema,
+  isDashboardInventoryValidForQuestion,
+} from "$/agent/dashboardBlocks/DashboardInventory.ts";
 import { getAppURL } from "$/env/getAppURL.ts";
 import { ChatModelOption } from "$/models/chat/ChatModelOption/ChatModelOption.ts";
+import { AvaHTTPError } from "$/utils/http/AvaHTTPError.ts";
 
 const openRouterApiKey = Deno.env.get("OPEN_ROUTER_API_KEY");
 if (!openRouterApiKey) {
@@ -99,6 +105,7 @@ export const PostChatMessages = POST({
           .optional(),
         lastError: z.string().optional(),
         dashboardId: z.string().optional(),
+        dashboardInventory: DashboardInventorySchema.optional(),
       },
     }),
     // Accepted so older clients that still send a picked model keep working,
@@ -135,6 +142,21 @@ export const PostChatMessages = POST({
       const { workspaceId } = pathParams;
       const { messages, context, consentAcks, retryContext } = body;
       const model = ChatModelOption.Catalog.defaultId;
+
+      if (context.dashboardInventory) {
+        const lastUserPrompt = getLastUserPromptFromMessages(messages);
+        if (
+          !isDashboardInventoryValidForQuestion({
+            inventory: context.dashboardInventory,
+            question: lastUserPrompt,
+          })
+        ) {
+          throw AvaHTTPError.fromString({
+            status: 400,
+            message: "Invalid dashboardInventory offsets for current prompt.",
+          });
+        }
+      }
 
       await verifyChatConsentAcks({
         consentAcks,

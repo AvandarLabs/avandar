@@ -1,10 +1,14 @@
 import { parseClarify } from "@sbfn/chat/PostChatMessages/parsing/parseClarify.ts";
 import { parseCreateCaseTypes } from "@sbfn/chat/PostChatMessages/parsing/parseCreateCaseTypes.ts";
-import { parseDashboardBlock } from "@sbfn/chat/PostChatMessages/parsing/parseDashboardBlock.ts";
+import {
+  parseDashboardBlock,
+  parseDashboardRename,
+} from "@sbfn/chat/PostChatMessages/parsing/parseDashboardBlock.ts";
 import { parseProposeCaseType } from "@sbfn/chat/PostChatMessages/parsing/parseProposeCaseType.ts";
 import { cleanLlmGeneratedSql } from "@sbfn/chat/utils/cleanLlmGeneratedSql/cleanLlmGeneratedSql.ts";
 import { extractSqlFromAssistantText } from "@sbfn/chat/utils/extractSqlFromAssistantText/extractSqlFromAssistantText.ts";
 import { SqlTableAlias } from "$/models/chat/SqlTableAlias/SqlTableAlias.ts";
+import type { ChatPageContext } from "$/models/chat/ChatPageContext/ChatPageContext.ts";
 import type { ChatResponse } from "$/models/chat/ChatResponse/ChatResponse.ts";
 import type {
   ChatClarifyRequest,
@@ -24,6 +28,7 @@ export type ParsedAttempt = {
   generatedSql?: ChatResponse.GeneratedSql;
   clarification?: ChatClarifyRequest;
   dashboardBlock?: ChatGeneratedDashboardBlock;
+  dashboardRename?: { title: string };
   createdCaseTypes?: ChatCreatedCaseType[];
   proposedCaseType?: ChatProposedCaseType;
 };
@@ -75,12 +80,15 @@ type ParseFallbackSqlAndBlockOptions = {
   text: string;
   lastUserPrompt: string;
   skipSqlExtraction?: boolean;
+  app?: ChatPageContext.ChatApp;
+  dashboardId?: string;
 };
 
 function _parseFallbackSqlAndBlock(options: ParseFallbackSqlAndBlockOptions): {
   text: string;
   generatedSql?: ChatResponse.GeneratedSql;
   dashboardBlock?: ChatGeneratedDashboardBlock;
+  dashboardRename?: { title: string };
 } {
   if (!options.skipSqlExtraction && options.attemptText.length > 0) {
     const extracted = extractSqlFromAssistantText(options.attemptText);
@@ -94,12 +102,25 @@ function _parseFallbackSqlAndBlock(options: ParseFallbackSqlAndBlockOptions): {
       };
     }
   }
-  const blockArgs = _findToolCallArgs({
-    calls: options.calls,
-    name: "addDashboardBlock",
+  const dashboardCalls = options.calls.filter((call) => {
+    const name = call?.function?.name;
+    return name === "addDashboardBlock" || name === "renameDashboard";
   });
-  const dashboardBlock =
-    blockArgs !== undefined ? parseDashboardBlock(blockArgs) : undefined;
+  if (dashboardCalls.length !== 1) {
+    return { text: options.text };
+  }
+  const [singleCall] = dashboardCalls;
+  if (singleCall?.function?.name === "renameDashboard") {
+    const canRename =
+      options.app === "dashboards" && Boolean(options.dashboardId);
+    const dashboardRename = canRename
+      ? parseDashboardRename(singleCall.function.arguments ?? "")
+      : undefined;
+    return { text: options.text, dashboardRename };
+  }
+  const dashboardBlock = parseDashboardBlock(
+    singleCall?.function?.arguments ?? "",
+  );
   return { text: options.text, dashboardBlock };
 }
 
@@ -164,6 +185,8 @@ type ParseOpenRouterResponseOptions = {
   /** Catalog columns, so proposed value rules are held to their types. */
   columns: readonly DatasetColumn[];
   skipSqlExtraction?: boolean;
+  app?: ChatPageContext.ChatApp;
+  dashboardId?: string;
 };
 
 function _applySqlTableAliasesToParsedAttempt({
@@ -250,6 +273,8 @@ export function parseOpenRouterResponse(
         text: baseText,
         lastUserPrompt: options.lastUserPrompt,
         skipSqlExtraction: options.skipSqlExtraction,
+        app: options.app,
+        dashboardId: options.dashboardId,
       });
 
   return _applySqlTableAliasesToParsedAttempt({
@@ -258,6 +283,7 @@ export function parseOpenRouterResponse(
       generatedSql: primary.generatedSql ?? fallback.generatedSql,
       clarification: primary.clarification,
       dashboardBlock: fallback.dashboardBlock,
+      dashboardRename: fallback.dashboardRename,
       createdCaseTypes: primary.createdCaseTypes,
       proposedCaseType: primary.proposedCaseType,
     },

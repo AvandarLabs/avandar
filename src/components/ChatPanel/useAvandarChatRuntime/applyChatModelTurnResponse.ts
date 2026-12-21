@@ -8,6 +8,7 @@ import {
   buildSqlNotAppliedAssistantText,
 } from "@/components/ChatPanel/useAvandarChatRuntime/chatRuntimeTurnHelpers";
 import { dashboardBlockToExplorerResponse } from "@/components/ChatPanel/useAvandarChatRuntime/dashboardBlockToExplorerResponse/dashboardBlockToExplorerResponse";
+import { applyHostedDashboardEdit } from "@/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/applyHostedDashboardEdit";
 import { getLastQuestionFromMessages } from "@/components/ChatPanel/useAvandarChatRuntime/getLastQuestionFromMessages/getLastQuestionFromMessages";
 import { shouldQueueDashboardBlock } from "@/components/ChatPanel/useAvandarChatRuntime/shouldQueueDashboardBlock/shouldQueueDashboardBlock";
 import { waitForAppliedSqlOutcome } from "@/components/ChatPanel/useAvandarChatRuntime/waitForAppliedSqlOutcome/waitForAppliedSqlOutcome";
@@ -29,7 +30,9 @@ import type { User } from "$/models/User/User";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { ChatPanelStateManager } from "@/components/ChatPanel/ChatPanelStateManager/ChatPanelStateManager";
 import type { ChatRuntimeCopy } from "@/components/ChatPanel/useAvandarChatRuntime/chatRuntimeTurnHelpers";
+import type { DashboardSnapshot } from "@/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardSnapshot/dashboardSnapshot";
 import type { AppliedSqlOutcome } from "@/components/ChatPanel/useAvandarChatRuntime/waitForAppliedSqlOutcome/waitForAppliedSqlOutcome";
+import type { DashboardEditBridge } from "@/views/DashboardApp/DashboardEditorStateManager/DashboardEditBridgeContext";
 import type {
   DashboardEditorAppState,
   DashboardEditorStateManager,
@@ -50,6 +53,10 @@ type ApplyChatModelTurnResponseOptions = {
   currentUser: User.T | undefined;
   currentPageContext: ChatPageContext.T;
   workspaceId: Workspace.Id;
+  turnId?: string;
+  editorRoute?: { dashboardId?: string; epoch: number };
+  abortSignal?: AbortSignal;
+  dashboardSnapshot?: DashboardSnapshot;
   isGenerationStale: () => boolean;
   copyRef: MutableRefObject<ChatRuntimeCopy>;
   parseSqlRef: MutableRefObject<
@@ -60,6 +67,7 @@ type ApplyChatModelTurnResponseOptions = {
   dashboardEditorDispatch: ReturnType<
     typeof DashboardEditorStateManager.useDispatch
   >;
+  dashboardEditBridge?: DashboardEditBridge;
   chatPanelDispatch: ReturnType<typeof ChatPanelStateManager.useDispatch>;
 };
 
@@ -260,6 +268,53 @@ function _buildUnappliedSqlResult(
   };
 }
 
+function _runHostedDashboardEdit(
+  options: Readonly<ApplyChatModelTurnResponseOptions>,
+) {
+  return applyHostedDashboardEdit({
+    response: options.response,
+    currentPageContext: options.currentPageContext,
+    workspaceId: options.workspaceId,
+    turnId: options.turnId,
+    editorRoute: options.editorRoute,
+    abortSignal: options.abortSignal,
+    dashboardSnapshot: options.dashboardSnapshot,
+    isGenerationStale: options.isGenerationStale,
+    approveSql: (sql) => {
+      return _approveGeneratedSqlAssumptions({ ...options, sql });
+    },
+    dashboardEditorStateRef: options.dashboardEditorStateRef,
+    dashboardEditorDispatch: options.dashboardEditorDispatch,
+    dashboardEditBridge: options.dashboardEditBridge,
+  });
+}
+
+function _finalizeTurnResponse(params: {
+  options: Readonly<ApplyChatModelTurnResponseOptions>;
+  sqlOutcome: AppliedSqlOutcome | undefined;
+  dashboardEditResult: Awaited<ReturnType<typeof applyHostedDashboardEdit>>;
+}): Promise<ChatModelRunResult> {
+  const { options, sqlOutcome, dashboardEditResult } = params;
+  const copy = options.copyRef.current;
+  const response = dashboardEditResult.overrideText
+    ? { ...options.response, assistantText: dashboardEditResult.overrideText }
+    : options.response;
+  const handlers = _buildTurnResponseHandlers(options);
+  return applyChatTurnResponse({
+    response,
+    sqlOutcome,
+    sqlOutcomeCopy: {
+      rows: copy.sqlResultsReady,
+      empty: copy.sqlResultsEmpty,
+      failed: copy.sqlQueryFailed,
+      unknown: copy.sqlQueryApplied,
+    },
+    handlers: dashboardEditResult.handled
+      ? { ...handlers, queueDashboardBlock: () => {} }
+      : handlers,
+  });
+}
+
 /**
  * Applies SQL, dashboard blocks, and clarifications from a chat response
  * to the live page, or returns assistant text when SQL cannot be applied.
@@ -288,23 +343,16 @@ export async function applyChatModelTurnResponse(
   if (options.isGenerationStale()) {
     return { content: [] };
   }
-  const isBlockedByApproval =
+  if (
     Boolean(options.response.generatedSql) &&
     !sqlApplied &&
-    assumptionNeedsSignInOrApproval(options.response, options.apiMessages);
-  if (isBlockedByApproval) {
+    assumptionNeedsSignInOrApproval(options.response, options.apiMessages)
+  ) {
     return _buildUnappliedSqlResult(options);
   }
-  const copy = options.copyRef.current;
-  return applyChatTurnResponse({
-    response: options.response,
-    sqlOutcome,
-    sqlOutcomeCopy: {
-      rows: copy.sqlResultsReady,
-      empty: copy.sqlResultsEmpty,
-      failed: copy.sqlQueryFailed,
-      unknown: copy.sqlQueryApplied,
-    },
-    handlers: _buildTurnResponseHandlers(options),
-  });
+  const dashboardEditResult = await _runHostedDashboardEdit(options);
+  if (dashboardEditResult.stale || options.isGenerationStale()) {
+    return { content: [] };
+  }
+  return _finalizeTurnResponse({ options, sqlOutcome, dashboardEditResult });
 }
