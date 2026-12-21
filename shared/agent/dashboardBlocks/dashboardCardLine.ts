@@ -14,6 +14,7 @@ export type DashboardCardOutcome =
       isUnsaved: boolean;
       operation?: "rename" | "insert";
       fallback?: boolean;
+      unchanged?: boolean;
     }
   | { kind: "cancelled"; operation?: "rename" | "insert" };
 
@@ -33,7 +34,13 @@ export function formatDashboardCardLine(
   }
   const where = outcome.isUnsaved ? " in the open editor, not saved yet" : "";
   if (outcome.operation === "rename") {
+    if (outcome.unchanged) {
+      return `<dashboard_card>Confirmed: dashboard already has that title${where}.</dashboard_card>`;
+    }
     return `<dashboard_card>Confirmed: renamed dashboard${where}.</dashboard_card>`;
+  }
+  if (outcome.unchanged) {
+    return `<dashboard_card>Confirmed: already on ${quoteBlockText(mask(outcome.dashboardName))}${where}.</dashboard_card>`;
   }
   const fallbackNote = outcome.fallback
     ? " (anchor missing, appended at bottom)"

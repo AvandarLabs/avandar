@@ -28,6 +28,8 @@ export type DashboardEditBridge = {
     epoch: number;
     pendingId: string;
   }) => DashboardEditReceipt | undefined;
+  claimAnalytics?: (options: { epoch: number; pendingId: string }) => boolean;
+  isDirty?: () => boolean;
 };
 
 const DASHBOARD_EDITOR_PATHNAME_PATTERN =

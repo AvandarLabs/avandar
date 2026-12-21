@@ -56,7 +56,45 @@ function _isTurnCanceled(options: ApplyHostedDashboardEditOptions): boolean {
 type DeliverHostedEditResult = {
   outcome: DashboardEditDeliveryOutcome | "failed";
   blockCountAfter?: number;
+  shouldLogAnalytics?: boolean;
 };
+
+type DeliverToBridgeOptions = {
+  editOptions: ApplyHostedDashboardEditOptions;
+  bridge: DashboardEditBridge;
+  dashboardId: string;
+  pendingId: string;
+  edit: DashboardEdit;
+};
+
+async function _deliverToBridge(
+  options: DeliverToBridgeOptions,
+): Promise<DeliverHostedEditResult> {
+  const { editOptions, bridge, dashboardId, pendingId, edit } = options;
+  if (editOptions.editorRoute?.dashboardId !== dashboardId) {
+    return { outcome: "stale" };
+  }
+  const { epoch } = editOptions.editorRoute;
+  const outcome = await bridge.submit({
+    dashboardId,
+    epoch,
+    pendingId,
+    edit,
+    isCurrent: () => {
+      return !editOptions.isGenerationStale();
+    },
+    signal: editOptions.abortSignal,
+  });
+  const receipt = bridge.getReceipt?.({ epoch, pendingId });
+  const isApplied = outcome === "applied" || outcome === "fallback";
+  const shouldLogAnalytics =
+    isApplied && (bridge.claimAnalytics?.({ epoch, pendingId }) ?? true);
+  return {
+    outcome,
+    blockCountAfter: receipt?.blockCountAfter,
+    shouldLogAnalytics,
+  };
+}
 
 async function _deliverHostedEdit(options: {
   editOptions: ApplyHostedDashboardEditOptions;
@@ -65,24 +103,11 @@ async function _deliverHostedEdit(options: {
   edit: DashboardEdit;
 }): Promise<DeliverHostedEditResult> {
   const { editOptions, dashboardId, pendingId, edit } = options;
-  const bridge = editOptions.dashboardEditBridge;
-  if (bridge) {
-    if (editOptions.editorRoute?.dashboardId !== dashboardId) {
-      return { outcome: "stale" };
-    }
-    const { epoch } = editOptions.editorRoute;
-    const outcome = await bridge.submit({
-      dashboardId,
-      epoch,
-      pendingId,
-      edit,
-      isCurrent: () => {
-        return !editOptions.isGenerationStale();
-      },
-      signal: editOptions.abortSignal,
+  if (editOptions.dashboardEditBridge) {
+    return _deliverToBridge({
+      ...options,
+      bridge: editOptions.dashboardEditBridge,
     });
-    const receipt = bridge.getReceipt?.({ epoch, pendingId });
-    return { outcome, blockCountAfter: receipt?.blockCountAfter };
   }
   if (edit.kind === "rename") {
     if (!editOptions.dashboardEditorDispatch.queuePendingEdit) {
@@ -214,18 +239,22 @@ async function _deliverBlockInsert(
   options: DeliverBlockInsertOptions,
 ): Promise<HostedDashboardEditResult> {
   const { editOptions, dashboardId, turnId, block, edit } = options;
-  const { outcome, blockCountAfter } = await _deliverHostedEdit({
-    editOptions,
-    dashboardId,
-    pendingId: turnId,
-    edit,
-  });
+  const { outcome, blockCountAfter, shouldLogAnalytics } =
+    await _deliverHostedEdit({
+      editOptions,
+      dashboardId,
+      pendingId: turnId,
+      edit,
+    });
   if (outcome === "stale") {
     return _isTurnCanceled(editOptions)
       ? { handled: true, stale: true }
       : _unavailableResult({ kind: "insert", blockKind: block.kind });
   }
-  if (outcome === "applied" || outcome === "fallback") {
+  if (
+    (outcome === "applied" || outcome === "fallback") &&
+    shouldLogAnalytics !== false
+  ) {
     _logBlockAdded({ editOptions, block, dashboardId, blockCountAfter });
   }
   const shouldOverride =

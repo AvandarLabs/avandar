@@ -3,6 +3,11 @@ import {
   saveDashboardEdit,
 } from "@/clients/dashboards/agentDashboards/agentDashboards";
 import { AgentDashboardCardStore } from "@/components/ChatPanel/AgentDashboardCardStore/AgentDashboardCardStore";
+import {
+  deliverConfirmedDashboardEdit,
+  type ConfirmCardEditorHandle,
+  type EditorDeliveryResult,
+} from "@/components/ChatPanel/ChatThread/AgentDashboardBlockPart/deliverConfirmedDashboardEdit";
 import { ChatAnalyticsPayloads } from "@/components/ChatPanel/useAvandarChatRuntime/ChatAnalyticsPayloads/ChatAnalyticsPayloads";
 import { AnalyticsClient } from "@/lib/analytics/AnalyticsClient";
 import { buildPendingDashboardBlock } from "@/views/DashboardApp/AvaPage/pblocks/buildPendingDashboardBlock/buildPendingDashboardBlock";
@@ -18,11 +23,6 @@ import type {
 } from "@/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardBlock";
 import type { AgentDashboardCandidate } from "@/lib/agent/dataAgent/dashboards/resolveAgentDashboardTarget";
 import type { DashboardEdit } from "@/views/DashboardApp/AvaPage/utils/applyDashboardEdit/applyDashboardEdit";
-import type { DashboardEditBridge } from "@/views/DashboardApp/DashboardEditorStateManager/DashboardEditBridgeContext";
-import type {
-  DashboardEditorAppState,
-  DashboardEditorStateManager,
-} from "@/views/DashboardApp/DashboardEditorStateManager/DashboardEditorStateManager";
 
 const FAILURE_REASONS = {
   stale: "stale",
@@ -36,21 +36,7 @@ type ConfirmAgentDashboardCardOptions = {
   identity: AgentDashboardCardIdentity;
   /** True while the owning workspace/user/session operation is still valid. */
   isCurrent?: () => boolean;
-  editor: {
-    activeDashboardId: string | undefined;
-    editorData: DashboardEditorAppState["editorData"];
-    dispatch: Pick<
-      ReturnType<typeof DashboardEditorStateManager.useDispatch>,
-      "queuePendingBlock"
-    > &
-      Partial<
-        Pick<
-          ReturnType<typeof DashboardEditorStateManager.useDispatch>,
-          "queuePendingEdit"
-        >
-      >;
-    bridge?: DashboardEditBridge;
-  };
+  editor: ConfirmCardEditorHandle;
 };
 
 function _getProposal(
@@ -80,14 +66,10 @@ function _buildEdit(options: {
   if (proposal.kind === "rename") {
     return { kind: "rename", title: proposal.title };
   }
-  const built = buildPendingDashboardBlock(proposal.block);
-  const stableId = `${built.type}-${cardId}-${dashboardId}`;
+  const stableId = `${proposal.block.kind}-${cardId}-${dashboardId}`;
   return {
     kind: "insert",
-    item: {
-      ...built,
-      props: { ...built.props, id: stableId },
-    } as typeof built,
+    item: buildPendingDashboardBlock(proposal.block, { id: stableId }),
     placement: proposal.placement,
   };
 }
@@ -102,13 +84,18 @@ function _recordStatus(options: {
   return status;
 }
 
-function _confirmedStatus(options: {
+type ConfirmedStatusOptions = {
   dashboard: AgentDashboardCandidate;
   proposal: AgentDashboardEditProposal;
   isUnsaved: boolean;
   fallback?: boolean;
-}): AgentDashboardCardStatus {
-  const { dashboard, proposal, isUnsaved, fallback } = options;
+  unchanged?: boolean;
+};
+
+function _confirmedStatus(
+  options: ConfirmedStatusOptions,
+): AgentDashboardCardStatus {
+  const { dashboard, proposal, isUnsaved, fallback, unchanged } = options;
   return {
     status: "confirmed",
     dashboardId: dashboard.id,
@@ -117,6 +104,7 @@ function _confirmedStatus(options: {
     isReported: false,
     ...(proposal.kind === "rename" ? { operation: "rename" as const } : {}),
     ...(fallback ? { fallback: true } : {}),
+    ...(unchanged ? { unchanged: true } : {}),
   };
 }
 
@@ -143,79 +131,6 @@ function _isEditingDashboard(options: {
     : editor.activeDashboardId === dashboardId;
 }
 
-type EditorDeliveryResult = {
-  outcome: "applied" | "fallback" | "unchanged" | "stale";
-  blockCountAfter?: number;
-};
-
-function _deliverToLegacyDispatch(options: {
-  confirmOptions: Readonly<ConfirmAgentDashboardCardOptions>;
-  edit: DashboardEdit;
-}): EditorDeliveryResult {
-  const { card, dashboard, editor } = options.confirmOptions;
-  const { edit } = options;
-  const pendingId = card.cardId;
-  const dashboardId = dashboard.id;
-  if (editor.dispatch.queuePendingEdit) {
-    editor.dispatch.queuePendingEdit({ pendingId, edit, dashboardId });
-    return { outcome: "applied" };
-  }
-  const isBottom =
-    edit.kind === "insert" &&
-    "edge" in edit.placement &&
-    edit.placement.edge === "bottom";
-  if (!isBottom) {
-    return { outcome: "stale" };
-  }
-  editor.dispatch.queuePendingBlock({
-    pendingId,
-    block: edit.item,
-    dashboardId,
-  });
-  return { outcome: "applied" };
-}
-
-async function _deliverToEditor(options: {
-  confirmOptions: Readonly<ConfirmAgentDashboardCardOptions>;
-  edit: DashboardEdit;
-  expectedEpoch?: number;
-}): Promise<EditorDeliveryResult> {
-  const { card, dashboard, editor } = options.confirmOptions;
-  const { edit, expectedEpoch } = options;
-  if (!editor.bridge) {
-    return _deliverToLegacyDispatch({
-      confirmOptions: options.confirmOptions,
-      edit,
-    });
-  }
-  const isStillCurrent = (): boolean => {
-    return options.confirmOptions.isCurrent?.() ?? true;
-  };
-  if (!isStillCurrent()) {
-    return { outcome: "stale" };
-  }
-  const route = editor.bridge.getRoute();
-  const epoch = expectedEpoch ?? route.epoch;
-  if (route.dashboardId !== dashboard.id || route.epoch !== epoch) {
-    return { outcome: "stale" };
-  }
-  const outcome = await editor.bridge.submit({
-    dashboardId: dashboard.id,
-    epoch,
-    pendingId: card.cardId,
-    edit,
-    isCurrent: () => {
-      if (!isStillCurrent()) {
-        return false;
-      }
-      const live = editor.bridge!.getRoute();
-      return live.dashboardId === dashboard.id && live.epoch === epoch;
-    },
-  });
-  const receipt = editor.bridge.getReceipt?.({ epoch, pendingId: card.cardId });
-  return { outcome, blockCountAfter: receipt?.blockCountAfter };
-}
-
 function _logConfirmedInsert(options: {
   confirmOptions: Readonly<ConfirmAgentDashboardCardOptions>;
   proposal: AgentDashboardEditProposal;
@@ -224,6 +139,7 @@ function _logConfirmedInsert(options: {
   const { proposal, delivery } = options;
   if (
     proposal.kind !== "insert" ||
+    delivery.shouldLogAnalytics === false ||
     (delivery.outcome !== "applied" && delivery.outcome !== "fallback")
   ) {
     return;
@@ -243,16 +159,23 @@ function _logConfirmedInsert(options: {
   });
 }
 
-async function _confirmIntoEditor(options: {
+type ConfirmTargetOptions = {
   confirmOptions: Readonly<ConfirmAgentDashboardCardOptions>;
   proposal: AgentDashboardEditProposal;
   edit: DashboardEdit;
   expectedEpoch?: number;
-}): Promise<AgentDashboardCardStatus> {
+};
+
+async function _confirmIntoEditor(
+  options: ConfirmTargetOptions,
+): Promise<AgentDashboardCardStatus> {
   const { confirmOptions, proposal, edit, expectedEpoch } = options;
   const { card, dashboard, identity } = confirmOptions;
-  const delivery = await _deliverToEditor({
-    confirmOptions,
+  const delivery = await deliverConfirmedDashboardEdit({
+    card,
+    dashboard,
+    editor: confirmOptions.editor,
+    isCurrent: confirmOptions.isCurrent,
     edit,
     expectedEpoch,
   });
@@ -264,23 +187,26 @@ async function _confirmIntoEditor(options: {
     });
   }
   _logConfirmedInsert({ confirmOptions, proposal, delivery });
+  const isUnchanged = delivery.outcome === "unchanged";
+  const isDirty = Boolean(
+    confirmOptions.editor.bridge?.isDirty?.() ?? confirmOptions.editor.isDirty,
+  );
   return _recordStatus({
     identity,
     cardId: card.cardId,
     status: _confirmedStatus({
       dashboard,
       proposal,
-      isUnsaved: delivery.outcome !== "unchanged",
+      isUnsaved: isUnchanged ? isDirty : true,
       fallback: delivery.outcome === "fallback",
+      unchanged: isUnchanged,
     }),
   });
 }
 
-async function _persistEditToSavedDashboard(options: {
-  confirmOptions: Readonly<ConfirmAgentDashboardCardOptions>;
-  proposal: AgentDashboardEditProposal;
-  edit: DashboardEdit;
-}): Promise<AgentDashboardCardStatus> {
+async function _persistEditToSavedDashboard(
+  options: ConfirmTargetOptions,
+): Promise<AgentDashboardCardStatus> {
   const { confirmOptions, proposal, edit } = options;
   const { card, dashboard, identity, editor } = confirmOptions;
   const result = await saveDashboardEdit({
@@ -316,6 +242,7 @@ async function _persistEditToSavedDashboard(options: {
     proposal,
     isUnsaved: false,
     fallback: result.fallback,
+    unchanged: result.kind === "unchanged",
   });
   return _recordStatus({ identity, cardId: card.cardId, status });
 }
@@ -333,12 +260,9 @@ async function _checkEditorPermission(
   }
 }
 
-async function _confirmOpenEditorWithPermission(options: {
-  confirmOptions: Readonly<ConfirmAgentDashboardCardOptions>;
-  proposal: AgentDashboardEditProposal;
-  edit: DashboardEdit;
-  expectedEpoch?: number;
-}): Promise<AgentDashboardCardStatus> {
+async function _confirmOpenEditorWithPermission(
+  options: ConfirmTargetOptions,
+): Promise<AgentDashboardCardStatus> {
   const { confirmOptions, proposal, edit, expectedEpoch } = options;
   const { card, dashboard, identity } = confirmOptions;
   const perm = await _checkEditorPermission(dashboard.id);

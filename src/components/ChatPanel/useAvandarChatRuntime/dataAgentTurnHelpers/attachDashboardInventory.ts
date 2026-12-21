@@ -218,6 +218,7 @@ function _formatOneCardLine(options: {
           isUnsaved: status.isUnsaved,
           operation: status.operation,
           fallback: status.fallback,
+          unchanged: status.unchanged,
         }
       : { kind: "cancelled" as const, operation: status.operation };
   return formatDashboardCardLine(line, maskName);

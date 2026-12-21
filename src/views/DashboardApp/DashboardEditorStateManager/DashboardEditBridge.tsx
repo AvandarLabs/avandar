@@ -251,6 +251,44 @@ function useSubmitDashboardEdit(options: {
   );
 }
 
+function useBridgeReaders(options: {
+  routeRef: RouteRef;
+  mountedRef: React.MutableRefObject<boolean>;
+  latestStateRef: React.MutableRefObject<
+    ReturnType<typeof DashboardEditorStateManager.useState>
+  >;
+}) {
+  const { routeRef, mountedRef, latestStateRef } = options;
+  const claimedAnalyticsRef = useRef<Set<string>>(new Set());
+  const getRoute = useCallback(() => {
+    return mountedRef.current
+      ? { ...routeRef.current }
+      : { dashboardId: undefined, epoch: routeRef.current.epoch };
+  }, [mountedRef, routeRef]);
+  const getReceipt = useCallback(
+    (keyOptions: { epoch: number; pendingId: string }) => {
+      const key = makeDashboardEditReceiptKey(keyOptions);
+      return latestStateRef.current.editReceipts?.[key];
+    },
+    [latestStateRef],
+  );
+  const claimAnalytics = useCallback(
+    (keyOptions: { epoch: number; pendingId: string }) => {
+      const key = makeDashboardEditReceiptKey(keyOptions);
+      if (claimedAnalyticsRef.current.has(key)) {
+        return false;
+      }
+      claimedAnalyticsRef.current.add(key);
+      return true;
+    },
+    [],
+  );
+  const isDirty = useCallback(() => {
+    return latestStateRef.current.isDirty;
+  }, [latestStateRef]);
+  return { getRoute, getReceipt, claimAnalytics, isDirty };
+}
+
 /**
  * Provides route-epoch tracking and promise-settled edit delivery inside
  * `DashboardEditorStateManager.Provider`.
@@ -281,22 +319,15 @@ export function DashboardEditBridge({
     mountedRef,
     latestStateRef,
   });
-  const getRoute = useCallback(() => {
-    return mountedRef.current
-      ? { ...routeRef.current }
-      : { dashboardId: undefined, epoch: routeRef.current.epoch };
-  }, []);
-  const getReceipt = useCallback(
-    (options: { epoch: number; pendingId: string }) => {
-      const key = makeDashboardEditReceiptKey(options);
-      return latestStateRef.current.editReceipts?.[key];
-    },
-    [],
-  );
+  const { getRoute, getReceipt, claimAnalytics, isDirty } = useBridgeReaders({
+    routeRef,
+    mountedRef,
+    latestStateRef,
+  });
 
   const bridge = useMemo<DashboardEditBridge>(() => {
-    return { getRoute, submit, getReceipt };
-  }, [getRoute, submit, getReceipt]);
+    return { getRoute, submit, getReceipt, claimAnalytics, isDirty };
+  }, [getRoute, submit, getReceipt, claimAnalytics, isDirty]);
 
   return (
     <DashboardEditBridgeContext.Provider value={bridge}>

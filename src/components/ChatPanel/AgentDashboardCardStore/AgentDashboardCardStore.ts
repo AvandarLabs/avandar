@@ -21,6 +21,7 @@ export type AgentDashboardCardStatus =
       isReported: boolean;
       operation?: "rename" | "insert";
       fallback?: boolean;
+      unchanged?: boolean;
     }
   | {
       status: "cancelled";
@@ -72,7 +73,10 @@ function _isStatus(value: unknown): value is AgentDashboardCardStatus {
         typeof record.isUnsaved === "boolean" &&
         typeof record.isReported === "boolean" &&
         _isOptionalOperation(record.operation) &&
-        (record.fallback === undefined || typeof record.fallback === "boolean")
+        (record.fallback === undefined ||
+          typeof record.fallback === "boolean") &&
+        (record.unchanged === undefined ||
+          typeof record.unchanged === "boolean")
       );
     case "cancelled":
       return (

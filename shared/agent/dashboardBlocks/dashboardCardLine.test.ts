@@ -35,4 +35,35 @@ describe("formatDashboardCardLine", () => {
       "<dashboard_card>Cancelled: nothing was added.</dashboard_card>",
     );
   });
+
+  it("distinguishes unchanged dirty draft from persisted no-op", () => {
+    expect(
+      formatDashboardCardLine(
+        {
+          kind: "confirmed",
+          dashboardName: "COVID 2022",
+          isUnsaved: true,
+          operation: "rename",
+          unchanged: true,
+        },
+        identity,
+      ),
+    ).toBe(
+      "<dashboard_card>Confirmed: dashboard already has that title in the open editor, not saved yet.</dashboard_card>",
+    );
+    expect(
+      formatDashboardCardLine(
+        {
+          kind: "confirmed",
+          dashboardName: "COVID 2022",
+          isUnsaved: false,
+          operation: "rename",
+          unchanged: true,
+        },
+        identity,
+      ),
+    ).toBe(
+      "<dashboard_card>Confirmed: dashboard already has that title.</dashboard_card>",
+    );
+  });
 });

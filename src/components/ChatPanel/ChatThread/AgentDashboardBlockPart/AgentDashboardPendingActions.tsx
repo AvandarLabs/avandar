@@ -80,6 +80,7 @@ function useConfirmCard(
         editor: {
           activeDashboardId: editorState.activeDashboardId,
           editorData: editorState.editorData,
+          isDirty: editorState.isDirty,
           dispatch,
           bridge,
         },

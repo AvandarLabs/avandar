@@ -156,17 +156,28 @@ async function _submitToBridge(
 ): Promise<DataAgentDashboardBlockOutcome> {
   const { turn, editor, dashboardId, edit, payload, fallback, isCurrent } =
     options;
+  const epoch = editor.route?.epoch ?? 0;
+  const pendingId = turn.turnId ?? crypto.randomUUID();
   const outcome = await editor.bridge!.submit({
     dashboardId,
-    epoch: editor.route?.epoch ?? 0,
-    pendingId: turn.turnId ?? crypto.randomUUID(),
+    epoch,
+    pendingId,
     edit,
     isCurrent,
     signal: turn.turnCancelSignal ?? turn.abortSignal,
   });
   if (outcome === "applied" || outcome === "fallback") {
-    if (payload) {
-      _logBlockAdded({ turn, payload });
+    const shouldLog =
+      editor.bridge!.claimAnalytics?.({ epoch, pendingId }) ?? true;
+    if (payload && shouldLog) {
+      const receipt = editor.bridge!.getReceipt?.({ epoch, pendingId });
+      _logBlockAdded({
+        turn,
+        payload:
+          receipt?.blockCountAfter !== undefined
+            ? { ...payload, blockCountAfter: receipt.blockCountAfter }
+            : payload,
+      });
     }
     return {
       kind: "added_to_editor",
