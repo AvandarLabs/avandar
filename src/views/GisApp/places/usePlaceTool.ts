@@ -38,11 +38,12 @@ function _createLocationActions(
     getBiasBox: () => {
       return getAddressSearchBias(app);
     },
-    previewAddress: (candidate, ordinal) => {
+    previewAddress: (candidate, ordinal, options) => {
       return createAddressPreview(
         app.mapInstance.mapRef.current,
         candidate,
         ordinal,
+        options,
       );
     },
     armMapPick: () => {

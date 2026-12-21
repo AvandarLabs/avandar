@@ -10,6 +10,7 @@ const marker = vi.hoisted(() => {
     addTo: vi.fn(),
     remove: vi.fn(),
     getLngLat: vi.fn(),
+    getElement: vi.fn(),
   };
 });
 const createMarker = vi.hoisted(() => {
@@ -19,6 +20,10 @@ vi.mock("maplibre-gl", () => {
   return {
     Marker: vi.fn(function MockMarker(options: MarkerOptions) {
       createMarker(options);
+      marker.getElement.mockReturnValue(options.element);
+      vi.spyOn(options.element!, "getBoundingClientRect").mockReturnValue(
+        new DOMRect(0, 0, 20, 20),
+      );
       return marker;
     }),
   };
@@ -33,9 +38,19 @@ const POINT = [-73.98, 40.76];
 
 function _createMap(inView: boolean) {
   const listeners = new Map<string, () => void>();
+  const canvas = document.createElement("canvas");
+  vi.spyOn(canvas, "getBoundingClientRect").mockReturnValue(
+    new DOMRect(100, 200, 100, 100),
+  );
   const map = {
-    project: () => {
+    project: vi.fn(() => {
       return { x: inView ? 50 : 200, y: 50 };
+    }),
+    getCanvas: () => {
+      return canvas;
+    },
+    getPadding: () => {
+      return { left: 0, right: 0, top: 0, bottom: 0 };
     },
     getCanvasContainer: () => {
       return { clientWidth: 100, clientHeight: 100 };
@@ -52,6 +67,7 @@ function _createMap(inView: boolean) {
     map,
     mapInstance: createPartialDoubleForTest<MapLibreMap>(map),
     listeners,
+    canvas,
   };
 }
 
@@ -92,10 +108,118 @@ describe("createAddressPreview", () => {
     expect(map.easeTo).toHaveBeenCalledTimes(1);
   });
 
-  it("disposes the marker when the map is removed", () => {
-    const { map, mapInstance, listeners } = _createMap(true);
+  it.each([
+    {
+      name: "centered popover",
+      canvas: new DOMRect(100, 200, 100, 100),
+      dialog: new DOMRect(130, 220, 40, 80),
+      offset: [-35, 0],
+    },
+    {
+      name: "short narrow viewport with left-aligned popover",
+      canvas: new DOMRect(100, 200, 90, 60),
+      dialog: new DOMRect(100, 200, 60, 60),
+      offset: [30, 0],
+    },
+    {
+      name: "short narrow viewport with RTL-side popover",
+      canvas: new DOMRect(100, 200, 90, 60),
+      dialog: new DOMRect(130, 200, 60, 60),
+      offset: [-30, 0],
+    },
+  ])(
+    "positions a shown marker in open canvas: $name",
+    ({ canvas, dialog, offset }) => {
+      const { map, mapInstance, canvas: canvasElement } = _createMap(true);
+      vi.mocked(canvasElement.getBoundingClientRect).mockReturnValue(canvas);
+      map.project.mockReturnValue({
+        x: canvas.width / 2,
+        y: canvas.height / 2,
+      });
+      const dialogElement = document.createElement("div");
+      vi.spyOn(dialogElement, "getBoundingClientRect").mockReturnValue(dialog);
+      const preview = createAddressPreview(mapInstance, CANDIDATE, 1, {
+        avoidElement: dialogElement,
+      });
+      expect(preview.inView).toBe(false);
+      expect(map.easeTo).not.toHaveBeenCalled();
+      preview.show();
+      expect(map.easeTo).toHaveBeenCalledWith(
+        expect.objectContaining({ center: POINT, offset }),
+      );
+      preview.clear();
+    },
+  );
+
+  it("reports visibility changes during map movement and resize until cleared", () => {
+    const { map, mapInstance, listeners, canvas } = _createMap(true);
+    const onViewChange = vi.fn();
+    const preview = createAddressPreview(mapInstance, CANDIDATE, 1, {
+      onViewChange,
+    });
+    expect(preview.inView).toBe(true);
+    map.project.mockReturnValue({ x: 200, y: 50 });
+    listeners.get("move")?.();
+    expect(onViewChange).toHaveBeenLastCalledWith(false);
+    expect(preview.inView).toBe(false);
+    vi.mocked(canvas.getBoundingClientRect).mockReturnValue(
+      new DOMRect(100, 200, 300, 100),
+    );
+    listeners.get("resize")?.();
+    expect(onViewChange).toHaveBeenLastCalledWith(true);
+    expect(preview.inView).toBe(true);
+    const staleUpdate = listeners.get("move");
+    preview.clear();
+    expect(listeners.size).toBe(0);
+    map.project.mockReturnValue({ x: 500, y: 50 });
+    staleUpdate?.();
+    expect(onViewChange).toHaveBeenCalledTimes(2);
+  });
+
+  it("keeps failed show feedback outside instead of claiming visibility", () => {
+    const { map, mapInstance, listeners } = _createMap(false);
+    const onViewChange = vi.fn();
+    const preview = createAddressPreview(mapInstance, CANDIDATE, 1, {
+      onViewChange,
+    });
+    map.easeTo.mockImplementation(() => {
+      throw new Error("Map was removed");
+    });
+    expect(() => {
+      preview.show();
+    }).not.toThrow();
+    expect(preview.inView).toBe(false);
+    expect(onViewChange).not.toHaveBeenCalledWith(true);
+    expect(listeners.size).toBe(0);
+  });
+
+  it("falls back to ordinary centering when offset geometry is unavailable", () => {
+    const { map, mapInstance } = _createMap(false);
     const preview = createAddressPreview(mapInstance, CANDIDATE, 1);
+    vi.spyOn(map, "getPadding").mockImplementation(() => {
+      throw new Error("Geometry unavailable");
+    });
+    preview.show();
+    expect(map.easeTo).toHaveBeenCalledWith(
+      expect.objectContaining({ center: POINT, offset: [0, 0] }),
+    );
+    expect(preview.inView).toBe(false);
+    preview.clear();
+  });
+
+  it("disposes the marker and reports lost visibility when the map is removed", () => {
+    const { map, mapInstance, listeners } = _createMap(true);
+    const onViewChange = vi.fn();
+    const preview = createAddressPreview(mapInstance, CANDIDATE, 1, {
+      onViewChange,
+    });
+    const staleUpdate = listeners.get("move");
     listeners.get("remove")?.();
+    expect(onViewChange).toHaveBeenCalledExactlyOnceWith(false);
+    expect(preview.inView).toBe(false);
+    expect(listeners.size).toBe(0);
+    staleUpdate?.();
+    expect(onViewChange).toHaveBeenCalledTimes(1);
     preview.show();
     preview.clear();
     expect(marker.remove).toHaveBeenCalledTimes(1);

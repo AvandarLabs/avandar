@@ -80,29 +80,57 @@ type PreviewActions = {
 };
 
 function _clearPreview(ownership: PreviewOwnership): void {
-  ownership.active?.handle.clear();
+  const active = ownership.active;
   ownership.active = undefined;
+  active?.handle.clear();
 }
 
 type PreviewActionOptions = Pick<Props, "candidates" | "previewAddress"> & {
   ownership: PreviewOwnership;
   setOutsideOrdinal: (ordinal: number | undefined) => void;
+  getAvoidElement: () => Element | undefined;
 };
 
+function _activatePreview({
+  options,
+  ordinal,
+}: {
+  options: PreviewActionOptions;
+  ordinal: number;
+}): AddressPreview {
+  const {
+    ownership,
+    candidates,
+    previewAddress,
+    setOutsideOrdinal,
+    getAvoidElement,
+  } = options;
+  if (ownership.active?.ordinal !== ordinal) {
+    _clearPreview(ownership);
+    let hasAttached = false;
+    const handle = previewAddress(candidates[ordinal - 1]!, ordinal, {
+      avoidElement: getAvoidElement(),
+      onViewChange: (inView) => {
+        if (hasAttached && ownership.active?.handle === handle) {
+          setOutsideOrdinal(inView ? undefined : ordinal);
+        }
+      },
+    });
+    ownership.active = { ordinal, handle };
+    hasAttached = true;
+    setOutsideOrdinal(handle.inView ? undefined : ordinal);
+  }
+  return ownership.active.handle;
+}
+
 function _createPreviewActions(options: PreviewActionOptions): PreviewActions {
-  const { ownership, candidates, previewAddress, setOutsideOrdinal } = options;
+  const { ownership, setOutsideOrdinal } = options;
   const clear = () => {
     _clearPreview(ownership);
     setOutsideOrdinal(undefined);
   };
   const activate = (ordinal: number) => {
-    if (ownership.active?.ordinal !== ordinal) {
-      clear();
-      const handle = previewAddress(candidates[ordinal - 1]!, ordinal);
-      ownership.active = { ordinal, handle };
-      setOutsideOrdinal(handle.inView ? undefined : ordinal);
-    }
-    return ownership.active.handle;
+    return _activatePreview({ options, ordinal });
   };
   return {
     claim: (owner, ordinal) => {
@@ -125,7 +153,6 @@ function _createPreviewActions(options: PreviewActionOptions): PreviewActions {
     },
     show: (ordinal) => {
       activate(ordinal).show();
-      setOutsideOrdinal(undefined);
     },
     clear,
   };
@@ -136,6 +163,7 @@ function usePreviewActions({
   previewAddress,
 }: Pick<Props, "candidates" | "previewAddress">) {
   const ownership = useRef<PreviewOwnership>({});
+  const listRef = useRef<HTMLUListElement>(null);
   const [outside, setOutside] = useState<{
     candidates: Props["candidates"];
     ordinal: number;
@@ -155,12 +183,16 @@ function usePreviewActions({
     ownership: ownership.current,
     candidates,
     previewAddress,
+    getAvoidElement: () => {
+      return listRef.current?.closest('[role="dialog"]') ?? undefined;
+    },
     setOutsideOrdinal: (ordinal) => {
       setOutside(ordinal === undefined ? undefined : { candidates, ordinal });
     },
   });
   return {
     actions,
+    listRef,
     outsideOrdinal:
       outside?.candidates === candidates ? outside.ordinal : undefined,
   };
@@ -289,7 +321,7 @@ export function AddressSearchResults({
 }: Props): ReactNode {
   const { t, i18n } = useLingui();
   const listId = useId();
-  const { actions, outsideOrdinal } = usePreviewActions({
+  const { actions, outsideOrdinal, listRef } = usePreviewActions({
     candidates,
     previewAddress,
   });
@@ -301,7 +333,7 @@ export function AddressSearchResults({
           c="dimmed"
         >{t`Some matches have the same address at different locations. Compare their map pins before choosing.`}</Text>
       ) : null}
-      <ul className={css.addressSearchResultList} role="list">
+      <ul ref={listRef} className={css.addressSearchResultList} role="list">
         {candidates.map((candidate, index) => {
           return _renderResultRow({
             candidate,

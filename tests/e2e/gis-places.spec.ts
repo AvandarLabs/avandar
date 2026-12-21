@@ -3,6 +3,7 @@ import { expect, test } from "./fixtures/e2e.fixture";
 import { signInWithEmailPassword } from "./helpers/auth";
 import { deleteDatasetAndShares } from "./helpers/datasetSharingCleanup";
 import { deleteMapsByIds } from "./helpers/deleteMapsByIds";
+import { expectAddressPreview } from "./helpers/expectAddressPreview";
 import {
   expectFeatureCount,
   layerRow,
@@ -174,14 +175,12 @@ async function _clickOnlyPlace({
     .click({ position: placePixel, force: true });
 }
 
-/** Shows a numbered result and verifies that the camera reaches its pin. */
+/** Shows a result and checks that the map pin is visible beside the dialog. */
 async function _showPreview({
-  page,
   dialog,
   candidate,
   ordinal,
 }: {
-  page: Page;
   dialog: Locator;
   candidate: typeof GEOCODE_CANDIDATE;
   ordinal: number;
@@ -189,21 +188,7 @@ async function _showPreview({
   await dialog
     .getByRole("button", { name: `Show on map, match ${ordinal}` })
     .click();
-  await expect(
-    _mapRegion(page)
-      .locator(".maplibregl-marker")
-      .filter({ hasText: new RegExp(`^${ordinal}$`) }),
-  ).toBeInViewport();
-  await expect
-    .poll(async () => {
-      return await page.evaluate(() => {
-        const center = window.__avandarE2EMap?.getCenter();
-        return center
-          ? [center.lat.toFixed(5), center.lng.toFixed(5)]
-          : undefined;
-      });
-    })
-    .toEqual([candidate.latitude.toFixed(5), candidate.longitude.toFixed(5)]);
+  await expectAddressPreview({ dialog, candidate, ordinal });
 }
 
 /** Names the place in the open form, saves it, and waits for the save. */
@@ -376,13 +361,11 @@ test(
         name: `${GEOCODE_CANDIDATE.label}, match 2`,
       });
       await _showPreview({
-        page,
         dialog,
         candidate: GEOCODE_CANDIDATE,
         ordinal: 1,
       });
       await _showPreview({
-        page,
         dialog,
         candidate: SECOND_GEOCODE_CANDIDATE,
         ordinal: 2,

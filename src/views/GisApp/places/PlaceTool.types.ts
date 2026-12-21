@@ -62,9 +62,15 @@ export type PlaceFeatureActionHandlers = {
 
 /** The temporary pin displayed when comparing a search candidate. */
 export type AddressPreview = {
-  inView: boolean;
+  readonly inView: boolean;
   show: () => void;
   clear: () => void;
+};
+
+/** Geometry and live visibility feedback for a temporary address marker. */
+export type AddressPreviewOptions = {
+  avoidElement?: Element;
+  onViewChange?: (inView: boolean) => void;
 };
 
 /**
@@ -85,6 +91,7 @@ export type PlaceToolController = {
   previewAddress: (
     candidate: GeocodeCandidate,
     ordinal: number,
+    options?: AddressPreviewOptions,
   ) => AddressPreview;
   armMapPick: () => void;
   createPlacesDataset: (datasetName: string) => void;

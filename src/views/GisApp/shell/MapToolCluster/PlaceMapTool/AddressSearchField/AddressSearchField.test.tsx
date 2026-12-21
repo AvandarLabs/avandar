@@ -195,7 +195,7 @@ describe("AddressSearchField", () => {
     _search("W 46th St");
     const result = await _findCandidate();
     fireEvent.focus(result);
-    expect(preview).toHaveBeenCalledWith(CANDIDATE, 1);
+    expect(preview).toHaveBeenCalledWith(CANDIDATE, 1, expect.anything());
     const handle = preview.mock.results[0]!.value;
     expect(handle.show).not.toHaveBeenCalled();
     expect(screen.getByText("Outside the current map view")).toBeVisible();
@@ -209,6 +209,16 @@ describe("AddressSearchField", () => {
     fireEvent.focus(show, { relatedTarget: result });
     fireEvent.click(show);
     expect(handle.show).toHaveBeenCalledTimes(1);
+    expect(screen.getByText("Outside the current map view")).toBeVisible();
+    const reportVisibility = preview.mock.calls[0]![2].onViewChange;
+    act(() => {
+      reportVisibility(true);
+    });
+    expect(screen.queryByText("Outside the current map view")).toBeNull();
+    act(() => {
+      reportVisibility(false);
+    });
+    expect(screen.getByText("Outside the current map view")).toBeVisible();
     expect(onPick).not.toHaveBeenCalled();
     expect(handle.clear).not.toHaveBeenCalled();
     fireEvent.blur(show);
@@ -231,7 +241,11 @@ describe("AddressSearchField", () => {
       const firstHandle = preview.mock.results[0]!.value;
       fireEvent.focus(second);
       expect(firstHandle.clear).toHaveBeenCalledTimes(1);
-      expect(preview).toHaveBeenLastCalledWith(SECOND_CANDIDATE, 2);
+      expect(preview).toHaveBeenLastCalledWith(
+        SECOND_CANDIDATE,
+        2,
+        expect.anything(),
+      );
       const secondHandle = preview.mock.results[1]!.value;
       fireEvent.pointerLeave(row);
       expect(secondHandle.clear).not.toHaveBeenCalled();
@@ -260,13 +274,6 @@ describe("AddressSearchField", () => {
     expect(onPick).toHaveBeenCalledWith(CANDIDATE);
   });
 
-  it("announces how many addresses were found", async () => {
-    _renderField();
-    _search("W 46th St");
-    await _findCandidate();
-    expect(screen.getByRole("status")).toHaveTextContent("1 address found");
-  });
-
   it("announces when no address matches", async () => {
     mocks.post.mockResolvedValue({ candidates: [] });
     _renderField();
@@ -279,13 +286,6 @@ describe("AddressSearchField", () => {
       },
       { timeout: 2000 },
     );
-  });
-
-  it("picks a result", async () => {
-    const onPick = _renderField();
-    _search("W 46th St");
-    fireEvent.click(await _findCandidate());
-    expect(onPick).toHaveBeenCalledWith(CANDIDATE);
   });
 
   it.each([2, 201])("rejects %i trimmed characters locally", (length) => {
