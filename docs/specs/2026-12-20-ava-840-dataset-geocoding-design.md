@@ -489,6 +489,15 @@ queue or saved state. The loop runs one job at a time per server and
 sends a heartbeat every 15 seconds. A false response tells the worker to
 stop because the job ended or another worker now owns it.
 
+**Unresponsive handlers.** A handler has 35 minutes from the start of
+its run or its last successful progress report or state save to signal
+activity again. Automatic heartbeats never extend this deadline. An
+active job has no total runtime limit. Inactivity counts as a failed
+attempt under the existing three-attempt policy. Cancellation, loss of
+the claim and shutdown signal the handler to stop immediately. In all
+four cases the loop stops automatic heartbeats, allows a short, bounded
+time for cleanup and ignores late callbacks from the abandoned run.
+
 **Waking and sleeping.** The Fly service sets `auto_stop_machines = "off"`
 and `auto_start_machines = true`, with no minimum running machines. The
 proxy never stops the machine, so a job with no open connection is not cut
@@ -500,7 +509,10 @@ is the pattern Fly documents for apps that shut down when idle.
 waiting, so a job interrupted by a crash or a deploy resumes when the
 server next wakes. On `SIGTERM` the server stops claiming, saves the
 running job's working state, and releases it to `queued` without counting
-an attempt. If nobody is watching, a stalled job waits until someone opens
+an attempt while it still owns the claim. The server serializes saves.
+If a save's outcome is uncertain, it can retry the latest intended state
+under that same claim within the cleanup deadline. If nobody is watching,
+a stalled job waits until someone opens
 the dataset: the progress hook wakes the server when it sees a heartbeat
 older than a minute.
 
@@ -530,7 +542,8 @@ At most 10,000 chains per job. A larger dataset is located in several runs.
    `filter=countrycode:<code>` and `lang`. Save each batch's id in the
    job's state before polling.
 4. Poll each batch, starting at 5 seconds and backing off to 60, until it
-   answers or 30 minutes pass.
+   answers or 30 minutes pass. Report progress before each poll even when
+   the counts are unchanged. Stop on cancellation or loss of the claim.
 5. Resolve chains (section 8), upsert found locations, add the lookups to
    the usage counter, and report progress.
 
