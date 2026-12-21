@@ -47,8 +47,7 @@ function _hitsCanvas({
   );
 }
 
-/** Checks actual browser occlusion at points across a projected marker. */
-export function isMarkerExposed({
+function _isMarkerExposed({
   element,
   marker,
 }: {
@@ -80,8 +79,7 @@ export function isMarkerExposed({
   });
 }
 
-/** Measures actual painted chrome children for choosing a preview target. */
-export function getChromeObstacles(element: HTMLCanvasElement): DOMRect[] {
+function _getObstacles(element: HTMLCanvasElement): DOMRect[] {
   const chrome = element
     .closest(`.${chromeCss.mapShellSurface}`)
     ?.querySelector(`.${chromeCss.mapShellChrome}`);
@@ -99,3 +97,11 @@ export function getChromeObstacles(element: HTMLCanvasElement): DOMRect[] {
       return bounds.width > 0 && bounds.height > 0;
     });
 }
+
+/** Reads painted map chrome to test and place temporary address markers. */
+export const AddressPreviewChrome = {
+  /** Checks actual browser occlusion at points across a projected marker. */
+  isMarkerExposed: _isMarkerExposed,
+  /** Measures actual painted chrome children for choosing a preview target. */
+  getObstacles: _getObstacles,
+};

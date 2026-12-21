@@ -2601,7 +2601,7 @@ msgstr "Jina la mtumiaji"
 msgid "Column name in SQL"
 msgstr "Jina la safu katika SQL"
 
-#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults.tsx
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults/AddressSearchResultRow/AddressSearchResultRow.tsx
 msgid "Show on map, match {ordinal}"
 msgstr "Onyesha kwenye ramani, tokeo la {ordinal}"
 
@@ -5910,7 +5910,7 @@ msgstr "Ipe orodha hii ya misimbo jina."
 msgid "Bring a spreadsheet into Avandar."
 msgstr "Leta lahajedwali kwenye Avandar."
 
-#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults.tsx
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults/AddressSearchResultRow/AddressSearchResultButton/AddressSearchResultButton.tsx
 msgid "Approximate country location"
 msgstr "Eneo la makadirio la nchi"
 
@@ -6040,7 +6040,7 @@ msgstr "Kagua kichujio"
 msgid "Split (+/-)"
 msgstr "Gawanya (+/-)"
 
-#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults.tsx
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults/AddressSearchResultRow/AddressSearchResultButton/AddressSearchResultButton.tsx
 msgid "Approximate district location"
 msgstr "Eneo la makadirio la wilaya"
 
@@ -6419,7 +6419,7 @@ msgstr "Safu ya ukubwa"
 msgid "Values"
 msgstr "Thamani"
 
-#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults.tsx
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults/AddressSearchResultRow/AddressSearchResultButton/AddressSearchResultButton.tsx
 msgid "Approximate region location"
 msgstr "Eneo la makadirio la mkoa"
 
@@ -8409,7 +8409,7 @@ msgstr "{0} imefutwa kwa mafanikio"
 msgid "Open dashboard"
 msgstr "Fungua dashibodi"
 
-#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults.tsx
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults/AddressSearchResults.tsx
 msgid "Some matches have the same address at different locations. Compare their "
 "map pins before choosing."
 msgstr "Baadhi ya matokeo yana anwani sawa katika maeneo tofauti. Linganisha "
@@ -9781,7 +9781,7 @@ msgstr "Msimamizi wa Kesi"
 msgid "Built in"
 msgstr "Imejengwa ndani"
 
-#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults.tsx
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults/AddressSearchResultRow/AddressSearchResultButton/AddressSearchResultButton.tsx
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/PlaceForm/PlaceForm.tsx
 msgid "Location: {latitude}, {longitude}"
 msgstr "Mahali: {latitude}, {longitude}"
@@ -10613,7 +10613,7 @@ msgstr "Hakuna unachouliza, wala data yako yoyote, itakayotoka kwenye kompyuta "
 msgid "These records failed to load"
 msgstr "Rekodi hizi zimeshindwa kupakiwa"
 
-#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults.tsx
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults/AddressSearchResultRow/AddressSearchResultButton/AddressSearchResultButton.tsx
 msgid "Approximate postcode location"
 msgstr "Eneo la makadirio la msimbo wa posta"
 
@@ -10723,7 +10723,7 @@ msgstr "Safu katika seti hii ya data"
 msgid "Upload"
 msgstr "Pakia"
 
-#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults.tsx
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults/AddressSearchResultRow/AddressSearchResultButton/AddressSearchResultButton.tsx
 msgid "Precision unknown"
 msgstr "Usahihi haujulikani"
 
@@ -12609,7 +12609,7 @@ msgstr "Nitapendekeza aina za kesi kulingana na majina ya seti zako za data na "
 "safu wima zake. Chagua mojawapo ya chaguo au niambie unachotaka "
 "kiundwe."
 
-#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults.tsx
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults/AddressSearchResultRow/AddressSearchResultButton/AddressSearchResultButton.tsx
 msgid "Approximate city location"
 msgstr "Eneo la makadirio la jiji"
 
@@ -12762,7 +12762,7 @@ msgstr "Nafasi za ziada zimeondolewa"
 msgid "Show feature {position} on the map"
 msgstr "Onyesha kipengele {position} kwenye ramani"
 
-#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults.tsx
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults/AddressSearchResultRow/AddressSearchResultButton/AddressSearchResultButton.tsx
 msgid "Place match"
 msgstr "Mahali panapolingana"
 
@@ -12848,7 +12848,7 @@ msgstr "Bado hakuna seti za data. Ongeza moja, kisha ujifunze kamusi kutoka "
 msgid "User group saved"
 msgstr "Kikundi cha mtumiaji kimehifadhiwa"
 
-#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults.tsx
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults/AddressSearchResultRow/AddressSearchResultButton/AddressSearchResultButton.tsx
 msgid "{label}, match {ordinal}"
 msgstr "{label}, tokeo la {ordinal}"
 
@@ -12997,7 +12997,7 @@ msgstr "Hakuna kilichosalia kulinganishwa katika seti hii ya data."
 msgid "Tutorial"
 msgstr "Mafunzo"
 
-#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults.tsx
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults/AddressSearchResultRow/AddressSearchResultRow.tsx
 msgid "Outside the current map view"
 msgstr "Nje ya sehemu ya ramani inayoonekana sasa"
 
@@ -14004,7 +14004,7 @@ msgstr "Seti hii ya data bado haina safu."
 msgid "Unnamed column expression in SELECT; skipped."
 msgstr "Usemi wa safu usio na jina katika SELECT; umerukwa."
 
-#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults.tsx
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults/AddressSearchResultRow/AddressSearchResultButton/AddressSearchResultButton.tsx
 msgid "Building match"
 msgstr "Jengo linalolingana"
 
@@ -14159,7 +14159,7 @@ msgstr "Hali ya nje ya mtandao imewashwa. Mazungumzo yanaendeshwa kwenye "
 msgid "Resize drawer"
 msgstr "Badilisha ukubwa wa paneli ya pembeni"
 
-#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults.tsx
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults/AddressSearchResultRow/AddressSearchResultButton/AddressSearchResultButton.tsx
 msgid "Approximate street location"
 msgstr "Eneo la makadirio la mtaa"
 
@@ -15206,7 +15206,7 @@ msgstr "Chagua preset ya eneo la kazi au ubinafsishe kwa kila programu. Vikundi 
 "vya watumiaji vinadhibiti muunganisho wa ufikiaji wa dataset na "
 "dashibodi."
 
-#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults.tsx
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults/AddressSearchResultRow/AddressSearchResultRow.tsx
 msgid "Show on map"
 msgstr "Onyesha kwenye ramani"
 

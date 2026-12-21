@@ -44,8 +44,10 @@ function _parseHttpDate(value: string): Date {
   return new Date(value.includes(",") ? value : `${value} GMT`);
 }
 
-function _parseRetryAfterSeconds(value: string | null): number | undefined {
-  if (value === null) {
+function _parseRetryAfterSeconds(
+  value: string | undefined,
+): number | undefined {
+  if (value === undefined) {
     return undefined;
   }
   if (/^\d+$/.test(value)) {
@@ -85,7 +87,7 @@ function _createResponseError(response: Response): AvaHTTPError {
     return new AvaHTTPError(
       "The address search provider is rate limited.",
       TOO_MANY_REQUESTS,
-      _parseRetryAfterSeconds(response.headers.get("Retry-After")),
+      _parseRetryAfterSeconds(response.headers.get("Retry-After") ?? undefined),
     );
   }
   return new AvaHTTPError(

@@ -1,11 +1,10 @@
-/* oxlint-disable max-lines -- Place journeys share setup and cleanup. */
 import { expect, test } from "./fixtures/e2e.fixture";
 import { signInWithEmailPassword } from "./helpers/auth";
 import { deleteDatasetAndShares } from "./helpers/datasetSharingCleanup";
 import { deleteMapsByIds } from "./helpers/deleteMapsByIds";
-import { expectAddressPreview } from "./helpers/expectAddressPreview";
 import {
-  expectAddressSearchReachable,
+  mockAddressSearch,
+  verifyAddressSearchPreviewAndCancel,
   GEOCODE_CANDIDATES,
 } from "./helpers/gisAddressSearchHelpers";
 import {
@@ -165,22 +164,6 @@ async function _clickOnlyPlace({
     .click({ position: placePixel, force: true });
 }
 
-/** Shows a result and checks that the map pin is visible beside the dialog. */
-async function _showPreview({
-  dialog,
-  candidate,
-  ordinal,
-}: {
-  dialog: Locator;
-  candidate: typeof GEOCODE_CANDIDATE;
-  ordinal: number;
-}): Promise<void> {
-  await dialog
-    .getByRole("button", { name: `Show on map, match ${ordinal}` })
-    .click();
-  await expectAddressPreview({ dialog, candidate, ordinal });
-}
-
 /** Names the place in the open form, saves it, and waits for the save. */
 async function _savePlace({
   page,
@@ -302,108 +285,24 @@ test(
   async ({ page, e2eWorkerDb }) => {
     let session: PlacesSession | undefined;
     try {
-      const postBodies: unknown[] = [];
+      const postBodies = await mockAddressSearch(page);
       const expectedBody = { text: "350 W 46th St", lang: "en" };
-      // Only intercept POST, so the real browser adapter receives an HTTP 504.
-      await page.route("**/functions/v1/geocode/search", async (route) => {
-        if (route.request().method() !== "POST") {
-          await route.fallback();
-          return;
-        }
-        postBodies.push(route.request().postDataJSON());
-        if (postBodies.length === 1) {
-          await route.fulfill({ status: 504, body: "Gateway timeout" });
-          return;
-        }
-        await route.fulfill({
-          status: 200,
-          contentType: "application/json",
-          body: JSON.stringify({
-            candidates: GEOCODE_CANDIDATES,
-          }),
-        });
-      });
       session = await _seedMap(e2eWorkerDb);
       await _openSeededMap({ page, e2eWorkerDb });
       await _createPlacesDataset({ page, datasetName: session.datasetName });
+      await verifyAddressSearchPreviewAndCancel({
+        page,
+        mapRegion: _mapRegion(page),
+        datasetName: session.datasetName,
+        postBodies,
+        expectedBody,
+      });
       const dialog = page.getByRole("dialog", { name: "Add a place" });
       const addPlace = page.getByRole("button", { name: "Add a place" });
-      const originalViewport = page.viewportSize()!;
-      await addPlace.click();
-      await page.setViewportSize({ width: 1280, height: 720 });
-      await page
-        .getByRole("button", {
-          name: `More actions for the layer ${session.datasetName}`,
-        })
-        .click();
-      await page.getByRole("menuitem", { name: "Feature list" }).click();
-      const featureList = page.getByRole("region", { name: /^Feature list:/ });
-      await expect(featureList).toBeVisible();
-      await addPlace.click();
       const input = dialog.getByRole("textbox", { name: "Search an address" });
-      await input.fill("  350 W 46th St  ");
-      // Wait past the old 400 ms automatic-search debounce.
-      await page.waitForTimeout(650);
-      expect.soft(postBodies).toEqual([]);
-      await input.press("Enter");
-      const retry = dialog.getByRole("button", { name: "Try again" });
-      await expect(retry).toBeVisible({ timeout: MEDIUM_WAIT });
-      await expect(dialog.getByRole("status")).toContainText(
-        "Search took too long",
-      );
-      expect(postBodies).toEqual([expectedBody]);
-      await retry.click();
-      await expect(
-        dialog.getByRole("link", { name: "© OpenStreetMap contributors" }),
-      ).toBeVisible({ timeout: MEDIUM_WAIT });
-      await expect(
-        dialog.getByRole("link", { name: "Powered by Geoapify" }),
-      ).toBeVisible();
-      await expectAddressSearchReachable(dialog);
-      expect(postBodies).toEqual([expectedBody, expectedBody]);
       const chooseSecond = dialog.getByRole("button", {
         name: `${GEOCODE_CANDIDATE.label}, match 2`,
       });
-      await _showPreview({
-        dialog,
-        candidate: GEOCODE_CANDIDATE,
-        ordinal: 1,
-      });
-      await _showPreview({
-        dialog,
-        candidate: SECOND_GEOCODE_CANDIDATE,
-        ordinal: 2,
-      });
-      const previewPins = _mapRegion(page)
-        .locator(".maplibregl-marker")
-        .filter({ hasText: /^[12]$/ });
-      await expect(previewPins.filter({ hasText: /^1$/ })).toHaveCount(0);
-      await chooseSecond.click();
-      await expect(
-        dialog.getByRole("textbox", { name: "Address" }),
-      ).toHaveValue(GEOCODE_CANDIDATE.label);
-      await expect(
-        dialog.getByRole("link", { name: "© OpenStreetMap contributors" }),
-      ).toBeVisible();
-      await expect(
-        dialog.getByRole("link", { name: "Powered by Geoapify" }),
-      ).toBeVisible();
-      await expect(
-        dialog.getByText(
-          `Location: ${SECOND_GEOCODE_CANDIDATE.latitude.toFixed(5)}, ${SECOND_GEOCODE_CANDIDATE.longitude.toFixed(5)}`,
-        ),
-      ).toBeVisible();
-      await expect(previewPins).toHaveCount(0);
-      expect(postBodies).toEqual([expectedBody, expectedBody]);
-      await addPlace.click();
-      await expect(dialog).toBeHidden();
-      await featureList.getByRole("button", { name: "Close" }).click();
-      await page.setViewportSize(originalViewport);
-      await expect(
-        layerRow({ page, layerName: session.datasetName }).getByText(
-          /no rows/i,
-        ),
-      ).toBeVisible();
       await addPlace.click();
       await input.fill("350 W 46th St");
       await expect(chooseSecond).toHaveCount(0);

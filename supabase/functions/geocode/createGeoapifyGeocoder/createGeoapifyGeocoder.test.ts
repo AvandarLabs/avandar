@@ -249,7 +249,7 @@ describe("createGeoapifyGeocoder", () => {
       const error = await geocoder
         .search({ text: ADDRESS, biasBox: undefined })
         .catch((caught: unknown) => {
-          return caught as AvaHTTPError;
+          return caught;
         });
       if (!(error instanceof Error)) {
         throw new Error("Expected the search to fail.");

@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest.ts";
 import type {
   GeocodeSearchInput,
   GeocoderProvider,
@@ -44,10 +45,13 @@ async function _search({
       return geocoder;
     },
   });
-  return await routes.geocode["/search"].POST.state.action({
-    body: GeocodeSearchBodySchema.parse(input),
-    request,
-  } as never);
+  const { state } = routes.geocode["/search"].POST;
+  return await state.action(
+    createPartialDoubleForTest<Parameters<typeof state.action>[0]>({
+      body: GeocodeSearchBodySchema.parse(input),
+      request,
+    }),
+  );
 }
 
 describe("GeocodeRoutes /search", () => {

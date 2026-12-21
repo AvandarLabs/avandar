@@ -6,6 +6,7 @@ import { createGeoapifyGeocoder } from "@sbfn/geocode/createGeoapifyGeocoder/cre
 import { createGeocodeRoutes } from "@sbfn/geocode/GeocodeRoutes/GeocodeRoutes.ts";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest.ts";
 import type { GeocoderProvider } from "@sbfn/geocode/GeocoderProvider.types.ts";
 
 // Node tests use the installed Zod in place of Deno's npm specifier.
@@ -60,7 +61,12 @@ async function _postSearch({
   }).geocode["/search"].POST;
   try {
     const body = await parseBodyParams(request, state.bodySchema);
-    const result = await state.action({ body, request } as never);
+    const result = await state.action(
+      createPartialDoubleForTest<Parameters<typeof state.action>[0]>({
+        body,
+        request,
+      }),
+    );
     return Response.json(result);
   } catch (error) {
     // Authentication uses this fallback for exceptions from the callback.

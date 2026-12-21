@@ -240,7 +240,7 @@ describe("geocode/search through the browser adapter", () => {
   it.each([400, 403, 429, 502, 503, 504])(
     "retains HTTP %i without exposing a gateway body or refreshing auth",
     async (status) => {
-      const response = new Response("<html>" + PRIVATE_SENTINEL, { status });
+      const response = new Response(`<html>${PRIVATE_SENTINEL}`, { status });
       const readText = vi.spyOn(response, "text");
       const readJson = vi.spyOn(response, "json");
       fakeDbClient.functions.invoke.mockResolvedValueOnce({

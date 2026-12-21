@@ -4,7 +4,7 @@ import { useLayoutEffect, useState } from "react";
 import { Logger } from "@/utils/Logger";
 import { createAddressSearchCounters } from "@/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/addressSearchCounters/addressSearchCounters";
 import { AddressSearchInput } from "@/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchInput";
-import { AddressSearchResults } from "@/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults";
+import { AddressSearchResults } from "@/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults/AddressSearchResults";
 import { AddressSearchStatus } from "@/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchStatus";
 import { useAddressSearch } from "@/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/useAddressSearch";
 import type { PlaceToolController } from "@/views/GisApp/places/PlaceTool.types";

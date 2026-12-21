@@ -2562,7 +2562,7 @@ msgstr "اسم المستخدم"
 msgid "Column name in SQL"
 msgstr "اسم العمود في SQL"
 
-#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults.tsx
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults/AddressSearchResultRow/AddressSearchResultRow.tsx
 msgid "Show on map, match {ordinal}"
 msgstr "عرض على الخريطة، النتيجة {ordinal}"
 
@@ -5824,7 +5824,7 @@ msgstr "أدخل اسمًا لقائمة الأكواد هذه."
 msgid "Bring a spreadsheet into Avandar."
 msgstr "أدرِج جدول بيانات في Avandar."
 
-#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults.tsx
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults/AddressSearchResultRow/AddressSearchResultButton/AddressSearchResultButton.tsx
 msgid "Approximate country location"
 msgstr "موقع تقريبي على مستوى البلد"
 
@@ -5954,7 +5954,7 @@ msgstr "مراجعة عامل التصفية"
 msgid "Split (+/-)"
 msgstr "تقسيم (+/-)"
 
-#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults.tsx
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults/AddressSearchResultRow/AddressSearchResultButton/AddressSearchResultButton.tsx
 msgid "Approximate district location"
 msgstr "موقع تقريبي على مستوى الحي"
 
@@ -6329,7 +6329,7 @@ msgstr "عمود الحجم"
 msgid "Values"
 msgstr "القيم"
 
-#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults.tsx
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults/AddressSearchResultRow/AddressSearchResultButton/AddressSearchResultButton.tsx
 msgid "Approximate region location"
 msgstr "موقع تقريبي على مستوى المنطقة"
 
@@ -8299,7 +8299,7 @@ msgstr "{0} تم حذفه بنجاح"
 msgid "Open dashboard"
 msgstr "فتح لوحة التحكم"
 
-#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults.tsx
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults/AddressSearchResults.tsx
 msgid "Some matches have the same address at different locations. Compare their "
 "map pins before choosing."
 msgstr "بعض النتائج تحمل العنوان نفسه في مواقع مختلفة. قارن علاماتها على "
@@ -9655,7 +9655,7 @@ msgstr "مدير الحالات"
 msgid "Built in"
 msgstr "مدمج"
 
-#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults.tsx
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults/AddressSearchResultRow/AddressSearchResultButton/AddressSearchResultButton.tsx
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/PlaceForm/PlaceForm.tsx
 msgid "Location: {latitude}, {longitude}"
 msgstr "الموقع: {latitude}، {longitude}"
@@ -10480,7 +10480,7 @@ msgstr "لا يغادر هذا الكمبيوتر أي سؤال تطرحه أو 
 msgid "These records failed to load"
 msgstr "تعذّر تحميل هذه السجلات"
 
-#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults.tsx
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults/AddressSearchResultRow/AddressSearchResultButton/AddressSearchResultButton.tsx
 msgid "Approximate postcode location"
 msgstr "موقع تقريبي على مستوى الرمز البريدي"
 
@@ -10588,7 +10588,7 @@ msgstr "العمود في مجموعة البيانات هذه"
 msgid "Upload"
 msgstr "رفع"
 
-#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults.tsx
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults/AddressSearchResultRow/AddressSearchResultButton/AddressSearchResultButton.tsx
 msgid "Precision unknown"
 msgstr "الدقة غير معروفة"
 
@@ -12444,7 +12444,7 @@ msgid "I will propose case types from your dataset names and columns. Pick from 
 msgstr "سأقترح أنواع الحالات استنادًا إلى أسماء مجموعات البيانات والأعمدة فيها. "
 "اختر من الخيارات أو أخبرني بما تريد إنشاءه."
 
-#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults.tsx
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults/AddressSearchResultRow/AddressSearchResultButton/AddressSearchResultButton.tsx
 msgid "Approximate city location"
 msgstr "موقع تقريبي على مستوى المدينة"
 
@@ -12595,7 +12595,7 @@ msgstr "تمت إزالة المسافات"
 msgid "Show feature {position} on the map"
 msgstr "إظهار المعلم {position} على الخريطة"
 
-#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults.tsx
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults/AddressSearchResultRow/AddressSearchResultButton/AddressSearchResultButton.tsx
 msgid "Place match"
 msgstr "مكان مطابق"
 
@@ -12680,7 +12680,7 @@ msgstr "لا توجد مجموعات بيانات بعد. أضف واحدة، ث
 msgid "User group saved"
 msgstr "تم حفظ مجموعة المستخدمين"
 
-#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults.tsx
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults/AddressSearchResultRow/AddressSearchResultButton/AddressSearchResultButton.tsx
 msgid "{label}, match {ordinal}"
 msgstr "{label}، النتيجة {ordinal}"
 
@@ -12826,7 +12826,7 @@ msgstr "لا توجد قيم متبقية للمطابقة في مجموعة ا�
 msgid "Tutorial"
 msgstr "برنامج تعليمي"
 
-#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults.tsx
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults/AddressSearchResultRow/AddressSearchResultRow.tsx
 msgid "Outside the current map view"
 msgstr "خارج نطاق الخريطة المعروض حاليًا"
 
@@ -13823,7 +13823,7 @@ msgstr "لا تحتوي مجموعة البيانات هذه على أعمدة �
 msgid "Unnamed column expression in SELECT; skipped."
 msgstr "تعبير عمود غير مُسمّى في SELECT؛ تم تخطيه."
 
-#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults.tsx
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults/AddressSearchResultRow/AddressSearchResultButton/AddressSearchResultButton.tsx
 msgid "Building match"
 msgstr "مبنى مطابق"
 
@@ -13976,7 +13976,7 @@ msgstr "وضع عدم الاتصال مفعّل. تجري الدردشة على 
 msgid "Resize drawer"
 msgstr "تغيير حجم لوحة السحب"
 
-#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults.tsx
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults/AddressSearchResultRow/AddressSearchResultButton/AddressSearchResultButton.tsx
 msgid "Approximate street location"
 msgstr "موقع تقريبي على مستوى الشارع"
 
@@ -15014,7 +15014,7 @@ msgid "Choose a workspace preset or customize per app. User groups control "
 msgstr "اختر إعداد مسبق لمساحة العمل أو خصصه لكل تطبيق. تتحكم مجموعات "
 "المستخدمين في تقاطعات الوصول إلى مجموعة البيانات ولوحة المعلومات."
 
-#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults.tsx
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults/AddressSearchResultRow/AddressSearchResultRow.tsx
 msgid "Show on map"
 msgstr "عرض على الخريطة"
 

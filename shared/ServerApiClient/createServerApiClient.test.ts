@@ -280,7 +280,7 @@ describe("geocode/search through APIClient on web", () => {
         init?.signal?.addEventListener("abort", () => {
           reject(new Error(PRIVATE_SENTINEL));
         });
-        // Settle an unwired signal too so the red test does not hang.
+        // Settle an unwired signal too so the test does not hang.
         if (init?.signal !== controller.signal) {
           reject(new Error(PRIVATE_SENTINEL));
         }

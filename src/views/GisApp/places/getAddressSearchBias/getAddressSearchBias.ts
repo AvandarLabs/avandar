@@ -1,4 +1,4 @@
-import { isDefined } from "@avandar/utils";
+import { isDefined, prop } from "@avandar/utils";
 import { MapLayerIds } from "@/views/GisApp/layers/MapLayerIds";
 import type { GisAppState } from "@/views/GisApp/useGisApp/useGisApp";
 import type { GeocodeBiasBox } from "@sbfn/geocode/GeocoderProvider.types";
@@ -80,9 +80,7 @@ export function getAddressSearchBias(
       return undefined;
     }
     const biasBox = _getValidBounds(map);
-    const layerIds = styleLayers.map((layer) => {
-      return layer.id;
-    });
+    const layerIds = styleLayers.map(prop("id"));
     if (
       !biasBox ||
       map.queryRenderedFeatures({ layers: layerIds }).length === 0

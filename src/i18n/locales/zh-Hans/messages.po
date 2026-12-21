@@ -2488,7 +2488,7 @@ msgstr "用户名"
 msgid "Column name in SQL"
 msgstr "SQL 中的列名"
 
-#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults.tsx
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults/AddressSearchResultRow/AddressSearchResultRow.tsx
 msgid "Show on map, match {ordinal}"
 msgstr "在地图上显示第 {ordinal} 个结果"
 
@@ -5651,7 +5651,7 @@ msgstr "为此代码列表命名。"
 msgid "Bring a spreadsheet into Avandar."
 msgstr "将电子表格导入 Avandar。"
 
-#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults.tsx
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults/AddressSearchResultRow/AddressSearchResultButton/AddressSearchResultButton.tsx
 msgid "Approximate country location"
 msgstr "国家/地区级近似位置"
 
@@ -5779,7 +5779,7 @@ msgstr "审核筛选条件"
 msgid "Split (+/-)"
 msgstr "拆分（+/-）"
 
-#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults.tsx
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults/AddressSearchResultRow/AddressSearchResultButton/AddressSearchResultButton.tsx
 msgid "Approximate district location"
 msgstr "区级近似位置"
 
@@ -6144,7 +6144,7 @@ msgstr "大小列"
 msgid "Values"
 msgstr "值"
 
-#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults.tsx
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults/AddressSearchResultRow/AddressSearchResultButton/AddressSearchResultButton.tsx
 msgid "Approximate region location"
 msgstr "地区级近似位置"
 
@@ -8055,7 +8055,7 @@ msgstr "{0} 删除成功"
 msgid "Open dashboard"
 msgstr "打开仪表板"
 
-#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults.tsx
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults/AddressSearchResults.tsx
 msgid "Some matches have the same address at different locations. Compare their "
 "map pins before choosing."
 msgstr "有些结果的地址相同，但位置不同。请先比较它们在地图上的标记，再进行选择。"
@@ -9376,7 +9376,7 @@ msgstr "案例管理器"
 msgid "Built in"
 msgstr "内置"
 
-#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults.tsx
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults/AddressSearchResultRow/AddressSearchResultButton/AddressSearchResultButton.tsx
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/PlaceForm/PlaceForm.tsx
 msgid "Location: {latitude}, {longitude}"
 msgstr "位置：{latitude}, {longitude}"
@@ -10181,7 +10181,7 @@ msgstr "您提出的问题以及您的任何数据都不会离开此计算机。
 msgid "These records failed to load"
 msgstr "这些记录加载失败"
 
-#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults.tsx
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults/AddressSearchResultRow/AddressSearchResultButton/AddressSearchResultButton.tsx
 msgid "Approximate postcode location"
 msgstr "邮政编码级近似位置"
 
@@ -10286,7 +10286,7 @@ msgstr "此数据集中的列"
 msgid "Upload"
 msgstr "上传"
 
-#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults.tsx
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults/AddressSearchResultRow/AddressSearchResultButton/AddressSearchResultButton.tsx
 msgid "Precision unknown"
 msgstr "精度未知"
 
@@ -12079,7 +12079,7 @@ msgid "I will propose case types from your dataset names and columns. Pick from 
 "the options or tell me what to create."
 msgstr "我会根据您的数据集名称和列提出案例类型建议。您可以从选项中选择，也可以告诉我需要创建什么。"
 
-#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults.tsx
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults/AddressSearchResultRow/AddressSearchResultButton/AddressSearchResultButton.tsx
 msgid "Approximate city location"
 msgstr "城市级近似位置"
 
@@ -12229,7 +12229,7 @@ msgstr "已去除空格"
 msgid "Show feature {position} on the map"
 msgstr "在地图上显示要素 {position}"
 
-#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults.tsx
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults/AddressSearchResultRow/AddressSearchResultButton/AddressSearchResultButton.tsx
 msgid "Place match"
 msgstr "地点匹配"
 
@@ -12314,7 +12314,7 @@ msgstr "目前还没有数据集。请先添加一个，然后从中学习字典
 msgid "User group saved"
 msgstr "用户组已保存"
 
-#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults.tsx
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults/AddressSearchResultRow/AddressSearchResultButton/AddressSearchResultButton.tsx
 msgid "{label}, match {ordinal}"
 msgstr "{label}，第 {ordinal} 个结果"
 
@@ -12458,7 +12458,7 @@ msgstr "此数据集中没有剩余待匹配项。"
 msgid "Tutorial"
 msgstr "教程"
 
-#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults.tsx
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults/AddressSearchResultRow/AddressSearchResultRow.tsx
 msgid "Outside the current map view"
 msgstr "超出当前地图显示范围"
 
@@ -13433,7 +13433,7 @@ msgstr "此数据集尚无列。"
 msgid "Unnamed column expression in SELECT; skipped."
 msgstr "SELECT 中的列表达式未命名；已跳过。"
 
-#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults.tsx
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults/AddressSearchResultRow/AddressSearchResultButton/AddressSearchResultButton.tsx
 msgid "Building match"
 msgstr "建筑物匹配"
 
@@ -13579,7 +13579,7 @@ msgstr "离线模式已开启。聊天在此计算机上运行，任何内容都
 msgid "Resize drawer"
 msgstr "调整抽屉大小"
 
-#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults.tsx
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults/AddressSearchResultRow/AddressSearchResultButton/AddressSearchResultButton.tsx
 msgid "Approximate street location"
 msgstr "街道级近似位置"
 
@@ -14587,7 +14587,7 @@ msgid "Choose a workspace preset or customize per app. User groups control "
 "dataset and dashboard access intersections."
 msgstr "选择一个工作区预设或按应用自定义。用户组控制数据集和仪表板访问交集。"
 
-#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults.tsx
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults/AddressSearchResultRow/AddressSearchResultRow.tsx
 msgid "Show on map"
 msgstr "在地图上显示"
 

@@ -1,13 +1,13 @@
-/* oxlint-disable max-lines -- Tool lifecycle cases share a controller. */
 import { describe, expect, it, vi } from "vitest";
 import { GeocodeRequestError } from "$/ServerApiClient";
 import { i18n } from "@/i18n/i18n";
 import { act, fireEvent, render, screen } from "@/test-utils";
-import type { Dataset } from "$/models/datasets/Dataset/Dataset";
-import type {
-  PlaceDraft,
-  PlaceToolController,
-} from "@/views/GisApp/places/PlaceTool.types";
+import {
+  DATASET_ID,
+  NEW_DRAFT,
+  createController,
+  createControllerWithDraft,
+} from "./PlaceMapToolTestFixtures";
 
 const mocks = vi.hoisted(() => {
   return { post: vi.fn() };
@@ -18,71 +18,12 @@ vi.mock("@/clients/APIClient", () => {
 });
 
 const { AddressSearchCooldownProvider } =
-  await import("./AddressSearchField/AddressSearchCooldownProvider");
+  await import("../AddressSearchField/AddressSearchCooldownProvider");
 
-const { PlaceLocationStep } = await import("./PlaceLocationStep");
+const { PlaceLocationStep } = await import("../PlaceLocationStep");
 
 const { PlaceMapTool } =
   await import("@/views/GisApp/shell/MapToolCluster/PlaceMapTool/PlaceMapTool");
-
-const DATASET_ID = "11111111-1111-4111-8111-111111111111" as Dataset.Id;
-const NEW_DRAFT: PlaceDraft = {
-  datasetId: undefined,
-  placeId: undefined,
-  coordinate: undefined,
-  values: { name: "", address: "", startsAt: "", endsAt: "", notes: "" },
-  isAddressFromSearch: false,
-};
-
-function _createController(
-  overrides: Partial<PlaceToolController> = {},
-): PlaceToolController {
-  return {
-    state: {
-      draft: undefined,
-      startNew: vi.fn(),
-      startEdit: vi.fn(),
-      startMove: vi.fn(),
-      onPlacePicked: vi.fn(),
-      onSearchResultPicked: vi.fn(),
-      clearCoordinate: vi.fn(),
-      close: vi.fn(),
-    },
-    isArmed: false,
-    isSaving: false,
-    targetDatasetId: undefined,
-    placesDatasetOptions: [],
-    searchScopeKey: expect.getState().currentTestName!,
-    previewAddress: () => {
-      return { inView: false, show: vi.fn(), clear: vi.fn() };
-    },
-    getBiasBox: () => {
-      return undefined;
-    },
-    armMapPick: vi.fn(),
-    createPlacesDataset: vi.fn(),
-    addPlacesLayer: vi.fn(),
-    savePlace: vi.fn(),
-    featureActions: {
-      placesDatasetIds: new Set(),
-      onEdit: vi.fn(),
-      onMove: vi.fn(),
-      onDelete: vi.fn(),
-    },
-    ...overrides,
-  };
-}
-
-function _withDraft({
-  draft,
-  overrides = {},
-}: {
-  draft: PlaceDraft;
-  overrides?: Partial<PlaceToolController>;
-}): PlaceToolController {
-  const controller = _createController(overrides);
-  return { ...controller, state: { ...controller.state, draft } };
-}
 
 async function _advance(milliseconds: number): Promise<void> {
   await act(async () => {
@@ -92,14 +33,14 @@ async function _advance(milliseconds: number): Promise<void> {
 
 describe("PlaceMapTool", () => {
   it("opens a new place from the tool button", () => {
-    const controller = _createController();
+    const controller = createController();
     render(<PlaceMapTool controller={controller} />);
     fireEvent.click(screen.getByRole("button", { name: "Add a place" }));
     expect(controller.state.startNew).toHaveBeenCalled();
   });
 
   it("asks for a places dataset first, suggesting Exposure sites", () => {
-    const controller = _withDraft({ draft: NEW_DRAFT });
+    const controller = createControllerWithDraft({ draft: NEW_DRAFT });
     render(<PlaceMapTool controller={controller} />);
     expect(
       screen.getByRole("textbox", { name: "New places dataset name" }),
@@ -113,7 +54,7 @@ describe("PlaceMapTool", () => {
   });
 
   it("waits for a map click when asked", () => {
-    const controller = _withDraft({
+    const controller = createControllerWithDraft({
       draft: NEW_DRAFT,
       overrides: { targetDatasetId: DATASET_ID },
     });
@@ -123,7 +64,7 @@ describe("PlaceMapTool", () => {
   });
 
   it("uses typed coordinates as the place's location", () => {
-    const controller = _withDraft({
+    const controller = createControllerWithDraft({
       draft: NEW_DRAFT,
       overrides: { targetDatasetId: DATASET_ID },
     });
@@ -140,7 +81,7 @@ describe("PlaceMapTool", () => {
   });
 
   it("explains a typed value that is not a coordinate", () => {
-    const controller = _withDraft({
+    const controller = createControllerWithDraft({
       draft: NEW_DRAFT,
       overrides: { targetDatasetId: DATASET_ID },
     });
@@ -159,7 +100,7 @@ describe("PlaceMapTool", () => {
   });
 
   it("shows the place form once the place has a location", () => {
-    const controller = _withDraft({
+    const controller = createControllerWithDraft({
       draft: {
         ...NEW_DRAFT,
         coordinate: { latitude: 40.7603, longitude: -73.9885 },
@@ -171,7 +112,7 @@ describe("PlaceMapTool", () => {
   });
 
   it("anchors the popover to the tool button", () => {
-    const controller = _withDraft({
+    const controller = createControllerWithDraft({
       draft: NEW_DRAFT,
       overrides: { targetDatasetId: DATASET_ID },
     });
@@ -185,7 +126,7 @@ describe("PlaceMapTool", () => {
   });
 
   it("hides the tool's tooltip while the popover is open", async () => {
-    const controller = _withDraft({
+    const controller = createControllerWithDraft({
       draft: NEW_DRAFT,
       overrides: { targetDatasetId: DATASET_ID },
     });
@@ -198,7 +139,7 @@ describe("PlaceMapTool", () => {
   });
 
   it("titles the popover for a new place", () => {
-    const controller = _withDraft({
+    const controller = createControllerWithDraft({
       draft: NEW_DRAFT,
       overrides: { targetDatasetId: DATASET_ID },
     });
@@ -207,7 +148,7 @@ describe("PlaceMapTool", () => {
   });
 
   it("titles the popover for an existing place", () => {
-    const controller = _withDraft({
+    const controller = createControllerWithDraft({
       draft: { ...NEW_DRAFT, datasetId: DATASET_ID, placeId: "place-1" },
       overrides: { targetDatasetId: DATASET_ID },
     });
@@ -220,7 +161,7 @@ describe("PlaceMapTool", () => {
     async (exit) => {
       mocks.post.mockReset();
       mocks.post.mockReturnValue(new Promise(() => {}));
-      const controller = _withDraft({
+      const controller = createControllerWithDraft({
         draft: NEW_DRAFT,
         overrides: { targetDatasetId: DATASET_ID },
       });
@@ -228,7 +169,7 @@ describe("PlaceMapTool", () => {
       const input = screen.getByRole("textbox", { name: "Search an address" });
       fireEvent.change(input, { target: { value: "W 46th St" } });
       fireEvent.keyDown(input, { key: "Enter" });
-      const signal = mocks.post.mock.calls[0]?.[0].signal as AbortSignal;
+      const signal: AbortSignal = mocks.post.mock.calls[0]?.[0].signal;
       expect(signal.aborted).toBe(false);
       const updatedController = {
         ...controller,
@@ -264,7 +205,7 @@ describe("PlaceMapTool", () => {
   it("clears the current search on locale change and sends zh for both Chinese locales", async () => {
     mocks.post.mockReset();
     mocks.post.mockReturnValue(new Promise(() => {}));
-    const controller = _withDraft({
+    const controller = createControllerWithDraft({
       draft: NEW_DRAFT,
       overrides: { targetDatasetId: DATASET_ID },
     });
@@ -301,7 +242,7 @@ describe("PlaceMapTool", () => {
       vi.useFakeTimers();
       mocks.post.mockReset();
       mocks.post.mockRejectedValueOnce(new GeocodeRequestError(429, 15));
-      const controller = _withDraft({
+      const controller = createControllerWithDraft({
         draft: NEW_DRAFT,
         overrides: { targetDatasetId: DATASET_ID },
       });
@@ -367,7 +308,7 @@ describe("PlaceMapTool", () => {
     vi.useFakeTimers();
     mocks.post.mockReset();
     mocks.post.mockRejectedValueOnce(new GeocodeRequestError(429, 15));
-    const controller = _withDraft({
+    const controller = createControllerWithDraft({
       draft: NEW_DRAFT,
       overrides: { targetDatasetId: DATASET_ID },
     });
@@ -395,7 +336,7 @@ describe("PlaceMapTool", () => {
   });
 
   it("gets out of the way while waiting for the map click", () => {
-    const controller = _withDraft({
+    const controller = createControllerWithDraft({
       draft: NEW_DRAFT,
       overrides: { targetDatasetId: DATASET_ID, isArmed: true },
     });

@@ -1,11 +1,7 @@
 // @vitest-environment happy-dom
 import { describe, expect, it, vi } from "vitest";
 import chromeCss from "@/views/GisApp/shell/MapShell/MapShell.module.css";
-import {
-  getAddressPreviewOffset,
-  isAddressPreviewVisible,
-} from "./addressPreviewGeometry";
-import type { AddressPreviewGeometry } from "./addressPreviewGeometry";
+import { AddressPreviewGeometry } from "./AddressPreviewGeometry";
 
 const INSETS = { left: 312, right: 24, top: 80, bottom: 88 };
 const PADDING = { left: 0, right: 0, top: 0, bottom: 0 };
@@ -83,12 +79,12 @@ describe("address preview geometry", () => {
       value: stack,
     });
     try {
-      expect(isAddressPreviewVisible(geometry)).toBe(true);
+      expect(AddressPreviewGeometry.isVisible(geometry)).toBe(true);
       stack.mockReturnValue([topBar, leftCluster, geometry.element]);
-      expect(isAddressPreviewVisible(geometry)).toBe(false);
+      expect(AddressPreviewGeometry.isVisible(geometry)).toBe(false);
       hitTest.mockReturnValue(leftCluster);
       expect(
-        isAddressPreviewVisible({
+        AddressPreviewGeometry.isVisible({
           ...geometry,
           marker: new DOMRect(30, 20, 24, 24),
         }),
@@ -111,7 +107,11 @@ describe("address preview geometry", () => {
       .mockReturnValue(geometry.element);
     try {
       expect(
-        getAddressPreviewOffset({ geometry, insets: INSETS, padding: PADDING }),
+        AddressPreviewGeometry.getOffset({
+          geometry,
+          insets: INSETS,
+          padding: PADDING,
+        }),
       ).toEqual([218, -4]);
     } finally {
       hitTest.mockRestore();
@@ -149,7 +149,7 @@ describe("address preview geometry", () => {
         return geometry.element;
       });
     try {
-      const offset = getAddressPreviewOffset({
+      const offset = AddressPreviewGeometry.getOffset({
         geometry,
         insets: INSETS,
         padding: PADDING,
@@ -190,7 +190,7 @@ describe("address preview geometry", () => {
           : geometry.element;
       });
     try {
-      const offset = getAddressPreviewOffset({
+      const offset = AddressPreviewGeometry.getOffset({
         geometry,
         insets: INSETS,
         padding: PADDING,
@@ -221,7 +221,11 @@ describe("address preview geometry", () => {
       .mockReturnValue(overlay);
     try {
       expect(
-        getAddressPreviewOffset({ geometry, insets: INSETS, padding: PADDING }),
+        AddressPreviewGeometry.getOffset({
+          geometry,
+          insets: INSETS,
+          padding: PADDING,
+        }),
       ).toBeUndefined();
       expect(hitTest.mock.calls.length).toBeLessThanOrEqual(129);
     } finally {
@@ -241,7 +245,11 @@ describe("address preview geometry", () => {
       .mockReturnValue(notice);
     try {
       expect(
-        getAddressPreviewOffset({ geometry, insets: INSETS, padding: PADDING }),
+        AddressPreviewGeometry.getOffset({
+          geometry,
+          insets: INSETS,
+          padding: PADDING,
+        }),
       ).toBeUndefined();
     } finally {
       hitTest.mockRestore();

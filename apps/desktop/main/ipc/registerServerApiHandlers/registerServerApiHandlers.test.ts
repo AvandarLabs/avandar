@@ -106,7 +106,7 @@ describe("registerServerApiHandlers", () => {
   it.each([400, 401, 403, 429, 502, 503, 504])(
     "preserves HTTP %i even when a gateway returns HTML",
     async (status) => {
-      const response = new Response("<html>" + PRIVATE_SENTINEL, { status });
+      const response = new Response(`<html>${PRIVATE_SENTINEL}`, { status });
       const readText = vi.spyOn(response, "text");
       const readJson = vi.spyOn(response, "json");
       _registerWithFetch(vi.fn().mockResolvedValue(response));

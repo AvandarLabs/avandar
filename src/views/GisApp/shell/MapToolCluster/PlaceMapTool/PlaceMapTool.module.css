@@ -1,10 +1,10 @@
-.dropdown {
+.placeMapToolDropdown {
   display: flex;
   flex-direction: column;
 }
 
 /* Scroll the contents inside the sized dropdown so its arrow remains visible. */
-.scrollBody {
+.placeMapToolScrollBody {
   min-block-size: 0;
   overflow-y: auto;
 }

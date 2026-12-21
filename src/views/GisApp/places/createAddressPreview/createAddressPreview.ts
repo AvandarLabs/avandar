@@ -1,11 +1,7 @@
 import { Marker } from "maplibre-gl";
-import {
-  getAddressPreviewOffset,
-  isAddressPreviewVisible,
-} from "@/views/GisApp/places/createAddressPreview/addressPreviewGeometry/addressPreviewGeometry";
 import chromeCss from "@/views/GisApp/shell/MapShell/MapShell.module.css";
-import css from "@/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults.module.css";
-import type { AddressPreviewGeometry } from "@/views/GisApp/places/createAddressPreview/addressPreviewGeometry/addressPreviewGeometry";
+import { AddressPreviewGeometry } from "./AddressPreviewGeometry/AddressPreviewGeometry";
+import css from "./createAddressPreview.module.css";
 import type {
   AddressPreview,
   AddressPreviewOptions,
@@ -40,7 +36,7 @@ function _readView({ map, marker, options }: Preview): AddressPreviewGeometry {
 
 function _getShowOffset(preview: Preview): [number, number] | undefined {
   try {
-    return getAddressPreviewOffset({
+    return AddressPreviewGeometry.getOffset({
       geometry: _readView(preview),
       insets: preview.options.chromeInsetsRef?.current,
       padding: preview.map.getPadding(),
@@ -231,7 +227,7 @@ function _removeMarker(marker: Marker): void {
 }
 
 function _createViewTracker(preview: Preview) {
-  let inView = isAddressPreviewVisible(_readView(preview));
+  let inView = AddressPreviewGeometry.isVisible(_readView(preview));
   let isDisposed = false;
   const publish = (visible: boolean) => {
     if (!isDisposed && inView !== visible) {
@@ -249,7 +245,7 @@ function _createViewTracker(preview: Preview) {
     update: () => {
       if (!isDisposed) {
         try {
-          publish(isAddressPreviewVisible(_readView(preview)));
+          publish(AddressPreviewGeometry.isVisible(_readView(preview)));
         } catch {
           publish(false);
         }

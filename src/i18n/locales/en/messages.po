@@ -2566,7 +2566,7 @@ msgstr "Username"
 msgid "Column name in SQL"
 msgstr "Column name in SQL"
 
-#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults.tsx
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults/AddressSearchResultRow/AddressSearchResultRow.tsx
 msgid "Show on map, match {ordinal}"
 msgstr "Show on map, match {ordinal}"
 
@@ -5828,7 +5828,7 @@ msgstr "Give this code list a name."
 msgid "Bring a spreadsheet into Avandar."
 msgstr "Bring a spreadsheet into Avandar."
 
-#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults.tsx
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults/AddressSearchResultRow/AddressSearchResultButton/AddressSearchResultButton.tsx
 msgid "Approximate country location"
 msgstr "Approximate country location"
 
@@ -5958,7 +5958,7 @@ msgstr "Review filter"
 msgid "Split (+/-)"
 msgstr "Split (+/-)"
 
-#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults.tsx
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults/AddressSearchResultRow/AddressSearchResultButton/AddressSearchResultButton.tsx
 msgid "Approximate district location"
 msgstr "Approximate district location"
 
@@ -6334,7 +6334,7 @@ msgstr "Size column"
 msgid "Values"
 msgstr "Values"
 
-#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults.tsx
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults/AddressSearchResultRow/AddressSearchResultButton/AddressSearchResultButton.tsx
 msgid "Approximate region location"
 msgstr "Approximate region location"
 
@@ -8303,7 +8303,7 @@ msgstr "{0} deleted successfully"
 msgid "Open dashboard"
 msgstr "Open dashboard"
 
-#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults.tsx
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults/AddressSearchResults.tsx
 msgid "Some matches have the same address at different locations. Compare their "
 "map pins before choosing."
 msgstr "Some matches have the same address at different locations. Compare "
@@ -9661,7 +9661,7 @@ msgstr "Case Manager"
 msgid "Built in"
 msgstr "Built in"
 
-#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults.tsx
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults/AddressSearchResultRow/AddressSearchResultButton/AddressSearchResultButton.tsx
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/PlaceForm/PlaceForm.tsx
 msgid "Location: {latitude}, {longitude}"
 msgstr "Location: {latitude}, {longitude}"
@@ -10487,7 +10487,7 @@ msgstr "Nothing you ask, and none of your data, leaves this computer."
 msgid "These records failed to load"
 msgstr "These records failed to load"
 
-#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults.tsx
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults/AddressSearchResultRow/AddressSearchResultButton/AddressSearchResultButton.tsx
 msgid "Approximate postcode location"
 msgstr "Approximate postcode location"
 
@@ -10596,7 +10596,7 @@ msgstr "Column in this dataset"
 msgid "Upload"
 msgstr "Upload"
 
-#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults.tsx
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults/AddressSearchResultRow/AddressSearchResultButton/AddressSearchResultButton.tsx
 msgid "Precision unknown"
 msgstr "Precision unknown"
 
@@ -12460,7 +12460,7 @@ msgid "I will propose case types from your dataset names and columns. Pick from 
 msgstr "I will propose case types from your dataset names and columns. Pick "
 "from the options or tell me what to create."
 
-#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults.tsx
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults/AddressSearchResultRow/AddressSearchResultButton/AddressSearchResultButton.tsx
 msgid "Approximate city location"
 msgstr "Approximate city location"
 
@@ -12611,7 +12611,7 @@ msgstr "Spaces trimmed"
 msgid "Show feature {position} on the map"
 msgstr "Show feature {position} on the map"
 
-#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults.tsx
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults/AddressSearchResultRow/AddressSearchResultButton/AddressSearchResultButton.tsx
 msgid "Place match"
 msgstr "Place match"
 
@@ -12696,7 +12696,7 @@ msgstr "There are no datasets yet. Add one, then learn a dictionary from it."
 msgid "User group saved"
 msgstr "User group saved"
 
-#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults.tsx
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults/AddressSearchResultRow/AddressSearchResultButton/AddressSearchResultButton.tsx
 msgid "{label}, match {ordinal}"
 msgstr "{label}, match {ordinal}"
 
@@ -12844,7 +12844,7 @@ msgstr "Nothing is left to match in this dataset."
 msgid "Tutorial"
 msgstr "Tutorial"
 
-#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults.tsx
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults/AddressSearchResultRow/AddressSearchResultRow.tsx
 msgid "Outside the current map view"
 msgstr "Outside the current map view"
 
@@ -13843,7 +13843,7 @@ msgstr "This dataset has no columns yet."
 msgid "Unnamed column expression in SELECT; skipped."
 msgstr "Unnamed column expression in SELECT; skipped."
 
-#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults.tsx
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults/AddressSearchResultRow/AddressSearchResultButton/AddressSearchResultButton.tsx
 msgid "Building match"
 msgstr "Building match"
 
@@ -13996,7 +13996,7 @@ msgstr "Offline mode is on. Chat runs on this computer and nothing leaves it. "
 msgid "Resize drawer"
 msgstr "Resize drawer"
 
-#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults.tsx
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults/AddressSearchResultRow/AddressSearchResultButton/AddressSearchResultButton.tsx
 msgid "Approximate street location"
 msgstr "Approximate street location"
 
@@ -15033,7 +15033,7 @@ msgid "Choose a workspace preset or customize per app. User groups control "
 msgstr "Choose a workspace preset or customize per app. User groups control "
 "dataset and dashboard access intersections."
 
-#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults.tsx
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults/AddressSearchResultRow/AddressSearchResultRow.tsx
 msgid "Show on map"
 msgstr "Show on map"
 

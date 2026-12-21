@@ -1,92 +1,16 @@
 // @vitest-environment happy-dom
-/* oxlint-disable max-lines -- Geometry and lifecycle share a map double. */
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
-import chromeCss from "@/views/GisApp/shell/MapShell/MapShell.module.css";
-import { createAddressPreview } from "./createAddressPreview";
-import type { Map as MapLibreMap, MarkerOptions } from "maplibre-gl";
+import {
+  CANDIDATE,
+  POINT,
+  createMapDouble,
+  createMarker,
+  marker,
+  mountMapChrome,
+} from "./createAddressPreviewTestFixtures";
+import type { MarkerOptions } from "maplibre-gl";
 
-const marker = vi.hoisted(() => {
-  return {
-    setLngLat: vi.fn(),
-    addTo: vi.fn(),
-    remove: vi.fn(),
-    getLngLat: vi.fn(),
-    getElement: vi.fn(),
-  };
-});
-const createMarker = vi.hoisted(() => {
-  return vi.fn();
-});
-vi.mock("maplibre-gl", () => {
-  return {
-    Marker: vi.fn(function MockMarker(options: MarkerOptions) {
-      createMarker(options);
-      marker.getElement.mockReturnValue(options.element);
-      vi.spyOn(options.element!, "getBoundingClientRect").mockReturnValue(
-        new DOMRect(0, 0, 20, 20),
-      );
-      return marker;
-    }),
-  };
-});
-const CANDIDATE = {
-  label: "Public place",
-  latitude: 40.76,
-  longitude: -73.98,
-  confidence: 0.9,
-};
-const POINT = [-73.98, 40.76];
-
-function _createMap(inView: boolean) {
-  const listeners = new Map<string, () => void>();
-  const canvas = document.createElement("canvas");
-  vi.spyOn(canvas, "getBoundingClientRect").mockReturnValue(
-    new DOMRect(100, 200, 100, 100),
-  );
-  const map = {
-    project: vi.fn(() => {
-      return { x: inView ? 50 : 200, y: 50 };
-    }),
-    getCanvas: () => {
-      return canvas;
-    },
-    getPadding: () => {
-      return { left: 0, right: 0, top: 0, bottom: 0 };
-    },
-    getCanvasContainer: () => {
-      return { clientWidth: 100, clientHeight: 100 };
-    },
-    easeTo: vi.fn(),
-    on: vi.fn((type: string, callback: () => void) => {
-      listeners.set(type, callback);
-    }),
-    off: vi.fn((type: string) => {
-      listeners.delete(type);
-    }),
-  };
-  return {
-    map,
-    mapInstance: createPartialDoubleForTest<MapLibreMap>(map),
-    listeners,
-    canvas,
-  };
-}
-
-function _mountChrome(canvas: HTMLCanvasElement) {
-  const surface = document.createElement("div");
-  const chrome = document.createElement("div");
-  const column = document.createElement("div");
-  const panel = document.createElement("section");
-  surface.className = chromeCss.mapShellSurface!;
-  chrome.className = chromeCss.mapShellChrome!;
-  column.className = chromeCss.mapShellLeftColumn!;
-  surface.append(canvas, chrome);
-  chrome.append(column);
-  column.append(panel);
-  document.body.append(surface);
-  return { surface, panel };
-}
+const { createAddressPreview } = await import("../createAddressPreview");
 
 describe("createAddressPreview", () => {
   beforeEach(() => {
@@ -96,7 +20,7 @@ describe("createAddressPreview", () => {
   });
 
   it("shows a numbered noninteractive marker in view without moving the camera", () => {
-    const { map, mapInstance } = _createMap(true);
+    const { map, mapInstance } = createMapDouble(true);
     const preview = createAddressPreview(mapInstance, CANDIDATE, 2, {
       chromeInsetsRef: { current: { left: 80, right: 0, top: 0, bottom: 0 } },
     });
@@ -104,7 +28,7 @@ describe("createAddressPreview", () => {
     expect(marker.setLngLat).toHaveBeenCalledWith(POINT);
     expect(marker.addTo).toHaveBeenCalledWith(mapInstance);
     expect(map.easeTo).not.toHaveBeenCalled();
-    const options = createMarker.mock.calls[0]![0] as MarkerOptions;
+    const options: MarkerOptions = createMarker.mock.calls[0]![0];
     expect(options.element).toHaveTextContent("2");
     expect(options.element).toHaveAttribute("aria-hidden", "true");
     expect(options.draggable).toBe(false);
@@ -114,7 +38,7 @@ describe("createAddressPreview", () => {
   });
 
   it("only centers an off-screen point when asked to show it", () => {
-    const { map, mapInstance } = _createMap(false);
+    const { map, mapInstance } = createMapDouble(false);
     const preview = createAddressPreview(mapInstance, CANDIDATE, 1);
     expect(preview.inView).toBe(false);
     expect(map.easeTo).not.toHaveBeenCalled();
@@ -149,7 +73,7 @@ describe("createAddressPreview", () => {
   ])(
     "positions a shown marker in open canvas: $name",
     ({ canvas, dialog, offset }) => {
-      const { map, mapInstance, canvas: canvasElement } = _createMap(true);
+      const { map, mapInstance, canvas: canvasElement } = createMapDouble(true);
       vi.mocked(canvasElement.getBoundingClientRect).mockReturnValue(canvas);
       map.project.mockReturnValue({
         x: canvas.width / 2,
@@ -186,7 +110,7 @@ describe("createAddressPreview", () => {
   ])(
     "avoids the large layers column and popover in $direction",
     ({ direction, dialogLeft, hiddenPointX, expectedOffset }) => {
-      const { map, mapInstance, canvas } = _createMap(true);
+      const { map, mapInstance, canvas } = createMapDouble(true);
       canvas.style.direction = direction;
       document.body.append(canvas);
       vi.mocked(canvas.getBoundingClientRect).mockReturnValue(
@@ -230,8 +154,8 @@ describe("createAddressPreview", () => {
   ])(
     "recognizes exposed map pixels $name despite camera-fit clearance",
     ({ point }) => {
-      const { map, mapInstance, canvas } = _createMap(true);
-      const { surface } = _mountChrome(canvas);
+      const { map, mapInstance, canvas } = createMapDouble(true);
+      const { surface } = mountMapChrome(canvas);
       vi.mocked(canvas.getBoundingClientRect).mockReturnValue(
         new DOMRect(100, 200, 1000, 700),
       );
@@ -256,8 +180,8 @@ describe("createAddressPreview", () => {
   );
 
   it("tracks actual panel occlusion when height changes without inset or camera changes", () => {
-    const { map, mapInstance, canvas } = _createMap(true);
-    const { surface, panel } = _mountChrome(canvas);
+    const { map, mapInstance, canvas } = createMapDouble(true);
+    const { surface, panel } = mountMapChrome(canvas);
     vi.mocked(canvas.getBoundingClientRect).mockReturnValue(
       new DOMRect(100, 200, 1000, 700),
     );
@@ -316,8 +240,8 @@ describe("createAddressPreview", () => {
   });
 
   it("refreshes visibility when a chrome column changes without camera movement", () => {
-    const { map, mapInstance, canvas } = _createMap(true);
-    const { surface, panel } = _mountChrome(canvas);
+    const { map, mapInstance, canvas } = createMapDouble(true);
+    const { surface, panel } = mountMapChrome(canvas);
     const chromeInsetsRef = {
       current: { left: 0, right: 0, top: 0, bottom: 0 },
     };
@@ -357,7 +281,7 @@ describe("createAddressPreview", () => {
   });
 
   it("refreshes visibility after the same-size dialog is repositioned after resize", async () => {
-    const { map, mapInstance, listeners } = _createMap(true);
+    const { map, mapInstance, listeners } = createMapDouble(true);
     const dialog = document.createElement("div");
     vi.spyOn(dialog, "getBoundingClientRect").mockReturnValue(
       new DOMRect(100, 200, 30, 30),
@@ -390,7 +314,7 @@ describe("createAddressPreview", () => {
   });
 
   it("reports visibility changes during map movement and resize until cleared", () => {
-    const { map, mapInstance, listeners, canvas } = _createMap(true);
+    const { map, mapInstance, listeners, canvas } = createMapDouble(true);
     const onViewChange = vi.fn();
     const preview = createAddressPreview(mapInstance, CANDIDATE, 1, {
       onViewChange,
@@ -415,7 +339,7 @@ describe("createAddressPreview", () => {
   });
 
   it("keeps failed show feedback outside instead of claiming visibility", () => {
-    const { map, mapInstance, listeners } = _createMap(false);
+    const { map, mapInstance, listeners } = createMapDouble(false);
     const onViewChange = vi.fn();
     const preview = createAddressPreview(mapInstance, CANDIDATE, 1, {
       onViewChange,
@@ -432,7 +356,7 @@ describe("createAddressPreview", () => {
   });
 
   it("falls back to ordinary centering when offset geometry is unavailable", () => {
-    const { map, mapInstance } = _createMap(false);
+    const { map, mapInstance } = createMapDouble(false);
     const preview = createAddressPreview(mapInstance, CANDIDATE, 1);
     vi.spyOn(map, "getPadding").mockImplementation(() => {
       throw new Error("Geometry unavailable");
@@ -446,7 +370,7 @@ describe("createAddressPreview", () => {
   });
 
   it("disposes the marker and reports lost visibility when the map is removed", () => {
-    const { map, mapInstance, listeners } = _createMap(true);
+    const { map, mapInstance, listeners } = createMapDouble(true);
     const onViewChange = vi.fn();
     const preview = createAddressPreview(mapInstance, CANDIDATE, 1, {
       onViewChange,

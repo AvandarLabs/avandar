@@ -119,7 +119,7 @@ function _getGeocodeResult({
     error instanceof FunctionsHttpError ||
     error instanceof FunctionsRelayError
   ) {
-    const response = error.context as Response | undefined;
+    const response: unknown = error.context;
     if (response instanceof Response) {
       _cancelResponseBody(response);
       throw GeocodeRequestError.fromResponse(response);
@@ -142,7 +142,9 @@ function _getGeocodeResult({
   return data;
 }
 
-async function _invokeWithAuthRecovery(request: ServerApiFunctionRequest) {
+async function _invokeWithAuthRecovery<TResult>(
+  request: ServerApiFunctionRequest,
+) {
   const client = AvaSupabase.db();
   const relativeUrl = buildRelativeFunctionUrl(request);
   const isGeocode = request.route === "geocode/search";
@@ -153,7 +155,7 @@ async function _invokeWithAuthRecovery(request: ServerApiFunctionRequest) {
     if (isGeocode && request.signal?.aborted) {
       throw new GeocodeRequestError(0);
     }
-    return client.functions.invoke(relativeUrl, {
+    return client.functions.invoke<TResult>(relativeUrl, {
       method: request.method,
       body: request.body as string | undefined,
       signal: request.signal,
@@ -193,7 +195,7 @@ async function _invokeEdgeFunction<TResult = unknown>(
 ): Promise<TResult> {
   const isGeocode = request.route === "geocode/search";
   try {
-    const { data, error } = await _invokeWithAuthRecovery(request);
+    const { data, error } = await _invokeWithAuthRecovery<TResult>(request);
     if (isGeocode) {
       return _getGeocodeResult({
         data,

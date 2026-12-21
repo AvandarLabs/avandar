@@ -32,7 +32,14 @@ function _submitOnEnter({
 }
 
 /** The address input, its public-place warning and deliberate Search action. */
-export function AddressSearchInput(props: Readonly<Props>): ReactNode {
+export function AddressSearchInput({
+  text,
+  setText,
+  submit,
+  isPending,
+  isInvalid,
+  isCoolingDown,
+}: Readonly<Props>): ReactNode {
   const { t } = useLingui();
   const inputId = useId();
   return (
@@ -48,21 +55,21 @@ export function AddressSearchInput(props: Readonly<Props>): ReactNode {
           size="xs"
           flex={1}
           miw={0}
-          value={props.text}
-          error={props.isInvalid}
+          value={text}
+          error={isInvalid}
           onChange={(event) => {
-            props.setText(event.currentTarget.value);
+            setText(event.currentTarget.value);
           }}
           onKeyDown={(event) => {
-            _submitOnEnter({ event, submit: props.submit });
+            _submitOnEnter({ event, submit });
           }}
-          rightSection={props.isPending ? <Loader size="xs" /> : null}
+          rightSection={isPending ? <Loader size="xs" /> : null}
         />
         <Button
           type="button"
           size="xs"
-          disabled={props.isPending || props.isCoolingDown}
-          onClick={props.submit}
+          disabled={isPending || isCoolingDown}
+          onClick={submit}
         >
           {t`Search`}
         </Button>

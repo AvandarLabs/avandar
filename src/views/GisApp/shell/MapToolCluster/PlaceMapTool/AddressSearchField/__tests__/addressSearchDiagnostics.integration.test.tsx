@@ -127,7 +127,7 @@ describe("address field diagnostic totals", () => {
     });
     const { unmount } = render(_field(`${PRIVATE_SENTINEL}-scope-4`));
     _submit(PRIVATE_SENTINEL);
-    const signal = mocks.post.mock.calls[0]![0].signal as AbortSignal;
+    const signal: AbortSignal = mocks.post.mock.calls[0]![0].signal;
     expect(() => {
       unmount();
     }).not.toThrow();

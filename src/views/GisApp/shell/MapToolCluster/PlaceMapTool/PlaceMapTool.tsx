@@ -32,7 +32,7 @@ export function PlaceMapTool({ controller }: Props): ReactNode {
         position="top"
         width={320}
         middlewares={{ size: { padding: 5 } }}
-        classNames={{ dropdown: css.dropdown }}
+        classNames={{ dropdown: css.placeMapToolDropdown }}
         withArrow
         shadow="md"
         withinPortal
@@ -49,7 +49,7 @@ export function PlaceMapTool({ controller }: Props): ReactNode {
           />
         </Popover.Target>
         <Popover.Dropdown p="sm" aria-labelledby={titleId}>
-          <Stack gap="xs" className={css.scrollBody}>
+          <Stack gap="xs" className={css.placeMapToolScrollBody}>
             <Text id={titleId} size="sm" fw={600}>
               {draft?.placeId ? t`Edit place` : label}
             </Text>

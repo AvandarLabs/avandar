@@ -1,4 +1,4 @@
-import { getChromeObstacles, isMarkerExposed } from "./addressPreviewChrome";
+import { AddressPreviewChrome } from "./AddressPreviewChrome";
 import type { MapChromeInsets } from "@/views/GisApp/shell/useMapChromeInsets/useMapChromeInsets";
 import type { Map as MapLibreMap } from "maplibre-gl";
 
@@ -25,10 +25,7 @@ function _intersects({
   );
 }
 
-/** Checks whether the projected address pin is actually visible on the map. */
-export function isAddressPreviewVisible(
-  geometry: AddressPreviewGeometry,
-): boolean {
+function _isVisible(geometry: AddressPreviewGeometry): boolean {
   const { canvas, marker, avoid } = geometry;
   return (
     canvas.width > 0 &&
@@ -40,7 +37,7 @@ export function isAddressPreviewVisible(
     marker.top >= canvas.top &&
     marker.bottom <= canvas.bottom &&
     (!avoid || !_intersects({ first: marker, second: avoid })) &&
-    isMarkerExposed(geometry)
+    AddressPreviewChrome.isMarkerExposed(geometry)
   );
 }
 
@@ -246,7 +243,7 @@ function _findExposedMarker({
     })
     .slice(0, MAX_FALLBACK_CANDIDATES)
     .find((candidate) => {
-      return isAddressPreviewVisible({ ...geometry, marker: candidate });
+      return _isVisible({ ...geometry, marker: candidate });
     });
 }
 
@@ -276,11 +273,11 @@ function _getDestination({
   if (
     exposed.width >= marker.width &&
     exposed.height >= marker.height &&
-    isAddressPreviewVisible({ ...geometry, marker: preferred })
+    _isVisible({ ...geometry, marker: preferred })
   ) {
     return preferred;
   }
-  const obstacles = getChromeObstacles(element);
+  const obstacles = AddressPreviewChrome.getObstacles(element);
   if (avoid) {
     obstacles.push(avoid);
   }
@@ -292,8 +289,7 @@ function _getDestination({
   );
 }
 
-/** Chooses a visible camera target, preferring the chrome-safe area. */
-export function getAddressPreviewOffset({
+function _getOffset({
   geometry,
   insets,
   padding,
@@ -322,3 +318,11 @@ export function getAddressPreviewOffset({
     destination.top - canvas.top + destination.height / 2 - centerY,
   ];
 }
+
+/** Calculates visibility and camera offsets for address previews. */
+export const AddressPreviewGeometry = {
+  /** Checks whether the projected address pin is visible on the map. */
+  isVisible: _isVisible,
+  /** Chooses a visible camera target, preferring the chrome-safe area. */
+  getOffset: _getOffset,
+};
