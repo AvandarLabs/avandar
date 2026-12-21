@@ -28,7 +28,7 @@ function _applyAnswer({
 }: {
   result: StateHook;
   sql: string;
-  chart?: "bar";
+  chart?: "bar" | "line";
 }): void {
   const mapping = sqlToStructuredQuery({
     sql,
@@ -135,4 +135,81 @@ it("ends the chat check on a manual query builder edit", () => {
     result.current[1].setLimit(3);
   });
   expect(result.current[0].pendingChatQuery).toBeUndefined();
+});
+
+it.each([
+  {
+    original:
+      "SELECT quarter, (SELECT revenue FROM sales ORDER BY revenue DESC LIMIT 1) AS revenue FROM sales",
+    changed:
+      "SELECT quarter, (SELECT revenue FROM sales ORDER BY revenue ASC LIMIT 1) AS revenue FROM sales",
+  },
+  {
+    original:
+      "WITH totals AS (SELECT quarter, revenue FROM sales WHERE revenue > 0) SELECT * FROM totals",
+    changed:
+      "WITH totals AS (SELECT quarter, revenue FROM sales WHERE revenue < 0) SELECT * FROM totals",
+  },
+])(
+  "does not keep the chart after a nested calculation changes in $original",
+  ({ original, changed }) => {
+    const { result } = _renderStateManager();
+    _applyAnswer({ result, sql: original, chart: "bar" });
+    _bindResult(result);
+    expect(result.current[0].vizConfig.vizType).toBe("bar");
+    _applyAnswer({ result, sql: changed });
+    _bindResult(result);
+    expect(result.current[0].vizConfig.vizType).toBe("table");
+  },
+);
+
+it("restores a remembered bar chart on the columns of a filtered line chart", () => {
+  const { result } = _renderStateManager();
+  _applyAnswer({ result, sql: SIMPLE_SQL, chart: "bar" });
+  _bindResult(result);
+  _applyAnswer({ result, sql: SIMPLE_SQL + " LIMIT 5", chart: "line" });
+  const filtered = _bindResult(result);
+  expect(result.current[0].vizConfig.vizType).toBe("line");
+  act(() => {
+    result.current[1].setActiveVizType("bar");
+  });
+  expect(result.current[0].vizConfig).toMatchObject({
+    vizType: "bar",
+    xAxisKey: filtered[0]!.id,
+    series: [{ key: filtered[1]!.id }],
+  });
+});
+
+it("keeps both chart memories bound when a table answer is filtered", () => {
+  const { result } = _renderStateManager();
+  _applyAnswer({ result, sql: CTE_SQL, chart: "bar" });
+  const first = _bindResult(result);
+  const plugin = {
+    vizType: "plugin",
+    pluginId: "sales",
+    pluginVizId: "ranking",
+    columnSettings: { value: first[1]!.id },
+    settings: { count: 10 },
+  } as const;
+  act(() => {
+    result.current[1].setActiveVizType(plugin);
+    result.current[1].setActiveVizType("table");
+  });
+  _applyAnswer({ result, sql: CTE_SQL + " LIMIT 5" });
+  const filtered = _bindResult(result);
+  expect(result.current[0].vizConfig.vizType).toBe("table");
+  act(() => {
+    result.current[1].setActiveVizType({ ...plugin, columnSettings: {} });
+  });
+  expect(result.current[0].vizConfig).toMatchObject({
+    columnSettings: { value: filtered[1]!.id },
+    settings: { count: 10 },
+  });
+  act(() => {
+    result.current[1].setActiveVizType("bar");
+  });
+  expect(result.current[0].vizConfig).toMatchObject({
+    xAxisKey: filtered[0]!.id,
+    series: [{ key: filtered[1]!.id }],
+  });
 });

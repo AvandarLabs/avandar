@@ -230,6 +230,30 @@ describe("VisualizationContainer", () => {
     ).toBeInTheDocument();
   });
 
+  it("offers repair instead of drawing a restored comparison with a missing series", () => {
+    const onOpenVizSettings = vi.fn();
+    renderViz(
+      {
+        vizType: "bar",
+        xAxisKey: "category" as QueryColumn.Id,
+        series: [
+          { renderAs: "bar", key: "value" as QueryColumn.Id },
+          { renderAs: "bar", key: "missing" as QueryColumn.Id },
+        ],
+        layout: "group",
+        withLegend: true,
+      },
+      undefined,
+      { onOpenVizSettings },
+    );
+
+    expect(screen.queryByTestId("bar-chart")).not.toBeInTheDocument();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Open chart settings" }),
+    );
+    expect(onOpenVizSettings).toHaveBeenCalledOnce();
+  });
+
   it("passes the chart settings opener to an unfinished chart", () => {
     const onOpenVizSettings = vi.fn();
     renderViz(

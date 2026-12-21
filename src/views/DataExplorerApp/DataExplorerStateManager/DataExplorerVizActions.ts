@@ -1,12 +1,11 @@
-import { setValue } from "@avandar/utils";
+import { objectValuesMap, setValue } from "@avandar/utils";
 import { AvaVizConfigs } from "$/models/vizs/AvaVizConfig/AvaVizConfigs/AvaVizConfigs";
 import {
   isSameColumnSchema,
-  makePluginVizConfigMemoryFromBindings,
   makeStateFromPluginVizConfig,
   makeVizConfigMemoriesFromState,
 } from "@/views/DataExplorerApp/DataExplorerStateManager/dataExplorerStateHelpers";
-import { remapChatChartColumns } from "./remapChatChartColumns";
+import { createChatColumnMappings } from "./createChatColumnMappings";
 import type { QueryResult } from "$/models/queries/QueryResult/QueryResult";
 import type { QueryResultColumnBindingRegistry } from "$/models/queries/QueryResultColumnBindings/QueryResultColumnBindings.types";
 import type { AvaVizConfig } from "$/models/vizs/AvaVizConfig/AvaVizConfig";
@@ -262,38 +261,39 @@ export const DataExplorerVizActions = {
     if (!previous) {
       return { ...state, columnBindings };
     }
-    const vizConfig = AvaVizConfigs.remapProvisionalColumnIds({
-      config: state.vizConfig,
-      previous: previous,
-      current: columnBindings,
-    });
+    const bindings = { previous, current: columnBindings };
+    const mappings =
+      state.pendingChatQuery &&
+      (state.vizConfig.vizType !== "table" ||
+        Object.keys(state.vizConfigMemory).length > 0 ||
+        Object.keys(state.pluginVizConfigMemory).length > 0)
+        ? createChatColumnMappings(bindings)
+        : undefined;
+    const remapConfig = (config: AvaVizConfig.T): AvaVizConfig.T => {
+      const bound = AvaVizConfigs.remapProvisionalColumnIds({
+        config,
+        ...bindings,
+      });
+      return mappings
+        ? AvaVizConfigs.remapColumnIds({ config: bound, mappings })
+        : bound;
+    };
     const vizConfigMemory = Object.fromEntries(
       Object.entries(state.vizConfigMemory).map(([type, config]) => {
-        return [
-          type,
-          AvaVizConfigs.remapProvisionalColumnIds({
-            config: config,
-            previous: previous,
-            current: columnBindings,
-          }),
-        ];
+        return [type, remapConfig(config)];
       }),
     ) as Partial<AvaVizConfig.Registry>;
-    const pluginVizConfigMemory = makePluginVizConfigMemoryFromBindings({
-      memory: state.pluginVizConfigMemory,
-      previous: previous,
-      current: columnBindings,
-    });
+    const pluginVizConfigMemory = objectValuesMap(
+      state.pluginVizConfigMemory,
+      (config) => {
+        const remapped = remapConfig(config);
+        return remapped.vizType === "plugin" ? remapped : config;
+      },
+    );
     return {
       ...state,
       columnBindings,
-      vizConfig: state.pendingChatQuery
-        ? remapChatChartColumns({
-            config: vizConfig,
-            previous,
-            current: columnBindings,
-          })
-        : vizConfig,
+      vizConfig: remapConfig(state.vizConfig),
       vizConfigMemory,
       pluginVizConfigMemory,
     };

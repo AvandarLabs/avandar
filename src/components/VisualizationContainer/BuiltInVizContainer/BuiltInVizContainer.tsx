@@ -1,6 +1,7 @@
 import { prop } from "@avandar/utils";
 import { useMemo } from "react";
 import { AvaVizConfigs } from "$/models/vizs/AvaVizConfig/AvaVizConfigs/AvaVizConfigs";
+import { IncompleteChartEmptyState } from "@/components/VisualizationContainer/IncompleteChartEmptyState/IncompleteChartEmptyState";
 import { UiVizConfigRenderer } from "@/components/VisualizationContainer/UiVizConfigRenderer/UiVizConfigRenderer";
 import type { QueryResult } from "$/models/queries/QueryResult/QueryResult";
 import type { AvaVizConfig } from "$/models/vizs/AvaVizConfig/AvaVizConfig";
@@ -56,6 +57,20 @@ export function BuiltInVizContainer({
     config: vizConfig,
     columns: columns,
   });
+  // A restored comparison can still pass renderer validation after the
+  // conversion omits a missing series. Offer repair in the explorer.
+  if (
+    onOpenVizSettings &&
+    vizConfig.vizType !== "table" &&
+    uiVizConfigConversion.issues.length > 0
+  ) {
+    return (
+      <IncompleteChartEmptyState
+        vizType={vizConfig.vizType}
+        onOpenVizSettings={onOpenVizSettings}
+      />
+    );
+  }
   return (
     <UiVizConfigRenderer
       uiVizConfig={uiVizConfigConversion.config}

@@ -80,6 +80,13 @@ function _showQuery(
 ): ReturnType<DataAgentHost["showQuery"]> {
   const { state, request } = options;
   const turn = state.turnRef.current;
+  // A follow-up stops the old ask before it can replace the current turn.
+  if (state.stoppedTurn === turn || turn.isStale?.()) {
+    return Promise.resolve({
+      kind: "failed",
+      error: "The chat turn was superseded.",
+    });
+  }
   const isOnExplorer = _isOnDataExplorer(turn);
   state.lastShownQuery = {
     sql: request.sql,

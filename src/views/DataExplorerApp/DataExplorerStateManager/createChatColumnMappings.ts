@@ -1,9 +1,7 @@
 import { isPlainObject, makeBucketMap, makeMap } from "@avandar/utils";
 import { Parser } from "node-sql-parser";
-import { AvaVizConfigs } from "$/models/vizs/AvaVizConfig/AvaVizConfigs/AvaVizConfigs";
 import type { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
 import type { QueryResultColumnBindingRegistry } from "$/models/queries/QueryResultColumnBindings/QueryResultColumnBindings.types";
-import type { AvaVizConfig } from "$/models/vizs/AvaVizConfig/AvaVizConfig";
 
 // For expressions without projection descriptors, matching aliases alone
 // cannot distinguish a filter refinement from a different calculation.
@@ -17,17 +15,14 @@ function _buildQueryShape(sql: string): string | undefined {
     if (!isPlainObject(statement) || statement.type !== "select") {
       return undefined;
     }
-    return JSON.stringify(statement, (_key, value: unknown) => {
-      if (isPlainObject(value) && value.type === "select") {
-        return {
-          ...value,
-          where: undefined,
-          having: undefined,
-          orderby: undefined,
-          limit: undefined,
-        };
-      }
-      return value;
+    // Only changes to the outer row selection are refinements. Ordering,
+    // filters and limits in subqueries can change the measure itself.
+    return JSON.stringify({
+      ...statement,
+      where: undefined,
+      having: undefined,
+      orderby: undefined,
+      limit: undefined,
     });
   } catch {
     return undefined;
@@ -46,23 +41,21 @@ function _hasSameQueryShape({
 }
 
 /**
- * Keeps chart settings through a chat refinement that assigned new IDs to
- * the same projections. Called by setColumnBindings for the active chart
- * only. Manual SQL edits use the usual provisional binding rules.
+ * Finds new IDs for the same projections after a chat refinement.
+ * setColumnBindings applies these replacements to the active chart and
+ * both chart memories before replacing the previous result bindings.
  */
-export function remapChatChartColumns({
-  config,
+export function createChatColumnMappings({
   previous,
   current,
 }: Readonly<{
-  config: AvaVizConfig.T;
   previous: QueryResultColumnBindingRegistry;
   current: QueryResultColumnBindingRegistry;
-}>): AvaVizConfig.T {
-  if (config.vizType === "table" || previous.scopeKey !== current.scopeKey) {
-    return config;
-  }
+}>): ReadonlyMap<QueryColumn.Id, QueryColumn.Id> {
   const mappings = new Map<QueryColumn.Id, QueryColumn.Id>();
+  if (previous.scopeKey !== current.scopeKey) {
+    return mappings;
+  }
   const byName = makeMap(current.columns, { key: "name" });
   const oldGroups = makeBucketMap(previous.columns, { key: "expressionKey" });
   const newGroups = makeBucketMap(current.columns, { key: "expressionKey" });
@@ -91,5 +84,5 @@ export function remapChatChartColumns({
     }
     mappings.set(column.id, replacement.id);
   });
-  return AvaVizConfigs.remapColumnIds({ config, mappings });
+  return mappings;
 }
