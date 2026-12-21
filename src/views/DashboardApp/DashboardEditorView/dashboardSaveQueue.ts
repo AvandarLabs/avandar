@@ -1,0 +1,117 @@
+import { DashboardClient } from "@/clients/dashboards/DashboardClient/DashboardClient";
+import { notifySuccess } from "@/utils/notifications/notify";
+import { DashboardColumnBindingPreparation } from "@/views/DashboardApp/AvaPage/utils/DashboardColumnBindingPreparation/DashboardColumnBindingPreparation";
+import { getDashboardTitleFromPuckData } from "@/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/useDashboardPuckConfig";
+import type { Dashboard } from "$/models/Dashboard/Dashboard";
+import type { AvaPageData } from "@/views/DashboardApp/AvaPage/AvaPage.types";
+import type { DashboardEditorStateManager } from "@/views/DashboardApp/DashboardEditorStateManager/DashboardEditorStateManager";
+import type { QueryClient } from "@tanstack/react-query";
+
+/** Full target and mutation context captured for one queued dashboard save. */
+export type QueuedDashboardSave = Readonly<{
+  workspaceId: Dashboard.T["workspaceId"];
+  dashboardId: Dashboard.Id;
+  dashboardTitle: string;
+  savedData: AvaPageData;
+  epoch: number;
+  savedMessage: string;
+  queryClient: QueryClient;
+  saveAsync: ReturnType<typeof DashboardClient.useUpdate>[0]["async"];
+  dispatch: ReturnType<typeof DashboardEditorStateManager.useDispatch>;
+  onError: (error: unknown) => void;
+  isCurrentVisit: () => boolean;
+}>;
+
+type SaveQueueSlot = {
+  inFlight: boolean;
+  queued: QueuedDashboardSave | undefined;
+};
+
+const _saveQueuesByKey = new Map<string, SaveQueueSlot>();
+
+function _queueKey(
+  entry: Pick<QueuedDashboardSave, "workspaceId" | "dashboardId">,
+): string {
+  return `${entry.workspaceId}:${entry.dashboardId}`;
+}
+
+async function _persistEntry(entry: QueuedDashboardSave): Promise<void> {
+  const preparedData = await DashboardColumnBindingPreparation.prepareDocument({
+    data: entry.savedData,
+    auth: { auth: "workspace", workspaceId: entry.workspaceId },
+    queryClient: entry.queryClient,
+  });
+  await entry.saveAsync({
+    id: entry.dashboardId,
+    data: {
+      name:
+        getDashboardTitleFromPuckData(entry.savedData) ?? entry.dashboardTitle,
+      config: preparedData as Dashboard.T["config"],
+    },
+  });
+  await Promise.all([
+    entry.queryClient.invalidateQueries({
+      queryKey: DashboardClient.QueryKeys.getAll(),
+    }),
+    entry.queryClient.invalidateQueries({
+      queryKey: DashboardClient.QueryKeys.getById({ id: entry.dashboardId }),
+    }),
+  ]);
+}
+
+async function _drainSlot(options: {
+  key: string;
+  slot: SaveQueueSlot;
+  entry: QueuedDashboardSave;
+}): Promise<void> {
+  const { key, slot, entry } = options;
+  slot.inFlight = true;
+  try {
+    await _persistEntry(entry);
+    entry.dispatch.markSaved({
+      dashboardId: entry.dashboardId,
+      epoch: entry.epoch,
+      savedData: entry.savedData,
+    });
+    if (entry.isCurrentVisit()) {
+      notifySuccess(entry.savedMessage);
+    }
+  } catch (error: unknown) {
+    entry.onError(error);
+  } finally {
+    const nextEntry = slot.queued;
+    slot.queued = undefined;
+    if (nextEntry) {
+      void _drainSlot({ key, slot, entry: nextEntry });
+    } else {
+      slot.inFlight = false;
+      if (_saveQueuesByKey.get(key) === slot) {
+        _saveQueuesByKey.delete(key);
+      }
+    }
+  }
+}
+
+/**
+ * Serializes and coalesces dashboard saves per `(workspaceId, dashboardId)`
+ * across visits so rapid saves on one dashboard stay ordered and saves to
+ * different dashboards never cross-write.
+ */
+export function enqueueDashboardSave(entry: QueuedDashboardSave): void {
+  const key = _queueKey(entry);
+  let slot = _saveQueuesByKey.get(key);
+  if (!slot) {
+    slot = { inFlight: false, queued: undefined };
+    _saveQueuesByKey.set(key, slot);
+  }
+  if (slot.inFlight) {
+    slot.queued = entry;
+    return;
+  }
+  void _drainSlot({ key, slot, entry });
+}
+
+/** Clears all save queue slots; for tests only. */
+export function resetDashboardSaveQueuesForTest(): void {
+  _saveQueuesByKey.clear();
+}

@@ -44,6 +44,10 @@ function DashboardEditorPage(): JSX.Element {
   const { workspaceSlug } = Route.useParams();
   const { dashboard } = Route.useLoaderData();
   return (
-    <DashboardEditorView dashboard={dashboard} workspaceSlug={workspaceSlug} />
+    <DashboardEditorView
+      key={dashboard.id}
+      dashboard={dashboard}
+      workspaceSlug={workspaceSlug}
+    />
   );
 }

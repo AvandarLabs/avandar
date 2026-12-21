@@ -3,14 +3,14 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import { DashboardClient } from "@/clients/dashboards/DashboardClient/DashboardClient";
 import { useUserAppRoles } from "@/hooks/permissions/useUserAppRoles/useUserAppRoles";
-import { notifyError, notifySuccess } from "@/utils/notifications/notify";
+import { notifyError } from "@/utils/notifications/notify";
 import { getVersionFromAvaPageData } from "@/views/DashboardApp/AvaPage/migrations/getVersionFromAvaPageData";
-import { DashboardColumnBindingPreparation } from "@/views/DashboardApp/AvaPage/utils/DashboardColumnBindingPreparation/DashboardColumnBindingPreparation";
 import { getAvaPageMetadataFromDashboard } from "@/views/DashboardApp/AvaPage/utils/getAvaPageMetadataFromDashboard/getAvaPageMetadataFromDashboard";
 import { upgradeAvaPageData } from "@/views/DashboardApp/AvaPage/utils/upgradeAvaPageData";
 import { DashboardEditorStateManager } from "@/views/DashboardApp/DashboardEditorStateManager/DashboardEditorStateManager";
 import { useDashboardEditBridge } from "@/views/DashboardApp/DashboardEditorStateManager/DashboardEditBridgeContext";
 import { DashboardEditorContent } from "@/views/DashboardApp/DashboardEditorView/DashboardEditorContent";
+import { enqueueDashboardSave } from "@/views/DashboardApp/DashboardEditorView/dashboardSaveQueue";
 import { useDashboardDocumentTitle } from "@/views/DashboardApp/useDashboardDocumentTitle";
 import {
   getDashboardTitleFromPuckData,
@@ -75,44 +75,11 @@ function useRegisterActiveDashboard(
   );
 }
 
-/** The dashboard update mutation with cache invalidation. */
-function useDashboardSaveMutation(
-  dashboard: Readonly<Dashboard.T>,
-): ReturnType<typeof DashboardClient.useUpdate> {
-  return DashboardClient.useUpdate({
-    queriesToInvalidate: [
-      DashboardClient.QueryKeys.getAll(),
-      DashboardClient.QueryKeys.getById({ id: dashboard.id }),
-    ],
-  });
-}
-
-type PrepareAndPersistDashboardOptions = {
-  savedData: AvaPageData;
-  dashboardId: Dashboard.Id;
-  dashboardTitle: string;
-  workspaceId: Dashboard.T["workspaceId"];
-  queryClient: ReturnType<typeof useQueryClient>;
-  saveAsync: ReturnType<typeof DashboardClient.useUpdate>[0]["async"];
-};
-
-async function _prepareAndPersistDashboard(
-  options: PrepareAndPersistDashboardOptions,
-): Promise<void> {
-  const preparedData = await DashboardColumnBindingPreparation.prepareDocument({
-    data: options.savedData,
-    auth: { auth: "workspace", workspaceId: options.workspaceId },
-    queryClient: options.queryClient,
-  });
-  await options.saveAsync({
-    id: options.dashboardId,
-    data: {
-      name:
-        getDashboardTitleFromPuckData(options.savedData) ??
-        options.dashboardTitle,
-      config: preparedData as Dashboard.T["config"],
-    },
-  });
+/** The dashboard update mutation (cache invalidation runs per saved target). */
+function useDashboardSaveMutation(): ReturnType<
+  typeof DashboardClient.useUpdate
+> {
+  return DashboardClient.useUpdate({});
 }
 
 type SaveDashboardOptions = Readonly<{
@@ -122,78 +89,28 @@ type SaveDashboardOptions = Readonly<{
   dispatch: ReturnType<typeof DashboardEditorStateManager.useDispatch>;
 }>;
 
-type QueuedSaveEntry = { savedData: AvaPageData; epoch: number };
-
-type DrainSaveQueueOptions = {
-  entry: QueuedSaveEntry;
-  dashboardId: Dashboard.Id;
-  dashboardTitle: string;
-  workspaceId: Dashboard.T["workspaceId"];
-  savedMessage: string;
-  queryClient: ReturnType<typeof useQueryClient>;
-  saveAsync: ReturnType<typeof DashboardClient.useUpdate>[0]["async"];
-  dispatch: ReturnType<typeof DashboardEditorStateManager.useDispatch>;
-  onError: (error: unknown) => void;
-  inFlightRef: React.MutableRefObject<boolean>;
-  queuedRef: React.MutableRefObject<QueuedSaveEntry | undefined>;
-};
-
-async function _drainSaveQueue(options: DrainSaveQueueOptions): Promise<void> {
-  const { entry, inFlightRef, queuedRef } = options;
-  inFlightRef.current = true;
-  try {
-    await _prepareAndPersistDashboard({
-      savedData: entry.savedData,
-      dashboardId: options.dashboardId,
-      dashboardTitle: options.dashboardTitle,
-      workspaceId: options.workspaceId,
-      queryClient: options.queryClient,
-      saveAsync: options.saveAsync,
-    });
-    notifySuccess(options.savedMessage);
-    options.dispatch.markSaved({
-      dashboardId: options.dashboardId,
-      epoch: entry.epoch,
-      savedData: entry.savedData,
-    });
-  } catch (error: unknown) {
-    options.onError(error);
-  } finally {
-    const nextEntry = queuedRef.current;
-    queuedRef.current = undefined;
-    if (nextEntry) {
-      void _drainSaveQueue({ ...options, entry: nextEntry });
-    } else {
-      inFlightRef.current = false;
-    }
-  }
-}
-
 function useSaveDashboard(
   options: SaveDashboardOptions,
 ): (savedData: AvaPageData) => void {
   const queryClient = useQueryClient();
   const { t } = useLingui();
   const bridge = useDashboardEditBridge();
-  const [saveDashboard] = useDashboardSaveMutation(options.dashboard);
-  const inFlightRef = useRef(false);
-  const queuedRef = useRef<QueuedSaveEntry | undefined>(undefined);
+  const [saveDashboard] = useDashboardSaveMutation();
   const depsRef = useRef({ options, queryClient, saveDashboard, t });
   depsRef.current = { options, queryClient, saveDashboard, t };
 
   return useCallback(
     (savedData: AvaPageData): void => {
-      const entry = { savedData, epoch: bridge.getRoute().epoch };
-      if (inFlightRef.current) {
-        queuedRef.current = entry;
-        return;
-      }
       const deps = depsRef.current;
-      void _drainSaveQueue({
-        entry,
-        dashboardId: deps.options.dashboard.id,
-        dashboardTitle: deps.options.dashboardTitle,
+      const route = bridge.getRoute();
+      const targetDashboardId = deps.options.dashboard.id;
+      const targetEpoch = route.epoch;
+      enqueueDashboardSave({
         workspaceId: deps.options.dashboard.workspaceId,
+        dashboardId: targetDashboardId,
+        dashboardTitle: deps.options.dashboardTitle,
+        savedData,
+        epoch: targetEpoch,
         savedMessage: deps.options.savedMessage,
         queryClient: deps.queryClient,
         saveAsync: deps.saveDashboard.async,
@@ -203,8 +120,13 @@ function useSaveDashboard(
             t`Failed to save dashboard: ${error instanceof Error ? error.message : String(error)}`,
           );
         },
-        inFlightRef,
-        queuedRef,
+        isCurrentVisit: () => {
+          const current = bridge.getRoute();
+          return (
+            current.dashboardId === targetDashboardId &&
+            current.epoch === targetEpoch
+          );
+        },
       });
     },
     [bridge, t],
