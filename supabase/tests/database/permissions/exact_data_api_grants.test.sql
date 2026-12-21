@@ -55,6 +55,7 @@ with public_tables as (
       'plugin_content_imports',
       'plugin_data_slot_bindings',
       -- Service role only: no `authenticated` grant at all.
+      'background_jobs__claims',
       'background_jobs__payloads',
       'pipeline_execution_scopes',
       'pipeline_executions',
