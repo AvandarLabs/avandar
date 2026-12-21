@@ -642,6 +642,10 @@ msgstr "H4"
 msgid "Query"
 msgstr "Swali"
 
+#: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardStatusMessage.tsx
+msgid "Already in the open editor. Save the dashboard to keep it."
+msgstr ""
+
 #: src/views/DataManagerApp/DataImportView/DataCatalogView/DataCatalogFilterRail/DataCatalogRefinementFacets.tsx
 msgid "Hide datasets that can't be loaded"
 msgstr "Ficha seti za data ambazo haziwezi kupakiwa"
@@ -1367,6 +1371,11 @@ msgstr "Ni baadhi tu ya watu wanaoweza kufungua dashibodi hii. Wenzako wa timu "
 #: src/views/DataManagerApp/DataDictionaryView/DataDictionaryEditor/DataDictionaryEditorTabs.tsx
 msgid "Entries · {entryCount}"
 msgstr "Maingizo · {entryCount}"
+
+#: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardStatusMessage.tsx
+msgid "Already has that title in the open editor. Save the dashboard to keep "
+"it."
+msgstr ""
 
 #: src/components/Nux/NuxChecklistPanel/NuxChecklistExpandedHeader.tsx
 msgid "Hide the tutorial?"
@@ -10146,6 +10155,10 @@ msgstr "aina"
 msgid "Below {threshold}%"
 msgstr "Chini ya {threshold}%"
 
+#: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardStatusMessage.tsx
+msgid "Already on the dashboard."
+msgstr ""
+
 #: src/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.tsx
 msgid "All changes saved"
 msgstr "Mabadiliko yote yamehifadhiwa"
@@ -16561,6 +16574,10 @@ msgstr "Badilisha latitudo na longitudo"
 #: src/views/GisApp/panels/LayerInspector/DataSection/BufferOfLayerFields/BufferDistanceInput.tsx
 msgid "Distance ({unitLabel})"
 msgstr "Umbali ({unitLabel})"
+
+#: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardStatusMessage.tsx
+msgid "Dashboard already has that title."
+msgstr ""
 
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/pluginContent/usePluginContentImports/usePluginContentImports.ts
 msgid "This plugin no longer includes {filePath}."

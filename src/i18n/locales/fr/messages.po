@@ -650,6 +650,10 @@ msgstr "H4"
 msgid "Query"
 msgstr "Requête"
 
+#: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardStatusMessage.tsx
+msgid "Already in the open editor. Save the dashboard to keep it."
+msgstr ""
+
 #: src/views/DataManagerApp/DataImportView/DataCatalogView/DataCatalogFilterRail/DataCatalogRefinementFacets.tsx
 msgid "Hide datasets that can't be loaded"
 msgstr "Masquer les jeux de données qui ne peuvent pas être chargés"
@@ -1383,6 +1387,11 @@ msgstr "Seules certaines personnes peuvent ouvrir ce tableau de bord. Les "
 #: src/views/DataManagerApp/DataDictionaryView/DataDictionaryEditor/DataDictionaryEditorTabs.tsx
 msgid "Entries · {entryCount}"
 msgstr "Entrées · {entryCount}"
+
+#: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardStatusMessage.tsx
+msgid "Already has that title in the open editor. Save the dashboard to keep "
+"it."
+msgstr ""
 
 #: src/components/Nux/NuxChecklistPanel/NuxChecklistExpandedHeader.tsx
 msgid "Hide the tutorial?"
@@ -10276,6 +10285,10 @@ msgstr "type"
 msgid "Below {threshold}%"
 msgstr "Inférieur à {threshold}%"
 
+#: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardStatusMessage.tsx
+msgid "Already on the dashboard."
+msgstr ""
+
 #: src/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.tsx
 msgid "All changes saved"
 msgstr "Toutes les modifications ont été enregistrées"
@@ -16779,6 +16792,10 @@ msgstr "Permuter la latitude et la longitude"
 #: src/views/GisApp/panels/LayerInspector/DataSection/BufferOfLayerFields/BufferDistanceInput.tsx
 msgid "Distance ({unitLabel})"
 msgstr "Distance ({unitLabel})"
+
+#: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardStatusMessage.tsx
+msgid "Dashboard already has that title."
+msgstr ""
 
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/pluginContent/usePluginContentImports/usePluginContentImports.ts
 msgid "This plugin no longer includes {filePath}."

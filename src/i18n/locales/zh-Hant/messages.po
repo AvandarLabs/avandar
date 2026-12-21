@@ -607,6 +607,10 @@ msgstr "H4"
 msgid "Query"
 msgstr "查詢"
 
+#: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardStatusMessage.tsx
+msgid "Already in the open editor. Save the dashboard to keep it."
+msgstr ""
+
 #: src/views/DataManagerApp/DataImportView/DataCatalogView/DataCatalogFilterRail/DataCatalogRefinementFacets.tsx
 msgid "Hide datasets that can't be loaded"
 msgstr "隱藏無法載入的資料集"
@@ -1306,6 +1310,11 @@ msgstr "只有部分人員可以開啟此儀表板。無權限的此案件協作
 #: src/views/DataManagerApp/DataDictionaryView/DataDictionaryEditor/DataDictionaryEditorTabs.tsx
 msgid "Entries · {entryCount}"
 msgstr "項目 · {entryCount}"
+
+#: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardStatusMessage.tsx
+msgid "Already has that title in the open editor. Save the dashboard to keep "
+"it."
+msgstr ""
 
 #: src/components/Nux/NuxChecklistPanel/NuxChecklistExpandedHeader.tsx
 msgid "Hide the tutorial?"
@@ -9724,6 +9733,10 @@ msgstr "類型"
 msgid "Below {threshold}%"
 msgstr "低於 {threshold}%"
 
+#: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardStatusMessage.tsx
+msgid "Already on the dashboard."
+msgstr ""
+
 #: src/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.tsx
 msgid "All changes saved"
 msgstr "所有變更皆已儲存"
@@ -15891,6 +15904,10 @@ msgstr "交換緯度與經度"
 #: src/views/GisApp/panels/LayerInspector/DataSection/BufferOfLayerFields/BufferDistanceInput.tsx
 msgid "Distance ({unitLabel})"
 msgstr "距離（{unitLabel}）"
+
+#: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardStatusMessage.tsx
+msgid "Dashboard already has that title."
+msgstr ""
 
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/pluginContent/usePluginContentImports/usePluginContentImports.ts
 msgid "This plugin no longer includes {filePath}."

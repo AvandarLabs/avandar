@@ -649,6 +649,10 @@ msgstr "H4"
 msgid "Query"
 msgstr "Consulta"
 
+#: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardStatusMessage.tsx
+msgid "Already in the open editor. Save the dashboard to keep it."
+msgstr "Ya está en el editor abierto. Guarda el tablero para conservarlo."
+
 #: src/views/DataManagerApp/DataImportView/DataCatalogView/DataCatalogFilterRail/DataCatalogRefinementFacets.tsx
 msgid "Hide datasets that can't be loaded"
 msgstr "Ocultar conjuntos de datos que no se pueden cargar"
@@ -1376,6 +1380,12 @@ msgstr "Solo algunas personas pueden abrir este panel. Los compañeros de equipo
 #: src/views/DataManagerApp/DataDictionaryView/DataDictionaryEditor/DataDictionaryEditorTabs.tsx
 msgid "Entries · {entryCount}"
 msgstr "Entradas · {entryCount}"
+
+#: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardStatusMessage.tsx
+msgid "Already has that title in the open editor. Save the dashboard to keep "
+"it."
+msgstr "Ya tiene ese título en el editor abierto. Guarda el tablero para "
+"conservarlo."
 
 #: src/components/Nux/NuxChecklistPanel/NuxChecklistExpandedHeader.tsx
 msgid "Hide the tutorial?"
@@ -10195,6 +10205,10 @@ msgstr "tipo"
 msgid "Below {threshold}%"
 msgstr "Inferior a {threshold}%"
 
+#: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardStatusMessage.tsx
+msgid "Already on the dashboard."
+msgstr "Ya está en el tablero."
+
 #: src/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.tsx
 msgid "All changes saved"
 msgstr "Todos los cambios se guardaron"
@@ -16664,6 +16678,10 @@ msgstr "Intercambiar latitud y longitud"
 #: src/views/GisApp/panels/LayerInspector/DataSection/BufferOfLayerFields/BufferDistanceInput.tsx
 msgid "Distance ({unitLabel})"
 msgstr "Distancia ({unitLabel})"
+
+#: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardStatusMessage.tsx
+msgid "Dashboard already has that title."
+msgstr "El tablero ya tiene ese título."
 
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/pluginContent/usePluginContentImports/usePluginContentImports.ts
 msgid "This plugin no longer includes {filePath}."
