@@ -1,88 +1,42 @@
 // @vitest-environment happy-dom
-import { Model } from "@avandar/models";
 import { noop, sleep } from "@avandar/utils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { uuid } from "$/lib/uuid";
-import { AvaMapConfig } from "$/models/AvaMap/AvaMapConfig/AvaMapConfig";
-import { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 import { act, renderHook, waitFor } from "@/test-utils";
+import {
+  createAvaMapFixture,
+  invalidateQueriesMock,
+  resetEditorMocks,
+  saveMapConfigMock,
+} from "@/views/GisApp/useAvaMapEditor/__tests__/useAvaMapEditor.fixtures";
 import type { AvaMap } from "$/models/AvaMap/AvaMap";
-import type { User } from "$/models/User/User";
-import type { UserProfile } from "$/models/User/UserProfile";
-import type { Workspace } from "$/models/Workspace/Workspace";
 
-const { saveMapConfigMock } = vi.hoisted(() => {
-  return { saveMapConfigMock: vi.fn() };
+vi.mock("@/clients/maps/AvaMapClient/AvaMapClient", async () => {
+  const fixtures =
+    await import("@/views/GisApp/useAvaMapEditor/__tests__/useAvaMapEditor.fixtures");
+  return fixtures.AvaMapClientMockModule;
 });
 
-const { invalidateQueriesMock } = vi.hoisted(() => {
-  return { invalidateQueriesMock: vi.fn() };
+vi.mock("@/config/AvaQueryClient", async () => {
+  const fixtures =
+    await import("@/views/GisApp/useAvaMapEditor/__tests__/useAvaMapEditor.fixtures");
+  return fixtures.AvaQueryClientMockModule;
 });
 
-vi.mock("@/clients/maps/AvaMapClient/AvaMapClient", () => {
-  return {
-    AvaMapClient: {
-      saveMapConfig: saveMapConfigMock,
-      QueryKeys: {
-        getAll: () => {
-          return ["AvaMap", "getAll"];
-        },
-      },
-    },
-  };
-});
-
-vi.mock("@/config/AvaQueryClient", () => {
-  return {
-    AvaQueryClient: { invalidateQueries: invalidateQueriesMock },
-  };
+vi.mock("@/utils/Logger", async () => {
+  const fixtures =
+    await import("@/views/GisApp/useAvaMapEditor/__tests__/useAvaMapEditor.fixtures");
+  return fixtures.LoggerMockModule;
 });
 
 const { useAvaMapEditor } =
   await import("@/views/GisApp/useAvaMapEditor/useAvaMapEditor");
 
-/** Creates a persisted map fixture with non-default editor state. */
-function _createAvaMap(): AvaMap.T {
-  const config = {
-    ...AvaMapConfig.makeEmpty(),
-    basemap: { type: "none" as const, background: "#123456" },
-    view: { center: [12, 34] as [number, number], zoom: 7 },
-    layers: [MapLayer.makeEmpty("Persisted layer")],
-  };
-
-  return Model.make("AvaMap", {
-    id: uuid<AvaMap.Id>(),
-    workspaceId: uuid<Workspace.Id>(),
-    ownerId: uuid<User.Id>(),
-    ownerProfileId: uuid<UserProfile.Id>(),
-    createdAt: "2026-08-14T00:00:00.000Z",
-    updatedAt: "2026-08-14T00:00:00.000Z",
-    name: "Persisted response map",
-    description: undefined,
-    isPublic: false,
-    isRestricted: false,
-    slug: undefined,
-    config,
-  });
-}
-
-describe("useAvaMapEditor", () => {
+describe("useAvaMapEditor autosave", () => {
   beforeEach(() => {
-    saveMapConfigMock.mockReset();
-    invalidateQueriesMock.mockReset();
-    saveMapConfigMock.mockImplementation(
-      async (params: { mapId: AvaMap.Id }) => {
-        return {
-          ..._createAvaMap(),
-          id: params.mapId,
-          updatedAt: "2026-08-14T00:01:00.000Z",
-        };
-      },
-    );
+    resetEditorMocks();
   });
-
   it("initializes the editor from the persisted map", () => {
-    const avaMap = _createAvaMap();
+    const avaMap = createAvaMapFixture();
     const { result } = renderHook(() => {
       return useAvaMapEditor(avaMap);
     });
@@ -94,7 +48,7 @@ describe("useAvaMapEditor", () => {
 
   it("starts saved and goes unsaved on the first edit", () => {
     const { result } = renderHook(() => {
-      return useAvaMapEditor(_createAvaMap());
+      return useAvaMapEditor(createAvaMapFixture());
     });
 
     expect(result.current.saveState).toBe("saved");
@@ -106,7 +60,7 @@ describe("useAvaMapEditor", () => {
 
   it("saves once for a burst of edits", async () => {
     const { result } = renderHook(() => {
-      return useAvaMapEditor(_createAvaMap());
+      return useAvaMapEditor(createAvaMapFixture());
     });
 
     act(() => {
@@ -131,14 +85,14 @@ describe("useAvaMapEditor", () => {
       return new Promise<AvaMap.T>((resolve) => {
         releaseSaves.push(() => {
           resolve({
-            ..._createAvaMap(),
+            ...createAvaMapFixture(),
             id: params.mapId,
             updatedAt: `2026-08-14T00:0${releaseSaves.length}:00.000Z`,
           });
         });
       });
     });
-    const avaMap = _createAvaMap();
+    const avaMap = createAvaMapFixture();
     const { result } = renderHook(() => {
       return useAvaMapEditor(avaMap);
     });
@@ -166,39 +120,6 @@ describe("useAvaMapEditor", () => {
     });
   });
 
-  it("reports a save conflict as failed while retaining the local edit", async () => {
-    saveMapConfigMock.mockRejectedValueOnce(new Error("map save conflict"));
-    const { result } = renderHook(() => {
-      return useAvaMapEditor(_createAvaMap());
-    });
-
-    act(() => {
-      result.current.updateName("Conflicting revision");
-    });
-    await waitFor(() => {
-      expect(result.current.saveState).toBe("failed");
-    });
-
-    expect(result.current.name).toBe("Conflicting revision");
-    expect(invalidateQueriesMock).not.toHaveBeenCalled();
-  });
-
-  it("reports a failed save and keeps the edit on screen", async () => {
-    saveMapConfigMock.mockRejectedValueOnce(new Error("offline"));
-    const { result } = renderHook(() => {
-      return useAvaMapEditor(_createAvaMap());
-    });
-
-    act(() => {
-      result.current.updateName("Cholera response");
-    });
-    await waitFor(() => {
-      expect(result.current.saveState).toBe("failed");
-    });
-
-    expect(result.current.name).toBe("Cholera response");
-  });
-
   it("goes back to unsaved when an edit lands during a save", async () => {
     let releaseSave = noop;
     saveMapConfigMock.mockImplementationOnce(async () => {
@@ -207,7 +128,7 @@ describe("useAvaMapEditor", () => {
       });
     });
     const { result } = renderHook(() => {
-      return useAvaMapEditor(_createAvaMap());
+      return useAvaMapEditor(createAvaMapFixture());
     });
 
     act(() => {
@@ -235,7 +156,7 @@ describe("useAvaMapEditor", () => {
       });
     });
     const { result } = renderHook(() => {
-      return useAvaMapEditor(_createAvaMap());
+      return useAvaMapEditor(createAvaMapFixture());
     });
 
     act(() => {
@@ -264,7 +185,7 @@ describe("useAvaMapEditor", () => {
 
   it("cancels the pending autosave when saveNow persists the revision", async () => {
     const { result } = renderHook(() => {
-      return useAvaMapEditor(_createAvaMap());
+      return useAvaMapEditor(createAvaMapFixture());
     });
 
     act(() => {
@@ -288,7 +209,7 @@ describe("useAvaMapEditor", () => {
         releaseSave = resolve;
       });
     });
-    const avaMap = _createAvaMap();
+    const avaMap = createAvaMapFixture();
     const { result, unmount } = renderHook(() => {
       return useAvaMapEditor(avaMap);
     });

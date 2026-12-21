@@ -4,13 +4,19 @@ import css from "@/views/GisApp/shell/MapTopBar/MapTopBar.module.css";
 import { SaveStateIndicator } from "@/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator";
 import type { AvaMap } from "$/models/AvaMap/AvaMap";
 import type { AvaMapConfig } from "$/models/AvaMap/AvaMapConfig/AvaMapConfig";
-import type { MapSaveState } from "@/views/GisApp/useAvaMapEditor/useAvaMapEditor";
+import type {
+  MapSaveFailureReason,
+  MapSaveState,
+} from "@/views/GisApp/useAvaMapEditor/useAvaMapEditor";
 import type { ReactNode } from "react";
 
 type Props = {
   avaMapId: AvaMap.Id;
   name: string;
   saveState: MapSaveState;
+  saveFailureReason: MapSaveFailureReason | undefined;
+  onRetrySave: () => void;
+  onReloadMap: () => void;
   basemap: AvaMapConfig.Basemap;
   bookmarks: readonly AvaMapConfig.Bookmark[];
   onNameChange: (name: string) => void;
@@ -26,6 +32,9 @@ export function MapTopBar({
   avaMapId,
   name,
   saveState,
+  saveFailureReason,
+  onRetrySave,
+  onReloadMap,
   basemap,
   bookmarks,
   onNameChange,
@@ -39,7 +48,12 @@ export function MapTopBar({
     <>
       <div className={css.mapTopBarCluster}>
         <MapTitleInput name={name} onNameChange={onNameChange} />
-        <SaveStateIndicator saveState={saveState} />
+        <SaveStateIndicator
+          saveState={saveState}
+          failureReason={saveFailureReason}
+          onRetrySave={onRetrySave}
+          onReloadMap={onReloadMap}
+        />
       </div>
       <div className={css.mapTopBarCluster}>
         <MapOutputActions

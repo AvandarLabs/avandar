@@ -752,6 +752,11 @@ msgstr "Destacado"
 msgid "Process"
 msgstr "Procesar"
 
+#: src/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.tsx
+msgid "Could not save: connection or server problem. Your changes are still on "
+"screen."
+msgstr ""
+
 #: shared/copy/vizSettingGroupLabel.ts
 #: src/views/GisApp/panels/LayerInspector/StyleSection/StyleSection.tsx
 msgid "Style"
@@ -1014,8 +1019,8 @@ msgstr "Este servidor requiere SSL. Establezca el modo SSL en \"Require\" e "
 "inténtelo de nuevo."
 
 #: src/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.tsx
-msgid "Could not save. Your last change is still on screen."
-msgstr "No se pudo guardar. El último cambio aún aparece en pantalla."
+#~ msgid "Could not save. Your last change is still on screen."
+#~ msgstr "No se pudo guardar. El último cambio aún aparece en pantalla."
 
 #: src/components/badges/SourceBadge.tsx
 msgid "From Excel"
@@ -3165,6 +3170,10 @@ msgid "Hold Alt and press the up or down arrow to move this layer."
 msgstr "Mantenga presionada la tecla Alt y presione la flecha hacia arriba o "
 "hacia abajo para mover esta capa."
 
+#: src/views/GisApp/useConfirmLeavingFailedMapSave/useConfirmLeavingFailedMapSave.tsx
+msgid "Leave without saving?"
+msgstr ""
+
 #: src/views/DataManagerApp/ApplyDictionariesView/MatchColumnsStep/PairingMatchSelect.tsx
 msgid "Entry to apply to {columnName}"
 msgstr "Entrada que se aplicará a {columnName}"
@@ -3979,6 +3988,11 @@ msgid "{linkedCount, plural, one {This linked dataset reads it and stops "
 msgstr "{linkedCount, plural, one {Este conjunto de datos vinculado lo lee y "
 "dejará de funcionar cuando se elimine:} other {Estos # conjuntos de "
 "datos vinculados lo leen y dejarán de funcionar cuando se elimine:}}"
+
+#: src/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.tsx
+msgid "Could not save: this map was changed somewhere else. Reload to see the "
+"latest version."
+msgstr ""
 
 #: src/views/GisApp/panels/LayerInspector/SensitivitySection/SensitivityModeSelect.tsx
 #: src/views/GisApp/panels/LayerInspector/SensitivitySection/SensitivitySection.tsx
@@ -7297,6 +7311,10 @@ msgstr "Tipo de etiqueta"
 msgid "Displace within"
 msgstr "Desplazar dentro de"
 
+#: src/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.tsx
+msgid "Reload"
+msgstr ""
+
 #: src/views/DataManagerApp/CrosswalkView/CrosswalkHeader/CrosswalkActionsMenu/CrosswalkActionsMenu.tsx
 msgid "The crosswalk could not be deleted. Please try again or reach out to "
 "support."
@@ -8036,6 +8054,11 @@ msgstr "Actualizado"
 msgid "A column"
 msgstr "Una columna"
 
+#: src/views/GisApp/useConfirmLeavingFailedMapSave/useConfirmLeavingFailedMapSave.tsx
+msgid "Your latest map changes could not be saved. If you leave now, they will "
+"be lost."
+msgstr ""
+
 #: src/views/OntologyDesignerApp/ConceptMetaView/EditStatusesModal/EditStatusesForm/SaveErrorCallout.tsx
 msgid "Records can only move to a status in this list."
 msgstr "Los registros solo pueden pasar a un estado de esta lista."
@@ -8658,6 +8681,7 @@ msgstr "Crear espacio de trabajo"
 
 #: src/components/AppErrorBoundary/GenericError.tsx
 #: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantMessage.tsx
+#: src/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.tsx
 #: src/views/IndividualManagerApp/AssignedToMeView/AssignedToMeError.tsx
 #: src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityFeedLoadError.tsx
 #: src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/EarlierActivityControl.tsx
@@ -9107,6 +9131,11 @@ msgstr "Seleccionar conjuntos de datos"
 #: src/components/VisualizationContainer/VizSettingsForm/PairSeriesFieldset/PairSeriesCard.tsx
 msgid "X column"
 msgstr "Columna X"
+
+#: src/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.tsx
+msgid "Could not save: some map settings are not valid. Your changes are still "
+"on screen."
+msgstr ""
 
 #: src/views/OntologyDesignerApp/ConceptCreatorView/DatasetColumnAttributesBlock/DatasetColumnMappingCreator/ValueRuleField.tsx
 msgid "Choose the most frequent value"
@@ -13635,6 +13664,10 @@ msgstr "¿Enviar a AI?"
 msgid "Case Records"
 msgstr "Registros de casos"
 
+#: src/views/GisApp/useConfirmLeavingFailedMapSave/useConfirmLeavingFailedMapSave.tsx
+msgid "Leave without saving"
+msgstr ""
+
 #: src/views/WorkspaceSettingsPage/WorkspaceUsersForm/PurchaseSeatsActions.tsx
 msgid "Purchase {seatsToAdd} seats"
 msgstr "Comprar {seatsToAdd} asientos"
@@ -15872,6 +15905,10 @@ msgstr "Eliminar este conjunto de datos"
 #: src/components/AppDropzone/AppDropzoneCard.tsx
 msgid "CSV or Excel file"
 msgstr "Archivo CSV o Excel"
+
+#: src/views/GisApp/useConfirmLeavingFailedMapSave/useConfirmLeavingFailedMapSave.tsx
+msgid "Stay on this map"
+msgstr ""
 
 #: src/views/DataManagerApp/CrosswalkView/CombineStep/CombineProblems.tsx
 msgid "{datasetName} was left out: its columns changed since it was mapped. "

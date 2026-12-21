@@ -1,15 +1,34 @@
 .saveStateIndicator {
   align-items: center;
+  display: inline-flex;
+  gap: var(--mantine-spacing-xs);
+  min-width: 0;
+  padding-right: var(--mantine-spacing-xs);
+}
+
+.saveStateIndicatorStatus {
+  align-items: center;
   color: var(--mantine-color-dimmed);
   display: inline-flex;
   font-size: 12px;
   gap: var(--mantine-spacing-xxs);
-  padding-right: var(--mantine-spacing-xs);
+  min-width: 0;
   white-space: nowrap;
 }
 
+.saveStateIndicatorStatusFailed {
+  color: var(--mantine-color-danger-7);
+}
+
 .saveStateIndicatorLabel {
-  display: inline;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* The recovery action stays whole while the label truncates or hides. */
+.saveStateIndicatorAction {
+  flex-shrink: 0;
 }
 
 /* stylelint-disable-next-line container-name-pattern, value-keyword-case */

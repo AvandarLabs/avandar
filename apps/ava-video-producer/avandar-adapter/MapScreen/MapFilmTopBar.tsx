@@ -20,7 +20,12 @@ export function MapFilmTopBar(): ReactNode {
           name="Video - Harborfield response map - pilot"
           onNameChange={_noop}
         />
-        <SaveStateIndicator saveState="saved" />
+        <SaveStateIndicator
+          saveState="saved"
+          failureReason={undefined}
+          onRetrySave={_noop}
+          onReloadMap={_noop}
+        />
       </div>
       <div className={topBarCss.mapTopBarCluster}>
         <BasemapControl basemap={BASEMAP} onBasemapChange={_noop} />
