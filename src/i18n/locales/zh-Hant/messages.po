@@ -345,6 +345,10 @@ msgstr "目前無法新增。請重新載入頁面，或再試一次。"
 msgid "Search datasets..."
 msgstr "搜尋資料集..."
 
+#: src/views/GisApp/useAvaMapEditor/useAvaMapEditor.ts
+msgid "Your latest changes to the map could not be saved before you left it."
+msgstr "你離開地圖之前，未能儲存你對地圖所做的最新變更。"
+
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/PlaceCoordinateField.tsx
 msgid "Latitude and longitude"
 msgstr "緯度和經度"
@@ -710,6 +714,11 @@ msgstr "標註框"
 msgid "Process"
 msgstr "處理"
 
+#: src/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.tsx
+msgid "Could not save: connection or server problem. Your changes are still on "
+"screen."
+msgstr "無法儲存：連線或伺服器發生問題。你的變更仍顯示在畫面上。"
+
 #: shared/copy/vizSettingGroupLabel.ts
 #: src/views/GisApp/panels/LayerInspector/StyleSection/StyleSection.tsx
 msgid "Style"
@@ -962,10 +971,6 @@ msgstr "這些值是分數，因此請輸入百分比，例如 95。"
 #: src/views/DataManagerApp/copy/postgresConnectorImportErrorCopy/postgresConnectorImportErrorCopy.ts
 msgid "This server requires SSL. Set SSL mode to \"Require\" and try again."
 msgstr "此伺服器需要 SSL。請將 SSL 模式設為「Require」，然後再試一次。"
-
-#: src/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.tsx
-msgid "Could not save. Your last change is still on screen."
-msgstr "無法儲存。您上次的變更仍顯示在畫面上。"
 
 #: src/components/badges/SourceBadge.tsx
 msgid "From Excel"
@@ -1767,6 +1772,10 @@ msgstr "我了解這些數據將發送給 AI 提供者"
 #: src/views/GisApp/panels/LayerInspector/DataSection/CrsOverrideField/CrsOverrideField.tsx
 msgid "4326 - WGS 84"
 msgstr "4326 - WGS 84"
+
+#: src/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.tsx
+msgid "Could not save: you do not have access to edit this map."
+msgstr "無法儲存：你沒有權限編輯此地圖。"
 
 #: shared/copy/sqlFailedMappingReasonLabel.ts
 msgid "Comma-joined tables are not mapped; treat them as INNER JOIN with ON "
@@ -3792,6 +3801,11 @@ msgid "{linkedCount, plural, one {This linked dataset reads it and stops "
 msgstr "{linkedCount, plural, one {此連結資料集會讀取它，刪除後將停止運作：} other {這些 # "
 "個連結資料集會讀取它，刪除後將停止運作：}}"
 
+#: src/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.tsx
+msgid "Could not save: this map was changed somewhere else. Reload to see the "
+"latest version."
+msgstr "無法儲存：此地圖已在其他地方被修改。請重新載入以查看最新版本。"
+
 #: src/views/GisApp/panels/LayerInspector/SensitivitySection/SensitivityModeSelect.tsx
 #: src/views/GisApp/panels/LayerInspector/SensitivitySection/SensitivitySection.tsx
 msgid "Aggregate only"
@@ -4582,6 +4596,10 @@ msgstr "網格"
 msgid "There is nothing to combine yet. Map at least one dataset that isn't "
 "skipped."
 msgstr "目前沒有可合併的內容。請至少對應一個未略過的資料集。"
+
+#: src/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.tsx
+msgid "Saving again. {failureLabel}"
+msgstr "正在重試儲存。{failureLabel}"
 
 #: src/components/Nux/tutorials/firstDashboard/firstDashboard.ts
 msgid "Your dashboard exists, but nobody else can open it yet. Let's choose who "
@@ -6957,6 +6975,10 @@ msgstr "標籤類型"
 msgid "Displace within"
 msgstr "在範圍內位移"
 
+#: src/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.tsx
+msgid "Reload"
+msgstr "重新載入"
+
 #: src/views/DataManagerApp/CrosswalkView/CrosswalkHeader/CrosswalkActionsMenu/CrosswalkActionsMenu.tsx
 msgid "The crosswalk could not be deleted. Please try again or reach out to "
 "support."
@@ -7003,6 +7025,10 @@ msgstr "要匯入的分頁"
 #: src/components/RichText/MentionMenu/MentionMenuList/MentionMenuSearchStatus.tsx
 msgid "Couldn't search. Keep typing to retry."
 msgstr "無法搜尋。繼續輸入以重試。"
+
+#: src/views/GisApp/useConfirmLeavingFailedMapSave/useConfirmLeavingFailedMapSave.tsx
+msgid "Leave this map?"
+msgstr "離開此地圖？"
 
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/UninstallPluginModal/useRunUninstall/useRunUninstall.ts
 msgid "These datasets were not deleted because we could not check them, and "
@@ -8252,6 +8278,7 @@ msgstr "創建工作區"
 
 #: src/components/AppErrorBoundary/GenericError.tsx
 #: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantMessage.tsx
+#: src/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.tsx
 #: src/views/IndividualManagerApp/AssignedToMeView/AssignedToMeError.tsx
 #: src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityFeedLoadError.tsx
 #: src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/EarlierActivityControl.tsx
@@ -8679,6 +8706,11 @@ msgstr "挑選資料集"
 #: src/components/VisualizationContainer/VizSettingsForm/PairSeriesFieldset/PairSeriesCard.tsx
 msgid "X column"
 msgstr "X 欄"
+
+#: src/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.tsx
+msgid "Could not save: some map settings are not valid. Your changes are still "
+"on screen."
+msgstr "無法儲存：部分地圖設定無效。你的變更仍顯示在畫面上。"
 
 #: src/views/OntologyDesignerApp/ConceptCreatorView/DatasetColumnAttributesBlock/DatasetColumnMappingCreator/ValueRuleField.tsx
 msgid "Choose the most frequent value"
@@ -11238,6 +11270,10 @@ msgstr "資料處理失敗"
 msgid "And"
 msgstr "且"
 
+#: src/views/GisApp/useConfirmLeavingFailedMapSave/useConfirmLeavingFailedMapSave.tsx
+msgid "Leave anyway"
+msgstr "仍然離開"
+
 #: src/utils/notifications/notifyNotImplemented.ts
 msgid "This feature is not implemented yet."
 msgstr "此功能尚未實現。"
@@ -13390,6 +13426,11 @@ msgstr "正在載入插件"
 msgid "Schema version"
 msgstr "結構描述版本"
 
+#: src/views/GisApp/useConfirmLeavingFailedMapSave/useConfirmLeavingFailedMapSave.tsx
+msgid "Your latest map changes could not be saved. If you leave now, they may "
+"be lost."
+msgstr "未能儲存你對地圖所做的最新變更。如果現在離開，這些變更可能會遺失。"
+
 #: src/views/DataExplorerApp/AppliedFilterSummary/AppliedFilterSummary.tsx
 msgid ", {ignored, plural, one {# not applied} other {# not applied}}"
 msgstr "，{ignored, plural, one {# 未套用} other {# 未套用}}"
@@ -15139,6 +15180,10 @@ msgstr "移除此資料集"
 msgid "CSV or Excel file"
 msgstr "CSV 或 Excel 文件"
 
+#: src/views/GisApp/useConfirmLeavingFailedMapSave/useConfirmLeavingFailedMapSave.tsx
+msgid "Stay on this map"
+msgstr "留在此地圖"
+
 #: src/views/DataManagerApp/CrosswalkView/CombineStep/CombineProblems.tsx
 msgid "{datasetName} was left out: its columns changed since it was mapped. "
 "Remove it and add it again to map its new columns."
@@ -15660,6 +15705,10 @@ msgstr "表單不支援類型為「{exprType}」的 SELECT 運算式。"
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/PlaceMapTool.tsx
 msgid "Add a place"
 msgstr "新增地點"
+
+#: src/views/GisApp/useAvaMapEditor/useAvaMapEditor.ts
+msgid "Map changes not saved"
+msgstr "地圖變更未儲存"
 
 #: src/views/GisApp/shell/MapToolCluster/AnnotateMapTool/AnnotateMapToolSubCluster.tsx
 msgid "Draw an annotation area"
