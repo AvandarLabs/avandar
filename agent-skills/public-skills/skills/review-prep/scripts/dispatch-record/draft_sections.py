@@ -9,7 +9,7 @@ from __future__ import annotations
 import re
 from itertools import accumulate
 
-_HEADING_RE = re.compile(r"^\s{0,3}#{1,6}\s+(.*?)\s*#*\s*$")
+_HEADING_RE = re.compile(r"^\s{0,3}#{1,2}\s+(.*?)\s*#*\s*$")
 _FENCE_RE = re.compile(r"^\s*(`{3,}|~{3,})")
 
 
@@ -28,8 +28,10 @@ def _fence_after(open_fence: str, line: str) -> str:
 
 
 def _split_sections(text: str) -> list[tuple[str, str]]:
-    """Return (heading, body) pairs in order, ignoring headings inside
-    fences.
+    """Split at the title and top-level sections outside code fences.
+
+    Keep nested headings and their text with the numbered section that
+    owns them, since labels like 'The Problem' can repeat.
     """
     lines = text.splitlines()
     fences_before = accumulate(lines, _fence_after, initial="")

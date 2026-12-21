@@ -367,6 +367,14 @@ class SummaryTests(RecordCase):
 
 
 class ChangedSectionsTests(unittest.TestCase):
+    def test_repeated_subheadings_scope_edits_to_their_numbered_section(self) -> None:
+        original = (
+            "# Title\n## 4. Edits\n### 4.1 First edit\n#### The Problem\nFirst.\n#### The Solution\nKeep.\n"
+            "## 5. Imports\n### 5.1 New import\n#### The Problem\nSecond.\n#### The Solution\nKeep.\n"
+        )
+        edited = original.replace("First.", "Second.")
+        self.assertEqual(draft_sections.get_changed_sections_from_drafts(original, edited), ["4. Edits"])
+
     def test_headings_inside_fences_are_not_sections(self) -> None:
         old_draft = "# T\n\n## 1. A\n\nx\n\n```text\n## not a heading\n```\n\n## 2. B\n\ny\n"
         new_draft = old_draft.replace("```text\n## not a heading", "```text\n## not a heading, edited")
