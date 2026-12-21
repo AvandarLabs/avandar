@@ -8,12 +8,14 @@
  * `MapLayerUpdates`. Only the column fetches themselves are replaced.
  */
 import { Model } from "@avandar/models";
+import { where } from "@avandar/utils";
 import {
   onlineManager,
   QueryClient,
   QueryClientProvider,
 } from "@tanstack/react-query";
 import { beforeEach, expect, it, vi } from "vitest";
+import { DatasetColumnClient } from "@/clients/datasets/DatasetColumnClient";
 import { render, waitFor } from "@/test-utils";
 import { CoordinateColumnSelects } from "@/views/GisApp/panels/LayerInspector/DataSection/CoordinateColumnSelects";
 import { PointCoordinateSelect } from "@/views/GisApp/panels/LayerInspector/DataSection/PointAggregationControls/PointCoordinateSelect";
@@ -260,5 +262,58 @@ it("keeps a point layer's latitude and longitude while a cached column list with
     expect(queryClient.isFetching()).toBe(0);
   });
 
+  expect(onLayerChange).not.toHaveBeenCalled();
+});
+
+it("keeps saved coordinates when switching to a layer whose cached columns predate its binding", async () => {
+  const first = createBoundPointLayer();
+  const second = createBoundPointLayer();
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false, staleTime: Infinity } },
+  });
+  queryClient.setQueryData(
+    DatasetColumnClient.QueryKeys.getAll(
+      where("dataset_id", "eq", second.dataset.id),
+    ),
+    [createNumericColumn({ name: "Nombre", datasetId: second.dataset.id })],
+  );
+  columnsFetch.getAll = () => {
+    return Promise.resolve(first.datasetColumns);
+  };
+  const onLayerChange = vi.fn<LayerChangeHandler>();
+  const { rerender } = _renderWithQueryClient({
+    queryClient,
+    ui: (
+      <CoordinateColumnSelects
+        layer={first.layer}
+        dataSourceId={Model.getTypedId(first.dataset)}
+        onLayerChange={onLayerChange}
+      />
+    ),
+  });
+  await waitFor(() => {
+    expect(queryClient.isFetching()).toBe(0);
+  });
+  let resolveColumns: (columns: DatasetColumn.T[]) => void = () => {};
+  columnsFetch.getAll = () => {
+    return new Promise<DatasetColumn.T[]>((resolve) => {
+      resolveColumns = resolve;
+    });
+  };
+  rerender(
+    <CoordinateColumnSelects
+      layer={second.layer}
+      dataSourceId={Model.getTypedId(second.dataset)}
+      onLayerChange={onLayerChange}
+    />,
+  );
+  expect(onLayerChange).not.toHaveBeenCalled();
+  await waitFor(() => {
+    expect(queryClient.isFetching()).toBe(1);
+  });
+  resolveColumns(second.datasetColumns);
+  await waitFor(() => {
+    expect(queryClient.isFetching()).toBe(0);
+  });
   expect(onLayerChange).not.toHaveBeenCalled();
 });
