@@ -14,16 +14,18 @@ import type {
   DataSourceMetadata,
 } from "../DatasetImportForm.types";
 import type { DuckDbColumnSchema } from "@/clients/DuckDbClient/DuckDbClient.types";
+import type { RenderResult } from "@testing-library/react";
 
 const CSV_DATASET_ID = "11111111-1111-1111-1111-111111111111" as Dataset.Id;
 const XLSX_DATASET_ID = "22222222-2222-2222-2222-222222222222" as Dataset.Id;
 
 const { saveDatasetMock, resetSaveMutationMock, saveMutationState } =
   vi.hoisted(() => {
+    const mutationState: { error: Error | null } = { error: null };
     return {
       saveDatasetMock: vi.fn(),
       resetSaveMutationMock: vi.fn(),
-      saveMutationState: { error: null as Error | null },
+      saveMutationState: mutationState,
     };
   });
 
@@ -153,12 +155,14 @@ function _xlsxDataSourceMetadata(sheetNames: string[]): DataSourceMetadata {
   };
 }
 
-function _renderDatasetImportForm(options: {
-  initialDatasetName?: string;
-  metadata: DataSourceMetadata;
-  onDataSourceMetadataChange?: (metadata: DataSourceMetadata) => void;
-  onRequestDataReparse?: () => void;
-}) {
+function _renderDatasetImportForm(
+  options: Readonly<{
+    initialDatasetName?: string;
+    metadata: DataSourceMetadata;
+    onDataSourceMetadataChange?: (metadata: DataSourceMetadata) => void;
+    onRequestDataReparse?: () => void;
+  }>,
+): RenderResult {
   return render(
     <I18nProvider i18n={i18n}>
       <AvandarAppProvider>

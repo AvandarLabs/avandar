@@ -1,13 +1,10 @@
-import { Callout } from "@avandar/ui";
 import { Trans } from "@lingui/react/macro";
 import { Button, Group, Stack } from "@mantine/core";
-import { IconAlertCircle } from "@tabler/icons-react";
 import { OfflineGated } from "@/components/offline/OfflineGated/OfflineGated";
-import { UntranslatedDetail } from "@/components/UntranslatedDetail/UntranslatedDetail";
 import css from "@/views/DataManagerApp/DataImportView/DatasetImportForm/DatasetImportActions/DatasetImportActions.module.css";
+import { SaveErrorAlert } from "@/views/DataManagerApp/DataImportView/DatasetImportForm/DatasetImportActions/SaveErrorAlert";
 import { ErrorSummary } from "@/views/DataManagerApp/DataImportView/DatasetImportForm/DatasetImportFeedback/ErrorSummary";
 import { OnlineStorageAllowedCheckbox } from "@/views/DataManagerApp/DataImportView/DatasetImportForm/DatasetImportFeedback/OnlineStorageAllowedCheckbox/OnlineStorageAllowedCheckbox";
-import { getMessageFromError } from "@/views/DataManagerApp/DataImportView/DatasetImportForm/getMessageFromError/getMessageFromError";
 import type {
   DatasetImportFormProps,
   DataSourceMetadata,
@@ -29,32 +26,6 @@ export type Props = {
   saveError?: Error | undefined;
   validation: DatasetImportValidation;
 };
-
-function _SaveErrorAlert({
-  copy,
-  saveError,
-}: Readonly<{
-  copy: DatasetImportCopy;
-  saveError: Error | undefined;
-}>): ReactNode {
-  if (saveError === undefined) {
-    return null;
-  }
-  const detail = getMessageFromError(saveError);
-  return (
-    <Callout.Error
-      role="alert"
-      icon={<IconAlertCircle size={18} aria-hidden />}
-      title={copy.saveErrorTitle}
-      titleOrder={4}
-      titleSize="sm"
-      message={copy.saveErrorMessage}
-      messageSize="sm"
-    >
-      {detail === undefined ? null : <UntranslatedDetail detail={detail} />}
-    </Callout.Error>
-  );
-}
 
 /**
  * The bar that closes the import: where the dataset will live, anything
@@ -85,7 +56,7 @@ export function DatasetImportActions({
           title={copy.errorTitle}
           message={copy.errorMessage}
         />
-        <_SaveErrorAlert copy={copy} saveError={saveError} />
+        <SaveErrorAlert copy={copy} saveError={saveError} />
         <Group gap="md" justify="space-between" align="center" wrap="wrap">
           <OnlineStorageAllowedCheckbox
             dataSourceMetadata={dataSourceMetadata}

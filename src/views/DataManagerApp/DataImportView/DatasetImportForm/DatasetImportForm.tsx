@@ -87,7 +87,7 @@ type BuildFeedbackPropsInput = {
 };
 
 function _buildFeedbackProps(
-  input: BuildFeedbackPropsInput,
+  input: Readonly<BuildFeedbackPropsInput>,
 ): DatasetImportFeedbackProps {
   const { options } = input;
   return {
@@ -114,7 +114,7 @@ type BuildSubmitHandlerInput = {
 };
 
 function _buildSubmitHandler(
-  input: BuildSubmitHandlerInput,
+  input: Readonly<BuildSubmitHandlerInput>,
 ): FormEventHandler<HTMLFormElement> {
   return input.validation.form.onSubmit(
     input.offlineGuard((values) => {
