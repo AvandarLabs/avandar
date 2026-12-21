@@ -1,6 +1,6 @@
 import { prop } from "@avandar/utils";
 import { describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen } from "@/test-utils";
+import { fireEvent, render, screen, within } from "@/test-utils";
 import { SaveStateIndicator } from "@/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator";
 import type {
   MapSaveFailureReason,
@@ -15,10 +15,6 @@ const SAVE_STATE_CASES: Array<{ saveStatus: MapSaveStatus; label: string }> = [
   },
   {
     saveStatus: { saveState: "saving", failureReason: undefined },
-    label: "Saving",
-  },
-  {
-    saveStatus: { saveState: "saving", failureReason: "network" },
     label: "Saving",
   },
   {
@@ -117,14 +113,47 @@ describe("SaveStateIndicator", () => {
   );
 
   it.each(FAILURE_CASES)(
-    "offers $actionName as the only action after a $failureReason failure",
+    "offers the appropriate recovery action after a $failureReason failure",
     ({ failureReason, actionName }) => {
       _renderFailure({ failureReason });
 
-      const buttonNames = screen
-        .queryAllByRole("button")
-        .map(prop("textContent"));
-      expect(buttonNames).toEqual(actionName ? [actionName] : []);
+      const recoveryActions = screen.queryAllByRole("button", {
+        name: /^(Try again|Reload)$/,
+      });
+      expect(recoveryActions.map(prop("textContent"))).toEqual(
+        actionName ? [actionName] : [],
+      );
+    },
+  );
+
+  it.each(FAILURE_CASES)(
+    "explains the unresolved $failureReason failure during a retry",
+    ({ failureReason, label }) => {
+      _renderIndicator({ saveStatus: { saveState: "saving", failureReason } });
+
+      const savingLabel = `Saving again. ${label}`;
+      expect(
+        screen.getByRole("status", { name: savingLabel }),
+      ).toHaveTextContent(savingLabel);
+      expect(
+        screen.queryByRole("button", { name: /^(Try again|Reload)$/ }),
+      ).not.toBeInTheDocument();
+    },
+  );
+
+  it.each(FAILURE_CASES)(
+    "reveals the full $failureReason explanation from a focusable disclosure",
+    async ({ failureReason, label }) => {
+      _renderFailure({ failureReason });
+
+      const disclosure = screen.getByRole("button", { name: label });
+      disclosure.focus();
+      expect(disclosure).toHaveFocus();
+      fireEvent.click(disclosure);
+
+      const details = await screen.findByRole("dialog");
+      expect(within(details).getByText(label)).toBeInTheDocument();
+      expect(disclosure).toHaveAttribute("aria-expanded", "true");
     },
   );
 

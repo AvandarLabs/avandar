@@ -4,6 +4,7 @@ import { useLingui } from "@lingui/react/macro";
 import { Button, Loader } from "@mantine/core";
 import { IconAlertTriangle, IconCheck, IconPencil } from "@tabler/icons-react";
 import { clsx } from "clsx";
+import { SaveFailureDetails } from "@/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveFailureDetails";
 import css from "@/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.module.css";
 import type {
   MapSaveFailureReason,
@@ -79,13 +80,21 @@ function useSaveStateContent({
   onReloadMap,
 }: Readonly<Props>): SaveStateContent {
   const { i18n, t } = useLingui();
-  if (saveStatus.saveState === "failed") {
-    return _makeFailedSaveStateContent({
+  if (saveStatus.failureReason !== undefined) {
+    const failureContent = _makeFailedSaveStateContent({
       failureReason: saveStatus.failureReason,
       onRetrySave,
       onReloadMap,
       i18n,
     });
+    const failureLabel = failureContent.label;
+    return saveStatus.saveState === "saving"
+      ? {
+          icon: <Loader size={12} />,
+          label: t`Saving again. ${failureLabel}`,
+          recoveryAction: undefined,
+        }
+      : failureContent;
   }
   return {
     ...matchLiteral(saveStatus.saveState, {
@@ -108,31 +117,32 @@ function useSaveStateContent({
  * save it says why, and offers the action that can recover when there is
  * one: saving again, or reloading when the map changed somewhere else.
  */
-export function SaveStateIndicator({
-  saveStatus,
-  onRetrySave,
-  onReloadMap,
-}: Readonly<Props>): ReactNode {
-  const { icon, label, recoveryAction } = useSaveStateContent({
-    saveStatus,
-    onRetrySave,
-    onReloadMap,
-  });
-  const isFailed = saveStatus.saveState === "failed";
+export function SaveStateIndicator(props: Readonly<Props>): ReactNode {
+  const { icon, label, recoveryAction } = useSaveStateContent(props);
+  const hasFailure = props.saveStatus.failureReason !== undefined;
+  const statusContent = (
+    <>
+      {icon}
+      <span className={css.saveStateIndicatorLabel}>{label}</span>
+    </>
+  );
 
   return (
     <div className={css.saveStateIndicator}>
       <span
         className={clsx(
           css.saveStateIndicatorStatus,
-          isFailed && css.saveStateIndicatorStatusFailed,
+          hasFailure && css.saveStateIndicatorStatusFailed,
         )}
         role="status"
         aria-label={label}
-        title={label}
+        title={hasFailure ? undefined : label}
       >
-        {icon}
-        <span className={css.saveStateIndicatorLabel}>{label}</span>
+        {hasFailure ? (
+          <SaveFailureDetails label={label}>{statusContent}</SaveFailureDetails>
+        ) : (
+          statusContent
+        )}
       </span>
       {recoveryAction ? (
         <Button

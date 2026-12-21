@@ -22,13 +22,28 @@
 
 /*
  * The top bar wraps rather than shrinking its clusters, so a long failure
- * label is capped here. The status's title carries the full text.
+ * label is capped here. The disclosure reveals the full failure explanation.
  */
 .saveStateIndicatorLabel {
   max-inline-size: 36ch;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+/* The disclosure stays interactive even when the label is visually hidden. */
+.saveStateIndicatorDisclosure {
+  align-items: center;
+  color: inherit;
+  display: inline-flex;
+  font-size: inherit;
+  gap: var(--mantine-spacing-xxs);
+  min-height: calc(28px * var(--mantine-scale));
+  min-width: 0;
+}
+
+.saveStateIndicatorDisclosure > svg {
+  flex-shrink: 0;
 }
 
 /* The recovery action stays whole while the label truncates or hides. */

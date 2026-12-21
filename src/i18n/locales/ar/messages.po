@@ -4733,6 +4733,10 @@ msgid "There is nothing to combine yet. Map at least one dataset that isn't "
 msgstr "لا يوجد ما يمكن دمجه بعد. عيّن مجموعة بيانات واحدة على الأقل لم يتم "
 "تخطيها."
 
+#: src/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.tsx
+msgid "Saving again. {failureLabel}"
+msgstr "جارٍ إعادة محاولة الحفظ. {failureLabel}"
+
 #: src/components/Nux/tutorials/firstDashboard/firstDashboard.ts
 msgid "Your dashboard exists, but nobody else can open it yet. Let's choose who "
 "to share it with."

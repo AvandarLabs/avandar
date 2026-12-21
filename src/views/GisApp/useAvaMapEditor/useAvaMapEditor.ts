@@ -145,6 +145,14 @@ async function _saveMapRevision({
   }
 }
 
+/** Whether the current revision can be attempted without a new edit. */
+function _canSaveRevision(queue: Readonly<SaveQueueState>): boolean {
+  return (
+    queue.terminalFailureReason === undefined &&
+    queue.failedValidationRevision !== queue.editCount
+  );
+}
+
 /** Drains all requested revisions without overlapping persistence calls. */
 async function _drainSaveQueue(options: {
   avaMapId: AvaMap.Id;
@@ -176,7 +184,7 @@ async function _drainSaveQueue(options: {
           : SAVED_STATUS,
     );
   }
-  const canSaveAgain = queue.terminalFailureReason === undefined;
+  const canSaveAgain = _canSaveRevision(queue);
   if (canSaveAgain && queue.requestedRevision > revisionAtStart) {
     await _drainSaveQueue(options);
     return;
@@ -231,10 +239,7 @@ function useFlushMapSaveOnUnmount({
       return () => {
         queue.isMounted = false;
         scheduleSaveRef.current.cancel();
-        if (
-          queue.savedRevision < queue.editCount &&
-          queue.failedValidationRevision !== queue.editCount
-        ) {
+        if (queue.savedRevision < queue.editCount) {
           runSaveRef.current();
         }
       };
@@ -256,7 +261,7 @@ function useMapSaveController(avaMap: AvaMap.T): MapSaveController {
   const saveQueueRef = useRef(initialSaveQueue);
   const runSave = useCallback((): void => {
     const queue = saveQueueRef.current;
-    if (queue.terminalFailureReason !== undefined) {
+    if (!_canSaveRevision(queue)) {
       return;
     }
     queue.requestedRevision = queue.editCount;

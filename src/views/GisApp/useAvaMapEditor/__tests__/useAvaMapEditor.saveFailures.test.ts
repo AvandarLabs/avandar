@@ -315,30 +315,47 @@ describe("useAvaMapEditor save failures", () => {
     expect(saveMapConfigMock).toHaveBeenCalledTimes(1);
   });
 
-  it("does not retry an unchanged validation failure on unmount", async () => {
+  it("does not retry an unchanged validation failure on manual save or unmount", async () => {
     const avaMap = createAvaMapFixture();
     saveMapConfigMock.mockRejectedValue(_makeValidationError(avaMap.id));
-    const { unmount } = await _renderFailedEditor(avaMap);
-
-    unmount();
-
-    expect(saveMapConfigMock).toHaveBeenCalledTimes(1);
-    expect(notifyErrorMock).not.toHaveBeenCalled();
-  });
-
-  it("flushes a newer edit on unmount after a validation failure", async () => {
-    const avaMap = createAvaMapFixture();
-    saveMapConfigMock.mockRejectedValueOnce(_makeValidationError(avaMap.id));
     const { result, unmount } = await _renderFailedEditor(avaMap);
 
-    act(() => {
-      result.current.updateName("Corrected map");
+    await act(async () => {
+      result.current.saveNow();
+    });
+    expect(result.current.saveStatus).toEqual({
+      saveState: "failed",
+      failureReason: "validation",
     });
     unmount();
 
-    expect(saveMapConfigMock).toHaveBeenCalledTimes(2);
-    expect(saveMapConfigMock.mock.calls[1]?.[0]?.name).toBe("Corrected map");
+    expect(saveMapConfigMock).toHaveBeenCalledTimes(1);
+    expect(loggerErrorMock).toHaveBeenCalledTimes(1);
+    expect(notifyErrorMock).not.toHaveBeenCalled();
   });
+
+  it.each(["manual save", "unmount"])(
+    "flushes a newer edit on %s after a validation failure",
+    async (trigger) => {
+      const avaMap = createAvaMapFixture();
+      saveMapConfigMock.mockRejectedValueOnce(_makeValidationError(avaMap.id));
+      const { result, unmount } = await _renderFailedEditor(avaMap);
+
+      act(() => {
+        result.current.updateName("Corrected map");
+      });
+      if (trigger === "manual save") {
+        await act(async () => {
+          result.current.saveNow();
+        });
+      } else {
+        unmount();
+      }
+
+      expect(saveMapConfigMock).toHaveBeenCalledTimes(2);
+      expect(saveMapConfigMock.mock.calls[1]?.[0]?.name).toBe("Corrected map");
+    },
+  );
 
   it("tells the author when the save sent on leaving fails", async () => {
     saveMapConfigMock.mockRejectedValueOnce(new Error("offline"));

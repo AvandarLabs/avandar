@@ -4806,6 +4806,10 @@ msgid "There is nothing to combine yet. Map at least one dataset that isn't "
 msgstr "Bado hakuna cha kuchanganya. Pangilia angalau seti moja ya data ambayo "
 "haijarukwa."
 
+#: src/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.tsx
+msgid "Saving again. {failureLabel}"
+msgstr "Inajaribu kuhifadhi tena. {failureLabel}"
+
 #: src/components/Nux/tutorials/firstDashboard/firstDashboard.ts
 msgid "Your dashboard exists, but nobody else can open it yet. Let's choose who "
 "to share it with."
