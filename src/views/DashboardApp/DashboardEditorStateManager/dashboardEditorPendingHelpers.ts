@@ -6,7 +6,6 @@ import type { AvaPageData } from "@/views/DashboardApp/AvaPage/AvaPage.types";
 import type {
   DashboardEditOutcome,
   DashboardEditReceipt,
-  DashboardEditorPendingBlock,
   DashboardEditorPendingEdit,
   UpdateEditorDataPayload,
 } from "@/views/DashboardApp/DashboardEditorStateManager/DashboardEditorStateManager";
@@ -77,28 +76,6 @@ export function contentHasBlockId(options: {
   });
 }
 
-/** Appends pending blocks onto `content`, skipping duplicate stable IDs. */
-export function mergePendingBlocks(options: {
-  content: AvaPageData["content"];
-  pendingBlocks: readonly DashboardEditorPendingBlock[];
-}): {
-  content: AvaPageData["content"];
-  appliedPendingIds: string[];
-} {
-  const content = [...options.content];
-  options.pendingBlocks.forEach((pending) => {
-    if (!contentHasBlockId({ content, blockId: getBlockId(pending.block) })) {
-      content.push(pending.block);
-    }
-  });
-  return {
-    content,
-    appliedPendingIds: options.pendingBlocks.map((pending) => {
-      return pending.pendingId;
-    }),
-  };
-}
-
 /** Computes the delivery outcome for one `applyDashboardEdit` result. */
 export function getEditOutcomeFromResult(result: {
   changed: boolean;
@@ -141,6 +118,7 @@ export function foldPendingEdits(options: {
       dashboardId: options.dashboardId,
       epoch: pending.epoch,
       outcome: getEditOutcomeFromResult(result),
+      blockCountAfter: data.content.length,
     };
     appliedIds.push(pending.pendingId);
   });
@@ -198,6 +176,7 @@ export function applyImmediatePendingEdit(
       dashboardId: options.dashboardId,
       epoch: options.epoch,
       outcome: getEditOutcomeFromResult(result),
+      blockCountAfter: result.data.content.length,
     },
   };
 }

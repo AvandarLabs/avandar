@@ -3,12 +3,9 @@ import { createAppStateManager } from "@/lib/utils/state/createAppStateManager/c
 import {
   applyImmediatePendingEdit,
   areJsonValuesEqual,
-  contentHasBlockId,
   foldPendingEdits,
-  getBlockId,
   isGuardedUpdatePayload,
   makeDashboardEditReceiptKey,
-  mergePendingBlocks,
 } from "@/views/DashboardApp/DashboardEditorStateManager/dashboardEditorPendingHelpers";
 import type { AvaPageData } from "@/views/DashboardApp/AvaPage/AvaPage.types";
 import type { DashboardEdit } from "@/views/DashboardApp/AvaPage/utils/applyDashboardEdit/applyDashboardEdit";
@@ -36,6 +33,7 @@ export type DashboardEditReceipt = {
   readonly dashboardId: string;
   readonly epoch?: number | undefined;
   readonly outcome: DashboardEditOutcome;
+  readonly blockCountAfter?: number | undefined;
 };
 
 /** Payload accepted by `updateEditorData`, with optional stale-echo guard. */
@@ -47,7 +45,7 @@ export type UpdateEditorDataPayload =
       readonly editorData: AvaPageData;
     };
 
-/** Public type for dashboard editor pending block. */
+/** Public type for dashboard editor pending block (bottom-insert adapter). */
 export type DashboardEditorPendingBlock = {
   block: AvaPageData["content"][number];
   pendingId: string;
@@ -61,7 +59,7 @@ export type DashboardEditorAppState = {
   hasUnsavedChanges: boolean;
   editorRevision: number;
   appendedBlockIds: readonly string[];
-  pendingBlocks: readonly DashboardEditorPendingBlock[];
+  pendingBlocks?: readonly DashboardEditorPendingBlock[];
   pendingEdits?: readonly DashboardEditorPendingEdit[];
   editReceipts?: Readonly<Record<string, DashboardEditReceipt>>;
   routeDashboardId?: string | undefined;
@@ -103,34 +101,30 @@ function _activateDashboard(options: {
   activeDashboard: { dashboardId: string; editorData: AvaPageData };
 }): DashboardEditorAppState {
   const { state, activeDashboard } = options;
-  const pendingBlocks = state.pendingBlocks.filter((pending) => {
-    return (
-      pending.dashboardId === undefined ||
-      pending.dashboardId === activeDashboard.dashboardId
-    );
-  });
+  if (
+    state.routeDashboardId !== undefined &&
+    state.routeDashboardId !== activeDashboard.dashboardId
+  ) {
+    return state;
+  }
   const pendingEdits = _filterPendingEditsForDashboard({
     pendingEdits: state.pendingEdits ?? [],
     dashboardId: activeDashboard.dashboardId,
     currentEpoch: state.routeEpoch ?? 0,
   });
-  const merged = mergePendingBlocks({
-    content: activeDashboard.editorData.content ?? [],
-    pendingBlocks,
-  });
   const folded = foldPendingEdits({
     dashboardId: activeDashboard.dashboardId,
-    initialData: { ...activeDashboard.editorData, content: merged.content },
+    initialData: activeDashboard.editorData,
     pendingEdits,
   });
   return {
     ...state,
     activeDashboardId: activeDashboard.dashboardId,
     editorData: folded.data,
-    hasUnsavedChanges: merged.appliedPendingIds.length > 0 || folded.anyChanged,
+    hasUnsavedChanges: folded.anyChanged,
     editorRevision: state.editorRevision + 1,
-    appendedBlockIds: [...merged.appliedPendingIds, ...folded.appliedIds],
-    pendingBlocks,
+    appendedBlockIds: folded.appliedIds,
+    pendingBlocks: [],
     pendingEdits,
     editReceipts: { ...(state.editReceipts ?? {}), ...folded.receipts },
   };
@@ -181,6 +175,43 @@ function _applyOrBufferEdit(options: {
   };
 }
 
+function _setEditorRoute(
+  state: DashboardEditorAppState,
+  route: { dashboardId: string | undefined; epoch: number },
+): DashboardEditorAppState {
+  if (
+    state.routeDashboardId === route.dashboardId &&
+    (state.routeEpoch ?? 0) === route.epoch
+  ) {
+    return state;
+  }
+  // Same-commit initial mount: child registered before parent route effect.
+  const isInitialMatchingMount =
+    (state.routeEpoch ?? 0) === 0 &&
+    state.routeDashboardId === undefined &&
+    route.dashboardId !== undefined &&
+    state.activeDashboardId === route.dashboardId;
+  if (isInitialMatchingMount) {
+    return {
+      ...state,
+      routeDashboardId: route.dashboardId,
+      routeEpoch: route.epoch,
+    };
+  }
+  return {
+    ...state,
+    routeDashboardId: route.dashboardId,
+    routeEpoch: route.epoch,
+    activeDashboardId: undefined,
+    editorData: undefined,
+    hasUnsavedChanges: false,
+    appendedBlockIds: [],
+    pendingBlocks: [],
+    pendingEdits: [],
+    editReceipts: {},
+  };
+}
+
 /**
  * Workspace-scoped state for the currently-active dashboard editor. Lets the
  * chat panel push generated P-blocks and title edits into the dashboard
@@ -191,29 +222,7 @@ export const DashboardEditorStateManager = createAppStateManager({
   initialState: INITIAL_STATE,
   actions: {
     /** Records the committed editor route and visit epoch. */
-    setEditorRoute: (
-      state: DashboardEditorAppState,
-      route: { dashboardId: string | undefined; epoch: number },
-    ): DashboardEditorAppState => {
-      if (
-        state.routeDashboardId === route.dashboardId &&
-        (state.routeEpoch ?? 0) === route.epoch
-      ) {
-        return state;
-      }
-      return {
-        ...state,
-        routeDashboardId: route.dashboardId,
-        routeEpoch: route.epoch,
-        activeDashboardId: undefined,
-        editorData: undefined,
-        hasUnsavedChanges: false,
-        appendedBlockIds: [],
-        pendingBlocks: [],
-        pendingEdits: [],
-        editReceipts: {},
-      };
-    },
+    setEditorRoute: _setEditorRoute,
 
     /** Register the dashboard whose editor is currently visible. */
     setActiveDashboard: (
@@ -246,34 +255,49 @@ export const DashboardEditorStateManager = createAppStateManager({
       return _applyOrBufferEdit({ state, pendingEdit });
     },
 
-    /** Append a generated block (bottom-insert adapter). */
+    /** Removes a buffered edit before mount when aborted or superseded. */
+    cancelPendingEdit: (
+      state: DashboardEditorAppState,
+      payload: {
+        pendingId: string;
+        dashboardId?: string | undefined;
+        epoch?: number | undefined;
+      },
+    ): DashboardEditorAppState => {
+      const pendingEdits = state.pendingEdits ?? [];
+      const nextEdits = pendingEdits.filter((pending) => {
+        if (pending.pendingId !== payload.pendingId) {
+          return true;
+        }
+        const sameDash =
+          payload.dashboardId === undefined ||
+          pending.dashboardId === payload.dashboardId;
+        const sameEpoch =
+          payload.epoch === undefined || pending.epoch === payload.epoch;
+        return !(sameDash && sameEpoch);
+      });
+      return nextEdits.length === pendingEdits.length
+        ? state
+        : { ...state, pendingEdits: nextEdits };
+    },
+
+    /** Append a generated block (thin bottom-insert adapter). */
     queuePendingBlock: (
       state: DashboardEditorAppState,
       block: DashboardEditorPendingBlock,
     ): DashboardEditorAppState => {
-      const alreadyAppended = state.appendedBlockIds.includes(block.pendingId);
-      const alreadyBuffered = state.pendingBlocks.some(
-        propEq("pendingId", block.pendingId),
-      );
-      if (alreadyAppended || alreadyBuffered) {
-        return state;
-      }
-      const targetsActive =
-        block.dashboardId === undefined ||
-        block.dashboardId === state.activeDashboardId;
-      if (state.editorData && targetsActive) {
-        return {
-          ...state,
-          editorData: {
-            ...state.editorData,
-            content: [...(state.editorData.content ?? []), block.block],
+      return _applyOrBufferEdit({
+        state,
+        pendingEdit: {
+          pendingId: block.pendingId,
+          dashboardId: block.dashboardId,
+          edit: {
+            kind: "insert",
+            item: block.block,
+            placement: { edge: "bottom", fallback: false },
           },
-          hasUnsavedChanges: true,
-          editorRevision: state.editorRevision + 1,
-          appendedBlockIds: [...state.appendedBlockIds, block.pendingId],
-        };
-      }
-      return { ...state, pendingBlocks: [...state.pendingBlocks, block] };
+        },
+      });
     },
 
     /** Replace the active Puck data after an editor interaction. */
@@ -291,25 +315,14 @@ export const DashboardEditorStateManager = createAppStateManager({
       ) {
         return state;
       }
-      const remainingPending = state.pendingBlocks.filter((pending) => {
-        return !contentHasBlockId({
-          content: editorData.content,
-          blockId: getBlockId(pending.block),
-        });
-      });
-      const unchangedQueues =
-        remainingPending.length === state.pendingBlocks.length &&
-        (state.pendingEdits ?? []).length === 0;
+      const hasQueued = (state.pendingEdits ?? []).length > 0;
       if (areJsonValuesEqual({ left: state.editorData, right: editorData })) {
-        return unchangedQueues
-          ? state
-          : { ...state, pendingBlocks: remainingPending, pendingEdits: [] };
+        return hasQueued ? { ...state, pendingEdits: [] } : state;
       }
       return {
         ...state,
         editorData,
         hasUnsavedChanges: true,
-        pendingBlocks: remainingPending,
         pendingEdits: [],
       };
     },

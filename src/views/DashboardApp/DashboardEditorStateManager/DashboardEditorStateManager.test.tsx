@@ -86,7 +86,7 @@ describe("DashboardEditorStateManager", () => {
 
     // The block is buffered, not dropped, and the canvas is untouched so far.
     expect(result.current.state.editorData).toBeUndefined();
-    expect(result.current.state.pendingBlocks).toHaveLength(1);
+    expect(result.current.state.pendingEdits).toHaveLength(1);
 
     // The editor finishes mounting and registers itself.
     act(() => {
@@ -146,7 +146,7 @@ describe("DashboardEditorStateManager", () => {
     });
 
     expect(result.current.state.editorData?.content).toEqual([]);
-    expect(result.current.state.pendingBlocks).toHaveLength(0);
+    expect(result.current.state.pendingEdits).toHaveLength(0);
   });
 
   it("absorbs a buffered block once it appears in editor data so it does not resurrect", () => {
@@ -164,7 +164,7 @@ describe("DashboardEditorStateManager", () => {
         editorData: createEditorData(),
       });
     });
-    expect(result.current.state.pendingBlocks).toHaveLength(1);
+    expect(result.current.state.pendingEdits).toHaveLength(1);
 
     // Puck echoes the content back (it now owns the block).
     act(() => {
@@ -173,7 +173,7 @@ describe("DashboardEditorStateManager", () => {
         content: [block],
       } as AvaPageData);
     });
-    expect(result.current.state.pendingBlocks).toHaveLength(0);
+    expect(result.current.state.pendingEdits).toHaveLength(0);
 
     // The user deletes the block; it must stay gone on a later remount.
     act(() => {

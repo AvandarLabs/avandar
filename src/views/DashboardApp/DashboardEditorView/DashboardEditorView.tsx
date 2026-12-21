@@ -122,6 +122,53 @@ type SaveDashboardOptions = Readonly<{
   dispatch: ReturnType<typeof DashboardEditorStateManager.useDispatch>;
 }>;
 
+type QueuedSaveEntry = { savedData: AvaPageData; epoch: number };
+
+type DrainSaveQueueOptions = {
+  entry: QueuedSaveEntry;
+  dashboardId: Dashboard.Id;
+  dashboardTitle: string;
+  workspaceId: Dashboard.T["workspaceId"];
+  savedMessage: string;
+  queryClient: ReturnType<typeof useQueryClient>;
+  saveAsync: ReturnType<typeof DashboardClient.useUpdate>[0]["async"];
+  dispatch: ReturnType<typeof DashboardEditorStateManager.useDispatch>;
+  onError: (error: unknown) => void;
+  inFlightRef: React.MutableRefObject<boolean>;
+  queuedRef: React.MutableRefObject<QueuedSaveEntry | undefined>;
+};
+
+async function _drainSaveQueue(options: DrainSaveQueueOptions): Promise<void> {
+  const { entry, inFlightRef, queuedRef } = options;
+  inFlightRef.current = true;
+  try {
+    await _prepareAndPersistDashboard({
+      savedData: entry.savedData,
+      dashboardId: options.dashboardId,
+      dashboardTitle: options.dashboardTitle,
+      workspaceId: options.workspaceId,
+      queryClient: options.queryClient,
+      saveAsync: options.saveAsync,
+    });
+    notifySuccess(options.savedMessage);
+    options.dispatch.markSaved({
+      dashboardId: options.dashboardId,
+      epoch: entry.epoch,
+      savedData: entry.savedData,
+    });
+  } catch (error: unknown) {
+    options.onError(error);
+  } finally {
+    const nextEntry = queuedRef.current;
+    queuedRef.current = undefined;
+    if (nextEntry) {
+      void _drainSaveQueue({ ...options, entry: nextEntry });
+    } else {
+      inFlightRef.current = false;
+    }
+  }
+}
+
 function useSaveDashboard(
   options: SaveDashboardOptions,
 ): (savedData: AvaPageData) => void {
@@ -129,40 +176,38 @@ function useSaveDashboard(
   const { t } = useLingui();
   const bridge = useDashboardEditBridge();
   const [saveDashboard] = useDashboardSaveMutation(options.dashboard);
-  const { id: dashboardId, workspaceId } = options.dashboard;
-  const { dashboardTitle, savedMessage, dispatch } = options;
+  const inFlightRef = useRef(false);
+  const queuedRef = useRef<QueuedSaveEntry | undefined>(undefined);
+  const depsRef = useRef({ options, queryClient, saveDashboard, t });
+  depsRef.current = { options, queryClient, saveDashboard, t };
+
   return useCallback(
     (savedData: AvaPageData): void => {
-      const epoch = bridge.getRoute().epoch;
-      void _prepareAndPersistDashboard({
-        savedData,
-        dashboardId,
-        dashboardTitle,
-        workspaceId,
-        queryClient,
-        saveAsync: saveDashboard.async,
-      })
-        .then(() => {
-          notifySuccess(savedMessage);
-          dispatch.markSaved({ dashboardId, epoch, savedData });
-        })
-        .catch((error: unknown) => {
-          return notifyError(
-            t`Failed to save dashboard: ${error instanceof Error ? error.message : String(error)}`,
+      const entry = { savedData, epoch: bridge.getRoute().epoch };
+      if (inFlightRef.current) {
+        queuedRef.current = entry;
+        return;
+      }
+      const deps = depsRef.current;
+      void _drainSaveQueue({
+        entry,
+        dashboardId: deps.options.dashboard.id,
+        dashboardTitle: deps.options.dashboardTitle,
+        workspaceId: deps.options.dashboard.workspaceId,
+        savedMessage: deps.options.savedMessage,
+        queryClient: deps.queryClient,
+        saveAsync: deps.saveDashboard.async,
+        dispatch: deps.options.dispatch,
+        onError: (err) => {
+          notifyError(
+            deps.t`Failed to save dashboard: ${err instanceof Error ? err.message : String(err)}`,
           );
-        });
+        },
+        inFlightRef,
+        queuedRef,
+      });
     },
-    [
-      bridge,
-      dashboardId,
-      dashboardTitle,
-      dispatch,
-      queryClient,
-      saveDashboard,
-      savedMessage,
-      t,
-      workspaceId,
-    ],
+    [bridge],
   );
 }
 

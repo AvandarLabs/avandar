@@ -1,6 +1,9 @@
 import { createContext, useContext } from "react";
 import type { DashboardEdit } from "@/views/DashboardApp/AvaPage/utils/applyDashboardEdit/applyDashboardEdit";
-import type { DashboardEditOutcome } from "@/views/DashboardApp/DashboardEditorStateManager/DashboardEditorStateManager";
+import type {
+  DashboardEditOutcome,
+  DashboardEditReceipt,
+} from "@/views/DashboardApp/DashboardEditorStateManager/DashboardEditorStateManager";
 
 /** Outcome of submitting a dashboard edit to the active editor draft. */
 export type DashboardEditDeliveryOutcome = DashboardEditOutcome;
@@ -21,6 +24,10 @@ export type DashboardEditBridge = {
   submit: (
     options: Readonly<SubmitDashboardEditOptions>,
   ) => Promise<DashboardEditDeliveryOutcome>;
+  getReceipt?: (options: {
+    epoch: number;
+    pendingId: string;
+  }) => DashboardEditReceipt | undefined;
 };
 
 const DASHBOARD_EDITOR_PATHNAME_PATTERN =

@@ -321,5 +321,78 @@ describe("dashboardEditDelivery", () => {
       "original",
       "inserted",
     ]);
+    expect(
+      result.current.bridge.getReceipt?.({
+        epoch: route.epoch,
+        pendingId: "missing-anchor",
+      })?.blockCountAfter,
+    ).toBe(2);
+  });
+
+  it("preserves same-commit editor registration when DashboardEditBridge mounts with the editor", async () => {
+    const { result } = _renderBridge(`/acme/dashboards/edit/${DASH_A}`);
+    act(() => {
+      result.current.dispatch.setActiveDashboard({
+        dashboardId: DASH_A,
+        editorData: _makePage({ title: "Direct Entry" }),
+      });
+    });
+
+    expect(result.current.state.activeDashboardId).toBe(DASH_A);
+    expect(result.current.state.editorData?.root.props?.title).toBe(
+      "Direct Entry",
+    );
+
+    const route = result.current.bridge.getRoute();
+    const outcome = await result.current.bridge.submit({
+      dashboardId: DASH_A,
+      epoch: route.epoch,
+      pendingId: "direct-rename",
+      edit: { kind: "rename", title: "Renamed Direct" },
+      isCurrent: () => {
+        return true;
+      },
+    });
+    expect(outcome).toBe("applied");
+    expect(result.current.state.editorData?.root.props?.title).toBe(
+      "Renamed Direct",
+    );
+  });
+
+  it("cancels a buffered edit on abort before mount so it never applies or dirties the draft", async () => {
+    const { result } = _renderBridge(`/acme/dashboards/edit/${DASH_A}`);
+    const route = result.current.bridge.getRoute();
+    const controller = new AbortController();
+
+    let buffered: Promise<string> | undefined;
+    act(() => {
+      buffered = result.current.bridge.submit({
+        dashboardId: DASH_A,
+        epoch: route.epoch,
+        pendingId: "aborted-edit",
+        edit: { kind: "rename", title: "Should Never Apply" },
+        isCurrent: () => {
+          return true;
+        },
+        signal: controller.signal,
+      });
+    });
+
+    act(() => {
+      controller.abort();
+    });
+    await expect(buffered).resolves.toBe("stale");
+
+    act(() => {
+      result.current.dispatch.setActiveDashboard({
+        dashboardId: DASH_A,
+        editorData: _makePage({ title: "Clean Original" }),
+      });
+    });
+
+    expect(result.current.state.editorData?.root.props?.title).toBe(
+      "Clean Original",
+    );
+    expect(result.current.state.hasUnsavedChanges).toBe(false);
   });
 });
