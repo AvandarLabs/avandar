@@ -1,6 +1,6 @@
-import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
 import { StockRect } from "../../primitives/StockRect";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { GridCellLabels } from "./GridCellLabels";
 import type { makeGridSceneFromInputAndFrame } from "./makeGridSceneFromInputAndFrame";
 import type { Input } from "./SpatialGridBinning.schema";
 import type { ReactNode } from "react";
@@ -20,39 +20,33 @@ export function GridCell({ input, cell, frame }: Readonly<Props>): ReactNode {
   const shapes = GraphicThemeHooks.useGraphicShapeScales();
   const motion = GraphicThemeHooks.useGraphicMotion();
   const { columns, rows } = input.grid;
+  const bounds = {
+    x: 450 + (cell.column * 420) / columns,
+    y: 164 + (cell.row * 300) / rows,
+    width: 420 / columns,
+    height: 300 / rows,
+  };
+  // The labels stay fixed while their cell outline appears.
+  const halfStroke = shapes.stroke(stroke.hairline) / 2;
+  const container = {
+    left: bounds.x,
+    top: bounds.y,
+    width: bounds.width,
+    height: bounds.height,
+    radius: 0,
+    stroke: halfStroke,
+  };
   return (
     <g>
       <StockRect
         data-cell-count={cell.arrived}
-        x={450 + (cell.column * 420) / columns}
-        y={164 + (cell.row * 300) / rows}
-        width={420 / columns}
-        height={300 / rows}
+        {...bounds}
         fill="none"
         stroke={color.line}
         strokeWidth={shapes.stroke(stroke.hairline)}
         opacity={motion.ramp(frame, OUTLINE_AT, motion.scale(OUTLINE_FRAMES))}
       />
-      <LabelSlots
-        labels={[
-          [
-            `${cell.column + 1} · ${cell.row + 1}`,
-            460 + (cell.column * 420) / columns,
-            188 + (cell.row * 300) / rows,
-            60,
-            12,
-            1,
-          ],
-          [
-            String(cell.arrived),
-            450 + ((cell.column + 1) * 420) / columns - 56,
-            190 + (cell.row * 300) / rows,
-            50,
-            20,
-            1,
-          ],
-        ]}
-      />
+      <GridCellLabels {...{ cell, columns, rows, container }} />
     </g>
   );
 }

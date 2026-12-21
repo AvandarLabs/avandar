@@ -25,6 +25,15 @@ export function GrievanceRemedyRetest({
       }
     >
       <LabelSlots
+        fits={[
+          { slotId: "labels.example", fieldPath: ["labels", "example"] },
+          {
+            slotId: "people.participant",
+            fieldPath: ["people", "participant"],
+          },
+          { slotId: "people.worker", fieldPath: ["people", "worker"] },
+          { slotId: "object.label", fieldPath: ["object", "label"] },
+        ]}
         labels={[
           [input.labels.example, 48, 38, 864, 18, 1],
           [input.people.participant, 48, 130, 300, 14, 3],

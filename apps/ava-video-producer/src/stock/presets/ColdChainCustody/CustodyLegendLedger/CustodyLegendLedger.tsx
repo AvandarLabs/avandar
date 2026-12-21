@@ -1,3 +1,4 @@
+import { MeasuredSvgText } from "../../../graphics-common/MeasuredSvgText";
 import { SceneLabel } from "../SceneLabel";
 import type { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { Input } from "../ColdChainCustody.schema";
@@ -26,21 +27,27 @@ export function CustodyLegendLedger({
         >
           <SceneLabel
             text={input.copy.total}
+            fit={{ slotId: "copy.total", fieldPath: ["copy", "total"] }}
             x={32}
             y={562}
             width={280}
             lines={3}
           />
-          <text
-            x={315}
-            y={562}
-            fill={tokens.color.text}
-            fontFamily={tokens.text.graphic.value.fontFamily}
-            fontWeight={tokens.text.graphic.value.fontWeight}
-            fontSize={tokens.text.graphic.value.fontSize}
+          <MeasuredSvgText
+            role="value"
+            fit={{ slotId: "totals.total", fieldPath: ["crates"] }}
           >
-            {input.crates.length}
-          </text>
+            <text
+              x={315}
+              y={562}
+              fill={tokens.color.text}
+              fontFamily={tokens.text.graphic.value.fontFamily}
+              fontWeight={tokens.text.graphic.value.fontWeight}
+              fontSize={tokens.text.graphic.value.fontSize}
+            >
+              {input.crates.length}
+            </text>
+          </MeasuredSvgText>
         </g>
       ) : undefined}
     </>

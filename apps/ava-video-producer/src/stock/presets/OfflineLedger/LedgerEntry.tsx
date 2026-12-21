@@ -27,13 +27,8 @@ const MARK_LENGTH = 1;
  * Each writing stroke presses one persistent matching impression beneath its
  * page.
  */
-export function LedgerEntry({
-  entry,
-  index,
-  frame,
-  accent,
-  input,
-}: Readonly<Props>): ReactNode {
+export function LedgerEntry(props: Readonly<Props>): ReactNode {
+  const { entry, index, frame, accent, input } = props;
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
   const motion = GraphicThemeHooks.useGraphicMotion();
@@ -62,7 +57,10 @@ export function LedgerEntry({
           strokeDasharray={MARK_LENGTH}
           strokeDashoffset={MARK_LENGTH * (1 - writing)}
         />
-        <LedgerEntryText {...{ entry, y }} showLabels={input.showLabels} />
+        <LedgerEntryText
+          {...{ entry, index, y }}
+          showLabels={input.showLabels}
+        />
       </g>
       <LedgerImpression
         {...{ index, frame, accent }}

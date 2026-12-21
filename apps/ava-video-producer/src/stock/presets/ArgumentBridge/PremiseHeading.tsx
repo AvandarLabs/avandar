@@ -28,6 +28,7 @@ export function PremiseHeading(options: Readonly<Props>): ReactNode {
       })}
     >
       <FitText
+        fit={{ slotId: "premiseHeading", fieldPath: ["premiseHeading"] }}
         text={options.input.premiseHeading}
         x={480}
         y={54}

@@ -1,7 +1,5 @@
 import { propEq } from "@avandar/utils";
 import { Text } from "../../../graphics-common/Text";
-import { SketchedShape } from "../../../primitives/SketchedShape";
-import { StockRect } from "../../../primitives/StockRect";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { DayImpressionMark } from "./DayImpressionMark";
 import type { Input } from "../ClassroomDayPresence.schema";
@@ -10,6 +8,7 @@ import type { ReactNode } from "react";
 type Props = {
   input: Input;
   learnerId: string;
+  learnerIndex: number;
   x: number;
   y: number;
   activeIndex: number;
@@ -21,6 +20,7 @@ type Props = {
 export function ClassroomImpressions({
   input,
   learnerId,
+  learnerIndex,
   x,
   y,
   activeIndex,
@@ -46,6 +46,10 @@ export function ClassroomImpressions({
               x={center - 11}
               y={y + 4}
               role="data"
+              fit={{
+                slotId: `learners.${learnerIndex}.impressions.${index}`,
+                fieldPath: ["days", index, "records"],
+              }}
               fill={tokens.color.textMuted}
             >
               {index + 1}

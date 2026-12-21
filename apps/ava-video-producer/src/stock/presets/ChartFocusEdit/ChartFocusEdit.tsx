@@ -38,6 +38,7 @@ export function ChartFocusEdit({
       })}
       <FitText
         text={input.unitLabel}
+        fit={{ slotId: "unitLabel", fieldPath: ["unitLabel"] }}
         x={544}
         y={582}
         width={600}

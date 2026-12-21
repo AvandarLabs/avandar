@@ -14,19 +14,26 @@ export function RemedyResponse({
 }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
-  const response =
-    frame < 120
-      ? input.labels.pending
+  const responseField =
+    frame < 120 || input.participantResponse === "pending"
+      ? "pending"
       : input.participantResponse === "accepted"
-        ? input.labels.accepted
-        : input.participantResponse === "not-accepted"
-          ? input.labels.notAccepted
-          : input.labels.pending;
+        ? "accepted"
+        : "notAccepted";
+  const response = input.labels[responseField];
   const isClosed = frame >= 120 && input.participantResponse === "accepted";
   return (
     <g>
       <RemedyStageLabels frame={frame} input={input} />
-      <LabelSlots labels={[[response, 80, 559, 832, 18, 2]]} />
+      <LabelSlots
+        fits={[
+          {
+            slotId: `labels.${responseField}`,
+            fieldPath: ["labels", responseField],
+          },
+        ]}
+        labels={[[response, 80, 559, 832, 18, 2]]}
+      />
       <SketchedShape
         shape={{ kind: "circle", cx: 59, cy: 552, r: 10 }}
         profile={tokens.sketch.shape}

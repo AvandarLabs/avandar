@@ -31,17 +31,25 @@ export function CoordinationTeamCopy({
       accent,
       color: tokens.color,
     });
+  const radius =
+    input.markerStyle === "flags" ? 0 : scales.corner(tokens.corner.chip);
   const y = 130 + 100 * index;
   return (
     <g data-team-legend={team.id} data-assignment-place={reference}>
       <CoordinationTeamLegendMarker {...{ y, input, scales, tokens, color }} />
-      <CoordinationTeamCopyTeamLegendKey {...{ y, tokens, index }} />
+      <CoordinationTeamCopyTeamLegendKey {...{ y, radius, tokens, index }} />
       <CoordinationAssignmentConnector {...{ tokens, color, y }} />
       <CoordinationTeamCopyAssignmentKey
         {...{ y, tokens, color, placeIndex }}
+        teamIndex={index}
+        slotId={
+          frame < 108 && team.initialPlaceId !== team.agreedPlaceId
+            ? `teams.${index}.initialAssignmentKey`
+            : `teams.${index}.assignmentKey`
+        }
       />
-      <CoordinationTeamName team={team} y={y} />
-      <CoordinationTeamServiceLabel team={team} y={y} />
+      <CoordinationTeamName team={team} y={y} index={index} />
+      <CoordinationTeamServiceLabel team={team} y={y} index={index} />
     </g>
   );
 }

@@ -25,6 +25,10 @@ export function SealedHandoff({
   const motion = GraphicThemeHooks.useGraphicMotion();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
   const travel = motion.ramp(frame, 72, motion.scale(36), motion.travel.easing);
+  const canvasOffset = {
+    x: Motion.mix({ t: travel, from: 64, to: 336 }),
+    y: 230 - 35 * Math.sin(travel * Math.PI),
+  };
   return (
     <g>
       <SketchedShape
@@ -36,13 +40,10 @@ export function SealedHandoff({
       />
       <g
         data-envelope-body="handoff"
-        transform={`translate(${Motion.mix({
-          t: travel,
-          from: 64,
-          to: 336,
-        })} ${230 - 35 * Math.sin(travel * Math.PI)})`}
+        transform={`translate(${canvasOffset.x} ${canvasOffset.y})`}
       >
         <EnvelopeSurfaceAndAddress
+          canvasOffset={canvasOffset}
           frame={frame}
           input={input}
           accent={accent}

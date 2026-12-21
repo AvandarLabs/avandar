@@ -1,13 +1,15 @@
 import { Arrive } from "../../graphics-common/Arrive/Arrive";
 import { GRAPHIC_WIDTH } from "../../graphics-common/graphicCanvas.constants";
 import { Panel } from "../../graphics-common/Panel";
-import { Text } from "../../graphics-common/Text";
 import { StockRect } from "../../primitives/StockRect";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { DestinationLabels } from "./DestinationLabels";
 import { DestinationSlots } from "./DestinationSlots";
 import { DESTINATION } from "./SourceMerge.constants";
 import type { SourceMergeInput } from "../../presets/SourceMerge/SourceMerge.schema";
 import type { ReactNode } from "react";
+
+const DESTINATION_CUE = 34;
 
 type Props = Readonly<{
   input: SourceMergeInput;
@@ -23,9 +25,8 @@ export function Destination({ input, frame, accent }: Props): ReactNode {
   const { layout } = GraphicThemeHooks.useGraphicTokens();
   const shapes = GraphicThemeHooks.useGraphicShapeScales();
   const x = GRAPHIC_WIDTH - layout.graphic.margin - DESTINATION.width;
-  const center = x + DESTINATION.width / 2;
   return (
-    <Arrive frame={frame} at={34}>
+    <Arrive frame={frame} at={DESTINATION_CUE}>
       <Panel
         x={x}
         y={DESTINATION.y}
@@ -42,12 +43,11 @@ export function Destination({ input, frame, accent }: Props): ReactNode {
           fill={accent}
           fillOpacity={style.barAlpha}
         />
-        <Text role="title" x={center} y={305} anchor="middle">
-          {input.destination.label}
-        </Text>
-        <Text role="secondary" x={center} y={336} anchor="middle">
-          {input.destination.detail}
-        </Text>
+        <DestinationLabels
+          destination={input.destination}
+          {...{ x, frame }}
+          at={DESTINATION_CUE}
+        />
         <DestinationSlots x={x} accent={accent} />
       </Panel>
     </Arrive>

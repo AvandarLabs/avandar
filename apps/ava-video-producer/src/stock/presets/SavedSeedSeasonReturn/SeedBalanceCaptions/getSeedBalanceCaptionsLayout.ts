@@ -1,30 +1,22 @@
 import type { getSeedSceneFromFrame } from "../getSeedSceneFromFrame";
-import type { Input } from "../SavedSeedSeasonReturn.schema.ts";
-
-/** Values needed to derive this visual's layout and appearance. */
-type Options = {
-  input: Input;
-  scene: ReturnType<typeof getSeedSceneFromFrame>;
-  frame: number;
-};
 
 /** Layout and appearance values returned for the current frame. */
 type Presentation = {
-  input: Options["input"];
   values: number[];
-  names: string[];
+  activeNameIndexes: number[];
 };
 
 /**
- * Returns seed balance names and values for the current frame for
+ * Returns active seed balance name indexes and values for the current frame for
  * `SeedBalanceCaptions`.
  */
 export function getSeedBalanceCaptionsLayout({
-  input,
   scene,
   frame,
-}: Readonly<Options>): Presentation {
-  const labels = input.balanceLabels;
+}: Readonly<{
+  scene: ReturnType<typeof getSeedSceneFromFrame>;
+  frame: number;
+}>): Presentation {
   const values = [
     frame < 12 ? scene.harvest : scene.current,
     frame < 12
@@ -35,11 +27,11 @@ export function getSeedBalanceCaptionsLayout({
     frame < 100 ? 0 : scene.loss,
     scene.hasCompletedSowing ? scene.sown : 0,
   ];
-  const names = [
-    frame < 12 ? input.crop.label : labels.currentUse,
-    !scene.hasCompletedSowing ? labels.reserved : labels.remaining,
-    labels.storageLoss,
-    labels.sown,
+  const activeNameIndexes = [
+    frame < 12 ? 0 : 1,
+    scene.hasCompletedSowing ? 1 : 0,
+    0,
+    0,
   ];
-  return { input, values, names };
+  return { values, activeNameIndexes };
 }

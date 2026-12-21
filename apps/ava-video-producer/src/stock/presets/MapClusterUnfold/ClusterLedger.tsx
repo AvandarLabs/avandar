@@ -29,6 +29,7 @@ export function ClusterLedger({
               3,
             ],
           ]}
+          fits={[{ slotId: "labels.total", fieldPath: ["labels", "total"] }]}
         />
       </g>
       <g data-grouping={grouping} />

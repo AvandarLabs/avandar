@@ -7,6 +7,7 @@ import type { ReactNode } from "react";
 
 type Props = {
   category: Input["categories"][number];
+  index: number;
   input: Input;
   y: number;
   frame: number;
@@ -15,6 +16,7 @@ type Props = {
 /** Both focus-bearing treatments place context beside the selected mark. */
 export function CategoryContextHeading({
   category,
+  index,
   input,
   y,
   frame,
@@ -39,6 +41,10 @@ export function CategoryContextHeading({
     <g data-context={category.id} opacity={opacity}>
       <FitText
         text={input.headings.after}
+        fit={{
+          slotId: `categories.${index}.contextHeading`,
+          fieldPath: ["headings", "after"],
+        }}
         x={344}
         y={y - 12}
         width={520}

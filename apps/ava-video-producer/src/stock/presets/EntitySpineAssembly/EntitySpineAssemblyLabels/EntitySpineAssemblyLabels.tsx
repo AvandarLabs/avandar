@@ -12,8 +12,15 @@ export function EntitySpineAssemblyLabels({
   input,
   frame,
 }: Readonly<Props>): ReactNode {
+  const copyPhase = frame >= 140 ? "after" : "before";
   return (
     <LabelSlots
+      fits={[
+        { slotId: "copy.context", fieldPath: ["copy", "context"] },
+        { slotId: `copy.${copyPhase}`, fieldPath: ["copy", copyPhase] },
+        { slotId: "field.label", fieldPath: ["field", "label"] },
+        { slotId: "field.unit", fieldPath: ["field", "unit"] },
+      ]}
       labels={[
         [input.copy.context, 50, 580, 850, 14, 1],
         [

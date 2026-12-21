@@ -1,6 +1,7 @@
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import {
   storyboardSchema,
   type Storyboard,
@@ -83,4 +84,12 @@ export const PipelineTestFixtures = {
    * subdirectories, cleaning up after.
    */
   temporary: _temporary,
+  /** Copies the app's `public/fonts` into `<root>/public/fonts`. */
+  copyFontSet: async (root: string): Promise<void> => {
+    await fs.cp(
+      fileURLToPath(new URL("../public/fonts", import.meta.url)),
+      path.join(root, "public/fonts"),
+      { recursive: true },
+    );
+  },
 };

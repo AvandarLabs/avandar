@@ -2,8 +2,18 @@ import { StoryboardTimeline } from "./StoryboardTimeline";
 
 export { assetPathSchema } from "./primitives";
 export { shotSchema } from "./shotSchema";
-export type { Shot, Storyboard } from "./storyboardSchema/storyboardSchema";
-export { storyboardSchema } from "./storyboardSchema/storyboardSchema";
+export type {
+  Shot,
+  Storyboard,
+  StoryboardValidationOptions,
+} from "./storyboardSchema/storyboardSchema";
+export {
+  makeStoryboardSchemaFromOptions,
+  parseStoryboard,
+  safeParseStoryboard,
+  storyboardSchema,
+  storyboardStructureSchema,
+} from "./storyboardSchema/storyboardSchema";
 export { StoryboardTimeline };
 /** Documented timing API available to authored film compositions. */
 export const absoluteCues = StoryboardTimeline.absoluteCues;

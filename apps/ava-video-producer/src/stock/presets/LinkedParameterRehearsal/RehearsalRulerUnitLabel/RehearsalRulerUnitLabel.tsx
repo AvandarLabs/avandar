@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 type Props = {
   unit: string;
   y: number;
+  lane: readonly ["source"] | readonly ["outputs", number];
   tokens: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>;
 };
 
@@ -12,11 +13,16 @@ type Props = {
 export function RehearsalRulerUnitLabel({
   unit,
   y,
+  lane,
   tokens,
 }: Readonly<Props>): ReactNode {
   return (
     <FitText
       text={unit}
+      fit={{
+        slotId: [...lane, "unit"].join("."),
+        fieldPath: [...lane, "unit"],
+      }}
       x={716}
       y={y - 14}
       width={180}

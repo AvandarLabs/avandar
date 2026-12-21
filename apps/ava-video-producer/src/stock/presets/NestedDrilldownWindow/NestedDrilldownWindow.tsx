@@ -30,6 +30,7 @@ export function NestedDrilldownWindow({
       })}
     >
       <FitText
+        fit={{ slotId: "labels.title", fieldPath: ["labels", "title"] }}
         text={input.labels.title}
         x={44}
         y={50}
@@ -41,13 +42,14 @@ export function NestedDrilldownWindow({
       />
       <DrillBreadcrumb input={input} />
       <DrillCompartments frame={frame} input={input} accent={accent} />
-      {input.records.map((record) => {
+      {input.records.map((record, index) => {
         return (
           <DrillRecord
             key={record.id}
             frame={frame}
             input={input}
             record={record}
+            index={index}
             accent={accent}
           />
         );

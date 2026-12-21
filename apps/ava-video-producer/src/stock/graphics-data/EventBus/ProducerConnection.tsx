@@ -3,6 +3,7 @@ import { DrawPath } from "../../graphics-common/DrawPath";
 import { Packet } from "../../graphics-common/Packet/Packet";
 import { Panel } from "../../graphics-common/Panel";
 import { Text } from "../../graphics-common/Text";
+import { useEndpointCardFit } from "./useEndpointCardFit";
 import type { ProducerConnectionData } from "./EventBus.types";
 import type { ReactNode } from "react";
 
@@ -10,6 +11,8 @@ type Props = ProducerConnectionData;
 
 /** Renders the producer connection layer for EventBus. */
 export function ProducerConnection(options: Readonly<Props>): ReactNode {
+  const panel = { x: options.x, y: 121, width: 120, height: 72 };
+  const fit = useEndpointCardFit(panel, "producers", options.i);
   return (
     <>
       <DrawPath
@@ -30,8 +33,14 @@ export function ProducerConnection(options: Readonly<Props>): ReactNode {
         />
       ) : null}
       <Arrive frame={options.frame} index={options.i}>
-        <Panel x={options.x} y={121} width={120} height={72}>
-          <Text role="itemLabel" x={options.center} y={163} anchor="middle">
+        <Panel {...panel}>
+          <Text
+            role="itemLabel"
+            x={options.center}
+            y={163}
+            anchor="middle"
+            fit={fit}
+          >
             {options.name}
           </Text>
         </Panel>

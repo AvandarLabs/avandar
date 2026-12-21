@@ -13,7 +13,7 @@ type Presentation = {
   accent: Options["accent"];
   tokens: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>;
   scene: ReturnType<typeof getJigSceneFromFrame>;
-  action: string;
+  action: "prepare" | "apply" | "retained";
 };
 
 /**
@@ -28,11 +28,6 @@ export function useSharedJigPreparationPresentation({
   const motion = GraphicThemeHooks.useGraphicMotion();
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scene = getJigSceneFromFrame({ motion, frame, input });
-  const action =
-    frame < 49
-      ? input.labels.prepare
-      : frame < 131
-        ? input.labels.apply
-        : input.labels.retained;
+  const action = frame < 49 ? "prepare" : frame < 131 ? "apply" : "retained";
   return { frame, input, accent, tokens, scene, action };
 }

@@ -1,7 +1,7 @@
-import { FitText } from "../../../primitives/FitText/FitText";
 import { LabelSlots } from "../../../primitives/LabelSlots/LabelSlots";
 import { useZoneFractionPresentation } from "./useZoneFractionPresentation";
 import { ZoneFractionValues } from "./ZoneFractionValues";
+import { ZoneRate } from "./ZoneRate";
 import type { Input } from "../PopulationNormalizedMap.schema.ts";
 import type { ReactNode } from "react";
 
@@ -14,24 +14,28 @@ type Props = {
 };
 /** Every denominator stays present even when the numerator hold is disabled. */
 export function ZoneFraction(props: Readonly<Props>): ReactNode {
+  const { index } = props;
   const presentation = useZoneFractionPresentation(props);
 
   return (
     <g data-fraction-zone={props.zone.id}>
       <LabelSlots
+        fits={[
+          {
+            slotId: `zones.${index}.label`,
+            fieldPath: ["zones", index, "label"],
+          },
+        ]}
         labels={[[props.zone.label, 600, presentation.y, 340, 12, 1]]}
       />
-      <ZoneFractionValues {...presentation} />
-      <FitText
-        text={String(props.frame < 72 ? props.zone.records : presentation.rate)}
-        x={750}
-        y={presentation.y + 42}
-        width={185}
-        fontSize={14}
-        maxLines={2}
+      <ZoneFractionValues {...presentation} index={index} />
+      <ZoneRate
+        index={index}
+        count={props.zone.records}
+        rate={presentation.rate}
         color={props.accent}
-        normalizeWhitespace
-        breakLongWords
+        y={presentation.y + 42}
+        isNormalized={props.frame >= 72}
       />
     </g>
   );

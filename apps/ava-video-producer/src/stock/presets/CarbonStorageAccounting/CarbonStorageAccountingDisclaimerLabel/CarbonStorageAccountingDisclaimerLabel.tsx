@@ -13,6 +13,7 @@ export function CarbonStorageAccountingDisclaimerLabel({
   return (
     <FitText
       text={input.copy.disclaimer}
+      fit={{ slotId: "copy.disclaimer", fieldPath: ["copy", "disclaimer"] }}
       x={50}
       y={585}
       width={870}

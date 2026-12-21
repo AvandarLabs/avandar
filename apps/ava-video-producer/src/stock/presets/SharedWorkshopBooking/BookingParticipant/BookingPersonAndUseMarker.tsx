@@ -35,6 +35,12 @@ export function BookingPersonAndUseMarker(options: Readonly<Props>): ReactNode {
         posture={options.scene.use === 1 ? "seated" : "standing"}
       />
       <LabelSlots
+        fits={[
+          {
+            slotId: `requests.${options.index}.personNumber`,
+            fieldPath: ["requests", options.index],
+          },
+        ]}
         labels={[
           [
             String(options.index + 1),

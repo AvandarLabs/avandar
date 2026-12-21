@@ -6,11 +6,13 @@ import type { ReactNode } from "react";
 
 type Props = {
   label: string;
+  verdict: "allowed" | "denied";
   frame: number;
 };
 /** The verdict, appearing once the result has risen. */
 export function PermissionVerdict({
   label,
+  verdict,
   frame,
 }: Readonly<Props>): ReactNode {
   const motion = GraphicThemeHooks.useGraphicMotion();
@@ -23,7 +25,10 @@ export function PermissionVerdict({
         easing: motion.reveal.easing,
       })}
     >
-      <LabelSlots labels={[[label, 55, 580, 840, 18, 1]]} />
+      <LabelSlots
+        fits={[{ slotId: `labels.${verdict}`, fieldPath: ["labels", verdict] }]}
+        labels={[[label, 55, 580, 840, 18, 1]]}
+      />
     </g>
   );
 }

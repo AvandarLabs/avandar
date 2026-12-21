@@ -2,8 +2,9 @@ import { Motion } from "../../../motion";
 import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { missingMessage } from "./WideTableToObservations.controls";
+import type { StockTextRectangle } from "../../contracts/stockTextLayout/stockTextLayout.types";
 import type { getMeasurementStripFromFrame } from "./getMeasurementStripFromFrame";
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 
 type Props = {
   scene: ReturnType<typeof getMeasurementStripFromFrame>;
@@ -134,34 +135,90 @@ function _getMeasureLabelSlots({
   ];
 }
 
-/** Key copies and values keep distinct readable lanes throughout travel. */
-export function MeasurementStripLabels({
+type StripCopyProps = Pick<Props, "scene" | "subjectIndex" | "measureIndex"> & {
+  bounds: StockTextRectangle;
+  stripId: string;
+};
+
+function _getStripValueLabels({
   scene,
-  showSourceGuides,
   subjectIndex,
-  measureIndex,
-}: Readonly<Props>): ReactNode {
-  const motion = GraphicThemeHooks.useGraphicMotion();
+  stripId,
+  bounds,
+}: Readonly<StripCopyProps>): ComponentProps<typeof LabelSlots> {
   const { x, y, progress, subject, measure, value } = scene;
+  const valueIndex = subject.values.findIndex(({ measureId }) => {
+    return measureId === measure.id;
+  });
+  const valuePath = ["subjects", subjectIndex, "values", valueIndex, "value"];
+  return {
+    fits: [
+      {
+        slotId: `${stripId}.subject`,
+        fieldPath: ["subjects", subjectIndex, "label"],
+        bounds,
+      },
+      { slotId: `${stripId}.value`, fieldPath: valuePath, bounds },
+    ],
+    labels: [
+      _getSubjectLabelSlot({ x, y, progress, subject }),
+      _getMeasurementValueLabel({ x, y, progress, value }),
+    ],
+  };
+}
+
+function _getStripMeasureLabels({
+  scene,
+  measureIndex,
+  stripId,
+  bounds,
+}: Readonly<StripCopyProps>): ComponentProps<typeof LabelSlots> {
+  const { x, y, progress, measure } = scene;
+  return {
+    fits: [
+      {
+        slotId: `${stripId}.measure`,
+        fieldPath: ["measures", measureIndex, "label"],
+        bounds,
+      },
+      {
+        slotId: `${stripId}.unit`,
+        fieldPath: ["measures", measureIndex, "unit"],
+        bounds,
+      },
+    ],
+    labels: _getMeasureLabelSlots({ x, y, progress, measure }),
+  };
+}
+
+/** Key copies and values keep their lanes as the observation card moves. */
+export function MeasurementStripLabels(props: Readonly<Props>): ReactNode {
+  const { scene, showSourceGuides, subjectIndex, measureIndex } = props;
+  const motion = GraphicThemeHooks.useGraphicMotion();
+  const { x, y, progress } = scene;
+  const bounds = {
+    x: x + 0.5,
+    y: y - 21.5,
+    width: scene.width - 1,
+    height: 75,
+  };
+  const stripId = `strips.${subjectIndex}.${measureIndex}`;
+  const copyProps = { scene, subjectIndex, measureIndex, bounds, stripId };
   return (
     <g>
       {showSourceGuides ? (
         <LabelSlots
+          fits={[
+            { slotId: `${stripId}.guide`, fieldPath: ["showSourceGuides"] },
+          ]}
           labels={[
             [`${subjectIndex + 1}/${measureIndex + 1}`, x - 30, y, 28, 12, 1],
           ]}
         />
       ) : undefined}
-      <LabelSlots
-        labels={[
-          _getSubjectLabelSlot({ x, y, progress, subject }),
-          _getMeasurementValueLabel({ x, y, progress, value }),
-        ]}
-      />
+      <LabelSlots {..._getStripValueLabels(copyProps)} />
       <g opacity={motion.ramp(progress, LABEL_REVEAL_AT, LABEL_REVEAL_SPAN)}>
-        <LabelSlots
-          labels={_getMeasureLabelSlots({ x, y, progress, measure })}
-        />
+        <LabelSlots {..._getStripMeasureLabels(copyProps)} />
       </g>
     </g>
   );

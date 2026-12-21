@@ -13,13 +13,17 @@ type Options = {
 };
 
 /** Layout and appearance values returned for the current frame. */
+type SectionLabel = ComponentProps<typeof FitText> & {
+  field: "heading" | "body";
+};
+
 type Presentation = {
   index: Options["index"];
   showPageNumbers: Options["showPageNumbers"];
   margins: Options["margins"];
   accent: Options["accent"];
   tokens: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>;
-  labels: Array<ComponentProps<typeof FitText>>;
+  labels: SectionLabel[];
 };
 
 /**
@@ -34,9 +38,10 @@ export function useReportPageCopyPresentation({
   accent,
 }: Readonly<Options>): Presentation {
   const tokens = GraphicThemeHooks.useGraphicTokens();
-  const labels: Array<ComponentProps<typeof FitText>> = [
+  const labels: SectionLabel[] = [
     {
       text: section.heading,
+      field: "heading",
       x: 20,
       y: 22,
       width: 744,
@@ -45,6 +50,7 @@ export function useReportPageCopyPresentation({
     },
     {
       text: section.body,
+      field: "body",
       x: 20,
       y: 54,
       width: 744,

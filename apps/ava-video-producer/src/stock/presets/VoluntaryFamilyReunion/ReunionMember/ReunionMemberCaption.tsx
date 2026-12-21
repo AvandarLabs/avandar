@@ -15,6 +15,8 @@ type Props = {
   member: Readonly<ParentProps>["member"];
   input: Readonly<ParentProps>["input"];
   x: number;
+  index: number;
+  groupIndex: number;
 };
 
 /** Renders the reunion member caption in authored paint order. */
@@ -23,6 +25,16 @@ export function ReunionMemberCaption(options: Readonly<Props>): ReactNode {
     <>
       {options.input.showMemberLabels ? (
         <FitText
+          fit={{
+            slotId: `groups.${options.groupIndex}.members.${options.index}.label`,
+            fieldPath: [
+              "groups",
+              options.groupIndex,
+              "members",
+              options.index,
+              "label",
+            ],
+          }}
           text={options.member.label}
           x={options.x}
           y={444}

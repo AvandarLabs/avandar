@@ -14,17 +14,18 @@ type Props = GraphicProps & { input: Input };
 /**
  * Physical retained mass and signed CO2e accounting share an explicit boundary.
  */
-export function CarbonStorageAccounting({
-  input = DEFAULT_INPUT,
-  frame,
-  accent,
-}: Readonly<Props>): ReactNode {
+export function CarbonStorageAccounting(props: Readonly<Props>): ReactNode {
+  const { input = DEFAULT_INPUT, frame, accent } = props;
   return (
     <g>
       <g data-boundary>
         <CarbonBoundaryLabel input={input} />
         <FitText
           text={input.boundary.periodLabel}
+          fit={{
+            slotId: "boundary.periodLabel",
+            fieldPath: ["boundary", "periodLabel"],
+          }}
           x={50}
           y={78}
           width={860}
@@ -35,6 +36,10 @@ export function CarbonStorageAccounting({
         />
         <FitText
           text={input.boundary.includedActivities}
+          fit={{
+            slotId: "boundary.includedActivities",
+            fieldPath: ["boundary", "includedActivities"],
+          }}
           x={50}
           y={110}
           width={860}

@@ -1,9 +1,18 @@
-import { LiteralDataText } from "../../../primitives/LiteralDataText/LiteralDataText";
 import { ComparisonStroke } from "./ComparisonStroke";
+import { ComparisonTagsShared } from "./ComparisonTagsShared";
+import { DocumentComparisonValue } from "./DocumentComparisonValue";
 import type { Input } from "../DocumentRegionDriftCheck.schema";
 import type { ReactNode } from "react";
 
 type Props = { input: Input; frame: number; accent: string };
+
+const VALUE_SITES = [
+  ["saved", "header", 416],
+  ["current", "header", 416],
+  ["saved", "fingerprint", 450],
+  ["current", "fingerprint", 450],
+] as const;
+
 /** Header and fingerprint tags have independent, exact comparison strokes. */
 export function ComparisonTags({
   input,
@@ -12,19 +21,23 @@ export function ComparisonTags({
 }: Readonly<Props>): ReactNode {
   return (
     <g>
-      <LiteralDataText value={input.saved.header} x={52} y={416} />
-      <LiteralDataText value={input.current.header} x={508} y={416} />
-      <LiteralDataText value={input.saved.fingerprint} x={52} y={450} />
-      <LiteralDataText value={input.current.fingerprint} x={508} y={450} />
+      {VALUE_SITES.map(([side, field, y]) => {
+        return (
+          <DocumentComparisonValue
+            key={`${side}.${field}`}
+            {...{ input, side, field, y }}
+          />
+        );
+      })}
       <ComparisonStroke
-        y={412}
+        y={ComparisonTagsShared.headerY}
         isMatch={input.saved.header === input.current.header}
         frame={frame}
         at={51}
         accent={accent}
       />
       <ComparisonStroke
-        y={446}
+        y={ComparisonTagsShared.fingerprintY}
         isMatch={input.saved.fingerprint === input.current.fingerprint}
         frame={frame}
         at={78}

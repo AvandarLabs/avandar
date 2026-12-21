@@ -6,6 +6,10 @@ import { registerStockPresetAssertions } from "../../../../../../tests/helpers/r
 import { registerStockTextLayoutAssertions } from "../../../../../../tests/helpers/registerStockTextLayoutAssertions/registerStockTextLayoutAssertions";
 import { SvgAttributes } from "../../../../../../tests/helpers/SvgAttributes";
 import { SvgPaintAssertions } from "../../../../../../tests/helpers/SvgPaintAssertions/SvgPaintAssertions";
+import { getStockRequestTextFitReport } from "../../../../../showcase/textFit/getStockRequestTextFitReport";
+import { BUILT_IN_VIDEO_THEMES } from "../../../../../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
+import { VideoThemeSnapshots } from "../../../../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
+import { drawStock } from "../../../../textFit/__tests__/ownBoxStockTextFitTestHelpers";
 import { getSnapshotCellFromFrame } from "../../getSnapshotCellFromFrame";
 import { publicationSnapshotSliceContract as contract } from "../../PublicationSnapshotSlice.contract";
 import {
@@ -15,6 +19,111 @@ import {
 import { inputSchema } from "../../PublicationSnapshotSlice.schema";
 import { assertReversedArbitraryStringCopiesNumColumns as _assertReversedArbitraryStringCopiesNumColumns } from "./assertReversedArbitraryStringCopiesNumColumns";
 import { PublicationSnapshotTestHelpers } from "./PublicationSnapshotTestHelpers";
+import type { VideoThemePatch } from "../../../../../videoTheme/videoTheme.types";
+
+const SNAPSHOT_PRESET = "publication-snapshot-slice";
+
+function _getSnapshotTheme(
+  patch: VideoThemePatch,
+): ReturnType<typeof VideoThemeSnapshots.fromLibrary> {
+  return VideoThemeSnapshots.fromLibrary({
+    library: BUILT_IN_VIDEO_THEMES,
+    themeId: "figtree-studio",
+    patches: [patch],
+  });
+}
+
+test("copied text fits its cell and the enclosing published frame", () => {
+  const dense = fixtures.find(propEq("id", "dense"));
+  assert.ok(dense);
+  const input = structuredClone(dense.input);
+  input.table.rows.forEach((row) => {
+    row.cells = row.cells.map(() => {
+      return "";
+    });
+  });
+  input.table.columns.forEach((column) => {
+    column.label = "";
+  });
+  input.liveEdit.value = "V";
+  input.publication.label = " ";
+  input.publication.revision = "R";
+  input.copy = { context: "C", result: "R", source: "S" };
+  input.table.rows[0].cells[0] = "WWWWWWW WWWWWWW";
+  const request = { preset: SNAPSHOT_PRESET, schemaVersion: 1, input } as const;
+  const theme = _getSnapshotTheme({
+    other: {
+      video: {
+        semantic: {
+          corner: { cell: 160 },
+          text: { graphic: { data: { lineHeight: 2.5 } } },
+        },
+      },
+    },
+  });
+  const source = VideoThemeSnapshots.toSource({
+    snapshot: theme,
+    overrideIds: [SNAPSHOT_PRESET],
+  });
+  const report = getStockRequestTextFitReport({ request, theme });
+  assert.equal(report.ok, false);
+  assert.ok(
+    report.issues.some(({ slotId, fieldPath, reason }) => {
+      return (
+        slotId === "snapshot.cells.0.0" &&
+        fieldPath.join(".") === "input.table.rows.0.cells.0" &&
+        reason === "word-overflow"
+      );
+    }),
+  );
+  assert.throws(() => {
+    return drawStock(request, source, 179);
+  }, /snapshot\.cells\.0\.0.*word-overflow.*table\.rows\.0\.cells\.0/);
+});
+
+test("published diagnostics retain both the original and edited cell fields", () => {
+  const input = structuredClone(DEFAULT_INPUT);
+  input.table.columns.push({ id: "extra", label: "E" });
+  input.table.rows.forEach((row) => {
+    row.cells.push("E");
+  });
+  input.selection = { rowIds: ["a"], columnIds: ["items"] };
+  input.table.rows[0].cells[1] = "W".repeat(18);
+  input.liveEdit.value = "M".repeat(18);
+  const request = { preset: SNAPSHOT_PRESET, schemaVersion: 1, input } as const;
+  const theme = _getSnapshotTheme({
+    other: {
+      video: {
+        semantic: {
+          text: {
+            graphic: { data: { letterSpacing: 0.24, lineHeight: 3 } },
+          },
+        },
+      },
+    },
+  });
+  const source = VideoThemeSnapshots.toSource({
+    snapshot: theme,
+    overrideIds: [SNAPSHOT_PRESET],
+  });
+  const { issues } = getStockRequestTextFitReport({ request, theme });
+  const fieldBySlot = new Map(
+    issues.map(({ slotId, fieldPath }) => {
+      return [slotId, fieldPath.join(".")];
+    }),
+  );
+  assert.equal(
+    fieldBySlot.get("source.cells.0.1"),
+    "input.table.rows.0.cells.1",
+  );
+  assert.equal(fieldBySlot.get("liveEdit.value"), "input.liveEdit.value");
+  assert.throws(() => {
+    return drawStock(request, source, 110);
+  }, /source\.cells\.0\.1.*table\.rows\.0\.cells\.1/);
+  assert.throws(() => {
+    return drawStock(request, source, 120);
+  }, /liveEdit\.value: height-overflow/);
+});
 
 test("selected cells retain pre-edit values and revision while the live source changes", () => {
   const markup = PublicationSnapshotTestHelpers.render({ frame: 150 });

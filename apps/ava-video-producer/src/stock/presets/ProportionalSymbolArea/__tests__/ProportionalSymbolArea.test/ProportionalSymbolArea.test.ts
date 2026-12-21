@@ -13,6 +13,7 @@ import { prop } from "@avandar/utils";
 import { registerStockDefaultTextAssertions } from "../../../../../../tests/helpers/registerStockDefaultTextAssertions";
 import { registerStockPresetAssertions } from "../../../../../../tests/helpers/registerStockPresetAssertions";
 import { registerStockTextLayoutAssertions } from "../../../../../../tests/helpers/registerStockTextLayoutAssertions/registerStockTextLayoutAssertions";
+import { parseStockInput } from "../../../../contracts/parseStockInput/parseStockInput";
 import { proportionalSymbolAreaContract as contract } from "../../ProportionalSymbolArea.contract";
 import {
   DEFAULT_INPUT,
@@ -59,6 +60,15 @@ test("fixtures retain exact input while schemas reject invalid documents", () =>
   invalidInputs.forEach((input) => {
     return assert.equal(inputSchema.safeParse(input).success, false);
   });
+});
+
+test("omitted area input expands to an independent copy of the default", () => {
+  const first = parseStockInput({ preset: "proportional-symbol-area" });
+  first.copy.context = "Changed";
+  assert.deepEqual(
+    parseStockInput({ preset: "proportional-symbol-area" }),
+    DEFAULT_INPUT,
+  );
 });
 
 registerStockPresetAssertions({

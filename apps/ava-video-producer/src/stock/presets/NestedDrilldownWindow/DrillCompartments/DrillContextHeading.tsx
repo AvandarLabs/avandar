@@ -1,4 +1,15 @@
-import { FitText } from "../../../primitives/FitText/FitText";
+import { PaintedFitText } from "../../../primitives/FitText/PaintedFitText/PaintedFitText";
+import {
+  getStockLabelSlot,
+  STOCK_TEXT_CANVAS,
+} from "../../../primitives/stockTextSlots";
+import { measureSlotForPaint } from "../../../textFit/measureSlotForPaint";
+import { useTextFitCollector } from "../../../textFit/useTextFitCollector";
+import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import {
+  COMPARTMENT_HALF_STROKE,
+  PARENT_COMPARTMENT_TOP,
+} from "../DrillCompartmentGeometry.constants";
 import { DrillTiming } from "../DrillTiming";
 import type { useDrillCompartmentsPresentation } from "./useDrillCompartmentsPresentation";
 import type { ReactNode } from "react";
@@ -8,21 +19,36 @@ type Props = Pick<
   "frame" | "input"
 >;
 /** Render the drill context heading. */
-export function DrillContextHeading(props: Readonly<Props>): ReactNode {
-  return (
-    <FitText
-      text={
-        props.frame < DrillTiming.CHILD_CUE
-          ? props.input.dimensions[0]
-          : props.input.labels.context
-      }
-      x={44}
-      y={154}
-      width={872}
-      fontSize={14}
-      maxLines={1}
-      breakLongWords
-      normalizeWhitespace
-    />
+export function DrillContextHeading({
+  frame,
+  input,
+}: Readonly<Props>): ReactNode {
+  const theme = GraphicThemeHooks.useGraphicTheme();
+  const collector = useTextFitCollector();
+  const text =
+    frame < DrillTiming.CHILD_CUE ? input.dimensions[0] : input.labels.context;
+  const label = getStockLabelSlot(
+    theme,
+    "nested-drilldown-window",
+    ["labels", "context"],
+    text,
+    44,
+    154,
+    872,
+    14,
+    1,
   );
+  const fitted = measureSlotForPaint({
+    collector,
+    slot: {
+      ...label,
+      slotId: "contextHeading",
+      envelopeTexts: [input.dimensions[0], input.labels.context],
+      availableBounds: {
+        ...STOCK_TEXT_CANVAS,
+        height: PARENT_COMPARTMENT_TOP - COMPARTMENT_HALF_STROKE,
+      },
+    },
+  });
+  return <PaintedFitText fitted={fitted} />;
 }

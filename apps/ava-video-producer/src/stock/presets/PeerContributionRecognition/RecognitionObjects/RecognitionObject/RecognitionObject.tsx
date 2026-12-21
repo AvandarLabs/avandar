@@ -4,7 +4,7 @@ import { getRecognitionObjectLayout } from "./getRecognitionObjectLayout";
 import { RecognitionArtifactGlyph } from "./RecognitionArtifactGlyph";
 import { RecognitionObjectBody } from "./RecognitionObjectBody";
 import type { useRecognitionObjectsPresentation } from "../useRecognitionObjectsPresentation";
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 
 type Props = Pick<
   ReturnType<typeof useRecognitionObjectsPresentation>,
@@ -15,10 +15,33 @@ type Props = Pick<
   >["input"]["contributions"][number];
   index: number;
 };
+
+function _getAuthorshipProps({
+  props,
+  x,
+}: Readonly<{
+  props: Readonly<Props>;
+  x: number;
+}>): ComponentProps<typeof LabelSlots> {
+  const { input, index } = props;
+  return {
+    fits: [
+      {
+        slotId: `contributions.${index}.authorship`,
+        fieldPath: ["people", "contributor"],
+      },
+    ],
+    labels: [[input.people.contributor, x, 365, 180, 14, 3]],
+  };
+}
+
 /** Render one recognition object. */
 export function RecognitionObject(props: Readonly<Props>): ReactNode {
   const presentation = getRecognitionObjectLayout(props);
 
+  const authorship = (
+    <LabelSlots {..._getAuthorshipProps({ props, x: presentation.x })} />
+  );
   return (
     <g
       key={props.item.id}
@@ -30,6 +53,12 @@ export function RecognitionObject(props: Readonly<Props>): ReactNode {
     >
       <g data-contribution-caption={props.item.id}>
         <LabelSlots
+          fits={[
+            {
+              slotId: `contributions.${props.index}.label`,
+              fieldPath: ["contributions", props.index, "label"],
+            },
+          ]}
           labels={[[props.item.label, presentation.x - 10, 145, 180, 16, 4]]}
         />
       </g>
@@ -43,20 +72,10 @@ export function RecognitionObject(props: Readonly<Props>): ReactNode {
             fill="none"
             stroke={props.accent}
           />
-          <LabelSlots
-            labels={[
-              [props.input.people.contributor, presentation.x, 365, 180, 14, 3],
-            ]}
-          />
+          {authorship}
         </g>
       ) : presentation.focused ? (
-        <g data-authorship-byline="true">
-          <LabelSlots
-            labels={[
-              [props.input.people.contributor, presentation.x, 365, 180, 14, 3],
-            ]}
-          />
-        </g>
+        <g data-authorship-byline="true">{authorship}</g>
       ) : undefined}
     </g>
   );

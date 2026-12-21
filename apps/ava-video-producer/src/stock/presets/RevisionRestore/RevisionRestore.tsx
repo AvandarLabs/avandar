@@ -25,9 +25,11 @@ export function RevisionRestore({
   const previous = input.revisions.at(-1)!.content;
   const numLines = Math.max(previous.length, selected.content.length);
   const content = Array.from({ length: numLines }, (_, index) => {
-    return frame >= 78 + ((index + 1) * 48) / numLines
-      ? selected.content[index]
-      : previous[index];
+    const isRestored = frame >= 78 + ((index + 1) * 48) / numLines;
+    return {
+      text: isRestored ? selected.content[index] : previous[index],
+      revisionIndex: isRestored ? selectedIndex : input.revisions.length - 1,
+    };
   });
   return (
     <g opacity={motion.reveal(frame, 12)}>

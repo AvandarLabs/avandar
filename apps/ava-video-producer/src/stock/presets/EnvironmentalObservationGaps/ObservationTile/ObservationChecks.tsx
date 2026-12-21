@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { Text } from "../../../graphics-common/Text";
 import { SketchedShape } from "../../../primitives/SketchedShape";
 import type { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
@@ -18,7 +19,30 @@ type Props = {
   tokens: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>;
   scales: ReturnType<typeof GraphicThemeHooks.useGraphicShapeScales>;
   checks: ReturnType<typeof makeObservationLayoutFromInput>["checks"];
+  cells: ReturnType<typeof makeObservationLayoutFromInput>["cells"];
 };
+
+function _getBadgeFit({
+  options,
+  check,
+}: Readonly<{ options: Readonly<Props>; check: Props["checks"][number] }>) {
+  const cell = options.cells.find(propEq("id", check.cellId))!;
+  return {
+    slotId: `fieldChecks.${check.key - 1}.badge`,
+    fieldPath: ["fieldChecks", check.key - 1, "id"],
+    container: {
+      left: cell.x,
+      top: cell.y,
+      width: cell.width,
+      height: cell.height,
+      stroke: 0.5,
+      radius: 0,
+    },
+    unsupportedGeometry: options.tokens.sketch.box.roughness
+      ? ("rough-box" as const)
+      : undefined,
+  };
+}
 
 /** Renders the observation checks in authored paint order. */
 export function ObservationChecks(options: Readonly<Props>): ReactNode {
@@ -38,6 +62,7 @@ export function ObservationChecks(options: Readonly<Props>): ReactNode {
               )}
             />
             <Text
+              fit={_getBadgeFit({ options, check })}
               x={check.x + 8}
               y={check.y + 4}
               role="data"

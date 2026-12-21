@@ -14,6 +14,7 @@ export function StandardOutcome({ input }: Readonly<Props>): ReactNode {
     <>
       <g data-standard-outcome="true">
         <FitText
+          fit={{ slotId: "rule.outcome", fieldPath: ["rule", "outcome"] }}
           text={input.rule.outcome}
           x={790}
           y={side < 0 ? 330 : 210}
@@ -26,6 +27,10 @@ export function StandardOutcome({ input }: Readonly<Props>): ReactNode {
         />
       </g>
       <FitText
+        fit={{
+          slotId: "pathLabels.standard",
+          fieldPath: ["pathLabels", "standard"],
+        }}
         text={input.pathLabels.standard}
         x={550}
         y={side < 0 ? 340 : 240}
