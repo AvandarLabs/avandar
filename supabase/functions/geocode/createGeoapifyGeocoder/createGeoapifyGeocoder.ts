@@ -4,19 +4,26 @@ import {
   BAD_REQUEST,
   GATEWAY_TIMEOUT,
 } from "@sbfn/_shared/httpCodes.ts";
+import {
+  buildGeoapifySearchParams,
+  MAX_CANDIDATES,
+} from "@sbfn/geocode/createGeoapifyGeocoder/buildGeoapifySearchParams.ts";
 import { z } from "zod";
 import type {
-  GeocodeBiasBox,
   GeocodeCandidate,
   GeocoderProvider,
 } from "@sbfn/geocode/GeocoderProvider.types.ts";
 
 const GEOAPIFY_SEARCH_URL = "https://api.geoapify.com/v1/geocode/search";
-const MAX_CANDIDATES = 5;
 const REQUEST_TIMEOUT_MS = 5000;
 
 /** Longest address text the provider will search for. */
 export const MAX_GEOCODE_TEXT_LENGTH = 200;
+
+/** Optional label language accepted by address search callers. */
+export const GeocodeLanguageSchema = z
+  .enum(["en", "es", "pt", "fr", "sw", "ar", "zh"])
+  .optional();
 
 const GeoapifyResponseSchema = z.object({
   results: z
@@ -30,23 +37,6 @@ const GeoapifyResponseSchema = z.object({
     )
     .default([]),
 });
-
-function _isValidBiasBox(box: GeocodeBiasBox): boolean {
-  const { west, south, east, north } = box;
-  const isLongitude = (value: number): boolean => {
-    return Number.isFinite(value) && value >= -180 && value <= 180;
-  };
-  const isLatitude = (value: number): boolean => {
-    return Number.isFinite(value) && value >= -90 && value <= 90;
-  };
-  return (
-    isLongitude(west) &&
-    isLongitude(east) &&
-    isLatitude(south) &&
-    isLatitude(north) &&
-    south <= north
-  );
-}
 
 async function _fetchJson({
   fetchFn,
@@ -89,28 +79,6 @@ async function _fetchJson({
   }
 }
 
-function _buildSearchUrl(
-  options: Readonly<{
-    apiKey: string;
-    text: string;
-    biasBox: GeocodeBiasBox | undefined;
-  }>,
-): URL {
-  const url = new URL(GEOAPIFY_SEARCH_URL);
-  url.searchParams.set("text", options.text);
-  url.searchParams.set("limit", String(MAX_CANDIDATES));
-  url.searchParams.set("format", "json");
-  url.searchParams.set("apiKey", options.apiKey);
-  const box = options.biasBox;
-  if (box && _isValidBiasBox(box)) {
-    url.searchParams.set(
-      "bias",
-      `rect:${box.west},${box.south},${box.east},${box.north}`,
-    );
-  }
-  return url;
-}
-
 function _toCandidate(
   result: z.infer<typeof GeoapifyResponseSchema>["results"][number],
 ): GeocodeCandidate {
@@ -126,28 +94,32 @@ function _toCandidate(
  * The Geoapify (OpenStreetMap-based) `GeocoderProvider`. Its results may be
  * stored with OpenStreetMap attribution, which places need. Errors never
  * carry the searched text, because it can be an address. Empty text, or text
- * over `MAX_GEOCODE_TEXT_LENGTH`, throws a 400. A bias box with non-finite or
- * out-of-range values is dropped rather than sent.
+ * over `MAX_GEOCODE_TEXT_LENGTH`, or an unsupported label language throws a
+ * 400. An unusable bias box falls back to worldwide search.
  */
 export function createGeoapifyGeocoder(
   options: Readonly<{ apiKey: string; fetchFn: typeof fetch }>,
 ): GeocoderProvider {
   return {
-    search: async ({ text, biasBox }) => {
-      const trimmedText = text.trim();
-      if (trimmedText === "" || trimmedText.length > MAX_GEOCODE_TEXT_LENGTH) {
+    search: async (input) => {
+      const trimmedText = input.text.trim();
+      if (
+        trimmedText === "" ||
+        trimmedText.length > MAX_GEOCODE_TEXT_LENGTH ||
+        !GeocodeLanguageSchema.safeParse(input.lang).success
+      ) {
         throw new AvaHTTPError(
           "The address to search for is not valid.",
           BAD_REQUEST,
         );
       }
+      const params = buildGeoapifySearchParams(input);
+      const url = new URL(GEOAPIFY_SEARCH_URL);
+      url.search = params.toString();
+      url.searchParams.set("apiKey", options.apiKey);
       const body = await _fetchJson({
         fetchFn: options.fetchFn,
-        url: _buildSearchUrl({
-          apiKey: options.apiKey,
-          text: trimmedText,
-          biasBox,
-        }),
+        url,
       });
       const parsed = GeoapifyResponseSchema.safeParse(body);
       if (!parsed.success) {

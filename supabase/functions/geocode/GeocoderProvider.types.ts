@@ -6,6 +6,13 @@ export type GeocodeBiasBox = {
   north: number;
 };
 
+/** Free-text search with optional label language and geographic bias. */
+export type GeocodeSearchInput = {
+  text: string;
+  lang?: string;
+  biasBox?: GeocodeBiasBox;
+};
+
 /** One address match, as the place tool shows it. */
 export type GeocodeCandidate = {
   label: string;
@@ -22,6 +29,6 @@ export type GeocodeCandidate = {
  */
 export type GeocoderProvider = {
   search: (
-    options: Readonly<{ text: string; biasBox: GeocodeBiasBox | undefined }>,
+    options: Readonly<GeocodeSearchInput>,
   ) => Promise<GeocodeCandidate[]>;
 };
