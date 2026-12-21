@@ -266,4 +266,120 @@ describe("appendBlockToDashboard", () => {
       canEditWorkspaceDashboard({ workspaceId: "ws-1", dashboardId: "d-1" }),
     ).resolves.toBe(false);
   });
+
+  it("assigns a stable per-card Map block ID, deduplicates retries and conflicts, allows distinct cards, and rejects invalid/colliding IDs", async () => {
+    _givenEditableDashboard();
+    readChatMapMock.mockResolvedValue({
+      kind: "ready",
+      map: { id: M1, name: "Origins" },
+    });
+    updateIfUnchangedMock.mockResolvedValue({ id: "d-1" });
+
+    const saved = await appendBlockToDashboard({
+      workspaceId: "ws-1" as Workspace.Id,
+      dashboardId: "d-1",
+      block: MAP_BLOCK,
+      cardId: "card-1",
+    });
+    expect(saved).toEqual({ kind: "saved" });
+    const firstItem = prepareDocumentMock.mock.calls[0]![0].data.content[0];
+    expect(firstItem.props.id).toBe("Map-card-card-1");
+
+    // Lost-response Retry: dashboard already holds this card's Map block.
+    updateIfUnchangedMock.mockClear();
+    getByIdMock.mockResolvedValueOnce({
+      ...DASHBOARD,
+      config: {
+        ...DASHBOARD.config,
+        content: [{ type: "Map", props: { id: "Map-card-card-1", mapId: M1 } }],
+      },
+    });
+    const retried = await appendBlockToDashboard({
+      workspaceId: "ws-1" as Workspace.Id,
+      dashboardId: "d-1",
+      block: MAP_BLOCK,
+      cardId: "card-1",
+    });
+    expect(retried).toEqual({ kind: "saved" });
+    expect(updateIfUnchangedMock).not.toHaveBeenCalled();
+
+    // Conflict retry: competing confirmation wrote card-1 between attempts.
+    getByIdMock
+      .mockResolvedValueOnce(DASHBOARD)
+      .mockResolvedValueOnce({
+        ...DASHBOARD,
+        config: {
+          ...DASHBOARD.config,
+          content: [
+            { type: "Map", props: { id: "Map-card-card-1", mapId: M1 } },
+          ],
+        },
+      });
+    updateIfUnchangedMock.mockResolvedValueOnce(undefined);
+    const raced = await appendBlockToDashboard({
+      workspaceId: "ws-1" as Workspace.Id,
+      dashboardId: "d-1",
+      block: MAP_BLOCK,
+      cardId: "card-1",
+    });
+    expect(raced).toEqual({ kind: "saved" });
+    expect(updateIfUnchangedMock).toHaveBeenCalledTimes(1);
+
+    // Distinct card for the same map still appends cleanly.
+    prepareDocumentMock.mockClear();
+    updateIfUnchangedMock.mockResolvedValueOnce({ id: "d-1" });
+    getByIdMock.mockResolvedValueOnce({
+      ...DASHBOARD,
+      config: {
+        ...DASHBOARD.config,
+        content: [{ type: "Map", props: { id: "Map-card-card-1", mapId: M1 } }],
+      },
+    });
+    const secondCard = await appendBlockToDashboard({
+      workspaceId: "ws-1" as Workspace.Id,
+      dashboardId: "d-1",
+      block: MAP_BLOCK,
+      cardId: "card-2",
+    });
+    expect(secondCard).toEqual({ kind: "saved" });
+    expect(prepareDocumentMock.mock.calls[0]![0].data.content).toHaveLength(2);
+    expect(prepareDocumentMock.mock.calls[0]![0].data.content[1].props.id).toBe(
+      "Map-card-card-2",
+    );
+
+    // Collision or invalid cardId fails closed without writing.
+    updateIfUnchangedMock.mockClear();
+    getByIdMock.mockResolvedValueOnce({
+      ...DASHBOARD,
+      config: {
+        ...DASHBOARD.config,
+        content: [
+          {
+            type: "Map",
+            props: {
+              id: "Map-card-card-1",
+              mapId: "bbbbbbbb-1111-4111-8111-bbbbbbbbbbbb",
+            },
+          },
+        ],
+      },
+    });
+    await expect(
+      appendBlockToDashboard({
+        workspaceId: "ws-1" as Workspace.Id,
+        dashboardId: "d-1",
+        block: MAP_BLOCK,
+        cardId: "card-1",
+      }),
+    ).resolves.toEqual({ kind: "unavailable" });
+    await expect(
+      appendBlockToDashboard({
+        workspaceId: "ws-1" as Workspace.Id,
+        dashboardId: "d-1",
+        block: MAP_BLOCK,
+        cardId: "   ",
+      }),
+    ).resolves.toEqual({ kind: "unavailable" });
+    expect(updateIfUnchangedMock).not.toHaveBeenCalled();
+  });
 });

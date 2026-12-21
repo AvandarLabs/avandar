@@ -193,6 +193,7 @@ export async function confirmAgentDashboardCard(
     workspaceId: identity.workspaceId as Workspace.Id,
     dashboardId: dashboard.id,
     block: card.block,
+    ...(card.block.kind === "Map" ? { cardId: card.cardId } : {}),
     ...(isCurrent ? { isCurrent } : {}),
   });
   if (result.kind === "saved") {

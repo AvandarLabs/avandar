@@ -8,8 +8,40 @@ import type { AvaPageData } from "@/views/DashboardApp/AvaPage/AvaPage.types";
 
 type PuckContentItem = AvaPageData["content"][number];
 
+const CARD_ID_PATTERN = /^[A-Za-z0-9_-]{1,128}$/;
+
 function createBlockId(type: string): string {
   return `${type}-${crypto.randomUUID()}`;
+}
+
+/**
+ * Derives a deterministic, collision-safe Puck block ID for a confirmed Map
+ * card so retries and concurrent confirmations do not duplicate blocks.
+ * Returns undefined when `cardId` is empty or malformed.
+ */
+export function makeMapBlockIdFromCardId(cardId: string): string | undefined {
+  const trimmed = cardId.trim();
+  if (!CARD_ID_PATTERN.test(trimmed)) {
+    return undefined;
+  }
+  return `Map-card-${trimmed}`;
+}
+
+/**
+ * Builds one Map Puck item with a caller-supplied stable block ID, used by
+ * confirmed dashboard cards so retries stay idempotent.
+ */
+export function buildPendingMapBlock(
+  options: Readonly<{ mapId: string; blockId: string }>,
+): PuckContentItem {
+  return {
+    type: "Map",
+    props: {
+      ...DEFAULT_MAP_PBLOCK_SETTINGS,
+      id: options.blockId,
+      mapId: uuidType<AvaMap.Id>().parse(options.mapId),
+    },
+  };
 }
 
 function buildDataVizItem(
@@ -167,14 +199,10 @@ export function buildPendingDashboardBlock(
     case "Card":
       return _buildTableOrCardBlock(block);
     case "Map":
-      return {
-        type: "Map",
-        props: {
-          ...DEFAULT_MAP_PBLOCK_SETTINGS,
-          id: createBlockId("Map"),
-          mapId: uuidType<AvaMap.Id>().parse(block.mapId),
-        },
-      };
+      return buildPendingMapBlock({
+        mapId: block.mapId,
+        blockId: createBlockId("Map"),
+      });
     default: {
       const _exhaustive: never = block;
       return _exhaustive;

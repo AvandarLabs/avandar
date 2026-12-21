@@ -12,7 +12,7 @@ const CandidateSchema = z.object({
 
 const AgentDashboardBlockSchema = z.object({
   version: z.literal(1),
-  cardId: z.string().min(1),
+  cardId: z.string().trim().min(1).max(128),
   block: z.unknown(),
   candidates: z.array(CandidateSchema).min(1),
 });

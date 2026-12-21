@@ -61,11 +61,7 @@ vi.mock("@/hooks/permissions/useHasPermission/useHasPermission", () => {return {
 vi.mock("@/clients/maps/AvaMapClient/AvaMapClient", () => {
   return {
     AvaMapClient: {
-      QueryKeys: {
-        getAll: () => {
-          return ["maps"];
-        },
-      },
+      QueryKeys: { getAll: () => {return ["maps"]} },
       useInsert: (options: unknown) => {
         useInsertOptionsMock(options);
         return [insertMock, false];
@@ -87,15 +83,13 @@ vi.mock("@/components/layouts/AppSlate/AppSlate", () => {
       children: React.ReactNode;
       title?: string;
       toolbarButtonSection?: React.ReactNode;
-    }) => {
-      return (
-        <main>
-          <h1>{title}</h1>
-          {toolbarButtonSection}
-          {children}
-        </main>
-      );
-    },
+    }) => {return (
+      <main>
+        <h1>{title}</h1>
+        {toolbarButtonSection}
+        {children}
+      </main>
+    )},
   };
 });
 vi.mock("@avandar/ui", async (importOriginal) => {
@@ -186,17 +180,15 @@ function _renderList(
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
-  const wrap = (nextProps: typeof props): ReactElement => {
-    return (
-      <QueryClientProvider client={queryClient}>
-        <MapListView
-          avaMaps={nextProps.avaMaps ?? []}
-          workspaceSlug={nextProps.workspaceSlug ?? "test-workspace"}
-          datasetId={nextProps.datasetId}
-        />
-      </QueryClientProvider>
-    );
-  };
+  const wrap = (nextProps: typeof props): ReactElement => {return (
+    <QueryClientProvider client={queryClient}>
+      <MapListView
+        avaMaps={nextProps.avaMaps ?? []}
+        workspaceSlug={nextProps.workspaceSlug ?? "test-workspace"}
+        datasetId={nextProps.datasetId}
+      />
+    </QueryClientProvider>
+  )};
   const result = baseRender(wrap(props));
   return {
     ...result,
@@ -323,7 +315,9 @@ describe("MapListView", () => {
     expect(insertMock).not.toHaveBeenCalled();
     fireEvent.click(button);
     fireEvent.click(button);
-    expect(insertMock).toHaveBeenCalledTimes(1);
+    await waitFor(() => {
+      expect(insertMock).toHaveBeenCalledTimes(1);
+    });
     expect(navigateMock).not.toHaveBeenCalled();
     const insertedData = insertMock.mock.calls[0]?.[0]?.data as AvaMap.T;
     expect(insertedData.config.layers).toHaveLength(1);
@@ -343,11 +337,16 @@ describe("MapListView", () => {
       name: "New map with Requests",
     });
     fireEvent.click(btn);
+    await waitFor(() => {
+      expect(insertMock).toHaveBeenCalledTimes(1);
+    });
     act(() => {
       _lastInsertOptions()?.onSettled?.();
     });
     fireEvent.click(btn);
-    expect(insertMock).toHaveBeenCalledTimes(2);
+    await waitFor(() => {
+      expect(insertMock).toHaveBeenCalledTimes(2);
+    });
     expect(navigateMock).not.toHaveBeenCalled();
     useCurrentUserProfileMock.mockReturnValue([undefined, false]);
     rerenderList({ datasetId: D1 });
@@ -369,8 +368,9 @@ describe("MapListView", () => {
 
     const first = _createDeferred<Dataset.T[]>();
     const second = _createDeferred<Dataset.T[]>();
-    datasetGetAllMock.mockReturnValueOnce(first.promise);
-    datasetGetAllMock.mockReturnValueOnce(second.promise);
+    datasetGetAllMock
+      .mockReturnValueOnce(first.promise)
+      .mockReturnValueOnce(second.promise);
     rerenderList({ datasetId: D2 });
     expect(newMapBtn()).toBeDisabled();
     useCurrentWorkspaceMock.mockReturnValue({ id: WORKSPACE_B });
@@ -388,7 +388,6 @@ describe("MapListView", () => {
     await waitFor(() => {
       expect(newMapBtn()).toBeEnabled();
     });
-
     datasetGetAllMock.mockRejectedValue(new Error("permission denied"));
     useCurrentWorkspaceMock.mockReturnValue({ id: WORKSPACE_A });
     rerenderList({ datasetId: D1 });

@@ -63,25 +63,13 @@ vi.mock(
 );
 
 vi.mock("@/hooks/workspaces/useCurrentWorkspace", () => {
-  return {
-    useCurrentWorkspace: () => {
-      return { id: "ws-1", slug: "acme" };
-    },
-  };
+  return { useCurrentWorkspace: () => {return { id: "ws-1", slug: "acme" }} };
 });
 vi.mock("@/components/VisualizationContainer/VisualizationContainer", () => {
-  return {
-    VisualizationContainer: () => {
-      return <div data-testid="viz" />;
-    },
-  };
+  return { VisualizationContainer: () => {return <div data-testid="viz" />} };
 });
 vi.mock("@/hooks/users/useCurrentUser", () => {
-  return {
-    useCurrentUser: () => {
-      return { id: "user-1" };
-    },
-  };
+  return { useCurrentUser: () => {return { id: "user-1" }} };
 });
 vi.mock("@/components/ChatPanel/ChatSessionProvider/useChatSessions", () => {
   return { useChatSessions: useChatSessionsMock };
@@ -97,12 +85,8 @@ vi.mock(
   () => {
     return {
       DashboardEditorStateManager: {
-        useState: () => {
-          return { activeDashboardId: undefined };
-        },
-        useDispatch: () => {
-          return { queuePendingBlock: vi.fn() };
-        },
+        useState: () => {return { activeDashboardId: undefined }},
+        useDispatch: () => {return { queuePendingBlock: vi.fn() }},
       },
     };
   },
@@ -167,19 +151,33 @@ describe("AgentDashboardBlockPart pending card", () => {
     expect(screen.getByRole("button", { name: "Cancel" })).toBeEnabled();
   });
 
-  it("confirms the one candidate under this session's identity", async () => {
+  it("confirms once on rapid double-click and clears the in-flight guard after settlement", async () => {
+    let settle!: () => void;
+    confirmMock.mockImplementationOnce(() => {
+      return new Promise<void>((resolve) => {
+        settle = resolve;
+      });
+    });
     render(<AgentDashboardBlockPart {..._props(HEADING_CARD)} />);
-
+    const button = screen.getByRole("button", { name: "Confirm" });
+    act(() => {
+      fireEvent.click(button);
+      fireEvent.click(button);
+    });
+    expect(confirmMock).toHaveBeenCalledTimes(1);
+    expect(confirmMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        card: HEADING_CARD,
+        dashboard: HEADING_CARD.candidates[0],
+        identity: IDENTITY,
+      }),
+    );
+    await act(async () => {
+      settle();
+    });
     fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
-
     await waitFor(() => {
-      expect(confirmMock).toHaveBeenCalledWith(
-        expect.objectContaining({
-          card: HEADING_CARD,
-          dashboard: HEADING_CARD.candidates[0],
-          identity: IDENTITY,
-        }),
-      );
+      expect(confirmMock).toHaveBeenCalledTimes(2);
     });
   });
 

@@ -307,6 +307,9 @@ describe("confirmAgentDashboardCard", () => {
         editor: _closedEditor(),
       });
       expect(failed).toEqual({ status: "failed", reason: "map_unavailable" });
+      expect(appendMock).toHaveBeenCalledWith(
+        expect.objectContaining({ cardId: MAP_CARD.cardId }),
+      );
       expect(readChatMapMock).not.toHaveBeenCalled();
       expect(canEditWorkspaceDashboardMock).not.toHaveBeenCalled();
       expect(AnalyticsClient.logEvent).not.toHaveBeenCalled();

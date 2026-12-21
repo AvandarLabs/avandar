@@ -80,33 +80,34 @@ function useConfirmCard(
   const editorState = DashboardEditorStateManager.useState();
   const dispatch = DashboardEditorStateManager.useDispatch();
   const [isBusy, setIsBusy] = useState(false);
+  const isSubmittingRef = useRef(false);
   const { isMountedRef, makeIsCurrent } = useLiveConfirmRefs({
     identity,
     activeDashboardId: editorState.activeDashboardId,
   });
 
   const confirm = async (): Promise<void> => {
-    if (dashboard === undefined) {
+    if (dashboard === undefined || isSubmittingRef.current) {
       return;
     }
-    const startedEditorId = editorState.activeDashboardId;
+    isSubmittingRef.current = true;
+    const activeDashboardId = editorState.activeDashboardId;
+    const editor = {
+      activeDashboardId,
+      editorData: editorState.editorData,
+      dispatch,
+    };
     setIsBusy(true);
     try {
       await confirmAgentDashboardCard({
         card,
         dashboard,
         identity,
-        editor: {
-          activeDashboardId: startedEditorId,
-          editorData: editorState.editorData,
-          dispatch,
-        },
-        isCurrent: makeIsCurrent({
-          identity,
-          activeDashboardId: startedEditorId,
-        }),
+        editor,
+        isCurrent: makeIsCurrent({ identity, activeDashboardId }),
       });
     } finally {
+      isSubmittingRef.current = false;
       if (isMountedRef.current) {
         setIsBusy(false);
       }
