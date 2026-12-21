@@ -631,8 +631,8 @@ msgid "Query"
 msgstr "Query"
 
 #: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardStatusMessage.tsx
-msgid "Already in the open editor. Save the dashboard to keep it."
-msgstr "Already in the open editor. Save the dashboard to keep it."
+#~ msgid "Already in the open editor. Save the dashboard to keep it."
+#~ msgstr "Already in the open editor. Save the dashboard to keep it."
 
 #: src/views/DataManagerApp/DataImportView/DataCatalogView/DataCatalogFilterRail/DataCatalogRefinementFacets.tsx
 msgid "Hide datasets that can't be loaded"
@@ -1354,10 +1354,10 @@ msgid "Entries · {entryCount}"
 msgstr "Entries · {entryCount}"
 
 #: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardStatusMessage.tsx
-msgid "Already has that title in the open editor. Save the dashboard to keep "
-"it."
-msgstr "Already has that title in the open editor. Save the dashboard to keep "
-"it."
+#~ msgid "Already has that title in the open editor. Save the dashboard to keep "
+#~ "it."
+#~ msgstr "Already has that title in the open editor. Save the dashboard to keep "
+#~ "it."
 
 #: src/components/Nux/NuxChecklistPanel/NuxChecklistExpandedHeader.tsx
 msgid "Hide the tutorial?"
@@ -6487,6 +6487,10 @@ msgstr "Funny"
 #: src/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/ColumnSummaryBody/ColumnSummaryCounts.tsx
 msgid "{0} distinct"
 msgstr "{0} distinct"
+
+#: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardStatusMessage.tsx
+msgid "Dashboard already had that title."
+msgstr "Dashboard already had that title."
 
 #: src/views/DashboardApp/DashboardShareModal/ShareUrlQrModal.tsx
 msgid "QR code"
@@ -13549,6 +13553,12 @@ msgstr "The username or password was not accepted. Check the credentials and "
 msgid "Current Plan"
 msgstr "Current Plan"
 
+#: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardStatusMessage.tsx
+msgid "Confirmed while the open editor had that unsaved title. Save the "
+"dashboard to keep unsaved changes."
+msgstr "Confirmed while the open editor had that unsaved title. Save the "
+"dashboard to keep unsaved changes."
+
 #: shared/copy/resourceTypeLabel.ts
 msgid "map"
 msgstr "map"
@@ -13616,6 +13626,12 @@ msgstr "Isochrone from a point"
 #: src/views/DataManagerApp/DataImportView/ManualUploadView/FileDropzone/FileDropzone.tsx
 msgid "Avandar can import CSV, Excel, and PDF files."
 msgstr "Avandar can import CSV, Excel, and PDF files."
+
+#: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardStatusMessage.tsx
+msgid "Confirmed while it was already unsaved in the open editor. Save the "
+"dashboard to keep unsaved changes."
+msgstr "Confirmed while it was already unsaved in the open editor. Save the "
+"dashboard to keep unsaved changes."
 
 #: src/views/GisApp/panels/MapStatusCard/MapPartialMappingStatus.tsx
 msgid "Some rows have an empty latitude or longitude."
@@ -16397,8 +16413,8 @@ msgid "Distance ({unitLabel})"
 msgstr "Distance ({unitLabel})"
 
 #: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardStatusMessage.tsx
-msgid "Dashboard already has that title."
-msgstr "Dashboard already has that title."
+#~ msgid "Dashboard already has that title."
+#~ msgstr "Dashboard already has that title."
 
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/pluginContent/usePluginContentImports/usePluginContentImports.ts
 msgid "This plugin no longer includes {filePath}."

@@ -49,7 +49,7 @@ describe("formatDashboardCardLine", () => {
         identity,
       ),
     ).toBe(
-      "<dashboard_card>Confirmed: dashboard already has that title in the open editor, not saved yet.</dashboard_card>",
+      "<dashboard_card>Confirmed: matched an unsaved title in the open editor at confirmation time.</dashboard_card>",
     );
     expect(
       formatDashboardCardLine(
@@ -63,7 +63,7 @@ describe("formatDashboardCardLine", () => {
         identity,
       ),
     ).toBe(
-      "<dashboard_card>Confirmed: dashboard already has that title.</dashboard_card>",
+      "<dashboard_card>Confirmed: dashboard already had that title.</dashboard_card>",
     );
   });
 });

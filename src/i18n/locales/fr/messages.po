@@ -651,8 +651,8 @@ msgid "Query"
 msgstr "Requête"
 
 #: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardStatusMessage.tsx
-msgid "Already in the open editor. Save the dashboard to keep it."
-msgstr ""
+#~ msgid "Already in the open editor. Save the dashboard to keep it."
+#~ msgstr ""
 
 #: src/views/DataManagerApp/DataImportView/DataCatalogView/DataCatalogFilterRail/DataCatalogRefinementFacets.tsx
 msgid "Hide datasets that can't be loaded"
@@ -1389,9 +1389,9 @@ msgid "Entries · {entryCount}"
 msgstr "Entrées · {entryCount}"
 
 #: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardStatusMessage.tsx
-msgid "Already has that title in the open editor. Save the dashboard to keep "
-"it."
-msgstr ""
+#~ msgid "Already has that title in the open editor. Save the dashboard to keep "
+#~ "it."
+#~ msgstr ""
 
 #: src/components/Nux/NuxChecklistPanel/NuxChecklistExpandedHeader.tsx
 msgid "Hide the tutorial?"
@@ -6658,6 +6658,10 @@ msgstr "Drôle"
 #: src/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/ColumnSummaryBody/ColumnSummaryCounts.tsx
 msgid "{0} distinct"
 msgstr "{0} valeurs distinctes"
+
+#: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardStatusMessage.tsx
+msgid "Dashboard already had that title."
+msgstr ""
 
 #: src/views/DashboardApp/DashboardShareModal/ShareUrlQrModal.tsx
 msgid "QR code"
@@ -13881,6 +13885,11 @@ msgstr "Le nom d’utilisateur ou le mot de passe n’a pas été accepté. Vér
 msgid "Current Plan"
 msgstr "Plan actuel"
 
+#: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardStatusMessage.tsx
+msgid "Confirmed while the open editor had that unsaved title. Save the "
+"dashboard to keep unsaved changes."
+msgstr ""
+
 #: shared/copy/resourceTypeLabel.ts
 msgid "map"
 msgstr "carte"
@@ -13950,6 +13959,11 @@ msgstr "Isochrone à partir d’un point"
 #: src/views/DataManagerApp/DataImportView/ManualUploadView/FileDropzone/FileDropzone.tsx
 msgid "Avandar can import CSV, Excel, and PDF files."
 msgstr "Avandar peut importer des fichiers CSV, Excel et PDF."
+
+#: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardStatusMessage.tsx
+msgid "Confirmed while it was already unsaved in the open editor. Save the "
+"dashboard to keep unsaved changes."
+msgstr ""
 
 #: src/views/GisApp/panels/MapStatusCard/MapPartialMappingStatus.tsx
 msgid "Some rows have an empty latitude or longitude."
@@ -16794,8 +16808,8 @@ msgid "Distance ({unitLabel})"
 msgstr "Distance ({unitLabel})"
 
 #: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardStatusMessage.tsx
-msgid "Dashboard already has that title."
-msgstr ""
+#~ msgid "Dashboard already has that title."
+#~ msgstr ""
 
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/pluginContent/usePluginContentImports/usePluginContentImports.ts
 msgid "This plugin no longer includes {filePath}."

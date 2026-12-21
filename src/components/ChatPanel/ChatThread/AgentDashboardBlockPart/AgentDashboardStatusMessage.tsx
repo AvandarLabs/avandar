@@ -13,8 +13,8 @@ function _confirmedCopy(status: ConfirmedStatus): string {
   if (status.operation === "rename") {
     if (status.unchanged) {
       return status.isUnsaved
-        ? t`Already has that title in the open editor. Save the dashboard to keep it.`
-        : t`Dashboard already has that title.`;
+        ? t`Confirmed while the open editor had that unsaved title. Save the dashboard to keep unsaved changes.`
+        : t`Dashboard already had that title.`;
     }
     return status.isUnsaved
       ? t`Renamed in the open editor. Save the dashboard to keep it.`
@@ -22,7 +22,7 @@ function _confirmedCopy(status: ConfirmedStatus): string {
   }
   if (status.unchanged) {
     return status.isUnsaved
-      ? t`Already in the open editor. Save the dashboard to keep it.`
+      ? t`Confirmed while it was already unsaved in the open editor. Save the dashboard to keep unsaved changes.`
       : t`Already on the dashboard.`;
   }
   if (status.fallback) {

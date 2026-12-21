@@ -608,8 +608,8 @@ msgid "Query"
 msgstr "查询"
 
 #: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardStatusMessage.tsx
-msgid "Already in the open editor. Save the dashboard to keep it."
-msgstr ""
+#~ msgid "Already in the open editor. Save the dashboard to keep it."
+#~ msgstr ""
 
 #: src/views/DataManagerApp/DataImportView/DataCatalogView/DataCatalogFilterRail/DataCatalogRefinementFacets.tsx
 msgid "Hide datasets that can't be loaded"
@@ -1312,9 +1312,9 @@ msgid "Entries · {entryCount}"
 msgstr "条目 · {entryCount}"
 
 #: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardStatusMessage.tsx
-msgid "Already has that title in the open editor. Save the dashboard to keep "
-"it."
-msgstr ""
+#~ msgid "Already has that title in the open editor. Save the dashboard to keep "
+#~ "it."
+#~ msgstr ""
 
 #: src/components/Nux/NuxChecklistPanel/NuxChecklistExpandedHeader.tsx
 msgid "Hide the tutorial?"
@@ -6286,6 +6286,10 @@ msgstr "有趣"
 #: src/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/ColumnSummaryBody/ColumnSummaryCounts.tsx
 msgid "{0} distinct"
 msgstr "{0} 个不同值"
+
+#: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardStatusMessage.tsx
+msgid "Dashboard already had that title."
+msgstr ""
 
 #: src/views/DashboardApp/DashboardShareModal/ShareUrlQrModal.tsx
 msgid "QR code"
@@ -13145,6 +13149,11 @@ msgstr "用户名或密码未被接受。请检查凭据后重试。"
 msgid "Current Plan"
 msgstr "当前计划"
 
+#: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardStatusMessage.tsx
+msgid "Confirmed while the open editor had that unsaved title. Save the "
+"dashboard to keep unsaved changes."
+msgstr ""
+
 #: shared/copy/resourceTypeLabel.ts
 msgid "map"
 msgstr "地图"
@@ -13210,6 +13219,11 @@ msgstr "从点创建等时圈"
 #: src/views/DataManagerApp/DataImportView/ManualUploadView/FileDropzone/FileDropzone.tsx
 msgid "Avandar can import CSV, Excel, and PDF files."
 msgstr "Avandar 可以导入 CSV、Excel 和 PDF 文件。"
+
+#: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardStatusMessage.tsx
+msgid "Confirmed while it was already unsaved in the open editor. Save the "
+"dashboard to keep unsaved changes."
+msgstr ""
 
 #: src/views/GisApp/panels/MapStatusCard/MapPartialMappingStatus.tsx
 msgid "Some rows have an empty latitude or longitude."
@@ -15907,8 +15921,8 @@ msgid "Distance ({unitLabel})"
 msgstr "距离（{unitLabel}）"
 
 #: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardStatusMessage.tsx
-msgid "Dashboard already has that title."
-msgstr ""
+#~ msgid "Dashboard already has that title."
+#~ msgstr ""
 
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/pluginContent/usePluginContentImports/usePluginContentImports.ts
 msgid "This plugin no longer includes {filePath}."
