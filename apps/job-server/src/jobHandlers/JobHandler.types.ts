@@ -16,7 +16,8 @@ export type JobHandlerContext<Payload, State> = {
   state: State;
   /**
    * Writes progress and a heartbeat, resetting the run's inactivity timer on
-   * success. Stop on false: the job ended, was cancelled, or lost its claim.
+   * success. Stop on false: the job ended, was cancelled, lost its claim,
+   * timed out for inactivity, or the server is shutting down.
    */
   reportProgress: (progress: {
     current: number;

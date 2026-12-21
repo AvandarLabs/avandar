@@ -228,6 +228,9 @@ async function _persistStateSnapshot(
   if (_isTrackerClosed(state)) {
     return;
   }
+  if (trackerOptions.runSignal.aborted) {
+    throw trackerOptions.runSignal.reason;
+  }
   try {
     await trackerOptions.jobStore.saveState({
       jobId: trackerOptions.jobId,
@@ -238,6 +241,14 @@ async function _persistStateSnapshot(
   } catch (error) {
     if (state.hasFinalizedStop) {
       return;
+    }
+    if (
+      trackerOptions.runSignal.aborted &&
+      error instanceof Error &&
+      "code" in error &&
+      error.code === "aborted"
+    ) {
+      throw trackerOptions.runSignal.reason;
     }
     throw error;
   }

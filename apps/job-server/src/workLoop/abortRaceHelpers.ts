@@ -10,9 +10,13 @@ export function awaitOrAbort<T>(
   options: Readonly<{ promise: Promise<T>; signal: AbortSignal }>,
 ): Promise<{ aborted: true } | { aborted: false; value: T }> {
   if (options.signal.aborted) {
+    void options.promise.then(
+      () => {},
+      () => {},
+    );
     return Promise.resolve({ aborted: true });
   }
-  return new Promise((resolve) => {
+  return new Promise((resolve, reject) => {
     let isSettled = false;
     const onAbort = () => {
       if (isSettled) {
@@ -22,14 +26,24 @@ export function awaitOrAbort<T>(
       resolve({ aborted: true });
     };
     options.signal.addEventListener("abort", onAbort, { once: true });
-    void options.promise.then((value) => {
-      if (isSettled) {
-        return;
-      }
-      isSettled = true;
-      options.signal.removeEventListener("abort", onAbort);
-      resolve({ aborted: false, value });
-    });
+    void options.promise.then(
+      (value) => {
+        if (isSettled) {
+          return;
+        }
+        isSettled = true;
+        options.signal.removeEventListener("abort", onAbort);
+        resolve({ aborted: false, value });
+      },
+      (error: unknown) => {
+        if (isSettled) {
+          return;
+        }
+        isSettled = true;
+        options.signal.removeEventListener("abort", onAbort);
+        reject(error);
+      },
+    );
   });
 }
 

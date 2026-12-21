@@ -110,12 +110,12 @@ async function _shutdown(
 ): Promise<number> {
   options.app.log.info({ reason: options.reason }, "Shutting down.");
   options.idleExitTimer.cancel();
-  let hasExited = false;
+  let reportedExitCode: number | undefined;
   const exitOnce = (exitCode: number) => {
-    if (hasExited) {
+    if (reportedExitCode !== undefined) {
       return;
     }
-    hasExited = true;
+    reportedExitCode = exitCode;
     options.onExit(exitCode);
   };
   const forcedExitTimer = setTimeout(() => {
@@ -133,7 +133,7 @@ async function _shutdown(
   }
   const exitCode = hasShutdownError ? 1 : 0;
   exitOnce(exitCode);
-  return exitCode;
+  return reportedExitCode ?? exitCode;
 }
 
 function _createShutdown(
@@ -174,7 +174,8 @@ function _createRuntimeWorkLoop(
  * coalesced shutdown so accepted wakes suspend idle exit, shutdown rejects
  * new wakes with 503, and settlement failures produce exit code 1.
  *
- * Called by the job server entrypoint (`index.ts`) and integration tests.
+ * Use it to start a job server process with an HTTP wake endpoint, or in
+ * integration tests with a fake job store.
  */
 export function createJobServerRuntime(
   options: Readonly<JobServerRuntimeOptions>,

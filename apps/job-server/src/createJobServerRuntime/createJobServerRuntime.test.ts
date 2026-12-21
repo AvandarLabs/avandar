@@ -32,13 +32,16 @@ function _makeJob(jobId: BackgroundJob.Id): FakeJobStoreQueueEntry {
   return createTestClaimedJob({ job: { id: jobId } });
 }
 
+type CreateHarnessOptions = {
+  activeRuntimes: JobServerRuntime[];
+  claimedJobs?: readonly FakeJobStoreQueueEntry[];
+  handlerRun?: JobHandler<NoopPayload, NoopState>["run"];
+  idleExitMs?: number;
+  forcedExitMs?: number;
+};
+
 function _createHarness(
-  options: Readonly<{
-    activeRuntimes: JobServerRuntime[];
-    claimedJobs?: readonly FakeJobStoreQueueEntry[];
-    handlerRun?: JobHandler<NoopPayload, NoopState>["run"];
-    idleExitMs?: number;
-  }>,
+  options: Readonly<CreateHarnessOptions>,
 ): {
   jobStore: FakeJobStore;
   exitCodes: number[];
@@ -50,6 +53,7 @@ function _createHarness(
   const runtime = createJobServerRuntime({
     jobServerSecret: SECRET,
     idleExitMs: options.idleExitMs ?? IDLE_EXIT_MS,
+    forcedExitMs: options.forcedExitMs,
     isLoggingEnabled: false,
     jobStore,
     createHandlerRegistry: () => {
@@ -287,5 +291,28 @@ describe("createJobServerRuntime", () => {
     expect(shutdownExitCode).toBe(1);
     expect(exitCodes).toEqual([1]);
     expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("resolves shutdown to 1 when forcedExitTimer reports 1 before steps settle cleanly", async () => {
+    const closeGate = Promise.withResolvers<void>();
+    const { exitCodes, runtime } = _createHarness({
+      activeRuntimes,
+      forcedExitMs: 500,
+    });
+    await runtime.app.ready();
+    const closeApp = runtime.app.close.bind(runtime.app);
+    runtime.app.close = (async () => {
+      await closeGate.promise;
+      await closeApp();
+    }) as typeof runtime.app.close;
+
+    const shuttingDown = runtime.shutdown("SIGTERM");
+    await vi.advanceTimersByTimeAsync(500);
+    expect(exitCodes).toEqual([1]);
+
+    closeGate.resolve();
+    const resolvedExitCode = await shuttingDown;
+    expect(resolvedExitCode).toBe(1);
+    expect(exitCodes).toEqual([1]);
   });
 });
