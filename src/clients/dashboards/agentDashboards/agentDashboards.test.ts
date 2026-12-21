@@ -214,6 +214,66 @@ describe("saveDashboardEdit", () => {
     });
   });
 
+  it("repairs row name even when root.props.title already matches", async () => {
+    canAccessMock.mockResolvedValue(true);
+    getByIdMock.mockResolvedValue({
+      ...DASHBOARD,
+      name: "Stale List Name",
+      config: { root: { props: { title: "Applications" } }, content: [] },
+    });
+    updateIfUnchangedMock.mockResolvedValue({ id: "d-1" });
+
+    const result = await saveDashboardEdit({
+      workspaceId: "ws-1" as Workspace.Id,
+      dashboardId: "d-1",
+      edit: { kind: "rename", title: "Applications" },
+      isCurrent: () => {
+        return true;
+      },
+      isEditing: () => {
+        return false;
+      },
+    });
+
+    expect(result).toEqual({ kind: "saved" });
+    expect(updateIfUnchangedMock).toHaveBeenCalledTimes(1);
+    expect(updateIfUnchangedMock.mock.calls[0]?.[0]?.dbUpdate).toMatchObject({
+      name: "Applications",
+    });
+  });
+
+  it("redirects to editor without writing if dashboard opens during async binding preparation", async () => {
+    canAccessMock.mockResolvedValue(true);
+    getByIdMock.mockResolvedValue(DASHBOARD);
+    let editing = false;
+    prepareDocumentMock.mockImplementation(async ({ data }) => {
+      editing = true;
+      return data;
+    });
+
+    const result = await saveDashboardEdit({
+      workspaceId: "ws-1" as Workspace.Id,
+      dashboardId: "d-1",
+      edit: {
+        kind: "insert",
+        item: {
+          type: "HeadingBlock",
+          props: { id: "new-1", text: "X", level: 2, align: "left" },
+        } as never,
+        placement: { edge: "bottom", fallback: false },
+      },
+      isCurrent: () => {
+        return true;
+      },
+      isEditing: () => {
+        return editing;
+      },
+    });
+
+    expect(result).toEqual({ kind: "editor" });
+    expect(updateIfUnchangedMock).not.toHaveBeenCalled();
+  });
+
   it("recomputes placement after conflict and reports fallback when the anchor disappeared", async () => {
     canAccessMock.mockResolvedValue(true);
     prepareDocumentMock.mockImplementation(async ({ data }) => {

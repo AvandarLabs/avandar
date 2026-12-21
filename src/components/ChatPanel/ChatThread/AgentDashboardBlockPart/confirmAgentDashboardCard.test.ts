@@ -233,4 +233,77 @@ describe("confirmAgentDashboardCard", () => {
 
     expect(AnalyticsClient.logEvent).toHaveBeenCalledTimes(1);
   });
+
+  it("rejects editor confirm as stale when visit epoch changed during permission check", async () => {
+    let route = { dashboardId: "d-1", epoch: 1 };
+    canEditMock.mockImplementation(async () => {
+      route = { dashboardId: "d-1", epoch: 3 };
+      return true;
+    });
+    const submit = vi.fn().mockResolvedValue("applied");
+    const queuePendingBlock = vi.fn();
+
+    const status = await confirmAgentDashboardCard({
+      card: CARD,
+      dashboard: CARD.candidates[0]!,
+      identity: IDENTITY,
+      editor: {
+        activeDashboardId: "d-1",
+        editorData: EDITOR_DATA,
+        dispatch: { queuePendingBlock },
+        bridge: {
+          getRoute: () => {
+            return route;
+          },
+          submit,
+        },
+      },
+    });
+
+    expect(status).toEqual({ status: "failed", reason: "stale" });
+    expect(submit).not.toHaveBeenCalled();
+    expect(queuePendingBlock).not.toHaveBeenCalled();
+    expect(AnalyticsClient.logEvent).not.toHaveBeenCalled();
+  });
+
+  it("records a retryable network failure when canEditDashboard rejects", async () => {
+    canEditMock.mockRejectedValueOnce(new TypeError("offline"));
+
+    const status = await confirmAgentDashboardCard({
+      card: CARD,
+      dashboard: CARD.candidates[0]!,
+      identity: IDENTITY,
+      editor: {
+        activeDashboardId: "d-1",
+        editorData: EDITOR_DATA,
+        dispatch: { queuePendingBlock: vi.fn() },
+      },
+    });
+
+    expect(status).toEqual({ status: "failed", reason: "network" });
+  });
+
+  it("derives the same stable item ID across retries for idempotent insert", async () => {
+    saveEditMock
+      .mockResolvedValueOnce({ kind: "failed" })
+      .mockResolvedValueOnce({ kind: "unchanged" });
+
+    await confirmAgentDashboardCard({
+      card: CARD,
+      dashboard: CARD.candidates[0]!,
+      identity: IDENTITY,
+      editor: _closedEditor(),
+    });
+    await confirmAgentDashboardCard({
+      card: CARD,
+      dashboard: CARD.candidates[0]!,
+      identity: IDENTITY,
+      editor: _closedEditor(),
+    });
+
+    const firstEdit = saveEditMock.mock.calls[0]?.[0]?.edit;
+    const secondEdit = saveEditMock.mock.calls[1]?.[0]?.edit;
+    expect(firstEdit?.item?.props?.id).toBe(secondEdit?.item?.props?.id);
+    expect(AnalyticsClient.logEvent).not.toHaveBeenCalled();
+  });
 });

@@ -90,10 +90,11 @@ async function _buildDbUpdate(options: {
   const { dashboard, edit, workspaceId } = options;
   const upgraded = upgradeAvaPageData(dashboard.config as AvaPageGenericData);
   const applied = applyDashboardEdit({ data: upgraded, edit });
-  if (!applied.changed) {
-    return { changed: false };
-  }
   if (edit.kind === "rename") {
+    const rowNameDiffers = dashboard.name !== edit.title;
+    if (!applied.changed && !rowNameDiffers) {
+      return { changed: false };
+    }
     return {
       changed: true,
       fallback: false,
@@ -102,6 +103,9 @@ async function _buildDbUpdate(options: {
         config: applied.data as Dashboard.T["config"],
       }),
     };
+  }
+  if (!applied.changed) {
+    return { changed: false };
   }
   const prepared = await DashboardColumnBindingPreparation.prepareDocument({
     data: applied.data,
@@ -117,14 +121,21 @@ async function _buildDbUpdate(options: {
   };
 }
 
-async function _trySaveEdit(
+function _checkPreWriteState(
   options: SaveDashboardEditOptions,
-): Promise<SaveDashboardEditResult | undefined> {
+): SaveDashboardEditResult | undefined {
   if (!options.isCurrent()) {
     return { kind: "stale" };
   }
-  if (options.isEditing()) {
-    return { kind: "editor" };
+  return options.isEditing() ? { kind: "editor" } : undefined;
+}
+
+async function _trySaveEdit(
+  options: SaveDashboardEditOptions,
+): Promise<SaveDashboardEditResult | undefined> {
+  const initialBlocked = _checkPreWriteState(options);
+  if (initialBlocked) {
+    return initialBlocked;
   }
   const dashboard = await DashboardClient.getById({
     id: options.dashboardId as Dashboard.Id,
@@ -136,11 +147,9 @@ async function _trySaveEdit(
   ) {
     return { kind: "unavailable" };
   }
-  if (!options.isCurrent()) {
-    return { kind: "stale" };
-  }
-  if (options.isEditing()) {
-    return { kind: "editor" };
+  const postLoadBlocked = _checkPreWriteState(options);
+  if (postLoadBlocked) {
+    return postLoadBlocked;
   }
   const built = await _buildDbUpdate({
     dashboard,
@@ -149,6 +158,10 @@ async function _trySaveEdit(
   });
   if (!built.changed) {
     return { kind: "unchanged" };
+  }
+  const postPrepareBlocked = _checkPreWriteState(options);
+  if (postPrepareBlocked) {
+    return postPrepareBlocked;
   }
   const updated = await updateDashboardRowIfUnchanged({
     dbClient: AvaSupabase.db(),
