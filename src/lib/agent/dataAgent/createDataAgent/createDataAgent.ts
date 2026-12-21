@@ -2,8 +2,11 @@ import { Agent } from "@earendil-works/pi-agent-core";
 import { buildDataAgentSystemPrompt } from "$/agent/dataAgent/buildDataAgentSystemPrompt";
 import {
   ADD_DASHBOARD_BLOCK_TOOL,
+  ADD_DASHBOARD_BLOCK_V7_TOOL,
   DATA_AGENT_PROMPT_ID,
   DATA_AGENT_TOOLS_BY_PROMPT_ID,
+  PLUGIN_TOOL_PROMPT_IDS,
+  RENAME_DASHBOARD_TOOL,
 } from "$/agent/dataAgent/dataAgentTools";
 import { SqlTableAlias } from "$/models/chat/SqlTableAlias/SqlTableAlias";
 import { createAddDashboardBlockTool } from "@/lib/agent/dataAgent/createDataAgentTools/addDashboardBlockTool";
@@ -11,6 +14,7 @@ import { createAskUserTool } from "@/lib/agent/dataAgent/createDataAgentTools/as
 import { createPluginAiTool } from "@/lib/agent/dataAgent/createDataAgentTools/createPluginAiTool";
 import { createLookupValuesTool } from "@/lib/agent/dataAgent/createDataAgentTools/lookupValuesTool";
 import { createPlanQueryTool } from "@/lib/agent/dataAgent/createDataAgentTools/planQueryTool";
+import { createRenameDashboardTool } from "@/lib/agent/dataAgent/createDataAgentTools/renameDashboardTool";
 import {
   createRunQueryTool,
   MAX_QUERY_RUNS_PER_ANSWER,
@@ -190,37 +194,53 @@ type DataAgentTool =
   | ReturnType<typeof createPlanQueryTool>
   | ReturnType<typeof createLookupValuesTool>
   | ReturnType<typeof createAskUserTool>
-  | ReturnType<typeof createAddDashboardBlockTool>
+  | ReturnType<
+      typeof createAddDashboardBlockTool<typeof ADD_DASHBOARD_BLOCK_TOOL>
+    >
+  | ReturnType<
+      typeof createAddDashboardBlockTool<typeof ADD_DASHBOARD_BLOCK_V7_TOOL>
+    >
+  | ReturnType<typeof createRenameDashboardTool>
   | ReturnType<typeof createPluginAiTool>;
 
-/** Whether the agent's prompt version serves the dashboard tool. */
-function _servesDashboardTool(
-  options: Readonly<CreateDataAgentOptions>,
-): boolean {
-  const promptId = options.promptId ?? DATA_AGENT_PROMPT_ID;
-  return DATA_AGENT_TOOLS_BY_PROMPT_ID[promptId].some((tool) => {
+function _createDashboardTools(options: {
+  agentOptions: Readonly<CreateDataAgentOptions>;
+  queryContext: Parameters<typeof createAddDashboardBlockTool>[0];
+}): DataAgentTool[] {
+  const { agentOptions, queryContext } = options;
+  if (!(agentOptions.shouldOfferDashboardTool?.() ?? true)) {
+    return [];
+  }
+  const promptId = agentOptions.promptId ?? DATA_AGENT_PROMPT_ID;
+  const specs = DATA_AGENT_TOOLS_BY_PROMPT_ID[promptId];
+  const tools: DataAgentTool[] = [];
+  const addSpec = specs.find((tool) => {
     return tool.name === ADD_DASHBOARD_BLOCK_TOOL.name;
   });
-}
-
-/**
- * Whether this ask lists the dashboard tool: the prompt version serves it,
- * and the caller has not held it back for this turn.
- */
-function _offersDashboardTool(
-  options: Readonly<CreateDataAgentOptions>,
-): boolean {
-  return (
-    _servesDashboardTool(options) &&
-    (options.shouldOfferDashboardTool?.() ?? true)
-  );
+  if (addSpec) {
+    tools.push(
+      createAddDashboardBlockTool(
+        queryContext,
+        addSpec === ADD_DASHBOARD_BLOCK_TOOL
+          ? ADD_DASHBOARD_BLOCK_TOOL
+          : ADD_DASHBOARD_BLOCK_V7_TOOL,
+      ),
+    );
+  }
+  if (
+    specs.some((tool) => {
+      return tool.name === RENAME_DASHBOARD_TOOL.name;
+    })
+  ) {
+    tools.push(createRenameDashboardTool(queryContext));
+  }
+  return tools;
 }
 
 /**
  * The built-in tools: the query tools for the query style, `ask_user`, and
- * `add_dashboard_block` when the prompt version serves it and the caller
- * offers it for this ask, so the browser never offers a tool the proxy
- * would refuse.
+ * the dashboard tools served by the prompt version when the caller offers
+ * them for this ask, so the browser never offers a tool the proxy would refuse.
  */
 function _createBuiltInTools({
   options,
@@ -238,9 +258,10 @@ function _createBuiltInTools({
     previewRowCount: options.previewRowCount,
   };
   const askUser = createAskUserTool({ host: options.host, state });
-  const dashboardTools = _offersDashboardTool(options)
-    ? [createAddDashboardBlockTool(queryContext)]
-    : [];
+  const dashboardTools = _createDashboardTools({
+    agentOptions: options,
+    queryContext,
+  });
   const queryTools =
     options.queryTools === "plan"
       ? [
@@ -270,8 +291,13 @@ export function createDataAgentToolList(
   state: DataAgentRunState,
 ): DataAgentTool[] {
   const builtInTools = _createBuiltInTools({ options, aliases, state });
+  const promptId = options.promptId ?? DATA_AGENT_PROMPT_ID;
   const { runPluginAiTool, getPluginAiTools = _getNoPluginAiTools } = options;
-  if (options.queryTools === "plan" || runPluginAiTool === undefined) {
+  if (
+    options.queryTools === "plan" ||
+    runPluginAiTool === undefined ||
+    !PLUGIN_TOOL_PROMPT_IDS.includes(promptId)
+  ) {
     return builtInTools;
   }
   const pluginTools = getPluginAiTools().map((declaration) => {

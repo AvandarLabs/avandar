@@ -53,13 +53,45 @@ describe("DATA_AGENT_TOOLS_BY_PROMPT_ID", () => {
     expect(_namesOf(promptId)).not.toContain(ADD_DASHBOARD_BLOCK_TOOL.name);
   });
 
-  it("gives v6 the dashboard tool last", () => {
+  it("gives v6 the dashboard tool last without position", () => {
     expect(_namesOf("data-agent-v6")).toEqual([
       "run_query",
       "lookup_values",
       "ask_user",
       ADD_DASHBOARD_BLOCK_TOOL.name,
     ]);
+    const v6Add = DATA_AGENT_TOOLS_BY_PROMPT_ID["data-agent-v6"].find(
+      (tool) => {
+        return tool.name === ADD_DASHBOARD_BLOCK_TOOL.name;
+      },
+    );
+    const v6BlockProps = (
+      v6Add?.parameters as {
+        properties?: { block?: { properties?: Record<string, unknown> } };
+      }
+    )?.properties?.block?.properties;
+    expect(v6BlockProps).not.toHaveProperty("position");
+  });
+
+  it("gives v7 positioned add_dashboard_block and rename_dashboard", () => {
+    expect(_namesOf("data-agent-v7")).toEqual([
+      "run_query",
+      "lookup_values",
+      "ask_user",
+      "add_dashboard_block",
+      "rename_dashboard",
+    ]);
+    const v7Add = DATA_AGENT_TOOLS_BY_PROMPT_ID["data-agent-v7"].find(
+      (tool) => {
+        return tool.name === ADD_DASHBOARD_BLOCK_TOOL.name;
+      },
+    );
+    const v7BlockProps = (
+      v7Add?.parameters as {
+        properties?: { block?: { properties?: Record<string, unknown> } };
+      }
+    )?.properties?.block?.properties;
+    expect(v7BlockProps).toHaveProperty("position");
   });
 
   it("lists a tool list for every served version", () => {

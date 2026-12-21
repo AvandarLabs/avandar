@@ -3,6 +3,7 @@ import { ChatMentionToken } from "$/agent/mentions/ChatMentionToken";
 import { buildAgentTurnText } from "$/agent/pageContext/buildAgentTurnText";
 import { AgentDashboardBlock } from "@/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardBlock";
 import { AgentQueryResult } from "@/components/ChatPanel/ChatThread/AgentQueryResultPart/AgentQueryResult";
+import { dashboardEditCopy } from "@/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardEditCopy";
 import {
   askAndRememberBlocks,
   logShownQuery,
@@ -147,14 +148,45 @@ function _toRunResult(
   };
 }
 
+function _dashboardActionReplyText(
+  reply: Awaited<ReturnType<DataAgentConversation["dataAgent"]["ask"]>>,
+): string | undefined {
+  const action = reply.state?.dashboardAction;
+  if (!action) {
+    return undefined;
+  }
+  const { kind, outcome, title } = action;
+  if (outcome.kind === "added_to_editor") {
+    if (kind === "insert" && !outcome.fallback && reply.text.trim()) {
+      return reply.text;
+    }
+    return dashboardEditCopy({
+      kind,
+      title,
+      outcome: outcome.fallback ? "fallback" : "applied",
+    });
+  }
+  if (outcome.kind === "card_shown") {
+    return dashboardEditCopy({ kind, title, outcome: "pending" });
+  }
+  if (outcome.kind === "unchanged") {
+    return dashboardEditCopy({ kind, title, outcome: "unchanged" });
+  }
+  if (outcome.kind === "stale") {
+    return dashboardEditCopy({ kind, title, outcome: "failed" });
+  }
+  return undefined;
+}
+
 function _replyTextOf(options: {
   reply: Awaited<ReturnType<DataAgentConversation["dataAgent"]["ask"]>>;
   turn: Readonly<DataAgentTurnOptions>;
 }): string {
   const { reply, turn } = options;
-  return reply.failure === "chart_not_built"
-    ? turn.copy.chartNotBuilt
-    : reply.text;
+  if (reply.failure === "chart_not_built") {
+    return turn.copy.chartNotBuilt;
+  }
+  return _dashboardActionReplyText(reply) ?? reply.text;
 }
 
 function _reportReplyIfKept(options: {

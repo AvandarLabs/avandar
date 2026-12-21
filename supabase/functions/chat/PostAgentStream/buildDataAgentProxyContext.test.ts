@@ -313,5 +313,55 @@ describe("buildDataAgentProxyContext", () => {
     it("is accepted on v6", () => {
       expect(build("data-agent-v6")).not.toThrow();
     });
+
+    it("is accepted on v7", () => {
+      expect(build("data-agent-v7")).not.toThrow();
+    });
+  });
+
+  it("serves v7 built-in dashboard tools followed by plugin tools and rejects rename_dashboard on v6", () => {
+    const v7 = buildDataAgentProxyContext({
+      clientMessages: [],
+      datasets: [],
+      today: "2026-11-18",
+      promptId: "data-agent-v7",
+      pluginTools: [EPIDEMIOLOGY_TOOL],
+    });
+    expect(
+      v7.tools?.map((tool) => {
+        return tool.name;
+      }),
+    ).toEqual([
+      "run_query",
+      "lookup_values",
+      "ask_user",
+      "add_dashboard_block",
+      "rename_dashboard",
+      "fitRegression",
+    ]);
+
+    expect(() => {
+      return buildDataAgentProxyContext({
+        clientMessages: [
+          { role: "user", content: "rename this", timestamp: 1 },
+          {
+            role: "assistant",
+            content: [
+              {
+                type: "toolCall",
+                id: "call-1",
+                name: "rename_dashboard",
+                arguments: { dashboard: "current", title: "Applications" },
+              },
+            ],
+            timestamp: 2,
+          },
+        ],
+        datasets: [],
+        today: "2026-11-18",
+        promptId: "data-agent-v6",
+        pluginTools: [],
+      });
+    }).toThrow(/no tool "rename_dashboard"/);
   });
 });

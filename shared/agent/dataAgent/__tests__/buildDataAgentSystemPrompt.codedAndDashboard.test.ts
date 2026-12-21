@@ -174,7 +174,27 @@ describe("buildDataAgentSystemPrompt coded columns and dashboard rules", () => {
     expect(v6.startsWith(`${v5}\n\nDASHBOARD BLOCKS\n`)).toBe(true);
     expect(v6).toContain("add_dashboard_block");
     expect(v6).toContain("<dashboard_card>");
-    expect(DATA_AGENT_PROMPT_ID).toBe("data-agent-v6");
+    expect(DATA_AGENT_PROMPT_ID).toBe("data-agent-v7");
+  });
+
+  it("builds v7 as v5 plus the revised dashboard rename and placement rules", () => {
+    const v5 = buildDataAgentSystemPrompt({
+      datasets: DATASETS,
+      today: "2026-11-18",
+      promptId: "data-agent-v5",
+    });
+    const v7 = buildDataAgentSystemPrompt({
+      datasets: DATASETS,
+      today: "2026-11-18",
+      promptId: "data-agent-v7",
+    });
+
+    expect(
+      v7.startsWith(`${v5.slice(0, v5.indexOf("\n\nDATASETS\n"))}\n\nDASHBOARD EDITS\n`),
+    ).toBe(true);
+    expect(v7).toContain("rename_dashboard");
+    expect(v7).toContain("block.position");
+    expect(v7).toContain("add_dashboard_block");
   });
 
   it("tells v6 to ask which chart before changing how one is shown, right after the run_query sentence", () => {

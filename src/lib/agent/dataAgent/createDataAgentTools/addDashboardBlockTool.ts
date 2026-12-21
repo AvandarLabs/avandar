@@ -1,5 +1,9 @@
 import { parseDashboardBlockFields } from "$/agent/dashboardBlocks/DashboardBlockFields";
-import { ADD_DASHBOARD_BLOCK_TOOL } from "$/agent/dataAgent/dataAgentTools";
+import type {
+  ADD_DASHBOARD_BLOCK_TOOL} from "$/agent/dataAgent/dataAgentTools";
+import {
+  ADD_DASHBOARD_BLOCK_V7_TOOL,
+} from "$/agent/dataAgent/dataAgentTools";
 import { SqlTableAlias } from "$/models/chat/SqlTableAlias/SqlTableAlias";
 import { extractSingleQuotedSqlLiterals } from "@/components/privacy/privacy-helpers/generatedSqlAssumptions/generatedSqlAssumptions";
 import {
@@ -163,6 +167,7 @@ function _toToolResult({
 }>): DashboardToolResult {
   if (outcome.kind === "added_to_editor" || outcome.kind === "card_shown") {
     context.state.dashboardBlock = { summary: params.summary };
+    context.state.dashboardAction = { kind: "insert", outcome };
     return _reply({
       text: _describePlacement({
         kind: outcome.kind,
@@ -173,55 +178,77 @@ function _toToolResult({
       flags: { terminate: true },
     });
   }
+  if (outcome.kind === "unchanged" || outcome.kind === "stale") {
+    context.state.dashboardAction = { kind: "insert", outcome };
+  }
   return _nonAppliedToolResult({ outcome, dashboard: params.dashboard });
 }
+
+type AddDashboardBlockToolSpec =
+  | typeof ADD_DASHBOARD_BLOCK_TOOL
+  | typeof ADD_DASHBOARD_BLOCK_V7_TOOL;
 
 /**
  * The tool that adds one block to a dashboard. It validates the block,
  * checks a chart's SQL on the device, and lets the host place it: unsaved
  * in the open editor, or on a card the user confirms. Either way the turn
- * ends and the tool's summary is the reply. One block per answer.
+ * ends and the tool's summary is the reply. One dashboard edit per answer.
  */
-export function createAddDashboardBlockTool(
+async function _executeAddBlock(options: {
+  context: QueryToolContext;
+  params: Readonly<{ dashboard: string; block: unknown; summary: string }>;
+}): Promise<DashboardToolResult> {
+  const { context, params } = options;
+  const { addDashboardBlock, checkQuery } = context.host;
+  if (!addDashboardBlock || !checkQuery) {
+    return _reply({
+      text: "Dashboards cannot be changed from here. Tell the user.",
+      outcome: "unavailable",
+    });
+  }
+  if (context.state.dashboardBlock || context.state.dashboardAction) {
+    return _reply({
+      text: "Only one block per answer. Tell the user what else you would add.",
+      outcome: "second_block",
+    });
+  }
+  const parsed = parseDashboardBlockFields(params.block);
+  if (parsed.kind === "invalid") {
+    return _reply({
+      text: `Invalid block: ${parsed.reason}`,
+      outcome: "invalid",
+      flags: { isError: true },
+    });
+  }
+  const checked: CheckedBlock =
+    parsed.block.kind === "DataViz"
+      ? await _checkChart({ context, block: parsed.block, checkQuery })
+      : { block: parsed.block };
+  if ("result" in checked) {
+    return checked.result;
+  }
+  const outcome = await addDashboardBlock({
+    dashboard: params.dashboard,
+    block: checked.block,
+  });
+  return _toToolResult({ outcome, params, context, shape: checked.shape });
+}
+
+/**
+ * The tool that adds one block to a dashboard. Validates the block, checks a
+ * chart's SQL on device, and delivers it unsaved or on a confirmation card.
+ */
+export function createAddDashboardBlockTool<
+  Spec extends AddDashboardBlockToolSpec = typeof ADD_DASHBOARD_BLOCK_V7_TOOL,
+>(
   context: QueryToolContext,
-): AgentTool<typeof ADD_DASHBOARD_BLOCK_TOOL.parameters> {
+  toolSpec: Spec = ADD_DASHBOARD_BLOCK_V7_TOOL as Spec,
+): AgentTool<Spec["parameters"]> {
   return {
-    ...ADD_DASHBOARD_BLOCK_TOOL,
+    ...toolSpec,
     executionMode: "sequential",
-    execute: async (_toolCallId, params) => {
-      const { addDashboardBlock, checkQuery } = context.host;
-      if (!addDashboardBlock || !checkQuery) {
-        return _reply({
-          text: "Dashboards cannot be changed from here. Tell the user.",
-          outcome: "unavailable",
-        });
-      }
-      if (context.state.dashboardBlock) {
-        return _reply({
-          text: "Only one block per answer. Tell the user what else you would add.",
-          outcome: "second_block",
-        });
-      }
-      const parsed = parseDashboardBlockFields(params.block);
-      if (parsed.kind === "invalid") {
-        return _reply({
-          text: `Invalid block: ${parsed.reason}`,
-          outcome: "invalid",
-          flags: { isError: true },
-        });
-      }
-      const checked: CheckedBlock =
-        parsed.block.kind === "DataViz"
-          ? await _checkChart({ context, block: parsed.block, checkQuery })
-          : { block: parsed.block };
-      if ("result" in checked) {
-        return checked.result;
-      }
-      const outcome = await addDashboardBlock({
-        dashboard: params.dashboard,
-        block: checked.block,
-      });
-      return _toToolResult({ outcome, params, context, shape: checked.shape });
+    execute: (_toolCallId, params) => {
+      return _executeAddBlock({ context, params });
     },
   };
 }

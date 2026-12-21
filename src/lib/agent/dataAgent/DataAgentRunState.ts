@@ -1,4 +1,15 @@
-import type { DataAgentQueryOutcome } from "@/lib/agent/dataAgent/DataAgentHost";
+import type {
+  DataAgentDashboardBlockOutcome,
+  DataAgentQueryOutcome,
+} from "@/lib/agent/dataAgent/DataAgentHost";
+
+/** Model-safe record of one dashboard edit applied or proposed in a turn. */
+export type DataAgentDashboardAction = {
+  kind: "rename" | "insert";
+  outcome: DataAgentDashboardBlockOutcome;
+  /** Model-safe proposed title (placeholders unexpanded) for rename actions. */
+  title?: string;
+};
 
 /** One question card the agent showed, or a lookup it answered on its own. */
 export type DataAgentQuestionRecord = {
@@ -29,6 +40,11 @@ export type DataAgentRunState = {
    * block, and its summary is the reply.
    */
   dashboardBlock?: { summary: string };
+  /**
+   * The dashboard edit (rename or insert) this answer accepted. Holds only
+   * model-safe values so reply text can be rendered and unmasked for display.
+   */
+  dashboardAction?: DataAgentDashboardAction;
   questions: DataAgentQuestionRecord[];
   /** A question card is on screen, so the turn ends until the user answers. */
   isWaitingForUser: boolean;
@@ -69,6 +85,7 @@ export function beginDataAgentRun(
     ...createDataAgentRunState(),
     lastQuery: undefined,
     dashboardBlock: undefined,
+    dashboardAction: undefined,
     userTexts: [...previous.userTexts, message],
   };
 }

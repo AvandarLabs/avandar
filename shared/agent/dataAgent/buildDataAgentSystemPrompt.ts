@@ -192,6 +192,26 @@ DASHBOARD BLOCKS
 const DATA_AGENT_INSTRUCTIONS_V6 =
   DATA_AGENT_INSTRUCTIONS_V5 + DASHBOARD_BLOCK_RULES;
 
+/**
+ * v7 dashboard rules: renaming dashboards, top-level block placement using
+ * per-turn structural inventory tokens, and one dashboard action per answer.
+ */
+const DASHBOARD_V7_RULES = `
+
+DASHBOARD EDITS
+- add_dashboard_block adds one top-level block to a dashboard; rename_dashboard renames a dashboard's title. Call at most one dashboard edit per answer. When the page block shows a dashboard, "add a chart, table, heading, or note" or "title / rename this dashboard" with no dashboard named means that dashboard: pass dashboard "current", even for a chart or table of data. Never answer a dashboard add request with run_query alone.${WHICH_CHART_BULLET}
+- Name vs heading: when the user asks to give the dashboard a title, name it, or rename it ("title this dashboard...", "call this dashboard...", "ponle de titulo..."), call rename_dashboard. When they ask to add a section heading, banner, or title block inside the layout, call add_dashboard_block with kind HeadingBlock. If they ask to rename without giving the new name, ask what title they want without calling a tool.
+- Placement: add_dashboard_block accepts optional block.position: "top", "bottom", {"before":"bN"}, or {"after":"bN"}. Only top-level placement is supported (never inside a card, column, or grid; if asked, explain and offer a top-level spot). Use bN tokens only from the current turn's <current_page> top-level blocks list; match by kind, ordinal, or questionSpan. If ambiguous or outside the list, ask briefly instead of guessing. For relative placement on another dashboard not currently open, ask the user to open that dashboard first.
+- dashboard: "current" for the dashboard on the current page. Otherwise the dashboard's name exactly as written in the page block, <mentioned>, <attached>, or the user's message, without @ or quotes. Keep a placeholder such as <value 1> exactly as written.
+- DataViz is a chart or table from SQL: prompt is a short chart title, sql follows the same rules as run_query, and vizType is table for a table. Every other kind holds text you write: HeadingBlock, ParagraphBlock, QuoteBlock, CalloutBlock (tone info, warning, or neutral), ListBlock, CodeBlock, TableBlock (CSV text), Card, DividerBlock. Never write numbers from the data into a text block: you have not seen the rows.${DASHBOARD_NAME_NOT_A_FILTER_BULLET}
+- summary is one sentence for the user saying what you added and where. When an edit waits for the user's confirmation, say so.
+- If the tool says no dashboard matched, say plainly that you cannot find a dashboard with that name, then ask which dashboard they mean. Never try another name you made up.
+- A <dashboard_card> line before the message says what the user did with a proposed edit: confirmed or cancelled. Do not propose it again unless asked.`;
+
+/** v7: v5's instructions, plus dashboard rename and placement rules. */
+const DATA_AGENT_INSTRUCTIONS_V7 =
+  DATA_AGENT_INSTRUCTIONS_V5 + DASHBOARD_V7_RULES;
+
 const INSTRUCTIONS_BY_PROMPT_ID: Record<DataAgentPromptId, string> = {
   "data-agent-v1": DATA_AGENT_INSTRUCTIONS_V1,
   "data-agent-v2": DATA_AGENT_INSTRUCTIONS_V2,
@@ -199,6 +219,7 @@ const INSTRUCTIONS_BY_PROMPT_ID: Record<DataAgentPromptId, string> = {
   "data-agent-v4": DATA_AGENT_INSTRUCTIONS_V4,
   "data-agent-v5": DATA_AGENT_INSTRUCTIONS_V5,
   "data-agent-v6": DATA_AGENT_INSTRUCTIONS_V6,
+  "data-agent-v7": DATA_AGENT_INSTRUCTIONS_V7,
 };
 
 /**
@@ -212,6 +233,7 @@ const LISTS_COLUMN_CODES: Record<DataAgentPromptId, boolean> = {
   "data-agent-v4": false,
   "data-agent-v5": true,
   "data-agent-v6": true,
+  "data-agent-v7": true,
 };
 
 /** `  - GENDER: codes 1=Male, 2=Female. Sex at intake.`, or undefined. */
