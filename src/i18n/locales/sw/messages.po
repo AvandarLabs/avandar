@@ -118,6 +118,10 @@ msgid "Dashboard name"
 msgstr "Jina la dashibodi"
 
 #: src/components/VisualizationContainer/useCategorySplitChartInput/useCategorySplitChartInput.ts
+#: src/views/GisApp/GisAppExportSurfaces.tsx
+#: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalClassList.tsx
+#: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalColumnSelect.tsx
+#: src/views/GisApp/panels/LayerInspector/ClassificationEditor/ClassificationHistogram/ClassificationHistogram.tsx
 #: src/views/GisApp/panels/LegendPanel/MapLegend/MapLegendGroup/LegendEntries.tsx
 msgid "Other"
 msgstr "Nyingine"
@@ -271,6 +275,11 @@ msgstr "Thamani za kuongeza"
 #: src/views/GisApp/panels/LayerInspector/LayerLeadStatus/LayerLeadStatus.tsx
 msgid "0 rows"
 msgstr "Safu 0"
+
+#. placeholder {0}: category.value
+#: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalClassList.tsx
+msgid "{0} label"
+msgstr ""
 
 #: src/views/WorkspaceSettingsPage/WorkspaceBillingView/PlanCard/openChangePlanModal/useChangePlanModal.tsx
 msgid "Monthly"
@@ -1089,6 +1098,12 @@ msgstr "Safu inayotaja kila kesi kwenye kiolesura"
 msgid "The custom URL cannot exceed {0} characters"
 msgstr "URL maalum haiwezi kuzidi herufi {0}"
 
+#. placeholder {0}: props.totalDistinctCount
+#: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalClassList.tsx
+msgid "Showing top {visibleCount} of {0} values. Remaining values are grouped "
+"as Other."
+msgstr ""
+
 #: src/views/GisApp/panels/LayerInspector/DataSection/CrsOverrideField/CrsOverrideField.tsx
 msgid "Source CRS"
 msgstr "CRS ya chanzo"
@@ -1430,7 +1445,7 @@ msgstr "Inarekebisha swali…"
 msgid "Only workspace admins can publish to the web."
 msgstr "Ni wasimamizi wa workspace pekee wanaoweza kuchapisha kwenye wavuti."
 
-#: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls.tsx
+#: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalClassList.tsx
 msgid "Other color"
 msgstr "Rangi nyingine"
 
@@ -1691,6 +1706,10 @@ msgstr "Kikundi cha jukumu kimeboreshwa"
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createSidebarLayoutConfig.tsx
 msgid "Small"
 msgstr "Ndogo"
+
+#: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalControls.tsx
+msgid "Could not load category values."
+msgstr ""
 
 #: src/views/DataManagerApp/DatasetNavbar/DatasetNavbarEmpty.tsx
 msgid "No data yet"
@@ -2169,6 +2188,7 @@ msgstr "Metadata"
 
 #: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardStatusActions.tsx
 #: src/lib/plugins/vizs/PluginVizPlaceholder/PluginVizPlaceholder.tsx
+#: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalControls.tsx
 #: src/views/GisApp/panels/MapStatusCard/MapErrorStatus.tsx
 #: src/views/GisApp/panels/MapStatusCard/MapStatusContent.tsx
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginInstallWizard/ConfirmContentItemRow.tsx
@@ -2693,6 +2713,10 @@ msgstr "{mappedText} kati ya {valueText}"
 msgid "You are offline, so nothing can be sent. Kept the rule-based results."
 msgstr "Huna muunganisho wa intaneti, kwa hivyo hakuna kinachoweza kutumwa. "
 "Matokeo yanayotegemea kanuni yamehifadhiwa."
+
+#: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalControls.tsx
+msgid "No values found in this column."
+msgstr ""
 
 #: src/views/DashboardApp/DashboardListView/DashboardListEmptyState.tsx
 #: src/views/DashboardApp/DashboardListView/DashboardListView.tsx
@@ -3441,6 +3465,11 @@ msgstr "Upau wa zana wa Kichunguzi cha Data: {toolbarCommands}"
 #: src/components/privacy/privacy-helpers/decideIfDataCanCrossBoundary.tsx
 msgid "Health information detected"
 msgstr "Taarifa za afya zimegunduliwa"
+
+#: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalClassList.tsx
+#~ msgid "Showing top {visibleCount} of {totalDistinctCount} values. Remaining "
+#~ "values are grouped as Other."
+#~ msgstr ""
 
 #: src/views/DataManagerApp/ResyncDatasetsBlock/ResyncDatasetCard.tsx
 msgid "Dataset deleted successfully"
@@ -8654,6 +8683,10 @@ msgstr "Safu za muhtasari pekee zinahitaji uunganishaji unaozalisha eneo."
 msgid "Area of interest applied"
 msgstr "Eneo linalohusika limetumika"
 
+#: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalControls.tsx
+msgid "Loading categories..."
+msgstr ""
+
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/DataSlotBinding/useDataSlotAttributeTypeLabels.ts
 msgid "Yes / no"
 msgstr "Ndiyo / hapana"
@@ -8787,6 +8820,11 @@ msgstr "Imeshindikana kufungua tovuti ya malipo. Tafadhali jaribu tena baadaye."
 #: src/views/GisApp/panels/LayerInspector/DataSection/TimeColumnSelect/TimeColumnSelect.tsx
 msgid "Time column"
 msgstr "Safu ya muda"
+
+#. placeholder {0}: entry.count
+#: src/views/GisApp/panels/LayerInspector/ClassificationEditor/ClassificationHistogram/ClassificationHistogram.tsx
+msgid "{displayLabel}: {0} values"
+msgstr ""
 
 #: src/components/VisualizationContainer/VisualizationRenderError.tsx
 msgid "The {chartName} cannot be displayed because there are missing axes or "
@@ -10263,6 +10301,7 @@ msgid "Only some people can open this case. Teammates on this case without "
 msgstr "Ni baadhi tu ya watu wanaoweza kufungua kesi hii. Wenzako wa timu "
 "kwenye kesi hii ambao hawana ufikiaji wataona \"Haipatikani\"."
 
+#: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalClassList.tsx
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/ClassificationColorModeSelect.tsx
 msgid "Categories"
 msgstr "Aina"
@@ -10973,6 +11012,11 @@ msgstr "Ufute {crosswalkName}? Michanganuo yake itafutwa. {combinedDatasetName} 
 #: src/views/GisApp/export/ExportSheet/ExportSheetFeatureListSortFields.tsx
 msgid "Sort direction"
 msgstr "Mwelekeo wa kupanga"
+
+#. placeholder {0}: category.value
+#: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalClassList.tsx
+msgid "{0} color"
+msgstr ""
 
 #: src/views/ProfileView/DisplayNameSection.tsx
 msgid "Display name"
@@ -14409,6 +14453,10 @@ msgstr "Seti za data zilizo wazi"
 msgid "Add a table of the top 10 rows of {datasetName}"
 msgstr "Ongeza jedwali la safu 10 bora za {datasetName}"
 
+#: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalClassList.tsx
+msgid "Other label"
+msgstr ""
+
 #: src/views/DataManagerApp/DatasetNavbar/datasetNavbarLinkHelpers.tsx
 msgid "This dataset is fully available offline"
 msgstr "Huu dataset upo kikamilifu mtandaoni"
@@ -14923,6 +14971,7 @@ msgstr "Neno muhimu: {keyword}"
 #: src/views/DataManagerApp/ApplyDictionariesView/SaveAsStep/SaveSummaryTable.tsx
 #: src/views/DataManagerApp/ApplyDictionariesView/UnmatchedValuesStep/UnmatchedValuesTable.tsx
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/SourceColumnSelect.tsx
+#: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalColumnSelect.tsx
 msgid "Column"
 msgstr "Safu"
 
@@ -15155,6 +15204,7 @@ msgstr "Pengo la pau"
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createParagraphBlockConfig.tsx
 #: src/views/DataManagerApp/DataDictionaryView/useDictionaryCopy.ts
 #: src/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/datasetSummaryLabels.ts
+#: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalColumnSelect.tsx
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/DataSlotBinding/useDataSlotAttributeTypeLabels.ts
 msgid "Text"
 msgstr "Maandishi"
@@ -15634,6 +15684,7 @@ msgstr "max"
 msgid "Color mode"
 msgstr "Hali ya rangi"
 
+#: src/views/GisApp/GisAppExportSurfaces.tsx
 #: src/views/GisApp/panels/LegendPanel/MapLegend/MapLegendGroup/LegendEntries.tsx
 msgid "Suppressed"
 msgstr "Imekandamizwa"
@@ -15851,8 +15902,8 @@ msgstr "Serif ya toleo"
 
 #. placeholder {0}: index + 1
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls.tsx
-msgid "Category {0}"
-msgstr "Aina {0}"
+#~ msgid "Category {0}"
+#~ msgstr "Aina {0}"
 
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/LabelValuesStep/CodeListPaneHeader.tsx
 msgid "Suggest target values"
@@ -16054,6 +16105,7 @@ msgstr "Dashibodi hii imechapishwa hadharani."
 msgid "Unavailable dashboard tile"
 msgstr "Kigae cha dashibodi hakipatikani"
 
+#: src/views/GisApp/GisAppExportSurfaces.tsx
 #: src/views/GisApp/panels/FeatureInspector/FeatureFields.tsx
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/NoDataControls.tsx
 #: src/views/GisApp/panels/LegendPanel/MapLegend/MapLegendGroup/FlatLegendEntry.tsx

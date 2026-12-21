@@ -118,6 +118,10 @@ msgid "Dashboard name"
 msgstr "اسم لوحة التحكم"
 
 #: src/components/VisualizationContainer/useCategorySplitChartInput/useCategorySplitChartInput.ts
+#: src/views/GisApp/GisAppExportSurfaces.tsx
+#: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalClassList.tsx
+#: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalColumnSelect.tsx
+#: src/views/GisApp/panels/LayerInspector/ClassificationEditor/ClassificationHistogram/ClassificationHistogram.tsx
 #: src/views/GisApp/panels/LegendPanel/MapLegend/MapLegendGroup/LegendEntries.tsx
 msgid "Other"
 msgstr "أخرى"
@@ -266,6 +270,11 @@ msgstr "القيم المطلوب إضافتها"
 #: src/views/GisApp/panels/LayerInspector/LayerLeadStatus/LayerLeadStatus.tsx
 msgid "0 rows"
 msgstr "0 صفوف"
+
+#. placeholder {0}: category.value
+#: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalClassList.tsx
+msgid "{0} label"
+msgstr ""
 
 #: src/views/WorkspaceSettingsPage/WorkspaceBillingView/PlanCard/openChangePlanModal/useChangePlanModal.tsx
 msgid "Monthly"
@@ -1071,6 +1080,12 @@ msgstr "العمود الذي يحدد اسم كل حالة في واجهة ال
 msgid "The custom URL cannot exceed {0} characters"
 msgstr "لا يمكن أن يتجاوز عنوان URL المخصص {0} حرفًا"
 
+#. placeholder {0}: props.totalDistinctCount
+#: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalClassList.tsx
+msgid "Showing top {visibleCount} of {0} values. Remaining values are grouped "
+"as Other."
+msgstr ""
+
 #: src/views/GisApp/panels/LayerInspector/DataSection/CrsOverrideField/CrsOverrideField.tsx
 msgid "Source CRS"
 msgstr "نظام إحداثيات المصدر"
@@ -1406,7 +1421,7 @@ msgstr "جارٍ إصلاح الاستعلام…"
 msgid "Only workspace admins can publish to the web."
 msgstr "يمكن لمسؤولي مساحة العمل فقط النشر على الويب."
 
-#: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls.tsx
+#: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalClassList.tsx
 msgid "Other color"
 msgstr "لون آخر"
 
@@ -1663,6 +1678,10 @@ msgstr "تم تحديث مجموعة الأدوار"
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createSidebarLayoutConfig.tsx
 msgid "Small"
 msgstr "صغير"
+
+#: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalControls.tsx
+msgid "Could not load category values."
+msgstr ""
 
 #: src/views/DataManagerApp/DatasetNavbar/DatasetNavbarEmpty.tsx
 msgid "No data yet"
@@ -2132,6 +2151,7 @@ msgstr "البيانات الوصفية"
 
 #: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardStatusActions.tsx
 #: src/lib/plugins/vizs/PluginVizPlaceholder/PluginVizPlaceholder.tsx
+#: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalControls.tsx
 #: src/views/GisApp/panels/MapStatusCard/MapErrorStatus.tsx
 #: src/views/GisApp/panels/MapStatusCard/MapStatusContent.tsx
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginInstallWizard/ConfirmContentItemRow.tsx
@@ -2652,6 +2672,10 @@ msgstr "{mappedText} من {valueText}"
 msgid "You are offline, so nothing can be sent. Kept the rule-based results."
 msgstr "أنت غير متصل بالإنترنت، لذا لا يمكن إرسال أي شيء. تم الاحتفاظ بالنتائج "
 "المستندة إلى القواعد."
+
+#: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalControls.tsx
+msgid "No values found in this column."
+msgstr ""
 
 #: src/views/DashboardApp/DashboardListView/DashboardListEmptyState.tsx
 #: src/views/DashboardApp/DashboardListView/DashboardListView.tsx
@@ -3389,6 +3413,11 @@ msgstr "شريط أدوات مستكشف البيانات: {toolbarCommands}"
 #: src/components/privacy/privacy-helpers/decideIfDataCanCrossBoundary.tsx
 msgid "Health information detected"
 msgstr "تم الكشف عن معلومات صحية"
+
+#: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalClassList.tsx
+#~ msgid "Showing top {visibleCount} of {totalDistinctCount} values. Remaining "
+#~ "values are grouped as Other."
+#~ msgstr ""
 
 #: src/views/DataManagerApp/ResyncDatasetsBlock/ResyncDatasetCard.tsx
 msgid "Dataset deleted successfully"
@@ -8540,6 +8569,10 @@ msgstr "تتطلب الطبقات المجمّعة فقط رابطًا ينتج 
 msgid "Area of interest applied"
 msgstr "تم تطبيق منطقة الاهتمام"
 
+#: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalControls.tsx
+msgid "Loading categories..."
+msgstr ""
+
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/DataSlotBinding/useDataSlotAttributeTypeLabels.ts
 msgid "Yes / no"
 msgstr "نعم / لا"
@@ -8672,6 +8705,11 @@ msgstr "تعذّر فتح بوابة الفوترة. يُرجى المحاولة
 #: src/views/GisApp/panels/LayerInspector/DataSection/TimeColumnSelect/TimeColumnSelect.tsx
 msgid "Time column"
 msgstr "عمود الوقت"
+
+#. placeholder {0}: entry.count
+#: src/views/GisApp/panels/LayerInspector/ClassificationEditor/ClassificationHistogram/ClassificationHistogram.tsx
+msgid "{displayLabel}: {0} values"
+msgstr ""
 
 #: src/components/VisualizationContainer/VisualizationRenderError.tsx
 msgid "The {chartName} cannot be displayed because there are missing axes or "
@@ -10130,6 +10168,7 @@ msgid "Only some people can open this case. Teammates on this case without "
 msgstr "يمكن لبعض الأشخاص فقط فتح هذه الحالة. سيرى أعضاء الفريق في هذه الحالة "
 "الذين لا يملكون صلاحية الوصول «غير متاح»."
 
+#: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalClassList.tsx
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/ClassificationColorModeSelect.tsx
 msgid "Categories"
 msgstr "الفئات"
@@ -10829,6 +10868,11 @@ msgstr "هل تريد حذف {crosswalkName}؟ سيتم حذف تعييناته.
 #: src/views/GisApp/export/ExportSheet/ExportSheetFeatureListSortFields.tsx
 msgid "Sort direction"
 msgstr "اتجاه الترتيب"
+
+#. placeholder {0}: category.value
+#: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalClassList.tsx
+msgid "{0} color"
+msgstr ""
 
 #: src/views/ProfileView/DisplayNameSection.tsx
 msgid "Display name"
@@ -14221,6 +14265,10 @@ msgstr "مجموعات البيانات المفتوحة"
 msgid "Add a table of the top 10 rows of {datasetName}"
 msgstr "أضف جدولًا لأعلى 10 صفوف من {datasetName}"
 
+#: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalClassList.tsx
+msgid "Other label"
+msgstr ""
+
 #: src/views/DataManagerApp/DatasetNavbar/datasetNavbarLinkHelpers.tsx
 msgid "This dataset is fully available offline"
 msgstr "هذه المجموعة متاحة بالكامل دون اتصال"
@@ -14734,6 +14782,7 @@ msgstr "الكلمة المفتاحية: {keyword}"
 #: src/views/DataManagerApp/ApplyDictionariesView/SaveAsStep/SaveSummaryTable.tsx
 #: src/views/DataManagerApp/ApplyDictionariesView/UnmatchedValuesStep/UnmatchedValuesTable.tsx
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/SourceColumnSelect.tsx
+#: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalColumnSelect.tsx
 msgid "Column"
 msgstr "عمود"
 
@@ -14962,6 +15011,7 @@ msgstr "فجوة الأشرطة"
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createParagraphBlockConfig.tsx
 #: src/views/DataManagerApp/DataDictionaryView/useDictionaryCopy.ts
 #: src/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/datasetSummaryLabels.ts
+#: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalColumnSelect.tsx
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/DataSlotBinding/useDataSlotAttributeTypeLabels.ts
 msgid "Text"
 msgstr "نص"
@@ -15435,6 +15485,7 @@ msgstr "الحد الأقصى"
 msgid "Color mode"
 msgstr "وضع الألوان"
 
+#: src/views/GisApp/GisAppExportSurfaces.tsx
 #: src/views/GisApp/panels/LegendPanel/MapLegend/MapLegendGroup/LegendEntries.tsx
 msgid "Suppressed"
 msgstr "مُستبعد"
@@ -15649,8 +15700,8 @@ msgstr "خط تحرير"
 
 #. placeholder {0}: index + 1
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls.tsx
-msgid "Category {0}"
-msgstr "الفئة {0}"
+#~ msgid "Category {0}"
+#~ msgstr "الفئة {0}"
 
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/LabelValuesStep/CodeListPaneHeader.tsx
 msgid "Suggest target values"
@@ -15852,6 +15903,7 @@ msgstr "تم نشر هذه اللوحة للجمهور."
 msgid "Unavailable dashboard tile"
 msgstr "عنصر لوحة معلومات غير متاح"
 
+#: src/views/GisApp/GisAppExportSurfaces.tsx
 #: src/views/GisApp/panels/FeatureInspector/FeatureFields.tsx
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/NoDataControls.tsx
 #: src/views/GisApp/panels/LegendPanel/MapLegend/MapLegendGroup/FlatLegendEntry.tsx
