@@ -5,10 +5,23 @@ import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { GeocodedAddress } from "$/models/datasets/GeocodedAddress/GeocodedAddress";
 import type { FiltersByColumn } from "@avandar/utils";
 
+const GEOCODED_ADDRESS_PAGE_SIZE = 500;
+const GEOCODED_ADDRESS_ORDER_BY = [{ column: "id", direction: "asc" }] as const;
+
 type GeocodedAddressReads = {
-  getAll: (params: {
+  getPage: (params: {
     where: FiltersByColumn<GeocodedAddress.T<"DBRead">>;
-  }) => Promise<GeocodedAddress.T[]>;
+    orderBy: ReadonlyArray<{
+      column: keyof GeocodedAddress.T<"DBRead"> & string;
+      direction: "asc" | "desc";
+    }>;
+    pageSize: number;
+    pageNum: number;
+  }) => Promise<{
+    rows: GeocodedAddress.T[];
+    totalPages: number;
+    nextPage: number | undefined;
+  }>;
 };
 
 type SetManualLocationParams = {
@@ -20,14 +33,43 @@ type SetManualLocationParams = {
   matchedLabel: string | undefined;
 };
 
-// `getAllByDatasetId` reads through the generated `getAll`, which the
+// `getAllByDatasetId` reads through the generated `getPage`, which the
 // desktop app serves from its local mirror. It reaches the client lazily so
 // the query never imports the client it belongs to.
 const geocodedAddressReads: GeocodedAddressReads = {
-  getAll: async (params) => {
-    return await GeocodedAddressClient.getAll(params);
+  getPage: async (params) => {
+    return await GeocodedAddressClient.getPage(params);
   },
 };
+
+async function _readAllAddressPages(options: {
+  datasetId: Dataset.Id;
+  pageNum: number;
+  byId: Map<GeocodedAddress.Id, GeocodedAddress.T>;
+}): Promise<GeocodedAddress.T[]> {
+  const page = await geocodedAddressReads.getPage({
+    where: { dataset_id: { eq: options.datasetId } },
+    orderBy: GEOCODED_ADDRESS_ORDER_BY,
+    pageSize: GEOCODED_ADDRESS_PAGE_SIZE,
+    pageNum: options.pageNum,
+  });
+  // `Map` keeps insertion order and drops overlapping rows at page edges.
+  page.rows.forEach((row) => {
+    options.byId.set(row.id, row);
+  });
+  if (
+    page.rows.length === 0 ||
+    page.nextPage === undefined ||
+    page.nextPage >= page.totalPages
+  ) {
+    return [...options.byId.values()];
+  }
+  return await _readAllAddressPages({
+    datasetId: options.datasetId,
+    pageNum: page.nextPage,
+    byId: options.byId,
+  });
+}
 
 /**
  * Reads a dataset's found locations, and places or clears one by hand. The
@@ -42,14 +84,18 @@ export const GeocodedAddressClient = createUsableServiceClient(
     parsers: GeocodedAddressParsers,
     queries: ({ clientLogger }) => {
       return {
-        /** Every found location of the dataset, in no particular order. */
+        /** Every found location of the dataset, ordered by ID. */
         getAllByDatasetId: async (params: {
           datasetId: Dataset.Id;
         }): Promise<GeocodedAddress.T[]> => {
           const logger = clientLogger.appendName("getAllByDatasetId");
-          logger.log("Reading found locations", params);
-          return await geocodedAddressReads.getAll({
-            where: { dataset_id: { eq: params.datasetId } },
+          logger.log("Reading found locations", {
+            datasetId: params.datasetId,
+          });
+          return await _readAllAddressPages({
+            datasetId: params.datasetId,
+            pageNum: 0,
+            byId: new Map(),
           });
         },
       };
