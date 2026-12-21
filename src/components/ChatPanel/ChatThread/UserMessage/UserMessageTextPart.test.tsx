@@ -98,6 +98,17 @@ beforeEach(() => {
 });
 
 describe("UserMessageTextPart", () => {
+  it.each([
+    ["[Clarification answer: North]", "North"],
+    ["[Clarification answer: North, South]", "North, South"],
+    ["[Clarification answer: (custom answer: West\nEast)]", "West\nEast"],
+    ["[Clarification answer: (none of the listed options)]", "None of the above"],
+    ["[Clarification answer: incomplete", "[Clarification answer: incomplete"],
+  ])("displays clarification answers", async (input, expected) => {
+    const container = _renderUserMessage(input);
+    await waitFor(() => {return expect(container.textContent).toBe(expected)});
+  });
+
   it("draws a mention as a chip and the rest as text", async () => {
     const container = _renderUserMessage(`Show ${DATASET_TOKEN} by week`);
 

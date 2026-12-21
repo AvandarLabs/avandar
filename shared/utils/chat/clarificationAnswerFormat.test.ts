@@ -4,6 +4,7 @@ import {
   clarificationAnswerToLine,
   isClarificationAnswerLine,
   parseClarificationAnswerBody,
+  parseClarificationAnswer,
 } from "$/utils/chat/clarificationAnswerFormat.ts";
 
 describe("clarificationAnswerFormat", () => {
@@ -47,4 +48,12 @@ describe("clarificationAnswerFormat", () => {
       ),
     ).toBe("New York");
   });
+  it("parses display answers and rejects malformed bodies", () => {
+    expect(parseClarificationAnswer("[Clarification answer: North, South]")).toEqual({ kind: "preset", text: "North, South" });
+    expect(parseClarificationAnswer("[Clarification answer: (custom answer: Use [foo]\nNot [bar])]")).toEqual({ kind: "custom", text: "Use [foo]\nNot [bar]" });
+    expect(parseClarificationAnswer("[Clarification answer: (none of the listed options)]")).toEqual({ kind: "none_of_above" });
+    expect(parseClarificationAnswer("[Clarification answer:   ]")).toBeUndefined();
+    expect(parseClarificationAnswer("[Clarification answer: foo")).toBeUndefined();
+  });
+
 });
