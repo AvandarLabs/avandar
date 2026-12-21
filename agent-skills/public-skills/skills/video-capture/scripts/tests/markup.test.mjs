@@ -29,13 +29,20 @@ describe("captionToPlainText", () => {
 });
 
 describe("buildCardHtml", () => {
-  it("escapes the title and every row", () => {
+  it("escapes the title and every row's label and value", () => {
     const html = buildCardHtml({
       title: "A <b> bug",
-      rows: [["Expected", "x < y"]],
+      rows: [
+        ["Expected <i>", "x < y"],
+        ["Actual & more", '"quoted"'],
+      ],
     });
     assert.match(html, /<h1>A &lt;b&gt; bug<\/h1>/);
-    assert.match(html, /<td>Expected<\/td><td>x &lt; y<\/td>/);
+    assert.match(html, /<td>Expected &lt;i&gt;<\/td><td>x &lt; y<\/td>/);
+    assert.match(
+      html,
+      /<td>Actual &amp; more<\/td><td>&quot;quoted&quot;<\/td>/,
+    );
   });
 
   it("renders bullet points when given", () => {

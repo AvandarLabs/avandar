@@ -9,8 +9,10 @@
 // your app's URL instead.
 const APP_URL = new URL("./demo-app.html?bug=1", import.meta.url).href;
 
+/** Names the video and records it in bug mode. */
 export const video = { name: "team-tasks-count-bug", mode: "bug" };
 
+/** Records the repro: tick a task and show the count not updating. */
 export default async function record(capture) {
   const shot = await capture.segment("repro");
   const { page } = shot;

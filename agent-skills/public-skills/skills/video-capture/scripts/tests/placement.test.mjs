@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
-  buildCaptionRect,
   chooseCaptionPlacement,
+  createCaptionRect,
   getOverlapArea,
 } from "../lib/placement.mjs";
 
@@ -11,26 +11,26 @@ const captionSize = { width: 900, height: 80 };
 
 describe("getOverlapArea", () => {
   it("returns 0 for rects that do not touch", () => {
-    const a = { x: 0, y: 0, width: 10, height: 10 };
-    const b = { x: 20, y: 20, width: 10, height: 10 };
-    assert.equal(getOverlapArea(a, b), 0);
+    const firstRect = { x: 0, y: 0, width: 10, height: 10 };
+    const secondRect = { x: 20, y: 20, width: 10, height: 10 };
+    assert.equal(getOverlapArea(firstRect, secondRect), 0);
   });
 
   it("returns the shared area for overlapping rects", () => {
-    const a = { x: 0, y: 0, width: 10, height: 10 };
-    const b = { x: 5, y: 5, width: 10, height: 10 };
-    assert.equal(getOverlapArea(a, b), 25);
+    const firstRect = { x: 0, y: 0, width: 10, height: 10 };
+    const secondRect = { x: 5, y: 5, width: 10, height: 10 };
+    assert.equal(getOverlapArea(firstRect, secondRect), 25);
   });
 });
 
-describe("buildCaptionRect", () => {
+describe("createCaptionRect", () => {
   it("centers a bottom caption above the bottom margin", () => {
-    const rect = buildCaptionRect("bottom", captionSize, viewport, 28);
+    const rect = createCaptionRect("bottom", captionSize, viewport, 28);
     assert.deepEqual(rect, { x: 350, y: 892, width: 900, height: 80 });
   });
 
   it("places a top caption below the top margin", () => {
-    const rect = buildCaptionRect("top", captionSize, viewport, 28);
+    const rect = createCaptionRect("top", captionSize, viewport, 28);
     assert.deepEqual(rect, { x: 350, y: 28, width: 900, height: 80 });
   });
 });

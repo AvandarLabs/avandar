@@ -3,18 +3,29 @@ import { readFileSync } from "node:fs";
 /** The modes a video can be recorded in. `showcase` is the default. */
 export const MODES = ["showcase", "bug"];
 
+/**
+ * The overlay's classic-script parts, in load order. Later parts call
+ * functions the earlier ones declare, and api.js runs the overlay last.
+ */
+const OVERLAY_PARTS = [
+  "layer.js",
+  "captions.js",
+  "annotations.js",
+  "cursor.js",
+  "api.js",
+];
+
 const PLACEMENT_SOURCE = readFileSync(
   new URL("./placement.mjs", import.meta.url),
   "utf8",
 );
-const OVERLAY_SOURCE = readFileSync(
-  new URL("../overlay.js", import.meta.url),
-  "utf8",
-);
+const OVERLAY_SOURCE = OVERLAY_PARTS.map((part) => {
+  return readFileSync(new URL(`../overlay/${part}`, import.meta.url), "utf8");
+}).join("\n");
 
 /**
- * Builds the init script injected into every recorded page: one IIFE that
- * declares the mode, inlines the placement logic, then runs the overlay.
+ * Builds the init script injected into every recorded page, which draws the
+ * captions, cursor, click effects and annotations for `mode`.
  */
 export function buildOverlayScript(mode) {
   if (!MODES.includes(mode)) {

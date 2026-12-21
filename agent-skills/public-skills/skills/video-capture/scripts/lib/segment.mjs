@@ -4,7 +4,12 @@
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { performance } from "node:perf_hooks";
-import { buildCardHtml, captionToHtml, captionToPlainText } from "./markup.mjs";
+import {
+  buildCardHtml,
+  captionToHtml,
+  captionToPlainText,
+  escapeHtml,
+} from "./markup.mjs";
 
 /** Thrown when a gate finds the app in a state the captions do not claim. */
 export class GateError extends Error {
@@ -27,7 +32,11 @@ const PRE_CLICK_SECONDS = 0.12;
 const CLICK_FOCUS_MS = 2500;
 const DEFAULT_TONE = { showcase: "info", bug: "problem" };
 
-async function getRect(locator) {
+/** Playwright errors that mean a navigation replaced the page mid-call. */
+const LOST_CONTEXT_PATTERN =
+  /Execution context was destroyed|Cannot find context with specified id|Frame was detached/i;
+
+async function _getRect(locator) {
   const rect = await locator.boundingBox();
   if (!rect) {
     throw new Error(`Nothing visible to point at for ${locator}`);
@@ -35,8 +44,13 @@ async function getRect(locator) {
   return rect;
 }
 
-function createOverlayCaller(page) {
-  return async function callOverlay(method, ...args) {
+/** Escapes text that may hold app data. An empty value becomes null. */
+function _escapeOptional(text) {
+  return text ? escapeHtml(text) : null;
+}
+
+function _createOverlayCaller(page) {
+  return async (method, ...args) => {
     const run = () => {
       return page.evaluate(
         ([name, values]) => {
@@ -48,30 +62,36 @@ function createOverlayCaller(page) {
     try {
       return await run();
     } catch (error) {
-      // A navigation can destroy the context mid-call; retry once it settles.
+      if (!LOST_CONTEXT_PATTERN.test(String(error))) {
+        throw error;
+      }
+      // A navigation destroyed the page mid-call. Retry once it settles.
       await page.waitForLoadState("domcontentloaded");
       return run();
     }
   };
 }
 
-function createCaptionLog(now) {
+function _createCaptionLog(now) {
   const captions = [];
   let openCaption = null;
+  const close = () => {
+    if (openCaption) {
+      captions.push({ ...openCaption, end: now() });
+    }
+    openCaption = null;
+  };
   return {
     captions,
-    open(text, step) {
-      this.close();
+    /** Ends the open caption, then starts logging `text` if there is one. */
+    open: (text, step) => {
+      close();
       openCaption = text
         ? { start: now(), text: captionToPlainText(text, step) }
         : null;
     },
-    close() {
-      if (openCaption) {
-        captions.push({ ...openCaption, end: now() });
-      }
-      openCaption = null;
-    },
+    /** Ends the open caption at the current time. */
+    close,
   };
 }
 
@@ -98,8 +118,6 @@ export async function createSegment({
   const page = await context.newPage();
   const startedAt = performance.now();
   const now = () => (performance.now() - startedAt) / 1000;
-  const callOverlay = createOverlayCaller(page);
-  const captionLog = createCaptionLog(now);
   const state = {
     trimStart: 0,
     trimEnd: null,
@@ -109,153 +127,135 @@ export async function createSegment({
     autoId: 0,
   };
   mkdirSync(shotsDir, { recursive: true });
-  return createSegmentApi({
+  return _createSegmentApi({
     name,
     mode,
     page,
     context,
     now,
-    callOverlay,
-    captionLog,
+    callOverlay: _createOverlayCaller(page),
+    captionLog: _createCaptionLog(now),
     state,
     rawDir,
     shotsDir,
   });
 }
 
-function createSegmentApi(deps) {
-  const { name, mode, page, now, callOverlay, captionLog, state } = deps;
+function _createSegmentApi(dependencies) {
+  const { name, mode, page, now, callOverlay, captionLog, state } =
+    dependencies;
   const nextId = (prefix) => `${prefix}-${(state.autoId += 1)}`;
-  const hold = (seconds) => page.waitForTimeout(seconds * 1000);
   return {
     name,
     mode,
     page,
-    context: deps.context,
+    context: dependencies.context,
+    /** Seconds elapsed on this segment's video clock. */
     now,
-    hold,
-    /** Marks where the final video starts; everything before is cut. */
-    start() {
+    /** Waits `seconds` of video time, so a caption or box stays readable. */
+    hold: (seconds) => page.waitForTimeout(seconds * 1000),
+    /** Marks where the final video starts. Everything before is cut. */
+    start: () => {
       state.trimStart = now();
     },
-    /** Shows a caption. `**bold**` is allowed; anything else is escaped. */
-    async caption(text, { step = null, position = "bottom" } = {}) {
+    /** Shows a caption. `**bold**` is allowed. Anything else is escaped. */
+    caption: async (text, { step = null, position = "bottom" } = {}) => {
       captionLog.open(text, step);
       await callOverlay(
         "caption",
         text ? captionToHtml(text) : null,
-        step,
+        _escapeOptional(step),
         position,
       );
     },
-    ...createPointerApi(deps),
-    ...createAnnotationApi({ ...deps, nextId }),
-    ...createCheckApi(deps),
-    async end() {
-      captionLog.close();
-      state.trimEnd = state.trimEnd ?? now();
-      const video = page.video();
-      await deps.context.close();
-      const file = `${name}.webm`;
-      await video.saveAs(join(deps.rawDir, file));
-      await video.delete();
-      return {
-        name,
-        file,
-        trimStart: state.trimStart,
-        trimEnd: state.trimEnd,
-        captions: captionLog.captions,
-        steps: state.steps,
-        marks: state.marks,
-        clicks: state.clicks,
-      };
-    },
+    ..._createPointerApi(dependencies),
+    ..._createAnnotationApi({ ...dependencies, nextId }),
+    ..._createCheckApi(dependencies),
+    /**
+     * Closes the page, saves its recording and returns the segment's trims,
+     * captions, gates, boxes and clicks. Call it last.
+     */
+    end: () => _endSegment(dependencies),
   };
 }
 
-function createPointerApi({ page, now, callOverlay, state }) {
-  async function pointAt(locator) {
+async function _endSegment({
+  name,
+  page,
+  context,
+  now,
+  captionLog,
+  state,
+  rawDir,
+}) {
+  captionLog.close();
+  state.trimEnd = state.trimEnd ?? now();
+  const video = page.video();
+  await context.close();
+  const file = `${name}.webm`;
+  await video.saveAs(join(rawDir, file));
+  await video.delete();
+  return {
+    name,
+    file,
+    trimStart: state.trimStart,
+    trimEnd: state.trimEnd,
+    captions: captionLog.captions,
+    steps: state.steps,
+    marks: state.marks,
+    clicks: state.clicks,
+  };
+}
+
+function _createPointerApi({ page, now, callOverlay, state }) {
+  const pointAt = async (locator) => {
     await locator.scrollIntoViewIfNeeded();
-    const rect = await getRect(locator);
+    const rect = await _getRect(locator);
     const point = { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 };
     await callOverlay("focus", "click", rect, CLICK_FOCUS_MS);
     await callOverlay("moveCursor", point.x, point.y);
     return { rect, point };
-  }
+  };
+  const click = async (locator, options = {}) => {
+    const { rect, point } = await pointAt(locator);
+    await page.waitForTimeout(PRE_CLICK_SECONDS * 1000);
+    state.clicks.push({ seconds: now() });
+    await callOverlay("clickEffect", point.x, point.y, rect);
+    await locator.click(options);
+    await page.waitForTimeout(POST_CLICK_SECONDS * 1000);
+  };
   return {
     /** Glides the cursor onto an element without clicking it. */
-    async moveTo(locator) {
+    moveTo: async (locator) => {
       await pointAt(locator);
     },
     /** Glides the cursor to the element, plays the click effect, clicks. */
-    async click(locator, options = {}) {
-      const { rect, point } = await pointAt(locator);
-      await page.waitForTimeout(PRE_CLICK_SECONDS * 1000);
-      state.clicks.push({ t: now() });
-      await callOverlay("clickEffect", point.x, point.y, rect);
-      await locator.click(options);
-      await page.waitForTimeout(POST_CLICK_SECONDS * 1000);
-    },
+    click,
     /** Clicks a field, then types into it at a readable pace. */
-    async type(locator, text, { delayMs = 55 } = {}) {
-      await this.click(locator);
+    type: async (locator, text, { delayMs = 55 } = {}) => {
+      await click(locator);
       await locator.pressSequentially(text, { delay: delayMs });
     },
   };
 }
 
-function createAnnotationApi({
-  mode,
-  now,
-  callOverlay,
-  captionLog,
-  state,
-  nextId,
-}) {
-  const toneFor = (tone) => tone ?? DEFAULT_TONE[mode];
+function _createAnnotationApi(dependencies) {
+  const { callOverlay, captionLog } = dependencies;
   return {
     /** Boxes an element, with an optional label. Tones: problem, fine, info. */
-    async box(
-      locator,
-      label = null,
-      { tone, side = "right", minWidth = 0, id = nextId("box") } = {},
-    ) {
-      const rect = await getRect(locator);
-      state.marks.push({ t: now(), id, label, tone: toneFor(tone), rect });
-      await callOverlay("box", {
-        id,
-        rect,
-        label,
-        tone: toneFor(tone),
-        side,
-        minWidth,
-      });
-      return id;
+    box: (locator, label = null, options = {}) => {
+      return _drawBox({ ...dependencies, locator, label, options });
     },
     /** Shows a magnified copy of an element at `at` ({ x, y } in pixels). */
-    async zoom(
-      locator,
-      { at, label = null, scale = 3, tone, minWidth = 0, id = nextId("zoom") },
-    ) {
-      const rect = await getRect(locator);
-      await callOverlay("zoom", {
-        id,
-        rect,
-        x: at.x,
-        y: at.y,
-        scale,
-        tone: toneFor(tone),
-        label,
-        minWidth,
-      });
-      return id;
+    zoom: (locator, options) => {
+      return _drawZoom({ ...dependencies, locator, options });
     },
     /** Removes one annotation by the id box() or zoom() returned. */
     remove: (id) => callOverlay("remove", id),
-    /** Removes annotations; the caption stays unless `keep` drops it. */
+    /** Removes annotations. The caption stays unless `keep` drops it. */
     clear: ({ keep = ["caption"] } = {}) => callOverlay("clear", keep),
     /** Covers the frame with a closing card: { title, rows?, points? }. */
-    async card(content) {
+    card: async (content) => {
       captionLog.close();
       await callOverlay("clear", []);
       await callOverlay("caption", null, null, "bottom");
@@ -264,16 +264,63 @@ function createAnnotationApi({
   };
 }
 
-function createCheckApi({ name, page, now, state, shotsDir }) {
+async function _drawBox({
+  mode,
+  now,
+  callOverlay,
+  state,
+  nextId,
+  locator,
+  label,
+  options,
+}) {
+  const { side = "right", minWidth = 0, id = nextId("box") } = options;
+  const tone = options.tone ?? DEFAULT_TONE[mode];
+  const rect = await _getRect(locator);
+  state.marks.push({ seconds: now(), id, label, tone, rect });
+  await callOverlay("box", {
+    id,
+    rect,
+    label: _escapeOptional(label),
+    tone,
+    side,
+    minWidth,
+  });
+  return id;
+}
+
+async function _drawZoom({ mode, callOverlay, nextId, locator, options }) {
+  const {
+    at,
+    label = null,
+    scale = 3,
+    minWidth = 0,
+    id = nextId("zoom"),
+  } = options;
+  const rect = await _getRect(locator);
+  await callOverlay("zoom", {
+    id,
+    rect,
+    x: at.x,
+    y: at.y,
+    scale,
+    tone: options.tone ?? DEFAULT_TONE[mode],
+    label: _escapeOptional(label),
+    minWidth,
+  });
+  return id;
+}
+
+function _createCheckApi({ name, page, now, state, shotsDir }) {
   return {
     /**
      * Checks real app state. `check` returns a boolean, or `{ ok, detail }`
      * where `detail` says what it found. A failed gate fails the run, so no
      * video claims something the app did not do.
      */
-    async gate(label, check) {
+    gate: async (label, check) => {
       const { ok, detail } = toGateResult(await check());
-      state.steps.push({ t: now(), label, passed: ok, detail });
+      state.steps.push({ seconds: now(), label, passed: ok, detail });
       const suffix = detail ? ` (${detail})` : "";
       console.log(
         `${name} ${now().toFixed(1).padStart(6)}s gate ${label}: ${ok ? "ok" : "FAILED"}${suffix}`,
@@ -283,7 +330,7 @@ function createCheckApi({ name, page, now, state, shotsDir }) {
       }
     },
     /** Saves a screenshot to the run's shots folder, for debugging. */
-    async snapshot(label) {
+    snapshot: async (label) => {
       await page.screenshot({ path: join(shotsDir, `${name}-${label}.png`) });
     },
   };

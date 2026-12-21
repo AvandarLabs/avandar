@@ -127,7 +127,9 @@
         event.target
           .closest("li")
           .classList.toggle("done", event.target.checked);
-        if (!hasBug) refreshCount();
+        if (!hasBug) {
+          refreshCount();
+        }
       });
 
       document
@@ -135,7 +137,9 @@
         .addEventListener("submit", (event) => {
           event.preventDefault();
           const input = document.getElementById("new-task");
-          if (!input.value.trim()) return;
+          if (!input.value.trim()) {
+            return;
+          }
           const item = document.createElement("li");
           const box = document.createElement("input");
           box.type = "checkbox";

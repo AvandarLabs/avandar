@@ -14,11 +14,13 @@ export const CAPTION_MARGIN = 28;
  * Returns the area two rects share, or 0 when they do not overlap.
  * Rects are `{ x, y, width, height }` in viewport pixels.
  */
-export function getOverlapArea(a, b) {
+export function getOverlapArea(firstRect, secondRect) {
   const overlapWidth =
-    Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x);
+    Math.min(firstRect.x + firstRect.width, secondRect.x + secondRect.width) -
+    Math.max(firstRect.x, secondRect.x);
   const overlapHeight =
-    Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y);
+    Math.min(firstRect.y + firstRect.height, secondRect.y + secondRect.height) -
+    Math.max(firstRect.y, secondRect.y);
   if (overlapWidth <= 0 || overlapHeight <= 0) {
     return 0;
   }
@@ -26,7 +28,7 @@ export function getOverlapArea(a, b) {
 }
 
 /** Returns the rect a caption of `captionSize` occupies at `placement`. */
-export function buildCaptionRect(placement, captionSize, viewport, margin) {
+export function createCaptionRect(placement, captionSize, viewport, margin) {
   const x = Math.round((viewport.width - captionSize.width) / 2);
   const y =
     placement === "top"
@@ -35,7 +37,7 @@ export function buildCaptionRect(placement, captionSize, viewport, margin) {
   return { x, y, width: captionSize.width, height: captionSize.height };
 }
 
-function inflateRect(rect, amount) {
+function _inflateRect({ rect, amount }) {
   return {
     x: rect.x - amount,
     y: rect.y - amount,
@@ -44,12 +46,13 @@ function inflateRect(rect, amount) {
   };
 }
 
-function getCoveredArea(captionRect, focusRects) {
+function _getCoveredArea({ captionRect, focusRects }) {
   return focusRects.reduce((total, focusRect) => {
-    return (
-      total +
-      getOverlapArea(captionRect, inflateRect(focusRect, CAPTION_CLEARANCE))
-    );
+    const clearanceRect = _inflateRect({
+      rect: focusRect,
+      amount: CAPTION_CLEARANCE,
+    });
+    return total + getOverlapArea(captionRect, clearanceRect);
   }, 0);
 }
 
@@ -65,17 +68,22 @@ export function chooseCaptionPlacement({
   preferred = "bottom",
   margin = CAPTION_MARGIN,
 }) {
-  const other = preferred === "top" ? "bottom" : "top";
-  const preferredCover = getCoveredArea(
-    buildCaptionRect(preferred, captionSize, viewport, margin),
+  const otherPlacement = preferred === "top" ? "bottom" : "top";
+  const preferredCover = _getCoveredArea({
+    captionRect: createCaptionRect(preferred, captionSize, viewport, margin),
     focusRects,
-  );
+  });
   if (preferredCover === 0) {
     return preferred;
   }
-  const otherCover = getCoveredArea(
-    buildCaptionRect(other, captionSize, viewport, margin),
+  const otherCover = _getCoveredArea({
+    captionRect: createCaptionRect(
+      otherPlacement,
+      captionSize,
+      viewport,
+      margin,
+    ),
     focusRects,
-  );
-  return otherCover < preferredCover ? other : preferred;
+  });
+  return otherCover < preferredCover ? otherPlacement : preferred;
 }

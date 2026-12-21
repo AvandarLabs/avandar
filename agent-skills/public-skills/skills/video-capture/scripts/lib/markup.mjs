@@ -1,6 +1,6 @@
-// Text for captions and closing cards. Scene files pass plain text with
-// optional `**bold**`; everything else is escaped, so app data shown in a
-// caption can never inject markup into the overlay.
+// Text for captions, labels and closing cards. Scene files pass plain text,
+// and captions may use `**bold**`. Everything else is escaped, so app data
+// shown in the overlay can never inject markup into it.
 
 /** Escapes the characters HTML treats specially. */
 export function escapeHtml(text) {

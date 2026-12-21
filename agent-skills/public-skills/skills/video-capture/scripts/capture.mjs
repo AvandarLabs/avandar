@@ -11,7 +11,7 @@
 // Outputs in <dir> (default: an `out/` folder next to the scene file):
 //   <name>.mp4, <name>.srt, review/<name>/ (frames + contact-sheet.jpg),
 //   raw/<name>/ (segment webms + segments.json), shots/ (snapshots).
-// Exit code 1 means no video was built; the error says why.
+// Exit code 1 means no video was built. The error says why.
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -23,7 +23,7 @@ import { createSegment } from "./lib/segment.mjs";
 
 const DEFAULT_VIEWPORT = { width: 1600, height: 1000 };
 
-function readOptions() {
+function _readOptions() {
   const { values, positionals } = parseArgs({
     allowPositionals: true,
     options: {
@@ -42,7 +42,7 @@ function readOptions() {
   return { scenePath: resolve(positionals[0]), ...values };
 }
 
-async function loadScene(scenePath) {
+async function _loadScene(scenePath) {
   const scene = await import(pathToFileURL(scenePath).href);
   if (typeof scene.default !== "function" || !scene.video?.name) {
     throw new Error(
@@ -52,16 +52,16 @@ async function loadScene(scenePath) {
   return scene;
 }
 
-function createCapture({ browser, mode, viewport, rawDir, shotsDir }) {
+function _createCapture({ browser, mode, viewport, rawDir, shotsDir }) {
   const overlayScript = buildOverlayScript(mode);
   const segments = [];
-  const open = new Set();
+  const openSegments = new Set();
   return {
     mode,
     viewport,
     segments,
     /** Opens a new recorded browser context (a fresh profile by default). */
-    async segment(name, contextOptions = {}) {
+    segment: async (name, contextOptions = {}) => {
       const segment = await createSegment({
         browser,
         name,
@@ -72,25 +72,26 @@ function createCapture({ browser, mode, viewport, rawDir, shotsDir }) {
         overlayScript,
         contextOptions,
       });
-      open.add(segment);
+      openSegments.add(segment);
       const end = segment.end;
       segment.end = async () => {
-        open.delete(segment);
+        openSegments.delete(segment);
         const result = await end();
         segments.push(result);
         return result;
       };
       return segment;
     },
-    async endOpenSegments() {
-      for (const segment of [...open]) {
+    /** Ends every segment the scene left open, so each one is saved. */
+    endOpenSegments: async () => {
+      for (const segment of [...openSegments]) {
         await segment.end();
       }
     },
   };
 }
 
-async function recordScene({ scene, mode, outDir }) {
+async function _recordScene({ scene, mode, outDir }) {
   const viewport = scene.video.viewport ?? DEFAULT_VIEWPORT;
   const rawDir = join(outDir, "raw", scene.video.name);
   rmSync(rawDir, { recursive: true, force: true });
@@ -100,7 +101,7 @@ async function recordScene({ scene, mode, outDir }) {
     const prepared = scene.prepare
       ? await scene.prepare({ browser })
       : undefined;
-    const capture = createCapture({
+    const capture = _createCapture({
       browser,
       mode,
       viewport,
@@ -123,9 +124,9 @@ async function recordScene({ scene, mode, outDir }) {
   }
 }
 
-async function main() {
-  const options = readOptions();
-  const scene = await loadScene(options.scenePath);
+async function _main() {
+  const options = _readOptions();
+  const scene = await _loadScene(options.scenePath);
   const mode = options.mode ?? scene.video.mode ?? "showcase";
   if (!MODES.includes(mode)) {
     throw new Error(`Unknown mode "${mode}". Use one of: ${MODES.join(", ")}.`);
@@ -133,7 +134,7 @@ async function main() {
   const outDir = resolve(
     options.out ?? join(dirname(options.scenePath), "out"),
   );
-  const { rawDir, segments } = await recordScene({ scene, mode, outDir });
+  const { rawDir, segments } = await _recordScene({ scene, mode, outDir });
   if (!segments.length) {
     throw new Error(
       "The scene recorded no segments. Call capture.segment(name).",
@@ -149,7 +150,7 @@ async function main() {
   printBuildSummary(mode, result);
 }
 
-main().catch((error) => {
+_main().catch((error) => {
   console.error(`\nNo video was built. ${error.stack ?? error}`);
   process.exit(1);
 });

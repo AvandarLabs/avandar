@@ -9,7 +9,7 @@ import { pathToFileURL } from "node:url";
 
 const PACKAGE_NAMES = ["playwright", "@playwright/test", "playwright-core"];
 
-async function importChromiumFrom(baseUrl) {
+async function _importChromiumFrom(baseUrl) {
   const require = createRequire(baseUrl);
   for (const packageName of PACKAGE_NAMES) {
     try {
@@ -20,7 +20,7 @@ async function importChromiumFrom(baseUrl) {
         return chromium;
       }
     } catch {
-      // Not installed from this base; try the next package or base.
+      // Not installed from this base. Try the next package or base.
     }
   }
   return null;
@@ -36,7 +36,7 @@ export async function loadChromium() {
     import.meta.url,
   ];
   for (const base of bases) {
-    const chromium = await importChromiumFrom(base);
+    const chromium = await _importChromiumFrom(base);
     if (chromium) {
       return chromium;
     }
@@ -48,36 +48,39 @@ export async function loadChromium() {
   );
 }
 
-function getBrowserCacheDirs() {
+function _getBrowserCacheDirs() {
   return [
     process.env.PLAYWRIGHT_BROWSERS_PATH,
     join(homedir(), "Library", "Caches", "ms-playwright"),
     join(homedir(), ".cache", "ms-playwright"),
-  ].filter((dir) => dir && existsSync(dir));
+  ].filter((cacheDir) => cacheDir && existsSync(cacheDir));
+}
+
+/** Lists a cache folder's headless shell build folders, newest first. */
+function _getHeadlessShellBuildDirs(cacheDir) {
+  return readdirSync(cacheDir)
+    .filter((name) => name.startsWith("chromium_headless_shell-"))
+    .sort((firstName, secondName) => {
+      return secondName.localeCompare(firstName, "en", { numeric: true });
+    })
+    .map((build) => join(cacheDir, build));
 }
 
 /** Returns the newest installed `chrome-headless-shell` binary, or null. */
 export function findInstalledHeadlessShell() {
-  for (const cacheDir of getBrowserCacheDirs()) {
-    const builds = readdirSync(cacheDir)
-      .filter((name) => name.startsWith("chromium_headless_shell-"))
-      .sort((a, b) => a.localeCompare(b, "en", { numeric: true }));
-    for (const build of builds.reverse()) {
-      const buildDir = join(cacheDir, build);
-      for (const platformDir of readdirSync(buildDir)) {
-        const binary = join(buildDir, platformDir, "chrome-headless-shell");
-        if (existsSync(binary)) {
-          return binary;
-        }
-      }
-    }
-  }
-  return null;
+  const candidates = _getBrowserCacheDirs()
+    .flatMap(_getHeadlessShellBuildDirs)
+    .flatMap((buildDir) => {
+      return readdirSync(buildDir).map((platformDir) => {
+        return join(buildDir, platformDir, "chrome-headless-shell");
+      });
+    });
+  return candidates.find((binary) => existsSync(binary)) ?? null;
 }
 
 /**
  * Launches headless Chromium. `VIDEO_CAPTURE_CHROMIUM` picks a binary
- * explicitly; otherwise Playwright's own build is tried first.
+ * explicitly. Otherwise Playwright's own build is tried first.
  */
 export async function launchBrowser() {
   const chromium = await loadChromium();

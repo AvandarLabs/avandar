@@ -81,8 +81,12 @@ describe("getClickFrameTimes", () => {
   it("maps clicks inside each trim onto the joined clock, shifted to the effect's peak", () => {
     const times = getClickFrameTimes(
       [
-        { trimStart: 2, trimEnd: 12, clicks: [{ t: 1 }, { t: 5 }] },
-        { trimStart: 1, trimEnd: 6, clicks: [{ t: 3 }, { t: 6.5 }] },
+        { trimStart: 2, trimEnd: 12, clicks: [{ seconds: 1 }, { seconds: 5 }] },
+        {
+          trimStart: 1,
+          trimEnd: 6,
+          clicks: [{ seconds: 3 }, { seconds: 6.5 }],
+        },
       ],
       0.2,
     );

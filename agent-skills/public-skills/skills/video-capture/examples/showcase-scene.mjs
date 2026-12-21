@@ -8,8 +8,10 @@
 // your app's URL instead.
 const APP_URL = new URL("./demo-app.html", import.meta.url).href;
 
+/** Names the video and records it in showcase mode. */
 export const video = { name: "team-tasks-showcase", mode: "showcase" };
 
+/** Records the feature tour: add a task, tick it off, clear it. */
 export default async function record(capture) {
   const shot = await capture.segment("tour");
   const { page } = shot;
@@ -22,6 +24,24 @@ export default async function record(capture) {
   );
   await shot.hold(3.5);
 
+  await _showAddTask(shot);
+  await _showTickTask(shot);
+  await _showClearCompleted(shot);
+
+  await shot.card({
+    title: "Team tasks",
+    points: [
+      "Add a task in one step",
+      "Tick it off when it is done",
+      "Clear the finished ones in one click",
+    ],
+  });
+  await shot.hold(4);
+  await shot.end();
+}
+
+async function _showAddTask(shot) {
+  const { page } = shot;
   await shot.caption("Add a task by typing it and pressing **Add task**.", {
     step: "1",
   });
@@ -36,7 +56,10 @@ export default async function record(capture) {
   });
   await shot.hold(2.5);
   await shot.clear();
+}
 
+async function _showTickTask(shot) {
+  const { page } = shot;
   await shot.caption(
     "Tick a task when it is done. The count at the top keeps up.",
     { step: "2" },
@@ -50,24 +73,15 @@ export default async function record(capture) {
   });
   await shot.hold(2.5);
   await shot.clear();
+}
 
+async function _showClearCompleted(shot) {
   // This button sits under where the caption would be: the caption moves
   // to the top on its own before the cursor gets there.
   await shot.caption("**Clear completed** tidies the list in one click.", {
     step: "3",
   });
   await shot.hold(1);
-  await shot.click(page.getByRole("button", { name: "Clear completed" }));
+  await shot.click(shot.page.getByRole("button", { name: "Clear completed" }));
   await shot.hold(2.5);
-
-  await shot.card({
-    title: "Team tasks",
-    points: [
-      "Add a task in one step",
-      "Tick it off when it is done",
-      "Clear the finished ones in one click",
-    ],
-  });
-  await shot.hold(4);
-  await shot.end();
 }

@@ -22,118 +22,133 @@ const CLICK_PEAK_SECONDS = 0.2;
 /** Shortest time a caption should stay on screen to be read. */
 export const MIN_CAPTION_SECONDS = 3;
 
-function getTool(name) {
+function _getTool(name) {
   return process.env[name.toUpperCase()] ?? name;
 }
 
-function runTool(name, args) {
-  return execFileSync(getTool(name), args, {
+function _runTool({ name, args }) {
+  return execFileSync(_getTool(name), args, {
     stdio: ["ignore", "pipe", "inherit"],
   }).toString();
 }
 
 /** Reads an mp4's duration in seconds with ffprobe. */
 export function probeDurationSeconds(videoPath) {
-  const output = runTool("ffprobe", [
-    "-v",
-    "error",
-    "-show_entries",
-    "format=duration",
-    "-of",
-    "csv=p=0",
-    videoPath,
-  ]);
+  const output = _runTool({
+    name: "ffprobe",
+    args: [
+      "-v",
+      "error",
+      "-show_entries",
+      "format=duration",
+      "-of",
+      "csv=p=0",
+      videoPath,
+    ],
+  });
   return Number(output.trim());
 }
 
-function encodeVideo({ rawDir, segments, videoPath }) {
+function _encodeVideo({ rawDir, segments, videoPath }) {
   const inputs = segments.flatMap((segment) => [
     "-i",
     join(rawDir, segment.file),
   ]);
-  runTool("ffmpeg", [
-    "-y",
-    "-loglevel",
-    "error",
-    ...inputs,
-    "-filter_complex",
-    buildConcatFilter(segments, FPS),
-    "-map",
-    "[v]",
-    "-c:v",
-    "libx264",
-    "-preset",
-    "medium",
-    "-crf",
-    "24",
-    "-pix_fmt",
-    "yuv420p",
-    "-movflags",
-    "+faststart",
-    videoPath,
-  ]);
+  _runTool({
+    name: "ffmpeg",
+    args: [
+      "-y",
+      "-loglevel",
+      "error",
+      ...inputs,
+      "-filter_complex",
+      buildConcatFilter(segments, FPS),
+      "-map",
+      "[v]",
+      "-c:v",
+      "libx264",
+      "-preset",
+      "medium",
+      "-crf",
+      "24",
+      "-pix_fmt",
+      "yuv420p",
+      "-movflags",
+      "+faststart",
+      videoPath,
+    ],
+  });
 }
 
-function grabFrame(videoPath, seconds, framePath) {
-  runTool("ffmpeg", [
-    "-nostdin",
-    "-loglevel",
-    "error",
-    "-y",
-    "-ss",
-    seconds.toFixed(2),
-    "-i",
-    videoPath,
-    "-frames:v",
-    "1",
-    "-q:v",
-    "3",
-    framePath,
-  ]);
+function _grabFrame({ videoPath, seconds, framePath }) {
+  _runTool({
+    name: "ffmpeg",
+    args: [
+      "-nostdin",
+      "-loglevel",
+      "error",
+      "-y",
+      "-ss",
+      seconds.toFixed(2),
+      "-i",
+      videoPath,
+      "-frames:v",
+      "1",
+      "-q:v",
+      "3",
+      framePath,
+    ],
+  });
 }
 
-/** Grabs one frame per time as `<prefix>-NN.jpg` and tiles them into a sheet. */
-function grabFrameSheet({ videoPath, times, reviewDir, prefix, sheetName }) {
+/**
+ * Grabs one frame per time as `<prefix>-NN.jpg` and tiles them into a
+ * sheet.
+ */
+function _grabFrameSheet({ videoPath, times, reviewDir, prefix, sheetName }) {
   if (!times.length) {
     return { frames: [], sheet: null };
   }
   const frames = times.map((seconds, index) => {
     const number = String(index + 1).padStart(2, "0");
     const framePath = join(reviewDir, `${prefix}-${number}.jpg`);
-    grabFrame(videoPath, seconds, framePath);
+    _grabFrame({ videoPath, seconds, framePath });
     return { seconds, path: framePath };
   });
   const rows = Math.ceil(frames.length / SHEET_COLUMNS);
   const sheet = join(reviewDir, sheetName);
-  runTool("ffmpeg", [
-    "-nostdin",
-    "-loglevel",
-    "error",
-    "-y",
-    "-pattern_type",
-    "glob",
-    "-i",
-    join(reviewDir, `${prefix}-*.jpg`),
-    "-vf",
-    `scale=640:-1,tile=${SHEET_COLUMNS}x${rows}:padding=6:color=white`,
-    "-frames:v",
-    "1",
-    sheet,
-  ]);
+  _runTool({
+    name: "ffmpeg",
+    args: [
+      "-nostdin",
+      "-loglevel",
+      "error",
+      "-y",
+      "-pattern_type",
+      "glob",
+      "-i",
+      join(reviewDir, `${prefix}-*.jpg`),
+      "-vf",
+      `scale=640:-1,tile=${SHEET_COLUMNS}x${rows}:padding=6:color=white`,
+      "-frames:v",
+      "1",
+      sheet,
+    ],
+  });
   return { frames, sheet };
 }
 
-function extractReviewFrames({ videoPath, cues, segments, reviewDir }) {
+function _extractReviewFrames({ videoPath, cues, segments, reviewDir }) {
   rmSync(reviewDir, { recursive: true, force: true });
   mkdirSync(reviewDir, { recursive: true });
-  const captionFrames = grabFrameSheet({
+  const captionFrames = _grabFrameSheet({
     videoPath,
     times: getReviewFrameTimes(cues, probeDurationSeconds(videoPath)),
     reviewDir,
     prefix: "frame",
     sheetName: "contact-sheet.jpg",
   });
-  const clickFrames = grabFrameSheet({
+  const clickFrames = _grabFrameSheet({
     videoPath,
     times: getClickFrameTimes(segments, CLICK_PEAK_SECONDS),
     reviewDir,
@@ -161,11 +176,11 @@ export function buildVideo({
 }) {
   const videoPath = join(outDir, `${name}.mp4`);
   const srtPath = join(outDir, `${name}.srt`);
-  encodeVideo({ rawDir, segments, videoPath });
+  _encodeVideo({ rawDir, segments, videoPath });
   const cues = createCuesFromSegments(segments);
   writeFileSync(srtPath, buildSrt(cues));
   const review = withReviewFrames
-    ? extractReviewFrames({
+    ? _extractReviewFrames({
         videoPath,
         cues,
         segments,
@@ -199,10 +214,10 @@ export function printBuildSummary(mode, result) {
       console.log(`Clicks:  ${result.review.clicksSheet} (${count})`);
     }
   }
-  for (const cue of result.shortCues) {
+  result.shortCues.forEach((cue) => {
     const shown = (cue.end - cue.start).toFixed(1);
     console.warn(
       `Warning: caption on screen ${shown} s, under ${MIN_CAPTION_SECONDS} s: "${cue.text}"`,
     );
-  }
+  });
 }

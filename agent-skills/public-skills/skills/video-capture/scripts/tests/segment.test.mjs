@@ -3,12 +3,12 @@ import { describe, it } from "node:test";
 import { GateError, toGateResult } from "../lib/segment.mjs";
 
 describe("toGateResult", () => {
-  it("accepts a bare boolean", () => {
+  it("normalizes a bare boolean to { ok, detail: null }", () => {
     assert.deepEqual(toGateResult(true), { ok: true, detail: null });
     assert.deepEqual(toGateResult(false), { ok: false, detail: null });
   });
 
-  it("accepts { ok, detail }", () => {
+  it("keeps ok and detail from an { ok, detail } result", () => {
     assert.deepEqual(toGateResult({ ok: false, detail: "binding cleared" }), {
       ok: false,
       detail: "binding cleared",

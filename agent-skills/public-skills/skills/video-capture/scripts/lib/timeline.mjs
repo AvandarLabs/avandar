@@ -2,8 +2,20 @@
 // the review frame times. Times are seconds in each segment's own video
 // clock unless a name says otherwise.
 
-function padNumber(value, width = 2) {
-  return String(value).padStart(width, "0");
+function _padNumber(value) {
+  return String(value).padStart(2, "0");
+}
+
+/** Returns where each segment starts on the joined video's clock. */
+function _getSegmentOffsets(segments) {
+  return segments.map((_segment, index) => {
+    return segments
+      .slice(0, index)
+      .reduce(
+        (total, earlier) => total + earlier.trimEnd - earlier.trimStart,
+        0,
+      );
+  });
 }
 
 /** Formats seconds as an SRT timestamp, `HH:MM:SS,mmm`. */
@@ -12,7 +24,8 @@ export function buildSrtTimestamp(seconds) {
   const hours = Math.floor(totalMs / 3_600_000);
   const minutes = Math.floor(totalMs / 60_000) % 60;
   const wholeSeconds = Math.floor(totalMs / 1000) % 60;
-  return `${padNumber(hours)}:${padNumber(minutes)}:${padNumber(wholeSeconds)},${padNumber(totalMs % 1000, 3)}`;
+  const milliseconds = String(totalMs % 1000).padStart(3, "0");
+  return `${_padNumber(hours)}:${_padNumber(minutes)}:${_padNumber(wholeSeconds)},${milliseconds}`;
 }
 
 /**
@@ -20,23 +33,25 @@ export function buildSrtTimestamp(seconds) {
  * joined video's clock, so cue times match the final mp4.
  */
 export function createCuesFromSegments(segments) {
-  const cues = [];
-  let offsetSeconds = 0;
-  for (const segment of segments) {
-    for (const caption of segment.captions) {
-      const start = Math.max(caption.start, segment.trimStart);
-      const end = Math.min(caption.end, segment.trimEnd);
-      if (end > start) {
-        cues.push({
-          start: start - segment.trimStart + offsetSeconds,
-          end: end - segment.trimStart + offsetSeconds,
+  const offsets = _getSegmentOffsets(segments);
+  return segments.flatMap((segment, index) => {
+    return segment.captions
+      .map((caption) => {
+        return {
+          start: Math.max(caption.start, segment.trimStart),
+          end: Math.min(caption.end, segment.trimEnd),
           text: caption.text,
-        });
-      }
-    }
-    offsetSeconds += segment.trimEnd - segment.trimStart;
-  }
-  return cues;
+        };
+      })
+      .filter((clipped) => clipped.end > clipped.start)
+      .map((clipped) => {
+        return {
+          start: clipped.start - segment.trimStart + offsets[index],
+          end: clipped.end - segment.trimStart + offsets[index],
+          text: clipped.text,
+        };
+      });
+  });
 }
 
 /** Renders cues as an SRT document. */
@@ -67,17 +82,18 @@ export function buildConcatFilter(segments, fps) {
  * `peakSeconds` so the frame shows the click effect at its largest.
  */
 export function getClickFrameTimes(segments, peakSeconds) {
-  const times = [];
-  let offsetSeconds = 0;
-  for (const segment of segments) {
-    for (const click of segment.clicks ?? []) {
-      if (click.t >= segment.trimStart && click.t <= segment.trimEnd) {
-        times.push(click.t - segment.trimStart + offsetSeconds + peakSeconds);
-      }
-    }
-    offsetSeconds += segment.trimEnd - segment.trimStart;
-  }
-  return times;
+  const offsets = _getSegmentOffsets(segments);
+  return segments.flatMap((segment, index) => {
+    return (segment.clicks ?? [])
+      .filter((click) => {
+        return (
+          click.seconds >= segment.trimStart && click.seconds <= segment.trimEnd
+        );
+      })
+      .map((click) => {
+        return click.seconds - segment.trimStart + offsets[index] + peakSeconds;
+      });
+  });
 }
 
 /** Returns the cues on screen for less than `minSeconds`: too quick to read. */
