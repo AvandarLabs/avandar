@@ -29,7 +29,10 @@ function _getOrdinalFit({
   hasTab,
 }: Readonly<{ options: Readonly<Props>; hasTab: boolean }>): TextFitHint {
   const index = options.ordinal - 1;
-  const rect = getReleaseIssueTabRect(options.artifactX, options.y);
+  const rect = getReleaseIssueTabRect({
+    artifactX: options.artifactX,
+    y: options.y,
+  });
   const sketch = hasTab
     ? options.tokens.sketch.box
     : options.tokens.sketch.shape;

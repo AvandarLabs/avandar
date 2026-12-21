@@ -4,7 +4,7 @@ import { PreviewDownloadLinks } from "../PreviewDownloadLinks/PreviewDownloadLin
 import { PreviewKeywords } from "../PreviewKeywords/PreviewKeywords";
 import { PreviewReferenceActions } from "../PreviewReferenceActions/PreviewReferenceActions";
 import { usePreviewDownload } from "../usePreviewDownload";
-import { PreviewDescription } from "./PreviewDescription";
+import { PreviewDescription } from "./PreviewDescription/PreviewDescription";
 import css from "./PreviewDetails.module.css";
 import { PreviewExportNotice } from "./PreviewExportNotice/PreviewExportNotice";
 import type { Props as PreviewProps } from "../PreviewDialogContent/PreviewDialogContent";

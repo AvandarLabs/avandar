@@ -1,5 +1,5 @@
-import css from "./PreviewDetails.module.css";
-import type { Preset } from "../../Preset.types";
+import css from "./PreviewDescription.module.css";
+import type { Preset } from "../../../Preset.types";
 import type { ReactNode } from "react";
 
 type Props = {
@@ -9,7 +9,10 @@ type Props = {
 /** The motion's description, the first text in its details column. */
 export function PreviewDescription({ preset }: Readonly<Props>): ReactNode {
   return (
-    <p className={css.previewDetailsDialogDescription} id="dialog-description">
+    <p
+      className={css.previewDescriptionDialogDescription}
+      id="dialog-description"
+    >
       {preset.description}
     </p>
   );

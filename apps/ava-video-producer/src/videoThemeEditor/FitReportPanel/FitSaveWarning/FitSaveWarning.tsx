@@ -1,4 +1,4 @@
-import css from "./FitReportPanel.module.css";
+import css from "./FitSaveWarning.module.css";
 import type { ReactNode } from "react";
 
 type Props = {
@@ -9,7 +9,7 @@ type Props = {
 export function FitSaveWarning({ message }: Readonly<Props>): ReactNode {
   return (
     <p
-      className={css.fitReportPanelWarning}
+      className={css.fitSaveWarningBanner}
       role="status"
       data-fit-save-warning="true"
     >

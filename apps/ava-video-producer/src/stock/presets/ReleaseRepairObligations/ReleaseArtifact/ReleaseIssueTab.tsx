@@ -28,7 +28,10 @@ export function ReleaseIssueTab(options: Readonly<Props>): ReactNode {
   return (
     <StockRect
       data-issue-tab={options.issue.id}
-      {...getReleaseIssueTabRect(options.artifactX, options.y)}
+      {...getReleaseIssueTabRect({
+        artifactX: options.artifactX,
+        y: options.y,
+      })}
       rx={options.scales.corner(2)}
       fill={options.tokens.color.surface}
       stroke={
