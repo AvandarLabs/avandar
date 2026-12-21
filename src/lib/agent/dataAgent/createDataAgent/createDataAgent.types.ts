@@ -68,10 +68,19 @@ export type DataAgentReply = {
   modelIds: string[];
 };
 
+/** Optional per-ask metadata passed alongside the formatted prompt text. */
+export type DataAgentAskOptions = Readonly<{
+  /** The latest user message without any prepended conversation recap. */
+  latestUserText?: string;
+}>;
+
 /** A data agent bound to one conversation. */
 export type DataAgent = {
   agent: Agent;
-  ask: (message: string) => Promise<DataAgentReply>;
+  ask: (
+    message: string,
+    askOptions?: DataAgentAskOptions,
+  ) => Promise<DataAgentReply>;
 };
 
 /** Options for creating a data agent. */

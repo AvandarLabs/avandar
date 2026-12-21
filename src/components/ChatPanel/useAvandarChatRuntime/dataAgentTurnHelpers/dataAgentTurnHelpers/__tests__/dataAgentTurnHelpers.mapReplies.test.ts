@@ -206,4 +206,61 @@ describe("askConversationDataAgent map replies", () => {
       i18n.activate(previousLocale || "en");
     }
   });
+
+  it("passes latestUserText separately from the reconstructed conversation recap on a first offline turn", async () => {
+    const askSpy = vi.fn().mockResolvedValue({
+      text: "42 solicitudes.",
+      state: {
+        queryRuns: 1,
+        needsEscalation: false,
+        questions: [],
+        isWaitingForUser: false,
+        valuesSentToModel: [],
+        userTexts: [],
+      },
+    } as Partial<DataAgentReply>);
+    const conversation = createFakeConversation(askSpy);
+    const turn = {
+      ...makeConversationTurn("¿Cuántas solicitudes hubo ayer?"),
+      apiMessages: [
+        {
+          __type: "ChatClientMessage" as const,
+          role: "user" as const,
+          content: "¿Y un mapa de dónde vienen las solicitudes?",
+        },
+        {
+          __type: "ChatClientMessage" as const,
+          role: "assistant" as const,
+          content: "Tengo el mapa Origins.",
+        },
+        {
+          __type: "ChatClientMessage" as const,
+          role: "user" as const,
+          content: "¿Cuántas solicitudes hubo ayer?",
+        },
+      ],
+      isOffline: true,
+    };
+
+    await askConversationDataAgent({
+      conversations: new Map(),
+      turn,
+      buildTurnInputs: () => {
+        return {
+          blocks: {},
+          nameOf: noName,
+          maskAssistantText: keepText,
+        };
+      },
+      createConversation: vi.fn().mockResolvedValue(conversation),
+    });
+
+    expect(askSpy).toHaveBeenCalledTimes(1);
+    const [promptText, askOptions] = askSpy.mock.calls[0]!;
+    expect(promptText).toContain("Earlier in this conversation:");
+    expect(promptText).toContain("¿Y un mapa de dónde vienen las solicitudes?");
+    expect(askOptions).toEqual({
+      latestUserText: "¿Cuántas solicitudes hubo ayer?",
+    });
+  });
 });

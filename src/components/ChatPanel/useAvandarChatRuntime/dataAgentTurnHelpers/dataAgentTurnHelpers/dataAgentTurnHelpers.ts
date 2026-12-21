@@ -207,16 +207,21 @@ type BuildTurnTextOptions = {
   isRetry: boolean;
 };
 
-/** The turn's text for the agent: its prompt, page, and card lines. */
-function _buildTurnText(options: BuildTurnTextOptions): string {
+/** The turn's text for the agent plus the latest user message without recap. */
+function _buildTurnText(options: BuildTurnTextOptions): {
+  text: string;
+  latestUserText: string;
+} {
   const { turn, inputs, conversation, blocks, isNew, isRetry } = options;
-  return buildAgentTurnText({
+  const apiMessages = _namedMessages({
+    turn,
+    inputs,
+    isNewConversation: isNew,
+  });
+  const latestUserText = apiMessages.at(-1)?.content ?? "";
+  const text = buildAgentTurnText({
     message: _buildPromptText({
-      apiMessages: _namedMessages({
-        turn,
-        inputs,
-        isNewConversation: isNew,
-      }),
+      apiMessages,
       isNewAgent: isNew,
     }),
     pageBlock: blocks.pageBlock,
@@ -227,6 +232,7 @@ function _buildTurnText(options: BuildTurnTextOptions): string {
     dashboardCardLines: inputs?.dashboardCardLines,
     isRetry,
   });
+  return { text, latestUserText };
 }
 
 /**
@@ -253,7 +259,7 @@ export async function askConversationDataAgent(
   options.onConversationReady?.(conversation);
   const inputs = options.buildTurnInputs?.(conversation);
   const blocks = inputs?.blocks ?? {};
-  const text = _buildTurnText({
+  const { text, latestUserText } = _buildTurnText({
     turn,
     inputs,
     conversation,
@@ -265,7 +271,9 @@ export async function askConversationDataAgent(
     conversation,
     turn,
     ask: () => {
-      return askAndRememberBlocks(conversation, blocks, text);
+      return askAndRememberBlocks(conversation, blocks, text, {
+        latestUserText,
+      });
     },
   });
   _reportReplyIfKept({ turn, inputs });

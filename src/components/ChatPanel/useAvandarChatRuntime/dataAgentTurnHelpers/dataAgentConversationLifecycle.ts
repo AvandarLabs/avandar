@@ -12,6 +12,7 @@ import type {
   DataAgentConversation,
   DataAgentTurnOptions,
 } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentConversation.types";
+import type { DataAgentAskOptions } from "@/lib/agent/dataAgent/createDataAgent/createDataAgent.types";
 
 /** The conversation a turn goes to, and whether the turn is a hosted retry. */
 export type TurnConversation = {
@@ -68,8 +69,9 @@ export async function stopActiveAsk(
 async function _askAgent(
   conversation: DataAgentConversation,
   text: string,
+  askOptions?: DataAgentAskOptions,
 ): Promise<Awaited<ReturnType<DataAgentConversation["dataAgent"]["ask"]>>> {
-  const ask = conversation.dataAgent.ask(text);
+  const ask = conversation.dataAgent.ask(text, askOptions);
   conversation.activeAsk = ask;
   try {
     return await ask;
@@ -103,10 +105,11 @@ export async function askAndRememberBlocks(
   conversation: DataAgentConversation,
   blocks: AgentContextBlocks,
   text: string,
+  askOptions?: DataAgentAskOptions,
 ): Promise<Awaited<ReturnType<typeof _askAgent>>> {
   const transcriptLength = _countTranscriptMessages(conversation);
   try {
-    const reply = await _askAgent(conversation, text);
+    const reply = await _askAgent(conversation, text, askOptions);
     _rememberBlocks({ conversation, blocks });
     return reply;
   } catch (error) {
