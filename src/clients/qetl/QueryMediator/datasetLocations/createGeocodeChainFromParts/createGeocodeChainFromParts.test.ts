@@ -19,7 +19,10 @@ describe("createGeocodeChainFromParts", () => {
       countryName: COUNTRY_NAME,
     });
     expect(chain.levels).toEqual([
-      { level: 0, text: "221B Baker Street, Marylebone, London, England, United Kingdom" },
+      {
+        level: 0,
+        text: "221B Baker Street, Marylebone, London, England, United Kingdom",
+      },
       { level: 1, text: "Marylebone, London, England, United Kingdom" },
       { level: 2, text: "London, England, United Kingdom" },
     ]);

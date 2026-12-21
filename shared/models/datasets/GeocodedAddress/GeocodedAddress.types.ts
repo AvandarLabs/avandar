@@ -11,14 +11,16 @@ import type { SetOptional } from "type-fest";
 export type GeocodedAddressId = UUID<"GeocodedAddress">;
 
 /** Whether an address has a location: `found` or `not_found`. */
-export type GeocodedAddressStatus = Enums<"datasets__geocoded_addresses__status">;
+export type GeocodedAddressStatus =
+  Enums<"datasets__geocoded_addresses__status">;
 
 /** How closely a found location pins its address. */
 export type GeocodedAddressPrecision =
   Enums<"datasets__geocoded_addresses__precision">;
 
 /** Who placed a location: the lookup service or an editor by hand. */
-export type GeocodedAddressSource = Enums<"datasets__geocoded_addresses__source">;
+export type GeocodedAddressSource =
+  Enums<"datasets__geocoded_addresses__source">;
 
 /**
  * Where one distinct address of a dataset is. The load step joins these to

@@ -1,5 +1,5 @@
-import { buildAddressPartSql } from "@/clients/qetl/QueryMediator/datasetLocations/buildAddressPartSql/buildAddressPartSql";
 import { MAX_ADDRESS_COLUMNS } from "$/utils/geocoding/geocoding.constants";
+import { buildAddressPartSql } from "@/clients/qetl/QueryMediator/datasetLocations/buildAddressPartSql/buildAddressPartSql";
 
 function _assertAddressColumnCount(columnCount: number): void {
   if (columnCount < 1 || columnCount > MAX_ADDRESS_COLUMNS) {

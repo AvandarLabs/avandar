@@ -24,9 +24,12 @@ describe("GeocodingAllowanceClient.get", () => {
       },
     });
     await client.get({ workspaceId: WORKSPACE_ID });
-    expect(rpc).toHaveBeenCalledWith("rpc_workspaces__get_geocoding_allowance", {
-      p_workspace_id: WORKSPACE_ID,
-    });
+    expect(rpc).toHaveBeenCalledWith(
+      "rpc_workspaces__get_geocoding_allowance",
+      {
+        p_workspace_id: WORKSPACE_ID,
+      },
+    );
   });
 
   it("returns the allowance, the use this month, and what is left", async () => {
