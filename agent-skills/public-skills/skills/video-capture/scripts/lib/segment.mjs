@@ -9,7 +9,11 @@ import {
   captionToPlainText,
   escapeHtml,
 } from "./markup.mjs";
-import { assertSafeName, resolveWithinDir } from "./paths.mjs";
+import {
+  assertSafeName,
+  assertSafeRealPath,
+  resolveWithinDir,
+} from "./paths.mjs";
 
 /** Thrown when a gate finds the app in a state the captions do not claim. */
 export class GateError extends Error {
@@ -308,9 +312,11 @@ export async function createSegment({
   };
   context.on("page", onExtraPage);
   page.on("domcontentloaded", onDomContentLoaded);
-  const cleanup = () => {
-    context.off("page", onExtraPage);
+  const cleanupDom = () => {
     page.off("domcontentloaded", onDomContentLoaded);
+  };
+  const cleanupPageGuard = () => {
+    context.off("page", onExtraPage);
   };
 
   mkdirSync(shotsDir, { recursive: true });
@@ -327,7 +333,8 @@ export async function createSegment({
     overlayState,
     rawDir,
     shotsDir,
-    cleanup,
+    cleanupDom,
+    cleanupPageGuard,
   });
 }
 
@@ -388,15 +395,17 @@ function _createSegmentApi(dependencies) {
 
 async function _endSegment({
   name,
+  viewport,
   page,
   context,
   now,
   captionLog,
   state,
   rawDir,
-  cleanup,
+  cleanupDom,
+  cleanupPageGuard,
 }) {
-  cleanup();
+  cleanupDom();
   captionLog.close();
   state.trimEnd = state.trimEnd ?? now();
   const video = page.video();
@@ -409,10 +418,16 @@ async function _endSegment({
       parts: [file],
       label: "segment video path",
     });
+    assertSafeRealPath({
+      baseDir: rawDir,
+      targetPath: videoPath,
+      label: "segment video path",
+    });
     await video.saveAs(videoPath);
     return {
       name,
       file,
+      viewport,
       trimStart: state.trimStart,
       trimEnd: state.trimEnd,
       captions: captionLog.captions,
@@ -421,6 +436,7 @@ async function _endSegment({
       clicks: state.clicks,
     };
   } finally {
+    cleanupPageGuard();
     await video.delete().catch(() => {});
   }
 }
@@ -622,6 +638,11 @@ function _createCheckApi({ name, page, now, state, shotsDir }) {
       const shotPath = resolveWithinDir({
         baseDir: shotsDir,
         parts: [`${name}-${safeLabel}.png`],
+        label: "snapshot path",
+      });
+      assertSafeRealPath({
+        baseDir: shotsDir,
+        targetPath: shotPath,
         label: "snapshot path",
       });
       await page.screenshot({ path: shotPath });

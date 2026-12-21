@@ -43,6 +43,8 @@ describe("buildOverlayScript", () => {
     assert.doesNotMatch(script, /elementFromPoint/);
     assert.doesNotMatch(script, /sessionStorage/);
     assert.match(script, /frame\.inert\s*=\s*true/);
+    assert.match(script, /ACTIVE_EMBED_TAGS/);
+    assert.match(script, /_replaceEmbedWithPlaceholder/);
     assert.match(script, /\bboxElement\b/);
     assert.match(script, /\bzoomElement\b/);
     assert.match(script, /\bsyncState\b/);

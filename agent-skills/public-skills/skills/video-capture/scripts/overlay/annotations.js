@@ -181,10 +181,40 @@ function _copyCanvasBitmap({ source, clone }) {
   }
 }
 
+const ACTIVE_EMBED_TAGS = new Set([
+  "IFRAME",
+  "FRAME",
+  "FENCEDFRAME",
+  "PORTAL",
+  "OBJECT",
+  "EMBED",
+  "AUDIO",
+]);
+
+/**
+ * Replaces an active embedded node (`<iframe>`, `<frame>`, `<object>`,
+ * `<embed>`, `<audio>`, or unloaded `<video>`) with a static styled box so
+ * mounting a zoom clone never loads a nested document or starts playback.
+ */
+function _replaceEmbedWithPlaceholder({ source, clone }) {
+  const rect = source.getBoundingClientRect();
+  const placeholder = document.createElement("div");
+  placeholder.style.cssText = clone.style.cssText;
+  placeholder.style.width = `${rect.width}px`;
+  placeholder.style.height = `${rect.height}px`;
+  placeholder.style.display =
+    placeholder.style.display === "inline"
+      ? "inline-block"
+      : placeholder.style.display || "block";
+  placeholder.tabIndex = -1;
+  clone.replaceWith(placeholder);
+  return placeholder;
+}
+
 /** Snapshots a live `<video>` frame onto a `<canvas>` in place of its clone. */
 function _replaceVideoWithFrame({ source, clone }) {
   if (!source.videoWidth || !source.videoHeight) {
-    return clone;
+    return _replaceEmbedWithPlaceholder({ source, clone });
   }
   const rect = source.getBoundingClientRect();
   const snapshot = document.createElement("canvas");
@@ -196,36 +226,29 @@ function _replaceVideoWithFrame({ source, clone }) {
   snapshot.tabIndex = -1;
   const context = snapshot.getContext("2d");
   if (!context) {
-    return clone;
+    return _replaceEmbedWithPlaceholder({ source, clone });
   }
   try {
     context.drawImage(source, 0, 0, snapshot.width, snapshot.height);
     clone.replaceWith(snapshot);
     return snapshot;
   } catch {
-    return clone;
+    return _replaceEmbedWithPlaceholder({ source, clone });
   }
 }
 
 /**
  * Copies computed styles, live form state, and canvas/video frames onto a
- * detached clone subtree while stripping IDs, focusability, and handlers.
+ * detached clone subtree while stripping IDs, focusability, handlers, and
+ * active embedded content.
  */
 function _copySubtreeStyles({ source, clone, isRoot = false }) {
+  const tagName = source.tagName?.toUpperCase?.() ?? "";
   const computed = getComputedStyle(source);
   _sanitizeCloneNode(clone);
   ZOOM_STYLE_PROPS.forEach((prop) => {
     clone.style[prop] = computed[prop];
   });
-  if ("value" in source && "value" in clone) {
-    clone.value = source.value;
-  }
-  if ("checked" in source && "checked" in clone) {
-    clone.checked = source.checked;
-  }
-  if (source.tagName === "CANVAS" && clone.tagName === "CANVAS") {
-    _copyCanvasBitmap({ source, clone });
-  }
   if (isRoot) {
     const { width, height } = source.getBoundingClientRect();
     Object.assign(clone.style, {
@@ -239,15 +262,27 @@ function _copySubtreeStyles({ source, clone, isRoot = false }) {
       transform: "none",
     });
   }
+  if (ACTIVE_EMBED_TAGS.has(tagName)) {
+    return _replaceEmbedWithPlaceholder({ source, clone });
+  }
+  if (tagName === "VIDEO") {
+    return _replaceVideoWithFrame({ source, clone });
+  }
+  if ("value" in source && "value" in clone) {
+    clone.value = source.value;
+  }
+  if ("checked" in source && "checked" in clone) {
+    clone.checked = source.checked;
+  }
+  if (tagName === "CANVAS" && clone.tagName?.toUpperCase?.() === "CANVAS") {
+    _copyCanvasBitmap({ source, clone });
+  }
   [...source.children].forEach((sourceChild, index) => {
     const cloneChild = clone.children[index];
     if (cloneChild) {
       _copySubtreeStyles({ source: sourceChild, clone: cloneChild });
     }
   });
-  if (source.tagName === "VIDEO") {
-    return _replaceVideoWithFrame({ source, clone });
-  }
   return clone;
 }
 
@@ -260,10 +295,14 @@ function _cloneAtScale({ target, scale }) {
     clone: rawClone,
     isRoot: true,
   });
-  clone.querySelectorAll("script").forEach((node) => node.remove());
+  clone
+    .querySelectorAll(
+      "script, noscript, iframe, frame, fencedframe, portal, object, embed, audio",
+    )
+    .forEach((node) => node.remove());
   const reset = document.createElement("div");
   reset.className = "vc-zoom-reset";
-  if (clone.tagName !== "SCRIPT") {
+  if (clone.tagName?.toUpperCase?.() !== "SCRIPT") {
     reset.appendChild(clone);
   }
   const scaled = document.createElement("div");

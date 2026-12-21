@@ -3,6 +3,8 @@
 // from `createFramePlan` so video frames, SRT cues, and review grabs stay on
 // one exact clock across arbitrary segment counts.
 
+const FRAME_EPSILON = 1e-9;
+
 function _padNumber(value) {
   return String(value).padStart(2, "0");
 }
@@ -10,12 +12,17 @@ function _padNumber(value) {
 /**
  * Quantizes each segment's `[trimStart, trimEnd]` window to exact integer
  * frame bounds at `fps` and computes cumulative joined-video offsets.
+ * `startFrame` rounds up (ceiling) so setup frames recorded before `start()`
+ * never leak into the cut.
  */
 export function createFramePlan(segments, fps = 25) {
   const entries = [];
   let offsetFrames = 0;
   segments.forEach((segment, index) => {
-    const startFrame = Math.max(0, Math.round(segment.trimStart * fps));
+    const startFrame = Math.max(
+      0,
+      Math.ceil(segment.trimStart * fps - FRAME_EPSILON),
+    );
     const endFrame = Math.max(startFrame, Math.round(segment.trimEnd * fps));
     const frameCount = endFrame - startFrame;
     entries.push({
@@ -83,10 +90,31 @@ export function buildSrt(cues) {
     .join("\n");
 }
 
+function _getConcatTargetViewport(active) {
+  const viewports = active
+    .map((entry) => entry.segment.viewport)
+    .filter((vp) => vp && vp.width > 0 && vp.height > 0);
+  if (viewports.length < 2) {
+    return null;
+  }
+  const first = viewports[0];
+  const hasMismatch = viewports.some(
+    (vp) => vp.width !== first.width || vp.height !== first.height,
+  );
+  if (!hasMismatch) {
+    return null;
+  }
+  return {
+    width: Math.ceil(Math.max(...viewports.map((vp) => vp.width)) / 2) * 2,
+    height: Math.ceil(Math.max(...viewports.map((vp) => vp.height)) / 2) * 2,
+  };
+}
+
 /**
  * Builds the ffmpeg `-filter_complex` value that normalizes each input to
- * `fps`, trims by exact frame bounds, resets timestamps, and joins them into
- * `[v]`.
+ * `fps`, trims by exact frame bounds, resets timestamps, normalizes differing
+ * segment dimensions with aspect-preserving pad when needed, and joins them
+ * into `[v]`.
  */
 export function buildConcatFilter(segments, fps = 25) {
   const active = createFramePlan(segments, fps).filter(
@@ -95,9 +123,14 @@ export function buildConcatFilter(segments, fps = 25) {
   if (!active.length) {
     throw new Error("No segment has a positive trimmed duration to encode.");
   }
+  const targetViewport = _getConcatTargetViewport(active);
+  const sizeFilter = targetViewport
+    ? `,scale=${targetViewport.width}:${targetViewport.height}:force_original_aspect_ratio=decrease,` +
+      `pad=${targetViewport.width}:${targetViewport.height}:(ow-iw)/2:(oh-ih)/2:color=black,setsar=1`
+    : "";
   const chains = active.map((entry, outputIndex) => {
     const trim = `trim=start_frame=${entry.startFrame}:end_frame=${entry.endFrame}`;
-    return `[${entry.index}:v]fps=${fps},${trim},setpts=PTS-STARTPTS[v${outputIndex}]`;
+    return `[${entry.index}:v]fps=${fps},${trim},setpts=PTS-STARTPTS${sizeFilter}[v${outputIndex}]`;
   });
   const labels = active
     .map((_entry, outputIndex) => `[v${outputIndex}]`)

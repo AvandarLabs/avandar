@@ -43,6 +43,23 @@ describe("buildSrtTimestamp", () => {
 });
 
 describe("createFramePlan", () => {
+  it("rounds trimStart up so pre-start setup frames never leak while keeping exact multiples intact", () => {
+    const [cutAt130ms, cutAt120ms, cutAt280ms] = createFramePlan(
+      [
+        { file: "a.webm", trimStart: 0.13, trimEnd: 1 },
+        { file: "b.webm", trimStart: 0.12, trimEnd: 1 },
+        { file: "c.webm", trimStart: 0.28, trimEnd: 1 },
+      ],
+      25,
+    );
+    assert.equal(cutAt130ms.startFrame, 4);
+    assert.equal(cutAt130ms.effectiveStart, 0.16);
+    assert.equal(cutAt120ms.startFrame, 3);
+    assert.equal(cutAt120ms.effectiveStart, 0.12);
+    assert.equal(cutAt280ms.startFrame, 7);
+    assert.equal(cutAt280ms.effectiveStart, 0.28);
+  });
+
   it("keeps frame counts, offsets, and cues aligned across fractional trims", () => {
     const fractionalSegments = Array.from({ length: 10 }, (_unused, index) => {
       return {
@@ -56,12 +73,12 @@ describe("createFramePlan", () => {
     const totalFrames = plan.reduce((sum, entry) => sum + entry.frameCount, 0);
     const cues = createCuesFromSegments(fractionalSegments, 25);
 
-    assert.equal(totalFrames, 960);
-    assert.equal(plan[9].offsetFrames, 864);
-    assert.equal(plan[9].offsetSeconds, 34.56);
-    assert.equal(cues[9].start, 34.56);
-    assert.ok(Math.abs(cues[9].end - 38.4) < 1e-9);
-    assert.equal(buildSrtTimestamp(cues[9].end), "00:00:38,400");
+    assert.equal(totalFrames, 950);
+    assert.equal(plan[9].offsetFrames, 855);
+    assert.equal(plan[9].offsetSeconds, 34.2);
+    assert.equal(cues[9].start, 34.2);
+    assert.ok(Math.abs(cues[9].end - 38) < 1e-9);
+    assert.equal(buildSrtTimestamp(cues[9].end), "00:00:38,000");
   });
 });
 
@@ -96,6 +113,34 @@ describe("buildConcatFilter", () => {
       filter,
       "[0:v]fps=25,trim=start_frame=50:end_frame=300,setpts=PTS-STARTPTS[v0];" +
         "[1:v]fps=25,trim=start_frame=25:end_frame=150,setpts=PTS-STARTPTS[v1];" +
+        "[v0][v1]concat=n=2:v=1:a=0[v]",
+    );
+  });
+
+  it("scales and pads segments to one common size when segment viewports differ", () => {
+    const filter = buildConcatFilter(
+      [
+        {
+          file: "a.webm",
+          viewport: { width: 32, height: 32 },
+          trimStart: 0,
+          trimEnd: 1,
+        },
+        {
+          file: "b.webm",
+          viewport: { width: 64, height: 64 },
+          trimStart: 0,
+          trimEnd: 1,
+        },
+      ],
+      25,
+    );
+    const sizeFilter =
+      "scale=64:64:force_original_aspect_ratio=decrease,pad=64:64:(ow-iw)/2:(oh-ih)/2:color=black,setsar=1";
+    assert.equal(
+      filter,
+      `[0:v]fps=25,trim=start_frame=0:end_frame=25,setpts=PTS-STARTPTS,${sizeFilter}[v0];` +
+        `[1:v]fps=25,trim=start_frame=0:end_frame=25,setpts=PTS-STARTPTS,${sizeFilter}[v1];` +
         "[v0][v1]concat=n=2:v=1:a=0[v]",
     );
   });

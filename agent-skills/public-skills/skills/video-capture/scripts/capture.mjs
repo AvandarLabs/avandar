@@ -13,7 +13,6 @@
 //   raw/<name>/ (segment webms + segments.json), shots/ (snapshots).
 // Exit code 1 means no video was built. The error says why.
 import {
-  existsSync,
   mkdirSync,
   mkdtempSync,
   realpathSync,
@@ -26,11 +25,15 @@ import { parseArgs } from "node:util";
 import { launchBrowser } from "./lib/browser.mjs";
 import {
   buildVideo,
+  isExistingRegularFile,
   printBuildSummary,
-  replacePath,
 } from "./lib/build-video.mjs";
 import { MODES, buildOverlayScript } from "./lib/overlay-script.mjs";
-import { assertSafeName, resolveWithinDir } from "./lib/paths.mjs";
+import {
+  assertSafeName,
+  assertSafeRealPath,
+  resolveWithinDir,
+} from "./lib/paths.mjs";
 import { createSegment, normalizeViewport } from "./lib/segment.mjs";
 
 const DEFAULT_VIEWPORT = { width: 1600, height: 1000 };
@@ -131,8 +134,31 @@ export function createCapture({
   };
 }
 
+function _resolveManifestViewport({ fallbackViewport, segments }) {
+  const viewports = segments
+    .map((segment) => segment.viewport)
+    .filter((vp) => vp && vp.width > 0 && vp.height > 0);
+  if (!viewports.length) {
+    return fallbackViewport;
+  }
+  return {
+    width: Math.max(...viewports.map((vp) => vp.width)),
+    height: Math.max(...viewports.map((vp) => vp.height)),
+  };
+}
+
 async function _recordIntoStage({ scene, mode, outDir, stageRawDir }) {
   const viewport = normalizeViewport(scene.video.viewport ?? DEFAULT_VIEWPORT);
+  const shotsDir = resolveWithinDir({
+    baseDir: outDir,
+    parts: ["shots"],
+    label: "shots directory",
+  });
+  assertSafeRealPath({
+    baseDir: outDir,
+    targetPath: shotsDir,
+    label: "shots directory",
+  });
   mkdirSync(stageRawDir, { recursive: true });
   const browser = await launchBrowser();
   try {
@@ -144,14 +170,23 @@ async function _recordIntoStage({ scene, mode, outDir, stageRawDir }) {
       mode,
       viewport,
       rawDir: stageRawDir,
-      shotsDir: join(outDir, "shots"),
+      shotsDir,
     });
     await scene.default(capture, prepared);
     await capture.endOpenSegments();
+    const manifestViewport = _resolveManifestViewport({
+      fallbackViewport: viewport,
+      segments: capture.segments,
+    });
     writeFileSync(
       join(stageRawDir, "segments.json"),
       JSON.stringify(
-        { name: scene.video.name, mode, viewport, segments: capture.segments },
+        {
+          name: scene.video.name,
+          mode,
+          viewport: manifestViewport,
+          segments: capture.segments,
+        },
         null,
         2,
       ),
@@ -183,7 +218,40 @@ async function _main() {
     parts: [`${safeName}.mp4`],
     label: "video path",
   });
+  const finalSrtPath = resolveWithinDir({
+    baseDir: outDir,
+    parts: [`${safeName}.srt`],
+    label: "SRT path",
+  });
+  const finalReviewDir = resolveWithinDir({
+    baseDir: outDir,
+    parts: ["review", safeName],
+    label: "review directory",
+  });
   mkdirSync(outDir, { recursive: true });
+  assertSafeRealPath({
+    baseDir: outDir,
+    targetPath: finalRawDir,
+    label: "raw directory",
+  });
+  assertSafeRealPath({
+    baseDir: outDir,
+    targetPath: existingVideoPath,
+    label: "video path",
+  });
+  assertSafeRealPath({
+    baseDir: outDir,
+    targetPath: finalSrtPath,
+    label: "SRT path",
+  });
+  if (!options["no-frames"]) {
+    assertSafeRealPath({
+      baseDir: outDir,
+      targetPath: finalReviewDir,
+      label: "review directory",
+    });
+  }
+  const hadPriorVideo = isExistingRegularFile(existingVideoPath);
   const stageDir = mkdtempSync(join(outDir, ".vc-capture-"));
   const stageRawDir = join(stageDir, "raw");
   try {
@@ -204,15 +272,19 @@ async function _main() {
       name: safeName,
       segments,
       withReviewFrames: !options["no-frames"],
-    });
-    replacePath({
-      sourcePath: stageRawDir,
-      targetPath: finalRawDir,
-      backupDir: stageDir,
+      extraOperations: [
+        {
+          sourcePath: stageRawDir,
+          targetPath: finalRawDir,
+          expectedKind: "directory",
+          label: "raw directory",
+        },
+      ],
     });
     printBuildSummary(mode, result);
   } catch (error) {
-    if (existsSync(existingVideoPath)) {
+    if (error.priorVideoUntouched === undefined && hadPriorVideo) {
+      error.priorVideoUntouched = true;
       error.staleVideoPath = existingVideoPath;
     }
     throw error;
@@ -237,9 +309,10 @@ function _isCliEntrypoint() {
 
 if (_isCliEntrypoint()) {
   _main().catch((error) => {
-    const staleNote = error?.staleVideoPath
-      ? `\nNote: existing ${error.staleVideoPath} is from an earlier run and was left untouched.`
-      : "";
+    const staleNote =
+      error?.priorVideoUntouched && error?.staleVideoPath
+        ? `\nNote: existing ${error.staleVideoPath} is from an earlier run and was left untouched.`
+        : "";
     console.error(`\nNo video was built. ${error.stack ?? error}${staleNote}`);
     process.exit(1);
   });

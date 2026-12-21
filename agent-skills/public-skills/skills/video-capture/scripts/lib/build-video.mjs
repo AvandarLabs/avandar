@@ -1,10 +1,12 @@
 // Turns recorded segments into the deliverables: an H.264 mp4 with
 // faststart, an SRT sidecar, and review frames: one per caption and one per
 // click, each set tiled into a sheet an agent can read in one look.
-// All outputs are staged in a temporary directory inside `outDir` and moved
-// into place only after the full build succeeds.
+// All outputs are staged in a temporary directory inside `outDir` and promoted
+// together in one rollback-safe transaction only after the full build succeeds.
 import { execFileSync } from "node:child_process";
 import {
+  accessSync,
+  constants,
   lstatSync,
   mkdirSync,
   mkdtempSync,
@@ -14,7 +16,11 @@ import {
   writeFileSync,
 } from "node:fs";
 import { dirname, join } from "node:path";
-import { assertSafeName, resolveWithinDir } from "./paths.mjs";
+import {
+  assertSafeName,
+  assertSafeRealPath,
+  resolveWithinDir,
+} from "./paths.mjs";
 import {
   buildConcatFilter,
   buildSrt,
@@ -43,6 +49,23 @@ function _runTool({ name, args }) {
   }).toString();
 }
 
+function _lstatOrNull(targetPath) {
+  try {
+    return lstatSync(targetPath);
+  } catch (error) {
+    if (error?.code === "ENOENT") {
+      return null;
+    }
+    throw error;
+  }
+}
+
+/** Returns true when `targetPath` is an existing regular file (not a symlink or directory). */
+export function isExistingRegularFile(targetPath) {
+  const stat = _lstatOrNull(targetPath);
+  return Boolean(stat && stat.isFile());
+}
+
 /** Reads an mp4's duration in seconds with ffprobe. */
 export function probeDurationSeconds(videoPath) {
   const output = _runTool({
@@ -60,16 +83,57 @@ export function probeDurationSeconds(videoPath) {
   return Number(output.trim());
 }
 
+/** Reads a video file's `{ width, height }` in pixels with ffprobe. */
+export function probeVideoSize(videoPath) {
+  const output = _runTool({
+    name: "ffprobe",
+    args: [
+      "-v",
+      "error",
+      "-select_streams",
+      "v:0",
+      "-show_entries",
+      "stream=width,height",
+      "-of",
+      "csv=p=0:s=x",
+      videoPath,
+    ],
+  });
+  const [widthText, heightText] = output.trim().split("x");
+  const width = Number(widthText);
+  const height = Number(heightText);
+  if (!Number.isFinite(width) || !Number.isFinite(height)) {
+    return null;
+  }
+  return { width, height };
+}
+
 function _encodeVideo({ rawDir, segments, videoPath }) {
-  const inputs = segments.flatMap((segment) => {
+  const resolvedFiles = segments.map((segment) => {
     const fileName = assertSafeName(segment.file, "segment file");
     const filePath = resolveWithinDir({
       baseDir: rawDir,
       parts: [fileName],
       label: "segment file",
     });
-    return ["-i", filePath];
+    assertSafeRealPath({
+      baseDir: rawDir,
+      targetPath: filePath,
+      label: "segment file",
+    });
+    return filePath;
   });
+  const segmentsWithSizes =
+    segments.length > 1
+      ? segments.map((segment, index) => {
+          if (segment.viewport?.width > 0 && segment.viewport?.height > 0) {
+            return segment;
+          }
+          const probed = probeVideoSize(resolvedFiles[index]);
+          return probed ? { ...segment, viewport: probed } : segment;
+        })
+      : segments;
+  const inputs = resolvedFiles.flatMap((filePath) => ["-i", filePath]);
   _runTool({
     name: "ffmpeg",
     args: [
@@ -78,7 +142,7 @@ function _encodeVideo({ rawDir, segments, videoPath }) {
       "error",
       ...inputs,
       "-filter_complex",
-      buildConcatFilter(segments, FPS),
+      buildConcatFilter(segmentsWithSizes, FPS),
       "-map",
       "[v]",
       "-c:v",
@@ -177,44 +241,105 @@ function _extractReviewFrames({ videoPath, cues, segments, reviewDir }) {
   };
 }
 
-/**
- * Replaces `targetPath` with `sourcePath`. Files overwrite atomically via
- * `renameSync`; directories swap through `backupDir` when provided so a failed
- * rename rolls back the prior directory.
- */
-export function replacePath({ sourcePath, targetPath, backupDir = null }) {
-  mkdirSync(dirname(targetPath), { recursive: true });
-  let targetStat = null;
-  try {
-    targetStat = lstatSync(targetPath);
-  } catch {
-    targetStat = null;
+function _assertEntryKind({ stat, expectedKind, path, role }) {
+  if (stat.isSymbolicLink()) {
+    throw new Error(`Refusing to operate on symlink ${role} "${path}".`);
   }
-  if (!targetStat) {
-    renameSync(sourcePath, targetPath);
-    return;
-  }
-  const sourceIsDir = lstatSync(sourcePath).isDirectory();
-  if (!targetStat.isDirectory() && !sourceIsDir) {
-    renameSync(sourcePath, targetPath);
-    return;
-  }
-  if (backupDir) {
-    const backupPath = join(
-      backupDir,
-      `backup-${Date.now()}-${Math.random().toString(36).slice(2)}`,
+  if (expectedKind === "file" && !stat.isFile()) {
+    throw new Error(
+      `Expected ${role} "${path}" to be a regular file, found another entry type.`,
     );
-    renameSync(targetPath, backupPath);
-    try {
-      renameSync(sourcePath, targetPath);
-    } catch (error) {
-      renameSync(backupPath, targetPath);
-      throw error;
-    }
-    return;
   }
-  rmSync(targetPath, { recursive: true, force: true });
-  renameSync(sourcePath, targetPath);
+  if (expectedKind === "directory" && !stat.isDirectory()) {
+    throw new Error(
+      `Expected ${role} "${path}" to be a directory, found another entry type.`,
+    );
+  }
+}
+
+function _validateCommitOperations({ baseDir, operations }) {
+  for (const op of operations) {
+    const sourceStat = lstatSync(op.sourcePath);
+    _assertEntryKind({
+      stat: sourceStat,
+      expectedKind: op.expectedKind,
+      path: op.sourcePath,
+      role: "staged source",
+    });
+    assertSafeRealPath({
+      baseDir,
+      targetPath: op.targetPath,
+      label: op.label ?? "output path",
+    });
+    const parentDir = dirname(op.targetPath);
+    if (_lstatOrNull(parentDir)) {
+      accessSync(parentDir, constants.W_OK);
+    }
+    const targetStat = _lstatOrNull(op.targetPath);
+    if (targetStat) {
+      _assertEntryKind({
+        stat: targetStat,
+        expectedKind: op.expectedKind,
+        path: op.targetPath,
+        role: "target path",
+      });
+    }
+  }
+}
+
+/**
+ * Promotes a batch of staged files and directories into `baseDir` as one
+ * rollback-safe transaction. Validates every source, target kind, symlink
+ * boundary, and writable parent before mutating anything; backs up every
+ * existing target before placing any new output, and rolls back all swaps if
+ * any rename fails.
+ */
+export function commitPaths({
+  baseDir,
+  operations,
+  backupDir,
+  rename = renameSync,
+}) {
+  _validateCommitOperations({ baseDir, operations });
+  const backups = [];
+  const promoted = [];
+  try {
+    for (const [index, op] of operations.entries()) {
+      mkdirSync(dirname(op.targetPath), { recursive: true });
+      assertSafeRealPath({
+        baseDir,
+        targetPath: op.targetPath,
+        label: op.label ?? "output path",
+      });
+      if (_lstatOrNull(op.targetPath)) {
+        const backupPath = join(backupDir, `backup-${index}`);
+        rename(op.targetPath, backupPath);
+        backups.push({ targetPath: op.targetPath, backupPath });
+      }
+    }
+    for (const op of operations) {
+      rename(op.sourcePath, op.targetPath);
+      promoted.push(op);
+    }
+  } catch (error) {
+    let rollbackFailed = false;
+    for (const op of [...promoted].reverse()) {
+      try {
+        rename(op.targetPath, op.sourcePath);
+      } catch {
+        rollbackFailed = true;
+      }
+    }
+    for (const entry of [...backups].reverse()) {
+      try {
+        rename(entry.backupPath, entry.targetPath);
+      } catch {
+        rollbackFailed = true;
+      }
+    }
+    error.rollbackFailed = rollbackFailed;
+    throw error;
+  }
 }
 
 function _buildInStage({
@@ -239,7 +364,8 @@ function _buildInStage({
 /**
  * Builds `<name>.mp4`, `<name>.srt` and `review/<name>/` in `outDir` from the
  * segments recorded into `rawDir`. Stages every output in a temporary sibling
- * directory so a failure never leaves partial deliverables in `outDir`.
+ * directory and promotes all targets (plus any `extraOperations`) in one
+ * rollback-safe transaction.
  */
 export function buildVideo({
   outDir,
@@ -247,6 +373,7 @@ export function buildVideo({
   name,
   segments,
   withReviewFrames = true,
+  extraOperations = [],
 }) {
   const safeName = assertSafeName(name, "video name");
   const finalVideoPath = resolveWithinDir({
@@ -265,6 +392,7 @@ export function buildVideo({
     label: "review directory",
   });
   mkdirSync(outDir, { recursive: true });
+  const hadPriorVideo = isExistingRegularFile(finalVideoPath);
   const stageDir = mkdtempSync(join(outDir, ".vc-build-"));
   try {
     const staged = _buildInStage({
@@ -276,15 +404,36 @@ export function buildVideo({
     });
     const durationSeconds = probeDurationSeconds(staged.videoPath);
     const sizeBytes = statSync(staged.videoPath).size;
-    replacePath({ sourcePath: staged.videoPath, targetPath: finalVideoPath });
-    replacePath({ sourcePath: staged.srtPath, targetPath: finalSrtPath });
-    if (staged.review) {
-      replacePath({
-        sourcePath: staged.reviewDir,
-        targetPath: finalReviewDir,
-        backupDir: stageDir,
-      });
-    }
+    const operations = [
+      {
+        sourcePath: staged.videoPath,
+        targetPath: finalVideoPath,
+        expectedKind: "file",
+        label: "video path",
+      },
+      {
+        sourcePath: staged.srtPath,
+        targetPath: finalSrtPath,
+        expectedKind: "file",
+        label: "SRT path",
+      },
+      ...(staged.review
+        ? [
+            {
+              sourcePath: staged.reviewDir,
+              targetPath: finalReviewDir,
+              expectedKind: "directory",
+              label: "review directory",
+            },
+          ]
+        : []),
+      ...extraOperations,
+    ];
+    commitPaths({
+      baseDir: outDir,
+      operations,
+      backupDir: stageDir,
+    });
     return {
       videoPath: finalVideoPath,
       srtPath: finalSrtPath,
@@ -304,6 +453,14 @@ export function buildVideo({
           }
         : null,
     };
+  } catch (error) {
+    if (hadPriorVideo && !error.rollbackFailed) {
+      error.priorVideoUntouched = true;
+      error.staleVideoPath = finalVideoPath;
+    } else {
+      error.priorVideoUntouched = false;
+    }
+    throw error;
   } finally {
     rmSync(stageDir, { recursive: true, force: true });
   }
