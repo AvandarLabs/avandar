@@ -6,6 +6,7 @@ import { AvaSupabase } from "$/db/supabase/AvaSupabase";
 import { GeocodedAddressParsers } from "$/models/datasets/GeocodedAddress/GeocodedAddress";
 import { isDesktop } from "$/platform/isDesktop";
 import { ipcSqliteTransport } from "$/RdbCrudClient/ipcSqliteTransport";
+import { awaitSanitizedFoundLocationWebCall } from "./awaitSanitizedFoundLocationWebCall";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { GeocodedAddress } from "$/models/datasets/GeocodedAddress/GeocodedAddress";
 import type { AvaSupabaseDBClient } from "$/types/AvaSupabaseDbClient.types";
@@ -84,35 +85,6 @@ type IGeocodedAddressClient = ServiceClient &
   GeocodedAddressQueries &
   GeocodedAddressMutations;
 
-function _hasErrorCode(error: unknown): boolean {
-  if (typeof error !== "object" || error === null || !("code" in error)) {
-    return false;
-  }
-  return typeof error.code === "string" && error.code.trim().length > 0;
-}
-
-function _rethrowSanitizedWebError(
-  options: Readonly<{ error: unknown; fallbackMessage: string }>,
-): never {
-  if (_hasErrorCode(options.error)) {
-    throw options.error;
-  }
-  throw new Error(options.fallbackMessage);
-}
-
-async function _awaitSanitizedWebCall<T>(
-  options: Readonly<{ request: PromiseLike<T>; fallbackMessage: string }>,
-): Promise<T> {
-  try {
-    return await options.request;
-  } catch (error) {
-    _rethrowSanitizedWebError({
-      error,
-      fallbackMessage: options.fallbackMessage,
-    });
-  }
-}
-
 async function _readWebFoundLocationPage(
   options: Readonly<{
     getDbClient: () => AvaSupabaseDBClient;
@@ -131,7 +103,7 @@ async function _readWebFoundLocationPage(
     options.lastId === undefined
       ? baseQuery
       : baseQuery.gt("id", options.lastId);
-  const { data } = await _awaitSanitizedWebCall({
+  const { data } = await awaitSanitizedFoundLocationWebCall({
     request: pageQuery.limit(options.pageSize).throwOnError(),
     fallbackMessage: "Failed to read found locations",
   });
@@ -290,7 +262,7 @@ function _buildMutations(
     setManualLocation: async (params) => {
       const logger = clientLogger.appendName("setManualLocation");
       logger.log("Placing a location by hand", { datasetId: params.datasetId });
-      const { data } = await _awaitSanitizedWebCall({
+      const { data } = await awaitSanitizedFoundLocationWebCall({
         request: getDbClient()
           .rpc("rpc_datasets__set_manual_location", {
             p_dataset_id: params.datasetId,
@@ -310,7 +282,7 @@ function _buildMutations(
       logger.log("Clearing a location placed by hand", {
         datasetId: params.datasetId,
       });
-      await _awaitSanitizedWebCall({
+      await awaitSanitizedFoundLocationWebCall({
         request: getDbClient()
           .rpc("rpc_datasets__clear_manual_location", {
             p_dataset_id: params.datasetId,

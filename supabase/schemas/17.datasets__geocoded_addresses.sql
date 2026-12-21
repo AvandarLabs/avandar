@@ -69,6 +69,9 @@ create table public.datasets__geocoded_addresses (
   )
 );
 
+-- Dataset-scoped readers seek by ID without scanning other datasets.
+create index datasets__geocoded_addresses__dataset_id_id_idx on public.datasets__geocoded_addresses (dataset_id, id);
+
 alter table public.datasets__geocoded_addresses enable row level security;
 
 -- Signed-in users read only. Writes go through the RPCs and the server.

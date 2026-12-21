@@ -195,6 +195,58 @@ describe("registerAuthHandlers lifecycle hooks", () => {
     expect(authState.user).toBeNull();
   });
 
+  it("prepares the owner and refreshes the mirror before publishing a recovered offline session", async () => {
+    let online = false;
+    const events: string[] = [];
+    const cachedSession = {
+      accessToken: "cached-access",
+      accessTokenExpiresAt: Date.now() - 1000,
+      userId: "user-3",
+      email: "user-3@example.test",
+    };
+    const { authState, invoke, store } = makeAuthHarness({
+      keychainEntries: {
+        [STORED_REFRESH_KEYCHAIN_KEY]: "stored-refresh",
+        [CACHED_SESSION_KEYCHAIN_KEY]: JSON.stringify(cachedSession),
+      },
+      fetchFn: async () => {
+        return {
+          ok: online,
+          json: async () => {
+            return makeOkTokenResponse({
+              accessToken: "recovered-access",
+              userId: "user-3",
+            }).body;
+          },
+        };
+      },
+      onPrepareAuthenticatedSession: (userId) => {
+        events.push(`prepare:${userId}`);
+      },
+      onAuthenticated: (accessToken, userId) => {
+        events.push(
+          `refresh:${userId}:${accessToken}:${authState.accessToken?.token}:${store.get(STORED_REFRESH_KEYCHAIN_KEY)}`,
+        );
+      },
+    });
+
+    expect((await invoke(AuthContracts.getSession, {})).session?.mode).toBe(
+      "offline-cached",
+    );
+    expect(events).toEqual([]);
+
+    online = true;
+    expect(await invoke(AuthContracts.refreshIfNeeded, {})).toEqual({
+      refreshed: true,
+    });
+    expect(events).toEqual([
+      "prepare:user-3",
+      "refresh:user-3:recovered-access:cached-access:stored-refresh",
+    ]);
+    expect(authState.accessToken?.token).toBe("recovered-access");
+    expect(store.get(STORED_REFRESH_KEYCHAIN_KEY)).toBe("refresh-user-3");
+  });
+
   it("returns refreshed false from refreshIfNeeded when signed out, user mismatches, or superseded by signOut", async () => {
     const signedOutHarness = makeAuthHarness({
       keychainEntries: { [STORED_REFRESH_KEYCHAIN_KEY]: "stored-refresh" },

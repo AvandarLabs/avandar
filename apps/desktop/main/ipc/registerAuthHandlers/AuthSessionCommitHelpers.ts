@@ -44,6 +44,9 @@ export type AuthRefreshControl = KeychainQueueState & {
   generation: number;
   inFlightSignIn: Promise<unknown> | undefined;
   inFlightGetSession: Promise<unknown> | undefined;
+  inFlightRefresh:
+    | Promise<(typeof AuthContracts.refreshIfNeeded)["__response"]>
+    | undefined;
   inFlightSignOut: Promise<unknown> | undefined;
 };
 
@@ -235,14 +238,18 @@ function _getRefreshableUserId(
     : undefined;
 }
 
-async function _refreshSessionIfNeeded(
-  context: Readonly<AuthRefreshContext>,
+async function _runSessionRefresh(
+  options: Readonly<{
+    context: Readonly<AuthRefreshContext>;
+    hooks: Readonly<AuthLifecycleHooks>;
+  }>,
 ): Promise<(typeof AuthContracts.refreshIfNeeded)["__response"]> {
+  const { context, hooks } = options;
   const expectedUserId = _getRefreshableUserId(context);
   if (expectedUserId === undefined) {
     return { refreshed: false };
   }
-  const { authState, sessionControl } = context;
+  const { sessionControl } = context;
   const generation = sessionControl.generation;
   const isCurrent = () => {
     return sessionControl.generation === generation;
@@ -259,23 +266,34 @@ async function _refreshSessionIfNeeded(
   ) {
     return { refreshed: false };
   }
-  const expiresAt = Date.now() + exchanged.data.expires_in * 1000;
-  const stillCurrent = await AuthSessionHelpers.persistSessionTokensToKeychain({
-    keychain: context.keychain,
-    queueState: sessionControl,
+  const result = await _commitAuthenticatedSession({
+    context,
+    hooks,
     data: exchanged.data,
-    expiresAt,
     isCurrent,
   });
-  if (!stillCurrent || !isCurrent()) {
-    return { refreshed: false };
+  return { refreshed: result.committed };
+}
+
+async function _refreshSessionIfNeeded(
+  options: Readonly<{
+    context: Readonly<AuthRefreshContext>;
+    hooks: Readonly<AuthLifecycleHooks>;
+  }>,
+): Promise<(typeof AuthContracts.refreshIfNeeded)["__response"]> {
+  const { sessionControl } = options.context;
+  if (sessionControl.inFlightRefresh !== undefined) {
+    return sessionControl.inFlightRefresh;
   }
-  authState.accessToken = { token: exchanged.data.access_token, expiresAt };
-  authState.user = {
-    id: exchanged.data.user.id,
-    email: exchanged.data.user.email,
-  };
-  return { refreshed: true };
+  const refreshPromise = _runSessionRefresh(options);
+  sessionControl.inFlightRefresh = refreshPromise;
+  try {
+    return await refreshPromise;
+  } finally {
+    if (sessionControl.inFlightRefresh === refreshPromise) {
+      sessionControl.inFlightRefresh = undefined;
+    }
+  }
 }
 
 /**
@@ -303,7 +321,8 @@ export const AuthSessionCommitHelpers = {
   /**
    * Refreshes an expiring active session when no auth transition is in flight,
    * checking session generation and user identity before persisting or mutating
-   * `authState`.
+   * `authState`. Runs authenticated session preparation and refresh hooks
+   * so offline recovery also reconciles the location mirror.
    *
    * Called by `registerAuthHandlers` for `auth.refreshIfNeeded`.
    */

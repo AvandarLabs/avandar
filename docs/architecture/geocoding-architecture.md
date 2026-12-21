@@ -74,8 +74,9 @@ itself clears both mirror tables and the owner marker before proceeding
 whenever its effective account changes or cannot be identified, and
 sign-out clears both mirror tables and the owner marker. Revocation
 cannot be learned while offline and takes effect at the next
-authenticated bootstrap. `workspaces__geocoding_usage` remains online
-only.
+authenticated bootstrap, including one triggered by a successful
+`auth.refreshIfNeeded` token exchange. `workspaces__geocoding_usage`
+remains online only.
 
 ### Location settings
 
@@ -201,8 +202,11 @@ copy.
 `GeocodedAddressClient.getAllByDatasetId` reads all found locations for
 a dataset using count-free, strictly ascending `id`-ordered keyset pages
 (default page size `500`, max `1,000`) on both Supabase and desktop
-SQLite. It omits inherited CRUD diagnostic methods and logs only dataset
-IDs and counts (never address text, keys, labels, or coordinates).
+SQLite. A composite `(dataset_id, id)` index supports this read in both
+databases. The client omits inherited CRUD diagnostic methods and logs
+only dataset IDs and counts (never address text, keys, labels, or
+coordinates). Web transport failures use fixed messages with vetted
+error codes and manual location RPC hints, omitting raw error payloads.
 
 Desktop save (`DatasetGeocodingBindingClient.save`) and manual location
 mutations (`GeocodedAddressClient.setManualLocation`,

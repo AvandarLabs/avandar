@@ -7,6 +7,7 @@ import {
   MANUAL_PARAMS,
   MANUAL_ROW,
   MANUAL_RPC_BASE,
+  MARKERS,
   spyConsole,
 } from "@/clients/datasets/GeocodedAddressClient/__tests__/GeocodedAddressClient.fixtures";
 
@@ -53,6 +54,85 @@ describe("GeocodedAddressClient manual location RPCs", () => {
     });
   });
 });
+
+const WEB_ERROR_CASES = [
+  {
+    errorKind: "constraint error carrying personal data",
+    expectedCode: "23514",
+    makeError: (dummy: string) => {
+      const payload = [dummy, ...MARKERS].join(" ");
+      return {
+        code: "23514",
+        message: payload,
+        details: payload,
+        hint: payload,
+      };
+    },
+  },
+  {
+    errorKind: "unrecognized code carrying personal data",
+    expectedCode: undefined,
+    makeError: (dummy: string) => {
+      return { code: dummy, message: dummy, hint: dummy };
+    },
+  },
+  {
+    errorKind: "code-less Error",
+    expectedCode: undefined,
+    makeError: (dummy: string) => {
+      return new Error(dummy);
+    },
+  },
+  {
+    errorKind: "empty-code object",
+    expectedCode: undefined,
+    makeError: (dummy: string) => {
+      return { code: "", message: dummy, details: dummy, hint: dummy };
+    },
+  },
+  {
+    errorKind: "whitespace-code object",
+    expectedCode: undefined,
+    makeError: (dummy: string) => {
+      return { code: "   ", message: dummy, details: dummy, hint: dummy };
+    },
+  },
+];
+
+async function _runErrorOperation(
+  options: Readonly<{
+    operation:
+      | "getAllByDatasetId"
+      | "setManualLocation"
+      | "clearManualLocation";
+    error: unknown;
+  }>,
+): Promise<unknown> {
+  const { operation, error } = options;
+  const { client } = createTestClient(
+    operation === "getAllByDatasetId"
+      ? { desktop: false, webError: error }
+      : { rpcError: error },
+  );
+  const logged = client.withLogger();
+  const call = matchLiteral(operation, {
+    getAllByDatasetId: () => {
+      return logged.getAllByDatasetId({ datasetId: DATASET_ID });
+    },
+    setManualLocation: () => {
+      return logged.setManualLocation(MANUAL_PARAMS);
+    },
+    clearManualLocation: () => {
+      return logged.clearManualLocation({
+        datasetId: DATASET_ID,
+        addressKey: FICTION.addressKey,
+      });
+    },
+  });
+  return call.catch((caught: unknown) => {
+    return caught;
+  });
+}
 
 describe("GeocodedAddressClient logging and error-path PII safety", () => {
   it("logs only datasetId and counts when enabled across reads and mutations", async () => {
@@ -126,7 +206,7 @@ describe("GeocodedAddressClient logging and error-path PII safety", () => {
     spies.assertNoMarkers(`${String(thrown)}\n${JSON.stringify(thrown)}`);
   });
 
-  it("propagates PostgREST read errors without logging PII markers", async () => {
+  it("preserves the permitted PostgREST code with a fixed read message", async () => {
     const spies = spyConsole();
     const webError = Object.assign(new Error("PostgREST read failed"), {
       code: "42501",
@@ -134,7 +214,10 @@ describe("GeocodedAddressClient logging and error-path PII safety", () => {
     const { client } = createTestClient({ desktop: false, webError });
     await expect(
       client.withLogger().getAllByDatasetId({ datasetId: DATASET_ID }),
-    ).rejects.toBe(webError);
+    ).rejects.toMatchObject({
+      message: "Failed to read found locations",
+      code: "42501",
+    });
     spies.assertNoMarkers(webError.message);
   });
 
@@ -161,8 +244,12 @@ describe("GeocodedAddressClient logging and error-path PII safety", () => {
       .catch((error: unknown) => {
         return error;
       });
-    expect(thrown).toBe(rpcError);
-    expect((thrown as { hint?: string }).hint).toBe("no_binding");
+    expect(thrown).not.toBe(rpcError);
+    expect(thrown).toMatchObject({
+      message: "Failed to save manual location",
+      code: "P0002",
+      hint: "no_binding",
+    });
     spies.assertNoMarkers(String(thrown));
   });
 
@@ -182,8 +269,12 @@ describe("GeocodedAddressClient logging and error-path PII safety", () => {
       .catch((error: unknown) => {
         return error;
       });
-    expect(thrown).toBe(rpcError);
-    expect((thrown as { hint?: string }).hint).toBe("dataset_editor_required");
+    expect(thrown).not.toBe(rpcError);
+    expect(thrown).toMatchObject({
+      message: "Failed to clear manual location",
+      code: "42501",
+      hint: "dataset_editor_required",
+    });
     spies.assertNoMarkers(String(thrown));
   });
 
@@ -202,81 +293,35 @@ describe("GeocodedAddressClient logging and error-path PII safety", () => {
         expectedMessage: "Failed to clear manual location",
       },
     ].flatMap((entry) => {
-      return [
-        {
-          ...entry,
-          errorKind: "code-less Error",
-          makeError: (dummy: string) => {
-            return new Error(dummy);
-          },
-        },
-        {
-          ...entry,
-          errorKind: "empty-code object",
-          makeError: (dummy: string) => {
-            return {
-              message: dummy,
-              details: dummy,
-              hint: dummy,
-              code: "",
-            };
-          },
-        },
-        {
-          ...entry,
-          errorKind: "whitespace-code object",
-          makeError: (dummy: string) => {
-            return {
-              message: dummy,
-              details: dummy,
-              hint: dummy,
-              code: "   ",
-            };
-          },
-        },
-      ];
+      return WEB_ERROR_CASES.map((errorCase) => {
+        return { ...entry, ...errorCase };
+      });
     }),
   )(
     "throws identical fixed text omitting dummy markers for $operation on $errorKind",
-    async ({ operation, expectedMessage, makeError }) => {
+    async ({ operation, expectedMessage, expectedCode, makeError }) => {
       const spies = spyConsole();
       const dummyA = FICTION.addressText;
       const dummyB = "999 Other Dummy Ave";
 
-      const run = async (dummy: string): Promise<unknown> => {
-        const error = makeError(dummy);
-        const { client } = createTestClient(
-          operation === "getAllByDatasetId"
-            ? { desktop: false, webError: error }
-            : { rpcError: error },
-        );
-        const logged = client.withLogger();
-        const call = matchLiteral(operation, {
-          getAllByDatasetId: () => {
-            return logged.getAllByDatasetId({ datasetId: DATASET_ID });
-          },
-          setManualLocation: () => {
-            return logged.setManualLocation(MANUAL_PARAMS);
-          },
-          clearManualLocation: () => {
-            return logged.clearManualLocation({
-              datasetId: DATASET_ID,
-              addressKey: FICTION.addressKey,
-            });
-          },
-        });
-        return call.catch((caught: unknown) => {
-          return caught;
-        });
-      };
-
-      const first = await run(dummyA);
-      const second = await run(dummyB);
+      const first = await _runErrorOperation({
+        operation,
+        error: makeError(dummyA),
+      });
+      const second = await _runErrorOperation({
+        operation,
+        error: makeError(dummyB),
+      });
 
       expect(first).toBeInstanceOf(Error);
       expect(second).toBeInstanceOf(Error);
       expect((first as Error).message).toBe(expectedMessage);
       expect((second as Error).message).toBe((first as Error).message);
+
+      expect((first as { code?: string }).code).toBe(expectedCode);
+      expect(first).not.toHaveProperty("details");
+      expect(first).not.toHaveProperty("hint");
+      expect(first).not.toHaveProperty("cause");
 
       const serializedThrown = `${String(first)}\n${JSON.stringify(first)}\n${String(second)}\n${JSON.stringify(second)}`;
       spies.assertNoMarkers(serializedThrown);
