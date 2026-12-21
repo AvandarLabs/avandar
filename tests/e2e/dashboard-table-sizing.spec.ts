@@ -297,7 +297,9 @@ test.describe("dashboard table sizing", () => {
 
       // Filter to 0 rows -> empty state, still compact
       await filterInput.fill("NoSuchItem999");
-      await expect(previewTile.getByText("No Rows To Show")).toBeVisible({
+      await expect(
+        previewTile.locator(".ag-overlay-no-matching-rows-center"),
+      ).toBeVisible({
         timeout: MEDIUM_WAIT,
       });
       await expect(previewPager).toHaveCount(0);
