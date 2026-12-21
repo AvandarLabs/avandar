@@ -58,6 +58,6 @@ export type GeocodeCandidate = {
  */
 export type GeocoderProvider = {
   search: (
-    options: Readonly<GeocodeSearchInput>,
+    options: Readonly<GeocodeSearchInput & { signal?: AbortSignal }>,
   ) => Promise<GeocodeCandidate[]>;
 };

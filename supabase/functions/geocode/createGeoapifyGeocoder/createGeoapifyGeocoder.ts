@@ -1,16 +1,12 @@
 import { AvaHTTPError } from "@sbfn/_shared/AvaHTTPError.ts";
-import {
-  BAD_GATEWAY,
-  BAD_REQUEST,
-  GATEWAY_TIMEOUT,
-} from "@sbfn/_shared/httpCodes.ts";
+import { BAD_GATEWAY, BAD_REQUEST } from "@sbfn/_shared/httpCodes.ts";
 import { buildGeoapifySearchParams } from "@sbfn/geocode/createGeoapifyGeocoder/buildGeoapifySearchParams.ts";
+import { fetchGeoapifyResults } from "@sbfn/geocode/createGeoapifyGeocoder/fetchGeoapifyResults.ts";
 import { normalizeGeoapifyResults } from "@sbfn/geocode/createGeoapifyGeocoder/normalizeGeoapifyResults/normalizeGeoapifyResults.ts";
 import { z } from "zod";
 import type { GeocoderProvider } from "@sbfn/geocode/GeocoderProvider.types.ts";
 
 const GEOAPIFY_SEARCH_URL = "https://api.geoapify.com/v1/geocode/search";
-const REQUEST_TIMEOUT_MS = 5000;
 
 /** Longest address text the provider will search for. */
 export const MAX_GEOCODE_TEXT_LENGTH = 200;
@@ -19,47 +15,6 @@ export const MAX_GEOCODE_TEXT_LENGTH = 200;
 export const GeocodeLanguageSchema = z
   .enum(["en", "es", "pt", "fr", "sw", "ar", "zh"])
   .optional();
-
-async function _fetchJson({
-  fetchFn,
-  url,
-}: {
-  fetchFn: typeof fetch;
-  url: URL;
-}): Promise<unknown> {
-  let response: Response;
-  try {
-    response = await fetchFn(url, {
-      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-    });
-  } catch (caught) {
-    const isTimeout =
-      (caught as { name?: unknown } | null)?.name === "TimeoutError";
-    throw isTimeout
-      ? new AvaHTTPError(
-          "The address search provider timed out.",
-          GATEWAY_TIMEOUT,
-        )
-      : new AvaHTTPError(
-          "The address search provider could not be reached.",
-          BAD_GATEWAY,
-        );
-  }
-  if (!response.ok) {
-    throw new AvaHTTPError(
-      `The address search provider answered ${response.status}.`,
-      BAD_GATEWAY,
-    );
-  }
-  try {
-    return await response.json();
-  } catch {
-    throw new AvaHTTPError(
-      "The address search provider sent an unexpected response.",
-      BAD_GATEWAY,
-    );
-  }
-}
 
 /**
  * The Geoapify (OpenStreetMap-based) `GeocoderProvider`. Its results may be
@@ -88,9 +43,10 @@ export function createGeoapifyGeocoder(
       const url = new URL(GEOAPIFY_SEARCH_URL);
       url.search = params.toString();
       url.searchParams.set("apiKey", options.apiKey);
-      const body = await _fetchJson({
+      const body = await fetchGeoapifyResults({
         fetchFn: options.fetchFn,
         url,
+        signal: input.signal,
       });
       try {
         return normalizeGeoapifyResults(body);

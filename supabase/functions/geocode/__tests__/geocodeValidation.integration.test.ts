@@ -1,6 +1,8 @@
 import { format } from "node:util";
+import { AvaHTTPError } from "@sbfn/_shared/AvaHTTPError.ts";
 import { responseError } from "@sbfn/_shared/MiniServer/responseError.ts";
 import { parseBodyParams } from "@sbfn/_shared/MiniServer/RouteMethodHelpers.ts";
+import { createGeoapifyGeocoder } from "@sbfn/geocode/createGeoapifyGeocoder/createGeoapifyGeocoder.ts";
 import { createGeocodeRoutes } from "@sbfn/geocode/GeocodeRoutes/GeocodeRoutes.ts";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
@@ -29,6 +31,21 @@ function _createRequest(body: string): Request {
   });
 }
 
+function _captureConsole(): () => string[] {
+  const spies = (["log", "info", "warn", "error", "debug"] as const).map(
+    (method) => {
+      return vi.spyOn(console, method).mockImplementation(() => {});
+    },
+  );
+  return () => {
+    return spies.flatMap((spy) => {
+      return spy.mock.calls.map((call) => {
+        return format(...call);
+      });
+    });
+  };
+}
+
 async function _postSearch({
   request,
   provider,
@@ -43,7 +60,7 @@ async function _postSearch({
   }).geocode["/search"].POST;
   try {
     const body = await parseBodyParams(request, state.bodySchema);
-    const result = await state.action({ body } as never);
+    const result = await state.action({ body, request } as never);
     return Response.json(result);
   } catch (error) {
     // Authentication uses this fallback for exceptions from the callback.
@@ -54,6 +71,7 @@ async function _postSearch({
 describe("geocode validation at the MiniServer parsing boundary", () => {
   afterEach(() => {
     vi.restoreAllMocks();
+    vi.useRealTimers();
   });
 
   it.each([
@@ -79,7 +97,7 @@ describe("geocode validation at the MiniServer parsing boundary", () => {
       body: JSON.stringify(PRIVATE_SENTINEL),
     },
   ])("rejects $name with a private 400 response", async ({ body }) => {
-    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const getLogs = _captureConsole();
     const search = vi.fn(async () => {
       return [];
     });
@@ -88,12 +106,7 @@ describe("geocode validation at the MiniServer parsing boundary", () => {
       provider: { search },
     });
     const responseText = await response.text();
-    const loggedAndReturnedText = [
-      ...log.mock.calls.map((call) => {
-        return format(...call);
-      }),
-      responseText,
-    ].join("\n");
+    const loggedAndReturnedText = [...getLogs(), responseText].join("\n");
 
     expect(response.status).toBe(400);
     expect(search).not.toHaveBeenCalled();
@@ -107,14 +120,84 @@ describe("geocode validation at the MiniServer parsing boundary", () => {
     const search = vi.fn(async () => {
       return [];
     });
+    const request = _createRequest(
+      JSON.stringify({ text: "  Lima, Perú  ", lang: "es" }),
+    );
     const response = await _postSearch({
-      request: _createRequest(
-        JSON.stringify({ text: "  Lima, Perú  ", lang: "es" }),
-      ),
+      request,
       provider: { search },
     });
     expect(response.status).toBe(200);
-    expect(search).toHaveBeenCalledWith({ text: "Lima, Perú", lang: "es" });
+    expect(search).toHaveBeenCalledWith({
+      text: "Lima, Perú",
+      lang: "es",
+      signal: request.signal,
+    });
+  });
+
+  it.each([
+    { header: "15", expected: "15" },
+    { header: "Sun, 20 Dec 2026 12:00:15 GMT", expected: "15" },
+    { header: "Sunday, 20-Dec-26 12:00:15 GMT", expected: "15" },
+    { header: "Friday, 20-Dec-75 12:00:15 GMT", expected: "1546300815" },
+    { header: "Sun Dec 20 12:00:15 2026", expected: "15" },
+    { header: "Sun, 20 Dec 2026 11:59:59 GMT", expected: "0" },
+    { header: "0", expected: "0" },
+    { header: null, expected: null },
+    { header: "1.5", expected: null },
+    { header: "-1", expected: null },
+    { header: "99999999999999999999999999", expected: null },
+    { header: "Sun, 31 Feb 2026 12:00:15 GMT", expected: null },
+    { header: PRIVATE_SENTINEL, expected: null },
+  ])(
+    "returns only a safe provider Retry-After delay for $header",
+    async ({ header, expected }) => {
+      vi.useFakeTimers();
+      vi.setSystemTime(new Date("2026-12-20T12:00:00Z"));
+      const getLogs = _captureConsole();
+      const fetchFn = vi.fn(async () => {
+        return new Response(PRIVATE_SENTINEL, {
+          status: 429,
+          headers: header === null ? undefined : { "Retry-After": header },
+        });
+      });
+      const response = await _postSearch({
+        request: _createRequest(JSON.stringify({ text: PRIVATE_SENTINEL })),
+        provider: createGeoapifyGeocoder({ apiKey: "synthetic-key", fetchFn }),
+      });
+      const responseText = await response.text();
+      expect(response.status).toBe(429);
+      expect(response.headers.get("Retry-After")).toBe(expected);
+      expect(response.headers.get("Access-Control-Expose-Headers")).toBe(
+        expected === null ? null : "Retry-After",
+      );
+      expect(fetchFn).toHaveBeenCalledTimes(1);
+      const loggedAndReturnedText = [...getLogs(), responseText].join("\n");
+      expect(loggedAndReturnedText).not.toContain(PRIVATE_SENTINEL);
+      expect(loggedAndReturnedText).not.toContain("synthetic-key");
+    },
+  );
+
+  it.each([429, 502])(
+    "leaves unrelated %s responses free of retry headers",
+    (httpCode) => {
+      vi.spyOn(console, "error").mockImplementation(() => {});
+      const error = new AvaHTTPError("Unrelated failure.", httpCode);
+      const response = responseError(error, 401);
+      expect(response.status).toBe(httpCode);
+      expect(response.headers.get("Retry-After")).toBeNull();
+      expect(response.headers.get("Access-Control-Expose-Headers")).toBeNull();
+    },
+  );
+
+  it("does not expose a retry delay for a marked non-429 response", () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const response = responseError(
+      new AvaHTTPError("Unrelated failure.", 502, 15),
+      401,
+    );
+    expect(response.headers.get("Retry-After")).toBeNull();
+    expect(response.headers.get("Access-Control-Expose-Headers")).toBeNull();
   });
 
   it.each([

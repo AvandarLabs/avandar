@@ -56,10 +56,13 @@ export function createGeocodeRoutes(
     "/search": {
       POST: POST("/search")
         .bodySchema(GeocodeSearchBodySchema)
-        .action(async ({ body }) => {
+        .action(async ({ body, request }) => {
           // The text can be an address. It is passed to the provider and
           // nowhere else: never log it, never put it in an error.
-          const candidates = await options.getGeocoder().search(body);
+          const candidates = await options.getGeocoder().search({
+            ...body,
+            signal: request.signal,
+          });
           return { candidates };
         }),
     },

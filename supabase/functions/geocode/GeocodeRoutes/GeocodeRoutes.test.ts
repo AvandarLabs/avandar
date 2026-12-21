@@ -31,9 +31,13 @@ const ADDRESS = "350 W 46th St, New York";
 async function _search({
   geocoder,
   input = { text: ADDRESS },
+  request = new Request("https://example.test/geocode/search", {
+    method: "POST",
+  }),
 }: {
   geocoder: GeocoderProvider;
   input?: GeocodeSearchInput;
+  request?: Request;
 }): Promise<unknown> {
   const routes = createGeocodeRoutes({
     getGeocoder: () => {
@@ -42,6 +46,7 @@ async function _search({
   });
   return await routes.geocode["/search"].POST.state.action({
     body: GeocodeSearchBodySchema.parse(input),
+    request,
   } as never);
 }
 
@@ -72,7 +77,26 @@ describe("GeocodeRoutes /search", () => {
       return [];
     });
     await _search({ geocoder: { search } });
-    expect(search).toHaveBeenCalledWith({ text: ADDRESS });
+    expect(search).toHaveBeenCalledWith({
+      text: ADDRESS,
+      signal: expect.any(AbortSignal),
+    });
+  });
+
+  it("passes the actual request signal to the provider", async () => {
+    const caller = new AbortController();
+    const request = new Request("https://example.test/geocode/search", {
+      signal: caller.signal,
+    });
+    const search = vi.fn<GeocoderProvider["search"]>(async () => {
+      return [];
+    });
+    await _search({ geocoder: { search }, request });
+    const input = search.mock.calls[0]![0];
+    expect(input.signal).toBe(request.signal);
+    caller.abort();
+    expect(request.signal.aborted).toBe(true);
+    expect(input).toHaveProperty("signal.aborted", true);
   });
 
   it.each([
@@ -88,7 +112,12 @@ describe("GeocodeRoutes /search", () => {
       geocoder: { search },
       input: { text: `  ${text}  `, lang, biasBox },
     });
-    expect(search).toHaveBeenCalledWith({ text, lang, biasBox });
+    expect(search).toHaveBeenCalledWith({
+      text,
+      lang,
+      biasBox,
+      signal: expect.any(AbortSignal),
+    });
   });
 
   it("never writes the searched text to the logs, even when the provider fails", async () => {

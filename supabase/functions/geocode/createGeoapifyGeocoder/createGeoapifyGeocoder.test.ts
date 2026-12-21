@@ -236,26 +236,32 @@ describe("createGeoapifyGeocoder", () => {
     ).toEqual([]);
   });
 
-  it("fails with a message that never repeats the searched address", async () => {
-    const geocoder = createGeoapifyGeocoder({
-      apiKey: "k",
-      fetchFn: vi.fn(async () => {
-        return new Response(JSON.stringify({ error: "Unauthorized" }), {
-          status: 401,
-        });
-      }),
-    });
-    const error = await geocoder
-      .search({ text: ADDRESS, biasBox: undefined })
-      .catch((caught: unknown) => {
-        return caught as Error;
+  it.each([401, 403, 500, 503])(
+    "maps upstream %s to a safe 502 without replay",
+    async (status) => {
+      const fetchFn = vi.fn(async () => {
+        return new Response(JSON.stringify({ error: ADDRESS }), { status });
       });
-    if (!(error instanceof Error)) {
-      throw new Error("Expected the search to fail.");
-    }
-    expect(error.message).toBe("The address search provider answered 401.");
-    expect(error.message).not.toContain("46th");
-  });
+      const geocoder = createGeoapifyGeocoder({
+        apiKey: "k",
+        fetchFn,
+      });
+      const error = await geocoder
+        .search({ text: ADDRESS, biasBox: undefined })
+        .catch((caught: unknown) => {
+          return caught as AvaHTTPError;
+        });
+      if (!(error instanceof Error)) {
+        throw new Error("Expected the search to fail.");
+      }
+      expect(error.message).toBe(
+        "The address search provider sent an unexpected response.",
+      );
+      expect(error).toHaveProperty("httpCode", 502);
+      expect(error.message).not.toContain("46th");
+      expect(fetchFn).toHaveBeenCalledTimes(1);
+    },
+  );
 
   it("fails on a response it does not recognize", async () => {
     const geocoder = createGeoapifyGeocoder({
@@ -277,7 +283,7 @@ describe("createGeoapifyGeocoder", () => {
     expect(init?.signal).toBeInstanceOf(AbortSignal);
   });
 
-  it("maps a timeout to a fixed gateway timeout error", async () => {
+  it("does not mistake an upstream TimeoutError exception for the local deadline", async () => {
     const fetchFn = vi.fn(async () => {
       throw new DOMException("signal timed out", "TimeoutError");
     });
@@ -287,8 +293,11 @@ describe("createGeoapifyGeocoder", () => {
       .catch((caught: unknown) => {
         return caught;
       })) as AvaHTTPError;
-    expect(error.message).toBe("The address search provider timed out.");
-    expect(error.httpCode).toBe(504);
+    expect(error.message).toBe(
+      "The address search provider could not be reached.",
+    );
+    expect(error.httpCode).toBe(502);
+    expect(fetchFn).toHaveBeenCalledTimes(1);
   });
 
   it("hides the key and address when the request fails", async () => {
@@ -308,6 +317,7 @@ describe("createGeoapifyGeocoder", () => {
     const serialized = `${error.message}${String(error.cause)}${JSON.stringify(error)}`;
     expect(serialized).not.toContain("secret-key");
     expect(serialized).not.toContain("46th");
+    expect(fetchFn).toHaveBeenCalledTimes(1);
   });
 
   it("treats a non-JSON 200 body as an unexpected response", async () => {
@@ -320,6 +330,7 @@ describe("createGeoapifyGeocoder", () => {
     ).rejects.toThrow(
       "The address search provider sent an unexpected response.",
     );
+    expect(fetchFn).toHaveBeenCalledTimes(1);
   });
 
   it.each([
