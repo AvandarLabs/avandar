@@ -55,15 +55,85 @@ describe("createGeoapifyGeocoder", () => {
         latitude: 40.76,
         longitude: -73.99,
         confidence: 0.95,
+        hasConfidence: true,
+        precision: "unknown",
       },
       {
         label: "West 46th Street, New York",
         latitude: 40.75,
         longitude: -73.98,
         confidence: 0,
+        hasConfidence: false,
+        precision: "unknown",
       },
     ]);
   });
+
+  describe("match evidence", () => {
+    const building = {
+      formatted: "Avenida Tomás Valle 631, Lima, Perú",
+      lat: -12.01,
+      lon: -77.06565,
+      result_type: "building",
+      street: "Avenida Tomás Valle",
+      housenumber: "631",
+      city: "Lima",
+      place_id: "same-feature",
+      rank: { confidence: 0.75, match_type: "full_match" },
+    };
+
+    async function _searchResults(results: unknown[]) {
+      return await createGeoapifyGeocoder({
+        apiKey: "k",
+        fetchFn: _respondWith({ results }),
+      }).search({ text: "Av. Tomás Valle 631" });
+    }
+
+    it("retains both equal-score buildings a kilometre apart", async () => {
+      const points = await _searchResults([
+        building,
+        { ...building, lon: -77.05629 },
+      ]);
+      expect(
+        points.map((point) => {
+          return point.longitude;
+        }),
+      ).toEqual([-77.06565, -77.05629]);
+      expect(
+        points.map((point) => {
+          return point.precision;
+        }),
+      ).toEqual(["building", "building"]);
+    });
+
+    it("keeps a usable point when other entries have corrupt coordinates", async () => {
+      const points = await _searchResults([
+        { ...building, lat: 91 },
+        building,
+        { ...building, lon: -181 },
+        { ...building, lat: "12" },
+      ]);
+      expect(
+        points.map((point) => {
+          return point.latitude;
+        }),
+      ).toEqual([-12.01]);
+    });
+  });
+
+  it.each([{}, { results: null }, { results: "private address" }, null])(
+    "treats a response without a results array as a gateway failure",
+    async (body) => {
+      const geocoder = createGeoapifyGeocoder({
+        apiKey: "k",
+        fetchFn: _respondWith(body),
+      });
+      await expect(geocoder.search({ text: ADDRESS })).rejects.toMatchObject({
+        httpCode: 502,
+        message: "The address search provider sent an unexpected response.",
+      });
+    },
+  );
 
   it("asks for at most five JSON results, biased to the map view", async () => {
     const fetchFn = _respondWith({ results: [] });

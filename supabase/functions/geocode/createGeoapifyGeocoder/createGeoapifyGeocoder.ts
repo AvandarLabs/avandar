@@ -4,15 +4,10 @@ import {
   BAD_REQUEST,
   GATEWAY_TIMEOUT,
 } from "@sbfn/_shared/httpCodes.ts";
-import {
-  buildGeoapifySearchParams,
-  MAX_CANDIDATES,
-} from "@sbfn/geocode/createGeoapifyGeocoder/buildGeoapifySearchParams.ts";
+import { buildGeoapifySearchParams } from "@sbfn/geocode/createGeoapifyGeocoder/buildGeoapifySearchParams.ts";
+import { normalizeGeoapifyResults } from "@sbfn/geocode/createGeoapifyGeocoder/normalizeGeoapifyResults/normalizeGeoapifyResults.ts";
 import { z } from "zod";
-import type {
-  GeocodeCandidate,
-  GeocoderProvider,
-} from "@sbfn/geocode/GeocoderProvider.types.ts";
+import type { GeocoderProvider } from "@sbfn/geocode/GeocoderProvider.types.ts";
 
 const GEOAPIFY_SEARCH_URL = "https://api.geoapify.com/v1/geocode/search";
 const REQUEST_TIMEOUT_MS = 5000;
@@ -24,19 +19,6 @@ export const MAX_GEOCODE_TEXT_LENGTH = 200;
 export const GeocodeLanguageSchema = z
   .enum(["en", "es", "pt", "fr", "sw", "ar", "zh"])
   .optional();
-
-const GeoapifyResponseSchema = z.object({
-  results: z
-    .array(
-      z.object({
-        formatted: z.string(),
-        lat: z.number(),
-        lon: z.number(),
-        rank: z.object({ confidence: z.number().optional() }).optional(),
-      }),
-    )
-    .default([]),
-});
 
 async function _fetchJson({
   fetchFn,
@@ -79,17 +61,6 @@ async function _fetchJson({
   }
 }
 
-function _toCandidate(
-  result: z.infer<typeof GeoapifyResponseSchema>["results"][number],
-): GeocodeCandidate {
-  return {
-    label: result.formatted,
-    latitude: result.lat,
-    longitude: result.lon,
-    confidence: result.rank?.confidence ?? 0,
-  };
-}
-
 /**
  * The Geoapify (OpenStreetMap-based) `GeocoderProvider`. Its results may be
  * stored with OpenStreetMap attribution, which places need. Errors never
@@ -121,14 +92,14 @@ export function createGeoapifyGeocoder(
         fetchFn: options.fetchFn,
         url,
       });
-      const parsed = GeoapifyResponseSchema.safeParse(body);
-      if (!parsed.success) {
+      try {
+        return normalizeGeoapifyResults(body);
+      } catch {
         throw new AvaHTTPError(
           "The address search provider sent an unexpected response.",
           BAD_GATEWAY,
         );
       }
-      return parsed.data.results.slice(0, MAX_CANDIDATES).map(_toCandidate);
     },
   };
 }
