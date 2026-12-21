@@ -43,16 +43,15 @@ export type SourceColumnCatalog = {
 };
 
 /**
- * Marks the next result of `rawSql` as a chat answer's, so the chart on
- * screen is checked against that result's columns instead of being kept as
- * the user's own.
+ * Keeps compatible columns bound while a chat query runs. Manual chart
+ * edits keep that binding step but take ownership of the chart choice.
  */
 export type PendingChatQuery = {
   /** The SQL the chat answer put in the explorer. */
   rawSql: string | undefined;
 
-  /** Whether to try a fresh chart if the active config no longer fits. */
-  isChartRequested: boolean;
+  /** What to do if the active chart no longer fits the result. */
+  chartPolicy: "preserve" | "table" | "rebuild";
 };
 
 /** Public type for data explorer app state. */
@@ -101,8 +100,8 @@ export type DataExplorerAppState = {
 
   /**
    * Set while a chat answer's query is still to return. Written by
-   * `applyChatQueryViz`. Ends on success, failure, or a manual query or
-   * chart edit, even when the user submits the same SQL again.
+   * `applyChatQueryViz`. Ends on success, failure, or a manual query edit,
+   * even when the user submits the same SQL again.
    */
   pendingChatQuery?: PendingChatQuery;
 

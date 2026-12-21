@@ -92,6 +92,45 @@ it.each([SIMPLE_SQL, CTE_SQL])(
   },
 );
 
+it("binds the line chart picked during a chat filter to the new result", () => {
+  const { result } = _renderStateManager();
+  _applyAnswer({ result, sql: CTE_SQL, chart: "bar" });
+  const original = _bindResult(result);
+  _applyAnswer({ result, sql: `${CTE_SQL} WHERE revenue > 20` });
+  act(() => {
+    result.current[1].setActiveVizType("line");
+  });
+  const filtered = _bindResult(result);
+  expect(filtered[0]!.id).not.toBe(original[0]!.id);
+  expect(result.current[0].vizConfig).toMatchObject({
+    vizType: "line",
+    xAxisKey: filtered[0]!.id,
+    series: [{ key: filtered[1]!.id }],
+  });
+  expect(result.current[0].vizConfigMemory.bar?.xAxisKey).toBe(filtered[0]!.id);
+});
+
+it("keeps manual series edits bound while a chat filter is running", () => {
+  const { result } = _renderStateManager();
+  _applyAnswer({ result, sql: CTE_SQL, chart: "bar" });
+  const original = _bindResult(result);
+  _applyAnswer({ result, sql: `${CTE_SQL} LIMIT 2` });
+  act(() => {
+    result.current[1].setVizConfig({
+      vizType: "bar",
+      xAxisKey: original[0]!.id,
+      series: [{ renderAs: "bar", key: original[1]!.id, label: "Custom" }],
+      layout: "stack",
+      withLegend: false,
+    });
+  });
+  const filtered = _bindResult(result);
+  expect(result.current[0].vizConfig).toMatchObject({
+    xAxisKey: filtered[0]!.id,
+    series: [{ key: filtered[1]!.id, label: "Custom" }],
+  });
+});
+
 it("does not bind a different calculation to an old chart by alias alone", () => {
   const { result } = _renderStateManager();
   _applyAnswer({ result, sql: CTE_SQL, chart: "bar" });

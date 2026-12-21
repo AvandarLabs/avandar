@@ -68,7 +68,10 @@ function _makeVizConfigForChatResult(
   if (AvaVizConfigs.isSatisfiedByColumns({ config: vizConfig, columns })) {
     return vizConfig;
   }
-  if (!pendingChatQuery.isChartRequested || vizConfig.vizType === "plugin") {
+  if (
+    pendingChatQuery.chartPolicy !== "rebuild" ||
+    vizConfig.vizType === "plugin"
+  ) {
     return { vizType: "table" };
   }
   const freshChart = AvaVizConfigs.hydrateFromQueryResult(
@@ -106,7 +109,9 @@ function _makeVizConfigForQueryResult(
     columns,
   );
   const vizConfig =
-    pendingChatQuery && pendingChatQuery.rawSql === state.rawSql
+    pendingChatQuery &&
+    pendingChatQuery.chartPolicy !== "preserve" &&
+    pendingChatQuery.rawSql === state.rawSql
       ? _makeVizConfigForChatResult({
           vizConfig: hydratedVizConfig,
           columns,
@@ -124,6 +129,18 @@ function _makeVizConfigForQueryResult(
     vizConfig,
     vizConfigMemory: memories.vizConfigMemory,
     pluginVizConfigMemory: memories.pluginVizConfigMemory,
+  };
+}
+
+/** Keep the pending query's column mapping without replacing manual edits. */
+function _preserveChart(state: DataExplorerAppState): DataExplorerAppState {
+  const { pendingChatQuery } = state;
+  if (!pendingChatQuery || pendingChatQuery.chartPolicy === "preserve") {
+    return state;
+  }
+  return {
+    ...state,
+    pendingChatQuery: { ...pendingChatQuery, chartPolicy: "preserve" },
   };
 }
 
@@ -149,9 +166,7 @@ export const DataExplorerVizActions = {
       typeof target === "string"
         ? _activateBuiltInVizType({ state, target })
         : makeStateFromPluginVizConfig({ state, pluginVizConfig: target });
-    return nextState.pendingChatQuery === undefined
-      ? nextState
-      : { ...nextState, pendingChatQuery: undefined };
+    return _preserveChart(nextState);
   },
 
   /**
@@ -170,9 +185,10 @@ export const DataExplorerVizActions = {
         : _activateBuiltInVizType({ state, target: chartType });
     return {
       ...nextState,
+      pendingUrlVizConfig: undefined,
       pendingChatQuery: {
         rawSql: state.rawSql,
-        isChartRequested: chartType !== undefined,
+        chartPolicy: chartType === undefined ? "table" : "rebuild",
       },
     };
   },
@@ -298,11 +314,9 @@ export const DataExplorerVizActions = {
     state: DataExplorerAppState,
     vizConfig: AvaVizConfig.T,
   ): DataExplorerAppState => {
-    // fill in the defaults
-    return {
+    return _preserveChart({
       ...setValue(state, "vizConfig", vizConfig),
       pendingUrlVizConfig: undefined,
-      pendingChatQuery: undefined,
-    };
+    });
   },
 };

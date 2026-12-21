@@ -146,6 +146,18 @@ describe("createExplorerShowQuery", () => {
     );
   });
 
+  it("treats an unknown chart name as a plain query", async () => {
+    const turn = createTurnOptions();
+    await createExplorerShowQuery(turn)({
+      sql: "select 1",
+      summary: "cases",
+      chart: "histogram",
+    });
+    expect(turn.dataExplorerDispatch.applyChatQueryViz).toHaveBeenCalledWith(
+      undefined,
+    );
+  });
+
   it("tells the explorer which chart an answer asked for", async () => {
     const turn = createTurnOptions();
 

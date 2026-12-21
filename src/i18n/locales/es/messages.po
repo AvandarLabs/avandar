@@ -9067,6 +9067,10 @@ msgstr "Aplicarlo a {firstName} después"
 msgid "Delete {crosswalkName}? Its mappings are deleted."
 msgstr "¿Eliminar {crosswalkName}? Se eliminarán sus asignaciones."
 
+#: src/components/VisualizationContainer/IncompleteChartEmptyState/IncompleteChartEmptyState.tsx
+msgid "Choose a name column to draw this chart."
+msgstr "Elija una columna de nombres para generar este gráfico."
+
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/ReviewColumnsStep/ReviewColumnsFooter.tsx
 msgid "Fix the entry names marked above to go on."
 msgstr "Corrija los nombres de las entradas marcadas arriba para continuar."
@@ -13902,6 +13906,10 @@ msgstr "No hay una capa de límites en este mapa para consultar un código P."
 msgid "Order"
 msgstr "Orden"
 
+#: src/components/VisualizationContainer/IncompleteChartEmptyState/IncompleteChartEmptyState.tsx
+msgid "Add at least one series to draw this chart."
+msgstr "Agregue al menos una serie para generar este gráfico."
+
 #: src/views/GisApp/MapCanvas/useMapToolGestures/useMapToolGestures.ts
 msgid "Enter your text here"
 msgstr "Ingrese su texto aquí"
@@ -15349,6 +15357,10 @@ msgstr "Haga clic en «Guardar» para abrir el menú."
 msgid "X axis label color"
 msgstr "Color de la etiqueta del eje X"
 
+#: src/components/VisualizationContainer/IncompleteChartEmptyState/IncompleteChartEmptyState.tsx
+msgid "Choose an X axis to draw this chart."
+msgstr "Elija un eje X para generar este gráfico."
+
 #: src/views/WorkspaceSettingsPage/WorkspaceUsersForm/PurchaseSeatsModalContents.tsx
 msgid "Your workspace has used all {currentSeatUsage} of its {totalSeats} "
 "seats."
@@ -15469,6 +15481,10 @@ msgstr "Volver a aplicar"
 #: src/views/DataManagerApp/DataDictionaryView/DataDictionaryEditor/DataDictionaryEditorTabs.tsx
 msgid "Used by"
 msgstr "Usado por"
+
+#: src/components/VisualizationContainer/IncompleteChartEmptyState/IncompleteChartEmptyState.tsx
+msgid "Choose a value column to draw this chart."
+msgstr "Elija una columna de valores para generar este gráfico."
 
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/ReviewColumnsStep/EntryNameHeading.tsx
 msgid "Entry name"

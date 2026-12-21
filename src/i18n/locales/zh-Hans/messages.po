@@ -8642,6 +8642,10 @@ msgstr "接下来应用到 {firstName}"
 msgid "Delete {crosswalkName}? Its mappings are deleted."
 msgstr "删除 {crosswalkName}？其映射也会被删除。"
 
+#: src/components/VisualizationContainer/IncompleteChartEmptyState/IncompleteChartEmptyState.tsx
+msgid "Choose a name column to draw this chart."
+msgstr "选择名称列以绘制此图表。"
+
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/ReviewColumnsStep/ReviewColumnsFooter.tsx
 msgid "Fix the entry names marked above to go on."
 msgstr "修复上方标记的条目名称后继续。"
@@ -13262,6 +13266,10 @@ msgstr "此地图上没有可用于查询 P-code 的边界图层。"
 msgid "Order"
 msgstr "顺序"
 
+#: src/components/VisualizationContainer/IncompleteChartEmptyState/IncompleteChartEmptyState.tsx
+msgid "Add at least one series to draw this chart."
+msgstr "至少添加一个系列以绘制此图表。"
+
 #: src/views/GisApp/MapCanvas/useMapToolGestures/useMapToolGestures.ts
 msgid "Enter your text here"
 msgstr "在此输入文本"
@@ -14639,6 +14647,10 @@ msgstr "点击“保存”以打开菜单。"
 msgid "X axis label color"
 msgstr "X 轴标签颜色"
 
+#: src/components/VisualizationContainer/IncompleteChartEmptyState/IncompleteChartEmptyState.tsx
+msgid "Choose an X axis to draw this chart."
+msgstr "选择 X 轴以绘制此图表。"
+
 #: src/views/WorkspaceSettingsPage/WorkspaceUsersForm/PurchaseSeatsModalContents.tsx
 msgid "Your workspace has used all {currentSeatUsage} of its {totalSeats} "
 "seats."
@@ -14749,6 +14761,10 @@ msgstr "重新应用"
 #: src/views/DataManagerApp/DataDictionaryView/DataDictionaryEditor/DataDictionaryEditorTabs.tsx
 msgid "Used by"
 msgstr "使用者"
+
+#: src/components/VisualizationContainer/IncompleteChartEmptyState/IncompleteChartEmptyState.tsx
+msgid "Choose a value column to draw this chart."
+msgstr "选择数值列以绘制此图表。"
 
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/ReviewColumnsStep/EntryNameHeading.tsx
 msgid "Entry name"

@@ -8902,6 +8902,10 @@ msgstr "طبّقها على {firstName} بعد ذلك"
 msgid "Delete {crosswalkName}? Its mappings are deleted."
 msgstr "حذف {crosswalkName}؟ سيتم حذف عمليات التعيين الخاصة بها."
 
+#: src/components/VisualizationContainer/IncompleteChartEmptyState/IncompleteChartEmptyState.tsx
+msgid "Choose a name column to draw this chart."
+msgstr "اختر عمود الأسماء لرسم هذا المخطط."
+
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/ReviewColumnsStep/ReviewColumnsFooter.tsx
 msgid "Fix the entry names marked above to go on."
 msgstr "أصلح أسماء الإدخالات المعلّمة أعلاه للمتابعة."
@@ -13646,6 +13650,10 @@ msgstr "لا توجد طبقة حدود على هذه الخريطة للبحث 
 msgid "Order"
 msgstr "الترتيب"
 
+#: src/components/VisualizationContainer/IncompleteChartEmptyState/IncompleteChartEmptyState.tsx
+msgid "Add at least one series to draw this chart."
+msgstr "أضف سلسلة واحدة على الأقل لرسم هذا المخطط."
+
 #: src/views/GisApp/MapCanvas/useMapToolGestures/useMapToolGestures.ts
 msgid "Enter your text here"
 msgstr "أدخل نصك هنا"
@@ -15071,6 +15079,10 @@ msgstr "انقر على \"Save\" لفتح القائمة."
 msgid "X axis label color"
 msgstr "لون تسمية محور X"
 
+#: src/components/VisualizationContainer/IncompleteChartEmptyState/IncompleteChartEmptyState.tsx
+msgid "Choose an X axis to draw this chart."
+msgstr "اختر محور X لرسم هذا المخطط."
+
 #: src/views/WorkspaceSettingsPage/WorkspaceUsersForm/PurchaseSeatsModalContents.tsx
 msgid "Your workspace has used all {currentSeatUsage} of its {totalSeats} "
 "seats."
@@ -15185,6 +15197,10 @@ msgstr "إعادة التطبيق"
 #: src/views/DataManagerApp/DataDictionaryView/DataDictionaryEditor/DataDictionaryEditorTabs.tsx
 msgid "Used by"
 msgstr "مستخدم بواسطة"
+
+#: src/components/VisualizationContainer/IncompleteChartEmptyState/IncompleteChartEmptyState.tsx
+msgid "Choose a value column to draw this chart."
+msgstr "اختر عمود القيم لرسم هذا المخطط."
 
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/ReviewColumnsStep/EntryNameHeading.tsx
 msgid "Entry name"

@@ -9021,6 +9021,10 @@ msgstr "Itumie kwa {firstName} inayofuata"
 msgid "Delete {crosswalkName}? Its mappings are deleted."
 msgstr "Ufute {crosswalkName}? Ulinganishaji wake umefutwa."
 
+#: src/components/VisualizationContainer/IncompleteChartEmptyState/IncompleteChartEmptyState.tsx
+msgid "Choose a name column to draw this chart."
+msgstr "Chagua safu wima ya majina ili kuchora chati hii."
+
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/ReviewColumnsStep/ReviewColumnsFooter.tsx
 msgid "Fix the entry names marked above to go on."
 msgstr "Rekebisha majina ya maingizo yaliyoonyeshwa hapo juu ili kuendelea."
@@ -13828,6 +13832,10 @@ msgstr "Hakuna safu ya mipaka kwenye ramani hii ya kutafuta P-code."
 msgid "Order"
 msgstr "Panga"
 
+#: src/components/VisualizationContainer/IncompleteChartEmptyState/IncompleteChartEmptyState.tsx
+msgid "Add at least one series to draw this chart."
+msgstr "Ongeza mfululizo angalau mmoja ili kuchora chati hii."
+
 #: src/views/GisApp/MapCanvas/useMapToolGestures/useMapToolGestures.ts
 msgid "Enter your text here"
 msgstr "Weka maandishi yako hapa"
@@ -15264,6 +15272,10 @@ msgstr "Bofya \"Hifadhi\" ili kufungua menyu."
 msgid "X axis label color"
 msgstr "Rangi ya lebo ya mhimili wa X"
 
+#: src/components/VisualizationContainer/IncompleteChartEmptyState/IncompleteChartEmptyState.tsx
+msgid "Choose an X axis to draw this chart."
+msgstr "Chagua mhimili wa X ili kuchora chati hii."
+
 #: src/views/WorkspaceSettingsPage/WorkspaceUsersForm/PurchaseSeatsModalContents.tsx
 msgid "Your workspace has used all {currentSeatUsage} of its {totalSeats} "
 "seats."
@@ -15383,6 +15395,10 @@ msgstr "Tumia tena"
 #: src/views/DataManagerApp/DataDictionaryView/DataDictionaryEditor/DataDictionaryEditorTabs.tsx
 msgid "Used by"
 msgstr "Inatumiwa na"
+
+#: src/components/VisualizationContainer/IncompleteChartEmptyState/IncompleteChartEmptyState.tsx
+msgid "Choose a value column to draw this chart."
+msgstr "Chagua safu wima ya thamani ili kuchora chati hii."
 
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/ReviewColumnsStep/EntryNameHeading.tsx
 msgid "Entry name"

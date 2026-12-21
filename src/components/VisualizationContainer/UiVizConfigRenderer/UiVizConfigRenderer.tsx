@@ -74,8 +74,11 @@ function _renderDataGrid(
 
 function _renderBarChart(options: ChartRenderOptions<"bar">): JSX.Element {
   const { config, limitedData, dateColumns } = options;
-  const { success, data: validConfig } =
-    VizConfigSchemas.XYSeriesConfigSchema.safeParse(config);
+  const {
+    success,
+    data: validConfig,
+    error,
+  } = VizConfigSchemas.XYSeriesConfigSchema.safeParse(config);
   if (success) {
     return (
       <Box className={css.chartWrapper}>
@@ -96,6 +99,7 @@ function _renderBarChart(options: ChartRenderOptions<"bar">): JSX.Element {
   return (
     <IncompleteChartEmptyState
       vizType={config.vizType}
+      issues={error.issues}
       onOpenVizSettings={options.onOpenVizSettings}
     />
   );
@@ -103,8 +107,11 @@ function _renderBarChart(options: ChartRenderOptions<"bar">): JSX.Element {
 
 function _renderLineChart(options: ChartRenderOptions<"line">): JSX.Element {
   const { config, limitedData, dateColumns } = options;
-  const { success, data: validConfig } =
-    VizConfigSchemas.XYSeriesConfigSchema.safeParse(config);
+  const {
+    success,
+    data: validConfig,
+    error,
+  } = VizConfigSchemas.XYSeriesConfigSchema.safeParse(config);
   if (success) {
     return (
       <Box className={css.chartWrapper}>
@@ -123,6 +130,7 @@ function _renderLineChart(options: ChartRenderOptions<"line">): JSX.Element {
   return (
     <IncompleteChartEmptyState
       vizType={config.vizType}
+      issues={error.issues}
       onOpenVizSettings={options.onOpenVizSettings}
     />
   );
@@ -130,8 +138,11 @@ function _renderLineChart(options: ChartRenderOptions<"line">): JSX.Element {
 
 function _renderAreaChart(options: ChartRenderOptions<"area">): JSX.Element {
   const { config, limitedData, dateColumns } = options;
-  const { success, data: validConfig } =
-    VizConfigSchemas.XYSeriesConfigSchema.safeParse(config);
+  const {
+    success,
+    data: validConfig,
+    error,
+  } = VizConfigSchemas.XYSeriesConfigSchema.safeParse(config);
   if (success) {
     return (
       <Box className={css.chartWrapper}>
@@ -151,6 +162,7 @@ function _renderAreaChart(options: ChartRenderOptions<"area">): JSX.Element {
   return (
     <IncompleteChartEmptyState
       vizType={config.vizType}
+      issues={error.issues}
       onOpenVizSettings={options.onOpenVizSettings}
     />
   );
@@ -160,8 +172,11 @@ function _renderScatterChart(
   options: ChartRenderOptions<"scatter">,
 ): JSX.Element {
   const { config, limitedData } = options;
-  const { success, data: validConfig } =
-    VizConfigSchemas.ScatterPlotConfigSchema.safeParse(config);
+  const {
+    success,
+    data: validConfig,
+    error,
+  } = VizConfigSchemas.ScatterPlotConfigSchema.safeParse(config);
   if (success) {
     return (
       <Box className={css.chartWrapper}>
@@ -177,6 +192,7 @@ function _renderScatterChart(
   return (
     <IncompleteChartEmptyState
       vizType={config.vizType}
+      issues={error.issues}
       onOpenVizSettings={options.onOpenVizSettings}
     />
   );
@@ -184,8 +200,11 @@ function _renderScatterChart(
 
 function _renderPieChart(options: ChartRenderOptions<"pie">): JSX.Element {
   const { config, limitedData } = options;
-  const { success, data: validConfig } =
-    VizConfigSchemas.PieChartConfigSchema.safeParse(config);
+  const {
+    success,
+    data: validConfig,
+    error,
+  } = VizConfigSchemas.PieChartConfigSchema.safeParse(config);
   if (success) {
     return (
       <Box className={css.chartWrapper}>
@@ -204,6 +223,7 @@ function _renderPieChart(options: ChartRenderOptions<"pie">): JSX.Element {
   return (
     <IncompleteChartEmptyState
       vizType={config.vizType}
+      issues={error.issues}
       onOpenVizSettings={options.onOpenVizSettings}
     />
   );
@@ -213,8 +233,11 @@ function _renderFunnelChart(
   options: ChartRenderOptions<"funnel">,
 ): JSX.Element {
   const { config, limitedData } = options;
-  const { success, data: validConfig } =
-    VizConfigSchemas.FunnelChartConfigSchema.safeParse(config);
+  const {
+    success,
+    data: validConfig,
+    error,
+  } = VizConfigSchemas.FunnelChartConfigSchema.safeParse(config);
   if (success) {
     return (
       <Box className={css.chartWrapper}>
@@ -230,6 +253,7 @@ function _renderFunnelChart(
   return (
     <IncompleteChartEmptyState
       vizType={config.vizType}
+      issues={error.issues}
       onOpenVizSettings={options.onOpenVizSettings}
     />
   );
@@ -237,8 +261,11 @@ function _renderFunnelChart(
 
 function _renderRadarChart(options: ChartRenderOptions<"radar">): JSX.Element {
   const { config, limitedData } = options;
-  const { success, data: validConfig } =
-    VizConfigSchemas.RadarChartConfigSchema.safeParse(config);
+  const {
+    success,
+    data: validConfig,
+    error,
+  } = VizConfigSchemas.RadarChartConfigSchema.safeParse(config);
   if (success) {
     return (
       <Box className={css.chartWrapper}>
@@ -255,6 +282,7 @@ function _renderRadarChart(options: ChartRenderOptions<"radar">): JSX.Element {
   return (
     <IncompleteChartEmptyState
       vizType={config.vizType}
+      issues={error.issues}
       onOpenVizSettings={options.onOpenVizSettings}
     />
   );
@@ -264,8 +292,11 @@ function _renderBubbleChart(
   options: ChartRenderOptions<"bubble">,
 ): JSX.Element {
   const { config, limitedData } = options;
-  const { success, data: validConfig } =
-    VizConfigSchemas.BubbleChartConfigSchema.safeParse(config);
+  const {
+    success,
+    data: validConfig,
+    error,
+  } = VizConfigSchemas.BubbleChartConfigSchema.safeParse(config);
   if (success) {
     return (
       <Box className={css.chartWrapper}>
@@ -281,6 +312,7 @@ function _renderBubbleChart(
   return (
     <IncompleteChartEmptyState
       vizType={config.vizType}
+      issues={error.issues}
       onOpenVizSettings={options.onOpenVizSettings}
     />
   );

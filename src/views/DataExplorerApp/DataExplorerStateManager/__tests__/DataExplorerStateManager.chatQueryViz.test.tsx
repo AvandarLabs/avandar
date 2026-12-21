@@ -262,6 +262,25 @@ describe("Data Explorer chart after a chat answer", () => {
     expect(result.current[0].pendingChatQuery).toBeUndefined();
   });
 
+  it("does not apply a pending URL chart to an unrelated chat answer", () => {
+    const result = _renderWithBarChart();
+    act(() => {
+      result.current[1].restoreVizConfigFromUrl({
+        vizType: "bar",
+        xAxisKey: "quarter",
+        series: [{ renderAs: "bar", key: "revenue" }],
+        layout: "stack",
+        withLegend: false,
+      });
+    });
+    _applyChatAnswer({ result, sql: "select 2", chartType: "bar" });
+    _sync({ result, columns: CHART_COLUMNS });
+    expect(result.current[0].vizConfig).toMatchObject({
+      vizType: "bar",
+      layout: "group",
+    });
+  });
+
   it("leaves a chart type the user picked after the chat answer", () => {
     const result = _renderWithBarChart();
 

@@ -213,6 +213,55 @@ describe("UiVizConfigRenderer", () => {
     },
   );
 
+  it("asks for only the missing axis when its name is blank", () => {
+    _renderIncomplete({
+      uiVizConfig: {
+        vizType: "bar",
+        xAxisKey: "   ",
+        series: [{ renderAs: "bar", key: "cases" }],
+        layout: "group",
+        withLegend: false,
+      },
+    });
+    expect(screen.queryByTestId("bar-chart")).not.toBeInTheDocument();
+    expect(
+      screen.getByText("Choose an X axis to draw this chart."),
+    ).toBeInTheDocument();
+  });
+
+  it("asks for a series when the category is set but the series key is empty", () => {
+    _renderIncomplete({
+      uiVizConfig: {
+        vizType: "radar",
+        nameKey: "week",
+        series: [{ key: "" }],
+        withLegend: false,
+      },
+    });
+    expect(
+      screen.getByText("Add at least one series to draw this chart."),
+    ).toBeInTheDocument();
+  });
+
+  it("asks for only the missing value column on a named funnel", () => {
+    _renderIncomplete({
+      uiVizConfig: { vizType: "funnel", nameKey: "week", valueKey: undefined },
+    });
+    expect(
+      screen.getByText("Choose a value column to draw this chart."),
+    ).toBeInTheDocument();
+  });
+
+  it("shows setup guidance for malformed saved chart settings", () => {
+    const uiVizConfig: BuiltInUiVizConfig = JSON.parse(
+      '{"vizType":"bar","xAxisKey":null,"series":null}',
+    );
+    _renderIncomplete({ uiVizConfig });
+    expect(
+      screen.getByText("Choose an X axis and at least one series to draw it."),
+    ).toBeInTheDocument();
+  });
+
   it("names the columns a bar chart needs", () => {
     _renderIncomplete({ uiVizConfig: INCOMPLETE_CONFIGS[0]! });
 

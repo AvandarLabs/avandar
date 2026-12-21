@@ -1,9 +1,10 @@
 import { array, looseObject, object, string } from "zod";
 
-const RequiredKeySchema = string();
+// Reject blank keys without trimming meaningful spaces from column names.
+const RequiredKeySchema = string().regex(/\S/);
 
 // `looseObject` so per-series `label` and `color` survive the parse.
-const SeriesArraySchema = array(looseObject({ key: string() })).min(1);
+const SeriesArraySchema = array(looseObject({ key: RequiredKeySchema })).min(1);
 
 const NameValueConfigSchema = object({
   nameKey: RequiredKeySchema,
@@ -24,7 +25,7 @@ export const VizConfigSchemas = {
   /** Scatter plots: at least one series with a Y and an X column. */
   ScatterPlotConfigSchema: object({
     series: array(
-      looseObject({ key: string().min(1), xKey: string().min(1) }),
+      looseObject({ key: RequiredKeySchema, xKey: RequiredKeySchema }),
     ).min(1),
   }),
 
@@ -44,9 +45,9 @@ export const VizConfigSchemas = {
   BubbleChartConfigSchema: object({
     series: array(
       looseObject({
-        key: string().min(1),
-        xKey: string().min(1),
-        sizeKey: string().min(1),
+        key: RequiredKeySchema,
+        xKey: RequiredKeySchema,
+        sizeKey: RequiredKeySchema,
       }),
     ).min(1),
   }),

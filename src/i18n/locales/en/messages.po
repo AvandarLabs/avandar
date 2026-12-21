@@ -8908,6 +8908,10 @@ msgstr "Apply it to {firstName} next"
 msgid "Delete {crosswalkName}? Its mappings are deleted."
 msgstr "Delete {crosswalkName}? Its mappings are deleted."
 
+#: src/components/VisualizationContainer/IncompleteChartEmptyState/IncompleteChartEmptyState.tsx
+msgid "Choose a name column to draw this chart."
+msgstr "Choose a name column to draw this chart."
+
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/ReviewColumnsStep/ReviewColumnsFooter.tsx
 msgid "Fix the entry names marked above to go on."
 msgstr "Fix the entry names marked above to go on."
@@ -13667,6 +13671,10 @@ msgstr "No boundary layer on this map to look up a P-code."
 msgid "Order"
 msgstr "Order"
 
+#: src/components/VisualizationContainer/IncompleteChartEmptyState/IncompleteChartEmptyState.tsx
+msgid "Add at least one series to draw this chart."
+msgstr "Add at least one series to draw this chart."
+
 #: src/views/GisApp/MapCanvas/useMapToolGestures/useMapToolGestures.ts
 msgid "Enter your text here"
 msgstr "Enter your text here"
@@ -15091,6 +15099,10 @@ msgstr "Click \"Save\" to open the menu."
 msgid "X axis label color"
 msgstr "X axis label color"
 
+#: src/components/VisualizationContainer/IncompleteChartEmptyState/IncompleteChartEmptyState.tsx
+msgid "Choose an X axis to draw this chart."
+msgstr "Choose an X axis to draw this chart."
+
 #: src/views/WorkspaceSettingsPage/WorkspaceUsersForm/PurchaseSeatsModalContents.tsx
 msgid "Your workspace has used all {currentSeatUsage} of its {totalSeats} "
 "seats."
@@ -15208,6 +15220,10 @@ msgstr "Re-apply"
 #: src/views/DataManagerApp/DataDictionaryView/DataDictionaryEditor/DataDictionaryEditorTabs.tsx
 msgid "Used by"
 msgstr "Used by"
+
+#: src/components/VisualizationContainer/IncompleteChartEmptyState/IncompleteChartEmptyState.tsx
+msgid "Choose a value column to draw this chart."
+msgstr "Choose a value column to draw this chart."
 
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/ReviewColumnsStep/EntryNameHeading.tsx
 msgid "Entry name"

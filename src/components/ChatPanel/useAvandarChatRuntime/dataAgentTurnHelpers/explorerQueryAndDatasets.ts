@@ -1,5 +1,6 @@
 import { where } from "@avandar/utils";
 import { ColumnCodes } from "$/models/dataDictionaries/ColumnCodes/ColumnCodes";
+import { VizTypes } from "$/models/vizs/AvaVizConfig/AvaVizConfigs/AvaVizConfigs";
 import { DatasetClient } from "@/clients/datasets/DatasetClient/DatasetClient";
 import { buildLocalGadgetName } from "@/components/ChatPanel/useAvandarChatRuntime/agentMentions/loadTurnGadgetContext";
 import { DataAgentDatasetCache } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/DataAgentDatasetCache";
@@ -12,7 +13,6 @@ import { AvaQueryClient } from "@/config/AvaQueryClient";
 import { loadColumnCodes } from "@/lib/dataDictionaries/loadColumnCodes/loadColumnCodes";
 import type { DataAgentDataset } from "$/agent/dataAgent/buildDataAgentSystemPrompt";
 import type { Workspace } from "$/models/Workspace/Workspace";
-import type { ChatDashboardVizType } from "$/types/chat.types";
 import type { DataAgentTurnOptions } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentConversation.types";
 import type { DataAgentQueryOutcome } from "@/lib/agent/dataAgent/DataAgentHost";
 
@@ -97,7 +97,9 @@ function _applySqlToExplorer(
   // Dispatched for every answer, chart or not, so a chart left by an earlier
   // answer is checked against this one's columns.
   dataExplorerDispatch.applyChatQueryViz(
-    request.chart ? (request.chart as ChatDashboardVizType) : undefined,
+    VizTypes.find((vizType) => {
+      return vizType === request.chart;
+    }),
   );
 }
 

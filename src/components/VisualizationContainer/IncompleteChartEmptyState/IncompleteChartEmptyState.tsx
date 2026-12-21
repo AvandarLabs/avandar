@@ -1,7 +1,6 @@
 import { useLingui } from "@lingui/react/macro";
 import { Box, Button } from "@mantine/core";
 import { IconChartDots } from "@tabler/icons-react";
-import { match } from "ts-pattern";
 import { AppSlateEmptyState } from "@/components/AppSlateEmptyState/AppSlateEmptyState";
 import css from "@/components/VisualizationContainer/IncompleteChartEmptyState/IncompleteChartEmptyState.module.css";
 import type { BuiltInUiVizConfig } from "$/models/vizs/UiVizConfig/UiVizConfig.types";
@@ -11,6 +10,9 @@ type Props = {
   /** The chart type that cannot be drawn yet. */
   vizType: Exclude<BuiltInUiVizConfig["vizType"], "table">;
 
+  /** Failed column checks when the renderer has validated the chart. */
+  issues?: ReadonlyArray<{ path: readonly PropertyKey[] }>;
+
   /**
    * Opens the settings this chart is configured in. Leave it out where the
    * chart is shown without settings of its own, and no button is offered.
@@ -18,26 +20,23 @@ type Props = {
   onOpenVizSettings?: () => void;
 };
 
-/** The sentence that says which columns `vizType` still needs. */
-function useMissingColumnsMessage(vizType: Props["vizType"]): string {
-  const { t } = useLingui();
-  return match(vizType)
-    .with("bar", "line", "area", () => {
-      return t`Choose an X axis and at least one series to draw it.`;
+/** Identifies the single setting to fix, or the chart for broader guidance. */
+function _getGuidanceKey({ vizType, issues }: Readonly<Props>) {
+  const field = issues?.[0]?.path[0];
+  if (
+    !issues ||
+    !issues.every((issue) => {
+      return issue.path[0] === field;
     })
-    .with("radar", () => {
-      return t`Choose a name column and at least one series to draw it.`;
-    })
-    .with("pie", "funnel", () => {
-      return t`Choose a name column and a value column to draw it.`;
-    })
-    .with("scatter", () => {
-      return t`Add at least one series with an X and a Y column to draw it.`;
-    })
-    .with("bubble", () => {
-      return t`Add at least one series with X, Y, and size columns to draw it.`;
-    })
-    .exhaustive();
+  ) {
+    return vizType;
+  }
+  if (field === "series") {
+    return vizType === "scatter" || vizType === "bubble" ? vizType : field;
+  }
+  return field === "xAxisKey" || field === "nameKey" || field === "valueKey"
+    ? field
+    : vizType;
 }
 
 /**
@@ -46,12 +45,25 @@ function useMissingColumnsMessage(vizType: Props["vizType"]): string {
  * chart type needs and, given `onOpenVizSettings`, offers a button that opens
  * the chart settings.
  */
-export function IncompleteChartEmptyState({
-  vizType,
-  onOpenVizSettings,
-}: Readonly<Props>): ReactNode {
+export function IncompleteChartEmptyState(props: Readonly<Props>): ReactNode {
   const { t } = useLingui();
-  const message = useMissingColumnsMessage(vizType);
+  const { onOpenVizSettings } = props;
+  const axisAndSeries = t`Choose an X axis and at least one series to draw it.`;
+  const nameAndValue = t`Choose a name column and a value column to draw it.`;
+  const message = {
+    xAxisKey: t`Choose an X axis to draw this chart.`,
+    nameKey: t`Choose a name column to draw this chart.`,
+    valueKey: t`Choose a value column to draw this chart.`,
+    series: t`Add at least one series to draw this chart.`,
+    bar: axisAndSeries,
+    line: axisAndSeries,
+    area: axisAndSeries,
+    radar: t`Choose a name column and at least one series to draw it.`,
+    pie: nameAndValue,
+    funnel: nameAndValue,
+    scatter: t`Add at least one series with an X and a Y column to draw it.`,
+    bubble: t`Add at least one series with X, Y, and size columns to draw it.`,
+  }[_getGuidanceKey(props)];
   return (
     <Box className={css.incompleteChartEmptyStateContainer}>
       <AppSlateEmptyState
