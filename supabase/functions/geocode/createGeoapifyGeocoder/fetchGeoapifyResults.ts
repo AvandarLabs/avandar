@@ -158,12 +158,24 @@ async function _readResponse({
   }
 }
 
-async function _fetchAttempt(options: _FetchOptions): Promise<unknown> {
-  const { signal } = options;
-  if (signal?.aborted) {
-    throw _createCancellationError();
-  }
+async function _fetchAttempt(
+  options: _FetchOptions & { searchDeadline: number },
+): Promise<unknown> {
+  const { signal, searchDeadline } = options;
+  const attemptDeadline = Math.min(
+    searchDeadline,
+    performance.now() + REQUEST_TIMEOUT_MS,
+  );
   const controller = new AbortController();
+  const assertActive = () => {
+    if (signal?.aborted || performance.now() >= attemptDeadline) {
+      controller.abort();
+      throw signal?.aborted
+        ? _createCancellationError()
+        : _createTimeoutError();
+    }
+  };
+  assertActive();
   const aborted = Promise.withResolvers<never>();
   const abortAttempt = () => {
     aborted.reject(
@@ -171,19 +183,21 @@ async function _fetchAttempt(options: _FetchOptions): Promise<unknown> {
     );
     controller.abort();
   };
-  const timer = setTimeout(abortAttempt, REQUEST_TIMEOUT_MS);
+  const timer = setTimeout(
+    abortAttempt,
+    Math.max(0, Math.ceil(attemptDeadline - performance.now())),
+  );
   signal?.addEventListener("abort", abortAttempt, { once: true });
   try {
     // Bound waiting for headers and JSON, even if transport cancellation is
     // slow. Any response arriving after the abort is discarded and cancelled.
-    const body = await Promise.race([
+    assertActive();
+    // The event loop can delay timers. Check the monotonic deadline when
+    // settling the attempt as well as before starting a provider request.
+    return await Promise.race([
       aborted.promise,
       _readResponse({ ...options, signal: controller.signal }),
-    ]);
-    if (signal?.aborted) {
-      throw _createCancellationError();
-    }
-    return body;
+    ]).finally(assertActive);
   } finally {
     clearTimeout(timer);
     signal?.removeEventListener("abort", abortAttempt);
@@ -197,11 +211,15 @@ async function _fetchAttempt(options: _FetchOptions): Promise<unknown> {
 export async function fetchGeoapifyResults(
   options: _FetchOptions,
 ): Promise<unknown> {
+  const attemptOptions = {
+    ...options,
+    searchDeadline: performance.now() + 2 * REQUEST_TIMEOUT_MS,
+  };
   try {
-    return await _fetchAttempt(options);
+    return await _fetchAttempt(attemptOptions);
   } catch (error) {
     if (error instanceof AvaHTTPError && error.httpCode === GATEWAY_TIMEOUT) {
-      return await _fetchAttempt(options);
+      return await _fetchAttempt(attemptOptions);
     }
     throw error;
   }

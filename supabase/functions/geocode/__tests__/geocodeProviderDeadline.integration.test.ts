@@ -125,30 +125,66 @@ describe("Geoapify attempt deadlines", () => {
     expect(await search).toMatchObject([{ precision: "building" }]);
   });
 
-  it("exhausts the provider budget after exactly 24 seconds and two attempts", async () => {
-    const fetchFn = vi.fn<typeof fetch>((_url, init) => {
-      return _stallRequest(init?.signal);
-    });
-    const settled = vi.fn();
-    const failure = _search({ fetchFn })
-      .catch((caught: unknown) => {
-        return caught;
-      })
-      .then((result) => {
-        settled();
-        return result;
+  it.each([12000, 15000])(
+    "exhausts the 24-second budget with the first continuation at %i ms",
+    async (firstElapsedMs) => {
+      const fetchFn = vi.fn<typeof fetch>((_url, init) => {
+        return _stallRequest(init?.signal);
       });
-    await vi.advanceTimersByTimeAsync(12000);
+      const settled = vi.fn();
+      const failure = _search({ fetchFn })
+        .catch((caught: unknown) => {
+          return caught;
+        })
+        .then((result) => {
+          settled();
+          return result;
+        });
+      // Delay the first timeout's continuation until the new clock time.
+      vi.advanceTimersByTime(firstElapsedMs);
+      await vi.advanceTimersByTimeAsync(0);
+      expect(fetchFn).toHaveBeenCalledTimes(2);
+      await vi.advanceTimersByTimeAsync(24000 - firstElapsedMs - 1);
+      expect(settled).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(1);
+      expect(settled).toHaveBeenCalledTimes(1);
+      expect(await failure).toMatchObject({
+        httpCode: 504,
+        message: "The address search provider timed out.",
+      });
+      expect(fetchFn).toHaveBeenCalledTimes(2);
+    },
+  );
+
+  it.each([24000, 28000])(
+    "skips a replay if its first continuation is delayed to %i ms",
+    async (elapsedMs) => {
+      const fetchFn = vi.fn<typeof fetch>((_url, init) => {
+        return _stallRequest(init?.signal);
+      });
+      const failure = _search({ fetchFn }).catch((caught: unknown) => {
+        return caught;
+      });
+      vi.advanceTimersByTime(elapsedMs);
+      await vi.advanceTimersByTimeAsync(0);
+      expect(fetchFn).toHaveBeenCalledTimes(1);
+      expect(await failure).toMatchObject({ httpCode: 504 });
+    },
+  );
+
+  it("discards a completion at the attempt deadline before the timer callback runs", async () => {
+    const firstFetch = Promise.withResolvers<Response>();
+    const fetchFn = vi
+      .fn<typeof fetch>()
+      .mockReturnValueOnce(firstFetch.promise)
+      .mockResolvedValueOnce(Response.json({ results: [] }));
+    const startedAt = performance.now();
+    const search = _search({ fetchFn });
+    vi.spyOn(performance, "now").mockReturnValue(startedAt + 12000);
+    firstFetch.resolve(Response.json(SUCCESS_BODY));
+    await vi.advanceTimersByTimeAsync(0);
     expect(fetchFn).toHaveBeenCalledTimes(2);
-    await vi.advanceTimersByTimeAsync(11999);
-    expect(settled).not.toHaveBeenCalled();
-    await vi.advanceTimersByTimeAsync(1);
-    expect(settled).toHaveBeenCalledTimes(1);
-    expect(await failure).toMatchObject({
-      httpCode: 504,
-      message: "The address search provider timed out.",
-    });
-    expect(fetchFn).toHaveBeenCalledTimes(2);
+    expect(await search).toEqual([]);
   });
 
   it("replays on time even when the first fetch ignores cancellation", async () => {
