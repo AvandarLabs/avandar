@@ -148,4 +148,211 @@ describe("registerAuthHandlers keychain serialization and rollback", () => {
     expect(onSignedOut).toHaveBeenCalledTimes(1);
     expect(authState.user).toBeNull();
   });
+
+  it("still deletes both keychain keys when signOut overlaps a concurrent failing signIn during set or delete", async () => {
+    // Case 1: prior keychain.set is pending, signOut runs, then signIn fails.
+    const slowSetStarted = makeDeferred();
+    const finishSlowSet = makeDeferred();
+    let blockFirstSet = true;
+    const kc1 = makeInMemoryKeychain({
+      onSet: async (key) => {
+        if (blockFirstSet && key === STORED_REFRESH_KEYCHAIN_KEY) {
+          blockFirstSet = false;
+          slowSetStarted.resolve();
+          await finishSlowSet.promise;
+        }
+      },
+    });
+    let callCount1 = 0;
+    const h1 = makeAuthHarness({
+      keychain: kc1.keychain,
+      store: kc1.store,
+      fetchFn: async () => {
+        callCount1 += 1;
+        if (callCount1 === 1) {
+          return {
+            ok: true,
+            json: async () => {
+              return makeOkTokenResponse({
+                accessToken: "access-a",
+                userId: "user-a",
+              }).body;
+            },
+          };
+        }
+        return {
+          ok: false,
+          json: async () => {
+            return undefined;
+          },
+        };
+      },
+    });
+
+    const slowSignIn = h1.invoke(AuthContracts.signIn, {
+      email: "user-a@example.test",
+      password: "secret",
+    });
+    await slowSetStarted.promise;
+    const signOut1 = h1.invoke(AuthContracts.signOut, {});
+    const failingSignIn1 = h1.invoke(AuthContracts.signIn, {
+      email: "user-b@example.test",
+      password: "wrong",
+    });
+    finishSlowSet.resolve();
+
+    await expect(slowSignIn).rejects.toThrow("Sign-in superseded");
+    await expect(failingSignIn1).rejects.toThrow("Sign-in failed");
+    await signOut1;
+    expect(kc1.store.size).toBe(0);
+    expect(await h1.invoke(AuthContracts.getSession, {})).toEqual({
+      session: null,
+    });
+
+    // Case 2: mid-delete, a concurrent failing signIn bumps generation.
+    const slowDeleteStarted = makeDeferred();
+    const finishSlowDelete = makeDeferred();
+    let blockFirstDelete = true;
+    const kc2 = makeInMemoryKeychain({
+      initialEntries: {
+        [STORED_REFRESH_KEYCHAIN_KEY]: "old-refresh",
+        [CACHED_SESSION_KEYCHAIN_KEY]: JSON.stringify({
+          accessToken: "old-access",
+          accessTokenExpiresAt: Date.now() + 60_000,
+          userId: "user-a",
+          email: "user-a@example.test",
+        }),
+      },
+      onDelete: async (key) => {
+        if (blockFirstDelete && key === STORED_REFRESH_KEYCHAIN_KEY) {
+          blockFirstDelete = false;
+          slowDeleteStarted.resolve();
+          await finishSlowDelete.promise;
+        }
+      },
+    });
+    const h2 = makeAuthHarness({
+      keychain: kc2.keychain,
+      store: kc2.store,
+      tokenResponse: { ok: false },
+    });
+
+    const signOut2 = h2.invoke(AuthContracts.signOut, {});
+    await slowDeleteStarted.promise;
+    const failingSignIn2 = h2.invoke(AuthContracts.signIn, {
+      email: "user-b@example.test",
+      password: "wrong",
+    });
+    finishSlowDelete.resolve();
+
+    await expect(failingSignIn2).rejects.toThrow("Sign-in failed");
+    await signOut2;
+    expect(kc2.store.size).toBe(0);
+    expect(await h2.invoke(AuthContracts.getSession, {})).toEqual({
+      session: null,
+    });
+  });
+
+  it("still deletes both keychain keys when onSignedOut throws during signOut", async () => {
+    const { authState, store, invoke } = makeAuthHarness({
+      keychainEntries: {
+        [STORED_REFRESH_KEYCHAIN_KEY]: "stored-refresh",
+        [CACHED_SESSION_KEYCHAIN_KEY]: "stored-cache",
+      },
+      onSignedOut: () => {
+        throw new Error("sqlite busy");
+      },
+    });
+    authState.user = { id: "user-1", email: "user-1@example.test" };
+
+    await expect(invoke(AuthContracts.signOut, {})).rejects.toThrow(
+      "sqlite busy",
+    );
+    expect(store.size).toBe(0);
+    expect(authState.user).toBeNull();
+  });
+
+  it("cleans up both keychain keys and rolls back SQLite on partial keychain write failure", async () => {
+    const onSignedOut = vi.fn();
+    const { keychain, store } = makeInMemoryKeychain({
+      onSet: (key) => {
+        if (key === CACHED_SESSION_KEYCHAIN_KEY) {
+          throw new Error("cache write failed");
+        }
+      },
+    });
+    const { authState, invoke } = makeAuthHarness({
+      keychain,
+      store,
+      onSignedOut,
+      tokenResponse: makeOkTokenResponse({
+        accessToken: "access-b",
+        userId: "user-b",
+      }),
+    });
+
+    await expect(
+      invoke(AuthContracts.signIn, {
+        email: "user-b@example.test",
+        password: "secret",
+      }),
+    ).rejects.toThrow("cache write failed");
+
+    expect(store.size).toBe(0);
+    expect(onSignedOut).toHaveBeenCalledTimes(1);
+    expect(authState.user).toBeNull();
+  });
+
+  it("executes subsequent keychain operations cleanly after rejected set and delete", async () => {
+    let failSetOnce = true;
+    let failDeleteOnce = true;
+    const { keychain, store } = makeInMemoryKeychain({
+      onSet: (key) => {
+        if (failSetOnce && key === STORED_REFRESH_KEYCHAIN_KEY) {
+          failSetOnce = false;
+          throw new Error("transient set error");
+        }
+      },
+      onDelete: (key) => {
+        if (failDeleteOnce && key === STORED_REFRESH_KEYCHAIN_KEY) {
+          failDeleteOnce = false;
+          throw new Error("transient delete error");
+        }
+      },
+    });
+    const { authState, invoke } = makeAuthHarness({
+      keychain,
+      store,
+      tokenResponse: makeOkTokenResponse({
+        accessToken: "access-ok",
+        userId: "user-ok",
+      }),
+    });
+
+    await expect(
+      invoke(AuthContracts.signIn, {
+        email: "user-ok@example.test",
+        password: "secret",
+      }),
+    ).rejects.toThrow("transient set error");
+
+    const signedIn = await invoke(AuthContracts.signIn, {
+      email: "user-ok@example.test",
+      password: "secret",
+    });
+    expect(signedIn.userId).toBe("user-ok");
+    expect(store.get(STORED_REFRESH_KEYCHAIN_KEY)).toBe("refresh-user-ok");
+
+    await expect(invoke(AuthContracts.signOut, {})).rejects.toThrow(
+      "transient delete error",
+    );
+
+    const signedInAgain = await invoke(AuthContracts.signIn, {
+      email: "user-ok@example.test",
+      password: "secret",
+    });
+    expect(signedInAgain.userId).toBe("user-ok");
+    expect(authState.user?.id).toBe("user-ok");
+    expect(store.get(STORED_REFRESH_KEYCHAIN_KEY)).toBe("refresh-user-ok");
+  });
 });

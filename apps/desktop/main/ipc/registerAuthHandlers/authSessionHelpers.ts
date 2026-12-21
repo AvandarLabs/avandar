@@ -64,6 +64,66 @@ export type RefreshExchangeResult =
   | { status: "ok"; data: SupabaseTokenResponse };
 
 /**
+ * Options for serializing session token persistence through the keychain queue.
+ */
+export type PersistSessionTokensOptions = {
+  keychain: Keychain;
+  queueState: KeychainQueueState;
+  data: SupabaseTokenResponse;
+  expiresAt: number;
+  isCurrent: () => boolean;
+};
+
+function _parseCachedSessionPayload(
+  raw: string,
+): CachedSessionPayload | undefined {
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (
+      typeof parsed !== "object" ||
+      parsed === null ||
+      Array.isArray(parsed)
+    ) {
+      return undefined;
+    }
+    const record = parsed as Record<string, unknown>;
+    if (
+      typeof record.userId !== "string" ||
+      record.userId.length === 0 ||
+      typeof record.email !== "string" ||
+      typeof record.accessToken !== "string" ||
+      typeof record.accessTokenExpiresAt !== "number" ||
+      !Number.isFinite(record.accessTokenExpiresAt)
+    ) {
+      return undefined;
+    }
+    return {
+      userId: record.userId,
+      email: record.email,
+      accessToken: record.accessToken,
+      accessTokenExpiresAt: record.accessTokenExpiresAt,
+    };
+  } catch {
+    return undefined;
+  }
+}
+
+async function _rollbackPartialKeychainWrite(
+  keychain: Keychain,
+): Promise<void> {
+  try {
+    await keychain.delete(KEYCHAIN_SERVICE, REFRESH_TOKEN_ACCOUNT);
+  } catch {
+    // Best-effort cleanup so a partial write never leaves a dangling token.
+  }
+  try {
+    await keychain.delete(KEYCHAIN_SERVICE, CACHED_SESSION_ACCOUNT);
+  } catch {
+    // Best-effort cleanup so a partial write never leaves a dangling cache.
+  }
+}
+
+/**
  * Runs a keychain operation strictly after every previously queued keychain
  * operation settles, without letting an earlier failure poison later tasks.
  */
@@ -155,8 +215,8 @@ export async function exchangeStoredRefreshToken(
 }
 
 /**
- * Reads and parses the cached offline session from the desktop keychain after
- * any queued keychain mutations finish.
+ * Reads and validates the cached offline session from the desktop keychain
+ * after any queued keychain mutations finish.
  */
 export async function readCachedSession(
   options: Readonly<{
@@ -164,7 +224,7 @@ export async function readCachedSession(
     queueState: KeychainQueueState;
     isCurrent: () => boolean;
   }>,
-): Promise<CachedSessionPayload | null> {
+): Promise<CachedSessionPayload | undefined> {
   const { keychain, queueState, isCurrent } = options;
   const raw = await enqueueKeychainOp({
     queueState,
@@ -176,29 +236,15 @@ export async function readCachedSession(
     },
   });
   if (raw === null || !isCurrent()) {
-    return null;
+    return undefined;
   }
-  try {
-    return JSON.parse(raw) as CachedSessionPayload;
-  } catch {
-    return null;
-  }
+  return _parseCachedSessionPayload(raw);
 }
 
 /**
- * Options for serializing session token persistence through the keychain queue.
- */
-export type PersistSessionTokensOptions = {
-  keychain: Keychain;
-  queueState: KeychainQueueState;
-  data: SupabaseTokenResponse;
-  expiresAt: number;
-  isCurrent: () => boolean;
-};
-
-/**
  * Persists the rotated refresh token and cached offline session through the
- * serialized keychain queue while `isCurrent()` remains true.
+ * serialized keychain queue while `isCurrent()` remains true, rolling back
+ * both entries if the second write fails.
  */
 export function persistSessionTokensToKeychain(
   options: Readonly<PersistSessionTokensOptions>,
@@ -224,47 +270,46 @@ export function persistSessionTokensToKeychain(
         userId: data.user.id,
         email: data.user.email,
       };
-      await keychain.set(
-        KEYCHAIN_SERVICE,
-        CACHED_SESSION_ACCOUNT,
-        JSON.stringify(cached),
-      );
+      try {
+        await keychain.set(
+          KEYCHAIN_SERVICE,
+          CACHED_SESSION_ACCOUNT,
+          JSON.stringify(cached),
+        );
+      } catch (err) {
+        await _rollbackPartialKeychainWrite(keychain);
+        throw err;
+      }
       return isCurrent();
     },
   });
 }
 
 /**
- * Deletes both desktop auth keychain entries through the serialized keychain
- * queue while `isCurrent()` stays true, attempting both before rethrowing.
+ * Deletes both desktop auth keychain entries unconditionally through the
+ * serialized FIFO keychain queue, attempting both keys before rethrowing.
  */
 export function deleteSessionTokensFromKeychain(
   options: Readonly<{
     keychain: Keychain;
     queueState: KeychainQueueState;
-    isCurrent: () => boolean;
   }>,
 ): Promise<void> {
-  const { keychain, queueState, isCurrent } = options;
+  const { keychain, queueState } = options;
   return enqueueKeychainOp({
     queueState,
     task: async () => {
       let firstError: unknown;
-      if (!isCurrent()) {
-        return;
-      }
       try {
         await keychain.delete(KEYCHAIN_SERVICE, REFRESH_TOKEN_ACCOUNT);
       } catch (err) {
         firstError = err;
       }
-      if (isCurrent()) {
-        try {
-          await keychain.delete(KEYCHAIN_SERVICE, CACHED_SESSION_ACCOUNT);
-        } catch (err) {
-          if (firstError === undefined) {
-            firstError = err;
-          }
+      try {
+        await keychain.delete(KEYCHAIN_SERVICE, CACHED_SESSION_ACCOUNT);
+      } catch (err) {
+        if (firstError === undefined) {
+          firstError = err;
         }
       }
       if (firstError !== undefined) {

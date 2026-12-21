@@ -182,8 +182,11 @@ function _replaceLocationMirrorTables(
     }
     return true;
   });
-  return runWithSqliteForeignKeysSuspended(db, () => {
-    return tx();
+  return runWithSqliteForeignKeysSuspended({
+    db,
+    task: () => {
+      return tx();
+    },
   });
 }
 
@@ -195,8 +198,8 @@ async function _bootstrapNonLocationTables(
 ): Promise<void> {
   const { db, rest, accessToken, shouldCommit, logger } = options.context;
 
-  // Sequential `for...of` because each iteration awaits a Supabase
-  // request and shares the FK-OFF pragma scope.
+  // Sequential `for...of` because each iteration awaits a Supabase request and
+  // keeps per-table bootstrap ordering deterministic.
   for (const table of options.tables) {
     if (!shouldCommit()) {
       return;
@@ -223,8 +226,11 @@ async function _bootstrapNonLocationTables(
       insertRowsInActiveTransaction({ db, table, rows });
       return true;
     });
-    const committed = runWithSqliteForeignKeysSuspended(db, () => {
-      return tx();
+    const committed = runWithSqliteForeignKeysSuspended({
+      db,
+      task: () => {
+        return tx();
+      },
     });
     if (!committed) {
       return;
@@ -293,8 +299,11 @@ export function clearLocationMirrorTables(db: AvaSqliteDatabase): void {
       db.run(`delete from ${quoteSqliteIdent(LOCATION_MIRROR_OWNER_TABLE)};`);
     }
   });
-  runWithSqliteForeignKeysSuspended(db, () => {
-    tx();
+  runWithSqliteForeignKeysSuspended({
+    db,
+    task: () => {
+      tx();
+    },
   });
 }
 

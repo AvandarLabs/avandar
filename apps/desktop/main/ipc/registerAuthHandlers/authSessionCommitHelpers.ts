@@ -4,6 +4,7 @@
  */
 
 import {
+  exchangeStoredRefreshToken,
   persistSessionTokensToKeychain,
   readCachedSession,
 } from "./authSessionHelpers";
@@ -35,6 +36,20 @@ export type AuthLifecycleHooks = {
 export type AuthCommitContext = AuthTransportContext & {
   authState: MutableAuthState;
   sessionControl: KeychainQueueState;
+};
+
+/** Session lifecycle control state checked by `refreshSessionIfNeeded`. */
+export type AuthRefreshControl = KeychainQueueState & {
+  generation: number;
+  inFlightSignIn: Promise<unknown> | undefined;
+  inFlightGetSession: Promise<unknown> | undefined;
+  inFlightSignOut: Promise<unknown> | undefined;
+};
+
+/** Context required to refresh an expiring in-memory desktop session. */
+export type AuthRefreshContext = AuthTransportContext & {
+  authState: MutableAuthState;
+  sessionControl: AuthRefreshControl;
 };
 
 async function _notifyAuthenticated(
@@ -102,7 +117,7 @@ export async function commitAuthenticatedSession(
     }
     throw err;
   }
-  if (!stillCurrent) {
+  if (!stillCurrent || !isCurrent()) {
     return { committed: false, accessToken: data.access_token, expiresAt };
   }
   context.authState.accessToken = { token: data.access_token, expiresAt };
@@ -127,7 +142,7 @@ export async function restoreOfflineCachedSession(
     queueState: context.sessionControl,
     isCurrent,
   });
-  if (cached === null || !isCurrent()) {
+  if (cached === undefined || !isCurrent()) {
     return { session: null };
   }
   if (hooks.onOfflineSessionRestored) {
@@ -135,6 +150,7 @@ export async function restoreOfflineCachedSession(
       await hooks.onOfflineSessionRestored(cached.userId);
     } catch (err) {
       console.error("[auth] onOfflineSessionRestored hook failed:", err);
+      return { session: null };
     }
   }
   if (!isCurrent()) {
@@ -154,4 +170,71 @@ export async function restoreOfflineCachedSession(
       mode: "offline-cached",
     },
   };
+}
+
+function _getRefreshableUserId(
+  context: Readonly<AuthRefreshContext>,
+): string | undefined {
+  const { authState, sessionControl } = context;
+  if (
+    sessionControl.inFlightSignIn !== undefined ||
+    sessionControl.inFlightGetSession !== undefined ||
+    sessionControl.inFlightSignOut !== undefined ||
+    authState.accessToken === null ||
+    authState.user === null
+  ) {
+    return undefined;
+  }
+  const oneMinute = 60_000;
+  return authState.accessToken.expiresAt <= Date.now() + oneMinute
+    ? authState.user.id
+    : undefined;
+}
+
+/**
+ * Refreshes an expiring active session when no auth transition is in flight,
+ * checking session generation and user identity before persisting or mutating
+ * `authState`.
+ */
+export async function refreshSessionIfNeeded(
+  context: Readonly<AuthRefreshContext>,
+): Promise<(typeof AuthContracts.refreshIfNeeded)["__response"]> {
+  const expectedUserId = _getRefreshableUserId(context);
+  if (expectedUserId === undefined) {
+    return { refreshed: false };
+  }
+  const { authState, sessionControl } = context;
+  const generation = sessionControl.generation;
+  const isCurrent = () => {
+    return sessionControl.generation === generation;
+  };
+  const exchanged = await exchangeStoredRefreshToken({
+    context,
+    queueState: sessionControl,
+    isCurrent,
+  });
+  if (
+    exchanged.status !== "ok" ||
+    !isCurrent() ||
+    exchanged.data.user.id !== expectedUserId
+  ) {
+    return { refreshed: false };
+  }
+  const expiresAt = Date.now() + exchanged.data.expires_in * 1000;
+  const stillCurrent = await persistSessionTokensToKeychain({
+    keychain: context.keychain,
+    queueState: sessionControl,
+    data: exchanged.data,
+    expiresAt,
+    isCurrent,
+  });
+  if (!stillCurrent || !isCurrent()) {
+    return { refreshed: false };
+  }
+  authState.accessToken = { token: exchanged.data.access_token, expiresAt };
+  authState.user = {
+    id: exchanged.data.user.id,
+    email: exchanged.data.user.email,
+  };
+  return { refreshed: true };
 }

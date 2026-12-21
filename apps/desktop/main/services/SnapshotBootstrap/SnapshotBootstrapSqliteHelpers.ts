@@ -72,9 +72,9 @@ export function readSqlitePragma(
  * transaction so `PRAGMA foreign_keys` is never left disabled across awaits.
  */
 export function runWithSqliteForeignKeysSuspended<T>(
-  db: AvaSqliteDatabase,
-  task: () => T,
+  options: Readonly<{ db: AvaSqliteDatabase; task: () => T }>,
 ): T {
+  const { db, task } = options;
   const fkPragmaWasOn = readSqlitePragma({ db, name: "foreign_keys" }) === 1;
   if (fkPragmaWasOn) {
     db.run("pragma foreign_keys = OFF;");

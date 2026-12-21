@@ -321,4 +321,39 @@ describe("registerAuthHandlers concurrency guards", () => {
     finishSignOut.resolve();
     await signOutPromise;
   });
+
+  it("clears inFlightSignIn on signOut so a subsequent getSession does not block on a slow superseded signIn", async () => {
+    const fetchStarted = makeDeferred();
+    const finishStaleFetch = makeDeferred();
+    const { invoke } = makeAuthHarness({
+      fetchFn: async () => {
+        fetchStarted.resolve();
+        await finishStaleFetch.promise;
+        return {
+          ok: true,
+          json: async () => {
+            return makeOkTokenResponse({
+              accessToken: "access-stale",
+              userId: "user-a",
+            }).body;
+          },
+        };
+      },
+    });
+
+    const slowSignIn = invoke(AuthContracts.signIn, {
+      email: "user-a@example.test",
+      password: "secret",
+    });
+    await fetchStarted.promise;
+
+    await invoke(AuthContracts.signOut, {});
+
+    // Must resolve immediately without waiting for finishStaleFetch.
+    const session = await invoke(AuthContracts.getSession, {});
+    expect(session).toEqual({ session: null });
+
+    finishStaleFetch.resolve();
+    await expect(slowSignIn).rejects.toThrow("Sign-in superseded");
+  });
 });

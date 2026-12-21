@@ -143,6 +143,131 @@ describe("registerAuthHandlers lifecycle hooks", () => {
     expect(onOfflineSessionRestored).toHaveBeenCalledWith("user-3");
   });
 
+  it("fails closed without publishing authState when onOfflineSessionRestored throws", async () => {
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const { authState, invoke } = makeAuthHarness({
+        keychainEntries: {
+          [STORED_REFRESH_KEYCHAIN_KEY]: "stored-refresh-token",
+          [CACHED_SESSION_KEYCHAIN_KEY]: JSON.stringify({
+            accessToken: "cached-access",
+            accessTokenExpiresAt: Date.now() + 60_000,
+            userId: "user-3",
+            email: "user-3@example.test",
+          }),
+        },
+        onOfflineSessionRestored: () => {
+          throw new Error("sqlite clear failed");
+        },
+        tokenResponse: { ok: false },
+      });
+
+      const result = await invoke(AuthContracts.getSession, {});
+
+      expect(result).toEqual({ session: null });
+      expect(authState.accessToken).toBeNull();
+      expect(authState.user).toBeNull();
+    } finally {
+      errorSpy.mockRestore();
+    }
+  });
+
+  it("returns null session when offline cached JSON has malformed or missing fields", async () => {
+    const onOfflineSessionRestored = vi.fn();
+    const { authState, invoke } = makeAuthHarness({
+      keychainEntries: {
+        [STORED_REFRESH_KEYCHAIN_KEY]: "stored-refresh-token",
+        [CACHED_SESSION_KEYCHAIN_KEY]: JSON.stringify({
+          accessToken: "cached-access",
+          accessTokenExpiresAt: "not-a-number",
+          userId: "",
+          email: "user-3@example.test",
+        }),
+      },
+      onOfflineSessionRestored,
+      tokenResponse: { ok: false },
+    });
+
+    const result = await invoke(AuthContracts.getSession, {});
+
+    expect(result).toEqual({ session: null });
+    expect(onOfflineSessionRestored).not.toHaveBeenCalled();
+    expect(authState.user).toBeNull();
+  });
+
+  it("returns refreshed false from refreshIfNeeded when signed out, user mismatches, or superseded by signOut", async () => {
+    const signedOutHarness = makeAuthHarness({
+      keychainEntries: { [STORED_REFRESH_KEYCHAIN_KEY]: "stored-refresh" },
+      tokenResponse: makeOkTokenResponse({
+        accessToken: "access-1",
+        userId: "user-1",
+      }),
+    });
+    expect(
+      await signedOutHarness.invoke(AuthContracts.refreshIfNeeded, {}),
+    ).toEqual({ refreshed: false });
+    expect(signedOutHarness.fetchFn).not.toHaveBeenCalled();
+
+    const mismatchHarness = makeAuthHarness({
+      keychainEntries: { [STORED_REFRESH_KEYCHAIN_KEY]: "stored-refresh" },
+      tokenResponse: makeOkTokenResponse({
+        accessToken: "access-other",
+        userId: "user-other",
+      }),
+    });
+    mismatchHarness.authState.accessToken = {
+      token: "expiring",
+      expiresAt: Date.now() - 1000,
+    };
+    mismatchHarness.authState.user = {
+      id: "user-expected",
+      email: "expected@example.test",
+    };
+    expect(
+      await mismatchHarness.invoke(AuthContracts.refreshIfNeeded, {}),
+    ).toEqual({ refreshed: false });
+    expect(mismatchHarness.authState.user.id).toBe("user-expected");
+
+    const fetchStarted = makeDeferred();
+    const finishFetch = makeDeferred();
+    const supersededHarness = makeAuthHarness({
+      keychainEntries: { [STORED_REFRESH_KEYCHAIN_KEY]: "stored-refresh" },
+      fetchFn: async () => {
+        fetchStarted.resolve();
+        await finishFetch.promise;
+        return {
+          ok: true,
+          json: async () => {
+            return makeOkTokenResponse({
+              accessToken: "access-stale",
+              userId: "user-1",
+            }).body;
+          },
+        };
+      },
+    });
+    supersededHarness.authState.accessToken = {
+      token: "expiring",
+      expiresAt: Date.now() - 1000,
+    };
+    supersededHarness.authState.user = {
+      id: "user-1",
+      email: "user-1@example.test",
+    };
+
+    const refreshPromise = supersededHarness.invoke(
+      AuthContracts.refreshIfNeeded,
+      {},
+    );
+    await fetchStarted.promise;
+    await supersededHarness.invoke(AuthContracts.signOut, {});
+    finishFetch.resolve();
+
+    expect(await refreshPromise).toEqual({ refreshed: false });
+    expect(supersededHarness.authState.user).toBeNull();
+    expect(supersededHarness.store.size).toBe(0);
+  });
+
   it("awaits onSignedOut before resolving signOut", async () => {
     const events: string[] = [];
     const hookStarted = makeDeferred();
