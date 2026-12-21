@@ -194,6 +194,110 @@ export type Database = {
           },
         ]
       }
+      background_jobs: {
+        Row: {
+          attempt_count: number
+          created_at: string
+          created_by: string
+          dataset_id: string | null
+          error_code: string | null
+          finished_at: string | null
+          heartbeat_at: string | null
+          id: string
+          job_type: Database["public"]["Enums"]["background_jobs__type"]
+          progress_current: number
+          progress_total: number
+          result: Json | null
+          started_at: string | null
+          status: Database["public"]["Enums"]["background_jobs__status"]
+          updated_at: string
+          workspace_id: string
+        }
+        Insert: {
+          attempt_count?: number
+          created_at?: string
+          created_by: string
+          dataset_id?: string | null
+          error_code?: string | null
+          finished_at?: string | null
+          heartbeat_at?: string | null
+          id?: string
+          job_type: Database["public"]["Enums"]["background_jobs__type"]
+          progress_current?: number
+          progress_total?: number
+          result?: Json | null
+          started_at?: string | null
+          status?: Database["public"]["Enums"]["background_jobs__status"]
+          updated_at?: string
+          workspace_id: string
+        }
+        Update: {
+          attempt_count?: number
+          created_at?: string
+          created_by?: string
+          dataset_id?: string | null
+          error_code?: string | null
+          finished_at?: string | null
+          heartbeat_at?: string | null
+          id?: string
+          job_type?: Database["public"]["Enums"]["background_jobs__type"]
+          progress_current?: number
+          progress_total?: number
+          result?: Json | null
+          started_at?: string | null
+          status?: Database["public"]["Enums"]["background_jobs__status"]
+          updated_at?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "background_jobs_dataset_id_workspace_id_fkey"
+            columns: ["dataset_id", "workspace_id"]
+            isOneToOne: false
+            referencedRelation: "datasets"
+            referencedColumns: ["id", "workspace_id"]
+          },
+          {
+            foreignKeyName: "background_jobs_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      background_jobs__payloads: {
+        Row: {
+          created_at: string
+          job_id: string
+          payload: Json
+          state: Json
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          job_id: string
+          payload: Json
+          state?: Json
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          job_id?: string
+          payload?: Json
+          state?: Json
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "background_jobs__payloads_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: true
+            referencedRelation: "background_jobs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       comment_gadget_refs: {
         Row: {
           comment_id: string
@@ -4998,6 +5102,13 @@ export type Database = {
         | "count"
         | "max"
         | "min"
+      background_jobs__status:
+        | "queued"
+        | "running"
+        | "succeeded"
+        | "failed"
+        | "cancelled"
+      background_jobs__type: "geocode_dataset"
       comment_reactions__kind:
         | "like"
         | "celebrate"
@@ -5319,6 +5430,14 @@ export const Constants = {
         "max",
         "min",
       ],
+      background_jobs__status: [
+        "queued",
+        "running",
+        "succeeded",
+        "failed",
+        "cancelled",
+      ],
+      background_jobs__type: ["geocode_dataset"],
       comment_reactions__kind: [
         "like",
         "celebrate",

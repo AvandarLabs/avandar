@@ -1,0 +1,290 @@
+\set ON_ERROR_STOP on
+
+/**
+ * RLS and table privileges for `background_jobs` and
+ * `background_jobs__payloads`.
+ *
+ *   creator: SELECT their own jobs (counts-only metadata, never payloads)
+ *   dataset reader: SELECT jobs on datasets they may select under hardened
+ *     dataset RLS (so a Global Editor without an explicit share reads 0 rows
+ *     on another owner's unrestricted dataset)
+ *   everyone signed in: no INSERT, UPDATE, or DELETE on jobs, and no access
+ *     to payloads at all
+ *   anon: no access to jobs or payloads
+ */
+begin;
+
+set search_path to extensions, public;
+
+insert into auth.users (id, email, aud, role)
+values
+  ('b0000001-0000-4000-8000-000000000001'::uuid, 'jobs_owner@test.dev', 'authenticated', 'authenticated'),
+  ('b0000002-0000-4000-8000-000000000002'::uuid, 'jobs_viewer@test.dev', 'authenticated', 'authenticated'),
+  ('b0000003-0000-4000-8000-000000000003'::uuid, 'jobs_editor@test.dev', 'authenticated', 'authenticated'),
+  ('b0000004-0000-4000-8000-000000000004'::uuid, 'jobs_outsider@test.dev', 'authenticated', 'authenticated')
+on conflict (id) do nothing;
+
+insert into public.workspaces (id, owner_id, name, slug)
+values
+  ('b1000001-0000-4000-8000-000000000001'::uuid, 'b0000001-0000-4000-8000-000000000001'::uuid, 'jobs rls ws', 'jobs-rls-ws'),
+  ('b1000002-0000-4000-8000-000000000002'::uuid, 'b0000004-0000-4000-8000-000000000004'::uuid, 'jobs other ws', 'jobs-other-ws')
+on conflict (id) do nothing;
+
+insert into public.workspace_memberships (id, workspace_id, user_id)
+values
+  ('b2000001-0000-4000-8000-000000000001'::uuid, 'b1000001-0000-4000-8000-000000000001'::uuid, 'b0000001-0000-4000-8000-000000000001'::uuid),
+  ('b2000002-0000-4000-8000-000000000002'::uuid, 'b1000001-0000-4000-8000-000000000001'::uuid, 'b0000002-0000-4000-8000-000000000002'::uuid),
+  ('b2000003-0000-4000-8000-000000000003'::uuid, 'b1000001-0000-4000-8000-000000000001'::uuid, 'b0000003-0000-4000-8000-000000000003'::uuid),
+  ('b2000004-0000-4000-8000-000000000004'::uuid, 'b1000002-0000-4000-8000-000000000002'::uuid, 'b0000004-0000-4000-8000-000000000004'::uuid)
+on conflict (id) do nothing;
+
+insert into public.user_profiles (id, user_id, workspace_id, membership_id, full_name, display_name)
+values
+  ('b3000001-0000-4000-8000-000000000001'::uuid, 'b0000001-0000-4000-8000-000000000001'::uuid, 'b1000001-0000-4000-8000-000000000001'::uuid, 'b2000001-0000-4000-8000-000000000001'::uuid, 'Owner', 'Owner'),
+  ('b3000002-0000-4000-8000-000000000002'::uuid, 'b0000002-0000-4000-8000-000000000002'::uuid, 'b1000001-0000-4000-8000-000000000001'::uuid, 'b2000002-0000-4000-8000-000000000002'::uuid, 'Viewer', 'Viewer'),
+  ('b3000003-0000-4000-8000-000000000003'::uuid, 'b0000003-0000-4000-8000-000000000003'::uuid, 'b1000001-0000-4000-8000-000000000001'::uuid, 'b2000003-0000-4000-8000-000000000003'::uuid, 'Editor', 'Editor'),
+  ('b3000004-0000-4000-8000-000000000004'::uuid, 'b0000004-0000-4000-8000-000000000004'::uuid, 'b1000002-0000-4000-8000-000000000002'::uuid, 'b2000004-0000-4000-8000-000000000004'::uuid, 'Outsider', 'Outsider')
+on conflict (id) do nothing;
+
+-- The viewer gets Global Viewer, the editor Global Editor. The owner owns
+-- the workspace.
+update public.workspace_memberships wm
+set role_group_id = rg.id
+from public.role_groups rg
+where
+  wm.workspace_id = 'b1000001-0000-4000-8000-000000000001'::uuid and
+  wm.user_id <> 'b0000001-0000-4000-8000-000000000001'::uuid and
+  rg.workspace_id = wm.workspace_id and
+  rg.is_builtin and
+  rg.name = case wm.user_id
+    when 'b0000002-0000-4000-8000-000000000002'::uuid then 'Global Viewer'
+    else 'Global Editor'
+  end;
+
+-- An unrestricted dataset owned by the workspace owner, and a restricted one
+-- that app roles do not reach.
+insert into public.datasets (id, workspace_id, owner_id, owner_profile_id, name, source_type, is_restricted)
+values
+  ('b4500001-0000-4000-8000-000000000001'::uuid, 'b1000001-0000-4000-8000-000000000001'::uuid, 'b0000001-0000-4000-8000-000000000001'::uuid, 'b3000001-0000-4000-8000-000000000001'::uuid, 'Open list', 'csv_file'::public.datasets__source_type, false),
+  ('b4500002-0000-4000-8000-000000000002'::uuid, 'b1000001-0000-4000-8000-000000000001'::uuid, 'b0000001-0000-4000-8000-000000000001'::uuid, 'b3000001-0000-4000-8000-000000000001'::uuid, 'Restricted list', 'csv_file'::public.datasets__source_type, true)
+on conflict (id) do nothing;
+
+-- The owner's job on the open dataset, the editor's job on the restricted
+-- one, and a job with no dataset.
+insert into public.background_jobs (id, workspace_id, created_by, job_type, dataset_id)
+values
+  ('b5000001-0000-4000-8000-000000000001'::uuid, 'b1000001-0000-4000-8000-000000000001'::uuid, 'b0000001-0000-4000-8000-000000000001'::uuid, 'geocode_dataset', 'b4500001-0000-4000-8000-000000000001'::uuid),
+  ('b5000002-0000-4000-8000-000000000002'::uuid, 'b1000001-0000-4000-8000-000000000001'::uuid, 'b0000003-0000-4000-8000-000000000003'::uuid, 'geocode_dataset', 'b4500002-0000-4000-8000-000000000002'::uuid),
+  ('b5000003-0000-4000-8000-000000000003'::uuid, 'b1000001-0000-4000-8000-000000000001'::uuid, 'b0000001-0000-4000-8000-000000000001'::uuid, 'geocode_dataset', null);
+
+insert into public.background_jobs__payloads (job_id, payload)
+values
+  ('b5000001-0000-4000-8000-000000000001'::uuid, '{"stepCount": 1}'::jsonb),
+  ('b5000002-0000-4000-8000-000000000002'::uuid, '{"stepCount": 1}'::jsonb),
+  ('b5000003-0000-4000-8000-000000000003'::uuid, '{"stepCount": 1}'::jsonb);
+
+-- Counts the jobs with one id that a user can read.
+create function pg_temp.visible_jobs (p_user_id uuid, p_job_id uuid) returns integer language plpgsql as $$
+declare
+  v_count integer;
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', p_user_id, 'role', 'authenticated')::text, true);
+  set local role authenticated;
+  select count(*)::int into v_count
+  from public.background_jobs
+  where id = p_job_id;
+  reset role;
+  return v_count;
+end;
+$$;
+
+select plan (18);
+
+-- 1.
+select is (
+  pg_temp.visible_jobs ('b0000001-0000-4000-8000-000000000001'::uuid, 'b5000001-0000-4000-8000-000000000001'::uuid),
+  1,
+  'The creator reads their job on an open dataset'
+);
+
+-- 2.
+select is (
+  pg_temp.visible_jobs ('b0000002-0000-4000-8000-000000000002'::uuid, 'b5000001-0000-4000-8000-000000000001'::uuid),
+  1,
+  'A viewer of the open dataset reads a job on it'
+);
+
+-- 3. Global Editor without an explicit share cannot select another owner's
+-- unrestricted dataset, so they must not see its jobs either.
+select is (
+  pg_temp.visible_jobs ('b0000003-0000-4000-8000-000000000003'::uuid, 'b5000001-0000-4000-8000-000000000001'::uuid),
+  0,
+  'A non-creator Global Editor without a share reads 0 rows on another owner''s unrestricted dataset'
+);
+
+-- 4.
+select is (
+  pg_temp.visible_jobs ('b0000004-0000-4000-8000-000000000004'::uuid, 'b5000001-0000-4000-8000-000000000001'::uuid),
+  0,
+  'A user outside the workspace reads nothing on an open dataset'
+);
+
+-- 5.
+select is (
+  pg_temp.visible_jobs ('b0000003-0000-4000-8000-000000000003'::uuid, 'b5000002-0000-4000-8000-000000000002'::uuid),
+  1,
+  'The creator reads their job on a restricted dataset'
+);
+
+-- 6.
+select is (
+  pg_temp.visible_jobs ('b0000001-0000-4000-8000-000000000001'::uuid, 'b5000002-0000-4000-8000-000000000002'::uuid),
+  1,
+  'The dataset owner reads a job on their restricted dataset'
+);
+
+-- 7.
+select is (
+  pg_temp.visible_jobs ('b0000002-0000-4000-8000-000000000002'::uuid, 'b5000002-0000-4000-8000-000000000002'::uuid),
+  0,
+  'A viewer who cannot read the restricted dataset does not read its job'
+);
+
+-- 8.
+select is (
+  pg_temp.visible_jobs ('b0000004-0000-4000-8000-000000000004'::uuid, 'b5000002-0000-4000-8000-000000000002'::uuid),
+  0,
+  'A user outside the workspace reads nothing on a restricted dataset'
+);
+
+-- 9.
+select is (
+  pg_temp.visible_jobs ('b0000001-0000-4000-8000-000000000001'::uuid, 'b5000003-0000-4000-8000-000000000003'::uuid),
+  1,
+  'The creator reads their job when dataset_id is null'
+);
+
+-- 10.
+select is (
+  pg_temp.visible_jobs ('b0000002-0000-4000-8000-000000000002'::uuid, 'b5000003-0000-4000-8000-000000000003'::uuid),
+  0,
+  'Another workspace member cannot read a job with null dataset_id'
+);
+
+-- 11. Explicitly sharing the dataset at editor grants read access to its job.
+insert into public.resource_shares (
+  workspace_id,
+  resource_type,
+  resource_id,
+  principal_type,
+  principal_id,
+  role
+)
+values (
+  'b1000001-0000-4000-8000-000000000001'::uuid,
+  'dataset'::public.resource_type,
+  'b4500001-0000-4000-8000-000000000001'::uuid,
+  'user'::public.share_principal_type,
+  'b0000003-0000-4000-8000-000000000003'::uuid,
+  'editor'::public.role_level
+);
+
+select is (
+  pg_temp.visible_jobs ('b0000003-0000-4000-8000-000000000003'::uuid, 'b5000001-0000-4000-8000-000000000001'::uuid),
+  1,
+  'An explicitly shared editor reads a job on the shared dataset'
+);
+
+-- 12.
+select throws_ok (
+  $t12$
+  set local role authenticated;
+  select set_config('request.jwt.claims', '{"sub":"b0000001-0000-4000-8000-000000000001","role":"authenticated"}', true);
+  insert into public.background_jobs (workspace_id, created_by, job_type)
+  values ('b1000001-0000-4000-8000-000000000001'::uuid, 'b0000001-0000-4000-8000-000000000001'::uuid, 'geocode_dataset');
+  $t12$,
+  '42501',
+  null,
+  'Signed-in users cannot insert jobs'
+);
+reset role;
+
+-- 13.
+select throws_ok (
+  $t13$
+  set local role authenticated;
+  select set_config('request.jwt.claims', '{"sub":"b0000001-0000-4000-8000-000000000001","role":"authenticated"}', true);
+  update public.background_jobs set status = 'succeeded' where id = 'b5000001-0000-4000-8000-000000000001'::uuid;
+  $t13$,
+  '42501',
+  null,
+  'Signed-in users cannot update jobs'
+);
+reset role;
+
+-- 14.
+select throws_ok (
+  $t14$
+  set local role authenticated;
+  select set_config('request.jwt.claims', '{"sub":"b0000001-0000-4000-8000-000000000001","role":"authenticated"}', true);
+  delete from public.background_jobs where id = 'b5000001-0000-4000-8000-000000000001'::uuid;
+  $t14$,
+  '42501',
+  null,
+  'Signed-in users cannot delete jobs'
+);
+reset role;
+
+-- 15.
+select throws_ok (
+  $t15$
+  set local role authenticated;
+  select set_config('request.jwt.claims', '{"sub":"b0000001-0000-4000-8000-000000000001","role":"authenticated"}', true);
+  select payload from public.background_jobs__payloads;
+  $t15$,
+  '42501',
+  null,
+  'Signed-in users (including workspace owner and creator) cannot read payloads'
+);
+reset role;
+
+-- 16.
+select throws_ok (
+  $t16$
+  set local role authenticated;
+  select set_config('request.jwt.claims', '{"sub":"b0000003-0000-4000-8000-000000000003","role":"authenticated"}', true);
+  select payload from public.background_jobs__payloads where job_id = 'b5000002-0000-4000-8000-000000000002'::uuid;
+  $t16$,
+  '42501',
+  null,
+  'A job creator on a restricted dataset cannot read its payload'
+);
+reset role;
+
+-- 17.
+select throws_ok (
+  $t17$
+  set local role anon;
+  select id from public.background_jobs;
+  $t17$,
+  '42501',
+  null,
+  'Anon cannot read jobs'
+);
+reset role;
+
+-- 18.
+select throws_ok (
+  $t18$
+  set local role anon;
+  select payload from public.background_jobs__payloads;
+  $t18$,
+  '42501',
+  null,
+  'Anon cannot read payloads'
+);
+reset role;
+
+select * from finish ();
+
+rollback;
