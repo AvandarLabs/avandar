@@ -128,6 +128,21 @@ function _buildSubmitHandler(
   );
 }
 
+function _buildResetSaveError(
+  saveMutation: Readonly<
+    Pick<ReturnType<typeof useSaveDataset>[2], "error" | "isPending" | "reset">
+  >,
+): () => void {
+  return () => {
+    // Only reset a settled error: resetting a pending mutation detaches the
+    // observer without cancelling the save, clearing loading state and
+    // dropping any error the in-flight save later produces.
+    if (!saveMutation.isPending && saveMutation.error !== null) {
+      saveMutation.reset();
+    }
+  };
+}
+
 function useDatasetImportFormState(
   options: Readonly<DatasetImportFormStateOptions>,
 ): DatasetImportFormState {
@@ -146,6 +161,7 @@ function useDatasetImportFormState(
     numColumns: columns.length,
     numPreviewRows: previewRows.length,
   });
+  const resetSaveError = _buildResetSaveError(saveMutation);
 
   return {
     fieldProps,
@@ -154,12 +170,12 @@ function useDatasetImportFormState(
       copy,
       options,
       previewRows,
-      resetSaveError: saveMutation.reset,
+      resetSaveError,
     }),
     onSubmit: _buildSubmitHandler({
       dataSourceMetadata: options.dataSourceMetadata,
       offlineGuard: offline.guard,
-      resetSaveError: saveMutation.reset,
+      resetSaveError,
       saveDataset,
       validation,
     }),
