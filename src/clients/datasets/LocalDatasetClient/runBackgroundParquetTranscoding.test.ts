@@ -6,6 +6,7 @@ import {
   makeTranscodeCompletionUpdateFromParquet,
   runBackgroundParquetTranscoding,
 } from "@/clients/datasets/LocalDatasetClient/runBackgroundParquetTranscoding";
+import { getColumnReplacementsFromColumns } from "@/clients/qetl/QueryMediator/relationLoading/getColumnReplacementsFromColumns/getColumnReplacementsFromColumns";
 import {
   AvaDexieVersionManager,
   CURRENT_AVA_DEXIE_VERSION,
@@ -21,6 +22,10 @@ import type { WorkspaceId } from "$/models/Workspace/Workspace.types";
 const mocks = vi.hoisted(() => {
   return {
     loadCsv: vi.fn(),
+    loadPrepared: vi.fn(),
+    getDataset: vi.fn(),
+    getColumns: vi.fn(),
+    updateColumn: vi.fn(),
     notifySuccess: vi.fn(),
     notifyWarning: vi.fn(),
     notifyError: vi.fn(),
@@ -28,7 +33,12 @@ const mocks = vi.hoisted(() => {
 });
 
 vi.mock("@/clients/DuckDbClient/DuckDbClient", () => {
-  return { DuckDbClient: { loadCsv: mocks.loadCsv } };
+  return {
+    DuckDbClient: {
+      loadCsv: mocks.loadCsv,
+      loadPreparedXlsx: mocks.loadPrepared,
+    },
+  };
 });
 vi.mock("@/utils/notifications/notify", () => {
   return {
@@ -50,7 +60,16 @@ vi.mock("@/clients/datasets/ImportJobsManager", () => {
 vi.mock("@/clients/datasets/DatasetClient/DatasetClient", () => {
   return {
     DatasetClient: {
-      getOne: vi.fn().mockResolvedValue(undefined),
+      getOne: mocks.getDataset,
+    },
+  };
+});
+
+vi.mock("@/clients/datasets/DatasetColumnClient", () => {
+  return {
+    DatasetColumnClient: {
+      getAll: mocks.getColumns,
+      update: mocks.updateColumn,
     },
   };
 });
@@ -265,5 +284,88 @@ describe("runBackgroundParquetTranscoding toasts", () => {
       message: '"Mozambique provinces" could not be parsed.',
       detail: "Invalid Input Error: row 4",
     });
+  });
+  it("reconciles typed workbook columns by original name while preserving legacy saved choices", async () => {
+    const makeColumn = (
+      overrides: Partial<DatasetColumn.T>,
+    ): DatasetColumn.T => {
+      return Model.make("DatasetColumn", {
+        id: "cases-id" as DatasetColumn.Id,
+        datasetId: datasetId as Dataset.Id,
+        workspaceId: workspaceId as Workspace.Id,
+        createdAt: "2026-01-01T00:00:00.000Z",
+        updatedAt: "2026-01-01T00:00:00.000Z",
+        name: "Count",
+        originalName: "cases",
+        originalDataType: "VARCHAR",
+        detectedDataType: "VARCHAR",
+        dataType: "varchar",
+        description: "Saved count",
+        columnIdx: 0,
+        dictionaryBindingId: undefined,
+        ...overrides,
+      });
+    };
+    const cases = makeColumn({});
+    const copy = makeColumn({
+      id: "copy-id" as DatasetColumn.Id,
+      name: "Count_original",
+      dictionaryBindingId: "binding" as DictionaryBinding.Id,
+    });
+    const rate = makeColumn({
+      id: "rate-id" as DatasetColumn.Id,
+      name: "rate",
+      originalName: "rate",
+      detectedDataType: "DOUBLE",
+      dataType: "bigint",
+    });
+    const missing = makeColumn({
+      id: "missing-id" as DatasetColumn.Id,
+      name: "missing",
+      originalName: "missing",
+    });
+    const columns = [cases, copy, rate, missing];
+    const persisted = structuredClone(columns);
+    mocks.getDataset.mockResolvedValue({ id: datasetId });
+    mocks.getColumns.mockResolvedValue(columns);
+    mocks.loadPrepared.mockResolvedValue({
+      parquetData: new Blob(["parquet"]),
+      columns: [
+        { column_name: "rate", column_type: "DOUBLE" },
+        { column_name: "cases", column_type: "BIGINT" },
+      ],
+    });
+    const file = new File(["workbook"], "legacy.xlsx");
+    await runBackgroundParquetTranscoding({
+      datasetId,
+      workspaceId,
+      userId,
+      source: {
+        kind: "xlsx",
+        file,
+        options: { type: "xlsx", sheet: "Todas" },
+        prepared: {
+          sheets: ["Todas"],
+          defaultSheet: "Todas",
+          columns: [],
+          previewRows: [],
+          rowCount: 1,
+          csvFile: new File(["1"], "prepared.csv"),
+        },
+      },
+    });
+    expect(mocks.updateColumn.mock.calls).toEqual([
+      [{ id: cases.id, data: { detectedDataType: "BIGINT" } }],
+    ]);
+    expect(columns).toEqual(persisted);
+    const refreshed = columns.map((column) => {
+      return column.id === cases.id
+        ? { ...column, detectedDataType: "BIGINT" as const }
+        : column;
+    });
+    expect(getColumnReplacementsFromColumns(refreshed)).toEqual([
+      { originalName: "cases", alias: "Count", dataType: "VARCHAR" },
+      { originalName: "rate", alias: undefined, dataType: "BIGINT" },
+    ]);
   });
 });

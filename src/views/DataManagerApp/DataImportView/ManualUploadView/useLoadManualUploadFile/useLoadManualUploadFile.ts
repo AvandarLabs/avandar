@@ -1,4 +1,6 @@
 import { useMutation } from "@avandar/query-hooks";
+import { i18n } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
 import { useEffect, useRef, useState } from "react";
 import { LocalDatasetClient } from "@/clients/datasets/LocalDatasetClient/LocalDatasetClient";
@@ -96,6 +98,24 @@ async function _loadWithPreview({
   return { loadResult, previewRows };
 }
 
+function _notifyLoadFailure({
+  error,
+  errorTitle,
+  sourceType,
+}: {
+  error: unknown;
+  errorTitle: string;
+  sourceType: Request["type"];
+}): void {
+  const detail = error instanceof Error ? error.message : String(error);
+  notifyError({
+    title: errorTitle,
+    message:
+      sourceType === "xlsx_file" ? i18n._(msg`Data processing failed`) : detail,
+    ...(sourceType === "xlsx_file" ? { detail } : {}),
+  });
+}
+
 type LoadRequestOptions = {
   state: LoaderState;
   loadOptions: LoadAndParseFileOptions;
@@ -104,13 +124,10 @@ type LoadRequestOptions = {
   errorTitle: string;
 };
 
-async function _loadRequest({
-  state,
-  loadOptions,
-  workspaceId,
-  userId,
-  errorTitle,
-}: LoadRequestOptions): Promise<FileLoadResult> {
+async function _loadRequest(
+  options: LoadRequestOptions,
+): Promise<FileLoadResult> {
+  const { state, loadOptions, workspaceId, userId, errorTitle } = options;
   const previous = state.active.current;
   const request: Request = {
     datasetId: loadOptions.datasetId,
@@ -140,10 +157,7 @@ async function _loadRequest({
     if (state.active.current === request) {
       state.setDataSourceMetadata(undefined);
       state.setPreviewRows(undefined);
-      notifyError({
-        title: errorTitle,
-        message: error instanceof Error ? error.message : String(error),
-      });
+      _notifyLoadFailure({ error, errorTitle, sourceType: request.type });
     }
     throw error;
   }

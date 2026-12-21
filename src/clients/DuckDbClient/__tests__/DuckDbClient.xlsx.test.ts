@@ -2,12 +2,17 @@ import { describe, expect, it, vi } from "vitest";
 import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { sniffXlsxFile } from "@/clients/datasets/xlsxSniff";
 import { TRUSTED_INTERNAL_SQL } from "@/clients/DuckDbClient/duckDbClientOperations";
-import { loadXlsxIntoDuckDb } from "@/clients/DuckDbClient/duckDbXlsxLoad";
+import {
+  loadPreparedXlsxIntoDuckDb,
+  loadXlsxIntoDuckDb,
+} from "@/clients/DuckDbClient/duckDbXlsxLoad";
 import type { DatasetDuckDbLease } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
 import type { DuckDbClientOperations } from "@/clients/DuckDbClient/duckDbClientOperations";
 import type { PreparedXlsx } from "@/workers/xlsxSniff/prepareXlsx/prepareXlsx";
 
-vi.mock("@/clients/datasets/xlsxSniff", () => {return { sniffXlsxFile: vi.fn() }});
+vi.mock("@/clients/datasets/xlsxSniff", () => {
+  return { sniffXlsxFile: vi.fn() };
+});
 
 const PREPARED: PreparedXlsx = {
   sheets: ["Data"],
@@ -30,29 +35,32 @@ const PREPARED: PreparedXlsx = {
 function _setup() {
   const connection = {};
   const registerFileHandle = vi.fn();
-  const copyFileToBuffer = vi.fn(async () => {return new Uint8Array([1])});
+  const copyFileToBuffer = vi.fn(async () => {
+    return new Uint8Array([1]);
+  });
   const dropFile = vi.fn();
-  const runRawQuery = vi.fn(async () => {return { data: [] }});
-  const loadParquet = vi.fn(async () => {return {
-    columns: PREPARED.columns,
-    numRows: 1,
-  }});
+  const runRawQuery = vi.fn(async () => {
+    return { data: [] };
+  });
+  const loadParquet = vi.fn(async () => {
+    return {
+      columns: PREPARED.columns,
+      numRows: 1,
+    };
+  });
   const closeConnection = vi.fn();
   const dropTableViewAndFile = vi.fn();
   const client = createPartialDoubleForTest<DuckDbClientOperations>({
-    ensureExcel: vi.fn(async () => {return true}),
-    connect: vi.fn(async () => {return connection}),
+    connect: vi.fn(async () => {
+      return connection;
+    }),
     closeConnection,
     dropTableViewAndFile,
-    getDb: vi.fn(async () => {return {
-      registerFileHandle,
-      copyFileToBuffer,
-      dropFile,
-    }}),
+    getDb: vi.fn(async () => {
+      return { registerFileHandle, copyFileToBuffer, dropFile };
+    }),
     runRawQuery,
     loadParquet,
-    getTableSchema: vi.fn(async () => {return PREPARED.columns}),
-    getTableRowCount: vi.fn(async () => {return 1}),
     logger: { log: vi.fn() },
   });
   vi.mocked(sniffXlsxFile).mockResolvedValue({ type: "result", ...PREPARED });
@@ -103,6 +111,62 @@ describe("DuckDbClient XLSX loading", () => {
     expect(setup.closeConnection).toHaveBeenCalledWith(setup.connection);
     expect(setup.copyFileToBuffer).toHaveBeenCalledTimes(1);
   });
+
+  it("loads the prepared workbook directly without another worker request", async () => {
+    const setup = _setup();
+    vi.mocked(sniffXlsxFile).mockClear();
+    const result = await loadPreparedXlsxIntoDuckDb({
+      client: setup.client,
+      tableName: "dataset",
+      prepared: PREPARED,
+      datasetDuckDbLease: LEASE,
+    });
+    expect(sniffXlsxFile).not.toHaveBeenCalled();
+    expect(result.columns).toEqual(PREPARED.columns);
+    expect(result.numRows).toBe(1);
+  });
+
+  it.each(["name", "type", "order"] as const)(
+    "discards a reload with the wrong column %s",
+    async (mismatch) => {
+      const setup = _setup();
+      const second = {
+        ...PREPARED.columns[0]!,
+        column_name: "rate",
+        column_type: "DOUBLE" as const,
+      };
+      const prepared = { ...PREPARED, columns: [...PREPARED.columns, second] };
+      const changed =
+        mismatch === "order"
+          ? [second, PREPARED.columns[0]!]
+          : [
+              {
+                ...PREPARED.columns[0]!,
+                ...(mismatch === "name"
+                  ? { column_name: "other" }
+                  : { column_type: "VARCHAR" as const }),
+              },
+              second,
+            ];
+      setup.loadParquet.mockResolvedValue({
+        columns: changed,
+        numRows: prepared.rowCount,
+      });
+      await expect(
+        loadPreparedXlsxIntoDuckDb({
+          client: setup.client,
+          tableName: "dataset",
+          prepared,
+          datasetDuckDbLease: LEASE,
+        }),
+      ).rejects.toThrow();
+      expect(setup.dropTableViewAndFile).toHaveBeenCalledWith({
+        tableOrViewName: "dataset",
+        datasetDuckDbLease: LEASE,
+      });
+      expect(setup.dropFile).toHaveBeenCalledTimes(2);
+    },
+  );
 
   it("wraps raw bytes for worker recovery", async () => {
     const setup = _setup();

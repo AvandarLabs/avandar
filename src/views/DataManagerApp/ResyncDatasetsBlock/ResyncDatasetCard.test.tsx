@@ -10,6 +10,8 @@ const mocks = vi.hoisted(() => {
       | { onError?: (error: Error) => void }
       | undefined,
     deleteImplementation: vi.fn(),
+    getXlsxOptions: vi.fn(),
+    startXlsxImport: vi.fn(),
     notifyError: vi.fn(),
     notifySuccess: vi.fn(),
   };
@@ -48,8 +50,21 @@ vi.mock("@avandar/query-hooks", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@avandar/query-hooks")>();
   return {
     ...actual,
-    useMutation: () => {
-      return [Object.assign(vi.fn(), { async: vi.fn() }), false];
+    useMutation: (options: {
+      mutationFn: (arg: unknown) => Promise<unknown>;
+    }) => {
+      const mutate = (arg: unknown) => {
+        return options.mutationFn(arg);
+      };
+      return [
+        Object.assign(
+          (arg: unknown) => {
+            void mutate(arg);
+          },
+          { async: mutate },
+        ),
+        false,
+      ];
     },
   };
 });
@@ -79,13 +94,13 @@ vi.mock("@/clients/datasets/DatasetQueryClient", () => {
   return { DatasetQueryClient: {} };
 });
 vi.mock("@/clients/datasets/LocalDatasetClient/LocalDatasetClient", () => {
-  return { LocalDatasetClient: {} };
+  return { LocalDatasetClient: { startXlsxImport: mocks.startXlsxImport } };
 });
 vi.mock("@/clients/datasets/source-datasets/CsvFileDatasetClient", () => {
   return { CsvFileDatasetClient: {} };
 });
 vi.mock("@/clients/datasets/source-datasets/XlsxFileDatasetClient", () => {
-  return { XlsxFileDatasetClient: {} };
+  return { XlsxFileDatasetClient: { getOne: mocks.getXlsxOptions } };
 });
 vi.mock("@/components/DatasetPreviewBlock/DatasetPreviewBlock", () => {
   return {
@@ -176,5 +191,38 @@ describe("ResyncDatasetCard", () => {
       expect(mocks.notifyError).toHaveBeenCalledTimes(1);
     });
     expect(mocks.notifyError).toHaveBeenCalledWith("Failed to delete dataset");
+  });
+
+  it("reuses the saved worksheet selection on Excel resync", async () => {
+    mocks.getXlsxOptions.mockResolvedValue({
+      sheetName: "Todas",
+      hasHeader: true,
+      rowsToSkip: 2,
+    });
+    const { container } = render(
+      <ResyncDatasetCard
+        dataset={
+          {
+            id: DATASET_ID,
+            name: "Cases",
+            sourceType: "xlsx_file",
+            workspaceId: "workspace-id",
+          } as Dataset.T
+        }
+      />,
+    );
+    const upload = container.querySelector('input[type="file"]')!;
+    expect(upload).toBeInTheDocument();
+    const file = new File(["xlsx"], "original.xlsx");
+    fireEvent.change(upload, { target: { files: [file] } });
+    await waitFor(() => {
+      return expect(mocks.startXlsxImport).toHaveBeenCalledWith(
+        expect.objectContaining({
+          datasetId: DATASET_ID,
+          file,
+          parseOptions: { sheet: "Todas", hasHeader: true, rowsToSkip: 2 },
+        }),
+      );
+    });
   });
 });

@@ -5,6 +5,7 @@ import { useLoadManualUploadFile } from "../useLoadManualUploadFile";
 import {
   columnSchema,
   drawnRegion,
+  dropLocalDatasetMock,
   emptyDocumentMetadata,
   extractPdfRegionsMock,
   startPdfImportMock,
@@ -221,6 +222,38 @@ describe("useLoadManualUploadFile", () => {
     });
     expect(result.current.previewRows).toBeUndefined();
     expect(result.current.dataSourceMetadata).toBeUndefined();
+  });
+  it("keeps the saved workbook COPY alive when the form unmounts", async () => {
+    startXlsxImportMock.mockResolvedValueOnce({
+      sheets: ["North"],
+      defaultSheet: "North",
+      columns: [columnSchema("cases", "BIGINT")],
+      previewRows: [{ cases: 1 }],
+    });
+    const { result, unmount } = renderHook(
+      () => {
+        return useLoadManualUploadFile();
+      },
+      {
+        wrapper,
+      },
+    );
+    const datasetId = "saved-xlsx" as Dataset.Id;
+    await act(async () => {
+      await result.current.loadFile.async({
+        type: "xlsx_file",
+        file: new File(["workbook"], "cases.xlsx"),
+        datasetId,
+      });
+      result.current.markSaved(datasetId);
+    });
+    const request = startXlsxImportMock.mock.calls.at(-1)?.[0];
+    const drops = dropLocalDatasetMock.mock.calls.length;
+    await act(async () => {
+      unmount();
+    });
+    expect(request?.signal.aborted).toBe(false);
+    expect(dropLocalDatasetMock.mock.calls.length).toBe(drops);
   });
 });
 

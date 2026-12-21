@@ -217,10 +217,14 @@ async function _onTranscodeFailure({
   err: unknown;
 }): Promise<void> {
   const message = err instanceof Error ? err.message : String(err);
-  await AvaDexie.DB.LocalDataset.update(datasetId, {
+  const updated = await AvaDexie.DB.LocalDataset.update(datasetId, {
     parseStatus: "failed",
     parseFailedReason: message,
   });
+  if (!updated) {
+    ImportJobsManager.clearJob(datasetId);
+    return;
+  }
   ImportJobsManager.markFailed(datasetId, message);
   notifyError({
     title: i18n._(msg`Dataset failed to process`),
@@ -241,6 +245,48 @@ type RunBackgroundParquetTranscodingParams = {
   source: BackgroundTranscodeSource;
 };
 
+async function _completeTranscode({
+  params,
+  result,
+  displayName,
+}: {
+  params: RunBackgroundParquetTranscodingParams;
+  result: DuckDbLoadCsvResult | DuckDbLoadXlsxResult;
+  displayName: string;
+}): Promise<void> {
+  const { datasetId } = params;
+  const currentRow = await AvaDexie.DB.LocalDataset.get(datasetId);
+  const updated = await AvaDexie.DB.LocalDataset.update(
+    datasetId,
+    makeTranscodeCompletionUpdateFromParquet({
+      parquetData: result.parquetData,
+      isSourcePinned: currentRow?.isSourcePinned,
+    }),
+  );
+  if (!updated) {
+    ImportJobsManager.clearJob(datasetId);
+    return;
+  }
+  const { changedCount } = await _reconcileColumns({
+    datasetId,
+    transcodeColumns: result.columns,
+  });
+  if (
+    params.source.kind === "xlsx" &&
+    !(await AvaDexie.DB.LocalDataset.get(datasetId))
+  ) {
+    ImportJobsManager.clearJob(datasetId);
+    return;
+  }
+  ImportJobsManager.markSucceeded(datasetId);
+  _notifyTranscodeSuccess({ displayName, changedCount });
+  // Hold the terminal job entry briefly so the upload coordinator can
+  // observe success before the entry disappears.
+  setTimeout(() => {
+    ImportJobsManager.clearJob(datasetId);
+  }, 2000);
+}
+
 /**
  * The background parquet transcoding engine. Updates the LocalDataset row
  * through its parsing -> ready lifecycle, drives the DuckDB transcode,
@@ -253,11 +299,14 @@ export async function runBackgroundParquetTranscoding(
   const startedAt = Date.now();
   const displayName = params.displayName ?? params.source.file.name;
 
-  await AvaDexie.DB.LocalDataset.update(datasetId, {
+  const started = await AvaDexie.DB.LocalDataset.update(datasetId, {
     parseStatus: "parsing",
     parseStartedAt: startedAt,
     parseFailedReason: undefined,
   });
+  if (!started && params.source.kind === "xlsx") {
+    throw new Error("Workbook import was discarded");
+  }
   ImportJobsManager.startJob({
     datasetId,
     sourceFileSize: params.source.file.size,
@@ -269,25 +318,7 @@ export async function runBackgroundParquetTranscoding(
       datasetId,
       source: params.source,
     });
-    const currentRow = await AvaDexie.DB.LocalDataset.get(datasetId);
-    await AvaDexie.DB.LocalDataset.update(
-      datasetId,
-      makeTranscodeCompletionUpdateFromParquet({
-        parquetData: result.parquetData,
-        isSourcePinned: currentRow?.isSourcePinned,
-      }),
-    );
-    const { changedCount } = await _reconcileColumns({
-      datasetId,
-      transcodeColumns: result.columns,
-    });
-    ImportJobsManager.markSucceeded(datasetId);
-    _notifyTranscodeSuccess({ displayName, changedCount });
-    // Hold the terminal job entry briefly so the upload coordinator can
-    // observe success before the entry disappears.
-    setTimeout(() => {
-      ImportJobsManager.clearJob(datasetId);
-    }, 2000);
+    await _completeTranscode({ params, result, displayName });
     return result;
   } catch (err) {
     await _onTranscodeFailure({ datasetId, displayName, err });

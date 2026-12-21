@@ -109,6 +109,8 @@ async function _startPreparedXlsxJob({
     ...params.parseOptions,
     type: "xlsx" as const,
     sheet: sniff.defaultSheet,
+    hasHeader: params.parseOptions.hasHeader ?? true,
+    rowsToSkip: Math.max(0, Math.trunc(params.parseOptions.rowsToSkip ?? 0)),
   };
   await putParsingDataset({
     ...params,
