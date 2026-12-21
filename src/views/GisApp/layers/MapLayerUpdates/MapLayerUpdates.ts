@@ -1,5 +1,6 @@
 import { areaBindingUpdates } from "./areaBindingUpdates";
 import { bufferBindingUpdates } from "./bufferBindingUpdates";
+import { categoricalColorUpdates } from "./categoricalColorUpdates";
 import { disputedStatusUpdates } from "./disputedStatusUpdates";
 import { geometryBindingUpdates } from "./geometryBindingUpdates";
 import { graduatedColorUpdates } from "./graduatedColorUpdates";
@@ -24,6 +25,7 @@ export const MapLayerUpdates = {
   ...bufferBindingUpdates,
   ...symbologyTypeUpdates,
   ...symbologyPaintUpdates,
+  ...categoricalColorUpdates,
   ...graduatedColorUpdates,
   ...layerMetaUpdates,
   ...timeColumnUpdates,
