@@ -114,4 +114,54 @@ describe("hosted dashboard edit gating and typed rejections", () => {
     expect(mixed.dashboardRename).toBeUndefined();
     expect(mixed.text).toBe("");
   });
+
+  it("terminates immediately on invalid or conflicting dashboard calls without escalating into empty/prose attempts", async () => {
+    sendOpenRouterRequestMock
+      .mockResolvedValueOnce({
+        text: "Renamed it!",
+        message: {
+          tool_calls: [
+            {
+              function: {
+                name: "renameDashboard",
+                arguments: JSON.stringify({ title: "   " }),
+              },
+            },
+          ],
+        },
+        usage: OpenRouterUsage.empty,
+      })
+      .mockResolvedValueOnce({
+        text: "Should never be called",
+        message: {},
+        usage: OpenRouterUsage.empty,
+      });
+
+    const invalidTurn = await runChatTurn({
+      messages: [
+        Model.make("ChatClientMessage", {
+          role: "user",
+          content: "Rename dashboard",
+        }),
+      ],
+      context: Model.make("ChatPageContext", {
+        app: "dashboards",
+        dashboardId: DASHBOARD_ID,
+      }),
+      model: "test-model",
+      retryContext: undefined,
+      schema: EMPTY_SCHEMA,
+      apiKey: "test-key",
+      referer: "https://test.local",
+    });
+
+    expect(invalidTurn.attemptCount).toBe(1);
+    expect(sendOpenRouterRequestMock).toHaveBeenCalledTimes(1);
+    expect(invalidTurn.result.dashboardRename).toBeUndefined();
+    expect(invalidTurn.result.dashboardEditRejected).toEqual({
+      kind: "rename",
+      reason: "invalid",
+    });
+    expect(invalidTurn.result.assistantText).toBe("");
+  });
 });

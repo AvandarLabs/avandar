@@ -158,9 +158,6 @@ function _dashboardActionReplyText(
   }
   const { kind, outcome, title } = action;
   if (outcome.kind === "added_to_editor") {
-    if (kind === "insert" && !outcome.fallback && reply.text.trim()) {
-      return reply.text;
-    }
     return dashboardEditCopy({
       kind,
       title,

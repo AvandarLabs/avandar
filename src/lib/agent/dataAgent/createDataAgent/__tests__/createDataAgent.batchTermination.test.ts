@@ -233,6 +233,7 @@ describe("createDataAgent Pi batch termination and outcome priority", () => {
     expect(askUser).toHaveBeenCalledTimes(1);
     expect(renameDashboard).not.toHaveBeenCalled();
     expect(deferredReply.state.isWaitingForUser).toBe(true);
+    expect(deferredReply.text).toBe("");
 
     // [rename_dashboard, lookup_values]
     readColumnValues.mockClear();

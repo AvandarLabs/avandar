@@ -106,13 +106,13 @@ async function _runTurnAndRetry(options: {
   const submit = vi.fn().mockResolvedValue(options.submitOutcome);
   const route = options.editorRoute ?? { dashboardId: DASHBOARD_ID, epoch: 1 };
   const adapterOptions = _makeAdapterOptions({ submit, route });
-  await _runSingleHostedTurn({ adapterOptions, route });
+  const firstResult = await _runSingleHostedTurn({ adapterOptions, route });
   await _runSingleHostedTurn({ adapterOptions, route });
   const call = postSpy.mock.calls[1]?.[0] as
     | { body?: { retryContext?: unknown } }
     | undefined;
   postSpy.mockRestore();
-  return call?.body?.retryContext;
+  return { firstResult, retryContext: call?.body?.retryContext };
 }
 
 describe("chatModelTurnExecutors hosted dashboard retryContext", () => {
@@ -121,7 +121,7 @@ describe("chatModelTurnExecutors hosted dashboard retryContext", () => {
   });
 
   it("sends a model-safe rename marker without leaking the bare title or display copy", async () => {
-    const retryContext = await _runTurnAndRetry({
+    const { firstResult, retryContext } = await _runTurnAndRetry({
       firstResponse: Model.make("ChatResponse", {
         assistantText: "Renamed to SecretClinicTitle",
         dashboardRename: { title: "SecretClinicTitle" },
@@ -129,34 +129,48 @@ describe("chatModelTurnExecutors hosted dashboard retryContext", () => {
       submitOutcome: "applied",
     });
 
+    expect(firstResult.content?.[0]).toMatchObject({
+      type: "text",
+      text: expect.stringContaining("SecretClinicTitle"),
+    });
     expect(retryContext).toEqual({
       priorDashboardAction: "rename:applied",
     });
     expect(JSON.stringify(retryContext)).not.toContain("SecretClinicTitle");
   });
 
-  it("records fallback and navigation unavailable outcomes without false previous append", async () => {
-    const fallbackRetry = await _runTurnAndRetry({
-      firstResponse: Model.make("ChatResponse", {
-        assistantText: "",
-        dashboardBlock: { kind: "HeadingBlock", text: "Notes" },
-      }),
-      submitOutcome: "fallback",
+  it("records fallback, top insert, rejected unavailable/invalid, and navigation outcomes with verified user copy", async () => {
+    const { firstResult: fallbackResult, retryContext: fallbackRetry } =
+      await _runTurnAndRetry({
+        firstResponse: Model.make("ChatResponse", {
+          assistantText: "",
+          dashboardBlock: { kind: "HeadingBlock", text: "Notes" },
+        }),
+        submitOutcome: "fallback",
+      });
+    expect(fallbackResult.content?.[0]).toMatchObject({
+      type: "text",
+      text: expect.stringContaining("bottom of your dashboard"),
     });
     expect(fallbackRetry).toEqual({
       priorDashboardAction: "insert:fallback:bottom:HeadingBlock",
     });
 
-    const topInsertRetry = await _runTurnAndRetry({
-      firstResponse: Model.make("ChatResponse", {
-        assistantText: "Added and saved!",
-        dashboardBlock: {
-          kind: "HeadingBlock",
-          text: "Overview",
-          position: "top",
-        },
-      }),
-      submitOutcome: "applied",
+    const { firstResult: topResult, retryContext: topInsertRetry } =
+      await _runTurnAndRetry({
+        firstResponse: Model.make("ChatResponse", {
+          assistantText: "Added and saved!",
+          dashboardBlock: {
+            kind: "HeadingBlock",
+            text: "Overview",
+            position: "top",
+          },
+        }),
+        submitOutcome: "applied",
+      });
+    expect(topResult.content?.[0]).toEqual({
+      type: "text",
+      text: "Added the block to your dashboard. Remember to Save your changes.",
     });
     expect(topInsertRetry).toEqual({
       priorDashboardAction: "insert:applied:top:HeadingBlock",
@@ -166,18 +180,39 @@ describe("chatModelTurnExecutors hosted dashboard retryContext", () => {
         ?.priorDashboardBlockKind,
     ).toBeUndefined();
 
-    const rejectedRetry = await _runTurnAndRetry({
-      firstResponse: Model.make("ChatResponse", {
-        assistantText: "",
-        dashboardEditRejected: { kind: "rename", reason: "unavailable" },
-      }),
-      submitOutcome: "applied",
+    const { firstResult: unavailResult, retryContext: rejectedUnavail } =
+      await _runTurnAndRetry({
+        firstResponse: Model.make("ChatResponse", {
+          assistantText: "",
+          dashboardEditRejected: { kind: "rename", reason: "unavailable" },
+        }),
+        submitOutcome: "applied",
+      });
+    expect(unavailResult.content?.[0]).toMatchObject({
+      type: "text",
+      text: expect.stringContaining("no longer available"),
     });
-    expect(rejectedRetry).toEqual({
+    expect(rejectedUnavail).toEqual({
       priorDashboardAction: "rename:unavailable",
     });
 
-    const navRetry = await _runTurnAndRetry({
+    const { firstResult: invalidResult, retryContext: rejectedInvalid } =
+      await _runTurnAndRetry({
+        firstResponse: Model.make("ChatResponse", {
+          assistantText: "",
+          dashboardEditRejected: { kind: "insert", reason: "invalid" },
+        }),
+        submitOutcome: "applied",
+      });
+    expect(invalidResult.content?.[0]).toMatchObject({
+      type: "text",
+      text: expect.stringContaining("Could not add the block"),
+    });
+    expect(rejectedInvalid).toEqual({
+      priorDashboardAction: "insert:failed",
+    });
+
+    const { retryContext: navRetry } = await _runTurnAndRetry({
       firstResponse: Model.make("ChatResponse", {
         assistantText: "",
         dashboardRename: { title: "SecretClinicTitle" },
@@ -194,8 +229,8 @@ describe("chatModelTurnExecutors hosted dashboard retryContext", () => {
     expect(JSON.stringify(navRetry)).not.toContain("SecretClinicTitle");
   });
 
-  it("records SQL assumption decline without false previous append", async () => {
-    const declinedRetry = await _runTurnAndRetry({
+  it("records SQL assumption decline without false previous append and rejects unsupported non-bridge positioned inserts", async () => {
+    const { retryContext: declinedRetry } = await _runTurnAndRetry({
       firstResponse: Model.make("ChatResponse", {
         assistantText: "",
         dashboardBlock: {
@@ -211,5 +246,38 @@ describe("chatModelTurnExecutors hosted dashboard retryContext", () => {
       priorDashboardAction: "insert:declined:DataViz",
     });
     expect(JSON.stringify(declinedRetry)).not.toContain("alice@example.com");
+
+    // Non-bridge top insert without queuePendingEdit must fail cleanly.
+    const queuePendingBlock = vi.fn();
+    const nonBridgeAdapter =
+      createPartialDoubleForTest<CreateChatModelAdapterOptions>({
+      lastTurnRef: { current: undefined },
+      copyRef: { current: {} as ChatRuntimeCopy },
+      parseSqlRef: { current: vi.fn() },
+      dashboardEditorStateRef: { current: {} },
+      dataExplorerDispatch: {},
+      dashboardEditorDispatch: { queuePendingBlock },
+      chatPanelDispatch: { setPendingClarification: vi.fn() },
+    });
+    const postSpy = vi.spyOn(APIClient, "post").mockResolvedValueOnce(
+      Model.make("ChatResponse", {
+        assistantText: "Added at top!",
+        dashboardBlock: {
+          kind: "HeadingBlock",
+          text: "Top",
+          position: "top",
+        },
+      }) as never,
+    );
+    const nonBridgeResult = await _runSingleHostedTurn({
+      adapterOptions: nonBridgeAdapter,
+      route: { dashboardId: DASHBOARD_ID, epoch: 1 },
+    });
+    postSpy.mockRestore();
+    expect(queuePendingBlock).not.toHaveBeenCalled();
+    expect(nonBridgeResult.content?.[0]).toMatchObject({
+      type: "text",
+      text: expect.stringContaining("Could not add the block"),
+    });
   });
 });

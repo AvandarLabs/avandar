@@ -7,7 +7,7 @@ export function isEmptyParsedAttempt(parsedAttempt: ParsedAttempt): boolean {
     !parsedAttempt.clarification &&
     !parsedAttempt.dashboardBlock &&
     !parsedAttempt.dashboardRename &&
-    parsedAttempt.dashboardEditRejected?.reason !== "unavailable" &&
+    !parsedAttempt.dashboardEditRejected &&
     !parsedAttempt.createdCaseTypes &&
     !parsedAttempt.proposedCaseType &&
     parsedAttempt.text.length === 0

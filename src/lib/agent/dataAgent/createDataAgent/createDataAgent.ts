@@ -147,11 +147,8 @@ export function getDataAgentReplyFailure(
 }
 
 /**
- * The reply to show. When the turn ended on a query, the query's summary is
- * the answer; any text the model wrote beside the tool call is narration
- * ("let me run that") written before the query ran. When it ended on a
- * dashboard block, that tool's summary is the reply. It is empty when the
- * chart could not be built, which `getDataAgentReplyFailure` reports.
+ * The reply to show: empty on deferred cards or failed charts, tool summary on
+ * dashboard blocks or query rows, else assistant text.
  */
 export function getDataAgentReplyText(
   messages: Agent["state"]["messages"],
@@ -159,19 +156,20 @@ export function getDataAgentReplyText(
 ): string {
   const lastToolNames = _toolNamesOfLastAssistant(messages);
   const endedOnToolCall = lastToolNames.length > 0;
+  if (
+    (endedOnToolCall && state.isWaitingForUser) ||
+    _endedOnFailedChart({ lastToolNames, state })
+  ) {
+    return "";
+  }
   if (endedOnToolCall && state.dashboardBlock) {
     return state.dashboardBlock.summary;
-  }
-  if (_endedOnFailedChart({ lastToolNames, state })) {
-    return "";
   }
   if (endedOnToolCall && state.lastQuery?.outcome.kind === "rows") {
     return state.lastQuery.summary;
   }
   const text = (_findLastAssistant(messages)?.content ?? [])
-    .flatMap((block) => {
-      return block.type === "text" ? [block.text] : [];
-    })
+    .flatMap((block) => {return (block.type === "text" ? [block.text] : [])})
     .join("\n")
     .trim();
   return text || state.lastQuery?.summary || "";
