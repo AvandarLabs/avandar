@@ -440,7 +440,7 @@ msgstr "询问 Avandar"
 
 #: src/components/VisualizationContainer/IncompleteChartEmptyState/IncompleteChartEmptyState.tsx
 msgid "Choose an X axis and at least one series to draw it."
-msgstr ""
+msgstr "选择 X 轴和至少一个系列以绘制图表。"
 
 #: src/components/dataDictionaries/ValueSideHint/ValueSideHint.tsx
 msgid "What is a source value?"
@@ -478,10 +478,6 @@ msgstr "访问"
 msgid "A dictionary entry this crosswalk uses was deleted. Choose another entry "
 "for that column."
 msgstr "此交叉映射使用的一个字典条目已被删除。请为该列选择其他条目。"
-
-#: src/components/VisualizationContainer/VisualizationRenderError.tsx
-#~ msgid "The {chartName} cannot be displayed."
-#~ msgstr "无法显示 {chartName}。"
 
 #. placeholder {0}: region.label
 #: src/views/DataManagerApp/DataImportView/ManualUploadView/PdfTablePicker/PdfRegionCard.tsx
@@ -1235,10 +1231,6 @@ msgstr "在此工作区中，AI 所提出的每个澄清问题的本地记录。
 msgid "Symbol area is proportional to the value, not radius, so a value ten "
 "times larger draws a symbol about three times wider."
 msgstr "符号面积与数值成正比，而不是半径。因此，数值大 10 倍时，符号宽度约为 3 倍。"
-
-#: src/components/VisualizationContainer/VisualizationRenderError.tsx
-#~ msgid "Cannot display {chartName}"
-#~ msgstr "无法显示 {chartName}"
 
 #: src/clients/datasets/LocalDatasetClient/runBackgroundParquetTranscoding.ts
 msgid "Dataset failed to process"
@@ -2717,10 +2709,6 @@ msgid "Turn on for values that mean no answer was recorded, such as \"Unknown\" 
 "won't treat it as a real answer."
 msgstr "对于表示未记录答案的值（例如“未知”或 99），请开启此选项。您的数据不会改变。在显示字典的任何位置，该值都会标记为缺失；同时，Avandar "
 "的 AI 也会获知该值缺失，因此不会将其视为真实答案。"
-
-#: src/components/VisualizationContainer/UiVizConfigRenderer/useVizConfigSchemas.ts
-#~ msgid "Invalid name column selected"
-#~ msgstr "选择的名称列无效"
 
 #: src/components/Nux/tutorials/firstDashboard/firstDashboard.ts
 msgid "Let's save your results now"
@@ -5050,10 +5038,6 @@ msgstr "与其他数据集中的 {percent} 列匹配。"
 msgid "Annotation text:"
 msgstr "注释文本："
 
-#: src/components/VisualizationContainer/UiVizConfigRenderer/useVizConfigSchemas.ts
-#~ msgid "You haven't chosen an X axis"
-#~ msgstr "您尚未选择 X 轴"
-
 #: src/views/OntologyDesignerApp/ConceptCreatorView/DatasetColumnAttributesBlock/IdentifierBlock/MultiDatasetIdentifier.tsx
 msgid "and is also equal to..."
 msgstr "并且也等于..."
@@ -5429,7 +5413,7 @@ msgstr "手动表单显示近似值"
 
 #: src/components/VisualizationContainer/IncompleteChartEmptyState/IncompleteChartEmptyState.tsx
 msgid "Choose a name column and a value column to draw it."
-msgstr ""
+msgstr "选择名称列和值列以绘制图表。"
 
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/SuggestMatchesButton/SuggestMatchesButton.tsx
 msgid "Suggest matches"
@@ -5674,10 +5658,6 @@ msgstr "本地过滤器（可由查看者编辑，仅此图表）"
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/PlaceCoordinateField.tsx
 msgid "Press Enter to use it."
 msgstr "按 Enter 键使用。"
-
-#: src/components/VisualizationContainer/UiVizConfigRenderer/useVizConfigSchemas.ts
-#~ msgid "Invalid X axis selected"
-#~ msgstr "选择了无效的 X 轴"
 
 #: shared/copy/vizSettingControlLabel/vizSettingControlLabel.ts
 msgid "X axis maximum"
@@ -8428,11 +8408,6 @@ msgstr "无法打开账单门户。请稍后重试。"
 msgid "Time column"
 msgstr "时间列"
 
-#: src/components/VisualizationContainer/VisualizationRenderError.tsx
-#~ msgid "The {chartName} cannot be displayed because there are missing axes or "
-#~ "series."
-#~ msgstr "由于缺少轴或系列，无法显示 {chartName}。"
-
 #: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardTextPreview.tsx
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createCardConfig.tsx
 msgid "Card"
@@ -9155,7 +9130,7 @@ msgstr "标题"
 
 #: src/components/VisualizationContainer/IncompleteChartEmptyState/IncompleteChartEmptyState.tsx
 msgid "Add at least one series with X, Y, and size columns to draw it."
-msgstr ""
+msgstr "至少添加一个包含 X、Y 和大小列的系列以绘制图表。"
 
 #: shared/copy/vizSettingControlLabel/vizSettingControlLabel.ts
 msgid "Curve"
@@ -9269,7 +9244,7 @@ msgstr "无法保存您的反应。请重试。"
 
 #: src/components/VisualizationContainer/IncompleteChartEmptyState/IncompleteChartEmptyState.tsx
 msgid "Finish setting up this chart"
-msgstr ""
+msgstr "完成此图表的设置"
 
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/PluginDataSlotsSection/PluginDataSlotRowActions.tsx
 msgid "Choose"
@@ -9930,10 +9905,6 @@ msgstr "询问您的数据"
 #: src/views/DashboardApp/DashboardShareModal/PublishSliceRowFilter/PublishSliceRowFilterInput.tsx
 msgid "Enter values; press Enter after each"
 msgstr "输入值；每个值后按 Enter"
-
-#: src/components/VisualizationContainer/UiVizConfigRenderer/useVizConfigSchemas.ts
-#~ msgid "You haven't added any series"
-#~ msgstr "您尚未添加任何系列"
 
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createDashboardRootConfig.tsx
 msgid "Hide author"
@@ -12223,10 +12194,6 @@ msgstr "百分比"
 msgid "Each case type is a kind of record you manage."
 msgstr "每种案例类型都是您管理的一类记录。"
 
-#: src/components/VisualizationContainer/UiVizConfigRenderer/UiVizConfigRenderer.tsx
-#~ msgid "bar chart"
-#~ msgstr "条形图"
-
 #: src/components/badges/SourceBadge.tsx
 msgid "From Open Data"
 msgstr "来自开放数据"
@@ -12629,10 +12596,6 @@ msgstr "没有可添加到此系列的数字列。"
 msgid "Making offline-only…"
 msgstr "正在设为仅离线…"
 
-#: src/components/VisualizationContainer/UiVizConfigRenderer/useVizConfigSchemas.ts
-#~ msgid "You haven't chosen a name column"
-#~ msgstr "您尚未选择名称列"
-
 #: shared/copy/vizSettingControlLabel/vizSettingControlLabel.ts
 msgid "Grouped"
 msgstr "分组"
@@ -12948,7 +12911,7 @@ msgstr "编辑者"
 
 #: src/components/VisualizationContainer/IncompleteChartEmptyState/IncompleteChartEmptyState.tsx
 msgid "Open chart settings"
-msgstr ""
+msgstr "打开图表设置"
 
 #: src/views/OntologyDesignerApp/ConceptMetaView/CaseTypeAttributesList/CaseTypeAttributeChips.tsx
 msgid "Entered manually"
@@ -12986,10 +12949,6 @@ msgstr "数据尚未就绪"
 #: src/views/DashboardApp/AvaPage/pfields/MapViewPField/MapViewPField.tsx
 msgid "The map's saved view"
 msgstr "地图的已保存视图"
-
-#: src/components/VisualizationContainer/UiVizConfigRenderer/useVizConfigSchemas.ts
-#~ msgid "You haven't chosen a value column"
-#~ msgstr "您尚未选择值列"
 
 #: src/views/DashboardApp/AvaPage/pfields/LocalFiltersPField/LocalFilterModeAndValues.tsx
 msgid "Text contains"
@@ -13261,10 +13220,6 @@ msgstr "正在加载功能"
 #: src/views/DataManagerApp/DataImportView/DatasetImportForm/useDatasetImportCopy.ts
 msgid "This dataset will be offline-only"
 msgstr "此数据集将仅离线使用"
-
-#: src/components/VisualizationContainer/UiVizConfigRenderer/useVizConfigSchemas.ts
-#~ msgid "Add at least one X / Y / Size series"
-#~ msgstr "添加至少一个 X / Y / 尺寸系列"
 
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createSidebarLayoutConfig.tsx
 msgid "Sidebar"
@@ -14414,10 +14369,6 @@ msgstr "读取为"
 msgid "Nothing is assigned to you."
 msgstr "没有分配给你的内容。"
 
-#: src/components/VisualizationContainer/UiVizConfigRenderer/useVizConfigSchemas.ts
-#~ msgid "Invalid value column selected"
-#~ msgstr "选择的值列无效"
-
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/DashboardConfigHelpers.tsx
 msgid "Row {rowNum} / Col {colNum}"
 msgstr "第 {rowNum} 行 / 第 {colNum} 列"
@@ -15204,7 +15155,7 @@ msgstr "{0}（边界）"
 
 #: src/components/VisualizationContainer/IncompleteChartEmptyState/IncompleteChartEmptyState.tsx
 msgid "Choose a name column and at least one series to draw it."
-msgstr ""
+msgstr "选择名称列和至少一个系列以绘制图表。"
 
 #: src/views/GisApp/panels/LayerInspector/LayerLeadStatus/LayerLeadStatus.tsx
 #: src/views/GisApp/panels/LayerPanel/LayerRow/LayerStatusBadge/LayerLoadStatus.tsx
@@ -15569,7 +15520,7 @@ msgstr "标题"
 
 #: src/components/VisualizationContainer/IncompleteChartEmptyState/IncompleteChartEmptyState.tsx
 msgid "Add at least one series with an X and a Y column to draw it."
-msgstr ""
+msgstr "至少添加一个包含 X 列和 Y 列的系列以绘制图表。"
 
 #: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardTextPreview.tsx
 #: src/components/RichText/RichTextComposer/RichTextComposer.tsx
@@ -15778,10 +15729,6 @@ msgstr "此插件不再包含 {filePath}。"
 #: src/views/DashboardApp/DashboardShareModal/ShareUrlQrModal.tsx
 msgid "Download PNG"
 msgstr "下载 PNG"
-
-#: src/components/VisualizationContainer/UiVizConfigRenderer/useVizConfigSchemas.ts
-#~ msgid "Add at least one X / Y series"
-#~ msgstr "添加至少一个 X / Y 系列"
 
 #. placeholder {0}: entry.name
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/DescribeColumnsStep/DescribeEntryBlock.tsx
