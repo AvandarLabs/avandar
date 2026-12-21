@@ -8,22 +8,10 @@ import type { User } from "$/models/User/User";
 import type { UserProfile } from "$/models/User/UserProfile";
 import type { Workspace } from "$/models/Workspace/Workspace";
 
-type PointAggregationBinding = Extract<
-  MapLayer.GeoBinding,
-  { type: "aggregatePointsToBoundaries" }
->;
-
 type ProportionalSymbology = Extract<
   MapLayer.Symbology,
   { type: "proportionalSymbol" }
 >;
-
-type BoundPointLayer = {
-  layer: MapLayer.Standard;
-  dataset: Dataset.T;
-  datasetColumns: DatasetColumn.T[];
-  symbology: ProportionalSymbology;
-};
 
 function _createDataset(): Dataset.T {
   const now = new Date().toISOString();
@@ -42,11 +30,14 @@ function _createDataset(): Dataset.T {
   });
 }
 
-/** A numeric dataset column named `name`, in the dataset `datasetId`. */
-export function createNumericColumn(options: {
-  name: string;
-  datasetId: Dataset.Id;
-}): DatasetColumn.T {
+/**
+ * Builds a `double` dataset column fixture for `datasetId`. Use it in layer
+ * inspector tests to seed loaded or cached column lists, such as a dataset
+ * snapshot that predates a layer's bound columns.
+ */
+export function createNumericColumn(
+  options: Readonly<{ name: string; datasetId: Dataset.Id }>,
+): DatasetColumn.T {
   const now = new Date().toISOString();
   return Model.make("DatasetColumn", {
     id: uuid<DatasetColumn.Id>(),
@@ -83,7 +74,12 @@ function _createProportionalSymbology(
  * coordinate guesser would not recognize them, bound by latitude and
  * longitude and sized by enrollment.
  */
-export function createBoundPointLayer(): BoundPointLayer {
+export function createBoundPointLayer(): {
+  layer: MapLayer.Standard;
+  dataset: Dataset.T;
+  datasetColumns: DatasetColumn.T[];
+  symbology: ProportionalSymbology;
+} {
   const dataset = _createDataset();
   const latitudeColumn = createNumericColumn({
     name: "Latitud",
@@ -123,10 +119,14 @@ export function createBoundPointLayer(): BoundPointLayer {
   };
 }
 
-/** A point aggregation over `layer`'s latitude and longitude columns. */
-export function createPointAggregationBinding(
-  layer: MapLayer.Standard,
-): PointAggregationBinding {
+/**
+ * Builds an `aggregatePointsToBoundaries` binding reusing `layer`'s saved
+ * latitude and longitude columns. Use it in layer inspector tests that check
+ * point aggregation pickers keep saved bindings while columns load or fail.
+ */
+export function makePointAggregationBindingFromLayer(
+  layer: Readonly<MapLayer.Standard>,
+): Extract<MapLayer.GeoBinding, { type: "aggregatePointsToBoundaries" }> {
   const points =
     layer.geoBinding?.type === "latLngColumns" ? layer.geoBinding : undefined;
   return {

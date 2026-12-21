@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { describe, expect, it, vi } from "vitest";
 import { uuid } from "$/lib/uuid";
 import { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
@@ -326,10 +327,8 @@ describe("ClassificationEditor bindings and measures", () => {
       color: { type: "single" },
     });
     expect(roundTrippedLayer.geoBinding).toEqual(pointLayer.geoBinding);
-    expect(
-      roundTrippedLayer.source.queryColumns.map((column: QueryColumn.T) => {
-        return column.id;
-      }),
-    ).toEqual(expect.arrayContaining([latitude.id, longitude.id]));
+    expect(roundTrippedLayer.source.queryColumns.map(prop("id"))).toEqual(
+      expect.arrayContaining([latitude.id, longitude.id]),
+    );
   });
 });

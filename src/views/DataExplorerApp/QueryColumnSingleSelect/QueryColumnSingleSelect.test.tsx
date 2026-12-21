@@ -18,22 +18,27 @@ type ColumnsQueryState = {
 };
 
 /** What each column client's `useGetAll` returns. */
-const clientState = vi.hoisted(() => {
-  return {
-    datasetColumns: {
-      data: [],
-      isLoading: false,
-      isSuccess: true,
-      fetchStatus: "idle",
-    } as ColumnsQueryState,
-    conceptAttributes: {
-      data: [],
-      isLoading: false,
-      isSuccess: true,
-      fetchStatus: "idle",
-    } as ColumnsQueryState,
-  };
-});
+const clientState = vi.hoisted(
+  (): {
+    datasetColumns: ColumnsQueryState;
+    conceptAttributes: ColumnsQueryState;
+  } => {
+    return {
+      datasetColumns: {
+        data: [],
+        isLoading: false,
+        isSuccess: true,
+        fetchStatus: "idle",
+      },
+      conceptAttributes: {
+        data: [],
+        isLoading: false,
+        isSuccess: true,
+        fetchStatus: "idle",
+      },
+    };
+  },
+);
 
 vi.mock("@/clients/datasets/DatasetColumnClient", () => {
   return {

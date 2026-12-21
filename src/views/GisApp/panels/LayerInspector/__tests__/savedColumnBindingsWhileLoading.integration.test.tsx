@@ -8,7 +8,7 @@
  * `MapLayerUpdates`. Only the column fetches themselves are replaced.
  */
 import { Model } from "@avandar/models";
-import { where } from "@avandar/utils";
+import { matchLiteral, noop, where } from "@avandar/utils";
 import {
   onlineManager,
   QueryClient,
@@ -23,7 +23,7 @@ import { ProportionalSymbolControls } from "@/views/GisApp/panels/LayerInspector
 import {
   createBoundPointLayer,
   createNumericColumn,
-  createPointAggregationBinding,
+  makePointAggregationBindingFromLayer,
 } from "./savedColumnBindings.fixtures";
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
 import type { LayerChangeHandler } from "@/views/GisApp/panels/LayerInspector/LayerInspector";
@@ -111,15 +111,22 @@ async function _renderWhileColumnsFetch(options: {
     defaultOptions: { queries: { retry: false } },
   });
   const getAll = vi.fn(() => {
-    return options.state === "loading"
-      ? new Promise<DatasetColumn.T[]>(() => {})
-      : Promise.reject(new Error("Columns unavailable"));
+    return matchLiteral(options.state, {
+      loading: () => {
+        return new Promise<DatasetColumn.T[]>(noop);
+      },
+      failed: () => {
+        return Promise.reject(new Error("Columns unavailable"));
+      },
+    });
   });
   columnsFetch.getAll = getAll;
   _renderWithQueryClient({ ui: options.ui, queryClient });
   await waitFor(() => {
     expect(getAll).toHaveBeenCalled();
-    expect(queryClient.isFetching()).toBe(options.state === "loading" ? 1 : 0);
+    expect(queryClient.isFetching()).toBe(
+      matchLiteral(options.state, { loading: 1, failed: 0 }),
+    );
   });
 }
 
@@ -148,7 +155,7 @@ it.each(COLUMNS_FETCH_STATES)(
   "keeps a point aggregation's coordinate columns while its dataset's columns are $state",
   async ({ state }) => {
     const { layer } = createBoundPointLayer();
-    const binding = createPointAggregationBinding(layer);
+    const binding = makePointAggregationBindingFromLayer(layer);
     const updatePoints = vi.fn();
 
     await _renderWhileColumnsFetch({
@@ -228,7 +235,7 @@ it("keeps a point layer's latitude and longitude while a cached column list with
     expect(queryClient.isFetching()).toBe(0);
   });
   unmount();
-  let resolveColumns: (columns: DatasetColumn.T[]) => void = () => {};
+  let resolveColumns: (columns: DatasetColumn.T[]) => void = noop;
   getAll.mockImplementation(() => {
     return new Promise<DatasetColumn.T[]>((resolve) => {
       resolveColumns = resolve;
@@ -266,27 +273,32 @@ it("keeps a point layer's latitude and longitude while a cached column list with
 });
 
 it("keeps saved coordinates when switching to a layer whose cached columns predate its binding", async () => {
-  const first = createBoundPointLayer();
-  const second = createBoundPointLayer();
+  const firstBoundLayer = createBoundPointLayer();
+  const secondBoundLayer = createBoundPointLayer();
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false, staleTime: Infinity } },
   });
   queryClient.setQueryData(
     DatasetColumnClient.QueryKeys.getAll(
-      where("dataset_id", "eq", second.dataset.id),
+      where("dataset_id", "eq", secondBoundLayer.dataset.id),
     ),
-    [createNumericColumn({ name: "Nombre", datasetId: second.dataset.id })],
+    [
+      createNumericColumn({
+        name: "Nombre",
+        datasetId: secondBoundLayer.dataset.id,
+      }),
+    ],
   );
   columnsFetch.getAll = () => {
-    return Promise.resolve(first.datasetColumns);
+    return Promise.resolve(firstBoundLayer.datasetColumns);
   };
   const onLayerChange = vi.fn<LayerChangeHandler>();
   const { rerender } = _renderWithQueryClient({
     queryClient,
     ui: (
       <CoordinateColumnSelects
-        layer={first.layer}
-        dataSourceId={Model.getTypedId(first.dataset)}
+        layer={firstBoundLayer.layer}
+        dataSourceId={Model.getTypedId(firstBoundLayer.dataset)}
         onLayerChange={onLayerChange}
       />
     ),
@@ -294,7 +306,7 @@ it("keeps saved coordinates when switching to a layer whose cached columns preda
   await waitFor(() => {
     expect(queryClient.isFetching()).toBe(0);
   });
-  let resolveColumns: (columns: DatasetColumn.T[]) => void = () => {};
+  let resolveColumns: (columns: DatasetColumn.T[]) => void = noop;
   columnsFetch.getAll = () => {
     return new Promise<DatasetColumn.T[]>((resolve) => {
       resolveColumns = resolve;
@@ -302,8 +314,8 @@ it("keeps saved coordinates when switching to a layer whose cached columns preda
   };
   rerender(
     <CoordinateColumnSelects
-      layer={second.layer}
-      dataSourceId={Model.getTypedId(second.dataset)}
+      layer={secondBoundLayer.layer}
+      dataSourceId={Model.getTypedId(secondBoundLayer.dataset)}
       onLayerChange={onLayerChange}
     />,
   );
@@ -311,7 +323,7 @@ it("keeps saved coordinates when switching to a layer whose cached columns preda
   await waitFor(() => {
     expect(queryClient.isFetching()).toBe(1);
   });
-  resolveColumns(second.datasetColumns);
+  resolveColumns(secondBoundLayer.datasetColumns);
   await waitFor(() => {
     expect(queryClient.isFetching()).toBe(0);
   });

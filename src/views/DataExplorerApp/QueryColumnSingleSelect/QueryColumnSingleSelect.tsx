@@ -85,13 +85,16 @@ function _buildLoadedQueryColumns(
     Omit<BuildSingleSelectOptionsParams, "isColumnSelectable" | "isReady">
   >,
 ): QueryColumnRead[] {
-  const { datasetColumns, conceptAttributes, currentSelectedColumn } = params;
-  const datasetQueryColumns = (datasetColumns ?? []).map((datasetColumn) => {
+  const {
+    datasetColumns = [],
+    conceptAttributes = [],
+    currentSelectedColumn,
+  } = params;
+  const datasetQueryColumns = datasetColumns.map((datasetColumn) => {
     return QueryColumnModule.makeFromDatasetColumn(datasetColumn);
   });
-  const conceptQueryColumns = QueryColumnModule.makeFromConceptAttributes(
-    conceptAttributes ?? [],
-  );
+  const conceptQueryColumns =
+    QueryColumnModule.makeFromConceptAttributes(conceptAttributes);
   if (!currentSelectedColumn) {
     return [...datasetQueryColumns, ...conceptQueryColumns];
   }
