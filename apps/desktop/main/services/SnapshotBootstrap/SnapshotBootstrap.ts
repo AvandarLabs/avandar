@@ -1,12 +1,28 @@
 import type { AvaSqliteDatabase } from "../SqliteService/Sqlite";
 import type { SupabaseRestClient } from "../SupabaseRest";
-import type { SQLQueryBindings } from "bun:sqlite";
+import {
+  insertRowsInActiveTransaction,
+  listLocalSqliteTables,
+  quoteSqliteIdent,
+  readSqlitePragma,
+  readSqliteRowCount,
+} from "./SnapshotBootstrapSqliteHelpers";
 
 /**
- * Optional logger surface so callers can pipe progress somewhere
- * meaningful (the desktop main process logs to stdout). Defaults to a
- * no-op so tests stay quiet.
+ * Location mirror tables that require per-account isolation and atomic full
+ * replacement whenever an authenticated desktop session refreshes.
  */
+export const LOCATION_MIRROR_TABLES = [
+  "datasets__geocoding_bindings",
+  "datasets__geocoded_addresses",
+] as const;
+
+const LOCATION_MIRROR_TABLE_SET: ReadonlySet<string> = new Set(
+  LOCATION_MIRROR_TABLES,
+);
+const LOCATION_MIRROR_OWNER_TABLE = "_location_mirror_owner";
+const BASE64URL_PATTERN = /^[A-Za-z0-9_-]+$/;
+
 type Logger = {
   log: (msg: string) => void;
   error: (msg: string) => void;
@@ -17,215 +33,329 @@ const NOOP_LOGGER: Logger = {
   error: () => {},
 };
 
-/** Public type for bootstrap snapshot args. */
+/**
+ * Inputs for `bootstrapSnapshotIfNeeded`, providing the local SQLite database,
+ * Supabase REST reader, user token, optional explicit account identifier, and
+ * table names to mirror.
+ */
 export type BootstrapSnapshotArgs = {
   db: AvaSqliteDatabase;
   rest: SupabaseRestClient;
   accessToken: string;
+  accountId?: string;
   tables: readonly string[];
   logger?: Logger;
 };
 
-/**
- * Snapshot of the table names in the local schema, used to skip
- * deprecated tables that exist in the manifest but no longer exist in
- * SQLite after their `DROP TABLE` migration applied.
- */
-function _listLocalTables(db: AvaSqliteDatabase): Set<string> {
-  const rows = db
-    .query<{ name: string }, []>(
-      "select name from sqlite_master where type='table'",
-    )
-    .all();
-  return new Set(
-    rows.map((row) => {
-      return row.name;
-    }),
-  );
+type BootstrapRunContext = {
+  db: AvaSqliteDatabase;
+  rest: SupabaseRestClient;
+  accessToken: string;
+  logger: Logger;
+};
+
+function _normalizeAccountId(
+  accountId: string | undefined,
+): string | undefined {
+  return accountId !== undefined && accountId.length > 0
+    ? accountId
+    : undefined;
 }
 
-function _readRowCount({
-  db,
-  table,
-}: {
-  db: AvaSqliteDatabase;
-  table: string;
-}): number {
-  const row = db
-    .query<{ c: number }, []>(
-      `select count(*) as c from "${table.replaceAll('"', '""')}"`,
-    )
-    .get();
-  return row?.c ?? 0;
-}
-
-function _readPragma({
-  db,
-  name,
-}: {
-  db: AvaSqliteDatabase;
-  name: string;
-}): unknown {
-  const row = db.query(`pragma ${name};`).get() as
-    | Record<string, unknown>
-    | undefined;
-  if (!row) {
+function _extractAccountIdFromJwt(accessToken: string): string | undefined {
+  const parts = accessToken.split(".");
+  if (parts.length !== 3) {
     return undefined;
   }
-  // pragma queries return a single-column row; key may be the pragma
-  // name or some implementation-defined alias.
-  return Object.values(row)[0];
+  const [header, payload, signature] = parts;
+  if (
+    !header ||
+    !payload ||
+    !signature ||
+    !BASE64URL_PATTERN.test(payload) ||
+    payload.length % 4 === 1
+  ) {
+    return undefined;
+  }
+  try {
+    const decoded = Buffer.from(payload, "base64url").toString("utf8");
+    const parsed: unknown = JSON.parse(decoded);
+    if (
+      typeof parsed !== "object" ||
+      parsed === null ||
+      Array.isArray(parsed) ||
+      !("sub" in parsed)
+    ) {
+      return undefined;
+    }
+    return typeof parsed.sub === "string" && parsed.sub.length > 0
+      ? parsed.sub
+      : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
-function _readGeneratedColumnNames(
+function _readLocationMirrorOwnerAccountId(
+  db: AvaSqliteDatabase,
+): string | undefined {
+  if (!listLocalSqliteTables(db).has(LOCATION_MIRROR_OWNER_TABLE)) {
+    return undefined;
+  }
+  const row = db
+    .query<{ account_id: string }, []>(
+      `select account_id from ${quoteSqliteIdent(LOCATION_MIRROR_OWNER_TABLE)} where singleton = 1`,
+    )
+    .get();
+  return _normalizeAccountId(row?.account_id);
+}
+
+function _partitionBootstrapTables(
+  options: Readonly<{
+    tables: readonly string[];
+    liveTables: ReadonlySet<string>;
+    logger: Logger;
+  }>,
+): { liveNonLocationTables: string[]; liveLocationTables: string[] } {
+  const { tables, liveTables, logger } = options;
+  const liveNonLocationTables: string[] = [];
+  const liveLocationTables: string[] = [];
+  const seenLocationTables = new Set<string>();
+
+  tables.forEach((table) => {
+    if (!liveTables.has(table)) {
+      logger.log(`[snapshot-bootstrap] skip ${table}: not in local schema`);
+      return;
+    }
+    if (LOCATION_MIRROR_TABLE_SET.has(table)) {
+      if (!seenLocationTables.has(table)) {
+        seenLocationTables.add(table);
+        liveLocationTables.push(table);
+      }
+      return;
+    }
+    liveNonLocationTables.push(table);
+  });
+
+  return { liveNonLocationTables, liveLocationTables };
+}
+
+function _replaceLocationMirrorTables(
   options: Readonly<{
     db: AvaSqliteDatabase;
-    table: string;
+    entries: ReadonlyArray<
+      Readonly<{
+        table: string;
+        rows: ReadonlyArray<Record<string, unknown>>;
+      }>
+    >;
+    accountId: string | undefined;
   }>,
-): Set<string> {
-  const { db, table } = options;
-  const columns = db
-    .query<{ hidden: number; name: string }, []>(
-      `pragma table_xinfo(${_quoteIdent(table)});`,
-    )
-    .all();
-  return new Set(
-    columns.flatMap((column) => {
-      return column.hidden < 2 ? [] : [column.name];
-    }),
-  );
-}
-
-function _insertRowsTransactionally({
-  db,
-  table,
-  rows,
-}: {
-  db: AvaSqliteDatabase;
-  table: string;
-  rows: ReadonlyArray<Record<string, unknown>>;
-}): void {
-  // Take the column set from the first row; Supabase REST returns a
-  // dense shape (every row carries every column).
-  const generatedColumnNames = _readGeneratedColumnNames({ db, table });
-  const columnNames = Object.keys(rows[0]!).filter((columnName) => {
-    return !generatedColumnNames.has(columnName);
-  });
-  const columnsClause = columnNames.map(_quoteIdent).join(", ");
-  const placeholders = columnNames
-    .map(() => {
-      return "?";
-    })
-    .join(", ");
-  const sql = `insert into ${_quoteIdent(table)} (${columnsClause}) values (${placeholders})`;
-  const stmt = db.prepare(sql);
-
-  const tx = db.transaction((batch: ReadonlyArray<Record<string, unknown>>) => {
-    batch.forEach((row) => {
-      stmt.run(
-        ..._bindValues(
-          columnNames.map((columnName) => {
-            return row[columnName] ?? null;
-          }),
-        ),
-      );
+): void {
+  const { db, entries, accountId } = options;
+  const tx = db.transaction(() => {
+    entries.forEach(({ table, rows }) => {
+      db.run(`delete from ${quoteSqliteIdent(table)};`);
+      insertRowsInActiveTransaction({ db, table, rows });
     });
+
+    if (accountId !== undefined) {
+      db.run(`
+        create table if not exists ${quoteSqliteIdent(LOCATION_MIRROR_OWNER_TABLE)} (
+          singleton integer primary key check (singleton = 1),
+          account_id text not null
+        );
+      `);
+      db.run(
+        `insert or replace into ${quoteSqliteIdent(LOCATION_MIRROR_OWNER_TABLE)} (singleton, account_id) values (1, ?);`,
+        [accountId],
+      );
+    } else if (listLocalSqliteTables(db).has(LOCATION_MIRROR_OWNER_TABLE)) {
+      db.run(`delete from ${quoteSqliteIdent(LOCATION_MIRROR_OWNER_TABLE)};`);
+    }
   });
-  tx(rows);
+  tx();
 }
 
-function _quoteIdent(name: string): string {
-  return `"${name.replaceAll('"', '""')}"`;
-}
-
-/**
- * Coerce the values Supabase REST hands us into shapes bun:sqlite is
- * willing to bind: objects/arrays become JSON strings, booleans
- * become 0/1, everything else passes through unchanged.
- */
-function _bindValues(values: readonly unknown[]): SQLQueryBindings[] {
-  return values.map((value) => {
-    if (value === null || value === undefined) {
-      return null;
-    }
-    if (typeof value === "boolean") {
-      return value ? 1 : 0;
-    }
-    if (typeof value === "object" && !(value instanceof Date)) {
-      return JSON.stringify(value);
-    }
-    return value as SQLQueryBindings;
-  });
-}
-
-/**
- * Pull every row of every syncable table from Supabase REST into the
- * local SQLite mirror, but only for tables that are currently empty.
- *
- * Behaviour:
- * - Foreign-key enforcement is suspended for the duration of the call
- *   so the input order does not have to match the dependency DAG. The
- *   sync engine will eventually replace this with a per-row LWW
- *   resolver.
- * - Tables that already contain rows are skipped (`count(*) > 0`); this
- *   keeps the bootstrap idempotent across relaunches without an
- *   explicit "have I bootstrapped before" sentinel.
- * - Tables present in `tables` but absent from the local schema (e.g.
- *   `DEPRECATED_TABLES` whose `DROP TABLE` migration has already
- *   landed) are silently skipped; they cannot be inserted into.
- * - Each table's rows are inserted inside a single transaction so a
- *   partial Supabase result leaves SQLite empty (next launch retries
- *   the whole table) rather than half-populated.
- * - Object-valued columns are JSON-stringified before bind
- *   (`jsonb` ⇒ TEXT) and booleans are coerced to 0/1 (SQLite has no
- *   boolean type) so bun:sqlite's stricter binding accepts the
- *   payload.
- */
-export async function bootstrapSnapshotIfNeeded(
-  args: Readonly<BootstrapSnapshotArgs>,
+async function _bootstrapNonLocationTables(
+  options: Readonly<{
+    context: Readonly<BootstrapRunContext>;
+    tables: readonly string[];
+  }>,
 ): Promise<void> {
-  const { db, rest, accessToken, tables } = args;
-  const logger = args.logger ?? NOOP_LOGGER;
+  const { db, rest, accessToken, logger } = options.context;
 
-  const liveTables = _listLocalTables(db);
-  const fkPragmaWasOn = _readPragma({ db, name: "foreign_keys" }) === 1;
+  // Sequential `for...of` because each iteration awaits a Supabase
+  // request and shares the FK-OFF pragma scope.
+  for (const table of options.tables) {
+    const existing = readSqliteRowCount({ db, table });
+    if (existing > 0) {
+      logger.log(
+        `[snapshot-bootstrap] skip ${table}: already has ${existing} rows`,
+      );
+      continue;
+    }
+
+    logger.log(`[snapshot-bootstrap] fetching ${table}`);
+    const rows = await rest.selectAll(table, accessToken);
+    if (rows.length === 0) {
+      logger.log(`[snapshot-bootstrap] ${table}: 0 rows`);
+      continue;
+    }
+
+    const tx = db.transaction(() => {
+      insertRowsInActiveTransaction({ db, table, rows });
+    });
+    tx();
+    logger.log(`[snapshot-bootstrap] ${table}: inserted ${rows.length} rows`);
+  }
+}
+
+async function _refreshLocationMirrorTables(
+  options: Readonly<{
+    context: Readonly<BootstrapRunContext>;
+    tables: readonly string[];
+    accountId: string | undefined;
+  }>,
+): Promise<void> {
+  const { db, rest, accessToken, logger } = options.context;
+  const fetchedEntries: Array<{
+    table: string;
+    rows: ReadonlyArray<Record<string, unknown>>;
+  }> = [];
+
+  // Sequential `for...of` because each iteration awaits a Supabase request and
+  // all location tables must succeed before the atomic replacement commits.
+  for (const table of options.tables) {
+    logger.log(`[snapshot-bootstrap] fetching ${table}`);
+    const rows = await rest.selectAll(table, accessToken);
+    fetchedEntries.push({ table, rows });
+  }
+
+  _replaceLocationMirrorTables({
+    db,
+    entries: fetchedEntries,
+    accountId: options.accountId,
+  });
+  fetchedEntries.forEach(({ table, rows }) => {
+    logger.log(
+      `[snapshot-bootstrap] ${table}: replaced with ${rows.length} rows`,
+    );
+  });
+}
+
+async function _runWithForeignKeysSuspended(
+  options: Readonly<{
+    db: AvaSqliteDatabase;
+    logger: Logger;
+    task: () => Promise<void>;
+  }>,
+): Promise<void> {
+  const { db, logger, task } = options;
+  const fkPragmaWasOn = readSqlitePragma({ db, name: "foreign_keys" }) === 1;
   if (fkPragmaWasOn) {
     db.run("pragma foreign_keys = OFF;");
   }
   logger.log("[snapshot-bootstrap] starting");
-
   try {
-    // Sequential `for…of` because each iteration awaits a Supabase
-    // request and shares the FK-OFF pragma scope; running tables in
-    // parallel would risk Supabase rate limiting and break the
-    // per-table transactional rollback contract.
-    for (const table of tables) {
-      if (!liveTables.has(table)) {
-        logger.log(`[snapshot-bootstrap] skip ${table}: not in local schema`);
-        continue;
-      }
-      const existing = _readRowCount({ db, table });
-      if (existing > 0) {
-        logger.log(
-          `[snapshot-bootstrap] skip ${table}: already has ${existing} rows`,
-        );
-        continue;
-      }
-
-      logger.log(`[snapshot-bootstrap] fetching ${table}`);
-      const rows = await rest.selectAll(table, accessToken);
-      if (rows.length === 0) {
-        logger.log(`[snapshot-bootstrap] ${table}: 0 rows`);
-        continue;
-      }
-
-      _insertRowsTransactionally({ db, table, rows });
-      logger.log(`[snapshot-bootstrap] ${table}: inserted ${rows.length} rows`);
-    }
+    await task();
   } finally {
     if (fkPragmaWasOn) {
       db.run("pragma foreign_keys = ON;");
     }
     logger.log("[snapshot-bootstrap] done");
   }
+}
+
+/**
+ * Atomically deletes every row from any live location mirror table and clears
+ * the local location-mirror owner record without touching other tables.
+ *
+ * Called on sign-out and on account switches so cached location rows never
+ * survive a sign-out or leak across accounts.
+ */
+export function clearLocationMirrorTables(db: AvaSqliteDatabase): void {
+  const tx = db.transaction(() => {
+    const liveTables = listLocalSqliteTables(db);
+    LOCATION_MIRROR_TABLES.forEach((table) => {
+      if (liveTables.has(table)) {
+        db.run(`delete from ${quoteSqliteIdent(table)};`);
+      }
+    });
+    if (liveTables.has(LOCATION_MIRROR_OWNER_TABLE)) {
+      db.run(`delete from ${quoteSqliteIdent(LOCATION_MIRROR_OWNER_TABLE)};`);
+    }
+  });
+  tx();
+}
+
+/**
+ * Clears the local location mirror tables whenever the stored account owner
+ * does not match `accountId`, including unowned legacy rows for a known
+ * account or previously owned rows when `accountId` is unknown.
+ *
+ * Called before authenticated snapshot refreshes so a failed fetch can never
+ * expose another account's cached location rows.
+ */
+export function clearLocationMirrorIfAccountChanged(
+  options: Readonly<{ db: AvaSqliteDatabase; accountId: string | undefined }>,
+): void {
+  const normalizedAccountId = _normalizeAccountId(options.accountId);
+  const storedOwner = _readLocationMirrorOwnerAccountId(options.db);
+  if (storedOwner !== normalizedAccountId) {
+    clearLocationMirrorTables(options.db);
+  }
+}
+
+/**
+ * Pulls syncable tables from Supabase REST into local SQLite: fills empty
+ * non-location tables once, and atomically refreshes live location mirror
+ * tables with per-account isolation.
+ *
+ * Called by desktop auth hooks after sign-in or online session refresh and by
+ * dev-token startup bootstrap.
+ */
+export async function bootstrapSnapshotIfNeeded(
+  args: Readonly<BootstrapSnapshotArgs>,
+): Promise<void> {
+  const context: BootstrapRunContext = {
+    db: args.db,
+    rest: args.rest,
+    accessToken: args.accessToken,
+    logger: args.logger ?? NOOP_LOGGER,
+  };
+  const effectiveAccountId =
+    args.accountId !== undefined
+      ? _normalizeAccountId(args.accountId)
+      : _extractAccountIdFromJwt(args.accessToken);
+  const { liveNonLocationTables, liveLocationTables } =
+    _partitionBootstrapTables({
+      tables: args.tables,
+      liveTables: listLocalSqliteTables(context.db),
+      logger: context.logger,
+    });
+
+  await _runWithForeignKeysSuspended({
+    db: context.db,
+    logger: context.logger,
+    task: async () => {
+      if (liveLocationTables.length > 0) {
+        clearLocationMirrorIfAccountChanged({
+          db: context.db,
+          accountId: effectiveAccountId,
+        });
+      }
+      await _bootstrapNonLocationTables({
+        context,
+        tables: liveNonLocationTables,
+      });
+      if (liveLocationTables.length > 0) {
+        await _refreshLocationMirrorTables({
+          context,
+          tables: liveLocationTables,
+          accountId: effectiveAccountId,
+        });
+      }
+    },
+  });
 }

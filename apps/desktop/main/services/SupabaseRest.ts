@@ -1,5 +1,56 @@
 import { createClient } from "@supabase/supabase-js";
 
+const KEYSET_ORDERED_TABLES: ReadonlySet<string> = new Set([
+  "datasets__geocoding_bindings",
+  "datasets__geocoded_addresses",
+]);
+
+type SupabaseQueryResult = PromiseLike<{
+  data: Array<Record<string, unknown>> | null;
+  error: { message: string } | null;
+}>;
+
+type SupabaseKeysetQuery = {
+  gt: (
+    column: string,
+    value: string,
+  ) => {
+    limit: (count: number) => SupabaseQueryResult;
+  };
+  limit: (count: number) => SupabaseQueryResult;
+};
+
+type SupabaseTableSelectQuery = {
+  range: (from: number, to: number) => SupabaseQueryResult;
+  order: (
+    column: string,
+    options: Readonly<{ ascending: boolean }>,
+  ) => SupabaseKeysetQuery;
+};
+
+/**
+ * Minimal Supabase client query surface consumed by `createSupabaseRestClient`
+ * when paging table snapshots, for example a `@supabase/supabase-js` client or
+ * a fake injected in tests.
+ */
+export type SupabaseRestQueryClient = {
+  from: (table: string) => {
+    select: (columns: string) => SupabaseTableSelectQuery;
+  };
+};
+
+/**
+ * Builds a per-request {@link SupabaseRestQueryClient} scoped to a user access
+ * token, used by `createSupabaseRestClient`.
+ */
+export type SupabaseRestClientFactory = (
+  options: Readonly<{
+    url: string;
+    anonKey: string;
+    accessToken: string;
+  }>,
+) => SupabaseRestQueryClient;
+
 /**
  * Minimal "read every row of a table" surface used by the snapshot
  * bootstrap. Lives in Bun main so the webview never sees the anon key.
@@ -30,25 +81,107 @@ type _SelectAllTableRowsOptions = {
   pageSize: number;
   table: string;
   accessToken: string;
+  createClientFn: SupabaseRestClientFactory;
 };
 
-async function _selectAllTableRows(
-  options: Readonly<_SelectAllTableRowsOptions>,
-): Promise<ReadonlyArray<Record<string, unknown>>> {
-  const { url, anonKey, pageSize, table, accessToken } = options;
+function _createDefaultSupabaseClient(
+  options: Readonly<{ url: string; anonKey: string; accessToken: string }>,
+): SupabaseRestQueryClient {
   // Per-call client so the user's JWT lives in this request's headers without
   // polluting the Bun-main process's broader auth state. `persistSession:
   // false` because there is no browser storage to write to in Bun main.
-  const client = createClient(url, anonKey, {
+  return createClient(options.url, options.anonKey, {
     global: {
-      headers: { Authorization: `Bearer ${accessToken}` },
+      headers: { Authorization: `Bearer ${options.accessToken}` },
     },
     auth: {
       persistSession: false,
       autoRefreshToken: false,
     },
   });
+}
 
+function _validateKeysetPage(
+  options: Readonly<{
+    table: string;
+    page: ReadonlyArray<Record<string, unknown>>;
+    previousLastId: string | undefined;
+  }>,
+): string {
+  const { table, page, previousLastId } = options;
+  let cursorId = previousLastId;
+  page.forEach((row) => {
+    const rowId = row.id;
+    if (typeof rowId !== "string" || rowId.length === 0) {
+      throw new Error(
+        `Supabase selectAll ${table} failed: row is missing a string id`,
+      );
+    }
+    if (cursorId !== undefined && rowId <= cursorId) {
+      throw new Error(
+        `Supabase selectAll ${table} failed: duplicate or non-advancing id boundary`,
+      );
+    }
+    cursorId = rowId;
+  });
+  if (cursorId === undefined) {
+    throw new Error(
+      `Supabase selectAll ${table} failed: keyset page did not advance`,
+    );
+  }
+  return cursorId;
+}
+
+async function _selectAllByKeyset(
+  options: Readonly<{
+    client: SupabaseRestQueryClient;
+    pageSize: number;
+    table: string;
+  }>,
+): Promise<ReadonlyArray<Record<string, unknown>>> {
+  const { client, pageSize, table } = options;
+  const all: Array<Record<string, unknown>> = [];
+  let lastId: string | undefined;
+  let pageIndex = 0;
+
+  // Paging loop: termination depends on the server's response size, so this is
+  // a non-collection cursor loop.
+  for (;;) {
+    const orderedQuery = client
+      .from(table)
+      .select("*")
+      .order("id", { ascending: true });
+    const { data, error } =
+      lastId === undefined
+        ? await orderedQuery.limit(pageSize)
+        : await orderedQuery.gt("id", lastId).limit(pageSize);
+    if (error) {
+      throw new Error(
+        `Supabase selectAll ${table} failed (keyset page ${pageIndex}): ${error.message}`,
+      );
+    }
+    const page = data ?? [];
+    if (page.length === 0) {
+      break;
+    }
+    lastId = _validateKeysetPage({ table, page, previousLastId: lastId });
+    all.push(...page);
+    if (page.length < pageSize) {
+      break;
+    }
+    pageIndex += 1;
+  }
+  return all;
+}
+
+async function _selectAllByRange(
+  options: Readonly<{
+    client: SupabaseRestQueryClient;
+    pageSize: number;
+    table: string;
+  }>,
+): Promise<ReadonlyArray<Record<string, unknown>>> {
+  const { client, pageSize, table } = options;
   const all: Array<Record<string, unknown>> = [];
   let from = 0;
   // Paging loop: termination depends on the server's response size, so this is
@@ -66,7 +199,7 @@ async function _selectAllTableRows(
         `Supabase selectAll ${table} failed (range ${from}-${to}): ${error.message}`,
       );
     }
-    const page = (data ?? []) as Array<Record<string, unknown>>;
+    const page = data ?? [];
     all.push(...page);
     if (page.length < pageSize) {
       break;
@@ -76,23 +209,37 @@ async function _selectAllTableRows(
   return all;
 }
 
+async function _selectAllTableRows(
+  options: Readonly<_SelectAllTableRowsOptions>,
+): Promise<ReadonlyArray<Record<string, unknown>>> {
+  const { url, anonKey, pageSize, table, accessToken, createClientFn } =
+    options;
+  const client = createClientFn({ url, anonKey, accessToken });
+  if (KEYSET_ORDERED_TABLES.has(table)) {
+    return _selectAllByKeyset({ client, pageSize, table });
+  }
+  return _selectAllByRange({ client, pageSize, table });
+}
+
 /**
  * Build a {@link SupabaseRestClient} backed by `@supabase/supabase-js`
  * (the same library the web bundle uses). Reads
  * `VITE_SUPABASE_API_URL` / `VITE_SUPABASE_ANON_KEY` by default; tests
- * inject a fake {@link SupabaseRestClient} directly rather than going
- * through this factory.
+ * may inject a fake {@link SupabaseRestClient} or `createClientFn`.
  */
 export function createSupabaseRestClient(
   overrides: Readonly<{
     url?: string;
     anonKey?: string;
     pageSize?: number;
+    createClientFn?: SupabaseRestClientFactory;
   }> = {},
 ): SupabaseRestClient {
   const url = overrides.url ?? process.env.VITE_SUPABASE_API_URL ?? "";
   const anonKey = overrides.anonKey ?? process.env.VITE_SUPABASE_ANON_KEY ?? "";
   const pageSize = overrides.pageSize ?? 1000;
+  const createClientFn =
+    overrides.createClientFn ?? _createDefaultSupabaseClient;
 
   if (!url || !anonKey) {
     throw new Error(
@@ -108,6 +255,7 @@ export function createSupabaseRestClient(
         pageSize,
         table,
         accessToken,
+        createClientFn,
       });
     },
   };

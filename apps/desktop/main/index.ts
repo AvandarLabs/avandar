@@ -20,7 +20,11 @@ import { createDuckDbService } from "./services/createDuckDbService/createDuckDb
 import { createFileSystemDatasetBlobStore } from "./services/createFileSystemDatasetBlobStore/createFileSystemDatasetBlobStore";
 import { createKeychain } from "./services/createKeychain/createKeychain";
 import { loadMigrationsFromDir } from "./services/loadMigrations/loadMigrations";
-import { bootstrapSnapshotIfNeeded } from "./services/SnapshotBootstrap/SnapshotBootstrap";
+import {
+  bootstrapSnapshotIfNeeded,
+  clearLocationMirrorIfAccountChanged,
+  clearLocationMirrorTables,
+} from "./services/SnapshotBootstrap/SnapshotBootstrap";
 import {
   openSqliteDatabase,
   runMigrations,
@@ -155,13 +159,15 @@ const ipcServer = createIpcServer(ipcTransport);
 registerRdbHandlers(ipcServer, sqliteDb);
 registerDuckDbHandlers(ipcServer, duckdbSvc);
 registerAuthHandlers(ipcServer, keychain, authState, {
-  // After the user signs in successfully (Bun-main has just exchanged
-  // credentials for an access token), seed the local SQLite mirror from
-  // Supabase for any table that's still empty. Subsequent launches:
-  // online or offline: read from the same local rows without a
-  // network round-trip. Failures are non-fatal; the webview will still
-  // load and show whatever's in SQLite.
-  onAuthenticated: async (accessToken) => {
+  // After sign-in or an online session refresh, clear another account's
+  // location mirror rows before syncing, then refresh location tables and seed
+  // any empty syncable tables from Supabase. Failures are non-fatal; the
+  // webview still loads against whatever remains in SQLite.
+  onAuthenticated: async (accessToken, userId) => {
+    clearLocationMirrorIfAccountChanged({
+      db: sqliteDb,
+      accountId: userId,
+    });
     if (!supabaseUrl || !supabaseAnonKey) {
       console.log(
         "[snapshot-bootstrap] post-signin skipped: Supabase env missing",
@@ -173,12 +179,16 @@ registerAuthHandlers(ipcServer, keychain, authState, {
         db: sqliteDb,
         rest: createSupabaseRestClient(),
         accessToken,
+        accountId: userId,
         tables: SYNCABLE_TABLES,
         logger: { log: console.log, error: console.error },
       });
     } catch (err) {
       console.error("[snapshot-bootstrap] post-signin failed:", err);
     }
+  },
+  onSignedOut: () => {
+    clearLocationMirrorTables(sqliteDb);
   },
 });
 registerDatasetBlobHandlers(ipcServer, datasetBlobStore);
