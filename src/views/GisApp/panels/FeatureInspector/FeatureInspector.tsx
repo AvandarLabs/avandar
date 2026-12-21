@@ -1,11 +1,11 @@
 import { useLingui } from "@lingui/react/macro";
+import { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 import { CanvasDrawer } from "@/components/CanvasDrawer/CanvasDrawer";
 import { ClusterFeatureTable } from "@/views/GisApp/panels/FeatureInspector/ClusterFeatureTable/ClusterFeatureTable";
 import { FeatureInspectorHeader } from "@/views/GisApp/panels/FeatureInspector/FeatureInspectorHeader/FeatureInspectorHeader";
 import { FeatureInspectorSingleView } from "@/views/GisApp/panels/FeatureInspector/FeatureInspectorSingleView";
 import { getPlacesLayerDatasetId } from "@/views/GisApp/places/getPlacesLayerDatasetId/getPlacesLayerDatasetId";
 import { PLACE_ID_COLUMN_NAME } from "@/views/GisApp/places/withPlaceIdColumn/withPlaceIdColumn";
-import type { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { ClusterSelection } from "@/views/GisApp/MapCanvas/MapInstanceHelpers/MapInstanceHelpers";
 import type {
@@ -49,9 +49,33 @@ type Props = {
   placeActions?: PlaceFeatureActionHandlers;
 };
 
+function _filterPopupProperties(
+  options: Readonly<{
+    layer: MapLayer.T | undefined;
+    properties: Record<string, unknown>;
+  }>,
+): Record<string, unknown> {
+  const { layer, properties } = options;
+  if (!layer) {
+    return properties;
+  }
+  const popupColumnNames = MapLayer.toPopupColumnNames(layer);
+  if (popupColumnNames === "all") {
+    return properties;
+  }
+  const allowedKeys = new Set(popupColumnNames);
+  return Object.fromEntries(
+    Object.entries(properties).filter(([key]) => {
+      return allowedKeys.has(key);
+    }),
+  );
+}
+
 /**
  * The clicked place and the fields it shows. A place's `place_id` only
  * identifies the row for Edit, Move, and Delete, so it is never shown.
+ * When the layer restricts its popup fields, excluded paint columns are
+ * filtered out of `visibleProperties` while `properties` stays intact.
  */
 function _getPlaceView(
   options: Readonly<{
@@ -69,13 +93,22 @@ function _getPlaceView(
     options.placeActions?.placesDatasetIds ?? NO_PLACES_DATASETS,
   );
   if (!datasetId) {
-    return { placeTarget: undefined, visibleProperties: properties };
+    return {
+      placeTarget: undefined,
+      visibleProperties: _filterPopupProperties({
+        layer: options.layer,
+        properties,
+      }),
+    };
   }
-  const { [PLACE_ID_COLUMN_NAME]: placeId, ...visibleProperties } = properties;
+  const { [PLACE_ID_COLUMN_NAME]: placeId, ...withoutPlaceId } = properties;
   return {
     placeTarget:
       typeof placeId === "string" ? { datasetId, placeId } : undefined,
-    visibleProperties,
+    visibleProperties: _filterPopupProperties({
+      layer: options.layer,
+      properties: withoutPlaceId,
+    }),
   };
 }
 

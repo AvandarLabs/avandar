@@ -11,6 +11,7 @@ import type { ReactNode } from "react";
 type Props = {
   layer: MapLayer.T;
   selectedColumnId: QueryColumn.Id;
+  isPlacesLayer?: boolean;
   onLayerChange: LayerChangeHandler;
   onManualColumnSelect?: () => void;
 };
@@ -25,6 +26,31 @@ function _toSelectOption(column: QueryColumn.T): {
   };
 }
 
+function _applyColumnSelection(
+  options: Readonly<{
+    nextColumnId: string | null;
+    allColumns: readonly QueryColumn.T[];
+    onLayerChange: LayerChangeHandler;
+    onManualColumnSelect?: () => void;
+  }>,
+): void {
+  const { nextColumnId, allColumns, onLayerChange, onManualColumnSelect } =
+    options;
+  if (!nextColumnId) {
+    return;
+  }
+  const column = allColumns.find((candidate) => {
+    return candidate.id === nextColumnId;
+  });
+  if (!column) {
+    return;
+  }
+  onManualColumnSelect?.();
+  onLayerChange((current) => {
+    return MapLayerUpdates.withCategoryColumn({ layer: current, column });
+  });
+}
+
 /**
  * Column picker for categorical classification, listing text columns first
  * and showing group headings only when both Text and Other groups exist.
@@ -34,13 +60,15 @@ function _toSelectOption(column: QueryColumn.T): {
 export function CategoricalColumnSelect({
   layer,
   selectedColumnId,
+  isPlacesLayer,
   onLayerChange,
   onManualColumnSelect,
 }: Readonly<Props>): ReactNode {
   const { t } = useLingui();
-  const { textColumns, otherColumns, allColumns } =
-    getCategoricalLayerColumns(layer);
-
+  const { textColumns, otherColumns, allColumns } = getCategoricalLayerColumns(
+    layer,
+    { isPlacesLayer },
+  );
   const data: ComboboxData =
     textColumns.length > 0 && otherColumns.length > 0
       ? [
@@ -57,21 +85,11 @@ export function CategoricalColumnSelect({
       allowDeselect={false}
       searchable={allColumns.length > 8}
       onChange={(nextColumnId) => {
-        if (!nextColumnId) {
-          return;
-        }
-        const column = allColumns.find((candidate) => {
-          return candidate.id === nextColumnId;
-        });
-        if (!column) {
-          return;
-        }
-        onManualColumnSelect?.();
-        onLayerChange((current) => {
-          return MapLayerUpdates.withCategoryColumn({
-            layer: current,
-            column,
-          });
+        _applyColumnSelection({
+          nextColumnId,
+          allColumns,
+          onLayerChange,
+          onManualColumnSelect,
         });
       }}
     />

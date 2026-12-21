@@ -1,4 +1,5 @@
 import { quoteSqlIdentifier } from "@avandar/utils/sql";
+import { MapLayerSpatialFeatureProperties } from "@/clients/maps/MapLayerSpatialQuery/MapLayerSpatialQuery.constants";
 import {
   PointAggregateProperties,
   WEB_MERCATOR_MAX_LATITUDE,
@@ -21,6 +22,7 @@ const AggregateAliases = {
 export type PointAggregateCategoryColumn = {
   columnName: string;
   isText: boolean;
+  isBigInt?: boolean;
 };
 
 type CompilePointAggregateSqlOptions = {
@@ -92,15 +94,17 @@ function _buildAbbreviatedCountSql(countSql: string): string {
  * is excluded by the mappable filter, instead of failing the whole query and
  * blanking a layer because of one bad row.
  */
-function _hasDistinctCategoryColumn(
-  options: Readonly<CompilePointAggregateSqlOptions>,
-): options is Readonly<CompilePointAggregateSqlOptions> & {
-  categoryColumn: PointAggregateCategoryColumn;
-} {
-  return (
-    options.categoryColumn !== undefined &&
-    options.categoryColumn.columnName !== options.valueColumnName
-  );
+function _buildCategoryProjectionExpr(
+  categoryColumn: PointAggregateCategoryColumn,
+): string {
+  const quotedCol = quoteSqlIdentifier(categoryColumn.columnName);
+  if (categoryColumn.isText) {
+    return `NULLIF(regexp_replace(${quotedCol}, '^[[:space:]]+|[[:space:]]+$', '', 'g'), '')`;
+  }
+  if (categoryColumn.isBigInt) {
+    return `CAST(${quotedCol} AS VARCHAR)`;
+  }
+  return quotedCol;
 }
 
 function _buildCoordinateProjectionSql(
@@ -110,13 +114,10 @@ function _buildCoordinateProjectionSql(
     options.valueColumnName === undefined
       ? ""
       : `,\n        TRY_CAST(${quoteSqlIdentifier(options.valueColumnName)} AS DOUBLE) AS ${AggregateAliases.value}`;
-  const categorySelection = _hasDistinctCategoryColumn(options)
-    ? `,\n        ${
-        options.categoryColumn.isText
-          ? `NULLIF(trim(${quoteSqlIdentifier(options.categoryColumn.columnName)}), '')`
-          : quoteSqlIdentifier(options.categoryColumn.columnName)
-      } AS ${AggregateAliases.category}`
-    : "";
+  const categorySelection =
+    options.categoryColumn === undefined
+      ? ""
+      : `,\n        ${_buildCategoryProjectionExpr(options.categoryColumn)} AS ${AggregateAliases.category}`;
   return `SELECT
         TRY_CAST(${quoteSqlIdentifier(options.latitudeColumnName)} AS DOUBLE) AS ${AggregateAliases.latitude},
         TRY_CAST(${quoteSqlIdentifier(options.longitudeColumnName)} AS DOUBLE) AS ${AggregateAliases.longitude}${valueSelection}${categorySelection}
@@ -173,9 +174,10 @@ export function compilePointAggregateSql(
     options.valueColumnName === undefined
       ? ""
       : `,\n    sum(${AggregateAliases.value}) AS ${quoteSqlIdentifier(options.valueColumnName)}`;
-  const categorySelection = _hasDistinctCategoryColumn(options)
-    ? `,\n    mode(${AggregateAliases.category}) AS ${quoteSqlIdentifier(options.categoryColumn.columnName)}`
-    : "";
+  const categorySelection =
+    options.categoryColumn === undefined
+      ? ""
+      : `,\n    mode(${AggregateAliases.category}) AS ${quoteSqlIdentifier(MapLayerSpatialFeatureProperties.categoryValue)}`;
 
   return `WITH ${AggregateAliases.source} AS (${options.sourceSql}),
   ${AggregateAliases.coordinates} AS (${_buildCoordinateProjectionSql(options)}),

@@ -1,12 +1,15 @@
 import { QueryClientContext, useQuery } from "@tanstack/react-query";
 import { useContext } from "react";
 import { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
+import { COLUMN_DISTINCT_VALUES_QUERY_KEY } from "@/clients/queries/ColumnDistinctValues/ColumnDistinctValues.constants";
 import { runColumnDistinctValuesQuery } from "@/clients/queries/ColumnDistinctValues/runColumnDistinctValuesQuery/runColumnDistinctValuesQuery";
 import { AvaQueryClient } from "@/config/AvaQueryClient";
 import type { QueryDataSource } from "$/models/queries/QueryDataSource/QueryDataSource";
 import type { StructuredQuery } from "$/models/queries/StructuredQuery/StructuredQuery";
 import type { ColumnDistinctValuesResult } from "@/clients/queries/ColumnDistinctValues/ColumnDistinctValues.types";
 import type { UseQueryResult } from "@tanstack/react-query";
+
+export { COLUMN_DISTINCT_VALUES_QUERY_KEY };
 
 /** Options for {@link useColumnDistinctValues}. */
 export type UseColumnDistinctValuesOptions = Readonly<{
@@ -16,8 +19,23 @@ export type UseColumnDistinctValuesOptions = Readonly<{
   search?: string;
   filters?: StructuredQuery.FilterGroup;
   sourceColumns?: readonly QueryColumn.T[];
+  hasPendingFilters?: boolean;
   enabled?: boolean;
 }>;
+
+function _serializeFilterKey(
+  options: Readonly<{
+    filters: StructuredQuery.FilterGroup | undefined;
+    hasPendingFilters: boolean | undefined;
+  }>,
+): string {
+  if (options.hasPendingFilters) {
+    return "pending-filters";
+  }
+  return options.filters && options.filters.rules.length > 0
+    ? JSON.stringify(options.filters)
+    : "";
+}
 
 /**
  * Queries the top distinct non-null values and counts for one column on a
@@ -29,18 +47,17 @@ export type UseColumnDistinctValuesOptions = Readonly<{
 export function useColumnDistinctValues(
   options: UseColumnDistinctValuesOptions,
 ): UseQueryResult<ColumnDistinctValuesResult> {
-  const {
-    dataSource,
-    column,
-    limit,
-    search,
-    filters,
-    sourceColumns,
-    enabled,
-  } = options;
+  const { dataSource, column, limit, search, filters, sourceColumns } = options;
   const queryClient = useContext(QueryClientContext) ?? AvaQueryClient;
-  const serializedFilters =
-    filters && filters.rules.length > 0 ? JSON.stringify(filters) : "";
+  const serializedFilters = _serializeFilterKey({
+    filters,
+    hasPendingFilters: options.hasPendingFilters,
+  });
+  const isEnabled =
+    options.enabled !== false &&
+    !options.hasPendingFilters &&
+    dataSource !== undefined &&
+    column !== undefined;
 
   return useQuery(
     {
@@ -48,7 +65,7 @@ export function useColumnDistinctValues(
          Keyed by primitive source/column/filter signatures so parent
          re-renders never refetch. */
       queryKey: [
-        "columnDistinctValues",
+        COLUMN_DISTINCT_VALUES_QUERY_KEY,
         dataSource?.id,
         column ? QueryColumn.getSourceColumnName(column) : undefined,
         column?.baseColumn.dataType,
@@ -56,8 +73,7 @@ export function useColumnDistinctValues(
         search ?? "",
         serializedFilters,
       ],
-      enabled:
-        enabled !== false && dataSource !== undefined && column !== undefined,
+      enabled: isEnabled,
       queryFn: ({ signal }) => {
         return runColumnDistinctValuesQuery({
           dataSource: dataSource!,

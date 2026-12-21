@@ -9285,6 +9285,10 @@ msgstr "留空"
 msgid "Create a new account"
 msgstr "创建新账户"
 
+#: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalControls.tsx
+msgid "Select a column to classify categories."
+msgstr ""
+
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/DataSlotBinding/DataSlotBindingForm/DataSlotBindingForm.tsx
 msgid "{pluginName} reads these records when someone runs one of its tools."
 msgstr "有人运行其工具时，{pluginName} 会读取这些记录。"

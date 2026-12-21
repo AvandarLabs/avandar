@@ -21,6 +21,7 @@ export type PendingCardinalityUpgrade = {
 type Props = {
   layer: MapLayer.T;
   colorType: MapLayer.Color["type"];
+  isPlacesLayer?: boolean;
   cardinalityCounts?: ReadonlyMap<QueryColumn.Id, number>;
   isCardinalitySettled?: boolean;
   onPendingCardinalityUpgrade?: (
@@ -98,19 +99,24 @@ function _makeGraduatedColor(
   };
 }
 
+type MakeCategoricalColorOptions = Readonly<{
+  layer: MapLayer.T;
+  current: MapLayer.Color;
+  noData: ClassifiedColor["noData"];
+  isPlacesLayer?: boolean;
+  cardinalityCounts?: ReadonlyMap<QueryColumn.Id, number>;
+}>;
+
 function _makeCategoricalColor(
-  options: Readonly<{
-    layer: MapLayer.T;
-    current: MapLayer.Color;
-    noData: ClassifiedColor["noData"];
-    cardinalityCounts?: ReadonlyMap<QueryColumn.Id, number>;
-  }>,
+  options: MakeCategoricalColorOptions,
 ): CreatedColor | undefined {
   if (options.current.type === "categorical") {
     return { color: options.current, column: undefined };
   }
   const column = getDefaultCategoricalColumn({
-    columns: getCategoricalLayerColumns(options.layer),
+    columns: getCategoricalLayerColumns(options.layer, {
+      isPlacesLayer: options.isPlacesLayer,
+    }),
     countsByColumnId: options.cardinalityCounts,
   });
   if (!column) {
@@ -132,10 +138,11 @@ function _createColor(
   options: Readonly<{
     layer: MapLayer.T;
     mode: ColorMode;
+    isPlacesLayer?: boolean;
     cardinalityCounts?: ReadonlyMap<QueryColumn.Id, number>;
   }>,
 ): CreatedColor | undefined {
-  const { layer, mode, cardinalityCounts } = options;
+  const { layer, mode, isPlacesLayer, cardinalityCounts } = options;
   if (layer.symbology.type === "heatmap") {
     return undefined;
   }
@@ -148,7 +155,13 @@ function _createColor(
       ? { color: CategoricalPalettes.defaultNoDataColor, label: "" }
       : current.noData;
   if (mode === "categorical") {
-    return _makeCategoricalColor({ layer, current, noData, cardinalityCounts });
+    return _makeCategoricalColor({
+      layer,
+      current,
+      noData,
+      isPlacesLayer,
+      cardinalityCounts,
+    });
   }
   const defaults =
     current.type === "graduated" ? undefined : _getDefaultGraduatedValue(layer);
@@ -176,6 +189,7 @@ function _applyModeSelection(
   const nextColor = _createColor({
     layer: props.layer,
     mode,
+    isPlacesLayer: props.isPlacesLayer,
     cardinalityCounts: props.cardinalityCounts,
   });
   if (!nextColor) {
@@ -203,8 +217,9 @@ export function ClassificationColorModeSelect(
 ): ReactNode {
   const { t } = useLingui();
   const isCategoriesDisabled =
-    getCategoricalLayerColumns(props.layer).allColumns.length === 0 &&
-    props.colorType !== "categorical";
+    getCategoricalLayerColumns(props.layer, {
+      isPlacesLayer: props.isPlacesLayer,
+    }).allColumns.length === 0 && props.colorType !== "categorical";
 
   return (
     <Select

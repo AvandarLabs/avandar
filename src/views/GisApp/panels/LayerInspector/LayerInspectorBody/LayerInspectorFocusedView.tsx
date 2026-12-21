@@ -39,6 +39,7 @@ export function LayerInspectorFocusedView({
       <ClassificationEditor
         layer={layer}
         classifiedValueDomain={viewState?.classifiedValueDomain}
+        isAggregated={viewState?.isAggregated}
         onLayerChange={onLayerChange}
         onBack={onCloseMatchReport}
       />

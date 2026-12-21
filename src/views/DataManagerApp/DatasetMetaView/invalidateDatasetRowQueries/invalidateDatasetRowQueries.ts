@@ -1,15 +1,19 @@
 import { DatasetQueryClient } from "@/clients/datasets/DatasetQueryClient";
 import { ConceptRecordValuesClient } from "@/clients/ontology/ConceptRecordValuesClient/ConceptRecordValuesClient";
+import {
+  COLUMN_CARDINALITIES_QUERY_KEY,
+  COLUMN_DISTINCT_VALUES_QUERY_KEY,
+} from "@/clients/queries/ColumnDistinctValues/ColumnDistinctValues.constants";
 import { isDataQueryKey } from "@/views/DataExplorerApp/useDataQuery/isDataQueryKey";
 import type { QueryClient } from "@tanstack/react-query";
 
 /**
  * Marks every query that shows a dataset's rows stale, so the ones on screen
  * re-run against the rows a refresh just acquired: the dataset page's
- * preview, metadata and column summaries, every data query, and every case
- * type record's field values. A data query's key names its SQL, and a record
- * value's key names its case type, not the datasets either reads, so all of
- * them are marked.
+ * preview, metadata and column summaries, every data query, every column
+ * distinct-values and cardinality query, and every case type record's field
+ * values. A data query's key names its SQL, and a record value's key names
+ * its case type, not the datasets either reads, so all of them are marked.
  */
 export async function invalidateDatasetRowQueries(
   queryClient: QueryClient,
@@ -22,6 +26,12 @@ export async function invalidateDatasetRowQueries(
       predicate: (query) => {
         return isDataQueryKey(query.queryKey);
       },
+    }),
+    queryClient.invalidateQueries({
+      queryKey: [COLUMN_DISTINCT_VALUES_QUERY_KEY],
+    }),
+    queryClient.invalidateQueries({
+      queryKey: [COLUMN_CARDINALITIES_QUERY_KEY],
     }),
     queryClient.invalidateQueries({
       queryKey: [ConceptRecordValuesClient.getClientName()],

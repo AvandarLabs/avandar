@@ -1,35 +1,34 @@
-import { useEffect, useRef } from "react";
-import { useColumnCardinalities } from "@/clients/queries/ColumnDistinctValues/useColumnCardinalities";
-import { MapLayerData } from "@/views/GisApp/layers/MapLayerData/MapLayerData";
-import { MapLayerUpdates } from "@/views/GisApp/layers/MapLayerUpdates/MapLayerUpdates";
+import { VirtualPlacesStore as PlacesStore } from "@/clients/places/VirtualPlacesStore/VirtualPlacesStore";
 import { CategoricalControls } from "@/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalControls";
 import { ClassificationColorModeSelect } from "@/views/GisApp/panels/LayerInspector/ClassificationEditor/ClassificationColorModeSelect";
 import css from "@/views/GisApp/panels/LayerInspector/ClassificationEditor/ClassificationEditor.module.css";
 import { ClassificationEditorHeader } from "@/views/GisApp/panels/LayerInspector/ClassificationEditor/ClassificationEditorHeader";
 import { ClassificationHistogram } from "@/views/GisApp/panels/LayerInspector/ClassificationEditor/ClassificationHistogram/ClassificationHistogram";
-import { getCategoricalLayerColumns } from "@/views/GisApp/panels/LayerInspector/ClassificationEditor/getCategoricalLayerColumns/getCategoricalLayerColumns";
-import { getDefaultCategoricalColumn } from "@/views/GisApp/panels/LayerInspector/ClassificationEditor/getDefaultCategoricalColumn/getDefaultCategoricalColumn";
 import { GraduatedControls } from "@/views/GisApp/panels/LayerInspector/ClassificationEditor/GraduatedControls/GraduatedControls";
 import { NoDataControls } from "@/views/GisApp/panels/LayerInspector/ClassificationEditor/NoDataControls";
+import { useClassificationCardinalityController } from "@/views/GisApp/panels/LayerInspector/ClassificationEditor/useClassificationCardinalityController";
+import { getPlacesLayerDatasetId } from "@/views/GisApp/places/getPlacesLayerDatasetId/getPlacesLayerDatasetId";
 import type { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
-import type { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
-import type { PendingCardinalityUpgrade } from "@/views/GisApp/panels/LayerInspector/ClassificationEditor/ClassificationColorModeSelect";
 import type { LayerChangeHandler } from "@/views/GisApp/panels/LayerInspector/LayerInspector";
-import type { MutableRefObject, ReactNode } from "react";
+import type { ReactNode } from "react";
 
 type Props = {
   layer: MapLayer.T;
   /** Lowest and highest classified value, from the layer's view state. */
   classifiedValueDomain?: readonly [number, number];
+  /** True when the layer is currently rendered via DuckDB point aggregation. */
+  isAggregated?: boolean;
   onLayerChange: LayerChangeHandler;
   onBack: () => void;
 };
 
-type PendingUpgradeOptions = Readonly<{
+type ModeControlsOptions = Readonly<{
   layer: MapLayer.T;
-  cardinalityData: ReadonlyMap<QueryColumn.Id, number> | undefined;
-  isCardinalitySuccess: boolean;
-  pendingUpgradeRef: MutableRefObject<PendingCardinalityUpgrade | undefined>;
+  color: MapLayer.Color;
+  isPlacesLayer: boolean;
+  cardinality: ReturnType<typeof useClassificationCardinalityController>;
+  isAggregated: boolean;
+  classifiedValueDomain?: readonly [number, number];
   onLayerChange: LayerChangeHandler;
 }>;
 
@@ -48,100 +47,6 @@ function _getManualBreaks(
       return value !== undefined;
     });
 }
-
-function _applySettledUpgrade(
-  options: Readonly<{
-    current: MapLayer.T;
-    initialColumnId: QueryColumn.Id;
-    settledColumn: QueryColumn.T;
-  }>,
-): MapLayer.T {
-  const { current, initialColumnId, settledColumn } = options;
-  if (
-    current.symbology.type === "heatmap" ||
-    current.symbology.color.type !== "categorical" ||
-    current.symbology.color.value.type !== "queryColumn" ||
-    current.symbology.color.value.column !== initialColumnId ||
-    current.symbology.color.categories.length > 0
-  ) {
-    return current;
-  }
-  return MapLayerUpdates.withCategoryColumn({
-    layer: current,
-    column: settledColumn,
-  });
-}
-
-function usePendingCardinalityUpgrade(options: PendingUpgradeOptions): void {
-  const {
-    layer,
-    cardinalityData,
-    isCardinalitySuccess,
-    pendingUpgradeRef,
-    onLayerChange,
-  } = options;
-  useEffect(() => {
-    const pending = pendingUpgradeRef.current;
-    if (
-      !pending ||
-      !isCardinalitySuccess ||
-      !cardinalityData ||
-      pending.layerId !== layer.id
-    ) {
-      return;
-    }
-    pendingUpgradeRef.current = undefined;
-    const settledColumn = getDefaultCategoricalColumn({
-      columns: getCategoricalLayerColumns(layer),
-      countsByColumnId: cardinalityData,
-    });
-    if (!settledColumn || settledColumn.id === pending.initialColumnId) {
-      return;
-    }
-    onLayerChange((current) => {
-      return _applySettledUpgrade({
-        current,
-        initialColumnId: pending.initialColumnId,
-        settledColumn,
-      });
-    });
-  }, [
-    cardinalityData,
-    isCardinalitySuccess,
-    layer,
-    onLayerChange,
-    pendingUpgradeRef,
-  ]);
-}
-
-function usePrefetchedCardinalities(layer: MapLayer.T) {
-  const categoricalColumns = getCategoricalLayerColumns(layer);
-  const candidatePool =
-    categoricalColumns.textColumns.length > 0
-      ? categoricalColumns.textColumns
-      : categoricalColumns.otherColumns;
-  const hasActiveFilters = layer.source.filters.rules.length > 0;
-  const hasReadyFilters = MapLayerData.hasReadySourceFilters({
-    layer,
-    stack: [layer],
-  });
-  const useFilters = hasActiveFilters && hasReadyFilters;
-  return useColumnCardinalities({
-    dataSource: layer.source.dataSource,
-    columns: candidatePool,
-    filters: useFilters ? layer.source.filters : undefined,
-    sourceColumns: useFilters ? layer.source.sourceColumns : undefined,
-    enabled: candidatePool.length > 0 && hasReadyFilters,
-  });
-}
-
-type ModeControlsOptions = Readonly<{
-  layer: MapLayer.T;
-  color: MapLayer.Color;
-  classifiedValueDomain?: readonly [number, number];
-  onLayerChange: LayerChangeHandler;
-  onCategoricalEdit: () => void;
-}>;
 
 function _renderModeControls(options: ModeControlsOptions): ReactNode {
   if (options.color.type === "graduated") {
@@ -162,53 +67,46 @@ function _renderModeControls(options: ModeControlsOptions): ReactNode {
     return (
       <CategoricalControls
         layer={options.layer}
+        isPlacesLayer={options.isPlacesLayer}
+        isAwaitingDefaultColumn={options.cardinality.isAwaitingDefaultColumn}
+        isAggregated={options.isAggregated}
         onLayerChange={options.onLayerChange}
-        onUserEdit={options.onCategoricalEdit}
+        onUserEdit={() => {
+          options.cardinality.onPendingCardinalityUpgrade(undefined);
+        }}
       />
     );
   }
   return null;
 }
 
-function useCardinalityController(
-  options: Readonly<{ layer: MapLayer.T; onLayerChange: LayerChangeHandler }>,
-) {
-  const pendingUpgradeRef = useRef<PendingCardinalityUpgrade | undefined>(
-    undefined,
+function useEditorPlacesState(layer: MapLayer.T): boolean {
+  const placesDatasetIds = PlacesStore.usePlacesDatasetIds(
+    layer.source.dataSource?.workspaceId,
   );
-  const cardinalityQuery = usePrefetchedCardinalities(options.layer);
-  usePendingCardinalityUpgrade({
-    layer: options.layer,
-    cardinalityData: cardinalityQuery.data,
-    isCardinalitySuccess: cardinalityQuery.isSuccess,
-    pendingUpgradeRef,
-    onLayerChange: options.onLayerChange,
-  });
-  return {
-    cardinalityCounts: cardinalityQuery.data,
-    isCardinalitySettled: cardinalityQuery.isSuccess,
-    onPendingCardinalityUpgrade: (
-      pending: PendingCardinalityUpgrade | undefined,
-    ) => {
-      pendingUpgradeRef.current = pending;
-    },
-  };
+  return getPlacesLayerDatasetId(layer, placesDatasetIds) !== undefined;
 }
 
 /** Focused editor for layer color classification and normalization. */
 export function ClassificationEditor(props: Readonly<Props>): ReactNode {
-  const { layer, classifiedValueDomain, onLayerChange, onBack } = props;
-  const cardinality = useCardinalityController({ layer, onLayerChange });
+  const { layer, onLayerChange } = props;
+  const isPlacesLayer = useEditorPlacesState(layer);
+  const cardinality = useClassificationCardinalityController({
+    layer,
+    isPlacesLayer,
+    onLayerChange,
+  });
   if (layer.symbology.type === "heatmap") {
     return null;
   }
   const { color } = layer.symbology;
   return (
     <div className={css.classificationEditor}>
-      <ClassificationEditorHeader onBack={onBack} />
+      <ClassificationEditorHeader onBack={props.onBack} />
       <ClassificationColorModeSelect
         layer={layer}
         colorType={color.type}
+        isPlacesLayer={isPlacesLayer}
         cardinalityCounts={cardinality.cardinalityCounts}
         isCardinalitySettled={cardinality.isCardinalitySettled}
         onPendingCardinalityUpgrade={cardinality.onPendingCardinalityUpgrade}
@@ -217,11 +115,11 @@ export function ClassificationEditor(props: Readonly<Props>): ReactNode {
       {_renderModeControls({
         layer,
         color,
-        classifiedValueDomain,
+        isPlacesLayer,
+        cardinality,
+        isAggregated: props.isAggregated ?? false,
+        classifiedValueDomain: props.classifiedValueDomain,
         onLayerChange,
-        onCategoricalEdit: () => {
-          cardinality.onPendingCardinalityUpgrade(undefined);
-        },
       })}
       <NoDataControls layer={layer} onLayerChange={onLayerChange} />
       {color.type !== "single" && (

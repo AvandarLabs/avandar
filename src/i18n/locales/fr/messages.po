@@ -9810,6 +9810,10 @@ msgstr "Laisser vide"
 msgid "Create a new account"
 msgstr "Créer un nouveau compte"
 
+#: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalControls.tsx
+msgid "Select a column to classify categories."
+msgstr ""
+
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/DataSlotBinding/DataSlotBindingForm/DataSlotBindingForm.tsx
 msgid "{pluginName} reads these records when someone runs one of its tools."
 msgstr "{pluginName} lit ces enregistrements lorsqu’une personne utilise l’un "

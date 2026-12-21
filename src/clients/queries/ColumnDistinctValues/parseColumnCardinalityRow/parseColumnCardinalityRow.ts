@@ -1,4 +1,3 @@
-import type { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
 import type { UnknownRow } from "@/clients/DuckDbClient/DuckDbClient";
 
 function _toCount(value: unknown): number | undefined {
@@ -13,7 +12,7 @@ function _toCount(value: unknown): number | undefined {
 
 /**
  * Parses the single aggregate row returned by `buildColumnCardinalitySql`
- * into a map from `QueryColumn.Id` to non-blank distinct count.
+ * into a JSON-safe record from source column name to non-blank distinct count.
  *
  * Use alongside `buildColumnCardinalitySql` to inspect column cardinalities
  * without exposing SQL column alias indices to callers.
@@ -21,18 +20,18 @@ function _toCount(value: unknown): number | undefined {
 export function parseColumnCardinalityRow(
   options: Readonly<{
     row: UnknownRow | undefined;
-    columnIds: readonly QueryColumn.Id[];
+    columnNames: readonly string[];
   }>,
-): Map<QueryColumn.Id, number> {
-  const { row, columnIds } = options;
-  const counts = new Map<QueryColumn.Id, number>();
+): Record<string, number> {
+  const { row, columnNames } = options;
+  const counts: Record<string, number> = {};
   if (!row) {
     return counts;
   }
-  columnIds.forEach((columnId, index) => {
+  columnNames.forEach((columnName, index) => {
     const count = _toCount(row[`distinct_${index}`]);
     if (count !== undefined) {
-      counts.set(columnId, count);
+      counts[columnName] = count;
     }
   });
   return counts;

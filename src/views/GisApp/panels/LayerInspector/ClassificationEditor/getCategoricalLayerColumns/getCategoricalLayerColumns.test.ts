@@ -190,4 +190,89 @@ describe("getCategoricalLayerColumns", () => {
     expect(getCategoricalLayerColumns(gridLayer).allColumns).toEqual([]);
     expect(getCategoricalLayerColumns(bufferLayer).allColumns).toEqual([]);
   });
+
+  it("excludes bound lat/lng and geometry columns even when queryColumns and sourceColumns hold distinct QueryColumn.Ids for the same baseColumn.id", () => {
+    const latBase = _makeDatasetColumn({ name: "latitude", dataType: "double" });
+    const lngBase = _makeDatasetColumn({
+      name: "longitude",
+      dataType: "double",
+    });
+    const geomBase = _makeDatasetColumn({ name: "geom", dataType: "varchar" });
+    const latQuery = QueryColumn.makeFromDatasetColumn(latBase);
+    const latSource = QueryColumn.makeFromDatasetColumn(latBase);
+    const lngQuery = QueryColumn.makeFromDatasetColumn(lngBase);
+    const lngSource = QueryColumn.makeFromDatasetColumn(lngBase);
+    const geomQuery = QueryColumn.makeFromDatasetColumn(geomBase);
+    const geomSource = QueryColumn.makeFromDatasetColumn(geomBase);
+    const category = _makeColumn({ name: "facility_type" });
+
+    const latLngBase = MapLayer.makeEmpty("Points");
+    const latLngLayer: MapLayer.T = {
+      ...latLngBase,
+      geoBinding: {
+        type: "latLngColumns",
+        latitude: latQuery.id,
+        longitude: lngQuery.id,
+      },
+      source: {
+        ...latLngBase.source,
+        queryColumns: [latQuery, lngQuery],
+        sourceColumns: [latSource, lngSource, category],
+      },
+    };
+    expect(
+      getCategoricalLayerColumns(latLngLayer).allColumns.map((c) => {
+        return c.id;
+      }),
+    ).toEqual([category.id]);
+
+    const geomLayerBase = MapLayer.createArea("Areas");
+    const geomLayer: MapLayer.T = {
+      ...geomLayerBase,
+      geoBinding: {
+        type: "geometryColumn",
+        column: geomQuery.id,
+        encoding: "wkt",
+        family: "polygon",
+        simplification: undefined,
+        sourceCrs: undefined,
+      },
+      source: {
+        ...geomLayerBase.source,
+        queryColumns: [geomQuery],
+        sourceColumns: [geomSource, category],
+      },
+    };
+    expect(
+      getCategoricalLayerColumns(geomLayer).allColumns.map((c) => {
+        return c.id;
+      }),
+    ).toEqual([category.id]);
+  });
+
+  it("excludes place_id when isPlacesLayer is true", () => {
+    const placeId = _makeColumn({ name: "place_id" });
+    const category = _makeColumn({ name: "category" });
+    const base = MapLayer.makeEmpty("Places");
+    const layer: MapLayer.T = {
+      ...base,
+      source: { ...base.source, queryColumns: [placeId, category] },
+    };
+
+    expect(
+      getCategoricalLayerColumns(layer, { isPlacesLayer: true }).allColumns.map(
+        (c) => {
+          return c.id;
+        },
+      ),
+    ).toEqual([category.id]);
+    const nonPlacesColumns = getCategoricalLayerColumns(layer, {
+      isPlacesLayer: false,
+    }).allColumns;
+    expect(
+      nonPlacesColumns.map((c) => {
+        return c.id;
+      }),
+    ).toEqual([placeId.id, category.id]);
+  });
 });

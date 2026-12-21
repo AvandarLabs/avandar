@@ -236,7 +236,7 @@ describe("runPointLayerQuery", () => {
       categoryColumn: { columnName: "facility_type", isText: true },
     });
     expect(calls.at(-1)).toContain(
-      'mode(__point_aggregate_category) AS "facility_type"',
+      'mode(__point_aggregate_category) AS "__avandar_category_value"',
     );
   });
 

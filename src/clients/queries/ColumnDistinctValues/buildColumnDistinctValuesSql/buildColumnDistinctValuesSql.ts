@@ -24,12 +24,19 @@ function _buildValueProjection(
   const { quotedCol, dataType } = options;
   return match(dataType)
     .with("varchar", () => {
+      const trimmedExpr = `regexp_replace(${quotedCol}, '^[[:space:]]+|[[:space:]]+$', '', 'g')`;
       return {
-        valueExpr: `trim(${quotedCol})`,
-        nonEmptyPredicate: `${quotedCol} IS NOT NULL AND trim(${quotedCol}) <> ''`,
+        valueExpr: trimmedExpr,
+        nonEmptyPredicate: `${quotedCol} IS NOT NULL AND ${trimmedExpr} <> ''`,
       };
     })
-    .with("bigint", "double", "boolean", () => {
+    .with("bigint", () => {
+      return {
+        valueExpr: `CAST(${quotedCol} AS VARCHAR)`,
+        nonEmptyPredicate: `${quotedCol} IS NOT NULL`,
+      };
+    })
+    .with("double", "boolean", () => {
       return {
         valueExpr: quotedCol,
         nonEmptyPredicate: `${quotedCol} IS NOT NULL`,

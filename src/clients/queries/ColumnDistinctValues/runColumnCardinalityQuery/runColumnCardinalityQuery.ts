@@ -1,10 +1,10 @@
+import { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
 import {
   buildColumnCardinalitySql,
   MAX_CARDINALITY_COLUMNS,
 } from "@/clients/queries/ColumnDistinctValues/buildColumnCardinalitySql/buildColumnCardinalitySql";
 import { makeColumnQueryRelation } from "@/clients/queries/ColumnDistinctValues/makeColumnQueryRelation";
 import { parseColumnCardinalityRow } from "@/clients/queries/ColumnDistinctValues/parseColumnCardinalityRow/parseColumnCardinalityRow";
-import type { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
 import type { QueryDataSource } from "$/models/queries/QueryDataSource/QueryDataSource";
 import type { QueryResult } from "$/models/queries/QueryResult/QueryResult";
 import type { StructuredQuery } from "$/models/queries/StructuredQuery/StructuredQuery";
@@ -40,16 +40,38 @@ async function _defaultRunQuery(
   return WorkspaceQuerySession.runQuery(params);
 }
 
+/** Deduplicates by source column name, sorts alphabetically, and caps at 50. */
+export function sortUniqueCardinalityColumns(
+  columns: readonly QueryColumn.T[],
+): QueryColumn.T[] {
+  const bySourceName = new Map<string, QueryColumn.T>();
+  columns.forEach((column) => {
+    const sourceName = QueryColumn.getSourceColumnName(column);
+    if (!bySourceName.has(sourceName)) {
+      bySourceName.set(sourceName, column);
+    }
+  });
+  return [...bySourceName.entries()]
+    .sort(([nameA], [nameB]) => {
+      return nameA.localeCompare(nameB);
+    })
+    .slice(0, MAX_CARDINALITY_COLUMNS)
+    .map(([, column]) => {
+      return column;
+    });
+}
+
 /**
- * Executes a single DuckDB query returning non-blank distinct counts for up
- * to `MAX_CARDINALITY_COLUMNS` columns on a `QueryDataSource`.
+ * Executes a single DuckDB query returning JSON-safe non-blank distinct counts
+ * keyed by source column name for up to `MAX_CARDINALITY_COLUMNS` columns on a
+ * `QueryDataSource`.
  *
  * Use when ranking candidate columns by cardinality, for example to pick a
  * sensible default categorical column.
  */
 export async function runColumnCardinalityQuery(
   options: RunColumnCardinalityOptions,
-): Promise<Map<QueryColumn.Id, number>> {
+): Promise<Record<string, number>> {
   const {
     dataSource,
     columns,
@@ -58,13 +80,13 @@ export async function runColumnCardinalityQuery(
     signal,
     runQuery = _defaultRunQuery,
   } = options;
-  const cappedColumns = columns.slice(0, MAX_CARDINALITY_COLUMNS);
-  if (cappedColumns.length === 0) {
-    return new Map();
+  const sortedColumns = sortUniqueCardinalityColumns(columns);
+  if (sortedColumns.length === 0) {
+    return {};
   }
   const plan = makeColumnQueryRelation({
     dataSource,
-    columns: cappedColumns,
+    columns: sortedColumns,
     filters,
     sourceColumns,
   });
@@ -86,8 +108,6 @@ export async function runColumnCardinalityQuery(
   });
   return parseColumnCardinalityRow({
     row: result.data[0],
-    columnIds: cappedColumns.map((column) => {
-      return column.id;
-    }),
+    columnNames: sortedColumns.map(QueryColumn.getSourceColumnName),
   });
 }

@@ -1,4 +1,5 @@
 import { propEq } from "@avandar/utils";
+import { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 import { AvaDataType } from "$/models/datasets/AvaDataType/AvaDataType";
 import { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
 import { compileLatLngLayerSourceSql } from "@/clients/maps/MapLayerSpatialQuery/compileLatLngLayerSourceSql/compileLatLngLayerSourceSql";
@@ -7,7 +8,6 @@ import { runPointLayerQuery } from "@/clients/maps/MapLayerSpatialQuery/PointAgg
 import { WorkspaceQuerySession } from "@/clients/qetl/WorkspaceQuerySession/WorkspaceQuerySession";
 import { runStructuredQueryWithMetadata } from "@/clients/queries/runStructuredQueryWithMetadata/runStructuredQueryWithMetadata";
 import { getPaintValueColumnName } from "@/views/GisApp/layers/useAvaMapRender/getPaintValueColumnName";
-import type { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type {
   MapOverlay,
@@ -44,20 +44,22 @@ function _getCategoryColumn(
 ): PointAggregateCategoryColumn | undefined {
   if (
     layer.symbology.type === "heatmap" ||
-    layer.symbology.color.type !== "categorical" ||
-    layer.symbology.color.value.type !== "queryColumn"
+    layer.symbology.color.type !== "categorical"
   ) {
     return undefined;
   }
-  const column = layer.source.queryColumns.find(
-    propEq("id", layer.symbology.color.value.column),
-  );
+  const colorColumnId = MapLayer.getClassifiedColorColumnId(layer);
+  if (!colorColumnId) {
+    return undefined;
+  }
+  const column = layer.source.queryColumns.find(propEq("id", colorColumnId));
   if (!column) {
     return undefined;
   }
   return {
     columnName: QueryColumn.getDerivedColumnName(column),
     isText: AvaDataType.isText(column.baseColumn.dataType),
+    isBigInt: column.baseColumn.dataType === "bigint",
   };
 }
 

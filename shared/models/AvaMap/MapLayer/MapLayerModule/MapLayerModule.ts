@@ -108,18 +108,29 @@ function _isPointGeoBinding(binding: MapLayerRead["geoBinding"]): boolean {
   );
 }
 
+/** Query column id used by classified (graduated or categorical) color. */
+function _getClassifiedColorColumnId(
+  layer: MapLayerRead,
+): QueryColumn.Id | undefined {
+  if (
+    layer.symbology.type === "heatmap" ||
+    layer.symbology.color.type === "single" ||
+    layer.symbology.color.value.type !== "queryColumn"
+  ) {
+    return undefined;
+  }
+  return layer.symbology.color.value.column;
+}
+
 /** Query column ids required by paint rules regardless of popup trimming. */
 function _getPaintColumnIds(layer: MapLayerRead): QueryColumn.Id[] {
   const columnIds: QueryColumn.Id[] = [];
   if (layer.disputedStatusColumn?.type === "queryColumn") {
     columnIds.push(layer.disputedStatusColumn.column);
   }
-  if (
-    layer.symbology.type !== "heatmap" &&
-    layer.symbology.color.type !== "single" &&
-    layer.symbology.color.value.type === "queryColumn"
-  ) {
-    columnIds.push(layer.symbology.color.value.column);
+  const classifiedColorColumnId = _getClassifiedColorColumnId(layer);
+  if (classifiedColorColumnId) {
+    columnIds.push(classifiedColorColumnId);
   }
   return columnIds;
 }
@@ -188,6 +199,9 @@ export const MapLayerModule = {
 
   /** Resamples a color ramp to one evenly spaced color per class. */
   resampleColorRamp,
+
+  /** Query column id driving graduated or categorical color, if any. */
+  getClassifiedColorColumnId: _getClassifiedColorColumnId,
 
   /** How many classes a graduated classification asks for. */
   getGraduatedClassCount,

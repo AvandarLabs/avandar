@@ -1,4 +1,7 @@
-import { noop, prop } from "@avandar/utils";
+import { isDefined, noop, prop, propEq } from "@avandar/utils";
+import { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
+import { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
+import { getForbiddenMapPropertyNames } from "@/clients/maps/getForbiddenMapPropertyNames/getForbiddenMapPropertyNames";
 import { applySnapshotSensitivity } from "@/clients/maps/MapSnapshot/compileMapSnapshot/applySnapshotSensitivity";
 import { cutSnapshotFeatureProperties } from "@/clients/maps/MapSnapshot/compileMapSnapshot/cutSnapshotFeatureProperties";
 import { createPublicMapConfigFromMapConfig } from "@/clients/maps/MapSnapshot/createPublicMapConfigFromMapConfig/createPublicMapConfigFromMapConfig";
@@ -9,9 +12,10 @@ import { MapLayerData } from "@/views/GisApp/layers/MapLayerData/MapLayerData";
 import { PersistedLayerLegends } from "@/views/GisApp/layers/PersistedLayerLegends/PersistedLayerLegends";
 import { makeLayerRender } from "@/views/GisApp/layers/useAvaMapRender/makeLayerRender";
 import { runMapLayerQuery } from "@/views/GisApp/layers/useMapLayersData/runMapLayerQuery";
+import { getPlacesLayerDatasetId } from "@/views/GisApp/places/getPlacesLayerDatasetId/getPlacesLayerDatasetId";
+import { isPlaceIdColumn } from "@/views/GisApp/places/withPlaceIdColumn/withPlaceIdColumn";
 import type { AvaMap } from "$/models/AvaMap/AvaMap";
 import type { AvaMapConfig } from "$/models/AvaMap/AvaMapConfig/AvaMapConfig";
-import type { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type {
   MapSnapshot,
@@ -81,11 +85,83 @@ function _assertLayerRendered(
   );
 }
 
+function _getBoundLocationColumnIds(layer: MapLayer.T): Set<QueryColumn.Id> {
+  const binding = layer.geoBinding;
+  const pointBinding =
+    binding?.type === "binPointsToGrid" ||
+    binding?.type === "aggregatePointsToBoundaries"
+      ? binding.points
+      : binding;
+  if (pointBinding?.type === "geometryColumn") {
+    return new Set([pointBinding.column]);
+  }
+  if (pointBinding?.type === "latLngColumns") {
+    return new Set(
+      [pointBinding.latitude, pointBinding.longitude].filter(isDefined),
+    );
+  }
+  return new Set();
+}
+
+/**
+ * Rejects layers whose classified color binds to a forbidden location or
+ * places `place_id` column, preventing private values from leaking into
+ * published `symbology.color.categories` or `legend.entries`.
+ */
+function _assertSafeClassifiedColorColumn(
+  options: Readonly<{
+    layer: MapLayer.T;
+    placesDatasetIds: ReadonlySet<Dataset.Id>;
+  }>,
+): void {
+  const { layer, placesDatasetIds } = options;
+  const colorColumnId = MapLayer.getClassifiedColorColumnId(layer);
+  if (!colorColumnId) {
+    return;
+  }
+  const combined = [
+    ...layer.source.queryColumns,
+    ...(layer.source.sourceColumns ?? []),
+  ];
+  const colorColumn = combined.find(propEq("id", colorColumnId));
+  const forbiddenNames = getForbiddenMapPropertyNames(layer, placesDatasetIds);
+  const boundLocationIds = _getBoundLocationColumnIds(layer);
+  const boundBaseIds = new Set(
+    combined
+      .filter((column) => {
+        return boundLocationIds.has(column.id);
+      })
+      .map((column) => {
+        return column.baseColumn.id;
+      }),
+  );
+  const isPlacesLayer =
+    getPlacesLayerDatasetId(layer, placesDatasetIds) !== undefined;
+  const isForbidden =
+    boundLocationIds.has(colorColumnId) ||
+    (colorColumn !== undefined &&
+      (forbiddenNames.has(QueryColumn.getDerivedColumnName(colorColumn)) ||
+        boundBaseIds.has(colorColumn.baseColumn.id) ||
+        (isPlacesLayer && isPlaceIdColumn(colorColumn))));
+  if (isForbidden) {
+    const columnName = colorColumn
+      ? QueryColumn.getDerivedColumnName(colorColumn)
+      : colorColumnId;
+    throw new Error(
+      `Cannot publish: map layer "${layer.name}" classifies color by forbidden column "${columnName}".`,
+    );
+  }
+}
+
 /** Queries, draws, protects, and cuts one layer the way the viewer sees it. */
 async function _compileLayer(
   options: CompileLayerOptions,
 ): Promise<CompiledLayer> {
   const { layer, context } = options;
+  _assertSafeClassifiedColorColumn({
+    layer,
+    placesDatasetIds: options.placesDatasetIds,
+  });
   const data = await runMapLayerQuery({
     layer,
     context,

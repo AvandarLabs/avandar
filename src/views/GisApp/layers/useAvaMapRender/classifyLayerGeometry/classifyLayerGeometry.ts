@@ -53,6 +53,15 @@ function _getFeatureColorValue(options: {
   if (color.type === "single" || !properties) {
     return undefined;
   }
+  if (
+    color.type === "categorical" &&
+    Object.prototype.hasOwnProperty.call(
+      properties,
+      MapLayerSpatialFeatureProperties.categoryValue,
+    )
+  ) {
+    return properties[MapLayerSpatialFeatureProperties.categoryValue];
+  }
   const propertyName = _getColorValuePropertyName({
     layer,
     value: color.value,
@@ -100,13 +109,14 @@ function _buildCategoryLegendEntries({
 }): MapLayer.LegendEntry[] {
   const entries: MapLayer.LegendEntry[] = [];
   color.categories.forEach((category, index) => {
-    if (category.value === "") {
+    const normalizedCategoryValue = category.value.trim();
+    if (normalizedCategoryValue === "") {
       return;
     }
     entries.push({
       type: "value",
       color: category.color,
-      label: category.label.trim() || category.value,
+      label: category.label.trim() || normalizedCategoryValue,
       count: counts[index] ?? 0,
     });
   });
@@ -149,7 +159,8 @@ function _classifyCategories(options: {
       return;
     }
     const categoryIndex = color.categories.findIndex(({ value: category }) => {
-      return category !== "" && category === normalized;
+      const normalizedCategory = category.trim();
+      return normalizedCategory !== "" && normalizedCategory === normalized;
     });
     const classIndex =
       categoryIndex === -1 ? color.categories.length : categoryIndex;

@@ -1,5 +1,6 @@
-import { isDefined, prop } from "@avandar/utils";
+import { isDefined, prop, propEq } from "@avandar/utils";
 import { quoteSqlIdentifier, quoteSqlLiteral } from "@avandar/utils/sql";
+import { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 import {
   makeOutputAoiPredicateSql,
   makeSourceAoiPredicateSql,
@@ -21,7 +22,6 @@ import {
   makeSpatialQueryPlan,
 } from "./compileMapLayerSpatialQueryHelpers";
 import type { AvaMapConfig } from "$/models/AvaMap/AvaMapConfig/AvaMapConfig";
-import type { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 import type { MapLayerSpatialQueryPlan } from "../MapLayerSpatialQuery.types";
 import type { CompileSourceOptions } from "./compileMapLayerSpatialQuery.types";
 
@@ -56,12 +56,10 @@ function _getPropertyColumnNames(options: {
     metadata.disputedStatusColumn?.type === "queryColumn"
       ? metadata.disputedStatusColumn.columnName
       : undefined;
-  const classifiedColorColumnName =
-    layer.symbology.type !== "heatmap" &&
-    layer.symbology.color.type !== "single" &&
-    layer.symbology.color.value.type === "queryColumn"
-      ? metadata.sourceColumnNames.get(layer.symbology.color.value.column)
-      : undefined;
+  const classifiedColorColumnId = MapLayer.getClassifiedColorColumnId(layer);
+  const classifiedColorColumnName = classifiedColorColumnId
+    ? metadata.sourceColumnNames.get(classifiedColorColumnId)
+    : undefined;
   const extraColumnNames = [
     disputedStatusColumnName,
     classifiedColorColumnName,
@@ -71,18 +69,46 @@ function _getPropertyColumnNames(options: {
   }, columnNames);
 }
 
+function _getBigIntCategoryColumnName(options: {
+  layer: MapLayer.T;
+  metadata: CompileSourceOptions["metadata"];
+}): string | undefined {
+  const { layer, metadata } = options;
+  if (
+    layer.symbology.type === "heatmap" ||
+    layer.symbology.color.type !== "categorical"
+  ) {
+    return undefined;
+  }
+  const colorColumnId = MapLayer.getClassifiedColorColumnId(layer);
+  if (!colorColumnId) {
+    return undefined;
+  }
+  const column = layer.source.queryColumns.find(propEq("id", colorColumnId));
+  if (column?.baseColumn.dataType !== "bigint") {
+    return undefined;
+  }
+  return metadata.sourceColumnNames.get(colorColumnId);
+}
+
 /** Builds a DuckDB JSON object expression for selected source properties. */
 function _buildPropertiesExpression(options: {
   columnNames: readonly string[];
   denominatorColumnName?: string;
   disputedStatusColumnName?: string;
+  bigIntCategoryColumnName?: string;
 }): string {
-  const { columnNames, denominatorColumnName, disputedStatusColumnName } =
-    options;
+  const {
+    columnNames,
+    denominatorColumnName,
+    disputedStatusColumnName,
+    bigIntCategoryColumnName,
+  } = options;
   if (
     columnNames.length === 0 &&
     !denominatorColumnName &&
-    !disputedStatusColumnName
+    !disputedStatusColumnName &&
+    !bigIntCategoryColumnName
   ) {
     return "json_object()";
   }
@@ -101,7 +127,13 @@ function _buildPropertiesExpression(options: {
         quoteSqlIdentifier(disputedStatusColumnName),
       ]
     : [];
-  return `json_object(${[...columnEntries, ...denominatorEntries, ...disputedStatusEntries].join(", ")})`;
+  const bigIntCategoryEntries = bigIntCategoryColumnName
+    ? [
+        quoteSqlLiteral(MapLayerSpatialFeatureProperties.categoryValue),
+        `CAST(${quoteSqlIdentifier(bigIntCategoryColumnName)} AS VARCHAR)`,
+      ]
+    : [];
+  return `json_object(${[...columnEntries, ...denominatorEntries, ...disputedStatusEntries, ...bigIntCategoryEntries].join(", ")})`;
 }
 
 /** Builds diagnostic counts and observed-family metadata. */
@@ -198,6 +230,7 @@ type BuildGeometryColumnSqlOptions = {
   properties: readonly string[];
   denominatorColumnName: string | undefined;
   disputedStatusColumnName: string | undefined;
+  bigIntCategoryColumnName: string | undefined;
   aoi: AvaMapConfig.AoiPolygon | undefined;
 };
 
@@ -210,6 +243,7 @@ function _buildGeometryColumnSql(
     columnNames: options.properties,
     denominatorColumnName: options.denominatorColumnName,
     disputedStatusColumnName: options.disputedStatusColumnName,
+    bigIntCategoryColumnName: options.bigIntCategoryColumnName,
   });
   const sourceAoiWhere = options.aoi
     ? `\n    AND ${makeSourceAoiPredicateSql(geometry, options.aoi)}`
@@ -257,6 +291,10 @@ export function compileGeometryColumnQuery(
     options.metadata.disputedStatusColumn?.type === "queryColumn"
       ? options.metadata.disputedStatusColumn.columnName
       : undefined;
+  const bigIntCategoryColumnName = _getBigIntCategoryColumnName({
+    layer: options.layer,
+    metadata: options.metadata,
+  });
   return makeSpatialQueryPlan({
     compile: options,
     rawSql: _buildGeometryColumnSql({
@@ -270,6 +308,7 @@ export function compileGeometryColumnQuery(
       properties,
       denominatorColumnName,
       disputedStatusColumnName,
+      bigIntCategoryColumnName,
       aoi: getAppliedAoiFromCompileOptions(options),
     }),
     family: binding.family,

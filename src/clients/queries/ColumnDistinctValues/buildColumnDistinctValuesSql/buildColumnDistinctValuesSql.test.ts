@@ -13,17 +13,19 @@ describe("buildColumnDistinctValuesSql", () => {
       limit: 10,
     });
 
-    expect(sql).toContain('trim("facility_type") AS "value"');
+    expect(sql).toContain(
+      'regexp_replace("facility_type", \'^[[:space:]]+|[[:space:]]+$\', \'\', \'g\') AS "value"',
+    );
     expect(sql).toContain('FROM "dataset_facilities"');
     expect(sql).toContain(
-      'WHERE "facility_type" IS NOT NULL AND trim("facility_type") <> \'\'',
+      'WHERE "facility_type" IS NOT NULL AND regexp_replace("facility_type", \'^[[:space:]]+|[[:space:]]+$\', \'\', \'g\') <> \'\'',
     );
     expect(sql).toContain('count(*) OVER () AS "total_distinct_count"');
     expect(sql).toContain('ORDER BY "row_count" DESC, CAST("value" AS VARCHAR) ASC');
     expect(sql).toContain("LIMIT 10");
   });
 
-  it("selects raw scalar columns for bigint, double, and boolean without trim or varchar cast", () => {
+  it("casts bigint to VARCHAR for exact decimal text while keeping double and boolean raw", () => {
     const bigintSql = buildColumnDistinctValuesSql({
       relation: { type: "table", tableName: "t", columnName: "tier" },
       dataType: "bigint",
@@ -40,8 +42,8 @@ describe("buildColumnDistinctValuesSql", () => {
       limit: 5,
     });
 
-    expect(bigintSql).toContain('"tier" AS "value"');
-    expect(bigintSql).not.toContain('trim("tier")');
+    expect(bigintSql).toContain('CAST("tier" AS VARCHAR) AS "value"');
+    expect(bigintSql).not.toContain('regexp_replace("tier"');
     expect(bigintSql).toContain('WHERE "tier" IS NOT NULL');
 
     expect(doubleSql).toContain('"score" AS "value"');
@@ -91,9 +93,11 @@ describe("buildColumnDistinctValuesSql", () => {
     });
 
     expect(sql).toContain('FROM "bad""table"');
-    expect(sql).toContain('trim("my ""weird"" col") AS "value"');
     expect(sql).toContain(
-      "AND lower(CAST(trim(\"my \"\"weird\"\" col\") AS VARCHAR)) LIKE lower('%50\\%\\_\\\\x''y%') ESCAPE '\\'",
+      'regexp_replace("my ""weird"" col", \'^[[:space:]]+|[[:space:]]+$\', \'\', \'g\') AS "value"',
+    );
+    expect(sql).toContain(
+      "AND lower(CAST(regexp_replace(\"my \"\"weird\"\" col\", '^[[:space:]]+|[[:space:]]+$', '', 'g') AS VARCHAR)) LIKE lower('%50\\%\\_\\\\x''y%') ESCAPE '\\'",
     );
   });
 

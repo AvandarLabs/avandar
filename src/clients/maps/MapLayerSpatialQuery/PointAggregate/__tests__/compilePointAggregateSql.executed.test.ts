@@ -212,13 +212,14 @@ describe("compilePointAggregateSql executed", () => {
     expect(rows.length).toBeLessThanOrEqual(121);
   });
 
-  it("projects trimmed mode for a text categoryColumn and ignores blank strings", async () => {
+  it("projects trimmed mode into __avandar_category_value for a text categoryColumn and ignores blank/tab/newline strings", async () => {
     const sql = compilePointAggregateSql({
       sourceSql: `SELECT * FROM (VALUES
-        (10.0000, 10.0000, ' Clinic '),
+        (10.0000, 10.0000, E' Clinic\\t'),
         (10.0001, 10.0001, 'Clinic'),
-        (10.0002, 10.0002, '   '),
-        (-70.0000, 40.0000, ' Hospital ')
+        (10.0002, 10.0002, E'\\t'),
+        (10.0003, 10.0003, E'\\n'),
+        (-70.0000, 40.0000, E'\\n Hospital ')
       ) AS t(lon, lat, facility_type)`,
       latitudeColumnName: "lat",
       longitudeColumnName: "lon",
@@ -234,13 +235,13 @@ describe("compilePointAggregateSql executed", () => {
     expect(rows).toHaveLength(2);
     const categories = rows
       .map((row) => {
-        return String(row.facility_type);
+        return String(row.__avandar_category_value);
       })
       .sort();
     expect(categories).toEqual(["Clinic", "Hospital"]);
   });
 
-  it("projects untrimmed mode for a non-text categoryColumn", async () => {
+  it("projects untrimmed mode into __avandar_category_value for a non-text categoryColumn", async () => {
     const sql = compilePointAggregateSql({
       sourceSql: `SELECT * FROM (VALUES
         (10.0000, 10.0000, 2),
@@ -259,20 +260,80 @@ describe("compilePointAggregateSql executed", () => {
     });
 
     expect(rows).toHaveLength(1);
-    expect(Number(rows[0]?.tier)).toBe(2);
+    expect(Number(rows[0]?.__avandar_category_value)).toBe(2);
   });
 
-  it("does not duplicate projection when categoryColumn matches valueColumnName", () => {
-    const sql = compilePointAggregateSql({
-      sourceSql: SOURCE_SQL,
+  it("projects both sum(value) and mode(category) without collision when categoryColumn matches valueColumnName or is named point_count", async () => {
+    const sameColumnSql = compilePointAggregateSql({
+      sourceSql: `SELECT * FROM (VALUES
+        (10.0000, 10.0000, 2),
+        (10.0001, 10.0001, 2),
+        (10.0002, 10.0002, 5)
+      ) AS t(lon, lat, deaths)`,
       latitudeColumnName: "lat",
       longitudeColumnName: "lon",
       cellsAcross: 32,
       valueColumnName: "deaths",
       categoryColumn: { columnName: "deaths", isText: false },
     });
+    const pointCountNamedSql = compilePointAggregateSql({
+      sourceSql: `SELECT * FROM (VALUES
+        (10.0000, 10.0000, 'Clinic'),
+        (10.0001, 10.0001, 'Clinic'),
+        (10.0002, 10.0002, 'Lab')
+      ) AS t(lon, lat, point_count)`,
+      latitudeColumnName: "lat",
+      longitudeColumnName: "lon",
+      cellsAcross: 32,
+      categoryColumn: { columnName: "point_count", isText: true },
+    });
 
-    expect(sql).toContain('sum(__point_aggregate_value) AS "deaths"');
-    expect(sql).not.toContain('mode(__point_aggregate_category)');
+    const { sameColumnRows, pointCountNamedRows } = await withDuckDb(
+      async (connection: DuckDBConnection) => {
+        const first = await connection.runAndReadAll(sameColumnSql);
+        const second = await connection.runAndReadAll(pointCountNamedSql);
+        return {
+          sameColumnRows: first.getRowObjects(),
+          pointCountNamedRows: second.getRowObjects(),
+        };
+      },
+    );
+
+    expect(sameColumnRows).toHaveLength(1);
+    expect(Number(sameColumnRows[0]?.deaths)).toBe(9);
+    expect(Number(sameColumnRows[0]?.__avandar_category_value)).toBe(2);
+
+    expect(pointCountNamedRows).toHaveLength(1);
+    expect(Number(pointCountNamedRows[0]?.point_count)).toBe(3);
+    expect(pointCountNamedRows[0]?.__avandar_category_value).toBe("Clinic");
+  });
+
+  it("preserves exact decimal text for adjacent unsafe BIGINT category values", async () => {
+    const sql = compilePointAggregateSql({
+      sourceSql: `SELECT * FROM (VALUES
+        (10.0000, 10.0000, 9007199254740992::BIGINT),
+        (-70.0000, 40.0000, 9007199254740993::BIGINT)
+      ) AS t(lon, lat, external_id)`,
+      latitudeColumnName: "lat",
+      longitudeColumnName: "lon",
+      cellsAcross: 32,
+      categoryColumn: {
+        columnName: "external_id",
+        isText: false,
+        isBigInt: true,
+      },
+    });
+
+    const rows = await withDuckDb(async (connection: DuckDBConnection) => {
+      const result = await connection.runAndReadAll(sql);
+      return result.getRowObjects();
+    });
+
+    const values = rows
+      .map((row) => {
+        return String(row.__avandar_category_value);
+      })
+      .sort();
+    expect(values).toEqual(["9007199254740992", "9007199254740993"]);
   });
 });

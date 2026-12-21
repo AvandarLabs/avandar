@@ -52,5 +52,7 @@ export type PlacesStore = {
   ) => Promise<void>;
 
   /** Ids of the workspace's places datasets. A React hook. */
-  usePlacesDatasetIds: (workspaceId: Workspace.Id) => ReadonlySet<Dataset.Id>;
+  usePlacesDatasetIds: (
+    workspaceId: Workspace.Id | undefined,
+  ) => ReadonlySet<Dataset.Id>;
 };

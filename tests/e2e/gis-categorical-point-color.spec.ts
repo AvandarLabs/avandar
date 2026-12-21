@@ -142,9 +142,17 @@ test("colors a point layer by a categorical text column, edits labels and colors
       timeout: LONG_WAIT,
     });
     await inspector.getByLabel("Clinic label").fill("Health clinic");
+    await inspector.getByRole("button", { name: "Clinic color" }).click();
+    await page.getByRole("button", { name: "#d55e00", exact: true }).click();
+    await page.keyboard.press("Escape");
+
     await expect(legendItems).toHaveText(
       ["Health clinic6", "Hospital5", "Lab3"],
       { timeout: MEDIUM_WAIT },
+    );
+    await expect(legend.getByLabel("Health clinic")).toHaveCSS(
+      "background-color",
+      "rgb(213, 94, 0)",
     );
     await expect(
       page.getByRole("status", { name: "All changes saved" }),
@@ -157,6 +165,33 @@ test("colors a point layer by a categorical text column, edits labels and colors
       { timeout: LONG_WAIT },
     );
     await expect(legend.getByText("Other")).toHaveCount(0);
+    await expect(legend.getByLabel("Health clinic")).toHaveCSS(
+      "background-color",
+      "rgb(213, 94, 0)",
+    );
+
+    const reloadedMapRegion = page.getByRole("region", {
+      name: new RegExp(MAP_NAME),
+    });
+    await reloadedMapRegion
+      .getByRole("button", { name: new RegExp(`^${DATASET_NAME}`) })
+      .click();
+    const reloadedInspector = page.getByRole("region", {
+      name: DATASET_NAME,
+      exact: true,
+    });
+    await reloadedInspector
+      .getByRole("button", { name: "Edit classification" })
+      .click();
+    await expect(
+      reloadedInspector.getByRole("combobox", { name: "Column" }),
+    ).toHaveValue("facility_type", { timeout: LONG_WAIT });
+    await expect(reloadedInspector.getByLabel("Clinic label")).toHaveValue(
+      "Health clinic",
+    );
+    await expect(
+      reloadedInspector.getByRole("button", { name: "Clinic color" }),
+    ).toHaveCSS("background-color", "rgb(213, 94, 0)");
   } finally {
     await deleteMapsByIds({ admin, mapIds: mapId ? [mapId] : [] });
     if (datasetId) {

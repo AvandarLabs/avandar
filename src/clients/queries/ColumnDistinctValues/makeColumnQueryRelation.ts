@@ -22,12 +22,77 @@ export type ColumnQueryRelationPlan =
       type: "subquery";
       sourceSql: string;
       columnNames: readonly string[];
-      neededColumnsByDatasetId: undefined;
+      neededColumnsByDatasetId: NeededColumnsByDatasetId | undefined;
     };
 
+function _collectFilterColumnIds(
+  options: Readonly<{
+    group: StructuredQuery.FilterGroup;
+    ids: Set<QueryColumn.Id>;
+  }>,
+): void {
+  const { group, ids } = options;
+  group.rules.forEach((node) => {
+    if (node.type === "group") {
+      _collectFilterColumnIds({ group: node, ids });
+    } else if (typeof node.columnId === "string") {
+      ids.add(node.columnId);
+    }
+  });
+}
+
+function _getFilteredNeededColumns(
+  options: Readonly<{
+    dataSource: QueryDataSource.T;
+    columns: readonly QueryColumn.T[];
+    filters: StructuredQuery.FilterGroup;
+    sourceColumns: readonly QueryColumn.T[];
+  }>,
+): NeededColumnsByDatasetId | undefined {
+  const { dataSource, columns, filters, sourceColumns } = options;
+  if (!Model.isOfModelType(dataSource, "Dataset")) {
+    return undefined;
+  }
+  const filterColumnIds = new Set<QueryColumn.Id>();
+  _collectFilterColumnIds({ group: filters, ids: filterColumnIds });
+  const sourceColumnsById = new Map(
+    sourceColumns.map((column) => {
+      return [column.id, column] as const;
+    }),
+  );
+  const neededNames = new Set<string>(
+    columns.map(QueryColumn.getSourceColumnName),
+  );
+  filterColumnIds.forEach((columnId) => {
+    const column = sourceColumnsById.get(columnId);
+    if (column) {
+      neededNames.add(QueryColumn.getSourceColumnName(column));
+    }
+  });
+  return { [dataSource.id]: [...neededNames] };
+}
+
+function _makeTableRelationPlan(
+  options: Readonly<{
+    dataSource: QueryDataSource.T;
+    columns: readonly QueryColumn.T[];
+  }>,
+): ColumnQueryRelationPlan {
+  const { dataSource, columns } = options;
+  const tableName = RelationRef.toTableName(
+    makeRelationRefFromQueryDataSource(dataSource),
+  );
+  const columnNames = columns.map(QueryColumn.getSourceColumnName);
+  const neededColumnsByDatasetId: NeededColumnsByDatasetId | undefined =
+    Model.isOfModelType(dataSource, "Dataset")
+      ? { [dataSource.id]: columnNames }
+      : undefined;
+  return { type: "table", tableName, columnNames, neededColumnsByDatasetId };
+}
+
 /**
- * Builds either a direct table read (with `neededColumnsByDatasetId` pruning
- * for unfiltered datasets) or a filtered `StructuredQuery` subquery plan for
+ * Builds either a direct table read or a filtered `StructuredQuery` subquery
+ * plan (with `neededColumnsByDatasetId` pruning on Dataset sources) for
  * `runColumnDistinctValuesQuery` and `runColumnCardinalityQuery`.
  */
 export function makeColumnQueryRelation(
@@ -43,36 +108,25 @@ export function makeColumnQueryRelation(
     filters !== undefined &&
     filters.rules.length > 0 &&
     sourceColumns !== undefined;
-
-  if (hasActiveFilters) {
-    const query: StructuredQuery.T = {
-      ...StructuredQuery.makeEmpty(),
-      dataSource,
-      queryColumns: [...columns],
-      sourceColumns: [...sourceColumns],
-      filters,
-    };
-    return {
-      type: "subquery",
-      sourceSql: structuredQueryToSql(query),
-      columnNames: columns.map(QueryColumn.getDerivedColumnName),
-      neededColumnsByDatasetId: undefined,
-    };
+  if (!hasActiveFilters) {
+    return _makeTableRelationPlan({ dataSource, columns });
   }
-
-  const tableName = RelationRef.toTableName(
-    makeRelationRefFromQueryDataSource(dataSource),
-  );
-  const columnNames = columns.map(QueryColumn.getSourceColumnName);
-  const neededColumnsByDatasetId: NeededColumnsByDatasetId | undefined =
-    Model.isOfModelType(dataSource, "Dataset")
-      ? { [dataSource.id]: columnNames }
-      : undefined;
-
+  const query: StructuredQuery.T = {
+    ...StructuredQuery.makeEmpty(),
+    dataSource,
+    queryColumns: [...columns],
+    sourceColumns: [...sourceColumns],
+    filters,
+  };
   return {
-    type: "table",
-    tableName,
-    columnNames,
-    neededColumnsByDatasetId,
+    type: "subquery",
+    sourceSql: structuredQueryToSql(query),
+    columnNames: columns.map(QueryColumn.getDerivedColumnName),
+    neededColumnsByDatasetId: _getFilteredNeededColumns({
+      dataSource,
+      columns,
+      filters,
+      sourceColumns,
+    }),
   };
 }

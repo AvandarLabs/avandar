@@ -15,10 +15,10 @@ describe("buildColumnCardinalitySql", () => {
     });
 
     expect(sql).toContain(
-      'count(DISTINCT NULLIF(trim(CAST("country" AS VARCHAR)), \'\')) AS "distinct_0"',
+      'count(DISTINCT NULLIF(regexp_replace(CAST("country" AS VARCHAR), \'^[[:space:]]+|[[:space:]]+$\', \'\', \'g\'), \'\')) AS "distinct_0"',
     );
     expect(sql).toContain(
-      'count(DISTINCT NULLIF(trim(CAST("my ""col""" AS VARCHAR)), \'\')) AS "distinct_1"',
+      'count(DISTINCT NULLIF(regexp_replace(CAST("my ""col""" AS VARCHAR), \'^[[:space:]]+|[[:space:]]+$\', \'\', \'g\'), \'\')) AS "distinct_1"',
     );
     expect(sql).toContain('FROM "dataset_1"');
   });

@@ -14,6 +14,7 @@ import type { Dataset } from "$/models/datasets/Dataset/Dataset";
  * boundary's key or name) is dropped.
  */
 const RENDER_PROPERTY_NAMES: readonly string[] = [
+  MapLayerSpatialFeatureProperties.categoryValue,
   MapLayerSpatialFeatureProperties.classIndex,
   MapLayerSpatialFeatureProperties.contributorCount,
   MapLayerSpatialFeatureProperties.denominator,

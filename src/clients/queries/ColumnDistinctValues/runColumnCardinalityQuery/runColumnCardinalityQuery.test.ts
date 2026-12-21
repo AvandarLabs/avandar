@@ -55,7 +55,7 @@ function _makeColumn(
 }
 
 describe("runColumnCardinalityQuery", () => {
-  it("returns an empty map without calling runQuery when columns is empty", async () => {
+  it("returns an empty record without calling runQuery when columns is empty", async () => {
     const workspaceId = uuid<Workspace.Id>();
     const dataset = _makeDataset(workspaceId);
     const runQuery = vi.fn();
@@ -67,10 +67,10 @@ describe("runColumnCardinalityQuery", () => {
     });
 
     expect(runQuery).not.toHaveBeenCalled();
-    expect(result.size).toBe(0);
+    expect(result).toEqual({});
   });
 
-  it("queries unfiltered Dataset columns with neededColumnsByDatasetId capped at 50", async () => {
+  it("queries unfiltered Dataset columns sorted alphabetically with neededColumnsByDatasetId capped at 50", async () => {
     const workspaceId = uuid<Workspace.Id>();
     const dataset = _makeDataset(workspaceId);
     const columns = Array.from(
@@ -79,7 +79,7 @@ describe("runColumnCardinalityQuery", () => {
         return _makeColumn({
           datasetId: dataset.id,
           workspaceId,
-          name: `col_${index}`,
+          name: `col_${String(index).padStart(2, "0")}`,
         });
       },
     );
@@ -90,7 +90,7 @@ describe("runColumnCardinalityQuery", () => {
 
     const result = await runColumnCardinalityQuery({
       dataSource: dataset,
-      columns,
+      columns: [...columns].reverse(),
       runQuery,
     });
 
@@ -98,11 +98,11 @@ describe("runColumnCardinalityQuery", () => {
     expect(call.neededColumnsByDatasetId?.[dataset.id]).toHaveLength(
       MAX_CARDINALITY_COLUMNS,
     );
-    expect(result.get(columns[0]!.id)).toBe(1);
-    expect(result.get(columns[1]!.id)).toBe(4);
+    expect(call.neededColumnsByDatasetId?.[dataset.id]?.[0]).toBe("col_00");
+    expect(result).toEqual({ col_00: 1, col_01: 4 });
   });
 
-  it("wraps filtered columns in a subquery and omits neededColumnsByDatasetId", async () => {
+  it("wraps filtered Dataset columns in a subquery and passes neededColumnsByDatasetId covering target and filter columns", async () => {
     const workspaceId = uuid<Workspace.Id>();
     const dataset = _makeDataset(workspaceId);
     const colA = _makeColumn({
@@ -115,15 +115,25 @@ describe("runColumnCardinalityQuery", () => {
       workspaceId,
       name: "facility_type",
     });
+    const filterCol = _makeColumn({
+      datasetId: dataset.id,
+      workspaceId,
+      name: "region",
+    });
+    const unusedCol = _makeColumn({
+      datasetId: dataset.id,
+      workspaceId,
+      name: "unused_wide_col",
+    });
     const filters: StructuredQuery.FilterGroup = {
       ...StructuredQuery.makeEmpty().filters,
       rules: [
         {
           type: "rule",
           id: "rule-1",
-          columnId: colA.id,
+          columnId: filterCol.id,
           operator: "=",
-          value: "Peru",
+          value: "North",
         },
       ],
     };
@@ -134,16 +144,17 @@ describe("runColumnCardinalityQuery", () => {
 
     const result = await runColumnCardinalityQuery({
       dataSource: dataset,
-      columns: [colA, colB],
+      columns: [colB, colA],
       filters,
-      sourceColumns: [colA, colB],
+      sourceColumns: [colA, colB, filterCol, unusedCol],
       runQuery,
     });
 
     const call = runQuery.mock.calls[0]![0];
-    expect(call.neededColumnsByDatasetId).toBeUndefined();
+    expect(call.neededColumnsByDatasetId).toEqual({
+      [dataset.id]: ["country", "facility_type", "region"],
+    });
     expect(call.rawSql).toContain('AS "_ava_cardinality_source"');
-    expect(result.get(colA.id)).toBe(1);
-    expect(result.get(colB.id)).toBe(3);
+    expect(result).toEqual({ country: 1, facility_type: 3 });
   });
 });

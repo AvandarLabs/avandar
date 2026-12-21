@@ -124,10 +124,11 @@ const _writePlaces: PlacesStore["writePlaces"] = async (options) => {
 };
 
 function usePlacesDatasetIds(
-  workspaceId: Workspace.Id,
+  workspaceId: Workspace.Id | undefined,
 ): ReadonlySet<Dataset.Id> {
   const [virtualDatasets] = VirtualDatasetClient.useGetAll({
     where: { workspace_id: { eq: workspaceId }, is_places: { eq: true } },
+    useQueryOptions: { enabled: workspaceId !== undefined },
   });
   return useMemo(() => {
     return new Set((virtualDatasets ?? []).map(prop("datasetId")));

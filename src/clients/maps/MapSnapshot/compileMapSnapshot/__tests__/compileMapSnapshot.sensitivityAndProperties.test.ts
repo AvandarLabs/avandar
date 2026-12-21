@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
 import {
   createBufferLayer,
   createFeature,
@@ -246,5 +247,66 @@ describe("compileMapSnapshot properties", () => {
     expect(getFeatures(snapshot)[0]!.properties).toEqual({
       school_name: "PS 11",
     });
+  });
+
+  it("refuses to publish a categorical layer bound to a forbidden coordinate column (including distinct sourceColumns IDs) or places place_id", async () => {
+    const base = createSchoolLayer({ mode: "exact" });
+    const latQueryCol = base.source.queryColumns[0]!;
+    const latSourceCol = QueryColumn.makeFromDatasetColumn(
+      latQueryCol.baseColumn as Parameters<
+        typeof QueryColumn.makeFromDatasetColumn
+      >[0],
+    );
+    const layerWithDistinctLatId: MapLayer.T = {
+      ...(base as MapLayer.Standard),
+      source: {
+        ...base.source,
+        sourceColumns: [latSourceCol, ...base.source.queryColumns.slice(1)],
+      },
+      symbology: {
+        type: "circle",
+        radius: 6,
+        stroke: { width: 1, color: "#ffffff" },
+        color: {
+          type: "categorical",
+          value: { type: "queryColumn", column: latSourceCol.id },
+          categories: [{ value: "40.7514", color: "#0072b2", label: "" }],
+          other: { color: "#969696", label: "" },
+          noData: { color: "#ced4da", label: "" },
+        },
+      },
+    };
+
+    await expect(
+      compileTestSnapshot(compileMapSnapshot, [layerWithDistinctLatId]),
+    ).rejects.toThrow(/forbidden column/i);
+
+    const placesDatasetId = base.source.dataSource!.id as Dataset.Id;
+    const placeIdColumn = createTextQueryColumn("place_id", placesDatasetId);
+    const placesLayer: MapLayer.T = {
+      ...(base as MapLayer.Standard),
+      source: {
+        ...base.source,
+        queryColumns: [...base.source.queryColumns, placeIdColumn],
+      },
+      symbology: {
+        type: "circle",
+        radius: 6,
+        stroke: { width: 1, color: "#ffffff" },
+        color: {
+          type: "categorical",
+          value: { type: "queryColumn", column: placeIdColumn.id },
+          categories: [{ value: "place-1", color: "#0072b2", label: "" }],
+          other: { color: "#969696", label: "" },
+          noData: { color: "#ced4da", label: "" },
+        },
+      },
+    };
+
+    await expect(
+      compileTestSnapshot(compileMapSnapshot, [placesLayer], {
+        placesDatasetIds: new Set([placesDatasetId]),
+      }),
+    ).rejects.toThrow(/forbidden column/i);
   });
 });

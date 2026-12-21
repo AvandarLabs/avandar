@@ -176,4 +176,45 @@ describe("classifyLayerGeometry categorical color", () => {
       { type: "value", color: "#009e73", label: "Active", count: 1 },
     ]);
   });
+
+  it("matches legacy padded category values against trimmed feature values and prefers __avandar_category_value when present", () => {
+    const col = _makeColumn({ name: "facility_type" });
+    const base = MapLayer.makeEmpty("Facilities");
+    const layer: MapLayer.T = {
+      ...base,
+      source: { ...base.source, queryColumns: [col] },
+      symbology: {
+        type: "circle",
+        radius: MapLayer.defaultSymbolRadius,
+        stroke: { width: 1, color: "#ffffff" },
+        color: {
+          type: "categorical",
+          value: { type: "queryColumn", column: col.id },
+          categories: [{ value: " Clinic ", label: "", color: "#0072b2" }],
+          other: { color: "#969696", label: "" },
+          noData: { color: "#ced4da", label: "" },
+        },
+      },
+    };
+
+    const result = classifyLayerGeometry({
+      layer,
+      geometry: _makeGeometry([
+        { facility_type: "Clinic" },
+        { facility_type: "Hospital", __avandar_category_value: "Clinic" },
+        { facility_type: "Clinic", __avandar_category_value: null },
+      ]),
+      hasQueryData: true,
+    });
+
+    expect(
+      result.geometry.featureCollection.features.map((feature) => {
+        return feature.properties?.__avandar_class_index;
+      }),
+    ).toEqual([0, 0, undefined]);
+    expect(result.legendUpdate?.entries).toEqual([
+      { type: "value", color: "#0072b2", label: "Clinic", count: 2 },
+      { type: "noData", color: "#ced4da", label: "", count: 1 },
+    ]);
+  });
 });

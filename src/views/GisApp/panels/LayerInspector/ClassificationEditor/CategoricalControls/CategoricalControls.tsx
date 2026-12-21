@@ -1,6 +1,6 @@
 import { Trans } from "@lingui/react/macro";
 import { Button } from "@mantine/core";
-import { useEffect, useRef } from "react";
+import { useEffect } from "react";
 import { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 import { useColumnDistinctValues } from "@/clients/queries/ColumnDistinctValues/useColumnDistinctValues";
 import { CategoricalPalettes } from "@/views/GisApp/layers/CategoricalPalettes/CategoricalPalettes";
@@ -9,15 +9,23 @@ import { MapLayerUpdates } from "@/views/GisApp/layers/MapLayerUpdates/MapLayerU
 import { CategoricalClassList } from "@/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalClassList";
 import { CategoricalColumnSelect } from "@/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalColumnSelect";
 import css from "@/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalControls.module.css";
+import {
+  findActiveCategoricalColumn,
+  getCategoricalEditorCounts,
+  needsCategoricalAutoPopulate,
+  serializeLayerFiltersKey,
+} from "@/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/categoricalControlsHelpers";
 import type { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
 import type { ColumnDistinctValuesResult } from "@/clients/queries/ColumnDistinctValues/ColumnDistinctValues.types";
+import type { CategoricalColor } from "@/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/categoricalControlsHelpers";
 import type { LayerChangeHandler } from "@/views/GisApp/panels/LayerInspector/LayerInspector";
 import type { ReactNode } from "react";
 
-type CategoricalColor = Extract<MapLayer.Color, { type: "categorical" }>;
-
 type Props = {
   layer: MapLayer.T;
+  isPlacesLayer?: boolean;
+  isAwaitingDefaultColumn?: boolean;
+  isAggregated?: boolean;
   onLayerChange: LayerChangeHandler;
   onUserEdit?: () => void;
 };
@@ -25,14 +33,29 @@ type Props = {
 type AutoPopulateOptions = Readonly<{
   color: CategoricalColor | undefined;
   activeColumn: QueryColumn.T | undefined;
-  requestKey: string | undefined;
+  filtersKey: string;
+  hasReadyFilters: boolean;
+  isAwaitingDefaultColumn: boolean;
   distinctData: ColumnDistinctValuesResult | undefined;
   isSuccess: boolean;
+  fetchStatus: "fetching" | "paused" | "idle" | undefined;
   onLayerChange: LayerChangeHandler;
+}>;
+
+type UnpopulatedStateOptions = Readonly<{
+  color: CategoricalColor;
+  activeColumn: QueryColumn.T | undefined;
+  hasReadyFilters: boolean;
+  isAwaitingDefaultColumn: boolean;
+  distinctQuery: ReturnType<typeof useColumnDistinctValues>;
 }>;
 
 type RenderBodyOptions = Readonly<{
   color: CategoricalColor;
+  activeColumn: QueryColumn.T | undefined;
+  hasReadyFilters: boolean;
+  isAwaitingDefaultColumn: boolean;
+  isAggregated: boolean;
   isUnpopulated: boolean;
   distinctQuery: ReturnType<typeof useColumnDistinctValues>;
   legendEntries: readonly MapLayer.LegendEntry[];
@@ -40,103 +63,29 @@ type RenderBodyOptions = Readonly<{
   onUserEdit?: () => void;
 }>;
 
-function _needsAutoPopulate(
-  categories: readonly MapLayer.CategoryColor[],
-): boolean {
-  return (
-    categories.length === 0 ||
-    categories.every((category) => {
-      return category.value === "" && category.label === "";
-    })
+function _canCommitAutoPopulate(options: AutoPopulateOptions): boolean {
+  const isSettled =
+    options.fetchStatus === undefined || options.fetchStatus === "idle";
+  return Boolean(
+    options.color &&
+    options.activeColumn &&
+    options.hasReadyFilters &&
+    !options.isAwaitingDefaultColumn &&
+    options.isSuccess &&
+    isSettled &&
+    options.distinctData &&
+    options.distinctData.values.length > 0 &&
+    needsCategoricalAutoPopulate(options.color.categories),
   );
-}
-
-function _findActiveColumn(
-  options: Readonly<{ layer: MapLayer.T; color: CategoricalColor }>,
-): QueryColumn.T | undefined {
-  const { layer, color } = options;
-  if (color.value.type !== "queryColumn") {
-    return undefined;
-  }
-  const columnId = color.value.column;
-  const allColumns = [
-    ...layer.source.queryColumns,
-    ...(layer.source.sourceColumns ?? []),
-  ];
-  return allColumns.find((column) => {
-    return column.id === columnId;
-  });
-}
-
-function _getCategoryCounts(
-  options: Readonly<{
-    color: CategoricalColor;
-    legendEntries: readonly MapLayer.LegendEntry[];
-    distinctData: ColumnDistinctValuesResult | undefined;
-  }>,
-): {
-  categoryCounts: ReadonlyArray<number | undefined>;
-  otherCount: number | undefined;
-} {
-  const { color, legendEntries, distinctData } = options;
-  const valueEntries = legendEntries.filter((entry) => {
-    return entry.type === "value";
-  });
-  const expectedLabels = color.categories.map((category) => {
-    return category.label.trim() || category.value;
-  });
-  const isLegendAligned =
-    color.categories.length > 0 &&
-    valueEntries.length >= color.categories.length &&
-    expectedLabels.every((expectedLabel, index) => {
-      return valueEntries[index]?.label === expectedLabel;
-    });
-
-  if (isLegendAligned) {
-    return {
-      categoryCounts: color.categories.map((_, index) => {
-        return valueEntries[index]?.count;
-      }),
-      otherCount: valueEntries[color.categories.length]?.count ?? 0,
-    };
-  }
-  const countsByValue = new Map(
-    (distinctData?.values ?? []).map((entry) => {
-      return [entry.value, entry.count] as const;
-    }),
-  );
-  return {
-    categoryCounts: color.categories.map((category) => {
-      return countsByValue.get(category.value);
-    }),
-    otherCount: undefined,
-  };
 }
 
 function useAutoPopulateCategories(options: AutoPopulateOptions): void {
-  const {
-    color,
-    activeColumn,
-    requestKey,
-    distinctData,
-    isSuccess,
-    onLayerChange,
-  } = options;
-  const appliedRequestKeyRef = useRef<string | undefined>(undefined);
-
+  const { activeColumn, filtersKey, distinctData, onLayerChange } = options;
+  const canCommit = _canCommitAutoPopulate(options);
   useEffect(() => {
-    if (
-      !color ||
-      !activeColumn ||
-      !requestKey ||
-      !isSuccess ||
-      !distinctData ||
-      !_needsAutoPopulate(color.categories) ||
-      appliedRequestKeyRef.current === requestKey
-    ) {
+    if (!canCommit || !activeColumn || !distinctData) {
       return;
     }
-    appliedRequestKeyRef.current = requestKey;
     const populatedCategories =
       CategoricalPalettes.makeCategoriesFromDistinctValues(distinctData.values);
     onLayerChange((current) => {
@@ -145,7 +94,8 @@ function useAutoPopulateCategories(options: AutoPopulateOptions): void {
         current.symbology.color.type !== "categorical" ||
         current.symbology.color.value.type !== "queryColumn" ||
         current.symbology.color.value.column !== activeColumn.id ||
-        !_needsAutoPopulate(current.symbology.color.categories)
+        serializeLayerFiltersKey(current) !== filtersKey ||
+        !needsCategoricalAutoPopulate(current.symbology.color.categories)
       ) {
         return current;
       }
@@ -154,66 +104,96 @@ function useAutoPopulateCategories(options: AutoPopulateOptions): void {
         categories: populatedCategories,
       });
     });
-  }, [activeColumn, color, distinctData, isSuccess, onLayerChange, requestKey]);
+  }, [activeColumn, canCommit, distinctData, filtersKey, onLayerChange]);
 }
 
 function useLayerDistinctValues(
   options: Readonly<{
     layer: MapLayer.T;
     activeColumn: QueryColumn.T | undefined;
+    isAwaitingDefaultColumn: boolean;
   }>,
 ) {
-  const { layer, activeColumn } = options;
+  const { layer, activeColumn, isAwaitingDefaultColumn } = options;
   const hasActiveFilters = layer.source.filters.rules.length > 0;
   const hasReadyFilters = MapLayerData.hasReadySourceFilters({
     layer,
     stack: [layer],
   });
-  const useFilters = hasActiveFilters && hasReadyFilters;
-  const filtersKey = hasActiveFilters
-    ? JSON.stringify(layer.source.filters)
-    : "";
-  const requestKey = activeColumn
-    ? `${layer.id}:${activeColumn.id}:${filtersKey}`
-    : undefined;
   const distinctQuery = useColumnDistinctValues({
     dataSource: layer.source.dataSource,
     column: activeColumn,
     limit: MapLayer.defaultMaxCategoricalClasses,
-    filters: useFilters ? layer.source.filters : undefined,
-    sourceColumns: useFilters ? layer.source.sourceColumns : undefined,
-    enabled: activeColumn !== undefined && hasReadyFilters,
+    filters: hasActiveFilters ? layer.source.filters : undefined,
+    sourceColumns:
+      hasActiveFilters && hasReadyFilters
+        ? layer.source.sourceColumns
+        : undefined,
+    hasPendingFilters: hasActiveFilters && !hasReadyFilters,
+    enabled:
+      activeColumn !== undefined &&
+      hasReadyFilters &&
+      !isAwaitingDefaultColumn,
   });
-  return { distinctQuery, requestKey };
+  return {
+    distinctQuery,
+    filtersKey: serializeLayerFiltersKey(layer),
+    hasReadyFilters,
+  };
+}
+
+function _renderQueryErrorState(
+  distinctQuery: ReturnType<typeof useColumnDistinctValues>,
+): ReactNode {
+  return (
+    <div className={css.categoricalErrorRow}>
+      <p className={css.categoricalCaption}>
+        <Trans>Could not load category values.</Trans>
+      </p>
+      <Button
+        size="compact-xs"
+        variant="subtle"
+        onClick={() => {
+          void distinctQuery.refetch();
+        }}
+      >
+        <Trans>Retry</Trans>
+      </Button>
+    </div>
+  );
 }
 
 function _renderUnpopulatedState(
-  distinctQuery: ReturnType<typeof useColumnDistinctValues>,
+  options: UnpopulatedStateOptions,
 ): ReactNode | undefined {
-  if (distinctQuery.isPending) {
+  const { color, activeColumn, hasReadyFilters, isAwaitingDefaultColumn } =
+    options;
+  const { distinctQuery } = options;
+  if (color.value.type === "areaAggregation") {
+    return undefined;
+  }
+  const isFetching =
+    isAwaitingDefaultColumn ||
+    (activeColumn !== undefined &&
+      (!hasReadyFilters ||
+        distinctQuery.isLoading ||
+        (distinctQuery.isPending && distinctQuery.fetchStatus !== "idle")));
+  if (isFetching) {
     return (
       <p className={css.categoricalCaption}>
         <Trans>Loading categories...</Trans>
       </p>
     );
   }
-  if (distinctQuery.isError) {
+  if (activeColumn === undefined) {
     return (
-      <div className={css.categoricalErrorRow}>
-        <p className={css.categoricalCaption}>
-          <Trans>Could not load category values.</Trans>
-        </p>
-        <Button
-          size="compact-xs"
-          variant="subtle"
-          onClick={() => {
-            void distinctQuery.refetch();
-          }}
-        >
-          <Trans>Retry</Trans>
-        </Button>
-      </div>
+      <p className={css.categoricalCaption}>
+        <Trans>Select a column to classify categories.</Trans>
+      </p>
     );
+  }
+  if (distinctQuery.isError) {
+    return _renderQueryErrorState(distinctQuery);
   }
   if (distinctQuery.isSuccess && distinctQuery.data.values.length === 0) {
     return (
@@ -226,28 +206,67 @@ function _renderUnpopulatedState(
 }
 
 function _renderCategoricalControlsBody(options: RenderBodyOptions): ReactNode {
-  const { color, isUnpopulated, distinctQuery, legendEntries } = options;
-  if (isUnpopulated) {
-    const stateNode = _renderUnpopulatedState(distinctQuery);
+  if (options.isUnpopulated) {
+    const stateNode = _renderUnpopulatedState(options);
     if (stateNode) {
       return stateNode;
     }
   }
-  const { categoryCounts, otherCount } = _getCategoryCounts({
-    color,
-    legendEntries,
-    distinctData: distinctQuery.data,
+  const { categoryCounts, otherCount } = getCategoricalEditorCounts({
+    color: options.color,
+    legendEntries: options.legendEntries,
+    distinctData: options.distinctQuery.data,
+    isAggregated: options.isAggregated,
   });
   return (
     <CategoricalClassList
-      color={color}
+      color={options.color}
       categoryCounts={categoryCounts}
       otherCount={otherCount}
-      totalDistinctCount={distinctQuery.data?.totalDistinctCount}
+      totalDistinctCount={options.distinctQuery.data?.totalDistinctCount}
       onLayerChange={options.onLayerChange}
       onUserEdit={options.onUserEdit}
     />
   );
+}
+
+function _getCategoricalColor(layer: MapLayer.T): CategoricalColor | undefined {
+  return layer.symbology.type !== "heatmap" &&
+    layer.symbology.color.type === "categorical"
+    ? layer.symbology.color
+    : undefined;
+}
+
+function useCategoricalControlsData(props: Readonly<Props>) {
+  const { layer, onLayerChange } = props;
+  const isPlacesLayer = props.isPlacesLayer ?? false;
+  const isAwaitingDefaultColumn = props.isAwaitingDefaultColumn ?? false;
+  const color = _getCategoricalColor(layer);
+  const activeColumn = color
+    ? findActiveCategoricalColumn({ layer, color, isPlacesLayer })
+    : undefined;
+  const { distinctQuery, filtersKey, hasReadyFilters } = useLayerDistinctValues(
+    { layer, activeColumn, isAwaitingDefaultColumn },
+  );
+  useAutoPopulateCategories({
+    color,
+    activeColumn,
+    filtersKey,
+    hasReadyFilters,
+    isAwaitingDefaultColumn,
+    distinctData: distinctQuery.data,
+    isSuccess: distinctQuery.isSuccess,
+    fetchStatus: distinctQuery.fetchStatus,
+    onLayerChange,
+  });
+  return {
+    color,
+    activeColumn,
+    distinctQuery,
+    hasReadyFilters,
+    isPlacesLayer,
+    isAwaitingDefaultColumn,
+  };
 }
 
 /**
@@ -259,45 +278,34 @@ function _renderCategoricalControlsBody(options: RenderBodyOptions): ReactNode {
  */
 export function CategoricalControls(props: Readonly<Props>): ReactNode {
   const { layer, onLayerChange, onUserEdit } = props;
-  const color =
-    layer.symbology.type !== "heatmap" &&
-    layer.symbology.color.type === "categorical"
-      ? layer.symbology.color
-      : undefined;
-  const activeColumn = color ? _findActiveColumn({ layer, color }) : undefined;
-  const { distinctQuery, requestKey } = useLayerDistinctValues({
-    layer,
-    activeColumn,
-  });
-  useAutoPopulateCategories({
-    color,
-    activeColumn,
-    requestKey,
-    distinctData: distinctQuery.data,
-    isSuccess: distinctQuery.isSuccess,
-    onLayerChange,
-  });
-  if (!color) {
+  const state = useCategoricalControlsData(props);
+  if (!state.color) {
     return null;
   }
+  const body = _renderCategoricalControlsBody({
+    color: state.color,
+    activeColumn: state.activeColumn,
+    hasReadyFilters: state.hasReadyFilters,
+    isAwaitingDefaultColumn: state.isAwaitingDefaultColumn,
+    isAggregated: props.isAggregated ?? false,
+    isUnpopulated: needsCategoricalAutoPopulate(state.color.categories),
+    distinctQuery: state.distinctQuery,
+    legendEntries: layer.legend.entries,
+    onLayerChange,
+    onUserEdit,
+  });
   return (
     <>
-      {color.value.type === "queryColumn" ? (
+      {state.color.value.type === "queryColumn" && (
         <CategoricalColumnSelect
           layer={layer}
-          selectedColumnId={color.value.column}
+          selectedColumnId={state.color.value.column}
+          isPlacesLayer={state.isPlacesLayer}
           onLayerChange={onLayerChange}
           onManualColumnSelect={onUserEdit}
         />
-      ) : null}
-      {_renderCategoricalControlsBody({
-        color,
-        isUnpopulated: _needsAutoPopulate(color.categories),
-        distinctQuery,
-        legendEntries: layer.legend.entries,
-        onLayerChange,
-        onUserEdit,
-      })}
+      )}
+      {body}
     </>
   );
 }

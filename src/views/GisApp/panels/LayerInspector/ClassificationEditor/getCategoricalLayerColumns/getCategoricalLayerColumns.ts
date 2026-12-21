@@ -1,5 +1,6 @@
 import { AvaDataType } from "$/models/datasets/AvaDataType/AvaDataType";
 import { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
+import { isPlaceIdColumn } from "@/views/GisApp/places/withPlaceIdColumn/withPlaceIdColumn";
 import type { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 
 /** Eligible categorical columns partitioned with text columns first. */
@@ -37,34 +38,55 @@ function _getBoundColumnIds(
   return ids;
 }
 
+function _getBoundBaseColumnIds(
+  options: Readonly<{
+    combined: readonly QueryColumn.T[];
+    boundColumnIds: ReadonlySet<QueryColumn.Id>;
+  }>,
+): Set<string> {
+  const boundBaseIds = new Set<string>();
+  options.combined.forEach((column) => {
+    if (options.boundColumnIds.has(column.id)) {
+      boundBaseIds.add(column.baseColumn.id);
+    }
+  });
+  return boundBaseIds;
+}
+
 /**
  * Returns the layer columns eligible for categorical color classification,
- * excluding bound location/geometry columns, list columns, and temporal
+ * excluding bound location/geometry columns (by both query column ID and
+ * `baseColumn.id`), places `place_id` columns, list columns, and temporal
  * columns, with text columns partitioned first.
  *
- * Used by `ClassificationEditor`, `ClassificationColorModeSelect`, and
- * `CategoricalColumnSelect`.
+ * Used by `ClassificationEditor`, `ClassificationColorModeSelect`,
+ * `CategoricalControls`, and `CategoricalColumnSelect`.
  */
 export function getCategoricalLayerColumns(
   layer: MapLayer.T,
+  options?: Readonly<{ isPlacesLayer?: boolean }>,
 ): CategoricalLayerColumns {
   if (_isNonRowLevelGeoBinding(layer.geoBinding)) {
     return { textColumns: [], otherColumns: [], allColumns: [] };
   }
   const boundColumnIds = _getBoundColumnIds(layer.geoBinding);
-  const seenBaseIds = new Set<string>();
-  const textColumns: QueryColumn.T[] = [];
-  const otherColumns: QueryColumn.T[] = [];
   const combined = [
     ...layer.source.queryColumns,
     ...(layer.source.sourceColumns ?? []),
   ];
+  const boundBaseIds = _getBoundBaseColumnIds({ combined, boundColumnIds });
+  const isPlacesLayer = options?.isPlacesLayer === true;
+  const seenBaseIds = new Set<string>();
+  const textColumns: QueryColumn.T[] = [];
+  const otherColumns: QueryColumn.T[] = [];
 
   combined.forEach((column) => {
     const baseId = column.baseColumn.id;
     if (
       seenBaseIds.has(baseId) ||
       boundColumnIds.has(column.id) ||
+      boundBaseIds.has(baseId) ||
+      (isPlacesLayer && isPlaceIdColumn(column)) ||
       QueryColumn.isList(column) ||
       AvaDataType.isTemporal(column.baseColumn.dataType)
     ) {

@@ -1,12 +1,17 @@
 import { QueryClientContext, useQuery } from "@tanstack/react-query";
-import { useContext } from "react";
+import { useCallback, useContext, useMemo } from "react";
 import { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
-import { MAX_CARDINALITY_COLUMNS } from "@/clients/queries/ColumnDistinctValues/buildColumnCardinalitySql/buildColumnCardinalitySql";
-import { runColumnCardinalityQuery } from "@/clients/queries/ColumnDistinctValues/runColumnCardinalityQuery/runColumnCardinalityQuery";
+import { COLUMN_CARDINALITIES_QUERY_KEY } from "@/clients/queries/ColumnDistinctValues/ColumnDistinctValues.constants";
+import {
+  runColumnCardinalityQuery,
+  sortUniqueCardinalityColumns,
+} from "@/clients/queries/ColumnDistinctValues/runColumnCardinalityQuery/runColumnCardinalityQuery";
 import { AvaQueryClient } from "@/config/AvaQueryClient";
 import type { QueryDataSource } from "$/models/queries/QueryDataSource/QueryDataSource";
 import type { StructuredQuery } from "$/models/queries/StructuredQuery/StructuredQuery";
 import type { UseQueryResult } from "@tanstack/react-query";
+
+export { COLUMN_CARDINALITIES_QUERY_KEY };
 
 /** Options for {@link useColumnCardinalities}. */
 export type UseColumnCardinalitiesOptions = Readonly<{
@@ -14,49 +19,100 @@ export type UseColumnCardinalitiesOptions = Readonly<{
   columns: readonly QueryColumn.T[];
   filters?: StructuredQuery.FilterGroup;
   sourceColumns?: readonly QueryColumn.T[];
+  hasPendingFilters?: boolean;
   enabled?: boolean;
 }>;
+
+function _serializeFilterKey(
+  options: Readonly<{
+    filters: StructuredQuery.FilterGroup | undefined;
+    hasPendingFilters: boolean | undefined;
+  }>,
+): string {
+  if (options.hasPendingFilters) {
+    return "pending-filters";
+  }
+  return options.filters && options.filters.rules.length > 0
+    ? JSON.stringify(options.filters)
+    : "";
+}
+
+function _mapCountsByColumnId(
+  options: Readonly<{
+    countsBySourceName: Record<string, number>;
+    columnIdNamePairs: ReadonlyArray<readonly [QueryColumn.Id, string]>;
+  }>,
+): ReadonlyMap<QueryColumn.Id, number> {
+  const countsById = new Map<QueryColumn.Id, number>();
+  options.columnIdNamePairs.forEach(([columnId, sourceName]) => {
+    const count = options.countsBySourceName[sourceName];
+    if (count !== undefined) {
+      countsById.set(columnId, count);
+    }
+  });
+  return countsById;
+}
+
+function _toColumnIdNamePairs(
+  columns: readonly QueryColumn.T[],
+): ReadonlyArray<readonly [QueryColumn.Id, string]> {
+  return columns.map((column) => {
+    return [column.id, QueryColumn.getSourceColumnName(column)] as const;
+  });
+}
 
 /**
  * Queries non-blank distinct counts for up to `MAX_CARDINALITY_COLUMNS`
  * columns on a `QueryDataSource` in one DuckDB round-trip.
  *
- * Use to prefetch column cardinalities, for example so switching a map layer
- * to categorical color defaults immediately to the lowest-cardinality column.
+ * The cached payload is a JSON-safe `Record<string, number>` keyed by sorted
+ * source column name so cache hydration and cross-layer reuse remain safe.
+ * Observers receive a `ReadonlyMap<QueryColumn.Id, number>` via `select`.
  */
 export function useColumnCardinalities(
   options: UseColumnCardinalitiesOptions,
-): UseQueryResult<Map<QueryColumn.Id, number>> {
-  const { dataSource, columns, filters, sourceColumns, enabled } = options;
+): UseQueryResult<ReadonlyMap<QueryColumn.Id, number>> {
+  const { dataSource, columns, filters, sourceColumns, hasPendingFilters } =
+    options;
   const queryClient = useContext(QueryClientContext) ?? AvaQueryClient;
-  const cappedColumns = columns.slice(0, MAX_CARDINALITY_COLUMNS);
-  const serializedFilters =
-    filters && filters.rules.length > 0 ? JSON.stringify(filters) : "";
-
+  const sortedColumns = useMemo(() => {
+    return sortUniqueCardinalityColumns(columns);
+  }, [columns]);
+  const columnIdNamePairs = useMemo(() => {
+    return _toColumnIdNamePairs(columns);
+  }, [columns]);
+  const selectCountsByColumnId = useCallback(
+    (countsBySourceName: Record<string, number>) => {
+      return _mapCountsByColumnId({ countsBySourceName, columnIdNamePairs });
+    },
+    [columnIdNamePairs],
+  );
   return useQuery(
     {
       /* oxlint-disable-next-line @tanstack/query/exhaustive-deps --
-         Keyed by primitive source/column/filter signatures so parent
-         re-renders never refetch. */
+         Keyed by primitive source/sorted-column/filter signatures so parent
+         re-renders or queryColumns reordering never refetch. */
       queryKey: [
-        "columnCardinalities",
+        COLUMN_CARDINALITIES_QUERY_KEY,
         dataSource?.id,
-        cappedColumns.map(QueryColumn.getSourceColumnName),
-        serializedFilters,
+        sortedColumns.map(QueryColumn.getSourceColumnName),
+        _serializeFilterKey({ filters, hasPendingFilters }),
       ],
       enabled:
-        enabled !== false &&
+        options.enabled !== false &&
+        !hasPendingFilters &&
         dataSource !== undefined &&
-        cappedColumns.length > 0,
+        sortedColumns.length > 0,
       queryFn: ({ signal }) => {
         return runColumnCardinalityQuery({
           dataSource: dataSource!,
-          columns: cappedColumns,
+          columns: sortedColumns,
           filters,
           sourceColumns,
           signal,
         });
       },
+      select: selectCountsByColumnId,
     },
     queryClient,
   );

@@ -30,7 +30,7 @@ export function buildColumnCardinalitySql(
   const cappedColumns = options.columns.slice(0, MAX_CARDINALITY_COLUMNS);
   const projections = cappedColumns.map((column) => {
     const quotedCol = quoteSqlIdentifier(column.columnName);
-    return `  count(DISTINCT NULLIF(trim(CAST(${quotedCol} AS VARCHAR)), '')) AS "distinct_${column.index}"`;
+    return `  count(DISTINCT NULLIF(regexp_replace(CAST(${quotedCol} AS VARCHAR), '^[[:space:]]+|[[:space:]]+$', '', 'g'), '')) AS "distinct_${column.index}"`;
   });
 
   return [

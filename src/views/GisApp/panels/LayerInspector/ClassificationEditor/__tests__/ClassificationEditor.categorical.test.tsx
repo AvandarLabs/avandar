@@ -28,6 +28,16 @@ const mockState = vi.hoisted(() => {
   };
 });
 
+const EMPTY_PLACES_SET = new Set();
+vi.mock("@/clients/places/VirtualPlacesStore/VirtualPlacesStore", () => {
+  return {
+    VirtualPlacesStore: {
+      usePlacesDatasetIds: () => {
+        return EMPTY_PLACES_SET;
+      },
+    },
+  };
+});
 vi.mock(
   "@/views/GisApp/panels/LayerInspector/DataSection/useBoundarySourceOptions/useBoundarySourceOptions",
   () => {
@@ -38,7 +48,6 @@ vi.mock(
     };
   },
 );
-
 vi.mock(
   "@/clients/queries/ColumnDistinctValues/useColumnCardinalities",
   () => {
@@ -54,7 +63,6 @@ vi.mock(
     };
   },
 );
-
 vi.mock(
   "@/clients/queries/ColumnDistinctValues/useColumnDistinctValues",
   () => {
@@ -63,16 +71,10 @@ vi.mock(
         column?: QueryColumn.T;
         enabled?: boolean;
       }) => {
-        if (options.enabled === false || !options.column) {
-          return {
-            data: undefined,
-            isSuccess: false,
-            isPending: false,
-            isError: false,
-            refetch: vi.fn(),
-          };
-        }
-        const entry = mockState.distinctValuesByColumnId.get(options.column.id);
+        const entry =
+          options.enabled === false || !options.column
+            ? undefined
+            : mockState.distinctValuesByColumnId.get(options.column.id);
         return {
           data: entry?.data,
           isSuccess: entry?.isSuccess ?? false,
@@ -391,8 +393,8 @@ describe("ClassificationEditor categorical color", () => {
         ],
       },
     });
-    expect(
-      screen.getByRole("combobox", { name: "Column" }),
-    ).not.toHaveAttribute("readonly");
+    expect(screen.getByRole("combobox", { name: "Column" })).not.toHaveAttribute(
+      "readonly",
+    );
   });
 });

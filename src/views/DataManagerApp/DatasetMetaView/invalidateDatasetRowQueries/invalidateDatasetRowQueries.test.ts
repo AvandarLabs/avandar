@@ -1,6 +1,10 @@
 import { QueryClient } from "@tanstack/react-query";
 import { describe, expect, it } from "vitest";
 import { ConceptRecordValuesClient } from "@/clients/ontology/ConceptRecordValuesClient/ConceptRecordValuesClient";
+import {
+  COLUMN_CARDINALITIES_QUERY_KEY,
+  COLUMN_DISTINCT_VALUES_QUERY_KEY,
+} from "@/clients/queries/ColumnDistinctValues/ColumnDistinctValues.constants";
 import { invalidateDatasetRowQueries } from "@/views/DataManagerApp/DatasetMetaView/invalidateDatasetRowQueries/invalidateDatasetRowQueries";
 import type { Concept } from "$/models/ontology/Concept/Concept";
 import type { Workspace } from "$/models/Workspace/Workspace";
@@ -31,5 +35,35 @@ describe("invalidateDatasetRowQueries", () => {
 
     expect(queryClient.getQueryState(firstKey)?.isInvalidated).toBe(true);
     expect(queryClient.getQueryState(secondKey)?.isInvalidated).toBe(true);
+  });
+
+  it("marks columnDistinctValues and columnCardinalities queries stale", async () => {
+    const queryClient = new QueryClient();
+    const distinctKey = [
+      COLUMN_DISTINCT_VALUES_QUERY_KEY,
+      "ds-1",
+      "facility_type",
+      "varchar",
+      10,
+      "",
+      "",
+    ];
+    const cardinalityKey = [
+      COLUMN_CARDINALITIES_QUERY_KEY,
+      "ds-1",
+      ["facility_type"],
+      "",
+    ];
+    queryClient.setQueryData(distinctKey, {
+      values: [],
+      totalDistinctCount: 0,
+      hasMore: false,
+    });
+    queryClient.setQueryData(cardinalityKey, { facility_type: 3 });
+
+    await invalidateDatasetRowQueries(queryClient);
+
+    expect(queryClient.getQueryState(distinctKey)?.isInvalidated).toBe(true);
+    expect(queryClient.getQueryState(cardinalityKey)?.isInvalidated).toBe(true);
   });
 });

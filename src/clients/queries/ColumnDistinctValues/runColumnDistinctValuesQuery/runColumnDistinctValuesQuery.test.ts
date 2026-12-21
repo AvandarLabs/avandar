@@ -107,7 +107,9 @@ describe("runColumnDistinctValuesQuery", () => {
       [dataset.id]: ["facility_type"],
     });
     expect(call.rawSql).toContain(`FROM "${dataset.id}"`);
-    expect(call.rawSql).toContain('trim("facility_type") AS "value"');
+    expect(call.rawSql).toContain(
+      'regexp_replace("facility_type", \'^[[:space:]]+|[[:space:]]+$\', \'\', \'g\') AS "value"',
+    );
     expect(result).toEqual({
       values: [
         { value: "Clinic", count: 6 },
@@ -140,7 +142,7 @@ describe("runColumnDistinctValuesQuery", () => {
     expect(call.rawSql).toContain(`FROM "concept_${concept.id}"`);
   });
 
-  it("wraps a filtered StructuredQuery as a subquery and omits neededColumnsByDatasetId", async () => {
+  it("wraps a filtered StructuredQuery as a subquery and passes neededColumnsByDatasetId covering target and filter columns", async () => {
     const workspaceId = uuid<Workspace.Id>();
     const dataset = _makeDataset(workspaceId);
     const categoryCol = _makeColumn({
@@ -152,6 +154,11 @@ describe("runColumnDistinctValuesQuery", () => {
       datasetId: dataset.id,
       workspaceId,
       name: "country",
+    });
+    const unusedCol = _makeColumn({
+      datasetId: dataset.id,
+      workspaceId,
+      name: "unused_notes",
     });
     const filters: StructuredQuery.FilterGroup = {
       ...StructuredQuery.makeEmpty().filters,
@@ -175,12 +182,14 @@ describe("runColumnDistinctValuesQuery", () => {
       column: categoryCol,
       limit: 10,
       filters,
-      sourceColumns: [categoryCol, countryCol],
+      sourceColumns: [categoryCol, countryCol, unusedCol],
       runQuery,
     });
 
     const call = runQuery.mock.calls[0]![0];
-    expect(call.neededColumnsByDatasetId).toBeUndefined();
+    expect(call.neededColumnsByDatasetId).toEqual({
+      [dataset.id]: ["facility_type", "country"],
+    });
     expect(call.rawSql).toContain('AS "_ava_distinct_source"');
     expect(call.rawSql).toContain("Peru");
     expect(result.values).toEqual([{ value: "Clinic", count: 3 }]);

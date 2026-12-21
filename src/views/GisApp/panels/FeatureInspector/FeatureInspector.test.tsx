@@ -3,8 +3,10 @@ import { createRef } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { uuid } from "$/lib/uuid";
 import { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
+import { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
 import { fireEvent, render, screen } from "@/test-utils";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
+import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
 import type { User } from "$/models/User/User";
 import type { UserProfile } from "$/models/User/UserProfile";
 import type { Workspace } from "$/models/Workspace/Workspace";
@@ -270,5 +272,51 @@ describe("FeatureInspector place actions", () => {
       "data-hidden-columns",
       "",
     );
+  });
+
+  it("hides excluded categorical paint columns when the layer restricts popup fields", () => {
+    const now = new Date().toISOString();
+    const datasetId = uuid<Dataset.Id>();
+    const workspaceId = uuid<Workspace.Id>();
+    const makeCol = (name: string) => {
+      return QueryColumn.makeFromDatasetColumn(
+        Model.make("DatasetColumn", {
+          id: uuid<DatasetColumn.Id>(),
+          datasetId,
+          workspaceId,
+          createdAt: now,
+          updatedAt: now,
+          name,
+          originalName: name,
+          originalDataType: "VARCHAR",
+          dataType: "varchar",
+          detectedDataType: "VARCHAR",
+          description: undefined,
+          columnIdx: 0,
+        }),
+      );
+    };
+    const nameCol = makeCol("name");
+    const statusCol = makeCol("status");
+    const base = MapLayer.makeEmpty("Facilities");
+    const layer: MapLayer.T = {
+      ...base,
+      source: { ...base.source, queryColumns: [nameCol, statusCol] },
+      popup: { columnIds: [nameCol.id], action: undefined },
+    };
+
+    _renderInspector({
+      feature: {
+        type: "Feature",
+        geometry: { type: "Point", coordinates: [0, 0] },
+        properties: { name: "Clinic A", status: "Active" },
+      },
+      layer,
+    });
+
+    expect(screen.getByText("name")).toBeInTheDocument();
+    expect(screen.getByText("Clinic A")).toBeInTheDocument();
+    expect(screen.queryByText("status")).not.toBeInTheDocument();
+    expect(screen.queryByText("Active")).not.toBeInTheDocument();
   });
 });
