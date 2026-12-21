@@ -21,6 +21,7 @@ import type {
   NoopPayload,
   NoopState,
 } from "@job-server/testing/createNoopJobHandler";
+import type { LightMyRequestResponse } from "fastify";
 
 const SECRET = "example-shared-secret-0001";
 const IDLE_EXIT_MS = 120_000;
@@ -42,7 +43,7 @@ function _createHarness(
   jobStore: FakeJobStore;
   exitCodes: number[];
   runtime: JobServerRuntime;
-  postWake: () => ReturnType<JobServerRuntime["app"]["inject"]>;
+  postWake: () => Promise<LightMyRequestResponse>;
 } {
   const jobStore = createFakeJobStore(options.claimedJobs ?? []);
   const exitCodes: number[] = [];

@@ -285,11 +285,11 @@ async function _stopTracker(context: TrackerContext): Promise<void> {
     state.didTimeOutForInactivity;
   if (!isAborted) {
     const pendingWrites = [
-      state.inFlightHeartbeat,
-      state.inFlightSave,
-    ].filter((pending): pending is Promise<unknown> => {
-      return pending !== undefined;
-    });
+      ...(state.inFlightHeartbeat === undefined
+        ? []
+        : [state.inFlightHeartbeat]),
+      ...(state.inFlightSave === undefined ? [] : [state.inFlightSave]),
+    ];
     await awaitAllWithBoundedGrace({
       promises: pendingWrites,
       signal: state.rpcSignal,
