@@ -14,6 +14,7 @@ import { describe, expect, it, vi } from "vitest";
 import { AvandarAppProvider } from "@/components/providers/AvandarAppProvider";
 import { fireEvent, render, screen } from "@/test-utils";
 import { DataExplorerDrawer } from "@/views/DataExplorerApp/DataExplorerDrawer/DataExplorerDrawer";
+import { useDrawerDisclosure } from "@/views/DataExplorerApp/DataExplorerDrawer/useDrawerDisclosure";
 import { DataExplorerStateManager } from "@/views/DataExplorerApp/DataExplorerStateManager/DataExplorerStateManager";
 import type { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
 import type { QueryResult } from "$/models/queries/QueryResult/QueryResult";
@@ -229,5 +230,46 @@ describe("DataExplorerDrawer", () => {
     expect(
       screen.getByText(/run a query to configure a chart/i),
     ).toBeInTheDocument();
+  });
+
+  it("opens directly to the Visualizations tab when driven by an external disclosure", () => {
+    function ControlledDrawerHost() {
+      const disclosure = useDrawerDisclosure();
+      return (
+        <>
+          <button
+            type="button"
+            onClick={() => {
+              disclosure.onTabChange("visualizations");
+            }}
+          >
+            Open chart settings
+          </button>
+          <DataExplorerDrawer
+            columns={COLUMNS}
+            data={DATA}
+            splitColumnName={undefined}
+            chartRef={createRef<HTMLDivElement>()}
+            disclosure={disclosure}
+          />
+        </>
+      );
+    }
+
+    render(
+      <AvandarAppProvider>
+        <DataExplorerStateManager.Provider>
+          <ControlledDrawerHost />
+        </DataExplorerStateManager.Provider>
+      </AvandarAppProvider>,
+    );
+
+    _expectOpen(false);
+    fireEvent.click(
+      screen.getByRole("button", { name: "Open chart settings" }),
+    );
+
+    _expectOpen(true);
+    expect(_getTab(/visualizations/i)).toHaveAttribute("aria-selected", "true");
   });
 });

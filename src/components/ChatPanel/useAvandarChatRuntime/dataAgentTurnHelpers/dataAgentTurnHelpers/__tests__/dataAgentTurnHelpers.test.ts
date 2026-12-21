@@ -126,6 +126,49 @@ describe("createExplorerShowQuery", () => {
 
     expect(outcome).not.toHaveProperty("previewRows");
   });
+
+  it("prepares chat viz reconciliation with undefined when no chart is requested", async () => {
+    const turn = createTurnOptions();
+
+    await createExplorerShowQuery(turn)({
+      sql: "select 1",
+      summary: "duplicates",
+    });
+
+    expect(
+      turn.dataExplorerDispatch.prepareVizForChatQuery,
+    ).toHaveBeenCalledWith(undefined);
+    expect(turn.dataExplorerDispatch.setActiveVizType).not.toHaveBeenCalled();
+  });
+
+  it("prepares chat viz reconciliation with the requested chart type", async () => {
+    const turn = createTurnOptions();
+
+    await createExplorerShowQuery(turn)({
+      sql: "select 1",
+      summary: "weekly cases",
+      chart: "line",
+    });
+
+    expect(
+      turn.dataExplorerDispatch.prepareVizForChatQuery,
+    ).toHaveBeenCalledWith("line");
+    expect(turn.dataExplorerDispatch.setActiveVizType).not.toHaveBeenCalled();
+  });
+
+  it("ignores an unrecognized chart name and falls back to non-chart preparation", async () => {
+    const turn = createTurnOptions();
+
+    await createExplorerShowQuery(turn)({
+      sql: "select 1",
+      summary: "weekly cases",
+      chart: "not-a-real-chart",
+    });
+
+    expect(
+      turn.dataExplorerDispatch.prepareVizForChatQuery,
+    ).toHaveBeenCalledWith(undefined);
+  });
 });
 
 describe("loadDataAgentDatasets", () => {

@@ -14,7 +14,7 @@ function _createRequiredKeySchema({
     error: (issue) => {
       return issue.input === undefined ? missingMessage : invalidMessage;
     },
-  });
+  }).min(1, { error: missingMessage });
 }
 
 type VizConfigSchemaMessages = {
@@ -43,7 +43,7 @@ function _buildKeySchemas(messages: Readonly<VizConfigSchemaMessages>) {
       missingMessage: messages.valueMissing,
       invalidMessage: messages.valueInvalid,
     }),
-    SeriesArraySchema: array(looseObject({ key: string() })).min(1, {
+    SeriesArraySchema: array(looseObject({ key: string().min(1) })).min(1, {
       error: messages.seriesEmpty,
     }),
   };

@@ -133,6 +133,7 @@ export const DataExplorerSourceActions = {
     return {
       ...updatedState,
       queryTrigger: state.queryTrigger,
+      pendingChatViz: state.pendingChatViz,
       sourceCatalog: { ...catalog, columns },
     };
   },

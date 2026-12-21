@@ -164,6 +164,7 @@ export const DataExplorerStateManager = createAppStateManager({
           rawSql: undefined,
           isStructuredQueryInSync: true,
           sqlSyncWarnings: [],
+          pendingChatViz: undefined,
         };
       }
       // Setting raw SQL via this action does not run the parser; the parser
@@ -175,6 +176,7 @@ export const DataExplorerStateManager = createAppStateManager({
         lastResultColumns: undefined,
         isStructuredQueryInSync: false,
         sqlSyncWarnings: state.sqlSyncWarnings,
+        pendingChatViz: undefined,
       };
     },
 
@@ -196,6 +198,7 @@ export const DataExplorerStateManager = createAppStateManager({
         isStructuredQueryInSync: false,
         lastResultColumns: undefined,
         pendingUrlVizConfig: undefined,
+        pendingChatViz: undefined,
         nlPrompt: undefined,
         columnBindings: columnBindings
           ? { ...columnBindings, sqlKey: normalizeSqlForSubquery(sql) }
@@ -218,6 +221,7 @@ export const DataExplorerStateManager = createAppStateManager({
         queryTrigger: "plugin_command",
         lastResultColumns: undefined,
         pendingUrlVizConfig: undefined,
+        pendingChatViz: undefined,
       };
     },
 
@@ -273,7 +277,11 @@ export const DataExplorerStateManager = createAppStateManager({
       state: DataExplorerAppState,
       lastQueryError: string | undefined,
     ): DataExplorerAppState => {
-      return { ...state, lastQueryError };
+      return {
+        ...state,
+        lastQueryError,
+        ...(lastQueryError !== undefined ? { pendingChatViz: undefined } : {}),
+      };
     },
 
     /**

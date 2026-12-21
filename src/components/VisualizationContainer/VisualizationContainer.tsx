@@ -24,6 +24,12 @@ type Props = {
 
   /** The visualization config that drives what is rendered. */
   vizConfig: AvaVizConfig;
+
+  /**
+   * Opens the host's chart settings panel when a built-in chart's config is
+   * incomplete. Omitted on surfaces without a chart settings drawer.
+   */
+  onOpenVizSettings?: () => void;
 };
 
 /**
@@ -41,6 +47,7 @@ export function VisualizationContainer({
   data,
   dateColumns,
   vizConfig,
+  onOpenVizSettings,
 }: Props): JSX.Element {
   if (vizConfig.vizType === "plugin") {
     return (
@@ -59,6 +66,7 @@ export function VisualizationContainer({
       data={data}
       dateColumns={dateColumns}
       vizConfig={vizConfig}
+      onOpenVizSettings={onOpenVizSettings}
     />
   );
 }

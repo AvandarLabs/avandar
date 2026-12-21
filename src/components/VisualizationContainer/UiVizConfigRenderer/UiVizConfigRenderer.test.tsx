@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 import { VIZ_RENDER_LIMITS } from "$/config/GlobalVizConfig";
 import { UiVizConfigRenderer } from "@/components/VisualizationContainer/UiVizConfigRenderer/UiVizConfigRenderer";
-import { render, screen } from "@/test-utils";
+import { fireEvent, render, screen } from "@/test-utils";
+import type { BuiltInUiVizConfig } from "$/models/vizs/UiVizConfig/UiVizConfig.types";
 import type { UnknownDataFrame } from "@avandar/utils";
 
 vi.mock("@/utils/notifications/notify", async (importOriginal) => {
@@ -101,8 +102,8 @@ describe("UiVizConfigRenderer", () => {
     expect(screen.getByTestId("data-grid")).toHaveTextContent("cases,week");
   });
 
-  it("shows the missing X axis message instead of a bar chart with no X axis", () => {
-    render(
+  it("shows a friendly empty state without internal keys instead of an incomplete bar chart", () => {
+    const { container } = render(
       <UiVizConfigRenderer
         uiVizConfig={{
           vizType: "bar",
@@ -118,8 +119,139 @@ describe("UiVizConfigRenderer", () => {
     );
     expect(screen.queryByTestId("bar-chart")).not.toBeInTheDocument();
     expect(
-      screen.getByText("You haven't chosen an X axis"),
+      screen.getByRole("heading", { name: "Set up this chart" }),
     ).toBeInTheDocument();
+    expect(
+      screen.getByText("Choose an X axis to draw this chart."),
+    ).toBeInTheDocument();
+    expect(container.textContent).not.toMatch(
+      /xAxisKey|nameKey|valueKey|xKey|sizeKey|→ at|✖/,
+    );
+    expect(container.querySelector('[role="alert"]')).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: "Open chart settings" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("shows chart-specific guidance with no internal keys across every built-in chart type", () => {
+    const incompleteCases: ReadonlyArray<{
+      config: Exclude<BuiltInUiVizConfig, { vizType: "table" }>;
+      expectedGuidance: string;
+    }> = [
+      {
+        config: {
+          vizType: "bar",
+          xAxisKey: undefined,
+          series: [],
+          layout: "group",
+          withLegend: false,
+        },
+        expectedGuidance: "Choose an X axis and at least one series.",
+      },
+      {
+        config: {
+          vizType: "line",
+          xAxisKey: undefined,
+          series: [],
+          withLegend: false,
+        },
+        expectedGuidance: "Choose an X axis and at least one series.",
+      },
+      {
+        config: {
+          vizType: "area",
+          xAxisKey: "week",
+          series: [],
+          layout: "default",
+          withLegend: false,
+        },
+        expectedGuidance: "Add at least one series to draw this chart.",
+      },
+      {
+        config: {
+          vizType: "scatter",
+          series: [],
+        },
+        expectedGuidance: "Add at least one series with X and Y columns.",
+      },
+      {
+        config: {
+          vizType: "pie",
+          nameKey: undefined,
+          valueKey: undefined,
+          isDonut: false,
+          withLabels: false,
+          labelsType: "value",
+        },
+        expectedGuidance: "Choose a name column and a value column.",
+      },
+      {
+        config: {
+          vizType: "funnel",
+          nameKey: "week",
+          valueKey: undefined,
+        },
+        expectedGuidance: "Choose a value column to draw this chart.",
+      },
+      {
+        config: {
+          vizType: "radar",
+          nameKey: undefined,
+          series: [],
+          withLegend: false,
+        },
+        expectedGuidance: "Choose a category axis and at least one series.",
+      },
+      {
+        config: {
+          vizType: "bubble",
+          series: [],
+        },
+        expectedGuidance: "Add at least one series with X, Y, and size columns.",
+      },
+    ];
+
+    incompleteCases.forEach(({ config, expectedGuidance }) => {
+      const { container, unmount } = render(
+        <UiVizConfigRenderer
+          uiVizConfig={config}
+          data={DATA}
+          dateColumns={NO_DATE_COLUMNS}
+          columnNames={["week", "cases"]}
+        />,
+      );
+      expect(
+        screen.getByRole("heading", { name: "Set up this chart" }),
+      ).toBeInTheDocument();
+      expect(screen.getByText(expectedGuidance)).toBeInTheDocument();
+      expect(container.textContent).not.toMatch(
+        /xAxisKey|nameKey|valueKey|xKey|sizeKey|→ at|✖|\bat series\b/,
+      );
+      unmount();
+    });
+  });
+
+  it("renders and triggers Open chart settings when onOpenVizSettings is provided", () => {
+    const onOpenVizSettings = vi.fn();
+    render(
+      <UiVizConfigRenderer
+        uiVizConfig={{
+          vizType: "line",
+          xAxisKey: undefined,
+          series: [],
+          withLegend: false,
+        }}
+        data={DATA}
+        dateColumns={NO_DATE_COLUMNS}
+        columnNames={["week", "cases"]}
+        onOpenVizSettings={onOpenVizSettings}
+      />,
+    );
+
+    const button = screen.getByRole("button", { name: "Open chart settings" });
+    fireEvent.click(button);
+
+    expect(onOpenVizSettings).toHaveBeenCalledTimes(1);
   });
 
   it("passes at most the bar render limit of rows to the bar chart", () => {

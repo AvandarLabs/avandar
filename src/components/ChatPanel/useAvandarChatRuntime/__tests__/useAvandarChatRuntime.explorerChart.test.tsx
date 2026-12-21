@@ -61,6 +61,76 @@ describe("useAvandarChatRuntime chart blocks in the Data Explorer", () => {
     expect(getLastAssistantText()).toBe("Weekly cases over the whole period.");
   });
 
+  it("falls back to table when a plain follow-up returns incompatible columns after a chart answer", async () => {
+    await renderAppAt("/alpha/data-explorer");
+    runQueryMock
+      .mockResolvedValueOnce({
+        result: {
+          id: "weekly",
+          columns: [
+            { name: "week", dataType: "date" },
+            { name: "cases", dataType: "bigint" },
+          ],
+          data: [{ week: "2024-01-01", cases: 12 }],
+          numRows: 1,
+        },
+        didAutoLimit: false,
+      })
+      .mockResolvedValueOnce({
+        result: {
+          id: "duplicates",
+          columns: [
+            { name: "record_id", dataType: "varchar" },
+            { name: "email", dataType: "varchar" },
+          ],
+          data: [{ record_id: "r-1", email: "dup@example.com" }],
+          numRows: 1,
+        },
+        didAutoLimit: false,
+      });
+
+    let messageTurn = 0;
+    apiPostMock.mockImplementation((request: { route?: string }) => {
+      if (request.route !== "chat/:workspaceId/messages") {
+        return Promise.resolve({ title: "Weekly cases" });
+      }
+      messageTurn += 1;
+      if (messageTurn === 1) {
+        return Promise.resolve(
+          Model.make("ChatResponse", {
+            assistantText: "Weekly cases as a line chart.",
+            dashboardBlock: {
+              kind: "DataViz",
+              prompt: "Cases by week",
+              sql: makeSqlFromDatasetId(DATASET_A_ID),
+              vizType: "line",
+            },
+          }),
+        );
+      }
+      return Promise.resolve(
+        Model.make("ChatResponse", {
+          assistantText: "Here are the duplicate records.",
+          generatedSql: {
+            sql: `SELECT "record_id", "email" FROM "${DATASET_A_ID}"`,
+          },
+        }),
+      );
+    });
+
+    await sendChatMessage("Plot weekly cases as a line chart");
+    await waitFor(() => {
+      expect(harness.explorerState?.vizConfig.vizType).toBe("line");
+      expect(harness.explorerState?.pendingChatViz).toBeUndefined();
+    });
+
+    await sendChatMessage("Which records are duplicates?");
+    await waitFor(() => {
+      expect(harness.explorerState?.vizConfig.vizType).toBe("table");
+      expect(harness.explorerState?.pendingChatViz).toBeUndefined();
+    });
+  });
+
   it("says a heading block needs a dashboard instead of claiming it was added", async () => {
     await renderAppAt("/alpha/data-explorer");
     apiPostMock.mockResolvedValueOnce(

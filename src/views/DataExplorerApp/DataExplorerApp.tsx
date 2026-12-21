@@ -1,10 +1,11 @@
 import { useLingui } from "@lingui/react/macro";
 import { Stack } from "@mantine/core";
 import { useDisclosure } from "@mantine/hooks";
-import { useRef } from "react";
+import { useCallback, useRef } from "react";
 import { AppSlate } from "@/components/layouts/AppSlate/AppSlate";
 import { DataExplorerCanvas } from "@/views/DataExplorerApp/DataExplorerCanvas";
 import { DataExplorerDrawer } from "@/views/DataExplorerApp/DataExplorerDrawer/DataExplorerDrawer";
+import { useDrawerDisclosure } from "@/views/DataExplorerApp/DataExplorerDrawer/useDrawerDisclosure";
 import { DataExplorerToolbar } from "@/views/DataExplorerApp/DataExplorerToolbar";
 import { GeneratedPromptBanner } from "@/views/DataExplorerApp/GeneratedPromptBanner/GeneratedPromptBanner";
 import { OpenDatasetModal } from "@/views/DataExplorerApp/OpenDatasetDrawer/OpenDatasetModal";
@@ -21,12 +22,40 @@ type Props = {
   }) => void;
 };
 
-/** Renders data explorer app. */
-export function DataExplorerApp({ urlSearch, navigate }: Props): ReactNode {
-  const { t } = useLingui();
+function useDataExplorerControls({ urlSearch, navigate }: Props) {
   const [isOpenModalOpen, openModal] = useDisclosure(false);
-  const chartRef = useRef<HTMLDivElement>(null);
+  const drawerDisclosure = useDrawerDisclosure();
+  const { onTabChange } = drawerDisclosure;
   const session = useDataExplorerSession({ urlSearch, navigate });
+  const onOpenVizSettings = useCallback(() => {
+    onTabChange("visualizations");
+  }, [onTabChange]);
+  const onOpenDataset = useCallback(
+    (
+      info: Parameters<typeof session.onOpenDataset>[0],
+      rawSql: string,
+    ) => {
+      session.onOpenDataset(info, rawSql);
+      openModal.close();
+    },
+    [session, openModal],
+  );
+  return {
+    isOpenModalOpen,
+    openModal,
+    drawerDisclosure,
+    session,
+    onOpenVizSettings,
+    onOpenDataset,
+  };
+}
+
+/** Renders data explorer app. */
+export function DataExplorerApp(props: Props): ReactNode {
+  const { t } = useLingui();
+  const controls = useDataExplorerControls(props);
+  const { session } = controls;
+  const chartRef = useRef<HTMLDivElement>(null);
 
   return (
     <AppSlate title={t`Data Explorer`}>
@@ -34,7 +63,7 @@ export function DataExplorerApp({ urlSearch, navigate }: Props): ReactNode {
         <DataExplorerToolbar
           session={session}
           onReset={session.onReset}
-          onOpenDatasetModal={openModal.open}
+          onOpenDatasetModal={controls.openModal.open}
         />
         <GeneratedPromptBanner />
         <QueryExplorerResultsChrome
@@ -48,21 +77,20 @@ export function DataExplorerApp({ urlSearch, navigate }: Props): ReactNode {
           columnCodes={session.columnCodes}
           rawColumns={session.queryResults?.columns}
           chartInput={session.chartInput}
+          onOpenVizSettings={controls.onOpenVizSettings}
         />
         <DataExplorerDrawer
           columns={session.queryResultColumns}
           data={session.queryResultData}
           splitColumnName={session.chartInput.splitColumnName}
           chartRef={chartRef}
+          disclosure={controls.drawerDisclosure}
         />
       </Stack>
       <OpenDatasetModal
-        opened={isOpenModalOpen}
-        onClose={openModal.close}
-        onOpen={(info, rawSql) => {
-          session.onOpenDataset(info, rawSql);
-          openModal.close();
-        }}
+        opened={controls.isOpenModalOpen}
+        onClose={controls.openModal.close}
+        onOpen={controls.onOpenDataset}
       />
     </AppSlate>
   );

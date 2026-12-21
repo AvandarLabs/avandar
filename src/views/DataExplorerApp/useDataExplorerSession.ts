@@ -130,10 +130,10 @@ function useSyncColumnBindingsToState({
   useEffect(
     function synchronizeQueryResultColumnBindings() {
       if (schema && !isLoadingResults) {
-        dispatch.syncVizFromQueryResult(schema.columns);
         if (schema.registry !== state.columnBindings) {
           dispatch.setColumnBindings(schema.registry);
         }
+        dispatch.syncVizFromQueryResult(schema.columns);
       }
     },
     [
@@ -142,6 +142,7 @@ function useSyncColumnBindingsToState({
       dispatch,
       state.columnBindings,
       state.vizConfig.vizType,
+      state.pendingChatViz,
     ],
   );
 }

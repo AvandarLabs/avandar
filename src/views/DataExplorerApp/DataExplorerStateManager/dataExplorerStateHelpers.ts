@@ -1,4 +1,5 @@
 import { objectFilter, objectValuesMap } from "@avandar/utils";
+import { match } from "ts-pattern";
 import { structuredQueryToSql } from "$/models/queries/StructuredQuery/structuredQueryToSql/structuredQueryToSql";
 import { AvaVizConfigs } from "$/models/vizs/AvaVizConfig/AvaVizConfigs/AvaVizConfigs";
 import { makePluginVizMemoryKey } from "@/lib/plugins/vizs/pluginVizOptionHelpers";
@@ -88,7 +89,96 @@ export function applyQueryChange(
     isStructuredQueryInSync: true,
     sqlSyncWarnings: [],
     queryTrigger: "structured_change",
+    pendingChatViz: undefined,
   };
+}
+
+function _hasText(value: string | undefined): boolean {
+  return value !== undefined && value.trim().length > 0;
+}
+
+function _hasValidSeries<TEntry>(options: {
+  series: readonly TEntry[];
+  isEntryValid: (entry: TEntry) => boolean;
+}): boolean {
+  const { series, isEntryValid } = options;
+  return series.length > 0 && series.every(isEntryValid);
+}
+
+function _hasValidKeySeries(series: ReadonlyArray<{ key: string }>): boolean {
+  return _hasValidSeries({
+    series,
+    isEntryValid: (entry) => {
+      return _hasText(entry.key);
+    },
+  });
+}
+
+function _hasValidCoordinateSeries(options: {
+  series: ReadonlyArray<{ key: string; xKey: string; sizeKey?: string }>;
+  requiresSize: boolean;
+}): boolean {
+  return _hasValidSeries({
+    series: options.series,
+    isEntryValid: (entry) => {
+      return (
+        _hasText(entry.key) &&
+        _hasText(entry.xKey) &&
+        (!options.requiresSize || _hasText(entry.sizeKey))
+      );
+    },
+  });
+}
+
+/**
+ * Returns true when every column ID referenced by `config` resolves in
+ * `columns` and every required slot for that chart type is filled.
+ *
+ * Used by `DataExplorerVizActions.syncVizFromQueryResult` to decide whether a
+ * non-chart chat follow-up can keep the active chart or should fall back to
+ * `table`.
+ */
+export function isVizConfigSatisfiedByColumns(
+  options: Readonly<{
+    config: Readonly<AvaVizConfig.T>;
+    columns: readonly QueryResult.ColumnWithId[];
+  }>,
+): boolean {
+  const { config: uiConfig, issues } = AvaVizConfigs.toUiVizConfig(options);
+  if (issues.length > 0) {
+    return false;
+  }
+  return match(uiConfig)
+    .with({ vizType: "table" }, { vizType: "plugin" }, () => {
+      return true;
+    })
+    .with(
+      { vizType: "bar" },
+      { vizType: "line" },
+      { vizType: "area" },
+      (chart) => {
+        return _hasText(chart.xAxisKey) && _hasValidKeySeries(chart.series);
+      },
+    )
+    .with({ vizType: "radar" }, (chart) => {
+      return _hasText(chart.nameKey) && _hasValidKeySeries(chart.series);
+    })
+    .with({ vizType: "pie" }, { vizType: "funnel" }, (chart) => {
+      return _hasText(chart.nameKey) && _hasText(chart.valueKey);
+    })
+    .with({ vizType: "scatter" }, (chart) => {
+      return _hasValidCoordinateSeries({
+        series: chart.series,
+        requiresSize: false,
+      });
+    })
+    .with({ vizType: "bubble" }, (chart) => {
+      return _hasValidCoordinateSeries({
+        series: chart.series,
+        requiresSize: true,
+      });
+    })
+    .exhaustive();
 }
 
 /**
@@ -174,7 +264,9 @@ export function makeStateFromPluginVizConfig(
     state.vizConfig.vizType === "plugin" &&
     makePluginVizMemoryKey(state.vizConfig) === memoryKey
   ) {
-    return state;
+    return state.pendingChatViz === undefined
+      ? state
+      : { ...state, pendingChatViz: undefined };
   }
   const rememberedConfig = state.pluginVizConfigMemory[memoryKey];
   return {
@@ -189,6 +281,7 @@ export function makeStateFromPluginVizConfig(
             resultColumns: state.lastResultColumns,
           }),
     pendingUrlVizConfig: undefined,
+    pendingChatViz: undefined,
   };
 }
 

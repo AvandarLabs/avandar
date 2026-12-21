@@ -5,6 +5,41 @@ import { useCurrentWorkspace } from "@/hooks/workspaces/useCurrentWorkspace";
 import { DataExplorerStateManager } from "@/views/DataExplorerApp/DataExplorerStateManager/DataExplorerStateManager";
 import { useDataQuery } from "@/views/DataExplorerApp/useDataQuery/useDataQuery";
 
+function useSyncStandInViz(options: {
+  isLoadingResults: boolean;
+  queryResults: ReturnType<typeof useDataQuery>[0];
+}): void {
+  const state = DataExplorerStateManager.useState();
+  const dispatch = DataExplorerStateManager.useDispatch();
+  const { isLoadingResults, queryResults } = options;
+
+  useEffect(
+    function syncVizFromQueryResult() {
+      if (!isLoadingResults && queryResults?.columns) {
+        const bound = reconcileQueryResultColumnBindings({
+          scopeKey: "chat-test",
+          sqlKey: state.rawSql ?? "",
+          columns: queryResults.columns,
+          projections: [],
+          previous: state.columnBindings,
+        });
+        if (bound.registry !== state.columnBindings) {
+          dispatch.setColumnBindings(bound.registry);
+        }
+        dispatch.syncVizFromQueryResult(bound.columns);
+      }
+    },
+    [
+      isLoadingResults,
+      queryResults,
+      dispatch,
+      state.rawSql,
+      state.columnBindings,
+      state.pendingChatViz,
+    ],
+  );
+}
+
 /**
  * Runs the explorer's query and records its outcome the way `DataExplorerApp`
  * does (`useDataQuery` plus its `syncLastQueryError` and
@@ -38,21 +73,6 @@ export function DataExplorerStandIn(): React.ReactNode {
     [dataQuery.isError, dataQuery.error, state.lastQueryError, dispatch],
   );
 
-  useEffect(
-    function syncVizFromQueryResult() {
-      if (!isLoadingResults && queryResults?.columns) {
-        dispatch.syncVizFromQueryResult(
-          reconcileQueryResultColumnBindings({
-            scopeKey: "chat-test",
-            sqlKey: state.rawSql ?? "",
-            columns: queryResults.columns,
-            projections: [],
-            previous: undefined,
-          }).columns,
-        );
-      }
-    },
-    [isLoadingResults, queryResults, dispatch, state.rawSql],
-  );
+  useSyncStandInViz({ isLoadingResults, queryResults });
   return null;
 }

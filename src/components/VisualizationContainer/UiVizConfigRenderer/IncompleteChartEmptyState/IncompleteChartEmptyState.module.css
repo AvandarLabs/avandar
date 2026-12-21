@@ -1,0 +1,26 @@
+.emptyState {
+  animation: chart-empty-in var(--ava-animation-duration-normal)
+    var(--ava-animation-easing-out);
+}
+
+.heading {
+  text-wrap: balance;
+}
+
+@keyframes chart-empty-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .emptyState {
+    animation: none;
+  }
+}

@@ -64,6 +64,7 @@ describe("applyChatModelTurnResponse", () => {
           setRawSql: vi.fn(),
           setNlPrompt,
           applySqlMapping: vi.fn(),
+          prepareVizForChatQuery: vi.fn(),
         },
         dashboardEditorDispatch: {},
         chatPanelDispatch: {},
@@ -71,6 +72,95 @@ describe("applyChatModelTurnResponse", () => {
     );
 
     expect(setNlPrompt).toHaveBeenCalledWith("Show @US deaths");
+  });
+
+  it("prepares chat viz reconciliation with undefined when applying plain generated SQL", async () => {
+    const prepareVizForChatQuery = vi.fn();
+
+    await applyChatModelTurnResponse(
+      createPartialDoubleForTest<
+        Parameters<typeof applyChatModelTurnResponse>[0]
+      >({
+        response: Model.make("ChatResponse", {
+          assistantText: "Here are the duplicates.",
+          generatedSql: { sql: "SELECT id, email FROM requests" },
+        }),
+        apiMessages: [
+          Model.make("ChatClientMessage", {
+            role: "user",
+            content: "Which requests are duplicates?",
+          }),
+        ],
+        currentUser: undefined,
+        currentPageContext: Model.make("ChatPageContext", {
+          app: "data-explorer",
+        }),
+        workspaceId: "workspace-1",
+        isGenerationStale: () => {
+          return false;
+        },
+        copyRef: { current: {} as ChatRuntimeCopy },
+        parseSqlRef: { current: vi.fn() },
+        dashboardEditorStateRef: { current: {} },
+        dataExplorerDispatch: {
+          setRawSql: vi.fn(),
+          setNlPrompt: vi.fn(),
+          applySqlMapping: vi.fn(),
+          prepareVizForChatQuery,
+        },
+        dashboardEditorDispatch: {},
+        chatPanelDispatch: {},
+      }),
+    );
+
+    expect(prepareVizForChatQuery).toHaveBeenCalledWith(undefined);
+  });
+
+  it("prepares chat viz reconciliation with the chart type for a DataViz dashboard block in the explorer", async () => {
+    const prepareVizForChatQuery = vi.fn();
+
+    await applyChatModelTurnResponse(
+      createPartialDoubleForTest<
+        Parameters<typeof applyChatModelTurnResponse>[0]
+      >({
+        response: Model.make("ChatResponse", {
+          assistantText: "Weekly cases.",
+          dashboardBlock: {
+            kind: "DataViz",
+            prompt: "Cases by week",
+            sql: "SELECT week, count(*) AS cases FROM requests GROUP BY 1",
+            vizType: "line",
+          },
+        }),
+        apiMessages: [
+          Model.make("ChatClientMessage", {
+            role: "user",
+            content: "Put it in a line chart",
+          }),
+        ],
+        currentUser: undefined,
+        currentPageContext: Model.make("ChatPageContext", {
+          app: "data-explorer",
+        }),
+        workspaceId: "workspace-1",
+        isGenerationStale: () => {
+          return false;
+        },
+        copyRef: { current: {} as ChatRuntimeCopy },
+        parseSqlRef: { current: vi.fn() },
+        dashboardEditorStateRef: { current: {} },
+        dataExplorerDispatch: {
+          setRawSql: vi.fn(),
+          setNlPrompt: vi.fn(),
+          applySqlMapping: vi.fn(),
+          prepareVizForChatQuery,
+        },
+        dashboardEditorDispatch: {},
+        chatPanelDispatch: {},
+      }),
+    );
+
+    expect(prepareVizForChatQuery).toHaveBeenCalledWith("line");
   });
 
   it("does not put a query on the explorer for a column comparison", async () => {

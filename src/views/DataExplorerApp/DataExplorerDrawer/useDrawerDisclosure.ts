@@ -7,7 +7,14 @@ import type { DrawerTab } from "@/views/DataExplorerApp/DataExplorerDrawer/DataE
  */
 type OpenState = "unopened" | "open" | "collapsed";
 
-type DrawerDisclosure = {
+/**
+ * Disclosure controller for the Data Explorer bottom drawer: which tab is
+ * selected, whether the drawer is shut, and actions to switch tabs or toggle.
+ * Returned by `useDrawerDisclosure` and optionally passed into
+ * `DataExplorerDrawer` so `DataExplorerApp` can open the Visualizations tab
+ * from the canvas empty state.
+ */
+export type DrawerDisclosure = {
   /** The tab that is showing, or that will show when the drawer reopens. */
   activeTab: DrawerTab;
 

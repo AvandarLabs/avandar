@@ -11,6 +11,7 @@ import { useDrawerDisclosure } from "@/views/DataExplorerApp/DataExplorerDrawer/
 import { DataExplorerStateManager } from "@/views/DataExplorerApp/DataExplorerStateManager/DataExplorerStateManager";
 import type { QueryResult } from "$/models/queries/QueryResult/QueryResult";
 import type { QueryEditorMode } from "@/views/DataExplorerApp/DataExplorerDrawer/QueryTabPanel";
+import type { DrawerDisclosure } from "@/views/DataExplorerApp/DataExplorerDrawer/useDrawerDisclosure";
 import type { UnknownDataFrame } from "@avandar/utils";
 import type { ComponentProps, ReactNode, RefObject } from "react";
 
@@ -40,10 +41,16 @@ type Props = {
    * own is the region the two share, which is what caps the drag.
    */
   chartRef: RefObject<HTMLElement | null>;
+
+  /**
+   * Optional shared disclosure controller when a parent (such as
+   * `DataExplorerApp`) needs to open a specific tab programmatically.
+   */
+  disclosure?: DrawerDisclosure;
 };
 
 type DataExplorerDrawerState = {
-  disclosure: ReturnType<typeof useDrawerDisclosure>;
+  disclosure: DrawerDisclosure;
   queryEditorMode: QueryEditorMode;
   railProps: ComponentProps<typeof DataExplorerDrawerRail>;
   vizPanelProps: ComponentProps<typeof DataExplorerDrawerVizPanel>;
@@ -52,7 +59,8 @@ type DataExplorerDrawerState = {
 function useDataExplorerDrawerState(props: Props): DataExplorerDrawerState {
   const [{ vizConfig, isStructuredQueryInSync }, dispatch] =
     DataExplorerStateManager.useContext();
-  const disclosure = useDrawerDisclosure();
+  const localDisclosure = useDrawerDisclosure();
+  const disclosure = props.disclosure ?? localDisclosure;
   const [queryEditorMode, setQueryEditorMode] =
     useState<QueryEditorMode>("manual");
   const railProps: ComponentProps<typeof DataExplorerDrawerRail> = {

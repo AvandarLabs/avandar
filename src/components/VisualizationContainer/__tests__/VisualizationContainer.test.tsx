@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { screen } from "@/test-utils";
+import { fireEvent, screen } from "@/test-utils";
 import { VisualizationContainerTestFixtures } from "./VisualizationContainerTestFixtures";
 import type { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
 import type { UnknownDataFrame } from "@avandar/utils";
@@ -200,17 +200,30 @@ describe("VisualizationContainer", () => {
     expect(bar).toHaveAttribute("data-y", "value");
   });
 
-  it("shows an error callout when the bar chart is missing axes", () => {
-    renderViz({
-      vizType: "bar",
-      xAxisKey: undefined,
-      series: [],
-      layout: "group",
-      withLegend: true,
-    });
+  it("shows the incomplete-chart empty state and forwards onOpenVizSettings when the bar chart is missing axes", () => {
+    const onOpenVizSettings = vi.fn();
+    renderViz(
+      {
+        vizType: "bar",
+        xAxisKey: undefined,
+        series: [],
+        layout: "group",
+        withLegend: true,
+      },
+      undefined,
+      { onOpenVizSettings },
+    );
     expect(screen.queryByTestId("bar-chart")).not.toBeInTheDocument();
-    expect(screen.getByText(/cannot be displayed/i)).toBeInTheDocument();
-    expect(screen.getByText(/X axis/i)).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "Set up this chart" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("Choose an X axis and at least one series."),
+    ).toBeInTheDocument();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Open chart settings" }),
+    );
+    expect(onOpenVizSettings).toHaveBeenCalledTimes(1);
   });
 
   it("renders the line chart with the chosen axes", () => {

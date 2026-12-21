@@ -1,13 +1,10 @@
-import { DangerText } from "@avandar/ui";
-import { useLingui } from "@lingui/react/macro";
 import { Box } from "@mantine/core";
 import { match } from "ts-pattern";
-import { prettifyError } from "zod";
+import { IncompleteChartEmptyState } from "@/components/VisualizationContainer/UiVizConfigRenderer/IncompleteChartEmptyState/IncompleteChartEmptyState";
 import css from "@/components/VisualizationContainer/UiVizConfigRenderer/UiVizConfigRenderer.module.css";
 import { useVizConfigSchemas } from "@/components/VisualizationContainer/UiVizConfigRenderer/useVizConfigSchemas";
 import { useDataGridPeriodFormatters } from "@/components/VisualizationContainer/useDataGridPeriodFormatters/useDataGridPeriodFormatters";
 import { useVizDataLimit } from "@/components/VisualizationContainer/useVizDataLimit/useVizDataLimit";
-import { VisualizationRenderError } from "@/components/VisualizationContainer/VisualizationRenderError";
 import { AreaChart } from "@/lib/ui/viz/AreaChart";
 import { BarChart } from "@/lib/ui/viz/BarChart/BarChart";
 import { BubbleChart } from "@/lib/ui/viz/BubbleChart";
@@ -31,6 +28,12 @@ type Props = Readonly<{
 
   /** The period of each per-period column the table view lists, by name. */
   bucketGrains?: Readonly<Record<string, ConceptAttribute.BucketGrain>>;
+
+  /**
+   * Opens the host's chart settings panel from an incomplete-chart empty
+   * state. Omitted on surfaces without an interactive chart settings drawer.
+   */
+  onOpenVizSettings?: () => void;
 }>;
 
 /** What each chart branch reads: its own config plus the shared inputs. */
@@ -40,6 +43,7 @@ type ChartRenderOptions<VType extends BuiltInUiVizConfig["vizType"]> =
     schemas: ReturnType<typeof useVizConfigSchemas>;
     limitedData: UnknownDataFrame;
     dateColumns: ReadonlySet<string>;
+    onOpenVizSettings?: () => void;
   }>;
 
 type RenderDataGridOptions = {
@@ -68,15 +72,11 @@ function _renderDataGrid(
   );
 }
 
-function _renderBarChart(
-  options: ChartRenderOptions<"bar"> & Readonly<{ chartName: string }>,
-): JSX.Element {
-  const { config, schemas, limitedData, dateColumns, chartName } = options;
-  const {
-    success,
-    data: validConfig,
-    error,
-  } = schemas.XYSeriesConfigSchema.safeParse(config);
+function _renderBarChart(options: ChartRenderOptions<"bar">): JSX.Element {
+  const { config, schemas, limitedData, dateColumns, onOpenVizSettings } =
+    options;
+  const { success, data: validConfig } =
+    schemas.XYSeriesConfigSchema.safeParse(config);
   if (success) {
     return (
       <Box className={css.chartWrapper}>
@@ -94,16 +94,19 @@ function _renderBarChart(
       </Box>
     );
   }
-  return <VisualizationRenderError chartName={chartName} error={error} />;
+  return (
+    <IncompleteChartEmptyState
+      config={config}
+      onOpenVizSettings={onOpenVizSettings}
+    />
+  );
 }
 
 function _renderLineChart(options: ChartRenderOptions<"line">): JSX.Element {
-  const { config, schemas, limitedData, dateColumns } = options;
-  const {
-    success,
-    data: validConfig,
-    error,
-  } = schemas.XYSeriesConfigSchema.safeParse(config);
+  const { config, schemas, limitedData, dateColumns, onOpenVizSettings } =
+    options;
+  const { success, data: validConfig } =
+    schemas.XYSeriesConfigSchema.safeParse(config);
   if (success) {
     return (
       <Box className={css.chartWrapper}>
@@ -119,16 +122,19 @@ function _renderLineChart(options: ChartRenderOptions<"line">): JSX.Element {
       </Box>
     );
   }
-  return <DangerText>{prettifyError(error)}</DangerText>;
+  return (
+    <IncompleteChartEmptyState
+      config={config}
+      onOpenVizSettings={onOpenVizSettings}
+    />
+  );
 }
 
 function _renderAreaChart(options: ChartRenderOptions<"area">): JSX.Element {
-  const { config, schemas, limitedData, dateColumns } = options;
-  const {
-    success,
-    data: validConfig,
-    error,
-  } = schemas.XYSeriesConfigSchema.safeParse(config);
+  const { config, schemas, limitedData, dateColumns, onOpenVizSettings } =
+    options;
+  const { success, data: validConfig } =
+    schemas.XYSeriesConfigSchema.safeParse(config);
   if (success) {
     return (
       <Box className={css.chartWrapper}>
@@ -145,18 +151,20 @@ function _renderAreaChart(options: ChartRenderOptions<"area">): JSX.Element {
       </Box>
     );
   }
-  return <DangerText>{prettifyError(error)}</DangerText>;
+  return (
+    <IncompleteChartEmptyState
+      config={config}
+      onOpenVizSettings={onOpenVizSettings}
+    />
+  );
 }
 
 function _renderScatterChart(
   options: ChartRenderOptions<"scatter">,
 ): JSX.Element {
-  const { config, schemas, limitedData } = options;
-  const {
-    success,
-    data: validConfig,
-    error,
-  } = schemas.ScatterPlotConfigSchema.safeParse(config);
+  const { config, schemas, limitedData, onOpenVizSettings } = options;
+  const { success, data: validConfig } =
+    schemas.ScatterPlotConfigSchema.safeParse(config);
   if (success) {
     return (
       <Box className={css.chartWrapper}>
@@ -169,16 +177,18 @@ function _renderScatterChart(
       </Box>
     );
   }
-  return <DangerText>{prettifyError(error)}</DangerText>;
+  return (
+    <IncompleteChartEmptyState
+      config={config}
+      onOpenVizSettings={onOpenVizSettings}
+    />
+  );
 }
 
 function _renderPieChart(options: ChartRenderOptions<"pie">): JSX.Element {
-  const { config, schemas, limitedData } = options;
-  const {
-    success,
-    data: validConfig,
-    error,
-  } = schemas.PieChartConfigSchema.safeParse(config);
+  const { config, schemas, limitedData, onOpenVizSettings } = options;
+  const { success, data: validConfig } =
+    schemas.PieChartConfigSchema.safeParse(config);
   if (success) {
     return (
       <Box className={css.chartWrapper}>
@@ -194,18 +204,20 @@ function _renderPieChart(options: ChartRenderOptions<"pie">): JSX.Element {
       </Box>
     );
   }
-  return <DangerText>{prettifyError(error)}</DangerText>;
+  return (
+    <IncompleteChartEmptyState
+      config={config}
+      onOpenVizSettings={onOpenVizSettings}
+    />
+  );
 }
 
 function _renderFunnelChart(
   options: ChartRenderOptions<"funnel">,
 ): JSX.Element {
-  const { config, schemas, limitedData } = options;
-  const {
-    success,
-    data: validConfig,
-    error,
-  } = schemas.FunnelChartConfigSchema.safeParse(config);
+  const { config, schemas, limitedData, onOpenVizSettings } = options;
+  const { success, data: validConfig } =
+    schemas.FunnelChartConfigSchema.safeParse(config);
   if (success) {
     return (
       <Box className={css.chartWrapper}>
@@ -218,16 +230,18 @@ function _renderFunnelChart(
       </Box>
     );
   }
-  return <DangerText>{prettifyError(error)}</DangerText>;
+  return (
+    <IncompleteChartEmptyState
+      config={config}
+      onOpenVizSettings={onOpenVizSettings}
+    />
+  );
 }
 
 function _renderRadarChart(options: ChartRenderOptions<"radar">): JSX.Element {
-  const { config, schemas, limitedData } = options;
-  const {
-    success,
-    data: validConfig,
-    error,
-  } = schemas.RadarChartConfigSchema.safeParse(config);
+  const { config, schemas, limitedData, onOpenVizSettings } = options;
+  const { success, data: validConfig } =
+    schemas.RadarChartConfigSchema.safeParse(config);
   if (success) {
     return (
       <Box className={css.chartWrapper}>
@@ -241,18 +255,20 @@ function _renderRadarChart(options: ChartRenderOptions<"radar">): JSX.Element {
       </Box>
     );
   }
-  return <DangerText>{prettifyError(error)}</DangerText>;
+  return (
+    <IncompleteChartEmptyState
+      config={config}
+      onOpenVizSettings={onOpenVizSettings}
+    />
+  );
 }
 
 function _renderBubbleChart(
   options: ChartRenderOptions<"bubble">,
 ): JSX.Element {
-  const { config, schemas, limitedData } = options;
-  const {
-    success,
-    data: validConfig,
-    error,
-  } = schemas.BubbleChartConfigSchema.safeParse(config);
+  const { config, schemas, limitedData, onOpenVizSettings } = options;
+  const { success, data: validConfig } =
+    schemas.BubbleChartConfigSchema.safeParse(config);
   if (success) {
     return (
       <Box className={css.chartWrapper}>
@@ -265,37 +281,27 @@ function _renderBubbleChart(
       </Box>
     );
   }
-  return <DangerText>{prettifyError(error)}</DangerText>;
+  return (
+    <IncompleteChartEmptyState
+      config={config}
+      onOpenVizSettings={onOpenVizSettings}
+    />
+  );
 }
 
-/**
- * Draws a chart or table from a `UiVizConfig`, a config whose columns are
- * already `QueryResult` column names. It caps the rows at the chart type's
- * render limit and checks the config's required slots before drawing, so a
- * missing axis or series shows as an error message.
- *
- * Use it wherever the column names are known without column IDs, for
- * example a chart built from rows a plugin transform produced.
- */
-export function UiVizConfigRenderer(props: Props): JSX.Element {
-  // Hook-bound `t` stays subscribed to locale changes via `useLingui()`.
-  const { t } = useLingui();
-  const schemas = useVizConfigSchemas();
-  const limitedData = useVizDataLimit(props.uiVizConfig.vizType, props.data);
-  const periodFormatters = useDataGridPeriodFormatters();
-  const shared = { schemas, limitedData, dateColumns: props.dateColumns };
-  return match(props.uiVizConfig)
-    .with({ vizType: "table" }, () => {
-      return _renderDataGrid({
-        columnNames: props.columnNames,
-        limitedData,
-        dateColumns: props.dateColumns,
-        bucketGrains: props.bucketGrains,
-        periodFormatters,
-      });
-    })
+type RenderChartOptions = Readonly<{
+  uiVizConfig: Exclude<BuiltInUiVizConfig, { vizType: "table" }>;
+  schemas: ReturnType<typeof useVizConfigSchemas>;
+  limitedData: UnknownDataFrame;
+  dateColumns: ReadonlySet<string>;
+  onOpenVizSettings?: () => void;
+}>;
+
+function _renderChart(options: RenderChartOptions): JSX.Element {
+  const { uiVizConfig, ...shared } = options;
+  return match(uiVizConfig)
     .with({ vizType: "bar" }, (config) => {
-      return _renderBarChart({ ...shared, config, chartName: t`bar chart` });
+      return _renderBarChart({ ...shared, config });
     })
     .with({ vizType: "line" }, (config) => {
       return _renderLineChart({ ...shared, config });
@@ -319,4 +325,35 @@ export function UiVizConfigRenderer(props: Props): JSX.Element {
       return _renderBubbleChart({ ...shared, config });
     })
     .exhaustive();
+}
+
+/**
+ * Draws a chart or table from a `UiVizConfig`, a config whose columns are
+ * already `QueryResult` column names. It caps the rows at the chart type's
+ * render limit and checks the config's required slots before drawing, showing
+ * a friendly empty state when required columns are missing.
+ *
+ * Use it wherever the column names are known without column IDs, for
+ * example a chart built from rows a plugin transform produced.
+ */
+export function UiVizConfigRenderer(props: Props): JSX.Element {
+  const schemas = useVizConfigSchemas();
+  const limitedData = useVizDataLimit(props.uiVizConfig.vizType, props.data);
+  const periodFormatters = useDataGridPeriodFormatters();
+  if (props.uiVizConfig.vizType === "table") {
+    return _renderDataGrid({
+      columnNames: props.columnNames,
+      limitedData,
+      dateColumns: props.dateColumns,
+      bucketGrains: props.bucketGrains,
+      periodFormatters,
+    });
+  }
+  return _renderChart({
+    uiVizConfig: props.uiVizConfig,
+    schemas,
+    limitedData,
+    dateColumns: props.dateColumns,
+    onOpenVizSettings: props.onOpenVizSettings,
+  });
 }
