@@ -291,7 +291,27 @@ describe("createSupabaseRestClient", () => {
 
     await expect(
       client.selectAll("datasets__geocoded_addresses", "access-token"),
-    ).rejects.toThrow("id");
+    ).rejects.toThrow("duplicate or non-advancing id boundary");
+  });
+
+  it("rejects non-positive or non-integer pageSize values", () => {
+    const { createClientFn } = _makeFakeClientFactory([]);
+    expect(() => {
+      createSupabaseRestClient({
+        url: "https://example.supabase.test",
+        anonKey: "anon-key",
+        pageSize: 0,
+        createClientFn,
+      });
+    }).toThrow("pageSize must be a positive integer");
+    expect(() => {
+      createSupabaseRestClient({
+        url: "https://example.supabase.test",
+        anonKey: "anon-key",
+        pageSize: 1.5,
+        createClientFn,
+      });
+    }).toThrow("pageSize must be a positive integer");
   });
 
   it("rejects keyset pages when Supabase returns a query error", async () => {

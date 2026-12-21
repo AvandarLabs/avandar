@@ -29,7 +29,7 @@ import {
   openSqliteDatabase,
   runMigrations,
 } from "./services/SqliteService/Sqlite";
-import { createSupabaseRestClient } from "./services/SupabaseRest";
+import { createSupabaseRestClient } from "./services/SupabaseRest/SupabaseRest";
 
 const APP_NAME = "Avandar";
 
@@ -163,7 +163,10 @@ registerAuthHandlers(ipcServer, keychain, authState, {
   // location mirror rows before syncing, then refresh location tables and seed
   // any empty syncable tables from Supabase. Failures are non-fatal; the
   // webview still loads against whatever remains in SQLite.
-  onAuthenticated: async (accessToken, userId) => {
+  onAuthenticated: async (accessToken, userId, isCurrent) => {
+    if (!isCurrent()) {
+      return;
+    }
     clearLocationMirrorIfAccountChanged({
       db: sqliteDb,
       accountId: userId,
@@ -181,6 +184,7 @@ registerAuthHandlers(ipcServer, keychain, authState, {
         accessToken,
         accountId: userId,
         tables: SYNCABLE_TABLES,
+        shouldCommit: isCurrent,
         logger: { log: console.log, error: console.error },
       });
     } catch (err) {

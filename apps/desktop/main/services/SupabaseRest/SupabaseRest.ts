@@ -241,6 +241,9 @@ export function createSupabaseRestClient(
   const createClientFn =
     overrides.createClientFn ?? _createDefaultSupabaseClient;
 
+  if (!Number.isInteger(pageSize) || pageSize <= 0) {
+    throw new Error("pageSize must be a positive integer");
+  }
   if (!url || !anonKey) {
     throw new Error(
       "VITE_SUPABASE_API_URL and VITE_SUPABASE_ANON_KEY must be set for the desktop snapshot bootstrap",

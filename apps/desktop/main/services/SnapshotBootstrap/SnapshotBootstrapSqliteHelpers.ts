@@ -63,6 +63,36 @@ export function readSqlitePragma(
   return Object.values(row)[0];
 }
 
+/**
+ * Runs an async task with SQLite foreign-key enforcement suspended when it was
+ * enabled on entry, restoring `PRAGMA foreign_keys = ON` in `finally`.
+ *
+ * Called by `SnapshotBootstrap` so tables can be mirrored in any order.
+ */
+export async function runWithSqliteForeignKeysSuspended(
+  options: Readonly<{
+    db: AvaSqliteDatabase;
+    onStart: () => void;
+    onDone: () => void;
+    task: () => Promise<void>;
+  }>,
+): Promise<void> {
+  const { db, onStart, onDone, task } = options;
+  const fkPragmaWasOn = readSqlitePragma({ db, name: "foreign_keys" }) === 1;
+  if (fkPragmaWasOn) {
+    db.run("pragma foreign_keys = OFF;");
+  }
+  onStart();
+  try {
+    await task();
+  } finally {
+    if (fkPragmaWasOn) {
+      db.run("pragma foreign_keys = ON;");
+    }
+    onDone();
+  }
+}
+
 function _readGeneratedColumnNames(
   options: Readonly<{ db: AvaSqliteDatabase; table: string }>,
 ): Set<string> {

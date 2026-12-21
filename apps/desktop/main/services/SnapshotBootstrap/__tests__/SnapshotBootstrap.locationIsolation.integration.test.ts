@@ -271,6 +271,62 @@ describe("bootstrapSnapshotIfNeeded location mirror account isolation", () => {
     }
   });
 
+  it("skips committing stale location mirror rows and owner when shouldCommit turns false mid-fetch", async () => {
+    const db = openLocationMirrorTestDb(dir);
+    try {
+      await seedLocationMirrorAccountA({ db, accountId: "account-a" });
+
+      let markFetchStarted: () => void = () => {};
+      const fetchStarted = new Promise<void>((resolve) => {
+        markFetchStarted = resolve;
+      });
+      let finishAddressFetch: () => void = () => {};
+      const addressFetchGate = new Promise<void>((resolve) => {
+        finishAddressFetch = resolve;
+      });
+
+      let allowCommit = true;
+      const slowRest = {
+        selectAll: async (table: string) => {
+          if (table === "datasets__geocoding_bindings") {
+            return [makeSampleBindingA()];
+          }
+          markFetchStarted();
+          await addressFetchGate;
+          return [makeSampleAddressA()];
+        },
+      };
+
+      const refreshPromise = bootstrapSnapshotIfNeeded({
+        db,
+        rest: slowRest,
+        accessToken: "token-a",
+        accountId: "account-a",
+        tables: [...LOCATION_MIRROR_TABLES],
+        shouldCommit: () => {
+          return allowCommit;
+        },
+      });
+
+      await fetchStarted;
+      allowCommit = false;
+      clearLocationMirrorTables(db);
+      finishAddressFetch();
+      await refreshPromise;
+
+      expect(readLocationBindings(db)).toEqual([]);
+      expect(readLocationAddresses(db)).toEqual([]);
+      const ownerRows = db
+        .query<{ account_id: string }, []>(
+          "select account_id from _location_mirror_owner",
+        )
+        .all();
+      expect(ownerRows).toEqual([]);
+    } finally {
+      db.close();
+    }
+  });
+
   it("clears prior owned location rows when clearLocationMirrorIfAccountChanged receives undefined accountId", async () => {
     const db = openLocationMirrorTestDb(dir);
     try {

@@ -2,11 +2,11 @@ import {
   insertRowsInActiveTransaction,
   listLocalSqliteTables,
   quoteSqliteIdent,
-  readSqlitePragma,
   readSqliteRowCount,
+  runWithSqliteForeignKeysSuspended,
 } from "./SnapshotBootstrapSqliteHelpers";
 import type { AvaSqliteDatabase } from "../SqliteService/Sqlite";
-import type { SupabaseRestClient } from "../SupabaseRest";
+import type { SupabaseRestClient } from "../SupabaseRest/SupabaseRest";
 
 /**
  * Location mirror tables that require per-account isolation and atomic full
@@ -35,8 +35,8 @@ const NOOP_LOGGER: Logger = {
 
 /**
  * Inputs for `bootstrapSnapshotIfNeeded`, providing the local SQLite database,
- * Supabase REST reader, user token, optional explicit account identifier, and
- * table names to mirror.
+ * Supabase REST reader, user token, optional explicit account identifier,
+ * optional commit-validity guard, and table names to mirror.
  */
 export type BootstrapSnapshotArgs = {
   db: AvaSqliteDatabase;
@@ -44,6 +44,7 @@ export type BootstrapSnapshotArgs = {
   accessToken: string;
   accountId?: string;
   tables: readonly string[];
+  shouldCommit?: () => boolean;
   logger?: Logger;
 };
 
@@ -51,6 +52,7 @@ type BootstrapRunContext = {
   db: AvaSqliteDatabase;
   rest: SupabaseRestClient;
   accessToken: string;
+  shouldCommit: () => boolean;
   logger: Logger;
 };
 
@@ -152,15 +154,18 @@ function _replaceLocationMirrorTables(
       }>
     >;
     accountId: string | undefined;
+    shouldCommit: () => boolean;
   }>,
-): void {
-  const { db, entries, accountId } = options;
+): boolean {
+  const { db, entries, accountId, shouldCommit } = options;
   const tx = db.transaction(() => {
+    if (!shouldCommit()) {
+      return false;
+    }
     entries.forEach(({ table, rows }) => {
       db.run(`delete from ${quoteSqliteIdent(table)};`);
       insertRowsInActiveTransaction({ db, table, rows });
     });
-
     if (accountId !== undefined) {
       db.run(`
         create table if not exists ${quoteSqliteIdent(LOCATION_MIRROR_OWNER_TABLE)} (
@@ -175,8 +180,9 @@ function _replaceLocationMirrorTables(
     } else if (listLocalSqliteTables(db).has(LOCATION_MIRROR_OWNER_TABLE)) {
       db.run(`delete from ${quoteSqliteIdent(LOCATION_MIRROR_OWNER_TABLE)};`);
     }
+    return true;
   });
-  tx();
+  return tx();
 }
 
 async function _bootstrapNonLocationTables(
@@ -185,11 +191,14 @@ async function _bootstrapNonLocationTables(
     tables: readonly string[];
   }>,
 ): Promise<void> {
-  const { db, rest, accessToken, logger } = options.context;
+  const { db, rest, accessToken, shouldCommit, logger } = options.context;
 
   // Sequential `for...of` because each iteration awaits a Supabase
   // request and shares the FK-OFF pragma scope.
   for (const table of options.tables) {
+    if (!shouldCommit()) {
+      return;
+    }
     const existing = readSqliteRowCount({ db, table });
     if (existing > 0) {
       logger.log(
@@ -206,9 +215,15 @@ async function _bootstrapNonLocationTables(
     }
 
     const tx = db.transaction(() => {
+      if (!shouldCommit()) {
+        return false;
+      }
       insertRowsInActiveTransaction({ db, table, rows });
+      return true;
     });
-    tx();
+    if (!tx()) {
+      return;
+    }
     logger.log(`[snapshot-bootstrap] ${table}: inserted ${rows.length} rows`);
   }
 }
@@ -220,7 +235,7 @@ async function _refreshLocationMirrorTables(
     accountId: string | undefined;
   }>,
 ): Promise<void> {
-  const { db, rest, accessToken, logger } = options.context;
+  const { db, rest, accessToken, shouldCommit, logger } = options.context;
   const fetchedEntries: Array<{
     table: string;
     rows: ReadonlyArray<Record<string, unknown>>;
@@ -229,44 +244,29 @@ async function _refreshLocationMirrorTables(
   // Sequential `for...of` because each iteration awaits a Supabase request and
   // all location tables must succeed before the atomic replacement commits.
   for (const table of options.tables) {
+    if (!shouldCommit()) {
+      return;
+    }
     logger.log(`[snapshot-bootstrap] fetching ${table}`);
     const rows = await rest.selectAll(table, accessToken);
     fetchedEntries.push({ table, rows });
   }
 
-  _replaceLocationMirrorTables({
+  const committed = _replaceLocationMirrorTables({
     db,
     entries: fetchedEntries,
     accountId: options.accountId,
+    shouldCommit,
   });
+  if (!committed) {
+    logger.log("[snapshot-bootstrap] skipped stale location mirror commit");
+    return;
+  }
   fetchedEntries.forEach(({ table, rows }) => {
     logger.log(
       `[snapshot-bootstrap] ${table}: replaced with ${rows.length} rows`,
     );
   });
-}
-
-async function _runWithForeignKeysSuspended(
-  options: Readonly<{
-    db: AvaSqliteDatabase;
-    logger: Logger;
-    task: () => Promise<void>;
-  }>,
-): Promise<void> {
-  const { db, logger, task } = options;
-  const fkPragmaWasOn = readSqlitePragma({ db, name: "foreign_keys" }) === 1;
-  if (fkPragmaWasOn) {
-    db.run("pragma foreign_keys = OFF;");
-  }
-  logger.log("[snapshot-bootstrap] starting");
-  try {
-    await task();
-  } finally {
-    if (fkPragmaWasOn) {
-      db.run("pragma foreign_keys = ON;");
-    }
-    logger.log("[snapshot-bootstrap] done");
-  }
 }
 
 /**
@@ -312,6 +312,22 @@ export function clearLocationMirrorIfAccountChanged(
   }
 }
 
+function _buildBootstrapRunContext(
+  args: Readonly<BootstrapSnapshotArgs>,
+): BootstrapRunContext {
+  return {
+    db: args.db,
+    rest: args.rest,
+    accessToken: args.accessToken,
+    shouldCommit:
+      args.shouldCommit ??
+      (() => {
+        return true;
+      }),
+    logger: args.logger ?? NOOP_LOGGER,
+  };
+}
+
 /**
  * Pulls syncable tables from Supabase REST into local SQLite: fills empty
  * non-location tables once, and atomically refreshes live location mirror
@@ -323,12 +339,10 @@ export function clearLocationMirrorIfAccountChanged(
 export async function bootstrapSnapshotIfNeeded(
   args: Readonly<BootstrapSnapshotArgs>,
 ): Promise<void> {
-  const context: BootstrapRunContext = {
-    db: args.db,
-    rest: args.rest,
-    accessToken: args.accessToken,
-    logger: args.logger ?? NOOP_LOGGER,
-  };
+  const context = _buildBootstrapRunContext(args);
+  if (!context.shouldCommit()) {
+    return;
+  }
   const effectiveAccountId =
     _normalizeAccountId(args.accountId) ??
     _extractAccountIdFromJwt(args.accessToken);
@@ -339,11 +353,16 @@ export async function bootstrapSnapshotIfNeeded(
       logger: context.logger,
     });
 
-  await _runWithForeignKeysSuspended({
+  await runWithSqliteForeignKeysSuspended({
     db: context.db,
-    logger: context.logger,
+    onStart: () => {
+      context.logger.log("[snapshot-bootstrap] starting");
+    },
+    onDone: () => {
+      context.logger.log("[snapshot-bootstrap] done");
+    },
     task: async () => {
-      if (liveLocationTables.length > 0) {
+      if (liveLocationTables.length > 0 && context.shouldCommit()) {
         clearLocationMirrorIfAccountChanged({
           db: context.db,
           accountId: effectiveAccountId,
@@ -353,7 +372,7 @@ export async function bootstrapSnapshotIfNeeded(
         context,
         tables: liveNonLocationTables,
       });
-      if (liveLocationTables.length > 0) {
+      if (liveLocationTables.length > 0 && context.shouldCommit()) {
         await _refreshLocationMirrorTables({
           context,
           tables: liveLocationTables,
