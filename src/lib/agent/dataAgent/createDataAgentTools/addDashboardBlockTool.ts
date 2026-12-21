@@ -254,6 +254,20 @@ type AddDashboardBlockToolSpec =
 function _checkDashboardToolPreconditions(
   context: QueryToolContext,
 ): DashboardToolResult | undefined {
+  if (context.state.isStaleRun) {
+    return _reply({
+      text: "",
+      outcome: "stale",
+      flags: { terminate: true },
+    });
+  }
+  if (context.state.mapNetworkError) {
+    return _reply({
+      text: "Could not verify map or dashboard access right now due to a connection error. Tell the user to check their connection and try again.",
+      outcome: "network_error",
+      flags: { isError: true, terminate: true },
+    });
+  }
   if (!context.host.addDashboardBlock || !context.host.checkQuery) {
     return _reply({
       text: "Dashboards cannot be changed from here. Tell the user.",

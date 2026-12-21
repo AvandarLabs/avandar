@@ -214,6 +214,30 @@ export function createDataAgentToolList(
   return [...builtInTools, ...pluginTools];
 }
 
+function _blockAfterTerminalMapOutcome(
+  state: DataAgentRunState,
+): { block: true; reason: string; terminate: true } | undefined {
+  if (state.isStaleRun) {
+    return {
+      block: true,
+      reason: "Turn is stale; skipped remaining tool calls.",
+      terminate: true,
+    };
+  }
+  if (
+    state.mapNetworkError ||
+    state.mapUnavailable ||
+    state.dashboardBlock?.mapPlacement !== undefined
+  ) {
+    return {
+      block: true,
+      reason: "Map tool call already ended this turn.",
+      terminate: true,
+    };
+  }
+  return undefined;
+}
+
 function _createAgent({
   options,
   aliases,
@@ -239,6 +263,9 @@ function _createAgent({
     },
     streamFn: options.streamFn,
     sessionId: options.sessionId,
+    beforeToolCall: () => {
+      return _blockAfterTerminalMapOutcome(state);
+    },
     prepareNextTurn: () => {
       return state.needsEscalation && escalation
         ? { model: escalation.model, thinkingLevel: escalation.thinkingLevel }
