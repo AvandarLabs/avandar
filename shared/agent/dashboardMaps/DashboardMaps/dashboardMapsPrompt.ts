@@ -9,6 +9,8 @@ import type { SqlTableAlias } from "$/models/chat/SqlTableAlias/SqlTableAlias.ts
 export const MAX_DASHBOARD_MAPS = 200;
 /** Maximum dataset creation links serialized into one chat prompt. */
 export const MAX_DASHBOARD_MAP_LINKS = 200;
+/** Maximum unique referenced datasets allowed per saved map in chat flows. */
+export const MAX_DASHBOARD_MAP_DATASETS = 500;
 /** Maximum display characters kept per map title inside prompt JSON. */
 export const MAX_MAP_NAME_CHARS = 120;
 /** Maximum escaped JSON characters for the `<dashboard_maps>` data block. */
@@ -69,6 +71,35 @@ function _buildFormattedLinks(options: {
   });
 }
 
+function _serializeAvailableJson(options: {
+  formattedMaps: ReadonlyArray<{
+    id: string;
+    name: string;
+    datasetAliases: readonly string[];
+  }>;
+  formattedLinks: ReadonlyArray<{ datasetAlias: string; href: string }>;
+}): string | undefined {
+  const fullJson = _serializePayload({
+    status: "available",
+    maps: options.formattedMaps,
+    links: options.formattedLinks,
+  });
+  if (fullJson.length <= MAX_DASHBOARD_MAPS_JSON_CHARS) {
+    return fullJson;
+  }
+  if (options.formattedLinks.length === 0) {
+    return undefined;
+  }
+  const mapsOnlyJson = _serializePayload({
+    status: "available",
+    maps: options.formattedMaps,
+    links: [],
+  });
+  return mapsOnlyJson.length <= MAX_DASHBOARD_MAPS_JSON_CHARS
+    ? mapsOnlyJson
+    : undefined;
+}
+
 function _tryFormatAvailableSection(options: {
   context: Readonly<DashboardMapContext>;
   aliasByDatasetId: ReadonlyMap<string, string>;
@@ -91,16 +122,15 @@ function _tryFormatAvailableSection(options: {
         .filter(isDefined),
     };
   });
-  const fullJson = _serializePayload({
-    status: "available",
-    maps: formattedMaps,
-    links: options.formattedLinks,
+  const safeJson = _serializeAvailableJson({
+    formattedMaps,
+    formattedLinks: options.formattedLinks,
   });
-  if (fullJson.length > MAX_DASHBOARD_MAPS_JSON_CHARS) {
+  if (!safeJson) {
     return undefined;
   }
   return {
-    text: _wrapPromptJson(fullJson),
+    text: _wrapPromptJson(safeJson),
     status: "available",
     allowedMapIds: new Set(
       options.context.maps.map((map) => {

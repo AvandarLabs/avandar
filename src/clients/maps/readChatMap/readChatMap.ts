@@ -1,10 +1,13 @@
 import { z } from "zod";
-import { DashboardMaps } from "$/agent/dashboardMaps/DashboardMaps/DashboardMaps";
+import {
+  DashboardMaps,
+  MAX_DASHBOARD_MAP_DATASETS,
+} from "$/agent/dashboardMaps/DashboardMaps/DashboardMaps";
 import { AvaSupabase } from "$/db/supabase/AvaSupabase";
 import { isDesktop } from "$/platform/isDesktop";
 
 const UUID_SCHEMA = z.uuid();
-const MAX_CHAT_MAP_DATASETS = 100;
+const DATASET_GRANT_CHUNK_SIZE = 100;
 const ACCESS_DENIED_CODES = new Set([
   "42501",
   "PGRST301",
@@ -48,20 +51,54 @@ function _isAccessDeniedError(error: unknown): boolean {
   );
 }
 
+function _chunkDatasetIds(
+  datasetIds: readonly string[],
+): Array<readonly string[]> {
+  const chunkCount = Math.ceil(datasetIds.length / DATASET_GRANT_CHUNK_SIZE);
+  return Array.from({ length: chunkCount }, (_, index) => {
+    const start = index * DATASET_GRANT_CHUNK_SIZE;
+    return datasetIds.slice(start, start + DATASET_GRANT_CHUNK_SIZE);
+  });
+}
+
 async function _readReadableDatasetIds(
   options: Readonly<{ workspaceId: string; datasetIds: readonly string[] }>,
 ): Promise<ReadonlySet<string>> {
-  const { data } = await AvaSupabase.db()
-    .from("datasets")
-    .select("id")
-    .eq("workspace_id", options.workspaceId)
-    .in("id", [...options.datasetIds])
-    .throwOnError();
-  return new Set(
-    (data ?? []).flatMap((row) => {
-      return typeof row.id === "string" ? [row.id] : [];
+  const chunks = _chunkDatasetIds(options.datasetIds);
+  const responses = await Promise.all(
+    chunks.map(async (chunk) => {
+      const { data } = await AvaSupabase.db()
+        .from("datasets")
+        .select("id")
+        .eq("workspace_id", options.workspaceId)
+        .in("id", [...chunk])
+        .throwOnError();
+      return data ?? [];
     }),
   );
+  return new Set(
+    responses.flatMap((rows) => {
+      return rows.flatMap((row) => {
+        return typeof row.id === "string" ? [row.id] : [];
+      });
+    }),
+  );
+}
+
+async function _readMapRecord(
+  options: Readonly<{ workspaceId: string; mapId: string }>,
+): Promise<{ id: string; name: string; layers: unknown } | undefined> {
+  const { data } = await AvaSupabase.db()
+    .from("maps")
+    .select("id, name, layers:config->layers")
+    .eq("workspace_id", options.workspaceId)
+    .eq("id", options.mapId)
+    .maybeSingle()
+    .throwOnError();
+  if (!data || typeof data.id !== "string" || typeof data.name !== "string") {
+    return undefined;
+  }
+  return { id: data.id, name: data.name, layers: data.layers };
 }
 
 /**
@@ -82,18 +119,15 @@ export async function readChatMap(
     return { kind: "unavailable" };
   }
   try {
-    const { data } = await AvaSupabase.db()
-      .from("maps")
-      .select("id, name, layers:config->layers")
-      .eq("workspace_id", options.workspaceId)
-      .eq("id", options.mapId)
-      .maybeSingle()
-      .throwOnError();
-    if (!data || typeof data.id !== "string" || typeof data.name !== "string") {
+    const mapRecord = await _readMapRecord(options);
+    if (!mapRecord) {
       return { kind: "unavailable" };
     }
-    const datasetIds = DashboardMaps.getDatasetIdsFromLayers(data.layers);
-    if (datasetIds.length === 0 || datasetIds.length > MAX_CHAT_MAP_DATASETS) {
+    const datasetIds = DashboardMaps.getDatasetIdsFromLayers(mapRecord.layers);
+    if (
+      datasetIds.length === 0 ||
+      datasetIds.length > MAX_DASHBOARD_MAP_DATASETS
+    ) {
       return { kind: "unavailable" };
     }
     const readableDatasetIds = await _readReadableDatasetIds({
@@ -108,7 +142,10 @@ export async function readChatMap(
     ) {
       return { kind: "unavailable" };
     }
-    return { kind: "ready", map: { id: data.id, name: data.name } };
+    return {
+      kind: "ready",
+      map: { id: mapRecord.id, name: mapRecord.name },
+    };
   } catch (error) {
     return _isAccessDeniedError(error)
       ? { kind: "unavailable" }

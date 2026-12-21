@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 /** Tests fresh map eligibility and transport vs denial error handling. */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { MAX_DASHBOARD_MAP_DATASETS } from "$/agent/dashboardMaps/DashboardMaps/DashboardMaps";
 import { readChatMap } from "@/clients/maps/readChatMap/readChatMap";
 
 const { fromMock } = vi.hoisted(() => {
@@ -212,5 +213,76 @@ describe("readChatMap", () => {
     await expect(
       readChatMap({ workspaceId: WORKSPACE_A, mapId: M1 }),
     ).resolves.toEqual({ kind: "network_error" });
+  });
+
+  it("verifies 101 readable datasets in bounded chunks and rejects maps over the shared cap", async () => {
+    const datasetIds = Array.from({ length: 101 }, (_, index) => {
+      return `bbbbbbbb-2222-4222-8222-${String(index).padStart(12, "0")}`;
+    });
+    const layers = datasetIds.map((id) => {
+      return { source: { dataSource: { __type: "Dataset", id } } };
+    });
+    const chunkQueries: Array<readonly string[]> = [];
+    fromMock.mockImplementation((table: string) => {
+      let currentInValues: readonly string[] = [];
+      const chain = {
+        select: () => {
+          return chain;
+        },
+        eq: () => {
+          return chain;
+        },
+        in: (_column: string, values: readonly string[]) => {
+          currentInValues = values;
+          return chain;
+        },
+        maybeSingle: () => {
+          return chain;
+        },
+        throwOnError: async () => {
+          if (table === "maps") {
+            return { data: { id: M1, name: "Wide Map", layers } };
+          }
+          chunkQueries.push(currentInValues);
+          return {
+            data: currentInValues.map((id) => {
+              return { id };
+            }),
+          };
+        },
+      };
+      return chain;
+    });
+
+    await expect(
+      readChatMap({ workspaceId: WORKSPACE_A, mapId: M1 }),
+    ).resolves.toEqual({ kind: "ready", map: { id: M1, name: "Wide Map" } });
+    expect(chunkQueries.map((chunk) => {
+      return chunk.length;
+    })).toEqual([100, 1]);
+
+    fromMock.mockReset();
+    const oversizedLayers = Array.from(
+      { length: MAX_DASHBOARD_MAP_DATASETS + 1 },
+      (_, index) => {
+        return {
+          source: {
+            dataSource: {
+              __type: "Dataset",
+              id: `bbbbbbbb-3333-4333-8333-${String(index).padStart(12, "0")}`,
+            },
+          },
+        };
+      },
+    );
+    _stubQueries({
+      mapResult: {
+        data: { id: M1, name: "Oversized Map", layers: oversizedLayers },
+      },
+    });
+    await expect(
+      readChatMap({ workspaceId: WORKSPACE_A, mapId: M1 }),
+    ).resolves.toEqual({ kind: "unavailable" });
+    expect(fromMock).toHaveBeenCalledTimes(1);
   });
 });

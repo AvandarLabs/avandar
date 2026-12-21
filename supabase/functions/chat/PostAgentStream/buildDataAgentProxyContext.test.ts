@@ -361,4 +361,36 @@ describe("buildDataAgentProxyContext", () => {
     expect(proxy.systemPrompt).not.toContain("Forged map");
     expect(proxy.messages).toEqual([USER]);
   });
+
+  it("keeps saved maps available on Pi v7 when 135 dataset links alone exceed the prompt budget", () => {
+    const mapId = "bbbbbbbb-2222-4222-8222-bbbbbbbbbbbb";
+    const manyDatasets = Array.from({ length: 135 }, (_, index) => {
+      return {
+        id: `aaaaaaaa-1111-4111-8111-${String(index).padStart(12, "0")}`,
+        name: `Dataset ${index}`,
+        columns: [{ name: "state", dataType: "varchar" }],
+      };
+    });
+    const proxy = buildDataAgentProxyContext({
+      clientMessages: [USER],
+      datasets: manyDatasets,
+      today: "2026-12-21",
+      promptId: "data-agent-v7",
+      pluginTools: [],
+      dashboardMaps: {
+        status: "available",
+        maps: [{ id: mapId, name: "Origins", datasetIds: [manyDatasets[0]!.id] }],
+        links: manyDatasets.map((dataset) => {
+          return {
+            datasetId: dataset.id,
+            href: `/acme/map?datasetId=${dataset.id}`,
+          };
+        }),
+      },
+    });
+
+    expect(proxy.systemPrompt).toContain('"status":"available"');
+    expect(proxy.systemPrompt).toContain(mapId);
+    expect(proxy.systemPrompt).toContain('"links":[]');
+  });
 });

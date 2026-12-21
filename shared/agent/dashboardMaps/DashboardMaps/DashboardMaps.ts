@@ -2,6 +2,7 @@ import { isDefined } from "@avandar/utils";
 import { z } from "zod";
 import {
   buildDashboardMapPromptSection,
+  MAX_DASHBOARD_MAP_DATASETS,
   MAX_DASHBOARD_MAPS,
   MAX_DASHBOARD_MAP_LINKS,
   MAX_DASHBOARD_MAPS_JSON_CHARS,
@@ -11,6 +12,7 @@ import {
 import type { SqlTableAlias } from "$/models/chat/SqlTableAlias/SqlTableAlias.ts";
 
 export {
+  MAX_DASHBOARD_MAP_DATASETS,
   MAX_DASHBOARD_MAPS,
   MAX_DASHBOARD_MAP_LINKS,
   MAX_DASHBOARD_MAPS_JSON_CHARS,
@@ -225,7 +227,7 @@ function _projectRow(
 function _buildLinks(options: {
   datasets: ReadonlyArray<{ id: string; name: string }>;
   workspaceSlug: string | undefined;
-}): { links: DashboardMapLink[]; overflowed: boolean } {
+}): DashboardMapLink[] {
   const uniqueIds = Array.from(
     new Set(
       options.datasets
@@ -238,16 +240,15 @@ function _buildLinks(options: {
     return left.localeCompare(right);
   });
   if (uniqueIds.length > MAX_DASHBOARD_MAP_LINKS) {
-    return { links: [], overflowed: true };
+    return [];
   }
-  const links = uniqueIds.flatMap((datasetId) => {
+  return uniqueIds.flatMap((datasetId) => {
     const href = _buildHref({
       workspaceSlug: options.workspaceSlug,
       datasetId,
     });
     return href ? [{ datasetId, href }] : [];
   });
-  return { links, overflowed: false };
 }
 
 function _buildMapsFromProjected(options: {
@@ -268,7 +269,10 @@ function _buildMapsFromProjected(options: {
     ) {
       return;
     }
-    if (byId.size >= MAX_DASHBOARD_MAPS) {
+    if (
+      row.datasetIds.length > MAX_DASHBOARD_MAP_DATASETS ||
+      byId.size >= MAX_DASHBOARD_MAPS
+    ) {
       overflowed = true;
       return;
     }
@@ -295,11 +299,11 @@ function _fromProjectedRows(
     overflowed?: boolean;
   }>,
 ): DashboardMapContext {
-  const { links, overflowed: linksOverflowed } = _buildLinks({
+  const links = _buildLinks({
     datasets: options.datasets,
     workspaceSlug: options.workspaceSlug,
   });
-  if (options.rows === undefined || options.overflowed || linksOverflowed) {
+  if (options.rows === undefined || options.overflowed) {
     return { status: "unavailable", maps: [], links };
   }
   const readableDatasetIds = new Set(
