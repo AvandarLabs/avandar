@@ -331,22 +331,29 @@ function _renderChart(
  * Use it wherever the column names are known without column IDs, for
  * example a chart built from rows a plugin transform produced.
  */
-export function UiVizConfigRenderer(props: Props): JSX.Element {
-  const limitedData = useVizDataLimit(props.uiVizConfig.vizType, props.data);
+export function UiVizConfigRenderer({
+  uiVizConfig,
+  data,
+  dateColumns,
+  columnNames,
+  bucketGrains,
+  onOpenVizSettings,
+}: Readonly<Props>): JSX.Element {
+  const limitedData = useVizDataLimit(uiVizConfig.vizType, data);
   const periodFormatters = useDataGridPeriodFormatters();
-  if (props.uiVizConfig.vizType === "table") {
+  if (uiVizConfig.vizType === "table") {
     return _renderDataGrid({
-      columnNames: props.columnNames,
+      columnNames,
       limitedData,
-      dateColumns: props.dateColumns,
-      bucketGrains: props.bucketGrains,
+      dateColumns,
+      bucketGrains,
       periodFormatters,
     });
   }
   return _renderChart({
-    uiVizConfig: props.uiVizConfig,
+    uiVizConfig,
     limitedData,
-    dateColumns: props.dateColumns,
-    onOpenVizSettings: props.onOpenVizSettings,
+    dateColumns,
+    onOpenVizSettings,
   });
 }

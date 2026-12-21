@@ -502,8 +502,8 @@ msgstr "Ingizo la kamusi linalotumiwa na ramani hii ya ulinganifu lilifutwa. "
 "Chagua ingizo lingine la safu wima hiyo."
 
 #: src/components/VisualizationContainer/VisualizationRenderError.tsx
-msgid "The {chartName} cannot be displayed."
-msgstr " {chartName} haiwezi kuonyeshwa."
+#~ msgid "The {chartName} cannot be displayed."
+#~ msgstr " {chartName} haiwezi kuonyeshwa."
 
 #. placeholder {0}: region.label
 #: src/views/DataManagerApp/DataImportView/ManualUploadView/PdfTablePicker/PdfRegionCard.tsx
@@ -563,6 +563,10 @@ msgstr "Panga upya {statusName}"
 #: src/lib/plugins/vizs/PluginVizPlaceholder/PluginVizPlaceholder.tsx
 msgid "This chart needs the {pluginId} plugin, which is not available."
 msgstr "Chati hii inahitaji plugin ya {pluginId}, ambayo haipatikani."
+
+#: src/components/VisualizationContainer/UiVizConfigRenderer/IncompleteChartEmptyState/IncompleteChartEmptyState.tsx
+msgid "Choose an X axis and at least one series."
+msgstr ""
 
 #: src/components/ChatPanel/ChatThread/ChatSessionStrip/ChatSessionStrip.tsx
 #: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
@@ -1289,8 +1293,8 @@ msgstr "Eneo la alama linalingana na thamani, si kipenyo, kwa hivyo thamani "
 "iliyo kubwa mara kumi huchora alama yenye upana wa takriban mara tatu."
 
 #: src/components/VisualizationContainer/VisualizationRenderError.tsx
-msgid "Cannot display {chartName}"
-msgstr "Haiwezi kuonyesha {chartName}"
+#~ msgid "Cannot display {chartName}"
+#~ msgstr "Haiwezi kuonyesha {chartName}"
 
 #: src/clients/datasets/LocalDatasetClient/runBackgroundParquetTranscoding.ts
 msgid "Dataset failed to process"
@@ -1644,6 +1648,10 @@ msgstr "Inahusu"
 #: src/components/permissions/ShareResourceModal/copy/makePrivateConfirmCopy/makePrivateConfirmCopy.ts
 msgid "{shareClause} will lose access."
 msgstr "{shareClause} hatapata tena idhini ya kufikia."
+
+#: src/components/VisualizationContainer/UiVizConfigRenderer/IncompleteChartEmptyState/IncompleteChartEmptyState.tsx
+msgid "Add at least one series with X, Y, and size columns."
+msgstr ""
 
 #: src/components/caseStatuses/useStatusColorLabels.ts
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/GraduatedControls/GraduatedRampSelect.tsx
@@ -2711,6 +2719,10 @@ msgstr "Rekebisha haya kabla ya kuhifadhi"
 msgid "Already in this crosswalk"
 msgstr "Tayari iko kwenye crosswalk hii"
 
+#: src/components/VisualizationContainer/UiVizConfigRenderer/IncompleteChartEmptyState/IncompleteChartEmptyState.tsx
+msgid "Choose a category axis to draw this chart."
+msgstr ""
+
 #: src/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/columnVisuals/NumberRangeBar/NumberRangeBar.tsx
 msgid "One standard deviation around the mean"
 msgstr "Kiwango kimoja cha kawaida karibu na wastani"
@@ -2839,8 +2851,8 @@ msgstr "Washa kwa thamani zinazomaanisha kuwa hakuna jibu lililorekodiwa, kama "
 "halisi."
 
 #: src/components/VisualizationContainer/UiVizConfigRenderer/useVizConfigSchemas.ts
-msgid "Invalid name column selected"
-msgstr "Safu ya jina isiyo sahihi imechaguliwa"
+#~ msgid "Invalid name column selected"
+#~ msgstr "Safu ya jina isiyo sahihi imechaguliwa"
 
 #: src/components/Nux/tutorials/firstDashboard/firstDashboard.ts
 msgid "Let's save your results now"
@@ -5274,8 +5286,8 @@ msgid "Annotation text:"
 msgstr "Maandishi ya maelezo:"
 
 #: src/components/VisualizationContainer/UiVizConfigRenderer/useVizConfigSchemas.ts
-msgid "You haven't chosen an X axis"
-msgstr "Hujachagua mhimili wa X"
+#~ msgid "You haven't chosen an X axis"
+#~ msgstr "Hujachagua mhimili wa X"
 
 #: src/views/OntologyDesignerApp/ConceptCreatorView/DatasetColumnAttributesBlock/IdentifierBlock/MultiDatasetIdentifier.tsx
 msgid "and is also equal to..."
@@ -5927,8 +5939,8 @@ msgid "Press Enter to use it."
 msgstr "Bonyeza Enter ili kuitumia."
 
 #: src/components/VisualizationContainer/UiVizConfigRenderer/useVizConfigSchemas.ts
-msgid "Invalid X axis selected"
-msgstr "X axis isiyo sahihi imechaguliwa"
+#~ msgid "Invalid X axis selected"
+#~ msgstr "X axis isiyo sahihi imechaguliwa"
 
 #: shared/copy/vizSettingControlLabel/vizSettingControlLabel.ts
 msgid "X axis maximum"
@@ -7347,6 +7359,10 @@ msgstr "Seti kadhaa za data zilizochapishwa hazikuweza kupakiwa. Tafadhali "
 msgid "First point"
 msgstr "Hatua ya kwanza"
 
+#: src/components/VisualizationContainer/UiVizConfigRenderer/IncompleteChartEmptyState/IncompleteChartEmptyState.tsx
+msgid "Add at least one series with X and Y columns."
+msgstr ""
+
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/PluginActions/usePluginActionCopy.ts
 msgid "Enable {pluginName}?"
 msgstr "Washa {pluginName}?"
@@ -7710,6 +7726,10 @@ msgstr "Imerudiwa sana: <0>{0}</0> inaonekana katika <1>{1}</1> ya safu."
 #: src/views/WorkspaceSettingsPage/WorkspaceBillingView/planUtils.ts
 msgid "Pay yearly"
 msgstr "Lipa kila mwaka"
+
+#: src/components/VisualizationContainer/UiVizConfigRenderer/IncompleteChartEmptyState/IncompleteChartEmptyState.tsx
+msgid "Choose a category axis and at least one series."
+msgstr ""
 
 #: src/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/columnVisuals/DateColumnSummary.tsx
 msgid "coverage"
@@ -8789,10 +8809,10 @@ msgid "Time column"
 msgstr "Safu ya muda"
 
 #: src/components/VisualizationContainer/VisualizationRenderError.tsx
-msgid "The {chartName} cannot be displayed because there are missing axes or "
-"series."
-msgstr "{chartName} haiwezi kuonyeshwa kwa sababu kuna axes au series "
-"zinazokosekana."
+#~ msgid "The {chartName} cannot be displayed because there are missing axes or "
+#~ "series."
+#~ msgstr "{chartName} haiwezi kuonyeshwa kwa sababu kuna axes au series "
+#~ "zinazokosekana."
 
 #: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardTextPreview.tsx
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createCardConfig.tsx
@@ -9038,6 +9058,10 @@ msgstr "Itumie kwa {firstName} inayofuata"
 #: src/views/DataManagerApp/CrosswalkView/CrosswalkHeader/CrosswalkActionsMenu/CrosswalkActionsMenu.tsx
 msgid "Delete {crosswalkName}? Its mappings are deleted."
 msgstr "Ufute {crosswalkName}? Ulinganishaji wake umefutwa."
+
+#: src/components/VisualizationContainer/UiVizConfigRenderer/IncompleteChartEmptyState/IncompleteChartEmptyState.tsx
+msgid "Choose a name column to draw this chart."
+msgstr ""
 
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/ReviewColumnsStep/ReviewColumnsFooter.tsx
 msgid "Fix the entry names marked above to go on."
@@ -10178,6 +10202,10 @@ msgstr "Hariri uainishaji"
 msgid "all members of "
 msgstr "wanachama wote wa "
 
+#: src/components/VisualizationContainer/UiVizConfigRenderer/IncompleteChartEmptyState/IncompleteChartEmptyState.tsx
+msgid "Choose a name column and a value column."
+msgstr ""
+
 #: src/views/IndividualManagerApp/SingleIndividualView/useRecordAssigneeChange/useRecordAssigneeChange.ts
 msgid "That person is not a member of this workspace."
 msgstr "Mtu huyo si mwanachama wa workspace hii."
@@ -10342,8 +10370,8 @@ msgid "Enter values; press Enter after each"
 msgstr "Ingiza thamani; bonyeza Enter baada ya kila moja"
 
 #: src/components/VisualizationContainer/UiVizConfigRenderer/useVizConfigSchemas.ts
-msgid "You haven't added any series"
-msgstr "Hujongeza mfululizo wowote"
+#~ msgid "You haven't added any series"
+#~ msgstr "Hujongeza mfululizo wowote"
 
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createDashboardRootConfig.tsx
 msgid "Hide author"
@@ -12739,8 +12767,8 @@ msgid "Each case type is a kind of record you manage."
 msgstr "Kila aina ya kesi ni aina ya rekodi unayosimamia."
 
 #: src/components/VisualizationContainer/UiVizConfigRenderer/UiVizConfigRenderer.tsx
-msgid "bar chart"
-msgstr "chati ya bar"
+#~ msgid "bar chart"
+#~ msgstr "chati ya bar"
 
 #: src/components/badges/SourceBadge.tsx
 msgid "From Open Data"
@@ -13161,8 +13189,8 @@ msgid "Making offline-only…"
 msgstr "Inawekwa kuwa ya nje ya mtandao pekee…"
 
 #: src/components/VisualizationContainer/UiVizConfigRenderer/useVizConfigSchemas.ts
-msgid "You haven't chosen a name column"
-msgstr "Hujachagua safu ya jina"
+#~ msgid "You haven't chosen a name column"
+#~ msgstr "Hujachagua safu ya jina"
 
 #: shared/copy/vizSettingControlLabel/vizSettingControlLabel.ts
 msgid "Grouped"
@@ -13485,6 +13513,10 @@ msgstr "Nambari nyingine"
 msgid "Editor"
 msgstr "Mhariri"
 
+#: src/components/VisualizationContainer/UiVizConfigRenderer/IncompleteChartEmptyState/IncompleteChartSettingsButton.tsx
+msgid "Open chart settings"
+msgstr ""
+
 #: src/views/OntologyDesignerApp/ConceptMetaView/CaseTypeAttributesList/CaseTypeAttributeChips.tsx
 msgid "Entered manually"
 msgstr "Imeingizwa mwenyewe"
@@ -13523,8 +13555,8 @@ msgid "The map's saved view"
 msgstr "Mwonekano uliohifadhiwa wa ramani"
 
 #: src/components/VisualizationContainer/UiVizConfigRenderer/useVizConfigSchemas.ts
-msgid "You haven't chosen a value column"
-msgstr "Hujachagua safu ya thamani"
+#~ msgid "You haven't chosen a value column"
+#~ msgstr "Hujachagua safu ya thamani"
 
 #: src/views/DashboardApp/AvaPage/pfields/LocalFiltersPField/LocalFilterModeAndValues.tsx
 msgid "Text contains"
@@ -13808,8 +13840,8 @@ msgid "This dataset will be offline-only"
 msgstr "Hii dataset itakuwa ya mtandaoni pekee"
 
 #: src/components/VisualizationContainer/UiVizConfigRenderer/useVizConfigSchemas.ts
-msgid "Add at least one X / Y / Size series"
-msgstr "Ongeza angalau mfululizo mmoja wa X / Y / Ukubwa"
+#~ msgid "Add at least one X / Y / Size series"
+#~ msgstr "Ongeza angalau mfululizo mmoja wa X / Y / Ukubwa"
 
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createSidebarLayoutConfig.tsx
 msgid "Sidebar"
@@ -13852,6 +13884,10 @@ msgstr "Hakuna safu ya mipaka kwenye ramani hii ya kutafuta P-code."
 #: src/views/DataManagerApp/DataDictionaryView/CodeListEditor/CodeListEditorHeader.tsx
 msgid "Order"
 msgstr "Panga"
+
+#: src/components/VisualizationContainer/UiVizConfigRenderer/IncompleteChartEmptyState/IncompleteChartEmptyState.tsx
+msgid "Add at least one series to draw this chart."
+msgstr ""
 
 #: src/views/GisApp/MapCanvas/useMapToolGestures/useMapToolGestures.ts
 msgid "Enter your text here"
@@ -14971,6 +15007,10 @@ msgstr "Kutoka kwa kichocheo chako:"
 msgid "Keep this tab open until it finishes."
 msgstr "Acha kichupo hiki wazi hadi ikamilike."
 
+#: src/components/VisualizationContainer/UiVizConfigRenderer/IncompleteChartEmptyState/IncompleteChartEmptyState.tsx
+msgid "Set up this chart"
+msgstr ""
+
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/ColumnSettings.tsx
 msgid "Remove column {columnName}"
 msgstr "Ondoa safu {columnName}"
@@ -15005,8 +15045,8 @@ msgid "Nothing is assigned to you."
 msgstr "Hujakabidhiwa chochote."
 
 #: src/components/VisualizationContainer/UiVizConfigRenderer/useVizConfigSchemas.ts
-msgid "Invalid value column selected"
-msgstr "Thamani isiyo sahihi ya safu imechaguliwa"
+#~ msgid "Invalid value column selected"
+#~ msgstr "Thamani isiyo sahihi ya safu imechaguliwa"
 
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/DashboardConfigHelpers.tsx
 msgid "Row {rowNum} / Col {colNum}"
@@ -15293,6 +15333,10 @@ msgstr "Bofya \"Hifadhi\" ili kufungua menyu."
 msgid "X axis label color"
 msgstr "Rangi ya lebo ya mhimili wa X"
 
+#: src/components/VisualizationContainer/UiVizConfigRenderer/IncompleteChartEmptyState/IncompleteChartEmptyState.tsx
+msgid "Choose an X axis to draw this chart."
+msgstr ""
+
 #: src/views/WorkspaceSettingsPage/WorkspaceUsersForm/PurchaseSeatsModalContents.tsx
 msgid "Your workspace has used all {currentSeatUsage} of its {totalSeats} "
 "seats."
@@ -15412,6 +15456,10 @@ msgstr "Tumia tena"
 #: src/views/DataManagerApp/DataDictionaryView/DataDictionaryEditor/DataDictionaryEditorTabs.tsx
 msgid "Used by"
 msgstr "Inatumiwa na"
+
+#: src/components/VisualizationContainer/UiVizConfigRenderer/IncompleteChartEmptyState/IncompleteChartEmptyState.tsx
+msgid "Choose a value column to draw this chart."
+msgstr ""
 
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/ReviewColumnsStep/EntryNameHeading.tsx
 msgid "Entry name"
@@ -16416,8 +16464,8 @@ msgid "Download PNG"
 msgstr "Pakua PNG"
 
 #: src/components/VisualizationContainer/UiVizConfigRenderer/useVizConfigSchemas.ts
-msgid "Add at least one X / Y series"
-msgstr "Ongeza angalau mfululizo mmoja wa X / Y"
+#~ msgid "Add at least one X / Y series"
+#~ msgstr "Ongeza angalau mfululizo mmoja wa X / Y"
 
 #. placeholder {0}: entry.name
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/DescribeColumnsStep/DescribeEntryBlock.tsx

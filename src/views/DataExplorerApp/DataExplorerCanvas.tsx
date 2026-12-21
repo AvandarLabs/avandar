@@ -14,6 +14,10 @@ type Props = {
   columnCodes: ReturnType<typeof useExplorerColumnCodes>;
   rawColumns: readonly QueryResult.Column[] | undefined;
   chartInput: ReturnType<typeof useCategorySplitChartInput>;
+
+  /**
+   * Opens the Visualizations drawer tab from an incomplete-chart empty state.
+   */
   onOpenVizSettings?: () => void;
 };
 

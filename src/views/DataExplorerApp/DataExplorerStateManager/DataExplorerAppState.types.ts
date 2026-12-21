@@ -87,20 +87,12 @@ export type DataExplorerAppState = {
   pendingUrlVizConfig?: UiVizConfig;
 
   /**
-   * How the next bound query result should reconcile `vizConfig` after a chat
-   * turn pushed SQL into the explorer.
-   *
-   * - `keepOrTable`: the chat turn did not ask for a chart, so the active
-   *   chart stays only when the new columns satisfy all of its required slots;
-   *   otherwise the explorer falls back to `table` and remembers the outgoing
-   *   chart.
-   * - `chart`: the chat turn explicitly asked for `vizType`, so if the active
-   *   config has missing column IDs against the new result it re-hydrates a
-   *   fresh config of that type instead of keeping stale IDs.
-   *
-   * Written by `prepareVizForChatQuery`, consumed by `syncVizFromQueryResult`,
-   * and cleared by manual edits and query failures so stale chat intent never
-   * affects non-chat work.
+   * Chat-turn policy for reconciling `vizConfig` on the next bound query
+   * result. `keepOrTable` keeps the active chart only when the new columns
+   * satisfy it, otherwise falls back to `table`. `chart` re-hydrates the
+   * requested type when stale column IDs no longer match. Written by
+   * `prepareVizForChatQuery` and cleared after sync, manual edits, or query
+   * failure.
    */
   pendingChatViz?:
     | { kind: "keepOrTable" }

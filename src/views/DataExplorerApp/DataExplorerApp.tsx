@@ -22,7 +22,7 @@ type Props = {
   }) => void;
 };
 
-function useDataExplorerControls({ urlSearch, navigate }: Props) {
+function useDataExplorerControls({ urlSearch, navigate }: Readonly<Props>) {
   const [isOpenModalOpen, openModal] = useDisclosure(false);
   const drawerDisclosure = useDrawerDisclosure();
   const { onTabChange } = drawerDisclosure;
@@ -48,9 +48,9 @@ function useDataExplorerControls({ urlSearch, navigate }: Props) {
 }
 
 /** Renders data explorer app. */
-export function DataExplorerApp(props: Props): ReactNode {
+export function DataExplorerApp({ urlSearch, navigate }: Props): ReactNode {
   const { t } = useLingui();
-  const controls = useDataExplorerControls(props);
+  const controls = useDataExplorerControls({ urlSearch, navigate });
   const { session } = controls;
   const chartRef = useRef<HTMLDivElement>(null);
 

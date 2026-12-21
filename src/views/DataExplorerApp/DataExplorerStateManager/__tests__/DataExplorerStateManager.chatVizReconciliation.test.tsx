@@ -7,6 +7,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { DataExplorerIdentityTestFixtures } from "./DataExplorerIdentityTestFixtures";
+import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
 import type { QueryResult } from "$/models/queries/QueryResult/QueryResult";
 import type { QueryResultColumnBindingRegistry } from "$/models/queries/QueryResultColumnBindings/QueryResultColumnBindings.types";
@@ -355,9 +356,9 @@ describe("Data Explorer chat viz reconciliation", () => {
     const { Model, QueryColumn, _createSourceColumn } =
       DataExplorerIdentityTestFixtures;
     const dataset = Model.make("Dataset", {
-      id: "ds-1",
+      id: "ds-1" as Dataset.Id,
       name: "requests",
-    }) as never;
+    }) as Dataset.T;
     const weekCol = QueryColumn.makeFromDatasetColumn(
       _createSourceColumn({ name: "week", dataType: "date" }),
     );

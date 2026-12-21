@@ -1,10 +1,11 @@
 import { isPlainObject } from "@avandar/utils";
 import { msg } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { Button, Flex, Stack, Text, ThemeIcon, Title } from "@mantine/core";
-import { IconAdjustmentsHorizontal, IconChartBar } from "@tabler/icons-react";
+import { Flex, Stack, Text, ThemeIcon, Title } from "@mantine/core";
+import { IconChartBar } from "@tabler/icons-react";
 import { match } from "ts-pattern";
 import css from "@/components/VisualizationContainer/UiVizConfigRenderer/IncompleteChartEmptyState/IncompleteChartEmptyState.module.css";
+import { IncompleteChartSettingsButton } from "@/components/VisualizationContainer/UiVizConfigRenderer/IncompleteChartEmptyState/IncompleteChartSettingsButton";
 import type { BuiltInUiVizConfig } from "$/models/vizs/UiVizConfig/UiVizConfig.types";
 import type { I18n } from "@lingui/core";
 import type { ReactNode } from "react";
@@ -14,7 +15,7 @@ type IncompleteBuiltInChartConfig = Exclude<
   { vizType: "table" }
 >;
 
-type Props = Readonly<{
+type Props = {
   /** The chart config whose required column slots are incomplete. */
   config: IncompleteBuiltInChartConfig;
 
@@ -23,7 +24,7 @@ type Props = Readonly<{
    * Omitted outside the Data Explorer, where no settings drawer exists.
    */
   onOpenVizSettings?: () => void;
-}>;
+};
 
 function _hasText(value: unknown): boolean {
   return typeof value === "string" && value.trim().length > 0;
@@ -39,45 +40,47 @@ function _hasValidKeySeries(series: unknown): boolean {
   );
 }
 
-function _getAxisAndSeriesGuidance(options: {
-  hasAxis: boolean;
-  hasSeries: boolean;
-  axisKind: "xAxis" | "categoryAxis";
-  i18n: I18n;
-}): string {
+function _getAxisAndSeriesGuidance(
+  options: Readonly<{
+    hasAxis: boolean;
+    hasSeries: boolean;
+    axisKind: "xAxis" | "categoryAxis";
+    i18n: I18n;
+  }>,
+): string {
   const { hasAxis, hasSeries, axisKind, i18n } = options;
-  if (!hasAxis && !hasSeries) {
-    return axisKind === "xAxis"
+  return !hasAxis && !hasSeries
+    ? axisKind === "xAxis"
       ? i18n._(msg`Choose an X axis and at least one series.`)
-      : i18n._(msg`Choose a category axis and at least one series.`);
-  }
-  if (!hasAxis) {
-    return axisKind === "xAxis"
-      ? i18n._(msg`Choose an X axis to draw this chart.`)
-      : i18n._(msg`Choose a category axis to draw this chart.`);
-  }
-  return i18n._(msg`Add at least one series to draw this chart.`);
+      : i18n._(msg`Choose a category axis and at least one series.`)
+    : !hasAxis
+      ? axisKind === "xAxis"
+        ? i18n._(msg`Choose an X axis to draw this chart.`)
+        : i18n._(msg`Choose a category axis to draw this chart.`)
+      : i18n._(msg`Add at least one series to draw this chart.`);
 }
 
-function _getNameAndValueGuidance(options: {
-  hasName: boolean;
-  hasValue: boolean;
-  i18n: I18n;
-}): string {
+function _getNameAndValueGuidance(
+  options: Readonly<{
+    hasName: boolean;
+    hasValue: boolean;
+    i18n: I18n;
+  }>,
+): string {
   const { hasName, hasValue, i18n } = options;
-  if (!hasName && !hasValue) {
-    return i18n._(msg`Choose a name column and a value column.`);
-  }
-  if (!hasName) {
-    return i18n._(msg`Choose a name column to draw this chart.`);
-  }
-  return i18n._(msg`Choose a value column to draw this chart.`);
+  return !hasName && !hasValue
+    ? i18n._(msg`Choose a name column and a value column.`)
+    : !hasName
+      ? i18n._(msg`Choose a name column to draw this chart.`)
+      : i18n._(msg`Choose a value column to draw this chart.`);
 }
 
-function _getIncompleteChartGuidance(options: {
-  config: IncompleteBuiltInChartConfig;
-  i18n: I18n;
-}): string {
+function _getIncompleteChartGuidance(
+  options: Readonly<{
+    config: IncompleteBuiltInChartConfig;
+    i18n: I18n;
+  }>,
+): string {
   const { config, i18n } = options;
   return match(config)
     .with(
@@ -126,7 +129,7 @@ function _getIncompleteChartGuidance(options: {
 export function IncompleteChartEmptyState({
   config,
   onOpenVizSettings,
-}: Props): ReactNode {
+}: Readonly<Props>): ReactNode {
   const { i18n } = useLingui();
   const guidance = _getIncompleteChartGuidance({ config, i18n });
 
@@ -138,14 +141,19 @@ export function IncompleteChartEmptyState({
       justify="center"
       p="md"
       ta="center"
-      className={css.emptyState}
+      className={css.incompleteChartEmptyState}
     >
       <Stack align="center" gap="sm" maw={360}>
         <ThemeIcon size={44} radius="xl" variant="light">
           <IconChartBar size={22} stroke={1.5} aria-hidden />
         </ThemeIcon>
         <Stack gap={4} align="center">
-          <Title order={3} size="sm" fw={650} className={css.heading}>
+          <Title
+            order={3}
+            size="sm"
+            fw={650}
+            className={css.incompleteChartHeading}
+          >
             <Trans>Set up this chart</Trans>
           </Title>
           <Text size="sm" c="dimmed">
@@ -153,14 +161,9 @@ export function IncompleteChartEmptyState({
           </Text>
         </Stack>
         {onOpenVizSettings ? (
-          <Button
-            variant="light"
-            size="xs"
-            leftSection={<IconAdjustmentsHorizontal size={14} aria-hidden />}
-            onClick={onOpenVizSettings}
-          >
-            <Trans>Open chart settings</Trans>
-          </Button>
+          <IncompleteChartSettingsButton
+            onOpenVizSettings={onOpenVizSettings}
+          />
         ) : null}
       </Stack>
     </Flex>

@@ -138,9 +138,9 @@ export const DataExplorerVizActions = {
   /**
    * Marks the visualization reconciliation policy for an incoming chat query.
    * Omitting `chartType` keeps the active chart only if the new result's
-   * columns satisfy it and otherwise falls back to `table`; passing a chart
-   * type activates it and re-hydrates cleanly if the new result breaks stale
-   * column IDs.
+   * columns satisfy it. Otherwise the explorer falls back to `table`.
+   * Passing a chart type activates it and re-hydrates cleanly if the new
+   * result breaks stale column IDs.
    */
   prepareVizForChatQuery: (
     state: DataExplorerAppState,

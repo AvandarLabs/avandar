@@ -476,8 +476,8 @@ msgid "A dictionary entry this crosswalk uses was deleted. Choose another entry 
 msgstr "此對照表使用的字典項目已刪除。請為該欄選擇其他項目。"
 
 #: src/components/VisualizationContainer/VisualizationRenderError.tsx
-msgid "The {chartName} cannot be displayed."
-msgstr "無法顯示 {chartName}。"
+#~ msgid "The {chartName} cannot be displayed."
+#~ msgstr "無法顯示 {chartName}。"
 
 #. placeholder {0}: region.label
 #: src/views/DataManagerApp/DataImportView/ManualUploadView/PdfTablePicker/PdfRegionCard.tsx
@@ -533,6 +533,10 @@ msgstr "重新排序 {statusName}"
 #: src/lib/plugins/vizs/PluginVizPlaceholder/PluginVizPlaceholder.tsx
 msgid "This chart needs the {pluginId} plugin, which is not available."
 msgstr "此圖表需要 {pluginId} 外掛，但該外掛目前無法使用。"
+
+#: src/components/VisualizationContainer/UiVizConfigRenderer/IncompleteChartEmptyState/IncompleteChartEmptyState.tsx
+msgid "Choose an X axis and at least one series."
+msgstr ""
 
 #: src/components/ChatPanel/ChatThread/ChatSessionStrip/ChatSessionStrip.tsx
 #: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
@@ -1233,8 +1237,8 @@ msgid "Symbol area is proportional to the value, not radius, so a value ten "
 msgstr "符號面積與數值成正比，而非半徑，因此數值大 10 倍時，符號寬度約為 3 倍。"
 
 #: src/components/VisualizationContainer/VisualizationRenderError.tsx
-msgid "Cannot display {chartName}"
-msgstr "無法顯示 {chartName}"
+#~ msgid "Cannot display {chartName}"
+#~ msgstr "無法顯示 {chartName}"
 
 #: src/clients/datasets/LocalDatasetClient/runBackgroundParquetTranscoding.ts
 msgid "Dataset failed to process"
@@ -1573,6 +1577,10 @@ msgstr "涵蓋"
 #: src/components/permissions/ShareResourceModal/copy/makePrivateConfirmCopy/makePrivateConfirmCopy.ts
 msgid "{shareClause} will lose access."
 msgstr "{shareClause} 將失去存取權限。"
+
+#: src/components/VisualizationContainer/UiVizConfigRenderer/IncompleteChartEmptyState/IncompleteChartEmptyState.tsx
+msgid "Add at least one series with X, Y, and size columns."
+msgstr ""
 
 #: src/components/caseStatuses/useStatusColorLabels.ts
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/GraduatedControls/GraduatedRampSelect.tsx
@@ -2595,6 +2603,10 @@ msgstr "請在儲存前修正這些問題"
 msgid "Already in this crosswalk"
 msgstr "已在此交叉對照表中"
 
+#: src/components/VisualizationContainer/UiVizConfigRenderer/IncompleteChartEmptyState/IncompleteChartEmptyState.tsx
+msgid "Choose a category axis to draw this chart."
+msgstr ""
+
 #: src/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/columnVisuals/NumberRangeBar/NumberRangeBar.tsx
 msgid "One standard deviation around the mean"
 msgstr "均值周圍的一個標準差"
@@ -2715,8 +2727,8 @@ msgstr "對於代表未記錄答案的值（例如「Unknown」或 99），請�
 "Avandar 的 AI 此值為遺漏值，因此不會將其視為實際答案。"
 
 #: src/components/VisualizationContainer/UiVizConfigRenderer/useVizConfigSchemas.ts
-msgid "Invalid name column selected"
-msgstr "所選名稱欄位無效"
+#~ msgid "Invalid name column selected"
+#~ msgstr "所選名稱欄位無效"
 
 #: src/components/Nux/tutorials/firstDashboard/firstDashboard.ts
 msgid "Let's save your results now"
@@ -5047,8 +5059,8 @@ msgid "Annotation text:"
 msgstr "標註文本："
 
 #: src/components/VisualizationContainer/UiVizConfigRenderer/useVizConfigSchemas.ts
-msgid "You haven't chosen an X axis"
-msgstr "您尚未選擇 X 軸"
+#~ msgid "You haven't chosen an X axis"
+#~ msgstr "您尚未選擇 X 軸"
 
 #: src/views/OntologyDesignerApp/ConceptCreatorView/DatasetColumnAttributesBlock/IdentifierBlock/MultiDatasetIdentifier.tsx
 msgid "and is also equal to..."
@@ -5668,8 +5680,8 @@ msgid "Press Enter to use it."
 msgstr "按 Enter 鍵以使用。"
 
 #: src/components/VisualizationContainer/UiVizConfigRenderer/useVizConfigSchemas.ts
-msgid "Invalid X axis selected"
-msgstr "選擇了無效的 X 軸"
+#~ msgid "Invalid X axis selected"
+#~ msgstr "選擇了無效的 X 軸"
 
 #: shared/copy/vizSettingControlLabel/vizSettingControlLabel.ts
 msgid "X axis maximum"
@@ -7035,6 +7047,10 @@ msgstr "某些已發佈的數據集無法加載。請稍後再試。"
 msgid "First point"
 msgstr "第一個點"
 
+#: src/components/VisualizationContainer/UiVizConfigRenderer/IncompleteChartEmptyState/IncompleteChartEmptyState.tsx
+msgid "Add at least one series with X and Y columns."
+msgstr ""
+
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/PluginActions/usePluginActionCopy.ts
 msgid "Enable {pluginName}?"
 msgstr "要啟用 {pluginName} 嗎？"
@@ -7389,6 +7405,10 @@ msgstr "重複頻繁：<0>{0}</0> 出現在 <1>{1}</1> 的列中。"
 #: src/views/WorkspaceSettingsPage/WorkspaceBillingView/planUtils.ts
 msgid "Pay yearly"
 msgstr "每年支付"
+
+#: src/components/VisualizationContainer/UiVizConfigRenderer/IncompleteChartEmptyState/IncompleteChartEmptyState.tsx
+msgid "Choose a category axis and at least one series."
+msgstr ""
 
 #: src/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/columnVisuals/DateColumnSummary.tsx
 msgid "coverage"
@@ -8420,9 +8440,9 @@ msgid "Time column"
 msgstr "時間欄"
 
 #: src/components/VisualizationContainer/VisualizationRenderError.tsx
-msgid "The {chartName} cannot be displayed because there are missing axes or "
-"series."
-msgstr "因缺少軸或系列，無法顯示 {chartName}。"
+#~ msgid "The {chartName} cannot be displayed because there are missing axes or "
+#~ "series."
+#~ msgstr "因缺少軸或系列，無法顯示 {chartName}。"
 
 #: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardTextPreview.tsx
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createCardConfig.tsx
@@ -8657,6 +8677,10 @@ msgstr "接著套用至 {firstName}"
 #: src/views/DataManagerApp/CrosswalkView/CrosswalkHeader/CrosswalkActionsMenu/CrosswalkActionsMenu.tsx
 msgid "Delete {crosswalkName}? Its mappings are deleted."
 msgstr "要刪除 {crosswalkName} 嗎？其對應也會一併刪除。"
+
+#: src/components/VisualizationContainer/UiVizConfigRenderer/IncompleteChartEmptyState/IncompleteChartEmptyState.tsx
+msgid "Choose a name column to draw this chart."
+msgstr ""
 
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/ReviewColumnsStep/ReviewColumnsFooter.tsx
 msgid "Fix the entry names marked above to go on."
@@ -9757,6 +9781,10 @@ msgstr "編輯分類"
 msgid "all members of "
 msgstr "所有成員的 "
 
+#: src/components/VisualizationContainer/UiVizConfigRenderer/IncompleteChartEmptyState/IncompleteChartEmptyState.tsx
+msgid "Choose a name column and a value column."
+msgstr ""
+
 #: src/views/IndividualManagerApp/SingleIndividualView/useRecordAssigneeChange/useRecordAssigneeChange.ts
 msgid "That person is not a member of this workspace."
 msgstr "該使用者不是此工作區的成員。"
@@ -9915,8 +9943,8 @@ msgid "Enter values; press Enter after each"
 msgstr "輸入值；每個值後按 Enter"
 
 #: src/components/VisualizationContainer/UiVizConfigRenderer/useVizConfigSchemas.ts
-msgid "You haven't added any series"
-msgstr "您尚未添加任何系列"
+#~ msgid "You haven't added any series"
+#~ msgstr "您尚未添加任何系列"
 
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createDashboardRootConfig.tsx
 msgid "Hide author"
@@ -12208,8 +12236,8 @@ msgid "Each case type is a kind of record you manage."
 msgstr "每個案件類型都是您管理的一種記錄。"
 
 #: src/components/VisualizationContainer/UiVizConfigRenderer/UiVizConfigRenderer.tsx
-msgid "bar chart"
-msgstr "條形圖"
+#~ msgid "bar chart"
+#~ msgstr "條形圖"
 
 #: src/components/badges/SourceBadge.tsx
 msgid "From Open Data"
@@ -12613,8 +12641,8 @@ msgid "Making offline-only…"
 msgstr "正在設為僅限離線…"
 
 #: src/components/VisualizationContainer/UiVizConfigRenderer/useVizConfigSchemas.ts
-msgid "You haven't chosen a name column"
-msgstr "您尚未選擇名稱欄位"
+#~ msgid "You haven't chosen a name column"
+#~ msgstr "您尚未選擇名稱欄位"
 
 #: shared/copy/vizSettingControlLabel/vizSettingControlLabel.ts
 msgid "Grouped"
@@ -12929,6 +12957,10 @@ msgstr "其他數字"
 msgid "Editor"
 msgstr "編輯者"
 
+#: src/components/VisualizationContainer/UiVizConfigRenderer/IncompleteChartEmptyState/IncompleteChartSettingsButton.tsx
+msgid "Open chart settings"
+msgstr ""
+
 #: src/views/OntologyDesignerApp/ConceptMetaView/CaseTypeAttributesList/CaseTypeAttributeChips.tsx
 msgid "Entered manually"
 msgstr "手動輸入"
@@ -12967,8 +12999,8 @@ msgid "The map's saved view"
 msgstr "地圖的已儲存檢視"
 
 #: src/components/VisualizationContainer/UiVizConfigRenderer/useVizConfigSchemas.ts
-msgid "You haven't chosen a value column"
-msgstr "您尚未選擇值欄位"
+#~ msgid "You haven't chosen a value column"
+#~ msgstr "您尚未選擇值欄位"
 
 #: src/views/DashboardApp/AvaPage/pfields/LocalFiltersPField/LocalFilterModeAndValues.tsx
 msgid "Text contains"
@@ -13242,8 +13274,8 @@ msgid "This dataset will be offline-only"
 msgstr "此資料集將僅限離線使用"
 
 #: src/components/VisualizationContainer/UiVizConfigRenderer/useVizConfigSchemas.ts
-msgid "Add at least one X / Y / Size series"
-msgstr "至少添加一個 X / Y / 大小系列"
+#~ msgid "Add at least one X / Y / Size series"
+#~ msgstr "至少添加一個 X / Y / 大小系列"
 
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createSidebarLayoutConfig.tsx
 msgid "Sidebar"
@@ -13285,6 +13317,10 @@ msgstr "此地圖上沒有可用來查詢 P-code 的邊界圖層。"
 #: src/views/DataManagerApp/DataDictionaryView/CodeListEditor/CodeListEditorHeader.tsx
 msgid "Order"
 msgstr "順序"
+
+#: src/components/VisualizationContainer/UiVizConfigRenderer/IncompleteChartEmptyState/IncompleteChartEmptyState.tsx
+msgid "Add at least one series to draw this chart."
+msgstr ""
 
 #: src/views/GisApp/MapCanvas/useMapToolGestures/useMapToolGestures.ts
 msgid "Enter your text here"
@@ -14361,6 +14397,10 @@ msgstr "來自您的提示："
 msgid "Keep this tab open until it finishes."
 msgstr "請保持這個分頁開啟，直到完成。"
 
+#: src/components/VisualizationContainer/UiVizConfigRenderer/IncompleteChartEmptyState/IncompleteChartEmptyState.tsx
+msgid "Set up this chart"
+msgstr ""
+
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/ColumnSettings.tsx
 msgid "Remove column {columnName}"
 msgstr "移除欄 {columnName}"
@@ -14394,8 +14434,8 @@ msgid "Nothing is assigned to you."
 msgstr "沒有指派給您的項目。"
 
 #: src/components/VisualizationContainer/UiVizConfigRenderer/useVizConfigSchemas.ts
-msgid "Invalid value column selected"
-msgstr "選擇的值欄位無效"
+#~ msgid "Invalid value column selected"
+#~ msgstr "選擇的值欄位無效"
 
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/DashboardConfigHelpers.tsx
 msgid "Row {rowNum} / Col {colNum}"
@@ -14667,6 +14707,10 @@ msgstr "按一下「儲存」以開啟選單。"
 msgid "X axis label color"
 msgstr "X 軸標籤顏色"
 
+#: src/components/VisualizationContainer/UiVizConfigRenderer/IncompleteChartEmptyState/IncompleteChartEmptyState.tsx
+msgid "Choose an X axis to draw this chart."
+msgstr ""
+
 #: src/views/WorkspaceSettingsPage/WorkspaceUsersForm/PurchaseSeatsModalContents.tsx
 msgid "Your workspace has used all {currentSeatUsage} of its {totalSeats} "
 "seats."
@@ -14777,6 +14821,10 @@ msgstr "重新套用"
 #: src/views/DataManagerApp/DataDictionaryView/DataDictionaryEditor/DataDictionaryEditorTabs.tsx
 msgid "Used by"
 msgstr "使用者"
+
+#: src/components/VisualizationContainer/UiVizConfigRenderer/IncompleteChartEmptyState/IncompleteChartEmptyState.tsx
+msgid "Choose a value column to draw this chart."
+msgstr ""
 
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/ReviewColumnsStep/EntryNameHeading.tsx
 msgid "Entry name"
@@ -15751,8 +15799,8 @@ msgid "Download PNG"
 msgstr "下載 PNG"
 
 #: src/components/VisualizationContainer/UiVizConfigRenderer/useVizConfigSchemas.ts
-msgid "Add at least one X / Y series"
-msgstr "至少添加一個 X / Y 系列"
+#~ msgid "Add at least one X / Y series"
+#~ msgstr "至少添加一個 X / Y 系列"
 
 #. placeholder {0}: entry.name
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/DescribeColumnsStep/DescribeEntryBlock.tsx

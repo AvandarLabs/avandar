@@ -48,12 +48,12 @@ const STREAM_USAGE = {
 
 /** Pi `streamProxy` events for one `run_query` call that ends the turn. */
 function _runQueryStream(
-  options: {
+  options: Readonly<{
     callId?: string;
     sql?: string;
     summary?: string;
     chart?: string;
-  } = {},
+  }> = {},
 ): string {
   const {
     callId = "call-1",

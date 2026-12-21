@@ -134,7 +134,7 @@ describe("UiVizConfigRenderer", () => {
   });
 
   it("shows chart-specific guidance with no internal keys across every built-in chart type", () => {
-    const incompleteCases: ReadonlyArray<{
+    const incompleteCases: Array<{
       config: Exclude<BuiltInUiVizConfig, { vizType: "table" }>;
       expectedGuidance: string;
     }> = [
@@ -306,9 +306,9 @@ describe("UiVizConfigRenderer", () => {
   });
 
   it("renders the empty state safely when a malformed persisted config has non-string keys or non-array series", () => {
-    const malformedBar = JSON.parse(
+    const malformedBar: BuiltInUiVizConfig = JSON.parse(
       '{"vizType":"bar","xAxisKey":null,"series":null,"layout":"group","withLegend":false}',
-    ) as BuiltInUiVizConfig;
+    );
 
     render(
       <UiVizConfigRenderer

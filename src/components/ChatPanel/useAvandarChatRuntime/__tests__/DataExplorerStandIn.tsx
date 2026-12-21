@@ -5,10 +5,12 @@ import { useCurrentWorkspace } from "@/hooks/workspaces/useCurrentWorkspace";
 import { DataExplorerStateManager } from "@/views/DataExplorerApp/DataExplorerStateManager/DataExplorerStateManager";
 import { useDataQuery } from "@/views/DataExplorerApp/useDataQuery/useDataQuery";
 
-function useSyncStandInViz(options: {
-  isLoadingResults: boolean;
-  queryResults: ReturnType<typeof useDataQuery>[0];
-}): void {
+function useSyncStandInViz(
+  options: Readonly<{
+    isLoadingResults: boolean;
+    queryResults: ReturnType<typeof useDataQuery>[0];
+  }>,
+): void {
   const state = DataExplorerStateManager.useState();
   const dispatch = DataExplorerStateManager.useDispatch();
   const { isLoadingResults, queryResults } = options;

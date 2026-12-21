@@ -85,7 +85,7 @@ vi.mock(
 );
 vi.mock("@/views/DataExplorerApp/useDataQuery/useDataQuery", () => {
   return {
-    useDataQuery: (options: { rawSql: string | undefined }) => {
+    useDataQuery: (options: Readonly<{ rawSql: string | undefined }>) => {
       const fixture =
         options.rawSql === undefined
           ? undefined
@@ -116,7 +116,7 @@ vi.mock("@/components/VisualizationContainer/VisualizationContainer", () => {
 });
 vi.mock("@/components/layouts/AppSlate/AppSlate", () => {
   return {
-    AppSlate: ({ children }: { children: ReactNode }) => {
+    AppSlate: ({ children }: Readonly<{ children: ReactNode }>) => {
       return <div>{children}</div>;
     },
   };
@@ -146,10 +146,12 @@ vi.mock("@/views/DataExplorerApp/OpenDatasetDrawer/OpenDatasetModal", () => {
   };
 });
 
-function _makeDatasetColumn(options: {
-  name: string;
-  dataType: AvaDataType.T;
-}): DatasetColumn.T {
+function _makeDatasetColumn(
+  options: Readonly<{
+    name: string;
+    dataType: AvaDataType.T;
+  }>,
+): DatasetColumn.T {
   return Model.make("DatasetColumn", {
     id: `dc_${options.name}` as DatasetColumn.Id,
     name: options.name,
@@ -168,7 +170,7 @@ function _renderExplorer() {
       return DataExplorerStateManager.useContext();
     },
     {
-      wrapper: ({ children }: { children: ReactNode }) => {
+      wrapper: ({ children }: Readonly<{ children: ReactNode }>) => {
         return (
           <TestProviders>
             <QueryClientProvider client={queryClient}>

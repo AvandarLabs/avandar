@@ -1,9 +1,9 @@
-.emptyState {
+.incompleteChartEmptyState {
   animation: chart-empty-in var(--ava-animation-duration-normal)
     var(--ava-animation-easing-out);
 }
 
-.heading {
+.incompleteChartHeading {
   text-wrap: balance;
 }
 
@@ -20,7 +20,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .emptyState {
+  .incompleteChartEmptyState {
     animation: none;
   }
 }

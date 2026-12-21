@@ -78,9 +78,14 @@ export const BuiltInVizConfigSchemas = {
       .with({ vizType: "table" }, () => {
         return true;
       })
-      .with({ vizType: "bar" }, { vizType: "line" }, { vizType: "area" }, () => {
-        return XYSeriesSchema.safeParse(config).success;
-      })
+      .with(
+        { vizType: "bar" },
+        { vizType: "line" },
+        { vizType: "area" },
+        () => {
+          return XYSeriesSchema.safeParse(config).success;
+        },
+      )
       .with({ vizType: "scatter" }, () => {
         return ScatterPlotSchema.safeParse(config).success;
       })
