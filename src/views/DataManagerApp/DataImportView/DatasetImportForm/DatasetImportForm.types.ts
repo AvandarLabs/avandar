@@ -212,6 +212,7 @@ export type DatasetImportFormProps = {
    * Receives the dataset that was just saved. Callers that do not need it can
    * declare no parameters.
    */
+  protectSave?: () => ((success: boolean) => void) | undefined;
   onAfterSave?: (savedDataset: Dataset.T) => void;
 
   /**

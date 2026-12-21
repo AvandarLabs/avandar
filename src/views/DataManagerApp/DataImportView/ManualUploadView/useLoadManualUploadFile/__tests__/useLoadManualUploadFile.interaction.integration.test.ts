@@ -189,6 +189,42 @@ describe("useLoadManualUploadFile", () => {
     );
   });
 
+  it("loads a replacement even if discarding the previous workbook fails", async () => {
+    startXlsxImportMock.mockResolvedValue({
+      sheets: ["North"],
+      defaultSheet: "North",
+      columns: [columnSchema("cases", "BIGINT")],
+      previewRows: [{ cases: 1 }],
+    });
+    const { result } = renderHook(
+      () => {
+        return useLoadManualUploadFile();
+      },
+      { wrapper },
+    );
+    const file = new File(["workbook"], "cases.xlsx");
+    await act(async () => {
+      await result.current.loadFile.async({
+        type: "xlsx_file",
+        file,
+        datasetId: "previous" as Dataset.Id,
+      });
+    });
+    dropLocalDatasetMock.mockRejectedValueOnce(new Error("cleanup failed"));
+    const datasetId = "replacement" as Dataset.Id;
+    await act(async () => {
+      await result.current.loadFile.async({
+        type: "xlsx_file",
+        file,
+        datasetId,
+      });
+    });
+    expect(result.current.dataSourceMetadata?.datasetLoadResult.datasetId).toBe(
+      datasetId,
+    );
+    expect(result.current.previewRows).toEqual([{ cases: 1 }]);
+  });
+
   it("does not restore a cleared workbook when a sniff finishes", async () => {
     const pending = Promise.withResolvers<unknown>();
     startXlsxImportMock.mockImplementationOnce(() => {
@@ -223,6 +259,44 @@ describe("useLoadManualUploadFile", () => {
     expect(result.current.previewRows).toBeUndefined();
     expect(result.current.dataSourceMetadata).toBeUndefined();
   });
+  it.each([true, false])(
+    "settles a pending save after unmount (success=%s)",
+    async (success) => {
+      startXlsxImportMock.mockResolvedValueOnce({
+        sheets: ["North"],
+        defaultSheet: "North",
+        columns: [columnSchema("cases", "BIGINT")],
+        previewRows: [{ cases: 1 }],
+      });
+      const { result, unmount } = renderHook(
+        () => {
+          return useLoadManualUploadFile();
+        },
+        { wrapper },
+      );
+      const datasetId = "pending-save" as Dataset.Id;
+      await act(async () => {
+        await result.current.loadFile.async({
+          type: "xlsx_file",
+          file: new File(["workbook"], "cases.xlsx"),
+          datasetId,
+        });
+      });
+      const finish = result.current.protectSave(datasetId)!;
+      const drops = dropLocalDatasetMock.mock.calls.length;
+      await act(async () => {
+        unmount();
+      });
+      expect(dropLocalDatasetMock.mock.calls.length).toBe(drops);
+      await act(async () => {
+        finish(success);
+      });
+      expect(dropLocalDatasetMock.mock.calls.length).toBe(
+        drops + Number(!success),
+      );
+    },
+  );
+
   it("keeps the saved workbook COPY alive when the form unmounts", async () => {
     startXlsxImportMock.mockResolvedValueOnce({
       sheets: ["North"],

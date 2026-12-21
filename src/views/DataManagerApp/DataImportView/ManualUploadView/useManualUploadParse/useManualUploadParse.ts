@@ -47,6 +47,9 @@ export type ManualUploadParse = {
   onFileSubmit: (file: File | undefined) => void;
   onRequestDataReparse: (parseOptions: FileParseOptions) => Promise<void>;
   clearParsedFile: () => void;
+  protectSave: (
+    datasetId: Dataset.Id,
+  ) => ((success: boolean) => void) | undefined;
   markSaved: (datasetId: Dataset.Id) => void;
 };
 

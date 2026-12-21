@@ -5,6 +5,10 @@ import { GlobalAppConfig } from "$/config/GlobalAppConfig";
 import { AppViewSection } from "@/components/layouts/AppView/AppViewSection/AppViewSection";
 import { NuxAnchors } from "@/components/Nux/NuxAnchors/NuxAnchors";
 import { useOfflineGate } from "@/lib/hooks/browser/useOfflineGate/useOfflineGate";
+import {
+  isValidXlsxRowsToSkip,
+  normalizeXlsxRowsToSkip,
+} from "@/utils/xlsx/xlsxRowsToSkip";
 import { DatasetImportActions } from "./DatasetImportActions/DatasetImportActions";
 import { DatasetImportFeedback } from "./DatasetImportFeedback/DatasetImportFeedback";
 import { DatasetImportFields } from "./DatasetImportFields";
@@ -81,7 +85,8 @@ function _cannotSubmit(
     (parseOptions.sheetName ?? availableSheetNames[0]) !==
       appliedOptions.sheetName ||
     (parseOptions.hasHeader ?? true) !== appliedOptions.hasHeader ||
-    Math.max(0, Math.trunc(parseOptions.numRowsToSkip ?? 0)) !==
+    !isValidXlsxRowsToSkip(parseOptions.numRowsToSkip) ||
+    normalizeXlsxRowsToSkip(parseOptions.numRowsToSkip) !==
       appliedOptions.numRowsToSkip
   );
 }
@@ -135,6 +140,7 @@ type BuildSubmitHandlerInput = {
   offlineGuard: ReturnType<typeof useOfflineGate>["guard"];
   resetSaveError: () => void;
   saveDataset: ReturnType<typeof useSaveDataset>[0];
+  protectSave?: DatasetImportFormProps["protectSave"];
   validation: ReturnType<typeof useDatasetImportValidation>;
 };
 
@@ -147,7 +153,23 @@ function _buildSubmitHandler(
         return;
       }
       input.resetSaveError();
-      input.saveDataset({ ...values, ...input.dataSourceMetadata });
+      const payload = { ...values, ...input.dataSourceMetadata };
+      if (input.protectSave) {
+        const finish = input.protectSave();
+        if (!finish) {
+          return;
+        }
+        void input.saveDataset.async(payload).then(
+          () => {
+            finish(true);
+          },
+          () => {
+            finish(false);
+          },
+        );
+      } else {
+        input.saveDataset(payload);
+      }
     }),
     (errors) => {
       input.resetSaveError();
@@ -192,7 +214,6 @@ function useDatasetImportFormState(
   options: Readonly<DatasetImportFormStateOptions>,
 ): DatasetImportFormState {
   const validation = useDatasetImportValidation(options.initialDatasetName);
-  const fieldProps = useDatasetImportFieldProps(validation);
   const columns = useImportedColumns(options.dataSourceMetadata);
   const [saveDataset, isSavePending, saveMutation] = useSaveDataset({
     onAfterSave: options.onAfterSave,
@@ -207,7 +228,7 @@ function useDatasetImportFormState(
   const disableSubmit = isSavePending || _cannotSubmit(options);
 
   return {
-    fieldProps,
+    fieldProps: useDatasetImportFieldProps(validation),
     feedbackProps: _buildFeedbackProps({
       columns,
       copy,
@@ -221,6 +242,7 @@ function useDatasetImportFormState(
       offlineGuard: offline.guard,
       resetSaveError,
       saveDataset,
+      protectSave: options.protectSave,
       validation,
     }),
     actionProps: _buildActionProps({
@@ -255,6 +277,7 @@ export function DatasetImportForm({
   onDataSourceMetadataChange,
   dataSourceMetadata,
   onAfterSave,
+  protectSave,
   onSaveSuccess,
   sourceFile,
 }: Readonly<DatasetImportFormProps>): ReactNode {
@@ -267,6 +290,7 @@ export function DatasetImportForm({
     onDataSourceMetadataChange,
     dataSourceMetadata,
     onAfterSave,
+    protectSave,
     onSaveSuccess,
     sourceFile,
   });

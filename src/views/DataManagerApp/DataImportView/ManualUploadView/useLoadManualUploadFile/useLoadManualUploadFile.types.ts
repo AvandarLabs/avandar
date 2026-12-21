@@ -45,9 +45,8 @@ export type CsvFileLoadResult = BaseLoadResult & DuckDbLoadCsvResult;
 export type XlsxFileLoadResult = BaseLoadResult & {
   availableSheetNames: string[];
   /** Workbook selection used to generate the preview and schema. */
-  appliedOptions: Pick<
-    XlsxParseOptions,
-    "sheetName" | "hasHeader" | "numRowsToSkip"
+  appliedOptions: Required<
+    Pick<XlsxParseOptions, "sheetName" | "hasHeader" | "numRowsToSkip">
   >;
 } & DuckDbLoadXlsxResult;
 
@@ -125,5 +124,8 @@ export type UseLoadManualUploadFileResult = {
   /** Forgets the loaded file's metadata and preview rows. */
   clearLoadedFile: () => void;
   /** Hands off the saved import so unmount cannot drop its pending COPY. */
+  protectSave: (
+    datasetId: Dataset.Id,
+  ) => ((success: boolean) => void) | undefined;
   markSaved: (datasetId: Dataset.Id) => void;
 };

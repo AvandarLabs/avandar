@@ -74,27 +74,32 @@ describe("ManualUploadView", () => {
     ).not.toBeDisabled();
   });
 
-  it("cannot save edited Excel options against the previous preview", async () => {
-    startXlsxImportMock.mockResolvedValue({
-      sheets: ["North", "South"],
-      defaultSheet: "North",
-      columns: [columnSchema("cases", "BIGINT")],
-      previewRows: [{ cases: 101 }],
-    });
-    renderWithProviders(
-      <ManualUploadView initialFile={new File(["workbook"], "cities.xlsx")} />,
-    );
-    const saveButton = await screen.findByRole("button", {
-      name: "Save Dataset",
-    });
-    expect(saveButton).not.toBeDisabled();
-    fireEvent.change(screen.getByLabelText("Number of rows to skip"), {
-      target: { value: "1" },
-    });
-    await waitFor(() => {
-      return expect(saveButton).toBeDisabled();
-    });
-  });
+  it.each(["1", "0.5", "-2"])(
+    "cannot save edited Excel options (%s) against the previous preview",
+    async (skip) => {
+      startXlsxImportMock.mockResolvedValue({
+        sheets: ["North", "South"],
+        defaultSheet: "North",
+        columns: [columnSchema("cases", "BIGINT")],
+        previewRows: [{ cases: 101 }],
+      });
+      renderWithProviders(
+        <ManualUploadView
+          initialFile={new File(["workbook"], "cities.xlsx")}
+        />,
+      );
+      const saveButton = await screen.findByRole("button", {
+        name: "Save Dataset",
+      });
+      expect(saveButton).not.toBeDisabled();
+      fireEvent.change(screen.getByLabelText("Number of rows to skip"), {
+        target: { value: skip },
+      });
+      await waitFor(() => {
+        return expect(saveButton).toBeDisabled();
+      });
+    },
+  );
 
   it("parses us-covid-sample.csv, infers columns, and reports row count", async () => {
     const csvBuffer = readFileSync(FIXTURE_CSV_PATH);

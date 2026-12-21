@@ -69,6 +69,7 @@ vi.mock("@/clients/datasets/DatasetClient/DatasetClient", () => {
   return {
     DatasetClient: {
       insertCsvFileDataset: vi.fn(),
+      insertXlsxFileDataset: vi.fn(),
       useGetAll: (): [[], boolean] => {
         return [[], false];
       },

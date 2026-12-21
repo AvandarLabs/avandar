@@ -34,6 +34,15 @@ export function ManualUploadImportSection({
       dataSourceMetadata={dataSourceMetadata}
       parseOptions={dataSourceMetadata.parseOptions}
       onSaveSuccess={onSaveSuccess}
+      protectSave={
+        dataSourceMetadata.sourceType === "xlsx_file"
+          ? () => {
+              return manualUpload.protectSave(
+                dataSourceMetadata.datasetLoadResult.datasetId,
+              );
+            }
+          : undefined
+      }
       onDataSourceMetadataChange={(metadata) => {
         if (DatasetSource.isManuallyUploadable(metadata)) {
           manualUpload.setDataSourceMetadata(metadata);

@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { LocalDatasetClient } from "@/clients/datasets/LocalDatasetClient/LocalDatasetClient";
 import { useCurrentUser } from "@/hooks/users/useCurrentUser";
 import { useCurrentWorkspace } from "@/hooks/workspaces/useCurrentWorkspace";
+import { Logger } from "@/utils/Logger";
 import { notifyError } from "@/utils/notifications/notify";
 import { buildDataSourceMetadataFromLoadResult } from "./buildDataSourceMetadataFromLoadResult";
 import { loadManualUploadFileResult } from "./loadManualUploadFile";
@@ -25,10 +26,11 @@ type Request = {
   type: LoadAndParseFileOptions["type"];
   controller: AbortController;
   handedOff: boolean;
+  saving?: boolean;
 };
 
 function _discard(request: Request | undefined): Promise<void> {
-  if (!request || request.handedOff) {
+  if (!request || request.handedOff || request.saving) {
     return Promise.resolve();
   }
   request.controller.abort();
@@ -137,7 +139,9 @@ async function _loadRequest(
   };
   state.active.current = request;
   try {
-    await _discard(previous);
+    await _discard(previous).catch((error: unknown) => {
+      Logger.error(error, { devMsg: "Could not discard previous workbook" });
+    });
     request.controller.signal.throwIfAborted();
     const { loadResult, previewRows } = await _loadWithPreview({
       loadOptions,
@@ -187,38 +191,59 @@ function useLoadManualUploadMutation(
   return [loadFile, isLoadingFile] as const;
 }
 
+function useDiscardOnUnmount(active: LoaderState["active"]): void {
+  const mounted = useRef(false);
+  useEffect(
+    function discardOnUnmount() {
+      mounted.current = true;
+      return () => {
+        mounted.current = false;
+        // StrictMode repeats mount effects. Defer cleanup by a microtask.
+        queueMicrotask(() => {
+          if (!mounted.current) {
+            const request = active.current;
+            active.current = undefined;
+            void _discard(request).catch(() => {});
+          }
+        });
+      };
+    },
+    [active],
+  );
+}
+
 /** Loads preview rows and metadata from the current upload request only. */
 export function useLoadManualUploadFile(): UseLoadManualUploadFileResult {
   const [dataSourceMetadata, setDataSourceMetadata] =
     useState<ManualUploadDataSourceMetadata>();
   const [previewRows, setPreviewRows] = useState<UnknownRow[]>();
   const active = useRef<Request | undefined>(undefined);
-  const mounted = useRef(false);
   const [loadFile, isLoadingFile] = useLoadManualUploadMutation({
     active,
     setDataSourceMetadata,
     setPreviewRows,
   });
-  useEffect(function discardOnUnmount() {
-    mounted.current = true;
-    return () => {
-      mounted.current = false;
-      // StrictMode repeats mount effects. Defer cleanup by a microtask.
-      queueMicrotask(() => {
-        if (!mounted.current) {
-          const request = active.current;
-          active.current = undefined;
-          void _discard(request).catch(() => {});
-        }
-      });
-    };
-  }, []);
+  useDiscardOnUnmount(active);
   return {
     loadFile,
     isLoadingFile,
     previewRows,
     dataSourceMetadata,
     setDataSourceMetadata,
+    protectSave: (datasetId) => {
+      const request = active.current;
+      if (!request || request.datasetId !== datasetId || request.saving) {
+        return undefined;
+      }
+      request.saving = true;
+      return (success) => {
+        request.saving = false;
+        request.handedOff = success;
+        if (!success && active.current !== request) {
+          void _discard(request).catch(() => {});
+        }
+      };
+    },
     markSaved: (datasetId) => {
       if (active.current?.datasetId === datasetId) {
         active.current.handedOff = true;
