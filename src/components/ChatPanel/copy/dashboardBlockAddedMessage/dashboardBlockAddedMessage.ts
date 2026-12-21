@@ -1,8 +1,8 @@
 import { matchLiteral } from "@avandar/utils";
 import { msg, plural } from "@lingui/core/macro";
 import { match } from "ts-pattern";
-import type { I18n, MessageDescriptor } from "@lingui/core";
 import type { ChatGeneratedDashboardBlock } from "$/types/chat.types";
+import type { I18n, MessageDescriptor } from "@lingui/core";
 
 function _buildDataVizBlockDescriptor(
   block: Extract<ChatGeneratedDashboardBlock, { kind: "DataViz" }>,
