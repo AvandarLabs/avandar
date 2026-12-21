@@ -126,10 +126,10 @@ after delete on public.datasets__geocoding_bindings for each row
 execute function public.datasets__geocoding_bindings__delete_location_columns ();
 
 /**
- * Raises unless the caller can see and edit the dataset, then locks the
- * dataset row so concurrent writes to its location settings or manual
- * locations run one after the other. Missing datasets and unauthorized
- * callers raise the same error to avoid revealing hidden datasets.
+ * Raises unless the caller can see and edit the dataset, locks the dataset
+ * row, and re-checks visibility and edit rights so concurrent permission
+ * changes cannot slip through. Missing datasets and unauthorized callers
+ * raise the same error to avoid revealing hidden datasets.
  *
  * SECURITY DEFINER so the row lock reads `public.datasets` directly after
  * the visibility and edit checks pass.
@@ -159,7 +159,13 @@ begin
   where ds.id = p_dataset_id
   for update;
 
-  if v_workspace_id is null then
+  if v_workspace_id is null or
+    public.util__auth_user_may_select_dataset (p_dataset_id) is not true or
+    public.util__auth_user_can_access_resource (
+      'dataset'::public.resource_type,
+      p_dataset_id,
+      'editor'::public.role_level
+    ) is not true then
     raise exception 'Only an editor of this dataset can change where its addresses are'
       using errcode = '42501', hint = 'dataset_editor_required';
   end if;

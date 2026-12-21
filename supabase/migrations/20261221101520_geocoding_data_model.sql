@@ -190,8 +190,8 @@ begin
       using errcode = '42501', hint = 'data_sources_editor_required';
   end if;
 
-  if public.datasets__geocoding_bindings__get_free_column_name (p_dataset_id, 'latitude') <> 'latitude' or
-    public.datasets__geocoding_bindings__get_free_column_name (p_dataset_id, 'longitude') <> 'longitude' then
+  if public.datasets__geocoding_bindings__get_free_column_name (p_dataset_id, 'latitude') is distinct from 'latitude' or
+    public.datasets__geocoding_bindings__get_free_column_name (p_dataset_id, 'longitude') is distinct from 'longitude' then
     v_latitude_name := public.datasets__geocoding_bindings__get_free_column_name (p_dataset_id, 'location_latitude');
     v_longitude_name := public.datasets__geocoding_bindings__get_free_column_name (p_dataset_id, 'location_longitude');
   end if;
@@ -239,7 +239,13 @@ begin
   where ds.id = p_dataset_id
   for update;
 
-  if v_workspace_id is null then
+  if v_workspace_id is null or
+    public.util__auth_user_may_select_dataset (p_dataset_id) is not true or
+    public.util__auth_user_can_access_resource (
+      'dataset'::public.resource_type,
+      p_dataset_id,
+      'editor'::public.role_level
+    ) is not true then
     raise exception 'Only an editor of this dataset can change where its addresses are'
       using errcode = '42501', hint = 'dataset_editor_required';
   end if;
@@ -371,9 +377,14 @@ begin
       using errcode = '0A000', hint = 'dataset_source_unsupported';
   end if;
   perform public.datasets__geocoding_bindings__check_settings (p_address_column_ids, p_country_code, p_language);
-  perform public.datasets__geocoding_bindings__check_address_columns (p_dataset_id, p_address_column_ids);
 
-  select * into v_existing from public.datasets__geocoding_bindings b where b.dataset_id = p_dataset_id;
+  select *
+  into v_existing
+  from public.datasets__geocoding_bindings b
+  where b.dataset_id = p_dataset_id
+  for update;
+
+  perform public.datasets__geocoding_bindings__check_address_columns (p_dataset_id, p_address_column_ids);
 
   if v_existing.id is null then
     v_column_ids := public.datasets__geocoding_bindings__add_location_columns (p_dataset_id, v_workspace_id);
@@ -381,7 +392,7 @@ begin
     delete from public.datasets__geocoded_addresses a where a.dataset_id = p_dataset_id;
     insert into public.datasets__geocoding_bindings (workspace_id, dataset_id, address_column_ids, country_code, language, latitude_column_id, longitude_column_id, match_column_id, consented_by, consented_at)
     values (v_workspace_id, p_dataset_id, p_address_column_ids, p_country_code, p_language, v_column_ids[1], v_column_ids[2], v_column_ids[3], auth.uid (), now())
-    returning * into v_binding;
+    returning * into strict v_binding;
     return v_binding;
   end if;
 
@@ -393,7 +404,7 @@ begin
   update public.datasets__geocoding_bindings b
   set address_column_ids = p_address_column_ids, country_code = p_country_code, language = p_language
   where b.id = v_existing.id
-  returning * into v_binding;
+  returning * into strict v_binding;
   return v_binding;
 end;
 $function$

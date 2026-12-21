@@ -184,7 +184,7 @@ values
   ('c1500015-0000-4000-8000-000000000015'::uuid, 'c1400007-0000-4000-8000-000000000007'::uuid, 'c1100001-0000-4000-8000-000000000001'::uuid, 'location_match', 'location_match', 'VARCHAR', 'VARCHAR', 'varchar', 4)
 on conflict (id) do nothing;
 
-select plan (50);
+select plan (53);
 
 -- Refusals. None of them changes anything.
 
@@ -472,33 +472,47 @@ select is (
 
 -- 36.
 select is (
+  (select language from public.datasets__geocoding_bindings where dataset_id = 'c1400001-0000-4000-8000-000000000001'::uuid),
+  'fr',
+  'saving a new language persists the updated language'
+);
+
+-- 37.
+select is (
   (select count(*)::integer from public.datasets__geocoded_addresses where dataset_id = 'c1400001-0000-4000-8000-000000000001'::uuid),
   1,
   'changing only the language keeps the found locations'
 );
 
--- 37.
+-- 38.
 select is (
   (select consented_by from public.datasets__geocoding_bindings where dataset_id = 'c1400001-0000-4000-8000-000000000001'::uuid),
   'c1000001-0000-4000-8000-000000000001'::uuid,
   'a later save by another editor keeps the original consented_by'
 );
 
--- 38.
+-- 39.
 select is (
   (select count(*)::integer from public.dataset_columns where dataset_id = 'c1400001-0000-4000-8000-000000000001'::uuid),
   5,
   'saving again adds no columns'
 );
 
--- 39.
+-- 40.
 select is (
   pg_temp.save_as ('c1000001-0000-4000-8000-000000000001'::uuid, 'c1400001-0000-4000-8000-000000000001'::uuid, array['c1500002-0000-4000-8000-000000000002', 'c1500001-0000-4000-8000-000000000001']::uuid[], 'gb', 'fr'),
   'no error',
   'an editor reorders the address columns'
 );
 
--- 40.
+-- 41.
+select is (
+  (select address_column_ids from public.datasets__geocoding_bindings where dataset_id = 'c1400001-0000-4000-8000-000000000001'::uuid),
+  array['c1500002-0000-4000-8000-000000000002', 'c1500001-0000-4000-8000-000000000001']::uuid[],
+  'reordering the address columns persists the new order'
+);
+
+-- 42.
 select is (
   (select count(*)::integer from public.datasets__geocoded_addresses where dataset_id = 'c1400001-0000-4000-8000-000000000001'::uuid),
   0,
@@ -508,14 +522,21 @@ select is (
 insert into public.datasets__geocoded_addresses (workspace_id, dataset_id, address_key, address_text, status, latitude, longitude, precision, matched_level, matched_label, confidence, source)
 values ('c1100001-0000-4000-8000-000000000001'::uuid, 'c1400001-0000-4000-8000-000000000001'::uuid, 'london, 221b baker street', 'London, 221B Baker Street', 'found', 51.5238, -0.1586, 'address', 0, 'Baker Street', 0.92, 'provider');
 
--- 41.
+-- 43.
 select is (
   pg_temp.save_as ('c1000001-0000-4000-8000-000000000001'::uuid, 'c1400001-0000-4000-8000-000000000001'::uuid, array['c1500002-0000-4000-8000-000000000002', 'c1500001-0000-4000-8000-000000000001']::uuid[], 'ie', 'fr'),
   'no error',
   'an editor changes the country'
 );
 
--- 42.
+-- 44.
+select is (
+  (select country_code from public.datasets__geocoding_bindings where dataset_id = 'c1400001-0000-4000-8000-000000000001'::uuid),
+  'ie',
+  'saving a new country persists the updated country_code'
+);
+
+-- 45.
 select is (
   (select count(*)::integer from public.datasets__geocoded_addresses where dataset_id = 'c1400001-0000-4000-8000-000000000001'::uuid),
   0,
@@ -524,14 +545,14 @@ select is (
 
 -- Taken names and numbered fallbacks.
 
--- 43.
+-- 46.
 select is (
   pg_temp.save_as ('c1000001-0000-4000-8000-000000000001'::uuid, 'c1400002-0000-4000-8000-000000000002'::uuid, array['c1500003-0000-4000-8000-000000000003']::uuid[], 'gb', 'en'),
   'no error',
   'an editor saves settings on a dataset whose names are taken'
 );
 
--- 44.
+-- 47.
 select is (
   (
     select array_agg(dc.name order by dc.column_idx)
@@ -542,14 +563,14 @@ select is (
   'a stored column called latitude under any name moves both coordinates to location_ names'
 );
 
--- 45.
+-- 48.
 select is (
   pg_temp.save_as ('c1000001-0000-4000-8000-000000000001'::uuid, 'c1400007-0000-4000-8000-000000000007'::uuid, array['c1500011-0000-4000-8000-000000000011']::uuid[], 'gb', 'en'),
   'no error',
   'an editor saves settings when location_latitude, location_longitude, and location_match are all taken'
 );
 
--- 46.
+-- 49.
 select is (
   (
     select array_agg(dc.name order by dc.column_idx)
@@ -562,25 +583,25 @@ select is (
 
 -- Privileges.
 
--- 47.
+-- 50.
 select ok (
   not has_function_privilege ('anon', 'public.rpc_datasets__save_geocoding_binding(uuid, uuid[], text, text)', 'execute'),
   'signed-out visitors cannot save location settings'
 );
 
--- 48.
+-- 51.
 select ok (
   has_function_privilege ('authenticated', 'public.rpc_datasets__save_geocoding_binding(uuid, uuid[], text, text)', 'execute'),
   'signed-in users can call the save location settings RPC'
 );
 
--- 49.
+-- 52.
 select ok (
   not has_function_privilege ('service_role', 'public.rpc_datasets__save_geocoding_binding(uuid, uuid[], text, text)', 'execute'),
   'service_role has no execute grant on the save location settings RPC'
 );
 
--- 50.
+-- 53.
 select is (
   (
     select count(*)::integer
