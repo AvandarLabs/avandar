@@ -185,9 +185,10 @@ function _appendOrderedPage(
     parsedRows: readonly GeocodedAddress.T[];
     lastId: GeocodedAddress.Id | undefined;
     byId: Map<GeocodedAddress.Id, GeocodedAddress.T>;
+    idByAddressKey: Map<string, GeocodedAddress.Id>;
   }>,
 ): GeocodedAddress.Id | undefined {
-  const { parsedRows, lastId, byId } = options;
+  const { parsedRows, lastId, byId, idByAddressKey } = options;
   parsedRows.forEach((row, index) => {
     const prevRow = index > 0 ? parsedRows[index - 1] : undefined;
     if (
@@ -195,6 +196,12 @@ function _appendOrderedPage(
       (lastId !== undefined && row.id < lastId)
     ) {
       throw new Error("Found location rows are not ordered by ID");
+    }
+    const existingIdForKey = idByAddressKey.get(row.addressKey);
+    if (existingIdForKey === undefined) {
+      idByAddressKey.set(row.addressKey, row.id);
+    } else if (existingIdForKey !== row.id) {
+      throw new Error("Found location rows contain duplicate address keys");
     }
     byId.set(row.id, row);
   });
@@ -204,34 +211,33 @@ function _appendOrderedPage(
 async function _readAllFoundLocations(
   options: Readonly<ReadAllFoundLocationsOptions>,
 ): Promise<GeocodedAddress.T[]> {
-  const {
-    datasetId,
-    getDbClient,
-    isDesktop: isDesktopFn,
-    sqliteTransport,
-    pageSize,
-  } = options;
-  const useDesktop = isDesktopFn();
+  const useDesktop = options.isDesktop();
   const byId = new Map<GeocodedAddress.Id, GeocodedAddress.T>();
+  const idByAddressKey = new Map<string, GeocodedAddress.Id>();
   let lastId: GeocodedAddress.Id | undefined;
 
   // Keyset cursor loop: stops once a page returns fewer than `pageSize` rows.
   for (;;) {
     const rawRows = await _readFoundLocationPage({
       useDesktop,
-      getDbClient,
-      sqliteTransport,
-      datasetId,
+      getDbClient: options.getDbClient,
+      sqliteTransport: options.sqliteTransport,
+      datasetId: options.datasetId,
       lastId,
-      pageSize,
+      pageSize: options.pageSize,
     });
     const parsedRows = rawRows.map((rawRow) => {
       return GeocodedAddressParsers.fromDBReadToModelRead(
         rawRow as GeocodedAddress.T<"DBRead">,
       );
     });
-    const pageLastId = _appendOrderedPage({ parsedRows, lastId, byId });
-    if (rawRows.length < pageSize) {
+    const pageLastId = _appendOrderedPage({
+      parsedRows,
+      lastId,
+      byId,
+      idByAddressKey,
+    });
+    if (rawRows.length < options.pageSize) {
       return [...byId.values()];
     }
     if (

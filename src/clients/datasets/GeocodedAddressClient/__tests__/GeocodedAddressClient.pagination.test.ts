@@ -239,6 +239,22 @@ describe.each([
       "Found location rows are not ordered by ID",
     );
   });
+
+  it("rejects with a fixed error when a later page repeats an address key under a new ID", async () => {
+    const duplicateKeyRow = {
+      ...R2,
+      address_key: R0.address_key,
+      address_text: R0.address_text,
+    };
+    const harness = createTestClient({
+      desktop,
+      pages: [[R0, R1], [duplicateKeyRow]],
+      pageSize: 2,
+    });
+    await expect(harness.readAll()).rejects.toThrow(
+      /^Found location rows contain duplicate address keys$/,
+    );
+  });
 });
 
 describe("GeocodedAddressClient default pageSize and platform lifecycle", () => {
