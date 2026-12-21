@@ -206,6 +206,16 @@ export const GIS_CLUSTER_POINTS_CSV_PATH = path.join(
   "cluster-points.csv",
 );
 
+/**
+ * Fourteen points with text columns of varying cardinality (`country` = 1,
+ * `facility_type` = 3, `district_code` = 12, `facility_name` = 14) for
+ * categorical point color classification E2E tests.
+ */
+export const GIS_CATEGORICAL_POINTS_CSV_PATH = path.join(
+  GIS_DATA_DIR,
+  "categorical-points.csv",
+);
+
 /** Two valid rows plus two whose latitude only fits as a longitude. */
 export const GIS_SWAPPED_LAT_LNG_POINTS_CSV_PATH = path.join(
   GIS_DATA_DIR,
@@ -229,6 +239,8 @@ export const GIS_WEB_MERCATOR_POINTS_CSV_PATH = path.join(
 
 /** Parsed row count of {@link GIS_CLUSTER_POINTS_CSV_PATH}. */
 export const GIS_CLUSTER_POINTS_ROW_COUNT = 8;
+/** Parsed row count of {@link GIS_CATEGORICAL_POINTS_CSV_PATH}. */
+export const GIS_CATEGORICAL_POINTS_ROW_COUNT = 14;
 /** Parsed row count of {@link GIS_SWAPPED_LAT_LNG_POINTS_CSV_PATH}. */
 export const GIS_SWAPPED_LAT_LNG_POINTS_ROW_COUNT = 4;
 /** Parsed row count of {@link GIS_GRID_BIN_POINTS_CSV_PATH}. */
