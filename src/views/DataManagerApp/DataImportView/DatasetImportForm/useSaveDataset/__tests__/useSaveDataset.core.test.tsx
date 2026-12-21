@@ -244,7 +244,9 @@ describe("useSaveDataset (side effects and analytics)", () => {
 
   it("logs the error and shows its detail in the error toast when saving fails", async () => {
     workspaceDatasetsMock.mockReturnValue([[], false]);
-    const saveError = new Error("duplicate key value violates unique constraint");
+    const saveError = new Error(
+      "duplicate key value violates unique constraint",
+    );
     insertCsvFileDatasetMock.mockRejectedValueOnce(saveError);
     const { result } = renderHook(
       () => {
