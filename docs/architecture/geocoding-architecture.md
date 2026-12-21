@@ -30,6 +30,14 @@ the save is reachable from a screen:
 - the server route that reads rows of a Postgres table dataset;
 - the dictionary apply RPCs, which convert a column's stored values.
 
+`rpc_datasets__save_geocoding_binding` is granted to `authenticated` now,
+before those readers skip the three location columns. Direct Data API
+calls during this temporary window are reachable only by signed-in
+editors acting on datasets they can already see and edit, and a dataset
+admin can remove any created settings, location columns, and found
+locations by deleting one of the three location columns (triggering the
+cascade and cleanup trigger).
+
 ## Tables
 
 | Table | One row per | Written by | Read by |
@@ -45,16 +53,32 @@ editors from reading another owner's unrestricted dataset (see
 `docs/architecture/permissions-architecture.md` §4.1).
 
 The settings and the found locations cascade with their dataset. The
-desktop app mirrors both to SQLite; usage stays online only.
+desktop app mirrors `datasets__geocoding_bindings` and
+`datasets__geocoded_addresses` to desktop SQLite using deterministic
+`id`-ordered keyset snapshot pages. Both tables are refreshed atomically
+on each authenticated bootstrap: both tables are fetched under the
+current token first, then both tables and the local owner marker are
+replaced in a single transaction so an empty result clears prior rows
+and a failed same-account fetch preserves offline rows. Both mirror
+tables and the owner marker are cleared on sign-out, and cleared before
+failing when the authenticated account changes or cannot be identified.
+Revocation cannot be learned while offline and takes effect at the next
+authenticated bootstrap. `workspaces__geocoding_usage` remains online
+only.
 
 ### Location settings
 
 `address_column_ids` lists one to six address columns, most specific
-first. The order is part of the address key. `country_code` is ISO 3166-1
-alpha-2 and `language` is ISO 639-1, both lowercase. `consented_by` and
-`consented_at` record who first agreed to send the dataset's addresses to
-the lookup service. `consented_by` has no foreign key: it is a record of
-who agreed, and must not block deleting that user.
+first. The order is part of the address key. `address_column_ids` does
+not block deleting an address input column from `dataset_columns`;
+readers that collect addresses or join found locations when a dataset
+loads must treat missing `address_column_ids` as a broken binding and
+report the condition without failing the dataset load. `country_code` is
+ISO 3166-1 alpha-2 and `language` is ISO 639-1, both lowercase.
+`consented_by` and `consented_at` record who first agreed to send the
+dataset's addresses to the lookup service. `consented_by` has no foreign
+key: it is a record of who agreed, and must not block deleting that
+user.
 
 The settings own three `dataset_columns` rows, added after the dataset's
 last column on the first save:
@@ -74,8 +98,21 @@ references `dataset_columns (id, dataset_id)` through a composite
 so all three columns belong to the same dataset. Deleting any of the three
 columns deletes the settings through that foreign key cascade. The
 `tr__datasets__geocoding_bindings__delete_location_columns` after-delete
-trigger on `datasets__geocoding_bindings` then deletes the other two
-columns scoped to `old.dataset_id`. The dataset's found locations stay.
+trigger on `datasets__geocoding_bindings` then deletes both the other two
+location columns and the dataset's found locations
+(`datasets__geocoded_addresses`, scoped to `old.dataset_id`) when
+settings are removed.
+
+`tr__dataset_columns__guard_location_columns` (`BEFORE UPDATE OR DELETE`
+on `dataset_columns`) protects the three bound location columns:
+signed-in callers must be able to see and edit the dataset to update a
+bound location column, and see and administer the dataset to delete one
+directly. This blocks unshared workspace-wide editors and hidden
+`data_sources` admins from mutating or cascading away another owner's
+bound location columns and settings. Changing `id`, `dataset_id`, or
+`workspace_id` on a bound location column is refused (`23514`, hint
+`location_column_identity_immutable`). Dataset-level deletion cascades
+continue to work cleanly.
 
 `location_match` holds `placed by hand` for a manual row, `not found` for
 a `not_found` row, and otherwise the precision. A row with no found
@@ -83,30 +120,53 @@ location shows an empty cell.
 
 ### Found locations
 
-One row per distinct `address_key` of a dataset. `status` is `found` or
-`not_found`. A found row has coordinates in range. A `not_found` row has
-no coordinates, precision, matched level, or confidence. A `manual` row is
-always found and has no precision, matched level, or confidence.
-`matched_level` is 0 to 2 and `confidence` is 0 to 1.
+One row per distinct `address_key` of a dataset. `address_key` and
+`address_text` must contain non-whitespace characters (rejecting empty
+and whitespace-only values including tabs and newlines). `address_key` is
+capped at 2,000 UTF-8 bytes (`MAX_ADDRESS_KEY_BYTES` in
+`shared/utils/geocoding/geocoding.constants.ts`), enforced by both table
+CHECK constraints and `rpc_datasets__set_manual_location` (raising
+`location_invalid`). `status` is `found` or `not_found`. A found row has
+coordinates in range. A `not_found` row has no coordinates, precision,
+matched level, or confidence. A `manual` row is always found and has no
+precision, matched level, or confidence. `matched_level` is 0 to 2 and
+`confidence` is 0 to 1.
 
 ## RPCs
 
 | RPC | Who | What |
 | --- | --- | --- |
 | `rpc_datasets__save_geocoding_binding(p_dataset_id, p_address_column_ids, p_country_code, p_language)` | dataset editors | Creates or updates the settings and returns them. The first save adds the three columns. A save that changes the address columns (order included) or the country deletes the found locations; changing only the language keeps them. |
-| `rpc_datasets__set_manual_location(p_dataset_id, p_address_key, p_address_text, p_latitude, p_longitude, p_matched_label)` | dataset editors | Places one address by hand, replacing any lookup result for its key. A blank label is stored as null. |
+| `rpc_datasets__set_manual_location(p_dataset_id, p_address_key, p_address_text, p_latitude, p_longitude, p_matched_label)` | dataset editors | Places one address by hand, replacing any lookup result for its key. Rejects blank or whitespace-only keys or addresses and `address_key` values over 2,000 UTF-8 bytes (`location_invalid`), trims leading and trailing whitespace from `p_matched_label`, and stores whitespace-only labels as `null`. |
 | `rpc_datasets__clear_manual_location(p_dataset_id, p_address_key)` | dataset editors | Deletes a hand-placed location. A lookup result is never deleted. |
 | `rpc_workspaces__get_geocoding_allowance(p_workspace_id)` | workspace members | Returns `monthly_allowance`, `used_this_month`, and `remaining` (never below zero). |
 
 `datasets__geocoding_bindings__authorize_editor(p_dataset_id)` is the
-shared edit check: it requires both dataset visibility
+shared edit check: it checks dataset visibility
 (`util__auth_user_may_select_dataset`) and dataset editor access
-(`util__auth_user_can_access_resource('dataset', p_dataset_id, 'editor')`),
-checked both before and after locking the `public.datasets` row
-(`FOR NO KEY UPDATE`), and returns the workspace id. Any refusal raises a
-uniform `42501` error with hint `dataset_editor_required` so hidden
-datasets are indistinguishable from missing ones. It is not callable by
-any API role.
+(`util__auth_user_can_access_resource('dataset', p_dataset_id, 'editor')`)
+through the private helper
+`datasets__geocoding_bindings__caller_can_edit_dataset`, locks the
+`public.datasets` row (`FOR NO KEY UPDATE`), and re-checks visibility
+and editor access after acquiring the lock, returning the workspace id.
+The dataset row lock serializes dataset-scoped mutations, though it does
+not serialize concurrent changes to `resource_shares`,
+`workspace_memberships`, or app roles. Any refusal raises a uniform
+`42501` error with hint `dataset_editor_required` so hidden datasets are
+indistinguishable from missing ones. It is not callable by any API role.
+
+`rpc_datasets__set_manual_location` acquires `FOR KEY SHARE` on the
+dataset's `datasets__geocoding_bindings` row (after locking
+`public.datasets`) to hold the settings row against concurrent cascade
+deletion through location column removal, ensuring either `no_binding`
+or insert-then-cleanup without leaving orphan manual rows.
+
+Known limitation: found locations are not tied to a settings version, so
+although `datasets__geocoding_bindings__authorize_editor` serializes
+settings saves and manual writes on the dataset row lock and a settings
+change that alters address columns or country deletes existing found
+locations, a client holding stale settings can still commit a manual
+location keyed under prior settings after a concurrent settings change.
 
 ### Error hints
 
@@ -120,9 +180,29 @@ copy.
 | `dataset_source_unsupported` | 0A000 | The dataset is a virtual (SQL) dataset. |
 | `geocoding_settings_invalid` | 22023 | Zero or more than six columns, a repeated column, or a malformed country or language code. |
 | `column_not_in_dataset` | 22023 | An address column is not a column of the dataset, or is a location column. |
+| `location_column_identity_immutable` | 23514 | A bound location column's `id`, `dataset_id`, or `workspace_id` is changed while bound. |
 | `no_binding` | P0002 | A manual location on a dataset without settings. |
-| `location_invalid` | 22023 | A blank key or address, or coordinates out of range. |
+| `location_invalid` | 22023 | A blank or whitespace-only key or address, an `address_key` exceeding 2,000 UTF-8 bytes, or coordinates out of range. |
 | `workspace_member_required` | 42501 | The allowance of a workspace the caller is not a member of. |
+
+## Clients
+
+`GeocodedAddressClient.getAllByDatasetId` reads all found locations for
+a dataset using count-free, strictly ascending `id`-ordered keyset pages
+(default page size `500`, max `1,000`) on both Supabase and desktop
+SQLite. It omits inherited CRUD diagnostic methods and logs only dataset
+IDs and counts (never address text, keys, labels, or coordinates).
+
+Desktop save (`DatasetGeocodingBindingClient.save`) and manual location
+mutations (`GeocodedAddressClient.setManualLocation`,
+`GeocodedAddressClient.clearManualLocation`) are currently unsupported
+on desktop until platform RPC routing lands, because client RPC calls
+target Supabase REST directly without desktop IPC authentication or
+local mirror write-through. `DatasetGeocodingBindingClient` uses the
+shared RDB client factory's eager `isDesktop` selection (pre-DOM-ready
+calls can resolve to REST until lazy backend resolution lands in the
+shared factory), while `GeocodedAddressClient` evaluates `isDesktop()`
+per read.
 
 ## Monthly allowance
 
