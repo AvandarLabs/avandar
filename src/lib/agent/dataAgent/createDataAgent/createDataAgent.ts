@@ -264,7 +264,7 @@ function _createAgent({
     streamFn: options.streamFn,
     sessionId: options.sessionId,
     beforeToolCall: () => {
-      return _blockAfterTerminalMapOutcome(state);
+      return Promise.resolve(_blockAfterTerminalMapOutcome(state));
     },
     prepareNextTurn: () => {
       return state.needsEscalation && escalation

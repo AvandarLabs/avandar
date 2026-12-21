@@ -14,7 +14,7 @@ import {
   toolCallMessage,
 } from "@/lib/agent/dataAgent/createDataAgent/__tests__/createDataAgent.fixtures";
 import type { DataAgentHost } from "@/lib/agent/dataAgent/DataAgentHost";
-import type { AssistantMessage } from "@earendil-works/pi-ai";
+import type { AssistantMessage, JsonObject } from "@earendil-works/pi-ai";
 
 const MAP_ID = "aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa";
 const VALID_LOOKUP_ARGS = {
@@ -33,7 +33,7 @@ function _batchMessage(options: {
   calls: ReadonlyArray<{
     id: string;
     name: string;
-    arguments: Record<string, unknown>;
+    arguments: JsonObject;
   }>;
 }): AssistantMessage {
   return {
