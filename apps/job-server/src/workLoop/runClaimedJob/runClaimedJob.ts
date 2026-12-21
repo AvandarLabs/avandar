@@ -1,0 +1,168 @@
+import { describeErrorForLog } from "@job-server/logging/describeErrorForLog";
+import { createRunningJobTracker } from "@job-server/workLoop/createRunningJobTracker";
+import { MAX_JOB_ATTEMPTS } from "@job-server/workLoop/workLoop.constants";
+import type { JobHandlerRegistry } from "@job-server/jobHandlers/createJobHandlerRegistry/createJobHandlerRegistry";
+import type {
+  JobHandlerOutcome,
+  PreparedJobRun,
+  RegisteredJobHandler,
+} from "@job-server/jobHandlers/JobHandler.types";
+import type { ClaimedJob, JobStore } from "@job-server/jobStore/JobStore.types";
+import type { JobServerLogger } from "@job-server/logging/JobServerLogger.types";
+import type { RunningJobTracker } from "@job-server/workLoop/createRunningJobTracker";
+
+type RunClaimedJobOptions = {
+  claimedJob: ClaimedJob;
+  handlerRegistry: JobHandlerRegistry;
+  jobStore: JobStore;
+  logger: JobServerLogger;
+  shutdownSignal: AbortSignal;
+  heartbeatIntervalMs: number;
+};
+
+type RunResult =
+  | { didThrow: false; outcome: JobHandlerOutcome }
+  | { didThrow: true; error: unknown };
+
+type SettleOptions = RunClaimedJobOptions & {
+  runResult: RunResult;
+  tracker: RunningJobTracker;
+};
+
+function _prepareRun(
+  options: Readonly<{ handler: RegisteredJobHandler; claimedJob: ClaimedJob }>,
+): PreparedJobRun | undefined {
+  try {
+    return options.handler.prepare({
+      payload: options.claimedJob.payload,
+      state: options.claimedJob.state,
+    });
+  } catch {
+    return undefined;
+  }
+}
+
+async function _runToResult(
+  options: Readonly<{
+    preparedRun: PreparedJobRun;
+    tracker: RunningJobTracker;
+    claimedJob: ClaimedJob;
+    shutdownSignal: AbortSignal;
+  }>,
+): Promise<RunResult> {
+  try {
+    const outcome = await options.preparedRun({
+      job: options.claimedJob.job,
+      reportProgress: options.tracker.reportProgress,
+      saveState: options.tracker.saveState,
+      shutdownSignal: options.shutdownSignal,
+    });
+    return { didThrow: false, outcome };
+  } catch (error) {
+    return { didThrow: true, error };
+  }
+}
+
+/**
+ * A handler threw. During shutdown the job goes back to the queue. On the
+ * last attempt it is given up. Otherwise it stays running, its heartbeat goes
+ * stale, and a later claim retries it.
+ */
+async function _settleThrownRun(
+  options: Readonly<SettleOptions & { error: unknown }>,
+): Promise<void> {
+  const { job } = options.claimedJob;
+  if (options.shutdownSignal.aborted) {
+    options.logger.info(
+      { jobId: job.id },
+      "Releasing the job because the server is shutting down.",
+    );
+    await options.jobStore.release({
+      jobId: job.id,
+      state: options.tracker.getLatestState(),
+    });
+    return;
+  }
+  options.logger.error(
+    {
+      jobId: job.id,
+      attemptCount: job.attemptCount,
+      ...describeErrorForLog(options.error),
+    },
+    "The job's handler threw.",
+  );
+  if (job.attemptCount >= MAX_JOB_ATTEMPTS) {
+    await options.jobStore.finish({
+      jobId: job.id,
+      outcome: { status: "failed", errorCode: "gave_up" },
+    });
+  }
+}
+
+async function _settleRun(options: Readonly<SettleOptions>): Promise<void> {
+  const jobId = options.claimedJob.job.id;
+  if (options.tracker.isCancelled()) {
+    await options.jobStore.finish({ jobId, outcome: { status: "cancelled" } });
+    return;
+  }
+  if (options.runResult.didThrow) {
+    await _settleThrownRun({ ...options, error: options.runResult.error });
+    return;
+  }
+  await options.jobStore.finish({ jobId, outcome: options.runResult.outcome });
+}
+
+async function _finishAsFailed(
+  options: Readonly<{
+    claimedJob: ClaimedJob;
+    jobStore: JobStore;
+    logger: JobServerLogger;
+    errorCode: string;
+  }>,
+): Promise<void> {
+  const { job } = options.claimedJob;
+  options.logger.error(
+    { jobId: job.id, jobType: job.jobType, errorCode: options.errorCode },
+    "The job cannot run.",
+  );
+  await options.jobStore.finish({
+    jobId: job.id,
+    outcome: { status: "failed", errorCode: options.errorCode },
+  });
+}
+
+/**
+ * Runs one claimed job to completion and records how it ended: finished,
+ * released back to the queue on shutdown, or left for a later retry.
+ *
+ * Use it inside the job server work loop after claiming a job from the store.
+ */
+export async function runClaimedJob(
+  options: Readonly<RunClaimedJobOptions>,
+): Promise<void> {
+  const { claimedJob } = options;
+  const handler = options.handlerRegistry.get(claimedJob.job.jobType);
+  if (!handler) {
+    await _finishAsFailed({ ...options, errorCode: "unsupported_job_type" });
+    return;
+  }
+  const preparedRun = _prepareRun({ handler, claimedJob });
+  if (!preparedRun) {
+    await _finishAsFailed({ ...options, errorCode: "invalid_payload" });
+    return;
+  }
+  const tracker = createRunningJobTracker({
+    jobStore: options.jobStore,
+    jobId: claimedJob.job.id,
+    initialState: claimedJob.state,
+    initialProgress: {
+      current: claimedJob.job.progressCurrent,
+      total: claimedJob.job.progressTotal,
+    },
+    heartbeatIntervalMs: options.heartbeatIntervalMs,
+    logger: options.logger,
+  });
+  const runResult = await _runToResult({ ...options, preparedRun, tracker });
+  tracker.stop();
+  await _settleRun({ ...options, runResult, tracker });
+}
