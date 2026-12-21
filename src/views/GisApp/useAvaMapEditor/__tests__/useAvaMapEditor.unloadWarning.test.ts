@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { noop } from "@avandar/utils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { MapSavePermissionError } from "@/clients/maps/AvaMapClient/MapSavePermissionError";
 import { act, renderHook, waitFor } from "@/test-utils";
 import {
   createAvaMapFixture,
@@ -60,7 +61,7 @@ describe("useAvaMapEditor unload warning", () => {
       result.current.updateName("Cholera response");
     });
 
-    expect(result.current.saveState).toBe("unsaved");
+    expect(result.current.saveStatus.saveState).toBe("unsaved");
     expect(_isPageUnloadBlocked()).toBe(true);
   });
 
@@ -78,7 +79,7 @@ describe("useAvaMapEditor unload warning", () => {
       result.current.saveNow();
     });
 
-    expect(result.current.saveState).toBe("saving");
+    expect(result.current.saveStatus.saveState).toBe("saving");
     expect(_isPageUnloadBlocked()).toBe(true);
     await act(async () => {
       releaseSave();
@@ -94,10 +95,30 @@ describe("useAvaMapEditor unload warning", () => {
       result.current.saveNow();
     });
     await waitFor(() => {
-      expect(result.current.saveState).toBe("failed");
+      expect(result.current.saveStatus.saveState).toBe("failed");
     });
 
     expect(_isPageUnloadBlocked()).toBe(true);
+  });
+
+  it("lets the page unload once the map turns out to be one the user cannot edit", async () => {
+    const avaMap = createAvaMapFixture();
+    saveMapConfigMock.mockRejectedValueOnce(
+      new MapSavePermissionError(avaMap.id),
+    );
+    const { result } = renderHook(() => {
+      return useAvaMapEditor(avaMap);
+    });
+
+    act(() => {
+      result.current.updateName("Cholera response");
+      result.current.saveNow();
+    });
+    await waitFor(() => {
+      expect(result.current.saveStatus.saveState).toBe("failed");
+    });
+
+    expect(_isPageUnloadBlocked()).toBe(false);
   });
 
   it("lets the page unload again once the edit saves", async () => {
@@ -108,7 +129,7 @@ describe("useAvaMapEditor unload warning", () => {
       result.current.saveNow();
     });
     await waitFor(() => {
-      expect(result.current.saveState).toBe("saved");
+      expect(result.current.saveStatus.saveState).toBe("saved");
     });
 
     expect(_isPageUnloadBlocked()).toBe(false);

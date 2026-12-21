@@ -345,6 +345,10 @@ msgstr "目前无法添加。请重新加载页面或再次请求。"
 msgid "Search datasets..."
 msgstr "搜索数据集..."
 
+#: src/views/GisApp/useAvaMapEditor/useAvaMapEditor.ts
+msgid "Your latest changes to the map could not be saved before you left it."
+msgstr "你离开地图之前，未能保存你对地图所做的最新更改。"
+
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/PlaceCoordinateField.tsx
 msgid "Latitude and longitude"
 msgstr "纬度和经度"
@@ -1773,6 +1777,10 @@ msgstr "我理解这些数据将发送给 AI 提供者"
 msgid "4326 - WGS 84"
 msgstr "4326 - WGS 84"
 
+#: src/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.tsx
+msgid "Could not save: you do not have access to edit this map."
+msgstr "无法保存：你没有权限编辑此地图。"
+
 #: shared/copy/sqlFailedMappingReasonLabel.ts
 msgid "Comma-joined tables are not mapped; treat them as INNER JOIN with ON "
 "true."
@@ -3016,8 +3024,8 @@ msgid "Hold Alt and press the up or down arrow to move this layer."
 msgstr "按住 Alt 并按向上或向下箭头键可移动此图层。"
 
 #: src/views/GisApp/useConfirmLeavingFailedMapSave/useConfirmLeavingFailedMapSave.tsx
-msgid "Leave without saving?"
-msgstr ""
+#~ msgid "Leave without saving?"
+#~ msgstr ""
 
 #: src/views/DataManagerApp/ApplyDictionariesView/MatchColumnsStep/PairingMatchSelect.tsx
 msgid "Entry to apply to {columnName}"
@@ -7023,6 +7031,10 @@ msgstr "要导入的标签页"
 msgid "Couldn't search. Keep typing to retry."
 msgstr "无法搜索。继续输入以重试。"
 
+#: src/views/GisApp/useConfirmLeavingFailedMapSave/useConfirmLeavingFailedMapSave.tsx
+msgid "Leave this map?"
+msgstr "离开此地图？"
+
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/UninstallPluginModal/useRunUninstall/useRunUninstall.ts
 msgid "These datasets were not deleted because we could not check them, and "
 "they are still in Data Sources: {unreadList}"
@@ -7682,9 +7694,9 @@ msgid "A column"
 msgstr "一列"
 
 #: src/views/GisApp/useConfirmLeavingFailedMapSave/useConfirmLeavingFailedMapSave.tsx
-msgid "Your latest map changes could not be saved. If you leave now, they will "
-"be lost."
-msgstr ""
+#~ msgid "Your latest map changes could not be saved. If you leave now, they will "
+#~ "be lost."
+#~ msgstr ""
 
 #: src/views/OntologyDesignerApp/ConceptMetaView/EditStatusesModal/EditStatusesForm/SaveErrorCallout.tsx
 msgid "Records can only move to a status in this list."
@@ -11268,6 +11280,10 @@ msgstr "数据处理失败"
 msgid "And"
 msgstr "且"
 
+#: src/views/GisApp/useConfirmLeavingFailedMapSave/useConfirmLeavingFailedMapSave.tsx
+msgid "Leave anyway"
+msgstr "仍然离开"
+
 #: src/utils/notifications/notifyNotImplemented.ts
 msgid "This feature is not implemented yet."
 msgstr "此功能尚未实现。"
@@ -13039,8 +13055,8 @@ msgid "Case Records"
 msgstr "案件记录"
 
 #: src/views/GisApp/useConfirmLeavingFailedMapSave/useConfirmLeavingFailedMapSave.tsx
-msgid "Leave without saving"
-msgstr ""
+#~ msgid "Leave without saving"
+#~ msgstr ""
 
 #: src/views/WorkspaceSettingsPage/WorkspaceUsersForm/PurchaseSeatsActions.tsx
 msgid "Purchase {seatsToAdd} seats"
@@ -13423,6 +13439,11 @@ msgstr "正在加载插件"
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createDashboardRootConfig.tsx
 msgid "Schema version"
 msgstr "架构版本"
+
+#: src/views/GisApp/useConfirmLeavingFailedMapSave/useConfirmLeavingFailedMapSave.tsx
+msgid "Your latest map changes could not be saved. If you leave now, they may "
+"be lost."
+msgstr "未能保存你对地图所做的最新更改。如果现在离开，这些更改可能会丢失。"
 
 #: src/views/DataExplorerApp/AppliedFilterSummary/AppliedFilterSummary.tsx
 msgid ", {ignored, plural, one {# not applied} other {# not applied}}"
@@ -15698,6 +15719,10 @@ msgstr "表单不支持类型为“{exprType}”的 SELECT 表达式。"
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/PlaceMapTool.tsx
 msgid "Add a place"
 msgstr "添加地点"
+
+#: src/views/GisApp/useAvaMapEditor/useAvaMapEditor.ts
+msgid "Map changes not saved"
+msgstr "地图更改未保存"
 
 #: src/views/GisApp/shell/MapToolCluster/AnnotateMapTool/AnnotateMapToolSubCluster.tsx
 msgid "Draw an annotation area"

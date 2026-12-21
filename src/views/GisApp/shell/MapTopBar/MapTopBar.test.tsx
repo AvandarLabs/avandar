@@ -35,8 +35,7 @@ function _makeTopBar(overrides: Partial<TopBarProps>): ReactElement {
     <MapTopBar
       avaMapId={AVA_MAP_ID}
       name="Response map"
-      saveState="saved"
-      saveFailureReason={undefined}
+      saveStatus={{ saveState: "saved", failureReason: undefined }}
       onRetrySave={vi.fn()}
       onReloadMap={vi.fn()}
       basemap={{ type: "builtIn", style: "avandar" }}
@@ -97,8 +96,7 @@ describe("MapTopBar", () => {
   it("retries a failed save from the save indicator", () => {
     const onRetrySave = vi.fn();
     _renderTopBar({
-      saveState: "failed",
-      saveFailureReason: "network",
+      saveStatus: { saveState: "failed", failureReason: "network" },
       onRetrySave,
     });
 
@@ -110,8 +108,7 @@ describe("MapTopBar", () => {
   it("reloads the map from the save indicator after a conflict", () => {
     const onReloadMap = vi.fn();
     _renderTopBar({
-      saveState: "failed",
-      saveFailureReason: "conflict",
+      saveStatus: { saveState: "failed", failureReason: "conflict" },
       onReloadMap,
     });
 
@@ -122,11 +119,14 @@ describe("MapTopBar", () => {
 
   it("drops the failure and its action once the map saves", () => {
     const { rerender } = _renderTopBar({
-      saveState: "failed",
-      saveFailureReason: "validation",
+      saveStatus: { saveState: "failed", failureReason: "network" },
     });
 
-    rerender(_makeTopBar({ saveState: "saved" }));
+    rerender(
+      _makeTopBar({
+        saveStatus: { saveState: "saved", failureReason: undefined },
+      }),
+    );
 
     expect(
       screen.getByRole("status", { name: "All changes saved" }),

@@ -1,40 +1,69 @@
+import { i18n } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 import { useDebouncedCallback } from "@mantine/hooks";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ZodError } from "zod";
 import { AvaMapClient } from "@/clients/maps/AvaMapClient/AvaMapClient";
 import { MapSaveConflictError } from "@/clients/maps/AvaMapClient/MapSaveConflictError";
+import { MapSavePermissionError } from "@/clients/maps/AvaMapClient/MapSavePermissionError";
+import { MapSaveValidationError } from "@/clients/maps/AvaMapClient/MapSaveValidationError";
 import { AvaQueryClient } from "@/config/AvaQueryClient";
 import { Logger } from "@/utils/Logger";
+import { notifyError } from "@/utils/notifications/notify";
+import { useWarnBeforeUnloadingUnsavedMap } from "@/views/GisApp/useAvaMapEditor/useWarnBeforeUnloadingUnsavedMap/useWarnBeforeUnloadingUnsavedMap";
 import type { AvaMap } from "$/models/AvaMap/AvaMap";
 import type { AvaMapConfig } from "$/models/AvaMap/AvaMapConfig/AvaMapConfig";
 import type { Dispatch, RefObject, SetStateAction } from "react";
 
-/** What the top bar's indicator reports about persistence. */
+/** Whether the map's latest changes are persisted. */
 export type MapSaveState = "saved" | "saving" | "unsaved" | "failed";
 
 /**
  * Why the latest save failed. `validation` means the map config broke its
  * schema before anything was sent, `conflict` means the map changed elsewhere
- * since this editor loaded it, and `network` covers every other failure.
+ * since this editor loaded it, `permission` means the user cannot edit the
+ * map, and `network` covers every other failure.
  */
-export type MapSaveFailureReason = "validation" | "conflict" | "network";
+export type MapSaveFailureReason =
+  | "validation"
+  | "conflict"
+  | "permission"
+  | "network";
 
-/** A save state, carrying its failure reason only while the save failed. */
-type MapSaveStatus =
-  | { saveState: Exclude<MapSaveState, "failed">; failureReason: undefined }
+/**
+ * What the top bar's indicator reports about persistence. `failureReason` is
+ * the latest failure no save has resolved yet: always set while the save
+ * failed, and kept while a retry is saving.
+ */
+export type MapSaveStatus =
+  | { saveState: "saved" | "unsaved"; failureReason: undefined }
+  | { saveState: "saving"; failureReason: MapSaveFailureReason | undefined }
   | { saveState: "failed"; failureReason: MapSaveFailureReason };
+
+/** A failure no later save can fix, so saving stops once one happens. */
+type TerminalFailureReason = Extract<
+  MapSaveFailureReason,
+  "conflict" | "permission"
+>;
 
 /** How long editing pauses before a save runs, in ms. */
 const AUTOSAVE_DELAY_MS = 800;
+
+const SAVED_STATUS: MapSaveStatus = {
+  saveState: "saved",
+  failureReason: undefined,
+};
+
+const UNSAVED_STATUS: MapSaveStatus = {
+  saveState: "unsaved",
+  failureReason: undefined,
+};
 
 const MAP_EDITOR_LOGGER = Logger.appendName("useAvaMapEditor");
 
 type AvaMapEditor = {
   name: string;
   mapConfig: AvaMapConfig.T;
-  saveState: MapSaveState;
-  /** Why the latest save failed, or undefined unless `saveState` failed. */
-  saveFailureReason: MapSaveFailureReason | undefined;
+  saveStatus: MapSaveStatus;
   updateName: (name: string) => void;
   updateConfig: (update: (current: AvaMapConfig.T) => AvaMapConfig.T) => void;
   saveNow: () => void;
@@ -49,6 +78,8 @@ type SaveQueueState = {
   savedRevision: number;
   isSaveRunning: boolean;
   isMounted: boolean;
+  /** Set by a failure no later save can fix. Every later save is skipped. */
+  terminalFailureReason: TerminalFailureReason | undefined;
 };
 
 type MapSaveController = {
@@ -63,34 +94,23 @@ type MapDraftController = Pick<
   "mapConfig" | "name" | "updateConfig" | "updateName"
 >;
 
-function _makeSaveStatus(
-  saveState: Exclude<MapSaveState, "failed">,
-): MapSaveStatus {
-  return { saveState, failureReason: undefined };
-}
-
 function _getSaveFailureReason(error: unknown): MapSaveFailureReason {
-  if (error instanceof ZodError) {
+  if (error instanceof MapSaveValidationError) {
     return "validation";
   }
   if (error instanceof MapSaveConflictError) {
     return "conflict";
   }
+  if (error instanceof MapSavePermissionError) {
+    return "permission";
+  }
   return "network";
 }
 
-/** Logs a failed save, including the issues a schema rejection raised. */
-function _logSaveFailure(options: {
-  avaMapId: AvaMap.Id;
-  error: unknown;
-  failureReason: MapSaveFailureReason;
-}): void {
-  const { avaMapId, error, failureReason } = options;
-  MAP_EDITOR_LOGGER.error(error, {
-    mapId: avaMapId,
-    failureReason,
-    ...(error instanceof ZodError ? { issues: error.issues } : {}),
-  });
+function _isTerminalFailureReason(
+  failureReason: MapSaveFailureReason,
+): failureReason is TerminalFailureReason {
+  return failureReason === "conflict" || failureReason === "permission";
 }
 
 /**
@@ -125,9 +145,21 @@ async function _saveMapRevision({
     return undefined;
   } catch (error) {
     const failureReason = _getSaveFailureReason(error);
-    _logSaveFailure({ avaMapId, error, failureReason });
+    MAP_EDITOR_LOGGER.error(error, { mapId: avaMapId, failureReason });
+    if (_isTerminalFailureReason(failureReason)) {
+      queue.terminalFailureReason = failureReason;
+    }
     return failureReason;
   }
+}
+
+/** An edit keeps an unresolved failure on screen until a save resolves it. */
+function _getEditedSaveStatus(current: MapSaveStatus): MapSaveStatus {
+  return current.failureReason === undefined ? UNSAVED_STATUS : current;
+}
+
+function _getSavingStatus(current: MapSaveStatus): MapSaveStatus {
+  return { saveState: "saving", failureReason: current.failureReason };
 }
 
 /** The status a finished save leaves, given any edits made during it. */
@@ -138,7 +170,17 @@ function _getSettledSaveStatus(options: {
   if (options.failureReason !== undefined) {
     return { saveState: "failed", failureReason: options.failureReason };
   }
-  return _makeSaveStatus(options.hasNewerEdit ? "unsaved" : "saved");
+  return options.hasNewerEdit ? UNSAVED_STATUS : SAVED_STATUS;
+}
+
+/** Tells the author that the save sent as the editor closed failed. */
+function _notifyUnmountedSaveFailure(): void {
+  notifyError({
+    title: i18n._(msg`Map changes not saved`),
+    message: i18n._(
+      msg`Your latest changes to the map could not be saved before you left it.`,
+    ),
+  });
 }
 
 /** Drains all requested revisions without overlapping persistence calls. */
@@ -150,21 +192,15 @@ async function _drainSaveQueue(options: {
 }): Promise<void> {
   const queue = options.saveQueueRef.current;
   const revisionAtStart = queue.editCount;
-  const pendingAtStart = options.pendingRef.current;
   if (queue.isMounted) {
-    options.setSaveStatus(_makeSaveStatus("saving"));
+    options.setSaveStatus(_getSavingStatus);
   }
   const failureReason = await _saveMapRevision({
     avaMapId: options.avaMapId,
-    pendingState: pendingAtStart,
+    pendingState: options.pendingRef.current,
     queue,
     revisionAtStart,
   });
-  if (queue.requestedRevision > revisionAtStart) {
-    await _drainSaveQueue(options);
-    return;
-  }
-  queue.isSaveRunning = false;
   if (queue.isMounted) {
     options.setSaveStatus(
       _getSettledSaveStatus({
@@ -172,6 +208,19 @@ async function _drainSaveQueue(options: {
         hasNewerEdit: queue.editCount !== revisionAtStart,
       }),
     );
+  }
+  const canSaveAgain = queue.terminalFailureReason === undefined;
+  if (canSaveAgain && queue.requestedRevision > revisionAtStart) {
+    await _drainSaveQueue(options);
+    return;
+  }
+  queue.isSaveRunning = false;
+  if (
+    !queue.isMounted &&
+    failureReason !== undefined &&
+    failureReason !== "permission"
+  ) {
+    _notifyUnmountedSaveFailure();
   }
 }
 
@@ -183,6 +232,7 @@ function _makeSaveQueueState(avaMap: AvaMap.T): SaveQueueState {
     savedRevision: 0,
     isSaveRunning: false,
     isMounted: true,
+    terminalFailureReason: undefined,
   };
 }
 
@@ -221,38 +271,9 @@ function useFlushMapSaveOnUnmount({
   );
 }
 
-/**
- * Asks the browser to confirm before the page unloads while a change is not
- * saved yet. The unmount flush cannot finish once the page is gone, so an
- * unsaved, in-flight, or failed save would otherwise be lost without a word.
- */
-function useWarnBeforeUnloadingUnsavedMap(saveState: MapSaveState): void {
-  const hasUnsavedChanges = saveState !== "saved";
-  useEffect(
-    function registerUnsavedMapUnloadWarning() {
-      if (!hasUnsavedChanges) {
-        return;
-      }
-      const handler = (event: BeforeUnloadEvent) => {
-        // Browsers ignore custom text, so preventDefault plus an empty
-        // returnValue is what shows the native leave-page prompt.
-        event.preventDefault();
-        event.returnValue = "";
-      };
-      window.addEventListener("beforeunload", handler);
-      return () => {
-        window.removeEventListener("beforeunload", handler);
-      };
-    },
-    [hasUnsavedChanges],
-  );
-}
-
 /** Owns the queued persistence state and save commands. */
 function useMapSaveController(avaMap: AvaMap.T): MapSaveController {
-  const [saveStatus, setSaveStatus] = useState<MapSaveStatus>(() => {
-    return _makeSaveStatus("saved");
-  });
+  const [saveStatus, setSaveStatus] = useState<MapSaveStatus>(SAVED_STATUS);
   const pendingRef = useRef<PendingMapState>({
     name: avaMap.name,
     mapConfig: avaMap.config,
@@ -263,6 +284,9 @@ function useMapSaveController(avaMap: AvaMap.T): MapSaveController {
   const saveQueueRef = useRef(initialSaveQueue);
   const runSave = useCallback((): void => {
     const queue = saveQueueRef.current;
+    if (queue.terminalFailureReason !== undefined) {
+      return;
+    }
     queue.requestedRevision = queue.editCount;
     if (queue.isSaveRunning) {
       return;
@@ -278,7 +302,7 @@ function useMapSaveController(avaMap: AvaMap.T): MapSaveController {
   const scheduleSave = useDebouncedCallback(runSave, AUTOSAVE_DELAY_MS);
   const markEdited = useCallback(() => {
     saveQueueRef.current.editCount += 1;
-    setSaveStatus(_makeSaveStatus("unsaved"));
+    setSaveStatus(_getEditedSaveStatus);
     scheduleSave();
   }, [scheduleSave]);
   const saveNow = useCallback(() => {
@@ -286,7 +310,7 @@ function useMapSaveController(avaMap: AvaMap.T): MapSaveController {
     runSave();
   }, [runSave, scheduleSave]);
   useFlushMapSaveOnUnmount({ runSave, saveQueueRef, scheduleSave });
-  useWarnBeforeUnloadingUnsavedMap(saveStatus.saveState);
+  useWarnBeforeUnloadingUnsavedMap(saveStatus);
   return { markEdited, pendingRef, saveNow, saveStatus };
 }
 
@@ -335,9 +359,10 @@ function useMapDraftController({
  * users who have been burned by autosave elsewhere reach for it.
  *
  * A failed save never rolls the config back. The author's last change stays on
- * screen and the indicator says why the save failed: discarding work to keep a
- * status label honest is the wrong trade. Until a later save succeeds, the
- * browser asks before the page unloads.
+ * screen and the indicator says why the save failed until a later save
+ * succeeds: discarding work to keep a status label honest is the wrong trade.
+ * A conflict or a missing edit permission stops saving altogether, because no
+ * retry can fix either one.
  */
 export function useAvaMapEditor(avaMap: AvaMap.T): AvaMapEditor {
   const saveController = useMapSaveController(avaMap);
@@ -349,7 +374,6 @@ export function useAvaMapEditor(avaMap: AvaMap.T): AvaMapEditor {
   return {
     ...draftController,
     saveNow: saveController.saveNow,
-    saveState: saveController.saveStatus.saveState,
-    saveFailureReason: saveController.saveStatus.failureReason,
+    saveStatus: saveController.saveStatus,
   };
 }

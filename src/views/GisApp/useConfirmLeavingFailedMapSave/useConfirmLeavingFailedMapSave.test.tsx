@@ -11,13 +11,13 @@ import { describe, expect, it } from "vitest";
 import { DEFAULT_MODAL_PROPS } from "@/config/Theme";
 import { act, fireEvent, render, screen } from "@/test-utils";
 import { useConfirmLeavingFailedMapSave } from "@/views/GisApp/useConfirmLeavingFailedMapSave/useConfirmLeavingFailedMapSave";
-import type { MapSaveState } from "@/views/GisApp/useAvaMapEditor/useAvaMapEditor";
+import type { MapSaveStatus } from "@/views/GisApp/useAvaMapEditor/useAvaMapEditor";
 import type { ReactNode } from "react";
 
-/** Renders a map route that reports `saveState`, plus a map list route. */
-async function _renderMapRoute(saveState: MapSaveState) {
+/** Renders a map route that reports `saveStatus`, plus a map list route. */
+async function _renderMapRoute(saveStatus: MapSaveStatus) {
   function MapEditorPage(): ReactNode {
-    useConfirmLeavingFailedMapSave(saveState);
+    useConfirmLeavingFailedMapSave(saveStatus);
     return <p>Map editor</p>;
   }
   const rootRoute = createRootRoute({ component: Outlet });
@@ -64,18 +64,24 @@ function _goToMapList(router: Awaited<ReturnType<typeof _renderMapRoute>>) {
 
 describe("useConfirmLeavingFailedMapSave", () => {
   it("leaves a map whose save failed once the author confirms", async () => {
-    const router = await _renderMapRoute("failed");
+    const router = await _renderMapRoute({
+      saveState: "failed",
+      failureReason: "network",
+    });
 
     _goToMapList(router);
     fireEvent.click(
-      await screen.findByRole("button", { name: "Leave without saving" }),
+      await screen.findByRole("button", { name: "Leave anyway" }),
     );
 
     expect(await screen.findByText("Map list")).toBeVisible();
   });
 
   it("keeps the author on a map whose save failed when they stay", async () => {
-    const router = await _renderMapRoute("failed");
+    const router = await _renderMapRoute({
+      saveState: "failed",
+      failureReason: "network",
+    });
 
     _goToMapList(router);
     fireEvent.click(
@@ -86,10 +92,27 @@ describe("useConfirmLeavingFailedMapSave", () => {
     expect(router.state.location.pathname).toBe("/map");
   });
 
-  it.each<MapSaveState>(["saved", "unsaved", "saving"])(
-    "leaves a %s map without asking",
-    async (saveState) => {
-      const router = await _renderMapRoute(saveState);
+  it("keeps asking while a failed save is being retried", async () => {
+    const router = await _renderMapRoute({
+      saveState: "saving",
+      failureReason: "network",
+    });
+    _goToMapList(router);
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Stay on this map" }),
+    );
+    expect(router.state.location.pathname).toBe("/map");
+  });
+
+  it.each<MapSaveStatus>([
+    { saveState: "saved", failureReason: undefined },
+    { saveState: "unsaved", failureReason: undefined },
+    { saveState: "saving", failureReason: undefined },
+    { saveState: "failed", failureReason: "permission" },
+  ])(
+    "leaves a $saveState map with $failureReason failure reason without asking",
+    async (saveStatus) => {
+      const router = await _renderMapRoute(saveStatus);
 
       _goToMapList(router);
 

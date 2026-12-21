@@ -22,6 +22,9 @@ export const invalidateQueriesMock = vi.fn();
 /** Stands in for `error` on every logger the editor names. */
 export const loggerErrorMock = vi.fn();
 
+/** Stands in for `notifyError`. */
+export const notifyErrorMock = vi.fn();
+
 /** Replaces `@/clients/maps/AvaMapClient/AvaMapClient`. */
 export const AvaMapClientMockModule = {
   /** Saves through `saveMapConfigMock` and serves the map list query key. */
@@ -89,13 +92,12 @@ export function resetEditorMocks(): void {
   saveMapConfigMock.mockReset();
   invalidateQueriesMock.mockReset();
   loggerErrorMock.mockReset();
-  saveMapConfigMock.mockImplementation(
-    async (params: { mapId: AvaMap.Id }) => {
-      return {
-        ...createAvaMapFixture(),
-        id: params.mapId,
-        updatedAt: "2026-08-14T00:01:00.000Z",
-      };
-    },
-  );
+  notifyErrorMock.mockReset();
+  saveMapConfigMock.mockImplementation(async (params: { mapId: AvaMap.Id }) => {
+    return {
+      ...createAvaMapFixture(),
+      id: params.mapId,
+      updatedAt: "2026-08-14T00:01:00.000Z",
+    };
+  });
 }

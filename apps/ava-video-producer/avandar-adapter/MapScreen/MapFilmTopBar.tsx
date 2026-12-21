@@ -21,8 +21,7 @@ export function MapFilmTopBar(): ReactNode {
           onNameChange={_noop}
         />
         <SaveStateIndicator
-          saveState="saved"
-          failureReason={undefined}
+          saveStatus={{ saveState: "saved", failureReason: undefined }}
           onRetrySave={_noop}
           onReloadMap={_noop}
         />

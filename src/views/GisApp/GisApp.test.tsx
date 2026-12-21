@@ -1,21 +1,32 @@
+import { Model } from "@avandar/models";
 /**
  * GisApp must sit inside AppSlate so the map uses the shared slate Paper,
  * and it is the only place in the GIS view that asks for DuckDB Spatial.
  */
-import { Model } from "@avandar/models";
+import { ModalsProvider } from "@mantine/modals";
+import {
+  createMemoryHistory,
+  createRootRoute,
+  createRoute,
+  createRouter,
+  Outlet,
+  RouterProvider,
+} from "@tanstack/react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { uuid } from "$/lib/uuid";
 import { AvaMapConfig } from "$/models/AvaMap/AvaMapConfig/AvaMapConfig";
-import { render, screen } from "@/test-utils";
+import { DEFAULT_MODAL_PROPS } from "@/config/Theme";
+import { act, fireEvent, render, screen } from "@/test-utils";
 import { GisApp } from "@/views/GisApp/GisApp";
 import type { AvaMap } from "$/models/AvaMap/AvaMap";
 import type { User } from "$/models/User/User";
 import type { UserProfile } from "$/models/User/UserProfile";
 import type { Workspace } from "$/models/Workspace/Workspace";
+import type { MapSaveStatus } from "@/views/GisApp/useAvaMapEditor/useAvaMapEditor";
 import type { ReactNode } from "react";
 
-const { ensureSpatialMock } = vi.hoisted(() => {
-  return { ensureSpatialMock: vi.fn() };
+const { ensureSpatialMock, useGisAppMock } = vi.hoisted(() => {
+  return { ensureSpatialMock: vi.fn(), useGisAppMock: vi.fn() };
 });
 
 vi.mock("@/clients/DuckDbClient/DuckDbClient", () => {
@@ -36,9 +47,7 @@ vi.mock("@/clients/DuckDbClient/DuckDbClient", () => {
 
 vi.mock("@/views/GisApp/useGisApp/useGisApp", () => {
   return {
-    useGisApp: () => {
-      return {};
-    },
+    useGisApp: useGisAppMock,
   };
 });
 
@@ -75,14 +84,53 @@ function _createAvaMap(): AvaMap.T {
   });
 }
 
+async function _renderMapRoute(saveStatus: MapSaveStatus) {
+  useGisAppMock.mockReturnValue({ saveStatus, isChromeHidden: true });
+  const rootRoute = createRootRoute({ component: Outlet });
+  const map = _createAvaMap();
+  const mapRoute = createRoute({
+    getParentRoute: () => {
+      return rootRoute;
+    },
+    path: "/map",
+    component: () => {
+      return <GisApp avaMap={map} jitterSalt="map-salt" />;
+    },
+  });
+  const listRoute = createRoute({
+    getParentRoute: () => {
+      return rootRoute;
+    },
+    path: "/maps",
+    component: () => {
+      return <p>Map list</p>;
+    },
+  });
+  const router = createRouter({
+    routeTree: rootRoute.addChildren([mapRoute, listRoute]),
+    history: createMemoryHistory({ initialEntries: ["/map"] }),
+  });
+  render(<RouterProvider router={router} />, {
+    wrapper: ({ children }) => {
+      return (
+        <ModalsProvider modalProps={DEFAULT_MODAL_PROPS}>
+          {children}
+        </ModalsProvider>
+      );
+    },
+  });
+  await screen.findByTestId("gis-map-shell");
+  return router;
+}
+
 describe("GisApp", () => {
   beforeEach(() => {
     ensureSpatialMock.mockReset();
     ensureSpatialMock.mockResolvedValue(true);
   });
 
-  it("renders the map shell inside the shared app canvas layout", () => {
-    render(<GisApp avaMap={_createAvaMap()} jitterSalt="map-salt" />);
+  it("renders the map shell inside the shared app canvas layout", async () => {
+    await _renderMapRoute({ saveState: "saved", failureReason: undefined });
 
     expect(screen.getByTestId("app-layout")).toContainElement(
       screen.getByTestId("gis-map-shell"),
@@ -93,9 +141,23 @@ describe("GisApp", () => {
   // picker and the Area and Buffer map tools all read the capability without
   // asking, so if this stops happening they wait on "loading" for the life of
   // the page.
-  it("requests the Spatial extension on mount, before any layer exists", () => {
-    render(<GisApp avaMap={_createAvaMap()} jitterSalt="map-salt" />);
+  it("requests the Spatial extension on mount, before any layer exists", async () => {
+    await _renderMapRoute({ saveState: "saved", failureReason: undefined });
 
     expect(ensureSpatialMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("guards a failed save even while the map controls are hidden", async () => {
+    const router = await _renderMapRoute({
+      saveState: "failed",
+      failureReason: "conflict",
+    });
+    act(() => {
+      router.history.push("/maps");
+    });
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Stay on this map" }),
+    );
+    expect(router.state.location.pathname).toBe("/map");
   });
 });

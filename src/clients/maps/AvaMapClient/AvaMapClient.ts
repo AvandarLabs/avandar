@@ -1,9 +1,19 @@
+import { ZodError } from "zod";
 import { AvaMapParsers } from "$/models/AvaMap/AvaMapParsers";
 import { createRdbCrudClient } from "$/RdbCrudClient/createRdbCrudClient";
 import { createUsableServiceClient } from "@/utils/createUsableServiceClient";
 import { MapSaveConflictError } from "./MapSaveConflictError";
+import { MapSavePermissionError } from "./MapSavePermissionError";
+import { MapSaveValidationError } from "./MapSaveValidationError";
 import type { AvaMap } from "$/models/AvaMap/AvaMap";
 import type { AvaMapConfig } from "$/models/AvaMap/AvaMapConfig/AvaMapConfig";
+
+type MapSaveParams = {
+  mapId: AvaMap.Id;
+  name: string;
+  mapConfig: AvaMapConfig.T;
+  expectedUpdatedAt: string;
+};
 
 function _isNoRowsError(error: unknown): boolean {
   return (
@@ -12,6 +22,23 @@ function _isNoRowsError(error: unknown): boolean {
     "code" in error &&
     error.code === "PGRST116"
   );
+}
+
+/** Serializes a map save, reporting a schema rejection before any request. */
+function _makeMapSaveUpdate(
+  params: MapSaveParams,
+): ReturnType<typeof AvaMapParsers.fromModelUpdateToDBUpdate> {
+  try {
+    return AvaMapParsers.fromModelUpdateToDBUpdate({
+      name: params.name,
+      config: params.mapConfig,
+    });
+  } catch (error) {
+    if (error instanceof ZodError) {
+      throw new MapSaveValidationError(params.mapId, error);
+    }
+    throw error;
+  }
 }
 
 /** Persists AvaMap rows and their JSON-backed configuration. */
@@ -42,18 +69,30 @@ export const AvaMapClient = createUsableServiceClient(
       };
     },
     mutations: (config) => {
+      /**
+       * An update that matched no row targeted either a revision the map has
+       * moved past or a map the caller may not update. Re-reading the
+       * revision tells the two apart.
+       */
+      const makeNoRowsSaveError = async (
+        params: MapSaveParams,
+      ): Promise<Error> => {
+        const { data } = await config.dbClient
+          .from("maps")
+          .select("id")
+          .eq("id", params.mapId)
+          .neq("updated_at", params.expectedUpdatedAt)
+          .maybeSingle()
+          .throwOnError();
+        if (data) {
+          return new MapSaveConflictError(params.mapId);
+        }
+        return new MapSavePermissionError(params.mapId);
+      };
       return {
         // Persists a map's name and normalized JSON configuration.
-        saveMapConfig: async (params: {
-          mapId: AvaMap.Id;
-          name: string;
-          mapConfig: AvaMapConfig.T;
-          expectedUpdatedAt: string;
-        }): Promise<AvaMap.T> => {
-          const dbUpdate = config.parsers.fromModelUpdateToDBUpdate({
-            name: params.name,
-            config: params.mapConfig,
-          });
+        saveMapConfig: async (params: MapSaveParams): Promise<AvaMap.T> => {
+          const dbUpdate = _makeMapSaveUpdate(params);
           try {
             const { data } = await config.dbClient
               .from("maps")
@@ -67,7 +106,7 @@ export const AvaMapClient = createUsableServiceClient(
             return config.parsers.fromDBReadToModelRead(data);
           } catch (error) {
             if (_isNoRowsError(error)) {
-              throw new MapSaveConflictError(params.mapId);
+              throw await makeNoRowsSaveError(params);
             }
             throw error;
           }

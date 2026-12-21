@@ -51,11 +51,11 @@ describe("useAvaMapEditor autosave", () => {
       return useAvaMapEditor(createAvaMapFixture());
     });
 
-    expect(result.current.saveState).toBe("saved");
+    expect(result.current.saveStatus.saveState).toBe("saved");
     act(() => {
       result.current.updateName("Cholera response");
     });
-    expect(result.current.saveState).toBe("unsaved");
+    expect(result.current.saveStatus.saveState).toBe("unsaved");
   });
 
   it("saves once for a burst of edits", async () => {
@@ -69,7 +69,7 @@ describe("useAvaMapEditor autosave", () => {
       result.current.updateName("Three");
     });
     await waitFor(() => {
-      expect(result.current.saveState).toBe("saved");
+      expect(result.current.saveStatus.saveState).toBe("saved");
     });
 
     expect(saveMapConfigMock).toHaveBeenCalledTimes(1);
@@ -135,7 +135,7 @@ describe("useAvaMapEditor autosave", () => {
       result.current.updateName("One");
     });
     await waitFor(() => {
-      expect(result.current.saveState).toBe("saving");
+      expect(result.current.saveStatus.saveState).toBe("saving");
     });
     act(() => {
       result.current.updateName("Two");
@@ -144,7 +144,7 @@ describe("useAvaMapEditor autosave", () => {
       releaseSave();
     });
     await waitFor(() => {
-      expect(result.current.saveState).toBe("unsaved");
+      expect(result.current.saveStatus.saveState).toBe("unsaved");
     });
   });
 
@@ -180,7 +180,7 @@ describe("useAvaMapEditor autosave", () => {
     await act(async () => {
       releaseSaves[1]?.();
     });
-    expect(result.current.saveState).toBe("saved");
+    expect(result.current.saveStatus.saveState).toBe("saved");
   });
 
   it("cancels the pending autosave when saveNow persists the revision", async () => {
@@ -193,7 +193,7 @@ describe("useAvaMapEditor autosave", () => {
       result.current.saveNow();
     });
     await waitFor(() => {
-      expect(result.current.saveState).toBe("saved");
+      expect(result.current.saveStatus.saveState).toBe("saved");
     });
 
     await act(async () => {

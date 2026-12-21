@@ -369,6 +369,10 @@ msgstr "Não é possível adicionar isso agora. Recarregue a página ou solicite
 msgid "Search datasets..."
 msgstr "Pesquisar conjuntos de dados..."
 
+#: src/views/GisApp/useAvaMapEditor/useAvaMapEditor.ts
+msgid "Your latest changes to the map could not be saved before you left it."
+msgstr "Não foi possível salvar suas últimas alterações no mapa antes de você sair."
+
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/PlaceCoordinateField.tsx
 msgid "Latitude and longitude"
 msgstr "Latitude e longitude"
@@ -1863,6 +1867,10 @@ msgstr "Entendo que esses dados serão enviados ao provedor de IA"
 msgid "4326 - WGS 84"
 msgstr "4326 - WGS 84"
 
+#: src/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.tsx
+msgid "Could not save: you do not have access to edit this map."
+msgstr "Não foi possível salvar: você não tem permissão para editar este mapa."
+
 #: shared/copy/sqlFailedMappingReasonLabel.ts
 msgid "Comma-joined tables are not mapped; treat them as INNER JOIN with ON "
 "true."
@@ -3163,8 +3171,8 @@ msgstr "Mantenha Alt pressionado e pressione a seta para cima ou para baixo "
 "para mover esta camada."
 
 #: src/views/GisApp/useConfirmLeavingFailedMapSave/useConfirmLeavingFailedMapSave.tsx
-msgid "Leave without saving?"
-msgstr ""
+#~ msgid "Leave without saving?"
+#~ msgstr ""
 
 #: src/views/DataManagerApp/ApplyDictionariesView/MatchColumnsStep/PairingMatchSelect.tsx
 msgid "Entry to apply to {columnName}"
@@ -7351,6 +7359,10 @@ msgstr "Aba para importar"
 msgid "Couldn't search. Keep typing to retry."
 msgstr "Não foi possível pesquisar. Continue digitando para tentar novamente."
 
+#: src/views/GisApp/useConfirmLeavingFailedMapSave/useConfirmLeavingFailedMapSave.tsx
+msgid "Leave this map?"
+msgstr "Sair deste mapa?"
+
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/UninstallPluginModal/useRunUninstall/useRunUninstall.ts
 msgid "These datasets were not deleted because we could not check them, and "
 "they are still in Data Sources: {unreadList}"
@@ -8041,9 +8053,9 @@ msgid "A column"
 msgstr "Uma coluna"
 
 #: src/views/GisApp/useConfirmLeavingFailedMapSave/useConfirmLeavingFailedMapSave.tsx
-msgid "Your latest map changes could not be saved. If you leave now, they will "
-"be lost."
-msgstr ""
+#~ msgid "Your latest map changes could not be saved. If you leave now, they will "
+#~ "be lost."
+#~ msgstr ""
 
 #: src/views/OntologyDesignerApp/ConceptMetaView/EditStatusesModal/EditStatusesForm/SaveErrorCallout.tsx
 msgid "Records can only move to a status in this list."
@@ -11780,6 +11792,10 @@ msgstr "Falha no processamento de dados"
 msgid "And"
 msgstr "E"
 
+#: src/views/GisApp/useConfirmLeavingFailedMapSave/useConfirmLeavingFailedMapSave.tsx
+msgid "Leave anyway"
+msgstr "Sair mesmo assim"
+
 #: src/utils/notifications/notifyNotImplemented.ts
 msgid "This feature is not implemented yet."
 msgstr "Este recurso ainda não está implementado."
@@ -13636,8 +13652,8 @@ msgid "Case Records"
 msgstr "Registros de caso"
 
 #: src/views/GisApp/useConfirmLeavingFailedMapSave/useConfirmLeavingFailedMapSave.tsx
-msgid "Leave without saving"
-msgstr ""
+#~ msgid "Leave without saving"
+#~ msgstr ""
 
 #: src/views/WorkspaceSettingsPage/WorkspaceUsersForm/PurchaseSeatsActions.tsx
 msgid "Purchase {seatsToAdd} seats"
@@ -14036,6 +14052,11 @@ msgstr "Carregando plugins"
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createDashboardRootConfig.tsx
 msgid "Schema version"
 msgstr "Versão do esquema"
+
+#: src/views/GisApp/useConfirmLeavingFailedMapSave/useConfirmLeavingFailedMapSave.tsx
+msgid "Your latest map changes could not be saved. If you leave now, they may "
+"be lost."
+msgstr "Não foi possível salvar suas últimas alterações no mapa. Se você sair agora, elas poderão ser perdidas."
 
 #: src/views/DataExplorerApp/AppliedFilterSummary/AppliedFilterSummary.tsx
 msgid ", {ignored, plural, one {# not applied} other {# not applied}}"
@@ -16419,6 +16440,10 @@ msgstr "A expressão SELECT do tipo \"{exprType}\" não é compatível com o "
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/PlaceMapTool.tsx
 msgid "Add a place"
 msgstr "Adicionar local"
+
+#: src/views/GisApp/useAvaMapEditor/useAvaMapEditor.ts
+msgid "Map changes not saved"
+msgstr "Alterações do mapa não salvas"
 
 #: src/views/GisApp/shell/MapToolCluster/AnnotateMapTool/AnnotateMapToolSubCluster.tsx
 msgid "Draw an annotation area"

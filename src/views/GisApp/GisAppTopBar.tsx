@@ -1,5 +1,4 @@
 import { MapTopBar } from "@/views/GisApp/shell/MapTopBar/MapTopBar";
-import { useConfirmLeavingFailedMapSave } from "@/views/GisApp/useConfirmLeavingFailedMapSave/useConfirmLeavingFailedMapSave";
 import { useGisAppTopBarActions } from "@/views/GisApp/useGisAppTopBarActions";
 import type { GisAppState } from "@/views/GisApp/useGisApp/useGisApp";
 import type { ReactNode } from "react";
@@ -17,14 +16,12 @@ function _reloadMap(): void {
 /** Renders title, save, basemap, and bookmark controls for the current map. */
 export function GisAppTopBar({ app, onOpenExport }: Props): ReactNode {
   const actions = useGisAppTopBarActions(app);
-  useConfirmLeavingFailedMapSave(app.saveState);
 
   return (
     <MapTopBar
       avaMapId={app.avaMap.id}
       name={app.name}
-      saveState={app.saveState}
-      saveFailureReason={app.saveFailureReason}
+      saveStatus={app.saveStatus}
       onRetrySave={app.saveNow}
       onReloadMap={_reloadMap}
       basemap={app.mapConfig.basemap}
