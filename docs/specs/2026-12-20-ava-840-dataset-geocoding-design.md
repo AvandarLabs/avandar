@@ -534,10 +534,11 @@ the precision mapping with the edge function's `GeocoderProvider` through
 
 ## 12. Edge function routes
 
-- **`jobs/wake` (new function).** `POST`, signed-in users only, no body.
-  It forwards a wake to the job server with the shared secret and answers
+- **`jobs/wake` (new function).** `POST`, signed-in users only. It
+  forwards a wake to the job server with the shared secret and answers
   204. It answers 503 when `AVA_JOB_SERVER_URL` is not configured, which
-  the client shows as "Finding locations is not set up on this server".
+  the flow shows as "Finding locations is not set up on this server", and
+  502 when the server could not be reached.
 - **`geocode/search` (existing).** Gains optional `countryCode` and
   `lang`, sent to the provider as a hard country filter and a language.
   AVA-878 reserved hard filters for this work. The preview and the
@@ -584,8 +585,8 @@ A modal with four steps, opened from either entry point.
 
 - **Data Sources.** "Find locations from addresses" in
   `DatasetActionsMenu`, for people who can edit the dataset. Disabled
-  offline through `OfflineGated`, with the reason. Not offered for a
-  virtual dataset.
+  offline through `OfflineGated`, with the reason. Disabled for a virtual
+  dataset, with the reason.
 - **Maps.** The no-coordinates state of `CoordinateBindingStatus` offers
   the same flow for the layer's dataset (AVA-882). When the run finishes,
   the layer binds the new columns.
@@ -669,11 +670,12 @@ replace it.
 - **Monthly allowance.** 500, 5,000, or 25,000 new lookups per workspace
   per calendar month. One lookup is one text sent to the provider.
   Addresses already found are never sent again.
-- **Where it is checked.** The start RPC refuses a run whose level 0 needs
-  more than the workspace has left, and reports how many are left. The job
-  server checks again before each batch and stops cleanly when the
-  allowance runs out. Fallback levels may run a workspace slightly over,
-  by at most the number of distinct areas in the run.
+- **Where it is checked.** The start RPC refuses a run whose first-level
+  lookups exceed what the workspace has left, and reports how many are
+  left. The job server checks again before each first-level batch and
+  stops cleanly when the allowance runs out. Fallback levels are checked
+  against the daily ceiling only, so they may run a workspace slightly
+  over, by at most the number of distinct areas in the run.
 - **Global daily ceiling.** The job server stops submitting when the day's
   total across all workspaces reaches `GEOCODING_DAILY_LOOKUP_CEILING`
   (default 2,400, which is 80% of the provider's free plan). The job ends
@@ -707,7 +709,7 @@ An offline area-level gazetteer is follow-up work for AVA-845.
 | Three failed attempts | The job ends `failed` with `gave_up`. |
 | The found locations cannot be read at load | The dataset loads without the three columns and the query still runs. The next successful read rebuilds the view. |
 | The address columns are renamed | Nothing breaks. The join reads stored column names. |
-| An address column is removed from the source | The binding is broken. The Locations section says which column is missing and offers to change the settings. |
+| An address column is removed from the source | The binding is broken. The Locations section says how many address columns are missing and offers to change the settings. It cannot name them: the settings hold column ids, and a removed column's record is gone. |
 | Rows share one spot | The map fans them out. `location_match` says why. |
 
 ## 19. Testing
@@ -744,10 +746,15 @@ slice is built test first.
   address columns, open Find locations, agree, preview, run, watch
   progress finish, see the three columns in the preview, add the dataset
   as a map layer, and see points. The provider is stubbed at the boundary:
-  the job server and the edge function read the provider's base URL from
-  the environment, and the test points both at a local stub. The job
-  server itself runs for real, started by Playwright beside the app. The
-  spec stays under the 45-second local limit by using a handful of rows.
+  the job server reads the provider's base URL from the environment, and
+  the test points it at a local stub. The job server itself runs for real,
+  started by Playwright beside the app, against the real database. The
+  local edge runtime is shared by every worktree and cannot be pointed at
+  a stub without a restart the others would feel, so the spec answers the
+  two edge routes (`geocode/search` and `jobs/wake`) in the browser and
+  forwards the wake to its own job server. The edge routes keep their own
+  unit tests. The spec stays under the 45-second local limit by using a
+  handful of rows.
 - **Local only.** A `@third-party` spec that runs a few public addresses
   against the real provider, kept off CI like the other third-party specs.
 
