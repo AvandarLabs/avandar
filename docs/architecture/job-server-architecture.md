@@ -10,16 +10,24 @@ Postgres, runs it with the handler for its type, and records how it ended.
 | Object | What it is |
 | --- | --- |
 | `background_jobs` | One row per job: type, dataset, status, progress, result counts, error code, attempts, heartbeat. Current workspace members read jobs they created in that workspace (counts-only metadata, including dataset-less jobs and jobs whose dataset they cannot see, never payloads) and jobs in that workspace on datasets they can read (`util__auth_user_may_select_dataset`). Offboarded users removed from `workspace_memberships` read zero rows, even for jobs they previously created. Nobody writes `background_jobs` directly. |
-| `background_jobs__payloads` | The job's input (`payload`) and saved progress (`state`). Service role only: RLS is on with no policy and no `authenticated` grant. Deleted when the job finishes or is cancelled. |
-| `background_jobs__claim_next()` | Claims the oldest queued job, or a running job whose heartbeat is older than 2 minutes with fewer than 3 attempts, with `FOR UPDATE SKIP LOCKED`. Counts an attempt. A stalled job at 3 attempts is failed with `gave_up` and its payload is deleted. |
-| `background_jobs__heartbeat(p_job_id, p_progress_current, p_progress_total)` | Writes progress and the heartbeat. Answers false once the job is not running, which is how the server learns of a cancel. |
-| `background_jobs__save_state(p_job_id, p_state)` | Saves the handler's progress state while the job is running. |
-| `background_jobs__finish(p_job_id, p_status, p_result, p_error_code)` | Finishes a running job and deletes its payload. |
-| `background_jobs__release(p_job_id, p_state)` | Puts a running job back in the queue on shutdown, saving its state and not counting the attempt. |
-| `rpc_background_jobs__cancel(p_job_id)` | The only user-callable function. Current workspace members may cancel jobs they created in that workspace (including dataset-less jobs) or jobs in that workspace whose dataset they can both see (`util__auth_user_may_select_dataset`) and edit (`util__auth_user_can_access_resource('dataset', dataset_id, 'editor')`). Cancelling a queued or running job marks it `cancelled` and deletes its payload; cancelling an already finished job does nothing. Unauthorized or missing jobs raise hint `cancel_not_allowed` identically without altering job status, state, or payload. |
+| `background_jobs__payloads` | The job's input (`payload`) and saved progress (`state`). Service role only: RLS is on with no policy and no `authenticated` grant. Deleted when the job finishes, is given up, or is cancelled. |
+| `background_jobs__claims` | Private active claim fencing token (`claim_id`) for a running job. Service role only: RLS is on with no policy and no `authenticated` grant. Rotated on every claim and deleted on release, finish, give-up, or cancellation. |
+| `background_jobs__claim_next()` | Claims the oldest queued job, or a running job whose heartbeat is older than 2 minutes with fewer than 3 attempts, with `FOR UPDATE SKIP LOCKED`. Counts an attempt, writes a fresh private `claim_id` to `background_jobs__claims`, and returns `(job, payload, state, claim_id)`. A stalled job at 3 attempts is failed with `gave_up` and its claim and payload are deleted. |
+| `background_jobs__heartbeat(p_job_id, p_claim_id, p_progress_current, p_progress_total)` | Locks the job row first and checks `p_claim_id` atomically before updating progress and `heartbeat_at`. Answers false once the job stopped running or the claim token is stale. |
+| `background_jobs__save_state(p_job_id, p_claim_id, p_state)` | Locks the job row first and saves the handler's progress state only while the job is running under `p_claim_id`. Stale calls are no-ops. |
+| `background_jobs__finish(p_job_id, p_claim_id, p_status, p_result, p_error_code)` | Locks the job row first, deletes the matching claim row and payload, and marks the job `succeeded`, `failed`, or `cancelled`. Stale calls are no-ops. |
+| `background_jobs__release(p_job_id, p_claim_id, p_state)` | Locks the job row first, invalidates the matching claim row, saves state, and puts the job back in `queued` without counting the attempt. Stale calls are no-ops. |
+| `rpc_background_jobs__cancel(p_job_id)` | The only user-callable function. Current workspace members may cancel jobs they created in that workspace (including dataset-less jobs) or jobs in that workspace whose dataset they can both see (`util__auth_user_may_select_dataset`) and edit (`util__auth_user_can_access_resource('dataset', dataset_id, 'editor')`). Cancelling a queued or running job marks it `cancelled` and deletes its claim and payload; cancelling an already finished job does nothing. Unauthorized or missing jobs raise hint `cancel_not_allowed` identically without altering job status, state, or payload. |
 
-All functions except `rpc_background_jobs__cancel` are service role only. Job
-statuses (`background_jobs__status`) are `queued`, `running`, `succeeded`,
+All functions except `rpc_background_jobs__cancel` are service role only. Every
+service write checks running status and `p_claim_id` atomically after locking
+the job row `FOR UPDATE`, so a stale worker can never overwrite a replacement
+claimant's progress, status, state, or payload even when an attempt number
+repeats after a release. The `claim_id` stays private to Postgres,
+`createSupabaseJobStore`, and the work loop: it is never logged or exposed to
+handlers, clients, or `BackgroundJob`.
+
+Job statuses (`background_jobs__status`) are `queued`, `running`, `succeeded`,
 `failed`, and `cancelled`. A job's `result` holds counts only, never row data.
 The model is `BackgroundJob` in
 `shared/models/jobs/BackgroundJob/BackgroundJob.ts`.
@@ -30,35 +38,77 @@ The model is `BackgroundJob` in
    its payload row in one transaction.
 2. The app calls the signed-in edge route `POST /jobs/wake`
    (`supabase/functions/jobs/JobsRoutes.ts`,
-   `supabase/functions/jobs/wakeJobServer/wakeJobServer.ts`). It answers `503`
-   when `AVA_JOB_SERVER_URL` or `AVA_JOB_SERVER_SECRET` is unset or blank.
-   Otherwise it forwards `POST /wake` to the job server with
+   `supabase/functions/jobs/wakeJobServer/wakeJobServer.ts`). It trims
+   `AVA_JOB_SERVER_URL` and `AVA_JOB_SERVER_SECRET` and answers `503` when
+   either is missing, blank, or when the trimmed secret is shorter than 16
+   characters. Otherwise it forwards `POST /wake` to the job server with
    `Authorization: Bearer <AVA_JOB_SERVER_SECRET>`, `redirect: "manual"`, and
    a 10-second timeout, answering `204` on success and `502` on redirect,
    refusal, invalid/credentialed/non-HTTP(S) URL, or network/timeout error.
 3. The server exposes `GET /healthz` and `POST /wake`
    (`apps/job-server/src/createJobServer/createJobServer.ts`). It verifies the
-   bearer token in constant time, answers `POST /wake` with `202` at once, and
-   starts its work loop unless it is already running (or records a pending
-   wake so the loop drains once more when the current drain finishes).
-4. The loop (`apps/job-server/src/workLoop/createWorkLoop/createWorkLoop.ts`)
-   claims a job, parses its payload and state with the handler, and runs it
-   (`apps/job-server/src/workLoop/runClaimedJob/runClaimedJob.ts`). While it
-   runs, a heartbeat is written every 15 seconds (`HEARTBEAT_INTERVAL_MS`) and
-   on every progress report.
-5. The handler returns an outcome and the loop finishes the job with it.
+   bearer token in constant time and calls `workLoop.wake()`. While active,
+   `POST /wake` synchronously suspends the idle exit timer, starts draining (or
+   records a pending wake so the loop drains once more when the current drain
+   finishes), and answers `202` at once. Once shutdown has started, `POST /wake`
+   answers `503` without starting work or timers.
+4. `createSupabaseJobStore`
+   (`apps/job-server/src/jobStore/createSupabaseJobStore.ts`) bounds every RPC
+   with a 10-second timeout (`JOB_STORE_RPC_TIMEOUT_MS`), propagates caller
+   abort signals, and drops Postgres messages and details when mapping errors.
+   If `parseClaimedJobRows`
+   (`apps/job-server/src/jobStore/parseClaimedJobRows/parseClaimedJobRows.ts`)
+   encounters an unknown job type or malformed row that still carries trusted
+   `(jobId, claimId)` UUIDs, it returns an `unparseable` result so the loop
+   immediately finishes it as `unsupported_job_type` or `invalid_payload` under
+   its claim and continues draining.
+5. For runnable claims, the loop
+   (`apps/job-server/src/workLoop/createWorkLoop/createWorkLoop.ts`) delegates
+   to `runClaimedJob`
+   (`apps/job-server/src/workLoop/runClaimedJob/runClaimedJob.ts`) and
+   `createRunningJobTracker`
+   (`apps/job-server/src/workLoop/createRunningJobTracker.ts`):
+   - Periodic heartbeats run every 15 seconds (`HEARTBEAT_INTERVAL_MS`),
+     serialized with handler `reportProgress` calls.
+   - A 35-minute inactivity timer (`HANDLER_INACTIVITY_TIMEOUT_MS`) runs per
+     job. Only a successful `reportProgress` or `saveState` write resets it,
+     even when progress counts are unchanged. Automatic periodic heartbeats and
+     failed or still-pending writes never reset it. There is no total runtime
+     cap while a handler continues reporting progress or saving state.
+   - Checkpoint writes (`saveState`) are serialized in FIFO call order. Each
+     state is cloned once at submission so caller mutations cannot alter it,
+     and retained immediately as the latest intended snapshot so an ambiguous
+     commit-then-reject during shutdown releases that snapshot under the same
+     `claim_id` instead of rolling back.
+   - A per-run `AbortSignal` (`context.shutdownSignal`) aborts promptly on
+     server shutdown, cancellation or lost claim ownership (any heartbeat
+     returning `false`), or handler inactivity. Pending `reportProgress` calls
+     waiting behind a stalled heartbeat unblock immediately and return `false`.
+   - After `shutdownSignal` aborts, the loop waits at most 5 seconds
+     (`UNRESPONSIVE_HANDLER_GRACE_MS`) for cleanup. If a handler never settles,
+     the loop stops timers and heartbeats, ignores late callbacks, outcomes,
+     and rejections, settles according to the abort cause, and moves directly
+     to the next queued job.
+   - Claim-fenced `finish` and `release` writes retry transient failures up to
+     3 attempts (`FINISH_MAX_ATTEMPTS`) with short exponential backoff starting
+     at 250 ms (`FINISH_RETRY_BASE_DELAY_MS`) within a 15-second settlement
+     budget (`SETTLEMENT_TIMEOUT_MS`).
 
 How a run ends:
 
 | What happened | Result |
 | --- | --- |
+| Unparseable claim with trusted IDs | failed, `unsupported_job_type` or `invalid_payload` |
 | No handler for the job's type | failed, `unsupported_job_type` |
 | Payload or state does not parse | failed, `invalid_payload` |
-| A heartbeat answered false | cancelled, whatever the handler returned |
-| Handler returned an outcome | that outcome |
-| Handler threw during shutdown | released to the queue with its saved state |
+| Any heartbeat answered false (cancelled or claim reclaimed) | authoritative DB state left alone: neither `finish` nor `release` is called |
+| Handler timed out for inactivity on attempt 3 | failed, `gave_up` |
+| Handler timed out for inactivity earlier | left running with heartbeats stopped; reclaimed after 2 minutes |
+| Shutdown while handler returned a non-cancelled outcome | finished with that outcome |
+| Shutdown while handler threw, cancelled on shutdown abort, or exceeded cleanup grace | released to `queued` with its latest intended state under the same claim without counting an attempt |
 | Handler threw on its third attempt | failed, `gave_up` |
-| Handler threw earlier | left running; the heartbeat goes stale and a claim retries it after 2 minutes |
+| Handler threw earlier | left running with heartbeats stopped; reclaimed after 2 minutes |
+| Handler returned an outcome | finished with that outcome |
 
 The loop keeps claiming until the queue is empty, then polls every 30 seconds
 (`IDLE_POLL_INTERVAL_MS` in
@@ -70,19 +120,26 @@ the server.
 
 ## Stopping
 
+`createJobServerRuntime`
+(`apps/job-server/src/createJobServerRuntime/createJobServerRuntime.ts`) wires
+the HTTP server, work loop, idle exit timer, and coalesced shutdown for
+`apps/job-server/src/index.ts`.
+
 - **Idle.** After `JOB_SERVER_IDLE_EXIT_MS` (default `300000` ms, 5 minutes)
-  with nothing claimed, `createIdleExitTimer`
+  with no accepted wake or claimed job, `createIdleExitTimer`
   (`apps/job-server/src/createIdleExitTimer/createIdleExitTimer.ts`) triggers
-  shutdown and the server exits with code `0`. On Fly that leaves the machine
-  stopped, and Fly Proxy starts it again on the next request.
-- **SIGTERM or SIGINT.** Both signals coalesce into a single shutdown
-  (`apps/job-server/src/index.ts`). The server stops claiming, aborts the
-  running handler's `shutdownSignal`, and closes the HTTP server concurrently
-  while draining. A handler that throws on abort is released back to the queue
-  with its latest saved state. The process exits with code `0` on clean
-  shutdown, or code `1` if shutdown fails or exceeds 25 seconds
-  (`FORCED_EXIT_MS`), leaving the job to be retried once its heartbeat goes
-  stale.
+  shutdown and the server exits with code `0`. Ordinary 30-second empty polls
+  preserve the original idle deadline; accepted `POST /wake` requests suspend
+  the timer immediately (even during an in-flight empty poll or pending claim)
+  and re-arm it only after the drain confirms the queue is empty. On Fly, exit
+  code `0` leaves the machine stopped until the next request starts it again.
+- **SIGTERM or SIGINT.** Both signals coalesce into one shutdown. Shutdown
+  cancels the idle timer immediately, aborts the work loop synchronously (so
+  `POST /wake` immediately answers `503` and any hung `claimNext` aborts), and
+  closes the HTTP server concurrently while the active job settles. Clean
+  shutdown exits with code `0`; failed shutdown settlement, HTTP close failure,
+  or exceeding the 25-second `FORCED_EXIT_MS` deadline exits with code `1`,
+  leaving any unsettled job to be reclaimed once its heartbeat goes stale.
 
 ## Writing a handler
 
@@ -100,11 +157,14 @@ export type JobHandler<Payload, State> = {
 };
 ```
 
-`run` receives the job, the parsed payload and state, `reportProgress` (false
-means the job was cancelled: stop and return `{ status: "cancelled" }`),
-`saveState`, and `shutdownSignal` (call `shutdownSignal.throwIfAborted()`
-between units of work). Save state often enough that a restart repeats little
-work.
+`run` receives the job, the parsed payload and state, `reportProgress` (resets
+the 35-minute inactivity timer on success; stop on `false`), `saveState`
+(serialized in call order; resets the inactivity timer on success), and
+`shutdownSignal` (aborted on shutdown, cancellation, lost claim ownership, or
+inactivity: call `shutdownSignal.throwIfAborted()` between units of work). Long
+runs that wait on external batches must report progress or save state well
+within the 35-minute inactivity window. Save state often enough that a restart
+repeats little work.
 
 To register one, export a `JobHandlerFactory` that returns
 `registerJobHandler(handler)`
@@ -118,24 +178,30 @@ the `background_jobs__type` enum.
 ## Logging
 
 Log lines carry ids, job types, statuses, attempt counts, durations, and error
-names and codes. They never carry a payload, an address, a key, or an error
-message, since messages can repeat row data. Use `describeErrorForLog(error)`
-(`apps/job-server/src/logging/describeErrorForLog.ts`) for errors. Fastify
-redacts `req.headers.authorization`.
+names and codes. They never carry a `claimId`, payload, address, secret, URL
+path/query string, or raw error message, since messages can repeat stored data.
+Fastify runs with `disableRequestLogging: true`, redacts
+`req.headers.authorization`, installs safe `req`, `res`, and `err` serializers,
+and handles 404 and request errors with fixed messages. Use
+`describeErrorForLog(error)`
+(`apps/job-server/src/logging/describeErrorForLog.ts`) for runtime errors.
+Startup errors use `describeStartupError(error)`
+(`apps/job-server/src/logging/describeStartupError/describeStartupError.ts`),
+which emits variable names only for typed `JobServerEnvError` failures.
 
 ## Configuration
 
 Validated once at startup by `readJobServerEnv`
-(`apps/job-server/src/readJobServerEnv/readJobServerEnv.ts`). Blank values
-count as missing.
+(`apps/job-server/src/readJobServerEnv/readJobServerEnv.ts`). Surrounding
+whitespace is stripped before validation and blank values count as missing.
 
 | Variable | Default | Notes |
 | --- | --- | --- |
 | `PORT` | `8790` | Integer between 1 and 65535. |
 | `SUPABASE_URL` | none | Required. Valid URL. |
 | `SB_SECRET_KEY` | none | Required. Service-role key: bypasses RLS. |
-| `AVA_JOB_SERVER_SECRET` | none | Required, 16 characters or more. Must match the edge secret of the same name. |
-| `JOB_SERVER_IDLE_EXIT_MS` | `300000` | Positive integer in milliseconds (5 minutes). |
+| `AVA_JOB_SERVER_SECRET` | none | Required, 16 characters or more after trimming. Must match the edge secret of the same name. |
+| `JOB_SERVER_IDLE_EXIT_MS` | `300000` | Positive integer in milliseconds up to `MAX_IDLE_EXIT_MS` (`2147483647`). Values below `150000` ms (120 s stale timeout plus 30 s idle poll) can exit before an in-process stale retry, though shorter values remain valid for controlled local overrides. |
 
 The edge function `jobs` reads `AVA_JOB_SERVER_URL` and
 `AVA_JOB_SERVER_SECRET`. The job server holds its own secrets and receives no
