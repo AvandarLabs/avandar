@@ -82,21 +82,35 @@ export function parseClarificationAnswerBody(
 
 /** Extracts the text from a custom answer body, if it is one. */
 export function parseCustomAnswerText(body: string): string | undefined {
-  return body.match(CUSTOM_BODY_RE)?.[1]?.trim() || undefined;
+  return body.match(CUSTOM_BODY_RE)?.[1];
 }
 
-/** Parses a thread answer for display without changing its wire format. */
-export function parseClarificationAnswer(content: string):
+/**
+ * Gets the answer kind and text from a thread line, for example when showing
+ * a submitted clarification without its wire marker in the chat transcript.
+ */
+export function getClarificationAnswerFromContent(
+  content: string,
+):
   | { kind: "none_of_above" }
   | { kind: "custom"; text: string }
   | { kind: "preset"; text: string }
   | undefined {
   const body = parseClarificationAnswerBody(content);
-  if (!body) {return undefined;}
-  if (body === CLARIFICATION_NONE_OF_ABOVE_BODY) {return { kind: "none_of_above" };}
-  const custom = parseCustomAnswerText(body);
-  if (body.startsWith("(custom answer:") && custom === undefined) {
+  if (!body) {
     return undefined;
   }
-  return custom === undefined ? { kind: "preset", text: body } : { kind: "custom", text: custom };
+  if (body === CLARIFICATION_NONE_OF_ABOVE_BODY) {
+    return { kind: "none_of_above" };
+  }
+  const custom = parseCustomAnswerText(body)?.trim();
+  if (body.startsWith("(custom answer:") && !custom) {
+    return undefined;
+  }
+  if (custom === undefined && body.includes("\n")) {
+    return undefined;
+  }
+  return custom === undefined
+    ? { kind: "preset", text: body }
+    : { kind: "custom", text: custom };
 }

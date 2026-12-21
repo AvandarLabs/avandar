@@ -102,11 +102,23 @@ describe("UserMessageTextPart", () => {
     ["[Clarification answer: North]", "North"],
     ["[Clarification answer: North, South]", "North, South"],
     ["[Clarification answer: (custom answer: West\nEast)]", "West\nEast"],
-    ["[Clarification answer: (none of the listed options)]", "None of the above"],
-    ["[Clarification answer: incomplete", "[Clarification answer: incomplete"],
-  ])("displays clarification answers", async (input, expected) => {
+    [
+      "[Clarification answer: (none of the listed options)]",
+      "None of the above",
+    ],
+  ])("shows answer text without its wire marker", async (input, expected) => {
     const container = _renderUserMessage(input);
-    await waitFor(() => {return expect(container.textContent).toBe(expected)});
+    await waitFor(() => {
+      return expect(container.textContent).toBe(expected);
+    });
+  });
+
+  it("preserves malformed clarification text", async () => {
+    const content = "[Clarification answer: incomplete";
+    const container = _renderUserMessage(content);
+    await waitFor(() => {
+      return expect(container.textContent).toBe(content);
+    });
   });
 
   it("draws a mention as a chip and the rest as text", async () => {

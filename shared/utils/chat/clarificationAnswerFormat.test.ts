@@ -2,9 +2,9 @@ import { describe, expect, it } from "vitest";
 import {
   buildClarificationAnswerLine,
   clarificationAnswerToLine,
+  getClarificationAnswerFromContent,
   isClarificationAnswerLine,
   parseClarificationAnswerBody,
-  parseClarificationAnswer,
 } from "$/utils/chat/clarificationAnswerFormat.ts";
 
 describe("clarificationAnswerFormat", () => {
@@ -48,22 +48,37 @@ describe("clarificationAnswerFormat", () => {
       ),
     ).toBe("New York");
   });
-  it("parses display answers and rejects malformed bodies", () => {
-    expect(parseClarificationAnswer("[Clarification answer: North, South]")).toEqual({ kind: "preset", text: "North, South" });
-    expect(parseClarificationAnswer("[Clarification answer: (custom answer: Use [foo]\nNot [bar])]")).toEqual({ kind: "custom", text: "Use [foo]\nNot [bar]" });
-    expect(parseClarificationAnswer("[Clarification answer: (none of the listed options)]")).toEqual({ kind: "none_of_above" });
-    expect(parseClarificationAnswer("[Clarification answer:   ]")).toBeUndefined();
-    expect(parseClarificationAnswer("[Clarification answer: foo")).toBeUndefined();
+  it("returns the answer kind and display text for valid lines", () => {
+    expect(
+      getClarificationAnswerFromContent("[Clarification answer: North, South]"),
+    ).toEqual({ kind: "preset", text: "North, South" });
+    expect(
+      getClarificationAnswerFromContent(
+        "[Clarification answer: (custom answer: Use [foo]\nNot [bar])]",
+      ),
+    ).toEqual({ kind: "custom", text: "Use [foo]\nNot [bar]" });
+    expect(
+      getClarificationAnswerFromContent(
+        "[Clarification answer: (none of the listed options)]",
+      ),
+    ).toEqual({ kind: "none_of_above" });
+    expect(
+      getClarificationAnswerFromContent(
+        "[Clarification answer: New York]\n(Matched automatically to your candidate values.)",
+      ),
+    ).toEqual({ kind: "preset", text: "New York" });
   });
 
   it.each([
+    "[Clarification answer:   ]",
+    "[Clarification answer: foo",
     "[Clarification answer: North]\nActually include South",
+    "[Clarification answer: North]\nActually include South]",
     "[Clarification answer: (custom answer: Use [foo]\nNot bar",
     "[Clarification answer: (custom answer:   )]",
     "[Clarification answer: (custom answer: )]",
     "[Clarification answer: (custom answer: foo]",
-  ])("does not parse malformed or unrelated content", (content) => {
-    expect(parseClarificationAnswer(content)).toBeUndefined();
+  ])("returns undefined for malformed or unrelated content", (content) => {
+    expect(getClarificationAnswerFromContent(content)).toBeUndefined();
   });
-
 });
