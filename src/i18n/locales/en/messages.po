@@ -1000,10 +1000,6 @@ msgstr "These values are fractions, so type a percent such as 95."
 msgid "This server requires SSL. Set SSL mode to \"Require\" and try again."
 msgstr "This server requires SSL. Set SSL mode to \"Require\" and try again."
 
-#: src/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.tsx
-#~ msgid "Could not save. Your last change is still on screen."
-#~ msgstr "Could not save. Your last change is still on screen."
-
 #: src/components/badges/SourceBadge.tsx
 msgid "From Excel"
 msgstr "From Excel"
@@ -3118,10 +3114,6 @@ msgstr "{code} - UTM south zone {0}"
 #: src/views/GisApp/panels/LayerPanel/LayerRow/LayerRowInstructions/LayerRowInstructions.tsx
 msgid "Hold Alt and press the up or down arrow to move this layer."
 msgstr "Hold Alt and press the up or down arrow to move this layer."
-
-#: src/views/GisApp/useConfirmLeavingFailedMapSave/useConfirmLeavingFailedMapSave.tsx
-#~ msgid "Leave without saving?"
-#~ msgstr "Leave without saving?"
 
 #: src/views/DataManagerApp/ApplyDictionariesView/MatchColumnsStep/PairingMatchSelect.tsx
 msgid "Entry to apply to {columnName}"
@@ -7930,12 +7922,6 @@ msgstr "Up to date"
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/FillKindControl.tsx
 msgid "A column"
 msgstr "A column"
-
-#: src/views/GisApp/useConfirmLeavingFailedMapSave/useConfirmLeavingFailedMapSave.tsx
-#~ msgid "Your latest map changes could not be saved. If you leave now, they will "
-#~ "be lost."
-#~ msgstr "Your latest map changes could not be saved. If you leave now, they will "
-#~ "be lost."
 
 #: src/views/OntologyDesignerApp/ConceptMetaView/EditStatusesModal/EditStatusesForm/SaveErrorCallout.tsx
 msgid "Records can only move to a status in this list."
@@ -13455,10 +13441,6 @@ msgstr "Send to AI?"
 #: shared/copy/appLabel.ts
 msgid "Case Records"
 msgstr "Case Records"
-
-#: src/views/GisApp/useConfirmLeavingFailedMapSave/useConfirmLeavingFailedMapSave.tsx
-#~ msgid "Leave without saving"
-#~ msgstr "Leave without saving"
 
 #: src/views/WorkspaceSettingsPage/WorkspaceUsersForm/PurchaseSeatsActions.tsx
 msgid "Purchase {seatsToAdd} seats"

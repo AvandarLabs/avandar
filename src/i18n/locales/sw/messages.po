@@ -366,7 +366,8 @@ msgstr "Tafuta datasets..."
 
 #: src/views/GisApp/useAvaMapEditor/useAvaMapEditor.ts
 msgid "Your latest changes to the map could not be saved before you left it."
-msgstr "Mabadiliko yako ya hivi karibuni kwenye ramani hayakuweza kuhifadhiwa kabla ya kuondoka."
+msgstr "Mabadiliko yako ya hivi karibuni kwenye ramani hayakuweza kuhifadhiwa "
+"kabla ya kuondoka."
 
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/PlaceCoordinateField.tsx
 msgid "Latitude and longitude"
@@ -753,7 +754,8 @@ msgstr "Chakata"
 #: src/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.tsx
 msgid "Could not save: connection or server problem. Your changes are still on "
 "screen."
-msgstr ""
+msgstr "Haikuweza kuhifadhiwa: tatizo la muunganisho au seva. Mabadiliko yako "
+"bado yanaonekana kwenye skrini."
 
 #: shared/copy/vizSettingGroupLabel.ts
 #: src/views/GisApp/panels/LayerInspector/StyleSection/StyleSection.tsx
@@ -1013,10 +1015,6 @@ msgstr "Thamani hizi ni sehemu, kwa hivyo andika asilimia kama vile 95."
 msgid "This server requires SSL. Set SSL mode to \"Require\" and try again."
 msgstr "Seva hii inahitaji SSL. Weka hali ya SSL iwe \"Require\" kisha ujaribu "
 "tena."
-
-#: src/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.tsx
-#~ msgid "Could not save. Your last change is still on screen."
-#~ msgstr "Haikuweza kuhifadhi. Mabadiliko yako ya mwisho bado yanaonyeshwa."
 
 #: src/components/badges/SourceBadge.tsx
 msgid "From Excel"
@@ -3161,10 +3159,6 @@ msgid "Hold Alt and press the up or down arrow to move this layer."
 msgstr "Shikilia Alt na ubonyeze kishale cha juu au chini ili kusogeza tabaka "
 "hili."
 
-#: src/views/GisApp/useConfirmLeavingFailedMapSave/useConfirmLeavingFailedMapSave.tsx
-#~ msgid "Leave without saving?"
-#~ msgstr ""
-
 #: src/views/DataManagerApp/ApplyDictionariesView/MatchColumnsStep/PairingMatchSelect.tsx
 msgid "Entry to apply to {columnName}"
 msgstr "Ingizo la kutumia kwenye {columnName}"
@@ -3982,7 +3976,8 @@ msgstr "{linkedCount, plural, one {Seti hii ya data iliyounganishwa huisoma na "
 #: src/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.tsx
 msgid "Could not save: this map was changed somewhere else. Reload to see the "
 "latest version."
-msgstr ""
+msgstr "Haikuweza kuhifadhiwa: ramani hii imebadilishwa mahali pengine. Pakia "
+"upya ili kuona toleo la hivi karibuni."
 
 #: src/views/GisApp/panels/LayerInspector/SensitivitySection/SensitivityModeSelect.tsx
 #: src/views/GisApp/panels/LayerInspector/SensitivitySection/SensitivitySection.tsx
@@ -7289,7 +7284,7 @@ msgstr "Sambaza ndani ya"
 
 #: src/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.tsx
 msgid "Reload"
-msgstr ""
+msgstr "Pakia upya"
 
 #: src/views/DataManagerApp/CrosswalkView/CrosswalkHeader/CrosswalkActionsMenu/CrosswalkActionsMenu.tsx
 msgid "The crosswalk could not be deleted. Please try again or reach out to "
@@ -8028,11 +8023,6 @@ msgstr "Imesasishwa"
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/FillKindControl.tsx
 msgid "A column"
 msgstr "Safu"
-
-#: src/views/GisApp/useConfirmLeavingFailedMapSave/useConfirmLeavingFailedMapSave.tsx
-#~ msgid "Your latest map changes could not be saved. If you leave now, they will "
-#~ "be lost."
-#~ msgstr ""
 
 #: src/views/OntologyDesignerApp/ConceptMetaView/EditStatusesModal/EditStatusesForm/SaveErrorCallout.tsx
 msgid "Records can only move to a status in this list."
@@ -9102,7 +9092,8 @@ msgstr "Safu ya X"
 #: src/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.tsx
 msgid "Could not save: some map settings are not valid. Your changes are still "
 "on screen."
-msgstr ""
+msgstr "Haikuweza kuhifadhiwa: baadhi ya mipangilio ya ramani si sahihi. "
+"Mabadiliko yako bado yanaonekana kwenye skrini."
 
 #: src/views/OntologyDesignerApp/ConceptCreatorView/DatasetColumnAttributesBlock/DatasetColumnMappingCreator/ValueRuleField.tsx
 msgid "Choose the most frequent value"
@@ -13610,10 +13601,6 @@ msgstr "Tuma kwa AI?"
 msgid "Case Records"
 msgstr "Rekodi za Kesi"
 
-#: src/views/GisApp/useConfirmLeavingFailedMapSave/useConfirmLeavingFailedMapSave.tsx
-#~ msgid "Leave without saving"
-#~ msgstr ""
-
 #: src/views/WorkspaceSettingsPage/WorkspaceUsersForm/PurchaseSeatsActions.tsx
 msgid "Purchase {seatsToAdd} seats"
 msgstr "Nunua viti {seatsToAdd}"
@@ -14013,7 +14000,8 @@ msgstr "Toleo la schema"
 #: src/views/GisApp/useConfirmLeavingFailedMapSave/useConfirmLeavingFailedMapSave.tsx
 msgid "Your latest map changes could not be saved. If you leave now, they may "
 "be lost."
-msgstr "Mabadiliko yako ya hivi karibuni kwenye ramani hayakuweza kuhifadhiwa. Ukiondoka sasa, yanaweza kupotea."
+msgstr "Mabadiliko yako ya hivi karibuni kwenye ramani hayakuweza kuhifadhiwa. "
+"Ukiondoka sasa, yanaweza kupotea."
 
 #: src/views/DataExplorerApp/AppliedFilterSummary/AppliedFilterSummary.tsx
 msgid ", {ignored, plural, one {# not applied} other {# not applied}}"
@@ -15842,7 +15830,7 @@ msgstr "Faili ya CSV au Excel"
 
 #: src/views/GisApp/useConfirmLeavingFailedMapSave/useConfirmLeavingFailedMapSave.tsx
 msgid "Stay on this map"
-msgstr ""
+msgstr "Baki kwenye ramani hii"
 
 #: src/views/DataManagerApp/CrosswalkView/CombineStep/CombineProblems.tsx
 msgid "{datasetName} was left out: its columns changed since it was mapped. "

@@ -717,7 +717,7 @@ msgstr "處理"
 #: src/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.tsx
 msgid "Could not save: connection or server problem. Your changes are still on "
 "screen."
-msgstr ""
+msgstr "無法儲存：連線或伺服器發生問題。你的變更仍顯示在畫面上。"
 
 #: shared/copy/vizSettingGroupLabel.ts
 #: src/views/GisApp/panels/LayerInspector/StyleSection/StyleSection.tsx
@@ -971,10 +971,6 @@ msgstr "這些值是分數，因此請輸入百分比，例如 95。"
 #: src/views/DataManagerApp/copy/postgresConnectorImportErrorCopy/postgresConnectorImportErrorCopy.ts
 msgid "This server requires SSL. Set SSL mode to \"Require\" and try again."
 msgstr "此伺服器需要 SSL。請將 SSL 模式設為「Require」，然後再試一次。"
-
-#: src/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.tsx
-#~ msgid "Could not save. Your last change is still on screen."
-#~ msgstr "無法儲存。您上次的變更仍顯示在畫面上。"
 
 #: src/components/badges/SourceBadge.tsx
 msgid "From Excel"
@@ -3023,10 +3019,6 @@ msgstr "{code} - UTM 南部區域 {0}"
 msgid "Hold Alt and press the up or down arrow to move this layer."
 msgstr "按住 Alt 並按向上或向下箭頭鍵即可移動此圖層。"
 
-#: src/views/GisApp/useConfirmLeavingFailedMapSave/useConfirmLeavingFailedMapSave.tsx
-#~ msgid "Leave without saving?"
-#~ msgstr ""
-
 #: src/views/DataManagerApp/ApplyDictionariesView/MatchColumnsStep/PairingMatchSelect.tsx
 msgid "Entry to apply to {columnName}"
 msgstr "要套用至 {columnName} 的項目"
@@ -3812,7 +3804,7 @@ msgstr "{linkedCount, plural, one {此連結資料集會讀取它，刪除後將
 #: src/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.tsx
 msgid "Could not save: this map was changed somewhere else. Reload to see the "
 "latest version."
-msgstr ""
+msgstr "無法儲存：此地圖已在其他地方被修改。請重新載入以查看最新版本。"
 
 #: src/views/GisApp/panels/LayerInspector/SensitivitySection/SensitivityModeSelect.tsx
 #: src/views/GisApp/panels/LayerInspector/SensitivitySection/SensitivitySection.tsx
@@ -6981,7 +6973,7 @@ msgstr "在範圍內位移"
 
 #: src/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.tsx
 msgid "Reload"
-msgstr ""
+msgstr "重新載入"
 
 #: src/views/DataManagerApp/CrosswalkView/CrosswalkHeader/CrosswalkActionsMenu/CrosswalkActionsMenu.tsx
 msgid "The crosswalk could not be deleted. Please try again or reach out to "
@@ -7691,11 +7683,6 @@ msgstr "最新"
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/FillKindControl.tsx
 msgid "A column"
 msgstr "一個欄位"
-
-#: src/views/GisApp/useConfirmLeavingFailedMapSave/useConfirmLeavingFailedMapSave.tsx
-#~ msgid "Your latest map changes could not be saved. If you leave now, they will "
-#~ "be lost."
-#~ msgstr ""
 
 #: src/views/OntologyDesignerApp/ConceptMetaView/EditStatusesModal/EditStatusesForm/SaveErrorCallout.tsx
 msgid "Records can only move to a status in this list."
@@ -8719,7 +8706,7 @@ msgstr "X 欄"
 #: src/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.tsx
 msgid "Could not save: some map settings are not valid. Your changes are still "
 "on screen."
-msgstr ""
+msgstr "無法儲存：部分地圖設定無效。你的變更仍顯示在畫面上。"
 
 #: src/views/OntologyDesignerApp/ConceptCreatorView/DatasetColumnAttributesBlock/DatasetColumnMappingCreator/ValueRuleField.tsx
 msgid "Choose the most frequent value"
@@ -13053,10 +13040,6 @@ msgstr "發送給 AI 嗎？"
 msgid "Case Records"
 msgstr "案件記錄"
 
-#: src/views/GisApp/useConfirmLeavingFailedMapSave/useConfirmLeavingFailedMapSave.tsx
-#~ msgid "Leave without saving"
-#~ msgstr ""
-
 #: src/views/WorkspaceSettingsPage/WorkspaceUsersForm/PurchaseSeatsActions.tsx
 msgid "Purchase {seatsToAdd} seats"
 msgstr "購買 {seatsToAdd} 個席位"
@@ -15195,7 +15178,7 @@ msgstr "CSV 或 Excel 文件"
 
 #: src/views/GisApp/useConfirmLeavingFailedMapSave/useConfirmLeavingFailedMapSave.tsx
 msgid "Stay on this map"
-msgstr ""
+msgstr "留在此地圖"
 
 #: src/views/DataManagerApp/CrosswalkView/CombineStep/CombineProblems.tsx
 msgid "{datasetName} was left out: its columns changed since it was mapped. "

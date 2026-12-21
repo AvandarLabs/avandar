@@ -738,7 +738,8 @@ msgstr "معالجة"
 #: src/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.tsx
 msgid "Could not save: connection or server problem. Your changes are still on "
 "screen."
-msgstr ""
+msgstr "تعذر الحفظ: مشكلة في الاتصال أو الخادم. لا تزال تغييراتك ظاهرة على "
+"الشاشة."
 
 #: shared/copy/vizSettingGroupLabel.ts
 #: src/views/GisApp/panels/LayerInspector/StyleSection/StyleSection.tsx
@@ -996,10 +997,6 @@ msgstr "هذه القيم كسور، لذا اكتب نسبة مئوية مثل 
 #: src/views/DataManagerApp/copy/postgresConnectorImportErrorCopy/postgresConnectorImportErrorCopy.ts
 msgid "This server requires SSL. Set SSL mode to \"Require\" and try again."
 msgstr "يتطلب هذا الخادم SSL. اضبط وضع SSL على \"Require\" وحاول مرة أخرى."
-
-#: src/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.tsx
-#~ msgid "Could not save. Your last change is still on screen."
-#~ msgstr "تعذر الحفظ. لا يزال تغييرك الأخير ظاهراً على الشاشة."
 
 #: src/components/badges/SourceBadge.tsx
 msgid "From Excel"
@@ -3113,10 +3110,6 @@ msgstr "{code} - المنطقة الجنوبية من UTM {0}"
 msgid "Hold Alt and press the up or down arrow to move this layer."
 msgstr "اضغط باستمرار على Alt واضغط على السهم لأعلى أو لأسفل لتحريك هذه الطبقة."
 
-#: src/views/GisApp/useConfirmLeavingFailedMapSave/useConfirmLeavingFailedMapSave.tsx
-#~ msgid "Leave without saving?"
-#~ msgstr ""
-
 #: src/views/DataManagerApp/ApplyDictionariesView/MatchColumnsStep/PairingMatchSelect.tsx
 msgid "Entry to apply to {columnName}"
 msgstr "الإدخال المطلوب تطبيقه على {columnName}"
@@ -3921,7 +3914,8 @@ msgstr "{linkedCount, plural, one {تقرأ مجموعة البيانات الم
 #: src/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.tsx
 msgid "Could not save: this map was changed somewhere else. Reload to see the "
 "latest version."
-msgstr ""
+msgstr "تعذر الحفظ: تم تغيير هذه الخريطة في مكان آخر. أعد التحميل لعرض أحدث "
+"إصدار."
 
 #: src/views/GisApp/panels/LayerInspector/SensitivitySection/SensitivityModeSelect.tsx
 #: src/views/GisApp/panels/LayerInspector/SensitivitySection/SensitivitySection.tsx
@@ -7189,7 +7183,7 @@ msgstr "الإزاحة ضمن"
 
 #: src/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.tsx
 msgid "Reload"
-msgstr ""
+msgstr "إعادة التحميل"
 
 #: src/views/DataManagerApp/CrosswalkView/CrosswalkHeader/CrosswalkActionsMenu/CrosswalkActionsMenu.tsx
 msgid "The crosswalk could not be deleted. Please try again or reach out to "
@@ -7925,11 +7919,6 @@ msgstr "محدّث"
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/FillKindControl.tsx
 msgid "A column"
 msgstr "عمود"
-
-#: src/views/GisApp/useConfirmLeavingFailedMapSave/useConfirmLeavingFailedMapSave.tsx
-#~ msgid "Your latest map changes could not be saved. If you leave now, they will "
-#~ "be lost."
-#~ msgstr ""
 
 #: src/views/OntologyDesignerApp/ConceptMetaView/EditStatusesModal/EditStatusesForm/SaveErrorCallout.tsx
 msgid "Records can only move to a status in this list."
@@ -8981,7 +8970,8 @@ msgstr "عمود X"
 #: src/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.tsx
 msgid "Could not save: some map settings are not valid. Your changes are still "
 "on screen."
-msgstr ""
+msgstr "تعذر الحفظ: بعض إعدادات الخريطة غير صالحة. لا تزال تغييراتك ظاهرة على "
+"الشاشة."
 
 #: src/views/OntologyDesignerApp/ConceptCreatorView/DatasetColumnAttributesBlock/DatasetColumnMappingCreator/ValueRuleField.tsx
 msgid "Choose the most frequent value"
@@ -13432,10 +13422,6 @@ msgstr "إرسال إلى الذكاء الاصطناعي؟"
 msgid "Case Records"
 msgstr "سجلات القضايا"
 
-#: src/views/GisApp/useConfirmLeavingFailedMapSave/useConfirmLeavingFailedMapSave.tsx
-#~ msgid "Leave without saving"
-#~ msgstr ""
-
 #: src/views/WorkspaceSettingsPage/WorkspaceUsersForm/PurchaseSeatsActions.tsx
 msgid "Purchase {seatsToAdd} seats"
 msgstr "شراء {seatsToAdd} مقاعد"
@@ -15641,7 +15627,7 @@ msgstr "ملف CSV أو Excel"
 
 #: src/views/GisApp/useConfirmLeavingFailedMapSave/useConfirmLeavingFailedMapSave.tsx
 msgid "Stay on this map"
-msgstr ""
+msgstr "البقاء في هذه الخريطة"
 
 #: src/views/DataManagerApp/CrosswalkView/CombineStep/CombineProblems.tsx
 msgid "{datasetName} was left out: its columns changed since it was mapped. "

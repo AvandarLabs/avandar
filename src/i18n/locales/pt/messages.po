@@ -371,7 +371,8 @@ msgstr "Pesquisar conjuntos de dados..."
 
 #: src/views/GisApp/useAvaMapEditor/useAvaMapEditor.ts
 msgid "Your latest changes to the map could not be saved before you left it."
-msgstr "Não foi possível salvar suas últimas alterações no mapa antes de você sair."
+msgstr "Não foi possível salvar suas últimas alterações no mapa antes de você "
+"sair."
 
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/PlaceCoordinateField.tsx
 msgid "Latitude and longitude"
@@ -756,7 +757,8 @@ msgstr "Processar"
 #: src/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.tsx
 msgid "Could not save: connection or server problem. Your changes are still on "
 "screen."
-msgstr ""
+msgstr "Não foi possível salvar: problema de conexão ou do servidor. Suas "
+"alterações ainda estão na tela."
 
 #: shared/copy/vizSettingGroupLabel.ts
 #: src/views/GisApp/panels/LayerInspector/StyleSection/StyleSection.tsx
@@ -1018,10 +1020,6 @@ msgstr "Estes valores são frações; insira uma porcentagem, como 95."
 msgid "This server requires SSL. Set SSL mode to \"Require\" and try again."
 msgstr "Este servidor exige SSL. Defina o modo SSL como \"Require\" e tente "
 "novamente."
-
-#: src/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.tsx
-#~ msgid "Could not save. Your last change is still on screen."
-#~ msgstr "Não foi possível salvar. Sua última alteração ainda está na tela."
 
 #: src/components/badges/SourceBadge.tsx
 msgid "From Excel"
@@ -3170,10 +3168,6 @@ msgid "Hold Alt and press the up or down arrow to move this layer."
 msgstr "Mantenha Alt pressionado e pressione a seta para cima ou para baixo "
 "para mover esta camada."
 
-#: src/views/GisApp/useConfirmLeavingFailedMapSave/useConfirmLeavingFailedMapSave.tsx
-#~ msgid "Leave without saving?"
-#~ msgstr ""
-
 #: src/views/DataManagerApp/ApplyDictionariesView/MatchColumnsStep/PairingMatchSelect.tsx
 msgid "Entry to apply to {columnName}"
 msgstr "Entrada a aplicar a {columnName}"
@@ -3995,7 +3989,8 @@ msgstr "{linkedCount, plural, one {Este conjunto de dados vinculado lê esses "
 #: src/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.tsx
 msgid "Could not save: this map was changed somewhere else. Reload to see the "
 "latest version."
-msgstr ""
+msgstr "Não foi possível salvar: este mapa foi alterado em outro lugar. "
+"Recarregue para ver a versão mais recente."
 
 #: src/views/GisApp/panels/LayerInspector/SensitivitySection/SensitivityModeSelect.tsx
 #: src/views/GisApp/panels/LayerInspector/SensitivitySection/SensitivitySection.tsx
@@ -7308,7 +7303,7 @@ msgstr "Deslocar dentro de"
 
 #: src/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.tsx
 msgid "Reload"
-msgstr ""
+msgstr "Recarregar"
 
 #: src/views/DataManagerApp/CrosswalkView/CrosswalkHeader/CrosswalkActionsMenu/CrosswalkActionsMenu.tsx
 msgid "The crosswalk could not be deleted. Please try again or reach out to "
@@ -8051,11 +8046,6 @@ msgstr "Atualizado"
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/FillKindControl.tsx
 msgid "A column"
 msgstr "Uma coluna"
-
-#: src/views/GisApp/useConfirmLeavingFailedMapSave/useConfirmLeavingFailedMapSave.tsx
-#~ msgid "Your latest map changes could not be saved. If you leave now, they will "
-#~ "be lost."
-#~ msgstr ""
 
 #: src/views/OntologyDesignerApp/ConceptMetaView/EditStatusesModal/EditStatusesForm/SaveErrorCallout.tsx
 msgid "Records can only move to a status in this list."
@@ -9127,7 +9117,8 @@ msgstr "Coluna X"
 #: src/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.tsx
 msgid "Could not save: some map settings are not valid. Your changes are still "
 "on screen."
-msgstr ""
+msgstr "Não foi possível salvar: algumas configurações do mapa são inválidas. "
+"Suas alterações ainda estão na tela."
 
 #: src/views/OntologyDesignerApp/ConceptCreatorView/DatasetColumnAttributesBlock/DatasetColumnMappingCreator/ValueRuleField.tsx
 msgid "Choose the most frequent value"
@@ -13651,10 +13642,6 @@ msgstr "Enviar para IA?"
 msgid "Case Records"
 msgstr "Registros de caso"
 
-#: src/views/GisApp/useConfirmLeavingFailedMapSave/useConfirmLeavingFailedMapSave.tsx
-#~ msgid "Leave without saving"
-#~ msgstr ""
-
 #: src/views/WorkspaceSettingsPage/WorkspaceUsersForm/PurchaseSeatsActions.tsx
 msgid "Purchase {seatsToAdd} seats"
 msgstr "Comprar {seatsToAdd} assentos"
@@ -14056,7 +14043,8 @@ msgstr "Versão do esquema"
 #: src/views/GisApp/useConfirmLeavingFailedMapSave/useConfirmLeavingFailedMapSave.tsx
 msgid "Your latest map changes could not be saved. If you leave now, they may "
 "be lost."
-msgstr "Não foi possível salvar suas últimas alterações no mapa. Se você sair agora, elas poderão ser perdidas."
+msgstr "Não foi possível salvar suas últimas alterações no mapa. Se você sair "
+"agora, elas poderão ser perdidas."
 
 #: src/views/DataExplorerApp/AppliedFilterSummary/AppliedFilterSummary.tsx
 msgid ", {ignored, plural, one {# not applied} other {# not applied}}"
@@ -15893,7 +15881,7 @@ msgstr "Arquivo CSV ou Excel"
 
 #: src/views/GisApp/useConfirmLeavingFailedMapSave/useConfirmLeavingFailedMapSave.tsx
 msgid "Stay on this map"
-msgstr ""
+msgstr "Permanecer neste mapa"
 
 #: src/views/DataManagerApp/CrosswalkView/CombineStep/CombineProblems.tsx
 msgid "{datasetName} was left out: its columns changed since it was mapped. "
