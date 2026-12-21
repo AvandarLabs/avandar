@@ -1,4 +1,5 @@
 import { ChatPageContext } from "$/models/chat/ChatPageContext/ChatPageContext";
+import { isDesktop } from "$/platform/isDesktop";
 import { APIClient } from "@/clients/APIClient";
 import { OfflineAnswerMessage } from "@/components/ChatPanel/OfflineAnswerMessage/OfflineAnswerMessage";
 import { applyChatModelTurnResponse } from "@/components/ChatPanel/useAvandarChatRuntime/applyChatModelTurnResponse";
@@ -252,15 +253,15 @@ export async function runHostedChatPostTurn(
     if (adapterOptions.titleMaskRef) {
       adapterOptions.titleMaskRef.current = _identityTitleMask;
     }
+    const supportsDashboardMaps =
+      options.sessionKind !== "case-design" && !isDesktop();
     const response = await APIClient.post({
       route: "chat/:workspaceId/messages",
       pathParams: { workspaceId: options.workspaceId },
       body: {
         messages: [...options.hostedChatMessages],
         context: hostedPageContext,
-        ...(options.sessionKind !== "case-design"
-          ? { supportsDashboardMaps: true }
-          : {}),
+        ...(supportsDashboardMaps ? { supportsDashboardMaps: true } : {}),
         ...(options.consentAcks.length > 0
           ? { consentAcks: [...options.consentAcks] }
           : {}),

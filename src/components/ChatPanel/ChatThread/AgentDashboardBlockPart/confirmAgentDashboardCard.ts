@@ -127,37 +127,42 @@ async function _checkDashboardEditability(
   }
 }
 
-async function _verifyMapAccessBeforeConfirm(
+async function _verifyMapAccessBeforeEditorConfirm(
   options: Readonly<ConfirmAgentDashboardCardOptions>,
 ): Promise<AgentDashboardCardStatus | undefined> {
   const { card, dashboard, identity, isCurrent } = options;
   if (card.block.kind !== "Map") {
     return undefined;
   }
-  const map = await readChatMap({
-    workspaceId: identity.workspaceId,
-    mapId: card.block.mapId,
-  });
-  if (!map) {
+  const [mapResult, editability] = await Promise.all([
+    readChatMap({
+      workspaceId: identity.workspaceId,
+      mapId: card.block.mapId,
+    }),
+    _checkDashboardEditability({
+      workspaceId: identity.workspaceId,
+      dashboardId: dashboard.id,
+    }),
+  ]);
+  if (isCurrent && !isCurrent()) {
+    return _recordFailure({ identity, cardId: card.cardId, reason: "stale" });
+  }
+  if (mapResult.kind === "network_error") {
+    return _recordFailure({ identity, cardId: card.cardId, reason: "network" });
+  }
+  if (mapResult.kind !== "ready") {
     return _recordFailure({
       identity,
       cardId: card.cardId,
       reason: "map_unavailable",
     });
   }
-  const editability = await _checkDashboardEditability({
-    workspaceId: identity.workspaceId,
-    dashboardId: dashboard.id,
-  });
   if (editability !== "editable") {
     return _recordFailure({
       identity,
       cardId: card.cardId,
       reason: editability,
     });
-  }
-  if (isCurrent && !isCurrent()) {
-    return _recordFailure({ identity, cardId: card.cardId, reason: "stale" });
   }
   return undefined;
 }
@@ -167,7 +172,8 @@ async function _verifyMapAccessBeforeConfirm(
  * now, the block goes there unsaved, since the editor's next Save would
  * overwrite a row written underneath it. Otherwise the block is saved to
  * the dashboard. Map cards recheck map access, workspace dashboard
- * editability, and caller currency before either path.
+ * editability, and caller currency before open-editor placement, while
+ * closed-dashboard saves verify them fresh on every attempt.
  */
 export async function confirmAgentDashboardCard(
   options: Readonly<ConfirmAgentDashboardCardOptions>,
@@ -176,11 +182,11 @@ export async function confirmAgentDashboardCard(
   if (isCurrent && !isCurrent()) {
     return _recordFailure({ identity, cardId: card.cardId, reason: "stale" });
   }
-  const mapFailure = await _verifyMapAccessBeforeConfirm(options);
-  if (mapFailure) {
-    return mapFailure;
-  }
   if (editor.activeDashboardId === dashboard.id) {
+    const mapFailure = await _verifyMapAccessBeforeEditorConfirm(options);
+    if (mapFailure) {
+      return mapFailure;
+    }
     return _confirmIntoEditor(options);
   }
   const result = await appendBlockToDashboard({

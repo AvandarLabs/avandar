@@ -206,11 +206,12 @@ describe("confirmAgentDashboardCard", () => {
       candidates: [{ id: "d-1", name: "COVID 2022" }],
     };
 
-    it("fails with map_unavailable when map access was revoked, even if target is now open", async () => {
+    it("fails with map_unavailable when map access was revoked, and network when transport fails", async () => {
       const queuePendingBlock = vi.fn();
-      readChatMapMock.mockResolvedValueOnce(undefined);
+      readChatMapMock.mockResolvedValueOnce({ kind: "unavailable" });
+      canEditWorkspaceDashboardMock.mockResolvedValue(true);
 
-      const status = await confirmAgentDashboardCard({
+      const revoked = await confirmAgentDashboardCard({
         card: MAP_CARD,
         dashboard: MAP_CARD.candidates[0]!,
         identity: IDENTITY,
@@ -221,10 +222,24 @@ describe("confirmAgentDashboardCard", () => {
         },
       });
 
-      expect(status).toEqual({ status: "failed", reason: "map_unavailable" });
+      expect(revoked).toEqual({ status: "failed", reason: "map_unavailable" });
       expect(queuePendingBlock).not.toHaveBeenCalled();
       expect(appendMock).not.toHaveBeenCalled();
       expect(AnalyticsClient.logEvent).not.toHaveBeenCalled();
+
+      readChatMapMock.mockResolvedValueOnce({ kind: "network_error" });
+      const network = await confirmAgentDashboardCard({
+        card: MAP_CARD,
+        dashboard: MAP_CARD.candidates[0]!,
+        identity: IDENTITY,
+        editor: {
+          activeDashboardId: "d-1",
+          editorData: EDITOR_DATA,
+          dispatch: { queuePendingBlock },
+        },
+      });
+      expect(network).toEqual({ status: "failed", reason: "network" });
+      expect(queuePendingBlock).not.toHaveBeenCalled();
     });
 
     it("returns stale when the editor or identity changes during the access check", async () => {
@@ -232,7 +247,7 @@ describe("confirmAgentDashboardCard", () => {
       const queuePendingBlock = vi.fn();
       readChatMapMock.mockImplementationOnce(async () => {
         current = false;
-        return { id: M1, name: "Origins" };
+        return { kind: "ready", map: { id: M1, name: "Origins" } };
       });
       canEditWorkspaceDashboardMock.mockResolvedValueOnce(true);
 
@@ -257,7 +272,10 @@ describe("confirmAgentDashboardCard", () => {
     });
 
     it("fails with unavailable when dashboard edit rights are lost before confirming", async () => {
-      readChatMapMock.mockResolvedValueOnce({ id: M1, name: "Origins" });
+      readChatMapMock.mockResolvedValueOnce({
+        kind: "ready",
+        map: { id: M1, name: "Origins" },
+      });
       canEditWorkspaceDashboardMock.mockResolvedValueOnce(false);
       const queuePendingBlock = vi.fn();
 
@@ -277,10 +295,10 @@ describe("confirmAgentDashboardCard", () => {
       expect(AnalyticsClient.logEvent).not.toHaveBeenCalled();
     });
 
-    it("carries map_unavailable from closed-dashboard save and queues verified open-editor maps", async () => {
-      readChatMapMock.mockResolvedValue({ id: M1, name: "Origins" });
-      canEditWorkspaceDashboardMock.mockResolvedValue(true);
-      appendMock.mockResolvedValueOnce({ kind: "map_unavailable" });
+    it("delegates closed-dashboard verification to appendBlockToDashboard without redundant reads and queues verified open-editor maps", async () => {
+      appendMock
+        .mockResolvedValueOnce({ kind: "map_unavailable" })
+        .mockResolvedValueOnce({ kind: "failed" });
 
       const failed = await confirmAgentDashboardCard({
         card: MAP_CARD,
@@ -289,8 +307,23 @@ describe("confirmAgentDashboardCard", () => {
         editor: _closedEditor(),
       });
       expect(failed).toEqual({ status: "failed", reason: "map_unavailable" });
+      expect(readChatMapMock).not.toHaveBeenCalled();
+      expect(canEditWorkspaceDashboardMock).not.toHaveBeenCalled();
       expect(AnalyticsClient.logEvent).not.toHaveBeenCalled();
 
+      const network = await confirmAgentDashboardCard({
+        card: MAP_CARD,
+        dashboard: MAP_CARD.candidates[0]!,
+        identity: IDENTITY,
+        editor: _closedEditor(),
+      });
+      expect(network).toEqual({ status: "failed", reason: "network" });
+
+      readChatMapMock.mockResolvedValue({
+        kind: "ready",
+        map: { id: M1, name: "Origins" },
+      });
+      canEditWorkspaceDashboardMock.mockResolvedValue(true);
       const queuePendingBlock = vi.fn();
       const confirmed = await confirmAgentDashboardCard({
         card: MAP_CARD,

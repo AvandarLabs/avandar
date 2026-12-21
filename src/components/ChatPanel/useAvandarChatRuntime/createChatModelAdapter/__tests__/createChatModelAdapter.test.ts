@@ -272,4 +272,22 @@ describe("createChatModelAdapter", () => {
     expect(apiPostMock).not.toHaveBeenCalled();
     expect(runOfflineDataAgentTurnMock).not.toHaveBeenCalled();
   });
+
+  it("opts into supportsDashboardMaps on web but omits it on desktop", async () => {
+    await askSimple(createTestAdapter("dashboards"));
+    expect(apiPostMock.mock.calls[0]?.[0].body.supportsDashboardMaps).toBe(
+      true,
+    );
+
+    apiPostMock.mockClear();
+    document.documentElement.dataset.avaPlatform = "desktop";
+    try {
+      await askSimple(createTestAdapter("dashboards"));
+      expect(
+        apiPostMock.mock.calls[0]?.[0].body.supportsDashboardMaps,
+      ).toBeUndefined();
+    } finally {
+      delete document.documentElement.dataset.avaPlatform;
+    }
+  });
 });

@@ -374,7 +374,8 @@ describe("AgentDashboardBlockPart resolved card", () => {
   });
   it("renders a Map card using readChatMap, ignores spoofed names, and hides Retry on map_unavailable", async () => {
     const M1 = "aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa";
-    readChatMapMock.mockResolvedValueOnce({ id: M1, name: "Origins" });
+    const ready = { kind: "ready" as const, map: { id: M1, name: "Origins" } };
+    readChatMapMock.mockResolvedValueOnce(ready);
     const rawCard = {
       ...AgentDashboardBlock.create({
         block: { kind: "Map", mapId: M1 },

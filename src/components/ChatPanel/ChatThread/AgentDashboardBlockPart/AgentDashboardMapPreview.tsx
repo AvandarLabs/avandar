@@ -14,7 +14,8 @@ type Props = { block: MapBlock };
 type PreviewState =
   | { status: "loading"; key: string }
   | { status: "ready"; key: string; name: string }
-  | { status: "unavailable"; key: string };
+  | { status: "unavailable"; key: string }
+  | { status: "network_error"; key: string };
 
 function useChatMapPreview(mapId: string): PreviewState | undefined {
   const workspace = useCurrentWorkspace();
@@ -33,15 +34,19 @@ function useChatMapPreview(mapId: string): PreviewState | undefined {
         isActive = false;
       };
     }
-    void readChatMap({ workspaceId: workspace.id, mapId }).then((map) => {
+    void readChatMap({ workspaceId: workspace.id, mapId }).then((result) => {
       if (!isActive) {
         return;
       }
-      setState(
-        map
-          ? { status: "ready", key: lookupKey, name: map.name }
-          : { status: "unavailable", key: lookupKey },
-      );
+      if (result.kind === "ready") {
+        setState({ status: "ready", key: lookupKey, name: result.map.name });
+        return;
+      }
+      setState({
+        status:
+          result.kind === "network_error" ? "network_error" : "unavailable",
+        key: lookupKey,
+      });
     });
     return () => {
       isActive = false;
@@ -73,6 +78,11 @@ export function AgentDashboardMapPreview({ block }: Props): ReactNode {
       {activeState?.status === "unavailable" ? (
         <Text size="sm" c="dimmed">
           {t`This map is no longer available.`}
+        </Text>
+      ) : null}
+      {activeState?.status === "network_error" ? (
+        <Text size="sm" c="dimmed">
+          {t`Couldn't load map details. Check your connection and try again.`}
         </Text>
       ) : null}
     </Stack>

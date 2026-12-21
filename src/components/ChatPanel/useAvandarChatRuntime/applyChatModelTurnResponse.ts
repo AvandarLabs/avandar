@@ -297,14 +297,14 @@ async function _applyMapDashboardBlock(options: {
   if (!_isLiveDashboardTargetCurrent(turn)) {
     return _mapUnavailableResult();
   }
-  const readableMap = await readChatMap({
+  const mapResult = await readChatMap({
     workspaceId: turn.workspaceId,
     mapId: block.mapId,
   });
   if (turn.isGenerationStale()) {
     return { content: [] };
   }
-  if (!readableMap || !_isLiveDashboardTargetCurrent(turn)) {
+  if (mapResult.kind !== "ready" || !_isLiveDashboardTargetCurrent(turn)) {
     return _mapUnavailableResult();
   }
   _queueDashboardBlockHandler(turn)(block);

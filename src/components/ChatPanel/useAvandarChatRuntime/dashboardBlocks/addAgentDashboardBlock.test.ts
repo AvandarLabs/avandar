@@ -260,24 +260,25 @@ describe("addAgentDashboardBlock", () => {
   });
 
   describe("Map access and placement checks", () => {
+    const READY_MAP = { kind: "ready" as const, map: { id: M1, name: "Origins" } };
+
     beforeEach(() => {
       vi.clearAllMocks();
       canEditMock.mockResolvedValue(true);
       canEditWorkspaceDashboardMock.mockResolvedValue(true);
-      readChatMapMock.mockResolvedValue({ id: M1, name: "Origins" });
+      readChatMapMock.mockResolvedValue(READY_MAP);
     });
 
     it("rejects offline Map placement before loading dashboard targets", async () => {
       const turn = _turn({ isOffline: true });
       const cards: AgentDashboardBlockData[] = [];
+      const outcome = await addAgentDashboardBlock({
+        turn,
+        cards,
+        request: { dashboard: "Mortality", block: MAP },
+      });
 
-      await expect(
-        addAgentDashboardBlock({
-          turn,
-          cards,
-          request: { dashboard: "Mortality", block: MAP },
-        }),
-      ).resolves.toEqual({ kind: "map_unavailable" });
+      expect(outcome).toEqual({ kind: "map_unavailable" });
       expect(readChatMapMock).not.toHaveBeenCalled();
       expect(loadCandidatesMock).not.toHaveBeenCalled();
       expect(cards).toEqual([]);
@@ -317,8 +318,8 @@ describe("addAgentDashboardBlock", () => {
 
     it("fails closed when map access is revoked before placement recheck or target is cross-workspace", async () => {
       readChatMapMock
-        .mockResolvedValueOnce({ id: M1, name: "Origins" })
-        .mockResolvedValueOnce(undefined);
+        .mockResolvedValueOnce(READY_MAP)
+        .mockResolvedValueOnce({ kind: "unavailable" });
       const turn = _turn({});
 
       await expect(
@@ -333,7 +334,7 @@ describe("addAgentDashboardBlock", () => {
       ).not.toHaveBeenCalled();
       expect(AnalyticsClient.logEvent).not.toHaveBeenCalled();
 
-      readChatMapMock.mockResolvedValue({ id: M1, name: "Origins" });
+      readChatMapMock.mockResolvedValue(READY_MAP);
       canEditWorkspaceDashboardMock.mockResolvedValue(false);
       loadCandidatesMock.mockResolvedValue([
         { id: "d-foreign", name: "Foreign" },
@@ -352,7 +353,7 @@ describe("addAgentDashboardBlock", () => {
       let stale = false;
       readChatMapMock.mockImplementationOnce(async () => {
         liveEditorId = "d-switched";
-        return { id: M1, name: "Origins" };
+        return READY_MAP;
       });
       const turn = _turn({
         dashboardEditor: createPartialDoubleForTest<
@@ -383,15 +384,14 @@ describe("addAgentDashboardBlock", () => {
       liveEditorId = "d-open";
       readChatMapMock.mockImplementationOnce(async () => {
         stale = true;
-        return { id: M1, name: "Origins" };
+        return READY_MAP;
       });
-      await expect(
-        addAgentDashboardBlock({
-          turn,
-          cards: [],
-          request: { dashboard: "current", block: MAP },
-        }),
-      ).resolves.toEqual({ kind: "map_unavailable" });
+      const staleOutcome = await addAgentDashboardBlock({
+        turn,
+        cards: [],
+        request: { dashboard: "current", block: MAP },
+      });
+      expect(staleOutcome).toEqual({ kind: "map_unavailable" });
       expect(
         turn.dashboardEditor?.dispatch.queuePendingBlock,
       ).not.toHaveBeenCalled();

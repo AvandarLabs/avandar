@@ -130,11 +130,14 @@ async function _trySave(
     workspaceId: options.workspaceId,
   });
   if (options.block.kind === "Map") {
-    const map = await readChatMap({
+    const mapResult = await readChatMap({
       workspaceId: options.workspaceId,
       mapId: options.block.mapId,
     });
-    if (!map) {
+    if (mapResult.kind === "network_error") {
+      return { kind: "failed" };
+    }
+    if (mapResult.kind !== "ready") {
       return { kind: "map_unavailable" };
     }
   }

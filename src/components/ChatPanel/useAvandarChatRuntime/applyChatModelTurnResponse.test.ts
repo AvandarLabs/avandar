@@ -274,7 +274,10 @@ describe("applyChatModelTurnResponse dashboard maps", () => {
   });
 
   it("re-reads map access, queues one Map block, logs analytics, and returns unsaved copy without model text", async () => {
-    readChatMapMock.mockResolvedValueOnce({ id: MAP_ID, name: "Origins" });
+    readChatMapMock.mockResolvedValueOnce({
+      kind: "ready",
+      map: { id: MAP_ID, name: "Origins" },
+    });
     const queuePendingBlock = vi.fn();
 
     const result = await applyChatModelTurnResponse(
@@ -304,7 +307,7 @@ describe("applyChatModelTurnResponse dashboard maps", () => {
   });
 
   it("rejects map placement when access fails, target is missing, or active editor switched", async () => {
-    readChatMapMock.mockResolvedValueOnce(undefined);
+    readChatMapMock.mockResolvedValueOnce({ kind: "unavailable" });
     const queuePendingBlock = vi.fn();
     const denied = await applyChatModelTurnResponse(
       _makeMapOptions({
@@ -328,7 +331,7 @@ describe("applyChatModelTurnResponse dashboard maps", () => {
     const editorStateRef = { current: { activeDashboardId: "dash-1" } };
     readChatMapMock.mockImplementationOnce(async () => {
       editorStateRef.current = { activeDashboardId: "dash-2" };
-      return { id: MAP_ID, name: "Origins" };
+      return { kind: "ready", map: { id: MAP_ID, name: "Origins" } };
     });
     const switched = await applyChatModelTurnResponse(
       _makeMapOptions({
@@ -349,7 +352,10 @@ describe("applyChatModelTurnResponse dashboard maps", () => {
         dashboardId: "dash-1",
       }),
     };
-    readChatMapMock.mockResolvedValueOnce({ id: MAP_ID, name: "Origins" });
+    readChatMapMock.mockResolvedValueOnce({
+      kind: "ready",
+      map: { id: MAP_ID, name: "Origins" },
+    });
 
     await applyChatModelTurnResponse(
       _makeMapOptions({
@@ -368,7 +374,7 @@ describe("applyChatModelTurnResponse dashboard maps", () => {
         app: "dashboards",
         dashboardId: "dash-2",
       });
-      return { id: MAP_ID, name: "Origins" };
+      return { kind: "ready", map: { id: MAP_ID, name: "Origins" } };
     });
 
     await applyChatModelTurnResponse(

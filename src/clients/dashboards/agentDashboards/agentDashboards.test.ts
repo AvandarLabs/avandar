@@ -207,14 +207,14 @@ describe("appendBlockToDashboard", () => {
     expect(updateIfUnchangedMock).not.toHaveBeenCalled();
   });
 
-  it("rechecks map access before each optimistic write and stops when revoked between attempts", async () => {
+  it("rechecks map access before each optimistic write and distinguishes revoked from transport errors", async () => {
     _givenEditableDashboard();
     readChatMapMock
-      .mockResolvedValueOnce({ id: M1, name: "Origins" })
-      .mockResolvedValueOnce(undefined);
+      .mockResolvedValueOnce({ kind: "ready", map: { id: M1, name: "Origins" } })
+      .mockResolvedValueOnce({ kind: "unavailable" });
     updateIfUnchangedMock.mockResolvedValueOnce(undefined);
 
-    const result = await appendBlockToDashboard({
+    const revoked = await appendBlockToDashboard({
       workspaceId: "ws-1" as Workspace.Id,
       dashboardId: "d-1",
       block: MAP_BLOCK,
@@ -222,7 +222,15 @@ describe("appendBlockToDashboard", () => {
 
     expect(updateIfUnchangedMock).toHaveBeenCalledTimes(1);
     expect(readChatMapMock).toHaveBeenCalledTimes(2);
-    expect(result).toEqual({ kind: "map_unavailable" });
+    expect(revoked).toEqual({ kind: "map_unavailable" });
+
+    readChatMapMock.mockResolvedValueOnce({ kind: "network_error" });
+    const transport = await appendBlockToDashboard({
+      workspaceId: "ws-1" as Workspace.Id,
+      dashboardId: "d-1",
+      block: MAP_BLOCK,
+    });
+    expect(transport).toEqual({ kind: "failed" });
   });
 
   it("returns stale without writing when isCurrent turns false before a Map write", async () => {
@@ -230,7 +238,7 @@ describe("appendBlockToDashboard", () => {
     let current = true;
     readChatMapMock.mockImplementationOnce(async () => {
       current = false;
-      return { id: M1, name: "Origins" };
+      return { kind: "ready", map: { id: M1, name: "Origins" } };
     });
 
     const result = await appendBlockToDashboard({

@@ -335,4 +335,20 @@ describe("runDataAgentTurn", () => {
     expect(_askedTexts()[0]).toContain("Page: Dashboard");
     expect(showQueryInChatMock).toHaveBeenCalled();
   });
+
+  it("uses v7 on web and falls back to v6 on desktop", async () => {
+    getAllDatasetsMock.mockResolvedValue([DATASET_A]);
+    await runDataAgentTurn(makeDataAgentTurn("workspace-web-v7", "How many?"));
+    expect(_lastAgentOptions().promptId).toBe("data-agent-v7");
+
+    document.documentElement.dataset.avaPlatform = "desktop";
+    try {
+      await runDataAgentTurn(
+        makeDataAgentTurn("workspace-desktop-v6", "How many?"),
+      );
+      expect(_lastAgentOptions().promptId).toBe("data-agent-v6");
+    } finally {
+      delete document.documentElement.dataset.avaPlatform;
+    }
+  });
 });

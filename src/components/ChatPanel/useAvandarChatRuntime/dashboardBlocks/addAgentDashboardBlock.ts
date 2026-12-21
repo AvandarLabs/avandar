@@ -120,11 +120,11 @@ async function _verifyMapPlacement(
   }>,
 ): Promise<DataAgentDashboardBlockOutcome | undefined> {
   const { turn, mapId, editorDashboardId } = options;
-  const verifiedMap = await readChatMap({
+  const mapResult = await readChatMap({
     workspaceId: turn.workspaceId,
     mapId,
   });
-  if (!verifiedMap || turn.isStale?.()) {
+  if (mapResult.kind !== "ready" || turn.isStale?.()) {
     return { kind: "map_unavailable" };
   }
   if (editorDashboardId !== undefined) {
@@ -149,11 +149,11 @@ async function _preflightMapAccess(
   if (options.turn.isOffline) {
     return false;
   }
-  const readableMap = await readChatMap({
+  const mapResult = await readChatMap({
     workspaceId: options.turn.workspaceId,
     mapId: options.mapId,
   });
-  return Boolean(readableMap && !options.turn.isStale?.());
+  return mapResult.kind === "ready" && !options.turn.isStale?.();
 }
 
 function _applyTarget(

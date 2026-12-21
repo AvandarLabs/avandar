@@ -1,5 +1,6 @@
-/** Tests caller-scoped fresh map reads used by chat placement and cards. */
-import { beforeEach, describe, expect, it, vi } from "vitest";
+// @vitest-environment happy-dom
+/** Tests fresh map eligibility and transport vs denial error handling. */
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { readChatMap } from "@/clients/maps/readChatMap/readChatMap";
 
 const { fromMock } = vi.hoisted(() => {
@@ -18,75 +19,198 @@ vi.mock("$/db/supabase/AvaSupabase", () => {
 
 const WORKSPACE_A = "11111111-1111-4111-8111-111111111111";
 const M1 = "aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa";
+const D1 = "bbbbbbbb-2222-4222-8222-bbbbbbbbbbbb";
+const D2 = "cccccccc-3333-4333-8333-cccccccccccc";
+const BOUNDARY_D3 = "dddddddd-4444-4444-8444-dddddddddddd";
 
-function _stubMapsQuery(
-  result: { data: { id: string; name: string } | null } | { error: Error },
-) {
-  const eqCalls: Array<[string, string]> = [];
-  let selected = "";
-  const chain = {
-    select: (columns: string) => {
-      selected = columns;
-      return chain;
-    },
-    eq: (column: string, value: string) => {
-      eqCalls.push([column, value]);
-      return chain;
-    },
-    maybeSingle: () => {
-      return chain;
-    },
-    throwOnError: async () => {
-      if ("error" in result) {
-        throw result.error;
-      }
-      return result;
-    },
-  };
-  fromMock.mockReturnValue(chain);
-  return {
-    getSelected: () => {
-      return selected;
-    },
-    eqCalls,
-  };
+type QueryRecord = {
+  table: string;
+  select: string;
+  eqCalls: Array<[string, string]>;
+  inCalls: Array<[string, readonly string[]]>;
+};
+
+function _stubQueries(options: {
+  mapResult:
+    | { data: { id: string; name: string; layers: unknown } | null }
+    | { error: unknown };
+  datasetsResult?:
+    | { data: Array<{ id: string }> | null }
+    | { error: unknown };
+}) {
+  const queries: QueryRecord[] = [];
+  fromMock.mockImplementation((table: string) => {
+    const record: QueryRecord = { table, select: "", eqCalls: [], inCalls: [] };
+    const chain = {
+      select: (columns: string) => {
+        record.select = columns;
+        return chain;
+      },
+      eq: (column: string, value: string) => {
+        record.eqCalls.push([column, value]);
+        return chain;
+      },
+      in: (column: string, values: readonly string[]) => {
+        record.inCalls.push([column, values]);
+        return chain;
+      },
+      maybeSingle: () => {
+        return chain;
+      },
+      throwOnError: async () => {
+        queries.push(record);
+        const result =
+          table === "maps"
+            ? options.mapResult
+            : (options.datasetsResult ?? { data: [] });
+        if ("error" in result) {
+          throw result.error;
+        }
+        return result;
+      },
+    };
+    return chain;
+  });
+  return queries;
 }
 
 beforeEach(() => {
   fromMock.mockReset();
+  delete document.documentElement.dataset.avaPlatform;
+});
+
+afterEach(() => {
+  delete document.documentElement.dataset.avaPlatform;
 });
 
 describe("readChatMap", () => {
-  it("reads id and name with explicit workspace_id and id filters", async () => {
-    const spy = _stubMapsQuery({ data: { id: M1, name: "Origins" } });
+  it("verifies map layers and all workspace-scoped source and boundary dataset grants", async () => {
+    const queries = _stubQueries({
+      mapResult: {
+        data: {
+          id: M1,
+          name: "Origins",
+          layers: [
+            {
+              source: { dataSource: { __type: "Dataset", id: D1 } },
+              geoBinding: {
+                type: "joinToBoundaries",
+                boundary: { datasetId: BOUNDARY_D3 },
+              },
+            },
+            { source: { dataSource: { __type: "Dataset", id: D2 } } },
+          ],
+        },
+      },
+      datasetsResult: {
+        data: [{ id: D1 }, { id: D2 }, { id: BOUNDARY_D3 }],
+      },
+    });
 
     await expect(
       readChatMap({ workspaceId: WORKSPACE_A, mapId: M1 }),
-    ).resolves.toEqual({ id: M1, name: "Origins" });
-    expect(fromMock).toHaveBeenCalledWith("maps");
-    expect(spy.getSelected()).toBe("id, name");
-    expect(spy.eqCalls).toEqual([
-      ["workspace_id", WORKSPACE_A],
-      ["id", M1],
+    ).resolves.toEqual({ kind: "ready", map: { id: M1, name: "Origins" } });
+
+    expect(queries).toEqual([
+      {
+        table: "maps",
+        select: "id, name, layers:config->layers",
+        eqCalls: [
+          ["workspace_id", WORKSPACE_A],
+          ["id", M1],
+        ],
+        inCalls: [],
+      },
+      {
+        table: "datasets",
+        select: "id",
+        eqCalls: [["workspace_id", WORKSPACE_A]],
+        inCalls: [["id", [D1, D2, BOUNDARY_D3]]],
+      },
     ]);
   });
 
-  it("rejects non-UUID map IDs without querying Supabase", async () => {
+  it("rejects maps with zero dataset associations or any revoked source/boundary dataset", async () => {
+    _stubQueries({
+      mapResult: { data: { id: M1, name: "Empty Map", layers: [] } },
+    });
+    await expect(
+      readChatMap({ workspaceId: WORKSPACE_A, mapId: M1 }),
+    ).resolves.toEqual({ kind: "unavailable" });
+    expect(fromMock).toHaveBeenCalledTimes(1);
+
+    fromMock.mockReset();
+    _stubQueries({
+      mapResult: {
+        data: {
+          id: M1,
+          name: "Origins",
+          layers: [
+            {
+              source: { dataSource: { __type: "Dataset", id: D1 } },
+              geoBinding: {
+                type: "aggregatePointsToBoundaries",
+                boundary: { datasetId: BOUNDARY_D3 },
+              },
+            },
+          ],
+        },
+      },
+      datasetsResult: { data: [{ id: D1 }] },
+    });
+    await expect(
+      readChatMap({ workspaceId: WORKSPACE_A, mapId: M1 }),
+    ).resolves.toEqual({ kind: "unavailable" });
+  });
+
+  it("rejects non-UUID map IDs and desktop webview without querying Supabase", async () => {
     await expect(
       readChatMap({ workspaceId: WORKSPACE_A, mapId: "not-a-uuid" }),
-    ).resolves.toBeUndefined();
+    ).resolves.toEqual({ kind: "unavailable" });
+
+    document.documentElement.dataset.avaPlatform = "desktop";
+    await expect(
+      readChatMap({ workspaceId: WORKSPACE_A, mapId: M1 }),
+    ).resolves.toEqual({ kind: "unavailable" });
     expect(fromMock).not.toHaveBeenCalled();
   });
 
-  it("returns undefined when the map is missing, denied, or the query fails", async () => {
-    _stubMapsQuery({ data: null });
+  it("distinguishes missing/denied access from transport errors", async () => {
+    _stubQueries({ mapResult: { data: null } });
     await expect(
       readChatMap({ workspaceId: WORKSPACE_A, mapId: M1 }),
-    ).resolves.toBeUndefined();
+    ).resolves.toEqual({ kind: "unavailable" });
 
-    _stubMapsQuery({ error: new Error("permission denied") });
+    _stubQueries({
+      mapResult: {
+        error: Object.assign(new Error("permission denied for table maps"), {
+          code: "42501",
+        }),
+      },
+    });
     await expect(
       readChatMap({ workspaceId: WORKSPACE_A, mapId: M1 }),
-    ).resolves.toBeUndefined();
+    ).resolves.toEqual({ kind: "unavailable" });
+
+    _stubQueries({
+      mapResult: { error: new TypeError("Failed to fetch") },
+    });
+    await expect(
+      readChatMap({ workspaceId: WORKSPACE_A, mapId: M1 }),
+    ).resolves.toEqual({ kind: "network_error" });
+
+    _stubQueries({
+      mapResult: {
+        data: {
+          id: M1,
+          name: "Origins",
+          layers: [{ source: { dataSource: { __type: "Dataset", id: D1 } } }],
+        },
+      },
+      datasetsResult: { error: new TypeError("Failed to fetch") },
+    });
+    await expect(
+      readChatMap({ workspaceId: WORKSPACE_A, mapId: M1 }),
+    ).resolves.toEqual({ kind: "network_error" });
   });
 });
