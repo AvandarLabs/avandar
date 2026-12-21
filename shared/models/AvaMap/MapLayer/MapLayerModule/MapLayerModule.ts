@@ -2,6 +2,10 @@ import { Model } from "@avandar/models";
 import { isDefined, propEq } from "@avandar/utils";
 import { uuid } from "$/lib/uuid.ts";
 import {
+  DEFAULT_MAX_CATEGORICAL_CLASSES,
+  MAX_CATEGORICAL_CLASSES,
+} from "$/models/AvaMap/MapLayer/LayerSymbology.types.ts";
+import {
   getBufferDistanceFromMeters,
   getMetersFromBufferDistance,
 } from "$/models/AvaMap/MapLayer/MapLayerModule/bufferDistanceHelpers.ts";
@@ -132,6 +136,12 @@ export const MapLayerModule = {
 
   /** Fallback sequential heatmap color ramp. */
   defaultHeatmapRamp: DEFAULT_HEATMAP_RAMP,
+
+  /** Number of distinct values auto-populated into a categorical color spec. */
+  defaultMaxCategoricalClasses: DEFAULT_MAX_CATEGORICAL_CLASSES,
+
+  /** Maximum persisted categories allowed in a categorical color spec. */
+  maxCategoricalClasses: MAX_CATEGORICAL_CLASSES,
 
   /** No disputed-status values assigned: every outline renders as settled. */
   emptyDisputedStatusValues: EMPTY_DISPUTED_STATUS_VALUES,
