@@ -56,14 +56,12 @@ export function RealEditorChild({
       return;
     }
     lastEchoedRevisionRef.current = state.editorRevision;
-    dispatch.updateEditorData(state.editorData);
-  }, [
-    dashboardId,
-    dispatch,
-    state.activeDashboardId,
-    state.editorData,
-    state.editorRevision,
-  ]);
+    dispatch.updateEditorData({
+      dashboardId,
+      revision: state.editorRevision,
+      editorData: state.editorData,
+    });
+  }, [dashboardId, dispatch, state]);
 
   return null;
 }
