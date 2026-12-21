@@ -29,6 +29,7 @@ export function MeetingPlaceAndLabel(options: Readonly<Props>): ReactNode {
         strokeWidth={options.scales.stroke(options.tokens.stroke.default)}
       />
       <FitText
+        fit={{ slotId: "meetingLabel", fieldPath: ["meetingLabel"] }}
         text={options.input.meetingLabel}
         x={480}
         y={62}

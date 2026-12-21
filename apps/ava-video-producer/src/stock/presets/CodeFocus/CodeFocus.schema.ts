@@ -2,9 +2,8 @@ import { prop } from "@avandar/utils";
 import { z } from "zod";
 import { contentColorSchema } from "../../theme/getContentColorFromValue/getContentColorFromValue";
 import { createLabelSchema } from "../legacy/createLabelSchema";
-import { getLegacyWidthFromText } from "../legacy/getLegacyWidthFromText/getLegacyWidthFromText";
 
-/** Strict authored content within the fixed CodeFocus layout. */
+/** Shape, joined UTF16 limit and highlight references without a width gate. */
 export const codeFocusInputSchema = z
   .strictObject({
     lines: z
@@ -27,24 +26,15 @@ export const codeFocusInputSchema = z
     highlight: z.array(z.number().int().min(0).max(5)).min(1).max(4),
     title: createLabelSchema({
       maxLength: 40,
-      bounds: { fontSize: 14, width: 700, mono: true },
     }),
     footer: createLabelSchema({
       maxLength: 60,
-      bounds: { fontSize: 13, width: 738, mono: true },
     }),
     showHighlight: z.boolean(),
   })
   .superRefine((input, context) => {
     input.lines.forEach((tokens, index) => {
-      if (
-        tokens.map(prop("text")).join("").length > 54 ||
-        getLegacyWidthFromText({
-          text: tokens.map(prop("text")).join(""),
-          fontSize: 21,
-          mono: true,
-        }) > 718
-      ) {
+      if (tokens.map(prop("text")).join("").length > 54) {
         context.addIssue({
           code: "custom",
           path: ["lines", index],

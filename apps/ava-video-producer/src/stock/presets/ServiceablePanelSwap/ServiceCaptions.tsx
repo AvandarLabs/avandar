@@ -10,6 +10,12 @@ export function ServiceCaptions({ input, frame }: Readonly<Props>): ReactNode {
   return (
     <g>
       <LabelSlots
+        fits={[
+          { slotId: "labels.whole", fieldPath: ["labels", "whole"] },
+          { slotId: "labels.retained", fieldPath: ["labels", "retained"] },
+          { slotId: "labels.example", fieldPath: ["labels", "example"] },
+          { slotId: "workerLabel", fieldPath: ["workerLabel"] },
+        ]}
         labels={[
           [input.labels.whole, 48, 58, 276, 18, 4],
           [input.labels.retained, 640, 58, 276, 18, 4],
@@ -19,6 +25,10 @@ export function ServiceCaptions({ input, frame }: Readonly<Props>): ReactNode {
       />
       {frame >= 117 ? (
         <LabelSlots
+          fits={[
+            { slotId: "labels.changed", fieldPath: ["labels", "changed"] },
+            { slotId: "labels.removed", fieldPath: ["labels", "removed"] },
+          ]}
           labels={[
             [input.labels.changed, 345, 58, 270, 18, 4],
             [input.labels.removed, 230, 450, 640, 14, 3],

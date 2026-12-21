@@ -4,16 +4,34 @@ import { StockRect } from "../../../primitives/StockRect";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { SubscriptionConnector } from "./SubscriptionConnector";
 import { type Props } from "./SubscriptionFrameShared.types";
+import type { TextFitContainer } from "../../../textFit/textFit.types";
 import type { ReactNode } from "react";
+
+type FrameProps = Props & { viewIndex: number; panel: TextFitContainer };
+
+function _getViewLabelFits({
+  viewIndex,
+  panel,
+}: Readonly<{ viewIndex: number; panel: TextFitContainer }>) {
+  return [
+    {
+      slotId: `views.${viewIndex}.label`,
+      fieldPath: ["views", viewIndex, "label"],
+      container: panel,
+    },
+  ];
+}
+
 /** A connector stops explicitly at the independent reference view. */
 export function SubscriptionFrame({
   view,
   x,
   width,
   accent,
-}: Readonly<Props>): ReactNode {
+  viewIndex,
+  panel,
+}: Readonly<FrameProps>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
-  const scales = GraphicThemeHooks.useGraphicShapeScales();
   return (
     <g>
       <SubscriptionConnector view={view} x={x} width={width} accent={accent} />
@@ -32,11 +50,14 @@ export function SubscriptionFrame({
         y={140}
         width={width}
         height={456}
-        rx={scales.corner(tokens.corner.card)}
+        rx={panel.radius}
         fill={tokens.color.surface}
         stroke={tokens.color.line}
       />
-      <LabelSlots labels={[[view.label, x + 12, 162, width - 24, 14, 3]]} />
+      <LabelSlots
+        fits={_getViewLabelFits({ viewIndex, panel })}
+        labels={[[view.label, x + 12, 162, width - 24, 14, 3]]}
+      />
     </g>
   );
 }

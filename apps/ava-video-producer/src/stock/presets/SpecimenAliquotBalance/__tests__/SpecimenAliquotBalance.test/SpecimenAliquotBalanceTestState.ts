@@ -2,8 +2,7 @@ import assert from "node:assert/strict";
 import { prop } from "@avandar/utils";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { SvgAttributes } from "../../../../../../tests/helpers/SvgAttributes";
-import { getConservativeWidthFromText } from "../../../../text/getConservativeWidthFromText";
+import { SvgTextEnvelopes } from "../../../../../../tests/helpers/SvgPaintAssertions/SvgTextEnvelopes";
 import { SpecimenAliquotBalance } from "../../SpecimenAliquotBalance";
 import { specimenAliquotBalanceContract } from "../../SpecimenAliquotBalance.contract";
 import {
@@ -19,43 +18,16 @@ function _getTextBoxFromTextMarkup({
   attributes,
   content,
 }: Readonly<{ attributes: string; content: string }>): TextBox {
-  const fontSize = SvgAttributes.getNumberFromMarkup({
-    attributes,
-    name: "font-size",
-  });
-  let baseline = SvgAttributes.getNumberFromMarkup({
-    attributes: attributes,
-    name: "y",
-  });
-  const anchor = attributes.match(/text-anchor="([^"]+)"/)?.[1];
-  const lines = Array.from(
-    content.matchAll(/<tspan([^>]*)>([^<]*)<\/tspan>/g),
-    ([, span, text]) => {
-      baseline += SvgAttributes.getNumberFromMarkup({
-        attributes: span,
-        name: "dy",
-      });
-      const width = getConservativeWidthFromText({ text, fontSize });
-      const x = SvgAttributes.getNumberFromMarkup({
-        attributes: span,
-        name: "x",
-      });
-      const left =
-        x - (anchor === "end" ? width : anchor === "middle" ? width / 2 : 0);
-      return {
-        left,
-        right: left + width,
-        top: baseline - fontSize,
-        bottom: baseline + fontSize * 0.3,
-      };
-    },
-  );
+  const envelope = SvgTextEnvelopes.getTextElementEnvelopesFromMarkup(
+    `<text${attributes}>${content}</text>`,
+  )[0];
+  assert.ok(envelope, "Expected visible SVG text envelope.");
   return {
     content,
-    left: Math.min(...lines.map(prop("left"))),
-    right: Math.max(...lines.map(prop("right"))),
-    top: Math.min(...lines.map(prop("top"))),
-    bottom: Math.max(...lines.map(prop("bottom"))),
+    left: envelope.left,
+    right: envelope.right,
+    top: envelope.top,
+    bottom: envelope.bottom,
   };
 }
 

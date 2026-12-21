@@ -7,11 +7,8 @@ type Props = { input: Input; frame: number; accent: string };
 /**
  * The result rail contains qualifying source identities once in source order.
  */
-export function BufferInclusionLedger({
-  input,
-  frame,
-  accent,
-}: Readonly<Props>): ReactNode {
+export function BufferInclusionLedger(props: Readonly<Props>): ReactNode {
+  const { input, frame, accent } = props;
   const included = input.locations
     .map((location, index) => {
       return { location, index };
@@ -37,6 +34,12 @@ export function BufferInclusionLedger({
             />
             {frame >= 129 + index * 2 ? (
               <LabelSlots
+                fits={[
+                  {
+                    slotId: `locations.${index}.result`,
+                    fieldPath: ["locations", index, "label"],
+                  },
+                ]}
                 labels={[
                   [location.label, 720, 282 + ledgerIndex * 48, 200, 12, 3],
                 ]}

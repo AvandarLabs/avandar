@@ -1,4 +1,3 @@
-import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { BaselineCount } from "./BaselineCount";
 import { CohortLane } from "./CohortLane/CohortLane";
 import { CohortLegend } from "./CohortLegend";
@@ -9,6 +8,12 @@ import type { Input } from "./DoseCohortReturnPaths.schema";
 import type { ReactNode } from "react";
 
 type Props = GraphicProps & { input: Input };
+const SCENE_LABEL = { slotId: "sceneLabel", fieldPath: ["sceneLabel"] };
+const BASELINE_LABEL = {
+  slotId: "copy.baseline",
+  fieldPath: ["copy", "baseline"],
+};
+
 /** Visit arches pass over a fixed set of identity lanes. */
 export function DoseCohortReturnPaths({
   frame,
@@ -17,18 +22,26 @@ export function DoseCohortReturnPaths({
 }: Readonly<Props>): ReactNode {
   return (
     <g>
-      <SceneLabel text={input.sceneLabel} x={32} y={30} width={700} />
-      <SceneLabel text={input.copy.baseline} x={32} y={60} width={360} />
+      <SceneLabel
+        fit={SCENE_LABEL}
+        text={input.sceneLabel}
+        x={32}
+        y={30}
+        width={700}
+      />
+      <SceneLabel
+        fit={BASELINE_LABEL}
+        text={input.copy.baseline}
+        x={32}
+        y={60}
+        width={360}
+      />
       <BaselineCount count={input.participants.length} />
       {input.visits.map((visit, index) => {
         return (
           <VisitHeader
             key={visit.id}
-            input={input}
-            visit={visit}
-            index={index}
-            frame={frame}
-            accent={accent}
+            {...{ input, visit, index, frame, accent }}
           />
         );
       })}
@@ -36,11 +49,7 @@ export function DoseCohortReturnPaths({
         return (
           <CohortLane
             key={participant.id}
-            input={input}
-            participant={participant}
-            index={index}
-            frame={frame}
-            accent={accent}
+            {...{ input, participant, index, frame, accent }}
           />
         );
       })}

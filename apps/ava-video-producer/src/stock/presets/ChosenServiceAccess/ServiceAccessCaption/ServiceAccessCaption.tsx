@@ -9,6 +9,7 @@ export function ServiceAccessCaption({ input }: Readonly<Props>): ReactNode {
     <>
       <FitText
         text={input.scenarioCaption}
+        fit={{ slotId: "scenarioCaption", fieldPath: ["scenarioCaption"] }}
         x={50}
         y={577}
         width={860}

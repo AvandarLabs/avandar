@@ -13,32 +13,36 @@ export function RegistrationLedgerCoordinatePair({
   input,
   point,
 }: Readonly<Props>): ReactNode {
-  return (
-    <>
-      {input.showCoordinatePairs ? (
-        <g data-coordinate-pair={point.id}>
-          <FitText
-            text={`○ (${point.x}, ${point.y})`}
-            x={40 + point.index * 220}
-            y={516}
-            width={210}
-            fontSize={12}
-            maxLines={3}
-            breakLongWords
-            normalizeWhitespace
-          />
-          <FitText
-            text={`◇ (${point.targetX}, ${point.targetY})`}
-            x={40 + point.index * 220}
-            y={562}
-            width={210}
-            fontSize={12}
-            maxLines={3}
-            breakLongWords
-            normalizeWhitespace
-          />
-        </g>
-      ) : undefined}
-    </>
-  );
+  return input.showCoordinatePairs ? (
+    <g data-coordinate-pair={point.id}>
+      <FitText
+        text={`○ (${point.x}, ${point.y})`}
+        fit={{
+          slotId: `landmarks.${point.index}.sourcePair`,
+          fieldPath: ["landmarks", point.index],
+        }}
+        x={40 + point.index * 220}
+        y={516}
+        width={210}
+        fontSize={12}
+        maxLines={3}
+        breakLongWords
+        normalizeWhitespace
+      />
+      <FitText
+        text={`◇ (${point.targetX}, ${point.targetY})`}
+        fit={{
+          slotId: `landmarks.${point.index}.targetPair`,
+          fieldPath: ["landmarks", point.index],
+        }}
+        x={40 + point.index * 220}
+        y={562}
+        width={210}
+        fontSize={12}
+        maxLines={3}
+        breakLongWords
+        normalizeWhitespace
+      />
+    </g>
+  ) : null;
 }

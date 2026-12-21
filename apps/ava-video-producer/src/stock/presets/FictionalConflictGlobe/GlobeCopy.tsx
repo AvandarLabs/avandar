@@ -13,6 +13,7 @@ export function GlobeCopy({ input }: Readonly<Props>): ReactNode {
   return (
     <g>
       <FitText
+        fit={{ slotId: "scenarioCaption", fieldPath: ["scenarioCaption"] }}
         text={input.scenarioCaption}
         x={50}
         y={45}
@@ -23,6 +24,7 @@ export function GlobeCopy({ input }: Readonly<Props>): ReactNode {
         normalizeWhitespace
       />
       <FitText
+        fit={{ slotId: "markerMeaning", fieldPath: ["markerMeaning"] }}
         text={input.markerMeaning}
         x={50}
         y={550}
@@ -33,6 +35,7 @@ export function GlobeCopy({ input }: Readonly<Props>): ReactNode {
         normalizeWhitespace
       />
       <FitText
+        fit={{ slotId: "incidents.count", fieldPath: ["incidents"] }}
         text={`${input.incidents.length} ×`}
         x={890}
         y={550}

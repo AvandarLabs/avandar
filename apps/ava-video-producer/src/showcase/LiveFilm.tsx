@@ -1,9 +1,10 @@
 import { Player, type PlayerRef } from "@remotion/player";
 import { FilmComposition } from "./FilmComposition/FilmComposition";
+import { usePlayerPlayListener } from "./usePlayerPlayListener";
 import type { Film } from "./showcase.types";
 import type { ReactNode, RefObject } from "react";
 
-type Props = Readonly<{
+type Props = {
   film: Film;
   player: RefObject<PlayerRef | null>;
   previewFrames: number;
@@ -12,11 +13,12 @@ type Props = Readonly<{
   loop: boolean;
   autoPlay: boolean;
   initialFrame: number;
-}>;
+  onPlay?: () => void;
+};
 
 /**
  * The embedded Remotion player for a live film, with the gallery's transport
- * applied.
+ * applied and play-listener registration tied to the mounted player instance.
  */
 export function LiveFilm({
   film,
@@ -27,7 +29,9 @@ export function LiveFilm({
   loop,
   autoPlay,
   initialFrame,
-}: Props): ReactNode {
+  onPlay,
+}: Readonly<Props>): ReactNode {
+  usePlayerPlayListener({ player, onPlay });
   return (
     <Player
       ref={player}

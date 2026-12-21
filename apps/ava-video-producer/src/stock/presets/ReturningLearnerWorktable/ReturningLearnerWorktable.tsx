@@ -50,6 +50,7 @@ export function ReturningLearnerWorktable(props: Readonly<Props>): ReactNode {
       <ReturnActivities {...presentation} />
       <SceneText
         text={props.input.caption}
+        fieldPath={["caption"]}
         anchor="middle"
         slot={[480, 579, 850, 14, 1]}
       />

@@ -13,3 +13,6 @@ export const EDGE_CUE = 14;
 export const ROUTE_LINE_CUE = 25;
 /** Authored NodeTraversal rendering token. */
 export const CAPTION_CUE = 80;
+
+/** The entrance cue for NodeTraversal nodes. */
+export const TRAVERSAL_ARRIVAL_CUE = 12;

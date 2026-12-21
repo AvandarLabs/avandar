@@ -11,6 +11,7 @@ export function UncertaintyContextLabel(props: Readonly<Props>): ReactNode {
   return (
     <FitText
       text={props.input.contextLabel}
+      fit={{ slotId: "contextLabel", fieldPath: ["contextLabel"] }}
       x={100}
       y={56}
       width={760}

@@ -7,6 +7,7 @@ import type { Storyboard } from "../storyboard/schema/schema";
 import type { VideoThemePatch } from "../videoTheme/videoTheme.types";
 import type { VideoThemeSnapshot } from "../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
 import type { FilmKind } from "./FilmKinds";
+
 /** Data for Film. */
 type FilmResult = {
   kind: Exclude<FilmKind, "stock" | "helper">;
@@ -59,6 +60,11 @@ export type Film = {
   | HelperFilmResult
 );
 
+type FilmThemeOption = {
+  id: string;
+  patch?: VideoThemePatch;
+};
+
 /** Viewer choices retained for an export of the displayed composition. */
 export type FilmOptions = {
   schemaVersion?: 1;
@@ -70,5 +76,20 @@ export type FilmOptions = {
   accent?: string;
   background?: string;
   /** A theme from `themes/` and the unsaved draft to apply on top of it. */
-  theme?: Readonly<{ id: string; patch?: VideoThemePatch }>;
+  theme?: FilmThemeOption;
+};
+
+/**
+ * Delivery metadata for the theme of a film and the font set it rendered
+ * with.
+ */
+export type DeliveryThemeMetadata = {
+  themeId: string;
+  themeHash: string;
+  themeDraft?: true;
+  /**
+   * One SHA-256 over every shipped font file's digests, the same for every
+   * film.
+   */
+  fontSetDigest: string;
 };

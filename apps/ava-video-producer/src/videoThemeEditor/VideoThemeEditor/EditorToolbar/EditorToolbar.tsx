@@ -22,6 +22,11 @@ export type EditorItem = Readonly<{
   scopeLabel: string;
   /** The item as a sentence subject, such as "This composition". */
   name: string;
+  /**
+   * Whether the previewed item renders only graphic roles or full video stage
+   * and graphic roles.
+   */
+  surface?: "graphic" | "composition";
 }>;
 
 type Props = Readonly<{

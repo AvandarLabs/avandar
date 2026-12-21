@@ -7,28 +7,35 @@ type Props = {
   exported: number;
 };
 
-/** Renders the label label with authored geometry. */
+/** Paints the mobilized, retained, and exported sediment quantities. */
 export function SedimentQuantityTerms({
   input,
   exported,
 }: Readonly<Props>): ReactNode {
   return (
     <>
-      {[
-        { label: input.copy.mobilized, value: input.sediment.mobilizedKg },
-        { label: input.copy.retained, value: input.sediment.retainedKg },
-        { label: input.copy.exported, value: exported },
-      ].map(({ label, value }, index) => {
+      {(
+        [
+          { term: "mobilized", value: input.sediment.mobilizedKg },
+          { term: "retained", value: input.sediment.retainedKg },
+          { term: "exported", value: exported },
+        ] as const
+      ).map(({ term, value }, index) => {
         return (
-          <g key={index}>
+          <g key={term}>
             <SceneLabel
-              text={label}
+              fit={{ slotId: `copy.${term}`, fieldPath: ["copy", term] }}
+              text={input.copy[term]}
               x={45 + index * 300}
               y={470}
               width={265}
               lines={3}
             />
             <SceneLabel
+              fit={{
+                slotId: `sediment.${term}.amount`,
+                fieldPath: ["copy", "unit"],
+              }}
               text={`${value} ${input.copy.unit}`}
               x={45 + index * 300}
               y={520}

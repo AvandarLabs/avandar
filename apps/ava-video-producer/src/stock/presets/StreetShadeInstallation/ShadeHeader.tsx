@@ -8,18 +8,30 @@ type Props = { input: Input };
  */
 export function ShadeHeader({ input }: Readonly<Props>): ReactNode {
   const labels = [
-    { text: input.copy.map, x: 45, y: 28, width: 410 },
-    { text: input.referenceCondition, x: 500, y: 28, width: 410 },
-    { text: input.decision.actorLabel, x: 45, y: 69, width: 410 },
-    { text: input.decision.actionLabel, x: 500, y: 69, width: 410 },
-    { text: input.copy.existing, x: 45, y: 116, width: 220 },
-    { text: input.copy.added, x: 300, y: 116, width: 250 },
-    { text: input.copy[input.decision.stage], x: 650, y: 116, width: 260 },
-  ];
+    [input.copy.map, ["copy", "map"], 45, 28, 410],
+    [input.referenceCondition, ["referenceCondition"], 500, 28, 410],
+    [input.decision.actorLabel, ["decision", "actorLabel"], 45, 69, 410],
+    [input.decision.actionLabel, ["decision", "actionLabel"], 500, 69, 410],
+    [input.copy.existing, ["copy", "existing"], 45, 116, 220],
+    [input.copy.added, ["copy", "added"], 300, 116, 250],
+    [
+      input.copy[input.decision.stage],
+      ["copy", input.decision.stage],
+      650,
+      116,
+      260,
+    ],
+  ] as const;
   return (
     <g>
-      {labels.map((label) => {
-        return <SceneLabel key={`${label.x}:${label.y}`} {...label} />;
+      {labels.map(([text, fieldPath, x, y, width]) => {
+        const slotId = fieldPath.join(".");
+        return (
+          <SceneLabel
+            key={slotId}
+            {...{ text, x, y, width, fit: { slotId, fieldPath } }}
+          />
+        );
       })}
     </g>
   );

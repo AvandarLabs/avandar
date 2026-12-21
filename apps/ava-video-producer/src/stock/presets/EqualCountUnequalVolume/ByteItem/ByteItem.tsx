@@ -9,6 +9,8 @@ import type { ReactNode } from "react";
 type Props = {
   item: Input["groups"][number]["items"][number];
   input: Input;
+  itemIndex: number;
+  groupIndex: number;
   x: number;
   y: number;
   frame: number;
@@ -19,6 +21,8 @@ const UNFOLD_FRAMES = 61;
 /** Zero-byte items retain their identity tab and count despite zero width. */
 export function ByteItem({
   item,
+  itemIndex,
+  groupIndex,
   input,
   x,
   y,
@@ -36,7 +40,7 @@ export function ByteItem({
   return (
     <g data-item-id={item.id} data-item-bytes={item.bytes}>
       <CountTab itemId={item.id} x={x} y={y} />
-      <ByteItemLabels {...{ input, item, x, y }} />
+      <ByteItemLabels {...{ input, item, x, y, itemIndex, groupIndex }} />
       <rect
         data-byte-strip={item.id}
         x={440}

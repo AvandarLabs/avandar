@@ -16,15 +16,13 @@ type Props = {
 
 /** Renders the terminal response layer for TerminalType. */
 export function TerminalResponse(props: Readonly<Props>): ReactNode {
+  const responseBox = { x: 96, y: 429, width: 768, height: 55 };
   return (
     <g
       opacity={props.motion.ramp(props.frame, RESPONSE_AT, props.motion.sheet)}
     >
       <rect
-        x={96}
-        y={429}
-        width={768}
-        height={55}
+        {...responseBox}
         rx={props.shapes.corner(props.corner.cell)}
         fill={props.accent}
         fillOpacity={props.shapes.wash(props.atomic.opacity["6"])}
@@ -35,6 +33,19 @@ export function TerminalResponse(props: Readonly<Props>): ReactNode {
         y={463}
         size={RESPONSE_SIZE}
         fill={props.accent}
+        fit={{
+          slotId: "response",
+          fieldPath: ["response"],
+          container: {
+            left: responseBox.x,
+            top: responseBox.y,
+            width: responseBox.width,
+            height: responseBox.height,
+            radius: props.shapes.corner(props.corner.cell),
+            stroke: 0,
+          },
+          classicReference: { fontId: "courier", fontSize: 20, width: 732 },
+        }}
       >
         {props.input.response}
       </Text>

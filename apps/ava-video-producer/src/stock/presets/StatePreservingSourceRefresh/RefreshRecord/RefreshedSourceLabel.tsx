@@ -1,6 +1,7 @@
-import { Motion } from "../../../../motion";
 import { LabelSlots } from "../../../primitives/LabelSlots/LabelSlots";
-import { LiteralDataText } from "../../../primitives/LiteralDataText/LiteralDataText";
+import { RefreshLiteral } from "../RefreshLiteral";
+import { MovingSourceLabel } from "./MovingSourceLabel";
+import type { TextFitContainer } from "../../../textFit/textFit.types";
 import type { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { Input } from "../StatePreservingSourceRefresh.schema";
 import type { ReactNode } from "react";
@@ -18,6 +19,9 @@ type Props = {
   frame: Readonly<ParentProps>["frame"];
   motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>;
   source: Readonly<ParentProps>["input"]["sourceRows"][number] | undefined;
+  index: number;
+  sourceIndex: number;
+  container: TextFitContainer;
   y: number;
   refresh: number;
   isChanged: boolean;
@@ -27,33 +31,32 @@ type Props = {
 export function RefreshedSourceLabel(options: Readonly<Props>): ReactNode {
   return (
     <>
-      <LiteralDataText value={options.record.id} x={65} y={options.y + 28} />
+      <RefreshLiteral
+        value={options.record.id}
+        x={65}
+        y={options.y + 28}
+        fit={{
+          slotId: `records.${options.index}.id`,
+          fieldPath: ["records", options.index, "id"],
+          container: options.container,
+        }}
+      />
       <g
         opacity={options.source && options.isChanged ? 1 - options.refresh : 1}
       >
         <LabelSlots
+          fits={[
+            {
+              slotId: `records.${options.index}.label`,
+              fieldPath: ["records", options.index, "label"],
+              container: options.container,
+            },
+          ]}
           labels={[[options.record.label, 220, options.y + 22, 350, 12, 1]]}
         />
       </g>
       {options.source && options.isChanged && options.frame >= 51 ? (
-        <g opacity={options.motion.reveal(options.frame, 51)}>
-          <LabelSlots
-            labels={[
-              [
-                options.source.label,
-                220,
-                Motion.mix({
-                  t: options.refresh,
-                  from: options.y + 61,
-                  to: options.y + 22,
-                }),
-                350,
-                12,
-                1,
-              ],
-            ]}
-          />
-        </g>
+        <MovingSourceLabel {...options} source={options.source} />
       ) : null}
     </>
   );

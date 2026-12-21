@@ -19,19 +19,19 @@ export function ExpertiseDemonstrationLabel({
   input,
   isExpert,
 }: Readonly<Props>): ReactNode {
+  const field = isExpert ? "demonstrates" : "learns";
   return (
     <>
       <g opacity={motion.reveal(frame, DEMONSTRATE_CUE)}>
         <LabelSlots
+          fits={[
+            {
+              slotId: `people.${index}.${field}`,
+              fieldPath: ["labels", field],
+            },
+          ]}
           labels={[
-            [
-              isExpert ? input.labels.demonstrates : input.labels.learns,
-              index === 0 ? 60 : 680,
-              360,
-              220,
-              14,
-              4,
-            ],
+            [input.labels[field], index === 0 ? 60 : 680, 360, 220, 14, 4],
           ]}
         />
       </g>

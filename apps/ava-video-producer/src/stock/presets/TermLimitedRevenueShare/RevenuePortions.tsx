@@ -5,19 +5,17 @@ import type { ReactNode } from "react";
 
 type Props = {
   amounts: number[];
+  index: number;
+  canvasOffset: { x: number; y: number };
   receipts: number;
   reveal: number;
   input: Input;
   accent: string;
 };
 /** Three conserved portions share their exact ruler and optional amounts. */
-export function RevenuePortions({
-  amounts,
-  receipts,
-  reveal,
-  input,
-  accent,
-}: Readonly<Props>): ReactNode {
+export function RevenuePortions(props: Readonly<Props>): ReactNode {
+  const { amounts, index, canvasOffset, receipts, reveal, input, accent } =
+    props;
   const tokens = GraphicThemeHooks.useGraphicTokens();
   return (
     <g>
@@ -44,6 +42,8 @@ export function RevenuePortions({
             {input.showAmounts ? (
               <RevenueAmount
                 input={input}
+                index={index}
+                canvasOffset={canvasOffset}
                 portion={portion}
                 amount={amount}
                 reveal={reveal}

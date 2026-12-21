@@ -43,7 +43,10 @@ export function SharedMachine({ input, accent }: Readonly<Props>): ReactNode {
           fill="none"
         />
       )}
-      <LabelSlots labels={[[input.machine.label, 48, 535, 280, 14, 3]]} />
+      <LabelSlots
+        fits={[{ slotId: "machine.label", fieldPath: ["machine", "label"] }]}
+        labels={[[input.machine.label, 48, 535, 280, 14, 3]]}
+      />
     </g>
   );
 }

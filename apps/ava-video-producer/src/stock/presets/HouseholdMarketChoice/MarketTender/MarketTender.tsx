@@ -23,12 +23,8 @@ function _buildTenderPath(tender: Input["tender"]): string {
  * Authored tender stays in the shopper's free hand, then crosses below the
  * basket.
  */
-export function MarketTender({
-  input,
-  frame,
-  accent,
-  total,
-}: Readonly<Props>): ReactNode {
+export function MarketTender(props: Readonly<Props>): ReactNode {
+  const { input, frame, accent, total } = props;
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const motion = GraphicThemeHooks.useGraphicMotion();
   const shopper = getShopperPoseFromInputAndFrame({
@@ -60,7 +56,12 @@ export function MarketTender({
         fill={tokens.color.surface}
         stroke={accent}
       />
-      <TenderTotal total={total} accent={accent} />
+      <TenderTotal
+        total={total}
+        accent={accent}
+        canvasOffset={{ x, y }}
+        tender={input.tender}
+      />
     </g>
   );
 }

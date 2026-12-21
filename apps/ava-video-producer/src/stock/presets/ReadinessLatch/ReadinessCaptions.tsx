@@ -4,7 +4,7 @@ import type { Input } from "./ReadinessLatch.schema";
 import type { ReactNode } from "react";
 
 type Props = { input: Input; frame: number; allReady: boolean };
-const TEXT = {
+const CAPTION_TEXT_PROPS = {
   x: 480,
   width: 850,
   maxLines: 2,
@@ -20,20 +20,23 @@ const TEXT = {
   | "breakLongWords"
   | "normalizeWhitespace"
 >;
-/** Shared action and state captions remain clear of the last dense ribbon. */
+/** Paints the current latch state and example caption for `ReadinessLatch`. */
 export function ReadinessCaptions({
   input,
   frame,
   allReady,
 }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
+  const stateField = allReady && frame >= 122 ? "released" : "held";
   const captions = [
     {
-      text: allReady && frame >= 122 ? input.copy.released : input.copy.held,
+      field: stateField,
+      text: input.copy[stateField],
       y: 572,
       fontSize: 16 as const,
     },
     {
+      field: "example",
       text: input.copy.example,
       y: 596,
       fontSize: 12 as const,
@@ -42,8 +45,15 @@ export function ReadinessCaptions({
   ];
   return (
     <g>
-      {captions.map((caption) => {
-        return <FitText key={caption.y} {...TEXT} {...caption} />;
+      {captions.map(({ field, ...caption }) => {
+        return (
+          <FitText
+            key={caption.y}
+            {...CAPTION_TEXT_PROPS}
+            {...caption}
+            fit={{ slotId: `copy.${field}`, fieldPath: ["copy", field] }}
+          />
+        );
       })}
     </g>
   );

@@ -13,18 +13,16 @@ type Props = {
   difference: number;
 };
 /** Prediction Labels for the authored scene. */
-export function PredictionLabels({
-  input,
-  learner,
-  index,
-  y,
-  frame,
-  difference,
-}: Readonly<Props>): ReactNode {
+export function PredictionLabels(props: Readonly<Props>): ReactNode {
+  const { input, learner, index, y, frame, difference } = props;
   return (
     <g data-prediction-labels="true">
       <FitText
         text={learner.label}
+        fit={{
+          slotId: `learners.${index}.label`,
+          fieldPath: ["learners", index, "label"],
+        }}
         x={40}
         y={y - 15}
         width={150}
@@ -35,6 +33,10 @@ export function PredictionLabels({
       />
       <FitText
         text={String(index + 1)}
+        fit={{
+          slotId: `learners.${index}.index`,
+          fieldPath: ["learners", index],
+        }}
         x={193}
         y={y - 15}
         width={16}
@@ -42,8 +44,9 @@ export function PredictionLabels({
         maxLines={1}
         normalizeWhitespace
       />
-      <PredictionValues input={input} learner={learner} y={y} />
+      <PredictionValues index={index} input={input} learner={learner} y={y} />
       <PredictionDifference
+        index={index}
         input={input}
         frame={frame}
         difference={difference}

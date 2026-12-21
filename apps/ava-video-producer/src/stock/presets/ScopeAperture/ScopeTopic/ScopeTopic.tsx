@@ -1,6 +1,7 @@
 import { Motion } from "../../../../motion";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { ScopeTopicTopic } from "./ScopeTopicTopic";
+import type { TextFitContainer } from "../../../textFit/textFit.types";
 import type { Input } from "../ScopeAperture.schema";
 import type { ReactNode } from "react";
 
@@ -11,6 +12,8 @@ type Props = {
   index: number;
   membershipIndex: number;
   showExcluded: boolean;
+  contraction: number;
+  aperture?: TextFitContainer;
 };
 
 type GetScopeTopicXStateOptions = {
@@ -19,6 +22,7 @@ type GetScopeTopicXStateOptions = {
   index: Readonly<Props>["index"];
   membershipIndex: Readonly<Props>["membershipIndex"];
   showExcluded: Readonly<Props>["showExcluded"];
+  contraction: number;
   motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>;
 };
 
@@ -31,14 +35,9 @@ function _getScopeTopicXState({
   index,
   membershipIndex,
   showExcluded,
+  contraction,
   motion,
 }: Readonly<GetScopeTopicXStateOptions>): GetScopeTopicXStateResult {
-  const contraction = motion.ramp(
-    frame,
-    36,
-    motion.scale(72),
-    motion.travel.easing,
-  );
   const initialX = index % 2 === 0 ? 260 : 700;
   const initialY = 215 + Math.floor(index / 2) * 120;
   const finalX = topic.included ? 480 : membershipIndex % 2 === 0 ? 130 : 830;
@@ -71,6 +70,8 @@ export function ScopeTopic({
   index,
   membershipIndex,
   showExcluded,
+  contraction,
+  aperture,
 }: Readonly<Props>): ReactNode {
   const motion = GraphicThemeHooks.useGraphicMotion();
   const { x, y, opacity } = _getScopeTopicXState({
@@ -79,6 +80,7 @@ export function ScopeTopic({
     index,
     membershipIndex,
     showExcluded,
+    contraction,
     motion,
   });
   return (
@@ -86,7 +88,9 @@ export function ScopeTopic({
       frame={frame}
       accent={accent}
       topic={topic}
+      index={index}
       showExcluded={showExcluded}
+      aperture={aperture}
       x={x}
       y={y}
       opacity={opacity}

@@ -1,5 +1,6 @@
 import { LabelSlots } from "../../../primitives/LabelSlots/LabelSlots";
 import { SketchedShape } from "../../../primitives/SketchedShape";
+import { getReleasePage } from "./getReleasePage";
 import type { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { getVisibleReleaseIssueRowsFromInput } from "../getVisibleReleaseIssueRowsFromInput";
 import type { Input } from "../ReleaseRepairObligations.schema";
@@ -13,6 +14,8 @@ type ParentProps = {
 };
 
 type Props = {
+  input: Input;
+  ordinal: number;
   accent: Readonly<ParentProps>["accent"];
   artifactX: Readonly<ParentProps>["artifactX"];
   tokens: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>;
@@ -27,9 +30,21 @@ type Props = {
 export function ReleaseIssueCaptionAndResolution(
   options: Readonly<Props>,
 ): ReactNode {
+  const { container } = getReleasePage(options);
+  const index = options.ordinal - 1;
   return (
     <>
       <LabelSlots
+        fits={[
+          {
+            slotId: `issues.${index}.artifact.label`,
+            fieldPath: ["issues", index, "label"],
+            container,
+            unsupportedGeometry: options.tokens.sketch.box.roughness
+              ? "rough-pill"
+              : undefined,
+          },
+        ]}
         labels={[
           [options.issue.label, options.artifactX + 32, options.y, 248, 12, 3],
         ]}

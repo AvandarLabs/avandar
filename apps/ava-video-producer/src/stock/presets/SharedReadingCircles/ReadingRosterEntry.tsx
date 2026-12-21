@@ -14,6 +14,8 @@ export function ReadingRosterEntry({
     <>
       <SceneText
         text={String(index + 1)}
+        fieldPath={["learners", index]}
+        slotId={`learners.${index}.rosterNumber`}
         color={tokens.color.accentAlt}
         slot={[
           36 + (index % 4) * 230,
@@ -25,6 +27,7 @@ export function ReadingRosterEntry({
       />
       <SceneText
         text={learner.label}
+        fieldPath={["learners", index, "label"]}
         slot={[
           62 + (index % 4) * 230,
           125 + Math.floor(index / 4) * 45,

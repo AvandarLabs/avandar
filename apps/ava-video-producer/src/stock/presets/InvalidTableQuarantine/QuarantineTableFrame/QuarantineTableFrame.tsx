@@ -8,12 +8,16 @@ type Props = {
   tokens: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>;
   scales: ReturnType<typeof GraphicThemeHooks.useGraphicShapeScales>;
   rows: ReturnType<typeof getQuarantineStateFromFrame>["rows"];
+  isReplaced: boolean;
+  attemptedRowIndex?: number;
 };
 /** Frames the committed table rows beneath the read shutter. */
 export function QuarantineTableFrame({
   tokens,
   scales,
   rows,
+  isReplaced,
+  attemptedRowIndex,
 }: Readonly<Props>): ReactNode {
   return (
     <>
@@ -26,7 +30,12 @@ export function QuarantineTableFrame({
         fill="none"
         stroke={tokens.color.line}
       />
-      <QuarantinedRows rows={rows} x={110} />
+      <QuarantinedRows
+        rows={rows}
+        x={110}
+        isReplaced={isReplaced}
+        attemptedRowIndex={attemptedRowIndex}
+      />
     </>
   );
 }

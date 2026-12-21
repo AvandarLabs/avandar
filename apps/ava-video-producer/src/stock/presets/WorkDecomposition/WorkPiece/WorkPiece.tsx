@@ -40,6 +40,10 @@ export function WorkPiece(props: Readonly<Props>): ReactNode {
         />
         <FitText
           text={props.piece.label}
+          fit={{
+            slotId: `workItems.${props.index}.label`,
+            fieldPath: ["workItems", props.index, "label"],
+          }}
           x={660}
           y={presentation.labelY}
           width={264}
@@ -48,7 +52,7 @@ export function WorkPiece(props: Readonly<Props>): ReactNode {
           breakLongWords
           normalizeWhitespace
         />
-        <WorkPieceEffort {...presentation} />
+        <WorkPieceEffort {...presentation} index={props.index} />
       </g>
     </g>
   );

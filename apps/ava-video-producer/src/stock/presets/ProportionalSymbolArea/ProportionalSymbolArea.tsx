@@ -26,6 +26,11 @@ export function ProportionalSymbolArea({
           [input.copy.before, 48, 76, 400, 14, 3],
           [input.copy.after, 516, 76, 396, 14, 3],
         ]}
+        fits={[
+          { slotId: "copy.context", fieldPath: ["copy", "context"] },
+          { slotId: "copy.before", fieldPath: ["copy", "before"] },
+          { slotId: "copy.after", fieldPath: ["copy", "after"] },
+        ]}
       />
       <StockRect
         x={48}

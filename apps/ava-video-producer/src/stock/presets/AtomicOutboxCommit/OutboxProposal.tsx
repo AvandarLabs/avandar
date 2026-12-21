@@ -1,10 +1,10 @@
 import { prop } from "@avandar/utils";
 import { Motion } from "../../../motion";
-import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
-import { LiteralDataText } from "../../primitives/LiteralDataText/LiteralDataText";
-import { SketchedShape } from "../../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { OutboxLiteral } from "./OutboxLiteral";
+import { OutboxProposalCaption } from "./OutboxProposalCaption";
 import { OutboxProposalSheet } from "./OutboxProposalSheet";
+import { OutboxProposalWritePath } from "./OutboxProposalWritePath";
 import { OUTCOME_CUE, UNMOUNT_CUE } from "./outboxShape";
 import type { VideoMotion } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 import type { Input } from "./AtomicOutboxCommit.schema";
@@ -48,16 +48,52 @@ function _getProposalProgress({
   };
 }
 
-/** The leading graphemes of `value` written so far. */
-function _buildWrittenValue({
-  value,
-  writing,
-}: Readonly<{
-  value: string;
+function useProposalSheet(side: Props["side"]) {
+  const tokens = GraphicThemeHooks.useGraphicTokens();
+  const scales = GraphicThemeHooks.useGraphicShapeScales();
+  return {
+    left: side === "local" ? 100 : 540,
+    top: 390,
+    width: 320,
+    height: 84,
+    radius: scales.corner(tokens.corner.chip),
+    stroke: 0.5,
+  };
+}
+/** Every nonempty prefix the writing motion can expose. */
+function _getWrittenPrefixes(graphemes: readonly string[]): string[] {
+  return graphemes.map((_grapheme, index) => {
+    return graphemes.slice(0, index + 1).join("");
+  });
+}
+
+type GetWrittenLiteralOptions = {
+  side: Props["side"];
+  sheet: ReturnType<typeof useProposalSheet>;
+  yOffset: number;
   writing: number;
-}>): string {
+  value: string;
+};
+
+function _getWrittenLiteral({
+  side,
+  sheet,
+  yOffset,
+  writing,
+  value,
+}: Readonly<GetWrittenLiteralOptions>) {
   const graphemes = Array.from(GRAPHEMES.segment(value), prop("segment"));
-  return graphemes.slice(0, Math.ceil(writing * graphemes.length)).join("");
+  const written = graphemes.slice(0, Math.ceil(writing * graphemes.length));
+  return {
+    slotId: `proposal.${side}.after`,
+    fieldPath: ["change", "after"],
+    container: sheet,
+    envelopeTexts: _getWrittenPrefixes(graphemes),
+    yOffset,
+    x: sheet.left + 12,
+    y: 455,
+    value: written.join(""),
+  };
 }
 
 /** Value-bearing provisional halves are written and withdrawn together. */
@@ -67,36 +103,40 @@ export function OutboxProposal({
   side,
   accent,
 }: Readonly<Props>): ReactNode {
-  const tokens = GraphicThemeHooks.useGraphicTokens();
-  const scales = GraphicThemeHooks.useGraphicShapeScales();
   const motion = GraphicThemeHooks.useGraphicMotion();
   const { writing, withdrawal } = _getProposalProgress({ frame, side, motion });
-  const x = side === "local" ? 100 : 540;
+  const yOffset = Motion.mix({ t: withdrawal, from: 0, to: 34 });
+  const sheet = useProposalSheet(side);
   return (
     <g
       data-provisional-half={side}
       opacity={1 - withdrawal}
-      transform={`translate(0 ${Motion.mix({
-        t: withdrawal,
-        from: 0,
-        to: 34,
-      })})`}
+      transform={`translate(0 ${yOffset})`}
     >
-      <OutboxProposalSheet x={x} accent={accent} />
-      <LabelSlots labels={[[input.labels.pending, x + 12, 402, 296, 12, 3]]} />
-      <LiteralDataText
-        x={x + 12}
-        y={455}
-        value={_buildWrittenValue({ value: input.change.after, writing })}
+      <OutboxProposalSheet sheet={sheet} accent={accent} />
+      <OutboxProposalCaption
+        text={input.labels.pending}
+        {...{ sheet, side, yOffset }}
       />
-      <SketchedShape
-        shape={{ kind: "path", d: `M${x + 12} 465 h${296 * writing}` }}
-        profile={tokens.sketch.shape}
-        stroke={tokens.color.highlight}
-        strokeWidth={scales.stroke(tokens.stroke.default)}
+      <OutboxLiteral
+        {..._getWrittenLiteral({
+          side,
+          sheet,
+          yOffset,
+          writing,
+          value: input.change.after,
+        })}
       />
+      <OutboxProposalWritePath x={sheet.left} writing={writing} />
       {side === "journal" && input.showIdentifier ? (
-        <LiteralDataText x={x + 12} y={491} value={input.change.id} />
+        <OutboxLiteral
+          slotId="proposal.journal.id"
+          fieldPath={["change", "id"]}
+          yOffset={yOffset}
+          x={sheet.left + 12}
+          y={491}
+          value={input.change.id}
+        />
       ) : undefined}
     </g>
   );

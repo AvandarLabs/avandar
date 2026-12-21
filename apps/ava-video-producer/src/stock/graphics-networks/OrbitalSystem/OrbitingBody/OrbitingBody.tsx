@@ -8,6 +8,7 @@ import type { ReactNode } from "react";
 const LOOP_FRAMES = 180;
 type Props = Readonly<{
   orbit: OrbitalSystemInput["bodies"][number];
+  index: number;
   frame: number;
   color: string;
   showOrbit: boolean;
@@ -17,6 +18,7 @@ type Props = Readonly<{
  */
 export function OrbitingBody({
   orbit,
+  index,
   frame,
   color,
   showOrbit,
@@ -44,7 +46,13 @@ export function OrbitingBody({
           color={color}
         />
       ) : null}
-      <BodyMarker x={px} y={py} label={orbit.label} color={color} />
+      <BodyMarker
+        x={px}
+        y={py}
+        label={orbit.label}
+        index={index}
+        color={color}
+      />
     </g>
   );
 }

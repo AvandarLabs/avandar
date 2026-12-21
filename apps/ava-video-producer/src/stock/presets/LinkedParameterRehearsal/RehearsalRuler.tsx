@@ -1,10 +1,10 @@
-import { FitText } from "../../primitives/FitText/FitText";
 import { SketchedShape } from "../../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { RehearsalRulerMaximum } from "./RehearsalRulerMaximum/RehearsalRulerMaximum";
 import { RehearsalRulerMinimum } from "./RehearsalRulerMinimum/RehearsalRulerMinimum";
 import { RehearsalRulerTitle } from "./RehearsalRulerTitle/RehearsalRulerTitle";
 import { RehearsalRulerUnitLabel } from "./RehearsalRulerUnitLabel/RehearsalRulerUnitLabel";
+import { RehearsalValue } from "./RehearsalValue";
 import type { ReactNode } from "react";
 
 type Props = {
@@ -14,6 +14,8 @@ type Props = {
   max: number;
   value: number;
   y: number;
+  lane: readonly ["source"] | readonly ["outputs", number];
+  envelopeTexts: readonly string[];
 };
 /** Each numeric lane owns a fixed range, label, unit and current-value slot. */
 export function RehearsalRuler({
@@ -23,12 +25,14 @@ export function RehearsalRuler({
   max,
   value,
   y,
+  lane,
+  envelopeTexts,
 }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
   return (
     <g>
-      <RehearsalRulerTitle label={label} y={y} />
+      <RehearsalRulerTitle label={label} y={y} lane={lane} />
       <SketchedShape
         shape={{
           kind: "path",
@@ -38,19 +42,10 @@ export function RehearsalRuler({
         stroke={tokens.color.line}
         strokeWidth={scales.stroke(tokens.stroke.default)}
       />
-      <RehearsalRulerMinimum {...{ min, y, tokens }} />
-      <RehearsalRulerMaximum {...{ max, y, tokens }} />
-      <RehearsalRulerUnitLabel {...{ unit, y, tokens }} />
-      <FitText
-        text={String(value)}
-        x={716}
-        y={y + 20}
-        width={180}
-        fontSize={14}
-        maxLines={2}
-        breakLongWords
-        normalizeWhitespace
-      />
+      <RehearsalRulerMinimum {...{ min, y, tokens, lane }} />
+      <RehearsalRulerMaximum {...{ max, y, tokens, lane }} />
+      <RehearsalRulerUnitLabel {...{ unit, y, tokens, lane }} />
+      <RehearsalValue {...{ value, y, lane, envelopeTexts }} />
     </g>
   );
 }

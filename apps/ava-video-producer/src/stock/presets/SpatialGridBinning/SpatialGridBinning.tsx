@@ -19,6 +19,13 @@ export function SpatialGridBinning({
   return (
     <g>
       <LabelSlots
+        fits={[
+          { slotId: "copy.context", fieldPath: ["copy", "context"] },
+          { slotId: "copy.before", fieldPath: ["copy", "before"] },
+          { slotId: "copy.after", fieldPath: ["copy", "after"] },
+          { slotId: "labels.unit", fieldPath: ["labels", "unit"] },
+          { slotId: "labels.total", fieldPath: ["labels", "total"] },
+        ]}
         labels={[
           [input.copy.context, 40, 34, 880, 16, 2],
           [input.copy.before, 40, 78, 400, 12, 3],
@@ -30,7 +37,12 @@ export function SpatialGridBinning({
       <ZeroCountLegend label={input.labels.zero} />
       <GridCells input={input} frame={frame} accent={accent} />
       <GridTokens input={input} frame={frame} accent={accent} />
-      <Text x={870} y={485} anchor="end">
+      <Text
+        x={870}
+        y={485}
+        anchor="end"
+        fit={{ slotId: "points.total", fieldPath: ["points"] }}
+      >
         {input.points.length}
       </Text>
       {input.points.map((point, index) => {

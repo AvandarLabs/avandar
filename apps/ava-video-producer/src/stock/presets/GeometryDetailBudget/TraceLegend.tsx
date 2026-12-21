@@ -11,15 +11,12 @@ export function TraceLegend({ labels, accent }: Readonly<Props>): ReactNode {
   const shapes = GraphicThemeHooks.useGraphicShapeScales();
   return (
     <g>
-      {[labels.original, labels.simplified].map((label, index) => {
+      {(["original", "simplified"] as const).map((field, index) => {
         const x = index ? 480 : 40;
         return (
-          <g
-            key={index ? "simplified" : "original"}
-            data-trace-legend={index ? "simplified" : "original"}
-          >
+          <g key={field} data-trace-legend={field}>
             <SketchedShape
-              data-trace-sample={index ? "simplified" : "original"}
+              data-trace-sample={field}
               data-sample-right={x + 46}
               data-sample-top={130}
               shape={{
@@ -36,7 +33,10 @@ export function TraceLegend({ labels, accent }: Readonly<Props>): ReactNode {
               )}
             />
             <LabelSlots
-              labels={[[label, x + 60, 142, index ? 380 : 340, 12, 2]]}
+              labels={[[labels[field], x + 60, 142, index ? 380 : 340, 12, 2]]}
+              fits={[
+                { slotId: `labels.${field}`, fieldPath: ["labels", field] },
+              ]}
             />
           </g>
         );

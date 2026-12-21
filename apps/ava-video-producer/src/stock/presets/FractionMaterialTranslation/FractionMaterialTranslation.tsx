@@ -15,12 +15,14 @@ export function FractionMaterialTranslation({
     <g>
       <SceneText
         text={input.lessonLabel}
+        fieldPath={["lessonLabel"]}
         anchor="middle"
         slot={[480, 54, 850, 18, 1]}
       />
       {input.showFractionNotation ? (
         <SceneText
           text={`${input.fraction.numerator} / ${input.fraction.denominator}`}
+          fieldPath={["fraction"]}
           anchor="middle"
           slot={[480, 109, 850, 28, 1]}
         />
@@ -39,6 +41,7 @@ export function FractionMaterialTranslation({
       })}
       <SceneText
         text={input.caption}
+        fieldPath={["caption"]}
         anchor="middle"
         slot={[480, 566, 850, 14, 2]}
       />

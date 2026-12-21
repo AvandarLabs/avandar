@@ -1,24 +1,24 @@
 import { FitText } from "../../../primitives/FitText/FitText";
-import type { Input } from "../HabitatCorridorReconnection.schema";
 import type { ReactNode } from "react";
 
 type Props = {
-  terms: Array<
-    | { label: Input["copy"]["habitat"]; value: string }
-    | { label: Input["copy"]["otherLand"]; value: string }
-    | { label: Input["copy"]["areaUnit"]; value: string }
-  >;
+  terms: ReadonlyArray<{
+    field: "habitat" | "otherLand" | "areaUnit";
+    label: string;
+    value: string;
+  }>;
 };
 
-/** Renders the label label with authored geometry. */
+/** Prints the land-balance terms and their totals in the ledger. */
 export function HabitatLandBalanceTerms({ terms }: Readonly<Props>): ReactNode {
   return (
     <>
-      {terms.map(({ label, value }, index) => {
+      {terms.map(({ field, label, value }, index) => {
         return (
-          <g key={index}>
+          <g key={field}>
             <FitText
               text={label}
+              fit={{ slotId: `copy.${field}.term`, fieldPath: ["copy", field] }}
               x={32 + index * 310}
               y={512}
               width={276}
@@ -29,6 +29,12 @@ export function HabitatLandBalanceTerms({ terms }: Readonly<Props>): ReactNode {
             />
             <FitText
               text={value}
+              fit={{
+                slotId: `balance.${field}`,
+                fieldPath: [
+                  field === "areaUnit" ? "landBoundaryHa" : "patches",
+                ],
+              }}
               x={32 + index * 310}
               y={555}
               width={276}

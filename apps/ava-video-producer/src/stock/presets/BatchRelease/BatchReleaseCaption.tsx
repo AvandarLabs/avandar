@@ -9,6 +9,7 @@ type Props = {
   x: number;
   y: number;
   text: string;
+  batchIndex: number;
 };
 /** The completion caption follows its own released envelope. */
 export function BatchReleaseCaption({
@@ -17,6 +18,7 @@ export function BatchReleaseCaption({
   x,
   y,
   text,
+  batchIndex,
 }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const motion = GraphicThemeHooks.useGraphicMotion();
@@ -30,6 +32,10 @@ export function BatchReleaseCaption({
       })}
     >
       <FitText
+        fit={{
+          slotId: `batches.${batchIndex}.releaseLabel`,
+          fieldPath: ["releaseLabel"],
+        }}
         text={text}
         x={x + 15}
         y={y + 154}
