@@ -60,7 +60,8 @@ with public_tables as (
       'subscriptions',
       'usage_analytics_events',
       'user_group_memberships',
-      'user_nux_progress'
+      'user_nux_progress',
+      'workspaces__geocoding_usage'
     )
 ), expected_table_privileges as (
   select
@@ -120,7 +121,8 @@ with public_tables as (
       'data_dictionaries__entry_codings',
       'dataset_columns__dictionary_bindings',
       'subscriptions',
-      'usage_analytics_events'
+      'usage_analytics_events',
+      'workspaces__geocoding_usage'
     )
   union all
   select
