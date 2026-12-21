@@ -42,8 +42,16 @@ export type DataAgentUsage = {
  *
  * - `chart_not_built`: a chart's query kept failing until the query cap.
  * - `map_unavailable`: a Map block was invalid, refused, or unavailable.
+ * - `map_network_error`: a map or dashboard access check hit a network error.
+ * - `map_no_current`: no open dashboard was available to place the map.
+ * - `map_target_unavailable`: the named dashboard was missing or uneditable.
  */
-export type DataAgentReplyFailure = "chart_not_built" | "map_unavailable";
+export type DataAgentReplyFailure =
+  | "chart_not_built"
+  | "map_unavailable"
+  | "map_network_error"
+  | "map_no_current"
+  | "map_target_unavailable";
 
 /** What one user message produced. */
 export type DataAgentReply = {

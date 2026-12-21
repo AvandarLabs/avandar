@@ -3242,6 +3242,10 @@ msgid "You need edit access to the combined dataset to update it."
 msgstr "Unahitaji ruhusa ya kuhariri seti ya data iliyounganishwa ili "
 "kuisasisha."
 
+#: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers.ts
+msgid "Open a dashboard or name which dashboard you want to add this map to."
+msgstr ""
+
 #: src/views/WorkspaceSettingsPage/WorkspaceUserPermissionsDrawer/WorkspaceMemberPermissionsEditor.tsx
 msgid "Permissions saved"
 msgstr "Ruhusa zimehifadhiwa"
@@ -5876,6 +5880,12 @@ msgstr "Utambulisho"
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/PluginStatusBadge.tsx
 msgid "Installed"
 msgstr "Imesakinishwa"
+
+#: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/applyHostedMapOrBlockedResponse.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers.ts
+msgid "Could not verify access to this map right now. Check your connection and "
+"try again."
+msgstr ""
 
 #: src/views/DataExplorerApp/QueryDataSourceSelect.tsx
 #: src/views/GisApp/panels/LayerPanel/LayerSourcePicker/LayerSourcePickerDropdown.tsx
@@ -12162,6 +12172,11 @@ msgstr "Tovuti inayopangisha faili haikujibu. Hili linaweza kuwa la muda."
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/ReviewColumnsStep/ValuesSeenCell.tsx
 msgid "Shares one code list with {sharedList}."
 msgstr "Inashiriki orodha moja ya misimbo na {sharedList}."
+
+#: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers.ts
+msgid "Could not find an editable dashboard to add this map to. Open a "
+"dashboard or name one you can edit."
+msgstr ""
 
 #: src/views/DataExplorerApp/DataExplorerDrawer/DataExplorerDrawerRail/DrawerApproximationBadge.tsx
 msgid "Form is an approximation"

@@ -126,6 +126,38 @@ type ToToolResultOptions = {
   shape?: string;
 };
 
+function _toErrorOrStaleToolResult(options: {
+  outcome: Extract<
+    DataAgentDashboardBlockOutcome,
+    { kind: "map_unavailable" | "network_error" | "stale" }
+  >;
+  blockKind: ChatGeneratedDashboardBlock["kind"];
+  state: QueryToolContext["state"];
+}): DashboardToolResult {
+  const { outcome, blockKind, state } = options;
+  state.shouldEndRun = true;
+  if (outcome.kind === "stale") {
+    state.isStaleRun = true;
+    return _reply({ text: "", outcome: outcome.kind, flags: { terminate: true } });
+  }
+  if (outcome.kind === "network_error") {
+    if (blockKind === "Map") {
+      state.mapNetworkError = true;
+    }
+    return _reply({
+      text: "Could not verify map or dashboard access right now due to a connection error. Tell the user to check their connection and try again.",
+      outcome: outcome.kind,
+      flags: { isError: true, terminate: true },
+    });
+  }
+  state.mapUnavailable = true;
+  return _reply({
+    text: "That map is no longer available in this workspace. Tell the user.",
+    outcome: outcome.kind,
+    flags: { isError: true, terminate: true },
+  });
+}
+
 /** What the model reads once the host has placed the block, or could not. */
 function _toToolResult({
   outcome,
@@ -137,6 +169,7 @@ function _toToolResult({
   switch (outcome.kind) {
     case "added_to_editor":
     case "card_shown":
+      context.state.shouldEndRun = true;
       context.state.dashboardBlock =
         blockKind === "Map"
           ? { summary: "", mapPlacement: outcome.kind }
@@ -157,17 +190,12 @@ function _toToolResult({
         outcome: outcome.kind,
       });
     case "map_unavailable":
-      context.state.mapUnavailable = true;
-      return _reply({
-        text: "That map is no longer available in this workspace. Tell the user.",
-        outcome: outcome.kind,
-        flags: { isError: true, terminate: true },
-      });
+    case "network_error":
     case "stale":
-      return _reply({
-        text: "",
-        outcome: outcome.kind,
-        flags: { terminate: true },
+      return _toErrorOrStaleToolResult({
+        outcome,
+        blockKind,
+        state: context.state,
       });
   }
 }
@@ -176,6 +204,7 @@ function _rejectUnsupportedMap(
   state: QueryToolContext["state"],
 ): { result: DashboardToolResult } {
   state.mapUnavailable = true;
+  state.shouldEndRun = true;
   return {
     result: _reply({
       text: "Invalid block: Map is not supported by this version.",
@@ -202,6 +231,7 @@ function _parseToolBlock({
   if (parsed.kind === "invalid") {
     if (isMapAttempt) {
       state.mapUnavailable = true;
+      state.shouldEndRun = true;
     }
     return {
       result: _reply({

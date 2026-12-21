@@ -285,11 +285,15 @@ describe("getDataAgentReplyText", () => {
         timestamp: 2,
       },
     ] as Parameters<typeof getDataAgentReplyText>[0];
-    expect(getDataAgentReplyFailure(nonErrorMessages, state)).toBeUndefined();
+    expect(getDataAgentReplyFailure(nonErrorMessages, state)).toBe(
+      "map_target_unavailable",
+    );
+    expect(getDataAgentReplyText(nonErrorMessages, state)).toBe("");
 
     const abortedOrTurnCap = [failedMessages[0]] as Parameters<
       typeof getDataAgentReplyText
     >[0];
     expect(getDataAgentReplyFailure(abortedOrTurnCap, state)).toBeUndefined();
+    expect(getDataAgentReplyText(abortedOrTurnCap, state)).toBe("");
   });
 });

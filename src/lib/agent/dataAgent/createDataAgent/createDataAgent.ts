@@ -246,7 +246,8 @@ function _createAgent({
     },
     finishTurn: () => {
       turnCounter.turns += 1;
-      return turnCounter.turns >= MAX_MODEL_TURNS_PER_ANSWER
+      return state.shouldEndRun ||
+        turnCounter.turns >= MAX_MODEL_TURNS_PER_ANSWER
         ? { action: "end" }
         : undefined;
     },

@@ -32,6 +32,7 @@ export type DataAgentDashboardBlockOutcome =
   | { kind: "no_current" }
   | { kind: "not_found" }
   | { kind: "map_unavailable" }
+  | { kind: "network_error" }
   | { kind: "stale" };
 
 /**

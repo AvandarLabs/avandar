@@ -175,15 +175,24 @@ async function _addOpenCurrentMap(
   }>,
 ): Promise<DataAgentDashboardBlockOutcome> {
   const { turn, cards, block, openEditorDashboardId } = options;
-  const [mapResult, canEdit] = await Promise.all([
-    readChatMap({ workspaceId: turn.workspaceId, mapId: block.mapId }),
-    canEditWorkspaceDashboard({
-      workspaceId: turn.workspaceId,
-      dashboardId: openEditorDashboardId,
-    }),
-  ]);
+  let mapResult: Awaited<ReturnType<typeof readChatMap>>;
+  let canEdit: boolean;
+  try {
+    [mapResult, canEdit] = await Promise.all([
+      readChatMap({ workspaceId: turn.workspaceId, mapId: block.mapId }),
+      canEditWorkspaceDashboard({
+        workspaceId: turn.workspaceId,
+        dashboardId: openEditorDashboardId,
+      }),
+    ]);
+  } catch {
+    return turn.isStale?.() ? { kind: "stale" } : { kind: "network_error" };
+  }
   if (turn.isStale?.()) {
     return { kind: "stale" };
+  }
+  if (mapResult.kind === "network_error") {
+    return { kind: "network_error" };
   }
   if (mapResult.kind !== "ready") {
     return { kind: "map_unavailable" };
@@ -198,6 +207,53 @@ async function _addOpenCurrentMap(
     block,
     target: { kind: "editor", dashboardId: openEditorDashboardId },
   });
+}
+
+function _mapFailureOutcome(
+  mapResult: Awaited<ReturnType<typeof readChatMap>>,
+): DataAgentDashboardBlockOutcome | undefined {
+  if (mapResult.kind === "network_error") {
+    return { kind: "network_error" };
+  }
+  return mapResult.kind === "ready" ? undefined : { kind: "map_unavailable" };
+}
+
+async function _addNamedMapBlock(
+  options: Readonly<{
+    turn: DataAgentTurnOptions;
+    cards: AgentDashboardBlockData[];
+    dashboard: string;
+    block: Extract<ChatGeneratedDashboardBlock, { kind: "Map" }>;
+  }>,
+): Promise<DataAgentDashboardBlockOutcome> {
+  const { turn, cards, dashboard, block } = options;
+  let mapResult: Awaited<ReturnType<typeof readChatMap>>;
+  let target: Awaited<ReturnType<typeof _findTarget>>;
+  try {
+    [mapResult, target] = await Promise.all([
+      readChatMap({ workspaceId: turn.workspaceId, mapId: block.mapId }),
+      _findTarget({ turn, requested: dashboard, isMap: true }),
+    ]);
+  } catch {
+    return turn.isStale?.() ? { kind: "stale" } : { kind: "network_error" };
+  }
+  if (turn.isStale?.()) {
+    return { kind: "stale" };
+  }
+  const mapFailure = _mapFailureOutcome(mapResult);
+  if (mapFailure) {
+    return mapFailure;
+  }
+  if (target.kind !== "editor" && target.kind !== "card") {
+    return target;
+  }
+  if (
+    target.kind === "editor" &&
+    turn.dashboardEditor?.getState().activeDashboardId !== target.dashboardId
+  ) {
+    return { kind: "no_current" };
+  }
+  return _applyTarget({ turn, cards, block, target });
 }
 
 async function _addMapBlock(
@@ -221,26 +277,7 @@ async function _addMapBlock(
       openEditorDashboardId: openEditorId,
     });
   }
-  const [mapResult, target] = await Promise.all([
-    readChatMap({ workspaceId: turn.workspaceId, mapId: block.mapId }),
-    _findTarget({ turn, requested: dashboard, isMap: true }),
-  ]);
-  if (turn.isStale?.()) {
-    return { kind: "stale" };
-  }
-  if (mapResult.kind !== "ready") {
-    return { kind: "map_unavailable" };
-  }
-  if (target.kind !== "editor" && target.kind !== "card") {
-    return target;
-  }
-  if (
-    target.kind === "editor" &&
-    turn.dashboardEditor?.getState().activeDashboardId !== target.dashboardId
-  ) {
-    return { kind: "no_current" };
-  }
-  return _applyTarget({ turn, cards, block, target });
+  return _addNamedMapBlock(options);
 }
 
 /**
@@ -268,11 +305,19 @@ export async function addAgentDashboardBlock(
       block: request.block,
     });
   }
-  const target = await _findTarget({
-    turn,
-    requested: request.dashboard,
-    isMap: false,
-  });
+  let target: Awaited<ReturnType<typeof _findTarget>>;
+  try {
+    target = await _findTarget({
+      turn,
+      requested: request.dashboard,
+      isMap: false,
+    });
+  } catch (error) {
+    if (turn.isStale?.()) {
+      return { kind: "stale" };
+    }
+    throw error;
+  }
   if (turn.isStale?.()) {
     return { kind: "stale" };
   }

@@ -329,7 +329,8 @@ describe("createDataAgent across several asks", () => {
 
       const reply = await dataAgent.ask("Add Origins to Missing Dashboard");
 
-      expect(reply.failure).toBeUndefined();
+      expect(reply.failure).toBe("map_target_unavailable");
+      expect(reply.text).toBe("");
       expect(reply.state.mapUnavailable).toBeUndefined();
     });
   });

@@ -160,6 +160,21 @@ function _replyTextOf(options: {
       msg`Ready to add the map to your dashboard. Confirm the card below to save it.`,
     );
   }
+  if (reply.failure === "map_network_error" || reply.state?.mapNetworkError) {
+    return i18n._(
+      msg`Could not verify access to this map right now. Check your connection and try again.`,
+    );
+  }
+  if (reply.failure === "map_no_current") {
+    return i18n._(
+      msg`Open a dashboard or name which dashboard you want to add this map to.`,
+    );
+  }
+  if (reply.failure === "map_target_unavailable") {
+    return i18n._(
+      msg`Could not find an editable dashboard to add this map to. Open a dashboard or name one you can edit.`,
+    );
+  }
   if (reply.failure === "map_unavailable" || reply.state?.mapUnavailable) {
     return turn.isOffline
       ? i18n._(

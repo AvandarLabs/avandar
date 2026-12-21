@@ -35,6 +35,12 @@ export type DataAgentRunState = {
   };
   /** Set when a Map placement was invalid, refused, or unavailable. */
   mapUnavailable?: true;
+  /** Set when a Map or dashboard check hit a connection error. */
+  mapNetworkError?: true;
+  /** Set when a tool stopped because the turn became stale. */
+  isStaleRun?: true;
+  /** Ends the current Pi run after the active tool batch finishes. */
+  shouldEndRun?: true;
   questions: DataAgentQuestionRecord[];
   /** A question card is on screen, so the turn ends until the user answers. */
   isWaitingForUser: boolean;
@@ -76,6 +82,9 @@ export function beginDataAgentRun(
     lastQuery: undefined,
     dashboardBlock: undefined,
     mapUnavailable: undefined,
+    mapNetworkError: undefined,
+    isStaleRun: undefined,
+    shouldEndRun: undefined,
     userTexts: [...previous.userTexts, message],
   };
 }

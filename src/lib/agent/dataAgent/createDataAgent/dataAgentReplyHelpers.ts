@@ -6,6 +6,14 @@ import type { DataAgentRunState } from "@/lib/agent/dataAgent/DataAgentRunState"
 import type { Agent } from "@earendil-works/pi-agent-core";
 import type { AssistantMessage } from "@earendil-works/pi-ai";
 
+type MapToolClassification =
+  | "map_unavailable"
+  | "map_network_error"
+  | "map_no_current"
+  | "map_target_unavailable"
+  | "stale"
+  | "aborted_map_call";
+
 function _findLastAssistantIndex(messages: Agent["state"]["messages"]): number {
   return messages.reduce((lastIndex, message, index) => {
     return message.role === "assistant" ? index : lastIndex;
@@ -41,25 +49,32 @@ function _toolNamesOfLastAssistant(
   });
 }
 
-function _hasFailedMapToolCall({
-  messages,
-  state,
-}: Readonly<{
-  messages: Agent["state"]["messages"];
-  state: DataAgentRunState;
-}>): boolean {
-  if (state.mapUnavailable) {
-    return true;
+function _mapOutcomeToClassification(options: {
+  outcome: unknown;
+  isError: boolean;
+}): MapToolClassification | undefined {
+  switch (options.outcome) {
+    case "stale":
+      return "stale";
+    case "network_error":
+      return "map_network_error";
+    case "map_unavailable":
+    case "invalid":
+      return "map_unavailable";
+    case "no_current":
+      return "map_no_current";
+    case "not_found":
+    case "unavailable":
+      return "map_target_unavailable";
+    default:
+      return options.isError ? "map_unavailable" : undefined;
   }
-  if (state.dashboardBlock) {
-    return false;
-  }
-  const lastAssistantIndex = _findLastAssistantIndex(messages);
-  if (lastAssistantIndex < 0) {
-    return false;
-  }
-  const assistant = messages[lastAssistantIndex] as AssistantMessage;
-  const mapCallIds = new Set(
+}
+
+function _collectMapToolCallIds(
+  assistant: AssistantMessage,
+): ReadonlySet<string> {
+  return new Set(
     assistant.content.flatMap((block) => {
       if (
         block.type !== "toolCall" ||
@@ -71,29 +86,78 @@ function _hasFailedMapToolCall({
       return isMapDashboardBlockInput(rawBlock) ? [block.id] : [];
     }),
   );
-  if (mapCallIds.size === 0) {
-    return false;
+}
+
+function _classifyMapState(
+  state: DataAgentRunState,
+): MapToolClassification | undefined {
+  if (state.isStaleRun) {
+    return "stale";
   }
-  return messages.slice(lastAssistantIndex + 1).some((message) => {
-    return (
-      message.role === "toolResult" &&
-      mapCallIds.has(message.toolCallId) &&
-      message.isError === true
-    );
-  });
+  if (state.mapNetworkError) {
+    return "map_network_error";
+  }
+  return state.mapUnavailable ? "map_unavailable" : undefined;
+}
+
+function _classifyLastMapToolCall({
+  messages,
+  state,
+}: Readonly<{
+  messages: Agent["state"]["messages"];
+  state: DataAgentRunState;
+}>): MapToolClassification | undefined {
+  const fromState = _classifyMapState(state);
+  if (fromState || state.dashboardBlock) {
+    return fromState;
+  }
+  const lastAssistantIndex = _findLastAssistantIndex(messages);
+  if (lastAssistantIndex < 0) {
+    return undefined;
+  }
+  const mapCallIds = _collectMapToolCallIds(
+    messages[lastAssistantIndex] as AssistantMessage,
+  );
+  if (mapCallIds.size === 0) {
+    return undefined;
+  }
+  const matchingResults = messages
+    .slice(lastAssistantIndex + 1)
+    .filter((message) => {
+      return message.role === "toolResult" && mapCallIds.has(message.toolCallId);
+    });
+  if (matchingResults.length === 0) {
+    return "aborted_map_call";
+  }
+  return matchingResults
+    .flatMap((result) => {
+      const details = (result as { details?: { outcome?: unknown } }).details;
+      const classified = _mapOutcomeToClassification({
+        outcome: details?.outcome,
+        isError: result.role === "toolResult" && result.isError === true,
+      });
+      return classified ? [classified] : [];
+    })
+    .at(-1);
 }
 
 /**
  * Why the answer has no text of its own, if it does not: a Map placement
- * failed or was rejected, or a dashboard chart's query cap ran out. Called by
- * `createDataAgent`.
+ * failed, hit a connection error, or ended without an editable target, or a
+ * dashboard chart's query cap ran out. Called by `createDataAgent`.
  */
 export function getDataAgentReplyFailure(
   messages: Agent["state"]["messages"],
   state: DataAgentRunState,
 ): DataAgentReplyFailure | undefined {
-  if (_hasFailedMapToolCall({ messages, state })) {
-    return "map_unavailable";
+  const mapClassification = _classifyLastMapToolCall({ messages, state });
+  if (
+    mapClassification === "map_unavailable" ||
+    mapClassification === "map_network_error" ||
+    mapClassification === "map_no_current" ||
+    mapClassification === "map_target_unavailable"
+  ) {
+    return mapClassification;
   }
   return _endedOnFailedChart({
     lastToolNames: _toolNamesOfLastAssistant(messages),
@@ -114,7 +178,7 @@ export function getDataAgentReplyText(
 ): string {
   const lastToolNames = _toolNamesOfLastAssistant(messages);
   const endedOnToolCall = lastToolNames.length > 0;
-  if (_hasFailedMapToolCall({ messages, state })) {
+  if (_classifyLastMapToolCall({ messages, state }) !== undefined) {
     return "";
   }
   if (endedOnToolCall && state.dashboardBlock) {

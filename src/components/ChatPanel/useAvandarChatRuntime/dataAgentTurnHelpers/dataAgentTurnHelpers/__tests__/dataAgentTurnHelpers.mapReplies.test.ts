@@ -183,6 +183,25 @@ describe("askConversationDataAgent map replies", () => {
       expect(_firstText(offline)).toBe(
         "No se pueden agregar mapas guardados sin conexión. Vuelve a conectarte para ver o agregar mapas guardados.",
       );
+      const net = await _askWithReply({
+        reply: { text: "Added!", failure: "map_network_error" },
+      });
+      const noCurrent = await _askWithReply({
+        reply: { text: "Added!", failure: "map_no_current" },
+      });
+      const targetUnavailable = await _askWithReply({
+        reply: { text: "", failure: "map_target_unavailable" },
+      });
+
+      expect(_firstText(net)).toBe(
+        "No se pudo verificar el acceso a este mapa en este momento. Revisa tu conexión e inténtalo de nuevo.",
+      );
+      expect(_firstText(noCurrent)).toBe(
+        "Abre un panel o indica el nombre del panel al que quieres agregar este mapa.",
+      );
+      expect(_firstText(targetUnavailable)).toBe(
+        "No se encontró un panel editable al que agregar este mapa. Abre un panel o indica el nombre de uno que puedas editar.",
+      );
     } finally {
       i18n.activate(previousLocale || "en");
     }

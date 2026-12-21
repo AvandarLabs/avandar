@@ -39,6 +39,19 @@ function _mapUnavailableResult(): ChatModelRunResult {
   };
 }
 
+function _mapNetworkErrorResult(): ChatModelRunResult {
+  return {
+    content: [
+      {
+        type: "text",
+        text: i18n._(
+          msg`Could not verify access to this map right now. Check your connection and try again.`,
+        ),
+      },
+    ],
+  };
+}
+
 function _dashboardOnlyResult(turn: MapTurnContext): ChatModelRunResult {
   turn.chatPanelDispatch.setPendingClarification(undefined);
   return {
@@ -62,37 +75,32 @@ function _isLiveDashboardTargetCurrent(turn: MapTurnContext): boolean {
   );
 }
 
-async function _canEditMapTargetDashboard(
+async function _checkMapTargetDashboardEditability(
   options: Readonly<{ workspaceId: string; dashboardId: string }>,
-): Promise<boolean> {
+): Promise<"editable" | "denied" | "network_error"> {
   try {
-    return await canEditWorkspaceDashboard(options);
+    return (await canEditWorkspaceDashboard(options)) ? "editable" : "denied";
   } catch {
-    return false;
+    return "network_error";
   }
 }
 
-async function _applyMapBlock(options: {
+function _resolveVerifiedMapOutcome(options: {
   turn: MapTurnContext;
   block: Extract<NonNullable<ChatResponse.T["dashboardBlock"]>, { kind: "Map" }>;
-}): Promise<ChatModelRunResult> {
-  const { turn, block } = options;
-  if (!_isLiveDashboardTargetCurrent(turn)) {
+  mapResult: Awaited<ReturnType<typeof readChatMap>>;
+  editability: "editable" | "denied" | "network_error";
+}): ChatModelRunResult {
+  const { turn, block, mapResult, editability } = options;
+  if (!_isLiveDashboardTargetCurrent(turn) || editability === "denied") {
     return _dashboardOnlyResult(turn);
   }
-  const targetDashboardId = turn.currentPageContext.dashboardId!;
-  const [mapResult, canEdit] = await Promise.all([
-    readChatMap({ workspaceId: turn.workspaceId, mapId: block.mapId }),
-    _canEditMapTargetDashboard({
-      workspaceId: turn.workspaceId,
-      dashboardId: targetDashboardId,
-    }),
-  ]);
-  if (turn.isGenerationStale()) {
-    return { content: [] };
-  }
-  if (!_isLiveDashboardTargetCurrent(turn) || !canEdit) {
-    return _dashboardOnlyResult(turn);
+  if (
+    mapResult.kind === "network_error" ||
+    editability === "network_error"
+  ) {
+    turn.chatPanelDispatch.setPendingClarification(undefined);
+    return _mapNetworkErrorResult();
   }
   if (mapResult.kind !== "ready") {
     turn.chatPanelDispatch.setPendingClarification(undefined);
@@ -110,6 +118,28 @@ async function _applyMapBlock(options: {
       },
     ],
   };
+}
+
+async function _applyMapBlock(options: {
+  turn: MapTurnContext;
+  block: Extract<NonNullable<ChatResponse.T["dashboardBlock"]>, { kind: "Map" }>;
+}): Promise<ChatModelRunResult> {
+  const { turn, block } = options;
+  if (!_isLiveDashboardTargetCurrent(turn)) {
+    return _dashboardOnlyResult(turn);
+  }
+  const targetDashboardId = turn.currentPageContext.dashboardId!;
+  const [mapResult, editability] = await Promise.all([
+    readChatMap({ workspaceId: turn.workspaceId, mapId: block.mapId }),
+    _checkMapTargetDashboardEditability({
+      workspaceId: turn.workspaceId,
+      dashboardId: targetDashboardId,
+    }),
+  ]);
+  if (turn.isGenerationStale()) {
+    return { content: [] };
+  }
+  return _resolveVerifiedMapOutcome({ turn, block, mapResult, editability });
 }
 
 /**
