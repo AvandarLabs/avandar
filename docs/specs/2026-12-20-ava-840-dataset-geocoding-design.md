@@ -105,8 +105,9 @@ AVA-878.
   workspace-wide table would let someone who can read one dataset read the
   addresses of a restricted one. Reuse within a dataset, which is what a
   refresh needs, is unaffected.
-- **Usage is counted in its own table.** Counting saved lookups would hand
-  lookups back whenever a dataset is deleted.
+- **Usage is counted in its own table**, by day. Counting saved lookups
+  would hand lookups back whenever a dataset is deleted, and the daily
+  rows also give the global daily total.
 - **Hand fixes need a connection**, because they save to the database.
   Offline is read-only.
 - **Match quality values are fixed English words.** The screens of the flow
@@ -184,7 +185,7 @@ Units, each with one purpose:
 
 | Unit | Does | Depends on |
 | --- | --- | --- |
-| Address key builder (`shared/`) | Builds the SQL expression that turns a row's address columns into one normalized text | nothing |
+| `@avandar/geocoding` package | Builds the SQL expression that turns a row's address columns into one normalized text, builds fallback chains, and resolves them. Shared by the browser, edge functions, and the job server | nothing |
 | Found-locations model and clients | Reads and writes settings and found locations through RLS and RPCs | Supabase |
 | Location join (query engine) | Adds the three columns to a dataset's DuckDB view | key builder, found-locations client |
 | Background job tables and functions | Queue, claim, heartbeat, finish | Postgres |
@@ -257,9 +258,11 @@ must skip them (section 9.3).
 
 ### 7.4 `workspaces__geocoding_usage`
 
-One row per workspace per calendar month (UTC): `lookup_count`. Members
+One row per workspace per day (UTC): `lookup_count`. A workspace's use
+this month is the sum of the month's days. The total across all workspaces
+for one day is what the global daily ceiling reads (section 16). Members
 can read their workspace's rows. Only the service role writes, through
-`geocoding_usage__add`.
+`workspaces__geocoding_usage__add`.
 
 `util__geocoding_monthly_allowance(workspace_id)` returns 500, 5,000, or
 25,000 from the subscription's `feature_plan_type`. It follows
@@ -296,7 +299,12 @@ finishes.
 
 Functions the job server calls, all service role only:
 `background_jobs__claim_next`, `background_jobs__heartbeat`,
-`background_jobs__finish`, `background_jobs__release`.
+`background_jobs__save_state`, `background_jobs__finish`, and
+`background_jobs__release`. The heartbeat answers whether the job is still
+running, which is how a handler learns it was cancelled.
+
+A person cancels through `rpc_background_jobs__cancel`, allowed for the
+job's creator and for editors of its dataset.
 
 ### 7.6 Desktop
 
