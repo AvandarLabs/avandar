@@ -183,7 +183,11 @@ function _buildDataAgentTurnOptions(
       getState: () => {
         return options.dashboardEditorStateRef.current;
       },
+      bridge: options.dashboardEditBridge,
+      route: snapshot.editorRoute,
     },
+    turnId: snapshot.turnId,
+    abortSignal: snapshot.abortSignal,
     sessionId: options.activeSessionIdRef.current,
   };
 }

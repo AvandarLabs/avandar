@@ -1,7 +1,7 @@
 import { LocalChatModel } from "$/models/chat/LocalChatModel/LocalChatModel";
 import {
   buildAgentTurnInputs,
-  readAgentPageContext,
+  readAgentPageContextWithLocalDashboard,
 } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/buildAgentTurnInputs";
 import { createAgentConversation } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/createConversationAgentHost/createConversationAgentHost";
 import {
@@ -71,28 +71,39 @@ export async function runOfflineDataAgentTurn(
   );
   const datasets =
     existing?.datasets ?? (await loadDataAgentDatasets(options.workspaceId));
-  const pageContext = page
-    ? await readAgentPageContext(page, datasets, options.workspaceId)
+  const pageRead = page
+    ? await readAgentPageContextWithLocalDashboard(
+        page,
+        datasets,
+        options.workspaceId,
+      )
     : undefined;
+  const turn: DataAgentTurnOptions = {
+    ...options,
+    isOffline: true,
+    pageContext: pageRead?.pageContext,
+  };
   return askConversationDataAgent({
     conversations: offlineConversationsByChat,
-    turn: { ...options, isOffline: true, pageContext },
+    turn,
     onConversationReady: (conversation) => {
       if (options.titleMaskRef) {
         options.titleMaskRef.current = conversation.sqlVault.maskText;
       }
     },
-    buildTurnInputs: (conversation) => {
+    buildTurnInputs: (conversation, context) => {
       return buildAgentTurnInputs({
         conversation,
         datasets,
-        pageContext,
-        turn: options,
+        pageContext: pageRead?.pageContext,
+        localDashboard: pageRead?.localDashboard,
+        isNewConversation: context?.isNew,
+        turn,
         privacy: "device",
       });
     },
-    createConversation: async (turnRef) => {
-      return _createOfflineConversation({ turnRef, datasets });
+    createConversation: (turnRef) => {
+      return Promise.resolve(_createOfflineConversation({ turnRef, datasets }));
     },
   });
 }

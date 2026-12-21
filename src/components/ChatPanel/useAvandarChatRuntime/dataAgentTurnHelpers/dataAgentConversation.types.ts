@@ -11,8 +11,10 @@ import type { ChatPanelStateManager } from "@/components/ChatPanel/ChatPanelStat
 import type { AgentDashboardBlockData } from "@/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardBlock";
 import type { AgentQueryResultData } from "@/components/ChatPanel/ChatThread/AgentQueryResultPart/AgentQueryResult";
 import type { ChatRuntimeCopy } from "@/components/ChatPanel/useAvandarChatRuntime/chatRuntimeTurnHelpers";
+import type { DashboardSnapshot } from "@/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardSnapshot/dashboardSnapshot";
 import type { DataAgent } from "@/lib/agent/dataAgent/createDataAgent/createDataAgent";
 import type { SqlPlaceholderVault } from "@/lib/agent/dataAgent/pagePrivacy/SqlPlaceholderVault";
+import type { DashboardEditBridge } from "@/views/DashboardApp/DashboardEditorStateManager/DashboardEditBridgeContext";
 import type {
   DashboardEditorAppState,
   DashboardEditorStateManager,
@@ -96,7 +98,15 @@ export type DataAgentTurnOptions = {
     dispatch: ReturnType<typeof DashboardEditorStateManager.useDispatch>;
     /** Reads the editor's state now, for a block's analytics payload. */
     getState: () => DashboardEditorAppState;
+    bridge?: DashboardEditBridge;
+    route?: { dashboardId?: string; epoch: number };
   };
+  /** Turn-local identifier for dashboard edit delivery and snapshot binding. */
+  turnId?: string;
+  /** Abort signal from assistant-ui for cancelling pending mount waits. */
+  abortSignal?: AbortSignal;
+  /** Device-local top-level dashboard anchor map for this turn. */
+  dashboardSnapshot?: DashboardSnapshot;
   /** The chat session the turn belongs to, for its dashboard cards. */
   sessionId?: string;
   /**
@@ -139,6 +149,8 @@ export type AgentConversationState = {
   sqlVault: SqlPlaceholderVault;
   /** Dashboard cards this turn added to the chat. Reset every turn. */
   dashboardCards: AgentDashboardBlockData[];
+  /** Conversation-local monotonic token allocator for dashboard inventories. */
+  allocateDashboardToken?: () => string;
   /**
    * The last query this turn showed, and where it went, for the turn's one
    * `chat.sql_generated`. Reset every turn, and cleared when a newer message

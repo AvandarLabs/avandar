@@ -12,8 +12,9 @@ import { omitEmptyPageBlock } from "$/agent/pageContext/omitEmptyPageBlock/omitE
 import { SqlTableAlias } from "$/models/chat/SqlTableAlias/SqlTableAlias";
 import { AgentDashboardCardStore } from "@/components/ChatPanel/AgentDashboardCardStore/AgentDashboardCardStore";
 import { createAgentPageNameLoader } from "@/components/ChatPanel/useAvandarChatRuntime/agentPageContext/agentPageNameLoader";
-import { createAgentPageContext } from "@/components/ChatPanel/useAvandarChatRuntime/agentPageContext/createAgentPageContext";
+import * as agentPageContextModule from "@/components/ChatPanel/useAvandarChatRuntime/agentPageContext/createAgentPageContext";
 import { parseAgentPageRoute } from "@/components/ChatPanel/useAvandarChatRuntime/agentPageContext/parseAgentPageRoute";
+import { attachDashboardInventory } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/attachDashboardInventory";
 import { getLastQuestionFromMessages } from "@/components/ChatPanel/useAvandarChatRuntime/getLastQuestionFromMessages/getLastQuestionFromMessages";
 import { isPersonalDataText } from "@/components/privacy/privacy-helpers/detectPii/detectPii";
 import { OFFLINE_SQL_TILE_BUDGET } from "@/lib/agent/dataAgent/offline/offlineContextBudget";
@@ -26,6 +27,7 @@ import type { ChatPageContext } from "$/models/chat/ChatPageContext/ChatPageCont
 import type { Gadget } from "$/models/gadgets/Gadget/Gadget";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { AgentDashboardCardIdentity } from "@/components/ChatPanel/AgentDashboardCardStore/AgentDashboardCardStore";
+import type { AgentLocalDashboardData } from "@/components/ChatPanel/useAvandarChatRuntime/agentPageContext/createAgentPageContext";
 import type {
   AgentTurnGadgetContext,
   DataAgentConversation,
@@ -65,6 +67,39 @@ function _createPageSqlDetectors(
 }
 
 /**
+ * What is on screen for this turn, read for the agent's blocks along with
+ * device-local top-level dashboard data for anchor mapping.
+ */
+export async function readAgentPageContextWithLocalDashboard(
+  page: Readonly<AgentPageInputs>,
+  datasets: readonly DataAgentDataset[],
+  workspaceId: Workspace.Id,
+): Promise<{
+  pageContext: AgentPageContext;
+  localDashboard?: AgentLocalDashboardData;
+}> {
+  try {
+    const loader = createAgentPageNameLoader(workspaceId);
+    const readWithLocal =
+      "createAgentPageContextWithLocalDashboard" in agentPageContextModule
+        ? agentPageContextModule.createAgentPageContextWithLocalDashboard
+        : undefined;
+    if (typeof readWithLocal === "function") {
+      return await readWithLocal({ ...page, datasets, loader });
+    }
+    return {
+      pageContext: await agentPageContextModule.createAgentPageContext({
+        ...page,
+        datasets,
+        loader,
+      }),
+    };
+  } catch {
+    return { pageContext: { app: parseAgentPageRoute(page.pathname).app } };
+  }
+}
+
+/**
  * What is on screen for this turn, read for the agent's blocks. When
  * reading the page fails, the route still names the page, so results keep
  * going where the user is looking.
@@ -74,15 +109,12 @@ export async function readAgentPageContext(
   datasets: readonly DataAgentDataset[],
   workspaceId: Workspace.Id,
 ): Promise<AgentPageContext> {
-  try {
-    return await createAgentPageContext({
-      ...page,
-      datasets,
-      loader: createAgentPageNameLoader(workspaceId),
-    });
-  } catch {
-    return { app: parseAgentPageRoute(page.pathname).app };
-  }
+  const { pageContext } = await readAgentPageContextWithLocalDashboard(
+    page,
+    datasets,
+    workspaceId,
+  );
+  return pageContext;
 }
 
 /** A ref's loaded context, or `unavailable` when it was not loaded. */
@@ -103,6 +135,8 @@ type TurnInputsOptions = {
   conversation: DataAgentConversation;
   datasets: readonly DataAgentDataset[];
   pageContext: AgentPageContext | undefined;
+  localDashboard?: AgentLocalDashboardData;
+  isNewConversation?: boolean;
   turn: Readonly<DataAgentTurnOptions>;
   /**
    * `hosted` redacts SQL and masks names through the conversation's vault
@@ -297,6 +331,24 @@ function _keepText(text: string): string {
  * non-empty tray's attached block repeats last turn's, so the model reads
  * "unchanged", and every mention is named as unavailable.
  */
+function _buildNameOf(options: {
+  gadgetContext: AgentTurnGadgetContext | undefined;
+  isHosted: boolean;
+  mask: (text: string) => string;
+}): (ref: Gadget.Ref) => string {
+  const { gadgetContext, isHosted, mask } = options;
+  return (ref) => {
+    const context = _contextOf({ gadgetContext, ref });
+    return isHosted
+      ? buildAgentGadgetModelName(context, {
+          isSensitive: isPersonalDataText,
+          mask,
+        })
+      : getAgentGadgetName(context);
+  };
+}
+
+/** Builds turn blocks, mention names, dashboard inventory, and card lines. */
 export function buildAgentTurnInputs(
   options: Readonly<TurnInputsOptions>,
 ): AgentTurnInputs {
@@ -304,10 +356,23 @@ export function buildAgentTurnInputs(
   const { gadgetContext } = options.turn;
   const isHosted = options.privacy === "hosted";
   const mask = isHosted ? conversation.sqlVault.maskText : _keepText;
-  const blocks = _buildBlocks(options);
+  const baseBlocks = _buildBlocks(options);
   if (isHosted && options.turn.titleMaskRef) {
     options.turn.titleMaskRef.current = mask;
   }
+  const nameOf = _buildNameOf({ gadgetContext, isHosted, mask });
+  const { blocks, hasFreshInventory } = attachDashboardInventory({
+    conversation,
+    pageContext: options.pageContext,
+    localDashboard: options.localDashboard,
+    isNewConversation: options.isNewConversation,
+    turn: options.turn,
+    blocks: baseBlocks,
+    nameOf,
+    rebuildBlocks: (pageContext) => {
+      return _buildBlocks({ ...options, pageContext });
+    },
+  });
   // A failed load with a tray repeats last turn's tray. With an empty tray
   // the attached block stays empty, so the model hears it was cleared.
   const isTrayUnknown =
@@ -318,15 +383,8 @@ export function buildAgentTurnInputs(
     blocks: isTrayUnknown
       ? { ...blocks, attachedBlock: conversation.lastAttachedBlock }
       : blocks,
-    nameOf: (ref) => {
-      const context = _contextOf({ gadgetContext, ref });
-      return isHosted
-        ? buildAgentGadgetModelName(context, {
-            isSensitive: isPersonalDataText,
-            mask,
-          })
-        : getAgentGadgetName(context);
-    },
+    hasFreshInventory,
+    nameOf,
     // Called only once the blocks above have redacted every piece of the
     // turn's SQL, so the vault holds every value to mask.
     maskAssistantText: mask,

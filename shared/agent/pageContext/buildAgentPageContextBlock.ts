@@ -124,6 +124,23 @@ function _explorerLines({
   ];
 }
 
+function _inventoryLines(
+  inventory: NonNullable<ListedDashboard["inventory"]>,
+): string[] {
+  const itemLines = inventory.items.map((item) => {
+    const matchPart = item.match
+      ? `, questionSpan=${item.match.start}..${item.match.end}`
+      : "";
+    const ambiguousPart = item.ambiguous ? ", ambiguous=true" : "";
+    return `- ${item.id}: #${item.ordinal} ${item.kind} (${item.label}${matchPart}${ambiguousPart})`;
+  });
+  return [
+    "Top-level blocks (structural data only; use bN tokens for before/after position):",
+    ...(itemLines.length > 0 ? itemLines : ["- (empty)"]),
+    `Omitted blocks: ${inventory.omitted}`,
+  ];
+}
+
 function _dashboardLines({
   dashboard,
   options,
@@ -140,6 +157,7 @@ function _dashboardLines({
       return formatTileLine(tile, index, options);
     }),
     ...(hiddenCount > 0 ? [formatHiddenChartsLine(hiddenCount)] : []),
+    ...(dashboard.inventory ? _inventoryLines(dashboard.inventory) : []),
   ];
 }
 

@@ -189,12 +189,135 @@ describe("addAgentDashboardBlock", () => {
         .mockResolvedValue([{ id: "d-mortality", name: "Mortality" }]);
       const turn = _turn({});
 
-      await expect(_ask({ turn, dashboard: "Mortality" })).rejects.toThrow(
-        "offline",
-      );
+      await expect(_ask({ turn, dashboard: "Mortality" })).resolves.toEqual({
+        kind: "unavailable",
+      });
       await expect(_ask({ turn, dashboard: "Mortality" })).resolves.toEqual({
         kind: "card_shown",
       });
+    });
+  });
+
+  describe("placement, bridge delivery, and stale-turn guards", () => {
+    it("requires the other dashboard open for relative placement", async () => {
+      canEditMock.mockResolvedValue(true);
+      loadCandidatesMock.mockResolvedValue([
+        { id: "d-other", name: "Other" },
+      ]);
+      const cards: AgentDashboardBlockData[] = [];
+
+      const result = await addAgentDashboardBlock({
+        turn: _turn({
+          turnId: "turn-0",
+          dashboardSnapshot: {
+            dashboardId: "d-open",
+            turnId: "turn-0",
+            inventory: {
+              items: [
+                { id: "b1", ordinal: 1, kind: "heading", label: "heading" },
+              ],
+              omitted: 0,
+            },
+            anchors: new Map([
+              ["b1", { anchorId: "live-heading", ordinal: 1 }],
+            ]),
+          },
+        }),
+        cards,
+        request: {
+          dashboard: "Other",
+          block: { ...HEADING, position: { after: "b1" } },
+        },
+      });
+
+      expect(result).toEqual({ kind: "open_dashboard" });
+      expect(cards).toHaveLength(0);
+    });
+
+    it("resolves an unsaved heading anchor and submits through the bridge", async () => {
+      const submit = vi.fn().mockResolvedValue("applied");
+      const turn = _turn({
+        turnId: "turn-1",
+        dashboardSnapshot: {
+          dashboardId: "d-open",
+          turnId: "turn-1",
+          inventory: {
+            items: [
+              { id: "b1", ordinal: 1, kind: "heading", label: "heading" },
+            ],
+            omitted: 0,
+          },
+          anchors: new Map([
+            ["b1", { anchorId: "live-heading", ordinal: 1 }],
+          ]),
+        },
+        dashboardEditor: {
+          activeDashboardId: "d-open",
+          dispatch: { queuePendingBlock: vi.fn() } as never,
+          getState: () => {
+            return { editorData: { content: [] } } as never;
+          },
+          route: { dashboardId: "d-open", epoch: 3 },
+          bridge: {
+            getRoute: () => {
+              return { dashboardId: "d-open", epoch: 3 };
+            },
+            submit,
+          },
+        },
+      });
+
+      const result = await addAgentDashboardBlock({
+        turn,
+        cards: [],
+        request: {
+          dashboard: "current",
+          block: { ...HEADING, position: { after: "b1" } },
+        },
+      });
+
+      expect(result).toEqual({ kind: "added_to_editor" });
+      expect(submit).toHaveBeenCalledWith(
+        expect.objectContaining({
+          dashboardId: "d-open",
+          epoch: 3,
+          pendingId: "turn-1",
+          edit: expect.objectContaining({
+            kind: "insert",
+            placement: {
+              side: "after",
+              anchorId: "live-heading",
+              ordinal: 1,
+            },
+          }),
+        }),
+      );
+    });
+
+    it("drops superseded lookups without submitting", async () => {
+      let current = true;
+      const submit = vi.fn().mockResolvedValue("applied");
+      canEditMock.mockImplementation(async () => {
+        current = false;
+        return true;
+      });
+      loadCandidatesMock.mockResolvedValue([
+        { id: "d-other", name: "Other" },
+      ]);
+      const cards: AgentDashboardBlockData[] = [];
+
+      const result = await addAgentDashboardBlock({
+        turn: _turn({}),
+        cards,
+        request: { dashboard: "Other", block: HEADING },
+        isCurrentTurn: () => {
+          return current;
+        },
+      });
+
+      expect(result).toEqual({ kind: "stale" });
+      expect(submit).not.toHaveBeenCalled();
+      expect(cards).toHaveLength(0);
     });
   });
 

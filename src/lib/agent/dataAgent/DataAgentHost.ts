@@ -25,12 +25,17 @@ export type DataAgentUserAnswer =
   | { kind: "dismissed" }
   | { kind: "deferred" };
 
-/** How adding a dashboard block ended. */
+/** How a dashboard edit (add block or rename) ended. */
 export type DataAgentDashboardBlockOutcome =
-  | { kind: "added_to_editor" }
+  | { kind: "added_to_editor"; fallback?: boolean }
   | { kind: "card_shown" }
+  | { kind: "unchanged" }
+  | { kind: "open_dashboard" }
   | { kind: "no_current" }
-  | { kind: "not_found" };
+  | { kind: "not_found" }
+  | { kind: "unavailable" }
+  | { kind: "invalid" }
+  | { kind: "stale" };
 
 /**
  * Everything the data agent's tools need from the place they run: the browser
@@ -109,6 +114,16 @@ export type DataAgentHost = {
     request: Readonly<{
       dashboard: string;
       block: ChatGeneratedDashboardBlock;
+    }>,
+  ) => Promise<DataAgentDashboardBlockOutcome>;
+  /**
+   * Renames the dashboard the agent named: unsaved in the open editor, or as
+   * a card the user confirms. Absent on a host that cannot edit dashboards.
+   */
+  renameDashboard?: (
+    request: Readonly<{
+      dashboard: string;
+      title: string;
     }>,
   ) => Promise<DataAgentDashboardBlockOutcome>;
   /**

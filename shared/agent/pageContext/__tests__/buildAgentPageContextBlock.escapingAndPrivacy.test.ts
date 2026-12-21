@@ -148,6 +148,36 @@ describe("buildAgentPageContextBlock escaping and privacy", () => {
     expect(block).not.toContain("jane.doe");
   });
 
+  it("renders bounded dashboard inventory lines without leaking saved text", () => {
+    const block = _block({
+      app: "dashboard",
+      dashboard: {
+        id: "d1",
+        name: "Overview",
+        tiles: [],
+        inventory: {
+          items: [
+            {
+              id: "b1",
+              ordinal: 1,
+              kind: "heading",
+              label: "heading",
+              match: { start: 6, end: 13 },
+            },
+            { id: "b2", ordinal: 2, kind: "chart", label: "bar chart" },
+          ],
+          omitted: 0,
+        },
+      },
+    });
+
+    expect(block).toContain("Top-level blocks");
+    expect(block).toContain("b1: #1 heading (heading, questionSpan=6..13)");
+    expect(block).toContain("b2: #2 chart (bar chart)");
+    expect(block).toContain("Omitted blocks: 0");
+    expect(block).not.toContain("SECRET");
+  });
+
   it("redacts SQL before table names become aliases", () => {
     const seen: string[] = [];
     buildAgentPageContextBlock({

@@ -54,6 +54,8 @@ export type AgentTurnInputs = {
   unmaskReplyText?: (text: string) => string;
   /** Lines about dashboard cards the user resolved, sent first. */
   dashboardCardLines?: readonly string[];
+  /** True when the page block carries a fresh dashboard inventory. */
+  hasFreshInventory?: boolean;
   /** Runs after a kept reply, to mark those cards heard. */
   onReplied?: () => void;
 };
@@ -67,7 +69,10 @@ type AskConversationDataAgentOptions = {
    * The turn's blocks and mention names, built from the conversation it
    * goes to, whose vault hides personal values in every block's SQL.
    */
-  buildTurnInputs?: (conversation: DataAgentConversation) => AgentTurnInputs;
+  buildTurnInputs?: (
+    conversation: DataAgentConversation,
+    context?: { isNew: boolean },
+  ) => AgentTurnInputs;
   createConversation: (
     turnRef: AgentConversationState["turnRef"],
   ) => Promise<DataAgentConversation>;
@@ -190,6 +195,7 @@ function _buildTurnText(options: BuildTurnTextOptions): string {
     previousAttachedBlock: conversation.lastAttachedBlock,
     mentionedBlock: blocks.mentionedBlock,
     dashboardCardLines: inputs?.dashboardCardLines,
+    hasFreshInventory: inputs?.hasFreshInventory,
     isRetry,
   });
 }
@@ -216,7 +222,7 @@ export async function askConversationDataAgent(
     turn,
   });
   options.onConversationReady?.(conversation);
-  const inputs = options.buildTurnInputs?.(conversation);
+  const inputs = options.buildTurnInputs?.(conversation, { isNew });
   const blocks = inputs?.blocks ?? {};
   const text = _buildTurnText({
     turn,

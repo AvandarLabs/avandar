@@ -8,7 +8,7 @@ import { AvaSupabase } from "$/db/supabase/AvaSupabase";
 import { WorkspaceQuerySession } from "@/clients/qetl/WorkspaceQuerySession/WorkspaceQuerySession";
 import {
   buildAgentTurnInputs,
-  readAgentPageContext,
+  readAgentPageContextWithLocalDashboard,
 } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/buildAgentTurnInputs";
 import { createAgentConversation } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/createConversationAgentHost/createConversationAgentHost";
 import {
@@ -154,18 +154,26 @@ export async function runDataAgentTurn(
   const existing = conversationsByChat.get(buildConversationKey(options));
   const datasets =
     existing?.datasets ?? (await loadDataAgentDatasets(options.workspaceId));
-  const pageContext = page
-    ? await readAgentPageContext(page, datasets, options.workspaceId)
+  const pageRead = page
+    ? await readAgentPageContextWithLocalDashboard(
+        page,
+        datasets,
+        options.workspaceId,
+      )
     : undefined;
+  const pageContext = pageRead?.pageContext;
+  const turn: DataAgentTurnOptions = { ...options, pageContext };
   return askConversationDataAgent({
     conversations: conversationsByChat,
-    turn: { ...options, pageContext },
-    buildTurnInputs: (conversation) => {
+    turn,
+    buildTurnInputs: (conversation, context) => {
       return buildAgentTurnInputs({
         conversation,
         datasets,
         pageContext,
-        turn: options,
+        localDashboard: pageRead?.localDashboard,
+        isNewConversation: context?.isNew,
+        turn,
         privacy: "hosted",
       });
     },

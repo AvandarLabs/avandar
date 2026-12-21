@@ -98,16 +98,55 @@ async function _checkChart({
  */
 function _describePlacement({
   kind,
+  fallback,
   shape,
 }: Readonly<{
   kind: "added_to_editor" | "card_shown";
+  fallback?: boolean;
   shape: string | undefined;
 }>): string {
   const placement =
     kind === "added_to_editor"
-      ? "Added to the open dashboard (unsaved)."
+      ? fallback
+        ? "Could not find that anchor, so the block was appended at the bottom of the open dashboard (unsaved)."
+        : "Added to the open dashboard (unsaved)."
       : "The card is on the user's screen. Nothing changes until they confirm.";
   return shape ? `${placement} The chart has ${shape}.` : placement;
+}
+
+type NonAppliedOutcome = Exclude<
+  DataAgentDashboardBlockOutcome,
+  { kind: "added_to_editor" } | { kind: "card_shown" }
+>;
+
+function _nonAppliedToolResult(options: {
+  outcome: NonAppliedOutcome;
+  dashboard: string;
+}): DashboardToolResult {
+  const { outcome, dashboard } = options;
+  const textByKind: Record<NonAppliedOutcome["kind"], string> = {
+    unchanged: "That block is already on the dashboard.",
+    open_dashboard:
+      "Ask the user to open that dashboard first to place a block relative to its content.",
+    no_current:
+      "No dashboard is on this page. Ask the user which dashboard they mean.",
+    not_found: `No dashboard named "${dashboard}" that the user can edit. Tell the user, and ask which dashboard they mean.`,
+    unavailable:
+      "That dashboard is currently unavailable to edit. Tell the user.",
+    invalid: "The dashboard edit contained invalid or unresolved values.",
+    stale: "The dashboard view changed before the edit could be applied.",
+  };
+  const flags =
+    outcome.kind === "unchanged" || outcome.kind === "stale"
+      ? { terminate: true }
+      : outcome.kind === "invalid"
+        ? { isError: true }
+        : {};
+  return _reply({
+    text: textByKind[outcome.kind],
+    outcome: outcome.kind,
+    flags,
+  });
 }
 
 /** What the model reads once the host has placed the block, or could not. */
@@ -122,26 +161,19 @@ function _toToolResult({
   context: QueryToolContext;
   shape?: string;
 }>): DashboardToolResult {
-  switch (outcome.kind) {
-    case "added_to_editor":
-    case "card_shown":
-      context.state.dashboardBlock = { summary: params.summary };
-      return _reply({
-        text: _describePlacement({ kind: outcome.kind, shape }),
-        outcome: outcome.kind,
-        flags: { terminate: true },
-      });
-    case "no_current":
-      return _reply({
-        text: "No dashboard is on this page. Ask the user which dashboard they mean.",
-        outcome: outcome.kind,
-      });
-    case "not_found":
-      return _reply({
-        text: `No dashboard named "${params.dashboard}" that the user can edit. Tell the user, and ask which dashboard they mean.`,
-        outcome: outcome.kind,
-      });
+  if (outcome.kind === "added_to_editor" || outcome.kind === "card_shown") {
+    context.state.dashboardBlock = { summary: params.summary };
+    return _reply({
+      text: _describePlacement({
+        kind: outcome.kind,
+        fallback: outcome.kind === "added_to_editor" ? outcome.fallback : false,
+        shape,
+      }),
+      outcome: outcome.kind,
+      flags: { terminate: true },
+    });
   }
+  return _nonAppliedToolResult({ outcome, dashboard: params.dashboard });
 }
 
 /**

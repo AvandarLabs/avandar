@@ -20,6 +20,8 @@ export type BrowserDataAgentHostOptions = {
   checkQuery?: DataAgentHost["checkQuery"];
   /** Places a dashboard block in the open editor or on a card. */
   addDashboardBlock?: DataAgentHost["addDashboardBlock"];
+  /** Renames a dashboard in the open editor or on a card. */
+  renameDashboard?: DataAgentHost["renameDashboard"];
   /**
    * Records and shows a question card in the chat panel. The turn number
    * is the caller's, which reads the thread.
@@ -89,6 +91,7 @@ export function createBrowserDataAgentHost(
     showQuery: options.showQuery,
     checkQuery: options.checkQuery,
     addDashboardBlock: options.addDashboardBlock,
+    renameDashboard: options.renameDashboard,
     readColumnValues: (sql) => {
       return _readColumnValues({ workspaceId: options.workspaceId, sql });
     },

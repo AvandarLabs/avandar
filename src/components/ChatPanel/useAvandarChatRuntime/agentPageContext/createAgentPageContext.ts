@@ -3,6 +3,7 @@ import {
   extractSavedDashboardTiles,
 } from "@/components/ChatPanel/useAvandarChatRuntime/agentPageContext/extractDashboardTiles";
 import { parseAgentPageRoute } from "@/components/ChatPanel/useAvandarChatRuntime/agentPageContext/parseAgentPageRoute";
+import { upgradeAvaPageData } from "@/views/DashboardApp/AvaPage/utils/upgradeAvaPageData";
 import type { DataAgentDataset } from "$/agent/dataAgent/buildDataAgentSystemPrompt";
 import type {
   AgentPageContext,
@@ -10,7 +11,17 @@ import type {
 } from "$/agent/pageContext/AgentPageContext";
 import type { ChatPageContext } from "$/models/chat/ChatPageContext/ChatPageContext";
 import type { AgentPageRoute } from "@/components/ChatPanel/useAvandarChatRuntime/agentPageContext/parseAgentPageRoute";
+import type {
+  AvaPageData,
+  AvaPageGenericData,
+} from "@/views/DashboardApp/AvaPage/AvaPage.types";
 import type { DashboardEditorAppState } from "@/views/DashboardApp/DashboardEditorStateManager/DashboardEditorStateManager";
+
+/** Local dashboard Puck data kept on device for per-turn anchor mapping. */
+export type AgentLocalDashboardData = {
+  readonly dashboardId: string;
+  readonly data: AvaPageData;
+};
 
 /**
  * Loads names the page state does not hold, with the user's own access. The
@@ -70,30 +81,56 @@ function _extractEditorTiles(editorData: unknown): readonly AgentPageTile[] {
   }
 }
 
-async function _loadSavedDashboard(options: {
-  idOrSlug: string;
-  loader: AgentPageNameLoader;
-}): Promise<AgentPageContext["dashboard"]> {
-  const { idOrSlug, loader } = options;
-  return await _tryLoad(async () => {
-    const dashboard = await loader.getDashboard(idOrSlug);
-    return dashboard
-      ? {
-          id: dashboard.id ?? idOrSlug,
-          name: dashboard.name,
-          tiles: extractSavedDashboardTiles(dashboard.config),
-        }
-      : undefined;
-  });
+function _safeUpgradeSavedConfig(config: unknown): AvaPageData | undefined {
+  try {
+    return upgradeAvaPageData(config as AvaPageGenericData);
+  } catch {
+    return undefined;
+  }
 }
 
-async function _readDashboard(
+async function _loadSavedDashboardWithData(options: {
+  idOrSlug: string;
+  loader: AgentPageNameLoader;
+}): Promise<{
+  dashboard: AgentPageContext["dashboard"];
+  localDashboard?: AgentLocalDashboardData;
+}> {
+  const { idOrSlug, loader } = options;
+  const loaded = await _tryLoad(async () => {
+    const dashboard = await loader.getDashboard(idOrSlug);
+    if (!dashboard) {
+      return undefined;
+    }
+    const resolvedId = dashboard.id ?? idOrSlug;
+    const upgraded = _safeUpgradeSavedConfig(dashboard.config);
+    return {
+      dashboard: {
+        id: resolvedId,
+        name: dashboard.name,
+        tiles: extractSavedDashboardTiles(dashboard.config),
+      },
+      ...(upgraded
+        ? { localDashboard: { dashboardId: resolvedId, data: upgraded } }
+        : {}),
+    };
+  });
+  return loaded ?? { dashboard: undefined };
+}
+
+async function _readDashboardWithData(
   options: Readonly<CreateAgentPageContextOptions & { idOrSlug: string }>,
-): Promise<AgentPageContext["dashboard"]> {
+): Promise<{
+  dashboard: AgentPageContext["dashboard"];
+  localDashboard?: AgentLocalDashboardData;
+}> {
   const { idOrSlug } = options;
   const { activeDashboardId, editorData } = options.dashboardEditorState;
   if (activeDashboardId !== idOrSlug || !editorData) {
-    return await _loadSavedDashboard({ idOrSlug, loader: options.loader });
+    return await _loadSavedDashboardWithData({
+      idOrSlug,
+      loader: options.loader,
+    });
   }
   const editorTitle = String(editorData.root?.props?.title ?? "").trim();
   const savedName = editorTitle
@@ -104,9 +141,12 @@ async function _readDashboard(
         })
       )?.name;
   return {
-    id: idOrSlug,
-    name: editorTitle || savedName || UNTITLED_DASHBOARD_NAME,
-    tiles: _extractEditorTiles(editorData),
+    dashboard: {
+      id: idOrSlug,
+      name: editorTitle || savedName || UNTITLED_DASHBOARD_NAME,
+      tiles: _extractEditorTiles(editorData),
+    },
+    localDashboard: { dashboardId: idOrSlug, data: editorData },
   };
 }
 
@@ -148,43 +188,41 @@ function _readExplorer(
 
 async function _readPageParts(
   options: Readonly<CreateAgentPageContextOptions & { route: AgentPageRoute }>,
-): Promise<Omit<AgentPageContext, "app">> {
+): Promise<{
+  parts: Omit<AgentPageContext, "app">;
+  localDashboard?: AgentLocalDashboardData;
+}> {
   const { route, chatPageContext, datasets, loader } = options;
-  switch (route.app) {
-    case "data-explorer":
-      return {
-        dataset: _findDataset({
-          datasets,
-          id: chatPageContext.openDatasetId,
-        }),
+  if (route.app === "data-explorer") {
+    return {
+      parts: {
+        dataset: _findDataset({ datasets, id: chatPageContext.openDatasetId }),
         explorer: _readExplorer(chatPageContext),
-      };
-    case "dataset":
-      return { dataset: _findDataset({ datasets, id: route.id }) };
-    case "dashboard":
-      return {
-        dashboard: await _readDashboard({ ...options, idOrSlug: route.id }),
-      };
-    case "map":
-      return {
-        map: await _readNamed({
-          id: route.id,
-          load: (id) => {
-            return loader.getMapName(id);
-          },
-        }),
-      };
-    case "case-type":
-      return {
-        caseType: await _readCaseType({ caseTypeId: route.id, loader }),
-      };
-    case "case":
-      return {
-        caseType: await _readCaseType({ caseTypeId: route.parentId, loader }),
-      };
-    default:
-      return {};
+      },
+    };
   }
+  if (route.app === "dataset") {
+    return { parts: { dataset: _findDataset({ datasets, id: route.id }) } };
+  }
+  if (route.app === "dashboard") {
+    const read = await _readDashboardWithData({
+      ...options,
+      idOrSlug: route.id,
+    });
+    return {
+      parts: { dashboard: read.dashboard },
+      localDashboard: read.localDashboard,
+    };
+  }
+  if (route.app === "map") {
+    const map = await _readNamed({ id: route.id, load: loader.getMapName });
+    return { parts: { map } };
+  }
+  if (route.app === "case-type" || route.app === "case") {
+    const caseTypeId = route.app === "case" ? route.parentId : route.id;
+    return { parts: { caseType: await _readCaseType({ caseTypeId, loader }) } };
+  }
+  return { parts: {} };
 }
 
 /** Drops keys whose value is undefined, so contexts compare cleanly. */
@@ -197,16 +235,32 @@ function _withoutEmpty(context: AgentPageContext): AgentPageContext {
 }
 
 /**
+ * Reads the agent's page context along with device-local top-level dashboard
+ * data (never sent directly to the model) for building per-turn anchors.
+ */
+export async function createAgentPageContextWithLocalDashboard(
+  options: Readonly<CreateAgentPageContextOptions>,
+): Promise<{
+  pageContext: AgentPageContext;
+  localDashboard?: AgentLocalDashboardData;
+}> {
+  const route = parseAgentPageRoute(options.pathname);
+  const { parts, localDashboard } = await _readPageParts({ ...options, route });
+  return {
+    pageContext: _withoutEmpty({ app: route.app, ...parts }),
+    localDashboard,
+  };
+}
+
+/**
  * What is on screen when the user sends a message, for the agent's page
  * block: the route, the Data Explorer's state, the dashboard editor's live
- * data, and names loaded with the user's access. A name that fails to load
- * is left out rather than failing the turn. A case contributes only its
- * case type, never the case's own name.
+ * data, and names loaded with the user's access.
  */
 export async function createAgentPageContext(
   options: Readonly<CreateAgentPageContextOptions>,
 ): Promise<AgentPageContext> {
-  const route = parseAgentPageRoute(options.pathname);
-  const parts = await _readPageParts({ ...options, route });
-  return _withoutEmpty({ app: route.app, ...parts });
+  const { pageContext } =
+    await createAgentPageContextWithLocalDashboard(options);
+  return pageContext;
 }

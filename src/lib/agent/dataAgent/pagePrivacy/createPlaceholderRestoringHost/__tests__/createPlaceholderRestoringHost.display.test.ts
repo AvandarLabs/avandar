@@ -140,14 +140,14 @@ describe("createPlaceholderRestoringHost (dashboard and display)", () => {
     });
   });
 
-  it("leaves a placeholder the vault does not hold as written in each text it shows", async () => {
+  it("leaves a placeholder the vault does not hold as written in query and askUser, and rejects it in dashboard edits", async () => {
     const inner = createInnerHost({
       addDashboardBlock: vi.fn().mockResolvedValue({ kind: "card_shown" }),
     });
     const host = createPlaceholderRestoringHost(inner, createVault());
 
     await host.showQuery({ sql: MODEL_SQL, summary: "About <value 9>." });
-    await host.addDashboardBlock!({
+    const blockOutcome = await host.addDashboardBlock!({
       dashboard: "current",
       block: { kind: "HeadingBlock", text: "About <value 9>.", level: 2 },
     });
@@ -161,14 +161,47 @@ describe("createPlaceholderRestoringHost (dashboard and display)", () => {
     expect(inner.showQuery).toHaveBeenCalledWith(
       expect.objectContaining({ summary: "About <value 9>." }),
     );
-    expect(inner.addDashboardBlock).toHaveBeenCalledWith(
-      expect.objectContaining({
-        block: expect.objectContaining({ text: "About <value 9>." }),
-      }),
-    );
+    expect(blockOutcome).toEqual({ kind: "invalid" });
+    expect(inner.addDashboardBlock).not.toHaveBeenCalled();
     expect(inner.askUser).toHaveBeenCalledWith(
       expect.objectContaining({ question: "About <value 9>?" }),
     );
+  });
+
+  it("restores renameDashboard titles on device and rejects unresolved or oversized titles", async () => {
+    const renameDashboard = vi
+      .fn()
+      .mockResolvedValue({ kind: "added_to_editor" });
+    const vault = createVault();
+    const host = createPlaceholderRestoringHost(
+      createInnerHost({ renameDashboard }),
+      vault,
+    );
+
+    await expect(
+      host.renameDashboard!({
+        dashboard: "current",
+        title: "Cases in <value 1>",
+      }),
+    ).resolves.toEqual({ kind: "added_to_editor" });
+    expect(renameDashboard).toHaveBeenCalledWith({
+      dashboard: "current",
+      title: "Cases in Kings",
+    });
+
+    renameDashboard.mockClear();
+    for (const badTitle of ["<value 999>", "[earlier value]", "< Value 1 >"]) {
+      await expect(
+        host.renameDashboard!({ dashboard: "current", title: badTitle }),
+      ).resolves.toEqual({ kind: "invalid" });
+    }
+    expect(renameDashboard).not.toHaveBeenCalled();
+
+    const oversizedTitle = `${"A".repeat(198)}<value 1>`;
+    await expect(
+      host.renameDashboard!({ dashboard: "current", title: oversizedTitle }),
+    ).resolves.toEqual({ kind: "invalid" });
+    expect(renameDashboard).not.toHaveBeenCalled();
   });
 
   it("changes nothing a device turn shows, since its vault holds no value", async () => {

@@ -4,6 +4,7 @@ import {
 } from "@/clients/dashboards/agentDashboards/agentDashboards";
 import { AgentDashboardBlock } from "@/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardBlock";
 import { ChatAnalyticsPayloads } from "@/components/ChatPanel/useAvandarChatRuntime/ChatAnalyticsPayloads/ChatAnalyticsPayloads";
+import { getPlacementFromPosition } from "@/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardSnapshot/dashboardSnapshot";
 import { resolveAgentDashboardTarget } from "@/lib/agent/dataAgent/dashboards/resolveAgentDashboardTarget";
 import { AnalyticsClient } from "@/lib/analytics/AnalyticsClient";
 import { buildPendingDashboardBlock } from "@/views/DashboardApp/AvaPage/pblocks/buildPendingDashboardBlock/buildPendingDashboardBlock";
@@ -18,12 +19,49 @@ import type {
   DataAgentDashboardBlockOutcome,
   DataAgentHost,
 } from "@/lib/agent/dataAgent/DataAgentHost";
+import type {
+  DashboardEdit,
+  Placement,
+} from "@/views/DashboardApp/AvaPage/utils/applyDashboardEdit/applyDashboardEdit";
 
 type AddDashboardBlockRequest = Parameters<
   NonNullable<DataAgentHost["addDashboardBlock"]>
 >[0];
+type RenameDashboardRequest = Parameters<
+  NonNullable<DataAgentHost["renameDashboard"]>
+>[0];
 
-/** Every dashboard the turn's mentions and tray name. */
+type RouteDashboardEditRequest =
+  | { kind: "insert"; dashboard: string; block: ChatGeneratedDashboardBlock }
+  | { kind: "rename"; dashboard: string; title: string };
+
+type ResolvedPlacement =
+  | { kind: "open_dashboard" }
+  | { kind: "stale" }
+  | { kind: "resolved"; placement: Placement; fallback: boolean };
+
+type DeliverToEditorOptions = Readonly<{
+  turn: DataAgentTurnOptions;
+  editor: NonNullable<DataAgentTurnOptions["dashboardEditor"]>;
+  dashboardId: string;
+  request: RouteDashboardEditRequest;
+  placement: Placement;
+  fallback: boolean;
+  isCurrent: () => boolean;
+}>;
+
+type RouteDashboardEditOptions = Readonly<{
+  turn: DataAgentTurnOptions;
+  cards: AgentDashboardBlockData[];
+  request: RouteDashboardEditRequest;
+  isCurrentTurn?: () => boolean;
+}>;
+
+const workspaceDashboardsByTurn = new WeakMap<
+  DataAgentTurnOptions,
+  Promise<readonly AgentDashboardCandidate[]>
+>();
+
 function _contextDashboardsOf(
   gadgetContext: AgentTurnGadgetContext | undefined,
 ): AgentDashboardCandidate[] {
@@ -34,20 +72,6 @@ function _contextDashboardsOf(
   });
 }
 
-/**
- * The workspace's dashboards each turn loaded, by the turn's options. A turn
- * is a fresh object, so nothing carries over to the next one.
- */
-const workspaceDashboardsByTurn = new WeakMap<
-  DataAgentTurnOptions,
-  Promise<readonly AgentDashboardCandidate[]>
->();
-
-/**
- * The workspace's dashboards, loaded once per turn however many times the
- * agent names a dashboard. A failed load is not kept, so the next call
- * tries again.
- */
 function _loadWorkspaceDashboardsOnce(
   turn: DataAgentTurnOptions,
 ): Promise<readonly AgentDashboardCandidate[]> {
@@ -63,82 +87,298 @@ function _loadWorkspaceDashboardsOnce(
   return loading;
 }
 
-/**
- * Queues the block unsaved into the open editor and logs that it reached
- * the dashboard. The payload is built first, so its count reads the
- * editor's content before the block lands.
- */
-function _queueIntoEditor(
+function _stripPosition(
+  block: ChatGeneratedDashboardBlock,
+): ChatGeneratedDashboardBlock {
+  const { position: _ignoredPosition, ...stored } = block;
+  return stored;
+}
+
+function _isRelativePosition(
+  position: ChatGeneratedDashboardBlock["position"],
+): boolean {
+  return position !== undefined && typeof position === "object";
+}
+
+function _getInsertPlacement(
   options: Readonly<{
     turn: DataAgentTurnOptions;
-    editor: NonNullable<DataAgentTurnOptions["dashboardEditor"]>;
     block: ChatGeneratedDashboardBlock;
-    dashboardId: string;
+    targetDashboardId: string | undefined;
   }>,
-): void {
-  const { editor, block, dashboardId } = options;
-  const payload = ChatAnalyticsPayloads.fromDashboardBlock({
-    block,
-    dashboardId,
-    editorState: editor.getState(),
+): ResolvedPlacement {
+  const { turn, block, targetDashboardId } = options;
+  if (_isRelativePosition(block.position) && !targetDashboardId) {
+    return { kind: "open_dashboard" };
+  }
+  const resolved = getPlacementFromPosition({
+    dashboardId: targetDashboardId ?? "",
+    turnId: turn.turnId ?? turn.dashboardSnapshot?.turnId ?? "",
+    position: block.position,
+    snapshot: turn.dashboardSnapshot,
   });
-  editor.dispatch.queuePendingBlock({
-    pendingId: crypto.randomUUID(),
-    block: buildPendingDashboardBlock(block),
-    dashboardId,
-  });
+  if (resolved === "open_dashboard" || resolved === "stale") {
+    return { kind: resolved };
+  }
+  return {
+    kind: "resolved",
+    placement: resolved,
+    fallback: "fallback" in resolved ? resolved.fallback : false,
+  };
+}
+
+function _logBlockAdded(options: {
+  turn: DataAgentTurnOptions;
+  payload: ReturnType<typeof ChatAnalyticsPayloads.fromDashboardBlock>;
+}): void {
   void AnalyticsClient.logEvent({
     event: "dashboard.block_added_via_chat",
     workspaceId: options.turn.workspaceId,
     app: "dashboards",
-    payload,
+    payload: options.payload,
   });
 }
 
-/**
- * The browser's `addDashboardBlock`. Finds the dashboard the agent named
- * on this device, then queues the block unsaved into the open editor, or
- * adds a card to this turn's reply. Nothing is saved here: a card saves
- * only when the user confirms it.
- */
-export async function addAgentDashboardBlock(
-  options: Readonly<{
-    turn: DataAgentTurnOptions;
-    cards: AgentDashboardBlockData[];
-    request: AddDashboardBlockRequest;
-  }>,
+type SubmitToBridgeOptions = {
+  turn: DataAgentTurnOptions;
+  editor: NonNullable<DataAgentTurnOptions["dashboardEditor"]>;
+  dashboardId: string;
+  edit: DashboardEdit;
+  payload:
+    | ReturnType<typeof ChatAnalyticsPayloads.fromDashboardBlock>
+    | undefined;
+  fallback: boolean;
+  isCurrent: () => boolean;
+};
+
+async function _submitToBridge(
+  options: SubmitToBridgeOptions,
 ): Promise<DataAgentDashboardBlockOutcome> {
-  const { turn, request } = options;
-  const pageDashboard = turn.pageContext?.dashboard;
-  const target = await resolveAgentDashboardTarget({
-    requested: request.dashboard,
-    openEditorDashboardId: turn.dashboardEditor?.activeDashboardId,
-    pageDashboard: pageDashboard
-      ? { id: pageDashboard.id, name: pageDashboard.name }
-      : undefined,
-    contextDashboards: _contextDashboardsOf(turn.gadgetContext),
-    loadWorkspaceDashboards: () => {
-      return _loadWorkspaceDashboardsOnce(turn);
-    },
-    canEdit: canEditDashboard,
+  const { turn, editor, dashboardId, edit, payload, fallback, isCurrent } =
+    options;
+  const outcome = await editor.bridge!.submit({
+    dashboardId,
+    epoch: editor.route?.epoch ?? 0,
+    pendingId: turn.turnId ?? crypto.randomUUID(),
+    edit,
+    isCurrent,
+    signal: turn.abortSignal,
   });
-  if (target.kind === "editor" && turn.dashboardEditor) {
-    _queueIntoEditor({
-      turn,
-      editor: turn.dashboardEditor,
-      block: request.block,
-      dashboardId: target.dashboardId,
-    });
-    return { kind: "added_to_editor" };
+  if (outcome === "applied" || outcome === "fallback") {
+    if (payload) {
+      _logBlockAdded({ turn, payload });
+    }
+    return {
+      kind: "added_to_editor",
+      ...(fallback || outcome === "fallback" ? { fallback: true } : {}),
+    };
   }
-  if (target.kind === "card") {
-    options.cards.push(
-      AgentDashboardBlock.create({
-        block: request.block,
-        candidates: target.candidates,
+  return { kind: outcome };
+}
+
+async function _deliverToEditor(
+  options: DeliverToEditorOptions,
+): Promise<DataAgentDashboardBlockOutcome> {
+  const { turn, editor, dashboardId, request, placement, fallback } = options;
+  const storedBlock =
+    request.kind === "insert" ? _stripPosition(request.block) : undefined;
+  const payload = storedBlock
+    ? ChatAnalyticsPayloads.fromDashboardBlock({
+        block: storedBlock,
+        dashboardId,
+        editorState: editor.getState(),
+      })
+    : undefined;
+  const edit: DashboardEdit =
+    request.kind === "rename"
+      ? { kind: "rename", title: request.title }
+      : { kind: "insert", item: buildPendingDashboardBlock(storedBlock!), placement };
+  if (editor.bridge) {
+    return _submitToBridge({ ...options, edit, payload });
+  }
+  if (request.kind !== "insert" || !storedBlock) {
+    return { kind: "unavailable" };
+  }
+  editor.dispatch.queuePendingBlock({
+    pendingId: turn.turnId ?? crypto.randomUUID(),
+    block: buildPendingDashboardBlock(storedBlock),
+    dashboardId,
+  });
+  if (payload) {
+    _logBlockAdded({ turn, payload });
+  }
+  return { kind: "added_to_editor", ...(fallback ? { fallback: true } : {}) };
+}
+
+function _pushCard(options: {
+  cards: AgentDashboardBlockData[];
+  candidates: readonly AgentDashboardCandidate[];
+  request: RouteDashboardEditRequest;
+  placement: Placement;
+}): DataAgentDashboardBlockOutcome {
+  const { cards, candidates, request, placement } = options;
+  if (request.kind === "rename") {
+    cards.push(
+      AgentDashboardBlock.createEdit({
+        proposal: { kind: "rename", title: request.title },
+        candidates,
       }),
     );
     return { kind: "card_shown" };
   }
+  const isRelative = _isRelativePosition(request.block.position);
+  cards.push(
+    AgentDashboardBlock.createEdit({
+      proposal: {
+        kind: "insert",
+        block: _stripPosition(request.block),
+        placement,
+        ...(isRelative && candidates[0]
+          ? { anchorDashboardId: candidates[0].id }
+          : {}),
+      },
+      candidates,
+    }),
+  );
+  return { kind: "card_shown" };
+}
+
+function _getOpenEditorDashboardId(
+  editor: DataAgentTurnOptions["dashboardEditor"],
+): string | undefined {
+  return editor
+    ? editor.route
+      ? editor.route.dashboardId
+      : editor.activeDashboardId
+    : undefined;
+}
+
+async function _resolveTargetSafe(options: {
+  turn: DataAgentTurnOptions;
+  requested: string;
+}): Promise<
+  Awaited<ReturnType<typeof resolveAgentDashboardTarget>> | undefined
+> {
+  const { turn, requested } = options;
+  const pageDashboard = turn.pageContext?.dashboard;
+  try {
+    return await resolveAgentDashboardTarget({
+      requested,
+      openEditorDashboardId: _getOpenEditorDashboardId(turn.dashboardEditor),
+      pageDashboard: pageDashboard
+        ? { id: pageDashboard.id, name: pageDashboard.name }
+        : undefined,
+      contextDashboards: _contextDashboardsOf(turn.gadgetContext),
+      loadWorkspaceDashboards: () => {
+        return _loadWorkspaceDashboardsOnce(turn);
+      },
+      canEdit: canEditDashboard,
+    });
+  } catch {
+    return undefined;
+  }
+}
+
+function _getPlacementForTarget(options: {
+  turn: DataAgentTurnOptions;
+  request: RouteDashboardEditRequest;
+  target: Awaited<ReturnType<typeof resolveAgentDashboardTarget>>;
+}): ResolvedPlacement {
+  const { turn, request, target } = options;
+  if (request.kind !== "insert") {
+    return {
+      kind: "resolved",
+      placement: { edge: "bottom", fallback: false },
+      fallback: false,
+    };
+  }
+  const targetDashboardId =
+    target.kind === "editor"
+      ? target.dashboardId
+      : target.kind === "card" && target.candidates.length === 1
+        ? target.candidates[0]?.id
+        : undefined;
+  return _getInsertPlacement({ turn, block: request.block, targetDashboardId });
+}
+
+function _isTurnStillCurrent(options: RouteDashboardEditOptions): boolean {
+  const { turn, isCurrentTurn } = options;
+  return (
+    (isCurrentTurn?.() ?? true) &&
+    !turn.isStale?.() &&
+    !turn.abortSignal?.aborted
+  );
+}
+
+async function _routeDashboardEdit(
+  options: RouteDashboardEditOptions,
+): Promise<DataAgentDashboardBlockOutcome> {
+  const { turn, cards, request } = options;
+  const isCurrent = (): boolean => {
+    return _isTurnStillCurrent(options);
+  };
+  if (!isCurrent()) {
+    return { kind: "stale" };
+  }
+  const target = await _resolveTargetSafe({
+    turn,
+    requested: request.dashboard,
+  });
+  if (!target || !isCurrent()) {
+    return { kind: !target ? "unavailable" : "stale" };
+  }
+  const resolved = _getPlacementForTarget({ turn, request, target });
+  if (resolved.kind !== "resolved") {
+    return { kind: resolved.kind };
+  }
+  if (target.kind === "editor" && turn.dashboardEditor) {
+    return _deliverToEditor({
+      turn,
+      editor: turn.dashboardEditor,
+      dashboardId: target.dashboardId,
+      request,
+      placement: resolved.placement,
+      fallback: resolved.fallback,
+      isCurrent,
+    });
+  }
+  if (target.kind === "card") {
+    return _pushCard({
+      cards,
+      candidates: target.candidates,
+      request,
+      placement: resolved.placement,
+    });
+  }
   return target.kind === "editor" ? { kind: "no_current" } : target;
+}
+
+/** Finds the target dashboard and delivers or shows a card for the edit. */
+export function addAgentDashboardBlock(
+  options: Readonly<{
+    turn: DataAgentTurnOptions;
+    cards: AgentDashboardBlockData[];
+    request: AddDashboardBlockRequest;
+    isCurrentTurn?: () => boolean;
+  }>,
+): Promise<DataAgentDashboardBlockOutcome> {
+  return _routeDashboardEdit({
+    ...options,
+    request: { kind: "insert", ...options.request },
+  });
+}
+
+/** Finds the target dashboard and renames the draft or shows a card. */
+export function renameAgentDashboard(
+  options: Readonly<{
+    turn: DataAgentTurnOptions;
+    cards: AgentDashboardBlockData[];
+    request: RenameDashboardRequest;
+    isCurrentTurn?: () => boolean;
+  }>,
+): Promise<DataAgentDashboardBlockOutcome> {
+  return _routeDashboardEdit({
+    ...options,
+    request: { kind: "rename", ...options.request },
+  });
 }

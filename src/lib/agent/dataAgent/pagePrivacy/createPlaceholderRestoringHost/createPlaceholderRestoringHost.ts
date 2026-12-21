@@ -1,9 +1,31 @@
 import { mapDashboardBlockText } from "$/agent/dashboardBlocks/DashboardBlockFields";
+import { parseChatTitle } from "$/agent/dashboardBlocks/DashboardEditFields";
+import { EARLIER_VALUE_TEXT } from "@/lib/agent/dataAgent/pagePrivacy/hideEarlierPlaceholders/hideEarlierPlaceholders";
+import { PLACEHOLDER_LIKE } from "@/lib/agent/dataAgent/pagePrivacy/SqlPlaceholderVault";
 import type {
   DataAgentHost,
   DataAgentQueryOutcome,
 } from "@/lib/agent/dataAgent/DataAgentHost";
 import type { SqlPlaceholderVault } from "@/lib/agent/dataAgent/pagePrivacy/SqlPlaceholderVault";
+
+const EVERY_PLACEHOLDER_LIKE = new RegExp(PLACEHOLDER_LIKE.source, "gi");
+
+function _hasUnresolvedPlaceholder(options: {
+  text: string;
+  vault: SqlPlaceholderVault;
+}): boolean {
+  const { text, vault } = options;
+  if (text.includes(EARLIER_VALUE_TEXT)) {
+    return true;
+  }
+  const matches = text.match(EVERY_PLACEHOLDER_LIKE);
+  if (!matches) {
+    return false;
+  }
+  return matches.some((token) => {
+    return !vault.isHeldPlaceholder(token);
+  });
+}
 
 /**
  * A query's outcome as the model may read it: held values in column names
@@ -67,14 +89,57 @@ function _restoringAddDashboardBlock({
   addDashboardBlock: NonNullable<DataAgentHost["addDashboardBlock"]>;
   vault: SqlPlaceholderVault;
 }): NonNullable<DataAgentHost["addDashboardBlock"]> {
-  return (request) => {
+  return async (request) => {
+    let hasInvalidPlaceholder = _hasUnresolvedPlaceholder({
+      text: request.dashboard,
+      vault,
+    });
+    const restoredBlock = mapDashboardBlockText(request.block, {
+      mapSql: (sql) => {
+        if (vault.getPlaceholderError(sql) !== undefined) {
+          hasInvalidPlaceholder = true;
+        }
+        return vault.restore(sql);
+      },
+      mapText: (text) => {
+        if (_hasUnresolvedPlaceholder({ text, vault })) {
+          hasInvalidPlaceholder = true;
+        }
+        return vault.unmaskText(text);
+      },
+    });
+    if (hasInvalidPlaceholder) {
+      return { kind: "invalid" };
+    }
     return addDashboardBlock({
       ...request,
       dashboard: vault.unmaskText(request.dashboard),
-      block: mapDashboardBlockText(request.block, {
-        mapSql: vault.restore,
-        mapText: vault.unmaskText,
-      }),
+      block: restoredBlock,
+    });
+  };
+}
+
+function _restoringRenameDashboard({
+  renameDashboard,
+  vault,
+}: {
+  renameDashboard: NonNullable<DataAgentHost["renameDashboard"]>;
+  vault: SqlPlaceholderVault;
+}): NonNullable<DataAgentHost["renameDashboard"]> {
+  return async (request) => {
+    if (
+      _hasUnresolvedPlaceholder({ text: request.dashboard, vault }) ||
+      _hasUnresolvedPlaceholder({ text: request.title, vault })
+    ) {
+      return { kind: "invalid" };
+    }
+    const restoredTitle = parseChatTitle(vault.unmaskText(request.title));
+    if (!restoredTitle) {
+      return { kind: "invalid" };
+    }
+    return renameDashboard({
+      dashboard: vault.unmaskText(request.dashboard),
+      title: restoredTitle,
     });
   };
 }
@@ -183,6 +248,12 @@ export function createPlaceholderRestoringHost(
     addDashboardBlock: host.addDashboardBlock
       ? _restoringAddDashboardBlock({
           addDashboardBlock: host.addDashboardBlock,
+          vault,
+        })
+      : undefined,
+    renameDashboard: host.renameDashboard
+      ? _restoringRenameDashboard({
+          renameDashboard: host.renameDashboard,
           vault,
         })
       : undefined,

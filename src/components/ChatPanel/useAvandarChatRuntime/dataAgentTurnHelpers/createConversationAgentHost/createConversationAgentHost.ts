@@ -1,5 +1,9 @@
 import { recordClarificationShown } from "@/components/ChatPanel/recordClarificationShown/recordClarificationShown";
-import { addAgentDashboardBlock } from "@/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/addAgentDashboardBlock";
+import {
+  addAgentDashboardBlock,
+  renameAgentDashboard,
+} from "@/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/addAgentDashboardBlock";
+import { createDashboardTokenAllocator } from "@/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardSnapshot/dashboardSnapshot";
 import {
   createExplorerShowQuery,
   getTurnQuestionLabel,
@@ -103,6 +107,19 @@ function _showQuery(
   });
 }
 
+function _isTurnActive(options: {
+  state: AgentConversationState;
+  turn: DataAgentTurnOptions;
+}): boolean {
+  const { state, turn } = options;
+  return (
+    state.stoppedTurn !== turn &&
+    state.turnRef.current === turn &&
+    !turn.isStale?.() &&
+    !turn.abortSignal?.aborted
+  );
+}
+
 /**
  * The browser host for one conversation's agent. Each call reads the
  * current turn, so a follow-up sent from another page shows its result
@@ -128,10 +145,25 @@ export function createConversationAgentHost(
       });
     },
     addDashboardBlock: (request) => {
+      const turn = state.turnRef.current;
       return addAgentDashboardBlock({
-        turn: state.turnRef.current,
+        turn,
         cards: state.dashboardCards,
         request,
+        isCurrentTurn: () => {
+          return _isTurnActive({ state, turn });
+        },
+      });
+    },
+    renameDashboard: (request) => {
+      const turn = state.turnRef.current;
+      return renameAgentDashboard({
+        turn,
+        cards: state.dashboardCards,
+        request,
+        isCurrentTurn: () => {
+          return _isTurnActive({ state, turn });
+        },
       });
     },
     showQuestionCard: (card) => {
@@ -159,6 +191,7 @@ export function createAgentConversation(
     resultsByTurn: [],
     sqlVault: createSqlPlaceholderVault(),
     dashboardCards: [],
+    allocateDashboardToken: createDashboardTokenAllocator(),
   };
   const host = createConversationAgentHost(state);
   return Object.assign(state, {
