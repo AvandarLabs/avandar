@@ -20,6 +20,7 @@ import { AvaQueryClient } from "@/config/AvaQueryClient";
 import { AnalyticsClient } from "@/lib/analytics/AnalyticsClient";
 import { render } from "@/test-utils";
 import { DashboardColumnBindingPreparation } from "@/views/DashboardApp/AvaPage/utils/DashboardColumnBindingPreparation/DashboardColumnBindingPreparation";
+import { upgradeAvaPageData } from "@/views/DashboardApp/AvaPage/utils/upgradeAvaPageData";
 import { DashboardEditBridge } from "@/views/DashboardApp/DashboardEditorStateManager/DashboardEditBridge";
 import { DashboardEditorStateManager } from "@/views/DashboardApp/DashboardEditorStateManager/DashboardEditorStateManager";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
@@ -35,16 +36,15 @@ function _makeTestPageData(options: {
   title: string;
   ids: readonly string[];
 }): AvaPageData {
-  return {
+  return upgradeAvaPageData({
     root: { props: { title: options.title } },
     content: options.ids.map((id) => {
       return {
         type: "HeadingBlock" as const,
-        props: { id, text: `Heading ${id}`, level: 2 as const, align: "left" as const },
+        props: { id, text: id, level: 2 as const, align: "left" as const },
       };
     }),
-    zones: {},
-  };
+  });
 }
 
 function _expectAnalyticsBlockCount(options: {
@@ -67,10 +67,12 @@ function _buildHostedCall(options: {
 }) {
   return {
     response: {
-      text: "",
+      __type: "ChatResponse" as const,
+      assistantText: "",
       dashboardBlock: { kind: "HeadingBlock" as const, text: "Hosted block" },
     },
     currentPageContext: {
+      __type: "ChatPageContext" as const,
       app: "dashboards" as const,
       dashboardId: DASHBOARD_ID,
     },
@@ -101,7 +103,6 @@ describe("confirmAgentDashboardCard, saveDashboardEdit, and real bridge idempote
       return data;
     });
   });
-
   afterEach(() => {
     vi.restoreAllMocks();
   });
@@ -142,15 +143,16 @@ describe("confirmAgentDashboardCard, saveDashboardEdit, and real bridge idempote
       .spyOn(AvaQueryClient, "invalidateQueries")
       .mockResolvedValue(undefined);
 
+    const block = {
+      kind: "DataViz" as const,
+      vizType: "bar" as const,
+      sql: "SELECT 1",
+      prompt: "Count rows",
+    };
     const dataVizCard = AgentDashboardBlock.createEdit({
       proposal: {
         kind: "insert",
-        block: {
-          kind: "DataViz",
-          vizType: "bar",
-          sql: "SELECT 1",
-          prompt: "Count rows",
-        },
+        block,
         placement: { edge: "bottom", fallback: false },
       },
       candidates: [{ id: DASHBOARD_ID, name: "Sales" }],
@@ -363,7 +365,6 @@ describe("confirmAgentDashboardCard, saveDashboardEdit, and real bridge idempote
       unchanged: true,
       isUnsaved: true,
     });
-
     act(() => {
       handles!.dispatch.setActiveDashboard(undefined);
       handles!.dispatch.setActiveDashboard({
@@ -372,14 +373,12 @@ describe("confirmAgentDashboardCard, saveDashboardEdit, and real bridge idempote
       });
     });
     expect(handles!.stateRef.current.hasUnsavedChanges).toBe(false);
-
     render(<AgentDashboardStatusMessage status={status} />);
     expect(
       screen.getByText(
         "Confirmed while the open editor had that unsaved title. Save the dashboard to keep unsaved changes.",
       ),
     ).toBeInTheDocument();
-
     const recap = formatDashboardCardLine(
       {
         kind: "confirmed",

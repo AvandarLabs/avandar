@@ -1,5 +1,4 @@
 import { useEffect, useRef } from "react";
-import { applyDashboardEdit } from "@/views/DashboardApp/AvaPage/utils/applyDashboardEdit/applyDashboardEdit";
 import {
   useDashboardEditBridge,
   type DashboardEditBridge as DashboardEditBridgeHandle,
@@ -17,54 +16,9 @@ export type BridgeHarnessHandles = {
   stateRef: { current: DashboardEditorAppState };
 };
 
-function _applyPendingEditsForDashboard(options: {
-  dashboardId: string;
-  state: DashboardEditorAppState;
-  dispatch: ReturnType<typeof DashboardEditorStateManager.useDispatch>;
-}): void {
-  const { dashboardId, state, dispatch } = options;
-  if (
-    state.activeDashboardId !== dashboardId ||
-    !state.editorData ||
-    state.pendingEdits.length === 0
-  ) {
-    return;
-  }
-  const matching = state.pendingEdits.filter((entry) => {
-    return entry.dashboardId === dashboardId;
-  });
-  if (matching.length === 0) {
-    return;
-  }
-  let nextData = state.editorData;
-  const completed = matching.map((entry) => {
-    const applied = applyDashboardEdit({ data: nextData, edit: entry.edit });
-    nextData = applied.data;
-    return {
-      pendingId: entry.pendingId,
-      outcome: (!applied.changed
-        ? "unchanged"
-        : applied.fallback
-          ? "fallback"
-          : "applied") as "applied" | "fallback" | "unchanged",
-      blockCountAfter: nextData.content.length,
-    };
-  });
-  const anyChanged = completed.some((entry) => {
-    return entry.outcome !== "unchanged";
-  });
-  if (anyChanged) {
-    dispatch.setEditorData(nextData);
-  }
-  dispatch.completePendingEdits({ dashboardId, completed });
-  if (anyChanged) {
-    dispatch.updateEditorData(nextData);
-  }
-}
-
 /**
- * Real registering editor child that applies pendingEdits and echoes via
- * updateEditorData.
+ * Real registering editor child that registers the active dashboard and
+ * echoes editor updates through Puck's `updateEditorData` path.
  */
 export function RealEditorChild({
   dashboardId,
@@ -80,6 +34,7 @@ export function RealEditorChild({
   const dispatch = DashboardEditorStateManager.useDispatch();
   const stateRef = useRef(state);
   stateRef.current = state;
+  const lastEchoedRevisionRef = useRef<number>(state.editorRevision);
 
   useEffect(() => {
     onReady({ bridge, dispatch, stateRef });
@@ -93,8 +48,22 @@ export function RealEditorChild({
   }, [dashboardId, dispatch, initialData]);
 
   useEffect(() => {
-    _applyPendingEditsForDashboard({ dashboardId, state, dispatch });
-  }, [dashboardId, dispatch, state]);
+    if (
+      state.activeDashboardId !== dashboardId ||
+      !state.editorData ||
+      state.editorRevision === lastEchoedRevisionRef.current
+    ) {
+      return;
+    }
+    lastEchoedRevisionRef.current = state.editorRevision;
+    dispatch.updateEditorData(state.editorData);
+  }, [
+    dashboardId,
+    dispatch,
+    state.activeDashboardId,
+    state.editorData,
+    state.editorRevision,
+  ]);
 
   return null;
 }

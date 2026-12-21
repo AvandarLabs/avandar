@@ -101,7 +101,7 @@ describe("DashboardEditBridge staging, receipts, and direct navigation", () => {
     });
 
     expect(outcome).toBe("stale");
-    expect(captured.state?.editorData?.root.props.title).toBe("Alpha");
+    expect(captured.state?.editorData?.root.props?.title).toBe("Alpha");
     expect(captured.state?.hasUnsavedChanges).toBe(false);
   });
 
@@ -139,7 +139,7 @@ describe("DashboardEditBridge staging, receipts, and direct navigation", () => {
     });
 
     await expect(pending).resolves.toBe("stale");
-    expect(captured.state?.editorData?.root.props.title).toBe("Alpha");
+    expect(captured.state?.editorData?.root.props?.title).toBe("Alpha");
     expect(captured.state?.hasUnsavedChanges).toBe(false);
   });
 
@@ -204,7 +204,7 @@ describe("DashboardEditBridge staging, receipts, and direct navigation", () => {
       });
     });
     const edited = structuredClone(echoed);
-    edited.root.props.title = "Manual Rename";
+    edited.root.props!.title = "Manual Rename";
     act(() => {
       captured.dispatch!.updateEditorData({
         dashboardId: DASH_A,
@@ -268,7 +268,7 @@ describe("DashboardEditBridge staging, receipts, and direct navigation", () => {
         });
       });
       await expect(renamePromise).resolves.toBe("applied");
-      expect(captured.state?.editorData?.root.props.title).toBe("Dirty A");
+      expect(captured.state?.editorData?.root.props?.title).toBe("Dirty A");
 
       // Navigate directly A -> B with no intermediate list route.
       view.rerender(
@@ -283,7 +283,7 @@ describe("DashboardEditBridge staging, receipts, and direct navigation", () => {
       );
       await waitFor(() => {
         expect(captured.state?.activeDashboardId).toBe(DASH_B);
-        expect(captured.state?.editorData?.root.props.title).toBe("Beta");
+        expect(captured.state?.editorData?.root.props?.title).toBe("Beta");
         expect(captured.state?.hasUnsavedChanges).toBe(false);
       });
       expect(captured.bridge!.getRoute().epoch).toBeGreaterThan(epochA);

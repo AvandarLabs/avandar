@@ -199,7 +199,7 @@ type PrepareQuestionOptions = {
 async function _prepareQuestion(
   params: PrepareQuestionOptions,
 ): Promise<PreparedQuestion> {
-  const { options, session, message, signal } = params;
+  const { session, message, signal } = params;
   throwIfOfflineAborted(signal);
   const { blocks, message: question } = splitAgentTurnText(message);
   const latestQuestion =
