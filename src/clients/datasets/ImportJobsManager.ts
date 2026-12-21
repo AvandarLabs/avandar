@@ -3,7 +3,7 @@ import type { DatasetId } from "$/models/datasets/Dataset/Dataset.types";
 
 /**
  * In-memory registry of in-flight CSV / XLSX background parquet transcoding
- * jobs (the `read_csv` / `read_xlsx` → parquet conversion that runs after the
+ * jobs (the CSV → Parquet conversion that runs after the
  * sniff phase). It serves three jobs:
  *
  *   1. Drives the dataset-status UI (spinners, "approx X minutes remaining"

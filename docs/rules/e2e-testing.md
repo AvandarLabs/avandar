@@ -6,6 +6,21 @@ unit/integration (Vitest) rules see [`testing.md`](testing.md). The
 review-agent form of these rules is in
 [`../code-reviews/references/e2e-tests.md`](../code-reviews/references/e2e-tests.md).
 
+## Dataset source and import coverage
+
+Every added or changed dataset source or import path needs a controlled
+fixture and an adapter in the exhaustive `DatasetTypeRegistry`, even when the
+diff initially touches no E2E files. The adapter must reach a saved dataset
+through its real UI, with stubs limited to external boundaries. Assert four
+full Data Summary labels (Whole number, Decimal, Date, Timestamp) and the
+fixture's exact average or temporal coverage; then query the saved relation
+and compare exact typeof and representative values. Include a non-midnight
+timestamp. Check effective metadata as well. For declared-schema Postgres,
+detected VARCHAR describes text transport and the query types must still
+match the source declaration. Names and counts alone do not fulfill this
+contract. Live connectors also need the existing refresh, member, dashboard
+and publishing checks in `live-connector-datasets.spec.ts`.
+
 ## A third-party spec skips by default and fails only when asked for
 
 A spec that reaches a real third-party service is tagged with

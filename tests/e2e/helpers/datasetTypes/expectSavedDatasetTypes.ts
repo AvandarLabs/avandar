@@ -41,11 +41,17 @@ async function _expectMetadata({
       expect(column?.detected_data_type).toBe("VARCHAR");
     }
   });
+  if (sourceType === "xlsx_file") {
+    expect(
+      result.data?.find((row) => {
+        return row.name === "note";
+      })?.data_type,
+    ).toBe("varchar");
+  }
 }
 
-/** Checks a saved dataset's summary, metadata, and query values. */
-export async function expectSavedDatasetTypes(options: Options): Promise<void> {
-  const { page, dataset } = options;
+async function _expectSummaries(options: Options): Promise<void> {
+  const { page, sourceType } = options;
   await page.getByRole("tab", { name: "Data Summary" }).click();
   for (const [columnName, typeLabel, expectedFigure] of CHECKS) {
     await LiveDatasetPageFlow.expectColumnSummary({
@@ -55,8 +61,31 @@ export async function expectSavedDatasetTypes(options: Options): Promise<void> {
       expectedFigure,
     });
   }
-  await _expectMetadata(options);
+  if (sourceType === "xlsx_file") {
+    const note = page.locator("section").filter({
+      has: page.getByRole("heading", { name: "note", exact: true }),
+    });
+    await note.scrollIntoViewIfNeeded();
+    await expect(note.getByText("Text", { exact: true })).toBeVisible();
+  }
+}
+
+async function _expectQuery({
+  page,
+  dataset,
+  sourceType,
+}: Options): Promise<void> {
   const relation = `"${dataset.datasetId}"`;
+  const extra =
+    sourceType === "xlsx_file"
+      ? `, (SELECT count(*)::VARCHAR || '|' || typeof(max(seq))
+          || '|' || typeof(max(note)) || '|' || arg_max(note,seq)
+          || '|' || (count(*) FILTER (WHERE flag IS TRUE))::VARCHAR
+          || '|' || (count(*) FILTER (WHERE flag IS FALSE))::VARCHAR
+          || '|' || (count(*) FILTER (WHERE flag IS NULL))::VARCHAR
+          || '|' || max(seq)::VARCHAR || '|' || typeof(any_value(flag))
+          FROM ${relation}) AS extra`
+      : "";
   await runSqlOverDataset({
     page,
     datasetName: dataset.datasetName,
@@ -66,6 +95,7 @@ export async function expectSavedDatasetTypes(options: Options): Promise<void> {
       || '|' || typeof(observed_at) AS types_seen,
       cases::VARCHAR || '|' || rate::VARCHAR || '|' || reported_on::VARCHAR
       || '|' || observed_at::VARCHAR AS values_seen
+      ${extra}
     FROM ${relation} WHERE cases = 450
   `,
   });
@@ -73,7 +103,17 @@ export async function expectSavedDatasetTypes(options: Options): Promise<void> {
     "BIGINT|DOUBLE|DATE|TIMESTAMP",
     "450|2.75|2026-02-14|2026-02-14 13:30:00",
   ];
+  if (sourceType === "xlsx_file") {
+    expected.push("701|BIGINT|VARCHAR|review last|1|1|699|701|BOOLEAN");
+  }
   await expect(page.getByRole("gridcell")).toHaveText(expected, {
     timeout: LONG_WAIT,
   });
+}
+
+/** Checks a saved dataset's summary, metadata, and query values. */
+export async function expectSavedDatasetTypes(options: Options): Promise<void> {
+  await _expectSummaries(options);
+  await _expectMetadata(options);
+  await _expectQuery(options);
 }

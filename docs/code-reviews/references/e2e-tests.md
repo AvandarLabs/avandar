@@ -1,9 +1,25 @@
 # E2E tests (Playwright) — review ruleset
 
 Repo-local rules for reviewing files under `tests/e2e/`. Run this as its own
-phase (gate: the diff touches any test, fixture, or helper under `tests/e2e/`).
+phase when the diff touches a test, fixture or helper under `tests/e2e/`, or
+adds or changes a dataset source or import path.
 The engineer-facing version of these rules lives in
 [`docs/rules/e2e-testing.md`](../../rules/e2e-testing.md).
+
+## Dataset source and import coverage
+
+Every added or changed dataset source or import path needs a controlled
+fixture and an adapter in the exhaustive `DatasetTypeRegistry`, even when the
+diff initially touches no E2E files. The adapter must reach a saved dataset
+through its real UI, with stubs limited to external boundaries. Assert four
+full Data Summary labels (Whole number, Decimal, Date, Timestamp) and the
+fixture's exact average or temporal coverage; then query the saved relation
+and compare exact typeof and representative values. Include a non-midnight
+timestamp. Check effective metadata as well. For declared-schema Postgres,
+detected VARCHAR describes text transport and the query types must still
+match the source declaration. Names and counts alone do not fulfill this
+contract. Live connectors also need the existing refresh, member, dashboard
+and publishing checks in `live-connector-datasets.spec.ts`.
 
 ## Diagnose a flake before applying a fix
 

@@ -14,11 +14,10 @@ Invalid Input Error: read_xlsx: Failed to parse cell 'B702':
 Could not convert string 'Female share of graduates ...' to DOUBLE
 ```
 
-The failure was invisible until late because the import's preview step is
-SheetJS rather than DuckDB, and SheetJS reads the same workbook happily. The
-user was told the preview parsed, then the background transcode died.
-`makeReadXlsxArgs` now passes `all_varchar = true`, which is also the type both
-xlsx callers record for every column.
+Workbook preparation scans every row before choosing the ordered schema, so
+the late sentence widens only the indicator column to VARCHAR and all 701
+rows survive the typed CSV-to-Parquet conversion. Sheets downloads individual
+tabs as CSV.
 
 The second tab (`Country`) exists so the tab selector has more than one option,
 which keeps a first-tab default from passing by accident.

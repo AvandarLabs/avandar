@@ -7,8 +7,8 @@ import type { DexieCrudModelSpec } from "@/clients/dexie/DexieCrudClient/DexieCr
  * The parsing lifecycle of a locally-stored dataset.
  *
  * - `ready`: the parquet is fully transcoded and the row can be queried.
- * - `parsing`: the background parquet transcoding (the DuckDB `read_csv` /
- *   `read_xlsx` → parquet COPY) is in progress on this device. The row may
+ * - `parsing`: the background CSV-to-Parquet transcode (including normalized
+ *   workbook CSV) is in progress on this device. The row may
  *   have cached source bytes that allow resume after a refresh.
  * - `failed`: the background parquet transcoding errored out;
  *   `parseFailedReason` carries the message. UI should show a re-upload

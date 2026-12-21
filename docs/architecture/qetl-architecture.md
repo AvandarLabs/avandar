@@ -26,7 +26,7 @@ queries, push work down to sources, or plan by OLAP shape.
 Every caller reaches it through one of two entry points:
 
 - `runStructuredQueryWithMetadata`
-  ([source](../src/clients/queries/runStructuredQuery/runStructuredQueryWithMetadata.ts)),
+  ([source](../../src/clients/queries/runStructuredQueryWithMetadata/runStructuredQueryWithMetadata.ts)),
   used by the Data Explorer, chat-generated SQL, dashboard blocks, and GIS
   layers. It picks the session from an `auth` discriminant.
 - `WorkspaceQuerySession.runQuery` called directly, used by dataset previews and
@@ -181,14 +181,14 @@ run before any lock; steps 4 to 14 run inside one coordinated operation.
    ([getRelationSources.ts](../../src/clients/qetl/QueryMediator/getRelationSources.ts)).
 9. **`probeStorageRelationCache`**. Probes the session's port for the rest,
    reads hit payloads, and returns `growFrom` for misses
-   ([relationLoading.ts](../src/clients/qetl/QueryMediator/relationLoading.ts)).
+   ([RelationLoading.ts](../../src/clients/qetl/QueryMediator/relationLoading/RelationLoading.ts)).
 10. **`getRelationSources`**. Reads `datasets` rows and per-type source rows
     for uncached ids. Skipped when nothing is uncached.
-11. **`fetchRelationBytes`** (`relationLoading.ts`). Builds a registry, then for
+11. **`fetchRelationBytes`** (`RelationLoading.ts`). Builds a registry, then for
     each source in order calls `acquire` with the needed set plus `growFrom`,
     and, when that set is a finite column list, projects the result with
     `projectParquetBlob`. Sequential on purpose.
-12. **`loadRelationBytes`** (`relationLoading.ts`). Writes new bytes to the
+12. **`loadRelationBytes`** (`RelationLoading.ts`). Writes new bytes to the
     storage tier (failures are logged and ignored), then `loadParquet` for every
     relation with the replacements step 7 read (renames, casts, and dictionary
     conversions), narrowed to the loaded columns, and records the sidecar with
@@ -455,9 +455,9 @@ Do not break these without changing the reason they exist.
 | Principal builders reject non-UUID ids and percent-encode the revision | Prevents two principals joining to one string through `:` | `makePrincipalKeyFrom*` in `RelationCacheKey.ts` |
 | Mutated tables are marked invalid before the statement runs, and the mark is lifted only on the way to a complete reload (`loadParquet`, or the snapshot preload's clear, drop, reload, and `setPublicSnapshotDatasetOwner`) | A failed partial mutation must not leave a table that looks valid | `_prepareRawQueryDatasetTables` in `duckDbRawQuery.ts`, `_getParquetLoadResult` in `duckDbParquetLoad.ts`, `DatasetDuckDbCoordinator.ts`, `LocalPublicDatasetRawDataClient.ts` |
 | Workspace reads reject public-owned and invalid tables; public reads require the expected owner | A public and a workspace view of one dataset id share one catalog | `assertWorkspaceDatasetTables`, `assertPublicSnapshotDatasetOwners` |
-| Acquisitions in one query run sequentially | A virtual dataset's nested query loads tables the next acquisition may read | `fetchRelationBytes` in `relationLoading.ts` |
+| Acquisitions in one query run sequentially | A virtual dataset's nested query loads tables the next acquisition may read | `fetchRelationBytes` in `RelationLoading.ts` |
 | Datasets load before concept views, spines before views | DuckDB binds a view's sources at `CREATE VIEW` time | `_runLeasedQuery`, `loadConceptRelations` |
-| Column renames apply only to columns the loaded file holds | `SELECT * EXCLUDE (...)` fails on a projected-away column | `_isColumnInLoadedRelation` in `relationLoading.ts` |
+| Column renames apply only to columns the loaded file holds | `SELECT * EXCLUDE (...)` fails on a projected-away column | `_isColumnInLoadedRelation` in `RelationLoading.ts` |
 | A dataset's table name is its bare UUID; every other kind has a prefix, tried longest first | Stored dashboard SQL, virtual dataset SQL, and `?sql=` URLs must keep resolving | `RelationRefModule.ts` |
 | `RelationRef.fromTableName` must not resolve internal names (`concept_<id>__individuals`, `ava_rows_`, `ava_raw_`, `ava_proj_`, `ava_staging_individuals_`) | A resolved name would be authorized and loaded as a relation; the analyzer instead maps `ava_rows_<id>` and `ava_raw_<id>` to a read of dataset `<id>` on purpose and treats staging tables as reading nothing | `RelationRefModule.ts`, `duckDbSqlText.ts`, `duckDbSqlSources.ts`, `loadConceptSpine.ts` |
 | One wrapper per relation kind; declared pushdown or acquirability must have a method | Resolution must not depend on registration order; wiring errors surface when the registry is built, which is once per `fetchRelationBytes` call rather than at startup | `createRelationRegistry` |
@@ -567,6 +567,7 @@ come with proxying a connection to an arbitrary user-supplied host.
 | 39 | the edge connector's `previewRelation` | report each column's `dataType`, read from the source's own schema (`ConnectorPreviewColumn`, `Connector.ts`) | compiler (`dataType` is required) |
 | 40 | a server route keyed by dataset, for example `connectors`' `/:connectorType/datasets/:datasetId/rows` | check `util__auth_user_may_select_dataset` with the caller's client, then read with the service role through the credential the dataset was imported with, so anyone who can see the dataset can read it | the contract test, and route tests modelled on `ConnectorRoutes/ConnectorRoutes.test.ts` |
 | 41 | `tests/e2e/helpers/liveConnectors/LiveConnectorE2eRegistry.ts` | a live source type's `LiveConnectorE2e` adapter | compiler (`Record` over `DatasetRefresh`, row 38), then `live-connector-datasets.spec.ts` |
+| 42 | `tests/e2e/helpers/datasetTypes/DatasetTypeRegistry.ts` | every source type has a saved dataset UI adapter | compiler (exhaustive Record over DatasetSource.SourceType), then `dataset-source-types.spec.ts` |
 
 Not needed: `Dataset/DatasetParsers.ts` (derives from `SourceTypes`), chat schema
 code, `assertWorkspaceRelations`, and both cache ports, which are source-type
@@ -575,7 +576,7 @@ agnostic.
 ```mermaid
 flowchart TD
   U["Rows 1 and 5: new enum<br/>value, then pnpm<br/>db:gen-types widens the<br/>datasets__source_type#nbsp;union"]
-  G["Compiler reports until<br/>handled: rows 9 to 11,<br/>13, 14, 19 to 24,<br/>28 to 33, 37 to 39<br/>and 41"]
+  G["Compiler reports until<br/>handled: rows 9 to 11,<br/>13, 14, 19 to 24,<br/>28 to 33, 37 to 39<br/>41 and 42"]
   T["Contract tests check every<br/>source type the same way:<br/>publishing, staleness,<br/>refresh, column types and<br/>credential reuse"]
   E["The live connector e2e<br/>spec runs the same UI<br/>flows for every live<br/>source in its registry"]
   U -->|"exhaustive Record or<br/>match on the union"| G
@@ -585,8 +586,9 @@ flowchart TD
 
 _After regenerating types, the compiler lists every guarded site, and the
 contract tests then hold the new source type to the same behaviour as every
-other. The live connector e2e spec (section 10.3) is the part no compiler
-catches, so its registry is keyed by every source type too._
+other. The dataset-source type registry is keyed by every source type, while the
+live connector registry follows the refresh contract. Both drive saved UI
+flows in section 10.3._
 
 ### 10.3 Required tests
 
@@ -596,7 +598,7 @@ person who imported it could read it. None of those was caught, because each
 connector's tests stopped at import. A new source type must add all of the
 following.
 
-**Automatic, once its entries exist (rows 24, 37 and 41):**
+**Automatic, once its entries exist (rows 24, 37, 41 and 42):**
 
 - **Publishing:** `DashboardClient.publishSnapshotSources.test.ts` publishes
   a whole-dataset slice of every source type and checks where its rows come
@@ -616,8 +618,8 @@ following.
   session, never a third-party token in the browser.
 - **The UI flows, end to end:** `tests/e2e/live-connector-datasets.spec.ts`
   runs the same six checks for every live source in
-  `LiveConnectorE2eRegistry`, each through the UI: a whole-number and a date
-  column arrive as numbers and dates, both in the stored types and in DuckDB;
+  `LiveConnectorE2eRegistry`, each through the UI: whole number, decimal, date and timestamp
+  columns show their full labels and figures, stored types and DuckDB values;
   a refresh shows an edited source row, in the data preview and in the
   summary; a member other than the importer reads its rows through the
   dataset's own route; a dashboard widget renders its rows; and a dashboard
@@ -626,6 +628,42 @@ following.
   source. The registry is keyed by `DatasetRefresh`, the manual refresh
   `getDatasetRefreshFromSourceType` offers (row 38), so a new source type
   that offers one fails to compile until it has an adapter.
+
+**Saved type contract for every source:** `tests/e2e/dataset-source-types.spec.ts`
+iterates the exhaustive registry in `DatasetTypeRegistry`. Each adapter imports a
+controlled fixture through the actual source UI and checks the saved dataset
+before cleanup. The four queryable types (BIGINT, DOUBLE, DATE, TIMESTAMP)
+must have their full Data Summary labels and expected average or temporal
+coverage, effective column metadata, and the exact saved DuckDB typeof and
+representative values, including a non-midnight timestamp. Metadata, names
+and counts alone are insufficient. Postgres keeps VARCHAR detected transport
+types while its declared original and effective types drive query casts.
+Live sources also run the live connector contract.
+
+New and changed dataset source or import paths require this coverage even
+when no E2E file is initially touched.
+
+**Workbook preparation:** A dense SheetJS worker reads the chosen sheet once.
+It scans all rows until the first wholly empty data row and accumulates ordered
+column evidence before emitting a bounded preview (up to 200 rows) and
+a CSV File emitted in 16 Ki-character chunks. Calendar formats and native dates establish dates or
+timestamps under the workbook epoch. Compatible General serials in that
+column join the calendar interpretation, so ambiguous formatting is visible
+in the preview. Mixed or invalid evidence widens only its own column to text.
+Native OOXML date literals are restored from the selected worksheet package
+part using a bounded value window, preserving the source wall-clock time.
+The file and schema are transient: DuckDB reads the file via a browser handle
+under the dataset lease with explicit types, then writes ZSTD Parquet. Save
+uses the same ordered schema whether COPY finishes before or after it.
+Only original bytes and resolved parse settings are cached for resume under
+the existing 200 MiB unpinned per-file and 1 GiB total limits. The parsed
+workbook and normalized bytes can scale with input size; preview and CSV
+chunks are bounded, and the temporary worker and staging handles are
+released. Resync matches eligible columns by original
+name to refresh detected types and retains effective choices, original types,
+names, edits and dictionary bindings. A fresh import from the original
+workbook upgrades a legacy all-text dataset. Opening old Parquet preserves its
+stored schema. Sheets still downloads one tab as CSV.
 
 **Written for the connector:**
 
