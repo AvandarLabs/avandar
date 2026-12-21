@@ -8,11 +8,13 @@ import { isDesktop } from "$/platform/isDesktop";
 import { ipcSqliteTransport } from "$/RdbCrudClient/ipcSqliteTransport";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { GeocodedAddress } from "$/models/datasets/GeocodedAddress/GeocodedAddress";
+import type { AvaSupabaseDBClient } from "$/types/AvaSupabaseDbClient.types";
 import type { ServiceClient, SqliteTransport } from "@avandar/clients";
 import type { ILogger, WithLogger } from "@avandar/logger";
 import type { WithQueryHooks } from "@avandar/query-hooks";
 
 const DEFAULT_PAGE_SIZE = 500;
+const MAX_PAGE_SIZE = 1_000;
 
 type SetManualLocationParams = {
   datasetId: Dataset.Id;
@@ -25,7 +27,7 @@ type SetManualLocationParams = {
 
 type ReadFoundLocationPageOptions = {
   useDesktop: boolean;
-  getDbClient: () => ReturnType<typeof AvaSupabase.db>;
+  getDbClient: () => AvaSupabaseDBClient;
   sqliteTransport: SqliteTransport;
   datasetId: Dataset.Id;
   lastId: GeocodedAddress.Id | undefined;
@@ -34,7 +36,7 @@ type ReadFoundLocationPageOptions = {
 
 type ReadAllFoundLocationsOptions = {
   datasetId: Dataset.Id;
-  getDbClient: () => ReturnType<typeof AvaSupabase.db>;
+  getDbClient: () => AvaSupabaseDBClient;
   isDesktop: () => boolean;
   sqliteTransport: SqliteTransport;
   pageSize: number;
@@ -42,7 +44,7 @@ type ReadAllFoundLocationsOptions = {
 
 type BuildQueriesOptions = {
   clientLogger: ILogger;
-  getDbClient: () => ReturnType<typeof AvaSupabase.db>;
+  getDbClient: () => AvaSupabaseDBClient;
   isDesktop: () => boolean;
   sqliteTransport: SqliteTransport;
   pageSize: number;
@@ -82,12 +84,12 @@ type IGeocodedAddressClient = ServiceClient &
 
 async function _readWebFoundLocationPage(
   options: Readonly<{
-    getDbClient: () => ReturnType<typeof AvaSupabase.db>;
+    getDbClient: () => AvaSupabaseDBClient;
     datasetId: Dataset.Id;
     lastId: GeocodedAddress.Id | undefined;
     pageSize: number;
   }>,
-): Promise<ReadonlyArray<Record<string, unknown>>> {
+): Promise<Array<Record<string, unknown>>> {
   const baseQuery = options
     .getDbClient()
     .from("datasets__geocoded_addresses")
@@ -109,7 +111,7 @@ async function _readDesktopFoundLocationPage(
     lastId: GeocodedAddress.Id | undefined;
     pageSize: number;
   }>,
-): Promise<ReadonlyArray<Record<string, unknown>>> {
+): Promise<Array<Record<string, unknown>>> {
   const request =
     options.lastId === undefined
       ? {
@@ -126,7 +128,7 @@ async function _readDesktopFoundLocationPage(
 
 async function _readFoundLocationPage(
   options: Readonly<ReadFoundLocationPageOptions>,
-): Promise<ReadonlyArray<Record<string, unknown>>> {
+): Promise<Array<Record<string, unknown>>> {
   if (options.useDesktop) {
     return await _readDesktopFoundLocationPage({
       sqliteTransport: options.sqliteTransport,
@@ -141,6 +143,27 @@ async function _readFoundLocationPage(
     lastId: options.lastId,
     pageSize: options.pageSize,
   });
+}
+
+function _appendOrderedPage(
+  options: Readonly<{
+    parsedRows: readonly GeocodedAddress.T[];
+    lastId: GeocodedAddress.Id | undefined;
+    byId: Map<GeocodedAddress.Id, GeocodedAddress.T>;
+  }>,
+): GeocodedAddress.Id | undefined {
+  const { parsedRows, lastId, byId } = options;
+  parsedRows.forEach((row, index) => {
+    const prevRow = index > 0 ? parsedRows[index - 1] : undefined;
+    if (
+      (prevRow !== undefined && row.id <= prevRow.id) ||
+      (lastId !== undefined && row.id < lastId)
+    ) {
+      throw new Error("Found location rows are not ordered by ID");
+    }
+    byId.set(row.id, row);
+  });
+  return parsedRows.at(-1)?.id;
 }
 
 async function _readAllFoundLocations(
@@ -172,13 +195,10 @@ async function _readAllFoundLocations(
         rawRow as GeocodedAddress.T<"DBRead">,
       );
     });
-    parsedRows.forEach((row) => {
-      byId.set(row.id, row);
-    });
+    const pageLastId = _appendOrderedPage({ parsedRows, lastId, byId });
     if (rawRows.length < pageSize) {
       return [...byId.values()];
     }
-    const pageLastId = parsedRows.at(-1)?.id;
     if (
       pageLastId === undefined ||
       (lastId !== undefined && pageLastId <= lastId)
@@ -219,7 +239,7 @@ function _buildQueries(
 function _buildMutations(
   options: Readonly<{
     clientLogger: ILogger;
-    getDbClient: () => ReturnType<typeof AvaSupabase.db>;
+    getDbClient: () => AvaSupabaseDBClient;
   }>,
 ): GeocodedAddressMutations {
   const { clientLogger, getDbClient } = options;
@@ -256,6 +276,18 @@ function _buildMutations(
   };
 }
 
+function _validatePageSize(pageSize: number): void {
+  if (
+    !Number.isInteger(pageSize) ||
+    pageSize <= 0 ||
+    pageSize > MAX_PAGE_SIZE
+  ) {
+    throw new Error(
+      `pageSize must be an integer between 1 and ${MAX_PAGE_SIZE}`,
+    );
+  }
+}
+
 /**
  * Builds the found-locations client with count-free ID keyset paging and
  * manual-location RPCs. Tests inject fakes through `options`; app code
@@ -267,7 +299,7 @@ function _buildMutations(
  */
 export function createGeocodedAddressClient(
   options?: Readonly<{
-    getDbClient?: () => ReturnType<typeof AvaSupabase.db>;
+    getDbClient?: () => AvaSupabaseDBClient;
     isDesktop?: () => boolean;
     sqliteTransport?: SqliteTransport;
     pageSize?: number;
@@ -287,9 +319,7 @@ export function createGeocodedAddressClient(
     sqliteTransport = ipcSqliteTransport,
     pageSize = DEFAULT_PAGE_SIZE,
   } = options ?? {};
-  if (!Number.isInteger(pageSize) || pageSize <= 0) {
-    throw new Error("pageSize must be a positive integer");
-  }
+  _validatePageSize(pageSize);
   const baseClient = createServiceClient("GeocodedAddressClient");
   return withLogger(baseClient, (clientLogger) => {
     const queries = _buildQueries({
