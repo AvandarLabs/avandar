@@ -27,6 +27,12 @@ describe("parseClaimedJobRows", () => {
     expect(parseClaimedJobRows([])).toBeUndefined();
   });
 
+  it("throws when a single-element array contains undefined", () => {
+    expect(() => {
+      return parseClaimedJobRows([undefined]);
+    }).toThrow();
+  });
+
   it("reads the claimed job, claimId, payload, and state as stored", () => {
     const result = parseClaimedJobRows([
       {
@@ -98,6 +104,27 @@ describe("parseClaimedJobRows", () => {
       errorCode: "invalid_payload",
     });
   });
+
+  it.each(["", "   "])(
+    "classifies blank job_type %j as invalid_payload instead of unsupported_job_type",
+    (blankJobType) => {
+      const result = parseClaimedJobRows([
+        {
+          job: { ...CLAIMED_JOB_ROW, job_type: blankJobType },
+          payload: {},
+          state: {},
+          claim_id: CLAIM_ID,
+        },
+      ]);
+
+      expect(result).toEqual({
+        kind: "unparseable",
+        jobId: CLAIMED_JOB_ROW.id,
+        claimId: CLAIM_ID,
+        errorCode: "invalid_payload",
+      });
+    },
+  );
 
   it("throws when claim_id is missing or not a UUID", () => {
     expect(() => {

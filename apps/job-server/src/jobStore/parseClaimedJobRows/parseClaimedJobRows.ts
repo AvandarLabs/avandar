@@ -23,6 +23,7 @@ function _classifyUnparseableJob(
 ): UnparseableClaimErrorCode {
   if (
     typeof job.job_type === "string" &&
+    job.job_type.trim() !== "" &&
     !KnownJobTypeSchema.safeParse(job.job_type).success
   ) {
     return "unsupported_job_type";
@@ -63,10 +64,10 @@ export function parseClaimedJobRows(
   if (!Array.isArray(rows) || rows.length > 1) {
     throw new Error("Expected zero or one claimed job row.");
   }
-  const [claimRow] = rows;
-  if (claimRow === undefined) {
+  if (rows.length === 0) {
     return undefined;
   }
+  const [claimRow] = rows;
   if (!_isPlainObject(claimRow)) {
     throw new Error("Claimed job row is not a plain object.");
   }

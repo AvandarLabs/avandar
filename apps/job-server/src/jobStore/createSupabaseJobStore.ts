@@ -73,14 +73,45 @@ type FinishOptions = RpcContext & {
   signal?: AbortSignal;
 };
 
+type AbortSignalContext = {
+  effectiveSignal: AbortSignal;
+  timeoutSignal: AbortSignal | undefined;
+  callerSignal?: AbortSignal;
+};
+
+function _didTimeoutAbort(options: Readonly<AbortSignalContext>): boolean {
+  return (
+    options.timeoutSignal !== undefined &&
+    options.timeoutSignal.aborted &&
+    options.effectiveSignal.reason === options.timeoutSignal.reason
+  );
+}
+
+function _buildAbortSignalContext(
+  options: Readonly<{ rpcTimeoutMs: number; callerSignal?: AbortSignal }>,
+): AbortSignalContext {
+  if (options.callerSignal?.aborted) {
+    return {
+      effectiveSignal: options.callerSignal,
+      timeoutSignal: undefined,
+      callerSignal: options.callerSignal,
+    };
+  }
+  const timeoutSignal = AbortSignal.timeout(options.rpcTimeoutMs);
+  return {
+    effectiveSignal:
+      options.callerSignal === undefined
+        ? timeoutSignal
+        : AbortSignal.any([timeoutSignal, options.callerSignal]),
+    timeoutSignal,
+    callerSignal: options.callerSignal,
+  };
+}
+
 function _getResponseErrorCode(
-  options: Readonly<{
-    errorCode?: string;
-    timeoutSignal: AbortSignal;
-    callerSignal?: AbortSignal;
-  }>,
+  options: Readonly<AbortSignalContext & { errorCode?: string }>,
 ): string {
-  if (options.timeoutSignal.aborted) {
+  if (_didTimeoutAbort(options)) {
     return "timeout";
   }
   if (options.callerSignal?.aborted) {
@@ -90,13 +121,9 @@ function _getResponseErrorCode(
 }
 
 function _getThrownErrorCode(
-  options: Readonly<{
-    error: unknown;
-    timeoutSignal: AbortSignal;
-    callerSignal?: AbortSignal;
-  }>,
+  options: Readonly<AbortSignalContext & { error: unknown }>,
 ): string {
-  if (options.timeoutSignal.aborted) {
+  if (_didTimeoutAbort(options)) {
     return "timeout";
   }
   if (options.callerSignal?.aborted) {
@@ -125,16 +152,14 @@ function _throwIfError(
   options: Readonly<{
     error: Readonly<{ code?: string }> | null;
     operation: string;
-    timeoutSignal: AbortSignal;
-    callerSignal?: AbortSignal;
+    signalContext: Readonly<AbortSignalContext>;
   }>,
 ): void {
   if (options.error !== null) {
     throw Object.assign(new Error(`${options.operation} failed.`), {
       code: _getResponseErrorCode({
         errorCode: options.error.code,
-        timeoutSignal: options.timeoutSignal,
-        callerSignal: options.callerSignal,
+        ...options.signalContext,
       }),
     });
   }
@@ -148,28 +173,22 @@ async function _executeRpc(
     call: (effectiveSignal: AbortSignal) => PromiseLike<RpcResponse>;
   }>,
 ): Promise<unknown> {
-  const timeoutSignal = AbortSignal.timeout(options.rpcTimeoutMs);
-  const effectiveSignal =
-    options.callerSignal === undefined
-      ? timeoutSignal
-      : AbortSignal.any([timeoutSignal, options.callerSignal]);
+  const signalContext = _buildAbortSignalContext({
+    rpcTimeoutMs: options.rpcTimeoutMs,
+    callerSignal: options.callerSignal,
+  });
   let response: RpcResponse;
   try {
-    response = await options.call(effectiveSignal);
+    response = await options.call(signalContext.effectiveSignal);
   } catch (error) {
     throw Object.assign(new Error(`${options.operation} failed.`), {
-      code: _getThrownErrorCode({
-        error,
-        timeoutSignal,
-        callerSignal: options.callerSignal,
-      }),
+      code: _getThrownErrorCode({ error, ...signalContext }),
     });
   }
   _throwIfError({
     error: response.error,
     operation: options.operation,
-    timeoutSignal,
-    callerSignal: options.callerSignal,
+    signalContext,
   });
   return response.data;
 }
