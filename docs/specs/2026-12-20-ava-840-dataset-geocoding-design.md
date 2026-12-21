@@ -185,7 +185,8 @@ Units, each with one purpose:
 
 | Unit | Does | Depends on |
 | --- | --- | --- |
-| `@avandar/geocoding` package | Builds the SQL expression that turns a row's address columns into one normalized text, builds fallback chains, and resolves them. Shared by the browser, edge functions, and the job server | nothing |
+| Address helpers in the browser query engine | Build DuckDB SQL for address keys and prepare the ordered lookup texts for each address | Shared types and limits |
+| Matching rules in `shared/utils/geocoding/` | Define lookup types and limits, rate precision and decide whether to try a wider area. The preview and job server use the same rules | Plain TypeScript |
 | Found-locations model and clients | Reads and writes settings and found locations through RLS and RPCs | Supabase |
 | Location join (query engine) | Adds the three columns to a dataset's DuckDB view | key builder, found-locations client |
 | Background job tables and functions | Queue, claim, heartbeat, finish | Postgres |
@@ -325,11 +326,9 @@ Keys are built from values as stored in the dataset's file, under the
 stored column names, before any rename, type change, or dictionary
 conversion. Editing a column's name or type therefore never changes a key.
 
-One function builds that SQL expression. It is used in two places: the
-read that collects a dataset's distinct addresses for a run, and the join
-that fills the columns on load. Sharing it is what keeps the two from
-drifting. The server never recomputes a key. It stores the key it was
-given.
+The query engine uses one DuckDB expression builder to collect distinct
+addresses for a run and to join results back to rows on load. This keeps
+both keys identical. The job server stores the key it receives.
 
 The collecting read is a query engine operation, not user SQL. It loads
 the address columns, then reads the loaded file directly as trusted
@@ -338,8 +337,9 @@ values. It returns each distinct key with its address text and level
 texts, and it can exclude keys that already have a found location, which
 is how the "not located yet" count and a follow-up run are computed.
 
-**Chain.** The browser also builds what to ask the provider, as up to
-three levels per distinct address:
+**Chain.** The browser query engine builds up to three lookup texts per
+distinct address. When the user starts the run, the browser queues the
+texts and key together for the job server.
 
 | Level | Text | Example with four columns |
 | --- | --- | --- |
@@ -530,9 +530,12 @@ records the result in the architecture doc. If small batches prove slow, a
 follow-up may send small runs through the single-address route instead.
 
 **Provider adapter.** The job server gets its own adapter with two
-operations, submit a batch and read a batch. It shares the result type and
-the precision mapping with the edge function's `GeocoderProvider` through
-`shared/`. A second provider would implement the same two operations.
+operations, submit a batch and read a batch. The single-address edge route
+passes the raw result type to the preview. The preview and the job server
+use the same resolver in `shared/utils/geocoding/` to judge confidence
+and precision. The preview tries only the first text and can indicate
+when the run will try a wider area. A second provider would implement
+the same two batch operations.
 
 ## 12. Edge function routes
 
@@ -541,7 +544,8 @@ the precision mapping with the edge function's `GeocoderProvider` through
   204. It answers 503 when `AVA_JOB_SERVER_URL` is not configured, which
   the flow shows as "Finding locations is not set up on this server", and
   502 when the server could not be reached.
-- **`geocode/search` (existing).** Gains optional `countryCode` and
+- **`geocode/search` (existing).** Returns the optional raw
+  `resultType` for each candidate. Gains optional `countryCode` and
   `lang`, sent to the provider as a hard country filter and a language.
   AVA-878 reserved hard filters for this work. The preview and the
   hand-fix search use it.
