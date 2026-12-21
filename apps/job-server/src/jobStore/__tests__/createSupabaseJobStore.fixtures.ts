@@ -92,7 +92,10 @@ export function createAbortingStore(
     const mode = modes.shift();
     const onAbort = async (): Promise<FakeRpcResponse> => {
       if (mode === "throw") {
-        throw new DOMException("Failed for 350 Fifth Avenue", options.errorName);
+        throw new DOMException(
+          "Failed for 350 Fifth Avenue",
+          options.errorName,
+        );
       }
       return {
         data: null,

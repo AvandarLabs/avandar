@@ -85,36 +85,37 @@ function _isTrackerClosed(state: Readonly<TrackerState>): boolean {
   );
 }
 
-function _isTrackerInactive(
-  options: Readonly<{ state: Readonly<TrackerState>; runSignal: AbortSignal }>,
-): boolean {
-  return _isTrackerClosed(options.state) || options.runSignal.aborted;
+function _isTrackerInactive(context: TrackerContext): boolean {
+  return (
+    _isTrackerClosed(context.state) || context.trackerOptions.runSignal.aborted
+  );
 }
 
-function _stopTimers(
-  options: Readonly<{ state: TrackerState; runSignal: AbortSignal }>,
-): void {
-  clearInterval(options.state.heartbeatTimer);
-  options.state.heartbeatTimer = undefined;
-  clearTimeout(options.state.inactivityTimer);
-  options.state.inactivityTimer = undefined;
-  options.runSignal.removeEventListener("abort", options.state.onRunSignalAbort);
+function _stopTimers(context: TrackerContext): void {
+  clearInterval(context.state.heartbeatTimer);
+  context.state.heartbeatTimer = undefined;
+  clearTimeout(context.state.inactivityTimer);
+  context.state.inactivityTimer = undefined;
+  context.trackerOptions.runSignal.removeEventListener(
+    "abort",
+    context.state.onRunSignalAbort,
+  );
 }
 
 function _armInactivityTimer(context: TrackerContext): void {
   const { state, trackerOptions } = context;
   clearTimeout(state.inactivityTimer);
   state.inactivityTimer = undefined;
-  if (_isTrackerInactive({ state, runSignal: trackerOptions.runSignal })) {
+  if (_isTrackerInactive(context)) {
     return;
   }
   state.inactivityTimer = setTimeout(() => {
     state.inactivityTimer = undefined;
-    if (_isTrackerInactive({ state, runSignal: trackerOptions.runSignal })) {
+    if (_isTrackerInactive(context)) {
       return;
     }
     state.didTimeOutForInactivity = true;
-    _stopTimers({ state, runSignal: trackerOptions.runSignal });
+    _stopTimers(context);
     state.trackerAbortController.abort();
     trackerOptions.onAbort("inactivity");
   }, trackerOptions.inactivityTimeoutMs);
@@ -123,8 +124,7 @@ function _armInactivityTimer(context: TrackerContext): void {
 async function _writeHeartbeat(
   context: TrackerContext,
 ): Promise<HeartbeatWriteOutcome> {
-  const { jobStore, jobId, claimId, logger, runSignal } =
-    context.trackerOptions;
+  const { jobStore, jobId, claimId, logger } = context.trackerOptions;
   try {
     const isStillRunning = await jobStore.heartbeat({
       jobId,
@@ -135,7 +135,7 @@ async function _writeHeartbeat(
     });
     return { isStillRunning, didSucceed: true };
   } catch (error) {
-    if (!_isTrackerInactive({ state: context.state, runSignal })) {
+    if (!_isTrackerInactive(context)) {
       logger.warn(
         { jobId, ...describeErrorForLog(error) },
         "A heartbeat failed. The job keeps running.",
@@ -149,7 +149,7 @@ function _startHeartbeat(
   options: TrackerContext & Readonly<{ resetInactivityOnSuccess: boolean }>,
 ): Promise<boolean> {
   const { state, trackerOptions } = options;
-  const heartbeatPromise = _writeHeartbeat({ trackerOptions, state }).then(
+  const heartbeatPromise = _writeHeartbeat(options).then(
     ({ isStillRunning, didSucceed }) => {
       if (state.inFlightHeartbeat === heartbeatPromise) {
         state.inFlightHeartbeat = undefined;
@@ -159,7 +159,7 @@ function _startHeartbeat(
       }
       if (!isStillRunning) {
         state.hasLostOwnership = true;
-        _stopTimers({ state, runSignal: trackerOptions.runSignal });
+        _stopTimers(options);
         state.trackerAbortController.abort();
         trackerOptions.onAbort("ownership_lost");
         return false;
@@ -167,9 +167,9 @@ function _startHeartbeat(
       if (
         didSucceed &&
         options.resetInactivityOnSuccess &&
-        !_isTrackerInactive({ state, runSignal: trackerOptions.runSignal })
+        !_isTrackerInactive(options)
       ) {
-        _armInactivityTimer({ trackerOptions, state });
+        _armInactivityTimer(options);
       }
       return !state.hasLostOwnership;
     },
@@ -181,8 +181,8 @@ function _startHeartbeat(
 async function _sendLatestHeartbeatWhenIdle(
   context: TrackerContext,
 ): Promise<boolean> {
-  const { state, trackerOptions } = context;
-  if (_isTrackerInactive({ state, runSignal: trackerOptions.runSignal })) {
+  const { state } = context;
+  if (_isTrackerInactive(context)) {
     return false;
   }
   if (state.inFlightHeartbeat !== undefined) {
@@ -196,8 +196,7 @@ async function _sendLatestHeartbeatWhenIdle(
     return await _sendLatestHeartbeatWhenIdle(context);
   }
   const heartbeatPromise = _startHeartbeat({
-    trackerOptions,
-    state,
+    ...context,
     resetInactivityOnSuccess: true,
   });
   const result = await awaitOrAbort({
@@ -210,15 +209,14 @@ async function _sendLatestHeartbeatWhenIdle(
 function _reportProgress(
   options: TrackerContext & Readonly<{ progress: Readonly<JobProgress> }>,
 ): Promise<boolean> {
-  const { state, trackerOptions } = options;
-  if (_isTrackerInactive({ state, runSignal: trackerOptions.runSignal })) {
+  if (_isTrackerInactive(options)) {
     return Promise.resolve(false);
   }
-  state.latestProgress = {
+  options.state.latestProgress = {
     current: options.progress.current,
     total: options.progress.total,
   };
-  return _sendLatestHeartbeatWhenIdle({ trackerOptions, state });
+  return _sendLatestHeartbeatWhenIdle(options);
 }
 
 async function _persistStateSnapshot(
@@ -252,15 +250,15 @@ async function _persistStateSnapshot(
     }
     throw error;
   }
-  if (!_isTrackerInactive({ state, runSignal: trackerOptions.runSignal })) {
-    _armInactivityTimer({ trackerOptions, state });
+  if (!_isTrackerInactive(options)) {
+    _armInactivityTimer(options);
   }
 }
 
 async function _saveState(
   options: TrackerContext & Readonly<{ nextState: unknown }>,
 ): Promise<void> {
-  const { state, trackerOptions } = options;
+  const { state } = options;
   if (_isTrackerClosed(state)) {
     return;
   }
@@ -270,7 +268,7 @@ async function _saveState(
   const stateSnapshot = structuredClone(options.nextState);
   state.latestState = stateSnapshot;
   const savePromise = state.saveChain.then(() => {
-    return _persistStateSnapshot({ trackerOptions, state, stateSnapshot });
+    return _persistStateSnapshot({ ...options, stateSnapshot });
   });
   const settledChain = savePromise.then(
     () => {},
@@ -289,7 +287,7 @@ async function _saveState(
 async function _stopTracker(context: TrackerContext): Promise<void> {
   const { state, trackerOptions } = context;
   state.isStopped = true;
-  _stopTimers({ state, runSignal: trackerOptions.runSignal });
+  _stopTimers(context);
   const isAborted =
     trackerOptions.runSignal.aborted ||
     state.hasLostOwnership ||
@@ -333,7 +331,7 @@ function _buildTrackerState(
       trackerAbortController.signal,
     ]),
     onRunSignalAbort: () => {
-      _stopTimers({ state, runSignal: options.runSignal });
+      _stopTimers({ state, trackerOptions: options });
       trackerAbortController.abort();
     },
   };
@@ -351,17 +349,10 @@ function _startTrackerTimers(context: TrackerContext): void {
   });
   _armInactivityTimer(context);
   state.heartbeatTimer = setInterval(() => {
-    if (
-      _isTrackerInactive({ state, runSignal: trackerOptions.runSignal }) ||
-      state.inFlightHeartbeat !== undefined
-    ) {
+    if (_isTrackerInactive(context) || state.inFlightHeartbeat !== undefined) {
       return;
     }
-    void _startHeartbeat({
-      trackerOptions,
-      state,
-      resetInactivityOnSuccess: false,
-    });
+    void _startHeartbeat({ ...context, resetInactivityOnSuccess: false });
   }, trackerOptions.heartbeatIntervalMs);
 }
 
@@ -380,8 +371,8 @@ export function createRunningJobTracker(
     reportProgress: (progress) => {
       return _reportProgress({ ...context, progress });
     },
-    saveState: async (nextState) => {
-      await _saveState({ ...context, nextState });
+    saveState: (nextState) => {
+      return _saveState({ ...context, nextState });
     },
     getLatestState: () => {
       return state.latestState;
@@ -392,8 +383,8 @@ export function createRunningJobTracker(
     didTimeOutForInactivity: () => {
       return state.didTimeOutForInactivity;
     },
-    stop: async () => {
-      await _stopTracker(context);
+    stop: () => {
+      return _stopTracker(context);
     },
   };
 }

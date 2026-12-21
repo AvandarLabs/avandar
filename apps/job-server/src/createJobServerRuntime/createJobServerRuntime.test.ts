@@ -40,9 +40,7 @@ type CreateHarnessOptions = {
   forcedExitMs?: number;
 };
 
-function _createHarness(
-  options: Readonly<CreateHarnessOptions>,
-): {
+function _createHarness(options: Readonly<CreateHarnessOptions>): {
   jobStore: FakeJobStore;
   exitCodes: number[];
   runtime: JobServerRuntime;
