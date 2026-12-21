@@ -11561,6 +11561,7 @@ msgstr "Blocos rotulados repetidos"
 msgid "Only me"
 msgstr "Somente eu"
 
+#: src/views/DataManagerApp/DataImportView/DatasetImportForm/useDatasetImportCopy.ts
 #: src/views/DataManagerApp/DataImportView/DatasetImportForm/useSaveDataset/useSaveDataset.ts
 msgid "An error occurred while saving the dataset"
 msgstr "Ocorreu um erro ao salvar o conjunto de dados"
@@ -13090,6 +13091,7 @@ msgstr "Verificando o que lê este conjunto de dados"
 msgid "Chat message"
 msgstr "Mensagem de chat"
 
+#: src/views/DataManagerApp/DataImportView/DatasetImportForm/useDatasetImportCopy.ts
 #: src/views/DataManagerApp/DataImportView/DatasetImportForm/useSaveDataset/useSaveDataset.ts
 msgid "Error saving dataset"
 msgstr "Erro ao salvar o conjunto de dados"

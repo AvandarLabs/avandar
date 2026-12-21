@@ -105,7 +105,15 @@ button {
 .mantine-Notifications-root[data-position="bottom-center"],
 .mantine-Notifications-root[data-position="bottom-left"],
 .mantine-Notifications-root[data-position="bottom-right"] {
-  bottom: calc(
-    var(--mantine-spacing-md) + var(--ava-sticky-action-bar-inset, 0px)
+  --ava-notifications-bottom: clamp(
+    var(--mantine-spacing-md),
+    calc(var(--mantine-spacing-md) + var(--ava-sticky-action-bar-inset, 0px)),
+    50dvh
   );
+
+  bottom: var(--ava-notifications-bottom);
+  max-height: calc(
+    100dvh - var(--ava-notifications-bottom) - var(--mantine-spacing-md)
+  );
+  overflow-y: auto;
 }
