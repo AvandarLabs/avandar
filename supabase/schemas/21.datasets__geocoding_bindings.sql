@@ -17,21 +17,40 @@ create table public.datasets__geocoding_bindings (
   address_column_ids uuid[] not null,
   country_code text not null,
   language text not null,
-  latitude_column_id uuid not null references public.dataset_columns (id) on update cascade on delete cascade,
-  longitude_column_id uuid not null references public.dataset_columns (id) on update cascade on delete cascade,
-  match_column_id uuid not null references public.dataset_columns (id) on update cascade on delete cascade,
+  latitude_column_id uuid not null,
+  longitude_column_id uuid not null,
+  match_column_id uuid not null,
   consented_by uuid not null,
   consented_at timestamptz not null,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   foreign key (dataset_id, workspace_id) references public.datasets (id, workspace_id) on update cascade on delete cascade,
+  foreign key (latitude_column_id, dataset_id) references public.dataset_columns (id, dataset_id) on update no action on delete cascade,
+  foreign key (longitude_column_id, dataset_id) references public.dataset_columns (id, dataset_id) on update no action on delete cascade,
+  foreign key (match_column_id, dataset_id) references public.dataset_columns (id, dataset_id) on update no action on delete cascade,
   -- Mirrors MAX_ADDRESS_COLUMNS in
   -- shared/utils/geocoding/geocoding.constants.ts.
   constraint datasets__geocoding_bindings__address_column_count check (
+    array_ndims(address_column_ids) = 1 and
     cardinality(address_column_ids) between 1 and 6
   ),
   constraint datasets__geocoding_bindings__address_column_ids_not_null check (
-    array_position(address_column_ids, null) is null
+    case
+      when array_ndims(address_column_ids) = 1 then array_position(address_column_ids, null) is null
+      else false
+    end
+  ),
+  constraint datasets__geocoding_bindings__distinct_location_columns check (
+    latitude_column_id <> longitude_column_id and
+    latitude_column_id <> match_column_id and
+    longitude_column_id <> match_column_id
+  ),
+  constraint datasets__geocoding_bindings__location_columns_not_addresses check (
+    not (
+      latitude_column_id = any (address_column_ids) or
+      longitude_column_id = any (address_column_ids) or
+      match_column_id = any (address_column_ids)
+    )
   ),
   constraint datasets__geocoding_bindings__country_code_format check (country_code ~ '^[a-z]{2}$'),
   constraint datasets__geocoding_bindings__language_format check (language ~ '^[a-z]{2}$')
@@ -84,7 +103,9 @@ set
   search_path = '' as $$
 begin
   delete from public.dataset_columns dc
-  where dc.id in (old.latitude_column_id, old.longitude_column_id, old.match_column_id);
+  where
+    dc.dataset_id = old.dataset_id and
+    dc.id in (old.latitude_column_id, old.longitude_column_id, old.match_column_id);
 
   return old;
 end;

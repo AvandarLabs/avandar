@@ -57,6 +57,8 @@ alter table "public"."datasets__geocoding_bindings" enable row level security;
 
 alter table "public"."workspaces__geocoding_usage" enable row level security;
 
+CREATE UNIQUE INDEX dataset_columns__id_dataset_id_key ON public.dataset_columns USING btree (id, dataset_id);
+
 CREATE UNIQUE INDEX datasets__geocoded_addresses__dataset_id_address_key_key ON public.datasets__geocoded_addresses USING btree (dataset_id, address_key);
 
 CREATE UNIQUE INDEX datasets__geocoded_addresses_pkey ON public.datasets__geocoded_addresses USING btree (id);
@@ -78,6 +80,8 @@ alter table "public"."datasets__geocoded_addresses" add constraint "datasets__ge
 alter table "public"."datasets__geocoding_bindings" add constraint "datasets__geocoding_bindings_pkey" PRIMARY KEY using index "datasets__geocoding_bindings_pkey";
 
 alter table "public"."workspaces__geocoding_usage" add constraint "workspaces__geocoding_usage__pkey" PRIMARY KEY using index "workspaces__geocoding_usage__pkey";
+
+alter table "public"."dataset_columns" add constraint "dataset_columns__id_dataset_id_key" UNIQUE using index "dataset_columns__id_dataset_id_key";
 
 alter table "public"."datasets__geocoded_addresses" add constraint "datasets__geocoded_addresses__address_key_not_blank" CHECK ((address_key <> ''::text)) not valid;
 
@@ -113,11 +117,15 @@ alter table "public"."datasets__geocoded_addresses" add constraint "datasets__ge
 
 alter table "public"."datasets__geocoded_addresses" validate constraint "datasets__geocoded_addresses_dataset_id_workspace_id_fkey";
 
-alter table "public"."datasets__geocoding_bindings" add constraint "datasets__geocoding_bindings__address_column_count" CHECK (((cardinality(address_column_ids) >= 1) AND (cardinality(address_column_ids) <= 6))) not valid;
+alter table "public"."datasets__geocoding_bindings" add constraint "datasets__geocoding_bindings__address_column_count" CHECK (((array_ndims(address_column_ids) = 1) AND ((cardinality(address_column_ids) >= 1) AND (cardinality(address_column_ids) <= 6)))) not valid;
 
 alter table "public"."datasets__geocoding_bindings" validate constraint "datasets__geocoding_bindings__address_column_count";
 
-alter table "public"."datasets__geocoding_bindings" add constraint "datasets__geocoding_bindings__address_column_ids_not_null" CHECK ((array_position(address_column_ids, NULL::uuid) IS NULL)) not valid;
+alter table "public"."datasets__geocoding_bindings" add constraint "datasets__geocoding_bindings__address_column_ids_not_null" CHECK (
+CASE
+    WHEN (array_ndims(address_column_ids) = 1) THEN (array_position(address_column_ids, NULL::uuid) IS NULL)
+    ELSE false
+END) not valid;
 
 alter table "public"."datasets__geocoding_bindings" validate constraint "datasets__geocoding_bindings__address_column_ids_not_null";
 
@@ -125,9 +133,17 @@ alter table "public"."datasets__geocoding_bindings" add constraint "datasets__ge
 
 alter table "public"."datasets__geocoding_bindings" validate constraint "datasets__geocoding_bindings__country_code_format";
 
+alter table "public"."datasets__geocoding_bindings" add constraint "datasets__geocoding_bindings__distinct_location_columns" CHECK (((latitude_column_id <> longitude_column_id) AND (latitude_column_id <> match_column_id) AND (longitude_column_id <> match_column_id))) not valid;
+
+alter table "public"."datasets__geocoding_bindings" validate constraint "datasets__geocoding_bindings__distinct_location_columns";
+
 alter table "public"."datasets__geocoding_bindings" add constraint "datasets__geocoding_bindings__language_format" CHECK ((language ~ '^[a-z]{2}$'::text)) not valid;
 
 alter table "public"."datasets__geocoding_bindings" validate constraint "datasets__geocoding_bindings__language_format";
+
+alter table "public"."datasets__geocoding_bindings" add constraint "datasets__geocoding_bindings__location_columns_not_addresses" CHECK ((NOT ((latitude_column_id = ANY (address_column_ids)) OR (longitude_column_id = ANY (address_column_ids)) OR (match_column_id = ANY (address_column_ids))))) not valid;
+
+alter table "public"."datasets__geocoding_bindings" validate constraint "datasets__geocoding_bindings__location_columns_not_addresses";
 
 alter table "public"."datasets__geocoding_bindings" add constraint "datasets__geocoding_bindings_dataset_id_key" UNIQUE using index "datasets__geocoding_bindings_dataset_id_key";
 
@@ -135,17 +151,17 @@ alter table "public"."datasets__geocoding_bindings" add constraint "datasets__ge
 
 alter table "public"."datasets__geocoding_bindings" validate constraint "datasets__geocoding_bindings_dataset_id_workspace_id_fkey";
 
-alter table "public"."datasets__geocoding_bindings" add constraint "datasets__geocoding_bindings_latitude_column_id_fkey" FOREIGN KEY (latitude_column_id) REFERENCES public.dataset_columns(id) ON UPDATE CASCADE ON DELETE CASCADE not valid;
+alter table "public"."datasets__geocoding_bindings" add constraint "datasets__geocoding_bindings_latitude_column_id_dataset_id_fkey" FOREIGN KEY (latitude_column_id, dataset_id) REFERENCES public.dataset_columns(id, dataset_id) ON DELETE CASCADE not valid;
 
-alter table "public"."datasets__geocoding_bindings" validate constraint "datasets__geocoding_bindings_latitude_column_id_fkey";
+alter table "public"."datasets__geocoding_bindings" validate constraint "datasets__geocoding_bindings_latitude_column_id_dataset_id_fkey";
 
-alter table "public"."datasets__geocoding_bindings" add constraint "datasets__geocoding_bindings_longitude_column_id_fkey" FOREIGN KEY (longitude_column_id) REFERENCES public.dataset_columns(id) ON UPDATE CASCADE ON DELETE CASCADE not valid;
+alter table "public"."datasets__geocoding_bindings" add constraint "datasets__geocoding_bindings_longitude_column_id_dataset_i_fkey" FOREIGN KEY (longitude_column_id, dataset_id) REFERENCES public.dataset_columns(id, dataset_id) ON DELETE CASCADE not valid;
 
-alter table "public"."datasets__geocoding_bindings" validate constraint "datasets__geocoding_bindings_longitude_column_id_fkey";
+alter table "public"."datasets__geocoding_bindings" validate constraint "datasets__geocoding_bindings_longitude_column_id_dataset_i_fkey";
 
-alter table "public"."datasets__geocoding_bindings" add constraint "datasets__geocoding_bindings_match_column_id_fkey" FOREIGN KEY (match_column_id) REFERENCES public.dataset_columns(id) ON UPDATE CASCADE ON DELETE CASCADE not valid;
+alter table "public"."datasets__geocoding_bindings" add constraint "datasets__geocoding_bindings_match_column_id_dataset_id_fkey" FOREIGN KEY (match_column_id, dataset_id) REFERENCES public.dataset_columns(id, dataset_id) ON DELETE CASCADE not valid;
 
-alter table "public"."datasets__geocoding_bindings" validate constraint "datasets__geocoding_bindings_match_column_id_fkey";
+alter table "public"."datasets__geocoding_bindings" validate constraint "datasets__geocoding_bindings_match_column_id_dataset_id_fkey";
 
 alter table "public"."workspaces__geocoding_usage" add constraint "workspaces__geocoding_usage__lookup_count_not_negative" CHECK ((lookup_count >= 0)) not valid;
 
@@ -165,7 +181,9 @@ CREATE OR REPLACE FUNCTION public.datasets__geocoding_bindings__delete_location_
 AS $function$
 begin
   delete from public.dataset_columns dc
-  where dc.id in (old.latitude_column_id, old.longitude_column_id, old.match_column_id);
+  where
+    dc.dataset_id = old.dataset_id and
+    dc.id in (old.latitude_column_id, old.longitude_column_id, old.match_column_id);
 
   return old;
 end;
