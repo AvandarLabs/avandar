@@ -3,7 +3,6 @@ import {
   countClarificationsInHistory,
   MAX_CLARIFICATIONS_PER_QUESTION,
 } from "@sbfn/chat/PostChatMessages/parsing/parseClarify.ts";
-import { dashboardBlockSummary } from "@sbfn/chat/PostChatMessages/parsing/parseDashboardBlock.ts";
 import { caseTypeDraftIntro } from "@sbfn/chat/PostChatMessages/parsing/parseProposeCaseType.ts";
 import { annotateClarificationAnswersForModel } from "@sbfn/chat/PostChatMessages/prompt/annotateClarificationAnswersForModel.ts";
 import { buildCaseManagerSystemPrompt } from "@sbfn/chat/PostChatMessages/prompt/buildCaseManagerSystemPrompt.ts";
@@ -103,10 +102,7 @@ function _buildAssistantText({
     return clarification.question;
   }
   if (dashboardBlock) {
-    // Outside a dashboard the client shows the block another way (a chart
-    // runs in the Data Explorer), so "added to your dashboard" would be
-    // untrue there.
-    return app === "dashboards" ? dashboardBlockSummary(dashboardBlock) : "";
+    return "";
   }
   if (parsed.createdCaseTypes && parsed.createdCaseTypes.length > 0) {
     return parsed.createdCaseTypes

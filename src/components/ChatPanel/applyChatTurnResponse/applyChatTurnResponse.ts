@@ -7,6 +7,7 @@ import type { ChatModelRunResult } from "@assistant-ui/react";
 /** Inputs accepted by apply chat turn response. */
 export type ApplyChatTurnResponseOptions = {
   response: ChatResponse.T;
+  dashboardBlockFallback?: string;
   /**
    * How the explorer query for the generated SQL ended, or `undefined` when
    * the SQL was not applied.
@@ -116,7 +117,7 @@ export async function applyChatTurnResponse(
           hasGeneratedSql: Boolean(response.generatedSql),
           sqlOutcome,
           sqlOutcomeCopy,
-        }),
+        }) || options.dashboardBlockFallback || "",
       },
     ],
     ...(isDiscoveryContinuation

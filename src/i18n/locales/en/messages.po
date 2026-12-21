@@ -630,6 +630,10 @@ msgstr "Hide datasets that can't be loaded"
 msgid "Join key"
 msgstr "Join key"
 
+#: src/components/ChatPanel/copy/dashboardBlockAddedMessage.ts
+msgid "Added \"{prompt}\" to your dashboard as a bar chart."
+msgstr "Added \"{prompt}\" to your dashboard as a bar chart."
+
 #: src/views/DataManagerApp/DataManagerToolbarActions/ListToggleButton.tsx
 msgid "Show list"
 msgstr "Show list"
@@ -2489,6 +2493,13 @@ msgstr "Loading plans..."
 msgid "Use an existing target value"
 msgstr "Use an existing target value"
 
+#. placeholder {0}: block.items.length
+#: src/components/ChatPanel/copy/dashboardBlockAddedMessage.ts
+msgid "{0, plural, one {Added a list with # item to your dashboard.} other "
+"{Added a list with # items to your dashboard.}}"
+msgstr "{0, plural, one {Added a list with # item to your dashboard.} other "
+"{Added a list with # items to your dashboard.}}"
+
 #: src/components/permissions/ShareResourceModal/ShareAddPrincipalRow/ShareAddPrincipalRow.tsx
 #: src/views/WorkspaceSettingsPage/WorkspaceOwnerSettingsTabs.tsx
 #: src/views/WorkspaceSettingsPage/WorkspaceSettingsTabs.tsx
@@ -3314,6 +3325,10 @@ msgstr "Select a {conceptName}"
 msgid "\"{0}\" is now in your workspace."
 msgstr "\"{0}\" is now in your workspace."
 
+#: src/components/ChatPanel/copy/dashboardBlockAddedMessage.ts
+msgid "Added \"{prompt}\" to your dashboard as an area chart."
+msgstr "Added \"{prompt}\" to your dashboard as an area chart."
+
 #: src/views/DataManagerApp/DataImportView/ManualUploadView/PdfTablePicker/PdfRegionPicker/usePdfRegionAssist.ts
 msgid "There is no text in this region to send. Kept the rule-based results."
 msgstr "There is no text in this region to send. Kept the rule-based results."
@@ -3459,6 +3474,11 @@ msgstr "Radius"
 #: src/components/caseFields/useBucketPeriodFormatter/useBucketPeriodFormatter.ts
 msgid "Week of {day}"
 msgstr "Week of {day}"
+
+#. placeholder {0}: block.title
+#: src/components/ChatPanel/copy/dashboardBlockAddedMessage.ts
+msgid "Added a callout: \"{0}\"."
+msgstr "Added a callout: \"{0}\"."
 
 #: src/views/DataExplorerApp/QueryForm/ManualQueryForm/ManualQueryFormView/ManualQueryFormColumnsLayout.tsx
 msgid "Sort & limit"
@@ -8052,6 +8072,11 @@ msgstr "Anyone with the link can view this {resource}. People and groups below "
 msgid "The title field keeps one value."
 msgstr "The title field keeps one value."
 
+#. placeholder {0}: block.text
+#: src/components/ChatPanel/copy/dashboardBlockAddedMessage.ts
+msgid "Added a heading: \"{0}\"."
+msgstr "Added a heading: \"{0}\"."
+
 #: src/views/DataManagerApp/DataImportView/GoogleSheetsImportView/getGoogleSheetImportErrorCopy.ts
 msgid "The person who added this sheet needs to reconnect their Google account. "
 "Ask them to reconnect it, then try again."
@@ -8135,6 +8160,10 @@ msgstr "Send"
 #: src/views/WorkspaceSettingsPage/PrivacyLogTab/ConsentLogPanel.tsx
 msgid "Generated SQL assumptions"
 msgstr "Generated SQL assumptions"
+
+#: src/components/ChatPanel/copy/dashboardBlockAddedMessage.ts
+msgid "Added \"{prompt}\" to your dashboard as a line chart."
+msgstr "Added \"{prompt}\" to your dashboard as a line chart."
 
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/DescribeColumnsStep/DescribeSuggestionsNote.tsx
 msgid "You chose not to send column details to the AI provider, so suggestions "
@@ -10374,6 +10403,10 @@ msgid "{numUnavailableMaps, plural, one {a map hidden from you} other {# maps "
 msgstr "{numUnavailableMaps, plural, one {a map hidden from you} other {# maps "
 "hidden from you}}"
 
+#: src/components/ChatPanel/copy/dashboardBlockAddedMessage.ts
+msgid "Added \"{prompt}\" to your dashboard as a table."
+msgstr "Added \"{prompt}\" to your dashboard as a table."
+
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/SaveStep/SaveNameFields.tsx
 msgid "Dictionary name"
 msgstr "Dictionary name"
@@ -10518,6 +10551,10 @@ msgstr "Get started by exploring your workspace or uploading your first "
 msgid "Geometry support unavailable"
 msgstr "Geometry support unavailable"
 
+#: src/components/ChatPanel/copy/dashboardBlockAddedMessage.ts
+msgid "Added a divider to your dashboard."
+msgstr "Added a divider to your dashboard."
+
 #: shared/copy/vizSettingControlLabel/vizSettingControlLabel.ts
 msgid "Stacked"
 msgstr "Stacked"
@@ -10655,6 +10692,10 @@ msgstr "Unmapped rows are still counted in this layer's totals. They are "
 #: src/views/OntologyDesignerApp/ConceptCreatorView/DatasetColumnAttributesBlock/DatasetColumnMappingCreator/ValueRuleField.tsx
 msgid "Get an average of the values"
 msgstr "Get an average of the values"
+
+#: src/components/ChatPanel/copy/dashboardBlockAddedMessage.ts
+msgid "Added a table to your dashboard."
+msgstr "Added a table to your dashboard."
 
 #. placeholder {0}: code - 32600
 #: src/views/GisApp/panels/LayerInspector/DataSection/CrsOverrideField/CrsOverrideField.tsx
@@ -11636,6 +11677,10 @@ msgstr "This dataset is large, so we applied a 100-row limit. You can change it 
 #: src/views/DataManagerApp/DataDictionaryView/useDictionaryCopy.ts
 msgid "Pick the code list this entry uses."
 msgstr "Pick the code list this entry uses."
+
+#: src/components/ChatPanel/copy/dashboardBlockAddedMessage.ts
+msgid "Added \"{prompt}\" to your dashboard as a scatter plot."
+msgstr "Added \"{prompt}\" to your dashboard as a scatter plot."
 
 #: src/components/caseStatuses/useStatusColorLabels.ts
 msgid "Yellow"
@@ -13013,6 +13058,10 @@ msgstr "The dictionary could not be deleted. Please try again or reach out to "
 msgid "Its charts see only the rows of the chart they draw"
 msgstr "Its charts see only the rows of the chart they draw"
 
+#: src/components/ChatPanel/copy/dashboardBlockAddedMessage.ts
+msgid "Added a paragraph to your dashboard."
+msgstr "Added a paragraph to your dashboard."
+
 #: src/views/DataManagerApp/ApplyDictionariesView/MatchColumnsStep/SelectedColumnPane.tsx
 msgid "Selected column"
 msgstr "Selected column"
@@ -13231,6 +13280,11 @@ msgstr "Could not delete the place."
 msgid "Switch Workspace"
 msgstr "Switch Workspace"
 
+#. placeholder {0}: block.title
+#: src/components/ChatPanel/copy/dashboardBlockAddedMessage.ts
+msgid "Added a card: \"{0}\"."
+msgstr "Added a card: \"{0}\"."
+
 #: src/views/DashboardApp/DashboardEditorView/ShareOnlyAccessAlert.tsx
 msgid "You can view this dashboard because it was shared with you."
 msgstr "You can view this dashboard because it was shared with you."
@@ -13248,6 +13302,10 @@ msgstr "{totalCount, plural, one {# feature} other {# features}} in {layerName}"
 #: src/views/WorkspaceSettingsPage/WorkspaceAppRoleMatrixForm/WorkspaceAppRoleMatrixForm.tsx
 msgid "Admin"
 msgstr "Admin"
+
+#: src/components/ChatPanel/copy/dashboardBlockAddedMessage.ts
+msgid "Added a code block to your dashboard."
+msgstr "Added a code block to your dashboard."
 
 #: src/views/GisApp/panels/LayerInspector/DataSection/BoundarySourceControls/BoundaryColumnFields.tsx
 #: src/views/GisApp/panels/LayerInspector/DataSection/PointAggregationControls/BoundaryColumnControls.tsx
@@ -14823,6 +14881,10 @@ msgstr "Top"
 msgid "{dictionaryName} was not re-applied to {datasetName}. Please try again."
 msgstr "{dictionaryName} was not re-applied to {datasetName}. Please try again."
 
+#: src/components/ChatPanel/copy/dashboardBlockAddedMessage.ts
+msgid "Added a quote to your dashboard."
+msgstr "Added a quote to your dashboard."
+
 #: src/views/DataExplorerApp/GeneratedPromptBanner/GeneratedPromptBanner.tsx
 msgid "From your prompt:"
 msgstr "From your prompt:"
@@ -15275,6 +15337,10 @@ msgstr "Choose a value column to draw this chart."
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/ReviewColumnsStep/EntryNameHeading.tsx
 msgid "Entry name"
 msgstr "Entry name"
+
+#: src/components/ChatPanel/copy/dashboardBlockAddedMessage.ts
+msgid "Added \"{prompt}\" to your dashboard as a pie chart."
+msgstr "Added \"{prompt}\" to your dashboard as a pie chart."
 
 #: src/views/WorkspaceSettingsPage/PrivacyLogTab/ClarificationLogPanel.tsx
 msgid "Neutral failure"

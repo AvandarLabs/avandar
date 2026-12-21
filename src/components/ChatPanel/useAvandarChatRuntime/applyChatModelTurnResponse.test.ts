@@ -33,6 +33,34 @@ beforeEach(() => {
 });
 
 describe("applyChatModelTurnResponse", () => {
+  it.each([
+    ["dashboard-1", "Localized confirmation"],
+    [undefined, "Open a dashboard"],
+  ])("chooses the block fallback for dashboard %s", async (dashboardId, expected) => {
+    await applyChatModelTurnResponse(createPartialDoubleForTest<
+      Parameters<typeof applyChatModelTurnResponse>[0]
+    >({
+      response: Model.make("ChatResponse", {
+        assistantText: "",
+        dashboardBlock: { kind: "HeadingBlock", text: "Totals" },
+      }),
+      apiMessages: [],
+      currentPageContext: Model.make("ChatPageContext", { app: "dashboards", dashboardId }),
+      workspaceId: "workspace-1",
+      isGenerationStale: () => {return false},
+      copyRef: { current: createPartialDoubleForTest<ChatRuntimeCopy>({
+        formatDashboardBlockAdded: () => {return "Localized confirmation"},
+        dashboardOnlyBlock: "Open a dashboard",
+      }) },
+      dashboardEditorStateRef: { current: {} },
+      dashboardEditorDispatch: {},
+      chatPanelDispatch: {},
+    }));
+    expect(applyChatTurnResponseMock).toHaveBeenCalledWith(
+      expect.objectContaining({ dashboardBlockFallback: expected }),
+    );
+  });
+
   it("labels the explorer's prompt with the question label", async () => {
     const setNlPrompt = vi.fn();
 

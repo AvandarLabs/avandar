@@ -607,6 +607,10 @@ msgstr "隱藏無法載入的資料集"
 msgid "Join key"
 msgstr "連接鍵"
 
+#: src/components/ChatPanel/copy/dashboardBlockAddedMessage.ts
+msgid "Added \"{prompt}\" to your dashboard as a bar chart."
+msgstr "已將「{prompt}」以長條圖新增至您的儀表板。"
+
 #: src/views/DataManagerApp/DataManagerToolbarActions/ListToggleButton.tsx
 msgid "Show list"
 msgstr "顯示清單"
@@ -2411,6 +2415,12 @@ msgstr "載入計劃中..."
 msgid "Use an existing target value"
 msgstr "使用現有的目標值"
 
+#. placeholder {0}: block.items.length
+#: src/components/ChatPanel/copy/dashboardBlockAddedMessage.ts
+msgid "{0, plural, one {Added a list with # item to your dashboard.} other "
+"{Added a list with # items to your dashboard.}}"
+msgstr "{0, plural, one {已將含 # 個項目的清單新增至您的儀表板。} other {已將含 # 個項目的清單新增至您的儀表板。}}"
+
 #: src/components/permissions/ShareResourceModal/ShareAddPrincipalRow/ShareAddPrincipalRow.tsx
 #: src/views/WorkspaceSettingsPage/WorkspaceOwnerSettingsTabs.tsx
 #: src/views/WorkspaceSettingsPage/WorkspaceSettingsTabs.tsx
@@ -3213,6 +3223,10 @@ msgstr "選取一個 {conceptName}"
 msgid "\"{0}\" is now in your workspace."
 msgstr "\"{0}\" 現在在您的工作區中。"
 
+#: src/components/ChatPanel/copy/dashboardBlockAddedMessage.ts
+msgid "Added \"{prompt}\" to your dashboard as an area chart."
+msgstr "已將「{prompt}」以區域圖新增至您的儀表板。"
+
 #: src/views/DataManagerApp/DataImportView/ManualUploadView/PdfTablePicker/PdfRegionPicker/usePdfRegionAssist.ts
 msgid "There is no text in this region to send. Kept the rule-based results."
 msgstr "此區域沒有可傳送的文字。已保留規則式結果。"
@@ -3355,6 +3369,11 @@ msgstr "半徑"
 #: src/components/caseFields/useBucketPeriodFormatter/useBucketPeriodFormatter.ts
 msgid "Week of {day}"
 msgstr "{day}當週"
+
+#. placeholder {0}: block.title
+#: src/components/ChatPanel/copy/dashboardBlockAddedMessage.ts
+msgid "Added a callout: \"{0}\"."
+msgstr "已新增註 callout：「{0}」。"
 
 #: src/views/DataExplorerApp/QueryForm/ManualQueryForm/ManualQueryFormView/ManualQueryFormColumnsLayout.tsx
 msgid "Sort & limit"
@@ -7809,6 +7828,11 @@ msgstr "任何取得連結的人都能查看此{resource}。下方的人員和�
 msgid "The title field keeps one value."
 msgstr "標題欄位只保留一個值。"
 
+#. placeholder {0}: block.text
+#: src/components/ChatPanel/copy/dashboardBlockAddedMessage.ts
+msgid "Added a heading: \"{0}\"."
+msgstr "已新增標題：「{0}」。"
+
 #: src/views/DataManagerApp/DataImportView/GoogleSheetsImportView/getGoogleSheetImportErrorCopy.ts
 msgid "The person who added this sheet needs to reconnect their Google account. "
 "Ask them to reconnect it, then try again."
@@ -7887,6 +7911,10 @@ msgstr "發送"
 #: src/views/WorkspaceSettingsPage/PrivacyLogTab/ConsentLogPanel.tsx
 msgid "Generated SQL assumptions"
 msgstr "生成的 SQL 假設"
+
+#: src/components/ChatPanel/copy/dashboardBlockAddedMessage.ts
+msgid "Added \"{prompt}\" to your dashboard as a line chart."
+msgstr "已將「{prompt}」以折線圖新增至您的儀表板。"
 
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/DescribeColumnsStep/DescribeSuggestionsNote.tsx
 msgid "You chose not to send column details to the AI provider, so suggestions "
@@ -10066,6 +10094,10 @@ msgid "{numUnavailableMaps, plural, one {a map hidden from you} other {# maps "
 "hidden from you}}"
 msgstr "{numUnavailableMaps, plural, one {您無法查看的 1 張地圖} other {您無法查看的 # 張地圖}}"
 
+#: src/components/ChatPanel/copy/dashboardBlockAddedMessage.ts
+msgid "Added \"{prompt}\" to your dashboard as a table."
+msgstr "已將「{prompt}」以表格新增至您的儀表板。"
+
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/SaveStep/SaveNameFields.tsx
 msgid "Dictionary name"
 msgstr "字典名稱"
@@ -10206,6 +10238,10 @@ msgstr "通過探索您的工作區或上傳您的第一個數據集開始。"
 msgid "Geometry support unavailable"
 msgstr "幾何功能不可用"
 
+#: src/components/ChatPanel/copy/dashboardBlockAddedMessage.ts
+msgid "Added a divider to your dashboard."
+msgstr "已將分隔線新增至您的儀表板。"
+
 #: shared/copy/vizSettingControlLabel/vizSettingControlLabel.ts
 msgid "Stacked"
 msgstr "堆疊"
@@ -10341,6 +10377,10 @@ msgstr "未對應的資料列仍會計入此圖層的總數。它們只會從地
 #: src/views/OntologyDesignerApp/ConceptCreatorView/DatasetColumnAttributesBlock/DatasetColumnMappingCreator/ValueRuleField.tsx
 msgid "Get an average of the values"
 msgstr "獲取值的平均值"
+
+#: src/components/ChatPanel/copy/dashboardBlockAddedMessage.ts
+msgid "Added a table to your dashboard."
+msgstr "已將表格新增至您的儀表板。"
 
 #. placeholder {0}: code - 32600
 #: src/views/GisApp/panels/LayerInspector/DataSection/CrsOverrideField/CrsOverrideField.tsx
@@ -11291,6 +11331,10 @@ msgstr "此資料集很大，因此我們應用了 100 行的限制。您可以�
 #: src/views/DataManagerApp/DataDictionaryView/useDictionaryCopy.ts
 msgid "Pick the code list this entry uses."
 msgstr "選取此項目使用的程式碼清單。"
+
+#: src/components/ChatPanel/copy/dashboardBlockAddedMessage.ts
+msgid "Added \"{prompt}\" to your dashboard as a scatter plot."
+msgstr "已將「{prompt}」以散佈圖新增至您的儀表板。"
 
 #: src/components/caseStatuses/useStatusColorLabels.ts
 msgid "Yellow"
@@ -12617,6 +12661,10 @@ msgstr "無法刪除字典。請再試一次或聯絡支援團隊。"
 msgid "Its charts see only the rows of the chart they draw"
 msgstr "其圖表只能查看所繪製圖表中的資料列"
 
+#: src/components/ChatPanel/copy/dashboardBlockAddedMessage.ts
+msgid "Added a paragraph to your dashboard."
+msgstr "已將段落新增至您的儀表板。"
+
 #: src/views/DataManagerApp/ApplyDictionariesView/MatchColumnsStep/SelectedColumnPane.tsx
 msgid "Selected column"
 msgstr "已選取的欄位"
@@ -12833,6 +12881,11 @@ msgstr "無法刪除地點。"
 msgid "Switch Workspace"
 msgstr "切換工作區"
 
+#. placeholder {0}: block.title
+#: src/components/ChatPanel/copy/dashboardBlockAddedMessage.ts
+msgid "Added a card: \"{0}\"."
+msgstr "已新增卡片：「{0}」。"
+
 #: src/views/DashboardApp/DashboardEditorView/ShareOnlyAccessAlert.tsx
 msgid "You can view this dashboard because it was shared with you."
 msgstr "您可以查看此儀表板，因為它已與您共享。"
@@ -12850,6 +12903,10 @@ msgstr "{totalCount, plural, one {# 個圖徵} other {# 個圖徵}}，位於 {la
 #: src/views/WorkspaceSettingsPage/WorkspaceAppRoleMatrixForm/WorkspaceAppRoleMatrixForm.tsx
 msgid "Admin"
 msgstr "管理員"
+
+#: src/components/ChatPanel/copy/dashboardBlockAddedMessage.ts
+msgid "Added a code block to your dashboard."
+msgstr "已將程式碼區塊新增至您的儀表板。"
 
 #: src/views/GisApp/panels/LayerInspector/DataSection/BoundarySourceControls/BoundaryColumnFields.tsx
 #: src/views/GisApp/panels/LayerInspector/DataSection/PointAggregationControls/BoundaryColumnControls.tsx
@@ -14379,6 +14436,10 @@ msgstr "頂端"
 msgid "{dictionaryName} was not re-applied to {datasetName}. Please try again."
 msgstr "{dictionaryName} 未重新套用至 {datasetName}。請再試一次。"
 
+#: src/components/ChatPanel/copy/dashboardBlockAddedMessage.ts
+msgid "Added a quote to your dashboard."
+msgstr "已將引文新增至您的儀表板。"
+
 #: src/views/DataExplorerApp/GeneratedPromptBanner/GeneratedPromptBanner.tsx
 msgid "From your prompt:"
 msgstr "來自您的提示："
@@ -14811,6 +14872,10 @@ msgstr "選擇值欄以繪製此圖表。"
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/ReviewColumnsStep/EntryNameHeading.tsx
 msgid "Entry name"
 msgstr "項目名稱"
+
+#: src/components/ChatPanel/copy/dashboardBlockAddedMessage.ts
+msgid "Added \"{prompt}\" to your dashboard as a pie chart."
+msgstr "已將「{prompt}」以圓餅圖新增至您的儀表板。"
 
 #: src/views/WorkspaceSettingsPage/PrivacyLogTab/ClarificationLogPanel.tsx
 msgid "Neutral failure"

@@ -260,6 +260,19 @@ function _buildUnappliedSqlResult(
   };
 }
 
+function _dashboardBlockFallback(
+  options: Readonly<ApplyChatModelTurnResponseOptions>,
+): string | undefined {
+  const block = options.response.dashboardBlock;
+  if (!block) {
+    return undefined;
+  }
+  const copy = options.copyRef.current;
+  return shouldQueueDashboardBlock(options.currentPageContext.dashboardId)
+    ? copy.formatDashboardBlockAdded(block)
+    : copy.dashboardOnlyBlock;
+}
+
 /**
  * Applies SQL, dashboard blocks, and clarifications from a chat response
  * to the live page, or returns assistant text when SQL cannot be applied.
@@ -298,6 +311,7 @@ export async function applyChatModelTurnResponse(
   const copy = options.copyRef.current;
   return applyChatTurnResponse({
     response: options.response,
+    dashboardBlockFallback: _dashboardBlockFallback(options),
     sqlOutcome,
     sqlOutcomeCopy: {
       rows: copy.sqlResultsReady,
