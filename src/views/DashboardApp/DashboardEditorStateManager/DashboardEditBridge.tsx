@@ -27,6 +27,8 @@ type WaiterEntry = {
   readonly epoch: number;
   readonly pendingId: string;
   readonly dashboardId: string;
+  readonly isCurrent: () => boolean;
+  readonly cancel: () => void;
   readonly promise: Promise<DashboardEditDeliveryOutcome>;
   readonly settle: (outcome: DashboardEditDeliveryOutcome) => void;
 };
@@ -55,12 +57,14 @@ function useSyncRoute(options: {
   routeDashboardId: string | undefined;
   routeRef: RouteRef;
   waitersRef: WaitersRef;
+  mountedRef: React.MutableRefObject<boolean>;
 }): void {
-  const { routeDashboardId, routeRef, waitersRef } = options;
+  const { routeDashboardId, routeRef, waitersRef, mountedRef } = options;
   const dispatch = DashboardEditorStateManager.useDispatch();
   const lastDashboardIdRef = useRef<string | undefined>(routeDashboardId);
 
   useLayoutEffect(() => {
+    mountedRef.current = true;
     if (lastDashboardIdRef.current !== routeDashboardId) {
       lastDashboardIdRef.current = routeDashboardId;
       const nextEpoch = routeRef.current.epoch + 1;
@@ -76,29 +80,26 @@ function useSyncRoute(options: {
       dashboardId: routeRef.current.dashboardId,
       epoch: routeRef.current.epoch,
     });
-  }, [routeDashboardId, dispatch, routeRef, waitersRef]);
+  }, [routeDashboardId, dispatch, routeRef, waitersRef, mountedRef]);
 
   useEffect(() => {
+    mountedRef.current = true;
     const waiters = waitersRef.current;
     return () => {
+      mountedRef.current = false;
       _settleWaiters({ waiters });
     };
-  }, [waitersRef]);
+  }, [waitersRef, mountedRef]);
 }
 
 function useSettleReceipts(waitersRef: WaitersRef): void {
   const state = DashboardEditorStateManager.useState();
 
-  useEffect(() => {
+  useLayoutEffect(() => {
+    if (waitersRef.current.size === 0) {
+      return;
+    }
     const receipts = state.editReceipts ?? {};
-    const bufferedIds = new Set(
-      (state.pendingEdits ?? []).map((pending) => {
-        return makeDashboardEditReceiptKey({
-          epoch: pending.epoch,
-          pendingId: pending.pendingId,
-        });
-      }),
-    );
     [...waitersRef.current.entries()].forEach(([key, waiter]) => {
       const receipt = receipts[key];
       if (receipt) {
@@ -106,12 +107,12 @@ function useSettleReceipts(waitersRef: WaitersRef): void {
         waiter.settle(receipt.outcome);
         return;
       }
-      if (!bufferedIds.has(key)) {
-        waitersRef.current.delete(key);
+      if (!waiter.isCurrent()) {
+        waiter.cancel();
         waiter.settle("stale");
       }
     });
-  }, [state.editReceipts, state.pendingEdits, waitersRef]);
+  });
 }
 
 type CreateWaiterEntryOptions = {
@@ -119,6 +120,7 @@ type CreateWaiterEntryOptions = {
   epoch: number;
   pendingId: string;
   dashboardId: string;
+  isCurrent: () => boolean;
   signal?: AbortSignal;
   onAbortCancel: () => void;
   waitersRef: WaitersRef;
@@ -127,15 +129,7 @@ type CreateWaiterEntryOptions = {
 function _createWaiterEntry(
   options: CreateWaiterEntryOptions,
 ): Promise<DashboardEditDeliveryOutcome> {
-  const {
-    key,
-    epoch,
-    pendingId,
-    dashboardId,
-    signal,
-    onAbortCancel,
-    waitersRef,
-  } = options;
+  const { key, epoch, pendingId, dashboardId, isCurrent, signal } = options;
   let settled = false;
   let resolvePromise: (outcome: DashboardEditDeliveryOutcome) => void =
     () => {};
@@ -143,7 +137,7 @@ function _createWaiterEntry(
     resolvePromise = resolve;
   });
   const onAbort = (): void => {
-    onAbortCancel();
+    options.onAbortCancel();
     settle("stale");
   };
   const settle = (outcome: DashboardEditDeliveryOutcome): void => {
@@ -151,29 +145,31 @@ function _createWaiterEntry(
       return;
     }
     settled = true;
-    waitersRef.current.delete(key);
+    options.waitersRef.current.delete(key);
     signal?.removeEventListener("abort", onAbort);
     resolvePromise(outcome);
   };
-  waitersRef.current.set(key, {
+  options.waitersRef.current.set(key, {
     epoch,
     pendingId,
     dashboardId,
+    isCurrent,
+    cancel: options.onAbortCancel,
     promise,
     settle,
   });
-  if (signal) {
-    signal.addEventListener("abort", onAbort, { once: true });
-  }
+  signal?.addEventListener("abort", onAbort, { once: true });
   return promise;
 }
 
 function _isStaleSubmission(options: {
   submitOptions: Readonly<SubmitDashboardEditOptions>;
   route: { dashboardId: string | undefined; epoch: number };
+  mounted: boolean;
 }): boolean {
-  const { submitOptions, route } = options;
+  const { submitOptions, route, mounted } = options;
   return (
+    !mounted ||
     Boolean(submitOptions.signal?.aborted) ||
     !submitOptions.isCurrent() ||
     route.epoch !== submitOptions.epoch ||
@@ -181,47 +177,77 @@ function _isStaleSubmission(options: {
   );
 }
 
+type ResolveExistingOrStaleOptions = {
+  submitOptions: Readonly<SubmitDashboardEditOptions>;
+  route: { dashboardId: string | undefined; epoch: number };
+  mounted: boolean;
+  latestState: ReturnType<typeof DashboardEditorStateManager.useState>;
+  waiters: Map<string, WaiterEntry>;
+  key: string;
+};
+
+function _resolveExistingOrStale(
+  options: ResolveExistingOrStaleOptions,
+): Promise<DashboardEditDeliveryOutcome> | undefined {
+  if (
+    _isStaleSubmission({
+      submitOptions: options.submitOptions,
+      route: options.route,
+      mounted: options.mounted,
+    })
+  ) {
+    return Promise.resolve("stale");
+  }
+  const existing = options.latestState.editReceipts?.[options.key];
+  if (existing) {
+    return Promise.resolve(existing.outcome);
+  }
+  return options.waiters.get(options.key)?.promise;
+}
+
 function useSubmitDashboardEdit(options: {
   routeRef: RouteRef;
   waitersRef: WaitersRef;
+  mountedRef: React.MutableRefObject<boolean>;
   latestStateRef: React.MutableRefObject<
     ReturnType<typeof DashboardEditorStateManager.useState>
   >;
 }): DashboardEditBridge["submit"] {
-  const { routeRef, waitersRef, latestStateRef } = options;
+  const { routeRef, waitersRef, mountedRef, latestStateRef } = options;
   const dispatch = DashboardEditorStateManager.useDispatch();
   return useCallback(
-    (
-      submitOptions: Readonly<SubmitDashboardEditOptions>,
-    ): Promise<DashboardEditDeliveryOutcome> => {
-      if (_isStaleSubmission({ submitOptions, route: routeRef.current })) {
-        return Promise.resolve("stale");
-      }
-      const { dashboardId, epoch, pendingId, edit, signal } = submitOptions;
+    (submitOptions: Readonly<SubmitDashboardEditOptions>) => {
+      const { dashboardId, epoch, pendingId, edit, signal, isCurrent } =
+        submitOptions;
       const key = makeDashboardEditReceiptKey({ epoch, pendingId });
-      const existingReceipt = latestStateRef.current.editReceipts?.[key];
-      if (existingReceipt) {
-        return Promise.resolve(existingReceipt.outcome);
+      const early = _resolveExistingOrStale({
+        submitOptions,
+        route: routeRef.current,
+        mounted: mountedRef.current,
+        latestState: latestStateRef.current,
+        waiters: waitersRef.current,
+        key,
+      });
+      if (early) {
+        return early;
       }
-      const existingWaiter = waitersRef.current.get(key);
-      if (existingWaiter) {
-        return existingWaiter.promise;
-      }
+      const onAbortCancel = () => {
+        dispatch.cancelPendingEdit({ pendingId, dashboardId, epoch });
+      };
       const promise = _createWaiterEntry({
         key,
         epoch,
         pendingId,
         dashboardId,
+        isCurrent,
         signal,
-        onAbortCancel: () => {
-          dispatch.cancelPendingEdit({ pendingId, dashboardId, epoch });
-        },
+        onAbortCancel,
         waitersRef,
       });
       dispatch.queuePendingEdit({ dashboardId, epoch, pendingId, edit });
       return promise;
     },
-    [dispatch, latestStateRef, routeRef, waitersRef],
+    [dispatch, latestStateRef, mountedRef, routeRef, waitersRef],
   );
 }
 
@@ -238,6 +264,7 @@ export function DashboardEditBridge({
     dashboardId: routeDashboardId,
     epoch: 1,
   });
+  const mountedRef = useRef(true);
   const waitersRef = useRef<Map<string, WaiterEntry>>(new Map());
   const state = DashboardEditorStateManager.useState();
   const latestStateRef = useRef(state);
@@ -246,15 +273,18 @@ export function DashboardEditBridge({
     latestStateRef.current = state;
   }, [state]);
 
-  useSyncRoute({ routeDashboardId, routeRef, waitersRef });
+  useSyncRoute({ routeDashboardId, routeRef, waitersRef, mountedRef });
   useSettleReceipts(waitersRef);
   const submit = useSubmitDashboardEdit({
     routeRef,
     waitersRef,
+    mountedRef,
     latestStateRef,
   });
   const getRoute = useCallback(() => {
-    return { ...routeRef.current };
+    return mountedRef.current
+      ? { ...routeRef.current }
+      : { dashboardId: undefined, epoch: routeRef.current.epoch };
   }, []);
   const getReceipt = useCallback(
     (options: { epoch: number; pendingId: string }) => {

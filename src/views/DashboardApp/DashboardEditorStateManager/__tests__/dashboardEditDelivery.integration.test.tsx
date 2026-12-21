@@ -344,19 +344,20 @@ describe("dashboardEditDelivery", () => {
     );
 
     const route = result.current.bridge.getRoute();
-    const outcome = await result.current.bridge.submit({
-      dashboardId: DASH_A,
-      epoch: route.epoch,
-      pendingId: "direct-rename",
-      edit: { kind: "rename", title: "Renamed Direct" },
-      isCurrent: () => {
-        return true;
-      },
+    let renamePromise!: Promise<string>;
+    act(() => {
+      renamePromise = result.current.bridge.submit({
+        dashboardId: DASH_A,
+        epoch: route.epoch,
+        pendingId: "direct-rename",
+        edit: { kind: "rename", title: "Renamed Direct" },
+        isCurrent: () => {
+          return true;
+        },
+      });
     });
-    expect(outcome).toBe("applied");
-    expect(result.current.state.editorData?.root.props?.title).toBe(
-      "Renamed Direct",
-    );
+    expect(await renamePromise).toBe("applied");
+    expect(result.current.state.editorData?.root.props?.title).toBe("Renamed Direct");
   });
 
   it("cancels a buffered edit on abort before mount so it never applies or dirties the draft", async () => {

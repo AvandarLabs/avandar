@@ -180,3 +180,156 @@ export function applyImmediatePendingEdit(
     },
   };
 }
+
+/** Builds `"stale"` receipts for any buffered edits dropped or canceled. */
+export function buildStaleReceipts(
+  edits: ReadonlyArray<{
+    epoch?: number;
+    dashboardId?: string;
+    pendingId: string;
+  }>,
+): Record<string, DashboardEditReceipt> {
+  return Object.fromEntries(
+    edits.map((pending) => {
+      const key = makeDashboardEditReceiptKey({
+        epoch: pending.epoch,
+        pendingId: pending.pendingId,
+      });
+      return [
+        key,
+        {
+          pendingId: pending.pendingId,
+          dashboardId: pending.dashboardId ?? "",
+          epoch: pending.epoch,
+          outcome: "stale" as const,
+        },
+      ];
+    }),
+  );
+}
+
+/** Finds any recorded receipt matching `pendingId` across epochs. */
+export function findExistingReceiptForPendingId(options: {
+  editReceipts: Readonly<Record<string, DashboardEditReceipt>> | undefined;
+  pendingId: string;
+}): DashboardEditReceipt | undefined {
+  return Object.values(options.editReceipts ?? {}).find((receipt) => {
+    return receipt.pendingId === options.pendingId;
+  });
+}
+
+function _withReceipt(options: {
+  state: DashboardEditorAppState;
+  receiptKey: string;
+  receipt: DashboardEditReceipt;
+}): DashboardEditorAppState {
+  return {
+    ...options.state,
+    editReceipts: {
+      ...(options.state.editReceipts ?? {}),
+      [options.receiptKey]: options.receipt,
+    },
+  };
+}
+
+function _applyImmediateEdit(options: {
+  state: DashboardEditorAppState;
+  pendingEdit: DashboardEditorPendingEdit;
+}): DashboardEditorAppState {
+  const { state, pendingEdit } = options;
+  const applied = applyImmediatePendingEdit({
+    editorData: state.editorData!,
+    edit: pendingEdit.edit,
+    pendingId: pendingEdit.pendingId,
+    dashboardId: pendingEdit.dashboardId ?? state.activeDashboardId ?? "",
+    epoch: pendingEdit.epoch,
+  });
+  return {
+    ..._withReceipt({
+      state,
+      receiptKey: applied.receiptKey,
+      receipt: applied.receipt,
+    }),
+    editorData: applied.data,
+    hasUnsavedChanges: state.hasUnsavedChanges || applied.changed,
+    editorRevision: applied.changed
+      ? state.editorRevision + 1
+      : state.editorRevision,
+    appendedBlockIds: [...state.appendedBlockIds, pendingEdit.pendingId],
+  };
+}
+
+function _terminalReceiptForDuplicateOrStale(options: {
+  state: DashboardEditorAppState;
+  pendingEdit: DashboardEditorPendingEdit;
+  receiptKey: string;
+}): DashboardEditorAppState | undefined {
+  const { state, pendingEdit, receiptKey } = options;
+  const currentEpoch = state.routeEpoch ?? 0;
+  const isStaleEpoch =
+    pendingEdit.epoch !== undefined &&
+    currentEpoch > 0 &&
+    pendingEdit.epoch !== currentEpoch;
+  if (isStaleEpoch) {
+    return _withReceipt({
+      state,
+      receiptKey,
+      receipt: {
+        pendingId: pendingEdit.pendingId,
+        dashboardId: pendingEdit.dashboardId ?? "",
+        epoch: pendingEdit.epoch,
+        outcome: "stale",
+      },
+    });
+  }
+  if (!state.appendedBlockIds.includes(pendingEdit.pendingId)) {
+    return undefined;
+  }
+  const prior = findExistingReceiptForPendingId({
+    editReceipts: state.editReceipts,
+    pendingId: pendingEdit.pendingId,
+  });
+  return _withReceipt({
+    state,
+    receiptKey,
+    receipt: prior ?? {
+      pendingId: pendingEdit.pendingId,
+      dashboardId: pendingEdit.dashboardId ?? "",
+      epoch: pendingEdit.epoch,
+      outcome: "unchanged",
+    },
+  });
+}
+
+/** Applies, buffers, or records a terminal receipt for one pending edit. */
+export function applyOrBufferPendingEdit(options: {
+  state: DashboardEditorAppState;
+  pendingEdit: DashboardEditorPendingEdit;
+}): DashboardEditorAppState {
+  const { state, pendingEdit } = options;
+  const receiptKey = makeDashboardEditReceiptKey({
+    epoch: pendingEdit.epoch,
+    pendingId: pendingEdit.pendingId,
+  });
+  const terminal = _terminalReceiptForDuplicateOrStale({
+    state,
+    pendingEdit,
+    receiptKey,
+  });
+  if (terminal) {
+    return terminal;
+  }
+  const pendingEdits = state.pendingEdits ?? [];
+  const alreadyBuffered = pendingEdits.some((p) => {
+    return p.pendingId === pendingEdit.pendingId;
+  });
+  if (alreadyBuffered) {
+    return state;
+  }
+  const targetsActive =
+    pendingEdit.dashboardId === undefined ||
+    pendingEdit.dashboardId === state.activeDashboardId;
+  return !state.editorData || !targetsActive
+    ? { ...state, pendingEdits: [...pendingEdits, pendingEdit] }
+    : _applyImmediateEdit({ state, pendingEdit });
+}

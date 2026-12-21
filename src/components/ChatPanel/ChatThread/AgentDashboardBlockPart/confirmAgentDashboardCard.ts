@@ -34,6 +34,8 @@ type ConfirmAgentDashboardCardOptions = {
   card: AgentDashboardBlockData;
   dashboard: AgentDashboardCandidate;
   identity: AgentDashboardCardIdentity;
+  /** True while the owning workspace/user/session operation is still valid. */
+  isCurrent?: () => boolean;
   editor: {
     activeDashboardId: string | undefined;
     editorData: DashboardEditorAppState["editorData"];
@@ -95,12 +97,9 @@ function _recordStatus(options: {
   cardId: string;
   status: AgentDashboardCardStatus;
 }): AgentDashboardCardStatus {
-  AgentDashboardCardStore.setStatus(
-    options.identity,
-    options.cardId,
-    options.status,
-  );
-  return options.status;
+  const { identity, cardId, status } = options;
+  AgentDashboardCardStore.setStatus(identity, cardId, status);
+  return status;
 }
 
 function _confirmedStatus(options: {
@@ -113,8 +112,7 @@ function _confirmedStatus(options: {
   return {
     status: "confirmed",
     dashboardId: dashboard.id,
-    dashboardName:
-      proposal.kind === "rename" ? proposal.title : dashboard.name,
+    dashboardName: proposal.kind === "rename" ? proposal.title : dashboard.name,
     isUnsaved,
     isReported: false,
     ...(proposal.kind === "rename" ? { operation: "rename" as const } : {}),
@@ -126,11 +124,12 @@ function _logBlockAdded(options: {
   identity: AgentDashboardCardIdentity;
   payload: AnalyticsEventPayloads["dashboard.block_added_via_chat"];
 }): void {
+  const { identity, payload } = options;
   void AnalyticsClient.logEvent({
     event: "dashboard.block_added_via_chat",
-    workspaceId: options.identity.workspaceId as Workspace.Id,
+    workspaceId: identity.workspaceId as Workspace.Id,
     app: "dashboards",
-    payload: options.payload,
+    payload,
   });
 }
 
@@ -139,10 +138,9 @@ function _isEditingDashboard(options: {
   dashboardId: string;
 }): boolean {
   const { editor, dashboardId } = options;
-  if (editor.bridge) {
-    return editor.bridge.getRoute().dashboardId === dashboardId;
-  }
-  return editor.activeDashboardId === dashboardId;
+  return editor.bridge
+    ? editor.bridge.getRoute().dashboardId === dashboardId
+    : editor.activeDashboardId === dashboardId;
 }
 
 type EditorDeliveryResult = {
@@ -156,25 +154,23 @@ function _deliverToLegacyDispatch(options: {
 }): EditorDeliveryResult {
   const { card, dashboard, editor } = options.confirmOptions;
   const { edit } = options;
-  const isBottomInsert =
+  const pendingId = card.cardId;
+  const dashboardId = dashboard.id;
+  if (editor.dispatch.queuePendingEdit) {
+    editor.dispatch.queuePendingEdit({ pendingId, edit, dashboardId });
+    return { outcome: "applied" };
+  }
+  const isBottom =
     edit.kind === "insert" &&
     "edge" in edit.placement &&
     edit.placement.edge === "bottom";
-  if (isBottomInsert) {
-    editor.dispatch.queuePendingBlock({
-      pendingId: card.cardId,
-      block: edit.item,
-      dashboardId: dashboard.id,
-    });
-    return { outcome: "applied" };
-  }
-  if (!editor.dispatch.queuePendingEdit) {
+  if (!isBottom) {
     return { outcome: "stale" };
   }
-  editor.dispatch.queuePendingEdit({
-    pendingId: card.cardId,
-    edit,
-    dashboardId: dashboard.id,
+  editor.dispatch.queuePendingBlock({
+    pendingId,
+    block: edit.item,
+    dashboardId,
   });
   return { outcome: "applied" };
 }
@@ -192,6 +188,12 @@ async function _deliverToEditor(options: {
       edit,
     });
   }
+  const isStillCurrent = (): boolean => {
+    return options.confirmOptions.isCurrent?.() ?? true;
+  };
+  if (!isStillCurrent()) {
+    return { outcome: "stale" };
+  }
   const route = editor.bridge.getRoute();
   const epoch = expectedEpoch ?? route.epoch;
   if (route.dashboardId !== dashboard.id || route.epoch !== epoch) {
@@ -203,6 +205,9 @@ async function _deliverToEditor(options: {
     pendingId: card.cardId,
     edit,
     isCurrent: () => {
+      if (!isStillCurrent()) {
+        return false;
+      }
       const live = editor.bridge!.getRoute();
       return live.dashboardId === dashboard.id && live.epoch === epoch;
     },
@@ -283,7 +288,7 @@ async function _persistEditToSavedDashboard(options: {
     dashboardId: dashboard.id,
     edit,
     isCurrent: () => {
-      return true;
+      return confirmOptions.isCurrent?.() ?? true;
     },
     isEditing: () => {
       return _isEditingDashboard({ editor, dashboardId: dashboard.id });
@@ -328,6 +333,31 @@ async function _checkEditorPermission(
   }
 }
 
+async function _confirmOpenEditorWithPermission(options: {
+  confirmOptions: Readonly<ConfirmAgentDashboardCardOptions>;
+  proposal: AgentDashboardEditProposal;
+  edit: DashboardEdit;
+  expectedEpoch?: number;
+}): Promise<AgentDashboardCardStatus> {
+  const { confirmOptions, proposal, edit, expectedEpoch } = options;
+  const { card, dashboard, identity } = confirmOptions;
+  const perm = await _checkEditorPermission(dashboard.id);
+  const failure =
+    confirmOptions.isCurrent && !confirmOptions.isCurrent()
+      ? ("stale" as const)
+      : perm !== "allowed"
+        ? perm
+        : undefined;
+  if (failure) {
+    return _recordStatus({
+      identity,
+      cardId: card.cardId,
+      status: { status: "failed", reason: failure },
+    });
+  }
+  return _confirmIntoEditor({ confirmOptions, proposal, edit, expectedEpoch });
+}
+
 /**
  * Confirms an agent dashboard edit card. Routes to the live editor if open
  * (or opened during read); otherwise saves to the dashboard with permission
@@ -338,8 +368,8 @@ export async function confirmAgentDashboardCard(
 ): Promise<AgentDashboardCardStatus> {
   const { card, dashboard, identity, editor } = options;
   const proposal = _getProposal(card);
-  const isCandidate = card.candidates.some((candidate) => {
-    return candidate.id === dashboard.id;
+  const isCandidate = card.candidates.some((c) => {
+    return c.id === dashboard.id;
   });
   if (!isCandidate) {
     return _recordStatus({
@@ -361,15 +391,7 @@ export async function confirmAgentDashboardCard(
       edit,
     });
   }
-  const perm = await _checkEditorPermission(dashboard.id);
-  if (perm !== "allowed") {
-    return _recordStatus({
-      identity,
-      cardId: card.cardId,
-      status: { status: "failed", reason: perm },
-    });
-  }
-  return _confirmIntoEditor({
+  return _confirmOpenEditorWithPermission({
     confirmOptions: options,
     proposal,
     edit,

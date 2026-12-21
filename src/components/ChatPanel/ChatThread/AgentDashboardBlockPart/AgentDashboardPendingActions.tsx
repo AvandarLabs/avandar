@@ -1,5 +1,5 @@
 import { Stack } from "@mantine/core";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AgentDashboardCardStore } from "@/components/ChatPanel/AgentDashboardCardStore/AgentDashboardCardStore";
 import { AgentDashboardChoice } from "@/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardChoice";
 import { AgentDashboardPendingButtons } from "@/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardPendingButtons";
@@ -10,6 +10,44 @@ import type { AgentDashboardCardIdentity } from "@/components/ChatPanel/AgentDas
 import type { AgentDashboardBlockData } from "@/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardBlock";
 import type { AgentDashboardCandidate } from "@/lib/agent/dataAgent/dashboards/resolveAgentDashboardTarget";
 import type { ReactNode } from "react";
+
+function _sameCardIdentity(options: {
+  left: AgentDashboardCardIdentity;
+  right: AgentDashboardCardIdentity;
+}): boolean {
+  const { left, right } = options;
+  return (
+    left.workspaceId === right.workspaceId &&
+    left.userId === right.userId &&
+    left.sessionId === right.sessionId
+  );
+}
+
+function useIdentityValidity(
+  identity: AgentDashboardCardIdentity,
+): { mountedRef: React.MutableRefObject<boolean>; isCurrent: () => boolean } {
+  const mountedRef = useRef(true);
+  const latestIdentityRef = useRef(identity);
+  latestIdentityRef.current = identity;
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+  return {
+    mountedRef,
+    isCurrent: () => {
+      return (
+        mountedRef.current &&
+        _sameCardIdentity({
+          left: latestIdentityRef.current,
+          right: identity,
+        })
+      );
+    },
+  };
+}
 
 /**
  * Confirms the card on the dashboard picked now. The editor's state is read
@@ -27,6 +65,7 @@ function useConfirmCard(
   const dispatch = DashboardEditorStateManager.useDispatch();
   const bridge = useDashboardEditBridge();
   const [isBusy, setIsBusy] = useState(false);
+  const { mountedRef, isCurrent } = useIdentityValidity(identity);
   const confirm = async (): Promise<void> => {
     if (dashboard === undefined || isBusy) {
       return;
@@ -37,6 +76,7 @@ function useConfirmCard(
         card,
         dashboard,
         identity,
+        isCurrent,
         editor: {
           activeDashboardId: editorState.activeDashboardId,
           editorData: editorState.editorData,
@@ -45,7 +85,9 @@ function useConfirmCard(
         },
       });
     } finally {
-      setIsBusy(false);
+      if (mountedRef.current) {
+        setIsBusy(false);
+      }
     }
   };
   return { isBusy, confirm };
