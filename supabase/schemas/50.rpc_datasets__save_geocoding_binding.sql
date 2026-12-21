@@ -14,6 +14,7 @@ set
 begin
   if p_address_column_ids is null or
     array_ndims(p_address_column_ids) is distinct from 1 or
+    array_lower(p_address_column_ids, 1) is distinct from 1 or
     cardinality(p_address_column_ids) not between 1 and 6 then
     raise exception 'The address columns, country, or language are not valid'
       using errcode = '22023', hint = 'geocoding_settings_invalid';

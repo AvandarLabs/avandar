@@ -157,7 +157,7 @@ begin
   into v_workspace_id
   from public.datasets ds
   where ds.id = p_dataset_id
-  for update;
+  for no key update;
 
   if v_workspace_id is null or
     public.util__auth_user_may_select_dataset (p_dataset_id) is not true or
