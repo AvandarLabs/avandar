@@ -1,6 +1,15 @@
+/* oxlint-disable max-lines -- Search and preview share a field fixture. */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { GeocodeRequestError, SessionExpiredError } from "$/ServerApiClient";
-import { act, fireEvent, render, screen, waitFor, within } from "@/test-utils";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@/test-utils";
 import css from "@/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults.module.css";
 import { AddressSearchCooldownProvider } from "./AddressSearchCooldownProvider";
 
@@ -22,6 +31,9 @@ const CANDIDATE = {
   confidence: 0.95,
 };
 
+const SECOND_CANDIDATE = { ...CANDIDATE, latitude: 40.7703 };
+const preview = vi.fn();
+
 function _renderField(): ReturnType<typeof vi.fn> {
   const onPick = vi.fn();
   const scopeKey = expect.getState().currentTestName!;
@@ -31,6 +43,7 @@ function _renderField(): ReturnType<typeof vi.fn> {
         getBiasBox={() => {
           return BIAS_BOX;
         }}
+        previewAddress={preview}
         onPick={onPick}
       />
     </AddressSearchCooldownProvider>,
@@ -70,6 +83,10 @@ async function _findCandidate(): Promise<HTMLElement> {
 
 describe("AddressSearchField", () => {
   beforeEach(() => {
+    preview.mockReset();
+    preview.mockImplementation(() => {
+      return { inView: false, show: vi.fn(), clear: vi.fn() };
+    });
     mocks.post.mockReset();
     mocks.post.mockResolvedValue({ candidates: [CANDIDATE] });
   });
@@ -116,52 +133,131 @@ describe("AddressSearchField", () => {
     });
   });
 
-  it("credits OpenStreetMap under the results", async () => {
+  it.each([
+    {
+      name: "© OpenStreetMap contributors",
+      href: "https://www.openstreetmap.org/copyright",
+    },
+    { name: "Powered by Geoapify", href: "https://www.geoapify.com/" },
+  ])("credits $name with a safe external link", async ({ name, href }) => {
     _renderField();
     _search("W 46th St");
     await _findCandidate();
-    expect(
-      screen.getByRole("link", { name: "© OpenStreetMap contributors" }),
-    ).toHaveAttribute("href", "https://www.openstreetmap.org/copyright");
+    const link = screen.getByRole("link", { name });
+    expect(link).toHaveAttribute("href", href);
+    expect(link).toHaveAttribute("target", "_blank");
+    expect(link).toHaveAttribute("rel", "noopener noreferrer");
   });
 
-  it("credits Geoapify under the results", async () => {
-    _renderField();
-    _search("W 46th St");
-    await _findCandidate();
-    expect(
-      screen.getByRole("link", { name: "Powered by Geoapify" }),
-    ).toHaveAttribute("href", "https://www.geoapify.com/");
-  });
-
-  it("opens the credit links in a new tab without handing over the opener", async () => {
-    _renderField();
-    _search("W 46th St");
-    await _findCandidate();
-    ["© OpenStreetMap contributors", "Powered by Geoapify"].forEach((name) => {
-      const link = screen.getByRole("link", { name });
-      expect(link).toHaveAttribute("target", "_blank");
-      expect(link).toHaveAttribute("rel", "noopener noreferrer");
-    });
-  });
-
-  it("lists the results as a list", async () => {
-    _renderField();
-    _search("W 46th St");
-    await _findCandidate();
-    const items = within(screen.getByRole("list")).getAllByRole("listitem");
-    expect(items).toHaveLength(1);
-    expect(
-      within(items[0]!).getByRole("button", { name: CANDIDATE.label }),
-    ).toBeVisible();
-  });
-
-  it("shows each result's full address, wrapping instead of clipping", async () => {
+  it("shows each full address in a result list with wrapping and precision", async () => {
     _renderField();
     _search("W 46th St");
     const result = await _findCandidate();
+    const items = within(screen.getByRole("list")).getAllByRole("listitem");
+    expect(items).toHaveLength(1);
+    expect(items[0]).toContainElement(result);
     expect(result).toHaveTextContent(CANDIDATE.label);
+    expect(result).toHaveTextContent("Precision unknown");
     expect(result).toHaveClass(css.addressSearchResult!);
+  });
+
+  it("distinguishes equal-label matches with numbered locations and precision", async () => {
+    const evidence = {
+      street: "West 46th Street",
+      houseNumber: "350",
+      locality: "New York",
+    };
+    mocks.post.mockResolvedValue({
+      candidates: [
+        { ...CANDIDATE, ...evidence, precision: "building" },
+        { ...SECOND_CANDIDATE, ...evidence, precision: "street" },
+      ],
+    });
+    _renderField();
+    _search("W 46th St");
+    const second = await screen.findByRole("button", {
+      name: `${CANDIDATE.label}, match 2`,
+    });
+    expect(second).toHaveTextContent("2");
+    expect(second).toHaveTextContent("40.7703");
+    expect(second).toHaveTextContent("Approximate street location");
+    expect(
+      screen.getByRole("button", { name: `${CANDIDATE.label}, match 1` }),
+    ).toHaveTextContent("Building match");
+    expect(
+      screen.getByText(/same address at different locations/i),
+    ).toBeVisible();
+    expect(screen.queryByText(/95%/)).toBeNull();
+  });
+
+  it("previews on focus and hover without choosing, then deliberately centers on request", async () => {
+    const onPick = _renderField();
+    _search("W 46th St");
+    const result = await _findCandidate();
+    fireEvent.focus(result);
+    expect(preview).toHaveBeenCalledWith(CANDIDATE, 1);
+    const handle = preview.mock.results[0]!.value;
+    expect(handle.show).not.toHaveBeenCalled();
+    expect(screen.getByText("Outside the current map view")).toBeVisible();
+    const row = screen.getByRole("listitem");
+    fireEvent.pointerEnter(row);
+    expect(preview).toHaveBeenCalledTimes(1);
+    fireEvent.pointerLeave(row);
+    expect(handle.clear).not.toHaveBeenCalled();
+    const show = screen.getByRole("button", { name: "Show on map, match 1" });
+    fireEvent.blur(result, { relatedTarget: show });
+    fireEvent.focus(show, { relatedTarget: result });
+    fireEvent.click(show);
+    expect(handle.show).toHaveBeenCalledTimes(1);
+    expect(onPick).not.toHaveBeenCalled();
+    expect(handle.clear).not.toHaveBeenCalled();
+    fireEvent.blur(show);
+    expect(handle.clear).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(["edit", "unmount"])(
+    "retains transferred focus after hover exits, until %s",
+    async (exit) => {
+      mocks.post.mockResolvedValue({
+        candidates: [CANDIDATE, SECOND_CANDIDATE],
+      });
+      _renderField();
+      _search("W 46th St");
+      const second = await screen.findByRole("button", {
+        name: `${CANDIDATE.label}, match 2`,
+      });
+      const row = screen.getAllByRole("listitem")[0]!;
+      fireEvent.pointerEnter(row);
+      const firstHandle = preview.mock.results[0]!.value;
+      fireEvent.focus(second);
+      expect(firstHandle.clear).toHaveBeenCalledTimes(1);
+      expect(preview).toHaveBeenLastCalledWith(SECOND_CANDIDATE, 2);
+      const secondHandle = preview.mock.results[1]!.value;
+      fireEvent.pointerLeave(row);
+      expect(secondHandle.clear).not.toHaveBeenCalled();
+      if (exit === "edit") {
+        _type("Another address");
+      } else {
+        cleanup();
+      }
+      expect(secondHandle.clear).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it("keeps a touch preview until choice without selecting on Show on map", async () => {
+    const onPick = _renderField();
+    _search("W 46th St");
+    const result = await _findCandidate();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Show on map, match 1" }),
+    );
+    const handle = preview.mock.results[0]!.value;
+    expect(handle.show).toHaveBeenCalledTimes(1);
+    expect(handle.clear).not.toHaveBeenCalled();
+    expect(onPick).not.toHaveBeenCalled();
+    fireEvent.click(result);
+    expect(handle.clear).toHaveBeenCalledTimes(1);
+    expect(onPick).toHaveBeenCalledWith(CANDIDATE);
   });
 
   it("announces how many addresses were found", async () => {

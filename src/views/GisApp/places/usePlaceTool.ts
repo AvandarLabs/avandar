@@ -4,6 +4,7 @@ import { DatasetClient } from "@/clients/datasets/DatasetClient/DatasetClient";
 import { DatasetColumnClient } from "@/clients/datasets/DatasetColumnClient";
 import { VirtualPlacesStore as PlacesStore } from "@/clients/places/VirtualPlacesStore/VirtualPlacesStore";
 import { useCurrentUser } from "@/hooks/users/useCurrentUser";
+import { createAddressPreview } from "@/views/GisApp/places/createAddressPreview/createAddressPreview";
 import { getAddressSearchBias } from "@/views/GisApp/places/getAddressSearchBias/getAddressSearchBias";
 import { getPlacesLayerDatasetIds } from "@/views/GisApp/places/getPlacesLayerDatasetIds/getPlacesLayerDatasetIds";
 import { useKnownPlacesDatasetIds } from "@/views/GisApp/places/useKnownPlacesDatasetIds";
@@ -28,6 +29,26 @@ function _toDatasetOptions({
     .map((dataset) => {
       return { value: dataset.id, label: dataset.name };
     });
+}
+
+function _createLocationActions(
+  app: GisAppState,
+): Pick<PlaceToolController, "getBiasBox" | "previewAddress" | "armMapPick"> {
+  return {
+    getBiasBox: () => {
+      return getAddressSearchBias(app);
+    },
+    previewAddress: (candidate, ordinal) => {
+      return createAddressPreview(
+        app.mapInstance.mapRef.current,
+        candidate,
+        ordinal,
+      );
+    },
+    armMapPick: () => {
+      app.setMapToolMode({ type: "place" });
+    },
+  };
 }
 
 /**
@@ -73,11 +94,6 @@ export function usePlaceTool(app: GisAppState): PlaceToolController {
     targetDatasetId: placesLayerDatasetIds[0],
     placesDatasetOptions: _toDatasetOptions({ datasets, placesDatasetIds }),
     searchScopeKey: JSON.stringify([user?.id, workspaceId, app.avaMap.id]),
-    getBiasBox: () => {
-      return getAddressSearchBias(app);
-    },
-    armMapPick: () => {
-      app.setMapToolMode({ type: "place" });
-    },
+    ..._createLocationActions(app),
   };
 }

@@ -59,7 +59,13 @@ async function _renderField(
   render(
     <QueryClientProvider client={AvaQueryClient}>
       <AddressSearchCooldownProvider scopeKey="adapter-integration">
-        <AddressSearchField getBiasBox={getBiasBox} onPick={vi.fn()} />
+        <AddressSearchField
+          getBiasBox={getBiasBox}
+          previewAddress={() => {
+            return { inView: false, show: vi.fn(), clear: vi.fn() };
+          }}
+          onPick={vi.fn()}
+        />
       </AddressSearchCooldownProvider>
     </QueryClientProvider>,
   );
@@ -93,6 +99,42 @@ describe("address search through the browser and desktop adapters", () => {
   afterEach(() => {
     cleanup();
     vi.useRealTimers();
+  });
+
+  it("presents translated timeout guidance and match precision in Spanish", async () => {
+    const { activateLocale } = await import("@/i18n/i18n");
+    await activateLocale("es");
+    try {
+      mocks.fetch
+        .mockResolvedValueOnce(new Response("Timeout", { status: 504 }))
+        .mockResolvedValueOnce(
+          Response.json({
+            candidates: [{ ...CANDIDATE, precision: "street" }],
+          }),
+        );
+      await _renderField();
+      const input = screen.getByRole("textbox", {
+        name: "Buscar una dirección",
+      });
+      fireEvent.change(input, { target: { value: "Calle pública" } });
+      fireEvent.keyDown(input, { key: "Enter" });
+      await _advance(0);
+      expect(screen.getByRole("status")).toHaveTextContent(
+        "La búsqueda tardó demasiado.",
+      );
+      fireEvent.click(screen.getByRole("button", { name: "Intenta de nuevo" }));
+      await _advance(0);
+      expect(
+        screen.getByRole("button", { name: CANDIDATE.label }),
+      ).toHaveTextContent("Ubicación aproximada de la calle");
+      expect(
+        screen.getByRole("button", { name: "Mostrar en el mapa, resultado 1" }),
+      ).toBeVisible();
+      expect(_body(1)).toMatchObject({ lang: "es" });
+    } finally {
+      cleanup();
+      await activateLocale("en");
+    }
   });
 
   it("Try again reuses the failed snapshot after panning", async () => {

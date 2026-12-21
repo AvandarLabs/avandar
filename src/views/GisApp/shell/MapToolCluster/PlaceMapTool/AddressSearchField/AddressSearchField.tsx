@@ -5,13 +5,24 @@ import { AddressSearchResults } from "@/views/GisApp/shell/MapToolCluster/PlaceM
 import { AddressSearchStatus } from "@/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchStatus";
 import { useAddressSearch } from "@/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/useAddressSearch";
 import type { PlaceToolController } from "@/views/GisApp/places/PlaceTool.types";
+import type { AddressSearchState } from "@/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/useAddressSearch";
 import type { GeocodeCandidate } from "@sbfn/geocode/GeocoderProvider.types";
 import type { ReactNode } from "react";
 
 type Props = {
   getBiasBox: PlaceToolController["getBiasBox"];
+  previewAddress: PlaceToolController["previewAddress"];
   onPick: (candidate: GeocodeCandidate) => void;
 };
+
+function _canRetry(state: AddressSearchState): boolean {
+  return (
+    state.kind === "offline" ||
+    state.kind === "timeout" ||
+    state.kind === "limited" ||
+    state.kind === "unavailable"
+  );
+}
 
 /**
  * Finds a public place by address for the place tool. Its help text says
@@ -20,6 +31,7 @@ type Props = {
  */
 export function AddressSearchField({
   getBiasBox,
+  previewAddress,
   onPick,
 }: Readonly<Props>): ReactNode {
   const { t, i18n } = useLingui();
@@ -28,11 +40,6 @@ export function AddressSearchField({
     useAddressSearch({ getBiasBox, lang });
   const isPending = state.kind === "pending";
   const isCoolingDown = cooldownState === "waiting";
-  const canRetry =
-    state.kind === "offline" ||
-    state.kind === "timeout" ||
-    state.kind === "limited" ||
-    state.kind === "unavailable";
   return (
     <Stack gap={4}>
       <AddressSearchInput
@@ -44,7 +51,7 @@ export function AddressSearchField({
         isCoolingDown={isCoolingDown}
       />
       <AddressSearchStatus state={state} cooldownState={cooldownState} />
-      {canRetry ? (
+      {_canRetry(state) ? (
         <Button
           type="button"
           variant="default"
@@ -56,7 +63,11 @@ export function AddressSearchField({
         </Button>
       ) : null}
       {state.kind === "success" && state.candidates.length > 0 ? (
-        <AddressSearchResults candidates={state.candidates} onPick={onPick} />
+        <AddressSearchResults
+          candidates={state.candidates}
+          previewAddress={previewAddress}
+          onPick={onPick}
+        />
       ) : null}
     </Stack>
   );

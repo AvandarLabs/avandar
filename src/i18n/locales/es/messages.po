@@ -703,6 +703,12 @@ msgstr "Aplicar esta entrada a un conjunto de datos agrega esta descripción a "
 msgid "Could not load the dataset's SQL query."
 msgstr "No se pudo cargar la consulta SQL del conjunto de datos."
 
+#. placeholder {0}: state.candidates.length
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchStatus.tsx
+msgid "{0, plural, one {# address found} other {# addresses found}}"
+msgstr "{0, plural, one {# dirección encontrada} other {# direcciones "
+"encontradas}}"
+
 #: src/components/ChatPanel/ChatEmptyState/ChatEmptyState.tsx
 #: src/views/GisApp/shell/MapTopBar/BasemapControl/BuiltInBasemapItems.tsx
 msgid "Avandar"
@@ -720,6 +726,11 @@ msgstr "{codeListCount, plural, one {# lista de códigos} other {# listas de "
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/PluginStatusBadge.tsx
 msgid "Needs review"
 msgstr "Requiere revisión"
+
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchStatus.tsx
+msgid "Search took too long. Add the city or country, or try again."
+msgstr "La búsqueda tardó demasiado. Añade la ciudad o el país, o inténtalo de "
+"nuevo."
 
 #: src/views/GisApp/panels/LayerInspector/DataSection/DisputedStatusControls/DisputedStatusValueFields.tsx
 msgid "Disputed values"
@@ -1647,6 +1658,10 @@ msgstr "Mismos valores · {percent}"
 #: src/views/DataManagerApp/DataImportView/ManualUploadView/PdfTablePicker/PdfAxisCalibration/PdfAxisTickInputs.tsx
 msgid "First tick value"
 msgstr "Valor de la primera marca"
+
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchStatus.tsx
+msgid "Too many searches. Wait a moment and try again."
+msgstr "Demasiadas búsquedas. Espera un momento e inténtalo de nuevo."
 
 #: src/views/DataManagerApp/DataImportView/DataCatalogView/DataCatalogListingDetail/DataCatalogAboutGroup.tsx
 msgid "Covers"
@@ -2602,6 +2617,10 @@ msgstr "Nombre de usuario"
 msgid "Column name in SQL"
 msgstr "Nombre de la columna en SQL"
 
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults.tsx
+msgid "Show on map, match {ordinal}"
+msgstr "Mostrar en el mapa, resultado {ordinal}"
+
 #: src/lib/plugins/vizs/PluginVizPlaceholder/PluginVizPlaceholder.tsx
 msgid "This chart's saved settings are not valid, so it cannot be displayed."
 msgstr "La configuración guardada de este gráfico no es válida, por lo que no "
@@ -3132,6 +3151,10 @@ msgstr "Omitido"
 msgid "Give the place a name."
 msgstr "Asigne un nombre al lugar."
 
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchStatus.tsx
+msgid "Enter an address with 3 to 200 characters."
+msgstr "Introduce una dirección de entre 3 y 200 caracteres."
+
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/LayoutValuesNote.tsx
 msgid "Reading the values of {datasetName} on this device"
 msgstr "Leyendo los valores de {datasetName} en este dispositivo"
@@ -3256,6 +3279,10 @@ msgstr "Subtítulo"
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/useNewDictionaryStepLabels.ts
 msgid "Map values"
 msgstr "Asignar valores"
+
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchInput.tsx
+msgid "Search"
+msgstr "Buscar"
 
 #: src/views/DataManagerApp/DatasetMetaView/useDatasetMetaData.ts
 msgid "Dataset updated successfully!"
@@ -4192,6 +4219,10 @@ msgstr "{0} claves de límite duplicadas"
 msgid "Fix the custom URL before publishing."
 msgstr "Corrija la URL personalizada antes de publicar."
 
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchStatus.tsx
+msgid "Sign in again to search for an address."
+msgstr "Vuelve a iniciar sesión para buscar una dirección."
+
 #: src/views/DataManagerApp/ApplyDictionariesView/useApplyFacts.ts
 msgid "{attachedCount, plural, one {# attached as reference} other {# attached "
 "as reference}}"
@@ -4329,7 +4360,7 @@ msgstr "Caso"
 msgid "Roles & Permissions"
 msgstr "Roles y permisos"
 
-#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchField.tsx
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchInput.tsx
 msgid "For public places only. The search goes to an outside service, so never "
 "type a person's home address."
 msgstr "Solo para lugares públicos. La búsqueda se realiza mediante un servicio "
@@ -4359,6 +4390,10 @@ msgstr "Mismo nombre, distintos valores. Se conservaron como listas de códigos 
 #: src/components/forms/CreateWorkspaceForm/SlugFormatMessage.tsx
 msgid "Use {WORKSPACE_SLUG_MAX_LENGTH} characters or fewer."
 msgstr "Usa {WORKSPACE_SLUG_MAX_LENGTH} caracteres o menos."
+
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchStatus.tsx
+msgid "Check the address and try searching again."
+msgstr "Revisa la dirección y vuelve a buscar."
 
 #: src/views/GisApp/panels/LayerInspector/PopupSection/PopupActionFields.tsx
 msgid "Write a field name in braces to fill it from the clicked feature, for "
@@ -4972,6 +5007,10 @@ msgstr "Sensibilidad"
 #: src/views/GisApp/shell/MapFurnitureBar/MapFurnitureBar.tsx
 msgid "E"
 msgstr "E"
+
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchStatus.tsx
+msgid "Too many searches. You can try again now."
+msgstr "Demasiadas búsquedas. Ya puedes intentarlo de nuevo."
 
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createColumnsConfig.tsx
 msgid "Column 5"
@@ -5899,6 +5938,10 @@ msgstr "Asigne un nombre a esta lista de códigos."
 msgid "Bring a spreadsheet into Avandar."
 msgstr "Importe una hoja de cálculo a Avandar."
 
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults.tsx
+msgid "Approximate country location"
+msgstr "Ubicación aproximada del país"
+
 #: src/views/DataManagerApp/ApplyDictionariesView/MatchColumnsStep/PairingSelectRow.tsx
 #: src/views/DataManagerApp/DatasetMetaView/DatasetMetadataTabPanel.tsx
 msgid "description"
@@ -6026,6 +6069,10 @@ msgstr "Revisar filtro"
 msgid "Split (+/-)"
 msgstr "Separar (+/-)"
 
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults.tsx
+msgid "Approximate district location"
+msgstr "Ubicación aproximada del distrito"
+
 #: src/views/OntologyDesignerApp/makeDefaultStatusDrafts/makeDefaultStatusDrafts.ts
 msgid "Active"
 msgstr "Activo"
@@ -6033,6 +6080,11 @@ msgstr "Activo"
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/SuggestMatchesButton/SuggestMatchesButton.tsx
 msgid "No other matches found."
 msgstr "No se encontraron otras coincidencias."
+
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchStatus.tsx
+msgid "No addresses found. Check the spelling or add the city or country."
+msgstr "No se encontraron direcciones. Revisa la ortografía o añade la ciudad o "
+"el país."
 
 #: src/views/DataManagerApp/CrosswalkView/CrosswalkNoAccess.tsx
 msgid "Combining datasets needs edit access to Data Sources. Ask a workspace "
@@ -6398,6 +6450,10 @@ msgstr "Columna de tamaño"
 msgid "Values"
 msgstr "Valores"
 
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults.tsx
+msgid "Approximate region location"
+msgstr "Ubicación aproximada de la región"
+
 #: shared/copy/vizSettingControlLabel/vizSettingControlLabel.ts
 msgid "Y axis label color"
 msgstr "Color de la etiqueta del eje Y"
@@ -6460,10 +6516,10 @@ msgstr "Se guardó en Diccionarios, por lo que cualquier conjunto de datos puede
 "usarlo."
 
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchStatus.tsx
-msgid "{resultCount, plural, =0 {No addresses found} one {# address found} "
-"other {# addresses found}}"
-msgstr "{resultCount, plural, =0 {No se encontraron direcciones} one {Se "
-"encontró # dirección} other {Se encontraron # direcciones}}"
+#~ msgid "{resultCount, plural, =0 {No addresses found} one {# address found} "
+#~ "other {# addresses found}}"
+#~ msgstr "{resultCount, plural, =0 {No se encontraron direcciones} one {Se "
+#~ "encontró # dirección} other {Se encontraron # direcciones}}"
 
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/SuggestionActions.tsx
 msgid "Accept"
@@ -8394,6 +8450,12 @@ msgstr "{0} eliminado con éxito"
 msgid "Open dashboard"
 msgstr "Abrir panel"
 
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults.tsx
+msgid "Some matches have the same address at different locations. Compare their "
+"map pins before choosing."
+msgstr "Algunos resultados tienen la misma dirección en ubicaciones diferentes. "
+"Compara sus marcadores en el mapa antes de elegir."
+
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createHeadingBlockConfig.tsx
 msgid "H1"
 msgstr "H1"
@@ -8658,6 +8720,7 @@ msgstr "Crear espacio de trabajo"
 
 #: src/components/AppErrorBoundary/GenericError.tsx
 #: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantMessage.tsx
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchField.tsx
 #: src/views/IndividualManagerApp/AssignedToMeView/AssignedToMeError.tsx
 #: src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityFeedLoadError.tsx
 #: src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/EarlierActivityControl.tsx
@@ -9765,6 +9828,7 @@ msgstr "Gestor de casos"
 msgid "Built in"
 msgstr "Integrado"
 
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults.tsx
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/PlaceForm/PlaceForm.tsx
 msgid "Location: {latitude}, {longitude}"
 msgstr "Ubicación: {latitude}, {longitude}"
@@ -10580,6 +10644,10 @@ msgstr "Restablecer"
 msgid "Area"
 msgstr "Área"
 
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchStatus.tsx
+msgid "Search is taking longer than usual…"
+msgstr "La búsqueda está tardando más de lo habitual…"
+
 #: src/components/Nux/NuxChecklistPanel/NuxChecklistMilestoneRow/NuxChecklistMilestoneRow.tsx
 msgid "Mark not done"
 msgstr "Marcar como pendiente"
@@ -10592,6 +10660,10 @@ msgstr "Nada de lo que preguntes ni ninguno de tus datos saldrá de esta "
 #: src/views/IndividualManagerApp/AssignedToMeView/AssignedToMeError.tsx
 msgid "These records failed to load"
 msgstr "No se pudieron cargar estos registros"
+
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults.tsx
+msgid "Approximate postcode location"
+msgstr "Ubicación aproximada del código postal"
 
 #: src/views/OntologyDesignerApp/ConceptCreatorView/ConceptTitleFieldSelect.tsx
 msgid "No fields have been configured yet"
@@ -10698,6 +10770,10 @@ msgstr "Columna en este conjunto de datos"
 #: src/views/DataManagerApp/DataImportView/DataImportTabs/DataImportTabs.tsx
 msgid "Upload"
 msgstr "Subir"
+
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults.tsx
+msgid "Precision unknown"
+msgstr "Precisión desconocida"
 
 #: src/views/DataManagerApp/ApplyDictionariesView/useApplyStepLabels.ts
 msgid "Unmatched values"
@@ -10842,7 +10918,7 @@ msgstr "Elemento de lista"
 msgid "Roughness ({0})"
 msgstr "Rugosidad ({0})"
 
-#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchField.tsx
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchInput.tsx
 msgid "Search an address"
 msgstr "Buscar una dirección"
 
@@ -10919,8 +10995,8 @@ msgid "Source attribution (Always included)"
 msgstr "Atribución de la fuente (Siempre incluida)"
 
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchField.tsx
-msgid "Address search is not available right now."
-msgstr "La búsqueda de direcciones no está disponible en este momento."
+#~ msgid "Address search is not available right now."
+#~ msgstr "La búsqueda de direcciones no está disponible en este momento."
 
 #: src/components/caseStatuses/StatusSetEditor/StatusSetEditorFields.tsx
 msgid "Status name"
@@ -12549,6 +12625,7 @@ msgstr "¿Eliminar este lugar?"
 
 #: src/components/ChatPanel/ChatThread/ChatContextTray/ChatContextPickerSearchStatus.tsx
 #: src/components/RichText/MentionMenu/MentionMenuList/MentionMenuSearchStatus.tsx
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchStatus.tsx
 msgid "Searching…"
 msgstr "Buscando…"
 
@@ -12592,6 +12669,10 @@ msgid "I will propose case types from your dataset names and columns. Pick from 
 "the options or tell me what to create."
 msgstr "Propondré tipos de caso a partir de los nombres y las columnas de sus "
 "conjuntos de datos. Elija una opción o dígame qué desea crear."
+
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults.tsx
+msgid "Approximate city location"
+msgstr "Ubicación aproximada de la ciudad"
 
 #: src/views/DashboardApp/DashboardEditorView/ViewDashboardButton.tsx
 msgid "Unsaved changes will not appear in preview. Save first."
@@ -12743,6 +12824,10 @@ msgstr "Espacios recortados"
 msgid "Show feature {position} on the map"
 msgstr "Mostrar la entidad {position} en el mapa"
 
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults.tsx
+msgid "Place match"
+msgstr "Coincidencia de lugar"
+
 #: src/components/ChatPanel/ClarificationCard/FreeTextBody.tsx
 msgid "Send answer"
 msgstr "Enviar respuesta"
@@ -12824,6 +12909,10 @@ msgstr "Aún no hay conjuntos de datos. Agregue uno y luego aprenda un "
 #: src/views/WorkspaceSettingsPage/WorkspaceTagsTab/WorkspaceTagsTab.tsx
 msgid "User group saved"
 msgstr "Grupo de usuarios guardado"
+
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults.tsx
+msgid "{label}, match {ordinal}"
+msgstr "{label}, resultado {ordinal}"
 
 #: src/views/DataManagerApp/ApplyDictionariesView/MatchColumnsStep/PairingSelectRow.tsx
 msgid "Only match"
@@ -12969,6 +13058,10 @@ msgstr "No queda nada por asociar en este conjunto de datos."
 #: src/views/ProfileView/TutorialSection/TutorialSection.tsx
 msgid "Tutorial"
 msgstr "Tutorial"
+
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults.tsx
+msgid "Outside the current map view"
+msgstr "Fuera de la vista actual del mapa"
 
 #: src/components/AppErrorBoundary/ManualRecoveryScreen.tsx
 msgid "Reset app"
@@ -13660,6 +13753,12 @@ msgstr "No se aceptó el nombre de usuario o la contraseña. Verifique las "
 msgid "Current Plan"
 msgstr "Plan actual"
 
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchStatus.tsx
+msgid "We couldn’t reach address search. Try again or choose a point on the "
+"map."
+msgstr "No pudimos acceder a la búsqueda de direcciones. Inténtalo de nuevo o "
+"elige un punto en el mapa."
+
 #: shared/copy/resourceTypeLabel.ts
 msgid "map"
 msgstr "mapa"
@@ -13981,6 +14080,10 @@ msgstr "Este conjunto de datos aún no tiene columnas."
 msgid "Unnamed column expression in SELECT; skipped."
 msgstr "Expresión de columna sin nombre en SELECT; se omitió."
 
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults.tsx
+msgid "Building match"
+msgstr "Coincidencia de edificio"
+
 #: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardStatusMessage.tsx
 msgid "Added to the dashboard."
 msgstr "Se agregó al panel."
@@ -14133,6 +14236,10 @@ msgstr "El modo sin conexión está activado. El chat se ejecuta en esta "
 #: src/components/CanvasDrawer/CanvasDrawerResizeHandle/CanvasDrawerResizeHandle.tsx
 msgid "Resize drawer"
 msgstr "Cambiar tamaño del panel"
+
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults.tsx
+msgid "Approximate street location"
+msgstr "Ubicación aproximada de la calle"
 
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryEntriesTab/DictionaryEntriesTable.tsx
 msgid "Entry"
@@ -15184,6 +15291,10 @@ msgstr "Elige un ajuste preestablecido de espacio de trabajo o personaliza por "
 "aplicación. Los grupos de usuarios controlan las intersecciones de "
 "acceso a conjuntos de datos y paneles."
 
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults.tsx
+msgid "Show on map"
+msgstr "Mostrar en el mapa"
+
 #: src/views/DataManagerApp/ApplyDictionariesView/MatchColumnsStep/ModeChip.tsx
 msgid "Reference only"
 msgstr "Solo como referencia"
@@ -15279,6 +15390,10 @@ msgstr "Guardar conjunto de datos"
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createSidebarLayoutConfig.tsx
 msgid "Sidebar position"
 msgstr "Posición de la barra lateral"
+
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchStatus.tsx
+msgid "You don't have permission to search for an address."
+msgstr "No tienes permiso para buscar direcciones."
 
 #: src/views/DataManagerApp/ApplyDictionariesView/SaveAsStep/LinkedDatasetCard.tsx
 msgid "Only workspace admins can add datasets, so you can't create a linked "
@@ -15979,6 +16094,10 @@ msgstr "Distrito, nombre o código"
 #: src/views/DataManagerApp/CrosswalkView/ChooseDatasetsStep/LayoutsSection.tsx
 msgid "Layouts"
 msgstr "Diseños"
+
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchStatus.tsx
+msgid "Connect to search for an address, or choose a point on the map."
+msgstr "Conéctate para buscar una dirección o elige un punto en el mapa."
 
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/useNewDictionaryFlow.ts
 msgid "This dataset is no longer available. Pick the datasets to learn from."

@@ -53,6 +53,9 @@ function _createController(
     targetDatasetId: undefined,
     placesDatasetOptions: [],
     searchScopeKey: expect.getState().currentTestName!,
+    previewAddress: () => {
+      return { inView: false, show: vi.fn(), clear: vi.fn() };
+    },
     getBiasBox: () => {
       return undefined;
     },

@@ -28,6 +28,7 @@ export function PlaceLocationStep({ controller }: Props): ReactNode {
       <AddressSearchField
         key={`${controller.searchScopeKey}:${i18n.locale}`}
         getBiasBox={controller.getBiasBox}
+        previewAddress={controller.previewAddress}
         onPick={(candidate) => {
           controller.state.onSearchResultPicked({
             coordinate: {

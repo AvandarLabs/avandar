@@ -99,6 +99,9 @@ describe("MapToolCluster", () => {
       targetDatasetId: undefined,
       placesDatasetOptions: [],
       searchScopeKey: "test-scope",
+      previewAddress: () => {
+        return { inView: false, show: vi.fn(), clear: vi.fn() };
+      },
       getBiasBox: () => {
         return undefined;
       },

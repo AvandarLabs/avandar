@@ -662,6 +662,11 @@ msgstr "将此条目应用于数据集后，会将此描述添加到该列。"
 msgid "Could not load the dataset's SQL query."
 msgstr "无法加载数据集的 SQL 查询。"
 
+#. placeholder {0}: state.candidates.length
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchStatus.tsx
+msgid "{0, plural, one {# address found} other {# addresses found}}"
+msgstr "{0, plural, other {找到 # 个地址}}"
+
 #: src/components/ChatPanel/ChatEmptyState/ChatEmptyState.tsx
 #: src/views/GisApp/shell/MapTopBar/BasemapControl/BuiltInBasemapItems.tsx
 msgid "Avandar"
@@ -678,6 +683,10 @@ msgstr "{codeListCount, plural, one {# 个代码列表} other {# 个代码列表
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/PluginStatusBadge.tsx
 msgid "Needs review"
 msgstr "需要审核"
+
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchStatus.tsx
+msgid "Search took too long. Add the city or country, or try again."
+msgstr "搜索超时。请添加城市或国家/地区，或重试。"
 
 #: src/views/GisApp/panels/LayerInspector/DataSection/DisputedStatusControls/DisputedStatusValueFields.tsx
 msgid "Disputed values"
@@ -1565,6 +1574,10 @@ msgstr "相同值 · {percent}"
 #: src/views/DataManagerApp/DataImportView/ManualUploadView/PdfTablePicker/PdfAxisCalibration/PdfAxisTickInputs.tsx
 msgid "First tick value"
 msgstr "第一个刻度值"
+
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchStatus.tsx
+msgid "Too many searches. Wait a moment and try again."
+msgstr "搜索次数过多。请稍候再试。"
 
 #: src/views/DataManagerApp/DataImportView/DataCatalogView/DataCatalogListingDetail/DataCatalogAboutGroup.tsx
 msgid "Covers"
@@ -2475,6 +2488,10 @@ msgstr "用户名"
 msgid "Column name in SQL"
 msgstr "SQL 中的列名"
 
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults.tsx
+msgid "Show on map, match {ordinal}"
+msgstr "在地图上显示第 {ordinal} 个结果"
+
 #: src/lib/plugins/vizs/PluginVizPlaceholder/PluginVizPlaceholder.tsx
 msgid "This chart's saved settings are not valid, so it cannot be displayed."
 msgstr "此图表保存的设置无效，因此无法显示。"
@@ -2979,6 +2996,10 @@ msgstr "已跳过"
 msgid "Give the place a name."
 msgstr "为地点命名。"
 
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchStatus.tsx
+msgid "Enter an address with 3 to 200 characters."
+msgstr "请输入 3 到 200 个字符的地址。"
+
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/LayoutValuesNote.tsx
 msgid "Reading the values of {datasetName} on this device"
 msgstr "正在此设备上读取 {datasetName} 的值"
@@ -3095,6 +3116,10 @@ msgstr "副标题"
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/useNewDictionaryStepLabels.ts
 msgid "Map values"
 msgstr "映射值"
+
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchInput.tsx
+msgid "Search"
+msgstr "搜索"
 
 #: src/views/DataManagerApp/DatasetMetaView/useDatasetMetaData.ts
 msgid "Dataset updated successfully!"
@@ -3996,6 +4021,10 @@ msgstr "{0} 个重复边界键"
 msgid "Fix the custom URL before publishing."
 msgstr "请先修复自定义 URL，然后再发布。"
 
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchStatus.tsx
+msgid "Sign in again to search for an address."
+msgstr "请重新登录以搜索地址。"
+
 #: src/views/DataManagerApp/ApplyDictionariesView/useApplyFacts.ts
 msgid "{attachedCount, plural, one {# attached as reference} other {# attached "
 "as reference}}"
@@ -4129,7 +4158,7 @@ msgstr "案例"
 msgid "Roles & Permissions"
 msgstr "角色与权限"
 
-#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchField.tsx
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchInput.tsx
 msgid "For public places only. The search goes to an outside service, so never "
 "type a person's home address."
 msgstr "仅限公共地点。搜索会发送到外部服务，因此请勿输入个人住址。"
@@ -4155,6 +4184,10 @@ msgstr "名称相同，值不同。已在一个条目下作为单独的代码列
 #: src/components/forms/CreateWorkspaceForm/SlugFormatMessage.tsx
 msgid "Use {WORKSPACE_SLUG_MAX_LENGTH} characters or fewer."
 msgstr "请使用不超过 {WORKSPACE_SLUG_MAX_LENGTH} 个字符。"
+
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchStatus.tsx
+msgid "Check the address and try searching again."
+msgstr "请核对地址后重新搜索。"
 
 #: src/views/GisApp/panels/LayerInspector/PopupSection/PopupActionFields.tsx
 msgid "Write a field name in braces to fill it from the clicked feature, for "
@@ -4738,6 +4771,10 @@ msgstr "敏感性"
 #: src/views/GisApp/shell/MapFurnitureBar/MapFurnitureBar.tsx
 msgid "E"
 msgstr "E"
+
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchStatus.tsx
+msgid "Too many searches. You can try again now."
+msgstr "搜索次数过多。现在可以重试。"
 
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createColumnsConfig.tsx
 msgid "Column 5"
@@ -5614,6 +5651,10 @@ msgstr "为此代码列表命名。"
 msgid "Bring a spreadsheet into Avandar."
 msgstr "将电子表格导入 Avandar。"
 
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults.tsx
+msgid "Approximate country location"
+msgstr "国家/地区级近似位置"
+
 #: src/views/DataManagerApp/ApplyDictionariesView/MatchColumnsStep/PairingSelectRow.tsx
 #: src/views/DataManagerApp/DatasetMetaView/DatasetMetadataTabPanel.tsx
 msgid "description"
@@ -5738,6 +5779,10 @@ msgstr "审核筛选条件"
 msgid "Split (+/-)"
 msgstr "拆分（+/-）"
 
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults.tsx
+msgid "Approximate district location"
+msgstr "区级近似位置"
+
 #: src/views/OntologyDesignerApp/makeDefaultStatusDrafts/makeDefaultStatusDrafts.ts
 msgid "Active"
 msgstr "活跃"
@@ -5745,6 +5790,10 @@ msgstr "活跃"
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/SuggestMatchesButton/SuggestMatchesButton.tsx
 msgid "No other matches found."
 msgstr "未找到其他匹配项。"
+
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchStatus.tsx
+msgid "No addresses found. Check the spelling or add the city or country."
+msgstr "未找到地址。请检查拼写或添加城市或国家/地区。"
 
 #: src/views/DataManagerApp/CrosswalkView/CrosswalkNoAccess.tsx
 msgid "Combining datasets needs edit access to Data Sources. Ask a workspace "
@@ -6095,6 +6144,10 @@ msgstr "大小列"
 msgid "Values"
 msgstr "值"
 
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults.tsx
+msgid "Approximate region location"
+msgstr "地区级近似位置"
+
 #: shared/copy/vizSettingControlLabel/vizSettingControlLabel.ts
 msgid "Y axis label color"
 msgstr "Y 轴标签颜色"
@@ -6154,9 +6207,9 @@ msgid "Saved to Dictionaries, so any dataset can use it."
 msgstr "已保存到 Dictionaries，因此任何数据集都可以使用。"
 
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchStatus.tsx
-msgid "{resultCount, plural, =0 {No addresses found} one {# address found} "
-"other {# addresses found}}"
-msgstr "{resultCount, plural, =0 {未找到地址} one {找到 # 个地址} other {找到 # 个地址}}"
+#~ msgid "{resultCount, plural, =0 {No addresses found} one {# address found} "
+#~ "other {# addresses found}}"
+#~ msgstr "{resultCount, plural, =0 {未找到地址} one {找到 # 个地址} other {找到 # 个地址}}"
 
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/SuggestionActions.tsx
 msgid "Accept"
@@ -8002,6 +8055,11 @@ msgstr "{0} 删除成功"
 msgid "Open dashboard"
 msgstr "打开仪表板"
 
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults.tsx
+msgid "Some matches have the same address at different locations. Compare their "
+"map pins before choosing."
+msgstr "有些结果的地址相同，但位置不同。请先比较它们在地图上的标记，再进行选择。"
+
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createHeadingBlockConfig.tsx
 msgid "H1"
 msgstr "H1"
@@ -8253,6 +8311,7 @@ msgstr "创建工作区"
 
 #: src/components/AppErrorBoundary/GenericError.tsx
 #: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantMessage.tsx
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchField.tsx
 #: src/views/IndividualManagerApp/AssignedToMeView/AssignedToMeError.tsx
 #: src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityFeedLoadError.tsx
 #: src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/EarlierActivityControl.tsx
@@ -9317,6 +9376,7 @@ msgstr "案例管理器"
 msgid "Built in"
 msgstr "内置"
 
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults.tsx
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/PlaceForm/PlaceForm.tsx
 msgid "Location: {latitude}, {longitude}"
 msgstr "位置：{latitude}, {longitude}"
@@ -10105,6 +10165,10 @@ msgstr "重置"
 msgid "Area"
 msgstr "区域"
 
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchStatus.tsx
+msgid "Search is taking longer than usual…"
+msgstr "搜索时间比平时长…"
+
 #: src/components/Nux/NuxChecklistPanel/NuxChecklistMilestoneRow/NuxChecklistMilestoneRow.tsx
 msgid "Mark not done"
 msgstr "标记为未完成"
@@ -10116,6 +10180,10 @@ msgstr "您提出的问题以及您的任何数据都不会离开此计算机。
 #: src/views/IndividualManagerApp/AssignedToMeView/AssignedToMeError.tsx
 msgid "These records failed to load"
 msgstr "这些记录加载失败"
+
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults.tsx
+msgid "Approximate postcode location"
+msgstr "邮政编码级近似位置"
 
 #: src/views/OntologyDesignerApp/ConceptCreatorView/ConceptTitleFieldSelect.tsx
 msgid "No fields have been configured yet"
@@ -10217,6 +10285,10 @@ msgstr "此数据集中的列"
 #: src/views/DataManagerApp/DataImportView/DataImportTabs/DataImportTabs.tsx
 msgid "Upload"
 msgstr "上传"
+
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults.tsx
+msgid "Precision unknown"
+msgstr "精度未知"
 
 #: src/views/DataManagerApp/ApplyDictionariesView/useApplyStepLabels.ts
 msgid "Unmatched values"
@@ -10356,7 +10428,7 @@ msgstr "列表项"
 msgid "Roughness ({0})"
 msgstr "粗糙度 ({0})"
 
-#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchField.tsx
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchInput.tsx
 msgid "Search an address"
 msgstr "搜索地址"
 
@@ -10432,8 +10504,8 @@ msgid "Source attribution (Always included)"
 msgstr "来源署名（始终包含）"
 
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchField.tsx
-msgid "Address search is not available right now."
-msgstr "地址搜索目前不可用。"
+#~ msgid "Address search is not available right now."
+#~ msgstr "地址搜索目前不可用。"
 
 #: src/components/caseStatuses/StatusSetEditor/StatusSetEditorFields.tsx
 msgid "Status name"
@@ -11965,6 +12037,7 @@ msgstr "要删除此地点吗？"
 
 #: src/components/ChatPanel/ChatThread/ChatContextTray/ChatContextPickerSearchStatus.tsx
 #: src/components/RichText/MentionMenu/MentionMenuList/MentionMenuSearchStatus.tsx
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchStatus.tsx
 msgid "Searching…"
 msgstr "正在搜索…"
 
@@ -12005,6 +12078,10 @@ msgstr "未保存的更改"
 msgid "I will propose case types from your dataset names and columns. Pick from "
 "the options or tell me what to create."
 msgstr "我会根据您的数据集名称和列提出案例类型建议。您可以从选项中选择，也可以告诉我需要创建什么。"
+
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults.tsx
+msgid "Approximate city location"
+msgstr "城市级近似位置"
 
 #: src/views/DashboardApp/DashboardEditorView/ViewDashboardButton.tsx
 msgid "Unsaved changes will not appear in preview. Save first."
@@ -12152,6 +12229,10 @@ msgstr "已去除空格"
 msgid "Show feature {position} on the map"
 msgstr "在地图上显示要素 {position}"
 
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults.tsx
+msgid "Place match"
+msgstr "地点匹配"
+
 #: src/components/ChatPanel/ClarificationCard/FreeTextBody.tsx
 msgid "Send answer"
 msgstr "发送答案"
@@ -12232,6 +12313,10 @@ msgstr "目前还没有数据集。请先添加一个，然后从中学习字典
 #: src/views/WorkspaceSettingsPage/WorkspaceTagsTab/WorkspaceTagsTab.tsx
 msgid "User group saved"
 msgstr "用户组已保存"
+
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults.tsx
+msgid "{label}, match {ordinal}"
+msgstr "{label}，第 {ordinal} 个结果"
 
 #: src/views/DataManagerApp/ApplyDictionariesView/MatchColumnsStep/PairingSelectRow.tsx
 msgid "Only match"
@@ -12372,6 +12457,10 @@ msgstr "此数据集中没有剩余待匹配项。"
 #: src/views/ProfileView/TutorialSection/TutorialSection.tsx
 msgid "Tutorial"
 msgstr "教程"
+
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults.tsx
+msgid "Outside the current map view"
+msgstr "超出当前地图显示范围"
 
 #: src/components/AppErrorBoundary/ManualRecoveryScreen.tsx
 msgid "Reset app"
@@ -13033,6 +13122,11 @@ msgstr "用户名或密码未被接受。请检查凭据后重试。"
 msgid "Current Plan"
 msgstr "当前计划"
 
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchStatus.tsx
+msgid "We couldn’t reach address search. Try again or choose a point on the "
+"map."
+msgstr "无法访问地址搜索服务。请重试或在地图上选择一个点。"
+
 #: shared/copy/resourceTypeLabel.ts
 msgid "map"
 msgstr "地图"
@@ -13339,6 +13433,10 @@ msgstr "此数据集尚无列。"
 msgid "Unnamed column expression in SELECT; skipped."
 msgstr "SELECT 中的列表达式未命名；已跳过。"
 
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults.tsx
+msgid "Building match"
+msgstr "建筑物匹配"
+
 #: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardStatusMessage.tsx
 msgid "Added to the dashboard."
 msgstr "已添加到仪表板。"
@@ -13480,6 +13578,10 @@ msgstr "离线模式已开启。聊天在此计算机上运行，任何内容都
 #: src/components/CanvasDrawer/CanvasDrawerResizeHandle/CanvasDrawerResizeHandle.tsx
 msgid "Resize drawer"
 msgstr "调整抽屉大小"
+
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults.tsx
+msgid "Approximate street location"
+msgstr "街道级近似位置"
 
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryEntriesTab/DictionaryEntriesTable.tsx
 msgid "Entry"
@@ -14485,6 +14587,10 @@ msgid "Choose a workspace preset or customize per app. User groups control "
 "dataset and dashboard access intersections."
 msgstr "选择一个工作区预设或按应用自定义。用户组控制数据集和仪表板访问交集。"
 
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults.tsx
+msgid "Show on map"
+msgstr "在地图上显示"
+
 #: src/views/DataManagerApp/ApplyDictionariesView/MatchColumnsStep/ModeChip.tsx
 msgid "Reference only"
 msgstr "仅供参考"
@@ -14574,6 +14680,10 @@ msgstr "保存数据集"
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createSidebarLayoutConfig.tsx
 msgid "Sidebar position"
 msgstr "侧边栏位置"
+
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchStatus.tsx
+msgid "You don't have permission to search for an address."
+msgstr "您没有搜索地址的权限。"
 
 #: src/views/DataManagerApp/ApplyDictionariesView/SaveAsStep/LinkedDatasetCard.tsx
 msgid "Only workspace admins can add datasets, so you can't create a linked "
@@ -15241,6 +15351,10 @@ msgstr "地区、名称或代码"
 #: src/views/DataManagerApp/CrosswalkView/ChooseDatasetsStep/LayoutsSection.tsx
 msgid "Layouts"
 msgstr "布局"
+
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchStatus.tsx
+msgid "Connect to search for an address, or choose a point on the map."
+msgstr "请连接网络以搜索地址，或在地图上选择一个点。"
 
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/useNewDictionaryFlow.ts
 msgid "This dataset is no longer available. Pick the datasets to learn from."

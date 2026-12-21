@@ -4,7 +4,10 @@ import type {
   PlaceInput,
   PlaceRow,
 } from "@/clients/places/places.types";
-import type { GeocodeBiasBox } from "@sbfn/geocode/GeocoderProvider.types";
+import type {
+  GeocodeBiasBox,
+  GeocodeCandidate,
+} from "@sbfn/geocode/GeocoderProvider.types";
 
 /** The place form's text fields, as typed. */
 export type PlaceDraftValues = {
@@ -25,7 +28,7 @@ export type PlaceDraft = {
   coordinate: PlaceCoordinate | undefined;
   values: PlaceDraftValues;
 
-  /** True when the address came from address search (needs OSM attribution). */
+  /** An address from search needs provider attribution. */
   isAddressFromSearch: boolean;
 };
 
@@ -57,6 +60,13 @@ export type PlaceFeatureActionHandlers = {
   onDelete: (target: PlaceFeatureTarget) => void;
 };
 
+/** The temporary pin displayed when comparing a search candidate. */
+export type AddressPreview = {
+  inView: boolean;
+  show: () => void;
+  clear: () => void;
+};
+
 /**
  * Everything the "Add a place" tool and the feature inspector need, built
  * by `usePlaceTool` from the GIS app state.
@@ -72,6 +82,10 @@ export type PlaceToolController = {
   /** Invalidates searches when the user, workspace or map changes. */
   searchScopeKey: string;
   getBiasBox: () => GeocodeBiasBox | undefined;
+  previewAddress: (
+    candidate: GeocodeCandidate,
+    ordinal: number,
+  ) => AddressPreview;
   armMapPick: () => void;
   createPlacesDataset: (datasetName: string) => void;
   addPlacesLayer: (datasetId: Dataset.Id) => void;

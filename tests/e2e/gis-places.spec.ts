@@ -25,8 +25,16 @@ const GEOCODE_CANDIDATE = {
   latitude: 40.7603,
   longitude: -73.9885,
   confidence: 0.95,
+  precision: "building",
+  street: "West 46th Street",
+  houseNumber: "350",
+  locality: "New York",
 };
-
+const SECOND_GEOCODE_CANDIDATE = {
+  ...GEOCODE_CANDIDATE,
+  latitude: 40.7703,
+  longitude: -73.9785,
+};
 type PlacesSession = {
   supabaseAdminClient: AvaSupabaseDBClient;
   workspaceId: string;
@@ -166,6 +174,38 @@ async function _clickOnlyPlace({
     .click({ position: placePixel, force: true });
 }
 
+/** Shows a numbered result and verifies that the camera reaches its pin. */
+async function _showPreview({
+  page,
+  dialog,
+  candidate,
+  ordinal,
+}: {
+  page: Page;
+  dialog: Locator;
+  candidate: typeof GEOCODE_CANDIDATE;
+  ordinal: number;
+}): Promise<void> {
+  await dialog
+    .getByRole("button", { name: `Show on map, match ${ordinal}` })
+    .click();
+  await expect(
+    _mapRegion(page)
+      .locator(".maplibregl-marker")
+      .filter({ hasText: new RegExp(`^${ordinal}$`) }),
+  ).toBeInViewport();
+  await expect
+    .poll(async () => {
+      return await page.evaluate(() => {
+        const center = window.__avandarE2EMap?.getCenter();
+        return center
+          ? [center.lat.toFixed(5), center.lng.toFixed(5)]
+          : undefined;
+      });
+    })
+    .toEqual([candidate.latitude.toFixed(5), candidate.longitude.toFixed(5)]);
+}
+
 /** Names the place in the open form, saves it, and waits for the save. */
 async function _savePlace({
   page,
@@ -303,13 +343,14 @@ test(
         await route.fulfill({
           status: 200,
           contentType: "application/json",
-          body: JSON.stringify({ candidates: [GEOCODE_CANDIDATE] }),
+          body: JSON.stringify({
+            candidates: [GEOCODE_CANDIDATE, SECOND_GEOCODE_CANDIDATE],
+          }),
         });
       });
       session = await _seedMap(e2eWorkerDb);
       await _openSeededMap({ page, e2eWorkerDb });
       await _createPlacesDataset({ page, datasetName: session.datasetName });
-
       const dialog = page.getByRole("dialog", { name: "Add a place" });
       const input = dialog.getByRole("textbox", { name: "Search an address" });
       await input.fill("  350 W 46th St  ");
@@ -331,22 +372,62 @@ test(
         dialog.getByRole("link", { name: "Powered by Geoapify" }),
       ).toBeVisible();
       expect(postBodies).toEqual([expectedBody, expectedBody]);
-      await dialog
-        .getByRole("button", { name: GEOCODE_CANDIDATE.label })
-        .click();
+      const chooseSecond = dialog.getByRole("button", {
+        name: `${GEOCODE_CANDIDATE.label}, match 2`,
+      });
+      await _showPreview({
+        page,
+        dialog,
+        candidate: GEOCODE_CANDIDATE,
+        ordinal: 1,
+      });
+      await _showPreview({
+        page,
+        dialog,
+        candidate: SECOND_GEOCODE_CANDIDATE,
+        ordinal: 2,
+      });
+      const previewPins = _mapRegion(page)
+        .locator(".maplibregl-marker")
+        .filter({ hasText: /^[12]$/ });
+      await expect(previewPins.filter({ hasText: /^1$/ })).toHaveCount(0);
+      await chooseSecond.click();
       await expect(
         dialog.getByRole("textbox", { name: "Address" }),
       ).toHaveValue(GEOCODE_CANDIDATE.label);
       await expect(
         dialog.getByRole("link", { name: "© OpenStreetMap contributors" }),
       ).toBeVisible();
+      await expect(
+        dialog.getByRole("link", { name: "Powered by Geoapify" }),
+      ).toBeVisible();
+      await expect(
+        dialog.getByText(
+          `Location: ${SECOND_GEOCODE_CANDIDATE.latitude.toFixed(5)}, ${SECOND_GEOCODE_CANDIDATE.longitude.toFixed(5)}`,
+        ),
+      ).toBeVisible();
+      await expect(previewPins).toHaveCount(0);
+      expect(postBodies).toEqual([expectedBody, expectedBody]);
+      const addPlace = page.getByRole("button", { name: "Add a place" });
+      await addPlace.click();
+      await expect(dialog).toBeHidden();
+      await expect(
+        layerRow({ page, layerName: session.datasetName }).getByText(
+          /no rows/i,
+        ),
+      ).toBeVisible();
+      await addPlace.click();
+      await input.fill("350 W 46th St");
+      await expect(chooseSecond).toHaveCount(0);
+      await dialog.getByRole("button", { name: "Search", exact: true }).click();
+      await chooseSecond.click();
+      expect(postBodies).toEqual([expectedBody, expectedBody, expectedBody]);
       await _savePlace({ page, placeName: "Restaurant, W 46th St" });
       await expectFeatureCount({
         page,
         layerName: session.datasetName,
         featureCount: 1,
       });
-
       await _clickOnlyPlace({ page, layerName: session.datasetName });
       await page.getByRole("button", { name: "Edit place" }).click();
       const editDialog = page.getByRole("dialog", { name: "Edit place" });
@@ -355,7 +436,7 @@ test(
       ).toHaveValue(GEOCODE_CANDIDATE.label);
       await expect(
         editDialog.getByText(
-          `Location: ${GEOCODE_CANDIDATE.latitude.toFixed(5)}, ${GEOCODE_CANDIDATE.longitude.toFixed(5)}`,
+          `Location: ${SECOND_GEOCODE_CANDIDATE.latitude.toFixed(5)}, ${SECOND_GEOCODE_CANDIDATE.longitude.toFixed(5)}`,
         ),
       ).toBeVisible();
     } finally {
