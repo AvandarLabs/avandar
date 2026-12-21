@@ -204,7 +204,7 @@ function _createEditor(
   return {
     name: "map",
     mapConfig,
-    saveState: "saved" as const,
+    saveStatus: { saveState: "saved" as const, failureReason: undefined },
     updateName: vi.fn(),
     updateConfig: vi.fn(),
     saveNow: vi.fn(),
