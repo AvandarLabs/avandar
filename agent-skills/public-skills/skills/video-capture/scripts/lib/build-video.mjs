@@ -53,7 +53,7 @@ function _lstatOrNull(targetPath) {
   try {
     return lstatSync(targetPath);
   } catch (error) {
-    if (error?.code === "ENOENT") {
+    if (error?.code === "ENOENT" || error?.code === "ENOTDIR") {
       return null;
     }
     throw error;
@@ -64,6 +64,45 @@ function _lstatOrNull(targetPath) {
 export function isExistingRegularFile(targetPath) {
   const stat = _lstatOrNull(targetPath);
   return Boolean(stat && stat.isFile());
+}
+
+/**
+ * Removes a temporary staging directory, returning any error instead of
+ * throwing so cleanup failures never mask a primary build error or a
+ * completed commit.
+ */
+export function tryRemoveStageDir(stageDir) {
+  try {
+    rmSync(stageDir, { recursive: true, force: true });
+    return null;
+  } catch (error) {
+    return error;
+  }
+}
+
+/** Formats a build or capture failure message with accurate recovery notes. */
+export function formatBuildFailure(error) {
+  const notes = [];
+  if (error?.priorVideoUntouched && error?.staleVideoPath) {
+    notes.push(
+      `Note: existing ${error.staleVideoPath} is from an earlier run and was left untouched.`,
+    );
+  }
+  if (error?.rollbackFailed && error?.backupDir) {
+    const targets = error.unrecoveredTargets?.length
+      ? ` (${error.unrecoveredTargets.join(", ")})`
+      : "";
+    notes.push(
+      `Recovery: rollback failed${targets}; backup files were kept in ${error.backupDir}.`,
+    );
+  }
+  if (error?.leftoverStageDirs?.length && !error?.rollbackFailed) {
+    notes.push(
+      `Note: temporary staging ${error.leftoverStageDirs.length === 1 ? "directory" : "directories"} ${error.leftoverStageDirs.join(", ")} could not be removed automatically.`,
+    );
+  }
+  const suffix = notes.length ? `\n${notes.join("\n")}` : "";
+  return `\nNo video was built. ${error?.stack ?? error}${suffix}`;
 }
 
 /** Reads an mp4's duration in seconds with ffprobe. */
@@ -292,7 +331,8 @@ function _validateCommitOperations({ baseDir, operations }) {
  * rollback-safe transaction. Validates every source, target kind, symlink
  * boundary, and writable parent before mutating anything; backs up every
  * existing target before placing any new output, and rolls back all swaps if
- * any rename fails.
+ * any rename fails. When rollback itself fails, records `backupDir` and every
+ * unrecovered target path on the thrown error so callers preserve backups.
  */
 export function commitPaths({
   baseDir,
@@ -322,22 +362,28 @@ export function commitPaths({
       promoted.push(op);
     }
   } catch (error) {
-    let rollbackFailed = false;
+    const unrecoveredTargets = [];
     for (const op of [...promoted].reverse()) {
       try {
         rename(op.targetPath, op.sourcePath);
       } catch {
-        rollbackFailed = true;
+        unrecoveredTargets.push(op.targetPath);
       }
     }
     for (const entry of [...backups].reverse()) {
       try {
         rename(entry.backupPath, entry.targetPath);
       } catch {
-        rollbackFailed = true;
+        unrecoveredTargets.push(entry.targetPath);
       }
     }
-    error.rollbackFailed = rollbackFailed;
+    const uniqueUnrecovered = [...new Set(unrecoveredTargets)];
+    error.rollbackFailed = uniqueUnrecovered.length > 0;
+    if (error.rollbackFailed) {
+      error.backupDir = backupDir;
+      error.unrecoveredTargets = uniqueUnrecovered;
+      error.message = `${error.message} Rollback failed for ${uniqueUnrecovered.join(", ")}; backup files were preserved in "${backupDir}".`;
+    }
     throw error;
   }
 }
@@ -374,6 +420,8 @@ export function buildVideo({
   segments,
   withReviewFrames = true,
   extraOperations = [],
+  rename = renameSync,
+  removeStageDir = tryRemoveStageDir,
 }) {
   const safeName = assertSafeName(name, "video name");
   const finalVideoPath = resolveWithinDir({
@@ -393,8 +441,11 @@ export function buildVideo({
   });
   mkdirSync(outDir, { recursive: true });
   const hadPriorVideo = isExistingRegularFile(finalVideoPath);
-  const stageDir = mkdtempSync(join(outDir, ".vc-build-"));
+  let stageDir = null;
+  let committed = false;
+  let preserveStageDir = false;
   try {
+    stageDir = mkdtempSync(join(outDir, ".vc-build-"));
     const staged = _buildInStage({
       stageDir,
       rawDir,
@@ -433,7 +484,17 @@ export function buildVideo({
       baseDir: outDir,
       operations,
       backupDir: stageDir,
+      rename,
     });
+    committed = true;
+    const cleanupWarnings = [];
+    const cleanupError = removeStageDir(stageDir);
+    if (cleanupError) {
+      cleanupWarnings.push({
+        dir: stageDir,
+        message: cleanupError.message ?? String(cleanupError),
+      });
+    }
     return {
       videoPath: finalVideoPath,
       srtPath: finalSrtPath,
@@ -441,6 +502,7 @@ export function buildVideo({
       sizeBytes,
       cueCount: staged.cues.length,
       shortCues: findShortCues(staged.cues, MIN_CAPTION_SECONDS),
+      cleanupWarnings,
       review: staged.review
         ? {
             contactSheet: staged.review.contactSheet
@@ -454,15 +516,25 @@ export function buildVideo({
         : null,
     };
   } catch (error) {
-    if (hadPriorVideo && !error.rollbackFailed) {
+    if (error.rollbackFailed) {
+      preserveStageDir = true;
+      error.priorVideoUntouched = false;
+    } else if (hadPriorVideo && !committed) {
       error.priorVideoUntouched = true;
       error.staleVideoPath = finalVideoPath;
     } else {
       error.priorVideoUntouched = false;
     }
+    if (stageDir && !preserveStageDir) {
+      const cleanupError = removeStageDir(stageDir);
+      if (cleanupError) {
+        error.leftoverStageDirs = [
+          ...(error.leftoverStageDirs ?? []),
+          stageDir,
+        ];
+      }
+    }
     throw error;
-  } finally {
-    rmSync(stageDir, { recursive: true, force: true });
   }
 }
 
@@ -486,6 +558,11 @@ export function printBuildSummary(mode, result) {
     const shown = (cue.end - cue.start).toFixed(1);
     console.warn(
       `Warning: caption on screen ${shown} s, under ${MIN_CAPTION_SECONDS} s: "${cue.text}"`,
+    );
+  });
+  result.cleanupWarnings?.forEach(({ dir, message }) => {
+    console.warn(
+      `Warning: new outputs were written, but temporary staging directory "${dir}" could not be removed (${message}). Remove it manually.`,
     );
   });
 }

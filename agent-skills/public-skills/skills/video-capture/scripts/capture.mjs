@@ -12,21 +12,17 @@
 //   <name>.mp4, <name>.srt, review/<name>/ (frames + contact-sheet.jpg),
 //   raw/<name>/ (segment webms + segments.json), shots/ (snapshots).
 // Exit code 1 means no video was built. The error says why.
-import {
-  mkdirSync,
-  mkdtempSync,
-  realpathSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs";
+import { mkdirSync, mkdtempSync, realpathSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 import { launchBrowser } from "./lib/browser.mjs";
 import {
   buildVideo,
+  formatBuildFailure,
   isExistingRegularFile,
   printBuildSummary,
+  tryRemoveStageDir,
 } from "./lib/build-video.mjs";
 import { MODES, buildOverlayScript } from "./lib/overlay-script.mjs";
 import {
@@ -200,61 +196,66 @@ async function _recordIntoStage({ scene, mode, outDir, stageRawDir }) {
 async function _main() {
   const options = _readOptions();
   const scene = await _loadScene(options.scenePath);
-  const mode = options.mode ?? scene.video.mode ?? "showcase";
-  if (!MODES.includes(mode)) {
-    throw new Error(`Unknown mode "${mode}". Use one of: ${MODES.join(", ")}.`);
-  }
   const safeName = assertSafeName(scene.video.name, "video name");
   const outDir = resolve(
     options.out ?? join(dirname(options.scenePath), "out"),
   );
-  const finalRawDir = resolveWithinDir({
-    baseDir: outDir,
-    parts: ["raw", safeName],
-    label: "raw directory",
-  });
   const existingVideoPath = resolveWithinDir({
     baseDir: outDir,
     parts: [`${safeName}.mp4`],
     label: "video path",
   });
-  const finalSrtPath = resolveWithinDir({
-    baseDir: outDir,
-    parts: [`${safeName}.srt`],
-    label: "SRT path",
-  });
-  const finalReviewDir = resolveWithinDir({
-    baseDir: outDir,
-    parts: ["review", safeName],
-    label: "review directory",
-  });
-  mkdirSync(outDir, { recursive: true });
-  assertSafeRealPath({
-    baseDir: outDir,
-    targetPath: finalRawDir,
-    label: "raw directory",
-  });
-  assertSafeRealPath({
-    baseDir: outDir,
-    targetPath: existingVideoPath,
-    label: "video path",
-  });
-  assertSafeRealPath({
-    baseDir: outDir,
-    targetPath: finalSrtPath,
-    label: "SRT path",
-  });
-  if (!options["no-frames"]) {
-    assertSafeRealPath({
+  const hadPriorVideo = isExistingRegularFile(existingVideoPath);
+  let stageDir = null;
+  let mode = null;
+  let result = null;
+  try {
+    mode = options.mode ?? scene.video.mode ?? "showcase";
+    if (!MODES.includes(mode)) {
+      throw new Error(
+        `Unknown mode "${mode}". Use one of: ${MODES.join(", ")}.`,
+      );
+    }
+    const finalRawDir = resolveWithinDir({
       baseDir: outDir,
-      targetPath: finalReviewDir,
+      parts: ["raw", safeName],
+      label: "raw directory",
+    });
+    const finalSrtPath = resolveWithinDir({
+      baseDir: outDir,
+      parts: [`${safeName}.srt`],
+      label: "SRT path",
+    });
+    const finalReviewDir = resolveWithinDir({
+      baseDir: outDir,
+      parts: ["review", safeName],
       label: "review directory",
     });
-  }
-  const hadPriorVideo = isExistingRegularFile(existingVideoPath);
-  const stageDir = mkdtempSync(join(outDir, ".vc-capture-"));
-  const stageRawDir = join(stageDir, "raw");
-  try {
+    mkdirSync(outDir, { recursive: true });
+    assertSafeRealPath({
+      baseDir: outDir,
+      targetPath: finalRawDir,
+      label: "raw directory",
+    });
+    assertSafeRealPath({
+      baseDir: outDir,
+      targetPath: existingVideoPath,
+      label: "video path",
+    });
+    assertSafeRealPath({
+      baseDir: outDir,
+      targetPath: finalSrtPath,
+      label: "SRT path",
+    });
+    if (!options["no-frames"]) {
+      assertSafeRealPath({
+        baseDir: outDir,
+        targetPath: finalReviewDir,
+        label: "review directory",
+      });
+    }
+    stageDir = mkdtempSync(join(outDir, ".vc-capture-"));
+    const stageRawDir = join(stageDir, "raw");
     const segments = await _recordIntoStage({
       scene,
       mode,
@@ -266,7 +267,7 @@ async function _main() {
         "The scene recorded no segments. Call capture.segment(name).",
       );
     }
-    const result = buildVideo({
+    result = buildVideo({
       outDir,
       rawDir: stageRawDir,
       name: safeName,
@@ -281,16 +282,30 @@ async function _main() {
         },
       ],
     });
-    printBuildSummary(mode, result);
+    const cleanupError = tryRemoveStageDir(stageDir);
+    if (cleanupError) {
+      result.cleanupWarnings.push({
+        dir: stageDir,
+        message: cleanupError.message ?? String(cleanupError),
+      });
+    }
   } catch (error) {
-    if (error.priorVideoUntouched === undefined && hadPriorVideo) {
+    if (!result && error.priorVideoUntouched === undefined && hadPriorVideo) {
       error.priorVideoUntouched = true;
       error.staleVideoPath = existingVideoPath;
     }
+    if (stageDir && !error.rollbackFailed) {
+      const cleanupError = tryRemoveStageDir(stageDir);
+      if (cleanupError) {
+        error.leftoverStageDirs = [
+          ...(error.leftoverStageDirs ?? []),
+          stageDir,
+        ];
+      }
+    }
     throw error;
-  } finally {
-    rmSync(stageDir, { recursive: true, force: true });
   }
+  printBuildSummary(mode, result);
 }
 
 function _isCliEntrypoint() {
@@ -309,11 +324,7 @@ function _isCliEntrypoint() {
 
 if (_isCliEntrypoint()) {
   _main().catch((error) => {
-    const staleNote =
-      error?.priorVideoUntouched && error?.staleVideoPath
-        ? `\nNote: existing ${error.staleVideoPath} is from an earlier run and was left untouched.`
-        : "";
-    console.error(`\nNo video was built. ${error.stack ?? error}${staleNote}`);
+    console.error(formatBuildFailure(error));
     process.exit(1);
   });
 }

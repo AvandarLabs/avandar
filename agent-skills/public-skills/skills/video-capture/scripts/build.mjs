@@ -9,6 +9,7 @@ import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import {
   buildVideo,
+  formatBuildFailure,
   isExistingRegularFile,
   printBuildSummary,
 } from "./lib/build-video.mjs";
@@ -29,48 +30,55 @@ function _main() {
   }
   const outDir = resolve(positionals[0]);
   const dirName = assertSafeName(positionals[1], "video name");
-  const rawDir = resolveWithinDir({
+  let existingVideoPath = resolveWithinDir({
     baseDir: outDir,
-    parts: ["raw", dirName],
-    label: "raw directory",
-  });
-  assertSafeRealPath({
-    baseDir: outDir,
-    targetPath: rawDir,
-    label: "raw directory",
-  });
-  const manifestPath = join(rawDir, "segments.json");
-  assertSafeRealPath({
-    baseDir: rawDir,
-    targetPath: manifestPath,
-    label: "segments manifest",
-  });
-  const { name, mode, segments } = JSON.parse(
-    readFileSync(manifestPath, "utf8"),
-  );
-  const safeName = assertSafeName(name, "manifest video name");
-  const existingVideoPath = resolveWithinDir({
-    baseDir: outDir,
-    parts: [`${safeName}.mp4`],
+    parts: [`${dirName}.mp4`],
     label: "video path",
   });
-  const hadPriorVideo = isExistingRegularFile(existingVideoPath);
+  let hadPriorVideo = isExistingRegularFile(existingVideoPath);
+  let mode = null;
+  let result = null;
   try {
-    const result = buildVideo({
+    const rawDir = resolveWithinDir({
+      baseDir: outDir,
+      parts: ["raw", dirName],
+      label: "raw directory",
+    });
+    assertSafeRealPath({
+      baseDir: outDir,
+      targetPath: rawDir,
+      label: "raw directory",
+    });
+    const manifestPath = join(rawDir, "segments.json");
+    assertSafeRealPath({
+      baseDir: rawDir,
+      targetPath: manifestPath,
+      label: "segments manifest",
+    });
+    const manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
+    mode = manifest.mode;
+    const safeName = assertSafeName(manifest.name, "manifest video name");
+    existingVideoPath = resolveWithinDir({
+      baseDir: outDir,
+      parts: [`${safeName}.mp4`],
+      label: "video path",
+    });
+    hadPriorVideo = isExistingRegularFile(existingVideoPath);
+    result = buildVideo({
       outDir,
       rawDir,
       name: safeName,
-      segments,
+      segments: manifest.segments,
       withReviewFrames: !values["no-frames"],
     });
-    printBuildSummary(mode, result);
   } catch (error) {
-    if (error.priorVideoUntouched === undefined && hadPriorVideo) {
+    if (!result && error.priorVideoUntouched === undefined && hadPriorVideo) {
       error.priorVideoUntouched = true;
       error.staleVideoPath = existingVideoPath;
     }
     throw error;
   }
+  printBuildSummary(mode, result);
 }
 
 function _isCliEntrypoint() {
@@ -91,11 +99,7 @@ if (_isCliEntrypoint()) {
   try {
     _main();
   } catch (error) {
-    const staleNote =
-      error?.priorVideoUntouched && error?.staleVideoPath
-        ? `\nNote: existing ${error.staleVideoPath} is from an earlier run and was left untouched.`
-        : "";
-    console.error(`\nNo video was built. ${error.stack ?? error}${staleNote}`);
+    console.error(formatBuildFailure(error));
     process.exit(1);
   }
 }
