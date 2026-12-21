@@ -6,15 +6,16 @@ import {
   DATA_AGENT_TOOLS_BY_PROMPT_ID,
 } from "$/agent/dataAgent/dataAgentTools";
 import { SqlTableAlias } from "$/models/chat/SqlTableAlias/SqlTableAlias";
+import {
+  getDataAgentReplyFailure,
+  getDataAgentReplyText,
+} from "@/lib/agent/dataAgent/createDataAgent/dataAgentReplyHelpers";
 import { createAddDashboardBlockTool } from "@/lib/agent/dataAgent/createDataAgentTools/addDashboardBlockTool";
 import { createAskUserTool } from "@/lib/agent/dataAgent/createDataAgentTools/askUserTool";
 import { createPluginAiTool } from "@/lib/agent/dataAgent/createDataAgentTools/createPluginAiTool";
 import { createLookupValuesTool } from "@/lib/agent/dataAgent/createDataAgentTools/lookupValuesTool";
 import { createPlanQueryTool } from "@/lib/agent/dataAgent/createDataAgentTools/planQueryTool";
-import {
-  createRunQueryTool,
-  MAX_QUERY_RUNS_PER_ANSWER,
-} from "@/lib/agent/dataAgent/createDataAgentTools/runQueryTool";
+import { createRunQueryTool } from "@/lib/agent/dataAgent/createDataAgentTools/runQueryTool";
 import {
   beginDataAgentRun,
   createDataAgentRunState,
@@ -24,12 +25,16 @@ import type {
   CreateDataAgentOptions,
   DataAgent,
   DataAgentReply,
-  DataAgentReplyFailure,
   DataAgentUsage,
 } from "@/lib/agent/dataAgent/createDataAgent/createDataAgent.types";
 import type { DataAgentRunState } from "@/lib/agent/dataAgent/DataAgentRunState";
 import type { AgentEvent } from "@earendil-works/pi-agent-core";
 import type { AssistantMessage, Usage } from "@earendil-works/pi-ai";
+
+export {
+  getDataAgentReplyFailure,
+  getDataAgentReplyText,
+} from "@/lib/agent/dataAgent/createDataAgent/dataAgentReplyHelpers";
 
 export type {
   CreateDataAgentOptions,
@@ -92,104 +97,6 @@ function _throwIfModelCallFailed(messages: Agent["state"]["messages"]): void {
   if (lastAssistant?.stopReason === "error") {
     throw new Error(lastAssistant.errorMessage || FALLBACK_ERROR_MESSAGE);
   }
-}
-
-/** Whether the answer ended on a chart whose query cap ran out. */
-function _endedOnFailedChart({
-  lastToolNames,
-  state,
-}: Readonly<{
-  lastToolNames: readonly string[];
-  state: DataAgentRunState;
-}>): boolean {
-  return (
-    lastToolNames.includes(ADD_DASHBOARD_BLOCK_TOOL.name) &&
-    !state.dashboardBlock &&
-    state.queryRuns >= MAX_QUERY_RUNS_PER_ANSWER
-  );
-}
-
-function _toolNamesOfLastAssistant(
-  messages: Agent["state"]["messages"],
-): string[] {
-  return (_findLastAssistant(messages)?.content ?? []).flatMap((block) => {
-    return block.type === "toolCall" ? [block.name] : [];
-  });
-}
-
-function _hasFailedMapToolCall({
-  messages,
-  state,
-}: Readonly<{
-  messages: Agent["state"]["messages"];
-  state: DataAgentRunState;
-}>): boolean {
-  if (state.mapUnavailable) {
-    return true;
-  }
-  if (state.dashboardBlock) {
-    return false;
-  }
-  return (_findLastAssistant(messages)?.content ?? []).some((block) => {
-    const rawKind =
-      block.type === "toolCall" && block.name === ADD_DASHBOARD_BLOCK_TOOL.name
-        ? (block.arguments as { block?: { kind?: unknown } })?.block?.kind
-        : undefined;
-    return typeof rawKind === "string" && rawKind.toLowerCase() === "map";
-  });
-}
-
-/**
- * Why the answer has no text of its own, if it does not: a Map placement
- * failed or was rejected, or a dashboard chart's query cap ran out.
- */
-export function getDataAgentReplyFailure(
-  messages: Agent["state"]["messages"],
-  state: DataAgentRunState,
-): DataAgentReplyFailure | undefined {
-  if (_hasFailedMapToolCall({ messages, state })) {
-    return "map_unavailable";
-  }
-  return _endedOnFailedChart({
-    lastToolNames: _toolNamesOfLastAssistant(messages),
-    state,
-  })
-    ? "chart_not_built"
-    : undefined;
-}
-
-/**
- * The reply to show. When the turn ended on a query, the query's summary is
- * the answer; any text the model wrote beside the tool call is narration
- * ("let me run that") written before the query ran. When it ended on a
- * dashboard block, that tool's summary is the reply (or empty for Map, which
- * renders localized copy from `mapPlacement`). It is empty on failure.
- */
-export function getDataAgentReplyText(
-  messages: Agent["state"]["messages"],
-  state: DataAgentRunState,
-): string {
-  const lastToolNames = _toolNamesOfLastAssistant(messages);
-  const endedOnToolCall = lastToolNames.length > 0;
-  if (_hasFailedMapToolCall({ messages, state })) {
-    return "";
-  }
-  if (endedOnToolCall && state.dashboardBlock) {
-    return state.dashboardBlock.mapPlacement ? "" : state.dashboardBlock.summary;
-  }
-  if (_endedOnFailedChart({ lastToolNames, state })) {
-    return "";
-  }
-  if (endedOnToolCall && state.lastQuery?.outcome.kind === "rows") {
-    return state.lastQuery.summary;
-  }
-  const text = (_findLastAssistant(messages)?.content ?? [])
-    .flatMap((block) => {
-      return block.type === "text" ? [block.text] : [];
-    })
-    .join("\n")
-    .trim();
-  return text || state.lastQuery?.summary || "";
 }
 
 function _buildReply({

@@ -240,9 +240,9 @@ describe("getDataAgentReplyText", () => {
     expect(getDataAgentReplyText(messages, state)).toBe("");
   });
 
-  it("suppresses pre-tool narration when a Map tool call fails before execution", () => {
+  it("suppresses pre-tool narration only when a Map tool call has a matching error toolResult, including whitespace-padded kinds", () => {
     const state = createDataAgentRunState();
-    const messages = [
+    const failedMessages = [
       {
         role: "assistant",
         content: [
@@ -253,14 +253,43 @@ describe("getDataAgentReplyText", () => {
             name: "add_dashboard_block",
             arguments: {
               dashboard: "current",
-              block: { kind: "Map", mapId: 123 },
+              block: { kind: " Map ", mapId: 123 },
             },
           },
         ],
       },
+      {
+        role: "toolResult",
+        toolCallId: "c1",
+        toolName: "add_dashboard_block",
+        content: [{ type: "text", text: "Validation failed" }],
+        isError: true,
+        timestamp: 1,
+      },
     ] as Parameters<typeof getDataAgentReplyText>[0];
 
-    expect(getDataAgentReplyFailure(messages, state)).toBe("map_unavailable");
-    expect(getDataAgentReplyText(messages, state)).toBe("");
+    expect(getDataAgentReplyFailure(failedMessages, state)).toBe(
+      "map_unavailable",
+    );
+    expect(getDataAgentReplyText(failedMessages, state)).toBe("");
+
+    const nonErrorMessages = [
+      failedMessages[0],
+      {
+        role: "toolResult",
+        toolCallId: "c1",
+        toolName: "add_dashboard_block",
+        content: [{ type: "text", text: "No dashboard matched." }],
+        details: { outcome: "not_found" },
+        isError: false,
+        timestamp: 2,
+      },
+    ] as Parameters<typeof getDataAgentReplyText>[0];
+    expect(getDataAgentReplyFailure(nonErrorMessages, state)).toBeUndefined();
+
+    const abortedOrTurnCap = [failedMessages[0]] as Parameters<
+      typeof getDataAgentReplyText
+    >[0];
+    expect(getDataAgentReplyFailure(abortedOrTurnCap, state)).toBeUndefined();
   });
 });

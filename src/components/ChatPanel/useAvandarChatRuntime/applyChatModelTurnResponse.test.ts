@@ -8,11 +8,20 @@ import { applyChatModelTurnResponse } from "./applyChatModelTurnResponse";
 import type { ChatPageContext } from "$/models/chat/ChatPageContext/ChatPageContext";
 import type { ChatRuntimeCopy } from "@/components/ChatPanel/useAvandarChatRuntime/chatRuntimeTurnHelpers";
 
-const { applyChatTurnResponseMock, readChatMapMock } = vi.hoisted(() => {
+const {
+  applyChatTurnResponseMock,
+  canEditWorkspaceDashboardMock,
+  readChatMapMock,
+} = vi.hoisted(() => {
   return {
     applyChatTurnResponseMock: vi.fn(),
+    canEditWorkspaceDashboardMock: vi.fn(),
     readChatMapMock: vi.fn(),
   };
+});
+
+vi.mock("@/clients/dashboards/agentDashboards/agentDashboards", () => {
+  return { canEditWorkspaceDashboard: canEditWorkspaceDashboardMock };
 });
 
 vi.mock("@/clients/maps/readChatMap/readChatMap", () => {
@@ -39,6 +48,7 @@ vi.mock(
 
 beforeEach(() => {
   applyChatTurnResponseMock.mockReset().mockReturnValue({ content: [] });
+  canEditWorkspaceDashboardMock.mockReset().mockResolvedValue(true);
   readChatMapMock.mockReset();
   vi.mocked(AnalyticsClient.logEvent).mockReset();
 });
@@ -210,9 +220,7 @@ describe("applyChatModelTurnResponse dashboard maps", () => {
         assistantText: 'Added "Fake Map" to your dashboard.',
         dashboardBlock: { kind: "Map", mapId: MAP_ID },
       }),
-      apiMessages: [
-        Model.make("ChatClientMessage", { role: "user", content: "Add map" }),
-      ],
+      apiMessages: [Model.make("ChatClientMessage", { role: "user", content: "Add map" })],
       currentUser: undefined,
       currentPageContext: Model.make("ChatPageContext", {
         app: "dashboards",
@@ -223,14 +231,10 @@ describe("applyChatModelTurnResponse dashboard maps", () => {
         return false;
       },
       copyRef: {
-        current: {
-          dashboardOnlyBlock: "Open a dashboard first.",
-        } as ChatRuntimeCopy,
+        current: { dashboardOnlyBlock: "Open a dashboard first." } as ChatRuntimeCopy,
       },
       parseSqlRef: { current: vi.fn() },
-      dashboardEditorStateRef: {
-        current: { activeDashboardId: "dash-1" },
-      },
+      dashboardEditorStateRef: { current: { activeDashboardId: "dash-1" } },
       dataExplorerDispatch: {},
       dashboardEditorDispatch: { queuePendingBlock: vi.fn() },
       chatPanelDispatch: { setPendingClarification: vi.fn() },
@@ -242,38 +246,29 @@ describe("applyChatModelTurnResponse dashboard maps", () => {
     const queuePendingBlock = vi.fn();
     const result = await applyChatModelTurnResponse(
       _makeMapOptions({
-        response: Model.make("ChatResponse", {
-          assistantText: "",
-          mapUnavailable: true,
-        }),
+        response: Model.make("ChatResponse", { assistantText: "", mapUnavailable: true }),
         dashboardEditorDispatch: { queuePendingBlock } as never,
       }),
     );
-
     expect(queuePendingBlock).not.toHaveBeenCalled();
     expect(AnalyticsClient.logEvent).not.toHaveBeenCalled();
-    expect(result.content?.[0]).toMatchObject({
-      type: "text",
-      text: expect.stringMatching(/no longer available|unavailable/i),
-    });
+    expect(_firstText(result)).toMatch(/no longer available|unavailable/i);
   });
 
-  it("keeps Explorer dashboard_only handling before map reads", async () => {
+  it("keeps Explorer dashboard_only handling before map reads and clears pending clarification", async () => {
+    const setPendingClarification = vi.fn();
     const result = await applyChatModelTurnResponse(
       _makeMapOptions({
-        currentPageContext: Model.make("ChatPageContext", {
-          app: "data-explorer",
-        }),
+        currentPageContext: Model.make("ChatPageContext", { app: "data-explorer" }),
+        chatPanelDispatch: { setPendingClarification } as never,
       }),
     );
-
     expect(readChatMapMock).not.toHaveBeenCalled();
-    expect(result.content).toEqual([
-      { type: "text", text: "Open a dashboard first." },
-    ]);
+    expect(setPendingClarification).toHaveBeenCalledWith(undefined);
+    expect(_firstText(result)).toBe("Open a dashboard first.");
   });
 
-  it("re-reads map access, queues one Map block, logs analytics, and returns unsaved copy without model text", async () => {
+  it("checks map access and workspace dashboard editability concurrently before queueing", async () => {
     readChatMapMock.mockResolvedValueOnce({
       kind: "ready",
       map: { id: MAP_ID, name: "Origins" },
@@ -290,58 +285,76 @@ describe("applyChatModelTurnResponse dashboard maps", () => {
       workspaceId: "workspace-1",
       mapId: MAP_ID,
     });
+    expect(canEditWorkspaceDashboardMock).toHaveBeenCalledWith({
+      workspaceId: "workspace-1",
+      dashboardId: "dash-1",
+    });
     expect(queuePendingBlock).toHaveBeenCalledTimes(1);
-    expect(queuePendingBlock).toHaveBeenCalledWith(
-      expect.objectContaining({
-        dashboardId: "dash-1",
-        block: expect.objectContaining({
-          type: "Map",
-          props: expect.objectContaining({ mapId: MAP_ID }),
-        }),
-      }),
-    );
     expect(AnalyticsClient.logEvent).toHaveBeenCalledTimes(1);
     const text = _firstText(result);
     expect(text).toMatch(/unsaved/i);
     expect(text).not.toContain("Fake Map");
   });
 
-  it("rejects map placement when access fails, target is missing, or active editor switched", async () => {
-    readChatMapMock.mockResolvedValueOnce({ kind: "unavailable" });
+  it("distinguishes map failures from missing/switched/uneditable targets, clears clarifications, and preserves stale no-ops", async () => {
     const queuePendingBlock = vi.fn();
-    const denied = await applyChatModelTurnResponse(
-      _makeMapOptions({
-        dashboardEditorDispatch: { queuePendingBlock } as never,
-      }),
-    );
-    expect(queuePendingBlock).not.toHaveBeenCalled();
-    expect(AnalyticsClient.logEvent).not.toHaveBeenCalled();
-    expect(_firstText(denied)).toMatch(/no longer available|unavailable/i);
+    const setPendingClarification = vi.fn();
+    const run = (
+      overrides: Partial<Parameters<typeof applyChatModelTurnResponse>[0]> = {},
+    ) => {
+      setPendingClarification.mockReset();
+      return applyChatModelTurnResponse(
+        _makeMapOptions({
+          dashboardEditorDispatch: { queuePendingBlock } as never,
+          chatPanelDispatch: { setPendingClarification } as never,
+          ...overrides,
+        }),
+      );
+    };
 
-    const noTarget = await applyChatModelTurnResponse(
-      _makeMapOptions({
-        currentPageContext: Model.make("ChatPageContext", { app: "other" }),
-        dashboardEditorDispatch: { queuePendingBlock } as never,
-      }),
-    );
-    expect(readChatMapMock).not.toHaveBeenCalledTimes(2);
-    expect(queuePendingBlock).not.toHaveBeenCalled();
-    expect(_firstText(noTarget)).toMatch(/no longer available|unavailable/i);
+    readChatMapMock.mockResolvedValueOnce({ kind: "unavailable" });
+    expect(_firstText(await run())).toMatch(/no longer available|unavailable/i);
+    expect(setPendingClarification).toHaveBeenCalledWith(undefined);
+
+    expect(
+      _firstText(
+        await run({
+          currentPageContext: Model.make("ChatPageContext", { app: "other" }),
+        }),
+      ),
+    ).toBe("Open a dashboard first.");
+    expect(readChatMapMock).toHaveBeenCalledTimes(1);
+    expect(setPendingClarification).toHaveBeenCalledWith(undefined);
+
+    readChatMapMock.mockResolvedValueOnce({
+      kind: "ready",
+      map: { id: MAP_ID, name: "Origins" },
+    });
+    canEditWorkspaceDashboardMock.mockResolvedValueOnce(false);
+    expect(_firstText(await run())).toBe("Open a dashboard first.");
+    expect(setPendingClarification).toHaveBeenCalledWith(undefined);
 
     const editorStateRef = { current: { activeDashboardId: "dash-1" } };
     readChatMapMock.mockImplementationOnce(async () => {
       editorStateRef.current = { activeDashboardId: "dash-2" };
       return { kind: "ready", map: { id: MAP_ID, name: "Origins" } };
     });
-    const switched = await applyChatModelTurnResponse(
-      _makeMapOptions({
-        dashboardEditorStateRef: editorStateRef as never,
-        dashboardEditorDispatch: { queuePendingBlock } as never,
-      }),
-    );
+    const switched = await run({
+      dashboardEditorStateRef: editorStateRef as never,
+    });
+    expect(_firstText(switched)).toBe("Open a dashboard first.");
+    expect(setPendingClarification).toHaveBeenCalledWith(undefined);
+
+    const stale = await run({
+      currentPageContext: Model.make("ChatPageContext", { app: "other" }),
+      isGenerationStale: () => {
+        return true;
+      },
+    });
+    expect(stale).toEqual({ content: [] });
+    expect(setPendingClarification).not.toHaveBeenCalled();
     expect(queuePendingBlock).not.toHaveBeenCalled();
     expect(AnalyticsClient.logEvent).not.toHaveBeenCalled();
-    expect(_firstText(switched)).toMatch(/no longer available|unavailable/i);
   });
 
   it("preserves initial editor buffering only while the live page still targets the same dashboard", async () => {
@@ -352,16 +365,13 @@ describe("applyChatModelTurnResponse dashboard maps", () => {
         dashboardId: "dash-1",
       }),
     };
-    readChatMapMock.mockResolvedValueOnce({
-      kind: "ready",
-      map: { id: MAP_ID, name: "Origins" },
-    });
+    const emptyEditor = { current: { activeDashboardId: undefined } } as never;
+    const readyMap = { kind: "ready" as const, map: { id: MAP_ID, name: "Origins" } };
+    readChatMapMock.mockResolvedValueOnce(readyMap);
 
     await applyChatModelTurnResponse(
       _makeMapOptions({
-        dashboardEditorStateRef: {
-          current: { activeDashboardId: undefined },
-        } as never,
+        dashboardEditorStateRef: emptyEditor,
         pageContextRef,
         dashboardEditorDispatch: { queuePendingBlock } as never,
       }),
@@ -374,14 +384,11 @@ describe("applyChatModelTurnResponse dashboard maps", () => {
         app: "dashboards",
         dashboardId: "dash-2",
       });
-      return { kind: "ready", map: { id: MAP_ID, name: "Origins" } };
+      return readyMap;
     });
-
     await applyChatModelTurnResponse(
       _makeMapOptions({
-        dashboardEditorStateRef: {
-          current: { activeDashboardId: undefined },
-        } as never,
+        dashboardEditorStateRef: emptyEditor,
         pageContextRef,
         dashboardEditorDispatch: { queuePendingBlock } as never,
       }),

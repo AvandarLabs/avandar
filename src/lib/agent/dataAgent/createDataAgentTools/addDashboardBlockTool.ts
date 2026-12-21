@@ -163,6 +163,12 @@ function _toToolResult({
         outcome: outcome.kind,
         flags: { isError: true, terminate: true },
       });
+    case "stale":
+      return _reply({
+        text: "",
+        outcome: outcome.kind,
+        flags: { terminate: true },
+      });
   }
 }
 

@@ -299,7 +299,8 @@ describe("addAgentDashboardBlock", () => {
       expect(
         turn.dashboardEditor?.dispatch.queuePendingBlock,
       ).toHaveBeenCalledTimes(1);
-      expect(readChatMapMock).toHaveBeenCalledTimes(2);
+      expect(readChatMapMock).toHaveBeenCalledTimes(1);
+      expect(canEditWorkspaceDashboardMock).toHaveBeenCalledTimes(1);
       expect(AnalyticsClient.logEvent).toHaveBeenCalledTimes(1);
 
       loadCandidatesMock.mockResolvedValue([
@@ -317,9 +318,7 @@ describe("addAgentDashboardBlock", () => {
     });
 
     it("fails closed when map access is revoked before placement recheck or target is cross-workspace", async () => {
-      readChatMapMock
-        .mockResolvedValueOnce(READY_MAP)
-        .mockResolvedValueOnce({ kind: "unavailable" });
+      readChatMapMock.mockResolvedValueOnce({ kind: "unavailable" });
       const turn = _turn({});
 
       await expect(
@@ -382,16 +381,16 @@ describe("addAgentDashboardBlock", () => {
       ).not.toHaveBeenCalled();
 
       liveEditorId = "d-open";
-      readChatMapMock.mockImplementationOnce(async () => {
+      canEditWorkspaceDashboardMock.mockImplementationOnce(async () => {
         stale = true;
-        return READY_MAP;
+        return true;
       });
       const staleOutcome = await addAgentDashboardBlock({
         turn,
         cards: [],
         request: { dashboard: "current", block: MAP },
       });
-      expect(staleOutcome).toEqual({ kind: "map_unavailable" });
+      expect(staleOutcome).toEqual({ kind: "stale" });
       expect(
         turn.dashboardEditor?.dispatch.queuePendingBlock,
       ).not.toHaveBeenCalled();

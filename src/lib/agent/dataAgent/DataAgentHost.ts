@@ -31,7 +31,8 @@ export type DataAgentDashboardBlockOutcome =
   | { kind: "card_shown" }
   | { kind: "no_current" }
   | { kind: "not_found" }
-  | { kind: "map_unavailable" };
+  | { kind: "map_unavailable" }
+  | { kind: "stale" };
 
 /**
  * Everything the data agent's tools need from the place they run: the browser

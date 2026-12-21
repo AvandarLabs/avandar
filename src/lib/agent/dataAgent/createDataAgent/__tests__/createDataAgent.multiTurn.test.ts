@@ -263,5 +263,74 @@ describe("createDataAgent across several asks", () => {
       });
       expect(second.text).toBe("");
     });
+
+    it("terminates immediately without another model call when addDashboardBlock returns stale", async () => {
+      const streamCalls = vi.fn();
+      const baseStream = scriptedStream([
+        toolCallMessage("add_dashboard_block", {
+          dashboard: "current",
+          block: { kind: "Map", mapId: MAP_ID },
+          summary: "Added map.",
+        }),
+        textMessage("Should never be requested"),
+      ]);
+      const host: DataAgentHost = {
+        ...HOST,
+        approveValuesForModel: vi.fn().mockResolvedValue(true),
+        checkQuery: vi.fn(),
+        addDashboardBlock: vi.fn().mockResolvedValue({ kind: "stale" }),
+      };
+      const dataAgent = createDataAgent({
+        datasets: [],
+        host,
+        policy: { primary: { model: MODEL, thinkingLevel: "off" } },
+        streamFn: (model, context, options) => {
+          streamCalls();
+          return baseStream(model, context, options);
+        },
+        today: "2026-12-21",
+        promptId: "data-agent-v7",
+      });
+
+      const reply = await dataAgent.ask("Add Origins");
+
+      expect(streamCalls).toHaveBeenCalledTimes(1);
+      expect(reply.failure).toBeUndefined();
+      expect(reply.state.mapUnavailable).toBeUndefined();
+    });
+
+    it("does not report map_unavailable when Map placement returns not_found and hits turn cap", async () => {
+      const host: DataAgentHost = {
+        ...HOST,
+        approveValuesForModel: vi.fn().mockResolvedValue(true),
+        checkQuery: vi.fn(),
+        addDashboardBlock: vi.fn().mockResolvedValue({ kind: "not_found" }),
+      };
+      const notFoundCall: ScriptedToolCall = {
+        name: "add_dashboard_block",
+        arguments: {
+          dashboard: "Missing Dashboard",
+          block: { kind: "Map", mapId: MAP_ID },
+          summary: "Added map.",
+        },
+      };
+      const dataAgent = createDataAgent({
+        datasets: [],
+        host,
+        policy: { primary: { model: MODEL, thinkingLevel: "off" } },
+        streamFn: _createToolCallingStreamFn(
+          Array.from({ length: 6 }, () => {
+            return notFoundCall;
+          }),
+        ),
+        today: "2026-12-21",
+        promptId: "data-agent-v7",
+      });
+
+      const reply = await dataAgent.ask("Add Origins to Missing Dashboard");
+
+      expect(reply.failure).toBeUndefined();
+      expect(reply.state.mapUnavailable).toBeUndefined();
+    });
   });
 });

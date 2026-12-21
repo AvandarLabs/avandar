@@ -112,50 +112,6 @@ async function _canEditTarget(
     : canEditDashboard(options.dashboardId);
 }
 
-async function _verifyMapPlacement(
-  options: Readonly<{
-    turn: DataAgentTurnOptions;
-    mapId: string;
-    editorDashboardId: string | undefined;
-  }>,
-): Promise<DataAgentDashboardBlockOutcome | undefined> {
-  const { turn, mapId, editorDashboardId } = options;
-  const mapResult = await readChatMap({
-    workspaceId: turn.workspaceId,
-    mapId,
-  });
-  if (mapResult.kind !== "ready" || turn.isStale?.()) {
-    return { kind: "map_unavailable" };
-  }
-  if (editorDashboardId !== undefined) {
-    const canEdit = await canEditWorkspaceDashboard({
-      workspaceId: turn.workspaceId,
-      dashboardId: editorDashboardId,
-    });
-    if (!canEdit || turn.isStale?.()) {
-      return { kind: "no_current" };
-    }
-    const liveEditorId = turn.dashboardEditor?.getState().activeDashboardId;
-    if (liveEditorId !== editorDashboardId) {
-      return { kind: "no_current" };
-    }
-  }
-  return undefined;
-}
-
-async function _preflightMapAccess(
-  options: Readonly<{ turn: DataAgentTurnOptions; mapId: string }>,
-): Promise<boolean> {
-  if (options.turn.isOffline) {
-    return false;
-  }
-  const mapResult = await readChatMap({
-    workspaceId: options.turn.workspaceId,
-    mapId: options.mapId,
-  });
-  return mapResult.kind === "ready" && !options.turn.isStale?.();
-}
-
 function _applyTarget(
   options: Readonly<{
     turn: DataAgentTurnOptions;
@@ -210,6 +166,83 @@ function _findTarget(
   });
 }
 
+async function _addOpenCurrentMap(
+  options: Readonly<{
+    turn: DataAgentTurnOptions;
+    cards: AgentDashboardBlockData[];
+    block: Extract<ChatGeneratedDashboardBlock, { kind: "Map" }>;
+    openEditorDashboardId: string;
+  }>,
+): Promise<DataAgentDashboardBlockOutcome> {
+  const { turn, cards, block, openEditorDashboardId } = options;
+  const [mapResult, canEdit] = await Promise.all([
+    readChatMap({ workspaceId: turn.workspaceId, mapId: block.mapId }),
+    canEditWorkspaceDashboard({
+      workspaceId: turn.workspaceId,
+      dashboardId: openEditorDashboardId,
+    }),
+  ]);
+  if (turn.isStale?.()) {
+    return { kind: "stale" };
+  }
+  if (mapResult.kind !== "ready") {
+    return { kind: "map_unavailable" };
+  }
+  const liveEditorId = turn.dashboardEditor?.getState().activeDashboardId;
+  if (!canEdit || liveEditorId !== openEditorDashboardId) {
+    return { kind: "no_current" };
+  }
+  return _applyTarget({
+    turn,
+    cards,
+    block,
+    target: { kind: "editor", dashboardId: openEditorDashboardId },
+  });
+}
+
+async function _addMapBlock(
+  options: Readonly<{
+    turn: DataAgentTurnOptions;
+    cards: AgentDashboardBlockData[];
+    dashboard: string;
+    block: Extract<ChatGeneratedDashboardBlock, { kind: "Map" }>;
+  }>,
+): Promise<DataAgentDashboardBlockOutcome> {
+  const { turn, cards, dashboard, block } = options;
+  if (turn.isOffline) {
+    return { kind: "map_unavailable" };
+  }
+  const openEditorId = turn.dashboardEditor?.activeDashboardId;
+  if (dashboard.trim().toLowerCase() === "current" && openEditorId) {
+    return _addOpenCurrentMap({
+      turn,
+      cards,
+      block,
+      openEditorDashboardId: openEditorId,
+    });
+  }
+  const [mapResult, target] = await Promise.all([
+    readChatMap({ workspaceId: turn.workspaceId, mapId: block.mapId }),
+    _findTarget({ turn, requested: dashboard, isMap: true }),
+  ]);
+  if (turn.isStale?.()) {
+    return { kind: "stale" };
+  }
+  if (mapResult.kind !== "ready") {
+    return { kind: "map_unavailable" };
+  }
+  if (target.kind !== "editor" && target.kind !== "card") {
+    return target;
+  }
+  if (
+    target.kind === "editor" &&
+    turn.dashboardEditor?.getState().activeDashboardId !== target.dashboardId
+  ) {
+    return { kind: "no_current" };
+  }
+  return _applyTarget({ turn, cards, block, target });
+}
+
 /**
  * The browser's `addDashboardBlock`. Finds the dashboard the agent named
  * on this device, then queues the block unsaved into the open editor, or
@@ -224,31 +257,27 @@ export async function addAgentDashboardBlock(
   }>,
 ): Promise<DataAgentDashboardBlockOutcome> {
   const { turn, request } = options;
-  const isMap = request.block.kind === "Map";
-  if (
-    isMap &&
-    !(await _preflightMapAccess({ turn, mapId: request.block.mapId }))
-  ) {
-    return { kind: "map_unavailable" };
+  if (turn.isStale?.()) {
+    return { kind: "stale" };
+  }
+  if (request.block.kind === "Map") {
+    return _addMapBlock({
+      turn,
+      cards: options.cards,
+      dashboard: request.dashboard,
+      block: request.block,
+    });
   }
   const target = await _findTarget({
     turn,
     requested: request.dashboard,
-    isMap,
+    isMap: false,
   });
+  if (turn.isStale?.()) {
+    return { kind: "stale" };
+  }
   if (target.kind !== "editor" && target.kind !== "card") {
     return target;
-  }
-  if (request.block.kind === "Map") {
-    const denial = await _verifyMapPlacement({
-      turn,
-      mapId: request.block.mapId,
-      editorDashboardId:
-        target.kind === "editor" ? target.dashboardId : undefined,
-    });
-    if (denial) {
-      return denial;
-    }
   }
   return _applyTarget({
     turn,
