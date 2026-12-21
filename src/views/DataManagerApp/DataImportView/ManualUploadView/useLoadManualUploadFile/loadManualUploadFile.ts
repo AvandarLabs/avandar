@@ -29,6 +29,7 @@ type LoadContext = {
   workspaceId: Dataset.T["workspaceId"];
   userId: User.Id;
   onPreviewRows: (rows: UnknownRow[]) => void;
+  signal?: AbortSignal;
 };
 
 type PdfSniffResult = Awaited<
@@ -80,6 +81,7 @@ async function _loadXlsxManualFile({
     userId: context.userId,
     file,
     parseOptions: { sheet: sheetName, hasHeader, rowsToSkip: numRowsToSkip },
+    signal: context.signal,
   });
   context.onPreviewRows(sniff.previewRows);
   return {
@@ -93,6 +95,11 @@ async function _loadXlsxManualFile({
     sheet: sniff.defaultSheet,
     parquetData: EMPTY_PARQUET_PLACEHOLDER,
     availableSheetNames: sniff.sheets,
+    appliedOptions: {
+      sheetName: sniff.defaultSheet,
+      hasHeader: hasHeader ?? true,
+      numRowsToSkip: Math.max(0, Math.trunc(numRowsToSkip ?? 0)),
+    },
   };
 }
 

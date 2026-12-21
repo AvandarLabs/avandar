@@ -98,6 +98,41 @@ function _makeStartCsvImport(
   };
 }
 
+async function _startPreparedXlsxJob({
+  params,
+  sniff,
+}: {
+  params: Parameters<LocalDatasetMutationRecord["startXlsxImport"]>[0];
+  sniff: Awaited<ReturnType<typeof sniffXlsxFile>>;
+}): Promise<void> {
+  const parseOptions = {
+    ...params.parseOptions,
+    type: "xlsx" as const,
+    sheet: sniff.defaultSheet,
+  };
+  await putParsingDataset({
+    ...params,
+    sourceFileType: "xlsx",
+    parseOptions,
+  });
+  if (params.signal?.aborted) {
+    await dropLocalDatasetData(params.datasetId);
+    params.signal.throwIfAborted();
+  }
+  void runBackgroundParquetTranscoding({
+    datasetId: params.datasetId,
+    workspaceId: params.workspaceId,
+    userId: params.userId,
+    displayName: params.displayName,
+    source: {
+      kind: "xlsx",
+      file: params.file,
+      options: parseOptions,
+      prepared: sniff,
+    },
+  }).catch(() => {});
+}
+
 function _makeStartXlsxImport(
   context: Readonly<LocalDatasetMutationContext>,
 ): LocalDatasetMutationRecord["startXlsxImport"] {
@@ -111,34 +146,15 @@ function _makeStartXlsxImport(
       hasHeader: params.parseOptions.hasHeader,
       rowsToSkip: params.parseOptions.rowsToSkip,
       maxPreviewRows: PREVIEW_ROW_COUNT,
+      signal: params.signal,
     });
+    params.signal?.throwIfAborted();
     const { sheets, defaultSheet, columns, previewRows } = sniff;
     const result = { sheets, defaultSheet, columns, previewRows };
     if (!sniff.rowCount) {
       return result;
     }
-    const parseOptions = {
-      ...params.parseOptions,
-      type: "xlsx" as const,
-      sheet: defaultSheet,
-    };
-    await putParsingDataset({
-      ...params,
-      sourceFileType: "xlsx",
-      parseOptions,
-    });
-    void runBackgroundParquetTranscoding({
-      datasetId: params.datasetId,
-      workspaceId: params.workspaceId,
-      userId: params.userId,
-      displayName: params.displayName,
-      source: {
-        kind: "xlsx",
-        file: params.file,
-        options: parseOptions,
-        prepared: sniff,
-      },
-    }).catch(() => {});
+    await _startPreparedXlsxJob({ params, sniff });
     return result;
   };
 }

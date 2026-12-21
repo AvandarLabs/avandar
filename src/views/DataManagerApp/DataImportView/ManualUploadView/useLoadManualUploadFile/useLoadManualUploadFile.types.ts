@@ -44,6 +44,11 @@ export type CsvFileLoadResult = BaseLoadResult & DuckDbLoadCsvResult;
 /** Loaded workbook data retained for manual upload preview. */
 export type XlsxFileLoadResult = BaseLoadResult & {
   availableSheetNames: string[];
+  /** Workbook selection used to generate the preview and schema. */
+  appliedOptions: Pick<
+    XlsxParseOptions,
+    "sheetName" | "hasHeader" | "numRowsToSkip"
+  >;
 } & DuckDbLoadXlsxResult;
 
 /** Extracted PDF regions and metadata retained for upload preview. */
@@ -119,4 +124,6 @@ export type UseLoadManualUploadFileResult = {
 
   /** Forgets the loaded file's metadata and preview rows. */
   clearLoadedFile: () => void;
+  /** Hands off the saved import so unmount cannot drop its pending COPY. */
+  markSaved: (datasetId: Dataset.Id) => void;
 };

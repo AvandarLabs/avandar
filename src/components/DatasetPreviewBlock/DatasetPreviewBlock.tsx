@@ -22,6 +22,8 @@ type Props = {
    * re-parse settings go on the import flow.
    */
   previewControls?: ReactNode;
+  /** Workbook preview strings already encode calendar wall time. */
+  isXlsxPreview?: boolean;
 
   /** Overrides the row count shown beside the "Data preview" heading. */
   previewMeta?: ReactNode;
@@ -42,6 +44,7 @@ export function DatasetPreviewBlock({
   previewRows,
   columns,
   previewControls,
+  isXlsxPreview,
   previewMeta,
   columnsMeta,
   ...stackProps
@@ -56,11 +59,11 @@ export function DatasetPreviewBlock({
     return new Set(
       columns
         .filter((column) => {
-          return AvaDataType.isTemporal(column.dataType);
+          return !isXlsxPreview && AvaDataType.isTemporal(column.dataType);
         })
         .map(prop("name")),
     );
-  }, [columns]);
+  }, [columns, isXlsxPreview]);
 
   return (
     <Stack gap="xl" {...stackProps}>

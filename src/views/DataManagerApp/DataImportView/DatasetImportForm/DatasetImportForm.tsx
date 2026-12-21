@@ -53,11 +53,38 @@ function useDatasetImportFieldProps(
 type BuildActionPropsInput = {
   options: Readonly<DatasetImportFormStateOptions>;
   copy: ReturnType<typeof useDatasetImportCopy>;
+  disableSubmit: boolean;
   isOfflineBlocked: boolean;
   isSavePending: boolean;
   saveError: Error | undefined;
   validation: ReturnType<typeof useDatasetImportValidation>;
 };
+
+function _cannotSubmit(
+  options: Readonly<DatasetImportFormStateOptions>,
+): boolean {
+  const metadata = options.dataSourceMetadata;
+  if (
+    options.disableSubmit ||
+    options.isProcessing ||
+    isPdfAwaitingSelection(metadata)
+  ) {
+    return true;
+  }
+  if (metadata.sourceType !== "xlsx_file") {
+    return false;
+  }
+  const { parseOptions, datasetLoadResult } = metadata;
+  const { appliedOptions, availableSheetNames } = datasetLoadResult;
+  return (
+    options.rows.length === 0 ||
+    (parseOptions.sheetName ?? availableSheetNames[0]) !==
+      appliedOptions.sheetName ||
+    (parseOptions.hasHeader ?? true) !== appliedOptions.hasHeader ||
+    Math.max(0, Math.trunc(parseOptions.numRowsToSkip ?? 0)) !==
+      appliedOptions.numRowsToSkip
+  );
+}
 
 function _buildActionProps(
   input: BuildActionPropsInput,
@@ -66,10 +93,7 @@ function _buildActionProps(
   return {
     copy: input.copy,
     dataSourceMetadata: options.dataSourceMetadata,
-    // Saving a PDF with no region picked would write an empty dataset.
-    disableSubmit:
-      options.disableSubmit ||
-      isPdfAwaitingSelection(options.dataSourceMetadata),
+    disableSubmit: input.disableSubmit,
     isOfflineBlocked: input.isOfflineBlocked,
     isSavePending: input.isSavePending,
     onDataSourceMetadataChange: options.onDataSourceMetadataChange,
@@ -107,6 +131,7 @@ function _buildFeedbackProps(
 
 type BuildSubmitHandlerInput = {
   dataSourceMetadata: DatasetImportFormStateOptions["dataSourceMetadata"];
+  disableSubmit: boolean;
   offlineGuard: ReturnType<typeof useOfflineGate>["guard"];
   resetSaveError: () => void;
   saveDataset: ReturnType<typeof useSaveDataset>[0];
@@ -118,6 +143,9 @@ function _buildSubmitHandler(
 ): FormEventHandler<HTMLFormElement> {
   return input.validation.form.onSubmit(
     input.offlineGuard((values) => {
+      if (input.disableSubmit) {
+        return;
+      }
       input.resetSaveError();
       input.saveDataset({ ...values, ...input.dataSourceMetadata });
     }),
@@ -143,6 +171,23 @@ function _buildResetSaveError(
   };
 }
 
+function useDatasetImportPreview({
+  rows,
+  numColumns,
+}: {
+  rows: DatasetImportFormStateOptions["rows"];
+  numColumns: number;
+}) {
+  const previewRows = useMemo(() => {
+    return rows.slice(0, GlobalAppConfig.dataManagerApp.maxPreviewRows);
+  }, [rows]);
+  const copy = useDatasetImportCopy({
+    numColumns: numColumns,
+    numPreviewRows: previewRows.length,
+  });
+  return { previewRows, copy };
+}
+
 function useDatasetImportFormState(
   options: Readonly<DatasetImportFormStateOptions>,
 ): DatasetImportFormState {
@@ -154,14 +199,12 @@ function useDatasetImportFormState(
     onSaveSuccess: options.onSaveSuccess,
   });
   const offline = useOfflineGate();
-  const previewRows = useMemo(() => {
-    return options.rows.slice(0, GlobalAppConfig.dataManagerApp.maxPreviewRows);
-  }, [options.rows]);
-  const copy = useDatasetImportCopy({
+  const { previewRows, copy } = useDatasetImportPreview({
+    rows: options.rows,
     numColumns: columns.length,
-    numPreviewRows: previewRows.length,
   });
   const resetSaveError = _buildResetSaveError(saveMutation);
+  const disableSubmit = isSavePending || _cannotSubmit(options);
 
   return {
     fieldProps,
@@ -174,6 +217,7 @@ function useDatasetImportFormState(
     }),
     onSubmit: _buildSubmitHandler({
       dataSourceMetadata: options.dataSourceMetadata,
+      disableSubmit,
       offlineGuard: offline.guard,
       resetSaveError,
       saveDataset,
@@ -181,6 +225,7 @@ function useDatasetImportFormState(
     }),
     actionProps: _buildActionProps({
       options,
+      disableSubmit,
       copy,
       isOfflineBlocked: offline.isBlocked,
       isSavePending,

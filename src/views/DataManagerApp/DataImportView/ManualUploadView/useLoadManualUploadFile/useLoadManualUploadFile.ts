@@ -1,26 +1,157 @@
 import { useMutation } from "@avandar/query-hooks";
 import { useLingui } from "@lingui/react/macro";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { LocalDatasetClient } from "@/clients/datasets/LocalDatasetClient/LocalDatasetClient";
 import { useCurrentUser } from "@/hooks/users/useCurrentUser";
 import { useCurrentWorkspace } from "@/hooks/workspaces/useCurrentWorkspace";
 import { notifyError } from "@/utils/notifications/notify";
 import { buildDataSourceMetadataFromLoadResult } from "./buildDataSourceMetadataFromLoadResult";
 import { loadManualUploadFileResult } from "./loadManualUploadFile";
+import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { User } from "$/models/User/User";
+import type { Workspace } from "$/models/Workspace/Workspace";
 import type { ManualUploadDataSourceMetadata } from "../../DatasetImportForm/DatasetImportForm.types";
 import type {
+  FileLoadResult,
   LoadAndParseFileOptions,
   UseLoadManualUploadFileResult,
 } from "./useLoadManualUploadFile.types";
 import type { UnknownRow } from "@/clients/DuckDbClient/DuckDbClient";
 
-function useLoadManualUploadMutation(options: {
-  pendingPreviewRowsRef: { value: UnknownRow[] | undefined };
+type Request = {
+  datasetId: Dataset.Id;
+  type: LoadAndParseFileOptions["type"];
+  controller: AbortController;
+  handedOff: boolean;
+};
+
+function _discard(request: Request | undefined): Promise<void> {
+  if (!request || request.handedOff) {
+    return Promise.resolve();
+  }
+  request.controller.abort();
+  if (request.type !== "xlsx_file") {
+    return Promise.resolve();
+  }
+  return LocalDatasetClient.dropLocalDataset({ datasetId: request.datasetId });
+}
+
+type LoaderState = {
+  active: { current: Request | undefined };
   setDataSourceMetadata: (
     metadata: ManualUploadDataSourceMetadata | undefined,
   ) => void;
   setPreviewRows: (rows: UnknownRow[] | undefined) => void;
-}): readonly [
+};
+
+type AcceptRequestOptions = {
+  state: LoaderState;
+  request: Request;
+  loadResult: FileLoadResult;
+  loadOptions: LoadAndParseFileOptions;
+  previewRows: UnknownRow[] | undefined;
+};
+
+async function _acceptRequest({
+  state,
+  request,
+  loadResult,
+  loadOptions,
+  previewRows,
+}: AcceptRequestOptions): Promise<void> {
+  if (state.active.current === request) {
+    state.setDataSourceMetadata(
+      buildDataSourceMetadataFromLoadResult({
+        loadResult,
+        file: loadOptions.file,
+        loadAndParseOptions: loadOptions,
+      }),
+    );
+    state.setPreviewRows(previewRows);
+  } else {
+    await _discard(request);
+  }
+}
+
+async function _loadWithPreview({
+  loadOptions,
+  workspaceId,
+  userId,
+  signal,
+}: {
+  loadOptions: LoadAndParseFileOptions;
+  workspaceId: Workspace.Id;
+  userId: User.Id;
+  signal: AbortSignal;
+}) {
+  let previewRows: UnknownRow[] | undefined;
+  const loadResult = await loadManualUploadFileResult(loadOptions, {
+    workspaceId,
+    userId,
+    signal,
+    onPreviewRows: (rows) => {
+      previewRows = rows;
+    },
+  });
+  return { loadResult, previewRows };
+}
+
+type LoadRequestOptions = {
+  state: LoaderState;
+  loadOptions: LoadAndParseFileOptions;
+  workspaceId: Workspace.Id;
+  userId: User.Id;
+  errorTitle: string;
+};
+
+async function _loadRequest({
+  state,
+  loadOptions,
+  workspaceId,
+  userId,
+  errorTitle,
+}: LoadRequestOptions): Promise<FileLoadResult> {
+  const previous = state.active.current;
+  const request: Request = {
+    datasetId: loadOptions.datasetId,
+    type: loadOptions.type,
+    controller: new AbortController(),
+    handedOff: false,
+  };
+  state.active.current = request;
+  try {
+    await _discard(previous);
+    request.controller.signal.throwIfAborted();
+    const { loadResult, previewRows } = await _loadWithPreview({
+      loadOptions,
+      workspaceId,
+      userId,
+      signal: request.controller.signal,
+    });
+    await _acceptRequest({
+      state,
+      request,
+      loadResult,
+      loadOptions,
+      previewRows,
+    });
+    return loadResult;
+  } catch (error) {
+    if (state.active.current === request) {
+      state.setDataSourceMetadata(undefined);
+      state.setPreviewRows(undefined);
+      notifyError({
+        title: errorTitle,
+        message: error instanceof Error ? error.message : String(error),
+      });
+    }
+    throw error;
+  }
+}
+
+function useLoadManualUploadMutation(
+  state: LoaderState,
+): readonly [
   UseLoadManualUploadFileResult["loadFile"],
   UseLoadManualUploadFileResult["isLoadingFile"],
 ] {
@@ -29,63 +160,62 @@ function useLoadManualUploadMutation(options: {
   const workspace = useCurrentWorkspace();
   const [loadFile, isLoadingFile] = useMutation({
     mutationFn: (loadOptions: LoadAndParseFileOptions) => {
-      return loadManualUploadFileResult(loadOptions, {
+      return _loadRequest({
+        state,
+        loadOptions,
         workspaceId: workspace.id,
         userId: user!.id as User.Id,
-        onPreviewRows: (rows) => {
-          options.pendingPreviewRowsRef.value = rows;
-        },
+        errorTitle: t`Could not read file`,
       });
     },
-    onSuccess: (loadResult, inputParams) => {
-      options.setDataSourceMetadata(
-        buildDataSourceMetadataFromLoadResult({
-          loadResult,
-          file: inputParams.file,
-          loadAndParseOptions: inputParams,
-        }),
-      );
-      options.setPreviewRows(options.pendingPreviewRowsRef.value);
-      options.pendingPreviewRowsRef.value = undefined;
-    },
-    onError: (err) => {
-      const message = err instanceof Error ? err.message : String(err);
-      notifyError({ title: t`Could not read file`, message });
-    },
+    onError: () => {},
   });
   return [loadFile, isLoadingFile] as const;
 }
 
-/**
- * Loads a manually uploaded file into local storage and DuckDB in two phases:
- * a fast sniff awaited by this hook, and background parquet transcoding.
- * Does not save the dataset to the backend database (that is `useSaveDataset`).
- */
+/** Loads preview rows and metadata from the current upload request only. */
 export function useLoadManualUploadFile(): UseLoadManualUploadFileResult {
   const [dataSourceMetadata, setDataSourceMetadata] =
     useState<ManualUploadDataSourceMetadata>();
   const [previewRows, setPreviewRows] = useState<UnknownRow[]>();
-  const pendingPreviewRowsRef = useState<{ value: UnknownRow[] | undefined }>(
-    () => {
-      return { value: undefined };
-    },
-  )[0];
+  const active = useRef<Request | undefined>(undefined);
+  const mounted = useRef(false);
   const [loadFile, isLoadingFile] = useLoadManualUploadMutation({
-    pendingPreviewRowsRef,
+    active,
     setDataSourceMetadata,
     setPreviewRows,
   });
-
+  useEffect(function discardOnUnmount() {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      // StrictMode repeats mount effects. Defer cleanup by a microtask.
+      queueMicrotask(() => {
+        if (!mounted.current) {
+          const request = active.current;
+          active.current = undefined;
+          void _discard(request).catch(() => {});
+        }
+      });
+    };
+  }, []);
   return {
     loadFile,
     isLoadingFile,
     previewRows,
     dataSourceMetadata,
     setDataSourceMetadata,
+    markSaved: (datasetId) => {
+      if (active.current?.datasetId === datasetId) {
+        active.current.handedOff = true;
+      }
+    },
     clearLoadedFile: () => {
+      const request = active.current;
+      active.current = undefined;
       setDataSourceMetadata(undefined);
       setPreviewRows(undefined);
-      pendingPreviewRowsRef.value = undefined;
+      void _discard(request).catch(() => {});
     },
   };
 }

@@ -51,6 +51,7 @@ export function DatasetPreview(props: Readonly<Props>): ReactNode {
       ) : null}
 
       <DatasetPreviewBlock
+        isXlsxPreview={dataSourceMetadata.sourceType === "xlsx_file"}
         previewRows={props.previewRows}
         columns={props.columns}
         previewMeta={props.previewMeta}

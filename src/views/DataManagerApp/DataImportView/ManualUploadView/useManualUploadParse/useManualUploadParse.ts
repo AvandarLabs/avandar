@@ -47,6 +47,7 @@ export type ManualUploadParse = {
   onFileSubmit: (file: File | undefined) => void;
   onRequestDataReparse: (parseOptions: FileParseOptions) => Promise<void>;
   clearParsedFile: () => void;
+  markSaved: (datasetId: Dataset.Id) => void;
 };
 
 function _fileMimeTypeToSourceType(
@@ -89,14 +90,18 @@ async function _requestFileParse(
   const parseOptionsToUse = params.parseOptions ?? {
     type: _fileMimeTypeToSourceType(file),
   };
-  if (datasetIdToDrop) {
+  if (datasetIdToDrop && parseOptionsToUse.type !== "xlsx_file") {
     await LocalDatasetClient.dropLocalDataset({ datasetId: datasetIdToDrop });
   }
-  await loadFile.async({
-    ...parseOptionsToUse,
-    file,
-    datasetId: newDatasetId,
-  });
+  try {
+    await loadFile.async({
+      ...parseOptionsToUse,
+      file,
+      datasetId: newDatasetId,
+    });
+  } catch {
+    // The import mutation reports the error or ignores a cancelled request.
+  }
 }
 
 async function _reparseManualUpload(

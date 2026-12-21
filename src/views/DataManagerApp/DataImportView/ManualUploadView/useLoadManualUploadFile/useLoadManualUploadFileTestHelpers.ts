@@ -35,6 +35,7 @@ vi.mock("@/clients/datasets/LocalDatasetClient/LocalDatasetClient", () => {
     LocalDatasetClient: {
       startCsvImport: startCsvImportMock,
       startXlsxImport: startXlsxImportMock,
+      dropLocalDataset: vi.fn().mockResolvedValue(undefined),
       startPdfImport: startPdfImportMock,
       transcodePdfExtraction: transcodePdfExtractionMock,
     },

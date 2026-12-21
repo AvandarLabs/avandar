@@ -60,7 +60,9 @@ export type LocalDatasetMutationRecord = {
   }>;
   startXlsxImport: (
     params: Readonly<
-      LocalImportParams<Omit<LocalDatasetXlsxParseOptions, "type">>
+      LocalImportParams<Omit<LocalDatasetXlsxParseOptions, "type">> & {
+        signal?: AbortSignal;
+      }
     >,
   ) => Promise<LocalXlsxSniffResult>;
   startPdfImport: (

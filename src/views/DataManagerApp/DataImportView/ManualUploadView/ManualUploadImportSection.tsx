@@ -40,7 +40,11 @@ export function ManualUploadImportSection({
         }
       }}
       isProcessing={manualUpload.isReparsePending}
+      disableSubmit={
+        manualUpload.isLoadingFile || manualUpload.isReparsePending
+      }
       onAfterSave={(savedDataset) => {
+        manualUpload.markSaved(savedDataset.id);
         NuxEvents.emit("dataset.saved", { datasetId: savedDataset.id });
         onAfterSave?.();
       }}

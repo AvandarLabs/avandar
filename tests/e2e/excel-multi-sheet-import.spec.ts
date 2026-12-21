@@ -80,7 +80,7 @@ async function _querySavedDataset(
   await queryPanel
     .getByRole("textbox")
     .fill(
-      `SELECT city, CAST(cases AS INTEGER) AS imported_cases FROM "${datasetId}" ORDER BY city`,
+      `SELECT city, typeof(cases) AS cases_type, cases::VARCHAR AS imported_cases FROM "${datasetId}" ORDER BY city`,
     );
   await queryPanel.getByRole("button", { name: "Re-run query" }).click();
   await expect(
@@ -88,9 +88,11 @@ async function _querySavedDataset(
   ).toBeVisible();
   await expect(page.getByRole("gridcell")).toHaveText([
     "Southbank",
-    "202.00",
+    "BIGINT",
+    "202",
     "Southfield",
-    "203.00",
+    "BIGINT",
+    "203",
   ]);
   await page.screenshot({
     path: ".temp/test-xlsx-multi-sheet/second-sheet-query.png",
