@@ -27,7 +27,15 @@ import {
 beforeEach(() => {
   resetHarness();
   runQueryMock.mockResolvedValue({
-    result: { id: "rows", columns: [], data: [{ count: 1 }], numRows: 1 },
+    result: {
+      id: "chart-rows",
+      columns: [
+        { name: "region", dataType: "varchar" },
+        { name: "casos", dataType: "double" },
+      ],
+      data: [{ region: "norte", casos: 3 }],
+      numRows: 1,
+    },
     didAutoLimit: false,
   });
 });
@@ -57,25 +65,17 @@ describe("useAvandarChatRuntime chart blocks in the Data Explorer", () => {
       expect(harness.explorerState?.rawSql).toBe(
         makeSqlFromDatasetId(DATASET_A_ID),
       );
+      expect(harness.explorerState?.vizConfig).toMatchObject({
+        vizType: "line",
+        xAxisKey: expect.any(String),
+        series: [{ key: expect.any(String) }],
+      });
     });
-    expect(harness.explorerState?.vizConfig.vizType).toBe("line");
     expect(getLastAssistantText()).toBe("Weekly cases over the whole period.");
   });
 
   it("shows the table when the next answer has no chart and other columns", async () => {
     await renderAppAt("/alpha/data-explorer");
-    runQueryMock.mockResolvedValueOnce({
-      result: {
-        id: "chart-rows",
-        columns: [
-          { name: "region", dataType: "varchar" },
-          { name: "casos", dataType: "double" },
-        ],
-        data: [{ region: "norte", casos: 3 }],
-        numRows: 1,
-      },
-      didAutoLimit: false,
-    });
     apiPostMock.mockResolvedValueOnce(
       Model.make("ChatResponse", {
         assistantText: "Cases by region.",

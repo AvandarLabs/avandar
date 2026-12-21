@@ -141,6 +141,17 @@ const INCOMPLETE_CONFIGS: readonly AvaVizConfig.T[] = [
 ];
 
 describe("isAvaVizConfigSatisfiedByColumns", () => {
+  it("rejects an empty coordinate name like the chart renderer", () => {
+    const config: AvaVizConfig.T = {
+      vizType: "scatter",
+      series: [{ key: REVENUE_ID, xKey: PROFIT_ID }],
+    };
+    const columns = COLUMNS.map((column) => {
+      return column.id === PROFIT_ID ? { ...column, name: "" } : column;
+    });
+    expect(isAvaVizConfigSatisfiedByColumns({ config, columns })).toBe(false);
+  });
+
   it.each(SATISFIED_CONFIGS)(
     "accepts a $vizType config whose columns are all in the result",
     (config) => {

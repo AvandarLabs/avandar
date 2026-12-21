@@ -110,6 +110,10 @@ export function createExplorerShowQuery(
   options: Readonly<DataAgentTurnOptions>,
 ): (request: ShowQueryRequest) => Promise<DataAgentQueryOutcome> {
   return async (request) => {
+    // Approval can outlive the turn that requested it.
+    if (options.isStale?.()) {
+      return { kind: "failed", error: "The chat turn was superseded." };
+    }
     _applySqlToExplorer({ ...options, request });
     const queryCache = AvaQueryClient.getQueryCache();
     const { workspaceId } = options;

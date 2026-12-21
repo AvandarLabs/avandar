@@ -11,9 +11,8 @@ const NameValueConfigSchema = object({
 });
 
 /**
- * The Zod schemas `UiVizConfigRenderer` checks each chart type's
- * `UiVizConfig` against before drawing it. Each one requires the columns its
- * chart type cannot be drawn without.
+ * Required slots for each built-in chart. Use the same checks when deciding
+ * whether a chart fits a chat result and when rendering the chart.
  */
 export const VizConfigSchemas = {
   /** Bar, line, and area charts: an X axis and at least one series. */

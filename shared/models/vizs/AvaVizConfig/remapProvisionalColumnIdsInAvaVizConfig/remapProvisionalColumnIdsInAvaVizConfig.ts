@@ -171,7 +171,24 @@ export function remapProvisionalColumnIdsInAvaVizConfig({
   previous: QueryResultColumnBindingRegistry;
   current: QueryResultColumnBindingRegistry;
 }>): AvaVizConfig.T {
-  const mappings = _createTransitionMap({ previous, current });
+  return remapColumnIdsInAvaVizConfig({
+    config,
+    mappings: _createTransitionMap({ previous, current }),
+  });
+}
+
+/**
+ * Rebinds chart slots to known replacements, for example when parsing a
+ * filtered query gives the same projections new IDs. Unmatched slots stay
+ * intact so callers can detect an incomplete chart.
+ */
+export function remapColumnIdsInAvaVizConfig({
+  config,
+  mappings,
+}: Readonly<{
+  config: AvaVizConfig.T;
+  mappings: ReadonlyMap<QueryColumn.Id, QueryColumn.Id>;
+}>): AvaVizConfig.T {
   if (mappings.size === 0) {
     return config;
   }

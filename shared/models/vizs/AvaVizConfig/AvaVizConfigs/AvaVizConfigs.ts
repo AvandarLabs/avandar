@@ -11,7 +11,10 @@ import { AvaTableVizConfigs } from "$/models/vizs/AvaTableVizConfig/AvaTableVizC
 import { isAvaVizConfigSatisfiedByColumns } from "$/models/vizs/AvaVizConfig/isAvaVizConfigSatisfiedByColumns/isAvaVizConfigSatisfiedByColumns.ts";
 import { makeAvaVizConfigFromUiVizConfig } from "$/models/vizs/AvaVizConfig/makeAvaVizConfigFromUiVizConfig/makeAvaVizConfigFromUiVizConfig.ts";
 import { makeUiVizConfigFromAvaVizConfig } from "$/models/vizs/AvaVizConfig/makeUiVizConfigFromAvaVizConfig/makeUiVizConfigFromAvaVizConfig.ts";
-import { remapProvisionalColumnIdsInAvaVizConfig } from "$/models/vizs/AvaVizConfig/remapProvisionalColumnIdsInAvaVizConfig/remapProvisionalColumnIdsInAvaVizConfig.ts";
+import {
+  remapColumnIdsInAvaVizConfig,
+  remapProvisionalColumnIdsInAvaVizConfig,
+} from "$/models/vizs/AvaVizConfig/remapProvisionalColumnIdsInAvaVizConfig/remapProvisionalColumnIdsInAvaVizConfig.ts";
 import type { QueryResult } from "$/models/queries/QueryResult/QueryResult.ts";
 import type { PartialStructuredQuery } from "$/models/queries/StructuredQuery/StructuredQuery.types.ts";
 import type {
@@ -190,4 +193,7 @@ export const AvaVizConfigs = {
    * same expressions in the current result.
    */
   remapProvisionalColumnIds: remapProvisionalColumnIdsInAvaVizConfig,
+
+  /** Moves each chart slot to its replacement column, if known. */
+  remapColumnIds: remapColumnIdsInAvaVizConfig,
 };

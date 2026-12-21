@@ -6,6 +6,7 @@ import {
   makeStateFromPluginVizConfig,
   makeVizConfigMemoriesFromState,
 } from "@/views/DataExplorerApp/DataExplorerStateManager/dataExplorerStateHelpers";
+import { remapChatChartColumns } from "./remapChatChartColumns";
 import type { QueryResult } from "$/models/queries/QueryResult/QueryResult";
 import type { QueryResultColumnBindingRegistry } from "$/models/queries/QueryResultColumnBindings/QueryResultColumnBindings.types";
 import type { AvaVizConfig } from "$/models/vizs/AvaVizConfig/AvaVizConfig";
@@ -76,16 +77,16 @@ function _makeVizConfigForChatResult(
   if (AvaVizConfigs.isSatisfiedByColumns({ config: vizConfig, columns })) {
     return vizConfig;
   }
-  if (
-    pendingChatQuery.chartType === undefined ||
-    vizConfig.vizType === "plugin"
-  ) {
+  if (!pendingChatQuery.isChartRequested || vizConfig.vizType === "plugin") {
     return { vizType: "table" };
   }
-  return AvaVizConfigs.hydrateFromQueryResult(
+  const freshChart = AvaVizConfigs.hydrateFromQueryResult(
     AvaVizConfigs.makeEmptyConfig(vizConfig.vizType),
     columns,
   );
+  return AvaVizConfigs.isSatisfiedByColumns({ config: freshChart, columns })
+    ? freshChart
+    : { vizType: "table" };
 }
 
 /**
@@ -98,7 +99,10 @@ function _makeVizConfigForQueryResult(
     state: DataExplorerAppState;
     columns: readonly QueryResult.ColumnWithId[];
   }>,
-): AvaVizConfig.T {
+): Pick<
+  DataExplorerAppState,
+  "vizConfig" | "vizConfigMemory" | "pluginVizConfigMemory"
+> {
   const { state, columns } = options;
   const { pendingUrlVizConfig, pendingChatQuery } = state;
   const hydratedVizConfig = AvaVizConfigs.hydrateFromQueryResult(
@@ -110,15 +114,26 @@ function _makeVizConfigForQueryResult(
       : state.vizConfig,
     columns,
   );
-  // A pending chat query for other SQL was overtaken by a later edit.
-  return pendingChatQuery !== undefined &&
-    pendingChatQuery.rawSql === state.rawSql
-    ? _makeVizConfigForChatResult({
-        vizConfig: hydratedVizConfig,
-        columns,
-        pendingChatQuery,
-      })
-    : hydratedVizConfig;
+  const vizConfig =
+    pendingChatQuery && pendingChatQuery.rawSql === state.rawSql
+      ? _makeVizConfigForChatResult({
+          vizConfig: hydratedVizConfig,
+          columns,
+          pendingChatQuery,
+        })
+      : hydratedVizConfig;
+  const memories =
+    vizConfig === hydratedVizConfig
+      ? state
+      : makeVizConfigMemoriesFromState({
+          ...state,
+          vizConfig: hydratedVizConfig,
+        });
+  return {
+    vizConfig,
+    vizConfigMemory: memories.vizConfigMemory,
+    pluginVizConfigMemory: memories.pluginVizConfigMemory,
+  };
 }
 
 /**
@@ -162,7 +177,10 @@ export const DataExplorerVizActions = {
         : _activateBuiltInVizType({ state, target: chartType });
     return {
       ...nextState,
-      pendingChatQuery: { rawSql: state.rawSql, chartType },
+      pendingChatQuery: {
+        rawSql: state.rawSql,
+        isChartRequested: chartType !== undefined,
+      },
     };
   },
 
@@ -200,14 +218,14 @@ export const DataExplorerVizActions = {
     columns: readonly QueryResult.ColumnWithId[],
   ): DataExplorerAppState => {
     const { pendingUrlVizConfig, pendingChatQuery } = state;
-    const nextVizConfig = _makeVizConfigForQueryResult({ state, columns });
+    const resultViz = _makeVizConfigForQueryResult({ state, columns });
 
     const columnsChanged = !isSameColumnSchema({
       previousColumns: state.lastResultColumns,
       currentColumns: columns,
     });
     const vizConfigChanged = !AvaVizConfigs.isEqual(
-      nextVizConfig,
+      resultViz.vizConfig,
       state.vizConfig,
     );
 
@@ -222,7 +240,8 @@ export const DataExplorerVizActions = {
 
     return {
       ...state,
-      ...(vizConfigChanged ? { vizConfig: nextVizConfig } : {}),
+      ...resultViz,
+      vizConfig: vizConfigChanged ? resultViz.vizConfig : state.vizConfig,
       ...(columnsChanged ? { lastResultColumns: columns } : {}),
       pendingUrlVizConfig: undefined,
       pendingChatQuery: undefined,
@@ -268,7 +287,13 @@ export const DataExplorerVizActions = {
     return {
       ...state,
       columnBindings,
-      vizConfig,
+      vizConfig: state.pendingChatQuery
+        ? remapChatChartColumns({
+            config: vizConfig,
+            previous,
+            current: columnBindings,
+          })
+        : vizConfig,
       vizConfigMemory,
       pluginVizConfigMemory,
     };

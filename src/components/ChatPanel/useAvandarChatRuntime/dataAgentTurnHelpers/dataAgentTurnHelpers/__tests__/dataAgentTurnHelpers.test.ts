@@ -49,6 +49,23 @@ vi.mock(
 );
 
 describe("createExplorerShowQuery", () => {
+  it("ignores a query approved after the turn was superseded", async () => {
+    const turn = createTurnOptions();
+    let isSuperseded = false;
+    const showQuery = createExplorerShowQuery({
+      ...turn,
+      isStale: () => {
+        return isSuperseded;
+      },
+    });
+    isSuperseded = true;
+    const outcome = await showQuery({ sql: "select 1", summary: "cases" });
+
+    expect(turn.dataExplorerDispatch.setRawSql).not.toHaveBeenCalled();
+    expect(turn.dataExplorerDispatch.applyChatQueryViz).not.toHaveBeenCalled();
+    expect(outcome.kind).toBe("failed");
+  });
+
   it("returns the first rows, in column order, when a preview is asked for", async () => {
     const showQuery = createExplorerShowQuery(createTurnOptions());
 

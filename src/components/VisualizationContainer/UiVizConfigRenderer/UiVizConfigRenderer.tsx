@@ -1,8 +1,8 @@
 import { Box } from "@mantine/core";
 import { match } from "ts-pattern";
+import { VizConfigSchemas } from "$/models/vizs/UiVizConfig/VizConfigSchemas";
 import { IncompleteChartEmptyState } from "@/components/VisualizationContainer/IncompleteChartEmptyState/IncompleteChartEmptyState";
 import css from "@/components/VisualizationContainer/UiVizConfigRenderer/UiVizConfigRenderer.module.css";
-import { VizConfigSchemas } from "@/components/VisualizationContainer/UiVizConfigRenderer/VizConfigSchemas";
 import { useDataGridPeriodFormatters } from "@/components/VisualizationContainer/useDataGridPeriodFormatters/useDataGridPeriodFormatters";
 import { useVizDataLimit } from "@/components/VisualizationContainer/useVizDataLimit/useVizDataLimit";
 import { AreaChart } from "@/lib/ui/viz/AreaChart";

@@ -85,6 +85,7 @@ export function applyQueryChange(
     ...state,
     query: newQuery,
     rawSql: newSql,
+    pendingChatQuery: undefined,
     isStructuredQueryInSync: true,
     sqlSyncWarnings: [],
     queryTrigger: "structured_change",

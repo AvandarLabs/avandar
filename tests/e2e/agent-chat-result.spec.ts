@@ -159,17 +159,20 @@ test.describe("agent results in the chat", () => {
     }
   });
 
-  test("a table answer after a chart answer shows its rows in the Data Explorer", async ({
+  test("the Data Explorer keeps a filtered chart and shows rows for unrelated columns", async ({
     page,
     e2eWorkerDb,
   }) => {
-    // The first question is answered with a bar chart, the second with a
-    // plain table over other columns.
+    // Only the first answer asks for a chart.
     const answerStreams = [
       _runQueryStream({
         sql: CHART_SQL,
         summary: "Cases by state.",
         chart: "bar",
+      }),
+      _runQueryStream({
+        sql: `${CHART_SQL} WHERE "cases" > 10`,
+        summary: "Only California.",
       }),
       _runQueryStream({ sql: TABLE_SQL, summary: "One county." }),
     ];
@@ -198,9 +201,17 @@ test.describe("agent results in the chat", () => {
 
     await composer.fill("Chart the cases by state");
     await composer.press("Enter");
-    await expect(canvas.locator(".recharts-bar-rectangle").first()).toBeVisible(
-      { timeout: MEDIUM_WAIT },
-    );
+    const bars = canvas.locator(".recharts-bar-rectangle");
+    await expect(bars).toHaveCount(2, { timeout: MEDIUM_WAIT });
+    await expect(bars.first()).toBeVisible();
+
+    await composer.fill("Only states with more than ten cases");
+    await composer.press("Enter");
+    await expect(bars).toHaveCount(1, { timeout: MEDIUM_WAIT });
+    await expect(bars).toBeVisible();
+    await page.screenshot({
+      path: _buildScreenshotPath("agent-chat-filtered-chart.png"),
+    });
 
     await composer.fill("Now list the counties");
     await composer.press("Enter");

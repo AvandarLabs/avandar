@@ -98,7 +98,7 @@ describe("Data Explorer chart after a chat answer", () => {
     _sync({ result, columns: UNRELATED_COLUMNS });
 
     expect(result.current[0].vizConfig).toStrictEqual({ vizType: "table" });
-    expect(result.current[0].vizConfigMemory.bar).toBeUndefined();
+    expect(result.current[0].vizConfigMemory.bar).toStrictEqual(BAR_CONFIG);
     expect(result.current[0].pendingChatQuery).toBeUndefined();
   });
 
@@ -122,7 +122,97 @@ describe("Data Explorer chart after a chat answer", () => {
       vizType: "bar",
       xAxisKey: COUNTY_ID,
       series: [{ key: CASES_ID }],
+      layout: "group",
+      withLegend: true,
     });
+    expect(result.current[0].vizConfigMemory.bar).toStrictEqual(BAR_CONFIG);
+  });
+
+  it("shows rows when even a fresh requested chart has no numeric series", () => {
+    const result = _renderWithBarChart();
+    _applyChatAnswer({
+      result,
+      sql: "select county from cases",
+      chartType: "bar",
+    });
+    _sync({ result, columns: UNRELATED_COLUMNS.slice(0, 1) });
+
+    expect(result.current[0].vizConfig).toStrictEqual({ vizType: "table" });
+    expect(result.current[0].vizConfigMemory.bar).toStrictEqual(BAR_CONFIG);
+  });
+
+  it("remembers the full comparison instead of dropping a missing series", () => {
+    const result = _renderWithBarChart();
+    const comparison: AvaBarChartVizConfig = {
+      ...BAR_CONFIG,
+      series: [...BAR_CONFIG.series, { renderAs: "bar", key: CASES_ID }],
+    };
+    act(() => {
+      result.current[1].setVizConfig(comparison);
+    });
+    _applyChatAnswer({ result, sql: "select quarter, revenue from sales" });
+    _sync({ result, columns: CHART_COLUMNS });
+
+    expect(result.current[0].vizConfig).toStrictEqual({ vizType: "table" });
+    act(() => {
+      result.current[1].setActiveVizType("bar");
+    });
+    expect(result.current[0].vizConfig).toStrictEqual(comparison);
+  });
+
+  it("restores the latest plugin settings with the newly picked columns after fallback", () => {
+    const result = _renderWithBarChart();
+    const plugin: AvaVizConfig.Plugin = {
+      vizType: "plugin",
+      pluginId: "sales",
+      pluginVizId: "ranking",
+      columnSettings: { value: REVENUE_ID },
+      settings: { count: 10 },
+    };
+    act(() => {
+      result.current[1].setVizConfig(plugin);
+      result.current[1].setActiveVizType("table");
+      result.current[1].setActiveVizType(plugin);
+      result.current[1].setVizConfig({ ...plugin, settings: { count: 20 } });
+    });
+    _applyChatAnswer({ result, sql: "select county, cases from reports" });
+    _sync({ result, columns: UNRELATED_COLUMNS });
+    expect(result.current[0].vizConfig.vizType).toBe("table");
+
+    act(() => {
+      result.current[1].setActiveVizType({
+        ...plugin,
+        columnSettings: { value: CASES_ID },
+      });
+    });
+    expect(result.current[0].vizConfig).toMatchObject({
+      columnSettings: { value: CASES_ID },
+      settings: { count: 20 },
+    });
+  });
+
+  it("preserves the chart when a failed chat query is retried manually", () => {
+    const result = _renderWithBarChart();
+    _applyChatAnswer({ result, sql: "select 2" });
+    act(() => {
+      result.current[1].setLastQueryError("query failed");
+    });
+    expect(result.current[0].pendingChatQuery).toBeUndefined();
+    act(() => {
+      result.current[1].setRawSql("select 2");
+    });
+    _sync({ result, columns: UNRELATED_COLUMNS });
+    expect(result.current[0].vizConfig).toStrictEqual(BAR_CONFIG);
+  });
+
+  it("preserves the chart on a manual submission of the pending SQL", () => {
+    const result = _renderWithBarChart();
+    _applyChatAnswer({ result, sql: "select 2" });
+    act(() => {
+      result.current[1].setRawSql("select 2");
+    });
+    _sync({ result, columns: UNRELATED_COLUMNS });
+    expect(result.current[0].vizConfig).toStrictEqual(BAR_CONFIG);
   });
 
   it("builds an answer's chart of another type from its own columns", () => {

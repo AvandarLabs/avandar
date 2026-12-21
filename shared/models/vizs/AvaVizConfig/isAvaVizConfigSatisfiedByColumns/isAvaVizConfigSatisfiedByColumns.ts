@@ -1,5 +1,6 @@
 import { match } from "ts-pattern";
 import { makeUiVizConfigFromAvaVizConfig } from "$/models/vizs/AvaVizConfig/makeUiVizConfigFromAvaVizConfig/makeUiVizConfigFromAvaVizConfig.ts";
+import { VizConfigSchemas } from "$/models/vizs/UiVizConfig/VizConfigSchemas.ts";
 import type { QueryResult } from "$/models/queries/QueryResult/QueryResult.ts";
 import type { AvaVizConfig } from "$/models/vizs/AvaVizConfig/AvaVizConfig.ts";
 import type { UiVizConfig } from "$/models/vizs/UiVizConfig/UiVizConfig.types.ts";
@@ -18,17 +19,23 @@ function _hasRequiredSlots(config: Readonly<UiVizConfig>): boolean {
       { vizType: "line" },
       { vizType: "area" },
       (chart) => {
-        return chart.xAxisKey !== undefined && chart.series.length > 0;
+        return VizConfigSchemas.XYSeriesConfigSchema.safeParse(chart).success;
       },
     )
     .with({ vizType: "radar" }, (chart) => {
-      return chart.nameKey !== undefined && chart.series.length > 0;
+      return VizConfigSchemas.RadarChartConfigSchema.safeParse(chart).success;
     })
-    .with({ vizType: "scatter" }, { vizType: "bubble" }, (chart) => {
-      return chart.series.length > 0;
+    .with({ vizType: "scatter" }, (chart) => {
+      return VizConfigSchemas.ScatterPlotConfigSchema.safeParse(chart).success;
     })
-    .with({ vizType: "pie" }, { vizType: "funnel" }, (chart) => {
-      return chart.nameKey !== undefined && chart.valueKey !== undefined;
+    .with({ vizType: "bubble" }, (chart) => {
+      return VizConfigSchemas.BubbleChartConfigSchema.safeParse(chart).success;
+    })
+    .with({ vizType: "pie" }, (chart) => {
+      return VizConfigSchemas.PieChartConfigSchema.safeParse(chart).success;
+    })
+    .with({ vizType: "funnel" }, (chart) => {
+      return VizConfigSchemas.FunnelChartConfigSchema.safeParse(chart).success;
     })
     .exhaustive();
 }

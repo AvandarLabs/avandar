@@ -51,8 +51,8 @@ export type PendingChatQuery = {
   /** The SQL the chat answer put in the explorer. */
   rawSql: string | undefined;
 
-  /** The chart type the answer asked for, if it asked for one. */
-  chartType: AvaVizConfig.Type | undefined;
+  /** Whether to try a fresh chart if the active config no longer fits. */
+  isChartRequested: boolean;
 };
 
 /** Public type for data explorer app state. */
@@ -101,9 +101,8 @@ export type DataExplorerAppState = {
 
   /**
    * Set while a chat answer's query is still to return. Written by
-   * `applyChatQueryViz`. Cleared by `syncVizFromQueryResult` once a result
-   * arrives, and by the actions a user edits the chart with, since from then
-   * on the chart is the user's.
+   * `applyChatQueryViz`. Ends on success, failure, or a manual query or
+   * chart edit, even when the user submits the same SQL again.
    */
   pendingChatQuery?: PendingChatQuery;
 
