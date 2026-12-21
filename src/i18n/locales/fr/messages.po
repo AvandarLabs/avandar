@@ -11640,6 +11640,7 @@ msgstr "Blocs répétés avec libellés"
 msgid "Only me"
 msgstr "Moi uniquement"
 
+#: src/views/DataManagerApp/DataImportView/DatasetImportForm/useDatasetImportCopy.ts
 #: src/views/DataManagerApp/DataImportView/DatasetImportForm/useSaveDataset/useSaveDataset.ts
 msgid "An error occurred while saving the dataset"
 msgstr "Une erreur est survenue lors de la sauvegarde du jeu de données"
@@ -13181,6 +13182,7 @@ msgstr "Vérification de ce qui lit ce jeu de données"
 msgid "Chat message"
 msgstr "Message de chat"
 
+#: src/views/DataManagerApp/DataImportView/DatasetImportForm/useDatasetImportCopy.ts
 #: src/views/DataManagerApp/DataImportView/DatasetImportForm/useSaveDataset/useSaveDataset.ts
 msgid "Error saving dataset"
 msgstr "Erreur lors de l'enregistrement de l'ensemble de données"

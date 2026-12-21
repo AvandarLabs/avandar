@@ -11358,6 +11358,7 @@ msgstr "Repeating labelled blocks"
 msgid "Only me"
 msgstr "Only me"
 
+#: src/views/DataManagerApp/DataImportView/DatasetImportForm/useDatasetImportCopy.ts
 #: src/views/DataManagerApp/DataImportView/DatasetImportForm/useSaveDataset/useSaveDataset.ts
 msgid "An error occurred while saving the dataset"
 msgstr "An error occurred while saving the dataset"
@@ -12862,6 +12863,7 @@ msgstr "Checking what reads this dataset"
 msgid "Chat message"
 msgstr "Chat message"
 
+#: src/views/DataManagerApp/DataImportView/DatasetImportForm/useDatasetImportCopy.ts
 #: src/views/DataManagerApp/DataImportView/DatasetImportForm/useSaveDataset/useSaveDataset.ts
 msgid "Error saving dataset"
 msgstr "Error saving dataset"

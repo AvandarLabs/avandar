@@ -1,10 +1,11 @@
 import { i18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
+import { notifications } from "@mantine/notifications";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { GlobalAppConfig } from "$/config/GlobalAppConfig";
 import { uuid } from "$/lib/uuid";
 import { AvandarAppProvider } from "@/components/providers/AvandarAppProvider";
-import { fireEvent, render, screen } from "@/test-utils";
+import { fireEvent, render, screen, within } from "@/test-utils";
 import { DatasetImportForm } from "../DatasetImportForm";
 import { ControlledMetadataHarness } from "./ControlledMetadataHarness";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
@@ -17,9 +18,14 @@ import type { DuckDbColumnSchema } from "@/clients/DuckDbClient/DuckDbClient.typ
 const CSV_DATASET_ID = "11111111-1111-1111-1111-111111111111" as Dataset.Id;
 const XLSX_DATASET_ID = "22222222-2222-2222-2222-222222222222" as Dataset.Id;
 
-const { saveDatasetMock } = vi.hoisted(() => {
-  return { saveDatasetMock: vi.fn() };
-});
+const { saveDatasetMock, resetSaveMutationMock, saveMutationState } =
+  vi.hoisted(() => {
+    return {
+      saveDatasetMock: vi.fn(),
+      resetSaveMutationMock: vi.fn(),
+      saveMutationState: { error: null as Error | null },
+    };
+  });
 
 vi.mock("../useSaveDataset/useSaveDataset", async () => {
   return {
@@ -27,7 +33,14 @@ vi.mock("../useSaveDataset/useSaveDataset", async () => {
     ParseXlsxOptions: {},
     ParseGoogleSheetsOptions: {},
     useSaveDataset: () => {
-      return [saveDatasetMock, false] as const;
+      return [
+        saveDatasetMock,
+        false,
+        {
+          error: saveMutationState.error,
+          reset: resetSaveMutationMock,
+        },
+      ] as const;
     },
   };
 });
@@ -140,9 +153,36 @@ function _xlsxDataSourceMetadata(sheetNames: string[]): DataSourceMetadata {
   };
 }
 
+function _renderDatasetImportForm(options: {
+  initialDatasetName?: string;
+  metadata: DataSourceMetadata;
+  onDataSourceMetadataChange?: (metadata: DataSourceMetadata) => void;
+  onRequestDataReparse?: () => void;
+}) {
+  return render(
+    <I18nProvider i18n={i18n}>
+      <AvandarAppProvider>
+        <DatasetImportForm
+          rows={[{ city: "LA" }]}
+          initialDatasetName={options.initialDatasetName ?? "cities.csv"}
+          onRequestDataReparse={options.onRequestDataReparse ?? vi.fn()}
+          onDataSourceMetadataChange={
+            options.onDataSourceMetadataChange ?? vi.fn()
+          }
+          dataSourceMetadata={options.metadata}
+          parseOptions={options.metadata.parseOptions}
+        />
+      </AvandarAppProvider>
+    </I18nProvider>,
+  );
+}
+
 describe("DatasetImportForm", () => {
   beforeEach(() => {
+    notifications.clean();
     saveDatasetMock.mockReset();
+    resetSaveMutationMock.mockReset();
+    saveMutationState.error = null;
   });
 
   it("focuses the first invalid field when the form is submitted", () => {
@@ -209,21 +249,10 @@ describe("DatasetImportForm", () => {
 
   it("renders CSV parse controls and updates metadata", () => {
     const onDataSourceMetadataChange = vi.fn();
-    const metadata = _csvDataSourceMetadata();
-    render(
-      <I18nProvider i18n={i18n}>
-        <AvandarAppProvider>
-          <DatasetImportForm
-            rows={[{ city: "LA" }]}
-            initialDatasetName="cities.csv"
-            onRequestDataReparse={vi.fn()}
-            onDataSourceMetadataChange={onDataSourceMetadataChange}
-            dataSourceMetadata={metadata}
-            parseOptions={metadata.parseOptions}
-          />
-        </AvandarAppProvider>
-      </I18nProvider>,
-    );
+    _renderDatasetImportForm({
+      metadata: _csvDataSourceMetadata(),
+      onDataSourceMetadataChange,
+    });
 
     expect(
       screen.queryByText("Data processed successfully"),
@@ -243,21 +272,10 @@ describe("DatasetImportForm", () => {
   });
 
   it("disables sheet picker when xlsx has one sheet", () => {
-    const metadata = _xlsxDataSourceMetadata(["Sheet1"]);
-    render(
-      <I18nProvider i18n={i18n}>
-        <AvandarAppProvider>
-          <DatasetImportForm
-            rows={[{ city: "LA" }]}
-            initialDatasetName="cities.xlsx"
-            onRequestDataReparse={vi.fn()}
-            onDataSourceMetadataChange={vi.fn()}
-            dataSourceMetadata={metadata}
-            parseOptions={metadata.parseOptions}
-          />
-        </AvandarAppProvider>
-      </I18nProvider>,
-    );
+    _renderDatasetImportForm({
+      initialDatasetName: "cities.xlsx",
+      metadata: _xlsxDataSourceMetadata(["Sheet1"]),
+    });
 
     expect(
       screen.getByLabelText("Sheet name", { selector: "input" }),
@@ -266,21 +284,11 @@ describe("DatasetImportForm", () => {
 
   it("renders xlsx parse controls and updates header option", () => {
     const onDataSourceMetadataChange = vi.fn();
-    const metadata = _xlsxDataSourceMetadata(["Sheet1", "Sheet2"]);
-    render(
-      <I18nProvider i18n={i18n}>
-        <AvandarAppProvider>
-          <DatasetImportForm
-            rows={[{ city: "LA" }]}
-            initialDatasetName="cities.xlsx"
-            onRequestDataReparse={vi.fn()}
-            onDataSourceMetadataChange={onDataSourceMetadataChange}
-            dataSourceMetadata={metadata}
-            parseOptions={metadata.parseOptions}
-          />
-        </AvandarAppProvider>
-      </I18nProvider>,
-    );
+    _renderDatasetImportForm({
+      initialDatasetName: "cities.xlsx",
+      metadata: _xlsxDataSourceMetadata(["Sheet1", "Sheet2"]),
+      onDataSourceMetadataChange,
+    });
 
     expect(
       screen.getByLabelText("Sheet name", { selector: "input" }),
@@ -329,5 +337,59 @@ describe("DatasetImportForm", () => {
     expect(onDataSourceMetadataChange).toHaveBeenLastCalledWith(
       expect.objectContaining({ onlineStorageAllowed: true }),
     );
+  });
+
+  it("renders an inline alert with error details when saving fails", () => {
+    saveMutationState.error = new Error("row-level security policy violation");
+    const { container } = _renderDatasetImportForm({
+      metadata: _csvDataSourceMetadata(),
+    });
+
+    const alert = within(container.querySelector("form")!).getByRole("alert");
+    expect(alert).toHaveTextContent("Error saving dataset");
+    expect(alert).toHaveTextContent(
+      "An error occurred while saving the dataset",
+    );
+    expect(alert).toHaveTextContent("row-level security policy violation");
+  });
+
+  it("renders the inline save alert without a details line when the error message is blank", () => {
+    saveMutationState.error = new Error("   ");
+    const { container } = _renderDatasetImportForm({
+      metadata: _csvDataSourceMetadata(),
+    });
+
+    const alert = within(container.querySelector("form")!).getByRole("alert");
+    expect(alert).toHaveTextContent("Error saving dataset");
+    expect(alert).not.toHaveTextContent("Details:");
+  });
+
+  it("resets the save mutation error when retrying submit", () => {
+    saveMutationState.error = new Error("network timeout");
+    _renderDatasetImportForm({ metadata: _csvDataSourceMetadata() });
+
+    fireEvent.click(screen.getByRole("button", { name: "Save Dataset" }));
+
+    expect(resetSaveMutationMock).toHaveBeenCalledOnce();
+    expect(saveDatasetMock).toHaveBeenCalledOnce();
+  });
+
+  it("resets the save mutation error when requesting a data reparse", () => {
+    saveMutationState.error = new Error("network timeout");
+    const onRequestDataReparse = vi.fn();
+
+    render(
+      <AvandarAppProvider>
+        <ControlledMetadataHarness
+          initialMetadata={_csvDataSourceMetadata()}
+          onRequestDataReparse={onRequestDataReparse}
+        />
+      </AvandarAppProvider>,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Process data again" }));
+
+    expect(resetSaveMutationMock).toHaveBeenCalledOnce();
+    expect(onRequestDataReparse).toHaveBeenCalledOnce();
   });
 });

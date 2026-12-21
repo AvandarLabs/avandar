@@ -11493,6 +11493,7 @@ msgstr "Vizuizi vilivyo na lebo vinavyojirudia"
 msgid "Only me"
 msgstr "Mimi pekee"
 
+#: src/views/DataManagerApp/DataImportView/DatasetImportForm/useDatasetImportCopy.ts
 #: src/views/DataManagerApp/DataImportView/DatasetImportForm/useSaveDataset/useSaveDataset.ts
 msgid "An error occurred while saving the dataset"
 msgstr "Kukutana na hitilafu wakati wa kuhifadhi seti ya data"
@@ -13014,6 +13015,7 @@ msgstr "Inakagua kinachosoma seti hii ya data"
 msgid "Chat message"
 msgstr "Ujumbe wa gumzo"
 
+#: src/views/DataManagerApp/DataImportView/DatasetImportForm/useDatasetImportCopy.ts
 #: src/views/DataManagerApp/DataImportView/DatasetImportForm/useSaveDataset/useSaveDataset.ts
 msgid "Error saving dataset"
 msgstr "Hitilafu katika kuhifadhi seti ya data"

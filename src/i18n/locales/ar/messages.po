@@ -11342,6 +11342,7 @@ msgstr "الكتل ذات التسميات المتكررة"
 msgid "Only me"
 msgstr "أنا فقط"
 
+#: src/views/DataManagerApp/DataImportView/DatasetImportForm/useDatasetImportCopy.ts
 #: src/views/DataManagerApp/DataImportView/DatasetImportForm/useSaveDataset/useSaveDataset.ts
 msgid "An error occurred while saving the dataset"
 msgstr "حدث خطأ أثناء حفظ مجموعة البيانات"
@@ -12842,6 +12843,7 @@ msgstr "جارٍ التحقق مما يقرأ مجموعة البيانات هذ
 msgid "Chat message"
 msgstr "رسالة الدردشة"
 
+#: src/views/DataManagerApp/DataImportView/DatasetImportForm/useDatasetImportCopy.ts
 #: src/views/DataManagerApp/DataImportView/DatasetImportForm/useSaveDataset/useSaveDataset.ts
 msgid "Error saving dataset"
 msgstr "خطأ في حفظ مجموعة البيانات"

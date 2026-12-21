@@ -55,6 +55,7 @@ type BuildActionPropsInput = {
   copy: ReturnType<typeof useDatasetImportCopy>;
   isOfflineBlocked: boolean;
   isSavePending: boolean;
+  saveError: Error | undefined;
   validation: ReturnType<typeof useDatasetImportValidation>;
 };
 
@@ -72,8 +73,59 @@ function _buildActionProps(
     isOfflineBlocked: input.isOfflineBlocked,
     isSavePending: input.isSavePending,
     onDataSourceMetadataChange: options.onDataSourceMetadataChange,
+    saveError: input.saveError,
     validation: input.validation,
   };
+}
+
+type BuildFeedbackPropsInput = {
+  columns: ReturnType<typeof useImportedColumns>;
+  copy: ReturnType<typeof useDatasetImportCopy>;
+  options: Readonly<DatasetImportFormStateOptions>;
+  previewRows: DatasetImportFeedbackProps["previewRows"];
+  resetSaveError: () => void;
+};
+
+function _buildFeedbackProps(
+  input: BuildFeedbackPropsInput,
+): DatasetImportFeedbackProps {
+  const { options } = input;
+  return {
+    columns: input.columns,
+    copy: input.copy,
+    dataSourceMetadata: options.dataSourceMetadata,
+    isProcessing: options.isProcessing ?? false,
+    onDataSourceMetadataChange: options.onDataSourceMetadataChange,
+    onRequestDataReparse: (parseOptions) => {
+      input.resetSaveError();
+      options.onRequestDataReparse(parseOptions);
+    },
+    previewRows: input.previewRows,
+    sourceFile: options.sourceFile,
+  };
+}
+
+type BuildSubmitHandlerInput = {
+  dataSourceMetadata: DatasetImportFormStateOptions["dataSourceMetadata"];
+  offlineGuard: ReturnType<typeof useOfflineGate>["guard"];
+  resetSaveError: () => void;
+  saveDataset: ReturnType<typeof useSaveDataset>[0];
+  validation: ReturnType<typeof useDatasetImportValidation>;
+};
+
+function _buildSubmitHandler(
+  input: BuildSubmitHandlerInput,
+): FormEventHandler<HTMLFormElement> {
+  return input.validation.form.onSubmit(
+    input.offlineGuard((values) => {
+      input.resetSaveError();
+      input.saveDataset({ ...values, ...input.dataSourceMetadata });
+    }),
+    (errors) => {
+      input.resetSaveError();
+      input.validation.onValidationFailure(errors);
+    },
+  );
 }
 
 function useDatasetImportFormState(
@@ -82,7 +134,7 @@ function useDatasetImportFormState(
   const validation = useDatasetImportValidation(options.initialDatasetName);
   const fieldProps = useDatasetImportFieldProps(validation);
   const columns = useImportedColumns(options.dataSourceMetadata);
-  const [saveDataset, isSavePending] = useSaveDataset({
+  const [saveDataset, isSavePending, saveMutation] = useSaveDataset({
     onAfterSave: options.onAfterSave,
     onSaveSuccess: options.onSaveSuccess,
   });
@@ -97,27 +149,26 @@ function useDatasetImportFormState(
 
   return {
     fieldProps,
-    feedbackProps: {
+    feedbackProps: _buildFeedbackProps({
       columns,
       copy,
-      dataSourceMetadata: options.dataSourceMetadata,
-      isProcessing: options.isProcessing ?? false,
-      onDataSourceMetadataChange: options.onDataSourceMetadataChange,
-      onRequestDataReparse: options.onRequestDataReparse,
+      options,
       previewRows,
-      sourceFile: options.sourceFile,
-    },
-    onSubmit: validation.form.onSubmit(
-      offline.guard((values) => {
-        saveDataset({ ...values, ...options.dataSourceMetadata });
-      }),
-      validation.onValidationFailure,
-    ),
+      resetSaveError: saveMutation.reset,
+    }),
+    onSubmit: _buildSubmitHandler({
+      dataSourceMetadata: options.dataSourceMetadata,
+      offlineGuard: offline.guard,
+      resetSaveError: saveMutation.reset,
+      saveDataset,
+      validation,
+    }),
     actionProps: _buildActionProps({
       options,
       copy,
       isOfflineBlocked: offline.isBlocked,
       isSavePending,
+      saveError: saveMutation.error ?? undefined,
       validation,
     }),
   };
