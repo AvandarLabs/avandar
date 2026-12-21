@@ -2,6 +2,7 @@ import { useLingui } from "@lingui/react/macro";
 import { Popover, Stack, Text } from "@mantine/core";
 import { useId } from "react";
 import { AddressSearchCooldownProvider } from "@/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchCooldownProvider";
+import css from "@/views/GisApp/shell/MapToolCluster/PlaceMapTool/PlaceMapTool.module.css";
 import { PlaceMapToolTrigger } from "@/views/GisApp/shell/MapToolCluster/PlaceMapTool/PlaceMapToolTrigger";
 import { PlaceToolSteps } from "@/views/GisApp/shell/MapToolCluster/PlaceMapTool/PlaceToolSteps";
 import type { PlaceToolController } from "@/views/GisApp/places/PlaceTool.types";
@@ -20,7 +21,6 @@ export function PlaceMapTool({ controller }: Props): ReactNode {
   const titleId = useId();
   const draft = controller.state.draft;
   const isOpen = draft !== undefined && !controller.isArmed;
-  const title = draft?.placeId ? t`Edit place` : label;
   return (
     <AddressSearchCooldownProvider
       key={controller.searchScopeKey}
@@ -31,6 +31,8 @@ export function PlaceMapTool({ controller }: Props): ReactNode {
         onDismiss={controller.state.close}
         position="top"
         width={320}
+        middlewares={{ size: { padding: 5 } }}
+        classNames={{ dropdown: css.dropdown }}
         withArrow
         shadow="md"
         withinPortal
@@ -47,9 +49,9 @@ export function PlaceMapTool({ controller }: Props): ReactNode {
           />
         </Popover.Target>
         <Popover.Dropdown p="sm" aria-labelledby={titleId}>
-          <Stack gap="xs">
+          <Stack gap="xs" className={css.scrollBody}>
             <Text id={titleId} size="sm" fw={600}>
-              {title}
+              {draft?.placeId ? t`Edit place` : label}
             </Text>
             <PlaceToolSteps controller={controller} />
           </Stack>

@@ -28,7 +28,14 @@ const GeoapifyResultSchema = z.object({
   district: OptionalTextSchema,
   suburb: OptionalTextSchema,
   postcode: OptionalTextSchema,
-  place_id: OptionalTextSchema,
+  // Identities are opaque. Reject blank values without trimming nonblank IDs.
+  place_id: z
+    .string()
+    .refine((id) => {
+      return id.trim().length > 0;
+    })
+    .optional()
+    .catch(undefined),
   name: OptionalTextSchema,
   country: OptionalTextSchema,
   state: OptionalTextSchema,

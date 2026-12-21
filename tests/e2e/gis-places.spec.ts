@@ -5,6 +5,10 @@ import { deleteDatasetAndShares } from "./helpers/datasetSharingCleanup";
 import { deleteMapsByIds } from "./helpers/deleteMapsByIds";
 import { expectAddressPreview } from "./helpers/expectAddressPreview";
 import {
+  expectAddressSearchReachable,
+  GEOCODE_CANDIDATES,
+} from "./helpers/gisAddressSearchHelpers";
+import {
   expectFeatureCount,
   layerRow,
   readLayerSourceId,
@@ -21,21 +25,7 @@ import type { E2EWorkerDb } from "./fixtures/e2e.fixture";
 import type { Locator, Page } from "@playwright/test";
 
 const MAP_NAME = "E2E GIS places";
-const GEOCODE_CANDIDATE = {
-  label: "350 West 46th Street, New York, NY 10036, United States of America",
-  latitude: 40.7603,
-  longitude: -73.9885,
-  confidence: 0.95,
-  precision: "building",
-  street: "West 46th Street",
-  houseNumber: "350",
-  locality: "New York",
-};
-const SECOND_GEOCODE_CANDIDATE = {
-  ...GEOCODE_CANDIDATE,
-  latitude: 40.7703,
-  longitude: -73.9785,
-};
+const [GEOCODE_CANDIDATE, SECOND_GEOCODE_CANDIDATE] = GEOCODE_CANDIDATES;
 type PlacesSession = {
   supabaseAdminClient: AvaSupabaseDBClient;
   workspaceId: string;
@@ -329,7 +319,7 @@ test(
           status: 200,
           contentType: "application/json",
           body: JSON.stringify({
-            candidates: [GEOCODE_CANDIDATE, SECOND_GEOCODE_CANDIDATE],
+            candidates: GEOCODE_CANDIDATES,
           }),
         });
       });
@@ -337,6 +327,19 @@ test(
       await _openSeededMap({ page, e2eWorkerDb });
       await _createPlacesDataset({ page, datasetName: session.datasetName });
       const dialog = page.getByRole("dialog", { name: "Add a place" });
+      const addPlace = page.getByRole("button", { name: "Add a place" });
+      const originalViewport = page.viewportSize()!;
+      await addPlace.click();
+      await page.setViewportSize({ width: 1280, height: 720 });
+      await page
+        .getByRole("button", {
+          name: `More actions for the layer ${session.datasetName}`,
+        })
+        .click();
+      await page.getByRole("menuitem", { name: "Feature list" }).click();
+      const featureList = page.getByRole("region", { name: /^Feature list:/ });
+      await expect(featureList).toBeVisible();
+      await addPlace.click();
       const input = dialog.getByRole("textbox", { name: "Search an address" });
       await input.fill("  350 W 46th St  ");
       // Wait past the old 400 ms automatic-search debounce.
@@ -356,6 +359,7 @@ test(
       await expect(
         dialog.getByRole("link", { name: "Powered by Geoapify" }),
       ).toBeVisible();
+      await expectAddressSearchReachable(dialog);
       expect(postBodies).toEqual([expectedBody, expectedBody]);
       const chooseSecond = dialog.getByRole("button", {
         name: `${GEOCODE_CANDIDATE.label}, match 2`,
@@ -391,9 +395,10 @@ test(
       ).toBeVisible();
       await expect(previewPins).toHaveCount(0);
       expect(postBodies).toEqual([expectedBody, expectedBody]);
-      const addPlace = page.getByRole("button", { name: "Add a place" });
       await addPlace.click();
       await expect(dialog).toBeHidden();
+      await featureList.getByRole("button", { name: "Close" }).click();
+      await page.setViewportSize(originalViewport);
       await expect(
         layerRow({ page, layerName: session.datasetName }).getByText(
           /no rows/i,

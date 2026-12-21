@@ -17,6 +17,7 @@ describe("normalizeGeoapifyResults", () => {
       results: [
         {
           ...BUILDING,
+          street: " Avenida Tomás Valle ",
           country_code: "PE",
           unit: "2A",
           district: "San Martín de Porres",
@@ -32,7 +33,7 @@ describe("normalizeGeoapifyResults", () => {
             sourcename: "openstreetmap",
             attribution: "© OpenStreetMap contributors",
           },
-          place_id: "abc123",
+          place_id: " abc123 ",
         },
       ],
     });
@@ -54,7 +55,7 @@ describe("normalizeGeoapifyResults", () => {
         postcode: "01533",
         source: "openstreetmap",
         attribution: "© OpenStreetMap contributors",
-        providerId: "abc123",
+        providerId: " abc123 ",
         buildingConfidence: 0.3,
         streetConfidence: 0.9,
         cityConfidence: 1,
@@ -140,6 +141,7 @@ describe("normalizeGeoapifyResults", () => {
           result_type: { future: true },
           suburb: "San Martín de Porres",
           unit: null,
+          place_id: "   ",
           country_code: 22,
           rank: {
             confidence: -1,
@@ -197,6 +199,7 @@ describe("normalizeGeoapifyResults", () => {
     { country_code: "US" },
     { unit: "2B" },
     { place_id: "different" },
+    { place_id: " abc123 " },
     { datasource: { sourcename: "different" } },
     { name: "Other place" },
     { state: "Callao" },

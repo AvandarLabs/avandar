@@ -76,6 +76,12 @@ function _isUnauthorized(error: unknown): boolean {
   );
 }
 
+function _cancelResponseBody(response: unknown): void {
+  if (response instanceof Response) {
+    void response.body?.cancel().catch(() => {});
+  }
+}
+
 async function _invokeRpc<TResult = unknown>(
   name: string,
   args?: Readonly<Record<string, unknown>>,
@@ -115,7 +121,7 @@ function _getGeocodeResult({
   ) {
     const response = error.context as Response | undefined;
     if (response instanceof Response) {
-      void response.body?.cancel().catch(() => {});
+      _cancelResponseBody(response);
       throw GeocodeRequestError.fromResponse(response);
     }
   }
@@ -161,6 +167,9 @@ async function _invokeWithAuthRecovery(request: ServerApiFunctionRequest) {
   // concurrent 401s) and retry exactly once. Any other error, or a second
   // 401 after a fresh token, is not something a refresh can fix.
   if (_isUnauthorized(reply.error)) {
+    if (isGeocode) {
+      _cancelResponseBody(reply.error.context);
+    }
     if (isGeocode && request.signal?.aborted) {
       throw new GeocodeRequestError(0);
     }
@@ -170,6 +179,9 @@ async function _invokeWithAuthRecovery(request: ServerApiFunctionRequest) {
     }
     reply = await sendOnce();
     if (_isUnauthorized(reply.error)) {
+      if (isGeocode) {
+        _cancelResponseBody(reply.error.context);
+      }
       throw new SessionExpiredError(request.route);
     }
   }
