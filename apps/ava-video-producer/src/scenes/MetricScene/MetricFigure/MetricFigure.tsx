@@ -1,3 +1,4 @@
+import { StageTheme } from "../../StageTheme/StageTheme";
 import css from "./MetricFigure.module.css";
 import { MetricNumber } from "./MetricNumber/MetricNumber";
 import type { useVideoMotion } from "../../../videoTheme/useVideoMotion";
@@ -44,6 +45,11 @@ export function MetricFigure({
       {unit ? (
         <span
           style={{
+            ...StageTheme.getStageTextStyle({
+              role: tokens.text.stage.sceneBody,
+              fields: [],
+              sizePx: layout.unitSize,
+            }),
             fontSize: layout.unitSize,
             lineHeight: lineHeights["120"],
             color: scene.mutedForeground,

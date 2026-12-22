@@ -2,12 +2,15 @@ import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHoo
 import { getExclusionFromFrame } from "./getExclusionFromFrame";
 import { SubscriptionMask } from "./SubscriptionMask";
 import { SubscriptionSourceValue } from "./SubscriptionSourceValue/SubscriptionSourceValue";
+import type { TextFitContainer } from "../../textFit/textFit.types";
 import type { Input } from "./FilterSubscriptionScope.schema";
 import type { ReactNode } from "react";
 
 type Props = {
   record: Input["records"][number];
   rowIndex: number;
+  viewIndex: number;
+  panel: TextFitContainer;
   x: number;
   width: number;
   view: Input["views"][number];
@@ -16,16 +19,9 @@ type Props = {
   accent: string;
 };
 /** Excluded source records are masked in subscribed tables only. */
-export function SubscriptionRecord({
-  record,
-  rowIndex,
-  x,
-  width,
-  view,
-  input,
-  frame,
-  accent,
-}: Readonly<Props>): ReactNode {
+export function SubscriptionRecord(props: Readonly<Props>): ReactNode {
+  const { record, rowIndex, viewIndex, panel, x, width } = props;
+  const { view, input, frame, accent } = props;
   const { atomic } = GraphicThemeHooks.useGraphicTheme();
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const motion = GraphicThemeHooks.useGraphicMotion();
@@ -41,7 +37,17 @@ export function SubscriptionRecord({
   return (
     <g>
       <SubscriptionSourceValue
-        {...{ record, excluded, opacity, x, y, accent, tokens }}
+        {...{
+          record,
+          excluded,
+          opacity,
+          x,
+          y,
+          accent,
+          tokens,
+          viewIndex,
+          panel,
+        }}
         rowIndex={rowIndex}
         width={width}
       />

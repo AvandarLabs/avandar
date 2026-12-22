@@ -1,8 +1,8 @@
 import { propEq, propIsInArray } from "@avandar/utils";
-import { LabelSlots } from "../../../primitives/LabelSlots/LabelSlots";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { StratumBoundary } from "../StratumBoundary/StratumBoundary";
 import { StratumKey } from "./StratumKey";
+import { StratumLabels } from "./StratumLabels";
 import type { Input } from "../StratifiedSpatialSample.schema";
 import type { ReactNode } from "react";
 
@@ -47,26 +47,17 @@ export function StratumRegion({
     tokens.color.positive,
   ][index];
   const fraction = `${selected.length} / ${eligible.length}`;
-  const labelX = 60 + index * 230;
   return (
     <g
-      data-stratum={stratum.id}
-      data-selected={selected.length}
-      data-eligible={eligible.length}
+      {...{
+        "data-stratum": stratum.id,
+        "data-selected": selected.length,
+        "data-eligible": eligible.length,
+      }}
     >
-      <StratumBoundary
-        stratum={stratum}
-        index={index}
-        frame={frame}
-        color={color}
-      />
+      <StratumBoundary {...{ stratum, index, frame, color }} />
       <StratumKey index={index} color={color} />
-      <LabelSlots
-        labels={[
-          [stratum.label, 60 + index * 230, 88, 195, 12, 3],
-          [fraction, labelX, 145, 180, 20, 1],
-        ]}
-      />
+      <StratumLabels {...{ index, fraction, name: stratum.label }} />
     </g>
   );
 }

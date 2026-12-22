@@ -1,7 +1,7 @@
-import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
 import { StockRect } from "../../primitives/StockRect";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { PlannerColumns } from "./PlannerColumns";
+import { PlannerTimeBands } from "./PlannerTimeBands";
 import type { Input } from "./PersonLedSupportCalendar.schema";
 import type { ReactNode } from "react";
 
@@ -10,35 +10,28 @@ type Props = { input: Input };
 export function PlannerGrid({ input }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
+  const board = { x: 180, y: 110, width: 620, height: 355 };
+  const radius = scales.corner(tokens.corner.panel);
   return (
     <g>
       <StockRect
-        x={180}
-        y={110}
-        width={620}
-        height={355}
-        rx={scales.corner(tokens.corner.panel)}
+        {...board}
+        rx={radius}
         fill={tokens.color.surface}
         stroke={tokens.color.line}
       />
-      <PlannerColumns input={input} />
-      {input.timeBands.map((band, row) => {
-        return (
-          <LabelSlots
-            key={band.id}
-            labels={[
-              [
-                band.label,
-                62,
-                244 + (row * 228) / input.timeBands.length,
-                155,
-                12,
-                3,
-              ],
-            ]}
-          />
-        );
-      })}
+      <PlannerColumns
+        input={input}
+        board={{
+          left: board.x,
+          top: board.y,
+          width: board.width,
+          height: board.height,
+          radius,
+          stroke: 0.5,
+        }}
+      />
+      <PlannerTimeBands input={input} />
     </g>
   );
 }

@@ -10,6 +10,7 @@ export function ReferenceLabel({ text }: Readonly<Props>): ReactNode {
   return (
     <FitText
       text={text}
+      fit={{ slotId: "reference.label", fieldPath: ["reference", "label"] }}
       x={480}
       y={182}
       width={760}

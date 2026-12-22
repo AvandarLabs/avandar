@@ -1,5 +1,5 @@
-import { Text } from "../../graphics-common/Text";
 import { getContentColorFromValue } from "../../theme/getContentColorFromValue/getContentColorFromValue";
+import { BarLegendLabel } from "./BarLegendLabel";
 import type { BarLegendData } from "./BarRace.types";
 import type { ReactNode } from "react";
 
@@ -10,15 +10,15 @@ export function BarLegend(options: Readonly<Props>): ReactNode {
   return (
     <>
       {options.input.showLegend
-        ? options.bars.map((bar, i) => {
+        ? options.bars.map((bar, barIndex) => {
             return (
               <g key={bar.label}>
                 <circle
-                  cx={72 + i * 216}
+                  cx={72 + barIndex * 216}
                   cy={546}
                   r={5}
                   fill={
-                    i === 0
+                    barIndex === 0
                       ? options.accent
                       : getContentColorFromValue({
                           value: bar.color,
@@ -29,9 +29,7 @@ export function BarLegend(options: Readonly<Props>): ReactNode {
                         })
                   }
                 />
-                <Text role="choice" x={86 + i * 216} y={552}>
-                  {bar.label}
-                </Text>
+                <BarLegendLabel barIndex={barIndex} label={bar.label} />
               </g>
             );
           })

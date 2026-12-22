@@ -20,6 +20,10 @@ export function RevisionHistory({
   return (
     <g>
       <FitText
+        fit={{
+          slotId: "statusLabels.history",
+          fieldPath: ["statusLabels", "history"],
+        }}
         text={input.statusLabels.history}
         x={40}
         y={370}

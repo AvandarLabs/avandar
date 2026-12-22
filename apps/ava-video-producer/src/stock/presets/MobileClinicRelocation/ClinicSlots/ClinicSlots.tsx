@@ -32,6 +32,10 @@ export function ClinicSlots({
               accent={accent}
             />
             <FitText
+              fit={{
+                slotId: `slots.${index}.label`,
+                fieldPath: ["slots", index, "label"],
+              }}
               text={slot.label}
               x={680}
               y={162 + index * 44}

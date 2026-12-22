@@ -18,6 +18,7 @@ export function QueryColumnCacheGrowth({
 }: Readonly<Props>): ReactNode {
   const motion = GraphicThemeHooks.useGraphicMotion();
   const scene = getCacheSceneFromFrame({ frame, input, motion });
+  const phaseField = frame >= 140 ? "after" : "before";
   return (
     <g>
       <CacheRequests
@@ -33,16 +34,13 @@ export function QueryColumnCacheGrowth({
         accent={accent}
       />
       <LabelSlots
+        fits={[
+          { slotId: "copy.context", fieldPath: ["copy", "context"] },
+          { slotId: `copy.${phaseField}`, fieldPath: ["copy", phaseField] },
+        ]}
         labels={[
           [input.copy.context, 60, 580, 840, 14, 1],
-          [
-            frame >= 140 ? input.copy.after : input.copy.before,
-            250,
-            30,
-            650,
-            14,
-            2,
-          ],
+          [input.copy[phaseField], 250, 30, 650, 14, 2],
         ]}
       />
     </g>

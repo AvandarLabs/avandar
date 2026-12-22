@@ -1,6 +1,8 @@
+import { MeasuredSvgText } from "../../../graphics-common/MeasuredSvgText";
 import { SketchedShape } from "../../../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getCoordinationPlaceColorFromIndex } from "../getCoordinationPlaceColorFromIndex";
+import { getCoordinationRingFit } from "../getCoordinationRingFit";
 import type { ReactNode } from "react";
 
 type Props = { index: number; x: number; accent: string };
@@ -21,18 +23,29 @@ export function OpenPlaceKey({ index, x, accent }: Readonly<Props>): ReactNode {
         fill={tokens.color.surface}
         stroke={color}
       />
-      <text
-        data-open-place-key
-        x={x}
-        y={86}
-        textAnchor="middle"
-        fontFamily={tokens.text.graphic.data.fontFamily}
-        fontWeight={tokens.text.graphic.data.fontWeight}
-        fontSize={tokens.text.graphic.data.fontSize}
-        fill={color}
+      <MeasuredSvgText
+        role="data"
+        fit={getCoordinationRingFit({
+          slotId: `places.${index}.unassignedKey`,
+          fieldPath: ["places", index],
+          cx: x,
+          cy: 82,
+          r: 9,
+        })}
       >
-        {String.fromCharCode(65 + index)}
-      </text>
+        <text
+          data-open-place-key
+          x={x}
+          y={86}
+          textAnchor="middle"
+          fontFamily={tokens.text.graphic.data.fontFamily}
+          fontWeight={tokens.text.graphic.data.fontWeight}
+          fontSize={tokens.text.graphic.data.fontSize}
+          fill={color}
+        >
+          {String.fromCharCode(65 + index)}
+        </text>
+      </MeasuredSvgText>
     </>
   );
 }

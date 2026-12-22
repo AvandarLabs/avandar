@@ -30,6 +30,7 @@ export function PlannerAppointments({
       ) : undefined}
       <PlannerBooking
         commitment={appointment.commitment}
+        commitmentIndex={input.commitments.indexOf(appointment.commitment)}
         x={appointment.x}
         y={appointment.y}
         width={appointment.width}

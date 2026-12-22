@@ -14,6 +14,7 @@ export type ParentProps = GraphicProps & {
 };
 
 type Props = {
+  canvasOffset: { x: number; y: number };
   frame: Readonly<ParentProps>["frame"];
   input: Readonly<ParentProps>["input"];
   accent: Readonly<ParentProps>["accent"];
@@ -40,7 +41,11 @@ export function EnvelopeSurfaceAndAddress(options: Readonly<Props>): ReactNode {
         fill={options.tokens.color.surface}
         stroke={options.tokens.color.line}
       />
-      <HandoffBrief {...{ frame: options.frame, input: options.input }} />
+      <HandoffBrief
+        frame={options.frame}
+        input={options.input}
+        canvasOffset={options.canvasOffset}
+      />
       <EnvelopeFlaps
         {...{
           frame: options.frame,
@@ -48,7 +53,11 @@ export function EnvelopeSurfaceAndAddress(options: Readonly<Props>): ReactNode {
           accent: options.accent,
         }}
       />
-      <ExteriorAddress {...{ frame: options.frame, input: options.input }} />
+      <ExteriorAddress
+        frame={options.frame}
+        input={options.input}
+        canvasOffset={options.canvasOffset}
+      />
     </>
   );
 }

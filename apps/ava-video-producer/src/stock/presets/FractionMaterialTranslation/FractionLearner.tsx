@@ -8,6 +8,7 @@ import type { Input } from "./FractionMaterialTranslation.schema";
 import type { ReactNode } from "react";
 
 type Props = {
+  index: number;
   input: Input;
   representation: Input["representations"][number];
   initialX: number;
@@ -55,6 +56,7 @@ function _getMaterialContact({
 export function FractionLearner({
   input,
   representation,
+  index,
   initialX,
   frame,
   accent,
@@ -74,6 +76,7 @@ export function FractionLearner({
     <>
       <SceneText
         text={representation.learnerLabel}
+        fieldPath={["representations", index, "learnerLabel"]}
         anchor="middle"
         slot={[initialX, 162, 230, 14, 2]}
       />

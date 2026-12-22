@@ -23,6 +23,7 @@ export function CoverStaff(props: Readonly<Props>): ReactNode {
     <g>
       <SceneText
         text={props.person.label}
+        fieldPath={["staff", props.role, "label"]}
         anchor="middle"
         slot={[props.role === "cover" ? 175 : props.x, 150, 170, 14, 3]}
       />

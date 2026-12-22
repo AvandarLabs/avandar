@@ -14,27 +14,25 @@ export function RegistrationGrids({
   return (
     <g>
       {[65, 555].map((x, index) => {
+        const frameField = index ? "target" : "source";
+        const unitField = index ? "targetUnit" : "sourceUnit";
         return (
           <g key={x}>
             <RegistrationGrid x={x} index={index} frame={frame} />
             <LabelSlots
+              fits={[
+                {
+                  slotId: `frames.${frameField}`,
+                  fieldPath: ["frames", frameField],
+                },
+                {
+                  slotId: `frames.${unitField}`,
+                  fieldPath: ["frames", unitField],
+                },
+              ]}
               labels={[
-                [
-                  index ? input.frames.target : input.frames.source,
-                  x,
-                  140,
-                  330,
-                  14,
-                  2,
-                ],
-                [
-                  index ? input.frames.targetUnit : input.frames.sourceUnit,
-                  x,
-                  167,
-                  330,
-                  12,
-                  2,
-                ],
+                [input.frames[frameField], x, 140, 330, 14, 2],
+                [input.frames[unitField], x, 167, 330, 12, 2],
               ]}
             />
           </g>

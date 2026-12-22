@@ -13,6 +13,7 @@ export function PresenceAxis({ input }: Readonly<Props>): ReactNode {
     <g>
       <SceneLabel
         text={input.investigationWindow.label}
+        fieldPath={["investigationWindow", "label"]}
         x={350}
         y={125}
         width={530}
@@ -20,6 +21,7 @@ export function PresenceAxis({ input }: Readonly<Props>): ReactNode {
       />
       <SceneLabel
         text={input.axis.unitLabel}
+        fieldPath={["axis", "unitLabel"]}
         x={32}
         y={160}
         width={240}

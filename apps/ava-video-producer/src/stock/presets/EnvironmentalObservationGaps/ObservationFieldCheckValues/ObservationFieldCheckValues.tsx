@@ -10,7 +10,7 @@ type Props = {
   tokens: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>;
 };
 
-/** Renders the string label with authored geometry. */
+/** Paints each field check's ordinal, caption, and measured value. */
 export function ObservationFieldCheckValues({
   input,
   tokens,
@@ -21,6 +21,10 @@ export function ObservationFieldCheckValues({
         return (
           <g key={check.id}>
             <Text
+              fit={{
+                slotId: `fieldChecks.${index}.ordinal`,
+                fieldPath: ["fieldChecks", index],
+              }}
               x={32 + index * 310}
               y={479}
               role="data"
@@ -30,6 +34,10 @@ export function ObservationFieldCheckValues({
             </Text>
             <ObservationFieldCheckLabel check={check} index={index} />
             <FitText
+              fit={{
+                slotId: `fieldChecks.${index}.value`,
+                fieldPath: ["fieldChecks", index, "value"],
+              }}
               text={String(check.value)}
               x={52 + index * 310}
               y={530}

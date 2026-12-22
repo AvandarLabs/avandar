@@ -13,11 +13,8 @@ type Props = {
 /**
  * A stable coordinate and visible roster key keep coincident records distinct.
  */
-export function CasePin({
-  position,
-  frame,
-  accent,
-}: Readonly<Props>): ReactNode {
+export function CasePin(props: Readonly<Props>): ReactNode {
+  const { position, frame, accent } = props;
   const { atomic } = GraphicThemeHooks.useGraphicTheme();
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const motion = GraphicThemeHooks.useGraphicMotion();
@@ -48,6 +45,12 @@ export function CasePin({
       />
       <CaseKey position={position} frame={frame} accent={accent} />
       <LabelSlots
+        fits={[
+          {
+            slotId: `cases.${index}.label`,
+            fieldPath: ["cases", index, "label"],
+          },
+        ]}
         labels={[[record.label, 660, 158 + index * 26, 282, 12, 1]]}
       />
     </g>

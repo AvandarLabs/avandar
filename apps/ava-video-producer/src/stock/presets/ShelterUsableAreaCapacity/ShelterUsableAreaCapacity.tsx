@@ -31,7 +31,10 @@ export function ShelterUsableAreaCapacity({
       data-shortfall={values.shortfall}
       data-spare={values.spare}
     >
-      <LabelSlots labels={[[input.copy.context, 60, 30, 840, 14, 2]]} />
+      <LabelSlots
+        fits={[{ slotId: "copy.context", fieldPath: ["copy", "context"] }]}
+        labels={[[input.copy.context, 60, 30, 840, 14, 2]]}
+      />
       <ShelterFloor input={input} frame={frame} accent={accent} />
       <g opacity={motion.reveal(frame, 108)}>
         {Array.from({ length: values.equivalents + 1 }, (_, index) => {

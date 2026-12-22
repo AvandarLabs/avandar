@@ -13,6 +13,10 @@ export function ChosenServiceAccessParticipantLabel({
   return (
     <FitText
       text={input.labels.participant}
+      fit={{
+        slotId: "labels.participant",
+        fieldPath: ["labels", "participant"],
+      }}
       x={50}
       y={524}
       width={380}

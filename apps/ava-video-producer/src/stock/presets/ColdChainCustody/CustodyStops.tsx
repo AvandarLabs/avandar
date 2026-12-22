@@ -33,6 +33,10 @@ export function CustodyStops({
             />
             <SceneLabel
               text={stop.label}
+              fit={{
+                slotId: `stops.${index}.label`,
+                fieldPath: ["stops", index, "label"],
+              }}
               x={200 + index * 230}
               y={100}
               width={220}

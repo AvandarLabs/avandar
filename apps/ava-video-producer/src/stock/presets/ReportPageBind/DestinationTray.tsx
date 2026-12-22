@@ -25,6 +25,11 @@ export function DestinationTray({
       />
       <FitText
         text={label}
+        fit={{
+          slotId: "destinationLabel",
+          fieldPath: ["destinationLabel"],
+          bounds: { x: 64.5, y: 544.5, width: 831, height: 33 },
+        }}
         x={480}
         y={566}
         width={720}

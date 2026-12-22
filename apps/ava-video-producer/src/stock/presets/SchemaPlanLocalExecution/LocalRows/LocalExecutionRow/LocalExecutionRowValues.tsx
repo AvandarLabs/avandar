@@ -1,5 +1,5 @@
-import { LiteralDataText } from "../../../../primitives/LiteralDataText/LiteralDataText";
 import { SketchedShape } from "../../../../primitives/SketchedShape";
+import { LocalRowPair } from "./LocalRowPair";
 import type { getLocalExecutionRowLayout } from "./getLocalExecutionRowLayout";
 import type { ReactNode } from "react";
 
@@ -12,20 +12,7 @@ export function LocalExecutionRowValues(props: Readonly<Props>): ReactNode {
   return (
     <>
       {props.input.showRows ? (
-        <g>
-          <LiteralDataText
-            value={props.row.category}
-            x={60}
-            y={363 + props.index * 32}
-          />
-          <g data-raw-value={props.row.value}>
-            <LiteralDataText
-              value={String(props.row.value)}
-              x={310}
-              y={363 + props.index * 32}
-            />
-          </g>
-        </g>
+        <LocalRowPair row={props.row} index={props.index} />
       ) : (
         <SketchedShape
           shape={{

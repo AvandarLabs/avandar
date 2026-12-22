@@ -1,38 +1,57 @@
 import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
 import { StockRect } from "../../primitives/StockRect";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import type { TextFitContainer } from "../../textFit/textFit.types";
 import type { Input } from "./ChoroplethClassBreaks.schema";
 import type { ReactNode } from "react";
 
 type Props = {
   scheme: Input["schemes"][number];
-  offset: number;
+  index: number;
+  container: TextFitContainer;
+  radius: number;
   unitLabel: string;
 };
 /** The full scheme name and common unit stay inside their own legend panel. */
 export function ClassLegendHeading({
   scheme,
-  offset,
+  index,
+  container,
+  radius,
   unitLabel,
 }: Readonly<Props>): ReactNode {
-  const { color, stroke, corner } = GraphicThemeHooks.useGraphicTokens();
-  const shapes = GraphicThemeHooks.useGraphicShapeScales();
+  const { color, sketch } = GraphicThemeHooks.useGraphicTokens();
+  const unsupportedGeometry = sketch.box.roughness ? "rough-box" : undefined;
   return (
     <g>
       <StockRect
-        x={542}
-        y={130 + offset}
-        width={370}
-        height={216}
-        rx={shapes.corner(corner.cell)}
+        x={container.left}
+        y={container.top}
+        width={container.width}
+        height={container.height}
+        rx={radius}
         fill={color.surface}
         stroke={color.line}
-        strokeWidth={shapes.stroke(stroke.hairline)}
+        strokeWidth={container.stroke * 2}
       />
       <LabelSlots
+        fits={[
+          {
+            slotId: `schemes.${index}.label`,
+            fieldPath: ["schemes", index, "label"],
+            container,
+            unsupportedGeometry,
+          },
+          {
+            slotId: `schemes.${index}.unit`,
+            fieldPath: ["unitLabel"],
+            container,
+            unsupportedGeometry,
+          },
+        ]}
         labels={[
-          [scheme.label, 554, 151 + offset, 346, 14, 3],
-          [unitLabel, 554, 208 + offset, 346, 12, 2],
+          [scheme.label, 554, container.top + 21, 346, 14, 3],
+          [unitLabel, 554, container.top + 78, 346, 12, 2],
         ]}
       />
     </g>

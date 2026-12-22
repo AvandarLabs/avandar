@@ -42,6 +42,7 @@ export function RepairRegisterAndHeldBracket(
       <ReleaseDispositionLabel {...options.presentation} />
       <LabelSlots
         labels={[[options.props.input.labels.example, 60, 596, 840, 12, 1]]}
+        fits={[{ slotId: "labels.example", fieldPath: ["labels", "example"] }]}
       />
     </>
   );

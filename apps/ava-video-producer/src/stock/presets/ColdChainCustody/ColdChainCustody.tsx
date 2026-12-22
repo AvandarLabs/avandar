@@ -1,6 +1,3 @@
-import { GlobeProjection } from "../../geography/GlobeProjection/GlobeProjection";
-import { SketchedShape } from "../../primitives/SketchedShape";
-import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { CustodyLane } from "./CustodyLane/CustodyLane";
 import { CustodyLegend } from "./CustodyLegend";
 import { CustodyStops } from "./CustodyStops";
@@ -19,8 +16,20 @@ export function ColdChainCustody({
 }: Readonly<Props>): ReactNode {
   return (
     <g>
-      <SceneLabel text={input.sceneLabel} x={32} y={30} width={700} />
-      <SceneLabel text={input.copy.schematic} x={32} y={55} width={650} />
+      <SceneLabel
+        text={input.sceneLabel}
+        fit={{ slotId: "sceneLabel", fieldPath: ["sceneLabel"] }}
+        x={32}
+        y={30}
+        width={700}
+      />
+      <SceneLabel
+        text={input.copy.schematic}
+        fit={{ slotId: "copy.schematic", fieldPath: ["copy", "schematic"] }}
+        x={32}
+        y={55}
+        width={650}
+      />
       {input.geographyMode === "globe-and-schematic" ? (
         <GlobeContext accent={accent} />
       ) : undefined}

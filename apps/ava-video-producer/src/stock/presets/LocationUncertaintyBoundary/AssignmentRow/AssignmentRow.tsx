@@ -1,6 +1,6 @@
-import { LabelSlots } from "../../../primitives/LabelSlots/LabelSlots";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { AccountingBracket } from "./AccountingBracket";
+import { AssignmentLabels } from "./AssignmentLabels";
 import { FocusedRecord } from "./FocusedRecord";
 import type { getAssignmentsFromLocations } from "../getAssignmentsFromLocations";
 import type { ReactNode } from "react";
@@ -24,26 +24,24 @@ export function AssignmentRow({
   isFocused,
 }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
+  const scales = GraphicThemeHooks.useGraphicShapeScales();
+  const container = isFocused
+    ? {
+        left: 472,
+        top: 315 + index * 31,
+        width: 370,
+        height: 25,
+        radius: scales.corner(tokens.corner.chip),
+        stroke: scales.stroke(tokens.stroke.default) / 2,
+      }
+    : undefined;
   const motion = GraphicThemeHooks.useGraphicMotion();
   return (
     <g data-assignment={location.id} data-district-index={location.district}>
       {isFocused ? (
         <FocusedRecord id={location.id} index={index} accent={accent} />
       ) : undefined}
-      <LabelSlots
-        labels={[
-          [String(index + 1), 480, 332 + index * 31, 24, 12, 1],
-          [location.label, 515, 332 + index * 31, 280, 12, 1],
-          [
-            location.district < 0 ? "?" : String(location.district + 1),
-            815,
-            332 + index * 31,
-            24,
-            12,
-            1,
-          ],
-        ]}
-      />
+      <AssignmentLabels {...{ location, index, container }} />
       <AccountingBracket
         location={location}
         index={index}

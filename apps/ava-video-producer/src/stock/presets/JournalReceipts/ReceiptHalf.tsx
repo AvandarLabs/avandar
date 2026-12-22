@@ -60,6 +60,55 @@ function _getReceiptTravel({
   };
 }
 
+type TravelPosition = {
+  progress: number;
+  pocketX: number;
+  index: number;
+  receiptX: number;
+  receiptY: number;
+};
+
+function _getCanvasOffset({
+  progress,
+  pocketX,
+  index,
+  receiptX,
+  receiptY,
+}: Readonly<TravelPosition>) {
+  return {
+    x: Motion.mix({ t: progress, from: pocketX, to: receiptX }),
+    y: Motion.mix({ t: progress, from: 280 + index * 12, to: receiptY }),
+  };
+}
+
+function useReceiptPose({
+  receipt,
+  index,
+  input,
+  frame,
+}: Readonly<Omit<Props, "accent">>) {
+  const motion = GraphicThemeHooks.useGraphicMotion();
+  const entryIndex = input.entries.findIndex(propEq("id", receipt.entryId));
+  const position = getJournalGeometryFromFrame({
+    index: entryIndex,
+    frame,
+    direction: input.foldDirection,
+    motion,
+  });
+  const { leaveAt, progress } = _getReceiptTravel({ frame, index, motion });
+  if (frame < leaveAt) {
+    return undefined;
+  }
+  const { width, height, pocketX } = _getReceiptSize(input.foldDirection);
+  const canvasOffset = _getCanvasOffset({
+    progress,
+    pocketX,
+    index,
+    ...position,
+  });
+  return { position, width, height, canvasOffset };
+}
+
 /**
  * A receipt emerges from a separate pocket and registers at its referenced
  * entry.
@@ -72,25 +121,17 @@ export function ReceiptHalf({
   accent,
 }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
-  const motion = GraphicThemeHooks.useGraphicMotion();
-  const entryIndex = input.entries.findIndex(propEq("id", receipt.entryId));
-  const { receiptX, receiptY } = getJournalGeometryFromFrame({
-    index: entryIndex,
-    frame,
-    direction: input.foldDirection,
-    motion,
-  });
-  const { leaveAt, progress } = _getReceiptTravel({ frame, index, motion });
-  const { width, height, pocketX } = _getReceiptSize(input.foldDirection);
-  if (frame < leaveAt) {
+  const pose = useReceiptPose({ receipt, index, input, frame });
+  if (!pose) {
     return undefined;
   }
+  const { position, width, height, canvasOffset } = pose;
   return (
     <g
       data-receipt={receipt.entryId}
-      data-target-x={receiptX}
-      data-target-y={receiptY}
-      transform={`translate(${Motion.mix({ t: progress, from: pocketX, to: receiptX })} ${Motion.mix({ t: progress, from: 280 + index * 12, to: receiptY })})`}
+      data-target-x={position.receiptX}
+      data-target-y={position.receiptY}
+      transform={`translate(${canvasOffset.x} ${canvasOffset.y})`}
     >
       <SketchedShape
         shape={{
@@ -101,7 +142,9 @@ export function ReceiptHalf({
         fill={tokens.color.elevated}
         stroke={accent}
       />
-      <ReceiptText {...{ receipt, input, accent, width }} />
+      <ReceiptText
+        {...{ receipt, input, accent, index, width, height, canvasOffset }}
+      />
     </g>
   );
 }

@@ -4289,7 +4289,7 @@ msgstr "إلغاء تثبيت {pluginName}؟"
 msgid "100% stacked"
 msgstr "تكديس بنسبة 100%"
 
-#: src/views/DataManagerApp/DataDictionaryView/DataDictionaryHeader/DataDictionaryNameField.tsx
+#: src/views/DataManagerApp/DataDictionaryView/DataDictionaryHeader/DataDictionaryNameField/DataDictionaryNameField.tsx
 msgid "The name could not be saved. Please try again or reach out to support."
 msgstr "تعذّر حفظ الاسم. يُرجى المحاولة مرة أخرى أو التواصل مع الدعم."
 
@@ -12579,7 +12579,7 @@ msgstr "عشري"
 msgid "Error"
 msgstr "خطأ"
 
-#: src/views/DataManagerApp/DataDictionaryView/DataDictionaryHeader/DataDictionaryNameField.tsx
+#: src/views/DataManagerApp/DataDictionaryView/DataDictionaryHeader/DataDictionaryNameField/DataDictionaryNameField.tsx
 msgid "dictionary name"
 msgstr "اسم القاموس"
 
@@ -15825,7 +15825,7 @@ msgstr "اختر عنصرًا من القائمة لمراجعة أعمدته، 
 msgid "Choose the date column for this field"
 msgstr "اختر عمود التاريخ لهذا الحقل"
 
-#: src/views/DataManagerApp/DataDictionaryView/DataDictionaryHeader/DataDictionaryNameField.tsx
+#: src/views/DataManagerApp/DataDictionaryView/DataDictionaryHeader/DataDictionaryNameField/DataDictionaryNameField.tsx
 msgid "Untitled dictionary"
 msgstr "قاموس بلا عنوان"
 

@@ -30,7 +30,12 @@ type Props = {
 function _getGraphNodeCopyFromNode({
   node,
   rect,
-}: Readonly<{ node: GraphNode; rect: Rect }>): {
+  cardTitle,
+}: Readonly<{
+  node: GraphNode;
+  rect: Rect;
+  cardTitle: Props["cardTitle"];
+}>): {
   label: ReturnType<typeof TextLayout.fitTextLines>;
   detail: ReturnType<typeof TextLayout.fitTextLines> | undefined;
 } {
@@ -40,6 +45,7 @@ function _getGraphNodeCopyFromNode({
     height: node.detail ? 70 : 130,
     requested: 25,
     minimum: 19,
+    role: cardTitle,
   });
   const detail = node.detail
     ? TextLayout.fitTextLines({
@@ -48,6 +54,7 @@ function _getGraphNodeCopyFromNode({
         height: 68,
         requested: 19,
         minimum: 16,
+        role: cardTitle,
       })
     : undefined;
   return { label, detail };
@@ -67,7 +74,11 @@ export function GraphNodeView({
     traversal,
     motion,
   });
-  const { label, detail } = _getGraphNodeCopyFromNode({ node, rect });
+  const { label, detail } = _getGraphNodeCopyFromNode({
+    node,
+    rect,
+    cardTitle: context.cardTitle,
+  });
   return (
     <GraphNodeCard
       key={node.id}

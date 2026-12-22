@@ -52,6 +52,7 @@ export function ChartCategoryContent(options: Readonly<Props>): ReactNode {
       ) : undefined}
       <ChartCategoryBarEmphasis
         category={options.category}
+        index={options.index}
         input={options.input}
         accent={options.accent}
         atomic={options.atomic}
@@ -63,6 +64,7 @@ export function ChartCategoryContent(options: Readonly<Props>): ReactNode {
       />
       <CategoryContext
         category={options.category}
+        index={options.index}
         input={options.input}
         y={options.y}
         frame={options.frame}

@@ -1,3 +1,4 @@
+import { MeasuredSvgText } from "../../graphics-common/MeasuredSvgText";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { ReconnectLedgerAttemptTotal } from "./ReconnectLedgerAttemptTotal/ReconnectLedgerAttemptTotal";
 import { ReconnectOutcomes } from "./ReconnectOutcomes";
@@ -19,23 +20,29 @@ export function ReconnectLedger({ input, frame }: Readonly<Props>): ReactNode {
     >
       <ReconnectOutcomes input={input} />
       <SceneLabel
+        fit={{ slotId: "copy.group", fieldPath: ["copy", "group"] }}
         text={input.copy.group}
         x={32}
         y={562}
         width={400}
         lines={3}
       />
-      <text
-        data-group-total={input.cases.length}
-        x={440}
-        y={562}
-        fill={tokens.color.text}
-        fontSize={tokens.text.graphic.label.fontSize}
-        fontFamily={tokens.text.graphic.label.fontFamily}
-        fontWeight={tokens.text.graphic.label.fontWeight}
+      <MeasuredSvgText
+        role="label"
+        fit={{ slotId: "ledger.group.total", fieldPath: ["cases"] }}
       >
-        {input.cases.length}
-      </text>
+        <text
+          data-group-total={input.cases.length}
+          x={440}
+          y={562}
+          fill={tokens.color.text}
+          fontSize={tokens.text.graphic.label.fontSize}
+          fontFamily={tokens.text.graphic.label.fontFamily}
+          fontWeight={tokens.text.graphic.label.fontWeight}
+        >
+          {input.cases.length}
+        </text>
+      </MeasuredSvgText>
       <ReconnectLedgerAttemptTotal {...{ input, numAttempts, tokens }} />
     </g>
   );

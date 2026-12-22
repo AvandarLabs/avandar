@@ -4,10 +4,17 @@ import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHoo
 import type { Input } from "./SharedExperimentPredictions.schema";
 import type { ReactNode } from "react";
 
-type Props = { input: Input; frame: number; difference: number; y: number };
+type Props = {
+  index: number;
+  input: Input;
+  frame: number;
+  difference: number;
+  y: number;
+};
 /** Prediction Difference for the authored scene. */
 export function PredictionDifference({
   input,
+  index,
   frame,
   difference,
   y,
@@ -26,6 +33,10 @@ export function PredictionDifference({
       />
       <FitText
         text={`${difference} ${input.track.unit}`}
+        fit={{
+          slotId: `learners.${index}.difference`,
+          fieldPath: ["observationDistance"],
+        }}
         x={210}
         y={y + 30}
         width={196}

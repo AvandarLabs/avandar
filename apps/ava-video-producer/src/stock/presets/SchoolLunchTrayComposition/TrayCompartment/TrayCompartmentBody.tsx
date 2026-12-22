@@ -1,30 +1,27 @@
-import { Motion } from "../../../../motion";
 import { StockRect } from "../../../primitives/StockRect";
+import type { TextFitContainer } from "../../../textFit/textFit.types";
 import type { useTrayCompartmentPresentation } from "./useTrayCompartmentPresentation";
 import type { ReactNode } from "react";
 
-type Props = Pick<
-  ReturnType<typeof useTrayCompartmentPresentation>,
-  "scales" | "tokens" | "outlineEmphasis"
->;
+type Props = {
+  box: TextFitContainer;
+  tokens: ReturnType<typeof useTrayCompartmentPresentation>["tokens"];
+};
 /** Render the tray compartment body. */
-export function TrayCompartmentBody(props: Readonly<Props>): ReactNode {
+export function TrayCompartmentBody({
+  box,
+  tokens,
+}: Readonly<Props>): ReactNode {
   return (
     <StockRect
-      x={-65}
-      y={0}
-      width={130}
-      height={70}
-      rx={props.scales.corner(props.tokens.corner.cell)}
-      fill={props.tokens.color.surface}
-      stroke={props.tokens.color.line}
-      strokeWidth={props.scales.stroke(
-        Motion.mix({
-          t: props.outlineEmphasis,
-          from: props.tokens.stroke.hairline,
-          to: props.tokens.stroke.default,
-        }),
-      )}
+      x={box.left}
+      y={box.top}
+      width={box.width}
+      height={box.height}
+      rx={box.radius}
+      fill={tokens.color.surface}
+      stroke={tokens.color.line}
+      strokeWidth={box.stroke * 2}
     />
   );
 }

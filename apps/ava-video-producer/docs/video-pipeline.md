@@ -19,7 +19,7 @@ Inspect the preview before the render command. A generated preview manifest prov
 
 | Command | Behavior | Principal output |
 | --- | --- | --- |
-| `validate` | Parses the strict schema, resolves every asset under `public/`, probes visual/audio streams and checks media timing | Console validation summary |
+| `validate` | Checks with the themed text fit report that every shot's and caption's text fits on every frame under `--theme <id>` (default `classic`), parses the strict schema in that theme (the caption band, the 1600 × 840 continuity stage and transition timing; text fit comes only from the report), resolves every asset under `public/`, probes visual/audio streams and checks media timing | Console validation summary |
 | `plan` | Exports the same narration and timeline used by the composition | `out/<id>/plan/` |
 | `preview` | Renders meaningful absolute frames from the complete composition, including incoming/outgoing transition frames | `out/<id>/preview/` |
 | `render` | Requires a matching complete preview, invokes the existing renderer and mandatory frame gate, then assembles audio | `out/<id>/render/final.mp4` |
@@ -38,6 +38,7 @@ Assets use paths relative to `public/`, for example `captures/demo/chart.png` or
 
 Validation checks:
 
+- Every shot's and caption's text fits under the chosen theme on every frame. A failure stops the command before any media is probed and lists the item, field, slot and theme token of each issue. `preview` and `render` run the same checks once, before they stage anything, and also take `--theme`. `plan` runs them under `classic`.
 - Media shots have a visual stream. Video duration covers the requested trim and shot duration.
 - Per-cue audio fits its cue. A full narration track fits the film and covers the aligned cue range.
 - Sound effects contain audio and finish within the film.
@@ -98,14 +99,14 @@ scene exits, lockup builds and flights, and window entrances.
 
 ## Preview and render proof
 
-Preview uses the installed Remotion bundler/renderer APIs and one headless browser, rendering stills sequentially. Only the plan's referenced public assets are copied into the temporary preview bundle. The complete `StoryFilm` composition is rendered at each sampled absolute frame, so dissolves, captions and underlying footage are visible together. Samples include shot boundaries, transition midpoints/endpoints, settled frames, graph traversal, flowchart steps, metric count completion, callout timing and caption midpoints.
+Preview uses the installed Remotion bundler/renderer APIs and one headless browser, rendering stills sequentially. Every font file the producer ships and the plan's referenced public assets are copied into the temporary preview bundle. The complete `StoryFilm` composition is rendered at each sampled absolute frame, so dissolves, captions and underlying footage are visible together. Samples include shot boundaries, transition midpoints/endpoints, settled frames, graph traversal, flowchart steps, metric count completion, callout timing and caption midpoints.
 
 `out/<id>/preview/` contains individual `still-NNN.jpg` files, `contact-sheet.jpg`, a labeled `index.html` linking to full-size stills, and `manifest.json`. The contact sheet cells follow the manifest's sample order. The HTML review page names each frame, time and shot. Temporary bundle copies are removed after successful completion.
 
 The manifest fingerprints:
 
 1. Exact source-plan bytes and the parsed plan.
-2. Every referenced asset's SHA-256.
+2. The SHA-256 of every referenced media asset and of every font file the producer ships. A missing font file stops the preview with a named error.
 3. Renderer source files, Remotion configuration, dependency lockfile and pipeline/gate scripts.
 
 Render refuses a missing/incomplete preview or any changed fingerprint. Preview and render also compare inputs again at completion to catch concurrent edits. Changing only narration text or an audio asset still requires a new preview, because captions and timing are part of the film.
@@ -203,6 +204,7 @@ point. Preview and render commands rebuild current worktree components
 automatically. Run `npm run component:measure` after changing layout or beats. The video CLI
 chooses `src/avandar-entry.tsx`, samples the measured interaction beats, and
 hashes generated JavaScript/CSS, adapters, and the source manifest alongside
-the storyboard and audio. Both preview and final rendering stage only the
-plan's referenced public assets. See [component videos](component-videos.md)
-for the complete build and review sequence.
+the storyboard and audio. Both preview and final rendering stage every font
+file the producer ships plus the plan's referenced public assets. See
+[component videos](component-videos.md) for the complete build and review
+sequence.

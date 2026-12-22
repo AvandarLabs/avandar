@@ -17,6 +17,7 @@ type ParentProps = {
 };
 
 type Props = {
+  groupIndex: number;
   group: Readonly<ParentProps>["group"];
   x: Readonly<ParentProps>["x"];
   y: Readonly<ParentProps>["y"];
@@ -43,6 +44,10 @@ export function CandidateGroupBracket(options: Readonly<Props>): ReactNode {
         stroke={options.tokens.color.line}
       />
       <FitText
+        fit={{
+          slotId: `groups.${options.groupIndex}.label`,
+          fieldPath: ["groups", options.groupIndex, "label"],
+        }}
         text={options.group.label}
         x={options.x}
         y={options.y - 50}

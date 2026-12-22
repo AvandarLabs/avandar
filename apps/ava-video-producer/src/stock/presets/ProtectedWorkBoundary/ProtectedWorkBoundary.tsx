@@ -17,6 +17,11 @@ export function ProtectedWorkBoundary(props: Readonly<Props>): ReactNode {
     <g>
       <ProtectedBoundaryPattern {...presentation} />
       <LabelSlots
+        fits={[
+          { slotId: "labels.unit", fieldPath: ["labels", "unit"] },
+          { slotId: "labels.example", fieldPath: ["labels", "example"] },
+          { slotId: "labels.protected", fieldPath: ["labels", "protected"] },
+        ]}
         labels={[
           [props.input.labels.unit, 45, 550, 400, 14, 3],
           [props.input.labels.example, 500, 550, 410, 14, 3],

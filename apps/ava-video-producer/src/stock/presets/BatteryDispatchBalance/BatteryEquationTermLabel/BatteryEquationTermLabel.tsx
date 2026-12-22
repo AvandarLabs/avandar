@@ -2,46 +2,21 @@ import { FitText } from "../../../primitives/FitText/FitText";
 import type { Input } from "../BatteryDispatchBalance.schema";
 import type { ReactNode } from "react";
 
-type Props = {
-  label: Array<
-    | {
-        label: Input["copy"]["stored"];
-        value: Input["battery"]["initialStoredKwh"];
-        operator: string;
-      }
-    | {
-        label: Input["copy"]["input"];
-        value: Input["cycle"]["chargeInputKwh"];
-        operator: string;
-      }
-    | { label: Input["copy"]["stored"]; value: number; operator: string }
-    | {
-        label: Input["copy"]["delivered"];
-        value: Input["cycle"]["deliveredKwh"];
-        operator: string;
-      }
-    | {
-        label: Input["copy"]["chargeLoss"];
-        value: Input["cycle"]["chargeLossKwh"];
-        operator: string;
-      }
-    | {
-        label: Input["copy"]["dischargeLoss"];
-        value: Input["cycle"]["dischargeLossKwh"];
-        operator: string;
-      }
-  >[number]["label"];
-  index: number;
-};
+type Props = { label: string; labelField: keyof Input["copy"]; index: number };
 
 /** Renders the label label with authored geometry. */
 export function BatteryEquationTermLabel({
   label,
+  labelField,
   index,
 }: Readonly<Props>): ReactNode {
   return (
     <FitText
       text={label}
+      fit={{
+        slotId: `equation.${index}.label`,
+        fieldPath: ["copy", labelField],
+      }}
       x={32 + index * 152}
       y={455}
       width={124}

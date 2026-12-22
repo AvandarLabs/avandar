@@ -1,5 +1,5 @@
-import { Motion } from "../../../../motion";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { getContrastRowPose } from "./getContrastRowPose";
 import type { Input } from "../PairedContrast.schema.ts";
 
 /** Values needed to derive this visual's layout and appearance. */
@@ -24,6 +24,7 @@ function _getLabelsFromCriterion({
 }) {
   return [
     {
+      field: "label" as const,
       text: row.label,
       x: 480,
       y: y - 3,
@@ -31,9 +32,10 @@ function _getLabelsFromCriterion({
       fontSize: 14 as const,
       color: color.textMuted,
     },
-    ...[row.leftText, row.rightText].map((text, side) => {
+    ...(["leftText", "rightText"] as const).map((field, side) => {
       return {
-        text,
+        field,
+        text: row[field],
         x: 224 + side * 512,
         y: y - 9,
         width: 288,
@@ -55,24 +57,8 @@ type Presentation = {
   y: number;
   stagger: number;
   entrance: number;
-  labels: Array<
-    | {
-        text: string;
-        x: number;
-        y: number;
-        width: number;
-        fontSize: 18;
-        color: string;
-      }
-    | {
-        text: string;
-        x: number;
-        y: number;
-        width: number;
-        fontSize: 14;
-        color: string;
-      }
-  >;
+  rise: number;
+  labels: ReturnType<typeof _getLabelsFromCriterion>;
 };
 
 /**
@@ -91,12 +77,7 @@ export function useContrastRowPresentation({
   const motion = GraphicThemeHooks.useGraphicMotion();
   const y = 274 + index * 100;
   const stagger = index * motion.scaleStagger(ROW_STAGGER_FRAMES);
-  const entrance = Motion.ramp({
-    frame,
-    at: 36 + stagger,
-    dur: motion.hero,
-    easing: motion.entrance.easing,
-  });
+  const { entrance, rise } = getContrastRowPose(frame, stagger, motion);
   const labels = _getLabelsFromCriterion({ row, y, color: tokens.color });
   return {
     row,
@@ -108,6 +89,7 @@ export function useContrastRowPresentation({
     y,
     stagger,
     entrance,
+    rise,
     labels,
   };
 }

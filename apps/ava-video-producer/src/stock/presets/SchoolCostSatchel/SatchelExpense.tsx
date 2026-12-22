@@ -8,6 +8,7 @@ import type { ReactNode } from "react";
 type Props = {
   expense: Input["expenses"][number];
   index: number;
+  originalIndex: number;
   numExpenses: number;
   total: number;
   frame: number;
@@ -18,6 +19,7 @@ type Props = {
 export function SatchelExpense({
   expense,
   index,
+  originalIndex,
   numExpenses,
   total,
   frame,
@@ -47,7 +49,9 @@ export function SatchelExpense({
         <ExpenseObject kind={expense.object} color={accent} />
       </g>
       {revealed ? (
-        <ExpenseAmounts {...{ expense, targetX, total, accent, showShares }} />
+        <ExpenseAmounts
+          {...{ expense, originalIndex, targetX, total, accent, showShares }}
+        />
       ) : undefined}
     </g>
   );

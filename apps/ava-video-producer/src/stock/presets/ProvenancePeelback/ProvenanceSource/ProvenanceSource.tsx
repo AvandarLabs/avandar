@@ -1,9 +1,7 @@
-import { StockRect } from "../../../primitives/StockRect";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { CitationUnderline } from "../CitationUnderline";
-import { getSourceSheetGeometryFromSelectionAndFrame } from "../getSourceSheetGeometryFromSelectionAndFrame";
 import { SourcePassageCopy } from "../SourcePassageCopy/SourcePassageCopy";
 import { SourceSheet } from "./SourceSheet";
+import { useSourceCopySheet } from "./useSourceCopySheet";
 import type { Input } from "../ProvenancePeelback.schema";
 import type { ReactNode } from "react";
 
@@ -27,7 +25,7 @@ export function ProvenanceSource({
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const motion = GraphicThemeHooks.useGraphicMotion();
   const selected = source.id === input.selectedSourceId;
-  const { x, y, height, angle } = getSourceSheetGeometryFromSelectionAndFrame({
+  const { pose, sheet } = useSourceCopySheet({
     motion,
     index,
     otherIndex,
@@ -35,6 +33,8 @@ export function ProvenanceSource({
     frame,
     arrangement: input.sourceArrangement,
   });
+  const { x, y, angle } = pose;
+  const { width, height, radius } = sheet;
   return (
     <g
       data-source-sheet={source.id}
@@ -42,20 +42,16 @@ export function ProvenanceSource({
       opacity={motion.reveal(frame, 14 + index * motion.stagger.list)}
     >
       <SourceSheet
+        width={width}
         height={height}
         angle={angle}
+        radius={radius}
         stroke={selected ? accent : tokens.color.line}
       />
       <SourcePassageCopy
-        source={source}
-        selected={selected}
+        {...{ source, selected, index, frame, sheet, accent }}
         showLocators={input.showLocators}
-        height={height}
-        accent={accent}
       />
-      {selected ? (
-        <CitationUnderline source={source} frame={frame} accent={accent} />
-      ) : undefined}
     </g>
   );
 }

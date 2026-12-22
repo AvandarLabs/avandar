@@ -16,17 +16,14 @@ type Props = GraphicProps & {
 /**
  * A conserved slab becomes proportionally weighted, externally labeled pieces.
  */
-export function WorkDecomposition({
-  frame,
-  input,
-  accent,
-}: Readonly<Props>): ReactNode {
+export function WorkDecomposition(props: Readonly<Props>): ReactNode {
+  const { frame, input, accent } = props;
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
   const motion = GraphicThemeHooks.useGraphicMotion();
   const separation = motion.ramp(frame, 86, motion.scale(38));
   const pieces = getWorkPartitionFromInput(input);
-  const total = input.workItems.reduce((sum, item) => {
+  const totalEffort = input.workItems.reduce((sum, item) => {
     return sum + item.effort;
   }, 0);
   return (
@@ -55,7 +52,11 @@ export function WorkDecomposition({
       />
       <g opacity={separation}>
         <WorkGroupingLabel input={input} accent={accent} />
-        <WorkUnitAndEffortLabels input={input} accent={accent} total={total} />
+        <WorkUnitAndEffortLabels
+          input={input}
+          accent={accent}
+          totalEffort={totalEffort}
+        />
       </g>
     </g>
   );

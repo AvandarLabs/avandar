@@ -1,4 +1,3 @@
-import { SketchedShape } from "../../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getTransferSceneFromFrame } from "./getTransferSceneFromFrame";
 import { TransferArtifact } from "./TransferArtifact/TransferArtifact";
@@ -30,6 +29,7 @@ export function PortableWorkTransfer({
           <TransferArtifact
             key={artifact.id}
             artifact={artifact}
+            index={index}
             x={50}
             y={210 + index * 86}
             isCopy={false}

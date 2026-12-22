@@ -15,6 +15,26 @@ type Slot = [
   maxLines: number,
   color?: string,
 ];
+function _getFits({
+  input,
+  phaseField,
+}: Readonly<{ input: Input; phaseField: "before" | "after" }>) {
+  return [
+    { slotId: "activity.label", fieldPath: ["activity", "label"] },
+    {
+      slotId: `phaseLabels.${phaseField}`,
+      fieldPath: ["phaseLabels", phaseField],
+    },
+    { slotId: "caption", fieldPath: ["caption"] },
+    ...input.adaptations.map((_adaptation, index) => {
+      return {
+        slotId: `adaptations.${index}.label`,
+        fieldPath: ["adaptations", index, "label"],
+      };
+    }),
+  ];
+}
+
 /**
  * Authored labels occupy fixed slots with complete text at every accepted
  * bound.
@@ -44,13 +64,16 @@ export function ClassroomLabels({ input, frame }: Readonly<Props>): ReactNode {
       ];
     }),
   ];
+  const phaseField = frame < 72 ? "before" : "after";
+  const fits = _getFits({ input, phaseField });
   return (
     <g>
-      {slots.map(([text, x, y, width, fontSize, maxLines, color]) => {
+      {slots.map(([text, x, y, width, fontSize, maxLines, color], index) => {
         return (
           <FitText
             key={`${x}:${y}`}
             {...{ text, x, y, width, fontSize, maxLines, color }}
+            fit={fits[index]}
             breakLongWords
             normalizeWhitespace
           />

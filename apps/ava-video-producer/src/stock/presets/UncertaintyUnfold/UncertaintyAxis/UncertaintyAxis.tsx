@@ -16,6 +16,7 @@ export function UncertaintyAxis(props: Readonly<Props>): ReactNode {
       <UncertaintyContextLabel {...presentation} />
       <FitText
         text={props.input.estimate.label}
+        fit={{ slotId: "estimate.label", fieldPath: ["estimate", "label"] }}
         x={100}
         y={128}
         width={760}
@@ -34,6 +35,7 @@ export function UncertaintyAxis(props: Readonly<Props>): ReactNode {
       />
       <FitText
         text={String(props.input.axis.min)}
+        fit={{ slotId: "axis.min", fieldPath: ["axis", "min"] }}
         x={100}
         y={238}
         width={200}

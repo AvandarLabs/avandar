@@ -15,6 +15,7 @@ export function ShadeLegend({ input }: Readonly<Props>): ReactNode {
   return (
     <g>
       {input.installations.map((item, index) => {
+        const zoneIndex = input.zones.findIndex(propEq("id", item.zoneId));
         return (
           <g key={item.id} data-label-owner={item.id}>
             <rect
@@ -27,17 +28,23 @@ export function ShadeLegend({ input }: Readonly<Props>): ReactNode {
             />
             <SceneLabel
               text={item.label}
+              fit={{
+                slotId: `installations.${index}.label`,
+                fieldPath: ["installations", index, "label"],
+              }}
               x={45 + index * 225}
               y={450}
               width={195}
-              lines={3}
             />
             <SceneLabel
-              text={input.zones.find(propEq("id", item.zoneId))!.label}
+              text={input.zones[zoneIndex].label}
+              fit={{
+                slotId: `installations.${index}.zoneLabel`,
+                fieldPath: ["zones", zoneIndex, "label"],
+              }}
               x={45 + index * 225}
               y={496}
               width={195}
-              lines={3}
             />
           </g>
         );

@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 
 type Props = {
   output: Input["outputs"][number];
+  index: number;
   source: Input["source"];
   showRules: boolean;
   tokens: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>;
@@ -14,6 +15,7 @@ type Props = {
 /** Displays the affine rule when rule copy is enabled. */
 export function RehearsalRuleLabel({
   output,
+  index,
   source,
   showRules,
   tokens,
@@ -24,6 +26,10 @@ export function RehearsalRuleLabel({
       {showRules ? (
         <FitText
           text={`${output.multiplier} × ${source.label} + (${output.offset})`}
+          fit={{
+            slotId: `outputs.${index}.rule`,
+            fieldPath: ["outputs", index, "multiplier"],
+          }}
           x={32}
           y={y + 56}
           width={896}

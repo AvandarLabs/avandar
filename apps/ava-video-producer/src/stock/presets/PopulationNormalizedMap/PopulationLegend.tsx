@@ -2,39 +2,11 @@ import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
 import { SketchedShape } from "../../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { LegendScale } from "./LegendScale";
+import { PopulationLegendCopy } from "./PopulationLegendCopy";
 import type { Input } from "./PopulationNormalizedMap.schema";
-import type { ComponentProps, ReactNode } from "react";
+import type { ReactNode } from "react";
 
 type Props = { input: Input; frame: number; accent: string };
-/** The legend's captions, with the measure and range of the current view. */
-function _buildLegendLabels({
-  input,
-  isNormalized,
-  maximum,
-}: Readonly<{
-  input: Input;
-  isNormalized: boolean;
-  maximum: number;
-}>): ComponentProps<typeof LabelSlots>["labels"] {
-  return [
-    [input.copy.context, 40, 36, 880, 18, 2],
-    [
-      isNormalized ? input.copy.normalizedLegend : input.copy.countLegend,
-      40,
-      82,
-      880,
-      14,
-      1,
-    ],
-    [`0 – ${maximum}`, 300, 112, 620, 12, 1],
-    [input.copy.records, 40, 500, 580, 12, 1],
-    [input.copy.population, 40, 539, 580, 12, 1],
-    [input.copy.per, 660, 510, 290, 12, 3],
-    [input.periodLabel, 40, 578, 600, 12, 1],
-    [String(input.rateBase), 660, 578, 250, 14, 1],
-  ];
-}
-
 /** The changed measure has an explicit legend and unchanged period and base. */
 export function PopulationLegend({
   input,
@@ -43,9 +15,8 @@ export function PopulationLegend({
 }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const isNormalized = frame >= 72;
-  const maximum = isNormalized
-    ? input.colorDomains.normalizedMaximum
-    : input.colorDomains.countMaximum;
+  const maximumField = isNormalized ? "normalizedMaximum" : "countMaximum";
+  const maximum = input.colorDomains[maximumField];
   return (
     <g
       data-legend-measure={isNormalized ? "normalized" : "count"}
@@ -57,11 +28,12 @@ export function PopulationLegend({
         profile={tokens.sketch.shape}
         stroke={tokens.color.inactive}
       />
-      <LabelSlots
-        labels={_buildLegendLabels({ input, isNormalized, maximum })}
-      />
+      <PopulationLegendCopy {...{ input, isNormalized }} />
       {isNormalized ? (
-        <LabelSlots labels={[[String(input.rateBase), 40, 140, 200, 12, 1]]} />
+        <LabelSlots
+          fits={[{ slotId: "map.rateBase", fieldPath: ["rateBase"] }]}
+          labels={[[String(input.rateBase), 40, 140, 200, 12, 1]]}
+        />
       ) : undefined}
     </g>
   );
