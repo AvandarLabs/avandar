@@ -212,6 +212,7 @@ export async function runHostedAgentTurn(
 type RunOfflineModelTurnOptions = {
   adapterOptions: Readonly<CreateChatModelAdapterOptions>;
   dataAgentTurn: DataAgentTurnOptions;
+  acquireOfflineOwnershipClaim?: () => DataAgentTurnOptions["ownershipClaim"];
   turnMessages: TurnMessages;
   sessionKind: ChatSessionKind;
   pathname: string;
@@ -239,6 +240,7 @@ export async function runOfflineModelTurn(
       questionLabel: options.turnMessages.questionLabel,
     },
     pipelineMessages: options.turnMessages.localMessages,
+    acquireOfflineOwnershipClaim: options.acquireOfflineOwnershipClaim,
     isCaseDesign: options.sessionKind === "case-design",
     page: {
       pathname: options.pathname,

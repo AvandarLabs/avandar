@@ -16,6 +16,8 @@ import type { ChatModelRunResult } from "@assistant-ui/react";
 /** What a chat turn on the offline models needs from the adapter's turn. */
 export type LocalChatTurnOptions = {
   dataAgentTurn: DataAgentTurnOptions;
+  /** Acquires an adapter-origin fallback before the offline runner starts. */
+  acquireOfflineOwnershipClaim?: () => DataAgentTurnOptions["ownershipClaim"];
   /** What is on screen, for the offline agent's page block. */
   page?: AgentPageInputs;
   /** A case-design session keeps today's offline pipeline. */
@@ -73,6 +75,13 @@ async function _runTurnOnPage(
   // Loaded on first use so the agent stays out of the main bundle.
   const { runOfflineDataAgentTurn } =
     await import("@/components/ChatPanel/useAvandarChatRuntime/runOfflineDataAgentTurn/runOfflineDataAgentTurn");
+  if (!options.dataAgentTurn.ownershipClaim && options.acquireOfflineOwnershipClaim) {
+    const claim = options.acquireOfflineOwnershipClaim();
+    if (!claim) {
+      return { content: [] };
+    }
+    options.dataAgentTurn.ownershipClaim = claim;
+  }
   return options.finishIfCurrent(
     await runOfflineDataAgentTurn(options.dataAgentTurn, options.page),
   );

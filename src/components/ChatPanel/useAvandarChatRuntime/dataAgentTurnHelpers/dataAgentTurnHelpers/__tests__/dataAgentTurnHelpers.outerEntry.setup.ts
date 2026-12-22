@@ -1,10 +1,16 @@
 import { beforeEach, afterEach, vi } from "vitest";
+import { Model } from "@avandar/models";
+import { DataAgentFeature } from "@/lib/agent/dataAgent/browser/DataAgentFeature";
 import type { DataAgentConversation } from "../../dataAgentConversation.types";
 
 /** Deferred setup boundaries and live conversations for ownership tests. */
 const outerEntry = vi.hoisted(() => {
   return {
     offline: false,
+    bundle: true,
+    post: vi.fn(),
+    offerFallback: vi.fn(),
+    runCase: vi.fn(),
     loadGadgets: vi.fn(),
     consent: vi.fn(),
     readPage: vi.fn(),
@@ -18,14 +24,14 @@ const outerEntry = vi.hoisted(() => {
 vi.mock("@/lib/analytics/AnalyticsClient", () => {
   return { AnalyticsClient: { logEvent: vi.fn() } };
 });
-vi.mock("@/lib/agent/dataAgent/browser/DataAgentFeature", () => {
-  return {
-    DataAgentFeature: {
-      isEnabled: () => {
-        return true;
-      },
-    },
-  };
+vi.mock("@/clients/APIClient", () => {
+  return { APIClient: { post: outerEntry.post } };
+});
+vi.mock("@/components/ChatPanel/useAvandarChatRuntime/offerOfflineChatFallback", () => {
+  return { offerOfflineChatFallback: outerEntry.offerFallback };
+});
+vi.mock("@/components/ChatPanel/useAvandarChatRuntime/runOfflineChatTurn/runOfflineChatTurn", () => {
+  return { runOfflineChatTurn: outerEntry.runCase };
 });
 vi.mock("@/stores/OfflineModeStore/OfflineModeStore", () => {
   return {
@@ -40,7 +46,7 @@ vi.mock("@/stores/LocalChatModelStore/LocalChatModelStore", () => {
   return {
     LocalChatModelStore: {
       isBundleDownloaded: () => {
-        return true;
+        return outerEntry.bundle;
       },
     },
   };
@@ -156,6 +162,13 @@ export const OUTER_DATASET = {
 
 beforeEach(() => {
   outerEntry.offline = false;
+  outerEntry.bundle = true;
+  window.localStorage.setItem(DataAgentFeature.storageKey, "on");
+  outerEntry.post.mockReset().mockResolvedValue(
+    Model.make("ChatResponse", { assistantText: "Hosted answer" }),
+  );
+  outerEntry.offerFallback.mockReset().mockResolvedValue(true);
+  outerEntry.runCase.mockReset().mockResolvedValue({ assistantText: "Case answer" });
   outerEntry.conversations.length = 0;
   outerEntry.loadGadgets.mockReset().mockResolvedValue(new Map());
   outerEntry.consent.mockReset().mockResolvedValue({ approved: true });

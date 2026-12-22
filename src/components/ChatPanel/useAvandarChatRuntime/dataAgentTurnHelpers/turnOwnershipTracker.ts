@@ -29,6 +29,8 @@ export type TurnOwnershipClaim = { key: string; seq: number };
 
 let _nextClaim = 0;
 const _latestByWorkspace = new Map<string, TurnOwnershipClaim>();
+const _latestClaimsByKey = new Map<string, TurnOwnershipClaim>();
+const _adapterEntriesByKey = new Map<string, number>();
 const _activeRevocations = new Map<
   string,
   {
@@ -38,6 +40,51 @@ const _activeRevocations = new Map<
     settled: Promise<void>;
   }
 >();
+
+type ChatTurnIdentity = { workspaceId: string; chatGeneration: number };
+
+function _chatKey(options: ChatTurnIdentity): string {
+  return `${options.workspaceId}:${options.chatGeneration}`;
+}
+
+/**
+ * Records data-adapter entry order for `captureChatTurnSnapshot` without
+ * changing ownership, so only an unovertaken invocation may acquire fallback.
+ */
+export function recordAdapterEntry(options: ChatTurnIdentity): number {
+  const key = _chatKey(options);
+  const seq = (_adapterEntriesByKey.get(key) ?? 0) + 1;
+  _adapterEntriesByKey.set(key, seq);
+  return seq;
+}
+
+/**
+ * Reads the claim baseline for `captureChatTurnSnapshot` to guard a later
+ * offline fallback. Looking at a claim never revokes or acquires ownership.
+ */
+export function peekLatestTurnClaim(options: ChatTurnIdentity): number {
+  return _latestClaimsByKey.get(_chatKey(options))?.seq ?? 0;
+}
+
+/**
+ * Acquires a late offline fallback for `captureChatTurnSnapshot` only while
+ * its original adapter entry and ownership baseline remain current.
+ */
+export function claimOfflineFallbackIfUnchanged(options: ChatTurnIdentity & {
+  expectedSeq: number;
+  expectedEntrySeq: number;
+  abortSignal?: AbortSignal;
+  isStale?: () => boolean;
+}): TurnOwnershipClaim | undefined {
+  if (
+    options.abortSignal?.aborted || options.isStale?.() ||
+    peekLatestTurnClaim(options) !== options.expectedSeq ||
+    _adapterEntriesByKey.get(_chatKey(options)) !== options.expectedEntrySeq
+  ) {
+    return undefined;
+  }
+  return claimTurnAtAdapterEntry(options);
+}
 
 /**
  * Claims at the synchronous outer boundary, rejecting invalid callers first.
@@ -52,10 +99,11 @@ export function claimTurnAtAdapterEntry(options: {
     return undefined;
   }
   const claim = {
-    key: `${options.workspaceId}:${options.chatGeneration}`,
+    key: _chatKey(options),
     seq: ++_nextClaim,
   };
   _latestByWorkspace.set(options.workspaceId, claim);
+  _latestClaimsByKey.set(claim.key, claim);
   _activeRevocations.forEach((active) => {
     if (
       active.workspaceId === options.workspaceId &&

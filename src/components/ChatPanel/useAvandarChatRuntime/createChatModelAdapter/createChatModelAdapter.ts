@@ -161,6 +161,7 @@ function _createOfflineTurnRunner(params: {
     return runOfflineModelTurn({
       adapterOptions: options,
       dataAgentTurn,
+      acquireOfflineOwnershipClaim: snapshot.acquireOfflineOwnershipClaim,
       turnMessages,
       sessionKind: snapshot.sessionKind,
       pathname: snapshot.currentPathname,

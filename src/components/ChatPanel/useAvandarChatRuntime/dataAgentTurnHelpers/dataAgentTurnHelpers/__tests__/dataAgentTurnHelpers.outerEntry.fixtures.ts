@@ -1,9 +1,10 @@
-import { vi } from "vitest";
+import { expect, vi } from "vitest";
 import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { createTestAdapter } from "@/components/ChatPanel/useAvandarChatRuntime/createChatModelAdapter/__tests__/createChatModelAdapter.fixtures";
 import { makeOuterAgentRecorder } from "./dataAgentTurnHelpers.outerEntry.agent.fixtures";
 import { makeOuterEditor } from "./dataAgentTurnHelpers.outerEntry.editor.fixtures";
 import { outerEntry } from "./dataAgentTurnHelpers.outerEntry.setup";
+import { DataAgentFeature } from "@/lib/agent/dataAgent/browser/DataAgentFeature";
 import type { Gadget } from "$/models/gadgets/Gadget/Gadget";
 import type { DataAgentTurnOptions } from "../../dataAgentConversation.types";
 import type { CreateChatModelAdapterOptions } from "@/components/ChatPanel/useAvandarChatRuntime/createChatModelAdapter/createChatModelAdapter";
@@ -14,6 +15,8 @@ type OuterRefs = {
   workspaceId: string;
   pathnameRef: { current: string };
   contextTrayRef: { current: readonly Gadget.Ref[] };
+  sessionKindRef: CreateChatModelAdapterOptions["sessionKindRef"];
+  lastTurnRef: CreateChatModelAdapterOptions["lastTurnRef"];
 };
 type OuterAdapterOptions = {
   refs: OuterRefs;
@@ -75,6 +78,9 @@ function _createOuterAdapter(options: OuterAdapterOptions): ChatModelAdapter {
       userRef: { current: { id: "user-1" } },
       pathnameRef: refs.pathnameRef,
       contextTrayRef: refs.contextTrayRef,
+      sessionKindRef: refs.sessionKindRef,
+      lastTurnRef: refs.lastTurnRef,
+      dataExplorerDispatch: { applyChatQueryViz: vi.fn() },
       chatPanelDispatch: dispatch,
       ..._outerEditorBindings(editor),
     }),
@@ -106,6 +112,8 @@ export function makeOuterEntryHarness(): OuterEntryHarness {
     workspaceId: `outer-entry-${crypto.randomUUID()}`,
     pathnameRef: { current: "/acme/first" },
     contextTrayRef: { current: [] },
+    sessionKindRef: { current: "data" },
+    lastTurnRef: { current: undefined },
   };
   const editor = makeOuterEditor();
   const dispatch: OuterAdapterOptions["dispatch"] = {
@@ -131,3 +139,16 @@ export function makeOuterEntryHarness(): OuterEntryHarness {
 }
 
 export { outerEntry };
+
+/** Selects real flag and connectivity inputs for the outer adapter suites. */
+export function setOuterAgentMode(options: {
+  enabled: boolean;
+  mode: "hosted" | "offline" | "disconnected";
+  bundle?: boolean;
+}): void {
+  window.localStorage.setItem(DataAgentFeature.storageKey, options.enabled ? "on" : "off");
+  expect(DataAgentFeature.isEnabled()).toBe(options.enabled);
+  outerEntry.offline = options.mode === "offline";
+  outerEntry.bundle = options.bundle ?? true;
+  vi.spyOn(navigator, "onLine", "get").mockReturnValue(options.mode !== "disconnected");
+}
