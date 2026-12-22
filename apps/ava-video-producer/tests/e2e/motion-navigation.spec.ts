@@ -110,6 +110,38 @@ test("composition sections share the atlas and offer a fitted keyboard preview",
   }
 });
 
+test("the former field grouping link opens the surviving focus study", async ({
+  page,
+}) => {
+  const filmResponse = page.waitForResponse(/\/api\/films\/focus-handoff$/);
+  await page.goto("/motion.html?film=field-grouping");
+  await expect(
+    page.getByRole("link", { name: "Compositions", exact: true }),
+  ).toHaveAttribute("aria-current", "page");
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByRole("heading", { level: 2 })).toHaveText(
+    "Focus without a connector",
+  );
+  const filmUrl = await _getFilmApiUrl({ page, dialog });
+  expect(new URL(filmUrl).pathname).toBe("/api/films/focus-handoff");
+  expect((await filmResponse).ok()).toBe(true);
+  await page.keyboard.press("Escape");
+  const cards = page.getByRole("button", { name: /^Explore / });
+  await expect(cards).toHaveCount(24);
+  await expect(page.getByRole("button", {
+    name: "Explore Product window entrances", exact: true,
+  })).toBeVisible();
+  await expect(page.getByRole("button", {
+    name: "Explore Typography reveals", exact: true,
+  })).toBeVisible();
+  await page.getByRole("searchbox", { name: "Search compositions" })
+    .fill("field group");
+  await expect(cards).toHaveCount(1);
+  await expect(cards.first()).toHaveAccessibleName(
+    "Explore Focus without a connector",
+  );
+});
+
 test("legacy links and filtered composition navigation retain their selection", async ({
   page,
 }) => {

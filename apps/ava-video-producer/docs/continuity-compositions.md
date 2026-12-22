@@ -44,13 +44,15 @@ Actual product leaves come from this worktree's source and CSS. Fixture controll
 | Family | Studies |
 | --- | --- |
 | Transitions | Shared-object handoff; frame-to-interface morph; aperture into detail; spatial continuation; occlusion wipe; aligned-layout dissolve |
-| Compositing | Action, signal, consequence; bracket a field group; focus without a connector; restrained teaching underline |
+| Compositing | Action, signal, consequence; focus without a connector (individual or grouped controls); restrained teaching underline |
 | Composition recipes | Model to workspace; record to relationships; controls and their meaning |
 | Transitions (scenes) | Stepped column wipe; field-colour cut; fly-through into colour; whip exit |
 | Composition recipes (scenes) | Tilted product window; racing pair; brand lockup and call to action; bar comparison |
-| Entrances and reveals | Window entrances; typography line reveals; heading wipe; graph packets |
+| Entrances and reveals | Product window entrances; typography reveals; heading wipe; graph packets |
 
 Each study exposes guidance, real schema paths, and its source-film link. Inputs are authored as validated storyboards, not changed through a live form editor. The gallery search and family buttons select films or studies; the existing Motion Atlas input editor continues to own individual stock-preset inputs.
+
+Focus without a connector covers both individual controls and field groups. Existing `field-grouping` preview links and the `study-field-grouping.json` storyboard path resolve to the canonical `focus-handoff` study.
 
 ### Storyboard-scene studies
 

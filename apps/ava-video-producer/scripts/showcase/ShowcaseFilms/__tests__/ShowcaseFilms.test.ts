@@ -51,6 +51,15 @@ test("homepage captions can be hidden while plan captions, frame count and sourc
   assert.equal(film.source, "apps/ava-video-producer/storyboards/home.json");
 });
 
+test("the previous field grouping ID loads the canonical focus study", async () => {
+  const previous = await ShowcaseFilms.load({ id: "field-grouping" });
+  const canonical = await ShowcaseFilms.load({ id: "focus-handoff" });
+  assert.equal(previous.id, canonical.id);
+  assert.equal(previous.source, canonical.source);
+  assert.deepEqual(previous.plan, canonical.plan);
+  assert.deepEqual(previous.theme, canonical.theme);
+});
+
 /**
  * Copies the app sources the film catalog imports, so tests can edit the
  * copy without touching this worktree.

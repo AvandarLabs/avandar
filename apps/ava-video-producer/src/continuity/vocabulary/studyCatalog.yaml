@@ -490,55 +490,17 @@
     - path: beats[].content.diagrams[].overlay
       label: Floating explanation
       description: Set departure, return, and a settled rectangle clear of the relevant product controls.
-- id: field-grouping
-  title: Bracket a field group
-  category: compositing
-  description: Use a stable rough-notation bracket to group actual configuration controls. Draw once, then hold.
-  frames: 870
-  path: explainers/study-field-grouping
-  family: vocabulary
-  sourceFilm: ontology-composite
-  goodFor: Group several related configuration controls while preserving their original layout.
-  tags:
-    - field group
-    - bracket annotation
-    - related controls
-    - configuration teaching
-    - anchored diagram
-    - keyed join
-    - sum rule
-  creativeDirection:
-    Establish why a field needs a source and a rule, then wipe into the scripted
-    mapping form and draw a stable bracket around the measured control group. Show the keyed
-    case-and-visit detail briefly before holding the sum explanation below the controls, keeping the
-    form at native scale throughout the 24-second composite beat. Use the bracket and brief circle
-    annotation as restrained teaching marks that group the controls without drawing a causal
-    connector.
-  avoid: The controls are unrelated, or a bracket would cover their labels or input values.
-  controls:
-    - path: beats[].content.source
-      label: Group bounds
-      description: Measure a rectangle around the exact controls in the group.
-    - path: beats[].content.effect
-      label: Annotation style
-      description: Use bracket to group controls without asserting a data connection.
-    - path: beats[].content.annotations
-      label: Measured annotations
-      description: Choose a seeded mark, measured native rectangle, and draw/hold/retract interval.
-    - path: beats[].content.diagrams[].overlay
-      label: Floating explanation
-      description: Set departure, return, and a settled rectangle clear of the relevant product controls.
 - id: focus-handoff
   title: Focus without a connector
   category: compositing
   description:
-    Mark the active product region while a separate diagram explains it. Useful when a line
+    Mark one control or bracket a field group while a separate diagram explains it. Useful when a line
     would imply a false data flow.
   frames: 870
   path: explainers/study-focus-handoff
   family: vocabulary
   sourceFilm: ontology-composite
-  goodFor: Direct attention to one product region while a separate diagram explains it.
+  goodFor: Direct attention to an individual control or a group of related configuration controls while a separate diagram explains them.
   tags:
     - focus spotlight
     - attention handoff
@@ -547,24 +509,32 @@
     - floating diagram
     - mapping controls
     - contextual teaching
+    - field group
+    - bracket annotation
+    - related controls
+    - configuration teaching
+    - anchored diagram
+    - keyed join
+    - sum rule
   creativeDirection:
     Move from the short configuration thesis into the full scripted mapping
     interface, marking the measured source region while its explanation floats below. The keyed
     relationship detail appears briefly before the longer sum-rule hold, with timed bracket and
     circle annotations supporting the focus treatment throughout the composite beat. Keep attention
     moving between control and explanation without a connecting line so the sequence feels guided
-    while leaving the surrounding interface readable.
+    while leaving the surrounding interface readable. For a group, widen the measured
+    source and bracket annotation together to encompass its related controls.
   avoid: A connector is required to explain a verified causal path, or the selected area is ambiguous.
   controls:
     - path: beats[].content.source
       label: Focus bounds
-      description: Choose the smallest measured region that makes the point readable.
+      description: Choose the smallest measured region that contains the relevant control or group. In this form, x=502, y=226, width=822, height=105 encompasses the mode selector and aggregation rule.
     - path: beats[].content.effect
       label: Focus treatment
-      description: Use focus when a line would imply an unsupported flow.
+      description: Use focus or bracket to mark the measured region without a causal connector.
     - path: beats[].content.annotations
       label: Measured annotations
-      description: Choose a seeded mark, measured native rectangle, and draw/hold/retract interval.
+      description: Choose a seeded mark, measured native rectangle, and draw/hold/retract interval. Match the bracket target to the focus bounds when grouping fields.
     - path: beats[].content.diagrams[].overlay
       label: Floating explanation
       description: Set departure, return, and a settled rectangle clear of the relevant product controls.
@@ -925,7 +895,7 @@
       label: Footnote
       description: Keep Fictional demonstration data visible unless the figures are sourced.
 - id: window-entrances
-  title: Window entrances
+  title: Product window entrances
   category: entrances-and-reveals
   kind: scene
   description:
@@ -971,7 +941,7 @@
       label: Landing box
       description: Tall is the box a full-bleed pull-back lands in.
 - id: typography-reveals
-  title: Typography line reveals
+  title: Typography reveals
   category: entrances-and-reveals
   kind: scene
   description:
