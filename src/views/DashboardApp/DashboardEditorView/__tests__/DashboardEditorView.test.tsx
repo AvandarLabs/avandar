@@ -1,6 +1,7 @@
 import { act } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, screen, waitFor } from "@/test-utils";
+import { resetDashboardSaveQueuesForTest } from "@/views/DashboardApp/DashboardEditorView/dashboardSaveQueue";
 import { DashboardEditorTestFixtures } from "./DashboardEditorTestFixtures";
 import { EditorRevisionProbe } from "./EditorRevisionProbe";
 import { resetCurrentPuckMockData } from "./PuckMock.helpers";
@@ -117,46 +118,67 @@ vi.mock(
   },
 );
 
-const { saveDashboard, deferredSave } = vi.hoisted<{
+type SaveArgs = {
+  id: Dashboard.Id;
+  data: Pick<Dashboard.T, "name" | "config">;
+};
+
+const { saveDashboard, deferredSave, storedRows } = vi.hoisted<{
   saveDashboard: ReturnType<typeof vi.fn>;
   deferredSave: { resolve?: () => void; pending: boolean };
+  storedRows: Map<string, Dashboard.T>;
 }>(() => {
   return {
     saveDashboard: vi.fn(),
     deferredSave: { resolve: undefined, pending: false },
+    storedRows: new Map(),
   };
 });
 beforeEach(() => {
   saveDashboard.mockClear();
   deferredSave.resolve = undefined;
   deferredSave.pending = false;
+  storedRows.clear();
+  resetDashboardSaveQueuesForTest();
   resetCurrentPuckMockData();
 });
 
 vi.mock("@/clients/dashboards/DashboardClient/DashboardClient", () => {
   const makeSaveFn = (onSuccess?: () => void) => {
-    const saveAsync = (...args: unknown[]): Promise<void> => {
-      saveDashboard(...args);
+    const saveAsync = (args: SaveArgs): Promise<Dashboard.T> => {
+      saveDashboard(args);
+      const commit = (): Dashboard.T => {
+        const current = storedRows.get(args.id)!;
+        const savedRow = {
+          ...current,
+          ...args.data,
+          updatedAt: new Date(Date.parse(current.updatedAt) + 1).toISOString(),
+        };
+        storedRows.set(args.id, structuredClone(savedRow));
+        onSuccess?.();
+        return savedRow;
+      };
       if (deferredSave.pending) {
-        return new Promise<void>((resolve) => {
+        return new Promise<Dashboard.T>((resolve) => {
           deferredSave.resolve = () => {
-            onSuccess?.();
-            resolve();
+            resolve(commit());
           };
         });
       }
-      onSuccess?.();
-      return Promise.resolve();
+      return Promise.resolve(commit());
     };
     return Object.assign(
-      (...args: unknown[]) => {
-        void saveAsync(...args);
+      (args: SaveArgs) => {
+        void saveAsync(args);
       },
       { async: saveAsync },
     );
   };
   return {
     DashboardClient: {
+      getById: async ({ id }: { id: string }) => {
+        return structuredClone(storedRows.get(id));
+      },
       useUpdate: (config: { onSuccess?: () => void }) => {
         return [makeSaveFn(config.onSuccess), false];
       },
@@ -186,7 +208,16 @@ vi.mock("@tanstack/react-router", async (importOriginal) => {
   };
 });
 
-const { renderWithProviders, _makeDashboard } = DashboardEditorTestFixtures;
+const { renderWithProviders } = DashboardEditorTestFixtures;
+
+function _makeDashboard(): Dashboard.T {
+  const dashboard = {
+    ...DashboardEditorTestFixtures._makeDashboard(),
+    updatedAt: "2026-12-21T00:00:00.000Z",
+  };
+  storedRows.set(dashboard.id, structuredClone(dashboard));
+  return dashboard;
+}
 
 describe("DashboardEditorView", () => {
   // Publishing copies the PERSISTED config, so the share button must learn
