@@ -20,6 +20,8 @@ import {
   type Input,
 } from "../../VaccinationSessionBalance.schema";
 import { assertTokensLeaveCarrierOnceFrame as _assertTokensLeaveCarrierOnceFrame } from "./assertTokensLeaveCarrierOnceFrame";
+import { SessionRouteAssertions } from "./SessionRouteAssertions";
+import { sessionRouteInputs } from "./sessionRouteInputs";
 
 test("default vaccination hold frame retains authored dose and recipient counts", () => {
   const markup = _render({ frame: 150 });
@@ -103,7 +105,7 @@ test("concentrated doses stay clear of complete recipient labels and neighboring
     [108, 150, 167].forEach((frame) => {
       const markup = _render({ frame, input });
       const labels = _getRecipientLabelBounds(markup);
-      assert.equal(labels.length, numRecipients * 2);
+      assert.equal(labels.length, numRecipients * 3);
       const tokens = Array.from(
         markup.matchAll(
           /<rect data-dose="[^"]*"[^>]* x="([^"]*)" y="([^"]*)" width="([^"]*)" height="([^"]*)"/g,
@@ -121,6 +123,151 @@ test("concentrated doses stay clear of complete recipient labels and neighboring
           );
         });
       });
+    });
+  });
+});
+
+const SESSIONS = Object.entries(sessionRouteInputs).map(([name, input]) => {
+  return { name, input };
+});
+
+test("every authored unit is drawn exactly once on every frame", () => {
+  SESSIONS.forEach(SessionRouteAssertions.assertUnitsConserved);
+});
+
+test("painted units keep two pixels from each other, closed walls and labels", () => {
+  SESSIONS.forEach(SessionRouteAssertions.assertClearance);
+});
+
+test("painted units keep their clearance under the studio themes", () => {
+  ["figtree-studio", "inter-studio"].forEach((themeId) => {
+    SESSIONS.filter(({ name }) => {
+      return ["default", "one-recipient-12", "mixed-12"].includes(name);
+    }).forEach((session) => {
+      SessionRouteAssertions.assertClearance({ ...session, themeId });
+    });
+  });
+});
+
+test("a slow, heavy, overshooting theme keeps the clearance and reveal order", () => {
+  const themeId = "slow-heavy-overshoot";
+  SESSIONS.filter(({ name }) => {
+    return ["default", "six-recipients-12", "mixed-12"].includes(name);
+  }).forEach((session) => {
+    const themed = { ...session, themeId };
+    SessionRouteAssertions.assertClearance(themed);
+    SessionRouteAssertions.assertBandClear(themed);
+    SessionRouteAssertions.assertRecipientsReadable(themed);
+    SessionRouteAssertions.assertLossColorFollowsContact(themed);
+  });
+});
+
+test("no remaining or lost unit enters the used panel", () => {
+  SESSIONS.forEach(SessionRouteAssertions.assertUnusedUnitsAvoidUsedPanel);
+});
+
+test("the transport band holds only units once the carrier is open", () => {
+  SESSIONS.forEach(SessionRouteAssertions.assertBandClear);
+});
+
+test("every recipient name is readable six frames before their first unit lands", () => {
+  SESSIONS.forEach(SessionRouteAssertions.assertRecipientsReadable);
+});
+
+test("loss color waits for a lost unit to reach the loss tray", () => {
+  SESSIONS.forEach(SessionRouteAssertions.assertLossColorFollowsContact);
+});
+
+test("opening units share one color before any outcome is known", () => {
+  SESSIONS.forEach(({ name, input }) => {
+    const fills = Array.from(
+      _render({ frame: 43, input }).matchAll(
+        /<rect data-dose=[^>]* fill="([^"]*)"/g,
+      ),
+    ).map(([, fill]) => {
+      return fill;
+    });
+    assert.equal(new Set(fills).size, 1, `${name}: ${fills.join()}`);
+  });
+});
+
+test("no total is painted until every unit has landed", () => {
+  SESSIONS.forEach(SessionRouteAssertions.assertTotalsFollowLastLanding);
+});
+
+test("the default equation is painted from frame 109 through the hold", () => {
+  Array.from({ length: 59 }, (_, index) => {
+    return 109 + index;
+  }).forEach((frame) => {
+    assert.deepEqual(
+      SessionRouteAssertions.getTotalLabels({
+        session: { name: "default", input: DEFAULT_INPUT },
+        frame,
+      }).sort(),
+      ["3", "6 = 3 + 2 + 1", "People served", "dose units"],
+      `f${frame}`,
+    );
+  });
+});
+
+test("two units for one person settle as three used units and two people", () => {
+  assert.deepEqual(
+    SessionRouteAssertions.getTotalLabels({
+      session: { name: "changed", input: fixtures[3].input },
+      frame: 150,
+    }).sort(),
+    ["2", "6 = 3 + 2 + 1", "People served", "dose units"],
+  );
+});
+
+test("each total toggle hides only its own total", () => {
+  const getLabels = (toggles: Partial<Input>) => {
+    return SessionRouteAssertions.getTotalLabels({
+      session: { name: "toggles", input: { ...DEFAULT_INPUT, ...toggles } },
+      frame: 150,
+    }).sort();
+  };
+  assert.deepEqual(getLabels({ showEquation: false }), ["3", "People served"]);
+  assert.deepEqual(getLabels({ showPeopleTotal: false }), [
+    "6 = 3 + 2 + 1",
+    "dose units",
+  ]);
+  assert.deepEqual(
+    getLabels({ showEquation: false, showPeopleTotal: false }),
+    [],
+  );
+});
+
+test("settled labels are never covered, crossed or overprinted", () => {
+  SESSIONS.forEach(SessionRouteAssertions.assertLabelsLegible);
+  ["figtree-studio", "inter-studio"].forEach((themeId) => {
+    // The studio fonts have no glyphs for the dense fixture's characters.
+    SESSIONS.filter(({ name }) => {
+      return name !== "dense";
+    }).forEach((session) => {
+      SessionRouteAssertions.assertLabelsLegible({ ...session, themeId });
+    });
+  });
+});
+
+test("seeking frames in any order draws the same picture", () => {
+  SESSIONS.forEach(({ name, input }) => {
+    const frames = [150, 44, 108, 0, 66, 43, 91, 179, 104, 88, 12, 109];
+    const forward = new Map(
+      [...frames]
+        .sort((first, second) => {
+          return first - second;
+        })
+        .map((frame) => {
+          return [frame, _render({ frame, input })];
+        }),
+    );
+    frames.forEach((frame) => {
+      assert.equal(
+        _render({ frame, input }),
+        forward.get(frame),
+        `${name} f${frame}`,
+      );
     });
   });
 });

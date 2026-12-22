@@ -1,53 +1,64 @@
 import { propEq } from "@avandar/utils";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { SceneLabel } from "./SceneLabel";
-import { SessionTotalValue } from "./SessionTotalValue";
+import { SessionTotal } from "./SessionTotal";
 import type { Input } from "./VaccinationSessionBalance.schema";
 import type { ReactNode } from "react";
 
+type Props = { input: Input; frame: number; totalsAt: number };
+
 const OUTCOMES = ["administered", "remaining", "discarded"] as const;
-type Props = { input: Input; frame: number };
+const EQUATION_X = 32;
+const PEOPLE_X = 596;
+
+/** Room for an equation: its digits, then its three signs and spacing. */
+function _getEquationWidth(equation: string): number {
+  return 18 * (equation.match(/\d/g) ?? []).length + 112;
+}
+
 /**
- * The conservation equation and unique-person count are separate quantities.
+ * The conservation equation and the number of distinct people, kept apart
+ * because one person may receive several units. `VaccinationSessionBalance`
+ * draws both, and nothing here is painted before `totalsAt`.
  */
-export function SessionTotals({ input, frame }: Readonly<Props>): ReactNode {
+export function SessionTotals({
+  input,
+  frame,
+  totalsAt,
+}: Readonly<Props>): ReactNode {
   const motion = GraphicThemeHooks.useGraphicMotion();
   const unitCounts = OUTCOMES.map((outcome) => {
     return input.units.filter(propEq("outcome", outcome)).length;
   });
+  const equation = `${input.units.length} = ${unitCounts.join(" + ")}`;
   return (
-    <g opacity={motion.reveal(frame, 112)}>
+    // A ramp is still 0 on its own cue, so cue one frame ahead of the first
+    // painted frame.
+    <g opacity={motion.reveal(frame, totalsAt - 1)}>
       {input.showEquation ? (
         <g data-equation={unitCounts.join("+")}>
-          <SceneLabel
-            fit={{ slotId: "copy.unit", fieldPath: ["copy", "unit"] }}
-            text={input.copy.unit}
-            x={32}
-            y={495}
-            width={400}
-          />
-          <SessionTotalValue
+          <SessionTotal
             slotId="doseEquation"
             field="units"
-            x={32}
-            value={`${input.units.length} = ${unitCounts.join(" + ")}`}
+            x={EQUATION_X}
+            value={equation}
+            copyField="unit"
+            caption={input.copy.unit}
+            captionX={EQUATION_X + _getEquationWidth(equation)}
+            captionWidth={320}
           />
         </g>
       ) : undefined}
       {input.showPeopleTotal ? (
         <g data-people-total={input.recipients.length}>
-          <SceneLabel
-            fit={{ slotId: "copy.people", fieldPath: ["copy", "people"] }}
-            text={input.copy.people}
-            x={540}
-            y={495}
-            width={385}
-          />
-          <SessionTotalValue
+          <SessionTotal
             slotId="peopleTotal"
             field="recipients"
-            x={540}
+            x={PEOPLE_X}
             value={input.recipients.length}
+            copyField="people"
+            caption={input.copy.people}
+            captionX={PEOPLE_X + 30}
+            captionWidth={316}
           />
         </g>
       ) : undefined}

@@ -6,6 +6,7 @@ type Props = {
   slotId: string;
   field: "units" | "recipients";
   x: number;
+  y: number;
   value: number | string;
 };
 
@@ -14,6 +15,7 @@ export function SessionTotalValue({
   slotId,
   field,
   x,
+  y,
   value,
 }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
@@ -23,7 +25,7 @@ export function SessionTotalValue({
     <MeasuredSvgText role="data" fit={{ slotId, fieldPath: [field] }}>
       <text
         x={x}
-        y={570}
+        y={y}
         fill={tokens.color.text}
         fontSize={fontSize}
         fontWeight={data.fontWeight}

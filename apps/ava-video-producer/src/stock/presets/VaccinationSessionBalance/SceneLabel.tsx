@@ -10,6 +10,7 @@ type Props = {
   width: number;
   lines?: number;
   color?: string;
+  anchor?: "start" | "middle" | "end";
 };
 /** Fixed readable labels preserve original authored copy in aria. */
 export function SceneLabel({
@@ -20,6 +21,7 @@ export function SceneLabel({
   width,
   lines = 3,
   color,
+  anchor,
 }: Readonly<Props>): ReactNode {
   return (
     <FitText
@@ -33,6 +35,7 @@ export function SceneLabel({
       breakLongWords
       normalizeWhitespace
       color={color}
+      anchor={anchor}
     />
   );
 }
