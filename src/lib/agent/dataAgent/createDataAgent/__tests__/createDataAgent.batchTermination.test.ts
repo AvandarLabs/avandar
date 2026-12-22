@@ -94,14 +94,15 @@ describe("createDataAgent Pi batch termination and outcome priority", () => {
   it("does not report a failed chart when a cap-final query skips its add", async () => {
     const failures = Array.from(
       { length: MAX_QUERY_RUNS_PER_ANSWER - 1 },
-      (_, i) =>
-        {return _batchCall([
+      (_, i) => {
+        return _batchCall([
           {
             id: `f${i}`,
             name: "run_query",
             arguments: { sql: "SELECT 1", summary: "Try" },
           },
-        ])},
+        ]);
+      },
     );
     const showQuery = vi
       .fn()
@@ -189,5 +190,4 @@ describe("createDataAgent Pi batch termination and outcome priority", () => {
       text: 'Renamed this dashboard to "New". Remember to Save your changes.',
     });
   });
-
 });

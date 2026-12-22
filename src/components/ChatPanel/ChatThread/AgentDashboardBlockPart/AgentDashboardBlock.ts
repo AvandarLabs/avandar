@@ -105,12 +105,15 @@ function _parseV1(value: unknown): AgentDashboardBlockData | undefined {
   };
 }
 
-function _isValidInsertAnchor(
-  proposal: z.infer<typeof V2InsertProposalSchema>,
-  candidates: z.infer<typeof CandidateSchema>[],
-): boolean {
-  return !("side" in proposal.placement) ||
-    (candidates.length === 1 && candidates[0]?.id === proposal.anchorDashboardId);
+function _isValidInsertAnchor({ proposal, candidates }: {
+  proposal: z.infer<typeof V2InsertProposalSchema>;
+  candidates: Array<z.infer<typeof CandidateSchema>>;
+}): boolean {
+  return (
+    !("side" in proposal.placement) ||
+    (candidates.length === 1 &&
+      candidates[0]?.id === proposal.anchorDashboardId)
+  );
 }
 
 function _parseV2(value: unknown): AgentDashboardBlockData | undefined {
@@ -138,7 +141,7 @@ function _parseV2(value: unknown): AgentDashboardBlockData | undefined {
   ) {
     return undefined;
   }
-  if (!_isValidInsertAnchor(proposal, candidates)) {
+  if (!_isValidInsertAnchor({ proposal, candidates })) {
     return undefined;
   }
   return {

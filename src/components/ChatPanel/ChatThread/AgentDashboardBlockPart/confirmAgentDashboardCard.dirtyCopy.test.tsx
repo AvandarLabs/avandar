@@ -94,14 +94,14 @@ describe("confirmAgentDashboardCard, saveDashboardEdit, and real bridge idempote
       await waitFor(() => {
         expect(handles?.stateRef.current.activeDashboardId).toBe(DASHBOARD_ID);
       });
-      act(() =>
-        {return handles!.dispatch.updateEditorData(
+      act(() => {
+        return handles!.dispatch.updateEditorData(
           _makeTestPageData({
             title: "Saved Q1",
             ids: [matchedId, "block-1", "dirty-block"],
           }),
-        )},
-      );
+        );
+      });
       let promise!: ReturnType<typeof confirmAgentDashboardCard>;
       act(() => {
         promise = confirmAgentDashboardCard({
@@ -136,7 +136,9 @@ describe("confirmAgentDashboardCard, saveDashboardEdit, and real bridge idempote
           sessionId: "s-1",
         },
         isHosted: false,
-        mask: (text) => {return text},
+        mask: (text) => {
+          return text;
+        },
       });
       expect(inputs.dashboardCardLines?.[0]).toContain(
         "matched the open editor draft while the editor had unsaved changes at confirmation time",

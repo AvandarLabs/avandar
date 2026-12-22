@@ -1,4 +1,3 @@
-import { deliverHostedEdit } from "./deliverHostedEdit";
 import { parseChatTitle } from "$/agent/dashboardBlocks/DashboardEditFields";
 import { ChatAnalyticsPayloads } from "@/components/ChatPanel/useAvandarChatRuntime/ChatAnalyticsPayloads/ChatAnalyticsPayloads";
 import {
@@ -13,12 +12,16 @@ import { shouldQueueDashboardBlock } from "@/components/ChatPanel/useAvandarChat
 import { hideEarlierDashboardRefs } from "@/lib/agent/dataAgent/pagePrivacy/hideEarlierPlaceholders/hideEarlierPlaceholders";
 import { AnalyticsClient } from "@/lib/analytics/AnalyticsClient";
 import { buildPendingDashboardBlock } from "@/views/DashboardApp/AvaPage/pblocks/buildPendingDashboardBlock/buildPendingDashboardBlock";
+import { deliverHostedEdit } from "./deliverHostedEdit";
 import type { ChatPageContext } from "$/models/chat/ChatPageContext/ChatPageContext";
 import type { ChatResponse } from "$/models/chat/ChatResponse/ChatResponse";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { RetryContextSource } from "@/components/ChatPanel/useAvandarChatRuntime/chatRuntimeTurnHelpers";
-import type { DashboardEditBridge, DashboardEditDeliveryOutcome } from "@/views/DashboardApp/DashboardEditorStateManager/DashboardEditBridgeContext";
 import type { DashboardEdit } from "@/views/DashboardApp/AvaPage/utils/applyDashboardEdit/applyDashboardEdit";
+import type {
+  DashboardEditBridge,
+  DashboardEditDeliveryOutcome,
+} from "@/views/DashboardApp/DashboardEditorStateManager/DashboardEditBridgeContext";
 import type {
   DashboardEditorAppState,
   DashboardEditorStateManager,

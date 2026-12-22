@@ -47,12 +47,11 @@ describe("createDataAgent Pi batch termination and outcome priority", () => {
   it("sends only kept history to the successor after a canceled lookup consent", async () => {
     let resolveConsent!: (approved: boolean) => void;
     const controller = new AbortController();
-    const approveValuesForModel = vi.fn(
-      () =>
-        {return new Promise<boolean>((resolve) => {
-          resolveConsent = resolve;
-        })},
-    );
+    const approveValuesForModel = vi.fn(() => {
+      return new Promise<boolean>((resolve) => {
+        resolveConsent = resolve;
+      });
+    });
     const script = scriptedStream([
       textMessage("Kept answer"),
       toolCallMessage("lookup_values", {
@@ -86,7 +85,9 @@ describe("createDataAgent Pi batch termination and outcome priority", () => {
       host: _makeHost({
         readColumnValues: vi.fn().mockResolvedValue(["Late approved value"]),
         approveValuesForModel,
-        isTurnActive: () => {return !controller.signal.aborted},
+        isTurnActive: () => {
+          return !controller.signal.aborted;
+        },
       }),
       policy: TEST_POLICY,
       streamFn,
@@ -97,9 +98,9 @@ describe("createDataAgent Pi batch termination and outcome priority", () => {
     const canceled = dataAgent.ask("Canceled lookup question", {
       signal: controller.signal,
     });
-    await vi.waitFor(() =>
-      {return expect(approveValuesForModel).toHaveBeenCalledTimes(1)},
-    );
+    await vi.waitFor(() => {
+      return expect(approveValuesForModel).toHaveBeenCalledTimes(1);
+    });
     // The conversation lifecycle aborts Pi along with the per-ask signal.
     controller.abort();
     dataAgent.agent.abort();
@@ -282,5 +283,4 @@ describe("createDataAgent Pi batch termination and outcome priority", () => {
     expect(renamedReply.failure).toBeUndefined();
     expect(renamedReply.state.dashboardAction?.kind).toBe("rename");
   });
-
 });

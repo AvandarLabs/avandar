@@ -1,7 +1,15 @@
 import type { FrameLocator } from "@playwright/test";
 
 /** Measures a dashboard grid for the table sizing browser test. */
-export async function measureDashboardGridMetrics(frame: FrameLocator) {
+export async function measureDashboardGridMetrics(frame: FrameLocator): Promise<{
+  gridHeight: number;
+  headerHeight: number;
+  rowHeight: number;
+  borders: number;
+  scrollbarHeight: number;
+  scrollWidth: number;
+  clientWidth: number;
+}> {
   return frame
     .locator("[data-tile-id]")
     .first()
@@ -36,4 +44,3 @@ export async function measureDashboardGridMetrics(frame: FrameLocator) {
       };
     });
 }
-

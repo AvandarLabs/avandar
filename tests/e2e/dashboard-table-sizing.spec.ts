@@ -1,13 +1,13 @@
 import { expect, test } from "./fixtures/e2e.fixture";
 import { signInWithEmailPassword } from "./helpers/auth";
 import { createDashboardWithDataVizBlock } from "./helpers/createDashboardWithDataVizBlock";
+import { measureDashboardGridMetrics } from "./helpers/measureDashboardGridMetrics";
 import { deleteDashboardsByIds } from "./helpers/seedDashboard";
 import {
   createSupabaseAdminClient,
   getWorkspaceIdBySlug,
 } from "./helpers/supabaseAdminClient";
 import { LONG_WAIT, MEDIUM_WAIT } from "./helpers/timeouts";
-import { measureDashboardGridMetrics } from "./helpers/measureDashboardGridMetrics";
 
 const SCREENSHOT_DIR =
   ".temp/feat-ava-873-dashboard-chat-title-placement/acceptance";

@@ -328,5 +328,4 @@ describe("confirmAgentDashboardCard, saveDashboardEdit, and real bridge idempote
     expect(handles!.stateRef.current.editorData?.content).toHaveLength(5);
     _expectAnalyticsBlockCount({ calls: 3, blockCountAfter: 5 });
   });
-
 });

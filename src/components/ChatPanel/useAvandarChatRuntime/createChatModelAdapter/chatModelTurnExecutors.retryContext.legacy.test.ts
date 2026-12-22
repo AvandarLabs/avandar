@@ -55,6 +55,16 @@ const _TEST_MESSAGES = [
   }),
 ];
 
+const _TURN_MESSAGES = {
+  apiMessages: _TEST_MESSAGES,
+  localMessages: _TEST_MESSAGES,
+  localTokenMessages: _TEST_MESSAGES,
+  hostedChatMessages: _TEST_MESSAGES,
+  gadgetContext: undefined,
+  mentionCount: 0,
+  questionLabel: "Call it SecretClinicTitle",
+};
+
 function _runSingleHostedTurn(options: {
   adapterOptions: CreateChatModelAdapterOptions;
   route: { dashboardId?: string; epoch: number };
@@ -65,15 +75,7 @@ function _runSingleHostedTurn(options: {
   });
   const applyResponseIfCurrent = createApplyResponseIfCurrent({
     adapterOptions: options.adapterOptions,
-    turnMessages: {
-      apiMessages: _TEST_MESSAGES,
-      localMessages: _TEST_MESSAGES,
-      localTokenMessages: _TEST_MESSAGES,
-      hostedChatMessages: _TEST_MESSAGES,
-      gadgetContext: undefined,
-      mentionCount: 0,
-      questionLabel: "Call it SecretClinicTitle",
-    },
+    turnMessages: _TURN_MESSAGES,
     currentUser: undefined,
     currentPageContext: pageContext,
     workspaceId: "ws-1" as Workspace.Id,
@@ -91,7 +93,9 @@ function _runSingleHostedTurn(options: {
     editorRoute: options.route,
     dashboardEditorState:
       options.adapterOptions.dashboardEditorStateRef.current,
-    allocateDashboardToken: () => {return "anchor-1"},
+    allocateDashboardToken: () => {
+      return "anchor-1";
+    },
     sessionKind: "data",
     consentAcks: [],
     isGenerationStale: _NOT_STALE,

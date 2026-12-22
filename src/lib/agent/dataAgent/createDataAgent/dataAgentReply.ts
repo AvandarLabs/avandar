@@ -4,8 +4,14 @@ import type { DataAgentRunState } from "@/lib/agent/dataAgent/DataAgentRunState"
 import type { Agent } from "@earendil-works/pi-agent-core";
 import type { AssistantMessage } from "@earendil-works/pi-ai";
 
-function _findLastAssistant(messages: Agent["state"]["messages"]): AssistantMessage | undefined {
-  return [...messages].reverse().find((message) => message.role === "assistant") as AssistantMessage | undefined;
+function _findLastAssistant(
+  messages: Agent["state"]["messages"],
+): AssistantMessage | undefined {
+  return [...messages]
+    .reverse()
+    .find((message) => {return message.role === "assistant"}) as
+    | AssistantMessage
+    | undefined;
 }
 
 /** Whether the answer ended on a chart whose query cap ran out. */
@@ -36,9 +42,7 @@ export function getDataAgentReplyFailure(
   _messages: Agent["state"]["messages"],
   state: DataAgentRunState,
 ): DataAgentReplyFailure | undefined {
-  return _endedOnFailedChart(state)
-    ? "chart_not_built"
-    : undefined;
+  return _endedOnFailedChart(state) ? "chart_not_built" : undefined;
 }
 
 /**
@@ -71,4 +75,3 @@ export function getDataAgentReplyText(
     .trim();
   return text || state.lastQuery?.summary || "";
 }
-

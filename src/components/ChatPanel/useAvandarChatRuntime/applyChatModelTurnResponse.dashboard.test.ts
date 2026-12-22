@@ -5,9 +5,7 @@ import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForT
 import { AvaDexie } from "@/db/dexie/AvaDexie";
 import { AnalyticsClient } from "@/lib/analytics/AnalyticsClient";
 import { applyChatModelTurnResponse } from "./applyChatModelTurnResponse";
-import {
-  activateDashboardRenameLocale,
-} from "./dataAgentTurnHelpers/__tests__/dashboardRenameHistory.fixtures";
+import { activateDashboardRenameLocale } from "./dataAgentTurnHelpers/__tests__/dashboardRenameHistory.fixtures";
 import type { ChatRuntimeCopy } from "@/components/ChatPanel/useAvandarChatRuntime/chatRuntimeTurnHelpers";
 
 vi.mock("@/lib/analytics/AnalyticsClient", () => {
@@ -35,12 +33,16 @@ vi.mock(
 beforeEach(() => {
   applyChatTurnResponseMock.mockReset().mockReturnValue({ content: [] });
 });
-afterEach(async () => {return activateDashboardRenameLocale("en")});
+afterEach(async () => {
+  return activateDashboardRenameLocale("en");
+});
 
 describe("applyChatModelTurnResponse dashboard edits", () => {
   beforeEach(async () => {
     await AvaDexie.DB.ClarificationAuditEntry.clear();
-    const actual = await vi.importActual<typeof import("@/components/ChatPanel/applyChatTurnResponse/applyChatTurnResponse")>("@/components/ChatPanel/applyChatTurnResponse/applyChatTurnResponse");
+    const actual = await vi.importActual<
+      typeof import("@/components/ChatPanel/applyChatTurnResponse/applyChatTurnResponse")
+    >("@/components/ChatPanel/applyChatTurnResponse/applyChatTurnResponse");
     applyChatTurnResponseMock.mockImplementation(actual.applyChatTurnResponse);
   });
   it("confirms a hosted dashboard rename with a Save reminder and drops late route mismatches", async () => {

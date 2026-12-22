@@ -1,6 +1,9 @@
 import type { ApplyHostedDashboardEditOptions } from "./applyHostedDashboardEdit";
 import type { DashboardEdit } from "@/views/DashboardApp/AvaPage/utils/applyDashboardEdit/applyDashboardEdit";
-import type { DashboardEditBridge, DashboardEditDeliveryOutcome } from "@/views/DashboardApp/DashboardEditorStateManager/DashboardEditBridgeContext";
+import type {
+  DashboardEditBridge,
+  DashboardEditDeliveryOutcome,
+} from "@/views/DashboardApp/DashboardEditorStateManager/DashboardEditBridgeContext";
 
 type DeliverHostedEditResult = {
   outcome: DashboardEditDeliveryOutcome | "failed";
@@ -81,4 +84,3 @@ export async function deliverHostedEdit(options: {
   dispatch.queuePendingBlock({ pendingId, block: edit.item, dashboardId });
   return { outcome: edit.placement.fallback ? "fallback" : "applied" };
 }
-

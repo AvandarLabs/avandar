@@ -17,10 +17,13 @@ import type { CreateChatModelAdapterOptions } from "@/components/ChatPanel/useAv
 const sendOpenRouterRequestMock = vi.fn();
 vi.mock(
   "@sbfn/chat/PostChatMessages/openRouter/sendOpenRouterRequest.ts",
-  () => {return {
-    sendOpenRouterRequest: (...args: unknown[]) =>
-      {return sendOpenRouterRequestMock(...args)},
-  }},
+  () => {
+    return {
+      sendOpenRouterRequest: (...args: unknown[]) => {
+        return sendOpenRouterRequestMock(...args);
+      },
+    };
+  },
 );
 
 const DASHBOARD_ID = "11111111-1111-4111-8111-111111111111";
@@ -67,6 +70,16 @@ const _TEST_MESSAGES = [
   }),
 ];
 
+const _TURN_MESSAGES = {
+  apiMessages: _TEST_MESSAGES,
+  localMessages: _TEST_MESSAGES,
+  localTokenMessages: _TEST_MESSAGES,
+  hostedChatMessages: _TEST_MESSAGES,
+  gadgetContext: undefined,
+  mentionCount: 0,
+  questionLabel: "Call it SecretClinicTitle",
+};
+
 function _runSingleHostedTurn(options: {
   adapterOptions: CreateChatModelAdapterOptions;
   route: { dashboardId?: string; epoch: number };
@@ -77,15 +90,7 @@ function _runSingleHostedTurn(options: {
   });
   const applyResponseIfCurrent = createApplyResponseIfCurrent({
     adapterOptions: options.adapterOptions,
-    turnMessages: {
-      apiMessages: _TEST_MESSAGES,
-      localMessages: _TEST_MESSAGES,
-      localTokenMessages: _TEST_MESSAGES,
-      hostedChatMessages: _TEST_MESSAGES,
-      gadgetContext: undefined,
-      mentionCount: 0,
-      questionLabel: "Call it SecretClinicTitle",
-    },
+    turnMessages: _TURN_MESSAGES,
     currentUser: undefined,
     currentPageContext: pageContext,
     workspaceId: "ws-1" as Workspace.Id,
@@ -103,7 +108,9 @@ function _runSingleHostedTurn(options: {
     editorRoute: options.route,
     dashboardEditorState:
       options.adapterOptions.dashboardEditorStateRef.current,
-    allocateDashboardToken: () => {return "anchor-1"},
+    allocateDashboardToken: () => {
+      return "anchor-1";
+    },
     sessionKind: "data",
     consentAcks: [],
     isGenerationStale: _NOT_STALE,
@@ -142,31 +149,29 @@ describe("chatModelTurnExecutors hosted dashboard retryContext", () => {
   });
 
   it("keeps mixed SQL and rename out of visible text and retry context", async () => {
-    sendOpenRouterRequestMock
-      .mockReset()
-      .mockResolvedValueOnce({
-        text: "Counted and renamed dashboard",
-        message: {
-          tool_calls: [
-            {
-              function: {
-                name: "generateSql",
-                arguments: JSON.stringify({
-                  sql: "SELECT 1",
-                  summary: "Counted and renamed dashboard",
-                }),
-              },
+    sendOpenRouterRequestMock.mockReset().mockResolvedValueOnce({
+      text: "Counted and renamed dashboard",
+      message: {
+        tool_calls: [
+          {
+            function: {
+              name: "generateSql",
+              arguments: JSON.stringify({
+                sql: "SELECT 1",
+                summary: "Counted and renamed dashboard",
+              }),
             },
-            {
-              function: {
-                name: "renameDashboard",
-                arguments: JSON.stringify({ title: "New" }),
-              },
+          },
+          {
+            function: {
+              name: "renameDashboard",
+              arguments: JSON.stringify({ title: "New" }),
             },
-          ],
-        },
-        usage: OpenRouterUsage.empty,
-      });
+          },
+        ],
+      },
+      usage: OpenRouterUsage.empty,
+    });
     const turn = await runChatTurn({
       messages: _TEST_MESSAGES,
       context: Model.make("ChatPageContext", {
@@ -310,5 +315,4 @@ describe("chatModelTurnExecutors hosted dashboard retryContext", () => {
     });
     expect(queuePendingEdit).toHaveBeenCalledOnce();
   });
-
 });

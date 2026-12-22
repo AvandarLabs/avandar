@@ -27,4 +27,3 @@ export function replaceSystemPrompt({
   }
   agent.state.messages = [{ ...leading, content: systemPrompt }, ...rest];
 }
-

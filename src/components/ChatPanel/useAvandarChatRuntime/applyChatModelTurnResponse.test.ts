@@ -39,7 +39,9 @@ vi.mock(
 beforeEach(() => {
   applyChatTurnResponseMock.mockReset().mockReturnValue({ content: [] });
 });
-afterEach(async () => {return activateDashboardRenameLocale("en")});
+afterEach(async () => {
+  return activateDashboardRenameLocale("en");
+});
 
 describe("applyChatModelTurnResponse", () => {
   it("labels the explorer's prompt with the question label", async () => {
@@ -174,7 +176,9 @@ describe("applyChatModelTurnResponse question cards", () => {
           workspaceId: "workspace-rename-history",
           turnId: "hosted-private-rename",
           editorRoute: { dashboardId, epoch: 1 },
-          isGenerationStale: () => {return false},
+          isGenerationStale: () => {
+            return false;
+          },
           copyRef: { current: {} as ChatRuntimeCopy },
           parseSqlRef: { current: vi.fn() },
           dashboardEditorStateRef: { current: {} },
@@ -270,5 +274,4 @@ describe("applyChatModelTurnResponse question cards", () => {
       }),
     );
   });
-
 });

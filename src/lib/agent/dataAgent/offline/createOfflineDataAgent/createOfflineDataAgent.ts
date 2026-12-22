@@ -1,4 +1,3 @@
-import { hasToolResultSinceUser, replaceSystemPrompt } from "./offlineTranscriptHelpers";
 import { splitAgentTurnText } from "$/agent/pageContext/buildAgentTurnText";
 import { getDashboardContextFromTurnBlocks } from "$/agent/pageContext/getDashboardContextFromTurnBlocks/getDashboardContextFromTurnBlocks";
 import { createDataAgent } from "@/lib/agent/dataAgent/createDataAgent/createDataAgent";
@@ -22,6 +21,10 @@ import {
   createLocalModel,
   createLocalModelStreamFn,
 } from "@/lib/agent/localModels/createLocalModelStreamFn/createLocalModelStreamFn";
+import {
+  hasToolResultSinceUser,
+  replaceSystemPrompt,
+} from "./offlineTranscriptHelpers";
 import type { DataAgentDataset } from "$/agent/dataAgent/buildDataAgentSystemPrompt";
 import type { TurnDashboardContext } from "$/agent/pageContext/getDashboardContextFromTurnBlocks/getDashboardContextFromTurnBlocks";
 import type {

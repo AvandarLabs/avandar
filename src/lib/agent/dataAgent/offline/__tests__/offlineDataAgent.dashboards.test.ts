@@ -1,5 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
-import { buildTurnTexts, createHost, createLlm, DASHBOARD_PAGE, US } from "@/lib/agent/dataAgent/offline/__tests__/offlineDataAgent.fixtures";
+import {
+  buildTurnTexts,
+  createHost,
+  createLlm,
+  DASHBOARD_PAGE,
+  US,
+} from "@/lib/agent/dataAgent/offline/__tests__/offlineDataAgent.fixtures";
 import { createOfflineDataAgent } from "@/lib/agent/dataAgent/offline/createOfflineDataAgent/createOfflineDataAgent";
 
 describe("offline dashboard requests", () => {
@@ -71,10 +77,15 @@ describe("offline dashboard requests", () => {
     );
     const host = createHost();
     const answer = llm.complete;
-    llm.complete = (request) =>
-      {return request.modelId === "router"
-        ? Promise.resolve({ text: '{"route":"data"}', promptTokens: 1, completionTokens: 1 })
-        : answer(request)};
+    llm.complete = (request) => {
+      return request.modelId === "router"
+        ? Promise.resolve({
+            text: '{"route":"data"}',
+            promptTokens: 1,
+            completionTokens: 1,
+          })
+        : answer(request);
+    };
     const agent = createOfflineDataAgent({
       datasets: [US],
       host,
@@ -87,7 +98,9 @@ describe("offline dashboard requests", () => {
     const reply = await agent.ask(text, { latestQuestion: message });
     expect(
       JSON.stringify(
-        requests.find((request) => {return request.modelId === "answer"})?.jsonSchema,
+        requests.find((request) => {
+          return request.modelId === "answer";
+        })?.jsonSchema,
       ).includes('"reply"'),
     ).toBe(edit);
     if (edit) {
@@ -98,5 +111,4 @@ describe("offline dashboard requests", () => {
       expect(reply.text).toBe("Count.");
     }
   });
-
 });

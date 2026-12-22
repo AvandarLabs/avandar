@@ -9,17 +9,22 @@ import {
   RENAME_DASHBOARD_TOOL,
 } from "$/agent/dataAgent/dataAgentTools";
 import { SqlTableAlias } from "$/models/chat/SqlTableAlias/SqlTableAlias";
+import {
+  getDataAgentReplyFailure,
+  getDataAgentReplyText,
+} from "@/lib/agent/dataAgent/createDataAgent/dataAgentReply";
 import { createAddDashboardBlockTool } from "@/lib/agent/dataAgent/createDataAgentTools/addDashboardBlockTool";
-import { getDataAgentReplyFailure, getDataAgentReplyText } from "@/lib/agent/dataAgent/createDataAgent/dataAgentReply";
-export { getDataAgentReplyFailure, getDataAgentReplyText } from "@/lib/agent/dataAgent/createDataAgent/dataAgentReply";
+
+export {
+  getDataAgentReplyFailure,
+  getDataAgentReplyText,
+} from "@/lib/agent/dataAgent/createDataAgent/dataAgentReply";
 import { createAskUserTool } from "@/lib/agent/dataAgent/createDataAgentTools/askUserTool";
 import { createPluginAiTool } from "@/lib/agent/dataAgent/createDataAgentTools/createPluginAiTool";
 import { createLookupValuesTool } from "@/lib/agent/dataAgent/createDataAgentTools/lookupValuesTool";
 import { createPlanQueryTool } from "@/lib/agent/dataAgent/createDataAgentTools/planQueryTool";
 import { createRenameDashboardTool } from "@/lib/agent/dataAgent/createDataAgentTools/renameDashboardTool";
-import {
-  createRunQueryTool,
-} from "@/lib/agent/dataAgent/createDataAgentTools/runQueryTool";
+import { createRunQueryTool } from "@/lib/agent/dataAgent/createDataAgentTools/runQueryTool";
 import {
   beginDataAgentRun,
   createDataAgentRunState,
@@ -288,20 +293,31 @@ function _trackUsage(agent: Agent) {
   return { run, unsubscribe };
 }
 
-function _createAsk({ options, agent, state, turnCounter, aliases }: {
+type CreateAskOptions = {
   options: Readonly<CreateDataAgentOptions>;
   agent: Agent;
   state: DataAgentRunState;
   turnCounter: { turns: number };
   aliases: ReturnType<typeof SqlTableAlias.fromSchema>;
-}): DataAgent["ask"] {
+};
+
+function _createAsk({
+  options,
+  agent,
+  state,
+  turnCounter,
+  aliases,
+}: CreateAskOptions): DataAgent["ask"] {
   return async (message, askOptions) => {
     if (askOptions?.signal?.aborted) {
       throw Object.assign(new Error("Aborted"), { name: "AbortError" });
     }
     const transcriptLength = agent.state.messages.length;
     const userTextsLength = state.userTexts.length;
-    Object.assign(state, beginDataAgentRun(state, message, askOptions?.latestQuestion));
+    Object.assign(
+      state,
+      beginDataAgentRun(state, message, askOptions?.latestQuestion),
+    );
     turnCounter.turns = 0;
     agent.state.tools = createDataAgentToolList(options, aliases, state);
     agent.state.model = options.policy.primary.model;
@@ -310,7 +326,10 @@ function _createAsk({ options, agent, state, turnCounter, aliases }: {
     try {
       await agent.prompt(message);
       _throwIfModelCallFailed({ messages: agent.state.messages, state });
-      return _buildReply({ messages: agent.state.messages, run: { state, ...run } });
+      return _buildReply({
+        messages: agent.state.messages,
+        run: { state, ...run },
+      });
     } finally {
       unsubscribe();
       if (askOptions?.signal?.aborted) {
