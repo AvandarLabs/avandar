@@ -1,5 +1,8 @@
 import { useLingui } from "@lingui/react/macro";
 import { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
+import { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
+import { CategoryValueProperty } from "@/clients/maps/MapLayerSpatialQuery/CategoryValueProperty";
+import { MapLayerSpatialFeatureProperties } from "@/clients/maps/MapLayerSpatialQuery/MapLayerSpatialQuery.constants";
 import { CanvasDrawer } from "@/components/CanvasDrawer/CanvasDrawer";
 import { ClusterFeatureTable } from "@/views/GisApp/panels/FeatureInspector/ClusterFeatureTable/ClusterFeatureTable";
 import { FeatureInspectorHeader } from "@/views/GisApp/panels/FeatureInspector/FeatureInspectorHeader/FeatureInspectorHeader";
@@ -49,6 +52,23 @@ type Props = {
   placeActions?: PlaceFeatureActionHandlers;
 };
 
+/** The layer's own columns that its popup leaves out. */
+function _getExcludedColumnNames(layer: MapLayer.T): string[] {
+  const popupColumnNames = MapLayer.toPopupColumnNames(layer);
+  return popupColumnNames === "all"
+    ? []
+    : layer.source.queryColumns
+        .map(QueryColumn.getDerivedColumnName)
+        .filter((name) => {
+          return !popupColumnNames.includes(name);
+        });
+}
+
+/**
+ * Drops the columns the popup leaves out and the keys only paint reads. What
+ * a query computes for a feature, such as a cell's value or why it is
+ * suppressed, is not one of the layer's columns, so it always stays.
+ */
 function _filterPopupProperties(
   options: Readonly<{
     layer: MapLayer.T | undefined;
@@ -59,14 +79,13 @@ function _filterPopupProperties(
   if (!layer) {
     return properties;
   }
-  const popupColumnNames = MapLayer.toPopupColumnNames(layer);
-  if (popupColumnNames === "all") {
-    return properties;
-  }
-  const allowedKeys = new Set(popupColumnNames);
+  const hiddenKeys = new Set([
+    MapLayerSpatialFeatureProperties.classIndex,
+    ..._getExcludedColumnNames(layer),
+  ]);
   return Object.fromEntries(
     Object.entries(properties).filter(([key]) => {
-      return allowedKeys.has(key);
+      return !hiddenKeys.has(key) && !CategoryValueProperty.isName(key);
     }),
   );
 }
@@ -74,8 +93,8 @@ function _filterPopupProperties(
 /**
  * The clicked place and the fields it shows. A place's `place_id` only
  * identifies the row for Edit, Move, and Delete, so it is never shown.
- * When the layer restricts its popup fields, excluded paint columns are
- * filtered out of `visibleProperties` while `properties` stays intact.
+ * `visibleProperties` leaves out what the popup should not show, while
+ * `properties` stays intact for the popup link and place actions.
  */
 function _getPlaceView(
   options: Readonly<{

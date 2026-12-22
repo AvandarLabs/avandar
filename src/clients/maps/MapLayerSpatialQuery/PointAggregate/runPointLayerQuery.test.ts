@@ -85,7 +85,11 @@ async function _run(
     runQuery: (rawSql: string) => Promise<QueryResult.T<UnknownRow>>;
     zoomBand?: number;
     valueColumnName?: string;
-    categoryColumn?: { columnName: string; isText: boolean };
+    categoryColumn?: {
+      columnName: string;
+      propertyName: string;
+      isText: boolean;
+    };
   }>,
 ) {
   return await runPointLayerQuery({
@@ -233,10 +237,14 @@ describe("runPointLayerQuery", () => {
     });
     await _run({
       runQuery,
-      categoryColumn: { columnName: "facility_type", isText: true },
+      categoryColumn: {
+        columnName: "facility_type",
+        propertyName: "cell_category",
+        isText: true,
+      },
     });
     expect(calls.at(-1)).toContain(
-      'mode(__point_aggregate_category) AS "__avandar_category_value"',
+      'mode(__point_aggregate_category) AS "cell_category"',
     );
   });
 

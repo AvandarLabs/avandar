@@ -5,6 +5,7 @@ import { getForbiddenMapPropertyNames } from "@/clients/maps/getForbiddenMapProp
 import { applySnapshotSensitivity } from "@/clients/maps/MapSnapshot/compileMapSnapshot/applySnapshotSensitivity";
 import { cutSnapshotFeatureProperties } from "@/clients/maps/MapSnapshot/compileMapSnapshot/cutSnapshotFeatureProperties";
 import { createPublicMapConfigFromMapConfig } from "@/clients/maps/MapSnapshot/createPublicMapConfigFromMapConfig/createPublicMapConfigFromMapConfig";
+import { MapSnapshotPublishError } from "@/clients/maps/MapSnapshot/MapSnapshotPublishError";
 import { createLayerGeometryCache } from "@/views/GisApp/layers/createLayerGeometryCache/createLayerGeometryCache";
 import { createMapOverlayFromMapConfig } from "@/views/GisApp/layers/createMapOverlayFromMapConfig";
 import { getQueryLayersFromMapLayers } from "@/views/GisApp/layers/getQueryLayersFromMapLayers/getQueryLayersFromMapLayers";
@@ -12,8 +13,6 @@ import { MapLayerData } from "@/views/GisApp/layers/MapLayerData/MapLayerData";
 import { PersistedLayerLegends } from "@/views/GisApp/layers/PersistedLayerLegends/PersistedLayerLegends";
 import { makeLayerRender } from "@/views/GisApp/layers/useAvaMapRender/makeLayerRender";
 import { runMapLayerQuery } from "@/views/GisApp/layers/useMapLayersData/runMapLayerQuery";
-import { getPlacesLayerDatasetId } from "@/views/GisApp/places/getPlacesLayerDatasetId/getPlacesLayerDatasetId";
-import { isPlaceIdColumn } from "@/views/GisApp/places/withPlaceIdColumn/withPlaceIdColumn";
 import type { AvaMap } from "$/models/AvaMap/AvaMap";
 import type { AvaMapConfig } from "$/models/AvaMap/AvaMapConfig/AvaMapConfig";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
@@ -103,21 +102,17 @@ function _getBoundLocationColumnIds(layer: MapLayer.T): Set<QueryColumn.Id> {
   return new Set();
 }
 
-/**
- * Rejects layers whose classified color binds to a forbidden location or
- * places `place_id` column, preventing private values from leaking into
- * published `symbology.color.categories` or `legend.entries`.
- */
-function _assertSafeClassifiedColorColumn(
+/** True when a layer's classified color reads a column that is never public. */
+function _isColoredByPrivateColumn(
   options: Readonly<{
     layer: MapLayer.T;
     placesDatasetIds: ReadonlySet<Dataset.Id>;
   }>,
-): void {
+): boolean {
   const { layer, placesDatasetIds } = options;
   const colorColumnId = MapLayer.getClassifiedColorColumnId(layer);
   if (!colorColumnId) {
-    return;
+    return false;
   }
   const combined = [
     ...layer.source.queryColumns,
@@ -135,21 +130,42 @@ function _assertSafeClassifiedColorColumn(
         return column.baseColumn.id;
       }),
   );
-  const isPlacesLayer =
-    getPlacesLayerDatasetId(layer, placesDatasetIds) !== undefined;
-  const isForbidden =
+  return (
     boundLocationIds.has(colorColumnId) ||
     (colorColumn !== undefined &&
       (forbiddenNames.has(QueryColumn.getDerivedColumnName(colorColumn)) ||
-        boundBaseIds.has(colorColumn.baseColumn.id) ||
-        (isPlacesLayer && isPlaceIdColumn(colorColumn))));
-  if (isForbidden) {
-    const columnName = colorColumn
-      ? QueryColumn.getDerivedColumnName(colorColumn)
-      : colorColumnId;
-    throw new Error(
-      `Cannot publish: map layer "${layer.name}" classifies color by forbidden column "${columnName}".`,
-    );
+        boundBaseIds.has(colorColumn.baseColumn.id)))
+  );
+}
+
+/**
+ * Stops the publish when any layer is colored by a location column or a
+ * places layer's `place_id`, whose values would otherwise go public in the
+ * layer's categories and legend. The error names every such layer, so the
+ * author can fix them all at once.
+ */
+function _assertNoPrivateColorColumns({
+  layers,
+  options,
+}: {
+  layers: readonly MapLayer.T[];
+  options: CompileMapSnapshotOptions;
+}): void {
+  const layerNames = layers
+    .filter((layer) => {
+      return _isColoredByPrivateColumn({
+        layer,
+        placesDatasetIds: options.placesDatasetIds,
+      });
+    })
+    .map(prop("name"));
+  if (layerNames.length > 0) {
+    throw new MapSnapshotPublishError({
+      reason: "colorsByPrivateColumn",
+      mapId: options.mapId,
+      mapName: options.mapName,
+      layerNames,
+    });
   }
 }
 
@@ -158,10 +174,6 @@ async function _compileLayer(
   options: CompileLayerOptions,
 ): Promise<CompiledLayer> {
   const { layer, context } = options;
-  _assertSafeClassifiedColorColumn({
-    layer,
-    placesDatasetIds: options.placesDatasetIds,
-  });
   const data = await runMapLayerQuery({
     layer,
     context,
@@ -222,8 +234,10 @@ async function _compileVisibleLayers(
     stack,
     overlay: createMapOverlayFromMapConfig(options.mapConfig),
   };
+  const publishableLayers = _getPublishableLayers(stack);
+  _assertNoPrivateColorColumns({ layers: publishableLayers, options });
   const compiledLayers: CompiledLayer[] = [];
-  for (const layer of _getPublishableLayers(stack)) {
+  for (const layer of publishableLayers) {
     // Layers compile one at a time so DuckDB holds one layer's rows at once.
     compiledLayers.push(
       await _compileLayer({
@@ -250,8 +264,9 @@ async function _compileVisibleLayers(
  * Displaced points are keyed by `queryContext.jitterSalt`, the map's secret
  * salt. It is read but never written into the snapshot.
  *
- * @throws SensitivityViolationError when a layer would publish geometry its
- * policy forbids, or any error that kept a layer from drawing. Nothing is
+ * @throws MapSnapshotPublishError when a layer is colored by a column that is
+ * never public, SensitivityViolationError when a layer would publish geometry
+ * its policy forbids, or any error that kept a layer from drawing. Nothing is
  * published partially.
  */
 export async function compileMapSnapshot(

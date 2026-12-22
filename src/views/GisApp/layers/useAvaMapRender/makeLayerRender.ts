@@ -1,6 +1,6 @@
-import { propEq } from "@avandar/utils";
+import { isDefined } from "@avandar/utils";
 import { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
-import { MapLayerSpatialFeatureProperties } from "@/clients/maps/MapLayerSpatialQuery/MapLayerSpatialQuery.constants";
+import { CategoryValueProperty } from "@/clients/maps/MapLayerSpatialQuery/CategoryValueProperty";
 import { PointAggregateProperties } from "@/clients/maps/MapLayerSpatialQuery/PointAggregate/PointAggregate.constants";
 import { DisputedBoundary } from "@/views/GisApp/layers/DisputedBoundary/DisputedBoundary";
 import { getBoundsFromFeatureCollection } from "@/views/GisApp/layers/getBoundsFromFeatureCollection/getBoundsFromFeatureCollection";
@@ -64,25 +64,11 @@ function _makeRenderedLayerSpec(
 /**
  * The feature properties a layer's geometry must carry.
  *
- * An aggregated layer's cells are painted from the counts they carry, so those
- * columns have to survive the row-to-GeoJSON conversion even when the layer's
- * popup configuration names an explicit column list that cannot mention them.
+ * An aggregated layer's cells are painted from the counts they carry, and some
+ * categorical layers from a category value computed in SQL, so those columns
+ * have to survive the row-to-GeoJSON conversion even when the layer's popup
+ * configuration names an explicit column list that cannot mention them.
  */
-function _hasBigIntCategoricalColor(layer: MapLayer.T): boolean {
-  if (
-    layer.symbology.type === "heatmap" ||
-    layer.symbology.color.type !== "categorical"
-  ) {
-    return false;
-  }
-  const colorColumnId = MapLayer.getClassifiedColorColumnId(layer);
-  if (!colorColumnId) {
-    return false;
-  }
-  const column = layer.source.queryColumns.find(propEq("id", colorColumnId));
-  return column?.baseColumn.dataType === "bigint";
-}
-
 function _getPropertyColumnNames(options: {
   layer: MapLayer.T;
   isAggregated: boolean;
@@ -91,17 +77,11 @@ function _getPropertyColumnNames(options: {
   if (configured === "all") {
     return configured;
   }
-  const extraNames: string[] = [];
-  if (options.isAggregated) {
-    extraNames.push(
-      PointAggregateProperties.pointCount,
-      PointAggregateProperties.abbreviated,
-      MapLayerSpatialFeatureProperties.categoryValue,
-    );
-  } else if (_hasBigIntCategoricalColor(options.layer)) {
-    extraNames.push(MapLayerSpatialFeatureProperties.categoryValue);
-  }
-  return extraNames.length > 0 ? [...configured, ...extraNames] : configured;
+  return [
+    ...configured,
+    ...(options.isAggregated ? Object.values(PointAggregateProperties) : []),
+    CategoryValueProperty.getNameFromLayer(options.layer),
+  ].filter(isDefined);
 }
 
 /**

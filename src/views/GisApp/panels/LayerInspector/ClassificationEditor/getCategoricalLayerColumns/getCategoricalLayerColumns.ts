@@ -1,6 +1,6 @@
 import { AvaDataType } from "$/models/datasets/AvaDataType/AvaDataType";
 import { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
-import { isPlaceIdColumn } from "@/views/GisApp/places/withPlaceIdColumn/withPlaceIdColumn";
+import { getPlaceIdColumns } from "@/views/GisApp/places/withPlaceIdColumn/withPlaceIdColumn";
 import type { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 
 /** Eligible categorical columns partitioned with text columns first. */
@@ -56,8 +56,8 @@ function _getBoundBaseColumnIds(
 /**
  * Returns the layer columns eligible for categorical color classification,
  * excluding bound location/geometry columns (by both query column ID and
- * `baseColumn.id`), places `place_id` columns, list columns, and temporal
- * columns, with text columns partitioned first.
+ * `baseColumn.id`), a places layer's `place_id` under any alias, list
+ * columns, and temporal columns, with text columns partitioned first.
  *
  * Used by `ClassificationEditor`, `ClassificationColorModeSelect`,
  * `CategoricalControls`, and `CategoricalColumnSelect`.
@@ -75,7 +75,7 @@ export function getCategoricalLayerColumns(
     ...(layer.source.sourceColumns ?? []),
   ];
   const boundBaseIds = _getBoundBaseColumnIds({ combined, boundColumnIds });
-  const isPlacesLayer = options?.isPlacesLayer === true;
+  const placeIdColumns = options?.isPlacesLayer ? getPlaceIdColumns(layer) : [];
   const seenBaseIds = new Set<string>();
   const textColumns: QueryColumn.T[] = [];
   const otherColumns: QueryColumn.T[] = [];
@@ -86,7 +86,7 @@ export function getCategoricalLayerColumns(
       seenBaseIds.has(baseId) ||
       boundColumnIds.has(column.id) ||
       boundBaseIds.has(baseId) ||
-      (isPlacesLayer && isPlaceIdColumn(column)) ||
+      placeIdColumns.includes(column) ||
       QueryColumn.isList(column) ||
       AvaDataType.isTemporal(column.baseColumn.dataType)
     ) {

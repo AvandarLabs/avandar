@@ -3,8 +3,8 @@ import { quoteSqlIdentifier } from "@avandar/utils/sql";
 import { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 import { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
 import { structuredQueryToSql } from "$/models/queries/StructuredQuery/structuredQueryToSql/structuredQueryToSql";
+import { CategoryValueProperty } from "../CategoryValueProperty";
 import { compileLatLngOverlaySql } from "../compileLatLngOverlaySql/compileLatLngOverlaySql";
-import { MapLayerSpatialFeatureProperties } from "../MapLayerSpatialQuery.constants";
 import type { MapOverlay } from "../compileMapLayerSpatialQuery/compileMapLayerSpatialQuery.types";
 import type { MapLayerFeatureSource } from "../FeatureSourceSqlHelpers/FeatureSourceSqlHelpers";
 
@@ -26,6 +26,21 @@ function _getBigIntCategoricalColumnName(
     return undefined;
   }
   return QueryColumn.getDerivedColumnName(column);
+}
+
+/**
+ * Adds the exact text of a BIGINT color column to the layer's rows, since the
+ * browser rounds the number itself. Other layers' SQL comes back unchanged.
+ */
+function _withBigIntCategoryValue(
+  options: Readonly<{ layer: MapLayer.T; sql: string }>,
+): string {
+  const { layer, sql } = options;
+  const columnName = _getBigIntCategoricalColumnName(layer);
+  const propertyName = CategoryValueProperty.getNameFromLayer(layer);
+  return columnName && propertyName
+    ? `SELECT *, CAST(${quoteSqlIdentifier(columnName)} AS VARCHAR) AS ${quoteSqlIdentifier(propertyName)} FROM (${sql}) AS "__avandar_lat_lng_category_source"`
+    : sql;
 }
 
 /**
@@ -63,13 +78,9 @@ export function compileLatLngLayerSourceSql(
     timeColumnDataType: timeColumn?.baseColumn.dataType,
     spatialFilterEnvelopeSql: options.spatialFilterEnvelopeSql,
   });
-  const bigIntCategoryColumnName = _getBigIntCategoricalColumnName(layer);
-  const sql = bigIntCategoryColumnName
-    ? `SELECT *, CAST(${quoteSqlIdentifier(bigIntCategoryColumnName)} AS VARCHAR) AS ${quoteSqlIdentifier(MapLayerSpatialFeatureProperties.categoryValue)} FROM (${overlaySql}) AS "__avandar_lat_lng_category_source"`
-    : overlaySql;
   return {
     type: "rows",
-    sql,
+    sql: _withBigIntCategoryValue({ layer, sql: overlaySql }),
     latitudeColumnName: coordinates.latitudeColumnName,
     longitudeColumnName: coordinates.longitudeColumnName,
   };

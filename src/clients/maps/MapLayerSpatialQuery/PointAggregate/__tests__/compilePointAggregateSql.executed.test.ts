@@ -34,6 +34,9 @@ const FIXTURE_SQL = `
 
 const SOURCE_SQL = 'SELECT * FROM "observations"';
 
+/** Output column the aggregate writes each cell's category to. */
+const CATEGORY_PROPERTY_NAME = "cell_category";
+
 /** Rows in the fixture that carry a coordinate a map can actually place. */
 const MAPPABLE_ROW_COUNT = 5;
 
@@ -212,7 +215,7 @@ describe("compilePointAggregateSql executed", () => {
     expect(rows.length).toBeLessThanOrEqual(121);
   });
 
-  it("projects trimmed mode into __avandar_category_value for a text categoryColumn and ignores blank/tab/newline strings", async () => {
+  it("projects trimmed mode into the requested property for a text categoryColumn and ignores blank/tab/newline strings", async () => {
     const sql = compilePointAggregateSql({
       sourceSql: `SELECT * FROM (VALUES
         (10.0000, 10.0000, E' Clinic\\t'),
@@ -224,7 +227,11 @@ describe("compilePointAggregateSql executed", () => {
       latitudeColumnName: "lat",
       longitudeColumnName: "lon",
       cellsAcross: 32,
-      categoryColumn: { columnName: "facility_type", isText: true },
+      categoryColumn: {
+        columnName: "facility_type",
+        propertyName: CATEGORY_PROPERTY_NAME,
+        isText: true,
+      },
     });
 
     const rows = await withDuckDb(async (connection: DuckDBConnection) => {
@@ -235,13 +242,13 @@ describe("compilePointAggregateSql executed", () => {
     expect(rows).toHaveLength(2);
     const categories = rows
       .map((row) => {
-        return String(row.__avandar_category_value);
+        return String(row[CATEGORY_PROPERTY_NAME]);
       })
       .sort();
     expect(categories).toEqual(["Clinic", "Hospital"]);
   });
 
-  it("projects untrimmed mode into __avandar_category_value for a non-text categoryColumn", async () => {
+  it("projects untrimmed mode into the requested property for a non-text categoryColumn", async () => {
     const sql = compilePointAggregateSql({
       sourceSql: `SELECT * FROM (VALUES
         (10.0000, 10.0000, 2),
@@ -251,7 +258,11 @@ describe("compilePointAggregateSql executed", () => {
       latitudeColumnName: "lat",
       longitudeColumnName: "lon",
       cellsAcross: 32,
-      categoryColumn: { columnName: "tier", isText: false },
+      categoryColumn: {
+        columnName: "tier",
+        propertyName: CATEGORY_PROPERTY_NAME,
+        isText: false,
+      },
     });
 
     const rows = await withDuckDb(async (connection: DuckDBConnection) => {
@@ -260,7 +271,7 @@ describe("compilePointAggregateSql executed", () => {
     });
 
     expect(rows).toHaveLength(1);
-    expect(Number(rows[0]?.__avandar_category_value)).toBe(2);
+    expect(Number(rows[0]?.[CATEGORY_PROPERTY_NAME])).toBe(2);
   });
 
   it("projects both sum(value) and mode(category) without collision when categoryColumn matches valueColumnName or is named point_count", async () => {
@@ -274,7 +285,11 @@ describe("compilePointAggregateSql executed", () => {
       longitudeColumnName: "lon",
       cellsAcross: 32,
       valueColumnName: "deaths",
-      categoryColumn: { columnName: "deaths", isText: false },
+      categoryColumn: {
+        columnName: "deaths",
+        propertyName: CATEGORY_PROPERTY_NAME,
+        isText: false,
+      },
     });
     const pointCountNamedSql = compilePointAggregateSql({
       sourceSql: `SELECT * FROM (VALUES
@@ -285,7 +300,11 @@ describe("compilePointAggregateSql executed", () => {
       latitudeColumnName: "lat",
       longitudeColumnName: "lon",
       cellsAcross: 32,
-      categoryColumn: { columnName: "point_count", isText: true },
+      categoryColumn: {
+        columnName: "point_count",
+        propertyName: CATEGORY_PROPERTY_NAME,
+        isText: true,
+      },
     });
 
     const { sameColumnRows, pointCountNamedRows } = await withDuckDb(
@@ -301,11 +320,11 @@ describe("compilePointAggregateSql executed", () => {
 
     expect(sameColumnRows).toHaveLength(1);
     expect(Number(sameColumnRows[0]?.deaths)).toBe(9);
-    expect(Number(sameColumnRows[0]?.__avandar_category_value)).toBe(2);
+    expect(Number(sameColumnRows[0]?.[CATEGORY_PROPERTY_NAME])).toBe(2);
 
     expect(pointCountNamedRows).toHaveLength(1);
     expect(Number(pointCountNamedRows[0]?.point_count)).toBe(3);
-    expect(pointCountNamedRows[0]?.__avandar_category_value).toBe("Clinic");
+    expect(pointCountNamedRows[0]?.[CATEGORY_PROPERTY_NAME]).toBe("Clinic");
   });
 
   it("preserves exact decimal text for adjacent unsafe BIGINT category values", async () => {
@@ -319,6 +338,7 @@ describe("compilePointAggregateSql executed", () => {
       cellsAcross: 32,
       categoryColumn: {
         columnName: "external_id",
+        propertyName: CATEGORY_PROPERTY_NAME,
         isText: false,
         isBigInt: true,
       },
@@ -331,7 +351,7 @@ describe("compilePointAggregateSql executed", () => {
 
     const values = rows
       .map((row) => {
-        return String(row.__avandar_category_value);
+        return String(row[CATEGORY_PROPERTY_NAME]);
       })
       .sort();
     expect(values).toEqual(["9007199254740992", "9007199254740993"]);

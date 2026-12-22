@@ -4,6 +4,7 @@ import { uuid } from "$/lib/uuid";
 import { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 import { AvaDataType } from "$/models/datasets/AvaDataType/AvaDataType";
 import { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
+import { CategoryValueProperty } from "@/clients/maps/MapLayerSpatialQuery/CategoryValueProperty";
 import { classifyLayerGeometry } from "@/views/GisApp/layers/useAvaMapRender/classifyLayerGeometry/classifyLayerGeometry";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
@@ -69,7 +70,11 @@ describe("classifyLayerGeometry categorical color", () => {
           value: { type: "queryColumn", column: col.id },
           categories: [
             { value: "Clinic", label: "", color: "#0072b2" },
-            { value: "Hospital", label: " General hospital ", color: "#e69f00" },
+            {
+              value: "Hospital",
+              label: " General hospital ",
+              color: "#e69f00",
+            },
           ],
           other: { color: "#969696", label: "" },
           noData: { color: "#ced4da", label: "" },
@@ -177,7 +182,7 @@ describe("classifyLayerGeometry categorical color", () => {
     ]);
   });
 
-  it("matches legacy padded category values against trimmed feature values and prefers __avandar_category_value when present", () => {
+  it("matches padded saved categories against trimmed feature values, and prefers the category value SQL computed, even when it is null", () => {
     const col = _makeColumn({ name: "facility_type" });
     const base = MapLayer.makeEmpty("Facilities");
     const layer: MapLayer.T = {
@@ -197,12 +202,14 @@ describe("classifyLayerGeometry categorical color", () => {
       },
     };
 
+    const categoryValueName = CategoryValueProperty.getNameFromLayer(layer)!;
+
     const result = classifyLayerGeometry({
       layer,
       geometry: _makeGeometry([
         { facility_type: "Clinic" },
-        { facility_type: "Hospital", __avandar_category_value: "Clinic" },
-        { facility_type: "Clinic", __avandar_category_value: null },
+        { facility_type: "Hospital", [categoryValueName]: "Clinic" },
+        { facility_type: "Clinic", [categoryValueName]: null },
       ]),
       hasQueryData: true,
     });
@@ -216,5 +223,48 @@ describe("classifyLayerGeometry categorical color", () => {
       { type: "value", color: "#0072b2", label: "Clinic", count: 2 },
       { type: "noData", color: "#ced4da", label: "", count: 1 },
     ]);
+  });
+
+  it("reads the color column, not an unrelated source column named like a category value", () => {
+    const countryColumn = _makeColumn({ name: "country" });
+    const lookalikeColumn = _makeColumn({ name: "__avandar_category_value" });
+    const base = MapLayer.makeEmpty("Offices");
+    const layer: MapLayer.T = {
+      ...base,
+      source: {
+        ...base.source,
+        queryColumns: [countryColumn, lookalikeColumn],
+      },
+      symbology: {
+        type: "circle",
+        radius: MapLayer.defaultSymbolRadius,
+        stroke: { width: 1, color: "#ffffff" },
+        color: {
+          type: "categorical",
+          value: { type: "queryColumn", column: countryColumn.id },
+          categories: [
+            { value: "USA", label: "", color: "#0072b2" },
+            { value: "CAN", label: "", color: "#e69f00" },
+          ],
+          other: { color: "#969696", label: "" },
+          noData: { color: "#ced4da", label: "" },
+        },
+      },
+    };
+
+    const result = classifyLayerGeometry({
+      layer,
+      geometry: _makeGeometry([
+        { country: "USA", __avandar_category_value: "CAN" },
+        { country: "CAN", __avandar_category_value: "USA" },
+      ]),
+      hasQueryData: true,
+    });
+
+    expect(
+      result.geometry.featureCollection.features.map((feature) => {
+        return feature.properties?.__avandar_class_index;
+      }),
+    ).toEqual([0, 1]);
   });
 });

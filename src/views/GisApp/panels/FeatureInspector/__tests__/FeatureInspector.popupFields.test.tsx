@@ -1,0 +1,192 @@
+import { Model } from "@avandar/models";
+import { createRef } from "react";
+import { describe, expect, it, vi } from "vitest";
+import { uuid } from "$/lib/uuid";
+import { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
+import { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
+import { CategoryValueProperty } from "@/clients/maps/MapLayerSpatialQuery/CategoryValueProperty";
+import { render, screen } from "@/test-utils";
+import { MapLayerUpdates } from "@/views/GisApp/layers/MapLayerUpdates/MapLayerUpdates";
+import { FeatureInspector } from "@/views/GisApp/panels/FeatureInspector/FeatureInspector";
+import type { Dataset } from "$/models/datasets/Dataset/Dataset";
+import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
+import type { Workspace } from "$/models/Workspace/Workspace";
+
+function _renderInspector(
+  options: Readonly<{ layer: MapLayer.T; feature: GeoJSON.Feature }>,
+): void {
+  render(
+    <FeatureInspector
+      opened
+      onClose={vi.fn()}
+      feature={options.feature}
+      cluster={undefined}
+      layer={options.layer}
+      canvasRef={createRef<HTMLDivElement>()}
+      mapRef={{ current: undefined }}
+      onRowClick={vi.fn()}
+      onBackToTable={vi.fn()}
+    />,
+  );
+}
+
+function _makeColumn(name: string): QueryColumn.T {
+  const now = new Date().toISOString();
+  return QueryColumn.makeFromDatasetColumn(
+    Model.make("DatasetColumn", {
+      id: uuid<DatasetColumn.Id>(),
+      datasetId: uuid<Dataset.Id>(),
+      workspaceId: uuid<Workspace.Id>(),
+      createdAt: now,
+      updatedAt: now,
+      name,
+      originalName: name,
+      originalDataType: "VARCHAR",
+      dataType: "varchar",
+      detectedDataType: "VARCHAR",
+      description: undefined,
+      columnIdx: 0,
+    }),
+  );
+}
+
+function _makeFeature(properties: Record<string, unknown>): GeoJSON.Feature {
+  return {
+    type: "Feature",
+    geometry: { type: "Point", coordinates: [0, 0] },
+    properties,
+  };
+}
+
+/** A lat/lng layer whose popup lists its columns, as auto-binding leaves it. */
+function _makeAutoBoundLayer(): MapLayer.T {
+  const latitude = _makeColumn("lat");
+  const longitude = _makeColumn("lng");
+  const queryColumns = [latitude, longitude, _makeColumn("name")];
+  const base = MapLayer.makeEmpty("Facilities");
+  return MapLayerUpdates.withDefaultPopupColumns({
+    layer: {
+      ...base,
+      source: { ...base.source, queryColumns },
+      geoBinding: {
+        type: "latLngColumns",
+        latitude: latitude.id,
+        longitude: longitude.id,
+      },
+    },
+    availableColumns: queryColumns,
+  });
+}
+
+/** A layer colored by `status`, with a popup of all fields or just `name`. */
+function _makeStatusColoredLayer(
+  popupFields: "allFields" | "nameOnly",
+): MapLayer.T {
+  const nameColumn = _makeColumn("name");
+  const statusColumn = _makeColumn("status");
+  const base = MapLayer.makeEmpty("Facilities");
+  return {
+    ...base,
+    source: { ...base.source, queryColumns: [nameColumn, statusColumn] },
+    symbology: {
+      type: "circle",
+      radius: MapLayer.defaultSymbolRadius,
+      stroke: { width: 1, color: "#ffffff" },
+      color: {
+        type: "categorical",
+        value: { type: "queryColumn", column: statusColumn.id },
+        categories: [{ value: "Active", label: "", color: "#0072b2" }],
+        other: { color: "#969696", label: "" },
+        noData: { color: "#ced4da", label: "" },
+      },
+    },
+    popup: {
+      columnIds: popupFields === "allFields" ? "all" : [nameColumn.id],
+      action: {
+        label: "Open status",
+        urlTemplate: "https://example.test/status/{status}",
+      },
+    },
+  };
+}
+
+describe("FeatureInspector popup fields", () => {
+  it("shows why a grid cell is suppressed when the popup lists source columns", () => {
+    _renderInspector({
+      layer: MapLayerUpdates.withGridBin(_makeAutoBoundLayer()),
+      feature: _makeFeature({
+        __avandar_feature_id: "c1",
+        __avandar_boundary_name: "cell",
+        __avandar_state: "suppressed",
+      }),
+    });
+
+    expect(screen.getByText("suppressed")).toBeInTheDocument();
+  });
+
+  it("shows a boundary's name, value, and contributor count when the popup lists source columns", () => {
+    _renderInspector({
+      layer: MapLayerUpdates.withGridBin(_makeAutoBoundLayer()),
+      feature: _makeFeature({
+        __avandar_boundary_name: "North Kivu",
+        __avandar_value: 12,
+        __avandar_contributor_count: 7,
+      }),
+    });
+
+    expect(screen.getByText("North Kivu")).toBeInTheDocument();
+    expect(screen.getByText("12")).toBeInTheDocument();
+    expect(screen.getByText("7")).toBeInTheDocument();
+  });
+
+  it("shows how many rows an aggregated point stands for when the popup lists source columns", () => {
+    _renderInspector({
+      layer: _makeAutoBoundLayer(),
+      feature: _makeFeature({ point_count: 4210 }),
+    });
+
+    expect(screen.getByText("4210")).toBeInTheDocument();
+  });
+
+  it("hides a color column the popup leaves out", () => {
+    _renderInspector({
+      layer: _makeStatusColoredLayer("nameOnly"),
+      feature: _makeFeature({ name: "Clinic A", status: "Active" }),
+    });
+
+    expect(screen.getByText("Clinic A")).toBeInTheDocument();
+    expect(screen.queryByText("status")).not.toBeInTheDocument();
+    expect(screen.queryByText("Active")).not.toBeInTheDocument();
+  });
+
+  it("fills a popup link from a column the popup leaves out", () => {
+    _renderInspector({
+      layer: _makeStatusColoredLayer("nameOnly"),
+      feature: _makeFeature({ name: "Clinic A", status: "Active" }),
+    });
+
+    expect(screen.getByRole("link", { name: "Open status" })).toHaveAttribute(
+      "href",
+      "https://example.test/status/Active",
+    );
+  });
+
+  it.each(["allFields", "nameOnly"] as const)(
+    "never shows the keys only paint reads (popup: %s)",
+    (popupFields) => {
+      const layer = _makeStatusColoredLayer(popupFields);
+      _renderInspector({
+        layer,
+        feature: _makeFeature({
+          name: "Clinic A",
+          [CategoryValueProperty.getNameFromLayer(layer)!]: "Active",
+          __avandar_category_value: "Active",
+          __avandar_class_index: 0,
+        }),
+      });
+
+      expect(screen.getByText("Clinic A")).toBeInTheDocument();
+      expect(screen.queryByText(/__avandar_/)).not.toBeInTheDocument();
+    },
+  );
+});

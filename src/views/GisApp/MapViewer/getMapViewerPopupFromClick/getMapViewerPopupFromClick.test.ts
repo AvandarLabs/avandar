@@ -1,8 +1,10 @@
 import { Model } from "@avandar/models";
 import { describe, expect, it } from "vitest";
+import { uuid } from "$/lib/uuid";
 import { AvaMapConfig } from "$/models/AvaMap/AvaMapConfig/AvaMapConfig";
 import { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 import { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
+import { CategoryValueProperty } from "@/clients/maps/MapLayerSpatialQuery/CategoryValueProperty";
 import { MapLayerIds } from "@/views/GisApp/layers/MapLayerIds";
 import { getMapViewerPopupFromClick } from "@/views/GisApp/MapViewer/getMapViewerPopupFromClick/getMapViewerPopupFromClick";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
@@ -40,6 +42,42 @@ describe("getMapViewerPopupFromClick", () => {
         { name: "enrolled", value: "412" },
       ],
     });
+  });
+
+  it("hides the category value SQL computed for the layer's color", () => {
+    const layer: MapLayer.T = {
+      ...LAYER,
+      symbology: {
+        type: "circle",
+        radius: MapLayer.defaultSymbolRadius,
+        stroke: { width: 1, color: "#ffffff" },
+        color: {
+          type: "categorical",
+          value: { type: "queryColumn", column: uuid<QueryColumn.Id>() },
+          categories: [],
+          other: { color: "#969696", label: "" },
+          noData: { color: "#ced4da", label: "" },
+        },
+      },
+    };
+
+    const popup = getMapViewerPopupFromClick({
+      config: AvaMapConfig.withLayerAdded({
+        config: AvaMapConfig.makeEmpty(),
+        layer,
+      }),
+      feature: {
+        ...FEATURE,
+        properties: {
+          enrolled: 412,
+          [CategoryValueProperty.getNameFromLayer(layer)!]: "412",
+        },
+      },
+      renderedLayerId: MapLayerIds.toLayerId(layer.id),
+      placesDatasetIds: NO_PLACES,
+    });
+
+    expect(popup?.rows).toEqual([{ name: "enrolled", value: "412" }]);
   });
 
   it("ignores a click on something that is not a data layer", () => {
@@ -99,9 +137,13 @@ describe("getMapViewerPopupFromClick", () => {
     function _popupNames({
       columnIds,
       placesDatasetIds,
+      queryColumns = columns,
+      properties = feature.properties,
     }: {
       columnIds: "all" | string[];
       placesDatasetIds: ReadonlySet<Dataset.Id>;
+      queryColumns?: QueryColumn.T[];
+      properties?: GeoJSON.GeoJsonProperties;
     }): string[] | undefined {
       const base = MapLayer.makeEmpty("Clinics");
       const layer: MapLayer.T = {
@@ -109,7 +151,7 @@ describe("getMapViewerPopupFromClick", () => {
         source: {
           ...base.source,
           dataSource: dataset,
-          queryColumns: columns,
+          queryColumns,
           sourceColumns: columns,
         },
         geoBinding: {
@@ -124,7 +166,7 @@ describe("getMapViewerPopupFromClick", () => {
           config: AvaMapConfig.makeEmpty(),
           layer,
         }),
-        feature,
+        feature: { ...feature, properties },
         renderedLayerId: MapLayerIds.toLayerId(layer.id),
         placesDatasetIds,
       })?.rows.map((row) => {
@@ -152,6 +194,24 @@ describe("getMapViewerPopupFromClick", () => {
         _popupNames({
           columnIds: "all",
           placesDatasetIds: new Set([dataset.id]),
+        }),
+      ).toEqual(["name"]);
+    });
+
+    it("hides place_id on a places layer that queries it under another name", () => {
+      const aliasedPlaceId: QueryColumn.T = {
+        ...QueryColumn.makeFromDatasetColumn(
+          columns[3]!.baseColumn as DatasetColumn.T,
+        ),
+        outputAlias: "identifier",
+      };
+
+      expect(
+        _popupNames({
+          columnIds: "all",
+          placesDatasetIds: new Set([dataset.id]),
+          queryColumns: [...columns.slice(0, 3), aliasedPlaceId],
+          properties: { name: "Clinic", identifier: "p-1" },
         }),
       ).toEqual(["name"]);
     });

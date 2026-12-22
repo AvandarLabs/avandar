@@ -1,5 +1,4 @@
 import { quoteSqlIdentifier } from "@avandar/utils/sql";
-import { MapLayerSpatialFeatureProperties } from "@/clients/maps/MapLayerSpatialQuery/MapLayerSpatialQuery.constants";
 import {
   PointAggregateProperties,
   WEB_MERCATOR_MAX_LATITUDE,
@@ -21,6 +20,9 @@ const AggregateAliases = {
 /** Categorical color column aggregated with `mode()` per grid cell. */
 export type PointAggregateCategoryColumn = {
   columnName: string;
+
+  /** The output column that holds each cell's category. */
+  propertyName: string;
   isText: boolean;
   isBigInt?: boolean;
 };
@@ -177,7 +179,7 @@ export function compilePointAggregateSql(
   const categorySelection =
     options.categoryColumn === undefined
       ? ""
-      : `,\n    mode(${AggregateAliases.category}) AS ${quoteSqlIdentifier(MapLayerSpatialFeatureProperties.categoryValue)}`;
+      : `,\n    mode(${AggregateAliases.category}) AS ${quoteSqlIdentifier(options.categoryColumn.propertyName)}`;
 
   return `WITH ${AggregateAliases.source} AS (${options.sourceSql}),
   ${AggregateAliases.coordinates} AS (${_buildCoordinateProjectionSql(options)}),

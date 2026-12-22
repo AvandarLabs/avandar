@@ -190,8 +190,9 @@ function _createQueryContext(
  * publish never goes out with a map silently left behind.
  *
  * @throws MapSnapshotPublishError when a saved filter no longer matches the
- * map's data, so the snapshot would show rows the author filtered out, or
- * when the publisher cannot edit the map and so cannot read its salt.
+ * map's data, so the snapshot would show rows the author filtered out, when
+ * the publisher cannot edit the map and so cannot read its salt, or when a
+ * layer is colored by a column that is never public.
  */
 export async function createMapSnapshotFromMapId(
   options: Readonly<{ mapId: AvaMap.Id; workspaceId: Workspace.Id }>,

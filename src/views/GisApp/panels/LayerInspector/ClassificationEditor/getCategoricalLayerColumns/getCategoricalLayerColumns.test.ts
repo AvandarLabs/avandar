@@ -192,7 +192,10 @@ describe("getCategoricalLayerColumns", () => {
   });
 
   it("excludes bound lat/lng and geometry columns even when queryColumns and sourceColumns hold distinct QueryColumn.Ids for the same baseColumn.id", () => {
-    const latBase = _makeDatasetColumn({ name: "latitude", dataType: "double" });
+    const latBase = _makeDatasetColumn({
+      name: "latitude",
+      dataType: "double",
+    });
     const lngBase = _makeDatasetColumn({
       name: "longitude",
       dataType: "double",
@@ -274,5 +277,50 @@ describe("getCategoricalLayerColumns", () => {
         return c.id;
       }),
     ).toEqual([placeId.id, category.id]);
+  });
+
+  it("excludes place_id on a places layer however it is aliased, and offers the same columns on an ordinary dataset", () => {
+    const placeIdBase = _makeDatasetColumn({ name: "place_id" });
+    const aliasedPlaceId: QueryColumn.T = {
+      ...QueryColumn.makeFromDatasetColumn(placeIdBase),
+      outputAlias: "identifier",
+    };
+    const unaliasedPlaceId = QueryColumn.makeFromDatasetColumn(placeIdBase);
+    const renamedPlaceId = QueryColumn.makeFromDatasetColumn({
+      ...placeIdBase,
+      name: "site_key",
+    });
+    const category = _makeColumn({ name: "category" });
+    const base = MapLayer.makeEmpty("Places");
+    const getOfferedIds = (
+      options: Readonly<{
+        placeIdColumn: QueryColumn.T;
+        isPlacesLayer: boolean;
+      }>,
+    ): QueryColumn.Id[] => {
+      return getCategoricalLayerColumns(
+        {
+          ...base,
+          source: {
+            ...base.source,
+            queryColumns: [options.placeIdColumn, category],
+            sourceColumns: [unaliasedPlaceId],
+          },
+        },
+        { isPlacesLayer: options.isPlacesLayer },
+      ).allColumns.map((column) => {
+        return column.id;
+      });
+    };
+
+    [aliasedPlaceId, renamedPlaceId].forEach((placeIdColumn) => {
+      expect(getOfferedIds({ placeIdColumn, isPlacesLayer: true })).toEqual([
+        category.id,
+      ]);
+      expect(getOfferedIds({ placeIdColumn, isPlacesLayer: false })).toEqual([
+        placeIdColumn.id,
+        category.id,
+      ]);
+    });
   });
 });

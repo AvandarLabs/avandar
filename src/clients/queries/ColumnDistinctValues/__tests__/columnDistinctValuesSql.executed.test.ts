@@ -4,6 +4,7 @@ import { uuid } from "$/lib/uuid";
 import { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 import { AvaDataType } from "$/models/datasets/AvaDataType/AvaDataType";
 import { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
+import { CategoryValueProperty } from "@/clients/maps/MapLayerSpatialQuery/CategoryValueProperty";
 import { MapLayerSpatialFeatureProperties } from "@/clients/maps/MapLayerSpatialQuery/MapLayerSpatialQuery.constants";
 import { buildColumnCardinalitySql } from "@/clients/queries/ColumnDistinctValues/buildColumnCardinalitySql/buildColumnCardinalitySql";
 import { buildColumnDistinctValuesSql } from "@/clients/queries/ColumnDistinctValues/buildColumnDistinctValuesSql/buildColumnDistinctValuesSql";
@@ -107,7 +108,7 @@ describe("ColumnDistinctValues SQL executed", () => {
         `);
         const distinctResult = await connection.runAndReadAll(distinctSql);
         const featureResult = await connection.runAndReadAll(
-          `SELECT CAST("external_id" AS VARCHAR) AS "${MapLayerSpatialFeatureProperties.categoryValue}" FROM bigint_rows`,
+          `SELECT CAST("external_id" AS VARCHAR) AS "category_value" FROM bigint_rows`,
         );
         return {
           distinctRows: distinctResult.getRowObjects(),
@@ -158,8 +159,8 @@ describe("ColumnDistinctValues SQL executed", () => {
               id: index,
               geometry: { type: "Point", coordinates: [index, index] },
               properties: {
-                [MapLayerSpatialFeatureProperties.categoryValue]:
-                  row[MapLayerSpatialFeatureProperties.categoryValue],
+                [CategoryValueProperty.getNameFromLayer(layer)!]:
+                  row.category_value,
               },
             };
           }),

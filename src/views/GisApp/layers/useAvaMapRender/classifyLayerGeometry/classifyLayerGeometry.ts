@@ -1,5 +1,6 @@
 import { isNumber, propEq } from "@avandar/utils";
 import { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
+import { CategoryValueProperty } from "@/clients/maps/MapLayerSpatialQuery/CategoryValueProperty";
 import { MapLayerSpatialFeatureProperties } from "@/clients/maps/MapLayerSpatialQuery/MapLayerSpatialQuery.constants";
 import { classifyLayerValues } from "@/views/GisApp/layers/classifyLayerValues/classifyLayerValues";
 import { normalizeLayerValue } from "@/views/GisApp/layers/classifyLayerValues/normalizeLayerValue/normalizeLayerValue";
@@ -53,14 +54,12 @@ function _getFeatureColorValue(options: {
   if (color.type === "single" || !properties) {
     return undefined;
   }
+  const categoryValueName = CategoryValueProperty.getNameFromLayer(layer);
   if (
-    color.type === "categorical" &&
-    Object.prototype.hasOwnProperty.call(
-      properties,
-      MapLayerSpatialFeatureProperties.categoryValue,
-    )
+    categoryValueName &&
+    Object.prototype.hasOwnProperty.call(properties, categoryValueName)
   ) {
-    return properties[MapLayerSpatialFeatureProperties.categoryValue];
+    return properties[categoryValueName];
   }
   const propertyName = _getColorValuePropertyName({
     layer,

@@ -1,5 +1,6 @@
 import { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 import { getForbiddenMapPropertyNames } from "@/clients/maps/getForbiddenMapPropertyNames/getForbiddenMapPropertyNames";
+import { CategoryValueProperty } from "@/clients/maps/MapLayerSpatialQuery/CategoryValueProperty";
 import { MapLayerSpatialFeatureProperties } from "@/clients/maps/MapLayerSpatialQuery/MapLayerSpatialQuery.constants";
 import { PointAggregateProperties } from "@/clients/maps/MapLayerSpatialQuery/PointAggregate/PointAggregate.constants";
 import { MapLayerIds } from "@/views/GisApp/layers/MapLayerIds";
@@ -60,6 +61,7 @@ export function getMapViewerPopupFromClick(
     return (
       name in properties &&
       !RENDER_PROPERTY_NAMES.has(name) &&
+      !CategoryValueProperty.isName(name) &&
       !forbiddenNames.has(name)
     );
   });

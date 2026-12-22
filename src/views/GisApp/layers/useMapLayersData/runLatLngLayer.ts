@@ -2,6 +2,7 @@ import { propEq } from "@avandar/utils";
 import { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 import { AvaDataType } from "$/models/datasets/AvaDataType/AvaDataType";
 import { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
+import { CategoryValueProperty } from "@/clients/maps/MapLayerSpatialQuery/CategoryValueProperty";
 import { compileLatLngLayerSourceSql } from "@/clients/maps/MapLayerSpatialQuery/compileLatLngLayerSourceSql/compileLatLngLayerSourceSql";
 import { compileSpatialFilterEnvelopeSql } from "@/clients/maps/MapLayerSpatialQuery/compileSpatialFilteredQuery/compileSpatialFilteredQuery";
 import { runPointLayerQuery } from "@/clients/maps/MapLayerSpatialQuery/PointAggregate/runPointLayerQuery";
@@ -42,14 +43,9 @@ function _getLatLngLayerSource(
 function _getCategoryColumn(
   layer: MapLayer.T,
 ): PointAggregateCategoryColumn | undefined {
-  if (
-    layer.symbology.type === "heatmap" ||
-    layer.symbology.color.type !== "categorical"
-  ) {
-    return undefined;
-  }
+  const propertyName = CategoryValueProperty.getNameFromLayer(layer);
   const colorColumnId = MapLayer.getClassifiedColorColumnId(layer);
-  if (!colorColumnId) {
+  if (!propertyName || !colorColumnId) {
     return undefined;
   }
   const column = layer.source.queryColumns.find(propEq("id", colorColumnId));
@@ -58,6 +54,7 @@ function _getCategoryColumn(
   }
   return {
     columnName: QueryColumn.getDerivedColumnName(column),
+    propertyName,
     isText: AvaDataType.isText(column.baseColumn.dataType),
     isBigInt: column.baseColumn.dataType === "bigint",
   };

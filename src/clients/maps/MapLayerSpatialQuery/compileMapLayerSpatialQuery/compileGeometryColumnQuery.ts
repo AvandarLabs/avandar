@@ -5,6 +5,7 @@ import {
   makeOutputAoiPredicateSql,
   makeSourceAoiPredicateSql,
 } from "../AoiPredicateSqlHelpers/AoiPredicateSqlHelpers";
+import { CategoryValueProperty } from "../CategoryValueProperty";
 import { makeGeometryExpressionFromValueExpression } from "../makeGeometryExpressionFromValueExpression/makeGeometryExpressionFromValueExpression";
 import { makeSourceCrsTransformFromGeometrySql } from "../makeSourceCrsTransformFromGeometrySql/makeSourceCrsTransformFromGeometrySql";
 import {
@@ -69,10 +70,13 @@ function _getPropertyColumnNames(options: {
   }, columnNames);
 }
 
-function _getBigIntCategoryColumnName(options: {
+/** A BIGINT color column and the property that carries its exact text. */
+type BigIntCategory = { columnName: string; propertyName: string };
+
+function _getBigIntCategory(options: {
   layer: MapLayer.T;
   metadata: CompileSourceOptions["metadata"];
-}): string | undefined {
+}): BigIntCategory | undefined {
   const { layer, metadata } = options;
   if (
     layer.symbology.type === "heatmap" ||
@@ -88,7 +92,9 @@ function _getBigIntCategoryColumnName(options: {
   if (column?.baseColumn.dataType !== "bigint") {
     return undefined;
   }
-  return metadata.sourceColumnNames.get(colorColumnId);
+  const columnName = metadata.sourceColumnNames.get(colorColumnId);
+  const propertyName = CategoryValueProperty.getNameFromLayer(layer);
+  return columnName && propertyName ? { columnName, propertyName } : undefined;
 }
 
 /** Builds a DuckDB JSON object expression for selected source properties. */
@@ -96,19 +102,19 @@ function _buildPropertiesExpression(options: {
   columnNames: readonly string[];
   denominatorColumnName?: string;
   disputedStatusColumnName?: string;
-  bigIntCategoryColumnName?: string;
+  bigIntCategory?: BigIntCategory;
 }): string {
   const {
     columnNames,
     denominatorColumnName,
     disputedStatusColumnName,
-    bigIntCategoryColumnName,
+    bigIntCategory,
   } = options;
   if (
     columnNames.length === 0 &&
     !denominatorColumnName &&
     !disputedStatusColumnName &&
-    !bigIntCategoryColumnName
+    !bigIntCategory
   ) {
     return "json_object()";
   }
@@ -127,10 +133,10 @@ function _buildPropertiesExpression(options: {
         quoteSqlIdentifier(disputedStatusColumnName),
       ]
     : [];
-  const bigIntCategoryEntries = bigIntCategoryColumnName
+  const bigIntCategoryEntries = bigIntCategory
     ? [
-        quoteSqlLiteral(MapLayerSpatialFeatureProperties.categoryValue),
-        `CAST(${quoteSqlIdentifier(bigIntCategoryColumnName)} AS VARCHAR)`,
+        quoteSqlLiteral(bigIntCategory.propertyName),
+        `CAST(${quoteSqlIdentifier(bigIntCategory.columnName)} AS VARCHAR)`,
       ]
     : [];
   return `json_object(${[...columnEntries, ...denominatorEntries, ...disputedStatusEntries, ...bigIntCategoryEntries].join(", ")})`;
@@ -230,7 +236,7 @@ type BuildGeometryColumnSqlOptions = {
   properties: readonly string[];
   denominatorColumnName: string | undefined;
   disputedStatusColumnName: string | undefined;
-  bigIntCategoryColumnName: string | undefined;
+  bigIntCategory: BigIntCategory | undefined;
   aoi: AvaMapConfig.AoiPolygon | undefined;
 };
 
@@ -243,7 +249,7 @@ function _buildGeometryColumnSql(
     columnNames: options.properties,
     denominatorColumnName: options.denominatorColumnName,
     disputedStatusColumnName: options.disputedStatusColumnName,
-    bigIntCategoryColumnName: options.bigIntCategoryColumnName,
+    bigIntCategory: options.bigIntCategory,
   });
   const sourceAoiWhere = options.aoi
     ? `\n    AND ${makeSourceAoiPredicateSql(geometry, options.aoi)}`
@@ -291,7 +297,7 @@ export function compileGeometryColumnQuery(
     options.metadata.disputedStatusColumn?.type === "queryColumn"
       ? options.metadata.disputedStatusColumn.columnName
       : undefined;
-  const bigIntCategoryColumnName = _getBigIntCategoryColumnName({
+  const bigIntCategory = _getBigIntCategory({
     layer: options.layer,
     metadata: options.metadata,
   });
@@ -308,7 +314,7 @@ export function compileGeometryColumnQuery(
       properties,
       denominatorColumnName,
       disputedStatusColumnName,
-      bigIntCategoryColumnName,
+      bigIntCategory,
       aoi: getAppliedAoiFromCompileOptions(options),
     }),
     family: binding.family,

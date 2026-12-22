@@ -8,8 +8,15 @@ import type { AvaMap } from "$/models/AvaMap/AvaMap";
  * - `cannotEditMap`: the publisher cannot edit the map, so they cannot read
  *   the secret salt that displaces its jittered points. Publishing without
  *   it would expose exact locations, so an editor of the map publishes.
+ * - `colorsByPrivateColumn`: a layer's color is classified by a column that
+ *   never goes public (a bound coordinate or geometry column, or a places
+ *   layer's `place_id`), so its legend would list private values. The author
+ *   colors the layer by another column first.
  */
-export type MapSnapshotPublishReason = "filtersNoLongerApply" | "cannotEditMap";
+export type MapSnapshotPublishReason =
+  | "filtersNoLongerApply"
+  | "cannotEditMap"
+  | "colorsByPrivateColumn";
 
 function _buildPublishErrorMessage(
   options: Readonly<{
@@ -23,14 +30,16 @@ function _buildPublishErrorMessage(
       return `Cannot publish map ${options.mapId}: saved filters no longer apply on ${options.layerNames.join(", ")}.`;
     case "cannotEditMap":
       return `Cannot publish map ${options.mapId}: the publisher cannot edit it, so its jitter salt is unavailable.`;
+    case "colorsByPrivateColumn":
+      return `Cannot publish map ${options.mapId}: color is classified by a forbidden column on ${options.layerNames.join(", ")}.`;
   }
 }
 
 /**
  * Thrown while compiling a map for a public dashboard when publishing it
- * would show less restricted data than the map is saved with. The publish
- * UI checks `instanceof` and translates `reason` into copy; the message is
- * for logs only.
+ * would show less restricted data than the map is saved with, or data that
+ * never goes public. The publish UI checks `instanceof` and translates
+ * `reason` into copy. The message is for logs only.
  */
 export class MapSnapshotPublishError extends Error {
   readonly reason: MapSnapshotPublishReason;
@@ -38,8 +47,8 @@ export class MapSnapshotPublishError extends Error {
   readonly mapName: string;
 
   /**
-   * The layers whose restrictions would be lost, in layer order. Empty when
-   * the reason concerns the whole map.
+   * The layers the author has to fix, in layer order. Empty when the reason
+   * concerns the whole map.
    */
   readonly layerNames: readonly string[];
 

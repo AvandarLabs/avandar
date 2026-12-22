@@ -3,6 +3,7 @@ import { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 import { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
 import { getForbiddenMapPropertyNames } from "@/clients/maps/getForbiddenMapPropertyNames/getForbiddenMapPropertyNames";
 import { getMapLayerColumnNameById } from "@/clients/maps/getMapLayerColumnNameById/getMapLayerColumnNameById";
+import { CategoryValueProperty } from "@/clients/maps/MapLayerSpatialQuery/CategoryValueProperty";
 import { MapLayerSpatialFeatureProperties } from "@/clients/maps/MapLayerSpatialQuery/MapLayerSpatialQuery.constants";
 import { PointAggregateProperties } from "@/clients/maps/MapLayerSpatialQuery/PointAggregate/PointAggregate.constants";
 import { getPaintValueColumnName } from "@/views/GisApp/layers/useAvaMapRender/getPaintValueColumnName";
@@ -14,7 +15,6 @@ import type { Dataset } from "$/models/datasets/Dataset/Dataset";
  * boundary's key or name) is dropped.
  */
 const RENDER_PROPERTY_NAMES: readonly string[] = [
-  MapLayerSpatialFeatureProperties.categoryValue,
   MapLayerSpatialFeatureProperties.classIndex,
   MapLayerSpatialFeatureProperties.contributorCount,
   MapLayerSpatialFeatureProperties.denominator,
@@ -47,7 +47,10 @@ function _getPopupPropertyNames(layer: MapLayer.T): readonly string[] {
     : propertyNames;
 }
 
-/** Every property name a published feature of `layer` may carry. */
+/**
+ * Every property name a published feature of `layer` may carry. A forbidden
+ * column stays out even when it is named like a property the renderer reads.
+ */
 function _getAllowedPropertyNames({
   layer,
   placesDatasetIds,
@@ -60,13 +63,14 @@ function _getAllowedPropertyNames({
     ..._getPopupPropertyNames(layer),
     getPaintValueColumnName(layer),
     _getColorValueColumnName(layer),
+    CategoryValueProperty.getNameFromLayer(layer),
+    ...RENDER_PROPERTY_NAMES,
   ].filter(isDefined);
-  return new Set([
-    ...candidates.filter((name) => {
+  return new Set(
+    candidates.filter((name) => {
       return !forbidden.has(name);
     }),
-    ...RENDER_PROPERTY_NAMES,
-  ]);
+  );
 }
 
 /**
