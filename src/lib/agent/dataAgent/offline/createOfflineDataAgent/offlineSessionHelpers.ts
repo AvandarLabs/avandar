@@ -37,16 +37,17 @@ type ResolveOfflineRouteForTurnOptions = {
   signal?: AbortSignal;
 };
 
-/** Routes one question into `data` or `chat`, checking `signal` first. */
+/**
+ * Resolves a question's route for `_prepareQuestion` without changing what its
+ * session last handed to the model.
+ */
 export async function resolveOfflineRouteForTurn(
   params: ResolveOfflineRouteForTurnOptions,
-): Promise<void> {
+): Promise<OfflineMessageRoute> {
   const { options, session, question, isDashboardEditTurn, signal } = params;
   if (isDashboardEditTurn) {
     throwIfOfflineAborted(signal);
-    session.route.current = "data";
-    session.previousMessage = question;
-    return;
+    return "data";
   }
   const nextRoute = options.models.router
     ? await classifyOfflineMessage(options.llm, {
@@ -59,8 +60,7 @@ export async function resolveOfflineRouteForTurn(
       })
     : "data";
   throwIfOfflineAborted(signal);
-  session.route.current = nextRoute;
-  session.previousMessage = question;
+  return nextRoute;
 }
 
 /** Profiles datasets once per session and clears cache if aborted or failed. */

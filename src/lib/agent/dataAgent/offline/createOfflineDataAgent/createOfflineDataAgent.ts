@@ -135,19 +135,24 @@ function _readDashboardContext({
 type PreparedQuestion = {
   systemPrompt: string;
   messageText: string;
+  route: OfflineMessageRoute;
+  previousMessage: string;
+  hasDashboardContext: boolean;
+  isDashboardEditTurn: boolean;
   /** What the turn's blocks said, to remember once the agent has the turn. */
   dashboardContext: TurnDashboardContext;
 };
 
 type BuildPreparedQuestionOptions = {
   options: Readonly<CreateOfflineDataAgentOptions>;
-  session: OfflineSession;
+  route: OfflineMessageRoute;
   profiles: OfflineDatasetProfile[];
   blocks: string;
   question: string;
   latestQuestion: string;
   context: TurnDashboardContext;
   hasDashboardContext: boolean;
+  isDashboardEditTurn: boolean;
   signal?: AbortSignal;
 };
 
@@ -156,7 +161,7 @@ async function _buildPreparedQuestion(
 ): Promise<PreparedQuestion> {
   const {
     options,
-    session,
+    route,
     profiles,
     blocks,
     question,
@@ -172,7 +177,7 @@ async function _buildPreparedQuestion(
     hasDashboardContext: params.hasDashboardContext,
   });
   const text =
-    session.route.current === "chat"
+    route === "chat"
       ? question
       : await _buildDataQuestionMessage({
           options,
@@ -184,6 +189,10 @@ async function _buildPreparedQuestion(
   return {
     systemPrompt,
     messageText: _withBlocks({ blocks, text }),
+    route,
+    previousMessage: latestQuestion,
+    hasDashboardContext: params.hasDashboardContext,
+    isDashboardEditTurn: params.isDashboardEditTurn,
     dashboardContext: context,
   };
 }
@@ -205,6 +214,9 @@ async function _prepareQuestion(
   const latestQuestion =
     params.latestQuestion ?? extractLatestOfflineQuestion(question);
   const profilesPromise = loadOfflineProfilesIfNeeded(params);
+  void profilesPromise.catch(() => {
+    // Observe rejection during routing. The original await retains the error.
+  });
   const { context, hasDashboardContext } = _readDashboardContext({
     session,
     blocks,
@@ -212,7 +224,7 @@ async function _prepareQuestion(
   });
   const isDashboardEditTurn =
     hasDashboardContext && isDashboardEditRequest(latestQuestion);
-  await resolveOfflineRouteForTurn({
+  const route = await resolveOfflineRouteForTurn({
     ...params,
     question: latestQuestion,
     isDashboardEditTurn,
@@ -220,8 +232,6 @@ async function _prepareQuestion(
   throwIfOfflineAborted(signal);
   const profiles = await profilesPromise;
   throwIfOfflineAborted(signal);
-  session.hasDashboardContext = hasDashboardContext;
-  session.isDashboardEditTurn = isDashboardEditTurn;
   return _buildPreparedQuestion({
     ...params,
     profiles,
@@ -230,6 +240,8 @@ async function _prepareQuestion(
     latestQuestion,
     context,
     hasDashboardContext,
+    isDashboardEditTurn,
+    route,
   });
 }
 
@@ -268,8 +280,8 @@ type AskPreparedOptions = {
 
 /**
  * Prepares the question, then hands it to the agent. The session takes the
- * turn's page and tray context only at that hand-off, so a turn that failed
- * before the model had its text leaves what the model last heard as it was.
+ * turn's route, question, page and tray context only at that hand-off, so a
+ * turn that failed before the model had its text leaves the session as it was.
  * Once the agent has the text it is in the transcript, so a model call that
  * then fails does not undo it.
  */
@@ -293,6 +305,10 @@ async function _askPrepared({
     agent: dataAgent.agent,
     systemPrompt: prepared.systemPrompt,
   });
+  session.route.current = prepared.route;
+  session.previousMessage = prepared.previousMessage;
+  session.hasDashboardContext = prepared.hasDashboardContext;
+  session.isDashboardEditTurn = prepared.isDashboardEditTurn;
   session.dashboardContext = prepared.dashboardContext;
   return dataAgent.ask(prepared.messageText, { signal });
 }
