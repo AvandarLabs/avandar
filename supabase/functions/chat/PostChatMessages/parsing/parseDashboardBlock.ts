@@ -1,12 +1,15 @@
 import { match } from "ts-pattern";
-import { parseDashboardBlockFields } from "$/agent/dashboardBlocks/DashboardBlockFields.ts";
+import { DashboardBlockFields } from "$/agent/dashboardBlocks/DashboardBlockFields.ts";
 import type { ChatGeneratedDashboardBlock } from "$/types/chat.types.ts";
 
 /** Parses and bounds an addDashboardBlock tool call. */
 export function parseDashboardBlock(
-  argsJson: string | undefined,
-  allowedMapIds?: ReadonlySet<string>,
+  options: Readonly<{
+    argsJson: string | undefined;
+    allowedMapIds?: ReadonlySet<string>;
+  }>,
 ): ChatGeneratedDashboardBlock | undefined {
+  const { argsJson, allowedMapIds } = options;
   if (!argsJson) {
     return undefined;
   }
@@ -16,14 +19,11 @@ export function parseDashboardBlock(
   } catch {
     return undefined;
   }
-  const result = parseDashboardBlockFields(parsed);
+  const result = DashboardBlockFields.parseDashboardBlockFields(parsed);
   if (result.kind !== "valid") {
     return undefined;
   }
-  if (
-    result.block.kind === "Map" &&
-    !allowedMapIds?.has(result.block.mapId)
-  ) {
+  if (result.block.kind === "Map" && !allowedMapIds?.has(result.block.mapId)) {
     return undefined;
   }
   return result.block;

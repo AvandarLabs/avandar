@@ -49,8 +49,9 @@ const {
   hoistedRunQueryMock,
   hoistedReadChatMapMock,
 } = vi.hoisted(() => {
+  const harnessState: HoistedHarness = {};
   return {
-    hoistedHarness: {} as HoistedHarness,
+    hoistedHarness: harnessState,
     hoistedApiPostMock: vi.fn(),
     hoistedRunQueryMock: vi.fn(),
     hoistedReadChatMapMock: vi.fn(),

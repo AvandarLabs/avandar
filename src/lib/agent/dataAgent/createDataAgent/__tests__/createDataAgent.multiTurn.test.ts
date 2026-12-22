@@ -106,8 +106,8 @@ describe("createDataAgent across several asks", () => {
       ],
     });
 
-    await dataAgent.ask("Add a heading");
-    const second = await dataAgent.ask("Add another heading");
+    await dataAgent.ask({ message: "Add a heading" });
+    const second = await dataAgent.ask({ message: "Add another heading" });
 
     expect(host.addDashboardBlock).toHaveBeenCalledTimes(2);
     expect(second.text).toBe("Added the second heading.");
@@ -132,7 +132,7 @@ describe("createDataAgent across several asks", () => {
       checkOutcome: { kind: "failed", error: "bad column" },
     });
 
-    const reply = await dataAgent.ask("Add a chart");
+    const reply = await dataAgent.ask({ message: "Add a chart" });
 
     expect(reply.failure).toBe("chart_not_built");
     expect(reply.text).toBe("");
@@ -149,8 +149,8 @@ describe("createDataAgent across several asks", () => {
       ],
     });
 
-    await dataAgent.ask("Add a heading");
-    const second = await dataAgent.ask("How many deaths?");
+    await dataAgent.ask({ message: "Add a heading" });
+    const second = await dataAgent.ask({ message: "How many deaths?" });
 
     expect(second.text).toBe("One row of numbers.");
   });
@@ -184,9 +184,9 @@ describe("createDataAgent across several asks", () => {
         scriptedStream([FIRST_QUERY, textMessage("Glad to help.")]),
       );
 
-      const first = await dataAgent.ask("How many deaths?");
+      const first = await dataAgent.ask({ message: "How many deaths?" });
       expect(first.state.lastQuery?.summary).toBe("One row of numbers.");
-      const second = await dataAgent.ask("Thanks");
+      const second = await dataAgent.ask({ message: "Thanks" });
 
       expect(second.text).toBe("Glad to help.");
       expect(second.state.lastQuery).toBeUndefined();
@@ -197,8 +197,8 @@ describe("createDataAgent across several asks", () => {
         scriptedStream([FIRST_QUERY, createAssistantMessage([], "stop")]),
       );
 
-      await dataAgent.ask("How many deaths?");
-      const second = await dataAgent.ask("Thanks");
+      await dataAgent.ask({ message: "How many deaths?" });
+      const second = await dataAgent.ask({ message: "Thanks" });
 
       expect(second.text).toBe("");
     });
@@ -248,13 +248,13 @@ describe("createDataAgent across several asks", () => {
         promptId: "data-agent-v7",
       });
 
-      const first = await dataAgent.ask("Add Origins");
+      const first = await dataAgent.ask({ message: "Add Origins" });
       expect(first.failure).toBe("map_unavailable");
       expect(first.text).toBe("");
       expect(first.state.dashboardBlock).toBeUndefined();
       expect(host.checkQuery).not.toHaveBeenCalled();
 
-      const second = await dataAgent.ask("Add Origins again");
+      const second = await dataAgent.ask({ message: "Add Origins again" });
       expect(second.failure).toBeUndefined();
       expect(second.state.mapUnavailable).toBeUndefined();
       expect(second.state.dashboardBlock).toEqual({
@@ -292,7 +292,7 @@ describe("createDataAgent across several asks", () => {
         promptId: "data-agent-v7",
       });
 
-      const reply = await dataAgent.ask("Add Origins");
+      const reply = await dataAgent.ask({ message: "Add Origins" });
 
       expect(streamCalls).toHaveBeenCalledTimes(1);
       expect(reply.failure).toBeUndefined();
@@ -327,7 +327,9 @@ describe("createDataAgent across several asks", () => {
         promptId: "data-agent-v7",
       });
 
-      const reply = await dataAgent.ask("Add Origins to Missing Dashboard");
+      const reply = await dataAgent.ask({
+        message: "Add Origins to Missing Dashboard",
+      });
 
       expect(reply.failure).toBe("map_target_unavailable");
       expect(reply.text).toBe("");

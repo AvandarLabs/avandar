@@ -71,17 +71,21 @@ export function createFakeConversation(
     dataAgent: {
       agent: { abort: vi.fn(), state: { messages } },
       ask: vi.fn(
-        async (text: string, askOptions?: { latestUserText?: string }) => {
-          asked.push(text);
-          messages.push(text);
+        async (options: {
+          message: string;
+          askOptions?: { latestUserText?: string };
+        }) => {
+          asked.push(options.message);
+          messages.push(options.message);
           if (ask) {
-            return await ask(text, askOptions);
+            return await ask(options.message, options.askOptions);
           }
-        conversation.results.push(
-          AgentQueryResult.create({ sql: "SELECT 1", title: "t" }),
-        );
-        return { text: "Here it is." };
-      }),
+          conversation.results.push(
+            AgentQueryResult.create({ sql: "SELECT 1", title: "t" }),
+          );
+          return { text: "Here it is." };
+        },
+      ),
     },
   });
   return conversation;

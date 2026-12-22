@@ -1,13 +1,15 @@
 // @vitest-environment happy-dom
 /** Tests offline conversation reconciliation across online/offline switches. */
+import { Model } from "@avandar/models";
+import { propEq } from "@avandar/utils";
 import { describe, expect, it, vi } from "vitest";
 import { ChatViewEvent } from "@/components/ChatPanel/ChatViewEvent/ChatViewEvent";
-import { askConversationDataAgent } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers";
 import {
   keepText,
   makeConversationTurn,
   noName,
 } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/__tests__/dataAgentTurnHelpers.fixtures";
+import { askConversationDataAgent } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers";
 import {
   createHost,
   createLlm,
@@ -19,7 +21,10 @@ import type {
   AgentConversationState,
   DataAgentConversation,
 } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentConversation.types";
-import type { LocalLlm, LocalLlmRequest } from "@/lib/agent/localModels/LocalLlm";
+import type {
+  LocalLlm,
+  LocalLlmRequest,
+} from "@/lib/agent/localModels/LocalLlm";
 
 vi.mock("@/lib/dataDictionaries/loadColumnCodes/loadColumnCodes", () => {
   return { loadColumnCodes: vi.fn().mockResolvedValue(new Map()) };
@@ -43,8 +48,7 @@ vi.mock(
   },
 );
 
-const DASHBOARD_PAGE =
-  "<current_page>\nDashboard: Budget\n</current_page>";
+const DASHBOARD_PAGE = "<current_page>\nDashboard: Budget\n</current_page>";
 
 function _hasActionKind(options: {
   request: LocalLlmRequest | undefined;
@@ -171,9 +175,7 @@ describe("askConversationDataAgent offline conversation reconciliation across on
 
     const firstAfterSwitch = requests
       .slice(switchStart)
-      .find((req) => {
-        return req.modelId === "answer-model";
-      });
+      .find(propEq("modelId", "answer-model"));
     expect(createConversation).toHaveBeenCalledTimes(2);
     expect(
       _hasActionKind({
@@ -181,12 +183,12 @@ describe("askConversationDataAgent offline conversation reconciliation across on
         action: "add_dashboard_block",
       }),
     ).toBe(true);
-    expect(
-      _hasActionKind({ request: firstAfterSwitch, action: "reply" }),
-    ).toBe(false);
+    expect(_hasActionKind({ request: firstAfterSwitch, action: "reply" })).toBe(
+      false,
+    );
     expect(addDashboardBlock).toHaveBeenCalledTimes(1);
-    const userPrompt = firstAfterSwitch?.messages.findLast((m) => {
-      return m.role === "user";
+    const userPrompt = firstAfterSwitch?.messages.findLast((message) => {
+      return message.role === "user";
     })?.content;
     expect(userPrompt).toContain("Show a bar chart of cases by state");
 
@@ -203,13 +205,11 @@ describe("askConversationDataAgent offline conversation reconciliation across on
     ]);
     const firstFresh = requests
       .slice(freshStart)
-      .find((req) => {
-        return req.modelId === "answer-model";
-      });
+      .find(propEq("modelId", "answer-model"));
     expect(createConversation).toHaveBeenCalledTimes(2);
-    expect(
-      _hasActionKind({ request: firstFresh, action: "run_query" }),
-    ).toBe(true);
+    expect(_hasActionKind({ request: firstFresh, action: "run_query" })).toBe(
+      true,
+    );
     expect(_hasActionKind({ request: firstFresh, action: "reply" })).toBe(
       false,
     );
@@ -256,13 +256,11 @@ describe("askConversationDataAgent offline conversation reconciliation across on
 
     const firstAfterSwitch = requests
       .slice(switchStart)
-      .find((req) => {
-        return req.modelId === "answer-model";
-      });
+      .find(propEq("modelId", "answer-model"));
     expect(createConversation).toHaveBeenCalledTimes(2);
-    expect(
-      _hasActionKind({ request: firstAfterSwitch, action: "reply" }),
-    ).toBe(true);
+    expect(_hasActionKind({ request: firstAfterSwitch, action: "reply" })).toBe(
+      true,
+    );
     expect(
       _hasActionKind({
         request: firstAfterSwitch,
@@ -284,13 +282,11 @@ describe("askConversationDataAgent offline conversation reconciliation across on
     ]);
     const firstFresh = requests
       .slice(freshStart)
-      .find((req) => {
-        return req.modelId === "answer-model";
-      });
+      .find(propEq("modelId", "answer-model"));
     expect(createConversation).toHaveBeenCalledTimes(2);
-    expect(
-      _hasActionKind({ request: firstFresh, action: "run_query" }),
-    ).toBe(true);
+    expect(_hasActionKind({ request: firstFresh, action: "run_query" })).toBe(
+      true,
+    );
     expect(_hasActionKind({ request: firstFresh, action: "reply" })).toBe(
       false,
     );
@@ -320,9 +316,7 @@ describe("askConversationDataAgent offline conversation reconciliation across on
     expect(createConversation).toHaveBeenCalledTimes(1);
     const chainedAnswer = requests
       .slice(chainedStart)
-      .find((req) => {
-        return req.modelId === "answer-model";
-      });
+      .find(propEq("modelId", "answer-model"));
     expect(_hasActionKind({ request: chainedAnswer, action: "reply" })).toBe(
       true,
     );
@@ -345,26 +339,19 @@ describe("askConversationDataAgent offline conversation reconciliation across on
         ...makeConversationTurn([], 9),
         isOffline: true,
         apiMessages: [
-          {
-            __type: "ChatClientMessage",
+          Model.make("ChatClientMessage", {
             role: "user",
             content: "Show me a map of cases",
-          },
-          {
-            __type: "ChatClientMessage",
+          }),
+          Model.make("ChatClientMessage", {
             role: "assistant",
             content: "Reconnect for maps.",
-          },
-          {
-            __type: "ChatClientMessage",
-            role: "user",
-            content: viewLine,
-          },
-          {
-            __type: "ChatClientMessage",
+          }),
+          Model.make("ChatClientMessage", { role: "user", content: viewLine }),
+          Model.make("ChatClientMessage", {
             role: "user",
             content: "Add it to the Budget dashboard",
-          },
+          }),
         ],
       },
       buildTurnInputs: () => {
@@ -378,9 +365,7 @@ describe("askConversationDataAgent offline conversation reconciliation across on
     });
     const viewAnswer = requests
       .slice(viewStart)
-      .find((req) => {
-        return req.modelId === "answer-model";
-      });
+      .find(propEq("modelId", "answer-model"));
     expect(_hasActionKind({ request: viewAnswer, action: "reply" })).toBe(true);
     expect(
       _hasActionKind({ request: viewAnswer, action: "add_dashboard_block" }),

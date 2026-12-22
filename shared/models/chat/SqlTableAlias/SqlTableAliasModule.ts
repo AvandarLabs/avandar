@@ -1,5 +1,5 @@
 import { makeBucketMap } from "@avandar/utils";
-import { formatShortColumnType } from "$/models/chat/SqlTableAlias/formatShortColumnType.ts";
+import { makeShortColumnTypeFromNameAndDataType } from "$/models/chat/SqlTableAlias/makeShortColumnTypeFromNameAndDataType.ts";
 import { ColumnCodes } from "$/models/dataDictionaries/ColumnCodes/ColumnCodes.ts";
 import { ConceptAttribute } from "$/models/ontology/ConceptAttribute/ConceptAttribute.ts";
 import { ConceptStatus } from "$/models/ontology/ConceptStatus/ConceptStatus.ts";
@@ -130,7 +130,7 @@ function _formatAliasLine({
   return `- ${entry.alias}: ${entry.name} (${names.join(", ")})`;
 }
 
-/** Formats the `[1=Male, 2=Female]` or `[values ...]` code suffix. */
+/** Returns the code-list suffix `_formatColumnNames` appends to a column. */
 function _formatColumnCodes(column: Readonly<SchemaColumn>): string {
   const pairsText = column.codes ? ColumnCodes.formatPairs(column.codes) : "";
   if (pairsText === "") {
@@ -140,8 +140,7 @@ function _formatColumnCodes(column: Readonly<SchemaColumn>): string {
     ? ` [values ${pairsText}]`
     : ` [${pairsText}]`;
 }
-
-/** Formats a dataset column with optional type and code-list suffix. */
+/** Returns the schema-block labels the data-agent prompt lists per dataset. */
 function _formatColumnNames(options: {
   columns: readonly SchemaColumn[];
   includeColumnTypes?: boolean;
@@ -149,7 +148,7 @@ function _formatColumnNames(options: {
   const codeTexts = options.columns.map(_formatColumnCodes);
   const { isKept, hiddenCount } = ColumnCodes.fitToPromptBudget(codeTexts);
   const names = options.columns.map((column, index) => {
-    const label = formatShortColumnType({
+    const label = makeShortColumnTypeFromNameAndDataType({
       name: column.name,
       dataType: column.data_type,
       includeColumnTypes: options.includeColumnTypes,

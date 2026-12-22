@@ -1,6 +1,6 @@
 import { SqlTableAlias } from "$/models/chat/SqlTableAlias/SqlTableAlias";
 import { ColumnCodes } from "$/models/dataDictionaries/ColumnCodes/ColumnCodes";
-import { applyOfflineTurnInstructions } from "@/lib/agent/dataAgent/offline/buildOfflineDataAgentSystemPrompt/offlineDashboardInstructions";
+import { applyOfflineTurnInstructions } from "@/lib/agent/dataAgent/offline/buildOfflineDataAgentSystemPrompt/offlineDashboardInstructionsHelpers";
 import { OFFLINE_PLAN_INSTRUCTIONS } from "@/lib/agent/dataAgent/offline/buildOfflineDataAgentSystemPrompt/offlinePlanInstructions";
 import {
   hasListedCodes,
@@ -330,7 +330,10 @@ type BuildOfflineDataAgentSystemPromptOptions = {
   workspaceSlug?: string;
 };
 
-/** Builds the offline agent's system prompt for one turn. */
+/**
+ * Builds the offline agent's system prompt for one turn. Called by
+ * `prepareOfflineQuestion`.
+ */
 export function buildOfflineDataAgentSystemPrompt(
   options: Readonly<BuildOfflineDataAgentSystemPromptOptions>,
 ): string {

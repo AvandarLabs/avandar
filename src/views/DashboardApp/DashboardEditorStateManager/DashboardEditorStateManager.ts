@@ -1,6 +1,6 @@
 import { propEq } from "@avandar/utils";
 import { createAppStateManager } from "@/lib/utils/state/createAppStateManager/createAppStateManager";
-import { hasBlockIdInDocument } from "@/views/DashboardApp/AvaPage/pblocks/buildPendingDashboardBlock/inspectDocumentForMapCard";
+import { hasBlockIdInDocument } from "@/views/DashboardApp/AvaPage/pblocks/buildPendingDashboardBlock/inspectDocumentForMapCardHelpers";
 import type { AvaPageData } from "@/views/DashboardApp/AvaPage/AvaPage.types";
 
 /** Public type for dashboard editor pending block. */

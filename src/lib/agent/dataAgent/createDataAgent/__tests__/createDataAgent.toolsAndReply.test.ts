@@ -1,15 +1,15 @@
+import { propEq } from "@avandar/utils";
 import { describe, expect, it, vi } from "vitest";
+import { DATA_AGENT_TOOLS_BY_PROMPT_ID } from "$/agent/dataAgent/dataAgentTools";
 import {
-  DATA_AGENT_TOOLS_BY_PROMPT_ID,
-} from "$/agent/dataAgent/dataAgentTools";
-import {
+  createAssistantMessage,
   FIT_DECLARATION,
   HOST,
 } from "@/lib/agent/dataAgent/createDataAgent/__tests__/createDataAgent.fixtures";
 import {
   createDataAgentToolList,
-  getDataAgentReplyFailure,
-  getDataAgentReplyText,
+  getDataAgentReplyFailureFromMessages,
+  getDataAgentReplyTextFromMessages,
 } from "@/lib/agent/dataAgent/createDataAgent/createDataAgent";
 import { createDataAgentRunState } from "@/lib/agent/dataAgent/DataAgentRunState";
 import type { CreateDataAgentOptions } from "@/lib/agent/dataAgent/createDataAgent/createDataAgent";
@@ -48,7 +48,7 @@ describe("createDataAgentToolList", () => {
     );
   });
 
-  it("adds the dashboard tool for v6, which serves it", () => {
+  it("includes add_dashboard_block for the v6 prompt", () => {
     expect(_namesOf(_options({ promptId: "data-agent-v6" }))).toContain(
       "add_dashboard_block",
     );
@@ -128,25 +128,17 @@ describe("createDataAgentToolList", () => {
       _options({ promptId: "data-agent-v6" }),
       [],
       createDataAgentRunState(),
-    ).find((tool) => {
-      return tool.name === "add_dashboard_block";
-    });
+    ).find(propEq("name", "add_dashboard_block"));
     const v6Proxy = DATA_AGENT_TOOLS_BY_PROMPT_ID["data-agent-v6"].find(
-      (tool) => {
-        return tool.name === "add_dashboard_block";
-      },
+      propEq("name", "add_dashboard_block"),
     );
     const v7Browser = createDataAgentToolList(
       _options({ promptId: "data-agent-v7" }),
       [],
       createDataAgentRunState(),
-    ).find((tool) => {
-      return tool.name === "add_dashboard_block";
-    });
+    ).find(propEq("name", "add_dashboard_block"));
     const v7Proxy = DATA_AGENT_TOOLS_BY_PROMPT_ID["data-agent-v7"].find(
-      (tool) => {
-        return tool.name === "add_dashboard_block";
-      },
+      propEq("name", "add_dashboard_block"),
     );
 
     expect(v6Browser?.parameters).toEqual(v6Proxy?.parameters);
@@ -162,28 +154,28 @@ function _endedOn({
 }: Readonly<{
   toolName: string;
   text?: string;
-}>): Parameters<typeof getDataAgentReplyText>[0] {
+}>): Parameters<typeof getDataAgentReplyTextFromMessages>[0]["messages"] {
   return [
-    {
-      role: "assistant",
-      content: [
+    createAssistantMessage(
+      [
         { type: "text", text },
         { type: "toolCall", id: "c1", name: toolName, arguments: {} },
       ],
-    },
-  ] as Parameters<typeof getDataAgentReplyText>[0];
+      "toolUse",
+    ),
+  ];
 }
 
-describe("getDataAgentReplyText", () => {
+describe("getDataAgentReplyTextFromMessages", () => {
   it("replies with the dashboard tool's summary when the turn ended on it", () => {
     const state = createDataAgentRunState();
     state.dashboardBlock = { summary: "Added a heading to COVID 2022." };
 
     expect(
-      getDataAgentReplyText(
-        _endedOn({ toolName: "add_dashboard_block" }),
+      getDataAgentReplyTextFromMessages({
+        messages: _endedOn({ toolName: "add_dashboard_block" }),
         state,
-      ),
+      }),
     ).toBe("Added a heading to COVID 2022.");
   });
 
@@ -193,8 +185,12 @@ describe("getDataAgentReplyText", () => {
     state.needsEscalation = true;
     const messages = _endedOn({ toolName: "add_dashboard_block" });
 
-    expect(getDataAgentReplyFailure(messages, state)).toBe("chart_not_built");
-    expect(getDataAgentReplyText(messages, state)).toBe("");
+    expect(
+      getDataAgentReplyFailureFromMessages({ messages: messages, state }),
+    ).toBe("chart_not_built");
+    expect(
+      getDataAgentReplyTextFromMessages({ messages: messages, state }),
+    ).toBe("");
   });
 
   it("marks no failure when the dashboard tool placed its block", () => {
@@ -203,10 +199,10 @@ describe("getDataAgentReplyText", () => {
     state.dashboardBlock = { summary: "Added a chart." };
 
     expect(
-      getDataAgentReplyFailure(
-        _endedOn({ toolName: "add_dashboard_block" }),
+      getDataAgentReplyFailureFromMessages({
+        messages: _endedOn({ toolName: "add_dashboard_block" }),
         state,
-      ),
+      }),
     ).toBeUndefined();
   });
 
@@ -215,16 +211,16 @@ describe("getDataAgentReplyText", () => {
     state.queryRuns = 2;
 
     expect(
-      getDataAgentReplyText(
-        _endedOn({ toolName: "add_dashboard_block" }),
+      getDataAgentReplyTextFromMessages({
+        messages: _endedOn({ toolName: "add_dashboard_block" }),
         state,
-      ),
+      }),
     ).toBe("Let me add that.");
     expect(
-      getDataAgentReplyFailure(
-        _endedOn({ toolName: "add_dashboard_block" }),
+      getDataAgentReplyFailureFromMessages({
+        messages: _endedOn({ toolName: "add_dashboard_block" }),
         state,
-      ),
+      }),
     ).toBeUndefined();
   });
 
@@ -236,64 +232,81 @@ describe("getDataAgentReplyText", () => {
       text: "Added!",
     });
 
-    expect(getDataAgentReplyFailure(messages, state)).toBe("map_unavailable");
-    expect(getDataAgentReplyText(messages, state)).toBe("");
+    expect(
+      getDataAgentReplyFailureFromMessages({ messages: messages, state }),
+    ).toBe("map_unavailable");
+    expect(
+      getDataAgentReplyTextFromMessages({ messages: messages, state }),
+    ).toBe("");
   });
 
   it("suppresses pre-tool narration only when a Map tool call has a matching error toolResult, including whitespace-padded kinds", () => {
     const state = createDataAgentRunState();
-    const failedMessages = [
-      {
-        role: "assistant",
-        content: [
-          { type: "text", text: "Added!" },
-          {
-            type: "toolCall",
-            id: "c1",
-            name: "add_dashboard_block",
-            arguments: {
-              dashboard: "current",
-              block: { kind: " Map ", mapId: 123 },
-            },
+    const failedAssistant = createAssistantMessage(
+      [
+        { type: "text", text: "Added!" },
+        {
+          type: "toolCall",
+          id: "c1",
+          name: "add_dashboard_block",
+          arguments: {
+            dashboard: "current",
+            block: { kind: " Map ", mapId: 123 },
           },
-        ],
-      },
+        },
+      ],
+      "toolUse",
+    );
+    const failedMessages = [
+      failedAssistant,
       {
-        role: "toolResult",
+        role: "toolResult" as const,
         toolCallId: "c1",
         toolName: "add_dashboard_block",
-        content: [{ type: "text", text: "Validation failed" }],
+        content: [{ type: "text" as const, text: "Validation failed" }],
         isError: true,
         timestamp: 1,
       },
-    ] as Parameters<typeof getDataAgentReplyText>[0];
+    ];
 
-    expect(getDataAgentReplyFailure(failedMessages, state)).toBe(
-      "map_unavailable",
-    );
-    expect(getDataAgentReplyText(failedMessages, state)).toBe("");
+    expect(
+      getDataAgentReplyFailureFromMessages({ messages: failedMessages, state }),
+    ).toBe("map_unavailable");
+    expect(
+      getDataAgentReplyTextFromMessages({ messages: failedMessages, state }),
+    ).toBe("");
 
     const nonErrorMessages = [
-      failedMessages[0],
+      failedAssistant,
       {
-        role: "toolResult",
+        role: "toolResult" as const,
         toolCallId: "c1",
         toolName: "add_dashboard_block",
-        content: [{ type: "text", text: "No dashboard matched." }],
+        content: [{ type: "text" as const, text: "No dashboard matched." }],
         details: { outcome: "not_found" },
         isError: false,
         timestamp: 2,
       },
-    ] as Parameters<typeof getDataAgentReplyText>[0];
-    expect(getDataAgentReplyFailure(nonErrorMessages, state)).toBe(
-      "map_target_unavailable",
-    );
-    expect(getDataAgentReplyText(nonErrorMessages, state)).toBe("");
+    ];
+    expect(
+      getDataAgentReplyFailureFromMessages({
+        messages: nonErrorMessages,
+        state,
+      }),
+    ).toBe("map_target_unavailable");
+    expect(
+      getDataAgentReplyTextFromMessages({ messages: nonErrorMessages, state }),
+    ).toBe("");
 
-    const abortedOrTurnCap = [failedMessages[0]] as Parameters<
-      typeof getDataAgentReplyText
-    >[0];
-    expect(getDataAgentReplyFailure(abortedOrTurnCap, state)).toBeUndefined();
-    expect(getDataAgentReplyText(abortedOrTurnCap, state)).toBe("");
+    const abortedOrTurnCap = [failedAssistant];
+    expect(
+      getDataAgentReplyFailureFromMessages({
+        messages: abortedOrTurnCap,
+        state,
+      }),
+    ).toBeUndefined();
+    expect(
+      getDataAgentReplyTextFromMessages({ messages: abortedOrTurnCap, state }),
+    ).toBe("");
   });
 });

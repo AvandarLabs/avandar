@@ -58,7 +58,7 @@ vi.mock(
 );
 
 vi.mock(
-  "@/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/addAgentDashboardBlock",
+  "@/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/addAgentDashboardBlock/addAgentDashboardBlock",
   () => {
     return { addAgentDashboardBlock: addAgentDashboardBlockMock };
   },
@@ -234,7 +234,7 @@ describe("createConversationAgentHost question cards", () => {
     ).not.toHaveBeenCalled();
   });
 
-  it("bias-checks the question the user reads, with real values restored", async () => {
+  it("records the restored clarification question the user reads", async () => {
     await createConversationAgentHost(
       makeAgentStateWithKings(makeAgentTurn("dashboard")),
     ).askUser({

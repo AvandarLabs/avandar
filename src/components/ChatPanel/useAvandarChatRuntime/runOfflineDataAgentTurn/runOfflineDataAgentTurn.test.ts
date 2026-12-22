@@ -257,7 +257,8 @@ describe("runOfflineDataAgentTurn", () => {
       }),
     );
 
-    const askedText: string = askMock.mock.calls[0]![0];
+    const askedText = (askMock.mock.calls[0]![0] as { message: string })
+      .message;
     expect(askedText.startsWith("<current_page>")).toBe(true);
     expect(askedText).toContain("COVID 2022");
   });
@@ -268,7 +269,9 @@ describe("runOfflineDataAgentTurn", () => {
       _onPage({ app: "data-explorer", explorer: { resultColumns: [] } }),
     );
 
-    expect(askMock.mock.calls[0]![0]).toBe("How many cases?");
+    expect((askMock.mock.calls[0]![0] as { message: string }).message).toBe(
+      "How many cases?",
+    );
   });
 
   it("sends a follow-up the query on screen, then an unchanged line", async () => {
@@ -288,9 +291,15 @@ describe("runOfflineDataAgentTurn", () => {
     await runOfflineDataAgentTurn(turn, _onPage(withQuery));
     await runOfflineDataAgentTurn(turn, _onPage(withQuery));
 
-    expect(askMock.mock.calls[0]![0]).not.toContain("<current_page>");
-    expect(askMock.mock.calls[1]![0]).toContain("Query on screen:");
-    expect(askMock.mock.calls[2]![0]).toContain(
+    expect(
+      (askMock.mock.calls[0]![0] as { message: string }).message,
+    ).not.toContain("<current_page>");
+    expect(
+      (askMock.mock.calls[1]![0] as { message: string }).message,
+    ).toContain("Query on screen:");
+    expect(
+      (askMock.mock.calls[2]![0] as { message: string }).message,
+    ).toContain(
       "<current_page>Unchanged since the last message.</current_page>",
     );
   });

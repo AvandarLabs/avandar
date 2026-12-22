@@ -114,8 +114,8 @@ describe("askConversationDataAgent page blocks and replies", () => {
       makeConversationTurn("How many?"),
       dashboardBlock,
     );
-    conversation.dataAgent.ask = vi.fn(async (text: string) => {
-      (conversation.dataAgent.agent.state.messages as unknown[]).push(text);
+    conversation.dataAgent.ask = vi.fn(async ({ message }) => {
+      (conversation.dataAgent.agent.state.messages as unknown[]).push(message);
       throw new Error("model down");
     });
 
@@ -140,8 +140,8 @@ describe("askConversationDataAgent page blocks and replies", () => {
       makeConversationTurn("How many?"),
       dashboardBlock,
     );
-    conversation.dataAgent.ask = vi.fn(async (text: string) => {
-      (conversation.dataAgent.agent.state.messages as unknown[]).push(text);
+    conversation.dataAgent.ask = vi.fn(async ({ message }) => {
+      (conversation.dataAgent.agent.state.messages as unknown[]).push(message);
       throw new Error("model down");
     });
     await expect(
@@ -171,8 +171,8 @@ describe("askConversationDataAgent page blocks and replies", () => {
   it("remembers the tray a failed turn took", async () => {
     const conversation = createFakeConversation();
     const conversations = new Map([["workspace-1:0", conversation]]);
-    conversation.dataAgent.ask = vi.fn(async (text: string) => {
-      (conversation.dataAgent.agent.state.messages as unknown[]).push(text);
+    conversation.dataAgent.ask = vi.fn(async ({ message }) => {
+      (conversation.dataAgent.agent.state.messages as unknown[]).push(message);
       throw new Error("model down");
     });
 

@@ -3,26 +3,12 @@ import { useEffect, useRef, useState } from "react";
 import { AgentDashboardCardStore } from "@/components/ChatPanel/AgentDashboardCardStore/AgentDashboardCardStore";
 import { AgentDashboardChoice } from "@/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardChoice";
 import { AgentDashboardPendingButtons } from "@/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardPendingButtons";
-import { confirmAgentDashboardCard } from "@/components/ChatPanel/ChatThread/AgentDashboardBlockPart/confirmAgentDashboardCard";
+import { confirmAgentDashboardCard } from "@/components/ChatPanel/ChatThread/AgentDashboardBlockPart/confirmAgentDashboardCard/confirmAgentDashboardCard";
 import { DashboardEditorStateManager } from "@/views/DashboardApp/DashboardEditorStateManager/DashboardEditorStateManager";
 import type { AgentDashboardCardIdentity } from "@/components/ChatPanel/AgentDashboardCardStore/AgentDashboardCardStore";
 import type { AgentDashboardBlockData } from "@/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardBlock";
 import type { AgentDashboardCandidate } from "@/lib/agent/dataAgent/dashboards/resolveAgentDashboardTarget";
 import type { ReactNode } from "react";
-
-function _isSameIdentity(
-  options: Readonly<{
-    left: AgentDashboardCardIdentity;
-    right: AgentDashboardCardIdentity;
-  }>,
-): boolean {
-  const { left, right } = options;
-  return (
-    left.workspaceId === right.workspaceId &&
-    left.userId === right.userId &&
-    left.sessionId === right.sessionId
-  );
-}
 
 function useLiveConfirmRefs(
   options: Readonly<{
@@ -36,7 +22,7 @@ function useLiveConfirmRefs(
   const liveEditorStateRef = useRef(options.editorState);
   liveEditorStateRef.current = options.editorState;
 
-  useEffect(() => {
+  useEffect(function trackConfirmMountState() {
     isMountedRef.current = true;
     return () => {
       isMountedRef.current = false;
@@ -52,10 +38,9 @@ function useLiveConfirmRefs(
     return (): boolean => {
       return (
         isMountedRef.current &&
-        _isSameIdentity({
-          left: liveIdentityRef.current,
-          right: started.identity,
-        }) &&
+        liveIdentityRef.current.workspaceId === started.identity.workspaceId &&
+        liveIdentityRef.current.userId === started.identity.userId &&
+        liveIdentityRef.current.sessionId === started.identity.sessionId &&
         liveEditorStateRef.current.activeDashboardId ===
           started.activeDashboardId
       );
@@ -65,13 +50,29 @@ function useLiveConfirmRefs(
   return { isMountedRef, liveEditorStateRef, makeIsCurrent };
 }
 
+type EditorConfirmHandle = {
+  activeDashboardId: string | undefined;
+  editorData: ReturnType<
+    typeof DashboardEditorStateManager.useState
+  >["editorData"];
+  hasUnsavedChanges: boolean;
+  getLiveEditorState: () => {
+    activeDashboardId: string | undefined;
+    editorData: ReturnType<
+      typeof DashboardEditorStateManager.useState
+    >["editorData"];
+    hasUnsavedChanges: boolean;
+  };
+  dispatch: ReturnType<typeof DashboardEditorStateManager.useDispatch>;
+};
+
 function _buildEditorConfirmHandle(options: {
   editorState: ReturnType<typeof DashboardEditorStateManager.useState>;
   liveEditorStateRef: {
     current: ReturnType<typeof DashboardEditorStateManager.useState>;
   };
   dispatch: ReturnType<typeof DashboardEditorStateManager.useDispatch>;
-}) {
+}): EditorConfirmHandle {
   const { editorState, liveEditorStateRef, dispatch } = options;
   return {
     activeDashboardId: editorState.activeDashboardId,
@@ -89,9 +90,8 @@ function _buildEditorConfirmHandle(options: {
 }
 
 /**
- * Confirms the card on the dashboard picked now. The editor's state is read
- * at render time and checked again after async reads so an unmount, identity
- * switch, or editor transition cannot apply a stale confirmation.
+ * Confirms the selected dashboard card and exposes the busy flag while that
+ * confirmation is in flight.
  */
 function useConfirmCard(
   options: Readonly<{

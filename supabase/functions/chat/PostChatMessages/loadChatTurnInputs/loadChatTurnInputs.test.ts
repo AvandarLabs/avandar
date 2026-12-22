@@ -114,7 +114,9 @@ describe("loadChatTurnInputs", () => {
     expect(dashboardMaps).toEqual({
       status: "available",
       maps: [{ id: MAP_ID, name: "Origins", datasetIds: [DATASET_ID] }],
-      links: [{ datasetId: DATASET_ID, href: `/acme/map?datasetId=${DATASET_ID}` }],
+      links: [
+        { datasetId: DATASET_ID, href: `/acme/map?datasetId=${DATASET_ID}` },
+      ],
     });
   });
 

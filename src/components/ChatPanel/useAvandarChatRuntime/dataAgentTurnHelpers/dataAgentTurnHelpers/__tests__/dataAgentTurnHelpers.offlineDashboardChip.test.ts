@@ -1,13 +1,14 @@
 // @vitest-environment happy-dom
-/** Tests offline map follow-ups targeting dashboard mention chips (P7-R1.1). */
+/** Tests offline map follow-ups targeting dashboard mention chips. */
+import { propEq } from "@avandar/utils";
 import { describe, expect, it, vi } from "vitest";
 import { getAgentGadgetName } from "$/agent/mentions/AgentGadgetContext";
 import { ChatMentionToken } from "$/agent/mentions/ChatMentionToken";
-import { askConversationDataAgent } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers";
 import {
   keepText,
   makeConversationTurn,
 } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/__tests__/dataAgentTurnHelpers.fixtures";
+import { askConversationDataAgent } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers";
 import {
   createHost,
   createLlm,
@@ -23,7 +24,10 @@ import type {
   AgentTurnGadgetContext,
   DataAgentConversation,
 } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentConversation.types";
-import type { LocalLlm, LocalLlmRequest } from "@/lib/agent/localModels/LocalLlm";
+import type {
+  LocalLlm,
+  LocalLlmRequest,
+} from "@/lib/agent/localModels/LocalLlm";
 
 vi.mock("@/lib/dataDictionaries/loadColumnCodes/loadColumnCodes", () => {
   return { loadColumnCodes: vi.fn().mockResolvedValue(new Map()) };
@@ -100,7 +104,11 @@ const GADGET_CONTEXT: AgentTurnGadgetContext = {
     ],
     [
       ChatMentionToken.buildRefKey(REQUESTS_DATASET_REF),
-      { kind: "dataset", ref: REQUESTS_DATASET_REF, name: REQUESTS_DATASET.name },
+      {
+        kind: "dataset",
+        ref: REQUESTS_DATASET_REF,
+        name: REQUESTS_DATASET.name,
+      },
     ],
     [
       ChatMentionToken.buildRefKey(CONCEPT_REF),
@@ -197,10 +205,10 @@ function _buildHarness(llm: LocalLlm) {
         return {
           blocks: {},
           nameOf: (ref) => {
-            const ctx = GADGET_CONTEXT.contexts?.get(
+            const gadgetContext = GADGET_CONTEXT.contexts?.get(
               ChatMentionToken.buildRefKey(ref),
             ) ?? { kind: "unavailable" as const, ref };
-            return getAgentGadgetName(ctx);
+            return getAgentGadgetName(gadgetContext);
           },
           maskAssistantText: keepText,
         };
@@ -211,26 +219,26 @@ function _buildHarness(llm: LocalLlm) {
   return { askOffline, addDashboardBlock };
 }
 
-describe("offline map follow-ups targeting dashboard mention chips (P7-R1.1)", () => {
+describe("offline map follow-ups targeting dashboard mention chips", () => {
   it("permits reconnect guidance without add_dashboard_block for live and restored English dashboard-chip destinations", async () => {
     // Live turn sequence: map -> "Add it to [County Map dashboard chip]".
     vi.mocked(findQuestionValues).mockClear();
-    const { llm: liveLlm, requests: liveReqs } = createLlm([
+    const { llm: liveLlm, requests: liveRequests } = createLlm([
       '{"action":"reply","text":"Reconnect to discover or add saved maps."}',
       '{"action":"reply","text":"Reconnect to add saved maps to County Map."}',
     ]);
     const live = _buildHarness(liveLlm);
     await live.askOffline(["Show me a map of requests"]);
-    const secondStart = liveReqs.length;
+    const secondStart = liveRequests.length;
     await live.askOffline([
       "Show me a map of requests",
       "Reconnect to discover or add saved maps.",
       `Add it to ${COUNTY_MAP_DASH_CHIP}`,
     ]);
 
-    const liveFirst = liveReqs.slice(secondStart).find((r) => {
-      return r.modelId === "answer-model";
-    });
+    const liveFirst = liveRequests
+      .slice(secondStart)
+      .find(propEq("modelId", "answer-model"));
     expect(_hasActionKind({ request: liveFirst, action: "reply" })).toBe(true);
     expect(
       _hasActionKind({ request: liveFirst, action: "add_dashboard_block" }),
@@ -238,14 +246,14 @@ describe("offline map follow-ups targeting dashboard mention chips (P7-R1.1)", (
     expect(live.addDashboardBlock).not.toHaveBeenCalled();
     expect(findQuestionValues).not.toHaveBeenCalled();
     expect(
-      liveFirst?.messages.findLast((m) => {
-        return m.role === "user";
+      liveFirst?.messages.findLast((message) => {
+        return message.role === "user";
       })?.content,
     ).toContain('Add it to @"County Map"');
 
     // Restored thread: map -> "Add it to [County Map dashboard chip]".
     vi.mocked(findQuestionValues).mockClear();
-    const { llm: restLlm, requests: restReqs } = createLlm([
+    const { llm: restLlm, requests: restRequests } = createLlm([
       '{"action":"reply","text":"Reconnect to add saved maps to County Map."}',
     ]);
     const restored = _buildHarness(restLlm);
@@ -254,9 +262,7 @@ describe("offline map follow-ups targeting dashboard mention chips (P7-R1.1)", (
       "Found the Origins map.",
       `Add it to ${COUNTY_MAP_DASH_CHIP}`,
     ]);
-    const restFirst = restReqs.find((r) => {
-      return r.modelId === "answer-model";
-    });
+    const restFirst = restRequests.find(propEq("modelId", "answer-model"));
     expect(_hasActionKind({ request: restFirst, action: "reply" })).toBe(true);
     expect(
       _hasActionKind({ request: restFirst, action: "add_dashboard_block" }),
@@ -282,9 +288,7 @@ describe("offline map follow-ups targeting dashboard mention chips (P7-R1.1)", (
         "Encontré el mapa Origins.",
         followUp,
       ]);
-      const first = requests.find((r) => {
-        return r.modelId === "answer-model";
-      });
+      const first = requests.find(propEq("modelId", "answer-model"));
       expect(_hasActionKind({ request: first, action: "reply" })).toBe(true);
       expect(
         _hasActionKind({ request: first, action: "add_dashboard_block" }),
@@ -306,9 +310,7 @@ describe("offline map follow-ups targeting dashboard mention chips (P7-R1.1)", (
       `Add it to ${COUNTY_MAP_DASH_CHIP}`,
     ]);
 
-    const first = requests.find((r) => {
-      return r.modelId === "answer-model";
-    });
+    const first = requests.find(propEq("modelId", "answer-model"));
     expect(
       _hasActionKind({ request: first, action: "add_dashboard_block" }),
     ).toBe(true);
@@ -338,9 +340,7 @@ describe("offline map follow-ups targeting dashboard mention chips (P7-R1.1)", (
         followUp,
       ]);
 
-      const first = requests.find((r) => {
-        return r.modelId === "answer-model";
-      });
+      const first = requests.find(propEq("modelId", "answer-model"));
       expect(_hasActionKind({ request: first, action: "run_query" })).toBe(
         true,
       );

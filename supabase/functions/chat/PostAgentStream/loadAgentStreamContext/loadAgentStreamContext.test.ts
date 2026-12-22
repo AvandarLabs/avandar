@@ -73,7 +73,7 @@ function _createQueryChain(resolveRows: () => Promise<{ data: unknown }>) {
 }
 
 describe("loadAgentStreamContext", () => {
-  it("loads datasets, plugins, and v7 saved maps concurrently before joining them", async () => {
+  it("includes the saved map after dataset, plugin, map, and workspace queries start", async () => {
     const datasetsGate = _deferred<void>();
     const startedTables: string[] = [];
 
@@ -96,6 +96,7 @@ describe("loadAgentStreamContext", () => {
 
     await Promise.resolve();
     expect(startedTables).toContain("datasets");
+    expect(startedTables).toContain("plugin_installations");
     expect(startedTables).toContain("maps");
     expect(startedTables).toContain("workspaces");
 

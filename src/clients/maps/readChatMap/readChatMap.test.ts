@@ -35,9 +35,7 @@ function _stubQueries(options: {
   mapResult:
     | { data: { id: string; name: string; layers: unknown } | null }
     | { error: unknown };
-  datasetsResult?:
-    | { data: Array<{ id: string }> | null }
-    | { error: unknown };
+  datasetsResult?: { data: Array<{ id: string }> | null } | { error: unknown };
 }) {
   const queries: QueryRecord[] = [];
   fromMock.mockImplementation((table: string) => {
@@ -85,7 +83,7 @@ afterEach(() => {
 });
 
 describe("readChatMap", () => {
-  it("verifies map layers and all workspace-scoped source and boundary dataset grants", async () => {
+  it("returns a ready map when every layer dataset is granted in the workspace", async () => {
     const queries = _stubQueries({
       mapResult: {
         data: {
@@ -131,7 +129,7 @@ describe("readChatMap", () => {
     ]);
   });
 
-  it("rejects maps with zero dataset associations or any revoked source/boundary dataset", async () => {
+  it("returns unavailable for a map with zero dataset associations", async () => {
     _stubQueries({
       mapResult: { data: { id: M1, name: "Empty Map", layers: [] } },
     });
@@ -139,8 +137,9 @@ describe("readChatMap", () => {
       readChatMap({ workspaceId: WORKSPACE_A, mapId: M1 }),
     ).resolves.toEqual({ kind: "unavailable" });
     expect(fromMock).toHaveBeenCalledTimes(1);
+  });
 
-    fromMock.mockReset();
+  it("returns unavailable when a source or boundary dataset is revoked", async () => {
     _stubQueries({
       mapResult: {
         data: {
@@ -164,11 +163,14 @@ describe("readChatMap", () => {
     ).resolves.toEqual({ kind: "unavailable" });
   });
 
-  it("rejects non-UUID map IDs and desktop webview without querying Supabase", async () => {
+  it("returns unavailable for a non-UUID map id without querying Supabase", async () => {
     await expect(
       readChatMap({ workspaceId: WORKSPACE_A, mapId: "not-a-uuid" }),
     ).resolves.toEqual({ kind: "unavailable" });
+    expect(fromMock).not.toHaveBeenCalled();
+  });
 
+  it("returns unavailable in the desktop webview without querying Supabase", async () => {
     document.documentElement.dataset.avaPlatform = "desktop";
     await expect(
       readChatMap({ workspaceId: WORKSPACE_A, mapId: M1 }),
@@ -176,12 +178,14 @@ describe("readChatMap", () => {
     expect(fromMock).not.toHaveBeenCalled();
   });
 
-  it("distinguishes missing/denied access from transport errors", async () => {
+  it("returns unavailable when the map row is missing", async () => {
     _stubQueries({ mapResult: { data: null } });
     await expect(
       readChatMap({ workspaceId: WORKSPACE_A, mapId: M1 }),
     ).resolves.toEqual({ kind: "unavailable" });
+  });
 
+  it("returns unavailable when map access is denied", async () => {
     _stubQueries({
       mapResult: {
         error: Object.assign(new Error("permission denied for table maps"), {
@@ -192,14 +196,18 @@ describe("readChatMap", () => {
     await expect(
       readChatMap({ workspaceId: WORKSPACE_A, mapId: M1 }),
     ).resolves.toEqual({ kind: "unavailable" });
+  });
 
+  it("returns network_error when the map query fails to fetch", async () => {
     _stubQueries({
       mapResult: { error: new TypeError("Failed to fetch") },
     });
     await expect(
       readChatMap({ workspaceId: WORKSPACE_A, mapId: M1 }),
     ).resolves.toEqual({ kind: "network_error" });
+  });
 
+  it("returns network_error when the dataset query fails to fetch", async () => {
     _stubQueries({
       mapResult: {
         data: {
@@ -215,7 +223,7 @@ describe("readChatMap", () => {
     ).resolves.toEqual({ kind: "network_error" });
   });
 
-  it("verifies 101 readable datasets in bounded chunks and rejects maps over the shared cap", async () => {
+  it("returns a ready map when 101 readable datasets stay within the shared cap", async () => {
     const datasetIds = Array.from({ length: 101 }, (_, index) => {
       return `bbbbbbbb-2222-4222-8222-${String(index).padStart(12, "0")}`;
     });
@@ -257,11 +265,14 @@ describe("readChatMap", () => {
     await expect(
       readChatMap({ workspaceId: WORKSPACE_A, mapId: M1 }),
     ).resolves.toEqual({ kind: "ready", map: { id: M1, name: "Wide Map" } });
-    expect(chunkQueries.map((chunk) => {
-      return chunk.length;
-    })).toEqual([100, 1]);
+    expect(
+      chunkQueries.map((chunk) => {
+        return chunk.length;
+      }),
+    ).toEqual([100, 1]);
+  });
 
-    fromMock.mockReset();
+  it("returns unavailable for a map over the shared dataset cap", async () => {
     const oversizedLayers = Array.from(
       { length: MAX_DASHBOARD_MAP_DATASETS + 1 },
       (_, index) => {

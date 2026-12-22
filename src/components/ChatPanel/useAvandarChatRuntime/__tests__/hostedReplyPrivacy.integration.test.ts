@@ -210,7 +210,7 @@ async function _run(options: {
 
 /** The text the agent was asked on its `index`th ask. */
 function _askedText(index: number): string {
-  return askMock.mock.calls[index]![0] as string;
+  return (askMock.mock.calls[index]![0] as { message: string }).message;
 }
 
 /** Asks one question that the model answers with `MODEL_REPLY`. */
@@ -349,8 +349,8 @@ describe("hosted reply privacy", () => {
     fixture.chatGenerationRef.current += 1;
     createAgentPageContextMock.mockResolvedValueOnce(PAGE_WITH_SMITH);
     // A model that repeats what the recap says about the earlier answer.
-    askMock.mockImplementationOnce(async (text: string) => {
-      return { text: /^Assistant: (.*)$/m.exec(text)![1] };
+    askMock.mockImplementationOnce(async ({ message }: { message: string }) => {
+      return { text: /^Assistant: (.*)$/m.exec(message)![1] };
     });
 
     const result = await _run({

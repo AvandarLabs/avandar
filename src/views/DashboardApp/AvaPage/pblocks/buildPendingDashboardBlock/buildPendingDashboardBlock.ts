@@ -1,47 +1,13 @@
-import { uuidType } from "$/lib/zodHelpers";
 import { AvaVizConfigs } from "$/models/vizs/AvaVizConfig/AvaVizConfigs/AvaVizConfigs";
+import { makePendingMapBlockFromMapId } from "@/views/DashboardApp/AvaPage/pblocks/buildPendingDashboardBlock/makePendingMapBlockFromMapId";
 import { DataVizFilters } from "@/views/DashboardApp/AvaPage/pblocks/DataVizPBlock/DataVizPBlock/DataVizFilters/DataVizFilters";
-import { DEFAULT_MAP_PBLOCK_SETTINGS } from "@/views/DashboardApp/AvaPage/pblocks/MapPBlock/parseMapPBlockSettings/parseMapPBlockSettings";
-import type { AvaMap } from "$/models/AvaMap/AvaMap";
 import type { ChatGeneratedDashboardBlock } from "$/types/chat.types";
 import type { AvaPageData } from "@/views/DashboardApp/AvaPage/AvaPage.types";
 
 type PuckContentItem = AvaPageData["content"][number];
 
-const CARD_ID_PATTERN = /^[A-Za-z0-9_-]{1,128}$/;
-
 function createBlockId(type: string): string {
   return `${type}-${crypto.randomUUID()}`;
-}
-
-/**
- * Derives a deterministic, collision-safe Puck block ID for a confirmed Map
- * card so retries and concurrent confirmations do not duplicate blocks.
- * Returns undefined when `cardId` is empty or malformed.
- */
-export function makeMapBlockIdFromCardId(cardId: string): string | undefined {
-  const trimmed = cardId.trim();
-  if (!CARD_ID_PATTERN.test(trimmed)) {
-    return undefined;
-  }
-  return `Map-card-${trimmed}`;
-}
-
-/**
- * Builds one Map Puck item with a caller-supplied stable block ID, used by
- * confirmed dashboard cards so retries stay idempotent.
- */
-export function buildPendingMapBlock(
-  options: Readonly<{ mapId: string; blockId: string }>,
-): PuckContentItem {
-  return {
-    type: "Map",
-    props: {
-      ...DEFAULT_MAP_PBLOCK_SETTINGS,
-      id: options.blockId,
-      mapId: uuidType<AvaMap.Id>().parse(options.mapId),
-    },
-  };
 }
 
 function buildDataVizItem(
@@ -199,7 +165,7 @@ export function buildPendingDashboardBlock(
     case "Card":
       return _buildTableOrCardBlock(block);
     case "Map":
-      return buildPendingMapBlock({
+      return makePendingMapBlockFromMapId({
         mapId: block.mapId,
         blockId: createBlockId("Map"),
       });

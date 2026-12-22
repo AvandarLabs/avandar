@@ -1,5 +1,5 @@
 /** Always-on OpenRouter tool catalog for unified chat sessions. */
-import { prop } from "@avandar/utils";
+import { prop, propEq } from "@avandar/utils";
 import { makeChatToolConfigFromOptions } from "@sbfn/chat/PostChatMessages/prompt/makeChatToolConfigFromOptions.ts";
 import { describe, expect, it } from "vitest";
 import {
@@ -149,9 +149,7 @@ describe("makeChatToolConfigFromOptions", () => {
     const generateSql = tools.find((tool) => {
       return tool.function.name === "generateSql";
     });
-    const dashboard = tools.find((tool) => {
-      return tool.function.name === "addDashboardBlock";
-    });
+    const dashboard = tools.find(propEq("function.name", "addDashboardBlock"));
     expect(
       generateSql?.function.parameters.properties.sql?.description,
     ).toContain("aliases");
@@ -238,9 +236,7 @@ describe("makeChatToolConfigFromOptions", () => {
         };
       };
     }>;
-    const dashboard = tools.find((tool) => {
-      return tool.function.name === "addDashboardBlock";
-    });
+    const dashboard = tools.find(propEq("function.name", "addDashboardBlock"));
 
     expect(dashboard?.function.parameters.properties.kind?.enum).toEqual(
       DASHBOARD_BLOCK_KINDS_V6,
@@ -265,9 +261,7 @@ describe("makeChatToolConfigFromOptions", () => {
         };
       };
     }>;
-    const dashboard = tools.find((tool) => {
-      return tool.function.name === "addDashboardBlock";
-    });
+    const dashboard = tools.find(propEq("function.name", "addDashboardBlock"));
 
     expect(tools.map(prop("function.name"))).toEqual([
       "clarify",

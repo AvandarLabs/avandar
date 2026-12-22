@@ -7,11 +7,11 @@ import {
 } from "$/agent/dataAgent/dataAgentTools";
 import { SqlTableAlias } from "$/models/chat/SqlTableAlias/SqlTableAlias";
 import {
-  getDataAgentReplyFailure,
-  getDataAgentReplyText,
+  getDataAgentReplyFailureFromMessages,
+  getDataAgentReplyTextFromMessages,
 } from "@/lib/agent/dataAgent/createDataAgent/dataAgentReplyHelpers";
-import { createAddDashboardBlockTool } from "@/lib/agent/dataAgent/createDataAgentTools/addDashboardBlockTool";
 import { createAskUserTool } from "@/lib/agent/dataAgent/createDataAgentTools/askUserTool";
+import { createAddDashboardBlockTool } from "@/lib/agent/dataAgent/createDataAgentTools/createAddDashboardBlockTool/createAddDashboardBlockTool";
 import { createPluginAiTool } from "@/lib/agent/dataAgent/createDataAgentTools/createPluginAiTool";
 import { createLookupValuesTool } from "@/lib/agent/dataAgent/createDataAgentTools/lookupValuesTool";
 import { createPlanQueryTool } from "@/lib/agent/dataAgent/createDataAgentTools/planQueryTool";
@@ -32,8 +32,8 @@ import type { AgentEvent } from "@earendil-works/pi-agent-core";
 import type { AssistantMessage, Usage } from "@earendil-works/pi-ai";
 
 export {
-  getDataAgentReplyFailure,
-  getDataAgentReplyText,
+  getDataAgentReplyFailureFromMessages,
+  getDataAgentReplyTextFromMessages,
 } from "@/lib/agent/dataAgent/createDataAgent/dataAgentReplyHelpers";
 
 export type {
@@ -107,8 +107,11 @@ function _buildReply({
   run: Pick<DataAgentReply, "state" | "usage" | "modelIds">;
 }>): DataAgentReply {
   return {
-    text: getDataAgentReplyText(messages, run.state),
-    failure: getDataAgentReplyFailure(messages, run.state),
+    text: getDataAgentReplyTextFromMessages({ messages, state: run.state }),
+    failure: getDataAgentReplyFailureFromMessages({
+      messages,
+      state: run.state,
+    }),
     ...run,
   };
 }
@@ -173,7 +176,7 @@ function _createBuiltInTools({
   const promptId = options.promptId ?? DATA_AGENT_PROMPT_ID;
   const askUser = createAskUserTool({ host: options.host, state });
   const dashboardTools = _offersDashboardTool(options)
-    ? [createAddDashboardBlockTool(queryContext, promptId)]
+    ? [createAddDashboardBlockTool({ context: queryContext, promptId })]
     : [];
   const queryTools =
     options.queryTools === "plan"
@@ -299,7 +302,7 @@ export function createDataAgent(
   const agent = _createAgent({ options, aliases, state, turnCounter });
   return {
     agent,
-    ask: async (message) => {
+    ask: async ({ message }) => {
       Object.assign(state, beginDataAgentRun(state, message));
       turnCounter.turns = 0;
       agent.state.tools = createDataAgentToolList(options, aliases, state);

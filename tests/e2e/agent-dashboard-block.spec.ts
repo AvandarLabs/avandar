@@ -1,4 +1,5 @@
 import { execFileSync } from "node:child_process";
+import { propEq } from "@avandar/utils";
 import { DashboardParsers } from "$/models/Dashboard/Dashboard";
 import { expect, test } from "./fixtures/e2e.fixture";
 import { signInWithEmailPassword } from "./helpers/auth";
@@ -252,7 +253,9 @@ test.describe("agent dashboard blocks", () => {
       await expect(card.getByText(mapName, { exact: true })).toBeVisible({
         timeout: MEDIUM_WAIT,
       });
-      expect(capturedStreamUrls[0]).toContain("/agent/data-agent-v7/api/stream");
+      expect(capturedStreamUrls[0]).toContain(
+        "/agent/data-agent-v7/api/stream",
+      );
 
       const { data: beforeConfirm } = await admin
         .from("dashboards")
@@ -287,9 +290,7 @@ test.describe("agent dashboard blocks", () => {
             }>;
           }
         )?.content ?? []
-      ).filter((item) => {
-        return item.type === "Map";
-      });
+      ).filter(propEq("type", "Map"));
       expect(rawMaps).toHaveLength(1);
       expect(rawMaps[0]?.props?.map_id).toBe(mapId);
       expect(rawMaps[0]?.props?.id).toMatch(/^Map-card-/);
@@ -304,9 +305,7 @@ test.describe("agent dashboard blocks", () => {
             content?: Array<{ type?: string; props?: ParsedMapBlockProps }>;
           }
         )?.content ?? []
-      ).filter((item) => {
-        return item.type === "Map";
-      });
+      ).filter(propEq("type", "Map"));
       expect(parsedMaps).toHaveLength(1);
       expect(parsedMaps[0]?.props).toMatchObject({
         mapId,

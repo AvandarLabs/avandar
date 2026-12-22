@@ -2,14 +2,14 @@ import { assertIsNonNullish, isString } from "@avandar/utils";
 import type { AvaSupabaseDBClient } from "$/types/AvaSupabaseDbClient.types";
 
 /** Minimal Dataset-shaped descriptor persisted on seeded E2E map layers. */
-export type SeededMapDataset = Readonly<{
+export type SeededMapDataset = {
   __type: "Dataset";
   id: string;
   name: string;
   workspaceId: string;
   ownerId: string;
   ownerProfileId: string;
-}>;
+};
 
 async function _getDatasetOwner(
   options: Readonly<{

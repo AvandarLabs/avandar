@@ -1,7 +1,7 @@
 import { useLingui } from "@lingui/react/macro";
 import { AppSlate } from "@/components/layouts/AppSlate/AppSlate";
 import { useHasPermission } from "@/hooks/permissions/useHasPermission/useHasPermission";
-import { CreateMapButton } from "@/views/GisApp/MapListView/CreateMapButton";
+import { CreateMapButton } from "@/views/GisApp/MapListView/CreateMapButton/CreateMapButton";
 import { EmptyMapList } from "@/views/GisApp/MapListView/EmptyMapList";
 import { MapGrid } from "@/views/GisApp/MapListView/MapGrid";
 import type { AvaMap } from "$/models/AvaMap/AvaMap";

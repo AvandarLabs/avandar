@@ -27,7 +27,7 @@ describe("DATA_AGENT_TOOLS", () => {
     );
   });
 
-  it("reserves every built-in tool any prompt version serves", () => {
+  it("reserves every built-in tool used by any prompt version", () => {
     const servedNames = Object.values(DATA_AGENT_TOOLS_BY_PROMPT_ID).flatMap(
       (tools) => {
         return tools.map((tool) => {
@@ -72,7 +72,7 @@ describe("DATA_AGENT_TOOLS_BY_PROMPT_ID", () => {
     expect(serialized).not.toContain('"mapId"');
   });
 
-  it("serves data-agent-v7 as default with Map and mapId in add_dashboard_block", () => {
+  it("defaults to data-agent-v7 and includes Map and mapId on add_dashboard_block", () => {
     expect(DATA_AGENT_PROMPT_ID).toBe("data-agent-v7");
     expect(PLUGIN_TOOL_PROMPT_IDS).toContain("data-agent-v7");
     expect(_namesOf("data-agent-v7")).toEqual([

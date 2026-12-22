@@ -11,7 +11,7 @@ import type {
 } from "@/lib/agent/dataAgent/createDataAgent/createDataAgent";
 import type { DataAgentAskOptions } from "@/lib/agent/dataAgent/createDataAgent/createDataAgent.types";
 import type { DataAgentHost } from "@/lib/agent/dataAgent/DataAgentHost";
-import type { OfflineMessageRoute } from "@/lib/agent/dataAgent/offline/classifyOfflineMessage/classifyOfflineMessage";
+import type { OfflineMessageRoute } from "@/lib/agent/dataAgent/offline/classifyOfflineMessageHelpers/classifyOfflineMessageHelpers";
 import type { OfflineSession } from "@/lib/agent/dataAgent/offline/createOfflineDataAgent/prepareOfflineQuestion";
 import type { LocalLlm } from "@/lib/agent/localModels/LocalLlm";
 import type { Agent } from "@earendil-works/pi-agent-core";
@@ -114,7 +114,7 @@ async function _askPrepared({
   session.dashboardContext = prepared.dashboardContext;
   session.hasProcessedTurn = true;
   session.wasPreviousTurnMapRequest = prepared.isMapRequest;
-  return dataAgent.ask(prepared.messageText);
+  return dataAgent.ask({ message: prepared.messageText });
 }
 
 function _createLocalChoice({
@@ -130,9 +130,7 @@ function _createLocalChoice({
   };
 }
 
-function _createOfflineSession(
-  route: OfflineSession["route"],
-): OfflineSession {
+function _createOfflineSession(route: OfflineSession["route"]): OfflineSession {
   return {
     route,
     hasDashboardContext: false,
@@ -147,7 +145,12 @@ function _createOfflineSession(
   };
 }
 
-/** Creates the offline Pi data agent with local routing and profiles. */
+/**
+ * Creates the offline data agent for one conversation.
+ *
+ * Use it wherever a device-local model answers dataset questions, such as
+ * an offline chat turn.
+ */
 export function createOfflineDataAgent(
   options: Readonly<CreateOfflineDataAgentOptions>,
 ): DataAgent {
@@ -183,7 +186,7 @@ export function createOfflineDataAgent(
   });
   return {
     agent: dataAgent.agent,
-    ask: async (message, askOptions) => {
+    ask: async ({ message, askOptions }) => {
       return _askPrepared({ options, session, dataAgent, message, askOptions });
     },
   };

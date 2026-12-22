@@ -1,10 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  getDashboardBlockKindFromRaw,
-  isMapDashboardBlockInput,
-  mapDashboardBlockText,
-  parseDashboardBlockFields,
-} from "$/agent/dashboardBlocks/DashboardBlockFields.ts";
+import { DashboardBlockFields } from "$/agent/dashboardBlocks/DashboardBlockFields.ts";
 
 const M = "aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa";
 const MAP = { kind: "Map", mapId: M } as const;
@@ -12,7 +7,7 @@ const MAP = { kind: "Map", mapId: M } as const;
 describe("parseDashboardBlockFields", () => {
   it("reads a chart, trimming and unfencing its SQL", () => {
     expect(
-      parseDashboardBlockFields({
+      DashboardBlockFields.parseDashboardBlockFields({
         kind: "DataViz",
         prompt: " Deaths ",
         sql: "```sql\nSELECT 1\n```",
@@ -30,7 +25,7 @@ describe("parseDashboardBlockFields", () => {
   });
 
   it("reads a chart with no kind when it has prompt and sql", () => {
-    const parsed = parseDashboardBlockFields({
+    const parsed = DashboardBlockFields.parseDashboardBlockFields({
       prompt: "Deaths",
       sql: "SELECT 1",
       vizType: "bar",
@@ -48,7 +43,7 @@ describe("parseDashboardBlockFields", () => {
     [{ kind: "ListBlock", items: ["", " "] }, /at least one item/],
     ["not an object", /must be an object/],
   ])("explains why %j is invalid", (raw, reason) => {
-    const parsed = parseDashboardBlockFields(raw);
+    const parsed = DashboardBlockFields.parseDashboardBlockFields(raw);
 
     expect(parsed.kind).toBe("invalid");
     expect(parsed.kind === "invalid" && parsed.reason).toMatch(reason);
@@ -56,7 +51,7 @@ describe("parseDashboardBlockFields", () => {
 
   it("keeps only allowed optional values", () => {
     expect(
-      parseDashboardBlockFields({
+      DashboardBlockFields.parseDashboardBlockFields({
         kind: "HeadingBlock",
         text: "Deaths",
         level: 7,
@@ -67,7 +62,7 @@ describe("parseDashboardBlockFields", () => {
       block: { kind: "HeadingBlock", text: "Deaths", align: "center" },
     });
     expect(
-      parseDashboardBlockFields({
+      DashboardBlockFields.parseDashboardBlockFields({
         kind: "CalloutBlock",
         title: "Note",
         body: "Partial",
@@ -88,7 +83,7 @@ describe("parseDashboardBlockFields", () => {
     "reads a chart whose kind is %j as a DataViz",
     (kind) => {
       expect(
-        parseDashboardBlockFields({
+        DashboardBlockFields.parseDashboardBlockFields({
           kind,
           prompt: "Deaths",
           sql: "SELECT 1",
@@ -107,7 +102,10 @@ describe("parseDashboardBlockFields", () => {
   );
 
   it("rejects a non-string kind when there is no prompt and sql", () => {
-    const parsed = parseDashboardBlockFields({ kind: null, text: "a" });
+    const parsed = DashboardBlockFields.parseDashboardBlockFields({
+      kind: null,
+      text: "a",
+    });
 
     expect(parsed.kind === "invalid" && parsed.reason).toMatch(
       /kind must be one of/,
@@ -116,15 +114,27 @@ describe("parseDashboardBlockFields", () => {
 
   it("keeps only a valid UUID mapId for Map blocks and ignores extra fields", () => {
     expect(
-      parseDashboardBlockFields({ ...MAP, name: "Fake", sql: "SELECT 1" }),
+      DashboardBlockFields.parseDashboardBlockFields({
+        ...MAP,
+        name: "Fake",
+        sql: "SELECT 1",
+      }),
     ).toEqual({ kind: "valid", block: MAP });
     expect(
-      parseDashboardBlockFields({ kind: "Map", mapId: "not-an-id" }).kind,
+      DashboardBlockFields.parseDashboardBlockFields({
+        kind: "Map",
+        mapId: "not-an-id",
+      }).kind,
     ).toBe("invalid");
-    expect(parseDashboardBlockFields({ kind: "Map" }).kind).toBe("invalid");
-    expect(parseDashboardBlockFields({ kind: "Map", mapId: null }).kind).toBe(
-      "invalid",
-    );
+    expect(
+      DashboardBlockFields.parseDashboardBlockFields({ kind: "Map" }).kind,
+    ).toBe("invalid");
+    expect(
+      DashboardBlockFields.parseDashboardBlockFields({
+        kind: "Map",
+        mapId: null,
+      }).kind,
+    ).toBe("invalid");
   });
 
   it.each([
@@ -154,28 +164,29 @@ describe("parseDashboardBlockFields", () => {
       { kind: "Card", title: "a" },
     ],
   ])("keeps the fields of each block kind: %j", (raw, block) => {
-    expect(parseDashboardBlockFields(raw)).toEqual({ kind: "valid", block });
+    expect(DashboardBlockFields.parseDashboardBlockFields(raw)).toEqual({
+      kind: "valid",
+      block,
+    });
   });
 });
 
 describe("mapDashboardBlockText", () => {
   it("maps SQL with one function and shown text with the other", () => {
-    const mapped = mapDashboardBlockText(
-      {
+    const mapped = DashboardBlockFields.mapDashboardBlockText({
+      block: {
         kind: "DataViz",
         prompt: "<value 1>",
         sql: "'<value 1>'",
         vizType: "bar",
       },
-      {
-        mapSql: (sql) => {
-          return sql.replace("<value 1>", "Kings");
-        },
-        mapText: (text) => {
-          return text.replace("<value 1>", "Kings County");
-        },
+      mapSql: (sql) => {
+        return sql.replace("<value 1>", "Kings");
       },
-    );
+      mapText: (text) => {
+        return text.replace("<value 1>", "Kings County");
+      },
+    });
 
     expect(mapped).toEqual({
       kind: "DataViz",
@@ -187,17 +198,15 @@ describe("mapDashboardBlockText", () => {
 
   it("maps every item of a list", () => {
     expect(
-      mapDashboardBlockText(
-        { kind: "ListBlock", items: ["a", "b"] },
-        {
-          mapSql: (sql) => {
-            return sql;
-          },
-          mapText: (text) => {
-            return text.toUpperCase();
-          },
+      DashboardBlockFields.mapDashboardBlockText({
+        block: { kind: "ListBlock", items: ["a", "b"] },
+        mapSql: (sql) => {
+          return sql;
         },
-      ),
+        mapText: (text) => {
+          return text.toUpperCase();
+        },
+      }),
     ).toEqual({ kind: "ListBlock", items: ["A", "B"] });
   });
 
@@ -209,19 +218,37 @@ describe("mapDashboardBlockText", () => {
       throw new Error(`unexpected mapSql(${sql})`);
     };
 
-    expect(mapDashboardBlockText(MAP, { mapText, mapSql })).toEqual(MAP);
+    expect(
+      DashboardBlockFields.mapDashboardBlockText({
+        block: MAP,
+        mapText,
+        mapSql,
+      }),
+    ).toEqual(MAP);
   });
 });
 
 describe("isMapDashboardBlockInput", () => {
-  it("normalizes trimmed case-insensitive Map kinds to match parseDashboardBlockFields", () => {
-    expect(getDashboardBlockKindFromRaw({ kind: " Map " })).toBe("Map");
-    expect(isMapDashboardBlockInput({ kind: "Map" })).toBe(true);
-    expect(isMapDashboardBlockInput({ kind: " Map " })).toBe(true);
-    expect(isMapDashboardBlockInput({ kind: "\tmap\n" })).toBe(true);
-    expect(isMapDashboardBlockInput({ kind: "DataViz" })).toBe(false);
-    expect(isMapDashboardBlockInput({ kind: null })).toBe(false);
-    expect(isMapDashboardBlockInput(null)).toBe(false);
-    expect(isMapDashboardBlockInput(["Map"])).toBe(false);
+  it("treats trimmed case-insensitive Map kinds as Map inputs", () => {
+    expect(
+      DashboardBlockFields.getDashboardBlockKindFromRaw({ kind: " Map " }),
+    ).toBe("Map");
+    expect(DashboardBlockFields.isMapDashboardBlockInput({ kind: "Map" })).toBe(
+      true,
+    );
+    expect(
+      DashboardBlockFields.isMapDashboardBlockInput({ kind: " Map " }),
+    ).toBe(true);
+    expect(
+      DashboardBlockFields.isMapDashboardBlockInput({ kind: "\tmap\n" }),
+    ).toBe(true);
+    expect(
+      DashboardBlockFields.isMapDashboardBlockInput({ kind: "DataViz" }),
+    ).toBe(false);
+    expect(DashboardBlockFields.isMapDashboardBlockInput({ kind: null })).toBe(
+      false,
+    );
+    expect(DashboardBlockFields.isMapDashboardBlockInput(null)).toBe(false);
+    expect(DashboardBlockFields.isMapDashboardBlockInput(["Map"])).toBe(false);
   });
 });

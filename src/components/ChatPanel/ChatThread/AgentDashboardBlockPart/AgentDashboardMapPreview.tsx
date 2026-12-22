@@ -7,9 +7,9 @@ import { useCurrentWorkspace } from "@/hooks/workspaces/useCurrentWorkspace";
 import type { AgentDashboardBlockData } from "@/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardBlock";
 import type { ReactNode } from "react";
 
-type MapBlock = Extract<AgentDashboardBlockData["block"], { kind: "Map" }>;
-
-type Props = { block: MapBlock };
+type Props = {
+  block: Extract<AgentDashboardBlockData["block"], { kind: "Map" }>;
+};
 
 type PreviewState =
   | { status: "loading"; key: string }
@@ -26,40 +26,42 @@ function useChatMapPreview(mapId: string): PreviewState | undefined {
     key: "",
   });
 
-  useEffect(() => {
-    let isActive = true;
-    if (!userId) {
-      setState({ status: "unavailable", key: lookupKey });
+  useEffect(
+    function loadChatMapPreview() {
+      let isActive = true;
+      if (!userId) {
+        setState({ status: "unavailable", key: lookupKey });
+        return () => {
+          isActive = false;
+        };
+      }
+      void readChatMap({ workspaceId: workspace.id, mapId }).then((result) => {
+        if (!isActive) {
+          return;
+        }
+        if (result.kind === "ready") {
+          setState({ status: "ready", key: lookupKey, name: result.map.name });
+          return;
+        }
+        setState({
+          status:
+            result.kind === "network_error" ? "network_error" : "unavailable",
+          key: lookupKey,
+        });
+      });
       return () => {
         isActive = false;
       };
-    }
-    void readChatMap({ workspaceId: workspace.id, mapId }).then((result) => {
-      if (!isActive) {
-        return;
-      }
-      if (result.kind === "ready") {
-        setState({ status: "ready", key: lookupKey, name: result.map.name });
-        return;
-      }
-      setState({
-        status:
-          result.kind === "network_error" ? "network_error" : "unavailable",
-        key: lookupKey,
-      });
-    });
-    return () => {
-      isActive = false;
-    };
-  }, [userId, workspace.id, mapId, lookupKey]);
+    },
+    [userId, workspace.id, mapId, lookupKey],
+  );
 
   return state.key === lookupKey ? state : undefined;
 }
 
 /**
- * Preview of a saved Map block inside a dashboard confirmation card. Reads
- * the map's name fresh via `readChatMap` scoped to the active user and
- * workspace so stale or spoofed names never appear.
+ * Shows the saved map name, or the unavailable state, on a dashboard
+ * confirmation card. Called by `AgentDashboardBlockPreview`.
  */
 export function AgentDashboardMapPreview({ block }: Props): ReactNode {
   const { t } = useLingui();

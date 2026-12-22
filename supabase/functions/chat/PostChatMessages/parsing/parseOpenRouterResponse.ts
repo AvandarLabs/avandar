@@ -4,7 +4,7 @@ import { parseDashboardBlock } from "@sbfn/chat/PostChatMessages/parsing/parseDa
 import { parseProposeCaseType } from "@sbfn/chat/PostChatMessages/parsing/parseProposeCaseType.ts";
 import { cleanLlmGeneratedSql } from "@sbfn/chat/utils/cleanLlmGeneratedSql/cleanLlmGeneratedSql.ts";
 import { extractSqlFromAssistantText } from "@sbfn/chat/utils/extractSqlFromAssistantText/extractSqlFromAssistantText.ts";
-import { isMapDashboardBlockInput } from "$/agent/dashboardBlocks/DashboardBlockFields.ts";
+import { DashboardBlockFields } from "$/agent/dashboardBlocks/DashboardBlockFields.ts";
 import { SqlTableAlias } from "$/models/chat/SqlTableAlias/SqlTableAlias.ts";
 import type { ChatResponse } from "$/models/chat/ChatResponse/ChatResponse.ts";
 import type {
@@ -38,7 +38,7 @@ function _isMapBlockToolCall(call: OpenRouterToolCall | undefined): boolean {
   }
   const rawArgs = call.function.arguments ?? "";
   try {
-    return isMapDashboardBlockInput(JSON.parse(rawArgs));
+    return DashboardBlockFields.isMapDashboardBlockInput(JSON.parse(rawArgs));
   } catch {
     return MALFORMED_MAP_KIND_PATTERN.test(rawArgs);
   }
@@ -56,7 +56,10 @@ function _parseExclusiveMapAttempt(options: {
     return { text: "", mapUnavailable: true };
   }
   const soleArgs = options.calls[0]?.function?.arguments;
-  const block = parseDashboardBlock(soleArgs, options.allowedMapIds);
+  const block = parseDashboardBlock({
+    argsJson: soleArgs,
+    allowedMapIds: options.allowedMapIds,
+  });
   if (block?.kind !== "Map") {
     return { text: "", mapUnavailable: true };
   }
@@ -134,7 +137,9 @@ function _parseFallbackSqlAndBlock(options: ParseFallbackSqlAndBlockOptions): {
     name: "addDashboardBlock",
   });
   const dashboardBlock =
-    blockArgs !== undefined ? parseDashboardBlock(blockArgs) : undefined;
+    blockArgs !== undefined
+      ? parseDashboardBlock({ argsJson: blockArgs })
+      : undefined;
   return { text: options.text, dashboardBlock };
 }
 
@@ -301,7 +306,10 @@ function _parseNonMapResponse({
   });
 }
 
-/** Parses one OpenRouter message into the chat response alternatives. */
+/**
+ * Parses one OpenRouter message into the chat response alternatives.
+ * Called by `runChatAttemptsWithEscalation`.
+ */
 export function parseOpenRouterResponse(
   options: ParseOpenRouterResponseOptions,
 ): ParsedAttempt {
@@ -310,8 +318,5 @@ export function parseOpenRouterResponse(
     calls,
     allowedMapIds: options.allowedMapIds,
   });
-  if (mapAttempt) {
-    return mapAttempt;
-  }
-  return _parseNonMapResponse({ options, calls });
+  return mapAttempt ?? _parseNonMapResponse({ options, calls });
 }

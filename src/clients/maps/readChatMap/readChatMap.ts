@@ -8,17 +8,17 @@ import { isDesktop } from "$/platform/isDesktop";
 
 const UUID_SCHEMA = z.uuid();
 const DATASET_GRANT_CHUNK_SIZE = 100;
-const ACCESS_DENIED_CODES = new Set([
-  "42501",
-  "PGRST301",
-  "PGRST302",
-  "22P02",
-]);
+const ACCESS_DENIED_CODES = new Set(["42501", "PGRST301", "PGRST302", "22P02"]);
 const ACCESS_DENIED_STATUSES = new Set([401, 403, 404]);
 const ACCESS_DENIED_PATTERN =
   /permission denied|row-level security|not authorized|forbidden/i;
 
-/** Outcome of verifying a saved map's chat eligibility under caller RLS. */
+/**
+ * Chat-eligibility result for one saved map. `ready` carries the readable
+ * map, `unavailable` means the map cannot be offered, and `network_error`
+ * means the lookup failed in transit. Use it when confirming a Map dashboard
+ * card or rendering a Map preview.
+ */
 export type ReadChatMapResult =
   | { kind: "ready"; map: { id: string; name: string } }
   | { kind: "unavailable" }
@@ -28,11 +28,11 @@ function _isAccessDeniedError(error: unknown): boolean {
   if (typeof error !== "object" || error === null) {
     return false;
   }
-  const candidate = error as {
+  const candidate: {
     code?: unknown;
     status?: unknown;
     message?: unknown;
-  };
+  } = error;
   if (
     typeof candidate.code === "string" &&
     ACCESS_DENIED_CODES.has(candidate.code)
@@ -63,7 +63,7 @@ function _chunkDatasetIds(
 
 async function _readReadableDatasetIds(
   options: Readonly<{ workspaceId: string; datasetIds: readonly string[] }>,
-): Promise<ReadonlySet<string>> {
+): Promise<Set<string>> {
   const chunks = _chunkDatasetIds(options.datasetIds);
   const responses = await Promise.all(
     chunks.map(async (chunk) => {
@@ -102,11 +102,9 @@ async function _readMapRecord(
 }
 
 /**
- * Verifies one saved map's id, name, and workspace-scoped dataset grants
- * (including boundary datasets) under caller RLS, matching discovery
- * eligibility. Fails closed on missing records, revoked dataset grants, zero
- * dataset associations, desktop webview, or query errors while distinguishing
- * confirmed access denial from transient transport failures.
+ * Returns whether a saved map is chat-eligible in this workspace, including
+ * the readable map name when it is. Use it when confirming a Map dashboard
+ * card or rendering a Map preview.
  */
 export async function readChatMap(
   options: Readonly<{ workspaceId: string; mapId: string }>,

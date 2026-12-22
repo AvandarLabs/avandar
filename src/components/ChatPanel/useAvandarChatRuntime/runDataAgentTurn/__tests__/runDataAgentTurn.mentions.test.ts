@@ -95,8 +95,8 @@ vi.mock(
 );
 
 function _askedTexts(): string[] {
-  return askMock.mock.calls.map(([text]) => {
-    return text as string;
+  return askMock.mock.calls.map(([options]) => {
+    return (options as { message: string }).message;
   });
 }
 

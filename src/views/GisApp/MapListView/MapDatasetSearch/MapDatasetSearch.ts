@@ -1,9 +1,10 @@
 import { z } from "zod";
 
 /**
- * Search-parameter schema for the Maps list route. Keeps a valid UUID
- * `datasetId` to offer preselected map creation, and falls back to `undefined`
- * for missing, malformed, or non-scalar values.
+ * Reads an optional dataset id from Maps list search params.
+ *
+ * Use it wherever a Maps URL may preselect a dataset, such as opening the
+ * list from a dataset page.
  */
 export const MapDatasetSearch = z.object({
   datasetId: z.uuid().optional().catch(undefined),

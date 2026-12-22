@@ -91,7 +91,7 @@ vi.mock(
 // Today's chat applies its reply here. Only the request it posts is under
 // test, so the reply is shown as its text.
 vi.mock(
-  "@/components/ChatPanel/useAvandarChatRuntime/applyChatModelTurnResponse",
+  "@/components/ChatPanel/useAvandarChatRuntime/applyChatModelTurnResponse/applyChatModelTurnResponse",
   () => {
     return {
       applyChatModelTurnResponse: async (options: {
@@ -171,7 +171,7 @@ async function _run(options: {
 
 /** The text the agent was asked on its `index`th ask. */
 function _askedText(index: number): string {
-  return askMock.mock.calls[index]![0] as string;
+  return (askMock.mock.calls[index]![0] as { message: string }).message;
 }
 
 describe("agent Try again", () => {
@@ -254,8 +254,8 @@ describe("agent Try again", () => {
         ask: askMock,
       };
     });
-    askMock.mockImplementation(async (text: string) => {
-      if (text.endsWith("First?")) {
+    askMock.mockImplementation(async ({ message }: { message: string }) => {
+      if (message.endsWith("First?")) {
         await new Promise<void>((resolve) => {
           finishFirstRun = resolve;
         });

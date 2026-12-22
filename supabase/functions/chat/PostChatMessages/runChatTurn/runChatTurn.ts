@@ -67,10 +67,9 @@ function _buildSystemContent(
     includeColumnTypes: formattedMapsText !== undefined,
   });
   const basePrompt = `${unifiedSystemPrefix}\n\n${sqlSystemPrompt}`;
-  if (!formattedMapsText) {
-    return basePrompt;
-  }
-  return `${basePrompt}\n\n${dashboardMapCapableAddendum}\n\n${formattedMapsText}`;
+  return formattedMapsText
+    ? `${basePrompt}\n\n${dashboardMapCapableAddendum}\n\n${formattedMapsText}`
+    : basePrompt;
 }
 
 function _buildRequestBody(
@@ -197,13 +196,13 @@ function _buildMapPromptSection(options: Readonly<RunChatTurnOptions>) {
   ) {
     return undefined;
   }
-  return DashboardMaps.toPromptSection(
-    options.dashboardMaps,
-    SqlTableAlias.fromSchema({
+  return DashboardMaps.makePromptSectionFromContext({
+    context: options.dashboardMaps,
+    aliases: SqlTableAlias.fromSchema({
       datasets: options.schema.datasets,
       concepts: options.schema.concepts,
     }),
-  );
+  });
 }
 
 /**

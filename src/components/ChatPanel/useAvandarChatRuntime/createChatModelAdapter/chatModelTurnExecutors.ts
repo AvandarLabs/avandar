@@ -2,7 +2,7 @@ import { ChatPageContext } from "$/models/chat/ChatPageContext/ChatPageContext";
 import { isDesktop } from "$/platform/isDesktop";
 import { APIClient } from "@/clients/APIClient";
 import { OfflineAnswerMessage } from "@/components/ChatPanel/OfflineAnswerMessage/OfflineAnswerMessage";
-import { applyChatModelTurnResponse } from "@/components/ChatPanel/useAvandarChatRuntime/applyChatModelTurnResponse";
+import { applyChatModelTurnResponse } from "@/components/ChatPanel/useAvandarChatRuntime/applyChatModelTurnResponse/applyChatModelTurnResponse";
 import {
   buildRetryContext,
   chatMessagesKey,

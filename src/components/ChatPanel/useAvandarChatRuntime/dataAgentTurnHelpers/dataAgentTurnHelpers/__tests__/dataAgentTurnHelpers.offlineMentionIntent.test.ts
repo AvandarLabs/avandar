@@ -1,12 +1,13 @@
 // @vitest-environment happy-dom
 /** Tests mention-neutralized offline intent and punctuation-bearing chips. */
+import { propEq } from "@avandar/utils";
 import { describe, expect, it, vi } from "vitest";
 import { ChatMentionToken } from "$/agent/mentions/ChatMentionToken";
-import { askConversationDataAgent } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers";
 import {
   keepText,
   makeConversationTurn,
 } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/__tests__/dataAgentTurnHelpers.fixtures";
+import { askConversationDataAgent } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers";
 import {
   createHost,
   createLlm,
@@ -20,7 +21,10 @@ import type {
   AgentConversationState,
   DataAgentConversation,
 } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentConversation.types";
-import type { LocalLlm, LocalLlmRequest } from "@/lib/agent/localModels/LocalLlm";
+import type {
+  LocalLlm,
+  LocalLlmRequest,
+} from "@/lib/agent/localModels/LocalLlm";
 
 vi.mock("@/lib/dataDictionaries/loadColumnCodes/loadColumnCodes", () => {
   return { loadColumnCodes: vi.fn().mockResolvedValue(new Map()) };
@@ -211,9 +215,7 @@ describe("mention-neutralized direct intent (P6-R1.1)", () => {
       "Add it to the Budget dashboard",
     ]);
 
-    const first = requests.find((r) => {
-      return r.modelId === "answer-model";
-    });
+    const first = requests.find(propEq("modelId", "answer-model"));
     expect(
       _hasActionKind({ request: first, action: "add_dashboard_block" }),
     ).toBe(true);
@@ -233,13 +235,11 @@ describe("mention-neutralized direct intent (P6-R1.1)", () => {
     const { askOffline, addDashboardBlock } = _buildHarness(llm);
 
     await askOffline([`Make a bar chart from ${COUNTY_CHIP}`]);
-    const firstTurnReq = requests.find((r) => {
-      return r.modelId === "answer-model";
-    });
-    expect(_hasActionKind({ request: firstTurnReq, action: "run_query" })).toBe(
-      true,
-    );
-    expect(_hasActionKind({ request: firstTurnReq, action: "reply" })).toBe(
+    const firstTurnRequest = requests.find(propEq("modelId", "answer-model"));
+    expect(
+      _hasActionKind({ request: firstTurnRequest, action: "run_query" }),
+    ).toBe(true);
+    expect(_hasActionKind({ request: firstTurnRequest, action: "reply" })).toBe(
       false,
     );
     expect(findQuestionValues).toHaveBeenCalledWith(
@@ -249,8 +249,8 @@ describe("mention-neutralized direct intent (P6-R1.1)", () => {
       }),
     );
     expect(
-      firstTurnReq?.messages.findLast((m) => {
-        return m.role === "user";
+      firstTurnRequest?.messages.findLast((message) => {
+        return message.role === "user";
       })?.content,
     ).toContain('@"County Map.csv"');
 
@@ -267,13 +267,16 @@ describe("mention-neutralized direct intent (P6-R1.1)", () => {
       "Here is the chart.",
       "Add it to the Budget dashboard",
     ]);
-    const thirdTurnReq = requests.slice(thirdStart).find((r) => {
-      return r.modelId === "answer-model";
-    });
+    const thirdTurnRequest = requests
+      .slice(thirdStart)
+      .find(propEq("modelId", "answer-model"));
     expect(
-      _hasActionKind({ request: thirdTurnReq, action: "add_dashboard_block" }),
+      _hasActionKind({
+        request: thirdTurnRequest,
+        action: "add_dashboard_block",
+      }),
     ).toBe(true);
-    expect(_hasActionKind({ request: thirdTurnReq, action: "reply" })).toBe(
+    expect(_hasActionKind({ request: thirdTurnRequest, action: "reply" })).toBe(
       false,
     );
     expect(addDashboardBlock).toHaveBeenCalledTimes(1);
@@ -292,9 +295,7 @@ describe("mention-neutralized direct intent (P6-R1.1)", () => {
       const { askOffline, addDashboardBlock } = _buildHarness(llm);
 
       await askOffline([prompt]);
-      const first = requests.find((r) => {
-        return r.modelId === "answer-model";
-      });
+      const first = requests.find(propEq("modelId", "answer-model"));
       expect(_hasActionKind({ request: first, action: "reply" })).toBe(true);
       expect(
         _hasActionKind({ request: first, action: "add_dashboard_block" }),
@@ -309,17 +310,21 @@ describe("question-mark dataset chip selection vs real questions (P6-R1.2)", () 
   it("recognizes sole resolved chip named '¿Dónde viven?' in live and restored chains", async () => {
     // Live chain: map -> sole chip with '?'.
     vi.mocked(findQuestionValues).mockClear();
-    const { llm: liveLlm, requests: liveReqs } = createLlm([
+    const { llm: liveLlm, requests: liveRequests } = createLlm([
       '{"action":"reply","text":"¿Qué conjunto de datos?"}',
       '{"action":"reply","text":"Conéctate para añadir mapas."}',
     ]);
     const live = _buildHarness(liveLlm);
     await live.askOffline(["¿Y un mapa?"]);
-    const chipStart = liveReqs.length;
-    await live.askOffline(["¿Y un mapa?", "¿Qué conjunto de datos?", DONDE_CHIP]);
-    const chipFirst = liveReqs.slice(chipStart).find((r) => {
-      return r.modelId === "answer-model";
-    });
+    const chipStart = liveRequests.length;
+    await live.askOffline([
+      "¿Y un mapa?",
+      "¿Qué conjunto de datos?",
+      DONDE_CHIP,
+    ]);
+    const chipFirst = liveRequests
+      .slice(chipStart)
+      .find(propEq("modelId", "answer-model"));
     expect(_hasActionKind({ request: chipFirst, action: "reply" })).toBe(true);
     expect(
       _hasActionKind({ request: chipFirst, action: "add_dashboard_block" }),
@@ -328,7 +333,7 @@ describe("question-mark dataset chip selection vs real questions (P6-R1.2)", () 
 
     // Restored chain: map -> sole chip with '?' -> destination.
     vi.mocked(findQuestionValues).mockClear();
-    const { llm: restLlm, requests: restReqs } = createLlm([
+    const { llm: restLlm, requests: restRequests } = createLlm([
       '{"action":"reply","text":"Conéctate para añadir mapas."}',
     ]);
     const restored = _buildHarness(restLlm);
@@ -339,9 +344,7 @@ describe("question-mark dataset chip selection vs real questions (P6-R1.2)", () 
       "Conéctate para añadir mapas.",
       "Añádelo al tablero",
     ]);
-    const restFirst = restReqs.find((r) => {
-      return r.modelId === "answer-model";
-    });
+    const restFirst = restRequests.find(propEq("modelId", "answer-model"));
     expect(_hasActionKind({ request: restFirst, action: "reply" })).toBe(true);
     expect(
       _hasActionKind({ request: restFirst, action: "add_dashboard_block" }),
@@ -353,8 +356,16 @@ describe("question-mark dataset chip selection vs real questions (P6-R1.2)", () 
     const nonSelections = [
       `¿Cuántas filas hay en ${DONDE_CHIP}?`,
       `${DONDE_CHIP}?`,
-      _token({ gadgetType: "dataset", gadgetId: UNKNOWN_DATASET_ID, subId: null }),
-      _token({ gadgetType: "dashboard", gadgetId: COLLIDING_DASH_ID, subId: null }),
+      _token({
+        gadgetType: "dataset",
+        gadgetId: UNKNOWN_DATASET_ID,
+        subId: null,
+      }),
+      _token({
+        gadgetType: "dashboard",
+        gadgetId: COLLIDING_DASH_ID,
+        subId: null,
+      }),
     ];
 
     for (const message of nonSelections) {
@@ -366,10 +377,10 @@ describe("question-mark dataset chip selection vs real questions (P6-R1.2)", () 
       const { askOffline } = _buildHarness(llm);
       await askOffline(["¿Y un mapa?", "¿Qué conjunto de datos?", message]);
 
-      const first = requests.find((r) => {
-        return r.modelId === "answer-model";
-      });
-      expect(_hasActionKind({ request: first, action: "run_query" })).toBe(true);
+      const first = requests.find(propEq("modelId", "answer-model"));
+      expect(_hasActionKind({ request: first, action: "run_query" })).toBe(
+        true,
+      );
       expect(_hasActionKind({ request: first, action: "reply" })).toBe(false);
       expect(findQuestionValues).toHaveBeenCalledTimes(1);
     }

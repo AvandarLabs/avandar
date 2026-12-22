@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { splitAgentTurnText } from "$/agent/pageContext/buildAgentTurnText";
 import { getDashboardContextFromTurnBlocks } from "$/agent/pageContext/getDashboardContextFromTurnBlocks/getDashboardContextFromTurnBlocks";
 import {
@@ -10,12 +11,12 @@ import {
   isOfflineMapRequest,
   namesDashboard,
   stripKnownDatasetMentions,
-} from "@/lib/agent/dataAgent/offline/classifyOfflineMessage/classifyOfflineMessage";
+} from "@/lib/agent/dataAgent/offline/classifyOfflineMessageHelpers/classifyOfflineMessageHelpers";
 import { findQuestionValues } from "@/lib/agent/dataAgent/offline/findQuestionValues/findQuestionValues";
 import { profileOfflineDatasets } from "@/lib/agent/dataAgent/offline/profileOfflineDatasets/profileOfflineDatasets";
 import type { TurnDashboardContext } from "$/agent/pageContext/getDashboardContextFromTurnBlocks/getDashboardContextFromTurnBlocks";
 import type { DataAgentPriorUserTurn } from "@/lib/agent/dataAgent/createDataAgent/createDataAgent.types";
-import type { OfflineMessageRoute } from "@/lib/agent/dataAgent/offline/classifyOfflineMessage/classifyOfflineMessage";
+import type { OfflineMessageRoute } from "@/lib/agent/dataAgent/offline/classifyOfflineMessageHelpers/classifyOfflineMessageHelpers";
 import type { CreateOfflineDataAgentOptions } from "@/lib/agent/dataAgent/offline/createOfflineDataAgent/createOfflineDataAgent";
 import type { OfflineDatasetProfile } from "@/lib/agent/dataAgent/offline/profileOfflineDatasets/profileOfflineDatasets";
 
@@ -98,9 +99,7 @@ async function _routeQuestion({
         message: question,
         intentText,
         previousMessage: session.previousMessage,
-        datasetNames: options.datasets.map((dataset) => {
-          return dataset.name;
-        }),
+        datasetNames: options.datasets.map(prop("name")),
       })
     : "data";
   session.previousMessage = question;
@@ -219,7 +218,7 @@ type ResolveTurnRoutingOptions = {
   priorUserTurns?: readonly DataAgentPriorUserTurn[];
 };
 
-async function _resolveTurnRouting(
+async function _getTurnRoutingFromQuestion(
   options: ResolveTurnRoutingOptions,
 ): Promise<{
   isMapRequest: boolean;
@@ -227,9 +226,7 @@ async function _resolveTurnRouting(
   profiles: OfflineDatasetProfile[];
 }> {
   const { agentOptions, session, latestQuestion } = options;
-  const datasetNames = agentOptions.datasets.map((dataset) => {
-    return dataset.name;
-  });
+  const datasetNames = agentOptions.datasets.map(prop("name"));
   const intentText = _intentTextOf({
     text: latestQuestion,
     intentText: options.latestIntentText,
@@ -270,25 +267,25 @@ type PrepareOfflineQuestionOptions = {
 };
 
 /**
- * Classifies and prepares one offline turn using only `latestUserText` for
- * intent routing and value matching while keeping any prepended conversation
- * recap in the model prompt. Called by `createOfflineDataAgent`.
+ * Prepares one offline turn's prompt and routing inputs. Called by
+ * `createOfflineDataAgent`.
  */
 export async function prepareOfflineQuestion(
-  options: PrepareOfflineQuestionOptions,
+  options: Readonly<PrepareOfflineQuestionOptions>,
 ): Promise<PreparedOfflineQuestion> {
   const { agentOptions, session } = options;
   const { blocks, message: fullQuestion } = splitAgentTurnText(options.message);
   const latestQuestion = (options.latestUserText ?? fullQuestion).trim();
-  const { isMapRequest, intentText, profiles } = await _resolveTurnRouting({
-    agentOptions,
-    session,
-    latestQuestion,
-    latestIntentText: options.latestIntentText,
-    latestAllowDatasetMention: options.latestAllowDatasetMention,
-    previousUserText: options.previousUserText,
-    priorUserTurns: options.priorUserTurns,
-  });
+  const { isMapRequest, intentText, profiles } =
+    await _getTurnRoutingFromQuestion({
+      agentOptions,
+      session,
+      latestQuestion,
+      latestIntentText: options.latestIntentText,
+      latestAllowDatasetMention: options.latestAllowDatasetMention,
+      previousUserText: options.previousUserText,
+      priorUserTurns: options.priorUserTurns,
+    });
   const { context, hasDashboardContext } = _readDashboardContext({
     session,
     blocks,

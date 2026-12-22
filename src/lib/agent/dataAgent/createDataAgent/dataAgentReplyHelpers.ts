@@ -1,4 +1,4 @@
-import { isMapDashboardBlockInput } from "$/agent/dashboardBlocks/DashboardBlockFields";
+import { DashboardBlockFields } from "$/agent/dashboardBlocks/DashboardBlockFields";
 import { ADD_DASHBOARD_BLOCK_TOOL } from "$/agent/dataAgent/dataAgentTools";
 import { MAX_QUERY_RUNS_PER_ANSWER } from "@/lib/agent/dataAgent/createDataAgentTools/runQueryTool";
 import type { DataAgentReplyFailure } from "@/lib/agent/dataAgent/createDataAgent/createDataAgent.types";
@@ -24,7 +24,8 @@ function _findLastAssistant(
   messages: Agent["state"]["messages"],
 ): AssistantMessage | undefined {
   const index = _findLastAssistantIndex(messages);
-  return index >= 0 ? (messages[index] as AssistantMessage) : undefined;
+  const message = index >= 0 ? messages[index] : undefined;
+  return message?.role === "assistant" ? message : undefined;
 }
 
 function _endedOnFailedChart({
@@ -71,9 +72,7 @@ function _mapOutcomeToClassification(options: {
   }
 }
 
-function _collectMapToolCallIds(
-  assistant: AssistantMessage,
-): ReadonlySet<string> {
+function _collectMapToolCallIds(assistant: AssistantMessage): Set<string> {
   return new Set(
     assistant.content.flatMap((block) => {
       if (
@@ -82,8 +81,10 @@ function _collectMapToolCallIds(
       ) {
         return [];
       }
-      const rawBlock = (block.arguments as { block?: unknown })?.block;
-      return isMapDashboardBlockInput(rawBlock) ? [block.id] : [];
+      const rawBlock = block.arguments.block;
+      return DashboardBlockFields.isMapDashboardBlockInput(rawBlock)
+        ? [block.id]
+        : [];
     }),
   );
 }
@@ -100,6 +101,33 @@ function _classifyMapState(
   return state.mapUnavailable ? "map_unavailable" : undefined;
 }
 
+function _getOutcomeFromToolResultDetails(details: unknown): unknown {
+  return details !== null &&
+    typeof details === "object" &&
+    !Array.isArray(details) &&
+    "outcome" in details
+    ? details.outcome
+    : undefined;
+}
+
+function _classifyMatchingMapResults(
+  matchingResults: Agent["state"]["messages"],
+): MapToolClassification | undefined {
+  if (matchingResults.length === 0) {
+    return "aborted_map_call";
+  }
+  return matchingResults
+    .flatMap((result) => {
+      const details = result.role === "toolResult" ? result.details : undefined;
+      const classified = _mapOutcomeToClassification({
+        outcome: _getOutcomeFromToolResultDetails(details),
+        isError: result.role === "toolResult" && result.isError === true,
+      });
+      return classified ? [classified] : [];
+    })
+    .at(-1);
+}
+
 function _classifyLastMapToolCall({
   messages,
   state,
@@ -111,34 +139,22 @@ function _classifyLastMapToolCall({
   if (fromState || state.dashboardBlock) {
     return fromState;
   }
-  const lastAssistantIndex = _findLastAssistantIndex(messages);
-  if (lastAssistantIndex < 0) {
+  const lastAssistant = _findLastAssistant(messages);
+  if (lastAssistant === undefined) {
     return undefined;
   }
-  const mapCallIds = _collectMapToolCallIds(
-    messages[lastAssistantIndex] as AssistantMessage,
-  );
+  const lastAssistantIndex = _findLastAssistantIndex(messages);
+  const mapCallIds = _collectMapToolCallIds(lastAssistant);
   if (mapCallIds.size === 0) {
     return undefined;
   }
-  const matchingResults = messages
-    .slice(lastAssistantIndex + 1)
-    .filter((message) => {
-      return message.role === "toolResult" && mapCallIds.has(message.toolCallId);
-    });
-  if (matchingResults.length === 0) {
-    return "aborted_map_call";
-  }
-  return matchingResults
-    .flatMap((result) => {
-      const details = (result as { details?: { outcome?: unknown } }).details;
-      const classified = _mapOutcomeToClassification({
-        outcome: details?.outcome,
-        isError: result.role === "toolResult" && result.isError === true,
-      });
-      return classified ? [classified] : [];
-    })
-    .at(-1);
+  return _classifyMatchingMapResults(
+    messages.slice(lastAssistantIndex + 1).filter((message) => {
+      return (
+        message.role === "toolResult" && mapCallIds.has(message.toolCallId)
+      );
+    }),
+  );
 }
 
 /**
@@ -146,10 +162,13 @@ function _classifyLastMapToolCall({
  * failed, hit a connection error, or ended without an editable target, or a
  * dashboard chart's query cap ran out. Called by `createDataAgent`.
  */
-export function getDataAgentReplyFailure(
-  messages: Agent["state"]["messages"],
-  state: DataAgentRunState,
+export function getDataAgentReplyFailureFromMessages(
+  options: Readonly<{
+    messages: Agent["state"]["messages"];
+    state: DataAgentRunState;
+  }>,
 ): DataAgentReplyFailure | undefined {
+  const { messages, state } = options;
   const mapClassification = _classifyLastMapToolCall({ messages, state });
   if (
     mapClassification === "map_unavailable" ||
@@ -172,17 +191,22 @@ export function getDataAgentReplyFailure(
  * a query, chart, or Map tool call ended the turn or failed. Called by
  * `createDataAgent`.
  */
-export function getDataAgentReplyText(
-  messages: Agent["state"]["messages"],
-  state: DataAgentRunState,
+export function getDataAgentReplyTextFromMessages(
+  options: Readonly<{
+    messages: Agent["state"]["messages"];
+    state: DataAgentRunState;
+  }>,
 ): string {
+  const { messages, state } = options;
   const lastToolNames = _toolNamesOfLastAssistant(messages);
   const endedOnToolCall = lastToolNames.length > 0;
   if (_classifyLastMapToolCall({ messages, state }) !== undefined) {
     return "";
   }
   if (endedOnToolCall && state.dashboardBlock) {
-    return state.dashboardBlock.mapPlacement ? "" : state.dashboardBlock.summary;
+    return state.dashboardBlock.mapPlacement
+      ? ""
+      : state.dashboardBlock.summary;
   }
   if (_endedOnFailedChart({ lastToolNames, state })) {
     return "";

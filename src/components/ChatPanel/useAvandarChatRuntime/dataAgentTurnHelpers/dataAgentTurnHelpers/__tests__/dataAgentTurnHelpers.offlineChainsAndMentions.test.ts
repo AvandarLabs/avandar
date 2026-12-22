@@ -1,14 +1,15 @@
 // @vitest-environment happy-dom
 /** Tests dataset mention chip selections and chained offline map recovery. */
+import { propEq } from "@avandar/utils";
 import { describe, expect, it, vi } from "vitest";
 import { ChatMentionToken } from "$/agent/mentions/ChatMentionToken";
 import { ChatViewEvent } from "@/components/ChatPanel/ChatViewEvent/ChatViewEvent";
-import { askConversationDataAgent } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers";
 import {
   keepText,
   makeConversationTurn,
   makeTurnWithRoles,
 } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/__tests__/dataAgentTurnHelpers.fixtures";
+import { askConversationDataAgent } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers";
 import {
   createHost,
   createLlm,
@@ -22,7 +23,10 @@ import type {
   AgentConversationState,
   DataAgentConversation,
 } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentConversation.types";
-import type { LocalLlm, LocalLlmRequest } from "@/lib/agent/localModels/LocalLlm";
+import type {
+  LocalLlm,
+  LocalLlmRequest,
+} from "@/lib/agent/localModels/LocalLlm";
 
 vi.mock("@/lib/dataDictionaries/loadColumnCodes/loadColumnCodes", () => {
   return { loadColumnCodes: vi.fn().mockResolvedValue(new Map()) };
@@ -182,9 +186,7 @@ describe("offline dataset mention chip selections (P5-R1.2)", () => {
         "¿Qué conjunto de datos?",
         token,
       ]);
-      const firstAnswer = requests.find((r) => {
-        return r.modelId === "answer-model";
-      });
+      const firstAnswer = requests.find(propEq("modelId", "answer-model"));
       expect(_hasActionKind({ request: firstAnswer, action: "reply" })).toBe(
         true,
       );
@@ -209,9 +211,7 @@ describe("offline dataset mention chip selections (P5-R1.2)", () => {
       `Filtra ${token} por prioridad`,
     ]);
 
-    const firstAnswer = requests.find((r) => {
-      return r.modelId === "answer-model";
-    });
+    const firstAnswer = requests.find(propEq("modelId", "answer-model"));
     expect(_hasActionKind({ request: firstAnswer, action: "run_query" })).toBe(
       true,
     );
@@ -270,9 +270,7 @@ describe("offline dataset mention chip selections (P5-R1.2)", () => {
         token,
       ]);
 
-      const firstAnswer = requests.find((req) => {
-        return req.modelId === "answer-model";
-      });
+      const firstAnswer = requests.find(propEq("modelId", "answer-model"));
       expect(
         _hasActionKind({ request: firstAnswer, action: "run_query" }),
       ).toBe(true);
@@ -304,13 +302,13 @@ describe("chained offline map intent recovery across rebuilds and restores (P5-R
       "Add it to the Budget dashboard",
     ]);
 
-    const firstAfterSwitch = requests.slice(switchStart).find((req) => {
-      return req.modelId === "answer-model";
-    });
+    const firstAfterSwitch = requests
+      .slice(switchStart)
+      .find(propEq("modelId", "answer-model"));
     expect(createConversation).toHaveBeenCalledTimes(2);
-    expect(
-      _hasActionKind({ request: firstAfterSwitch, action: "reply" }),
-    ).toBe(true);
+    expect(_hasActionKind({ request: firstAfterSwitch, action: "reply" })).toBe(
+      true,
+    );
     expect(
       _hasActionKind({
         request: firstAfterSwitch,
@@ -328,7 +326,7 @@ describe("chained offline map intent recovery across rebuilds and restores (P5-R
     });
 
     // Restored chain: map -> chip -> view change -> assent -> destination.
-    const { llm: chainLlm, requests: chainReqs } = createLlm([
+    const { llm: chainLlm, requests: chainRequests } = createLlm([
       '{"action":"reply","text":"Conéctate para añadir mapas."}',
     ]);
     const { createConversation } = _buildHarness({ llm: chainLlm });
@@ -357,9 +355,7 @@ describe("chained offline map intent recovery across rebuilds and restores (P5-R
       },
       createConversation,
     });
-    const chainFirst = chainReqs.find((r) => {
-      return r.modelId === "answer-model";
-    });
+    const chainFirst = chainRequests.find(propEq("modelId", "answer-model"));
     expect(_hasActionKind({ request: chainFirst, action: "reply" })).toBe(true);
     expect(
       _hasActionKind({ request: chainFirst, action: "add_dashboard_block" }),
@@ -368,13 +364,21 @@ describe("chained offline map intent recovery across rebuilds and restores (P5-R
     // Interrupted chains (chart/filter) and no prior map offer dashboard tool.
     const nonMapThreads = [
       [
-        "Show me a map of cases", "Reconnect.", "Sí", "Ok.",
-        "Show a bar chart of cases", "Chart.",
+        "Show me a map of cases",
+        "Reconnect.",
+        "Sí",
+        "Ok.",
+        "Show a bar chart of cases",
+        "Chart.",
         "Add it to the Budget dashboard",
       ],
       [
-        "Show me a map of cases", "Reconnect.", "Sí", "Ok.",
-        `Filtra ${chip} por prioridad`, "Filtrado.",
+        "Show me a map of cases",
+        "Reconnect.",
+        "Sí",
+        "Ok.",
+        `Filtra ${chip} por prioridad`,
+        "Filtrado.",
         "Add it to the Budget dashboard",
       ],
       ["How many cases?", "42.", "Sí", "Ok.", "Add it to the Budget dashboard"],
@@ -384,9 +388,7 @@ describe("chained offline map intent recovery across rebuilds and restores (P5-R
         '{"action":"add_dashboard_block","args":{"dashboard":"Budget","block":{"kind":"HeadingBlock","text":"Summary"},"summary":"Added."}}',
       ]);
       await _buildHarness({ llm }).askOffline(thread, 5);
-      const first = requests.find((r) => {
-        return r.modelId === "answer-model";
-      });
+      const first = requests.find(propEq("modelId", "answer-model"));
       expect(
         _hasActionKind({ request: first, action: "add_dashboard_block" }),
       ).toBe(true);

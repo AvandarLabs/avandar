@@ -2706,7 +2706,7 @@ msgid "Start of time range: {startLabel}"
 msgstr "Début de la plage temporelle : {startLabel}"
 
 #. placeholder {0}: preselectedDataset.name
-#: src/views/GisApp/MapListView/CreateMapButton.tsx
+#: src/views/GisApp/MapListView/CreateMapButton/CreateMapButton.tsx
 msgid "New map with {0}"
 msgstr ""
 
@@ -5943,7 +5943,7 @@ msgstr "Supprimé"
 msgid "Untitled crosswalk"
 msgstr "Table de correspondance sans titre"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/applyChatModelTurnResponse.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/applyChatModelTurnResponse/applyChatModelTurnResponse.ts
 msgid "Could not create those case types"
 msgstr "Impossible de créer ces types de dossiers"
 
@@ -5955,7 +5955,7 @@ msgstr "Identité"
 msgid "Installed"
 msgstr "Installé"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/applyHostedMapOrBlockedResponse.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/applyHostedMapOrBlockedResponse/applyHostedMapOrBlockedResponse.ts
 #: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers.ts
 msgid "Could not verify access to this map right now. Check your connection and "
 "try again."
@@ -7148,7 +7148,7 @@ msgstr "correspond à l’une des valeurs suivantes"
 msgid "Update combined dataset"
 msgstr "Mettre à jour le jeu de données combiné"
 
-#: src/views/GisApp/MapListView/CreateMapButton.tsx
+#: src/views/GisApp/MapListView/CreateMapButton/CreateMapButton.tsx
 msgid "New map"
 msgstr "Nouvelle carte"
 
@@ -7178,7 +7178,7 @@ msgstr "Plus de discussions"
 msgid "Expected geometry"
 msgstr "Géométrie attendue"
 
-#: src/views/GisApp/MapListView/CreateMapButton.tsx
+#: src/views/GisApp/MapListView/CreateMapButton/CreateMapButton.tsx
 msgid "Untitled map"
 msgstr "Carte sans titre"
 
@@ -8615,7 +8615,7 @@ msgstr "Modifier l’URL personnalisée ?"
 msgid "Color"
 msgstr "Couleur"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/applyHostedMapOrBlockedResponse.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/applyHostedMapOrBlockedResponse/applyHostedMapOrBlockedResponse.ts
 #: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers.ts
 msgid "That map is no longer available in this workspace."
 msgstr ""
@@ -14665,7 +14665,7 @@ msgid "The dictionary was not saved. Check the highlighted fields and try "
 msgstr "Le dictionnaire n’a pas été enregistré. Vérifiez les champs mis en "
 "évidence, puis réessayez."
 
-#: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/applyHostedMapOrBlockedResponse.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/applyHostedMapOrBlockedResponse/applyHostedMapOrBlockedResponse.ts
 #: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers.ts
 msgid "Added the map to your dashboard (unsaved). Save the dashboard to keep "
 "it."

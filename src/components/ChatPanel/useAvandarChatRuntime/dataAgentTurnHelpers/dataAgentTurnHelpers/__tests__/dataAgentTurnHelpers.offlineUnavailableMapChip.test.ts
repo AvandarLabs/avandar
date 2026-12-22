@@ -2,6 +2,7 @@
  * Tests offline map-chip intent preservation when gadget context lookup is
  * unavailable across the real mention-loading and turn-input flow.
  */
+import { prop, propEq } from "@avandar/utils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ChatMentionToken } from "$/agent/mentions/ChatMentionToken";
 import { createAgentGadgetContextLoader } from "@/components/ChatPanel/useAvandarChatRuntime/agentMentions/createAgentGadgetContextLoader";
@@ -133,14 +134,10 @@ function _expectUnavailable(options: {
 }
 
 function _summarizeRequests(requests: readonly LocalLlmRequest[]) {
-  const answer = requests.find((request) => {
-    return request.modelId === "answer-model";
-  });
+  const answer = requests.find(propEq("modelId", "answer-model"));
   const promptText = requests
     .flatMap((request) => {
-      return request.messages.map((message) => {
-        return message.content;
-      });
+      return request.messages.map(prop("content"));
     })
     .join("\n");
   return { answer, promptText };

@@ -13,7 +13,7 @@ import {
   startConversationTurn,
   stopActiveAsk,
 } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentConversationLifecycle";
-import { buildTurnAskOptions } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/buildTurnAskOptions";
+import { makeDataAgentAskOptionsFromTurn } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/makeDataAgentAskOptionsFromTurn";
 import { hideEarlierPlaceholders } from "@/lib/agent/dataAgent/pagePrivacy/hideEarlierPlaceholders/hideEarlierPlaceholders";
 import type { AgentContextBlocks } from "$/agent/mentions/buildAgentContextBlocks";
 import type { ChatClientMessage } from "$/models/chat/ChatClientMessage/ChatClientMessage";
@@ -152,41 +152,37 @@ function _replyTextOf(options: {
 }): string {
   const { reply, turn } = options;
   const mapPlacement = reply.state?.dashboardBlock?.mapPlacement;
-  if (mapPlacement === "added_to_editor") {
-    return i18n._(
-      msg`Added the map to your dashboard (unsaved). Save the dashboard to keep it.`,
-    );
-  }
-  if (mapPlacement === "card_shown") {
-    return i18n._(
-      msg`Ready to add the map to your dashboard. Confirm the card below to save it.`,
-    );
-  }
-  if (reply.failure === "map_network_error" || reply.state?.mapNetworkError) {
-    return i18n._(
-      msg`Could not verify access to this map right now. Check your connection and try again.`,
-    );
-  }
-  if (reply.failure === "map_no_current") {
-    return i18n._(
-      msg`Open a dashboard or name which dashboard you want to add this map to.`,
-    );
-  }
-  if (reply.failure === "map_target_unavailable") {
-    return i18n._(
-      msg`Could not find an editable dashboard to add this map to. Open a dashboard or name one you can edit.`,
-    );
-  }
-  if (reply.failure === "map_unavailable" || reply.state?.mapUnavailable) {
-    return turn.isOffline
+  return mapPlacement === "added_to_editor"
+    ? i18n._(
+        msg`Added the map to your dashboard (unsaved). Save the dashboard to keep it.`,
+      )
+    : mapPlacement === "card_shown"
       ? i18n._(
-          msg`Saved maps cannot be added while offline. Reconnect to discover or add saved maps.`,
+          msg`Ready to add the map to your dashboard. Confirm the card below to save it.`,
         )
-      : i18n._(msg`That map is no longer available in this workspace.`);
-  }
-  return reply.failure === "chart_not_built"
-    ? turn.copy.chartNotBuilt
-    : reply.text;
+      : reply.failure === "map_network_error" || reply.state?.mapNetworkError
+        ? i18n._(
+            msg`Could not verify access to this map right now. Check your connection and try again.`,
+          )
+        : reply.failure === "map_no_current"
+          ? i18n._(
+              msg`Open a dashboard or name which dashboard you want to add this map to.`,
+            )
+          : reply.failure === "map_target_unavailable"
+            ? i18n._(
+                msg`Could not find an editable dashboard to add this map to. Open a dashboard or name one you can edit.`,
+              )
+            : reply.failure === "map_unavailable" || reply.state?.mapUnavailable
+              ? turn.isOffline
+                ? i18n._(
+                    msg`Saved maps cannot be added while offline. Reconnect to discover or add saved maps.`,
+                  )
+                : i18n._(
+                    msg`That map is no longer available in this workspace.`,
+                  )
+              : reply.failure === "chart_not_built"
+                ? turn.copy.chartNotBuilt
+                : reply.text;
 }
 
 function _reportReplyIfKept(options: {
@@ -232,7 +228,7 @@ function _buildTurnText(options: BuildTurnTextOptions): {
   });
   return {
     text,
-    askOptions: buildTurnAskOptions({
+    askOptions: makeDataAgentAskOptionsFromTurn({
       turn,
       inputs,
       apiMessages,

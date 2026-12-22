@@ -3,7 +3,7 @@ import {
   createAgentAskRecord,
   getAgentTurnKind,
   hasSkippedAgentTurns,
-} from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/getAgentTurnKind/getAgentTurnKind";
+} from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/getAgentTurnKindHelpers/getAgentTurnKindHelpers";
 import { AnalyticsClient } from "@/lib/analytics/AnalyticsClient";
 import type { AgentContextBlocks } from "$/agent/mentions/buildAgentContextBlocks";
 import type { AgentDashboardBlockData } from "@/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardBlock";
@@ -72,7 +72,7 @@ async function _askAgent(
   text: string,
   askOptions?: DataAgentAskOptions,
 ): Promise<Awaited<ReturnType<DataAgentConversation["dataAgent"]["ask"]>>> {
-  const ask = conversation.dataAgent.ask(text, askOptions);
+  const ask = conversation.dataAgent.ask({ message: text, askOptions });
   conversation.activeAsk = ask;
   try {
     return await ask;

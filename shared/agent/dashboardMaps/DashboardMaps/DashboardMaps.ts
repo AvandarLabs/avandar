@@ -1,14 +1,21 @@
-import { isDefined } from "@avandar/utils";
+import { isDefined, prop, sortObjList, sortStrings } from "@avandar/utils";
 import { z } from "zod";
 import {
-  buildDashboardMapPromptSection,
+  makeDashboardMapPromptSectionFromContext,
   MAX_DASHBOARD_MAP_DATASETS,
   MAX_DASHBOARD_MAPS,
   MAX_DASHBOARD_MAP_LINKS,
   MAX_DASHBOARD_MAPS_JSON_CHARS,
   MAX_MAP_NAME_CHARS,
   sanitizeDashboardMapLabel,
-} from "$/agent/dashboardMaps/DashboardMaps/dashboardMapsPrompt.ts";
+} from "$/agent/dashboardMaps/DashboardMaps/dashboardMapsPromptHelpers.ts";
+import type {
+  DashboardMapContext,
+  DashboardMapLink,
+  DashboardMapRow,
+  DashboardMapSummary,
+  ProjectedDashboardMapRow,
+} from "$/agent/dashboardMaps/DashboardMaps/DashboardMaps.types.ts";
 import type { SqlTableAlias } from "$/models/chat/SqlTableAlias/SqlTableAlias.ts";
 
 export {
@@ -18,50 +25,14 @@ export {
   MAX_DASHBOARD_MAPS_JSON_CHARS,
   MAX_MAP_NAME_CHARS,
 };
-
-/** One saved map that a dashboard chat turn may offer or place. */
-export type DashboardMapSummary = {
-  readonly id: string;
-  readonly name: string;
-  readonly datasetIds: readonly string[];
-};
-
-/** Canonical Maps link preselecting one readable dataset. */
-export type DashboardMapLink = {
-  readonly datasetId: string;
-  readonly href: string;
-};
-
-/**
- * Workspace-scoped saved map metadata and dataset creation links supplied to
- * chat prompts and server-side block validation.
- */
-export type DashboardMapContext = {
-  readonly status: "available" | "unavailable";
-  readonly maps: readonly DashboardMapSummary[];
-  readonly links: readonly DashboardMapLink[];
-};
-
-/** Raw map projection read from `maps` (`id`, `name`, `config->layers`). */
-export type DashboardMapRow = {
-  readonly id: string;
-  readonly name: string;
-  readonly layers: unknown;
-};
-
-/** Compact map projection kept after discarding raw layer configs. */
-export type ProjectedDashboardMapRow = {
-  readonly id: string;
-  readonly name: string;
-  readonly datasetIds: readonly string[];
-};
-
-/** Prompt section plus effective status and allowlist after budgeting. */
-export type DashboardMapPromptSection = {
-  readonly text: string;
-  readonly status: "available" | "unavailable";
-  readonly allowedMapIds: ReadonlySet<string> | undefined;
-};
+export type {
+  DashboardMapContext,
+  DashboardMapLink,
+  DashboardMapPromptSection,
+  DashboardMapRow,
+  DashboardMapSummary,
+  ProjectedDashboardMapRow,
+} from "$/agent/dashboardMaps/DashboardMaps/DashboardMaps.types.ts";
 
 const UUID_SCHEMA = z.uuid();
 const FORBIDDEN_ENCODED_SLUG_PATTERN = /[/\\?#\s]/;
@@ -114,10 +85,7 @@ function _getBoundaryDatasetId(
     return undefined;
   }
   const { type, boundary } = layer.geoBinding;
-  if (
-    type !== "joinToBoundaries" &&
-    type !== "aggregatePointsToBoundaries"
-  ) {
+  if (type !== "joinToBoundaries" && type !== "aggregatePointsToBoundaries") {
     return undefined;
   }
   if (!_isRecord(boundary)) {
@@ -138,9 +106,7 @@ function _extractDatasetIdsFromLayers(layers: unknown): string[] {
       isDefined,
     );
   });
-  return Array.from(new Set(ids)).sort((left, right) => {
-    return left.localeCompare(right);
-  });
+  return sortStrings(Array.from(new Set(ids)));
 }
 
 function _buildHref(options: {
@@ -176,21 +142,29 @@ function _isCanonicalHref(href: string): boolean {
   if (!encodedSlug || !rawDatasetId) {
     return false;
   }
-  let decodedSlug: string;
-  let decodedDatasetId: string;
-  try {
-    decodedSlug = decodeURIComponent(encodedSlug);
-    decodedDatasetId = decodeURIComponent(rawDatasetId);
-  } catch {
+  const decoded = (() => {
+    try {
+      return {
+        decodedSlug: decodeURIComponent(encodedSlug),
+        decodedDatasetId: decodeURIComponent(rawDatasetId),
+      };
+    } catch {
+      return undefined;
+    }
+  })();
+  if (!decoded) {
     return false;
   }
   if (
-    !_isValidWorkspaceSlug(decodedSlug) ||
+    !_isValidWorkspaceSlug(decoded.decodedSlug) ||
     FORBIDDEN_ENCODED_SLUG_PATTERN.test(encodedSlug)
   ) {
     return false;
   }
-  return decodedDatasetId === rawDatasetId && _isUuid(decodedDatasetId);
+  return (
+    decoded.decodedDatasetId === rawDatasetId &&
+    _isUuid(decoded.decodedDatasetId)
+  );
 }
 
 function _isEligibleForReadableDatasets(options: {
@@ -228,17 +202,9 @@ function _buildLinks(options: {
   datasets: ReadonlyArray<{ id: string; name: string }>;
   workspaceSlug: string | undefined;
 }): DashboardMapLink[] {
-  const uniqueIds = Array.from(
-    new Set(
-      options.datasets
-        .map((dataset) => {
-          return dataset.id;
-        })
-        .filter(_isUuid),
-    ),
-  ).sort((left, right) => {
-    return left.localeCompare(right);
-  });
+  const uniqueIds = sortStrings(
+    Array.from(new Set(options.datasets.map(prop("id")).filter(_isUuid))),
+  );
   if (uniqueIds.length > MAX_DASHBOARD_MAP_LINKS) {
     return [];
   }
@@ -285,8 +251,10 @@ function _buildMapsFromProjected(options: {
   if (overflowed) {
     return { maps: [], overflowed: true };
   }
-  const maps = Array.from(byId.values()).sort((left, right) => {
-    return left.id.localeCompare(right.id);
+  const maps = sortObjList(Array.from(byId.values()), {
+    sortBy: (map) => {
+      return map.id;
+    },
   });
   return { maps, overflowed: false };
 }
@@ -307,11 +275,7 @@ function _fromProjectedRows(
     return { status: "unavailable", maps: [], links };
   }
   const readableDatasetIds = new Set(
-    options.datasets
-      .map((dataset) => {
-        return dataset.id;
-      })
-      .filter(_isUuid),
+    options.datasets.map(prop("id")).filter(_isUuid),
   );
   const { maps, overflowed: mapsOverflowed } = _buildMapsFromProjected({
     rows: options.rows,
@@ -330,8 +294,10 @@ function _fromProjectedRows(
 /**
  * Projects saved maps into a deterministic chat-safe catalog, validates
  * canonical Maps links, and formats map metadata as escaped JSON data for
- * prompts. Used across hosted chat, the Pi proxy, offline prompts, and
- * Markdown link rendering.
+ * prompts.
+ *
+ * Use it wherever chat needs a bounded saved-map catalog, such as a
+ * dashboard mention or an offline map request.
  */
 export const DashboardMaps = {
   /**
@@ -346,17 +312,20 @@ export const DashboardMaps = {
    */
   isEligibleForReadableDatasets: _isEligibleForReadableDatasets,
 
-  /** Reduces one raw map row immediately and discards its layer configs. */
-  projectRow: _projectRow,
+  /**
+   * Returns a compact `{ id, name, datasetIds }` projection, or undefined
+   * when the row is not a usable saved map.
+   */
+  makeProjectedRowFromMapRow: _projectRow,
 
   /** Builds a deterministic, bounded catalog from already-projected rows. */
-  fromProjectedRows: _fromProjectedRows,
+  makeContextFromProjectedRows: _fromProjectedRows,
 
   /**
    * Builds a deterministic, bounded catalog from raw projected map rows and
    * readable datasets.
    */
-  fromRows: (
+  makeContextFromRows: (
     options: Readonly<{
       rows: readonly DashboardMapRow[] | undefined;
       datasets: ReadonlyArray<{ id: string; name: string }>;
@@ -373,7 +342,7 @@ export const DashboardMaps = {
   /**
    * Builds a canonical root-relative Maps link for one workspace and dataset.
    */
-  href: _buildHref,
+  makeHrefFromWorkspaceAndDataset: _buildHref,
 
   /**
    * True only for canonical single-root Maps links with one UUID `datasetId`.
@@ -384,16 +353,18 @@ export const DashboardMaps = {
    * Formats saved maps into a bounded `<dashboard_maps>` prompt section and
    * returns the matching effective status and server allowlist.
    */
-  toPromptSection: buildDashboardMapPromptSection,
+  makePromptSectionFromContext: makeDashboardMapPromptSectionFromContext,
 
   /**
    * Serializes saved maps and dataset links into a labeled JSON data section
    * with aliases instead of raw dataset IDs and escaped markup delimiters.
    */
-  format: (
-    context: Readonly<DashboardMapContext>,
-    aliases: readonly SqlTableAlias.T[],
+  makePromptTextFromContext: (
+    options: Readonly<{
+      context: Readonly<DashboardMapContext>;
+      aliases: readonly SqlTableAlias.T[];
+    }>,
   ): string => {
-    return buildDashboardMapPromptSection(context, aliases).text;
+    return makeDashboardMapPromptSectionFromContext(options).text;
   },
 };

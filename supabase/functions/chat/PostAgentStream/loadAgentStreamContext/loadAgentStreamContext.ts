@@ -4,7 +4,7 @@ import { loadInstalledPluginAiTools } from "@sbfn/chat/PostAgentStream/loadInsta
 import {
   fetchDashboardMapCatalog,
   makeDashboardMapContextFromCatalog,
-} from "@sbfn/chat/utils/loadDashboardMaps/loadDashboardMaps.ts";
+} from "@sbfn/chat/utils/loadDashboardMaps/loadDashboardMapsHelpers/loadDashboardMapsHelpers.ts";
 import type { DataAgentPromptId } from "$/agent/dataAgent/dataAgentTools.ts";
 import type { Context } from "@earendil-works/pi-ai";
 import type { AvaSupabaseClient } from "@sbfn/_shared/supabase.ts";
@@ -18,10 +18,8 @@ type LoadAgentStreamContextOptions = {
 };
 
 /**
- * Loads workspace datasets, active plugin tools, and (for v7) the saved-map
- * catalog concurrently, then joins them into the authoritative proxy context.
- *
- * Called by `PostAgentStream` after role and payload size checks pass.
+ * Loads the datasets, plugin tools, and saved maps one agent-stream turn
+ * needs. Called by `PostAgentStream`.
  */
 export async function loadAgentStreamContext(
   options: Readonly<LoadAgentStreamContextOptions>,

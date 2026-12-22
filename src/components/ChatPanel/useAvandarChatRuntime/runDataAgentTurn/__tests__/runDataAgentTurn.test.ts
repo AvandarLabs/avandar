@@ -113,8 +113,8 @@ vi.mock(
 );
 
 function _askedTexts(): string[] {
-  return askMock.mock.calls.map(([text]) => {
-    return text as string;
+  return askMock.mock.calls.map(([options]) => {
+    return (options as { message: string }).message;
   });
 }
 
@@ -336,11 +336,14 @@ describe("runDataAgentTurn", () => {
     expect(showQueryInChatMock).toHaveBeenCalled();
   });
 
-  it("uses v7 on web and falls back to v6 on desktop", async () => {
+  it("uses the v7 prompt on web", async () => {
     getAllDatasetsMock.mockResolvedValue([DATASET_A]);
     await runDataAgentTurn(makeDataAgentTurn("workspace-web-v7", "How many?"));
     expect(_lastAgentOptions().promptId).toBe("data-agent-v7");
+  });
 
+  it("falls back to the v6 prompt on desktop", async () => {
+    getAllDatasetsMock.mockResolvedValue([DATASET_A]);
     document.documentElement.dataset.avaPlatform = "desktop";
     try {
       await runDataAgentTurn(

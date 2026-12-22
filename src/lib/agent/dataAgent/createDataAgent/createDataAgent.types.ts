@@ -69,16 +69,16 @@ export type DataAgentReply = {
 };
 
 /** One structured user turn inspected for offline intent recovery. */
-export type DataAgentPriorUserTurn = Readonly<{
+export type DataAgentPriorUserTurn = {
   text: string;
   /** User text with structured mention labels neutralized for intent checks. */
   intentText?: string;
   /** False when the raw message carried an unknown or non-dataset mention. */
   allowDatasetMention?: boolean;
-}>;
+};
 
 /** Optional per-ask metadata passed alongside the formatted prompt text. */
-export type DataAgentAskOptions = Readonly<{
+export type DataAgentAskOptions = {
   /** The latest user message without any prepended conversation recap. */
   latestUserText?: string;
   /** Latest user text with structured mention labels neutralized for intent. */
@@ -93,14 +93,16 @@ export type DataAgentAskOptions = Readonly<{
    * offline map follow-up intent without parsing recap text.
    */
   priorUserTurns?: readonly DataAgentPriorUserTurn[];
-}>;
+};
 
 /** A data agent bound to one conversation. */
 export type DataAgent = {
   agent: Agent;
   ask: (
-    message: string,
-    askOptions?: DataAgentAskOptions,
+    options: Readonly<{
+      message: string;
+      askOptions?: DataAgentAskOptions;
+    }>,
   ) => Promise<DataAgentReply>;
 };
 

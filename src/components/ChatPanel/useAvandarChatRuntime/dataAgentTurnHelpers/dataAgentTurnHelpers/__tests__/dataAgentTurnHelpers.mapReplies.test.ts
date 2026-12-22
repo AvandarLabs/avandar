@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { Model } from "@avandar/models";
 import { i18n } from "@lingui/core";
 import { describe, expect, it, vi } from "vitest";
 import { messages as esMessages } from "@/i18n/locales/es/messages";
@@ -65,6 +66,17 @@ function _firstText(
     : "";
 }
 
+async function _withSpanish<T>(run: () => Promise<T>): Promise<T> {
+  const previousLocale = i18n.locale;
+  i18n.load("es", esMessages);
+  i18n.activate("es");
+  try {
+    return await run();
+  } finally {
+    i18n.activate(previousLocale || "en");
+  }
+}
+
 describe("askConversationDataAgent map replies", () => {
   it("renders localized unsaved copy for editor map placement without model text", async () => {
     const result = await _askWithReply({
@@ -115,25 +127,26 @@ describe("askConversationDataAgent map replies", () => {
     expect(text).not.toContain("Forged");
   });
 
-  it("renders unavailable copy online and reconnect copy offline on map_unavailable", async () => {
+  it("renders unavailable copy online on map_unavailable", async () => {
     const online = await _askWithReply({
       reply: { text: "", failure: "map_unavailable" },
       isOffline: false,
     });
+
+    expect(_firstText(online)).toMatch(/no longer available|unavailable/i);
+  });
+
+  it("renders reconnect copy offline on map_unavailable", async () => {
     const offline = await _askWithReply({
       reply: { text: "", failure: "map_unavailable" },
       isOffline: true,
     });
 
-    expect(_firstText(online)).toMatch(/no longer available|unavailable/i);
     expect(_firstText(offline)).toMatch(/reconnect/i);
   });
 
-  it("renders compiled Spanish copy for unsaved editor confirmation, card prompt, unavailable, and offline replies", async () => {
-    const previousLocale = i18n.locale;
-    i18n.load("es", esMessages);
-    i18n.activate("es");
-    try {
+  it("renders compiled Spanish unsaved copy for editor map placement", async () => {
+    await _withSpanish(async () => {
       const editor = await _askWithReply({
         reply: {
           text: "",
@@ -148,6 +161,14 @@ describe("askConversationDataAgent map replies", () => {
           },
         },
       });
+      expect(_firstText(editor)).toBe(
+        "Se agregó el mapa a tu panel (sin guardar). Guarda el panel para conservarlo.",
+      );
+    });
+  });
+
+  it("renders compiled Spanish awaiting-confirmation copy for card map placement", async () => {
+    await _withSpanish(async () => {
       const card = await _askWithReply({
         reply: {
           text: "",
@@ -162,49 +183,67 @@ describe("askConversationDataAgent map replies", () => {
           },
         },
       });
+      expect(_firstText(card)).toBe(
+        "Listo para agregar el mapa a tu panel. Confirma la tarjeta de abajo para guardarlo.",
+      );
+    });
+  });
+
+  it("renders compiled Spanish unavailable copy on map_unavailable", async () => {
+    await _withSpanish(async () => {
       const unavailable = await _askWithReply({
         reply: { text: "", failure: "map_unavailable" },
         isOffline: false,
       });
+      expect(_firstText(unavailable)).toBe(
+        "Ese mapa ya no está disponible en este espacio de trabajo.",
+      );
+    });
+  });
+
+  it("renders compiled Spanish reconnect copy offline on map_unavailable", async () => {
+    await _withSpanish(async () => {
       const offline = await _askWithReply({
         reply: { text: "", failure: "map_unavailable" },
         isOffline: true,
       });
-
-      expect(_firstText(editor)).toBe(
-        "Se agregó el mapa a tu panel (sin guardar). Guarda el panel para conservarlo.",
-      );
-      expect(_firstText(card)).toBe(
-        "Listo para agregar el mapa a tu panel. Confirma la tarjeta de abajo para guardarlo.",
-      );
-      expect(_firstText(unavailable)).toBe(
-        "Ese mapa ya no está disponible en este espacio de trabajo.",
-      );
       expect(_firstText(offline)).toBe(
         "No se pueden agregar mapas guardados sin conexión. Vuelve a conectarte para ver o agregar mapas guardados.",
       );
+    });
+  });
+
+  it("renders compiled Spanish network copy on map_network_error", async () => {
+    await _withSpanish(async () => {
       const net = await _askWithReply({
         reply: { text: "Added!", failure: "map_network_error" },
       });
-      const noCurrent = await _askWithReply({
-        reply: { text: "Added!", failure: "map_no_current" },
-      });
-      const targetUnavailable = await _askWithReply({
-        reply: { text: "", failure: "map_target_unavailable" },
-      });
-
       expect(_firstText(net)).toBe(
         "No se pudo verificar el acceso a este mapa en este momento. Revisa tu conexión e inténtalo de nuevo.",
       );
+    });
+  });
+
+  it("renders compiled Spanish copy when no dashboard is current", async () => {
+    await _withSpanish(async () => {
+      const noCurrent = await _askWithReply({
+        reply: { text: "Added!", failure: "map_no_current" },
+      });
       expect(_firstText(noCurrent)).toBe(
         "Abre un panel o indica el nombre del panel al que quieres agregar este mapa.",
       );
+    });
+  });
+
+  it("renders compiled Spanish copy when the named dashboard is unavailable", async () => {
+    await _withSpanish(async () => {
+      const targetUnavailable = await _askWithReply({
+        reply: { text: "", failure: "map_target_unavailable" },
+      });
       expect(_firstText(targetUnavailable)).toBe(
         "No se encontró un panel editable al que agregar este mapa. Abre un panel o indica el nombre de uno que puedas editar.",
       );
-    } finally {
-      i18n.activate(previousLocale || "en");
-    }
+    });
   });
 
   it("passes latestUserText separately from the reconstructed conversation recap on a first offline turn", async () => {
@@ -218,26 +257,23 @@ describe("askConversationDataAgent map replies", () => {
         valuesSentToModel: [],
         userTexts: [],
       },
-    } as Partial<DataAgentReply>);
+    });
     const conversation = createFakeConversation(askSpy);
     const turn = {
       ...makeConversationTurn("¿Cuántas solicitudes hubo ayer?"),
       apiMessages: [
-        {
-          __type: "ChatClientMessage" as const,
-          role: "user" as const,
+        Model.make("ChatClientMessage", {
+          role: "user",
           content: "¿Y un mapa de dónde vienen las solicitudes?",
-        },
-        {
-          __type: "ChatClientMessage" as const,
-          role: "assistant" as const,
+        }),
+        Model.make("ChatClientMessage", {
+          role: "assistant",
           content: "Tengo el mapa Origins.",
-        },
-        {
-          __type: "ChatClientMessage" as const,
-          role: "user" as const,
+        }),
+        Model.make("ChatClientMessage", {
+          role: "user",
           content: "¿Cuántas solicitudes hubo ayer?",
-        },
+        }),
       ],
       isOffline: true,
     };
@@ -262,12 +298,11 @@ describe("askConversationDataAgent map replies", () => {
     expect(askOptions).toEqual({
       latestUserText: "¿Cuántas solicitudes hubo ayer?",
       previousUserText: "¿Y un mapa de dónde vienen las solicitudes?",
-      priorUserTurns: [
-        { text: "¿Y un mapa de dónde vienen las solicitudes?" },
-      ],
+      priorUserTurns: [{ text: "¿Y un mapa de dónde vienen las solicitudes?" }],
     });
+  });
 
-    // An intervening unrelated user message replaces previousUserText.
+  it("replaces previousUserText when an intervening unrelated user message arrives", async () => {
     const askSpyIntervening = vi.fn().mockResolvedValue({
       text: "Ok.",
       state: {
@@ -278,37 +313,29 @@ describe("askConversationDataAgent map replies", () => {
         valuesSentToModel: [],
         userTexts: [],
       },
-    } as Partial<DataAgentReply>);
+    });
     await askConversationDataAgent({
       conversations: new Map(),
       turn: {
         ...makeConversationTurn("Sí"),
         apiMessages: [
-          {
-            __type: "ChatClientMessage" as const,
-            role: "user" as const,
+          Model.make("ChatClientMessage", {
+            role: "user",
             content: "¿Y un mapa de dónde vienen las solicitudes?",
-          },
-          {
-            __type: "ChatClientMessage" as const,
-            role: "assistant" as const,
+          }),
+          Model.make("ChatClientMessage", {
+            role: "assistant",
             content: "Tengo el mapa Origins.",
-          },
-          {
-            __type: "ChatClientMessage" as const,
-            role: "user" as const,
+          }),
+          Model.make("ChatClientMessage", {
+            role: "user",
             content: "¿Cuántas solicitudes hubo ayer?",
-          },
-          {
-            __type: "ChatClientMessage" as const,
-            role: "assistant" as const,
+          }),
+          Model.make("ChatClientMessage", {
+            role: "assistant",
             content: "Hubo 42.",
-          },
-          {
-            __type: "ChatClientMessage" as const,
-            role: "user" as const,
-            content: "Sí",
-          },
+          }),
+          Model.make("ChatClientMessage", { role: "user", content: "Sí" }),
         ],
         isOffline: true,
       },
