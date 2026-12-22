@@ -7,11 +7,9 @@ import type { AssistantMessage } from "@earendil-works/pi-ai";
 function _findLastAssistant(
   messages: Agent["state"]["messages"],
 ): AssistantMessage | undefined {
-  return [...messages]
-    .reverse()
-    .find((message) => {return message.role === "assistant"}) as
-    | AssistantMessage
-    | undefined;
+  return [...messages].reverse().find((message) => {
+    return message.role === "assistant";
+  }) as AssistantMessage | undefined;
 }
 
 /** Whether the answer ended on a chart whose query cap ran out. */

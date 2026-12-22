@@ -88,7 +88,7 @@ vi.mock(
 );
 vi.mock("@/views/DashboardApp/AvaPage/utils/upgradeAvaPageData", () => {
   return {
-    upgradeAvaPageData: <T,>(data: T) => {
+    upgradeAvaPageData: <T>(data: T) => {
       return data;
     },
   };
@@ -113,7 +113,8 @@ vi.mock(
 );
 
 /** Dashboard owned by the edit-route regression store. */
-export const DASHBOARD_ID = "22222222-2222-4222-8222-222222222222" as Dashboard.Id;
+export const DASHBOARD_ID =
+  "22222222-2222-4222-8222-222222222222" as Dashboard.Id;
 /** Route used when leaving and reopening the regression editor. */
 export const EDIT_PATH = `/test-workspace/dashboards/edit/${DASHBOARD_ID}`;
 
@@ -141,7 +142,7 @@ type DashboardRowWrite = {
 
 type ReentryStore = {
   read: () => Dashboard.T;
-  pending: ReentryDeferred<Dashboard.T>[];
+  pending: Array<ReentryDeferred<Dashboard.T>>;
   addExternalBlock: () => Dashboard.T;
 };
 

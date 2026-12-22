@@ -105,7 +105,10 @@ function _parseV1(value: unknown): AgentDashboardBlockData | undefined {
   };
 }
 
-function _isValidInsertAnchor({ proposal, candidates }: {
+function _isValidInsertAnchor({
+  proposal,
+  candidates,
+}: {
   proposal: z.infer<typeof V2InsertProposalSchema>;
   candidates: Array<z.infer<typeof CandidateSchema>>;
 }): boolean {
