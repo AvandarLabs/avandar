@@ -69,7 +69,17 @@ function _buildOfflineConversation(options: {
     datasets: [US],
     dataAgent: createOfflineDataAgent({
       datasets: [US],
-      host: createHost({ addDashboardBlock: options.addDashboardBlock }),
+      host: createHost({
+        checkQuery: vi.fn().mockResolvedValue({
+          kind: "rows",
+          columns: [
+            { name: "state", type: "VARCHAR" },
+            { name: "cases", type: "INTEGER" },
+          ],
+          rowCount: 3,
+        }),
+        addDashboardBlock: options.addDashboardBlock,
+      }),
       llm: options.llm,
       models: { answer: "answer-model", router: "router-model" },
       contextWindow: 8192,
@@ -82,7 +92,7 @@ function _buildOfflineConversation(options: {
 function _createOfflineHarness(llm: LocalLlm) {
   const conversations = new Map<string, DataAgentConversation>();
   const addDashboardBlock = vi.fn().mockResolvedValue({
-    outcome: "card_shown" as const,
+    kind: "card_shown" as const,
     dashboardName: "Budget",
   });
   const createConversation = vi.fn(
@@ -127,9 +137,9 @@ describe("askConversationDataAgent offline conversation reconciliation across on
           dashboard: "Budget",
           block: {
             kind: "DataViz",
-            title: "Cases by state",
-            chartType: "bar",
-            sql: 'SELECT COUNT(*) AS total FROM "t0"',
+            prompt: "Cases by state",
+            vizType: "bar",
+            sql: 'SELECT "state", "cases" FROM "t0"',
           },
           summary: "Added bar chart.",
         },
