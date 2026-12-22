@@ -34,9 +34,8 @@ export type RunColumnCardinalityOptions = Readonly<{
 async function _defaultRunQuery(
   params: Parameters<RunCardinalityQueryFn>[0],
 ): Promise<QueryResult.T<UnknownRow>> {
-  const { WorkspaceQuerySession } = await import(
-    "@/clients/qetl/WorkspaceQuerySession/WorkspaceQuerySession"
-  );
+  const { WorkspaceQuerySession } =
+    await import("@/clients/qetl/WorkspaceQuerySession/WorkspaceQuerySession");
   return WorkspaceQuerySession.runQuery(params);
 }
 

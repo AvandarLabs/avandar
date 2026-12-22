@@ -20,18 +20,15 @@ const runCardinalityMock = vi.hoisted(() => {
   return vi.fn();
 });
 
-vi.mock(
-  "@/clients/places/VirtualPlacesStore/VirtualPlacesStore",
-  () => {
-    return {
-      VirtualPlacesStore: {
-        usePlacesDatasetIds: () => {
-          return new Set();
-        },
+vi.mock("@/clients/places/VirtualPlacesStore/VirtualPlacesStore", () => {
+  return {
+    VirtualPlacesStore: {
+      usePlacesDatasetIds: () => {
+        return new Set();
       },
-    };
-  },
-);
+    },
+  };
+});
 
 vi.mock(
   "@/views/GisApp/panels/LayerInspector/DataSection/useBoundarySourceOptions/useBoundarySourceOptions",
@@ -56,9 +53,10 @@ vi.mock(
 vi.mock(
   "@/clients/queries/ColumnDistinctValues/runColumnCardinalityQuery/runColumnCardinalityQuery",
   async (importOriginal) => {
-    const actual = await importOriginal<
-      typeof import("@/clients/queries/ColumnDistinctValues/runColumnCardinalityQuery/runColumnCardinalityQuery")
-    >();
+    const actual =
+      await importOriginal<
+        typeof import("@/clients/queries/ColumnDistinctValues/runColumnCardinalityQuery/runColumnCardinalityQuery")
+      >();
     return {
       ...actual,
       runColumnCardinalityQuery: runCardinalityMock,

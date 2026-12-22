@@ -165,8 +165,7 @@ function _createColor(
   }
   const defaults =
     current.type === "graduated" ? undefined : _getDefaultGraduatedValue(layer);
-  const value =
-    current.type === "graduated" ? current.value : defaults?.value;
+  const value = current.type === "graduated" ? current.value : defaults?.value;
   return value
     ? _makeGraduatedColor({ value, column: defaults?.column, noData })
     : undefined;

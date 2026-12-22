@@ -14,14 +14,16 @@ describe("buildColumnDistinctValuesSql", () => {
     });
 
     expect(sql).toContain(
-      'regexp_replace("facility_type", \'^[[:space:]]+|[[:space:]]+$\', \'\', \'g\') AS "value"',
+      "regexp_replace(\"facility_type\", '^[[:space:]]+|[[:space:]]+$', '', 'g') AS \"value\"",
     );
     expect(sql).toContain('FROM "dataset_facilities"');
     expect(sql).toContain(
-      'WHERE "facility_type" IS NOT NULL AND regexp_replace("facility_type", \'^[[:space:]]+|[[:space:]]+$\', \'\', \'g\') <> \'\'',
+      "WHERE \"facility_type\" IS NOT NULL AND regexp_replace(\"facility_type\", '^[[:space:]]+|[[:space:]]+$', '', 'g') <> ''",
     );
     expect(sql).toContain('count(*) OVER () AS "total_distinct_count"');
-    expect(sql).toContain('ORDER BY "row_count" DESC, CAST("value" AS VARCHAR) ASC');
+    expect(sql).toContain(
+      'ORDER BY "row_count" DESC, CAST("value" AS VARCHAR) ASC',
+    );
     expect(sql).toContain("LIMIT 10");
   });
 

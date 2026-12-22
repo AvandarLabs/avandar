@@ -48,21 +48,18 @@ vi.mock(
     };
   },
 );
-vi.mock(
-  "@/clients/queries/ColumnDistinctValues/useColumnCardinalities",
-  () => {
-    return {
-      useColumnCardinalities: () => {
-        return {
-          data: mockState.cardinalityData,
-          isSuccess: mockState.cardinalityIsSuccess,
-          isPending: !mockState.cardinalityIsSuccess,
-          isError: false,
-        };
-      },
-    };
-  },
-);
+vi.mock("@/clients/queries/ColumnDistinctValues/useColumnCardinalities", () => {
+  return {
+    useColumnCardinalities: () => {
+      return {
+        data: mockState.cardinalityData,
+        isSuccess: mockState.cardinalityIsSuccess,
+        isPending: !mockState.cardinalityIsSuccess,
+        isError: false,
+      };
+    },
+  };
+});
 vi.mock(
   "@/clients/queries/ColumnDistinctValues/useColumnDistinctValues",
   () => {
@@ -393,8 +390,8 @@ describe("ClassificationEditor categorical color", () => {
         ],
       },
     });
-    expect(screen.getByRole("combobox", { name: "Column" })).not.toHaveAttribute(
-      "readonly",
-    );
+    expect(
+      screen.getByRole("combobox", { name: "Column" }),
+    ).not.toHaveAttribute("readonly");
   });
 });

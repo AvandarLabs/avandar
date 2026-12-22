@@ -53,42 +53,39 @@ vi.mock(
   },
 );
 
-vi.mock(
-  "@/clients/queries/ColumnDistinctValues/useColumnCardinalities",
-  () => {
-    return {
-      useColumnCardinalities: (options: {
-        enabled?: boolean;
-        hasPendingFilters?: boolean;
-      }) => {
-        mockState.lastCardinalityOptions = options;
-        if (options.enabled === false) {
-          return {
-            data: undefined,
-            isSuccess: false,
-            isPending: true,
-            isLoading: false,
-            isError: false,
-            fetchStatus: "idle",
-          };
-        }
+vi.mock("@/clients/queries/ColumnDistinctValues/useColumnCardinalities", () => {
+  return {
+    useColumnCardinalities: (options: {
+      enabled?: boolean;
+      hasPendingFilters?: boolean;
+    }) => {
+      mockState.lastCardinalityOptions = options;
+      if (options.enabled === false) {
         return {
-          data: mockState.cardinalityData,
-          isSuccess: mockState.cardinalityIsSuccess,
-          isPending:
-            !mockState.cardinalityIsSuccess && !mockState.cardinalityIsError,
-          isLoading:
-            !mockState.cardinalityIsSuccess && !mockState.cardinalityIsError,
-          isError: mockState.cardinalityIsError,
-          fetchStatus:
-            mockState.cardinalityIsSuccess || mockState.cardinalityIsError
-              ? "idle"
-              : "fetching",
+          data: undefined,
+          isSuccess: false,
+          isPending: true,
+          isLoading: false,
+          isError: false,
+          fetchStatus: "idle",
         };
-      },
-    };
-  },
-);
+      }
+      return {
+        data: mockState.cardinalityData,
+        isSuccess: mockState.cardinalityIsSuccess,
+        isPending:
+          !mockState.cardinalityIsSuccess && !mockState.cardinalityIsError,
+        isLoading:
+          !mockState.cardinalityIsSuccess && !mockState.cardinalityIsError,
+        isError: mockState.cardinalityIsError,
+        fetchStatus:
+          mockState.cardinalityIsSuccess || mockState.cardinalityIsError
+            ? "idle"
+            : "fetching",
+      };
+    },
+  };
+});
 
 vi.mock(
   "@/clients/queries/ColumnDistinctValues/useColumnDistinctValues",
@@ -354,9 +351,9 @@ describe("ClassificationEditor categorical regression fixes", () => {
     );
     harness.rerenderWith(harness.getLayer());
 
-    expect(
-      _getCategoricalColor(harness.getLayer())?.categories[0]?.value,
-    ).toBe("Clinic");
+    expect(_getCategoricalColor(harness.getLayer())?.categories[0]?.value).toBe(
+      "Clinic",
+    );
   });
 
   it("does not commit stale cached values while a refetch is actively fetching", () => {
@@ -385,8 +382,8 @@ describe("ClassificationEditor categorical regression fixes", () => {
       }),
     );
     harness.rerenderWith(harness.getLayer());
-    expect(
-      _getCategoricalColor(harness.getLayer())?.categories[0]?.value,
-    ).toBe("FreshValue");
+    expect(_getCategoricalColor(harness.getLayer())?.categories[0]?.value).toBe(
+      "FreshValue",
+    );
   });
 });

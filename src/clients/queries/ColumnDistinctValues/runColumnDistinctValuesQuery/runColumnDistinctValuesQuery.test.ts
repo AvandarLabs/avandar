@@ -108,7 +108,7 @@ describe("runColumnDistinctValuesQuery", () => {
     });
     expect(call.rawSql).toContain(`FROM "${dataset.id}"`);
     expect(call.rawSql).toContain(
-      'regexp_replace("facility_type", \'^[[:space:]]+|[[:space:]]+$\', \'\', \'g\') AS "value"',
+      "regexp_replace(\"facility_type\", '^[[:space:]]+|[[:space:]]+$', '', 'g') AS \"value\"",
     );
     expect(result).toEqual({
       values: [

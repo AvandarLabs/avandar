@@ -8,7 +8,10 @@ import type { AvaDataType } from "$/models/datasets/AvaDataType/AvaDataType";
 import type { ColumnDistinctValuesRelation } from "@/clients/queries/ColumnDistinctValues/ColumnDistinctValues.types";
 
 function _escapeLikePattern(search: string): string {
-  return search.replaceAll("\\", "\\\\").replaceAll("%", "\\%").replaceAll("_", "\\_");
+  return search
+    .replaceAll("\\", "\\\\")
+    .replaceAll("%", "\\%")
+    .replaceAll("_", "\\_");
 }
 
 function _buildFromClause(relation: ColumnDistinctValuesRelation): string {

@@ -25,9 +25,10 @@ const runColumnCardinalityQueryMock = vi.hoisted(() => {
 vi.mock(
   "@/clients/queries/ColumnDistinctValues/runColumnCardinalityQuery/runColumnCardinalityQuery",
   async (importOriginal) => {
-    const actual = await importOriginal<
-      typeof import("@/clients/queries/ColumnDistinctValues/runColumnCardinalityQuery/runColumnCardinalityQuery")
-    >();
+    const actual =
+      await importOriginal<
+        typeof import("@/clients/queries/ColumnDistinctValues/runColumnCardinalityQuery/runColumnCardinalityQuery")
+      >();
     return {
       ...actual,
       runColumnCardinalityQuery: runColumnCardinalityQueryMock,

@@ -131,9 +131,7 @@ function useLayerDistinctValues(
         : undefined,
     hasPendingFilters: hasActiveFilters && !hasReadyFilters,
     enabled:
-      activeColumn !== undefined &&
-      hasReadyFilters &&
-      !isAwaitingDefaultColumn,
+      activeColumn !== undefined && hasReadyFilters && !isAwaitingDefaultColumn,
   });
   return {
     distinctQuery,

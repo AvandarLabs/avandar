@@ -278,7 +278,7 @@ describe("compileMapLayerSpatialQuery geometry column", () => {
     );
 
     expect(plan.sourcePropertyColumnNames).toEqual(["label"]);
-    expect(plan.rawSql).toContain('\'label\', "label"');
+    expect(plan.rawSql).toContain("'label', \"label\"");
   });
 
   it("retains a graduated color column without duplicating it when already in popup.columnIds", () => {
