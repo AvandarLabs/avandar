@@ -115,14 +115,15 @@ vi.mock("@/lib/ui/viz/DataGrid", async () => {
     await import("@/lib/ui/viz/makeDataGridColumnDefs/makeDataGridColumnDefs");
 
   return {
-    DataGrid: function DataGridMock(
-      props: Parameters<typeof makeDataGridColumnDefs>[0],
-    ): ReactElement {
-      const columns = makeDataGridColumnDefs(props);
+    DataGrid: ({
+      data,
+      ...columnOptions
+    }: Parameters<typeof makeDataGridColumnDefs>[0]): ReactElement => {
+      const columns = makeDataGridColumnDefs({ data, ...columnOptions });
       return createElement(
         "div",
         { "data-testid": "data-grid-mock" },
-        props.data.flatMap((row, rowIndex) => {
+        data.flatMap((row, rowIndex) => {
           return columns.map((column) => {
             return createElement(
               "span",

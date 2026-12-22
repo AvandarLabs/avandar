@@ -4,7 +4,7 @@ import { uuid } from "$/lib/uuid";
 import { LocalDatasetClient } from "@/clients/datasets/LocalDatasetClient/LocalDatasetClient";
 import { makeCsvFromPdfTable } from "@/clients/datasets/makeCsvFromPdfTable/makeCsvFromPdfTable";
 import { extractPdfRegions } from "@/clients/datasets/pdfSniff";
-import { normalizeXlsxRowsToSkip } from "@/utils/xlsx/xlsxRowsToSkip";
+import { XlsxRowsToSkip } from "@/utils/xlsx/XlsxRowsToSkip";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { User } from "$/models/User/User";
 import type {
@@ -99,7 +99,10 @@ async function _loadXlsxManualFile({
     appliedOptions: {
       sheetName: sniff.defaultSheet,
       hasHeader: hasHeader ?? true,
-      numRowsToSkip: normalizeXlsxRowsToSkip(numRowsToSkip),
+      numRowsToSkip:
+        XlsxRowsToSkip.makeNormalizedXlsxRowsToSkipFromParseInput(
+          numRowsToSkip,
+        ),
     },
   };
 }

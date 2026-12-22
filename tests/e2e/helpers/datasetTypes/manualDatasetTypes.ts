@@ -201,7 +201,7 @@ function _pdf(): Upload {
 }
 
 /** Drives an upload from Data Sources into the saved dataset page. */
-export async function uploadTypedDataset({
+async function uploadTypedDataset({
   page,
   workspaceSlug,
   datasetName,
@@ -241,7 +241,7 @@ export async function uploadTypedDataset({
 }
 
 /** Builds the CSV transport used by manual and linked dataset checks. */
-export function makeTypedCsvUpload(): Upload {
+function makeTypedCsvUpload(): Upload {
   return {
     name: "typed.csv",
     mimeType: "text/csv",
@@ -317,8 +317,19 @@ function _manualAdapter(makeUpload: () => Upload): Adapter {
   };
 }
 
-/** The manual-upload adapters exercise the saved dataset contract. */
+/**
+ * Manual-upload adapters and helpers for the saved dataset contract.
+ *
+ * `DatasetTypeRegistry` runs `csv`, `xlsx`, and `pdf`. `linkedDatasetTypes`
+ * reuses `uploadTypedDataset` after building a CSV from a live source table.
+ */
 export const manualDatasetTypes = {
+  /** Drives an upload from Data Sources into the saved dataset page. */
+  uploadTypedDataset,
+
+  /** Builds the CSV transport used by manual and linked dataset checks. */
+  makeTypedCsvUpload,
+
   /** Imports the controlled CSV. */
   csv: _manualAdapter(makeTypedCsvUpload),
   /** Imports the controlled workbook. */

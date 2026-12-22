@@ -13,14 +13,14 @@ import type { PreparedXlsx } from "@/workers/xlsxSniff/prepareXlsx/prepareXlsx";
 
 const { DatasetColumnClient } =
   await import("@/clients/datasets/DatasetColumnClient");
-const { putParsingDataset } =
-  await import("@/clients/datasets/LocalDatasetClient/localDatasetSourceCache");
+const { LocalDatasetSourceCache } =
+  await import("@/clients/datasets/LocalDatasetClient/LocalDatasetSourceCache");
 const { AvaDexie } = await import("@/db/dexie/AvaDexie");
 
 describe("workbook validation and source cache", () => {
   it("does not repeat a ready pinned workbook resume", async () => {
     const file = makeWorkbookFile();
-    const owner = await putParsingDataset({
+    const owner = await LocalDatasetSourceCache.putParsingDataset({
       ...IDS,
       file,
       sourceFileType: "xlsx",
@@ -47,7 +47,7 @@ describe("workbook validation and source cache", () => {
       size: 1024 * 1024 * 1024,
       type: "application/octet-stream",
     } as Blob;
-    await putParsingDataset({
+    await LocalDatasetSourceCache.putParsingDataset({
       ...IDS,
       datasetId: victim,
       file,
@@ -89,7 +89,7 @@ describe("workbook validation and source cache", () => {
 
   it("drops the saved row when cancellation arrives during failing resync preparation", async () => {
     const file = makeWorkbookFile();
-    await putParsingDataset({
+    await LocalDatasetSourceCache.putParsingDataset({
       ...IDS,
       file,
       sourceFileType: "xlsx",
@@ -126,14 +126,14 @@ describe("workbook validation and source cache", () => {
     const file = makeWorkbookFile();
     const victim = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa" as Dataset.Id;
     const options = { type: "xlsx" as const };
-    await putParsingDataset({
+    await LocalDatasetSourceCache.putParsingDataset({
       ...IDS,
       datasetId: victim,
       file,
       sourceFileType: "xlsx",
       parseOptions: options,
     });
-    await putParsingDataset({
+    await LocalDatasetSourceCache.putParsingDataset({
       ...IDS,
       file,
       sourceFileType: "xlsx",
@@ -151,7 +151,7 @@ describe("workbook validation and source cache", () => {
       sourceBytes: large,
       lastSourceAccessedAt: 2,
     });
-    await putParsingDataset({
+    await LocalDatasetSourceCache.putParsingDataset({
       ...IDS,
       file,
       sourceFileType: "xlsx",
@@ -172,7 +172,7 @@ describe("workbook validation and source cache", () => {
       size: 1024 * 1024 * 1024,
       type: "application/octet-stream",
     } as Blob;
-    await putParsingDataset({
+    await LocalDatasetSourceCache.putParsingDataset({
       ...IDS,
       datasetId: victim,
       file,
@@ -185,7 +185,7 @@ describe("workbook validation and source cache", () => {
       .mockRejectedValueOnce(new Error("quota rejected"));
     try {
       await expect(
-        putParsingDataset({
+        LocalDatasetSourceCache.putParsingDataset({
           ...IDS,
           file,
           sourceFileType: "xlsx",

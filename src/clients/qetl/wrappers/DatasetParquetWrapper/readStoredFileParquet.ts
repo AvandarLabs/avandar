@@ -1,6 +1,6 @@
 import { where } from "@avandar/utils";
 import { match } from "ts-pattern";
-import { ImportJobsManager } from "@/clients/datasets/ImportJobsManager";
+import { ImportJobsManager } from "@/clients/datasets/ImportJobsManager/ImportJobsManager";
 import { LocalDatasetClient } from "@/clients/datasets/LocalDatasetClient/LocalDatasetClient";
 import { CsvFileDatasetClient } from "@/clients/datasets/source-datasets/CsvFileDatasetClient";
 import { PdfFileDatasetClient } from "@/clients/datasets/source-datasets/PdfFileDatasetClient";
@@ -13,8 +13,7 @@ type StoredFileSourceType = "csv_file" | "xlsx_file" | "pdf_file";
 
 /**
  * The Parquet this device made from an uploaded file, if it has finished
- * making it. After a reload the transcode that makes it may still be running,
- * so a running transcode is awaited first.
+ * making it.
  */
 async function _findLocalParquet({
   datasetId,
@@ -82,6 +81,8 @@ async function _downloadParquet({
  * copy, so this device's copy is the only one. Any other file is downloaded,
  * and this device's copy answers when the download fails: offline, or when a
  * cached source record has not yet seen the file made offline-only.
+ *
+ * Called only by `DatasetParquetWrapper`.
  */
 export async function readStoredFileParquet(options: {
   dataset: Readonly<Dataset.T>;

@@ -12,17 +12,17 @@ import type { LocalDataset } from "@/models/LocalDataset/LocalDataset.types";
 import type { Transaction, UpdatingHookContext } from "dexie";
 
 const { AvaDexie } = await import("@/db/dexie/AvaDexie");
-const { putParsingDataset } = await import("../localDatasetSourceCache");
+const { LocalDatasetSourceCache } = await import("../LocalDatasetSourceCache");
 const { runBackgroundParquetTranscoding } =
-  await import("../runBackgroundParquetTranscoding");
+  await import("../runBackgroundParquetTranscoding/runBackgroundParquetTranscoding");
 const { ImportJobsManager } =
-  await import("@/clients/datasets/ImportJobsManager");
+  await import("@/clients/datasets/ImportJobsManager/ImportJobsManager");
 
 it("settles an installed source when caller cancellation arrives at commit", async () => {
   const file = makeWorkbookFile();
   const controller = new AbortController();
   const options = { type: "xlsx" as const, sheet: "Todas", rowsToSkip: 2 };
-  await putParsingDataset({
+  await LocalDatasetSourceCache.putParsingDataset({
     ...IDS,
     file,
     sourceFileType: "xlsx",
@@ -75,7 +75,7 @@ it.each(["before", "after"] as const)(
     const file = makeWorkbookFile();
     const controller = new AbortController();
     const options = { type: "xlsx" as const, sheet: "Todas", rowsToSkip: 2 };
-    const owner = await putParsingDataset({
+    const owner = await LocalDatasetSourceCache.putParsingDataset({
       ...IDS,
       file,
       sourceFileType: "xlsx",
@@ -142,13 +142,13 @@ it("rolls back source replacement and its evictions for a caller abort before co
   const controller = new AbortController();
   const victim = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa" as Dataset.Id;
   const options = { type: "xlsx" as const, sheet: "Todas", rowsToSkip: 2 };
-  const owner = await putParsingDataset({
+  const owner = await LocalDatasetSourceCache.putParsingDataset({
     ...IDS,
     file,
     sourceFileType: "xlsx",
     parseOptions: options,
   });
-  await putParsingDataset({
+  await LocalDatasetSourceCache.putParsingDataset({
     ...IDS,
     datasetId: victim,
     file,
@@ -201,7 +201,7 @@ it("rolls back source replacement and its evictions for a caller abort before co
 it("still honors an explicit drop after the ready write commits", async () => {
   const file = makeWorkbookFile();
   const options = { type: "xlsx" as const, sheet: "Todas", rowsToSkip: 2 };
-  const owner = await putParsingDataset({
+  const owner = await LocalDatasetSourceCache.putParsingDataset({
     ...IDS,
     file,
     sourceFileType: "xlsx",

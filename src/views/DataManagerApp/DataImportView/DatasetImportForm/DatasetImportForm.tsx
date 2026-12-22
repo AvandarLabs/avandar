@@ -5,10 +5,7 @@ import { GlobalAppConfig } from "$/config/GlobalAppConfig";
 import { AppViewSection } from "@/components/layouts/AppView/AppViewSection/AppViewSection";
 import { NuxAnchors } from "@/components/Nux/NuxAnchors/NuxAnchors";
 import { useOfflineGate } from "@/lib/hooks/browser/useOfflineGate/useOfflineGate";
-import {
-  isValidXlsxRowsToSkip,
-  normalizeXlsxRowsToSkip,
-} from "@/utils/xlsx/xlsxRowsToSkip";
+import { XlsxRowsToSkip } from "@/utils/xlsx/XlsxRowsToSkip";
 import { DatasetImportActions } from "./DatasetImportActions/DatasetImportActions";
 import { DatasetImportFeedback } from "./DatasetImportFeedback/DatasetImportFeedback";
 import { DatasetImportFields } from "./DatasetImportFields";
@@ -85,9 +82,10 @@ function _cannotSubmit(
     (parseOptions.sheetName ?? availableSheetNames[0]) !==
       appliedOptions.sheetName ||
     (parseOptions.hasHeader ?? true) !== appliedOptions.hasHeader ||
-    !isValidXlsxRowsToSkip(parseOptions.numRowsToSkip) ||
-    normalizeXlsxRowsToSkip(parseOptions.numRowsToSkip) !==
-      appliedOptions.numRowsToSkip
+    !XlsxRowsToSkip.isValidXlsxRowsToSkip(parseOptions.numRowsToSkip) ||
+    XlsxRowsToSkip.makeNormalizedXlsxRowsToSkipFromParseInput(
+      parseOptions.numRowsToSkip,
+    ) !== appliedOptions.numRowsToSkip
   );
 }
 

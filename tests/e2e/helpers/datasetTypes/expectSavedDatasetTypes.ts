@@ -1,3 +1,4 @@
+import { isDefined, propEq } from "@avandar/utils";
 import { expect } from "@playwright/test";
 import { runSqlOverDataset } from "../dataExplorerFlow";
 import { LiveDatasetPageFlow } from "../liveConnectors/LiveDatasetPageFlow";
@@ -32,9 +33,7 @@ async function _expectMetadata({
     .eq("dataset_id", dataset.datasetId);
   expect(result.error).toBeNull();
   CHECKS.forEach(([name, , , dataType, originalType]) => {
-    const column = result.data?.find((row) => {
-      return row.name === name;
-    });
+    const column = result.data?.find(propEq("name", name));
     expect(column?.data_type).toBe(dataType);
     if (sourceType === "postgres_table") {
       expect(column?.original_data_type).toBe(originalType);
@@ -42,11 +41,9 @@ async function _expectMetadata({
     }
   });
   if (sourceType === "xlsx_file") {
-    expect(
-      result.data?.find((row) => {
-        return row.name === "note";
-      })?.data_type,
-    ).toBe("varchar");
+    expect(result.data?.find(propEq("name", "note"))?.data_type).toBe(
+      "varchar",
+    );
   }
 }
 
@@ -102,10 +99,10 @@ async function _expectQuery({
   const expected = [
     "BIGINT|DOUBLE|DATE|TIMESTAMP",
     "450|2.75|2026-02-14|2026-02-14 13:30:00",
-  ];
-  if (sourceType === "xlsx_file") {
-    expected.push("701|BIGINT|VARCHAR|review last|1|1|699|701|BOOLEAN");
-  }
+    sourceType === "xlsx_file"
+      ? "701|BIGINT|VARCHAR|review last|1|1|699|701|BOOLEAN"
+      : undefined,
+  ].filter(isDefined);
   await expect(page.getByRole("gridcell")).toHaveText(expected, {
     timeout: LONG_WAIT,
   });

@@ -145,7 +145,29 @@ describe("DatasetImportForm", () => {
     expect(saveDatasetMock).not.toHaveBeenCalled();
   });
 
-  it("blocks stale XLSX submit and keeps save feedback until reparse", async () => {
+  it("blocks a stale XLSX submit while a reparse is pending", async () => {
+    saveDatasetMock.mockRejectedValueOnce(new Error("network timeout"));
+    const { container } = renderWithQueryClient(
+      <ControlledMetadataHarness
+        initialMetadata={makeXlsxDataSourceMetadataFromSheetNames(["Sheet1"])}
+        onRequestDataReparse={vi.fn()}
+      />,
+    );
+    const form = container.querySelector("form")!;
+    const saveButton = screen.getByRole("button", { name: "Save Dataset" });
+    fireEvent.click(saveButton);
+    expect(await within(form).findByRole("alert")).toHaveTextContent(
+      "network timeout",
+    );
+    fireEvent.click(screen.getByLabelText("The sheet has a header row"));
+    expect(saveButton).toBeDisabled();
+    await act(async () => {
+      fireEvent.submit(form);
+    });
+    expect(saveDatasetMock).toHaveBeenCalledOnce();
+  });
+
+  it("keeps save feedback until a reparse is requested", async () => {
     saveDatasetMock.mockRejectedValueOnce(new Error("network timeout"));
     const onRequestDataReparse = vi.fn();
     const { container } = renderWithQueryClient(
@@ -161,11 +183,6 @@ describe("DatasetImportForm", () => {
       "network timeout",
     );
     fireEvent.click(screen.getByLabelText("The sheet has a header row"));
-    expect(saveButton).toBeDisabled();
-    await act(async () => {
-      fireEvent.submit(form);
-    });
-    expect(saveDatasetMock).toHaveBeenCalledOnce();
     expect(within(form).getByRole("alert")).toHaveTextContent(
       "network timeout",
     );

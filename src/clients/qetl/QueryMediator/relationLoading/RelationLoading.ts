@@ -1,4 +1,4 @@
-import { promiseMap } from "@avandar/utils";
+import { makeObjectFromEntries, promiseMap } from "@avandar/utils";
 import { unionColumnSets } from "$/models/relations/RelationCacheKey/RelationCacheKey";
 import { DuckDbClient } from "@/clients/DuckDbClient/DuckDbClient";
 import { notifyRelationFetched } from "@/clients/qetl/QueryMediator/notifyRelationFetched/notifyRelationFetched";
@@ -221,7 +221,7 @@ async function _loadRelationBytes(
       tableName: relation.datasetId,
       blob: relation.parquetBlob,
       datasetDuckDbLease: options.datasetDuckDbLease,
-      columnReplacements: Object.fromEntries(
+      columnReplacements: makeObjectFromEntries(
         replacements
           .filter((replacement) => {
             return _isReplacementInLoadedRelation({

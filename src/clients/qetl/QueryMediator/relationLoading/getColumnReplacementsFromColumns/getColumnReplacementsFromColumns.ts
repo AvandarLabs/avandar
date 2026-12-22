@@ -1,4 +1,4 @@
-import { isDefined } from "@avandar/utils";
+import { isDefined, makeMap } from "@avandar/utils";
 import { DuckDbDataTypeUtils } from "@/clients/DuckDbClient/DuckDbDataType";
 import type { ColumnConversion } from "$/models/dataDictionaries/ColumnConversion/ColumnConversion";
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
@@ -114,18 +114,21 @@ function _toConversion({
  * @param conversions Each converted column's conversion, by dataset column id.
  * @returns One replacement for each column that needs one.
  */
-export function getColumnReplacementsFromColumns(
-  columns: readonly DatasetColumn.T[],
-  conversions: ReadonlyMap<string, ColumnConversion.T> = NO_CONVERSIONS,
+export function getColumnReplacementsFromColumns({
+  columns,
+  conversions = NO_CONVERSIONS,
+  physicalColumns,
+}: {
+  columns: readonly DatasetColumn.T[];
+  conversions?: ReadonlyMap<string, ColumnConversion.T>;
   physicalColumns?: ReadonlyArray<
     Pick<DuckDbColumnSchema, "column_name" | "column_type">
-  >,
-): ColumnReplacement[] {
-  const physical = new Map(
-    physicalColumns?.map((column) => {
-      return [column.column_name, column.column_type] as const;
-    }),
-  );
+  >;
+}): ColumnReplacement[] {
+  const physical = makeMap(physicalColumns ?? [], {
+    key: "column_name",
+    valueKey: "column_type",
+  });
   const actualColumns = columns.map((column) => {
     const detectedDataType = physical.get(column.originalName);
     return detectedDataType ? { ...column, detectedDataType } : column;

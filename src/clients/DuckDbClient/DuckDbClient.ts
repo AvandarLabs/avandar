@@ -17,7 +17,7 @@ import type { DuckDbConnectionManager } from "@/clients/DuckDbClient/makeDuckDbC
 import type { ILogger } from "@avandar/logger";
 
 export type { DuckDbLoadCsvOptions } from "@/clients/DuckDbClient/duckDbCsvLoad";
-export type { DuckDbLoadXlsxOptions } from "@/clients/DuckDbClient/duckDbXlsxLoad";
+export type { DuckDbLoadXlsxOptions } from "@/clients/DuckDbClient/DuckDbXlsxLoad";
 export type { UnknownRow } from "@/clients/DuckDbClient/DuckDbClient.types";
 
 const duckDbLogger: ILogger = Logger.appendName("DuckDbClient");

@@ -19,7 +19,7 @@ import type { DuckDbSpatialAvailability } from "@/clients/DuckDbClient/DuckDbSpa
 import type {
   DuckDbLoadPreparedXlsxOptions,
   DuckDbLoadXlsxOptions,
-} from "@/clients/DuckDbClient/duckDbXlsxLoad";
+} from "@/clients/DuckDbClient/DuckDbXlsxLoad";
 import type * as duckdb from "@duckdb/duckdb-wasm";
 
 type TableNameLeaseOptions = Readonly<{

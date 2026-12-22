@@ -9,11 +9,11 @@ import {
 } from "./xlsxRecovery.fixtures";
 
 const { ImportJobsManager } =
-  await import("@/clients/datasets/ImportJobsManager");
-const { putParsingDataset } =
-  await import("@/clients/datasets/LocalDatasetClient/localDatasetSourceCache");
+  await import("@/clients/datasets/ImportJobsManager/ImportJobsManager");
+const { LocalDatasetSourceCache } =
+  await import("@/clients/datasets/LocalDatasetClient/LocalDatasetSourceCache");
 const { runBackgroundParquetTranscoding } =
-  await import("@/clients/datasets/LocalDatasetClient/runBackgroundParquetTranscoding");
+  await import("@/clients/datasets/LocalDatasetClient/runBackgroundParquetTranscoding/runBackgroundParquetTranscoding");
 const { DatasetDuckDbCoordinator } =
   await import("@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator");
 const { AvaDexie } = await import("@/db/dexie/AvaDexie");
@@ -32,7 +32,7 @@ describe("workbook source ownership", () => {
       sheet: "Todas",
       rowsToSkip: 2,
     };
-    const owner = await putParsingDataset({
+    const owner = await LocalDatasetSourceCache.putParsingDataset({
       ...IDS,
       file,
       sourceFileType: "xlsx",
@@ -49,7 +49,7 @@ describe("workbook source ownership", () => {
       expect(mocks.loadPrepared).toHaveBeenCalled();
     });
     const replacement = new File(["new workbook data"], "new.xlsx");
-    const replacing = putParsingDataset({
+    const replacing = LocalDatasetSourceCache.putParsingDataset({
       ...IDS,
       file: replacement,
       sourceFileType: "xlsx",
@@ -74,7 +74,7 @@ describe("workbook source ownership", () => {
       sheet: "Todas",
       rowsToSkip: 2,
     };
-    await putParsingDataset({
+    await LocalDatasetSourceCache.putParsingDataset({
       ...IDS,
       file,
       sourceFileType: "xlsx",
@@ -91,7 +91,7 @@ describe("workbook source ownership", () => {
         },
       });
     await entered.promise;
-    const replacing = putParsingDataset({
+    const replacing = LocalDatasetSourceCache.putParsingDataset({
       ...IDS,
       file: new File(["replacement bytes"], "other.xlsx"),
       sourceFileType: "xlsx",
@@ -119,7 +119,7 @@ describe("workbook source ownership", () => {
       sheet: "Todas",
       rowsToSkip: 2,
     };
-    const owner = await putParsingDataset({
+    const owner = await LocalDatasetSourceCache.putParsingDataset({
       ...IDS,
       file,
       sourceFileType: "xlsx",
@@ -160,7 +160,7 @@ describe("workbook source ownership", () => {
       maxPreviewRows: 0,
       ...parseOptions,
     });
-    const owner = await putParsingDataset({
+    const owner = await LocalDatasetSourceCache.putParsingDataset({
       ...IDS,
       file,
       sourceFileType: "xlsx",
@@ -201,7 +201,7 @@ describe("workbook source ownership", () => {
       maxPreviewRows: 0,
       ...parseOptions,
     });
-    const owner = await putParsingDataset({
+    const owner = await LocalDatasetSourceCache.putParsingDataset({
       ...IDS,
       file,
       sourceFileType: "xlsx",
@@ -232,7 +232,7 @@ describe("workbook source ownership", () => {
   it("a queued drop cannot delete replacement data from a pinned row", async () => {
     const file = makeWorkbookFile(),
       parseOptions = { type: "xlsx" as const, sheet: "Todas", rowsToSkip: 2 };
-    const owner = await putParsingDataset({
+    const owner = await LocalDatasetSourceCache.putParsingDataset({
       ...IDS,
       file,
       sourceFileType: "xlsx",
@@ -260,7 +260,7 @@ describe("workbook source ownership", () => {
       setTimeout(resolve, 20);
     });
     await AvaDexie.DB.LocalDataset.update(IDS.datasetId, {
-      importOwner: owner + "-replacement",
+      importOwner: `${owner}-replacement`,
       parseStatus: "ready",
       parquetData: new Blob(["new parquet"]),
       sourceBytes: new Blob(["new original"]),

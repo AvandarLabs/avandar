@@ -1,13 +1,13 @@
 import { describe, expect, it, vi } from "vitest";
 import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
-import { sniffXlsxFile } from "@/clients/datasets/xlsxSniff";
+import { sniffXlsxFile } from "@/clients/datasets/sniffXlsxFile/sniffXlsxFile";
 import { TRUSTED_INTERNAL_SQL } from "@/clients/DuckDbClient/duckDbClientOperations";
 import { loadParquetIntoDuckDb } from "@/clients/DuckDbClient/duckDbParquetLoad";
 import type { ColumnConversion } from "$/models/dataDictionaries/ColumnConversion/ColumnConversion";
 import type { DatasetDuckDbLease } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
 import type { DuckDbClientOperations } from "@/clients/DuckDbClient/duckDbClientOperations";
 
-vi.mock("@/clients/datasets/xlsxSniff", () => {
+vi.mock("@/clients/datasets/sniffXlsxFile/sniffXlsxFile", () => {
   return { sniffXlsxFile: vi.fn() };
 });
 

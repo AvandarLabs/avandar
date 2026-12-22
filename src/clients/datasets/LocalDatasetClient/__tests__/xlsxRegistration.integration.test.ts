@@ -10,9 +10,9 @@ import {
 import type { DuckDBConnection } from "@duckdb/node-api";
 
 const { AvaDexie } = await import("@/db/dexie/AvaDexie");
-const { putParsingDataset } = await import("../localDatasetSourceCache");
+const { LocalDatasetSourceCache } = await import("../LocalDatasetSourceCache");
 const { runBackgroundParquetTranscoding } =
-  await import("../runBackgroundParquetTranscoding");
+  await import("../runBackgroundParquetTranscoding/runBackgroundParquetTranscoding");
 const { probeRelationCache } =
   await import("@/clients/qetl/QueryMediator/getRelationSources");
 const { DatasetDuckDbCoordinator } =
@@ -61,7 +61,7 @@ async function _registerWorkbook({
     maxPreviewRows: 0,
     ...options,
   });
-  const owner = await putParsingDataset({
+  const owner = await LocalDatasetSourceCache.putParsingDataset({
     ...IDS,
     file,
     sourceFileType: "xlsx",

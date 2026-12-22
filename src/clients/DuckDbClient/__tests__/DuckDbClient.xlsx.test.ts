@@ -1,16 +1,13 @@
 import { describe, expect, it, vi } from "vitest";
 import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
-import { sniffXlsxFile } from "@/clients/datasets/xlsxSniff";
+import { sniffXlsxFile } from "@/clients/datasets/sniffXlsxFile/sniffXlsxFile";
 import { TRUSTED_INTERNAL_SQL } from "@/clients/DuckDbClient/duckDbClientOperations";
-import {
-  loadPreparedXlsxIntoDuckDb,
-  loadXlsxIntoDuckDb,
-} from "@/clients/DuckDbClient/duckDbXlsxLoad";
+import { DuckDbXlsxLoad } from "@/clients/DuckDbClient/DuckDbXlsxLoad";
 import type { DatasetDuckDbLease } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
 import type { DuckDbClientOperations } from "@/clients/DuckDbClient/duckDbClientOperations";
 import type { PreparedXlsx } from "@/workers/xlsxSniff/prepareXlsx/prepareXlsx";
 
-vi.mock("@/clients/datasets/xlsxSniff", () => {
+vi.mock("@/clients/datasets/sniffXlsxFile/sniffXlsxFile", () => {
   return { sniffXlsxFile: vi.fn() };
 });
 
@@ -83,7 +80,7 @@ const FILE = new File(["source"], "source.xlsx");
 describe("DuckDbClient XLSX loading", () => {
   it("loads prepared bytes once under the existing lease", async () => {
     const setup = _setup();
-    const result = await loadXlsxIntoDuckDb({
+    const result = await DuckDbXlsxLoad.loadXlsxIntoDuckDb({
       client: setup.client,
       tableName: "dataset",
       file: FILE,
@@ -115,7 +112,7 @@ describe("DuckDbClient XLSX loading", () => {
   it("loads the prepared workbook directly without another worker request", async () => {
     const setup = _setup();
     vi.mocked(sniffXlsxFile).mockClear();
-    const result = await loadPreparedXlsxIntoDuckDb({
+    const result = await DuckDbXlsxLoad.loadPreparedXlsxIntoDuckDb({
       client: setup.client,
       tableName: "dataset",
       prepared: PREPARED,
@@ -153,7 +150,7 @@ describe("DuckDbClient XLSX loading", () => {
         numRows: prepared.rowCount,
       });
       await expect(
-        loadPreparedXlsxIntoDuckDb({
+        DuckDbXlsxLoad.loadPreparedXlsxIntoDuckDb({
           client: setup.client,
           tableName: "dataset",
           prepared,
@@ -168,9 +165,9 @@ describe("DuckDbClient XLSX loading", () => {
     },
   );
 
-  it("wraps raw bytes for worker recovery", async () => {
+  it("sniffs a File built from raw bytes and registers the prepared CSV", async () => {
     const setup = _setup();
-    await loadXlsxIntoDuckDb({
+    await DuckDbXlsxLoad.loadXlsxIntoDuckDb({
       client: setup.client,
       tableName: "dataset",
       fileBytes: new Uint8Array([1, 2, 3]),
@@ -199,7 +196,7 @@ describe("DuckDbClient XLSX loading", () => {
       numRows: 0,
     });
     await expect(
-      loadXlsxIntoDuckDb({
+      DuckDbXlsxLoad.loadXlsxIntoDuckDb({
         client: setup.client,
         tableName: "dataset",
         file: FILE,
@@ -220,7 +217,7 @@ describe("DuckDbClient XLSX loading", () => {
       const setup = _setup();
       setup[point].mockRejectedValue(new Error("copy failed"));
       await expect(
-        loadXlsxIntoDuckDb({
+        DuckDbXlsxLoad.loadXlsxIntoDuckDb({
           client: setup.client,
           tableName: "dataset",
           file: FILE,

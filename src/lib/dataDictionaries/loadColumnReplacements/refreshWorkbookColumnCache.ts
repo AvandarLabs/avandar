@@ -1,23 +1,16 @@
-import { where } from "@avandar/utils";
+import { propEq, propNotEq, where } from "@avandar/utils";
 import { DatasetColumnClient } from "@/clients/datasets/DatasetColumnClient";
 import { AvaQueryClient } from "@/config/AvaQueryClient";
-import {
-  mergeWorkbookColumnSnapshots,
-  mergeDelayedWorkbookColumnSnapshot,
-} from "./mergeWorkbookColumnSnapshots";
-import {
-  collectRelatedWorkbookColumnSnapshots,
-  getWorkbookCatalogFilterIds,
-  groupWorkbookColumns,
-} from "./workbookColumnCatalogSnapshots";
+import { MergeWorkbookColumnSnapshots } from "./MergeWorkbookColumnSnapshots";
+import { WorkbookColumnCatalogSnapshots } from "./WorkbookColumnCatalogSnapshots";
+import type { Dataset } from "$/models/datasets/Dataset/Dataset";
+import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
+import type { RefreshSnapshot } from "./MergeWorkbookColumnSnapshots";
 import type {
   ColumnBuckets,
   Columns,
   Snapshots,
-} from "./workbookColumnCatalogSnapshots";
-import type { RefreshSnapshot } from "./mergeWorkbookColumnSnapshots";
-import type { Dataset } from "$/models/datasets/Dataset/Dataset";
-import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
+} from "./WorkbookColumnCatalogSnapshots";
 import type { Query } from "@tanstack/react-query";
 
 type Restart = {
@@ -39,11 +32,12 @@ function _catalogIncludes({
   workspaceId?: DatasetColumn.T["workspaceId"];
 }): boolean {
   return (
-    getWorkbookCatalogFilterIds({ params, field: "dataset_id" }).includes(
-      datasetId,
-    ) ||
+    WorkbookColumnCatalogSnapshots.getWorkbookCatalogFilterIdsFromParams({
+      params,
+      field: "dataset_id",
+    }).includes(datasetId) ||
     (workspaceId !== undefined &&
-      getWorkbookCatalogFilterIds({
+      WorkbookColumnCatalogSnapshots.getWorkbookCatalogFilterIdsFromParams({
         params,
         field: "workspace_id",
       }).includes(workspaceId))
@@ -57,9 +51,7 @@ function _datasetColumns({
   rows: Columns;
   datasetId: Dataset.Id;
 }): Columns {
-  return rows.filter((column) => {
-    return column.datasetId === datasetId;
-  });
+  return rows.filter(propEq("datasetId", datasetId));
 }
 
 function _replaceDatasetColumns({
@@ -71,12 +63,7 @@ function _replaceDatasetColumns({
   datasetId: Dataset.Id;
   columns: Columns;
 }): DatasetColumn.T[] {
-  return [
-    ...rows.filter((column) => {
-      return column.datasetId !== datasetId;
-    }),
-    ...columns,
-  ];
+  return [...rows.filter(propNotEq("datasetId", datasetId)), ...columns];
 }
 
 function _singletonKey(datasetId: Dataset.Id) {
@@ -112,9 +99,7 @@ function _cachedDatasetSnapshots({
   datasetId: Dataset.Id;
 }): Columns[] {
   return queries.flatMap((query) => {
-    const rows = AvaQueryClient.getQueryData<DatasetColumn.T[]>(
-      query.queryKey,
-    );
+    const rows = AvaQueryClient.getQueryData<DatasetColumn.T[]>(query.queryKey);
     return rows === undefined ? [] : [_datasetColumns({ rows, datasetId })];
   });
 }
@@ -129,11 +114,15 @@ function _mergeDelayedColumns({
   columns: Columns;
   ambiguous: boolean;
 } {
-  const fetched = groupWorkbookColumns(rows);
-  const related = collectRelatedWorkbookColumnSnapshots({
-    query,
-    snapshots,
-  });
+  const fetched =
+    WorkbookColumnCatalogSnapshots.makeColumnBucketsFromWorkbookColumns(rows);
+  const related =
+    WorkbookColumnCatalogSnapshots.getRelatedWorkbookColumnSnapshotsFromCatalog(
+      {
+        query,
+        snapshots,
+      },
+    );
   let ambiguous = false;
   const unrefreshed = new Set(
     [...edited.keys(), ...fetched.keys(), ...(baseline?.keys() ?? [])].filter(
@@ -142,9 +131,9 @@ function _mergeDelayedColumns({
       },
     ),
   );
-  const columns = [...unrefreshed, ...snapshots.keys()].flatMap(
-    (datasetId) => {
-      const merged = mergeDelayedWorkbookColumnSnapshot({
+  const columns = [...unrefreshed, ...snapshots.keys()].flatMap((datasetId) => {
+    const merged =
+      MergeWorkbookColumnSnapshots.mergeDelayedWorkbookColumnSnapshot({
         response: fetched.get(datasetId) ?? [],
         refreshed: snapshots.get(datasetId),
         manual: edited.get(datasetId),
@@ -152,10 +141,9 @@ function _mergeDelayedColumns({
         baseline: baseline && (baseline.get(datasetId) ?? []),
         related: related.get(datasetId) ?? [],
       });
-      ambiguous ||= merged.ambiguous;
-      return merged.columns;
-    },
-  );
+    ambiguous ||= merged.ambiguous;
+    return merged.columns;
+  });
   return { columns, ambiguous };
 }
 
@@ -168,7 +156,8 @@ function _recordManualEdit({
   rows: Columns;
   state: PendingRefresh;
 }): ColumnBuckets {
-  const current = groupWorkbookColumns(rows);
+  const current =
+    WorkbookColumnCatalogSnapshots.makeColumnBucketsFromWorkbookColumns(rows);
   const ids = new Set([
     ...previous.keys(),
     ...current.keys(),
@@ -205,9 +194,10 @@ function _observeRestart({
   ...restart
 }: Restart & { query: Query }): PendingRefresh {
   let fetching = query.state.fetchStatus !== "idle";
-  let previous = groupWorkbookColumns(
-    (query.state.data as Columns | undefined) ?? [],
-  );
+  let previous =
+    WorkbookColumnCatalogSnapshots.makeColumnBucketsFromWorkbookColumns(
+      (query.state.data as Columns | undefined) ?? [],
+    );
   const state: PendingRefresh = {
     ...restart,
     stop: () => {
@@ -228,10 +218,7 @@ function _observeRestart({
         state.stop();
       }
       fetching = true;
-    } else if (
-      event.type === "updated" &&
-      event.action.type === "success"
-    ) {
+    } else if (event.type === "updated" && event.action.type === "success") {
       const rows = query.state.data as Columns;
       if (event.action.manual) {
         previous = _recordManualEdit({ previous, rows, state });
@@ -263,10 +250,11 @@ function _isSingleDatasetCatalog({
   query: Query;
   datasetId: Dataset.Id;
 }): boolean {
-  const ids = getWorkbookCatalogFilterIds({
-    params: query.queryKey[2],
-    field: "dataset_id",
-  });
+  const ids =
+    WorkbookColumnCatalogSnapshots.getWorkbookCatalogFilterIdsFromParams({
+      params: query.queryKey[2],
+      field: "dataset_id",
+    });
   return (
     ids.length > 0 &&
     ids.every((id) => {
@@ -293,6 +281,37 @@ function _carryRefreshSnapshot({
   });
 }
 
+type QueueBusyCatalogRestartOptions = {
+  query: Query;
+  datasetId: Dataset.Id;
+  snapshot: RefreshSnapshot;
+  rows: DatasetColumn.T[] | undefined;
+  pending: PendingRefresh | undefined;
+  restarts: Map<Query, Restart>;
+};
+
+function _queueBusyCatalogRestart({
+  query,
+  datasetId,
+  snapshot,
+  rows,
+  pending,
+  restarts,
+}: QueueBusyCatalogRestartOptions): void {
+  const edited = new Map(pending?.edited);
+  edited.delete(datasetId);
+  restarts.set(query, {
+    snapshots: _carryRefreshSnapshot({ pending, datasetId, snapshot }),
+    baseline:
+      rows === undefined
+        ? undefined
+        : WorkbookColumnCatalogSnapshots.makeColumnBucketsFromWorkbookColumns(
+            rows,
+          ),
+    edited,
+  });
+}
+
 function _refreshQueries({
   queries,
   datasetId,
@@ -313,12 +332,13 @@ function _refreshQueries({
       (query.state.fetchStatus !== "idle" ||
         (query.state.data === undefined && query.isActive()))
     ) {
-      const edited = new Map(pending?.edited);
-      edited.delete(datasetId);
-      restarts.set(query, {
-        snapshots: _carryRefreshSnapshot({ pending, datasetId, snapshot }),
-        baseline: rows === undefined ? undefined : groupWorkbookColumns(rows),
-        edited,
+      _queueBusyCatalogRestart({
+        query,
+        datasetId,
+        snapshot,
+        rows,
+        pending,
+        restarts,
       });
     }
     pending?.stop();
@@ -337,7 +357,12 @@ function _refreshQueries({
   });
 }
 
-/** Seeds fresh saved choices into matching dataset and workspace catalogs. */
+/**
+ * Seeds fresh saved choices into matching dataset and workspace catalogs.
+ *
+ * Called by `LoadColumnReplacements.loadColumnReplacements` and
+ * `LoadColumnReplacements.loadSavedXlsxProjection`.
+ */
 export async function refreshWorkbookColumnCache({
   datasetId,
   columns,
@@ -349,7 +374,7 @@ export async function refreshWorkbookColumnCache({
   const queryKey = _singletonKey(datasetId);
   const queries = _matchingCatalogs({ datasetId, workspaceId });
   // Collect complete snapshots before patching any of the individual keys.
-  const latest = mergeWorkbookColumnSnapshots({
+  const latest = MergeWorkbookColumnSnapshots.mergeWorkbookColumnSnapshots({
     preferred: columns,
     candidates: _cachedDatasetSnapshots({ queries, datasetId }),
   });
@@ -358,9 +383,7 @@ export async function refreshWorkbookColumnCache({
     datasetId,
     snapshot: { ...latest, original: columns },
   });
-  AvaQueryClient.setQueryData<DatasetColumn.T[]>(queryKey, [
-    ...latest.columns,
-  ]);
+  AvaQueryClient.setQueryData<DatasetColumn.T[]>(queryKey, [...latest.columns]);
   await AvaQueryClient.invalidateQueries({
     queryKey,
     exact: true,

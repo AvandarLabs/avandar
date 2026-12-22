@@ -9,7 +9,7 @@ import {
   getWorkspaceIdBySlug,
 } from "../supabaseAdminClient";
 import { LONG_WAIT } from "../timeouts";
-import { uploadTypedDataset } from "./manualDatasetTypes";
+import { manualDatasetTypes } from "./manualDatasetTypes";
 import type { SavedDataset } from "../saveCloudOnlyDataset";
 import type { Adapter } from "./DatasetTypeRegistry";
 import type { Page } from "@playwright/test";
@@ -176,11 +176,11 @@ async function _deleteFixtures({
 }
 
 /** Saves a linked dataset with a categorical conversion through the UI. */
-export const linkedDatasetTypes: Adapter = async ({
+export async function linkedDatasetTypes({
   page,
   e2eWorkerDb,
   check,
-}) => {
+}: Parameters<Adapter>[0]): Promise<void> {
   const { workspaceSlug, primaryUser } = e2eWorkerDb;
   const admin = createSupabaseAdminClient();
   const workspaceId = await getWorkspaceIdBySlug({
@@ -200,7 +200,7 @@ export const linkedDatasetTypes: Adapter = async ({
   ].join("\r\n");
   try {
     await signInWithEmailPassword(page, { ...primaryUser, workspaceSlug });
-    const source = await uploadTypedDataset({
+    const source = await manualDatasetTypes.uploadTypedDataset({
       page,
       workspaceSlug,
       datasetName,
@@ -220,4 +220,4 @@ export const linkedDatasetTypes: Adapter = async ({
   } finally {
     await _deleteFixtures({ admin, workspaceId, datasetName, dictionaryId });
   }
-};
+}

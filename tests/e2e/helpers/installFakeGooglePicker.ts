@@ -46,7 +46,7 @@ function _installFakeGooglePickerInWindow(options: {
   };
 }): void {
   // Playwright serializes this init script without its module scope.
-  function makeFluentStub(methodNames: readonly string[]) {
+  const makeFluentStub = (methodNames: readonly string[]) => {
     const stub: Record<string, (...params: unknown[]) => unknown> = {};
     methodNames.forEach((methodName) => {
       stub[methodName] = () => {
@@ -54,7 +54,7 @@ function _installFakeGooglePickerInWindow(options: {
       };
     });
     return stub;
-  }
+  };
 
   let onPicked: ((response: FakePickerResponse) => void) | undefined;
   const triggerPick = (visible: boolean) => {

@@ -1,3 +1,4 @@
+import { Model } from "@avandar/models";
 import { QueryObserver } from "@tanstack/react-query";
 import { expect, it, vi } from "vitest";
 import { AvaQueryClient } from "@/config/AvaQueryClient";
@@ -16,14 +17,17 @@ import {
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
 
-const { loadColumnReplacements } =
-  await import("../loadColumnReplacements");
+const { LoadColumnReplacements } = await import("../LoadColumnReplacements");
 const { refreshWorkbookColumnCache } =
   await import("../refreshWorkbookColumnCache");
 const OTHER_ID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa" as Dataset.Id;
-const OTHER = { ...GENDER, datasetId: OTHER_ID, name: "Other" };
-const OLD = { ...GENDER, name: "Old" };
-const CURRENT = { ...GENDER, name: "New" };
+const OTHER = Model.make("DatasetColumn", {
+  ...GENDER,
+  datasetId: OTHER_ID,
+  name: "Other",
+});
+const OLD = Model.make("DatasetColumn", { ...GENDER, name: "Old" });
+const CURRENT = Model.make("DatasetColumn", { ...GENDER, name: "New" });
 const WORKSPACE = [
   "DatasetColumnClient",
   "getAll",
@@ -35,20 +39,26 @@ const MIXED = [
   { where: { dataset_id: { in: [DATASET_ID, OTHER_ID] } } },
 ];
 
-const COPY = {
+const COPY = Model.make("DatasetColumn", {
   ...GENDER,
   id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb" as DatasetColumn.Id,
   name: "GENDER_original",
   dictionaryBindingId: makeBinding().id,
-};
-const NEWER = { ...GENDER, updatedAt: "2026-12-21T12:00:00Z" };
+});
+const NEWER = Model.make("DatasetColumn", {
+  ...GENDER,
+  updatedAt: "2026-12-21T12:00:00Z",
+});
 
 it.each([true, false])(
   "honors delayed complete membership and the next joined projection (add=%s)",
   async (add) => {
     const prior = add ? [GENDER] : [GENDER, COPY];
     const nextColumns = add
-      ? [NEWER, { ...COPY, updatedAt: NEWER.updatedAt }]
+      ? [
+          NEWER,
+          Model.make("DatasetColumn", { ...COPY, updatedAt: NEWER.updatedAt }),
+        ]
       : [NEWER];
     const first = Promise.withResolvers<DatasetColumn.T[]>();
     const second = Promise.withResolvers<DatasetColumn.T[]>();
@@ -82,7 +92,7 @@ it.each([true, false])(
         add ? [makeBinding({ keepsOriginal: true })] : [],
       );
       codeListsGetAllMock.mockResolvedValue([makeCodeList(SEX_PAIRS)]);
-      const projection = await loadColumnReplacements([
+      const projection = await LoadColumnReplacements.loadColumnReplacements([
         DATASET_ID,
         OTHER_ID,
       ]);
@@ -115,7 +125,10 @@ it.each([true, false])(
   async (add) => {
     const prior = add ? [GENDER] : [GENDER, COPY];
     const nextColumns = add
-      ? [NEWER, { ...COPY, updatedAt: NEWER.updatedAt }]
+      ? [
+          NEWER,
+          Model.make("DatasetColumn", { ...COPY, updatedAt: NEWER.updatedAt }),
+        ]
       : [NEWER];
     const original = Promise.withResolvers<DatasetColumn.T[]>();
     const restarted = Promise.withResolvers<DatasetColumn.T[]>();
@@ -164,11 +177,11 @@ it("patches cached workspace rows immediately and restarts its pending read for 
     queryFn,
   });
   const stop = observer.subscribe(() => {});
-  const newerOther = {
+  const newerOther = Model.make("DatasetColumn", {
     ...OTHER,
     name: "New other",
     updatedAt: NEWER.updatedAt,
-  };
+  });
   try {
     void AvaQueryClient.invalidateQueries({
       queryKey: WORKSPACE,
@@ -183,10 +196,7 @@ it("patches cached workspace rows immediately and restarts its pending read for 
     first.resolve([OLD, newerOther]);
     second.resolve([OLD, newerOther]);
     await vi.waitFor(() => {
-      expect(observer.getCurrentResult().data).toEqual([
-        newerOther,
-        CURRENT,
-      ]);
+      expect(observer.getCurrentResult().data).toEqual([newerOther, CURRENT]);
     });
   } finally {
     stop();
@@ -201,8 +211,8 @@ it.each([
   ["2026-12-21T12:00:00.10050+00:00", "2026-12-21T12:00:00.1005001Z"],
   ["2026-12-21T12:00:00.10Z", "2026-12-21T13:00:00.100+01:00"],
 ])("compares chronological row versions (%s, %s)", async (older, newer) => {
-  const old = { ...OLD, updatedAt: older };
-  const current = { ...CURRENT, updatedAt: newer };
+  const old = Model.make("DatasetColumn", { ...OLD, updatedAt: older });
+  const current = Model.make("DatasetColumn", { ...CURRENT, updatedAt: newer });
   const original = Promise.withResolvers<DatasetColumn.T[]>();
   const restarted = Promise.withResolvers<DatasetColumn.T[]>();
   const observer = new QueryObserver(AvaQueryClient, {
@@ -220,13 +230,8 @@ it.each([
       datasetId: DATASET_ID,
       columns: [current],
     });
-    expect(AvaQueryClient.getQueryData(WORKSPACE)).toEqual([
-      OTHER,
-      current,
-    ]);
-    expect(AvaQueryClient.getQueryData(COLUMNS_QUERY_KEY)).toEqual([
-      current,
-    ]);
+    expect(AvaQueryClient.getQueryData(WORKSPACE)).toEqual([OTHER, current]);
+    expect(AvaQueryClient.getQueryData(COLUMNS_QUERY_KEY)).toEqual([current]);
     original.resolve([old, OTHER]);
     restarted.resolve([old, OTHER]);
     await vi.waitFor(() => {
@@ -242,7 +247,10 @@ it.each([true, false])(
   async (add) => {
     const prior = add ? [GENDER] : [GENDER, COPY];
     const nextColumns = add
-      ? [NEWER, { ...COPY, updatedAt: NEWER.updatedAt }]
+      ? [
+          NEWER,
+          Model.make("DatasetColumn", { ...COPY, updatedAt: NEWER.updatedAt }),
+        ]
       : [NEWER];
     const original = Promise.withResolvers<DatasetColumn.T[]>();
     const restarted = Promise.withResolvers<DatasetColumn.T[]>();
@@ -281,7 +289,10 @@ it.each([true, false])(
   async (add) => {
     const prior = add ? [GENDER] : [GENDER, COPY];
     const nextColumns = add
-      ? [NEWER, { ...COPY, updatedAt: NEWER.updatedAt }]
+      ? [
+          NEWER,
+          Model.make("DatasetColumn", { ...COPY, updatedAt: NEWER.updatedAt }),
+        ]
       : [NEWER];
     const original = Promise.withResolvers<DatasetColumn.T[]>();
     const restarted = Promise.withResolvers<DatasetColumn.T[]>();
@@ -311,9 +322,7 @@ it.each([true, false])(
         ...nextColumns,
         OTHER,
       ]);
-      expect(AvaQueryClient.getQueryState(MIXED)?.isInvalidated).toBe(
-        false,
-      );
+      expect(AvaQueryClient.getQueryState(MIXED)?.isInvalidated).toBe(false);
     } finally {
       stop();
     }
@@ -331,7 +340,10 @@ it("invalidates ambiguous membership when no surviving row establishes its fresh
       .mockReturnValueOnce(restarted.promise),
   });
   const stop = observer.subscribe(() => {});
-  const copy = { ...COPY, updatedAt: NEWER.updatedAt };
+  const copy = Model.make("DatasetColumn", {
+    ...COPY,
+    updatedAt: NEWER.updatedAt,
+  });
   try {
     await refreshWorkbookColumnCache({
       datasetId: DATASET_ID,
@@ -350,13 +362,14 @@ it("invalidates ambiguous membership when no surviving row establishes its fresh
     columnsGetAllMock.mockResolvedValue([GENDER, OTHER]);
     physicalBulkGetMock.mockResolvedValue([
       {
-        xlsxPhysicalColumns: [
-          { column_name: "GENDER", column_type: "BIGINT" },
-        ],
+        xlsxPhysicalColumns: [{ column_name: "GENDER", column_type: "BIGINT" }],
       },
       undefined,
     ]);
-    const loaded = await loadColumnReplacements([DATASET_ID, OTHER_ID]);
+    const loaded = await LoadColumnReplacements.loadColumnReplacements([
+      DATASET_ID,
+      OTHER_ID,
+    ]);
     expect(loaded.replacementsByDatasetId[DATASET_ID]).toEqual([
       { originalName: "GENDER", alias: undefined, dataType: "VARCHAR" },
     ]);

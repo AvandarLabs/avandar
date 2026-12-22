@@ -14,18 +14,40 @@ import type { Workspace } from "$/models/Workspace/Workspace";
 import type { PreparedXlsx } from "@/workers/xlsxSniff/prepareXlsx/prepareXlsx";
 import type { ILogger } from "@avandar/logger";
 
+type InsertedColumn = {
+  column_idx: number;
+  name: string;
+  original_name: string;
+  original_data_type: string;
+  detected_data_type: string;
+  data_type: string;
+};
+
+type InsertedDataset = {
+  columns: InsertedColumn[];
+  sheetName?: string;
+  hasHeader?: boolean;
+  rowsToSkip?: number;
+};
+
 const mocks = vi.hoisted(() => {
   return {
     sniff: vi.fn(),
-    loadPrepared: vi.fn(),
-    insert: vi.fn(),
+    loadPrepared: vi.fn<
+      (options: Readonly<{ prepared: PreparedXlsx }>) => Promise<{
+        columns: PreparedXlsx["columns"];
+        numRows: number;
+        parquetData: Blob;
+      }>
+    >(),
+    insert: vi.fn<(payload: InsertedDataset) => Promise<{ id: Dataset.Id }>>(),
     getOne: vi.fn(),
     getAll: vi.fn(),
     update: vi.fn(),
     markSucceeded: vi.fn(),
   };
 });
-vi.mock("@/clients/datasets/xlsxSniff", () => {
+vi.mock("@/clients/datasets/sniffXlsxFile/sniffXlsxFile", () => {
   return { sniffXlsxFile: mocks.sniff };
 });
 vi.mock("@/clients/DuckDbClient/DuckDbClient", () => {
@@ -44,23 +66,26 @@ vi.mock("@/clients/datasets/LocalDatasetClient/LocalDatasetClient", () => {
     },
   };
 });
-vi.mock("@/clients/datasets/ImportJobsManager", async (importOriginal) => {
-  const actual =
-    await importOriginal<
-      typeof import("@/clients/datasets/ImportJobsManager")
-    >();
-  return {
-    ImportJobsManager: {
-      ...actual.ImportJobsManager,
-      markSucceeded: (
-        ...args: Parameters<typeof actual.ImportJobsManager.markSucceeded>
-      ) => {
-        mocks.markSucceeded(...args);
-        actual.ImportJobsManager.markSucceeded(...args);
+vi.mock(
+  "@/clients/datasets/ImportJobsManager/ImportJobsManager",
+  async (importOriginal) => {
+    const actual =
+      await importOriginal<
+        typeof import("@/clients/datasets/ImportJobsManager/ImportJobsManager")
+      >();
+    return {
+      ImportJobsManager: {
+        ...actual.ImportJobsManager,
+        markSucceeded: (
+          ...args: Parameters<typeof actual.ImportJobsManager.markSucceeded>
+        ) => {
+          mocks.markSucceeded(...args);
+          actual.ImportJobsManager.markSucceeded(...args);
+        },
       },
-    },
-  };
-});
+    };
+  },
+);
 vi.mock("@/utils/notifications/notify", () => {
   return {
     notifySuccess: vi.fn(),
@@ -112,15 +137,6 @@ function _file(): File {
   );
 }
 
-type InsertedColumn = {
-  column_idx: number;
-  name: string;
-  original_name: string;
-  original_data_type: string;
-  detected_data_type: string;
-  data_type: string;
-};
-
 beforeEach(async () => {
   await AvaDexie.DB.open();
   await AvaDexie.DB.LocalDataset.clear();
@@ -135,15 +151,15 @@ beforeEach(async () => {
     return mocks.insert.mock.calls.length ? { id: IDS.datasetId } : undefined;
   });
   mocks.getAll.mockImplementation(async () => {
-    return (
-      (mocks.insert.mock.calls[0]?.[0]?.columns ?? []) as InsertedColumn[]
-    ).map((column, index) => {
-      return {
-        id: `column-${index}`,
-        originalName: column.original_name,
-        detectedDataType: column.detected_data_type,
-      };
-    });
+    return (mocks.insert.mock.calls[0]?.[0]?.columns ?? []).map(
+      (column, index) => {
+        return {
+          id: `column-${index}`,
+          originalName: column.original_name,
+          detectedDataType: column.detected_data_type,
+        };
+      },
+    );
   });
   mocks.insert.mockResolvedValue({ id: IDS.datasetId });
 });
@@ -186,8 +202,7 @@ describe("workbook Save order", () => {
       await vi.waitFor(() => {
         return expect(mocks.loadPrepared).toHaveBeenCalledTimes(1);
       });
-      const prepared = mocks.loadPrepared.mock.calls[0]![0]
-        .prepared as PreparedXlsx;
+      const prepared = mocks.loadPrepared.mock.calls[0]![0].prepared;
       const finishCopy = async () => {
         copy.resolve({
           columns: prepared.columns,
@@ -214,7 +229,7 @@ describe("workbook Save order", () => {
       }
       const inserted = mocks.insert.mock.calls[0]![0];
       expect(
-        (inserted.columns as InsertedColumn[]).map((c) => {
+        inserted.columns.map((c) => {
           return [
             c.column_idx,
             c.name,

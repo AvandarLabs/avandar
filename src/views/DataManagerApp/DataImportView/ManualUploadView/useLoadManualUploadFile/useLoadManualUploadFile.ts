@@ -169,7 +169,7 @@ async function _loadRequest(
 
 function useLoadManualUploadMutation(
   state: LoaderState,
-): readonly [
+): [
   UseLoadManualUploadFileResult["loadFile"],
   UseLoadManualUploadFileResult["isLoadingFile"],
 ] {
@@ -193,23 +193,20 @@ function useLoadManualUploadMutation(
 
 function useDiscardOnUnmount(active: LoaderState["active"]): void {
   const mounted = useRef(false);
-  useEffect(
-    function discardOnUnmount() {
-      mounted.current = true;
-      return () => {
-        mounted.current = false;
-        // StrictMode repeats mount effects. Defer cleanup by a microtask.
-        queueMicrotask(() => {
-          if (!mounted.current) {
-            const request = active.current;
-            active.current = undefined;
-            void _discard(request).catch(() => {});
-          }
-        });
-      };
-    },
-    [active],
-  );
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      // StrictMode repeats mount effects. Defer cleanup by a microtask.
+      queueMicrotask(() => {
+        if (!mounted.current) {
+          const request = active.current;
+          active.current = undefined;
+          void _discard(request).catch(() => {});
+        }
+      });
+    };
+  }, [active]);
 }
 
 /** Loads preview rows and metadata from the current upload request only. */

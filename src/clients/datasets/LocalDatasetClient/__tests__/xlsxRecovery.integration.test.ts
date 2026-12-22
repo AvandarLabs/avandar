@@ -16,10 +16,10 @@ const { DatasetClient } =
   await import("@/clients/datasets/DatasetClient/DatasetClient");
 const { DatasetColumnClient } =
   await import("@/clients/datasets/DatasetColumnClient");
-const { putParsingDataset } =
-  await import("@/clients/datasets/LocalDatasetClient/localDatasetSourceCache");
+const { LocalDatasetSourceCache } =
+  await import("@/clients/datasets/LocalDatasetClient/LocalDatasetSourceCache");
 const { runBackgroundParquetTranscoding } =
-  await import("@/clients/datasets/LocalDatasetClient/runBackgroundParquetTranscoding");
+  await import("@/clients/datasets/LocalDatasetClient/runBackgroundParquetTranscoding/runBackgroundParquetTranscoding");
 const { AvaDexie } = await import("@/db/dexie/AvaDexie");
 
 describe("workbook recovery", () => {
@@ -121,8 +121,7 @@ describe("workbook recovery", () => {
     );
     expect(row).not.toHaveProperty("prepared");
     expect(preview).not.toHaveProperty("csvFile");
-    const prepared = mocks.loadPrepared.mock.calls[0]![0]
-      .prepared as PreparedXlsx;
+    const prepared = mocks.loadPrepared.mock.calls[0]![0].prepared;
     expect(preview.columns).toEqual(prepared.columns);
     expect(preview.previewRows).toEqual([
       {
@@ -208,7 +207,7 @@ describe("workbook recovery", () => {
       maxPreviewRows: 200,
     });
     const options = { type: "xlsx" as const, sheet: "Todas", rowsToSkip: 2 };
-    const owner = await putParsingDataset({
+    const owner = await LocalDatasetSourceCache.putParsingDataset({
       ...IDS,
       file,
       sourceFileType: "xlsx",

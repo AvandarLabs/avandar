@@ -8,10 +8,10 @@ import {
   makeLoadedResult,
 } from "./xlsxRecovery.fixtures";
 
-const { putParsingDataset } =
-  await import("@/clients/datasets/LocalDatasetClient/localDatasetSourceCache");
+const { LocalDatasetSourceCache } =
+  await import("@/clients/datasets/LocalDatasetClient/LocalDatasetSourceCache");
 const { runBackgroundParquetTranscoding } =
-  await import("@/clients/datasets/LocalDatasetClient/runBackgroundParquetTranscoding");
+  await import("@/clients/datasets/LocalDatasetClient/runBackgroundParquetTranscoding/runBackgroundParquetTranscoding");
 const { DatasetDuckDbCoordinator } =
   await import("@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator");
 const { AvaDexie } = await import("@/db/dexie/AvaDexie");
@@ -49,7 +49,7 @@ describe("explicit workbook drop and queued resume", () => {
 
   it("drops a source even when a queued resume changes the attempt owner", async () => {
     const file = makeWorkbookFile();
-    await putParsingDataset({
+    await LocalDatasetSourceCache.putParsingDataset({
       ...IDS,
       file,
       sourceFileType: "xlsx",
@@ -128,7 +128,7 @@ describe("explicit workbook drop and queued resume", () => {
   it("does not reclaim a pinned source when a queued resume becomes ready", async () => {
     const file = makeWorkbookFile();
     const options = { type: "xlsx" as const, sheet: "Todas", rowsToSkip: 2 };
-    const owner = await putParsingDataset({
+    const owner = await LocalDatasetSourceCache.putParsingDataset({
       ...IDS,
       file,
       sourceFileType: "xlsx",

@@ -1,3 +1,5 @@
+import { Model } from "@avandar/models";
+import { isDefined } from "@avandar/utils";
 import { QueryObserver } from "@tanstack/react-query";
 import { expect, it, vi } from "vitest";
 import { AvaQueryClient } from "@/config/AvaQueryClient";
@@ -15,16 +17,17 @@ import {
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
 
-const { loadColumnReplacements } = await import("../loadColumnReplacements");
-const { refreshWorkbookColumnCache } = await import("../refreshWorkbookColumnCache");
+const { LoadColumnReplacements } = await import("../LoadColumnReplacements");
+const { refreshWorkbookColumnCache } =
+  await import("../refreshWorkbookColumnCache");
 
 const OTHER_ID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa" as Dataset.Id;
-const OTHER = {
+const OTHER = Model.make("DatasetColumn", {
   ...GENDER,
   datasetId: OTHER_ID,
   id: "cccccccc-cccc-4ccc-8ccc-cccccccccccc" as DatasetColumn.Id,
   name: "Other",
-};
+});
 const WORKSPACE = [
   "DatasetColumnClient",
   "getAll",
@@ -35,14 +38,17 @@ const MIXED = [
   "getAll",
   { where: { dataset_id: { in: [DATASET_ID, OTHER_ID] } } },
 ];
-const SOURCE = { ...GENDER, updatedAt: "2026-12-21T12:00:00Z" };
-const COPY = {
+const SOURCE = Model.make("DatasetColumn", {
+  ...GENDER,
+  updatedAt: "2026-12-21T12:00:00Z",
+});
+const COPY = Model.make("DatasetColumn", {
   ...SOURCE,
   id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb" as DatasetColumn.Id,
   name: "GENDER_original",
   dictionaryBindingId: makeBinding().id,
   updatedAt: "2026-12-21T13:00:00Z",
-};
+});
 const PHYSICAL = {
   xlsxPhysicalColumns: [{ column_name: "GENDER", column_type: "BIGINT" }],
 };
@@ -84,10 +90,15 @@ it.each([
         });
       }
       const fresh = confirmation === "fresh";
-      const reply: DatasetColumn.T[] = fresh ? [SOURCE] : [GENDER];
-      if (confirmation === "stale-copy") {
-        reply.push({ ...COPY, updatedAt: GENDER.updatedAt });
-      }
+      const reply: DatasetColumn.T[] = [
+        fresh ? SOURCE : GENDER,
+        confirmation === "stale-copy"
+          ? Model.make("DatasetColumn", {
+              ...COPY,
+              updatedAt: GENDER.updatedAt,
+            })
+          : undefined,
+      ].filter(isDefined);
       pending.resolve([...reply, OTHER]);
       await vi.waitFor(() => {
         expect(observer.getCurrentResult().fetchStatus).toBe("idle");
@@ -107,7 +118,10 @@ it.each([
       );
       codeListsGetAllMock.mockResolvedValue([makeCodeList(SEX_PAIRS)]);
       physicalBulkGetMock.mockResolvedValue([PHYSICAL, undefined]);
-      const projection = await loadColumnReplacements([DATASET_ID, OTHER_ID]);
+      const projection = await LoadColumnReplacements.loadColumnReplacements([
+        DATASET_ID,
+        OTHER_ID,
+      ]);
       expect(columnsGetAllMock).toHaveBeenCalledTimes(fresh ? 0 : 1);
       expect(projection.replacementsByDatasetId[DATASET_ID]).toEqual(
         fresh
@@ -146,7 +160,7 @@ it.each(
       queryFn: vi.fn().mockReturnValue(pending.promise),
     });
     const stop = observer.subscribe(() => {});
-    const alias = { ...SOURCE, name: "Edited A" };
+    const alias = Model.make("DatasetColumn", { ...SOURCE, name: "Edited A" });
     try {
       void AvaQueryClient.invalidateQueries({ queryKey, exact: true });
       AvaQueryClient.setQueryData(queryKey, baseline);
@@ -154,10 +168,7 @@ it.each(
         datasetId: DATASET_ID,
         columns: [SOURCE],
       });
-      AvaQueryClient.setQueryData(queryKey, [
-        ...(add ? [OTHER] : []),
-        alias,
-      ]);
+      AvaQueryClient.setQueryData(queryKey, [...(add ? [OTHER] : []), alias]);
       if (overlap) {
         await refreshWorkbookColumnCache({
           datasetId: DATASET_ID,
@@ -185,7 +196,10 @@ it.each(
         columnsGetAllMock.mockClear();
       }
       physicalBulkGetMock.mockResolvedValue([PHYSICAL, PHYSICAL]);
-      const projection = loadColumnReplacements([DATASET_ID, OTHER_ID]);
+      const projection = LoadColumnReplacements.loadColumnReplacements([
+        DATASET_ID,
+        OTHER_ID,
+      ]);
       if (add) {
         await expect(projection).resolves.toMatchObject({
           replacementsByDatasetId: {
@@ -195,7 +209,9 @@ it.each(
           },
         });
       } else {
-        await expect(projection).rejects.toThrow("Could not read saved workbook columns");
+        await expect(projection).rejects.toThrow(
+          "Could not read saved workbook columns",
+        );
       }
       expect(columnsGetAllMock).toHaveBeenCalledTimes(1);
       expect(AvaQueryClient.getQueryData(MIXED)).toEqual(authoritative);

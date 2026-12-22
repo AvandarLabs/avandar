@@ -1,16 +1,12 @@
+import { isNotEmpty, prop } from "@avandar/utils";
 import * as XLSX from "xlsx";
-import { normalizeXlsxRowsToSkip } from "@/utils/xlsx/xlsxRowsToSkip";
+import { XlsxRowsToSkip } from "@/utils/xlsx/XlsxRowsToSkip";
 import { readXlsxWorksheet } from "../xlsxCalendar/readXlsxWorksheet";
-import { makeXlsxCsvWriter } from "./makeXlsxCsvWriter";
-import {
-  addXlsxColumnEvidence,
-  getNormalizedXlsxCellValue,
-  getXlsxColumnType,
-  formatLegacyXlsxHeader,
-  isXlsxCellPresent,
-} from "./xlsxCellEvidence";
+import { emitPreparedXlsx } from "./emitPreparedXlsx";
+import { scanPreparedXlsxTable } from "./scanPreparedXlsxTable";
+import { XlsxCellEvidence } from "./XlsxCellEvidence";
 import type { XlsxSparseRows } from "../xlsxCalendar/readXlsxRows";
-import type { ColumnEvidence } from "./xlsxCellEvidence";
+import type { PreparedXlsxTable } from "./scanPreparedXlsxTable";
 import type {
   DuckDbColumnSchema,
   UnknownRow,
@@ -50,7 +46,7 @@ function _headerBudget() {
 
 function _uniqueNames(headers: readonly string[]): string[] {
   const reserved = new Set(
-    headers.filter(Boolean).map((name) => {
+    headers.filter(isNotEmpty).map((name) => {
       return name.toLowerCase();
     }),
   );
@@ -87,9 +83,9 @@ function _headerName({
   date1904: boolean;
 }): string {
   return hasHeader
-    ? isXlsxCellPresent(cell)
+    ? XlsxCellEvidence.isXlsxCellPresent(cell)
       ? String(
-          getNormalizedXlsxCellValue({
+          XlsxCellEvidence.getNormalizedXlsxCellValueFromCell({
             cell,
             date1904,
             column: { column_type: "VARCHAR" },
@@ -97,84 +93,6 @@ function _headerName({
         )
       : ""
     : XLSX.utils.encode_col(columnIndex);
-}
-
-function _scanRow({
-  row,
-  evidence,
-  date1904,
-}: {
-  date1904: boolean;
-  row: ReadonlyMap<number, XLSX.CellObject> | undefined;
-  evidence: Map<number, ColumnEvidence> | undefined;
-}) {
-  let left = Infinity;
-  let right = -1;
-  row?.forEach((cell, index) => {
-    if (!isXlsxCellPresent(cell)) {
-      return;
-    }
-    left = Math.min(left, index);
-    right = Math.max(right, index);
-    if (evidence) {
-      evidence.set(
-        index,
-        addXlsxColumnEvidence({
-          previous: evidence.get(index),
-          cell,
-          date1904,
-        }),
-      );
-    }
-  });
-  return right < 0 ? undefined : { left, right };
-}
-
-function _scanTable({
-  rows,
-  first,
-  hasHeader,
-  date1904,
-}: {
-  date1904: boolean;
-  rows: SparseRows;
-  first: number;
-  hasHeader: boolean;
-}) {
-  const firstData = first + Number(hasHeader);
-  let left = Infinity;
-  let right = -1;
-  let end = firstData;
-  const evidence = new Map<number, ColumnEvidence>();
-  function scan(rowIndex: number): boolean {
-    const bounds = _scanRow({
-      row: rows.get(rowIndex),
-      date1904,
-      evidence: rowIndex >= firstData ? evidence : undefined,
-    });
-    if (!bounds) {
-      return false;
-    }
-    left = Math.min(left, bounds.left);
-    right = Math.max(right, bounds.right);
-    return true;
-  }
-  if (hasHeader) {
-    scan(first);
-  }
-  // Stop at the first missing data row, independent of used-range padding.
-  while (scan(end)) {
-    end++;
-  }
-  return {
-    left,
-    firstData,
-    end,
-    rowCount: end - firstData,
-    width: end > firstData ? right - left + 1 : 0,
-    evidence,
-    date1904,
-  };
 }
 
 function _makeColumns({
@@ -186,7 +104,7 @@ function _makeColumns({
   rows: SparseRows;
   first: number;
   hasHeader: boolean;
-  table: ReturnType<typeof _scanTable>;
+  table: PreparedXlsxTable;
 }): DuckDbColumnSchema[] {
   const { left, width, evidence } = table;
   const budget = _headerBudget();
@@ -204,7 +122,9 @@ function _makeColumns({
     (name, index) => {
       return {
         column_name: name,
-        column_type: getXlsxColumnType(evidence.get(left + index)),
+        column_type: XlsxCellEvidence.getXlsxColumnTypeFromEvidence(
+          evidence.get(left + index),
+        ),
         null: "YES",
         key: null,
         default: null,
@@ -215,14 +135,77 @@ function _makeColumns({
   return columns;
 }
 
-type ResolveSavedNamesOptions = {
+type BuildSavedNamesOptions = {
   rows: SparseRows;
-  table: ReturnType<typeof _scanTable>;
+  table: PreparedXlsxTable;
   first: number;
   hasHeader: boolean;
   columns: DuckDbColumnSchema[];
   expected: readonly string[];
 };
+
+function _legacyHeaderBase({
+  rows,
+  table,
+  first,
+  hasHeader,
+  index,
+}: Pick<BuildSavedNamesOptions, "rows" | "table" | "first" | "hasHeader"> & {
+  index: number;
+}): string {
+  const cell = rows.get(first)?.get(table.left + index);
+  if (!hasHeader) {
+    return XLSX.utils.encode_col(table.left + index);
+  }
+  return cell
+    ? XlsxCellEvidence.makeLegacyXlsxHeaderFromCell({
+        cell,
+        date1904: table.date1904,
+      })
+    : "__EMPTY";
+}
+
+type ClaimLegacyNameOptions = {
+  base: string;
+  used: Set<string>;
+  folded: Set<string>;
+  nextSuffix: Map<string, number>;
+  expected: ReadonlySet<string>;
+  enforceLegacyBudget: boolean;
+  budget: (header: string) => string;
+};
+
+function _claimLegacyName({
+  base,
+  used,
+  folded,
+  nextSuffix,
+  expected,
+  enforceLegacyBudget,
+  budget,
+}: ClaimLegacyNameOptions): string | undefined {
+  let name = base;
+  let suffix = nextSuffix.get(base) ?? 1;
+  while (used.has(name)) {
+    name = `${base}_${suffix++}`;
+  }
+  if (!expected.has(name)) {
+    return undefined;
+  }
+  // With a modern match, every retained candidate belongs to the already
+  // bounded modern name set. Charge a separate budget only for legacy output.
+  if (enforceLegacyBudget) {
+    budget(base);
+  }
+  const normalized = name.toLowerCase();
+  if (folded.has(normalized)) {
+    return undefined;
+  }
+  nextSuffix.set(base, suffix);
+  used.add(name);
+  folded.add(normalized);
+  return name;
+}
 
 function _legacyNames({
   rows,
@@ -231,7 +214,7 @@ function _legacyNames({
   hasHeader,
   expected,
   enforceLegacyBudget,
-}: Pick<ResolveSavedNamesOptions, "rows" | "table" | "first" | "hasHeader"> & {
+}: Pick<BuildSavedNamesOptions, "rows" | "table" | "first" | "hasHeader"> & {
   expected: ReadonlySet<string>;
   enforceLegacyBudget: boolean;
 }): string[] | undefined {
@@ -241,49 +224,33 @@ function _legacyNames({
   const budget = _headerBudget();
   const names: string[] = [];
   for (let index = 0; index < table.width; index++) {
-    const cell = rows.get(first)?.get(table.left + index);
-    const base = hasHeader
-      ? cell
-        ? formatLegacyXlsxHeader({ cell, date1904: table.date1904 })
-        : "__EMPTY"
-      : XLSX.utils.encode_col(table.left + index);
-    let name = base;
-    let suffix = nextSuffix.get(base) ?? 1;
-    while (used.has(name)) {
-      name = `${base}_${suffix++}`;
-    }
-    if (!expected.has(name)) {
+    const name = _claimLegacyName({
+      base: _legacyHeaderBase({ rows, table, first, hasHeader, index }),
+      used,
+      folded,
+      nextSuffix,
+      expected,
+      enforceLegacyBudget,
+      budget,
+    });
+    if (name === undefined) {
       return undefined;
     }
-    // With a modern match, every retained candidate belongs to the already
-    // bounded modern name set. Charge a separate budget only for legacy output.
-    if (enforceLegacyBudget) {
-      budget(base);
-    }
-    const normalized = name.toLowerCase();
-    if (folded.has(normalized)) {
-      return undefined;
-    }
-    nextSuffix.set(base, suffix);
-    used.add(name);
-    folded.add(normalized);
     names.push(name);
   }
   return names;
 }
 
-function _resolveSavedNames({
+function _buildSavedNames({
   rows,
   table,
   first,
   hasHeader,
   columns,
   expected,
-}: ResolveSavedNamesOptions): string[] {
+}: BuildSavedNamesOptions): string[] {
   const expectedSet = new Set(expected);
-  const modern = columns.map((column) => {
-    return column.column_name;
-  });
+  const modern = columns.map(prop("column_name"));
   const sameWidth =
     expectedSet.size === expected.length && expectedSet.size === table.width;
   const modernMatches =
@@ -316,63 +283,23 @@ function _resolveSavedNames({
   return modernMatches ? modern : legacy!;
 }
 
-function _emit({
-  rows,
-  table,
-  previewLimit,
-}: {
-  rows: SparseRows;
-  table: ReturnType<typeof _scanTable> & { columns: DuckDbColumnSchema[] };
-  previewLimit: number;
-}) {
-  const { left, firstData, end, columns, date1904 } = table;
-  const previewRows: UnknownRow[] = [];
-  const writer = makeXlsxCsvWriter();
-  for (let index = firstData; index < end; index++) {
-    const values = columns.map((column, columnIndex) => {
-      const cell = rows.get(index)?.get(left + columnIndex);
-      if (!isXlsxCellPresent(cell)) {
-        return null;
-      }
-      return getNormalizedXlsxCellValue({ cell, column, date1904 });
-    });
-    values.forEach((value, columnIndex) => {
-      if (columnIndex) {
-        writer.append(",");
-      }
-      if (value !== null) {
-        writer.append(`"${String(value).replaceAll('"', '""')}"`);
-      }
-    });
-    writer.append("\n");
-    if (previewRows.length < previewLimit) {
-      previewRows.push(
-        Object.fromEntries(
-          columns.map((column, columnIndex) => {
-            return [column.column_name, values[columnIndex]];
-          }),
-        ),
-      );
-    }
-  }
-  return { previewRows, csvFile: writer.finish() };
-}
-
 /** Prepares the selected sheet for preview and typed Parquet loading. */
 export function prepareXlsx(input: Readonly<XlsxInput>): PreparedXlsx {
-  const { rows, firstRow, sheets, defaultSheet, date1904 } = readXlsxWorksheet(
-    input.bytes,
-    input.sheet,
-  );
-  const first = firstRow + normalizeXlsxRowsToSkip(input.rowsToSkip);
+  const { rows, firstRow, sheets, defaultSheet, date1904 } = readXlsxWorksheet({
+    input: input.bytes,
+    sheet: input.sheet,
+  });
+  const first =
+    firstRow +
+    XlsxRowsToSkip.makeNormalizedXlsxRowsToSkipFromParseInput(input.rowsToSkip);
   const hasHeader = input.hasHeader ?? true;
-  const table = _scanTable({ rows, first, hasHeader, date1904 });
+  const table = scanPreparedXlsxTable({ rows, first, hasHeader, date1904 });
   if (table.rowCount * table.width > 10_000_000) {
     throw new Error("Worksheet exceeds 10 million output cells");
   }
   const columns = _makeColumns({ rows, first, hasHeader, table });
   if (input.expectedOriginalNames && table.rowCount) {
-    const names = _resolveSavedNames({
+    const names = _buildSavedNames({
       rows,
       table,
       first,
@@ -384,7 +311,7 @@ export function prepareXlsx(input: Readonly<XlsxInput>): PreparedXlsx {
       column.column_name = names[index]!;
     });
   }
-  const { previewRows, csvFile } = _emit({
+  const { previewRows, csvFile } = emitPreparedXlsx({
     rows,
     table: { ...table, columns },
     previewLimit: Math.min(200, input.maxPreviewRows),

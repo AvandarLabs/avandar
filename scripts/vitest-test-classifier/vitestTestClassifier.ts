@@ -39,7 +39,7 @@ const EXECUTED_TEST_PATTERN = /\.executed\.test\.ts$/;
 const E2E_SPEC_PATTERN = /^tests\/e2e\/.*\.spec\.ts$/;
 
 const DIRECT_ISOLATION_PATTERN =
-  /\bvi\.(?:mock|doMock|unmock|stubEnv|stubGlobal|resetModules|mockObject)\s*\(|@vitest-(?:environment|isolate)\b|\bprocess\.env(?:\.|\[)|Object\.defineProperty\s*\(\s*(?:window|document|navigator|globalThis|HTMLElement)\b|\bdelete\s+(?:window|document|globalThis)\b|\bdocument\.documentElement\b|\bi18n\.(?:load|loadAndActivate|activate)\s*\(|\bonlineManager\.(?:setOnline|setEventListener)\s*\(|\bfake-indexeddb\b|\bindexedDB\b|\bDexie\b|\bAvaDexie\b/;
+  /\bvi\.(?:mock|doMock|unmock|stubEnv|stubGlobal|resetModules|mockObject)\s*\(|@vitest-(?:environment|isolate)\b|\bprocess\.env(?:\.|\[)|Object\.defineProperty\s*\(\s*(?:window|document|navigator|globalThis|HTMLElement)\b|\bdelete\s+(?:window|document|globalThis)\b|\bdocument\.documentElement\b|\bi18n\.(?:load|loadAndActivate|activate)\s*\(|\bonlineManager\.(?:setOnline|setEventListener)\s*\(|\bfocusManager\.setFocused\s*\(|\bfake-indexeddb\b|\bindexedDB\b|\bDexie\b|\bAvaDexie\b/;
 
 const IMPORTED_MOCK_PATTERN =
   /\bvi\.(?:mock|doMock|unmock|stubEnv|stubGlobal|resetModules|mockObject)\s*\(|@vitest-isolate\b|\bfake-indexeddb\b|\bindexedDB\b|\bDexie\b|\bAvaDexie\b/;

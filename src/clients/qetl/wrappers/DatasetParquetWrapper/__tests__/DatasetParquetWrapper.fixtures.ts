@@ -136,7 +136,7 @@ vi.mock("@/clients/datasets/LocalDatasetClient/LocalDatasetClient", () => {
   };
 });
 
-vi.mock("@/clients/datasets/ImportJobsManager", () => {
+vi.mock("@/clients/datasets/ImportJobsManager/ImportJobsManager", () => {
   return {
     ImportJobsManager: {
       getJob: getImportJobMock,

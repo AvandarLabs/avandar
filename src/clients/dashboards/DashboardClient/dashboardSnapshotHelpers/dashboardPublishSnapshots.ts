@@ -225,7 +225,9 @@ function _getDatasetIdsWithColumnReplacements(
   return new Set([
     ...columns
       .filter((column) => {
-        return getColumnReplacementsFromColumns([column]).length > 0;
+        return (
+          getColumnReplacementsFromColumns({ columns: [column] }).length > 0
+        );
       })
       .map(prop("datasetId")),
     ...convertedDatasetIds,

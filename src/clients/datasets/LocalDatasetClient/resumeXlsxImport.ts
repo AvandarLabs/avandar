@@ -1,9 +1,10 @@
 import { uuid } from "$/lib/uuid";
-import { sniffXlsxFile } from "@/clients/datasets/xlsxSniff";
+import { sniffXlsxFile } from "@/clients/datasets/sniffXlsxFile/sniffXlsxFile";
 import { DatasetDuckDbCoordinator } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
 import { AvaDexie } from "@/db/dexie/AvaDexie";
-import { runBackgroundParquetTranscoding } from "./runBackgroundParquetTranscoding";
+import { runBackgroundParquetTranscoding } from "./runBackgroundParquetTranscoding/runBackgroundParquetTranscoding";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
+import type { DatasetDuckDbLease } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
 import type {
   DuckDbLoadCsvResult,
   DuckDbLoadXlsxResult,
@@ -51,7 +52,9 @@ async function _prepareSavedResumeSource({
 }): Promise<{
   prepared?: Awaited<ReturnType<typeof sniffXlsxFile>>;
   savedColumns?: Awaited<
-    ReturnType<typeof import("./startXlsxImport").readSavedXlsxColumns>
+    ReturnType<
+      typeof import("./StartXlsxImport").StartXlsxImport.readSavedXlsxColumns
+    >
   >;
 }> {
   const { DatasetClient } =
@@ -62,9 +65,8 @@ async function _prepareSavedResumeSource({
   if (!dataset) {
     return {};
   }
-  const { readSavedXlsxColumns, getSavedXlsxOriginalNames } =
-    await import("./startXlsxImport");
-  const savedColumns = await readSavedXlsxColumns(datasetId);
+  const { StartXlsxImport } = await import("./StartXlsxImport");
+  const savedColumns = await StartXlsxImport.readSavedXlsxColumns(datasetId);
   const prepared = await sniffXlsxFile({
     file: source.file,
     sheet: source.options.sheet,
@@ -72,7 +74,8 @@ async function _prepareSavedResumeSource({
     rowsToSkip: source.options.rowsToSkip,
     maxPreviewRows: 0,
     signal,
-    expectedOriginalNames: getSavedXlsxOriginalNames(savedColumns),
+    expectedOriginalNames:
+      StartXlsxImport.getSavedXlsxOriginalNamesFromColumns(savedColumns),
   });
   if (!prepared.rowCount) {
     throw new Error("Workbook contains no data rows");
@@ -80,48 +83,72 @@ async function _prepareSavedResumeSource({
   return { prepared, savedColumns };
 }
 
-/** Resumes only the source captured before waiting for its dataset lease. */
-export async function resumeXlsxImport(
-  row: LocalDataset,
-  signal?: AbortSignal,
-): Promise<DuckDbLoadXlsxResult | DuckDbLoadCsvResult | undefined> {
+/**
+ * Resumes only the source captured before waiting for its dataset lease.
+ *
+ * Called only by `localDatasetMutations`.
+ */
+async function _resumeOwnedWorkbook({
+  row,
+  signal,
+  lease,
+}: {
+  row: LocalDataset;
+  signal?: AbortSignal;
+  lease: DatasetDuckDbLease;
+}): Promise<DuckDbLoadXlsxResult | DuckDbLoadCsvResult | undefined> {
+  signal?.throwIfAborted();
+  const { owner, current } = await _claimCachedWorkbook(row);
+  signal?.throwIfAborted();
+  if (!current?.sourceBytes || current.parseOptions?.type !== "xlsx") {
+    return undefined;
+  }
+  const file = new File(
+    [current.sourceBytes],
+    current.sourceFileName ?? `${current.datasetId}.xlsx`,
+    { type: current.sourceBytes.type },
+  );
+  const source = {
+    kind: "xlsx" as const,
+    file,
+    options: current.parseOptions,
+  };
+  return runBackgroundParquetTranscoding({
+    datasetId: current.datasetId,
+    workspaceId: current.workspaceId,
+    userId: current.userId,
+    lease,
+    signal,
+    source: {
+      ...source,
+      owner,
+      prepare: () => {
+        return _prepareSavedResumeSource({
+          source,
+          datasetId: current.datasetId,
+          signal,
+        });
+      },
+    },
+  });
+}
+
+/**
+ * Resumes a cached workbook import from the source captured before the lease.
+ *
+ * Called only by `localDatasetMutations`.
+ */
+export async function resumeXlsxImport({
+  row,
+  signal,
+}: {
+  row: LocalDataset;
+  signal?: AbortSignal;
+}): Promise<DuckDbLoadXlsxResult | DuckDbLoadCsvResult | undefined> {
   return DatasetDuckDbCoordinator.runCoordinatedDatasetDuckDbOperation({
     datasetIds: [row.datasetId],
     operation: async (lease) => {
-      signal?.throwIfAborted();
-      const { owner, current } = await _claimCachedWorkbook(row);
-      signal?.throwIfAborted();
-      if (!current?.sourceBytes || current.parseOptions?.type !== "xlsx") {
-        return undefined;
-      }
-      const file = new File(
-        [current.sourceBytes],
-        current.sourceFileName ?? `${current.datasetId}.xlsx`,
-        { type: current.sourceBytes.type },
-      );
-      const source = {
-        kind: "xlsx" as const,
-        file,
-        options: current.parseOptions,
-      };
-      return runBackgroundParquetTranscoding({
-        datasetId: current.datasetId,
-        workspaceId: current.workspaceId,
-        userId: current.userId,
-        lease,
-        signal,
-        source: {
-          ...source,
-          owner,
-          prepare: () => {
-            return _prepareSavedResumeSource({
-              source,
-              datasetId: current.datasetId,
-              signal,
-            });
-          },
-        },
-      });
+      return _resumeOwnedWorkbook({ row, signal, lease });
     },
   });
 }

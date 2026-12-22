@@ -1,3 +1,4 @@
+import { Model } from "@avandar/models";
 import { focusManager, QueryObserver } from "@tanstack/react-query";
 import { expect, it, vi } from "vitest";
 import { AvaQueryClient } from "@/config/AvaQueryClient";
@@ -14,9 +15,13 @@ const { refreshWorkbookColumnCache } =
 const { DatasetDuckDbCoordinator } =
   await import("@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator");
 const OTHER_ID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa" as Dataset.Id;
-const OTHER = { ...GENDER, datasetId: OTHER_ID, name: "Other" };
-const OLD = { ...GENDER, name: "Old" };
-const CURRENT = { ...GENDER, name: "New" };
+const OTHER = Model.make("DatasetColumn", {
+  ...GENDER,
+  datasetId: OTHER_ID,
+  name: "Other",
+});
+const OLD = Model.make("DatasetColumn", { ...GENDER, name: "Old" });
+const CURRENT = Model.make("DatasetColumn", { ...GENDER, name: "New" });
 const WORKSPACE = [
   "DatasetColumnClient",
   "getAll",
@@ -122,11 +127,11 @@ it("protects edits made during a delayed restarted fetch without reseeding other
     datasetId: DATASET_ID,
     columns: [CURRENT],
   });
-  const edited = {
+  const edited = Model.make("DatasetColumn", {
     ...CURRENT,
     name: "Edited",
     updatedAt: "2026-12-21T12:00:00.000Z",
-  };
+  });
   AvaQueryClient.setQueryData(MIXED, [edited, OTHER]);
   AvaQueryClient.setQueryData(WORKSPACE, [edited, OTHER]);
   first.resolve([OLD, OTHER]);
@@ -206,7 +211,10 @@ it("keeps both refreshed dataset snapshots across successive incomplete fetch ge
       .mockReturnValueOnce(secondRestart.promise),
   });
   const stop = observer.subscribe(() => {});
-  const editedOther = { ...OTHER, name: "Updated other" };
+  const editedOther = Model.make("DatasetColumn", {
+    ...OTHER,
+    name: "Updated other",
+  });
   try {
     await refreshWorkbookColumnCache({
       datasetId: DATASET_ID,
@@ -250,11 +258,11 @@ it.each([
         .mockReturnValueOnce(restarted.promise),
     });
     const stop = observer.subscribe(() => {});
-    const edited = {
+    const edited = Model.make("DatasetColumn", {
       ...CURRENT,
       name: "Edited separately",
       updatedAt: "2026-12-21T12:00:00.000Z",
-    };
+    });
     try {
       await refreshWorkbookColumnCache({
         datasetId: DATASET_ID,

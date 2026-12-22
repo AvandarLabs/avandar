@@ -16,7 +16,10 @@ import type { ILogger } from "@avandar/logger";
 const mocks = vi.hoisted(() => {
   return {
     sniff: vi.fn(),
-    loadPrepared: vi.fn(),
+    loadPrepared:
+      vi.fn<
+        (options: Readonly<{ prepared: PreparedXlsx }>) => Promise<unknown>
+      >(),
     loadXlsx: vi.fn(),
     drop: vi.fn().mockResolvedValue(undefined),
     getNames: vi.fn().mockResolvedValue([]),
@@ -25,7 +28,7 @@ const mocks = vi.hoisted(() => {
     notifySuccess: vi.fn(),
   };
 });
-vi.mock("@/clients/datasets/xlsxSniff", () => {
+vi.mock("@/clients/datasets/sniffXlsxFile/sniffXlsxFile", () => {
   return { sniffXlsxFile: mocks.sniff };
 });
 vi.mock("@/clients/DuckDbClient/DuckDbClient", () => {
@@ -38,29 +41,32 @@ vi.mock("@/clients/DuckDbClient/DuckDbClient", () => {
     },
   };
 });
-vi.mock("@/clients/datasets/ImportJobsManager", async (importOriginal) => {
-  const actual =
-    await importOriginal<
-      typeof import("@/clients/datasets/ImportJobsManager")
-    >();
-  return {
-    ImportJobsManager: {
-      ...actual.ImportJobsManager,
-      markSucceeded: (
-        ...args: Parameters<typeof actual.ImportJobsManager.markSucceeded>
-      ) => {
-        mocks.markSucceeded(...args);
-        actual.ImportJobsManager.markSucceeded(...args);
+vi.mock(
+  "@/clients/datasets/ImportJobsManager/ImportJobsManager",
+  async (importOriginal) => {
+    const actual =
+      await importOriginal<
+        typeof import("@/clients/datasets/ImportJobsManager/ImportJobsManager")
+      >();
+    return {
+      ImportJobsManager: {
+        ...actual.ImportJobsManager,
+        markSucceeded: (
+          ...args: Parameters<typeof actual.ImportJobsManager.markSucceeded>
+        ) => {
+          mocks.markSucceeded(...args);
+          actual.ImportJobsManager.markSucceeded(...args);
+        },
+        markFailed: (
+          ...args: Parameters<typeof actual.ImportJobsManager.markFailed>
+        ) => {
+          mocks.markFailed(...args);
+          actual.ImportJobsManager.markFailed(...args);
+        },
       },
-      markFailed: (
-        ...args: Parameters<typeof actual.ImportJobsManager.markFailed>
-      ) => {
-        mocks.markFailed(...args);
-        actual.ImportJobsManager.markFailed(...args);
-      },
-    },
-  };
-});
+    };
+  },
+);
 vi.mock("@/utils/notifications/notify", () => {
   return {
     notifySuccess: mocks.notifySuccess,

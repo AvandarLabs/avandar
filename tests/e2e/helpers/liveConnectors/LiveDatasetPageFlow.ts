@@ -21,13 +21,11 @@ async function _expectColumnSummary(
   await expect(
     section.getByText(options.typeLabel, { exact: true }),
   ).toBeVisible({ timeout: LONG_WAIT });
-  const headline = section
-    .locator("p")
-    .filter({
-      hasText: ["Date", "Timestamp"].includes(options.typeLabel)
-        ? "Covers"
-        : "averaging",
-    });
+  const headline = section.locator("p").filter({
+    hasText: ["Date", "Timestamp"].includes(options.typeLabel)
+      ? "Covers"
+      : "averaging",
+  });
   await expect(
     headline.getByText(options.expectedFigure, { exact: true }),
   ).toBeVisible({

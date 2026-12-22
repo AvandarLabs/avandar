@@ -1,4 +1,4 @@
-import { ImportJobsManager } from "@/clients/datasets/ImportJobsManager";
+import { ImportJobsManager } from "@/clients/datasets/ImportJobsManager/ImportJobsManager";
 import { DatasetDuckDbCoordinator } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
 import { DuckDbClient } from "@/clients/DuckDbClient/DuckDbClient";
 import { loadConceptRelations } from "@/clients/qetl/QueryMediator/conceptRelation/loadConceptRelations";

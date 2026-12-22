@@ -1,6 +1,8 @@
 import * as XLSX from "xlsx";
-import { parseXlsxXml, xlsxAttribute, decodeExcelText } from "./xlsxXml";
-import type { XlsxFormatClassifier } from "./xlsxCalendar";
+import { getXlsxCellFromRawCell } from "./getXlsxCellFromRawCell";
+import { XlsxXml } from "./XlsxXml";
+import type { XlsxRawCell } from "./getXlsxCellFromRawCell";
+import type { XlsxFormatClassifier } from "./XlsxCalendar/XlsxCalendar";
 import type { SaxesTagNS } from "saxes";
 
 /** Inference and original display format for worksheet cells. */
@@ -16,97 +18,14 @@ export type XlsxCell = XLSX.CellObject & {
   classifyFormat?: XlsxFormatClassifier;
 };
 
-type RawCell = {
-  type: string;
-  style: number;
-  value?: string;
-  inline: string;
-  hasInline?: boolean;
-  inlineRun?: string;
-};
-
-function _numericCell({
-  value,
-  format,
-}: {
-  value: string;
-  format: Pick<XlsxCell, "z" | "legacyFormat" | "classifyFormat">;
-}): XlsxCell | undefined {
-  if (value.trim() === "") {
-    return undefined;
-  }
-  const number = Number(value);
-  return Number.isFinite(number)
-    ? { t: "n", v: number, ...format }
-    : { t: "s", v: value, z: format.z };
-}
-
-function _sharedString({
-  value,
-  strings,
-}: {
-  value: string;
-  strings: string[];
-}): string {
-  const index = Number(value);
-  if (!/^\d+$/.test(value) || strings[index] === undefined) {
-    throw new Error("Invalid shared string reference");
-  }
-  return strings[index];
-}
-
-function _cellValue({
-  cell,
-  strings,
-  styles,
-}: {
-  cell: RawCell;
-  strings: string[];
-  styles: XlsxCellStyle[];
-}): XlsxCell | undefined {
-  const style = styles[cell.style];
-  const z = style?.format ?? "General";
-  const format = {
-    z,
-    legacyFormat: style?.legacyFormat ?? 0,
-    classifyFormat: style?.classifyFormat,
-  };
-  if (cell.type === "inlineStr") {
-    return cell.hasInline ? { t: "s", v: cell.inline, z } : undefined;
-  }
-  if (cell.value === undefined) {
-    return undefined;
-  }
-  const value = cell.value;
-  switch (cell.type) {
-    case "d":
-      return { t: "d", v: value, ...format };
-    case "str":
-      return { t: "s", v: decodeExcelText(value), z };
-    case "e":
-      return { t: "e", w: value, z };
-    case "s":
-      return { t: "s", v: _sharedString({ value, strings }), z };
-    case "b":
-      if (!["0", "1", "true", "false"].includes(value)) {
-        throw new Error("Invalid worksheet boolean");
-      }
-      return { t: "b", v: value === "1" || value === "true", z };
-    case "n":
-      return _numericCell({ value, format });
-    default:
-      throw new Error("Unsupported worksheet cell type");
-  }
-}
-
 type RowState = {
   row: number;
   column: number;
-  cell?: RawCell;
+  cell?: XlsxRawCell;
   implicitRow?: boolean;
 };
 function _startRow({ tag, state }: { tag: SaxesTagNS; state: RowState }): void {
-  const address = xlsxAttribute(tag, "r");
+  const address = XlsxXml.getXlsxAttributeFromTag({ tag: tag, name: "r" });
   const nextRow = Number(address ?? state.row + 2) - 1;
   if (nextRow <= state.row) {
     throw new Error("Worksheet rows out of order");
@@ -119,7 +38,7 @@ function _startRow({ tag, state }: { tag: SaxesTagNS; state: RowState }): void {
   }
 }
 
-function _startCachedValue(cell: RawCell): void {
+function _startCachedValue(cell: XlsxRawCell): void {
   if (cell.value !== undefined) {
     throw new Error("Duplicate worksheet cache value");
   }
@@ -132,7 +51,7 @@ function _startCell({
   tag: SaxesTagNS;
   state: RowState;
 }): void {
-  const address = xlsxAttribute(tag, "r");
+  const address = XlsxXml.getXlsxAttributeFromTag({ tag: tag, name: "r" });
   const decoded =
     address && /^[A-Z]{1,3}[1-9]\d*$/.test(address)
       ? XLSX.utils.decode_cell(address)
@@ -155,8 +74,10 @@ function _startCell({
     throw new Error("Invalid worksheet cell address");
   }
   state.cell = {
-    type: xlsxAttribute(tag, "t") ?? "n",
-    style: Number(xlsxAttribute(tag, "s") ?? 0),
+    type: XlsxXml.getXlsxAttributeFromTag({ tag: tag, name: "t" }) ?? "n",
+    style: Number(
+      XlsxXml.getXlsxAttributeFromTag({ tag: tag, name: "s" }) ?? 0,
+    ),
     inline: "",
   };
 }
@@ -192,7 +113,7 @@ function _appendCellText({
 }: {
   value: string;
   path: string[];
-  cell: RawCell | undefined;
+  cell: XlsxRawCell | undefined;
 }): void {
   if (!cell) {
     return;
@@ -222,7 +143,7 @@ function _finishInlineRun({
   cell,
   path,
 }: {
-  cell: RawCell | undefined;
+  cell: XlsxRawCell | undefined;
   path: string[];
 }): void {
   if (
@@ -232,19 +153,21 @@ function _finishInlineRun({
       "worksheet/sheetData/row/c/is/r/t",
     ].includes(path.join("/"))
   ) {
-    cell.inline += decodeExcelText(cell.inlineRun ?? "");
+    cell.inline += XlsxXml.makeDecodedExcelTextFromEscapedText(
+      cell.inlineRun ?? "",
+    );
     cell.inlineRun = undefined;
   }
 }
 
 /** Sparse cells indexed by their physical worksheet row and column. */
-export type XlsxSparseRows = ReadonlyMap<
-  number,
-  ReadonlyMap<number, XLSX.CellObject>
->;
+export type XlsxSparseRows = Map<number, Map<number, XLSX.CellObject>>;
 
 function _dimensionStart(tag: SaxesTagNS): number {
-  const first = xlsxAttribute(tag, "ref")?.split(":")[0];
+  const first = XlsxXml.getXlsxAttributeFromTag({
+    tag: tag,
+    name: "ref",
+  })?.split(":")[0];
   if (!first || !/^[A-Z]{1,3}[1-9]\d*$/.test(first)) {
     return Infinity;
   }
@@ -258,7 +181,7 @@ type StoreCellOptions = {
   column: number;
   value: XLSX.CellObject;
   rawType: string;
-  budget: { count: number; estimatedBytes: number };
+  budget: { populatedCellCount: number; estimatedBytes: number };
 };
 
 function _storeCell({
@@ -269,7 +192,7 @@ function _storeCell({
   rawType,
   budget,
 }: StoreCellOptions): void {
-  if (++budget.count > 5_000_000) {
+  if (++budget.populatedCellCount > 5_000_000) {
     throw new Error("Worksheet exceeds 5 million populated cells");
   }
   const prior = rows.get(row);
@@ -290,6 +213,71 @@ function _storeCell({
   }
 }
 
+type RowRead = {
+  rows: Map<number, Map<number, XLSX.CellObject>>;
+  state: RowState;
+  firstRow: number;
+  budget: { populatedCellCount: number; estimatedBytes: number };
+};
+
+function _closeRowCell({
+  read,
+  path,
+  strings,
+  styles,
+}: {
+  read: RowRead;
+  path: string[];
+  strings: readonly string[];
+  styles: readonly XlsxCellStyle[];
+}): void {
+  const { cell, row, column } = read.state;
+  _finishInlineRun({ cell, path });
+  if (cell && path.join("/") === "worksheet/sheetData/row/c") {
+    const value = getXlsxCellFromRawCell({ cell, strings, styles });
+    if (value) {
+      _storeCell({
+        rows: read.rows,
+        row,
+        column,
+        value,
+        rawType: cell.type,
+        budget: read.budget,
+      });
+      read.firstRow = Math.min(read.firstRow, row);
+    }
+    read.state.cell = undefined;
+  }
+}
+
+function _makeRowVisitor({
+  read,
+  strings,
+  styles,
+}: {
+  read: RowRead;
+  strings: readonly string[];
+  styles: readonly XlsxCellStyle[];
+}) {
+  return {
+    open: (tag: SaxesTagNS, path: string[]) => {
+      if (path.join("/") === "worksheet/dimension") {
+        read.firstRow = Math.min(read.firstRow, _dimensionStart(tag));
+      }
+      _openCell({ tag, path, state: read.state });
+      if (read.state.cell && path.join("/") === "worksheet/sheetData/row/c") {
+        read.firstRow = Math.min(read.firstRow, read.state.row);
+      }
+    },
+    text: (value: string, path: string[]) => {
+      _appendCellText({ value, path, cell: read.state.cell });
+    },
+    close: (path: string[]) => {
+      _closeRowCell({ read, path, strings, styles });
+    },
+  };
+}
+
 /** Reads sparse rows and preserves the actual physical cell addresses. */
 export function readXlsxRows({
   bytes,
@@ -297,41 +285,24 @@ export function readXlsxRows({
   styles,
 }: {
   bytes: Uint8Array;
-  strings: string[];
-  styles: XlsxCellStyle[];
+  strings: readonly string[];
+  styles: readonly XlsxCellStyle[];
 }): {
   rows: XlsxSparseRows;
   firstRow: number;
 } {
-  const rows = new Map<number, Map<number, XLSX.CellObject>>();
-  const state: RowState = { row: -1, column: -1 };
-  let firstRow = Infinity;
-  const budget = { count: 0, estimatedBytes: 0 };
-  parseXlsxXml(bytes, {
-    open: (tag, path) => {
-      if (path.join("/") === "worksheet/dimension") {
-        firstRow = Math.min(firstRow, _dimensionStart(tag));
-      }
-      _openCell({ tag, path, state });
-      if (state.cell && path.join("/") === "worksheet/sheetData/row/c") {
-        firstRow = Math.min(firstRow, state.row);
-      }
-    },
-    text: (value, path) => {
-      _appendCellText({ value, path, cell: state.cell });
-    },
-    close: (path) => {
-      const { cell, row, column } = state;
-      _finishInlineRun({ cell, path });
-      if (cell && path.join("/") === "worksheet/sheetData/row/c") {
-        const value = _cellValue({ cell, strings, styles });
-        if (value) {
-          _storeCell({ rows, row, column, value, rawType: cell.type, budget });
-          firstRow = Math.min(firstRow, row);
-        }
-        state.cell = undefined;
-      }
-    },
+  const read: RowRead = {
+    rows: new Map<number, Map<number, XLSX.CellObject>>(),
+    state: { row: -1, column: -1 },
+    firstRow: Infinity,
+    budget: { populatedCellCount: 0, estimatedBytes: 0 },
+  };
+  XlsxXml.parseXlsxXml({
+    bytes,
+    visitor: _makeRowVisitor({ read, strings, styles }),
   });
-  return { rows, firstRow: Number.isFinite(firstRow) ? firstRow : 0 };
+  return {
+    rows: read.rows,
+    firstRow: Number.isFinite(read.firstRow) ? read.firstRow : 0,
+  };
 }
