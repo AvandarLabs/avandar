@@ -3,6 +3,7 @@ import { act, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { camelCaseKeysDeep } from "@avandar/utils";
 import { formatDashboardCardLine } from "$/agent/dashboardBlocks/dashboardCardLine";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { buildDashboardCardInputs } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/attachDashboardInventory";
 import { createTurnOptions } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/__tests__/dataAgentTurnHelpers.fixtures";
 import { DashboardClient } from "@/clients/dashboards/DashboardClient/DashboardClient";
@@ -26,6 +27,7 @@ import { upgradeAvaPageData } from "@/views/DashboardApp/AvaPage/utils/upgradeAv
 import { DashboardEditBridge } from "@/views/DashboardApp/DashboardEditorStateManager/DashboardEditBridge";
 import { DashboardEditorStateManager } from "@/views/DashboardApp/DashboardEditorStateManager/DashboardEditorStateManager";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
+import type { User } from "$/models/User/User";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { AvaPageData } from "@/views/DashboardApp/AvaPage/AvaPage.types";
 
@@ -222,13 +224,18 @@ describe("confirmAgentDashboardCard, saveDashboardEdit, and real bridge idempote
     await act(async () => {
       bufferedAgentPromise = addAgentDashboardBlock({
         turn: {
+          ...createTurnOptions(),
+          apiMessages: [{
+            __type: "ChatClientMessage",
+            role: "user",
+            content: "Add a heading to the current dashboard",
+          }],
           workspaceId: WORKSPACE_ID,
-          userId: "u-1",
+          currentUser: createPartialDoubleForTest<User.T>({ id: "u-1" }),
           sessionId: "s-1",
           turnId: "agent-buffered-1",
           dashboardEditor: {
             activeDashboardId: DASHBOARD_ID,
-            editorData: undefined,
             getState: () => {
               return handles!.stateRef.current;
             },
@@ -236,10 +243,11 @@ describe("confirmAgentDashboardCard, saveDashboardEdit, and real bridge idempote
             bridge: handles!.bridge,
             dispatch: handles!.dispatch,
           },
-          readPageContext: () => {
-            return { app: "dashboards", dashboardId: DASHBOARD_ID };
+          pageContext: {
+            app: "dashboard",
+            dashboard: { id: DASHBOARD_ID, name: "Sales", tiles: [] },
           },
-        } as never,
+        },
         cards: [],
         request: {
           dashboard: "current",
