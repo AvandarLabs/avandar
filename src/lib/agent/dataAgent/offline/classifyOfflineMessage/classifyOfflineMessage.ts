@@ -48,23 +48,29 @@ const ROW_METRIC_QUERY_PATTERN =
 const NON_MAP_BLOCK_PATTERN =
   /(?<![\p{L}\p{N}_])(heading|title|paragraph|callout|note|quote|divider|list|code|table|chart|graph|plot|bar|line|pie|scatter|area|card|t[ií]tulo|encabezado|p[aá]rrafo|nota|cita|lista|tabla|gr[aá]fico|tarjeta)(?![\p{L}\p{N}_])/iu;
 
+/** Bounded placeholder for a resolved dashboard mention in intent text. */
+export const DASHBOARD_MENTION_PLACEHOLDER = "<dashboard-mention>";
+
+/** Bounded placeholder for any non-dashboard or unresolved non-map mention. */
+export const OTHER_MENTION_PLACEHOLDER = "<mention>";
+
 /** Optional English dashboard destination clause on an anaphoric map reply. */
 const ENGLISH_DASHBOARD_DEST_PATTERN =
-  /\s+(?:to|on|onto|in|into)\s+(?:(?:my|the|this|that)\s+)?(?:dashboards?(?:\s+[\p{L}\p{N}_'-]+){0,3}|(?:[\p{L}\p{N}_'-]+\s+){0,4}dashboards?)/iu;
+  /\s+(?:to|on|onto|in|into)\s+(?:(?:my|the|this|that)\s+)?(?:<dashboard-mention>(?:\s+dashboards?)?|dashboards?(?:\s+[\p{L}\p{N}_'-]+){0,3}|(?:[\p{L}\p{N}_'-]+\s+){0,4}dashboards?)/iu;
 
 /** Optional Spanish dashboard destination clause on an anaphoric map reply. */
 const SPANISH_DASHBOARD_DEST_PATTERN =
-  /\s+(?:al|en\s+el|a\s+mi|en\s+mi|a\s+este|en\s+este)\s+(?:panel|tablero)(?:\s+(?:de\s+)?[\p{L}\p{N}_'-]+){0,4}/iu;
+  /\s+(?:(?:a|al|en|en\s+el|a\s+mi|en\s+mi|a\s+este|en\s+este)\s+(?:(?:panel|tablero)\s+)?<dashboard-mention>|(?:al|en\s+el|a\s+mi|en\s+mi|a\s+este|en\s+este)\s+(?:panel|tablero)(?:\s+(?:de\s+)?[\p{L}\p{N}_'-]+){0,4})/iu;
 
 /** English anaphoric follow-ups referring to a prior map turn. */
 const ENGLISH_MAP_FOLLOW_UP_PATTERN = new RegExp(
-  `^(?:(?:yes|yeah|yep|sure|ok|okay|please)[,\\s]+)*(?:add|put|pin|embed|open|use|show|insert)\\s+(?:it|that|this|the\\s+(?:first|second|third)(?:\\s+one)?|that\\s+one|this\\s+one)(?:${ENGLISH_DASHBOARD_DEST_PATTERN.source})?(?:\\s+please)?[\\s!.,?]*$`,
+  `^(?:(?:yes|yeah|yep|sure|ok|okay|please)[,\\s]+)*(?:add|put|pin|embed|open|use|show|insert)\\s+(?:it|that|this|the\\s+(?:first|second|third)(?:\\s+one)?|that\\s+one|this\\s+one)(?:${ENGLISH_DASHBOARD_DEST_PATTERN.source})?(?:[,\\s]+please)?[\\s!.,?]*$`,
   "iu",
 );
 
 /** Spanish enclitic follow-ups referring to a prior map turn. */
 const SPANISH_MAP_FOLLOW_UP_PATTERN = new RegExp(
-  `^(?:(?:s[ií]|claro|vale|dale|ok|okay|por\\s+favor)[,\\s]+)*(?:añ[aá]del[oa]|agr[eé]gal[oa]|ponl[oa]|ins[eé]rtal[oa]|[aá]brel[oa]|mu[eé]stral[oa]|[uú]sal[oa])(?:${SPANISH_DASHBOARD_DEST_PATTERN.source})?(?:\\s+por\\s+favor)?[\\s!.,?]*$`,
+  `^(?:(?:s[ií]|claro|vale|dale|ok|okay|por\\s+favor)[,\\s]+)*(?:añ[aá]del[oa]|agr[eé]gal[oa]|ponl[oa]|ins[eé]rtal[oa]|[aá]brel[oa]|mu[eé]stral[oa]|[uú]sal[oa])(?:${SPANISH_DASHBOARD_DEST_PATTERN.source})?(?:[,\\s]+por\\s+favor)?[\\s!.,?]*$`,
   "iu",
 );
 
@@ -203,13 +209,18 @@ export function isOfflineDataQueryMessage(message: string): boolean {
   return DATA_PATTERN.test(message) || ROW_METRIC_QUERY_PATTERN.test(message);
 }
 
-/** Replaces exact resolved dataset mention chips with neutral spaces. */
+/** Replaces exact resolved dataset mention chips with a neutral placeholder. */
 export function stripKnownDatasetMentions(
   options: Readonly<{ text: string; datasetNames: readonly string[] }>,
 ): string {
-  return options.datasetNames.reduce((result, name) => {
-    return result.split(`@${quoteBlockText(name)}`).join(" ");
-  }, options.text);
+  return options.datasetNames
+    .reduce((result, name) => {
+      return result
+        .split(`@${quoteBlockText(name)}`)
+        .join(` ${OTHER_MENTION_PLACEHOLDER} `);
+    }, options.text)
+    .replace(/\s+/g, " ")
+    .trim();
 }
 
 /**
@@ -244,10 +255,11 @@ export function isOfflineMapFollowUp(
   if (NON_MAP_BLOCK_PATTERN.test(textOutsideChips)) {
     return false;
   }
+  const followUpText = textOutsideChips.replace(/\s+/g, " ").trim();
   if (
-    ENGLISH_MAP_FOLLOW_UP_PATTERN.test(text) ||
-    SPANISH_MAP_FOLLOW_UP_PATTERN.test(text) ||
-    STANDALONE_CONFIRM_FOLLOW_UP_PATTERN.test(text)
+    ENGLISH_MAP_FOLLOW_UP_PATTERN.test(followUpText) ||
+    SPANISH_MAP_FOLLOW_UP_PATTERN.test(followUpText) ||
+    STANDALONE_CONFIRM_FOLLOW_UP_PATTERN.test(followUpText)
   ) {
     return true;
   }

@@ -5,7 +5,6 @@ import { ChatMentionToken } from "$/agent/mentions/ChatMentionToken";
 import { buildAgentTurnText } from "$/agent/pageContext/buildAgentTurnText";
 import { AgentDashboardBlock } from "@/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardBlock";
 import { AgentQueryResult } from "@/components/ChatPanel/ChatThread/AgentQueryResultPart/AgentQueryResult";
-import { ChatViewEvent } from "@/components/ChatPanel/ChatViewEvent/ChatViewEvent";
 import {
   askAndRememberBlocks,
   logShownQuery,
@@ -14,6 +13,7 @@ import {
   startConversationTurn,
   stopActiveAsk,
 } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentConversationLifecycle";
+import { buildTurnAskOptions } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/buildTurnAskOptions";
 import { hideEarlierPlaceholders } from "@/lib/agent/dataAgent/pagePrivacy/hideEarlierPlaceholders/hideEarlierPlaceholders";
 import type { AgentContextBlocks } from "$/agent/mentions/buildAgentContextBlocks";
 import type { ChatClientMessage } from "$/models/chat/ChatClientMessage/ChatClientMessage";
@@ -25,10 +25,7 @@ import type {
   DataAgentConversation,
   DataAgentTurnOptions,
 } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentConversation.types";
-import type {
-  DataAgentAskOptions,
-  DataAgentPriorUserTurn,
-} from "@/lib/agent/dataAgent/createDataAgent/createDataAgent.types";
+import type { DataAgentAskOptions } from "@/lib/agent/dataAgent/createDataAgent/createDataAgent.types";
 import type { ChatModelRunResult } from "@assistant-ui/react";
 
 /** Re-exported for the chat model adapter, which builds each turn's options. */
@@ -212,112 +209,6 @@ type BuildTurnTextOptions = {
   isRetry: boolean;
 };
 
-function _allowDatasetMention(options: {
-  rawContent: string;
-  datasetIds: ReadonlySet<string>;
-}): boolean {
-  const mentions = ChatMentionToken.parse(options.rawContent).filter(
-    (segment) => {
-      return segment.kind === "mention";
-    },
-  );
-  if (mentions.length === 0) {
-    return true;
-  }
-  const [onlyMention] = mentions;
-  return (
-    mentions.length === 1 &&
-    onlyMention?.ref.gadgetType === "dataset" &&
-    options.datasetIds.has(onlyMention.ref.gadgetId)
-  );
-}
-
-function _neutralizeMentionsForIntent(rawContent: string): string | undefined {
-  const segments = ChatMentionToken.parse(rawContent);
-  if (
-    !segments.some((segment) => {
-      return segment.kind === "mention";
-    })
-  ) {
-    return undefined;
-  }
-  return segments
-    .map((segment) => {
-      if (segment.kind === "text") {
-        return segment.text;
-      }
-      return segment.ref.gadgetType === "map"
-        ? " a map "
-        : segment.ref.gadgetType === "dashboard"
-          ? " a dashboard "
-          : " ";
-    })
-    .join("");
-}
-
-function _buildPriorUserTurns(options: {
-  rawMessages: ReadonlyArray<Pick<ChatClientMessage.T, "role" | "content">>;
-  namedMessages: ReadonlyArray<Pick<ChatClientMessage.T, "role" | "content">>;
-  datasetIds: ReadonlySet<string>;
-}): DataAgentPriorUserTurn[] {
-  const turns: DataAgentPriorUserTurn[] = [];
-  options.namedMessages.slice(0, -1).forEach((message, index) => {
-    if (
-      message.role !== "user" ||
-      ChatViewEvent.isViewChangeContent(message.content)
-    ) {
-      return;
-    }
-    const rawContent = options.rawMessages[index]?.content ?? "";
-    const intentText = _neutralizeMentionsForIntent(rawContent);
-    const allowDatasetMention = _allowDatasetMention({
-      rawContent,
-      datasetIds: options.datasetIds,
-    });
-    turns.push({
-      text: message.content,
-      ...(intentText !== undefined ? { intentText } : {}),
-      ...(allowDatasetMention ? {} : { allowDatasetMention: false }),
-    });
-  });
-  return turns;
-}
-
-function _buildTurnAskOptions(options: {
-  turn: Readonly<DataAgentTurnOptions>;
-  apiMessages: ReadonlyArray<Pick<ChatClientMessage.T, "role" | "content">>;
-  conversation: DataAgentConversation;
-  isNew: boolean;
-}): DataAgentAskOptions {
-  const datasetIds = new Set(
-    options.conversation.datasets.map((dataset) => {
-      return dataset.id;
-    }),
-  );
-  const latestRawContent = options.turn.apiMessages.at(-1)?.content ?? "";
-  const latestUserText = options.apiMessages.at(-1)?.content ?? "";
-  const latestIntentText = _neutralizeMentionsForIntent(latestRawContent);
-  const latestAllowDatasetMention = _allowDatasetMention({
-    rawContent: latestRawContent,
-    datasetIds,
-  });
-  const priorUserTurns = options.isNew
-    ? _buildPriorUserTurns({
-        rawMessages: options.turn.apiMessages,
-        namedMessages: options.apiMessages,
-        datasetIds,
-      })
-    : undefined;
-  const previousUserText = priorUserTurns?.at(-1)?.text;
-  return {
-    latestUserText,
-    ...(latestIntentText !== undefined ? { latestIntentText } : {}),
-    ...(latestAllowDatasetMention ? {} : { latestAllowDatasetMention: false }),
-    ...(previousUserText !== undefined ? { previousUserText } : {}),
-    ...(priorUserTurns && priorUserTurns.length > 0 ? { priorUserTurns } : {}),
-  };
-}
-
 /** The turn's formatted prompt plus structured user-turn metadata. */
 function _buildTurnText(options: BuildTurnTextOptions): {
   text: string;
@@ -341,8 +232,9 @@ function _buildTurnText(options: BuildTurnTextOptions): {
   });
   return {
     text,
-    askOptions: _buildTurnAskOptions({
+    askOptions: buildTurnAskOptions({
       turn,
+      inputs,
       apiMessages,
       conversation,
       isNew,
