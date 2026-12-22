@@ -11,6 +11,8 @@ export type DashboardCardOutcome =
   | {
       kind: "confirmed";
       dashboardName: string;
+      /** Already model-safe identity, such as an opaque hosted alias. */
+      dashboardRef?: string;
       isUnsaved: boolean;
       operation?: "rename" | "insert";
       fallback?: boolean;
@@ -32,14 +34,15 @@ export function formatDashboardCardLine(
       ? "<dashboard_card>Cancelled: dashboard was not renamed.</dashboard_card>"
       : "<dashboard_card>Cancelled: nothing was added.</dashboard_card>";
   }
+  const reference = outcome.dashboardRef;
   const where = outcome.isUnsaved ? " in the open editor, not saved yet" : "";
   if (outcome.operation === "rename") {
     if (outcome.unchanged) {
       return outcome.isUnsaved
-        ? "<dashboard_card>Confirmed: title matched the open editor draft while the editor had unsaved changes at confirmation time.</dashboard_card>"
-        : "<dashboard_card>Confirmed: dashboard already had that title.</dashboard_card>";
+        ? `<dashboard_card>Confirmed: title matched the open editor draft while the editor had unsaved changes at confirmation time${reference ? ` for ${reference}` : ""}.</dashboard_card>`
+        : `<dashboard_card>Confirmed: ${reference ?? "dashboard"} already had that title.</dashboard_card>`;
     }
-    return `<dashboard_card>Confirmed: renamed dashboard${where}.</dashboard_card>`;
+    return `<dashboard_card>Confirmed: renamed ${reference ?? "dashboard"}${where}.</dashboard_card>`;
   }
   if (outcome.unchanged) {
     return outcome.isUnsaved

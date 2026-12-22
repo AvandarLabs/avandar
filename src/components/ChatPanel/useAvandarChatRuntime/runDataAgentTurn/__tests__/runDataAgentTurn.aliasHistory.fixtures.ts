@@ -47,6 +47,7 @@ export function makeAliasHistoryHarness(options: {
   const prompts: string[] = [];
   const outcomes: string[] = [];
   let requested = "[dashboard 1]";
+  let modelScript: ((host: DataAgentHost) => Promise<{ text: string }>) | undefined;
   getAllDatasetsMock.mockResolvedValue([DATASET_A]);
   createAgentPageContextMock.mockResolvedValue({ app: "dashboard", dashboard: { id: DASHBOARD_ID, name, tiles: [] } });
   vi.mocked(loadWorkspaceDashboardCandidates).mockResolvedValue(options.candidates ?? [{ id: DASHBOARD_ID, name }]);
@@ -54,6 +55,7 @@ export function makeAliasHistoryHarness(options: {
   askMock.mockImplementation(async (prompt: string) => {
     prompts.push(prompt);
     const host = createDataAgentMock.mock.calls.at(-1)![0].host as DataAgentHost;
+    if (modelScript) { return modelScript(host); }
     const runState = createDataAgentRunState();
     const tool = createAddDashboardBlockTool(createPartialDoubleForTest<QueryToolContext>({ host, state: runState }));
     const result = await tool.execute("adversarial-alias", { dashboard: requested, block: { kind: "HeadingBlock", text: "Notes" }, summary: "Add notes" });
@@ -62,14 +64,15 @@ export function makeAliasHistoryHarness(options: {
   });
   return {
     initial, submit, prompts, outcomes,
+    setModelScript: (script: (host: DataAgentHost) => Promise<{ text: string }>) => { modelScript = script; },
     read: () => { return structuredClone(state.editorData); },
-    run: async (question: string, turnOptions: { continueThread?: boolean; requested?: string; signal?: AbortSignal } = {}) => {
+    run: async (question: string, turnOptions: { continueThread?: boolean; requested?: string; signal?: AbortSignal; gadgetContext?: DataAgentTurnOptions["gadgetContext"] } = {}) => {
       requested = turnOptions.requested ?? "[dashboard 1]";
       const previous = turnOptions.continueThread ? [...lastStored, { role: "assistant", content: [{ type: "text", text: "Done." }] }] : history;
       lastStored = [...previous, { role: "user", content: [{ type: "text", text: question }] }];
       const messages = createPartialDoubleForTest<ThreadMessages>(JSON.parse(JSON.stringify(lastStored)));
       const prepared = await prepareTurnMessages({ messages, attachedRefs: [], workspaceId: workspaceId as never, isAgentTurn: true });
-      return runDataAgentTurn({ ...makeDataAgentTurn(workspaceId, "unused"), apiMessages: prepared.apiMessages, dashboardEditor: editor, abortSignal: turnOptions.signal }, makeAgentPage(`/acme/dashboards/edit/${DASHBOARD_ID}`));
+      return runDataAgentTurn({ ...makeDataAgentTurn(workspaceId, "unused"), apiMessages: prepared.apiMessages, gadgetContext: turnOptions.gadgetContext, dashboardEditor: editor, abortSignal: turnOptions.signal }, makeAgentPage(`/acme/dashboards/edit/${DASHBOARD_ID}`));
     },
   };
 }

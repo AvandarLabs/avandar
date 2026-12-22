@@ -142,6 +142,7 @@ export function buildAgentGadgetModelName(
       return formatDashboardNameForBlock({
         dashboardId: context.ref.gadgetId,
         name: getAgentGadgetName(context),
+        authoritative: false,
         render: options,
       });
     case "unavailable":

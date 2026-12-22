@@ -16,6 +16,25 @@ import type {
 } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentConversation.types";
 
 describe("buildAgentTurnInputs per-turn dashboard inventory and hosted privacy", () => {
+  it("drops prior-turn name authority when its page closes without changing history shadows", () => {
+    const ref = { gadgetType: "dashboard" as const, gadgetId: "same-dashboard", subId: null };
+    const gadgetContext = { attachedRefs: [ref], contexts: new Map([[ChatMentionToken.buildRefKey(ref), { kind: "dashboard" as const, ref, name: "Saved", tiles: [] }]]) };
+    const turn = { ..._makeTurn("Use this dashboard"), gadgetContext };
+    turn.apiMessages = [{ __type: "ChatClientMessage", role: "assistant", content: "Earlier [dashboard 7]" }, ...turn.apiMessages];
+    const conversation = _makeConversation(turn);
+    const first = buildAgentTurnInputs({ conversation, turn, datasets: [], privacy: "hosted", pageContext: { app: "dashboard", dashboard: { id: ref.gadgetId, name: "Draft", tiles: [] } } });
+    const shadowSet = conversation.dashboardAliases?.shadowedAliases;
+    expect(first.unmaskReplyText?.("[dashboard 1]")).toBe("Draft");
+    const next = { ..._makeTurn("Use the attached dashboard"), gadgetContext };
+    conversation.turnRef.current = next;
+    conversation.hasCommittedInitialRecap = true;
+    const second = buildAgentTurnInputs({ conversation, turn: next, datasets: [], privacy: "hosted", pageContext: undefined });
+    expect(second.unmaskReplyText?.("[dashboard 1]")).toBe("Saved");
+    expect(second.maskAssistantText("Draft versus Saved")).not.toMatch(/Draft|Saved/);
+    expect(conversation.dashboardAliases?.shadowedAliases).toBe(shadowSet);
+    expect([...(shadowSet ?? [])]).toEqual(["[dashboard 7]"]);
+  });
+
   it("keeps one immutable normalized history shadow set across subsequent turns", () => {
     const turn = _makeTurn("Add a heading");
     turn.apiMessages = [

@@ -101,6 +101,7 @@ function _dashboardLines({
   const safeName = formatDashboardNameForBlock({
     dashboardId: context.ref.gadgetId,
     name: context.name,
+    authoritative: false,
     render,
   });
   return [
@@ -124,6 +125,7 @@ function _tileText({
     formatDashboardNameForBlock({
       dashboardId: context.ref.gadgetId,
       name: context.dashboardName,
+      authoritative: false,
       render,
     }),
   );
@@ -177,6 +179,7 @@ export function formatMentionPointerText(
       const safeName = formatDashboardNameForBlock({
         dashboardId: item.context.ref.gadgetId,
         name: getAgentGadgetName(item.context),
+        authoritative: false,
         render,
       });
       return `Dashboard ${quoteBlockText(safeName)}, the dashboard on the current page`;

@@ -95,6 +95,8 @@ export type BlockRenderOptions = Readonly<{
   formatDashboardName?: (options: {
     dashboardId?: string;
     name: string;
+    /** The current page name wins over saved names for this turn. */
+    authoritative?: boolean;
   }) => string;
 }>;
 
@@ -105,14 +107,15 @@ export type BlockRenderOptions = Readonly<{
 export function formatDashboardNameForBlock(options: {
   dashboardId?: string;
   name: string;
+  authoritative?: boolean;
   render: Pick<
     BlockRenderOptions,
     "mask" | "isSensitive" | "formatDashboardName"
   >;
 }): string {
-  const { dashboardId, name, render } = options;
+  const { dashboardId, name, authoritative, render } = options;
   if (render.formatDashboardName) {
-    return render.formatDashboardName({ dashboardId, name });
+    return render.formatDashboardName({ dashboardId, name, authoritative });
   }
   const masked = render.mask(name);
   const spacedMasked = masked.replaceAll("_", " ");

@@ -46,6 +46,8 @@ export type HostedDashboardAliasRegistry = {
   activeByAlias: Map<string, string>;
   /** Current device-local names, used only when restoring active references. */
   nameById: Map<string, string>;
+  /** IDs whose current page draft name wins over saved gadget/card names. */
+  authoritativeIds: Set<string>;
   /** Raw dashboard names seen in this conversation, for text masking only. */
   maskedNames: Map<string, string>;
   /** Aliases captured once from stored history before this conversation began. */

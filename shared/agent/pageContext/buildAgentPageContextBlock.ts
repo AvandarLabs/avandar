@@ -154,6 +154,7 @@ function _dashboardLines({
   const safeName = formatDashboardNameForBlock({
     dashboardId: dashboard.id,
     name: dashboard.name,
+    authoritative: true,
     render: options,
   });
   return [

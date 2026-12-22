@@ -74,6 +74,7 @@ function _getAliasRegistry(
       byId: new Map(),
       activeByAlias: new Map(),
       nameById: new Map(),
+      authoritativeIds: new Set(),
       maskedNames: new Map(),
       shadowedAliases: getShadowedDashboardAliasesFromMessages(conversation.turnRef.current.apiMessages),
       nextIndex: 1,
@@ -81,7 +82,9 @@ function _getAliasRegistry(
     conversation.dashboardAliases = registry;
   }
   registry.nameById ??= new Map();
+  registry.authoritativeIds ??= new Set();
   registry.activeByAlias.clear();
+  registry.authoritativeIds.clear();
   if (conversation.turnRef) {
     conversation.turnRef.current.dashboardAliases = registry;
     conversation.turnRef.current.isInitialConversationAsk = !conversation.hasCommittedInitialRecap;
@@ -93,12 +96,15 @@ function _isReservedDashboardName(name: string): boolean {
   return /^\[\s*(?:earlier\s+dashboard|earlier\s+value|dashboard)\s*\]$/i.test(name.trim());
 }
 
-function _allocateOpaqueAlias(options: {
+type AllocateOpaqueAliasOptions = {
   registry: HostedDashboardAliasRegistry;
   dashboardId?: string;
   name: string;
   activate: boolean;
-}): string {
+  authoritative?: boolean;
+};
+
+function _allocateOpaqueAlias(options: AllocateOpaqueAliasOptions): string {
   const { registry, dashboardId, name, activate } = options;
   const trimmed = name.trim();
   if (!dashboardId) {
@@ -115,7 +121,10 @@ function _allocateOpaqueAlias(options: {
   }
   if (activate) {
     registry.activeByAlias.set(alias.toLowerCase(), dashboardId);
-    registry.nameById.set(dashboardId, name);
+    if (options.authoritative || !registry.authoritativeIds.has(dashboardId)) {
+      registry.nameById.set(dashboardId, name);
+    }
+    if (options.authoritative) { registry.authoritativeIds.add(dashboardId); }
   }
   if (trimmed && !_isReservedDashboardName(trimmed)) {
     registry.maskedNames.set(trimmed, alias);
@@ -127,6 +136,8 @@ function _allocateOpaqueAlias(options: {
 export type FormatHostedDashboardName = (input: {
   dashboardId?: string;
   name: string;
+  /** The current page name wins over saved names for this turn. */
+  authoritative?: boolean;
 }) => string;
 
 /** Expands active dashboard references only at device-local text boundaries. */
@@ -185,6 +196,7 @@ function _createDashboardNameFormatter(options: {
       dashboardId: input.dashboardId,
       name: input.name,
       activate: options.activate,
+      authoritative: input.authoritative,
     });
   };
 }
@@ -249,20 +261,16 @@ function _formatOneCardLine(options: {
   formatDashboardName?: FormatHostedDashboardName;
 }): string {
   const { status, isHosted, mask, formatDashboardName } = options;
-  const maskName = (name: string): string => {
-    return isHosted && formatDashboardName
-      ? formatDashboardName({
-          dashboardId:
-            status.status === "confirmed" ? status.dashboardId : undefined,
-          name,
-        })
-      : mask(name);
-  };
+  const dashboardRef = status.status === "confirmed" && isHosted && formatDashboardName
+    ? formatDashboardName({ dashboardId: status.dashboardId, name: status.dashboardName, authoritative: false })
+    : undefined;
+  const maskName = (name: string): string => { return dashboardRef ?? mask(name); };
   const line =
     status.status === "confirmed"
       ? {
           kind: "confirmed" as const,
           dashboardName: status.dashboardName,
+          dashboardRef,
           isUnsaved: status.isUnsaved,
           operation: status.operation,
           fallback: status.fallback,

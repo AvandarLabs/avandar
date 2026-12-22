@@ -19,6 +19,7 @@ import {
   buildDashboardCardInputs,
   buildTurnDashboardInventory,
   createHostedDashboardNameMasker,
+  type FormatHostedDashboardName,
 } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/attachDashboardInventory";
 import { getLastQuestionFromMessages } from "@/components/ChatPanel/useAvandarChatRuntime/getLastQuestionFromMessages/getLastQuestionFromMessages";
 import { isPersonalDataText } from "@/components/privacy/privacy-helpers/detectPii/detectPii";
@@ -209,10 +210,7 @@ function _leaveOutEmptyPageBlock(options: {
 type BuildBlocksOptions = Readonly<
   TurnInputsOptions & {
     nameOf: (ref: Gadget.Ref) => string;
-    formatDashboardName?: (input: {
-      dashboardId?: string;
-      name: string;
-    }) => string;
+    formatDashboardName?: FormatHostedDashboardName;
   }
 >;
 
@@ -272,10 +270,7 @@ function _buildNameOf(options: {
   gadgetContext: AgentTurnGadgetContext | undefined;
   isHosted: boolean;
   mask: (text: string) => string;
-  formatDashboardName?: (input: {
-    dashboardId?: string;
-    name: string;
-  }) => string;
+  formatDashboardName?: FormatHostedDashboardName;
 }): (ref: Gadget.Ref) => string {
   const { gadgetContext, isHosted, mask, formatDashboardName } = options;
   return (ref) => {
