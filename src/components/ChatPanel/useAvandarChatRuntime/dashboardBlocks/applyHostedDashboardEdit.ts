@@ -117,7 +117,7 @@ async function _deliverHostedEdit(options: {
   const dispatch = editOptions.dashboardEditorDispatch;
   if (dispatch.queuePendingEdit) {
     dispatch.queuePendingEdit({ dashboardId, pendingId, edit });
-    return { outcome: "applied" };
+    return { outcome: edit.kind === "insert" && "edge" in edit.placement && edit.placement.fallback ? "fallback" : "applied" };
   }
   const isBottom =
     edit.kind === "insert" &&
@@ -127,7 +127,7 @@ async function _deliverHostedEdit(options: {
     return { outcome: "failed" };
   }
   dispatch.queuePendingBlock({ pendingId, block: edit.item, dashboardId });
-  return { outcome: "applied" };
+  return { outcome: edit.placement.fallback ? "fallback" : "applied" };
 }
 
 function _logBlockAdded(options: {

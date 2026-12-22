@@ -1,5 +1,6 @@
 import { OpenRouterUsage } from "@sbfn/chat/PostChatMessages/openRouter/OpenRouterUsage.ts";
 import { runChatTurn } from "@sbfn/chat/PostChatMessages/runChatTurn/runChatTurn.ts";
+import { upgradeAvaPageData } from "@/views/DashboardApp/AvaPage/utils/upgradeAvaPageData";
 import { Model } from "@avandar/models";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
@@ -89,6 +90,8 @@ function _runSingleHostedTurn(options: {
     pageContext,
     turnId: "turn-1",
     editorRoute: options.route,
+    dashboardEditorState: options.adapterOptions.dashboardEditorStateRef.current,
+    allocateDashboardToken: () => "anchor-1",
     sessionKind: "data",
     consentAcks: [],
     isGenerationStale: _NOT_STALE,
@@ -137,6 +140,39 @@ describe("chatModelTurnExecutors hosted dashboard retryContext", () => {
     const { firstResult, retryContext } = await _runTurnAndRetry({ firstResponse: turn.result, submitOutcome: "applied" });
     expect(JSON.stringify(firstResult.content)).not.toMatch(/renamed/i);
     expect(JSON.stringify(retryContext)).not.toMatch(/rename/i);
+  });
+
+  it.each([true, false])("preserves missing-anchor fallback without bridge, queuePendingEdit=%s", async (hasEdit) => {
+    const queuePendingEdit = vi.fn();
+    const queuePendingBlock = vi.fn();
+    const adapterOptions = _makeAdapterOptions({ submit: vi.fn() });
+    adapterOptions.dashboardEditBridge = undefined;
+    adapterOptions.dashboardEditorDispatch = { queuePendingBlock, ...(hasEdit ? { queuePendingEdit } : {}) } as never;
+    adapterOptions.dashboardEditorStateRef.current = { activeDashboardId: DASHBOARD_ID, editorData: upgradeAvaPageData({ root: { props: { title: "Dashboard" } }, content: [{ type: "HeadingBlock", props: { id: "existing", text: "Existing", level: 2, align: "left" } }] }) } as never;
+    const post = vi.spyOn(APIClient, "post").mockResolvedValueOnce(Model.make("ChatResponse", { assistantText: "", dashboardBlock: { kind: "HeadingBlock", text: "New", position: { after: "missing" } } }) as never).mockResolvedValueOnce(Model.make("ChatResponse", { assistantText: "Retried" }) as never);
+    const route = { dashboardId: DASHBOARD_ID, epoch: 1 };
+    const result = await _runSingleHostedTurn({ adapterOptions, route });
+    expect(result.content?.[0]).toMatchObject({ text: expect.stringContaining("Could not find that position") });
+    await _runSingleHostedTurn({ adapterOptions, route });
+    const body = post.mock.calls[1]?.[0] as { body?: { retryContext?: unknown } };
+    expect(body.body?.retryContext).toEqual({ priorDashboardAction: "insert:fallback:bottom:HeadingBlock" });
+    expect(hasEdit ? queuePendingEdit : queuePendingBlock).toHaveBeenCalledOnce();
+  });
+
+  it("keeps valid relative placement in non-bridge retry context", async () => {
+    const queuePendingEdit = vi.fn();
+    const adapterOptions = _makeAdapterOptions({ submit: vi.fn() });
+    adapterOptions.dashboardEditBridge = undefined;
+    adapterOptions.dashboardEditorDispatch = { queuePendingEdit, queuePendingBlock: vi.fn() } as never;
+    adapterOptions.dashboardEditorStateRef.current = { activeDashboardId: DASHBOARD_ID, editorData: upgradeAvaPageData({ root: { props: { title: "Dashboard" } }, content: [{ type: "HeadingBlock", props: { id: "existing", text: "Existing", level: 2, align: "left" } }] }) } as never;
+    const post = vi.spyOn(APIClient, "post").mockResolvedValueOnce(Model.make("ChatResponse", { assistantText: "", dashboardBlock: { kind: "HeadingBlock", text: "New", position: { after: "anchor-1" } } }) as never).mockResolvedValueOnce(Model.make("ChatResponse", { assistantText: "Retried" }) as never);
+    const route = { dashboardId: DASHBOARD_ID, epoch: 1 };
+    const result = await _runSingleHostedTurn({ adapterOptions, route });
+    expect(result.content?.[0]).toMatchObject({ text: expect.stringContaining("Added the block") });
+    await _runSingleHostedTurn({ adapterOptions, route });
+    const body = post.mock.calls[1]?.[0] as { body?: { retryContext?: unknown } };
+    expect(body.body?.retryContext).toEqual({ priorDashboardAction: "insert:applied:relative:HeadingBlock" });
+    expect(queuePendingEdit).toHaveBeenCalledOnce();
   });
 
   it("sends a model-safe rename marker without leaking the bare title or display copy", async () => {
