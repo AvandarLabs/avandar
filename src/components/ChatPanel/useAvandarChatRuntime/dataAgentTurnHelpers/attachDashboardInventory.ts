@@ -13,6 +13,7 @@ import type { AgentPageContext } from "$/agent/pageContext/AgentPageContext";
 import type { Gadget } from "$/models/gadgets/Gadget/Gadget";
 import type { AgentDashboardCardIdentity } from "@/components/ChatPanel/AgentDashboardCardStore/AgentDashboardCardStore";
 import type { AgentLocalDashboardData } from "@/components/ChatPanel/useAvandarChatRuntime/agentPageContext/createAgentPageContext";
+import { needsInitialRecap } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/conversationRecapState";
 import type {
   DataAgentConversation,
   DataAgentTurnOptions,
@@ -67,6 +68,7 @@ export function buildTurnDashboardInventory(
 
 function _getAliasRegistry(
   conversation: DataAgentConversation,
+  initialRecap?: boolean,
 ): HostedDashboardAliasRegistry {
   let registry = conversation.dashboardAliases;
   if (!registry) {
@@ -87,7 +89,7 @@ function _getAliasRegistry(
   registry.authoritativeIds.clear();
   if (conversation.turnRef) {
     conversation.turnRef.current.dashboardAliases = registry;
-    conversation.turnRef.current.isInitialConversationAsk = !conversation.hasCommittedInitialRecap;
+    conversation.turnRef.current.isInitialConversationAsk = initialRecap ?? needsInitialRecap({ conversation });
   }
   return registry;
 }
@@ -209,6 +211,7 @@ function _createDashboardNameFormatter(options: {
 export function createHostedDashboardNameMasker(options: {
   conversation: DataAgentConversation;
   mask: (text: string) => string;
+  needsInitialRecap?: boolean;
 }): {
   formatDashboardName: FormatHostedDashboardName;
   formatDashboardHistoryName: FormatHostedDashboardName;
@@ -218,7 +221,7 @@ export function createHostedDashboardNameMasker(options: {
   };
   maskTextWithAliases: (text: string) => string;
 } {
-  const registry = _getAliasRegistry(options.conversation);
+  const registry = _getAliasRegistry(options.conversation, options.needsInitialRecap);
   const formatDashboardName = _createDashboardNameFormatter({
     registry,
     activate: true,

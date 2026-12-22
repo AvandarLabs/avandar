@@ -203,8 +203,10 @@ export type AgentAskRecord = {
 /** One conversation's agent, the turn it is answering, and its results. */
 export type DataAgentConversation = AgentConversationState & {
   dataAgent: DataAgent;
-  /** A first kept ask committed its initial context to this conversation. */
+  /** The first ask's prompt remains in the transcript after settlement. */
   hasCommittedInitialRecap?: boolean;
+  /** Original kept history held only until the first prompt commits. */
+  initialRecapPrefix?: readonly ChatClientMessage.T[];
   /** Per-conversation opaque aliases (`Dashboard #1`, ...) for hosted turns. */
   dashboardAliases?: HostedDashboardAliasRegistry;
   /**

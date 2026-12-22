@@ -1,3 +1,4 @@
+import { needsInitialRecap } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/conversationRecapState";
 import { ChatMentionToken } from "$/agent/mentions/ChatMentionToken";
 import { buildAgentTurnText } from "$/agent/pageContext/buildAgentTurnText";
 import { hidePresetDashboardReferences } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dashboardHistoryReferenceHelpers";
@@ -86,11 +87,11 @@ type AskConversationDataAgentOptions = {
 
 function _buildPromptText(options: {
   apiMessages: ReadonlyArray<Pick<ChatClientMessage.T, "role" | "content">>;
-  isNewAgent: boolean;
+  initialRecap: boolean;
 }): string {
-  const { apiMessages, isNewAgent } = options;
+  const { apiMessages, initialRecap } = options;
   const latest = apiMessages.at(-1)?.content ?? "";
-  if (!isNewAgent || apiMessages.length <= 1) {
+  if (!initialRecap || apiMessages.length <= 1) {
     return latest;
   }
   const recap = apiMessages
@@ -103,15 +104,15 @@ function _buildPromptText(options: {
 }
 
 function _namedMessages(options: {
-  turn: Readonly<DataAgentTurnOptions>;
+  apiMessages: readonly ChatClientMessage.T[];
   inputs: AgentTurnInputs | undefined;
   isNewConversation: boolean;
 }): ReadonlyArray<Pick<ChatClientMessage.T, "role" | "content">> {
-  const { turn, inputs, isNewConversation } = options;
-  const latestUserIndex = turn.apiMessages.findLastIndex((message) => {
+  const { apiMessages, inputs, isNewConversation } = options;
+  const latestUserIndex = apiMessages.findLastIndex((message) => {
     return message.role === "user";
   });
-  return turn.apiMessages.map((message, index) => {
+  return apiMessages.map((message, index) => {
     const valuesHidden = isNewConversation ? hideEarlierPlaceholders(message.content) : message.content;
     const text = isNewConversation && inputs?.neutralizeEarlierDashboardRefs
       ? index < latestUserIndex ? hideEarlierDashboardRefs(valuesHidden)
@@ -166,7 +167,7 @@ type BuildTurnTextOptions = {
   inputs: AgentTurnInputs | undefined;
   conversation: DataAgentConversation;
   blocks: AgentContextBlocks;
-  isNew: boolean;
+  initialRecap: boolean;
   isRetry: boolean;
 };
 
@@ -175,17 +176,21 @@ function _buildTurnText(options: BuildTurnTextOptions): {
   text: string;
   latestQuestion: string;
 } {
-  const { turn, inputs, conversation, blocks, isNew, isRetry } = options;
+  const { turn, inputs, conversation, blocks, initialRecap, isRetry } = options;
+  const latest = turn.apiMessages.at(-1);
+  const apiMessages = initialRecap
+    ? [...(conversation.initialRecapPrefix ?? []), ...(latest ? [latest] : [])]
+    : turn.apiMessages;
   const messages = _namedMessages({
-    turn,
+    apiMessages,
     inputs,
-    isNewConversation: isNew || !conversation.hasCommittedInitialRecap,
+    isNewConversation: initialRecap,
   });
   const latestQuestion = messages.at(-1)?.content ?? "";
   const text = buildAgentTurnText({
     message: _buildPromptText({
       apiMessages: messages,
-      isNewAgent: isNew,
+      initialRecap,
     }),
     pageBlock: blocks.pageBlock,
     previousPageBlock: conversation.lastPageBlock,
@@ -268,14 +273,18 @@ async function _runOwnedConversationTurn(
   }
   const turnState = startConversationTurn({ conversation, turn });
   askOptions.onConversationReady?.(conversation);
-  const inputs = askOptions.buildTurnInputs?.(conversation, { isNew: isNew || !conversation.hasCommittedInitialRecap });
+  const initialRecap = needsInitialRecap({ conversation, isNew });
+  if (initialRecap) {
+    conversation.initialRecapPrefix ??= turn.apiMessages.slice(0, -1).map((message) => { return { ...message }; });
+  }
+  const inputs = askOptions.buildTurnInputs?.(conversation, { isNew: initialRecap });
   const blocks = inputs?.blocks ?? {};
   const built = _buildTurnText({
     turn,
     inputs,
     conversation,
     blocks,
-    isNew,
+    initialRecap,
     isRetry,
   });
   const reply = await _askWithBlocks({

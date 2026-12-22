@@ -80,7 +80,6 @@ export async function recordConversationAsk<Reply>(
   const { conversation, turn } = options;
   const record = (isKept: boolean): void => {
     if (conversation.turnRef.current === turn) {
-      if (isKept) { conversation.hasCommittedInitialRecap = true; }
       conversation.lastAsk = createAgentAskRecord({
         apiMessages: turn.apiMessages,
         isKept,
@@ -92,8 +91,11 @@ export async function recordConversationAsk<Reply>(
     throw _createAbortError();
   }
   const bound = _bindTurnAbortController({ conversation, turn });
+  const initialLength = conversation.dataAgent.agent.state.messages.length;
+  let completed = false;
   try {
     const reply = await options.ask(bound.controller.signal);
+    completed = true;
     if (turn.abortSignal?.aborted) {
       record(false);
       throw _createAbortError();
@@ -104,6 +106,11 @@ export async function recordConversationAsk<Reply>(
     record(false);
     throw error;
   } finally {
+    const promptRemains = completed || conversation.dataAgent.agent.state.messages.length > initialLength;
+    if (!bound.controller.signal.aborted && promptRemains && conversation.turnRef.current === turn) {
+      conversation.hasCommittedInitialRecap = true;
+      conversation.initialRecapPrefix = undefined;
+    }
     bound.cleanup();
   }
 }
