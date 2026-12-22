@@ -11,6 +11,18 @@ import {
 import type { DataAgentTurnOptions } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentConversation.types";
 
 describe("buildAgentTurnInputs per-turn dashboard inventory and hosted privacy", () => {
+  it.each(["hosted", "device"] as const)("matches an alias-shaped heading against the raw latest %s question", (privacy) => {
+    const turn = _makeTurn("Add after [dashboard 1]");
+    buildAgentTurnInputs({
+      conversation: _makeConversation(turn), turn, datasets: [], privacy,
+      isNewConversation: true,
+      pageContext: { app: "dashboard", dashboard: { id: "d-1", name: "Open dashboard", tiles: [] } },
+      localDashboard: { dashboardId: "d-1", data: upgradeAvaPageData({ root: { props: { title: "Open dashboard" } }, content: [{ type: "HeadingBlock", props: { id: "heading-1", text: "[dashboard 1]" } }] }) },
+    });
+    expect(turn.dashboardSnapshot?.inventory.items[0]?.match).toEqual({ start: 10, end: 23 });
+    expect(turn.dashboardSnapshot?.anchors.get("b1")?.anchorId).toBe("heading-1");
+  });
+
   it("allocates fresh non-recycled inventory tokens across turns without leaking saved text", () => {
     const turn1 = _makeTurn("Add after Summary");
     const turn2 = _makeTurn("Add before Summary");

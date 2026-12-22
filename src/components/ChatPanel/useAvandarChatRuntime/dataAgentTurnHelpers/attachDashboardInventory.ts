@@ -3,10 +3,10 @@ import { ChatMentionToken } from "$/agent/mentions/ChatMentionToken";
 import { AgentDashboardCardStore } from "@/components/ChatPanel/AgentDashboardCardStore/AgentDashboardCardStore";
 import { maskLegacyDashboardRenameText } from "@/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardEditCopy";
 import { makeDashboardSnapshot } from "@/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardSnapshot/dashboardSnapshot";
+import { getShadowedDashboardAliasesFromMessages } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dashboardHistoryReferenceHelpers";
 import { getLastQuestionFromMessages } from "@/components/ChatPanel/useAvandarChatRuntime/getLastQuestionFromMessages/getLastQuestionFromMessages";
 import {
   hideEarlierDashboardRefs,
-  hideEarlierPlaceholders,
 } from "@/lib/agent/dataAgent/pagePrivacy/hideEarlierPlaceholders/hideEarlierPlaceholders";
 import type { DashboardInventory } from "$/agent/dashboardBlocks/DashboardInventory";
 import type { AgentPageContext } from "$/agent/pageContext/AgentPageContext";
@@ -31,7 +31,7 @@ type BuildDashboardInventoryOptions = Readonly<{
 
 /**
  * Builds the turn's device-local dashboard snapshot against the final
- * model-facing question and returns the bounded structural inventory (or
+ * outgoing typed question and returns the bounded structural inventory (or
  * undefined when no matching local dashboard is present).
  */
 export function buildTurnDashboardInventory(
@@ -49,10 +49,7 @@ export function buildTurnDashboardInventory(
     return undefined;
   }
   const rawQuestion = getLastQuestionFromMessages(turn.apiMessages);
-  const cleanedQuestion = options.isNewConversation
-    ? hideEarlierDashboardRefs(hideEarlierPlaceholders(rawQuestion))
-    : rawQuestion;
-  const modelQuestion = ChatMentionToken.toModelText(cleanedQuestion, nameOf);
+  const modelQuestion = ChatMentionToken.toModelText(rawQuestion, nameOf);
   const turnId = turn.turnId ?? crypto.randomUUID();
   const snapshot = makeDashboardSnapshot({
     dashboardId: localDashboard.dashboardId,
@@ -78,6 +75,7 @@ function _getAliasRegistry(
       activeByAlias: new Map(),
       nameById: new Map(),
       maskedNames: new Map(),
+      shadowedAliases: getShadowedDashboardAliasesFromMessages(conversation.turnRef.current.apiMessages),
       nextIndex: 1,
     };
     conversation.dashboardAliases = registry;
@@ -86,8 +84,13 @@ function _getAliasRegistry(
   registry.activeByAlias.clear();
   if (conversation.turnRef) {
     conversation.turnRef.current.dashboardAliases = registry;
+    conversation.turnRef.current.isInitialConversationAsk = !conversation.hasCommittedInitialRecap;
   }
   return registry;
+}
+
+function _isReservedDashboardName(name: string): boolean {
+  return /^\[\s*(?:earlier\s+dashboard|earlier\s+value|dashboard)\s*\]$/i.test(name.trim());
 }
 
 function _allocateOpaqueAlias(options: {
@@ -99,7 +102,7 @@ function _allocateOpaqueAlias(options: {
   const { registry, dashboardId, name, activate } = options;
   const trimmed = name.trim();
   if (!dashboardId) {
-    if (trimmed) {
+    if (trimmed && !_isReservedDashboardName(trimmed)) {
       registry.maskedNames.set(trimmed, "[dashboard]");
     }
     return "[dashboard]";
@@ -114,7 +117,7 @@ function _allocateOpaqueAlias(options: {
     registry.activeByAlias.set(alias.toLowerCase(), dashboardId);
     registry.nameById.set(dashboardId, name);
   }
-  if (trimmed) {
+  if (trimmed && !_isReservedDashboardName(trimmed)) {
     registry.maskedNames.set(trimmed, alias);
   }
   return alias;
@@ -164,7 +167,7 @@ function _createAliasTextMasker(options: {
       return b[0].length - a[0].length;
     });
     entries.forEach(([rawName, alias]) => {
-      if (rawName && result.includes(rawName)) {
+      if (rawName && !_isReservedDashboardName(rawName) && result.includes(rawName)) {
         result = result.replaceAll(rawName, alias);
       }
     });

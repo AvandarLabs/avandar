@@ -1,5 +1,6 @@
 import { ChatMentionToken } from "$/agent/mentions/ChatMentionToken";
 import { buildAgentTurnText } from "$/agent/pageContext/buildAgentTurnText";
+import { hidePresetDashboardReferences } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dashboardHistoryReferenceHelpers";
 import { buildDataAgentRunResult } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/buildDataAgentRunResult";
 import {
   askAndRememberBlocks,
@@ -47,6 +48,8 @@ export type AgentTurnInputs = {
    * line. A device turn reads it as the chat shows it.
    */
   maskAssistantText: (text: string) => string;
+  /** Hosted-only retirement of dashboard references in cold stored history. */
+  neutralizeEarlierDashboardRefs?: boolean;
   /**
    * The agent's reply as the user reads it, with each placeholder a hosted
    * model wrote swapped for the value the vault holds. Set only on a hosted
@@ -105,16 +108,15 @@ function _namedMessages(options: {
   isNewConversation: boolean;
 }): ReadonlyArray<Pick<ChatClientMessage.T, "role" | "content">> {
   const { turn, inputs, isNewConversation } = options;
-  const readText = (text: string): string => {
-    return isNewConversation
-      ? hideEarlierDashboardRefs(hideEarlierPlaceholders(text))
-      : text;
-  };
   const latestUserIndex = turn.apiMessages.findLastIndex((message) => {
     return message.role === "user";
   });
   return turn.apiMessages.map((message, index) => {
-    const text = readText(message.content);
+    const valuesHidden = isNewConversation ? hideEarlierPlaceholders(message.content) : message.content;
+    const text = isNewConversation && inputs?.neutralizeEarlierDashboardRefs
+      ? index < latestUserIndex ? hideEarlierDashboardRefs(valuesHidden)
+        : index === latestUserIndex ? hidePresetDashboardReferences(valuesHidden) : valuesHidden
+      : valuesHidden;
     if (!inputs) {
       return { role: message.role, content: text };
     }
@@ -177,7 +179,7 @@ function _buildTurnText(options: BuildTurnTextOptions): {
   const messages = _namedMessages({
     turn,
     inputs,
-    isNewConversation: isNew,
+    isNewConversation: isNew || !conversation.hasCommittedInitialRecap,
   });
   const latestQuestion = messages.at(-1)?.content ?? "";
   const text = buildAgentTurnText({
@@ -266,7 +268,7 @@ async function _runOwnedConversationTurn(
   }
   const turnState = startConversationTurn({ conversation, turn });
   askOptions.onConversationReady?.(conversation);
-  const inputs = askOptions.buildTurnInputs?.(conversation, { isNew });
+  const inputs = askOptions.buildTurnInputs?.(conversation, { isNew: isNew || !conversation.hasCommittedInitialRecap });
   const blocks = inputs?.blocks ?? {};
   const built = _buildTurnText({
     turn,

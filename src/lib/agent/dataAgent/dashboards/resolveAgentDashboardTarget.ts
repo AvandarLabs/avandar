@@ -1,3 +1,5 @@
+import { EARLIER_DASHBOARD_TEXT } from "@/lib/agent/dataAgent/pagePrivacy/hideEarlierPlaceholders/hideEarlierPlaceholders";
+
 /** A dashboard the agent may add a block to. */
 export type AgentDashboardCandidate = Readonly<{
   id: string;
@@ -33,12 +35,14 @@ export type ResolveAgentDashboardTargetOptions = Readonly<{
    * dashboard ID before name matching.
    */
   resolveDashboardAlias?: (normalizedAlias: string) => string | undefined;
+  /** Stored aliases requiring confirmation on a hosted initial ask. */
+  shadowedAliases?: ReadonlySet<string>;
 }>;
 
 type TierLoader = () => Promise<readonly AgentDashboardCandidate[]>;
 
 const CURRENT_DASHBOARD = "current";
-const OPAQUE_DASHBOARD_ALIAS = /^\[dashboard\s+\d+\]$/i;
+const OPAQUE_DASHBOARD_ALIAS = /^\[\s*dashboard\s+(\d+)\s*\]$/i;
 
 function _normalizeName(name: string): string {
   return name.trim().replace(/\s+/g, " ").toLowerCase();
@@ -147,7 +151,7 @@ async function _resolveOpaqueAlias(options: {
     ),
     canEdit: resolveOptions.canEdit,
   });
-  if (literalMatches.length > 0) {
+  if (literalMatches.length > 0 || resolveOptions.shadowedAliases?.has(normalized)) {
     return aliasTarget
       ? { kind: "card", candidates: [aliasTarget, ...literalMatches] }
       : { kind: "not_found" };
@@ -173,6 +177,9 @@ export async function resolveAgentDashboardTarget(
 ): Promise<AgentDashboardTarget> {
   const unquoted = options.requested.trim().replace(/^["'“”]+|["'“”]+$/g, "");
   const normalized = _normalizeName(unquoted);
+  if (options.resolveDashboardAlias && normalized === EARLIER_DASHBOARD_TEXT) {
+    return { kind: "not_found" };
+  }
   if (normalized === CURRENT_DASHBOARD) {
     return _resolveCurrent(options);
   }
@@ -180,7 +187,7 @@ export async function resolveAgentDashboardTarget(
     options.resolveDashboardAlias &&
     OPAQUE_DASHBOARD_ALIAS.test(normalized)
   ) {
-    return _resolveOpaqueAlias({ resolveOptions: options, normalized });
+    return _resolveOpaqueAlias({ resolveOptions: options, normalized: `[dashboard ${Number(normalized.match(OPAQUE_DASHBOARD_ALIAS)?.[1])}]` });
   }
   const tiers: TierLoader[] = [
     async () => {

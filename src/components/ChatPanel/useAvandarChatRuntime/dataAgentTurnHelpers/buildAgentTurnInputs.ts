@@ -356,6 +356,7 @@ export function buildAgentTurnInputs(
     nameOf,
     historyNameOf,
     maskAssistantText: mask,
+    neutralizeEarlierDashboardRefs: isHosted,
     ...replyInputs,
     ...buildDashboardCardInputs({
       turn,

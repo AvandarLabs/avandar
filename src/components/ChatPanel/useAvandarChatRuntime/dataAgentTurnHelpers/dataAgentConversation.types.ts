@@ -48,6 +48,8 @@ export type HostedDashboardAliasRegistry = {
   nameById: Map<string, string>;
   /** Raw dashboard names seen in this conversation, for text masking only. */
   maskedNames: Map<string, string>;
+  /** Aliases captured once from stored history before this conversation began. */
+  readonly shadowedAliases: ReadonlySet<string>;
   nextIndex: number;
 };
 
@@ -55,6 +57,8 @@ export type HostedDashboardAliasRegistry = {
 export type DataAgentTurnOptions = {
   /** Scoped opaque dashboard aliases for hosted turns. */
   dashboardAliases?: HostedDashboardAliasRegistry;
+  /** Initial hosted ask stays guarded until a first ask commits. */
+  isInitialConversationAsk?: boolean;
   /** Per-turn cancellation signal combining external Stop and supersession. */
   turnCancelSignal?: AbortSignal;
   apiMessages: readonly ChatClientMessage.T[];
@@ -195,6 +199,8 @@ export type AgentAskRecord = {
 /** One conversation's agent, the turn it is answering, and its results. */
 export type DataAgentConversation = AgentConversationState & {
   dataAgent: DataAgent;
+  /** A first kept ask committed its initial context to this conversation. */
+  hasCommittedInitialRecap?: boolean;
   /** Per-conversation opaque aliases (`Dashboard #1`, ...) for hosted turns. */
   dashboardAliases?: HostedDashboardAliasRegistry;
   /**

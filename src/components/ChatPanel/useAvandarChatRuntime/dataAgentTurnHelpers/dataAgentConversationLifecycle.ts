@@ -323,6 +323,7 @@ export async function recordConversationAsk<Reply>(
   const { conversation, turn } = options;
   const record = (isKept: boolean): void => {
     if (conversation.turnRef.current === turn) {
+      if (isKept) { conversation.hasCommittedInitialRecap = true; }
       conversation.lastAsk = createAgentAskRecord({
         apiMessages: turn.apiMessages,
         isKept,

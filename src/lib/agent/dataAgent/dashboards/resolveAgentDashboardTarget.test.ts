@@ -43,6 +43,15 @@ afterEach(() => {
 const COVID = { id: "d-covid", name: "COVID 2022" };
 const MORTALITY = { id: "d-mortality", name: "Mortality" };
 const COVID_CASES = { id: "d-covid-cases", name: "COVID", chartCount: 1 };
+
+it.each([false, true])("treats the retired marker as a literal only without hosted resolution, hosted=%s", async (hosted) => {
+  const marker = { id: "marker-name", name: "[earlier dashboard]" };
+  expect(await resolveAgentDashboardTarget(_options({
+    requested: "[earlier dashboard]", pageDashboard: marker,
+    openEditorDashboardId: marker.id,
+    ...(hosted ? { resolveDashboardAlias: () => { return marker.id; } } : {}),
+  }))).toEqual(hosted ? { kind: "not_found" } : { kind: "editor", dashboardId: marker.id });
+});
 const COVID_DEATHS = { id: "d-covid-deaths", name: "COVID", chartCount: 2 };
 
 function _options(

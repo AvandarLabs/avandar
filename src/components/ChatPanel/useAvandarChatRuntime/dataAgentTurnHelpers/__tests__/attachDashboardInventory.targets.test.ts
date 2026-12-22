@@ -16,6 +16,25 @@ import type {
 } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentConversation.types";
 
 describe("buildAgentTurnInputs per-turn dashboard inventory and hosted privacy", () => {
+  it("keeps one immutable normalized history shadow set across subsequent turns", () => {
+    const turn = _makeTurn("Add a heading");
+    turn.apiMessages = [
+      { __type: "ChatClientMessage", role: "assistant", content: "Earlier [ DASHBOARD 001 ] and [dashboard 2]" },
+      ...turn.apiMessages,
+    ];
+    const conversation = _makeConversation(turn);
+    buildAgentTurnInputs({ conversation, turn, datasets: [], pageContext: undefined, privacy: "hosted" });
+    const original = conversation.dashboardAliases?.shadowedAliases;
+    expect([...(original ?? [])]).toEqual(["[dashboard 1]", "[dashboard 2]"]);
+    conversation.hasCommittedInitialRecap = true;
+    const followup = _makeTurn("Now [dashboard 99]");
+    conversation.turnRef.current = followup;
+    buildAgentTurnInputs({ conversation, turn: followup, datasets: [], pageContext: undefined, privacy: "hosted" });
+    expect(conversation.dashboardAliases?.shadowedAliases).toBe(original);
+    expect([...(original ?? [])]).toEqual(["[dashboard 1]", "[dashboard 2]"]);
+    expect(followup.isInitialConversationAsk).toBe(false);
+  });
+
   it("keeps an earlier dashboard mention readable in a cold recap without authorizing its alias", async () => {
     const ref = {
       gadgetType: "dashboard" as const,

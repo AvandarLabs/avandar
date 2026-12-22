@@ -6,6 +6,9 @@ import { PLACEHOLDER_LIKE } from "@/lib/agent/dataAgent/pagePrivacy/SqlPlacehold
  */
 export const EARLIER_VALUE_TEXT = "[earlier value]";
 
+/** Inert hosted recap marker for a dashboard from a closed conversation. */
+export const EARLIER_DASHBOARD_TEXT = "[earlier dashboard]";
+
 const EVERY_PLACEHOLDER_LIKE = new RegExp(PLACEHOLDER_LIKE.source, "gi");
 const EVERY_DASHBOARD_REF = /\[\s*dashboard\s+\d+\s*\]/gi;
 
@@ -14,7 +17,7 @@ const EVERY_DASHBOARD_REF = /\[\s*dashboard\s+\d+\s*\]/gi;
  * history, so its fresh alias numbers cannot select an earlier target.
  */
 export function hideEarlierDashboardRefs(text: string): string {
-  return text.replace(EVERY_DASHBOARD_REF, "[earlier dashboard]");
+  return text.replace(EVERY_DASHBOARD_REF, EARLIER_DASHBOARD_TEXT);
 }
 
 /**
