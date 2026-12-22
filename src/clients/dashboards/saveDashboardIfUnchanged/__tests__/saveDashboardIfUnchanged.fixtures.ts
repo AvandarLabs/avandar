@@ -49,34 +49,52 @@ type ConditionalSaveBoundary = {
 function _createBoundaryState(): BoundaryState {
   let release = () => {};
   let reached = () => {};
-  const gate = new Promise<void>((resolve) => { release = resolve; });
-  const started = new Promise<void>((resolve) => { reached = resolve; });
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const started = new Promise<void>((resolve) => {
+    reached = resolve;
+  });
   return { row: makeConditionalSaveRow(), gate, started, release, reached };
 }
 
 function _applyPostgrestUpdate(options: {
-  state: BoundaryState; url: URL; body: RequestInit["body"];
+  state: BoundaryState;
+  url: URL;
+  body: RequestInit["body"];
 }): Response {
   const { state, url, body } = options;
   const row = state.row;
-  const matches = row && [...url.searchParams].every(([key, condition]) => {
-    if (key === "select") { return true; }
-    return condition === "is.null" ? row[key] === null
-      : String(row[key]) === condition.slice(3);
-  });
-  if (!matches || !row) { return Response.json([]); }
-  state.row = { ...row, ...JSON.parse(String(body)),
-    updated_at: "2026-12-21T00:00:00.000002Z" };
+  const matches =
+    row &&
+    [...url.searchParams].every(([key, condition]) => {
+      if (key === "select") {
+        return true;
+      }
+      return condition === "is.null"
+        ? row[key] === null
+        : String(row[key]) === condition.slice(3);
+    });
+  if (!matches || !row) {
+    return Response.json([]);
+  }
+  state.row = {
+    ...row,
+    ...JSON.parse(String(body)),
+    updated_at: "2026-12-21T00:00:00.000002Z",
+  };
   return Response.json([state.row]);
 }
 
 function _createBoundaryFetch(state: BoundaryState) {
-  return vi.fn(async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
-    const url = new URL(input instanceof Request ? input.url : String(input));
-    state.reached();
-    await state.gate;
-    return _applyPostgrestUpdate({ state, url, body: init?.body });
-  });
+  return vi.fn(
+    async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+      const url = new URL(input instanceof Request ? input.url : String(input));
+      state.reached();
+      await state.gate;
+      return _applyPostgrestUpdate({ state, url, body: init?.body });
+    },
+  );
 }
 
 function _parseSqliteUpdate(sql: string) {
@@ -87,19 +105,34 @@ function _parseSqliteUpdate(sql: string) {
 }
 
 function _applySqliteUpdate(options: {
-  state: BoundaryState; query: Parameters<SqliteTransport["query"]>[0];
+  state: BoundaryState;
+  query: Parameters<SqliteTransport["query"]>[0];
 }): Awaited<ReturnType<SqliteTransport["query"]>> {
-  const { state, query: { sql, params } } = options;
+  const {
+    state,
+    query: { sql, params },
+  } = options;
   const { assignments, conditions } = _parseSqliteUpdate(sql);
   const row = state.row;
-  const matches = row && conditions.every(([, column, operator], index) => {
-    const expected = params[assignments.length + index];
-    return row[column!] === expected && (operator === "is" || expected !== null);
-  });
-  if (!matches || !row) { return { rows: [] }; }
-  state.row = { ...row, ...Object.fromEntries(assignments.map(([, column], index) => {
-    return [column, params[index]];
-  })) };
+  const matches =
+    row &&
+    conditions.every(([, column, operator], index) => {
+      const expected = params[assignments.length + index];
+      return (
+        row[column!] === expected && (operator === "is" || expected !== null)
+      );
+    });
+  if (!matches || !row) {
+    return { rows: [] };
+  }
+  state.row = {
+    ...row,
+    ...Object.fromEntries(
+      assignments.map(([, column], index) => {
+        return [column, params[index]];
+      }),
+    ),
+  };
   return { rows: [{ ...state.row, is_public: 0, is_restricted: 0 }] };
 }
 
@@ -119,12 +152,25 @@ export function makeConditionalSaveBoundary(): ConditionalSaveBoundary {
   const state = _createBoundaryState();
   const fetch = _createBoundaryFetch(state);
   return {
-    dbClient: createClient<Database>("http://127.0.0.1:54321", "mock-supabase-test-only", {
-      auth: { persistSession: false }, global: { fetch },
-    }),
-    fetch, sqliteQuery: _createSqliteQuery(state), started: state.started,
-    release: (): void => { state.release(); },
-    read: (): Record<string, unknown> | undefined => { return structuredClone(state.row); },
-    replace: (row: Record<string, unknown> | undefined): void => { state.row = row; },
+    dbClient: createClient<Database>(
+      "http://127.0.0.1:54321",
+      "mock-supabase-test-only",
+      {
+        auth: { persistSession: false },
+        global: { fetch },
+      },
+    ),
+    fetch,
+    sqliteQuery: _createSqliteQuery(state),
+    started: state.started,
+    release: (): void => {
+      state.release();
+    },
+    read: (): Record<string, unknown> | undefined => {
+      return structuredClone(state.row);
+    },
+    replace: (row: Record<string, unknown> | undefined): void => {
+      state.row = row;
+    },
   };
 }

@@ -52,11 +52,12 @@ function _createReentryRouter() {
     history: createMemoryHistory({ initialEntries: [EDIT_PATH] }),
     defaultPendingMs: Infinity,
   });
-
 }
 
 /** Opens the real dashboard edit route against the controlled row store. */
-export async function renderReentryRoute(): Promise<ReturnType<typeof _createReentryRouter>> {
+export async function renderReentryRoute(): Promise<
+  ReturnType<typeof _createReentryRouter>
+> {
   const router = _createReentryRouter();
   render(
     <QueryClientProvider client={new QueryClient()}>

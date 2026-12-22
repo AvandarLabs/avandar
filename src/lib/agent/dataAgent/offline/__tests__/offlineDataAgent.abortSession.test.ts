@@ -110,15 +110,13 @@ describe("offline session state after an ask handed off to the answer model", ()
         return request.modelId === "router-model";
       });
       expect(routes).toHaveLength(2);
-      expect
-        .soft(routes[1]!.messages)
-        .toEqual([
-          routes[0]!.messages[0],
-          {
-            role: "user",
-            content: `Datasets: us.csv\nPrevious message: ${options.aborts ? SESSION_QUESTIONS.kept : SESSION_QUESTIONS.canceled}\nMessage: ${SESSION_QUESTIONS.successor}`,
-          },
-        ]);
+      expect.soft(routes[1]!.messages).toEqual([
+        routes[0]!.messages[0],
+        {
+          role: "user",
+          content: `Datasets: us.csv\nPrevious message: ${options.aborts ? SESSION_QUESTIONS.kept : SESSION_QUESTIONS.canceled}\nMessage: ${SESSION_QUESTIONS.successor}`,
+        },
+      ]);
       const successorRequest =
         harness.requests[harness.requests.indexOf(harness.canceledAnswer) + 2]!;
       expect(successorRequest.modelId).toBe("answer-model");

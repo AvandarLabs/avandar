@@ -64,9 +64,10 @@ export function buildTurnDashboardInventory(
   return snapshot.inventory;
 }
 
-function _getAliasRegistry(
-  options: { conversation: DataAgentConversation; initialRecap?: boolean },
-): HostedDashboardAliasRegistry {
+function _getAliasRegistry(options: {
+  conversation: DataAgentConversation;
+  initialRecap?: boolean;
+}): HostedDashboardAliasRegistry {
   const { conversation, initialRecap } = options;
   let registry = conversation.dashboardAliases;
   if (!registry) {

@@ -20,18 +20,18 @@ type ConditionalDashboardSaveOptions = {
   config: Dashboard.T["config"];
 };
 
-function _parseDesktopSavedRow(row: Record<string, unknown> | undefined): Dashboard.T | undefined {
-    return row
-      ? DashboardParsers.fromDBReadToModelRead({
-          ...row,
-          config:
-            typeof row.config === "string"
-              ? JSON.parse(row.config)
-              : row.config,
-          is_public: Boolean(row.is_public),
-          is_restricted: Boolean(row.is_restricted),
-        } as Dashboard.T<"DBRead">)
-      : undefined;
+function _parseDesktopSavedRow(
+  row: Record<string, unknown> | undefined,
+): Dashboard.T | undefined {
+  return row
+    ? DashboardParsers.fromDBReadToModelRead({
+        ...row,
+        config:
+          typeof row.config === "string" ? JSON.parse(row.config) : row.config,
+        is_public: Boolean(row.is_public),
+        is_restricted: Boolean(row.is_restricted),
+      } as Dashboard.T<"DBRead">)
+    : undefined;
 }
 
 async function _saveDesktopDashboard(params: {
@@ -39,26 +39,26 @@ async function _saveDesktopDashboard(params: {
   dbUpdate: ReturnType<typeof DashboardParsers.fromModelUpdateToDBUpdate>;
 }): Promise<Dashboard.T | undefined> {
   const { options, dbUpdate } = params;
-    const version = options.expectedVersion;
-    const { rows } = await ipcSqliteTransport.query({
-      sql: `update "dashboards" set "name" = ?, "config" = ?, "updated_at" = ?
+  const version = options.expectedVersion;
+  const { rows } = await ipcSqliteTransport.query({
+    sql: `update "dashboards" set "name" = ?, "config" = ?, "updated_at" = ?
         where "id" = ? and "updated_at" = ?
         and "snapshot_revision" is ?
         and "snapshot_transition_kind" is ?
         and "snapshot_transition_revision" is ? returning *`,
-      params: [
-        dbUpdate.name,
-        JSON.stringify(dbUpdate.config),
-        new Date(
-          Math.max(Date.now(), Date.parse(version.updatedAt) + 1),
-        ).toISOString(),
-        options.dashboardId,
-        version.updatedAt,
-        version.snapshotRevision ?? null,
-        version.snapshotTransitionKind ?? null,
-        version.snapshotTransitionRevision ?? null,
-      ],
-    });
+    params: [
+      dbUpdate.name,
+      JSON.stringify(dbUpdate.config),
+      new Date(
+        Math.max(Date.now(), Date.parse(version.updatedAt) + 1),
+      ).toISOString(),
+      options.dashboardId,
+      version.updatedAt,
+      version.snapshotRevision ?? null,
+      version.snapshotTransitionKind ?? null,
+      version.snapshotTransitionRevision ?? null,
+    ],
+  });
   return _parseDesktopSavedRow(rows[0]);
 }
 

@@ -25,7 +25,8 @@ function _microseconds(timestamp: string): bigint {
 
 /**
  * Orders proposed editor seeds by instant, retaining microsecond precision.
- * At equal instants a changed snapshot is a new row version in either direction.
+ * At equal instants a changed snapshot is a new row version in either
+ * direction.
  */
 export function compareDashboardSeedVersions(options: {
   incoming: DashboardEditorSeedVersion;

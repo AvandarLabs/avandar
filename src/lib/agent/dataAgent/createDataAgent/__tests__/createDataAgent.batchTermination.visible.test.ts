@@ -81,6 +81,12 @@ describe("visible mixed query and dashboard outcomes", () => {
       },
     },
   };
+  function requireContent<T>(content: T | undefined): T {
+    if (!content) {
+      throw new Error("Expected visible conversation content");
+    }
+    return content;
+  }
   async function run({
     script,
     outcomes,
@@ -102,9 +108,9 @@ describe("visible mixed query and dashboard outcomes", () => {
       }
       return outcome;
     });
-    const renameDashboard = vi
-      .fn()
-      .mockResolvedValue({ kind: "added_to_editor" });
+    const renameDashboard = vi.fn().mockResolvedValue({
+      kind: "added_to_editor",
+    });
     const agent = createDataAgent({
       datasets: [],
       host: _makeHost({
@@ -123,10 +129,7 @@ describe("visible mixed query and dashboard outcomes", () => {
       new Map([["workspace-1:0", conversation]]),
       makeConversationTurn("Count and update dashboard"),
     );
-    if (!result.content) {
-      throw new Error("Expected visible conversation content");
-    }
-    return { content: result.content, renameDashboard };
+    return { content: requireContent(result.content), renameDashboard };
   }
   it("keeps final rows after an earlier failed chart", async () => {
     const { content } = await run({

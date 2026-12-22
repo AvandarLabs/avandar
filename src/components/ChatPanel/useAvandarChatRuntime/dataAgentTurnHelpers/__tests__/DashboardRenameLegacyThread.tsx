@@ -25,7 +25,14 @@ export function DashboardRenameLegacyThread({
   );
   return (
     <AssistantRuntimeProvider runtime={runtime}>
-      <ThreadPrimitive.Messages components={{ AssistantMessage: DashboardRenameLegacyAssistant }} />
+      <ThreadPrimitive.Messages
+        components={{
+          AssistantMessage: DashboardRenameLegacyAssistant,
+          UserMessage: () => {
+            return null;
+          },
+        }}
+      />
     </AssistantRuntimeProvider>
   );
 }

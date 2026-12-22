@@ -48,15 +48,21 @@ function _page(options: {
 
 function _createEditorSave(options: {
   read: () => Dashboard.T;
-  write: (data: { name?: string; config?: Dashboard.T["config"] }) => Dashboard.T;
+  write: (data: {
+    name?: string;
+    config?: Dashboard.T["config"];
+  }) => Dashboard.T;
 }): QueuedDashboardSave["saveIfUnchangedAsync"] {
   const { read, write } = options;
   return async ({ expectedVersion, name, config }) => {
     const row = read();
-    if (expectedVersion.updatedAt !== row.updatedAt ||
+    if (
+      expectedVersion.updatedAt !== row.updatedAt ||
       expectedVersion.snapshotRevision !== row.snapshotRevision ||
       expectedVersion.snapshotTransitionKind !== row.snapshotTransitionKind ||
-      expectedVersion.snapshotTransitionRevision !== row.snapshotTransitionRevision) {
+      expectedVersion.snapshotTransitionRevision !==
+        row.snapshotTransitionRevision
+    ) {
       return undefined;
     }
     return write({ name, config });

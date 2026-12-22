@@ -1,6 +1,14 @@
 import { vi } from "vitest";
-import { MODEL, scriptedStream, textMessage, createEndingStreamFn } from "@/lib/agent/dataAgent/createDataAgent/__tests__/createDataAgent.fixtures";
-import type { CreateDataAgentOptions, DataAgent } from "@/lib/agent/dataAgent/createDataAgent/createDataAgent";
+import {
+  MODEL,
+  scriptedStream,
+  textMessage,
+  createEndingStreamFn,
+} from "@/lib/agent/dataAgent/createDataAgent/__tests__/createDataAgent.fixtures";
+import type {
+  CreateDataAgentOptions,
+  DataAgent,
+} from "@/lib/agent/dataAgent/createDataAgent/createDataAgent";
 import type { StreamFn } from "@earendil-works/pi-agent-core";
 import type { AssistantMessage } from "@earendil-works/pi-ai";
 
@@ -14,7 +22,10 @@ type OuterAgentState = {
 };
 type OuterAgentRecorder = OuterAgentState & {
   setModel: (script: ModelScript) => void;
-  createAgent: (options: CreateDataAgentOptions, factory: AgentFactory) => DataAgent;
+  createAgent: (
+    options: CreateDataAgentOptions,
+    factory: AgentFactory,
+  ) => DataAgent;
 };
 
 function _createOuterStream(state: OuterAgentState): StreamFn {
@@ -28,7 +39,10 @@ function _createOuterStream(state: OuterAgentState): StreamFn {
   };
 }
 
-function _recordOuterAsk(options: { agent: DataAgent; state: OuterAgentState }): void {
+function _recordOuterAsk(options: {
+  agent: DataAgent;
+  state: OuterAgentState;
+}): void {
   const { agent, state } = options;
   vi.spyOn(agent.agent, "abort");
   const ask = agent.ask;
@@ -46,9 +60,12 @@ function _createOuterAgent(options: {
   state: OuterAgentState;
 }): DataAgent {
   const { agentOptions, factory, state } = options;
-  vi.spyOn(agentOptions.host, "readColumnValues").mockResolvedValue(["Late approved value"]);
+  vi.spyOn(agentOptions.host, "readColumnValues").mockResolvedValue([
+    "Late approved value",
+  ]);
   const agent = factory({
-    datasets: agentOptions.datasets, host: agentOptions.host,
+    datasets: agentOptions.datasets,
+    host: agentOptions.host,
     today: "2026-12-22",
     policy: { primary: { model: MODEL, thinkingLevel: "off" } },
     streamFn: _createOuterStream(state),
@@ -62,14 +79,20 @@ function _createOuterAgent(options: {
  */
 export function makeOuterAgentRecorder(): OuterAgentRecorder {
   const state: OuterAgentState = {
-    payloads: [], replies: [], agents: [],
+    payloads: [],
+    replies: [],
+    agents: [],
     nextMessage: (payload) => {
-      return textMessage(payload.includes("Newest") ? "Newest answer" : "Older answer");
+      return textMessage(
+        payload.includes("Newest") ? "Newest answer" : "Older answer",
+      );
     },
   };
   return {
     ...state,
-    setModel: (script: ModelScript): void => { state.nextMessage = script; },
+    setModel: (script: ModelScript): void => {
+      state.nextMessage = script;
+    },
     createAgent: (agentOptions, factory): DataAgent => {
       return _createOuterAgent({ agentOptions, factory, state });
     },

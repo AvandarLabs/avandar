@@ -98,12 +98,12 @@ async function _readOfflineTurnContext(options: {
   page?: Readonly<AgentPageInputs>;
 }): Promise<{
   datasets: readonly DataAgentDataset[];
-  pageRead: Awaited<ReturnType<typeof readAgentPageContextWithLocalDashboard>> | undefined;
+  pageRead:
+    | Awaited<ReturnType<typeof readAgentPageContextWithLocalDashboard>>
+    | undefined;
 }> {
   const { turn, page } = options;
-  const existing = offlineConversationsByChat.get(
-    buildConversationKey(turn),
-  );
+  const existing = offlineConversationsByChat.get(buildConversationKey(turn));
   const datasets =
     existing?.datasets ?? (await loadDataAgentDatasets(turn.workspaceId));
   const pageRead = page
@@ -141,7 +141,10 @@ export async function runOfflineDataAgentTurn(
     return { content: [] };
   }
   const preclaimed = { key, seq };
-  const { datasets, pageRead } = await _readOfflineTurnContext({ turn: options, page });
+  const { datasets, pageRead } = await _readOfflineTurnContext({
+    turn: options,
+    page,
+  });
   const turn: DataAgentTurnOptions = {
     ...options,
     isOffline: true,

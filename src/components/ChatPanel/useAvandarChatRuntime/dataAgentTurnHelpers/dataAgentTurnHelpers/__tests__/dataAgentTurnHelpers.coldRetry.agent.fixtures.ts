@@ -1,5 +1,11 @@
 import { vi } from "vitest";
-import { MODEL, scriptedStream, textMessage, toolCallMessage, createEndingStreamFn } from "@/lib/agent/dataAgent/createDataAgent/__tests__/createDataAgent.fixtures";
+import {
+  MODEL,
+  scriptedStream,
+  textMessage,
+  toolCallMessage,
+  createEndingStreamFn,
+} from "@/lib/agent/dataAgent/createDataAgent/__tests__/createDataAgent.fixtures";
 import { createDataAgent } from "@/lib/agent/dataAgent/createDataAgent/createDataAgent";
 import type { DataAgentDataset } from "$/agent/dataAgent/buildDataAgentSystemPrompt";
 import type { DataAgent } from "@/lib/agent/dataAgent/createDataAgent/createDataAgent";
@@ -20,8 +26,10 @@ function _coldResponse(state: ColdModelState): AssistantMessage {
     return textMessage(state.calls === 1 ? "Kept cold answer" : "Retry answer");
   }
   return toolCallMessage("lookup_values", {
-    table: "t0", column: "status",
-    values: [{ named: state.lateValue, forms: [] }], question: "Which status?",
+    table: "t0",
+    column: "status",
+    values: [{ named: state.lateValue, forms: [] }],
+    question: "Which status?",
   });
 }
 
@@ -31,8 +39,12 @@ function _createColdStream(state: ColdModelState): StreamFn {
   return (...args) => {
     state.payloads.push(JSON.stringify(args[1].messages));
     state.calls += 1;
-    if (args[2]?.signal?.aborted) { return aborted(...args); }
-    if (state.calls === 1 && state.first === "error") { return failed(...args); }
+    if (args[2]?.signal?.aborted) {
+      return aborted(...args);
+    }
+    if (state.calls === 1 && state.first === "error") {
+      return failed(...args);
+    }
     return scriptedStream([_coldResponse(state)])(...args);
   };
 }
@@ -46,7 +58,9 @@ export function createColdRetryAgent(options: {
   const { host, datasets, model } = options;
   vi.spyOn(host, "readColumnValues").mockResolvedValue([model.lateValue]);
   return createDataAgent({
-    datasets, host, today: "2026-12-22",
+    datasets,
+    host,
+    today: "2026-12-22",
     policy: { primary: { model: MODEL, thinkingLevel: "off" } },
     streamFn: _createColdStream(model),
   });

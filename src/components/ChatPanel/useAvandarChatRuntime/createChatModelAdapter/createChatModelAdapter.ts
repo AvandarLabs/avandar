@@ -279,7 +279,8 @@ type RunChatModelTurnOptions = {
 };
 
 type ConsentedTurn = Extract<
-  Awaited<ReturnType<typeof _verifyConsentAndCollectAcks>>, { status: "ok" }
+  Awaited<ReturnType<typeof _verifyConsentAndCollectAcks>>,
+  { status: "ok" }
 >;
 
 function _dispatchConsentedTurn(options: {

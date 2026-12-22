@@ -1,7 +1,10 @@
 import { useEffect } from "react";
 import { DashboardEditorStateManager } from "@/views/DashboardApp/DashboardEditorStateManager/DashboardEditorStateManager";
 import { areDashboardSeedVersionsEqual } from "@/views/DashboardApp/DashboardEditorStateManager/dashboardSeedVersionHelpers/dashboardSeedVersionHelpers";
-import { clearFailedDashboardSave, subscribeToDashboardSaveSettlement } from "./dashboardSaveQueue";
+import {
+  clearFailedDashboardSave,
+  subscribeToDashboardSaveSettlement,
+} from "./dashboardSaveQueue";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
 import type { AvaPageData } from "@/views/DashboardApp/AvaPage/AvaPage.types";
 import type { DashboardEditorSeedVersion } from "@/views/DashboardApp/DashboardEditorStateManager/DashboardEditorStateManager";
@@ -14,7 +17,6 @@ export type DashboardEditorSeed = {
   retireFailedSave?: boolean;
 };
 
-
 type RegisterActiveDashboardOptions = {
   dashboardId: Dashboard.Id;
   workspaceId: Dashboard.T["workspaceId"];
@@ -22,7 +24,9 @@ type RegisterActiveDashboardOptions = {
   dispatch: ReturnType<typeof DashboardEditorStateManager.useDispatch>;
 };
 
-function useRetireAuthoritativeRecovery(options: RegisterActiveDashboardOptions): void {
+function useRetireAuthoritativeRecovery(
+  options: RegisterActiveDashboardOptions,
+): void {
   const { dashboardId, seed } = options;
   const state = DashboardEditorStateManager.useState();
   useEffect(
@@ -46,7 +50,9 @@ function useRetireAuthoritativeRecovery(options: RegisterActiveDashboardOptions)
   );
 }
 
-function useDashboardSaveSubscription(options: Pick<RegisterActiveDashboardOptions, "dashboardId" | "dispatch">): void {
+function useDashboardSaveSubscription(
+  options: Pick<RegisterActiveDashboardOptions, "dashboardId" | "dispatch">,
+): void {
   const { dashboardId, dispatch } = options;
   useEffect(
     function registerActiveDashboard() {
@@ -75,7 +81,9 @@ function useDashboardSaveSubscription(options: Pick<RegisterActiveDashboardOptio
 }
 
 /** Reconciles the seed and subscribes to its editor save settlements. */
-export function useRegisterActiveDashboard(options: RegisterActiveDashboardOptions): void {
+export function useRegisterActiveDashboard(
+  options: RegisterActiveDashboardOptions,
+): void {
   const { dashboardId, seed, dispatch } = options;
   useRetireAuthoritativeRecovery(options);
   useEffect(
@@ -86,4 +94,3 @@ export function useRegisterActiveDashboard(options: RegisterActiveDashboardOptio
   );
   useDashboardSaveSubscription({ dashboardId, dispatch });
 }
-

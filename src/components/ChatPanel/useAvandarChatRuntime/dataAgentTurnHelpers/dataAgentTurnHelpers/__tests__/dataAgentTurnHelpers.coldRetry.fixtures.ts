@@ -2,27 +2,36 @@ import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForT
 import { buildAgentTurnInputs } from "../../buildAgentTurnInputs";
 import { createAgentConversation } from "../../createConversationAgentHost/createConversationAgentHost";
 import { askConversationDataAgent } from "../dataAgentTurnHelpers";
-import { makeOwnershipTurn } from "./dataAgentTurnHelpers.ownership.fixtures";
 import { createColdRetryAgent } from "./dataAgentTurnHelpers.coldRetry.agent.fixtures";
-import type { ColdModelState } from "./dataAgentTurnHelpers.coldRetry.agent.fixtures";
+import { makeOwnershipTurn } from "./dataAgentTurnHelpers.ownership.fixtures";
+import type { DataAgentDataset } from "$/agent/dataAgent/buildDataAgentSystemPrompt";
 import type { User } from "$/models/User/User";
 import type { Workspace } from "$/models/Workspace/Workspace";
-import type { DataAgentDataset } from "$/agent/dataAgent/buildDataAgentSystemPrompt";
-import type { AgentConversationState, DataAgentConversation, DataAgentTurnOptions } from "../../dataAgentConversation.types";
+import type {
+  AgentConversationState,
+  DataAgentConversation,
+  DataAgentTurnOptions,
+} from "../../dataAgentConversation.types";
 import type { AgentTurnInputs } from "../dataAgentTurnHelpers";
+import type { ColdModelState } from "./dataAgentTurnHelpers.coldRetry.agent.fixtures";
 import type { ChatModelRunResult } from "@assistant-ui/react";
 
 /** Unique stored and latest strings for exact request occurrence assertions. */
 export const COLD_THREAD = [
-  "Stored user U1", "Stored assistant A1", "Cold latest U2",
+  "Stored user U1",
+  "Stored assistant A1",
+  "Cold latest U2",
 ] as const;
 /** A matched value whose late consent must not enter the retried request. */
 export const COLD_LATE_VALUE = "Late approved private status";
 
-const DATASETS: readonly DataAgentDataset[] = [{
-  id: "aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa", name: "Cases",
-  columns: [{ name: "status", dataType: "VARCHAR" }],
-}];
+const DATASETS: readonly DataAgentDataset[] = [
+  {
+    id: "aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa",
+    name: "Cases",
+    columns: [{ name: "status", dataType: "VARCHAR" }],
+  },
+];
 type ColdHarnessState = {
   workspaceId: Workspace.Id;
   conversations: Map<string, DataAgentConversation>;
@@ -31,57 +40,81 @@ type ColdHarnessState = {
   model: ColdModelState;
 };
 type ColdRetryHarness = {
-  run: (thread: readonly string[], signal?: AbortSignal) => Promise<ChatModelRunResult>;
+  run: (
+    thread: readonly string[],
+    signal?: AbortSignal,
+  ) => Promise<ChatModelRunResult>;
   payloads: string[];
   buildContexts: boolean[];
   readConversation: () => DataAgentConversation;
 };
 
 function _makeColdTurn(options: {
-  state: ColdHarnessState; thread: readonly string[]; signal?: AbortSignal;
+  state: ColdHarnessState;
+  thread: readonly string[];
+  signal?: AbortSignal;
 }): DataAgentTurnOptions {
   return makeOwnershipTurn({
-    workspaceId: options.state.workspaceId, chatGeneration: 0,
+    workspaceId: options.state.workspaceId,
+    chatGeneration: 0,
     abortSignal: options.signal,
     currentUser: createPartialDoubleForTest<User.T>({ id: "user-1" }),
     apiMessages: options.thread.map((content, index) => {
-      return { __type: "ChatClientMessage", role: index % 2 === 0 ? "user" : "assistant", content };
+      return {
+        __type: "ChatClientMessage",
+        role: index % 2 === 0 ? "user" : "assistant",
+        content,
+      };
     }),
   });
 }
 
 function _coldTurnInputs(options: {
-  state: ColdHarnessState; conversation: DataAgentConversation;
-  turn: DataAgentTurnOptions; context?: { isNew: boolean };
+  state: ColdHarnessState;
+  conversation: DataAgentConversation;
+  turn: DataAgentTurnOptions;
+  context?: { isNew: boolean };
 }): AgentTurnInputs {
   options.state.buildContexts.push(Boolean(options.context?.isNew));
   return buildAgentTurnInputs({
-    conversation: options.conversation, turn: options.turn,
-    datasets: DATASETS, privacy: "hosted", pageContext: undefined,
+    conversation: options.conversation,
+    turn: options.turn,
+    datasets: DATASETS,
+    privacy: "hosted",
+    pageContext: undefined,
     isNewConversation: options.context?.isNew,
   });
 }
 
 function _createColdConversation(options: {
-  state: ColdHarnessState; turnRef: AgentConversationState["turnRef"];
+  state: ColdHarnessState;
+  turnRef: AgentConversationState["turnRef"];
 }): DataAgentConversation {
   const { state, turnRef } = options;
   state.conversation = createAgentConversation({
-    turnRef, datasets: DATASETS,
+    turnRef,
+    datasets: DATASETS,
     createDataAgent: (host) => {
-      return createColdRetryAgent({ host, datasets: DATASETS, model: state.model });
+      return createColdRetryAgent({
+        host,
+        datasets: DATASETS,
+        model: state.model,
+      });
     },
   });
   return state.conversation;
 }
 
 function _runColdQuestion(options: {
-  state: ColdHarnessState; thread: readonly string[]; signal?: AbortSignal;
+  state: ColdHarnessState;
+  thread: readonly string[];
+  signal?: AbortSignal;
 }): Promise<ChatModelRunResult> {
   const { state } = options;
   const turn = _makeColdTurn(options);
   return askConversationDataAgent({
-    conversations: state.conversations, turn,
+    conversations: state.conversations,
+    turn,
     buildTurnInputs: (conversation, context) => {
       return _coldTurnInputs({ state, conversation, turn, context });
     },
@@ -92,17 +125,23 @@ function _runColdQuestion(options: {
 }
 
 /** Retains the real conversation host, Pi request and lookup tool on retry. */
-export function makeColdRetryHarness(first: ColdModelState["first"]): ColdRetryHarness {
+export function makeColdRetryHarness(
+  first: ColdModelState["first"],
+): ColdRetryHarness {
   const state: ColdHarnessState = {
     workspaceId: `cold-retry-${crypto.randomUUID()}` as Workspace.Id,
-    conversations: new Map(), buildContexts: [],
+    conversations: new Map(),
+    buildContexts: [],
     model: { first, calls: 0, payloads: [], lateValue: COLD_LATE_VALUE },
   };
   return {
-    payloads: state.model.payloads, buildContexts: state.buildContexts,
+    payloads: state.model.payloads,
+    buildContexts: state.buildContexts,
     run: (thread, signal): Promise<ChatModelRunResult> => {
       return _runColdQuestion({ state, thread, signal });
     },
-    readConversation: (): DataAgentConversation => { return state.conversation!; },
+    readConversation: (): DataAgentConversation => {
+      return state.conversation!;
+    },
   };
 }

@@ -53,7 +53,10 @@ describe("buildAgentTurnInputs per-turn dashboard inventory and hosted privacy",
     });
     const shadowSet = conversation.dashboardAliases?.shadowedAliases;
     expect(first.unmaskReplyText?.("[dashboard 1]")).toBe("Draft");
-    const nextTurn = { ..._makeTurn("Use the attached dashboard"), gadgetContext };
+    const nextTurn = {
+      ..._makeTurn("Use the attached dashboard"),
+      gadgetContext,
+    };
     conversation.turnRef.current = nextTurn;
     conversation.hasCommittedInitialRecap = true;
     const second = buildAgentTurnInputs({

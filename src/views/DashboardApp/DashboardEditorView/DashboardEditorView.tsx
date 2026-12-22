@@ -1,4 +1,3 @@
-import { useRegisterActiveDashboard, type DashboardEditorSeed } from "./useRegisterActiveDashboard";
 import { useLingui } from "@lingui/react/macro";
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useMemo, useRef } from "react";
@@ -10,9 +9,7 @@ import { getAvaPageMetadataFromDashboard } from "@/views/DashboardApp/AvaPage/ut
 import { upgradeAvaPageData } from "@/views/DashboardApp/AvaPage/utils/upgradeAvaPageData";
 import { useDashboardEditBridge } from "@/views/DashboardApp/DashboardEditorStateManager/DashboardEditBridgeContext";
 import { DashboardEditorStateManager } from "@/views/DashboardApp/DashboardEditorStateManager/DashboardEditorStateManager";
-import {
-  compareDashboardSeedVersions,
-} from "@/views/DashboardApp/DashboardEditorStateManager/dashboardSeedVersionHelpers/dashboardSeedVersionHelpers";
+import { compareDashboardSeedVersions } from "@/views/DashboardApp/DashboardEditorStateManager/dashboardSeedVersionHelpers/dashboardSeedVersionHelpers";
 import { DashboardEditorContent } from "@/views/DashboardApp/DashboardEditorView/DashboardEditorContent";
 import {
   enqueueDashboardSave,
@@ -24,6 +21,10 @@ import {
   useDashboardPuckConfig,
 } from "@/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/useDashboardPuckConfig";
 import { useDashboardDocumentTitle } from "@/views/DashboardApp/useDashboardDocumentTitle";
+import {
+  useRegisterActiveDashboard,
+  type DashboardEditorSeed,
+} from "./useRegisterActiveDashboard";
 import "@puckeditor/core/puck.css";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
 import type { AvaPageData } from "@/views/DashboardApp/AvaPage/AvaPage.types";
@@ -34,7 +35,6 @@ type Props = {
   dashboard: Dashboard.T;
   workspaceSlug: string;
 };
-
 
 function _getInitialEditorData(
   options: Readonly<{ dashboard: Dashboard.T; untitledDashboard: string }>,
@@ -76,7 +76,6 @@ function _getInitialEditorData(
     retireFailedSave: !!loadedRowIsNewer,
   };
 }
-
 
 type SaveDashboardOptions = Readonly<{
   dashboard: Dashboard.T;
@@ -177,7 +176,9 @@ type DashboardEditingContext = {
   savedMessage: string;
 };
 
-function useDashboardEditingContext(dashboard: Readonly<Dashboard.T>): DashboardEditingContext {
+function useDashboardEditingContext(
+  dashboard: Readonly<Dashboard.T>,
+): DashboardEditingContext {
   const { t, i18n } = useLingui();
   const [appRoles] = useUserAppRoles();
   const dispatch = DashboardEditorStateManager.useDispatch();
@@ -190,8 +191,15 @@ function useDashboardEditingContext(dashboard: Readonly<Dashboard.T>): Dashboard
     seed,
     dispatch,
   });
-  return { i18n, appRoles, dispatch, editorState, dashboardTitle, seed,
-    savedMessage: t`Dashboard saved successfully!` };
+  return {
+    i18n,
+    appRoles,
+    dispatch,
+    editorState,
+    dashboardTitle,
+    seed,
+    savedMessage: t`Dashboard saved successfully!`,
+  };
 }
 
 function useDashboardContextSave(options: {
@@ -203,29 +211,40 @@ function useDashboardContextSave(options: {
   return useSaveDashboard({
     dashboard,
     dashboardTitle: context.dashboardTitle,
-    seedVersion: editorState.activeDashboardId === dashboard.id
-      ? (editorState.seedVersion ?? seed.seedVersion) : seed.seedVersion,
+    seedVersion:
+      editorState.activeDashboardId === dashboard.id
+        ? (editorState.seedVersion ?? seed.seedVersion)
+        : seed.seedVersion,
     savedMessage: context.savedMessage,
     dispatch: context.dispatch,
   });
 }
 
-function useDashboardEditorViewState(dashboard: Readonly<Dashboard.T>): DashboardEditorViewState {
+function useDashboardEditorViewState(
+  dashboard: Readonly<Dashboard.T>,
+): DashboardEditorViewState {
   const context = useDashboardEditingContext(dashboard);
-  const { i18n, appRoles, dispatch, editorState, dashboardTitle, seed } = context;
+  const { i18n, appRoles, dispatch, editorState, dashboardTitle, seed } =
+    context;
   const puckConfig = useDashboardPuckConfig({
-    dashboardTitle, workspaceId: dashboard.workspaceId,
-    dashboardId: dashboard.id, i18n,
+    dashboardTitle,
+    workspaceId: dashboard.workspaceId,
+    dashboardId: dashboard.id,
+    i18n,
   });
   const onSave = useDashboardContextSave({ dashboard, context });
   const metadata = useDashboardEditorMetadata(dashboard);
   return {
-    dashboardTitle, editorData: editorState.editorData,
+    dashboardTitle,
+    editorData: editorState.editorData,
     editorRevision: editorState.editorRevision,
     hasUnsavedChanges: editorState.hasUnsavedChanges,
     initialEditorData: seed.editorData,
     isShareOnlyAccess: !!appRoles && !appRoles.dashboards,
-    metadata, onSave, puckConfig, dispatch,
+    metadata,
+    onSave,
+    puckConfig,
+    dispatch,
   };
 }
 

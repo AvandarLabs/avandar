@@ -84,7 +84,10 @@ function _recordAskResult(options: {
 }): void {
   const { conversation, turn, isKept } = options;
   if (conversation.turnRef.current === turn) {
-    conversation.lastAsk = createAgentAskRecord({ apiMessages: turn.apiMessages, isKept });
+    conversation.lastAsk = createAgentAskRecord({
+      apiMessages: turn.apiMessages,
+      isKept,
+    });
   }
 }
 
@@ -98,17 +101,17 @@ type CommitRetainedRecapOptions = {
 
 function _commitRetainedRecap(options: CommitRetainedRecapOptions): void {
   const { conversation, turn, completed, initialLength, signal } = options;
-    const promptRemains =
-      completed ||
-      conversation.dataAgent.agent.state.messages.length > initialLength;
-    if (
-      !signal.aborted &&
-      promptRemains &&
-      conversation.turnRef.current === turn
-    ) {
-      conversation.hasCommittedInitialRecap = true;
-      conversation.initialRecapPrefix = undefined;
-    }
+  const promptRemains =
+    completed ||
+    conversation.dataAgent.agent.state.messages.length > initialLength;
+  if (
+    !signal.aborted &&
+    promptRemains &&
+    conversation.turnRef.current === turn
+  ) {
+    conversation.hasCommittedInitialRecap = true;
+    conversation.initialRecapPrefix = undefined;
+  }
 }
 
 type RecordConversationAskOptions<Reply> = Readonly<{
@@ -117,10 +120,12 @@ type RecordConversationAskOptions<Reply> = Readonly<{
   ask: (signal: AbortSignal) => Promise<Reply>;
 }>;
 
-function _createAskRecorder(options: Pick<
-  RecordConversationAskOptions<unknown>, "conversation" | "turn"
->): (isKept: boolean) => void {
-  const record = (isKept: boolean): void => { _recordAskResult({ ...options, isKept }); };
+function _createAskRecorder(
+  options: Pick<RecordConversationAskOptions<unknown>, "conversation" | "turn">,
+): (isKept: boolean) => void {
+  const record = (isKept: boolean): void => {
+    _recordAskResult({ ...options, isKept });
+  };
   if (options.turn.abortSignal?.aborted) {
     record(false);
     throw _createAbortError();
@@ -151,7 +156,10 @@ export async function recordConversationAsk<Reply>(
     throw error;
   } finally {
     _commitRetainedRecap({
-      conversation, turn, completed, initialLength,
+      conversation,
+      turn,
+      completed,
+      initialLength,
       signal: bound.controller.signal,
     });
     bound.cleanup();

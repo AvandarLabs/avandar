@@ -39,9 +39,12 @@ type CaptureOwnershipGuardOptions = {
   workspaceId: Workspace.Id;
 };
 
-function _createGenerationGuard(options: Pick<
-  CaptureOwnershipGuardOptions, "adapterOptions" | "generation" | "abortSignal"
->): () => boolean {
+function _createGenerationGuard(
+  options: Pick<
+    CaptureOwnershipGuardOptions,
+    "adapterOptions" | "generation" | "abortSignal"
+  >,
+): () => boolean {
   const { adapterOptions, generation, abortSignal } = options;
   return (): boolean => {
     return (
@@ -49,13 +52,15 @@ function _createGenerationGuard(options: Pick<
       Boolean(abortSignal?.aborted)
     );
   };
-
 }
 
-function _captureOwnershipGuard(options: CaptureOwnershipGuardOptions): Pick<
-  TurnContextSnapshot, "ownershipClaim" | "isGenerationStale" | "finishIfCurrent"
+function _captureOwnershipGuard(
+  options: CaptureOwnershipGuardOptions,
+): Pick<
+  TurnContextSnapshot,
+  "ownershipClaim" | "isGenerationStale" | "finishIfCurrent"
 > {
-  const { adapterOptions, generation, abortSignal, isAgentTurn, workspaceId } = options;
+  const { generation, abortSignal, isAgentTurn, workspaceId } = options;
   const isGenerationStale = _createGenerationGuard(options);
   const ownershipClaim = isAgentTurn
     ? claimTurnAtAdapterEntry({
@@ -76,7 +81,9 @@ function _captureOwnershipGuard(options: CaptureOwnershipGuardOptions): Pick<
   return {
     ownershipClaim,
     isGenerationStale: isTurnStale,
-    finishIfCurrent: (result) => { return isTurnStale() ? { content: [] } : result; },
+    finishIfCurrent: (result) => {
+      return isTurnStale() ? { content: [] } : result;
+    },
   };
 }
 
@@ -91,7 +98,11 @@ export function captureChatTurnSnapshot(options: {
   const isAgentTurn = sessionKind === "data" && DataAgentFeature.isEnabled();
   const workspaceId = adapterOptions.workspaceIdRef.current;
   const guards = _captureOwnershipGuard({
-    adapterOptions, generation, abortSignal, isAgentTurn, workspaceId,
+    adapterOptions,
+    generation,
+    abortSignal,
+    isAgentTurn,
+    workspaceId,
   });
   return {
     ...guards,

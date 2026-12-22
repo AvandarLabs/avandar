@@ -6,9 +6,19 @@ import { prepareTurnMessages } from "@/components/ChatPanel/useAvandarChatRuntim
 import { createAddDashboardBlockTool } from "@/lib/agent/dataAgent/createDataAgentTools/addDashboardBlockTool";
 import { createDataAgentRunState } from "@/lib/agent/dataAgent/DataAgentRunState";
 import { runDataAgentTurn } from "../runDataAgentTurn";
-import { DATASET_A, DASHBOARD_ID, makeAgentPage, makeDataAgentTurn } from "./runDataAgentTurn.fixtures";
-import { askMock, createAgentPageContextMock, createDataAgentMock, getAllDatasetsMock } from "./runDataAgentTurn.mentions.fixtures";
 import { makeAliasEditor } from "./runDataAgentTurn.aliasHistory.editor.fixtures";
+import {
+  DATASET_A,
+  DASHBOARD_ID,
+  makeAgentPage,
+  makeDataAgentTurn,
+} from "./runDataAgentTurn.fixtures";
+import {
+  askMock,
+  createAgentPageContextMock,
+  createDataAgentMock,
+  getAllDatasetsMock,
+} from "./runDataAgentTurn.mentions.fixtures";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { ThreadMessages } from "@/components/ChatPanel/useAvandarChatRuntime/createChatModelAdapter/prepareTurnMessages";
 import type { DataAgentTurnOptions } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentConversation.types";
@@ -22,11 +32,16 @@ vi.mock("@/lib/analytics/AnalyticsClient", () => {
 });
 
 type MakeAliasHistoryHarnessOptions = {
-  pageName?: string; history?: boolean; earlierUser?: string;
-  earlierAssistant?: string; candidates?: AgentDashboardCandidate[];
+  pageName?: string;
+  history?: boolean;
+  earlierUser?: string;
+  earlierAssistant?: string;
+  candidates?: AgentDashboardCandidate[];
 };
 type AliasRunOptions = {
-  continueThread?: boolean; requested?: string; signal?: AbortSignal;
+  continueThread?: boolean;
+  requested?: string;
+  signal?: AbortSignal;
   gadgetContext?: DataAgentTurnOptions["gadgetContext"];
 };
 type AliasModelScript = (host: DataAgentHost) => Promise<{ text: string }>;
@@ -36,47 +51,85 @@ type StoredAliasMessage = {
   metadata?: ReturnType<typeof HostedAnswerText.toMetadata>;
 };
 type AliasScriptState = {
-  prompts: string[]; outcomes: string[]; requested: string;
+  prompts: string[];
+  outcomes: string[];
+  requested: string;
   modelScript?: AliasModelScript;
 };
 type AliasTurnState = {
-  workspaceId: Workspace.Id; history: StoredAliasMessage[];
+  workspaceId: Workspace.Id;
+  history: StoredAliasMessage[];
   lastStored: StoredAliasMessage[];
   editor: ReturnType<typeof makeAliasEditor>["editor"];
 };
-type AliasHistoryHarness = Pick<ReturnType<typeof makeAliasEditor>, "initial" | "submit" | "read"> & {
-  prompts: string[]; outcomes: string[];
+type AliasHistoryHarness = Pick<
+  ReturnType<typeof makeAliasEditor>,
+  "initial" | "submit" | "read"
+> & {
+  prompts: string[];
+  outcomes: string[];
   setModelScript: (script: AliasModelScript) => void;
-  run: (question: string, options?: AliasRunOptions) => Promise<ChatModelRunResult>;
+  run: (
+    question: string,
+    options?: AliasRunOptions,
+  ) => Promise<ChatModelRunResult>;
 };
 
-function _storedAliasHistory(options: MakeAliasHistoryHarnessOptions): StoredAliasMessage[] {
-  if (options.history === false) { return []; }
+function _storedAliasHistory(
+  options: MakeAliasHistoryHarnessOptions,
+): StoredAliasMessage[] {
+  if (options.history === false) {
+    return [];
+  }
   return [
-    { role: "user", content: [{ type: "text", text: options.earlierUser ?? "Inspect the previous dashboard" }] },
-    { role: "assistant", content: [{ type: "text", text: "Earlier dashboard edited." }],
-      metadata: HostedAnswerText.toMetadata(options.earlierAssistant ?? "Added to [dashboard 1].") },
+    {
+      role: "user",
+      content: [
+        {
+          type: "text",
+          text: options.earlierUser ?? "Inspect the previous dashboard",
+        },
+      ],
+    },
+    {
+      role: "assistant",
+      content: [{ type: "text", text: "Earlier dashboard edited." }],
+      metadata: HostedAnswerText.toMetadata(
+        options.earlierAssistant ?? "Added to [dashboard 1].",
+      ),
+    },
   ];
 }
 
-function _installAliasContext(options: { name: string; candidates?: AgentDashboardCandidate[] }): void {
+function _installAliasContext(options: {
+  name: string;
+  candidates?: AgentDashboardCandidate[];
+}): void {
   getAllDatasetsMock.mockResolvedValue([DATASET_A]);
   createAgentPageContextMock.mockResolvedValue({
-    app: "dashboard", dashboard: { id: DASHBOARD_ID, name: options.name, tiles: [] },
+    app: "dashboard",
+    dashboard: { id: DASHBOARD_ID, name: options.name, tiles: [] },
   });
   vi.mocked(loadWorkspaceDashboardCandidates).mockResolvedValue(
     options.candidates ?? [{ id: DASHBOARD_ID, name: options.name }],
   );
 }
 
-async function _executeAliasTool(options: { host: DataAgentHost; script: AliasScriptState }): Promise<{
-  text: string; state: ReturnType<typeof createDataAgentRunState>;
+async function _executeAliasTool(options: {
+  host: DataAgentHost;
+  script: AliasScriptState;
+}): Promise<{
+  text: string;
+  state: ReturnType<typeof createDataAgentRunState>;
 }> {
   const state = createDataAgentRunState();
-  const tool = createAddDashboardBlockTool(createPartialDoubleForTest<QueryToolContext>({ host: options.host, state }));
+  const tool = createAddDashboardBlockTool(
+    createPartialDoubleForTest<QueryToolContext>({ host: options.host, state }),
+  );
   const result = await tool.execute("adversarial-alias", {
     dashboard: options.script.requested,
-    block: { kind: "HeadingBlock", text: "Notes" }, summary: "Add notes",
+    block: { kind: "HeadingBlock", text: "Notes" },
+    summary: "Add notes",
   });
   options.script.outcomes.push(String(result.details.outcome));
   return { text: "Done.", state };
@@ -88,38 +141,63 @@ function _installAliasModel(script: AliasScriptState): void {
   });
   askMock.mockImplementation(async (prompt: string) => {
     script.prompts.push(prompt);
-    const host = createDataAgentMock.mock.calls.at(-1)![0].host as DataAgentHost;
-    return script.modelScript ? script.modelScript(host) : _executeAliasTool({ host, script });
+    const host = createDataAgentMock.mock.calls.at(-1)![0]
+      .host as DataAgentHost;
+    return script.modelScript
+      ? script.modelScript(host)
+      : _executeAliasTool({ host, script });
   });
 }
 
 function _storeAliasQuestion(options: {
-  state: AliasTurnState; question: string; turnOptions: AliasRunOptions;
+  state: AliasTurnState;
+  question: string;
+  turnOptions: AliasRunOptions;
 }): ThreadMessages {
   const { state, question, turnOptions } = options;
   const previous = turnOptions.continueThread
-    ? [...state.lastStored, { role: "assistant" as const, content: [{ type: "text" as const, text: "Done." }] }]
+    ? [
+        ...state.lastStored,
+        {
+          role: "assistant" as const,
+          content: [{ type: "text" as const, text: "Done." }],
+        },
+      ]
     : state.history;
-  state.lastStored = [...previous, { role: "user", content: [{ type: "text", text: question }] }];
-  return createPartialDoubleForTest<ThreadMessages>(JSON.parse(JSON.stringify(state.lastStored)));
-
+  state.lastStored = [
+    ...previous,
+    { role: "user", content: [{ type: "text", text: question }] },
+  ];
+  return createPartialDoubleForTest<ThreadMessages>(
+    JSON.parse(JSON.stringify(state.lastStored)),
+  );
 }
 
 async function _runAliasTurn(options: {
-  state: AliasTurnState; script: AliasScriptState;
-  question: string; turnOptions: AliasRunOptions;
+  state: AliasTurnState;
+  script: AliasScriptState;
+  question: string;
+  turnOptions: AliasRunOptions;
 }): Promise<ChatModelRunResult> {
   const { state, script, question, turnOptions } = options;
   script.requested = turnOptions.requested ?? "[dashboard 1]";
   const messages = _storeAliasQuestion({ state, question, turnOptions });
   const prepared = await prepareTurnMessages({
-    messages, attachedRefs: [], workspaceId: state.workspaceId, isAgentTurn: true,
+    messages,
+    attachedRefs: [],
+    workspaceId: state.workspaceId,
+    isAgentTurn: true,
   });
-  return runDataAgentTurn({
-    ...makeDataAgentTurn(state.workspaceId, "unused"),
-    apiMessages: prepared.apiMessages, gadgetContext: turnOptions.gadgetContext,
-    dashboardEditor: state.editor, abortSignal: turnOptions.signal,
-  }, makeAgentPage(`/acme/dashboards/edit/${DASHBOARD_ID}`));
+  return runDataAgentTurn(
+    {
+      ...makeDataAgentTurn(state.workspaceId, "unused"),
+      apiMessages: prepared.apiMessages,
+      gadgetContext: turnOptions.gadgetContext,
+      dashboardEditor: state.editor,
+      abortSignal: turnOptions.signal,
+    },
+    makeAgentPage(`/acme/dashboards/edit/${DASHBOARD_ID}`),
+  );
 }
 
 function _aliasHarnessControls(options: {
@@ -129,9 +207,14 @@ function _aliasHarnessControls(options: {
 }): AliasHistoryHarness {
   const { editor, state, script } = options;
   return {
-    initial: editor.initial, submit: editor.submit, read: editor.read,
-    prompts: script.prompts, outcomes: script.outcomes,
-    setModelScript: (modelScript: AliasModelScript): void => { script.modelScript = modelScript; },
+    initial: editor.initial,
+    submit: editor.submit,
+    read: editor.read,
+    prompts: script.prompts,
+    outcomes: script.outcomes,
+    setModelScript: (modelScript: AliasModelScript): void => {
+      script.modelScript = modelScript;
+    },
     run: (question, turnOptions = {}): Promise<ChatModelRunResult> => {
       return _runAliasTurn({ state, script, question, turnOptions });
     },
@@ -139,15 +222,24 @@ function _aliasHarnessControls(options: {
 }
 
 /** Actual hosted adapter and tool path backed by a mutable document sink. */
-export function makeAliasHistoryHarness(options: MakeAliasHistoryHarnessOptions): AliasHistoryHarness {
+export function makeAliasHistoryHarness(
+  options: MakeAliasHistoryHarnessOptions,
+): AliasHistoryHarness {
   const name = options.pageName ?? "Current dashboard";
   const editor = makeAliasEditor(name);
   const history = _storedAliasHistory(options);
   const state: AliasTurnState = {
-    workspaceId: `workspace-alias-history-${crypto.randomUUID()}` as Workspace.Id,
-    editor: editor.editor, history, lastStored: history,
+    workspaceId:
+      `workspace-alias-history-${crypto.randomUUID()}` as Workspace.Id,
+    editor: editor.editor,
+    history,
+    lastStored: history,
   };
-  const script: AliasScriptState = { prompts: [], outcomes: [], requested: "[dashboard 1]" };
+  const script: AliasScriptState = {
+    prompts: [],
+    outcomes: [],
+    requested: "[dashboard 1]",
+  };
   _installAliasContext({ name, candidates: options.candidates });
   _installAliasModel(script);
   return _aliasHarnessControls({ editor, state, script });

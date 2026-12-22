@@ -181,13 +181,17 @@ function _appendExternalBlock(options: {
 
 function _matchesReentryVersion(options: {
   row: Dashboard.T;
-  expected: Parameters<QueuedDashboardSave["saveIfUnchangedAsync"]>[0]["expectedVersion"];
+  expected: Parameters<
+    QueuedDashboardSave["saveIfUnchangedAsync"]
+  >[0]["expectedVersion"];
 }): boolean {
   const { row, expected } = options;
-  return expected.updatedAt === row.updatedAt &&
+  return (
+    expected.updatedAt === row.updatedAt &&
     expected.snapshotRevision === row.snapshotRevision &&
     expected.snapshotTransitionKind === row.snapshotTransitionKind &&
-    expected.snapshotTransitionRevision === row.snapshotTransitionRevision;
+    expected.snapshotTransitionRevision === row.snapshotTransitionRevision
+  );
 }
 
 function _installReentryPersistence(options: {

@@ -18,8 +18,13 @@ type AliasEditorHarness = {
 function _initialAliasState(name: string): DashboardEditorAppState {
   return {
     activeDashboardId: DASHBOARD_ID,
-    editorData: upgradeAvaPageData({ root: { props: { title: name } }, content: [] }),
-    editorRevision: 1, hasUnsavedChanges: false, appendedBlockIds: [],
+    editorData: upgradeAvaPageData({
+      root: { props: { title: name } },
+      content: [],
+    }),
+    editorRevision: 1,
+    hasUnsavedChanges: false,
+    appendedBlockIds: [],
   };
 }
 
@@ -29,9 +34,16 @@ function _aliasEditorBindings(options: {
 }): AliasEditorHarness["editor"] {
   const route = { dashboardId: DASHBOARD_ID, epoch: 1 };
   return createPartialDoubleForTest<AliasEditorHarness["editor"]>({
-    activeDashboardId: DASHBOARD_ID, route,
-    bridge: { getRoute: () => { return route; }, submit: options.submit },
-    dispatch: {}, getState: options.read,
+    activeDashboardId: DASHBOARD_ID,
+    route,
+    bridge: {
+      getRoute: () => {
+        return route;
+      },
+      submit: options.submit,
+    },
+    dispatch: {},
+    getState: options.read,
   });
 }
 
@@ -40,13 +52,27 @@ export function makeAliasEditor(name: string): AliasEditorHarness {
   let state = _initialAliasState(name);
   const initial = JSON.stringify(state.editorData);
   const submit = vi.fn(async (input: SubmitDashboardEditOptions) => {
-    const changed = applyDashboardEdit({ data: state.editorData!, edit: input.edit });
-    state = { ...state, editorData: changed.data, hasUnsavedChanges: changed.changed };
+    const changed = applyDashboardEdit({
+      data: state.editorData!,
+      edit: input.edit,
+    });
+    state = {
+      ...state,
+      editorData: changed.data,
+      hasUnsavedChanges: changed.changed,
+    };
     return "applied" as const;
   });
-  const editor = _aliasEditorBindings({ read: () => { return state; }, submit });
+  const editor = _aliasEditorBindings({
+    read: () => {
+      return state;
+    },
+    submit,
+  });
   return {
-    initial, submit, editor,
+    initial,
+    submit,
+    editor,
     read: (): DashboardEditorAppState["editorData"] => {
       return structuredClone(state.editorData);
     },

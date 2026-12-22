@@ -282,7 +282,6 @@ function _retainInitialPrefix(options: {
         return { ...message };
       });
   }
-
 }
 
 function _prepareConversationAsk(options: RunOwnedConversationOptions): {

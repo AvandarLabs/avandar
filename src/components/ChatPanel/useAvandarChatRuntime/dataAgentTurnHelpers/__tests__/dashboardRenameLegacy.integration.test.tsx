@@ -29,8 +29,11 @@ afterEach(async () => {
   await activateDashboardRenameLocale("en");
 });
 
-async function _postHostedMessages(prepared: Awaited<ReturnType<typeof prepareTurnMessages>>): Promise<{
-  posted: string; titleMaskRef: { current?: (text: string) => string };
+async function _postHostedMessages(
+  prepared: Awaited<ReturnType<typeof prepareTurnMessages>>,
+): Promise<{
+  posted: string;
+  titleMaskRef: { current?: (text: string) => string };
 }> {
   const post = vi
     .spyOn(APIClient, "post")
