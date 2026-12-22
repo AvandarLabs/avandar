@@ -1,3 +1,4 @@
+import { constant } from "@avandar/utils";
 import { setupI18n } from "@lingui/core";
 import { describe, expect, it } from "vitest";
 import { messages as arabicMessages } from "@/i18n/locales/ar/messages";
@@ -89,9 +90,7 @@ describe("dashboardBlockAddedMessage", () => {
           i18n: arabic,
           block: {
             kind: "ListBlock",
-            items: Array.from({ length: count }, () => {
-              return "a";
-            }),
+            items: Array.from({ length: count }, constant("a")),
           },
         }),
       ).toBe(expected);

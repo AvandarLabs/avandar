@@ -20,21 +20,21 @@ vi.mock(
 describe("applyChatModelTurnResponse", () => {
   it.each([
     {
-      condition: "when a dashboard is open",
+      outcome: "confirms the block it queued when a dashboard is open",
       dashboardId: "dashboard-1",
       expectedText: "Localized confirmation",
       expectedQueueCount: 1,
       expectedDashboardIds: ["dashboard-1"],
     },
     {
-      condition: "when no dashboard is open",
+      outcome: "asks to open a dashboard when none is open",
       dashboardId: undefined,
       expectedText: "Open a dashboard",
       expectedQueueCount: 0,
       expectedDashboardIds: [],
     },
   ])(
-    'replies $expectedText and queues $expectedQueueCount block(s) $condition',
+    "$outcome",
     async ({
       dashboardId,
       expectedText,
