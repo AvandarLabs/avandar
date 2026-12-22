@@ -162,10 +162,12 @@ function _guardHostForTurn(options: {
       return host.askUser(request);
     },
     approveValuesForModel: async (request) => {
-      if (!_isTurnActive({ state, turn: state.turnRef.current })) {
+      const turn = state.turnRef.current;
+      if (!_isTurnActive({ state, turn })) {
         return false;
       }
-      return host.approveValuesForModel(request);
+      const isApproved = await host.approveValuesForModel(request);
+      return _isTurnActive({ state, turn }) && isApproved;
     },
   };
 }

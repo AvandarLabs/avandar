@@ -126,6 +126,9 @@ async function _onResolvedUserPick({
     values: picked,
     reason: "picked_lookup",
   });
+  if (context.host.isTurnActive?.() === false) {
+    return "";
+  }
   if (!isApproved) {
     return "The user would not share the picked values. Explain how to filter for them in the Data Explorer.";
   }
@@ -251,7 +254,7 @@ async function _reportDataMatches({
     values: matchedValues,
     reason: "matched_lookup",
   });
-  if (!isApproved) {
+  if (!isApproved || context.host.isTurnActive?.() === false) {
     return [];
   }
   context.state.valuesSentToModel.push(...matchedValues);

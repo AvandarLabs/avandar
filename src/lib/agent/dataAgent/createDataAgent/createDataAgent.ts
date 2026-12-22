@@ -370,6 +370,8 @@ export function createDataAgent(
       if (askOptions?.signal?.aborted) {
         throw Object.assign(new Error("Aborted"), { name: "AbortError" });
       }
+      const transcriptLength = agent.state.messages.length;
+      const userTextsLength = state.userTexts.length;
       Object.assign(state, beginDataAgentRun(state, message));
       turnCounter.turns = 0;
       agent.state.tools = createDataAgentToolList(options, aliases, state);
@@ -385,14 +387,18 @@ export function createDataAgent(
       });
       try {
         await agent.prompt(message);
+        _throwIfModelCallFailed({ messages: agent.state.messages, state });
+        return _buildReply({
+          messages: agent.state.messages,
+          run: { state, usage, modelIds },
+        });
       } finally {
         unsubscribe();
+        if (askOptions?.signal?.aborted) {
+          agent.state.messages.length = transcriptLength;
+          state.userTexts.length = userTextsLength;
+        }
       }
-      _throwIfModelCallFailed({ messages: agent.state.messages, state });
-      return _buildReply({
-        messages: agent.state.messages,
-        run: { state, usage, modelIds },
-      });
     },
   };
 }

@@ -1,13 +1,17 @@
 import { describe, expect, it, vi } from "vitest";
 import {
   createAssistantMessage,
+  createEndingStreamFn,
   HOST,
   MODEL,
   scriptedStream,
+  textMessage,
+  toolCallMessage,
 } from "@/lib/agent/dataAgent/createDataAgent/__tests__/createDataAgent.fixtures";
 import { createDataAgent } from "@/lib/agent/dataAgent/createDataAgent/createDataAgent";
 import { MAX_QUERY_RUNS_PER_ANSWER } from "@/lib/agent/dataAgent/createDataAgentTools/runQueryTool";
 import type { DataAgentHost } from "@/lib/agent/dataAgent/DataAgentHost";
+import type { StreamFn } from "@earendil-works/pi-agent-core";
 import type { JsonObject } from "@earendil-works/pi-ai";
 
 const TEST_POLICY = { primary: { model: MODEL, thinkingLevel: "off" as const } };
@@ -38,6 +42,72 @@ function _batchCall(
 }
 
 describe("createDataAgent Pi batch termination and outcome priority", () => {
+  it("sends only kept history to the successor after a canceled lookup consent", async () => {
+    let resolveConsent!: (approved: boolean) => void;
+    const controller = new AbortController();
+    const approveValuesForModel = vi.fn(() => new Promise<boolean>((resolve) => {
+      resolveConsent = resolve;
+    }));
+    const script = scriptedStream([
+      textMessage("Kept answer"),
+      toolCallMessage("lookup_values", {
+        table: "t0", column: "status",
+        values: [{ named: "Late approved value", forms: [] }],
+        question: "Canceled lookup question",
+      }),
+      textMessage("Successor answer"),
+    ]);
+    const abortedStream = createEndingStreamFn("aborted");
+    let isSuccessor = false;
+    const successorMessages: string[] = [];
+    const streamFn: StreamFn = (...args) => {
+      if (isSuccessor) {
+        successorMessages.push(JSON.stringify(args[1].messages));
+      }
+      if (args[2]?.signal?.aborted) {
+        return abortedStream(...args);
+      }
+      return script(...args);
+    };
+    const dataAgent = createDataAgent({
+      datasets: [{ id: "aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa", name: "Cases", columns: [{ name: "status", dataType: "VARCHAR" }] }],
+      host: _makeHost({
+        readColumnValues: vi.fn().mockResolvedValue(["Late approved value"]),
+        approveValuesForModel,
+        isTurnActive: () => !controller.signal.aborted,
+      }),
+      policy: TEST_POLICY,
+      streamFn,
+      today: "2026-12-21",
+    });
+    await dataAgent.ask("Kept question");
+    const keptTranscript = structuredClone(dataAgent.agent.state.messages);
+    const canceled = dataAgent.ask("Canceled lookup question", { signal: controller.signal });
+    await vi.waitFor(() => expect(approveValuesForModel).toHaveBeenCalledTimes(1));
+    // The conversation lifecycle aborts Pi along with the per-ask signal.
+    controller.abort();
+    dataAgent.agent.abort();
+    resolveConsent(true);
+    const canceledReply = await canceled;
+    expect.soft(dataAgent.agent.state.messages).toEqual(keptTranscript);
+    expect.soft(canceledReply.state.userTexts).toEqual(["Kept question"]);
+    expect.soft(canceledReply.state.valuesSentToModel).toEqual([]);
+    expect.soft(canceledReply.state.questions).toEqual([]);
+
+    isSuccessor = true;
+    const successor = await dataAgent.ask("Continue from the kept answer");
+    expect(successor.text).toBe("Successor answer");
+    expect.soft(successor.state.userTexts).toEqual(["Kept question", "Continue from the kept answer"]);
+    expect(successorMessages).toHaveLength(1);
+    const successorPayload = successorMessages[0]!;
+    expect.soft(successorPayload).not.toContain("Late approved value");
+    expect.soft(successorPayload).not.toContain("Canceled lookup question");
+    expect(JSON.parse(successorPayload)).toEqual([
+      ...keptTranscript,
+      { role: "user", content: [{ type: "text", text: "Continue from the kept answer" }], timestamp: expect.any(Number) },
+    ]);
+  });
+
   it("stops after rename_dashboard in a [rename_dashboard, run_query] batch without running SQL or a second model call", async () => {
     const showQuery = vi.fn();
     const renameDashboard = vi
