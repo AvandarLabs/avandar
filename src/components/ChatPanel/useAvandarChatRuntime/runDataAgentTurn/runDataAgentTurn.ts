@@ -17,6 +17,7 @@ import {
   loadDataAgentDatasets,
 } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers";
 import { createDataAgent } from "@/lib/agent/dataAgent/createDataAgent/createDataAgent";
+import { claimConversationTurnOwnership, stillOwnsConversationTurn } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/turnOwnershipTracker";
 import type { DataAgentDataset } from "$/agent/dataAgent/buildDataAgentSystemPrompt";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { AgentPageInputs } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/buildAgentTurnInputs";
@@ -151,6 +152,14 @@ export async function runDataAgentTurn(
   options: Readonly<DataAgentTurnOptions>,
   page?: Readonly<AgentPageInputs>,
 ): Promise<ChatModelRunResult> {
+  const preclaimed = {
+    key: buildConversationKey(options),
+    seq: claimConversationTurnOwnership({
+      conversations: conversationsByChat,
+      key: buildConversationKey(options),
+      turn: options,
+    }),
+  };
   const existing = conversationsByChat.get(buildConversationKey(options));
   const datasets =
     existing?.datasets ?? (await loadDataAgentDatasets(options.workspaceId));
@@ -162,10 +171,21 @@ export async function runDataAgentTurn(
       )
     : undefined;
   const pageContext = pageRead?.pageContext;
+  if (
+    !options.abortSignal?.aborted &&
+    !stillOwnsConversationTurn({
+      conversations: conversationsByChat,
+      ...preclaimed,
+      turn: options,
+    })
+  ) {
+    return { content: [] };
+  }
   const turn: DataAgentTurnOptions = { ...options, pageContext };
   return askConversationDataAgent({
     conversations: conversationsByChat,
     turn,
+    preclaimed,
     buildTurnInputs: (conversation, context) => {
       return buildAgentTurnInputs({
         conversation,

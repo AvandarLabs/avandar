@@ -25,11 +25,14 @@ export type TurnConversation = {
   isRetry: boolean;
   /** False when a newer turn took ownership during async setup. */
   owned: boolean;
+  /** Rechecks ownership across the caller's awaited hand-off. */
+  isOwner: () => boolean;
 };
 
 type ConversationLookupOptions = {
   conversations: Map<string, DataAgentConversation>;
   turn: Readonly<DataAgentTurnOptions>;
+  preclaimed?: { key: string; seq: number };
   createConversation: (
     turnRef: AgentConversationState["turnRef"],
   ) => Promise<DataAgentConversation>;
@@ -211,6 +214,9 @@ async function _stopActiveIfOwner(options: {
 }): Promise<boolean> {
   const { conversation, turn, isOwner } = options;
   while (conversation.activeAsk) {
+    if (!isOwner()) {
+      return false;
+    }
     await stopActiveAsk(conversation, conversation.activeAsk);
     if (_isTurnCanceled(turn)) {
       throw _createAbortError();
@@ -219,7 +225,14 @@ async function _stopActiveIfOwner(options: {
       return false;
     }
   }
-  return true;
+  return isOwner();
+}
+
+function _unownedConversation(options: {
+  conversation: DataAgentConversation;
+  isOwner: () => boolean;
+}): TurnConversation {
+  return { ...options, isNew: false, isRetry: false, owned: false };
 }
 
 /**
@@ -230,15 +243,30 @@ export async function resolveTurnConversation(
   options: Readonly<ConversationLookupOptions>,
 ): Promise<TurnConversation> {
   const { conversations, turn } = options;
-  const key = buildConversationKey(turn);
-  const seq = claimConversationTurnOwnership({ conversations, key, turn });
+  const key = options.preclaimed?.key ?? buildConversationKey(turn);
+  const seq =
+    options.preclaimed?.seq ??
+    claimConversationTurnOwnership({ conversations, key, turn });
   const isOwner = () => {
     return stillOwnsConversationTurn({ conversations, key, turn, seq });
   };
   const existing = conversations.get(key);
   if (existing) {
+    if (!isOwner()) {
+      return _unownedConversation({ conversation: existing, isOwner });
+    }
     if (existing.activeAsk) {
-      await _stopActiveIfOwner({ conversation: existing, turn, isOwner });
+      const keptOwnership = await _stopActiveIfOwner({
+        conversation: existing,
+        turn,
+        isOwner,
+      });
+      if (!keptOwnership) {
+        return _unownedConversation({ conversation: existing, isOwner });
+      }
+    }
+    if (!isOwner()) {
+      return _unownedConversation({ conversation: existing, isOwner });
     }
     const { lastAsk } = existing;
     const kind = getAgentTurnKind({ lastAsk, apiMessages: turn.apiMessages });
@@ -247,7 +275,16 @@ export async function resolveTurnConversation(
         kind === "same_thread" &&
         lastAsk?.isKept === true &&
         turn.isOffline !== true;
-      return { conversation: existing, isNew: false, owned: true, isRetry };
+      return {
+        conversation: existing,
+        isNew: false,
+        owned: isOwner(),
+        isRetry,
+        isOwner,
+      };
+    }
+    if (!isOwner()) {
+      return _unownedConversation({ conversation: existing, isOwner });
     }
     _dropConversation({ conversations, turn, conversation: existing });
   }
@@ -255,7 +292,12 @@ export async function resolveTurnConversation(
   if (_isTurnCanceled(turn)) {
     throw _createAbortError();
   }
-  return { ...found, isRetry: false, owned: found.owned && isOwner() };
+  return {
+    ...found,
+    isRetry: false,
+    owned: found.owned && isOwner(),
+    isOwner,
+  };
 }
 
 /** Attaches fresh per-turn result/card lists and clears prior turn state. */

@@ -57,5 +57,7 @@ export function stillOwnsConversationTurn(options: {
     ws !== undefined &&
     ws.generation !== options.turn.chatGeneration &&
     ws.seq > options.seq;
-  return !newerGen && !options.turn.abortSignal?.aborted;
+  return (
+    !newerGen && !options.turn.abortSignal?.aborted && !options.turn.isStale?.()
+  );
 }

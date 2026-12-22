@@ -10,6 +10,7 @@ import {
   loadDataAgentDatasets,
 } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers";
 import { createOfflineDataAgent } from "@/lib/agent/dataAgent/offline/createOfflineDataAgent/createOfflineDataAgent";
+import { claimConversationTurnOwnership, stillOwnsConversationTurn } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/turnOwnershipTracker";
 import { OFFLINE_CHAT_CONTEXT_WINDOW_SIZE } from "@/stores/OfflineChatEngineStore/createLocalModelRuntime/offlineChatContextWindow";
 import { OfflineChatEngineStore } from "@/stores/OfflineChatEngineStore/OfflineChatEngineStore";
 import type { DataAgentDataset } from "$/agent/dataAgent/buildDataAgentSystemPrompt";
@@ -66,6 +67,14 @@ export async function runOfflineDataAgentTurn(
   options: Readonly<DataAgentTurnOptions>,
   page?: Readonly<AgentPageInputs>,
 ): Promise<ChatModelRunResult> {
+  const preclaimed = {
+    key: buildConversationKey(options),
+    seq: claimConversationTurnOwnership({
+      conversations: offlineConversationsByChat,
+      key: buildConversationKey(options),
+      turn: options,
+    }),
+  };
   const existing = offlineConversationsByChat.get(
     buildConversationKey(options),
   );
@@ -83,9 +92,20 @@ export async function runOfflineDataAgentTurn(
     isOffline: true,
     pageContext: pageRead?.pageContext,
   };
+  if (
+    !options.abortSignal?.aborted &&
+    !stillOwnsConversationTurn({
+      conversations: offlineConversationsByChat,
+      ...preclaimed,
+      turn,
+    })
+  ) {
+    return { content: [] };
+  }
   return askConversationDataAgent({
     conversations: offlineConversationsByChat,
     turn,
+    preclaimed,
     onConversationReady: (conversation) => {
       if (options.titleMaskRef) {
         options.titleMaskRef.current = conversation.sqlVault.maskText;

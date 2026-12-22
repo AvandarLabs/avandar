@@ -1,16 +1,55 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { SqlTableAlias } from "$/models/chat/SqlTableAlias/SqlTableAlias";
 import { createConversationAgentHost } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/createConversationAgentHost/createConversationAgentHost";
 import { askConversationDataAgent } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers";
 import { createLookupValuesTool } from "@/lib/agent/dataAgent/createDataAgentTools/lookupValuesTool";
 import { createOfflineDataAgent } from "@/lib/agent/dataAgent/offline/createOfflineDataAgent/createOfflineDataAgent";
 import { createSqlPlaceholderVault } from "@/lib/agent/dataAgent/pagePrivacy/SqlPlaceholderVault";
+import { runDataAgentTurn } from "@/components/ChatPanel/useAvandarChatRuntime/runDataAgentTurn/runDataAgentTurn";
+import type { AgentPageContext } from "$/agent/pageContext/AgentPageContext";
+import type { AgentPageInputs } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/buildAgentTurnInputs";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type {
   AgentConversationState,
   DataAgentConversation,
   DataAgentTurnOptions,
 } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentConversation.types";
+
+const { loadDatasets, readPage, createAgentOverride } = vi.hoisted(() => ({
+  loadDatasets: vi.fn(), readPage: vi.fn(), createAgentOverride: vi.fn(),
+}));
+
+vi.mock("@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/explorerQueryAndDatasets", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/explorerQueryAndDatasets")>();
+  return { ...actual, loadDataAgentDatasets: loadDatasets };
+});
+vi.mock("@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/buildAgentTurnInputs", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/buildAgentTurnInputs")>();
+  return { ...actual, readAgentPageContextWithLocalDashboard: readPage };
+});
+vi.mock("@/lib/agent/dataAgent/createDataAgent/createDataAgent", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/agent/dataAgent/createDataAgent/createDataAgent")>();
+  return {
+    ...actual,
+    createDataAgent: (options: Parameters<typeof actual.createDataAgent>[0]) => {
+      return createAgentOverride(options) ?? actual.createDataAgent(options);
+    },
+  };
+});
+
+function _deferred<T>(): { promise: Promise<T>; resolve: (value: T) => void } {
+  let resolve!: (value: T) => void;
+  const promise = new Promise<T>((settle) => { resolve = settle; });
+  return { promise, resolve };
+}
+
+beforeEach(() => {
+  loadDatasets.mockReset().mockResolvedValue([]);
+  readPage.mockReset().mockResolvedValue({ pageContext: { app: "data-explorer" } });
+  createAgentOverride.mockReset();
+});
+afterEach(() => vi.restoreAllMocks());
 
 function _makeTurn(
   overrides: Partial<DataAgentTurnOptions> = {},
@@ -53,6 +92,137 @@ function _makeConversation(options: {
 }
 
 describe("dataAgentTurnHelpers ownership, supersession, and stop guards", () => {
+  it.each(["datasets", "page"])("keeps online ask order when older %s setup finishes after a newer ask", async (phase) => {
+    const datasets = _deferred<[]>();
+    const page = _deferred<{ pageContext: AgentPageContext }>();
+    const ask = vi.fn().mockImplementation(async (text: string) => ({ text: text.includes("Newest") ? "Newest answer" : "Older answer" }));
+    const abort = vi.fn();
+    createAgentOverride.mockReturnValue(createPartialDoubleForTest<DataAgentConversation["dataAgent"]>({
+      ask, agent: { abort, state: { messages: [] } },
+    }));
+    if (phase === "datasets") {
+      loadDatasets.mockImplementationOnce(() => datasets.promise);
+    }
+    readPage.mockImplementation(async (input: AgentPageInputs) => {
+      return phase === "page" && input.pathname.endsWith("older")
+        ? await page.promise
+        : { pageContext: { app: "data-explorer" } };
+    });
+    const olderTurn = _makeTurn({
+      workspaceId: `ws-online-entry-${phase}` as Workspace.Id,
+      apiMessages: [{ __type: "ChatClientMessage", role: "user", content: "Older question" }],
+    });
+    const newerTurn = _makeTurn({
+      ...olderTurn,
+      apiMessages: [...olderTurn.apiMessages, { __type: "ChatClientMessage", role: "assistant", content: "Earlier answer" }, { __type: "ChatClientMessage", role: "user", content: "Newest question" }],
+    });
+    const older = runDataAgentTurn(olderTurn, createPartialDoubleForTest<AgentPageInputs>({ pathname: "/acme/older" }));
+    await vi.waitFor(() => expect(phase === "page" ? readPage : loadDatasets).toHaveBeenCalledTimes(1));
+    const newer = await runDataAgentTurn(newerTurn, createPartialDoubleForTest<AgentPageInputs>({ pathname: "/acme/newer" }));
+    datasets.resolve([]);
+    page.resolve({ pageContext: { app: "data-explorer" } });
+    const oldResult = await older;
+    expect.soft(newer.content).toEqual([{ type: "text", text: "Newest answer" }]);
+    expect.soft(oldResult.content).toEqual([]);
+    expect.soft(ask).toHaveBeenCalledTimes(1);
+    expect(abort).not.toHaveBeenCalled();
+  });
+
+  it("starts and stops no online agent when the turn becomes stale during a page read with no successor", async () => {
+    const page = _deferred<{ pageContext: AgentPageContext }>();
+    const ask = vi.fn().mockResolvedValue({ text: "Stale answer" });
+    const abort = vi.fn();
+    createAgentOverride.mockReturnValue(createPartialDoubleForTest<DataAgentConversation["dataAgent"]>({
+      ask, agent: { abort, state: { messages: [] } },
+    }));
+    readPage.mockReturnValueOnce(page.promise);
+    let stale = false;
+    const pending = runDataAgentTurn(_makeTurn({ workspaceId: "ws-online-stale-entry" as Workspace.Id, isStale: () => stale }), createPartialDoubleForTest<AgentPageInputs>({ pathname: "/acme/older" }));
+    await vi.waitFor(() => expect(readPage).toHaveBeenCalledTimes(1));
+    stale = true;
+    page.resolve({ pageContext: { app: "data-explorer" } });
+    expect.soft((await pending).content).toEqual([]);
+    expect.soft(ask).not.toHaveBeenCalled();
+    expect.soft(createAgentOverride).not.toHaveBeenCalled();
+    expect(abort).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    { isOffline: false, rewound: false }, { isOffline: true, rewound: false },
+    { isOffline: false, rewound: true }, { isOffline: true, rewound: true },
+  ])("keeps the newest conversation after three waiting turns, offline=$isOffline rewound=$rewound", async ({ isOffline, rewound }) => {
+    const active = _deferred<{ text: string; state: object }>();
+    const newestReply = _deferred<{ text: string; state: object }>();
+    const abort = vi.fn();
+    const ask = vi.fn().mockImplementation((text: string) => {
+      return text === "Active first" ? active.promise : text === "Newest" ? newestReply.promise : Promise.resolve({ text: "Middle must not start", state: {} });
+    });
+    const conversations = new Map<string, DataAgentConversation>();
+    const createConversation = vi.fn(async (turnRef: AgentConversationState["turnRef"]) => _makeConversation({ turnRef, ask, abort }));
+    const first = _makeTurn({ isOffline, apiMessages: [{ __type: "ChatClientMessage", role: "user", content: "Active first" }] });
+    const firstRun = askConversationDataAgent({ conversations, turn: first, createConversation });
+    await vi.waitFor(() => expect(ask).toHaveBeenCalledTimes(1));
+    const originalConversation = conversations.get("ws-1:1");
+    const continuation = (text: string) => [...first.apiMessages, { __type: "ChatClientMessage" as const, role: "assistant" as const, content: "Earlier answer" }, { __type: "ChatClientMessage" as const, role: "user" as const, content: text }];
+    const middle = askConversationDataAgent({
+      conversations,
+      turn: _makeTurn({ isOffline, apiMessages: rewound ? [{ __type: "ChatClientMessage", role: "user", content: "Middle rewind" }] : continuation("Middle") }),
+      createConversation,
+    });
+    await vi.waitFor(() => expect(abort).toHaveBeenCalledTimes(1));
+    const newest = askConversationDataAgent({ conversations, turn: _makeTurn({ isOffline, apiMessages: continuation("Newest") }), createConversation });
+    await vi.waitFor(() => expect(abort).toHaveBeenCalledTimes(2));
+    active.resolve({ text: "Retired first", state: {} });
+    newestReply.resolve({ text: "Newest answer", state: {} });
+    const [firstResult, middleResult, newestResult] = await Promise.all([firstRun, middle, newest]);
+    expect.soft(firstResult.content).toEqual([]);
+    expect.soft(middleResult.content).toEqual([]);
+    expect.soft(newestResult.content).toEqual([{ type: "text", text: "Newest answer" }]);
+    expect.soft(ask.mock.calls.map(([text]) => text)).toEqual(["Active first", "Newest"]);
+    expect.soft(conversations.get("ws-1:1")).toBe(originalConversation);
+    expect.soft(createConversation).toHaveBeenCalledTimes(1);
+    expect(abort).toHaveBeenCalledTimes(2);
+  });
+
+  it.each([false, true])("retires a turn that becomes stale during the stop wait without a successor, offline=%s", async (isOffline) => {
+    const active = _deferred<{ text: string; state: object }>();
+    const ask = vi.fn().mockReturnValueOnce(active.promise).mockResolvedValue({ text: "Stale answer", state: {} });
+    const abort = vi.fn();
+    const conversations = new Map<string, DataAgentConversation>();
+    const createConversation = vi.fn(async (turnRef: AgentConversationState["turnRef"]) => _makeConversation({ turnRef, ask, abort }));
+    const first = askConversationDataAgent({ conversations, turn: _makeTurn({ isOffline }), createConversation });
+    await vi.waitFor(() => expect(ask).toHaveBeenCalledTimes(1));
+    const originalConversation = conversations.get("ws-1:1");
+    let stale = false;
+    const waiting = askConversationDataAgent({ conversations, turn: _makeTurn({ isOffline, isStale: () => stale }), createConversation });
+    await vi.waitFor(() => expect(abort).toHaveBeenCalledTimes(1));
+    stale = true;
+    active.resolve({ text: "Retired first", state: {} });
+    const results = await Promise.all([first, waiting]);
+    expect.soft(results.map((result) => result.content)).toEqual([[], []]);
+    expect.soft(ask).toHaveBeenCalledTimes(1);
+    expect.soft(createConversation).toHaveBeenCalledTimes(1);
+    expect.soft(conversations.get("ws-1:1")).toBe(originalConversation);
+    expect(abort).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([false, true])("suppresses an active reply after a generation becomes stale without a successor, offline=%s", async (isOffline) => {
+    const reply = _deferred<{ text: string; state: object }>();
+    const ask = vi.fn().mockReturnValue(reply.promise);
+    const abort = vi.fn();
+    let stale = false;
+    const pending = askConversationDataAgent({
+      conversations: new Map(), turn: _makeTurn({ isOffline, isStale: () => stale }),
+      createConversation: async (turnRef) => _makeConversation({ turnRef, ask, abort }),
+    });
+    await vi.waitFor(() => expect(ask).toHaveBeenCalledTimes(1));
+    stale = true;
+    reply.resolve({ text: "Stale answer", state: {} });
+    expect.soft((await pending).content).toEqual([]);
+    expect.soft(ask).toHaveBeenCalledTimes(1);
+    expect(abort).not.toHaveBeenCalled();
+  });
+
   it("prevents an older setup finishing second from stopping or dropping a newer turn (same and new generation)", async () => {
     const conversations = new Map<string, DataAgentConversation>();
     let resolveOlder!: (conv: DataAgentConversation) => void;

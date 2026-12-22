@@ -73,6 +73,7 @@ export type AgentTurnInputs = {
 type AskConversationDataAgentOptions = {
   conversations: Map<string, DataAgentConversation>;
   turn: Readonly<DataAgentTurnOptions>;
+  preclaimed?: { key: string; seq: number };
   /** Runs after this turn is attached to its conversation, before the ask. */
   onConversationReady?: (conversation: DataAgentConversation) => void;
   /**
@@ -277,10 +278,12 @@ function _buildTurnText(options: BuildTurnTextOptions): {
 function _wasTurnSuperseded(options: {
   conversation: DataAgentConversation;
   turn: Readonly<DataAgentTurnOptions>;
+  isOwner: () => boolean;
 }): boolean {
   const { conversation, turn } = options;
   return (
     Boolean(turn.turnCancelSignal?.aborted) ||
+    !options.isOwner() ||
     conversation.stoppedTurn === turn ||
     conversation.turnRef.current !== turn
   );
@@ -289,21 +292,34 @@ function _wasTurnSuperseded(options: {
 async function _stopAnyActiveAsk(options: {
   conversation: DataAgentConversation;
   turn: Readonly<DataAgentTurnOptions>;
-}): Promise<void> {
+  isOwner: () => boolean;
+}): Promise<boolean> {
   while (options.conversation.activeAsk) {
+    if (!options.isOwner()) {
+      return false;
+    }
     await stopActiveAsk(options.conversation, options.conversation.activeAsk);
     _throwIfAborted(options.turn);
   }
+  return options.isOwner();
 }
 
-async function _runOwnedConversationTurn(options: {
+type RunOwnedConversationOptions = {
   askOptions: Readonly<AskConversationDataAgentOptions>;
   conversation: DataAgentConversation;
   isNew: boolean;
   isRetry: boolean;
-}): Promise<ChatModelRunResult> {
+  isOwner: () => boolean;
+};
+
+async function _runOwnedConversationTurn(
+  options: RunOwnedConversationOptions,
+): Promise<ChatModelRunResult> {
   const { askOptions, conversation, isNew, isRetry } = options;
   const { turn } = askOptions;
+  if (!options.isOwner()) {
+    return { content: [] };
+  }
   const turnState = startConversationTurn({ conversation, turn });
   askOptions.onConversationReady?.(conversation);
   const inputs = askOptions.buildTurnInputs?.(conversation, { isNew });
@@ -330,7 +346,7 @@ async function _runOwnedConversationTurn(options: {
     },
   });
   _throwIfAborted(turn);
-  if (_wasTurnSuperseded({ conversation, turn })) {
+  if (_wasTurnSuperseded({ conversation, turn, isOwner: options.isOwner })) {
     return { content: [] };
   }
   _reportReplyIfKept({ conversation, turn, inputs });
@@ -353,19 +369,27 @@ export async function askConversationDataAgent(
 ): Promise<ChatModelRunResult> {
   const { turn } = options;
   _throwIfAborted(turn);
-  const { conversation, isNew, isRetry, owned } =
+  const { conversation, isNew, isRetry, owned, isOwner } =
     await resolveTurnConversation(options);
   _throwIfAborted(turn);
-  if (!owned) {
+  if (!owned || !isOwner()) {
     return { content: [] };
   }
   if (conversation.activeAsk) {
-    await _stopAnyActiveAsk({ conversation, turn });
+    const keptOwnership = await _stopAnyActiveAsk({
+      conversation,
+      turn,
+      isOwner,
+    });
+    if (!keptOwnership) {
+      return { content: [] };
+    }
   }
   return _runOwnedConversationTurn({
     askOptions: options,
     conversation,
     isNew,
     isRetry,
+    isOwner,
   });
 }

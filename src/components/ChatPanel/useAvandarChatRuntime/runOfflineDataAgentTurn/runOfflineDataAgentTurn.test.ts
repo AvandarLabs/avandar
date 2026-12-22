@@ -17,6 +17,8 @@ const {
   explorerShowQueryMock,
   readAgentPageContextMock,
   showQueryInChatMock,
+  getAllDatasetsMock,
+  abortMock,
 } = vi.hoisted(() => {
   return {
     askMock: vi.fn(),
@@ -27,6 +29,8 @@ const {
       .fn()
       .mockResolvedValue({ kind: "empty", columns: [], rowCount: 0 }),
     showQueryInChatMock: vi.fn(),
+    getAllDatasetsMock: vi.fn(),
+    abortMock: vi.fn(),
   };
 });
 
@@ -83,13 +87,7 @@ vi.mock(
 vi.mock("@/clients/datasets/DatasetClient/DatasetClient", () => {
   return {
     DatasetClient: {
-      getAllDatasetsWithColumns: vi.fn().mockResolvedValue([
-        {
-          id: "dataset-1",
-          name: "cases.csv",
-          columns: [{ name: "cases", dataType: "bigint" }],
-        },
-      ]),
+      getAllDatasetsWithColumns: getAllDatasetsMock,
     },
   };
 });
@@ -131,9 +129,19 @@ function _lastAgentOptions(): CreateOfflineDataAgentOptions {
   return createOfflineDataAgentMock.mock.calls.at(-1)![0];
 }
 
+function _deferred<T>(): { promise: Promise<T>; resolve: (value: T) => void } {
+  let resolve!: (value: T) => void;
+  const promise = new Promise<T>((settle) => { resolve = settle; });
+  return { promise, resolve };
+}
+
 describe("runOfflineDataAgentTurn", () => {
   beforeEach(() => {
     askMock.mockReset().mockResolvedValue({ text: "42" });
+    abortMock.mockReset();
+    getAllDatasetsMock.mockReset().mockResolvedValue([
+      { id: "dataset-1", name: "cases.csv", columns: [{ name: "cases", dataType: "bigint" }] },
+    ]);
     readAgentPageContextMock.mockReset();
     explorerShowQueryMock.mockClear();
     showQueryInChatMock
@@ -141,11 +149,59 @@ describe("runOfflineDataAgentTurn", () => {
       .mockResolvedValue({ kind: "empty", columns: [], rowCount: 0 });
     createOfflineDataAgentMock.mockReset().mockImplementation(() => {
       return {
-        agent: { abort: vi.fn(), state: { messages: [] } },
+        agent: { abort: abortMock, state: { messages: [] } },
         ask: askMock,
       };
     });
     decideMock.mockReset();
+  });
+
+  it.each(["datasets", "page"])("keeps offline ask order when older %s setup finishes after a newer ask", async (phase) => {
+    const datasets = _deferred<[]>();
+    const page = _deferred<AgentPageContext>();
+    getAllDatasetsMock.mockResolvedValue([]);
+    if (phase === "datasets") {
+      getAllDatasetsMock.mockImplementationOnce(() => datasets.promise);
+    }
+    readAgentPageContextMock.mockImplementation(async (input: AgentPageInputs) => {
+      return phase === "page" && input.pathname.endsWith("older") ? await page.promise : { app: "data-explorer" };
+    });
+    askMock.mockImplementation(async (text: string) => ({ text: text.includes("Newest") ? "Newest answer" : "Older answer" }));
+    const olderTurn = _createTurnOptions({
+      workspaceId: `workspace-offline-entry-${phase}` as DataAgentTurnOptions["workspaceId"],
+      apiMessages: [{ __type: "ChatClientMessage", role: "user", content: "Older question" }],
+    });
+    const newerTurn = _createTurnOptions({
+      ...olderTurn,
+      apiMessages: [...olderTurn.apiMessages, { __type: "ChatClientMessage", role: "assistant", content: "Earlier answer" }, { __type: "ChatClientMessage", role: "user", content: "Newest question" }],
+    });
+    const older = runOfflineDataAgentTurn(olderTurn, { ..._page(), pathname: "/acme/older" });
+    await vi.waitFor(() => expect(phase === "page" ? readAgentPageContextMock : getAllDatasetsMock).toHaveBeenCalledTimes(1));
+    const newer = await runOfflineDataAgentTurn(newerTurn, { ..._page(), pathname: "/acme/newer" });
+    datasets.resolve([]);
+    page.resolve({ app: "data-explorer" });
+    const oldResult = await older;
+    expect.soft(newer.content).toEqual([{ type: "text", text: "Newest answer" }]);
+    expect.soft(oldResult.content).toEqual([]);
+    expect.soft(askMock).toHaveBeenCalledTimes(1);
+    expect(abortMock).not.toHaveBeenCalled();
+  });
+
+  it("starts and stops no offline agent when the turn becomes stale during a page read with no successor", async () => {
+    const page = _deferred<AgentPageContext>();
+    readAgentPageContextMock.mockReturnValueOnce(page.promise);
+    let stale = false;
+    const pending = runOfflineDataAgentTurn(_createTurnOptions({
+      workspaceId: "workspace-offline-stale-entry" as DataAgentTurnOptions["workspaceId"],
+      isStale: () => stale,
+    }), _page());
+    await vi.waitFor(() => expect(readAgentPageContextMock).toHaveBeenCalledTimes(1));
+    stale = true;
+    page.resolve({ app: "data-explorer" });
+    expect.soft((await pending).content).toEqual([]);
+    expect.soft(askMock).not.toHaveBeenCalled();
+    expect.soft(createOfflineDataAgentMock).not.toHaveBeenCalled();
+    expect(abortMock).not.toHaveBeenCalled();
   });
 
   it("answers with the offline agent's reply", async () => {

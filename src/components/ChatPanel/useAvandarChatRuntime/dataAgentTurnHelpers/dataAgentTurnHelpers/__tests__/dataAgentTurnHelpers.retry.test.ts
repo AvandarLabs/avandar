@@ -74,12 +74,16 @@ describe("askConversationDataAgent on Try again", () => {
   });
 
   it("asks again with no line after a reply the chat discarded", async () => {
-    const conversation = createFakeConversation();
+    let isStale = false;
+    const conversation = createFakeConversation(async () => {
+      isStale = true;
+      return { text: "Discarded." };
+    });
     const conversations = new Map([[KEY, conversation]]);
     await askWithPageBlock(conversations, {
       ...makeConversationTurn("How many?"),
       isStale: () => {
-        return true;
+        return isStale;
       },
     });
 
@@ -219,6 +223,9 @@ describe("askConversationDataAgent on Try again", () => {
       conversations,
       makeConversationTurn("First?"),
     );
+    await vi.waitFor(() => {
+      expect(conversation.asked).toEqual(["First?"]);
+    });
     const secondReply = askWithPageBlock(conversations, secondTurn);
     await Promise.all([firstReply, secondReply]);
 
@@ -259,8 +266,12 @@ describe("askConversationDataAgent on Try again", () => {
           createConversation,
         });
       };
+      const firstReply = askTurn(makeConversationTurn("First?"));
+      await vi.waitFor(() => {
+        expect(conversation.asked).toEqual(["First?"]);
+      });
       await Promise.all([
-        askTurn(makeConversationTurn("First?")),
+        firstReply,
         askTurn(
           makeTurnWithRoles([
             ["user", "First?"],
