@@ -6,6 +6,7 @@
 import { Model } from "@avandar/models";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { AvaMapConfig } from "$/models/AvaMap/AvaMapConfig/AvaMapConfig";
 import {
   act,
   fireEvent,
@@ -132,6 +133,7 @@ function _renderButton(props: ButtonProps = {}) {
   const view = baseRender(wrap(props));
   return {
     ...view,
+    queryClient,
     rerenderButton: (updatedProps: ButtonProps) => {
       view.rerender(wrap(updatedProps));
     },
@@ -187,6 +189,86 @@ describe("CreateMapButton click-time re-resolution and async flow", () => {
     });
     expect(insertAsyncMock).not.toHaveBeenCalled();
   });
+
+  it("shows the ordinary New map action after the click-time check finds the dataset revoked", async () => {
+    const clickFetch = _deferred<Dataset.T[]>();
+    datasetGetAllMock
+      .mockResolvedValueOnce([_makeDataset()])
+      .mockReturnValueOnce(clickFetch.promise);
+    _renderButton({ datasetId: D1 });
+    fireEvent.click(
+      await screen.findByRole("button", { name: "New map with Requests" }),
+    );
+    expect(screen.getByRole("button", { name: /New map/ })).toBeDisabled();
+
+    await act(async () => {
+      clickFetch.resolve([]);
+      await clickFetch.promise;
+    });
+
+    expect(
+      await screen.findByRole("button", { name: "New map" }),
+    ).toBeEnabled();
+    expect(screen.queryByText(/Requests/)).toBeNull();
+    expect(insertAsyncMock).not.toHaveBeenCalled();
+    expect(navigateMock).not.toHaveBeenCalled();
+  });
+
+  it("creates an ordinary map on the click after a revoked selection is cleared", async () => {
+    datasetGetAllMock
+      .mockResolvedValueOnce([_makeDataset()])
+      .mockResolvedValueOnce([]);
+    _renderButton({ datasetId: D1 });
+    fireEvent.click(
+      await screen.findByRole("button", { name: "New map with Requests" }),
+    );
+    const ordinaryButton = await screen.findByRole("button", {
+      name: "New map",
+    });
+    expect(insertAsyncMock).not.toHaveBeenCalled();
+
+    await act(async () => {
+      fireEvent.click(ordinaryButton);
+    });
+
+    expect(insertAsyncMock).toHaveBeenCalledTimes(1);
+    expect(insertAsyncMock).toHaveBeenCalledWith({
+      data: expect.objectContaining({ config: AvaMapConfig.makeEmpty() }),
+    });
+  });
+
+  it.each([
+    {
+      outcome: "returns no rows",
+      mockRefetch: () => {
+        datasetGetAllMock.mockResolvedValueOnce([]);
+      },
+    },
+    {
+      outcome: "fails",
+      mockRefetch: () => {
+        datasetGetAllMock.mockRejectedValueOnce(new Error("denied"));
+      },
+    },
+  ])(
+    "drops the cached dataset name when a later lookup $outcome",
+    async ({ mockRefetch }) => {
+      datasetGetAllMock.mockResolvedValueOnce([_makeDataset()]);
+      const { queryClient } = _renderButton({ datasetId: D1 });
+      await screen.findByRole("button", { name: "New map with Requests" });
+
+      mockRefetch();
+      await act(async () => {
+        await queryClient.invalidateQueries();
+      });
+
+      expect(datasetGetAllMock).toHaveBeenCalledTimes(2);
+      expect(
+        await screen.findByRole("button", { name: "New map" }),
+      ).toBeEnabled();
+      expect(screen.queryByText(/Requests/)).toBeNull();
+    },
+  );
 
   it("does not start a second dataset fetch while click-time re-resolution is pending", async () => {
     const clickFetch = _deferred<Dataset.T[]>();

@@ -31,19 +31,26 @@ type CreateMapContextSnapshot = {
   userProfile: UserProfileIds | undefined;
 };
 
+/**
+ * Looks up the dataset a new map should start from, or `null` when the user
+ * cannot read it in this workspace or the lookup fails. Called by
+ * `usePreselectedDataset` and `_getDatasetForInsert`.
+ */
 async function _fetchPreselectedDataset(
   options: Readonly<{ workspaceId: Workspace.Id; datasetId: string }>,
-): Promise<Dataset.T | undefined> {
+): Promise<Dataset.T | null> {
   const { workspaceId, datasetId } = options;
   try {
     const rows = await DatasetClient.getAll({
       where: { workspace_id: { eq: workspaceId }, id: { eq: datasetId } },
     });
-    return rows.find((row) => {
+    const dataset = rows.find((row) => {
       return row.id === datasetId && row.workspaceId === workspaceId;
     });
+    // React Query cannot cache `undefined`: it would keep the previous dataset.
+    return dataset ?? null;
   } catch {
-    return undefined;
+    return null;
   }
 }
 
@@ -72,7 +79,7 @@ function usePreselectedDataset(
             workspaceId: options.workspaceId,
             datasetId: validDatasetId,
           })
-        : Promise.resolve(undefined);
+        : Promise.resolve(null);
     },
   });
   const isResolving =
@@ -179,7 +186,7 @@ async function _getDatasetForInsert(
           started.workspaceId,
           expectedDatasetId,
         ],
-        undefined,
+        null,
       );
     }
     return { proceed: false };
