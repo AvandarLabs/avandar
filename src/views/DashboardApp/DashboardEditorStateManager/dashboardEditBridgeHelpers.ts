@@ -108,8 +108,9 @@ export function createBridgeWaiterEntry(
 ): Promise<DashboardEditDeliveryOutcome> {
   const { key, epoch, pendingId, dashboardId, isCurrent, signal } = options;
   let settled = false;
-  let resolvePromise: (outcome: DashboardEditDeliveryOutcome) => void =
-    () => {};
+  let resolvePromise: (
+    outcome: DashboardEditDeliveryOutcome,
+  ) => void = () => {};
   const promise = new Promise<DashboardEditDeliveryOutcome>((resolve) => {
     resolvePromise = resolve;
   });

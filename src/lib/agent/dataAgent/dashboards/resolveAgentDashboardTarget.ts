@@ -137,9 +137,14 @@ async function _resolveOpaqueAlias(options: {
   });
   const forms = _requestedForms(resolveOptions.requested);
   const literalMatches = await _editable({
-    candidates: _uniqueById([...known, ...workspace].filter((candidate) => {
-      return candidate.id !== dashboardId && forms.has(_normalizeName(candidate.name));
-    })),
+    candidates: _uniqueById(
+      [...known, ...workspace].filter((candidate) => {
+        return (
+          candidate.id !== dashboardId &&
+          forms.has(_normalizeName(candidate.name))
+        );
+      }),
+    ),
     canEdit: resolveOptions.canEdit,
   });
   if (literalMatches.length > 0) {
@@ -150,7 +155,9 @@ async function _resolveOpaqueAlias(options: {
   if (dashboardId === resolveOptions.openEditorDashboardId) {
     return { kind: "editor", dashboardId };
   }
-  return aliasTarget ? { kind: "card", candidates: [aliasTarget] } : { kind: "not_found" };
+  return aliasTarget
+    ? { kind: "card", candidates: [aliasTarget] }
+    : { kind: "not_found" };
 }
 
 /**

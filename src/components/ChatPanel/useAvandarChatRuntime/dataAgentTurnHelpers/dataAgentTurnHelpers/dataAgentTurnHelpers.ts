@@ -1,12 +1,6 @@
-import { HostedAnswerText } from "$/agent/HostedAnswerText/HostedAnswerText";
+import { buildDataAgentRunResult } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/buildDataAgentRunResult";
 import { ChatMentionToken } from "$/agent/mentions/ChatMentionToken";
 import { buildAgentTurnText } from "$/agent/pageContext/buildAgentTurnText";
-import { AgentDashboardBlock } from "@/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardBlock";
-import { AgentQueryResult } from "@/components/ChatPanel/ChatThread/AgentQueryResultPart/AgentQueryResult";
-import {
-  dashboardEditCopy,
-  dashboardEditModelText,
-} from "@/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardEditCopy";
 import {
   askAndRememberBlocks,
   isTurnKept,
@@ -23,8 +17,6 @@ import {
 import type { AgentContextBlocks } from "$/agent/mentions/buildAgentContextBlocks";
 import type { ChatClientMessage } from "$/models/chat/ChatClientMessage/ChatClientMessage";
 import type { Gadget } from "$/models/gadgets/Gadget/Gadget";
-import type { AgentDashboardBlockData } from "@/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardBlock";
-import type { AgentQueryResultData } from "@/components/ChatPanel/ChatThread/AgentQueryResultPart/AgentQueryResult";
 import type {
   AgentConversationState,
   DataAgentConversation,
@@ -118,7 +110,9 @@ function _namedMessages(options: {
       ? hideEarlierDashboardRefs(hideEarlierPlaceholders(text))
       : text;
   };
-  const latestUserIndex = turn.apiMessages.findLastIndex((message) => message.role === "user");
+  const latestUserIndex = turn.apiMessages.findLastIndex(
+    (message) => {return message.role === "user"},
+  );
   return turn.apiMessages.map((message, index) => {
     const text = readText(message.content);
     if (!inputs) {
@@ -139,81 +133,6 @@ function _namedMessages(options: {
           content: inputs.maskAssistantText(text),
         };
   });
-}
-
-type AgentReplyText = { text: string; modelText?: string };
-
-function _toRunResult(
-  options: Readonly<{
-    /** The display sentence and any separate title-less model text. */
-    reply: AgentReplyText;
-    inputs: AgentTurnInputs | undefined;
-    results: readonly AgentQueryResultData[];
-    dashboardCards: readonly AgentDashboardBlockData[];
-  }>,
-): ChatModelRunResult {
-  const { reply, inputs } = options;
-  const modelText = reply.modelText ?? reply.text;
-  const shownText = inputs?.unmaskReplyText?.(reply.text) ?? reply.text;
-  return {
-    content: [
-      { type: "text", text: shownText },
-      ...options.results.map(AgentQueryResult.toDataPart),
-      ...options.dashboardCards.map(AgentDashboardBlock.toDataPart),
-    ],
-    ...(reply.modelText === undefined && shownText === modelText
-      ? {}
-      : { metadata: HostedAnswerText.toMetadata(modelText) }),
-  };
-}
-
-function _dashboardActionCopyOptions(
-  reply: Awaited<ReturnType<DataAgentConversation["dataAgent"]["ask"]>>,
-): Parameters<typeof dashboardEditCopy>[0] | undefined {
-  const action = reply.state?.dashboardAction;
-  if (!action) {
-    return undefined;
-  }
-  const { kind, outcome, title } = action;
-  if (outcome.kind === "added_to_editor") {
-    return {
-      kind,
-      title,
-      outcome: outcome.fallback ? "fallback" : "applied",
-    };
-  }
-  if (outcome.kind === "card_shown") {
-    return { kind, title, outcome: "pending" };
-  }
-  if (outcome.kind === "unchanged") {
-    return { kind, title, outcome: "unchanged" };
-  }
-  if (outcome.kind === "stale") {
-    return { kind, title, outcome: "failed" };
-  }
-  return undefined;
-}
-
-function _replyTextOf(options: {
-  reply: Awaited<ReturnType<DataAgentConversation["dataAgent"]["ask"]>>;
-  turn: Readonly<DataAgentTurnOptions>;
-}): AgentReplyText {
-  const { reply, turn } = options;
-  if (reply.failure === "chart_not_built") {
-    return { text: turn.copy.chartNotBuilt };
-  }
-  const copyOptions = _dashboardActionCopyOptions(reply);
-  if (!copyOptions && reply.state?.skippedDashboardAction && reply.state.lastQuery?.outcome.kind === "rows") {
-    return { text: dashboardEditCopy({ kind: reply.state.skippedDashboardAction, outcome: "skipped" }) };
-  }
-  return copyOptions
-    ? {
-        text: dashboardEditCopy(copyOptions),
-        ...(copyOptions.kind === "rename"
-          ? { modelText: dashboardEditModelText(copyOptions) }
-          : {}),
-      }
-    : { text: reply.text };
 }
 
 function _createAbortError(): Error {
@@ -354,8 +273,9 @@ async function _runOwnedConversationTurn(
   }
   _reportReplyIfKept({ conversation, turn, inputs });
   logShownQuery({ conversation, turn });
-  return _toRunResult({
-    reply: _replyTextOf({ reply, turn }),
+  return buildDataAgentRunResult({
+    reply,
+    turn,
     inputs,
     ...turnState,
   });

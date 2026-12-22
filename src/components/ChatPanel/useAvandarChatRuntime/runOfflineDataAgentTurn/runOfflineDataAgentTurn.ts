@@ -9,8 +9,11 @@ import {
   buildConversationKey,
   loadDataAgentDatasets,
 } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers";
+import {
+  claimConversationTurnOwnership,
+  stillOwnsConversationTurn,
+} from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/turnOwnershipTracker";
 import { createOfflineDataAgent } from "@/lib/agent/dataAgent/offline/createOfflineDataAgent/createOfflineDataAgent";
-import { claimConversationTurnOwnership, stillOwnsConversationTurn } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/turnOwnershipTracker";
 import { OFFLINE_CHAT_CONTEXT_WINDOW_SIZE } from "@/stores/OfflineChatEngineStore/createLocalModelRuntime/offlineChatContextWindow";
 import { OfflineChatEngineStore } from "@/stores/OfflineChatEngineStore/OfflineChatEngineStore";
 import type { DataAgentDataset } from "$/agent/dataAgent/buildDataAgentSystemPrompt";
@@ -51,6 +54,41 @@ function _createOfflineConversation({
         contextWindow: OFFLINE_CHAT_CONTEXT_WINDOW_SIZE,
         today: new Date().toISOString().slice(0, 10),
       });
+    },
+  });
+}
+
+function _askPreparedTurn(options: {
+  turn: DataAgentTurnOptions;
+  datasets: readonly DataAgentDataset[];
+  pageRead:
+    | Awaited<ReturnType<typeof readAgentPageContextWithLocalDashboard>>
+    | undefined;
+  preclaimed: { key: string; seq: number };
+}): Promise<ChatModelRunResult> {
+  const { turn, datasets, pageRead, preclaimed } = options;
+  return askConversationDataAgent({
+    conversations: offlineConversationsByChat,
+    turn,
+    preclaimed,
+    onConversationReady: (conversation) => {
+      if (turn.titleMaskRef) {
+        turn.titleMaskRef.current = conversation.sqlVault.maskText;
+      }
+    },
+    buildTurnInputs: (conversation, context) => {
+      return buildAgentTurnInputs({
+        conversation,
+        datasets,
+        pageContext: pageRead?.pageContext,
+        localDashboard: pageRead?.localDashboard,
+        isNewConversation: context?.isNew,
+        turn,
+        privacy: "device",
+      });
+    },
+    createConversation: (turnRef) => {
+      return Promise.resolve(_createOfflineConversation({ turnRef, datasets }));
     },
   });
 }
@@ -102,28 +140,5 @@ export async function runOfflineDataAgentTurn(
   ) {
     return { content: [] };
   }
-  return askConversationDataAgent({
-    conversations: offlineConversationsByChat,
-    turn,
-    preclaimed,
-    onConversationReady: (conversation) => {
-      if (options.titleMaskRef) {
-        options.titleMaskRef.current = conversation.sqlVault.maskText;
-      }
-    },
-    buildTurnInputs: (conversation, context) => {
-      return buildAgentTurnInputs({
-        conversation,
-        datasets,
-        pageContext: pageRead?.pageContext,
-        localDashboard: pageRead?.localDashboard,
-        isNewConversation: context?.isNew,
-        turn,
-        privacy: "device",
-      });
-    },
-    createConversation: (turnRef) => {
-      return Promise.resolve(_createOfflineConversation({ turnRef, datasets }));
-    },
-  });
+  return _askPreparedTurn({ turn, datasets, pageRead, preclaimed });
 }

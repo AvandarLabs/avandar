@@ -1,20 +1,13 @@
-import {
-  canEditDashboard,
-  loadWorkspaceDashboardCandidates,
-} from "@/clients/dashboards/agentDashboards/agentDashboards";
+import { resolveDashboardTargetForTurn } from "@/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/resolveDashboardTargetForTurn";
 import { AgentDashboardBlock } from "@/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardBlock";
-import { ChatMentionToken } from "$/agent/mentions/ChatMentionToken";
 import { ChatAnalyticsPayloads } from "@/components/ChatPanel/useAvandarChatRuntime/ChatAnalyticsPayloads/ChatAnalyticsPayloads";
 import { getPlacementFromPosition } from "@/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardSnapshot/dashboardSnapshot";
-import { getLastQuestionFromMessages } from "@/components/ChatPanel/useAvandarChatRuntime/getLastQuestionFromMessages/getLastQuestionFromMessages";
-import { resolveAgentDashboardTarget } from "@/lib/agent/dataAgent/dashboards/resolveAgentDashboardTarget";
+import type { resolveAgentDashboardTarget } from "@/lib/agent/dataAgent/dashboards/resolveAgentDashboardTarget";
 import { AnalyticsClient } from "@/lib/analytics/AnalyticsClient";
 import { buildPendingDashboardBlock } from "@/views/DashboardApp/AvaPage/pblocks/buildPendingDashboardBlock/buildPendingDashboardBlock";
 import type { ChatGeneratedDashboardBlock } from "$/types/chat.types";
 import type { AgentDashboardBlockData } from "@/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardBlock";
-import type {
-  DataAgentTurnOptions,
-} from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentConversation.types";
+import type { DataAgentTurnOptions } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentConversation.types";
 import type { AgentDashboardCandidate } from "@/lib/agent/dataAgent/dashboards/resolveAgentDashboardTarget";
 import type {
   DataAgentDashboardBlockOutcome,
@@ -58,47 +51,6 @@ type RouteDashboardEditOptions = Readonly<{
   isCurrentTurn?: () => boolean;
 }>;
 
-const workspaceDashboardsByTurn = new WeakMap<
-  DataAgentTurnOptions,
-  Promise<readonly AgentDashboardCandidate[]>
->();
-
-function _contextDashboardsOf(
-  turn: DataAgentTurnOptions,
-): AgentDashboardCandidate[] {
-  const gadgetContext = turn.gadgetContext;
-  const activeRefs = [
-    ...(gadgetContext?.attachedRefs ?? []),
-    ...ChatMentionToken.refsFromText(getLastQuestionFromMessages(turn.apiMessages)),
-  ];
-  const activeKeys = new Set(activeRefs.map(ChatMentionToken.buildRefKey));
-  const activeContexts = [...(gadgetContext?.contexts?.entries() ?? [])]
-    .filter(([key]) => activeKeys.has(key))
-    .map(([, context]) => context);
-  return activeContexts.flatMap((context) => {
-    return context.kind === "dashboard"
-      ? [{ id: context.ref.gadgetId, name: context.name }]
-      : context.kind === "dashboard_tile"
-        ? [{ id: context.ref.gadgetId, name: context.dashboardName }]
-        : [];
-  });
-}
-
-function _loadWorkspaceDashboardsOnce(
-  turn: DataAgentTurnOptions,
-): Promise<readonly AgentDashboardCandidate[]> {
-  const existing = workspaceDashboardsByTurn.get(turn);
-  if (existing) {
-    return existing;
-  }
-  const loading = loadWorkspaceDashboardCandidates(turn.workspaceId);
-  workspaceDashboardsByTurn.set(turn, loading);
-  loading.catch(() => {
-    workspaceDashboardsByTurn.delete(turn);
-  });
-  return loading;
-}
-
 function _stripPosition(
   block: ChatGeneratedDashboardBlock,
 ): ChatGeneratedDashboardBlock {
@@ -108,15 +60,9 @@ function _stripPosition(
 
 const _isRelativePosition = (
   position: ChatGeneratedDashboardBlock["position"],
-): boolean => {return position !== undefined && typeof position === "object"};
-
-function _getOpenEditorDashboardId(
-  editor: DataAgentTurnOptions["dashboardEditor"],
-): string | undefined {
-  return editor
-    ? (editor.route?.dashboardId ?? editor.activeDashboardId)
-    : undefined;
-}
+): boolean => {
+  return position !== undefined && typeof position === "object";
+};
 
 function _getInsertPlacement(
   options: Readonly<{
@@ -216,7 +162,11 @@ async function _deliverToEditor(
   const edit: DashboardEdit =
     request.kind === "rename"
       ? { kind: "rename", title: request.title }
-      : { kind: "insert", item: buildPendingDashboardBlock(storedBlock!), placement };
+      : {
+          kind: "insert",
+          item: buildPendingDashboardBlock(storedBlock!),
+          placement,
+        };
   if (editor.bridge) {
     return _submitToBridge({ ...options, edit, payload });
   }
@@ -275,37 +225,6 @@ function _pushCard(options: {
   return { kind: "card_shown" };
 }
 
-async function _resolveTargetSafe(options: {
-  turn: DataAgentTurnOptions;
-  requested: string;
-}): Promise<
-  Awaited<ReturnType<typeof resolveAgentDashboardTarget>> | undefined
-> {
-  const { turn, requested } = options;
-  const pageDashboard = turn.pageContext?.dashboard;
-  try {
-    return await resolveAgentDashboardTarget({
-      requested,
-      openEditorDashboardId: _getOpenEditorDashboardId(turn.dashboardEditor),
-      pageDashboard: pageDashboard
-        ? { id: pageDashboard.id, name: pageDashboard.name }
-        : undefined,
-      contextDashboards: _contextDashboardsOf(turn),
-      loadWorkspaceDashboards: () => {
-        return _loadWorkspaceDashboardsOnce(turn);
-      },
-      canEdit: canEditDashboard,
-      ...(turn.dashboardAliases ? {
-        resolveDashboardAlias: (normalizedAlias: string) => {
-          return turn.dashboardAliases?.activeByAlias.get(normalizedAlias);
-        },
-      } : {}),
-    });
-  } catch {
-    return undefined;
-  }
-}
-
 function _getPlacementForTarget(options: {
   turn: DataAgentTurnOptions;
   request: RouteDashboardEditRequest;
@@ -348,7 +267,7 @@ async function _routeDashboardEdit(
   if (!isCurrent()) {
     return { kind: "stale" };
   }
-  const target = await _resolveTargetSafe({
+  const target = await resolveDashboardTargetForTurn({
     turn,
     requested: request.dashboard,
   });

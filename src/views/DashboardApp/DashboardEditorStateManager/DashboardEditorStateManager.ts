@@ -1,15 +1,19 @@
+import {
+  activateDashboardSeed,
+  markDashboardSaved,
+} from "@/views/DashboardApp/DashboardEditorStateManager/dashboardEditorSeedHelpers";
+import type { ActiveDashboardSeed } from "@/views/DashboardApp/DashboardEditorStateManager/dashboardEditorSeedHelpers";
 import { createAppStateManager } from "@/lib/utils/state/createAppStateManager/createAppStateManager";
 import {
   applyOrBufferPendingEdit,
   areJsonValuesEqual,
   buildStaleReceipts,
-  foldPendingEdits,
   isGuardedUpdatePayload,
   makeDashboardEditReceiptKey,
 } from "@/views/DashboardApp/DashboardEditorStateManager/dashboardEditorPendingHelpers";
+import type { Dashboard } from "$/models/Dashboard/Dashboard";
 import type { AvaPageData } from "@/views/DashboardApp/AvaPage/AvaPage.types";
 import type { DashboardEdit } from "@/views/DashboardApp/AvaPage/utils/applyDashboardEdit/applyDashboardEdit";
-import type { Dashboard } from "$/models/Dashboard/Dashboard";
 
 export { makeDashboardEditReceiptKey };
 
@@ -21,13 +25,6 @@ export type DashboardEditorSeedVersion = Pick<
   | "snapshotTransitionKind"
   | "snapshotTransitionRevision"
 >;
-
-type ActiveDashboardSeed = {
-  dashboardId: string;
-  editorData: AvaPageData;
-  seedVersion?: DashboardEditorSeedVersion;
-  hasPendingSave?: boolean;
-};
 
 /** Outcome recorded for a submitted dashboard edit. */
 export type DashboardEditOutcome =
@@ -98,72 +95,6 @@ const INITIAL_STATE: DashboardEditorAppState = {
   routeEpoch: 0,
 };
 
-function _filterPendingEditsForDashboard(options: {
-  pendingEdits: readonly DashboardEditorPendingEdit[];
-  dashboardId: string;
-  currentEpoch: number;
-}): readonly DashboardEditorPendingEdit[] {
-  return options.pendingEdits.filter((pending) => {
-    const matchesDashboard =
-      pending.dashboardId === undefined ||
-      pending.dashboardId === options.dashboardId;
-    const matchesEpoch =
-      pending.epoch === undefined ||
-      options.currentEpoch === 0 ||
-      pending.epoch === options.currentEpoch;
-    return matchesDashboard && matchesEpoch;
-  });
-}
-
-function _activateDashboard(options: {
-  state: DashboardEditorAppState;
-  activeDashboard: ActiveDashboardSeed;
-}): DashboardEditorAppState {
-  const { state, activeDashboard } = options;
-  if (
-    state.routeDashboardId !== undefined &&
-    state.routeDashboardId !== activeDashboard.dashboardId
-  ) {
-    return state;
-  }
-  const allPending = state.pendingEdits ?? [];
-  const pendingEdits = _filterPendingEditsForDashboard({
-    pendingEdits: allPending,
-    dashboardId: activeDashboard.dashboardId,
-    currentEpoch: state.routeEpoch ?? 0,
-  });
-  const keptSet = new Set(pendingEdits);
-  const dropped = buildStaleReceipts(
-    allPending.filter((p) => {
-      return !keptSet.has(p);
-    }),
-  );
-  const folded = foldPendingEdits({
-    dashboardId: activeDashboard.dashboardId,
-    initialData: activeDashboard.editorData,
-    pendingEdits,
-  });
-  return {
-    ...state,
-    activeDashboardId: activeDashboard.dashboardId,
-    editorData: folded.data,
-    hasUnsavedChanges: folded.anyChanged || !!activeDashboard.hasPendingSave,
-    seedVersion: activeDashboard.seedVersion,
-    pendingSaveData: activeDashboard.hasPendingSave
-      ? activeDashboard.editorData
-      : undefined,
-    editorRevision: state.editorRevision + 1,
-    appendedBlockIds: folded.appliedIds,
-    pendingBlocks: [],
-    pendingEdits,
-    editReceipts: {
-      ...dropped,
-      ...(state.editReceipts ?? {}),
-      ...folded.receipts,
-    },
-  };
-}
-
 function _setEditorRoute(
   state: DashboardEditorAppState,
   route: { dashboardId: string | undefined; epoch: number },
@@ -218,9 +149,7 @@ export const DashboardEditorStateManager = createAppStateManager({
     /** Register the dashboard whose editor is currently visible. */
     setActiveDashboard: (
       state: DashboardEditorAppState,
-      activeDashboard:
-        | ActiveDashboardSeed
-        | undefined,
+      activeDashboard: ActiveDashboardSeed | undefined,
     ): DashboardEditorAppState => {
       if (state.activeDashboardId === activeDashboard?.dashboardId) {
         // Keep every fractional digit of the persisted ISO timestamp.
@@ -230,7 +159,7 @@ export const DashboardEditorStateManager = createAppStateManager({
           (!state.seedVersion ||
             activeDashboard.seedVersion.updatedAt > state.seedVersion.updatedAt)
         ) {
-          return _activateDashboard({ state, activeDashboard });
+          return activateDashboardSeed({ state, activeDashboard });
         }
         return state;
       }
@@ -246,7 +175,7 @@ export const DashboardEditorStateManager = createAppStateManager({
           appendedBlockIds: [],
         };
       }
-      return _activateDashboard({ state, activeDashboard });
+      return activateDashboardSeed({ state, activeDashboard });
     },
 
     /** Apply or buffer an ordered chat edit (rename or positioned insert). */
@@ -354,68 +283,7 @@ export const DashboardEditorStateManager = createAppStateManager({
      * Mark the current editor data as persisted when the completed save
      * still matches the active dashboard, route epoch, and current draft.
      */
-    markSaved: (
-      state: DashboardEditorAppState,
-      payload?: {
-        dashboardId: string;
-        epoch: number;
-        savedData: AvaPageData;
-        seedVersion?: DashboardEditorSeedVersion;
-        baseVersion?: DashboardEditorSeedVersion;
-      },
-    ): DashboardEditorAppState => {
-      if (payload) {
-        const currentEpoch = state.routeEpoch ?? 0;
-        const wrongDashboard = state.activeDashboardId !== payload.dashboardId;
-        const wrongEpoch =
-          currentEpoch > 0 &&
-          payload.epoch > 0 &&
-          currentEpoch !== payload.epoch;
-        const draftMovedOn = !areJsonValuesEqual({
-          left: state.editorData,
-          right: payload.savedData,
-        });
-        const matchesPendingSnapshot = areJsonValuesEqual({
-          left: state.pendingSaveData,
-          right: payload.savedData,
-        });
-        if (wrongDashboard || (wrongEpoch && !matchesPendingSnapshot)) {
-          return state;
-        }
-        const seedVersion =
-          payload.seedVersion &&
-          (!state.seedVersion ||
-            areJsonValuesEqual({
-              left: state.seedVersion,
-              right: payload.baseVersion,
-            }))
-            ? payload.seedVersion
-            : state.seedVersion;
-        if (draftMovedOn) {
-          return {
-            ...state,
-            seedVersion,
-            pendingSaveData: matchesPendingSnapshot
-              ? undefined
-              : state.pendingSaveData,
-          };
-        }
-        return {
-          ...state,
-          seedVersion,
-          pendingSaveData: undefined,
-          hasUnsavedChanges: false,
-          pendingBlocks: [],
-          pendingEdits: [],
-        };
-      }
-      return {
-        ...state,
-        hasUnsavedChanges: false,
-        pendingBlocks: [],
-        pendingEdits: [],
-      };
-    },
+    markSaved: markDashboardSaved,
 
     /** Keeps a failed save's active or reopened draft available to retry. */
     markSaveFailed: (

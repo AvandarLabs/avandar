@@ -1,8 +1,8 @@
 import { formatDashboardCardLine } from "$/agent/dashboardBlocks/dashboardCardLine";
 import { ChatMentionToken } from "$/agent/mentions/ChatMentionToken";
 import { AgentDashboardCardStore } from "@/components/ChatPanel/AgentDashboardCardStore/AgentDashboardCardStore";
-import { makeDashboardSnapshot } from "@/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardSnapshot/dashboardSnapshot";
 import { dashboardEditCopy } from "@/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardEditCopy";
+import { makeDashboardSnapshot } from "@/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardSnapshot/dashboardSnapshot";
 import { getLastQuestionFromMessages } from "@/components/ChatPanel/useAvandarChatRuntime/getLastQuestionFromMessages/getLastQuestionFromMessages";
 import {
   hideEarlierDashboardRefs,
@@ -72,11 +72,16 @@ function _escapePattern(text: string): string {
   return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-function _buildRenameHistoryMasks(): Array<{ pattern: RegExp; replacement: string }> {
+function _buildRenameHistoryMasks(): Array<{
+  pattern: RegExp;
+  replacement: string;
+}> {
   const title = "__dashboard_title__";
-  const localized = (["applied", "unchanged", "pending"] as const).map((outcome) => {
-    return dashboardEditCopy({ kind: "rename", title, outcome });
-  });
+  const localized = (["applied", "unchanged", "pending"] as const).map(
+    (outcome) => {
+      return dashboardEditCopy({ kind: "rename", title, outcome });
+    },
+  );
   const english = [
     `Renamed this dashboard to "${title}". Remember to Save your changes.`,
     `This dashboard is already named "${title}".`,
@@ -86,10 +91,17 @@ function _buildRenameHistoryMasks(): Array<{ pattern: RegExp; replacement: strin
   ];
   return [...new Set([...localized, ...english])].flatMap((template) => {
     const parts = template.split(title);
-    return parts.length > 1 ? [{
-      pattern: new RegExp(parts.map(_escapePattern).join("[\\s\\S]*?"), "gi"),
-      replacement: template.replaceAll(title, "[dashboard]"),
-    }] : [];
+    return parts.length > 1
+      ? [
+          {
+            pattern: new RegExp(
+              parts.map(_escapePattern).join("[\\s\\S]*?"),
+              "gi",
+            ),
+            replacement: template.replaceAll(title, "[dashboard]"),
+          },
+        ]
+      : [];
   });
 }
 
@@ -152,18 +164,67 @@ export type FormatHostedDashboardName = (input: {
 }) => string;
 
 /** Expands active dashboard references only at device-local text boundaries. */
-export function resolveDashboardAliasText(options: Readonly<{
-  registry: HostedDashboardAliasRegistry | undefined;
-  text: string;
-}>): { text: string; unresolved: boolean } {
-  const text = options.text.replace(/\[\s*dashboard\s+(\d+)\s*\]/gi, (reference, index: string) => {
-    const dashboardId = options.registry?.activeByAlias.get(`[dashboard ${Number(index)}]`);
-    const name = dashboardId ? options.registry?.nameById.get(dashboardId) : undefined;
-    return name ?? reference;
-  });
+export function resolveDashboardAliasText(
+  options: Readonly<{
+    registry: HostedDashboardAliasRegistry | undefined;
+    text: string;
+  }>,
+): { text: string; unresolved: boolean } {
+  const text = options.text.replace(
+    /\[\s*dashboard\s+(\d+)\s*\]/gi,
+    (reference, index: string) => {
+      const dashboardId = options.registry?.activeByAlias.get(
+        `[dashboard ${Number(index)}]`,
+      );
+      const name = dashboardId
+        ? options.registry?.nameById.get(dashboardId)
+        : undefined;
+      return name ?? reference;
+    },
+  );
   return {
     text,
-    unresolved: hideEarlierDashboardRefs(text) !== text || text.includes("[earlier dashboard]"),
+    unresolved:
+      hideEarlierDashboardRefs(text) !== text ||
+      text.includes("[earlier dashboard]"),
+  };
+}
+
+function _createAliasTextMasker(options: {
+  registry: HostedDashboardAliasRegistry;
+  renameHistoryMasks: ReturnType<typeof _buildRenameHistoryMasks>;
+  mask: (text: string) => string;
+}): (text: string) => string {
+  const { registry, renameHistoryMasks } = options;
+  return (text: string): string => {
+    let result = renameHistoryMasks.reduce((masked, entry) => {
+      return masked.replace(entry.pattern, () => {
+        return entry.replacement;
+      });
+    }, text);
+    const entries = [...registry.maskedNames.entries()].sort((a, b) => {
+      return b[0].length - a[0].length;
+    });
+    entries.forEach(([rawName, alias]) => {
+      if (rawName && result.includes(rawName)) {
+        result = result.replaceAll(rawName, alias);
+      }
+    });
+    return options.mask(result);
+  };
+}
+
+function _createDashboardNameFormatter(options: {
+  registry: HostedDashboardAliasRegistry;
+  activate: boolean;
+}): FormatHostedDashboardName {
+  return (input) => {
+    return _allocateOpaqueAlias({
+      registry: options.registry,
+      dashboardId: input.dashboardId,
+      name: input.name,
+      activate: options.activate,
+    });
   };
 }
 
@@ -178,7 +239,10 @@ export function createHostedDashboardNameMasker(options: {
 }): {
   formatDashboardName: FormatHostedDashboardName;
   formatDashboardHistoryName: FormatHostedDashboardName;
-  resolveDashboardAliasText: (text: string) => { text: string; unresolved: boolean };
+  resolveDashboardAliasText: (text: string) => {
+    text: string;
+    unresolved: boolean;
+  };
   maskTextWithAliases: (text: string) => string;
 } {
   const registry = _getAliasRegistry(options.conversation);
@@ -186,44 +250,26 @@ export function createHostedDashboardNameMasker(options: {
   // Rename producers store title-less model text, so their stored history is
   // safe independently of the locale a later session uses.
   const renameHistoryMasks = _buildRenameHistoryMasks();
-  const formatDashboardName = (input: {
-    dashboardId?: string;
-    name: string;
-  }): string => {
-    return _allocateOpaqueAlias({
-      registry,
-      dashboardId: input.dashboardId,
-      name: input.name,
-      activate: true,
-    });
-  };
-  const formatDashboardHistoryName: FormatHostedDashboardName = (input) => {
-    return _allocateOpaqueAlias({
-      registry,
-      dashboardId: input.dashboardId,
-      name: input.name,
-      activate: false,
-    });
-  };
-  const maskTextWithAliases = (text: string): string => {
-    let result = renameHistoryMasks.reduce((masked, entry) => {
-      return masked.replace(entry.pattern, () => entry.replacement);
-    }, text);
-    const entries = [...registry.maskedNames.entries()].sort((a, b) => {
-      return b[0].length - a[0].length;
-    });
-    entries.forEach(([rawName, alias]) => {
-      if (rawName && result.includes(rawName)) {
-        result = result.replaceAll(rawName, alias);
-      }
-    });
-    return options.mask(result);
-  };
+  const formatDashboardName = _createDashboardNameFormatter({
+    registry, activate: true,
+  });
+  const formatDashboardHistoryName = _createDashboardNameFormatter({
+    registry, activate: false,
+  });
+  const maskTextWithAliases = _createAliasTextMasker({
+    registry,
+    renameHistoryMasks,
+    mask: (text) => {
+      return options.mask(text);
+    },
+  });
   return {
     formatDashboardName,
     formatDashboardHistoryName,
     maskTextWithAliases,
-    resolveDashboardAliasText: (text) => resolveDashboardAliasText({ registry, text }),
+    resolveDashboardAliasText: (text) => {
+      return resolveDashboardAliasText({ registry, text });
+    },
   };
 }
 
@@ -237,7 +283,9 @@ function _cardIdentityOf(
 }
 
 function _formatOneCardLine(options: {
-  status: ReturnType<typeof AgentDashboardCardStore.listUnreported>[number]["status"];
+  status: ReturnType<
+    typeof AgentDashboardCardStore.listUnreported
+  >[number]["status"];
   isHosted: boolean;
   mask: (text: string) => string;
   formatDashboardName?: FormatHostedDashboardName;

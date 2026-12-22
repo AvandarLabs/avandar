@@ -1,3 +1,9 @@
+import {
+  buildHostedReplyInputs,
+  buildTurnGadgetContexts,
+  getTurnGadgetContext,
+  isTurnTrayUnknown,
+} from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/agentTurnInputHelpers";
 import { getAgentGadgetName } from "$/agent/mentions/AgentGadgetContext";
 import {
   buildAgentContextBlocks,
@@ -18,7 +24,6 @@ import { getLastQuestionFromMessages } from "@/components/ChatPanel/useAvandarCh
 import { isPersonalDataText } from "@/components/privacy/privacy-helpers/detectPii/detectPii";
 import { OFFLINE_SQL_TILE_BUDGET } from "@/lib/agent/dataAgent/offline/offlineContextBudget";
 import { isPersonalColumnName } from "@/lib/agent/dataAgent/pagePrivacy/isPersonalColumnName";
-import { hideEarlierDashboardRefs } from "@/lib/agent/dataAgent/pagePrivacy/hideEarlierPlaceholders/hideEarlierPlaceholders";
 import type { DataAgentDataset } from "$/agent/dataAgent/buildDataAgentSystemPrompt";
 import type { AgentGadgetContext } from "$/agent/mentions/AgentGadgetContext";
 import type { AgentContextBlocks } from "$/agent/mentions/buildAgentContextBlocks";
@@ -116,20 +121,6 @@ export async function readAgentPageContext(
   return pageContext;
 }
 
-/** A ref's loaded context, or `unavailable` when it was not loaded. */
-function _contextOf(options: {
-  gadgetContext: AgentTurnGadgetContext | undefined;
-  ref: Gadget.Ref;
-}): AgentGadgetContext {
-  const { gadgetContext, ref } = options;
-  return (
-    gadgetContext?.contexts?.get(ChatMentionToken.buildRefKey(ref)) ?? {
-      kind: "unavailable",
-      ref,
-    }
-  );
-}
-
 type TurnInputsOptions = {
   conversation: DataAgentConversation;
   datasets: readonly DataAgentDataset[];
@@ -225,18 +216,15 @@ type BuildBlocksOptions = Readonly<
   }
 >;
 
-function _buildBlocks(
-  options: BuildBlocksOptions,
-): { blocks: AgentContextBlocks; hasFreshInventory: boolean } {
+function _buildBlocks(options: BuildBlocksOptions): {
+  blocks: AgentContextBlocks;
+  hasFreshInventory: boolean;
+} {
   const { gadgetContext } = options.turn;
   const { sqlVault } = options.conversation;
   const isHosted = options.privacy === "hosted";
   const detectors = _createPageSqlDetectors(options.datasets);
-  const isLoaded = gadgetContext?.contexts !== undefined;
   const question = getLastQuestionFromMessages(options.turn.apiMessages);
-  const toContext = (ref: Gadget.Ref): AgentGadgetContext => {
-    return _contextOf({ gadgetContext, ref });
-  };
   const redactSql = (sql: string): string => {
     return sqlVault.redact(sql, detectors);
   };
@@ -246,10 +234,7 @@ function _buildBlocks(
   let hasFreshInventory = false;
   const blocks = buildAgentContextBlocks({
     page: options.pageContext,
-    attached: isLoaded ? gadgetContext.attachedRefs.map(toContext) : [],
-    mentioned: isLoaded
-      ? ChatMentionToken.refsFromText(question).map(toContext)
-      : [],
+    ...buildTurnGadgetContexts({ gadgetContext, question }),
     aliases: SqlTableAlias.fromSchema({ datasets: options.datasets }),
     isSensitive: isHosted ? isPersonalDataText : undefined,
     redactSql: isHosted ? redactSql : undefined,
@@ -294,7 +279,7 @@ function _buildNameOf(options: {
 }): (ref: Gadget.Ref) => string {
   const { gadgetContext, isHosted, mask, formatDashboardName } = options;
   return (ref) => {
-    const context = _contextOf({ gadgetContext, ref });
+    const context = getTurnGadgetContext({ gadgetContext, ref });
     return isHosted
       ? buildAgentGadgetModelName(context, {
           isSensitive: isPersonalDataText,
@@ -305,19 +290,7 @@ function _buildNameOf(options: {
   };
 }
 
-function _isTrayUnknown(
-  gadgetContext: AgentTurnGadgetContext | undefined,
-): boolean {
-  return (
-    Boolean(gadgetContext && !gadgetContext.contexts) &&
-    (gadgetContext?.attachedRefs.length ?? 0) > 0
-  );
-}
-
-/** Builds turn blocks, mention names, dashboard inventory, and card lines. */
-export function buildAgentTurnInputs(
-  options: Readonly<TurnInputsOptions>,
-): AgentTurnInputs {
+function _buildTurnNames(options: Readonly<TurnInputsOptions>) {
   const { conversation, turn } = options;
   const isHosted = options.privacy === "hosted";
   const vaultMask = isHosted ? conversation.sqlVault.maskText : _keepText;
@@ -338,6 +311,34 @@ export function buildAgentTurnInputs(
     mask: vaultMask,
     formatDashboardName: hostedMasker?.formatDashboardHistoryName,
   });
+  return {
+    isHosted,
+    vaultMask,
+    mask,
+    nameOf,
+    historyNameOf,
+    formatDashboardName,
+    replyInputs: buildHostedReplyInputs({
+      hostedMasker,
+      vault: conversation.sqlVault,
+    }),
+  };
+}
+
+/** Builds turn blocks, mention names, dashboard inventory, and card lines. */
+export function buildAgentTurnInputs(
+  options: Readonly<TurnInputsOptions>,
+): AgentTurnInputs {
+  const { conversation, turn } = options;
+  const {
+    isHosted,
+    vaultMask,
+    mask,
+    nameOf,
+    historyNameOf,
+    formatDashboardName,
+    replyInputs,
+  } = _buildTurnNames(options);
   const { blocks, hasFreshInventory } = _buildBlocks({
     ...options,
     nameOf,
@@ -346,7 +347,7 @@ export function buildAgentTurnInputs(
   if (isHosted && turn.titleMaskRef) {
     turn.titleMaskRef.current = mask;
   }
-  const finalBlocks = _isTrayUnknown(turn.gadgetContext)
+  const finalBlocks = isTurnTrayUnknown(turn.gadgetContext)
     ? { ...blocks, attachedBlock: conversation.lastAttachedBlock }
     : blocks;
   return {
@@ -355,12 +356,7 @@ export function buildAgentTurnInputs(
     nameOf,
     historyNameOf,
     maskAssistantText: mask,
-    ...(hostedMasker ? {
-      unmaskReplyText: (text: string) => {
-        const restored = hostedMasker.resolveDashboardAliasText(conversation.sqlVault.unmaskText(text));
-        return hideEarlierDashboardRefs(restored.text).replaceAll("[earlier dashboard]", "[dashboard]");
-      },
-    } : {}),
+    ...replyInputs,
     ...buildDashboardCardInputs({
       turn,
       isHosted,

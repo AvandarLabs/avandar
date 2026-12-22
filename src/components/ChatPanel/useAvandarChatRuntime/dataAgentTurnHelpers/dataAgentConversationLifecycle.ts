@@ -8,7 +8,6 @@ import {
   stillOwnsConversationTurn,
 } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/turnOwnershipTracker";
 import { AnalyticsClient } from "@/lib/analytics/AnalyticsClient";
-import type { AgentContextBlocks } from "$/agent/mentions/buildAgentContextBlocks";
 import type { AgentDashboardBlockData } from "@/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardBlock";
 import type { AgentQueryResultData } from "@/components/ChatPanel/ChatThread/AgentQueryResultPart/AgentQueryResult";
 import type {
@@ -16,6 +15,8 @@ import type {
   DataAgentConversation,
   DataAgentTurnOptions,
 } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentConversation.types";
+
+export { askAndRememberBlocks } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/askAndRememberBlocks";
 
 /** The conversation a turn goes to, and whether the turn is a hosted retry. */
 export type TurnConversation = {
@@ -75,80 +76,6 @@ export async function stopActiveAsk(
   await activeAsk.catch(() => {
     // The stopped turn reports its own failure.
   });
-}
-
-async function _askAgent(options: {
-  conversation: DataAgentConversation;
-  text: string;
-  signal?: AbortSignal;
-  latestQuestion?: string;
-}): Promise<Awaited<ReturnType<DataAgentConversation["dataAgent"]["ask"]>>> {
-  const { conversation, text, signal, latestQuestion } = options;
-  const askOpts =
-    signal || latestQuestion !== undefined
-      ? {
-          ...(signal ? { signal } : {}),
-          ...(latestQuestion !== undefined ? { latestQuestion } : {}),
-        }
-      : undefined;
-  const ask = conversation.dataAgent.ask(text, askOpts);
-  conversation.activeAsk = ask;
-  try {
-    return await ask;
-  } finally {
-    if (conversation.activeAsk === ask) {
-      conversation.activeAsk = undefined;
-    }
-  }
-}
-
-function _rememberBlocks(
-  options: Readonly<{
-    conversation: DataAgentConversation;
-    blocks: AgentContextBlocks;
-  }>,
-): void {
-  const { conversation, blocks } = options;
-  conversation.lastPageBlock = blocks.pageBlock ?? conversation.lastPageBlock;
-  conversation.lastAttachedBlock = blocks.attachedBlock;
-}
-
-function _countTranscriptMessages(conversation: DataAgentConversation): number {
-  return conversation.dataAgent.agent.state.messages.length;
-}
-
-/**
- * Asks the agent and remembers the blocks it was sent once the transcript
- * records the user turn.
- */
-export async function askAndRememberBlocks(
-  conversation: DataAgentConversation,
-  blocks: AgentContextBlocks,
-  text: string,
-  signal?: AbortSignal,
-  latestQuestion?: string,
-): Promise<Awaited<ReturnType<typeof _askAgent>>> {
-  const transcriptLength = _countTranscriptMessages(conversation);
-  try {
-    const reply = await _askAgent({
-      conversation,
-      text,
-      signal,
-      latestQuestion,
-    });
-    if (!signal?.aborted) {
-      _rememberBlocks({ conversation, blocks });
-    }
-    return reply;
-  } catch (error) {
-    if (
-      !signal?.aborted &&
-      _countTranscriptMessages(conversation) > transcriptLength
-    ) {
-      _rememberBlocks({ conversation, blocks });
-    }
-    throw error;
-  }
 }
 
 function _isTurnCanceled(turn: Readonly<DataAgentTurnOptions>): boolean {
@@ -235,6 +162,39 @@ function _unownedConversation(options: {
   return { ...options, isNew: false, isRetry: false, owned: false };
 }
 
+async function _resolveExistingConversation(options: {
+  conversation: DataAgentConversation;
+  turn: Readonly<DataAgentTurnOptions>;
+  isOwner: () => boolean;
+}): Promise<TurnConversation | undefined> {
+  const { conversation, turn, isOwner } = options;
+  if (!isOwner()) {
+    return _unownedConversation({ conversation, isOwner });
+  }
+  if (conversation.activeAsk) {
+    const keptOwnership = await _stopActiveIfOwner(options);
+    if (!keptOwnership) {
+      return _unownedConversation({ conversation, isOwner });
+    }
+  }
+  if (!isOwner()) {
+    return _unownedConversation({ conversation, isOwner });
+  }
+  const { lastAsk } = conversation;
+  const kind = getAgentTurnKind({ lastAsk, apiMessages: turn.apiMessages });
+  if (kind === "rewound") {
+    return undefined;
+  }
+  return {
+    conversation,
+    isNew: false,
+    owned: isOwner(),
+    isRetry: kind === "same_thread" && lastAsk?.isKept === true &&
+      turn.isOffline !== true,
+    isOwner,
+  };
+}
+
 /**
  * Resolves the conversation for this turn, stopping any active run and
  * replacing the conversation when the thread rewound.
@@ -252,39 +212,14 @@ export async function resolveTurnConversation(
   };
   const existing = conversations.get(key);
   if (existing) {
+    const resolved = await _resolveExistingConversation({
+      conversation: existing, turn, isOwner,
+    });
     if (!isOwner()) {
       return _unownedConversation({ conversation: existing, isOwner });
     }
-    if (existing.activeAsk) {
-      const keptOwnership = await _stopActiveIfOwner({
-        conversation: existing,
-        turn,
-        isOwner,
-      });
-      if (!keptOwnership) {
-        return _unownedConversation({ conversation: existing, isOwner });
-      }
-    }
-    if (!isOwner()) {
-      return _unownedConversation({ conversation: existing, isOwner });
-    }
-    const { lastAsk } = existing;
-    const kind = getAgentTurnKind({ lastAsk, apiMessages: turn.apiMessages });
-    if (kind !== "rewound") {
-      const isRetry =
-        kind === "same_thread" &&
-        lastAsk?.isKept === true &&
-        turn.isOffline !== true;
-      return {
-        conversation: existing,
-        isNew: false,
-        owned: isOwner(),
-        isRetry,
-        isOwner,
-      };
-    }
-    if (!isOwner()) {
-      return _unownedConversation({ conversation: existing, isOwner });
+    if (resolved) {
+      return { ...resolved, owned: resolved.owned && isOwner() };
     }
     _dropConversation({ conversations, turn, conversation: existing });
   }

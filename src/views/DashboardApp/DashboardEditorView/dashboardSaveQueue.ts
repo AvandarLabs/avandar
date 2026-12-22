@@ -102,7 +102,9 @@ async function _persistEntry(options: {
     JSON.stringify(getDashboardSeedVersion(currentRow)) !==
       JSON.stringify(expectedVersion)
   ) {
-    throw new Error(entry.conflictMessage, { cause: "dashboard-save-conflict" });
+    throw new Error(entry.conflictMessage, {
+      cause: "dashboard-save-conflict",
+    });
   }
   const savedRow = await entry.saveAsync({
     id: entry.dashboardId,
@@ -123,6 +125,55 @@ async function _persistEntry(options: {
   return getDashboardSeedVersion(savedRow);
 }
 
+type CompleteSaveOptions = {
+  key: string;
+  slot: SaveQueueSlot;
+  entry: QueuedDashboardSave;
+  seedVersion: DashboardEditorSeedVersion;
+  baseVersion: DashboardEditorSeedVersion;
+};
+
+function _completeSave(options: CompleteSaveOptions): void {
+  const { key, slot, entry, seedVersion, baseVersion } = options;
+  slot.expectedVersion = seedVersion;
+  _failedSavesByKey.delete(key);
+  entry.dispatch.markSaved({
+    dashboardId: entry.dashboardId,
+    epoch: entry.epoch,
+    savedData: entry.savedData,
+    baseVersion,
+    seedVersion,
+  });
+  _settlementListeners.get(entry.dashboardId)?.forEach((listener) => {
+    listener({ entry, seedVersion, baseVersion });
+  });
+  if (entry.isCurrentVisit()) {
+    notifySuccess(entry.savedMessage);
+  }
+}
+
+function _failSave(options: {
+  key: string;
+  entry: QueuedDashboardSave;
+  error: unknown;
+}): void {
+  const { key, entry, error } = options;
+  if (
+    !(error instanceof Error && error.cause === "dashboard-save-conflict")
+  ) {
+    _failedSavesByKey.set(key, entry);
+  }
+  entry.dispatch.markSaveFailed({
+    dashboardId: entry.dashboardId,
+    epoch: entry.epoch,
+    savedData: entry.savedData,
+  });
+  _settlementListeners.get(entry.dashboardId)?.forEach((listener) => {
+    listener({ entry });
+  });
+  entry.onError(error);
+}
+
 async function _drainSlot(options: {
   key: string;
   slot: SaveQueueSlot;
@@ -135,36 +186,13 @@ async function _drainSlot(options: {
   try {
     const seedVersion = await runDashboardWrite({
       dashboardId: entry.dashboardId,
-      work: () => _persistEntry({ entry, expectedVersion: baseVersion }),
+      work: () => {
+        return _persistEntry({ entry, expectedVersion: baseVersion });
+      },
     });
-    slot.expectedVersion = seedVersion;
-    _failedSavesByKey.delete(key);
-    entry.dispatch.markSaved({
-      dashboardId: entry.dashboardId,
-      epoch: entry.epoch,
-      savedData: entry.savedData,
-      baseVersion,
-      seedVersion,
-    });
-    _settlementListeners.get(entry.dashboardId)?.forEach((listener) => {
-      listener({ entry, seedVersion, baseVersion });
-    });
-    if (entry.isCurrentVisit()) {
-      notifySuccess(entry.savedMessage);
-    }
+    _completeSave({ key, slot, entry, seedVersion, baseVersion });
   } catch (error: unknown) {
-    if (!(error instanceof Error && error.cause === "dashboard-save-conflict")) {
-      _failedSavesByKey.set(key, entry);
-    }
-    entry.dispatch.markSaveFailed({
-      dashboardId: entry.dashboardId,
-      epoch: entry.epoch,
-      savedData: entry.savedData,
-    });
-    _settlementListeners.get(entry.dashboardId)?.forEach((listener) => {
-      listener({ entry });
-    });
-    entry.onError(error);
+    _failSave({ key, entry, error });
   } finally {
     const nextEntry = slot.queued;
     slot.queued = undefined;
@@ -204,10 +232,12 @@ export function enqueueDashboardSave(entry: QueuedDashboardSave): void {
  * Runs editor and card persistence one at a time for a dashboard, keeping the
  * editor's version check and full-document write together against local cards.
  */
-export async function runDashboardWrite<T>(options: Readonly<{
-  dashboardId: string;
-  work: () => Promise<T>;
-}>): Promise<T> {
+export async function runDashboardWrite<T>(
+  options: Readonly<{
+    dashboardId: string;
+    work: () => Promise<T>;
+  }>,
+): Promise<T> {
   const previous = _writeTailsByDashboard.get(options.dashboardId);
   const result = previous ? previous.then(options.work) : options.work();
   const settled = result.then(
@@ -225,11 +255,14 @@ export async function runDashboardWrite<T>(options: Readonly<{
 }
 
 /** Reports save settlement to a reopened `DashboardEditorView`. */
-export function subscribeToDashboardSaveSettlement(options: Readonly<{
-  dashboardId: string;
-  listener: (settlement: SaveSettlement) => void;
-}>): () => void {
-  const listeners = _settlementListeners.get(options.dashboardId) ??
+export function subscribeToDashboardSaveSettlement(
+  options: Readonly<{
+    dashboardId: string;
+    listener: (settlement: SaveSettlement) => void;
+  }>,
+): () => void {
+  const listeners =
+    _settlementListeners.get(options.dashboardId) ??
     new Set<(settlement: SaveSettlement) => void>();
   listeners.add(options.listener);
   _settlementListeners.set(options.dashboardId, listeners);
@@ -248,12 +281,15 @@ export function subscribeToDashboardSaveSettlement(options: Readonly<{
  * Registers one saved-card write so dashboard loaders and later card attempts
  * wait for its settlement through `waitForPendingDashboardSaves`.
  */
-export function trackDashboardWrite(options: Readonly<{
-  dashboardId: string;
-  work: Promise<unknown>;
-}>): Promise<void> {
+export function trackDashboardWrite(
+  options: Readonly<{
+    dashboardId: string;
+    work: Promise<unknown>;
+  }>,
+): Promise<void> {
   const writes =
-    _trackedWritesByDashboard.get(options.dashboardId) ?? new Set<Promise<void>>();
+    _trackedWritesByDashboard.get(options.dashboardId) ??
+    new Set<Promise<void>>();
   _trackedWritesByDashboard.set(options.dashboardId, writes);
   const tracked = options.work
     .then(

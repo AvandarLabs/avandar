@@ -1,0 +1,71 @@
+import { ChatMentionToken } from "$/agent/mentions/ChatMentionToken";
+import { hideEarlierDashboardRefs } from "@/lib/agent/dataAgent/pagePrivacy/hideEarlierPlaceholders/hideEarlierPlaceholders";
+import type { AgentGadgetContext } from "$/agent/mentions/AgentGadgetContext";
+import type { Gadget } from "$/models/gadgets/Gadget/Gadget";
+import type { createHostedDashboardNameMasker } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/attachDashboardInventory";
+import type { AgentTurnGadgetContext } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentConversation.types";
+import type { AgentTurnInputs } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers";
+import type { SqlPlaceholderVault } from "@/lib/agent/dataAgent/pagePrivacy/SqlPlaceholderVault";
+
+/** A ref's loaded context, or `unavailable` when it was not loaded. */
+export function getTurnGadgetContext(options: {
+  gadgetContext: AgentTurnGadgetContext | undefined;
+  ref: Gadget.Ref;
+}): AgentGadgetContext {
+  const { gadgetContext, ref } = options;
+  return (
+    gadgetContext?.contexts?.get(ChatMentionToken.buildRefKey(ref)) ?? {
+      kind: "unavailable",
+      ref,
+    }
+  );
+}
+
+/** Builds current gadget blocks for `buildAgentTurnInputs`. */
+export function buildTurnGadgetContexts(options: {
+  gadgetContext: AgentTurnGadgetContext | undefined;
+  question: string;
+}): { attached: AgentGadgetContext[]; mentioned: AgentGadgetContext[] } {
+  const { gadgetContext, question } = options;
+  if (!gadgetContext?.contexts) {
+    return { attached: [], mentioned: [] };
+  }
+  const toContext = (ref: Gadget.Ref): AgentGadgetContext => {
+    return getTurnGadgetContext({ gadgetContext, ref });
+  };
+  return {
+    attached: gadgetContext.attachedRefs.map(toContext),
+    mentioned: ChatMentionToken.refsFromText(question).map(toContext),
+  };
+}
+
+/** True when `buildAgentTurnInputs` must retain the last known tray block. */
+export function isTurnTrayUnknown(
+  gadgetContext: AgentTurnGadgetContext | undefined,
+): boolean {
+  return (
+    Boolean(gadgetContext && !gadgetContext.contexts) &&
+    (gadgetContext?.attachedRefs.length ?? 0) > 0
+  );
+}
+
+/** Builds local reply restoration for `buildAgentTurnInputs` on hosted turns. */
+export function buildHostedReplyInputs(options: {
+  hostedMasker: ReturnType<typeof createHostedDashboardNameMasker> | undefined;
+  vault: SqlPlaceholderVault;
+}): Pick<AgentTurnInputs, "unmaskReplyText"> {
+  const { hostedMasker, vault } = options;
+  if (!hostedMasker) {
+    return {};
+  }
+  return {
+    unmaskReplyText: (text: string) => {
+      const restored = hostedMasker.resolveDashboardAliasText(
+        vault.unmaskText(text),
+      );
+      return hideEarlierDashboardRefs(restored.text).replaceAll(
+        "[earlier dashboard]", "[dashboard]",
+      );
+    },
+  };
+}

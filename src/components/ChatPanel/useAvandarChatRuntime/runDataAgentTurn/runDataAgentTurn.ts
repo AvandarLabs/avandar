@@ -16,8 +16,11 @@ import {
   buildConversationKey,
   loadDataAgentDatasets,
 } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers";
+import {
+  claimConversationTurnOwnership,
+  stillOwnsConversationTurn,
+} from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/turnOwnershipTracker";
 import { createDataAgent } from "@/lib/agent/dataAgent/createDataAgent/createDataAgent";
-import { claimConversationTurnOwnership, stillOwnsConversationTurn } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/turnOwnershipTracker";
 import type { DataAgentDataset } from "$/agent/dataAgent/buildDataAgentSystemPrompt";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { AgentPageInputs } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/buildAgentTurnInputs";
@@ -137,6 +140,36 @@ function _createConversation(options: {
   return conversation;
 }
 
+function _askPreparedTurn(options: {
+  turn: DataAgentTurnOptions;
+  datasets: readonly DataAgentDataset[];
+  pageRead:
+    | Awaited<ReturnType<typeof readAgentPageContextWithLocalDashboard>>
+    | undefined;
+  preclaimed: { key: string; seq: number };
+}): Promise<ChatModelRunResult> {
+  const { turn, datasets, pageRead, preclaimed } = options;
+  return askConversationDataAgent({
+    conversations: conversationsByChat,
+    turn,
+    preclaimed,
+    buildTurnInputs: (conversation, context) => {
+      return buildAgentTurnInputs({
+        conversation,
+        datasets,
+        pageContext: turn.pageContext,
+        localDashboard: pageRead?.localDashboard,
+        isNewConversation: context?.isNew,
+        turn,
+        privacy: "hosted",
+      });
+    },
+    createConversation: async (turnRef) => {
+      return _createConversation({ turnRef, datasets });
+    },
+  });
+}
+
 /**
  * Answers a chat message on any page with the Pi-based data agent. The
  * agent runs in the browser; only model requests go to the server, through
@@ -182,23 +215,5 @@ export async function runDataAgentTurn(
     return { content: [] };
   }
   const turn: DataAgentTurnOptions = { ...options, pageContext };
-  return askConversationDataAgent({
-    conversations: conversationsByChat,
-    turn,
-    preclaimed,
-    buildTurnInputs: (conversation, context) => {
-      return buildAgentTurnInputs({
-        conversation,
-        datasets,
-        pageContext,
-        localDashboard: pageRead?.localDashboard,
-        isNewConversation: context?.isNew,
-        turn,
-        privacy: "hosted",
-      });
-    },
-    createConversation: async (turnRef) => {
-      return _createConversation({ turnRef, datasets });
-    },
-  });
+  return _askPreparedTurn({ turn, datasets, pageRead, preclaimed });
 }

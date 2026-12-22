@@ -105,7 +105,10 @@ export type BlockRenderOptions = Readonly<{
 export function formatDashboardNameForBlock(options: {
   dashboardId?: string;
   name: string;
-  render: Pick<BlockRenderOptions, "mask" | "isSensitive" | "formatDashboardName">;
+  render: Pick<
+    BlockRenderOptions,
+    "mask" | "isSensitive" | "formatDashboardName"
+  >;
 }): string {
   const { dashboardId, name, render } = options;
   if (render.formatDashboardName) {

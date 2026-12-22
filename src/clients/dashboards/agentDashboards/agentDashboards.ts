@@ -185,7 +185,7 @@ async function _saveAttempt(
   await waitForPendingDashboardSaves(options.dashboardId);
   const work = runDashboardWrite({
     dashboardId: options.dashboardId,
-    work: () => _trySaveEdit(options),
+    work: () => {return _trySaveEdit(options)},
   });
   await trackDashboardWrite({ dashboardId: options.dashboardId, work });
   return await work;

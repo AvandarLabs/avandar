@@ -172,19 +172,9 @@ function _guardHostForTurn(options: {
   };
 }
 
-/**
- * The browser host for one conversation's agent. Each call reads the
- * current turn, so a follow-up sent from another page shows its result
- * there: in the Data Explorer when the user is on it, in the chat otherwise.
- * The agent never changes the page. Page placeholders in the agent's SQL are
- * restored from the conversation's vault before anything runs, so the
- * explorer and the chat result card get the real SQL.
- */
-export function createConversationAgentHost(
-  state: AgentConversationState,
-): DataAgentHost {
+function _createBrowserHost(state: AgentConversationState): DataAgentHost {
   const firstTurn = state.turnRef.current;
-  const browserHost = createBrowserDataAgentHost({
+  return createBrowserDataAgentHost({
     workspaceId: firstTurn.workspaceId,
     userId: firstTurn.currentUser?.id,
     showQuery: (request) => {
@@ -219,14 +209,30 @@ export function createConversationAgentHost(
       return _showQuestionCard({ state, card });
     },
   });
+}
+
+/**
+ * The browser host for one conversation's agent. Each call reads the
+ * current turn, so a follow-up sent from another page shows its result
+ * there: in the Data Explorer when the user is on it, in the chat otherwise.
+ * The agent never changes the page. Page placeholders in the agent's SQL are
+ * restored from the conversation's vault before anything runs, so the
+ * explorer and the chat result card get the real SQL.
+ */
+export function createConversationAgentHost(
+  state: AgentConversationState,
+): DataAgentHost {
+  const browserHost = _createBrowserHost(state);
   return createPlaceholderRestoringHost(
     _guardHostForTurn({ host: browserHost, state }),
     state.sqlVault,
     {
-      resolveDashboardAliasText: (text) => resolveDashboardAliasText({
-        registry: state.turnRef.current.dashboardAliases,
-        text,
-      }),
+      resolveDashboardAliasText: (text) => {
+        return resolveDashboardAliasText({
+          registry: state.turnRef.current.dashboardAliases,
+          text,
+        });
+      },
     },
   );
 }

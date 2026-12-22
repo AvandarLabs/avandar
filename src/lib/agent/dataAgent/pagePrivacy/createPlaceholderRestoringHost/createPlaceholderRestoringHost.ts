@@ -13,7 +13,10 @@ import type { SqlPlaceholderVault } from "@/lib/agent/dataAgent/pagePrivacy/SqlP
 
 const EVERY_PLACEHOLDER_LIKE = new RegExp(PLACEHOLDER_LIKE.source, "gi");
 
-type DashboardAliasTextResolver = (text: string) => { text: string; unresolved: boolean };
+type DashboardAliasTextResolver = (text: string) => {
+  text: string;
+  unresolved: boolean;
+};
 
 function _restoreDashboardText(options: {
   text: string;
@@ -21,10 +24,14 @@ function _restoreDashboardText(options: {
   resolveDashboardAliasText: DashboardAliasTextResolver | undefined;
 }): { text: string; unresolved: boolean } {
   const text = options.vault.unmaskText(options.text);
-  return options.resolveDashboardAliasText?.(text) ?? {
-    text,
-    unresolved: hideEarlierDashboardRefs(text) !== text || text.includes("[earlier dashboard]"),
-  };
+  return (
+    options.resolveDashboardAliasText?.(text) ?? {
+      text,
+      unresolved:
+        hideEarlierDashboardRefs(text) !== text ||
+        text.includes("[earlier dashboard]"),
+    }
+  );
 }
 
 function _hasUnresolvedPlaceholder(options: {
@@ -137,7 +144,11 @@ function _restoringAddDashboardBlock({
         if (_hasUnresolvedPlaceholder({ text, vault })) {
           hasInvalidPlaceholder = true;
         }
-        const restored = _restoreDashboardText({ text, vault, resolveDashboardAliasText });
+        const restored = _restoreDashboardText({
+          text,
+          vault,
+          resolveDashboardAliasText,
+        });
         hasInvalidPlaceholder ||= restored.unresolved;
         return restored.text;
       },
@@ -170,11 +181,19 @@ function _restoringRenameDashboard({
       return { kind: "invalid" };
     }
     const unmaskedTitle = vault.unmaskText(request.title);
-    if (hideEarlierDashboardRefs(unmaskedTitle.trim()) === "[earlier dashboard]") {
+    if (
+      hideEarlierDashboardRefs(unmaskedTitle.trim()) === "[earlier dashboard]"
+    ) {
       return { kind: "invalid" };
     }
-    const restored = _restoreDashboardText({ text: request.title, vault, resolveDashboardAliasText });
-    const restoredTitle = restored.unresolved ? undefined : parseChatTitle(restored.text);
+    const restored = _restoreDashboardText({
+      text: request.title,
+      vault,
+      resolveDashboardAliasText,
+    });
+    const restoredTitle = restored.unresolved
+      ? undefined
+      : parseChatTitle(restored.text);
     if (!restoredTitle) {
       return { kind: "invalid" };
     }
@@ -238,6 +257,29 @@ function _restoringAskUser({
   };
 }
 
+function _restoringReadColumnValues(options: {
+  host: DataAgentHost;
+  vault: SqlPlaceholderVault;
+}): DataAgentHost["readColumnValues"] {
+  const { host, vault } = options;
+  return async (sql) => {
+    const problem = _getSqlPlaceholderError({ sql, vault });
+    if (problem !== undefined) {
+      return { error: problem };
+    }
+    const restoredSql = vault.restore(sql);
+    const values = await host.readColumnValues(restoredSql);
+    if (!Array.isArray(values)) {
+      return { error: vault.maskResultText(values.error) };
+    }
+    return restoredSql === sql
+      ? values
+      : values.map((value) => {
+          return vault.getPlaceholder(value) ?? value;
+        });
+  };
+}
+
 /**
  * Wraps a data agent host so SQL the model writes with page placeholders
  * (`'<value 1>'`) runs with the values the vault holds. `showQuery` and
@@ -261,28 +303,15 @@ function _restoringAskUser({
 export function createPlaceholderRestoringHost(
   host: DataAgentHost,
   vault: SqlPlaceholderVault,
-  options: Readonly<{ resolveDashboardAliasText?: DashboardAliasTextResolver }> = {},
+  options: Readonly<{
+    resolveDashboardAliasText?: DashboardAliasTextResolver;
+  }> = {},
 ): DataAgentHost {
   return {
     ...host,
     showQuery: _restoringShowQuery({ showQuery: host.showQuery, vault }),
     askUser: _restoringAskUser({ askUser: host.askUser, vault }),
-    readColumnValues: async (sql) => {
-      const problem = _getSqlPlaceholderError({ sql, vault });
-      if (problem !== undefined) {
-        return { error: problem };
-      }
-      const restoredSql = vault.restore(sql);
-      const values = await host.readColumnValues(restoredSql);
-      if (!Array.isArray(values)) {
-        return { error: vault.maskResultText(values.error) };
-      }
-      return restoredSql === sql
-        ? values
-        : values.map((value) => {
-            return vault.getPlaceholder(value) ?? value;
-          });
-    },
+    readColumnValues: _restoringReadColumnValues({ host, vault }),
     isHeldPlaceholder: vault.isHeldPlaceholder,
     checkQuery: host.checkQuery
       ? _restoringCheckQuery({ checkQuery: host.checkQuery, vault })
