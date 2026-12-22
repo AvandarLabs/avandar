@@ -1,6 +1,5 @@
 import { getCachedTextCalculation } from "../../../textMetrics/getCachedTextCalculation";
 import { VIDEO_FONT_REGISTRY } from "../../../videoTheme/videoFontRegistry/VideoFonts";
-import { getChartMotionProgressBounds } from "../../presets/legacy/getChartCounterRange";
 import { measureSlotForPaint } from "../../textFit/measureSlotForPaint";
 import {
   getSingleLineSlotFromHint,
@@ -8,6 +7,7 @@ import {
 } from "../../textFit/textFitSlotHelpers";
 import { useTextFitCollector } from "../../textFit/useTextFitCollector";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { STATUS_PROGRESS_MAX } from "./StatusCycle.constants";
 import type { TextSlot } from "../../contracts/stockTextLayout/stockTextLayout.types";
 import type { TextFitHint } from "../../textFit/textFit.types";
 
@@ -18,19 +18,15 @@ type Slot = Extract<TextSlot, { policy: "single-line" }>;
 type CounterOptions = {
   collector: Collector;
   slot: Slot;
-  minimum: number;
-  maximum: number;
   container?: TextFitHint["container"];
 };
 
 function checkCounterChunks({
   collector,
   slot,
-  minimum,
-  maximum,
   container,
 }: Readonly<CounterOptions>): boolean {
-  const count = maximum - minimum + 1;
+  const count = STATUS_PROGRESS_MAX + 1;
   return Array.from(
     { length: Math.ceil(count / ENVELOPE_LIMIT) },
     (_chunk, chunkIndex) => {
@@ -38,7 +34,7 @@ function checkCounterChunks({
       return Array.from(
         { length: Math.min(ENVELOPE_LIMIT, count - offset) },
         (_, valueIndex) => {
-          return `${minimum + offset + valueIndex}%`;
+          return `${offset + valueIndex}%`;
         },
       );
     },
@@ -75,19 +71,18 @@ function checkCounter({
 
 /** Measures every possible rounded percentage for StatusTaskSummary. */
 export function useStatusProgressFit(
-  text: string,
+  text: string | undefined,
   panelFit: Pick<TextFitHint, "container" | "unsupportedGeometry">,
 ): TextFitHint | undefined {
-  const theme = GraphicThemeHooks.useGraphicTheme();
   const role = GraphicThemeHooks.useGraphicTokens().text.graphic.footnote;
   const collector = useTextFitCollector();
+  if (text === undefined) {
+    return undefined;
+  }
   const hint = { ...panelFit, slotId: "progress", fieldPath: ["states"] };
   if (VIDEO_FONT_REGISTRY[role.fontId].source !== "curated") {
     return hint;
   }
-  const range = getChartMotionProgressBounds(theme, "travel");
-  const minimum = Math.round(range.minimum * 100);
-  const maximum = Math.round(range.maximum * 100);
   const { container, ...identity } = hint;
   const slot = getSingleLineSlotFromHint({
     item: "status-cycle",
@@ -106,8 +101,6 @@ export function useStatusProgressFit(
     checkCounter({
       collector,
       slot: { ...slot, text: "" },
-      minimum,
-      maximum,
       container,
     });
   return fits ? { ...hint, skip: true } : undefined;

@@ -10,8 +10,12 @@ export const STATUS_PANEL = {
   height: 293,
 };
 
-/** Frames the progress bar waits after processing starts and before done. */
+/** Maximum number of frames the progress bar waits after processing starts. */
 export const PROGRESS_INSET = 3;
+/** A full track is reserved for explicit success. */
+export const STATUS_PROGRESS_MAX = 100;
+/** Width of the progress track in canvas units. */
+export const STATUS_TRACK_WIDTH = 536;
 /** Authored StatusCycle rendering token. */
 export const SPINNER_PERIOD = 45;
 /** Authored StatusCycle rendering token. */

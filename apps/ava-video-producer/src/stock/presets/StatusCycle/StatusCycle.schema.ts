@@ -29,6 +29,12 @@ export const statusCycleInputSchema = z
       .min(2)
       .max(3),
     showProgress: z.boolean(),
+    terminalOutcome: z
+      .enum(["success", "neutral"])
+      .optional()
+      .describe(
+        "Success shows a check and completes visible progress. An omitted outcome is neutral.",
+      ),
   })
   .refine(_areStatesOrdered, {
     path: ["states"],

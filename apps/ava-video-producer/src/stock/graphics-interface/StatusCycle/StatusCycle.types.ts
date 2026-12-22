@@ -4,16 +4,23 @@ import type { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThe
 
 /** Rendering data shared within StatusCycle. */
 export type Props = GraphicProps & { input: StatusCycleInput };
-/** Rendering data shared within StatusCycle. */
-export type Drawing = Props & {
-  atomic: ReturnType<typeof GraphicThemeHooks.useGraphicTheme>["atomic"];
-  color: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>["color"];
-  stroke: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>["stroke"];
-  sketch: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>["sketch"];
-  shapes: ReturnType<typeof GraphicThemeHooks.useGraphicShapeScales>;
-  motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>;
-  states: Array<StatusCycleInput["states"][number]>;
-  processing: number;
-  complete: number;
-  progress: number;
+
+/** State shared by the panel and timeline at one sampled frame. */
+export type StatusFrameState = {
+  activeIndex: number;
+  isBusy: boolean;
+  isTerminal: boolean;
+  isSuccess: boolean;
+  percent: number;
 };
+
+/** Rendering data shared within StatusCycle. */
+export type Drawing = Props &
+  StatusFrameState & {
+    atomic: ReturnType<typeof GraphicThemeHooks.useGraphicTheme>["atomic"];
+    color: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>["color"];
+    stroke: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>["stroke"];
+    sketch: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>["sketch"];
+    shapes: ReturnType<typeof GraphicThemeHooks.useGraphicShapeScales>;
+    motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>;
+  };

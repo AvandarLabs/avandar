@@ -1,8 +1,8 @@
-import { PROGRESS_INSET } from "./StatusCycle.constants";
+import { PROGRESS_INSET, STATUS_PROGRESS_MAX } from "./StatusCycle.constants";
 import type { StatusCycleInput } from "../../presets/StatusCycle/StatusCycle.schema";
-import type { Drawing } from "./StatusCycle.types";
+import type { Drawing, StatusFrameState } from "./StatusCycle.types";
 
-/** Supplies StatusCycle with frame-specific rendering geometry or progress. */
+/** Resolves the state and its displayed percentage for one frame. */
 export function getStatusProgressFromFrame({
   input,
   frame,
@@ -11,24 +11,28 @@ export function getStatusProgressFromFrame({
   input: StatusCycleInput;
   frame: number;
   motion: Drawing["motion"];
-}>): Pick<Drawing, "states" | "processing" | "complete" | "progress"> {
+}>): StatusFrameState {
   const states = input.states;
-  const processing =
-    motion.ramp(frame, states[1].at, motion.chip) *
-    (1 - motion.ramp(frame, states[states.length - 1].at, motion.chip));
-  const complete = motion.ramp(
-    frame,
-    states[states.length - 1].at,
-    motion.chip,
-  );
-  const progress = motion.ramp(
-    frame,
-    states[1].at + PROGRESS_INSET,
-    Math.max(
-      1,
-      states[states.length - 1].at - states[1].at - PROGRESS_INSET * 2,
-    ),
-    motion.travel.easing,
-  );
-  return { states, processing, complete, progress };
+  const activeIndex = states.reduce((latest, { at }, index) => {
+    return frame >= at ? index : latest;
+  }, -1);
+  const isTerminal = activeIndex === states.length - 1;
+  const isBusy = states.length === 3 && activeIndex === 1;
+  const isSuccess = isTerminal && input.terminalOutcome === "success";
+  const flags = { activeIndex, isBusy, isTerminal, isSuccess };
+  if (isSuccess) {
+    return { ...flags, percent: STATUS_PROGRESS_MAX };
+  }
+  if (states.length === 2) {
+    return { ...flags, percent: 0 };
+  }
+  const middleCue = states[1].at;
+  const terminalCue = states[2].at;
+  const span = terminalCue - middleCue;
+  const start = middleCue + Math.min(PROGRESS_INSET, Math.floor(span / 4));
+  const end = terminalCue - 1;
+  const fraction = motion.ramp(frame, start, end - start, motion.travel.easing);
+  const limit = STATUS_PROGRESS_MAX - 1;
+  const percent = Math.max(0, Math.min(limit, Math.round(limit * fraction)));
+  return { ...flags, percent };
 }
