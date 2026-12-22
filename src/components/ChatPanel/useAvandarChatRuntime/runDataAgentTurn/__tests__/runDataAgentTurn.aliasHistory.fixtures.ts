@@ -20,12 +20,13 @@ import {
   getAllDatasetsMock,
 } from "./runDataAgentTurn.mentions.fixtures";
 import type { Workspace } from "$/models/Workspace/Workspace";
+import type { StoredChatThread } from "@/components/ChatPanel/ChatThreadStore/ChatThreadStore";
 import type { ThreadMessages } from "@/components/ChatPanel/useAvandarChatRuntime/createChatModelAdapter/prepareTurnMessages";
 import type { DataAgentTurnOptions } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentConversation.types";
 import type { QueryToolContext } from "@/lib/agent/dataAgent/createDataAgentTools/runQueryTool";
 import type { AgentDashboardCandidate } from "@/lib/agent/dataAgent/dashboards/resolveAgentDashboardTarget";
 import type { DataAgentHost } from "@/lib/agent/dataAgent/DataAgentHost";
-import type { ChatModelRunResult } from "@assistant-ui/react";
+import type { ChatModelRunResult, ThreadMessageLike } from "@assistant-ui/react";
 
 vi.mock("@/lib/analytics/AnalyticsClient", () => {
   return { AnalyticsClient: { logEvent: vi.fn() } };
@@ -37,29 +38,27 @@ type MakeAliasHistoryHarnessOptions = {
   earlierUser?: string;
   earlierAssistant?: string;
   candidates?: AgentDashboardCandidate[];
+  storedThread?: StoredChatThread;
 };
 type AliasRunOptions = {
   continueThread?: boolean;
   requested?: string;
   signal?: AbortSignal;
   gadgetContext?: DataAgentTurnOptions["gadgetContext"];
+  afterTool?: () => void;
 };
 type AliasModelScript = (host: DataAgentHost) => Promise<{ text: string }>;
-type StoredAliasMessage = {
-  role: "user" | "assistant";
-  content: Array<{ type: "text"; text: string }>;
-  metadata?: ReturnType<typeof HostedAnswerText.toMetadata>;
-};
 type AliasScriptState = {
   prompts: string[];
   outcomes: string[];
   requested: string;
   modelScript?: AliasModelScript;
+  afterTool?: (() => void) | undefined;
 };
 type AliasTurnState = {
   workspaceId: Workspace.Id;
-  history: StoredAliasMessage[];
-  lastStored: StoredAliasMessage[];
+  history: ThreadMessageLike[];
+  lastStored: ThreadMessageLike[];
   editor: ReturnType<typeof makeAliasEditor>["editor"];
 };
 type AliasHistoryHarness = Pick<
@@ -77,7 +76,10 @@ type AliasHistoryHarness = Pick<
 
 function _storedAliasHistory(
   options: MakeAliasHistoryHarnessOptions,
-): StoredAliasMessage[] {
+): ThreadMessageLike[] {
+  if (options.storedThread) {
+    return options.storedThread.messages;
+  }
   if (options.history === false) {
     return [];
   }
@@ -132,6 +134,7 @@ async function _executeAliasTool(options: {
     summary: "Add notes",
   });
   options.script.outcomes.push(String(result.details.outcome));
+  options.script.afterTool?.();
   return { text: "Done.", state };
 }
 
@@ -181,6 +184,7 @@ async function _runAliasTurn(options: {
 }): Promise<ChatModelRunResult> {
   const { state, script, question, turnOptions } = options;
   script.requested = turnOptions.requested ?? "[dashboard 1]";
+  script.afterTool = turnOptions.afterTool;
   const messages = _storeAliasQuestion({ state, question, turnOptions });
   const prepared = await prepareTurnMessages({
     messages,

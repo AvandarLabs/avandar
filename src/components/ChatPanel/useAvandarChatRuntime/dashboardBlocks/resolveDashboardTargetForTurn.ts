@@ -4,6 +4,7 @@ import {
   loadWorkspaceDashboardCandidates,
 } from "@/clients/dashboards/agentDashboards/agentDashboards";
 import { getLastQuestionFromMessages } from "@/components/ChatPanel/useAvandarChatRuntime/getLastQuestionFromMessages/getLastQuestionFromMessages";
+import { getPresetDashboardAliases } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dashboardHistoryReferenceHelpers";
 import { resolveAgentDashboardTarget } from "@/lib/agent/dataAgent/dashboards/resolveAgentDashboardTarget";
 import type { DataAgentTurnOptions } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentConversation.types";
 import type { AgentDashboardCandidate } from "@/lib/agent/dataAgent/dashboards/resolveAgentDashboardTarget";
@@ -63,6 +64,22 @@ function _getOpenEditorDashboardId(
     : undefined;
 }
 
+function _getInitialShadowedAliases(
+  turn: DataAgentTurnOptions,
+): ReadonlySet<string> | undefined {
+  const registry = turn.dashboardAliases;
+  if (!registry || !turn.isInitialConversationAsk) {
+    return undefined;
+  }
+  const latestUser = turn.apiMessages.findLast((message) => {
+    return message.role === "user";
+  });
+  return new Set([
+    ...registry.shadowedAliases,
+    ...getPresetDashboardAliases(latestUser?.content ?? ""),
+  ]);
+}
+
 /**
  * Resolves editable targets for `addAgentDashboardBlock` and
  * `renameAgentDashboard` from the current turn only.
@@ -89,9 +106,7 @@ export async function resolveDashboardTargetForTurn(options: {
       canEdit: canEditDashboard,
       ...(turn.dashboardAliases
         ? {
-            shadowedAliases: turn.isInitialConversationAsk
-              ? turn.dashboardAliases.shadowedAliases
-              : undefined,
+            shadowedAliases: _getInitialShadowedAliases(turn),
             resolveDashboardAlias: (normalizedAlias: string) => {
               return turn.dashboardAliases?.activeByAlias.get(normalizedAlias);
             },

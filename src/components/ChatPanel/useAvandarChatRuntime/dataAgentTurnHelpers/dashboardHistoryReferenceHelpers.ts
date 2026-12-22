@@ -7,15 +7,37 @@ import {
 import { hideEarlierDashboardRefs } from "@/lib/agent/dataAgent/pagePrivacy/hideEarlierPlaceholders/hideEarlierPlaceholders";
 import type { ChatClientMessage } from "$/models/chat/ChatClientMessage/ChatClientMessage";
 
+function _getPresetBody(text: string): string | undefined {
+  if (!isClarificationAnswerLine(text)) {
+    return undefined;
+  }
+  const body = parseClarificationAnswerBody(text);
+  return body !== undefined && parseCustomAnswerText(body) === undefined
+    ? body
+    : undefined;
+}
+
+function _getDashboardAliases(text: string): readonly string[] {
+  return [...text.matchAll(/\[\s*dashboard\s+(\d+)\s*\]/gi)].map((match) => {
+    return `[dashboard ${Number(match[1])}]`;
+  });
+}
+
+/**
+ * Gets aliases removed from a preset answer for the initial-ask guard in
+ * `resolveDashboardTargetForTurn`. Typed custom answers have no such aliases.
+ */
+export function getPresetDashboardAliases(text: string): readonly string[] {
+  const body = _getPresetBody(text);
+  return body === undefined ? [] : _getDashboardAliases(body);
+}
+
 /**
  * Neutralizes model-authored preset bodies while retaining typed custom text.
  */
 export function hidePresetDashboardReferences(text: string): string {
-  if (!isClarificationAnswerLine(text)) {
-    return text;
-  }
-  const body = parseClarificationAnswerBody(text);
-  if (body === undefined || parseCustomAnswerText(body) !== undefined) {
+  const body = _getPresetBody(text);
+  if (body === undefined) {
     return text;
   }
   const noteStart = text.lastIndexOf("\n");
@@ -38,11 +60,7 @@ export function getShadowedDashboardAliasesFromMessages(
   });
   return new Set(
     messages.slice(0, latestUser).flatMap((message) => {
-      return [...message.content.matchAll(/\[\s*dashboard\s+(\d+)\s*\]/gi)].map(
-        (match) => {
-          return `[dashboard ${Number(match[1])}]`;
-        },
-      );
+      return _getDashboardAliases(message.content);
     }),
   );
 }
