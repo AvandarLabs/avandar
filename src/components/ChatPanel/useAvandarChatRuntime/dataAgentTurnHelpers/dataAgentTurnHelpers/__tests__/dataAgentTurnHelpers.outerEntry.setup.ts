@@ -1,0 +1,68 @@
+import { beforeEach, afterEach, vi } from "vitest";
+import type { DataAgentConversation } from "../../dataAgentConversation.types";
+
+const outerEntry = vi.hoisted(() => {
+  return {
+    offline: false,
+    loadGadgets: vi.fn(), consent: vi.fn(), readPage: vi.fn(), loadDatasets: vi.fn(),
+    buildAgent: vi.fn(), canEdit: vi.fn(),
+    conversations: [] as DataAgentConversation[],
+  };
+});
+
+vi.mock("@/lib/analytics/AnalyticsClient", () => { return { AnalyticsClient: { logEvent: vi.fn() } }; });
+vi.mock("@/lib/agent/dataAgent/browser/DataAgentFeature", () => { return { DataAgentFeature: { isEnabled: () => { return true; } } }; });
+vi.mock("@/stores/OfflineModeStore/OfflineModeStore", () => { return { OfflineModeStore: { isOn: () => { return outerEntry.offline; } } }; });
+vi.mock("@/stores/LocalChatModelStore/LocalChatModelStore", () => { return { LocalChatModelStore: { isBundleDownloaded: () => { return true; } } }; });
+vi.mock("@/components/privacy/privacy-helpers/PendingAcks", () => { return { PendingAcks: { consumeAckForText: vi.fn() } }; });
+vi.mock("@/components/privacy/privacy-helpers/detectBias/detectBias", () => { return { detectBias: () => { return { hits: [{}] }; } }; });
+vi.mock("@/components/privacy/privacy-helpers/decideIfDataCanCrossBoundary", () => { return { decideIfDataCanCrossBoundary: outerEntry.consent }; });
+vi.mock("@/components/ChatPanel/useAvandarChatRuntime/agentMentions/createAgentGadgetContextLoader", () => {
+  return { createAgentGadgetContextLoader: () => { return { load: outerEntry.loadGadgets }; } };
+});
+vi.mock("@/clients/dashboards/agentDashboards/agentDashboards", () => {
+  return { canEditDashboard: outerEntry.canEdit, loadWorkspaceDashboardCandidates: vi.fn().mockResolvedValue([]) };
+});
+vi.mock("@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/explorerQueryAndDatasets", async (original) => {
+  const actual = await original<typeof import("../../explorerQueryAndDatasets")>();
+  return { ...actual, loadDataAgentDatasets: outerEntry.loadDatasets };
+});
+vi.mock("@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/buildAgentTurnInputs", async (original) => {
+  const actual = await original<typeof import("../../buildAgentTurnInputs")>();
+  return { ...actual, readAgentPageContextWithLocalDashboard: outerEntry.readPage };
+});
+vi.mock("@/lib/agent/dataAgent/createDataAgent/createDataAgent", async (original) => {
+  const actual = await original<typeof import("@/lib/agent/dataAgent/createDataAgent/createDataAgent")>();
+  return { ...actual, createDataAgent: (options: unknown) => { return outerEntry.buildAgent(options, actual.createDataAgent); } };
+});
+vi.mock("@/lib/agent/dataAgent/offline/createOfflineDataAgent/createOfflineDataAgent", async () => {
+  const actual = await vi.importActual<typeof import("@/lib/agent/dataAgent/createDataAgent/createDataAgent")>("@/lib/agent/dataAgent/createDataAgent/createDataAgent");
+  return { createOfflineDataAgent: (options: unknown) => { return outerEntry.buildAgent(options, actual.createDataAgent); } };
+});
+vi.mock("@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/createConversationAgentHost/createConversationAgentHost", async (original) => {
+  const actual = await original<typeof import("../../createConversationAgentHost/createConversationAgentHost")>();
+  return { ...actual, createAgentConversation: (options: Parameters<typeof actual.createAgentConversation>[0]) => {
+    const conversation = actual.createAgentConversation(options);
+    outerEntry.conversations.push(conversation);
+    return conversation;
+  } };
+});
+
+export const OUTER_DATASET = {
+  id: "aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa", name: "Cases", columns: [{ name: "status", dataType: "VARCHAR" }],
+};
+
+beforeEach(() => {
+  outerEntry.offline = false;
+  outerEntry.conversations.length = 0;
+  outerEntry.loadGadgets.mockReset().mockResolvedValue(new Map());
+  outerEntry.consent.mockReset().mockResolvedValue({ approved: true });
+  outerEntry.readPage.mockReset().mockResolvedValue({ pageContext: { app: "data-explorer" } });
+  outerEntry.loadDatasets.mockReset().mockResolvedValue([OUTER_DATASET]);
+  outerEntry.canEdit.mockReset().mockResolvedValue(true);
+  outerEntry.buildAgent.mockReset();
+  vi.spyOn(navigator, "onLine", "get").mockReturnValue(true);
+});
+afterEach(() => { vi.restoreAllMocks(); window.localStorage.clear(); });
+
+export { outerEntry };

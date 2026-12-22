@@ -17,7 +17,7 @@ import {
   type TurnMessages,
 } from "@/components/ChatPanel/useAvandarChatRuntime/createChatModelAdapter/prepareTurnMessages";
 import { createDashboardTokenAllocator } from "@/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardSnapshot/dashboardSnapshot";
-import { DataAgentFeature } from "@/lib/agent/dataAgent/browser/DataAgentFeature";
+import { captureChatTurnSnapshot, type TurnContextSnapshot } from "./captureChatTurnSnapshot";
 import type { PluginAiToolDeclaration } from "$/agent/dataAgent/pluginAiTools.types";
 import type { ChatPageContext } from "$/models/chat/ChatPageContext/ChatPageContext";
 import type { ChatResponse } from "$/models/chat/ChatResponse/ChatResponse";
@@ -84,22 +84,6 @@ export type CreateChatModelAdapterOptions = {
   activePluginsRef?: MutableRefObject<readonly ActivePlugin[]>;
 };
 
-type TurnContextSnapshot = {
-  generation: number;
-  turnId: string;
-  editorRoute?: { dashboardId?: string; epoch: number };
-  abortSignal?: AbortSignal;
-  isGenerationStale: () => boolean;
-  finishIfCurrent: (result: ChatModelRunResult) => ChatModelRunResult;
-  workspaceId: Workspace.Id;
-  currentUser: User.T | undefined;
-  currentPageContext: ChatPageContext.T;
-  currentPathname: string;
-  currentDashboardEditorState: DashboardEditorAppState;
-  sessionKind: ChatSessionKind;
-  isAgentTurn: boolean;
-  attachedRefs: readonly Gadget.Ref[];
-};
 
 type DispatchTurnArgs = Readonly<{
   options: Readonly<CreateChatModelAdapterOptions>;
@@ -127,45 +111,13 @@ function _buildPluginAiToolsGetter(
   };
 }
 
-function _captureTurnSnapshot(options: {
-  adapterOptions: Readonly<CreateChatModelAdapterOptions>;
-  abortSignal?: AbortSignal;
-}): TurnContextSnapshot {
-  const { adapterOptions, abortSignal } = options;
-  const generation = adapterOptions.chatGenerationRef.current;
-  const isGenerationStale = (): boolean => {
-    return (
-      adapterOptions.chatGenerationRef.current !== generation ||
-      Boolean(abortSignal?.aborted)
-    );
-  };
-  const sessionKind = adapterOptions.sessionKindRef.current;
-  const isAgentTurn = sessionKind === "data" && DataAgentFeature.isEnabled();
-  return {
-    generation,
-    turnId: crypto.randomUUID(),
-    editorRoute: adapterOptions.dashboardEditBridge?.getRoute(),
-    abortSignal,
-    isGenerationStale,
-    finishIfCurrent: (result) => {
-      return isGenerationStale() ? { content: [] } : result;
-    },
-    workspaceId: adapterOptions.workspaceIdRef.current,
-    currentUser: adapterOptions.userRef.current,
-    currentPageContext: adapterOptions.pageContextRef.current,
-    currentPathname: adapterOptions.pathnameRef.current,
-    currentDashboardEditorState: adapterOptions.dashboardEditorStateRef.current,
-    sessionKind,
-    isAgentTurn,
-    attachedRefs: isAgentTurn ? adapterOptions.contextTrayRef.current : [],
-  };
-}
 
 function _buildDataAgentTurnOptions(
   args: DispatchTurnArgs,
 ): DataAgentTurnOptions {
   const { options, snapshot, turnMessages } = args;
   return {
+    ownershipClaim: snapshot.ownershipClaim,
     apiMessages: turnMessages.apiMessages,
     gadgetContext: turnMessages.gadgetContext,
     workspaceId: snapshot.workspaceId,
@@ -332,10 +284,11 @@ async function _runChatModelTurn(
   if (options.titleMaskRef) {
     options.titleMaskRef.current = undefined;
   }
-  const snapshot = _captureTurnSnapshot({
+  const snapshot = captureChatTurnSnapshot({
     adapterOptions: options,
     abortSignal,
   });
+  if (snapshot.isGenerationStale()) { return { content: [] }; }
   const turnMessages = await prepareTurnMessages({
     messages,
     attachedRefs: snapshot.attachedRefs,

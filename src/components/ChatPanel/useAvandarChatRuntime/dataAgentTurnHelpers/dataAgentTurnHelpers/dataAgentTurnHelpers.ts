@@ -309,6 +309,7 @@ export async function askConversationDataAgent(
 ): Promise<ChatModelRunResult> {
   const { turn } = options;
   _throwIfAborted(turn);
+  if (turn.isStale?.()) { return { content: [] }; }
   const { conversation, isNew, isRetry, owned, isOwner } =
     await resolveTurnConversation(options);
   _throwIfAborted(turn);

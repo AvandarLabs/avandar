@@ -105,14 +105,13 @@ export async function runOfflineDataAgentTurn(
   options: Readonly<DataAgentTurnOptions>,
   page?: Readonly<AgentPageInputs>,
 ): Promise<ChatModelRunResult> {
-  const preclaimed = {
-    key: buildConversationKey(options),
-    seq: claimConversationTurnOwnership({
-      conversations: offlineConversationsByChat,
-      key: buildConversationKey(options),
-      turn: options,
-    }),
-  };
+  const key = buildConversationKey(options);
+  const seq = claimConversationTurnOwnership({ conversations: offlineConversationsByChat, key, turn: options });
+  if (seq === undefined) {
+    if (options.abortSignal?.aborted) { throw new DOMException("Aborted", "AbortError"); }
+    return { content: [] };
+  }
+  const preclaimed = { key, seq };
   const existing = offlineConversationsByChat.get(
     buildConversationKey(options),
   );

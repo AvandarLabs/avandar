@@ -57,6 +57,8 @@ export type HostedDashboardAliasRegistry = {
 
 /** The chat runtime pieces a data agent turn uses, online or offline. */
 export type DataAgentTurnOptions = {
+  /** Validated outer-entry ask order, shared by hosted and offline runners. */
+  ownershipClaim?: { key: string; seq: number };
   /** Scoped opaque dashboard aliases for hosted turns. */
   dashboardAliases?: HostedDashboardAliasRegistry;
   /** Initial hosted ask stays guarded until a first ask commits. */

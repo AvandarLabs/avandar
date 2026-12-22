@@ -17,6 +17,7 @@ import { buildClarificationTurnNumber } from "@/components/privacy/privacy-helpe
 import { createBrowserDataAgentHost } from "@/lib/agent/dataAgent/browser/createBrowserDataAgentHost";
 import { createPlaceholderRestoringHost } from "@/lib/agent/dataAgent/pagePrivacy/createPlaceholderRestoringHost/createPlaceholderRestoringHost";
 import { createSqlPlaceholderVault } from "@/lib/agent/dataAgent/pagePrivacy/SqlPlaceholderVault";
+import { ownsAgentTurnClaim } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/turnOwnershipTracker";
 import type { DataAgentDataset } from "$/agent/dataAgent/buildDataAgentSystemPrompt";
 import type { ChatClarifyRequest } from "$/types/chat.types";
 import type {
@@ -117,6 +118,7 @@ function _isTurnActive(options: {
 }): boolean {
   const { state, turn } = options;
   return (
+    ownsAgentTurnClaim(turn) &&
     state.stoppedTurn !== turn &&
     state.turnRef.current === turn &&
     !turn.isStale?.() &&

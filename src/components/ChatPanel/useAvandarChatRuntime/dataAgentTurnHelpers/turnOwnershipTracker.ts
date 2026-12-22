@@ -4,7 +4,6 @@ import type {
 } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentConversation.types";
 
 type OwnershipTracker = {
-  seq: number;
   byKey: Map<string, number>;
   byWorkspace: Map<string, { seq: number; generation: number }>;
 };
@@ -19,10 +18,74 @@ function _getTracker(
 ): OwnershipTracker {
   let tracker = _ownershipByMap.get(conversations);
   if (!tracker) {
-    tracker = { seq: 0, byKey: new Map(), byWorkspace: new Map() };
+    tracker = { byKey: new Map(), byWorkspace: new Map() };
     _ownershipByMap.set(conversations, tracker);
   }
   return tracker;
+}
+
+/** One validated ask claim, shared by hosted and offline conversation maps. */
+export type TurnOwnershipClaim = { key: string; seq: number };
+
+let _nextClaim = 0;
+const _latestByWorkspace = new Map<string, TurnOwnershipClaim>();
+const _activeRevocations = new Map<string, {
+  claim: TurnOwnershipClaim;
+  workspaceId: string;
+  revoke: () => void;
+  settled: Promise<void>;
+}>();
+
+/** Claims at the synchronous outer boundary, rejecting invalid callers first. */
+export function claimTurnAtAdapterEntry(options: {
+  workspaceId: string;
+  chatGeneration: number;
+  abortSignal?: AbortSignal;
+  isStale?: () => boolean;
+}): TurnOwnershipClaim | undefined {
+  if (options.abortSignal?.aborted || options.isStale?.()) {
+    return undefined;
+  }
+  const claim = { key: `${options.workspaceId}:${options.chatGeneration}`, seq: ++_nextClaim };
+  _latestByWorkspace.set(options.workspaceId, claim);
+  _activeRevocations.forEach((active) => {
+    if (active.workspaceId === options.workspaceId && active.claim.seq < claim.seq) {
+      active.revoke();
+    }
+  });
+  return claim;
+}
+
+/** Legacy isolated hosts have no claim; claimed turns must still be the owner. */
+export function ownsAgentTurnClaim(turn: Readonly<Pick<DataAgentTurnOptions, "ownershipClaim" | "workspaceId">>): boolean {
+  const claim = turn.ownershipClaim;
+  const latest = _latestByWorkspace.get(turn.workspaceId);
+  return !claim || (latest?.key === claim.key && latest.seq === claim.seq);
+}
+
+/** Binds revocation only for the active ask, until its settlement cleanup. */
+export function bindTurnClaimRevocation(options: {
+  turn: Readonly<DataAgentTurnOptions>;
+  revoke: () => void;
+  settled: Promise<void>;
+}): () => void {
+  const claim = options.turn.ownershipClaim;
+  if (!claim) { return () => {}; }
+  const entry = { claim, workspaceId: options.turn.workspaceId, revoke: options.revoke, settled: options.settled };
+  _activeRevocations.set(claim.key, entry);
+  return () => {
+    if (_activeRevocations.get(claim.key) === entry) { _activeRevocations.delete(claim.key); }
+  };
+}
+
+/** Awaits the revoked ask even when its successor uses the other agent map. */
+export async function waitForSupersededTurnClaims(turn: Readonly<DataAgentTurnOptions>): Promise<void> {
+  const claim = turn.ownershipClaim;
+  if (!claim) { return; }
+  const pending = [..._activeRevocations.values()].filter((entry) => {
+    return entry.workspaceId === turn.workspaceId && entry.claim.seq < claim.seq;
+  });
+  await Promise.all(pending.map((entry) => { return entry.settled; }));
 }
 
 /** Synchronously claims monotonic turn ownership before any awaited setup. */
@@ -30,15 +93,20 @@ export function claimConversationTurnOwnership(options: {
   conversations: Map<string, DataAgentConversation>;
   key: string;
   turn: Readonly<DataAgentTurnOptions>;
-}): number {
+}): number | undefined {
+  const { turn } = options;
+  if (turn.abortSignal?.aborted || turn.isStale?.()) { return undefined; }
+  const claim = turn.ownershipClaim ?? claimTurnAtAdapterEntry(turn);
+  if (!claim || claim.key !== options.key) { return undefined; }
+  (turn as DataAgentTurnOptions).ownershipClaim = claim;
+  if (!ownsAgentTurnClaim(turn)) { return undefined; }
   const tracker = _getTracker(options.conversations);
-  tracker.seq += 1;
-  tracker.byKey.set(options.key, tracker.seq);
+  tracker.byKey.set(options.key, claim.seq);
   tracker.byWorkspace.set(options.turn.workspaceId, {
-    seq: tracker.seq,
+    seq: claim.seq,
     generation: options.turn.chatGeneration,
   });
-  return tracker.seq;
+  return claim.seq;
 }
 
 /** True while `seq` owns the conversation key and workspace generation. */
@@ -58,6 +126,6 @@ export function stillOwnsConversationTurn(options: {
     ws.generation !== options.turn.chatGeneration &&
     ws.seq > options.seq;
   return (
-    !newerGen && !options.turn.abortSignal?.aborted && !options.turn.isStale?.()
+    !newerGen && ownsAgentTurnClaim(options.turn) && !options.turn.abortSignal?.aborted && !options.turn.isStale?.()
   );
 }

@@ -1,11 +1,13 @@
+import { isTurnKept } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/recordConversationAsk";
+export { isTurnKept, recordConversationAsk } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/recordConversationAsk";
 import { ChatAnalyticsPayloads } from "@/components/ChatPanel/useAvandarChatRuntime/ChatAnalyticsPayloads/ChatAnalyticsPayloads";
 import {
-  createAgentAskRecord,
   getAgentTurnKind,
 } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/getAgentTurnKind/getAgentTurnKind";
 import {
   claimConversationTurnOwnership,
   stillOwnsConversationTurn,
+  waitForSupersededTurnClaims,
 } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/turnOwnershipTracker";
 import { AnalyticsClient } from "@/lib/analytics/AnalyticsClient";
 import type { AgentDashboardBlockData } from "@/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardBlock";
@@ -71,8 +73,10 @@ export async function stopActiveAsk(
 ): Promise<void> {
   conversation.lastShownQuery = undefined;
   conversation.stoppedTurn = conversation.turnRef.current;
-  conversation.activeTurnController?.abort();
-  conversation.dataAgent.agent.abort();
+  if (!conversation.turnRef.current.turnCancelSignal?.aborted) {
+    conversation.activeTurnController?.abort();
+    conversation.dataAgent.agent.abort();
+  }
   await activeAsk.catch(() => {
     // The stopped turn reports its own failure.
   });
@@ -209,9 +213,11 @@ export async function resolveTurnConversation(
   const seq =
     options.preclaimed?.seq ??
     claimConversationTurnOwnership({ conversations, key, turn });
+  if (seq === undefined) { throw _createAbortError(); }
   const isOwner = () => {
     return stillOwnsConversationTurn({ conversations, key, turn, seq });
   };
+  await waitForSupersededTurnClaims(turn);
   const existing = conversations.get(key);
   if (existing) {
     const resolved = await _resolveExistingConversation({
@@ -265,90 +271,6 @@ function _createAbortError(): Error {
   const error = new Error("Aborted");
   error.name = "AbortError";
   return error;
-}
-
-/** True when a turn's reply, card acknowledgements, and analytics are kept. */
-export function isTurnKept(
-  options: Readonly<{
-    conversation: DataAgentConversation;
-    turn: Readonly<DataAgentTurnOptions>;
-  }>,
-): boolean {
-  const { conversation, turn } = options;
-  return (
-    !turn.isStale?.() &&
-    !turn.abortSignal?.aborted &&
-    conversation.stoppedTurn !== turn &&
-    conversation.turnRef.current === turn
-  );
-}
-
-function _bindTurnAbortController(options: {
-  conversation: DataAgentConversation;
-  turn: Readonly<DataAgentTurnOptions>;
-}): { controller: AbortController; cleanup: () => void } {
-  const { conversation, turn } = options;
-  const controller = new AbortController();
-  conversation.activeTurnController = controller;
-  (turn as { turnCancelSignal?: AbortSignal }).turnCancelSignal =
-    controller.signal;
-  const onAbort = (): void => {
-    controller.abort();
-    if (conversation.turnRef.current === turn) {
-      conversation.lastShownQuery = undefined;
-      conversation.stoppedTurn = turn;
-      conversation.dataAgent.agent.abort();
-    }
-  };
-  turn.abortSignal?.addEventListener("abort", onAbort, { once: true });
-  return {
-    controller,
-    cleanup: () => {
-      turn.abortSignal?.removeEventListener("abort", onAbort);
-      if (conversation.activeTurnController === controller) {
-        conversation.activeTurnController = undefined;
-      }
-    },
-  };
-}
-
-/** Runs `ask` and records whether the reply was kept on the conversation. */
-export async function recordConversationAsk<Reply>(
-  options: Readonly<{
-    conversation: DataAgentConversation;
-    turn: Readonly<DataAgentTurnOptions>;
-    ask: (signal: AbortSignal) => Promise<Reply>;
-  }>,
-): Promise<Reply> {
-  const { conversation, turn } = options;
-  const record = (isKept: boolean): void => {
-    if (conversation.turnRef.current === turn) {
-      if (isKept) { conversation.hasCommittedInitialRecap = true; }
-      conversation.lastAsk = createAgentAskRecord({
-        apiMessages: turn.apiMessages,
-        isKept,
-      });
-    }
-  };
-  if (turn.abortSignal?.aborted) {
-    record(false);
-    throw _createAbortError();
-  }
-  const bound = _bindTurnAbortController({ conversation, turn });
-  try {
-    const reply = await options.ask(bound.controller.signal);
-    if (turn.abortSignal?.aborted) {
-      record(false);
-      throw _createAbortError();
-    }
-    record(isTurnKept({ conversation, turn }));
-    return reply;
-  } catch (error) {
-    record(false);
-    throw error;
-  } finally {
-    bound.cleanup();
-  }
 }
 
 /** Logs `chat.sql_generated` once for a kept answer that displayed a query. */
