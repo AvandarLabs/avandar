@@ -3,7 +3,10 @@ import { ChatMentionToken } from "$/agent/mentions/ChatMentionToken";
 import { AgentDashboardCardStore } from "@/components/ChatPanel/AgentDashboardCardStore/AgentDashboardCardStore";
 import { makeDashboardSnapshot } from "@/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardSnapshot/dashboardSnapshot";
 import { getLastQuestionFromMessages } from "@/components/ChatPanel/useAvandarChatRuntime/getLastQuestionFromMessages/getLastQuestionFromMessages";
-import { hideEarlierPlaceholders } from "@/lib/agent/dataAgent/pagePrivacy/hideEarlierPlaceholders/hideEarlierPlaceholders";
+import {
+  hideEarlierDashboardRefs,
+  hideEarlierPlaceholders,
+} from "@/lib/agent/dataAgent/pagePrivacy/hideEarlierPlaceholders/hideEarlierPlaceholders";
 import type { DashboardInventory } from "$/agent/dashboardBlocks/DashboardInventory";
 import type { AgentPageContext } from "$/agent/pageContext/AgentPageContext";
 import type { Gadget } from "$/models/gadgets/Gadget/Gadget";
@@ -46,7 +49,7 @@ export function buildTurnDashboardInventory(
   }
   const rawQuestion = getLastQuestionFromMessages(turn.apiMessages);
   const cleanedQuestion = options.isNewConversation
-    ? hideEarlierPlaceholders(rawQuestion)
+    ? hideEarlierDashboardRefs(hideEarlierPlaceholders(rawQuestion))
     : rawQuestion;
   const modelQuestion = ChatMentionToken.toModelText(cleanedQuestion, nameOf);
   const turnId = turn.turnId ?? crypto.randomUUID();
@@ -91,8 +94,9 @@ function _allocateOpaqueAlias(options: {
   registry: HostedDashboardAliasRegistry;
   dashboardId?: string;
   name: string;
+  activate: boolean;
 }): string {
-  const { registry, dashboardId, name } = options;
+  const { registry, dashboardId, name, activate } = options;
   const trimmed = name.trim();
   if (!dashboardId) {
     if (trimmed) {
@@ -106,14 +110,16 @@ function _allocateOpaqueAlias(options: {
     registry.nextIndex += 1;
     registry.byId.set(dashboardId, alias);
   }
-  registry.activeByAlias.set(alias.toLowerCase(), dashboardId);
+  if (activate) {
+    registry.activeByAlias.set(alias.toLowerCase(), dashboardId);
+  }
   if (trimmed) {
     registry.maskedNames.set(trimmed, alias);
   }
   return alias;
 }
 
-/** Formats one hosted dashboard name as a scoped opaque `<dashboard N>` ref. */
+/** Formats one hosted dashboard name as a scoped opaque `[dashboard N]` ref. */
 export type FormatHostedDashboardName = (input: {
   dashboardId?: string;
   name: string;
@@ -121,7 +127,7 @@ export type FormatHostedDashboardName = (input: {
 
 /**
  * Creates a hosted dashboard-name formatter and text masker backed by
- * monotonic, ID-keyed opaque references (`<dashboard 1>`, ...).
+ * monotonic, ID-keyed opaque references (`[dashboard 1]`, ...).
  * Detached tokens expire each turn and are never reassigned.
  */
 export function createHostedDashboardNameMasker(options: {
@@ -129,6 +135,7 @@ export function createHostedDashboardNameMasker(options: {
   mask: (text: string) => string;
 }): {
   formatDashboardName: FormatHostedDashboardName;
+  formatDashboardHistoryName: FormatHostedDashboardName;
   maskTextWithAliases: (text: string) => string;
 } {
   const registry = _getAliasRegistry(options.conversation);
@@ -140,6 +147,15 @@ export function createHostedDashboardNameMasker(options: {
       registry,
       dashboardId: input.dashboardId,
       name: input.name,
+      activate: true,
+    });
+  };
+  const formatDashboardHistoryName: FormatHostedDashboardName = (input) => {
+    return _allocateOpaqueAlias({
+      registry,
+      dashboardId: input.dashboardId,
+      name: input.name,
+      activate: false,
     });
   };
   const maskTextWithAliases = (text: string): string => {
@@ -154,7 +170,7 @@ export function createHostedDashboardNameMasker(options: {
     });
     return options.mask(result);
   };
-  return { formatDashboardName, maskTextWithAliases };
+  return { formatDashboardName, formatDashboardHistoryName, maskTextWithAliases };
 }
 
 function _cardIdentityOf(

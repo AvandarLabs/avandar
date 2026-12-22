@@ -3,15 +3,16 @@ import {
   loadWorkspaceDashboardCandidates,
 } from "@/clients/dashboards/agentDashboards/agentDashboards";
 import { AgentDashboardBlock } from "@/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardBlock";
+import { ChatMentionToken } from "$/agent/mentions/ChatMentionToken";
 import { ChatAnalyticsPayloads } from "@/components/ChatPanel/useAvandarChatRuntime/ChatAnalyticsPayloads/ChatAnalyticsPayloads";
 import { getPlacementFromPosition } from "@/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardSnapshot/dashboardSnapshot";
+import { getLastQuestionFromMessages } from "@/components/ChatPanel/useAvandarChatRuntime/getLastQuestionFromMessages/getLastQuestionFromMessages";
 import { resolveAgentDashboardTarget } from "@/lib/agent/dataAgent/dashboards/resolveAgentDashboardTarget";
 import { AnalyticsClient } from "@/lib/analytics/AnalyticsClient";
 import { buildPendingDashboardBlock } from "@/views/DashboardApp/AvaPage/pblocks/buildPendingDashboardBlock/buildPendingDashboardBlock";
 import type { ChatGeneratedDashboardBlock } from "$/types/chat.types";
 import type { AgentDashboardBlockData } from "@/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardBlock";
 import type {
-  AgentTurnGadgetContext,
   DataAgentTurnOptions,
 } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentConversation.types";
 import type { AgentDashboardCandidate } from "@/lib/agent/dataAgent/dashboards/resolveAgentDashboardTarget";
@@ -63,9 +64,18 @@ const workspaceDashboardsByTurn = new WeakMap<
 >();
 
 function _contextDashboardsOf(
-  gadgetContext: AgentTurnGadgetContext | undefined,
+  turn: DataAgentTurnOptions,
 ): AgentDashboardCandidate[] {
-  return [...(gadgetContext?.contexts?.values() ?? [])].flatMap((context) => {
+  const gadgetContext = turn.gadgetContext;
+  const activeRefs = [
+    ...(gadgetContext?.attachedRefs ?? []),
+    ...ChatMentionToken.refsFromText(getLastQuestionFromMessages(turn.apiMessages)),
+  ];
+  const activeKeys = new Set(activeRefs.map(ChatMentionToken.buildRefKey));
+  const activeContexts = [...(gadgetContext?.contexts?.entries() ?? [])]
+    .filter(([key]) => activeKeys.has(key))
+    .map(([, context]) => context);
+  return activeContexts.flatMap((context) => {
     return context.kind === "dashboard"
       ? [{ id: context.ref.gadgetId, name: context.name }]
       : context.kind === "dashboard_tile"
@@ -280,14 +290,16 @@ async function _resolveTargetSafe(options: {
       pageDashboard: pageDashboard
         ? { id: pageDashboard.id, name: pageDashboard.name }
         : undefined,
-      contextDashboards: _contextDashboardsOf(turn.gadgetContext),
+      contextDashboards: _contextDashboardsOf(turn),
       loadWorkspaceDashboards: () => {
         return _loadWorkspaceDashboardsOnce(turn);
       },
       canEdit: canEditDashboard,
-      resolveDashboardAlias: (normalizedAlias) => {
-        return turn.dashboardAliases?.activeByAlias.get(normalizedAlias);
-      },
+      ...(turn.dashboardAliases ? {
+        resolveDashboardAlias: (normalizedAlias: string) => {
+          return turn.dashboardAliases?.activeByAlias.get(normalizedAlias);
+        },
+      } : {}),
     });
   } catch {
     return undefined;

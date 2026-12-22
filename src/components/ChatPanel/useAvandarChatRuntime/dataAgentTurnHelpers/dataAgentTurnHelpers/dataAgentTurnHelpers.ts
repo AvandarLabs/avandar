@@ -13,7 +13,10 @@ import {
   startConversationTurn,
   stopActiveAsk,
 } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentConversationLifecycle";
-import { hideEarlierPlaceholders } from "@/lib/agent/dataAgent/pagePrivacy/hideEarlierPlaceholders/hideEarlierPlaceholders";
+import {
+  hideEarlierDashboardRefs,
+  hideEarlierPlaceholders,
+} from "@/lib/agent/dataAgent/pagePrivacy/hideEarlierPlaceholders/hideEarlierPlaceholders";
 import type { AgentContextBlocks } from "$/agent/mentions/buildAgentContextBlocks";
 import type { ChatClientMessage } from "$/models/chat/ChatClientMessage/ChatClientMessage";
 import type { Gadget } from "$/models/gadgets/Gadget/Gadget";
@@ -40,6 +43,8 @@ export type AgentTurnInputs = {
   blocks: AgentContextBlocks;
   /** How the model hears each mention, masked with the vault. */
   nameOf: (ref: Gadget.Ref) => string;
+  /** Names earlier mentions for reading without activating write targets. */
+  historyNameOf?: (ref: Gadget.Ref) => string;
   /**
    * An earlier assistant reply as the model reads it in the recap, with
    * the values the vault holds masked. Called after every redaction of the
@@ -104,24 +109,30 @@ function _namedMessages(options: {
   isNewConversation: boolean;
 }): ReadonlyArray<Pick<ChatClientMessage.T, "role" | "content">> {
   const { turn, inputs, isNewConversation } = options;
-  if (!inputs) {
-    return turn.apiMessages;
-  }
   const readText = (text: string): string => {
-    return isNewConversation ? hideEarlierPlaceholders(text) : text;
+    return isNewConversation
+      ? hideEarlierDashboardRefs(hideEarlierPlaceholders(text))
+      : text;
   };
-  return turn.apiMessages.map((message) => {
+  const latestUserIndex = turn.apiMessages.findLastIndex((message) => message.role === "user");
+  return turn.apiMessages.map((message, index) => {
+    const text = readText(message.content);
+    if (!inputs) {
+      return { role: message.role, content: text };
+    }
     return message.role === "user"
       ? {
           role: message.role,
           content: ChatMentionToken.toModelText(
-            readText(message.content),
-            inputs.nameOf,
+            text,
+            index === latestUserIndex
+              ? inputs.nameOf
+              : (inputs.historyNameOf ?? inputs.nameOf),
           ),
         }
       : {
           role: message.role,
-          content: inputs.maskAssistantText(readText(message.content)),
+          content: inputs.maskAssistantText(text),
         };
   });
 }

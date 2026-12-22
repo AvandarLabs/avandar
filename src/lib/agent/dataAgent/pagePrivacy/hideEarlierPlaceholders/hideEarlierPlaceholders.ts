@@ -7,6 +7,15 @@ import { PLACEHOLDER_LIKE } from "@/lib/agent/dataAgent/pagePrivacy/SqlPlacehold
 export const EARLIER_VALUE_TEXT = "[earlier value]";
 
 const EVERY_PLACEHOLDER_LIKE = new RegExp(PLACEHOLDER_LIKE.source, "gi");
+const EVERY_DASHBOARD_REF = /\[\s*dashboard\s+\d+\s*\]/gi;
+
+/**
+ * Neutralizes dashboard references before a new conversation reads stored
+ * history, so its fresh alias numbers cannot select an earlier target.
+ */
+export function hideEarlierDashboardRefs(text: string): string {
+  return text.replace(EVERY_DASHBOARD_REF, "[earlier dashboard]");
+}
 
 /**
  * Text with every placeholder (`<value 1>`, in any case, spacing, or zero

@@ -127,16 +127,30 @@ async function _resolveOpaqueAlias(options: {
   if (!dashboardId || !(await resolveOptions.canEdit(dashboardId))) {
     return { kind: "not_found" };
   }
-  if (dashboardId === resolveOptions.openEditorDashboardId) {
-    return { kind: "editor", dashboardId };
-  }
   const known = [
     ...(resolveOptions.pageDashboard ? [resolveOptions.pageDashboard] : []),
     ...resolveOptions.contextDashboards,
-  ].find((candidate) => {
+  ];
+  const workspace = await resolveOptions.loadWorkspaceDashboards();
+  const aliasTarget = [...known, ...workspace].find((candidate) => {
     return candidate.id === dashboardId;
   });
-  return known ? { kind: "card", candidates: [known] } : { kind: "not_found" };
+  const forms = _requestedForms(resolveOptions.requested);
+  const literalMatches = await _editable({
+    candidates: _uniqueById([...known, ...workspace].filter((candidate) => {
+      return candidate.id !== dashboardId && forms.has(_normalizeName(candidate.name));
+    })),
+    canEdit: resolveOptions.canEdit,
+  });
+  if (literalMatches.length > 0) {
+    return aliasTarget
+      ? { kind: "card", candidates: [aliasTarget, ...literalMatches] }
+      : { kind: "not_found" };
+  }
+  if (dashboardId === resolveOptions.openEditorDashboardId) {
+    return { kind: "editor", dashboardId };
+  }
+  return aliasTarget ? { kind: "card", candidates: [aliasTarget] } : { kind: "not_found" };
 }
 
 /**

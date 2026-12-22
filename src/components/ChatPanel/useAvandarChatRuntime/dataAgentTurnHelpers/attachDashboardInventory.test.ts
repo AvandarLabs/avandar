@@ -1,8 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
 import { ChatMentionToken } from "$/agent/mentions/ChatMentionToken";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
+import { loadWorkspaceDashboardCandidates } from "@/clients/dashboards/agentDashboards/agentDashboards";
 import { addAgentDashboardBlock } from "@/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/addAgentDashboardBlock";
 import { createDashboardTokenAllocator } from "@/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardSnapshot/dashboardSnapshot";
 import { buildAgentTurnInputs } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/buildAgentTurnInputs";
+import { askConversationDataAgent } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers";
 import { createSqlPlaceholderVault } from "@/lib/agent/dataAgent/pagePrivacy/SqlPlaceholderVault";
 import { upgradeAvaPageData } from "@/views/DashboardApp/AvaPage/utils/upgradeAvaPageData";
 import type { Workspace } from "$/models/Workspace/Workspace";
@@ -18,6 +21,10 @@ vi.mock("@/clients/dashboards/agentDashboards/agentDashboards", () => {
   };
 });
 
+vi.mock("@/lib/analytics/AnalyticsClient", () => {
+  return { AnalyticsClient: { logEvent: vi.fn().mockResolvedValue(undefined) } };
+});
+
 function _makeTurn(content: string): DataAgentTurnOptions {
   return {
     apiMessages: [{ __type: "ChatClientMessage", role: "user", content }],
@@ -26,7 +33,9 @@ function _makeTurn(content: string): DataAgentTurnOptions {
     chatGeneration: 1,
     parseSqlRef: { current: (() => {}) as never },
     dataExplorerDispatch: {} as never,
-    chatPanelDispatch: {} as never,
+    chatPanelDispatch: createPartialDoubleForTest<DataAgentTurnOptions["chatPanelDispatch"]>({
+      setPendingClarification: vi.fn(),
+    }),
     copy: { chartNotBuilt: "Chart could not be built." },
   };
 }
@@ -40,7 +49,10 @@ function _makeConversation(turn: DataAgentTurnOptions): DataAgentConversation {
     resultsByTurn: [],
     dashboardCards: [],
     datasets: [],
-    dataAgent: {} as never,
+    dataAgent: createPartialDoubleForTest<DataAgentConversation["dataAgent"]>({
+      ask: vi.fn().mockResolvedValue({ text: "Done." }),
+      agent: { abort: vi.fn(), state: { messages: [] } },
+    }),
   };
 }
 
@@ -193,6 +205,7 @@ describe("buildAgentTurnInputs per-turn dashboard inventory and hosted privacy",
           cancelPendingEdit: vi.fn(),
           updateEditorData: vi.fn(),
           markSaved: vi.fn(),
+          markSaveFailed: vi.fn(),
         },
       },
       gadgetContext: {
@@ -289,5 +302,95 @@ describe("buildAgentTurnInputs per-turn dashboard inventory and hosted privacy",
       privacy: "device",
     });
     expect(offline.blocks.pageBlock).toContain('"Cases_Alice"');
+  });
+
+  it("keeps an earlier dashboard mention readable in a cold recap without authorizing its alias", async () => {
+    const ref = { gadgetType: "dashboard" as const, gadgetId: "11111111-1111-4111-8111-111111111111", subId: null };
+    const token = ChatMentionToken.buildToken(ref);
+    const turn = _makeTurn("Add a heading to it");
+    turn.apiMessages = [
+      { __type: "ChatClientMessage", role: "user", content: `Inspect ${token}` },
+      { __type: "ChatClientMessage", role: "assistant", content: "Done." },
+      ...turn.apiMessages,
+    ];
+    turn.gadgetContext = {
+      attachedRefs: [],
+      contexts: new Map([[ChatMentionToken.buildRefKey(ref), {
+        kind: "dashboard", ref, name: "Cases_Alice", tiles: [],
+      }]]),
+    };
+    const conversation = _makeConversation(turn);
+    let targetOutcome: unknown;
+    const ask = vi.fn(async (_prompt: string) => {
+      targetOutcome = await addAgentDashboardBlock({
+        turn,
+        cards: conversation.dashboardCards,
+        request: { dashboard: "[dashboard 1]", block: { kind: "HeadingBlock", text: "Notes" } },
+      });
+      return { text: "Done." };
+    });
+    conversation.dataAgent.ask = createPartialDoubleForTest<DataAgentConversation["dataAgent"]["ask"]>(ask);
+    await askConversationDataAgent({
+      conversations: new Map(),
+      turn,
+      createConversation: async () => conversation,
+      buildTurnInputs: (current, context) => buildAgentTurnInputs({
+        conversation: current, datasets: [], pageContext: undefined,
+        turn, privacy: "hosted", isNewConversation: context?.isNew,
+      }),
+    });
+    const prompt = ask.mock.calls[0]?.[0];
+    expect(prompt).toContain('User: Inspect @"[dashboard 1]"');
+    expect(prompt).not.toContain("Cases_Alice");
+    expect(targetOutcome).toEqual({ kind: "not_found" });
+    expect(conversation.dashboardCards).toHaveLength(0);
+    expect(conversation.dashboardAliases?.activeByAlias.size).toBe(0);
+    expect(turn.gadgetContext.contexts?.size).toBe(1);
+  });
+
+  it("resolves an offline literal alias-shaped dashboard name through the real edit router", async () => {
+    const turn = _makeTurn("Add a heading to the named dashboard");
+    turn.pageContext = {
+      app: "dashboard",
+      dashboard: { id: "literal-dashboard", name: "[dashboard 1]", tiles: [] },
+    };
+    const cards: DataAgentConversation["dashboardCards"] = [];
+    expect(await addAgentDashboardBlock({
+      turn, cards,
+      request: { dashboard: "[dashboard 1]", block: { kind: "HeadingBlock", text: "Notes" } },
+    })).toEqual({ kind: "card_shown" });
+    expect(cards[0]?.candidates).toEqual([{ id: "literal-dashboard", name: "[dashboard 1]" }]);
+  });
+
+  it("offers both alias and literal targets without delivering to the open editor", async () => {
+    const turn = _makeTurn('Add a heading to "[dashboard 1]"');
+    const queuePendingEdit = vi.fn();
+    turn.pageContext = {
+      app: "dashboard", dashboard: { id: "alias-A", name: "Cases_Alice", tiles: [] },
+    };
+    turn.dashboardEditor = createPartialDoubleForTest<DataAgentTurnOptions["dashboardEditor"]>({
+      activeDashboardId: "alias-A",
+      route: { dashboardId: "alias-A", epoch: 1 },
+      dispatch: { queuePendingEdit },
+      getState: () => ({ editorData: { root: { props: {} }, content: [] } }),
+    });
+    vi.mocked(loadWorkspaceDashboardCandidates).mockResolvedValueOnce([
+      { id: "alias-A", name: "Cases_Alice" },
+      { id: "literal-B", name: "[dashboard 1]" },
+    ]);
+    const conversation = _makeConversation(turn);
+    buildAgentTurnInputs({
+      conversation, turn, datasets: [], pageContext: turn.pageContext, privacy: "hosted",
+    });
+    const cards: DataAgentConversation["dashboardCards"] = [];
+    expect(await addAgentDashboardBlock({
+      turn, cards,
+      request: { dashboard: "[dashboard 1]", block: { kind: "HeadingBlock", text: "Notes" } },
+    })).toEqual({ kind: "card_shown" });
+    expect(cards[0]?.candidates).toEqual([
+      { id: "alias-A", name: "Cases_Alice" },
+      { id: "literal-B", name: "[dashboard 1]" },
+    ]);
+    expect(queuePendingEdit).not.toHaveBeenCalled();
   });
 });

@@ -331,6 +331,12 @@ export function buildAgentTurnInputs(
     mask: vaultMask,
     formatDashboardName,
   });
+  const historyNameOf = _buildNameOf({
+    gadgetContext: turn.gadgetContext,
+    isHosted,
+    mask: vaultMask,
+    formatDashboardName: hostedMasker?.formatDashboardHistoryName,
+  });
   const { blocks, hasFreshInventory } = _buildBlocks({
     ...options,
     nameOf,
@@ -346,6 +352,7 @@ export function buildAgentTurnInputs(
     blocks: finalBlocks,
     hasFreshInventory,
     nameOf,
+    historyNameOf,
     maskAssistantText: mask,
     ...(isHosted ? { unmaskReplyText: conversation.sqlVault.unmaskText } : {}),
     ...buildDashboardCardInputs({
