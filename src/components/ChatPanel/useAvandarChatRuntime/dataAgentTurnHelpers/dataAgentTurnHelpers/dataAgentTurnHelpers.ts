@@ -232,6 +232,29 @@ function _allowDatasetMention(options: {
   );
 }
 
+function _neutralizeMentionsForIntent(rawContent: string): string | undefined {
+  const segments = ChatMentionToken.parse(rawContent);
+  if (
+    !segments.some((segment) => {
+      return segment.kind === "mention";
+    })
+  ) {
+    return undefined;
+  }
+  return segments
+    .map((segment) => {
+      if (segment.kind === "text") {
+        return segment.text;
+      }
+      return segment.ref.gadgetType === "map"
+        ? " a map "
+        : segment.ref.gadgetType === "dashboard"
+          ? " a dashboard "
+          : " ";
+    })
+    .join("");
+}
+
 function _buildPriorUserTurns(options: {
   rawMessages: ReadonlyArray<Pick<ChatClientMessage.T, "role" | "content">>;
   namedMessages: ReadonlyArray<Pick<ChatClientMessage.T, "role" | "content">>;
@@ -246,12 +269,14 @@ function _buildPriorUserTurns(options: {
       return;
     }
     const rawContent = options.rawMessages[index]?.content ?? "";
+    const intentText = _neutralizeMentionsForIntent(rawContent);
     const allowDatasetMention = _allowDatasetMention({
       rawContent,
       datasetIds: options.datasetIds,
     });
     turns.push({
       text: message.content,
+      ...(intentText !== undefined ? { intentText } : {}),
       ...(allowDatasetMention ? {} : { allowDatasetMention: false }),
     });
   });
@@ -269,9 +294,11 @@ function _buildTurnAskOptions(options: {
       return dataset.id;
     }),
   );
+  const latestRawContent = options.turn.apiMessages.at(-1)?.content ?? "";
   const latestUserText = options.apiMessages.at(-1)?.content ?? "";
+  const latestIntentText = _neutralizeMentionsForIntent(latestRawContent);
   const latestAllowDatasetMention = _allowDatasetMention({
-    rawContent: options.turn.apiMessages.at(-1)?.content ?? "",
+    rawContent: latestRawContent,
     datasetIds,
   });
   const priorUserTurns = options.isNew
@@ -284,6 +311,7 @@ function _buildTurnAskOptions(options: {
   const previousUserText = priorUserTurns?.at(-1)?.text;
   return {
     latestUserText,
+    ...(latestIntentText !== undefined ? { latestIntentText } : {}),
     ...(latestAllowDatasetMention ? {} : { latestAllowDatasetMention: false }),
     ...(previousUserText !== undefined ? { previousUserText } : {}),
     ...(priorUserTurns && priorUserTurns.length > 0 ? { priorUserTurns } : {}),

@@ -203,6 +203,15 @@ export function isOfflineDataQueryMessage(message: string): boolean {
   return DATA_PATTERN.test(message) || ROW_METRIC_QUERY_PATTERN.test(message);
 }
 
+/** Replaces exact resolved dataset mention chips with neutral spaces. */
+export function stripKnownDatasetMentions(
+  options: Readonly<{ text: string; datasetNames: readonly string[] }>,
+): string {
+  return options.datasetNames.reduce((result, name) => {
+    return result.split(`@${quoteBlockText(name)}`).join(" ");
+  }, options.text);
+}
+
 /**
  * True only for clear follow-ups to an immediately preceding offline map turn
  * (standalone anaphoric/confirmation replies or short bare dataset choices),
@@ -212,6 +221,7 @@ export function isOfflineMapFollowUp(
   options: Readonly<{
     message: string;
     datasetNames: readonly string[];
+    intentText?: string;
     allowDatasetMention?: boolean;
   }>,
 ): boolean {
@@ -219,8 +229,11 @@ export function isOfflineMapFollowUp(
   if (text === "") {
     return false;
   }
+  const textOutsideChips =
+    options.intentText ??
+    stripKnownDatasetMentions({ text, datasetNames: options.datasetNames });
   const canMatchDataset =
-    options.allowDatasetMention !== false && !text.includes("?");
+    options.allowDatasetMention !== false && !textOutsideChips.includes("?");
   const candidates = canMatchDataset ? _datasetSelectionCandidates(text) : [];
   if (
     canMatchDataset &&
@@ -228,7 +241,7 @@ export function isOfflineMapFollowUp(
   ) {
     return true;
   }
-  if (NON_MAP_BLOCK_PATTERN.test(text)) {
+  if (NON_MAP_BLOCK_PATTERN.test(textOutsideChips)) {
     return false;
   }
   if (
@@ -238,7 +251,7 @@ export function isOfflineMapFollowUp(
   ) {
     return true;
   }
-  if (isOfflineDataQueryMessage(text) || !canMatchDataset) {
+  if (isOfflineDataQueryMessage(textOutsideChips) || !canMatchDataset) {
     return false;
   }
   return _matchesDatasetNameOrStem({
@@ -256,12 +269,16 @@ export function isOfflineMapFollowUp(
 export function routeOfflineMessageByRules(
   message: string,
   datasetNames: readonly string[],
+  intentText?: string,
 ): OfflineMessageRoute | undefined {
   const text = message.trim();
-  if (CHAT_PATTERN.test(text) || isOfflineMapRequest(text)) {
+  const intent = (
+    intentText ?? stripKnownDatasetMentions({ text, datasetNames })
+  ).trim();
+  if (CHAT_PATTERN.test(text) || isOfflineMapRequest(intent)) {
     return "chat";
   }
-  if (namesDashboard(text)) {
+  if (namesDashboard(intent)) {
     return "data";
   }
   const namesDataset = datasetNames.some((name) => {
@@ -271,8 +288,16 @@ export function routeOfflineMessageByRules(
       text.includes(`@${quoteBlockText(name)}`)
     );
   });
-  return DATA_PATTERN.test(text) || namesDataset ? "data" : undefined;
+  return DATA_PATTERN.test(intent) || namesDataset ? "data" : undefined;
 }
+
+type ClassifyOfflineMessageOptions = {
+  modelId: string;
+  message: string;
+  datasetNames: readonly string[];
+  intentText?: string;
+  previousMessage?: string;
+};
 
 /**
  * Routes one message: by rules when they settle it, otherwise with a short,
@@ -284,16 +309,12 @@ export function routeOfflineMessageByRules(
  */
 export async function classifyOfflineMessage(
   llm: LocalLlm,
-  options: Readonly<{
-    modelId: string;
-    message: string;
-    datasetNames: readonly string[];
-    previousMessage?: string;
-  }>,
+  options: Readonly<ClassifyOfflineMessageOptions>,
 ): Promise<OfflineMessageRoute> {
   const byRules = routeOfflineMessageByRules(
     options.message,
     options.datasetNames,
+    options.intentText,
   );
   if (byRules) {
     return byRules;

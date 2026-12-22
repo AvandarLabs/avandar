@@ -71,6 +71,8 @@ export type DataAgentReply = {
 /** One structured user turn inspected for offline intent recovery. */
 export type DataAgentPriorUserTurn = Readonly<{
   text: string;
+  /** User text with structured mention labels neutralized for intent checks. */
+  intentText?: string;
   /** False when the raw message carried an unknown or non-dataset mention. */
   allowDatasetMention?: boolean;
 }>;
@@ -79,6 +81,8 @@ export type DataAgentPriorUserTurn = Readonly<{
 export type DataAgentAskOptions = Readonly<{
   /** The latest user message without any prepended conversation recap. */
   latestUserText?: string;
+  /** Latest user text with structured mention labels neutralized for intent. */
+  latestIntentText?: string;
   /** False when the raw message carried an unknown or non-dataset mention. */
   latestAllowDatasetMention?: boolean;
   /** Immediately preceding structured user message when restoring a session. */

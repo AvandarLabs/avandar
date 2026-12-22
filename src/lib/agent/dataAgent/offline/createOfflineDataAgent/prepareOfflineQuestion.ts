@@ -9,6 +9,7 @@ import {
   isOfflineMapFollowUp,
   isOfflineMapRequest,
   namesDashboard,
+  stripKnownDatasetMentions,
 } from "@/lib/agent/dataAgent/offline/classifyOfflineMessage/classifyOfflineMessage";
 import { findQuestionValues } from "@/lib/agent/dataAgent/offline/findQuestionValues/findQuestionValues";
 import { profileOfflineDatasets } from "@/lib/agent/dataAgent/offline/profileOfflineDatasets/profileOfflineDatasets";
@@ -71,17 +72,21 @@ function _readDashboardContext({
   };
 }
 
+type RouteQuestionOptions = {
+  options: Readonly<CreateOfflineDataAgentOptions>;
+  session: OfflineSession;
+  question: string;
+  intentText: string;
+  isMapRequest: boolean;
+};
+
 async function _routeQuestion({
   options,
   session,
   question,
+  intentText,
   isMapRequest,
-}: {
-  options: Readonly<CreateOfflineDataAgentOptions>;
-  session: OfflineSession;
-  question: string;
-  isMapRequest: boolean;
-}): Promise<void> {
+}: RouteQuestionOptions): Promise<void> {
   if (isMapRequest) {
     session.route.current = "chat";
     session.previousMessage = question;
@@ -91,6 +96,7 @@ async function _routeQuestion({
     ? await classifyOfflineMessage(options.llm, {
         modelId: options.models.router,
         message: question,
+        intentText,
         previousMessage: session.previousMessage,
         datasetNames: options.datasets.map((dataset) => {
           return dataset.name;
@@ -100,17 +106,37 @@ async function _routeQuestion({
   session.previousMessage = question;
 }
 
+function _intentTextOf(options: {
+  text: string;
+  intentText?: string;
+  datasetNames: readonly string[];
+}): string {
+  return (
+    options.intentText ??
+    stripKnownDatasetMentions({
+      text: options.text,
+      datasetNames: options.datasetNames,
+    })
+  );
+}
+
 function _wasPriorHistoryInMapMode(options: {
   priorUserTurns: readonly DataAgentPriorUserTurn[];
   datasetNames: readonly string[];
 }): boolean {
   let inMapMode = false;
   options.priorUserTurns.forEach((turn) => {
-    if (isOfflineMapRequest(turn.text)) {
+    const intentText = _intentTextOf({
+      text: turn.text,
+      intentText: turn.intentText,
+      datasetNames: options.datasetNames,
+    });
+    if (isOfflineMapRequest(intentText)) {
       inMapMode = true;
     } else if (inMapMode) {
       inMapMode = isOfflineMapFollowUp({
         message: turn.text,
+        intentText,
         datasetNames: options.datasetNames,
         allowDatasetMention: turn.allowDatasetMention,
       });
@@ -122,6 +148,7 @@ function _wasPriorHistoryInMapMode(options: {
 type IsMapTurnOptions = {
   session: OfflineSession;
   question: string;
+  intentText: string;
   latestAllowDatasetMention?: boolean;
   previousUserText?: string;
   priorUserTurns?: readonly DataAgentPriorUserTurn[];
@@ -129,7 +156,7 @@ type IsMapTurnOptions = {
 };
 
 function _isMapTurn(options: IsMapTurnOptions): boolean {
-  if (isOfflineMapRequest(options.question)) {
+  if (isOfflineMapRequest(options.intentText)) {
     return true;
   }
   const priorTurns =
@@ -145,6 +172,7 @@ function _isMapTurn(options: IsMapTurnOptions): boolean {
     previousWasMap &&
     isOfflineMapFollowUp({
       message: options.question,
+      intentText: options.intentText,
       datasetNames: options.datasetNames,
       allowDatasetMention: options.latestAllowDatasetMention,
     })
@@ -185,6 +213,7 @@ type ResolveTurnRoutingOptions = {
   agentOptions: Readonly<CreateOfflineDataAgentOptions>;
   session: OfflineSession;
   latestQuestion: string;
+  latestIntentText?: string;
   latestAllowDatasetMention?: boolean;
   previousUserText?: string;
   priorUserTurns?: readonly DataAgentPriorUserTurn[];
@@ -192,24 +221,27 @@ type ResolveTurnRoutingOptions = {
 
 async function _resolveTurnRouting(
   options: ResolveTurnRoutingOptions,
-): Promise<{ isMapRequest: boolean; profiles: OfflineDatasetProfile[] }> {
-  const {
-    agentOptions,
-    session,
-    latestQuestion,
-    latestAllowDatasetMention,
-    previousUserText,
-    priorUserTurns,
-  } = options;
+): Promise<{
+  isMapRequest: boolean;
+  intentText: string;
+  profiles: OfflineDatasetProfile[];
+}> {
+  const { agentOptions, session, latestQuestion } = options;
   const datasetNames = agentOptions.datasets.map((dataset) => {
     return dataset.name;
+  });
+  const intentText = _intentTextOf({
+    text: latestQuestion,
+    intentText: options.latestIntentText,
+    datasetNames,
   });
   const isMapRequest = _isMapTurn({
     session,
     question: latestQuestion,
-    latestAllowDatasetMention,
-    previousUserText,
-    priorUserTurns,
+    intentText,
+    latestAllowDatasetMention: options.latestAllowDatasetMention,
+    previousUserText: options.previousUserText,
+    priorUserTurns: options.priorUserTurns,
     datasetNames,
   });
   session.profiles ??= profileOfflineDatasets(
@@ -220,10 +252,10 @@ async function _resolveTurnRouting(
     options: agentOptions,
     session,
     question: latestQuestion,
+    intentText,
     isMapRequest,
   });
-  const profiles = await session.profiles;
-  return { isMapRequest, profiles };
+  return { isMapRequest, intentText, profiles: await session.profiles };
 }
 
 type PrepareOfflineQuestionOptions = {
@@ -231,6 +263,7 @@ type PrepareOfflineQuestionOptions = {
   session: OfflineSession;
   message: string;
   latestUserText?: string;
+  latestIntentText?: string;
   latestAllowDatasetMention?: boolean;
   previousUserText?: string;
   priorUserTurns?: readonly DataAgentPriorUserTurn[];
@@ -247,10 +280,11 @@ export async function prepareOfflineQuestion(
   const { agentOptions, session } = options;
   const { blocks, message: fullQuestion } = splitAgentTurnText(options.message);
   const latestQuestion = (options.latestUserText ?? fullQuestion).trim();
-  const { isMapRequest, profiles } = await _resolveTurnRouting({
+  const { isMapRequest, intentText, profiles } = await _resolveTurnRouting({
     agentOptions,
     session,
     latestQuestion,
+    latestIntentText: options.latestIntentText,
     latestAllowDatasetMention: options.latestAllowDatasetMention,
     previousUserText: options.previousUserText,
     priorUserTurns: options.priorUserTurns,
@@ -258,7 +292,7 @@ export async function prepareOfflineQuestion(
   const { context, hasDashboardContext } = _readDashboardContext({
     session,
     blocks,
-    question: latestQuestion,
+    question: intentText,
   });
   session.hasDashboardContext = hasDashboardContext;
   session.isMapRequest = isMapRequest;

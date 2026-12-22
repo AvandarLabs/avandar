@@ -102,6 +102,7 @@ async function _askPrepared({
     session,
     message,
     latestUserText: askOptions?.latestUserText,
+    latestIntentText: askOptions?.latestIntentText,
     latestAllowDatasetMention: askOptions?.latestAllowDatasetMention,
     previousUserText: askOptions?.previousUserText,
     priorUserTurns: askOptions?.priorUserTurns,
