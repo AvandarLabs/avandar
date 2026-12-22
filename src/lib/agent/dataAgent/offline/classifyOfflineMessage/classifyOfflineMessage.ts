@@ -1,3 +1,4 @@
+import { quoteBlockText } from "$/agent/pageContext/agentBlockText";
 import type { LocalLlm } from "@/lib/agent/localModels/LocalLlm";
 
 /** Where an offline message goes: the data tools, or a plain reply. */
@@ -79,9 +80,17 @@ const SELECTION_LEADING_ASSENT_PATTERN =
 const SELECTION_TRAILING_POLITENESS_PATTERN =
   /(?:[,\s]+(?:please|por\s+favor))+$/iu;
 
-/** Bounded English/Spanish wrapper around a dataset name or stem. */
-const SELECTION_WRAPPER_PREFIX_PATTERN =
-  /^(?:(?:use|pick|choose|select|for|from|with|usa|usar|elige|elegir|escoge|escoger|selecciona|seleccionar|con|de|para)\s+)?(?:(?:the|el|la|los|las)(?:\s+de)?\s+)?(?:(?:dataset(?:\s+de)?|conjunto\s+de\s+datos(?:\s+de)?)\s+)?/iu;
+/** Bounded English/Spanish verb/preposition prefix on a dataset choice. */
+const SELECTION_VERB_PREFIX_PATTERN =
+  /^(?:use|pick|choose|select|for|from|with|usa|usar|elige|elegir|escoge|escoger|selecciona|seleccionar|con|de|para)\s+/iu;
+
+/** Optional leading article on a dataset choice (never forced over names). */
+const SELECTION_ARTICLE_PREFIX_PATTERN =
+  /^(?:the|el|la|los|las)(?:\s+de)?\s+/iu;
+
+/** Optional leading dataset noun on a dataset choice. */
+const SELECTION_NOUN_PREFIX_PATTERN =
+  /^(?:dataset(?:\s+de)?|conjunto\s+de\s+datos(?:\s+de)?)\s+/iu;
 
 /** Optional trailing noun on a bounded dataset selection reply. */
 const SELECTION_WRAPPER_SUFFIX_PATTERN = /\s+(?:dataset|one)$/iu;
@@ -94,35 +103,68 @@ function _normalizeDatasetLabel(value: string): string {
     .replace(/[\s_-]+/g, " ");
 }
 
-function _extractDatasetSelectionCandidate(text: string): string {
-  return _normalizeDatasetLabel(
-    text
-      .replace(/[!.,\s]+$/g, "")
-      .replace(SELECTION_LEADING_ASSENT_PATTERN, "")
-      .replace(SELECTION_TRAILING_POLITENESS_PATTERN, "")
-      .replace(SELECTION_WRAPPER_PREFIX_PATTERN, "")
-      .replace(SELECTION_WRAPPER_SUFFIX_PATTERN, ""),
-  );
+function _addStrippedBoundary(options: {
+  candidates: Set<string>;
+  pattern: RegExp;
+}): void {
+  [...options.candidates].forEach((value) => {
+    const stripped = value.replace(options.pattern, "").trim();
+    if (stripped) {
+      options.candidates.add(stripped);
+    }
+  });
 }
 
-function _isBareDatasetSelection(
-  options: Readonly<{ text: string; datasetNames: readonly string[] }>,
+function _datasetSelectionCandidates(text: string): string[] {
+  const trimmed = text.trim();
+  const unpunctuated = trimmed.replace(/[!.,\s]+$/g, "");
+  const candidates = new Set<string>([trimmed, unpunctuated].filter(Boolean));
+  [
+    SELECTION_LEADING_ASSENT_PATTERN,
+    SELECTION_TRAILING_POLITENESS_PATTERN,
+    SELECTION_VERB_PREFIX_PATTERN,
+    SELECTION_ARTICLE_PREFIX_PATTERN,
+    SELECTION_NOUN_PREFIX_PATTERN,
+    SELECTION_WRAPPER_SUFFIX_PATTERN,
+  ].forEach((pattern) => {
+    _addStrippedBoundary({ candidates, pattern });
+  });
+  return [...candidates];
+}
+
+function _matchesDatasetMention(
+  options: Readonly<{
+    candidates: readonly string[];
+    datasetNames: readonly string[];
+  }>,
 ): boolean {
-  if (options.text.includes("?")) {
-    return false;
-  }
-  const candidate = _extractDatasetSelectionCandidate(options.text);
-  if (!candidate) {
-    return false;
-  }
+  const mentionTokens = new Set(
+    options.datasetNames.map((name) => {
+      return `@${quoteBlockText(name)}`;
+    }),
+  );
+  return options.candidates.some((candidate) => {
+    return mentionTokens.has(candidate);
+  });
+}
+
+function _matchesDatasetNameOrStem(
+  options: Readonly<{
+    candidates: readonly string[];
+    datasetNames: readonly string[];
+  }>,
+): boolean {
+  const normalizedCandidates = new Set(
+    options.candidates.map(_normalizeDatasetLabel).filter(Boolean),
+  );
   return options.datasetNames.some((name) => {
     const normalizedName = _normalizeDatasetLabel(name);
     const normalizedStem = _normalizeDatasetLabel(
       name.replace(/\.[a-z0-9]+$/i, ""),
     );
     return (
-      candidate === normalizedName ||
-      (normalizedStem.length > 2 && candidate === normalizedStem)
+      normalizedCandidates.has(normalizedName) ||
+      (normalizedStem.length > 2 && normalizedCandidates.has(normalizedStem))
     );
   });
 }
@@ -167,10 +209,26 @@ export function isOfflineDataQueryMessage(message: string): boolean {
  * never for fresh English/Spanish data questions or non-map block requests.
  */
 export function isOfflineMapFollowUp(
-  options: Readonly<{ message: string; datasetNames: readonly string[] }>,
+  options: Readonly<{
+    message: string;
+    datasetNames: readonly string[];
+    allowDatasetMention?: boolean;
+  }>,
 ): boolean {
   const text = options.message.trim();
-  if (text === "" || NON_MAP_BLOCK_PATTERN.test(text)) {
+  if (text === "") {
+    return false;
+  }
+  const canMatchDataset =
+    options.allowDatasetMention !== false && !text.includes("?");
+  const candidates = canMatchDataset ? _datasetSelectionCandidates(text) : [];
+  if (
+    canMatchDataset &&
+    _matchesDatasetMention({ candidates, datasetNames: options.datasetNames })
+  ) {
+    return true;
+  }
+  if (NON_MAP_BLOCK_PATTERN.test(text)) {
     return false;
   }
   if (
@@ -180,10 +238,13 @@ export function isOfflineMapFollowUp(
   ) {
     return true;
   }
-  if (isOfflineDataQueryMessage(text)) {
+  if (isOfflineDataQueryMessage(text) || !canMatchDataset) {
     return false;
   }
-  return _isBareDatasetSelection({ text, datasetNames: options.datasetNames });
+  return _matchesDatasetNameOrStem({
+    candidates,
+    datasetNames: options.datasetNames,
+  });
 }
 
 /**
@@ -205,7 +266,10 @@ export function routeOfflineMessageByRules(
   }
   const namesDataset = datasetNames.some((name) => {
     const stem = name.replace(/\.[a-z0-9]+$/i, "").toLowerCase();
-    return stem.length > 2 && text.toLowerCase().includes(stem);
+    return (
+      (stem.length > 2 && text.toLowerCase().includes(stem)) ||
+      text.includes(`@${quoteBlockText(name)}`)
+    );
   });
   return DATA_PATTERN.test(text) || namesDataset ? "data" : undefined;
 }

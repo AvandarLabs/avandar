@@ -46,6 +46,24 @@ const REQUESTS: DataAgentDataset = {
   ],
 };
 
+const LOS_ANGELES: DataAgentDataset = {
+  id: "33333333-3333-4333-8333-333333333333",
+  name: "Los Angeles.csv",
+  columns: [{ name: "prioridad", dataType: "varchar" }],
+};
+
+const PROJECT_ONE: DataAgentDataset = {
+  id: "44444444-4444-4444-8444-444444444444",
+  name: "Project One.csv",
+  columns: [{ name: "status", dataType: "varchar" }],
+};
+
+const SALES_DATASET: DataAgentDataset = {
+  id: "55555555-5555-4555-8555-555555555555",
+  name: "Sales Dataset.csv",
+  columns: [{ name: "total", dataType: "bigint" }],
+};
+
 const DASHBOARD_PAGE =
   "<current_page>\nDashboard: Operations\n</current_page>";
 
@@ -288,6 +306,88 @@ describe("offline map dataset-selection follow-ups vs filter queries", () => {
         }),
       ).toBe(false);
       expect(findQuestionValues).not.toHaveBeenCalled();
+    }
+  });
+
+  it("matches dataset names starting with articles or ending with wrapper words without eating filter queries", async () => {
+    const datasets = [LOS_ANGELES, PROJECT_ONE, SALES_DATASET];
+    const datasetNames = datasets.map((d) => {
+      return d.name;
+    });
+    const positiveChoices = [
+      "Los Angeles",
+      "Usa Los Angeles.csv",
+      "Use the Los Angeles dataset",
+      "Project One",
+      "Sales Dataset",
+      "Use Sales Dataset",
+    ];
+    for (const choice of positiveChoices) {
+      expect(
+        isOfflineMapFollowUp({ message: choice, datasetNames }),
+      ).toBe(true);
+      vi.mocked(findQuestionValues).mockClear();
+      const { llm, requests } = createLlm([
+        '{"action":"reply","text":"Reconnect to discover or add saved maps."}',
+      ]);
+      const agent = createOfflineDataAgent({
+        datasets,
+        host: createHost(),
+        llm,
+        models: { answer: "answer-model", router: "router-model" },
+        contextWindow: 8192,
+        today: "2026-12-22",
+      });
+      await agent.ask(
+        buildAgentTurnText({ message: choice, pageBlock: DASHBOARD_PAGE }),
+        {
+          latestUserText: choice,
+          previousUserText: "¿Y un mapa de dónde vienen las solicitudes?",
+        },
+      );
+      const firstAnswer = requests.find((r) => {
+        return r.modelId === "answer-model";
+      });
+      expect(_hasActionKind({ request: firstAnswer, action: "reply" })).toBe(true);
+      expect(_hasActionKind({ request: firstAnswer, action: "add_dashboard_block" })).toBe(false);
+      expect(findQuestionValues).not.toHaveBeenCalled();
+    }
+
+    const negativeQueries = [
+      "Filtra Los Angeles por prioridad",
+      "Filter Los Angeles by priority",
+      "Chart Los Angeles",
+    ];
+    for (const query of negativeQueries) {
+      expect(
+        isOfflineMapFollowUp({ message: query, datasetNames }),
+      ).toBe(false);
+      vi.mocked(findQuestionValues).mockClear();
+      const { llm, requests } = createLlm([
+        '{"action":"run_query","args":{"sql":"SELECT * FROM \\"t0\\"","summary":"Filtered."}}',
+        '{"action":"reply","text":"Done."}',
+      ]);
+      const agent = createOfflineDataAgent({
+        datasets,
+        host: createHost(),
+        llm,
+        models: { answer: "answer-model", router: "router-model" },
+        contextWindow: 8192,
+        today: "2026-12-22",
+      });
+      await agent.ask(query, {
+        latestUserText: query,
+        previousUserText: "¿Y un mapa de dónde vienen las solicitudes?",
+      });
+      const firstAnswer = requests.find((r) => {
+        return r.modelId === "answer-model";
+      });
+      expect(_hasActionKind({ request: firstAnswer, action: "run_query" })).toBe(true);
+      expect(_hasActionKind({ request: firstAnswer, action: "reply" })).toBe(false);
+      expect(findQuestionValues).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.objectContaining({ question: query }),
+      );
     }
   });
 });
