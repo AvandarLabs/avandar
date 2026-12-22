@@ -1,8 +1,14 @@
 import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { createSqlPlaceholderVault } from "@/lib/agent/dataAgent/pagePrivacy/SqlPlaceholderVault";
 import type { DataAgentDataset } from "$/agent/dataAgent/buildDataAgentSystemPrompt";
-import type { AgentPageContext, AgentPageTile } from "$/agent/pageContext/AgentPageContext";
-import type { DataAgentConversation, DataAgentTurnOptions } from "./dataAgentConversation.types";
+import type {
+  AgentPageContext,
+  AgentPageTile,
+} from "$/agent/pageContext/AgentPageContext";
+import type {
+  DataAgentConversation,
+  DataAgentTurnOptions,
+} from "./dataAgentConversation.types";
 
 /** Card-store identity for the turn-input tests. */
 export const IDENTITY = {
