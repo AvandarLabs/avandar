@@ -251,11 +251,15 @@ describe("offline dataset mention chip selections (P5-R1.2)", () => {
         complete: async (request) => {
           requests.push(request);
           if (request.modelId === "router-model") {
-            return { text: '{"route":"data"}' };
+            return {
+              text: '{"route":"data"}',
+              promptTokens: 1,
+              completionTokens: 1,
+            };
           }
           const text = answerReplies[answerIndex] ?? answerReplies.at(-1)!;
           answerIndex += 1;
-          return { text };
+          return { text, promptTokens: 1, completionTokens: 1 };
         },
       };
       const { askOffline } = _buildHarness({ llm });
