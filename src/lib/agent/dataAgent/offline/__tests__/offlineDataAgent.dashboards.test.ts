@@ -128,6 +128,33 @@ describe("offline dashboard requests", () => {
     expect(second.text).toBe("Null count.");
     expect(events).toEqual(["query", "reply"]);
   });
+  it.each([
+    ["How many customers have a missing PIN?", false],
+    ["Cuántos clientes tienen un PIN faltante?", false],
+    ["Show these dashboard charts in two columns", true],
+    ["Mostrar estos gráficos del tablero en dos columnas", true],
+    ["Insert a heading at the top of the dashboard", true],
+    ["Pin this chart to the dashboard", true],
+  ])("enforces query or reply permission for %s", async (message, edit) => {
+    const { llm, requests } = createLlm(edit
+      ? [JSON.stringify({ action: "reply", text: "I can place them above or below." })]
+      : [JSON.stringify({ action: "run_query", args: { sql: 'SELECT COUNT(*) FROM "t0"', summary: "Count." } }), JSON.stringify({ action: "reply", text: "Count." })]);
+    const host = createHost();
+    const answer = llm.complete;
+    llm.complete = (request) => request.modelId === "router" ? Promise.resolve({ text: '{"route":"data"}' }) : answer(request);
+    const agent = createOfflineDataAgent({ datasets: [US], host, llm, models: { answer: "answer", router: "router" }, contextWindow: 8192, today: "2026-12-21" });
+    const text = buildTurnTexts([{ message, page: DASHBOARD_PAGE }])[0]!;
+    const reply = await agent.ask(text, { latestQuestion: message });
+    expect(JSON.stringify(requests.find((request) => request.modelId === "answer")?.jsonSchema).includes('"reply"')).toBe(edit);
+    if (edit) {
+      expect(host.showQuery).not.toHaveBeenCalled();
+      expect(reply.text).toBe("I can place them above or below.");
+    } else {
+      expect(host.showQuery).toHaveBeenCalledOnce();
+      expect(reply.text).toBe("Count.");
+    }
+  });
+
   it("routes an add-to-dashboard request to data by rules", () => {
     expect(
       routeOfflineMessageByRules("Add a heading to the Budget dashboard", []),
@@ -281,6 +308,10 @@ describe("offline dashboard requests", () => {
       "Nombra este tablero",
       "Cambia el nombre a Solicitudes",
       "Ponle de titulo Solicitudes Fundacion Oli",
+      "Insert a heading at the top of the dashboard",
+      "Pin this chart to the dashboard",
+      "Show these dashboard charts in two columns",
+      "Mostrar estos gráficos del tablero en dos columnas",
       "Put it in two columns",
       "Place charts side by side",
       "Add a note inside a card",
@@ -292,6 +323,8 @@ describe("offline dashboard requests", () => {
     });
 
     const dataQuestions = [
+      "How many customers have a missing PIN?",
+      "Cuántos clientes tienen un PIN faltante?",
       "How many employees per job title?",
       "Show the data columns in this dataset",
       "List column names by department",
