@@ -1,4 +1,5 @@
 import { ChatPageContext } from "$/models/chat/ChatPageContext/ChatPageContext";
+import { maskLegacyDashboardRenameText } from "@/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardEditCopy";
 import { APIClient } from "@/clients/APIClient";
 import { OfflineAnswerMessage } from "@/components/ChatPanel/OfflineAnswerMessage/OfflineAnswerMessage";
 import { applyChatModelTurnResponse } from "@/components/ChatPanel/useAvandarChatRuntime/applyChatModelTurnResponse";
@@ -20,7 +21,6 @@ import type { ChatClientMessage } from "$/models/chat/ChatClientMessage/ChatClie
 import type { ChatResponse } from "$/models/chat/ChatResponse/ChatResponse";
 import type { User } from "$/models/User/User";
 import type { Workspace } from "$/models/Workspace/Workspace";
-import type { ConsentAck } from "$/types/chat.types";
 import type { ChatSessionKind } from "@/components/ChatPanel/ChatSessionIndex/ChatSessionIndex";
 import type {
   ChatRuntimeCopy,
@@ -30,33 +30,13 @@ import type { CreateChatModelAdapterOptions } from "@/components/ChatPanel/useAv
 import type { TurnMessages } from "@/components/ChatPanel/useAvandarChatRuntime/createChatModelAdapter/prepareTurnMessages";
 import type { DataAgentTurnOptions } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers";
 import type { DashboardEditorAppState } from "@/views/DashboardApp/DashboardEditorStateManager/DashboardEditorStateManager";
+import type { HostedChatPostTurnOptions } from "./chatModelTurnExecutors.types";
 import type { ChatModelRunResult } from "@assistant-ui/react";
 
 type FailureRecoveryOptions = Readonly<{
   error: unknown;
   isGenerationStale: () => boolean;
   copy: ChatRuntimeCopy;
-  runOfflineTurn: () => Promise<ChatModelRunResult>;
-}>;
-
-type HostedChatPostTurnOptions = Readonly<{
-  adapterOptions: Readonly<CreateChatModelAdapterOptions>;
-  workspaceId: Workspace.Id;
-  hostedChatMessages: readonly ChatClientMessage.T[];
-  pageContext: ChatPageContext.T;
-  dashboardEditorState?: DashboardEditorAppState;
-  turnId?: string;
-  editorRoute?: { dashboardId?: string; epoch: number };
-  abortSignal?: AbortSignal;
-  allocateDashboardToken?: () => string;
-  sessionKind: ChatSessionKind;
-  consentAcks: readonly ConsentAck[];
-  isGenerationStale: () => boolean;
-  applyResponseIfCurrent: (
-    response: ChatResponse.T,
-    dashboardSnapshot?: DashboardSnapshot,
-    onTurnApplied?: (retrySource: RetryContextSource) => void,
-  ) => Promise<ChatModelRunResult>;
   runOfflineTurn: () => Promise<ChatModelRunResult>;
 }>;
 
@@ -358,7 +338,7 @@ export async function runHostedChatPostTurn(
   const context = _buildHostedChatPostContext(options);
   try {
     if (adapterOptions.titleMaskRef) {
-      adapterOptions.titleMaskRef.current = _identityTitleMask;
+      adapterOptions.titleMaskRef.current = maskLegacyDashboardRenameText;
     }
     const response = await APIClient.post({
       route: "chat/:workspaceId/messages",

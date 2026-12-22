@@ -11,6 +11,7 @@ import {
   toHostedChatMessages,
   toLocalModelMessages,
 } from "@/components/ChatPanel/useAvandarChatRuntime/agentMentions/loadTurnGadgetContext";
+import { maskLegacyDashboardRenameText } from "@/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardEditCopy";
 import { extractText } from "@/components/ChatPanel/useAvandarChatRuntime/chatRuntimeTurnHelpers";
 import { getLastQuestionFromMessages } from "@/components/ChatPanel/useAvandarChatRuntime/getLastQuestionFromMessages/getLastQuestionFromMessages";
 import type { ChatClientMessage } from "$/models/chat/ChatClientMessage/ChatClientMessage";
@@ -82,7 +83,7 @@ function _toHostedAssistantContent(
   const { metadata, text } = options;
   return OfflineAnswerMessage.isOfflineAnswer(metadata)
     ? OfflineAnswerMessage.hostedContent
-    : HostedAnswerText.getModelText({ text, metadata });
+    : HostedAnswerText.getModelText({ text: maskLegacyDashboardRenameText(text), metadata });
 }
 
 function _toApiMessages(
