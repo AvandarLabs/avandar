@@ -40,20 +40,19 @@ function _allowDatasetMention(options: {
   );
 }
 
-function _isResolvedGadgetMention(options: {
+function _isResolvedDashboardMention(options: {
   ref: Gadget.Ref;
-  expectedKind: "dashboard" | "map";
   turn: Readonly<DataAgentTurnOptions>;
   inputs: MentionResolverInputs | undefined;
 }): boolean {
-  if (options.ref.gadgetType !== options.expectedKind) {
+  if (options.ref.gadgetType !== "dashboard") {
     return false;
   }
   const { gadgetContext } = options.turn;
   if (gadgetContext) {
     return (
       gadgetContext.contexts?.get(ChatMentionToken.buildRefKey(options.ref))
-        ?.kind === options.expectedKind
+        ?.kind === "dashboard"
     );
   }
   const name = options.inputs?.nameOf(options.ref) ?? "";
@@ -78,20 +77,14 @@ function _neutralizeMentionsForIntent(options: {
       if (segment.kind === "text") {
         return segment.text;
       }
-      if (
-        _isResolvedGadgetMention({
-          ref: segment.ref,
-          expectedKind: "map",
-          turn: options.turn,
-          inputs: options.inputs,
-        })
-      ) {
+      if (segment.ref.gadgetType === "map") {
+        // Keep the parsed map type solely as an offline intent signal for
+        // reconnect guidance even when lookup is unavailable.
         return " a map ";
       }
       if (
-        _isResolvedGadgetMention({
+        _isResolvedDashboardMention({
           ref: segment.ref,
-          expectedKind: "dashboard",
           turn: options.turn,
           inputs: options.inputs,
         })
