@@ -1,5 +1,4 @@
 import { DashboardClient } from "@/clients/dashboards/DashboardClient/DashboardClient";
-import type { saveDashboardIfUnchanged } from "@/clients/dashboards/saveDashboardIfUnchanged/saveDashboardIfUnchanged";
 import { notifySuccess } from "@/utils/notifications/notify";
 import { DashboardColumnBindingPreparation } from "@/views/DashboardApp/AvaPage/utils/DashboardColumnBindingPreparation/DashboardColumnBindingPreparation";
 import { getDashboardTitleFromPuckData } from "@/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/useDashboardPuckConfig";
@@ -7,47 +6,20 @@ import type { Dashboard } from "$/models/Dashboard/Dashboard";
 import type { AvaPageData } from "@/views/DashboardApp/AvaPage/AvaPage.types";
 import type {
   DashboardEditorSeedVersion,
-  DashboardEditorStateManager,
 } from "@/views/DashboardApp/DashboardEditorStateManager/DashboardEditorStateManager";
-import type { QueryClient } from "@tanstack/react-query";
 
-/** Full target and mutation context captured for one queued dashboard save. */
-export type QueuedDashboardSave = Readonly<{
-  workspaceId: Dashboard.T["workspaceId"];
-  dashboardId: Dashboard.Id;
-  dashboardTitle: string;
-  seedVersion: DashboardEditorSeedVersion;
-  conflictMessage: string;
+import type { QueuedDashboardSave, SaveQueueSlot, SaveSettlement } from "./dashboardSaveQueue.types";
+export type { QueuedDashboardSave } from "./dashboardSaveQueue.types";
+
+type FailedDashboardSave = {
   savedData: AvaPageData;
-  epoch: number;
-  savedMessage: string;
-  queryClient: QueryClient;
-  saveIfUnchangedAsync: typeof saveDashboardIfUnchanged;
-  dispatch: ReturnType<typeof DashboardEditorStateManager.useDispatch>;
-  onError: (error: unknown) => void;
-  isCurrentVisit: () => boolean;
-}>;
-
-type SaveQueueSlot = {
-  dashboardId: string;
-  inFlight: boolean;
-  active: QueuedDashboardSave | undefined;
-  queued: QueuedDashboardSave | undefined;
-  settled: Promise<void>;
-  resolveSettled: () => void;
-  expectedVersion?: DashboardEditorSeedVersion;
+  attemptedBaseVersion: DashboardEditorSeedVersion;
 };
 
 const _saveQueuesByKey = new Map<string, SaveQueueSlot>();
 const _trackedWritesByDashboard = new Map<string, Set<Promise<void>>>();
 const _writeTailsByDashboard = new Map<string, Promise<void>>();
-const _failedSavesByKey = new Map<string, QueuedDashboardSave>();
-
-type SaveSettlement = {
-  entry: QueuedDashboardSave;
-  seedVersion?: DashboardEditorSeedVersion;
-  baseVersion?: DashboardEditorSeedVersion;
-};
+const _failedSavesByKey = new Map<string, FailedDashboardSave>();
 
 const _settlementListeners = new Map<
   string,
@@ -119,18 +91,15 @@ async function _persistEntry(options: {
   return getDashboardSeedVersion(savedRow);
 }
 
-type CompleteSaveOptions = {
-  key: string;
+function _completeSave(options: {
   slot: SaveQueueSlot;
   entry: QueuedDashboardSave;
   seedVersion: DashboardEditorSeedVersion;
   baseVersion: DashboardEditorSeedVersion;
-};
-
-function _completeSave(options: CompleteSaveOptions): void {
-  const { key, slot, entry, seedVersion, baseVersion } = options;
+}): void {
+  const { slot, entry, seedVersion, baseVersion } = options;
   slot.expectedVersion = seedVersion;
-  _failedSavesByKey.delete(key);
+  clearFailedDashboardSave(entry);
   entry.dispatch.markSaved({
     dashboardId: entry.dashboardId,
     epoch: entry.epoch,
@@ -150,10 +119,16 @@ function _failSave(options: {
   key: string;
   entry: QueuedDashboardSave;
   error: unknown;
+  baseVersion: DashboardEditorSeedVersion;
 }): void {
-  const { key, entry, error } = options;
-  if (!(error instanceof Error && error.cause === "dashboard-save-conflict")) {
-    _failedSavesByKey.set(key, entry);
+  const { key, entry, error, baseVersion } = options;
+  if (error instanceof Error && error.cause === "dashboard-save-conflict") {
+    clearFailedDashboardSave(entry);
+  } else {
+    _failedSavesByKey.set(key, {
+      savedData: entry.savedData,
+      attemptedBaseVersion: baseVersion,
+    });
   }
   entry.dispatch.markSaveFailed({
     dashboardId: entry.dashboardId,
@@ -182,9 +157,9 @@ async function _drainSlot(options: {
         return _persistEntry({ entry, expectedVersion: baseVersion });
       },
     });
-    _completeSave({ key, slot, entry, seedVersion, baseVersion });
+    _completeSave({ slot, entry, seedVersion, baseVersion });
   } catch (error: unknown) {
-    _failSave({ key, entry, error });
+    _failSave({ key, entry, error, baseVersion });
   } finally {
     const nextEntry = slot.queued;
     slot.queued = undefined;
@@ -336,13 +311,23 @@ export function getLatestPendingDashboardSnapshot(options: {
 }): { data: AvaPageData; seedVersion: DashboardEditorSeedVersion } | undefined {
   const key = _queueKey(options);
   const slot = _saveQueuesByKey.get(key);
-  const entry = slot?.queued ?? slot?.active ?? _failedSavesByKey.get(key);
+  const entry = slot?.queued ?? slot?.active;
   return entry
     ? {
         data: entry.savedData,
         seedVersion: slot?.expectedVersion ?? entry.seedVersion,
       }
-    : undefined;
+    : _getFailedSnapshot(key);
+}
+
+function _getFailedSnapshot(key: string): ReturnType<typeof getLatestPendingDashboardSnapshot> {
+  const failed = _failedSavesByKey.get(key);
+  return failed ? { data: failed.savedData, seedVersion: failed.attemptedBaseVersion } : undefined;
+}
+
+/** Retires recovery after success, conflict, or a newer loaded row wins seeding. */
+export function clearFailedDashboardSave(options: { workspaceId: string; dashboardId: string }): void {
+  _failedSavesByKey.delete(_queueKey(options));
 }
 
 /** Clears all save queue slots; for tests only. */

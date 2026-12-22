@@ -1,19 +1,6 @@
 import "./DashboardEditorReentry.setup";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import {
-  createMemoryHistory,
-  createRootRoute,
-  createRoute,
-  createRouter,
-  Outlet,
-  RouterProvider,
-  useRouterState,
-} from "@tanstack/react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { Route as EditorRoute } from "@/routes/_auth/$workspaceSlug/dashboards/edit/$dashboardId";
-import { act, fireEvent, render, screen, waitFor } from "@/test-utils";
-import { DashboardEditBridge } from "@/views/DashboardApp/DashboardEditorStateManager/DashboardEditBridge";
-import { DashboardEditorStateManager } from "@/views/DashboardApp/DashboardEditorStateManager/DashboardEditorStateManager";
+import { act, fireEvent, screen, waitFor } from "@/test-utils";
 import {
   resetDashboardSaveQueuesForTest,
   trackDashboardWrite,
@@ -23,91 +10,14 @@ import {
   createReentryDeferred as _deferred,
   createReentryStore as _store,
   DASHBOARD_ID,
-  EDIT_PATH,
   getById,
   saveIfUnchangedAsync,
   notifyError,
   notifySuccess,
 } from "./DashboardEditorReentry.fixtures";
+import { renderReentryRoute as _renderRoute, leaveReentryRoute as _leave, reenterReentryRoute as _reenter } from "./DashboardEditorReentryRouter.fixtures";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
 import type { AvaPageData } from "@/views/DashboardApp/AvaPage/AvaPage.types";
-import type { ReactElement } from "react";
-
-function RouterShell(): ReactElement {
-  const pathname = useRouterState({
-    select: (state) => {
-      return state.location.pathname;
-    },
-  });
-  return (
-    <DashboardEditBridge pathname={pathname}>
-      <Outlet />
-    </DashboardEditBridge>
-  );
-}
-
-async function _renderRoute() {
-  const rootRoute = createRootRoute({ component: RouterShell });
-  const authRoute = createRoute({
-    getParentRoute: () => {
-      return rootRoute;
-    },
-    id: "_auth",
-  });
-  // The test supplies the parent/path wiring normally added by the generator.
-  const editRoute = EditorRoute.update({
-    getParentRoute: () => {
-      return authRoute;
-    },
-    path: "$workspaceSlug/dashboards/edit/$dashboardId",
-    staleTime: 0,
-    gcTime: Infinity,
-  } as Parameters<typeof EditorRoute.update>[0]);
-  const awayRoute = createRoute({
-    getParentRoute: () => {
-      return rootRoute;
-    },
-    path: "/away",
-    component: () => {
-      return <div>Away</div>;
-    },
-  });
-  const router = createRouter({
-    routeTree: rootRoute.addChildren([
-      authRoute.addChildren([editRoute]),
-      awayRoute,
-    ]),
-    history: createMemoryHistory({ initialEntries: [EDIT_PATH] }),
-    defaultPendingMs: Infinity,
-  });
-  render(
-    <QueryClientProvider client={new QueryClient()}>
-      <DashboardEditorStateManager.Provider>
-        <RouterProvider router={router} />
-      </DashboardEditorStateManager.Provider>
-    </QueryClientProvider>,
-  );
-  await screen.findByRole("button", { name: "Save" });
-  return router;
-}
-
-async function _leave(
-  router: Awaited<ReturnType<typeof _renderRoute>>,
-): Promise<void> {
-  act(() => {
-    return router.history.push("/away");
-  });
-  await screen.findByText("Away");
-}
-
-async function _reenter(
-  router: Awaited<ReturnType<typeof _renderRoute>>,
-): Promise<void> {
-  act(() => {
-    return router.history.push(EDIT_PATH);
-  });
-  await screen.findByRole("button", { name: "Save" });
-}
 
 beforeEach(() => {
   return resetDashboardSaveQueuesForTest();

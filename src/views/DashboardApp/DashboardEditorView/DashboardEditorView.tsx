@@ -9,9 +9,11 @@ import { getAvaPageMetadataFromDashboard } from "@/views/DashboardApp/AvaPage/ut
 import { upgradeAvaPageData } from "@/views/DashboardApp/AvaPage/utils/upgradeAvaPageData";
 import { useDashboardEditBridge } from "@/views/DashboardApp/DashboardEditorStateManager/DashboardEditBridgeContext";
 import { DashboardEditorStateManager } from "@/views/DashboardApp/DashboardEditorStateManager/DashboardEditorStateManager";
+import { areDashboardSeedVersionsEqual, compareDashboardSeedVersions } from "@/views/DashboardApp/DashboardEditorStateManager/dashboardSeedVersionHelpers/dashboardSeedVersionHelpers";
 import { DashboardEditorContent } from "@/views/DashboardApp/DashboardEditorView/DashboardEditorContent";
 import {
   enqueueDashboardSave,
+  clearFailedDashboardSave,
   getDashboardSeedVersion,
   getLatestPendingDashboardSnapshot,
   subscribeToDashboardSaveSettlement,
@@ -36,6 +38,7 @@ type DashboardEditorSeed = {
   editorData: AvaPageData;
   seedVersion: DashboardEditorSeedVersion;
   hasPendingSave: boolean;
+  retireFailedSave?: boolean;
 };
 
 function _getInitialEditorData(
@@ -45,7 +48,12 @@ function _getInitialEditorData(
     workspaceId: options.dashboard.workspaceId,
     dashboardId: options.dashboard.id,
   });
-  if (pendingSnapshot) {
+  const loadedVersion = getDashboardSeedVersion(options.dashboard);
+  const loadedRowIsNewer = pendingSnapshot && compareDashboardSeedVersions({
+    incoming: loadedVersion,
+    current: pendingSnapshot.seedVersion,
+  }) > 0;
+  if (pendingSnapshot && !loadedRowIsNewer) {
     return {
       editorData: pendingSnapshot.data,
       seedVersion: pendingSnapshot.seedVersion,
@@ -66,19 +74,35 @@ function _getInitialEditorData(
   });
   return {
     editorData,
-    seedVersion: getDashboardSeedVersion(options.dashboard),
+    seedVersion: loadedVersion,
     hasPendingSave: false,
+    retireFailedSave: !!loadedRowIsNewer,
   };
 }
 
 function useRegisterActiveDashboard(
   options: Readonly<{
     dashboardId: Dashboard.Id;
+    workspaceId: Dashboard.T["workspaceId"];
     seed: DashboardEditorSeed;
     dispatch: ReturnType<typeof DashboardEditorStateManager.useDispatch>;
   }>,
 ): void {
   const { dashboardId, seed, dispatch } = options;
+  const state = DashboardEditorStateManager.useState();
+  useEffect(
+    function retireRecoveryAfterAuthoritativeSeed() {
+      if (
+        seed.retireFailedSave &&
+        state.activeDashboardId === dashboardId &&
+        !state.hasUnsavedChanges &&
+        areDashboardSeedVersionsEqual({ left: state.seedVersion, right: seed.seedVersion })
+      ) {
+        clearFailedDashboardSave({ workspaceId: options.workspaceId, dashboardId });
+      }
+    },
+    [dashboardId, options.workspaceId, seed, state],
+  );
   useEffect(
     function reconcileDashboardSeed() {
       dispatch.setActiveDashboard({ dashboardId, ...seed });
@@ -206,12 +230,13 @@ function useDashboardEditorViewState(
   const { t, i18n } = useLingui();
   const [appRoles] = useUserAppRoles();
   const dispatch = DashboardEditorStateManager.useDispatch();
-  const { editorData, editorRevision, hasUnsavedChanges, seedVersion } =
+  const { activeDashboardId, editorData, editorRevision, hasUnsavedChanges, seedVersion } =
     DashboardEditorStateManager.useState();
   const dashboardTitle = dashboard.name ?? t`Untitled dashboard`;
   const seed = useInitialEditorData({ dashboard, dashboardTitle });
   useRegisterActiveDashboard({
     dashboardId: dashboard.id,
+    workspaceId: dashboard.workspaceId,
     seed,
     dispatch,
   });
@@ -224,7 +249,7 @@ function useDashboardEditorViewState(
   const onSave = useSaveDashboard({
     dashboard,
     dashboardTitle,
-    seedVersion: seedVersion ?? seed.seedVersion,
+    seedVersion: activeDashboardId === dashboard.id ? seedVersion ?? seed.seedVersion : seed.seedVersion,
     savedMessage: t`Dashboard saved successfully!`,
     dispatch,
   });

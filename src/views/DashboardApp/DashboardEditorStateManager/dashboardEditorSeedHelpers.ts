@@ -3,6 +3,7 @@ import {
   buildStaleReceipts,
   foldPendingEdits,
 } from "@/views/DashboardApp/DashboardEditorStateManager/dashboardEditorPendingHelpers";
+import { areDashboardSeedVersionsEqual } from "@/views/DashboardApp/DashboardEditorStateManager/dashboardSeedVersionHelpers/dashboardSeedVersionHelpers";
 import type { AvaPageData } from "@/views/DashboardApp/AvaPage/AvaPage.types";
 import type {
   DashboardEditorAppState,
@@ -113,7 +114,7 @@ function _savedSeedVersion(options: {
   const seedVersion =
     payload.seedVersion &&
     (!state.seedVersion ||
-      areJsonValuesEqual({
+      areDashboardSeedVersionsEqual({
         left: state.seedVersion,
         right: payload.baseVersion,
       }))
@@ -132,7 +133,11 @@ function _isSaveOutsideVisit(options: {
   const wrongDashboard = state.activeDashboardId !== payload.dashboardId;
   const wrongEpoch =
     currentEpoch > 0 && payload.epoch > 0 && currentEpoch !== payload.epoch;
-  return wrongDashboard || (wrongEpoch && !matchesPendingSnapshot);
+  const matchesBase = !!payload.baseVersion && areDashboardSeedVersionsEqual({
+    left: state.seedVersion,
+    right: payload.baseVersion,
+  });
+  return wrongDashboard || (wrongEpoch && !matchesPendingSnapshot && !matchesBase);
 }
 
 function _clearSavedChanges(

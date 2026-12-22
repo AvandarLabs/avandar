@@ -150,6 +150,8 @@ type ReentryStore = {
   read: () => Dashboard.T;
   pending: Array<ReentryDeferred<Dashboard.T>>;
   addExternalBlock: () => Dashboard.T;
+  replace: (dashboard: Dashboard.T) => void;
+  attempts: Array<Parameters<QueuedDashboardSave["saveIfUnchangedAsync"]>[0]>;
 };
 
 function _appendExternalBlock(options: {
@@ -172,7 +174,6 @@ function _appendExternalBlock(options: {
 
 /** Creates versioned rows and controlled saves for edit-route regressions. */
 export function createReentryStore(): ReentryStore {
-  let revision = 0;
   let row = {
     ...DashboardEditorTestFixtures._makeDashboard(),
     id: DASHBOARD_ID,
@@ -181,15 +182,15 @@ export function createReentryStore(): ReentryStore {
     updatedAt: "2026-12-21T00:00:00.000001Z",
   } as Dashboard.T;
   const pending: Array<ReentryDeferred<Dashboard.T>> = [];
+  const attempts: ReentryStore["attempts"] = [];
   const read = () => {
     return structuredClone(row);
   };
   const write = (data: DashboardRowWrite) => {
-    revision += 1;
     row = {
       ...row,
       ...data,
-      updatedAt: `2026-12-21T00:00:00.${String(revision + 1).padStart(6, "0")}Z`,
+      updatedAt: new Date(Date.parse(row.updatedAt) + 1).toISOString(),
     };
     return read();
   };
@@ -197,6 +198,7 @@ export function createReentryStore(): ReentryStore {
     return read();
   });
   saveIfUnchangedAsync.mockImplementation((args: Parameters<QueuedDashboardSave["saveIfUnchangedAsync"]>[0]) => {
+    attempts.push(structuredClone(args));
     const deferred = createReentryDeferred<Dashboard.T>();
     pending.push(deferred);
     return deferred.promise.then(() => {
@@ -215,5 +217,5 @@ export function createReentryStore(): ReentryStore {
   const addExternalBlock = () => {
     return _appendExternalBlock({ read, write });
   };
-  return { read, pending, addExternalBlock };
+  return { read, pending, attempts, addExternalBlock, replace: (dashboard) => { row = structuredClone(dashboard); } };
 }

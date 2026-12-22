@@ -1,4 +1,5 @@
 import { createAppStateManager } from "@/lib/utils/state/createAppStateManager/createAppStateManager";
+import { compareDashboardSeedVersions } from "@/views/DashboardApp/DashboardEditorStateManager/dashboardSeedVersionHelpers/dashboardSeedVersionHelpers";
 import {
   applyOrBufferPendingEdit,
   areJsonValuesEqual,
@@ -152,12 +153,15 @@ export const DashboardEditorStateManager = createAppStateManager({
       activeDashboard: ActiveDashboardSeed | undefined,
     ): DashboardEditorAppState => {
       if (state.activeDashboardId === activeDashboard?.dashboardId) {
-        // Keep every fractional digit of the persisted ISO timestamp.
+        const proposedRecoveryIsUnedited =
+          state.pendingSaveData !== undefined &&
+          !activeDashboard?.hasPendingSave &&
+          areJsonValuesEqual({ left: state.editorData, right: state.pendingSaveData });
         if (
           activeDashboard?.seedVersion &&
-          !state.hasUnsavedChanges &&
+          (!state.hasUnsavedChanges || proposedRecoveryIsUnedited) &&
           (!state.seedVersion ||
-            activeDashboard.seedVersion.updatedAt > state.seedVersion.updatedAt)
+            compareDashboardSeedVersions({ incoming: activeDashboard.seedVersion, current: state.seedVersion }) > 0)
         ) {
           return activateDashboardSeed({ state, activeDashboard });
         }
