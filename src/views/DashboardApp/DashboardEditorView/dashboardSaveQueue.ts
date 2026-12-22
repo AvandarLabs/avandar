@@ -32,6 +32,7 @@ type SaveQueueSlot = {
 };
 
 const _saveQueuesByKey = new Map<string, SaveQueueSlot>();
+const _trackedWritesByDashboard = new Map<string, Set<Promise<void>>>();
 
 function _queueKey(
   entry: Pick<QueuedDashboardSave, "workspaceId" | "dashboardId">,
@@ -134,24 +135,56 @@ export function enqueueDashboardSave(entry: QueuedDashboardSave): void {
 }
 
 /**
- * Awaits all in-flight and queued saves for `dashboardId` so route loaders
- * and saved-card writes never read stale rows over a pending editor save.
+ * Registers one saved-card write so dashboard loaders and later card attempts
+ * wait for its settlement through `waitForPendingDashboardSaves`.
+ */
+export function trackDashboardWrite(options: {
+  dashboardId: string;
+  work: Promise<unknown>;
+}): Promise<void> {
+  const writes =
+    _trackedWritesByDashboard.get(options.dashboardId) ?? new Set<Promise<void>>();
+  _trackedWritesByDashboard.set(options.dashboardId, writes);
+  const tracked = options.work
+    .then(
+      () => {},
+      () => {},
+    )
+    .finally(() => {
+      writes.delete(tracked);
+      if (
+        writes.size === 0 &&
+        _trackedWritesByDashboard.get(options.dashboardId) === writes
+      ) {
+        _trackedWritesByDashboard.delete(options.dashboardId);
+      }
+    });
+  writes.add(tracked);
+  return tracked;
+}
+
+/**
+ * Awaits editor saves and saved-card writes for `dashboardId` so loaders and
+ * subsequent card attempts read the row after earlier writes settle.
  */
 export async function waitForPendingDashboardSaves(
   dashboardId: string,
 ): Promise<void> {
   while (true) {
-    const matching = [..._saveQueuesByKey.values()].filter((slot) => {
-      return slot.dashboardId === dashboardId && slot.inFlight;
-    });
+    const matching = [
+      ...[..._saveQueuesByKey.values()]
+        .filter((slot) => {
+          return slot.dashboardId === dashboardId && slot.inFlight;
+        })
+        .map((slot) => {
+          return slot.settled;
+        }),
+      ...(_trackedWritesByDashboard.get(dashboardId) ?? []),
+    ];
     if (matching.length === 0) {
       return;
     }
-    await Promise.all(
-      matching.map((slot) => {
-        return slot.settled;
-      }),
-    );
+    await Promise.all(matching);
   }
 }
 
@@ -174,4 +207,5 @@ export function resetDashboardSaveQueuesForTest(): void {
     slot.resolveSettled();
   });
   _saveQueuesByKey.clear();
+  _trackedWritesByDashboard.clear();
 }
