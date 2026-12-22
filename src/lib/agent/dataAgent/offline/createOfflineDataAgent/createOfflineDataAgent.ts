@@ -21,10 +21,8 @@ import {
   createLocalModel,
   createLocalModelStreamFn,
 } from "@/lib/agent/localModels/createLocalModelStreamFn/createLocalModelStreamFn";
-import {
-  hasToolResultSinceUser,
-  replaceSystemPrompt,
-} from "./offlineTranscriptHelpers";
+import { hasToolResultSinceUser } from "./offlineTranscriptHelpers";
+import { askPreparedOfflineQuestion, type PreparedQuestion } from "./askPreparedOfflineQuestion";
 import type { DataAgentDataset } from "$/agent/dataAgent/buildDataAgentSystemPrompt";
 import type { TurnDashboardContext } from "$/agent/pageContext/getDashboardContextFromTurnBlocks/getDashboardContextFromTurnBlocks";
 import type {
@@ -106,18 +104,6 @@ function _readDashboardContext({
   };
 }
 
-/** What the offline agent hands its model for one question. */
-type PreparedQuestion = {
-  systemPrompt: string;
-  messageText: string;
-  latestQuestion: string;
-  route: OfflineMessageRoute;
-  previousMessage: string;
-  hasDashboardContext: boolean;
-  isDashboardEditTurn: boolean;
-  /** What the turn's blocks said, to remember once the agent has the turn. */
-  dashboardContext: TurnDashboardContext;
-};
 
 type BuildPreparedQuestionOptions = {
   options: Readonly<CreateOfflineDataAgentOptions>;
@@ -259,8 +245,8 @@ type AskPreparedOptions = {
  * Prepares the question, then hands it to the agent. The session takes the
  * turn's route, question, page and tray context only at that hand-off, so a
  * turn that failed before the model had its text leaves the session as it was.
- * Once the agent has the text it is in the transcript, so a model call that
- * then fails does not undo it.
+ * A non-abort model failure keeps that state. An aborted ask restores the
+ * prior session state when its transcript rolls back.
  */
 async function _askPrepared({
   options,
@@ -277,20 +263,7 @@ async function _askPrepared({
     latestQuestion,
     signal,
   });
-  throwIfOfflineAborted(signal);
-  replaceSystemPrompt({
-    agent: dataAgent.agent,
-    systemPrompt: prepared.systemPrompt,
-  });
-  session.route.current = prepared.route;
-  session.previousMessage = prepared.previousMessage;
-  session.hasDashboardContext = prepared.hasDashboardContext;
-  session.isDashboardEditTurn = prepared.isDashboardEditTurn;
-  session.dashboardContext = prepared.dashboardContext;
-  return dataAgent.ask(prepared.messageText, {
-    signal,
-    latestQuestion: prepared.latestQuestion,
-  });
+  return askPreparedOfflineQuestion({ session, dataAgent, prepared, signal });
 }
 
 function _createLocalChoice({
