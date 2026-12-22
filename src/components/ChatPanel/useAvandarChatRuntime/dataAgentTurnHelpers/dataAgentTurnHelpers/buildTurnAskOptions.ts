@@ -150,7 +150,9 @@ type BuildTurnAskOptionsOptions = {
  * Builds structured user-turn metadata (neutralized intent text, mention
  * validation, and prior structured user turns) without altering model text.
  */
-export function buildTurnAskOptions(options: BuildTurnAskOptionsOptions): DataAgentAskOptions {
+export function buildTurnAskOptions(
+  options: BuildTurnAskOptionsOptions,
+): DataAgentAskOptions {
   const datasetIds = new Set(
     options.conversation.datasets.map((dataset) => {
       return dataset.id;
