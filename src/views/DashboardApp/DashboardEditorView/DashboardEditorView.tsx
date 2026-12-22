@@ -12,7 +12,9 @@ import { useDashboardEditBridge } from "@/views/DashboardApp/DashboardEditorStat
 import { DashboardEditorContent } from "@/views/DashboardApp/DashboardEditorView/DashboardEditorContent";
 import {
   enqueueDashboardSave,
+  getDashboardSeedVersion,
   getLatestPendingDashboardSnapshot,
+  subscribeToDashboardSaveSettlement,
 } from "@/views/DashboardApp/DashboardEditorView/dashboardSaveQueue";
 import { useDashboardDocumentTitle } from "@/views/DashboardApp/useDashboardDocumentTitle";
 import {
@@ -22,6 +24,7 @@ import {
 import "@puckeditor/core/puck.css";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
 import type { AvaPageData } from "@/views/DashboardApp/AvaPage/AvaPage.types";
+import type { DashboardEditorSeedVersion } from "@/views/DashboardApp/DashboardEditorStateManager/DashboardEditorStateManager";
 import type { ReactElement } from "react";
 
 type Props = {
@@ -29,18 +32,28 @@ type Props = {
   workspaceSlug: string;
 };
 
+type DashboardEditorSeed = {
+  editorData: AvaPageData;
+  seedVersion: DashboardEditorSeedVersion;
+  hasPendingSave: boolean;
+};
+
 function _getInitialEditorData(
   options: Readonly<{ dashboard: Dashboard.T; untitledDashboard: string }>,
-): AvaPageData {
+): DashboardEditorSeed {
   const pendingSnapshot = getLatestPendingDashboardSnapshot({
     workspaceId: options.dashboard.workspaceId,
     dashboardId: options.dashboard.id,
   });
   if (pendingSnapshot) {
-    return pendingSnapshot;
+    return {
+      editorData: pendingSnapshot.data,
+      seedVersion: pendingSnapshot.seedVersion,
+      hasPendingSave: true,
+    };
   }
   const dashboardConfigData = options.dashboard.config as AvaPageData;
-  return upgradeAvaPageData({
+  const editorData = upgradeAvaPageData({
     ...dashboardConfigData,
     root: {
       ...dashboardConfigData.root,
@@ -51,34 +64,47 @@ function _getInitialEditorData(
       },
     },
   });
+  return {
+    editorData,
+    seedVersion: getDashboardSeedVersion(options.dashboard),
+    hasPendingSave: false,
+  };
 }
 
 function useRegisterActiveDashboard(
   options: Readonly<{
     dashboardId: Dashboard.Id;
-    initialEditorData: AvaPageData;
+    seed: DashboardEditorSeed;
     dispatch: ReturnType<typeof DashboardEditorStateManager.useDispatch>;
   }>,
 ): void {
-  const { dashboardId, initialEditorData, dispatch } = options;
-  const initialEditorDataRef = useRef(initialEditorData);
+  const { dashboardId, seed, dispatch } = options;
   useEffect(
-    function trackInitialEditorData() {
-      initialEditorDataRef.current = initialEditorData;
+    function reconcileDashboardSeed() {
+      dispatch.setActiveDashboard({ dashboardId, ...seed });
     },
-    [initialEditorData],
+    [dashboardId, seed, dispatch],
   );
   useEffect(
     function registerActiveDashboard() {
-      // Seed from a ref so a loader refetch with a new dashboard object does
-      // not remount Puck. Unsaved edits live in editorData; bumping
-      // editorRevision would reload the canvas table.
-      dispatch.setActiveDashboard({
+      const unsubscribe = subscribeToDashboardSaveSettlement({
         dashboardId,
-        editorData: initialEditorDataRef.current,
+        listener: ({ entry, seedVersion, baseVersion }) => {
+          const payload = {
+            dashboardId: entry.dashboardId,
+            epoch: entry.epoch,
+            savedData: entry.savedData,
+          };
+          if (seedVersion) {
+            dispatch.markSaved({ ...payload, seedVersion, baseVersion });
+          } else {
+            dispatch.markSaveFailed(payload);
+          }
+        },
       });
       return () => {
-        return dispatch.setActiveDashboard(undefined);
+        unsubscribe();
+        dispatch.setActiveDashboard(undefined);
       };
     },
     [dashboardId, dispatch],
@@ -95,6 +121,7 @@ function useDashboardSaveMutation(): ReturnType<
 type SaveDashboardOptions = Readonly<{
   dashboard: Dashboard.T;
   dashboardTitle: string;
+  seedVersion: DashboardEditorSeedVersion;
   savedMessage: string;
   dispatch: ReturnType<typeof DashboardEditorStateManager.useDispatch>;
 }>;
@@ -119,6 +146,8 @@ function useSaveDashboard(
         workspaceId: deps.options.dashboard.workspaceId,
         dashboardId: targetDashboardId,
         dashboardTitle: deps.options.dashboardTitle,
+        seedVersion: deps.options.seedVersion,
+        conflictMessage: t`This dashboard changed since you opened it. Copy your changes, then reopen it before saving.`,
         savedData,
         epoch: targetEpoch,
         savedMessage: deps.options.savedMessage,
@@ -162,7 +191,7 @@ function useInitialEditorData(
     dashboard: Dashboard.T;
     dashboardTitle: string;
   }>,
-): AvaPageData {
+): DashboardEditorSeed {
   return useMemo(() => {
     return _getInitialEditorData({
       dashboard: options.dashboard,
@@ -185,13 +214,13 @@ function useDashboardEditorViewState(
   const { t, i18n } = useLingui();
   const [appRoles] = useUserAppRoles();
   const dispatch = DashboardEditorStateManager.useDispatch();
-  const { editorData, editorRevision, hasUnsavedChanges } =
+  const { editorData, editorRevision, hasUnsavedChanges, seedVersion } =
     DashboardEditorStateManager.useState();
   const dashboardTitle = dashboard.name ?? t`Untitled dashboard`;
-  const initialEditorData = useInitialEditorData({ dashboard, dashboardTitle });
+  const seed = useInitialEditorData({ dashboard, dashboardTitle });
   useRegisterActiveDashboard({
     dashboardId: dashboard.id,
-    initialEditorData,
+    seed,
     dispatch,
   });
   const puckConfig = useDashboardPuckConfig({
@@ -203,6 +232,7 @@ function useDashboardEditorViewState(
   const onSave = useSaveDashboard({
     dashboard,
     dashboardTitle,
+    seedVersion: seedVersion ?? seed.seedVersion,
     savedMessage: t`Dashboard saved successfully!`,
     dispatch,
   });
@@ -212,7 +242,7 @@ function useDashboardEditorViewState(
     editorData,
     editorRevision,
     hasUnsavedChanges,
-    initialEditorData,
+    initialEditorData: seed.editorData,
     isShareOnlyAccess: !!appRoles && !appRoles.dashboards,
     metadata,
     onSave,

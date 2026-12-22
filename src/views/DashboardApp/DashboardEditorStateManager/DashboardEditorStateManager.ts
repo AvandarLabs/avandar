@@ -9,8 +9,25 @@ import {
 } from "@/views/DashboardApp/DashboardEditorStateManager/dashboardEditorPendingHelpers";
 import type { AvaPageData } from "@/views/DashboardApp/AvaPage/AvaPage.types";
 import type { DashboardEdit } from "@/views/DashboardApp/AvaPage/utils/applyDashboardEdit/applyDashboardEdit";
+import type { Dashboard } from "$/models/Dashboard/Dashboard";
 
 export { makeDashboardEditReceiptKey };
+
+/** Persisted row identity used by editor seeds and queued saves. */
+export type DashboardEditorSeedVersion = Pick<
+  Dashboard.T,
+  | "updatedAt"
+  | "snapshotRevision"
+  | "snapshotTransitionKind"
+  | "snapshotTransitionRevision"
+>;
+
+type ActiveDashboardSeed = {
+  dashboardId: string;
+  editorData: AvaPageData;
+  seedVersion?: DashboardEditorSeedVersion;
+  hasPendingSave?: boolean;
+};
 
 /** Outcome recorded for a submitted dashboard edit. */
 export type DashboardEditOutcome =
@@ -64,6 +81,8 @@ export type DashboardEditorAppState = {
   editReceipts?: Readonly<Record<string, DashboardEditReceipt>>;
   routeDashboardId?: string | undefined;
   routeEpoch?: number;
+  seedVersion?: DashboardEditorSeedVersion | undefined;
+  pendingSaveData?: AvaPageData | undefined;
 };
 
 const INITIAL_STATE: DashboardEditorAppState = {
@@ -98,7 +117,7 @@ function _filterPendingEditsForDashboard(options: {
 
 function _activateDashboard(options: {
   state: DashboardEditorAppState;
-  activeDashboard: { dashboardId: string; editorData: AvaPageData };
+  activeDashboard: ActiveDashboardSeed;
 }): DashboardEditorAppState {
   const { state, activeDashboard } = options;
   if (
@@ -128,7 +147,11 @@ function _activateDashboard(options: {
     ...state,
     activeDashboardId: activeDashboard.dashboardId,
     editorData: folded.data,
-    hasUnsavedChanges: folded.anyChanged,
+    hasUnsavedChanges: folded.anyChanged || !!activeDashboard.hasPendingSave,
+    seedVersion: activeDashboard.seedVersion,
+    pendingSaveData: activeDashboard.hasPendingSave
+      ? activeDashboard.editorData
+      : undefined,
     editorRevision: state.editorRevision + 1,
     appendedBlockIds: folded.appliedIds,
     pendingBlocks: [],
@@ -171,6 +194,8 @@ function _setEditorRoute(
     activeDashboardId: undefined,
     editorData: undefined,
     hasUnsavedChanges: false,
+    seedVersion: undefined,
+    pendingSaveData: undefined,
     appendedBlockIds: [],
     pendingBlocks: [],
     pendingEdits: [],
@@ -194,10 +219,19 @@ export const DashboardEditorStateManager = createAppStateManager({
     setActiveDashboard: (
       state: DashboardEditorAppState,
       activeDashboard:
-        | { dashboardId: string; editorData: AvaPageData }
+        | ActiveDashboardSeed
         | undefined,
     ): DashboardEditorAppState => {
       if (state.activeDashboardId === activeDashboard?.dashboardId) {
+        // Keep every fractional digit of the persisted ISO timestamp.
+        if (
+          activeDashboard?.seedVersion &&
+          !state.hasUnsavedChanges &&
+          (!state.seedVersion ||
+            activeDashboard.seedVersion.updatedAt > state.seedVersion.updatedAt)
+        ) {
+          return _activateDashboard({ state, activeDashboard });
+        }
         return state;
       }
       if (!activeDashboard) {
@@ -206,6 +240,8 @@ export const DashboardEditorStateManager = createAppStateManager({
           activeDashboardId: undefined,
           editorData: undefined,
           hasUnsavedChanges: false,
+          seedVersion: undefined,
+          pendingSaveData: undefined,
           editorRevision: state.editorRevision + 1,
           appendedBlockIds: [],
         };
@@ -324,6 +360,8 @@ export const DashboardEditorStateManager = createAppStateManager({
         dashboardId: string;
         epoch: number;
         savedData: AvaPageData;
+        seedVersion?: DashboardEditorSeedVersion;
+        baseVersion?: DashboardEditorSeedVersion;
       },
     ): DashboardEditorAppState => {
       if (payload) {
@@ -337,9 +375,39 @@ export const DashboardEditorStateManager = createAppStateManager({
           left: state.editorData,
           right: payload.savedData,
         });
-        if (wrongDashboard || wrongEpoch || draftMovedOn) {
+        const matchesPendingSnapshot = areJsonValuesEqual({
+          left: state.pendingSaveData,
+          right: payload.savedData,
+        });
+        if (wrongDashboard || (wrongEpoch && !matchesPendingSnapshot)) {
           return state;
         }
+        const seedVersion =
+          payload.seedVersion &&
+          (!state.seedVersion ||
+            areJsonValuesEqual({
+              left: state.seedVersion,
+              right: payload.baseVersion,
+            }))
+            ? payload.seedVersion
+            : state.seedVersion;
+        if (draftMovedOn) {
+          return {
+            ...state,
+            seedVersion,
+            pendingSaveData: matchesPendingSnapshot
+              ? undefined
+              : state.pendingSaveData,
+          };
+        }
+        return {
+          ...state,
+          seedVersion,
+          pendingSaveData: undefined,
+          hasUnsavedChanges: false,
+          pendingBlocks: [],
+          pendingEdits: [],
+        };
       }
       return {
         ...state,
@@ -347,6 +415,29 @@ export const DashboardEditorStateManager = createAppStateManager({
         pendingBlocks: [],
         pendingEdits: [],
       };
+    },
+
+    /** Keeps a failed save's active or reopened draft available to retry. */
+    markSaveFailed: (
+      state: DashboardEditorAppState,
+      payload: { dashboardId: string; epoch: number; savedData: AvaPageData },
+    ): DashboardEditorAppState => {
+      if (state.activeDashboardId !== payload.dashboardId) {
+        return state;
+      }
+      const matchesPendingSnapshot = areJsonValuesEqual({
+        left: state.pendingSaveData,
+        right: payload.savedData,
+      });
+      if (
+        (state.routeEpoch ?? 0) > 0 &&
+        payload.epoch > 0 &&
+        state.routeEpoch !== payload.epoch &&
+        !matchesPendingSnapshot
+      ) {
+        return state;
+      }
+      return { ...state, hasUnsavedChanges: true };
     },
   },
 });

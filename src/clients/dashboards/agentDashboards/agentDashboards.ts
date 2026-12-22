@@ -13,6 +13,7 @@ import {
 import { DashboardColumnBindingPreparation } from "@/views/DashboardApp/AvaPage/utils/DashboardColumnBindingPreparation/DashboardColumnBindingPreparation";
 import { upgradeAvaPageData } from "@/views/DashboardApp/AvaPage/utils/upgradeAvaPageData";
 import {
+  runDashboardWrite,
   trackDashboardWrite,
   waitForPendingDashboardSaves,
 } from "@/views/DashboardApp/DashboardEditorView/dashboardSaveQueue";
@@ -182,7 +183,10 @@ async function _saveAttempt(
   options: SaveDashboardEditOptions,
 ): Promise<SaveDashboardEditResult | undefined> {
   await waitForPendingDashboardSaves(options.dashboardId);
-  const work = _trySaveEdit(options);
+  const work = runDashboardWrite({
+    dashboardId: options.dashboardId,
+    work: () => _trySaveEdit(options),
+  });
   await trackDashboardWrite({ dashboardId: options.dashboardId, work });
   return await work;
 }

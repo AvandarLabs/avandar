@@ -122,10 +122,11 @@ type PendingSave = {
   reject: (err: Error) => void;
 };
 
-const { pendingSaves, saveDashboard } = vi.hoisted(() => {
+const { pendingSaves, saveDashboard, storedRows } = vi.hoisted(() => {
   return {
     pendingSaves: [] as PendingSave[],
     saveDashboard: vi.fn(),
+    storedRows: new Map<string, Dashboard.T>(),
   };
 });
 
@@ -143,6 +144,9 @@ vi.mock("@tanstack/react-router", async (importOriginal) => {
 vi.mock("@/clients/dashboards/DashboardClient/DashboardClient", () => {
   return {
     DashboardClient: {
+      getById: async ({ id }: { id: string }) => {
+        return storedRows.get(id);
+      },
       QueryKeys: {
         getAll: () => {
           return ["dashboards", "all"];
@@ -159,8 +163,22 @@ vi.mock("@/clients/dashboards/DashboardClient/DashboardClient", () => {
           {
             async: (args: PendingSave["args"]) => {
               saveDashboard(args);
-              return new Promise<void>((resolve, reject) => {
-                pendingSaves.push({ args, resolve, reject });
+              return new Promise<Dashboard.T>((resolve, reject) => {
+                pendingSaves.push({
+                  args,
+                  reject,
+                  resolve: () => {
+                    const current = storedRows.get(args.id)!;
+                    const savedRow = {
+                      ...current,
+                      ...args.data,
+                      config: args.data.config as Dashboard.T["config"],
+                      updatedAt: new Date(Date.parse(current.updatedAt) + 1).toISOString(),
+                    };
+                    storedRows.set(args.id, savedRow);
+                    resolve(savedRow);
+                  },
+                });
               });
             },
           },
@@ -175,12 +193,14 @@ const { DashboardEditorView } =
   await import("@/views/DashboardApp/DashboardEditorView/DashboardEditorView");
 
 function _makeDashboard(options: { id: string; name: string }): Dashboard.T {
-  return {
+  const dashboard = {
     ...DashboardEditorTestFixtures._makeDashboard(),
     id: options.id as Dashboard.Id,
     name: options.name,
     config: { root: { props: { title: options.name } }, content: [] },
   };
+  storedRows.set(options.id, structuredClone(dashboard));
+  return dashboard;
 }
 
 function _renderEditor(options: {
@@ -206,6 +226,7 @@ function _renderEditor(options: {
 beforeEach(() => {
   pendingSaves.length = 0;
   saveDashboard.mockClear();
+  storedRows.clear();
   resetCurrentPuckMockData();
   resetDashboardSaveQueuesForTest();
 });

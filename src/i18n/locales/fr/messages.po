@@ -3637,6 +3637,11 @@ msgstr "Adresse e-mail"
 msgid "Smooth"
 msgstr "Lissé"
 
+#: src/views/DashboardApp/DashboardEditorView/DashboardEditorView.tsx
+msgid "This dashboard changed since you opened it. Copy your changes, then "
+"reopen it before saving."
+msgstr ""
+
 #: src/views/OntologyDesignerApp/ConceptCreatorView/ManualEntryAttributesBlock/ManualEntryAttributeRow.tsx
 msgid "Enter a name for the field"
 msgstr "Entrez un nom pour le champ"

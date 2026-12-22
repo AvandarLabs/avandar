@@ -136,6 +136,7 @@ function _enqueueEditorSave(options: {
     workspaceId: WORKSPACE_ID,
     dashboardId: DASHBOARD_ID,
     dashboardTitle: options.seed.name,
+    conflictMessage: "The dashboard changed",
     seedVersion: {
       updatedAt: options.seed.updatedAt,
       snapshotRevision: options.seed.snapshotRevision,
@@ -147,7 +148,10 @@ function _enqueueEditorSave(options: {
     savedMessage: "Saved",
     queryClient: new QueryClient(),
     saveAsync: options.saveAsync ?? options.store.saveAsync,
-    dispatch: { markSaved: vi.fn() } as QueuedDashboardSave["dispatch"],
+    dispatch: {
+      markSaved: vi.fn(),
+      markSaveFailed: vi.fn(),
+    } as QueuedDashboardSave["dispatch"],
     onError: options.onError ?? vi.fn(),
     isCurrentVisit: () => false,
   };
@@ -253,8 +257,8 @@ describe("card and editor saves against the same persisted dashboard", () => {
         return store.saveAsync(args);
       },
     });
-    await secondEditorWrite.promise;
     releaseConflict.resolve();
+    await secondEditorWrite.promise;
     let cardSettled = false;
     void card.then(() => { cardSettled = true; });
     await new Promise((resolve) => setTimeout(resolve, 0));
