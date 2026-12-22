@@ -5,5 +5,7 @@ export function needsInitialRecap(options: {
   conversation: Pick<DataAgentConversation, "hasCommittedInitialRecap">;
   isNew?: boolean;
 }): boolean {
-  return options.isNew === true || !options.conversation.hasCommittedInitialRecap;
+  return (
+    options.isNew === true || !options.conversation.hasCommittedInitialRecap
+  );
 }

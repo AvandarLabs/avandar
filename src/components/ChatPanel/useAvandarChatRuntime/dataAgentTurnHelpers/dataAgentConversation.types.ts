@@ -50,7 +50,9 @@ export type HostedDashboardAliasRegistry = {
   authoritativeIds: Set<string>;
   /** Raw dashboard names seen in this conversation, for text masking only. */
   maskedNames: Map<string, string>;
-  /** Aliases captured once from stored history before this conversation began. */
+  /**
+   * Aliases captured once from stored history before this conversation began.
+   */
   readonly shadowedAliases: ReadonlySet<string>;
   nextIndex: number;
 };

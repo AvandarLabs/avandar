@@ -290,7 +290,11 @@ function _buildTurnNames(options: Readonly<TurnInputsOptions>) {
   const isHosted = options.privacy === "hosted";
   const vaultMask = isHosted ? conversation.sqlVault.maskText : _keepText;
   const hostedMasker = isHosted
-    ? createHostedDashboardNameMasker({ conversation, mask: vaultMask, needsInitialRecap: options.isNewConversation })
+    ? createHostedDashboardNameMasker({
+        conversation,
+        mask: vaultMask,
+        needsInitialRecap: options.isNewConversation,
+      })
     : undefined;
   const formatDashboardName = hostedMasker?.formatDashboardName;
   const mask = hostedMasker?.maskTextWithAliases ?? _keepText;

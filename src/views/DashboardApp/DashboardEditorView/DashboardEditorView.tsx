@@ -1,6 +1,7 @@
+import { useRegisterActiveDashboard, type DashboardEditorSeed } from "./useRegisterActiveDashboard";
 import { useLingui } from "@lingui/react/macro";
 import { useQueryClient } from "@tanstack/react-query";
-import { useCallback, useEffect, useMemo, useRef } from "react";
+import { useCallback, useMemo, useRef } from "react";
 import { saveDashboardIfUnchanged } from "@/clients/dashboards/saveDashboardIfUnchanged/saveDashboardIfUnchanged";
 import { useUserAppRoles } from "@/hooks/permissions/useUserAppRoles/useUserAppRoles";
 import { notifyError } from "@/utils/notifications/notify";
@@ -9,14 +10,14 @@ import { getAvaPageMetadataFromDashboard } from "@/views/DashboardApp/AvaPage/ut
 import { upgradeAvaPageData } from "@/views/DashboardApp/AvaPage/utils/upgradeAvaPageData";
 import { useDashboardEditBridge } from "@/views/DashboardApp/DashboardEditorStateManager/DashboardEditBridgeContext";
 import { DashboardEditorStateManager } from "@/views/DashboardApp/DashboardEditorStateManager/DashboardEditorStateManager";
-import { areDashboardSeedVersionsEqual, compareDashboardSeedVersions } from "@/views/DashboardApp/DashboardEditorStateManager/dashboardSeedVersionHelpers/dashboardSeedVersionHelpers";
+import {
+  compareDashboardSeedVersions,
+} from "@/views/DashboardApp/DashboardEditorStateManager/dashboardSeedVersionHelpers/dashboardSeedVersionHelpers";
 import { DashboardEditorContent } from "@/views/DashboardApp/DashboardEditorView/DashboardEditorContent";
 import {
   enqueueDashboardSave,
-  clearFailedDashboardSave,
   getDashboardSeedVersion,
   getLatestPendingDashboardSnapshot,
-  subscribeToDashboardSaveSettlement,
 } from "@/views/DashboardApp/DashboardEditorView/dashboardSaveQueue";
 import {
   getDashboardTitleFromPuckData,
@@ -34,12 +35,6 @@ type Props = {
   workspaceSlug: string;
 };
 
-type DashboardEditorSeed = {
-  editorData: AvaPageData;
-  seedVersion: DashboardEditorSeedVersion;
-  hasPendingSave: boolean;
-  retireFailedSave?: boolean;
-};
 
 function _getInitialEditorData(
   options: Readonly<{ dashboard: Dashboard.T; untitledDashboard: string }>,
@@ -49,10 +44,12 @@ function _getInitialEditorData(
     dashboardId: options.dashboard.id,
   });
   const loadedVersion = getDashboardSeedVersion(options.dashboard);
-  const loadedRowIsNewer = pendingSnapshot && compareDashboardSeedVersions({
-    incoming: loadedVersion,
-    current: pendingSnapshot.seedVersion,
-  }) > 0;
+  const loadedRowIsNewer =
+    pendingSnapshot &&
+    compareDashboardSeedVersions({
+      incoming: loadedVersion,
+      current: pendingSnapshot.seedVersion,
+    }) > 0;
   if (pendingSnapshot && !loadedRowIsNewer) {
     return {
       editorData: pendingSnapshot.data,
@@ -80,60 +77,6 @@ function _getInitialEditorData(
   };
 }
 
-function useRegisterActiveDashboard(
-  options: Readonly<{
-    dashboardId: Dashboard.Id;
-    workspaceId: Dashboard.T["workspaceId"];
-    seed: DashboardEditorSeed;
-    dispatch: ReturnType<typeof DashboardEditorStateManager.useDispatch>;
-  }>,
-): void {
-  const { dashboardId, seed, dispatch } = options;
-  const state = DashboardEditorStateManager.useState();
-  useEffect(
-    function retireRecoveryAfterAuthoritativeSeed() {
-      if (
-        seed.retireFailedSave &&
-        state.activeDashboardId === dashboardId &&
-        !state.hasUnsavedChanges &&
-        areDashboardSeedVersionsEqual({ left: state.seedVersion, right: seed.seedVersion })
-      ) {
-        clearFailedDashboardSave({ workspaceId: options.workspaceId, dashboardId });
-      }
-    },
-    [dashboardId, options.workspaceId, seed, state],
-  );
-  useEffect(
-    function reconcileDashboardSeed() {
-      dispatch.setActiveDashboard({ dashboardId, ...seed });
-    },
-    [dashboardId, seed, dispatch],
-  );
-  useEffect(
-    function registerActiveDashboard() {
-      const unsubscribe = subscribeToDashboardSaveSettlement({
-        dashboardId,
-        listener: ({ entry, seedVersion, baseVersion }) => {
-          const payload = {
-            dashboardId: entry.dashboardId,
-            epoch: entry.epoch,
-            savedData: entry.savedData,
-          };
-          if (seedVersion) {
-            dispatch.markSaved({ ...payload, seedVersion, baseVersion });
-          } else {
-            dispatch.markSaveFailed(payload);
-          }
-        },
-      });
-      return () => {
-        unsubscribe();
-        dispatch.setActiveDashboard(undefined);
-      };
-    },
-    [dashboardId, dispatch],
-  );
-}
 
 type SaveDashboardOptions = Readonly<{
   dashboard: Dashboard.T;
@@ -224,14 +167,21 @@ function useDashboardEditorMetadata(
   }, [dashboard]);
 }
 
-function useDashboardEditorViewState(
-  dashboard: Readonly<Dashboard.T>,
-): DashboardEditorViewState {
+type DashboardEditingContext = {
+  i18n: ReturnType<typeof useLingui>["i18n"];
+  appRoles: ReturnType<typeof useUserAppRoles>[0];
+  dispatch: ReturnType<typeof DashboardEditorStateManager.useDispatch>;
+  editorState: ReturnType<typeof DashboardEditorStateManager.useState>;
+  dashboardTitle: string;
+  seed: DashboardEditorSeed;
+  savedMessage: string;
+};
+
+function useDashboardEditingContext(dashboard: Readonly<Dashboard.T>): DashboardEditingContext {
   const { t, i18n } = useLingui();
   const [appRoles] = useUserAppRoles();
   const dispatch = DashboardEditorStateManager.useDispatch();
-  const { activeDashboardId, editorData, editorRevision, hasUnsavedChanges, seedVersion } =
-    DashboardEditorStateManager.useState();
+  const editorState = DashboardEditorStateManager.useState();
   const dashboardTitle = dashboard.name ?? t`Untitled dashboard`;
   const seed = useInitialEditorData({ dashboard, dashboardTitle });
   useRegisterActiveDashboard({
@@ -240,31 +190,42 @@ function useDashboardEditorViewState(
     seed,
     dispatch,
   });
-  const puckConfig = useDashboardPuckConfig({
-    dashboardTitle,
-    workspaceId: dashboard.workspaceId,
-    dashboardId: dashboard.id,
-    i18n,
-  });
-  const onSave = useSaveDashboard({
+  return { i18n, appRoles, dispatch, editorState, dashboardTitle, seed,
+    savedMessage: t`Dashboard saved successfully!` };
+}
+
+function useDashboardContextSave(options: {
+  dashboard: Readonly<Dashboard.T>;
+  context: DashboardEditingContext;
+}): (savedData: AvaPageData) => void {
+  const { dashboard, context } = options;
+  const { editorState, seed } = context;
+  return useSaveDashboard({
     dashboard,
-    dashboardTitle,
-    seedVersion: activeDashboardId === dashboard.id ? seedVersion ?? seed.seedVersion : seed.seedVersion,
-    savedMessage: t`Dashboard saved successfully!`,
-    dispatch,
+    dashboardTitle: context.dashboardTitle,
+    seedVersion: editorState.activeDashboardId === dashboard.id
+      ? (editorState.seedVersion ?? seed.seedVersion) : seed.seedVersion,
+    savedMessage: context.savedMessage,
+    dispatch: context.dispatch,
   });
+}
+
+function useDashboardEditorViewState(dashboard: Readonly<Dashboard.T>): DashboardEditorViewState {
+  const context = useDashboardEditingContext(dashboard);
+  const { i18n, appRoles, dispatch, editorState, dashboardTitle, seed } = context;
+  const puckConfig = useDashboardPuckConfig({
+    dashboardTitle, workspaceId: dashboard.workspaceId,
+    dashboardId: dashboard.id, i18n,
+  });
+  const onSave = useDashboardContextSave({ dashboard, context });
   const metadata = useDashboardEditorMetadata(dashboard);
   return {
-    dashboardTitle,
-    editorData,
-    editorRevision,
-    hasUnsavedChanges,
+    dashboardTitle, editorData: editorState.editorData,
+    editorRevision: editorState.editorRevision,
+    hasUnsavedChanges: editorState.hasUnsavedChanges,
     initialEditorData: seed.editorData,
     isShareOnlyAccess: !!appRoles && !appRoles.dashboards,
-    metadata,
-    onSave,
-    puckConfig,
-    dispatch,
+    metadata, onSave, puckConfig, dispatch,
   };
 }
 

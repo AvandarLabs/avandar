@@ -1,8 +1,8 @@
-import { needsInitialRecap } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/conversationRecapState";
 import { ChatMentionToken } from "$/agent/mentions/ChatMentionToken";
 import { buildAgentTurnText } from "$/agent/pageContext/buildAgentTurnText";
-import { hidePresetDashboardReferences } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dashboardHistoryReferenceHelpers";
 import { buildDataAgentRunResult } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/buildDataAgentRunResult";
+import { needsInitialRecap } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/conversationRecapState";
+import { hidePresetDashboardReferences } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dashboardHistoryReferenceHelpers";
 import {
   askAndRememberBlocks,
   isTurnKept,
@@ -113,11 +113,17 @@ function _namedMessages(options: {
     return message.role === "user";
   });
   return apiMessages.map((message, index) => {
-    const valuesHidden = isNewConversation ? hideEarlierPlaceholders(message.content) : message.content;
-    const text = isNewConversation && inputs?.neutralizeEarlierDashboardRefs
-      ? index < latestUserIndex ? hideEarlierDashboardRefs(valuesHidden)
-        : index === latestUserIndex ? hidePresetDashboardReferences(valuesHidden) : valuesHidden
-      : valuesHidden;
+    const valuesHidden = isNewConversation
+      ? hideEarlierPlaceholders(message.content)
+      : message.content;
+    const text =
+      isNewConversation && inputs?.neutralizeEarlierDashboardRefs
+        ? index < latestUserIndex
+          ? hideEarlierDashboardRefs(valuesHidden)
+          : index === latestUserIndex
+            ? hidePresetDashboardReferences(valuesHidden)
+            : valuesHidden
+        : valuesHidden;
     if (!inputs) {
       return { role: message.role, content: text };
     }
@@ -263,21 +269,34 @@ function _askWithBlocks(options: {
   });
 }
 
-async function _runOwnedConversationTurn(
-  options: RunOwnedConversationOptions,
-): Promise<ChatModelRunResult> {
+function _retainInitialPrefix(options: {
+  conversation: DataAgentConversation;
+  turn: Readonly<DataAgentTurnOptions>;
+  initialRecap: boolean;
+}): void {
+  const { conversation, turn, initialRecap } = options;
+  if (initialRecap) {
+    conversation.initialRecapPrefix ??= turn.apiMessages
+      .slice(0, -1)
+      .map((message) => {
+        return { ...message };
+      });
+  }
+
+}
+
+function _prepareConversationAsk(options: RunOwnedConversationOptions): {
+  inputs: AgentTurnInputs | undefined;
+  blocks: AgentContextBlocks;
+  built: ReturnType<typeof _buildTurnText>;
+} {
   const { askOptions, conversation, isNew, isRetry } = options;
   const { turn } = askOptions;
-  if (!options.isOwner()) {
-    return { content: [] };
-  }
-  const turnState = startConversationTurn({ conversation, turn });
-  askOptions.onConversationReady?.(conversation);
   const initialRecap = needsInitialRecap({ conversation, isNew });
-  if (initialRecap) {
-    conversation.initialRecapPrefix ??= turn.apiMessages.slice(0, -1).map((message) => { return { ...message }; });
-  }
-  const inputs = askOptions.buildTurnInputs?.(conversation, { isNew: initialRecap });
+  _retainInitialPrefix({ conversation, turn, initialRecap });
+  const inputs = askOptions.buildTurnInputs?.(conversation, {
+    isNew: initialRecap,
+  });
   const blocks = inputs?.blocks ?? {};
   const built = _buildTurnText({
     turn,
@@ -287,6 +306,20 @@ async function _runOwnedConversationTurn(
     initialRecap,
     isRetry,
   });
+  return { inputs, blocks, built };
+}
+
+async function _runOwnedConversationTurn(
+  options: RunOwnedConversationOptions,
+): Promise<ChatModelRunResult> {
+  const { askOptions, conversation } = options;
+  const { turn } = askOptions;
+  if (!options.isOwner()) {
+    return { content: [] };
+  }
+  const turnState = startConversationTurn({ conversation, turn });
+  askOptions.onConversationReady?.(conversation);
+  const { inputs, blocks, built } = _prepareConversationAsk(options);
   const reply = await _askWithBlocks({
     conversation,
     turn,
@@ -318,7 +351,9 @@ export async function askConversationDataAgent(
 ): Promise<ChatModelRunResult> {
   const { turn } = options;
   _throwIfAborted(turn);
-  if (turn.isStale?.()) { return { content: [] }; }
+  if (turn.isStale?.()) {
+    return { content: [] };
+  }
   const { conversation, isNew, isRetry, owned, isOwner } =
     await resolveTurnConversation(options);
   _throwIfAborted(turn);

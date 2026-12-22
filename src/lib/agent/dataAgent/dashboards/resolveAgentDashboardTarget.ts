@@ -151,7 +151,10 @@ async function _resolveOpaqueAlias(options: {
     ),
     canEdit: resolveOptions.canEdit,
   });
-  if (literalMatches.length > 0 || resolveOptions.shadowedAliases?.has(normalized)) {
+  if (
+    literalMatches.length > 0 ||
+    resolveOptions.shadowedAliases?.has(normalized)
+  ) {
     return aliasTarget
       ? { kind: "card", candidates: [aliasTarget, ...literalMatches] }
       : { kind: "not_found" };
@@ -187,7 +190,10 @@ export async function resolveAgentDashboardTarget(
     options.resolveDashboardAlias &&
     OPAQUE_DASHBOARD_ALIAS.test(normalized)
   ) {
-    return _resolveOpaqueAlias({ resolveOptions: options, normalized: `[dashboard ${Number(normalized.match(OPAQUE_DASHBOARD_ALIAS)?.[1])}]` });
+    return _resolveOpaqueAlias({
+      resolveOptions: options,
+      normalized: `[dashboard ${Number(normalized.match(OPAQUE_DASHBOARD_ALIAS)?.[1])}]`,
+    });
   }
   const tiers: TierLoader[] = [
     async () => {

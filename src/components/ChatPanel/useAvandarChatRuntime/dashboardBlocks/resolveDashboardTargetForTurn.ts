@@ -89,7 +89,9 @@ export async function resolveDashboardTargetForTurn(options: {
       canEdit: canEditDashboard,
       ...(turn.dashboardAliases
         ? {
-            shadowedAliases: turn.isInitialConversationAsk ? turn.dashboardAliases.shadowedAliases : undefined,
+            shadowedAliases: turn.isInitialConversationAsk
+              ? turn.dashboardAliases.shadowedAliases
+              : undefined,
             resolveDashboardAlias: (normalizedAlias: string) => {
               return turn.dashboardAliases?.activeByAlias.get(normalizedAlias);
             },

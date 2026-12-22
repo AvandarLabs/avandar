@@ -13,23 +13,32 @@ type DashboardSaveVersion = Pick<
   | "snapshotTransitionRevision"
 >;
 
-/**
- * Saves an editor document only while its loaded row version still matches.
- * Uses the same backend as dashboard CRUD reads and returns no row on conflict.
- */
-export async function saveDashboardIfUnchanged(
-  options: Readonly<{
-    dashboardId: Dashboard.Id;
-    expectedVersion: DashboardSaveVersion;
-    name: string;
-    config: Dashboard.T["config"];
-  }>,
-): Promise<Dashboard.T | undefined> {
-  const dbUpdate = DashboardParsers.fromModelUpdateToDBUpdate({
-    name: options.name,
-    config: options.config,
-  });
-  if (isDesktop()) {
+type ConditionalDashboardSaveOptions = {
+  dashboardId: Dashboard.Id;
+  expectedVersion: DashboardSaveVersion;
+  name: string;
+  config: Dashboard.T["config"];
+};
+
+function _parseDesktopSavedRow(row: Record<string, unknown> | undefined): Dashboard.T | undefined {
+    return row
+      ? DashboardParsers.fromDBReadToModelRead({
+          ...row,
+          config:
+            typeof row.config === "string"
+              ? JSON.parse(row.config)
+              : row.config,
+          is_public: Boolean(row.is_public),
+          is_restricted: Boolean(row.is_restricted),
+        } as Dashboard.T<"DBRead">)
+      : undefined;
+}
+
+async function _saveDesktopDashboard(params: {
+  options: Readonly<ConditionalDashboardSaveOptions>;
+  dbUpdate: ReturnType<typeof DashboardParsers.fromModelUpdateToDBUpdate>;
+}): Promise<Dashboard.T | undefined> {
+  const { options, dbUpdate } = params;
     const version = options.expectedVersion;
     const { rows } = await ipcSqliteTransport.query({
       sql: `update "dashboards" set "name" = ?, "config" = ?, "updated_at" = ?
@@ -40,7 +49,9 @@ export async function saveDashboardIfUnchanged(
       params: [
         dbUpdate.name,
         JSON.stringify(dbUpdate.config),
-        new Date(Math.max(Date.now(), Date.parse(version.updatedAt) + 1)).toISOString(),
+        new Date(
+          Math.max(Date.now(), Date.parse(version.updatedAt) + 1),
+        ).toISOString(),
         options.dashboardId,
         version.updatedAt,
         version.snapshotRevision ?? null,
@@ -48,15 +59,22 @@ export async function saveDashboardIfUnchanged(
         version.snapshotTransitionRevision ?? null,
       ],
     });
-    const row = rows[0];
-    return row
-      ? DashboardParsers.fromDBReadToModelRead({
-          ...row,
-          config: typeof row.config === "string" ? JSON.parse(row.config) : row.config,
-          is_public: Boolean(row.is_public),
-          is_restricted: Boolean(row.is_restricted),
-        } as Dashboard.T<"DBRead">)
-      : undefined;
+  return _parseDesktopSavedRow(rows[0]);
+}
+
+/**
+ * Saves an editor document only while its loaded row version still matches.
+ * Uses the same backend as dashboard CRUD reads and returns no row on conflict.
+ */
+export async function saveDashboardIfUnchanged(
+  options: Readonly<ConditionalDashboardSaveOptions>,
+): Promise<Dashboard.T | undefined> {
+  const dbUpdate = DashboardParsers.fromModelUpdateToDBUpdate({
+    name: options.name,
+    config: options.config,
+  });
+  if (isDesktop()) {
+    return _saveDesktopDashboard({ options, dbUpdate });
   }
   const row = await updateDashboardRowIfUnchanged({
     dbClient: AvaSupabase.db(),

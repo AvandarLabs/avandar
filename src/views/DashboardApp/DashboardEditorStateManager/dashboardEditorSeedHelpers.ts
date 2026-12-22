@@ -133,11 +133,15 @@ function _isSaveOutsideVisit(options: {
   const wrongDashboard = state.activeDashboardId !== payload.dashboardId;
   const wrongEpoch =
     currentEpoch > 0 && payload.epoch > 0 && currentEpoch !== payload.epoch;
-  const matchesBase = !!payload.baseVersion && areDashboardSeedVersionsEqual({
-    left: state.seedVersion,
-    right: payload.baseVersion,
-  });
-  return wrongDashboard || (wrongEpoch && !matchesPendingSnapshot && !matchesBase);
+  const matchesBase =
+    !!payload.baseVersion &&
+    areDashboardSeedVersionsEqual({
+      left: state.seedVersion,
+      right: payload.baseVersion,
+    });
+  return (
+    wrongDashboard || (wrongEpoch && !matchesPendingSnapshot && !matchesBase)
+  );
 }
 
 function _clearSavedChanges(

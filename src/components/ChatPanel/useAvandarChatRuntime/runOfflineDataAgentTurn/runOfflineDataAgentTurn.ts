@@ -93,6 +93,29 @@ function _askPreparedTurn(options: {
   });
 }
 
+async function _readOfflineTurnContext(options: {
+  turn: Readonly<DataAgentTurnOptions>;
+  page?: Readonly<AgentPageInputs>;
+}): Promise<{
+  datasets: readonly DataAgentDataset[];
+  pageRead: Awaited<ReturnType<typeof readAgentPageContextWithLocalDashboard>> | undefined;
+}> {
+  const { turn, page } = options;
+  const existing = offlineConversationsByChat.get(
+    buildConversationKey(turn),
+  );
+  const datasets =
+    existing?.datasets ?? (await loadDataAgentDatasets(turn.workspaceId));
+  const pageRead = page
+    ? await readAgentPageContextWithLocalDashboard(
+        page,
+        datasets,
+        turn.workspaceId,
+      )
+    : undefined;
+  return { datasets, pageRead };
+}
+
 /**
  * Answers a chat message on any page with the offline data agent: the same
  * Pi agent and conversation host as `runDataAgentTurn`, with every model
@@ -106,24 +129,19 @@ export async function runOfflineDataAgentTurn(
   page?: Readonly<AgentPageInputs>,
 ): Promise<ChatModelRunResult> {
   const key = buildConversationKey(options);
-  const seq = claimConversationTurnOwnership({ conversations: offlineConversationsByChat, key, turn: options });
+  const seq = claimConversationTurnOwnership({
+    conversations: offlineConversationsByChat,
+    key,
+    turn: options,
+  });
   if (seq === undefined) {
-    if (options.abortSignal?.aborted) { throw new DOMException("Aborted", "AbortError"); }
+    if (options.abortSignal?.aborted) {
+      throw new DOMException("Aborted", "AbortError");
+    }
     return { content: [] };
   }
   const preclaimed = { key, seq };
-  const existing = offlineConversationsByChat.get(
-    buildConversationKey(options),
-  );
-  const datasets =
-    existing?.datasets ?? (await loadDataAgentDatasets(options.workspaceId));
-  const pageRead = page
-    ? await readAgentPageContextWithLocalDashboard(
-        page,
-        datasets,
-        options.workspaceId,
-      )
-    : undefined;
+  const { datasets, pageRead } = await _readOfflineTurnContext({ turn: options, page });
   const turn: DataAgentTurnOptions = {
     ...options,
     isOffline: true,

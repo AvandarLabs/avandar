@@ -1,7 +1,13 @@
-import { throwIfOfflineAborted, type OfflineSession } from "./offlineSessionHelpers";
+import {
+  throwIfOfflineAborted,
+  type OfflineSession,
+} from "./offlineSessionHelpers";
 import { replaceSystemPrompt } from "./offlineTranscriptHelpers";
 import type { TurnDashboardContext } from "$/agent/pageContext/getDashboardContextFromTurnBlocks/getDashboardContextFromTurnBlocks";
-import type { DataAgent, DataAgentReply } from "@/lib/agent/dataAgent/createDataAgent/createDataAgent";
+import type {
+  DataAgent,
+  DataAgentReply,
+} from "@/lib/agent/dataAgent/createDataAgent/createDataAgent";
 import type { OfflineMessageRoute } from "@/lib/agent/dataAgent/offline/classifyOfflineMessage/classifyOfflineMessage";
 
 /** What the offline agent hands its model for one question. */
@@ -16,7 +22,6 @@ export type PreparedQuestion = {
   /** What the turn's blocks said, to remember once the agent has the turn. */
   dashboardContext: TurnDashboardContext;
 };
-
 
 /** Commits a prepared hand-off and restores only session state on abort. */
 export async function askPreparedOfflineQuestion(options: {
@@ -34,7 +39,10 @@ export async function askPreparedOfflineQuestion(options: {
     isDashboardEditTurn: session.isDashboardEditTurn,
     dashboardContext: session.dashboardContext,
   };
-  replaceSystemPrompt({ agent: dataAgent.agent, systemPrompt: prepared.systemPrompt });
+  replaceSystemPrompt({
+    agent: dataAgent.agent,
+    systemPrompt: prepared.systemPrompt,
+  });
   session.route.current = prepared.route;
   session.previousMessage = prepared.previousMessage;
   session.hasDashboardContext = prepared.hasDashboardContext;

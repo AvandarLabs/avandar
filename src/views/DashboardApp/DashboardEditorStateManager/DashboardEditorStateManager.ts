@@ -1,5 +1,4 @@
 import { createAppStateManager } from "@/lib/utils/state/createAppStateManager/createAppStateManager";
-import { compareDashboardSeedVersions } from "@/views/DashboardApp/DashboardEditorStateManager/dashboardSeedVersionHelpers/dashboardSeedVersionHelpers";
 import {
   applyOrBufferPendingEdit,
   areJsonValuesEqual,
@@ -11,6 +10,7 @@ import {
   activateDashboardSeed,
   markDashboardSaved,
 } from "@/views/DashboardApp/DashboardEditorStateManager/dashboardEditorSeedHelpers";
+import { compareDashboardSeedVersions } from "@/views/DashboardApp/DashboardEditorStateManager/dashboardSeedVersionHelpers/dashboardSeedVersionHelpers";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
 import type { AvaPageData } from "@/views/DashboardApp/AvaPage/AvaPage.types";
 import type { DashboardEdit } from "@/views/DashboardApp/AvaPage/utils/applyDashboardEdit/applyDashboardEdit";
@@ -156,12 +156,18 @@ export const DashboardEditorStateManager = createAppStateManager({
         const proposedRecoveryIsUnedited =
           state.pendingSaveData !== undefined &&
           !activeDashboard?.hasPendingSave &&
-          areJsonValuesEqual({ left: state.editorData, right: state.pendingSaveData });
+          areJsonValuesEqual({
+            left: state.editorData,
+            right: state.pendingSaveData,
+          });
         if (
           activeDashboard?.seedVersion &&
           (!state.hasUnsavedChanges || proposedRecoveryIsUnedited) &&
           (!state.seedVersion ||
-            compareDashboardSeedVersions({ incoming: activeDashboard.seedVersion, current: state.seedVersion }) > 0)
+            compareDashboardSeedVersions({
+              incoming: activeDashboard.seedVersion,
+              current: state.seedVersion,
+            }) > 0)
         ) {
           return activateDashboardSeed({ state, activeDashboard });
         }

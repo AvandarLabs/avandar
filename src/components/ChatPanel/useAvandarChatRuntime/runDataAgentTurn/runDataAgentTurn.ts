@@ -186,9 +186,15 @@ export async function runDataAgentTurn(
   page?: Readonly<AgentPageInputs>,
 ): Promise<ChatModelRunResult> {
   const key = buildConversationKey(options);
-  const seq = claimConversationTurnOwnership({ conversations: conversationsByChat, key, turn: options });
+  const seq = claimConversationTurnOwnership({
+    conversations: conversationsByChat,
+    key,
+    turn: options,
+  });
   if (seq === undefined) {
-    if (options.abortSignal?.aborted) { throw new DOMException("Aborted", "AbortError"); }
+    if (options.abortSignal?.aborted) {
+      throw new DOMException("Aborted", "AbortError");
+    }
     return { content: [] };
   }
   const preclaimed = { key, seq };

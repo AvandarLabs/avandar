@@ -1,7 +1,10 @@
-import type { saveDashboardIfUnchanged } from "@/clients/dashboards/saveDashboardIfUnchanged/saveDashboardIfUnchanged";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
+import type { saveDashboardIfUnchanged } from "@/clients/dashboards/saveDashboardIfUnchanged/saveDashboardIfUnchanged";
 import type { AvaPageData } from "@/views/DashboardApp/AvaPage/AvaPage.types";
-import type { DashboardEditorSeedVersion, DashboardEditorStateManager } from "@/views/DashboardApp/DashboardEditorStateManager/DashboardEditorStateManager";
+import type {
+  DashboardEditorSeedVersion,
+  DashboardEditorStateManager,
+} from "@/views/DashboardApp/DashboardEditorStateManager/DashboardEditorStateManager";
 import type { QueryClient } from "@tanstack/react-query";
 
 /** Full target and mutation context captured for one queued dashboard save. */
@@ -38,4 +41,3 @@ export type SaveSettlement = {
   seedVersion?: DashboardEditorSeedVersion;
   baseVersion?: DashboardEditorSeedVersion;
 };
-

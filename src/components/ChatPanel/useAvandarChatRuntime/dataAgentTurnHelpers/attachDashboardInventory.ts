@@ -3,17 +3,15 @@ import { ChatMentionToken } from "$/agent/mentions/ChatMentionToken";
 import { AgentDashboardCardStore } from "@/components/ChatPanel/AgentDashboardCardStore/AgentDashboardCardStore";
 import { maskLegacyDashboardRenameText } from "@/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardEditCopy";
 import { makeDashboardSnapshot } from "@/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardSnapshot/dashboardSnapshot";
+import { needsInitialRecap } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/conversationRecapState";
 import { getShadowedDashboardAliasesFromMessages } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dashboardHistoryReferenceHelpers";
 import { getLastQuestionFromMessages } from "@/components/ChatPanel/useAvandarChatRuntime/getLastQuestionFromMessages/getLastQuestionFromMessages";
-import {
-  hideEarlierDashboardRefs,
-} from "@/lib/agent/dataAgent/pagePrivacy/hideEarlierPlaceholders/hideEarlierPlaceholders";
+import { hideEarlierDashboardRefs } from "@/lib/agent/dataAgent/pagePrivacy/hideEarlierPlaceholders/hideEarlierPlaceholders";
 import type { DashboardInventory } from "$/agent/dashboardBlocks/DashboardInventory";
 import type { AgentPageContext } from "$/agent/pageContext/AgentPageContext";
 import type { Gadget } from "$/models/gadgets/Gadget/Gadget";
 import type { AgentDashboardCardIdentity } from "@/components/ChatPanel/AgentDashboardCardStore/AgentDashboardCardStore";
 import type { AgentLocalDashboardData } from "@/components/ChatPanel/useAvandarChatRuntime/agentPageContext/createAgentPageContext";
-import { needsInitialRecap } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/conversationRecapState";
 import type {
   DataAgentConversation,
   DataAgentTurnOptions,
@@ -67,9 +65,9 @@ export function buildTurnDashboardInventory(
 }
 
 function _getAliasRegistry(
-  conversation: DataAgentConversation,
-  initialRecap?: boolean,
+  options: { conversation: DataAgentConversation; initialRecap?: boolean },
 ): HostedDashboardAliasRegistry {
+  const { conversation, initialRecap } = options;
   let registry = conversation.dashboardAliases;
   if (!registry) {
     registry = {
@@ -78,7 +76,9 @@ function _getAliasRegistry(
       nameById: new Map(),
       authoritativeIds: new Set(),
       maskedNames: new Map(),
-      shadowedAliases: getShadowedDashboardAliasesFromMessages(conversation.turnRef.current.apiMessages),
+      shadowedAliases: getShadowedDashboardAliasesFromMessages(
+        conversation.turnRef.current.apiMessages,
+      ),
       nextIndex: 1,
     };
     conversation.dashboardAliases = registry;
@@ -89,13 +89,16 @@ function _getAliasRegistry(
   registry.authoritativeIds.clear();
   if (conversation.turnRef) {
     conversation.turnRef.current.dashboardAliases = registry;
-    conversation.turnRef.current.isInitialConversationAsk = initialRecap ?? needsInitialRecap({ conversation });
+    conversation.turnRef.current.isInitialConversationAsk =
+      initialRecap ?? needsInitialRecap({ conversation });
   }
   return registry;
 }
 
 function _isReservedDashboardName(name: string): boolean {
-  return /^\[\s*(?:earlier\s+dashboard|earlier\s+value|dashboard)\s*\]$/i.test(name.trim());
+  return /^\[\s*(?:earlier\s+dashboard|earlier\s+value|dashboard)\s*\]$/i.test(
+    name.trim(),
+  );
 }
 
 type AllocateOpaqueAliasOptions = {
@@ -126,7 +129,9 @@ function _allocateOpaqueAlias(options: AllocateOpaqueAliasOptions): string {
     if (options.authoritative || !registry.authoritativeIds.has(dashboardId)) {
       registry.nameById.set(dashboardId, name);
     }
-    if (options.authoritative) { registry.authoritativeIds.add(dashboardId); }
+    if (options.authoritative) {
+      registry.authoritativeIds.add(dashboardId);
+    }
   }
   if (trimmed && !_isReservedDashboardName(trimmed)) {
     registry.maskedNames.set(trimmed, alias);
@@ -180,7 +185,11 @@ function _createAliasTextMasker(options: {
       return b[0].length - a[0].length;
     });
     entries.forEach(([rawName, alias]) => {
-      if (rawName && !_isReservedDashboardName(rawName) && result.includes(rawName)) {
+      if (
+        rawName &&
+        !_isReservedDashboardName(rawName) &&
+        result.includes(rawName)
+      ) {
         result = result.replaceAll(rawName, alias);
       }
     });
@@ -221,7 +230,10 @@ export function createHostedDashboardNameMasker(options: {
   };
   maskTextWithAliases: (text: string) => string;
 } {
-  const registry = _getAliasRegistry(options.conversation, options.needsInitialRecap);
+  const registry = _getAliasRegistry({
+    conversation: options.conversation,
+    initialRecap: options.needsInitialRecap,
+  });
   const formatDashboardName = _createDashboardNameFormatter({
     registry,
     activate: true,
@@ -264,10 +276,17 @@ function _formatOneCardLine(options: {
   formatDashboardName?: FormatHostedDashboardName;
 }): string {
   const { status, isHosted, mask, formatDashboardName } = options;
-  const dashboardRef = status.status === "confirmed" && isHosted && formatDashboardName
-    ? formatDashboardName({ dashboardId: status.dashboardId, name: status.dashboardName, authoritative: false })
-    : undefined;
-  const maskName = (name: string): string => { return dashboardRef ?? mask(name); };
+  const dashboardRef =
+    status.status === "confirmed" && isHosted && formatDashboardName
+      ? formatDashboardName({
+          dashboardId: status.dashboardId,
+          name: status.dashboardName,
+          authoritative: false,
+        })
+      : undefined;
+  const maskName = (name: string): string => {
+    return dashboardRef ?? mask(name);
+  };
   const line =
     status.status === "confirmed"
       ? {

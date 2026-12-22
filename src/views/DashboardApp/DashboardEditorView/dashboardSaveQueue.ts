@@ -3,12 +3,14 @@ import { notifySuccess } from "@/utils/notifications/notify";
 import { DashboardColumnBindingPreparation } from "@/views/DashboardApp/AvaPage/utils/DashboardColumnBindingPreparation/DashboardColumnBindingPreparation";
 import { getDashboardTitleFromPuckData } from "@/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/useDashboardPuckConfig";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
-import type { AvaPageData } from "@/views/DashboardApp/AvaPage/AvaPage.types";
 import type {
-  DashboardEditorSeedVersion,
-} from "@/views/DashboardApp/DashboardEditorStateManager/DashboardEditorStateManager";
+  QueuedDashboardSave,
+  SaveQueueSlot,
+  SaveSettlement,
+} from "./dashboardSaveQueue.types";
+import type { AvaPageData } from "@/views/DashboardApp/AvaPage/AvaPage.types";
+import type { DashboardEditorSeedVersion } from "@/views/DashboardApp/DashboardEditorStateManager/DashboardEditorStateManager";
 
-import type { QueuedDashboardSave, SaveQueueSlot, SaveSettlement } from "./dashboardSaveQueue.types";
 export type { QueuedDashboardSave } from "./dashboardSaveQueue.types";
 
 type FailedDashboardSave = {
@@ -72,7 +74,8 @@ async function _persistEntry(options: {
   const savedRow = await entry.saveIfUnchangedAsync({
     dashboardId: entry.dashboardId,
     expectedVersion,
-    name: getDashboardTitleFromPuckData(entry.savedData) ?? entry.dashboardTitle,
+    name:
+      getDashboardTitleFromPuckData(entry.savedData) ?? entry.dashboardTitle,
     config: preparedData as Dashboard.T["config"],
   });
   if (!savedRow) {
@@ -320,13 +323,23 @@ export function getLatestPendingDashboardSnapshot(options: {
     : _getFailedSnapshot(key);
 }
 
-function _getFailedSnapshot(key: string): ReturnType<typeof getLatestPendingDashboardSnapshot> {
+function _getFailedSnapshot(
+  key: string,
+): ReturnType<typeof getLatestPendingDashboardSnapshot> {
   const failed = _failedSavesByKey.get(key);
-  return failed ? { data: failed.savedData, seedVersion: failed.attemptedBaseVersion } : undefined;
+  return failed
+    ? { data: failed.savedData, seedVersion: failed.attemptedBaseVersion }
+    : undefined;
 }
 
-/** Retires recovery after success, conflict, or a newer loaded row wins seeding. */
-export function clearFailedDashboardSave(options: { workspaceId: string; dashboardId: string }): void {
+/**
+ * Retires recovery after success, conflict, or a newer loaded row wins
+ * seeding.
+ */
+export function clearFailedDashboardSave(options: {
+  workspaceId: string;
+  dashboardId: string;
+}): void {
   _failedSavesByKey.delete(_queueKey(options));
 }
 

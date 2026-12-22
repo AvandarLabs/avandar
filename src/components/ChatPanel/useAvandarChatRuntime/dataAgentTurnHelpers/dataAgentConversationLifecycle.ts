@@ -1,9 +1,11 @@
 import { isTurnKept } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/recordConversationAsk";
-export { isTurnKept, recordConversationAsk } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/recordConversationAsk";
+
+export {
+  isTurnKept,
+  recordConversationAsk,
+} from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/recordConversationAsk";
 import { ChatAnalyticsPayloads } from "@/components/ChatPanel/useAvandarChatRuntime/ChatAnalyticsPayloads/ChatAnalyticsPayloads";
-import {
-  getAgentTurnKind,
-} from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/getAgentTurnKind/getAgentTurnKind";
+import { getAgentTurnKind } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/getAgentTurnKind/getAgentTurnKind";
 import {
   claimConversationTurnOwnership,
   stillOwnsConversationTurn,
@@ -213,7 +215,9 @@ export async function resolveTurnConversation(
   const seq =
     options.preclaimed?.seq ??
     claimConversationTurnOwnership({ conversations, key, turn });
-  if (seq === undefined) { throw _createAbortError(); }
+  if (seq === undefined) {
+    throw _createAbortError();
+  }
   const isOwner = () => {
     return stillOwnsConversationTurn({ conversations, key, turn, seq });
   };

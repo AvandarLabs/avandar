@@ -17,7 +17,10 @@ import {
   type TurnMessages,
 } from "@/components/ChatPanel/useAvandarChatRuntime/createChatModelAdapter/prepareTurnMessages";
 import { createDashboardTokenAllocator } from "@/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardSnapshot/dashboardSnapshot";
-import { captureChatTurnSnapshot, type TurnContextSnapshot } from "./captureChatTurnSnapshot";
+import {
+  captureChatTurnSnapshot,
+  type TurnContextSnapshot,
+} from "./captureChatTurnSnapshot";
 import type { PluginAiToolDeclaration } from "$/agent/dataAgent/pluginAiTools.types";
 import type { ChatPageContext } from "$/models/chat/ChatPageContext/ChatPageContext";
 import type { ChatResponse } from "$/models/chat/ChatResponse/ChatResponse";
@@ -84,7 +87,6 @@ export type CreateChatModelAdapterOptions = {
   activePluginsRef?: MutableRefObject<readonly ActivePlugin[]>;
 };
 
-
 type DispatchTurnArgs = Readonly<{
   options: Readonly<CreateChatModelAdapterOptions>;
   snapshot: TurnContextSnapshot;
@@ -110,7 +112,6 @@ function _buildPluginAiToolsGetter(
     });
   };
 }
-
 
 function _buildDataAgentTurnOptions(
   args: DispatchTurnArgs,
@@ -277,6 +278,35 @@ type RunChatModelTurnOptions = {
   allocateDashboardToken: () => string;
 };
 
+type ConsentedTurn = Extract<
+  Awaited<ReturnType<typeof _verifyConsentAndCollectAcks>>, { status: "ok" }
+>;
+
+function _dispatchConsentedTurn(options: {
+  params: RunChatModelTurnOptions;
+  snapshot: TurnContextSnapshot;
+  turnMessages: TurnMessages;
+  consent: ConsentedTurn;
+}): Promise<ChatModelRunResult> {
+  const { params, snapshot, turnMessages, consent } = options;
+  return _dispatchTurnByMode({
+    options: params.options,
+    snapshot,
+    turnMessages,
+    consentAcks: consent.consentAcks,
+    getPluginAiTools: params.getPluginAiTools,
+    allocateDashboardToken: params.allocateDashboardToken,
+    ...resolveModeAndLogTurn({
+      workspaceId: snapshot.workspaceId,
+      pageContext: snapshot.currentPageContext,
+      isAgentTurn: snapshot.isAgentTurn,
+      attachedCount: snapshot.attachedRefs.length,
+      mentionCount: turnMessages.mentionCount,
+      lastUserMessage: consent.lastUserMessage,
+    }),
+  });
+}
+
 async function _runChatModelTurn(
   params: RunChatModelTurnOptions,
 ): Promise<ChatModelRunResult> {
@@ -288,7 +318,9 @@ async function _runChatModelTurn(
     adapterOptions: options,
     abortSignal,
   });
-  if (snapshot.isGenerationStale()) { return { content: [] }; }
+  if (snapshot.isGenerationStale()) {
+    return { content: [] };
+  }
   const turnMessages = await prepareTurnMessages({
     messages,
     attachedRefs: snapshot.attachedRefs,
@@ -306,22 +338,7 @@ async function _runChatModelTurn(
   if (consent.status === "stop") {
     return consent.result;
   }
-  return _dispatchTurnByMode({
-    options,
-    snapshot,
-    turnMessages,
-    consentAcks: consent.consentAcks,
-    getPluginAiTools: params.getPluginAiTools,
-    allocateDashboardToken: params.allocateDashboardToken,
-    ...resolveModeAndLogTurn({
-      workspaceId: snapshot.workspaceId,
-      pageContext: snapshot.currentPageContext,
-      isAgentTurn: snapshot.isAgentTurn,
-      attachedCount: snapshot.attachedRefs.length,
-      mentionCount: turnMessages.mentionCount,
-      lastUserMessage: consent.lastUserMessage,
-    }),
-  });
+  return _dispatchConsentedTurn({ params, snapshot, turnMessages, consent });
 }
 
 /**

@@ -10,7 +10,9 @@ import type { DashboardSnapshot } from "@/components/ChatPanel/useAvandarChatRun
 import type { DashboardEditorAppState } from "@/views/DashboardApp/DashboardEditorStateManager/DashboardEditorStateManager";
 import type { ChatModelRunResult } from "@assistant-ui/react";
 
-/** Inputs for the default hosted POST, including its conditional edit context. */
+/**
+ * Inputs for the default hosted POST, including its conditional edit context.
+ */
 export type HostedChatPostTurnOptions = Readonly<{
   adapterOptions: Readonly<CreateChatModelAdapterOptions>;
   workspaceId: Workspace.Id;
@@ -31,4 +33,3 @@ export type HostedChatPostTurnOptions = Readonly<{
   ) => Promise<ChatModelRunResult>;
   runOfflineTurn: () => Promise<ChatModelRunResult>;
 }>;
-

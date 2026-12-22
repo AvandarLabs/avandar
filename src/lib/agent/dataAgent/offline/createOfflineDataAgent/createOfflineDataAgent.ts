@@ -21,8 +21,11 @@ import {
   createLocalModel,
   createLocalModelStreamFn,
 } from "@/lib/agent/localModels/createLocalModelStreamFn/createLocalModelStreamFn";
+import {
+  askPreparedOfflineQuestion,
+  type PreparedQuestion,
+} from "./askPreparedOfflineQuestion";
 import { hasToolResultSinceUser } from "./offlineTranscriptHelpers";
-import { askPreparedOfflineQuestion, type PreparedQuestion } from "./askPreparedOfflineQuestion";
 import type { DataAgentDataset } from "$/agent/dataAgent/buildDataAgentSystemPrompt";
 import type { TurnDashboardContext } from "$/agent/pageContext/getDashboardContextFromTurnBlocks/getDashboardContextFromTurnBlocks";
 import type {
@@ -103,7 +106,6 @@ function _readDashboardContext({
       namesDashboard(question),
   };
 }
-
 
 type BuildPreparedQuestionOptions = {
   options: Readonly<CreateOfflineDataAgentOptions>;
