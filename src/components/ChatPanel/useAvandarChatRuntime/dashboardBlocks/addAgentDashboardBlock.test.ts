@@ -1,8 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { ChatMentionToken } from "$/agent/mentions/ChatMentionToken";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { addAgentDashboardBlock } from "@/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/addAgentDashboardBlock";
+import { createTurnOptions } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/__tests__/dataAgentTurnHelpers.fixtures";
 import { AnalyticsClient } from "@/lib/analytics/AnalyticsClient";
 import type { AgentDashboardBlockData } from "@/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardBlock";
 import type { DataAgentTurnOptions } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentConversation.types";
+import type { DashboardEditorAppState } from "@/views/DashboardApp/DashboardEditorStateManager/DashboardEditorStateManager";
 
 const { loadCandidatesMock, canEditMock } = vi.hoisted(() => {
   return { loadCandidatesMock: vi.fn(), canEditMock: vi.fn() };
@@ -22,7 +26,7 @@ vi.mock("@/lib/analytics/AnalyticsClient", () => {
 const HEADING = { kind: "HeadingBlock", text: "Deaths" } as const;
 
 /** The open editor, showing two blocks of the open dashboard. */
-const EDITOR_STATE = {
+const EDITOR_STATE = createPartialDoubleForTest<DashboardEditorAppState>({
   activeDashboardId: "d-open",
   editorData: {
     content: [
@@ -30,24 +34,30 @@ const EDITOR_STATE = {
       { type: "Card", props: { id: "block-2", content: [], title: "Second" } },
     ],
   },
-};
+});
 
 function _turn(overrides: Partial<DataAgentTurnOptions>): DataAgentTurnOptions {
   return {
-    workspaceId: "ws-1",
+    ...createTurnOptions(),
+    apiMessages: [{
+      __type: "ChatClientMessage",
+      role: "user",
+      content: "Add a heading to the current dashboard",
+    }],
+    workspaceId: "ws-1" as DataAgentTurnOptions["workspaceId"],
     pageContext: {
       app: "dashboard",
       dashboard: { id: "d-open", name: "COVID 2022", tiles: [] },
     },
     dashboardEditor: {
       activeDashboardId: "d-open",
-      dispatch: { queuePendingBlock: vi.fn() },
+      dispatch: createPartialDoubleForTest<NonNullable<DataAgentTurnOptions["dashboardEditor"]>["dispatch"]>({ queuePendingBlock: vi.fn() }),
       getState: () => {
         return EDITOR_STATE;
       },
     },
     ...overrides,
-  } as DataAgentTurnOptions;
+  };
 }
 
 describe("addAgentDashboardBlock", () => {
@@ -92,19 +102,25 @@ describe("addAgentDashboardBlock", () => {
   it("matches a mentioned dashboard before the workspace", async () => {
     canEditMock.mockResolvedValue(true);
     loadCandidatesMock.mockClear();
+    const mentionedRef = {
+      gadgetType: "dashboard" as const,
+      gadgetId: "11111111-1111-4111-8111-111111111111",
+      subId: null,
+    };
     const turn = _turn({
+      apiMessages: [{
+        __type: "ChatClientMessage",
+        role: "user",
+        content: `Add a heading to ${ChatMentionToken.buildToken(mentionedRef)}`,
+      }],
       gadgetContext: {
         attachedRefs: [],
         contexts: new Map([
           [
-            "dashboard:d-mention",
+            ChatMentionToken.buildRefKey(mentionedRef),
             {
               kind: "dashboard",
-              ref: {
-                gadgetType: "dashboard",
-                gadgetId: "d-mention",
-                subId: null,
-              },
+              ref: mentionedRef,
               name: "Mortality",
               tiles: [],
             },
@@ -121,7 +137,7 @@ describe("addAgentDashboardBlock", () => {
     });
 
     expect(loadCandidatesMock).not.toHaveBeenCalled();
-    expect(cards[0]?.candidates[0]?.id).toBe("d-mention");
+    expect(cards[0]?.candidates[0]?.id).toBe(mentionedRef.gadgetId);
   });
 
   it("finds nothing for an unknown name", async () => {
