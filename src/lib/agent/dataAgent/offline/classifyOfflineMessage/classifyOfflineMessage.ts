@@ -71,6 +71,62 @@ const SPANISH_MAP_FOLLOW_UP_PATTERN = new RegExp(
 const STANDALONE_CONFIRM_FOLLOW_UP_PATTERN =
   /^(?:yes|yeah|yep|sure|ok|okay|please|do\s+it|go\s+ahead|s[ií]|claro|vale|dale|por\s+favor)(?:[,\s]+(?:please|por\s+favor|the\s+(?:first|second|third)(?:\s+one)?|el\s+(?:primero|segundo|tercero)|la\s+(?:primera|segunda|tercera)|that\s+one|this\s+one|ese|esa|este|esta))?[\s!.,?]*$/iu;
 
+/** Optional leading assent/politeness on a bare dataset selection reply. */
+const SELECTION_LEADING_ASSENT_PATTERN =
+  /^(?:(?:yes|yeah|yep|sure|ok|okay|please|s[ií]|claro|vale|dale|por\s+favor)[,\s]+)+/iu;
+
+/** Optional trailing politeness on a bare dataset selection reply. */
+const SELECTION_TRAILING_POLITENESS_PATTERN =
+  /(?:[,\s]+(?:please|por\s+favor))+$/iu;
+
+/** Bounded English/Spanish wrapper around a dataset name or stem. */
+const SELECTION_WRAPPER_PREFIX_PATTERN =
+  /^(?:(?:use|pick|choose|select|for|from|with|usa|usar|elige|elegir|escoge|escoger|selecciona|seleccionar|con|de|para)\s+)?(?:(?:the|el|la|los|las)(?:\s+de)?\s+)?(?:(?:dataset(?:\s+de)?|conjunto\s+de\s+datos(?:\s+de)?)\s+)?/iu;
+
+/** Optional trailing noun on a bounded dataset selection reply. */
+const SELECTION_WRAPPER_SUFFIX_PATTERN = /\s+(?:dataset|one)$/iu;
+
+function _normalizeDatasetLabel(value: string): string {
+  return value
+    .trim()
+    .replace(/^["'`]+|["'`]+$/g, "")
+    .toLowerCase()
+    .replace(/[\s_-]+/g, " ");
+}
+
+function _extractDatasetSelectionCandidate(text: string): string {
+  return _normalizeDatasetLabel(
+    text
+      .replace(/[!.,\s]+$/g, "")
+      .replace(SELECTION_LEADING_ASSENT_PATTERN, "")
+      .replace(SELECTION_TRAILING_POLITENESS_PATTERN, "")
+      .replace(SELECTION_WRAPPER_PREFIX_PATTERN, "")
+      .replace(SELECTION_WRAPPER_SUFFIX_PATTERN, ""),
+  );
+}
+
+function _isBareDatasetSelection(
+  options: Readonly<{ text: string; datasetNames: readonly string[] }>,
+): boolean {
+  if (options.text.includes("?")) {
+    return false;
+  }
+  const candidate = _extractDatasetSelectionCandidate(options.text);
+  if (!candidate) {
+    return false;
+  }
+  return options.datasetNames.some((name) => {
+    const normalizedName = _normalizeDatasetLabel(name);
+    const normalizedStem = _normalizeDatasetLabel(
+      name.replace(/\.[a-z0-9]+$/i, ""),
+    );
+    return (
+      candidate === normalizedName ||
+      (normalizedStem.length > 2 && candidate === normalizedStem)
+    );
+  });
+}
+
 /** Words that only a question about the data would use (English + Spanish). */
 const DATA_PATTERN =
   /(?<![\p{L}\p{N}_])(how many|how much|total|totals|count|sum|average|mean|median|most|least|top|highest|lowest|trend|over time|per|by (day|week|month|year|state|county|country|region)|daily|weekly|monthly|yearly|compare|vs|versus|chart|graph|plot|table|show|list|which|when|where|rate|percent|share|change|growth|increase|decrease|rank|cuánt[ao]s?|cuant[ao]s?|promedio|media|mediana|suma|por (d[ií]a|semana|mes|año|ano|estado|regi[oó]n|pa[ií]s|municipio)|ayer|dame|mu[eé]strame|filas?|registros?|tendencia|compara|m[aá]ximo|m[ií]nimo)(?![\p{L}\p{N}_])/iu;
@@ -127,15 +183,7 @@ export function isOfflineMapFollowUp(
   if (isOfflineDataQueryMessage(text)) {
     return false;
   }
-  const words = text.split(/\s+/);
-  if (words.length > 4 || text.includes("?")) {
-    return false;
-  }
-  const lower = text.toLowerCase();
-  return options.datasetNames.some((name) => {
-    const stem = name.replace(/\.[a-z0-9]+$/i, "").toLowerCase();
-    return stem.length > 2 && lower.includes(stem);
-  });
+  return _isBareDatasetSelection({ text, datasetNames: options.datasetNames });
 }
 
 /**
