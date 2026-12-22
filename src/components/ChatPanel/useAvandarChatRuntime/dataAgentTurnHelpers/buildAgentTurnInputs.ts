@@ -18,6 +18,7 @@ import { getLastQuestionFromMessages } from "@/components/ChatPanel/useAvandarCh
 import { isPersonalDataText } from "@/components/privacy/privacy-helpers/detectPii/detectPii";
 import { OFFLINE_SQL_TILE_BUDGET } from "@/lib/agent/dataAgent/offline/offlineContextBudget";
 import { isPersonalColumnName } from "@/lib/agent/dataAgent/pagePrivacy/isPersonalColumnName";
+import { hideEarlierDashboardRefs } from "@/lib/agent/dataAgent/pagePrivacy/hideEarlierPlaceholders/hideEarlierPlaceholders";
 import type { DataAgentDataset } from "$/agent/dataAgent/buildDataAgentSystemPrompt";
 import type { AgentGadgetContext } from "$/agent/mentions/AgentGadgetContext";
 import type { AgentContextBlocks } from "$/agent/mentions/buildAgentContextBlocks";
@@ -354,7 +355,12 @@ export function buildAgentTurnInputs(
     nameOf,
     historyNameOf,
     maskAssistantText: mask,
-    ...(isHosted ? { unmaskReplyText: conversation.sqlVault.unmaskText } : {}),
+    ...(hostedMasker ? {
+      unmaskReplyText: (text: string) => {
+        const restored = hostedMasker.resolveDashboardAliasText(conversation.sqlVault.unmaskText(text));
+        return hideEarlierDashboardRefs(restored.text).replaceAll("[earlier dashboard]", "[dashboard]");
+      },
+    } : {}),
     ...buildDashboardCardInputs({
       turn,
       isHosted,

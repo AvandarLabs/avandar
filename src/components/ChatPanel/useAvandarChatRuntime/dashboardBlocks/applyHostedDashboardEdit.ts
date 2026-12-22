@@ -7,6 +7,7 @@ import {
 } from "@/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardSnapshot/dashboardSnapshot";
 import { shouldQueueDashboardBlock } from "@/components/ChatPanel/useAvandarChatRuntime/shouldQueueDashboardBlock/shouldQueueDashboardBlock";
 import { AnalyticsClient } from "@/lib/analytics/AnalyticsClient";
+import { hideEarlierDashboardRefs } from "@/lib/agent/dataAgent/pagePrivacy/hideEarlierPlaceholders/hideEarlierPlaceholders";
 import { buildPendingDashboardBlock } from "@/views/DashboardApp/AvaPage/pblocks/buildPendingDashboardBlock/buildPendingDashboardBlock";
 import type { ChatPageContext } from "$/models/chat/ChatPageContext/ChatPageContext";
 import type { ChatResponse } from "$/models/chat/ChatResponse/ChatResponse";
@@ -187,7 +188,7 @@ async function _applyRename(
     return _unavailableResult({ kind: "rename" });
   }
   const title = parseChatTitle(options.response.dashboardRename?.title);
-  if (!title) {
+  if (!title || hideEarlierDashboardRefs(title) !== title || title.includes("[earlier dashboard]")) {
     return {
       handled: true,
       overrideText: dashboardEditCopy({ kind: "rename", outcome: "failed" }),

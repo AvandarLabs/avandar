@@ -1,6 +1,9 @@
 import { mapDashboardBlockText } from "$/agent/dashboardBlocks/DashboardBlockFields";
 import { parseChatTitle } from "$/agent/dashboardBlocks/DashboardEditFields";
-import { EARLIER_VALUE_TEXT } from "@/lib/agent/dataAgent/pagePrivacy/hideEarlierPlaceholders/hideEarlierPlaceholders";
+import {
+  EARLIER_VALUE_TEXT,
+  hideEarlierDashboardRefs,
+} from "@/lib/agent/dataAgent/pagePrivacy/hideEarlierPlaceholders/hideEarlierPlaceholders";
 import { PLACEHOLDER_LIKE } from "@/lib/agent/dataAgent/pagePrivacy/SqlPlaceholderVault";
 import type {
   DataAgentHost,
@@ -9,6 +12,20 @@ import type {
 import type { SqlPlaceholderVault } from "@/lib/agent/dataAgent/pagePrivacy/SqlPlaceholderVault";
 
 const EVERY_PLACEHOLDER_LIKE = new RegExp(PLACEHOLDER_LIKE.source, "gi");
+
+type DashboardAliasTextResolver = (text: string) => { text: string; unresolved: boolean };
+
+function _restoreDashboardText(options: {
+  text: string;
+  vault: SqlPlaceholderVault;
+  resolveDashboardAliasText: DashboardAliasTextResolver | undefined;
+}): { text: string; unresolved: boolean } {
+  const text = options.vault.unmaskText(options.text);
+  return options.resolveDashboardAliasText?.(text) ?? {
+    text,
+    unresolved: hideEarlierDashboardRefs(text) !== text || text.includes("[earlier dashboard]"),
+  };
+}
 
 function _hasUnresolvedPlaceholder(options: {
   text: string;
@@ -98,9 +115,11 @@ function _restoringCheckQuery({
 function _restoringAddDashboardBlock({
   addDashboardBlock,
   vault,
+  resolveDashboardAliasText,
 }: {
   addDashboardBlock: NonNullable<DataAgentHost["addDashboardBlock"]>;
   vault: SqlPlaceholderVault;
+  resolveDashboardAliasText: DashboardAliasTextResolver | undefined;
 }): NonNullable<DataAgentHost["addDashboardBlock"]> {
   return async (request) => {
     let hasInvalidPlaceholder = _hasUnresolvedPlaceholder({
@@ -118,7 +137,9 @@ function _restoringAddDashboardBlock({
         if (_hasUnresolvedPlaceholder({ text, vault })) {
           hasInvalidPlaceholder = true;
         }
-        return vault.unmaskText(text);
+        const restored = _restoreDashboardText({ text, vault, resolveDashboardAliasText });
+        hasInvalidPlaceholder ||= restored.unresolved;
+        return restored.text;
       },
     });
     if (hasInvalidPlaceholder) {
@@ -135,9 +156,11 @@ function _restoringAddDashboardBlock({
 function _restoringRenameDashboard({
   renameDashboard,
   vault,
+  resolveDashboardAliasText,
 }: {
   renameDashboard: NonNullable<DataAgentHost["renameDashboard"]>;
   vault: SqlPlaceholderVault;
+  resolveDashboardAliasText: DashboardAliasTextResolver | undefined;
 }): NonNullable<DataAgentHost["renameDashboard"]> {
   return async (request) => {
     if (
@@ -146,7 +169,12 @@ function _restoringRenameDashboard({
     ) {
       return { kind: "invalid" };
     }
-    const restoredTitle = parseChatTitle(vault.unmaskText(request.title));
+    const unmaskedTitle = vault.unmaskText(request.title);
+    if (hideEarlierDashboardRefs(unmaskedTitle.trim()) === "[earlier dashboard]") {
+      return { kind: "invalid" };
+    }
+    const restored = _restoreDashboardText({ text: request.title, vault, resolveDashboardAliasText });
+    const restoredTitle = restored.unresolved ? undefined : parseChatTitle(restored.text);
     if (!restoredTitle) {
       return { kind: "invalid" };
     }
@@ -233,6 +261,7 @@ function _restoringAskUser({
 export function createPlaceholderRestoringHost(
   host: DataAgentHost,
   vault: SqlPlaceholderVault,
+  options: Readonly<{ resolveDashboardAliasText?: DashboardAliasTextResolver }> = {},
 ): DataAgentHost {
   return {
     ...host,
@@ -262,12 +291,14 @@ export function createPlaceholderRestoringHost(
       ? _restoringAddDashboardBlock({
           addDashboardBlock: host.addDashboardBlock,
           vault,
+          resolveDashboardAliasText: options.resolveDashboardAliasText,
         })
       : undefined,
     renameDashboard: host.renameDashboard
       ? _restoringRenameDashboard({
           renameDashboard: host.renameDashboard,
           vault,
+          resolveDashboardAliasText: options.resolveDashboardAliasText,
         })
       : undefined,
   };

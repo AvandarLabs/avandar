@@ -78,11 +78,13 @@ function _getAliasRegistry(
     registry = {
       byId: new Map(),
       activeByAlias: new Map(),
+      nameById: new Map(),
       maskedNames: new Map(),
       nextIndex: 1,
     };
     conversation.dashboardAliases = registry;
   }
+  registry.nameById ??= new Map();
   registry.activeByAlias.clear();
   if (conversation.turnRef) {
     conversation.turnRef.current.dashboardAliases = registry;
@@ -112,6 +114,7 @@ function _allocateOpaqueAlias(options: {
   }
   if (activate) {
     registry.activeByAlias.set(alias.toLowerCase(), dashboardId);
+    registry.nameById.set(dashboardId, name);
   }
   if (trimmed) {
     registry.maskedNames.set(trimmed, alias);
@@ -125,6 +128,22 @@ export type FormatHostedDashboardName = (input: {
   name: string;
 }) => string;
 
+/** Expands active dashboard references only at device-local text boundaries. */
+export function resolveDashboardAliasText(options: Readonly<{
+  registry: HostedDashboardAliasRegistry | undefined;
+  text: string;
+}>): { text: string; unresolved: boolean } {
+  const text = options.text.replace(/\[\s*dashboard\s+(\d+)\s*\]/gi, (reference, index: string) => {
+    const dashboardId = options.registry?.activeByAlias.get(`[dashboard ${Number(index)}]`);
+    const name = dashboardId ? options.registry?.nameById.get(dashboardId) : undefined;
+    return name ?? reference;
+  });
+  return {
+    text,
+    unresolved: hideEarlierDashboardRefs(text) !== text || text.includes("[earlier dashboard]"),
+  };
+}
+
 /**
  * Creates a hosted dashboard-name formatter and text masker backed by
  * monotonic, ID-keyed opaque references (`[dashboard 1]`, ...).
@@ -136,6 +155,7 @@ export function createHostedDashboardNameMasker(options: {
 }): {
   formatDashboardName: FormatHostedDashboardName;
   formatDashboardHistoryName: FormatHostedDashboardName;
+  resolveDashboardAliasText: (text: string) => { text: string; unresolved: boolean };
   maskTextWithAliases: (text: string) => string;
 } {
   const registry = _getAliasRegistry(options.conversation);
@@ -170,7 +190,12 @@ export function createHostedDashboardNameMasker(options: {
     });
     return options.mask(result);
   };
-  return { formatDashboardName, formatDashboardHistoryName, maskTextWithAliases };
+  return {
+    formatDashboardName,
+    formatDashboardHistoryName,
+    maskTextWithAliases,
+    resolveDashboardAliasText: (text) => resolveDashboardAliasText({ registry, text }),
+  };
 }
 
 function _cardIdentityOf(

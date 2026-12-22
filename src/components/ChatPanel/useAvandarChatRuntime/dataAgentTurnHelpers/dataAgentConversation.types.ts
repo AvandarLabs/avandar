@@ -44,6 +44,8 @@ export type HostedDashboardAliasRegistry = {
   byId: Map<string, string>;
   /** Active `[dashboard n]` -> dashboardId mappings for the current turn. */
   activeByAlias: Map<string, string>;
+  /** Current device-local names, used only when restoring active references. */
+  nameById: Map<string, string>;
   /** Raw dashboard names seen in this conversation, for text masking only. */
   maskedNames: Map<string, string>;
   nextIndex: number;

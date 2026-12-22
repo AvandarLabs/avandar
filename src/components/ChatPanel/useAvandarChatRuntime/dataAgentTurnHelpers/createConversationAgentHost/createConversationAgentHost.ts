@@ -4,6 +4,7 @@ import {
   renameAgentDashboard,
 } from "@/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/addAgentDashboardBlock";
 import { createDashboardTokenAllocator } from "@/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardSnapshot/dashboardSnapshot";
+import { resolveDashboardAliasText } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/attachDashboardInventory";
 import {
   createExplorerShowQuery,
   getTurnQuestionLabel,
@@ -219,6 +220,12 @@ export function createConversationAgentHost(
   return createPlaceholderRestoringHost(
     _guardHostForTurn({ host: browserHost, state }),
     state.sqlVault,
+    {
+      resolveDashboardAliasText: (text) => resolveDashboardAliasText({
+        registry: state.turnRef.current.dashboardAliases,
+        text,
+      }),
+    },
   );
 }
 
