@@ -39,6 +39,7 @@ export type SaveQueueSlot = {
 export type SaveSettlement = {
   entry: QueuedDashboardSave;
   isConflict?: boolean;
+  hasLaterPendingSave?: boolean;
   seedVersion?: DashboardEditorSeedVersion;
   baseVersion?: DashboardEditorSeedVersion;
 };

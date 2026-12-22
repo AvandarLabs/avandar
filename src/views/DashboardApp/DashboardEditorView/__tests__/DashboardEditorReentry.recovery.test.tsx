@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, screen } from "@/test-utils";
 import {
   getLatestPendingDashboardSnapshot,
+  getDashboardSeedVersion,
   resetDashboardSaveQueuesForTest,
   waitForPendingDashboardSaves,
 } from "@/views/DashboardApp/DashboardEditorView/dashboardSaveQueue";
@@ -55,6 +56,82 @@ async function _failSecondSave(
 }
 
 describe("dashboard failed-save recovery through the edit route", () => {
+  it.each([false, true])(
+    "keeps a third edit equal to ancestor S1 dirty through queued S2, reopened=%s",
+    async (reopened) => {
+      const store = createReentryStore();
+      const router = await _render();
+      _click("Add block");
+      _click("Save");
+      await _wait({ store, count: 1 });
+      _click("Rename");
+      _click("Save");
+      if (reopened) {
+        await _leave(router);
+        await _reenter(router);
+      }
+      _click("Restore title");
+      const draft = JSON.parse(screen.getByTestId("editor-data").textContent!);
+      expect(draft).toEqual(store.attempts[0]?.config);
+      expect(screen.getByTestId("unsaved")).toHaveTextContent("true");
+      await act(async () => {
+        store.pending[0]!.resolve(store.read());
+      });
+      await _wait({ store, count: 2 });
+      expect(screen.getByTestId("unsaved")).toHaveTextContent("true");
+      expect(JSON.parse(screen.getByTestId("seed-version").textContent!)).toEqual(
+        getDashboardSeedVersion(store.read()),
+      );
+      await _settle({ store, index: 1 });
+      const persistedV2 = store.read();
+      expect(persistedV2.name).toBe("Editor title");
+      expect(screen.getByTestId("title")).toHaveTextContent("Initial");
+      expect(screen.getByTestId("unsaved")).toHaveTextContent("true");
+      expect(screen.getByTestId("content-count")).toHaveTextContent("1");
+      expect(JSON.parse(screen.getByTestId("seed-version").textContent!)).toEqual(
+        getDashboardSeedVersion(persistedV2),
+      );
+      _click("Save");
+      await _wait({ store, count: 3 });
+      await _settle({ store, index: 2 });
+      expect(store.attempts[2]?.expectedVersion).toEqual(
+        getDashboardSeedVersion(persistedV2),
+      );
+      expect(store.read().name).toBe("Initial");
+      expect(store.read().config).toEqual(draft);
+      expect(screen.getByTestId("unsaved")).toHaveTextContent("false");
+      expect(screen.getByTestId("pending-save-data")).toBeEmptyDOMElement();
+      expect(_pending(store)).toBeUndefined();
+    },
+  );
+
+  it("clears an edited recovered draft after its own successful save with nothing queued", async () => {
+    const store = createReentryStore();
+    const router = await _render();
+    _click("Rename");
+    _click("Save");
+    await _wait({ store, count: 1 });
+    await act(async () => {
+      store.pending[0]!.reject(new Error("Temporary failure"));
+      await waitForPendingDashboardSaves(DASHBOARD_ID);
+    });
+    await _leave(router);
+    await _reenter(router);
+    expect(screen.getByTestId("pending-save-data")).not.toBeEmptyDOMElement();
+    _click("Restore title");
+    _click("Add block");
+    const draft = JSON.parse(screen.getByTestId("editor-data").textContent!);
+    _click("Save");
+    await _wait({ store, count: 2 });
+    await _settle({ store, index: 1 });
+    expect(store.read().name).toBe("Initial");
+    expect(store.read().config).toEqual(draft);
+    expect((store.read().config as AvaPageData).content).toHaveLength(1);
+    expect(screen.getByTestId("unsaved")).toHaveTextContent("false");
+    expect(screen.getByTestId("pending-save-data")).toBeEmptyDOMElement();
+    expect(_pending(store)).toBeUndefined();
+  });
+
   it.each([
     "leave and reopen",
     "two view unmount/remount cycles",

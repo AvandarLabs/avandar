@@ -10,7 +10,12 @@ import {
   subscribeToDashboardSaveSettlement,
   waitForPendingDashboardSaves,
 } from "@/views/DashboardApp/DashboardEditorView/dashboardSaveQueue";
-import { createReentryStore, DASHBOARD_ID } from "./DashboardEditorReentry.fixtures";
+import {
+  createReentryDeferred,
+  createReentryStore,
+  DASHBOARD_ID,
+} from "./DashboardEditorReentry.fixtures";
+import type { Dashboard } from "$/models/Dashboard/Dashboard";
 import type { AvaPageData } from "@/views/DashboardApp/AvaPage/AvaPage.types";
 import type { QueuedDashboardSave } from "@/views/DashboardApp/DashboardEditorView/dashboardSaveQueue";
 import type { RenderHookResult } from "@testing-library/react";
@@ -62,11 +67,45 @@ function _createEntry(options: {
 }
 
 describe("dashboard save settlement delivery", () => {
+  it("reports whether a later save is queued through both success settlement paths", async () => {
+    const store = createReentryStore();
+    const { result } = _renderManager();
+    const direct = vi.fn(result.current.dispatch.markSaved);
+    const listener = vi.fn<
+      Parameters<typeof subscribeToDashboardSaveSettlement>[0]["listener"]
+    >();
+    subscribeToDashboardSaveSettlement({ dashboardId: DASHBOARD_ID, listener });
+    const dispatch = { ...result.current.dispatch, markSaved: direct };
+    const first = createReentryDeferred<Dashboard.T>();
+    const entry = {
+      ..._createEntry({ store, dispatch }),
+      saveIfUnchangedAsync: vi.fn().mockReturnValue(first.promise),
+    };
+    const nextEntry = {
+      ..._createEntry({ store, dispatch }),
+      saveIfUnchangedAsync: vi.fn().mockResolvedValue(store.read()),
+    };
+    await act(async () => {
+      enqueueDashboardSave(entry);
+      enqueueDashboardSave(nextEntry);
+      first.resolve(store.read());
+      await waitForPendingDashboardSaves(DASHBOARD_ID);
+    });
+    expect(direct.mock.calls.map(([payload]) => {
+      return payload?.hasLaterPendingSave;
+    })).toEqual([true, false]);
+    expect(listener.mock.calls.map(([settlement]) => {
+      return settlement.hasLaterPendingSave;
+    })).toEqual([true, false]);
+  });
+
   it("reports conflict to both direct dispatch and reopened-editor listeners", async () => {
     const store = createReentryStore();
     const { result } = _renderManager();
     const direct = vi.fn(result.current.dispatch.markSaveFailed);
-    const listener = vi.fn();
+    const listener = vi.fn<
+      Parameters<typeof subscribeToDashboardSaveSettlement>[0]["listener"]
+    >();
     subscribeToDashboardSaveSettlement({ dashboardId: DASHBOARD_ID, listener });
     const entry = _createEntry({
       store,

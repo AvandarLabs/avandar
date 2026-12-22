@@ -28,6 +28,7 @@ type MarkSavedOptions = {
   savedData: AvaPageData;
   seedVersion?: DashboardEditorSeedVersion;
   baseVersion?: DashboardEditorSeedVersion;
+  hasLaterPendingSave?: boolean;
 };
 
 function _filterPendingEditsForDashboard(options: {
@@ -158,16 +159,33 @@ function _clearSavedChanges(
   };
 }
 
+function _canClearSavedChanges(options: {
+  state: DashboardEditorAppState;
+  payload: MarkSavedOptions;
+  matchesPendingSnapshot: boolean;
+}): boolean {
+  const { state, payload, matchesPendingSnapshot } = options;
+  const draftMovedOn = !areJsonValuesEqual({
+    left: state.editorData,
+    right: payload.savedData,
+  });
+  const isOwnVisitSave =
+    payload.epoch > 0 && payload.epoch === (state.routeEpoch ?? 0);
+  return (
+    !draftMovedOn &&
+    !payload.hasLaterPendingSave &&
+    (state.pendingSaveData === undefined ||
+      matchesPendingSnapshot ||
+      isOwnVisitSave)
+  );
+}
+
 /** Reconciles a completed save for `DashboardEditorStateManager.markSaved`. */
 export function markDashboardSaved(
   state: DashboardEditorAppState,
   payload?: MarkSavedOptions,
 ): DashboardEditorAppState {
   if (payload) {
-    const draftMovedOn = !areJsonValuesEqual({
-      left: state.editorData,
-      right: payload.savedData,
-    });
     const matchesPendingSnapshot = areJsonValuesEqual({
       left: state.pendingSaveData,
       right: payload.savedData,
@@ -176,7 +194,7 @@ export function markDashboardSaved(
       return state;
     }
     const seedVersion = _savedSeedVersion({ state, payload });
-    if (draftMovedOn) {
+    if (!_canClearSavedChanges({ state, payload, matchesPendingSnapshot })) {
       return {
         ...state,
         seedVersion,

@@ -9,6 +9,10 @@ export function DashboardEditorReentryStateProbe(): ReactElement {
       <div data-testid="seed-version">{JSON.stringify(state.seedVersion)}</div>
       <div data-testid="editor-revision">{state.editorRevision}</div>
       <div data-testid="active-dashboard">{state.activeDashboardId}</div>
+      <div data-testid="editor-data">{JSON.stringify(state.editorData)}</div>
+      <div data-testid="pending-save-data">
+        {JSON.stringify(state.pendingSaveData)}
+      </div>
     </div>
   );
 }

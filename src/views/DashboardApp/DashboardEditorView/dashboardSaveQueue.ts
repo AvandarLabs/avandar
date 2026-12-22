@@ -101,6 +101,7 @@ function _completeSave(options: {
   baseVersion: DashboardEditorSeedVersion;
 }): void {
   const { slot, entry, seedVersion, baseVersion } = options;
+  const hasLaterPendingSave = slot.queued !== undefined;
   slot.expectedVersion = seedVersion;
   clearFailedDashboardSave(entry);
   entry.dispatch.markSaved({
@@ -109,9 +110,10 @@ function _completeSave(options: {
     savedData: entry.savedData,
     baseVersion,
     seedVersion,
+    hasLaterPendingSave,
   });
   _settlementListeners.get(entry.dashboardId)?.forEach((listener) => {
-    listener({ entry, seedVersion, baseVersion });
+    listener({ entry, seedVersion, baseVersion, hasLaterPendingSave });
   });
   if (entry.isCurrentVisit()) {
     notifySuccess(entry.savedMessage);

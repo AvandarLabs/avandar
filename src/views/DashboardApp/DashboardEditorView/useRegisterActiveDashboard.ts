@@ -8,6 +8,7 @@ import {
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
 import type { AvaPageData } from "@/views/DashboardApp/AvaPage/AvaPage.types";
 import type { DashboardEditorSeedVersion } from "@/views/DashboardApp/DashboardEditorStateManager/DashboardEditorStateManager";
+import type { SaveSettlement } from "./dashboardSaveQueue.types";
 
 /** An authoritative editor seed or recoverable pending document. */
 export type DashboardEditorSeed = {
@@ -50,6 +51,29 @@ function useRetireAuthoritativeRecovery(
   );
 }
 
+function _dispatchSaveSettlement(options: {
+  dispatch: RegisterActiveDashboardOptions["dispatch"];
+  settlement: SaveSettlement;
+}): void {
+  const { dispatch, settlement } = options;
+  const { entry, seedVersion, baseVersion } = settlement;
+  const payload = {
+    dashboardId: entry.dashboardId,
+    epoch: entry.epoch,
+    savedData: entry.savedData,
+  };
+  if (seedVersion) {
+    dispatch.markSaved({
+      ...payload,
+      seedVersion,
+      baseVersion,
+      hasLaterPendingSave: settlement.hasLaterPendingSave,
+    });
+  } else {
+    dispatch.markSaveFailed({ ...payload, isConflict: settlement.isConflict });
+  }
+}
+
 function useDashboardSaveSubscription(
   options: Pick<RegisterActiveDashboardOptions, "dashboardId" | "dispatch">,
 ): void {
@@ -58,17 +82,8 @@ function useDashboardSaveSubscription(
     function registerActiveDashboard() {
       const unsubscribe = subscribeToDashboardSaveSettlement({
         dashboardId,
-        listener: ({ entry, seedVersion, baseVersion, isConflict }) => {
-          const payload = {
-            dashboardId: entry.dashboardId,
-            epoch: entry.epoch,
-            savedData: entry.savedData,
-          };
-          if (seedVersion) {
-            dispatch.markSaved({ ...payload, seedVersion, baseVersion });
-          } else {
-            dispatch.markSaveFailed({ ...payload, isConflict });
-          }
+        listener: (settlement) => {
+          _dispatchSaveSettlement({ dispatch, settlement });
         },
       });
       return () => {

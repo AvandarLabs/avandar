@@ -24,7 +24,7 @@ function _appendHeading(options: EditOptions): void {
   });
 }
 
-function _renameDashboard(options: EditOptions): void {
+function _renameDashboard(options: EditOptions & { title: string }): void {
   const { state, data } = options;
   const props = data.root.props;
   if (!props) {
@@ -32,11 +32,46 @@ function _renameDashboard(options: EditOptions): void {
   }
   state.dispatch.updateEditorData({
     ...data,
-    root: { ...data.root, props: { ...props, title: "Editor title" } },
+    root: { ...data.root, props: { ...props, title: options.title } },
   });
 }
 
-/** Editor controls used by `DashboardEditorReentry.router.test`. */
+function _getActions({ state, data }: EditOptions): readonly {
+  name: string;
+  onClick: () => void;
+}[] {
+  return [
+    {
+      name: "Add block",
+      onClick: () => {
+        _appendHeading({ state, data });
+      },
+    },
+    {
+      name: "Rename",
+      onClick: () => {
+        _renameDashboard({ state, data, title: "Editor title" });
+      },
+    },
+    {
+      name: "Restore title",
+      onClick: () => {
+        _renameDashboard({ state, data, title: "Initial" });
+      },
+    },
+    {
+      name: "Save",
+      onClick: () => {
+        state.onSave(data);
+      },
+    },
+  ];
+}
+
+/**
+ * Provides draft controls and visible state to `DashboardEditorView` in the
+ * reentry suites.
+ */
 export function DashboardEditorReentryContent({ state }: Props): ReactElement {
   const data = state.editorData ?? state.initialEditorData;
   return (
@@ -44,30 +79,13 @@ export function DashboardEditorReentryContent({ state }: Props): ReactElement {
       <div data-testid="content-count">{data.content.length}</div>
       <div data-testid="title">{data.root.props?.title}</div>
       <div data-testid="unsaved">{String(state.hasUnsavedChanges)}</div>
-      <button
-        type="button"
-        onClick={() => {
-          _appendHeading({ state, data });
-        }}
-      >
-        Add block
-      </button>
-      <button
-        type="button"
-        onClick={() => {
-          _renameDashboard({ state, data });
-        }}
-      >
-        Rename
-      </button>
-      <button
-        type="button"
-        onClick={() => {
-          state.onSave(data);
-        }}
-      >
-        Save
-      </button>
+      {_getActions({ state, data }).map(({ name, onClick }) => {
+        return (
+          <button key={name} type="button" onClick={onClick}>
+            {name}
+          </button>
+        );
+      })}
     </div>
   );
 }
