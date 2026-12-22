@@ -262,6 +262,9 @@ describe("askConversationDataAgent map replies", () => {
     expect(askOptions).toEqual({
       latestUserText: "¿Cuántas solicitudes hubo ayer?",
       previousUserText: "¿Y un mapa de dónde vienen las solicitudes?",
+      priorUserTurns: [
+        { text: "¿Y un mapa de dónde vienen las solicitudes?" },
+      ],
     });
 
     // An intervening unrelated user message replaces previousUserText.
@@ -319,6 +322,10 @@ describe("askConversationDataAgent map replies", () => {
     expect(askSpyIntervening.mock.calls[0]?.[1]).toEqual({
       latestUserText: "Sí",
       previousUserText: "¿Cuántas solicitudes hubo ayer?",
+      priorUserTurns: [
+        { text: "¿Y un mapa de dónde vienen las solicitudes?" },
+        { text: "¿Cuántas solicitudes hubo ayer?" },
+      ],
     });
   });
 });

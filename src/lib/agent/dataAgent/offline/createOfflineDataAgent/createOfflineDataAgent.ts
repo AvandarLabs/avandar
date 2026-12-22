@@ -102,7 +102,9 @@ async function _askPrepared({
     session,
     message,
     latestUserText: askOptions?.latestUserText,
+    latestAllowDatasetMention: askOptions?.latestAllowDatasetMention,
     previousUserText: askOptions?.previousUserText,
+    priorUserTurns: askOptions?.priorUserTurns,
   });
   _replaceSystemPrompt({
     agent: dataAgent.agent,

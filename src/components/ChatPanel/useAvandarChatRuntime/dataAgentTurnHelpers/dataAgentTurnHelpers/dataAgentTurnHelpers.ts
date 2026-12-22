@@ -25,6 +25,10 @@ import type {
   DataAgentConversation,
   DataAgentTurnOptions,
 } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentConversation.types";
+import type {
+  DataAgentAskOptions,
+  DataAgentPriorUserTurn,
+} from "@/lib/agent/dataAgent/createDataAgent/createDataAgent.types";
 import type { ChatModelRunResult } from "@assistant-ui/react";
 
 /** Re-exported for the chat model adapter, which builds each turn's options. */
@@ -208,22 +212,88 @@ type BuildTurnTextOptions = {
   isRetry: boolean;
 };
 
-function _findPreviousUserText(
-  apiMessages: ReadonlyArray<Pick<ChatClientMessage.T, "role" | "content">>,
-): string | undefined {
-  return apiMessages.slice(0, -1).findLast((message) => {
-    return (
-      message.role === "user" &&
-      !ChatViewEvent.isViewChangeContent(message.content)
-    );
-  })?.content;
+function _allowDatasetMention(options: {
+  rawContent: string;
+  datasetIds: ReadonlySet<string>;
+}): boolean {
+  const mentions = ChatMentionToken.parse(options.rawContent).filter(
+    (segment) => {
+      return segment.kind === "mention";
+    },
+  );
+  if (mentions.length === 0) {
+    return true;
+  }
+  const [onlyMention] = mentions;
+  return (
+    mentions.length === 1 &&
+    onlyMention?.ref.gadgetType === "dataset" &&
+    options.datasetIds.has(onlyMention.ref.gadgetId)
+  );
 }
 
-/** The turn's text plus latest and prior structured user text without recap. */
+function _buildPriorUserTurns(options: {
+  rawMessages: ReadonlyArray<Pick<ChatClientMessage.T, "role" | "content">>;
+  namedMessages: ReadonlyArray<Pick<ChatClientMessage.T, "role" | "content">>;
+  datasetIds: ReadonlySet<string>;
+}): DataAgentPriorUserTurn[] {
+  const turns: DataAgentPriorUserTurn[] = [];
+  options.namedMessages.slice(0, -1).forEach((message, index) => {
+    if (
+      message.role !== "user" ||
+      ChatViewEvent.isViewChangeContent(message.content)
+    ) {
+      return;
+    }
+    const rawContent = options.rawMessages[index]?.content ?? "";
+    const allowDatasetMention = _allowDatasetMention({
+      rawContent,
+      datasetIds: options.datasetIds,
+    });
+    turns.push({
+      text: message.content,
+      ...(allowDatasetMention ? {} : { allowDatasetMention: false }),
+    });
+  });
+  return turns;
+}
+
+function _buildTurnAskOptions(options: {
+  turn: Readonly<DataAgentTurnOptions>;
+  apiMessages: ReadonlyArray<Pick<ChatClientMessage.T, "role" | "content">>;
+  conversation: DataAgentConversation;
+  isNew: boolean;
+}): DataAgentAskOptions {
+  const datasetIds = new Set(
+    options.conversation.datasets.map((dataset) => {
+      return dataset.id;
+    }),
+  );
+  const latestUserText = options.apiMessages.at(-1)?.content ?? "";
+  const latestAllowDatasetMention = _allowDatasetMention({
+    rawContent: options.turn.apiMessages.at(-1)?.content ?? "",
+    datasetIds,
+  });
+  const priorUserTurns = options.isNew
+    ? _buildPriorUserTurns({
+        rawMessages: options.turn.apiMessages,
+        namedMessages: options.apiMessages,
+        datasetIds,
+      })
+    : undefined;
+  const previousUserText = priorUserTurns?.at(-1)?.text;
+  return {
+    latestUserText,
+    ...(latestAllowDatasetMention ? {} : { latestAllowDatasetMention: false }),
+    ...(previousUserText !== undefined ? { previousUserText } : {}),
+    ...(priorUserTurns && priorUserTurns.length > 0 ? { priorUserTurns } : {}),
+  };
+}
+
+/** The turn's formatted prompt plus structured user-turn metadata. */
 function _buildTurnText(options: BuildTurnTextOptions): {
   text: string;
-  latestUserText: string;
-  previousUserText: string | undefined;
+  askOptions: DataAgentAskOptions;
 } {
   const { turn, inputs, conversation, blocks, isNew, isRetry } = options;
   const apiMessages = _namedMessages({
@@ -231,15 +301,8 @@ function _buildTurnText(options: BuildTurnTextOptions): {
     inputs,
     isNewConversation: isNew,
   });
-  const latestUserText = apiMessages.at(-1)?.content ?? "";
-  const previousUserText = isNew
-    ? _findPreviousUserText(apiMessages)
-    : undefined;
   const text = buildAgentTurnText({
-    message: _buildPromptText({
-      apiMessages,
-      isNewAgent: isNew,
-    }),
+    message: _buildPromptText({ apiMessages, isNewAgent: isNew }),
     pageBlock: blocks.pageBlock,
     previousPageBlock: conversation.lastPageBlock,
     attachedBlock: blocks.attachedBlock,
@@ -248,7 +311,15 @@ function _buildTurnText(options: BuildTurnTextOptions): {
     dashboardCardLines: inputs?.dashboardCardLines,
     isRetry,
   });
-  return { text, latestUserText, previousUserText };
+  return {
+    text,
+    askOptions: _buildTurnAskOptions({
+      turn,
+      apiMessages,
+      conversation,
+      isNew,
+    }),
+  };
 }
 
 /**
@@ -275,7 +346,7 @@ export async function askConversationDataAgent(
   options.onConversationReady?.(conversation);
   const inputs = options.buildTurnInputs?.(conversation);
   const blocks = inputs?.blocks ?? {};
-  const { text, latestUserText, previousUserText } = _buildTurnText({
+  const { text, askOptions } = _buildTurnText({
     turn,
     inputs,
     conversation,
@@ -287,10 +358,7 @@ export async function askConversationDataAgent(
     conversation,
     turn,
     ask: () => {
-      return askAndRememberBlocks(conversation, blocks, text, {
-        latestUserText,
-        ...(previousUserText !== undefined ? { previousUserText } : {}),
-      });
+      return askAndRememberBlocks(conversation, blocks, text, askOptions);
     },
   });
   _reportReplyIfKept({ turn, inputs });

@@ -68,12 +68,27 @@ export type DataAgentReply = {
   modelIds: string[];
 };
 
+/** One structured user turn inspected for offline intent recovery. */
+export type DataAgentPriorUserTurn = Readonly<{
+  text: string;
+  /** False when the raw message carried an unknown or non-dataset mention. */
+  allowDatasetMention?: boolean;
+}>;
+
 /** Optional per-ask metadata passed alongside the formatted prompt text. */
 export type DataAgentAskOptions = Readonly<{
   /** The latest user message without any prepended conversation recap. */
   latestUserText?: string;
+  /** False when the raw message carried an unknown or non-dataset mention. */
+  latestAllowDatasetMention?: boolean;
   /** Immediately preceding structured user message when restoring a session. */
   previousUserText?: string;
+  /**
+   * Consecutive prior structured user turns (oldest first, view changes
+   * omitted) when restoring or rebuilding a session, used to recover chained
+   * offline map follow-up intent without parsing recap text.
+   */
+  priorUserTurns?: readonly DataAgentPriorUserTurn[];
 }>;
 
 /** A data agent bound to one conversation. */
