@@ -2,6 +2,13 @@ import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColum
 
 type Columns = readonly DatasetColumn.T[];
 
+/** Uncached refresh rows and membership evidence for a restarted read. */
+export type RefreshSnapshot = ReturnType<
+  typeof mergeWorkbookColumnSnapshots
+> & {
+  original: Columns;
+};
+
 function _compareTimestamps({
   left,
   right,
@@ -23,121 +30,113 @@ function _compareTimestamps({
   return a === b ? 0 : a > b ? 1 : -1;
 }
 
-function _newestTimestamp(columns: Columns): string | undefined {
-  return columns.reduce<string | undefined>((latest, column) => {
-    return latest === undefined ||
-      _compareTimestamps({ left: column.updatedAt, right: latest }) > 0
-      ? column.updatedAt
-      : latest;
-  }, undefined);
+function _byId(columns: Columns) {
+  return new Map(
+    columns.map((column) => {
+      return [column.id, column];
+    }),
+  );
+}
+
+function _sameMembership({
+  candidate,
+  members,
+}: {
+  candidate: Columns;
+  members: ReadonlyMap<DatasetColumn.Id, DatasetColumn.T>;
+}): boolean {
+  return (
+    candidate.length === members.size &&
+    candidate.every((column) => {
+      return members.has(column.id);
+    })
+  );
+}
+
+function _advancesMembership({
+  candidate,
+  members,
+}: {
+  candidate: Columns;
+  members: ReadonlyMap<DatasetColumn.Id, DatasetColumn.T>;
+}): boolean {
+  const versions = candidate.flatMap((column) => {
+    const member = members.get(column.id);
+    return member
+      ? [
+          _compareTimestamps({
+            left: column.updatedAt,
+            right: member.updatedAt,
+          }),
+        ]
+      : [];
+  });
+  // A column's own timestamp cannot establish that it still exists.
+  // Require advancing shared rows and no contradictory shared evidence.
+  return (
+    versions.some((version) => {
+      return version > 0;
+    }) &&
+    versions.every((version) => {
+      return version >= 0;
+    })
+  );
 }
 
 function _chooseMembership({
   preferred,
   candidates,
-  manual = false,
 }: {
   preferred: Columns;
   candidates: Columns[];
-  manual?: boolean;
 }): Columns {
-  // Membership comes from a complete snapshot. Select it before merging
-  // individual row versions, so a synthetic row maximum cannot select IDs.
   let membership = preferred;
-  let latest = _newestTimestamp(preferred);
-  const preferredById = new Map(
-    preferred.map((column) => {
-      return [column.id, column];
-    }),
-  );
+  let members = _byId(preferred);
   candidates.forEach((candidate) => {
-    const version = _newestTimestamp(candidate);
-    // A manual complete write during this request owns its membership
-    // unless a surviving row establishes a later version. An older copy
-    // may otherwise be the newest timestamp in a response after deletion.
-    const advancesManual =
-      !manual ||
-      candidate.some((column) => {
-        const edited = preferredById.get(column.id);
-        return (
-          edited &&
-          _compareTimestamps({
-            left: column.updatedAt,
-            right: edited.updatedAt,
-          }) > 0
-        );
-      });
-    if (
-      advancesManual &&
-      version !== undefined &&
-      (latest === undefined ||
-        _compareTimestamps({ left: version, right: latest }) > 0)
-    ) {
+    if (_advancesMembership({ candidate, members })) {
       membership = candidate;
-      latest = version;
+      members = _byId(candidate);
     }
   });
   return membership;
 }
 
-function _isAmbiguousMembership({
-  candidate,
-  memberById,
+/** Tests whether two complete dataset column lists have the same IDs. */
+function _sameWorkbookColumnMembership({
+  left,
+  right,
 }: {
-  candidate: Columns;
-  memberById: ReadonlyMap<DatasetColumn.Id, DatasetColumn.T>;
+  left: Columns;
+  right: Columns;
 }): boolean {
-  const differentMembership =
-    candidate.length !== memberById.size ||
-    candidate.some((column) => {
-      return !memberById.has(column.id);
-    });
-  if (!differentMembership) {
-    return false;
-  }
-  // Deletion has no timestamp of its own. Equal or contradictory
-  // surviving row versions cannot establish which ID list is current.
-  const sharedVersions = candidate.flatMap((column) => {
-    const member = memberById.get(column.id);
-    return member
-      ? [
-          _compareTimestamps({
-            left: member.updatedAt,
-            right: column.updatedAt,
-          }),
-        ]
-      : [];
-  });
-  return (
-    !sharedVersions.some((comparison) => {
-      return comparison > 0;
-    }) ||
-    sharedVersions.some((comparison) => {
-      return comparison < 0;
-    })
-  );
+  return _sameMembership({ candidate: left, members: _byId(right) });
 }
 
 /** Reconciles complete column snapshots for the workbook cache refresh. */
 export function mergeWorkbookColumnSnapshots({
   preferred,
   candidates,
-  manual = false,
+  rowCandidates = [],
 }: {
   preferred: Columns;
   candidates: Columns[];
-  manual?: boolean;
-}): { columns: Columns; ambiguous: boolean } {
-  const membership = _chooseMembership({ preferred, candidates, manual });
-  const memberById = new Map(
-    membership.map((column) => {
-      return [column.id, column];
-    }),
-  );
-  const byId = new Map(memberById);
-  let ambiguous = false;
-  [preferred, ...candidates].forEach((candidate) => {
-    ambiguous ||= _isAmbiguousMembership({ candidate, memberById });
+  rowCandidates?: Columns[];
+}): { membership: Columns; columns: Columns; ambiguous: boolean } {
+  const membership = _chooseMembership({ preferred, candidates });
+  const members = _byId(membership);
+  const byId = new Map(members);
+  const snapshots = [preferred, ...candidates];
+  const ambiguous = snapshots.some((candidate) => {
+    return (
+      !_sameMembership({ candidate, members }) &&
+      !_advancesMembership({
+        candidate: membership,
+        members: _byId(candidate),
+      })
+    );
+  });
+  // Row-only baselines may advance existing rows but do not select IDs.
+  [...snapshots, ...rowCandidates].forEach((candidate) => {
     candidate.forEach((column) => {
       const existing = byId.get(column.id);
       if (
@@ -151,5 +150,51 @@ export function mergeWorkbookColumnSnapshots({
       }
     });
   });
-  return { columns: [...byId.values()], ambiguous };
+  return { membership, columns: [...byId.values()], ambiguous };
+}
+
+type MergeDelayedWorkbookColumnSnapshotOptions = {
+  response: Columns;
+  refreshed?: RefreshSnapshot;
+  manual?: Columns;
+  baseline?: Columns;
+  related: Columns[];
+};
+
+/** Reconciles one dataset in a delayed workbook catalog response. */
+export function mergeDelayedWorkbookColumnSnapshot({
+  response,
+  refreshed,
+  manual,
+  baseline,
+  related,
+}: MergeDelayedWorkbookColumnSnapshotOptions): {
+  columns: Columns;
+  ambiguous: boolean;
+} {
+  const merged = mergeWorkbookColumnSnapshots({
+    preferred: manual ?? refreshed?.membership ?? response,
+    candidates: [
+      response,
+      ...(refreshed
+        ? [refreshed.original, ...related]
+        : baseline
+          ? [baseline]
+          : []),
+    ],
+    // For a refreshed dataset the pre-cancel rows can only supply row
+    // versions. The uncached refresh owns its membership evidence.
+    rowCandidates: refreshed ? [baseline ?? [], refreshed.columns] : [],
+  });
+  // Preserve ambiguity until a complete response confirms the chosen IDs.
+  return {
+    columns: merged.columns,
+    ambiguous:
+      merged.ambiguous ||
+      (!!refreshed?.ambiguous &&
+        !_sameWorkbookColumnMembership({
+          left: response,
+          right: merged.membership,
+        })),
+  };
 }

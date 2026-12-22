@@ -1,47 +1,33 @@
 import { where } from "@avandar/utils";
 import { DatasetColumnClient } from "@/clients/datasets/DatasetColumnClient";
 import { AvaQueryClient } from "@/config/AvaQueryClient";
-import { mergeWorkbookColumnSnapshots } from "./mergeWorkbookColumnSnapshots";
+import {
+  mergeWorkbookColumnSnapshots,
+  mergeDelayedWorkbookColumnSnapshot,
+} from "./mergeWorkbookColumnSnapshots";
+import {
+  collectRelatedWorkbookColumnSnapshots,
+  getWorkbookCatalogFilterIds,
+  groupWorkbookColumns,
+} from "./workbookColumnCatalogSnapshots";
+import type {
+  ColumnBuckets,
+  Columns,
+  Snapshots,
+} from "./workbookColumnCatalogSnapshots";
+import type { RefreshSnapshot } from "./mergeWorkbookColumnSnapshots";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
 import type { Query } from "@tanstack/react-query";
 
-type Columns = readonly DatasetColumn.T[];
-type Snapshots = Map<Dataset.Id, Columns>;
-type Restart = { snapshots: Snapshots; edited?: Columns };
+type Restart = {
+  snapshots: Snapshots;
+  baseline: ColumnBuckets;
+  edited: ColumnBuckets;
+};
 type PendingRefresh = Restart & { stop: () => void };
 
 const pendingRefreshes = new WeakMap<Query, PendingRefresh>();
-
-function _filterIds({
-  params,
-  field,
-}: {
-  params: unknown;
-  field: "dataset_id" | "workspace_id";
-}): readonly unknown[] {
-  if (!params || typeof params !== "object") {
-    return [];
-  }
-  const filters = Reflect.get(params, "where");
-  if (
-    !filters ||
-    typeof filters !== "object" ||
-    Object.keys(filters).length !== 1
-  ) {
-    return [];
-  }
-  const filter = Reflect.get(filters, field);
-  if (
-    !filter ||
-    typeof filter !== "object" ||
-    Object.keys(filter).length !== 1
-  ) {
-    return [];
-  }
-  const ids = Reflect.get(filter, "in");
-  return Array.isArray(ids) ? ids : [Reflect.get(filter, "eq")];
-}
 
 function _catalogIncludes({
   params,
@@ -53,9 +39,14 @@ function _catalogIncludes({
   workspaceId?: DatasetColumn.T["workspaceId"];
 }): boolean {
   return (
-    _filterIds({ params, field: "dataset_id" }).includes(datasetId) ||
+    getWorkbookCatalogFilterIds({ params, field: "dataset_id" }).includes(
+      datasetId,
+    ) ||
     (workspaceId !== undefined &&
-      _filterIds({ params, field: "workspace_id" }).includes(workspaceId))
+      getWorkbookCatalogFilterIds({
+        params,
+        field: "workspace_id",
+      }).includes(workspaceId))
   );
 }
 
@@ -128,79 +119,81 @@ function _cachedDatasetSnapshots({
   });
 }
 
-function _relatedDatasetSnapshots({
-  query,
-  datasetId,
-  refreshed,
-}: {
-  query: Query;
-  datasetId: Dataset.Id;
-  refreshed: Columns;
-}): Columns[] {
-  const catalogs = _matchingCatalogs({
-    datasetId,
-    workspaceId: refreshed[0]?.workspaceId,
-  }).filter((catalog) => {
-    return catalog !== query;
-  });
-  return [
-    refreshed,
-    ..._cachedDatasetSnapshots({ queries: catalogs, datasetId }),
-  ];
-}
-
 function _mergeDelayedColumns({
   query,
   rows,
   snapshots,
+  baseline,
   edited,
 }: Restart & { query: Query; rows: Columns }): {
   columns: Columns;
   ambiguous: boolean;
 } {
-  let result = [...rows];
+  const fetched = groupWorkbookColumns(rows);
+  const related = collectRelatedWorkbookColumnSnapshots({
+    query,
+    snapshots,
+  });
   let ambiguous = false;
-  const unrefreshed = (edited ? [...edited, ...rows] : []).flatMap(
-    (column) => {
-      return snapshots.has(column.datasetId) ? [] : [column.datasetId];
+  const unrefreshed = new Set(
+    [...edited.keys(), ...fetched.keys()].filter((id) => {
+      return !snapshots.has(id);
+    }),
+  );
+  const columns = [...unrefreshed, ...snapshots.keys()].flatMap(
+    (datasetId) => {
+      const merged = mergeDelayedWorkbookColumnSnapshot({
+        response: fetched.get(datasetId) ?? [],
+        refreshed: snapshots.get(datasetId),
+        manual: edited.get(datasetId),
+        baseline: baseline.get(datasetId),
+        related: related.get(datasetId) ?? [],
+      });
+      ambiguous ||= merged.ambiguous;
+      return merged.columns;
     },
   );
-  const datasetIds = new Set([...unrefreshed, ...snapshots.keys()]);
-  datasetIds.forEach((datasetId) => {
-    const fetched = _datasetColumns({ rows, datasetId });
-    const refreshed = snapshots.get(datasetId);
-    const manual = edited && _datasetColumns({ rows: edited, datasetId });
-    const preferred = manual ?? refreshed ?? fetched;
-    const merged = mergeWorkbookColumnSnapshots({
-      preferred,
-      manual: manual !== undefined,
-      candidates: [
-        fetched,
-        ...(refreshed
-          ? _relatedDatasetSnapshots({ query, datasetId, refreshed })
-          : []),
-      ],
-    });
-    result = _replaceDatasetColumns({
-      rows: result,
-      datasetId,
-      columns: merged.columns,
-    });
-    ambiguous ||= merged.ambiguous;
-  });
-  return { columns: result, ambiguous };
+  return { columns, ambiguous };
 }
 
-function _publishDelayedColumns({
-  query,
+function _recordManualEdit({
+  previous,
   rows,
-  snapshots,
-  edited,
-}: Restart & { query: Query; rows: Columns }): void {
-  const merged = _mergeDelayedColumns({ query, rows, snapshots, edited });
-  AvaQueryClient.setQueryData(query.queryKey, merged.columns);
+  state,
+}: {
+  previous: ColumnBuckets;
+  rows: Columns;
+  state: PendingRefresh;
+}): ColumnBuckets {
+  const current = groupWorkbookColumns(rows);
+  const ids = new Set([
+    ...previous.keys(),
+    ...current.keys(),
+    ...state.snapshots.keys(),
+  ]);
+  ids.forEach((id) => {
+    const before = previous.get(id);
+    const after = current.get(id) ?? [];
+    if (
+      !before ||
+      before.length !== after.length ||
+      after.some((row, index) => {
+        return row !== before[index];
+      })
+    ) {
+      state.edited.set(id, after);
+    }
+  });
+  return current;
+}
+
+function _publishDelayedColumns(
+  options: Restart & { query: Query; rows: Columns },
+): void {
+  const merged = _mergeDelayedColumns(options);
+  AvaQueryClient.setQueryData(options.query.queryKey, merged.columns);
   if (merged.ambiguous) {
-    query.invalidate();
+    options.query.invalidate();
   }
 }
 
@@ -209,6 +202,9 @@ function _observeRestart({
   ...restart
 }: Restart & { query: Query }): PendingRefresh {
   let fetching = query.state.fetchStatus !== "idle";
+  let previous = groupWorkbookColumns(
+    (query.state.data as Columns | undefined) ?? [],
+  );
   const state: PendingRefresh = {
     ...restart,
     stop: () => {
@@ -229,18 +225,16 @@ function _observeRestart({
         state.stop();
       }
       fetching = true;
-    } else if (event.type === "updated" && event.action.type === "success") {
-      const rows = query.state.data as DatasetColumn.T[] | undefined;
+    } else if (
+      event.type === "updated" &&
+      event.action.type === "success"
+    ) {
+      const rows = query.state.data as Columns;
       if (event.action.manual) {
-        state.edited = rows;
-      } else if (rows) {
+        previous = _recordManualEdit({ previous, rows, state });
+      } else {
         state.stop();
-        _publishDelayedColumns({
-          query,
-          rows,
-          snapshots: state.snapshots,
-          edited: state.edited,
-        });
+        _publishDelayedColumns({ query, rows, ...state });
       }
     }
   });
@@ -266,7 +260,10 @@ function _isSingleDatasetCatalog({
   query: Query;
   datasetId: Dataset.Id;
 }): boolean {
-  const ids = _filterIds({ params: query.queryKey[2], field: "dataset_id" });
+  const ids = getWorkbookCatalogFilterIds({
+    params: query.queryKey[2],
+    field: "dataset_id",
+  });
   return (
     ids.length > 0 &&
     ids.every((id) => {
@@ -278,13 +275,14 @@ function _isSingleDatasetCatalog({
 function _refreshQueries({
   queries,
   datasetId,
-  columns,
+  snapshot,
 }: {
   queries: Query[];
   datasetId: Dataset.Id;
-  columns: Columns;
+  snapshot: RefreshSnapshot;
 }): void {
   const restarts = new Map<Query, Restart>();
+  const columns = snapshot.columns;
   queries.forEach((query) => {
     const rows = query.state.data as DatasetColumn.T[] | undefined;
     const pending = pendingRefreshes.get(query);
@@ -294,15 +292,12 @@ function _refreshQueries({
       (query.state.fetchStatus !== "idle" ||
         (query.state.data === undefined && query.isActive()))
     ) {
+      const edited = new Map(pending?.edited);
+      edited.delete(datasetId);
       restarts.set(query, {
-        snapshots: new Map(pending?.snapshots).set(datasetId, columns),
-        edited:
-          pending?.edited &&
-          _replaceDatasetColumns({
-            rows: pending.edited,
-            datasetId,
-            columns,
-          }),
+        snapshots: new Map(pending?.snapshots).set(datasetId, snapshot),
+        baseline: groupWorkbookColumns(rows ?? []),
+        edited,
       });
     }
     pending?.stop();
@@ -337,7 +332,11 @@ export async function refreshWorkbookColumnCache({
     preferred: columns,
     candidates: _cachedDatasetSnapshots({ queries, datasetId }),
   });
-  _refreshQueries({ queries, datasetId, columns: latest.columns });
+  _refreshQueries({
+    queries,
+    datasetId,
+    snapshot: { ...latest, original: columns },
+  });
   AvaQueryClient.setQueryData<DatasetColumn.T[]>(queryKey, [
     ...latest.columns,
   ]);
