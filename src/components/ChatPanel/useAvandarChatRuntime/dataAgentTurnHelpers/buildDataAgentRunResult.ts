@@ -85,11 +85,12 @@ function _replyTextOf(options: {
     return {
       text: dashboardEditCopy({
         kind: reply.state.skippedDashboardAction,
-        outcome: reply.state.lastQuery.outcome.kind === "rows"
-          ? "skipped"
-          : reply.state.lastQuery.outcome.kind === "empty"
-            ? "skipped_empty"
-            : "skipped_failed",
+        outcome:
+          reply.state.lastQuery.outcome.kind === "rows"
+            ? "skipped"
+            : reply.state.lastQuery.outcome.kind === "empty"
+              ? "skipped_empty"
+              : "skipped_failed",
       }),
     };
   }

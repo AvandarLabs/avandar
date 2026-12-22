@@ -25,7 +25,9 @@ function _renameCopy(options: {
         msg`The query result is shown. The dashboard was not renamed.`,
       );
     case "skipped_empty":
-      return i18n._(msg`The query returned no rows. The dashboard was not renamed.`);
+      return i18n._(
+        msg`The query returned no rows. The dashboard was not renamed.`,
+      );
     case "skipped_failed":
       return i18n._(msg`The query failed. The dashboard was not renamed.`);
     case "applied":
@@ -55,9 +57,13 @@ function _insertCopy(outcome: DashboardEditCopyOutcome): string {
         msg`The query result is shown. No block was added to the dashboard.`,
       );
     case "skipped_empty":
-      return i18n._(msg`The query returned no rows. No block was added to the dashboard.`);
+      return i18n._(
+        msg`The query returned no rows. No block was added to the dashboard.`,
+      );
     case "skipped_failed":
-      return i18n._(msg`The query failed. No block was added to the dashboard.`);
+      return i18n._(
+        msg`The query failed. No block was added to the dashboard.`,
+      );
     case "applied":
       return i18n._(
         msg`Added the block to your dashboard. Remember to Save your changes.`,
@@ -116,7 +122,9 @@ export function dashboardEditModelText(
 export function maskLegacyDashboardRenameText(text: string): string {
   const title = "__dashboard_title__";
   const localized = (["applied", "unchanged", "pending"] as const).map(
-    (outcome) => { return dashboardEditCopy({ kind: "rename", title, outcome }); },
+    (outcome) => {
+      return dashboardEditCopy({ kind: "rename", title, outcome });
+    },
   );
   const english = [
     `Renamed this dashboard to "${title}". Remember to Save your changes.`,
@@ -129,16 +137,19 @@ export function maskLegacyDashboardRenameText(text: string): string {
     const [prefix = "", suffix = ""] = template.split(title);
     return { prefix, suffix, safe: template.replaceAll(title, "[dashboard]") };
   });
-  return text.split(/(\r?\n)/).map((line) => {
-    const normalized = line.trim().toLowerCase();
-    const recognizable = templates.filter((template) => {
-      return normalized.startsWith(template.prefix.toLowerCase());
-    });
-    const complete = recognizable.find((template) => {
-      return normalized.endsWith(template.suffix.toLowerCase());
-    });
-    // A quote-period inside a title cannot end the span early. If the final
-    // suffix is ambiguous, discard the recognizable line's entire title span.
-    return (complete ?? recognizable[0])?.safe ?? line;
-  }).join("");
+  return text
+    .split(/(\r?\n)/)
+    .map((line) => {
+      const normalized = line.trim().toLowerCase();
+      const recognizable = templates.filter((template) => {
+        return normalized.startsWith(template.prefix.toLowerCase());
+      });
+      const complete = recognizable.find((template) => {
+        return normalized.endsWith(template.suffix.toLowerCase());
+      });
+      // A quote-period inside a title cannot end the span early. If the final
+      // suffix is ambiguous, discard the recognizable line's entire title span.
+      return (complete ?? recognizable[0])?.safe ?? line;
+    })
+    .join("");
 }
