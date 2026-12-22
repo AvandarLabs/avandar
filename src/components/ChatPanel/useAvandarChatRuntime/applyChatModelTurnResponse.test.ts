@@ -17,39 +17,26 @@ vi.mock(
   },
 );
 
-const { applyChatTurnResponseMock } = vi.hoisted(() => {
-  return { applyChatTurnResponseMock: vi.fn() };
-});
-
-vi.mock(
-  "@/components/ChatPanel/applyChatTurnResponse/applyChatTurnResponse",
-  () => {
-    return { applyChatTurnResponse: applyChatTurnResponseMock };
-  },
-);
-
-beforeEach(() => {
-  applyChatTurnResponseMock.mockReset().mockReturnValue({ content: [] });
-});
-
 describe("applyChatModelTurnResponse", () => {
   it.each([
-    [
-      "the localized confirmation",
-      "when a dashboard is open",
-      "dashboard-1",
-      "Localized confirmation",
-    ],
-    [
-      "the dashboard-only notice",
-      "when no dashboard is open",
-      undefined,
-      "Open a dashboard",
-    ],
+    {
+      condition: "when a dashboard is open",
+      dashboardId: "dashboard-1",
+      expectedText: "Localized confirmation",
+      expectedQueueCount: 1,
+    },
+    {
+      condition: "when no dashboard is open",
+      dashboardId: undefined,
+      expectedText: "Open a dashboard",
+      expectedQueueCount: 0,
+    },
   ])(
-    "passes %s as dashboardBlockFallback %s",
-    async (_fallbackLabel, _condition, dashboardId, expected) => {
-      await applyChatModelTurnResponse(
+    'replies $expectedText and queues $expectedQueueCount block(s) $condition',
+    async ({ dashboardId, expectedText, expectedQueueCount }) => {
+      const queuePendingBlock = vi.fn();
+
+      const result = await applyChatModelTurnResponse(
         createPartialDoubleForTest<
           Parameters<typeof applyChatModelTurnResponse>[0]
         >({
@@ -75,13 +62,13 @@ describe("applyChatModelTurnResponse", () => {
             }),
           },
           dashboardEditorStateRef: { current: {} },
-          dashboardEditorDispatch: {},
-          chatPanelDispatch: {},
+          dashboardEditorDispatch: { queuePendingBlock },
+          chatPanelDispatch: { setPendingClarification: vi.fn() },
         }),
       );
-      expect(applyChatTurnResponseMock).toHaveBeenCalledWith(
-        expect.objectContaining({ dashboardBlockFallback: expected }),
-      );
+
+      expect(result.content).toEqual([{ type: "text", text: expectedText }]);
+      expect(queuePendingBlock).toHaveBeenCalledTimes(expectedQueueCount);
     },
   );
 
@@ -119,7 +106,7 @@ describe("applyChatModelTurnResponse", () => {
           applyChatQueryViz: vi.fn(),
         },
         dashboardEditorDispatch: {},
-        chatPanelDispatch: {},
+        chatPanelDispatch: { setPendingClarification: vi.fn() },
       }),
     );
 
@@ -162,7 +149,7 @@ describe("applyChatModelTurnResponse", () => {
           applySqlMapping: vi.fn(),
         },
         dashboardEditorDispatch: {},
-        chatPanelDispatch: {},
+        chatPanelDispatch: { setPendingClarification: vi.fn() },
       }),
     );
 
@@ -173,10 +160,6 @@ describe("applyChatModelTurnResponse", () => {
 describe("applyChatModelTurnResponse question cards", () => {
   beforeEach(async () => {
     await AvaDexie.DB.ClarificationAuditEntry.clear();
-    const actual = await vi.importActual<
-      typeof import("@/components/ChatPanel/applyChatTurnResponse/applyChatTurnResponse")
-    >("@/components/ChatPanel/applyChatTurnResponse/applyChatTurnResponse");
-    applyChatTurnResponseMock.mockImplementation(actual.applyChatTurnResponse);
   });
 
   it("records a card once and gives the card its row's audit id", async () => {

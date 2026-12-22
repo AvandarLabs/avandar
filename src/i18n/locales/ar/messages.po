@@ -2491,8 +2491,12 @@ msgstr "استخدام قيمة هدف موجودة"
 #: src/components/ChatPanel/copy/dashboardBlockAddedMessage/dashboardBlockAddedMessage.ts
 msgid "{0, plural, one {Added a list with # item to your dashboard.} other "
 "{Added a list with # items to your dashboard.}}"
-msgstr "{0, plural, one {تمت إضافة قائمة تحتوي على # عنصر إلى لوحة المعلومات.} "
-"other {تمت إضافة قائمة تحتوي على # عناصر إلى لوحة المعلومات.}}"
+msgstr "{0, plural, zero {تمت إضافة قائمة بلا عناصر إلى لوحة المعلومات.} one "
+"{تمت إضافة قائمة تحتوي على عنصر واحد إلى لوحة المعلومات.} two {تمت "
+"إضافة قائمة تحتوي على عنصرين إلى لوحة المعلومات.} few {تمت إضافة قائمة "
+"تحتوي على # عناصر إلى لوحة المعلومات.} many {تمت إضافة قائمة تحتوي على "
+"# عنصرًا إلى لوحة المعلومات.} other {تمت إضافة قائمة تحتوي على # عنصر "
+"إلى لوحة المعلومات.}}"
 
 #: src/components/permissions/ShareResourceModal/ShareAddPrincipalRow/ShareAddPrincipalRow.tsx
 #: src/views/WorkspaceSettingsPage/WorkspaceOwnerSettingsTabs.tsx

@@ -52,6 +52,52 @@ describe("dashboardBlockAddedMessage", () => {
     ).toBe("已新增標註框：「Test」。");
   });
 
+  it.each([
+    {
+      count: 0,
+      expected: "تمت إضافة قائمة بلا عناصر إلى لوحة المعلومات.",
+    },
+    {
+      count: 1,
+      expected: "تمت إضافة قائمة تحتوي على عنصر واحد إلى لوحة المعلومات.",
+    },
+    {
+      count: 2,
+      expected: "تمت إضافة قائمة تحتوي على عنصرين إلى لوحة المعلومات.",
+    },
+    {
+      count: 3,
+      expected: "تمت إضافة قائمة تحتوي على 3 عناصر إلى لوحة المعلومات.",
+    },
+    {
+      count: 11,
+      expected: "تمت إضافة قائمة تحتوي على 11 عنصرًا إلى لوحة المعلومات.",
+    },
+    {
+      count: 100,
+      expected: "تمت إضافة قائمة تحتوي على 100 عنصر إلى لوحة المعلومات.",
+    },
+  ])(
+    "uses the Arabic plural form for a list of $count items",
+    ({ count, expected }) => {
+      const arabic = setupI18n({
+        locale: "ar",
+        messages: { ar: arabicMessages },
+      });
+      expect(
+        dashboardBlockAddedMessage({
+          i18n: arabic,
+          block: {
+            kind: "ListBlock",
+            items: Array.from({ length: count }, () => {
+              return "a";
+            }),
+          },
+        }),
+      ).toBe(expected);
+    },
+  );
+
   it("names a bar chart as gráfico de barras in Spanish", () => {
     const spanish = setupI18n({
       locale: "es",
