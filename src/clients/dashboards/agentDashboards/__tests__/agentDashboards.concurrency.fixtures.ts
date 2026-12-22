@@ -57,7 +57,11 @@ vi.mock("@/utils/notifications/notify", () => {
 vi.mock(
   "@/views/DashboardApp/AvaPage/utils/DashboardColumnBindingPreparation/DashboardColumnBindingPreparation",
   () => {
-    return { DashboardColumnBindingPreparation: { prepareDocument: doubles.prepareDocument } };
+    return {
+      DashboardColumnBindingPreparation: {
+        prepareDocument: doubles.prepareDocument,
+      },
+    };
   },
 );
 vi.mock(
@@ -70,4 +74,3 @@ vi.mock(
     };
   },
 );
-

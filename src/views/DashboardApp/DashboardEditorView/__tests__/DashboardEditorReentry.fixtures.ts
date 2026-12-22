@@ -14,11 +14,15 @@ const doubles = vi.hoisted(() => {
 });
 
 /** Dependency doubles shared with the edit-route regression suite. */
-export const { getById, saveIfUnchangedAsync, notifyError, notifySuccess } = doubles;
+export const { getById, saveIfUnchangedAsync, notifyError, notifySuccess } =
+  doubles;
 
-vi.mock("@/clients/dashboards/saveDashboardIfUnchanged/saveDashboardIfUnchanged", () => {
-  return { saveDashboardIfUnchanged: doubles.saveIfUnchangedAsync };
-});
+vi.mock(
+  "@/clients/dashboards/saveDashboardIfUnchanged/saveDashboardIfUnchanged",
+  () => {
+    return { saveDashboardIfUnchanged: doubles.saveIfUnchangedAsync };
+  },
+);
 
 vi.mock("@/clients/dashboards/DashboardClient/DashboardClient", () => {
   return {
@@ -52,7 +56,10 @@ vi.mock("@/hooks/permissions/useUserAppRoles/useUserAppRoles", () => {
   };
 });
 vi.mock("@/utils/notifications/notify", () => {
-  return { notifyError: doubles.notifyError, notifySuccess: doubles.notifySuccess };
+  return {
+    notifyError: doubles.notifyError,
+    notifySuccess: doubles.notifySuccess,
+  };
 });
 vi.mock("@puckeditor/core/puck.css", () => {
   return {};
@@ -172,6 +179,43 @@ function _appendExternalBlock(options: {
   });
 }
 
+function _matchesReentryVersion(options: {
+  row: Dashboard.T;
+  expected: Parameters<QueuedDashboardSave["saveIfUnchangedAsync"]>[0]["expectedVersion"];
+}): boolean {
+  const { row, expected } = options;
+  return expected.updatedAt === row.updatedAt &&
+    expected.snapshotRevision === row.snapshotRevision &&
+    expected.snapshotTransitionKind === row.snapshotTransitionKind &&
+    expected.snapshotTransitionRevision === row.snapshotTransitionRevision;
+}
+
+function _installReentryPersistence(options: {
+  read: ReentryStore["read"];
+  write: (data: DashboardRowWrite) => Dashboard.T;
+  pending: ReentryStore["pending"];
+  attempts: ReentryStore["attempts"];
+}): void {
+  const { read, write, pending, attempts } = options;
+  getById.mockImplementation(async () => {
+    return read();
+  });
+  saveIfUnchangedAsync.mockImplementation(
+    (args: Parameters<QueuedDashboardSave["saveIfUnchangedAsync"]>[0]) => {
+      attempts.push(structuredClone(args));
+      const deferred = createReentryDeferred<Dashboard.T>();
+      pending.push(deferred);
+      return deferred.promise.then(() => {
+        const row = read();
+        if (!_matchesReentryVersion({ row, expected: args.expectedVersion })) {
+          return undefined;
+        }
+        return write({ name: args.name, config: args.config });
+      });
+    },
+  );
+}
+
 /** Creates versioned rows and controlled saves for edit-route regressions. */
 export function createReentryStore(): ReentryStore {
   let row = {
@@ -194,28 +238,17 @@ export function createReentryStore(): ReentryStore {
     };
     return read();
   };
-  getById.mockImplementation(async () => {
-    return read();
-  });
-  saveIfUnchangedAsync.mockImplementation((args: Parameters<QueuedDashboardSave["saveIfUnchangedAsync"]>[0]) => {
-    attempts.push(structuredClone(args));
-    const deferred = createReentryDeferred<Dashboard.T>();
-    pending.push(deferred);
-    return deferred.promise.then(() => {
-      const expected = args.expectedVersion;
-      if (
-        expected.updatedAt !== row.updatedAt ||
-        expected.snapshotRevision !== row.snapshotRevision ||
-        expected.snapshotTransitionKind !== row.snapshotTransitionKind ||
-        expected.snapshotTransitionRevision !== row.snapshotTransitionRevision
-      ) {
-        return undefined;
-      }
-      return write({ name: args.name, config: args.config });
-    });
-  });
+  _installReentryPersistence({ read, write, pending, attempts });
   const addExternalBlock = () => {
     return _appendExternalBlock({ read, write });
   };
-  return { read, pending, attempts, addExternalBlock, replace: (dashboard) => { row = structuredClone(dashboard); } };
+  return {
+    read,
+    pending,
+    attempts,
+    addExternalBlock,
+    replace: (dashboard) => {
+      row = structuredClone(dashboard);
+    },
+  };
 }

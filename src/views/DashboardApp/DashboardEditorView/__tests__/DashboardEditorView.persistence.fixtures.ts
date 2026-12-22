@@ -6,7 +6,9 @@ import type { saveDashboardIfUnchanged } from "@/clients/dashboards/saveDashboar
 type SaveArgs = {
   id: Dashboard.Id;
   data: Pick<Dashboard.T, "name" | "config">;
-  expectedVersion: Parameters<typeof saveDashboardIfUnchanged>[0]["expectedVersion"];
+  expectedVersion: Parameters<
+    typeof saveDashboardIfUnchanged
+  >[0]["expectedVersion"];
 };
 
 /** Persisted-row doubles used only by the adjacent editor regression test. */
@@ -34,7 +36,8 @@ function _makeSaveFn(onSuccess?: () => void) {
         expected.updatedAt !== current.updatedAt ||
         expected.snapshotRevision !== current.snapshotRevision ||
         expected.snapshotTransitionKind !== current.snapshotTransitionKind ||
-        expected.snapshotTransitionRevision !== current.snapshotTransitionRevision
+        expected.snapshotTransitionRevision !==
+          current.snapshotTransitionRevision
       ) {
         return undefined;
       }
@@ -64,17 +67,22 @@ function _makeSaveFn(onSuccess?: () => void) {
   );
 }
 
-vi.mock("@/clients/dashboards/saveDashboardIfUnchanged/saveDashboardIfUnchanged", () => {
-  return {
-    saveDashboardIfUnchanged: (options: Parameters<typeof saveDashboardIfUnchanged>[0]) => {
-      return _makeSaveFn().async({
-        id: options.dashboardId,
-        data: { name: options.name, config: options.config },
-        expectedVersion: options.expectedVersion,
-      });
-    },
-  };
-});
+vi.mock(
+  "@/clients/dashboards/saveDashboardIfUnchanged/saveDashboardIfUnchanged",
+  () => {
+    return {
+      saveDashboardIfUnchanged: (
+        options: Parameters<typeof saveDashboardIfUnchanged>[0],
+      ) => {
+        return _makeSaveFn().async({
+          id: options.dashboardId,
+          data: { name: options.name, config: options.config },
+          expectedVersion: options.expectedVersion,
+        });
+      },
+    };
+  },
+);
 
 vi.mock("@/clients/dashboards/DashboardClient/DashboardClient", () => {
   return {

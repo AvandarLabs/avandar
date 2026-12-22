@@ -10,7 +10,11 @@ import {
   resetDashboardSaveQueuesForTest,
   waitForPendingDashboardSaves,
 } from "@/views/DashboardApp/DashboardEditorView/dashboardSaveQueue";
-import { getById, updateIfUnchanged, prepareDocument } from "./__tests__/agentDashboards.concurrency.fixtures";
+import {
+  getById,
+  updateIfUnchanged,
+  prepareDocument,
+} from "./__tests__/agentDashboards.concurrency.fixtures";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { AvaPageData } from "@/views/DashboardApp/AvaPage/AvaPage.types";
@@ -40,6 +44,23 @@ function _page(options: {
       };
     }),
   });
+}
+
+function _createEditorSave(options: {
+  read: () => Dashboard.T;
+  write: (data: { name?: string; config?: Dashboard.T["config"] }) => Dashboard.T;
+}): QueuedDashboardSave["saveIfUnchangedAsync"] {
+  const { read, write } = options;
+  return async ({ expectedVersion, name, config }) => {
+    const row = read();
+    if (expectedVersion.updatedAt !== row.updatedAt ||
+      expectedVersion.snapshotRevision !== row.snapshotRevision ||
+      expectedVersion.snapshotTransitionKind !== row.snapshotTransitionKind ||
+      expectedVersion.snapshotTransitionRevision !== row.snapshotTransitionRevision) {
+      return undefined;
+    }
+    return write({ name, config });
+  };
 }
 
 function _store() {
@@ -76,17 +97,7 @@ function _store() {
     return read();
   });
   updateIfUnchanged.mockImplementation(conditional);
-  const saveIfUnchangedAsync: QueuedDashboardSave["saveIfUnchangedAsync"] = async ({ expectedVersion, name, config }) => {
-    if (
-      expectedVersion.updatedAt !== row.updatedAt ||
-      expectedVersion.snapshotRevision !== row.snapshotRevision ||
-      expectedVersion.snapshotTransitionKind !== row.snapshotTransitionKind ||
-      expectedVersion.snapshotTransitionRevision !== row.snapshotTransitionRevision
-    ) {
-      return undefined;
-    }
-    return write({ name, config });
-  };
+  const saveIfUnchangedAsync = _createEditorSave({ read, write });
   return { read, write, conditional, saveIfUnchangedAsync };
 }
 
@@ -114,7 +125,8 @@ function _enqueueEditorSave(options: EnqueueEditorSaveOptions): void {
     epoch: 1,
     savedMessage: "Saved",
     queryClient: new QueryClient(),
-    saveIfUnchangedAsync: options.saveIfUnchangedAsync ?? options.store.saveIfUnchangedAsync,
+    saveIfUnchangedAsync:
+      options.saveIfUnchangedAsync ?? options.store.saveIfUnchangedAsync,
     dispatch: createPartialDoubleForTest<QueuedDashboardSave["dispatch"]>({
       markSaved: vi.fn(),
       markSaveFailed: vi.fn(),

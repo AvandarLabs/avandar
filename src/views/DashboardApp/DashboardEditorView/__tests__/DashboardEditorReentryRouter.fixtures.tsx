@@ -1,6 +1,12 @@
-import { expect } from "vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { createMemoryHistory, createRootRoute, createRoute, createRouter, RouterProvider } from "@tanstack/react-router";
+import {
+  createMemoryHistory,
+  createRootRoute,
+  createRoute,
+  createRouter,
+  RouterProvider,
+} from "@tanstack/react-router";
+import { expect } from "vitest";
 import { Route as EditorRoute } from "@/routes/_auth/$workspaceSlug/dashboards/edit/$dashboardId";
 import { act, fireEvent, render, screen, waitFor } from "@/test-utils";
 import { DashboardEditorStateManager } from "@/views/DashboardApp/DashboardEditorStateManager/DashboardEditorStateManager";
@@ -9,9 +15,10 @@ import { EDIT_PATH } from "./DashboardEditorReentry.fixtures";
 import { DashboardEditorReentryRouterShell } from "./DashboardEditorReentryRouterShell";
 import type { createReentryStore } from "./DashboardEditorReentry.fixtures";
 
-/** Opens the real dashboard edit route against the controlled row store. */
-export async function renderReentryRoute() {
-  const rootRoute = createRootRoute({ component: DashboardEditorReentryRouterShell });
+function _createReentryRouteTree() {
+  const rootRoute = createRootRoute({
+    component: DashboardEditorReentryRouterShell,
+  });
   const authRoute = createRoute({
     getParentRoute: () => {
       return rootRoute;
@@ -36,14 +43,21 @@ export async function renderReentryRoute() {
       return <div>Away</div>;
     },
   });
-  const router = createRouter({
-    routeTree: rootRoute.addChildren([
-      authRoute.addChildren([editRoute]),
-      awayRoute,
-    ]),
+  return rootRoute.addChildren([authRoute.addChildren([editRoute]), awayRoute]);
+}
+
+function _createReentryRouter() {
+  return createRouter({
+    routeTree: _createReentryRouteTree(),
     history: createMemoryHistory({ initialEntries: [EDIT_PATH] }),
     defaultPendingMs: Infinity,
   });
+
+}
+
+/** Opens the real dashboard edit route against the controlled row store. */
+export async function renderReentryRoute(): Promise<ReturnType<typeof _createReentryRouter>> {
+  const router = _createReentryRouter();
   render(
     <QueryClientProvider client={new QueryClient()}>
       <DashboardEditorStateManager.Provider>
@@ -81,12 +95,20 @@ export function clickReentryAction(name: string): void {
 }
 
 /** Waits until the editor has reached a numbered conditional commit. */
-export async function waitForReentrySave(options: { store: ReturnType<typeof createReentryStore>; count: number }): Promise<void> {
-  await waitFor(() => { expect(options.store.pending).toHaveLength(options.count); });
+export async function waitForReentrySave(options: {
+  store: ReturnType<typeof createReentryStore>;
+  count: number;
+}): Promise<void> {
+  await waitFor(() => {
+    expect(options.store.pending).toHaveLength(options.count);
+  });
 }
 
 /** Settles one conditional commit and waits for all queued writes. */
-export async function settleReentrySave(options: { store: ReturnType<typeof createReentryStore>; index: number }): Promise<void> {
+export async function settleReentrySave(options: {
+  store: ReturnType<typeof createReentryStore>;
+  index: number;
+}): Promise<void> {
   await act(async () => {
     options.store.pending[options.index]!.resolve(options.store.read());
     await waitForPendingDashboardSaves(options.store.read().id);

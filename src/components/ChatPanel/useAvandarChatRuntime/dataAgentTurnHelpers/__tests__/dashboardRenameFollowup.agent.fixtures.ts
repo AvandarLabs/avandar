@@ -1,0 +1,64 @@
+import { vi } from "vitest";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
+import { createAgentConversation } from "../createConversationAgentHost/createConversationAgentHost";
+import { buildAgentTurnInputs } from "../buildAgentTurnInputs";
+import { askConversationDataAgent } from "../dataAgentTurnHelpers/dataAgentTurnHelpers";
+import { createAddDashboardBlockTool } from "@/lib/agent/dataAgent/createDataAgentTools/addDashboardBlockTool";
+import { createDataAgentRunState } from "@/lib/agent/dataAgent/DataAgentRunState";
+import type { DataAgentConversation, DataAgentTurnOptions } from "../dataAgentConversation.types";
+import type { DataAgent } from "@/lib/agent/dataAgent/createDataAgent/createDataAgent";
+import type { DataAgentHost } from "@/lib/agent/dataAgent/DataAgentHost";
+import type { QueryToolContext } from "@/lib/agent/dataAgent/createDataAgentTools/runQueryTool";
+import type { ChatModelRunResult } from "@assistant-ui/react";
+
+/** Model request and real tool outcome observed by the rename follow-up. */
+export type RenameFollowupObservations = { prompt: string; outcome: unknown };
+
+async function _askFollowupTool(options: {
+  host: DataAgentHost; observations: RenameFollowupObservations; text: string;
+}): Promise<{ text: string; state: ReturnType<typeof createDataAgentRunState> }> {
+  const { host, observations, text } = options;
+  observations.prompt = text;
+  const line = text.match(/<dashboard_card>[^\n]*<\/dashboard_card>/)?.[0] ?? "";
+  const reference = line.match(/\[dashboard \d+\]/)?.[0] ?? "[dashboard 1]";
+  const state = createDataAgentRunState();
+  const tool = createAddDashboardBlockTool(createPartialDoubleForTest<QueryToolContext>({ host, state }));
+  observations.outcome = (await tool.execute("followup", {
+    dashboard: reference, block: { kind: "HeadingBlock", text: "Follow-up" }, summary: "Add heading",
+  })).details.outcome;
+  return { text: "Done", state };
+}
+
+/** Keeps the production conversation/restoring host and add-dashboard tool. */
+export function createRenameFollowupConversation(options: {
+  turn: DataAgentTurnOptions; observations: RenameFollowupObservations;
+}): DataAgentConversation {
+  return createAgentConversation({
+    turnRef: { current: options.turn }, datasets: [],
+    createDataAgent: (host) => {
+      return createPartialDoubleForTest<DataAgent>({
+        agent: { abort: vi.fn(), state: { messages: [] } },
+        ask: (text: string) => {
+          return _askFollowupTool({ host, observations: options.observations, text });
+        },
+      });
+    },
+  });
+}
+
+/** Runs the persisted card follow-up through actual conversation settlement. */
+export function askRenameFollowup(options: {
+  conversation: DataAgentConversation; turn: DataAgentTurnOptions;
+}): Promise<ChatModelRunResult> {
+  const { conversation, turn } = options;
+  return askConversationDataAgent({
+    conversations: new Map(), turn,
+    createConversation: async () => { return conversation; },
+    buildTurnInputs: (current, context) => {
+      return buildAgentTurnInputs({
+        conversation: current, turn, datasets: [], pageContext: turn.pageContext,
+        privacy: "hosted", isNewConversation: context?.isNew,
+      });
+    },
+  });
+}

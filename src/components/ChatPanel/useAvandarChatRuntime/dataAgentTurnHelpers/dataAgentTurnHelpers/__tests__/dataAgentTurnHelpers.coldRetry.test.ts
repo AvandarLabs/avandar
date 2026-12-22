@@ -2,23 +2,42 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import * as BoundaryConsent from "@/components/privacy/privacy-helpers/decideIfDataCanCrossBoundary";
+import {
+  COLD_THREAD,
+  COLD_LATE_VALUE,
+  makeColdRetryHarness,
+} from "./dataAgentTurnHelpers.coldRetry.fixtures";
 import { deferredOwnership } from "./dataAgentTurnHelpers.ownership.fixtures";
-import { COLD_THREAD, COLD_LATE_VALUE, makeColdRetryHarness } from "./dataAgentTurnHelpers.coldRetry.fixtures";
 
-vi.mock("@/lib/analytics/AnalyticsClient", () => { return { AnalyticsClient: { logEvent: vi.fn() } }; });
-afterEach(() => { vi.restoreAllMocks(); });
+vi.mock("@/lib/analytics/AnalyticsClient", () => {
+  return { AnalyticsClient: { logEvent: vi.fn() } };
+});
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
 describe("cold first-ask recap commitment through the real Pi request", () => {
   it("does not turn a canceled first exchange into a recap when no kept prefix existed", async () => {
     const consent = deferredOwnership<BoundaryConsent.CrossBoundaryResult>();
-    vi.spyOn(BoundaryConsent, "decideIfDataCanCrossBoundary").mockReturnValueOnce(consent.promise);
+    vi.spyOn(
+      BoundaryConsent,
+      "decideIfDataCanCrossBoundary",
+    ).mockReturnValueOnce(consent.promise);
     const harness = makeColdRetryHarness("lookup");
     const abort = new AbortController();
     const first = harness.run([COLD_THREAD[2]], abort.signal);
-    await vi.waitFor(() => { expect(BoundaryConsent.decideIfDataCanCrossBoundary).toHaveBeenCalledTimes(1); });
+    await vi.waitFor(() => {
+      expect(
+        BoundaryConsent.decideIfDataCanCrossBoundary,
+      ).toHaveBeenCalledTimes(1);
+    });
     const prefix = harness.readConversation().initialRecapPrefix;
     abort.abort();
-    consent.resolve(createPartialDoubleForTest<Extract<BoundaryConsent.CrossBoundaryResult, { approved: true }>>({ approved: true }));
+    consent.resolve(
+      createPartialDoubleForTest<
+        Extract<BoundaryConsent.CrossBoundaryResult, { approved: true }>
+      >({ approved: true }),
+    );
     await expect(first).rejects.toMatchObject({ name: "AbortError" });
     expect(harness.readConversation().initialRecapPrefix).toBe(prefix);
     await harness.run([COLD_THREAD[2], "Canceled placeholder", "Successor U3"]);
@@ -30,21 +49,31 @@ describe("cold first-ask recap commitment through the real Pi request", () => {
 
   it("rebuilds U1, A1 and U2 exactly once after Stop during lookup consent", async () => {
     const consent = deferredOwnership<BoundaryConsent.CrossBoundaryResult>();
-    const consentSpy = vi.spyOn(BoundaryConsent, "decideIfDataCanCrossBoundary").mockReturnValueOnce(consent.promise);
+    const consentSpy = vi
+      .spyOn(BoundaryConsent, "decideIfDataCanCrossBoundary")
+      .mockReturnValueOnce(consent.promise);
     const harness = makeColdRetryHarness("lookup");
     const abort = new AbortController();
     const first = harness.run(COLD_THREAD, abort.signal);
-    await vi.waitFor(() => { expect(consentSpy).toHaveBeenCalledTimes(1); });
+    await vi.waitFor(() => {
+      expect(consentSpy).toHaveBeenCalledTimes(1);
+    });
     const prefix = harness.readConversation().initialRecapPrefix;
     abort.abort();
-    consent.resolve(createPartialDoubleForTest<Extract<BoundaryConsent.CrossBoundaryResult, { approved: true }>>({ approved: true }));
+    consent.resolve(
+      createPartialDoubleForTest<
+        Extract<BoundaryConsent.CrossBoundaryResult, { approved: true }>
+      >({ approved: true }),
+    );
     await expect(first).rejects.toMatchObject({ name: "AbortError" });
     expect(harness.readConversation().initialRecapPrefix).toBe(prefix);
     expect(harness.readConversation().hasCommittedInitialRecap).toBeFalsy();
     const retry = await harness.run(COLD_THREAD);
     expect(retry.content).toEqual([{ type: "text", text: "Retry answer" }]);
     const payload = harness.payloads.at(-1)!;
-    for (const text of COLD_THREAD) { expect(payload.split(text)).toHaveLength(2); }
+    COLD_THREAD.forEach((text) => {
+      expect(payload.split(text)).toHaveLength(2);
+    });
     expect(payload).not.toContain(COLD_LATE_VALUE);
     expect(payload).not.toContain('"role":"toolResult"');
     expect(harness.buildContexts).toEqual([true, true]);
@@ -58,7 +87,9 @@ describe("cold first-ask recap commitment through the real Pi request", () => {
     await harness.run(COLD_THREAD);
     await harness.run([...COLD_THREAD, "Kept cold answer", "Follow-up U3"]);
     const payload = harness.payloads.at(-1)!;
-    for (const text of [...COLD_THREAD, "Follow-up U3"]) { expect(payload.split(text)).toHaveLength(2); }
+    [...COLD_THREAD, "Follow-up U3"].forEach((text) => {
+      expect(payload.split(text)).toHaveLength(2);
+    });
     expect(harness.buildContexts).toEqual([true, false]);
   });
 

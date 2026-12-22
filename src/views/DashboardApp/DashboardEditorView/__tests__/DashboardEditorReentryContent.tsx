@@ -13,7 +13,12 @@ function _appendHeading(options: EditOptions): void {
       ...data.content,
       {
         type: "HeadingBlock",
-        props: { id: `block-${String.fromCharCode(65 + data.content.length)}`, text: "A", level: 2, align: "left" },
+        props: {
+          id: `block-${String.fromCharCode(65 + data.content.length)}`,
+          text: "A",
+          level: 2,
+          align: "left",
+        },
       },
     ],
   });

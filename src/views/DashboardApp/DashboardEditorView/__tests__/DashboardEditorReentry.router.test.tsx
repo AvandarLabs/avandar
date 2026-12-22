@@ -15,7 +15,11 @@ import {
   notifyError,
   notifySuccess,
 } from "./DashboardEditorReentry.fixtures";
-import { renderReentryRoute as _renderRoute, leaveReentryRoute as _leave, reenterReentryRoute as _reenter } from "./DashboardEditorReentryRouter.fixtures";
+import {
+  renderReentryRoute as _renderRoute,
+  leaveReentryRoute as _leave,
+  reenterReentryRoute as _reenter,
+} from "./DashboardEditorReentryRouter.fixtures";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
 import type { AvaPageData } from "@/views/DashboardApp/AvaPage/AvaPage.types";
 
@@ -42,11 +46,15 @@ describe("dashboard editor reentry through the edit route", () => {
       store.pending[0]!.resolve(store.read());
       await waitForPendingDashboardSaves(DASHBOARD_ID);
     });
-    expect((store.read().config as AvaPageData).content[0]?.props.id).toBe("block-A");
+    expect((store.read().config as AvaPageData).content[0]?.props.id).toBe(
+      "block-A",
+    );
     expect(store.read().name).toBe("Initial");
     expect(screen.getByTestId("title")).toHaveTextContent("Editor title");
     expect(screen.getByTestId("unsaved")).toHaveTextContent("true");
-    expect(notifyError).toHaveBeenCalledWith(expect.stringContaining("Copy your changes"));
+    expect(notifyError).toHaveBeenCalledWith(
+      expect.stringContaining("Copy your changes"),
+    );
     expect(notifySuccess).not.toHaveBeenCalled();
   });
 

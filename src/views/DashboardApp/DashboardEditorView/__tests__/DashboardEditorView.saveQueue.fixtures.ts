@@ -23,7 +23,10 @@ export const { pendingSaves, saveDashboard, storedRows } = doubles;
 function _queueMockSave(
   options: Parameters<typeof saveDashboardIfUnchanged>[0],
 ): Promise<Dashboard.T | undefined> {
-  const args = { id: options.dashboardId, data: { name: options.name, config: options.config } };
+  const args = {
+    id: options.dashboardId,
+    data: { name: options.name, config: options.config },
+  };
   saveDashboard(args);
   return new Promise<Dashboard.T | undefined>((resolve, reject) => {
     pendingSaves.push({
@@ -36,7 +39,8 @@ function _queueMockSave(
           expected.updatedAt !== current.updatedAt ||
           expected.snapshotRevision !== current.snapshotRevision ||
           expected.snapshotTransitionKind !== current.snapshotTransitionKind ||
-          expected.snapshotTransitionRevision !== current.snapshotTransitionRevision
+          expected.snapshotTransitionRevision !==
+            current.snapshotTransitionRevision
         ) {
           resolve(undefined);
           return;
@@ -54,9 +58,12 @@ function _queueMockSave(
   });
 }
 
-vi.mock("@/clients/dashboards/saveDashboardIfUnchanged/saveDashboardIfUnchanged", () => {
-  return { saveDashboardIfUnchanged: _queueMockSave };
-});
+vi.mock(
+  "@/clients/dashboards/saveDashboardIfUnchanged/saveDashboardIfUnchanged",
+  () => {
+    return { saveDashboardIfUnchanged: _queueMockSave };
+  },
+);
 
 vi.mock("@/clients/dashboards/DashboardClient/DashboardClient", () => {
   return {

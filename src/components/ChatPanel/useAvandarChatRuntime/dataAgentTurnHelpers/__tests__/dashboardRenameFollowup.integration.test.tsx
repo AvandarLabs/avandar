@@ -1,35 +1,70 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { saveDashboardEdit } from "@/clients/dashboards/agentDashboards/agentDashboards";
-import { RENAMED_DASHBOARD_TITLE, runRenameFollowupScenario } from "./dashboardRenameFollowup.fixtures";
+import {
+  RENAMED_DASHBOARD_TITLE,
+  runRenameFollowupScenario,
+} from "./dashboardRenameFollowup.fixtures";
 
 vi.mock("@/clients/dashboards/agentDashboards/agentDashboards", () => {
-  return { canEditDashboard: vi.fn().mockResolvedValue(true), loadWorkspaceDashboardCandidates: vi.fn(), saveDashboardEdit: vi.fn().mockResolvedValue({ kind: "saved" }) };
+  return {
+    canEditDashboard: vi.fn().mockResolvedValue(true),
+    loadWorkspaceDashboardCandidates: vi.fn(),
+    saveDashboardEdit: vi.fn().mockResolvedValue({ kind: "saved" }),
+  };
 });
-vi.mock("@/lib/analytics/AnalyticsClient", () => { return { AnalyticsClient: { logEvent: vi.fn() } }; });
-afterEach(() => { window.localStorage.clear(); vi.clearAllMocks(); });
+vi.mock("@/lib/analytics/AnalyticsClient", () => {
+  return { AnalyticsClient: { logEvent: vi.fn() } };
+});
+afterEach(() => {
+  window.localStorage.clear();
+  vi.clearAllMocks();
+});
 
 describe("confirmed rename identity on the actual conversation host", () => {
-  it.each(["explorer", "shadowed editor", "cancelled"] as const)("keeps follow-up identity safe after a rename card on the Explorer: %s", async (mode) => {
-    const { prompt, outcome, result, candidate, shadowSet, registryShadowSet, activeAliasCount, before, after, submissionCount } = await runRenameFollowupScenario(mode);
-    const line = prompt.match(/<dashboard_card>[^\n]*<\/dashboard_card>/)?.[0] ?? "";
-    expect(line).not.toContain(RENAMED_DASHBOARD_TITLE);
-    expect(registryShadowSet).toBe(shadowSet);
-    expect([...(shadowSet ?? [])]).toEqual(mode === "shadowed editor" ? ["[dashboard 1]"] : []);
-    expect(submissionCount).toBe(0);
-    expect(after).toBe(before);
-    if (mode === "cancelled") {
-      expect(line).toContain("Cancelled");
-      expect(activeAliasCount).toBe(0);
-      expect(outcome).toBe("not_found");
-      expect(saveDashboardEdit).not.toHaveBeenCalled();
-    } else {
-      expect(line.match(/\[dashboard \d+\]/g) ?? []).toHaveLength(1);
-      expect(line).toContain("Confirmed: renamed [dashboard 1]");
-      expect(outcome).toBe("card_shown");
-      expect(result.content?.filter((part) => { return part.type === "data"; })).toEqual([
-        expect.objectContaining({ data: expect.objectContaining({ candidates: [candidate] }) }),
-      ]);
-      expect(saveDashboardEdit).toHaveBeenCalledTimes(1);
-    }
-  });
+  it.each(["explorer", "shadowed editor", "cancelled"] as const)(
+    "keeps follow-up identity safe after a rename card on the Explorer: %s",
+    async (mode) => {
+      const {
+        prompt,
+        outcome,
+        result,
+        candidate,
+        shadowSet,
+        registryShadowSet,
+        activeAliasCount,
+        before,
+        after,
+        submissionCount,
+      } = await runRenameFollowupScenario(mode);
+      const line =
+        prompt.match(/<dashboard_card>[^\n]*<\/dashboard_card>/)?.[0] ?? "";
+      expect(line).not.toContain(RENAMED_DASHBOARD_TITLE);
+      expect(registryShadowSet).toBe(shadowSet);
+      expect([...(shadowSet ?? [])]).toEqual(
+        mode === "shadowed editor" ? ["[dashboard 1]"] : [],
+      );
+      expect(submissionCount).toBe(0);
+      expect(after).toBe(before);
+      if (mode === "cancelled") {
+        expect(line).toContain("Cancelled");
+        expect(activeAliasCount).toBe(0);
+        expect(outcome).toBe("not_found");
+        expect(saveDashboardEdit).not.toHaveBeenCalled();
+      } else {
+        expect(line.match(/\[dashboard \d+\]/g) ?? []).toHaveLength(1);
+        expect(line).toContain("Confirmed: renamed [dashboard 1]");
+        expect(outcome).toBe("card_shown");
+        expect(
+          result.content?.filter((part) => {
+            return part.type === "data";
+          }),
+        ).toEqual([
+          expect.objectContaining({
+            data: expect.objectContaining({ candidates: [candidate] }),
+          }),
+        ]);
+        expect(saveDashboardEdit).toHaveBeenCalledTimes(1);
+      }
+    },
+  );
 });
