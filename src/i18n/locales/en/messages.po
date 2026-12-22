@@ -7990,6 +7990,10 @@ msgstr "{lengthValue} m"
 msgid "{0} detected"
 msgstr "{0} detected"
 
+#: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardEditCopy.ts
+msgid "The query result is shown. The dashboard was not renamed."
+msgstr "The query result is shown. The dashboard was not renamed."
+
 #: src/views/WorkspaceSettingsPage/WorkspaceDangerZone.tsx
 msgid "Delete this workspace"
 msgstr "Delete this workspace"
@@ -10664,6 +10668,10 @@ msgid "{totalCount, plural, one {# feature} other {# features}} in {layerName} "
 "within {distanceText} of {sourceLayerName}"
 msgstr "{totalCount, plural, one {# feature} other {# features}} in {layerName} "
 "within {distanceText} of {sourceLayerName}"
+
+#: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardEditCopy.ts
+msgid "The query result is shown. No block was added to the dashboard."
+msgstr "The query result is shown. No block was added to the dashboard."
 
 #: src/components/Nux/tutorials/firstDashboard/firstDashboard.ts
 msgid "Let's let others see your dashboard"

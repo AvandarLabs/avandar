@@ -203,6 +203,9 @@ function _replyTextOf(options: {
     return { text: turn.copy.chartNotBuilt };
   }
   const copyOptions = _dashboardActionCopyOptions(reply);
+  if (!copyOptions && reply.state?.skippedDashboardAction && reply.state.lastQuery?.outcome.kind === "rows") {
+    return { text: dashboardEditCopy({ kind: reply.state.skippedDashboardAction, outcome: "skipped" }) };
+  }
   return copyOptions
     ? {
         text: dashboardEditCopy(copyOptions),

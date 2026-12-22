@@ -7749,6 +7749,10 @@ msgstr "{lengthValue} m"
 msgid "{0} detected"
 msgstr "已偵測到 {0}"
 
+#: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardEditCopy.ts
+msgid "The query result is shown. The dashboard was not renamed."
+msgstr ""
+
 #: src/views/WorkspaceSettingsPage/WorkspaceDangerZone.tsx
 msgid "Delete this workspace"
 msgstr "刪除此工作區"
@@ -10349,6 +10353,10 @@ msgid "{totalCount, plural, one {# feature} other {# features}} in {layerName} "
 "within {distanceText} of {sourceLayerName}"
 msgstr "{totalCount, plural, one {# 個圖徵} other {# 個圖徵}} 位於 {layerName} 中，距離 "
 "{sourceLayerName} {distanceText} 以內"
+
+#: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardEditCopy.ts
+msgid "The query result is shown. No block was added to the dashboard."
+msgstr ""
 
 #: src/components/Nux/tutorials/firstDashboard/firstDashboard.ts
 msgid "Let's let others see your dashboard"

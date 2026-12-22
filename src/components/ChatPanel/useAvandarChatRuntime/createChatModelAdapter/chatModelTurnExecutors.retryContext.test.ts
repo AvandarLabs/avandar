@@ -1,3 +1,5 @@
+import { OpenRouterUsage } from "@sbfn/chat/PostChatMessages/openRouter/OpenRouterUsage.ts";
+import { runChatTurn } from "@sbfn/chat/PostChatMessages/runChatTurn/runChatTurn.ts";
 import { Model } from "@avandar/models";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
@@ -11,6 +13,9 @@ import type { Workspace } from "$/models/Workspace/Workspace";
 import type { ChatRuntimeCopy } from "@/components/ChatPanel/useAvandarChatRuntime/chatRuntimeTurnHelpers";
 import type { CreateChatModelAdapterOptions } from "@/components/ChatPanel/useAvandarChatRuntime/createChatModelAdapter/createChatModelAdapter";
 
+const sendOpenRouterRequestMock = vi.fn();
+vi.mock("@sbfn/chat/PostChatMessages/openRouter/sendOpenRouterRequest.ts", () => ({ sendOpenRouterRequest: (...args: unknown[]) => sendOpenRouterRequestMock(...args) }));
+
 const DASHBOARD_ID = "11111111-1111-4111-8111-111111111111";
 
 function _makeAdapterOptions(options: {
@@ -23,7 +28,7 @@ function _makeAdapterOptions(options: {
     copyRef: { current: {} as ChatRuntimeCopy },
     parseSqlRef: { current: vi.fn() },
     dashboardEditorStateRef: { current: {} },
-    dataExplorerDispatch: {},
+    dataExplorerDispatch: { setRawSql: vi.fn(), setNlPrompt: vi.fn(), applySqlMapping: vi.fn(), applyChatQueryViz: vi.fn() },
     dashboardEditorDispatch: {},
     chatPanelDispatch: { setPendingClarification: vi.fn() },
     dashboardEditBridge: {
@@ -107,6 +112,7 @@ async function _runTurnAndRetry(options: {
   const route = options.editorRoute ?? { dashboardId: DASHBOARD_ID, epoch: 1 };
   const adapterOptions = _makeAdapterOptions({ submit, route });
   const firstResult = await _runSingleHostedTurn({ adapterOptions, route });
+  expect(postSpy).toHaveBeenCalledTimes(1);
   await _runSingleHostedTurn({ adapterOptions, route });
   const call = postSpy.mock.calls[1]?.[0] as
     | { body?: { retryContext?: unknown } }
@@ -118,6 +124,19 @@ async function _runTurnAndRetry(options: {
 describe("chatModelTurnExecutors hosted dashboard retryContext", () => {
   beforeEach(() => {
     vi.restoreAllMocks();
+  });
+
+  it("keeps mixed SQL and rename out of visible text and retry context", async () => {
+    sendOpenRouterRequestMock.mockReset().mockResolvedValueOnce({ text: "Counted and renamed dashboard", message: { tool_calls: [
+      { function: { name: "generateSql", arguments: JSON.stringify({ sql: "SELECT 1", summary: "Counted and renamed dashboard" }) } },
+      { function: { name: "renameDashboard", arguments: JSON.stringify({ title: "New" }) } },
+    ] }, usage: OpenRouterUsage.empty });
+    const turn = await runChatTurn({ messages: _TEST_MESSAGES, context: Model.make("ChatPageContext", { app: "dashboards", dashboardId: DASHBOARD_ID }), model: "test", retryContext: undefined, schema: { datasets: [], columns: [], concepts: [], conceptAttributes: [], conceptStatuses: [] }, apiKey: "test", referer: "https://test.local" });
+    expect(turn.attemptCount).toBe(1);
+    expect(sendOpenRouterRequestMock).toHaveBeenCalledTimes(1);
+    const { firstResult, retryContext } = await _runTurnAndRetry({ firstResponse: turn.result, submitOutcome: "applied" });
+    expect(JSON.stringify(firstResult.content)).not.toMatch(/renamed/i);
+    expect(JSON.stringify(retryContext)).not.toMatch(/rename/i);
   });
 
   it("sends a model-safe rename marker without leaking the bare title or display copy", async () => {

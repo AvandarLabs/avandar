@@ -106,14 +106,12 @@ function _throwIfModelCallFailed(options: {
 
 /** Whether the answer ended on a chart whose query cap ran out. */
 function _endedOnFailedChart({
-  lastToolNames,
   state,
 }: Readonly<{
-  lastToolNames: readonly string[];
   state: DataAgentRunState;
 }>): boolean {
   return (
-    lastToolNames.includes(ADD_DASHBOARD_BLOCK_TOOL.name) &&
+    state.dashboardChartAttempted === true &&
     !state.dashboardBlock &&
     !state.dashboardAction &&
     state.queryRuns >= MAX_QUERY_RUNS_PER_ANSWER
@@ -135,11 +133,10 @@ function _toolNamesOfLastAssistant(
  * reply can write the failure's words in the user's language.
  */
 export function getDataAgentReplyFailure(
-  messages: Agent["state"]["messages"],
+  _messages: Agent["state"]["messages"],
   state: DataAgentRunState,
 ): DataAgentReplyFailure | undefined {
   return _endedOnFailedChart({
-    lastToolNames: _toolNamesOfLastAssistant(messages),
     state,
   })
     ? "chart_not_built"
@@ -158,7 +155,7 @@ export function getDataAgentReplyText(
   const endedOnToolCall = lastToolNames.length > 0;
   if (
     (endedOnToolCall && state.isWaitingForUser) ||
-    _endedOnFailedChart({ lastToolNames, state })
+    _endedOnFailedChart({ state })
   ) {
     return "";
   }

@@ -45,6 +45,8 @@ export type DataAgentRunState = {
    * model-safe values so reply text can be rendered and unmasked for display.
    */
   dashboardAction?: DataAgentDashboardAction;
+  skippedDashboardAction?: "rename" | "insert";
+  dashboardChartAttempted?: boolean;
   questions: DataAgentQuestionRecord[];
   /** A question card is on screen, so the turn ends until the user answers. */
   isWaitingForUser: boolean;
@@ -93,6 +95,8 @@ export function beginDataAgentRun(
     lastQuery: undefined,
     dashboardBlock: undefined,
     dashboardAction: undefined,
+    skippedDashboardAction: undefined,
+    dashboardChartAttempted: undefined,
     userTexts: [...previous.userTexts, latestQuestion ?? message],
   };
 }

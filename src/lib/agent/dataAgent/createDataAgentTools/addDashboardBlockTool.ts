@@ -205,6 +205,7 @@ function _precheckAddBlock(
     });
   }
   if (context.state.dashboardBlock || context.state.dashboardAction) {
+    context.state.skippedDashboardAction = "insert";
     return _reply({
       text: "Only one block per answer. Tell the user what else you would add.",
       outcome: "second_block",
@@ -212,6 +213,7 @@ function _precheckAddBlock(
     });
   }
   if (context.state.hasTerminatedTurn) {
+    context.state.skippedDashboardAction = "insert";
     return _reply({
       text: "This turn has already completed an action.",
       outcome: "already_terminated",
@@ -244,6 +246,9 @@ async function _executeAddBlock(options: {
       outcome: "invalid",
       flags: { isError: true },
     });
+  }
+  if (parsed.block.kind === "DataViz") {
+    context.state.dashboardChartAttempted = true;
   }
   const checked: CheckedBlock =
     parsed.block.kind === "DataViz"

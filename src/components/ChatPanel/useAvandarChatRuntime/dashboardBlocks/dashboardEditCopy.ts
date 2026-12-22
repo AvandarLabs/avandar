@@ -3,6 +3,7 @@ import { msg } from "@lingui/core/macro";
 
 /** Outcome of a dashboard rename or block insertion shown to the user. */
 export type DashboardEditCopyOutcome =
+  | "skipped"
   | "applied"
   | "fallback"
   | "unchanged"
@@ -17,6 +18,8 @@ function _renameCopy(options: {
 }): string {
   const { title, outcome } = options;
   switch (outcome) {
+    case "skipped":
+      return i18n._(msg`The query result is shown. The dashboard was not renamed.`);
     case "applied":
     case "fallback":
       return i18n._(
@@ -39,6 +42,8 @@ function _renameCopy(options: {
 
 function _insertCopy(outcome: DashboardEditCopyOutcome): string {
   switch (outcome) {
+    case "skipped":
+      return i18n._(msg`The query result is shown. No block was added to the dashboard.`);
     case "applied":
       return i18n._(
         msg`Added the block to your dashboard. Remember to Save your changes.`,

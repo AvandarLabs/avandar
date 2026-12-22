@@ -73,6 +73,7 @@ async function _executeRenameDashboard(options: {
 }): Promise<RenameToolResult> {
   const { context, params } = options;
   if (context.state.dashboardAction || context.state.dashboardBlock) {
+    context.state.skippedDashboardAction = "rename";
     return _reply({
       text: "Only one dashboard edit can be applied per answer.",
       outcome: "already_applied",
@@ -80,6 +81,7 @@ async function _executeRenameDashboard(options: {
     });
   }
   if (context.state.hasTerminatedTurn) {
+    context.state.skippedDashboardAction = "rename";
     return _reply({
       text: "This turn has already completed an action.",
       outcome: "already_terminated",
