@@ -11995,6 +11995,11 @@ msgstr "Tipo de visualización"
 msgid "Latitude and longitude must both be numbers."
 msgstr "La latitud y la longitud deben ser números."
 
+#: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardStatusMessage.tsx
+msgid "Confirmed the item matched the open editor draft while the editor had "
+"unsaved changes. Save the dashboard to keep unsaved changes."
+msgstr ""
+
 #: src/views/DataExplorerApp/DataExplorerSaveMenu/DataExplorerDeleteDatasetMenuItem.tsx
 #: src/views/DataExplorerApp/OpenDatasetDrawer/SavedDatasetsView.tsx
 #: src/views/DataManagerApp/DatasetMetaView/DatasetActionsMenu/DatasetActionsMenu.tsx
@@ -13800,10 +13805,10 @@ msgid "Current Plan"
 msgstr "Plan actual"
 
 #: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardStatusMessage.tsx
-msgid "Confirmed while the open editor had that unsaved title. Save the "
-"dashboard to keep unsaved changes."
-msgstr "Confirmado mientras el editor abierto tenía ese título sin guardar. "
-"Guarda el panel para conservar los cambios sin guardar."
+#~ msgid "Confirmed while the open editor had that unsaved title. Save the "
+#~ "dashboard to keep unsaved changes."
+#~ msgstr "Confirmado mientras el editor abierto tenía ese título sin guardar. "
+#~ "Guarda el panel para conservar los cambios sin guardar."
 
 #: shared/copy/resourceTypeLabel.ts
 msgid "map"
@@ -13876,10 +13881,10 @@ msgid "Avandar can import CSV, Excel, and PDF files."
 msgstr "Avandar puede importar archivos CSV, Excel y PDF."
 
 #: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardStatusMessage.tsx
-msgid "Confirmed while it was already unsaved in the open editor. Save the "
-"dashboard to keep unsaved changes."
-msgstr "Confirmado mientras ya estaba sin guardar en el editor abierto. Guarda "
-"el panel para conservar los cambios sin guardar."
+#~ msgid "Confirmed while it was already unsaved in the open editor. Save the "
+#~ "dashboard to keep unsaved changes."
+#~ msgstr "Confirmado mientras ya estaba sin guardar en el editor abierto. Guarda "
+#~ "el panel para conservar los cambios sin guardar."
 
 #: src/views/GisApp/panels/MapStatusCard/MapPartialMappingStatus.tsx
 msgid "Some rows have an empty latitude or longitude."
@@ -16617,6 +16622,11 @@ msgstr "Actualizando plan a {newPlanName} ({newPlanSubType})"
 msgid "SELECT expression of type \"{exprType}\" is not supported by the form."
 msgstr "La expresión SELECT de tipo \"{exprType}\" no es compatible con el "
 "formulario."
+
+#: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardStatusMessage.tsx
+msgid "Confirmed the title matched the open editor draft while the editor had "
+"unsaved changes. Save the dashboard to keep unsaved changes."
+msgstr ""
 
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/PlaceMapTool.tsx
 msgid "Add a place"

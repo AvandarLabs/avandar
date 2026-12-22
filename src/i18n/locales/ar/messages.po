@@ -11775,6 +11775,11 @@ msgstr "نوع التصويرية"
 msgid "Latitude and longitude must both be numbers."
 msgstr "يجب أن يكون كل من خط العرض وخط الطول رقمًا."
 
+#: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardStatusMessage.tsx
+msgid "Confirmed the item matched the open editor draft while the editor had "
+"unsaved changes. Save the dashboard to keep unsaved changes."
+msgstr ""
+
 #: src/views/DataExplorerApp/DataExplorerSaveMenu/DataExplorerDeleteDatasetMenuItem.tsx
 #: src/views/DataExplorerApp/OpenDatasetDrawer/SavedDatasetsView.tsx
 #: src/views/DataManagerApp/DatasetMetaView/DatasetActionsMenu/DatasetActionsMenu.tsx
@@ -13545,9 +13550,9 @@ msgid "Current Plan"
 msgstr "الخطة الحالية"
 
 #: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardStatusMessage.tsx
-msgid "Confirmed while the open editor had that unsaved title. Save the "
-"dashboard to keep unsaved changes."
-msgstr ""
+#~ msgid "Confirmed while the open editor had that unsaved title. Save the "
+#~ "dashboard to keep unsaved changes."
+#~ msgstr ""
 
 #: shared/copy/resourceTypeLabel.ts
 msgid "map"
@@ -13618,9 +13623,9 @@ msgid "Avandar can import CSV, Excel, and PDF files."
 msgstr "يمكن لـ Avandar استيراد ملفات CSV وExcel وPDF."
 
 #: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardStatusMessage.tsx
-msgid "Confirmed while it was already unsaved in the open editor. Save the "
-"dashboard to keep unsaved changes."
-msgstr ""
+#~ msgid "Confirmed while it was already unsaved in the open editor. Save the "
+#~ "dashboard to keep unsaved changes."
+#~ msgstr ""
 
 #: src/views/GisApp/panels/MapStatusCard/MapPartialMappingStatus.tsx
 msgid "Some rows have an empty latitude or longitude."
@@ -16302,6 +16307,11 @@ msgstr "ترقية الخطة إلى {newPlanName} ({newPlanSubType})"
 #: shared/copy/sqlFailedMappingReasonLabel.ts
 msgid "SELECT expression of type \"{exprType}\" is not supported by the form."
 msgstr "تعبير SELECT من النوع \"{exprType}\" غير مدعوم من النموذج."
+
+#: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardStatusMessage.tsx
+msgid "Confirmed the title matched the open editor draft while the editor had "
+"unsaved changes. Save the dashboard to keep unsaved changes."
+msgstr ""
 
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/PlaceMapTool.tsx
 msgid "Add a place"

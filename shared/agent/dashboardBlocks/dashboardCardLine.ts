@@ -36,14 +36,14 @@ export function formatDashboardCardLine(
   if (outcome.operation === "rename") {
     if (outcome.unchanged) {
       return outcome.isUnsaved
-        ? "<dashboard_card>Confirmed: matched an unsaved title in the open editor at confirmation time.</dashboard_card>"
+        ? "<dashboard_card>Confirmed: title matched the open editor draft while the editor had unsaved changes at confirmation time.</dashboard_card>"
         : "<dashboard_card>Confirmed: dashboard already had that title.</dashboard_card>";
     }
     return `<dashboard_card>Confirmed: renamed dashboard${where}.</dashboard_card>`;
   }
   if (outcome.unchanged) {
     return outcome.isUnsaved
-      ? `<dashboard_card>Confirmed: matched an unsaved item on ${quoteBlockText(mask(outcome.dashboardName))} in the open editor at confirmation time.</dashboard_card>`
+      ? `<dashboard_card>Confirmed: item on ${quoteBlockText(mask(outcome.dashboardName))} matched the open editor draft while the editor had unsaved changes at confirmation time.</dashboard_card>`
       : `<dashboard_card>Confirmed: already on ${quoteBlockText(mask(outcome.dashboardName))}.</dashboard_card>`;
   }
   const fallbackNote = outcome.fallback

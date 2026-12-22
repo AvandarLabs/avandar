@@ -49,7 +49,7 @@ describe("formatDashboardCardLine", () => {
         identity,
       ),
     ).toBe(
-      "<dashboard_card>Confirmed: matched an unsaved title in the open editor at confirmation time.</dashboard_card>",
+      "<dashboard_card>Confirmed: title matched the open editor draft while the editor had unsaved changes at confirmation time.</dashboard_card>",
     );
     expect(
       formatDashboardCardLine(

@@ -11447,6 +11447,11 @@ msgstr "可视化类型"
 msgid "Latitude and longitude must both be numbers."
 msgstr "纬度和经度必须都是数字。"
 
+#: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardStatusMessage.tsx
+msgid "Confirmed the item matched the open editor draft while the editor had "
+"unsaved changes. Save the dashboard to keep unsaved changes."
+msgstr ""
+
 #: src/views/DataExplorerApp/DataExplorerSaveMenu/DataExplorerDeleteDatasetMenuItem.tsx
 #: src/views/DataExplorerApp/OpenDatasetDrawer/SavedDatasetsView.tsx
 #: src/views/DataManagerApp/DatasetMetaView/DatasetActionsMenu/DatasetActionsMenu.tsx
@@ -13163,9 +13168,9 @@ msgid "Current Plan"
 msgstr "当前计划"
 
 #: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardStatusMessage.tsx
-msgid "Confirmed while the open editor had that unsaved title. Save the "
-"dashboard to keep unsaved changes."
-msgstr ""
+#~ msgid "Confirmed while the open editor had that unsaved title. Save the "
+#~ "dashboard to keep unsaved changes."
+#~ msgstr ""
 
 #: shared/copy/resourceTypeLabel.ts
 msgid "map"
@@ -13234,9 +13239,9 @@ msgid "Avandar can import CSV, Excel, and PDF files."
 msgstr "Avandar 可以导入 CSV、Excel 和 PDF 文件。"
 
 #: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardStatusMessage.tsx
-msgid "Confirmed while it was already unsaved in the open editor. Save the "
-"dashboard to keep unsaved changes."
-msgstr ""
+#~ msgid "Confirmed while it was already unsaved in the open editor. Save the "
+#~ "dashboard to keep unsaved changes."
+#~ msgstr ""
 
 #: src/views/GisApp/panels/MapStatusCard/MapPartialMappingStatus.tsx
 msgid "Some rows have an empty latitude or longitude."
@@ -15843,6 +15848,11 @@ msgstr "升级计划至 {newPlanName} ({newPlanSubType})"
 #: shared/copy/sqlFailedMappingReasonLabel.ts
 msgid "SELECT expression of type \"{exprType}\" is not supported by the form."
 msgstr "表单不支持类型为“{exprType}”的 SELECT 表达式。"
+
+#: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardStatusMessage.tsx
+msgid "Confirmed the title matched the open editor draft while the editor had "
+"unsaved changes. Save the dashboard to keep unsaved changes."
+msgstr ""
 
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/PlaceMapTool.tsx
 msgid "Add a place"

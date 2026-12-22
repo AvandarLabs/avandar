@@ -3,6 +3,8 @@ import { act, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { camelCaseKeysDeep } from "@avandar/utils";
 import { formatDashboardCardLine } from "$/agent/dashboardBlocks/dashboardCardLine";
+import { buildDashboardCardInputs } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/attachDashboardInventory";
+import { createTurnOptions } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/__tests__/dataAgentTurnHelpers.fixtures";
 import { DashboardClient } from "@/clients/dashboards/DashboardClient/DashboardClient";
 import * as UpdateRowModule from "@/clients/dashboards/updateDashboardRowIfUnchanged";
 import { UserClient } from "@/clients/UserClient";
@@ -313,6 +315,25 @@ describe("confirmAgentDashboardCard, saveDashboardEdit, and real bridge idempote
     _expectAnalyticsBlockCount({ calls: 3, blockCountAfter: 5 });
   });
 
+  it.each(["rename", "insert"] as const)("describes a persisted matching %s with an unrelated dirty block", async (kind) => {
+    let handles: BridgeHarnessHandles | undefined;
+    const card = AgentDashboardBlock.createEdit({ proposal: kind === "rename" ? { kind: "rename", title: "Saved Q1" } : { kind: "insert", block: { kind: "HeadingBlock", text: "Matched" }, placement: { edge: "bottom", fallback: false } }, candidates: [{ id: DASHBOARD_ID, name: "Saved Q1" }] });
+    const matchedId = `HeadingBlock-${card.cardId}-${DASHBOARD_ID}`;
+    const savedData = _makeTestPageData({ title: "Saved Q1", ids: [matchedId, "block-1"] });
+    render(<DashboardEditorStateManager.Provider><DashboardEditBridge pathname={EDIT_PATH}><RealEditorChild dashboardId={DASHBOARD_ID} initialData={savedData} onReady={(ready) => { handles = ready; }} /></DashboardEditBridge></DashboardEditorStateManager.Provider>);
+    await waitFor(() => expect(handles?.stateRef.current.activeDashboardId).toBe(DASHBOARD_ID));
+    act(() => handles!.dispatch.updateEditorData(_makeTestPageData({ title: "Saved Q1", ids: [matchedId, "block-1", "dirty-block"] })));
+    let promise!: ReturnType<typeof confirmAgentDashboardCard>;
+    act(() => { promise = confirmAgentDashboardCard({ card, dashboard: card.candidates[0]!, identity: IDENTITY, editor: { activeDashboardId: DASHBOARD_ID, editorData: handles!.stateRef.current.editorData, dispatch: handles!.dispatch, bridge: handles!.bridge } }); });
+    const status = await promise;
+    expect(status).toMatchObject({ status: "confirmed", unchanged: true, isUnsaved: true });
+    render(<AgentDashboardStatusMessage status={status} />);
+    expect(screen.getByText(/matched the open editor draft while the editor had unsaved changes/i)).toBeInTheDocument();
+    const inputs = buildDashboardCardInputs({ turn: { ...createTurnOptions(), workspaceId: WORKSPACE_ID, currentUser: { id: "u-1" } as never, sessionId: "s-1" }, isHosted: false, mask: (text) => text });
+    expect(inputs.dashboardCardLines?.[0]).toContain("matched the open editor draft while the editor had unsaved changes at confirmation time");
+    expect(inputs.dashboardCardLines?.[0]).not.toMatch(/unsaved (title|item)/);
+  });
+
   it("keeps dirty-unchanged rename UI and model recap historically accurate after discarding the unsaved draft", async () => {
     let handles: BridgeHarnessHandles | undefined;
     const savedData = _makeTestPageData({ title: "Saved Q1", ids: ["block-1"] });
@@ -376,7 +397,7 @@ describe("confirmAgentDashboardCard, saveDashboardEdit, and real bridge idempote
     render(<AgentDashboardStatusMessage status={status} />);
     expect(
       screen.getByText(
-        "Confirmed while the open editor had that unsaved title. Save the dashboard to keep unsaved changes.",
+        "Confirmed the title matched the open editor draft while the editor had unsaved changes. Save the dashboard to keep unsaved changes.",
       ),
     ).toBeInTheDocument();
     const recap = formatDashboardCardLine(
@@ -392,7 +413,7 @@ describe("confirmAgentDashboardCard, saveDashboardEdit, and real bridge idempote
       },
     );
     expect(recap).toBe(
-      "<dashboard_card>Confirmed: matched an unsaved title in the open editor at confirmation time.</dashboard_card>",
+      "<dashboard_card>Confirmed: title matched the open editor draft while the editor had unsaved changes at confirmation time.</dashboard_card>",
     );
   });
 });
