@@ -49,7 +49,10 @@ export function isTurnTrayUnknown(
   );
 }
 
-/** Builds local reply restoration for `buildAgentTurnInputs` on hosted turns. */
+/**
+ * Builds local reply restoration for `buildAgentTurnInputs` so hosted turn
+ * replies can show restored placeholder values and dashboard names.
+ */
 export function buildHostedReplyInputs(options: {
   hostedMasker: ReturnType<typeof createHostedDashboardNameMasker> | undefined;
   vault: SqlPlaceholderVault;
@@ -64,7 +67,8 @@ export function buildHostedReplyInputs(options: {
         vault.unmaskText(text),
       );
       return hideEarlierDashboardRefs(restored.text).replaceAll(
-        "[earlier dashboard]", "[dashboard]",
+        "[earlier dashboard]",
+        "[dashboard]",
       );
     },
   };

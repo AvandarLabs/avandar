@@ -31,9 +31,7 @@ function _queueMockSave(args: PendingSave["args"]): Promise<Dashboard.T> {
           ...current,
           ...args.data,
           config: args.data.config as Dashboard.T["config"],
-          updatedAt: new Date(
-            Date.parse(current.updatedAt) + 1,
-          ).toISOString(),
+          updatedAt: new Date(Date.parse(current.updatedAt) + 1).toISOString(),
         };
         storedRows.set(args.id, savedRow);
         resolve(savedRow);
@@ -70,4 +68,3 @@ vi.mock("@/clients/dashboards/DashboardClient/DashboardClient", () => {
     },
   };
 });
-

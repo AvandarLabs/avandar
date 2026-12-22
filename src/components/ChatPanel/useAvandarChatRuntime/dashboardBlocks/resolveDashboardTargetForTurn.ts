@@ -25,8 +25,12 @@ function _contextDashboardsOf(
   ];
   const activeKeys = new Set(activeRefs.map(ChatMentionToken.buildRefKey));
   const activeContexts = [...(gadgetContext?.contexts?.entries() ?? [])]
-    .filter(([key]) => {return activeKeys.has(key)})
-    .map(([, context]) => {return context});
+    .filter(([key]) => {
+      return activeKeys.has(key);
+    })
+    .map(([, context]) => {
+      return context;
+    });
   return activeContexts.flatMap((context) => {
     return context.kind === "dashboard"
       ? [{ id: context.ref.gadgetId, name: context.name }]
@@ -95,4 +99,3 @@ export async function resolveDashboardTargetForTurn(options: {
     return undefined;
   }
 }
-

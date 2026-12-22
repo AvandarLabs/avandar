@@ -1,8 +1,4 @@
 import "./offlineDataAgent.agentAndRouting.setup";
-import {
-  deferredOfflineRouting as _deferred,
-  expectSuccessorRouterHistory as _expectSuccessorRouterHistory,
-} from "./offlineDataAgent.agentAndRouting.fixtures";
 import { describe, expect, it, vi } from "vitest";
 import {
   createHost,
@@ -17,6 +13,10 @@ import {
   routeOfflineMessageByRules,
 } from "@/lib/agent/dataAgent/offline/classifyOfflineMessage/classifyOfflineMessage";
 import { createOfflineDataAgent } from "@/lib/agent/dataAgent/offline/createOfflineDataAgent/createOfflineDataAgent";
+import {
+  deferredOfflineRouting as _deferred,
+  expectSuccessorRouterHistory as _expectSuccessorRouterHistory,
+} from "./offlineDataAgent.agentAndRouting.fixtures";
 import type { LocalLlmCompletion } from "@/lib/agent/localModels/LocalLlm";
 
 describe("createOfflineDataAgent", () => {
@@ -27,7 +27,9 @@ describe("createOfflineDataAgent", () => {
     const host = createHost();
     const readColumnValues = vi
       .fn(host.readColumnValues)
-      .mockImplementationOnce(() => {return profile.promise});
+      .mockImplementationOnce(() => {
+        return profile.promise;
+      });
     const { llm, requests } = createLlm([
       '{"route":"data"}',
       '{"route":"chat"}',
@@ -64,7 +66,9 @@ describe("createOfflineDataAgent", () => {
       message: "covid after cancellation",
     });
     expect(
-      readColumnValues.mock.calls.filter(([sql]) => {return sql.includes("concat_ws")}),
+      readColumnValues.mock.calls.filter(([sql]) => {
+        return sql.includes("concat_ws");
+      }),
     ).toHaveLength(2);
     expect(readColumnValues).toHaveBeenCalledTimes(3);
   });
@@ -106,11 +110,13 @@ describe("createOfflineDataAgent", () => {
       },
     ]);
     const canceled = agent.ask(dashboardEdit!, { signal: controller.signal });
-    await vi.waitFor(() =>
-      {return expect(
-        readColumnValues.mock.calls.some(([sql]) => {return sql.includes("lower(")}),
-      ).toBe(true)},
-    );
+    await vi.waitFor(() => {
+      return expect(
+        readColumnValues.mock.calls.some(([sql]) => {
+          return sql.includes("lower(");
+        }),
+      ).toBe(true);
+    });
     controller.abort();
     deferLookup = false;
     match.resolve([]);
@@ -124,9 +130,9 @@ describe("createOfflineDataAgent", () => {
       previousMessage: "covid in a few words",
       message: "covid in georgia",
     });
-    const answers = requests.filter(
-      (request) => {return request.modelId === "answer-model"},
-    );
+    const answers = requests.filter((request) => {
+      return request.modelId === "answer-model";
+    });
     expect(answers).toHaveLength(3);
     expect(JSON.stringify(answers[1]!.jsonSchema)).not.toContain('"reply"');
     expect(JSON.stringify(answers[1]!.jsonSchema)).not.toContain(
@@ -178,7 +184,9 @@ describe("createOfflineDataAgent", () => {
           ? { name: "AbortError" }
           : { message: "Profile failed before routing" },
       );
-      await vi.waitFor(() => {return expect(requests).toHaveLength(1)});
+      await vi.waitFor(() => {
+        return expect(requests).toHaveLength(1);
+      });
       // Let Node report an unobserved rejection before routing ends.
       await new Promise<void>((resolve) => {
         setTimeout(resolve, 0);
@@ -200,9 +208,9 @@ describe("createOfflineDataAgent", () => {
         message: "covid after rejection",
       });
       expect(
-        readColumnValues.mock.calls.filter(([sql]) =>
-          {return sql.includes("concat_ws")},
-        ),
+        readColumnValues.mock.calls.filter(([sql]) => {
+          return sql.includes("concat_ws");
+        }),
       ).toHaveLength(2);
     },
   );

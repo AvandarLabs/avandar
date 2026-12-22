@@ -1,9 +1,4 @@
 import "./DashboardEditorView.saveQueue.setup";
-import {
-  pendingSaves,
-  saveDashboard,
-  storedRows,
-} from "./DashboardEditorView.saveQueue.fixtures";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -15,6 +10,11 @@ import {
   waitForPendingDashboardSaves,
 } from "@/views/DashboardApp/DashboardEditorView/dashboardSaveQueue";
 import { DashboardEditorTestFixtures } from "./DashboardEditorTestFixtures";
+import {
+  pendingSaves,
+  saveDashboard,
+  storedRows,
+} from "./DashboardEditorView.saveQueue.fixtures";
 import { resetCurrentPuckMockData } from "./PuckMock.helpers";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
 import type { ReactElement } from "react";

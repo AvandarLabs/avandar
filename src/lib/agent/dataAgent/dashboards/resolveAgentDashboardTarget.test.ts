@@ -18,21 +18,27 @@ import type {
 } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentConversation.types";
 import type { ResolveAgentDashboardTargetOptions } from "@/lib/agent/dataAgent/dashboards/resolveAgentDashboardTarget";
 
-vi.mock("@/clients/dashboards/agentDashboards/agentDashboards", () => {return {
-  canEditDashboard: vi.fn().mockResolvedValue(true),
-  loadWorkspaceDashboardCandidates: vi.fn().mockResolvedValue([]),
-  saveDashboardEdit: vi.fn().mockResolvedValue({ kind: "saved" }),
-}});
-vi.mock("@/lib/analytics/AnalyticsClient", () => {return {
-  AnalyticsClient: { logEvent: vi.fn().mockResolvedValue(undefined) },
-}});
+vi.mock("@/clients/dashboards/agentDashboards/agentDashboards", () => {
+  return {
+    canEditDashboard: vi.fn().mockResolvedValue(true),
+    loadWorkspaceDashboardCandidates: vi.fn().mockResolvedValue([]),
+    saveDashboardEdit: vi.fn().mockResolvedValue({ kind: "saved" }),
+  };
+});
+vi.mock("@/lib/analytics/AnalyticsClient", () => {
+  return {
+    AnalyticsClient: { logEvent: vi.fn().mockResolvedValue(undefined) },
+  };
+});
 
 beforeEach(() => {
   vi.mocked(canEditDashboard).mockResolvedValue(true);
   vi.mocked(loadWorkspaceDashboardCandidates).mockResolvedValue([]);
   vi.mocked(saveDashboardEdit).mockResolvedValue({ kind: "saved" });
 });
-afterEach(() => {return vi.restoreAllMocks()});
+afterEach(() => {
+  return vi.restoreAllMocks();
+});
 
 const COVID = { id: "d-covid", name: "COVID 2022" };
 const MORTALITY = { id: "d-mortality", name: "Mortality" };
@@ -288,7 +294,9 @@ describe("resolveAgentDashboardTarget", () => {
           requested: '"[dashboard 1]"',
           openEditorDashboardId: aliasTarget.id,
           pageDashboard: aliasTarget,
-          resolveDashboardAlias: () => {return aliasTarget.id},
+          resolveDashboardAlias: () => {
+            return aliasTarget.id;
+          },
           loadWorkspaceDashboards: async () => {
             return [aliasTarget, literalTarget];
           },
@@ -303,7 +311,9 @@ describe("resolveAgentDashboardTarget", () => {
       await resolveAgentDashboardTarget(
         _options({
           requested: "[dashboard 1]",
-          loadWorkspaceDashboards: async () => {return [literalTarget]},
+          loadWorkspaceDashboards: async () => {
+            return [literalTarget];
+          },
         }),
       ),
     ).toEqual({ kind: "card", candidates: [literalTarget] });

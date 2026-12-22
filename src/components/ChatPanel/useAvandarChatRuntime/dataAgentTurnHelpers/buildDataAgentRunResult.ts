@@ -107,7 +107,8 @@ type BuildDataAgentRunResultOptions = {
 };
 
 /**
- * Builds display content and model-safe metadata for `askConversationDataAgent`.
+ * Builds reply display content and model-safe metadata for the result returned
+ * by `askConversationDataAgent`.
  */
 export function buildDataAgentRunResult(
   options: BuildDataAgentRunResultOptions,

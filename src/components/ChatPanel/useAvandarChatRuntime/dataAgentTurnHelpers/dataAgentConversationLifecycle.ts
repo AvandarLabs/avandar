@@ -189,7 +189,9 @@ async function _resolveExistingConversation(options: {
     conversation,
     isNew: false,
     owned: isOwner(),
-    isRetry: kind === "same_thread" && lastAsk?.isKept === true &&
+    isRetry:
+      kind === "same_thread" &&
+      lastAsk?.isKept === true &&
       turn.isOffline !== true,
     isOwner,
   };
@@ -213,7 +215,9 @@ export async function resolveTurnConversation(
   const existing = conversations.get(key);
   if (existing) {
     const resolved = await _resolveExistingConversation({
-      conversation: existing, turn, isOwner,
+      conversation: existing,
+      turn,
+      isOwner,
     });
     if (!isOwner()) {
       return _unownedConversation({ conversation: existing, isOwner });

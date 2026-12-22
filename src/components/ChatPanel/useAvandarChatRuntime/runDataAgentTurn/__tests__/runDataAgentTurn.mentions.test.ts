@@ -1,12 +1,5 @@
 // @vitest-environment happy-dom
 import "./runDataAgentTurn.mentions.setup";
-import {
-  askMock,
-  createDataAgentMock,
-  createAgentPageContextMock,
-  getAllDatasetsMock,
-  showQueryInChatMock,
-} from "./runDataAgentTurn.mentions.fixtures";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ChatMentionToken } from "$/agent/mentions/ChatMentionToken";
 import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
@@ -27,6 +20,13 @@ import {
   OTHER_DATASET_REF,
   OTHER_DATASET_TOKEN,
 } from "./runDataAgentTurn.fixtures";
+import {
+  askMock,
+  createDataAgentMock,
+  createAgentPageContextMock,
+  getAllDatasetsMock,
+  showQueryInChatMock,
+} from "./runDataAgentTurn.mentions.fixtures";
 import type { Gadget } from "$/models/gadgets/Gadget/Gadget";
 import type { ThreadMessages } from "@/components/ChatPanel/useAvandarChatRuntime/createChatModelAdapter/prepareTurnMessages";
 import type { DataAgentHost } from "@/lib/agent/dataAgent/DataAgentHost";
@@ -341,9 +341,11 @@ describe("runDataAgentTurn attached and mentioned gadgets", () => {
           activeDashboardId: DASHBOARD_ID,
           route: { dashboardId: DASHBOARD_ID, epoch: 1 },
           dispatch: { queuePendingEdit },
-          getState: () => {return {
-            editorData: { root: { props: {} }, content: [] },
-          }},
+          getState: () => {
+            return {
+              editorData: { root: { props: {} }, content: [] },
+            };
+          },
         }),
       },
       makeAgentPage(`/acme/dashboards/edit/${DASHBOARD_ID}`),

@@ -1,6 +1,6 @@
-import { buildDataAgentRunResult } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/buildDataAgentRunResult";
 import { ChatMentionToken } from "$/agent/mentions/ChatMentionToken";
 import { buildAgentTurnText } from "$/agent/pageContext/buildAgentTurnText";
+import { buildDataAgentRunResult } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/buildDataAgentRunResult";
 import {
   askAndRememberBlocks,
   isTurnKept,
@@ -110,9 +110,9 @@ function _namedMessages(options: {
       ? hideEarlierDashboardRefs(hideEarlierPlaceholders(text))
       : text;
   };
-  const latestUserIndex = turn.apiMessages.findLastIndex(
-    (message) => {return message.role === "user"},
-  );
+  const latestUserIndex = turn.apiMessages.findLastIndex((message) => {
+    return message.role === "user";
+  });
   return turn.apiMessages.map((message, index) => {
     const text = readText(message.content);
     if (!inputs) {
@@ -234,6 +234,28 @@ type RunOwnedConversationOptions = {
   isOwner: () => boolean;
 };
 
+function _askWithBlocks(options: {
+  conversation: DataAgentConversation;
+  turn: Readonly<DataAgentTurnOptions>;
+  blocks: AgentContextBlocks;
+  built: ReturnType<typeof _buildTurnText>;
+}): ReturnType<typeof askAndRememberBlocks> {
+  const { conversation, turn, blocks, built } = options;
+  return recordConversationAsk({
+    conversation,
+    turn,
+    ask: (signal) => {
+      return askAndRememberBlocks(
+        conversation,
+        blocks,
+        built.text,
+        signal,
+        built.latestQuestion,
+      );
+    },
+  });
+}
+
 async function _runOwnedConversationTurn(
   options: RunOwnedConversationOptions,
 ): Promise<ChatModelRunResult> {
@@ -254,18 +276,11 @@ async function _runOwnedConversationTurn(
     isNew,
     isRetry,
   });
-  const reply = await recordConversationAsk({
+  const reply = await _askWithBlocks({
     conversation,
     turn,
-    ask: (signal) => {
-      return askAndRememberBlocks(
-        conversation,
-        blocks,
-        built.text,
-        signal,
-        built.latestQuestion,
-      );
-    },
+    blocks,
+    built,
   });
   _throwIfAborted(turn);
   if (_wasTurnSuperseded({ conversation, turn, isOwner: options.isOwner })) {

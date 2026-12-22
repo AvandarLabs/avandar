@@ -1,13 +1,13 @@
 import "./attachDashboardInventory.setup";
-import {
-  makeInventoryTurn as _makeTurn,
-  makeInventoryConversation as _makeConversation,
-} from "./attachDashboardInventory.fixtures";
 import { describe, expect, it, vi } from "vitest";
 import { ChatMentionToken } from "$/agent/mentions/ChatMentionToken";
 import { addAgentDashboardBlock } from "@/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/addAgentDashboardBlock";
 import { buildAgentTurnInputs } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/buildAgentTurnInputs";
 import { upgradeAvaPageData } from "@/views/DashboardApp/AvaPage/utils/upgradeAvaPageData";
+import {
+  makeInventoryTurn as _makeTurn,
+  makeInventoryConversation as _makeConversation,
+} from "./attachDashboardInventory.fixtures";
 import type { DataAgentTurnOptions } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentConversation.types";
 
 describe("buildAgentTurnInputs per-turn dashboard inventory and hosted privacy", () => {
@@ -259,6 +259,4 @@ describe("buildAgentTurnInputs per-turn dashboard inventory and hosted privacy",
     });
     expect(offline.blocks.pageBlock).toContain('"Cases_Alice"');
   });
-
-
 });

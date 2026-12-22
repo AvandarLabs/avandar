@@ -10,7 +10,10 @@ import type {
   DashboardEditorSeedVersion,
 } from "@/views/DashboardApp/DashboardEditorStateManager/DashboardEditorStateManager";
 
-/** The row seed accepted by `DashboardEditorStateManager.setActiveDashboard`. */
+/**
+ * A row seed supplied to `DashboardEditorStateManager.setActiveDashboard` when
+ * the editor opens or refreshes a dashboard.
+ */
 export type ActiveDashboardSeed = {
   dashboardId: string;
   editorData: AvaPageData;
@@ -127,8 +130,8 @@ function _isSaveOutsideVisit(options: {
   const { state, payload, matchesPendingSnapshot } = options;
   const currentEpoch = state.routeEpoch ?? 0;
   const wrongDashboard = state.activeDashboardId !== payload.dashboardId;
-  const wrongEpoch = currentEpoch > 0 && payload.epoch > 0 &&
-    currentEpoch !== payload.epoch;
+  const wrongEpoch =
+    currentEpoch > 0 && payload.epoch > 0 && currentEpoch !== payload.epoch;
   return wrongDashboard || (wrongEpoch && !matchesPendingSnapshot);
 }
 

@@ -251,10 +251,12 @@ export function createHostedDashboardNameMasker(options: {
   // safe independently of the locale a later session uses.
   const renameHistoryMasks = _buildRenameHistoryMasks();
   const formatDashboardName = _createDashboardNameFormatter({
-    registry, activate: true,
+    registry,
+    activate: true,
   });
   const formatDashboardHistoryName = _createDashboardNameFormatter({
-    registry, activate: false,
+    registry,
+    activate: false,
   });
   const maskTextWithAliases = _createAliasTextMasker({
     registry,

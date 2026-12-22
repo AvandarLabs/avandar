@@ -1,3 +1,4 @@
+import "./DashboardEditorReentry.setup";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   createMemoryHistory,
@@ -18,136 +19,24 @@ import {
   trackDashboardWrite,
   waitForPendingDashboardSaves,
 } from "@/views/DashboardApp/DashboardEditorView/dashboardSaveQueue";
-import { DashboardEditorTestFixtures } from "./DashboardEditorTestFixtures";
+import {
+  createReentryDeferred as _deferred,
+  createReentryStore as _store,
+  DASHBOARD_ID,
+  EDIT_PATH,
+  getById,
+  saveAsync,
+  notifyError,
+} from "./DashboardEditorReentry.fixtures";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
 import type { AvaPageData } from "@/views/DashboardApp/AvaPage/AvaPage.types";
-import type { QueuedDashboardSave } from "@/views/DashboardApp/DashboardEditorView/dashboardSaveQueue";
 import type { ReactElement } from "react";
-
-const { getById, saveAsync, notifyError } = vi.hoisted(() => {
-  return { getById: vi.fn(), saveAsync: vi.fn(), notifyError: vi.fn() };
-});
-
-vi.mock("@/clients/dashboards/DashboardClient/DashboardClient", () => {
-  return {
-    DashboardClient: {
-      getById,
-      useUpdate: () => {return [{ async: saveAsync }, false]},
-      QueryKeys: {
-        getAll: () => {return ["dashboards"]},
-        getById: ({ id }: { id: string }) => {return ["dashboards", id]},
-      },
-    },
-  };
-});
-vi.mock("@/clients/UserClient", () => {
-  return { UserClient: { canAccessResource: async () => {return true} } };
-});
-vi.mock("@/hooks/permissions/useUserAppRoles/useUserAppRoles", () => {
-  return { useUserAppRoles: () => {return [{ dashboards: "editor" }, false]} };
-});
-vi.mock("@/utils/notifications/notify", () => {
-  return { notifyError, notifySuccess: () => {} };
-});
-vi.mock("@puckeditor/core/puck.css", () => {return {}});
-vi.mock(
-  "@/views/DashboardApp/AvaPage/utils/DashboardColumnBindingPreparation/DashboardColumnBindingPreparation",
-  () => {return {
-    DashboardColumnBindingPreparation: {
-      prepareDocument: async ({ data }: { data: AvaPageData }) => {return data},
-    },
-  }},
-);
-vi.mock(
-  "@/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/useDashboardPuckConfig",
-  () => {return {
-    useDashboardPuckConfig: () => {return {}},
-    getDashboardTitleFromPuckData: (data: AvaPageData) => {
-      return data.root.props?.title;
-    },
-  }},
-);
-vi.mock(
-  "@/views/DashboardApp/AvaPage/utils/getAvaPageMetadataFromDashboard/getAvaPageMetadataFromDashboard",
-  () => {return { getAvaPageMetadataFromDashboard: () => {return {}} }},
-);
-vi.mock("@/views/DashboardApp/AvaPage/utils/upgradeAvaPageData", () => {return {
-  upgradeAvaPageData: <T,>(data: T) => {return data},
-}});
-vi.mock(
-  "@/views/DashboardApp/AvaPage/migrations/getVersionFromAvaPageData",
-  () => {return { getVersionFromAvaPageData: () => {return 1} }},
-);
-vi.mock(
-  "@/views/DashboardApp/DashboardEditorView/DashboardEditorContent",
-  async () => {
-    const { DashboardEditorReentryContent } =
-      await import("./DashboardEditorReentryContent");
-    return { DashboardEditorContent: DashboardEditorReentryContent };
-  },
-);
-
-const DASHBOARD_ID = "22222222-2222-4222-8222-222222222222" as Dashboard.Id;
-const EDIT_PATH = `/test-workspace/dashboards/edit/${DASHBOARD_ID}`;
-
-function _deferred<T>() {
-  let resolve!: (value: T) => void;
-  let reject!: (error: Error) => void;
-  const promise = new Promise<T>((settle, fail) => {
-    resolve = settle;
-    reject = fail;
-  });
-  return { promise, resolve, reject };
-}
-
-function _store() {
-  let revision = 0;
-  let row = {
-    ...DashboardEditorTestFixtures._makeDashboard(),
-    id: DASHBOARD_ID,
-    name: "Initial",
-    config: { root: { props: { title: "Initial" } }, content: [] },
-    updatedAt: "2026-12-21T00:00:00.000001Z",
-  } as Dashboard.T;
-  const pending: Array<ReturnType<typeof _deferred<Dashboard.T>>> = [];
-  const read = () => {return structuredClone(row)};
-  const write = (data: { name?: string; config?: Dashboard.T["config"] }) => {
-    revision += 1;
-    row = {
-      ...row,
-      ...data,
-      updatedAt: `2026-12-21T00:00:00.${String(revision + 1).padStart(6, "0")}Z`,
-    };
-    return read();
-  };
-  getById.mockImplementation(async () => {return read()});
-  saveAsync.mockImplementation(
-    (args: Parameters<QueuedDashboardSave["saveAsync"]>[0]) => {
-      const deferred = _deferred<Dashboard.T>();
-      pending.push(deferred);
-      return deferred.promise.then(() => {return write(args.data)});
-    },
-  );
-  const addExternalBlock = () => {
-    const data = read().config as AvaPageData;
-    return write({
-      config: {
-        ...data,
-        content: [
-          {
-            type: "HeadingBlock",
-            props: { id: "block-A", text: "A", level: 2, align: "left" },
-          },
-        ],
-      } as Dashboard.T["config"],
-    });
-  };
-  return { read, pending, addExternalBlock };
-}
 
 function RouterShell(): ReactElement {
   const pathname = useRouterState({
-    select: (state) => {return state.location.pathname},
+    select: (state) => {
+      return state.location.pathname;
+    },
   });
   return (
     <DashboardEditBridge pathname={pathname}>
@@ -159,20 +48,28 @@ function RouterShell(): ReactElement {
 async function _renderRoute() {
   const rootRoute = createRootRoute({ component: RouterShell });
   const authRoute = createRoute({
-    getParentRoute: () => {return rootRoute},
+    getParentRoute: () => {
+      return rootRoute;
+    },
     id: "_auth",
   });
   // The test supplies the parent/path wiring normally added by the generator.
   const editRoute = EditorRoute.update({
-    getParentRoute: () => {return authRoute},
+    getParentRoute: () => {
+      return authRoute;
+    },
     path: "$workspaceSlug/dashboards/edit/$dashboardId",
     staleTime: 0,
     gcTime: Infinity,
   } as Parameters<typeof EditorRoute.update>[0]);
   const awayRoute = createRoute({
-    getParentRoute: () => {return rootRoute},
+    getParentRoute: () => {
+      return rootRoute;
+    },
     path: "/away",
-    component: () => {return <div>Away</div>},
+    component: () => {
+      return <div>Away</div>;
+    },
   });
   const router = createRouter({
     routeTree: rootRoute.addChildren([
@@ -196,18 +93,24 @@ async function _renderRoute() {
 async function _leave(
   router: Awaited<ReturnType<typeof _renderRoute>>,
 ): Promise<void> {
-  act(() => {return router.history.push("/away")});
+  act(() => {
+    return router.history.push("/away");
+  });
   await screen.findByText("Away");
 }
 
 async function _reenter(
   router: Awaited<ReturnType<typeof _renderRoute>>,
 ): Promise<void> {
-  act(() => {return router.history.push(EDIT_PATH)});
+  act(() => {
+    return router.history.push(EDIT_PATH);
+  });
   await screen.findByRole("button", { name: "Save" });
 }
 
-beforeEach(() => {return resetDashboardSaveQueuesForTest()});
+beforeEach(() => {
+  return resetDashboardSaveQueuesForTest();
+});
 afterEach(() => {
   resetDashboardSaveQueuesForTest();
   vi.resetAllMocks();
@@ -231,13 +134,15 @@ describe("dashboard editor reentry through the edit route", () => {
       await tracked;
       await router.load();
     });
-    await waitFor(() =>
-      {return expect(screen.getByTestId("content-count")).toHaveTextContent("1")},
-    );
+    await waitFor(() => {
+      return expect(screen.getByTestId("content-count")).toHaveTextContent("1");
+    });
     expect(screen.getByTestId("unsaved")).toHaveTextContent("false");
     fireEvent.click(screen.getByRole("button", { name: "Rename" }));
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
-    await waitFor(() => {return expect(store.pending).toHaveLength(1)});
+    await waitFor(() => {
+      return expect(store.pending).toHaveLength(1);
+    });
     await act(async () => {
       store.pending[0]!.resolve(store.read());
       await waitForPendingDashboardSaves(DASHBOARD_ID);
@@ -254,7 +159,9 @@ describe("dashboard editor reentry through the edit route", () => {
     await _leave(router);
     store.addExternalBlock();
     const delayedRead = _deferred<Dashboard.T>();
-    getById.mockImplementationOnce(() => {return delayedRead.promise});
+    getById.mockImplementationOnce(() => {
+      return delayedRead.promise;
+    });
     await _reenter(router);
     expect(screen.getByTestId("content-count")).toHaveTextContent("0");
     fireEvent.click(screen.getByRole("button", { name: "Rename" }));
@@ -285,7 +192,9 @@ describe("dashboard editor reentry through the edit route", () => {
     fireEvent.click(screen.getByRole("button", { name: "Add block" }));
     fireEvent.click(screen.getByRole("button", { name: "Rename" }));
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
-    await waitFor(() => {return expect(store.pending).toHaveLength(1)});
+    await waitFor(() => {
+      return expect(store.pending).toHaveLength(1);
+    });
     await _leave(router);
     await _reenter(router);
     expect(screen.getByTestId("content-count")).toHaveTextContent("1");
@@ -302,7 +211,9 @@ describe("dashboard editor reentry through the edit route", () => {
     expect(screen.getByTestId("title")).toHaveTextContent("Editor title");
     expect(screen.getByTestId("content-count")).toHaveTextContent("1");
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
-    await waitFor(() => {return expect(store.pending).toHaveLength(2)});
+    await waitFor(() => {
+      return expect(store.pending).toHaveLength(2);
+    });
     await act(async () => {
       store.pending[1]!.resolve(store.read());
       await waitForPendingDashboardSaves(DASHBOARD_ID);
@@ -321,7 +232,9 @@ describe("dashboard editor reentry through the edit route", () => {
       const router = await _renderRoute();
       fireEvent.click(screen.getByRole("button", { name: "Add block" }));
       fireEvent.click(screen.getByRole("button", { name: "Save" }));
-      await waitFor(() => {return expect(store.pending).toHaveLength(1)});
+      await waitFor(() => {
+        return expect(store.pending).toHaveLength(1);
+      });
       await _leave(router);
       await _reenter(router);
       expect(screen.getByTestId("unsaved")).toHaveTextContent("true");
@@ -343,7 +256,9 @@ describe("dashboard editor reentry through the edit route", () => {
       expect(store.read().name).toBe("Initial");
       if (hasNewerEdit) {
         fireEvent.click(screen.getByRole("button", { name: "Save" }));
-        await waitFor(() => {return expect(store.pending).toHaveLength(2)});
+        await waitFor(() => {
+          return expect(store.pending).toHaveLength(2);
+        });
         await act(async () => {
           store.pending[1]!.resolve(store.read());
           await waitForPendingDashboardSaves(DASHBOARD_ID);

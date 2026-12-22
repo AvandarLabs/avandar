@@ -28,10 +28,12 @@ vi.mock("@/lib/plugins/pluginIndexHelpers", () => {
   };
 });
 
-vi.mock("@/clients/dashboards/agentDashboards/agentDashboards", () => {return {
-  canEditDashboard: vi.fn().mockResolvedValue(true),
-  loadWorkspaceDashboardCandidates: vi.fn().mockResolvedValue([]),
-}});
+vi.mock("@/clients/dashboards/agentDashboards/agentDashboards", () => {
+  return {
+    canEditDashboard: vi.fn().mockResolvedValue(true),
+    loadWorkspaceDashboardCandidates: vi.fn().mockResolvedValue([]),
+  };
+});
 
 vi.mock("@/lib/plugins/runPluginAiTool/runPluginAiTool", () => {
   return { runPluginAiTool: vi.fn() };
@@ -83,4 +85,3 @@ vi.mock(
     return { showQueryInChat: showQueryInChatMock };
   },
 );
-

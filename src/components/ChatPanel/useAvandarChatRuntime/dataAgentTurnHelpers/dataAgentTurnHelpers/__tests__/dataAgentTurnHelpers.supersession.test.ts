@@ -6,10 +6,14 @@ import {
   makeOwnershipTurn as _makeTurn,
   makeOwnershipConversation as _makeConversation,
 } from "./dataAgentTurnHelpers.ownership.fixtures";
-import type { AgentConversationState } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentConversation.types";
-import type { DataAgentConversation } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentConversation.types";
+import type {
+  AgentConversationState,
+  DataAgentConversation,
+} from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentConversation.types";
 
-afterEach(() => { vi.restoreAllMocks(); });
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
 describe("dataAgentTurnHelpers ownership, supersession, and stop guards", () => {
   it.each([
@@ -32,8 +36,9 @@ describe("dataAgentTurnHelpers ownership, supersession, and stop guards", () => 
       });
       const conversations = new Map<string, DataAgentConversation>();
       const createConversation = vi.fn(
-        async (turnRef: AgentConversationState["turnRef"]) =>
-          {return _makeConversation({ turnRef, ask, abort })},
+        async (turnRef: AgentConversationState["turnRef"]) => {
+          return _makeConversation({ turnRef, ask, abort });
+        },
       );
       const first = _makeTurn({
         isOffline,
@@ -50,21 +55,25 @@ describe("dataAgentTurnHelpers ownership, supersession, and stop guards", () => 
         turn: first,
         createConversation,
       });
-      await vi.waitFor(() => {return expect(ask).toHaveBeenCalledTimes(1)});
+      await vi.waitFor(() => {
+        return expect(ask).toHaveBeenCalledTimes(1);
+      });
       const originalConversation = conversations.get("ws-1:1");
-      const continuation = (text: string) => {return [
-        ...first.apiMessages,
-        {
-          __type: "ChatClientMessage" as const,
-          role: "assistant" as const,
-          content: "Earlier answer",
-        },
-        {
-          __type: "ChatClientMessage" as const,
-          role: "user" as const,
-          content: text,
-        },
-      ]};
+      const continuation = (text: string) => {
+        return [
+          ...first.apiMessages,
+          {
+            __type: "ChatClientMessage" as const,
+            role: "assistant" as const,
+            content: "Earlier answer",
+          },
+          {
+            __type: "ChatClientMessage" as const,
+            role: "user" as const,
+            content: text,
+          },
+        ];
+      };
       const middle = askConversationDataAgent({
         conversations,
         turn: _makeTurn({
@@ -81,13 +90,17 @@ describe("dataAgentTurnHelpers ownership, supersession, and stop guards", () => 
         }),
         createConversation,
       });
-      await vi.waitFor(() => {return expect(abort).toHaveBeenCalledTimes(1)});
+      await vi.waitFor(() => {
+        return expect(abort).toHaveBeenCalledTimes(1);
+      });
       const newest = askConversationDataAgent({
         conversations,
         turn: _makeTurn({ isOffline, apiMessages: continuation("Newest") }),
         createConversation,
       });
-      await vi.waitFor(() => {return expect(abort).toHaveBeenCalledTimes(2)});
+      await vi.waitFor(() => {
+        return expect(abort).toHaveBeenCalledTimes(2);
+      });
       active.resolve({ text: "Retired first", state: {} });
       newestReply.resolve({ text: "Newest answer", state: {} });
       const [firstResult, middleResult, newestResult] = await Promise.all([
@@ -101,7 +114,11 @@ describe("dataAgentTurnHelpers ownership, supersession, and stop guards", () => 
         .soft(newestResult.content)
         .toEqual([{ type: "text", text: "Newest answer" }]);
       expect
-        .soft(ask.mock.calls.map(([text]) => {return text}))
+        .soft(
+          ask.mock.calls.map(([text]) => {
+            return text;
+          }),
+        )
         .toEqual(["Active first", "Newest"]);
       expect.soft(conversations.get("ws-1:1")).toBe(originalConversation);
       expect.soft(createConversation).toHaveBeenCalledTimes(1);
@@ -120,29 +137,43 @@ describe("dataAgentTurnHelpers ownership, supersession, and stop guards", () => 
       const abort = vi.fn();
       const conversations = new Map<string, DataAgentConversation>();
       const createConversation = vi.fn(
-        async (turnRef: AgentConversationState["turnRef"]) =>
-          {return _makeConversation({ turnRef, ask, abort })},
+        async (turnRef: AgentConversationState["turnRef"]) => {
+          return _makeConversation({ turnRef, ask, abort });
+        },
       );
       const first = askConversationDataAgent({
         conversations,
         turn: _makeTurn({ isOffline }),
         createConversation,
       });
-      await vi.waitFor(() => {return expect(ask).toHaveBeenCalledTimes(1)});
+      await vi.waitFor(() => {
+        return expect(ask).toHaveBeenCalledTimes(1);
+      });
       const originalConversation = conversations.get("ws-1:1");
       let stale = false;
       const waiting = askConversationDataAgent({
         conversations,
-        turn: _makeTurn({ isOffline, isStale: () => {return stale} }),
+        turn: _makeTurn({
+          isOffline,
+          isStale: () => {
+            return stale;
+          },
+        }),
         createConversation,
       });
-      await vi.waitFor(() => {return expect(abort).toHaveBeenCalledTimes(1)});
+      await vi.waitFor(() => {
+        return expect(abort).toHaveBeenCalledTimes(1);
+      });
       stale = true;
       active.resolve({ text: "Retired first", state: {} });
       const results = await Promise.all([first, waiting]);
-      expect.soft(results.map((result) => {
-        return result.content;
-      })).toEqual([[], []]);
+      expect
+        .soft(
+          results.map((result) => {
+            return result.content;
+          }),
+        )
+        .toEqual([[], []]);
       expect.soft(ask).toHaveBeenCalledTimes(1);
       expect.soft(createConversation).toHaveBeenCalledTimes(1);
       expect.soft(conversations.get("ws-1:1")).toBe(originalConversation);
@@ -159,11 +190,19 @@ describe("dataAgentTurnHelpers ownership, supersession, and stop guards", () => 
       let stale = false;
       const pending = askConversationDataAgent({
         conversations: new Map(),
-        turn: _makeTurn({ isOffline, isStale: () => {return stale} }),
-        createConversation: async (turnRef) =>
-          {return _makeConversation({ turnRef, ask, abort })},
+        turn: _makeTurn({
+          isOffline,
+          isStale: () => {
+            return stale;
+          },
+        }),
+        createConversation: async (turnRef) => {
+          return _makeConversation({ turnRef, ask, abort });
+        },
       });
-      await vi.waitFor(() => {return expect(ask).toHaveBeenCalledTimes(1)});
+      await vi.waitFor(() => {
+        return expect(ask).toHaveBeenCalledTimes(1);
+      });
       stale = true;
       reply.resolve({ text: "Stale answer", state: {} });
       expect.soft((await pending).content).toEqual([]);

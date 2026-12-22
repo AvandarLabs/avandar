@@ -63,7 +63,9 @@ beforeEach(() => {
     .mockResolvedValue({ pageContext: { app: "data-explorer" } });
   createAgentOverride.mockReset();
 });
-afterEach(() => {return vi.restoreAllMocks()});
+afterEach(() => {
+  return vi.restoreAllMocks();
+});
 
 describe("dataAgentTurnHelpers adapter setup ownership", () => {
   it.each(["datasets", "page"])(
@@ -71,11 +73,11 @@ describe("dataAgentTurnHelpers adapter setup ownership", () => {
     async (phase) => {
       const datasets = _deferred<[]>();
       const page = _deferred<{ pageContext: AgentPageContext }>();
-      const ask = vi
-        .fn()
-        .mockImplementation(async (text: string) => {return {
+      const ask = vi.fn().mockImplementation(async (text: string) => {
+        return {
           text: text.includes("Newest") ? "Newest answer" : "Older answer",
-        }});
+        };
+      });
       const abort = vi.fn();
       createAgentOverride.mockReturnValue(
         createPartialDoubleForTest<DataAgentConversation["dataAgent"]>({
@@ -84,7 +86,9 @@ describe("dataAgentTurnHelpers adapter setup ownership", () => {
         }),
       );
       if (phase === "datasets") {
-        loadDatasets.mockImplementationOnce(() => {return datasets.promise});
+        loadDatasets.mockImplementationOnce(() => {
+          return datasets.promise;
+        });
       }
       readPage.mockImplementation(async (input: AgentPageInputs) => {
         return phase === "page" && input.pathname.endsWith("older")
@@ -123,11 +127,11 @@ describe("dataAgentTurnHelpers adapter setup ownership", () => {
           pathname: "/acme/older",
         }),
       );
-      await vi.waitFor(() =>
-        {return expect(
+      await vi.waitFor(() => {
+        return expect(
           phase === "page" ? readPage : loadDatasets,
-        ).toHaveBeenCalledTimes(1)},
-      );
+        ).toHaveBeenCalledTimes(1);
+      });
       const newer = await runDataAgentTurn(
         newerTurn,
         createPartialDoubleForTest<AgentPageInputs>({
@@ -161,11 +165,15 @@ describe("dataAgentTurnHelpers adapter setup ownership", () => {
     const pending = runDataAgentTurn(
       _makeTurn({
         workspaceId: "ws-online-stale-entry" as Workspace.Id,
-        isStale: () => {return stale},
+        isStale: () => {
+          return stale;
+        },
       }),
       createPartialDoubleForTest<AgentPageInputs>({ pathname: "/acme/older" }),
     );
-    await vi.waitFor(() => {return expect(readPage).toHaveBeenCalledTimes(1)});
+    await vi.waitFor(() => {
+      return expect(readPage).toHaveBeenCalledTimes(1);
+    });
     stale = true;
     page.resolve({ pageContext: { app: "data-explorer" } });
     expect.soft((await pending).content).toEqual([]);
@@ -173,6 +181,4 @@ describe("dataAgentTurnHelpers adapter setup ownership", () => {
     expect.soft(createAgentOverride).not.toHaveBeenCalled();
     expect(abort).not.toHaveBeenCalled();
   });
-
-
 });

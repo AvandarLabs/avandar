@@ -1,7 +1,3 @@
-import {
-  deliveryContentIds as _ids,
-  makeDeliveryHeading as _makeHeading,
-} from "./dashboardEditDelivery.fixtures";
 import { act, renderHook } from "@testing-library/react";
 import { StrictMode, type ReactNode } from "react";
 import { describe, expect, it } from "vitest";
@@ -9,6 +5,10 @@ import { CURRENT_SCHEMA_VERSION } from "@/views/DashboardApp/AvaPage/migrations/
 import { DashboardEditBridge } from "@/views/DashboardApp/DashboardEditorStateManager/DashboardEditBridge";
 import { useDashboardEditBridge } from "@/views/DashboardApp/DashboardEditorStateManager/DashboardEditBridgeContext";
 import { DashboardEditorStateManager } from "@/views/DashboardApp/DashboardEditorStateManager/DashboardEditorStateManager";
+import {
+  deliveryContentIds as _ids,
+  makeDeliveryHeading as _makeHeading,
+} from "./dashboardEditDelivery.fixtures";
 import type { AvaPageData } from "@/views/DashboardApp/AvaPage/AvaPage.types";
 
 const DASH_A = "11111111-1111-4111-8111-111111111111";

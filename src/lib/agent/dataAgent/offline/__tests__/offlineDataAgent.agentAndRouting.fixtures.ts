@@ -2,7 +2,10 @@ import { expect, vi } from "vitest";
 import type { LocalLlmRequest } from "@/lib/agent/localModels/LocalLlm";
 
 /** A controlled promise for `offlineDataAgent.agentAndRouting.test`. */
-export function deferredOfflineRouting<T>(): { promise: Promise<T>; resolve: (value: T) => void } {
+export function deferredOfflineRouting<T>(): {
+  promise: Promise<T>;
+  resolve: (value: T) => void;
+} {
   let resolve!: (value: T) => void;
   const promise = new Promise<T>((settle) => {
     resolve = settle;
@@ -16,22 +19,20 @@ export function expectSuccessorRouterHistory(options: {
   previousMessage?: string;
   message: string;
 }): void {
-  const routes = options.requests.filter(
-    (request) => {return request.modelId === "router-model"},
-  );
+  const routes = options.requests.filter((request) => {
+    return request.modelId === "router-model";
+  });
   expect(routes).toHaveLength(2);
   const previous = options.previousMessage
     ? `Previous message: ${options.previousMessage}\n`
     : "";
-  expect
-    .soft(routes[1]!.messages)
-    .toEqual([
-      routes[0]!.messages[0],
-      {
-        role: "user",
-        content: `Datasets: us.csv\n${previous}Message: ${options.message}`,
-      },
-    ]);
+  expect.soft(routes[1]!.messages).toEqual([
+    routes[0]!.messages[0],
+    {
+      role: "user",
+      content: `Datasets: us.csv\n${previous}Message: ${options.message}`,
+    },
+  ]);
 }
 
 vi.mock(
@@ -61,4 +62,3 @@ vi.mock(
     };
   },
 );
-

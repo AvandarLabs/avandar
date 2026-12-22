@@ -1,0 +1,205 @@
+import { vi } from "vitest";
+import { DashboardEditorTestFixtures } from "./DashboardEditorTestFixtures";
+import type { Dashboard } from "$/models/Dashboard/Dashboard";
+import type { AvaPageData } from "@/views/DashboardApp/AvaPage/AvaPage.types";
+import type { QueuedDashboardSave } from "@/views/DashboardApp/DashboardEditorView/dashboardSaveQueue";
+
+const doubles = vi.hoisted(() => {
+  return { getById: vi.fn(), saveAsync: vi.fn(), notifyError: vi.fn() };
+});
+
+/** Dependency doubles shared with the edit-route regression suite. */
+export const { getById, saveAsync, notifyError } = doubles;
+
+vi.mock("@/clients/dashboards/DashboardClient/DashboardClient", () => {
+  return {
+    DashboardClient: {
+      getById: doubles.getById,
+      useUpdate: () => {
+        return [{ async: doubles.saveAsync }, false];
+      },
+      QueryKeys: {
+        getAll: () => {
+          return ["dashboards"];
+        },
+        getById: ({ id }: { id: string }) => {
+          return ["dashboards", id];
+        },
+      },
+    },
+  };
+});
+vi.mock("@/clients/UserClient", () => {
+  return {
+    UserClient: {
+      canAccessResource: async () => {
+        return true;
+      },
+    },
+  };
+});
+vi.mock("@/hooks/permissions/useUserAppRoles/useUserAppRoles", () => {
+  return {
+    useUserAppRoles: () => {
+      return [{ dashboards: "editor" }, false];
+    },
+  };
+});
+vi.mock("@/utils/notifications/notify", () => {
+  return { notifyError: doubles.notifyError, notifySuccess: () => {} };
+});
+vi.mock("@puckeditor/core/puck.css", () => {
+  return {};
+});
+vi.mock(
+  "@/views/DashboardApp/AvaPage/utils/DashboardColumnBindingPreparation/DashboardColumnBindingPreparation",
+  () => {
+    return {
+      DashboardColumnBindingPreparation: {
+        prepareDocument: async ({ data }: { data: AvaPageData }) => {
+          return data;
+        },
+      },
+    };
+  },
+);
+vi.mock(
+  "@/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/useDashboardPuckConfig",
+  () => {
+    return {
+      useDashboardPuckConfig: () => {
+        return {};
+      },
+      getDashboardTitleFromPuckData: (data: AvaPageData) => {
+        return data.root.props?.title;
+      },
+    };
+  },
+);
+vi.mock(
+  "@/views/DashboardApp/AvaPage/utils/getAvaPageMetadataFromDashboard/getAvaPageMetadataFromDashboard",
+  () => {
+    return {
+      getAvaPageMetadataFromDashboard: () => {
+        return {};
+      },
+    };
+  },
+);
+vi.mock("@/views/DashboardApp/AvaPage/utils/upgradeAvaPageData", () => {
+  return {
+    upgradeAvaPageData: <T,>(data: T) => {
+      return data;
+    },
+  };
+});
+vi.mock(
+  "@/views/DashboardApp/AvaPage/migrations/getVersionFromAvaPageData",
+  () => {
+    return {
+      getVersionFromAvaPageData: () => {
+        return 1;
+      },
+    };
+  },
+);
+vi.mock(
+  "@/views/DashboardApp/DashboardEditorView/DashboardEditorContent",
+  async () => {
+    const { DashboardEditorReentryContent } =
+      await import("./DashboardEditorReentryContent");
+    return { DashboardEditorContent: DashboardEditorReentryContent };
+  },
+);
+
+/** Dashboard owned by the edit-route regression store. */
+export const DASHBOARD_ID = "22222222-2222-4222-8222-222222222222" as Dashboard.Id;
+/** Route used when leaving and reopening the regression editor. */
+export const EDIT_PATH = `/test-workspace/dashboards/edit/${DASHBOARD_ID}`;
+
+type ReentryDeferred<T> = {
+  promise: Promise<T>;
+  resolve: (value: T) => void;
+  reject: (error: Error) => void;
+};
+
+/** A controllable row or write promise for the edit-route regressions. */
+export function createReentryDeferred<T>(): ReentryDeferred<T> {
+  let resolve!: (value: T) => void;
+  let reject!: (error: Error) => void;
+  const promise = new Promise<T>((settle, fail) => {
+    resolve = settle;
+    reject = fail;
+  });
+  return { promise, resolve, reject };
+}
+
+type DashboardRowWrite = {
+  name?: string;
+  config?: Dashboard.T["config"];
+};
+
+type ReentryStore = {
+  read: () => Dashboard.T;
+  pending: ReentryDeferred<Dashboard.T>[];
+  addExternalBlock: () => Dashboard.T;
+};
+
+function _appendExternalBlock(options: {
+  read: () => Dashboard.T;
+  write: (data: DashboardRowWrite) => Dashboard.T;
+}): Dashboard.T {
+  const data = options.read().config as AvaPageData;
+  return options.write({
+    config: {
+      ...data,
+      content: [
+        {
+          type: "HeadingBlock",
+          props: { id: "block-A", text: "A", level: 2, align: "left" },
+        },
+      ],
+    } as Dashboard.T["config"],
+  });
+}
+
+/** Creates versioned rows and controlled saves for edit-route regressions. */
+export function createReentryStore(): ReentryStore {
+  let revision = 0;
+  let row = {
+    ...DashboardEditorTestFixtures._makeDashboard(),
+    id: DASHBOARD_ID,
+    name: "Initial",
+    config: { root: { props: { title: "Initial" } }, content: [] },
+    updatedAt: "2026-12-21T00:00:00.000001Z",
+  } as Dashboard.T;
+  const pending: Array<ReentryDeferred<Dashboard.T>> = [];
+  const read = () => {
+    return structuredClone(row);
+  };
+  const write = (data: DashboardRowWrite) => {
+    revision += 1;
+    row = {
+      ...row,
+      ...data,
+      updatedAt: `2026-12-21T00:00:00.${String(revision + 1).padStart(6, "0")}Z`,
+    };
+    return read();
+  };
+  getById.mockImplementation(async () => {
+    return read();
+  });
+  saveAsync.mockImplementation(
+    (args: Parameters<QueuedDashboardSave["saveAsync"]>[0]) => {
+      const deferred = createReentryDeferred<Dashboard.T>();
+      pending.push(deferred);
+      return deferred.promise.then(() => {
+        return write(args.data);
+      });
+    },
+  );
+  const addExternalBlock = () => {
+    return _appendExternalBlock({ read, write });
+  };
+  return { read, pending, addExternalBlock };
+}

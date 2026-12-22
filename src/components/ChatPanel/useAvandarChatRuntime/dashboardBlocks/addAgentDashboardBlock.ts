@@ -1,14 +1,16 @@
-import { resolveDashboardTargetForTurn } from "@/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/resolveDashboardTargetForTurn";
 import { AgentDashboardBlock } from "@/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardBlock";
 import { ChatAnalyticsPayloads } from "@/components/ChatPanel/useAvandarChatRuntime/ChatAnalyticsPayloads/ChatAnalyticsPayloads";
 import { getPlacementFromPosition } from "@/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardSnapshot/dashboardSnapshot";
-import type { resolveAgentDashboardTarget } from "@/lib/agent/dataAgent/dashboards/resolveAgentDashboardTarget";
+import { resolveDashboardTargetForTurn } from "@/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/resolveDashboardTargetForTurn";
 import { AnalyticsClient } from "@/lib/analytics/AnalyticsClient";
 import { buildPendingDashboardBlock } from "@/views/DashboardApp/AvaPage/pblocks/buildPendingDashboardBlock/buildPendingDashboardBlock";
 import type { ChatGeneratedDashboardBlock } from "$/types/chat.types";
 import type { AgentDashboardBlockData } from "@/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardBlock";
 import type { DataAgentTurnOptions } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentConversation.types";
-import type { AgentDashboardCandidate } from "@/lib/agent/dataAgent/dashboards/resolveAgentDashboardTarget";
+import type {
+  AgentDashboardCandidate,
+  resolveAgentDashboardTarget,
+} from "@/lib/agent/dataAgent/dashboards/resolveAgentDashboardTarget";
 import type {
   DataAgentDashboardBlockOutcome,
   DataAgentHost,

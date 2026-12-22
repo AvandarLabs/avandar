@@ -1,8 +1,4 @@
 import "./attachDashboardInventory.setup";
-import {
-  makeInventoryTurn as _makeTurn,
-  makeInventoryConversation as _makeConversation,
-} from "./attachDashboardInventory.fixtures";
 import { describe, expect, it, vi } from "vitest";
 import { ChatMentionToken } from "$/agent/mentions/ChatMentionToken";
 import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
@@ -10,8 +6,14 @@ import { loadWorkspaceDashboardCandidates } from "@/clients/dashboards/agentDash
 import { addAgentDashboardBlock } from "@/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/addAgentDashboardBlock";
 import { buildAgentTurnInputs } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/buildAgentTurnInputs";
 import { askConversationDataAgent } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers";
-import type { DataAgentConversation } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentConversation.types";
-import type { DataAgentTurnOptions } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentConversation.types";
+import {
+  makeInventoryTurn as _makeTurn,
+  makeInventoryConversation as _makeConversation,
+} from "./attachDashboardInventory.fixtures";
+import type {
+  DataAgentConversation,
+  DataAgentTurnOptions,
+} from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentConversation.types";
 
 describe("buildAgentTurnInputs per-turn dashboard inventory and hosted privacy", () => {
   it("keeps an earlier dashboard mention readable in a cold recap without authorizing its alias", async () => {
@@ -65,16 +67,19 @@ describe("buildAgentTurnInputs per-turn dashboard inventory and hosted privacy",
     await askConversationDataAgent({
       conversations: new Map(),
       turn,
-      createConversation: async () => {return conversation},
-      buildTurnInputs: (current, context) =>
-        {return buildAgentTurnInputs({
+      createConversation: async () => {
+        return conversation;
+      },
+      buildTurnInputs: (current, context) => {
+        return buildAgentTurnInputs({
           conversation: current,
           datasets: [],
           pageContext: undefined,
           turn,
           privacy: "hosted",
           isNewConversation: context?.isNew,
-        })},
+        });
+      },
     });
     const prompt = ask.mock.calls[0]?.[0];
     expect(prompt).toContain('User: Inspect @"[dashboard 1]"');
@@ -153,6 +158,4 @@ describe("buildAgentTurnInputs per-turn dashboard inventory and hosted privacy",
     ]);
     expect(queuePendingEdit).not.toHaveBeenCalled();
   });
-
-
 });

@@ -86,4 +86,3 @@ export function makePersistedEditorDashboard(): Dashboard.T {
   storedRows.set(dashboard.id, structuredClone(dashboard));
   return dashboard;
 }
-

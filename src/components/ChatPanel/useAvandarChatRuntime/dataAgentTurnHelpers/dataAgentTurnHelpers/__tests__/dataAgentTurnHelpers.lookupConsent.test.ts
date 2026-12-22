@@ -16,7 +16,9 @@ import type {
 } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentConversation.types";
 import type { DataAgentHost } from "@/lib/agent/dataAgent/DataAgentHost";
 
-afterEach(() => { vi.restoreAllMocks(); });
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
 describe("dataAgentTurnHelpers deferred lookup consent", () => {
   it("releases no matched values or records when stopped during deferred lookup consent", async () => {
@@ -102,7 +104,9 @@ describe("dataAgentTurnHelpers deferred lookup consent", () => {
         .fn()
         .mockResolvedValue({ kind: "picked", values: ["Late picked value"] }),
       approveValuesForModel: vi.fn().mockReturnValue(consent.promise),
-      isTurnActive: () => {return isActive},
+      isTurnActive: () => {
+        return isActive;
+      },
     });
     const dataset = {
       id: "aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa",
@@ -122,9 +126,9 @@ describe("dataAgentTurnHelpers deferred lookup consent", () => {
       values: [{ named: "Pending", forms: [] }],
       question: "Which status?",
     });
-    await vi.waitFor(() =>
-      {return expect(host.approveValuesForModel).toHaveBeenCalledTimes(1)},
-    );
+    await vi.waitFor(() => {
+      return expect(host.approveValuesForModel).toHaveBeenCalledTimes(1);
+    });
     isActive = false;
     consent.resolve(true);
     const result = await pending;
@@ -184,6 +188,4 @@ describe("dataAgentTurnHelpers deferred lookup consent", () => {
       expect(await pending).toBe(false);
     },
   );
-
-
 });

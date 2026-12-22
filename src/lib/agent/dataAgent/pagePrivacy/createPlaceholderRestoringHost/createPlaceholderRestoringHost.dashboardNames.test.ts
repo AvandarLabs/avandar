@@ -113,12 +113,14 @@ describe("local dashboard alias restoration", () => {
       activeDashboardId: DASHBOARD_ID,
       route: { dashboardId: DASHBOARD_ID, epoch: 1 },
       dispatch: { queuePendingEdit },
-      getState: () => {return {
-        editorData: {
-          root: { props: { title: "Current_Cases" } },
-          content: [],
-        },
-      }},
+      getState: () => {
+        return {
+          editorData: {
+            root: { props: { title: "Current_Cases" } },
+            content: [],
+          },
+        };
+      },
     });
     const host = createConversationAgentHost(conversation);
     turn.pageContext = {
@@ -190,16 +192,19 @@ describe("local dashboard alias restoration", () => {
     const result = await askConversationDataAgent({
       conversations: new Map(),
       turn,
-      createConversation: async () => {return conversation},
-      buildTurnInputs: (current, context) =>
-        {return buildAgentTurnInputs({
+      createConversation: async () => {
+        return conversation;
+      },
+      buildTurnInputs: (current, context) => {
+        return buildAgentTurnInputs({
           conversation: current,
           turn,
           datasets: [],
           pageContext: turn.pageContext,
           privacy: "hosted",
           isNewConversation: context?.isNew,
-        })},
+        });
+      },
     });
     expect(result.content).toEqual([
       { type: "text", text: "Open Cases_Alice; missing [dashboard]." },
@@ -217,7 +222,9 @@ describe("local dashboard alias restoration", () => {
         response: { dashboardRename: { title: "[dashboard 9] Q4" } },
         currentPageContext: { app: "dashboards", dashboardId: DASHBOARD_ID },
         workspaceId: "workspace-dashboard-names",
-        isGenerationStale: () => {return false},
+        isGenerationStale: () => {
+          return false;
+        },
         dashboardEditorStateRef: {
           current: { editorData: { root: { props: {} }, content: [] } },
         },

@@ -80,22 +80,28 @@ function _context(): {
     titleMaskRef,
   });
   const conversation = _createHistoryConversation(turn);
-  const ask = () =>
-    {return askConversationDataAgent({
+  const ask = () => {
+    return askConversationDataAgent({
       conversations: new Map(),
       turn,
-      createConversation: async () => {return conversation},
-      buildTurnInputs: (current, context) =>
-        {return buildAgentTurnInputs({
+      createConversation: async () => {
+        return conversation;
+      },
+      buildTurnInputs: (current, context) => {
+        return buildAgentTurnInputs({
           conversation: current,
           turn,
           datasets: [],
           pageContext: undefined,
           privacy: "hosted",
           isNewConversation: context?.isNew,
-        })},
-    })};
-  const mask = (text: string) => {return titleMaskRef.current?.(text) ?? text};
+        });
+      },
+    });
+  };
+  const mask = (text: string) => {
+    return titleMaskRef.current?.(text) ?? text;
+  };
   return { turn, conversation, ask, mask };
 }
 
@@ -126,9 +132,7 @@ export async function createAgentDashboardRenameReply(
   return { result: await context.ask(), mask: context.mask };
 }
 
-/**
- * Serializes a run result as the stored thread reader sees it.
- */
+/** Serializes a run result as the stored thread reader sees it. */
 export function reloadDashboardRenameThread(
   result: ChatModelRunResult,
 ): ThreadMessages {

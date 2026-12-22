@@ -1,18 +1,18 @@
 import "./DashboardEditorView.persistence.setup";
-import type { Dashboard } from "$/models/Dashboard/Dashboard";
+import { act } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { fireEvent, screen, waitFor } from "@/test-utils";
+import { resetDashboardSaveQueuesForTest } from "@/views/DashboardApp/DashboardEditorView/dashboardSaveQueue";
+import { DashboardEditorTestFixtures } from "./DashboardEditorTestFixtures";
 import {
   deferredSave,
   makePersistedEditorDashboard as _makeDashboard,
   saveDashboard,
   storedRows,
 } from "./DashboardEditorView.persistence.fixtures";
-import { act } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, screen, waitFor } from "@/test-utils";
-import { resetDashboardSaveQueuesForTest } from "@/views/DashboardApp/DashboardEditorView/dashboardSaveQueue";
-import { DashboardEditorTestFixtures } from "./DashboardEditorTestFixtures";
 import { EditorRevisionProbe } from "./EditorRevisionProbe";
 import { resetCurrentPuckMockData } from "./PuckMock.helpers";
+import type { Dashboard } from "$/models/Dashboard/Dashboard";
 import type { ReactElement } from "react";
 
 vi.mock("@/hooks/permissions/useUserAppRoles/useUserAppRoles", () => {

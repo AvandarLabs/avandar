@@ -22,7 +22,9 @@ vi.mock("@/lib/analytics/AnalyticsClient", () => {
   };
 });
 
-afterEach(async () => {return activateDashboardRenameLocale("en")});
+afterEach(async () => {
+  return activateDashboardRenameLocale("en");
+});
 
 /** Builds a turn for the inventory, target, and history regression suites. */
 export function makeInventoryTurn(content: string): DataAgentTurnOptions {
@@ -43,7 +45,9 @@ export function makeInventoryTurn(content: string): DataAgentTurnOptions {
 }
 
 /** Builds a fresh inventory conversation and its alias/token allocators. */
-export function makeInventoryConversation(turn: DataAgentTurnOptions): DataAgentConversation {
+export function makeInventoryConversation(
+  turn: DataAgentTurnOptions,
+): DataAgentConversation {
   return {
     sqlVault: createSqlPlaceholderVault(),
     turnRef: { current: turn },
@@ -58,4 +62,3 @@ export function makeInventoryConversation(turn: DataAgentTurnOptions): DataAgent
     }),
   };
 }
-

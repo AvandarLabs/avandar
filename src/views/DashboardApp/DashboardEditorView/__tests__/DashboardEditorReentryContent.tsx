@@ -9,10 +9,13 @@ function _appendHeading(options: EditOptions): void {
   const { state, data } = options;
   state.dispatch.updateEditorData({
     ...data,
-    content: [...data.content, {
-      type: "HeadingBlock",
-      props: { id: "block-A", text: "A", level: 2, align: "left" },
-    }],
+    content: [
+      ...data.content,
+      {
+        type: "HeadingBlock",
+        props: { id: "block-A", text: "A", level: 2, align: "left" },
+      },
+    ],
   });
 }
 
@@ -36,15 +39,30 @@ export function DashboardEditorReentryContent({ state }: Props): ReactElement {
       <div data-testid="content-count">{data.content.length}</div>
       <div data-testid="title">{data.root.props?.title}</div>
       <div data-testid="unsaved">{String(state.hasUnsavedChanges)}</div>
-      <button type="button" onClick={() => {
-        _appendHeading({ state, data });
-      }}>Add block</button>
-      <button type="button" onClick={() => {
-        _renameDashboard({ state, data });
-      }}>Rename</button>
-      <button type="button" onClick={() => {
-        state.onSave(data);
-      }}>Save</button>
+      <button
+        type="button"
+        onClick={() => {
+          _appendHeading({ state, data });
+        }}
+      >
+        Add block
+      </button>
+      <button
+        type="button"
+        onClick={() => {
+          _renameDashboard({ state, data });
+        }}
+      >
+        Rename
+      </button>
+      <button
+        type="button"
+        onClick={() => {
+          state.onSave(data);
+        }}
+      >
+        Save
+      </button>
     </div>
   );
 }

@@ -1,15 +1,17 @@
 import "./attachDashboardInventory.setup";
-import {
-  makeInventoryTurn as _makeTurn,
-  makeInventoryConversation as _makeConversation,
-} from "./attachDashboardInventory.fixtures";
 import { describe, expect, it } from "vitest";
 import { HostedAnswerText } from "$/agent/HostedAnswerText/HostedAnswerText";
 import { dashboardEditCopy } from "@/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardEditCopy";
 import { buildAgentTurnInputs } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/buildAgentTurnInputs";
-import { activateDashboardRenameLocale } from "./dashboardRenameHistory.fixtures";
-import { createAgentDashboardRenameReply } from "./dashboardRenameHistory.fixtures";
-import { readColdDashboardRenameReply } from "./dashboardRenameHistory.fixtures";
+import {
+  makeInventoryTurn as _makeTurn,
+  makeInventoryConversation as _makeConversation,
+} from "./attachDashboardInventory.fixtures";
+import {
+  activateDashboardRenameLocale,
+  createAgentDashboardRenameReply,
+  readColdDashboardRenameReply,
+} from "./dashboardRenameHistory.fixtures";
 
 describe("buildAgentTurnInputs per-turn dashboard inventory and hosted privacy", () => {
   it.each([

@@ -3,7 +3,10 @@ import type { AvaPageData } from "@/views/DashboardApp/AvaPage/AvaPage.types";
 type ContentItem = AvaPageData["content"][number];
 
 /** Builds heading data for `dashboardEditDelivery.integration.test`. */
-export function makeDeliveryHeading(options: { id: string; text: string }): ContentItem {
+export function makeDeliveryHeading(options: {
+  id: string;
+  text: string;
+}): ContentItem {
   return {
     type: "HeadingBlock",
     props: { id: options.id, text: options.text, level: 2, align: "left" },
@@ -16,4 +19,3 @@ export function deliveryContentIds(data: AvaPageData | undefined): string[] {
     return item.props.id;
   });
 }
-

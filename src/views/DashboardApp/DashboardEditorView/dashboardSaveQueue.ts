@@ -158,9 +158,7 @@ function _failSave(options: {
   error: unknown;
 }): void {
   const { key, entry, error } = options;
-  if (
-    !(error instanceof Error && error.cause === "dashboard-save-conflict")
-  ) {
+  if (!(error instanceof Error && error.cause === "dashboard-save-conflict")) {
     _failedSavesByKey.set(key, entry);
   }
   entry.dispatch.markSaveFailed({

@@ -1,7 +1,7 @@
-import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { camelCaseKeysDeep } from "@avandar/utils";
 import { QueryClient } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { saveDashboardEdit } from "@/clients/dashboards/agentDashboards/agentDashboards";
 import { upgradeAvaPageData } from "@/views/DashboardApp/AvaPage/utils/upgradeAvaPageData";
 import {
@@ -27,20 +27,36 @@ vi.mock("@/clients/dashboards/DashboardClient/DashboardClient", () => {
     DashboardClient: {
       getById,
       QueryKeys: {
-        getAll: () => {return ["dashboards"]},
-        getById: ({ id }: { id: string }) => {return ["dashboards", id]},
+        getAll: () => {
+          return ["dashboards"];
+        },
+        getById: ({ id }: { id: string }) => {
+          return ["dashboards", id];
+        },
       },
     },
   };
 });
 vi.mock("@/clients/UserClient", () => {
-  return { UserClient: { canAccessResource: async () => {return true} } };
+  return {
+    UserClient: {
+      canAccessResource: async () => {
+        return true;
+      },
+    },
+  };
 });
 vi.mock("@/clients/dashboards/updateDashboardRowIfUnchanged", () => {
   return { updateDashboardRowIfUnchanged: updateIfUnchanged };
 });
 vi.mock("$/db/supabase/AvaSupabase", () => {
-  return { AvaSupabase: { db: () => {return {}} } };
+  return {
+    AvaSupabase: {
+      db: () => {
+        return {};
+      },
+    },
+  };
 });
 vi.mock("@/config/AvaQueryClient", () => {
   return { AvaQueryClient: { invalidateQueries: async () => {} } };
@@ -100,7 +116,9 @@ function _store() {
     config: _page({ title: "Initial" }),
     updatedAt: "2026-12-21T00:00:00.000Z",
   });
-  const read = () => {return structuredClone(row)};
+  const read = () => {
+    return structuredClone(row);
+  };
   const write = (data: { name?: string; config?: Dashboard.T["config"] }) => {
     revision += 1;
     row = {
@@ -119,7 +137,9 @@ function _store() {
     }
     return write(camelCaseKeysDeep(options.dbUpdate) as Dashboard.T<"Update">);
   };
-  getById.mockImplementation(async () => {return read()});
+  getById.mockImplementation(async () => {
+    return read();
+  });
   updateIfUnchanged.mockImplementation(conditional);
   const saveAsync: QueuedDashboardSave["saveAsync"] = async ({ data }) => {
     return write(data);
@@ -157,7 +177,9 @@ function _enqueueEditorSave(options: EnqueueEditorSaveOptions): void {
       markSaveFailed: vi.fn(),
     }),
     onError: options.onError ?? vi.fn(),
-    isCurrentVisit: () => {return false},
+    isCurrentVisit: () => {
+      return false;
+    },
   };
   enqueueDashboardSave(entry);
 }
@@ -171,14 +193,20 @@ function _saveCard() {
       item: _page({ title: "Initial", ids: ["card-block"] }).content[0]!,
       placement: { edge: "bottom", fallback: false },
     },
-    isCurrent: () => {return true},
-    isEditing: () => {return false},
+    isCurrent: () => {
+      return true;
+    },
+    isEditing: () => {
+      return false;
+    },
   });
 }
 
 beforeEach(() => {
   resetDashboardSaveQueuesForTest();
-  prepareDocument.mockImplementation(async ({ data }) => {return data});
+  prepareDocument.mockImplementation(async ({ data }) => {
+    return data;
+  });
 });
 
 afterEach(() => {
@@ -256,7 +284,10 @@ describe("card and editor saves against the same persisted dashboard", () => {
     _enqueueEditorSave({
       store,
       seed: secondSeed,
-      data: _page({ title: "Second editor", ids: ["editor-first", "editor-second"] }),
+      data: _page({
+        title: "Second editor",
+        ids: ["editor-first", "editor-second"],
+      }),
       saveAsync: async (args) => {
         secondEditorWrite.resolve();
         await releaseSecondEditor.promise;
@@ -269,7 +300,9 @@ describe("card and editor saves against the same persisted dashboard", () => {
     void card.then(() => {
       cardSettled = true;
     });
-    await new Promise((resolve) => {return setTimeout(resolve, 0)});
+    await new Promise((resolve) => {
+      return setTimeout(resolve, 0);
+    });
     expect(cardSettled).toBe(false);
     expect(updateIfUnchanged).toHaveBeenCalledTimes(1);
 
@@ -300,7 +333,9 @@ describe("card and editor saves against the same persisted dashboard", () => {
       loaderSettled = true;
       return getById({ id: DASHBOARD_ID });
     });
-    await new Promise((resolve) => {return setTimeout(resolve, 0)});
+    await new Promise((resolve) => {
+      return setTimeout(resolve, 0);
+    });
     expect(loaderSettled).toBe(false);
     releaseCard.resolve();
     expect(await card).toEqual({ kind: "saved" });
@@ -318,8 +353,12 @@ describe("card and editor saves against the same persisted dashboard", () => {
         workspaceId: WORKSPACE_ID,
         dashboardId: DASHBOARD_ID,
         edit: { kind: "rename", title: "Editor title" },
-        isCurrent: () => {return true},
-        isEditing: () => {return true},
+        isCurrent: () => {
+          return true;
+        },
+        isEditing: () => {
+          return true;
+        },
       }),
     ).toEqual({ kind: "editor" });
     expect(updateIfUnchanged).not.toHaveBeenCalled();

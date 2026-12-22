@@ -1,4 +1,11 @@
 import "./runOfflineDataAgentTurn.setup";
+import { Model } from "@avandar/models";
+import "fake-indexeddb/auto";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { LocalChatModel } from "$/models/chat/LocalChatModel/LocalChatModel";
+import { AvaDexie } from "@/db/dexie/AvaDexie";
+import { OfflineChatEngineStore } from "@/stores/OfflineChatEngineStore/OfflineChatEngineStore";
+import { runOfflineDataAgentTurn } from "../runOfflineDataAgentTurn";
 import {
   askMock,
   createOfflineDataAgentMock,
@@ -9,13 +16,6 @@ import {
   getAllDatasetsMock,
   abortMock,
 } from "./runOfflineDataAgentTurn.fixtures";
-import "fake-indexeddb/auto";
-import { Model } from "@avandar/models";
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { LocalChatModel } from "$/models/chat/LocalChatModel/LocalChatModel";
-import { AvaDexie } from "@/db/dexie/AvaDexie";
-import { OfflineChatEngineStore } from "@/stores/OfflineChatEngineStore/OfflineChatEngineStore";
-import { runOfflineDataAgentTurn } from "../runOfflineDataAgentTurn";
 import type { AgentPageContext } from "$/agent/pageContext/AgentPageContext";
 import type { AgentPageInputs } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/buildAgentTurnInputs";
 import type { DataAgentTurnOptions } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers";
@@ -66,15 +66,13 @@ describe("runOfflineDataAgentTurn", () => {
   beforeEach(() => {
     askMock.mockReset().mockResolvedValue({ text: "42" });
     abortMock.mockReset();
-    getAllDatasetsMock
-      .mockReset()
-      .mockResolvedValue([
-        {
-          id: "dataset-1",
-          name: "cases.csv",
-          columns: [{ name: "cases", dataType: "bigint" }],
-        },
-      ]);
+    getAllDatasetsMock.mockReset().mockResolvedValue([
+      {
+        id: "dataset-1",
+        name: "cases.csv",
+        columns: [{ name: "cases", dataType: "bigint" }],
+      },
+    ]);
     readAgentPageContextMock.mockReset();
     explorerShowQueryMock.mockClear();
     showQueryInChatMock
@@ -107,9 +105,11 @@ describe("runOfflineDataAgentTurn", () => {
             : { app: "data-explorer" };
         },
       );
-      askMock.mockImplementation(async (text: string) => {return {
-        text: text.includes("Newest") ? "Newest answer" : "Older answer",
-      }});
+      askMock.mockImplementation(async (text: string) => {
+        return {
+          text: text.includes("Newest") ? "Newest answer" : "Older answer",
+        };
+      });
       const olderTurn = _createTurnOptions({
         workspaceId:
           `workspace-offline-entry-${phase}` as DataAgentTurnOptions["workspaceId"],
@@ -141,11 +141,11 @@ describe("runOfflineDataAgentTurn", () => {
         ..._page(),
         pathname: "/acme/older",
       });
-      await vi.waitFor(() =>
-        {return expect(
+      await vi.waitFor(() => {
+        return expect(
           phase === "page" ? readAgentPageContextMock : getAllDatasetsMock,
-        ).toHaveBeenCalledTimes(1)},
-      );
+        ).toHaveBeenCalledTimes(1);
+      });
       const newer = await runOfflineDataAgentTurn(newerTurn, {
         ..._page(),
         pathname: "/acme/newer",
@@ -170,13 +170,15 @@ describe("runOfflineDataAgentTurn", () => {
       _createTurnOptions({
         workspaceId:
           "workspace-offline-stale-entry" as DataAgentTurnOptions["workspaceId"],
-        isStale: () => {return stale},
+        isStale: () => {
+          return stale;
+        },
       }),
       _page(),
     );
-    await vi.waitFor(() =>
-      {return expect(readAgentPageContextMock).toHaveBeenCalledTimes(1)},
-    );
+    await vi.waitFor(() => {
+      return expect(readAgentPageContextMock).toHaveBeenCalledTimes(1);
+    });
     stale = true;
     page.resolve({ app: "data-explorer" });
     expect.soft((await pending).content).toEqual([]);
