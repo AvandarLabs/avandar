@@ -1,6 +1,9 @@
 import { parseChatTitle } from "$/agent/dashboardBlocks/DashboardEditFields";
 import { ChatAnalyticsPayloads } from "@/components/ChatPanel/useAvandarChatRuntime/ChatAnalyticsPayloads/ChatAnalyticsPayloads";
-import { dashboardEditCopy } from "@/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardEditCopy";
+import {
+  dashboardEditCopy,
+  dashboardEditModelText,
+} from "@/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardEditCopy";
 import {
   getPlacementFromPosition,
   type DashboardSnapshot,
@@ -29,6 +32,7 @@ export type HostedDashboardEditResult = {
   readonly handled: boolean;
   readonly stale?: boolean;
   readonly overrideText?: string;
+  readonly modelText?: string;
   readonly retrySource?: RetryContextSource;
 };
 
@@ -176,6 +180,9 @@ function _unavailableResult(options: {
       title: options.title,
       outcome: "unavailable",
     }),
+    ...(options.kind === "rename" ? {
+      modelText: dashboardEditModelText({ kind: "rename", outcome: "unavailable" }),
+    } : {}),
     retrySource: { dashboardAction: action },
   };
 }
@@ -192,6 +199,7 @@ async function _applyRename(
     return {
       handled: true,
       overrideText: dashboardEditCopy({ kind: "rename", outcome: "failed" }),
+      modelText: dashboardEditModelText({ kind: "rename", outcome: "failed" }),
       retrySource: { dashboardAction: "rename:failed" },
     };
   }
@@ -210,6 +218,7 @@ async function _applyRename(
   return {
     handled: true,
     overrideText: dashboardEditCopy({ kind: "rename", title, outcome }),
+    modelText: dashboardEditModelText({ kind: "rename", title, outcome }),
     retrySource: { dashboardAction: `rename:${outcome}` },
   };
 }
@@ -383,6 +392,9 @@ export async function applyHostedDashboardEdit(
       : {
           handled: true,
           overrideText: dashboardEditCopy({ kind, outcome: "failed" }),
+          ...(kind === "rename" ? {
+            modelText: dashboardEditModelText({ kind, outcome: "failed" }),
+          } : {}),
           retrySource: { dashboardAction: `${kind}:failed` },
         };
   }

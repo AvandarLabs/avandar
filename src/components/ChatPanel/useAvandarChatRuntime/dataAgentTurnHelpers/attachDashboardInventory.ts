@@ -2,6 +2,7 @@ import { formatDashboardCardLine } from "$/agent/dashboardBlocks/dashboardCardLi
 import { ChatMentionToken } from "$/agent/mentions/ChatMentionToken";
 import { AgentDashboardCardStore } from "@/components/ChatPanel/AgentDashboardCardStore/AgentDashboardCardStore";
 import { makeDashboardSnapshot } from "@/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardSnapshot/dashboardSnapshot";
+import { dashboardEditCopy } from "@/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardEditCopy";
 import { getLastQuestionFromMessages } from "@/components/ChatPanel/useAvandarChatRuntime/getLastQuestionFromMessages/getLastQuestionFromMessages";
 import {
   hideEarlierDashboardRefs,
@@ -67,8 +68,30 @@ export function buildTurnDashboardInventory(
   return snapshot.inventory;
 }
 
-const RENAME_HISTORY_TITLE_PATTERN =
-  /(Renamed this dashboard to |This dashboard is already named |Ready to rename the dashboard to )"([^"]+)"/gi;
+function _escapePattern(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function _buildRenameHistoryMasks(): Array<{ pattern: RegExp; replacement: string }> {
+  const title = "__dashboard_title__";
+  const localized = (["applied", "unchanged", "pending"] as const).map((outcome) => {
+    return dashboardEditCopy({ kind: "rename", title, outcome });
+  });
+  const english = [
+    `Renamed this dashboard to "${title}". Remember to Save your changes.`,
+    `This dashboard is already named "${title}".`,
+    `Ready to rename the dashboard to "${title}". Confirm below to save.`,
+    `Renamed this dashboard to "${title}".`,
+    `Ready to rename the dashboard to "${title}".`,
+  ];
+  return [...new Set([...localized, ...english])].flatMap((template) => {
+    const parts = template.split(title);
+    return parts.length > 1 ? [{
+      pattern: new RegExp(parts.map(_escapePattern).join("[\\s\\S]*?"), "gi"),
+      replacement: template.replaceAll(title, "[dashboard]"),
+    }] : [];
+  });
+}
 
 function _getAliasRegistry(
   conversation: DataAgentConversation,
@@ -159,6 +182,10 @@ export function createHostedDashboardNameMasker(options: {
   maskTextWithAliases: (text: string) => string;
 } {
   const registry = _getAliasRegistry(options.conversation);
+  // Legacy display-only copy in another locale still relies on name masking.
+  // Rename producers store title-less model text, so their stored history is
+  // safe independently of the locale a later session uses.
+  const renameHistoryMasks = _buildRenameHistoryMasks();
   const formatDashboardName = (input: {
     dashboardId?: string;
     name: string;
@@ -179,7 +206,9 @@ export function createHostedDashboardNameMasker(options: {
     });
   };
   const maskTextWithAliases = (text: string): string => {
-    let result = text.replace(RENAME_HISTORY_TITLE_PATTERN, '$1"[dashboard]"');
+    let result = renameHistoryMasks.reduce((masked, entry) => {
+      return masked.replace(entry.pattern, () => entry.replacement);
+    }, text);
     const entries = [...registry.maskedNames.entries()].sort((a, b) => {
       return b[0].length - a[0].length;
     });

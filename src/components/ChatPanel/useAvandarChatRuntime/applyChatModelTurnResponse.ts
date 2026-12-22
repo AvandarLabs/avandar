@@ -3,6 +3,7 @@ import { msg } from "@lingui/core/macro";
 import { applyChatTurnResponse } from "@/components/ChatPanel/applyChatTurnResponse/applyChatTurnResponse";
 import { recordClarificationShown } from "@/components/ChatPanel/recordClarificationShown/recordClarificationShown";
 import { ChatAnalyticsPayloads } from "@/components/ChatPanel/useAvandarChatRuntime/ChatAnalyticsPayloads/ChatAnalyticsPayloads";
+import { HostedAnswerText } from "$/agent/HostedAnswerText/HostedAnswerText";
 import {
   assumptionNeedsSignInOrApproval,
   buildSqlNotAppliedAssistantText,
@@ -293,7 +294,7 @@ function _runHostedDashboardEdit(
   });
 }
 
-function _finalizeTurnResponse(params: {
+async function _finalizeTurnResponse(params: {
   options: Readonly<ApplyChatModelTurnResponseOptions>;
   sqlOutcome: AppliedSqlOutcome | undefined;
   dashboardEditResult: Awaited<ReturnType<typeof applyHostedDashboardEdit>>;
@@ -304,7 +305,7 @@ function _finalizeTurnResponse(params: {
     ? { ...options.response, assistantText: dashboardEditResult.overrideText }
     : options.response;
   const handlers = _buildTurnResponseHandlers(options);
-  return applyChatTurnResponse({
+  const result = await applyChatTurnResponse({
     response,
     sqlOutcome,
     sqlOutcomeCopy: {
@@ -317,6 +318,19 @@ function _finalizeTurnResponse(params: {
       ? { ...handlers, queueDashboardBlock: () => {} }
       : handlers,
   });
+  if (dashboardEditResult.modelText === undefined) {
+    return result;
+  }
+  return {
+    ...result,
+    metadata: {
+      ...result.metadata,
+      custom: {
+        ...result.metadata?.custom,
+        ...HostedAnswerText.toMetadata(dashboardEditResult.modelText).custom,
+      },
+    },
+  };
 }
 
 /**

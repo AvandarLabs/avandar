@@ -81,3 +81,10 @@ export function dashboardEditCopy(options: {
   }
   return _insertCopy(options.outcome);
 }
+
+/** Localized rename history text that never carries the device-local title. */
+export function dashboardEditModelText(
+  options: Readonly<Parameters<typeof dashboardEditCopy>[0]>,
+): string {
+  return dashboardEditCopy({ ...options, title: "[dashboard]" });
+}

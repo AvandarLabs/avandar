@@ -3,7 +3,10 @@ import { ChatMentionToken } from "$/agent/mentions/ChatMentionToken";
 import { buildAgentTurnText } from "$/agent/pageContext/buildAgentTurnText";
 import { AgentDashboardBlock } from "@/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardBlock";
 import { AgentQueryResult } from "@/components/ChatPanel/ChatThread/AgentQueryResultPart/AgentQueryResult";
-import { dashboardEditCopy } from "@/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardEditCopy";
+import {
+  dashboardEditCopy,
+  dashboardEditModelText,
+} from "@/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardEditCopy";
 import {
   askAndRememberBlocks,
   isTurnKept,
@@ -137,52 +140,55 @@ function _namedMessages(options: {
   });
 }
 
+type AgentReplyText = { text: string; modelText?: string };
+
 function _toRunResult(
   options: Readonly<{
-    /** The reply as the model wrote it, placeholders included. */
-    replyText: string;
+    /** The display sentence and any separate title-less model text. */
+    reply: AgentReplyText;
     inputs: AgentTurnInputs | undefined;
     results: readonly AgentQueryResultData[];
     dashboardCards: readonly AgentDashboardBlockData[];
   }>,
 ): ChatModelRunResult {
-  const { replyText, inputs } = options;
-  const shownText = inputs?.unmaskReplyText?.(replyText) ?? replyText;
+  const { reply, inputs } = options;
+  const modelText = reply.modelText ?? reply.text;
+  const shownText = inputs?.unmaskReplyText?.(reply.text) ?? reply.text;
   return {
     content: [
       { type: "text", text: shownText },
       ...options.results.map(AgentQueryResult.toDataPart),
       ...options.dashboardCards.map(AgentDashboardBlock.toDataPart),
     ],
-    ...(shownText === replyText
+    ...(reply.modelText === undefined && shownText === modelText
       ? {}
-      : { metadata: HostedAnswerText.toMetadata(replyText) }),
+      : { metadata: HostedAnswerText.toMetadata(modelText) }),
   };
 }
 
-function _dashboardActionReplyText(
+function _dashboardActionCopyOptions(
   reply: Awaited<ReturnType<DataAgentConversation["dataAgent"]["ask"]>>,
-): string | undefined {
+): Parameters<typeof dashboardEditCopy>[0] | undefined {
   const action = reply.state?.dashboardAction;
   if (!action) {
     return undefined;
   }
   const { kind, outcome, title } = action;
   if (outcome.kind === "added_to_editor") {
-    return dashboardEditCopy({
+    return {
       kind,
       title,
       outcome: outcome.fallback ? "fallback" : "applied",
-    });
+    };
   }
   if (outcome.kind === "card_shown") {
-    return dashboardEditCopy({ kind, title, outcome: "pending" });
+    return { kind, title, outcome: "pending" };
   }
   if (outcome.kind === "unchanged") {
-    return dashboardEditCopy({ kind, title, outcome: "unchanged" });
+    return { kind, title, outcome: "unchanged" };
   }
   if (outcome.kind === "stale") {
-    return dashboardEditCopy({ kind, title, outcome: "failed" });
+    return { kind, title, outcome: "failed" };
   }
   return undefined;
 }
@@ -190,12 +196,20 @@ function _dashboardActionReplyText(
 function _replyTextOf(options: {
   reply: Awaited<ReturnType<DataAgentConversation["dataAgent"]["ask"]>>;
   turn: Readonly<DataAgentTurnOptions>;
-}): string {
+}): AgentReplyText {
   const { reply, turn } = options;
   if (reply.failure === "chart_not_built") {
-    return turn.copy.chartNotBuilt;
+    return { text: turn.copy.chartNotBuilt };
   }
-  return _dashboardActionReplyText(reply) ?? reply.text;
+  const copyOptions = _dashboardActionCopyOptions(reply);
+  return copyOptions
+    ? {
+        text: dashboardEditCopy(copyOptions),
+        ...(copyOptions.kind === "rename"
+          ? { modelText: dashboardEditModelText(copyOptions) }
+          : {}),
+      }
+    : { text: reply.text };
 }
 
 function _createAbortError(): Error {
@@ -322,7 +336,7 @@ async function _runOwnedConversationTurn(options: {
   _reportReplyIfKept({ conversation, turn, inputs });
   logShownQuery({ conversation, turn });
   return _toRunResult({
-    replyText: _replyTextOf({ reply, turn }),
+    reply: _replyTextOf({ reply, turn }),
     inputs,
     ...turnState,
   });
