@@ -89,6 +89,44 @@ function _toHostedAssistantContent(
       });
 }
 
+function _isEmptyCanceledAssistant(message: ThreadMessages[number]): boolean {
+  const status = message.status;
+  return (
+    message.role === "assistant" &&
+    extractText(message.content).length === 0 &&
+    (status?.type === "running" ||
+      (status?.type === "incomplete" && status.reason === "cancelled"))
+  );
+}
+
+/**
+ * Removes status-proven empty canceled predecessor exchanges from the raw
+ * branch supplied to `prepareTurnMessages`. Latest questions and partial
+ * replies remain available for retry, with stored and displayed history intact.
+ */
+export function excludeCanceledExchanges(messages: ThreadMessages): ThreadMessages {
+  const latestUser = messages.findLastIndex((message) => {
+    return message.role === "user";
+  });
+  let precedingUser = -1;
+  const excluded = new Set<number>();
+  messages.forEach((message, index) => {
+    if (message.role === "user") {
+      precedingUser = index;
+      return;
+    }
+    if (_isEmptyCanceledAssistant(message)) {
+      excluded.add(index);
+      if (precedingUser >= 0 && precedingUser !== latestUser) {
+        excluded.add(precedingUser);
+      }
+    }
+  });
+  return messages.filter((_message, index) => {
+    return !excluded.has(index);
+  });
+}
+
 function _toApiMessages(
   options: Readonly<{ messages: ThreadMessages; isForHostedModel: boolean }>,
 ): ChatClientMessage.T[] {
@@ -179,8 +217,9 @@ export async function prepareTurnMessages(
     isAgentTurn: boolean;
   }>,
 ): Promise<TurnMessages> {
+  const messages = excludeCanceledExchanges(options.messages);
   const apiMessages = _toApiMessages({
-    messages: options.messages,
+    messages,
     isForHostedModel: true,
   });
   const gadgetContext = await _loadGadgetContext({
@@ -190,7 +229,7 @@ export async function prepareTurnMessages(
   });
   // Offline answers and real values stay readable on the device.
   const localTokenMessages = _toApiMessages({
-    messages: options.messages,
+    messages,
     isForHostedModel: false,
   });
   return {

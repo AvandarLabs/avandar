@@ -10,6 +10,8 @@ import {
   outerEntry,
 } from "./dataAgentTurnHelpers.outerEntry.fixtures";
 import { deferredOwnership } from "./dataAgentTurnHelpers.ownership.fixtures";
+import { makeOuterRecapChain } from "./dataAgentTurnHelpers.outerRecap.fixtures";
+import { OfflineAnswerMessage } from "@/components/ChatPanel/OfflineAnswerMessage/OfflineAnswerMessage";
 
 describe("outer ownership revocation while the successor is suspended", () => {
   it.each([false, true])(
@@ -42,7 +44,7 @@ describe("outer ownership revocation while the successor is suspended", () => {
                 : "Kept answer",
             );
       });
-      await harness.run("Kept question");
+      const keptReply = await harness.run("Kept question");
       outerEntry.canEdit.mockReturnValueOnce(check.promise);
       const canceled = harness.run("Canceled question", [
         "Kept question",
@@ -53,10 +55,9 @@ describe("outer ownership revocation while the successor is suspended", () => {
       });
       outerEntry.offline = !firstOffline;
       outerEntry.readPage.mockReturnValueOnce(page.promise);
-      const newest = harness.run("Newest question", [
-        "Kept question",
-        "Kept answer",
-      ]);
+      const newest = harness.runMessages(makeOuterRecapChain({
+        keptReply, status: { type: "running" },
+      }));
       await vi.waitFor(() => {
         expect(outerEntry.readPage).toHaveBeenCalledTimes(3);
       });
@@ -134,7 +135,7 @@ describe("outer ownership revocation while the successor is suspended", () => {
           },
         });
       }
-      await harness.run("Kept question");
+      const keptReply = await harness.run("Kept question");
       const keptTranscript = structuredClone(
         harness.agents[0]!.agent.state.messages,
       );
@@ -172,10 +173,9 @@ describe("outer ownership revocation while the successor is suspended", () => {
       if (kind === "offline to hosted") {
         outerEntry.offline = false;
       }
-      const newest = harness.run("Newest question", [
-        "Kept question",
-        "Kept answer",
-      ]);
+      const newest = harness.runMessages(makeOuterRecapChain({
+        keptReply, status: { type: "running" },
+      }));
       await vi.waitFor(() => {
         expect(outerEntry.readPage).toHaveBeenCalledTimes(3);
       });
@@ -214,7 +214,7 @@ describe("outer ownership revocation while the successor is suspended", () => {
           content: [
             {
               type: "text",
-              text: `${outerEntry.offline ? "" : "<current_page>\nPage: Data Explorer\n</current_page>\n\n"}Earlier in this conversation:\nUser: Kept question\nAssistant: Kept answer\n\nNewest question`,
+              text: `${outerEntry.offline ? "" : "<current_page>\nPage: Data Explorer\n</current_page>\n\n"}Earlier in this conversation:\nUser: Kept question\nAssistant: ${firstOffline && !outerEntry.offline ? OfflineAnswerMessage.hostedContent : "Kept answer"}\n\nNewest question`,
             },
           ],
           timestamp: expect.any(Number),

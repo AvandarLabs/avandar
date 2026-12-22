@@ -8,6 +8,7 @@ import { DataAgentFeature } from "@/lib/agent/dataAgent/browser/DataAgentFeature
 import type { Gadget } from "$/models/gadgets/Gadget/Gadget";
 import type { DataAgentTurnOptions } from "../../dataAgentConversation.types";
 import type { CreateChatModelAdapterOptions } from "@/components/ChatPanel/useAvandarChatRuntime/createChatModelAdapter/createChatModelAdapter";
+import type { ThreadMessages } from "@/components/ChatPanel/useAvandarChatRuntime/createChatModelAdapter/prepareTurnMessages";
 import type { ChatModelAdapter, ChatModelRunResult } from "@assistant-ui/react";
 import type { Mock } from "vitest";
 
@@ -34,6 +35,7 @@ type OuterEntryHarness = OuterRefs &
     "payloads" | "replies" | "agents" | "setModel"
   > & {
     dispatch: OuterAdapterOptions["dispatch"];
+    runMessages: (messages: ThreadMessages) => Promise<ChatModelRunResult>;
     run: (
       question: string,
       history?: readonly string[],
@@ -106,6 +108,15 @@ async function _runOuterQuestion(options: {
   )) as ChatModelRunResult;
 }
 
+async function _runOuterMessages(
+  adapter: ChatModelAdapter,
+  messages: ThreadMessages,
+): Promise<ChatModelRunResult> {
+  return (await adapter.run(
+    createPartialDoubleForTest<Parameters<ChatModelAdapter["run"]>[0]>({ messages }),
+  )) as ChatModelRunResult;
+}
+
 /** Exercises the actual adapter, runners, host, Pi asks and editor effects. */
 export function makeOuterEntryHarness(): OuterEntryHarness {
   const refs: OuterRefs = {
@@ -132,6 +143,9 @@ export function makeOuterEntryHarness(): OuterEntryHarness {
     replies: recorder.replies,
     agents: recorder.agents,
     setModel: recorder.setModel,
+    runMessages: (messages): Promise<ChatModelRunResult> => {
+      return _runOuterMessages(adapter, messages);
+    },
     run: (question, history = []): Promise<ChatModelRunResult> => {
       return _runOuterQuestion({ adapter, question, history });
     },
