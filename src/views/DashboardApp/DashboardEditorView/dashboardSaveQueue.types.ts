@@ -38,6 +38,7 @@ export type SaveQueueSlot = {
 /** Write outcome broadcast to a mounted or reopened dashboard editor. */
 export type SaveSettlement = {
   entry: QueuedDashboardSave;
+  isConflict?: boolean;
   seedVersion?: DashboardEditorSeedVersion;
   baseVersion?: DashboardEditorSeedVersion;
 };

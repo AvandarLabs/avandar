@@ -43,6 +43,28 @@ function renderManagerHooks() {
 }
 
 describe("DashboardEditorStateManager", () => {
+  it("disarms provisional recovery on explicit Save without changing the dirty draft", () => {
+    const { result } = renderManagerHooks();
+    const editorData = createEditorData();
+    act(() => {
+      result.current.dispatch.setActiveDashboard({
+        dashboardId: "dashboard-id",
+        editorData,
+        hasPendingSave: true,
+      });
+    });
+    const before = result.current.state;
+    expect(before.hasUnsavedChanges).toBe(true);
+    expect(before.pendingRecoveryProvisional).toBe(true);
+    act(() => {
+      result.current.dispatch.noteExplicitSaveAttempt();
+    });
+    expect(result.current.state).toEqual({
+      ...before,
+      pendingRecoveryProvisional: false,
+    });
+  });
+
   it("appends each generated block once and remounts Puck via the revision", () => {
     const { result } = renderManagerHooks();
     const block = createBlock("generated-block");

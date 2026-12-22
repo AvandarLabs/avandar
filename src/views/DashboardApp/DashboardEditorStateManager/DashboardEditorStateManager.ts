@@ -81,6 +81,7 @@ export type DashboardEditorAppState = {
   routeEpoch?: number;
   seedVersion?: DashboardEditorSeedVersion | undefined;
   pendingSaveData?: AvaPageData | undefined;
+  pendingRecoveryProvisional?: boolean | undefined;
 };
 
 const INITIAL_STATE: DashboardEditorAppState = {
@@ -154,6 +155,7 @@ export const DashboardEditorStateManager = createAppStateManager({
     ): DashboardEditorAppState => {
       if (state.activeDashboardId === activeDashboard?.dashboardId) {
         const proposedRecoveryIsUnedited =
+          state.pendingRecoveryProvisional === true &&
           state.pendingSaveData !== undefined &&
           !activeDashboard?.hasPendingSave &&
           areJsonValuesEqual({
@@ -295,10 +297,22 @@ export const DashboardEditorStateManager = createAppStateManager({
      */
     markSaved: markDashboardSaved,
 
+    /** Keeps an explicitly saved recovery draft open across loader refreshes. */
+    noteExplicitSaveAttempt: (
+      state: DashboardEditorAppState,
+    ): DashboardEditorAppState => {
+      return { ...state, pendingRecoveryProvisional: false };
+    },
+
     /** Keeps a failed save's active or reopened draft available to retry. */
     markSaveFailed: (
       state: DashboardEditorAppState,
-      payload: { dashboardId: string; epoch: number; savedData: AvaPageData },
+      payload: {
+        dashboardId: string;
+        epoch: number;
+        savedData: AvaPageData;
+        isConflict?: boolean;
+      },
     ): DashboardEditorAppState => {
       if (state.activeDashboardId !== payload.dashboardId) {
         return state;
@@ -315,7 +329,13 @@ export const DashboardEditorStateManager = createAppStateManager({
       ) {
         return state;
       }
-      return { ...state, hasUnsavedChanges: true };
+      return {
+        ...state,
+        hasUnsavedChanges: true,
+        ...(payload.isConflict && matchesPendingSnapshot
+          ? { pendingSaveData: undefined, pendingRecoveryProvisional: false }
+          : {}),
+      };
     },
   },
 });

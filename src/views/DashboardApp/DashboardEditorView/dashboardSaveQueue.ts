@@ -125,7 +125,9 @@ function _failSave(options: {
   baseVersion: DashboardEditorSeedVersion;
 }): void {
   const { key, entry, error, baseVersion } = options;
-  if (error instanceof Error && error.cause === "dashboard-save-conflict") {
+  const isConflict =
+    error instanceof Error && error.cause === "dashboard-save-conflict";
+  if (isConflict) {
     clearFailedDashboardSave(entry);
   } else {
     _failedSavesByKey.set(key, {
@@ -137,9 +139,10 @@ function _failSave(options: {
     dashboardId: entry.dashboardId,
     epoch: entry.epoch,
     savedData: entry.savedData,
+    isConflict,
   });
   _settlementListeners.get(entry.dashboardId)?.forEach((listener) => {
-    listener({ entry });
+    listener({ entry, isConflict });
   });
   entry.onError(error);
 }

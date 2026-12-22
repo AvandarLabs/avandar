@@ -58,7 +58,7 @@ function useDashboardSaveSubscription(
     function registerActiveDashboard() {
       const unsubscribe = subscribeToDashboardSaveSettlement({
         dashboardId,
-        listener: ({ entry, seedVersion, baseVersion }) => {
+        listener: ({ entry, seedVersion, baseVersion, isConflict }) => {
           const payload = {
             dashboardId: entry.dashboardId,
             epoch: entry.epoch,
@@ -67,7 +67,7 @@ function useDashboardSaveSubscription(
           if (seedVersion) {
             dispatch.markSaved({ ...payload, seedVersion, baseVersion });
           } else {
-            dispatch.markSaveFailed(payload);
+            dispatch.markSaveFailed({ ...payload, isConflict });
           }
         },
       });

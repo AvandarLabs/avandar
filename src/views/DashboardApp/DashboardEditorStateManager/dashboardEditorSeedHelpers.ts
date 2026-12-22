@@ -94,6 +94,9 @@ export function activateDashboardSeed(options: {
     pendingSaveData: activeDashboard.hasPendingSave
       ? activeDashboard.editorData
       : undefined,
+    pendingRecoveryProvisional: activeDashboard.hasPendingSave
+      ? true
+      : undefined,
     editorRevision: state.editorRevision + 1,
     appendedBlockIds: folded.appliedIds,
     pendingBlocks: [],

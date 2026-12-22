@@ -21,6 +21,7 @@ import {
   settleReentrySave as _settle,
   waitForReentrySave as _wait,
 } from "./DashboardEditorReentryRouter.fixtures";
+import type { Dashboard } from "$/models/Dashboard/Dashboard";
 import type { AvaPageData } from "@/views/DashboardApp/AvaPage/AvaPage.types";
 
 afterEach(() => {
@@ -31,14 +32,119 @@ beforeEach(() => {
   resetDashboardSaveQueuesForTest();
 });
 
-function _pending(store: ReturnType<typeof createReentryStore>) {
+function _pending(
+  store: ReturnType<typeof createReentryStore>,
+): ReturnType<typeof getLatestPendingDashboardSnapshot> {
   return getLatestPendingDashboardSnapshot({
     workspaceId: store.read().workspaceId,
     dashboardId: DASHBOARD_ID,
   });
 }
 
+type ReopenedFailedDraft = {
+  store: ReturnType<typeof createReentryStore>;
+  router: Awaited<ReturnType<typeof _render>>;
+  loaded: ReturnType<typeof createReentryDeferred<Dashboard.T>>;
+};
+
+async function _reopenFailedDraft(): Promise<ReopenedFailedDraft> {
+  const store = createReentryStore();
+  const router = await _render();
+  _click("Rename");
+  _click("Save");
+  await _wait({ store, count: 1 });
+  await act(async () => {
+    store.pending[0]!.reject(new Error("Temporary failure"));
+    await waitForPendingDashboardSaves(DASHBOARD_ID);
+  });
+  await _leave(router);
+  const loaded = createReentryDeferred<ReturnType<typeof store.read>>();
+  getById.mockImplementationOnce(() => {
+    return loaded.promise;
+  });
+  await _reenter(router);
+  await waitFor(() => {
+    expect(getById).toHaveReturnedWith(loaded.promise);
+  });
+  expect(screen.getByTestId("title")).toHaveTextContent("Editor title");
+  expect(screen.getByTestId("unsaved")).toHaveTextContent("true");
+  store.addExternalBlock();
+  return { store, router, loaded };
+}
+
+function _expectCopyableDraft(): void {
+  expect(screen.getByTestId("title")).toHaveTextContent("Editor title");
+  expect(screen.getByTestId("content-count")).toHaveTextContent("0");
+  expect(screen.getByTestId("unsaved")).toHaveTextContent("true");
+}
+
 describe("dashboard recovery retirement through the edit route", () => {
+  it.each(["after conflict", "during retry"])(
+    "keeps an explicitly retried recovery draft copyable when V1 arrives %s",
+    async (delivery) => {
+      const { store, router, loaded } = await _reopenFailedDraft();
+      _click("Save");
+      await _wait({ store, count: 2 });
+      if (delivery === "after conflict") {
+        await _settle({ store, index: 1 });
+      }
+      await act(async () => {
+        loaded.resolve(store.read());
+        await router.load();
+      });
+      _expectCopyableDraft();
+      if (delivery === "during retry") {
+        await _settle({ store, index: 1 });
+      }
+      _expectCopyableDraft();
+      expect(notifyError).toHaveBeenLastCalledWith(
+        expect.stringContaining("Copy your changes"),
+      );
+      expect(_pending(store)).toBeUndefined();
+      await _leave(router);
+      await _reenter(router);
+      expect(screen.getByTestId("title")).toHaveTextContent("Initial");
+      expect(screen.getByTestId("content-count")).toHaveTextContent("1");
+      expect(screen.getByTestId("unsaved")).toHaveTextContent("false");
+      expect((store.read().config as AvaPageData).content[0]?.props.id).toBe(
+        "block-A",
+      );
+    },
+  );
+
+  it("replaces a provisional recovery with newer V1 when no Save was attempted", async () => {
+    const { store, router, loaded } = await _reopenFailedDraft();
+    await act(async () => {
+      loaded.resolve(store.read());
+      await router.load();
+    });
+    expect(screen.getByTestId("title")).toHaveTextContent("Initial");
+    expect(screen.getByTestId("content-count")).toHaveTextContent("1");
+    expect(screen.getByTestId("unsaved")).toHaveTextContent("false");
+    expect(_pending(store)).toBeUndefined();
+  });
+
+  it("keeps a reopened pending draft copyable when its prior-visit save conflicts", async () => {
+    const store = createReentryStore();
+    const router = await _render();
+    _click("Rename");
+    _click("Save");
+    await _wait({ store, count: 1 });
+    await _leave(router);
+    await _reenter(router);
+    store.addExternalBlock();
+    await act(async () => {
+      store.pending[0]!.resolve(store.read());
+      await waitForPendingDashboardSaves(DASHBOARD_ID);
+      await router.load();
+    });
+    _expectCopyableDraft();
+    expect(_pending(store)).toBeUndefined();
+    expect(notifyError).toHaveBeenLastCalledWith(
+      expect.stringContaining("Copy your changes"),
+    );
+  });
+
   it("retires a failed draft when a strictly newer loaded row supplies an independent block", async () => {
     const store = createReentryStore();
     const router = await _render();

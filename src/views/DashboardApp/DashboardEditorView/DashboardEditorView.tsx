@@ -100,6 +100,7 @@ function useSaveDashboard(
       const route = bridge.getRoute();
       const targetDashboardId = deps.options.dashboard.id;
       const targetEpoch = route.epoch;
+      deps.options.dispatch.noteExplicitSaveAttempt();
       enqueueDashboardSave({
         workspaceId: deps.options.dashboard.workspaceId,
         dashboardId: targetDashboardId,

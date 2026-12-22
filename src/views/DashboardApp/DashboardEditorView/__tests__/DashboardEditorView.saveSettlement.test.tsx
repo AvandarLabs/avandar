@@ -1,0 +1,87 @@
+import "./DashboardEditorReentry.setup";
+import { QueryClient } from "@tanstack/react-query";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { act, renderHook } from "@/test-utils";
+import { DashboardEditorStateManager } from "@/views/DashboardApp/DashboardEditorStateManager/DashboardEditorStateManager";
+import {
+  enqueueDashboardSave,
+  getDashboardSeedVersion,
+  resetDashboardSaveQueuesForTest,
+  subscribeToDashboardSaveSettlement,
+  waitForPendingDashboardSaves,
+} from "@/views/DashboardApp/DashboardEditorView/dashboardSaveQueue";
+import { createReentryStore, DASHBOARD_ID } from "./DashboardEditorReentry.fixtures";
+import type { AvaPageData } from "@/views/DashboardApp/AvaPage/AvaPage.types";
+import type { QueuedDashboardSave } from "@/views/DashboardApp/DashboardEditorView/dashboardSaveQueue";
+import type { RenderHookResult } from "@testing-library/react";
+
+afterEach(() => {
+  resetDashboardSaveQueuesForTest();
+  vi.resetAllMocks();
+});
+
+type ManagerState = {
+  state: ReturnType<typeof DashboardEditorStateManager.useState>;
+  dispatch: ReturnType<typeof DashboardEditorStateManager.useDispatch>;
+};
+
+function _renderManager(): RenderHookResult<ManagerState, unknown> {
+  return renderHook(
+    () => {
+      return {
+        state: DashboardEditorStateManager.useState(),
+        dispatch: DashboardEditorStateManager.useDispatch(),
+      };
+    },
+    { wrapper: DashboardEditorStateManager.Provider },
+  );
+}
+
+function _createEntry(options: {
+  store: ReturnType<typeof createReentryStore>;
+  dispatch: QueuedDashboardSave["dispatch"];
+}): QueuedDashboardSave {
+  const row = options.store.read();
+  return {
+    workspaceId: row.workspaceId,
+    dashboardId: DASHBOARD_ID,
+    dashboardTitle: row.name ?? "Untitled",
+    seedVersion: getDashboardSeedVersion(row),
+    conflictMessage: "Copy your changes",
+    savedData: row.config as AvaPageData,
+    epoch: 1,
+    savedMessage: "Saved",
+    queryClient: new QueryClient(),
+    saveIfUnchangedAsync: vi.fn().mockResolvedValue(undefined),
+    dispatch: options.dispatch,
+    onError: vi.fn(),
+    isCurrentVisit: () => {
+      return false;
+    },
+  };
+}
+
+describe("dashboard save settlement delivery", () => {
+  it("reports conflict to both direct dispatch and reopened-editor listeners", async () => {
+    const store = createReentryStore();
+    const { result } = _renderManager();
+    const direct = vi.fn(result.current.dispatch.markSaveFailed);
+    const listener = vi.fn();
+    subscribeToDashboardSaveSettlement({ dashboardId: DASHBOARD_ID, listener });
+    const entry = _createEntry({
+      store,
+      dispatch: { ...result.current.dispatch, markSaveFailed: direct },
+    });
+    await act(async () => {
+      enqueueDashboardSave(entry);
+      await waitForPendingDashboardSaves(DASHBOARD_ID);
+    });
+    expect(direct).toHaveBeenCalledWith({
+      dashboardId: DASHBOARD_ID,
+      epoch: 1,
+      savedData: entry.savedData,
+      isConflict: true,
+    });
+    expect(listener).toHaveBeenCalledWith({ entry, isConflict: true });
+  });
+});
