@@ -146,8 +146,14 @@ describe("askConversationDataAgent abortSignal lifecycle", () => {
         ask: vi.fn(),
       },
     });
+    const otherConversation = conversations.get("ws-1:99");
     let resolveConv!: (conv: DataAgentConversation) => void;
+    let markCreationStarted!: () => void;
+    const creationStarted = new Promise<void>((resolve) => {
+      markCreationStarted = resolve;
+    });
     const createdAbort = vi.fn();
+    const createdAsk = vi.fn();
     const controller = new AbortController();
     const turn = _makeTurn({
       chatGeneration: 2,
@@ -160,10 +166,12 @@ describe("askConversationDataAgent abortSignal lifecycle", () => {
       createConversation: () => {
         return new Promise((resolve) => {
           resolveConv = resolve;
+          markCreationStarted();
         });
       },
     });
 
+    await creationStarted;
     controller.abort();
     resolveConv({
       sqlVault: {} as never,
@@ -174,14 +182,16 @@ describe("askConversationDataAgent abortSignal lifecycle", () => {
       datasets: [],
       dataAgent: {
         agent: { abort: createdAbort, state: { messages: [] } } as never,
-        ask: vi.fn(),
+        ask: createdAsk,
       },
     });
 
     await expect(pending).rejects.toMatchObject({ name: "AbortError" });
     expect(createdAbort).toHaveBeenCalledTimes(1);
+    expect(createdAsk).not.toHaveBeenCalled();
     expect(otherAbort).not.toHaveBeenCalled();
     expect(conversations.has("ws-1:99")).toBe(true);
+    expect(conversations.get("ws-1:99")).toBe(otherConversation);
     expect(conversations.has("ws-1:2")).toBe(false);
   });
 
