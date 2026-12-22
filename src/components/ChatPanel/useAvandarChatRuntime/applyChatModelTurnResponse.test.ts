@@ -24,16 +24,23 @@ describe("applyChatModelTurnResponse", () => {
       dashboardId: "dashboard-1",
       expectedText: "Localized confirmation",
       expectedQueueCount: 1,
+      expectedDashboardIds: ["dashboard-1"],
     },
     {
       condition: "when no dashboard is open",
       dashboardId: undefined,
       expectedText: "Open a dashboard",
       expectedQueueCount: 0,
+      expectedDashboardIds: [],
     },
   ])(
     'replies $expectedText and queues $expectedQueueCount block(s) $condition',
-    async ({ dashboardId, expectedText, expectedQueueCount }) => {
+    async ({
+      dashboardId,
+      expectedText,
+      expectedQueueCount,
+      expectedDashboardIds,
+    }) => {
       const queuePendingBlock = vi.fn();
 
       const result = await applyChatModelTurnResponse(
@@ -69,6 +76,11 @@ describe("applyChatModelTurnResponse", () => {
 
       expect(result.content).toEqual([{ type: "text", text: expectedText }]);
       expect(queuePendingBlock).toHaveBeenCalledTimes(expectedQueueCount);
+      expect(
+        queuePendingBlock.mock.calls.map(([pending]) => {
+          return pending.dashboardId;
+        }),
+      ).toEqual(expectedDashboardIds);
     },
   );
 
