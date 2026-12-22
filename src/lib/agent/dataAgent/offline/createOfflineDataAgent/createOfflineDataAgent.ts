@@ -135,6 +135,7 @@ function _readDashboardContext({
 type PreparedQuestion = {
   systemPrompt: string;
   messageText: string;
+  latestQuestion: string;
   route: OfflineMessageRoute;
   previousMessage: string;
   hasDashboardContext: boolean;
@@ -189,6 +190,7 @@ async function _buildPreparedQuestion(
   return {
     systemPrompt,
     messageText: _withBlocks({ blocks, text }),
+    latestQuestion,
     route,
     previousMessage: latestQuestion,
     hasDashboardContext: params.hasDashboardContext,
@@ -310,7 +312,7 @@ async function _askPrepared({
   session.hasDashboardContext = prepared.hasDashboardContext;
   session.isDashboardEditTurn = prepared.isDashboardEditTurn;
   session.dashboardContext = prepared.dashboardContext;
-  return dataAgent.ask(prepared.messageText, { signal });
+  return dataAgent.ask(prepared.messageText, { signal, latestQuestion: prepared.latestQuestion });
 }
 
 function _createLocalChoice({

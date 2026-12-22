@@ -106,6 +106,28 @@ function _sha256(text: string): string {
 }
 
 describe("offline dashboard requests", () => {
+  it("runs SQL for a latest null-count question after a schema recap", async () => {
+    const sql = 'SELECT COUNT(*) FROM "t0" WHERE "cases" IS NULL';
+    const { llm } = createLlm([
+      JSON.stringify({ action: "reply", text: "The columns are state, date, and cases." }),
+      JSON.stringify({ action: "run_query", args: { sql, summary: "Null count." } }),
+      JSON.stringify({ action: "reply", text: "Null count." }),
+    ]);
+    const events: string[] = [];
+    const host = createHost({ showQuery: vi.fn().mockImplementation(async () => {
+      events.push("query");
+      return { kind: "rows", columns: [{ name: "count" }], rowCount: 1 };
+    }) });
+    const agent = createOfflineDataAgent({ datasets: [US], host, llm, models: { answer: "answer", router: "router" }, contextWindow: 8192, today: "2026-12-21" });
+    const first = await agent.ask("List the columns");
+    expect(first.text).toContain("columns");
+    expect(host.showQuery).not.toHaveBeenCalled();
+    const second = await agent.ask("Earlier in this conversation:\nUser: List the columns\nAssistant: The columns are state, date, and cases.\n\nShow null counts in these two columns", { latestQuestion: "Show null counts in these two columns" });
+    events.push("reply");
+    expect(host.showQuery).toHaveBeenCalledWith(expect.objectContaining({ sql: expect.stringContaining('COUNT(*)') }));
+    expect(second.text).toBe("Null count.");
+    expect(events).toEqual(["query", "reply"]);
+  });
   it("routes an add-to-dashboard request to data by rules", () => {
     expect(
       routeOfflineMessageByRules("Add a heading to the Budget dashboard", []),

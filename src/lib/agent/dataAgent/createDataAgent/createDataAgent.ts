@@ -372,7 +372,7 @@ export function createDataAgent(
       }
       const transcriptLength = agent.state.messages.length;
       const userTextsLength = state.userTexts.length;
-      Object.assign(state, beginDataAgentRun(state, message));
+      Object.assign(state, beginDataAgentRun(state, message, askOptions?.latestQuestion));
       turnCounter.turns = 0;
       agent.state.tools = createDataAgentToolList(options, aliases, state);
       agent.state.model = options.policy.primary.model;

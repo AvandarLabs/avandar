@@ -1,3 +1,4 @@
+import { isSchemaAnswerTurn } from "@/lib/agent/schemaAnswer/isSchemaAnswerTurn";
 import { describe, expect, it } from "vitest";
 import {
   beginDataAgentRun,
@@ -5,6 +6,15 @@ import {
 } from "./DataAgentRunState";
 
 describe("beginDataAgentRun", () => {
+  it("classifies the isolated latest question while retaining schema retries", () => {
+    const initial = beginDataAgentRun(createDataAgentRunState(), "List the columns");
+    const retry = beginDataAgentRun(initial, "Try again");
+    expect(isSchemaAnswerTurn(retry.userTexts)).toBe(true);
+    const next = beginDataAgentRun(initial, "Earlier in this conversation: List the columns\n\nShow null counts in these two columns", "Show null counts in these two columns");
+    expect(next.userTexts).toEqual(["List the columns", "Show null counts in these two columns"]);
+    expect(isSchemaAnswerTurn(next.userTexts)).toBe(false);
+  });
+
   it("keeps earlier user texts and clears the previous query", () => {
     const previous = createDataAgentRunState();
     previous.userTexts = ["Are the two datasets appendable?"];
