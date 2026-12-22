@@ -1,15 +1,15 @@
 import { i18n } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
+import { HostedAnswerText } from "$/agent/HostedAnswerText/HostedAnswerText";
 import { applyChatTurnResponse } from "@/components/ChatPanel/applyChatTurnResponse/applyChatTurnResponse";
 import { recordClarificationShown } from "@/components/ChatPanel/recordClarificationShown/recordClarificationShown";
 import { ChatAnalyticsPayloads } from "@/components/ChatPanel/useAvandarChatRuntime/ChatAnalyticsPayloads/ChatAnalyticsPayloads";
-import { HostedAnswerText } from "$/agent/HostedAnswerText/HostedAnswerText";
 import {
   assumptionNeedsSignInOrApproval,
   buildSqlNotAppliedAssistantText,
 } from "@/components/ChatPanel/useAvandarChatRuntime/chatRuntimeTurnHelpers";
-import { dashboardBlockToExplorerResponse } from "@/components/ChatPanel/useAvandarChatRuntime/dashboardBlockToExplorerResponse/dashboardBlockToExplorerResponse";
 import { applyHostedDashboardEdit } from "@/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/applyHostedDashboardEdit";
+import { dashboardBlockToExplorerResponse } from "@/components/ChatPanel/useAvandarChatRuntime/dashboardBlockToExplorerResponse/dashboardBlockToExplorerResponse";
 import { getLastQuestionFromMessages } from "@/components/ChatPanel/useAvandarChatRuntime/getLastQuestionFromMessages/getLastQuestionFromMessages";
 import { shouldQueueDashboardBlock } from "@/components/ChatPanel/useAvandarChatRuntime/shouldQueueDashboardBlock/shouldQueueDashboardBlock";
 import { waitForAppliedSqlOutcome } from "@/components/ChatPanel/useAvandarChatRuntime/waitForAppliedSqlOutcome/waitForAppliedSqlOutcome";
@@ -376,8 +376,6 @@ export async function applyChatModelTurnResponse(
   if (dashboardEditResult.stale || options.isGenerationStale()) {
     return { content: [] };
   }
-  options.onTurnApplied?.(
-    dashboardEditResult.retrySource ?? options.response,
-  );
+  options.onTurnApplied?.(dashboardEditResult.retrySource ?? options.response);
   return _finalizeTurnResponse({ options, sqlOutcome, dashboardEditResult });
 }

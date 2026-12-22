@@ -309,7 +309,8 @@ describe("DataGrid", () => {
         });
       });
       expect(scrollbarObserver).toBeDefined();
-      const scrollbarDisconnects = scrollbarObserver!.disconnect.mock.calls.length;
+      const scrollbarDisconnects =
+        scrollbarObserver!.disconnect.mock.calls.length;
       const resizeCountBeforeRerender = resizeEntries.length;
 
       // Row count change must not tear down and recreate ResizeObserver.

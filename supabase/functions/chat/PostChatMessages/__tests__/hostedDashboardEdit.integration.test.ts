@@ -264,7 +264,9 @@ describe("hostedDashboardEdit integration", () => {
     const kindDescription =
       addTool?.function.parameters.properties.kind?.description ?? "";
     expect(addTool?.function.description).not.toMatch(/^Append\b/);
-    expect(addTool?.function.description).toMatch(/top, bottom, or before\/after/);
+    expect(addTool?.function.description).toMatch(
+      /top, bottom, or before\/after/,
+    );
     expect(kindDescription).not.toContain("Use HeadingBlock for titles");
     expect(kindDescription).toContain("renameDashboard");
     const systemText = sentBody.messages[0]?.content ?? "";

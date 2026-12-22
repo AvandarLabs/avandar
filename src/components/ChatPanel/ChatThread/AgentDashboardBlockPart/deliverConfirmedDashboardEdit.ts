@@ -103,8 +103,7 @@ export async function deliverConfirmedDashboardEdit(
   const key = { epoch, pendingId: card.cardId };
   const receipt = bridge.getReceipt?.(key);
   const applied = outcome === "applied" || outcome === "fallback";
-  const shouldLogAnalytics =
-    applied && (bridge.claimAnalytics?.(key) ?? true);
+  const shouldLogAnalytics = applied && (bridge.claimAnalytics?.(key) ?? true);
   return {
     outcome,
     blockCountAfter: receipt?.blockCountAfter,

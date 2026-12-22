@@ -7,9 +7,7 @@ import {
   type DashboardInventoryItem,
   type DashboardInventoryMatch,
 } from "$/agent/dashboardBlocks/DashboardInventory";
-import type { ChatDashboardPosition } from "$/types/chat.types";
 import type { AvaPageData } from "@/views/DashboardApp/AvaPage/AvaPage.types";
-import type { Placement } from "@/views/DashboardApp/AvaPage/utils/applyDashboardEdit/applyDashboardEdit";
 
 /** Private mapping entry from a turn-local token to a stable Puck block ID. */
 export type DashboardAnchor = {
@@ -168,7 +166,14 @@ function _normalizeWithOffsets(input: string): NormalizedText {
     state.chars[state.chars.length - 1]?.char === " "
       ? state.chars.slice(0, -1)
       : state.chars;
-  return { text: chars.map((entry) => { return entry.char; }).join(""), chars };
+  return {
+    text: chars
+      .map((entry) => {
+        return entry.char;
+      })
+      .join(""),
+    chars,
+  };
 }
 
 function _isBoundedMatch(options: {
@@ -365,36 +370,4 @@ export function makeDashboardSnapshot(
   };
 }
 
-/**
- * Translates a wire placement into a resolved `Placement`, or flags a missing
- * dashboard inventory (`"open_dashboard"`) or mismatched turn (`"stale"`).
- *
- * Use before queueing an editor edit or creating an agent confirmation card.
- */
-export function getPlacementFromPosition(options: {
-  dashboardId: string;
-  turnId: string;
-  snapshot?: DashboardSnapshot;
-  position?: ChatDashboardPosition;
-}): Placement | "open_dashboard" | "stale" {
-  const { dashboardId, turnId, snapshot, position } = options;
-  if (position === undefined) {
-    return { edge: "bottom", fallback: false };
-  }
-  if (position === "top" || position === "bottom") {
-    return { edge: position, fallback: false };
-  }
-  if (!snapshot || snapshot.dashboardId !== dashboardId) {
-    return "open_dashboard";
-  }
-  if (snapshot.turnId !== turnId) {
-    return "stale";
-  }
-  const side = "before" in position ? "before" : "after";
-  const token = "before" in position ? position.before : position.after;
-  const anchor = snapshot.anchors.get(token);
-  if (!anchor) {
-    return { edge: "bottom", fallback: true };
-  }
-  return { side, anchorId: anchor.anchorId, ordinal: anchor.ordinal };
-}
+export { getPlacementFromPosition } from "./getPlacementFromPosition";

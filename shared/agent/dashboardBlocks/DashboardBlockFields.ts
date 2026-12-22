@@ -1,5 +1,5 @@
-import { cleanLlmGeneratedSql } from "$/utils/cleanLlmGeneratedSql/cleanLlmGeneratedSql.ts";
 import { parsePosition } from "$/agent/dashboardBlocks/DashboardEditFields.ts";
+import { cleanLlmGeneratedSql } from "$/utils/cleanLlmGeneratedSql/cleanLlmGeneratedSql.ts";
 import type {
   ChatDashboardVizType,
   ChatGeneratedDashboardBlock,
@@ -243,7 +243,9 @@ export function parseDashboardBlockFields(raw: unknown): DashboardBlockParse {
     _oneOf({ options: DASHBOARD_BLOCK_KINDS, value: fields.kind }) ??
     (isUntypedChart ? "DataViz" : undefined);
   if (!kind) {
-    return _invalid(`kind must be one of: ${DASHBOARD_BLOCK_KINDS.join(", ")}.`);
+    return _invalid(
+      `kind must be one of: ${DASHBOARD_BLOCK_KINDS.join(", ")}.`,
+    );
   }
   const parsed = PARSERS[kind](fields);
   if (parsed.kind === "invalid" || !position) {

@@ -76,9 +76,7 @@ export function AgentDashboardBlockPart(
     return null;
   }
   const title =
-    card.proposal.kind === "rename"
-      ? t`Rename dashboard`
-      : t`Add to dashboard`;
+    card.proposal.kind === "rename" ? t`Rename dashboard` : t`Add to dashboard`;
   return (
     <div
       role="group"

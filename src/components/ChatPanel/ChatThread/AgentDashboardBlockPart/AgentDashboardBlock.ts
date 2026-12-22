@@ -105,6 +105,14 @@ function _parseV1(value: unknown): AgentDashboardBlockData | undefined {
   };
 }
 
+function _isValidInsertAnchor(
+  proposal: z.infer<typeof V2InsertProposalSchema>,
+  candidates: z.infer<typeof CandidateSchema>[],
+): boolean {
+  return !("side" in proposal.placement) ||
+    (candidates.length === 1 && candidates[0]?.id === proposal.anchorDashboardId);
+}
+
 function _parseV2(value: unknown): AgentDashboardBlockData | undefined {
   const parsed = V2Schema.safeParse(value);
   if (!parsed.success) {
@@ -124,16 +132,14 @@ function _parseV2(value: unknown): AgentDashboardBlockData | undefined {
     };
   }
   const blockResult = parseDashboardBlockFields(proposal.block);
-  if (blockResult.kind !== "valid" || blockResult.block.position !== undefined) {
+  if (
+    blockResult.kind !== "valid" ||
+    blockResult.block.position !== undefined
+  ) {
     return undefined;
   }
-  if ("side" in proposal.placement) {
-    const matchesSingle =
-      candidates.length === 1 &&
-      candidates[0]?.id === proposal.anchorDashboardId;
-    if (!matchesSingle) {
-      return undefined;
-    }
+  if (!_isValidInsertAnchor(proposal, candidates)) {
+    return undefined;
   }
   return {
     version: 2,

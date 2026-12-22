@@ -156,7 +156,8 @@ const RENAME_DASHBOARD_TOOL_DEFINITIONS = [
         properties: {
           title: {
             type: "string",
-            description: "New plain-text dashboard title (1 to 200 characters).",
+            description:
+              "New plain-text dashboard title (1 to 200 characters).",
             minLength: 1,
             maxLength: 200,
           },

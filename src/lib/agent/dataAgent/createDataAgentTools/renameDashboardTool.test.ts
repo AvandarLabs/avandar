@@ -17,9 +17,7 @@ function _makeContext(
       askUser: vi.fn(),
       approveValuesForModel: vi.fn().mockResolvedValue(true),
       checkQuery: vi.fn(),
-      addDashboardBlock: vi
-        .fn()
-        .mockResolvedValue({ kind: "added_to_editor" }),
+      addDashboardBlock: vi.fn().mockResolvedValue({ kind: "added_to_editor" }),
       renameDashboard: vi.fn().mockResolvedValue({ kind: "added_to_editor" }),
       ...overrides,
     },

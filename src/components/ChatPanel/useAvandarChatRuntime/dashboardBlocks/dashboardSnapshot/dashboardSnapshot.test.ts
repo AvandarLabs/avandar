@@ -3,13 +3,13 @@ import {
   DashboardInventorySchema,
   isDashboardInventoryValidForQuestion,
 } from "$/agent/dashboardBlocks/DashboardInventory";
-import { CURRENT_SCHEMA_VERSION } from "@/views/DashboardApp/AvaPage/migrations/config";
-import type { AvaPageData } from "@/views/DashboardApp/AvaPage/AvaPage.types";
 import {
   createDashboardTokenAllocator,
   getPlacementFromPosition,
   makeDashboardSnapshot,
 } from "@/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardSnapshot/dashboardSnapshot";
+import { CURRENT_SCHEMA_VERSION } from "@/views/DashboardApp/AvaPage/migrations/config";
+import type { AvaPageData } from "@/views/DashboardApp/AvaPage/AvaPage.types";
 
 type ContentItem = AvaPageData["content"][number];
 

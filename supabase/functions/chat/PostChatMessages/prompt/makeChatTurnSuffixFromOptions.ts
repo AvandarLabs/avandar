@@ -41,9 +41,7 @@ function formatToday(today: Date): string {
   return `Today's date: ${today.toISOString().slice(0, 10)}`;
 }
 
-function formatDashboardInventory(
-  context: ChatPageContext.T,
-): string {
+function formatDashboardInventory(context: ChatPageContext.T): string {
   const inventory =
     context.app === "dashboards" && context.dashboardId
       ? context.dashboardInventory

@@ -19,7 +19,9 @@ function _renameCopy(options: {
   const { title, outcome } = options;
   switch (outcome) {
     case "skipped":
-      return i18n._(msg`The query result is shown. The dashboard was not renamed.`);
+      return i18n._(
+        msg`The query result is shown. The dashboard was not renamed.`,
+      );
     case "applied":
     case "fallback":
       return i18n._(
@@ -43,7 +45,9 @@ function _renameCopy(options: {
 function _insertCopy(outcome: DashboardEditCopyOutcome): string {
   switch (outcome) {
     case "skipped":
-      return i18n._(msg`The query result is shown. No block was added to the dashboard.`);
+      return i18n._(
+        msg`The query result is shown. No block was added to the dashboard.`,
+      );
     case "applied":
       return i18n._(
         msg`Added the block to your dashboard. Remember to Save your changes.`,

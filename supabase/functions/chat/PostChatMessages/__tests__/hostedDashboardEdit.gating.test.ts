@@ -1,9 +1,9 @@
 import { Model } from "@avandar/models";
-import { beforeEach, describe, expect, it, vi } from "vitest";
 import { OpenRouterUsage } from "@sbfn/chat/PostChatMessages/openRouter/OpenRouterUsage.ts";
 import { parseOpenRouterResponse } from "@sbfn/chat/PostChatMessages/parsing/parseOpenRouterResponse.ts";
 import { makeChatToolConfigFromOptions } from "@sbfn/chat/PostChatMessages/prompt/makeChatToolConfigFromOptions.ts";
 import { runChatTurn } from "@sbfn/chat/PostChatMessages/runChatTurn/runChatTurn.ts";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const sendOpenRouterRequestMock = vi.fn();
 

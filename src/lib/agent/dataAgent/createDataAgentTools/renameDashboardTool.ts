@@ -51,8 +51,7 @@ function _toRenameResult(options: {
     });
   }
   const textByKind = {
-    open_dashboard:
-      "Ask the user to open that dashboard first to rename it.",
+    open_dashboard: "Ask the user to open that dashboard first to rename it.",
     no_current:
       "No dashboard is on this page. Ask the user which dashboard they mean.",
     not_found: `No dashboard named "${dashboard}" that the user can edit. Tell the user, and ask which dashboard they mean.`,

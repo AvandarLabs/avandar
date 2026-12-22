@@ -1,9 +1,5 @@
 import { parseDashboardBlockFields } from "$/agent/dashboardBlocks/DashboardBlockFields";
-import type {
-  ADD_DASHBOARD_BLOCK_TOOL} from "$/agent/dataAgent/dataAgentTools";
-import {
-  ADD_DASHBOARD_BLOCK_V7_TOOL,
-} from "$/agent/dataAgent/dataAgentTools";
+import { ADD_DASHBOARD_BLOCK_V7_TOOL } from "$/agent/dataAgent/dataAgentTools";
 import { SqlTableAlias } from "$/models/chat/SqlTableAlias/SqlTableAlias";
 import { extractSingleQuotedSqlLiterals } from "@/components/privacy/privacy-helpers/generatedSqlAssumptions/generatedSqlAssumptions";
 import {
@@ -11,6 +7,7 @@ import {
   describeQueryShape,
 } from "@/lib/agent/dataAgent/createDataAgentTools/runQueryTool";
 import { sanitizeQueryError } from "@/lib/agent/dataAgent/sanitizeQueryError/sanitizeQueryError";
+import type { ADD_DASHBOARD_BLOCK_TOOL } from "$/agent/dataAgent/dataAgentTools";
 import type { ChatGeneratedDashboardBlock } from "$/types/chat.types";
 import type { QueryToolContext } from "@/lib/agent/dataAgent/createDataAgentTools/runQueryTool";
 import type {

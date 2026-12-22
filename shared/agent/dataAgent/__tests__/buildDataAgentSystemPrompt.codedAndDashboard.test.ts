@@ -190,7 +190,9 @@ describe("buildDataAgentSystemPrompt coded columns and dashboard rules", () => {
     });
 
     expect(
-      v7.startsWith(`${v5.slice(0, v5.indexOf("\n\nDATASETS\n"))}\n\nDASHBOARD EDITS\n`),
+      v7.startsWith(
+        `${v5.slice(0, v5.indexOf("\n\nDATASETS\n"))}\n\nDASHBOARD EDITS\n`,
+      ),
     ).toBe(true);
     expect(v7).toContain("rename_dashboard");
     expect(v7).toContain("block.position");

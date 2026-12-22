@@ -1,3 +1,4 @@
+import { hasToolResultSinceUser, replaceSystemPrompt } from "./offlineTranscriptHelpers";
 import { splitAgentTurnText } from "$/agent/pageContext/buildAgentTurnText";
 import { getDashboardContextFromTurnBlocks } from "$/agent/pageContext/getDashboardContextFromTurnBlocks/getDashboardContextFromTurnBlocks";
 import { createDataAgent } from "@/lib/agent/dataAgent/createDataAgent/createDataAgent";
@@ -31,8 +32,6 @@ import type { DataAgentHost } from "@/lib/agent/dataAgent/DataAgentHost";
 import type { OfflineMessageRoute } from "@/lib/agent/dataAgent/offline/classifyOfflineMessage/classifyOfflineMessage";
 import type { OfflineDatasetProfile } from "@/lib/agent/dataAgent/offline/profileOfflineDatasets/profileOfflineDatasets";
 import type { LocalLlm } from "@/lib/agent/localModels/LocalLlm";
-import type { Agent } from "@earendil-works/pi-agent-core";
-import type { TranscriptContext } from "@earendil-works/pi-ai";
 
 /** Rows an offline model sees after each query to check its answer. */
 const OFFLINE_PREVIEW_ROW_COUNT = 5;
@@ -62,33 +61,6 @@ export type CreateOfflineDataAgentOptions = {
    */
   queryStyle?: "sql" | "plan";
 };
-
-/** True once a tool has answered since the user's latest message. */
-function _hasToolResultSinceUser(context: TranscriptContext): boolean {
-  const latestRelevant = context.messages.findLast((message) => {
-    return message?.role === "toolResult" || message?.role === "user";
-  });
-  return latestRelevant?.role === "toolResult";
-}
-
-/**
- * Swaps the prompt in the transcript's leading system message. Local models
- * have no prompt cache to keep warm, so each question gets its own prompt
- * (with that question's values) instead of an appended update.
- */
-function _replaceSystemPrompt({
-  agent,
-  systemPrompt,
-}: {
-  agent: Agent;
-  systemPrompt: string;
-}): void {
-  const [leading, ...rest] = agent.state.messages;
-  if (leading?.role !== "system") {
-    return;
-  }
-  agent.state.messages = [{ ...leading, content: systemPrompt }, ...rest];
-}
 
 /** Puts the turn's leading blocks back in front of the model's text. */
 function _withBlocks({
@@ -303,7 +275,7 @@ async function _askPrepared({
     signal,
   });
   throwIfOfflineAborted(signal);
-  _replaceSystemPrompt({
+  replaceSystemPrompt({
     agent: dataAgent.agent,
     systemPrompt: prepared.systemPrompt,
   });
@@ -312,7 +284,10 @@ async function _askPrepared({
   session.hasDashboardContext = prepared.hasDashboardContext;
   session.isDashboardEditTurn = prepared.isDashboardEditTurn;
   session.dashboardContext = prepared.dashboardContext;
-  return dataAgent.ask(prepared.messageText, { signal, latestQuestion: prepared.latestQuestion });
+  return dataAgent.ask(prepared.messageText, {
+    signal,
+    latestQuestion: prepared.latestQuestion,
+  });
 }
 
 function _createLocalChoice({
@@ -338,9 +313,9 @@ function _createLocalChoice({
  * rules come only on a turn that can use them, since a small model reads a
  * longer prompt and tool list less well.
  */
-function _createInitialSession(
-  route: { current: OfflineMessageRoute },
-): OfflineSession {
+function _createInitialSession(route: {
+  current: OfflineMessageRoute;
+}): OfflineSession {
   return {
     route,
     hasDashboardContext: false,
@@ -375,7 +350,7 @@ export function createOfflineDataAgent(
         return (
           route.current === "chat" ||
           session.isDashboardEditTurn ||
-          _hasToolResultSinceUser(context)
+          hasToolResultSinceUser(context)
         );
       },
     }),

@@ -7,41 +7,10 @@ import {
   getWorkspaceIdBySlug,
 } from "./helpers/supabaseAdminClient";
 import { LONG_WAIT, MEDIUM_WAIT } from "./helpers/timeouts";
-import type { FrameLocator } from "@playwright/test";
+import { measureDashboardGridMetrics } from "./helpers/measureDashboardGridMetrics";
 
 const SCREENSHOT_DIR =
   ".temp/feat-ava-873-dashboard-chat-title-placement/acceptance";
-
-async function _measureGridMetrics(frame: FrameLocator) {
-  return frame.locator("[data-tile-id]").first().evaluate((tile) => {
-    const wrapper = tile.querySelector<HTMLElement>(".ag-root-wrapper");
-    const header = tile.querySelector<HTMLElement>(".ag-header");
-    const row = tile.querySelector<HTMLElement>(".ag-center-cols-container .ag-row");
-    const hScroll = tile.querySelector<HTMLElement>(
-      ".ag-body-horizontal-scroll",
-    );
-    const viewport = tile.querySelector<HTMLElement>(
-      ".ag-center-cols-viewport",
-    );
-    const styles = wrapper ? getComputedStyle(wrapper) : undefined;
-    const borders = styles
-      ? (Number.parseFloat(styles.borderTopWidth) || 0) +
-        (Number.parseFloat(styles.borderBottomWidth) || 0)
-      : 0;
-    return {
-      gridHeight: wrapper?.getBoundingClientRect().height ?? 0,
-      headerHeight: header?.getBoundingClientRect().height ?? 0,
-      rowHeight: row?.getBoundingClientRect().height ?? 0,
-      borders,
-      scrollbarHeight:
-        hScroll && !hScroll.classList.contains("ag-hidden")
-          ? hScroll.getBoundingClientRect().height
-          : 0,
-      scrollWidth: viewport?.scrollWidth ?? 0,
-      clientWidth: viewport?.clientWidth ?? 0,
-    };
-  });
-}
 
 test.describe("dashboard table sizing", () => {
   test("sizes 0, 1, wide, 50, and 51 row tables accurately while keeping charts at 420px", async ({
@@ -138,7 +107,7 @@ test.describe("dashboard table sizing", () => {
       await expect(
         frame0.locator("[data-tile-id]").getByText("No Rows To Show"),
       ).toBeVisible({ timeout: LONG_WAIT });
-      const metrics0 = await _measureGridMetrics(frame0);
+      const metrics0 = await measureDashboardGridMetrics(frame0);
       expect(metrics0.gridHeight).toBeGreaterThanOrEqual(120);
       expect(metrics0.gridHeight).toBeLessThan(240);
       await expect(
@@ -155,7 +124,7 @@ test.describe("dashboard table sizing", () => {
           .locator("[data-tile-id]")
           .getByRole("gridcell", { name: "Alpha", exact: true }),
       ).toBeVisible({ timeout: LONG_WAIT });
-      const metrics1 = await _measureGridMetrics(frame1);
+      const metrics1 = await measureDashboardGridMetrics(frame1);
       const expected1 =
         metrics1.headerHeight +
         metrics1.rowHeight +
@@ -177,7 +146,7 @@ test.describe("dashboard table sizing", () => {
           .locator("[data-tile-id]")
           .getByRole("gridcell", { name: "1", exact: true }),
       ).toBeVisible({ timeout: LONG_WAIT });
-      const metricsWide = await _measureGridMetrics(frameWide);
+      const metricsWide = await measureDashboardGridMetrics(frameWide);
       expect(metricsWide.scrollWidth).toBeGreaterThan(metricsWide.clientWidth);
       const expectedWide =
         metricsWide.headerHeight +
@@ -198,7 +167,7 @@ test.describe("dashboard table sizing", () => {
           .locator("[data-tile-id]")
           .getByRole("gridcell", { name: "Item 1", exact: true }),
       ).toBeVisible({ timeout: LONG_WAIT });
-      const metrics50 = await _measureGridMetrics(frame50);
+      const metrics50 = await measureDashboardGridMetrics(frame50);
       expect(Math.round(metrics50.gridHeight)).toBeLessThanOrEqual(422);
       expect(Math.round(metrics50.gridHeight)).toBeGreaterThanOrEqual(416);
       await expect(
@@ -215,7 +184,7 @@ test.describe("dashboard table sizing", () => {
           .locator("[data-tile-id]")
           .getByRole("gridcell", { name: "Item 1", exact: true }),
       ).toBeVisible({ timeout: LONG_WAIT });
-      const metrics51 = await _measureGridMetrics(frame51);
+      const metrics51 = await measureDashboardGridMetrics(frame51);
       expect(Math.round(metrics51.gridHeight)).toBeLessThanOrEqual(422);
       expect(Math.round(metrics51.gridHeight)).toBeGreaterThanOrEqual(416);
       const pager = frame51.locator(
@@ -271,11 +240,15 @@ test.describe("dashboard table sizing", () => {
 
       // Live column filter changes displayed rows (51 -> 1 -> 0 -> 51)
       const labelFilterBtn = previewTile
-        .locator('.ag-header-cell[col-id="label"] .ag-header-cell-filter-button')
+        .locator(
+          '.ag-header-cell[col-id="label"] .ag-header-cell-filter-button',
+        )
         .first();
       await labelFilterBtn.click();
       const filterInput = page
-        .locator('.ag-filter input[type="text"], .ag-filter input.ag-input-field-input')
+        .locator(
+          '.ag-filter input[type="text"], .ag-filter input.ag-input-field-input',
+        )
         .first();
       await expect(filterInput).toBeVisible({ timeout: MEDIUM_WAIT });
       await filterInput.fill("Item 51");

@@ -23,9 +23,10 @@ function _sameCardIdentity(options: {
   );
 }
 
-function useIdentityValidity(
-  identity: AgentDashboardCardIdentity,
-): { mountedRef: React.MutableRefObject<boolean>; isCurrent: () => boolean } {
+function useIdentityValidity(identity: AgentDashboardCardIdentity): {
+  mountedRef: React.MutableRefObject<boolean>;
+  isCurrent: () => boolean;
+} {
   const mountedRef = useRef(true);
   const latestIdentityRef = useRef(identity);
   latestIdentityRef.current = identity;

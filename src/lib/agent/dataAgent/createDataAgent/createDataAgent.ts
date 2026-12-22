@@ -10,6 +10,8 @@ import {
 } from "$/agent/dataAgent/dataAgentTools";
 import { SqlTableAlias } from "$/models/chat/SqlTableAlias/SqlTableAlias";
 import { createAddDashboardBlockTool } from "@/lib/agent/dataAgent/createDataAgentTools/addDashboardBlockTool";
+import { getDataAgentReplyFailure, getDataAgentReplyText } from "@/lib/agent/dataAgent/createDataAgent/dataAgentReply";
+export { getDataAgentReplyFailure, getDataAgentReplyText } from "@/lib/agent/dataAgent/createDataAgent/dataAgentReply";
 import { createAskUserTool } from "@/lib/agent/dataAgent/createDataAgentTools/askUserTool";
 import { createPluginAiTool } from "@/lib/agent/dataAgent/createDataAgentTools/createPluginAiTool";
 import { createLookupValuesTool } from "@/lib/agent/dataAgent/createDataAgentTools/lookupValuesTool";
@@ -17,7 +19,6 @@ import { createPlanQueryTool } from "@/lib/agent/dataAgent/createDataAgentTools/
 import { createRenameDashboardTool } from "@/lib/agent/dataAgent/createDataAgentTools/renameDashboardTool";
 import {
   createRunQueryTool,
-  MAX_QUERY_RUNS_PER_ANSWER,
 } from "@/lib/agent/dataAgent/createDataAgentTools/runQueryTool";
 import {
   beginDataAgentRun,
@@ -28,7 +29,6 @@ import type {
   CreateDataAgentOptions,
   DataAgent,
   DataAgentReply,
-  DataAgentReplyFailure,
   DataAgentUsage,
 } from "@/lib/agent/dataAgent/createDataAgent/createDataAgent.types";
 import type { DataAgentRunState } from "@/lib/agent/dataAgent/DataAgentRunState";
@@ -102,74 +102,6 @@ function _throwIfModelCallFailed(options: {
   if (lastAssistant?.stopReason === "error") {
     throw new Error(lastAssistant.errorMessage || FALLBACK_ERROR_MESSAGE);
   }
-}
-
-/** Whether the answer ended on a chart whose query cap ran out. */
-function _endedOnFailedChart({
-  state,
-}: Readonly<{
-  state: DataAgentRunState;
-}>): boolean {
-  return (
-    state.dashboardChartAttempted === true &&
-    !state.dashboardBlock &&
-    !state.dashboardAction &&
-    state.queryRuns >= MAX_QUERY_RUNS_PER_ANSWER
-  );
-}
-
-function _toolNamesOfLastAssistant(
-  messages: Agent["state"]["messages"],
-): string[] {
-  return (_findLastAssistant(messages)?.content ?? []).flatMap((block) => {
-    return block.type === "toolCall" ? [block.name] : [];
-  });
-}
-
-/**
- * Why the answer has no text of its own, if it does not: its dashboard
- * chart could not be built because the query cap ran out. Read with
- * `getDataAgentReplyText` for every answer, so the code that shows the
- * reply can write the failure's words in the user's language.
- */
-export function getDataAgentReplyFailure(
-  _messages: Agent["state"]["messages"],
-  state: DataAgentRunState,
-): DataAgentReplyFailure | undefined {
-  return _endedOnFailedChart({
-    state,
-  })
-    ? "chart_not_built"
-    : undefined;
-}
-
-/**
- * The reply to show: empty on deferred cards or failed charts, tool summary on
- * dashboard blocks or query rows, else assistant text.
- */
-export function getDataAgentReplyText(
-  messages: Agent["state"]["messages"],
-  state: DataAgentRunState,
-): string {
-  const lastToolNames = _toolNamesOfLastAssistant(messages);
-  const endedOnToolCall = lastToolNames.length > 0;
-  if (
-    (endedOnToolCall && state.isWaitingForUser) ||
-    _endedOnFailedChart({ state })
-  ) {
-    return "";
-  }
-  if (endedOnToolCall && state.dashboardBlock) {
-    return state.dashboardBlock.summary;
-  }
-  if (endedOnToolCall && state.lastQuery?.outcome.kind === "rows") {
-    return state.lastQuery.summary;
-  }
-  const text = (_findLastAssistant(messages)?.content ?? [])
-    .flatMap((block) => {return (block.type === "text" ? [block.text] : [])})
-    .join("\n")
-    .trim();
-  return text || state.lastQuery?.summary || "";
 }
 
 function _buildReply({
@@ -345,6 +277,50 @@ function _createAgent({
   });
 }
 
+function _trackUsage(agent: Agent) {
+  const run = { usage: EMPTY_USAGE, modelIds: [] as string[] };
+  const unsubscribe = agent.subscribe((event: AgentEvent) => {
+    if (event.type === "message_end" && event.message.role === "assistant") {
+      run.usage = _addUsage({ total: run.usage, usage: event.message.usage });
+      run.modelIds.push(event.message.model);
+    }
+  });
+  return { run, unsubscribe };
+}
+
+function _createAsk({ options, agent, state, turnCounter, aliases }: {
+  options: Readonly<CreateDataAgentOptions>;
+  agent: Agent;
+  state: DataAgentRunState;
+  turnCounter: { turns: number };
+  aliases: ReturnType<typeof SqlTableAlias.fromSchema>;
+}): DataAgent["ask"] {
+  return async (message, askOptions) => {
+    if (askOptions?.signal?.aborted) {
+      throw Object.assign(new Error("Aborted"), { name: "AbortError" });
+    }
+    const transcriptLength = agent.state.messages.length;
+    const userTextsLength = state.userTexts.length;
+    Object.assign(state, beginDataAgentRun(state, message, askOptions?.latestQuestion));
+    turnCounter.turns = 0;
+    agent.state.tools = createDataAgentToolList(options, aliases, state);
+    agent.state.model = options.policy.primary.model;
+    agent.state.thinkingLevel = options.policy.primary.thinkingLevel;
+    const { run, unsubscribe } = _trackUsage(agent);
+    try {
+      await agent.prompt(message);
+      _throwIfModelCallFailed({ messages: agent.state.messages, state });
+      return _buildReply({ messages: agent.state.messages, run: { state, ...run } });
+    } finally {
+      unsubscribe();
+      if (askOptions?.signal?.aborted) {
+        agent.state.messages.length = transcriptLength;
+        state.userTexts.length = userTextsLength;
+      }
+    }
+  };
+}
+
 /**
  * Creates the Pi-based data agent for one conversation: three tools (run a
  * query, look up stored values, ask the user), `add_dashboard_block` when
@@ -363,39 +339,6 @@ export function createDataAgent(
   const agent = _createAgent({ options, aliases, state, turnCounter });
   return {
     agent,
-    ask: async (message, askOptions) => {
-      if (askOptions?.signal?.aborted) {
-        throw Object.assign(new Error("Aborted"), { name: "AbortError" });
-      }
-      const transcriptLength = agent.state.messages.length;
-      const userTextsLength = state.userTexts.length;
-      Object.assign(state, beginDataAgentRun(state, message, askOptions?.latestQuestion));
-      turnCounter.turns = 0;
-      agent.state.tools = createDataAgentToolList(options, aliases, state);
-      agent.state.model = options.policy.primary.model;
-      agent.state.thinkingLevel = options.policy.primary.thinkingLevel;
-      let usage: DataAgentUsage = EMPTY_USAGE;
-      const modelIds: string[] = [];
-      const unsubscribe = agent.subscribe((event: AgentEvent) => {
-        if (event.type === "message_end" && event.message.role === "assistant") {
-          usage = _addUsage({ total: usage, usage: event.message.usage });
-          modelIds.push(event.message.model);
-        }
-      });
-      try {
-        await agent.prompt(message);
-        _throwIfModelCallFailed({ messages: agent.state.messages, state });
-        return _buildReply({
-          messages: agent.state.messages,
-          run: { state, usage, modelIds },
-        });
-      } finally {
-        unsubscribe();
-        if (askOptions?.signal?.aborted) {
-          agent.state.messages.length = transcriptLength;
-          state.userTexts.length = userTextsLength;
-        }
-      }
-    },
+    ask: _createAsk({ options, agent, state, turnCounter, aliases }),
   };
 }
