@@ -65,10 +65,13 @@ Browser                                                   Edge (Supabase)       
   `baseUrl` could redirect our key), refuses models outside the roster, caps
   output tokens and context size, and streams Pi's proxy events back. For
   `data-agent-v7`, the proxy also performs caller-scoped,
-  workspace-filtered reads of readable saved maps and canonical Maps links
-  (`loadDashboardMaps` / `DashboardMaps`), omitting maps whose source or
-  boundary datasets are unreadable to the caller and serializing map names
-  strictly as untrusted JSON data after `DATASETS`. Usage metering per user
+  workspace-filtered reads of the workspace slug and saved maps
+  (`fetchDashboardMapCatalog`), in parallel with the dataset and plugin tool
+  reads. `makeDashboardMapContextFromCatalog` then joins that catalog with
+  the caller's readable datasets through `DashboardMaps`, which omits maps
+  whose source or boundary datasets are unreadable to the caller and builds
+  the canonical Maps links. Map names are serialized strictly as untrusted
+  JSON data after `DATASETS`. Usage metering per user
   and plan belongs here next (see section 6).
 - **Pi supplies the commodity parts:** the loop, tool calling and
   validation, streaming, abort, provider adapters, prompt caching
@@ -93,7 +96,7 @@ Code: `src/lib/agent/dataAgent/`.
 | `run_query` | `createDataAgentTools/runQueryTool.ts` | Runs one query and hands it to the host, which shows it in the Data Explorer or in the chat (D38). The model gets back only the row count and column names. A clean result ends the turn, so a typical answer is one model call. An error (with literals stripped) or an empty result goes back to the model for a fix, at most 3 runs per answer. |
 | `lookup_values` | `createDataAgentTools/lookupValuesTool.ts` | Finds how named values are stored. Exact matches (ignoring case and spaces) run locally and answer on their own; anything else shows the user a card of stored values. Only matched or picked values reach the model, through the privacy check. |
 | `ask_user` | `createDataAgentTools/askUserTool.ts` | One question card with 2 to 5 options, at most 2 per answer. Built-in options ("Something else") are filtered. |
-| `add_dashboard_block` | `createDataAgentTools/addDashboardBlockTool.ts` | Adds one chart, text block, or (from `data-agent-v7`) saved workspace map (`kind: "Map"`, UUID `mapId`) to the open dashboard editor (unsaved) or to a named editable dashboard via a confirmation card. Map placement runs no SQL, re-verifies caller-scoped workspace map access via `readChatMap` at placement, preview, and immediately before every conditional save write, fails closed on stale or inaccessible targets, and renders localized browser copy instead of model-supplied text. |
+| `add_dashboard_block` | `createDataAgentTools/createAddDashboardBlockTool/createAddDashboardBlockTool.ts` | Adds one chart, text block, or (from `data-agent-v7`) saved workspace map (`kind: "Map"`, UUID `mapId`) to the open dashboard editor (unsaved) or to a named editable dashboard via a confirmation card. Map placement runs no SQL, re-verifies caller-scoped workspace map access via `readChatMap` at placement, preview, and immediately before every conditional save write, fails closed on stale or inaccessible targets, and renders localized browser copy instead of model-supplied text. |
 | Page block | `shared/agent/pageContext/buildAgentPageContextBlock.ts` | The `<current_page>` block that starts each turn's message: the app, the open dataset, dashboard tiles (at most 12), explorer SQL, map, case type, and for a case only its case type. Page text is escaped and marked as data. An "unchanged" line replaces it when the page has not changed. Prompt v2 (`data-agent-v2`) tells the model how to read it (D35). |
 | Chat result part | `src/components/ChatPanel/ChatThread/AgentQueryResultPart/` | `AgentQueryResult` stores a result outside the Data Explorer as SQL, chart type, and title, never rows. `AgentQueryResultPart` draws it as a chip or an embed card that re-runs the SQL in DuckDB-Wasm (D36). |
 | Host interface | `DataAgentHost.ts` | Everything the tools need from where they run. The browser host (`browser/createBrowserDataAgentHost.ts`) drives the Data Explorer and chat cards; the eval host drives DuckDB in Node and a simulated user. |
