@@ -5,6 +5,7 @@ import { ChatMentionToken } from "$/agent/mentions/ChatMentionToken";
 import { buildAgentTurnText } from "$/agent/pageContext/buildAgentTurnText";
 import { AgentDashboardBlock } from "@/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardBlock";
 import { AgentQueryResult } from "@/components/ChatPanel/ChatThread/AgentQueryResultPart/AgentQueryResult";
+import { ChatViewEvent } from "@/components/ChatPanel/ChatViewEvent/ChatViewEvent";
 import {
   askAndRememberBlocks,
   logShownQuery,
@@ -207,6 +208,17 @@ type BuildTurnTextOptions = {
   isRetry: boolean;
 };
 
+function _findPreviousUserText(
+  apiMessages: ReadonlyArray<Pick<ChatClientMessage.T, "role" | "content">>,
+): string | undefined {
+  return apiMessages.slice(0, -1).findLast((message) => {
+    return (
+      message.role === "user" &&
+      !ChatViewEvent.isViewChangeContent(message.content)
+    );
+  })?.content;
+}
+
 /** The turn's text plus latest and prior structured user text without recap. */
 function _buildTurnText(options: BuildTurnTextOptions): {
   text: string;
@@ -221,9 +233,7 @@ function _buildTurnText(options: BuildTurnTextOptions): {
   });
   const latestUserText = apiMessages.at(-1)?.content ?? "";
   const previousUserText = isNew
-    ? apiMessages.slice(0, -1).findLast((message) => {
-        return message.role === "user";
-      })?.content
+    ? _findPreviousUserText(apiMessages)
     : undefined;
   const text = buildAgentTurnText({
     message: _buildPromptText({

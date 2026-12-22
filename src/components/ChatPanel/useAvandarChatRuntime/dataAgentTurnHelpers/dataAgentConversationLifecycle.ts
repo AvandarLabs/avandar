@@ -2,6 +2,7 @@ import { ChatAnalyticsPayloads } from "@/components/ChatPanel/useAvandarChatRunt
 import {
   createAgentAskRecord,
   getAgentTurnKind,
+  hasSkippedAgentTurns,
 } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/getAgentTurnKind/getAgentTurnKind";
 import { AnalyticsClient } from "@/lib/analytics/AnalyticsClient";
 import type { AgentContextBlocks } from "$/agent/mentions/buildAgentContextBlocks";
@@ -164,7 +165,11 @@ export async function resolveTurnConversation(
   }
   const { lastAsk } = found.conversation;
   const kind = getAgentTurnKind({ lastAsk, apiMessages: turn.apiMessages });
-  if (kind !== "rewound") {
+  const shouldRebuild =
+    kind === "rewound" ||
+    (turn.isOffline === true &&
+      hasSkippedAgentTurns({ lastAsk, apiMessages: turn.apiMessages }));
+  if (!shouldRebuild) {
     return {
       ...found,
       isRetry:

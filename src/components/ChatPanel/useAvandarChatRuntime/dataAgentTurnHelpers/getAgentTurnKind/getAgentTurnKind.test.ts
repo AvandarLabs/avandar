@@ -1,6 +1,11 @@
 import { Model } from "@avandar/models";
 import { describe, expect, it } from "vitest";
-import { createAgentAskRecord, getAgentTurnKind } from "./getAgentTurnKind";
+import { ChatViewEvent } from "@/components/ChatPanel/ChatViewEvent/ChatViewEvent";
+import {
+  createAgentAskRecord,
+  getAgentTurnKind,
+  hasSkippedAgentTurns,
+} from "./getAgentTurnKind";
 import type { ChatClientMessage } from "$/models/chat/ChatClientMessage/ChatClientMessage";
 import type { AgentAskRecord } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentConversation.types";
 
@@ -112,5 +117,62 @@ describe("getAgentTurnKind after a newer message stopped a run", () => {
         apiMessages: _thread(["First?", "Stopped.", "Second?"]),
       }),
     ).toBe("same_thread");
+  });
+});
+
+describe("hasSkippedAgentTurns", () => {
+  it("is false for first, same-thread, contiguous, and view-change turns", () => {
+    expect(
+      hasSkippedAgentTurns({ lastAsk: undefined, apiMessages: ASKED }),
+    ).toBe(false);
+    expect(
+      hasSkippedAgentTurns({ lastAsk: _record(ASKED), apiMessages: ASKED }),
+    ).toBe(false);
+    expect(
+      hasSkippedAgentTurns({
+        lastAsk: _record(ASKED),
+        apiMessages: _thread([
+          "How many?",
+          "Forty-two.",
+          "And deaths?",
+          "Seven.",
+          "And cases?",
+        ]),
+      }),
+    ).toBe(false);
+    expect(
+      hasSkippedAgentTurns({
+        lastAsk: _record(ASKED),
+        apiMessages: _threadWithRoles([
+          ["user", "How many?"],
+          ["assistant", "Forty-two."],
+          ["user", "And deaths?"],
+          ["assistant", "Seven."],
+          [
+            "user",
+            ChatViewEvent.format({
+              app: "dashboards",
+              route: "/acme/dashboards",
+            }),
+          ],
+          ["user", "And cases?"],
+        ]),
+      }),
+    ).toBe(false);
+  });
+
+  it("is true when one or more intervening user turns occurred since lastAsk", () => {
+    expect(
+      hasSkippedAgentTurns({
+        lastAsk: _record(_thread(["Show me a map"])),
+        apiMessages: _thread([
+          "Show me a map",
+          "Reconnect.",
+          "Show a bar chart",
+          "Chart.",
+          "Add it to the Budget dashboard",
+        ]),
+      }),
+    ).toBe(true);
   });
 });

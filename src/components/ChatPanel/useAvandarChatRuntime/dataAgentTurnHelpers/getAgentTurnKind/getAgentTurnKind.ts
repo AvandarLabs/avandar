@@ -1,3 +1,4 @@
+import { ChatViewEvent } from "@/components/ChatPanel/ChatViewEvent/ChatViewEvent";
 import { chatMessagesKey } from "@/components/ChatPanel/useAvandarChatRuntime/chatRuntimeTurnHelpers";
 import type { ChatClientMessage } from "$/models/chat/ChatClientMessage/ChatClientMessage";
 import type { AgentAskRecord } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentConversation.types";
@@ -65,4 +66,27 @@ export function getAgentTurnKind(
   return userMessages.length === lastAsk.messageCount
     ? "same_thread"
     : "continues";
+}
+
+/**
+ * True when the thread contains intervening user messages between `lastAsk`
+ * and the latest user turn, such as turns answered in another chat mode
+ * while this conversation stayed cached.
+ */
+export function hasSkippedAgentTurns(
+  options: Readonly<{
+    lastAsk: AgentAskRecord | undefined;
+    apiMessages: readonly ChatClientMessage.T[];
+  }>,
+): boolean {
+  const { lastAsk } = options;
+  if (lastAsk === undefined) {
+    return false;
+  }
+  const trailingUserTurns = _userMessages(options.apiMessages)
+    .slice(lastAsk.messageCount)
+    .filter((message) => {
+      return !ChatViewEvent.isViewChangeContent(message.content);
+    });
+  return trailingUserTurns.length > 1;
 }
