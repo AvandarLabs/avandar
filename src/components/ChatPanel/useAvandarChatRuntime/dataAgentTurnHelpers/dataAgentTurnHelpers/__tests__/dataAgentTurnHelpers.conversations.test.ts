@@ -245,6 +245,9 @@ describe("askConversationDataAgent conversations and interruptions", () => {
       conversations,
       makeConversationTurn("First?"),
     );
+    await vi.waitFor(() => {
+      expect(conversation.asked).toEqual(["First?"]);
+    });
     const secondReply = askWithPageBlock(
       conversations,
       makeConversationTurn(["First?", "Stopped.", "Second?"]),
@@ -286,6 +289,9 @@ describe("askConversationDataAgent conversations and interruptions", () => {
       conversations,
       makeConversationTurn("First?"),
     );
+    await vi.waitFor(() => {
+      expect(conversation.asked).toEqual(["First?"]);
+    });
     const secondReply = askWithPageBlock(conversations, secondTurn);
 
     expect((await firstReply).content).toEqual([]);
