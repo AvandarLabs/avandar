@@ -25,8 +25,9 @@ import {
   DASHBOARD_ID,
   EDIT_PATH,
   getById,
-  saveAsync,
+  saveIfUnchangedAsync,
   notifyError,
+  notifySuccess,
 } from "./DashboardEditorReentry.fixtures";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
 import type { AvaPageData } from "@/views/DashboardApp/AvaPage/AvaPage.types";
@@ -117,6 +118,28 @@ afterEach(() => {
 });
 
 describe("dashboard editor reentry through the edit route", () => {
+  it("keeps an independent block when another writer commits during the editor save", async () => {
+    const store = _store();
+    await _renderRoute();
+    fireEvent.click(screen.getByRole("button", { name: "Rename" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => {
+      return expect(store.pending).toHaveLength(1);
+    });
+    // This writer bypasses every editor/card queue and local lock.
+    store.addExternalBlock();
+    await act(async () => {
+      store.pending[0]!.resolve(store.read());
+      await waitForPendingDashboardSaves(DASHBOARD_ID);
+    });
+    expect((store.read().config as AvaPageData).content[0]?.props.id).toBe("block-A");
+    expect(store.read().name).toBe("Initial");
+    expect(screen.getByTestId("title")).toHaveTextContent("Editor title");
+    expect(screen.getByTestId("unsaved")).toHaveTextContent("true");
+    expect(notifyError).toHaveBeenCalledWith(expect.stringContaining("Copy your changes"));
+    expect(notifySuccess).not.toHaveBeenCalled();
+  });
+
   it("reseeds a clean cached editor when the row arrives after a tracked card write", async () => {
     const store = _store();
     const router = await _renderRoute();
@@ -175,10 +198,14 @@ describe("dashboard editor reentry through the edit route", () => {
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() => {
       expect(
-        saveAsync.mock.calls.length + notifyError.mock.calls.length,
+        store.pending.length + notifyError.mock.calls.length,
       ).toBeGreaterThan(0);
     });
-    expect(saveAsync).not.toHaveBeenCalled();
+    await act(async () => {
+      store.pending[0]!.resolve(store.read());
+      await waitForPendingDashboardSaves(DASHBOARD_ID);
+    });
+    expect(saveIfUnchangedAsync).toHaveBeenCalledTimes(1);
     expect(notifyError).toHaveBeenCalled();
     expect(screen.getByTestId("unsaved")).toHaveTextContent("true");
     expect((store.read().config as AvaPageData).content[0]?.props.id).toBe(

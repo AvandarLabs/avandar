@@ -1,4 +1,5 @@
 import { DashboardClient } from "@/clients/dashboards/DashboardClient/DashboardClient";
+import type { saveDashboardIfUnchanged } from "@/clients/dashboards/saveDashboardIfUnchanged/saveDashboardIfUnchanged";
 import { notifySuccess } from "@/utils/notifications/notify";
 import { DashboardColumnBindingPreparation } from "@/views/DashboardApp/AvaPage/utils/DashboardColumnBindingPreparation/DashboardColumnBindingPreparation";
 import { getDashboardTitleFromPuckData } from "@/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/useDashboardPuckConfig";
@@ -21,7 +22,7 @@ export type QueuedDashboardSave = Readonly<{
   epoch: number;
   savedMessage: string;
   queryClient: QueryClient;
-  saveAsync: ReturnType<typeof DashboardClient.useUpdate>[0]["async"];
+  saveIfUnchangedAsync: typeof saveDashboardIfUnchanged;
   dispatch: ReturnType<typeof DashboardEditorStateManager.useDispatch>;
   onError: (error: unknown) => void;
   isCurrentVisit: () => boolean;
@@ -96,24 +97,17 @@ async function _persistEntry(options: {
     auth: { auth: "workspace", workspaceId: entry.workspaceId },
     queryClient: entry.queryClient,
   });
-  const currentRow = await DashboardClient.getById({ id: entry.dashboardId });
-  if (
-    !currentRow ||
-    JSON.stringify(getDashboardSeedVersion(currentRow)) !==
-      JSON.stringify(expectedVersion)
-  ) {
+  const savedRow = await entry.saveIfUnchangedAsync({
+    dashboardId: entry.dashboardId,
+    expectedVersion,
+    name: getDashboardTitleFromPuckData(entry.savedData) ?? entry.dashboardTitle,
+    config: preparedData as Dashboard.T["config"],
+  });
+  if (!savedRow) {
     throw new Error(entry.conflictMessage, {
       cause: "dashboard-save-conflict",
     });
   }
-  const savedRow = await entry.saveAsync({
-    id: entry.dashboardId,
-    data: {
-      name:
-        getDashboardTitleFromPuckData(entry.savedData) ?? entry.dashboardTitle,
-      config: preparedData as Dashboard.T["config"],
-    },
-  });
   await Promise.all([
     entry.queryClient.invalidateQueries({
       queryKey: DashboardClient.QueryKeys.getAll(),

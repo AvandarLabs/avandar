@@ -1,3 +1,4 @@
+import "./__tests__/agentDashboards.concurrency.setup";
 import { camelCaseKeysDeep } from "@avandar/utils";
 import { QueryClient } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -9,77 +10,11 @@ import {
   resetDashboardSaveQueuesForTest,
   waitForPendingDashboardSaves,
 } from "@/views/DashboardApp/DashboardEditorView/dashboardSaveQueue";
+import { getById, updateIfUnchanged, prepareDocument } from "./__tests__/agentDashboards.concurrency.fixtures";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { AvaPageData } from "@/views/DashboardApp/AvaPage/AvaPage.types";
 import type { QueuedDashboardSave } from "@/views/DashboardApp/DashboardEditorView/dashboardSaveQueue";
-
-const { getById, updateIfUnchanged, prepareDocument } = vi.hoisted(() => {
-  return {
-    getById: vi.fn(),
-    updateIfUnchanged: vi.fn(),
-    prepareDocument: vi.fn(),
-  };
-});
-
-vi.mock("@/clients/dashboards/DashboardClient/DashboardClient", () => {
-  return {
-    DashboardClient: {
-      getById,
-      QueryKeys: {
-        getAll: () => {
-          return ["dashboards"];
-        },
-        getById: ({ id }: { id: string }) => {
-          return ["dashboards", id];
-        },
-      },
-    },
-  };
-});
-vi.mock("@/clients/UserClient", () => {
-  return {
-    UserClient: {
-      canAccessResource: async () => {
-        return true;
-      },
-    },
-  };
-});
-vi.mock("@/clients/dashboards/updateDashboardRowIfUnchanged", () => {
-  return { updateDashboardRowIfUnchanged: updateIfUnchanged };
-});
-vi.mock("$/db/supabase/AvaSupabase", () => {
-  return {
-    AvaSupabase: {
-      db: () => {
-        return {};
-      },
-    },
-  };
-});
-vi.mock("@/config/AvaQueryClient", () => {
-  return { AvaQueryClient: { invalidateQueries: async () => {} } };
-});
-vi.mock("@/utils/notifications/notify", () => {
-  return { notifySuccess: () => {} };
-});
-vi.mock(
-  "@/views/DashboardApp/AvaPage/utils/DashboardColumnBindingPreparation/DashboardColumnBindingPreparation",
-  () => {
-    return { DashboardColumnBindingPreparation: { prepareDocument } };
-  },
-);
-vi.mock(
-  "@/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/useDashboardPuckConfig",
-  () => {
-    return {
-      getDashboardTitleFromPuckData: (data: AvaPageData) => {
-        return data.root.props?.title;
-      },
-    };
-  },
-);
 
 const DASHBOARD_ID = "22222222-2222-4222-8222-222222222222" as Dashboard.Id;
 const WORKSPACE_ID = "11111111-1111-4111-8111-111111111111" as Workspace.Id;
@@ -141,17 +76,25 @@ function _store() {
     return read();
   });
   updateIfUnchanged.mockImplementation(conditional);
-  const saveAsync: QueuedDashboardSave["saveAsync"] = async ({ data }) => {
-    return write(data);
+  const saveIfUnchangedAsync: QueuedDashboardSave["saveIfUnchangedAsync"] = async ({ expectedVersion, name, config }) => {
+    if (
+      expectedVersion.updatedAt !== row.updatedAt ||
+      expectedVersion.snapshotRevision !== row.snapshotRevision ||
+      expectedVersion.snapshotTransitionKind !== row.snapshotTransitionKind ||
+      expectedVersion.snapshotTransitionRevision !== row.snapshotTransitionRevision
+    ) {
+      return undefined;
+    }
+    return write({ name, config });
   };
-  return { read, write, conditional, saveAsync };
+  return { read, write, conditional, saveIfUnchangedAsync };
 }
 
 type EnqueueEditorSaveOptions = {
   store: ReturnType<typeof _store>;
   seed: Dashboard.T;
   data: AvaPageData;
-  saveAsync?: QueuedDashboardSave["saveAsync"];
+  saveIfUnchangedAsync?: QueuedDashboardSave["saveIfUnchangedAsync"];
   onError?: (error: unknown) => void;
 };
 
@@ -171,7 +114,7 @@ function _enqueueEditorSave(options: EnqueueEditorSaveOptions): void {
     epoch: 1,
     savedMessage: "Saved",
     queryClient: new QueryClient(),
-    saveAsync: options.saveAsync ?? options.store.saveAsync,
+    saveIfUnchangedAsync: options.saveIfUnchangedAsync ?? options.store.saveIfUnchangedAsync,
     dispatch: createPartialDoubleForTest<QueuedDashboardSave["dispatch"]>({
       markSaved: vi.fn(),
       markSaveFailed: vi.fn(),
@@ -258,10 +201,10 @@ describe("card and editor saves against the same persisted dashboard", () => {
       store,
       seed: firstSeed,
       data: _page({ title: "First editor", ids: ["editor-first"] }),
-      saveAsync: async (args) => {
+      saveIfUnchangedAsync: async (args) => {
         firstEditorWrite.resolve();
         await releaseFirstEditor.promise;
-        return store.saveAsync(args);
+        return store.saveIfUnchangedAsync(args);
       },
     });
     await firstEditorWrite.promise;
@@ -288,10 +231,10 @@ describe("card and editor saves against the same persisted dashboard", () => {
         title: "Second editor",
         ids: ["editor-first", "editor-second"],
       }),
-      saveAsync: async (args) => {
+      saveIfUnchangedAsync: async (args) => {
         secondEditorWrite.resolve();
         await releaseSecondEditor.promise;
-        return store.saveAsync(args);
+        return store.saveIfUnchangedAsync(args);
       },
     });
     releaseConflict.resolve();

@@ -5,19 +5,25 @@ import type { AvaPageData } from "@/views/DashboardApp/AvaPage/AvaPage.types";
 import type { QueuedDashboardSave } from "@/views/DashboardApp/DashboardEditorView/dashboardSaveQueue";
 
 const doubles = vi.hoisted(() => {
-  return { getById: vi.fn(), saveAsync: vi.fn(), notifyError: vi.fn() };
+  return {
+    getById: vi.fn(),
+    saveIfUnchangedAsync: vi.fn(),
+    notifyError: vi.fn(),
+    notifySuccess: vi.fn(),
+  };
 });
 
 /** Dependency doubles shared with the edit-route regression suite. */
-export const { getById, saveAsync, notifyError } = doubles;
+export const { getById, saveIfUnchangedAsync, notifyError, notifySuccess } = doubles;
+
+vi.mock("@/clients/dashboards/saveDashboardIfUnchanged/saveDashboardIfUnchanged", () => {
+  return { saveDashboardIfUnchanged: doubles.saveIfUnchangedAsync };
+});
 
 vi.mock("@/clients/dashboards/DashboardClient/DashboardClient", () => {
   return {
     DashboardClient: {
       getById: doubles.getById,
-      useUpdate: () => {
-        return [{ async: doubles.saveAsync }, false];
-      },
       QueryKeys: {
         getAll: () => {
           return ["dashboards"];
@@ -46,7 +52,7 @@ vi.mock("@/hooks/permissions/useUserAppRoles/useUserAppRoles", () => {
   };
 });
 vi.mock("@/utils/notifications/notify", () => {
-  return { notifyError: doubles.notifyError, notifySuccess: () => {} };
+  return { notifyError: doubles.notifyError, notifySuccess: doubles.notifySuccess };
 });
 vi.mock("@puckeditor/core/puck.css", () => {
   return {};
@@ -190,15 +196,22 @@ export function createReentryStore(): ReentryStore {
   getById.mockImplementation(async () => {
     return read();
   });
-  saveAsync.mockImplementation(
-    (args: Parameters<QueuedDashboardSave["saveAsync"]>[0]) => {
-      const deferred = createReentryDeferred<Dashboard.T>();
-      pending.push(deferred);
-      return deferred.promise.then(() => {
-        return write(args.data);
-      });
-    },
-  );
+  saveIfUnchangedAsync.mockImplementation((args: Parameters<QueuedDashboardSave["saveIfUnchangedAsync"]>[0]) => {
+    const deferred = createReentryDeferred<Dashboard.T>();
+    pending.push(deferred);
+    return deferred.promise.then(() => {
+      const expected = args.expectedVersion;
+      if (
+        expected.updatedAt !== row.updatedAt ||
+        expected.snapshotRevision !== row.snapshotRevision ||
+        expected.snapshotTransitionKind !== row.snapshotTransitionKind ||
+        expected.snapshotTransitionRevision !== row.snapshotTransitionRevision
+      ) {
+        return undefined;
+      }
+      return write({ name: args.name, config: args.config });
+    });
+  });
   const addExternalBlock = () => {
     return _appendExternalBlock({ read, write });
   };

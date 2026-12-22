@@ -1,5 +1,6 @@
 import { vi } from "vitest";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
+import type { saveDashboardIfUnchanged } from "@/clients/dashboards/saveDashboardIfUnchanged/saveDashboardIfUnchanged";
 
 type PendingSave = {
   args: { id: string; data: { name: string; config: unknown } };
@@ -19,14 +20,27 @@ const doubles = vi.hoisted(() => {
 /** Test doubles shared by the adjacent regression suite. */
 export const { pendingSaves, saveDashboard, storedRows } = doubles;
 
-function _queueMockSave(args: PendingSave["args"]): Promise<Dashboard.T> {
+function _queueMockSave(
+  options: Parameters<typeof saveDashboardIfUnchanged>[0],
+): Promise<Dashboard.T | undefined> {
+  const args = { id: options.dashboardId, data: { name: options.name, config: options.config } };
   saveDashboard(args);
-  return new Promise<Dashboard.T>((resolve, reject) => {
+  return new Promise<Dashboard.T | undefined>((resolve, reject) => {
     pendingSaves.push({
       args,
       reject,
       resolve: () => {
         const current = storedRows.get(args.id)!;
+        const expected = options.expectedVersion;
+        if (
+          expected.updatedAt !== current.updatedAt ||
+          expected.snapshotRevision !== current.snapshotRevision ||
+          expected.snapshotTransitionKind !== current.snapshotTransitionKind ||
+          expected.snapshotTransitionRevision !== current.snapshotTransitionRevision
+        ) {
+          resolve(undefined);
+          return;
+        }
         const savedRow = {
           ...current,
           ...args.data,
@@ -39,6 +53,10 @@ function _queueMockSave(args: PendingSave["args"]): Promise<Dashboard.T> {
     });
   });
 }
+
+vi.mock("@/clients/dashboards/saveDashboardIfUnchanged/saveDashboardIfUnchanged", () => {
+  return { saveDashboardIfUnchanged: _queueMockSave };
+});
 
 vi.mock("@/clients/dashboards/DashboardClient/DashboardClient", () => {
   return {
@@ -56,14 +74,6 @@ vi.mock("@/clients/dashboards/DashboardClient/DashboardClient", () => {
       },
       useFullDelete: () => {
         return [vi.fn(), false];
-      },
-      useUpdate: () => {
-        return [
-          {
-            async: _queueMockSave,
-          },
-          false,
-        ];
       },
     },
   };

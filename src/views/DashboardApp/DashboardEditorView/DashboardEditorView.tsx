@@ -1,7 +1,7 @@
 import { useLingui } from "@lingui/react/macro";
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useRef } from "react";
-import { DashboardClient } from "@/clients/dashboards/DashboardClient/DashboardClient";
+import { saveDashboardIfUnchanged } from "@/clients/dashboards/saveDashboardIfUnchanged/saveDashboardIfUnchanged";
 import { useUserAppRoles } from "@/hooks/permissions/useUserAppRoles/useUserAppRoles";
 import { notifyError } from "@/utils/notifications/notify";
 import { getVersionFromAvaPageData } from "@/views/DashboardApp/AvaPage/migrations/getVersionFromAvaPageData";
@@ -111,13 +111,6 @@ function useRegisterActiveDashboard(
   );
 }
 
-/** The dashboard update mutation (cache invalidation runs per saved target). */
-function useDashboardSaveMutation(): ReturnType<
-  typeof DashboardClient.useUpdate
-> {
-  return DashboardClient.useUpdate({});
-}
-
 type SaveDashboardOptions = Readonly<{
   dashboard: Dashboard.T;
   dashboardTitle: string;
@@ -132,9 +125,8 @@ function useSaveDashboard(
   const queryClient = useQueryClient();
   const { t } = useLingui();
   const bridge = useDashboardEditBridge();
-  const [saveDashboard] = useDashboardSaveMutation();
-  const depsRef = useRef({ options, queryClient, saveDashboard, t });
-  depsRef.current = { options, queryClient, saveDashboard, t };
+  const depsRef = useRef({ options, queryClient, t });
+  depsRef.current = { options, queryClient, t };
 
   return useCallback(
     (savedData: AvaPageData): void => {
@@ -152,7 +144,7 @@ function useSaveDashboard(
         epoch: targetEpoch,
         savedMessage: deps.options.savedMessage,
         queryClient: deps.queryClient,
-        saveAsync: deps.saveDashboard.async,
+        saveIfUnchangedAsync: saveDashboardIfUnchanged,
         dispatch: deps.options.dispatch,
         onError: (error) => {
           notifyError(
