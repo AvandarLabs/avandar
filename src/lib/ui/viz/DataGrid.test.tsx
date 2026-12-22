@@ -231,6 +231,7 @@ describe("DataGrid", () => {
     type ObservedEntry<TCb> = {
       callback: TCb;
       disconnect: ReturnType<typeof vi.fn>;
+      targets: Node[];
     };
     const resizeEntries: Array<ObservedEntry<ResizeObserverCallback>> = [];
     const mutationEntries: Array<ObservedEntry<MutationCallback>> = [];
@@ -246,7 +247,13 @@ describe("DataGrid", () => {
         originalDisconnect();
       });
       instance.disconnect = disconnect;
-      resizeEntries.push({ callback, disconnect });
+      const targets: Node[] = [];
+      const originalObserve = instance.observe.bind(instance);
+      instance.observe = (target) => {
+        targets.push(target);
+        originalObserve(target);
+      };
+      resizeEntries.push({ callback, disconnect, targets });
       return instance;
     });
     const TrackingMutationObserver = vi.fn(function (
@@ -258,7 +265,13 @@ describe("DataGrid", () => {
         originalDisconnect();
       });
       instance.disconnect = disconnect;
-      mutationEntries.push({ callback, disconnect });
+      const targets: Node[] = [];
+      const originalObserve = instance.observe.bind(instance);
+      instance.observe = (target, options) => {
+        targets.push(target);
+        originalObserve(target, options);
+      };
+      mutationEntries.push({ callback, disconnect, targets });
       return instance;
     });
 
@@ -266,7 +279,7 @@ describe("DataGrid", () => {
     vi.stubGlobal("MutationObserver", TrackingMutationObserver);
     try {
       let gridApi: GridApi | undefined;
-      const { rerender, unmount } = render(
+      const { container, rerender, unmount } = render(
         <DataGrid
           columnNames={["name"]}
           data={[{ name: "Row 1" }]}
@@ -288,6 +301,15 @@ describe("DataGrid", () => {
       });
       expect(activeResize.length).toBeGreaterThan(0);
       expect(activeMutation.length).toBeGreaterThan(0);
+      const scrollbar = container.querySelector(".ag-body-horizontal-scroll");
+      expect(scrollbar).not.toBeNull();
+      const scrollbarObserver = mutationEntries.find((entry) => {
+        return entry.targets.some((target) => {
+          return target === scrollbar || scrollbar!.contains(target);
+        });
+      });
+      expect(scrollbarObserver).toBeDefined();
+      const scrollbarDisconnects = scrollbarObserver!.disconnect.mock.calls.length;
       const resizeCountBeforeRerender = resizeEntries.length;
 
       // Row count change must not tear down and recreate ResizeObserver.
@@ -313,6 +335,9 @@ describe("DataGrid", () => {
       activeMutation.forEach((entry) => {
         expect(entry.disconnect).toHaveBeenCalledTimes(1);
       });
+      expect(scrollbarObserver!.disconnect).toHaveBeenCalledTimes(
+        scrollbarDisconnects + 1,
+      );
       expect(gridApi!.isDestroyed()).toBe(true);
 
       // Late observer callbacks firing after teardown must be ignored cleanly.
@@ -324,6 +349,7 @@ describe("DataGrid", () => {
         activeMutation.forEach((entry) => {
           entry.callback([], {} as MutationObserver);
         });
+        scrollbarObserver!.callback([], {} as MutationObserver);
       }).not.toThrow();
       expect(rowCountSpy).not.toHaveBeenCalled();
     } finally {
