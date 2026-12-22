@@ -155,7 +155,7 @@ describe("getDataAgentReplyText", () => {
   it("marks the chart as not built when its query cap ran out", () => {
     const state = createDataAgentRunState();
     state.queryRuns = 3;
-    state.dashboardChartAttempted = true;
+    state.dashboardChartFailedAtCap = true;
     state.needsEscalation = true;
     const messages = _endedOn({ toolName: "add_dashboard_block" });
 
@@ -166,7 +166,7 @@ describe("getDataAgentReplyText", () => {
   it("marks no failure when the dashboard tool placed its block", () => {
     const state = createDataAgentRunState();
     state.queryRuns = 3;
-    state.dashboardChartAttempted = true;
+    state.dashboardChartFailedAtCap = true;
     state.dashboardBlock = { summary: "Added a chart." };
 
     expect(
@@ -180,7 +180,6 @@ describe("getDataAgentReplyText", () => {
   it("keeps the model's text while the chart query may still be retried", () => {
     const state = createDataAgentRunState();
     state.queryRuns = 2;
-    state.dashboardChartAttempted = true;
 
     expect(
       getDataAgentReplyText(

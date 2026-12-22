@@ -4470,6 +4470,10 @@ msgid "Your update was not posted. It is still in the box, so you can try "
 "again."
 msgstr "您的更新未发布。它仍保留在输入框中，您可以重试。"
 
+#: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardEditCopy.ts
+msgid "The query failed. The dashboard was not renamed."
+msgstr ""
+
 #: src/views/DashboardApp/DashboardEditorView/ExportPdfModal/ExportPdfModal.tsx
 msgid "PDF downloaded."
 msgstr "PDF 已下载。"
@@ -4574,6 +4578,10 @@ msgstr "每个系列是绘制在 Y 轴上的数值列。值按 X 轴（\"{axisKe
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryEntriesTab/DictionaryEntriesToolbar.tsx
 msgid "Filter entries"
 msgstr "筛选条目"
+
+#: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardEditCopy.ts
+msgid "The query failed. No block was added to the dashboard."
+msgstr ""
 
 #: src/components/RichText/RichTextComposer/RichTextComposerToolbar.tsx
 msgid "Mention a teammate or link a dashboard, dataset, or case"
@@ -5662,6 +5670,10 @@ msgstr "它可能已被删除，或者你无权访问。请让评论作者与其
 #: src/views/DataManagerApp/DataDictionaryView/useDictionaryCopy.ts
 msgid "Give this code list a name."
 msgstr "为此代码列表命名。"
+
+#: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardEditCopy.ts
+msgid "The query returned no rows. No block was added to the dashboard."
+msgstr ""
 
 #: src/components/Nux/tutorials/firstDashboard/firstDashboard.ts
 msgid "Bring a spreadsheet into Avandar."
@@ -15084,6 +15096,10 @@ msgstr "你需要拥有 Case Records 编辑者权限才能分配记录。"
 #: src/components/Nux/tutorials/firstDashboard/firstDashboard.ts
 msgid "Ask your first question"
 msgstr "提出您的第一个问题"
+
+#: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardEditCopy.ts
+msgid "The query returned no rows. The dashboard was not renamed."
+msgstr ""
 
 #: src/components/RichText/Gadget/gadgetRegistry/gadgetRegistry.ts
 msgid "Unavailable dataset"

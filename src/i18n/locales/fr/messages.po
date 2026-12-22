@@ -4735,6 +4735,10 @@ msgid "Your update was not posted. It is still in the box, so you can try "
 msgstr "Votre mise à jour n’a pas été publiée. Elle se trouve toujours dans la "
 "zone de saisie, vous pouvez donc réessayer."
 
+#: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardEditCopy.ts
+msgid "The query failed. The dashboard was not renamed."
+msgstr ""
+
 #: src/views/DashboardApp/DashboardEditorView/ExportPdfModal/ExportPdfModal.tsx
 msgid "PDF downloaded."
 msgstr "PDF téléchargé."
@@ -4840,6 +4844,10 @@ msgstr "Chaque série est une colonne numérique tracée sur l'axe Y. Les valeur
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryEntriesTab/DictionaryEntriesToolbar.tsx
 msgid "Filter entries"
 msgstr "Filtrer les entrées"
+
+#: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardEditCopy.ts
+msgid "The query failed. No block was added to the dashboard."
+msgstr ""
 
 #: src/components/RichText/RichTextComposer/RichTextComposerToolbar.tsx
 msgid "Mention a teammate or link a dashboard, dataset, or case"
@@ -5998,6 +6006,10 @@ msgstr "Il a peut-être été supprimé ou vous n’y avez pas accès. Demandez 
 #: src/views/DataManagerApp/DataDictionaryView/useDictionaryCopy.ts
 msgid "Give this code list a name."
 msgstr "Donnez un nom à cette liste de codes."
+
+#: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardEditCopy.ts
+msgid "The query returned no rows. No block was added to the dashboard."
+msgstr ""
 
 #: src/components/Nux/tutorials/firstDashboard/firstDashboard.ts
 msgid "Bring a spreadsheet into Avandar."
@@ -15927,6 +15939,10 @@ msgstr "Vous devez disposer d’un accès d’éditeur aux enregistrements de ca
 #: src/components/Nux/tutorials/firstDashboard/firstDashboard.ts
 msgid "Ask your first question"
 msgstr "Posez votre première question"
+
+#: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardEditCopy.ts
+msgid "The query returned no rows. The dashboard was not renamed."
+msgstr ""
 
 #: src/components/RichText/Gadget/gadgetRegistry/gadgetRegistry.ts
 msgid "Unavailable dataset"

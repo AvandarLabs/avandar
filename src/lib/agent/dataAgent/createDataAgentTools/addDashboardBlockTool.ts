@@ -82,6 +82,9 @@ async function _checkChart({
   }
   state.needsEscalation = true;
   const hitCap = state.queryRuns >= MAX_QUERY_RUNS_PER_ANSWER;
+  if (hitCap) {
+    state.dashboardChartFailedAtCap = true;
+  }
   state.hasTerminatedTurn = state.hasTerminatedTurn || hitCap;
   return {
     result: _reply({
@@ -243,9 +246,6 @@ async function _executeAddBlock(options: {
       outcome: "invalid",
       flags: { isError: true },
     });
-  }
-  if (parsed.block.kind === "DataViz") {
-    context.state.dashboardChartAttempted = true;
   }
   const checked: CheckedBlock =
     parsed.block.kind === "DataViz"

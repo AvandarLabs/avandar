@@ -4602,6 +4602,10 @@ msgid "Your update was not posted. It is still in the box, so you can try "
 msgstr "لم يتم نشر تحديثك. لا يزال في مربع الكتابة، لذا يمكنك المحاولة مرة "
 "أخرى."
 
+#: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardEditCopy.ts
+msgid "The query failed. The dashboard was not renamed."
+msgstr ""
+
 #: src/views/DashboardApp/DashboardEditorView/ExportPdfModal/ExportPdfModal.tsx
 msgid "PDF downloaded."
 msgstr "تم تنزيل PDF."
@@ -4707,6 +4711,10 @@ msgstr "كل سلسلة هي عمود رقمي يتم رسمه على المحو
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryEntriesTab/DictionaryEntriesToolbar.tsx
 msgid "Filter entries"
 msgstr "تصفية الإدخالات"
+
+#: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardEditCopy.ts
+msgid "The query failed. No block was added to the dashboard."
+msgstr ""
 
 #: src/components/RichText/RichTextComposer/RichTextComposerToolbar.tsx
 msgid "Mention a teammate or link a dashboard, dataset, or case"
@@ -5835,6 +5843,10 @@ msgstr "ربما تم حذفها أو لا تملك صلاحية الوصول إ
 #: src/views/DataManagerApp/DataDictionaryView/useDictionaryCopy.ts
 msgid "Give this code list a name."
 msgstr "أدخل اسمًا لقائمة الأكواد هذه."
+
+#: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardEditCopy.ts
+msgid "The query returned no rows. No block was added to the dashboard."
+msgstr ""
 
 #: src/components/Nux/tutorials/firstDashboard/firstDashboard.ts
 msgid "Bring a spreadsheet into Avandar."
@@ -15524,6 +15536,10 @@ msgstr "تحتاج إلى صلاحية محرر سجلات الحالات لإس
 #: src/components/Nux/tutorials/firstDashboard/firstDashboard.ts
 msgid "Ask your first question"
 msgstr "اطرح سؤالك الأول"
+
+#: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardEditCopy.ts
+msgid "The query returned no rows. The dashboard was not renamed."
+msgstr ""
 
 #: src/components/RichText/Gadget/gadgetRegistry/gadgetRegistry.ts
 msgid "Unavailable dataset"

@@ -1,4 +1,3 @@
-import { MAX_QUERY_RUNS_PER_ANSWER } from "@/lib/agent/dataAgent/createDataAgentTools/runQueryTool";
 import type { DataAgentReplyFailure } from "@/lib/agent/dataAgent/createDataAgent/createDataAgent.types";
 import type { DataAgentRunState } from "@/lib/agent/dataAgent/DataAgentRunState";
 import type { Agent } from "@earendil-works/pi-agent-core";
@@ -15,10 +14,9 @@ function _findLastAssistant(
 /** Whether the answer ended on a chart whose query cap ran out. */
 function _endedOnFailedChart(state: DataAgentRunState): boolean {
   return (
-    state.dashboardChartAttempted === true &&
+    state.dashboardChartFailedAtCap === true &&
     !state.dashboardBlock &&
-    !state.dashboardAction &&
-    state.queryRuns >= MAX_QUERY_RUNS_PER_ANSWER
+    !state.dashboardAction
   );
 }
 

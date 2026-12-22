@@ -4676,6 +4676,10 @@ msgid "Your update was not posted. It is still in the box, so you can try "
 msgstr "Sasisho lako halikuchapishwa. Bado liko kwenye kisanduku, kwa hivyo "
 "unaweza kujaribu tena."
 
+#: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardEditCopy.ts
+msgid "The query failed. The dashboard was not renamed."
+msgstr ""
+
 #: src/views/DashboardApp/DashboardEditorView/ExportPdfModal/ExportPdfModal.tsx
 msgid "PDF downloaded."
 msgstr "PDF imeshukuliwa."
@@ -4781,6 +4785,10 @@ msgstr "Kila mfululizo ni safu ya nambari iliyopangwa kwenye mhimili wa Y. "
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryEntriesTab/DictionaryEntriesToolbar.tsx
 msgid "Filter entries"
 msgstr "Chuja maingizo"
+
+#: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardEditCopy.ts
+msgid "The query failed. No block was added to the dashboard."
+msgstr ""
 
 #: src/components/RichText/RichTextComposer/RichTextComposerToolbar.tsx
 msgid "Mention a teammate or link a dashboard, dataset, or case"
@@ -5923,6 +5931,10 @@ msgstr "Huenda imefutwa, au huna ufikiaji. Mwombe mwandishi wa maoni ashiriki "
 #: src/views/DataManagerApp/DataDictionaryView/useDictionaryCopy.ts
 msgid "Give this code list a name."
 msgstr "Ipe orodha hii ya misimbo jina."
+
+#: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardEditCopy.ts
+msgid "The query returned no rows. No block was added to the dashboard."
+msgstr ""
 
 #: src/components/Nux/tutorials/firstDashboard/firstDashboard.ts
 msgid "Bring a spreadsheet into Avandar."
@@ -15724,6 +15736,10 @@ msgstr "Unahitaji ufikiaji wa kuhariri Case Records ili kukabidhi rekodi."
 #: src/components/Nux/tutorials/firstDashboard/firstDashboard.ts
 msgid "Ask your first question"
 msgstr "Uliza swali lako la kwanza"
+
+#: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardEditCopy.ts
+msgid "The query returned no rows. The dashboard was not renamed."
+msgstr ""
 
 #: src/components/RichText/Gadget/gadgetRegistry/gadgetRegistry.ts
 msgid "Unavailable dataset"

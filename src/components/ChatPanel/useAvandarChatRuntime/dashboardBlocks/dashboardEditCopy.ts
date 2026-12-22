@@ -4,6 +4,8 @@ import { msg } from "@lingui/core/macro";
 /** Outcome of a dashboard rename or block insertion shown to the user. */
 export type DashboardEditCopyOutcome =
   | "skipped"
+  | "skipped_empty"
+  | "skipped_failed"
   | "applied"
   | "fallback"
   | "unchanged"
@@ -22,6 +24,10 @@ function _renameCopy(options: {
       return i18n._(
         msg`The query result is shown. The dashboard was not renamed.`,
       );
+    case "skipped_empty":
+      return i18n._(msg`The query returned no rows. The dashboard was not renamed.`);
+    case "skipped_failed":
+      return i18n._(msg`The query failed. The dashboard was not renamed.`);
     case "applied":
     case "fallback":
       return i18n._(
@@ -48,6 +54,10 @@ function _insertCopy(outcome: DashboardEditCopyOutcome): string {
       return i18n._(
         msg`The query result is shown. No block was added to the dashboard.`,
       );
+    case "skipped_empty":
+      return i18n._(msg`The query returned no rows. No block was added to the dashboard.`);
+    case "skipped_failed":
+      return i18n._(msg`The query failed. No block was added to the dashboard.`);
     case "applied":
       return i18n._(
         msg`Added the block to your dashboard. Remember to Save your changes.`,

@@ -78,13 +78,18 @@ function _replyTextOf(options: {
   const copyOptions = _dashboardActionCopyOptions(reply);
   if (
     !copyOptions &&
+    !reply.state?.isWaitingForUser &&
     reply.state?.skippedDashboardAction &&
-    reply.state.lastQuery?.outcome.kind === "rows"
+    reply.state.lastQuery
   ) {
     return {
       text: dashboardEditCopy({
         kind: reply.state.skippedDashboardAction,
-        outcome: "skipped",
+        outcome: reply.state.lastQuery.outcome.kind === "rows"
+          ? "skipped"
+          : reply.state.lastQuery.outcome.kind === "empty"
+            ? "skipped_empty"
+            : "skipped_failed",
       }),
     };
   }

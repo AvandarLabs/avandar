@@ -46,7 +46,7 @@ export type DataAgentRunState = {
    */
   dashboardAction?: DataAgentDashboardAction;
   skippedDashboardAction?: "rename" | "insert";
-  dashboardChartAttempted?: boolean;
+  dashboardChartFailedAtCap?: boolean;
   questions: DataAgentQuestionRecord[];
   /** A question card is on screen, so the turn ends until the user answers. */
   isWaitingForUser: boolean;
@@ -96,7 +96,7 @@ export function beginDataAgentRun(
     dashboardBlock: undefined,
     dashboardAction: undefined,
     skippedDashboardAction: undefined,
-    dashboardChartAttempted: undefined,
+    dashboardChartFailedAtCap: undefined,
     userTexts: [...previous.userTexts, latestQuestion ?? message],
   };
 }
