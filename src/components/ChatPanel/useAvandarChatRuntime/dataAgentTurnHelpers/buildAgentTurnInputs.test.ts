@@ -1,60 +1,19 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ChatMentionToken } from "$/agent/mentions/ChatMentionToken";
-import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { AgentDashboardCardStore } from "@/components/ChatPanel/AgentDashboardCardStore/AgentDashboardCardStore";
 import { buildAgentTurnInputs } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/buildAgentTurnInputs";
-import { createSqlPlaceholderVault } from "@/lib/agent/dataAgent/pagePrivacy/SqlPlaceholderVault";
+import {
+  IDENTITY,
+  DATASETS,
+  PAGE,
+  makeTurnInputConversation as _conversation,
+  makeTurnInputTurn as _turn,
+} from "./buildAgentTurnInputs.fixtures";
 import type {
   DataAgentConversation,
   DataAgentTurnOptions,
 } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentConversation.types";
-
-const IDENTITY = { workspaceId: "ws-1", userId: "user-1", sessionId: "s-1" };
-const DATASETS = [
-  {
-    id: "aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa",
-    name: "deaths.csv",
-    columns: [
-      { name: "patient_name", dataType: "varchar" },
-      { name: "deaths", dataType: "bigint" },
-    ],
-  },
-];
-
-function _tile(title: string) {
-  return {
-    title,
-    chartType: "bar",
-    sql: `SELECT 1 FROM "aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa" WHERE "patient_name" = 'Jane Doe'`,
-  };
-}
-
-function _conversation(): DataAgentConversation {
-  return createPartialDoubleForTest<DataAgentConversation>({
-    sqlVault: createSqlPlaceholderVault(),
-    results: [],
-    dashboardCards: [],
-  });
-}
-
-function _turn(): DataAgentTurnOptions {
-  return createPartialDoubleForTest<DataAgentTurnOptions>({
-    workspaceId: IDENTITY.workspaceId,
-    currentUser: { id: IDENTITY.userId },
-    sessionId: IDENTITY.sessionId,
-    apiMessages: [{ role: "user", content: "add a heading" }],
-  });
-}
-
-const PAGE = {
-  app: "dashboard" as const,
-  dashboard: {
-    id: "d-1",
-    name: "Clinic visits",
-    tiles: [_tile("a"), _tile("b"), _tile("c"), _tile("d")],
-  },
-};
 
 afterEach(() => {
   window.localStorage.clear();
@@ -62,11 +21,12 @@ afterEach(() => {
 
 describe("buildAgentTurnInputs", () => {
   it("redacts and masks on a hosted turn", () => {
+    const turn = _turn();
     const inputs = buildAgentTurnInputs({
-      conversation: _conversation(),
+      conversation: _conversation(turn),
       datasets: DATASETS,
       pageContext: PAGE,
-      turn: _turn(),
+      turn,
       privacy: "hosted",
     });
     expect(inputs.blocks.pageBlock).toContain("'<value 1>'");
@@ -74,11 +34,12 @@ describe("buildAgentTurnInputs", () => {
   });
 
   it("keeps real values and three charts of SQL on a device turn", () => {
+    const turn = _turn();
     const inputs = buildAgentTurnInputs({
-      conversation: _conversation(),
+      conversation: _conversation(turn),
       datasets: DATASETS,
       pageContext: PAGE,
-      turn: _turn(),
+      turn,
       privacy: "device",
     });
     const sqlCount = inputs.blocks.pageBlock?.split("WHERE").length ?? 0;
@@ -109,11 +70,12 @@ describe("buildAgentTurnInputs", () => {
       pageContext: typeof EMPTY_EXPLORER_PAGE | typeof QUERY_PAGE;
       lastPageBlock?: string;
     }): string | undefined {
+      const turn = _turn();
       return buildAgentTurnInputs({
-        conversation: { ..._conversation(), lastPageBlock },
+        conversation: { ..._conversation(turn), lastPageBlock },
         datasets: DATASETS,
         pageContext,
-        turn: _turn(),
+        turn,
         privacy,
       }).blocks.pageBlock;
     }
@@ -156,11 +118,12 @@ describe("buildAgentTurnInputs", () => {
       isUnsaved: false,
       isReported: false,
     });
+    const turn = _turn();
     const options = {
-      conversation: _conversation(),
+      conversation: _conversation(turn),
       datasets: DATASETS,
       pageContext: undefined,
-      turn: _turn(),
+      turn,
       privacy: "hosted" as const,
     };
 
@@ -178,11 +141,12 @@ describe("buildAgentTurnInputs", () => {
   it("writes nothing and notifies no card after a reply with no card to report", () => {
     const onWrite = vi.fn();
     const unsubscribe = AgentDashboardCardStore.subscribe(onWrite);
+    const turn = _turn();
     const inputs = buildAgentTurnInputs({
-      conversation: _conversation(),
+      conversation: _conversation(turn),
       datasets: DATASETS,
       pageContext: undefined,
-      turn: _turn(),
+      turn,
       privacy: "hosted",
     });
 
@@ -226,17 +190,19 @@ describe("buildAgentTurnInputs", () => {
 
     function _build({
       privacy,
-      conversation = _conversation(),
+      conversation,
     }: {
       privacy: "hosted" | "device";
       conversation?: DataAgentConversation;
     }) {
       AgentDashboardCardStore.setStatus(IDENTITY, "card-1", JANE_CARD);
       const turn = _janeTurn();
+      const currentConversation = conversation ?? _conversation(turn);
+      currentConversation.turnRef.current = turn;
       return {
         turn,
         inputs: buildAgentTurnInputs({
-          conversation,
+          conversation: currentConversation,
           datasets: DATASETS,
           pageContext: PAGE,
           turn,
@@ -269,11 +235,12 @@ describe("buildAgentTurnInputs", () => {
           ...JANE_CARD,
           dashboardName: EMAIL_NAME,
         });
+        const turn = _turn();
         return buildAgentTurnInputs({
-          conversation: _conversation(),
+          conversation: _conversation(turn),
           datasets: DATASETS,
           pageContext: undefined,
-          turn: _turn(),
+          turn,
           privacy,
         }).dashboardCardLines;
       }
@@ -292,12 +259,13 @@ describe("buildAgentTurnInputs", () => {
     });
 
     it("keeps real names even when the vault holds the value", () => {
-      const conversation = _conversation();
+      const turn = _turn();
+      const conversation = _conversation(turn);
       buildAgentTurnInputs({
         conversation,
         datasets: DATASETS,
         pageContext: PAGE,
-        turn: _turn(),
+        turn,
         privacy: "hosted",
       });
 
@@ -332,7 +300,7 @@ describe("buildAgentTurnInputs", () => {
         },
       } as DataAgentTurnOptions;
       const options = {
-        conversation: _conversation(),
+        conversation: _conversation(turn),
         datasets: DATASETS,
         pageContext: undefined,
         turn,
