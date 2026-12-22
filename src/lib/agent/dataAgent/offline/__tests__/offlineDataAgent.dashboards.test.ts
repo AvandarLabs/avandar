@@ -52,6 +52,18 @@ describe("offline dashboard requests", () => {
     expect(events).toEqual(["query", "reply"]);
   });
   it.each([
+    ["Show null counts side by side", false],
+    ["Muestra valores nulos lado a lado", false],
+    ["Show charts side by side", true],
+    ["Muestra gráficos lado a lado", true],
+    ["Show null counts in two columns", false],
+    ["Mostrar valores nulos en dos columnas", false],
+    ["Cuántos nulos hay en dos columnas", false],
+    ["How many customers set their PIN after June?", false],
+    ["Muestra estos gráficos del tablero en dos columnas", true],
+    ["Muéstrame los gráficos en dos columnas", true],
+    ["Inserta un encabezado arriba del tablero", true],
+    ["Fija este gráfico al panel", true],
     ["How many customers have a missing PIN?", false],
     ["Cuántos clientes tienen un PIN faltante?", false],
     ["Show these dashboard charts in two columns", true],
