@@ -75,7 +75,10 @@ async function _runTurnOnPage(
   // Loaded on first use so the agent stays out of the main bundle.
   const { runOfflineDataAgentTurn } =
     await import("@/components/ChatPanel/useAvandarChatRuntime/runOfflineDataAgentTurn/runOfflineDataAgentTurn");
-  if (!options.dataAgentTurn.ownershipClaim && options.acquireOfflineOwnershipClaim) {
+  if (
+    !options.dataAgentTurn.ownershipClaim &&
+    options.acquireOfflineOwnershipClaim
+  ) {
     const claim = options.acquireOfflineOwnershipClaim();
     if (!claim) {
       return { content: [] };

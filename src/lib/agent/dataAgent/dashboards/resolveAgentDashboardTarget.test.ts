@@ -55,27 +55,27 @@ describe.each([
   it.each([false, true])(
     "treats reserved forms as literals only without hosted resolution, hosted=%s",
     async (hosted) => {
-    const marker = { id: "marker-name", name };
-    expect(
-      await resolveAgentDashboardTarget(
-        _options({
-          requested,
-          pageDashboard: marker,
-          openEditorDashboardId: marker.id,
-          ...(hosted
-            ? {
-                resolveDashboardAlias: () => {
-                  return marker.id;
-                },
-              }
-            : {}),
-        }),
-      ),
-    ).toEqual(
-      hosted
-        ? { kind: "not_found" }
-        : { kind: "editor", dashboardId: marker.id },
-    );
+      const marker = { id: "marker-name", name };
+      expect(
+        await resolveAgentDashboardTarget(
+          _options({
+            requested,
+            pageDashboard: marker,
+            openEditorDashboardId: marker.id,
+            ...(hosted
+              ? {
+                  resolveDashboardAlias: () => {
+                    return marker.id;
+                  },
+                }
+              : {}),
+          }),
+        ),
+      ).toEqual(
+        hosted
+          ? { kind: "not_found" }
+          : { kind: "editor", dashboardId: marker.id },
+      );
     },
   );
 });

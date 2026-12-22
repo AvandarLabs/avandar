@@ -79,18 +79,18 @@ describe("dashboard failed-save recovery through the edit route", () => {
       });
       await _wait({ store, count: 2 });
       expect(screen.getByTestId("unsaved")).toHaveTextContent("true");
-      expect(JSON.parse(screen.getByTestId("seed-version").textContent!)).toEqual(
-        getDashboardSeedVersion(store.read()),
-      );
+      expect(
+        JSON.parse(screen.getByTestId("seed-version").textContent!),
+      ).toEqual(getDashboardSeedVersion(store.read()));
       await _settle({ store, index: 1 });
       const persistedV2 = store.read();
       expect(persistedV2.name).toBe("Editor title");
       expect(screen.getByTestId("title")).toHaveTextContent("Initial");
       expect(screen.getByTestId("unsaved")).toHaveTextContent("true");
       expect(screen.getByTestId("content-count")).toHaveTextContent("1");
-      expect(JSON.parse(screen.getByTestId("seed-version").textContent!)).toEqual(
-        getDashboardSeedVersion(persistedV2),
-      );
+      expect(
+        JSON.parse(screen.getByTestId("seed-version").textContent!),
+      ).toEqual(getDashboardSeedVersion(persistedV2));
       _click("Save");
       await _wait({ store, count: 3 });
       await _settle({ store, index: 2 });

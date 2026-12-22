@@ -297,7 +297,7 @@ export const DashboardEditorStateManager = createAppStateManager({
      */
     markSaved: markDashboardSaved,
 
-    /** Keeps an explicitly saved recovery draft open across loader refreshes. */
+    /** Keeps an explicitly saved recovery draft open after loader refresh. */
     noteExplicitSaveAttempt: (
       state: DashboardEditorAppState,
     ): DashboardEditorAppState => {

@@ -70,14 +70,17 @@ export function peekLatestTurnClaim(options: ChatTurnIdentity): number {
  * Acquires a late offline fallback for `captureChatTurnSnapshot` only while
  * its original adapter entry and ownership baseline remain current.
  */
-export function claimOfflineFallbackIfUnchanged(options: ChatTurnIdentity & {
-  expectedSeq: number;
-  expectedEntrySeq: number;
-  abortSignal?: AbortSignal;
-  isStale?: () => boolean;
-}): TurnOwnershipClaim | undefined {
+export function claimOfflineFallbackIfUnchanged(
+  options: ChatTurnIdentity & {
+    expectedSeq: number;
+    expectedEntrySeq: number;
+    abortSignal?: AbortSignal;
+    isStale?: () => boolean;
+  },
+): TurnOwnershipClaim | undefined {
   if (
-    options.abortSignal?.aborted || options.isStale?.() ||
+    options.abortSignal?.aborted ||
+    options.isStale?.() ||
     peekLatestTurnClaim(options) !== options.expectedSeq ||
     _adapterEntriesByKey.get(_chatKey(options)) !== options.expectedEntrySeq
   ) {

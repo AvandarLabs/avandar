@@ -71,9 +71,10 @@ describe("dashboard save settlement delivery", () => {
     const store = createReentryStore();
     const { result } = _renderManager();
     const direct = vi.fn(result.current.dispatch.markSaved);
-    const listener = vi.fn<
-      Parameters<typeof subscribeToDashboardSaveSettlement>[0]["listener"]
-    >();
+    const listener =
+      vi.fn<
+        Parameters<typeof subscribeToDashboardSaveSettlement>[0]["listener"]
+      >();
     subscribeToDashboardSaveSettlement({ dashboardId: DASHBOARD_ID, listener });
     const dispatch = { ...result.current.dispatch, markSaved: direct };
     const first = createReentryDeferred<Dashboard.T>();
@@ -91,21 +92,26 @@ describe("dashboard save settlement delivery", () => {
       first.resolve(store.read());
       await waitForPendingDashboardSaves(DASHBOARD_ID);
     });
-    expect(direct.mock.calls.map(([payload]) => {
-      return payload?.hasLaterPendingSave;
-    })).toEqual([true, false]);
-    expect(listener.mock.calls.map(([settlement]) => {
-      return settlement.hasLaterPendingSave;
-    })).toEqual([true, false]);
+    expect(
+      direct.mock.calls.map(([payload]) => {
+        return payload?.hasLaterPendingSave;
+      }),
+    ).toEqual([true, false]);
+    expect(
+      listener.mock.calls.map(([settlement]) => {
+        return settlement.hasLaterPendingSave;
+      }),
+    ).toEqual([true, false]);
   });
 
   it("reports conflict to both direct dispatch and reopened-editor listeners", async () => {
     const store = createReentryStore();
     const { result } = _renderManager();
     const direct = vi.fn(result.current.dispatch.markSaveFailed);
-    const listener = vi.fn<
-      Parameters<typeof subscribeToDashboardSaveSettlement>[0]["listener"]
-    >();
+    const listener =
+      vi.fn<
+        Parameters<typeof subscribeToDashboardSaveSettlement>[0]["listener"]
+      >();
     subscribeToDashboardSaveSettlement({ dashboardId: DASHBOARD_ID, listener });
     const entry = _createEntry({
       store,

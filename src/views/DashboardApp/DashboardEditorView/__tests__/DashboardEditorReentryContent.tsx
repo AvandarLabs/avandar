@@ -36,10 +36,10 @@ function _renameDashboard(options: EditOptions & { title: string }): void {
   });
 }
 
-function _getActions({ state, data }: EditOptions): readonly {
+function _getActions({ state, data }: EditOptions): ReadonlyArray<{
   name: string;
   onClick: () => void;
-}[] {
+}> {
   return [
     {
       name: "Add block",

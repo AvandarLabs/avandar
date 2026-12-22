@@ -2,8 +2,15 @@ import "./dataAgentTurnHelpers.outerEntry.setup";
 import { describe, expect, it, vi } from "vitest";
 import { DATASET_TOKEN } from "@/components/ChatPanel/useAvandarChatRuntime/createChatModelAdapter/__tests__/createChatModelAdapter.fixtures";
 import { DataAgentFeature } from "@/lib/agent/dataAgent/browser/DataAgentFeature";
-import { textMessage, toolCallMessage } from "@/lib/agent/dataAgent/createDataAgent/__tests__/createDataAgent.fixtures";
-import { makeOuterEntryHarness, outerEntry, setOuterAgentMode } from "./dataAgentTurnHelpers.outerEntry.fixtures";
+import {
+  textMessage,
+  toolCallMessage,
+} from "@/lib/agent/dataAgent/createDataAgent/__tests__/createDataAgent.fixtures";
+import {
+  makeOuterEntryHarness,
+  outerEntry,
+  setOuterAgentMode,
+} from "./dataAgentTurnHelpers.outerEntry.fixtures";
 import { deferredOwnership } from "./dataAgentTurnHelpers.ownership.fixtures";
 
 describe.each(["offline", "disconnected"] as const)(
@@ -19,17 +26,22 @@ describe.each(["offline", "disconnected"] as const)(
         }
         calledTool = true;
         return toolCallMessage("lookup_values", {
-          table: "t0", column: "status",
+          table: "t0",
+          column: "status",
           values: [{ named: "Late approved value", forms: [] }],
           question: "Which value?",
         });
       });
       const result = await harness.run("Look up a status");
       expect(result.content).toEqual([{ type: "text", text: "Local result" }]);
-      expect(harness.replies.at(-1)?.state.valuesSentToModel).toEqual(["Late approved value"]);
-      expect(outerEntry.consent.mock.calls.filter(([request]) => {
-        return request.context !== "user_message_text";
-      })).toEqual([]);
+      expect(harness.replies.at(-1)?.state.valuesSentToModel).toEqual([
+        "Late approved value",
+      ]);
+      expect(
+        outerEntry.consent.mock.calls.filter(([request]) => {
+          return request.context !== "user_message_text";
+        }),
+      ).toEqual([]);
     });
 
     it.each(["gadget", "consent"])(
@@ -38,9 +50,10 @@ describe.each(["offline", "disconnected"] as const)(
         setOuterAgentMode({ enabled: false, mode });
         const harness = makeOuterEntryHarness();
         const gate = deferredOwnership<unknown>();
-        const question = phase === "gadget"
-          ? `Older question ${DATASET_TOKEN}`
-          : "Older question";
+        const question =
+          phase === "gadget"
+            ? `Older question ${DATASET_TOKEN}`
+            : "Older question";
         if (phase === "gadget") {
           outerEntry.loadGadgets.mockReturnValueOnce(gate.promise);
         } else {
@@ -50,16 +63,21 @@ describe.each(["offline", "disconnected"] as const)(
         expect(DataAgentFeature.isEnabled()).toBe(false);
         const older = harness.run(question);
         await vi.waitFor(() => {
-          expect(phase === "gadget" ? outerEntry.loadGadgets : outerEntry.consent)
-            .toHaveBeenCalledTimes(1);
+          expect(
+            phase === "gadget" ? outerEntry.loadGadgets : outerEntry.consent,
+          ).toHaveBeenCalledTimes(1);
         });
         const newer = await harness.run("Newest question");
         gate.resolve(phase === "gadget" ? new Map() : { approved: true });
         expect((await older).content).toEqual([]);
-        expect(newer.content).toEqual([{ type: "text", text: "Newest answer" }]);
-        expect(harness.agents.flatMap((agent) => {
-          return vi.mocked(agent.ask).mock.calls;
-        })).toHaveLength(1);
+        expect(newer.content).toEqual([
+          { type: "text", text: "Newest answer" },
+        ]);
+        expect(
+          harness.agents.flatMap((agent) => {
+            return vi.mocked(agent.ask).mock.calls;
+          }),
+        ).toHaveLength(1);
         expect(outerEntry.post).not.toHaveBeenCalled();
       },
     );

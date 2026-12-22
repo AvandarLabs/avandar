@@ -42,14 +42,19 @@ describe("buildAgentTurnInputs per-turn dashboard inventory and hosted privacy",
       ];
       turn.gadgetContext = {
         attachedRefs: [],
-        contexts: new Map(refs.map((ref, index) => {
-          return [ChatMentionToken.buildRefKey(ref), {
-            kind: "dashboard" as const,
-            ref,
-            name: index === 0 ? name : "dashboard",
-            tiles: [],
-          }];
-        })),
+        contexts: new Map(
+          refs.map((ref, index) => {
+            return [
+              ChatMentionToken.buildRefKey(ref),
+              {
+                kind: "dashboard" as const,
+                ref,
+                name: index === 0 ? name : "dashboard",
+                tiles: [],
+              },
+            ];
+          }),
+        ),
       };
       const conversation = _makeConversation(turn);
       expect(conversation.sqlVault.maskText(name)).toBe(name);
@@ -71,8 +76,12 @@ describe("buildAgentTurnInputs per-turn dashboard inventory and hosted privacy",
         },
       });
       const prompt = vi.mocked(conversation.dataAgent.ask).mock.calls[0]?.[0];
-      expect(prompt).toContain('User: Inspect @"[dashboard 1]" and @"[dashboard 2]"');
-      expect(prompt).toContain("Assistant: We discussed [dashboard] in detail.");
+      expect(prompt).toContain(
+        'User: Inspect @"[dashboard 1]" and @"[dashboard 2]"',
+      );
+      expect(prompt).toContain(
+        "Assistant: We discussed [dashboard] in detail.",
+      );
       expect(prompt).not.toMatch(/Cases_Alice|Q4/);
       expect(conversation.dashboardAliases?.activeByAlias.size).toBe(0);
       const inputs = buildAgentTurnInputs({
@@ -87,9 +96,9 @@ describe("buildAgentTurnInputs per-turn dashboard inventory and hosted privacy",
       });
       expect(inputs.blocks.pageBlock).toContain('Dashboard: "[dashboard 1]"');
       expect(inputs.blocks.pageBlock).not.toMatch(/Cases_Alice|Q4/);
-      expect(conversation.dashboardAliases?.activeByAlias.get("[dashboard 1]")).toBe(
-        refs[0]!.gadgetId,
-      );
+      expect(
+        conversation.dashboardAliases?.activeByAlias.get("[dashboard 1]"),
+      ).toBe(refs[0]!.gadgetId);
     },
   );
 

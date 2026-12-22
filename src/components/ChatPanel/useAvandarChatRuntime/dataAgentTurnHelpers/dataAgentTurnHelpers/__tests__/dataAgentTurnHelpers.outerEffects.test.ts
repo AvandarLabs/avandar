@@ -1,6 +1,7 @@
 import "./dataAgentTurnHelpers.outerEntry.setup";
 // @vitest-environment happy-dom
 import { describe, expect, it, vi } from "vitest";
+import { OfflineAnswerMessage } from "@/components/ChatPanel/OfflineAnswerMessage/OfflineAnswerMessage";
 import {
   textMessage,
   toolCallMessage,
@@ -9,9 +10,8 @@ import {
   makeOuterEntryHarness,
   outerEntry,
 } from "./dataAgentTurnHelpers.outerEntry.fixtures";
-import { deferredOwnership } from "./dataAgentTurnHelpers.ownership.fixtures";
 import { makeOuterRecapChain } from "./dataAgentTurnHelpers.outerRecap.fixtures";
-import { OfflineAnswerMessage } from "@/components/ChatPanel/OfflineAnswerMessage/OfflineAnswerMessage";
+import { deferredOwnership } from "./dataAgentTurnHelpers.ownership.fixtures";
 
 describe("outer ownership revocation while the successor is suspended", () => {
   it.each([false, true])(
@@ -55,9 +55,12 @@ describe("outer ownership revocation while the successor is suspended", () => {
       });
       outerEntry.offline = !firstOffline;
       outerEntry.readPage.mockReturnValueOnce(page.promise);
-      const newest = harness.runMessages(makeOuterRecapChain({
-        keptReply, status: { type: "running" },
-      }));
+      const newest = harness.runMessages(
+        makeOuterRecapChain({
+          keptReply,
+          status: { type: "running" },
+        }),
+      );
       await vi.waitFor(() => {
         expect(outerEntry.readPage).toHaveBeenCalledTimes(3);
       });
@@ -173,9 +176,12 @@ describe("outer ownership revocation while the successor is suspended", () => {
       if (kind === "offline to hosted") {
         outerEntry.offline = false;
       }
-      const newest = harness.runMessages(makeOuterRecapChain({
-        keptReply, status: { type: "running" },
-      }));
+      const newest = harness.runMessages(
+        makeOuterRecapChain({
+          keptReply,
+          status: { type: "running" },
+        }),
+      );
       await vi.waitFor(() => {
         expect(outerEntry.readPage).toHaveBeenCalledTimes(3);
       });

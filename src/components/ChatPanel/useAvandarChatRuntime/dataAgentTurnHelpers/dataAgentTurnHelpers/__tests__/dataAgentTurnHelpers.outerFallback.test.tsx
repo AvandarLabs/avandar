@@ -1,9 +1,12 @@
 import "./dataAgentTurnHelpers.outerEntry.setup";
-import { Model } from "@avandar/models";
 import { expect, it, vi } from "vitest";
 import { DATASET_TOKEN } from "@/components/ChatPanel/useAvandarChatRuntime/createChatModelAdapter/__tests__/createChatModelAdapter.fixtures";
 import * as ownership from "../../turnOwnershipTracker";
-import { makeOuterEntryHarness, outerEntry, setOuterAgentMode } from "./dataAgentTurnHelpers.outerEntry.fixtures";
+import {
+  makeOuterEntryHarness,
+  outerEntry,
+  setOuterAgentMode,
+} from "./dataAgentTurnHelpers.outerEntry.fixtures";
 import { deferredOwnership } from "./dataAgentTurnHelpers.ownership.fixtures";
 
 it.each(["fallback", "plain hosted", "newer claim"])(
@@ -36,20 +39,26 @@ it.each(["fallback", "plain hosted", "newer claim"])(
     gate.resolve(new Map());
     const oldResult = await older;
     if (scenario === "plain hosted") {
-      expect(oldResult.content).toEqual([{ type: "text", text: "Hosted answer" }]);
+      expect(oldResult.content).toEqual([
+        { type: "text", text: "Hosted answer" },
+      ]);
       expect(outerEntry.post).toHaveBeenCalledTimes(2);
       expect(claim).not.toHaveBeenCalled();
       expect(harness.agents).toHaveLength(0);
-      expect(harness.lastTurnRef.current?.messagesKey).toContain("Older question");
+      expect(harness.lastTurnRef.current?.messagesKey).toContain(
+        "Older question",
+      );
     } else {
       expect(oldResult.content).toEqual([]);
       expect(harness.lastTurnRef.current).toEqual(keptState);
       expect(harness.agents).toHaveLength(scenario === "newer claim" ? 1 : 0);
       expect(outerEntry.offerFallback).toHaveBeenCalledTimes(1);
     }
-    expect(harness.agents.every((agent) => {
-      return vi.mocked(agent.agent.abort).mock.calls.length === 0;
-    })).toBe(true);
+    expect(
+      harness.agents.every((agent) => {
+        return vi.mocked(agent.agent.abort).mock.calls.length === 0;
+      }),
+    ).toBe(true);
   },
 );
 
@@ -67,7 +76,9 @@ it("acquires a valid late fallback claim and makes it stale when the next defaul
     expect(outerEntry.readPage).toHaveBeenCalledTimes(1);
   });
   gate.resolve({ pageContext: { app: "data-explorer" } });
-  expect((await older).content).toEqual([{ type: "text", text: "Older answer" }]);
+  expect((await older).content).toEqual([
+    { type: "text", text: "Older answer" },
+  ]);
   const conversation = outerEntry.conversations[0]!;
   const acquired = conversation.turnRef.current;
   expect(acquired.ownershipClaim).toBeDefined();

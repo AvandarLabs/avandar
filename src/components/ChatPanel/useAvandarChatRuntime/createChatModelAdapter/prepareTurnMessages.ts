@@ -104,7 +104,9 @@ function _isEmptyCanceledAssistant(message: ThreadMessages[number]): boolean {
  * branch supplied to `prepareTurnMessages`. Latest questions and partial
  * replies remain available for retry, with stored and displayed history intact.
  */
-export function excludeCanceledExchanges(messages: ThreadMessages): ThreadMessages {
+export function excludeCanceledExchanges(
+  messages: ThreadMessages,
+): ThreadMessages {
   const latestUser = messages.findLastIndex((message) => {
     return message.role === "user";
   });

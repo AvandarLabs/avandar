@@ -1,5 +1,5 @@
-import { beforeEach, afterEach, vi } from "vitest";
 import { Model } from "@avandar/models";
+import { beforeEach, afterEach, vi } from "vitest";
 import { DataAgentFeature } from "@/lib/agent/dataAgent/browser/DataAgentFeature";
 import type { DataAgentConversation } from "../../dataAgentConversation.types";
 
@@ -27,12 +27,18 @@ vi.mock("@/lib/analytics/AnalyticsClient", () => {
 vi.mock("@/clients/APIClient", () => {
   return { APIClient: { post: outerEntry.post } };
 });
-vi.mock("@/components/ChatPanel/useAvandarChatRuntime/offerOfflineChatFallback", () => {
-  return { offerOfflineChatFallback: outerEntry.offerFallback };
-});
-vi.mock("@/components/ChatPanel/useAvandarChatRuntime/runOfflineChatTurn/runOfflineChatTurn", () => {
-  return { runOfflineChatTurn: outerEntry.runCase };
-});
+vi.mock(
+  "@/components/ChatPanel/useAvandarChatRuntime/offerOfflineChatFallback",
+  () => {
+    return { offerOfflineChatFallback: outerEntry.offerFallback };
+  },
+);
+vi.mock(
+  "@/components/ChatPanel/useAvandarChatRuntime/runOfflineChatTurn/runOfflineChatTurn",
+  () => {
+    return { runOfflineChatTurn: outerEntry.runCase };
+  },
+);
 vi.mock("@/stores/OfflineModeStore/OfflineModeStore", () => {
   return {
     OfflineModeStore: {
@@ -164,11 +170,15 @@ beforeEach(() => {
   outerEntry.offline = false;
   outerEntry.bundle = true;
   window.localStorage.setItem(DataAgentFeature.storageKey, "on");
-  outerEntry.post.mockReset().mockResolvedValue(
-    Model.make("ChatResponse", { assistantText: "Hosted answer" }),
-  );
+  outerEntry.post
+    .mockReset()
+    .mockResolvedValue(
+      Model.make("ChatResponse", { assistantText: "Hosted answer" }),
+    );
   outerEntry.offerFallback.mockReset().mockResolvedValue(true);
-  outerEntry.runCase.mockReset().mockResolvedValue({ assistantText: "Case answer" });
+  outerEntry.runCase
+    .mockReset()
+    .mockResolvedValue({ assistantText: "Case answer" });
   outerEntry.conversations.length = 0;
   outerEntry.loadGadgets.mockReset().mockResolvedValue(new Map());
   outerEntry.consent.mockReset().mockResolvedValue({ approved: true });

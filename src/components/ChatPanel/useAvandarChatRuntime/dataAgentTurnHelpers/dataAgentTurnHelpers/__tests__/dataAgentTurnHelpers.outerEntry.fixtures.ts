@@ -1,10 +1,10 @@
 import { expect, vi } from "vitest";
 import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { createTestAdapter } from "@/components/ChatPanel/useAvandarChatRuntime/createChatModelAdapter/__tests__/createChatModelAdapter.fixtures";
+import { DataAgentFeature } from "@/lib/agent/dataAgent/browser/DataAgentFeature";
 import { makeOuterAgentRecorder } from "./dataAgentTurnHelpers.outerEntry.agent.fixtures";
 import { makeOuterEditor } from "./dataAgentTurnHelpers.outerEntry.editor.fixtures";
 import { outerEntry } from "./dataAgentTurnHelpers.outerEntry.setup";
-import { DataAgentFeature } from "@/lib/agent/dataAgent/browser/DataAgentFeature";
 import type { Gadget } from "$/models/gadgets/Gadget/Gadget";
 import type { DataAgentTurnOptions } from "../../dataAgentConversation.types";
 import type { CreateChatModelAdapterOptions } from "@/components/ChatPanel/useAvandarChatRuntime/createChatModelAdapter/createChatModelAdapter";
@@ -108,12 +108,17 @@ async function _runOuterQuestion(options: {
   )) as ChatModelRunResult;
 }
 
-async function _runOuterMessages(
-  adapter: ChatModelAdapter,
-  messages: ThreadMessages,
-): Promise<ChatModelRunResult> {
+async function _runOuterMessages({
+  adapter,
+  messages,
+}: {
+  adapter: ChatModelAdapter;
+  messages: ThreadMessages;
+}): Promise<ChatModelRunResult> {
   return (await adapter.run(
-    createPartialDoubleForTest<Parameters<ChatModelAdapter["run"]>[0]>({ messages }),
+    createPartialDoubleForTest<Parameters<ChatModelAdapter["run"]>[0]>({
+      messages,
+    }),
   )) as ChatModelRunResult;
 }
 
@@ -144,7 +149,7 @@ export function makeOuterEntryHarness(): OuterEntryHarness {
     agents: recorder.agents,
     setModel: recorder.setModel,
     runMessages: (messages): Promise<ChatModelRunResult> => {
-      return _runOuterMessages(adapter, messages);
+      return _runOuterMessages({ adapter, messages });
     },
     run: (question, history = []): Promise<ChatModelRunResult> => {
       return _runOuterQuestion({ adapter, question, history });
@@ -160,9 +165,14 @@ export function setOuterAgentMode(options: {
   mode: "hosted" | "offline" | "disconnected";
   bundle?: boolean;
 }): void {
-  window.localStorage.setItem(DataAgentFeature.storageKey, options.enabled ? "on" : "off");
+  window.localStorage.setItem(
+    DataAgentFeature.storageKey,
+    options.enabled ? "on" : "off",
+  );
   expect(DataAgentFeature.isEnabled()).toBe(options.enabled);
   outerEntry.offline = options.mode === "offline";
   outerEntry.bundle = options.bundle ?? true;
-  vi.spyOn(navigator, "onLine", "get").mockReturnValue(options.mode !== "disconnected");
+  vi.spyOn(navigator, "onLine", "get").mockReturnValue(
+    options.mode !== "disconnected",
+  );
 }

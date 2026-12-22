@@ -18,7 +18,9 @@ function _storedPresetRecord(): StoredChatThread {
     messages: [
       {
         role: "user",
-        content: [{ type: "text", text: "Add notes to the previous dashboard" }],
+        content: [
+          { type: "text", text: "Add notes to the previous dashboard" },
+        ],
       },
       {
         role: "assistant",
@@ -42,14 +44,21 @@ async function _restorePresetAnswer(): Promise<{
   restored: StoredChatThread;
   line: string;
 }> {
-  const identity = { workspaceId: "alias-preset-workspace", userId: "alias-user" };
-  expect(ChatThreadStore.writeRecord({
-    ...identity,
-    ..._storedPresetRecord(),
-  })).toBe(true);
+  const identity = {
+    workspaceId: "alias-preset-workspace",
+    userId: "alias-user",
+  };
+  expect(
+    ChatThreadStore.writeRecord({
+      ...identity,
+      ..._storedPresetRecord(),
+    }),
+  ).toBe(true);
   const restored = ChatThreadStore.readRecord(identity);
   ChatThreadStore.clear(identity);
-  expect(JSON.stringify(restored.messages)).not.toMatch(/\[\s*dashboard\s+\d+\s*\]/i);
+  expect(JSON.stringify(restored.messages)).not.toMatch(
+    /\[\s*dashboard\s+\d+\s*\]/i,
+  );
   const request = restored.pendingClarification;
   if (request?.responseShape.kind !== "fixed_options") {
     throw new Error("The restored thread must carry its fixed-options card");
@@ -75,41 +84,55 @@ describe("hosted dashboard history through the persisted-thread adapter path", (
       const abort = new AbortController();
       let result: ChatModelRunResult | undefined;
       if (aborted) {
-        await expect(harness.run(line, {
-          signal: abort.signal,
-          afterTool: () => {
-            abort.abort();
-          },
-        })).rejects.toMatchObject({ name: "AbortError" });
+        await expect(
+          harness.run(line, {
+            signal: abort.signal,
+            afterTool: () => {
+              abort.abort();
+            },
+          }),
+        ).rejects.toMatchObject({ name: "AbortError" });
       } else {
         result = await harness.run(line);
       }
       expect(harness.outcomes).toEqual(["card_shown"]);
       expect(harness.submit).not.toHaveBeenCalled();
       expect(JSON.stringify(harness.read())).toBe(harness.initial);
-      expect(harness.prompts[0]).toContain("[Clarification answer: [earlier dashboard]]");
+      expect(harness.prompts[0]).toContain(
+        "[Clarification answer: [earlier dashboard]]",
+      );
       expect(harness.prompts[0]).not.toContain("Assistant: Added to");
       if (aborted) {
         result = await harness.run(line);
         expect(harness.outcomes).toEqual(["card_shown", "card_shown"]);
-        expect(harness.prompts[1]).toContain("[Clarification answer: [earlier dashboard]]");
+        expect(harness.prompts[1]).toContain(
+          "[Clarification answer: [earlier dashboard]]",
+        );
         expect(harness.submit).not.toHaveBeenCalled();
         expect(JSON.stringify(harness.read())).toBe(harness.initial);
       }
-      expect(result?.content?.filter((part) => {
-        return part.type === "data";
-      })).toEqual([
+      expect(
+        result?.content?.filter((part) => {
+          return part.type === "data";
+        }),
+      ).toEqual([
         expect.objectContaining({
           data: expect.objectContaining({
             candidates: [{ id: DASHBOARD_ID, name: "Current dashboard" }],
           }),
         }),
       ]);
-      await harness.run("Now add a heading to [dashboard 1]", { continueThread: true });
+      await harness.run("Now add a heading to [dashboard 1]", {
+        continueThread: true,
+      });
       expect(harness.outcomes.at(-1)).toBe("added_to_editor");
       expect(harness.submit).toHaveBeenCalledTimes(1);
-      expect(harness.read()?.content[0]?.props).toMatchObject({ text: "Notes" });
-      expect(harness.prompts.at(-1)).not.toContain("Earlier in this conversation:");
+      expect(harness.read()?.content[0]?.props).toMatchObject({
+        text: "Notes",
+      });
+      expect(harness.prompts.at(-1)).not.toContain(
+        "Earlier in this conversation:",
+      );
     },
   );
 
@@ -117,28 +140,31 @@ describe("hosted dashboard history through the persisted-thread adapter path", (
     "[earlier dashboard]",
     "[earlier dashboard] dashboard",
     "[ EARLIER   DASHBOARD ] DASHBOARD",
-  ])("keeps the retired marker inert for a hosted request %s", async (requested) => {
-    const harness = makeAliasHistoryHarness({
-      pageName: "[earlier dashboard]",
-    });
-    const result = await harness.run("Add a note to it", {
-      requested,
-    });
-    expect(harness.prompts[0]).toContain(
-      "Assistant: Added to [earlier dashboard].",
-    );
-    expect(harness.prompts[0]).not.toContain(
-      "Assistant: Added to [dashboard 1].",
-    );
-    expect(harness.outcomes).toEqual(["not_found"]);
-    expect(harness.submit).not.toHaveBeenCalled();
-    expect(JSON.stringify(harness.read())).toBe(harness.initial);
-    expect(
-      result.content?.filter((part) => {
-        return part.type === "data";
-      }),
-    ).toHaveLength(0);
-  });
+  ])(
+    "keeps the retired marker inert for a hosted request %s",
+    async (requested) => {
+      const harness = makeAliasHistoryHarness({
+        pageName: "[earlier dashboard]",
+      });
+      const result = await harness.run("Add a note to it", {
+        requested,
+      });
+      expect(harness.prompts[0]).toContain(
+        "Assistant: Added to [earlier dashboard].",
+      );
+      expect(harness.prompts[0]).not.toContain(
+        "Assistant: Added to [dashboard 1].",
+      );
+      expect(harness.outcomes).toEqual(["not_found"]);
+      expect(harness.submit).not.toHaveBeenCalled();
+      expect(JSON.stringify(harness.read())).toBe(harness.initial);
+      expect(
+        result.content?.filter((part) => {
+          return part.type === "data";
+        }),
+      ).toHaveLength(0);
+    },
+  );
 
   it.each(["exact", "suffix", "spaced"])(
     "keeps an overlapping retired name inert when the model echoes the actual %s marker",
@@ -149,15 +175,16 @@ describe("hosted dashboard history through the persisted-thread adapter path", (
       });
       let outcome: string | undefined;
       harness.setModelScript(async (host) => {
-        const marker = harness.prompts.at(-1)?.match(
-          /Assistant: Added to (\[[^\n]+?\])(?:\.|\n)/,
-        )?.[1];
+        const marker = harness.prompts
+          .at(-1)
+          ?.match(/Assistant: Added to (\[[^\n]+?\])(?:\.|\n)/)?.[1];
         if (!marker) {
           throw new Error("The model must echo the emitted history marker");
         }
-        const requested = variant === "spaced"
-          ? `${marker.replace("dashboard", " DASHBOARD ")} DASHBOARD`
-          : `${marker}${variant === "suffix" ? " dashboard" : ""}`;
+        const requested =
+          variant === "spaced"
+            ? `${marker.replace("dashboard", " DASHBOARD ")} DASHBOARD`
+            : `${marker}${variant === "suffix" ? " dashboard" : ""}`;
         const result = await host.addDashboardBlock?.({
           dashboard: requested,
           block: { kind: "HeadingBlock", text: "Notes" },
@@ -167,13 +194,17 @@ describe("hosted dashboard history through the persisted-thread adapter path", (
       });
       const result = await harness.run("Add a note to it");
       expect(harness.prompts[0]).toContain("Assistant: Added to [dashboard]\n");
-      expect(harness.prompts[0]).not.toContain("Assistant: Added to [dashboard 1]");
+      expect(harness.prompts[0]).not.toContain(
+        "Assistant: Added to [dashboard 1]",
+      );
       expect(outcome).toBe("not_found");
       expect(harness.submit).not.toHaveBeenCalled();
       expect(JSON.stringify(harness.read())).toBe(harness.initial);
-      expect(result.content?.filter((part) => {
-        return part.type === "data";
-      })).toHaveLength(0);
+      expect(
+        result.content?.filter((part) => {
+          return part.type === "data";
+        }),
+      ).toHaveLength(0);
     },
   );
 
@@ -238,18 +269,24 @@ describe("hosted dashboard history through the persisted-thread adapter path", (
     },
   );
 
-  it.each(["typed", "custom"])("delivers an unshadowed fresh %s alias immediately to the current editor", async (kind) => {
-    const harness = makeAliasHistoryHarness({ history: false });
-    const typed = "Add a heading to [dashboard 1]";
-    const question = kind === "custom"
-      ? clarificationAnswerToLine({ kind: "custom", text: typed })
-      : typed;
-    await harness.run(question);
-    expect(harness.prompts[0]).toContain(question);
-    expect(harness.outcomes).toEqual(["added_to_editor"]);
-    expect(harness.submit).toHaveBeenCalledTimes(1);
-    expect(harness.read()?.content[0]?.props).toMatchObject({ text: "Notes" });
-  });
+  it.each(["typed", "custom"])(
+    "delivers an unshadowed fresh %s alias immediately to the current editor",
+    async (kind) => {
+      const harness = makeAliasHistoryHarness({ history: false });
+      const typed = "Add a heading to [dashboard 1]";
+      const question =
+        kind === "custom"
+          ? clarificationAnswerToLine({ kind: "custom", text: typed })
+          : typed;
+      await harness.run(question);
+      expect(harness.prompts[0]).toContain(question);
+      expect(harness.outcomes).toEqual(["added_to_editor"]);
+      expect(harness.submit).toHaveBeenCalledTimes(1);
+      expect(harness.read()?.content[0]?.props).toMatchObject({
+        text: "Notes",
+      });
+    },
+  );
 
   it("keeps a cold retried typed literal while shadowing its earlier numeric alias", async () => {
     const harness = makeAliasHistoryHarness({});

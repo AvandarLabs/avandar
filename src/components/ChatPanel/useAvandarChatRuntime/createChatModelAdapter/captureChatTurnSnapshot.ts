@@ -58,9 +58,13 @@ type AdapterEntryOrder = {
 type ClaimOptions = Parameters<typeof claimTurnAtAdapterEntry>[0];
 type OwnershipGuard = Pick<
   TurnContextSnapshot,
-  "ownershipClaim" | "isClaimedTurn" | "ownershipBaselineSeq" |
-  "adapterEntrySeq" | "acquireOfflineOwnershipClaim" |
-  "isGenerationStale" | "finishIfCurrent"
+  | "ownershipClaim"
+  | "isClaimedTurn"
+  | "ownershipBaselineSeq"
+  | "adapterEntrySeq"
+  | "acquireOfflineOwnershipClaim"
+  | "isGenerationStale"
+  | "finishIfCurrent"
 >;
 
 function _isAgentReachable(options: CaptureOwnershipGuardOptions): boolean {
@@ -68,18 +72,27 @@ function _isAgentReachable(options: CaptureOwnershipGuardOptions): boolean {
     return false;
   }
   const bundleDownloaded = LocalChatModelStore.isBundleDownloaded();
-  return options.isAgentTurn || resolveChatRuntimeMode({
-    navigatorOnLine: navigator.onLine,
-    isOfflineModeOn: OfflineModeStore.isOn(),
-    isBundleDownloaded: bundleDownloaded,
-  }).kind === "local" || bundleDownloaded;
+  return (
+    options.isAgentTurn ||
+    resolveChatRuntimeMode({
+      navigatorOnLine: navigator.onLine,
+      isOfflineModeOn: OfflineModeStore.isOn(),
+      isBundleDownloaded: bundleDownloaded,
+    }).kind === "local" ||
+    bundleDownloaded
+  );
 }
 
-function _captureAdapterEntry(options: CaptureOwnershipGuardOptions): AdapterEntryOrder {
+function _captureAdapterEntry(
+  options: CaptureOwnershipGuardOptions,
+): AdapterEntryOrder {
   if (options.sessionKind !== "data") {
     return {};
   }
-  const identity = { workspaceId: options.workspaceId, chatGeneration: options.generation };
+  const identity = {
+    workspaceId: options.workspaceId,
+    chatGeneration: options.generation,
+  };
   return {
     adapterEntrySeq: recordAdapterEntry(identity),
     ownershipBaselineSeq: peekLatestTurnClaim(identity),
@@ -91,7 +104,8 @@ function _claimOfflineFallback(options: {
   claimOptions: ClaimOptions;
 }): TurnContextSnapshot["ownershipClaim"] {
   const { entry, claimOptions } = options;
-  return entry.adapterEntrySeq === undefined || entry.ownershipBaselineSeq === undefined
+  return entry.adapterEntrySeq === undefined ||
+    entry.ownershipBaselineSeq === undefined
     ? undefined
     : claimOfflineFallbackIfUnchanged({
         ...claimOptions,
@@ -122,8 +136,15 @@ function _captureOwnershipGuard(
   const isGenerationStale = _createGenerationGuard(options);
   const entry = _captureAdapterEntry(options);
   const isClaimedTurn = _isAgentReachable(options);
-  const claimOptions = { workspaceId, chatGeneration: generation, abortSignal, isStale: isGenerationStale };
-  let ownershipClaim = isClaimedTurn ? claimTurnAtAdapterEntry(claimOptions) : undefined;
+  const claimOptions = {
+    workspaceId,
+    chatGeneration: generation,
+    abortSignal,
+    isStale: isGenerationStale,
+  };
+  let ownershipClaim = isClaimedTurn
+    ? claimTurnAtAdapterEntry(claimOptions)
+    : undefined;
   const isTurnStale = (): boolean => {
     return (
       isGenerationStale() ||
@@ -149,8 +170,12 @@ function _captureOwnershipGuard(
 
 type CapturedPageContext = Pick<
   TurnContextSnapshot,
-  "editorRoute" | "workspaceId" | "currentUser" | "currentPageContext" |
-  "currentPathname" | "currentDashboardEditorState"
+  | "editorRoute"
+  | "workspaceId"
+  | "currentUser"
+  | "currentPageContext"
+  | "currentPathname"
+  | "currentDashboardEditorState"
 >;
 
 /** Page and editor values consumed by `captureChatTurnSnapshot`. */

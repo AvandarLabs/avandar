@@ -6,9 +6,9 @@ import {
   subscribeToDashboardSaveSettlement,
 } from "./dashboardSaveQueue";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
+import type { SaveSettlement } from "./dashboardSaveQueue.types";
 import type { AvaPageData } from "@/views/DashboardApp/AvaPage/AvaPage.types";
 import type { DashboardEditorSeedVersion } from "@/views/DashboardApp/DashboardEditorStateManager/DashboardEditorStateManager";
-import type { SaveSettlement } from "./dashboardSaveQueue.types";
 
 /** An authoritative editor seed or recoverable pending document. */
 export type DashboardEditorSeed = {

@@ -142,9 +142,14 @@ async function _findAliasCandidates(options: {
     return candidate.id === dashboardId;
   });
   const literalMatches = await _editable({
-    candidates: _uniqueById(candidates.filter((candidate) => {
-      return candidate.id !== dashboardId && forms.has(_normalizeName(candidate.name));
-    })),
+    candidates: _uniqueById(
+      candidates.filter((candidate) => {
+        return (
+          candidate.id !== dashboardId &&
+          forms.has(_normalizeName(candidate.name))
+        );
+      }),
+    ),
     canEdit: resolveOptions.canEdit,
   });
   return { aliasTarget, literalMatches };
@@ -161,7 +166,9 @@ async function _resolveOpaqueAlias(options: {
     return { kind: "not_found" };
   }
   const { aliasTarget, literalMatches } = await _findAliasCandidates({
-    resolveOptions, dashboardId, forms,
+    resolveOptions,
+    dashboardId,
+    forms,
   });
   if (
     literalMatches.length > 0 ||

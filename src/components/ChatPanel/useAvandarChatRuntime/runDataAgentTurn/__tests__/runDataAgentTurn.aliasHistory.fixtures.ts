@@ -26,7 +26,10 @@ import type { DataAgentTurnOptions } from "@/components/ChatPanel/useAvandarChat
 import type { QueryToolContext } from "@/lib/agent/dataAgent/createDataAgentTools/runQueryTool";
 import type { AgentDashboardCandidate } from "@/lib/agent/dataAgent/dashboards/resolveAgentDashboardTarget";
 import type { DataAgentHost } from "@/lib/agent/dataAgent/DataAgentHost";
-import type { ChatModelRunResult, ThreadMessageLike } from "@assistant-ui/react";
+import type {
+  ChatModelRunResult,
+  ThreadMessageLike,
+} from "@assistant-ui/react";
 
 vi.mock("@/lib/analytics/AnalyticsClient", () => {
   return { AnalyticsClient: { logEvent: vi.fn() } };
@@ -96,10 +99,12 @@ function _storedAliasHistory(
     },
     {
       role: "assistant",
-      content: [{
-        type: "text",
-        text: options.displayAssistant ?? "Earlier dashboard edited.",
-      }],
+      content: [
+        {
+          type: "text",
+          text: options.displayAssistant ?? "Earlier dashboard edited.",
+        },
+      ],
       ...(options.displayAssistant === undefined
         ? {
             metadata: HostedAnswerText.toMetadata(
