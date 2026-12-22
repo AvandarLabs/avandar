@@ -44,14 +44,22 @@ const COVID = { id: "d-covid", name: "COVID 2022" };
 const MORTALITY = { id: "d-mortality", name: "Mortality" };
 const COVID_CASES = { id: "d-covid-cases", name: "COVID", chartCount: 1 };
 
-it.each([false, true])(
-  "treats the retired marker as a literal only without hosted resolution, hosted=%s",
-  async (hosted) => {
-    const marker = { id: "marker-name", name: "[earlier dashboard]" };
+describe.each([
+  ["[earlier dashboard]", "[earlier dashboard]"],
+  ["[earlier dashboard]", "[earlier dashboard] dashboard"],
+  ["[ EARLIER DASHBOARD ]", '"[ EARLIER   DASHBOARD ] DASHBOARD"'],
+  ["[dashboard]", "[dashboard]"],
+  ["[dashboard]", "[dashboard] dashboard"],
+  ["[ DASHBOARD ]", '"[ DASHBOARD ] DASHBOARD"'],
+])("reserved name %s requested as %s", (name, requested) => {
+  it.each([false, true])(
+    "treats reserved forms as literals only without hosted resolution, hosted=%s",
+    async (hosted) => {
+    const marker = { id: "marker-name", name };
     expect(
       await resolveAgentDashboardTarget(
         _options({
-          requested: "[earlier dashboard]",
+          requested,
           pageDashboard: marker,
           openEditorDashboardId: marker.id,
           ...(hosted
@@ -68,8 +76,9 @@ it.each([false, true])(
         ? { kind: "not_found" }
         : { kind: "editor", dashboardId: marker.id },
     );
-  },
-);
+    },
+  );
+});
 const COVID_DEATHS = { id: "d-covid-deaths", name: "COVID", chartCount: 2 };
 
 function _options(

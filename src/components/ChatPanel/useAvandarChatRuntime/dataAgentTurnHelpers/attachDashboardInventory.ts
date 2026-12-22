@@ -5,6 +5,7 @@ import { maskLegacyDashboardRenameText } from "@/components/ChatPanel/useAvandar
 import { makeDashboardSnapshot } from "@/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardSnapshot/dashboardSnapshot";
 import { needsInitialRecap } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/conversationRecapState";
 import { getShadowedDashboardAliasesFromMessages } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dashboardHistoryReferenceHelpers";
+import { maskRegisteredDashboardNames } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/maskRegisteredDashboardNames";
 import { getLastQuestionFromMessages } from "@/components/ChatPanel/useAvandarChatRuntime/getLastQuestionFromMessages/getLastQuestionFromMessages";
 import { hideEarlierDashboardRefs } from "@/lib/agent/dataAgent/pagePrivacy/hideEarlierPlaceholders/hideEarlierPlaceholders";
 import type { DashboardInventory } from "$/agent/dashboardBlocks/DashboardInventory";
@@ -181,18 +182,12 @@ function _createAliasTextMasker(options: {
 }): (text: string) => string {
   const { registry } = options;
   return (text: string): string => {
-    let result = maskLegacyDashboardRenameText(text);
-    const entries = [...registry.maskedNames.entries()].sort((a, b) => {
-      return b[0].length - a[0].length;
+    const entries = [...registry.maskedNames.entries()].filter(([rawName]) => {
+      return rawName && !_isReservedDashboardName(rawName);
     });
-    entries.forEach(([rawName, alias]) => {
-      if (
-        rawName &&
-        !_isReservedDashboardName(rawName) &&
-        result.includes(rawName)
-      ) {
-        result = result.replaceAll(rawName, alias);
-      }
+    const result = maskRegisteredDashboardNames({
+      text: maskLegacyDashboardRenameText(text),
+      entries,
     });
     return options.mask(result);
   };

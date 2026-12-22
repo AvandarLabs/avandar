@@ -16,6 +16,83 @@ import type {
 } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentConversation.types";
 
 describe("buildAgentTurnInputs per-turn dashboard inventory and hosted privacy", () => {
+  it.each(["[earlier dashboard]", "[ EARLIER VALUE ]", "[ dashboard ]"])(
+    "conceals a whole registered history name around %s without activating or rescanning it",
+    async (marker) => {
+      const name = `Cases_Alice ${marker} Q4`;
+      const refs = [
+        "11111111-1111-4111-8111-111111111111",
+        "22222222-2222-4222-8222-222222222222",
+      ].map((gadgetId) => {
+        return { gadgetType: "dashboard" as const, gadgetId, subId: null };
+      });
+      const turn = _makeTurn("Summarize the earlier discussion");
+      turn.apiMessages = [
+        {
+          __type: "ChatClientMessage",
+          role: "user",
+          content: `Inspect ${refs.map(ChatMentionToken.buildToken).join(" and ")}`,
+        },
+        {
+          __type: "ChatClientMessage",
+          role: "assistant",
+          content: `We discussed ${name} in detail.`,
+        },
+        ...turn.apiMessages,
+      ];
+      turn.gadgetContext = {
+        attachedRefs: [],
+        contexts: new Map(refs.map((ref, index) => {
+          return [ChatMentionToken.buildRefKey(ref), {
+            kind: "dashboard" as const,
+            ref,
+            name: index === 0 ? name : "dashboard",
+            tiles: [],
+          }];
+        })),
+      };
+      const conversation = _makeConversation(turn);
+      expect(conversation.sqlVault.maskText(name)).toBe(name);
+      await askConversationDataAgent({
+        conversations: new Map(),
+        turn,
+        createConversation: async () => {
+          return conversation;
+        },
+        buildTurnInputs: (current, context) => {
+          return buildAgentTurnInputs({
+            conversation: current,
+            datasets: [],
+            pageContext: undefined,
+            turn,
+            privacy: "hosted",
+            isNewConversation: context?.isNew,
+          });
+        },
+      });
+      const prompt = vi.mocked(conversation.dataAgent.ask).mock.calls[0]?.[0];
+      expect(prompt).toContain('User: Inspect @"[dashboard 1]" and @"[dashboard 2]"');
+      expect(prompt).toContain("Assistant: We discussed [dashboard] in detail.");
+      expect(prompt).not.toMatch(/Cases_Alice|Q4/);
+      expect(conversation.dashboardAliases?.activeByAlias.size).toBe(0);
+      const inputs = buildAgentTurnInputs({
+        conversation,
+        turn,
+        datasets: [],
+        privacy: "hosted",
+        pageContext: {
+          app: "dashboard",
+          dashboard: { id: refs[0]!.gadgetId, name, tiles: [] },
+        },
+      });
+      expect(inputs.blocks.pageBlock).toContain('Dashboard: "[dashboard 1]"');
+      expect(inputs.blocks.pageBlock).not.toMatch(/Cases_Alice|Q4/);
+      expect(conversation.dashboardAliases?.activeByAlias.get("[dashboard 1]")).toBe(
+        refs[0]!.gadgetId,
+      );
+    },
+  );
+
   it("drops prior-turn name authority when its page closes without changing history shadows", () => {
     const ref = {
       gadgetType: "dashboard" as const,

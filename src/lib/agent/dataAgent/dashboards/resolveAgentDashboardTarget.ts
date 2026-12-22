@@ -1,5 +1,3 @@
-import { EARLIER_DASHBOARD_TEXT } from "@/lib/agent/dataAgent/pagePrivacy/hideEarlierPlaceholders/hideEarlierPlaceholders";
-
 /** A dashboard the agent may add a block to. */
 export type AgentDashboardCandidate = Readonly<{
   id: string;
@@ -54,6 +52,10 @@ function _requestedForms(requested: string): ReadonlySet<string> {
   const normalized = _normalizeName(unquoted);
   const withoutWord = normalized.replace(/\s+dashboard$/, "");
   return new Set([normalized, withoutWord].filter(Boolean));
+}
+
+function _isRetiredMarkerForm(form: string): boolean {
+  return /^\[\s*(?:earlier\s+dashboard|dashboard)\s*\]$/i.test(form);
 }
 
 /** Each dashboard once, in first-seen order. */
@@ -122,34 +124,44 @@ async function _resolveCurrent(
     : { kind: "no_current" };
 }
 
+async function _findAliasCandidates(options: {
+  resolveOptions: ResolveAgentDashboardTargetOptions;
+  dashboardId: string;
+  forms: ReadonlySet<string>;
+}): Promise<{
+  aliasTarget: AgentDashboardCandidate | undefined;
+  literalMatches: AgentDashboardCandidate[];
+}> {
+  const { resolveOptions, dashboardId, forms } = options;
+  const candidates = [
+    ...(resolveOptions.pageDashboard ? [resolveOptions.pageDashboard] : []),
+    ...resolveOptions.contextDashboards,
+    ...(await resolveOptions.loadWorkspaceDashboards()),
+  ];
+  const aliasTarget = candidates.find((candidate) => {
+    return candidate.id === dashboardId;
+  });
+  const literalMatches = await _editable({
+    candidates: _uniqueById(candidates.filter((candidate) => {
+      return candidate.id !== dashboardId && forms.has(_normalizeName(candidate.name));
+    })),
+    canEdit: resolveOptions.canEdit,
+  });
+  return { aliasTarget, literalMatches };
+}
+
 async function _resolveOpaqueAlias(options: {
   resolveOptions: ResolveAgentDashboardTargetOptions;
   normalized: string;
+  forms: ReadonlySet<string>;
 }): Promise<AgentDashboardTarget> {
-  const { resolveOptions, normalized } = options;
+  const { resolveOptions, normalized, forms } = options;
   const dashboardId = resolveOptions.resolveDashboardAlias?.(normalized);
   if (!dashboardId || !(await resolveOptions.canEdit(dashboardId))) {
     return { kind: "not_found" };
   }
-  const known = [
-    ...(resolveOptions.pageDashboard ? [resolveOptions.pageDashboard] : []),
-    ...resolveOptions.contextDashboards,
-  ];
-  const workspace = await resolveOptions.loadWorkspaceDashboards();
-  const aliasTarget = [...known, ...workspace].find((candidate) => {
-    return candidate.id === dashboardId;
-  });
-  const forms = _requestedForms(resolveOptions.requested);
-  const literalMatches = await _editable({
-    candidates: _uniqueById(
-      [...known, ...workspace].filter((candidate) => {
-        return (
-          candidate.id !== dashboardId &&
-          forms.has(_normalizeName(candidate.name))
-        );
-      }),
-    ),
-    canEdit: resolveOptions.canEdit,
+  const { aliasTarget, literalMatches } = await _findAliasCandidates({
+    resolveOptions, dashboardId, forms,
   });
   if (
     literalMatches.length > 0 ||
@@ -167,6 +179,35 @@ async function _resolveOpaqueAlias(options: {
     : { kind: "not_found" };
 }
 
+async function _resolveNamedTarget(options: {
+  resolveOptions: ResolveAgentDashboardTargetOptions;
+  forms: ReadonlySet<string>;
+}): Promise<AgentDashboardTarget> {
+  const { resolveOptions, forms } = options;
+  const tiers: TierLoader[] = [
+    async () => {
+      return resolveOptions.pageDashboard ? [resolveOptions.pageDashboard] : [];
+    },
+    async () => {
+      return resolveOptions.contextDashboards;
+    },
+    resolveOptions.loadWorkspaceDashboards,
+  ];
+  const editable = await _firstEditableMatch({
+    tiers,
+    forms,
+    canEdit: resolveOptions.canEdit,
+  });
+  const [onlyMatch, ...otherMatches] = editable;
+  if (!onlyMatch) {
+    return { kind: "not_found" };
+  }
+  return otherMatches.length === 0 &&
+    onlyMatch.id === resolveOptions.openEditorDashboardId
+    ? { kind: "editor", dashboardId: onlyMatch.id }
+    : { kind: "card", candidates: editable };
+}
+
 /**
  * Where a block the agent named goes. `"current"` is the open editor, else
  * the page's dashboard. Scoped opaque references (`<dashboard 1>`, ...)
@@ -178,9 +219,9 @@ async function _resolveOpaqueAlias(options: {
 export async function resolveAgentDashboardTarget(
   options: ResolveAgentDashboardTargetOptions,
 ): Promise<AgentDashboardTarget> {
-  const unquoted = options.requested.trim().replace(/^["'“”]+|["'“”]+$/g, "");
-  const normalized = _normalizeName(unquoted);
-  if (options.resolveDashboardAlias && normalized === EARLIER_DASHBOARD_TEXT) {
+  const forms = _requestedForms(options.requested);
+  const normalized = [...forms][0] ?? "";
+  if (options.resolveDashboardAlias && [...forms].some(_isRetiredMarkerForm)) {
     return { kind: "not_found" };
   }
   if (normalized === CURRENT_DASHBOARD) {
@@ -193,28 +234,8 @@ export async function resolveAgentDashboardTarget(
     return _resolveOpaqueAlias({
       resolveOptions: options,
       normalized: `[dashboard ${Number(normalized.match(OPAQUE_DASHBOARD_ALIAS)?.[1])}]`,
+      forms,
     });
   }
-  const tiers: TierLoader[] = [
-    async () => {
-      return options.pageDashboard ? [options.pageDashboard] : [];
-    },
-    async () => {
-      return options.contextDashboards;
-    },
-    options.loadWorkspaceDashboards,
-  ];
-  const editable = await _firstEditableMatch({
-    tiers,
-    forms: _requestedForms(options.requested),
-    canEdit: options.canEdit,
-  });
-  const [onlyMatch, ...otherMatches] = editable;
-  if (!onlyMatch) {
-    return { kind: "not_found" };
-  }
-  return otherMatches.length === 0 &&
-    onlyMatch.id === options.openEditorDashboardId
-    ? { kind: "editor", dashboardId: onlyMatch.id }
-    : { kind: "card", candidates: editable };
+  return _resolveNamedTarget({ resolveOptions: options, forms });
 }

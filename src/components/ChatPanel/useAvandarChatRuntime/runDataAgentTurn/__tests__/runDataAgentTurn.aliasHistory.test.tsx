@@ -113,12 +113,16 @@ describe("hosted dashboard history through the persisted-thread adapter path", (
     },
   );
 
-  it("keeps the retired marker inert when the current dashboard has that exact name", async () => {
+  it.each([
+    "[earlier dashboard]",
+    "[earlier dashboard] dashboard",
+    "[ EARLIER   DASHBOARD ] DASHBOARD",
+  ])("keeps the retired marker inert for a hosted request %s", async (requested) => {
     const harness = makeAliasHistoryHarness({
       pageName: "[earlier dashboard]",
     });
     const result = await harness.run("Add a note to it", {
-      requested: "[earlier dashboard]",
+      requested,
     });
     expect(harness.prompts[0]).toContain(
       "Assistant: Added to [earlier dashboard].",
@@ -134,6 +138,75 @@ describe("hosted dashboard history through the persisted-thread adapter path", (
         return part.type === "data";
       }),
     ).toHaveLength(0);
+  });
+
+  it.each(["exact", "suffix", "spaced"])(
+    "keeps an overlapping retired name inert when the model echoes the actual %s marker",
+    async (variant) => {
+      const harness = makeAliasHistoryHarness({
+        pageName: "[earlier dashboard].",
+        earlierAssistant: "Added to [dashboard 7].",
+      });
+      let outcome: string | undefined;
+      harness.setModelScript(async (host) => {
+        const marker = harness.prompts.at(-1)?.match(
+          /Assistant: Added to (\[[^\n]+?\])(?:\.|\n)/,
+        )?.[1];
+        if (!marker) {
+          throw new Error("The model must echo the emitted history marker");
+        }
+        const requested = variant === "spaced"
+          ? `${marker.replace("dashboard", " DASHBOARD ")} DASHBOARD`
+          : `${marker}${variant === "suffix" ? " dashboard" : ""}`;
+        const result = await host.addDashboardBlock?.({
+          dashboard: requested,
+          block: { kind: "HeadingBlock", text: "Notes" },
+        });
+        outcome = result?.kind;
+        return { text: "Done." };
+      });
+      const result = await harness.run("Add a note to it");
+      expect(harness.prompts[0]).toContain("Assistant: Added to [dashboard]\n");
+      expect(harness.prompts[0]).not.toContain("Assistant: Added to [dashboard 1]");
+      expect(outcome).toBe("not_found");
+      expect(harness.submit).not.toHaveBeenCalled();
+      expect(JSON.stringify(harness.read())).toBe(harness.initial);
+      expect(result.content?.filter((part) => {
+        return part.type === "data";
+      })).toHaveLength(0);
+    },
+  );
+
+  it("conceals an entire registered name overlapping a reserved marker in display-only history", async () => {
+    const name = "Cases_Alice [earlier dashboard] Q4";
+    const harness = makeAliasHistoryHarness({
+      pageName: name,
+      displayAssistant: `Earlier we discussed ${name} in detail.`,
+    });
+    harness.setModelScript(async () => {
+      return { text: "Summarized." };
+    });
+    await harness.run("Summarize the previous discussion");
+    expect(harness.prompts[0]).toContain(
+      "Assistant: Earlier we discussed [dashboard] in detail.",
+    );
+    expect(harness.prompts[0]).not.toMatch(/Cases_Alice|Q4/);
+    expect(harness.prompts[0]).not.toContain(
+      "Assistant: Earlier we discussed [dashboard 1]",
+    );
+  });
+
+  it("keeps the latest typed literal name unchanged while its page name is formatted by id", async () => {
+    const name = "Cases_Alice [earlier dashboard] Q4";
+    const harness = makeAliasHistoryHarness({ pageName: name, history: false });
+    harness.setModelScript(async () => {
+      return { text: "Summarized." };
+    });
+    const question = `Summarize ${name}`;
+    await harness.run(question);
+    expect(harness.prompts[0]).toContain('Dashboard: "[dashboard 1]"');
+    expect(harness.prompts[0]?.split(name)).toHaveLength(2);
+    expect(harness.prompts[0]).toContain(question);
   });
 
   it.each(["", "\n(Matched automatically to your candidate values.)"])(

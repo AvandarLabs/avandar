@@ -37,6 +37,7 @@ type MakeAliasHistoryHarnessOptions = {
   history?: boolean;
   earlierUser?: string;
   earlierAssistant?: string;
+  displayAssistant?: string;
   candidates?: AgentDashboardCandidate[];
   storedThread?: StoredChatThread;
 };
@@ -95,10 +96,17 @@ function _storedAliasHistory(
     },
     {
       role: "assistant",
-      content: [{ type: "text", text: "Earlier dashboard edited." }],
-      metadata: HostedAnswerText.toMetadata(
-        options.earlierAssistant ?? "Added to [dashboard 1].",
-      ),
+      content: [{
+        type: "text",
+        text: options.displayAssistant ?? "Earlier dashboard edited.",
+      }],
+      ...(options.displayAssistant === undefined
+        ? {
+            metadata: HostedAnswerText.toMetadata(
+              options.earlierAssistant ?? "Added to [dashboard 1].",
+            ),
+          }
+        : {}),
     },
   ];
 }

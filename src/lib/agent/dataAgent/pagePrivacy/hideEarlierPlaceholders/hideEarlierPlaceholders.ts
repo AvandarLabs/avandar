@@ -9,6 +9,13 @@ export const EARLIER_VALUE_TEXT = "[earlier value]";
 /** Inert hosted recap marker for a dashboard from a closed conversation. */
 export const EARLIER_DASHBOARD_TEXT = "[earlier dashboard]";
 
+/**
+ * Reserved spans kept inert by `maskRegisteredDashboardNames` when concealing
+ * dashboard names in hosted assistant history and title text.
+ */
+export const RESERVED_DASHBOARD_TOKENS =
+  /\[\s*(?:earlier\s+dashboard|earlier\s+value|dashboard)\s*\]/gi;
+
 const EVERY_PLACEHOLDER_LIKE = new RegExp(PLACEHOLDER_LIKE.source, "gi");
 const EVERY_DASHBOARD_REF = /\[\s*dashboard\s+\d+\s*\]/gi;
 
