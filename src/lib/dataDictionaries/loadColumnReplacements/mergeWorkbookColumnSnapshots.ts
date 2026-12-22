@@ -101,15 +101,27 @@ function _chooseMembership({
   return membership;
 }
 
-/** Tests whether two complete dataset column lists have the same IDs. */
-function _sameWorkbookColumnMembership({
-  left,
-  right,
+/** Tests the raw response against the retained rows before overlay. */
+function _confirmsMembership({
+  response,
+  columns,
 }: {
-  left: Columns;
-  right: Columns;
+  response: Columns;
+  columns: Columns;
 }): boolean {
-  return _sameMembership({ candidate: left, members: _byId(right) });
+  const members = _byId(columns);
+  return (
+    _sameMembership({ candidate: response, members }) &&
+    response.every((column) => {
+      const member = members.get(column.id)!;
+      return (
+        _compareTimestamps({
+          left: column.updatedAt,
+          right: member.updatedAt,
+        }) >= 0
+      );
+    })
+  );
 }
 
 /** Reconciles complete column snapshots for the workbook cache refresh. */
@@ -186,15 +198,15 @@ export function mergeDelayedWorkbookColumnSnapshot({
     // versions. The uncached refresh owns its membership evidence.
     rowCandidates: refreshed ? [baseline ?? [], refreshed.columns] : [],
   });
-  // Preserve ambiguity until a complete response confirms the chosen IDs.
+  // A raw response must confirm both membership and retained row freshness.
   return {
     columns: merged.columns,
     ambiguous:
       merged.ambiguous ||
       (!!refreshed?.ambiguous &&
-        !_sameWorkbookColumnMembership({
-          left: response,
-          right: merged.membership,
+        !_confirmsMembership({
+          response,
+          columns: merged.columns,
         })),
   };
 }

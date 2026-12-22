@@ -22,7 +22,7 @@ import type { Query } from "@tanstack/react-query";
 
 type Restart = {
   snapshots: Snapshots;
-  baseline: ColumnBuckets;
+  baseline?: ColumnBuckets;
   edited: ColumnBuckets;
 };
 type PendingRefresh = Restart & { stop: () => void };
@@ -136,9 +136,11 @@ function _mergeDelayedColumns({
   });
   let ambiguous = false;
   const unrefreshed = new Set(
-    [...edited.keys(), ...fetched.keys()].filter((id) => {
-      return !snapshots.has(id);
-    }),
+    [...edited.keys(), ...fetched.keys(), ...(baseline?.keys() ?? [])].filter(
+      (id) => {
+        return !snapshots.has(id);
+      },
+    ),
   );
   const columns = [...unrefreshed, ...snapshots.keys()].flatMap(
     (datasetId) => {
@@ -146,7 +148,8 @@ function _mergeDelayedColumns({
         response: fetched.get(datasetId) ?? [],
         refreshed: snapshots.get(datasetId),
         manual: edited.get(datasetId),
-        baseline: baseline.get(datasetId),
+        // An absent bucket in a complete catalog confirms empty membership.
+        baseline: baseline && (baseline.get(datasetId) ?? []),
         related: related.get(datasetId) ?? [],
       });
       ambiguous ||= merged.ambiguous;
@@ -272,6 +275,24 @@ function _isSingleDatasetCatalog({
   );
 }
 
+function _carryRefreshSnapshot({
+  pending,
+  datasetId,
+  snapshot,
+}: {
+  pending?: PendingRefresh;
+  datasetId: Dataset.Id;
+  snapshot: RefreshSnapshot;
+}): Snapshots {
+  const snapshots = new Map(pending?.snapshots);
+  // A repeated refresh can see only its own cache patch. Keep unresolved
+  // membership evidence until a response confirms it.
+  return snapshots.set(datasetId, {
+    ...snapshot,
+    ambiguous: snapshot.ambiguous || !!snapshots.get(datasetId)?.ambiguous,
+  });
+}
+
 function _refreshQueries({
   queries,
   datasetId,
@@ -295,8 +316,8 @@ function _refreshQueries({
       const edited = new Map(pending?.edited);
       edited.delete(datasetId);
       restarts.set(query, {
-        snapshots: new Map(pending?.snapshots).set(datasetId, snapshot),
-        baseline: groupWorkbookColumns(rows ?? []),
+        snapshots: _carryRefreshSnapshot({ pending, datasetId, snapshot }),
+        baseline: rows === undefined ? undefined : groupWorkbookColumns(rows),
         edited,
       });
     }
