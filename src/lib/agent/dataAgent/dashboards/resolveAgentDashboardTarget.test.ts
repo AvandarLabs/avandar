@@ -18,21 +18,21 @@ import type {
 } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentConversation.types";
 import type { ResolveAgentDashboardTargetOptions } from "@/lib/agent/dataAgent/dashboards/resolveAgentDashboardTarget";
 
-vi.mock("@/clients/dashboards/agentDashboards/agentDashboards", () => ({
+vi.mock("@/clients/dashboards/agentDashboards/agentDashboards", () => {return {
   canEditDashboard: vi.fn().mockResolvedValue(true),
   loadWorkspaceDashboardCandidates: vi.fn().mockResolvedValue([]),
   saveDashboardEdit: vi.fn().mockResolvedValue({ kind: "saved" }),
-}));
-vi.mock("@/lib/analytics/AnalyticsClient", () => ({
+}});
+vi.mock("@/lib/analytics/AnalyticsClient", () => {return {
   AnalyticsClient: { logEvent: vi.fn().mockResolvedValue(undefined) },
-}));
+}});
 
 beforeEach(() => {
   vi.mocked(canEditDashboard).mockResolvedValue(true);
   vi.mocked(loadWorkspaceDashboardCandidates).mockResolvedValue([]);
   vi.mocked(saveDashboardEdit).mockResolvedValue({ kind: "saved" });
 });
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => {return vi.restoreAllMocks()});
 
 const COVID = { id: "d-covid", name: "COVID 2022" };
 const MORTALITY = { id: "d-mortality", name: "Mortality" };
@@ -195,23 +195,37 @@ describe("resolveAgentDashboardTarget", () => {
         pageDashboard: { id: "dash-real", name: "Dashboard #1" },
       }),
     );
-    expect(offlineLiteral).toEqual({ kind: "editor", dashboardId: "dash-real" });
+    expect(offlineLiteral).toEqual({
+      kind: "editor",
+      dashboardId: "dash-real",
+    });
   });
 
   it("resolves a confirmed card alias on an Explorer follow-up through the workspace id", async () => {
     const candidate = { id: "workspace-target", name: "Cases_Alice" };
-    const identity = { workspaceId: "workspace-card-followup", userId: "user-1", sessionId: "session-1" };
+    const identity = {
+      workspaceId: "workspace-card-followup",
+      userId: "user-1",
+      sessionId: "session-1",
+    };
     const card = AgentDashboardBlock.createEdit({
       proposal: {
-        kind: "insert", block: { kind: "HeadingBlock", text: "First heading" },
+        kind: "insert",
+        block: { kind: "HeadingBlock", text: "First heading" },
         placement: { edge: "bottom", fallback: false },
       },
       candidates: [candidate],
     });
     vi.spyOn(AgentDashboardCardStore, "setStatus").mockReturnValue(true);
     const status = await confirmAgentDashboardCard({
-      card, dashboard: candidate, identity,
-      editor: { activeDashboardId: undefined, editorData: undefined, dispatch: { queuePendingBlock: vi.fn() } },
+      card,
+      dashboard: candidate,
+      identity,
+      editor: {
+        activeDashboardId: undefined,
+        editorData: undefined,
+        dispatch: { queuePendingBlock: vi.fn() },
+      },
     });
     expect(status.status).toBe("confirmed");
     if (status.status !== "confirmed") {
@@ -225,43 +239,73 @@ describe("resolveAgentDashboardTarget", () => {
       currentUser: { id: identity.userId },
       sessionId: identity.sessionId,
       chatGeneration: 1,
-      apiMessages: [{ __type: "ChatClientMessage", role: "user", content: "Also add a heading to it" }],
+      apiMessages: [
+        {
+          __type: "ChatClientMessage",
+          role: "user",
+          content: "Also add a heading to it",
+        },
+      ],
       pageContext: { app: "data-explorer" },
     });
     const conversation = createPartialDoubleForTest<DataAgentConversation>({
-      turnRef: { current: turn }, sqlVault: createSqlPlaceholderVault(), datasets: [],
+      turnRef: { current: turn },
+      sqlVault: createSqlPlaceholderVault(),
+      datasets: [],
     });
     const inputs = buildAgentTurnInputs({
-      conversation, turn, datasets: [], pageContext: turn.pageContext, privacy: "hosted",
+      conversation,
+      turn,
+      datasets: [],
+      pageContext: turn.pageContext,
+      privacy: "hosted",
     });
     expect(inputs.dashboardCardLines?.join("\n")).toContain("[dashboard 1]");
     expect(inputs.dashboardCardLines?.join("\n")).not.toContain("Cases_Alice");
-    vi.mocked(loadWorkspaceDashboardCandidates).mockResolvedValueOnce([candidate]);
+    vi.mocked(loadWorkspaceDashboardCandidates).mockResolvedValueOnce([
+      candidate,
+    ]);
     const cards: DataAgentConversation["dashboardCards"] = [];
-    expect(await addAgentDashboardBlock({
-      turn, cards,
-      request: { dashboard: "[dashboard 1]", block: { kind: "HeadingBlock", text: "Next heading" } },
-    })).toEqual({ kind: "card_shown" });
+    expect(
+      await addAgentDashboardBlock({
+        turn,
+        cards,
+        request: {
+          dashboard: "[dashboard 1]",
+          block: { kind: "HeadingBlock", text: "Next heading" },
+        },
+      }),
+    ).toEqual({ kind: "card_shown" });
     expect(cards[0]?.candidates).toEqual([candidate]);
   });
 
   it("requires a picker when an active alias also names another editable dashboard", async () => {
     const aliasTarget = { id: "alias-A", name: "Alpha" };
     const literalTarget = { id: "literal-B", name: "[dashboard 1]" };
-    expect(await resolveAgentDashboardTarget(_options({
-      requested: '"[dashboard 1]"',
-      openEditorDashboardId: aliasTarget.id,
-      pageDashboard: aliasTarget,
-      resolveDashboardAlias: () => aliasTarget.id,
-      loadWorkspaceDashboards: async () => [aliasTarget, literalTarget],
-    }))).toEqual({ kind: "card", candidates: [aliasTarget, literalTarget] });
+    expect(
+      await resolveAgentDashboardTarget(
+        _options({
+          requested: '"[dashboard 1]"',
+          openEditorDashboardId: aliasTarget.id,
+          pageDashboard: aliasTarget,
+          resolveDashboardAlias: () => {return aliasTarget.id},
+          loadWorkspaceDashboards: async () => {
+            return [aliasTarget, literalTarget];
+          },
+        }),
+      ),
+    ).toEqual({ kind: "card", candidates: [aliasTarget, literalTarget] });
   });
 
   it("resolves a literal alias-shaped name by name when no hosted resolver exists", async () => {
     const literalTarget = { id: "literal-B", name: "[dashboard 1]" };
-    expect(await resolveAgentDashboardTarget(_options({
-      requested: "[dashboard 1]",
-      loadWorkspaceDashboards: async () => [literalTarget],
-    }))).toEqual({ kind: "card", candidates: [literalTarget] });
+    expect(
+      await resolveAgentDashboardTarget(
+        _options({
+          requested: "[dashboard 1]",
+          loadWorkspaceDashboards: async () => {return [literalTarget]},
+        }),
+      ),
+    ).toEqual({ kind: "card", candidates: [literalTarget] });
   });
 });

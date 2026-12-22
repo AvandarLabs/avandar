@@ -205,10 +205,10 @@ describe("createPlaceholderRestoringHost (dashboard and display)", () => {
   });
 
   it("rejects [earlier value] markers in DataViz SQL before checkQuery or addDashboardBlock", async () => {
-    const checkQuery = vi.fn().mockResolvedValue({ kind: "rows", columns: [], rowCount: 1 });
-    const addDashboardBlock = vi
+    const checkQuery = vi
       .fn()
-      .mockResolvedValue({ kind: "card_shown" });
+      .mockResolvedValue({ kind: "rows", columns: [], rowCount: 1 });
+    const addDashboardBlock = vi.fn().mockResolvedValue({ kind: "card_shown" });
     const host = createPlaceholderRestoringHost(
       createInnerHost({ checkQuery, addDashboardBlock }),
       createVault(),

@@ -285,8 +285,14 @@ describe("saveDashboardEdit", () => {
         config: {
           root: { props: { title: "COVID 2022" } },
           content: [
-            { type: "HeadingBlock", props: { id: "A", text: "A", level: 2, align: "left" } },
-            { type: "HeadingBlock", props: { id: "B", text: "B", level: 2, align: "left" } },
+            {
+              type: "HeadingBlock",
+              props: { id: "A", text: "A", level: 2, align: "left" },
+            },
+            {
+              type: "HeadingBlock",
+              props: { id: "B", text: "B", level: 2, align: "left" },
+            },
           ],
         },
       })
@@ -295,7 +301,10 @@ describe("saveDashboardEdit", () => {
         config: {
           root: { props: { title: "COVID 2022" } },
           content: [
-            { type: "HeadingBlock", props: { id: "A", text: "A", level: 2, align: "left" } },
+            {
+              type: "HeadingBlock",
+              props: { id: "A", text: "A", level: 2, align: "left" },
+            },
           ],
         },
       });

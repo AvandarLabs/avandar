@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { CURRENT_SCHEMA_VERSION } from "@/views/DashboardApp/AvaPage/migrations/config";
-import type { AvaPageData } from "@/views/DashboardApp/AvaPage/AvaPage.types";
 import {
   applyDashboardEdit,
   type Placement,
 } from "@/views/DashboardApp/AvaPage/utils/applyDashboardEdit/applyDashboardEdit";
+import type { AvaPageData } from "@/views/DashboardApp/AvaPage/AvaPage.types";
 
 type ContentItem = AvaPageData["content"][number];
 

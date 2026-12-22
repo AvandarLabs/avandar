@@ -39,11 +39,13 @@ const EDITOR_STATE = createPartialDoubleForTest<DashboardEditorAppState>({
 function _turn(overrides: Partial<DataAgentTurnOptions>): DataAgentTurnOptions {
   return {
     ...createTurnOptions(),
-    apiMessages: [{
-      __type: "ChatClientMessage",
-      role: "user",
-      content: "Add a heading to the current dashboard",
-    }],
+    apiMessages: [
+      {
+        __type: "ChatClientMessage",
+        role: "user",
+        content: "Add a heading to the current dashboard",
+      },
+    ],
     workspaceId: "ws-1" as DataAgentTurnOptions["workspaceId"],
     pageContext: {
       app: "dashboard",
@@ -51,7 +53,9 @@ function _turn(overrides: Partial<DataAgentTurnOptions>): DataAgentTurnOptions {
     },
     dashboardEditor: {
       activeDashboardId: "d-open",
-      dispatch: createPartialDoubleForTest<NonNullable<DataAgentTurnOptions["dashboardEditor"]>["dispatch"]>({ queuePendingBlock: vi.fn() }),
+      dispatch: createPartialDoubleForTest<
+        NonNullable<DataAgentTurnOptions["dashboardEditor"]>["dispatch"]
+      >({ queuePendingBlock: vi.fn() }),
       getState: () => {
         return EDITOR_STATE;
       },
@@ -108,11 +112,13 @@ describe("addAgentDashboardBlock", () => {
       subId: null,
     };
     const turn = _turn({
-      apiMessages: [{
-        __type: "ChatClientMessage",
-        role: "user",
-        content: `Add a heading to ${ChatMentionToken.buildToken(mentionedRef)}`,
-      }],
+      apiMessages: [
+        {
+          __type: "ChatClientMessage",
+          role: "user",
+          content: `Add a heading to ${ChatMentionToken.buildToken(mentionedRef)}`,
+        },
+      ],
       gadgetContext: {
         attachedRefs: [],
         contexts: new Map([
@@ -217,9 +223,7 @@ describe("addAgentDashboardBlock", () => {
   describe("placement, bridge delivery, and stale-turn guards", () => {
     it("requires the other dashboard open for relative placement", async () => {
       canEditMock.mockResolvedValue(true);
-      loadCandidatesMock.mockResolvedValue([
-        { id: "d-other", name: "Other" },
-      ]);
+      loadCandidatesMock.mockResolvedValue([{ id: "d-other", name: "Other" }]);
       const cards: AgentDashboardBlockData[] = [];
 
       const result = await addAgentDashboardBlock({
@@ -263,9 +267,7 @@ describe("addAgentDashboardBlock", () => {
             ],
             omitted: 0,
           },
-          anchors: new Map([
-            ["b1", { anchorId: "live-heading", ordinal: 1 }],
-          ]),
+          anchors: new Map([["b1", { anchorId: "live-heading", ordinal: 1 }]]),
         },
         dashboardEditor: {
           activeDashboardId: "d-open",
@@ -317,9 +319,7 @@ describe("addAgentDashboardBlock", () => {
         current = false;
         return true;
       });
-      loadCandidatesMock.mockResolvedValue([
-        { id: "d-other", name: "Other" },
-      ]);
+      loadCandidatesMock.mockResolvedValue([{ id: "d-other", name: "Other" }]);
       const cards: AgentDashboardBlockData[] = [];
 
       const result = await addAgentDashboardBlock({

@@ -1,23 +1,20 @@
+import {
+  deliveryContentIds as _ids,
+  makeDeliveryHeading as _makeHeading,
+} from "./dashboardEditDelivery.fixtures";
 import { act, renderHook } from "@testing-library/react";
 import { StrictMode, type ReactNode } from "react";
 import { describe, expect, it } from "vitest";
 import { CURRENT_SCHEMA_VERSION } from "@/views/DashboardApp/AvaPage/migrations/config";
-import type { AvaPageData } from "@/views/DashboardApp/AvaPage/AvaPage.types";
 import { DashboardEditBridge } from "@/views/DashboardApp/DashboardEditorStateManager/DashboardEditBridge";
 import { useDashboardEditBridge } from "@/views/DashboardApp/DashboardEditorStateManager/DashboardEditBridgeContext";
 import { DashboardEditorStateManager } from "@/views/DashboardApp/DashboardEditorStateManager/DashboardEditorStateManager";
+import type { AvaPageData } from "@/views/DashboardApp/AvaPage/AvaPage.types";
 
 const DASH_A = "11111111-1111-4111-8111-111111111111";
 const DASH_B = "22222222-2222-4222-8222-222222222222";
 
 type ContentItem = AvaPageData["content"][number];
-
-function _makeHeading(options: { id: string; text: string }): ContentItem {
-  return {
-    type: "HeadingBlock",
-    props: { id: options.id, text: options.text, level: 2, align: "left" },
-  };
-}
 
 function _makePage(options?: {
   title?: string;
@@ -42,14 +39,10 @@ function _makePage(options?: {
         schemaVersion: CURRENT_SCHEMA_VERSION,
       },
     },
-    content: options?.content ?? [_makeHeading({ id: "original", text: "One" })],
+    content: options?.content ?? [
+      _makeHeading({ id: "original", text: "One" }),
+    ],
   };
-}
-
-function _ids(data: AvaPageData | undefined): string[] {
-  return (data?.content ?? []).map((item) => {
-    return item.props.id;
-  });
 }
 
 function _renderBridge(initialPathname: string) {
@@ -357,7 +350,9 @@ describe("dashboardEditDelivery", () => {
       });
     });
     expect(await renamePromise).toBe("applied");
-    expect(result.current.state.editorData?.root.props?.title).toBe("Renamed Direct");
+    expect(result.current.state.editorData?.root.props?.title).toBe(
+      "Renamed Direct",
+    );
   });
 
   it("cancels a buffered edit on abort before mount so it never applies or dirties the draft", async () => {

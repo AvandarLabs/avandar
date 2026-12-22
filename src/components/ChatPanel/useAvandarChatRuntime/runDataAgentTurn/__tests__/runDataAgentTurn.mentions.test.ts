@@ -1,4 +1,12 @@
 // @vitest-environment happy-dom
+import "./runDataAgentTurn.mentions.setup";
+import {
+  askMock,
+  createDataAgentMock,
+  createAgentPageContextMock,
+  getAllDatasetsMock,
+  showQueryInChatMock,
+} from "./runDataAgentTurn.mentions.fixtures";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ChatMentionToken } from "$/agent/mentions/ChatMentionToken";
 import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
@@ -22,86 +30,6 @@ import {
 import type { Gadget } from "$/models/gadgets/Gadget/Gadget";
 import type { ThreadMessages } from "@/components/ChatPanel/useAvandarChatRuntime/createChatModelAdapter/prepareTurnMessages";
 import type { DataAgentHost } from "@/lib/agent/dataAgent/DataAgentHost";
-
-const {
-  askMock,
-  createDataAgentMock,
-  createAgentPageContextMock,
-  getAllDatasetsMock,
-  showQueryInChatMock,
-} = vi.hoisted(() => {
-  return {
-    askMock: vi.fn(),
-    createDataAgentMock: vi.fn(),
-    createAgentPageContextMock: vi.fn(),
-    getAllDatasetsMock: vi.fn(),
-    showQueryInChatMock: vi.fn(),
-  };
-});
-
-vi.mock("@/lib/plugins/pluginIndexHelpers", () => {
-  return {
-    getPluginIndexEntry: () => {
-      return undefined;
-    },
-  };
-});
-
-vi.mock("@/clients/dashboards/agentDashboards/agentDashboards", () => ({
-  canEditDashboard: vi.fn().mockResolvedValue(true),
-  loadWorkspaceDashboardCandidates: vi.fn().mockResolvedValue([]),
-}));
-
-vi.mock("@/lib/plugins/runPluginAiTool/runPluginAiTool", () => {
-  return { runPluginAiTool: vi.fn() };
-});
-
-vi.mock("@/lib/agent/dataAgent/createDataAgent/createDataAgent", () => {
-  return { createDataAgent: createDataAgentMock };
-});
-
-vi.mock("@/clients/datasets/DatasetClient/DatasetClient", () => {
-  return { DatasetClient: { getAllDatasetsWithColumns: getAllDatasetsMock } };
-});
-
-vi.mock("@/lib/dataDictionaries/loadColumnCodes/loadColumnCodes", () => {
-  return { loadColumnCodes: vi.fn().mockResolvedValue(new Map()) };
-});
-
-vi.mock(
-  "@/components/ChatPanel/useAvandarChatRuntime/agentPageContext/agentPageNameLoader",
-  () => {
-    return {
-      createAgentPageNameLoader: () => {
-        return {
-          getDashboard: vi.fn().mockResolvedValue(undefined),
-          getMapName: vi.fn().mockResolvedValue(undefined),
-          getCaseTypeName: vi.fn().mockResolvedValue(undefined),
-        };
-      },
-    };
-  },
-);
-
-vi.mock(
-  "@/components/ChatPanel/useAvandarChatRuntime/agentPageContext/createAgentPageContext",
-  async (importOriginal) => {
-    const original = await importOriginal<{
-      createAgentPageContext: (...args: never[]) => unknown;
-    }>();
-    createAgentPageContextMock.mockImplementation(
-      original.createAgentPageContext,
-    );
-    return { createAgentPageContext: createAgentPageContextMock };
-  },
-);
-
-vi.mock(
-  "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/showQueryInChat",
-  () => {
-    return { showQueryInChat: showQueryInChatMock };
-  },
-);
 
 function _askedTexts(): string[] {
   return askMock.mock.calls.map(([text]) => {
@@ -331,20 +259,30 @@ describe("runDataAgentTurn attached and mentioned gadgets", () => {
   it("does not reactivate a detached dashboard when naming earlier messages on a follow-up", async () => {
     getAllDatasetsMock.mockResolvedValue([DATASET_A]);
     const firstQuestion = `Inspect ${ChatMentionToken.buildToken(DASHBOARD_REF)}`;
-    const gadgetContext = { attachedRefs: [], contexts: buildGadgetContextsMap(DASHBOARD_CONTEXT) };
+    const gadgetContext = {
+      attachedRefs: [],
+      contexts: buildGadgetContextsMap(DASHBOARD_CONTEXT),
+    };
     await runDataAgentTurn({
-      ...makeDataAgentTurn("workspace-retired-mention", firstQuestion), gadgetContext,
+      ...makeDataAgentTurn("workspace-retired-mention", firstQuestion),
+      gadgetContext,
     });
     let outcome: unknown;
     askMock.mockImplementationOnce(async () => {
-      const host = createDataAgentMock.mock.calls.at(-1)?.[0].host as DataAgentHost;
+      const host = createDataAgentMock.mock.calls.at(-1)?.[0]
+        .host as DataAgentHost;
       outcome = await host.addDashboardBlock?.({
-        dashboard: "[dashboard 1]", block: { kind: "HeadingBlock", text: "Notes" },
+        dashboard: "[dashboard 1]",
+        block: { kind: "HeadingBlock", text: "Notes" },
       });
       return { text: "Done." };
     });
     const result = await runDataAgentTurn({
-      ...makeDataAgentTurn("workspace-retired-mention", [firstQuestion, "Done.", "Also add a heading to it"]),
+      ...makeDataAgentTurn("workspace-retired-mention", [
+        firstQuestion,
+        "Done.",
+        "Also add a heading to it",
+      ]),
       gadgetContext,
     });
     expect(_askedTexts()[0]).toContain('Inspect @"[dashboard 1]"');
@@ -358,35 +296,58 @@ describe("runDataAgentTurn attached and mentioned gadgets", () => {
     getAllDatasetsMock.mockResolvedValue([DATASET_A]);
     const stored = JSON.stringify([
       { role: "user", content: [{ type: "text", text: "Add a heading" }] },
-      { role: "assistant", content: [{ type: "text", text: "Added to [dashboard 1]." }] },
-      { role: "user", content: [{ type: "text", text: "Also add a note to it" }] },
+      {
+        role: "assistant",
+        content: [{ type: "text", text: "Added to [dashboard 1]." }],
+      },
+      {
+        role: "user",
+        content: [{ type: "text", text: "Also add a note to it" }],
+      },
     ]);
-    const messages = createPartialDoubleForTest<ThreadMessages>(JSON.parse(stored));
+    const messages = createPartialDoubleForTest<ThreadMessages>(
+      JSON.parse(stored),
+    );
     const prepared = await prepareTurnMessages({
-      messages, attachedRefs: [], workspaceId: DATASET_A.id as never, isAgentTurn: true,
+      messages,
+      attachedRefs: [],
+      workspaceId: DATASET_A.id as never,
+      isAgentTurn: true,
     });
-    createAgentPageContextMock.mockResolvedValueOnce(makeDashboardWithTile("SELECT 1"));
+    createAgentPageContextMock.mockResolvedValueOnce(
+      makeDashboardWithTile("SELECT 1"),
+    );
     let outcome: unknown;
     const queuePendingEdit = vi.fn();
     askMock.mockImplementationOnce(async (prompt: string) => {
-      const host = createDataAgentMock.mock.calls.at(-1)?.[0].host as DataAgentHost;
+      const host = createDataAgentMock.mock.calls.at(-1)?.[0]
+        .host as DataAgentHost;
       const fromHistory = prompt.includes("Assistant: Added to [dashboard 1].")
-        ? "[dashboard 1]" : "[earlier dashboard]";
+        ? "[dashboard 1]"
+        : "[earlier dashboard]";
       outcome = await host.addDashboardBlock?.({
-        dashboard: fromHistory, block: { kind: "HeadingBlock", text: "Notes" },
+        dashboard: fromHistory,
+        block: { kind: "HeadingBlock", text: "Notes" },
       });
       return { text: "Done." };
     });
-    const result = await runDataAgentTurn({
-      ...makeDataAgentTurn("workspace-cold-collision", "unused", 87),
-      apiMessages: prepared.apiMessages,
-      dashboardEditor: createPartialDoubleForTest<ReturnType<typeof makeDataAgentTurn>["dashboardEditor"]>({
-        activeDashboardId: DASHBOARD_ID,
-        route: { dashboardId: DASHBOARD_ID, epoch: 1 },
-        dispatch: { queuePendingEdit },
-        getState: () => ({ editorData: { root: { props: {} }, content: [] } }),
-      }),
-    }, makeAgentPage(`/acme/dashboards/edit/${DASHBOARD_ID}`));
+    const result = await runDataAgentTurn(
+      {
+        ...makeDataAgentTurn("workspace-cold-collision", "unused", 87),
+        apiMessages: prepared.apiMessages,
+        dashboardEditor: createPartialDoubleForTest<
+          ReturnType<typeof makeDataAgentTurn>["dashboardEditor"]
+        >({
+          activeDashboardId: DASHBOARD_ID,
+          route: { dashboardId: DASHBOARD_ID, epoch: 1 },
+          dispatch: { queuePendingEdit },
+          getState: () => {return {
+            editorData: { root: { props: {} }, content: [] },
+          }},
+        }),
+      },
+      makeAgentPage(`/acme/dashboards/edit/${DASHBOARD_ID}`),
+    );
     const prompt = _askedTexts()[0]!;
     expect(prompt).toContain('Dashboard: "[dashboard 1]"');
     expect(prompt).toContain("Assistant: Added to [earlier dashboard].");

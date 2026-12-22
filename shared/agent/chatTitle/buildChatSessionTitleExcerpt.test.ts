@@ -11,7 +11,7 @@ import {
 const DATASET_ID = "11111111-1111-4111-8111-111111111111";
 const OFFLINE_ANSWER = "[An answer from the offline model, not shown]";
 
-afterEach(async () => activateDashboardRenameLocale("en"));
+afterEach(async () => {return activateDashboardRenameLocale("en")});
 
 describe("buildChatSessionTitleExcerpt", () => {
   it("names a mention by type and masks the user text", () => {
@@ -109,16 +109,26 @@ describe("buildChatSessionTitleExcerpt", () => {
   it.each([
     { locale: "es" as const, title: "Cases_Alice" },
     { locale: "en" as const, title: 'Cases "Alice"' },
-  ])("uses the actual $locale rename producer metadata in the first-turn title excerpt", async ({ locale, title }) => {
-    await activateDashboardRenameLocale(locale);
-    const produced = await createAgentDashboardRenameReply({ title, outcome: "added_to_editor" });
-    const excerpt = buildChatSessionTitleExcerpt({
-      messages: reloadDashboardRenameThread(produced.result),
-      mask: produced.mask,
-      offlineAnswerText: OFFLINE_ANSWER,
-    });
-    const safe = dashboardEditCopy({ kind: "rename", title: "[dashboard]", outcome: "applied" });
-    expect(excerpt).toBe(`user: Rename this dashboard\nassistant: ${safe}`);
-    expect(excerpt).not.toContain("Alice");
-  });
+  ])(
+    "uses the actual $locale rename producer metadata in the first-turn title excerpt",
+    async ({ locale, title }) => {
+      await activateDashboardRenameLocale(locale);
+      const produced = await createAgentDashboardRenameReply({
+        title,
+        outcome: "added_to_editor",
+      });
+      const excerpt = buildChatSessionTitleExcerpt({
+        messages: reloadDashboardRenameThread(produced.result),
+        mask: produced.mask,
+        offlineAnswerText: OFFLINE_ANSWER,
+      });
+      const safe = dashboardEditCopy({
+        kind: "rename",
+        title: "[dashboard]",
+        outcome: "applied",
+      });
+      expect(excerpt).toBe(`user: Rename this dashboard\nassistant: ${safe}`);
+      expect(excerpt).not.toContain("Alice");
+    },
+  );
 });

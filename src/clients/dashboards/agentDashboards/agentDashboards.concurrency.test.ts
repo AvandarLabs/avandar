@@ -1,13 +1,14 @@
-import { QueryClient } from "@tanstack/react-query";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { camelCaseKeysDeep } from "@avandar/utils";
+import { QueryClient } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { saveDashboardEdit } from "@/clients/dashboards/agentDashboards/agentDashboards";
+import { upgradeAvaPageData } from "@/views/DashboardApp/AvaPage/utils/upgradeAvaPageData";
 import {
   enqueueDashboardSave,
   resetDashboardSaveQueuesForTest,
   waitForPendingDashboardSaves,
 } from "@/views/DashboardApp/DashboardEditorView/dashboardSaveQueue";
-import { upgradeAvaPageData } from "@/views/DashboardApp/AvaPage/utils/upgradeAvaPageData";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { AvaPageData } from "@/views/DashboardApp/AvaPage/AvaPage.types";
@@ -26,20 +27,20 @@ vi.mock("@/clients/dashboards/DashboardClient/DashboardClient", () => {
     DashboardClient: {
       getById,
       QueryKeys: {
-        getAll: () => ["dashboards"],
-        getById: ({ id }: { id: string }) => ["dashboards", id],
+        getAll: () => {return ["dashboards"]},
+        getById: ({ id }: { id: string }) => {return ["dashboards", id]},
       },
     },
   };
 });
 vi.mock("@/clients/UserClient", () => {
-  return { UserClient: { canAccessResource: async () => true } };
+  return { UserClient: { canAccessResource: async () => {return true} } };
 });
 vi.mock("@/clients/dashboards/updateDashboardRowIfUnchanged", () => {
   return { updateDashboardRowIfUnchanged: updateIfUnchanged };
 });
 vi.mock("$/db/supabase/AvaSupabase", () => {
-  return { AvaSupabase: { db: () => ({}) } };
+  return { AvaSupabase: { db: () => {return {}} } };
 });
 vi.mock("@/config/AvaQueryClient", () => {
   return { AvaQueryClient: { invalidateQueries: async () => {} } };
@@ -58,7 +59,7 @@ vi.mock(
   () => {
     return {
       getDashboardTitleFromPuckData: (data: AvaPageData) => {
-        return data.root.props.title;
+        return data.root.props?.title;
       },
     };
   },
@@ -75,10 +76,13 @@ function _deferred<T>() {
   return { promise, resolve };
 }
 
-function _page(title: string, ids: readonly string[] = []): AvaPageData {
+function _page(options: {
+  title: string;
+  ids?: readonly string[];
+}): AvaPageData {
   return upgradeAvaPageData({
-    root: { props: { title } },
-    content: ids.map((id) => {
+    root: { props: { title: options.title } },
+    content: (options.ids ?? []).map((id) => {
       return {
         type: "HeadingBlock" as const,
         props: { id, text: id, level: 2 as const, align: "left" as const },
@@ -89,14 +93,14 @@ function _page(title: string, ids: readonly string[] = []): AvaPageData {
 
 function _store() {
   let revision = 0;
-  let row = {
+  let row = createPartialDoubleForTest<Dashboard.T>({
     id: DASHBOARD_ID,
     workspaceId: WORKSPACE_ID,
     name: "Initial",
-    config: _page("Initial"),
+    config: _page({ title: "Initial" }),
     updatedAt: "2026-12-21T00:00:00.000Z",
-  } as Dashboard.T;
-  const read = () => structuredClone(row);
+  });
+  const read = () => {return structuredClone(row)};
   const write = (data: { name?: string; config?: Dashboard.T["config"] }) => {
     revision += 1;
     row = {
@@ -113,11 +117,9 @@ function _store() {
     if (options.dashboard.updatedAt !== row.updatedAt) {
       return undefined;
     }
-    return write(
-      camelCaseKeysDeep(options.dbUpdate) as Dashboard.T<"Update">,
-    );
+    return write(camelCaseKeysDeep(options.dbUpdate) as Dashboard.T<"Update">);
   };
-  getById.mockImplementation(async () => read());
+  getById.mockImplementation(async () => {return read()});
   updateIfUnchanged.mockImplementation(conditional);
   const saveAsync: QueuedDashboardSave["saveAsync"] = async ({ data }) => {
     return write(data);
@@ -125,13 +127,15 @@ function _store() {
   return { read, write, conditional, saveAsync };
 }
 
-function _enqueueEditorSave(options: {
+type EnqueueEditorSaveOptions = {
   store: ReturnType<typeof _store>;
   seed: Dashboard.T;
   data: AvaPageData;
   saveAsync?: QueuedDashboardSave["saveAsync"];
   onError?: (error: unknown) => void;
-}): void {
+};
+
+function _enqueueEditorSave(options: EnqueueEditorSaveOptions): void {
   const entry = {
     workspaceId: WORKSPACE_ID,
     dashboardId: DASHBOARD_ID,
@@ -148,12 +152,12 @@ function _enqueueEditorSave(options: {
     savedMessage: "Saved",
     queryClient: new QueryClient(),
     saveAsync: options.saveAsync ?? options.store.saveAsync,
-    dispatch: {
+    dispatch: createPartialDoubleForTest<QueuedDashboardSave["dispatch"]>({
       markSaved: vi.fn(),
       markSaveFailed: vi.fn(),
-    } as QueuedDashboardSave["dispatch"],
+    }),
     onError: options.onError ?? vi.fn(),
-    isCurrentVisit: () => false,
+    isCurrentVisit: () => {return false},
   };
   enqueueDashboardSave(entry);
 }
@@ -164,17 +168,17 @@ function _saveCard() {
     dashboardId: DASHBOARD_ID,
     edit: {
       kind: "insert",
-      item: _page("Initial", ["card-block"]).content[0]!,
+      item: _page({ title: "Initial", ids: ["card-block"] }).content[0]!,
       placement: { edge: "bottom", fallback: false },
     },
-    isCurrent: () => true,
-    isEditing: () => false,
+    isCurrent: () => {return true},
+    isEditing: () => {return false},
   });
 }
 
 beforeEach(() => {
   resetDashboardSaveQueuesForTest();
-  prepareDocument.mockImplementation(async ({ data }) => data);
+  prepareDocument.mockImplementation(async ({ data }) => {return data});
 });
 
 afterEach(() => {
@@ -202,14 +206,16 @@ describe("card and editor saves against the same persisted dashboard", () => {
     _enqueueEditorSave({
       store,
       seed: staleSeed,
-      data: _page("Editor title"),
+      data: _page({ title: "Editor title" }),
       onError,
     });
     await waitForPendingDashboardSaves(DASHBOARD_ID);
 
     expect((store.read().config as AvaPageData).content).toEqual(
       expect.arrayContaining([
-        expect.objectContaining({ props: expect.objectContaining({ id: "card-block" }) }),
+        expect.objectContaining({
+          props: expect.objectContaining({ id: "card-block" }),
+        }),
       ]),
     );
     expect(onError).toHaveBeenCalledWith(expect.any(Error));
@@ -223,7 +229,7 @@ describe("card and editor saves against the same persisted dashboard", () => {
     _enqueueEditorSave({
       store,
       seed: firstSeed,
-      data: _page("First editor", ["editor-first"]),
+      data: _page({ title: "First editor", ids: ["editor-first"] }),
       saveAsync: async (args) => {
         firstEditorWrite.resolve();
         await releaseFirstEditor.promise;
@@ -250,7 +256,7 @@ describe("card and editor saves against the same persisted dashboard", () => {
     _enqueueEditorSave({
       store,
       seed: secondSeed,
-      data: _page("Second editor", ["editor-first", "editor-second"]),
+      data: _page({ title: "Second editor", ids: ["editor-first", "editor-second"] }),
       saveAsync: async (args) => {
         secondEditorWrite.resolve();
         await releaseSecondEditor.promise;
@@ -260,8 +266,10 @@ describe("card and editor saves against the same persisted dashboard", () => {
     releaseConflict.resolve();
     await secondEditorWrite.promise;
     let cardSettled = false;
-    void card.then(() => { cardSettled = true; });
-    await new Promise((resolve) => setTimeout(resolve, 0));
+    void card.then(() => {
+      cardSettled = true;
+    });
+    await new Promise((resolve) => {return setTimeout(resolve, 0)});
     expect(cardSettled).toBe(false);
     expect(updateIfUnchanged).toHaveBeenCalledTimes(1);
 
@@ -269,8 +277,11 @@ describe("card and editor saves against the same persisted dashboard", () => {
     expect(await card).toEqual({ kind: "saved" });
     await waitForPendingDashboardSaves(DASHBOARD_ID);
     expect(store.read().name).toBe("Second editor");
-    expect((store.read().config as AvaPageData).content.map((item) => item.props.id))
-      .toEqual(["editor-first", "editor-second", "card-block"]);
+    expect(
+      (store.read().config as AvaPageData).content.map((item) => {
+        return item.props.id;
+      }),
+    ).toEqual(["editor-first", "editor-second", "card-block"]);
   });
 
   it("keeps loader waits pending while only a card write is in flight", async () => {
@@ -289,24 +300,28 @@ describe("card and editor saves against the same persisted dashboard", () => {
       loaderSettled = true;
       return getById({ id: DASHBOARD_ID });
     });
-    await new Promise((resolve) => setTimeout(resolve, 0));
+    await new Promise((resolve) => {return setTimeout(resolve, 0)});
     expect(loaderSettled).toBe(false);
     releaseCard.resolve();
     expect(await card).toEqual({ kind: "saved" });
     const loadedRow = await loader;
-    expect((loadedRow.config as AvaPageData).content[0]?.props.id).toBe("card-block");
+    expect((loadedRow.config as AvaPageData).content[0]?.props.id).toBe(
+      "card-block",
+    );
     expect(loaderSettled).toBe(true);
   });
 
   it("returns editor without a persisted write when the target editor is open", async () => {
     const store = _store();
-    expect(await saveDashboardEdit({
-      workspaceId: WORKSPACE_ID,
-      dashboardId: DASHBOARD_ID,
-      edit: { kind: "rename", title: "Editor title" },
-      isCurrent: () => true,
-      isEditing: () => true,
-    })).toEqual({ kind: "editor" });
+    expect(
+      await saveDashboardEdit({
+        workspaceId: WORKSPACE_ID,
+        dashboardId: DASHBOARD_ID,
+        edit: { kind: "rename", title: "Editor title" },
+        isCurrent: () => {return true},
+        isEditing: () => {return true},
+      }),
+    ).toEqual({ kind: "editor" });
     expect(updateIfUnchanged).not.toHaveBeenCalled();
     expect(store.read().name).toBe("Initial");
     await waitForPendingDashboardSaves(DASHBOARD_ID);

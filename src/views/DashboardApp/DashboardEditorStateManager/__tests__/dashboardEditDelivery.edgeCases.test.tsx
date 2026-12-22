@@ -160,7 +160,12 @@ describe("DashboardEditBridge staging, receipts, and direct navigation", () => {
 
     const item = {
       type: "HeadingBlock" as const,
-      props: { id: "h-1", text: "Intro", level: 2 as const, align: "left" as const },
+      props: {
+        id: "h-1",
+        text: "Intro",
+        level: 2 as const,
+        align: "left" as const,
+      },
     };
     const epoch = captured.bridge!.getRoute().epoch;
     act(() => {

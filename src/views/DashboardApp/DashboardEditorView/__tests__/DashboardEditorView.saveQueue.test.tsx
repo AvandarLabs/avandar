@@ -1,9 +1,15 @@
+import "./DashboardEditorView.saveQueue.setup";
+import {
+  pendingSaves,
+  saveDashboard,
+  storedRows,
+} from "./DashboardEditorView.saveQueue.fixtures";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@/test-utils";
-import { DashboardEditorStateManager } from "@/views/DashboardApp/DashboardEditorStateManager/DashboardEditorStateManager";
 import { DashboardEditBridge } from "@/views/DashboardApp/DashboardEditorStateManager/DashboardEditBridge";
+import { DashboardEditorStateManager } from "@/views/DashboardApp/DashboardEditorStateManager/DashboardEditorStateManager";
 import {
   resetDashboardSaveQueuesForTest,
   waitForPendingDashboardSaves,
@@ -116,20 +122,6 @@ vi.mock(
   },
 );
 
-type PendingSave = {
-  args: { id: string; data: { name: string; config: unknown } };
-  resolve: () => void;
-  reject: (err: Error) => void;
-};
-
-const { pendingSaves, saveDashboard, storedRows } = vi.hoisted(() => {
-  return {
-    pendingSaves: [] as PendingSave[],
-    saveDashboard: vi.fn(),
-    storedRows: new Map<string, Dashboard.T>(),
-  };
-});
-
 vi.mock("@tanstack/react-router", async (importOriginal) => {
   const actual =
     await importOriginal<typeof import("@tanstack/react-router")>();
@@ -137,54 +129,6 @@ vi.mock("@tanstack/react-router", async (importOriginal) => {
     ...actual,
     useNavigate: () => {
       return vi.fn();
-    },
-  };
-});
-
-vi.mock("@/clients/dashboards/DashboardClient/DashboardClient", () => {
-  return {
-    DashboardClient: {
-      getById: async ({ id }: { id: string }) => {
-        return storedRows.get(id);
-      },
-      QueryKeys: {
-        getAll: () => {
-          return ["dashboards", "all"];
-        },
-        getById: ({ id }: { id: string }) => {
-          return ["dashboards", id];
-        },
-      },
-      useFullDelete: () => {
-        return [vi.fn(), false];
-      },
-      useUpdate: () => {
-        return [
-          {
-            async: (args: PendingSave["args"]) => {
-              saveDashboard(args);
-              return new Promise<Dashboard.T>((resolve, reject) => {
-                pendingSaves.push({
-                  args,
-                  reject,
-                  resolve: () => {
-                    const current = storedRows.get(args.id)!;
-                    const savedRow = {
-                      ...current,
-                      ...args.data,
-                      config: args.data.config as Dashboard.T["config"],
-                      updatedAt: new Date(Date.parse(current.updatedAt) + 1).toISOString(),
-                    };
-                    storedRows.set(args.id, savedRow);
-                    resolve(savedRow);
-                  },
-                });
-              });
-            },
-          },
-          false,
-        ];
-      },
     },
   };
 });

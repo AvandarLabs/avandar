@@ -4,35 +4,53 @@ import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForT
 import { applyHostedDashboardEdit } from "@/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/applyHostedDashboardEdit";
 import { createHostedDashboardNameMasker } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/attachDashboardInventory";
 import { buildAgentTurnInputs } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/buildAgentTurnInputs";
-import { askConversationDataAgent } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers";
 import { createConversationAgentHost } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/createConversationAgentHost/createConversationAgentHost";
+import { askConversationDataAgent } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers";
+import { createSqlPlaceholderVault } from "@/lib/agent/dataAgent/pagePrivacy/SqlPlaceholderVault";
 import { createInnerHost } from "./__tests__/createPlaceholderRestoringHost.fixtures";
 import { createPlaceholderRestoringHost } from "./createPlaceholderRestoringHost";
-import { createSqlPlaceholderVault } from "@/lib/agent/dataAgent/pagePrivacy/SqlPlaceholderVault";
+import type { ApplyHostedDashboardEditOptions } from "@/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/applyHostedDashboardEdit";
 import type {
   DataAgentConversation,
   DataAgentTurnOptions,
 } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentConversation.types";
-import type { ApplyHostedDashboardEditOptions } from "@/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/applyHostedDashboardEdit";
 
 const DASHBOARD_ID = "11111111-1111-4111-8111-111111111111";
 const DASHBOARD_NAME = "Cases_Alice";
 
 function _context(name = DASHBOARD_NAME) {
   const turn = createPartialDoubleForTest<DataAgentTurnOptions>({
-    workspaceId: "workspace-dashboard-names", chatGeneration: 1,
-    apiMessages: [{ __type: "ChatClientMessage", role: "user", content: "Describe this dashboard" }],
+    workspaceId: "workspace-dashboard-names",
+    chatGeneration: 1,
+    apiMessages: [
+      {
+        __type: "ChatClientMessage",
+        role: "user",
+        content: "Describe this dashboard",
+      },
+    ],
     chatPanelDispatch: { setPendingClarification: vi.fn() },
     copy: { chartNotBuilt: "No chart" },
-    pageContext: { app: "dashboard", dashboard: { id: DASHBOARD_ID, name, tiles: [] } },
+    pageContext: {
+      app: "dashboard",
+      dashboard: { id: DASHBOARD_ID, name, tiles: [] },
+    },
   });
   const conversation = createPartialDoubleForTest<DataAgentConversation>({
-    turnRef: { current: turn }, sqlVault: createSqlPlaceholderVault(), datasets: [],
-    results: [], resultsByTurn: [], dashboardCards: [],
-    dataAgent: { ask: vi.fn().mockResolvedValue({ text: "Done." }), agent: { abort: vi.fn(), state: { messages: [] } } },
+    turnRef: { current: turn },
+    sqlVault: createSqlPlaceholderVault(),
+    datasets: [],
+    results: [],
+    resultsByTurn: [],
+    dashboardCards: [],
+    dataAgent: {
+      ask: vi.fn().mockResolvedValue({ text: "Done." }),
+      agent: { abort: vi.fn(), state: { messages: [] } },
+    },
   });
   const masker = createHostedDashboardNameMasker({
-    conversation, mask: conversation.sqlVault.maskText,
+    conversation,
+    mask: conversation.sqlVault.maskText,
   });
   masker.formatDashboardName({ dashboardId: DASHBOARD_ID, name });
   return { turn, conversation, masker };
@@ -42,17 +60,27 @@ describe("local dashboard alias restoration", () => {
   it("persists the current dashboard name inside an embedded rename reference", async () => {
     const { conversation, masker } = _context();
     let savedTitle = "";
-    const renameDashboard = vi.fn(async (request: { dashboard: string; title: string }) => {
-      savedTitle = request.title;
-      return { kind: "added_to_editor" as const };
-    });
+    const renameDashboard = vi.fn(
+      async (request: { dashboard: string; title: string }) => {
+        savedTitle = request.title;
+        return { kind: "added_to_editor" as const };
+      },
+    );
     const host = createPlaceholderRestoringHost(
-      createInnerHost({ renameDashboard }), conversation.sqlVault,
+      createInnerHost({ renameDashboard }),
+      conversation.sqlVault,
       { resolveDashboardAliasText: masker.resolveDashboardAliasText },
     );
-    expect(await host.renameDashboard!({ dashboard: "current", title: "[dashboard 1] Q4" }))
-      .toEqual({ kind: "added_to_editor" });
-    expect(renameDashboard).toHaveBeenCalledWith({ dashboard: "current", title: "Cases_Alice Q4" });
+    expect(
+      await host.renameDashboard!({
+        dashboard: "current",
+        title: "[dashboard 1] Q4",
+      }),
+    ).toEqual({ kind: "added_to_editor" });
+    expect(renameDashboard).toHaveBeenCalledWith({
+      dashboard: "current",
+      title: "Cases_Alice Q4",
+    });
     expect(savedTitle).toBe("Cases_Alice Q4");
   });
 
@@ -60,7 +88,8 @@ describe("local dashboard alias restoration", () => {
     const { conversation, masker } = _context();
     const addDashboardBlock = vi.fn().mockResolvedValue({ kind: "card_shown" });
     const host = createPlaceholderRestoringHost(
-      createInnerHost({ addDashboardBlock }), conversation.sqlVault,
+      createInnerHost({ addDashboardBlock }),
+      conversation.sqlVault,
       { resolveDashboardAliasText: masker.resolveDashboardAliasText },
     );
     await host.addDashboardBlock!({
@@ -78,49 +107,79 @@ describe("local dashboard alias restoration", () => {
     conversation.dashboardAliases?.activeByAlias.clear();
     conversation.dashboardAliases?.nameById.clear();
     const queuePendingEdit = vi.fn();
-    turn.dashboardEditor = createPartialDoubleForTest<DataAgentTurnOptions["dashboardEditor"]>({
+    turn.dashboardEditor = createPartialDoubleForTest<
+      DataAgentTurnOptions["dashboardEditor"]
+    >({
       activeDashboardId: DASHBOARD_ID,
       route: { dashboardId: DASHBOARD_ID, epoch: 1 },
       dispatch: { queuePendingEdit },
-      getState: () => ({ editorData: { root: { props: { title: "Current_Cases" } }, content: [] } }),
+      getState: () => {return {
+        editorData: {
+          root: { props: { title: "Current_Cases" } },
+          content: [],
+        },
+      }},
     });
     const host = createConversationAgentHost(conversation);
     turn.pageContext = {
-      app: "dashboard", dashboard: { id: DASHBOARD_ID, name: "Current_Cases", tiles: [] },
+      app: "dashboard",
+      dashboard: { id: DASHBOARD_ID, name: "Current_Cases", tiles: [] },
     };
     buildAgentTurnInputs({
-      conversation, turn, datasets: [], pageContext: turn.pageContext, privacy: "hosted",
+      conversation,
+      turn,
+      datasets: [],
+      pageContext: turn.pageContext,
+      privacy: "hosted",
     });
-    expect(await host.renameDashboard!({ dashboard: "current", title: "[dashboard 1] Q4" }))
-      .toEqual({ kind: "added_to_editor" });
-    expect(queuePendingEdit).toHaveBeenCalledWith(expect.objectContaining({
-      edit: { kind: "rename", title: "Current_Cases Q4" },
-    }));
+    expect(
+      await host.renameDashboard!({
+        dashboard: "current",
+        title: "[dashboard 1] Q4",
+      }),
+    ).toEqual({ kind: "added_to_editor" });
+    expect(queuePendingEdit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        edit: { kind: "rename", title: "Current_Cases Q4" },
+      }),
+    );
   });
 
   it.each(["[dashboard 9] Q4", "[dashboard 1]"])(
     "rejects a retired or ambiguous whole-title reference without persisting: %s",
     async (title) => {
       const { conversation, masker } = _context();
-      const renameDashboard = vi.fn().mockResolvedValue({ kind: "added_to_editor" });
+      const renameDashboard = vi
+        .fn()
+        .mockResolvedValue({ kind: "added_to_editor" });
       const host = createPlaceholderRestoringHost(
-        createInnerHost({ renameDashboard }), conversation.sqlVault,
+        createInnerHost({ renameDashboard }),
+        conversation.sqlVault,
         { resolveDashboardAliasText: masker.resolveDashboardAliasText },
       );
-      expect(await host.renameDashboard!({ dashboard: "current", title })).toEqual({ kind: "invalid" });
+      expect(
+        await host.renameDashboard!({ dashboard: "current", title }),
+      ).toEqual({ kind: "invalid" });
       expect(renameDashboard).not.toHaveBeenCalled();
     },
   );
 
   it("rejects a title that exceeds the chat limit after its local name is restored", async () => {
     const { conversation, masker } = _context("A".repeat(199));
-    const renameDashboard = vi.fn().mockResolvedValue({ kind: "added_to_editor" });
+    const renameDashboard = vi
+      .fn()
+      .mockResolvedValue({ kind: "added_to_editor" });
     const host = createPlaceholderRestoringHost(
-      createInnerHost({ renameDashboard }), conversation.sqlVault,
+      createInnerHost({ renameDashboard }),
+      conversation.sqlVault,
       { resolveDashboardAliasText: masker.resolveDashboardAliasText },
     );
-    expect(await host.renameDashboard!({ dashboard: "current", title: "[dashboard 1] Q4" }))
-      .toEqual({ kind: "invalid" });
+    expect(
+      await host.renameDashboard!({
+        dashboard: "current",
+        title: "[dashboard 1] Q4",
+      }),
+    ).toEqual({ kind: "invalid" });
     expect(renameDashboard).not.toHaveBeenCalled();
   });
 
@@ -129,28 +188,42 @@ describe("local dashboard alias restoration", () => {
     const modelText = "Open [dashboard 1]; missing [dashboard 9].";
     conversation.dataAgent.ask = vi.fn().mockResolvedValue({ text: modelText });
     const result = await askConversationDataAgent({
-      conversations: new Map(), turn,
-      createConversation: async () => conversation,
-      buildTurnInputs: (current, context) => buildAgentTurnInputs({
-        conversation: current, turn, datasets: [], pageContext: turn.pageContext,
-        privacy: "hosted", isNewConversation: context?.isNew,
-      }),
+      conversations: new Map(),
+      turn,
+      createConversation: async () => {return conversation},
+      buildTurnInputs: (current, context) =>
+        {return buildAgentTurnInputs({
+          conversation: current,
+          turn,
+          datasets: [],
+          pageContext: turn.pageContext,
+          privacy: "hosted",
+          isNewConversation: context?.isNew,
+        })},
     });
-    expect(result.content).toEqual([{ type: "text", text: "Open Cases_Alice; missing [dashboard]." }]);
-    expect(HostedAnswerText.getModelText({ text: "", metadata: result.metadata })).toBe(modelText);
+    expect(result.content).toEqual([
+      { type: "text", text: "Open Cases_Alice; missing [dashboard]." },
+    ]);
+    expect(
+      HostedAnswerText.getModelText({ text: "", metadata: result.metadata }),
+    ).toBe(modelText);
     expect(JSON.stringify(result.metadata)).not.toContain(DASHBOARD_NAME);
   });
 
   it("rejects an unresolved alias-shaped hosted title before editor delivery", async () => {
     const queuePendingEdit = vi.fn();
-    const result = await applyHostedDashboardEdit(createPartialDoubleForTest<ApplyHostedDashboardEditOptions>({
-      response: { dashboardRename: { title: "[dashboard 9] Q4" } },
-      currentPageContext: { app: "dashboards", dashboardId: DASHBOARD_ID },
-      workspaceId: "workspace-dashboard-names",
-      isGenerationStale: () => false,
-      dashboardEditorStateRef: { current: { editorData: { root: { props: {} }, content: [] } } },
-      dashboardEditorDispatch: { queuePendingEdit },
-    }));
+    const result = await applyHostedDashboardEdit(
+      createPartialDoubleForTest<ApplyHostedDashboardEditOptions>({
+        response: { dashboardRename: { title: "[dashboard 9] Q4" } },
+        currentPageContext: { app: "dashboards", dashboardId: DASHBOARD_ID },
+        workspaceId: "workspace-dashboard-names",
+        isGenerationStale: () => {return false},
+        dashboardEditorStateRef: {
+          current: { editorData: { root: { props: {} }, content: [] } },
+        },
+        dashboardEditorDispatch: { queuePendingEdit },
+      }),
+    );
     expect(result.retrySource?.dashboardAction).toBe("rename:failed");
     expect(queuePendingEdit).not.toHaveBeenCalled();
   });
