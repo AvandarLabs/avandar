@@ -139,10 +139,11 @@ own draft.
    [the short form](structure.md#the-short-form), walk it against Shape of
    the solution instead, and confirm each item after its explanation keeps
    the length [the short form](structure.md#the-short-form) sets: a decision
-   in at most two sentences, a scope boundary in one, a question in one or
-   two. Shorten an item that runs longer without dropping its claim, or
-   report it when it cannot be shortened. Cut a decision that only restates a
-   question, or that rejects an alternative nobody would choose.
+   in at most two sentences, a scope boundary in one, and each part of a
+   question in one or two. Shorten an item that runs longer without dropping
+   its claim, or report it when it cannot be shortened. Cut a decision that
+   only restates a question, or that rejects an alternative nobody would
+   choose.
 
 3. **Read only the headings and each section's first sentence.** If that alone
    does not tell the story of the change, the structure is wrong, and no detail
@@ -200,12 +201,15 @@ own draft.
 
 8. **Check the opening sections and the appendices against their contracts.**
    Purpose and Background technical context come first, in that order, and
-   after Sources, or after Open questions when nothing is cited, come
-   Appendix A. Manual testing and Appendix B. Glossary, in
-   that order, each heading directly after its page-break line, per
+   after the last numbered section come Appendix A. Manual testing and
+   Appendix B. Glossary, in that order, each heading directly after its page-break line, per
    [Sections](structure.md#sections). In
    [the short form](structure.md#the-short-form), the only numbered sections
    are Purpose, Background technical context, and Shape of the solution.
+   Every open question has a recommendation and an alternative, per
+   [Open questions](structure.md#open-questions). Report one that does not,
+   under an id, because supplying either adds a claim. Never report that a
+   walkthrough has no open questions.
    Purpose is one problem paragraph and one bullet per strand (in the short
    form, one per change, with no section numbers), and every bullet passes
    [Purpose](purpose.md): it leads with a verb, says what changes rather than

@@ -80,9 +80,13 @@ way, numbering and marking follow
 ## Marking glossary terms in the text
 
 Every use of a glossary term in the text carries the entry's number as a
-superscript straight after the word: `column ID<sup>G1</sup>`. The `G` and the
-raised type keep a marker distinct from a citation, which stays a bracketed
-numeral on the line, `[1]`, per [Citations](code-and-citations.md#citations).
+superscript straight after it: `registry<sup>G2</sup>`. After a term of several
+words, the marker opens with a no-break space inside the tag, so it stands off
+from the last word instead of looking like that word's alone.
+`markdown-to-pdf` 0.22.1 and later always print it on the same line as that
+word. The `G` and the raised type keep a marker distinct from a citation, which
+stays a bracketed numeral on the line, `[1]`, per
+[Citations](code-and-citations.md#citations).
 
 - **The first use in each block is marked.** A block is a paragraph, a list
   item, or a table cell. Later uses in the same block are not marked, because

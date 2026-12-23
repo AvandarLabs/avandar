@@ -27,6 +27,7 @@ Contents:
 - [Prepared date](#prepared-date)
 - [Blast radius](#blast-radius)
 - [Sections](#sections)
+- [Open questions](#open-questions)
 - [The short form](#the-short-form)
 - [Rules](#rules)
 
@@ -274,17 +275,18 @@ carry the specifics.
    can parse on its own, per
    [Writing for a reader new to this code](../contracts/prose.md#writing-for-a-reader-new-to-this-code). A
    decision with no rejected alternative is not a decision, it is narration:
-   cut it, or say plainly that the choice was arbitrary. Cite precedent per
+   cut it, or say plainly that the choice was arbitrary. When nothing records
+   why a choice was made, say that in place of the reason. Cite precedent per
    [Citations](code-and-citations.md#citations).
 7. **Deliberately not handled.** Scope boundaries and known gaps, so the
    reviewer does not spend attention rediscovering them.
-8. **Open questions.** Explicit asks for the reviewer, each answerable.
+8. **Open questions,** only when there is a genuine one, per
+   [Open questions](#open-questions).
 9. **Sources.** The numbered reference list, present whenever the body cites
    anything.
 
-Then, after Sources, or after Open questions when nothing is cited, two
-appendices. They are lettered rather than numbered, so
-adding either never shifts a section number:
+Then, after the last numbered section, two appendices. They are lettered rather
+than numbered, so adding either never shifts a section number:
 
 - **Appendix A. Manual testing.** Numbered steps the reviewer can follow to
   exercise the change themselves. See [Manual testing](manual-testing.md).
@@ -303,6 +305,48 @@ break goes: never add one to move a figure or a section onto a fresh page.
 There is no reading-order or navigation section. Mapping sections to code is
 the explainer threads' job, per [Explainer threads](../contracts/explainers.md#explainer-threads), because
 the walkthrough stands alone.
+
+## Open questions
+
+This section is optional. A walkthrough without it is complete, so never look
+for a question to fill it. With no genuine question, leave out the heading (in
+the short form, the `Questions for the reviewer:` lead-in) and everything
+under it.
+
+A question is genuine when both of these hold:
+
+- **It is still open.** The code does not answer it, and nobody has decided it.
+  A choice already made belongs in Decisions, however close the call was.
+- **The reviewer's answer can change something:** the code, the scope, or
+  whether the change merges as it is.
+
+| Not an open question | What to do with it |
+| --- | --- |
+| A reason nobody recorded, such as why a retry stops at three | Say in the decision that the reason is not recorded |
+| Something the author can settle by reading the code or running a check | Settle it, and state the result |
+| A gap left on purpose | Put it in Deliberately not handled |
+| A point the reviewer is likely to misread or ask about first | Explain it in its strand |
+
+Give the reviewer everything needed to answer: the question in bold, the
+recommended answer with its reason, and each real alternative with what
+choosing it would mean. Say which one the code does now. A question with no
+recommendation or no alternative is unfinished: complete it or drop it, because
+`save-artifact.py` refuses to publish it.
+
+In the full form, the sentence that opens the section says these choices are
+not settled, so that nobody reads them as decisions:
+
+```markdown
+## 8. Open questions
+
+These choices are not settled, and each one needs the reviewer's answer.
+
+1. **Should an upload stop retrying after three failures?**
+   - **Recommendation:** Yes, as the code does now. A file the server rejects
+     fails every time, and stopping is what shows the user the error.
+   - **Alternative:** Retry until the upload succeeds. It would survive a long
+     network outage, but a rejected file would never show an error.
+```
 
 ## The short form
 
@@ -328,15 +372,15 @@ numbered 1 to 3. It opens with the same
    - `Decisions:` a bulleted list, each decision in at most two sentences in
      all: the choice, in bold, then the alternative it rejected and why;
    - `Not handled:` a bulleted list, each scope boundary in one sentence;
-   - `Questions for the reviewer:` a numbered list, each question in one or
-     two sentences.
+   - `Questions for the reviewer:` a numbered list in the shape
+     [Open questions](#open-questions) sets, and only for a question that
+     passes its test. The question, the recommendation, and each alternative
+     take one or two sentences each.
 
-   A decision whose reason the code does not record is a question, so it is
-   written once, as a question. A decision whose rejected alternative nobody
-   would choose is narration, and comes out. A figure belongs here only when
-   it shows what the prose cannot. An item that cannot be said at its length
-   is either a strand, which means the plan chose the wrong form, or detail
-   for an explainer thread.
+   A decision whose rejected alternative nobody would choose is narration, and
+   comes out. A figure belongs here only when it shows what the prose cannot.
+   An item that cannot be said at its length is either a strand, which means
+   the plan chose the wrong form, or detail for an explainer thread.
 
 Then Appendix A. Manual testing and Appendix B. Glossary, as in the full form,
 each on its own page.
@@ -358,7 +402,7 @@ expected result for a small change.
 - Every rationale must stand on its own without the old code in view. "We used
   to do X" fails; "do not do X, because Y" passes.
 - Name the uncertain calls. Where the author was unsure, or the decision was
-  close, say so: that is where reviewer attention pays best.
+  close, say so in the decision: that is where reviewer attention pays best.
 - Never restate the diff, never narrate file by file, and never explain a
   function whose name already does.
 - Ground the code's informal vocabulary in what a user does or sees, and never

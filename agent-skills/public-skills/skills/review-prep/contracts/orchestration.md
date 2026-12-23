@@ -203,8 +203,10 @@ about the change that the code does not say. Write it once, before the first
 dispatch, in at most 40 lines in `<scratch>/intent.md`, labeled as unverified
 session knowledge: what the change is for in product terms, each decision
 made with the alternative rejected and why, what was deliberately left out,
-and what the user wants a reviewer to look at. When the session knows nothing
-beyond the code, say so in the author's brief in place of the path.
+what the user wants a reviewer to look at, and any choice the user has left to
+the reviewer, with the recommended answer and the alternatives. When the
+session knows nothing beyond the code, say so in the author's brief in place of
+the path.
 
 | Role | Receives, beyond the common brief | Never receives |
 | --- | --- | --- |
@@ -243,7 +245,7 @@ then write one row per reported item into a new decision file:
 | P3 | accept | | |
 | P4 | correct | Keep "per workspace": the limit is not global | The proposal dropped the scope |
 | P7 | reject | | The original is the claim the change exists to make |
-| Q2 | correct | Add to Open questions: why the retry stops at three | Neither the code nor the intent brief says |
+| Q2 | correct | Say that no reason is recorded for stopping after three retries | Neither the code nor the intent brief says |
 | R2 | restore | | The correction contradicts the measured result |
 ```
 
@@ -261,10 +263,14 @@ then write one row per reported item into a new decision file:
   is imprecise, and reject one that changes what the change was for. The
   reviser checks every `[adds fact]` against the code.
 - **`Q`:** accept when the code or the intent brief answers it, and the
-  reviser writes the answer. When neither does, correct it into an Open
-  question, because a rationale the code does not hold is never invented.
+  reviser writes the answer. When neither does, correct it to say so in the
+  text, because a rationale the code does not hold is never invented. Turn it
+  into an open question only when it passes the test in
+  [Open questions](../walkthrough/structure.md#open-questions), and give the
+  recommendation and the alternatives in the instruction.
 - **`U` and `S`:** accept a missing capture or a missing plan answer unless
-  the capture is genuinely blocked.
+  the capture is genuinely blocked. For an unfinished open question, write a
+  `correct` row that supplies what is missing or removes the question.
 - **`R`:** read every change and its evidence. The subagent read the code more
   recently, you know what the change was for, and neither alone is a good
   judge of a disputed claim.
