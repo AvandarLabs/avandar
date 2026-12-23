@@ -65,7 +65,7 @@ const STAGGER_FRAMES = 12;
 const BRACE_FRAMES = 8;
 const BRACE_FLOOR = 103;
 const TOTAL_FLOOR = 112;
-const LOOP_FADE_AT = 168;
+const LOOP_FRAMES = 180;
 const READING_HOLD_FRAMES = 18;
 const NAME_BASELINE = 326;
 const NAME_FONT_SIZE = 14;
@@ -128,29 +128,40 @@ function _getTravel(motion: Motion): number {
   return Math.max(1, motion.scale(TRAVEL_FRAMES));
 }
 
-function _getBraceDuration(motion: Motion): number {
-  const authored = Math.max(1, motion.scale(BRACE_FRAMES));
-  const latest = LOOP_FADE_AT - READING_HOLD_FRAMES - BRACE_FLOOR - 1;
-  return Math.min(authored, latest);
+function _getLoopFadeAt(motion: Motion): number {
+  return LOOP_FRAMES - motion.loopFade.graphic;
 }
+
+function _getBraceDuration({
+  motion,
+  fadeAt,
+}: Readonly<{ motion: Motion; fadeAt: number }>): number {
+  const authored = Math.max(1, motion.scale(BRACE_FRAMES));
+  const latest = fadeAt - READING_HOLD_FRAMES - BRACE_FLOOR - 1;
+  return Math.min(authored, Math.max(1, latest));
+}
+
+type GetCappedStaggerOptions = {
+  motion: Motion;
+  travel: number;
+  braceDuration: number;
+  expenseCount: number;
+  fadeAt: number;
+};
 
 function _getCappedStagger({
   motion,
   travel,
   braceDuration,
   expenseCount,
-}: Readonly<{
-  motion: Motion;
-  travel: number;
-  braceDuration: number;
-  expenseCount: number;
-}>): number {
+  fadeAt,
+}: Readonly<GetCappedStaggerOptions>): number {
   const authored = motion.scaleStagger(STAGGER_FRAMES);
   const gaps = expenseCount - 1;
   if (gaps <= 0) {
     return authored;
   }
-  const latestLastLand = LOOP_FADE_AT - READING_HOLD_FRAMES - braceDuration - 2;
+  const latestLastLand = fadeAt - READING_HOLD_FRAMES - braceDuration - 2;
   const maxStagger = (latestLastLand - DEPART_AT - travel) / gaps;
   return Math.min(authored, Math.max(0, maxStagger));
 }
@@ -269,13 +280,15 @@ export function useSchoolCostSatchelPresentation({
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const motion = GraphicThemeHooks.useGraphicMotion();
   const ordered = _getOrderedExpenses(input);
+  const fadeAt = _getLoopFadeAt(motion);
   const travel = _getTravel(motion);
-  const braceDuration = _getBraceDuration(motion);
+  const braceDuration = _getBraceDuration({ motion, fadeAt });
   const stagger = _getCappedStagger({
     motion,
     travel,
     braceDuration,
     expenseCount: ordered.length,
+    fadeAt,
   });
   const expenses = _getExpensePresentations({
     expenses: ordered,

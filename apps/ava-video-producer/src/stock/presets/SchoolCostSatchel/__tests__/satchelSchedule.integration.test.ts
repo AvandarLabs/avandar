@@ -43,27 +43,57 @@ function _render({
     }),
   );
 }
-function _renderAtMotion({
-  frame,
-  input,
-  tempo,
-  staggerScale,
-}: Readonly<{
+type RenderAtMotionOptions = {
   frame: number;
   input: Input;
   tempo: number;
   staggerScale: number;
-}>): string {
-  const theme = VideoThemeSnapshots.fromLibrary({
+  loopFade?: number;
+};
+
+function _getClassicMotionTheme({
+  tempo,
+  staggerScale,
+  loopFade,
+}: Readonly<{
+  tempo: number;
+  staggerScale: number;
+  loopFade?: number;
+}>): ReturnType<typeof VideoThemeSnapshots.fromLibrary> {
+  return VideoThemeSnapshots.fromLibrary({
     library: BUILT_IN_VIDEO_THEMES,
     themeId: "classic",
     patches: [
       {
         other: {
-          video: { semantic: { motion: { tempo, staggerScale } } },
+          video: {
+            semantic: {
+              motion: {
+                tempo,
+                staggerScale,
+                ...(loopFade === undefined
+                  ? {}
+                  : { loopFade: { graphic: loopFade } }),
+              },
+            },
+          },
         },
       },
     ],
+  });
+}
+
+function _renderAtMotion({
+  frame,
+  input,
+  tempo,
+  staggerScale,
+  loopFade,
+}: Readonly<RenderAtMotionOptions>): string {
+  const theme = _getClassicMotionTheme({
+    tempo,
+    staggerScale,
+    loopFade,
   });
   return renderToStaticMarkup(
     createElement(VideoThemeProvider, {
@@ -156,15 +186,19 @@ test("every tempo, stagger and expense count still shows the total before the lo
     };
     [0.8, 1, 1.5].forEach((tempo) => {
       [0, 1, 2, 3].forEach((staggerScale) => {
-        [150, 165].forEach((frame) => {
-          _assertHoldShowsTotal({
-            markup: _renderAtMotion({
-              frame,
+        [12, 30].forEach((loopFade) => {
+          const fadeAt = 180 - loopFade;
+          [fadeAt - 18, fadeAt - 3].forEach((frame) => {
+            _assertHoldShowsTotal({
+              markup: _renderAtMotion({
+                frame,
+                input,
+                tempo,
+                staggerScale,
+                loopFade,
+              }),
               input,
-              tempo,
-              staggerScale,
-            }),
-            input,
+            });
           });
         });
       });
