@@ -16,6 +16,16 @@ export function ParcelMeasurements({
     <g>
       {input.showDimensions ? (
         <LabelSlots
+          fits={[
+            {
+              slotId: `parcels.${index}.dimensions`,
+              fieldPath: ["parcels", index],
+            },
+            {
+              slotId: `parcels.${index}.insetDimensions`,
+              fieldPath: ["setback"],
+            },
+          ]}
           labels={[
             [`${parcel.width} × ${parcel.height}`, 640, y + 24, 290, 12, 2],
             [`${width} × ${height}`, 640, y + 58, 290, 12, 2],
@@ -23,7 +33,12 @@ export function ParcelMeasurements({
         />
       ) : undefined}
       {width === 0 || height === 0 ? (
-        <LabelSlots labels={[[input.copy.empty, 640, y + 92, 290, 12, 3]]} />
+        <LabelSlots
+          fits={[
+            { slotId: `parcels.${index}.empty`, fieldPath: ["copy", "empty"] },
+          ]}
+          labels={[[input.copy.empty, 640, y + 92, 290, 12, 3]]}
+        />
       ) : undefined}
     </g>
   );

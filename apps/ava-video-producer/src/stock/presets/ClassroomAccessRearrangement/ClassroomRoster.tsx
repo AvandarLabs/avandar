@@ -10,6 +10,10 @@ export function ClassroomRoster({ input }: Readonly<Props>): ReactNode {
       <g key={learner.id} data-classroom-roster={learner.id}>
         <FitText
           text={String(index + 1)}
+          fit={{
+            slotId: `roster.${index}.index`,
+            fieldPath: ["learners", index],
+          }}
           x={735}
           y={142 + index * 60}
           width={24}
@@ -19,6 +23,10 @@ export function ClassroomRoster({ input }: Readonly<Props>): ReactNode {
         />
         <FitText
           text={learner.label}
+          fit={{
+            slotId: `roster.${index}.label`,
+            fieldPath: ["learners", index, "label"],
+          }}
           x={770}
           y={142 + index * 60}
           width={155}

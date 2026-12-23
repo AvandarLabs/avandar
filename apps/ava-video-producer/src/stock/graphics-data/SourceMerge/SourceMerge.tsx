@@ -32,6 +32,10 @@ export function SourceMerge({
         x={GRAPHIC_WIDTH - tokens.layout.graphic.margin}
         y={552}
         anchor="end"
+        fit={{
+          slotId: "displayCopy.conceptualDataFlow",
+          fieldPath: ["displayCopy", "conceptualDataFlow"],
+        }}
       >
         {getStockDisplayCopyFromDescriptor({
           descriptor: LEGACY_DISPLAY_COPY["source-merge"].conceptualDataFlow,

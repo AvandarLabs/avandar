@@ -10,6 +10,7 @@ type Props = Pick<
 export function OutreachSceneHeading(props: Readonly<Props>): ReactNode {
   return (
     <FitText
+      fit={{ slotId: "sceneLabel", fieldPath: ["sceneLabel"] }}
       text={props.input.sceneLabel}
       x={50}
       y={38}

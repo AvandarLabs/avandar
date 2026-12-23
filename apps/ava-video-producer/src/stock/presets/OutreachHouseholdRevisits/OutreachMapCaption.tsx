@@ -10,6 +10,7 @@ type Props = Pick<
 export function OutreachMapCaption(props: Readonly<Props>): ReactNode {
   return (
     <FitText
+      fit={{ slotId: "copy.map", fieldPath: ["copy", "map"] }}
       text={props.input.copy.map}
       x={50}
       y={78}

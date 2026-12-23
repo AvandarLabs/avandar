@@ -1,14 +1,25 @@
 import { useMemo, useState } from "react";
-import { EMPTY_THEME_DRAFT, type ThemeDraft } from "../ThemeDrafts/ThemeDrafts";
+import {
+  EMPTY_THEME_DRAFT,
+  type ThemeDraft,
+  type ThemeEditScope,
+} from "../ThemeDrafts/ThemeDrafts";
 import {
   type LastValidDraft,
   DraftThemeResolution,
 } from "./DraftThemeResolution";
-import type { VideoThemeLibrary } from "../../videoTheme/videoTheme.types";
+import type {
+  VideoThemeIssue,
+  VideoThemeLibrary,
+} from "../../videoTheme/videoTheme.types";
+
+const EMPTY_ISSUES: readonly VideoThemeIssue[] = [];
+const THEME_SCOPE: ThemeEditScope = { kind: "theme" };
+
 /**
  * The draft previews and exports may use: the current draft when every part
- * resolves, otherwise the last one of this theme that did, and whether the
- * current draft resolves. A preview must never receive a draft that throws.
+ * resolves, otherwise the last one of this theme that did, plus the first
+ * failing scope and its issues when invalid.
  */
 export function useValidThemeDraft(
   options: Readonly<{
@@ -16,11 +27,21 @@ export function useValidThemeDraft(
     themeId: string;
     draft: ThemeDraft;
   }>,
-): { draft: ThemeDraft; isValid: boolean } {
+): {
+  draft: ThemeDraft;
+  isValid: boolean;
+  issues: readonly VideoThemeIssue[];
+  issueScope: ThemeEditScope;
+} {
   const { library, themeId, draft } = options;
-  const isValid = useMemo(() => {
-    return DraftThemeResolution.isThemeDraftValid({ library, themeId, draft });
+  const failure = useMemo(() => {
+    return DraftThemeResolution.findFirstDraftIssues({
+      library,
+      themeId,
+      draft,
+    });
   }, [library, themeId, draft]);
+  const isValid = failure === undefined;
   const [lastValid, setLastValid] = useState<LastValidDraft>();
   const nextLastValid = DraftThemeResolution.nextLastValidDraft({
     current: lastValid,
@@ -32,10 +53,12 @@ export function useValidThemeDraft(
     setLastValid(nextLastValid);
   }
   return isValid
-    ? { draft, isValid }
+    ? { draft, isValid, issues: EMPTY_ISSUES, issueScope: THEME_SCOPE }
     : {
         draft:
           lastValid?.themeId === themeId ? lastValid.draft : EMPTY_THEME_DRAFT,
         isValid,
+        issues: failure.issues,
+        issueScope: failure.scope,
       };
 }

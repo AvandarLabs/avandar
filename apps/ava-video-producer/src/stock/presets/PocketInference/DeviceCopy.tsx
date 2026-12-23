@@ -14,14 +14,15 @@ export function DeviceCopy({ input }: Readonly<Props>): ReactNode {
     <g data-device-copy="captions">
       {input.showLabels
         ? [
-            { text: input.copy.device, y: 58 },
-            { text: input.copy.boundary, y: 532 },
-            { text: input.copy.example, y: 580 },
-          ].map(({ text, y }) => {
+            { field: "device", text: input.copy.device, y: 58 },
+            { field: "boundary", text: input.copy.boundary, y: 532 },
+            { field: "example", text: input.copy.example, y: 580 },
+          ].map(({ field, text, y }) => {
             return (
               <FitText
                 key={y}
                 {...{ text, y }}
+                fit={{ slotId: `copy.${field}`, fieldPath: ["copy", field] }}
                 x={480}
                 width={700}
                 fontSize={14}

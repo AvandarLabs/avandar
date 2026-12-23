@@ -47,7 +47,7 @@ export function ExpertiseParticipantBody({
       data-person-id={person.id}
       opacity={motion.reveal(frame, 12 + index * motion.stagger.list)}
     >
-      <ExpertiseParticipantLabels {...{ person, labelX, input }} />
+      <ExpertiseParticipantLabels {...{ person, index, labelX, input }} />
       <PersonGlyph x={x} y={290} size={72} color={accent} />
       <ExpertiseToolContact
         {...{ person, x, accent, handX, handY, tokens, isExpert }}

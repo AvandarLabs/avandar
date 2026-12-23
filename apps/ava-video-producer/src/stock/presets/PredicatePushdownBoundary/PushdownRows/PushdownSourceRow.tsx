@@ -42,6 +42,7 @@ export function PushdownSourceRow({
     <g>
       <PushdownRow
         row={row}
+        rowIndex={index}
         x={64}
         y={246 + index * 32}
         source

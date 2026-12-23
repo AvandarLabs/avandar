@@ -47,6 +47,10 @@ export function PracticeInterior({
         <Footprints finalStep={finalStep} accent={accent} />
       ) : undefined}
       <LabelSlots
+        fits={[
+          { slotId: "stops.0.label", fieldPath: ["stops", 0, "label"] },
+          { slotId: "stops.1.label", fieldPath: ["stops", 1, "label"] },
+        ]}
         labels={[
           [input.stops[0].label, 290, 190, 290, 14, 3],
           [input.stops[1].label, 650, 190, 260, 14, 3],

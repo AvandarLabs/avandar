@@ -1,9 +1,9 @@
 import { Motion } from "../../../../motion";
 import { Text } from "../../../graphics-common/Text";
-import { LabelSlots } from "../../../primitives/LabelSlots/LabelSlots";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { DetailEventLedger } from "../DetailEventLedger";
 import { makeDetailSimplificationFromInput } from "../makeDetailSimplificationFromInput";
+import { DetailLedgerLabels } from "./DetailLedgerLabels";
 import { LedgerCount } from "./LedgerCount";
 import type { Input } from "../GeometryDetailBudget.schema";
 import type { ReactNode } from "react";
@@ -20,36 +20,34 @@ export function DetailLedger({ input, frame }: Readonly<Props>): ReactNode {
   const motion = GraphicThemeHooks.useGraphicMotion();
   const counted = motion.ramp(frame, COUNT_AT, motion.scale(COUNT_FRAMES));
   const { keptIndices, removed } = makeDetailSimplificationFromInput(input);
-  const keptCount = Math.round(
-    Motion.mix({
-      t: counted,
-      from: 0,
-      to: keptIndices.length,
-    }),
-  );
-  const removedCount = Math.round(
-    Motion.mix({
-      t: counted,
-      from: 0,
-      to: removed.length,
-    }),
-  );
+  const countFromTotal = (total: number) => {
+    return Math.round(Motion.mix({ t: counted, from: 0, to: total }));
+  };
+  const keptCount = countFromTotal(keptIndices.length);
+  const removedCount = countFromTotal(removed.length);
   return (
     <g>
-      <LabelSlots
-        labels={[
-          [input.labels.kept, 480, 206, 340, 16, 3],
-          [input.labels.removed, 480, 270, 340, 16, 3],
-          [input.labels.unit, 480, 334, 420, 14, 2],
-        ]}
+      <DetailLedgerLabels labels={input.labels} />
+      <LedgerCount
+        data-kept-count={keptCount}
+        kind="kept"
+        y={210}
+        count={keptCount}
+        total={keptIndices.length}
       />
-      <LedgerCount data-kept-count={keptCount} y={210} count={keptCount} />
       <LedgerCount
         data-removed-count={removedCount}
+        kind="removed"
         y={274}
         count={removedCount}
+        total={removed.length}
       />
-      <Text x={480} y={382} size={TOLERANCE_SIZE}>
+      <Text
+        x={480}
+        y={382}
+        size={TOLERANCE_SIZE}
+        fit={{ slotId: "tolerance", fieldPath: ["tolerance"] }}
+      >
         ≤ {input.tolerance}
       </Text>
       <DetailEventLedger input={input} />

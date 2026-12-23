@@ -14,7 +14,10 @@ export function ProseHeadings({ input, frame }: Readonly<Props>): ReactNode {
   return (
     <g>
       <g opacity={motion.ramp(frame, 110, motion.press.duration)}>
-        <LabelSlots labels={[[input.copy.result, 52, 280, 856, 14, 2]]} />
+        <LabelSlots
+          labels={[[input.copy.result, 52, 280, 856, 14, 2]]}
+          fits={[{ slotId: "copy.result", fieldPath: ["copy", "result"] }]}
+        />
       </g>
       <LabelSlots
         labels={[
@@ -22,6 +25,12 @@ export function ProseHeadings({ input, frame }: Readonly<Props>): ReactNode {
           [input.copy.source, 52, 96, 856, 14, 2],
           [methodMessages[input.method].message, 52, 552, 400, 14, 2],
           [reviewMessages[input.reviewState].message, 508, 552, 400, 14, 2],
+        ]}
+        fits={[
+          { slotId: "copy.context", fieldPath: ["copy", "context"] },
+          { slotId: "copy.source", fieldPath: ["copy", "source"] },
+          { slotId: "method", fieldPath: ["method"] },
+          { slotId: "reviewState", fieldPath: ["reviewState"] },
         ]}
       />
     </g>

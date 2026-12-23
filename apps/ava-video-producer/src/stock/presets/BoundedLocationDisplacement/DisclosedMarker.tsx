@@ -37,6 +37,18 @@ export function DisclosedMarker({
         role="data"
         fill={tokens.color.ground}
         anchor="middle"
+        fit={{
+          slotId: `locations.${index}.publicIndex`,
+          fieldPath: ["locations", index],
+          container: {
+            left: center.cx - 8,
+            top: center.cy - 8,
+            width: 16,
+            height: 16,
+            radius: 8,
+            stroke: 0,
+          },
+        }}
       >
         {index + 1}
       </Text>

@@ -1,6 +1,6 @@
-import { FitText } from "../../primitives/FitText/FitText";
 import { SketchedShape } from "../../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { GisBadgeNumber } from "./GisBadgeNumber";
 import type { Input } from "./GisLayerIntersectionTally.schema";
 import type { ReactNode } from "react";
 
@@ -25,6 +25,8 @@ export function HouseholdBadge({
 }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
+  const radius = 11;
+  const strokeWidth = scales.stroke(tokens.stroke.default);
   return (
     <g
       data-household-marker={household.id}
@@ -34,22 +36,13 @@ export function HouseholdBadge({
       transform={`translate(${x} ${y})`}
     >
       <SketchedShape
-        shape={{ kind: "circle", cx: 0, cy: 0, r: 11 }}
+        shape={{ kind: "circle", cx: 0, cy: 0, r: radius }}
         profile={tokens.sketch.shape}
         fill={tokens.color.surface}
         stroke={isSelected ? accent : tokens.color.inactive}
-        strokeWidth={scales.stroke(tokens.stroke.default)}
+        strokeWidth={strokeWidth}
       />
-      <FitText
-        text={String(index + 1)}
-        x={0}
-        y={4}
-        width={20}
-        fontSize={12}
-        maxLines={1}
-        anchor="middle"
-        normalizeWhitespace
-      />
+      <GisBadgeNumber {...{ index, x, y, radius, strokeWidth }} />
     </g>
   );
 }

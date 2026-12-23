@@ -5,10 +5,61 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { registerStockPresetAssertions } from "../../../../tests/helpers/registerStockPresetAssertions";
 import { SvgAttributes } from "../../../../tests/helpers/SvgAttributes";
+import { getStockRequestTextFitReport } from "../../../showcase/textFit/getStockRequestTextFitReport";
+import { BUILT_IN_VIDEO_THEMES } from "../../../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
+import { VideoThemeProvider } from "../../../videoTheme/VideoThemeProvider/VideoThemeProvider";
+import { VideoThemeSnapshots } from "../../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
+import { StockGraphic } from "../../StockGraphic/StockGraphic";
 import { ContributionWeave } from "./ContributionWeave";
 import { contributionWeaveContract } from "./ContributionWeave.contract";
 import { DEFAULT_INPUT, fixtures } from "./ContributionWeave.fixtures";
 import { inputSchema, type Input } from "./ContributionWeave.schema";
+
+test("weave example caption overflow fails preflight and direct drawing", () => {
+  const request = {
+    preset: "contribution-weave",
+    input: {
+      ...DEFAULT_INPUT,
+      copy: { ...DEFAULT_INPUT.copy, example: "W".repeat(34) },
+    },
+  } as const;
+  const theme = VideoThemeSnapshots.fromLibrary({
+    library: BUILT_IN_VIDEO_THEMES,
+    themeId: "figtree-studio",
+    patches: [
+      {
+        other: {
+          video: {
+            semantic: {
+              text: {
+                graphic: { data: { lineHeight: 3, letterSpacing: 1.8 } },
+              },
+            },
+          },
+        },
+      },
+    ],
+  });
+  const report = getStockRequestTextFitReport({ request, theme });
+  assert.ok(
+    report.issues.some(({ slotId, reason }) => {
+      return slotId === "copy.example" && reason === "height-overflow";
+    }),
+    JSON.stringify(report.issues),
+  );
+  assert.throws(() => {
+    return renderToStaticMarkup(
+      createElement(VideoThemeProvider, {
+        source: VideoThemeSnapshots.toSource({
+          snapshot: theme,
+          overrideIds: [],
+        }),
+        element: "none",
+        children: createElement(StockGraphic, { ...request, frame: 150 }),
+      }),
+    );
+  }, /copy\.example.*height-overflow/u);
+});
 
 function _assertFragmentReferencesResolveOnce({
   markup,

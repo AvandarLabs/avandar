@@ -1,7 +1,16 @@
 import { I18nProvider } from "@lingui/react";
+import { MantineThemeProvider, Popover, createTheme } from "@mantine/core";
 import { AvandarAppProvider } from "@/components/providers/AvandarAppProvider";
 import { i18n } from "@/i18n/i18n";
 import type { ReactNode } from "react";
+
+// The simulated DOM has no layout. Floating UI treats zero-size triggers as
+// clipped and hides open menus and popovers once positioning finishes.
+const TEST_THEME = createTheme({
+  components: {
+    Popover: Popover.extend({ defaultProps: { hideDetached: false } }),
+  },
+});
 
 type Props = {
   children: ReactNode;
@@ -26,7 +35,11 @@ type Props = {
 export function TestProviders({ children }: Props): JSX.Element {
   return (
     <I18nProvider i18n={i18n}>
-      <AvandarAppProvider>{children}</AvandarAppProvider>
+      <AvandarAppProvider>
+        <MantineThemeProvider theme={TEST_THEME}>
+          {children}
+        </MantineThemeProvider>
+      </AvandarAppProvider>
     </I18nProvider>
   );
 }

@@ -37,3 +37,21 @@ body,
   font: var(--atlas-font-size-14) var(--atlas-font-family-system);
   padding: var(--atlas-space-20);
 }
+
+.liveFitDiagnostics {
+  background: var(--atlas-color-player-control);
+  border-bottom: var(--atlas-border-1) solid var(--atlas-color-danger-border);
+  color: var(--atlas-color-white);
+  display: grid;
+  font: var(--atlas-font-size-13) var(--atlas-font-family-system);
+  gap: var(--atlas-space-4);
+  padding: var(--atlas-space-10) var(--atlas-space-12);
+}
+
+.liveStaleBanner {
+  background: var(--atlas-color-player-control);
+  border-bottom: var(--atlas-border-1) solid var(--atlas-color-warning-strong);
+  color: var(--atlas-color-white);
+  font: var(--atlas-font-size-12) var(--atlas-font-family-system);
+  padding: var(--atlas-space-6) var(--atlas-space-12);
+}

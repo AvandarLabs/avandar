@@ -31,7 +31,7 @@ export const COMMANDS = [
 
 /** The CLI usage text. */
 export const HELP = `Usage: pnpm video <command> <plan.json> [options]
-  validate                     Check schema, assets and media timing
+  validate [--theme ID]        Check schema, text fit, assets and media timing
   plan                         Write shot list, transcript, SRT and VTT
   preview [--theme ID]         Render composed-film stills and contact sheet
   render [--theme ID]          Require matching preview, render/gate, mix audio

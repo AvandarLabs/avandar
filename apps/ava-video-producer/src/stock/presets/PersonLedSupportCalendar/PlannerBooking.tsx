@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 
 type Props = {
   commitment: Input["commitments"][number];
+  commitmentIndex: number;
   x: number;
   y: number;
   width: number;
@@ -19,6 +20,7 @@ type Props = {
  */
 export function PlannerBooking({
   commitment,
+  commitmentIndex,
   x,
   y,
   width,
@@ -49,6 +51,7 @@ export function PlannerBooking({
         <PlannerBookingLabel
           label={commitment.label}
           bookingId={commitment.id}
+          commitmentIndex={commitmentIndex}
           {...{ x, y, width, height, accent, isProposal }}
         />
       ) : undefined}

@@ -13,10 +13,10 @@ export function StepBody({ step, accent }: Readonly<Props>): ReactNode {
   return (
     <StockRect
       data-step-body={step.id}
-      x={0}
-      y={0}
-      width={140}
-      height={110}
+      x={SpliceModuleShared.STEP_BOX.left}
+      y={SpliceModuleShared.STEP_BOX.top}
+      width={SpliceModuleShared.STEP_BOX.width}
+      height={SpliceModuleShared.STEP_BOX.height}
       rx={scales.corner(SpliceModuleShared.STEP_CORNER)}
       fill={tokens.color.surface}
       stroke={step.isInserted ? accent : tokens.color.line}

@@ -1,3 +1,4 @@
+import { MeasuredSvgText } from "../../../graphics-common/MeasuredSvgText";
 import { LabelSlots } from "../../../primitives/LabelSlots/LabelSlots";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { ReactNode } from "react";
@@ -10,17 +11,33 @@ export function BinLabel({ label, index }: Readonly<Props>): ReactNode {
   const y = 385 + Math.floor(index / 3) * 48;
   return (
     <g>
-      <text
-        x={40 + (index % 3) * 195}
-        y={y}
-        fill={tokens.color.textMuted}
-        fontFamily={tokens.text.graphic.data.fontFamily}
-        fontWeight={tokens.text.graphic.data.fontWeight}
-        fontSize={tokens.text.graphic.data.fontSize}
+      <MeasuredSvgText
+        role="data"
+        fit={{
+          slotId: `timeBins.${index}.number`,
+          fieldPath: ["timeBins", index],
+        }}
       >
-        {index + 1}
-      </text>
-      <LabelSlots labels={[[label, 58 + (index % 3) * 195, y, 175, 12, 3]]} />
+        <text
+          x={40 + (index % 3) * 195}
+          y={y}
+          fill={tokens.color.textMuted}
+          fontFamily={tokens.text.graphic.data.fontFamily}
+          fontWeight={tokens.text.graphic.data.fontWeight}
+          fontSize={tokens.text.graphic.data.fontSize}
+        >
+          {index + 1}
+        </text>
+      </MeasuredSvgText>
+      <LabelSlots
+        fits={[
+          {
+            slotId: `timeBins.${index}.label`,
+            fieldPath: ["timeBins", index, "label"],
+          },
+        ]}
+        labels={[[label, 58 + (index % 3) * 195, y, 175, 12, 3]]}
+      />
     </g>
   );
 }

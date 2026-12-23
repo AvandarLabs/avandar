@@ -16,6 +16,12 @@ export function TermLimitedRevenueShare({
   return (
     <g>
       <LabelSlots
+        fits={[
+          { slotId: "arrangement.label", fieldPath: ["arrangement", "label"] },
+          { slotId: "money.unitLabel", fieldPath: ["money", "unitLabel"] },
+          { slotId: "copy.receipts", fieldPath: ["copy", "receipts"] },
+          { slotId: "copy.example", fieldPath: ["copy", "example"] },
+        ]}
         labels={[
           [input.arrangement.label, 60, 45, 840, 18, 2],
           [input.money.unitLabel, 60, 90, 840, 14, 1],

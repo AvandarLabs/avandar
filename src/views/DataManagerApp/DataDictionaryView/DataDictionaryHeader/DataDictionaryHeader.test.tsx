@@ -50,7 +50,7 @@ vi.mock(
 );
 
 vi.mock(
-  "@/views/DataManagerApp/DataDictionaryView/DataDictionaryHeader/DataDictionaryNameField",
+  "@/views/DataManagerApp/DataDictionaryView/DataDictionaryHeader/DataDictionaryNameField/DataDictionaryNameField",
   () => {
     return {
       DataDictionaryNameField: () => {

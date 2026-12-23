@@ -1,10 +1,10 @@
 import { propEq } from "@avandar/utils";
 import { Motion } from "../../../motion";
 import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
-import { LiteralDataText } from "../../primitives/LiteralDataText/LiteralDataText";
 import { StockRect } from "../../primitives/StockRect";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { EntitySpineRowLabels } from "./EntitySpineRowLabels/EntitySpineRowLabels";
+import { SpineLiteral } from "./SpineLiteral";
 import type { Input } from "./EntitySpineAssembly.schema";
 import type { ReactNode } from "react";
 
@@ -26,6 +26,7 @@ type Props = {
 const ALIGN_FRAMES = 35;
 /** A spine row's corner before the corner style scales it. */
 const ROW_CORNER = 6;
+const SETTLED_ROW_X = 460;
 
 type GetSpineRowAttachmentOptions = {
   input: Input;
@@ -64,19 +65,57 @@ function _getSpineRowAttachment({
       easing: motion.travel.easing,
     }),
     from: 495 + index * 12,
-    to: 460,
+    to: SETTLED_ROW_X,
   });
   return { value, y, attachment, x };
 }
 
-/** One spine row receives a nullable aggregate without changing membership. */
-export function EntitySpineRow({
-  input,
-  entity,
+function _getSpineRowCard(left: number, top: number, radius: number) {
+  return {
+    left,
+    top,
+    width: 440,
+    height: 84,
+    radius,
+    stroke: 0.5,
+  };
+}
+
+function _getSpineRowLabelFit({
   index,
-  frame,
-  accent,
-}: Readonly<Props>): ReactNode {
+  card,
+}: Readonly<{ index: number; card: ReturnType<typeof _getSpineRowCard> }>) {
+  return [
+    {
+      slotId: `entities.${index}.label`,
+      fieldPath: ["entities", index, "label"],
+      container: card,
+    },
+  ];
+}
+
+function _getSpineEntityId({
+  value,
+  index,
+  card,
+}: Readonly<{
+  value: string;
+  index: number;
+  card: ReturnType<typeof _getSpineRowCard>;
+}>) {
+  return {
+    value,
+    slotId: `entities.${index}.id`,
+    fieldPath: ["entities", index, "id"],
+    container: card,
+    x: card.left + 15,
+    y: card.top + 75,
+  };
+}
+
+/** One spine row receives a nullable aggregate without changing membership. */
+export function EntitySpineRow(props: Readonly<Props>): ReactNode {
+  const { input, entity, index, frame, accent } = props;
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
   const motion = GraphicThemeHooks.useGraphicMotion();
@@ -87,6 +126,7 @@ export function EntitySpineRow({
     frame,
     motion,
   });
+  const card = _getSpineRowCard(x, y, scales.corner(ROW_CORNER));
   return (
     <g
       data-entity-row={entity.id}
@@ -102,9 +142,16 @@ export function EntitySpineRow({
         fill={tokens.color.surface}
         stroke={accent}
       />
-      <LabelSlots labels={[[entity.label, x + 15, y + 18, 200, 14, 3]]} />
-      <LiteralDataText value={entity.id} x={x + 15} y={y + 75} />
-      <EntitySpineRowLabels {...{ value, attachment, frame, input, y }} />
+      <LabelSlots
+        fits={_getSpineRowLabelFit({ index, card })}
+        labels={[[entity.label, x + 15, y + 18, 200, 14, 3]]}
+      />
+      <SpineLiteral {..._getSpineEntityId({ value: entity.id, index, card })} />
+      {/* The fixed result checks the settled card as the backdrop arrives. */}
+      <EntitySpineRowLabels
+        {...{ value, attachment, frame, input, y, index }}
+        card={value === null ? card : { ...card, left: SETTLED_ROW_X }}
+      />
     </g>
   );
 }

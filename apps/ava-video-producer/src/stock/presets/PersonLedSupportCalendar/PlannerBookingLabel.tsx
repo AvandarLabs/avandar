@@ -1,11 +1,12 @@
 import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
-import { SketchedShape } from "../../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { ProposalLabelConnector } from "./ProposalLabelConnector";
 import type { ReactNode } from "react";
 
 type Props = {
   label: string;
   bookingId: string;
+  commitmentIndex: number;
   x: number;
   y: number;
   width: number;
@@ -13,38 +14,56 @@ type Props = {
   accent: string;
   isProposal?: boolean;
 };
+function useBookingLabelFits(
+  props: Readonly<Props>,
+): Parameters<typeof LabelSlots>[0]["fits"] {
+  const { commitmentIndex, x, y, width, height, isProposal } = props;
+  const tokens = GraphicThemeHooks.useGraphicTokens();
+  const scales = GraphicThemeHooks.useGraphicShapeScales();
+  const radius = scales.corner(5);
+  const stroke = scales.stroke(tokens.stroke.default) / 2;
+  const isRough = Boolean(tokens.sketch.box.roughness);
+  return [
+    {
+      slotId: `commitments.${commitmentIndex}.${isProposal ? "proposalLabel" : "label"}`,
+      fieldPath: ["commitments", commitmentIndex, "label"],
+      container: isProposal
+        ? undefined
+        : {
+            left: x,
+            top: y,
+            width,
+            height,
+            radius,
+            stroke,
+          },
+      unsupportedGeometry: !isProposal && isRough ? "rough-pill" : undefined,
+    },
+  ];
+}
+
 /**
  * A connected caption keeps a travelling proposal clear of fixed commitments.
  */
-export function PlannerBookingLabel({
-  label,
-  bookingId,
-  x,
-  y,
-  width,
-  height,
-  accent,
-  isProposal = false,
-}: Readonly<Props>): ReactNode {
-  const tokens = GraphicThemeHooks.useGraphicTokens();
-  const scales = GraphicThemeHooks.useGraphicShapeScales();
+export function PlannerBookingLabel(props: Readonly<Props>): ReactNode {
+  const {
+    label,
+    bookingId,
+    x,
+    y,
+    width,
+    height,
+    accent,
+    isProposal = false,
+  } = props;
+  const fits = useBookingLabelFits(props);
   return (
     <g data-booking-label={bookingId}>
       {isProposal ? (
-        <g data-proposal-label-connector="">
-          <SketchedShape
-            shape={{
-              kind: "path",
-              d: `M${x + width / 2} ${y + height} L224 450 V462 H236`,
-            }}
-            profile={tokens.sketch.shape}
-            fill="none"
-            stroke={accent}
-            strokeWidth={scales.stroke(tokens.stroke.outline)}
-          />
-        </g>
+        <ProposalLabelConnector {...{ x, y, width, height, accent }} />
       ) : undefined}
       <LabelSlots
+        fits={fits}
         labels={[
           [
             label,

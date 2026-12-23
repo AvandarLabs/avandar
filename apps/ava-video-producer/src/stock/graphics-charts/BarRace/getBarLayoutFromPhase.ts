@@ -5,15 +5,15 @@ import type {
   GetBarRaceValueStateResult,
 } from "./BarRace.types";
 
-/** Supplies BarRace with frame-specific rendering geometry or progress. */
-export function getBarLayoutFromPhase({
-  accent,
-  tokens,
+/** Returns the bar's interpolated value and row position. */
+export function getBarPoseFromProgress({
   t,
   enter,
   bar,
-  i,
-}: Readonly<GetBarRaceValueStateOptions>): GetBarRaceValueStateResult {
+}: Readonly<Pick<GetBarRaceValueStateOptions, "t" | "enter" | "bar">>): Pick<
+  GetBarRaceValueStateResult,
+  "value" | "y"
+> {
   const value =
     Motion.mix({
       t,
@@ -28,6 +28,19 @@ export function getBarLayoutFromPhase({
       to: bar.to,
     }) *
       77;
+  return { value, y };
+}
+
+/** Supplies BarRace with frame-specific rendering geometry or progress. */
+export function getBarLayoutFromPhase({
+  accent,
+  tokens,
+  t,
+  enter,
+  bar,
+  i,
+}: Readonly<GetBarRaceValueStateOptions>): GetBarRaceValueStateResult {
+  const { value, y } = getBarPoseFromProgress({ t, enter, bar });
   const barColor =
     i === 0
       ? accent

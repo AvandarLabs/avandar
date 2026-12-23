@@ -19,6 +19,17 @@ export function EqualCountUnequalVolume({
   return (
     <g>
       <LabelSlots
+        fits={[
+          { slotId: "copy.count", fieldPath: ["copy", "count"] },
+          { slotId: "copy.size", fieldPath: ["copy", "size"] },
+          { slotId: "itemKind", fieldPath: ["itemKind"] },
+          {
+            slotId: "measure.basisLabel",
+            fieldPath: ["measure", "basisLabel"],
+          },
+          { slotId: "copy.proxyNote", fieldPath: ["copy", "proxyNote"] },
+          { slotId: "copy.example", fieldPath: ["copy", "example"] },
+        ]}
         labels={[
           [input.copy.count, 55, 45, 375, 14, 2],
           [input.copy.size, 440, 45, 460, 14, 1],

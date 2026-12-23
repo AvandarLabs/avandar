@@ -51,14 +51,12 @@ export function FoundationApproach({
     12 + index * motion.scaleStagger(6),
     motion.hero,
   );
+  const offsetY = _getApproachVerticalOffset({ lift, arrival });
   return (
     <g
       data-approach={approach.id}
       opacity={arrival}
-      transform={`translate(0 ${_getApproachVerticalOffset({
-        lift,
-        arrival,
-      })})`}
+      transform={`translate(0 ${offsetY})`}
     >
       <ApproachFrameAndLabel
         frame={frame}
@@ -69,6 +67,7 @@ export function FoundationApproach({
         tokens={tokens}
         scales={scales}
         x={x}
+        offsetY={offsetY}
       />
     </g>
   );

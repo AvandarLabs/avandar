@@ -1,27 +1,33 @@
-import { FitText } from "../../primitives/FitText/FitText";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { SelectionOptionLabel } from "./SelectionOptionLabel";
 import type { VideoMotion } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 import type { ResolvedVideoSemantic } from "../../../videoTheme/videoTheme.types";
+import type { TextFitContainer } from "../../textFit/textFit.types";
 import type { Input } from "./RejectAndReplace.schema";
 import type { ReactNode } from "react";
 
-type Props = { frame: number; input: Input; isReplacement: boolean };
-function _getLabelsFromSelection({
-  frame,
-  input,
-  isReplacement,
-  motion,
-  color,
-}: Readonly<
-  Props & { motion: VideoMotion; color: ResolvedVideoSemantic["color"] }
->) {
-  const option = isReplacement ? input.replacement : input.rejected;
+type Props = {
+  frame: number;
+  input: Input;
+  isReplacement: boolean;
+  container: TextFitContainer;
+};
+
+type SelectionLabelOptions = Omit<Props, "container"> & {
+  motion: VideoMotion;
+  color: ResolvedVideoSemantic["color"];
+};
+
+function _getLabelsFromSelection(options: Readonly<SelectionLabelOptions>) {
+  const { frame, input, isReplacement, motion, color } = options;
+  const optionKey = isReplacement ? "replacement" : "rejected";
+  const decisionKey = isReplacement ? "selected" : "rejected";
+  const option = input[optionKey];
   const rationale = motion.reveal(frame, isReplacement ? 108 : 60);
   return [
     {
-      text: isReplacement
-        ? input.decisionLabels.selected
-        : input.decisionLabels.rejected,
+      text: input.decisionLabels[decisionKey],
+      fieldPath: ["decisionLabels", decisionKey],
       y: 239,
       width: 216,
       fontSize: 14 as const,
@@ -33,6 +39,7 @@ function _getLabelsFromSelection({
     },
     {
       text: option.label,
+      fieldPath: [optionKey, "label"],
       y: 325,
       width: 216,
       fontSize: 18 as const,
@@ -42,6 +49,7 @@ function _getLabelsFromSelection({
     },
     {
       text: option.reason,
+      fieldPath: [optionKey, "reason"],
       y: 420,
       width: 272,
       fontSize: 16 as const,
@@ -56,6 +64,7 @@ export function SelectionCopy({
   frame,
   input,
   isReplacement,
+  container,
 }: Readonly<Props>): ReactNode {
   const motion = GraphicThemeHooks.useGraphicMotion();
   const { color } = GraphicThemeHooks.useGraphicTokens();
@@ -68,16 +77,14 @@ export function SelectionCopy({
   });
   return (
     <g>
-      {labels.map(({ opacity, ...label }, index) => {
+      {labels.map(({ opacity, ...label }) => {
         return (
-          <g key={index} opacity={opacity} aria-label={label.text}>
-            <FitText
-              {...label}
-              x={0}
-              breakLongWords
-              normalizeWhitespace
-              anchor="middle"
-            />
+          <g
+            key={label.fieldPath.join(".")}
+            opacity={opacity}
+            aria-label={label.text}
+          >
+            <SelectionOptionLabel {...label} container={container} />
           </g>
         );
       })}

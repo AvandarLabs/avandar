@@ -7,7 +7,7 @@ import { registerStockDefaultTextAssertions } from "../../../../tests/helpers/re
 import { registerStockPresetAssertions } from "../../../../tests/helpers/registerStockPresetAssertions";
 import { registerStockTextLayoutAssertions } from "../../../../tests/helpers/registerStockTextLayoutAssertions/registerStockTextLayoutAssertions";
 import { SvgAttributes } from "../../../../tests/helpers/SvgAttributes";
-import { getConservativeWidthFromText } from "../../text/getConservativeWidthFromText";
+import { SvgTextEnvelopes } from "../../../../tests/helpers/SvgPaintAssertions/SvgTextEnvelopes";
 import { AtomicOutboxCommit } from "./AtomicOutboxCommit";
 import { atomicOutboxCommitContract } from "./AtomicOutboxCommit.contract";
 import {
@@ -53,35 +53,18 @@ function _getRecordCaptionBounds({
   markup: ReturnType<typeof _render>;
   input: Input;
 }>): RecordCaptionBounds {
-  const caption = [...markup.matchAll(/<text[^>]+>/g)]
-    .map(([tag]) => {
-      return tag;
-    })
-    .find((tag) => {
-      return tag.includes(`aria-label="${input.change.recordLabel}"`);
-    });
+  const caption = SvgTextEnvelopes.getTextElementEnvelopesFromMarkup(
+    markup,
+  ).find((entry) => {
+    return entry.ariaLabel === input.change.recordLabel;
+  });
   assert.ok(caption);
-  const x = SvgAttributes.getNumberFromMarkup({
-      attributes: caption,
-      name: "x",
-    }),
-    y = SvgAttributes.getNumberFromMarkup({
-      attributes: caption,
-      name: "y",
-    }),
-    fontSize = SvgAttributes.getNumberFromMarkup({
-      attributes: caption,
-      name: "font-size",
-    });
-  const right =
-    x +
-    getConservativeWidthFromText({
-      text: input.change.recordLabel,
-      fontSize,
-    });
-  const top = y - fontSize,
-    bottom = y + fontSize * 0.3;
-  return { x, right, top, bottom };
+  return {
+    x: caption.left,
+    right: caption.right,
+    top: caption.top,
+    bottom: caption.bottom,
+  };
 }
 
 function _assertLatchCaptionClearance({

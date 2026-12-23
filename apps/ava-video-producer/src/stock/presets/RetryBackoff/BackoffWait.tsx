@@ -8,12 +8,8 @@ import type { ReactNode } from "react";
 
 type Props = { input: Input; index: number; x: number; width: number };
 /** A bracket encodes a supplied wait without widening for its caption. */
-export function BackoffWait({
-  input,
-  index,
-  x,
-  width,
-}: Readonly<Props>): ReactNode {
+export function BackoffWait(props: Readonly<Props>): ReactNode {
+  const { input, index, x, width } = props;
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const waitX = 40 + index * 290;
   return (
@@ -37,6 +33,10 @@ export function BackoffWait({
         stroke={tokens.color.line}
       />
       <FitText
+        fit={{
+          slotId: `attempts.${index}.wait`,
+          fieldPath: ["outcomeLabels", "wait"],
+        }}
         text={input.outcomeLabels.wait}
         x={waitX}
         y={160}

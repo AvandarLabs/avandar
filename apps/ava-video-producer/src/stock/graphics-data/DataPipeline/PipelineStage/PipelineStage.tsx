@@ -28,6 +28,7 @@ export function PipelineStage({
       <StagePanel
         {...{
           stage,
+          frame,
           index,
           accent,
           active,

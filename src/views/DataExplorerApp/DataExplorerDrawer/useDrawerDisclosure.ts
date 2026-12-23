@@ -7,7 +7,8 @@ import type { DrawerTab } from "@/views/DataExplorerApp/DataExplorerDrawer/DataE
  */
 type OpenState = "unopened" | "open" | "collapsed";
 
-type DrawerDisclosure = {
+/** Which drawer tab is showing, whether it is open, and how to change both. */
+export type DrawerDisclosure = {
   /** The tab that is showing, or that will show when the drawer reopens. */
   activeTab: DrawerTab;
 

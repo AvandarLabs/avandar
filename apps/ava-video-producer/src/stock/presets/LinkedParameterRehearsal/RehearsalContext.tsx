@@ -1,7 +1,6 @@
 import { FitText } from "../../primitives/FitText/FitText";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
 import type { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import type { getRehearsalStateFromInputAndFrame } from "./getRehearsalStateFromInputAndFrame";
 import type { Input } from "./LinkedParameterRehearsal.schema";
 import type { ReactNode } from "react";
 
@@ -13,7 +12,7 @@ type Props = {
   input: Readonly<ParentProps>["input"];
   accent: Readonly<ParentProps>["accent"];
   tokens: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>;
-  label: ReturnType<typeof getRehearsalStateFromInputAndFrame>["label"];
+  phaseField: keyof Input["phaseLabels"];
 };
 
 /** Renders the rehearsal context in authored paint order. */
@@ -22,6 +21,7 @@ export function RehearsalContext(options: Readonly<Props>): ReactNode {
     <>
       <FitText
         text={options.input.contextLabel}
+        fit={{ slotId: "contextLabel", fieldPath: ["contextLabel"] }}
         x={64}
         y={48}
         width={832}
@@ -32,7 +32,11 @@ export function RehearsalContext(options: Readonly<Props>): ReactNode {
         color={options.tokens.color.textMuted}
       />
       <FitText
-        text={options.label}
+        text={options.input.phaseLabels[options.phaseField]}
+        fit={{
+          slotId: `phaseLabels.${options.phaseField}`,
+          fieldPath: ["phaseLabels", options.phaseField],
+        }}
         x={64}
         y={102}
         width={832}

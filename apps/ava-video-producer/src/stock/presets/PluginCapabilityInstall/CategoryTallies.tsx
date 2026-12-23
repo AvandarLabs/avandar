@@ -17,7 +17,10 @@ export function CategoryTallies({
     <g>
       {hasTallies ? (
         <g opacity={motion.reveal(frame, 91)}>
-          <LabelSlots labels={[[input.copy.result, 55, 557, 840, 12, 1]]} />
+          <LabelSlots
+            fits={[{ slotId: "copy.result", fieldPath: ["copy", "result"] }]}
+            labels={[[input.copy.result, 55, 557, 840, 12, 1]]}
+          />
         </g>
       ) : null}
       {input.categories.map((category, index) => {

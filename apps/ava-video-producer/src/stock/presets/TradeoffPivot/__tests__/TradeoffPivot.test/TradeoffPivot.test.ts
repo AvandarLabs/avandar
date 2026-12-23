@@ -4,6 +4,11 @@ const { render: _render, leaf: _leaf } = TradeoffPivotTestState;
 import assert from "node:assert/strict";
 import test from "node:test";
 import { prop } from "@avandar/utils";
+import { getStockRequestTextFitReport } from "../../../../../showcase/textFit/getStockRequestTextFitReport";
+import {
+  drawStock,
+  getSourceWithThemePatch,
+} from "../../../../textFit/__tests__/ownBoxStockTextFitTestHelpers";
 import { tradeoffPivotContract } from "../../TradeoffPivot.contract";
 import {
   DEFAULT_INPUT,
@@ -121,4 +126,62 @@ test("accepted hard breaks in every tradeoff label remain authored while the dis
   const markup = _render({ frame: 150, input });
   assert.ok(markup.includes(`aria-label="${text}"`));
   assert.match(markup, />A B C D E<\/tspan>/);
+});
+
+test("curated tradeoff travel reports the between-sample canvas refusal", () => {
+  const patch = {
+    other: {
+      video: {
+        semantic: {
+          motion: {
+            easingProfile: "authored",
+            travel: { easing: [0.3, 1.45, 0.6, 1.45] },
+          },
+        },
+      },
+    },
+  };
+  const request = { preset: "tradeoff-pivot", schemaVersion: 1 } as const;
+  const theme = { themeId: "figtree-studio", documents: [], patches: [patch] };
+  const report = getStockRequestTextFitReport({ request, theme });
+  assert.equal(report.ok, false);
+  assert.ok(
+    report.issues.some((issue) => {
+      return (
+        issue.field === "input.gains.1.label" &&
+        issue.reason === "unsupported-geometry" &&
+        issue.tokenPath === "motion.travel.easing"
+      );
+    }),
+  );
+  const source = getSourceWithThemePatch("figtree-studio", patch);
+  assert.throws(
+    drawStock.bind(null, request, source, 54),
+    /unsupported-geometry.*motion\.travel\.easing/u,
+  );
+});
+
+test("Classic tradeoff preserves the authored overshooting leaf transform", () => {
+  const patch = {
+    other: {
+      video: {
+        semantic: {
+          motion: {
+            easingProfile: "authored",
+            travel: { easing: [0.3, 2, 0.6, 2] },
+          },
+        },
+      },
+    },
+  };
+  const request = { preset: "tradeoff-pivot", schemaVersion: 1 } as const;
+  const theme = { themeId: "classic", documents: [], patches: [patch] };
+  const report = getStockRequestTextFitReport({ request, theme });
+  assert.equal(report.ok, true, JSON.stringify(report.issues));
+  const markup = drawStock(
+    request,
+    getSourceWithThemePatch("classic", patch),
+    50,
+  );
+  assert.match(markup, /data-leaf="gain"[^>]*scale\(1\.\d+ 1\)/u);
 });

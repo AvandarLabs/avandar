@@ -38,12 +38,18 @@ export function InvalidTableQuarantine({
   } = getQuarantineStateFromFrame({ frame, input, motion });
   return (
     <g data-readable={readable}>
-      <QuarantineTableFrame {...{ tokens, scales, rows }} />
+      <QuarantineTableFrame
+        {...{ tokens, scales, rows, isReplaced }}
+        attemptedRowIndex={showAttempt ? input.attempt.rowIndex : undefined}
+      />
       <QuarantineShutter {...{ input, tokens, scales, height }} />
       <QuarantineIncomingSheet {...{ input, arrival, incoming }} />
       <InvalidTableQuarantineLabels readable={readable} input={input} />
       {showReload ? (
-        <LabelSlots labels={[[input.labels.reload, 680, 390, 230, 16, 4]]} />
+        <LabelSlots
+          labels={[[input.labels.reload, 680, 390, 230, 16, 4]]}
+          fits={[{ slotId: "labels.reload", fieldPath: ["labels", "reload"] }]}
+        />
       ) : null}
       <QuarantineAttemptOutcome
         {...{ input, accent, tokens, emphasis, isReplaced, arrival }}

@@ -23,6 +23,7 @@ export function MetricNumber({
         ...StageTheme.getStageTextStyle({
           role: tokens.text.stage.figure,
           fields: ["lineHeight", "fontWeight", "letterSpacing"],
+          sizePx: layout.numberSize,
         }),
         color: scene.brandStrong,
       }}

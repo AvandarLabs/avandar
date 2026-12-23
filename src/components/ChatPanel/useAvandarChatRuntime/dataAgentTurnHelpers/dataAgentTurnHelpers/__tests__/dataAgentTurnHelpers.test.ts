@@ -49,6 +49,23 @@ vi.mock(
 );
 
 describe("createExplorerShowQuery", () => {
+  it("ignores a query approved after the turn was superseded", async () => {
+    const turn = createTurnOptions();
+    let isSuperseded = false;
+    const showQuery = createExplorerShowQuery({
+      ...turn,
+      isStale: () => {
+        return isSuperseded;
+      },
+    });
+    isSuperseded = true;
+    const outcome = await showQuery({ sql: "select 1", summary: "cases" });
+
+    expect(turn.dataExplorerDispatch.setRawSql).not.toHaveBeenCalled();
+    expect(turn.dataExplorerDispatch.applyChatQueryViz).not.toHaveBeenCalled();
+    expect(outcome.kind).toBe("failed");
+  });
+
   it("returns the first rows, in column order, when a preview is asked for", async () => {
     const showQuery = createExplorerShowQuery(createTurnOptions());
 
@@ -116,6 +133,42 @@ describe("createExplorerShowQuery", () => {
 
     expect(turn.dataExplorerDispatch.setNlPrompt).toHaveBeenCalledWith(
       "Totals for @US deaths",
+    );
+  });
+
+  it("tells the explorer an answer without a chart came from the chat", async () => {
+    const turn = createTurnOptions();
+
+    await createExplorerShowQuery(turn)({ sql: "select 1", summary: "s" });
+
+    expect(turn.dataExplorerDispatch.applyChatQueryViz).toHaveBeenCalledWith(
+      undefined,
+    );
+  });
+
+  it("treats an unknown chart name as a plain query", async () => {
+    const turn = createTurnOptions();
+    await createExplorerShowQuery(turn)({
+      sql: "select 1",
+      summary: "cases",
+      chart: "histogram",
+    });
+    expect(turn.dataExplorerDispatch.applyChatQueryViz).toHaveBeenCalledWith(
+      undefined,
+    );
+  });
+
+  it("tells the explorer which chart an answer asked for", async () => {
+    const turn = createTurnOptions();
+
+    await createExplorerShowQuery(turn)({
+      sql: "select 1",
+      summary: "s",
+      chart: "bar",
+    });
+
+    expect(turn.dataExplorerDispatch.applyChatQueryViz).toHaveBeenCalledWith(
+      "bar",
     );
   });
 
