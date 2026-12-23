@@ -48,7 +48,7 @@ export function LedgerImpressionLocalImpression(
         x={6}
         y={3}
         accent={options.accent}
-        isConfirmed
+        fillProgress={1}
       />
       <SketchedShape
         shape={{ kind: "path", d: "M30 8 h70 M30 14 h48" }}

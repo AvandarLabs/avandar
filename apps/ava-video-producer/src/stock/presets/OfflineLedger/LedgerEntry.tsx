@@ -4,7 +4,11 @@ import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHoo
 import { LedgerEntryText } from "./LedgerEntryText";
 import { LedgerImpression } from "./LedgerImpression/LedgerImpression";
 import { LedgerMark } from "./LedgerMark";
-import { getEntrySchedule, WRITE_FRAMES } from "./offlineLedgerSchedule";
+import {
+  CONFIRM_OFFSET,
+  getEntrySchedule,
+  WRITE_FRAMES,
+} from "./offlineLedgerSchedule";
 import type { Input } from "./OfflineLedger.schema";
 import type { ReactNode } from "react";
 
@@ -32,17 +36,19 @@ export function LedgerEntry(props: Readonly<Props>): ReactNode {
     to: writeAt + WRITE_FRAMES,
     easing: motion.reveal.easing,
   });
+  // The mark's fill is a themed press clamped inside the slot: tempo
+  // stretches the press, never the confirmation cue it lands on.
+  const fill = getSteadyProgress({
+    frame,
+    from: confirmAt - Math.min(CONFIRM_OFFSET, motion.press.duration),
+    to: confirmAt,
+    easing: motion.entrance.easing,
+  });
   const y = 196 + index * 54;
   return (
     <g>
       <g data-ledger-entry={entry.id} data-write-at={writeAt} opacity={writing}>
-        <LedgerMark
-          index={index}
-          x={206}
-          y={y - 15}
-          accent={accent}
-          isConfirmed={frame >= confirmAt}
-        />
+        <LedgerMark index={index} x={206} y={y - 15} accent={accent} fillProgress={fill} />
         <SketchedShape
           shape={{ kind: "path", d: `M208 ${y + 25} H752` }}
           profile={tokens.sketch.shape}

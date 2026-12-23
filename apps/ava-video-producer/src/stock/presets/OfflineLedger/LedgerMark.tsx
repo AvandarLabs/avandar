@@ -7,7 +7,8 @@ type Props = {
   x: number;
   y: number;
   accent: string;
-  isConfirmed: boolean;
+  /** How far the confirmation fill has landed: 0 outline, 1 confirmed. */
+  fillProgress: number;
 };
 
 /**
@@ -28,8 +29,8 @@ function _getLedgerMarkPath(index: number): string {
 }
 
 /**
- * An entry's mark. Before its confirmation cue it is an outline; at the cue
- * its fill lands, which is also the only confirmation shown when drawer
+ * An entry's mark. Before its confirmation cue it is an outline; its fill
+ * lands on the cue, which is also the only confirmation shown when drawer
  * impressions are off.
  */
 export function LedgerMark({
@@ -37,24 +38,25 @@ export function LedgerMark({
   x,
   y,
   accent,
-  isConfirmed,
+  fillProgress,
 }: Readonly<Props>): ReactNode {
   const { atomic } = GraphicThemeHooks.useGraphicTheme();
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
+  const quiet = atomic.opacity["45"];
   return (
     <g
       data-ledger-mark={index}
-      data-mark-confirmed={isConfirmed ? "true" : "false"}
+      data-mark-confirmed={fillProgress >= 1 ? "true" : "false"}
       transform={`translate(${x} ${y})`}
     >
       <SketchedShape
         shape={{ kind: "path", d: _getLedgerMarkPath(index) }}
         profile={tokens.sketch.shape}
         fill={accent}
-        fillOpacity={isConfirmed ? atomic.opacity["85"] : 0}
+        fillOpacity={atomic.opacity["85"] * fillProgress}
         stroke={accent}
-        strokeOpacity={isConfirmed ? 1 : atomic.opacity["45"]}
+        strokeOpacity={quiet + (atomic.opacity["100"] - quiet) * fillProgress}
         strokeWidth={scales.stroke(tokens.stroke.emphasis)}
       />
     </g>
