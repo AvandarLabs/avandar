@@ -263,6 +263,41 @@ describe("buildOverlayScript", () => {
     assert.equal(zoom.querySelectorAll("b").length, 1);
   });
 
+  it("zooms an SVG symbol without running the app's code in it", () => {
+    const { overlay, getZoomScope } = runOverlayInFakePage(
+      buildOverlayScript("bug"),
+    );
+    const icon = createFakeElement({ tagName: "svg" });
+    const symbol = createFakeElement({
+      tagName: "symbol",
+      computed: { fill: "rgb(0, 0, 0)" },
+      style: { cssText: "overflow: visible" },
+    });
+    const customElement = createFakeElement({ tagName: "app-badge" });
+    const path = createFakeElement({
+      tagName: "path",
+      computed: { fill: "rgb(0, 0, 0)" },
+    });
+    path.setAttribute("onclick", "save()");
+    path.setAttribute("d", "M0 0h9");
+    // Metadata of another XML namespace has no styles.
+    const metadata = createFakeElement({ tagName: "rdf", style: undefined });
+    symbol.append(customElement, metadata, path);
+    icon.append(symbol);
+
+    overlay.zoomElement(icon, { id: "zoom-1", x: 10, y: 20 });
+
+    const zoom = getZoomScope("zoom-1");
+    const [symbolCopy, pathCopy] = zoom.querySelectorAll("symbol, path");
+    assert.deepEqual(zoom.querySelectorAll("app-badge, rdf"), []);
+    assert.equal(pathCopy.getAttribute("onclick"), null);
+    assert.equal(pathCopy.getAttribute("d"), "M0 0h9");
+    // Each `<use>` gives a symbol its colors, so none are frozen onto it.
+    assert.equal(symbolCopy.style.cssText, "overflow: visible");
+    assert.equal(symbolCopy.style.fill, undefined);
+    assert.equal(pathCopy.style.fill, undefined);
+  });
+
   it("zooms only what the app shows, with every style it has", () => {
     const { overlay, getZoomScope } = runOverlayInFakePage(
       buildOverlayScript("bug"),

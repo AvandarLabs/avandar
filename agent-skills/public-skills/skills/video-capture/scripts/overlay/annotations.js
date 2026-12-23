@@ -348,6 +348,45 @@ function _getDrawnChildren(source) {
 }
 
 /**
+ * Whether the browser may draw a node that is not text. Metadata of another
+ * XML namespace, as drawing tools leave in an SVG, has no styles.
+ */
+function _isDrawnElement(node) {
+  return (
+    node.nodeType === ELEMENT_NODE &&
+    Boolean(node.style) &&
+    !UNDRAWN_TAGS.has(node.localName)
+  );
+}
+
+/** Whether a copy of an element leaves out what is inside it. */
+function _hidesChildren({ localName }) {
+  return EMBED_TAGS.has(localName) || ["canvas", "video"].includes(localName);
+}
+
+/**
+ * Returns a copy of an SVG `<symbol>`, or of a node in one, as a list that is
+ * empty when it draws nothing. Each `<use>` gives a symbol its own colors, so
+ * only its attributes, inline styles and style sheets are copied.
+ */
+function _copySymbolNode(source) {
+  if (source.nodeType === TEXT_NODE) {
+    return [source.cloneNode()];
+  }
+  if (source.localName !== "style" && !_isDrawnElement(source)) {
+    return [];
+  }
+  const copy = _createEmptyCopy(source);
+  copy.style.cssText = source.style.cssText;
+  if (!_hidesChildren(source)) {
+    copy.append(
+      ..._getDrawnChildren(source).flatMap((child) => _copySymbolNode(child)),
+    );
+  }
+  return [copy];
+}
+
+/**
  * Returns a copy of `source` and everything drawn inside it, as a list that
  * is empty when nothing is. Fills the lists in `collected`: `pseudoRules` and
  * `references`, which `_buildZoomCopy` adds to the finished copy, and
@@ -358,12 +397,11 @@ function _copyDrawnNode({ source, collected }) {
     return [source.cloneNode()];
   }
   const { localName } = source;
-  if (source.nodeType !== ELEMENT_NODE || UNDRAWN_TAGS.has(localName)) {
+  if (!_isDrawnElement(source)) {
     return [];
   }
   if (localName === "symbol") {
-    // Each `<use>` colors a symbol its own way, so its styles stay unset.
-    return [source.cloneNode(true)];
+    return _copySymbolNode(source);
   }
   const computed = getComputedStyle(source);
   // A select shows its chosen option even when the list would hide it.
@@ -386,7 +424,7 @@ function _copyDrawnNode({ source, collected }) {
     const { scrollLeft: left, scrollTop: top } = source;
     collected.scrolls.push({ copy, left, top });
   }
-  if (!EMBED_TAGS.has(localName) && !["canvas", "video"].includes(localName)) {
+  if (!_hidesChildren(source)) {
     copy.append(
       ..._getDrawnChildren(source).flatMap((child) => {
         return _copyDrawnNode({ source: child, collected });
