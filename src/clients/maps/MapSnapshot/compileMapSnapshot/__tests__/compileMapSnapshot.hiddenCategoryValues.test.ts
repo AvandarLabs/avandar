@@ -4,6 +4,7 @@ import { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 import { createTextQueryColumn } from "@/clients/maps/MapSnapshot/compileMapSnapshot/compileMapSnapshot.fixtures";
 import { MapSnapshotJson } from "@/clients/maps/MapSnapshot/MapSnapshotJson/MapSnapshotJson";
 import { makeColorExpressionFromColor } from "@/views/GisApp/layers/makeMapSpecFromLayerSpecs/makeLayerSpecFromMapLayer/makeColorExpressionFromColor";
+import { MapLayerUpdates } from "@/views/GisApp/layers/MapLayerUpdates/MapLayerUpdates";
 import { createQueryableLayer } from "@/views/GisApp/layers/useMapLayersData/useMapLayersData.fixtures";
 import {
   compileTestSnapshot,
@@ -73,6 +74,10 @@ function _createAddressColoredLayer(
   );
 }
 
+function _withHiddenLegend(layer: MapLayer.T): MapLayer.T {
+  return MapLayerUpdates.withLegend({ layer, legend: { position: "hidden" } });
+}
+
 /** Publishes `layer` and reads it back from the file the public page loads. */
 async function _publishAndRead(
   layer: MapLayer.T,
@@ -124,6 +129,62 @@ describe("compileMapSnapshot with a categorical column its popup leaves out", ()
       { type: "value", color: "#0072b2", label: "1 Main St", count: 1 },
       { type: "value", color: "#e69f00", label: "Shelter 3", count: 1 },
       { type: "value", color: "#969696", label: "Other", count: 1 },
+    ]);
+  });
+
+  it("publishes no address when the layer's legend is hidden", async () => {
+    const { fileText } = await _publishAndRead(
+      _withHiddenLegend(
+        MapLayerUpdates.withLayerColor({
+          layer: _createAddressColoredLayer([NAME_COLUMN.id]),
+          color: {
+            ...COLOR,
+            categories: [
+              { value: "1 Main St", color: "#0072b2", label: "" },
+              {
+                value: "999 Private Road",
+                color: "#e69f00",
+                label: "999 Private Road",
+              },
+            ],
+          },
+        }),
+      ),
+    );
+
+    expect(fileText).toContain("Clinic 1");
+    ROWS.map(prop("address")).forEach((address) => {
+      expect(fileText).not.toContain(address);
+    });
+  });
+
+  it("draws each point the way the editable map does when the legend is hidden", async () => {
+    const { stored } = await _publishAndRead(
+      _withHiddenLegend(_createAddressColoredLayer([NAME_COLUMN.id])),
+    );
+
+    expect(
+      getFeatures(stored).map((feature) => {
+        return feature.properties?.__avandar_class_index;
+      }),
+    ).toEqual([0, 1, 2]);
+    expect(makeColorExpressionFromColor(_getStoredColor(stored))).toEqual(
+      makeColorExpressionFromColor(COLOR),
+    );
+  });
+
+  it("keeps a hidden legend's rows when the popup shows the column", async () => {
+    const { stored } = await _publishAndRead(
+      _withHiddenLegend(
+        _createAddressColoredLayer([NAME_COLUMN.id, ADDRESS_COLUMN.id]),
+      ),
+    );
+
+    expect(_getStoredColor(stored)).toEqual(COLOR);
+    expect(stored.config.layers[0]!.legend.entries.map(prop("label"))).toEqual([
+      "1 Main St",
+      "Shelter 3",
+      "Other",
     ]);
   });
 

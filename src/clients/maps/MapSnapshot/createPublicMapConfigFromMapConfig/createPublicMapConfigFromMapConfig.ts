@@ -30,7 +30,8 @@ function _createPublicQueryColumn(column: QueryColumn.T): QueryColumn.T {
 
 /**
  * Hides a layer's category values from the public page when its popup leaves
- * the color column out. Any other layer is returned as it is.
+ * the color column out, along with the names its legend gives them when that
+ * legend is hidden. Any other layer is returned as it is.
  */
 function _withoutHiddenCategoryValues(layer: MapLayer.T): MapLayer.T {
   const { symbology } = layer;
@@ -43,17 +44,25 @@ function _withoutHiddenCategoryValues(layer: MapLayer.T): MapLayer.T {
   }
   // A published feature carries its class number, so a category's real value
   // would tell a reader what the feature's hidden value is. The page colors
-  // features by class number and never matches on the value. Labels and the
-  // saved legend stay, because the page shows them. Do not use
-  // `MapLayerUpdates.withCategories` here: it clears the saved legend.
+  // features by class number and never matches on the value. A visible legend
+  // keeps its labels and rows, because the page shows them. A hidden one is
+  // never drawn, and a row's label can be the category's real value, so both
+  // are removed. Do not use `MapLayerUpdates.withCategories` here: it clears
+  // the saved legend.
+  const isLegendHidden = layer.legend.position === "hidden";
   return {
     ...layer,
+    legend: isLegendHidden ? { ...layer.legend, entries: [] } : layer.legend,
     symbology: {
       ...symbology,
       color: {
         ...symbology.color,
         categories: symbology.color.categories.map((category, index) => {
-          return { ...category, value: `class-${index}` };
+          return {
+            ...category,
+            value: `class-${index}`,
+            label: isLegendHidden ? "" : category.label,
+          };
         }),
       },
     },
@@ -87,7 +96,8 @@ function _createPublicLayer(layer: MapLayer.T): MapLayer.T {
  * query column names the renderer resolves paint and popup columns through.
  * Each loses its data source, filters, joins, dataset column metadata,
  * displacement radius, and the category values of a color column its popup
- * leaves out, none of which the page has any reason to see.
+ * leaves out, none of which the page has any reason to see. A hidden legend
+ * also loses the names it gives those categories.
  *
  * @param params The map config and the layers that were published.
  * @param params.config The map's config, with legends already baked in.
