@@ -77,9 +77,11 @@ not read them:
    [Captures across roles](../contracts/orchestration.md#captures-across-roles)
    leave the app running and write the app notes, because a later role may
    owe another capture and starts without your session.
-6. Where a decision's rationale is not recoverable from the code, say so
-   rather than inventing one, and add it to Open questions (in the short form,
-   to Questions for the reviewer).
+6. Where a decision's rationale is not recoverable from the code or the intent
+   brief, say so in the decision rather than inventing one. Ask the reviewer a
+   question only when it passes the test in
+   [Open questions](../walkthrough/structure.md#open-questions). A draft with
+   none is complete.
 7. Write the draft at the draft path the brief names, in the form the plan
    chose, opening with the
    [prepared-date line](../walkthrough/structure.md#prepared-date) and then the

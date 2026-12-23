@@ -24,6 +24,7 @@ export type MapChromeInsetsResult = {
   leftColumnRef: RefCallback<HTMLDivElement>;
   rightColumnRef: RefCallback<HTMLDivElement>;
   insetsRef: RefObject<MapChromeInsets>;
+  subscribeToInsets: (onChange: () => void) => () => void;
 };
 
 /** Gutter between a panel's edge and the data the camera fits. */
@@ -135,6 +136,37 @@ function useChromeElementRefs(
   return { leftColumnRef, rightColumnRef, topBarRef };
 }
 
+function useInsetSubscribers() {
+  const listeners = useRef(new Set<() => void>());
+  const notify = useCallback(() => {
+    listeners.current.forEach((listener) => {
+      listener();
+    });
+  }, []);
+  const subscribe = useCallback((onChange: () => void) => {
+    listeners.current.add(onChange);
+    return () => {
+      listeners.current.delete(onChange);
+    };
+  }, []);
+  return { notify, subscribe };
+}
+
+function _didInsetsChange({
+  previous,
+  current,
+}: {
+  previous: MapChromeInsets;
+  current: MapChromeInsets;
+}): boolean {
+  return (
+    previous.top !== current.top ||
+    previous.right !== current.right ||
+    previous.bottom !== current.bottom ||
+    previous.left !== current.left
+  );
+}
+
 /**
  * Measures the floating panels so camera moves can avoid them.
  *
@@ -160,9 +192,15 @@ export function useMapChromeInsets(): MapChromeInsetsResult {
       rightColumn: rightColumnElementRef,
     };
   }, []);
+  const { notify, subscribe } = useInsetSubscribers();
   const readInsets = useCallback((): void => {
-    insetsRef.current = _getInsets(elementRefs);
-  }, [elementRefs]);
+    const previous = insetsRef.current;
+    const current = _getInsets(elementRefs);
+    insetsRef.current = current;
+    if (_didInsetsChange({ previous, current })) {
+      notify();
+    }
+  }, [elementRefs, notify]);
 
   const refs = useChromeElementRefs({
     elementRefs,
@@ -177,5 +215,5 @@ export function useMapChromeInsets(): MapChromeInsetsResult {
     [elementRefs, readInsets],
   );
 
-  return { ...refs, insetsRef };
+  return { ...refs, insetsRef, subscribeToInsets: subscribe };
 }

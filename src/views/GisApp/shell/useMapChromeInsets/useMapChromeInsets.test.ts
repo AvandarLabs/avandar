@@ -82,6 +82,39 @@ describe("useMapChromeInsets", () => {
     );
   });
 
+  it("notifies active subscribers only when chrome clearance changes", () => {
+    vi.stubGlobal("ResizeObserver", _FakeResizeObserver);
+    const { result } = renderHook(() => {
+      return useMapChromeInsets();
+    });
+    const listener = vi.fn();
+    const unsubscribe = result.current.subscribeToInsets(listener);
+    const panel = document.createElement("div");
+    Object.defineProperty(panel, "offsetWidth", {
+      configurable: true,
+      value: 280,
+    });
+    act(() => {
+      result.current.leftColumnRef(panel);
+    });
+    expect(result.current.insetsRef.current.left).toBe(304);
+    expect(listener).toHaveBeenCalledTimes(1);
+    act(() => {
+      resizeObserverState.onResize?.();
+    });
+    expect(listener).toHaveBeenCalledTimes(1);
+    unsubscribe();
+    Object.defineProperty(panel, "offsetWidth", {
+      configurable: true,
+      value: 320,
+    });
+    act(() => {
+      resizeObserverState.onResize?.();
+    });
+    expect(result.current.insetsRef.current.left).toBe(344);
+    expect(listener).toHaveBeenCalledTimes(1);
+  });
+
   it("measures chrome immediately when callback refs mount after the effect", () => {
     vi.stubGlobal("ResizeObserver", _FakeResizeObserver);
     const { result } = renderHook(() => {

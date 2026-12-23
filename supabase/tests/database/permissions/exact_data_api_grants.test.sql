@@ -31,6 +31,7 @@ with public_tables as (
   where
     table_name not in (
       'activity_events',
+      'background_jobs',
       'comment_gadget_refs',
       'comment_mentions',
       'comment_revisions',
@@ -54,6 +55,8 @@ with public_tables as (
       'plugin_content_imports',
       'plugin_data_slot_bindings',
       -- Service role only: no `authenticated` grant at all.
+      'background_jobs__claims',
+      'background_jobs__payloads',
       'pipeline_execution_scopes',
       'pipeline_executions',
       'pipeline_scope_checkpoints',
@@ -102,6 +105,7 @@ with public_tables as (
   where
     table_name in (
       'activity_events',
+      'background_jobs',
       'comment_gadget_refs',
       'comment_mentions',
       'connections',

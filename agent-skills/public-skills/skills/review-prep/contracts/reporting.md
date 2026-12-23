@@ -5,6 +5,11 @@ What each mode sends in chat. Every report is raw markdown, follows
 table. The navigation summary and its notes run at most 30 lines; a
 walkthrough report and its dispatch table are separate parts after them.
 
+When a report recommends something or offers a choice, it says what each option
+takes, with the action labels in
+[Open questions](../walkthrough/structure.md#open-questions): nothing, work
+before merging, or work after merging.
+
 ## Navigation summary
 
 Prepare ends with the navigation summary, and Summary mode prints only it:
