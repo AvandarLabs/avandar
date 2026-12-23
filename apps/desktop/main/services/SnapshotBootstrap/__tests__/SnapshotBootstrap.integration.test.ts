@@ -3,10 +3,10 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { openSqliteDatabase, runMigrations } from "../../SqliteService/Sqlite";
-import { bootstrapSnapshotIfNeeded } from "../SnapshotBootstrap";
+import { SnapshotBootstrap } from "../SnapshotBootstrap";
 import { makeRest } from "./SnapshotBootstrap.fixtures";
 
-describe("bootstrapSnapshotIfNeeded", () => {
+describe("SnapshotBootstrap.bootstrapSnapshotIfNeeded", () => {
   let dir = "";
 
   beforeEach(() => {
@@ -35,7 +35,7 @@ describe("bootstrapSnapshotIfNeeded", () => {
       ],
     });
 
-    await bootstrapSnapshotIfNeeded({
+    await SnapshotBootstrap.bootstrapSnapshotIfNeeded({
       db,
       rest,
       accessToken: "token",
@@ -66,7 +66,7 @@ describe("bootstrapSnapshotIfNeeded", () => {
     db.run("insert into datasets (id) values ('existing');");
 
     const { rest, calls } = makeRest({ datasets: [] });
-    await bootstrapSnapshotIfNeeded({
+    await SnapshotBootstrap.bootstrapSnapshotIfNeeded({
       db,
       rest,
       accessToken: "token",
@@ -85,7 +85,7 @@ describe("bootstrapSnapshotIfNeeded", () => {
       },
     ]);
     const { rest, calls } = makeRest({});
-    await bootstrapSnapshotIfNeeded({
+    await SnapshotBootstrap.bootstrapSnapshotIfNeeded({
       db,
       rest,
       accessToken: "token",
@@ -105,7 +105,7 @@ describe("bootstrapSnapshotIfNeeded", () => {
     ]);
     const { rest, calls } = makeRest({ datasets: [] });
 
-    await bootstrapSnapshotIfNeeded({
+    await SnapshotBootstrap.bootstrapSnapshotIfNeeded({
       db,
       rest,
       accessToken: "token",
@@ -132,7 +132,7 @@ describe("bootstrapSnapshotIfNeeded", () => {
       dashboards: [{ id: "d1", config: { layout: "grid", widgets: [1, 2] } }],
     });
 
-    await bootstrapSnapshotIfNeeded({
+    await SnapshotBootstrap.bootstrapSnapshotIfNeeded({
       db,
       rest,
       accessToken: "token",
@@ -167,7 +167,7 @@ describe("bootstrapSnapshotIfNeeded", () => {
       ],
     });
 
-    await bootstrapSnapshotIfNeeded({
+    await SnapshotBootstrap.bootstrapSnapshotIfNeeded({
       db,
       rest,
       accessToken: "token",
@@ -201,7 +201,7 @@ describe("bootstrapSnapshotIfNeeded", () => {
       ],
     });
 
-    await bootstrapSnapshotIfNeeded({
+    await SnapshotBootstrap.bootstrapSnapshotIfNeeded({
       db,
       rest,
       accessToken: "token",
@@ -241,7 +241,7 @@ describe("bootstrapSnapshotIfNeeded", () => {
       ],
     });
 
-    await bootstrapSnapshotIfNeeded({
+    await SnapshotBootstrap.bootstrapSnapshotIfNeeded({
       db,
       rest,
       accessToken: "token",

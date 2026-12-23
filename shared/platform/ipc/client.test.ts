@@ -7,6 +7,85 @@ import type {
   RequestEnvelope,
 } from "$/platform/ipc/envelopes.ts";
 
+type ChannelListener = {
+  callback: (message: unknown) => void;
+  requestId?: string;
+};
+
+function _registerListener(options: {
+  listeners: Map<string, ChannelListener[]>;
+  channel: string;
+  callback: (message: unknown) => void;
+  requestId?: string;
+}): () => void {
+  const { listeners, channel, callback, requestId } = options;
+  const listener = { callback, requestId };
+  listeners.set(channel, [...(listeners.get(channel) ?? []), listener]);
+  return () => {
+    listeners.set(
+      channel,
+      (listeners.get(channel) ?? []).filter((entry) => {
+        return entry !== listener;
+      }),
+    );
+  };
+}
+
+function _takeMatchingListeners(options: {
+  listeners: Map<string, ChannelListener[]>;
+  channel: string;
+  requestId: string;
+}): ChannelListener[] {
+  const { listeners, channel, requestId } = options;
+  const matching = (listeners.get(channel) ?? []).filter((entry) => {
+    return entry.requestId === undefined || entry.requestId === requestId;
+  });
+  listeners.set(
+    channel,
+    (listeners.get(channel) ?? []).filter((entry) => {
+      return !matching.includes(entry);
+    }),
+  );
+  return matching;
+}
+
+/**
+ * Creates a bridge that delivers each reply only to the listener waiting
+ * for that request ID, as the desktop bridge does.
+ */
+function _createChannelBridge(): {
+  bridge: IpcBridge;
+  deliverReply: (options: { requestIndex: number; result: unknown }) => void;
+} {
+  const requests: Array<{ channel: string; id: string }> = [];
+  const listeners = new Map<string, ChannelListener[]>();
+  return {
+    bridge: {
+      once: (channel, callback, requestId) => {
+        return _registerListener({
+          listeners,
+          channel,
+          callback,
+          requestId,
+        });
+      },
+      send: (channel, message) => {
+        requests.push({ channel, id: (message as RequestEnvelope).id });
+      },
+    },
+    deliverReply: ({ requestIndex, result }) => {
+      const { channel, id } = requests[requestIndex]!;
+      _takeMatchingListeners({
+        listeners,
+        channel: `${channel}.reply`,
+        requestId: id,
+      }).forEach((entry) => {
+        entry.callback({ id, ok: true, result } satisfies ReplyEnvelope);
+      });
+    },
+  };
+}
+
 describe("callIpc", () => {
   const sendMock = vi.fn();
   const onceMock = vi.fn();
@@ -97,6 +176,38 @@ describe("callIpc", () => {
     );
 
     await expect(callIpc(contract, { a: 1 })).rejects.toThrow(/id mismatch/i);
+  });
+
+  it("resolves overlapping calls with each request's own reply", async () => {
+    const contract = defineIpcContract<{ a: number }, { b: number }>(
+      "test.overlap",
+    );
+    const { bridge, deliverReply } = _createChannelBridge();
+    __setIpcBridgeForTests(bridge);
+
+    const first = callIpc(contract, { a: 1 });
+    const second = callIpc(contract, { a: 2 });
+    const settled = Promise.all([first, second]);
+    deliverReply({ requestIndex: 1, result: { b: 2 } });
+    deliverReply({ requestIndex: 0, result: { b: 1 } });
+
+    await expect(settled).resolves.toEqual([{ b: 1 }, { b: 2 }]);
+  });
+
+  it("resolves a later call when an earlier reply was lost", async () => {
+    const contract = defineIpcContract<{ a: number }, { b: number }>(
+      "test.lost",
+    );
+    const { bridge, deliverReply } = _createChannelBridge();
+    __setIpcBridgeForTests(bridge);
+
+    const onLostCallSettled = vi.fn();
+    void callIpc(contract, { a: 1 }).then(onLostCallSettled, onLostCallSettled);
+    const later = callIpc(contract, { a: 2 });
+    deliverReply({ requestIndex: 1, result: { b: 2 } });
+
+    await expect(later).resolves.toEqual({ b: 2 });
+    expect(onLostCallSettled).not.toHaveBeenCalled();
   });
 
   it("throws synchronously when no IPC bridge is available", async () => {

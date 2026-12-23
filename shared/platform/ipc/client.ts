@@ -56,6 +56,18 @@ function getBridge(): IpcBridge {
 }
 
 /**
+ * Whether {@link callIpc} has a bridge to send through. The desktop shell
+ * installs the bridge after the page loads, so use this to hold work that
+ * starts earlier, for example a read issued while the page is booting.
+ */
+export function isIpcBridgeAvailable(): boolean {
+  return (
+    bridge !== undefined ||
+    (globalThis as { electrobun?: IpcBridge }).electrobun !== undefined
+  );
+}
+
+/**
  * Test-only seam for injecting a fake IPC bridge. Pass `undefined` to reset
  * to the default `globalThis.electrobun` lookup. Do not call from app code.
  *
