@@ -2,6 +2,10 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import vm from "node:vm";
 import { buildOverlayScript } from "../lib/overlay-script.mjs";
+import {
+  createFakeElement,
+  runOverlayInFakePage,
+} from "./helpers/fake-overlay-page.mjs";
 
 describe("buildOverlayScript", () => {
   it("declares the mode and inlines placement without export keywords", () => {
@@ -36,17 +40,70 @@ describe("buildOverlayScript", () => {
     assert.equal(childWindow.__videoCapture, undefined);
   });
 
-  it("uses a closed shadow root, direct element targeting, inert zooms, and Node-synced state", () => {
-    const script = buildOverlayScript("bug");
-    assert.match(script, /attachShadow\(\{\s*mode:\s*"closed"\s*\}\)/);
-    assert.doesNotMatch(script, /attachShadow\(\{\s*mode:\s*"open"\s*\}\)/);
-    assert.doesNotMatch(script, /elementFromPoint/);
-    assert.doesNotMatch(script, /sessionStorage/);
-    assert.match(script, /frame\.inert\s*=\s*true/);
-    assert.match(script, /ACTIVE_EMBED_TAGS/);
-    assert.match(script, /_replaceEmbedWithPlaceholder/);
-    assert.match(script, /\bboxElement\b/);
-    assert.match(script, /\bzoomElement\b/);
-    assert.match(script, /\bsyncState\b/);
+  it("draws inside a closed shadow root, so app locators never match it", () => {
+    const { host } = runOverlayInFakePage(buildOverlayScript("bug"));
+    assert.equal(host.shadowMode, "closed");
+  });
+
+  it("boxes the element it is given", () => {
+    const { overlay, getNodes } = runOverlayInFakePage(
+      buildOverlayScript("bug"),
+    );
+    const rect = { x: 100, y: 200, width: 300, height: 40 };
+    const element = createFakeElement({ tagName: "button", rect });
+
+    assert.deepEqual({ ...overlay.boxElement(element, { id: "box-1" }) }, rect);
+
+    const [frame] = getNodes("box-1");
+    assert.equal(frame.style.left, "94px");
+    assert.equal(frame.style.top, "194px");
+    assert.equal(frame.style.width, "312px");
+    assert.equal(frame.style.height, "52px");
+  });
+
+  it("zooms into an inert copy that swaps an iframe for a placeholder", () => {
+    const { overlay, getNodes } = runOverlayInFakePage(
+      buildOverlayScript("bug"),
+    );
+    const element = createFakeElement({ tagName: "section" });
+    element.append(createFakeElement({ tagName: "iframe" }));
+
+    overlay.zoomElement(element, { id: "zoom-1", x: 10, y: 20 });
+
+    const [frame] = getNodes("zoom-1");
+    const [copy] = frame.querySelectorAll("section");
+    assert.equal(frame.inert, true);
+    assert.deepEqual(
+      copy.children.map((child) => child.tagName),
+      ["DIV"],
+    );
+    assert.equal(element.children[0].tagName, "IFRAME");
+  });
+
+  it("restores the recorder's caption on a new page", () => {
+    const { overlay, getNodes } = runOverlayInFakePage(
+      buildOverlayScript("bug"),
+    );
+    overlay.syncState({
+      caption: { html: "Saved", step: null, position: "bottom" },
+    });
+    assert.deepEqual(
+      getNodes("caption").map((node) => node.innerHTML),
+      ["Saved"],
+    );
+  });
+
+  it("keeps a caption set on the current page over the recorder's older one", () => {
+    const { overlay, getNodes } = runOverlayInFakePage(
+      buildOverlayScript("bug"),
+    );
+    overlay.caption("Newer");
+    overlay.syncState({
+      caption: { html: "Older", step: null, position: "bottom" },
+    });
+    assert.deepEqual(
+      getNodes("caption").map((node) => node.innerHTML),
+      ["Newer"],
+    );
   });
 });

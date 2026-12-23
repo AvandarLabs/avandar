@@ -286,7 +286,7 @@ function _copySubtreeStyles({ source, clone, isRoot = false }) {
   return clone;
 }
 
-/** Returns a sizer element holding a sanitized, styled copy scaled by `scale`. */
+/** Returns a sizer element holding a sanitized copy scaled by `scale`. */
 function _cloneAtScale({ target, scale }) {
   const { width, height } = target.getBoundingClientRect();
   const rawClone = target.cloneNode(true);
@@ -299,7 +299,9 @@ function _cloneAtScale({ target, scale }) {
     .querySelectorAll(
       "script, noscript, iframe, frame, fencedframe, portal, object, embed, audio",
     )
-    .forEach((node) => node.remove());
+    .forEach((node) => {
+      node.remove();
+    });
   const reset = document.createElement("div");
   reset.className = "vc-zoom-reset";
   if (clone.tagName?.toUpperCase?.() !== "SCRIPT") {

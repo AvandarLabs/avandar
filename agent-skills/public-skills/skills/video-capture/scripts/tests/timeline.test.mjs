@@ -5,7 +5,7 @@ import {
   buildSrt,
   buildSrtTimestamp,
   createCuesFromSegments,
-  createFramePlan,
+  makeFramePlanFromSegments,
   findShortCues,
   getClickFrameTimes,
   getReviewFrameTimes,
@@ -42,9 +42,9 @@ describe("buildSrtTimestamp", () => {
   });
 });
 
-describe("createFramePlan", () => {
+describe("makeFramePlanFromSegments", () => {
   it("rounds trimStart up so pre-start setup frames never leak while keeping exact multiples intact", () => {
-    const [cutAt130ms, cutAt120ms, cutAt280ms] = createFramePlan(
+    const [cutAt130ms, cutAt120ms, cutAt280ms] = makeFramePlanFromSegments(
       [
         { file: "a.webm", trimStart: 0.13, trimEnd: 1 },
         { file: "b.webm", trimStart: 0.12, trimEnd: 1 },
@@ -69,7 +69,7 @@ describe("createFramePlan", () => {
         captions: [{ start: 0, end: 5, text: `Beat ${index}` }],
       };
     });
-    const plan = createFramePlan(fractionalSegments, 25);
+    const plan = makeFramePlanFromSegments(fractionalSegments, 25);
     const totalFrames = plan.reduce((sum, entry) => sum + entry.frameCount, 0);
     const cues = createCuesFromSegments(fractionalSegments, 25);
 
@@ -111,9 +111,11 @@ describe("buildConcatFilter", () => {
     const filter = buildConcatFilter(segments, 25);
     assert.equal(
       filter,
-      "[0:v]fps=25,trim=start_frame=50:end_frame=300,setpts=PTS-STARTPTS[v0];" +
-        "[1:v]fps=25,trim=start_frame=25:end_frame=150,setpts=PTS-STARTPTS[v1];" +
+      [
+        "[0:v]fps=25,trim=start_frame=50:end_frame=300,setpts=PTS-STARTPTS[v0]",
+        "[1:v]fps=25,trim=start_frame=25:end_frame=150,setpts=PTS-STARTPTS[v1]",
         "[v0][v1]concat=n=2:v=1:a=0[v]",
+      ].join(";"),
     );
   });
 
@@ -139,9 +141,11 @@ describe("buildConcatFilter", () => {
       "scale=64:64:force_original_aspect_ratio=decrease,pad=64:64:(ow-iw)/2:(oh-ih)/2:color=black,setsar=1";
     assert.equal(
       filter,
-      `[0:v]fps=25,trim=start_frame=0:end_frame=25,setpts=PTS-STARTPTS,${sizeFilter}[v0];` +
-        `[1:v]fps=25,trim=start_frame=0:end_frame=25,setpts=PTS-STARTPTS,${sizeFilter}[v1];` +
+      [
+        `[0:v]fps=25,trim=start_frame=0:end_frame=25,setpts=PTS-STARTPTS,${sizeFilter}[v0]`,
+        `[1:v]fps=25,trim=start_frame=0:end_frame=25,setpts=PTS-STARTPTS,${sizeFilter}[v1]`,
         "[v0][v1]concat=n=2:v=1:a=0[v]",
+      ].join(";"),
     );
   });
 

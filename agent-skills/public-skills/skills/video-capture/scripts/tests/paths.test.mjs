@@ -1,19 +1,13 @@
 import assert from "node:assert/strict";
-import {
-  mkdirSync,
-  mkdtempSync,
-  rmSync,
-  symlinkSync,
-  writeFileSync,
-} from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, it } from "node:test";
 import {
   assertSafeName,
   assertSafeRealPath,
-  resolveWithinDir,
+  getPathWithinDir,
 } from "../lib/paths.mjs";
+import { withTempDir } from "./helpers/with-temp-dir.mjs";
 
 describe("assertSafeName", () => {
   it("accepts single safe names starting with a letter or digit", () => {
@@ -23,7 +17,7 @@ describe("assertSafeName", () => {
   });
 
   it("rejects traversal segments, separators, empty values, and leading dots", () => {
-    for (const invalid of [
+    [
       "",
       ".",
       "..",
@@ -35,18 +29,18 @@ describe("assertSafeName", () => {
       "has space",
       null,
       undefined,
-    ]) {
+    ].forEach((invalidName) => {
       assert.throws(
-        () => assertSafeName(invalid, "video name"),
+        () => assertSafeName(invalidName, "video name"),
         /Invalid video name/,
       );
-    }
+    });
   });
 });
 
-describe("resolveWithinDir", () => {
+describe("getPathWithinDir", () => {
   it("resolves nested paths strictly inside baseDir", () => {
-    const resolved = resolveWithinDir({
+    const resolved = getPathWithinDir({
       baseDir: "/tmp/out",
       parts: ["raw", "demo"],
       label: "raw directory",
@@ -56,15 +50,15 @@ describe("resolveWithinDir", () => {
 
   it("rejects paths that equal or escape baseDir", () => {
     assert.throws(
-      () => resolveWithinDir({ baseDir: "/tmp/out", parts: ["."] }),
+      () => getPathWithinDir({ baseDir: "/tmp/out", parts: ["."] }),
       /escapes output directory/,
     );
     assert.throws(
-      () => resolveWithinDir({ baseDir: "/tmp/out", parts: ["..", "other"] }),
+      () => getPathWithinDir({ baseDir: "/tmp/out", parts: ["..", "other"] }),
       /escapes output directory/,
     );
     assert.throws(
-      () => resolveWithinDir({ baseDir: "/tmp/out", parts: ["/etc/passwd"] }),
+      () => getPathWithinDir({ baseDir: "/tmp/out", parts: ["/etc/passwd"] }),
       /escapes output directory/,
     );
   });
@@ -72,8 +66,7 @@ describe("resolveWithinDir", () => {
 
 describe("assertSafeRealPath", () => {
   it("accepts real nested and not-yet-created paths inside baseDir", () => {
-    const root = mkdtempSync(join(tmpdir(), "vc-paths-test-"));
-    try {
+    withTempDir((root) => {
       const outDir = join(root, "out");
       mkdirSync(join(outDir, "raw"), { recursive: true });
       assert.equal(
@@ -84,14 +77,11 @@ describe("assertSafeRealPath", () => {
         }),
         join(outDir, "raw", "demo"),
       );
-    } finally {
-      rmSync(root, { recursive: true, force: true });
-    }
+    });
   });
 
   it("rejects symlinked ancestors and symlinked file targets inside baseDir", () => {
-    const root = mkdtempSync(join(tmpdir(), "vc-paths-symlink-"));
-    try {
+    withTempDir((root) => {
       const outDir = join(root, "out");
       const outside = join(root, "outside");
       mkdirSync(outDir, { recursive: true });
@@ -118,8 +108,6 @@ describe("assertSafeRealPath", () => {
           }),
         /Refusing to follow symlink/,
       );
-    } finally {
-      rmSync(root, { recursive: true, force: true });
-    }
+    });
   });
 });

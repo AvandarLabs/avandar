@@ -12,26 +12,35 @@
 //   <name>.mp4, <name>.srt, review/<name>/ (frames + contact-sheet.jpg),
 //   raw/<name>/ (segment webms + segments.json), shots/ (snapshots).
 // Exit code 1 means no video was built. The error says why.
-import { mkdirSync, mkdtempSync, realpathSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 import { launchBrowser } from "./lib/browser.mjs";
 import {
-  buildVideo,
   formatBuildFailure,
-  isExistingRegularFile,
-  printBuildSummary,
-  toWritableError,
-  tryRemoveStageDir,
-} from "./lib/build-video.mjs";
+  makeWritableErrorFromThrownValue,
+  recordPriorVideoUntouched,
+} from "./lib/build-video/build-failure.mjs";
+import { printBuildSummary } from "./lib/build-video/build-summary.mjs";
+import { buildVideo } from "./lib/build-video/build-video.mjs";
+import {
+  getOutputPathsFromVideoName,
+  getPriorVideoPathFromVideoName,
+} from "./lib/build-video/output-paths.mjs";
+import {
+  cleanUpAfterFailure,
+  cleanUpAfterSuccess,
+} from "./lib/build-video/stage-dir.mjs";
+import { isCliEntrypoint } from "./lib/cli-entrypoint.mjs";
 import { MODES, buildOverlayScript } from "./lib/overlay-script.mjs";
 import {
   assertSafeName,
   assertSafeRealPath,
-  resolveWithinDir,
+  getPathWithinDir,
 } from "./lib/paths.mjs";
-import { createSegment, normalizeViewport } from "./lib/segment.mjs";
+import { createSegment } from "./lib/segment/segment.mjs";
+import { normalizeViewport } from "./lib/segment/viewport.mjs";
 
 const DEFAULT_VIEWPORT = { width: 1600, height: 1000 };
 
@@ -65,9 +74,40 @@ async function _loadScene(scenePath) {
   return scene;
 }
 
+function _reserveSegmentName({ name, usedNames }) {
+  assertSafeName(name, "segment name");
+  if (usedNames.has(name)) {
+    throw new Error(
+      `Segment name "${name}" was already used. Give each segment a unique name.`,
+    );
+  }
+  usedNames.add(name);
+}
+
 /**
- * Creates the `capture` controller passed to a scene's `record(capture)` hook,
- * enforcing unique, safe segment names so recordings never overwrite each other.
+ * Makes `segment.end()` save its result into `segments` exactly once, however
+ * often it is called, and tracks the segment as open until then.
+ */
+function _trackSegmentEnd({ segment, segments, openSegments }) {
+  openSegments.add(segment);
+  const end = segment.end;
+  let endResultPromise = null;
+  segment.end = () => {
+    openSegments.delete(segment);
+    endResultPromise ??= Promise.resolve()
+      .then(() => end())
+      .then((result) => {
+        segments.push(result);
+        return result;
+      });
+    return endResultPromise;
+  };
+}
+
+/**
+ * Creates the `capture` controller passed to a scene's `record(capture)`
+ * hook, which the scene uses to open recorded segments. Segment names must be
+ * safe and unique, so recordings never overwrite each other.
  */
 export function createCapture({
   browser,
@@ -77,49 +117,29 @@ export function createCapture({
   shotsDir,
   segmentFactory = createSegment,
 }) {
-  const resolvedViewport = normalizeViewport(viewport);
+  const captureViewport = normalizeViewport(viewport);
   const overlayScript = buildOverlayScript(mode);
   const segments = [];
   const openSegments = new Set();
   const usedNames = new Set();
   return {
     mode,
-    viewport: resolvedViewport,
+    viewport: captureViewport,
     segments,
     /** Opens a new recorded browser context (a fresh profile by default). */
     segment: async (name, contextOptions = {}) => {
-      assertSafeName(name, "segment name");
-      if (usedNames.has(name)) {
-        throw new Error(
-          `Segment name "${name}" was already used. Give each segment a unique name.`,
-        );
-      }
-      usedNames.add(name);
+      _reserveSegmentName({ name, usedNames });
       const segment = await segmentFactory({
         browser,
         name,
         mode,
-        viewport: resolvedViewport,
+        viewport: captureViewport,
         rawDir,
         shotsDir,
         overlayScript,
         contextOptions,
       });
-      openSegments.add(segment);
-      const end = segment.end;
-      let endResultPromise = null;
-      segment.end = () => {
-        openSegments.delete(segment);
-        if (!endResultPromise) {
-          endResultPromise = Promise.resolve()
-            .then(() => end())
-            .then((result) => {
-              segments.push(result);
-              return result;
-            });
-        }
-        return endResultPromise;
-      };
+      _trackSegmentEnd({ segment, segments, openSegments });
       return segment;
     },
     /** Ends every segment the scene left open, so each one is saved. */
@@ -131,32 +151,44 @@ export function createCapture({
   };
 }
 
-function _resolveManifestViewport({ fallbackViewport, segments }) {
+/** Returns the smallest size that holds every segment's viewport. */
+function _buildManifestViewport({ fallbackViewport, segments }) {
   const viewports = segments
     .map((segment) => segment.viewport)
-    .filter((vp) => vp && vp.width > 0 && vp.height > 0);
-  if (!viewports.length) {
-    return fallbackViewport;
-  }
-  return {
-    width: Math.max(...viewports.map((vp) => vp.width)),
-    height: Math.max(...viewports.map((vp) => vp.height)),
-  };
+    .filter((viewport) => viewport?.width > 0 && viewport.height > 0);
+  return viewports.length
+    ? {
+        width: Math.max(...viewports.map((viewport) => viewport.width)),
+        height: Math.max(...viewports.map((viewport) => viewport.height)),
+      }
+    : fallbackViewport;
 }
 
-async function _recordIntoStage({ scene, mode, outDir, stageRawDir }) {
+/** Writes the `segments.json` that `build.mjs` rebuilds the video from. */
+function _writeManifest({ rawDir, name, mode, fallbackViewport, segments }) {
+  const viewport = _buildManifestViewport({ fallbackViewport, segments });
+  writeFileSync(
+    join(rawDir, "segments.json"),
+    JSON.stringify({ name, mode, viewport, segments }, null, 2),
+  );
+}
+
+function _getShotsDir(outDir) {
+  return assertSafeRealPath({
+    baseDir: outDir,
+    targetPath: getPathWithinDir({
+      baseDir: outDir,
+      parts: ["shots"],
+      label: "shots directory",
+    }),
+    label: "shots directory",
+  });
+}
+
+async function _recordSegments({ scene, mode, outDir, rawDir }) {
   const viewport = normalizeViewport(scene.video.viewport ?? DEFAULT_VIEWPORT);
-  const shotsDir = resolveWithinDir({
-    baseDir: outDir,
-    parts: ["shots"],
-    label: "shots directory",
-  });
-  assertSafeRealPath({
-    baseDir: outDir,
-    targetPath: shotsDir,
-    label: "shots directory",
-  });
-  mkdirSync(stageRawDir, { recursive: true });
+  const shotsDir = _getShotsDir(outDir);
+  mkdirSync(rawDir, { recursive: true });
   const browser = await launchBrowser();
   try {
     const prepared = scene.prepare
@@ -166,165 +198,132 @@ async function _recordIntoStage({ scene, mode, outDir, stageRawDir }) {
       browser,
       mode,
       viewport,
-      rawDir: stageRawDir,
+      rawDir,
       shotsDir,
     });
     await scene.default(capture, prepared);
     await capture.endOpenSegments();
-    const manifestViewport = _resolveManifestViewport({
+    _writeManifest({
+      rawDir,
+      name: scene.video.name,
+      mode,
       fallbackViewport: viewport,
       segments: capture.segments,
     });
-    writeFileSync(
-      join(stageRawDir, "segments.json"),
-      JSON.stringify(
-        {
-          name: scene.video.name,
-          mode,
-          viewport: manifestViewport,
-          segments: capture.segments,
-        },
-        null,
-        2,
-      ),
-    );
     return capture.segments;
   } finally {
     await browser.close();
   }
 }
 
-async function _main() {
-  const options = _readOptions();
-  const scene = await _loadScene(options.scenePath);
-  const safeName = assertSafeName(scene.video.name, "video name");
-  const outDir = resolve(
-    options.out ?? join(dirname(options.scenePath), "out"),
-  );
-  const existingVideoPath = resolveWithinDir({
-    baseDir: outDir,
-    parts: [`${safeName}.mp4`],
-    label: "video path",
+function _getMode({ options, scene }) {
+  const mode = options.mode ?? scene.video.mode ?? "showcase";
+  if (!MODES.includes(mode)) {
+    throw new Error(`Unknown mode "${mode}". Use one of: ${MODES.join(", ")}.`);
+  }
+  return mode;
+}
+
+/** Fails before anything is recorded when an output could not be replaced. */
+function _assertSafeOutputPaths({ outDir, outputPaths, withReviewFrames }) {
+  [
+    { targetPath: outputPaths.rawDir, label: "raw directory" },
+    { targetPath: outputPaths.videoPath, label: "video path" },
+    { targetPath: outputPaths.srtPath, label: "SRT path" },
+    withReviewFrames
+      ? { targetPath: outputPaths.reviewDir, label: "review directory" }
+      : null,
+  ]
+    .filter(Boolean)
+    .forEach(({ targetPath, label }) => {
+      assertSafeRealPath({ baseDir: outDir, targetPath, label });
+    });
+}
+
+async function _recordAndBuild({
+  scene,
+  videoName,
+  mode,
+  outDir,
+  stageDir,
+  finalRawDir,
+  withReviewFrames,
+}) {
+  const stageRawDir = join(stageDir, "raw");
+  const segments = await _recordSegments({
+    scene,
+    mode,
+    outDir,
+    rawDir: stageRawDir,
   });
-  const hadPriorVideo = isExistingRegularFile(existingVideoPath);
+  if (!segments.length) {
+    throw new Error(
+      "The scene recorded no segments. Call capture.segment(name).",
+    );
+  }
+  return buildVideo({
+    outDir,
+    rawDir: stageRawDir,
+    name: videoName,
+    segments,
+    withReviewFrames,
+    extraOperations: [
+      {
+        sourcePath: stageRawDir,
+        targetPath: finalRawDir,
+        expectedKind: "directory",
+        label: "raw directory",
+      },
+    ],
+  });
+}
+
+async function _captureScene({ scene, options, outDir }) {
+  const videoName = scene.video.name;
+  const withReviewFrames = !options["no-frames"];
+  const outputPaths = getOutputPathsFromVideoName({ outDir, videoName });
+  const priorVideoPath = getPriorVideoPathFromVideoName({ outDir, videoName });
   let stageDir = null;
-  let mode = null;
-  let result = null;
   try {
-    mode = options.mode ?? scene.video.mode ?? "showcase";
-    if (!MODES.includes(mode)) {
-      throw new Error(
-        `Unknown mode "${mode}". Use one of: ${MODES.join(", ")}.`,
-      );
-    }
-    const finalRawDir = resolveWithinDir({
-      baseDir: outDir,
-      parts: ["raw", safeName],
-      label: "raw directory",
-    });
-    const finalSrtPath = resolveWithinDir({
-      baseDir: outDir,
-      parts: [`${safeName}.srt`],
-      label: "SRT path",
-    });
-    const finalReviewDir = resolveWithinDir({
-      baseDir: outDir,
-      parts: ["review", safeName],
-      label: "review directory",
-    });
+    const mode = _getMode({ options, scene });
     mkdirSync(outDir, { recursive: true });
-    assertSafeRealPath({
-      baseDir: outDir,
-      targetPath: finalRawDir,
-      label: "raw directory",
-    });
-    assertSafeRealPath({
-      baseDir: outDir,
-      targetPath: existingVideoPath,
-      label: "video path",
-    });
-    assertSafeRealPath({
-      baseDir: outDir,
-      targetPath: finalSrtPath,
-      label: "SRT path",
-    });
-    if (!options["no-frames"]) {
-      assertSafeRealPath({
-        baseDir: outDir,
-        targetPath: finalReviewDir,
-        label: "review directory",
-      });
-    }
+    _assertSafeOutputPaths({ outDir, outputPaths, withReviewFrames });
     stageDir = mkdtempSync(join(outDir, ".vc-capture-"));
-    const stageRawDir = join(stageDir, "raw");
-    const segments = await _recordIntoStage({
+    const result = await _recordAndBuild({
       scene,
+      videoName,
       mode,
       outDir,
-      stageRawDir,
+      stageDir,
+      finalRawDir: outputPaths.rawDir,
+      withReviewFrames,
     });
-    if (!segments.length) {
-      throw new Error(
-        "The scene recorded no segments. Call capture.segment(name).",
-      );
-    }
-    result = buildVideo({
-      outDir,
-      rawDir: stageRawDir,
-      name: safeName,
-      segments,
-      withReviewFrames: !options["no-frames"],
-      extraOperations: [
-        {
-          sourcePath: stageRawDir,
-          targetPath: finalRawDir,
-          expectedKind: "directory",
-          label: "raw directory",
-        },
-      ],
-    });
-    const cleanupError = tryRemoveStageDir(stageDir);
-    if (cleanupError) {
-      result.cleanupWarnings.push({
-        dir: stageDir,
-        message: cleanupError.message ?? String(cleanupError),
-      });
-    }
+    const cleanupWarnings = [
+      ...result.cleanupWarnings,
+      ...cleanUpAfterSuccess({ stageDir }),
+    ];
+    return { mode, result: { ...result, cleanupWarnings } };
   } catch (thrown) {
-    const error = toWritableError(thrown);
-    if (!result && error.priorVideoUntouched === undefined && hadPriorVideo) {
-      error.priorVideoUntouched = true;
-      error.staleVideoPath = existingVideoPath;
-    }
+    const error = makeWritableErrorFromThrownValue(thrown);
+    recordPriorVideoUntouched({ error, priorVideoPath });
     if (stageDir && !error.backupDir) {
-      const cleanupError = tryRemoveStageDir(stageDir);
-      if (cleanupError) {
-        error.leftoverStageDirs = [
-          ...(error.leftoverStageDirs ?? []),
-          stageDir,
-        ];
-      }
+      cleanUpAfterFailure({ error, stageDir });
     }
     throw error;
   }
+}
+
+async function _main() {
+  const options = _readOptions();
+  const scene = await _loadScene(options.scenePath);
+  const outDir = resolve(
+    options.out ?? join(dirname(options.scenePath), "out"),
+  );
+  const { mode, result } = await _captureScene({ scene, options, outDir });
   printBuildSummary(mode, result);
 }
 
-function _isCliEntrypoint() {
-  if (!process.argv[1]) {
-    return false;
-  }
-  try {
-    return (
-      realpathSync(process.argv[1]) ===
-      realpathSync(fileURLToPath(import.meta.url))
-    );
-  } catch {
-    return false;
-  }
-}
-
-if (_isCliEntrypoint()) {
+if (isCliEntrypoint(import.meta.url)) {
   _main().catch((error) => {
     console.error(formatBuildFailure(error));
     process.exit(1);

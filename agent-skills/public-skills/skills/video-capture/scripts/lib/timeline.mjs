@@ -1,7 +1,7 @@
 // Pure timeline math: frame-aligned segment plans, SRT cues, the ffmpeg
 // concat filter, and review frame times. All functions derive segment offsets
-// from `createFramePlan` so video frames, SRT cues, and review grabs stay on
-// one exact clock across arbitrary segment counts.
+// from `makeFramePlanFromSegments`, so video frames, SRT cues, and review
+// grabs stay on one exact clock across arbitrary segment counts.
 
 const FRAME_EPSILON = 1e-9;
 
@@ -10,15 +10,16 @@ function _padNumber(value) {
 }
 
 /**
- * Quantizes each segment's `[trimStart, trimEnd]` window to exact integer
- * frame bounds at `fps` and computes cumulative joined-video offsets.
- * `startFrame` rounds up (ceiling) so setup frames recorded before `start()`
- * never leak into the cut.
+ * Returns where each segment's trimmed window falls in whole frames at `fps`,
+ * and where it starts in the joined video. The encode, the SRT cues and the
+ * review frames all read their times from this one plan, so they never drift
+ * apart. Setup frames recorded before `start()` are never included.
  */
-export function createFramePlan(segments, fps = 25) {
+export function makeFramePlanFromSegments(segments, fps = 25) {
   const entries = [];
   let offsetFrames = 0;
   segments.forEach((segment, index) => {
+    // Rounds up, so a partly pre-start frame is cut rather than kept.
     const startFrame = Math.max(
       0,
       Math.ceil(segment.trimStart * fps - FRAME_EPSILON),
@@ -57,7 +58,7 @@ export function buildSrtTimestamp(seconds) {
  * them onto the joined video's clock, so cue times match the final mp4.
  */
 export function createCuesFromSegments(segments, fps = 25) {
-  return createFramePlan(segments, fps).flatMap((entry) => {
+  return makeFramePlanFromSegments(segments, fps).flatMap((entry) => {
     if (entry.frameCount === 0) {
       return [];
     }
@@ -90,34 +91,48 @@ export function buildSrt(cues) {
     .join("\n");
 }
 
+/** Returns the size to pad segments to, or null when they already match. */
 function _getConcatTargetViewport(active) {
   const viewports = active
     .map((entry) => entry.segment.viewport)
-    .filter((vp) => vp && vp.width > 0 && vp.height > 0);
+    .filter((viewport) => viewport?.width > 0 && viewport.height > 0);
   if (viewports.length < 2) {
     return null;
   }
-  const first = viewports[0];
-  const hasMismatch = viewports.some(
-    (vp) => vp.width !== first.width || vp.height !== first.height,
-  );
+  const [firstViewport] = viewports;
+  const hasMismatch = viewports.some((viewport) => {
+    return (
+      viewport.width !== firstViewport.width ||
+      viewport.height !== firstViewport.height
+    );
+  });
   if (!hasMismatch) {
     return null;
   }
+  const maxWidth = Math.max(...viewports.map((viewport) => viewport.width));
+  const maxHeight = Math.max(...viewports.map((viewport) => viewport.height));
   return {
-    width: Math.ceil(Math.max(...viewports.map((vp) => vp.width)) / 2) * 2,
-    height: Math.ceil(Math.max(...viewports.map((vp) => vp.height)) / 2) * 2,
+    width: Math.ceil(maxWidth / 2) * 2,
+    height: Math.ceil(maxHeight / 2) * 2,
   };
 }
 
+/** Builds the filter that fits every segment into one size, letterboxed. */
+function _buildSizeFilter({ width, height }) {
+  return [
+    `scale=${width}:${height}:force_original_aspect_ratio=decrease`,
+    `pad=${width}:${height}:(ow-iw)/2:(oh-ih)/2:color=black`,
+    "setsar=1",
+  ].join(",");
+}
+
 /**
- * Builds the ffmpeg `-filter_complex` value that normalizes each input to
- * `fps`, trims by exact frame bounds, resets timestamps, normalizes differing
- * segment dimensions with aspect-preserving pad when needed, and joins them
- * into `[v]`.
+ * Builds the ffmpeg `-filter_complex` value that trims the segments and joins
+ * them into one stream, `[v]`, for the encode. Segments of different sizes are
+ * letterboxed to a common one. Throws when no segment has anything to encode.
  */
 export function buildConcatFilter(segments, fps = 25) {
-  const active = createFramePlan(segments, fps).filter(
+  const active = makeFramePlanFromSegments(segments, fps).filter(
     (entry) => entry.frameCount > 0,
   );
   if (!active.length) {
@@ -125,8 +140,7 @@ export function buildConcatFilter(segments, fps = 25) {
   }
   const targetViewport = _getConcatTargetViewport(active);
   const sizeFilter = targetViewport
-    ? `,scale=${targetViewport.width}:${targetViewport.height}:force_original_aspect_ratio=decrease,` +
-      `pad=${targetViewport.width}:${targetViewport.height}:(ow-iw)/2:(oh-ih)/2:color=black,setsar=1`
+    ? `,${_buildSizeFilter(targetViewport)}`
     : "";
   const chains = active.map((entry, outputIndex) => {
     const trim = `trim=start_frame=${entry.startFrame}:end_frame=${entry.endFrame}`;
@@ -139,12 +153,12 @@ export function buildConcatFilter(segments, fps = 25) {
 }
 
 /**
- * Maps every click inside a segment's half-open `[effectiveStart, effectiveEnd)`
- * window onto the joined video's clock, shifted by `peakSeconds` and clamped
- * to the segment's last available frame at `fps`.
+ * Returns when to grab a review frame for each click that survived the trims,
+ * on the joined video's clock. `peakSeconds` shifts each time to when the
+ * click effect is largest, without running into the next segment.
  */
 export function getClickFrameTimes(segments, peakSeconds, fps = 25) {
-  return createFramePlan(segments, fps).flatMap((entry) => {
+  return makeFramePlanFromSegments(segments, fps).flatMap((entry) => {
     if (entry.frameCount === 0) {
       return [];
     }
