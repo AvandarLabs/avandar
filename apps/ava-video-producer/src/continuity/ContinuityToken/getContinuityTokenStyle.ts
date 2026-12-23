@@ -3,18 +3,13 @@ import type { useVideoMotion } from "../../videoTheme/useVideoMotion";
 import type { useVideoShapeScales } from "../../videoTheme/useVideoShapeScales";
 import type { ResolvedVideoComponents } from "../../videoTheme/videoTheme.types";
 import type { useVideoTokens } from "../../videoTheme/videoThemeHelpers";
-import type { ContinuityBeat } from "../continuitySchema/continuitySchema";
+import type { ContinuityTokenStint } from "./getContinuityTokenStints";
 import type { CSSProperties } from "react";
 
 type Options = {
   frame: number;
-  token: NonNullable<ContinuityBeat["token"]>;
-  /** Film frame on which the token's beat starts. */
-  at: number;
-  /** Film frame on which the token has finished arriving. */
-  landedAt: number;
-  /** Film frame on which the next beat takes the token over. */
-  departsAt: number;
+  /** The object's time on screen so far, one stint per beat, in order. */
+  stints: readonly ContinuityTokenStint[];
   motion: ReturnType<typeof useVideoMotion>;
   scales: ReturnType<typeof useVideoShapeScales>;
   tokens: ReturnType<typeof useVideoTokens>;
@@ -24,49 +19,92 @@ type Options = {
 const FADE_IN_AT = 12;
 /** Frames into its beat an outline token starts fading. */
 const OUTLINE_FADE_AFTER = 60;
-/** The frame a token starts fading in: its authored lead, or the film clock. */
+/**
+ * The frame an object starts fading in: the lead authored on the beat that
+ * introduced it, or the film clock.
+ */
 function _getAppearFrame({
   token,
   departsAt,
-}: Readonly<Pick<Options, "token" | "departsAt">>): number {
+}: Readonly<ContinuityTokenStint>): number {
   return token.appearBefore === undefined
     ? FADE_IN_AT
     : departsAt - token.appearBefore;
 }
-/**
- * How much of an outline is left. A label stays, and so does an outline that
- * appears late to be carried into the next beat. An authored clear frame wins
- * over the shared fade, which it shortens so the outline still lands first.
- */
-function _getOutlineRemaining({
+/** How much of an outline an authored exit leaves. It always lands first. */
+function _getAuthoredOutline({
   frame,
-  token,
-  at,
-  landedAt,
+  stint: { landedAt, outlineClearAt },
   motion,
   tokens,
-  sharedObject,
-}: Readonly<Options>): number {
-  const { appearance, appearBefore, outlineClearBy } = token;
-  const fade = motion.reveal.easing;
-  if (outlineClearBy !== undefined) {
-    const clearAt = at + outlineClearBy;
-    const exit = motion.scale(tokens.motion.press);
-    const duration =
-      clearAt > landedAt ? Math.min(exit, clearAt - landedAt) : exit;
-    return 1 - motion.ramp(frame, clearAt - duration, duration, fade);
+}: Readonly<
+  Pick<Options, "frame" | "motion" | "tokens"> & { stint: ContinuityTokenStint }
+>): number {
+  if (outlineClearAt === undefined) {
+    return 1;
   }
-  if (appearance === "label" || appearBefore !== undefined) {
+  const duration = Math.min(
+    motion.scale(tokens.motion.press),
+    outlineClearAt - landedAt,
+  );
+  return (
+    1 -
+    motion.ramp(
+      frame,
+      outlineClearAt - duration,
+      duration,
+      motion.reveal.easing,
+    )
+  );
+}
+/**
+ * How much of an outline the shared clock leaves. A label stays, and so does
+ * an outline that times its own appearance or exit.
+ */
+function _getSharedOutline({
+  frame,
+  stint: { token, at },
+  motion,
+  sharedObject,
+}: Readonly<
+  Pick<Options, "frame" | "motion" | "sharedObject"> & {
+    stint: ContinuityTokenStint;
+  }
+>): number {
+  if (
+    token.appearance === "label" ||
+    token.appearBefore !== undefined ||
+    token.outlineClearBy !== undefined
+  ) {
     return 1;
   }
   const duration = motion.scale(sharedObject.outlineFade);
-  return 1 - motion.ramp(frame, at + OUTLINE_FADE_AFTER, duration, fade);
+  return (
+    1 -
+    motion.ramp(frame, at + OUTLINE_FADE_AFTER, duration, motion.reveal.easing)
+  );
+}
+/** Entrance and exits together, carried across every handoff so far. */
+function _getOpacity(options: Readonly<Options>): number {
+  const { frame, stints, motion, sharedObject } = options;
+  const appeared = motion.ramp(
+    frame,
+    _getAppearFrame(stints[0]),
+    motion.scale(sharedObject.fadeIn),
+    motion.reveal.easing,
+  );
+  return stints.reduce(
+    (opacity, stint) => {
+      return opacity * _getAuthoredOutline({ ...options, stint });
+    },
+    appeared * _getSharedOutline({ ...options, stint: stints.at(-1)! }),
+  );
 }
 /** Compute the shared token's themed corners, fill and frame-driven opacity. */
 export function getContinuityTokenStyle(
   options: Readonly<Options>,
 ): CSSProperties {
-  const { frame, token, motion, scales, tokens, sharedObject } = options;
+  const { stints, scales, tokens } = options;
   const isSketched = tokens.sketch.box.roughness > 0;
   return {
     ...StageTheme.getStageTextStyle({
@@ -75,13 +113,8 @@ export function getContinuityTokenStyle(
     }),
     borderColor: isSketched ? "transparent" : undefined,
     borderRadius: isSketched ? 0 : scales.corner(tokens.corner.sharedObject),
-    background: token.appearance === "outline" ? "transparent" : undefined,
-    opacity:
-      motion.ramp(
-        frame,
-        _getAppearFrame(options),
-        motion.scale(sharedObject.fadeIn),
-        motion.reveal.easing,
-      ) * _getOutlineRemaining(options),
+    background:
+      stints.at(-1)?.token.appearance === "outline" ? "transparent" : undefined,
+    opacity: _getOpacity(options),
   };
 }

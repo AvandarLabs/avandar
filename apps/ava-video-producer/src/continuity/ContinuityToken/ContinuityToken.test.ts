@@ -19,11 +19,26 @@ import type {
 const { continuitySchema } =
   await import("../continuitySchema/continuitySchema");
 const { ContinuityToken } = await import("./ContinuityToken");
+const { ContinuityTimeline } =
+  await import("../ContinuityTimeline/ContinuityTimeline");
+const {
+  listFrames,
+  makeHandoffSpeedPatch,
+  makePatchedTheme,
+  makeThemedMorphStudy,
+  makeZoomLimitPatch,
+} = await import("./ContinuityToken.fixtures");
+const { makeVideoMotionFromTokens } =
+  await import("../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens");
 const { VideoThemeScope } =
   await import("../../videoTheme/VideoThemeScope/VideoThemeScope");
 
 /** The read-only SQL panel, measured in a rendered frame. */
 const READ_ONLY_PANEL = { x: 247, y: 524.59, width: 1332, height: 240 };
+/** The excerpt's filter line in the wide view, measured in a rendered frame. */
+const WIDE_FILTER = { x: 418.52, y: 440.54, width: 762.96, height: 38.53 };
+/** The same line after the camera's push, measured in a rendered frame. */
+const PUSHED_FILTER = { x: 250.03, y: 580.35, width: 1258.88, height: 63.58 };
 /** The first frame of the 30-frame overlap into the product beat. */
 const OVERLAP_START = 210;
 
@@ -32,16 +47,6 @@ type SampledToken = {
   outlineOpacity: number;
   labelOpacity: number;
 };
-
-/** Every frame from `from` up to, but not including, `until`. */
-function _listFrames({
-  from,
-  until,
-}: Readonly<{ from: number; until: number }>): number[] {
-  return Array.from({ length: until - from }, (_, offset) => {
-    return from + offset;
-  });
-}
 
 function _readStyleNumber({
   style,
@@ -105,14 +110,14 @@ function _parseMorphStudy(): ContinuityPlan {
 
 test("the study never paints its object label from the overlap's tenth frame", () => {
   const plan = _parseMorphStudy();
-  _listFrames({ from: 219, until: 600 }).forEach((frame) => {
+  listFrames({ from: 219, until: 600 }).forEach((frame) => {
     assert.equal(_sampleToken({ plan, frame }).labelOpacity, 0, `f${frame}`);
   });
 });
 
 test("the study's outline sits on the read-only panel at full strength until f252", () => {
   const plan = _parseMorphStudy();
-  _listFrames({ from: 238, until: 253 }).forEach((frame) => {
+  listFrames({ from: 238, until: 253 }).forEach((frame) => {
     const { rect, outlineOpacity } = _sampleToken({ plan, frame });
     assert.ok(
       _getSideGap({ first: rect, second: READ_ONLY_PANEL }) <= 2,
@@ -124,40 +129,65 @@ test("the study's outline sits on the read-only panel at full strength until f25
 
 test("the study's outline is gone from f257, before the Edit click at f258", () => {
   const plan = _parseMorphStudy();
-  _listFrames({ from: 257, until: 600 }).forEach((frame) => {
+  listFrames({ from: 257, until: 600 }).forEach((frame) => {
     assert.equal(_sampleToken({ plan, frame }).outlineOpacity, 0, `f${frame}`);
   });
 });
 
 test("the study's outline appears only for the excerpt hold", () => {
   const plan = _parseMorphStudy();
-  const excerpt = plan.beats[0].token!.anchor;
-  _listFrames({ from: 0, until: 151 }).forEach((frame) => {
+  listFrames({ from: 0, until: 151 }).forEach((frame) => {
     assert.equal(_sampleToken({ plan, frame }).outlineOpacity, 0, `f${frame}`);
   });
-  _listFrames({ from: 170, until: OVERLAP_START + 1 }).forEach((frame) => {
+  listFrames({ from: 170, until: OVERLAP_START + 1 }).forEach((frame) => {
     const { rect, outlineOpacity } = _sampleToken({ plan, frame });
-    assert.deepEqual(rect, excerpt, `f${frame}`);
+    assert.ok(
+      _getSideGap({ first: rect, second: PUSHED_FILTER }) <= 0.1,
+      `f${frame}`,
+    );
     assert.equal(outlineOpacity, 1, `f${frame}`);
   });
 });
 
 test("the study's outline surrounds the wide excerpt when camera motion is off", () => {
   const plan = { ..._parseMorphStudy(), cameraMotion: false };
-  const { stillAnchor } = plan.beats[0].token!;
-  assert.ok(stillAnchor);
-  assert.deepEqual(_sampleToken({ plan, frame: 200 }).rect, stillAnchor);
+  const { rect } = _sampleToken({ plan, frame: 200 });
+  assert.ok(_getSideGap({ first: rect, second: WIDE_FILTER }) <= 0.1);
   const landed = _sampleToken({ plan, frame: 245 }).rect;
   assert.ok(_getSideGap({ first: landed, second: READ_ONLY_PANEL }) <= 2);
+});
+
+[
+  { name: "holds the camera wide", max: 1, expected: WIDE_FILTER },
+  {
+    name: "limits the push to 1.3",
+    max: 1.3,
+    // The clamped view is centred on (430, 230.77) of the 960 by 600 diagram,
+    // which the stage draws at 0.9633 around (800, 481).
+    expected: { x: 366.69, y: 515.11, width: 991.85, height: 50.09 },
+  },
+].forEach(({ name, max, expected }) => {
+  test(`the outline stays on the filter line under a theme that ${name}`, () => {
+    const patch = makeZoomLimitPatch(max);
+    const plan = makeThemedMorphStudy(patch);
+    [200, OVERLAP_START].forEach((frame) => {
+      const { rect } = _sampleToken({ plan, frame, patches: [patch] });
+      assert.ok(
+        _getSideGap({ first: rect, second: expected }) <= 0.1,
+        `f${frame} ${JSON.stringify(rect)}`,
+      );
+    });
+  });
 });
 
 [
   { name: "a 12-frame", frames: 12, speed: undefined },
   { name: "a 44-frame", frames: 44, speed: undefined },
   { name: "a slowed", frames: 30, speed: 0.75 },
+  { name: "a half-speed", frames: 30, speed: 0.5 },
   { name: "a hurried", frames: 30, speed: 1.5 },
 ].forEach(({ name, frames, speed }) => {
-  test(`${name} overlap still lands the outline before clearing it on time`, () => {
+  test(`${name} overlap lands the outline at full strength before clearing it`, () => {
     const plan = _parseMorphStudy();
     const [editorial, product] = plan.beats;
     const overlap = Math.round(frames / (speed ?? 1));
@@ -166,15 +196,33 @@ test("the study's outline surrounds the wide excerpt when camera motion is off",
       frames,
       motion: speed === undefined ? undefined : { speed },
     };
-    const start = editorial.duration - overlap;
-    const landed = _sampleToken({ plan, frame: start + overlap });
+    const landedAt = editorial.duration;
+    const landed = _sampleToken({ plan, frame: landedAt });
     assert.ok(
       _getSideGap({ first: landed.rect, second: READ_ONLY_PANEL }) <= 2,
     );
     assert.equal(landed.outlineOpacity, 1);
-    const clearAt = start + product.token!.outlineClearBy!;
-    assert.equal(_sampleToken({ plan, frame: clearAt }).outlineOpacity, 0);
+    const stretched = Math.max(0, overlap - frames);
+    const clearAt =
+      landedAt - overlap + stretched + product.token!.outlineClearBy!;
     assert.ok(_sampleToken({ plan, frame: clearAt - 1 }).outlineOpacity > 0);
+    assert.equal(_sampleToken({ plan, frame: clearAt }).outlineOpacity, 0);
+  });
+});
+
+[0.25, 0.5].forEach((speed) => {
+  test(`a theme that plays the handoff at ${speed} speed lands the outline before clearing it`, () => {
+    const patch = makeHandoffSpeedPatch(speed);
+    const plan = makeThemedMorphStudy(patch);
+    const [{ end: landedAt }] = ContinuityTimeline.getContinuityTimeline(
+      plan.beats,
+    );
+    const sample = (frame: number) => {
+      return _sampleToken({ plan, frame, patches: [patch] }).outlineOpacity;
+    };
+    assert.equal(sample(landedAt), 1);
+    assert.ok(sample(landedAt + 16) > 0);
+    assert.equal(sample(landedAt + 17), 0);
   });
 });
 
@@ -191,22 +239,90 @@ test("the slowest theme tempo keeps the outline's landing and clear frames", () 
   assert.equal(sample(257), 0);
 });
 
-test("a theme too slow to land the outline still clears it before the next action", () => {
+test("an object still appearing at the handoff finishes the same fade in the next beat", () => {
+  const sampleFade = (appearBefore: number) => {
+    const plan = _parseMorphStudy();
+    plan.beats[0].token!.appearBefore = appearBefore;
+    const from = OVERLAP_START - appearBefore;
+    return listFrames({ from, until: from + 30 }).map((frame) => {
+      return _sampleToken({ plan, frame }).outlineOpacity;
+    });
+  };
+  const unbroken = sampleFade(40);
+  assert.equal(unbroken[0], 0);
+  assert.equal(unbroken.at(-1), 1);
+  [1, 5, 12].forEach((appearBefore) => {
+    assert.deepEqual(sampleFade(appearBefore), unbroken, `${appearBefore}`);
+  });
+});
+
+test("an outline or label cleared in one beat stays cleared when the next carries it", () => {
   const plan = _parseMorphStudy();
   const [editorial, product] = plan.beats;
-  product.transition.motion = { speed: 0.25 };
-  const start = editorial.duration - 120;
-  const clearAt = start + product.token!.outlineClearBy!;
-  assert.equal(_sampleToken({ plan, frame: clearAt - 5 }).outlineOpacity, 1);
-  assert.equal(_sampleToken({ plan, frame: clearAt }).outlineOpacity, 0);
+  Object.assign(editorial.token!, {
+    appearBefore: undefined,
+    outlineClearBy: 150,
+  });
+  listFrames({ from: 150, until: 260 }).forEach((frame) => {
+    assert.equal(_sampleToken({ plan, frame }).outlineOpacity, 0, `f${frame}`);
+  });
+  Object.assign(editorial.token!, {
+    appearance: "label",
+    outlineClearBy: undefined,
+    labelFadeOutBy: 150,
+  });
+  product.token!.labelFadeOutBy = undefined;
+  assert.equal(_sampleToken({ plan, frame: 100 }).labelOpacity, 1);
+  listFrames({ from: 150, until: 260 }).forEach((frame) => {
+    assert.equal(_sampleToken({ plan, frame }).labelOpacity, 0, `f${frame}`);
+  });
+});
+
+test("a label leaves on the theme's departure curve and is gone by its cutoff", () => {
+  const plan = _parseMorphStudy();
+  Object.assign(plan.beats[0].token!, {
+    appearance: "label",
+    appearBefore: undefined,
+    labelFadeOutBy: 100,
+  });
+  const patches: VideoThemePatch[] = [
+    {},
+    {
+      other: {
+        video: {
+          semantic: {
+            motion: {
+              depart: {
+                duration: "$atomic.duration.ml",
+                easing: "$atomic.easing.out",
+              },
+            },
+          },
+        },
+      },
+    },
+  ];
+  const fades = patches.map((patch) => {
+    const motion = makeVideoMotionFromTokens(
+      makePatchedTheme(patch).semantic.motion,
+    );
+    const { duration, easing } = motion.depart;
+    return listFrames({ from: 70, until: 102 }).map((frame) => {
+      const { labelOpacity } = _sampleToken({ plan, frame, patches: [patch] });
+      const departed = motion.ramp(frame, 100 - duration, duration, easing);
+      assert.ok(Math.abs(labelOpacity - (1 - departed)) < 1e-6, `f${frame}`);
+      return labelOpacity;
+    });
+  });
+  assert.notDeepEqual(fades[0], fades[1]);
 });
 
 test("seeking backward redraws the same outline", () => {
   const plan = _parseMorphStudy();
-  const forward = _listFrames({ from: 200, until: 262 }).map((frame) => {
+  const forward = listFrames({ from: 200, until: 262 }).map((frame) => {
     return _sampleToken({ plan, frame });
   });
-  const backward = _listFrames({ from: 200, until: 262 })
+  const backward = listFrames({ from: 200, until: 262 })
     .reverse()
     .map((frame) => {
       return _sampleToken({ plan, frame });

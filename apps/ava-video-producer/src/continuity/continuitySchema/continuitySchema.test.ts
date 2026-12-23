@@ -183,6 +183,27 @@ function _parseMorphStudy({
   });
 }
 
+/** A 30-frame morph played at a speed. */
+function _makeSlowMorph(speed: number): Record<string, unknown> {
+  return { transition: { kind: "morph", frames: 30, motion: { speed } } };
+}
+
+test("a slowed handoff keeps its outline clearance when the product still finishes", () => {
+  const result = _parseMorphStudy({
+    incoming: _makeSlowMorph(0.6),
+    incomingToken: { outlineClearBy: 47 },
+  });
+  assert.ok(result.success, result.error?.message);
+});
+
+test("an invalid handoff speed is reported instead of thrown with an outline clearance", () => {
+  const result = _parseMorphStudy({
+    incoming: _makeSlowMorph(0),
+    incomingToken: { outlineClearBy: 47 },
+  });
+  assert.equal(result.success, false);
+});
+
 test("a plan without presentation options leaves every one of them unset", () => {
   const plan = continuitySchema.parse(morphStudy.shots[0].props);
   assert.equal("evidenceRail" in plan, false);
@@ -198,11 +219,10 @@ test("a plan without presentation options leaves every one of them unset", () =>
 
 test("a morph keeps its authored title, object and evidence clearances", () => {
   const evidenceRail = { x: 380, y: 11, width: 1160, height: 35 };
-  const stillAnchor = { x: 400, y: 440, width: 760, height: 40 };
   const result = _parseMorphStudy({
     plan: { evidenceRail },
     outgoing: { titleClearBefore: 6 },
-    outgoingToken: { appearBefore: 60, stillAnchor },
+    outgoingToken: { appearBefore: 60, followsCamera: true },
     incomingToken: { labelFadeOutBy: 9, outlineClearBy: 47 },
   });
   assert.ok(result.success, result.error?.message);
@@ -210,7 +230,7 @@ test("a morph keeps its authored title, object and evidence clearances", () => {
   const [outgoing, incoming] = result.data.beats;
   assert.equal(outgoing.titleClearBefore, 6);
   assert.equal(outgoing.token?.appearBefore, 60);
-  assert.deepEqual(outgoing.token?.stillAnchor, stillAnchor);
+  assert.equal(outgoing.token?.followsCamera, true);
   assert.equal(incoming.token?.labelFadeOutBy, 9);
   assert.equal(incoming.token?.outlineClearBy, 47);
 });
@@ -230,6 +250,19 @@ test("a morph keeps its authored title, object and evidence clearances", () => {
     name: "an outline that clears before its handoff lands is rejected",
     patch: { incomingToken: { outlineClearBy: 30 } },
     message: /must land/,
+  },
+  {
+    name: "a slowed handoff that leaves the product no time to finish is rejected",
+    patch: {
+      incoming: _makeSlowMorph(0.5),
+      incomingToken: { outlineClearBy: 47 },
+    },
+    message: /declared final state/,
+  },
+  {
+    name: "an object cannot follow a camera on a product beat",
+    patch: { incomingToken: { followsCamera: true } },
+    message: /camera to follow/,
   },
   {
     name: "an outline clearance on a filled label is rejected",

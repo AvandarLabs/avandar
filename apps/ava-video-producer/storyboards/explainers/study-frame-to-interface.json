@@ -107,17 +107,12 @@
             "token": {
               "label": "Eastbank filter",
               "anchor": {
-                "x": 250.03,
-                "y": 580.35,
-                "width": 1258.88,
-                "height": 63.58
-              },
-              "stillAnchor": {
                 "x": 418.52,
                 "y": 440.54,
                 "width": 762.96,
                 "height": 38.53
               },
+              "followsCamera": true,
               "appearance": "outline",
               "appearBefore": 60,
               "labelFadeOutBy": 0

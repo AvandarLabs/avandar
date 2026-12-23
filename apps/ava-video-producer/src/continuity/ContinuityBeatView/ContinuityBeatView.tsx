@@ -18,6 +18,8 @@ type Props = {
   productScene?: ProductSceneRenderer;
   /** Beat frame from which the title is gone. It stays when omitted. */
   titleClearAt?: number;
+  /** Beat frames the product content waits before its own clock starts. */
+  productDelay?: number;
 };
 
 /** The heading's entrance, and its exit when a clear frame is authored. */
@@ -57,15 +59,16 @@ export function ContinuityBeatView({
   accent,
   productScene,
   titleClearAt,
+  productDelay = 0,
 }: Readonly<Props>): ReactNode {
   const frame = useCurrentFrame();
   const tokens = useVideoTokens();
-  const showHeader =
-    beat.content.kind !== "product" && beat.content.kind !== "composite";
+  const showsProduct =
+    beat.content.kind === "product" || beat.content.kind === "composite";
   const headerStyle = useHeadingStyle({ frame, titleClearAt });
   return (
     <div className={css.continuityBeatView} data-continuity-beat={beat.id}>
-      {showHeader ? (
+      {!showsProduct ? (
         <header className={css.continuityBeatViewHeading} style={headerStyle}>
           <h1 style={_getOptionalStageStyle(tokens.text.stage.heading)}>
             {beat.title}
@@ -77,7 +80,7 @@ export function ContinuityBeatView({
       ) : null}
       <ContinuityContent
         content={beat.content}
-        frame={frame}
+        frame={showsProduct ? Math.max(0, frame - productDelay) : frame}
         accent={accent}
         productScene={productScene}
       />

@@ -13,6 +13,7 @@ import morphStudy from "../../../storyboards/explainers/study-frame-to-interface
 import modelStudy from "../../../storyboards/explainers/study-model-to-workspace.json";
 import targets from "../../avandar/cursor-targets.json";
 import { ContinuityTimeline } from "../ContinuityTimeline/ContinuityTimeline";
+import type { VideoThemePatch } from "../../videoTheme/videoTheme.types";
 import type {
   ContinuityAnchor,
   ContinuityPlan,
@@ -22,7 +23,20 @@ const { continuitySchema } =
   await import("../continuitySchema/continuitySchema");
 const { storyboardSchema, StoryboardTimeline } =
   await import("../../storyboard/schema/schema");
+const { MotionSettings } =
+  await import("../../motion-components/MotionSettings/MotionSettings");
+const { getSceneTransitionStyle } =
+  await import("../../motion-components/getSceneTransitionStyle");
+const {
+  listFrames,
+  makeHandoffSpeedPatch,
+  makePatchedTheme,
+  makeThemedMorphStudy,
+  makeZoomLimitPatch,
+} = await import("../ContinuityToken/ContinuityToken.fixtures");
 const { ContinuityScene } = await import("./ContinuityScene");
+const { getContinuityBeatTransition } =
+  await import("./getContinuityBeatTransition");
 const { VideoThemeScope } =
   await import("../../videoTheme/VideoThemeScope/VideoThemeScope");
 
@@ -36,29 +50,27 @@ const NATIVE_REGIONS = {
 /** Fixture frames the query mode skips from the full Explorer timeline. */
 const QUERY_MODE_OFFSET = 290;
 
-type SceneFrame = { plan: ContinuityPlan; frame: number };
+type SceneFrame = {
+  plan: ContinuityPlan;
+  frame: number;
+  patches?: readonly VideoThemePatch[];
+};
 
-/** Every frame from `from` up to, but not including, `until`. */
-function _listFrames({
-  from,
-  until,
-}: Readonly<{ from: number; until: number }>): number[] {
-  return Array.from({ length: until - from }, (_, offset) => {
-    return from + offset;
-  });
-}
-
-function _renderScene({ plan, frame }: Readonly<SceneFrame>): string {
+function _renderScene({
+  plan,
+  frame,
+  patches = [],
+}: Readonly<SceneFrame>): string {
   Object.assign(globalThis, { __testFrame: frame });
   return renderToStaticMarkup(
     createElement(
       VideoThemeScope,
-      null,
+      { patches },
       createElement(ContinuityScene, {
         plan,
         frame,
-        productScene: () => {
-          return createElement("div", { "data-product": "" });
+        productScene: (props) => {
+          return createElement("div", { "data-product-frame": props.frame });
         },
       }),
     ),
@@ -96,7 +108,7 @@ function _parseStudy(study: typeof morphStudy | typeof modelStudy) {
 test("the study's title is gone on every frame native content paints over it", () => {
   const plan = _parseStudy(morphStudy);
   assert.equal(_getTitleOpacity({ plan, frame: 150 }), 1);
-  _listFrames({ from: 210, until: 240 }).forEach((frame) => {
+  listFrames({ from: 210, until: 240 }).forEach((frame) => {
     assert.equal(_getTitleOpacity({ plan, frame }), 0, `f${frame}`);
   });
 });
@@ -186,20 +198,99 @@ test("the study keeps its length, beat starts and caption intervals", () => {
   );
 });
 
+/** The film frame on which the scene first draws a pointer's fixture frame. */
+function _findClickFrame({
+  plan,
+  target,
+  patches,
+}: Readonly<Omit<SceneFrame, "frame"> & { target: string }>): number {
+  const click = targets.explorer.find(propEq("target", target));
+  assert.ok(click, target);
+  const drawn = `data-product-frame="${click.frame - QUERY_MODE_OFFSET}"`;
+  const timeline = ContinuityTimeline.getContinuityTimeline(plan.beats);
+  const frame = listFrames({ from: 0, until: timeline.at(-1)!.end }).find(
+    (candidate) => {
+      return _renderScene({ plan, frame: candidate, patches }).includes(drawn);
+    },
+  );
+  assert.ok(frame !== undefined, `${target} never plays`);
+  return frame;
+}
+
+/** The shared object's opacity as the scene draws it. */
+function _getOutlineOpacity(options: Readonly<SceneFrame>): number {
+  const style = /<div class="continuityToken" style="([^"]*)"/.exec(
+    _renderScene(options),
+  )?.[1];
+  assert.ok(style, `f${options.frame}`);
+  return Number(/(?:^|;)opacity:([-0-9.e]+)/.exec(style)?.[1]);
+}
+
 test("the Edit click plays on f258 and the Re-run click on f484", () => {
   const plan = _parseStudy(morphStudy);
-  const [, product] = plan.beats;
-  assert.ok(product.content.kind === "product");
-  const { segment } = product.content;
-  const getFixtureFrame = (frame: number) => {
-    return (
-      ContinuityTimeline.getProductFrame({ frame: frame - 210, segment }) +
-      QUERY_MODE_OFFSET
+  assert.equal(_findClickFrame({ plan, target: "explorer-edit-query" }), 258);
+  assert.equal(_findClickFrame({ plan, target: "explorer-run-query" }), 484);
+});
+
+[0.25, 0.5, 1, 2].forEach((speed) => {
+  test(`at ${speed} speed the outline lands, then clears, then Edit is clicked`, () => {
+    const patches = [makeHandoffSpeedPatch(speed)];
+    const plan = makeThemedMorphStudy(patches[0]);
+    const [{ end: landedAt }] = ContinuityTimeline.getContinuityTimeline(
+      plan.beats,
     );
-  };
-  const getClickFrame = (target: string) => {
-    return targets.explorer.find(propEq("target", target))?.frame;
-  };
-  assert.equal(getFixtureFrame(258), getClickFrame("explorer-edit-query"));
-  assert.equal(getFixtureFrame(484), getClickFrame("explorer-run-query"));
+    const editAt = _findClickFrame({
+      plan,
+      target: "explorer-edit-query",
+      patches,
+    });
+    assert.ok(landedAt < editAt, `lands f${landedAt}, Edit f${editAt}`);
+    assert.equal(_getOutlineOpacity({ plan, frame: landedAt, patches }), 1);
+    assert.equal(_getOutlineOpacity({ plan, frame: editAt - 1, patches }), 0);
+  });
+});
+
+[
+  {
+    name: "the pushed filter line",
+    patch: {},
+    port: { x: 250.03, y: 580.35, width: 1258.88, height: 63.58 },
+  },
+  {
+    name: "the wide filter line when the theme holds the camera wide",
+    patch: makeZoomLimitPatch(1),
+    port: { x: 418.52, y: 440.54, width: 762.96, height: 38.53 },
+  },
+].forEach(({ name, patch, port }) => {
+  test(`the morph opens on ${name}`, () => {
+    const plan = makeThemedMorphStudy(patch);
+    const { components, semantic, atomic } = makePatchedTheme(patch);
+    const { presentation } = getContinuityBeatTransition({
+      beat: plan.beats[1],
+      index: 1,
+      plan,
+      settings: MotionSettings.makeMotionSettingsThemeFromVideoTheme({
+        theme: makePatchedTheme(patch),
+      }),
+      morph: components.Morph,
+      aperture: components.Aperture,
+      graphicInset: semantic.layout.stage.graphicInset,
+    });
+    const { clipPath } = getSceneTransitionStyle({
+      progress: 0,
+      entering: true,
+      props: presentation.props,
+    });
+    const [top, right, bottom, left] = String(clipPath)
+      .match(/[\d.]+(?=px)/g)!
+      .map(Number);
+    [
+      [left, port.x],
+      [top, port.y],
+      [1600 - left - right, port.width],
+      [840 - top - bottom, port.height],
+    ].forEach(([actual, expected]) => {
+      assert.ok(Math.abs(actual - expected) <= 0.1, String(clipPath));
+    });
+  });
 });

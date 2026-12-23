@@ -74,14 +74,24 @@
     - path: beats[].token.anchor
       label: Matched frame
       description:
-        Measure the excerpt for the outgoing bounds and the native panel for the incoming bounds.
-        The morph opens from the outgoing bounds.
-    - path: beats[].token.stillAnchor
-      label: Matched frame without camera
-      description: Bounds of the excerpt in the wide view, used when camera motion is off.
+        Measure the excerpt in its wide view for the outgoing bounds and the native panel for the
+        incoming bounds. The morph opens from the outgoing bounds.
+    - path: beats[].token.followsCamera
+      label: Frame follows camera
+      description:
+        Keep the outgoing bounds on the excerpt through the camera route, a theme's zoom limit and
+        camera motion off.
+    - path: beats[].token.appearBefore
+      label: Outline entrance
+      description: Frames before the overlap at which the outline starts to appear on the excerpt.
+    - path: beats[].token.labelFadeOutBy
+      label: Label exit
+      description: Beat frame from which the object's name is gone. Zero never draws it.
     - path: beats[].token.outlineClearBy
       label: Outline exit
-      description: Clear the outline after it lands and before the next product action.
+      description:
+        Clear the outline after it lands and before the next product action. A slower overlap moves
+        both later together.
     - path: beats[].titleClearBefore
       label: Title exit
       description: Frames between the title's exit and the overlap that paints over it.

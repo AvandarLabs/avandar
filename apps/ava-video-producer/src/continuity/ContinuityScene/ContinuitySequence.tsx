@@ -1,8 +1,10 @@
 import { TransitionSeries } from "@remotion/transitions";
 import { Fragment } from "react";
 import { Sequence } from "remotion";
+import { useVideoTokens } from "../../videoTheme/videoThemeHelpers";
 import { ContinuityBeatView } from "../ContinuityBeatView/ContinuityBeatView";
 import { ContinuityTimeline } from "../ContinuityTimeline/ContinuityTimeline";
+import { getOutlineExitDelay } from "../ContinuityToken/getOutlineExitDelay";
 import { getContinuityBeatTransition } from "./getContinuityBeatTransition";
 import type { ProductSceneRenderer } from "../../storyboard/StoryFilm/ShotView";
 import type { ContinuityPlan } from "../continuitySchema/continuitySchema";
@@ -43,10 +45,9 @@ export function ContinuitySequence({
   productScene,
   parentFrame,
   color,
-  settings,
-  morph,
-  aperture,
+  ...theme
 }: Readonly<Props>): ReactNode {
+  const { graphicInset } = useVideoTokens().layout.stage;
   return (
     <Sequence from={parentFrame - frame}>
       <TransitionSeries>
@@ -59,9 +60,8 @@ export function ContinuitySequence({
                     beat,
                     index,
                     plan,
-                    settings,
-                    morph,
-                    aperture,
+                    graphicInset,
+                    ...theme,
                   })}
                 />
               ) : null}
@@ -73,6 +73,7 @@ export function ContinuitySequence({
                   {...{ beat, productScene }}
                   accent={color.accent}
                   titleClearAt={_getTitleClearFrame({ plan, index })}
+                  productDelay={getOutlineExitDelay(beat)}
                 />
               </TransitionSeries.Sequence>
             </Fragment>

@@ -1,5 +1,9 @@
 import { makeSceneTransitionSpecFromProps } from "../../motion-components/makeSceneTransitionSpecFromProps";
+import { ContinuityTimeline } from "../ContinuityTimeline/ContinuityTimeline";
+import { getContinuityTokenAnchor } from "../ContinuityToken/getContinuityTokenAnchor";
+import type { ResolvedVideoSemantic } from "../../videoTheme/videoTheme.types";
 import type {
+  ContinuityAnchor,
   ContinuityBeat,
   ContinuityPlan,
 } from "../continuitySchema/continuitySchema";
@@ -12,7 +16,28 @@ type Options = Pick<
   beat: ContinuityBeat;
   index: number;
   plan: ContinuityPlan;
+  graphicInset: ResolvedVideoSemantic["layout"]["stage"]["graphicInset"];
 };
+/** Where the previous beat's object sits as this beat starts to cover it. */
+function _getOutgoingAnchor({
+  index,
+  plan,
+  settings,
+  graphicInset,
+}: Readonly<Pick<Options, "index" | "plan" | "settings" | "graphicInset">>):
+  | ContinuityAnchor
+  | undefined {
+  const timeline = ContinuityTimeline.getContinuityTimeline(plan.beats);
+  return index === 0
+    ? undefined
+    : getContinuityTokenAnchor({
+        beat: plan.beats[index - 1],
+        beatFrame: timeline[index].start - timeline[index - 1].start,
+        cameraMotion: plan.cameraMotion,
+        graphicInset,
+        settings,
+      });
+}
 /** Map an authored beat and theme to the Remotion transition contract. */
 export function getContinuityBeatTransition({
   beat,
@@ -21,6 +46,7 @@ export function getContinuityBeatTransition({
   settings,
   morph,
   aperture,
+  graphicInset,
 }: Readonly<Options>): ReturnType<typeof makeSceneTransitionSpecFromProps> {
   return makeSceneTransitionSpecFromProps({
     input: {
@@ -28,7 +54,7 @@ export function getContinuityBeatTransition({
       kind: beat.transition.kind,
       motion: beat.transition.motion,
       origin: beat.transition.origin,
-      anchor: plan.beats[index - 1]?.token?.anchor,
+      anchor: _getOutgoingAnchor({ index, plan, settings, graphicInset }),
       cameraMotion: plan.cameraMotion,
       motionBlur: plan.motionBlur,
       morphRadius: morph.startRadius,
