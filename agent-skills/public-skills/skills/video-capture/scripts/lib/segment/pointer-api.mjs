@@ -42,7 +42,7 @@ export function createPointerApi({
     const borderOffset = position ? await _getBorderOffset(locator) : null;
     const point = getTargetPointFromRect({ rect, position, borderOffset });
     const focusRect = getClickFocusRectFromTarget({ rect, point, position });
-    overlayState.cursor = { x: point.x, y: point.y };
+    await overlayState.update({ cursor: { x: point.x, y: point.y } });
     await callOverlay("focus", "click", focusRect, CLICK_FOCUS_MS);
     await callOverlay("moveCursor", point.x, point.y);
     return { rect, point };

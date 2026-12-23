@@ -7,6 +7,13 @@ import {
   runOverlayInFakePage,
 } from "./helpers/fake-overlay-page.mjs";
 
+function _getCursorTransforms(host) {
+  return host.shadow
+    .getDescendants()
+    .filter((node) => node.className?.includes("vc-cursor"))
+    .map((node) => node.style.transform);
+}
+
 describe("buildOverlayScript", () => {
   it("declares the mode and inlines placement without export keywords", () => {
     const script = buildOverlayScript("bug");
@@ -199,6 +206,55 @@ describe("buildOverlayScript", () => {
       rules.textContent,
       `[data-vc-copy="${copy.dataset.vcCopy}"]::before{content:"done";color:green;animation:none;transition:none}`,
     );
+  });
+
+  it("starts a new page with the seeded caption and cursor", () => {
+    const { host, getNodes } = runOverlayInFakePage(buildOverlayScript("bug"), {
+      seed: {
+        version: 1,
+        caption: { html: "Saved", step: null, position: "bottom" },
+        cursor: { x: 120, y: 140 },
+      },
+    });
+    assert.deepEqual(
+      getNodes("caption").map((node) => node.innerHTML),
+      ["Saved"],
+    );
+    assert.deepEqual(_getCursorTransforms(host), ["translate(116px, 137px)"]);
+  });
+
+  it("starts a page without a seed at the default cursor point", () => {
+    const { host, getNodes } = runOverlayInFakePage(buildOverlayScript("bug"));
+    assert.deepEqual(getNodes("caption"), []);
+    assert.deepEqual(_getCursorTransforms(host), ["translate(988px, 577px)"]);
+  });
+
+  it("lets the recorder's current state replace the seed", () => {
+    const { overlay, host, getNodes } = runOverlayInFakePage(
+      buildOverlayScript("bug"),
+      {
+        seed: {
+          version: 1,
+          caption: { html: "Saved", step: null, position: "bottom" },
+          cursor: { x: 120, y: 140 },
+        },
+      },
+    );
+    overlay.syncState({ caption: null, cursor: { x: 20, y: 40 } });
+    assert.deepEqual(getNodes("caption"), []);
+    assert.deepEqual(_getCursorTransforms(host), ["translate(16px, 37px)"]);
+  });
+
+  it("never touches the app's session storage", () => {
+    const { overlay, storageAccesses } = runOverlayInFakePage(
+      buildOverlayScript("bug"),
+      { seed: { version: 1, caption: null, cursor: { x: 120, y: 140 } } },
+    );
+    overlay.caption("Saved");
+    overlay.moveCursor(120, 141);
+    overlay.clear([]);
+    overlay.syncState({ caption: null, cursor: { x: 20, y: 40 } });
+    assert.deepEqual(storageAccesses, []);
   });
 
   it("restores the recorder's caption on a new page", () => {

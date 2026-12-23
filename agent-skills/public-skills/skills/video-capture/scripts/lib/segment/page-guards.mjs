@@ -37,20 +37,47 @@ export function assertSinglePage({ name, state }) {
 }
 
 /**
- * Redraws the caption and cursor after every document load, because a reload
- * or navigation starts with an empty overlay. Returns a function that stops
- * doing so.
+ * Keeps the caption and cursor a segment currently shows. Each `update` also
+ * seeds them into every later document, because a reload or navigation starts
+ * with an empty overlay. `createSegment` shares it with the segment's helpers.
+ *
+ * The seed is an init script rather than `sessionStorage`, which belongs to
+ * the recorded app and is empty after a cross-origin navigation.
+ */
+export function createOverlayState(page) {
+  let state = { caption: null, cursor: null };
+  let version = 0;
+  return {
+    get: () => state,
+    update: async (changes) => {
+      state = { ...state, ...changes };
+      version += 1;
+      await page.addInitScript(
+        (seed) => {
+          // Every earlier seed runs too, in an order Playwright leaves open.
+          const current = window.__videoCaptureSeed;
+          const isNewer = !current || current.version < seed.version;
+          if (window.top === window.self && isNewer) {
+            window.__videoCaptureSeed = seed;
+          }
+        },
+        { version, ...state },
+      );
+    },
+  };
+}
+
+/**
+ * Sends the current caption and cursor to every document once it has loaded,
+ * which corrects a seed that changed while the page was loading. Returns a
+ * function that stops doing so.
  */
 export function syncOverlayAfterLoads({ page, overlayState }) {
   const onDomContentLoaded = () => {
-    const { caption, cursor } = overlayState;
     page
-      .evaluate(
-        (nextOverlayState) => {
-          window.__videoCapture?.syncState(nextOverlayState);
-        },
-        { caption, cursor },
-      )
+      .evaluate((nextOverlayState) => {
+        window.__videoCapture?.syncState(nextOverlayState);
+      }, overlayState.get())
       .catch(() => {
         // Ignore transient navigation or shutdown races.
       });

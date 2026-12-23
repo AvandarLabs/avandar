@@ -59,8 +59,9 @@ when a bug needs two users or a fresh browser.
 ## What happens automatically
 
 - The overlay survives reloads and cross-origin navigations. The cursor's
-  position and the current caption are synced from the recorder after each
-  document load.
+  position and the current caption are handed to each new document before its
+  own scripts run, then confirmed by the recorder once it has loaded. Nothing
+  is kept in the app's storage.
 - Each segment records only its primary `shot.page`. If the app opens a popup
   or second tab inside that browser context, the segment fails so unrecorded
   windows are never silently omitted from the video.

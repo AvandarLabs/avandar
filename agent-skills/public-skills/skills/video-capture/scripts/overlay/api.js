@@ -1,11 +1,22 @@
 // Restores the overlay after each load and exposes it to the Node side.
 
+/**
+ * Draws the caption and cursor the last document had. The recorder leaves
+ * them in `window.__videoCaptureSeed` before the page's own scripts run, so
+ * they show from the first paint however busy the page is.
+ */
 function _restoreAfterLoad() {
   if (!document.body) {
     return;
   }
+  const seed = window.__videoCaptureSeed;
   _ensureRoot();
+  cursorPoint = cursorPoint ?? seed?.cursor ?? null;
   _ensureCursor();
+  if (!hasDirectCaption) {
+    currentCaption = seed?.caption ?? null;
+    _renderCaption(false);
+  }
 }
 
 /**

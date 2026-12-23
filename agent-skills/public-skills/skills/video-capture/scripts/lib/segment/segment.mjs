@@ -12,6 +12,7 @@ import { createCheckApi } from "./check-api.mjs";
 import { createOverlayCaller } from "./overlay-calls.mjs";
 import {
   assertSinglePage,
+  createOverlayState,
   syncOverlayAfterLoads,
   watchForExtraPages,
 } from "./page-guards.mjs";
@@ -78,7 +79,7 @@ export async function createSegment({
   const startedAt = performance.now();
   const now = () => (performance.now() - startedAt) / 1000;
   const state = _createSegmentState();
-  const overlayState = { caption: null, cursor: null };
+  const overlayState = createOverlayState(page);
   const stopPageWatch = watchForExtraPages({ context, state });
   const stopOverlaySync = syncOverlayAfterLoads({ page, overlayState });
   mkdirSync(shotsDir, { recursive: true });
@@ -152,7 +153,9 @@ function _createTimingApi({
       const html = text ? captionToHtml(text) : null;
       const stepHtml = step ? escapeHtml(step) : null;
       captionLog.open(text, step);
-      overlayState.caption = html ? { html, step: stepHtml, position } : null;
+      await overlayState.update({
+        caption: html ? { html, step: stepHtml, position } : null,
+      });
       await callOverlay("caption", html, stepHtml, position);
     },
   };

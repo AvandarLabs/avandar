@@ -213,18 +213,39 @@ function _getComputedStyle(element, pseudo) {
   );
 }
 
+/** Session storage that lists every access in `accesses`. */
+function _createStorageSpy(accesses) {
+  return new Proxy(
+    {},
+    {
+      get: (_target, name) => {
+        accesses.push(String(name));
+        return () => null;
+      },
+      set: (_target, name) => {
+        accesses.push(String(name));
+        return true;
+      },
+    },
+  );
+}
+
 /**
- * Runs an overlay script in a new fake page. Returns the overlay's API, its
- * host element, and `getNodes(id)`, which lists what is drawn under an
- * annotation id such as "caption".
+ * Runs an overlay script in a new fake page, which starts with the recorder's
+ * `seed` if there is one. Returns the overlay's API, its host element, the
+ * page's `storageAccesses`, and `getNodes(id)`, which lists what is drawn
+ * under an annotation id such as "caption".
  */
-export function runOverlayInFakePage(overlayScript) {
+export function runOverlayInFakePage(overlayScript, { seed } = {}) {
   const body = new FakeElement({ tagName: "body" });
-  const window = {};
+  const storageAccesses = [];
+  const sessionStorage = _createStorageSpy(storageAccesses);
+  const window = { __videoCaptureSeed: seed, sessionStorage };
   window.self = window;
   window.top = window;
   vm.runInNewContext(overlayScript, {
     window,
+    sessionStorage,
     document: {
       readyState: "complete",
       body,
@@ -242,6 +263,7 @@ export function runOverlayInFakePage(overlayScript) {
   return {
     overlay: window.__videoCapture,
     host,
+    storageAccesses,
     getNodes: (id) => host.shadow.querySelectorAll(`[data-vc="${id}"]`),
   };
 }

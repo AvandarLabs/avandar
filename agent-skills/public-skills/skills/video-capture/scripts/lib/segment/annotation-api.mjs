@@ -106,7 +106,7 @@ export function createClearHandler({
   return async ({ keep = ["caption"] } = {}) => {
     if (!keep.includes("caption")) {
       captionLog.close();
-      onCaptionClear?.();
+      await onCaptionClear?.();
       await callOverlay("caption", null, null, "bottom");
     }
     await callOverlay("clear", keep);
@@ -122,9 +122,7 @@ export function createAnnotationApi(dependencies) {
   const clearAnnotations = createClearHandler({
     captionLog,
     callOverlay,
-    onCaptionClear: () => {
-      overlayState.caption = null;
-    },
+    onCaptionClear: () => overlayState.update({ caption: null }),
   });
   return {
     /** Boxes an element, with an optional label. Tones: problem, fine, info. */
@@ -149,7 +147,7 @@ export function createAnnotationApi(dependencies) {
     card: async (content) => {
       assertSinglePage({ name, state });
       captionLog.close();
-      overlayState.caption = null;
+      await overlayState.update({ caption: null });
       await callOverlay("clear", []);
       await callOverlay("caption", null, null, "bottom");
       await callOverlay("card", buildCardHtml(content));
