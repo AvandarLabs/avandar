@@ -1,5 +1,6 @@
 import { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
 import { StructuredQuery } from "$/models/queries/StructuredQuery/StructuredQuery";
+import { isColorColumnHiddenFromPopup } from "@/clients/maps/MapSnapshot/isColorColumnHiddenFromPopup";
 import type { AvaMapConfig } from "$/models/AvaMap/AvaMapConfig/AvaMapConfig";
 import type { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 
@@ -28,13 +29,45 @@ function _createPublicQueryColumn(column: QueryColumn.T): QueryColumn.T {
 }
 
 /**
+ * Replaces each category's value with its class number when the popup leaves
+ * the color column out. A published feature carries its class number, so the
+ * real value would tell a reader what the feature's hidden value is. The page
+ * colors features by class number and never matches on the value.
+ *
+ * Labels and the saved legend stay, because the page shows them. Do not use
+ * `MapLayerUpdates.withCategories` here: it clears the saved legend.
+ */
+function _withoutHiddenCategoryValues(layer: MapLayer.T): MapLayer.T {
+  const { symbology } = layer;
+  if (
+    symbology.type === "heatmap" ||
+    symbology.color.type !== "categorical" ||
+    !isColorColumnHiddenFromPopup(layer)
+  ) {
+    return layer;
+  }
+  return {
+    ...layer,
+    symbology: {
+      ...symbology,
+      color: {
+        ...symbology.color,
+        categories: symbology.color.categories.map((category, index) => {
+          return { ...category, value: `class-${index}` };
+        }),
+      },
+    },
+  } as MapLayer.T;
+}
+
+/**
  * Keeps a displaced layer's mode but not its radius. The points are already
  * displaced, so the page never reads it, and the radius would tell a reader
  * how far each published point can be from the exact one.
  */
 function _createPublicLayer(layer: MapLayer.T): MapLayer.T {
   const withoutSource = {
-    ...layer,
+    ..._withoutHiddenCategoryValues(layer),
     source: {
       ...StructuredQuery.makeEmpty(),
       queryColumns: layer.source.queryColumns.map(_createPublicQueryColumn),
@@ -52,8 +85,9 @@ function _createPublicLayer(layer: MapLayer.T): MapLayer.T {
  * Builds the config a public map page is drawn from. It keeps only the layers
  * that were published, and each keeps its styling, binding, legend, and the
  * query column names the renderer resolves paint and popup columns through.
- * Each loses its data source, filters, joins, dataset column metadata, and
- * displacement radius, none of which the page has any reason to see.
+ * Each loses its data source, filters, joins, dataset column metadata,
+ * displacement radius, and the category values of a color column its popup
+ * leaves out, none of which the page has any reason to see.
  *
  * @param params The map config and the layers that were published.
  * @param params.config The map's config, with legends already baked in.

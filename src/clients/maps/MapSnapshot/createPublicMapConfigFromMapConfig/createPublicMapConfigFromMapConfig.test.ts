@@ -80,4 +80,46 @@ describe("createPublicMapConfigFromMapConfig", () => {
       radiusMeters: 0,
     });
   });
+
+  it("replaces the category values of a color column the popup leaves out with class numbers", () => {
+    const base = createQueryableLayer();
+    const [shownColumn, colorColumn] = base.source.queryColumns;
+    const color = {
+      type: "categorical",
+      value: { type: "queryColumn", column: colorColumn!.id },
+      categories: [
+        { value: "999 Private Road", color: "#0072b2", label: "Shelter 3" },
+        { value: " ", color: "#e69f00", label: "" },
+      ],
+      other: { color: "#969696", label: "Other" },
+      noData: { color: "#ced4da", label: "" },
+    } as const;
+    const layer: MapLayer.T = {
+      ...base,
+      symbology: {
+        type: "circle",
+        radius: MapLayer.defaultSymbolRadius,
+        stroke: { width: 1, color: "#ffffff" },
+        color,
+      },
+      popup: { columnIds: [shownColumn!.id], action: undefined },
+    };
+    const config = _createConfig([layer]);
+
+    const publicConfig = createPublicMapConfigFromMapConfig({
+      config,
+      publishedLayerIds: new Set([layer.id]),
+    });
+
+    expect(publicConfig.layers[0]!.symbology).toMatchObject({
+      color: {
+        ...color,
+        categories: [
+          { value: "class-0", color: "#0072b2", label: "Shelter 3" },
+          { value: "class-1", color: "#e69f00", label: "" },
+        ],
+      },
+    });
+    expect(config.layers[0]!.symbology).toMatchObject({ color });
+  });
 });
