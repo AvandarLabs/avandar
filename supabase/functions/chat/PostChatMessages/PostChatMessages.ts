@@ -2,8 +2,8 @@ import { AvaModelSchema } from "@models/zod/index.ts";
 import { POST } from "@sbfn/_shared/MiniServer/MiniServer.ts";
 import { emitChatTurnAnalytics } from "@sbfn/chat/PostChatMessages/analytics/emitChatTurnAnalytics/emitChatTurnAnalytics.ts";
 import { verifyChatConsentAcks } from "@sbfn/chat/PostChatMessages/consent/verifyChatConsentAcks.ts";
+import { loadChatTurnInputs } from "@sbfn/chat/PostChatMessages/loadChatTurnInputs/loadChatTurnInputs.ts";
 import { runChatTurn } from "@sbfn/chat/PostChatMessages/runChatTurn/runChatTurn.ts";
-import { fetchWorkspaceSchema } from "@sbfn/chat/PostChatMessages/schema/fetchWorkspaceSchema.ts";
 import { z } from "zod";
 import { getAppURL } from "$/env/getAppURL.ts";
 import { ChatModelOption } from "$/models/chat/ChatModelOption/ChatModelOption.ts";
@@ -129,11 +129,18 @@ export const PostChatMessages = POST({
         priorDashboardBlockKind: z.string().max(40).optional(),
       })
       .optional(),
+    supportsDashboardMaps: z.boolean().optional(),
   })
   .action(
     async ({ pathParams, body, supabaseClient, supabaseAdminClient, user }) => {
       const { workspaceId } = pathParams;
-      const { messages, context, consentAcks, retryContext } = body;
+      const {
+        messages,
+        context,
+        consentAcks,
+        retryContext,
+        supportsDashboardMaps,
+      } = body;
       const model = ChatModelOption.Catalog.defaultId;
 
       await verifyChatConsentAcks({
@@ -143,9 +150,11 @@ export const PostChatMessages = POST({
         userId: user.id,
       });
 
-      const schema = await fetchWorkspaceSchema({
+      const { schema, dashboardMaps } = await loadChatTurnInputs({
         supabaseClient,
         workspaceId,
+        app: context.app,
+        supportsDashboardMaps,
       });
 
       return _runTurnWithAnalytics({
@@ -157,6 +166,7 @@ export const PostChatMessages = POST({
         model,
         retryContext,
         schema,
+        dashboardMaps,
         apiKey: openRouterApiKey,
         referer: openRouterReferer,
       });

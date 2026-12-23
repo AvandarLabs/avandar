@@ -5,6 +5,7 @@ import { i18n } from "@lingui/core";
 import { DATA_AGENT_PROMPT_ID } from "$/agent/dataAgent/dataAgentTools";
 import { DATA_AGENT_MODEL_ROSTER } from "$/agent/DataAgentModelRoster";
 import { AvaSupabase } from "$/db/supabase/AvaSupabase";
+import { isDesktop } from "$/platform/isDesktop";
 import { WorkspaceQuerySession } from "@/clients/qetl/WorkspaceQuerySession/WorkspaceQuerySession";
 import {
   buildAgentTurnInputs,
@@ -18,6 +19,7 @@ import {
 } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers";
 import { createDataAgent } from "@/lib/agent/dataAgent/createDataAgent/createDataAgent";
 import type { DataAgentDataset } from "$/agent/dataAgent/buildDataAgentSystemPrompt";
+import type { DataAgentPromptId } from "$/agent/dataAgent/dataAgentTools";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { AgentPageInputs } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/buildAgentTurnInputs";
 import type {
@@ -57,13 +59,16 @@ function _createModelPolicy(): DataAgentModelPolicy {
 }
 
 /** Streams each model request through the `chat` edge function's proxy. */
-function _createProxyStreamFn(workspaceId: Workspace.Id): StreamFn {
+function _createProxyStreamFn(options: {
+  workspaceId: Workspace.Id;
+  promptId: DataAgentPromptId;
+}): StreamFn {
   return async (model, context, streamOptions) => {
     const { data } = await AvaSupabase.db().auth.getSession();
     return streamProxy(model, context, {
       ...streamOptions,
       authToken: data.session?.access_token ?? "",
-      proxyUrl: `${AvaSupabase.getEdgeFunctionsURL()}/chat/${workspaceId}/agent/${DATA_AGENT_PROMPT_ID}`,
+      proxyUrl: `${AvaSupabase.getEdgeFunctionsURL()}/chat/${options.workspaceId}/agent/${options.promptId}`,
     });
   };
 }
@@ -115,6 +120,9 @@ function _createConversation(options: {
   datasets: readonly DataAgentDataset[];
 }): DataAgentConversation {
   const { turnRef, datasets } = options;
+  const promptId: DataAgentPromptId = isDesktop()
+    ? "data-agent-v6"
+    : DATA_AGENT_PROMPT_ID;
   const conversation: DataAgentConversation = createAgentConversation({
     turnRef,
     datasets,
@@ -123,8 +131,12 @@ function _createConversation(options: {
         datasets,
         host,
         policy: _createModelPolicy(),
-        streamFn: _createProxyStreamFn(turnRef.current.workspaceId),
+        streamFn: _createProxyStreamFn({
+          workspaceId: turnRef.current.workspaceId,
+          promptId,
+        }),
         today: new Date().toISOString().slice(0, 10),
+        promptId,
         sessionId: crypto.randomUUID(),
         getPluginAiTools: turnRef.current.getPluginAiTools,
         runPluginAiTool: (request) => {

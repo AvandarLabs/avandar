@@ -88,7 +88,7 @@ test.describe("agent results in the chat", () => {
       window.localStorage.setItem("avandar:data-agent", "on");
     });
     await page.route(
-      "**/functions/v1/chat/*/agent/data-agent-v6/api/stream",
+      "**/functions/v1/chat/*/agent/data-agent-v7/api/stream",
       async (route) => {
         proxyBodies.push(route.request().postData() ?? "");
         await route.fulfill({
@@ -181,7 +181,7 @@ test.describe("agent results in the chat", () => {
       window.localStorage.setItem("avandar:data-agent", "on");
     });
     await page.route(
-      "**/functions/v1/chat/*/agent/data-agent-v6/api/stream",
+      "**/functions/v1/chat/*/agent/data-agent-v7/api/stream",
       async (route) => {
         const body = answerStreams[answeredCount] ?? answerStreams.at(-1);
         answeredCount += 1;

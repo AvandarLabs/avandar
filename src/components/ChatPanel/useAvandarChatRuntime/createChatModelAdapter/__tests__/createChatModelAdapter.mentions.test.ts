@@ -113,7 +113,7 @@ vi.mock("@/lib/agent/dataAgent/browser/DataAgentFeature", () => {
 });
 
 vi.mock(
-  "@/components/ChatPanel/useAvandarChatRuntime/applyChatModelTurnResponse",
+  "@/components/ChatPanel/useAvandarChatRuntime/applyChatModelTurnResponse/applyChatModelTurnResponse",
   () => {
     return {
       applyChatModelTurnResponse: async (options: {
@@ -346,7 +346,7 @@ describe("createChatModelAdapter with mentions", () => {
     );
   });
 
-  it("checks consent for the user from when the turn started", async () => {
+  it("asks consent for the user who started the turn", async () => {
     detectBiasMock.mockReturnValue({
       hits: [{ category: "loaded_framing", label: "x", sample: "x" }],
     });

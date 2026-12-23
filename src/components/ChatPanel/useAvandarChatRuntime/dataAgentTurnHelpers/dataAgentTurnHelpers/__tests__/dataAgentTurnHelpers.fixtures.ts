@@ -52,7 +52,10 @@ export function createTurnOptions(): DataAgentTurnOptions {
 
 /** Builds an in-memory fake conversation that records every asked prompt. */
 export function createFakeConversation(
-  ask?: (text: string) => Promise<{ text: string; failure?: string }>,
+  ask?: (
+    text: string,
+    askOptions?: { latestUserText?: string },
+  ) => Promise<{ text: string; failure?: string }>,
 ): FakeConversation {
   const asked: string[] = [];
   // Like the real agent, the fake takes a turn's text into its transcript
@@ -67,17 +70,22 @@ export function createFakeConversation(
     datasets: [],
     dataAgent: {
       agent: { abort: vi.fn(), state: { messages } },
-      ask: vi.fn(async (text: string) => {
-        asked.push(text);
-        messages.push(text);
-        if (ask) {
-          return await ask(text);
-        }
-        conversation.results.push(
-          AgentQueryResult.create({ sql: "SELECT 1", title: "t" }),
-        );
-        return { text: "Here it is." };
-      }),
+      ask: vi.fn(
+        async (options: {
+          message: string;
+          askOptions?: { latestUserText?: string };
+        }) => {
+          asked.push(options.message);
+          messages.push(options.message);
+          if (ask) {
+            return await ask(options.message, options.askOptions);
+          }
+          conversation.results.push(
+            AgentQueryResult.create({ sql: "SELECT 1", title: "t" }),
+          );
+          return { text: "Here it is." };
+        },
+      ),
     },
   });
   return conversation;

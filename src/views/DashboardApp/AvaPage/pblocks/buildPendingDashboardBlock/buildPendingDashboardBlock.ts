@@ -1,4 +1,5 @@
 import { AvaVizConfigs } from "$/models/vizs/AvaVizConfig/AvaVizConfigs/AvaVizConfigs";
+import { makePendingMapBlockFromMapId } from "@/views/DashboardApp/AvaPage/pblocks/buildPendingDashboardBlock/makePendingMapBlockFromMapId";
 import { DataVizFilters } from "@/views/DashboardApp/AvaPage/pblocks/DataVizPBlock/DataVizPBlock/DataVizFilters/DataVizFilters";
 import type { ChatGeneratedDashboardBlock } from "$/types/chat.types";
 import type { AvaPageData } from "@/views/DashboardApp/AvaPage/AvaPage.types";
@@ -163,6 +164,11 @@ export function buildPendingDashboardBlock(
     case "TableBlock":
     case "Card":
       return _buildTableOrCardBlock(block);
+    case "Map":
+      return makePendingMapBlockFromMapId({
+        mapId: block.mapId,
+        blockId: createBlockId("Map"),
+      });
     default: {
       const _exhaustive: never = block;
       return _exhaustive;

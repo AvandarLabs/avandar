@@ -9,6 +9,7 @@ import {
 } from "@earendil-works/pi-schema";
 import {
   DASHBOARD_BLOCK_KINDS,
+  DASHBOARD_BLOCK_KINDS_V6,
   DASHBOARD_VIZ_TYPES,
 } from "$/agent/dashboardBlocks/DashboardBlockFields.ts";
 
@@ -102,11 +103,7 @@ export const ASK_USER_TOOL = {
   parameters: ASK_USER_PARAMETERS,
 };
 
-const DASHBOARD_BLOCK_PARAMETERS = obj({
-  kind: oneOf(DASHBOARD_BLOCK_KINDS, {
-    description:
-      "DataViz for a chart or table from SQL. Every other kind holds text you write.",
-  }),
+const DASHBOARD_BLOCK_SHARED_FIELDS = {
   prompt: opt(str({ description: "DataViz: a short chart title." })),
   sql: opt(
     str({
@@ -132,6 +129,27 @@ const DASHBOARD_BLOCK_PARAMETERS = obj({
   data: opt(str({ description: "TableBlock: CSV text." })),
   delimiter: opt(oneOf(["comma", "tab", "pipe"])),
   hasHeader: opt(bool({ description: "TableBlock: first row is a header." })),
+};
+
+const DASHBOARD_BLOCK_PARAMETERS = obj({
+  kind: oneOf(DASHBOARD_BLOCK_KINDS_V6, {
+    description:
+      "DataViz for a chart or table from SQL. Every other kind holds text you write.",
+  }),
+  ...DASHBOARD_BLOCK_SHARED_FIELDS,
+});
+
+const DASHBOARD_BLOCK_PARAMETERS_V7 = obj({
+  kind: oneOf(DASHBOARD_BLOCK_KINDS, {
+    description:
+      "DataViz for a chart or table from SQL. Map for a saved workspace map. Every other kind holds text you write.",
+  }),
+  ...DASHBOARD_BLOCK_SHARED_FIELDS,
+  mapId: opt(
+    str({
+      description: "Map: exact saved map id from SAVED MAPS DATA.",
+    }),
+  ),
 });
 
 const ADD_DASHBOARD_BLOCK_PARAMETERS = obj({
@@ -145,7 +163,18 @@ const ADD_DASHBOARD_BLOCK_PARAMETERS = obj({
   }),
 });
 
-/** Adds one block to a dashboard, through the open editor or a card. */
+const ADD_DASHBOARD_BLOCK_PARAMETERS_V7 = obj({
+  dashboard: str({
+    description:
+      'The dashboard\'s name exactly as you saw it, or "current" for the dashboard on the current page.',
+  }),
+  block: DASHBOARD_BLOCK_PARAMETERS_V7,
+  summary: str({
+    description: "One sentence for the user: what you added, and where.",
+  }),
+});
+
+/** Adds one block to a dashboard (v6 schema without Map). */
 export const ADD_DASHBOARD_BLOCK_TOOL = {
   /** Name exposed by `ADD_DASHBOARD_BLOCK_TOOL`. */
   name: "add_dashboard_block",
@@ -156,6 +185,19 @@ export const ADD_DASHBOARD_BLOCK_TOOL = {
     "Adds one block to a dashboard: a chart or table from SQL, or text you write. The dashboard open in the editor gets it unsaved; any other dashboard gets it after the user confirms a card. Only when the user asks to add something to a dashboard. Returns only what happened, never rows.",
   /** Parameters exposed by `ADD_DASHBOARD_BLOCK_TOOL`. */
   parameters: ADD_DASHBOARD_BLOCK_PARAMETERS,
+};
+
+/** Adds one block to a dashboard (v7 schema with saved Map support). */
+export const ADD_DASHBOARD_BLOCK_TOOL_V7 = {
+  /** Name exposed by `ADD_DASHBOARD_BLOCK_TOOL_V7`. */
+  name: "add_dashboard_block",
+  /** Label exposed by `ADD_DASHBOARD_BLOCK_TOOL_V7`. */
+  label: "Add to dashboard",
+  /** Description exposed by `ADD_DASHBOARD_BLOCK_TOOL_V7`. */
+  description:
+    "Adds one block to a dashboard: a chart or table from SQL, a saved workspace map (kind Map with mapId), or text you write. The dashboard open in the editor gets it unsaved; any other dashboard gets it after the user confirms a card. Only when the user asks to add something to a dashboard. Returns only what happened, never rows.",
+  /** Parameters exposed by `ADD_DASHBOARD_BLOCK_TOOL_V7`. */
+  parameters: ADD_DASHBOARD_BLOCK_PARAMETERS_V7,
 };
 
 /**
@@ -173,8 +215,15 @@ const DATA_AGENT_V6_TOOLS = [
   ADD_DASHBOARD_BLOCK_TOOL,
 ] as const;
 
+const DATA_AGENT_V7_TOOLS = [
+  ...DATA_AGENT_TOOLS,
+  ADD_DASHBOARD_BLOCK_TOOL_V7,
+] as const;
+
 /** One built-in tool definition the proxy may serve. */
-export type DataAgentToolSpec = (typeof DATA_AGENT_V6_TOOLS)[number];
+export type DataAgentToolSpec =
+  | (typeof DATA_AGENT_V6_TOOLS)[number]
+  | (typeof DATA_AGENT_V7_TOOLS)[number];
 
 /**
  * Every prompt version the agent proxy serves. A tab opened before a deploy
@@ -188,6 +237,7 @@ export const DATA_AGENT_PROMPT_IDS = [
   "data-agent-v4",
   "data-agent-v5",
   "data-agent-v6",
+  "data-agent-v7",
 ] as const;
 
 /** One served prompt version. */
@@ -198,7 +248,7 @@ export type DataAgentPromptId = (typeof DATA_AGENT_PROMPT_IDS)[number];
  * request's tool list from it, then adds plugin tools for a version in
  * `PLUGIN_TOOL_PROMPT_IDS`, and the browser adds only these built-in tools,
  * so a tab on an older version never meets a tool its prompt does not
- * describe. v6 adds `add_dashboard_block`.
+ * describe. v6 adds `add_dashboard_block`; v7 widens it with saved maps.
  */
 export const DATA_AGENT_TOOLS_BY_PROMPT_ID: Readonly<
   Record<DataAgentPromptId, readonly DataAgentToolSpec[]>
@@ -209,16 +259,14 @@ export const DATA_AGENT_TOOLS_BY_PROMPT_ID: Readonly<
   "data-agent-v4": DATA_AGENT_TOOLS,
   "data-agent-v5": DATA_AGENT_TOOLS,
   "data-agent-v6": DATA_AGENT_V6_TOOLS,
+  "data-agent-v7": DATA_AGENT_V7_TOOLS,
 };
 
 /**
  * The version of the data agent's prompt this build uses. The browser names
- * it in the proxy URL. v2 adds the current page block. v3 adds the attached
- * and mentioned blocks. v4 adds a TOOLS bullet about plugin tools. v5 adds
- * the code lists of columns a dictionary is attached to. v6 adds the
- * dashboard tool and its rules.
+ * it in the proxy URL. v7 adds saved-map discovery and Map dashboard blocks.
  */
-export const DATA_AGENT_PROMPT_ID: DataAgentPromptId = "data-agent-v6";
+export const DATA_AGENT_PROMPT_ID: DataAgentPromptId = "data-agent-v7";
 
 /**
  * The prompt versions whose TOOLS section describes plugin tools. The proxy
@@ -229,6 +277,7 @@ export const PLUGIN_TOOL_PROMPT_IDS: readonly DataAgentPromptId[] = [
   "data-agent-v4",
   "data-agent-v5",
   "data-agent-v6",
+  "data-agent-v7",
 ];
 
 /** Whether the proxy serves a prompt version. */

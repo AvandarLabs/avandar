@@ -2,7 +2,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { TRY_AGAIN_LINE } from "$/agent/pageContext/buildAgentTurnText";
 import { ChatViewEvent } from "@/components/ChatPanel/ChatViewEvent/ChatViewEvent";
-import { createAgentAskRecord } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/getAgentTurnKind/getAgentTurnKind";
+import { createAgentAskRecord } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/getAgentTurnKindHelpers/getAgentTurnKindHelpers";
 import { askConversationDataAgent } from "../dataAgentTurnHelpers";
 import {
   askWithPageBlock,

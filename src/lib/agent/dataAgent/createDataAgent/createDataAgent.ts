@@ -6,15 +6,16 @@ import {
   DATA_AGENT_TOOLS_BY_PROMPT_ID,
 } from "$/agent/dataAgent/dataAgentTools";
 import { SqlTableAlias } from "$/models/chat/SqlTableAlias/SqlTableAlias";
-import { createAddDashboardBlockTool } from "@/lib/agent/dataAgent/createDataAgentTools/addDashboardBlockTool";
+import {
+  getDataAgentReplyFailureFromMessages,
+  getDataAgentReplyTextFromMessages,
+} from "@/lib/agent/dataAgent/createDataAgent/dataAgentReplyHelpers";
 import { createAskUserTool } from "@/lib/agent/dataAgent/createDataAgentTools/askUserTool";
+import { createAddDashboardBlockTool } from "@/lib/agent/dataAgent/createDataAgentTools/createAddDashboardBlockTool/createAddDashboardBlockTool";
 import { createPluginAiTool } from "@/lib/agent/dataAgent/createDataAgentTools/createPluginAiTool";
 import { createLookupValuesTool } from "@/lib/agent/dataAgent/createDataAgentTools/lookupValuesTool";
 import { createPlanQueryTool } from "@/lib/agent/dataAgent/createDataAgentTools/planQueryTool";
-import {
-  createRunQueryTool,
-  MAX_QUERY_RUNS_PER_ANSWER,
-} from "@/lib/agent/dataAgent/createDataAgentTools/runQueryTool";
+import { createRunQueryTool } from "@/lib/agent/dataAgent/createDataAgentTools/runQueryTool";
 import {
   beginDataAgentRun,
   createDataAgentRunState,
@@ -24,12 +25,16 @@ import type {
   CreateDataAgentOptions,
   DataAgent,
   DataAgentReply,
-  DataAgentReplyFailure,
   DataAgentUsage,
 } from "@/lib/agent/dataAgent/createDataAgent/createDataAgent.types";
 import type { DataAgentRunState } from "@/lib/agent/dataAgent/DataAgentRunState";
 import type { AgentEvent } from "@earendil-works/pi-agent-core";
 import type { AssistantMessage, Usage } from "@earendil-works/pi-ai";
+
+export {
+  getDataAgentReplyFailureFromMessages,
+  getDataAgentReplyTextFromMessages,
+} from "@/lib/agent/dataAgent/createDataAgent/dataAgentReplyHelpers";
 
 export type {
   CreateDataAgentOptions,
@@ -94,78 +99,6 @@ function _throwIfModelCallFailed(messages: Agent["state"]["messages"]): void {
   }
 }
 
-/** Whether the answer ended on a chart whose query cap ran out. */
-function _endedOnFailedChart({
-  lastToolNames,
-  state,
-}: Readonly<{
-  lastToolNames: readonly string[];
-  state: DataAgentRunState;
-}>): boolean {
-  return (
-    lastToolNames.includes(ADD_DASHBOARD_BLOCK_TOOL.name) &&
-    !state.dashboardBlock &&
-    state.queryRuns >= MAX_QUERY_RUNS_PER_ANSWER
-  );
-}
-
-function _toolNamesOfLastAssistant(
-  messages: Agent["state"]["messages"],
-): string[] {
-  return (_findLastAssistant(messages)?.content ?? []).flatMap((block) => {
-    return block.type === "toolCall" ? [block.name] : [];
-  });
-}
-
-/**
- * Why the answer has no text of its own, if it does not: its dashboard
- * chart could not be built because the query cap ran out. Read with
- * `getDataAgentReplyText` for every answer, so the code that shows the
- * reply can write the failure's words in the user's language.
- */
-export function getDataAgentReplyFailure(
-  messages: Agent["state"]["messages"],
-  state: DataAgentRunState,
-): DataAgentReplyFailure | undefined {
-  return _endedOnFailedChart({
-    lastToolNames: _toolNamesOfLastAssistant(messages),
-    state,
-  })
-    ? "chart_not_built"
-    : undefined;
-}
-
-/**
- * The reply to show. When the turn ended on a query, the query's summary is
- * the answer; any text the model wrote beside the tool call is narration
- * ("let me run that") written before the query ran. When it ended on a
- * dashboard block, that tool's summary is the reply. It is empty when the
- * chart could not be built, which `getDataAgentReplyFailure` reports.
- */
-export function getDataAgentReplyText(
-  messages: Agent["state"]["messages"],
-  state: DataAgentRunState,
-): string {
-  const lastToolNames = _toolNamesOfLastAssistant(messages);
-  const endedOnToolCall = lastToolNames.length > 0;
-  if (endedOnToolCall && state.dashboardBlock) {
-    return state.dashboardBlock.summary;
-  }
-  if (_endedOnFailedChart({ lastToolNames, state })) {
-    return "";
-  }
-  if (endedOnToolCall && state.lastQuery?.outcome.kind === "rows") {
-    return state.lastQuery.summary;
-  }
-  const text = (_findLastAssistant(messages)?.content ?? [])
-    .flatMap((block) => {
-      return block.type === "text" ? [block.text] : [];
-    })
-    .join("\n")
-    .trim();
-  return text || state.lastQuery?.summary || "";
-}
-
 function _buildReply({
   messages,
   run,
@@ -174,8 +107,11 @@ function _buildReply({
   run: Pick<DataAgentReply, "state" | "usage" | "modelIds">;
 }>): DataAgentReply {
   return {
-    text: getDataAgentReplyText(messages, run.state),
-    failure: getDataAgentReplyFailure(messages, run.state),
+    text: getDataAgentReplyTextFromMessages({ messages, state: run.state }),
+    failure: getDataAgentReplyFailureFromMessages({
+      messages,
+      state: run.state,
+    }),
     ...run,
   };
 }
@@ -237,9 +173,10 @@ function _createBuiltInTools({
     state,
     previewRowCount: options.previewRowCount,
   };
+  const promptId = options.promptId ?? DATA_AGENT_PROMPT_ID;
   const askUser = createAskUserTool({ host: options.host, state });
   const dashboardTools = _offersDashboardTool(options)
-    ? [createAddDashboardBlockTool(queryContext)]
+    ? [createAddDashboardBlockTool({ context: queryContext, promptId })]
     : [];
   const queryTools =
     options.queryTools === "plan"
@@ -280,6 +217,30 @@ export function createDataAgentToolList(
   return [...builtInTools, ...pluginTools];
 }
 
+function _blockAfterTerminalMapOutcome(
+  state: DataAgentRunState,
+): { block: true; reason: string; terminate: true } | undefined {
+  if (state.isStaleRun) {
+    return {
+      block: true,
+      reason: "Turn is stale; skipped remaining tool calls.",
+      terminate: true,
+    };
+  }
+  if (
+    state.mapNetworkError ||
+    state.mapUnavailable ||
+    state.dashboardBlock?.mapPlacement !== undefined
+  ) {
+    return {
+      block: true,
+      reason: "Map tool call already ended this turn.",
+      terminate: true,
+    };
+  }
+  return undefined;
+}
+
 function _createAgent({
   options,
   aliases,
@@ -305,6 +266,9 @@ function _createAgent({
     },
     streamFn: options.streamFn,
     sessionId: options.sessionId,
+    beforeToolCall: () => {
+      return Promise.resolve(_blockAfterTerminalMapOutcome(state));
+    },
     prepareNextTurn: () => {
       return state.needsEscalation && escalation
         ? { model: escalation.model, thinkingLevel: escalation.thinkingLevel }
@@ -312,7 +276,8 @@ function _createAgent({
     },
     finishTurn: () => {
       turnCounter.turns += 1;
-      return turnCounter.turns >= MAX_MODEL_TURNS_PER_ANSWER
+      return state.shouldEndRun ||
+        turnCounter.turns >= MAX_MODEL_TURNS_PER_ANSWER
         ? { action: "end" }
         : undefined;
     },
@@ -337,7 +302,7 @@ export function createDataAgent(
   const agent = _createAgent({ options, aliases, state, turnCounter });
   return {
     agent,
-    ask: async (message) => {
+    ask: async ({ message }) => {
       Object.assign(state, beginDataAgentRun(state, message));
       turnCounter.turns = 0;
       agent.state.tools = createDataAgentToolList(options, aliases, state);

@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { buildPendingDashboardBlock } from "@/views/DashboardApp/AvaPage/pblocks/buildPendingDashboardBlock/buildPendingDashboardBlock";
+import { DEFAULT_MAP_PBLOCK_SETTINGS } from "@/views/DashboardApp/AvaPage/pblocks/MapPBlock/parseMapPBlockSettings/parseMapPBlockSettings";
+
+const M = "aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa";
+const MAP = { kind: "Map", mapId: M } as const;
 
 describe("buildPendingDashboardBlock", () => {
   it("constructs a HeadingBlock Puck item", () => {
@@ -24,5 +28,25 @@ describe("buildPendingDashboardBlock", () => {
     expect(item.type).toBe("DataViz");
     const props = item.props as { nlQuery: { prompt: string } };
     expect(props.nlQuery.prompt).toBe("Monthly revenue");
+  });
+
+  it("constructs a Map Puck item with manual defaults and a fresh block id", () => {
+    const item = buildPendingDashboardBlock(MAP);
+
+    expect(item).toEqual({
+      type: "Map",
+      props: {
+        ...DEFAULT_MAP_PBLOCK_SETTINGS,
+        id: expect.stringMatching(/^Map-/),
+        mapId: M,
+      },
+    });
+    expect(item.props).toMatchObject({
+      view: { type: "saved" },
+      heightPx: 480,
+      showLegend: true,
+      isInteractive: true,
+    });
+    expect(buildPendingDashboardBlock(MAP).props.id).not.toBe(item.props.id);
   });
 });

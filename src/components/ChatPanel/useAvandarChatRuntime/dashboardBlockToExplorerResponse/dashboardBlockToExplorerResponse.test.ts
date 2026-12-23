@@ -55,6 +55,21 @@ describe("dashboardBlockToExplorerResponse", () => {
     ).toBe("dashboard_only");
   });
 
+  it("flags a Map block as dashboard_only without producing SQL", () => {
+    const adapted = dashboardBlockToExplorerResponse(
+      Model.make("ChatResponse", {
+        assistantText: "Added a map to your dashboard.",
+        dashboardBlock: {
+          kind: "Map",
+          mapId: "aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa",
+        },
+      }),
+    );
+
+    expect(adapted.kind).toBe("dashboard_only");
+    expect(adapted.response.generatedSql).toBeUndefined();
+  });
+
   it("leaves a response without a dashboard block as it is", () => {
     const response = Model.make("ChatResponse", {
       assistantText: "",

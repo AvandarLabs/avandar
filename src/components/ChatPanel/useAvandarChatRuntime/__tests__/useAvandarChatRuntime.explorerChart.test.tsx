@@ -134,4 +134,22 @@ describe("useAvandarChatRuntime chart blocks in the Data Explorer", () => {
       "I can only add that to a dashboard. Open a dashboard and ask me again there.",
     );
   });
+
+  it("treats a Map block as dashboard-only in Data Explorer and runs no SQL", async () => {
+    await renderAppAt("/alpha/data-explorer");
+    apiPostMock.mockResolvedValueOnce(
+      Model.make("ChatResponse", {
+        assistantText: "Added a map to your dashboard.",
+        dashboardBlock: {
+          kind: "Map",
+          mapId: "aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa",
+        },
+      }),
+    );
+
+    await sendChatMessage(WORKSPACE_A_QUESTION);
+
+    expect(runQueryMock).not.toHaveBeenCalled();
+    expect(getLastAssistantText()).toContain("only add that to a dashboard");
+  });
 });

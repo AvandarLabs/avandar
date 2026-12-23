@@ -1,7 +1,11 @@
 /** Always-on OpenRouter tool catalog for unified chat sessions. */
-import { prop } from "@avandar/utils";
+import { prop, propEq } from "@avandar/utils";
 import { makeChatToolConfigFromOptions } from "@sbfn/chat/PostChatMessages/prompt/makeChatToolConfigFromOptions.ts";
 import { describe, expect, it } from "vitest";
+import {
+  DASHBOARD_BLOCK_KINDS,
+  DASHBOARD_BLOCK_KINDS_V6,
+} from "$/agent/dashboardBlocks/DashboardBlockFields.ts";
 
 describe("makeChatToolConfigFromOptions", () => {
   it("always advertises clarify, generateSql, and addDashboardBlock in that order", () => {
@@ -145,9 +149,7 @@ describe("makeChatToolConfigFromOptions", () => {
     const generateSql = tools.find((tool) => {
       return tool.function.name === "generateSql";
     });
-    const dashboard = tools.find((tool) => {
-      return tool.function.name === "addDashboardBlock";
-    });
+    const dashboard = tools.find(propEq("function.name", "addDashboardBlock"));
     expect(
       generateSql?.function.parameters.properties.sql?.description,
     ).toContain("aliases");
@@ -217,6 +219,63 @@ describe("makeChatToolConfigFromOptions", () => {
     expect(attributeSchema?.properties.bucketColumnId?.type).toBe("string");
     expect(attributeSchema?.required).not.toContain("bucketGrain");
     expect(attributeSchema?.required).not.toContain("bucketColumnId");
+  });
+
+  it("omits Map and mapId from addDashboardBlock for legacy requests", () => {
+    const config = makeChatToolConfigFromOptions({
+      clarificationCapReached: false,
+    });
+    const tools = config.tools as Array<{
+      function: {
+        name: string;
+        parameters: {
+          properties: {
+            kind?: { enum?: readonly string[] };
+            mapId?: unknown;
+          };
+        };
+      };
+    }>;
+    const dashboard = tools.find(propEq("function.name", "addDashboardBlock"));
+
+    expect(dashboard?.function.parameters.properties.kind?.enum).toEqual(
+      DASHBOARD_BLOCK_KINDS_V6,
+    );
+    expect(dashboard?.function.parameters.properties.mapId).toBeUndefined();
+  });
+
+  it("adds Map and optional uuid mapId only when supportsDashboardMaps is true", () => {
+    const config = makeChatToolConfigFromOptions({
+      clarificationCapReached: false,
+      supportsDashboardMaps: true,
+    });
+    const tools = config.tools as Array<{
+      function: {
+        name: string;
+        parameters: {
+          properties: {
+            kind?: { enum?: readonly string[] };
+            mapId?: { type?: string; format?: string };
+          };
+          required?: readonly string[];
+        };
+      };
+    }>;
+    const dashboard = tools.find(propEq("function.name", "addDashboardBlock"));
+
+    expect(tools.map(prop("function.name"))).toEqual([
+      "clarify",
+      "generateSql",
+      "addDashboardBlock",
+    ]);
+    expect(dashboard?.function.parameters.properties.kind?.enum).toEqual(
+      DASHBOARD_BLOCK_KINDS,
+    );
+    expect(dashboard?.function.parameters.properties.mapId).toMatchObject({
+      type: "string",
+      format: "uuid",
+    });
+    expect(dashboard?.function.parameters.required).toEqual(["kind"]);
   });
 });
 

@@ -41,8 +41,17 @@ export type DataAgentUsage = {
  * writes the words, in the user's language.
  *
  * - `chart_not_built`: a chart's query kept failing until the query cap.
+ * - `map_unavailable`: a Map block was invalid, refused, or unavailable.
+ * - `map_network_error`: a map or dashboard access check hit a network error.
+ * - `map_no_current`: no open dashboard was available to place the map.
+ * - `map_target_unavailable`: the named dashboard was missing or uneditable.
  */
-export type DataAgentReplyFailure = "chart_not_built";
+export type DataAgentReplyFailure =
+  | "chart_not_built"
+  | "map_unavailable"
+  | "map_network_error"
+  | "map_no_current"
+  | "map_target_unavailable";
 
 /** What one user message produced. */
 export type DataAgentReply = {
@@ -59,10 +68,42 @@ export type DataAgentReply = {
   modelIds: string[];
 };
 
+/** One structured user turn inspected for offline intent recovery. */
+export type DataAgentPriorUserTurn = {
+  text: string;
+  /** User text with structured mention labels neutralized for intent checks. */
+  intentText?: string;
+  /** False when the raw message carried an unknown or non-dataset mention. */
+  allowDatasetMention?: boolean;
+};
+
+/** Optional per-ask metadata passed alongside the formatted prompt text. */
+export type DataAgentAskOptions = {
+  /** The latest user message without any prepended conversation recap. */
+  latestUserText?: string;
+  /** Latest user text with structured mention labels neutralized for intent. */
+  latestIntentText?: string;
+  /** False when the raw message carried an unknown or non-dataset mention. */
+  latestAllowDatasetMention?: boolean;
+  /** Immediately preceding structured user message when restoring a session. */
+  previousUserText?: string;
+  /**
+   * Consecutive prior structured user turns (oldest first, view changes
+   * omitted) when restoring or rebuilding a session, used to recover chained
+   * offline map follow-up intent without parsing recap text.
+   */
+  priorUserTurns?: readonly DataAgentPriorUserTurn[];
+};
+
 /** A data agent bound to one conversation. */
 export type DataAgent = {
   agent: Agent;
-  ask: (message: string) => Promise<DataAgentReply>;
+  ask: (
+    options: Readonly<{
+      message: string;
+      askOptions?: DataAgentAskOptions;
+    }>,
+  ) => Promise<DataAgentReply>;
 };
 
 /** Options for creating a data agent. */

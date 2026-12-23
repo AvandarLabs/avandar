@@ -1,50 +1,25 @@
 import { expect, test } from "./fixtures/e2e.fixture";
 import { signInWithEmailPassword } from "./helpers/auth";
 import { CALIFORNIA_CSV_PATH } from "./helpers/constants";
+import { openFreshDashboardWithChat } from "./helpers/openFreshDashboardWithChat";
+import { deleteDashboardsByIds } from "./helpers/seedDashboard";
+import { createSupabaseAdminClient } from "./helpers/supabaseAdminClient";
 import { LONG_WAIT, MEDIUM_WAIT } from "./helpers/timeouts";
+import type { ChatDashboardBlockResponse } from "./helpers/openFreshDashboardWithChat";
 
 /**
- * E2E coverage for "chat panel in dashboards generates P-blocks" (item #22
- * in `docs/ict4d-demo/FEATURE_CHECKLIST.md`). The OpenRouter call is mocked
- * so we don't burn LLM credits on every CI run; the test verifies the
- * client-side wiring:
- *
- *   1. Open a fresh dashboard editor.
- *   2. Open the chat panel.
- *   3. Type a request and submit.
- *   4. The mocked backend returns a `dashboardBlock` response.
- *   5. A new DataViz P-block appears on the canvas.
+ * E2E coverage for hosted dashboard chat DataViz P-block generation. The
+ * OpenRouter call is mocked so we verify the client-side append without
+ * burning LLM credits.
  */
 
-type ChatDashboardBlockResponse = {
-  assistantText: string;
-  dashboardBlock: {
-    kind: "DataViz";
-    prompt: string;
-    sql: string;
-    vizType: "bar" | "line" | "area" | "scatter" | "pie" | "table";
-  };
-};
-
 test.describe("dashboard chat → P-block", () => {
-  // NOTE: this spec uploads the full California CSV (~14,700 rows), so by the
-  // row-count guideline it looks like a `freshBrowserPage` candidate. It
-  // intentionally stays on the shared `page`: the large upload here is only a
-  // precondition, and the asserted chart runs a constant mock SQL rather than
-  // the dataset, so a freshly-launched browser buys nothing.
-  //
-  // This test previously flaked because the heavy Puck editor route can finish
-  // mounting *after* the (mocked, instant) chat reply queues its DataViz block.
-  // When that happened the block was queued before `DashboardEditorView`
-  // registered the dashboard as active, and `queuePendingBlock` silently
-  // dropped it (see DashboardEditorStateManager): the chat said "Added a bar
-  // chart" but the canvas stayed empty. The state manager now buffers a block
-  // queued before the editor registers and flushes it on registration, so the
-  // ordering no longer matters.
   test("typing a chart request in chat appends a DataViz block to the dashboard", async ({
     page,
     e2eWorkerDb,
   }) => {
+    const admin = createSupabaseAdminClient();
+    const dashboardIds: string[] = [];
     let chatTurns = 0;
     await page.route("**/functions/v1/chat/*/messages", async (route) => {
       if (route.request().method() !== "POST") {
@@ -83,42 +58,27 @@ test.describe("dashboard chat → P-block", () => {
       timeout: LONG_WAIT,
     });
 
-    // Create a fresh dashboard.
-    await page.goto(`/${e2eWorkerDb.workspaceSlug}/dashboards`);
-    await page
-      .getByRole("button", { name: "Create a dashboard" })
-      .first()
-      .click();
-    await expect(page).toHaveURL(
-      new RegExp(`/${e2eWorkerDb.workspaceSlug}/dashboards/edit/`),
-      { timeout: LONG_WAIT },
-    );
+    try {
+      const { dashboardId, composer } = await openFreshDashboardWithChat({
+        page,
+        workspaceSlug: e2eWorkerDb.workspaceSlug,
+      });
+      dashboardIds.push(dashboardId);
+      await composer.fill("add a bar chart of California cases by region");
+      await composer.press("Enter");
 
-    // Open the chat panel. The toolbar toggle is labelled "Chat"
-    // (see ChatAsideToggle); a fresh browser context always starts collapsed.
-    const chatToggle = page.getByRole("button", { name: /^chat$/i });
-    if (await chatToggle.isVisible()) {
-      await chatToggle.click();
+      await expect(
+        page.getByText(/Added a bar chart of California cases/i),
+      ).toBeVisible({ timeout: MEDIUM_WAIT });
+
+      expect(chatTurns).toBeGreaterThanOrEqual(1);
+
+      const editorFrame = page.locator("iframe").first().contentFrame();
+      await expect(editorFrame.locator(".recharts-bar").first()).toBeVisible({
+        timeout: MEDIUM_WAIT,
+      });
+    } finally {
+      await deleteDashboardsByIds({ admin, dashboardIds });
     }
-
-    // The composer should now be enabled on dashboards.
-    const composer = page
-      .getByPlaceholder(/Ask me to add a chart/i)
-      .or(page.locator('[data-testid="composer-input"]'))
-      .first();
-    await composer.fill("add a bar chart of California cases by region");
-    await composer.press("Enter");
-
-    // The assistant text should appear, confirming the round-trip.
-    await expect(
-      page.getByText(/Added a bar chart of California cases/i),
-    ).toBeVisible({ timeout: MEDIUM_WAIT });
-
-    expect(chatTurns).toBeGreaterThanOrEqual(1);
-
-    const editorFrame = page.locator("iframe").first().contentFrame();
-    await expect(editorFrame.locator(".recharts-bar").first()).toBeVisible({
-      timeout: MEDIUM_WAIT,
-    });
   });
 });

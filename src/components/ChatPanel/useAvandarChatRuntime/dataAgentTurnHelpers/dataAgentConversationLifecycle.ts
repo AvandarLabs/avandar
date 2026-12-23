@@ -2,7 +2,8 @@ import { ChatAnalyticsPayloads } from "@/components/ChatPanel/useAvandarChatRunt
 import {
   createAgentAskRecord,
   getAgentTurnKind,
-} from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/getAgentTurnKind/getAgentTurnKind";
+  hasSkippedAgentTurns,
+} from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/getAgentTurnKindHelpers/getAgentTurnKindHelpers";
 import { AnalyticsClient } from "@/lib/analytics/AnalyticsClient";
 import type { AgentContextBlocks } from "$/agent/mentions/buildAgentContextBlocks";
 import type { AgentDashboardBlockData } from "@/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardBlock";
@@ -12,6 +13,7 @@ import type {
   DataAgentConversation,
   DataAgentTurnOptions,
 } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentConversation.types";
+import type { DataAgentAskOptions } from "@/lib/agent/dataAgent/createDataAgent/createDataAgent.types";
 
 /** The conversation a turn goes to, and whether the turn is a hosted retry. */
 export type TurnConversation = {
@@ -68,8 +70,9 @@ export async function stopActiveAsk(
 async function _askAgent(
   conversation: DataAgentConversation,
   text: string,
+  askOptions?: DataAgentAskOptions,
 ): Promise<Awaited<ReturnType<DataAgentConversation["dataAgent"]["ask"]>>> {
-  const ask = conversation.dataAgent.ask(text);
+  const ask = conversation.dataAgent.ask({ message: text, askOptions });
   conversation.activeAsk = ask;
   try {
     return await ask;
@@ -103,10 +106,11 @@ export async function askAndRememberBlocks(
   conversation: DataAgentConversation,
   blocks: AgentContextBlocks,
   text: string,
+  askOptions?: DataAgentAskOptions,
 ): Promise<Awaited<ReturnType<typeof _askAgent>>> {
   const transcriptLength = _countTranscriptMessages(conversation);
   try {
-    const reply = await _askAgent(conversation, text);
+    const reply = await _askAgent(conversation, text, askOptions);
     _rememberBlocks({ conversation, blocks });
     return reply;
   } catch (error) {
@@ -161,7 +165,11 @@ export async function resolveTurnConversation(
   }
   const { lastAsk } = found.conversation;
   const kind = getAgentTurnKind({ lastAsk, apiMessages: turn.apiMessages });
-  if (kind !== "rewound") {
+  const shouldRebuild =
+    kind === "rewound" ||
+    (turn.isOffline === true &&
+      hasSkippedAgentTurns({ lastAsk, apiMessages: turn.apiMessages }));
+  if (!shouldRebuild) {
     return {
       ...found,
       isRetry:
