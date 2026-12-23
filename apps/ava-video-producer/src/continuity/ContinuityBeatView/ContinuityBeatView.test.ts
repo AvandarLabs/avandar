@@ -25,6 +25,7 @@ const { VideoThemeScope } =
 type StockContent = Extract<ContinuityBeat["content"], { kind: "stock" }>;
 type BeatOptions = {
   camera?: StockContent["camera"];
+  cameraOptions?: StockContent["cameraOptions"];
   clock?: StockContent["clock"];
   transition?: Partial<ContinuityBeat["transition"]>;
 };
@@ -35,6 +36,7 @@ type BeatOptions = {
  */
 function _makeMappingBeat({
   camera,
+  cameraOptions,
   clock,
   transition = {},
 }: Readonly<BeatOptions>): ContinuityBeat {
@@ -45,7 +47,7 @@ function _makeMappingBeat({
   const played = {
     ...beat,
     transition: { ...beat.transition, ...transition },
-    content: { ...beat.content, camera, clock },
+    content: { ...beat.content, camera, cameraOptions, clock },
   };
   return { ...played, content: getReleasedContentFromBeat(played) };
 }
@@ -156,21 +158,124 @@ const CAMERA: NonNullable<StockContent["camera"]> = [
   });
 });
 
-test("a camera keeps up with an aperture that opens at double speed", () => {
-  const { content } = _makeMappingBeat({
-    camera: [
-      { at: 0, x: 480, y: 300, zoom: 1.5, ease: "glide" },
-      { at: 10, x: 480, y: 300, zoom: 1.5, ease: "glide" },
-      { at: 24, x: 480, y: 300, zoom: 1.2, ease: "glide" },
-      { at: 60, x: 480, y: 300, zoom: 1.2, ease: "glide" },
-      { at: 90, x: 480, y: 300, zoom: 1.4, ease: "glide" },
-    ],
-    clock: CLOCK,
+/** Views that a route holds or moves between, by their zoom. */
+function _makeRoute(
+  stops: ReadonlyArray<readonly [at: number, zoom: number]>,
+): NonNullable<StockContent["camera"]> {
+  return stops.map(([at, zoom]) => {
+    return { at, x: 480, y: 300, zoom, ease: "glide" };
+  });
+}
+
+/** A detail held to frame 10, widened by 24, held to 60, then a push. */
+const WIDENING = _makeRoute([
+  [0, 1.5],
+  [10, 1.5],
+  [24, 1.2],
+  [60, 1.2],
+  [90, 1.4],
+]);
+
+[
+  { name: "as authored", transition: {}, stops: [0, 10, 24, 60, 90] },
+  {
+    name: "at double speed",
     transition: { motion: { speed: 2 } },
+    stops: [0, 5, 12, 48, 78],
+  },
+  {
+    name: "at half speed",
+    transition: { motion: { speed: 0.5 } },
+    stops: [0, 20, 48, 84, 114],
+  },
+  {
+    name: "with 36 frames at 1.5 speed",
+    transition: { frames: 36, motion: { speed: 1.5 } },
+    stops: [0, 10, 24, 60, 90],
+  },
+  {
+    name: "with a camera at half speed",
+    transition: {},
+    cameraOptions: { speed: 0.5 },
+    stops: [0, 10, 24, 60, 120],
+  },
+  {
+    name: "at double speed with a deliberate camera",
+    transition: { motion: { speed: 2 } },
+    cameraOptions: { preset: "deliberate" as const },
+    stops: [0, 5, 12, 48, 168],
+  },
+  {
+    name: "with a move across its end and a camera at half speed",
+    camera: _makeRoute([
+      [0, 1.5],
+      [40, 1.2],
+    ]),
+    transition: { motion: { speed: 2 } },
+    cameraOptions: { speed: 0.5 },
+    stops: [0, 44],
+  },
+  {
+    name: "with a hold across its end and a camera at half speed",
+    camera: _makeRoute([
+      [0, 1.5],
+      [40, 1.5],
+      [50, 1.2],
+    ]),
+    transition: { frames: 36 },
+    cameraOptions: { speed: 0.5 },
+    stops: [0, 52, 72],
+  },
+  {
+    name: "at double speed before a later release",
+    clock: { ...CLOCK, releaseAt: 40 },
+    transition: { motion: { speed: 2 } },
+    stops: [0, 5, 12, 48, 78],
+  },
+].forEach((testCase) => {
+  const { name, camera = WIDENING, clock = CLOCK, stops } = testCase;
+  const { cameraOptions, transition } = testCase;
+  test(`a camera arrives with an aperture that pauses ${name}`, () => {
+    const { content } = _makeMappingBeat({
+      camera,
+      cameraOptions,
+      clock,
+      transition,
+    });
+    assert.ok(content.kind === "stock" && content.camera);
+    const played = CameraTrack.retime({
+      keys: content.camera,
+      options: content.cameraOptions,
+    });
+    assert.deepEqual(played.map(prop("at")), stops);
+    assert.deepEqual(played.map(prop("zoom")), camera.map(prop("zoom")));
+  });
+});
+
+test("a camera that arrives with an aperture keeps its easing and shutter", () => {
+  const { content } = _makeMappingBeat({
+    camera: WIDENING,
+    cameraOptions: { easing: "linear", shutterAngle: 90, speed: 0.5 },
+    clock: CLOCK,
   });
   assert.ok(content.kind === "stock");
-  // Its moves inside the overlap take half as long, and later ones the same.
-  assert.deepEqual(content.camera!.map(prop("at")), [0, 5, 12, 48, 78]);
+  assert.deepEqual(content.cameraOptions, {
+    easing: "linear",
+    shutterAngle: 90,
+    speed: 1,
+  });
+});
+
+test("a camera keeps its first view while an unreleased aperture opens", () => {
+  const { content } = _makeMappingBeat({
+    camera: _makeRoute([
+      [0, 1.5],
+      [30, 1.2],
+    ]),
+    clock: { ...CLOCK, releaseAt: 0 },
+  });
+  assert.ok(content.kind === "stock");
+  assert.deepEqual(content.camera!.map(prop("at")), [0, 24, 54]);
 });
 
 test("a diagram without a clock keeps its camera under a long overlap", () => {

@@ -173,7 +173,8 @@
       label: Held diagram
       description:
         Choose the still the opening uncovers and the beat frame that lets the diagram play on. It
-        never plays before the opening has finished, and its camera waits with it.
+        never plays before the opening has finished. What the camera does by that frame fits the
+        opening, however fast a theme moves either.
     - path: beats[].transition.titleFrom
       label: Title swap
       description:

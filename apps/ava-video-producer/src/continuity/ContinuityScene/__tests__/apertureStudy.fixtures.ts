@@ -7,12 +7,20 @@ import { z } from "zod";
 import study from "../../../../storyboards/explainers/study-aperture-detail.json";
 import { listFrames } from "../../ContinuityToken/ContinuityToken.fixtures";
 import {
+  getBodyBounds,
+  getStagePaint,
+  isWithin,
   makeStudyScene,
   STUDY_OVERLAPS,
 } from "./bodyTransitionStudies.fixtures";
-import { drawScene, getOpening } from "./drawnStudyScene.fixtures";
+import {
+  drawScene,
+  getDistances,
+  getOpening,
+} from "./drawnStudyScene.fixtures";
 import type { VideoThemePatch } from "../../../videoTheme/videoTheme.types";
 import type {
+  Bounds,
   StudyChanges,
   StudyScene,
 } from "./bodyTransitionStudies.fixtures";
@@ -126,6 +134,11 @@ export const VARIANT_SCENES: readonly NamedScene[] = VARIANTS.flatMap(
   },
 );
 
+/** A patch of a theme's camera settings. */
+function _makeCameraPatch(camera: object): VideoThemePatch {
+  return { other: { video: { semantic: { camera } } } };
+}
+
 /** A patch that moves the area the stage leaves for the diagrams. */
 export function makeInsetPatch(graphicInset: object): VideoThemePatch {
   return {
@@ -152,15 +165,120 @@ export const THEMED_SCENES: readonly NamedScene[] = [
       patches: [makeInsetPatch(inset)],
     };
   }),
+  {
+    name: "with deliberate cameras",
+    themeId: "classic",
+    patches: [_makeCameraPatch({ preset: "deliberate" })],
+  },
 ].map(({ name, themeId, patches }) => {
   const changes = { incomingInput: LONG_LABELS };
   return { name, scene: makeStudyScene({ study, changes, themeId, patches }) };
 });
+
+/** Themes that change how fast cameras move, or every motion with them. */
+const CAMERA_THEMES = [
+  ...["deliberate", "gentle", "balanced", "brisk", "whip"].map((preset) => {
+    return { name: `the ${preset} preset`, camera: { preset } };
+  }),
+  ...[0.1, 4].map((speed) => {
+    return {
+      name: `cameras at ${speed} speed`,
+      camera: { preset: "gentle", presets: { gentle: { speed } } },
+    };
+  }),
+  ...[0.5, 1.5].map((speed) => {
+    return {
+      name: `every motion at ${speed} speed`,
+      camera: { presets: { brisk: { speed } } },
+    };
+  }),
+];
+
+/** Every camera theme at every overlap, fitted to classic. */
+export function makeCameraScenes(): readonly NamedScene[] {
+  return CAMERA_THEMES.flatMap(({ name, camera }) => {
+    return STUDY_OVERLAPS.map(({ name: length, transition, overlap }) => {
+      return {
+        name: `with ${name} at ${length}`,
+        scene: makeStudyScene({
+          study,
+          overlap,
+          changes: { incomingInput: LONG_LABELS, transition },
+          patches: [_makeCameraPatch(camera)],
+        }),
+      };
+    });
+  });
+}
 
 /** The circle the mapping is seen through on every frame of the overlap. */
 export function listOpenings(scene: StudyScene): Opening[] {
   const { start, overlap } = scene;
   return listFrames({ from: start, until: start + overlap }).map((frame) => {
     return getOpening(drawScene({ scene, frame }));
+  });
+}
+
+/** Every label and box of a beat's frame is inside the diagrams' area. */
+export function assertWhole(
+  options: Readonly<{
+    scene: StudyScene;
+    beatIndex: number;
+    beatFrame: number;
+  }>,
+): void {
+  const { labels, boxes } = getStagePaint(options);
+  const outer = getBodyBounds(options.scene);
+  assert.ok(labels.length > 0 && boxes.length > 0, "nothing is drawn");
+  const marks: ReadonlyArray<Bounds & { label?: string }> = [
+    ...labels,
+    ...boxes,
+  ];
+  marks.forEach((inner) => {
+    assert.ok(
+      isWithin({ inner, outer }),
+      `f${options.beatFrame}: ${JSON.stringify(inner)}`,
+    );
+  });
+}
+
+/** The whole mapping is in the frame from the end of the overlap on. */
+export function assertMappingIsWhole(scene: StudyScene): void {
+  const { overlap, plan } = scene;
+  const frames = listFrames({ from: overlap, until: plan.beats[1].duration });
+  frames
+    .filter((frame) => {
+      return frame < overlap + 3 || frame % 12 === 0;
+    })
+    .forEach((beatFrame) => {
+      assertWhole({ scene, beatIndex: 1, beatFrame });
+    });
+}
+
+/** The overlap's frames on which the circle holds one radius. */
+function _listHeldFrames(scene: StudyScene): number[] {
+  const { from, until } = scene.plan.beats[1].transition.focus!;
+  const frames = listFrames({ from: 0, until: scene.overlap });
+  return frames.filter((frame) => {
+    const part = frame / scene.overlap;
+    return part >= from && part <= until;
+  });
+}
+
+/** Every label of the mapping is inside the held circle, or outside it. */
+export function assertPauseCutsNoLabel(scene: StudyScene): void {
+  const openings = listOpenings(scene);
+  const held = _listHeldFrames(scene);
+  assert.ok(held.length >= 4, `${held.length} frames`);
+  held.forEach((beatFrame) => {
+    const { radius, ...from } = openings[beatFrame];
+    const { labels } = getStagePaint({ scene, beatIndex: 1, beatFrame });
+    labels.forEach(({ label, ...to }) => {
+      const { nearest, farthest } = getDistances({ from, to });
+      assert.ok(
+        nearest >= radius || farthest <= radius,
+        `f${beatFrame}: ${label} from ${nearest} to ${farthest}, r ${radius}`,
+      );
+    });
   });
 }
