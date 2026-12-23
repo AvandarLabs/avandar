@@ -128,6 +128,22 @@ function _makeStatusColoredLayer(
   };
 }
 
+/** A buffer ring with an empty popup, carrying a source `site_name` label. */
+function _makeBufferRingLayer(): MapLayer.T {
+  return {
+    ...MapLayer.makeEmpty("Site rings"),
+    geoBinding: {
+      type: "bufferOfLayer",
+      layerId: uuid<MapLayer.Id>(),
+      distanceMeters: 500,
+      distanceUnit: "m",
+      labelColumn: uuid<QueryColumn.Id>(),
+      dissolve: false,
+    },
+    popup: { columnIds: [], action: undefined },
+  };
+}
+
 describe("FeatureInspector popup fields", () => {
   it("shows why a grid cell is suppressed when the popup lists source columns", () => {
     _renderInspector({
@@ -178,6 +194,15 @@ describe("FeatureInspector popup fields", () => {
     expect(screen.getByText("Clinic A")).toBeInTheDocument();
     expect(screen.queryByText("status")).not.toBeInTheDocument();
     expect(screen.queryByText("Active")).not.toBeInTheDocument();
+  });
+
+  it("shows a buffer ring's source label when the ring's popup lists no columns", () => {
+    _renderInspector({
+      layer: _makeBufferRingLayer(),
+      feature: _makeFeature({ site_name: "Clinic A" }),
+    });
+
+    expect(screen.getByText("Clinic A")).toBeInTheDocument();
   });
 
   it("fills a popup link from a column the popup leaves out", () => {

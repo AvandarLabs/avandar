@@ -86,7 +86,12 @@ function _getShownNames(
   }>,
 ): ReadonlySet<string> | "all" {
   const popupColumnNames = MapLayer.toPopupColumnNames(options.layer);
-  if (popupColumnNames === "all") {
+  // A buffer ring's one property is its source's label, and the ring's own
+  // popup cannot list that column, so a ring shows every property it carries.
+  if (
+    popupColumnNames === "all" ||
+    options.layer.geoBinding?.type === "bufferOfLayer"
+  ) {
     return "all";
   }
   // A source column can also be called `point_count`. Only a cell that DuckDB
