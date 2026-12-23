@@ -9,6 +9,8 @@ const LINES = {
   original: { role: "default", widest: 6 },
   /** Around an interpretation, always finer than around its source. */
   interpreted: { role: "hairline", widest: 5 },
+  /** On both sides of a row's heading, always fine. */
+  rule: { role: "hairline", widest: 5 },
   /** From an original to its interpretation. */
   link: { role: "default", widest: 6 },
   /** The arms of whoever is talking. */

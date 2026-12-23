@@ -22,15 +22,16 @@ export type CardPlace = {
   height: number;
 };
 
-/** A role's name with its mark in front. */
+/** The room for a role's name with its mark in front. */
 export type HeadingPlace = {
-  /** The left of the mark. */
   left: number;
   /** The first baseline. */
   y: number;
   right: number;
   /** Where the cards under it begin. */
   bottom: number;
+  /** Whether it names a whole row of cards, and not just the one under it. */
+  isAcrossRow: boolean;
 };
 
 /** Where a link runs, from one card to the other. */
@@ -72,10 +73,11 @@ function _makePairedLayout(): DialogueLayout {
   const echoLeft = RIGHT - SIZE.interpreted.width;
   const originalRight = LEFT + SIZE.original.width;
   const inset = (SIZE.original.height - SIZE.interpreted.height) / 2;
+  const line = { y, bottom, isAcrossRow: false };
   return {
     headings: {
-      original: { left: LEFT, right: originalRight, y, bottom },
-      interpreted: { left: echoLeft, right: RIGHT, y, bottom },
+      original: { ...line, left: LEFT, right: originalRight },
+      interpreted: { ...line, left: echoLeft, right: RIGHT },
     },
     turns: PAIRED_TOPS.map((top) => {
       const middle = top + SIZE.original.height / 2;
@@ -121,8 +123,8 @@ function _getStackedTurn(column: number): DialogueLayout["turns"][number] {
 
 /**
  * One turn per column, the first on the left. Every original is in the upper
- * row and its interpretation right under it. Each row has one heading, and
- * the links pass the lower one on the outside.
+ * row and its interpretation right under it. Each row has one heading across
+ * both cards, and the links pass the lower one on the outside.
  */
 function _makeStackedLayout(): DialogueLayout {
   // The lower heading stands between the two links.
@@ -134,12 +136,14 @@ function _makeStackedLayout(): DialogueLayout {
         right: RIGHT,
         y: 64,
         bottom: STACKED_TOPS.original - HEADING_GAP,
+        isAcrossRow: true,
       },
       interpreted: {
         left: LEFT + linkRoom,
         right: RIGHT - linkRoom,
         y: 265,
         bottom: STACKED_TOPS.interpreted - HEADING_GAP,
+        isAcrossRow: true,
       },
     },
     turns: [0, 1].map(_getStackedTurn),
