@@ -220,6 +220,15 @@ function _getClassifiedLayerGeometry(options: {
     isAggregated: options.isAggregated,
     jitterSalt,
   });
+  // A snapshot's features were classified when it was published. Classifying
+  // them again could disagree with the legend saved beside them.
+  if (options.queryState?.data?.type === "snapshot") {
+    return {
+      geometry: rawGeometry,
+      legendUpdate: undefined,
+      valueDomain: undefined,
+    };
+  }
   return classifyLayerGeometry({
     layer,
     geometry: rawGeometry,

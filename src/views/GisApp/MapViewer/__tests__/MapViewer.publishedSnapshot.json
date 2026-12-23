@@ -1,0 +1,302 @@
+{
+  "version": 1,
+  "mapId": "00000000-0000-4000-8000-0000000000f5",
+  "mapName": "Coverage risk",
+  "config": {
+    "__type": "AvaMapConfig",
+    "version": 8,
+    "basemap": { "type": "builtIn", "style": "avandar" },
+    "view": { "center": [-74.006, 40.7128], "zoom": 10 },
+    "bookmarks": [],
+    "layers": [
+      {
+        "__type": "MapLayer",
+        "version": 1,
+        "id": "6aec3f7c-9b82-41cd-8978-dd5e15258620",
+        "name": "Clinics by tier",
+        "isVisible": true,
+        "source": {
+          "__type": "StructuredQuery",
+          "id": "815ff83b-566d-4f48-a94e-b1d7310b66b0",
+          "version": 1,
+          "queryColumns": [
+            {
+              "__type": "QueryColumn",
+              "id": "042be2c6-bbe5-4d51-90c4-3d751331e1ad",
+              "outputAlias": "lat",
+              "baseColumn": {
+                "__type": "DatasetColumn",
+                "name": "lat",
+                "dataType": "double"
+              }
+            },
+            {
+              "__type": "QueryColumn",
+              "id": "1f514565-491c-431a-b227-0db3a1c92bac",
+              "outputAlias": "lon",
+              "baseColumn": {
+                "__type": "DatasetColumn",
+                "name": "lon",
+                "dataType": "double"
+              }
+            },
+            {
+              "__type": "QueryColumn",
+              "id": "39276722-f220-4d7d-9915-3bc12742d385",
+              "outputAlias": "tier",
+              "baseColumn": {
+                "__type": "DatasetColumn",
+                "name": "tier",
+                "dataType": "bigint"
+              }
+            }
+          ],
+          "aggregations": {},
+          "filters": { "type": "group", "combinator": "AND", "rules": [] },
+          "having": { "type": "group", "combinator": "AND", "rules": [] },
+          "joins": []
+        },
+        "popup": { "columnIds": ["39276722-f220-4d7d-9915-3bc12742d385"] },
+        "legend": {
+          "title": "Cases",
+          "showNoData": true,
+          "position": "bottomRight",
+          "breaks": [],
+          "entries": [
+            {
+              "type": "value",
+              "color": "#0072b2",
+              "label": "Tier 3",
+              "count": 0
+            },
+            {
+              "type": "value",
+              "color": "#e69f00",
+              "label": "Tier 4",
+              "count": 1
+            },
+            {
+              "type": "value",
+              "color": "#009e73",
+              "label": "Tier 5",
+              "count": 0
+            },
+            {
+              "type": "value",
+              "color": "#969696",
+              "label": "Other",
+              "count": 1
+            },
+            {
+              "type": "noData",
+              "color": "#ced4da",
+              "label": "No data",
+              "count": 1
+            }
+          ],
+          "sizeStops": []
+        },
+        "applyAoiFilter": true,
+        "geoBinding": {
+          "type": "latLngColumns",
+          "latitude": "042be2c6-bbe5-4d51-90c4-3d751331e1ad",
+          "longitude": "1f514565-491c-431a-b227-0db3a1c92bac"
+        },
+        "symbology": {
+          "type": "circle",
+          "radius": 6,
+          "color": {
+            "type": "categorical",
+            "value": {
+              "type": "queryColumn",
+              "column": "39276722-f220-4d7d-9915-3bc12742d385"
+            },
+            "categories": [
+              { "value": " 3 ", "color": "#0072b2", "label": "Tier 3" },
+              { "value": "4", "color": "#e69f00", "label": "Tier 4" },
+              { "value": "5", "color": "#009e73", "label": "Tier 5" }
+            ],
+            "other": { "color": "#969696", "label": "Other" },
+            "noData": { "color": "#ced4da", "label": "No data" }
+          },
+          "stroke": { "width": 1, "color": "#ffffff" }
+        },
+        "sensitivity": { "mode": "exact" },
+        "disputedStatusValues": { "disputed": [], "undetermined": [] }
+      },
+      {
+        "__type": "MapLayer",
+        "version": 1,
+        "id": "3ce54591-177e-4b39-883f-044a448d705f",
+        "name": "Clinics by country",
+        "isVisible": true,
+        "source": {
+          "__type": "StructuredQuery",
+          "id": "6719b43c-25b5-431d-b54a-3d70a9f0dc44",
+          "version": 1,
+          "queryColumns": [
+            {
+              "__type": "QueryColumn",
+              "id": "e5524e61-a262-4e02-a293-abb78cf2cf25",
+              "outputAlias": "lat",
+              "baseColumn": {
+                "__type": "DatasetColumn",
+                "name": "lat",
+                "dataType": "double"
+              }
+            },
+            {
+              "__type": "QueryColumn",
+              "id": "05c1c709-6e7c-49d1-b72f-3b0a26f07baa",
+              "outputAlias": "lon",
+              "baseColumn": {
+                "__type": "DatasetColumn",
+                "name": "lon",
+                "dataType": "double"
+              }
+            },
+            {
+              "__type": "QueryColumn",
+              "id": "7bce18ed-cb7c-438e-a960-d9a0582ecaec",
+              "outputAlias": "country",
+              "baseColumn": {
+                "__type": "DatasetColumn",
+                "name": "country",
+                "dataType": "varchar"
+              }
+            }
+          ],
+          "aggregations": {},
+          "filters": { "type": "group", "combinator": "AND", "rules": [] },
+          "having": { "type": "group", "combinator": "AND", "rules": [] },
+          "joins": []
+        },
+        "popup": { "columnIds": "all" },
+        "legend": {
+          "title": "Cases",
+          "showNoData": true,
+          "position": "bottomRight",
+          "breaks": [],
+          "entries": [
+            {
+              "type": "value",
+              "color": "#0072b2",
+              "label": "United States",
+              "count": 0
+            },
+            {
+              "type": "value",
+              "color": "#e69f00",
+              "label": "Canada",
+              "count": 1
+            },
+            {
+              "type": "value",
+              "color": "#969696",
+              "label": "Other",
+              "count": 1
+            },
+            {
+              "type": "noData",
+              "color": "#ced4da",
+              "label": "No data",
+              "count": 1
+            }
+          ],
+          "sizeStops": []
+        },
+        "applyAoiFilter": true,
+        "geoBinding": {
+          "type": "latLngColumns",
+          "latitude": "e5524e61-a262-4e02-a293-abb78cf2cf25",
+          "longitude": "05c1c709-6e7c-49d1-b72f-3b0a26f07baa"
+        },
+        "symbology": {
+          "type": "circle",
+          "radius": 6,
+          "color": {
+            "type": "categorical",
+            "value": {
+              "type": "queryColumn",
+              "column": "7bce18ed-cb7c-438e-a960-d9a0582ecaec"
+            },
+            "categories": [
+              { "value": "USA", "color": "#0072b2", "label": "United States" },
+              { "value": "CAN", "color": "#e69f00", "label": "Canada" }
+            ],
+            "other": { "color": "#969696", "label": "Other" },
+            "noData": { "color": "#ced4da", "label": "No data" }
+          },
+          "stroke": { "width": 1, "color": "#ffffff" }
+        },
+        "sensitivity": { "mode": "exact" },
+        "disputedStatusValues": { "disputed": [], "undetermined": [] }
+      }
+    ],
+    "annotations": { "isVisible": true, "features": [] },
+    "annotationsZIndex": 0,
+    "exportLayout": {
+      "paper": "a4",
+      "orientation": "landscape",
+      "title": { "isVisible": true, "text": "" },
+      "subtitle": { "isVisible": true, "text": "" },
+      "northArrow": true,
+      "scaleBar": true,
+      "sourceLine": ""
+    }
+  },
+  "layers": [
+    {
+      "layerId": "6aec3f7c-9b82-41cd-8978-dd5e15258620",
+      "featureCollection": {
+        "type": "FeatureCollection",
+        "features": [
+          {
+            "type": "Feature",
+            "id": 0,
+            "geometry": { "type": "Point", "coordinates": [20, 10] },
+            "properties": { "tier": 3, "__avandar_class_index": 3 }
+          },
+          {
+            "type": "Feature",
+            "id": 1,
+            "geometry": { "type": "Point", "coordinates": [21, 11] },
+            "properties": { "tier": 4, "__avandar_class_index": 1 }
+          },
+          {
+            "type": "Feature",
+            "id": 2,
+            "geometry": { "type": "Point", "coordinates": [22, 12] },
+            "properties": { "tier": null }
+          }
+        ]
+      }
+    },
+    {
+      "layerId": "3ce54591-177e-4b39-883f-044a448d705f",
+      "featureCollection": {
+        "type": "FeatureCollection",
+        "features": [
+          {
+            "type": "Feature",
+            "id": 0,
+            "geometry": { "type": "Point", "coordinates": [20, 10] },
+            "properties": { "country": "USA ", "__avandar_class_index": 2 }
+          },
+          {
+            "type": "Feature",
+            "id": 1,
+            "geometry": { "type": "Point", "coordinates": [21, 11] },
+            "properties": { "country": "CAN", "__avandar_class_index": 1 }
+          },
+          {
+            "type": "Feature",
+            "id": 2,
+            "geometry": { "type": "Point", "coordinates": [22, 12] },
+            "properties": { "country": null }
+          }
+        ]
+      }
+    }
+  ]
+}

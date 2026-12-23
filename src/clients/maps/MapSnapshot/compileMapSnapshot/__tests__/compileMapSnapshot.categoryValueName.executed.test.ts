@@ -6,10 +6,7 @@ import {
   createTextQueryColumn,
 } from "@/clients/maps/MapSnapshot/compileMapSnapshot/compileMapSnapshot.fixtures";
 import { MapSnapshotJson } from "@/clients/maps/MapSnapshot/MapSnapshotJson/MapSnapshotJson";
-import { createLayerGeometryCache } from "@/views/GisApp/layers/createLayerGeometryCache/createLayerGeometryCache";
-import { makeLayerRender } from "@/views/GisApp/layers/useAvaMapRender/makeLayerRender";
 import { createQueryableLayer } from "@/views/GisApp/layers/useMapLayersData/useMapLayersData.fixtures";
-import { createSnapshotLayerQueryStates } from "@/views/GisApp/MapViewer/createSnapshotLayerQueryStates/createSnapshotLayerQueryStates";
 import { withDuckDb } from "../../../../../../tests/integration/queries/executedDuckDb";
 import { compileTestSnapshot } from "./compileMapSnapshot.testHelpers";
 import type { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
@@ -208,13 +205,7 @@ function _getPublicLegendCounts(
   snapshot: MapSnapshot,
 ): Array<readonly [string, number | undefined]> {
   const stored = MapSnapshotJson.fromJson(MapSnapshotJson.toJson(snapshot));
-  const render = makeLayerRender({
-    layer: stored.config.layers[0]!,
-    layerQueryStates: createSnapshotLayerQueryStates(stored),
-    geometryCache: createLayerGeometryCache(),
-    jitterSalt: "",
-  });
-  return (render.legendUpdate?.entries ?? []).map((entry) => {
+  return stored.config.layers[0]!.legend.entries.map((entry) => {
     return [entry.label, entry.count] as const;
   });
 }

@@ -172,7 +172,10 @@ describe("compileMapSnapshot with a coordinate column named like a category valu
       geometryCache: createLayerGeometryCache(),
       jitterSalt: "",
     });
-    expect(publicRender.legendUpdate?.entries).toEqual([
+    expect(
+      publicRender.featureCollection.features[0]!.properties,
+    ).toMatchObject({ __avandar_class_index: 1 });
+    expect(snapshot.config.layers[0]!.legend.entries).toEqual([
       { type: "value", color: "#0072b2", label: "USA", count: 0 },
       { type: "value", color: "#e69f00", label: "CAN", count: 1 },
     ]);

@@ -1,8 +1,11 @@
+import { prop } from "@avandar/utils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
+import { MapSnapshotJson } from "@/clients/maps/MapSnapshot/MapSnapshotJson/MapSnapshotJson";
 import { screen, waitFor } from "@/test-utils";
 import { MapLayerIds } from "@/views/GisApp/layers/MapLayerIds";
 import { createQueryableLayer } from "@/views/GisApp/layers/useMapLayersData/useMapLayersData.fixtures";
+import publishedSnapshotJson from "./MapViewer.publishedSnapshot.json";
 import {
   MAP_VIEWER_DISPLAY,
   MAP_VIEWER_JITTER_SALT,
@@ -212,6 +215,40 @@ describe("MapViewer display and snapshots", () => {
     expect(useMapLayerRenderingMock).not.toHaveBeenCalled();
     expect(useGetDatasetsMock).not.toHaveBeenCalled();
     expect(usePlacesDatasetIdsMock).not.toHaveBeenCalled();
+  });
+
+  it("draws a published map in the classes its saved legend counted", async () => {
+    // This file was published when a category matched only text equal to it,
+    // spaces included. The tier 3 does not match the saved category " 3 ", and
+    // the country "USA " does not match "USA", so both were published as Other.
+    const snapshot = MapSnapshotJson.fromJson(
+      JSON.stringify(publishedSnapshotJson),
+    );
+    downloadMapSnapshotMock.mockResolvedValue(snapshot);
+
+    renderMapViewer(MAP_VIEWER_SNAPSHOT_SOURCE);
+
+    await waitFor(() => {
+      const sources = useMapCanvasSpy.mock.lastCall?.[0]?.spec?.sources ?? {};
+      const drawnClassIndexes = snapshot.config.layers.map((layer) => {
+        return sources[MapLayerIds.toSourceId(layer.id)]?.data.features.map(
+          (feature: GeoJSON.Feature) => {
+            return feature.properties?.__avandar_class_index;
+          },
+        );
+      });
+      expect(drawnClassIndexes).toEqual([
+        [3, 1, undefined],
+        [2, 1, undefined],
+      ]);
+    });
+    const legendCounts = snapshot.config.layers.map((layer) => {
+      return layer.legend.entries.map(prop("count"));
+    });
+    expect(legendCounts).toEqual([
+      [0, 1, 0, 1, 1],
+      [0, 1, 1, 1],
+    ]);
   });
 
   it("explains a map that was added after the last publish", async () => {
