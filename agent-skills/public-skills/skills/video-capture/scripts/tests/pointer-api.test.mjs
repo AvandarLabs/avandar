@@ -214,6 +214,24 @@ describe("createPointerApi", () => {
     await clickLink([text]);
   });
 
+  it("clicks the link itself when nothing in it can be measured", async () => {
+    const icon = _createFakeNode({ getClientRects: () => [] });
+    const flatIcon = _createFakeNode({
+      getClientRects: () => [{ x: 10, y: 115, width: 24, height: 0 }],
+    });
+    const clickIconLink = async (childNodes) => {
+      const fake = _createFakePointer({
+        parts: [{ x: 10, y: 100, width: 24, height: 20 }],
+        childNodes,
+      });
+      await fake.pointer.click(fake.locator);
+      assert.deepEqual(fake.getPoint("clickEffect"), { x: 22, y: 110 });
+      assert.deepEqual(fake.clicks, [{ position: { x: 12, y: 10 } }]);
+    };
+    await clickIconLink([icon]);
+    await clickIconLink([flatIcon]);
+  });
+
   describe("on a label with a link in the middle", () => {
     const text = _createFakeNode({
       getClientRects: () => [{ x: 30, y: 100, width: 40, height: 20 }],

@@ -153,12 +153,14 @@ function _readLayout(handle) {
       if (!isInlineBox) {
         return ownRects;
       }
-      const childRects = getDrawnChildren(node).flatMap(getRects);
+      const children = getDrawnChildren(node);
+      const childRects = children.flatMap(getRects);
       const hasBefore = hasContent(node, "::before");
       if (!childRects.some(isDrawn)) {
-        const isGenerating = hasBefore || hasContent(node, "::after");
-        needsPosition ||= isGenerating;
-        return isGenerating || !childRects.length ? ownRects : childRects;
+        // Such as an icon font's `<i>` with no size of its own.
+        needsPosition ||=
+          children.length > 0 || hasBefore || hasContent(node, "::after");
+        return ownRects;
       }
       if (!hasBefore) {
         return childRects;
@@ -197,8 +199,8 @@ function _readLayout(handle) {
  * Returns the element's viewport `rect` and the `point` a click will land on
  * without scrolling further, or a null `point` when it is off screen. The
  * click must use the returned `position`. When the scene passed none, it is
- * only set for an element with `::before` or `::after` content that Playwright
- * may click the middle of, because a script cannot measure where that is.
+ * only set when Playwright may click the middle of something a script cannot
+ * measure, such as `::before` content.
  */
 async function _measureClickPoint({ locator, viewport, position }) {
   const rect = await getVisibleRect({ locator, viewport });
