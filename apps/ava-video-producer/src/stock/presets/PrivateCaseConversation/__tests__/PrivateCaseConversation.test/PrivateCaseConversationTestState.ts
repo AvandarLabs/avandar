@@ -39,20 +39,21 @@ function _visible({
 }: Readonly<{ input: Input; frame: number }>): string[] {
   return [
     input.copy.example,
-    input.requestLabel,
     input.roomLabels.meeting,
-    input.copy.hold,
+    ...(frame > 13 ? [input.requestLabel] : []),
+    ...(frame > 24 ? [input.copy.acknowledgement] : []),
+    ...(frame > 111 ? [input.copy.hold] : []),
     ...input.people
       .filter((person) => {
         return (
           person.role !== "supporter" ||
           input.showWaitingSupporter ||
-          frame < 96
+          frame < 88
         );
       })
       .map(prop("label")),
-    ...(input.showWaitingSupporter || frame < 96
-      ? [input.roomLabels.waiting, input.copy.acknowledgement]
+    ...(input.showWaitingSupporter || frame < 88
+      ? [input.roomLabels.waiting]
       : []),
   ];
 }

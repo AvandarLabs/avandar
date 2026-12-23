@@ -1,0 +1,156 @@
+import { propEq } from "@avandar/utils";
+import {
+  getDrawnStockPaintFromMarkup,
+  type DrawnText,
+} from "../../../../../tests/helpers/getDrawnStockPaintFromMarkup/getDrawnStockPaintFromMarkup";
+import { PrivateCaseConversation } from "../PrivateCaseConversation";
+import { DEFAULT_INPUT, fixtures } from "../PrivateCaseConversation.fixtures";
+import { inputSchema, type Input } from "../PrivateCaseConversation.schema";
+import {
+  getOverlap,
+  getPaintedInkFromMarkup,
+  getUnion,
+  type Box,
+  type Ink,
+} from "./getPaintedInkFromMarkup";
+import {
+  makeClassicTheme,
+  makePresetStage,
+  type StageOptions,
+} from "./makePresetStage";
+
+/** The gap in the wall that the supporter leaves through. */
+export const OPENING: Box = { left: 617, top: 310, right: 631, bottom: 450 };
+/** Where the supporter ends up, and the chairs' fixed feet. */
+export const WAITING_X = 780;
+
+const NAMELESS: Input = {
+  ...DEFAULT_INPUT,
+  people: DEFAULT_INPUT.people.map((person) => {
+    return { ...person, label: "" };
+  }),
+};
+/** Words that only just fail to share a line, so labels take every line. */
+const LOOSE: Input = {
+  ...DEFAULT_INPUT,
+  people: DEFAULT_INPUT.people.map((person) => {
+    return { ...person, label: "WWWWWW WWWWWWWWWW WWWWWW" };
+  }),
+  requestLabel: "WWWWWWWWWW WWWWWWWWWW WWWWWWWWWW WWWWWWW",
+  roomLabels: {
+    meeting: "WWWWWWWWWWWW WWWWWWWWWWWWW",
+    waiting: "WWWWWWWWWWWW WWWWWWWWWWWWW",
+  },
+  copy: {
+    acknowledgement: "WWWWWWWW WWWWWWWWW WWWWWWWW WWWWWWWWWW",
+    hold: "WWWWWWWWWW WWWWWWWWWW WWWWWWWWWW WWWWW",
+    example: "WWWWWWWWWW WWWWWWWWWW WWWWWWWWWW WWWWW",
+  },
+};
+
+/** Inputs every rule is checked on, by name. */
+export const INPUTS = {
+  default: DEFAULT_INPUT,
+  door: { ...DEFAULT_INPUT, partition: "door" },
+  dense: fixtures[2].input,
+  loose: LOOSE,
+  nameless: NAMELESS,
+  "screen-hidden": { ...DEFAULT_INPUT, showWaitingSupporter: false },
+  "door-hidden": fixtures[3].input,
+} satisfies Record<string, Input>;
+
+/** A complete input of the preset. */
+export type ConversationInput = Input;
+
+/** Names one of the inputs above. */
+export type InputName = keyof typeof INPUTS;
+
+const STAGE = makePresetStage<Input>({
+  presetId: "private-case-conversation",
+  Preset: PrivateCaseConversation,
+  inputSchema,
+  themes: [
+    // Below the tempo's own range, where only the order has to hold.
+    makeClassicTheme({
+      name: "tempo-0.75",
+      semantic: { motion: { tempo: 0.75 } },
+    }),
+    makeClassicTheme({
+      name: "slow-overshoot",
+      semantic: {
+        motion: {
+          tempo: 0.8,
+          travel: { easing: [0.34, 1.56, 0.64, 1] },
+          entrance: { easing: [0.34, 1.56, 0.64, 1] },
+        },
+      },
+    }),
+    makeClassicTheme({
+      name: "bubble-wide-corners",
+      semantic: { corner: { scale: 4 } },
+    }),
+  ],
+});
+
+/** The conversation under each of its themes. */
+export const { themeNames, makeElement, draw, getMotion } = STAGE;
+
+/** The parts of one drawn frame that say who is where. */
+export type ConversationFrame = {
+  markup: string;
+  texts: DrawnText[];
+  ink: Ink[];
+  /** The door or the screen. Undefined while none of it is drawn. */
+  separator: Box | undefined;
+  /** The part of the door or screen inside the opening. */
+  blocked: Box | undefined;
+  supporter: Box | undefined;
+  supporterX: number;
+  /** The supporter's name, as far as it can be seen. */
+  tag: DrawnText | undefined;
+};
+
+/** Ink with one `data-*` name around it, and one value if any is given. */
+export function getInkByData({
+  ink,
+  name,
+  value,
+}: Readonly<{ ink: readonly Ink[]; name: string; value?: string }>): Ink[] {
+  return ink.filter(({ data }) => {
+    return value === undefined ? name in data : data[name] === value;
+  });
+}
+
+/** Draws one frame and finds the supporter, their name and the partition. */
+export function readFrame(
+  options: Readonly<StageOptions<Input>>,
+): ConversationFrame {
+  const markup = draw(options);
+  const ink = getPaintedInkFromMarkup(markup);
+  const { texts } = getDrawnStockPaintFromMarkup(markup);
+  const separator = getUnion(
+    getInkByData({ ink, name: "data-separator-shape" }),
+  );
+  const { id, label } = options.input.people.find(propEq("role", "supporter"))!;
+  const anchor = markup.match(
+    new RegExp(`data-person-anchor="${id}"[^>]* cx="([^"]*)"`),
+  );
+  return {
+    markup,
+    ink,
+    texts,
+    separator,
+    blocked: getUnion(
+      getInkByData({ ink, name: "data-separator-shape" }).flatMap((part) => {
+        const cut = getOverlap(part, OPENING);
+        return cut ? [cut] : [];
+      }),
+    ),
+    supporter: getUnion(getInkByData({ ink, name: "data-person", value: id })),
+    supporterX: Number(anchor?.[1]),
+    // Names may repeat. The supporter's is the one under the table.
+    tag: texts.find((text) => {
+      return text.label === label && text.top > 440 && text.top < 530;
+    }),
+  };
+}

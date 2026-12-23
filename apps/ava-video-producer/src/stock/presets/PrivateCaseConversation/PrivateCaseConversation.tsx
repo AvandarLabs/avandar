@@ -1,43 +1,56 @@
 import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
-import { ConversationFurniture } from "./ConversationFurniture";
+import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { ConversationPartition } from "./ConversationPartition/ConversationPartition";
 import { ConversationPeople } from "./ConversationPeople";
-import { useConversationRoomFit } from "./useConversationRoomFit";
+import { ConversationSpeech } from "./ConversationSpeech/ConversationSpeech";
+import { getConversationSceneFromFrame } from "./getConversationSceneFromFrame";
+import { MeetingRoom } from "./MeetingRoom";
+import { useSeatLabels } from "./useSeatLabels";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
 import type { Input } from "./PrivateCaseConversation.schema";
 import type { ReactNode } from "react";
 
 type Props = GraphicProps & { input: Input };
-/** The supporter waits nearby after a participant requests privacy. */
+
+/**
+ * A participant asks to speak privately and the worker agrees. The supporter
+ * walks to a chair in the next room, the doorway closes behind them, and only
+ * then the conversation goes on.
+ */
 export function PrivateCaseConversation({
   frame,
   input,
   accent,
 }: Readonly<Props>): ReactNode {
-  const container = useConversationRoomFit("meeting");
+  const motion = GraphicThemeHooks.useGraphicMotion();
+  const scene = getConversationSceneFromFrame({ frame, motion });
+  const seatLabels = useSeatLabels(input);
+  const { continuation } = scene;
   return (
     <g>
       <LabelSlots
-        fits={[
-          { slotId: "copy.example", fieldPath: ["copy", "example"] },
-          { slotId: "requestLabel", fieldPath: ["requestLabel"] },
-          {
-            slotId: "roomLabels.meeting",
-            fieldPath: ["roomLabels", "meeting"],
-            container,
-          },
-          { slotId: "copy.hold", fieldPath: ["copy", "hold"] },
-        ]}
-        labels={[
-          [input.copy.example, 48, 38, 864, 18, 1],
-          [input.requestLabel, 70, 96, 510, 16, 3],
-          [input.roomLabels.meeting, 70, 173, 500, 14, 2],
-          [input.copy.hold, 48, 551, 864, 18, 2],
-        ]}
+        fits={[{ slotId: "copy.example", fieldPath: ["copy", "example"] }]}
+        labels={[[input.copy.example, 48, 38, 864, 18, 1]]}
       />
-      <ConversationFurniture />
-      <ConversationPartition frame={frame} partition={input.partition} />
-      <ConversationPeople frame={frame} input={input} accent={accent} />
+      <MeetingRoom
+        label={input.roomLabels.meeting}
+        emphasis={continuation}
+        accent={accent}
+      />
+      <ConversationPartition
+        partition={input.partition}
+        closure={scene.closure}
+      />
+      <ConversationPeople {...{ input, scene, seatLabels, accent }} />
+      <ConversationSpeech {...{ input, scene, seatLabels, accent }} />
+      {continuation > 0 ? (
+        <g data-continuation="" opacity={continuation}>
+          <LabelSlots
+            fits={[{ slotId: "copy.hold", fieldPath: ["copy", "hold"] }]}
+            labels={[[input.copy.hold, 48, 556, 864, 18, 2]]}
+          />
+        </g>
+      ) : undefined}
     </g>
   );
 }
