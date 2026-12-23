@@ -127,6 +127,14 @@ const THEMES: readonly StockThemeExtreme[] = [
       ],
     };
   }),
+  // The same with lines as far apart as a label has room for.
+  makeClassicTheme({
+    name: "widest-tracking-tall",
+    semantic: {
+      text: { graphic: { data: { letterSpacing: 0.4, lineHeight: 3.5 } } },
+      stroke: { scale: 3 },
+    },
+  }),
   makeClassicTheme({
     name: "closest-tracking",
     semantic: { text: { graphic: { data: { letterSpacing: -0.1 } } } },

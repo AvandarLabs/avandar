@@ -34,6 +34,7 @@ function _getObstacles(ink: ConversationFrame["ink"]): Box[] {
   "thickest-lines",
   "inter-studio",
   "widest-tracking-classic",
+  "widest-tracking-tall",
   "widest-tracking-inter-studio",
 ].forEach((themeName) => {
   const names = (["default", "door", "dense", "loose"] as const).filter(
@@ -50,9 +51,9 @@ function _getObstacles(ink: ConversationFrame["ink"]): Box[] {
           themeName,
         });
         if (tag) {
-          const { left, right } = getLetterBoxFromDrawnText(tag);
+          const letters = getLetterBoxFromDrawnText(tag);
           _getObstacles(ink).forEach((obstacle) => {
-            const distance = getDistance({ ...tag, left, right }, obstacle);
+            const distance = getDistance(letters, obstacle);
             assert.ok(distance >= 4, `f${frame}: ${distance}`);
           });
         }

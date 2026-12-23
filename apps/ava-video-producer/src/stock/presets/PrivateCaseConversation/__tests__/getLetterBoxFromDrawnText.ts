@@ -1,6 +1,18 @@
 import type { DrawnText } from "../../../../../tests/helpers/getDrawnStockPaintFromMarkup/getDrawnStockPaintFromMarkup";
 import type { Box } from "./getPaintedInkFromMarkup";
 
+/** The characters of printable ASCII that hang under the baseline in Arial. */
+const TAILS = /[$(),;@Q[\]_gjpqy{|}]/;
+
+/** How far a last line of printable ASCII hangs under its baseline. */
+function _getDepth({ label, lines }: Readonly<DrawnText>): number {
+  if (/^\d+$/.test(label)) {
+    return 0.02;
+  }
+  // The edge of a round letter dips under it as well.
+  return TAILS.test(lines[lines.length - 1].text ?? label) ? 0.21 : 0.03;
+}
+
 /**
  * How far left of its place a text in Arial is painted. A browser also spaces
  * the last letter of a line from the nothing behind it, which the paint
@@ -35,7 +47,7 @@ export function getLetterBoxFromDrawnText(text: Readonly<DrawnText>): Box {
     ? {
         ...box,
         top: first - 0.785 * fontSize,
-        bottom: last + (/^\d+$/.test(label) ? 0.02 : 0.21) * fontSize,
+        bottom: last + _getDepth(text) * fontSize,
       }
     : box;
 }

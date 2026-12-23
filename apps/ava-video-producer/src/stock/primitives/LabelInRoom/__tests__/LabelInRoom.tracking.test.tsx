@@ -14,8 +14,18 @@ import type { ReactNode } from "react";
 
 const FONT_SIZE = 14;
 const WIDTH = 150;
+const FIRST_BASELINE = 100;
 
-type LabelOptions = { text: string; letterSpacing?: number; themeId?: string };
+type ThemeOptions = {
+  letterSpacing?: number;
+  lineHeight?: number;
+  themeId?: string;
+};
+type LabelOptions = ThemeOptions & {
+  text: string;
+  /** Where the room under the label ends, far below unless it matters. */
+  bottom?: number;
+};
 
 /** One line of a drawn label and the space after each of its letters. */
 type DrawnLabel = { lines: string[]; spacing: number; painted: number };
@@ -23,8 +33,12 @@ type DrawnLabel = { lines: string[]; spacing: number; painted: number };
 function _makeSource({
   themeId = "classic",
   letterSpacing,
-}: Readonly<Omit<LabelOptions, "text">>): VideoThemeSource {
-  const data = letterSpacing === undefined ? {} : { letterSpacing };
+  lineHeight,
+}: Readonly<ThemeOptions>): VideoThemeSource {
+  const data = {
+    ...(letterSpacing === undefined ? {} : { letterSpacing }),
+    ...(lineHeight === undefined ? {} : { lineHeight }),
+  };
   return VideoThemeSnapshots.toSource({
     snapshot: VideoThemeSnapshots.fromLibrary({
       library: BUILT_IN_VIDEO_THEMES,
@@ -38,15 +52,18 @@ function _makeSource({
 }
 
 /** Draws a label, and prints how wide it is said to be painted. */
-function LabelProbe({ text }: Readonly<{ text: string }>): ReactNode {
+function LabelProbe({
+  text,
+  bottom = 600,
+}: Readonly<Pick<LabelOptions, "text" | "bottom">>): ReactNode {
   const fitted = useLabelInRoom({
     text,
     x: 40,
-    y: 100,
+    y: FIRST_BASELINE,
     width: WIDTH,
     fontSize: FONT_SIZE,
     maxLines: 3,
-    bottom: 600,
+    bottom,
     fit: { slotId: "label", fieldPath: ["label"] },
   });
   return (
@@ -57,10 +74,10 @@ function LabelProbe({ text }: Readonly<{ text: string }>): ReactNode {
   );
 }
 
-function _draw({ text, ...theme }: Readonly<LabelOptions>): DrawnLabel {
+function _draw({ text, bottom, ...theme }: Readonly<LabelOptions>): DrawnLabel {
   const markup = renderToStaticMarkup(
     <VideoThemeProvider source={_makeSource(theme)} element="none">
-      <LabelProbe text={text} />
+      <LabelProbe text={text} bottom={bottom} />
     </VideoThemeProvider>,
   );
   return {
@@ -128,6 +145,44 @@ test("words move to more lines before their letters move closer", () => {
   });
 });
 
+/** The least room that two lines take, the last one without any tails. */
+function _getTwoLineBottom(lineHeight: number): number {
+  return FIRST_BASELINE + (lineHeight + 0.03) * FONT_SIZE;
+}
+
+[
+  // Lines a theme sets further apart can still come as close as 1.3.
+  { lineHeight: undefined, closest: 1.3 },
+  { lineHeight: 3.5, closest: 1.3 },
+  { lineHeight: 0.8, closest: 0.8 },
+].forEach(({ lineHeight, closest }) => {
+  const label = { text: "Correction due", letterSpacing: 0.4, lineHeight };
+
+  test(`words move to a line there is just room for at a line height of ${lineHeight ?? "its own"}`, () => {
+    const bottom = _getTwoLineBottom(closest) + 0.01;
+    const drawn = _draw({ ...label, bottom });
+    assert.deepEqual(drawn.lines, ["Correction", "due"]);
+    assert.equal(drawn.spacing, 5.6);
+  });
+
+  test(`letters move closer when a line more has no room at a line height of ${lineHeight ?? "its own"}`, () => {
+    const bottom = _getTwoLineBottom(closest) - 0.01;
+    const drawn = _draw({ ...label, bottom });
+    assert.deepEqual(drawn.lines, ["Correction due"]);
+    assert.ok(drawn.spacing > 0 && drawn.spacing < 5.6, `${drawn.spacing}`);
+    assert.ok(Math.abs(_getWidestLine(drawn) - WIDTH) < 0.01);
+  });
+});
+
+test("a label keeps the lines it needs anyway where there is no room", () => {
+  TEXTS.forEach((text) => {
+    const room = { text, bottom: FIRST_BASELINE + 1 };
+    const drawn = _draw({ ...room, letterSpacing: 0.4 });
+    assert.equal(drawn.lines.length, _draw(room).lines.length, text);
+    assert.ok(_getWidestLine(drawn) <= WIDTH + 0.01, text);
+  });
+});
+
 test("letters of a long word move closer only as far as the column takes", () => {
   const drawn = _draw({ text: "Unquestionably", letterSpacing: 0.4 });
   assert.deepEqual(drawn.lines, ["Unquestionably"]);
@@ -167,6 +222,24 @@ test("a measured font keeps the theme's letter spacing or refuses the label", ()
   assert.throws(() => {
     return _draw({ text: "W".repeat(27), ...theme });
   }, /label.*line/u);
+});
+
+test("a measured font's letters move closer when a line more has no room", () => {
+  const label = {
+    text: "Correction received",
+    themeId: "inter-studio",
+    letterSpacing: 0.4,
+  };
+  const bottom = FIRST_BASELINE + 5;
+  const [free, near, plain] = [
+    _draw(label),
+    _draw({ ...label, bottom }),
+    _draw({ ...label, bottom, letterSpacing: 0 }),
+  ];
+  // Two lines are narrower than the column, and one line now fills it.
+  assert.ok(free.painted < WIDTH - 10, `${free.painted}`);
+  assert.ok(near.painted > plain.painted + 10, `${near.painted}`);
+  assert.ok(near.painted <= WIDTH && near.painted > WIDTH - 0.5);
 });
 
 test("a label without words is not wide", () => {

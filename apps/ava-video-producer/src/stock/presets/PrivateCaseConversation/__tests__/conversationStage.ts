@@ -48,12 +48,22 @@ const LOOSE: Input = {
   },
 };
 
+/** A title that no longer fits on its one line with its letters set apart. */
+const WIDE_TITLE: Input = {
+  ...LOOSE,
+  roomLabels: {
+    ...LOOSE.roomLabels,
+    meeting: `${"\u4f1a".repeat(12)} ${"\u8bae".repeat(13)}`,
+  },
+};
+
 /** Inputs every rule is checked on, by name. */
 export const INPUTS = {
   default: DEFAULT_INPUT,
   door: { ...DEFAULT_INPUT, partition: "door" },
   dense: fixtures[2].input,
   loose: LOOSE,
+  "wide-title": WIDE_TITLE,
   nameless: NAMELESS,
   "screen-hidden": { ...DEFAULT_INPUT, showWaitingSupporter: false },
   "door-hidden": fixtures[3].input,
@@ -69,13 +79,17 @@ export type InputName = keyof typeof INPUTS;
 const INPUT_NAMES = Object.keys(INPUTS) as InputName[];
 
 /**
- * The inputs that fit a theme's font. The longest words are refused where a
- * measured font sets their letters as far apart as a theme may.
+ * The inputs that fit a theme's font. Measured fonts lack the wide title's
+ * characters. They also refuse the longest words where their letters are set
+ * as far apart as a theme may.
  */
 export function getInputNames(themeName: string): InputName[] {
   return INPUT_NAMES.filter((name) => {
     const isLongest = name === "dense" || name === "loose";
-    return !(isLongest && themeName === "widest-tracking-inter-studio");
+    return !(
+      (name === "wide-title" && themeName.endsWith("-studio")) ||
+      (isLongest && themeName === "widest-tracking-inter-studio")
+    );
   });
 }
 

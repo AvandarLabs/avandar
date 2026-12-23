@@ -30,8 +30,18 @@ type CardWording = {
 const PADDING = 15;
 /** First baselines, each from the last line above it or the card's edge. */
 const STEPS = { speaker: 21, language: 17, words: 23 };
-/** What two lines of a name need under their first baseline. */
-const NAME_ROOM = 21;
+/** What two lines of a language need under their first baseline. */
+const LANGUAGE_ROOM = 21;
+/**
+ * From the card's upper right corner to its mark, which stands beside the
+ * language. The longest names need the whole row above it.
+ */
+export const MARK_INSET = {
+  /** From the card's right edge to the mark's. */
+  x: 14,
+  /** From the card's upper edge to the mark's. */
+  y: 26,
+};
 /** Keeps the words off the card's lower edge in the heaviest lines. */
 const BOTTOM_ROOM = 6;
 const NAME_SIZE = 12;
@@ -90,7 +100,7 @@ function useCardNames({
     text: input.people[person],
     y: speakerY,
     width,
-    bottom: speakerY + NAME_ROOM,
+    bottom: place.top + MARK_INSET.y,
     fit: {
       slotId: `turns.${turnIndex}.${role}.speaker`,
       fieldPath: ["people", person],
@@ -103,7 +113,7 @@ function useCardNames({
     text: input.languages[languageOf],
     y: languageY,
     width: width - ROLE_MARK_SIZE.width - PADDING,
-    bottom: languageY + NAME_ROOM,
+    bottom: languageY + LANGUAGE_ROOM,
     fit: {
       slotId: `turns.${turnIndex}.${role}.language`,
       fieldPath: ["languages", languageOf],

@@ -60,6 +60,37 @@ const EQUAL: Input = {
   languages: { participant: "Demo language", worker: "Demo language" },
   labels: { ...defaultInput.labels, original: "Words", interpreted: "Words" },
 };
+/** A short word first, so what is left of a text takes a whole line. */
+function _makeLateBreaks(letter: string): Input {
+  const getText = (length: number): string => {
+    return `${letter} ${letter.repeat(length - 2)}`;
+  };
+  const half = letter.repeat(18);
+  const words = [10, 11, 11, 13]
+    .map((length) => {
+      return letter.repeat(length);
+    })
+    .join(" ");
+  return {
+    ...defaultInput,
+    people: {
+      participant: getText(24),
+      worker: getText(24),
+      interpreter: getText(24),
+    },
+    languages: { participant: getText(22), worker: getText(22) },
+    turns: defaultInput.turns.map((turn) => {
+      return { ...turn, originalText: words, interpretedText: words };
+    }),
+    labels: {
+      original: `${half} ${half}`,
+      interpreted: `${half} ${half}`,
+      example: `${half} ${half}`,
+    },
+  };
+}
+const LATE = _makeLateBreaks("@");
+const LATE_CJK = _makeLateBreaks("\u4f1a");
 const BLANK: Input = {
   ...defaultInput,
   people: { participant: "", worker: "", interpreter: "" },
@@ -76,6 +107,10 @@ export const INPUTS = {
   loose: LOOSE,
   "loose-stacked": { ...LOOSE, bubbleLayout: "stacked" },
   unbroken: UNBROKEN,
+  late: LATE,
+  "late-stacked": { ...LATE, bubbleLayout: "stacked" },
+  "cjk-late": LATE_CJK,
+  "cjk-late-stacked": { ...LATE_CJK, bubbleLayout: "stacked" },
   equal: EQUAL,
   "equal-stacked": { ...EQUAL, bubbleLayout: "stacked" },
   blank: BLANK,
@@ -91,7 +126,7 @@ export const INPUT_NAMES = Object.keys(INPUTS) as InputName[];
 /** The inputs a theme's font has all characters of. */
 export function getInputNames(themeName: string): InputName[] {
   return INPUT_NAMES.filter((name) => {
-    return !(themeName.endsWith("-studio") && name.startsWith("dense"));
+    return !(themeName.endsWith("-studio") && /^(dense|cjk)/.test(name));
   });
 }
 
@@ -179,6 +214,8 @@ export const PARTS: readonly Part[] = [
 export type DrawnCard = Part & {
   /** Its painted outline. Undefined while it has no ink. */
   box: Box | undefined;
+  /** How thick its outline is. */
+  line: number;
   opacity: number;
   /** Its texts from top to bottom. */
   labels: string[];
@@ -198,10 +235,12 @@ export type DialogueFrame = {
 
 function _readCard({
   part,
+  markup,
   ink,
   texts,
 }: Readonly<{
   part: Part;
+  markup: string;
   ink: readonly Ink[];
   texts: readonly DrawnText[];
 }>): DrawnCard {
@@ -222,6 +261,11 @@ function _readCard({
   return {
     ...part,
     box,
+    line: Number(
+      markup.match(
+        new RegExp(`data-wording="${part.role}"[^]*? stroke-width="([\\d.]+)"`),
+      )?.[1],
+    ),
     opacity: Math.max(
       0,
       ...outline.map(({ opacity }) => {
@@ -253,7 +297,7 @@ export function readFrame(
     ink,
     texts,
     cards: PARTS.map((part) => {
-      return _readCard({ part, ink, texts });
+      return _readCard({ part, markup, ink, texts });
     }),
     scenery: ink.filter(({ data, bottom }) => {
       return (

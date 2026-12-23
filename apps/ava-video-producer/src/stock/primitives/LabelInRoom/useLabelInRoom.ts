@@ -17,13 +17,15 @@ export function useLabelInRoom(
 ): StockTextLayout | undefined {
   const { data } = GraphicThemeHooks.useGraphicTokens().text.graphic;
   const collector = useTextFitCollector();
-  const slot = getSlotWithRoomForSpacing(
-    getRoomyLabelSlot({
+  const { bottom } = room;
+  const slot = getSlotWithRoomForSpacing({
+    bottom,
+    slot: getRoomyLabelSlot({
       ...room,
       role: data,
       item: collector?.item ?? "stock-graphic",
     }),
-  );
-  const role = getTypeStyleWithRoom({ slot, bottom: room.bottom });
+  });
+  const role = getTypeStyleWithRoom({ slot, bottom });
   return measureSlotForPaint({ collector, slot: { ...slot, role } });
 }

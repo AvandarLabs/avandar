@@ -7,7 +7,7 @@ import {
   isInside,
   type Box,
 } from "../../PrivateCaseConversation/__tests__/getPaintedInkFromMarkup";
-import { INPUTS, readFrame, themeNames } from "./dialogueStage";
+import { getInputNames, INPUTS, readFrame, themeNames } from "./dialogueStage";
 
 /** Bare canvas between any two cards, with room for hand-drawn lines. */
 const CARD_GAP = 4;
@@ -29,6 +29,41 @@ themeNames.forEach((themeName) => {
           const distance = getDistance(box, other);
           assert.ok(distance >= CARD_GAP, `${name}: ${distance}`);
         });
+      });
+    });
+  });
+});
+
+/** Letters may touch an outline without lying on it. */
+const ROUNDING = 0.01;
+
+themeNames.forEach((themeName) => {
+  test(`no words of a card lie on its outline under ${themeName}`, () => {
+    getInputNames(themeName).forEach((name) => {
+      const { cards, texts } = readFrame({
+        frame: 124,
+        input: INPUTS[name],
+        themeName,
+      });
+      const letters = texts.map(getLetterBoxFromDrawnText);
+      cards.forEach(({ box, line, role, speaker }) => {
+        const { left, right, top, bottom } = box!;
+        const reach = line - ROUNDING;
+        const inner = {
+          left: left + reach,
+          right: right - reach,
+          top: top + reach,
+          bottom: bottom - reach,
+        };
+        letters
+          .filter((words) => {
+            return isInside(words, box!);
+          })
+          .forEach((words) => {
+            const over = words.bottom - inner.bottom;
+            const message = `${name}: ${speaker} ${role} by ${over}`;
+            assert.ok(isInside(words, inner), message);
+          });
       });
     });
   });

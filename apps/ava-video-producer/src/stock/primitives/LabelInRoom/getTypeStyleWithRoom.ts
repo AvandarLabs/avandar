@@ -1,14 +1,10 @@
 import { getTextFitInsideOwnBounds } from "../../textFit/getTextFitInsideOwnBounds";
 import { getLastLineDepthFromLayout } from "./getLastLineDepthFromLayout";
+import { LEAST_LINE_HEIGHT } from "./getLeastBottomFromLayout";
 import { getLetterReachFromLayout } from "./getLetterReachFromLayout";
 import type { ResolvedTypeStyle } from "../../../videoTheme/videoTheme.types";
 import type { WrappedTextSlot } from "../../contracts/stockTextLayout/stockTextLayout.types";
 
-/**
- * The line height every layout must keep room for, on as many lines as a label
- * allows. It is also what a theme that names none gets from the text painters.
- */
-const LEAST_LINE_HEIGHT = 1.3;
 /** Keeps a label that fits exactly from being tightened by rounding. */
 const ROUNDING = 1e-6;
 
