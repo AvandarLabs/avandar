@@ -8,18 +8,27 @@ type Props = {
   presentation: ReturnType<typeof useContrastRowPresentation>;
 };
 
-/** Draws the two brackets around ContrastRow's paired alternatives. */
+/** Units the brackets keep outside the row ink at the inner edges. */
+const BRACKET_PAD = 6;
+
+/**
+ * Draws the two brackets around ContrastRow's paired alternatives,
+ * centred on the row ink the shared layout measured. The draw starts
+ * with the pair's own arrival so both finish inside the reveal window.
+ */
 export function ContrastPairBrackets({
   rowId,
   frame,
-  presentation: { y, stagger, tokens },
+  presentation: { layout, stagger, tokens },
 }: Readonly<Props>): ReactNode {
+  const top = layout.textTop - BRACKET_PAD;
+  const bottom = layout.textBottom + BRACKET_PAD;
   return (
     <g data-pair-bracket={rowId}>
       <DrawPath
-        d={`M388 ${y - 24} H404 V${y + 62} H388 M572 ${y - 24} H556 V${y + 62} H572`}
+        d={`M388 ${top} H404 V${bottom} H388 M572 ${top} H556 V${bottom} H572`}
         frame={frame}
-        at={42 + stagger}
+        at={36 + stagger}
         color={tokens.color.line}
       />
     </g>

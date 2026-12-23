@@ -4,6 +4,7 @@ import { ContrastPairBrackets } from "./ContrastPairBrackets";
 import { useContrastRowLabelFits } from "./useContrastRowLabelFits";
 import { useContrastRowPresentation } from "./useContrastRowPresentation";
 import type { Input } from "../PairedContrast.schema.ts";
+import type { ContrastRowLayout } from "../ContrastRowLayout/getContrastRowLayout";
 import type { ReactNode } from "react";
 
 type Props = {
@@ -11,6 +12,7 @@ type Props = {
   index: number;
   frame: number;
   accent: string;
+  layout: ContrastRowLayout;
   isFocused: boolean;
   showBrackets: boolean;
 };
@@ -31,9 +33,9 @@ export function ContrastRow(props: Readonly<Props>): ReactNode {
       {props.isFocused ? (
         <ContrastBand
           criterionId={props.row.id}
-          y={presentation.y}
+          bandTop={props.layout.bandTop}
+          bandBottom={props.layout.bandBottom}
           frame={props.frame}
-          accent={props.accent}
         />
       ) : null}
       {props.showBrackets ? <ContrastPairBrackets {...brackets} /> : null}

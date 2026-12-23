@@ -2,16 +2,23 @@ import { Motion } from "../../../motion";
 import { FitText } from "../../primitives/FitText/FitText";
 import { STOCK_TEXT_CANVAS } from "../../primitives/stockTextSlots";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { CONTRAST_FOOTER_TEXT } from "./ContrastRowLayout/getContrastRowLayout";
 import type { Input } from "./PairedContrast.schema";
 import type { ReactNode } from "react";
 
 type Props = {
   frame: number;
   input: Input;
+  footerBaseline: number;
 };
+/** Frame the footer caption starts its reveal. */
+const FOOTER_REVEAL_FRAME = 100;
+/** Longest footer reveal, so the caption holds settled from f115. */
+const MAX_FOOTER_REVEAL_FRAMES = 14;
 function _getHeadings({
   frame,
   input,
+  footerBaseline,
   color,
   motion,
 }: Readonly<HeadingOptions>) {
@@ -33,20 +40,35 @@ function _getHeadings({
     {
       field: "comparisonLabel",
       text: input.comparisonLabel,
-      y: 572,
-      fontSize: 16 as const,
-      maxLines: 2,
+      y: footerBaseline,
+      fontSize: CONTRAST_FOOTER_TEXT.fontSize,
+      maxLines: CONTRAST_FOOTER_TEXT.maxLines,
       color: color.textMuted,
-      opacity: motion.reveal(frame, 108),
+      opacity: Motion.ramp({
+        frame,
+        at: FOOTER_REVEAL_FRAME,
+        dur: Math.min(motion.reveal.duration, MAX_FOOTER_REVEAL_FRAMES),
+        easing: motion.reveal.easing,
+      }),
     },
   ];
 }
 
 /** The same question and caption frame both alternatives. */
-export function ContrastHeading({ frame, input }: Readonly<Props>): ReactNode {
+export function ContrastHeading({
+  frame,
+  input,
+  footerBaseline,
+}: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const motion = GraphicThemeHooks.useGraphicMotion();
-  const headings = _getHeadings({ frame, input, color: tokens.color, motion });
+  const headings = _getHeadings({
+    frame,
+    input,
+    footerBaseline,
+    color: tokens.color,
+    motion,
+  });
   return (
     <g>
       {headings.map(({ field, opacity, ...label }) => {
@@ -60,7 +82,7 @@ export function ContrastHeading({ frame, input }: Readonly<Props>): ReactNode {
                 bounds: STOCK_TEXT_CANVAS,
               }}
               x={480}
-              width={840}
+              width={CONTRAST_FOOTER_TEXT.width}
               breakLongWords
               normalizeWhitespace
               anchor="middle"
