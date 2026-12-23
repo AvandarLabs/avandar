@@ -12,6 +12,8 @@ const OVERLAY_PARTS = [
   "top-layer.js",
   "captions.js",
   "annotations.js",
+  "zoom-copy.js",
+  "zoom.js",
   "cursor.js",
   "api.js",
 ];
