@@ -6515,12 +6515,6 @@ msgid "Saved to Dictionaries, so any dataset can use it."
 msgstr "Se guardó en Diccionarios, por lo que cualquier conjunto de datos puede "
 "usarlo."
 
-#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchStatus.tsx
-#~ msgid "{resultCount, plural, =0 {No addresses found} one {# address found} "
-#~ "other {# addresses found}}"
-#~ msgstr "{resultCount, plural, =0 {No se encontraron direcciones} one {Se "
-#~ "encontró # dirección} other {Se encontraron # direcciones}}"
-
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/SuggestionActions.tsx
 msgid "Accept"
 msgstr "Aceptar"
@@ -10993,10 +10987,6 @@ msgstr "Nada de sus datos cambia. Las ediciones en los diccionarios aparecen "
 #: src/views/GisApp/export/ExportSheet/ExportSheetMandatoryFurniture.tsx
 msgid "Source attribution (Always included)"
 msgstr "Atribución de la fuente (Siempre incluida)"
-
-#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchField.tsx
-#~ msgid "Address search is not available right now."
-#~ msgstr "La búsqueda de direcciones no está disponible en este momento."
 
 #: src/components/caseStatuses/StatusSetEditor/StatusSetEditorFields.tsx
 msgid "Status name"

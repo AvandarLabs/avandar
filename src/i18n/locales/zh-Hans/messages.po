@@ -6206,11 +6206,6 @@ msgstr "完整"
 msgid "Saved to Dictionaries, so any dataset can use it."
 msgstr "已保存到 Dictionaries，因此任何数据集都可以使用。"
 
-#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchStatus.tsx
-#~ msgid "{resultCount, plural, =0 {No addresses found} one {# address found} "
-#~ "other {# addresses found}}"
-#~ msgstr "{resultCount, plural, =0 {未找到地址} one {找到 # 个地址} other {找到 # 个地址}}"
-
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/SuggestionActions.tsx
 msgid "Accept"
 msgstr "接受"
@@ -10502,10 +10497,6 @@ msgstr "您的数据不会发生任何变化。对字典的编辑会立即显示
 #: src/views/GisApp/export/ExportSheet/ExportSheetMandatoryFurniture.tsx
 msgid "Source attribution (Always included)"
 msgstr "来源署名（始终包含）"
-
-#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchField.tsx
-#~ msgid "Address search is not available right now."
-#~ msgstr "地址搜索目前不可用。"
 
 #: src/components/caseStatuses/StatusSetEditor/StatusSetEditorFields.tsx
 msgid "Status name"

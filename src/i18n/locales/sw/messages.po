@@ -6483,12 +6483,6 @@ msgid "Saved to Dictionaries, so any dataset can use it."
 msgstr "Imehifadhiwa kwenye Kamusi, kwa hivyo seti yoyote ya data inaweza "
 "kuitumia."
 
-#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchStatus.tsx
-#~ msgid "{resultCount, plural, =0 {No addresses found} one {# address found} "
-#~ "other {# addresses found}}"
-#~ msgstr "{resultCount, plural, =0 {Hakuna anwani zilizopatikana} one {Anwani # "
-#~ "imepatikana} other {Anwani # zimepatikana}}"
-
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/SuggestionActions.tsx
 msgid "Accept"
 msgstr "Kubali"
@@ -10945,10 +10939,6 @@ msgstr "Hakuna kinachobadilika katika data yako. Mabadiliko kwenye kamusi "
 #: src/views/GisApp/export/ExportSheet/ExportSheetMandatoryFurniture.tsx
 msgid "Source attribution (Always included)"
 msgstr "Maelezo ya chanzo (Hujumuishwa kila wakati)"
-
-#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchField.tsx
-#~ msgid "Address search is not available right now."
-#~ msgstr "Utafutaji wa anwani haupatikani kwa sasa."
 
 #: src/components/caseStatuses/StatusSetEditor/StatusSetEditorFields.tsx
 msgid "Status name"
