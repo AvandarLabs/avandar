@@ -1,8 +1,14 @@
 # Reporting
 
-What each mode sends in chat. Every report is raw markdown of at most 30
-lines, follows [the prose rules](prose.md), and never pastes JSON, the guide,
-or a file table.
+What each mode sends in chat. Every report is raw markdown, follows
+[the prose rules](prose.md), and never pastes JSON, the guide, or a file
+table. The navigation summary and its notes run at most 30 lines; a
+walkthrough report and its dispatch table are separate parts after them.
+
+When a report recommends something or offers a choice, it says what each option
+takes, with the action labels in
+[Open questions](../walkthrough/structure.md#open-questions): nothing, work
+before merging, or work after merging.
 
 ## Navigation summary
 
@@ -51,7 +57,11 @@ applies:
   write.
 
 When this run wrote the walkthrough, follow the summary with the walkthrough
-report from step 13 of [Walkthrough](../modes/walkthrough.md).
+report from step 13 of [Walkthrough](../modes/walkthrough.md), which gives the
+dispatch table from
+[The record](orchestration.md#the-record) just before its closing table of
+paths. Its words come from `wc -w` on the published walkthrough, and its pages
+from the last style run's preview, labeled as the preview's.
 
 ## Guide report
 

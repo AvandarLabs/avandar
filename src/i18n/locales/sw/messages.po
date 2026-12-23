@@ -702,6 +702,11 @@ msgstr "Kutumia ingizo hili kwenye seti ya data huongeza maelezo haya kwenye "
 msgid "Could not load the dataset's SQL query."
 msgstr "Haiwezekani kupakia swali la SQL la dataset."
 
+#. placeholder {0}: state.candidates.length
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchStatus.tsx
+msgid "{0, plural, one {# address found} other {# addresses found}}"
+msgstr "{0, plural, one {Anwani # imepatikana} other {Anwani # zimepatikana}}"
+
 #: src/components/ChatPanel/ChatEmptyState/ChatEmptyState.tsx
 #: src/views/GisApp/shell/MapTopBar/BasemapControl/BuiltInBasemapItems.tsx
 msgid "Avandar"
@@ -719,6 +724,11 @@ msgstr "{codeListCount, plural, one {Orodha ya misimbo #} other {Orodha za "
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/PluginStatusBadge.tsx
 msgid "Needs review"
 msgstr "Inahitaji kukaguliwa"
+
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchStatus.tsx
+msgid "Search took too long. Add the city or country, or try again."
+msgstr "Utafutaji umechukua muda mrefu sana. Ongeza jiji au nchi, au ujaribu "
+"tena."
 
 #: src/views/GisApp/panels/LayerInspector/DataSection/DisputedStatusControls/DisputedStatusValueFields.tsx
 msgid "Disputed values"
@@ -1639,6 +1649,10 @@ msgstr "Thamani sawa · {percent}"
 #: src/views/DataManagerApp/DataImportView/ManualUploadView/PdfTablePicker/PdfAxisCalibration/PdfAxisTickInputs.tsx
 msgid "First tick value"
 msgstr "Thamani ya tiki ya kwanza"
+
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchStatus.tsx
+msgid "Too many searches. Wait a moment and try again."
+msgstr "Utafutaji mwingi sana. Subiri kidogo kisha ujaribu tena."
 
 #: src/views/DataManagerApp/DataImportView/DataCatalogView/DataCatalogListingDetail/DataCatalogAboutGroup.tsx
 msgid "Covers"
@@ -2594,6 +2608,10 @@ msgstr "Jina la mtumiaji"
 msgid "Column name in SQL"
 msgstr "Jina la safu katika SQL"
 
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults/AddressSearchResultRow/AddressSearchResultRow.tsx
+msgid "Show on map, match {ordinal}"
+msgstr "Onyesha kwenye ramani, tokeo la {ordinal}"
+
 #: src/lib/plugins/vizs/PluginVizPlaceholder/PluginVizPlaceholder.tsx
 msgid "This chart's saved settings are not valid, so it cannot be displayed."
 msgstr "Mipangilio iliyohifadhiwa ya chati hii si sahihi, kwa hiyo haiwezi "
@@ -3118,6 +3136,10 @@ msgstr "Imepitwa"
 msgid "Give the place a name."
 msgstr "Lipe eneo jina."
 
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchStatus.tsx
+msgid "Enter an address with 3 to 200 characters."
+msgstr "Weka anwani yenye herufi 3 hadi 200."
+
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/LayoutValuesNote.tsx
 msgid "Reading the values of {datasetName} on this device"
 msgstr "Inasoma thamani za {datasetName} kwenye kifaa hiki"
@@ -3241,6 +3263,10 @@ msgstr "Kichwa kidogo"
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/useNewDictionaryStepLabels.ts
 msgid "Map values"
 msgstr "Panga thamani"
+
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchButton.tsx
+msgid "Search"
+msgstr "Tafuta"
 
 #: src/views/DataManagerApp/DatasetMetaView/useDatasetMetaData.ts
 msgid "Dataset updated successfully!"
@@ -4183,6 +4209,10 @@ msgstr "Vifunguo {0} vya mipaka vilivyorudiwa"
 msgid "Fix the custom URL before publishing."
 msgstr "Rekebisha URL maalum kabla ya kuchapisha."
 
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchStatus.tsx
+msgid "Sign in again to search for an address."
+msgstr "Ingia tena ili utafute anwani."
+
 #: src/views/DataManagerApp/ApplyDictionariesView/useApplyFacts.ts
 msgid "{attachedCount, plural, one {# attached as reference} other {# attached "
 "as reference}}"
@@ -4321,7 +4351,7 @@ msgstr "Kesi"
 msgid "Roles & Permissions"
 msgstr "Majukumu & Ruhusa"
 
-#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchField.tsx
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchInput.tsx
 msgid "For public places only. The search goes to an outside service, so never "
 "type a person's home address."
 msgstr "Kwa maeneo ya umma pekee. Utafutaji huenda kwenye huduma ya nje, kwa "
@@ -4350,6 +4380,10 @@ msgstr "Jina lilelile, thamani tofauti. Zimehifadhiwa kama orodha tofauti za "
 #: src/components/forms/CreateWorkspaceForm/SlugFormatMessage.tsx
 msgid "Use {WORKSPACE_SLUG_MAX_LENGTH} characters or fewer."
 msgstr "Tumia vibambo {WORKSPACE_SLUG_MAX_LENGTH} au pungufu."
+
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchStatus.tsx
+msgid "Check the address and try searching again."
+msgstr "Kagua anwani na ujaribu kutafuta tena."
 
 #: src/views/GisApp/panels/LayerInspector/PopupSection/PopupActionFields.tsx
 msgid "Write a field name in braces to fill it from the clicked feature, for "
@@ -4965,6 +4999,10 @@ msgstr "Usikivu"
 #: src/views/GisApp/shell/MapFurnitureBar/MapFurnitureBar.tsx
 msgid "E"
 msgstr "E"
+
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchStatus.tsx
+msgid "Too many searches. You can try again now."
+msgstr "Utafutaji mwingi sana. Unaweza kujaribu tena sasa."
 
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createColumnsConfig.tsx
 msgid "Column 5"
@@ -5885,6 +5923,10 @@ msgstr "Ipe orodha hii ya misimbo jina."
 msgid "Bring a spreadsheet into Avandar."
 msgstr "Leta lahajedwali kwenye Avandar."
 
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults/AddressSearchResultRow/AddressSearchResultButton/AddressSearchResultButton.tsx
+msgid "Approximate country location"
+msgstr "Eneo la makadirio la nchi"
+
 #: src/views/DataManagerApp/ApplyDictionariesView/MatchColumnsStep/PairingSelectRow.tsx
 #: src/views/DataManagerApp/DatasetMetaView/DatasetMetadataTabPanel.tsx
 msgid "description"
@@ -6007,6 +6049,10 @@ msgstr "Kagua kichujio"
 msgid "Split (+/-)"
 msgstr "Gawanya (+/-)"
 
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults/AddressSearchResultRow/AddressSearchResultButton/AddressSearchResultButton.tsx
+msgid "Approximate district location"
+msgstr "Eneo la makadirio la wilaya"
+
 #: src/views/OntologyDesignerApp/makeDefaultStatusDrafts/makeDefaultStatusDrafts.ts
 msgid "Active"
 msgstr "Inatumika"
@@ -6014,6 +6060,10 @@ msgstr "Inatumika"
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/SuggestMatchesButton/SuggestMatchesButton.tsx
 msgid "No other matches found."
 msgstr "Hakuna zinazolingana nyingine zilizopatikana."
+
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchStatus.tsx
+msgid "No addresses found. Check the spelling or add the city or country."
+msgstr "Hakuna anwani iliyopatikana. Kagua tahajia au ongeza jiji au nchi."
 
 #: src/views/DataManagerApp/CrosswalkView/CrosswalkNoAccess.tsx
 msgid "Combining datasets needs edit access to Data Sources. Ask a workspace "
@@ -6378,6 +6428,10 @@ msgstr "Safu ya ukubwa"
 msgid "Values"
 msgstr "Thamani"
 
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults/AddressSearchResultRow/AddressSearchResultButton/AddressSearchResultButton.tsx
+msgid "Approximate region location"
+msgstr "Eneo la makadirio la mkoa"
+
 #: shared/copy/vizSettingControlLabel/vizSettingControlLabel.ts
 msgid "Y axis label color"
 msgstr "Rangi ya lebo ya mhimili wa Y"
@@ -6437,12 +6491,6 @@ msgstr "Kamili"
 msgid "Saved to Dictionaries, so any dataset can use it."
 msgstr "Imehifadhiwa kwenye Kamusi, kwa hivyo seti yoyote ya data inaweza "
 "kuitumia."
-
-#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchStatus.tsx
-msgid "{resultCount, plural, =0 {No addresses found} one {# address found} "
-"other {# addresses found}}"
-msgstr "{resultCount, plural, =0 {Hakuna anwani zilizopatikana} one {Anwani # "
-"imepatikana} other {Anwani # zimepatikana}}"
 
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/SuggestionActions.tsx
 msgid "Accept"
@@ -8372,6 +8420,12 @@ msgstr "{0} imefutwa kwa mafanikio"
 msgid "Open dashboard"
 msgstr "Fungua dashibodi"
 
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults/AddressSearchResults.tsx
+msgid "Some matches have the same address at different locations. Compare their "
+"map pins before choosing."
+msgstr "Baadhi ya matokeo yana anwani sawa katika maeneo tofauti. Linganisha "
+"alama zake kwenye ramani kabla ya kuchagua."
+
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createHeadingBlockConfig.tsx
 msgid "H1"
 msgstr "H1"
@@ -8633,6 +8687,7 @@ msgstr "Unda Mahali pa Kazi"
 
 #: src/components/AppErrorBoundary/GenericError.tsx
 #: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantMessage.tsx
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchRetryButton.tsx
 #: src/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.tsx
 #: src/views/IndividualManagerApp/AssignedToMeView/AssignedToMeError.tsx
 #: src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityFeedLoadError.tsx
@@ -9751,6 +9806,7 @@ msgstr "Msimamizi wa Kesi"
 msgid "Built in"
 msgstr "Imejengwa ndani"
 
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults/AddressSearchResultRow/AddressSearchResultButton/AddressSearchResultButton.tsx
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/PlaceForm/PlaceForm.tsx
 msgid "Location: {latitude}, {longitude}"
 msgstr "Mahali: {latitude}, {longitude}"
@@ -10561,6 +10617,10 @@ msgstr "Rekebisha"
 msgid "Area"
 msgstr "Eneo"
 
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchStatus.tsx
+msgid "Search is taking longer than usual…"
+msgstr "Utafutaji unachukua muda mrefu kuliko kawaida…"
+
 #: src/components/Nux/NuxChecklistPanel/NuxChecklistMilestoneRow/NuxChecklistMilestoneRow.tsx
 msgid "Mark not done"
 msgstr "Weka kuwa haijakamilika"
@@ -10573,6 +10633,10 @@ msgstr "Hakuna unachouliza, wala data yako yoyote, itakayotoka kwenye kompyuta "
 #: src/views/IndividualManagerApp/AssignedToMeView/AssignedToMeError.tsx
 msgid "These records failed to load"
 msgstr "Rekodi hizi zimeshindwa kupakiwa"
+
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults/AddressSearchResultRow/AddressSearchResultButton/AddressSearchResultButton.tsx
+msgid "Approximate postcode location"
+msgstr "Eneo la makadirio la msimbo wa posta"
 
 #: src/views/OntologyDesignerApp/ConceptCreatorView/ConceptTitleFieldSelect.tsx
 msgid "No fields have been configured yet"
@@ -10679,6 +10743,10 @@ msgstr "Safu katika seti hii ya data"
 #: src/views/DataManagerApp/DataImportView/DataImportTabs/DataImportTabs.tsx
 msgid "Upload"
 msgstr "Pakia"
+
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults/AddressSearchResultRow/AddressSearchResultButton/AddressSearchResultButton.tsx
+msgid "Precision unknown"
+msgstr "Usahihi haujulikani"
 
 #: src/views/DataManagerApp/ApplyDictionariesView/useApplyStepLabels.ts
 msgid "Unmatched values"
@@ -10823,7 +10891,7 @@ msgstr "Kipengee cha orodha"
 msgid "Roughness ({0})"
 msgstr "Ukali ({0})"
 
-#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchField.tsx
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchInput.tsx
 msgid "Search an address"
 msgstr "Tafuta anwani"
 
@@ -10898,10 +10966,6 @@ msgstr "Hakuna kinachobadilika katika data yako. Mabadiliko kwenye kamusi "
 #: src/views/GisApp/export/ExportSheet/ExportSheetMandatoryFurniture.tsx
 msgid "Source attribution (Always included)"
 msgstr "Maelezo ya chanzo (Hujumuishwa kila wakati)"
-
-#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchField.tsx
-msgid "Address search is not available right now."
-msgstr "Utafutaji wa anwani haupatikani kwa sasa."
 
 #: src/components/caseStatuses/StatusSetEditor/StatusSetEditorFields.tsx
 msgid "Status name"
@@ -12521,6 +12585,7 @@ msgstr "Ufute eneo hili?"
 
 #: src/components/ChatPanel/ChatThread/ChatContextTray/ChatContextPickerSearchStatus.tsx
 #: src/components/RichText/MentionMenu/MentionMenuList/MentionMenuSearchStatus.tsx
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchStatus.tsx
 msgid "Searching…"
 msgstr "Inatafuta…"
 
@@ -12565,6 +12630,10 @@ msgid "I will propose case types from your dataset names and columns. Pick from 
 msgstr "Nitapendekeza aina za kesi kulingana na majina ya seti zako za data na "
 "safu wima zake. Chagua mojawapo ya chaguo au niambie unachotaka "
 "kiundwe."
+
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults/AddressSearchResultRow/AddressSearchResultButton/AddressSearchResultButton.tsx
+msgid "Approximate city location"
+msgstr "Eneo la makadirio la jiji"
 
 #: src/views/DashboardApp/DashboardEditorView/ViewDashboardButton.tsx
 msgid "Unsaved changes will not appear in preview. Save first."
@@ -12715,6 +12784,10 @@ msgstr "Nafasi za ziada zimeondolewa"
 msgid "Show feature {position} on the map"
 msgstr "Onyesha kipengele {position} kwenye ramani"
 
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults/AddressSearchResultRow/AddressSearchResultButton/AddressSearchResultButton.tsx
+msgid "Place match"
+msgstr "Mahali panapolingana"
+
 #: src/components/ChatPanel/ClarificationCard/FreeTextBody.tsx
 msgid "Send answer"
 msgstr "Tuma jibu"
@@ -12792,6 +12865,10 @@ msgstr "Bado hakuna seti za data. Ongeza moja, kisha ujifunze kamusi kutoka "
 #: src/views/WorkspaceSettingsPage/WorkspaceTagsTab/WorkspaceTagsTab.tsx
 msgid "User group saved"
 msgstr "Kikundi cha mtumiaji kimehifadhiwa"
+
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults/AddressSearchResultRow/AddressSearchResultButton/AddressSearchResultButton.tsx
+msgid "{label}, match {ordinal}"
+msgstr "{label}, tokeo la {ordinal}"
 
 #: src/views/DataManagerApp/ApplyDictionariesView/MatchColumnsStep/PairingSelectRow.tsx
 msgid "Only match"
@@ -12937,6 +13014,10 @@ msgstr "Hakuna kilichosalia kulinganishwa katika seti hii ya data."
 #: src/views/ProfileView/TutorialSection/TutorialSection.tsx
 msgid "Tutorial"
 msgstr "Mafunzo"
+
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults/AddressSearchResultRow/AddressSearchResultRow.tsx
+msgid "Outside the current map view"
+msgstr "Nje ya sehemu ya ramani inayoonekana sasa"
 
 #: src/components/AppErrorBoundary/ManualRecoveryScreen.tsx
 msgid "Reset app"
@@ -13615,6 +13696,12 @@ msgstr "Jina la mtumiaji au nenosiri halikukubaliwa. Kagua vitambulisho na "
 msgid "Current Plan"
 msgstr "Mpango wa Sasa"
 
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchStatus.tsx
+msgid "We couldn’t reach address search. Try again or choose a point on the "
+"map."
+msgstr "Hatukuweza kufikia huduma ya kutafuta anwani. Jaribu tena au uchague "
+"sehemu kwenye ramani."
+
 #: shared/copy/resourceTypeLabel.ts
 msgid "map"
 msgstr "ramani"
@@ -13932,6 +14019,10 @@ msgstr "Seti hii ya data bado haina safu."
 msgid "Unnamed column expression in SELECT; skipped."
 msgstr "Usemi wa safu usio na jina katika SELECT; umerukwa."
 
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults/AddressSearchResultRow/AddressSearchResultButton/AddressSearchResultButton.tsx
+msgid "Building match"
+msgstr "Jengo linalolingana"
+
 #: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardStatusMessage.tsx
 msgid "Added to the dashboard."
 msgstr "Imeongezwa kwenye dashibodi."
@@ -14088,6 +14179,10 @@ msgstr "Hali ya nje ya mtandao imewashwa. Mazungumzo yanaendeshwa kwenye "
 #: src/components/CanvasDrawer/CanvasDrawerResizeHandle/CanvasDrawerResizeHandle.tsx
 msgid "Resize drawer"
 msgstr "Badilisha ukubwa wa paneli ya pembeni"
+
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults/AddressSearchResultRow/AddressSearchResultButton/AddressSearchResultButton.tsx
+msgid "Approximate street location"
+msgstr "Eneo la makadirio la mtaa"
 
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryEntriesTab/DictionaryEntriesTable.tsx
 msgid "Entry"
@@ -15128,6 +15223,10 @@ msgstr "Chagua preset ya eneo la kazi au ubinafsishe kwa kila programu. Vikundi 
 "vya watumiaji vinadhibiti muunganisho wa ufikiaji wa dataset na "
 "dashibodi."
 
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults/AddressSearchResultRow/AddressSearchResultRow.tsx
+msgid "Show on map"
+msgstr "Onyesha kwenye ramani"
+
 #: src/views/DataManagerApp/ApplyDictionariesView/MatchColumnsStep/ModeChip.tsx
 msgid "Reference only"
 msgstr "Marejeo pekee"
@@ -15223,6 +15322,10 @@ msgstr "Hifadhi Dataset"
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createSidebarLayoutConfig.tsx
 msgid "Sidebar position"
 msgstr "Msimamo wa upau wa pembeni"
+
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchStatus.tsx
+msgid "You don't have permission to search for an address."
+msgstr "Huna ruhusa ya kutafuta anwani."
 
 #: src/views/DataManagerApp/ApplyDictionariesView/SaveAsStep/LinkedDatasetCard.tsx
 msgid "Only workspace admins can add datasets, so you can't create a linked "
@@ -15933,6 +16036,11 @@ msgstr "Wilaya, jina au msimbo"
 #: src/views/DataManagerApp/CrosswalkView/ChooseDatasetsStep/LayoutsSection.tsx
 msgid "Layouts"
 msgstr "Mipangilio"
+
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchStatus.tsx
+msgid "Connect to search for an address, or choose a point on the map."
+msgstr "Unganisha kwenye intaneti ili utafute anwani, au uchague sehemu kwenye "
+"ramani."
 
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/useNewDictionaryFlow.ts
 msgid "This dataset is no longer available. Pick the datasets to learn from."

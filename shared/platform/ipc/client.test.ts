@@ -7,20 +7,67 @@ import type {
   RequestEnvelope,
 } from "$/platform/ipc/envelopes.ts";
 
+type ChannelListener = {
+  callback: (message: unknown) => void;
+  requestId?: string;
+};
+
+function _registerListener(options: {
+  listeners: Map<string, ChannelListener[]>;
+  channel: string;
+  callback: (message: unknown) => void;
+  requestId?: string;
+}): () => void {
+  const { listeners, channel, callback, requestId } = options;
+  const listener = { callback, requestId };
+  listeners.set(channel, [...(listeners.get(channel) ?? []), listener]);
+  return () => {
+    listeners.set(
+      channel,
+      (listeners.get(channel) ?? []).filter((entry) => {
+        return entry !== listener;
+      }),
+    );
+  };
+}
+
+function _takeMatchingListeners(options: {
+  listeners: Map<string, ChannelListener[]>;
+  channel: string;
+  requestId: string;
+}): ChannelListener[] {
+  const { listeners, channel, requestId } = options;
+  const matching = (listeners.get(channel) ?? []).filter((entry) => {
+    return entry.requestId === undefined || entry.requestId === requestId;
+  });
+  listeners.set(
+    channel,
+    (listeners.get(channel) ?? []).filter((entry) => {
+      return !matching.includes(entry);
+    }),
+  );
+  return matching;
+}
+
 /**
- * Creates a bridge that delivers each reply to every listener waiting on the
- * channel and removes them first, as the desktop bridge does.
+ * Creates a bridge that delivers each reply only to the listener waiting
+ * for that request ID, as the desktop bridge does.
  */
 function _createChannelBridge(): {
   bridge: IpcBridge;
   deliverReply: (options: { requestIndex: number; result: unknown }) => void;
 } {
   const requests: Array<{ channel: string; id: string }> = [];
-  const listeners = new Map<string, Array<(message: unknown) => void>>();
+  const listeners = new Map<string, ChannelListener[]>();
   return {
     bridge: {
-      once: (channel, callback) => {
-        listeners.set(channel, [...(listeners.get(channel) ?? []), callback]);
+      once: (channel, callback, requestId) => {
+        return _registerListener({
+          listeners,
+          channel,
+          callback,
+          requestId,
+        });
       },
       send: (channel, message) => {
         requests.push({ channel, id: (message as RequestEnvelope).id });
@@ -28,10 +75,12 @@ function _createChannelBridge(): {
     },
     deliverReply: ({ requestIndex, result }) => {
       const { channel, id } = requests[requestIndex]!;
-      const callbacks = listeners.get(`${channel}.reply`) ?? [];
-      listeners.delete(`${channel}.reply`);
-      callbacks.forEach((callback) => {
-        callback({ id, ok: true, result } satisfies ReplyEnvelope);
+      _takeMatchingListeners({
+        listeners,
+        channel: `${channel}.reply`,
+        requestId: id,
+      }).forEach((entry) => {
+        entry.callback({ id, ok: true, result } satisfies ReplyEnvelope);
       });
     },
   };
@@ -80,9 +129,11 @@ describe("callIpc", () => {
       id: expect.any(String) as unknown,
       payload: { a: 1 },
     });
+    const sentRequest: RequestEnvelope = sendMock.mock.calls[0]![1];
     expect(onceMock).toHaveBeenCalledWith(
       "test.echo.reply",
       expect.any(Function),
+      sentRequest.id,
     );
   });
 
@@ -107,7 +158,27 @@ describe("callIpc", () => {
     await expect(callIpc(contract, {})).rejects.toThrow(/boom/);
   });
 
-  it("ignores a reply to another request and resolves with its own", async () => {
+  it("rejects on id mismatch (defensive: the bridge should guarantee one reply per id)", async () => {
+    const contract = defineIpcContract<{ a: number }, { b: number }>(
+      "test.mismatch",
+    );
+
+    onceMock.mockImplementation(
+      (_channel: string, cb: (msg: unknown) => void) => {
+        Promise.resolve().then(() => {
+          cb({
+            id: "some-other-id",
+            ok: true,
+            result: { b: 99 },
+          } satisfies ReplyEnvelope);
+        });
+      },
+    );
+
+    await expect(callIpc(contract, { a: 1 })).rejects.toThrow(/id mismatch/i);
+  });
+
+  it("resolves overlapping calls with each request's own reply", async () => {
     const contract = defineIpcContract<{ a: number }, { b: number }>(
       "test.overlap",
     );

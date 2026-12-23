@@ -124,33 +124,84 @@ function _createWidgetClient(): WidgetClient {
   return client as WidgetClient;
 }
 
+type ChannelListener = {
+  callback: (message: unknown) => void;
+  requestId?: string;
+};
+
+function _registerListener(options: {
+  listeners: Map<string, ChannelListener[]>;
+  channel: string;
+  callback: (message: unknown) => void;
+  requestId?: string;
+}): () => void {
+  const { listeners, channel, callback, requestId } = options;
+  const listener = { callback, requestId };
+  listeners.set(channel, [...(listeners.get(channel) ?? []), listener]);
+  return () => {
+    listeners.set(
+      channel,
+      (listeners.get(channel) ?? []).filter((entry) => {
+        return entry !== listener;
+      }),
+    );
+  };
+}
+
+function _takeMatchingListeners(options: {
+  listeners: Map<string, ChannelListener[]>;
+  channel: string;
+  requestId: string;
+}): ChannelListener[] {
+  const { listeners, channel, requestId } = options;
+  const matching = (listeners.get(channel) ?? []).filter((entry) => {
+    return entry.requestId === undefined || entry.requestId === requestId;
+  });
+  listeners.set(
+    channel,
+    (listeners.get(channel) ?? []).filter((entry) => {
+      return !matching.includes(entry);
+    }),
+  );
+  return matching;
+}
+
+function _makeSqliteReplyResult(options: {
+  channel: string;
+  boundId: unknown;
+}): unknown {
+  const { channel, boundId } = options;
+  if (channel === "rdb.query") {
+    return { rows: [{ ...SQLITE_WIDGET, id: String(boundId) }] };
+  }
+  return { changes: 1, lastInsertRowid: 1 };
+}
+
 /**
- * Installs a bridge that behaves like the desktop one: a reply reaches every
- * listener registered on its channel, then those listeners are removed.
+ * Installs a bridge that behaves like the desktop one: a reply reaches only
+ * the listener waiting for that request ID.
  */
 function _installFakeBridge(): { sentChannels: string[] } {
   const sentChannels: string[] = [];
-  const listeners = new Map<string, Array<(message: unknown) => void>>();
+  const listeners = new Map<string, ChannelListener[]>();
   __setIpcBridgeForTests({
-    once: (channel, callback) => {
-      listeners.set(channel, [...(listeners.get(channel) ?? []), callback]);
+    once: (channel, callback, requestId) => {
+      return _registerListener({ listeners, channel, callback, requestId });
     },
     send: (channel, message) => {
       sentChannels.push(channel);
       const { id, payload } = message as RequestEnvelope;
       const [boundId] = (payload as { params: unknown[] }).params;
       setTimeout(() => {
-        const replyChannel = `${channel}.reply`;
-        const callbacks = listeners.get(replyChannel) ?? [];
-        listeners.delete(replyChannel);
-        callbacks.forEach((callback) => {
-          callback({
+        _takeMatchingListeners({
+          listeners,
+          channel: `${channel}.reply`,
+          requestId: id,
+        }).forEach((entry) => {
+          entry.callback({
             id,
             ok: true,
-            result:
-              channel === "rdb.query"
-                ? { rows: [{ ...SQLITE_WIDGET, id: String(boundId) }] }
-                : { changes: 1, lastInsertRowid: 1 },
+            result: _makeSqliteReplyResult({ channel, boundId }),
           });
         });
       }, 1);

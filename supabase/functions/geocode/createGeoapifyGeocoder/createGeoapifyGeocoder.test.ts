@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { createGeoapifyGeocoder } from "@sbfn/geocode/createGeoapifyGeocoder/createGeoapifyGeocoder.ts";
 import { describe, expect, it, vi } from "vitest";
 import type { AvaHTTPError } from "@sbfn/_shared/AvaHTTPError.ts";
@@ -38,21 +39,101 @@ describe("createGeoapifyGeocoder", () => {
         latitude: 40.76,
         longitude: -73.99,
         confidence: 0.95,
+        hasConfidence: true,
+        precision: "unknown",
       },
       {
         label: "West 46th Street, New York",
         latitude: 40.75,
         longitude: -73.98,
         confidence: 0,
+        hasConfidence: false,
+        precision: "unknown",
       },
     ]);
   });
+
+  describe("match evidence", () => {
+    const building = {
+      formatted: "Avenida Tomás Valle 631, Lima, Perú",
+      lat: -12.01,
+      lon: -77.06565,
+      result_type: "building",
+      street: "Avenida Tomás Valle",
+      housenumber: "631",
+      city: "Lima",
+      place_id: "same-feature",
+      rank: { confidence: 0.75, match_type: "full_match" },
+    };
+
+    const _searchResults = async (results: unknown[]) => {
+      return await createGeoapifyGeocoder({
+        apiKey: "k",
+        fetchFn: _respondWith({ results }),
+      }).search({ text: "Av. Tomás Valle 631" });
+    };
+
+    it("retains both equal-score buildings a kilometre apart", async () => {
+      const points = await _searchResults([
+        building,
+        { ...building, lon: -77.05629 },
+      ]);
+      expect(points.map(prop("longitude"))).toEqual([-77.06565, -77.05629]);
+      expect(points.map(prop("precision"))).toEqual(["building", "building"]);
+    });
+
+    it("deduplicates the same feature when only one result has a district", async () => {
+      const points = await _searchResults([
+        { ...building, district: "Lima", suburb: "San Martín" },
+        { ...building, suburb: "San Martín" },
+      ]);
+      expect(points.map(prop("district"))).toEqual(["Lima"]);
+    });
+
+    it.each([{ district: "Callao" }, { suburb: "Miraflores" }])(
+      "preserves same-point features with conflicting administrative evidence %j",
+      async (evidence) => {
+        const first = {
+          ...building,
+          district: "Lima",
+          suburb: "San Martín",
+        };
+        const points = await _searchResults([first, { ...first, ...evidence }]);
+        expect(points).toHaveLength(2);
+      },
+    );
+
+    it("keeps a usable point when other entries have corrupt coordinates", async () => {
+      const points = await _searchResults([
+        { ...building, lat: 91 },
+        building,
+        { ...building, lon: -181 },
+        { ...building, lat: "12" },
+      ]);
+      expect(points.map(prop("latitude"))).toEqual([-12.01]);
+    });
+  });
+
+  it.each([{}, { results: null }, { results: "private address" }, null])(
+    "treats a response without a results array as a gateway failure",
+    async (body) => {
+      const geocoder = createGeoapifyGeocoder({
+        apiKey: "k",
+        fetchFn: _respondWith(body),
+      });
+      await expect(geocoder.search({ text: ADDRESS })).rejects.toMatchObject({
+        httpCode: 502,
+        message: "The address search provider sent an unexpected response.",
+      });
+    },
+  );
 
   it("asks for at most five JSON results, biased to the map view", async () => {
     const fetchFn = _respondWith({ results: [] });
     const geocoder = createGeoapifyGeocoder({ apiKey: "test-key", fetchFn });
     await geocoder.search({
       text: ADDRESS,
+      lang: "en",
       biasBox: { west: -74.1, south: 40.6, east: -73.8, north: 40.9 },
     });
     const url = _requestedUrl(fetchFn);
@@ -63,10 +144,55 @@ describe("createGeoapifyGeocoder", () => {
       text: ADDRESS,
       limit: "5",
       format: "json",
+      lang: "en",
       apiKey: "test-key",
       bias: "rect:-74.1,40.6,-73.8,40.9",
     });
   });
+
+  it("keeps a typed country in the text and searches worldwide", async () => {
+    const fetchFn = _respondWith({ results: [] });
+    const geocoder = createGeoapifyGeocoder({ apiKey: "k", fetchFn });
+    await geocoder.search({
+      text: "  Av. Tomás Valle 631, Perú  ",
+      lang: "es",
+    });
+    const params = _requestedUrl(fetchFn).searchParams;
+    expect(params.get("text")).toBe("Av. Tomás Valle 631, Perú");
+    expect(params.get("bias")).toBe("countrycode:none");
+    expect(params.has("filter")).toBe(false);
+    expect(params.get("lang")).toBe("es");
+  });
+
+  it.each([
+    { text: "北京市  东城区", lang: "zh" },
+    { text: "شارع النيل، القاهرة", lang: "ar" },
+  ])("retains the original text and language $lang", async ({ text, lang }) => {
+    const fetchFn = _respondWith({ results: [] });
+    const geocoder = createGeoapifyGeocoder({ apiKey: "k", fetchFn });
+    await geocoder.search({ text: ` ${text} `, lang });
+    const params = _requestedUrl(fetchFn).searchParams;
+    expect(params.get("text")).toBe(text);
+    expect(params.get("lang")).toBe(lang);
+    expect(params.get("bias")).toBe("countrycode:none");
+    expect(params.has("filter")).toBe(false);
+  });
+
+  it.each(["a", "a".repeat(200)])(
+    "sends text-only searches at the API length boundaries worldwide",
+    async (text) => {
+      const fetchFn = _respondWith({ results: [] });
+      const geocoder = createGeoapifyGeocoder({ apiKey: "k", fetchFn });
+      await geocoder.search({ text: ` ${text} ` });
+      expect(Object.fromEntries(_requestedUrl(fetchFn).searchParams)).toEqual({
+        text,
+        limit: "5",
+        format: "json",
+        apiKey: "k",
+        bias: "countrycode:none",
+      });
+    },
+  );
 
   it("returns no candidates when Geoapify finds nothing", async () => {
     const geocoder = createGeoapifyGeocoder({
@@ -78,26 +204,32 @@ describe("createGeoapifyGeocoder", () => {
     ).toEqual([]);
   });
 
-  it("fails with a message that never repeats the searched address", async () => {
-    const geocoder = createGeoapifyGeocoder({
-      apiKey: "k",
-      fetchFn: vi.fn(async () => {
-        return new Response(JSON.stringify({ error: "Unauthorized" }), {
-          status: 401,
-        });
-      }),
-    });
-    const error = await geocoder
-      .search({ text: ADDRESS, biasBox: undefined })
-      .catch((caught: unknown) => {
-        return caught as Error;
+  it.each([401, 403, 500, 503])(
+    "maps upstream %s to a safe 502 without replay",
+    async (status) => {
+      const fetchFn = vi.fn(async () => {
+        return new Response(JSON.stringify({ error: ADDRESS }), { status });
       });
-    if (!(error instanceof Error)) {
-      throw new Error("Expected the search to fail.");
-    }
-    expect(error.message).toBe("The address search provider answered 401.");
-    expect(error.message).not.toContain("46th");
-  });
+      const geocoder = createGeoapifyGeocoder({
+        apiKey: "k",
+        fetchFn,
+      });
+      const error = await geocoder
+        .search({ text: ADDRESS, biasBox: undefined })
+        .catch((caught: unknown) => {
+          return caught;
+        });
+      if (!(error instanceof Error)) {
+        throw new Error("Expected the search to fail.");
+      }
+      expect(error.message).toBe(
+        "The address search provider sent an unexpected response.",
+      );
+      expect(error).toHaveProperty("httpCode", 502);
+      expect(error.message).not.toContain("46th");
+      expect(fetchFn).toHaveBeenCalledTimes(1);
+    },
+  );
 
   it("fails on a response it does not recognize", async () => {
     const geocoder = createGeoapifyGeocoder({
@@ -119,7 +251,7 @@ describe("createGeoapifyGeocoder", () => {
     expect(init?.signal).toBeInstanceOf(AbortSignal);
   });
 
-  it("maps a timeout to a fixed gateway timeout error", async () => {
+  it("does not mistake an upstream TimeoutError exception for the local deadline", async () => {
     const fetchFn = vi.fn(async () => {
       throw new DOMException("signal timed out", "TimeoutError");
     });
@@ -129,8 +261,11 @@ describe("createGeoapifyGeocoder", () => {
       .catch((caught: unknown) => {
         return caught;
       })) as AvaHTTPError;
-    expect(error.message).toBe("The address search provider timed out.");
-    expect(error.httpCode).toBe(504);
+    expect(error.message).toBe(
+      "The address search provider could not be reached.",
+    );
+    expect(error.httpCode).toBe(502);
+    expect(fetchFn).toHaveBeenCalledTimes(1);
   });
 
   it("hides the key and address when the request fails", async () => {
@@ -150,6 +285,7 @@ describe("createGeoapifyGeocoder", () => {
     const serialized = `${error.message}${String(error.cause)}${JSON.stringify(error)}`;
     expect(serialized).not.toContain("secret-key");
     expect(serialized).not.toContain("46th");
+    expect(fetchFn).toHaveBeenCalledTimes(1);
   });
 
   it("treats a non-JSON 200 body as an unexpected response", async () => {
@@ -162,6 +298,7 @@ describe("createGeoapifyGeocoder", () => {
     ).rejects.toThrow(
       "The address search provider sent an unexpected response.",
     );
+    expect(fetchFn).toHaveBeenCalledTimes(1);
   });
 
   it.each([
@@ -170,11 +307,18 @@ describe("createGeoapifyGeocoder", () => {
     { west: 0, south: -91, east: 1, north: 1 },
     { west: 0, south: 0, east: Number.POSITIVE_INFINITY, north: 1 },
     { west: 0, south: 5, east: 1, north: 1 },
+    { west: 0, south: 0, east: 0, north: 1 },
+    { west: 0, south: 0, east: 1, north: 0 },
+    { west: 170, south: 0, east: -170, north: 1 },
+    { west: -180, south: -90, east: 180, north: 90 },
+    { west: -180, south: -45, east: 180, north: 45 },
   ])("drops an invalid bias box %j", async (biasBox) => {
     const fetchFn = _respondWith({ results: [] });
     const geocoder = createGeoapifyGeocoder({ apiKey: "k", fetchFn });
     await geocoder.search({ text: ADDRESS, biasBox });
-    expect(_requestedUrl(fetchFn).searchParams.has("bias")).toBe(false);
+    const params = _requestedUrl(fetchFn).searchParams;
+    expect(params.get("bias")).toBe("countrycode:none");
+    expect(params.has("filter")).toBe(false);
   });
 
   it("rejects empty text and text over 200 characters with a 400", async () => {
@@ -193,6 +337,15 @@ describe("createGeoapifyGeocoder", () => {
       expect(error.httpCode).toBe(400);
       expect(error.message).toBe("The address to search for is not valid.");
     });
+    expect(fetchFn).not.toHaveBeenCalled();
+  });
+
+  it("rejects an unsupported language with a 400 before fetching", async () => {
+    const fetchFn = _respondWith({ results: [] });
+    const geocoder = createGeoapifyGeocoder({ apiKey: "k", fetchFn });
+    await expect(
+      geocoder.search({ text: ADDRESS, lang: "es-PE" }),
+    ).rejects.toMatchObject({ httpCode: 400 });
     expect(fetchFn).not.toHaveBeenCalled();
   });
 });
