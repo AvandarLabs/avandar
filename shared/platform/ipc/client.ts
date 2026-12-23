@@ -28,7 +28,15 @@ import type {
  */
 export type IpcBridge = {
   send: (channel: string, message: unknown) => void;
-  once: (channel: string, callback: (message: unknown) => void) => void;
+  /**
+   * Listens once for the channel, optionally restricted to a request ID.
+   * The desktop bridge returns a function that removes the listener.
+   */
+  once: (
+    channel: string,
+    callback: (message: unknown) => void,
+    requestId?: string,
+  ) => (() => void) | void;
 };
 
 let bridge: IpcBridge | undefined;
@@ -68,54 +76,143 @@ function makeRequestId(): string {
   return `${Date.now()}-${sequence}`;
 }
 
+function _parseReply<TResponse>({
+  contract,
+  requestId,
+  raw,
+}: {
+  contract: Readonly<IpcContract<unknown, TResponse>>;
+  requestId: string;
+  raw: unknown;
+}): TResponse {
+  const reply = raw as ReplyEnvelope;
+  if (reply.id !== requestId) {
+    throw new Error(
+      `IPC reply id mismatch on ${contract.name}: expected ${requestId}, got ${reply.id}`,
+    );
+  }
+  if (!reply.ok) {
+    throw new Error(reply.error ?? `${contract.name} failed`);
+  }
+  return contract.parseResponse(reply.result);
+}
+
+function _createAbortError(): Error {
+  return new DOMException("IPC request aborted.", "AbortError");
+}
+
+type ReplyListenerOptions<TResponse> = {
+  activeBridge: IpcBridge;
+  contract: Readonly<IpcContract<unknown, TResponse>>;
+  requestId: string;
+  signal?: AbortSignal;
+  resolve: (response: TResponse) => void;
+  reject: (error: unknown) => void;
+};
+
+function _resolveReply<TResponse>({
+  raw,
+  listener,
+}: {
+  raw: unknown;
+  listener: Readonly<ReplyListenerOptions<TResponse>>;
+}): void {
+  const { contract, requestId, resolve, reject } = listener;
+  try {
+    resolve(_parseReply({ contract, requestId, raw }));
+  } catch (error) {
+    reject(error);
+  }
+}
+
+function _listenForReply<TResponse>(
+  options: Readonly<ReplyListenerOptions<TResponse>>,
+) {
+  const { activeBridge, contract, requestId, signal, reject } = options;
+  let unsubscribe: ReturnType<IpcBridge["once"]>;
+  let isSettled = false;
+  const complete = (settle: () => void) => {
+    if (isSettled) {
+      return;
+    }
+    isSettled = true;
+    signal?.removeEventListener("abort", onAbort);
+    unsubscribe?.();
+    settle();
+  };
+  const fail = (error: unknown) => {
+    complete(() => {
+      reject(error);
+    });
+  };
+  const onAbort = () => {
+    fail(_createAbortError());
+  };
+  signal?.addEventListener("abort", onAbort, { once: true });
+  try {
+    unsubscribe = activeBridge.once(
+      `${contract.name}.reply`,
+      (raw) => {
+        complete(() => {
+          _resolveReply({ raw, listener: options });
+        });
+      },
+      requestId,
+    );
+    if (isSettled) {
+      unsubscribe?.();
+    }
+  } catch (error) {
+    fail(error);
+  }
+  if (signal?.aborted) {
+    onAbort();
+  }
+  return { canSend: !isSettled, fail };
+}
+
 /**
  * Issue a typed IPC request through the Electrobun bridge and resolve with
  * the parsed response. Sends a request envelope on `contract.name` and
- * listens once on `${contract.name}.reply` for a matching reply envelope.
+ * listens once on `${contract.name}.reply` for that request's reply envelope.
  *
  * @param contract - The shared {@link IpcContract} declaring the channel and
  *   the request/response shapes. Both the client and the server import the
  *   same contract object, which is what enforces symmetry across the wire.
  * @param request - The request payload, typed by the contract.
+ * @param signal - Optional local cancellation of the reply listener. It is
+ *   never serialized or sent to the Bun-main process.
  * @returns A promise resolving to the response payload, typed by the
- *   contract. Rejects when the server replies with `ok: false`, when the
- *   reply id does not match the request id, or when no IPC bridge is
- *   available.
+ *   contract. Rejects on an unsuccessful or mismatched reply, local
+ *   cancellation, or an unavailable IPC bridge.
  */
 export function callIpc<TRequest, TResponse>(
   contract: Readonly<IpcContract<TRequest, TResponse>>,
   request: Readonly<TRequest>,
+  signal?: AbortSignal,
 ): Promise<TResponse> {
   return new Promise<TResponse>((resolve, reject) => {
-    let activeBridge: IpcBridge;
-    try {
-      activeBridge = getBridge();
-    } catch (err) {
-      reject(err instanceof Error ? err : new Error(String(err)));
+    if (signal?.aborted) {
+      reject(_createAbortError());
       return;
     }
-
+    const activeBridge = getBridge();
     const requestId = makeRequestId();
-    const replyChannel = `${contract.name}.reply`;
-
-    activeBridge.once(replyChannel, (raw: unknown) => {
-      const reply = raw as ReplyEnvelope;
-      if (reply.id !== requestId) {
-        reject(
-          new Error(
-            `IPC reply id mismatch on ${contract.name}: expected ${requestId}, got ${reply.id}`,
-          ),
-        );
-        return;
-      }
-      if (reply.ok) {
-        resolve(contract.parseResponse(reply.result));
-        return;
-      }
-      reject(new Error(reply.error ?? `${contract.name} failed`));
+    const listener = _listenForReply({
+      activeBridge,
+      contract,
+      requestId,
+      signal,
+      resolve,
+      reject,
     });
-
-    const envelope: RequestEnvelope = { id: requestId, payload: request };
-    activeBridge.send(contract.name, envelope);
+    if (listener.canSend) {
+      const envelope: RequestEnvelope = { id: requestId, payload: request };
+      try {
+        activeBridge.send(contract.name, envelope);
+      } catch (error) {
+        listener.fail(error);
+      }
+    }
   });
 }
