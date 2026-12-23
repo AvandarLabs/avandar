@@ -2,10 +2,8 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import vm from "node:vm";
 import { buildOverlayScript } from "../lib/overlay-script.mjs";
-import {
-  createFakeElement,
-  runOverlayInFakePage,
-} from "./helpers/fake-overlay-page.mjs";
+import { createFakeElement } from "./helpers/fake-element.mjs";
+import { runOverlayInFakePage } from "./helpers/fake-overlay-page.mjs";
 
 function _getCursorTransforms(host) {
   return host.shadow

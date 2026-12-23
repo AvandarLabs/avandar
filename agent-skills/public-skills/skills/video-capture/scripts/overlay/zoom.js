@@ -151,7 +151,39 @@ function _createZoomFrame({ x, y, color, backdrop }) {
   return frame;
 }
 
-/** Shows a magnified copy of `element` placed at (x, y). */
+/** How far above its zoom's top edge a label starts, in pixels. */
+const ZOOM_LABEL_OFFSET = 44;
+
+/**
+ * Throws when part of a zoom would be cut off at the edge of the picture,
+ * saying where it fits instead. `nodes` are its frame and any label, whose
+ * left edges are both at `x`.
+ */
+function _assertZoomInPicture({ nodes, x, y, scale }) {
+  const [frame, labelNode] = nodes;
+  const width = Math.max(...nodes.map((node) => node.offsetWidth));
+  const minY = labelNode ? ZOOM_LABEL_OFFSET : 0;
+  const maxX = innerWidth - width;
+  const maxY = innerHeight - frame.offsetHeight;
+  if (x >= 0 && x <= maxX && y >= minY && y <= maxY) {
+    return;
+  }
+  const picture = `${innerWidth}x${innerHeight} picture`;
+  const subject = labelNode ? "zoom frame or its label" : "zoom frame";
+  if (maxX < 0 || maxY < minY) {
+    throw new Error(
+      `The ${subject} does not fit in the ${picture}: the frame is ${frame.offsetWidth}x${frame.offsetHeight}. Set \`scale\` below ${scale}, or zoom a smaller element${labelNode ? " with a shorter label" : ""}.`,
+    );
+  }
+  throw new Error(
+    `The ${subject} would be outside the ${picture} at { x: ${x}, y: ${y} }. Set \`at.x\` from 0 to ${maxX} and \`at.y\` from ${minY} to ${maxY}, or lower \`scale\`.`,
+  );
+}
+
+/**
+ * Shows a magnified copy of `element` placed at (x, y). Throws, with nothing
+ * left on screen, when it would not be entirely in the picture.
+ */
 function zoomElement(
   element,
   { id, x, y, scale = 3, tone, label, minWidth = 0 },
@@ -181,7 +213,11 @@ function zoomElement(
   if (label) {
     const labelNode = _createLayer({
       className: "vc-label",
-      styles: { background: color, left: `${x}px`, top: `${y - 44}px` },
+      styles: {
+        background: color,
+        left: `${x}px`,
+        top: `${y - ZOOM_LABEL_OFFSET}px`,
+      },
       html: label,
     });
     nodes.push(labelNode);
@@ -191,6 +227,12 @@ function zoomElement(
     });
   }
   _tagNodes({ nodes, id });
+  try {
+    _assertZoomInPicture({ nodes, x, y, scale });
+  } catch (error) {
+    remove(id);
+    throw error;
+  }
   focus(id, focusRect);
   return _toRect(target);
 }
