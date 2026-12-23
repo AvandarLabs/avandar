@@ -74,13 +74,16 @@
     - path: beats[].token.anchor
       label: Matched frame
       description:
-        Measure the excerpt in its wide view for the outgoing bounds and the native panel for the
-        incoming bounds. The morph opens from the outgoing bounds.
+        Author the outgoing bounds in the excerpt's own 960 by 600 units, and measure the native
+        panel on the stage for the incoming bounds.
+    - path: beats[].transition.opensOn
+      label: Morph opening
+      description: Stage bounds of the matching line in the native panel. The morph uncovers that line first.
     - path: beats[].token.followsCamera
       label: Frame follows camera
       description:
-        Keep the outgoing bounds on the excerpt through the camera route, a theme's zoom limit and
-        camera motion off.
+        Keep the outgoing bounds on the excerpt through the camera route, a theme's zoom limit or
+        layout, and camera motion off.
     - path: beats[].token.appearBefore
       label: Outline entrance
       description: Frames before the overlap at which the outline starts to appear on the excerpt.

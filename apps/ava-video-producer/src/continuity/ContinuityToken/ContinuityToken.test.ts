@@ -23,10 +23,10 @@ const { ContinuityTimeline } =
   await import("../ContinuityTimeline/ContinuityTimeline");
 const {
   listFrames,
+  makeDiagramViewPatch,
   makeHandoffSpeedPatch,
   makePatchedTheme,
   makeThemedMorphStudy,
-  makeZoomLimitPatch,
 } = await import("./ContinuityToken.fixtures");
 const { makeVideoMotionFromTokens } =
   await import("../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens");
@@ -158,17 +158,32 @@ test("the study's outline surrounds the wide excerpt when camera motion is off",
 });
 
 [
-  { name: "holds the camera wide", max: 1, expected: WIDE_FILTER },
+  {
+    name: "holds the camera wide",
+    view: { zoomMax: 1 },
+    expected: WIDE_FILTER,
+  },
   {
     name: "limits the push to 1.3",
-    max: 1.3,
+    view: { zoomMax: 1.3 },
     // The clamped view is centred on (430, 230.77) of the 960 by 600 diagram,
     // which the stage draws at 0.9633 around (800, 481).
     expected: { x: 366.69, y: 515.11, width: 991.85, height: 50.09 },
   },
-].forEach(({ name, max, expected }) => {
+  {
+    name: "holds the camera wide on a lower, smaller diagram",
+    view: { zoomMax: 1, graphicTop: 312 },
+    // The stage draws the diagram at 0.7633 around (800, 541).
+    expected: { x: 497.72, y: 508.94, width: 604.56, height: 30.53 },
+  },
+  {
+    name: "pushes in on a lower, smaller diagram",
+    view: { graphicTop: 312 },
+    expected: { x: 364.22, y: 619.72, width: 997.52, height: 50.38 },
+  },
+].forEach(({ name, view, expected }) => {
   test(`the outline stays on the filter line under a theme that ${name}`, () => {
-    const patch = makeZoomLimitPatch(max);
+    const patch = makeDiagramViewPatch(view);
     const plan = makeThemedMorphStudy(patch);
     [200, OVERLAP_START].forEach((frame) => {
       const { rect } = _sampleToken({ plan, frame, patches: [patch] });

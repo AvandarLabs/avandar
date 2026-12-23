@@ -209,6 +209,7 @@ test("a plan without presentation options leaves every one of them unset", () =>
   assert.equal("evidenceRail" in plan, false);
   plan.beats.forEach((beat) => {
     assert.equal("titleClearBefore" in beat, false, beat.id);
+    assert.equal("opensOn" in beat.transition, false, beat.id);
     assert.deepEqual(
       Object.keys(beat.token ?? {}).sort(),
       ["anchor", "appearance", "label"],
@@ -219,10 +220,16 @@ test("a plan without presentation options leaves every one of them unset", () =>
 
 test("a morph keeps its authored title, object and evidence clearances", () => {
   const evidenceRail = { x: 380, y: 11, width: 1160, height: 35 };
+  const opensOn = { x: 250, y: 580, width: 1258, height: 63 };
   const result = _parseMorphStudy({
     plan: { evidenceRail },
     outgoing: { titleClearBefore: 6 },
-    outgoingToken: { appearBefore: 60, followsCamera: true },
+    outgoingToken: {
+      anchor: { x: 84, y: 258, width: 792, height: 40 },
+      appearBefore: 60,
+      followsCamera: true,
+    },
+    incoming: { transition: { kind: "morph", frames: 30, opensOn } },
     incomingToken: { labelFadeOutBy: 9, outlineClearBy: 47 },
   });
   assert.ok(result.success, result.error?.message);
@@ -231,6 +238,7 @@ test("a morph keeps its authored title, object and evidence clearances", () => {
   assert.equal(outgoing.titleClearBefore, 6);
   assert.equal(outgoing.token?.appearBefore, 60);
   assert.equal(outgoing.token?.followsCamera, true);
+  assert.deepEqual(incoming.transition.opensOn, opensOn);
   assert.equal(incoming.token?.labelFadeOutBy, 9);
   assert.equal(incoming.token?.outlineClearBy, 47);
 });
@@ -258,6 +266,29 @@ test("a morph keeps its authored title, object and evidence clearances", () => {
       incomingToken: { outlineClearBy: 47 },
     },
     message: /declared final state/,
+  },
+  {
+    name: "bounds that follow the camera are rejected outside the diagram",
+    patch: {
+      outgoingToken: {
+        followsCamera: true,
+        anchor: { x: 418.52, y: 440.54, width: 762.96, height: 38.53 },
+      },
+    },
+    message: /fit the 960 by 600 diagram/,
+  },
+  {
+    name: "only a morph can open on authored bounds",
+    patch: {
+      incoming: {
+        transition: {
+          kind: "handoff",
+          frames: 30,
+          opensOn: { x: 250, y: 580, width: 1258, height: 63 },
+        },
+      },
+    },
+    message: /Only a morph/,
   },
   {
     name: "an object cannot follow a camera on a product beat",

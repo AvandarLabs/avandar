@@ -54,7 +54,9 @@ export function getContinuityBeatTransition({
       kind: beat.transition.kind,
       motion: beat.transition.motion,
       origin: beat.transition.origin,
-      anchor: _getOutgoingAnchor({ index, plan, settings, graphicInset }),
+      anchor:
+        beat.transition.opensOn ??
+        _getOutgoingAnchor({ index, plan, settings, graphicInset }),
       cameraMotion: plan.cameraMotion,
       motionBlur: plan.motionBlur,
       morphRadius: morph.startRadius,

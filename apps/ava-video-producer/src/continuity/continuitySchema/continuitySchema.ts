@@ -8,6 +8,7 @@ import { stockRequestSchema } from "../../stock/contracts/stockRequestSchema/sto
 import { objectFlightSchema } from "../camera/objectFlight/objectFlight";
 import { ContinuityTimeline } from "../ContinuityTimeline/ContinuityTimeline";
 import { getOutlineExitDelay } from "../ContinuityToken/getOutlineExitDelay";
+import { validateBeatToken } from "../ContinuityToken/validateBeatToken";
 import { validateBeatCamera } from "./validateBeatCamera";
 import { validateBeatDiagrams } from "./validateBeatDiagrams";
 import { validateBeatProduct } from "./validateBeatProduct";
@@ -119,6 +120,13 @@ const transition = z.strictObject({
       y: z.number().min(0).max(840),
     })
     .optional(),
+  /**
+   * Stage bounds a morph opens on, measured around the matching content in the
+   * incoming scene. That content is then the first thing the morph uncovers,
+   * even when a theme moves the outgoing object. Leave it out to open on the
+   * outgoing object's bounds.
+   */
+  opensOn: anchorSchema.optional(),
 });
 const stockBeatSchema = z.strictObject({
   kind: z.literal("stock"),
@@ -179,11 +187,11 @@ const tokenSchema = z.strictObject({
   label: z.string().min(1).max(44),
   anchor: anchorSchema,
   /**
-   * Set it on a stock beat when `anchor` was measured in the diagram's wide
-   * view, at zoom 1. The object and the morph that opens from it then follow
-   * the beat's camera, so they stay on the same artwork when a theme limits
-   * the zoom or camera motion is off. Leave it out for bounds that are fixed
-   * on the stage.
+   * Set it on a stock beat to author `anchor` in the diagram's own 960 by 600
+   * units instead of stage pixels. The object then follows the beat's camera
+   * and the theme's layout, so it stays on the same artwork when a theme
+   * limits the zoom or moves the diagram, or camera motion is off. Leave it
+   * out for bounds that are fixed on the stage.
    */
   followsCamera: z.boolean().optional(),
   appearance: z.enum(["label", "outline"]).default("label"),
@@ -234,19 +242,17 @@ export const continuityBeatSchema = z.strictObject({
 const THEMED_FIELD_MESSAGE =
   "Colours and sketch roughness come from the video theme. Set them in the theme's overrides for this composition (themes/<theme>.theme.json, overrides.<composition id>).";
 type ParsedContinuityBeat = z.infer<typeof continuityBeatSchema>;
-type BeatPresentationOptions = {
-  beat: ParsedContinuityBeat;
-  previousBeat?: ParsedContinuityBeat;
-  /** Beat frame on which its outgoing overlap starts. */
-  departsAt: number;
-  issue: (message: string) => void;
-};
 /** Check that a title is drawn, and read, before it clears. */
 function _validateTitleClearance({
   beat,
   departsAt,
   issue,
-}: Readonly<BeatPresentationOptions>): void {
+}: Readonly<{
+  beat: ParsedContinuityBeat;
+  /** Beat frame on which its outgoing overlap starts. */
+  departsAt: number;
+  issue: (message: string) => void;
+}>): void {
   if (beat.titleClearBefore === undefined) {
     return;
   }
@@ -255,44 +261,6 @@ function _validateTitleClearance({
   }
   if (beat.titleClearBefore >= departsAt) {
     issue("A title needs a reading hold before it clears");
-  }
-}
-/** Check that a shared object's own clocks fit between its overlaps. */
-function _validateTokenClocks({
-  beat,
-  previousBeat,
-  departsAt,
-  issue,
-}: Readonly<BeatPresentationOptions>): void {
-  const { token, transition: incoming, content } = beat;
-  if (!token) {
-    return;
-  }
-  const { appearBefore, labelFadeOutBy = 0, outlineClearBy } = token;
-  if (token.followsCamera && content.kind !== "stock") {
-    issue("Only a stock beat has a camera to follow");
-  }
-  if (appearBefore !== undefined) {
-    if (previousBeat?.token?.label === token.label) {
-      issue("An object carried in from the previous beat cannot appear late");
-    }
-    if (appearBefore > departsAt) {
-      issue("An object cannot appear before its beat starts");
-    }
-  }
-  if (outlineClearBy !== undefined) {
-    if (token.appearance !== "outline") {
-      issue("Only an outline can clear while its beat plays");
-    }
-    // Both sides move by the same frames when a slower speed stretches the
-    // overlap, so comparing them at normal speed also orders them as played.
-    if (outlineClearBy <= incoming.frames) {
-      issue("An outline must land before it clears");
-    }
-  }
-  const outlineClearAt = (outlineClearBy ?? 0) + getOutlineExitDelay(beat);
-  if (Math.max(labelFadeOutBy, outlineClearAt) > beat.duration) {
-    issue("A shared object must clear within its beat");
   }
 }
 /**
@@ -331,13 +299,16 @@ function _validateContinuityPlan(
         issue,
       };
       _validateTitleClearance(presentation);
-      _validateTokenClocks(presentation);
+      validateBeatToken(presentation);
     });
   } catch {
     issue("Transition overlap consumes a beat");
   }
   plan.beats.forEach((beat, index) => {
     const contentBeat = _getContentBeat(beat);
+    if (beat.transition.opensOn && beat.transition.kind !== "morph") {
+      issue("Only a morph opens on authored bounds");
+    }
     validateBeatCamera({ beat, issue });
     validateBeatProduct({ beat: contentBeat, issue });
     validateBeatTransition({

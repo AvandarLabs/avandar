@@ -20,9 +20,9 @@ type Options = {
 const DIAGRAM = { width: 960, height: 600 };
 /**
  * Stage bounds of a beat's shared object on one of its frames, or undefined
- * for a beat without one. Bounds that follow the camera were measured in the
- * wide view, so they are scaled around the graphic's centre and shifted by the
- * camera's distance from the diagram's centre.
+ * for a beat without one. Bounds that follow the camera are in the diagram's
+ * own units, so they are placed the way the stage draws the diagram: the
+ * camera's centre sits in the middle of the theme's graphic area.
  */
 export function getContinuityTokenAnchor({
   beat: { token, content },
@@ -48,17 +48,10 @@ export function getContinuityTokenAnchor({
   const height = CONTINUITY_STAGE.height - top - bottom;
   const scale =
     pose.zoom * Math.min(width / DIAGRAM.width, height / DIAGRAM.height);
-  const centre = { x: side + width / 2, y: top + height / 2 };
   return {
-    x:
-      centre.x +
-      pose.zoom * (anchor.x - centre.x) +
-      scale * (DIAGRAM.width / 2 - pose.x),
-    y:
-      centre.y +
-      pose.zoom * (anchor.y - centre.y) +
-      scale * (DIAGRAM.height / 2 - pose.y),
-    width: anchor.width * pose.zoom,
-    height: anchor.height * pose.zoom,
+    x: side + width / 2 + scale * (anchor.x - pose.x),
+    y: top + height / 2 + scale * (anchor.y - pose.y),
+    width: scale * anchor.width,
+    height: scale * anchor.height,
   };
 }

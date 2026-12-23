@@ -29,10 +29,10 @@ const { getSceneTransitionStyle } =
   await import("../../motion-components/getSceneTransitionStyle");
 const {
   listFrames,
+  makeDiagramViewPatch,
   makeHandoffSpeedPatch,
   makePatchedTheme,
   makeThemedMorphStudy,
-  makeZoomLimitPatch,
 } = await import("../ContinuityToken/ContinuityToken.fixtures");
 const { ContinuityScene } = await import("./ContinuityScene");
 const { getContinuityBeatTransition } =
@@ -47,6 +47,12 @@ const NATIVE_REGIONS = {
   "Edit query": { x: 1493.45, y: 772.59, width: 85.55, height: 30 },
   "product footer": { x: 240, y: 814.41, width: 425.66, height: 14 },
 } satisfies Record<string, ContinuityAnchor>;
+/** The read-only query's lines, measured in a rendered frame. */
+const NATIVE_QUERY = {
+  selectBottom: 577.28,
+  from: { x: 266, y: 582.97, width: 199.81, height: 17.39 },
+  where: { x: 266, y: 604.66, width: 278.19, height: 16 },
+};
 /** Fixture frames the query mode skips from the full Explorer timeline. */
 const QUERY_MODE_OFFSET = 290;
 
@@ -250,47 +256,62 @@ test("the Edit click plays on f258 and the Re-run click on f484", () => {
   });
 });
 
+/** The stage bounds the study's morph opens on under a patched theme. */
+function _getMorphOpening(patch: VideoThemePatch): ContinuityAnchor {
+  const plan = makeThemedMorphStudy(patch);
+  const theme = makePatchedTheme(patch);
+  const { presentation } = getContinuityBeatTransition({
+    beat: plan.beats[1],
+    index: 1,
+    plan,
+    settings: MotionSettings.makeMotionSettingsThemeFromVideoTheme({ theme }),
+    morph: theme.components.Morph,
+    aperture: theme.components.Aperture,
+    graphicInset: theme.semantic.layout.stage.graphicInset,
+  });
+  const { clipPath } = getSceneTransitionStyle({
+    progress: 0,
+    entering: true,
+    props: presentation.props,
+  });
+  const [top, right, bottom, left] = String(clipPath)
+    .match(/[\d.]+(?=px)/g)!
+    .map(Number);
+  return {
+    x: left,
+    y: top,
+    width: 1600 - left - right,
+    height: 840 - top - bottom,
+  };
+}
+
 [
+  { name: "the classic theme", view: {} },
+  { name: "a theme that holds the camera wide", view: { zoomMax: 1 } },
+  { name: "a theme that limits the push to 1.3", view: { zoomMax: 1.3 } },
   {
-    name: "the pushed filter line",
-    patch: {},
-    port: { x: 250.03, y: 580.35, width: 1258.88, height: 63.58 },
+    name: "a theme that also lowers the diagram",
+    view: { zoomMax: 1, graphicTop: 312 },
   },
-  {
-    name: "the wide filter line when the theme holds the camera wide",
-    patch: makeZoomLimitPatch(1),
-    port: { x: 418.52, y: 440.54, width: 762.96, height: 38.53 },
-  },
-].forEach(({ name, patch, port }) => {
-  test(`the morph opens on ${name}`, () => {
-    const plan = makeThemedMorphStudy(patch);
-    const { components, semantic, atomic } = makePatchedTheme(patch);
-    const { presentation } = getContinuityBeatTransition({
-      beat: plan.beats[1],
-      index: 1,
-      plan,
-      settings: MotionSettings.makeMotionSettingsThemeFromVideoTheme({
-        theme: makePatchedTheme(patch),
-      }),
-      morph: components.Morph,
-      aperture: components.Aperture,
-      graphicInset: semantic.layout.stage.graphicInset,
+].forEach(({ name, view }) => {
+  test(`the filter is the first native text the morph uncovers under ${name}`, () => {
+    const port = _getMorphOpening(makeDiagramViewPatch(view));
+    const { from, where, selectBottom } = NATIVE_QUERY;
+    [from, where].forEach((line) => {
+      assert.ok(
+        port.x <= line.x &&
+          port.y <= line.y &&
+          port.x + port.width >= line.x + line.width &&
+          port.y + port.height >= line.y + line.height,
+        JSON.stringify(port),
+      );
     });
-    const { clipPath } = getSceneTransitionStyle({
-      progress: 0,
-      entering: true,
-      props: presentation.props,
-    });
-    const [top, right, bottom, left] = String(clipPath)
-      .match(/[\d.]+(?=px)/g)!
-      .map(Number);
-    [
-      [left, port.x],
-      [top, port.y],
-      [1600 - left - right, port.width],
-      [840 - top - bottom, port.height],
-    ].forEach(([actual, expected]) => {
-      assert.ok(Math.abs(actual - expected) <= 0.1, String(clipPath));
-    });
+    // Results, paging and the SELECT lines all sit above the filter, and the
+    // panel's controls sit below it.
+    assert.ok(port.y >= selectBottom, JSON.stringify(port));
+    assert.ok(
+      port.y + port.height <= NATIVE_REGIONS["Re-run query"].y,
+      JSON.stringify(port),
+    );
   });
 });

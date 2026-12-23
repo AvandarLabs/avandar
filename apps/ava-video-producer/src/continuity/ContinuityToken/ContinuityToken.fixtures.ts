@@ -37,9 +37,30 @@ export function makeHandoffSpeedPatch(speed: number): VideoThemePatch {
   };
 }
 
-/** A patch that keeps every camera key within a zoom. */
-export function makeZoomLimitPatch(max: number): VideoThemePatch {
-  return { other: { video: { atomic: { zoom: { max } } } } };
+/**
+ * A patch that keeps every camera key within a zoom, and can move the top of
+ * the diagrams on the stage.
+ */
+export function makeDiagramViewPatch({
+  zoomMax,
+  graphicTop,
+}: Readonly<{ zoomMax?: number; graphicTop?: number }>): VideoThemePatch {
+  return {
+    other: {
+      video: {
+        ...(zoomMax === undefined
+          ? {}
+          : { atomic: { zoom: { max: zoomMax } } }),
+        ...(graphicTop === undefined
+          ? {}
+          : {
+              semantic: {
+                layout: { stage: { graphicInset: { top: graphicTop } } },
+              },
+            }),
+      },
+    },
+  };
 }
 
 /**
