@@ -189,7 +189,7 @@ describe("desktopIpcBridgeScript", () => {
     expect(received).toEqual([matching]);
   });
 
-  it("still supports one-time listeners without a request ID", () => {
+  it("delivers only the first matching event to a one-time listener without a request ID", () => {
     const { bridge, receive } = _installBridge();
     const received: unknown[] = [];
     bridge.once("event", (message) => {

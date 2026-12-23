@@ -1,7 +1,7 @@
 import { expect } from "@playwright/test";
 import { expectAddressPreview } from "./expectAddressPreview";
 import { layerRow } from "./gisLayerListHelpers";
-import { MEDIUM_WAIT } from "./timeouts";
+import { MEDIUM_WAIT, SHORT_WAIT } from "./timeouts";
 import type { Locator, Page } from "@playwright/test";
 
 const firstCandidate = {
@@ -37,7 +37,7 @@ export const GEOCODE_CANDIDATES = [
 export async function expectAddressSearchReachable(
   dialog: Locator,
 ): Promise<void> {
-  await expect(dialog).toBeInViewport({ ratio: 0.99, timeout: 3_000 });
+  await expect(dialog).toBeInViewport({ ratio: 0.99, timeout: SHORT_WAIT });
   const controls = [
     dialog.getByRole("button", { name: "Click the map" }),
     dialog.getByRole("textbox", { name: "Latitude and longitude" }),

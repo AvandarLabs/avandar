@@ -10,13 +10,8 @@ import type {
 import type { HTTPMethod } from "@sbfn/_shared/MiniServer/api.types";
 import type { Simplify } from "type-fest";
 
-// Platform-aware server API client. On web this delegates to the registered
-// Supabase client's `functions.invoke`; on desktop it bridges
-// through Bun-main IPC. Module-scope singleton shared by every APIClient route
-// except address search. Path-param and query-string substitution that used to
-// live in this file (the `_buildRelativeAPIURL` helper) now happens inside
-// the ServerApiClient browser adapter. See
-// `packages/shared/clients/src/ServerApiClient/createBrowserServerApiClient`.
+// Every route except address search shares this client. The browser adapter
+// substitutes path parameters and builds the query string before invocation.
 const serverApi = createServerApiClient();
 
 type HTTPRequestOptions<

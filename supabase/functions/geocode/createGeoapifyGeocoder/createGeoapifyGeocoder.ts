@@ -5,11 +5,11 @@ import {
   GATEWAY_TIMEOUT,
   TOO_MANY_REQUESTS,
 } from "@sbfn/_shared/httpCodes.ts";
-import { buildGeoapifySearchParams } from "@sbfn/geocode/createGeoapifyGeocoder/buildGeoapifySearchParams.ts";
 import {
   fetchGeoapifyResults,
   GeoapifyCancellationError,
 } from "@sbfn/geocode/createGeoapifyGeocoder/fetchGeoapifyResults.ts";
+import { makeGeoapifySearchParamsFromGeocodeSearchInput } from "@sbfn/geocode/createGeoapifyGeocoder/makeGeoapifySearchParamsFromGeocodeSearchInput.ts";
 import { normalizeGeoapifyResults } from "@sbfn/geocode/createGeoapifyGeocoder/normalizeGeoapifyResults/normalizeGeoapifyResults.ts";
 import { z } from "zod";
 import type {
@@ -90,7 +90,7 @@ async function _searchCandidates({
       BAD_REQUEST,
     );
   }
-  const params = buildGeoapifySearchParams(input);
+  const params = makeGeoapifySearchParamsFromGeocodeSearchInput(input);
   const url = new URL(GEOAPIFY_SEARCH_URL);
   url.search = params.toString();
   url.searchParams.set("apiKey", options.apiKey);

@@ -1,4 +1,4 @@
-import { MAX_CANDIDATES } from "@sbfn/geocode/createGeoapifyGeocoder/buildGeoapifySearchParams.ts";
+import { MAX_CANDIDATES } from "@sbfn/geocode/createGeoapifyGeocoder/makeGeoapifySearchParamsFromGeocodeSearchInput.ts";
 import { z } from "zod";
 import type {
   GeocodeCandidate,

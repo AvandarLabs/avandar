@@ -1,4 +1,7 @@
-/** Safe status and optional retry delay for an address search failure. */
+/**
+ * Gives address search consumers the status and optional retry delay, such as
+ * when showing how long to wait before retrying a rate-limited search.
+ */
 export class GeocodeRequestError extends Error {
   /** HTTP status, or 0 when the transport fails before receiving a response. */
   readonly status: number;

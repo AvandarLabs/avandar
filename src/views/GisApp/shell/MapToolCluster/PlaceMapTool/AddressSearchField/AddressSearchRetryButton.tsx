@@ -2,16 +2,18 @@ import { useLingui } from "@lingui/react/macro";
 import { Button } from "@mantine/core";
 import type { ReactNode, RefObject } from "react";
 
+type Props = {
+  retry: () => boolean;
+  isDisabled: boolean;
+  searchButtonRef: RefObject<HTMLButtonElement | null>;
+};
+
 /** Repeats a failed address search. */
 export function AddressSearchRetryButton({
   retry,
   isDisabled,
   searchButtonRef,
-}: Readonly<{
-  retry: () => boolean;
-  isDisabled: boolean;
-  searchButtonRef: RefObject<HTMLButtonElement | null>;
-}>): ReactNode {
+}: Readonly<Props>): ReactNode {
   const { t } = useLingui();
   return (
     <Button

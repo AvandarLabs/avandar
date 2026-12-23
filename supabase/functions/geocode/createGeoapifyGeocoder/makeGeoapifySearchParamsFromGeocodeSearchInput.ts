@@ -29,7 +29,7 @@ function _isValidBiasBox(box: GeocodeBiasBox): boolean {
  * Builds Geoapify forward-search parameters for a free-text address lookup.
  * The caller adds credentials and sends the request.
  */
-export function buildGeoapifySearchParams(
+export function makeGeoapifySearchParamsFromGeocodeSearchInput(
   input: Readonly<GeocodeSearchInput>,
 ): URLSearchParams {
   const { text, lang, biasBox } = input;

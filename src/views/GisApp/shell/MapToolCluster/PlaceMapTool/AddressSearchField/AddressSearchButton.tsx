@@ -2,16 +2,18 @@ import { useLingui } from "@lingui/react/macro";
 import { Button } from "@mantine/core";
 import type { ReactNode, Ref } from "react";
 
+type Props = {
+  submit: () => void;
+  isBlocked: boolean;
+  searchButtonRef: Ref<HTMLButtonElement>;
+};
+
 /** The deliberate Search action beside the address input. */
 export function AddressSearchButton({
   submit,
   isBlocked,
   searchButtonRef,
-}: Readonly<{
-  submit: () => void;
-  isBlocked: boolean;
-  searchButtonRef: Ref<HTMLButtonElement>;
-}>): ReactNode {
+}: Readonly<Props>): ReactNode {
   const { t } = useLingui();
   return (
     <Button

@@ -1,5 +1,5 @@
+import { BUILDING } from "@sbfn/geocode/createGeoapifyGeocoder/normalizeGeoapifyResults/__tests__/normalizeGeoapifyResultsTestFixtures.ts";
 import { normalizeGeoapifyResults } from "@sbfn/geocode/createGeoapifyGeocoder/normalizeGeoapifyResults/normalizeGeoapifyResults.ts";
-import { BUILDING } from "@sbfn/geocode/createGeoapifyGeocoder/normalizeGeoapifyResults/normalizeGeoapifyResultsTestFixtures.ts";
 import { describe, expect, it } from "vitest";
 
 describe("normalizeGeoapifyResults", () => {

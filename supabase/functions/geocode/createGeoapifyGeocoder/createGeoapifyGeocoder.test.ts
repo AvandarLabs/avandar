@@ -1,5 +1,5 @@
-import { buildGeoapifySearchParams } from "@sbfn/geocode/createGeoapifyGeocoder/buildGeoapifySearchParams.ts";
 import { createGeoapifyGeocoder } from "@sbfn/geocode/createGeoapifyGeocoder/createGeoapifyGeocoder.ts";
+import { makeGeoapifySearchParamsFromGeocodeSearchInput } from "@sbfn/geocode/createGeoapifyGeocoder/makeGeoapifySearchParamsFromGeocodeSearchInput.ts";
 import { describe, expect, it, vi } from "vitest";
 import type { AvaHTTPError } from "@sbfn/_shared/AvaHTTPError.ts";
 
@@ -15,13 +15,15 @@ function _requestedUrl(fetchFn: typeof fetch): URL {
   return new URL(String(vi.mocked(fetchFn).mock.calls[0]![0]));
 }
 
-describe("buildGeoapifySearchParams", () => {
+describe("makeGeoapifySearchParamsFromGeocodeSearchInput", () => {
   it("builds reusable worldwide search parameters without credentials", () => {
     const input = Object.freeze({
       text: "  Av. Tomás Valle 631, Perú  ",
       lang: "es",
     });
-    expect(Object.fromEntries(buildGeoapifySearchParams(input))).toEqual({
+    expect(
+      Object.fromEntries(makeGeoapifySearchParamsFromGeocodeSearchInput(input)),
+    ).toEqual({
       text: "Av. Tomás Valle 631, Perú",
       lang: "es",
       limit: "5",
