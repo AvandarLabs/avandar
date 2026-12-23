@@ -12,6 +12,11 @@ export const SESSION_GEOMETRY = {
   unit: { width: 7, height: 9 },
   /** Free space kept between a resting unit and the wall beside it. */
   wallClearance: 2.5,
+  /**
+   * The farthest a hand-drawn wall may stray from its smooth line. Units and
+   * labels stand a few pixels from both sides of most walls.
+   */
+  wallStray: 1.5,
   /** Shared height of the carrier, used panel and remaining tray openings. */
   openingY: 232,
   /** The supply carrier and the height its units wait at. */
@@ -30,4 +35,16 @@ export const SESSION_GEOMETRY = {
     terminalY: 414,
     openingY: 384,
   },
+} as const;
+
+/** How every label of the session is set, whatever its width. */
+export const SESSION_LABEL = {
+  /** Font size of a label. */
+  fontSize: 12,
+  /** Lines a label may take where its place allows no more or fewer. */
+  maxLines: 3,
+  /** Splits a word that is wider than its label. */
+  breakLongWords: true,
+  /** Treats a run of spaces as one. */
+  normalizeWhitespace: true,
 } as const;

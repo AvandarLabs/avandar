@@ -45,11 +45,18 @@ function _makeClassicVariant(
   return _makePatchedClassic({ other: { video: { semantic } } });
 }
 
-function _makePatchedClassic(patch: VideoThemePatch): VideoThemeSource {
+function _makePatchedTheme({
+  themeId,
+  patch,
+}: Readonly<{ themeId: string; patch: VideoThemePatch }>): VideoThemeSource {
   return getScopedVideoThemeSource({
-    outer: BUILT_IN_SOURCES.classic,
+    outer: BUILT_IN_SOURCES[themeId],
     inner: { patches: [patch] },
   });
+}
+
+function _makePatchedClassic(patch: VideoThemePatch): VideoThemeSource {
+  return _makePatchedTheme({ themeId: "classic", patch });
 }
 
 const WILDEST_SKETCH = { roughness: 3, bowing: 10, seed: 5, randomness: 10 };
@@ -94,10 +101,30 @@ const THEME_SOURCES: Record<string, VideoThemeSource> = {
   }),
   "together-stagger": _makeClassicVariant({ motion: { staggerScale: 0 } }),
   "wide-stagger": _makeClassicVariant({ motion: { staggerScale: 3 } }),
-  "small-figures": _makePatchedClassic({ fontSizes: { "28": "8px" } }),
-  "large-figures": _makePatchedClassic({ fontSizes: { "28": "36px" } }),
-  "huge-figures": _makePatchedClassic({ fontSizes: { "28": "96px" } }),
-  "largest-figures": _makePatchedClassic({ fontSizes: { "28": "160px" } }),
+  // Classic with the totals' type step at each size.
+  ...Object.fromEntries(
+    [8, 36, 40, 45, 96, 160].map((size) => {
+      return [
+        `figures-${size}`,
+        _makePatchedClassic({ fontSizes: { "28": `${size}px` } }),
+      ];
+    }),
+  ),
+  // Digits shorter than Arial's, and an equation narrower than Arial's.
+  "courier-figures-50": _makePatchedClassic({
+    fontSizes: { "28": "50px" },
+    other: {
+      video: {
+        semantic: {
+          text: { graphic: { data: { family: "$atomic.fontFamily.courier" } } },
+        },
+      },
+    },
+  }),
+  "figtree-figures-46": _makePatchedTheme({
+    themeId: "figtree-studio",
+    patch: { fontSizes: { "28": "46px" } },
+  }),
 };
 
 type RenderOptions = { frame: number; input?: Input; themeId?: string };

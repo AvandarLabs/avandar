@@ -21,6 +21,7 @@ import {
   type Input,
 } from "../../VaccinationSessionBalance.schema";
 import { assertTokensLeaveCarrierOnceFrame as _assertTokensLeaveCarrierOnceFrame } from "./assertTokensLeaveCarrierOnceFrame";
+import { getTotalFontSizes } from "./getTotalFontSizes";
 import { mountSessionInDom } from "./mountSessionInDom";
 import { SessionRouteAssertions } from "./SessionRouteAssertions";
 import { sessionRouteInputs } from "./sessionRouteInputs";
@@ -220,26 +221,59 @@ test("recipients follow the theme's list stagger and are still ready in time", (
   assert.ok(getSpread("wide-stagger") > 10);
 });
 
-test("totals and captions stay apart at every size of the type scale", () => {
-  // The widest equation leaves its caption the least room.
-  const longCopy = {
-    ...sessionRouteInputs["one-recipient-12"].copy,
-    unit: "dose units taken out of the cold box today",
-    people: "people who received at least one dose here",
-  };
-  const longest = {
-    name: "longest captions",
-    input: inputSchema.parse({
-      ...sessionRouteInputs["one-recipient-12"],
-      copy: longCopy,
+test("totals keep every size of the type scale that fits", () => {
+  SESSIONS.filter(({ name }) => {
+    return name !== "dense";
+  }).forEach((session) => {
+    const { showEquation, showPeopleTotal } = session.input;
+    const totals = [showEquation, showPeopleTotal].filter(Boolean);
+    [8, 36, 40, 45].forEach((size) => {
+      assert.deepEqual(
+        getTotalFontSizes({ input: session.input, themeId: `figures-${size}` }),
+        totals.map(() => {
+          return size;
+        }),
+        `${session.name} at ${size} px`,
+      );
+    });
+  });
+});
+
+test("totals keep a size whose digits clear the panel in their own font", () => {
+  assert.deepEqual(
+    getTotalFontSizes({ input: DEFAULT_INPUT, themeId: "courier-figures-50" }),
+    [50, 50],
+  );
+  // This equation is too tall for the panel, but ends before it.
+  assert.deepEqual(
+    getTotalFontSizes({
+      input: sessionRouteInputs["lost-first"],
+      themeId: "figtree-figures-46",
     }),
-  };
-  ["small", "large", "huge", "largest"].forEach((size) => {
-    [...SESSIONS, longest].forEach((session) => {
+    [46, 46],
+  );
+});
+
+test("totals and captions stay apart at every size of the type scale", () => {
+  const widest = sessionRouteInputs["one-recipient-12"];
+  // The widest equation leaves its caption the least room.
+  const longest = ["dose units out of the cold box today", "界".repeat(42)].map(
+    (caption) => {
+      return {
+        name: `caption ${caption}`,
+        input: inputSchema.parse({
+          ...widest,
+          copy: { ...widest.copy, unit: caption, people: caption },
+        }),
+      };
+    },
+  );
+  [8, 36, 40, 45, 96, 160].forEach((size) => {
+    [...SESSIONS, ...longest].forEach((session) => {
       SessionRouteAssertions.assertTextApart({
-        name: `${size} ${session.name}`,
+        name: `${session.name} at ${size} px`,
         input: session.input,
-        themeId: `${size}-figures`,
+        themeId: `figures-${size}`,
       });
     });
   });

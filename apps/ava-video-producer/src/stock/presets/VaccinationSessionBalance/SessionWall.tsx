@@ -1,5 +1,6 @@
 import { getSketchPathsFromShape } from "../../../videoTheme/getSketchPathsFromShape/getSketchPathsFromShape";
 import { SketchedShape } from "../../primitives/SketchedShape";
+import { SESSION_GEOMETRY } from "./sessionGeometry.constants";
 import type { ResolvedSketchProfile } from "../../../videoTheme/videoTheme.types";
 import type { ReactNode } from "react";
 
@@ -14,13 +15,11 @@ type Props = {
   strokeWidth: number;
 };
 
-type SketchedPath = { d: string; profile: ResolvedSketchProfile };
+type SketchedPath = Pick<Props, "profile" | "stroke" | "strokeWidth"> & {
+  d: string;
+};
 
-/**
- * The farthest any part of a hand-drawn wall may stray from its smooth line.
- * Units and labels stand a few pixels from both sides of most walls.
- */
-const MAX_STRAY = 1.5;
+const { wallStray: MAX_STRAY } = SESSION_GEOMETRY;
 
 /** Stands in for a seed of 0. It is above every seed a theme may hold. */
 const ZERO_SEED = 10_000;
@@ -36,11 +35,15 @@ function _getSeededProfile(
   return { ...profile, seed: Math.floor(profile.seed) || ZERO_SEED };
 }
 
-function _getCoordinates({ d, profile }: Readonly<SketchedPath>): number[] {
+function _getCoordinates({
+  d,
+  profile,
+  ...paint
+}: Readonly<SketchedPath>): number[] {
   return getSketchPathsFromShape({
     shape: { kind: "path", d },
     profile,
-    paint: { stroke: "currentColor", strokeWidth: 1 },
+    paint,
   }).flatMap((path) => {
     return path.d
       .split(/[\sA-Z,]+/)
@@ -54,18 +57,18 @@ function _getCoordinates({ d, profile }: Readonly<SketchedPath>): number[] {
  * offset is proportional to the roughness, so the difference between the
  * full and the half profile is half of the line's stray.
  */
-function _getSteadyProfile({
-  d,
-  profile,
-}: Readonly<SketchedPath>): ResolvedSketchProfile {
+function _getSteadyProfile(
+  path: Readonly<SketchedPath>,
+): ResolvedSketchProfile {
+  const { profile } = path;
   const { roughness } = profile;
   const halfway = _getCoordinates({
-    d,
+    ...path,
     profile: { ...profile, roughness: roughness / 2 },
   });
   const stray = Math.max(
     0,
-    ..._getCoordinates({ d, profile }).map((coordinate, index) => {
+    ..._getCoordinates(path).map((coordinate, index) => {
       return 2 * Math.abs(coordinate - halfway[index]);
     }),
   );
@@ -90,7 +93,12 @@ export function SessionWall({
   return (
     <SketchedShape
       shape={{ kind: "path", d }}
-      profile={_getSteadyProfile({ d, profile: _getSeededProfile(profile) })}
+      profile={_getSteadyProfile({
+        d,
+        profile: _getSeededProfile(profile),
+        stroke,
+        strokeWidth,
+      })}
       fill="none"
       stroke={stroke}
       strokeWidth={strokeWidth}

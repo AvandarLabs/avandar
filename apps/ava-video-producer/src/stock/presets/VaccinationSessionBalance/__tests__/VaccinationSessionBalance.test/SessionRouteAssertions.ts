@@ -23,8 +23,10 @@ const TRANSIT_FRAMES = Array.from({ length: 65 }, (_, index) => {
 });
 const BAND: PaintBox = { left: 0, right: 960, top: 43, bottom: 185 };
 const USED_PANEL: PaintBox = { left: 280, right: 646, top: 186, bottom: 530 };
-/** Height of a digit or capital as a share of its font size. */
-const CAPITAL_HEIGHT = 0.73;
+/** Height of an Arial digit or capital as a share of its font size. */
+const CAPITAL_HEIGHT = 0.72;
+/** Lower edge of the used panel's smooth Classic outline. */
+const USED_PANEL_EDGE = 530.5;
 const LOSS_OPENING_Y = 384;
 /** Holds the loss tray's walls and no other container's. */
 const LOSS_TRAY: PaintBox = { left: 811, right: 960, top: 372, bottom: 435 };
@@ -357,7 +359,7 @@ function _assertTextApart(session: Session): void {
     );
     assert.ok(
       baselineY < USED_PANEL.bottom ||
-        baselineY - CAPITAL_HEIGHT * fontSize > USED_PANEL.bottom + 1,
+        baselineY - CAPITAL_HEIGHT * fontSize > USED_PANEL_EDGE,
       `${session.name}: ${text} reaches up into the used panel`,
     );
   });

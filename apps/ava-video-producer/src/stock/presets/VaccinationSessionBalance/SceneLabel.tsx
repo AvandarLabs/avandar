@@ -1,4 +1,5 @@
 import { FitText } from "../../primitives/FitText/FitText";
+import { SESSION_LABEL } from "./sessionGeometry.constants";
 import type { TextFitHint } from "../../textFit/textFit.types";
 import type { ReactNode } from "react";
 
@@ -19,7 +20,7 @@ export function SceneLabel({
   x,
   y,
   width,
-  lines = 3,
+  lines = SESSION_LABEL.maxLines,
   color,
   anchor,
 }: Readonly<Props>): ReactNode {
@@ -30,10 +31,8 @@ export function SceneLabel({
       x={x}
       y={y}
       width={width}
-      fontSize={12}
+      {...SESSION_LABEL}
       maxLines={lines}
-      breakLongWords
-      normalizeWhitespace
       color={color}
       anchor={anchor}
     />
