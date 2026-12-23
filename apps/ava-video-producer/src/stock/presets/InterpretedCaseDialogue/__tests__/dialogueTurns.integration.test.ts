@@ -4,6 +4,7 @@ import test from "node:test";
 import { getQuarterFrames } from "../../PrivateCaseConversation/__tests__/makePresetStage";
 import {
   INPUT_NAMES,
+  getMotion,
   INPUTS,
   PARTS,
   readFrame,
@@ -14,7 +15,7 @@ import {
 } from "./dialogueStage";
 
 const MOTION_THEMES = themeNames.filter((name) => {
-  return !/line-height|lines|studio|avandar/.test(name);
+  return !/line-height|lines|studio|avandar|corners/.test(name);
 });
 
 function _isMounted({
@@ -52,10 +53,50 @@ function _assertCardOnCue({
   assert.equal(shown[shown.length - 1], 1, `${message} is not whole by ${end}`);
 }
 
+/** How much of a card is there, and of the link that comes with it. */
+function _readArrival({
+  part,
+  frame,
+  themeName,
+}: Readonly<{ part: Part; frame: number; themeName: string }>): {
+  opacity: number;
+  link: string | undefined;
+} {
+  const { cards, markup } = readFrame({
+    frame,
+    input: INPUTS.default,
+    themeName,
+  });
+  const turn = part.speaker === "participant" ? 0 : 1;
+  const link = new RegExp(`<g data-card-link="${turn}">.*?</g>`);
+  return {
+    opacity: cards[PARTS.indexOf(part)].opacity,
+    link: part.role === "original" ? undefined : markup.match(link)?.[0],
+  };
+}
+
 MOTION_THEMES.forEach((themeName) => {
   test(`each card is mounted on its cue and whole before the next under ${themeName}`, () => {
     PARTS.forEach((part) => {
       _assertCardOnCue({ part, name: "default", themeName });
+    });
+  });
+
+  test(`a card appears and its link grows for as long as the theme reveals under ${themeName}`, () => {
+    // The cue itself is still empty, and all is there before the next one.
+    const length = Math.min(19, getMotion(themeName).reveal.duration);
+    PARTS.forEach((part) => {
+      const [before, whole, settled] = [
+        part.cue + Math.max(0, length - 0.5),
+        part.cue + Math.max(1, length),
+        part.end,
+      ].map((frame) => {
+        return _readArrival({ part, frame, themeName });
+      });
+      const message = `${part.speaker} ${part.role}`;
+      assert.deepEqual(whole, settled, `${message} arrives late`);
+      assert.ok(before.opacity < 1, `${message} arrives early`);
+      assert.equal(before.link === settled.link, part.role === "original");
     });
   });
 
@@ -129,6 +170,15 @@ INPUT_NAMES.forEach((name) => {
     assert.ok(first.right < 480 && second.left > 480);
     assert.equal(first.top, second.top);
   });
+});
+
+test("a theme that reveals in two frames has the first card whole at f26", () => {
+  const [first] = readFrame({
+    frame: 26,
+    input: INPUTS.default,
+    themeName: "reveal-in-2",
+  }).cards;
+  assert.equal(first.opacity, 1);
 });
 
 test("at f28 only the participant's own words are there and only they gesture", () => {

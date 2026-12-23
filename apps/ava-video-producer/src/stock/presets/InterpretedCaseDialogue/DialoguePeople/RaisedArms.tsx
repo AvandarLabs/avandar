@@ -1,5 +1,6 @@
 import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { useDialogueLine } from "../useDialogueLine";
 import { DIALOGUE_SEATS } from "./DialoguePeople.constants";
 import type { ReactNode } from "react";
 
@@ -30,7 +31,7 @@ export function RaisedArms({
   color,
 }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
-  const scales = GraphicThemeHooks.useGraphicShapeScales();
+  const line = useDialogueLine("arms");
   if (raised === 0) {
     return undefined;
   }
@@ -44,7 +45,7 @@ export function RaisedArms({
         shape={{ kind: "path", d: arms.join(" ") }}
         profile={tokens.sketch.shape}
         stroke={color}
-        strokeWidth={scales.stroke(tokens.stroke.emphasis)}
+        strokeWidth={line}
         strokeLinecap="round"
       />
     </g>

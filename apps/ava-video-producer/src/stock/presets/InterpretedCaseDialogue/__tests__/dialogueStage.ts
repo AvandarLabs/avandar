@@ -109,11 +109,30 @@ const STAGE = makePresetStage<Input>({
       name: "data-line-height-5.2",
       semantic: { text: { graphic: { data: { lineHeight: 5.2 } } } },
     }),
+    ...[0, 2, 60].map((duration) => {
+      return makeClassicTheme({
+        name: `reveal-in-${duration}`,
+        semantic: { motion: { reveal: { duration } } },
+      });
+    }),
+    makeClassicTheme({
+      name: "round-card-corners",
+      semantic: { corner: { card: 9999 } },
+    }),
+    {
+      name: "thick-card-inter-studio",
+      themeId: "inter-studio",
+      patches: [
+        {
+          other: { video: { semantic: { stroke: { default: 12, scale: 3 } } } },
+        },
+      ],
+    },
   ],
 });
 
 /** The dialogue under each of its themes. */
-export const { themeNames, makeElement, draw } = STAGE;
+export const { themeNames, makeElement, draw, getMotion } = STAGE;
 
 /** Who may be speaking or interpreting. */
 export type Actor = "participant" | "worker" | "interpreter";

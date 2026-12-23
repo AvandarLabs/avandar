@@ -1,5 +1,7 @@
 import { SteadyRect } from "../../../primitives/SteadyShape/SteadyRect";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { useDialogueLine } from "../useDialogueLine";
+import { useCardRadius } from "./useCardRadius";
 import type { CardPlace, WordingRole } from "../getDialogueLayout";
 import type { ReactNode } from "react";
 
@@ -17,19 +19,19 @@ export function CardOutline({
   turnId,
   accent,
 }: Readonly<Props>): ReactNode {
-  const { color, corner, stroke } = GraphicThemeHooks.useGraphicTokens();
-  const scales = GraphicThemeHooks.useGraphicShapeScales();
-  const isOriginal = role === "original";
+  const { color } = GraphicThemeHooks.useGraphicTokens();
+  const line = useDialogueLine(role);
+  const radius = useCardRadius();
   return (
     <SteadyRect
       data-bubble={turnId}
       {...{ width, height }}
       x={left}
       y={top}
-      rx={scales.corner(corner.card)}
+      rx={radius}
       fill={color.surface}
-      stroke={isOriginal ? accent : color.accentAlt}
-      strokeWidth={scales.stroke(isOriginal ? stroke.default : stroke.hairline)}
+      stroke={role === "original" ? accent : color.accentAlt}
+      strokeWidth={line}
     />
   );
 }

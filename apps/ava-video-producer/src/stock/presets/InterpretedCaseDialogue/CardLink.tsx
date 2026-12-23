@@ -1,6 +1,7 @@
 import { Motion } from "../../../motion";
 import { SteadyShape } from "../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { useDialogueLine } from "./useDialogueLine";
 import type { LinkPlace } from "./getDialogueLayout";
 import type { ReactNode } from "react";
 
@@ -23,8 +24,8 @@ export function CardLink({
   place: { x1, y1, x2, y2 },
   progress,
 }: Readonly<Props>): ReactNode {
-  const { color, sketch, stroke } = GraphicThemeHooks.useGraphicTokens();
-  const scales = GraphicThemeHooks.useGraphicShapeScales();
+  const { color, sketch } = GraphicThemeHooks.useGraphicTokens();
+  const line = useDialogueLine("link");
   const length = Math.hypot(x2 - x1, y2 - y1);
   const [dx, dy] = [(x2 - x1) / length, (y2 - y1) / length];
   const tip = {
@@ -48,7 +49,7 @@ export function CardLink({
         }}
         profile={sketch.shape}
         stroke={color.accentAlt}
-        strokeWidth={scales.stroke(stroke.default)}
+        strokeWidth={line}
         strokeLinejoin="round"
       />
     </g>

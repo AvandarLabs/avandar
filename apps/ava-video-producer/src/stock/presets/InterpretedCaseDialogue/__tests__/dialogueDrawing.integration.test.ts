@@ -112,6 +112,26 @@ themeNames.forEach((themeName) => {
 });
 
 themeNames.forEach((themeName) => {
+  test(`every card shows its speaker, language and words under ${themeName}`, () => {
+    const { cards } = readFrame({
+      frame: 124,
+      input: INPUTS.default,
+      themeName,
+    });
+    cards.forEach(({ labels, speaker, role }) => {
+      const { people, turns } = INPUTS.default;
+      const turn = turns[speaker === "participant" ? 0 : 1];
+      assert.equal(labels.length, 3);
+      assert.equal(labels[0], people[speaker]);
+      assert.equal(
+        labels[2],
+        role === "original" ? turn.originalText : turn.interpretedText,
+      );
+    });
+  });
+});
+
+themeNames.forEach((themeName) => {
   test(`each link stays between its own two cards under ${themeName}`, () => {
     (["default", "changed"] as const).forEach((name) => {
       _assertLinksBetweenCards({

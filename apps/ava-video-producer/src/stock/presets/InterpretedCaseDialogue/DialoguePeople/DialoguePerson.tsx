@@ -13,7 +13,8 @@ type Props = {
 };
 
 const SIZE = 60;
-const LABEL = { y: 554, width: 262, bottom: 600 };
+/** Names end a little over the lower edge of the picture. */
+const LABEL = { y: 554, width: 262, bottom: 597 };
 const FONT_SIZE = 12;
 
 /** One seated person over their name. The worker faces the participant. */

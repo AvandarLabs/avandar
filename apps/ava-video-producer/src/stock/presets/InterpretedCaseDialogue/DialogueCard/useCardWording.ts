@@ -1,8 +1,9 @@
 import { getLastBaselineRise } from "../../../primitives/LabelInRoom/getLastBaselineRise";
 import { getLetterReachFromLayout } from "../../../primitives/LabelInRoom/getLetterReachFromLayout";
 import { useLabelInRoom } from "../../../primitives/LabelInRoom/useLabelInRoom";
-import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { ROLE_MARK_SIZE } from "../getDialogueLayout";
+import { useDialogueLine } from "../useDialogueLine";
+import { useCardRadius } from "./useCardRadius";
 import type { StockTextLayout } from "../../../contracts/stockTextLayout/stockTextLayout.types";
 import type { CardPlace, WordingRole } from "../getDialogueLayout";
 import type { Input } from "../InterpretedCaseDialogue.schema";
@@ -32,7 +33,7 @@ const STEPS = { speaker: 21, language: 17, words: 23 };
 /** What two lines of a name need under their first baseline. */
 const NAME_ROOM = 21;
 /** Keeps the words off the card's lower edge in the heaviest lines. */
-const BOTTOM_ROOM = 3.5;
+const BOTTOM_ROOM = 6;
 const NAME_SIZE = 12;
 /** An interpretation is an echo, one step smaller than the original. */
 const WORDS_SIZE = { original: 14, interpreted: 12 } as const;
@@ -43,14 +44,9 @@ function _getRise(fitted: StockTextLayout | undefined): number {
 
 /** The rounded outline that every text of a card must stay inside. */
 function useCardContainer({ role, place }: Pick<Options, "role" | "place">) {
-  const { corner, stroke } = GraphicThemeHooks.useGraphicTokens();
-  const scales = GraphicThemeHooks.useGraphicShapeScales();
-  const line = role === "original" ? stroke.default : stroke.hairline;
-  return {
-    ...place,
-    radius: scales.corner(corner.card),
-    stroke: scales.stroke(line) / 2,
-  };
+  const radius = useCardRadius();
+  const line = useDialogueLine(role);
+  return { ...place, radius, stroke: line / 2 };
 }
 
 /** Whose language the words are in: an interpretation is in the listener's. */

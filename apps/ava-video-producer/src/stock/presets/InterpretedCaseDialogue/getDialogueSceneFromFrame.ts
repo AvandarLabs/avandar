@@ -22,64 +22,79 @@ const CUES: ReadonlyArray<Record<WordingRole, number>> = [
   { original: 24, interpreted: 44 },
   { original: 80, interpreted: 100 },
 ];
-const REVEAL_LENGTH = 10;
+/** A card is whole before the next cue, however slowly the theme reveals. */
+const LONGEST_REVEAL = 19;
 /** When the arms go down again, and when they are down at the latest. */
 const GESTURE = { lowering: 12, latestEnd: 19 };
 
 type SceneMotion = Pick<
   VideoMotion,
-  "scale" | "chip" | "reveal" | "travel" | "entrance" | "depart"
+  "chip" | "reveal" | "travel" | "entrance" | "depart"
 >;
 
-function _getWordingState({
-  frame,
-  motion,
-  cue,
-}: Readonly<{
+type WordingOptions = { frame: number; motion: SceneMotion; cue: number };
+
+type StepOptions = {
   frame: number;
   motion: SceneMotion;
-  cue: number;
-}>): WordingState {
-  const getShare = ({
+  from: number;
+  length: number;
+  curve: "reveal" | "travel" | "entrance" | "depart";
+};
+
+/** How far one step has come, with the easing the theme gives such a step. */
+function _getShare({
+  frame,
+  motion,
+  from,
+  length,
+  curve,
+}: Readonly<StepOptions>): number {
+  return getForwardProgress({
+    frame,
     from,
-    length,
-    curve,
-  }: Readonly<{
-    from: number;
-    length: number;
-    curve: "reveal" | "travel" | "entrance" | "depart";
-  }>): number => {
-    return getForwardProgress({
-      frame,
-      from,
-      to: from + length,
-      easing: getLandingEasingFromCurve(motion[curve].easing),
-    });
-  };
+    to: from + length,
+    easing: getLandingEasingFromCurve(motion[curve].easing),
+  });
+}
+
+/** The arms of whoever says it go up on the cue and down again. */
+function _getGesture({ frame, motion, cue }: Readonly<WordingOptions>): number {
   const { lowering, latestEnd } = GESTURE;
-  const revealLength = motion.scale(REVEAL_LENGTH);
-  const raised = getShare({
+  const raised = _getShare({
+    frame,
+    motion,
     from: cue,
     length: Math.min(lowering, motion.chip),
     curve: "entrance",
   });
-  const lowered = getShare({
+  const lowered = _getShare({
+    frame,
+    motion,
     from: cue + lowering,
     length: Math.min(latestEnd - lowering, motion.chip),
     curve: "depart",
   });
+  return raised * (1 - lowered);
+}
+
+function _getWordingState(options: Readonly<WordingOptions>): WordingState {
+  const { frame, motion, cue } = options;
+  const length = Math.min(LONGEST_REVEAL, motion.reveal.duration);
+  const arrival = { frame, motion, from: cue, length };
   return {
     isMounted: frame >= cue,
-    opacity: getShare({ from: cue, length: revealLength, curve: "reveal" }),
-    linked: getShare({ from: cue, length: revealLength, curve: "travel" }),
-    gesture: raised * (1 - lowered),
+    opacity: _getShare({ ...arrival, curve: "reveal" }),
+    linked: _getShare({ ...arrival, curve: "travel" }),
+    gesture: _getGesture(options),
   };
 }
 
 /**
  * The dialogue on one frame, for `InterpretedCaseDialogue`. A card, its link
- * and the arms of whoever says it all start on one cue. The arms are down
- * again before the next cue, so only one person ever gestures.
+ * and the arms of whoever says it all start on one cue. The card and the link
+ * take as long as the theme reveals things. The arms are down again before the
+ * next cue, so only one person ever gestures.
  */
 export function getDialogueSceneFromFrame({
   frame,
