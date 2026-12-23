@@ -98,8 +98,11 @@ function _readLayout(handle) {
         ? assigned
         : [...(node.shadowRoot ?? node).childNodes];
     };
+    let hasGeneratedContent = false;
     // An inline element's own rects are its lines of text, whatever the size
     // of an image or block in it. Playwright goes by what it holds instead.
+    // That includes `::before` and `::after`, which only the element's own
+    // rects show a script.
     const getRects = (node) => {
       if (node.nodeType === 3) {
         const range = node.ownerDocument.createRange();
@@ -111,9 +114,16 @@ function _readLayout(handle) {
       }
       const { display } = defaultView.getComputedStyle(node);
       const children = getDrawnChildren(node);
+      const isGenerating =
+        ["contents", "inline"].includes(display) &&
+        ["::before", "::after"].some((pseudo) => {
+          return defaultView.getComputedStyle(node, pseudo).content !== "none";
+        });
+      hasGeneratedContent ||= isGenerating;
       const isInlineBox =
         display === "contents" ||
         (display === "inline" &&
+          !isGenerating &&
           children.length > 0 &&
           !node.matches("audio, canvas, iframe, object, svg, svg *, video"));
       return isInlineBox
@@ -121,10 +131,12 @@ function _readLayout(handle) {
         : [...node.getClientRects()];
     };
     const style = defaultView.getComputedStyle(element);
+    const rects = getRects(element).map(({ x, y, width, height }) => {
+      return { x, y, width, height };
+    });
     return {
-      rects: getRects(element).map(({ x, y, width, height }) => {
-        return { x, y, width, height };
-      }),
+      rects,
+      hasGeneratedContent,
       borderOffset: {
         left: Number.parseFloat(style.borderLeftWidth) || 0,
         top: Number.parseFloat(style.borderTopWidth) || 0,
@@ -135,8 +147,11 @@ function _readLayout(handle) {
 }
 
 /**
- * Returns the element's viewport `rect` and the `point` Playwright would
- * click without scrolling further, or a null `point` when it is off screen.
+ * Returns the element's viewport `rect` and the `point` a click will land on
+ * without scrolling further, or a null `point` when it is off screen. The
+ * click must use the returned `position`. When the scene passed none, it is
+ * only set for an element with `::before` or `::after` content: Playwright
+ * may click the middle of that, and a script cannot measure where it is.
  */
 async function _measureClickPoint({ locator, viewport, position }) {
   const rect = await getVisibleRect({ locator, viewport });
@@ -144,7 +159,8 @@ async function _measureClickPoint({ locator, viewport, position }) {
     await locator.elementHandle(),
   );
   const [{ handle, placement }] = placedElements;
-  const { rects, borderOffset, ignoresPointer } = await _readLayout(handle);
+  const { rects, hasGeneratedContent, borderOffset, ignoresPointer } =
+    await _readLayout(handle);
   const point = position
     ? getTargetPointFromRect({ rect, position, borderOffset })
     : getVisibleCenterFromRects({
@@ -159,9 +175,17 @@ async function _measureClickPoint({ locator, viewport, position }) {
         viewport,
       });
   const isVisible = point && isPointInViewport({ point, viewport });
+  const generatedPosition =
+    hasGeneratedContent && isVisible
+      ? {
+          x: point.x - rect.x - borderOffset.left,
+          y: point.y - rect.y - borderOffset.top,
+        }
+      : null;
   return {
     rect,
     point: isVisible ? point : null,
+    position: position ?? generatedPosition,
     placedElements,
     ignoresPointer,
   };
@@ -265,7 +289,7 @@ async function _scrollWithTrialHover({
 /**
  * Scrolls to where Playwright would click a located element, and returns that
  * viewport `point` with the element's `rect`. Use it to put the cursor where a
- * click will land.
+ * click will land, and pass the returned `position`, if any, to that click.
  *
  * Throws when the viewer could not see the point, or when something else
  * covers it, unless `force` is set as it will be for the click. Pass
@@ -281,26 +305,33 @@ export async function scrollToClickPoint({
 }) {
   await scrollToTarget({ locator, viewport });
   const target = { locator, viewport, position };
-  const { rect, point, placedElements, ignoresPointer } =
-    await _measureClickPoint(target);
+  const measured = await _measureClickPoint(target);
+  const { rect, point, placedElements, ignoresPointer } = measured;
   const cover = await _getCover({ placedElements, point });
   const isForced =
     force || (canStayCovered && (ignoresPointer || cover !== "pinned"));
   // Forced, Playwright skips its own hit test. Without a position it then has
   // nothing left to scroll to either.
   if (point && (cover === "nothing" || (isForced && !position))) {
-    return { rect, point };
+    return { rect, point, position: measured.position };
   }
   await _scrollWithTrialHover({
     locator,
-    position,
+    position: measured.position,
     timeout,
     isForced,
     canStayCovered,
   });
-  const scrolled = await _measureClickPoint(target);
+  const scrolled = await _measureClickPoint({
+    ...target,
+    position: measured.position,
+  });
   if (!scrolled.point) {
     throw createOutsideViewportError({ locator, viewport });
   }
-  return { rect: scrolled.rect, point: scrolled.point };
+  return {
+    rect: scrolled.rect,
+    point: scrolled.point,
+    position: scrolled.position,
+  };
 }

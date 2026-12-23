@@ -25,30 +25,30 @@ export function createPointerApi({
 }) {
   const pointAt = async (locator, { position = null, ...options }) => {
     assertSinglePage({ name, state });
-    const { rect, point } = await scrollToClickPoint({
+    const target = await scrollToClickPoint({
       ...options,
       locator,
       viewport,
       position,
     });
+    const { rect, point } = target;
     const focusRect = getClickFocusRectFromTarget({ rect, point, position });
     await overlayState.update({ cursor: { x: point.x, y: point.y } });
     await callOverlay("focus", "click", focusRect, CLICK_FOCUS_MS);
     await callOverlay("moveCursor", point.x, point.y);
-    return { rect, point };
+    return target;
   };
   const click = async (locator, options = {}) => {
     const { position, force, timeout } = options;
-    const { rect, point } = await pointAt(locator, {
-      position,
-      force,
-      timeout,
-    });
+    const target = await pointAt(locator, { position, force, timeout });
+    const { rect, point } = target;
     await page.waitForTimeout(PRE_CLICK_SECONDS * 1000);
     await callOverlay("clickEffect", point.x, point.y, rect);
     state.clicks.push({ seconds: now() });
     await page.waitForTimeout(CLICK_EFFECT_LEAD_SECONDS * 1000);
-    await locator.click(options);
+    await locator.click(
+      target.position ? { ...options, position: target.position } : options,
+    );
     await page.waitForTimeout(POST_CLICK_SECONDS * 1000);
     assertSinglePage({ name, state });
   };
