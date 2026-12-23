@@ -14322,6 +14322,13 @@ msgstr "Panga upya {valueName}"
 msgid "No records are assigned to this person"
 msgstr "Hakuna rekodi zilizokabidhiwa kwa mtu huyu"
 
+#: src/views/DashboardApp/DashboardShareModal/useDashboardPublishingControl/usePublishDashboardMutation/usePublishDashboardMutation.ts
+msgid "The map \"{mapName}\" uses the same column for symbol size and color, "
+"but the popup leaves that column out, so publishing would reveal its "
+"values. Before publishing, open the map and either include the column in "
+"the popup or use different columns for size and color on: {layerNames}."
+msgstr ""
+
 #: src/views/DashboardApp/DashboardShareModal/PublishingActions/PrimaryActionLabel.tsx
 msgid "Update & republish"
 msgstr "Sasisha & chapisha tena"

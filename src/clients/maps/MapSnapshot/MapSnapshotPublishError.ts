@@ -12,11 +12,16 @@ import type { AvaMap } from "$/models/AvaMap/AvaMap";
  *   never goes public (a bound coordinate or geometry column, or a places
  *   layer's `place_id`), so its legend would list private values. The author
  *   colors the layer by another column first.
+ * - `sizesAndColorsByHiddenColumn`: one column sets both a layer's symbol
+ *   sizes and its color, and the layer's popup leaves that column out.
+ *   Symbols are sized from raw values, so publishing would disclose them. The
+ *   author shows the column in the popup or uses different columns first.
  */
 export type MapSnapshotPublishReason =
   | "filtersNoLongerApply"
   | "cannotEditMap"
-  | "colorsByPrivateColumn";
+  | "colorsByPrivateColumn"
+  | "sizesAndColorsByHiddenColumn";
 
 function _buildPublishErrorMessage(
   options: Readonly<{
@@ -32,6 +37,8 @@ function _buildPublishErrorMessage(
       return `Cannot publish map ${options.mapId}: the publisher cannot edit it, so its jitter salt is unavailable.`;
     case "colorsByPrivateColumn":
       return `Cannot publish map ${options.mapId}: color is classified by a forbidden column on ${options.layerNames.join(", ")}.`;
+    case "sizesAndColorsByHiddenColumn":
+      return `Cannot publish map ${options.mapId}: size and color share a column the popup leaves out on ${options.layerNames.join(", ")}.`;
   }
 }
 

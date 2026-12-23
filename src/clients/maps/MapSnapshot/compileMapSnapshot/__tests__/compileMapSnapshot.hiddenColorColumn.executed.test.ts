@@ -306,36 +306,33 @@ describe("compileMapSnapshot with a color column its popup leaves out", () => {
     },
   );
 
-  it("still publishes the value when it also sizes the layer's symbols", async () => {
+  it("refuses to publish when the column also sizes the layer's symbols", async () => {
     const base = _createCodeColoredLayer({
       color: GRADUATED_COLOR,
       geometryType: "latLng",
     });
     const codeColumnId = base.source.queryColumns.at(-1)!.id;
-    const { stored } = await _publishAndRead({
-      layer: {
-        ...base,
-        symbology: {
-          type: "proportionalSymbol",
-          value: codeColumnId,
-          minRadius: 4,
-          maxRadius: 20,
-          scale: "sqrt",
-          stroke: { width: 1, color: "#ffffff" },
-          color: _createColor({
-            color: GRADUATED_COLOR,
-            columnId: codeColumnId,
-          }),
-        },
-      },
-      valuesSql: GRADUATED_COLOR.valuesSql,
-    });
 
-    expect(getFeatures(stored).map(prop("properties"))).toMatchObject([
-      { code: 1.5 },
-      { code: 7.125 },
-      { code: 40.25 },
-    ]);
+    await expect(
+      _publishAndRead({
+        layer: {
+          ...base,
+          symbology: {
+            type: "proportionalSymbol",
+            value: codeColumnId,
+            minRadius: 4,
+            maxRadius: 20,
+            scale: "sqrt",
+            stroke: { width: 1, color: "#ffffff" },
+            color: _createColor({
+              color: GRADUATED_COLOR,
+              columnId: codeColumnId,
+            }),
+          },
+        },
+        valuesSql: GRADUATED_COLOR.valuesSql,
+      }),
+    ).rejects.toMatchObject({ reason: "sizesAndColorsByHiddenColumn" });
   });
 });
 
