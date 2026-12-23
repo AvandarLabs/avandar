@@ -31,9 +31,10 @@ function _createPublicQueryColumn(column: QueryColumn.T): QueryColumn.T {
 /**
  * The color a public page paints a layer with when its popup leaves the color
  * column out. A published feature carries its class number, so a category's
- * value, or a class bound that no legend shows, would tell a reader what the
- * feature's hidden value is. The page colors features by class number, so
- * each class keeps its color and position.
+ * value or a manual class bound would tell a reader what the feature's hidden
+ * value is. The page colors features by class number, so each class keeps its
+ * color and position. Its label, and the Other label, stay only for a visible
+ * legend.
  */
 function _createPublicColor({
   color,
@@ -52,9 +53,10 @@ function _createPublicColor({
           label: isLegendHidden ? "" : category.label,
         };
       }),
+      other: isLegendHidden ? { ...color.other, label: "" } : color.other,
     };
   }
-  if (color.type !== "graduated" || !isLegendHidden) {
+  if (color.type !== "graduated") {
     return color;
   }
   const { classification } = color;
@@ -72,32 +74,36 @@ function _createPublicColor({
             }),
           }
         : classification,
-    classLabels: color.classLabels.map(() => {
-      return undefined;
-    }),
+    classLabels: isLegendHidden
+      ? color.classLabels.map(() => {
+          return undefined;
+        })
+      : color.classLabels,
   };
 }
 
 /**
- * Hides a layer's color values from the public page when its popup leaves the
- * color column out, along with its legend's rows and bounds when that legend
- * is hidden. Any other layer is returned as it is.
+ * Hides a layer's color values and class bounds from the public page when its
+ * popup leaves the color column out, along with its legend's rows when that
+ * legend is hidden. Any other layer is returned as it is.
  */
 function _withoutHiddenColorValues(layer: MapLayer.T): MapLayer.T {
   const { symbology } = layer;
   if (symbology.type === "heatmap" || !isColorColumnHiddenFromPopup(layer)) {
     return layer;
   }
-  // A visible legend keeps its labels, rows, and bounds, because the page
-  // draws it. A hidden one is never drawn, and its rows and bounds can be the
-  // column's real values. Do not use `MapLayerUpdates.withLayerColor`
-  // here: it clears a visible legend too.
+  // The page draws a visible legend from its rows, which already hold each
+  // class's label, and never reads the bounds. The bounds, and a hidden
+  // legend's rows, can be the column's real values. Do not use
+  // `MapLayerUpdates.withLayerColor` here: it clears a visible legend's rows.
   const isLegendHidden = layer.legend.position === "hidden";
   return {
     ...layer,
-    legend: isLegendHidden
-      ? { ...layer.legend, breaks: [], entries: [] }
-      : layer.legend,
+    legend: {
+      ...layer.legend,
+      breaks: [],
+      entries: isLegendHidden ? [] : layer.legend.entries,
+    },
     symbology: {
       ...symbology,
       color: _createPublicColor({ color: symbology.color, isLegendHidden }),
@@ -131,10 +137,10 @@ function _createPublicLayer(layer: MapLayer.T): MapLayer.T {
  * that were published, and each keeps its styling, binding, legend, and the
  * query column names the renderer resolves paint and popup columns through.
  * Each loses its data source, filters, joins, dataset column metadata,
- * displacement radius, and the category values of a color column its popup
- * leaves out, none of which the page has any reason to see. When that
- * layer's legend is hidden too, it also loses its legend rows, category and
- * class labels, and class bounds.
+ * displacement radius, and the category values and class bounds of a color
+ * column its popup leaves out, none of which the page has any reason to see.
+ * When that layer's legend is hidden too, it also loses its legend rows and
+ * its category, Other, and class labels.
  *
  * @param params The map config and the layers that were published.
  * @param params.config The map's config, with legends already baked in.

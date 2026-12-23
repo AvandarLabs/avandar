@@ -45,6 +45,12 @@ const COLOR: MapLayer.Color = {
   noData: { color: "#ced4da", label: "" },
 };
 
+/** `COLOR` with the one address outside its categories typed as Other. */
+const COLOR_WITH_ADDRESS_AS_OTHER: MapLayer.Color = {
+  ...COLOR,
+  other: { ...COLOR.other, label: "5 Unlisted Way" },
+};
+
 /** A displaced point layer colored by `address`. */
 function _createAddressColoredLayer(
   popupColumnIds: MapLayer.T["popup"]["columnIds"],
@@ -157,6 +163,72 @@ describe("compileMapSnapshot with a categorical column its popup leaves out", ()
       makeColorExpressionFromColor(COLOR),
     );
   });
+
+  it("publishes no address typed as the Other label when the legend is hidden", async () => {
+    const layer = _withHiddenLegend(
+      MapLayerUpdates.withLayerColor({
+        layer: _createAddressColoredLayer([NAME_COLUMN.id]),
+        color: COLOR_WITH_ADDRESS_AS_OTHER,
+      }),
+    );
+
+    const { fileText, stored } = await publishAndRead(
+      compileMapSnapshot,
+      layer,
+    );
+
+    ROWS.map(prop("address")).forEach((address) => {
+      expect(fileText).not.toContain(address);
+    });
+    expect(
+      getFeatures(stored).map((feature) => {
+        return feature.properties?.__avandar_class_index;
+      }),
+    ).toEqual([0, 1, 2]);
+    expect(makeColorExpressionFromColor(getStoredColor(stored))).toEqual(
+      makeColorExpressionFromColor(COLOR_WITH_ADDRESS_AS_OTHER),
+    );
+    expect(layer.symbology).toMatchObject({
+      color: COLOR_WITH_ADDRESS_AS_OTHER,
+    });
+  });
+
+  it.each([
+    {
+      condition: "the legend is visible",
+      popupColumnIds: [NAME_COLUMN.id],
+      legendPosition: "bottomLeft",
+    },
+    {
+      condition: "the popup shows the column",
+      popupColumnIds: [NAME_COLUMN.id, ADDRESS_COLUMN.id],
+      legendPosition: "hidden",
+    },
+  ] as const)(
+    "keeps the Other label when $condition",
+    async ({ popupColumnIds, legendPosition }) => {
+      const { stored } = await publishAndRead(
+        compileMapSnapshot,
+        MapLayerUpdates.withLegend({
+          layer: MapLayerUpdates.withLayerColor({
+            layer: _createAddressColoredLayer(popupColumnIds),
+            color: COLOR_WITH_ADDRESS_AS_OTHER,
+          }),
+          legend: { position: legendPosition },
+        }),
+      );
+
+      expect(getStoredColor(stored)).toMatchObject({
+        other: { color: "#969696", label: "5 Unlisted Way" },
+      });
+      expect(stored.config.layers[0]!.legend.entries.at(-1)).toEqual({
+        type: "value",
+        color: "#969696",
+        label: "5 Unlisted Way",
+        count: 1,
+      });
+    },
+  );
 
   it("keeps a hidden legend's rows when the popup shows the column", async () => {
     const { stored } = await publishAndRead(

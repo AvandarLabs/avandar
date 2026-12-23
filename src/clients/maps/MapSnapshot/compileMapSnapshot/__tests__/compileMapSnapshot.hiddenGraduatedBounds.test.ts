@@ -1,7 +1,12 @@
 import { prop } from "@avandar/utils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
-import { createTextQueryColumn } from "@/clients/maps/MapSnapshot/compileMapSnapshot/compileMapSnapshot.fixtures";
+import {
+  createFeature,
+  createGeometryLayer,
+  createTextQueryColumn,
+  UNIT_CELL,
+} from "@/clients/maps/MapSnapshot/compileMapSnapshot/compileMapSnapshot.fixtures";
 import { makeColorExpressionFromColor } from "@/views/GisApp/layers/makeMapSpecFromLayerSpecs/makeLayerSpecFromMapLayer/makeColorExpressionFromColor";
 import { createQueryableLayer } from "@/views/GisApp/layers/useMapLayersData/useMapLayersData.fixtures";
 import {
@@ -64,7 +69,46 @@ const CLASSIFICATIONS: ReadonlyArray<{
   },
 ];
 
-function _createColor(classification: MapLayer.Classification): MapLayer.Color {
+/** Labels that name each class without its bounds. */
+const NAMED_CLASS_LABELS = ["Low", "Mid", "High"];
+
+const STROKE = { width: 1, color: "#ffffff" };
+
+/** A line layer's and a polygon layer's shape and paint. */
+const SHAPES: ReadonlyArray<{
+  family: "line" | "polygon";
+  geometry: GeoJSON.Geometry;
+  createSymbology: (color: MapLayer.Color) => MapLayer.Symbology;
+}> = [
+  {
+    family: "line",
+    geometry: {
+      type: "LineString",
+      coordinates: [
+        [0, 0],
+        [1, 1],
+      ],
+    },
+    createSymbology: (color) => {
+      return { type: "line", color, stroke: STROKE };
+    },
+  },
+  {
+    family: "polygon",
+    geometry: UNIT_CELL,
+    createSymbology: (color) => {
+      return { type: "fill", color, stroke: STROKE, opacity: 0.5 };
+    },
+  },
+];
+
+function _createColor({
+  classification,
+  classLabels = [undefined, undefined, "40.25 and up"],
+}: Readonly<{
+  classification: MapLayer.Classification;
+  classLabels?: ReadonlyArray<string | undefined>;
+}>): MapLayer.Color {
   return {
     type: "graduated",
     value: { type: "queryColumn", column: CODE_COLUMN.id },
@@ -72,7 +116,7 @@ function _createColor(classification: MapLayer.Classification): MapLayer.Color {
     classification,
     normalization: undefined,
     noData: { color: "#ced4da", label: "" },
-    classLabels: [undefined, undefined, "40.25 and up"],
+    classLabels,
   };
 }
 
@@ -82,6 +126,7 @@ function _createCodeColoredLayer(
     classification: MapLayer.Classification;
     popupColumnIds: readonly QueryColumn.Id[];
     legendPosition: MapLayer.Legend["position"];
+    classLabels?: ReadonlyArray<string | undefined>;
   }>,
 ): MapLayer.T {
   const base = createQueryableLayer();
@@ -94,8 +139,11 @@ function _createCodeColoredLayer(
     symbology: {
       type: "circle",
       radius: MapLayer.defaultSymbolRadius,
-      stroke: { width: 1, color: "#ffffff" },
-      color: _createColor(options.classification),
+      stroke: STROKE,
+      color: _createColor({
+        classification: options.classification,
+        classLabels: options.classLabels,
+      }),
     },
     legend: { ...base.legend, position: options.legendPosition },
     popup: { columnIds: options.popupColumnIds, action: undefined },
@@ -145,50 +193,133 @@ describe("compileMapSnapshot with a graduated column", () => {
         }),
       ).toEqual(classIndexes);
       expect(makeColorExpressionFromColor(getStoredColor(stored))).toEqual(
-        makeColorExpressionFromColor(_createColor(classification)),
+        makeColorExpressionFromColor(_createColor({ classification })),
       );
     },
   );
 
-  it.each([
-    {
-      condition: "the legend is visible",
-      popupColumnIds: [NAME_COLUMN.id],
-      legendPosition: "bottomLeft",
-    },
-    {
-      condition: "the popup shows the column",
-      popupColumnIds: [NAME_COLUMN.id, CODE_COLUMN.id],
-      legendPosition: "hidden",
-    },
-  ] as const)(
-    "keeps the class bounds when $condition",
-    async ({ popupColumnIds, legendPosition }) => {
-      const classification: MapLayer.Classification = {
-        method: "manual",
-        breaks: [7.125, 40.25],
-      };
-      const { stored } = await publishAndRead(
+  it.each(CLASSIFICATIONS)(
+    "publishes no $method bound when a visible legend names its classes",
+    async ({ classification, bounds, classIndexes }) => {
+      const { fileText, stored } = await publishAndRead(
         compileMapSnapshot,
         _createCodeColoredLayer({
           classification,
-          popupColumnIds,
-          legendPosition,
+          popupColumnIds: [NAME_COLUMN.id],
+          legendPosition: "bottomLeft",
+          classLabels: NAMED_CLASS_LABELS,
         }),
       );
 
-      const { legend } = stored.config.layers[0]!;
-      expect(getStoredColor(stored)).toEqual(_createColor(classification));
-      expect(legend.breaks).toEqual([
-        { upper: 7.125 },
-        { lower: 7.125, upper: 40.25 },
-        { lower: 40.25 },
-      ]);
-      expect(legend.entries.map(prop("label"))).toEqual([
-        "< 7.125",
-        "7.125 to 40.25",
-        "40.25 and up",
+      [...ROWS.map(prop("code")).map(String), ...bounds].forEach((value) => {
+        expect(fileText).not.toContain(value);
+      });
+      expect(
+        stored.config.layers[0]!.legend.entries.map(prop("label")),
+      ).toEqual(NAMED_CLASS_LABELS);
+      expect(
+        getFeatures(stored).map((feature) => {
+          return feature.properties?.__avandar_class_index;
+        }),
+      ).toEqual(classIndexes);
+      expect(makeColorExpressionFromColor(getStoredColor(stored))).toEqual(
+        makeColorExpressionFromColor(_createColor({ classification })),
+      );
+    },
+  );
+
+  it.each(SHAPES)(
+    "publishes no bound of a $family layer when a visible legend names its classes",
+    async ({ family, geometry, createSymbology }) => {
+      mockDuckDb(runQueryMock, {
+        features: ROWS.map(({ facility_name, code }) => {
+          return createFeature(geometry, { facility_name, code });
+        }),
+      });
+      const base = createGeometryLayer({
+        family,
+        sensitivity: { mode: "exact" },
+      });
+      const layer = {
+        ...base,
+        source: {
+          ...base.source,
+          queryColumns: [...base.source.queryColumns, NAME_COLUMN, CODE_COLUMN],
+        },
+        symbology: createSymbology(
+          _createColor({
+            classification: { method: "quantile", classCount: 3 },
+            classLabels: NAMED_CLASS_LABELS,
+          }),
+        ),
+        popup: { columnIds: [NAME_COLUMN.id], action: undefined },
+      } as MapLayer.T;
+
+      const { fileText, stored } = await publishAndRead(
+        compileMapSnapshot,
+        layer,
+      );
+
+      expect(fileText).not.toContain("7.125");
+      expect(fileText).not.toContain("40.25");
+      expect(
+        stored.config.layers[0]!.legend.entries.map(prop("label")),
+      ).toEqual(NAMED_CLASS_LABELS);
+      expect(getFeatures(stored).map(prop("properties"))).toEqual([
+        { facility_name: "Clinic 0", __avandar_class_index: 0 },
+        { facility_name: "Clinic 1", __avandar_class_index: 1 },
+        { facility_name: "Clinic 2", __avandar_class_index: 2 },
       ]);
     },
   );
+
+  it("keeps the ranges a visible legend shows as its labels", async () => {
+    const { stored } = await publishAndRead(
+      compileMapSnapshot,
+      _createCodeColoredLayer({
+        classification: { method: "manual", breaks: [7.125, 40.25] },
+        popupColumnIds: [NAME_COLUMN.id],
+        legendPosition: "bottomLeft",
+      }),
+    );
+
+    const { legend } = stored.config.layers[0]!;
+    expect(getStoredColor(stored)).toEqual(
+      _createColor({ classification: { method: "manual", breaks: [0, 1] } }),
+    );
+    expect(legend.breaks).toEqual([]);
+    expect(legend.entries).toEqual([
+      { type: "value", color: "#eff3ff", label: "< 7.125", count: 1 },
+      { type: "value", color: "#6baed6", label: "7.125 to 40.25", count: 1 },
+      { type: "value", color: "#08519c", label: "40.25 and up", count: 1 },
+    ]);
+  });
+
+  it("keeps the class bounds when the popup shows the column", async () => {
+    const classification: MapLayer.Classification = {
+      method: "manual",
+      breaks: [7.125, 40.25],
+    };
+    const { stored } = await publishAndRead(
+      compileMapSnapshot,
+      _createCodeColoredLayer({
+        classification,
+        popupColumnIds: [NAME_COLUMN.id, CODE_COLUMN.id],
+        legendPosition: "hidden",
+      }),
+    );
+
+    const { legend } = stored.config.layers[0]!;
+    expect(getStoredColor(stored)).toEqual(_createColor({ classification }));
+    expect(legend.breaks).toEqual([
+      { upper: 7.125 },
+      { lower: 7.125, upper: 40.25 },
+      { lower: 40.25 },
+    ]);
+    expect(legend.entries.map(prop("label"))).toEqual([
+      "< 7.125",
+      "7.125 to 40.25",
+      "40.25 and up",
+    ]);
+  });
 });
