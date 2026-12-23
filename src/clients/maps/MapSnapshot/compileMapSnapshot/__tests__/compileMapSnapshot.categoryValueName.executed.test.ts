@@ -86,6 +86,51 @@ function _createCodeColoredLayer(
   };
 }
 
+/**
+ * A point layer whose WKT `shape` column is its geometry and whose BIGINT
+ * `code` column colors it.
+ */
+function _createGeometryColoredLayer(): MapLayer.Standard {
+  const base = createQueryableLayer();
+  const shapeColumn = createTextQueryColumn("shape");
+  const textCodeColumn = createTextQueryColumn("code");
+  const codeColumn = {
+    ...textCodeColumn,
+    baseColumn: { ...textCodeColumn.baseColumn, dataType: "bigint" },
+  } as QueryColumn.T;
+  return {
+    ...base,
+    source: {
+      ...base.source,
+      queryColumns: [shapeColumn, codeColumn],
+    },
+    geoBinding: {
+      type: "geometryColumn",
+      column: shapeColumn.id,
+      encoding: "wkt",
+      family: "point",
+      simplification: undefined,
+      sourceCrs: undefined,
+    },
+    symbology: {
+      type: "circle",
+      radius: MapLayer.defaultSymbolRadius,
+      stroke: { width: 1, color: "#ffffff" },
+      color: {
+        type: "categorical",
+        value: { type: "queryColumn", column: codeColumn.id },
+        categories: [
+          { value: "9007199254740992", label: "", color: "#0072b2" },
+          { value: "9007199254740993", label: "", color: "#e69f00" },
+        ],
+        other: { color: "#969696", label: "Other" },
+        noData: { color: "#ced4da", label: "" },
+      },
+    },
+    popup: { columnIds: [], action: undefined },
+  };
+}
+
 /** Adds a queried text column to `layer` under `name`. */
 function _withUnrelatedColumn(
   options: Readonly<{ layer: MapLayer.Standard; name: string }>,
@@ -133,6 +178,28 @@ function _executeAgainstCodes(
         );
       }),
     );
+  });
+}
+
+/**
+ * Runs the layer's real SQL over three WKT points. Two carry the BIGINT code
+ * that a double cannot tell apart from its neighbor.
+ */
+function _executeAgainstShapePoints(layer: MapLayer.T): void {
+  runQueryMock.mockImplementation(async ({ rawSql }: { rawSql: string }) => {
+    const rows = await withDuckDb(async (connection) => {
+      await connection.run("INSTALL spatial; LOAD spatial;");
+      await connection.run(
+        `CREATE TABLE "${layer.source.dataSource!.id}" AS SELECT * FROM
+          (VALUES
+            ('POINT (10 10)', 9007199254740992::BIGINT),
+            ('POINT (10.0001 10.0001)', 9007199254740992::BIGINT),
+            ('POINT (-70 40)', 9007199254740993::BIGINT)
+          ) AS t(shape, code)`,
+      );
+      return (await connection.runAndReadAll(rawSql)).getRowObjects();
+    });
+    return createQueryResult(rows);
   });
 }
 
@@ -196,5 +263,19 @@ describe("compileMapSnapshot with a source column named like the computed catego
       ["9007199254740993", 1],
     ]);
     expect(JSON.stringify(snapshot.layers)).not.toContain(UNRELATED_VALUE);
+  });
+
+  it("keeps adjacent BIGINT categories apart on a geometry-column layer", async () => {
+    const colored = _createGeometryColoredLayer();
+    const name = CategoryValueProperty.getNameFromLayer(colored)!;
+    _executeAgainstShapePoints(colored);
+
+    const snapshot = await compileTestSnapshot(compileMapSnapshot, [colored]);
+
+    expect(snapshot.layers[0]?.categoryValueName).toBe(name);
+    expect(_getPublicLegendCounts(snapshot)).toEqual([
+      ["9007199254740992", 2],
+      ["9007199254740993", 1],
+    ]);
   });
 });
