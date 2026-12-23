@@ -90,8 +90,9 @@ function _getBand(options: SceneFrame): HTMLElement | null {
   return _drawScene(options).querySelector("[data-wipe-band]");
 }
 
-function _getRing(options: SceneFrame): SVGCircleElement | null {
-  return _drawScene(options).querySelector("[data-aperture-ring]");
+/** The ring's outline: one circle, or the first stroke of a sketched one. */
+function _getRing(options: SceneFrame): SVGElement | null {
+  return _drawScene(options).querySelector("[data-aperture-ring] [stroke]");
 }
 
 const WIPE = { kind: "wipe", frames: 24, scope: "body", band: BAND };
@@ -174,7 +175,6 @@ test("the band crosses above both beats, covers the seam, then is gone", () => {
     assert.equal(band.style.width, "240px");
     document.querySelectorAll("[data-continuity-beat]").forEach((beat) => {
       assert.ok(
-        // eslint-disable-next-line no-bitwise
         beat.compareDocumentPosition(band) & band.DOCUMENT_POSITION_FOLLOWING,
         `f${frame}: the band is under ${beat.getAttribute("data-continuity-beat")}`,
       );
@@ -194,7 +194,6 @@ test("the incoming title stands above the band", () => {
   const document = _drawScene({ plan, frame: 230 });
   const [header] = Array.from(document.querySelectorAll("header")).slice(-1);
   assert.ok(
-    // eslint-disable-next-line no-bitwise
     document
       .querySelector("[data-wipe-band]")!
       .compareDocumentPosition(header) & header.DOCUMENT_POSITION_FOLLOWING,
@@ -258,6 +257,54 @@ test("the ring of a body transition stays out of the title lane", () => {
       assert.equal(_getBand({ plan, frame }), null, `f${frame}`);
       assert.equal(_getRing({ plan, frame }), null, `f${frame}`);
     });
+  });
+});
+
+const HAND_DRAWN: VideoThemePatch[] = [
+  {
+    other: {
+      video: {
+        semantic: {
+          sketch: {
+            shape: { roughness: 2, bowing: 1, seed: 7, randomness: 1 },
+          },
+        },
+      },
+    },
+  },
+];
+
+test("the ring is sketched in a hand-drawn theme", () => {
+  const plan = _makePlan({ transition: APERTURE });
+  const ring = _getRing({ plan, frame: 220, patches: HAND_DRAWN })!;
+  assert.equal(ring.tagName.toLowerCase(), "path");
+  assert.ok(ring.closest("[data-rough-shape]"));
+  assert.equal(_getRing({ plan, frame: 220 })!.tagName, "circle");
+});
+
+test("a sketched ring stays on the rim as the opening grows", () => {
+  const plan = _makePlan({ transition: APERTURE });
+  /**
+   * How far the sketched line strays from the circle it stands for, beyond the
+   * two percent by which a sketch's loose ends always miss it.
+   */
+  const getWobble = (frame: number) => {
+    const radius = Number(_getRing({ plan, frame })!.getAttribute("r"));
+    const line = _getRing({ plan, frame, patches: HAND_DRAWN })!;
+    // Each curve ends on the line, in its last pair of coordinates.
+    const ends = line
+      .getAttribute("d")!
+      .matchAll(/C[^A-Z]*?(\S+)[ ,](\S+)\s*(?=[A-Z]|$)/g);
+    const distances = Array.from(ends, ([, x, y]) => {
+      return Math.abs(Math.hypot(Number(x) - 800, Number(y) - 480) - radius);
+    });
+    assert.ok(distances.length > 4, `f${frame}`);
+    return Math.max(...distances) - 0.02 * radius;
+  };
+  const drawn = getWobble(216);
+  listFrames({ from: 217, until: 240 }).forEach((frame) => {
+    const wobble = getWobble(frame);
+    assert.ok(wobble <= drawn + 4, `f${frame}: ${wobble} after ${drawn}`);
   });
 });
 

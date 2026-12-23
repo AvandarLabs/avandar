@@ -1,12 +1,17 @@
 import { getApertureOpenRadius } from "../../../motion-components/getSceneTransitionStyle";
 import { getForwardProgress } from "../../../stock/primitives/getForwardProgress/getForwardProgress";
+import { SketchedShape } from "../../../stock/primitives/SketchedShape";
 import { useVideoMotion } from "../../../videoTheme/useVideoMotion";
 import { useVideoShapeScales } from "../../../videoTheme/useVideoShapeScales";
 import { useVideoTokens } from "../../../videoTheme/videoThemeHelpers";
 import { CONTINUITY_STAGE } from "../../continuityStage";
 import css from "./ContinuityHandoff.module.css";
 import type { SceneTransitionProps } from "../../../motion-components/getSceneTransitionStyle";
+import type { ResolvedSketchProfile } from "../../../videoTheme/videoTheme.types";
 import type { CSSProperties, ReactNode } from "react";
+
+/** The ring's path length, so that a dash offset is a share of it. */
+const RING_LENGTH = 1;
 
 type Props = {
   ring: { radius: number; before: number };
@@ -28,6 +33,36 @@ function _getClipStyle(outside: Props["outside"]): CSSProperties | undefined {
   );
 }
 /**
+ * The theme's sketch for a ring that has grown. A sketched circle strays by a
+ * share of its radius, so this keeps the wobble the ring was drawn with, and
+ * the line on the opening's rim.
+ */
+function _getRimProfile({
+  profile,
+  growth,
+}: Readonly<{
+  profile: ResolvedSketchProfile;
+  growth: number;
+}>): ResolvedSketchProfile {
+  return { ...profile, roughness: profile.roughness / growth };
+}
+/** How much of the ring is drawn: all of it by the overlap's first frame. */
+function _getDrawnShare({
+  ring,
+  beatFrame,
+  drawOn,
+}: Readonly<
+  Pick<Props, "ring" | "beatFrame"> &
+    Pick<ReturnType<typeof useVideoMotion>, "drawOn">
+>): number {
+  return getForwardProgress({
+    frame: beatFrame,
+    from: -ring.before,
+    to: Math.min(0, drawOn.duration - ring.before),
+    easing: drawOn.easing,
+  });
+}
+/**
  * The accent ring that marks an aperture's subject, whole by the frame the
  * overlap starts. The opening then grows inside it and carries it outward.
  */
@@ -38,37 +73,40 @@ export function ApertureRing({
   beatFrame,
   outside,
 }: Readonly<Props>): ReactNode {
-  const { drawOn } = useVideoMotion();
   const scales = useVideoShapeScales();
   const tokens = useVideoTokens();
-  const drawn = getForwardProgress({
-    frame: beatFrame,
-    from: -ring.before,
-    to: Math.min(0, drawOn.duration - ring.before),
-    easing: drawOn.easing,
-  });
+  const { drawOn } = useVideoMotion();
+  const drawn = _getDrawnShare({ ring, beatFrame, drawOn });
   if (drawn <= 0) {
     return null;
   }
   const { width, height } = CONTINUITY_STAGE;
   const origin = props.origin ?? { x: width / 2, y: height / 2 };
+  const radius = Math.max(ring.radius, progress * getApertureOpenRadius(props));
   return (
     <svg
       className={css.continuityHandoffRing}
       style={_getClipStyle(outside)}
       viewBox={`0 0 ${width} ${height}`}
+      data-aperture-ring
     >
-      <circle
-        cx={origin.x}
-        cy={origin.y}
-        r={Math.max(ring.radius, progress * getApertureOpenRadius(props))}
+      <SketchedShape
+        shape={{
+          kind: "circle",
+          cx: origin.x,
+          cy: origin.y,
+          r: radius,
+        }}
+        profile={_getRimProfile({
+          profile: tokens.sketch.shape,
+          growth: radius / ring.radius,
+        })}
         fill="none"
         stroke={tokens.color.accent}
         strokeWidth={scales.stroke(tokens.stroke.emphasis)}
-        pathLength={1}
-        strokeDasharray={1}
-        strokeDashoffset={1 - drawn}
-        data-aperture-ring
+        pathLength={RING_LENGTH}
+        strokeDasharray={RING_LENGTH}
+        strokeDashoffset={RING_LENGTH - drawn}
       />
     </svg>
   );

@@ -47,7 +47,7 @@ function _getHandoff({
   const { document } = new JSDOM(
     renderToStaticMarkup(makeSceneElement({ scene, frame })),
   ).window;
-  const ring = document.querySelector("[data-aperture-ring]");
+  const ring = document.querySelector("[data-aperture-ring] [stroke]");
   return {
     titles: Array.from(document.querySelectorAll("header")).filter((header) => {
       return Number(header.style.opacity || 1) > 0;
