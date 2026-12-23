@@ -20,6 +20,8 @@ export const TRANSFER_LAYOUT = {
     carrierX: 492,
     /** From the folio's left edge to its load and its cover entries. */
     padding: 12,
+    /** How far the handle rises over the folio. */
+    handleHeight: 14,
   },
   /** Left edge of the unloaded copies in Tool B. */
   stackX: 684,

@@ -1,6 +1,6 @@
+import { ArtifactNameAndId } from "../ArtifactNameAndId";
 import { getFirstFittingArrangement } from "../getFirstFittingArrangement";
 import { TRANSFER_LAYOUT } from "../PortableWorkTransfer.constants";
-import { TransferText } from "../TransferText";
 import { useTransferLabelGeometry } from "../useTransferLabelGeometry";
 import { useTransferTextRole } from "../useTransferTextRole";
 import type { TextArrangement } from "../getFirstFittingArrangement";
@@ -9,7 +9,7 @@ import type { ReactNode } from "react";
 
 type Props = Pick<
   ReturnType<typeof useTransferArtifactPresentation>,
-  "artifact" | "x" | "y" | "showIdentityTabs" | "isCopy"
+  "artifact" | "x" | "y" | "showIdentityTabs" | "isCopy" | "tokens" | "scales"
 > & { radius: number; index: number };
 
 /** Beside the icon, as far as the open folio shows the card. */
@@ -48,21 +48,21 @@ const ARRANGEMENTS: readonly [TextArrangement, ...TextArrangement[]] = [
 ];
 
 /** A card's name and ID, both readable inside the open folio. */
-export function TransferArtifactLabels(props: Readonly<Props>): ReactNode {
-  const { index, isCopy, x, y, radius, artifact } = props;
-  const variant = isCopy ? "copy" : "original";
-  const geometry = {
-    container: {
-      left: x,
-      top: y,
-      ...TRANSFER_LAYOUT.card,
-      radius,
-      stroke: 0.5,
-    },
-    ...useTransferLabelGeometry(),
-  };
+export function TransferArtifactLabels({
+  index,
+  isCopy,
+  x,
+  y,
+  radius,
+  artifact,
+  showIdentityTabs,
+  tokens,
+  scales,
+}: Readonly<Props>): ReactNode {
+  const { card } = TRANSFER_LAYOUT;
+  const container = { left: x, top: y, ...card, radius, stroke: 0.5 };
+  const geometry = { container, ...useTransferLabelGeometry() };
   const role = useTransferTextRole();
-  const { showIdentityTabs } = props;
   const boxes = getFirstFittingArrangement({
     artifact,
     role,
@@ -71,25 +71,17 @@ export function TransferArtifactLabels(props: Readonly<Props>): ReactNode {
     x,
     y,
   });
-  const fields = showIdentityTabs
-    ? (["label", "id"] as const)
-    : (["label"] as const);
+  // The outline that lights an original up is the widest one on a card.
+  const outline = scales.stroke(tokens.stroke.default) / 2;
   return (
-    <g>
-      {fields.map((field) => {
-        return (
-          <TransferText
-            key={field}
-            text={artifact[field]}
-            box={boxes[field]}
-            fit={{
-              slotId: `artifacts.${index}.${variant}.${field}`,
-              fieldPath: ["artifacts", index, field],
-              ...geometry,
-            }}
-          />
-        );
-      })}
-    </g>
+    <ArtifactNameAndId
+      artifact={artifact}
+      index={index}
+      appearance={isCopy ? "copy" : "original"}
+      boxes={boxes}
+      showIdentityTabs={showIdentityTabs}
+      bottom={y + card.height - outline}
+      geometry={geometry}
+    />
   );
 }

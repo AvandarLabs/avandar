@@ -7,6 +7,8 @@ import {
 } from "../../../../../tests/helpers/getDrawnStockPaintFromMarkup/getDrawnStockPaintFromMarkup";
 import { getScopedVideoThemeSource } from "../../../../videoTheme/VideoThemeScope/getScopedVideoThemeSource/getScopedVideoThemeSource";
 import { getRenderedTextFitReport } from "../../../textFit/getRenderedTextFitReport/getRenderedTextFitReport";
+import { TRANSFER_LAYOUT } from "../PortableWorkTransfer.constants";
+import { getLetterBoxFromText } from "./getLetterBoxFromText";
 import {
   drawTransfer,
   getBoxGap,
@@ -20,14 +22,16 @@ import type { Input } from "../PortableWorkTransfer.schema";
 import type { Box } from "./transferStage";
 
 const BUILT_IN = ["classic", "avandar", "figtree-studio", "inter-studio"];
-/** Themes that set lines closer together or further apart than the columns. */
-const LINE_HEIGHTS = [
-  "data-line-height-0.8",
+/** Themes that set lines further apart than the columns are made for. */
+const TALL_LINE_HEIGHTS = [
   "data-line-height-2.4",
   "data-line-height-3.5",
   "classic-line-height-12",
+  "inter-studio-line-height-2.4",
+  "inter-studio-line-height-3.5",
   "inter-studio-line-height-12",
 ];
+const LINE_HEIGHTS = ["data-line-height-0.8", ...TALL_LINE_HEIGHTS];
 
 /** The dense input, each text one repeated character at the same length. */
 function _makeFilledInput(character: string): Input {
@@ -83,12 +87,31 @@ const STAGES = [
   { frame: 150, transferState: "awaiting-open" },
 ] as const;
 
-function _getTexts(markup: string): Array<Box & { label: string }> {
+/**
+ * The box a text must keep clear. Lines set far apart may use all the room
+ * there is, so there it is the box of the letters themselves.
+ */
+function _getTextBox({
+  text,
+  themeName,
+}: Readonly<{ text: DrawnText; themeName: string }>): Box & { label: string } {
+  const { left, top, right, bottom } = TALL_LINE_HEIGHTS.includes(themeName)
+    ? getLetterBoxFromText(text)
+    : text;
+  return { left, top, right, bottom, label: text.label };
+}
+
+function _getTexts({
+  markup,
+  themeName = "classic",
+}: Readonly<{ markup: string; themeName?: string }>): Array<
+  ReturnType<typeof _getTextBox>
+> {
   // A clip only takes paint away, so the whole text is the stricter check.
   return getDrawnStockPaintFromMarkup(
     markup.replaceAll(/ clip-path="[^"]*"/g, ""),
-  ).texts.map(({ left, top, right, bottom, label }: DrawnText) => {
-    return { left, top, right, bottom, label };
+  ).texts.map((text) => {
+    return _getTextBox({ text, themeName });
   });
 }
 
@@ -131,13 +154,16 @@ CLEARANCE_CASES.forEach(({ themeName, inputName, input }) => {
         input: { ...input, transferState },
         themeName,
       });
-      const texts = _getTexts(markup);
+      const texts = _getTexts({ markup, themeName });
       const stage = `f${frame} ${transferState}`;
       _assertTextsApart({ texts, stage });
-      // Captions stand over the folio's handle, the footer under the bench.
+      // Captions stand over the folio's handle or over the cards beside it,
+      // and the footer under the bench.
       const { folio, sourceBench } = getTransferFrameFromMarkup(markup);
-      texts.forEach(({ top, bottom, label }) => {
-        const isCaption = bottom <= folio.top - 14;
+      const { row, stackX } = TRANSFER_LAYOUT;
+      texts.forEach(({ left, top, right, bottom, label }) => {
+        const isBesideFolio = right <= folio.left || left >= stackX;
+        const isCaption = bottom <= (isBesideFolio ? row.top : folio.top - 14);
         const isOnCard = top >= folio.top && bottom <= sourceBench.top;
         assert.ok(
           isCaption || isOnCard || top > sourceBench.top,
@@ -177,11 +203,15 @@ CLEARANCE_CASES.forEach(({ themeName, inputName, input }) => {
       const { copies } = getTransferFrameFromMarkup(markup);
       const texts = getCopyTextsFromMarkup(markup);
       copies.forEach(({ id, card }, index) => {
-        const [label, tab] = texts.slice(2 * index, 2 * index + 2);
-        assert.equal(tab.text.label, id);
-        assert.ok(getBoxGap(label.text, tab.text) >= 0, id);
-        [label, tab].forEach(({ text }) => {
-          assert.ok(isInside({ inner: text, outer: card }), text.label);
+        const [label, tab] = texts
+          .slice(2 * index, 2 * index + 2)
+          .map(({ text }) => {
+            return _getTextBox({ text, themeName });
+          });
+        assert.equal(tab.label, id);
+        assert.ok(getBoxGap(label, tab) >= 0, id);
+        [label, tab].forEach((box) => {
+          assert.ok(isInside({ inner: box, outer: card }), box.label);
         });
       });
     });
@@ -193,7 +223,7 @@ BUILT_IN.forEach((themeName) => {
     const input = INPUTS.default;
     const markup = drawTransfer({ frame: 75.5, input, themeName });
     const { folio } = getTransferFrameFromMarkup(markup);
-    const inside = _getTexts(markup).filter(({ left, top }) => {
+    const inside = _getTexts({ markup, themeName }).filter(({ left, top }) => {
       return left >= folio.left && top >= folio.top && top < folio.bottom;
     });
     assert.deepEqual(
@@ -220,7 +250,7 @@ BUILT_IN.forEach((themeName) => {
     };
     const markup = drawTransfer({ frame: 75.5, input, themeName });
     const { folio } = getTransferFrameFromMarkup(markup);
-    const drawn = _getTexts(markup).filter((text) => {
+    const drawn = _getTexts({ markup, themeName }).filter((text) => {
       return text.label === label;
     });
     assert.equal(drawn.length, 2);
@@ -260,14 +290,11 @@ test("a cover refuses entries that its own outline would run over", () => {
 
 test("a carried folio shows its cover's text once, and none of its load's", () => {
   const input = INPUTS.dense;
-  const { folio } = getTransferFrameFromMarkup(
-    drawTransfer({ frame: 97, input }),
-  );
-  const onFolio = _getTexts(drawTransfer({ frame: 97, input })).filter(
-    ({ left, top }) => {
-      return left >= folio.left && top > folio.top - 14;
-    },
-  );
+  const markup = drawTransfer({ frame: 97, input });
+  const { folio } = getTransferFrameFromMarkup(markup);
+  const onFolio = _getTexts({ markup }).filter(({ left, top }) => {
+    return left >= folio.left && top > folio.top - 14;
+  });
   assert.equal(onFolio.length, 2 * input.artifacts.length);
 });
 

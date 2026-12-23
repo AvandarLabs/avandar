@@ -23,7 +23,7 @@ export function FolioBody({ folioX, outline }: Readonly<Props>): ReactNode {
       <SteadyShape
         shape={{
           kind: "path",
-          d: `M${folioX + folio.width / 2 - 25} ${folio.top} v-14 h50 v14`,
+          d: `M${folioX + folio.width / 2 - 25} ${folio.top} v-${folio.handleHeight} h50 v${folio.handleHeight}`,
         }}
         profile={tokens.sketch.shape}
         fill="none"

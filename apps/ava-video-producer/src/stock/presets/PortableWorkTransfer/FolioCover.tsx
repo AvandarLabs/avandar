@@ -1,5 +1,5 @@
 import { SteadyRect } from "../../primitives/SteadyShape/SteadyRect";
-import { CoverEntry } from "./CoverEntry";
+import { CoverEntries } from "./CoverEntries";
 import { TRANSFER_LAYOUT } from "./PortableWorkTransfer.constants";
 import type { Input } from "./PortableWorkTransfer.schema";
 import type { ReactNode, SVGProps } from "react";
@@ -30,7 +30,7 @@ function _CoverInventory({
   coverage,
   outline,
 }: Readonly<Props>): ReactNode {
-  const { folio, row } = TRANSFER_LAYOUT;
+  const { folio } = TRANSFER_LAYOUT;
   const clipId = `${id}-folio-cover`;
   const container = {
     left: folioX,
@@ -51,19 +51,11 @@ function _CoverInventory({
         />
       </clipPath>
       <g clipPath={coverage === 1 ? undefined : `url(#${clipId})`}>
-        {input.artifacts.map((artifact, index) => {
-          return (
-            <CoverEntry
-              key={artifact.id}
-              artifact={artifact}
-              index={index}
-              showIdentityTabs={input.showIdentityTabs}
-              x={folioX + folio.padding}
-              rowY={row.top + index * row.pitch}
-              container={container}
-            />
-          );
-        })}
+        <CoverEntries
+          input={input}
+          x={folioX + folio.padding}
+          container={container}
+        />
       </g>
     </>
   );

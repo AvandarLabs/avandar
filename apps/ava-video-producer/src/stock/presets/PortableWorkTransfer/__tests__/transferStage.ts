@@ -79,14 +79,35 @@ const THEME_ROWS: StockThemeExtreme[] = [
   }),
   ...STOCK_THEME_EXTREMES,
   // A theme may set any line height, in either kind of font.
-  ...["classic", "inter-studio"].map((themeId) => {
-    const text = { graphic: { data: { lineHeight: 12 } } };
+  ...[
+    { themeId: "classic", lineHeight: 12 },
+    { themeId: "inter-studio", lineHeight: 2.4 },
+    { themeId: "inter-studio", lineHeight: 3.5 },
+    { themeId: "inter-studio", lineHeight: 12 },
+  ].map(({ themeId, lineHeight }) => {
+    const text = { graphic: { data: { lineHeight } } };
     return {
-      name: `${themeId}-line-height-12`,
+      name: `${themeId}-line-height-${lineHeight}`,
       themeId,
       patches: [{ other: { video: { semantic: { text } } } }],
     };
   }),
+  {
+    name: "heavy-tall-lines",
+    themeId: "classic",
+    patches: [
+      {
+        other: {
+          video: {
+            semantic: {
+              stroke: { scale: 3 },
+              text: { graphic: { data: { lineHeight: 3.5 } } },
+            },
+          },
+        },
+      },
+    ],
+  },
   // A curve that swings past both ends, at tempos in and beyond the range.
   ...[0.8, 1, 1.5, 2.2, 2.5].map((tempo) => {
     return _makeClassicRow({

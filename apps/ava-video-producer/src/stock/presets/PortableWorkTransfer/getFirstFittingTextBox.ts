@@ -1,7 +1,10 @@
 import { getTextFitInsideOwnBounds } from "../../textFit/getTextFitInsideOwnBounds";
 import { getWrappedSlotFromHint } from "../../textFit/textFitSlotHelpers";
 import type { ResolvedTypeStyle } from "../../../videoTheme/videoTheme.types";
-import type { WrappedTextSlot } from "../../contracts/stockTextLayout/stockTextLayout.types";
+import type {
+  StockTextLayoutResult,
+  WrappedTextSlot,
+} from "../../contracts/stockTextLayout/stockTextLayout.types";
 import type { FitTextSize } from "../../primitives/FitText/wrapTextToLines";
 import type { TextFitHint } from "../../textFit/textFit.types";
 
@@ -16,6 +19,15 @@ export type TextBox = {
 
 type TextOptions = { text: string; role: ResolvedTypeStyle };
 
+/** A text with its type style and the column it is to be set in. */
+export type TextInBox = TextOptions & { box: TextBox };
+
+/**
+ * The line height every column keeps room for, on as many lines as it allows.
+ * It is also what a theme that names none gets from the text painters.
+ */
+export const COLUMN_LINE_HEIGHT = 1.3;
+
 /**
  * A text in its column, as both the choice of a column and `TransferText`
  * measure it, so what was chosen is what gets painted.
@@ -25,9 +37,7 @@ export function getTransferTextSlot({
   role,
   box,
   hint,
-}: Readonly<
-  TextOptions & { box: TextBox; hint?: TextFitHint }
->): WrappedTextSlot {
+}: Readonly<TextInBox & { hint?: TextFitHint }>): WrappedTextSlot {
   return getWrappedSlotFromHint({
     ...box,
     text,
@@ -40,11 +50,26 @@ export function getTransferTextSlot({
   });
 }
 
-/** Whether a text fits a column under the theme's own text measurement. */
-export function isTextInsideBox(
-  options: Readonly<TextOptions & { box: TextBox }>,
-): boolean {
-  return getTextFitInsideOwnBounds(getTransferTextSlot(options)).ok;
+/**
+ * Measures a text under the theme's own text measurement, but at the line
+ * height the columns are made for. How a text breaks into lines does not
+ * depend on their distance, so a column can be chosen before that is known.
+ */
+export function getTextAtColumnLineHeight({
+  role,
+  ...options
+}: Readonly<TextInBox>): StockTextLayoutResult {
+  return getTextFitInsideOwnBounds(
+    getTransferTextSlot({
+      ...options,
+      role: { ...role, lineHeight: COLUMN_LINE_HEIGHT },
+    }),
+  );
+}
+
+/** Whether a column is wide enough for a text on the lines it allows. */
+export function isTextInsideBox(options: Readonly<TextInBox>): boolean {
+  return getTextAtColumnLineHeight(options).ok;
 }
 
 /**
