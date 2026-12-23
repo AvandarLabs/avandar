@@ -179,6 +179,23 @@ test("hand-drawn walls keep the clearance and leave every label legible", () => 
   });
 });
 
+test("hand-drawn walls are the same in every process, whatever the seed", (context) => {
+  // One process keeps each path it has drawn, so a second drawing cannot
+  // show a difference. Reading a random number can.
+  const random = context.mock.method(Math, "random");
+  ["seed-zero-lines", "seed-half-lines"].forEach((themeId) => {
+    ["mixed-12", "all-remaining-12"].forEach((name) => {
+      const input = sessionRouteInputs[name];
+      SessionRouteAssertions.assertClearance({
+        name: `${themeId} ${name}`,
+        input,
+        themeId,
+      });
+    });
+    assert.equal(random.mock.callCount(), 0, themeId);
+  });
+});
+
 test("units never turn back under a travel curve that does", () => {
   SESSIONS.forEach((session) => {
     const themed = { ...session, themeId: "reversing-travel" };
@@ -203,7 +220,7 @@ test("recipients follow the theme's list stagger and are still ready in time", (
   assert.ok(getSpread("wide-stagger") > 10);
 });
 
-test("larger totals push their captions along instead of under them", () => {
+test("totals and captions stay apart at every size of the type scale", () => {
   // The widest equation leaves its caption the least room.
   const longCopy = {
     ...sessionRouteInputs["one-recipient-12"].copy,
@@ -217,10 +234,13 @@ test("larger totals push their captions along instead of under them", () => {
       copy: longCopy,
     }),
   };
-  [...SESSIONS, longest].forEach((session) => {
-    SessionRouteAssertions.assertTextApart({
-      ...session,
-      themeId: "large-figures",
+  ["small", "large", "huge", "largest"].forEach((size) => {
+    [...SESSIONS, longest].forEach((session) => {
+      SessionRouteAssertions.assertTextApart({
+        name: `${size} ${session.name}`,
+        input: session.input,
+        themeId: `${size}-figures`,
+      });
     });
   });
 });

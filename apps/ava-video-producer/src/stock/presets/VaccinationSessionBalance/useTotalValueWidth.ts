@@ -3,13 +3,15 @@ import { getSingleLineSlotFromHint } from "../../textFit/textFitSlotHelpers";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 
 /**
- * The width a total takes at the theme's size and font, so `SessionTotal`
- * can start the caption after it. Text the theme cannot measure counts as 0
+ * The width a total takes in the theme's font, so `SessionTotal` can start
+ * the caption after it. Text the theme cannot measure counts as 0
  * here, because `SessionTotalValue` reports it when it draws the same text.
  */
-export function useTotalValueWidth(value: number | string): number {
+export function useTotalValueWidth({
+  value,
+  fontSize,
+}: Readonly<{ value: number | string; fontSize: number }>): number {
   const role = GraphicThemeHooks.useGraphicTokens().text.graphic.data;
-  const fontSize = GraphicThemeHooks.useGraphicFontSize("28");
   const measured = getStockTextLayoutFromSlot(
     getSingleLineSlotFromHint({
       item: "vaccination-session-balance",

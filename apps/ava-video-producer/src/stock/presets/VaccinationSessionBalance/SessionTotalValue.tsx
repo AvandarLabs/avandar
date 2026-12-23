@@ -8,6 +8,7 @@ type Props = {
   x: number;
   y: number;
   value: number | string;
+  fontSize: number;
 };
 
 /** Paints session totals with their unbounded Classic SVG text. */
@@ -17,9 +18,9 @@ export function SessionTotalValue({
   x,
   y,
   value,
+  fontSize,
 }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
-  const fontSize = GraphicThemeHooks.useGraphicFontSize("28");
   const data = tokens.text.graphic.data;
   return (
     <MeasuredSvgText role="data" fit={{ slotId, fieldPath: [field] }}>

@@ -22,6 +22,20 @@ type SketchedPath = { d: string; profile: ResolvedSketchProfile };
  */
 const MAX_STRAY = 1.5;
 
+/** Stands in for a seed of 0. It is above every seed a theme may hold. */
+const ZERO_SEED = 10_000;
+
+/**
+ * The profile with a seed that fixes its wobble. RoughJS drops a seed's
+ * fraction and reads 0 as no seed, which would draw every process of one
+ * render differently.
+ */
+function _getSeededProfile(
+  profile: ResolvedSketchProfile,
+): ResolvedSketchProfile {
+  return { ...profile, seed: Math.floor(profile.seed) || ZERO_SEED };
+}
+
 function _getCoordinates({ d, profile }: Readonly<SketchedPath>): number[] {
   return getSketchPathsFromShape({
     shape: { kind: "path", d },
@@ -76,7 +90,7 @@ export function SessionWall({
   return (
     <SketchedShape
       shape={{ kind: "path", d }}
-      profile={_getSteadyProfile({ d, profile })}
+      profile={_getSteadyProfile({ d, profile: _getSeededProfile(profile) })}
       fill="none"
       stroke={stroke}
       strokeWidth={strokeWidth}

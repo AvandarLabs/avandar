@@ -23,6 +23,8 @@ const TRANSIT_FRAMES = Array.from({ length: 65 }, (_, index) => {
 });
 const BAND: PaintBox = { left: 0, right: 960, top: 43, bottom: 185 };
 const USED_PANEL: PaintBox = { left: 280, right: 646, top: 186, bottom: 530 };
+/** Height of a digit or capital as a share of its font size. */
+const CAPITAL_HEIGHT = 0.73;
 const LOSS_OPENING_Y = 384;
 /** Holds the loss tray's walls and no other container's. */
 const LOSS_TRAY: PaintBox = { left: 811, right: 960, top: 372, bottom: 435 };
@@ -343,14 +345,20 @@ function _assertLabelsLegible(session: Session): void {
   });
 }
 
-/** Settled text keeps apart from all other text and inside the canvas. */
+/** Settled text keeps apart from other text, the used panel and the edge. */
 function _assertTextApart(session: Session): void {
   const { labels } = _paint({ session, frame: HOLD_FRAME });
   SvgPaintAssertions.assertPaintClearance({ texts: labels, rectangles: [] });
-  labels.forEach(({ text, left, right, bottom }) => {
+  labels.forEach(({ text, left, right, bottom, baselineY, fontSize }) => {
+    assert.ok(baselineY !== undefined && fontSize !== undefined);
     assert.ok(
       left >= 0 && right <= 960 && bottom <= 600,
       `${session.name}: ${text} leaves the canvas`,
+    );
+    assert.ok(
+      baselineY < USED_PANEL.bottom ||
+        baselineY - CAPITAL_HEIGHT * fontSize > USED_PANEL.bottom + 1,
+      `${session.name}: ${text} reaches up into the used panel`,
     );
   });
 }
@@ -382,7 +390,7 @@ export const SessionRouteAssertions = {
   assertTotalsFollowLastLanding: _assertTotalsFollowLastLanding,
   /** Settled labels are uncovered and clear of all lines and people. */
   assertLabelsLegible: _assertLabelsLegible,
-  /** Settled text never overprints other text or leaves the canvas. */
+  /** Settled text never overprints text or a panel, or leaves the canvas. */
   assertTextApart: _assertTextApart,
   /** The painted text of the totals row on one frame. */
   getTotalLabels: _getTotalLabels,
