@@ -88,6 +88,19 @@ testUnderEveryTheme(
         }
       });
       assert.ok(gaps[0].left > 20, `${name}: no gap to close`);
+      // Whole frames, on which a hand-drawn edge strays the same way.
+      const steps = gaps.filter(({ frame }) => {
+        return name === "default" && Number.isInteger(frame);
+      });
+      steps.slice(1).forEach(({ frame, left, right }, index) => {
+        const before = steps[index];
+        const closed = before.left + before.right - left - right;
+        // The last one too, so the gap is still open on the frame before.
+        assert.ok(closed >= 1, `${name} f${frame}: ${closed} in a frame`);
+      });
+      if (name === "default" && !isHandDrawn(themeName)) {
+        assert.ok(gaps[0].left < 49.5, `still at f45: ${gaps[0].left}`);
+      }
       const settled = gaps[gaps.length - 1];
       assert.ok(Math.abs(settled.left) < 1e-6, `${name}: gap at f83`);
       assert.ok(Math.abs(settled.right) < 1e-6, `${name}: gap at f83`);
@@ -152,7 +165,7 @@ testUnderEveryTheme(
       return top;
     });
     tops.slice(1).forEach((top, index) => {
-      assert.ok(top <= tops[index] + 1e-6, `sinks to ${top}`);
+      assert.ok(top <= tops[index] - 0.01, `stands still at ${top}`);
     });
     assert.ok(tops[0] > 410, `starts at ${tops[0]}`);
     assert.equal(tops[tops.length - 1], 390);

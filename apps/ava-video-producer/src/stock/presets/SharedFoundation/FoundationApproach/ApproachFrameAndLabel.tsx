@@ -1,10 +1,10 @@
+import { PaintedFitText } from "../../../primitives/FitText/PaintedFitText/PaintedFitText";
 import { getIntersectedStockBounds } from "../../../primitives/getIntersectedStockBounds";
 import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
 import { STOCK_TEXT_CANVAS } from "../../../primitives/stockTextSlots";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { ApproachName } from "../ApproachName";
-import { ApproachTrait } from "../ApproachTrait";
 import { CARD, getCardX } from "../foundationGeometry";
+import { useApproachWording } from "../useApproachWording";
 import type { StockTextRectangle } from "../../../contracts/stockTextLayout/stockTextLayout.types";
 import type { Input } from "../SharedFoundation.schema";
 import type { ReactNode } from "react";
@@ -55,6 +55,7 @@ export function ApproachFrameAndLabel({
     stroke: strokeWidth / 2,
     offsetY,
   });
+  const { name, trait } = useApproachWording({ approach, index, bounds });
   return (
     <>
       <SteadyShape
@@ -64,8 +65,10 @@ export function ApproachFrameAndLabel({
         fill={tokens.color.surface}
         strokeWidth={strokeWidth}
       />
-      <ApproachName {...{ approach, index, bounds }} />
-      <ApproachTrait {...{ approach, index, bounds }} opacity={traitOpacity} />
+      <PaintedFitText fitted={name} />
+      <g {...{ [`data-trait-${index}`]: true }} opacity={traitOpacity}>
+        <PaintedFitText fitted={trait} color={tokens.color.textMuted} />
+      </g>
     </>
   );
 }

@@ -41,11 +41,16 @@ const CARDS_BY = 44;
 const LIFT_FRAMES = 14;
 const TRAIT_EXIT_FRAMES = 10;
 const SLAB_FROM = 44;
-const JOIN_FRAMES = 36;
 const JOINED_AT = 83;
 const SUPPORTS_FROM = 86;
 const SUPPORTS_FRAMES = 18;
 const SETTLED_AT = 104;
+
+/**
+ * How much of the join goes at an even pace. The rest follows the theme's
+ * curve, which alone may stand as good as still at either end.
+ */
+const EVEN_SHARE = 0.5;
 
 /** How much of a step shows on its cue, however slowly a curve sets out. */
 const FIRST_SHARE = 0.2;
@@ -74,7 +79,9 @@ function _getSpanToCue({
 
 /** The second card follows the first, but still has time to come in. */
 function _getArrivalSpans(motion: Motion): [Span, Span] {
-  const stagger = Math.min(motion.scaleStagger(6), 12);
+  // A tempo of 0 makes a stagger of none "not a number".
+  const themed = motion.scaleStagger(6);
+  const stagger = Number.isNaN(themed) ? 0 : Math.min(themed, 12);
   const getSpan = (from: number): Span => {
     return _getSpanFromCue({ from, duration: motion.hero, latest: CARDS_BY });
   };
@@ -99,11 +106,8 @@ function _getSpans(motion: Motion): FoundationSpans {
       duration: motion.panel,
       latest: JOINED_AT,
     }),
-    join: _getSpanToCue({
-      to: JOINED_AT,
-      duration: motion.scale(JOIN_FRAMES),
-      earliest: SLAB_FROM,
-    }),
+    // Both ends are cues of their own, so no tempo moves them.
+    join: { from: SLAB_FROM, to: JOINED_AT },
     copy: _getSpanFromCue({
       from: JOINED_AT,
       duration: motion.reveal.duration,
@@ -120,8 +124,8 @@ function _getSpans(motion: Motion): FoundationSpans {
 /**
  * Samples the whole sequence for `SharedFoundation` and its parts on one
  * clock: the cards, the base that closes under them, its words, and the
- * supports. The theme's tempo and curves shape every step, while the frames
- * that one step waits for another on stay where they are.
+ * supports. The theme's curves shape every step and its tempo most of them,
+ * while the frames that one step waits for another on stay where they are.
  */
 export function useFoundationPhases(frame: number): FoundationPhases {
   const motion = GraphicThemeHooks.useGraphicMotion();
@@ -131,6 +135,10 @@ export function useFoundationPhases(frame: number): FoundationPhases {
   };
   const getTravel = (span: Readonly<Span>): number => {
     return getSteadyProgress({ frame, ...span, easing: motion.travel.easing });
+  };
+  const getJoin = ({ from, to }: Readonly<Span>): number => {
+    const even = Math.min(1, Math.max(0, (frame - from) / (to - from)));
+    return EVEN_SHARE * even + (1 - EVEN_SHARE) * getTravel({ from, to });
   };
   // A cue is answered on its own frame, before the curve has got anywhere.
   const isDue = (span: Readonly<Span>): boolean => {
@@ -146,7 +154,7 @@ export function useFoundationPhases(frame: number): FoundationPhases {
     lift: getTravel(spans.lift),
     traitExit: getExit(spans.traitExit),
     slab: getReveal(spans.slab),
-    join: getTravel(spans.join),
+    join: getJoin(spans.join),
     copy: getReveal(spans.copy),
     supports: isDue(spans.supports)
       ? _getShareFromProgress(getTravel(spans.supports))

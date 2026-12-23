@@ -20,11 +20,26 @@ import { SharedFoundation } from "../SharedFoundation";
 import { DEFAULT_INPUT, fixtures } from "../SharedFoundation.fixtures";
 import { inputSchema, type Input } from "../SharedFoundation.schema";
 
+/** The widest words, and names and traits that break into three lines. */
+const WIDE_WORDS: Input = {
+  ...DEFAULT_INPUT,
+  approaches: [
+    { id: "wide", label: "W".repeat(24), distinction: "Y".repeat(36) },
+    {
+      id: "broken",
+      label: "WWWWW WWWWWWWWWWWWW WWWW",
+      distinction: "WWWWWWWWWWWW WWWWWWWWWWWW WWWWWWWWWW",
+    },
+  ],
+  sharedPrinciple: "WWWWWWWWWWWWWWWW WWWWWWWWWWWWWWWWWWWWWWWWW WWWWWWWWWWWWWWW",
+};
+
 /** Inputs every rule is checked on, by name. */
 export const INPUTS = {
   default: DEFAULT_INPUT,
   dense: fixtures[2].input,
   changed: fixtures[3].input,
+  "wide words": WIDE_WORDS,
   "join without a connector": { ...DEFAULT_INPUT, openingConnector: "" },
   "join without traits": { ...DEFAULT_INPUT, showDistinctTraits: false },
 } satisfies Record<string, Input>;
@@ -40,6 +55,21 @@ const STAGE = makePresetStage<Input>({
     makeClassicTheme({
       name: "smooth-easing-profile",
       semantic: { motion: { easingProfile: "smooth" } },
+    }),
+    // Curves that hardly move at first, or hardly move after that.
+    ...Object.entries({
+      "slow-start": [0.9, 0, 1, 0.4],
+      "fast-start": [0, 0.9, 0.1, 1],
+    }).map(([name, easing]) => {
+      return makeClassicTheme({
+        name,
+        semantic: { motion: { travel: { easing } } },
+      });
+    }),
+    // Every duration endless, and a stagger of endless times nothing.
+    makeClassicTheme({
+      name: "tempo-0-together",
+      semantic: { motion: { tempo: 0, staggerScale: 0 } },
     }),
     makeClassicTheme({
       name: "clear-slab-color",
