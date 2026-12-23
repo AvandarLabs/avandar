@@ -158,21 +158,22 @@
       description:
         Balance the opening with time to read the detail afterward. The pause and the diagram's
         release keep their place in a longer or shorter opening.
-    - path: beats[].transition.origin
-      label: Opening origin
+    - path: beats[].transition.focus.on
+      label: Opening subject
       description:
-        Place the opening on the source idea that leads into the next scene, where the outgoing
-        camera settles it. Coordinates use the 1600 by 840 stage.
+        Name the point of the outgoing diagram that leads into the next scene. The opening stays on
+        it wherever a theme or the camera puts it. Coordinates use the 960 by 600 diagram stage.
     - path: beats[].transition.focus
       label: Pause around the detail
       description:
-        Set the radius the circle holds, the part of the opening it holds it for, and the accent
-        ring that marks the subject. Leave some of the outgoing diagram visible outside it.
+        Set the radius the circle holds, in the outgoing diagram's units, the part of the opening it
+        holds it for, and the accent ring that marks the subject. Leave some of the outgoing diagram
+        visible outside it.
     - path: beats[].content.clock
       label: Held diagram
       description:
         Choose the still the opening uncovers and the beat frame that lets the diagram play on. It
-        never plays before the opening has finished.
+        never plays before the opening has finished, and its camera waits with it.
     - path: beats[].transition.titleFrom
       label: Title swap
       description:
@@ -184,8 +185,8 @@
     - path: beats[].content.camera
       label: Camera route
       description:
-        Settle the subject on the opening's origin before it opens, and start the next beat with its
-        own detail there. Coordinates use the 960 by 600 diagram stage.
+        Settle the subject before the circle opens on it, and start the next beat with its own detail
+        at the same place. Coordinates use the 960 by 600 diagram stage.
 - id: spatial-continuation
   title: Spatial continuation
   category: transitions
@@ -263,11 +264,13 @@
     - path: beats[].transition.frames
       label: Band travel
       description:
-        Adjust the crossing without consuming the reading hold. The incoming diagram waits for the
-        band to leave, however long it takes.
+        Adjust the crossing without consuming the reading hold. The incoming diagram and its camera
+        wait for the band to leave, however long it takes.
     - path: beats[].content.clock
       label: Held diagram
-      description: Choose the still the band uncovers and the beat frame that lets the diagram play on.
+      description:
+        Choose the still the band uncovers and the beat frame that lets the diagram play on. The
+        diagram and its camera wait for the band to leave.
     - path: beats[].transition.titleFrom
       label: Title swap
       description:

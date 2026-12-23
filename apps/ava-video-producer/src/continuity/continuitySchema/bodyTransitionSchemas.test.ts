@@ -32,8 +32,8 @@ const APERTURE = {
   kind: "aperture",
   frames: 24,
   scope: "body",
-  origin: { x: 800, y: 480 },
   focus: {
+    on: { x: 480, y: 288 },
     radius: 230,
     from: 0.25,
     until: 0.6,
@@ -127,6 +127,22 @@ test("a plan without body transitions leaves every option of theirs unset", () =
     message: /ring must be drawn within the previous beat/,
   },
   {
+    name: "an aperture with both a subject and a stage origin is rejected",
+    patch: {
+      outgoing: CLEARED,
+      incoming: { transition: { ...APERTURE, origin: { x: 800, y: 480 } } },
+    },
+    message: /subject or on a stage origin, not both/,
+  },
+  {
+    name: "an aperture without a subject or an origin is rejected",
+    patch: {
+      outgoing: CLEARED,
+      incoming: { transition: { ...APERTURE, focus: undefined } },
+    },
+    message: /authored stage origin/,
+  },
+  {
     name: "a title that clears as it starts to appear is rejected",
     patch: {
       outgoing: CLEARED,
@@ -169,6 +185,22 @@ test("a product beat has no title to delay", () => {
   });
   assert.equal(result.success, false);
   assert.match(result.error.issues[0].message, /draw no title/);
+});
+
+test("an aperture cannot open on a subject of a product beat", () => {
+  const props = structuredClone(morphStudy.shots[0].props);
+  const diagram = structuredClone(mergeStudy.shots[0].props.beats[1]);
+  const [editorial, product] = props.beats;
+  const result = continuitySchema.safeParse({
+    ...props,
+    beats: [
+      editorial,
+      product,
+      { ...diagram, id: "after", transition: APERTURE },
+    ],
+  });
+  assert.equal(result.success, false);
+  assert.match(result.error.issues[0].message, /subject of a diagram/);
 });
 
 test("a body transition out of a product beat needs no cleared title", () => {

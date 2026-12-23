@@ -15,9 +15,18 @@ export const wipeBandSchema = z.strictObject({
  * The subject an aperture opens on. It stops part of the way open, long enough
  * to recognize the detail inside while the outgoing diagram is still visible
  * around it, then opens the rest of the way.
+ *
+ * Its point and radii use the units of the outgoing diagram, a stage of 960 by
+ * 600, so the opening stays on its subject, and frames as much of it, wherever
+ * a theme puts the diagram and however its camera frames it.
  */
 export const apertureFocusSchema = z.strictObject({
-  /** The radius it holds, in stage pixels. */
+  /** The subject's middle. It takes the place of a transition's `origin`. */
+  on: z.strictObject({
+    x: z.number().min(0).max(960),
+    y: z.number().min(0).max(600),
+  }),
+  /** The radius it holds. */
   radius: z.number().positive().max(840),
   /**
    * The part of the overlap after which it has reached that radius. A part
@@ -27,9 +36,9 @@ export const apertureFocusSchema = z.strictObject({
   /** The part of the overlap after which it opens the rest of the way. */
   until: part,
   /**
-   * An accent ring drawn around the origin in the last `before` frames ahead of
-   * the overlap, which then becomes the rim of the opening. Leave it out for an
-   * aperture without a rim.
+   * An accent ring drawn around the subject in the last `before` frames ahead
+   * of the overlap, which then becomes the rim of the opening. Leave it out for
+   * an aperture without a rim.
    */
   ring: z
     .strictObject({

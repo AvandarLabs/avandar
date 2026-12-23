@@ -58,10 +58,23 @@ function _getHandoff({
   };
 }
 
-[...STOCK_THEME_EXTREMES, ...RING_EXTREMES].forEach(({ name, patches }) => {
+/** The other built-in themes, and classic at the edges of its settings. */
+const THEMES: ReadonlyArray<{
+  name: string;
+  themeId?: string;
+  patches: readonly VideoThemePatch[];
+}> = [
+  ...["avandar", "figtree-studio", "inter-studio"].map((themeId) => {
+    return { name: themeId, themeId, patches: [] };
+  }),
+  ...STOCK_THEME_EXTREMES,
+  ...RING_EXTREMES,
+];
+
+THEMES.forEach(({ name, themeId, patches }) => {
   [apertureStudy, wipeStudy].forEach((study) => {
     test(`${study.id} hands over and finishes under ${name}`, () => {
-      const scene = makeStudyScene({ study, patches });
+      const scene = makeStudyScene({ study, themeId, patches });
       const { start, overlap } = scene;
       const { getProgress } = getStudyTransition(scene);
       listFrames({ from: 0, until: overlap }).forEach((frame) => {

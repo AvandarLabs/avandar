@@ -47,22 +47,20 @@ const THEMES: ReadonlyArray<{ name: string; theme?: MotionSettingsTheme }> = [
   },
 ];
 
-/** The incoming layer's style and progress on every quarter frame. */
+/** Both layers' styles and the progress on every quarter frame. */
 function _sampleBoundary(options: Readonly<Boundary>) {
   const { timing, presentation } = makeSceneTransitionSpecFromProps(options);
   const duration = timing.getDurationInFrames({ fps: 30 });
   return Array.from({ length: duration * 4 + 1 }, (_, quarter) => {
     const progress = timing.getProgress({ frame: quarter / 4, fps: 30 });
-    return {
-      frame: quarter / 4,
-      progress,
-      style: getSceneTransitionStyle({
-        progress,
-        entering: true,
+    const [style, outgoing] = [true, false].map((entering) => {
+      return getSceneTransitionStyle({
+        ...{ progress, entering },
         props: presentation.props,
         theme: options.theme,
-      }),
-    };
+      });
+    });
+    return { frame: quarter / 4, progress, style, outgoing };
   });
 }
 
@@ -72,6 +70,13 @@ function _getSeam(clipPath: unknown): number {
     /^inset\(0 ([-\d.e]+)px 0 0\)$/.exec(String(clipPath)) ?? [];
   assert.ok(right, String(clipPath));
   return 1600 - Number(right);
+}
+
+/** Where a wipe's outgoing picture starts, in stage pixels from the left. */
+function _getOutgoingSeam(clipPath: unknown): number {
+  const [, left] = /^inset\(0 0 0 ([-\d.e]+)px\)$/.exec(String(clipPath)) ?? [];
+  assert.ok(left, String(clipPath));
+  return Number(left);
 }
 
 function _getRadius(clipPath: unknown): number {
@@ -84,7 +89,7 @@ type Samples = ReturnType<typeof _sampleBoundary>;
 
 /** A band that only moves forward and always has the seam under it. */
 function _assertBandCoversSeam(samples: Samples): void {
-  samples.reduce((previous, { frame, progress, style }) => {
+  samples.reduce((previous, { frame, progress, style, outgoing }) => {
     const band = getWipeBandBounds({ progress, band: BAND, width: 1600 });
     const seam = _getSeam(style.clipPath);
     assert.ok(band.left >= previous, `turned back at f${frame}`);
@@ -93,6 +98,8 @@ function _assertBandCoversSeam(samples: Samples): void {
     if (seam > 0 && seam < 1600) {
       assert.ok(band.left <= seam - 1 && band.right >= seam + 1, `f${frame}`);
     }
+    // Each picture ends on the seam, so neither shows through the other.
+    assert.ok(Math.abs(_getOutgoingSeam(outgoing.clipPath) - seam) < 1e-6);
     // Nothing the band has passed is still the outgoing picture.
     assert.ok(seam >= Math.min(1600, Math.max(0, band.left)), `f${frame}`);
     return band.left;

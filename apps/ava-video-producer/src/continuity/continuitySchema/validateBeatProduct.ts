@@ -4,7 +4,8 @@ export function validateBeatProduct({
   beat,
   issue,
 }: Readonly<{ beat: ContinuityBeat; issue: (message: string) => void }>): void {
-  if (beat.transition.kind === "aperture" && !beat.transition.origin) {
+  const { kind, origin, focus } = beat.transition;
+  if (kind === "aperture" && !origin && !focus) {
     issue("Apertures require an authored stage origin");
   }
   if (beat.content.kind === "product" || beat.content.kind === "composite") {

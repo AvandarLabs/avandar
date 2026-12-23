@@ -2,7 +2,6 @@ import { useCurrentFrame } from "remotion";
 import { ContinuityContent } from "../ContinuityContent/ContinuityContent";
 import css from "./ContinuityBeatView.module.css";
 import { ContinuityHeading } from "./ContinuityHeading";
-import { getReleasedContentFromBeat } from "./getReleasedContentFromBeat";
 import type { ProductSceneRenderer } from "../../storyboard/StoryFilm/ShotView";
 import type { ContinuityBeat } from "../continuitySchema/continuitySchema";
 import type { ReactNode } from "react";
@@ -40,7 +39,7 @@ export function ContinuityBeatView({
         <ContinuityHeading {...{ beat, frame, titleClearAt }} />
       ) : null}
       <ContinuityContent
-        content={getReleasedContentFromBeat(beat)}
+        content={beat.content}
         frame={showsProduct ? Math.max(0, frame - productDelay) : frame}
         accent={accent}
         productScene={productScene}

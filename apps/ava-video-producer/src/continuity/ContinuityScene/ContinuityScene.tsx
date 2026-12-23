@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import { ContinuityAppearanceContext } from "../ContinuityAppearanceContext/ContinuityAppearanceContext";
 import { CONTINUITY_STAGE } from "../continuityStage";
 import { ContinuityToken } from "../ContinuityToken/ContinuityToken";
@@ -6,6 +7,7 @@ import { hasBeatHandoff } from "./ContinuityHandoff/hasBeatHandoff";
 import css from "./ContinuityScene.module.css";
 import { ContinuitySceneStatus } from "./ContinuitySceneStatus/ContinuitySceneStatus";
 import { ContinuitySequence } from "./ContinuitySequence";
+import { getReleasedPlan } from "./getReleasedPlan";
 import { useContinuityScene } from "./useContinuityScene";
 import type { ProductSceneRenderer } from "../../storyboard/StoryFilm/ShotView";
 import type { ContinuityPlan } from "../continuitySchema/continuitySchema";
@@ -21,10 +23,13 @@ type Props = {
  * composites, drawn in the surrounding video theme.
  */
 export function ContinuityScene({
-  plan,
+  plan: authoredPlan,
   frame,
   productScene,
 }: Readonly<Props>): ReactNode {
+  const plan = useMemo(() => {
+    return getReleasedPlan(authoredPlan);
+  }, [authoredPlan]);
   const { evidenceChip, bar, duration, ...sequence } = useContinuityScene({
     plan,
   });

@@ -2,6 +2,7 @@ import { useVideoConfig } from "remotion";
 import { useVideoTokens } from "../../../videoTheme/videoThemeHelpers";
 import { ContinuityHeading } from "../../ContinuityBeatView/ContinuityHeading";
 import { hasBeatTitle } from "../../continuitySchema/validateBeatTitle";
+import { getApertureSubject } from "../getApertureSubject";
 import { getContinuityBeatTransition } from "../getContinuityBeatTransition";
 import { getTitleClearFrame } from "../getTitleClearFrame";
 import { ApertureRing } from "./ApertureRing";
@@ -39,24 +40,24 @@ export function BeatHandoff({
   if (beatFrame >= overlap) {
     return null;
   }
+  const drawn = { index, plan, graphicInset, ...theme };
   const { timing, presentation } = getContinuityBeatTransition({
-    ...{ beat, index, plan, graphicInset, ...theme },
+    beat,
+    ...drawn,
   });
-  const boundary = {
-    props: presentation.props,
-    progress: timing.getProgress({ frame: Math.max(0, beatFrame), fps }),
-  };
+  const progress = timing.getProgress({ frame: Math.max(0, beatFrame), fps });
+  const { scope, band } = beat.transition;
   const isOverlapping = beatFrame >= 0;
-  const { scope, band, focus } = beat.transition;
+  const ring = getApertureSubject(drawn)?.ring;
   return (
     <>
       {plan.cameraMotion && band && isOverlapping ? (
-        <WipeBand band={band} progress={boundary.progress} />
+        <WipeBand band={band} progress={progress} />
       ) : null}
-      {plan.cameraMotion && focus?.ring ? (
+      {plan.cameraMotion && ring ? (
         <ApertureRing
-          {...boundary}
-          ring={focus.ring}
+          props={presentation.props}
+          {...{ progress, ring }}
           beatFrame={beatFrame}
           outside={scope === "body" ? graphicInset : undefined}
         />

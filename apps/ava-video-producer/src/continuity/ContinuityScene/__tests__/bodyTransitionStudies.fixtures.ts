@@ -13,7 +13,7 @@ import { StockGraphic } from "../../../stock/StockGraphic/StockGraphic";
 import { storyboardSchema } from "../../../storyboard/schema/schema";
 import { makeResolvedVideoThemeFromLibrary } from "../../../videoTheme/makeResolvedVideoThemeFromLibrary/makeResolvedVideoThemeFromLibrary";
 import { BUILT_IN_VIDEO_THEMES } from "../../../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
-import { VideoThemeScope } from "../../../videoTheme/VideoThemeScope/VideoThemeScope";
+import { VideoThemeProvider } from "../../../videoTheme/VideoThemeProvider/VideoThemeProvider";
 import { getReleasedContentFromBeat } from "../../ContinuityBeatView/getReleasedContentFromBeat";
 import { ContinuityThemePlans } from "../../ContinuityThemePlans/ContinuityThemePlans";
 import { ContinuityTimeline } from "../../ContinuityTimeline/ContinuityTimeline";
@@ -24,6 +24,7 @@ import type { Storyboard } from "../../../storyboard/schema/schema";
 import type {
   ResolvedVideoTheme,
   VideoThemePatch,
+  VideoThemeSource,
 } from "../../../videoTheme/videoTheme.types";
 import type {
   ContinuityBeat,
@@ -35,7 +36,8 @@ import type { ReactElement } from "react";
 export type StudyScene = Readonly<{
   plan: ContinuityPlan;
   theme: ResolvedVideoTheme;
-  patches: readonly VideoThemePatch[];
+  /** What a provider needs to draw in that theme. */
+  source: VideoThemeSource;
   /** The film frame on which the second beat starts. */
   start: number;
   /** Frames the two beats overlap. */
@@ -71,6 +73,11 @@ export const STUDY_OVERLAPS = [
   { name: "36 frames", transition: { frames: 36 }, overlap: 36 },
   { name: "half speed", transition: { motion: { speed: 0.5 } }, overlap: 48 },
   { name: "double speed", transition: { motion: { speed: 2 } }, overlap: 12 },
+  {
+    name: "36 frames at half speed",
+    transition: { frames: 36, motion: { speed: 0.5 } },
+    overlap: 72,
+  },
 ] as const;
 
 function _getPlan(storyboard: Storyboard): ContinuityPlan {
@@ -143,24 +150,30 @@ function _parseStudy({
   });
 }
 
+type MakeStudySceneOptions = {
+  study: object;
+  changes?: StudyChanges;
+  /** A built-in theme, and patches over it. */
+  themeId?: string;
+  patches?: readonly VideoThemePatch[];
+  /** Frames the changed transition overlaps, which set the film's length. */
+  overlap?: number;
+};
+
 /** Parses a study with a variant's changes, then fits it to a theme. */
 export function makeStudyScene({
   study,
   changes = {},
+  themeId = "classic",
   patches = [],
   overlap = 24,
-}: Readonly<{
-  study: object;
-  changes?: StudyChanges;
-  patches?: readonly VideoThemePatch[];
-  /** Frames the changed transition overlaps, which set the film's length. */
-  overlap?: number;
-}>): StudyScene {
-  const theme = makeResolvedVideoThemeFromLibrary({
+}: Readonly<MakeStudySceneOptions>): StudyScene {
+  const source: VideoThemeSource = {
     library: BUILT_IN_VIDEO_THEMES,
-    themeId: "classic",
+    themeId,
     scope: { patches },
-  });
+  };
+  const theme = makeResolvedVideoThemeFromLibrary(source);
   const plan = _getPlan(
     storyboardSchema.parse(
       ContinuityThemePlans.fromVideoTheme({
@@ -173,7 +186,7 @@ export function makeStudyScene({
   return {
     plan,
     theme,
-    patches,
+    source,
     start: second.start,
     overlap: first.end - second.start,
   };
@@ -181,20 +194,20 @@ export function makeStudyScene({
 
 /** The whole scene on one film frame, for a static or a mounted tree. */
 export function makeSceneElement({
-  scene: { plan, patches },
+  scene: { plan, source },
   frame,
 }: Readonly<{ scene: StudyScene; frame: number }>): ReactElement {
   Object.assign(globalThis, { __testFrame: frame });
-  return createElement(
-    VideoThemeScope,
-    { patches },
-    createElement(ContinuityScene, { plan, frame }),
-  );
+  return createElement(VideoThemeProvider, {
+    source,
+    element: "none",
+    children: createElement(ContinuityScene, { plan, frame }),
+  });
 }
 
 /** A beat's diagram on one of its frames, without the camera around it. */
 export function drawDiagram({
-  scene: { plan, patches },
+  scene: { plan, source },
   beatIndex,
   beatFrame,
 }: BeatFrame): string {
@@ -203,10 +216,10 @@ export function drawDiagram({
     throw new Error("The study's beats are stock diagrams");
   }
   return renderToStaticMarkup(
-    createElement(
-      VideoThemeScope,
-      { patches },
-      createElement(StockGraphic, {
+    createElement(VideoThemeProvider, {
+      source,
+      element: "none",
+      children: createElement(StockGraphic, {
         ...content.request,
         frame: ContinuityTimeline.sampleStockFrame({
           frame: beatFrame,
@@ -216,7 +229,7 @@ export function drawDiagram({
         width: 960,
         height: 600,
       }),
-    ),
+    }),
   );
 }
 
@@ -227,9 +240,11 @@ export function toStageBounds({
   beatFrame,
   bounds: { left, top, right, bottom },
 }: BeatFrame & Readonly<{ bounds: Bounds }>): Bounds {
+  const beat = plan.beats[beatIndex];
   const placed = getContinuityTokenAnchor({
     beat: {
-      ...plan.beats[beatIndex],
+      ...beat,
+      content: getReleasedContentFromBeat(beat),
       token: {
         label: "measured",
         appearance: "outline",
@@ -250,6 +265,29 @@ export function toStageBounds({
   };
 }
 
+/** Courier New gives every character this share of the type size. */
+const COURIER_ADVANCE = 0.6;
+
+/**
+ * A label's bounds at the width a browser draws. The shared helper measures
+ * Classic's Courier New with proportional widths, which are too narrow.
+ */
+function _getInkBounds(text: DrawnStockPaint["texts"][number]): Bounds {
+  const { attributes, fontSize, left, right } = text;
+  if (!attributes["font-family"]?.includes("Courier New")) {
+    return text;
+  }
+  const missing =
+    text.text.length * COURIER_ADVANCE * fontSize - (right - left);
+  const anchor = attributes["text-anchor"] ?? "start";
+  const before = anchor === "end" ? 1 : anchor === "middle" ? 0.5 : 0;
+  return {
+    ...text,
+    left: left - missing * before,
+    right: right + missing * (1 - before),
+  };
+}
+
 /** A diagram's visible labels and boxes on the stage. */
 export function getStagePaint(options: BeatFrame): {
   labels: Array<Bounds & { label: string }>;
@@ -263,7 +301,7 @@ export function getStagePaint(options: BeatFrame): {
       return {
         // An unnamed label would report the whole diagram's name.
         label: text.text.trim(),
-        ...toStageBounds({ ...options, bounds: text }),
+        ...toStageBounds({ ...options, bounds: _getInkBounds(text) }),
       };
     }),
     // The first box is the diagram's own ground.

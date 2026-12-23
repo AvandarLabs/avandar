@@ -1,6 +1,7 @@
 import { makeSceneTransitionSpecFromProps } from "../../motion-components/makeSceneTransitionSpecFromProps";
 import { ContinuityTimeline } from "../ContinuityTimeline/ContinuityTimeline";
 import { getContinuityTokenAnchor } from "../ContinuityToken/getContinuityTokenAnchor";
+import { getApertureSubject } from "./getApertureSubject";
 import type { ResolvedVideoSemantic } from "../../videoTheme/videoTheme.types";
 import type {
   ContinuityAnchor,
@@ -48,14 +49,15 @@ export function getContinuityBeatTransition({
   aperture,
   graphicInset,
 }: Readonly<Options>): ReturnType<typeof makeSceneTransitionSpecFromProps> {
+  const subject = getApertureSubject({ index, plan, settings, graphicInset });
   return makeSceneTransitionSpecFromProps({
     input: {
       durationInFrames: beat.transition.frames,
       kind: beat.transition.kind,
       motion: beat.transition.motion,
-      origin: beat.transition.origin,
+      origin: subject?.origin ?? beat.transition.origin,
       band: beat.transition.band,
-      dwell: beat.transition.focus,
+      dwell: subject?.dwell,
       anchor:
         beat.transition.opensOn ??
         _getOutgoingAnchor({ index, plan, settings, graphicInset }),

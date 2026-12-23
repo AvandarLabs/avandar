@@ -3,6 +3,7 @@
  * swap without mixed glyphs, and frames that do not depend on the last seek.
  */
 import "../../../../tests/helpers/registerRemotionTestHooks";
+import "./registerPresentationHooks";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { JSDOM } from "jsdom";
@@ -15,6 +16,7 @@ import type { StudyScene } from "./bodyTransitionStudies.fixtures";
 // Loaded after the hooks register, so every renderer gets the test Remotion.
 const { STUDY_OVERLAPS, makeSceneElement, makeStudyScene } =
   await import("./bodyTransitionStudies.fixtures");
+const { getBeatClip, parseScene } = await import("./drawnStudyScene.fixtures");
 const { ContinuityTimeline } =
   await import("../../ContinuityTimeline/ContinuityTimeline");
 const { storyboardSchema, StoryboardTimeline } =
@@ -44,8 +46,14 @@ function _getTitles({
   });
 }
 
-/** Never two titles, and none a transition can cut, around the overlap. */
+/**
+ * Never two titles, none a transition can cut, and only the whole words of
+ * one beat, around the overlap.
+ */
 function _assertWholeTitles(scene: StudyScene): void {
+  const [outgoing, incoming] = scene.plan.beats.map(({ title, subtitle }) => {
+    return `${title}${subtitle}`;
+  });
   const until = scene.start + scene.overlap;
   listFrames({ from: scene.start - 12, until: until + 13 }).forEach((frame) => {
     const visible = _getTitles({ scene, frame }).filter(({ opacity }) => {
@@ -53,8 +61,9 @@ function _assertWholeTitles(scene: StudyScene): void {
     });
     assert.ok(visible.length <= 1, `f${frame}: ${visible.length} titles`);
     const isOverlapping = frame >= scene.start && frame < until;
-    visible.forEach(({ inLane }) => {
+    visible.forEach(({ inLane, text }) => {
       assert.equal(inLane, isOverlapping, `f${frame}`);
+      assert.equal(text, frame < scene.start ? outgoing : incoming);
     });
   });
 }
@@ -104,12 +113,20 @@ STUDIES.forEach(({ name, study }) => {
   test(`${name} draws the same frame however it is reached`, async (context) => {
     const scene = makeStudyScene({ study });
     const { draw, drawFresh } = mountInDom(context);
+    const reportError = context.mock.method(console, "error");
     for (const frame of SEEKS) {
       const element = makeSceneElement({ scene, frame });
       // One tree is seeked, so its draws have to follow each other.
       // react-doctor-disable-next-line async-await-in-loop
       const seeked = await draw(element);
       assert.equal(seeked, await drawFresh(element), `f${frame}`);
+      // The tree that is seeked draws the transition's clip, not only beats.
+      if (frame >= scene.start) {
+        const drawn = parseScene({ scene, markup: seeked });
+        const clip = getBeatClip({ drawn, beatIndex: 1 });
+        assert.match(clip, /^(?:circle|inset)\(/, `f${frame}`);
+      }
     }
+    assert.equal(reportError.mock.callCount(), 0);
   });
 });

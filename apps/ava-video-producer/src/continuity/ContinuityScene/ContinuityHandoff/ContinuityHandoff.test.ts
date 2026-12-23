@@ -15,6 +15,8 @@ import type { ContinuityPlan } from "../../continuitySchema/continuitySchema";
 // Loaded after the hooks register, so every renderer gets the test Remotion.
 const { continuitySchema } =
   await import("../../continuitySchema/continuitySchema");
+const { getTitleAppearFrame } =
+  await import("../../ContinuityBeatView/getTitleAppearFrame");
 const { ContinuityScene } = await import("../ContinuityScene");
 const { VideoThemeScope } =
   await import("../../../videoTheme/VideoThemeScope/VideoThemeScope");
@@ -27,20 +29,31 @@ type SceneFrame = Readonly<{
 }>;
 
 const BAND = { width: 240 };
+/** The middle of a diagram, in its own units and where classic draws it. */
+const SUBJECT = { x: 480, y: 300 };
+const SUBJECT_ON_STAGE = { x: 800, y: 481 };
+/** Stage pixels each diagram unit takes in the area classic leaves. */
+const FIT = (840 - 192 - 70) / 600;
 const FOCUS = {
-  radius: 230,
+  on: SUBJECT,
+  radius: 240,
   from: 0.25,
   until: 0.6,
-  ring: { radius: 52, before: 18 },
+  ring: { radius: 54, before: 18 },
 };
 
-/** Two diagrams of 240 frames, joined by the transition under test. */
+/**
+ * Two diagrams of 240 frames, joined by the transition under test. The first
+ * one's camera stays wide unless the test gives it a route.
+ */
 function _makePlan({
   transition,
   cameraMotion = true,
+  camera,
 }: Readonly<{
   transition: Transition;
   cameraMotion?: boolean;
+  camera?: ReadonlyArray<Record<string, unknown>>;
 }>): ContinuityPlan {
   const props = structuredClone(mergeStudy.shots[0].props);
   const [first, second] = props.beats;
@@ -48,7 +61,11 @@ function _makePlan({
     ...props,
     cameraMotion,
     beats: [
-      { ...first, titleClearBefore: 0 },
+      {
+        ...first,
+        titleClearBefore: 0,
+        content: { ...first.content, camera },
+      },
       { ...second, transition },
     ],
   });
@@ -100,7 +117,6 @@ const APERTURE = {
   kind: "aperture",
   frames: 24,
   scope: "body",
-  origin: { x: 800, y: 480 },
   focus: FOCUS,
 };
 const OVERLAPS = [
@@ -189,6 +205,24 @@ test("the band crosses above both beats, covers the seam, then is gone", () => {
   });
 });
 
+test("the band is opaque over translucent theme colours", () => {
+  const color = { ground: "#0b121940", elevated: "#14263240" };
+  const patches: VideoThemePatch[] = [
+    { other: { video: { semantic: { color } } } },
+  ];
+  const plan = _makePlan({ transition: WIPE });
+  const { style } = _getBand({ plan, frame: 226, patches })!;
+  assert.equal(style.backgroundColor, "rgb(11, 18, 25)");
+});
+
+test("a title delayed to the very end still starts inside the overlap", () => {
+  OVERLAPS.forEach(({ name, change, overlap }) => {
+    const transition = { ...WIPE, titleFrom: 0.99, ...change };
+    const [, beat] = _makePlan({ transition }).beats;
+    assert.ok(getTitleAppearFrame(beat) < overlap, name);
+  });
+});
+
 test("the incoming title stands above the band", () => {
   const plan = _makePlan({ transition: WIPE });
   const document = _drawScene({ plan, frame: 230 });
@@ -200,13 +234,13 @@ test("the incoming title stands above the band", () => {
   );
 });
 
-test("the ring is drawn around the origin before the aperture opens", () => {
+test("the ring is drawn around the subject before the aperture opens", () => {
   const plan = _makePlan({ transition: APERTURE });
   const getShare = (frame: number) => {
     const ring = _getRing({ plan, frame });
     assert.ok(ring, `f${frame}`);
-    assert.equal(ring.getAttribute("cx"), "800");
-    assert.equal(ring.getAttribute("cy"), "480");
+    assert.equal(ring.getAttribute("cx"), String(SUBJECT_ON_STAGE.x));
+    assert.equal(ring.getAttribute("cy"), String(SUBJECT_ON_STAGE.y));
     return 1 - Number(ring.getAttribute("stroke-dashoffset") ?? 0);
   };
   [180, 198].forEach((frame) => {
@@ -225,12 +259,12 @@ test("the ring becomes the rim of the opening, then leaves with it", () => {
   const radii = listFrames({ from: 216, until: 240 }).map((frame) => {
     return Number(_getRing({ plan, frame })!.getAttribute("r"));
   });
-  assert.equal(radii[0], 52);
+  assert.ok(Math.abs(radii[0] - FOCUS.ring.radius * FIT) < 1e-6);
   radii.slice(1).forEach((radius, index) => {
     assert.ok(radius >= radii[index], `f${217 + index}`);
   });
   const held = radii.filter((radius) => {
-    return Math.abs(radius - 230) < 1e-6;
+    return Math.abs(radius - FOCUS.radius * FIT) < 1e-6;
   });
   assert.ok(held.length >= 8, `held for ${held.length} frames`);
   assert.equal(_getRing({ plan, frame: 240 }), null);
@@ -245,6 +279,31 @@ test("the ring of a body transition stays out of the title lane", () => {
   // The classic diagrams start 192 pixels down and end 70 pixels up.
   assert.match(getStyle(APERTURE), /clip-path:inset\(192px 0 70px\)/);
   assert.doesNotMatch(getStyle({ ...APERTURE, scope: undefined }), /clip-path/);
+});
+
+test("the ring follows the camera of the diagram it marks", () => {
+  const camera = [0, 24].map((at) => {
+    return { at, x: 400, y: 260, zoom: 1.5, ease: "glide" };
+  });
+  const plan = _makePlan({ transition: APERTURE, camera });
+  const ring = _getRing({ plan, frame: 216 })!;
+  const [cx, cy, r] = ["cx", "cy", "r"].map((name) => {
+    return Number(ring.getAttribute(name));
+  });
+  const scale = 1.5 * FIT;
+  assert.ok(Math.abs(cx - (SUBJECT_ON_STAGE.x + 80 * scale)) < 1e-6, `${cx}`);
+  assert.ok(Math.abs(cy - (SUBJECT_ON_STAGE.y + 40 * scale)) < 1e-6, `${cy}`);
+  assert.ok(Math.abs(r - FOCUS.ring.radius * scale) < 1e-6, `${r}`);
+});
+
+test("a subject the camera has left opens from the edge of the stage", () => {
+  const camera = [0, 24].map((at) => {
+    return { at, x: 800, y: 500, zoom: 3, ease: "glide" };
+  });
+  const plan = _makePlan({ transition: APERTURE, camera });
+  const ring = _getRing({ plan, frame: 216 })!;
+  assert.equal(ring.getAttribute("cx"), "0");
+  assert.equal(ring.getAttribute("cy"), "0");
 });
 
 [
@@ -296,7 +355,11 @@ test("a sketched ring stays on the rim as the opening grows", () => {
       .getAttribute("d")!
       .matchAll(/C[^A-Z]*?(\S+)[ ,](\S+)\s*(?=[A-Z]|$)/g);
     const distances = Array.from(ends, ([, x, y]) => {
-      return Math.abs(Math.hypot(Number(x) - 800, Number(y) - 480) - radius);
+      const offset = {
+        x: Number(x) - SUBJECT_ON_STAGE.x,
+        y: Number(y) - SUBJECT_ON_STAGE.y,
+      };
+      return Math.abs(Math.hypot(offset.x, offset.y) - radius);
     });
     assert.ok(distances.length > 4, `f${frame}`);
     return Math.max(...distances) - 0.02 * radius;

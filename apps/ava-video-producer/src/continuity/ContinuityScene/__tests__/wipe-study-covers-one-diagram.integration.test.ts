@@ -3,11 +3,14 @@
  * uncovers a still decision fork, which then follows its chosen branch.
  */
 import "../../../../tests/helpers/registerRemotionTestHooks";
+import "./registerPresentationHooks";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { propEq } from "@avandar/utils";
 import study from "../../../../storyboards/explainers/study-occlusion-wipe.json";
+import { getDrawnStockPaintFromMarkup } from "../../../../tests/helpers/getDrawnStockPaintFromMarkup/getDrawnStockPaintFromMarkup";
 import { getWipeBandBounds } from "../../../motion-components/getSceneTransitionStyle";
+import { TextContrast } from "../../../videoTheme/TextContrast/TextContrast";
 import { listFrames } from "../../ContinuityToken/ContinuityToken.fixtures";
 import type { VideoThemePatch } from "../../../videoTheme/videoTheme.types";
 import type { Bounds, StudyScene } from "./bodyTransitionStudies.fixtures";
@@ -24,6 +27,8 @@ const {
   makeStudyScene,
   toStageBounds,
 } = await import("./bodyTransitionStudies.fixtures");
+const { drawScene, getBand, getBeatClip, getDrawnPoint } =
+  await import("./drawnStudyScene.fixtures");
 
 type Choice = Readonly<{
   selectedBranchId: string;
@@ -91,6 +96,35 @@ function _listBands(scene: StudyScene): Array<{ left: number; right: number }> {
   });
 }
 
+/**
+ * Both beats are cut under the drawn band, so neither can show on the other's
+ * side of it, whatever colours the theme gives their grounds. Returns where
+ * the band is.
+ */
+function _assertSeamIsCovered({
+  scene,
+  frame,
+}: Readonly<{ scene: StudyScene; frame: number }>): number {
+  const drawn = drawScene({ scene, frame });
+  const band = getBand(drawn);
+  assert.ok(band, `f${frame}: no band`);
+  const [covered, uncovered] = [
+    { beatIndex: 0, edge: /^inset\(0 0 0 ([\d.]+)px\)$/ },
+    { beatIndex: 1, edge: /^inset\(0 ([\d.]+)px 0 0\)$/ },
+  ].map(({ beatIndex, edge }) => {
+    const clip = getBeatClip({ drawn, beatIndex });
+    assert.match(clip, edge, `f${frame}: beat ${beatIndex}`);
+    return Number(edge.exec(clip)![1]);
+  });
+  [covered, 1600 - uncovered].forEach((cut) => {
+    // A cut on the stage's edge shows nothing, wherever the band is.
+    const isOnEdge = cut <= 0 || cut >= 1600;
+    const isUnderBand = band.left + 1 < cut && cut < band.right - 1;
+    assert.ok(isOnEdge || isUnderBand, `f${frame}: ${cut} outside the band`);
+  });
+  return band.left;
+}
+
 STUDY_OVERLAPS.forEach(({ name, transition, overlap }) => {
   const scene = makeStudyScene({ study, overlap, changes: { transition } });
 
@@ -109,11 +143,34 @@ STUDY_OVERLAPS.forEach(({ name, transition, overlap }) => {
 
   test(`nothing outgoing is left behind the band in ${name}`, () => {
     const bands = _listBands(scene);
-    bands.slice(1).forEach(({ left }, index) => {
-      assert.ok(left > bands[index].left, `f${index + 1}`);
-    });
     assert.ok(bands[0].right <= 0);
     assert.ok(bands.at(-1)!.left >= 1600);
+    const { start } = scene;
+    const lefts = listFrames({ from: start, until: start + overlap }).map(
+      (frame) => {
+        return _assertSeamIsCovered({ scene, frame });
+      },
+    );
+    lefts.slice(1).forEach((left, index) => {
+      assert.ok(left > lefts[index], `f${start + index + 1}`);
+    });
+  });
+
+  test(`the drawn cameras stand still under the band in ${name}`, () => {
+    const { start } = scene;
+    const views = listFrames({ from: start, until: start + overlap }).map(
+      (frame) => {
+        const drawn = drawScene({ scene, frame });
+        return [0, 1].flatMap((beatIndex) => {
+          return [0, 960].map((x) => {
+            return getDrawnPoint({ drawn, beatIndex, point: { x, y: 0 } });
+          });
+        });
+      },
+    );
+    views.forEach((view, index) => {
+      assert.deepEqual(view, views[0], `f${start + index}`);
+    });
   });
 });
 
@@ -232,6 +289,46 @@ test("the fork starts only once the band has left", () => {
     return getFrame(frame) !== getFrame(0);
   });
   assert.ok(firstMove! > scene.overlap && firstMove! < 60, `f${firstMove}`);
+});
+
+/** Classic with every surface light, as a light brand would set it. */
+const LIGHT: VideoThemePatch = {
+  other: {
+    video: {
+      semantic: {
+        color: {
+          ground: "#f4f1ea",
+          surface: "#ffffff",
+          elevated: "#d9d3c4",
+          line: "#8f8875",
+        },
+      },
+    },
+  },
+};
+
+test("a light theme keeps the chosen outcome readable and the band visible", () => {
+  const scene = makeStudyScene({ study, patches: [LIGHT] });
+  const { texts, rects } = getDrawnStockPaintFromMarkup(
+    drawDiagram({ scene, beatIndex: 1, beatFrame: 331 - scene.start }),
+  );
+  const label = texts.find(({ text }) => {
+    return text.trim() === "Device";
+  })!;
+  const card = rects.slice(1).find((rect) => {
+    return (
+      rect.attributes.fill?.startsWith("#") &&
+      isWithin({ inner: label, outer: rect })
+    );
+  })!;
+  const contrast = TextContrast.getContrastRatioFromColors({
+    foreground: label.attributes.fill,
+    background: card.attributes.fill,
+  });
+  assert.ok(contrast >= 4.5, `${contrast.toFixed(1)} to 1`);
+  const { ground, elevated } = scene.theme.semantic.color;
+  assert.notEqual(elevated, ground);
+  assert.equal(getBand(drawScene({ scene, frame: 226 }))!.base, ground);
 });
 
 [0.8, 1.5].forEach((tempo) => {

@@ -83,18 +83,41 @@ export function getApertureOpenRadius({
 >): number {
   return Math.hypot(width, height) * apertureOverscan;
 }
+/** The seam under a band's middle, kept on the stage. */
+function _getBandSeam({
+  progress,
+  band,
+  width,
+}: Readonly<{ progress: number; band: WipeBand; width: number }>): number {
+  const { left, right } = getWipeBandBounds({ progress, band, width });
+  return Math.max(0, Math.min(width, (left + right) / 2));
+}
 /** The clip of a wipe's incoming scene, up to its edge or its band's middle. */
 function _getWipeClipPath({
   progress,
   band,
   width,
 }: Readonly<{ progress: number; band?: WipeBand; width: number }>): string {
-  if (!band) {
-    return `inset(0 ${(1 - progress) * 100}% 0 0)`;
-  }
-  const { left, right } = getWipeBandBounds({ progress, band, width });
-  const seam = Math.max(0, Math.min(width, (left + right) / 2));
-  return `inset(0 ${width - seam}px 0 0)`;
+  return band
+    ? `inset(0 ${width - _getBandSeam({ progress, band, width })}px 0 0)`
+    : `inset(0 ${(1 - progress) * 100}% 0 0)`;
+}
+/**
+ * The clip of the outgoing scene. A theme's ground may be translucent, so the
+ * part a band has passed is cut away and not only painted over.
+ */
+function _getExitClipPath({
+  props: { band, width = 1600 },
+  kind,
+  progress,
+}: Readonly<{
+  props: SceneTransitionProps;
+  kind: SceneTransitionKind;
+  progress: number;
+}>): string | undefined {
+  return kind === "wipe" && band
+    ? `inset(0 0 0 ${_getBandSeam({ progress, band, width })}px)`
+    : undefined;
 }
 function _getTransitionClipPath({
   props,
@@ -121,7 +144,7 @@ function _getTransitionClipPath({
     height: height / 14,
   };
   if (!entering) {
-    return undefined;
+    return _getExitClipPath({ props, kind, progress });
   }
   return match(kind)
     .with("aperture", () => {

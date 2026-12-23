@@ -13,12 +13,18 @@ export function validateBodyTransition({
   previousDepartsAt: number;
   issue: (message: string) => void;
 }>): void {
-  const { kind, scope, band, focus } = transition;
+  const { kind, scope, band, focus, origin } = transition;
   if (band && kind !== "wipe") {
     issue("Only a wipe is covered by a band");
   }
   if (focus && kind !== "aperture") {
     issue("Only an aperture pauses on a subject");
+  }
+  if (focus && origin) {
+    issue("An aperture opens on a subject or on a stage origin, not both");
+  }
+  if (focus && previousBeat && previousBeat.content.kind !== "stock") {
+    issue("An aperture pauses on a subject of a diagram");
   }
   if (focus && focus.until <= focus.from) {
     issue("An aperture's pause must end after it starts");

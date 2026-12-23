@@ -14,6 +14,7 @@ import type { CSSProperties, ReactNode } from "react";
 const RING_LENGTH = 1;
 
 type Props = {
+  /** Its radius in stage pixels, and the frames it is drawn in. */
   ring: { radius: number; before: number };
   /** The aperture the ring surrounds. */
   props: SceneTransitionProps;
