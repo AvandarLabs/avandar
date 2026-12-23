@@ -1,19 +1,49 @@
-import { SketchedShape } from "../../../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { CustodyShape } from "../CustodyShape";
+import { useCustodyLine } from "../useCustodyLine";
+import type { StopPlace } from "../getCustodyLayoutFromInput";
 import type { ReactNode } from "react";
 
-type Props = { y: number };
+type Props = { y: number; stops: readonly StopPlace[] };
 
-/** The dashed track the container travels along. */
-export function LaneTrack({ y }: Readonly<Props>): ReactNode {
+/** Half the length of the solid stretch a container stands on at a stop. */
+const PORT_REACH = 20;
+
+/**
+ * The rail a container rides on: dashed between the stops, and solid where it
+ * stands at one.
+ */
+export function LaneTrack({ y, stops }: Readonly<Props>): ReactNode {
   const { atomic } = GraphicThemeHooks.useGraphicTheme();
   const tokens = GraphicThemeHooks.useGraphicTokens();
+  const line = useCustodyLine("rail");
   return (
-    <SketchedShape
-      shape={{ kind: "path", d: `M280 ${y} H740` }}
-      profile={tokens.sketch.shape}
-      stroke={tokens.color.line}
-      strokeDasharray={atomic.dash.spaced.join(" ")}
-    />
+    <g data-rail>
+      {stops.slice(1).map(({ x }, index) => {
+        const from = stops[index].x + PORT_REACH;
+        return (
+          <CustodyShape
+            key={x}
+            shape={{ kind: "path", d: `M${from} ${y} H${x - PORT_REACH}` }}
+            stroke={tokens.color.textMuted}
+            strokeWidth={line}
+            strokeDasharray={atomic.dash.spaced.join(" ")}
+          />
+        );
+      })}
+      {stops.map(({ x }) => {
+        return (
+          <CustodyShape
+            key={x}
+            shape={{
+              kind: "path",
+              d: `M${x - PORT_REACH} ${y} H${x + PORT_REACH}`,
+            }}
+            stroke={tokens.color.textMuted}
+            strokeWidth={line}
+          />
+        );
+      })}
+    </g>
   );
 }
