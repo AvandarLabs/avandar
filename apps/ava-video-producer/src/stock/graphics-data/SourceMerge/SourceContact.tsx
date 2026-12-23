@@ -28,6 +28,8 @@ export function SourceContact({
     name: "Packet",
     props: {},
   });
+  const { color: colors, stroke } = GraphicThemeHooks.useGraphicTokens();
+  const scales = GraphicThemeHooks.useGraphicShapeScales();
   return (
     <>
       {showPackets && frame >= TRAVEL_FROM && frame <= contact ? (
@@ -37,13 +39,22 @@ export function SourceContact({
         </g>
       ) : null}
       {frame >= contact ? (
-        <circle
-          data-merge-arrived={index}
-          cx={port.x}
-          cy={port.y}
-          r={packet.radiusSm}
-          fill={color}
-        />
+        <>
+          <circle
+            data-merge-arrived-ring={index}
+            cx={port.x}
+            cy={port.y}
+            r={packet.radiusSm + scales.stroke(stroke.hairline)}
+            fill={colors.surface}
+          />
+          <circle
+            data-merge-arrived={index}
+            cx={port.x}
+            cy={port.y}
+            r={packet.radiusSm}
+            fill={color}
+          />
+        </>
       ) : null}
     </>
   );

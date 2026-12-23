@@ -19,13 +19,13 @@ export function SourceMerge({
   const tokens = GraphicThemeHooks.useGraphicTokens();
   return (
     <g>
+      <MergeNode frame={frame} accent={accent} />
       <SourceMergeHeading {...{ input, frame, accent, tokens }} />
       <OutputEdge
         frame={frame}
         accent={accent}
         showPackets={input.showPackets}
       />
-      <MergeNode frame={frame} accent={accent} />
       <Destination input={input} frame={frame} accent={accent} />
       <Text
         role="pill"

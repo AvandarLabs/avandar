@@ -1,4 +1,4 @@
-import { SketchedShape } from "../../primitives/SketchedShape";
+import { SteadyShape } from "../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { MERGE, MERGE_GLYPH } from "./SourceMerge.constants";
 import type { ReactNode } from "react";
@@ -15,7 +15,7 @@ export function MergeHubShape({ accent }: Props): ReactNode {
   const shapes = GraphicThemeHooks.useGraphicShapeScales();
   return (
     <>
-      <SketchedShape
+      <SteadyShape
         shape={{
           kind: "circle",
           cx: MERGE.x,
@@ -28,7 +28,7 @@ export function MergeHubShape({ accent }: Props): ReactNode {
         strokeOpacity={style.mergeStrokeAlpha}
         strokeWidth={shapes.stroke(style.mergeStrokeWidth)}
       />
-      <SketchedShape
+      <SteadyShape
         shape={{ kind: "path", d: MERGE_GLYPH }}
         profile={sketch.shape}
         fill="none"

@@ -19,6 +19,9 @@ type Props = Readonly<{
   accent: string;
 }>;
 
+/** What the destination shows at least on its contact frame. */
+const FAINTEST = 0.2;
+
 /**
  * The destination panel the merged output lands in. The whole card stays
  * invisible until the output contacts it, then fades in inside a fixed
@@ -35,12 +38,14 @@ export function Destination({ input, frame, accent }: Props): ReactNode {
   const shapes = GraphicThemeHooks.useGraphicShapeScales();
   const motion = GraphicThemeHooks.useGraphicMotion();
   const x = GRAPHIC_WIDTH - layout.graphic.margin - DESTINATION.width;
-  const opacity = getSteadyProgress({
+  const shown = getSteadyProgress({
     frame,
-    from: OUTPUT_CONTACT - 1,
+    from: OUTPUT_CONTACT,
     to: DESTINATION_READABLE,
     easing: motion.entrance.easing,
   });
+  const opacity =
+    frame < OUTPUT_CONTACT ? 0 : FAINTEST + (1 - FAINTEST) * shown;
   return (
     <g data-merge-destination="true" opacity={opacity}>
       <Panel
@@ -59,11 +64,7 @@ export function Destination({ input, frame, accent }: Props): ReactNode {
           fill={accent}
           fillOpacity={style.barAlpha}
         />
-        <DestinationLabels
-          destination={input.destination}
-          {...{ x, frame }}
-          at={OUTPUT_CONTACT}
-        />
+        <DestinationLabels destination={input.destination} x={x} />
         <DestinationSlots x={x} accent={accent} />
       </Panel>
     </g>

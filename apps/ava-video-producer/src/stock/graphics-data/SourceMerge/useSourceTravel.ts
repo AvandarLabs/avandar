@@ -17,6 +17,9 @@ export type SourceTravelGeometry = Readonly<{
   progress: number;
 }>;
 
+/** Share of the route already painted on the frame travel launches. */
+const LAUNCH_SHARE = 0.04;
+
 /** One source's port on the hub rim and its contact progress this frame. */
 export function useSourceTravel({
   index,
@@ -36,16 +39,24 @@ export function useSourceTravel({
   const centerY = MERGE.y + (index - (count - 1) / 2) * SOURCE_STEP;
   const from = { x: layout.graphic.margin + SOURCE_WIDTH, y: centerY };
   const distance = Math.hypot(from.x - MERGE.x, from.y - MERGE.y);
+  // A margin can put a centered card edge on the hub center; its port then
+  // sits on the rim the card approaches from, instead of dividing by zero.
+  const direction =
+    distance > 0
+      ? { x: (from.x - MERGE.x) / distance, y: (from.y - MERGE.y) / distance }
+      : { x: -1, y: 0 };
   const port = {
-    x: MERGE.x + ((from.x - MERGE.x) / distance) * style.mergeRadius,
-    y: MERGE.y + ((from.y - MERGE.y) / distance) * style.mergeRadius,
+    x: MERGE.x + direction.x * style.mergeRadius,
+    y: MERGE.y + direction.y * style.mergeRadius,
   };
   const contact = CONTACT_FRAMES[index] ?? CONTACT_FRAMES.at(-1)!;
-  const progress = getSteadyProgress({
+  const traveled = getSteadyProgress({
     frame,
     from: TRAVEL_FROM,
     to: contact,
     easing: motion.travel.easing,
   });
+  const progress =
+    frame < TRAVEL_FROM ? 0 : LAUNCH_SHARE + (1 - LAUNCH_SHARE) * traveled;
   return { from, port, contact, progress };
 }

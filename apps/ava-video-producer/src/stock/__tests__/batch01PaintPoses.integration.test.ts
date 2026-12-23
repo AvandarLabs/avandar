@@ -125,7 +125,12 @@ MOVING_FIELDS.forEach(({ preset, slotId, cue }) => {
       return match[1] === slotId;
     });
     assert.ok(segment);
-    const offset = distance * (1 - (frame - cue) / duration);
+    // The merged destination fades in place on its contact frame, so its
+    // label is measured where it paints, with no entrance rise.
+    const offset =
+      slotId === "destination.label"
+        ? 0
+        : distance * (1 - (frame - cue) / duration);
     assert.ok(
       Math.abs(layout.slot.y - Number(segment[2]) - offset) < 0.001,
       slotId,

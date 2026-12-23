@@ -13,10 +13,14 @@ export type LedgerEntryProgress = Readonly<{
   fill: number;
 }>;
 
+/** What one entry shows at least on the frame it starts being written. */
+const FAINTEST = 0.2;
+
 /**
  * Ink lands inside the fixed write window, and the mark's fill is a themed
  * press clamped inside the slot: tempo stretches the press, never the
- * confirmation cue it lands on.
+ * confirmation cue it lands on. A press of zero still takes the last frame
+ * of its window, so the fill lands on the cue instead of after it.
  */
 export function useLedgerEntryProgress({
   index,
@@ -24,17 +28,21 @@ export function useLedgerEntryProgress({
 }: Readonly<{ index: number; frame: number }>): LedgerEntryProgress {
   const motion = GraphicThemeHooks.useGraphicMotion();
   const { writeAt, confirmAt } = getEntrySchedule(index);
+  const written = getSteadyProgress({
+    frame,
+    from: writeAt,
+    to: writeAt + WRITE_FRAMES,
+    easing: motion.reveal.easing,
+  });
+  const themedPress = motion.press.duration;
+  const press = Number.isFinite(themedPress) ? themedPress : CONFIRM_OFFSET;
+  const pressFrames = Math.min(CONFIRM_OFFSET, Math.max(1, press));
   return {
     writeAt,
-    writing: getSteadyProgress({
-      frame,
-      from: writeAt,
-      to: writeAt + WRITE_FRAMES,
-      easing: motion.reveal.easing,
-    }),
+    writing: frame < writeAt ? 0 : FAINTEST + (1 - FAINTEST) * written,
     fill: getSteadyProgress({
       frame,
-      from: confirmAt - Math.min(CONFIRM_OFFSET, motion.press.duration),
+      from: confirmAt - pressFrames,
       to: confirmAt,
       easing: motion.entrance.easing,
     }),

@@ -11,8 +11,8 @@ type Props = {
 };
 
 /**
- * The connection arc collapses at the first entry and stays unavailable during
- * the hold.
+ * The connection arc collapses before the first entry is written and stays
+ * unavailable during the hold.
  */
 export function LedgerConnection({
   frame,

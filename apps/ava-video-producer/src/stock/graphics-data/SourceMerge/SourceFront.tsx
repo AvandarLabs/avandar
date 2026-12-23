@@ -1,4 +1,4 @@
-import { SketchedShape } from "../../primitives/SketchedShape";
+import { SteadyShape } from "../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getMergeSubpath } from "./mergeTravel";
 import { TRAVEL_FROM } from "./SourceMerge.constants";
@@ -31,7 +31,7 @@ export function SourceFront({
   }
   return (
     <g data-merge-front={index}>
-      <SketchedShape
+      <SteadyShape
         shape={{ kind: "path", d: getMergeSubpath({ samples, progress }) }}
         profile={edge.sketch}
         fill="none"

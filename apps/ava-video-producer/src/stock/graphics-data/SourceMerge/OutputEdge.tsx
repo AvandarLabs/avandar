@@ -1,7 +1,7 @@
 import { Motion } from "../../../motion";
 import { GRAPHIC_WIDTH } from "../../graphics-common/graphicCanvas.constants";
 import { getSteadyProgress } from "../../primitives/getSteadyProgress/getSteadyProgress";
-import { SketchedShape } from "../../primitives/SketchedShape";
+import { SteadyShape } from "../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { OutputDot } from "./OutputDot";
 import {
@@ -17,6 +17,9 @@ type Props = Readonly<{
   accent: string;
   showPackets: boolean;
 }>;
+
+/** Share of the trace already painted on the frame it launches. */
+const LAUNCH_SHARE = 0.06;
 
 /**
  * The one outgoing trace from the hub's painted edge to the destination's
@@ -36,17 +39,18 @@ export function OutputEdge({ frame, accent, showPackets }: Props): ReactNode {
   }
   const fromX = MERGE.x + style.mergeRadius;
   const toX = GRAPHIC_WIDTH - layout.graphic.margin - DESTINATION.width;
-  const progress = getSteadyProgress({
+  const traveled = getSteadyProgress({
     frame,
     from: OUTPUT_FROM,
     to: OUTPUT_CONTACT,
     easing: motion.travel.easing,
   });
+  const progress = LAUNCH_SHARE + (1 - LAUNCH_SHARE) * traveled;
   const tipX = Motion.mix({ t: progress, from: fromX, to: toX });
   return (
     <>
       <g data-merge-output-front="true">
-        <SketchedShape
+        <SteadyShape
           shape={{
             kind: "path",
             d: `M${fromX} ${MERGE.y} L${tipX} ${MERGE.y}`,

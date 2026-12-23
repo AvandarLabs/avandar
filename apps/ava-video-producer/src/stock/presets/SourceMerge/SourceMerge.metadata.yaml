@@ -64,14 +64,19 @@ motionBeats:
       id: motionAtlas.source-merge.motionBeats.1
       message: One contact travels each source line to the junction.
   - startFrame: 78
-    endFrame: 107
+    endFrame: 89
     description:
       id: motionAtlas.source-merge.motionBeats.2
-      message: The junction confirms once, then one output trace launches.
+      message: The junction confirms once after the final contact.
+  - startFrame: 90
+    endFrame: 107
+    description:
+      id: motionAtlas.source-merge.motionBeats.3
+      message: One output trace launches toward the destination.
   - startFrame: 108
     endFrame: 167
     description:
-      id: motionAtlas.source-merge.motionBeats.3
+      id: motionAtlas.source-merge.motionBeats.4
       message: The single merged destination appears and holds.
 distinction:
   id: motionAtlas.source-merge.distinction

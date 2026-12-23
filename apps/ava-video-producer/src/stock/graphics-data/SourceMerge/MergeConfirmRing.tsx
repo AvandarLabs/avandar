@@ -1,4 +1,4 @@
-import { SketchedShape } from "../../primitives/SketchedShape";
+import { SteadyShape } from "../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import {
   HUB_CONFIRM_FROM,
@@ -29,7 +29,7 @@ export function MergeConfirmRing({ frame, accent }: Props): ReactNode {
   const shapes = GraphicThemeHooks.useGraphicShapeScales();
   return (
     <g data-merge-confirm="true" opacity={_getConfirmOpacity(frame)}>
-      <SketchedShape
+      <SteadyShape
         shape={{
           kind: "circle",
           cx: MERGE.x,

@@ -48,6 +48,6 @@ export function getEmphasisOpacity(frame: number): number {
   if (frame < EMPHASIS_FROM || frame >= EMPHASIS_TO) {
     return 0;
   }
-  const phase = (frame - EMPHASIS_FROM) / (EMPHASIS_TO - EMPHASIS_FROM);
+  const phase = (frame - EMPHASIS_FROM + 1) / (EMPHASIS_TO - EMPHASIS_FROM + 1);
   return phase < 0.5 ? phase * 2 : (1 - phase) * 2;
 }
