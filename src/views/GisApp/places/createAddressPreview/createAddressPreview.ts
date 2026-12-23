@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { Marker } from "maplibre-gl";
 import chromeCss from "@/views/GisApp/shell/MapShell/MapShell.module.css";
 import { AddressPreviewGeometry } from "./AddressPreviewGeometry/AddressPreviewGeometry";
@@ -148,11 +149,7 @@ function _observeChromeLayout({
     typeof MutationObserver !== "undefined"
       ? new MutationObserver((records) => {
           if (!isDisposed) {
-            if (
-              records.some((record) => {
-                return record.type === "childList";
-              })
-            ) {
+            if (records.some(propEq("type", "childList"))) {
               refreshTargets();
             }
             update();

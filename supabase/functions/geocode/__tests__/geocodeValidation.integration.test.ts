@@ -208,7 +208,7 @@ describe("geocode validation at the MiniServer parsing boundary", () => {
       const startedAt = performance.now();
       const clock = vi.spyOn(performance, "now");
       const body = new ReadableStream({
-        cancel() {
+        cancel: () => {
           // The terminal response has arrived, but its rejection has not
           // reached the retry owner yet. The timer callback is also pending.
           void Promise.resolve().then(() => {
@@ -239,7 +239,7 @@ describe("geocode validation at the MiniServer parsing boundary", () => {
   it("prioritizes caller cancellation over an observed rate-limit failure", async () => {
     const caller = new AbortController();
     const body = new ReadableStream({
-      cancel() {
+      cancel: () => {
         void Promise.resolve().then(() => {
           caller.abort(new Error(PRIVATE_SENTINEL));
         });

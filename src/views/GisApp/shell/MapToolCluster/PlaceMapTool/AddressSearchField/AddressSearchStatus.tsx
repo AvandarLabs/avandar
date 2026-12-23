@@ -77,7 +77,7 @@ function _getMessage({ state, cooldownState }: Readonly<Props>): ReactNode {
   }
   return match(state)
     .with({ kind: "idle" }, () => {
-      return null;
+      return undefined;
     })
     .with({ kind: "invalid" }, ({ reason }) => {
       return reason === "length" ? (

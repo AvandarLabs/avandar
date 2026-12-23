@@ -1,4 +1,5 @@
 import { runInNewContext } from "node:vm";
+import { prop } from "@utils/objects/hofs/prop/prop";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { callIpc, __setIpcBridgeForTests } from "$/platform/ipc/client";
 import { defineIpcContract } from "$/platform/ipc/contracts/defineIpcContract";
@@ -58,11 +59,10 @@ describe("desktopIpcBridgeScript", () => {
       });
     });
 
-    expect(
-      requests.map((request) => {
-        return request.message.payload;
-      }),
-    ).toEqual([{ text: "A" }, { text: "B" }]);
+    expect(requests.map(prop("message.payload"))).toEqual([
+      { text: "A" },
+      { text: "B" },
+    ]);
     expect(await settled).toEqual([
       { status: "fulfilled", value: { label: "A" } },
       { status: "fulfilled", value: { label: "B" } },

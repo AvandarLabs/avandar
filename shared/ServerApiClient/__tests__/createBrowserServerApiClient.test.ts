@@ -13,10 +13,6 @@ const { fakeDbClient } = vi.hoisted(() => {
       rpc: vi.fn(),
       functions: { invoke: vi.fn() },
       auth: { refreshSession: vi.fn() },
-    } as {
-      rpc: ReturnType<typeof vi.fn>;
-      functions: { invoke: ReturnType<typeof vi.fn> };
-      auth: { refreshSession: ReturnType<typeof vi.fn> };
     },
   };
 });

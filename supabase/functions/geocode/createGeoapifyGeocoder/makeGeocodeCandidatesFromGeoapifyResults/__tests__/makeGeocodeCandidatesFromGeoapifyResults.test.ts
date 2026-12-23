@@ -1,10 +1,10 @@
-import { BUILDING } from "@sbfn/geocode/createGeoapifyGeocoder/normalizeGeoapifyResults/__tests__/normalizeGeoapifyResultsTestFixtures.ts";
-import { normalizeGeoapifyResults } from "@sbfn/geocode/createGeoapifyGeocoder/normalizeGeoapifyResults/normalizeGeoapifyResults.ts";
+import { BUILDING } from "@sbfn/geocode/createGeoapifyGeocoder/makeGeocodeCandidatesFromGeoapifyResults/__tests__/makeGeocodeCandidatesFromGeoapifyResultsTestFixtures.ts";
+import { makeGeocodeCandidatesFromGeoapifyResults } from "@sbfn/geocode/createGeoapifyGeocoder/makeGeocodeCandidatesFromGeoapifyResults/makeGeocodeCandidatesFromGeoapifyResults.ts";
 import { describe, expect, it } from "vitest";
 
-describe("normalizeGeoapifyResults", () => {
+describe("makeGeocodeCandidatesFromGeoapifyResults", () => {
   it("retains address, provider and independent rank evidence", () => {
-    const candidates = normalizeGeoapifyResults({
+    const candidates = makeGeocodeCandidatesFromGeoapifyResults({
       results: [
         {
           ...BUILDING,
@@ -68,7 +68,7 @@ describe("normalizeGeoapifyResults", () => {
     ["future", "unknown"],
     [undefined, "unknown"],
   ])("reports precision %s as %s", (resultType, expected) => {
-    const [candidate] = normalizeGeoapifyResults({
+    const [candidate] = makeGeocodeCandidatesFromGeoapifyResults({
       results: [{ ...BUILDING, result_type: resultType }],
     });
     expect(candidate!.precision).toBe(expected);
@@ -84,7 +84,7 @@ describe("normalizeGeoapifyResults", () => {
     ["inner_part", "building"],
     ["future", "building"],
   ])("limits a building candidate with %s to %s", (matchType, expected) => {
-    const [candidate] = normalizeGeoapifyResults({
+    const [candidate] = makeGeocodeCandidatesFromGeoapifyResults({
       results: [
         { ...BUILDING, rank: { match_type: matchType, confidence: 1 } },
       ],
@@ -98,7 +98,7 @@ describe("normalizeGeoapifyResults", () => {
   ])(
     "retains the returned %s precision within match level %s",
     (resultType, matchType, precision) => {
-      const [candidate] = normalizeGeoapifyResults({
+      const [candidate] = makeGeocodeCandidatesFromGeoapifyResults({
         results: [
           {
             ...BUILDING,
@@ -112,7 +112,7 @@ describe("normalizeGeoapifyResults", () => {
   );
 
   it("cannot infer building precision from a match type or score alone", () => {
-    const [candidate] = normalizeGeoapifyResults({
+    const [candidate] = makeGeocodeCandidatesFromGeoapifyResults({
       results: [
         {
           ...BUILDING,
@@ -125,7 +125,7 @@ describe("normalizeGeoapifyResults", () => {
   });
 
   it("keeps available fields despite malformed optional metadata", () => {
-    const [candidate] = normalizeGeoapifyResults({
+    const [candidate] = makeGeocodeCandidatesFromGeoapifyResults({
       results: [
         {
           ...BUILDING,
@@ -162,7 +162,7 @@ describe("normalizeGeoapifyResults", () => {
   });
 
   it("does not promote a street fallback to a building", () => {
-    const [street] = normalizeGeoapifyResults({
+    const [street] = makeGeocodeCandidatesFromGeoapifyResults({
       results: [
         {
           ...BUILDING,
@@ -175,7 +175,7 @@ describe("normalizeGeoapifyResults", () => {
   });
 
   it("caps at five after grouping in the original order", () => {
-    const candidates = normalizeGeoapifyResults({
+    const candidates = makeGeocodeCandidatesFromGeoapifyResults({
       results: [
         BUILDING,
         BUILDING,
@@ -202,7 +202,7 @@ describe("normalizeGeoapifyResults", () => {
   });
 
   it("discards nonfinite coordinates and blank labels without losing valid zero coordinates", () => {
-    const candidates = normalizeGeoapifyResults({
+    const candidates = makeGeocodeCandidatesFromGeoapifyResults({
       results: [
         null,
         { ...BUILDING, lat: Number.NaN },
@@ -225,7 +225,7 @@ describe("normalizeGeoapifyResults", () => {
     { results: [null, { formatted: "secret address" }] },
   ])("rejects a malformed payload with a fixed parse failure", (body) => {
     expect(() => {
-      return normalizeGeoapifyResults(body);
+      return makeGeocodeCandidatesFromGeoapifyResults(body);
     }).toThrow("The address search provider sent an unexpected response.");
   });
 });

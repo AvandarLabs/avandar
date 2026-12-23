@@ -1,5 +1,5 @@
+import { prop } from "@avandar/utils";
 import { createGeoapifyGeocoder } from "@sbfn/geocode/createGeoapifyGeocoder/createGeoapifyGeocoder.ts";
-import { makeGeoapifySearchParamsFromGeocodeSearchInput } from "@sbfn/geocode/createGeoapifyGeocoder/makeGeoapifySearchParamsFromGeocodeSearchInput.ts";
 import { describe, expect, it, vi } from "vitest";
 import type { AvaHTTPError } from "@sbfn/_shared/AvaHTTPError.ts";
 
@@ -14,24 +14,6 @@ function _respondWith(body: unknown): typeof fetch {
 function _requestedUrl(fetchFn: typeof fetch): URL {
   return new URL(String(vi.mocked(fetchFn).mock.calls[0]![0]));
 }
-
-describe("makeGeoapifySearchParamsFromGeocodeSearchInput", () => {
-  it("builds reusable worldwide search parameters without credentials", () => {
-    const input = Object.freeze({
-      text: "  Av. Tomás Valle 631, Perú  ",
-      lang: "es",
-    });
-    expect(
-      Object.fromEntries(makeGeoapifySearchParamsFromGeocodeSearchInput(input)),
-    ).toEqual({
-      text: "Av. Tomás Valle 631, Perú",
-      lang: "es",
-      limit: "5",
-      format: "json",
-      bias: "countrycode:none",
-    });
-  });
-});
 
 describe("createGeoapifyGeocoder", () => {
   it("maps Geoapify results to candidates", async () => {
@@ -84,28 +66,20 @@ describe("createGeoapifyGeocoder", () => {
       rank: { confidence: 0.75, match_type: "full_match" },
     };
 
-    async function _searchResults(results: unknown[]) {
+    const _searchResults = async (results: unknown[]) => {
       return await createGeoapifyGeocoder({
         apiKey: "k",
         fetchFn: _respondWith({ results }),
       }).search({ text: "Av. Tomás Valle 631" });
-    }
+    };
 
     it("retains both equal-score buildings a kilometre apart", async () => {
       const points = await _searchResults([
         building,
         { ...building, lon: -77.05629 },
       ]);
-      expect(
-        points.map((point) => {
-          return point.longitude;
-        }),
-      ).toEqual([-77.06565, -77.05629]);
-      expect(
-        points.map((point) => {
-          return point.precision;
-        }),
-      ).toEqual(["building", "building"]);
+      expect(points.map(prop("longitude"))).toEqual([-77.06565, -77.05629]);
+      expect(points.map(prop("precision"))).toEqual(["building", "building"]);
     });
 
     it("deduplicates the same feature when only one result has a district", async () => {
@@ -113,11 +87,7 @@ describe("createGeoapifyGeocoder", () => {
         { ...building, district: "Lima", suburb: "San Martín" },
         { ...building, suburb: "San Martín" },
       ]);
-      expect(
-        points.map((point) => {
-          return point.district;
-        }),
-      ).toEqual(["Lima"]);
+      expect(points.map(prop("district"))).toEqual(["Lima"]);
     });
 
     it.each([{ district: "Callao" }, { suburb: "Miraflores" }])(
@@ -140,11 +110,7 @@ describe("createGeoapifyGeocoder", () => {
         { ...building, lon: -181 },
         { ...building, lat: "12" },
       ]);
-      expect(
-        points.map((point) => {
-          return point.latitude;
-        }),
-      ).toEqual([-12.01]);
+      expect(points.map(prop("latitude"))).toEqual([-12.01]);
     });
   });
 

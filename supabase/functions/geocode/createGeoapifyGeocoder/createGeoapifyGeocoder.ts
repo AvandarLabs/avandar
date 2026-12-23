@@ -9,8 +9,8 @@ import {
   fetchGeoapifyResults,
   GeoapifyCancellationError,
 } from "@sbfn/geocode/createGeoapifyGeocoder/fetchGeoapifyResults.ts";
-import { makeGeoapifySearchParamsFromGeocodeSearchInput } from "@sbfn/geocode/createGeoapifyGeocoder/makeGeoapifySearchParamsFromGeocodeSearchInput.ts";
-import { normalizeGeoapifyResults } from "@sbfn/geocode/createGeoapifyGeocoder/normalizeGeoapifyResults/normalizeGeoapifyResults.ts";
+import { makeGeoapifySearchParamsFromGeocodeSearchInput } from "@sbfn/geocode/createGeoapifyGeocoder/makeGeoapifySearchParamsFromGeocodeSearchInput/makeGeoapifySearchParamsFromGeocodeSearchInput.ts";
+import { makeGeocodeCandidatesFromGeoapifyResults } from "@sbfn/geocode/createGeoapifyGeocoder/makeGeocodeCandidatesFromGeoapifyResults/makeGeocodeCandidatesFromGeoapifyResults.ts";
 import { z } from "zod";
 import type {
   GeocodeCandidate,
@@ -101,7 +101,7 @@ async function _searchCandidates({
     onAttempt,
   });
   try {
-    return normalizeGeoapifyResults(body);
+    return makeGeocodeCandidatesFromGeoapifyResults(body);
   } catch {
     throw new AvaHTTPError(
       "The address search provider sent an unexpected response.",

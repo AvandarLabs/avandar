@@ -5,7 +5,7 @@ import { DatasetColumnClient } from "@/clients/datasets/DatasetColumnClient";
 import { VirtualPlacesStore as PlacesStore } from "@/clients/places/VirtualPlacesStore/VirtualPlacesStore";
 import { useCurrentUser } from "@/hooks/users/useCurrentUser";
 import { createAddressPreview } from "@/views/GisApp/places/createAddressPreview/createAddressPreview";
-import { getAddressSearchBias } from "@/views/GisApp/places/getAddressSearchBias/getAddressSearchBias";
+import { getAddressSearchBiasFromGisAppState } from "@/views/GisApp/places/getAddressSearchBiasFromGisAppState/getAddressSearchBiasFromGisAppState";
 import { getPlacesLayerDatasetIds } from "@/views/GisApp/places/getPlacesLayerDatasetIds/getPlacesLayerDatasetIds";
 import { useKnownPlacesDatasetIds } from "@/views/GisApp/places/useKnownPlacesDatasetIds";
 import { usePlacesActions } from "@/views/GisApp/places/usePlacesActions";
@@ -36,7 +36,7 @@ function _createLocationActions(
 ): Pick<PlaceToolController, "getBiasBox" | "previewAddress" | "armMapPick"> {
   return {
     getBiasBox: () => {
-      return getAddressSearchBias(app);
+      return getAddressSearchBiasFromGisAppState(app);
     },
     previewAddress: (candidate, ordinal, options) => {
       return createAddressPreview(

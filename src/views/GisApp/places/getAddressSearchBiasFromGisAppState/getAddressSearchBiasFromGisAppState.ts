@@ -63,7 +63,7 @@ function _getEligibleStyleLayers({
  * Prefers the current view only when it contains a rendered dataset feature.
  * An unavailable or ambiguous viewport leaves the search worldwide.
  */
-export function getAddressSearchBias(
+export function getAddressSearchBiasFromGisAppState(
   app: Pick<GisAppState, "mapInstance" | "mapConfig" | "layerViewStates">,
 ): GeocodeBiasBox | undefined {
   const { mapRef, styleLoadCount, isStyleSwapPendingRef } = app.mapInstance;

@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, screen, within } from "@/test-utils";
-import css from "../AddressSearchResults/AddressSearchResultRow/AddressSearchResultButton/AddressSearchResultButton.module.css";
 import {
   CANDIDATE,
   SECOND_CANDIDATE,
@@ -20,7 +19,7 @@ describe("AddressSearchField previews", () => {
     vi.useRealTimers();
   });
 
-  it("shows each full address in a result list with wrapping and precision", async () => {
+  it("shows the full address and precision in the result list", async () => {
     renderField();
     searchAddress("W 46th St");
     const result = await findCandidate();
@@ -29,7 +28,6 @@ describe("AddressSearchField previews", () => {
     expect(items[0]).toContainElement(result);
     expect(result).toHaveTextContent(CANDIDATE.label);
     expect(result).toHaveTextContent("Precision unknown");
-    expect(result).toHaveClass(css.addressSearchResult!);
   });
 
   it("distinguishes equal-label matches with numbered locations and precision", async () => {

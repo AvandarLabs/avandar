@@ -1,4 +1,4 @@
-import { MAX_CANDIDATES } from "@sbfn/geocode/createGeoapifyGeocoder/makeGeoapifySearchParamsFromGeocodeSearchInput.ts";
+import { MAX_CANDIDATES } from "@sbfn/geocode/createGeoapifyGeocoder/makeGeoapifySearchParamsFromGeocodeSearchInput/makeGeoapifySearchParamsFromGeocodeSearchInput.ts";
 import { z } from "zod";
 import type {
   GeocodeCandidate,
@@ -249,7 +249,9 @@ function _areDuplicates(pair: ResultPair): boolean {
  * for interactive search or address imports. Throws a fixed error when the
  * response has no valid results array or contains only unusable entries.
  */
-export function normalizeGeoapifyResults(body: unknown): GeocodeCandidate[] {
+export function makeGeocodeCandidatesFromGeoapifyResults(
+  body: unknown,
+): GeocodeCandidate[] {
   const parsed = z.object({ results: z.array(z.unknown()) }).safeParse(body);
   if (!parsed.success) {
     throw new Error(PARSE_FAILURE);

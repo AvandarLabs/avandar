@@ -25,7 +25,7 @@ function _stallRequest(
 
 function _createStalledBody(signal: AbortSignal | null | undefined): Response {
   const body = new ReadableStream({
-    start(controller) {
+    start: (controller) => {
       signal?.addEventListener(
         "abort",
         () => {
@@ -259,7 +259,7 @@ describe("Geoapify attempt deadlines", () => {
     const bytes = new TextEncoder().encode(`\uFEFF${json}`);
     const splitPoint = bytes.indexOf(0xc3) + 1;
     const body = new ReadableStream({
-      start(controller) {
+      start: (controller) => {
         controller.enqueue(bytes.subarray(0, splitPoint));
         controller.enqueue(bytes.subarray(splitPoint));
         controller.close();
@@ -275,7 +275,7 @@ describe("Geoapify attempt deadlines", () => {
   it("maps an ordinary body failure to a sanitized 502 without replay", async () => {
     const fetchFn = vi.fn<typeof fetch>(async () => {
       const body = new ReadableStream({
-        start(controller) {
+        start: (controller) => {
           controller.error(new Error(`${ADDRESS} ${API_KEY}`));
         },
       });
@@ -367,7 +367,7 @@ describe("Geoapify attempt deadlines", () => {
   it("skips the replay if the caller cancels after a 504", async () => {
     const caller = new AbortController();
     const body = new ReadableStream({
-      cancel() {
+      cancel: () => {
         caller.abort(new Error(ADDRESS));
       },
     });

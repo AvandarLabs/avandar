@@ -1,8 +1,9 @@
+import { prop, propEq } from "@avandar/utils";
 import { describe, expect, it, vi } from "vitest";
 import { uuid } from "$/lib/uuid";
 import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { MapLayerIds } from "@/views/GisApp/layers/MapLayerIds";
-import { getAddressSearchBias } from "@/views/GisApp/places/getAddressSearchBias/getAddressSearchBias";
+import { getAddressSearchBiasFromGisAppState } from "@/views/GisApp/places/getAddressSearchBiasFromGisAppState/getAddressSearchBiasFromGisAppState";
 import type { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 import type { MapLayerViewState } from "@/views/GisApp/layers/MapLayerViewState.types";
 import type { GisAppState } from "@/views/GisApp/useGisApp/useGisApp";
@@ -99,14 +100,10 @@ function _createMap({
       return true;
     }),
     getLayersOrder: () => {
-      return styleLayers.map((layer) => {
-        return layer.id;
-      });
+      return styleLayers.map(prop("id"));
     },
     getLayer: (id: string) => {
-      return styleLayers.find((layer) => {
-        return layer.id === id;
-      });
+      return styleLayers.find(propEq("id", id));
     },
     queryRenderedFeatures: vi.fn((options: { layers: string[] }) => {
       return renderedFeatures.filter((feature) => {
@@ -133,20 +130,20 @@ function _createBounds(box: GeocodeBiasBox) {
   };
 }
 
-describe("getAddressSearchBias", () => {
+describe("getAddressSearchBiasFromGisAppState", () => {
   it("does not prefer annotations on a map without a dataset", () => {
     const { app, map } = _createFixture({
       hasDataset: false,
       hasInstalledDataset: false,
       hasRenderedCluster: false,
     });
-    expect(getAddressSearchBias(app)).toBeUndefined();
+    expect(getAddressSearchBiasFromGisAppState(app)).toBeUndefined();
     expect(map.queryRenderedFeatures).not.toHaveBeenCalled();
   });
 
   it("does not prefer a configured dataset without visible features", () => {
     const { app, map } = _createFixture({ hasRenderedCluster: false });
-    expect(getAddressSearchBias(app)).toBeUndefined();
+    expect(getAddressSearchBiasFromGisAppState(app)).toBeUndefined();
     expect(map.queryRenderedFeatures).toHaveBeenCalledWith({
       layers: [CLUSTER_LAYER.id, COUNT_LAYER.id],
     });
@@ -163,16 +160,16 @@ describe("getAddressSearchBias", () => {
     "excludes ineligible dataset layers even if their features linger: %j",
     (options) => {
       const { app, map } = _createFixture(options);
-      expect(getAddressSearchBias(app)).toBeUndefined();
+      expect(getAddressSearchBiasFromGisAppState(app)).toBeUndefined();
       expect(map.queryRenderedFeatures).not.toHaveBeenCalled();
     },
   );
 
   it("returns the new viewport after panning with a rendered cluster", () => {
     const { app, map } = _createFixture();
-    expect(getAddressSearchBias(app)).toEqual(NEW_YORK_BOUNDS);
+    expect(getAddressSearchBiasFromGisAppState(app)).toEqual(NEW_YORK_BOUNDS);
     map.getBounds.mockReturnValue(_createBounds(LIMA_BOUNDS));
-    expect(getAddressSearchBias(app)).toEqual(LIMA_BOUNDS);
+    expect(getAddressSearchBiasFromGisAppState(app)).toEqual(LIMA_BOUNDS);
     expect(map.queryRenderedFeatures).toHaveBeenNthCalledWith(2, {
       layers: [CLUSTER_LAYER.id, COUNT_LAYER.id],
     });
@@ -180,10 +177,10 @@ describe("getAddressSearchBias", () => {
 
   it("prefers a previously off-screen dataset after a pan brings it into view", () => {
     const { app, map } = _createFixture({ hasRenderedCluster: false });
-    expect(getAddressSearchBias(app)).toBeUndefined();
+    expect(getAddressSearchBiasFromGisAppState(app)).toBeUndefined();
     map.getBounds.mockReturnValue(_createBounds(LIMA_BOUNDS));
     map.queryRenderedFeatures.mockReturnValueOnce([CLUSTER_FEATURE]);
-    expect(getAddressSearchBias(app)).toEqual(LIMA_BOUNDS);
+    expect(getAddressSearchBiasFromGisAppState(app)).toEqual(LIMA_BOUNDS);
   });
 
   it("uses layer source identity even when a layer id looks eligible", () => {
@@ -192,7 +189,7 @@ describe("getAddressSearchBias", () => {
       id: CLUSTER_LAYER.id,
       source: MapLayerIds.annotationSource,
     });
-    expect(getAddressSearchBias(app)).toBeUndefined();
+    expect(getAddressSearchBiasFromGisAppState(app)).toBeUndefined();
     expect(map.queryRenderedFeatures).toHaveBeenCalledWith({
       layers: [COUNT_LAYER.id],
     });
@@ -201,27 +198,27 @@ describe("getAddressSearchBias", () => {
   it("returns worldwide search when no map is mounted", () => {
     const { app } = _createFixture();
     app.mapInstance.mapRef.current = undefined;
-    expect(getAddressSearchBias(app)).toBeUndefined();
+    expect(getAddressSearchBiasFromGisAppState(app)).toBeUndefined();
   });
 
   it("skips viewport queries before the style loads", () => {
     const { app, map } = _createFixture();
     map.isStyleLoaded.mockReturnValue(false);
-    expect(getAddressSearchBias(app)).toBeUndefined();
+    expect(getAddressSearchBiasFromGisAppState(app)).toBeUndefined();
     expect(map.queryRenderedFeatures).not.toHaveBeenCalled();
   });
 
   it("skips a map before its first style.load event", () => {
     const { app, map } = _createFixture();
     app.mapInstance.styleLoadCount = 0;
-    expect(getAddressSearchBias(app)).toBeUndefined();
+    expect(getAddressSearchBiasFromGisAppState(app)).toBeUndefined();
     expect(map.queryRenderedFeatures).not.toHaveBeenCalled();
   });
 
   it("skips an in-flight basemap swap while an old style still exists", () => {
     const { app, map } = _createFixture();
     app.mapInstance.isStyleSwapPendingRef.current = true;
-    expect(getAddressSearchBias(app)).toBeUndefined();
+    expect(getAddressSearchBiasFromGisAppState(app)).toBeUndefined();
     expect(map.queryRenderedFeatures).not.toHaveBeenCalled();
   });
 
@@ -231,7 +228,7 @@ describe("getAddressSearchBias", () => {
       map.isStyleLoaded.mockReturnValue(false);
       return [CLUSTER_FEATURE];
     });
-    expect(getAddressSearchBias(app)).toBeUndefined();
+    expect(getAddressSearchBiasFromGisAppState(app)).toBeUndefined();
   });
 
   it("falls back worldwide when queried layers are replaced", () => {
@@ -243,7 +240,7 @@ describe("getAddressSearchBias", () => {
       styleLayers.splice(0, styleLayers.length, ...replacement);
       return [CLUSTER_FEATURE];
     });
-    expect(getAddressSearchBias(app)).toBeUndefined();
+    expect(getAddressSearchBiasFromGisAppState(app)).toBeUndefined();
   });
 
   it("falls back worldwide when the queried map is removed", () => {
@@ -252,7 +249,7 @@ describe("getAddressSearchBias", () => {
       app.mapInstance.mapRef.current = undefined;
       return [CLUSTER_FEATURE];
     });
-    expect(getAddressSearchBias(app)).toBeUndefined();
+    expect(getAddressSearchBiasFromGisAppState(app)).toBeUndefined();
   });
 
   it("falls back worldwide when a viewport query throws", () => {
@@ -260,7 +257,7 @@ describe("getAddressSearchBias", () => {
     map.queryRenderedFeatures.mockImplementationOnce(() => {
       throw new Error("Style changed");
     });
-    expect(getAddressSearchBias(app)).toBeUndefined();
+    expect(getAddressSearchBiasFromGisAppState(app)).toBeUndefined();
   });
 
   it.each([
@@ -281,6 +278,6 @@ describe("getAddressSearchBias", () => {
     map.getBounds.mockReturnValue(
       _createBounds({ ...NEW_YORK_BOUNDS, ...overrides }),
     );
-    expect(getAddressSearchBias(app)).toBeUndefined();
+    expect(getAddressSearchBiasFromGisAppState(app)).toBeUndefined();
   });
 });

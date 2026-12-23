@@ -1,10 +1,11 @@
-import { BUILDING } from "@sbfn/geocode/createGeoapifyGeocoder/normalizeGeoapifyResults/__tests__/normalizeGeoapifyResultsTestFixtures.ts";
-import { normalizeGeoapifyResults } from "@sbfn/geocode/createGeoapifyGeocoder/normalizeGeoapifyResults/normalizeGeoapifyResults.ts";
+import { prop } from "@avandar/utils";
+import { BUILDING } from "@sbfn/geocode/createGeoapifyGeocoder/makeGeocodeCandidatesFromGeoapifyResults/__tests__/makeGeocodeCandidatesFromGeoapifyResultsTestFixtures.ts";
+import { makeGeocodeCandidatesFromGeoapifyResults } from "@sbfn/geocode/createGeoapifyGeocoder/makeGeocodeCandidatesFromGeoapifyResults/makeGeocodeCandidatesFromGeoapifyResults.ts";
 import { describe, expect, it } from "vitest";
 
-describe("normalizeGeoapifyResults duplicate merging", () => {
+describe("makeGeocodeCandidatesFromGeoapifyResults duplicate merging", () => {
   it("merges component spelling variants with NFC, case and whitespace normalization", () => {
-    const candidates = normalizeGeoapifyResults({
+    const candidates = makeGeocodeCandidatesFromGeoapifyResults({
       results: [
         { ...BUILDING, rank: { confidence: 0.2 } },
         {
@@ -16,11 +17,9 @@ describe("normalizeGeoapifyResults duplicate merging", () => {
         },
       ],
     });
-    expect(
-      candidates.map((candidate) => {
-        return candidate.label;
-      }),
-    ).toEqual(["631 Avenida Tomás Valle, Lima"]);
+    expect(candidates.map(prop("label"))).toEqual([
+      "631 Avenida Tomás Valle, Lima",
+    ]);
   });
 
   it.each([
@@ -47,7 +46,7 @@ describe("normalizeGeoapifyResults duplicate merging", () => {
         state: "Lima",
       };
       expect(
-        normalizeGeoapifyResults({
+        makeGeocodeCandidatesFromGeoapifyResults({
           results: [first, { ...first, ...evidence }],
         }),
       ).toHaveLength(2);
@@ -68,7 +67,7 @@ describe("normalizeGeoapifyResults duplicate merging", () => {
         datasource: { sourcename: "openstreetmap" },
         rank: { confidence: 0.4 },
       };
-      const candidates = normalizeGeoapifyResults({
+      const candidates = makeGeocodeCandidatesFromGeoapifyResults({
         results: [
           first,
           { ...first, lon: -77.05629, rank: { confidence: 0.75 } },
@@ -76,28 +75,20 @@ describe("normalizeGeoapifyResults duplicate merging", () => {
         ],
       });
       // The merged match keeps the first slot and takes the best confidence.
-      expect(
-        candidates.map((candidate) => {
-          return candidate.confidence;
-        }),
-      ).toEqual([0.9, 0.75]);
+      expect(candidates.map(prop("confidence"))).toEqual([0.9, 0.75]);
     },
   );
 
   it("merges sparse matches with different IDs only when their labels are equal", () => {
     const point = { lat: -12.01, lon: -77.06565 };
-    const candidates = normalizeGeoapifyResults({
+    const candidates = makeGeocodeCandidatesFromGeoapifyResults({
       results: [
         { ...point, formatted: "Name one", place_id: "first" },
         { ...point, formatted: " name  ONE ", place_id: "second" },
         { ...point, formatted: "Name two", place_id: "third" },
       ],
     });
-    expect(
-      candidates.map((candidate) => {
-        return candidate.providerId;
-      }),
-    ).toEqual(["first", "third"]);
+    expect(candidates.map(prop("providerId"))).toEqual(["first", "third"]);
   });
 
   it.each([{ unit: "2B" }, { postcode: "15333" }, { name: "Other place" }])(
@@ -111,7 +102,7 @@ describe("normalizeGeoapifyResults duplicate merging", () => {
         place_id: "first",
         rank: { confidence: 0.2 },
       };
-      const candidates = normalizeGeoapifyResults({
+      const candidates = makeGeocodeCandidatesFromGeoapifyResults({
         results: [
           first,
           { ...BUILDING, place_id: "sparse", rank: { confidence: 0.9 } },
@@ -123,32 +114,24 @@ describe("normalizeGeoapifyResults duplicate merging", () => {
           },
         ],
       });
-      expect(
-        candidates.map((candidate) => {
-          return candidate.providerId;
-        }),
-      ).toEqual(["sparse", "third"]);
+      expect(candidates.map(prop("providerId"))).toEqual(["sparse", "third"]);
     },
   );
 
   it("recognizes the same feature ID at the same point without address components", () => {
     const point = { lat: -12.01, lon: -77.06565, place_id: "abc123" };
-    const candidates = normalizeGeoapifyResults({
+    const candidates = makeGeocodeCandidatesFromGeoapifyResults({
       results: [
         { ...point, formatted: "Name one", rank: { confidence: 0.5 } },
         { ...point, formatted: "Name two", rank: { confidence: 0.9 } },
       ],
     });
-    expect(
-      candidates.map((candidate) => {
-        return candidate.label;
-      }),
-    ).toEqual(["Name two"]);
+    expect(candidates.map(prop("label"))).toEqual(["Name two"]);
   });
 
   it("requires identical full labels for sparse matches without an ID", () => {
     const point = { lat: -12.01, lon: -77.06565 };
-    const candidates = normalizeGeoapifyResults({
+    const candidates = makeGeocodeCandidatesFromGeoapifyResults({
       results: [
         { ...point, formatted: "Name one" },
         { ...point, formatted: " name  ONE ", rank: { confidence: 0.8 } },
@@ -168,35 +151,31 @@ describe("normalizeGeoapifyResults duplicate merging", () => {
   it("keeps the best duplicate in the first group slot", () => {
     const building = { ...BUILDING, rank: { confidence: 0.75 } };
     expect(
-      normalizeGeoapifyResults({
+      makeGeocodeCandidatesFromGeoapifyResults({
         results: [
           building,
           { ...building, lon: -77.05629 },
           { ...building, rank: { confidence: 0.9 } },
         ],
-      }).map((point) => {
-        return point.confidence;
-      }),
+      }).map(prop("confidence")),
     ).toEqual([0.9, 0.75]);
   });
 
   it("preserves conflicting units at one entrance", () => {
     expect(
-      normalizeGeoapifyResults({
+      makeGeocodeCandidatesFromGeoapifyResults({
         results: [
           { ...BUILDING, unit: "2A" },
           { ...BUILDING, unit: "2B" },
           BUILDING,
         ],
-      }).map((point) => {
-        return point.unit;
-      }),
+      }).map(prop("unit")),
     ).toEqual(["2A", "2B"]);
   });
 
   it("prefers a reported zero over missing confidence", () => {
     expect(
-      normalizeGeoapifyResults({
+      makeGeocodeCandidatesFromGeoapifyResults({
         results: [BUILDING, { ...BUILDING, rank: { confidence: 0 } }],
       }).map((point) => {
         return [point.confidence, point.hasConfidence];
@@ -205,22 +184,18 @@ describe("normalizeGeoapifyResults duplicate merging", () => {
   });
 
   it("does not bridge contradictory group members through missing unit evidence", () => {
-    const candidates = normalizeGeoapifyResults({
+    const candidates = makeGeocodeCandidatesFromGeoapifyResults({
       results: [
         { ...BUILDING, unit: "2A", rank: { confidence: 0.2 } },
         { ...BUILDING, rank: { confidence: 0.9 } },
         { ...BUILDING, unit: "2B", rank: { confidence: 0.4 } },
       ],
     });
-    expect(
-      candidates.map((candidate) => {
-        return candidate.confidence;
-      }),
-    ).toEqual([0.9, 0.4]);
+    expect(candidates.map(prop("confidence"))).toEqual([0.9, 0.4]);
   });
 
   it("keeps the first representative on equal known confidence", () => {
-    const candidates = normalizeGeoapifyResults({
+    const candidates = makeGeocodeCandidatesFromGeoapifyResults({
       results: [
         { ...BUILDING, rank: { confidence: 0.75 } },
         {
@@ -230,10 +205,8 @@ describe("normalizeGeoapifyResults duplicate merging", () => {
         },
       ],
     });
-    expect(
-      candidates.map((candidate) => {
-        return candidate.label;
-      }),
-    ).toEqual(["Avenida Tomás Valle 631, Lima, Perú"]);
+    expect(candidates.map(prop("label"))).toEqual([
+      "Avenida Tomás Valle 631, Lima, Perú",
+    ]);
   });
 });
