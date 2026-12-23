@@ -199,7 +199,7 @@ describe("usePublishDashboardMutation", () => {
     expect(notifyError).toHaveBeenCalledWith({
       title: "Could not publish dashboard",
       message:
-        'The map "Coverage risk" uses the same column for symbol size and color, but the popup leaves that column out, so publishing would reveal its values. Before publishing, open the map and either include the column in the popup or use different columns for size and color on: Cases, Clinics.',
+        'The map "Coverage risk" uses the same column for symbol size and color, but the popup leaves that column out, so publishing would reveal its values. Before publishing, open the map and use different columns for size and color, or include the column in the popup if its values can be public. Layers to change: Cases, Clinics.',
     });
     consoleErrorSpy.mockRestore();
   });

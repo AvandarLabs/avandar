@@ -115,17 +115,37 @@ function _createSizedLayer(
   };
 }
 
+/**
+ * A circle layer still colored by `beds` after its query stopped reading that
+ * column, as happens when the author changes the layer's data source.
+ */
+function _createCircleLayerWithUnqueriedColor(): MapLayer.T {
+  const base = createQueryableLayer();
+  return {
+    ...base,
+    source: {
+      ...base.source,
+      queryColumns: [...base.source.queryColumns, NAME_COLUMN],
+    },
+    symbology: {
+      type: "circle",
+      radius: 6,
+      stroke: { width: 1, color: "#ffffff" },
+      color: _createColor({ colorColumn: BEDS_COLUMN, colorType: "graduated" }),
+    },
+    popup: { columnIds: [NAME_COLUMN.id], action: undefined },
+  };
+}
+
 describe("compileMapSnapshot with one column setting symbol size and color", () => {
   beforeEach(() => {
     runQueryMock.mockReset();
     mockDuckDb(runQueryMock, { rows: ROWS });
   });
 
-  it("refuses, before running any query, when the popup leaves the column out, and names each layer", async () => {
+  it("refuses to publish the map when the popup leaves the column out", async () => {
     const publish = compileTestSnapshot(compileMapSnapshot, [
-      _createSizedLayer({ name: "Cases" }),
-      _createSizedLayer({ name: "Beds", colorColumn: BEDS_COLUMN }),
-      _createSizedLayer({ name: "Clinics", colorType: "categorical" }),
+      _createSizedLayer(),
     ]);
 
     await expect(publish).rejects.toBeInstanceOf(MapSnapshotPublishError);
@@ -133,8 +153,27 @@ describe("compileMapSnapshot with one column setting symbol size and color", () 
       reason: "sizesAndColorsByHiddenColumn",
       mapId: MAP_ID,
       mapName: "Coverage risk",
-      layerNames: ["Cases", "Clinics"],
     });
+  });
+
+  it("names only the refused layers in the error", async () => {
+    await expect(
+      compileTestSnapshot(compileMapSnapshot, [
+        _createSizedLayer({ name: "Cases" }),
+        _createSizedLayer({ name: "Beds", colorColumn: BEDS_COLUMN }),
+        _createSizedLayer({ name: "Clinics", colorType: "categorical" }),
+      ]),
+    ).rejects.toMatchObject({ layerNames: ["Cases", "Clinics"] });
+  });
+
+  it("runs no query for a map it refuses", async () => {
+    await expect(
+      compileTestSnapshot(compileMapSnapshot, [
+        _createSizedLayer({ name: "Beds", colorColumn: BEDS_COLUMN }),
+        _createSizedLayer({ name: "Cases" }),
+      ]),
+    ).rejects.toBeInstanceOf(MapSnapshotPublishError);
+
     expect(runQueryMock).not.toHaveBeenCalled();
   });
 
@@ -176,11 +215,25 @@ describe("compileMapSnapshot with one column setting symbol size and color", () 
     expect(snapshot.config.layers.map(prop("name"))).toEqual(["Beds"]);
   });
 
-  it("publishes a layer sized by a hidden column but drawn in one color", async () => {
+  it("publishes none of the column's values when it only sizes the symbols", async () => {
     const snapshot = await compileTestSnapshot(compileMapSnapshot, [
       _createSizedLayer({ colorType: "single" }),
     ]);
 
-    expect(getFeatures(snapshot)).toHaveLength(ROWS.length);
+    expect(getFeatures(snapshot).map(prop("properties"))).toEqual([
+      { facility_name: "Clinic 0" },
+      { facility_name: "Clinic 1" },
+    ]);
+  });
+
+  it("publishes a circle layer whose color column its query no longer reads", async () => {
+    const snapshot = await compileTestSnapshot(compileMapSnapshot, [
+      _createCircleLayerWithUnqueriedColor(),
+    ]);
+
+    expect(getFeatures(snapshot).map(prop("properties"))).toEqual([
+      { facility_name: "Clinic 0" },
+      { facility_name: "Clinic 1" },
+    ]);
   });
 });

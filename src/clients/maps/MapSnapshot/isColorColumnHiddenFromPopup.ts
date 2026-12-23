@@ -3,9 +3,9 @@ import { getMapLayerColumnNameById } from "@/clients/maps/getMapLayerColumnNameB
 
 /**
  * True when a layer is colored by a column that its popup leaves out, so a
- * published map must not contain the column's values. The compiler refuses
- * such a layer when the column also sizes its symbols, and the public config
- * hides the layer's category values.
+ * published map must not contain the column's values. `compileMapSnapshot`
+ * uses it to refuse such a layer when the column also sizes its symbols, and
+ * `createPublicMapConfigFromMapConfig` to hide the layer's category values.
  *
  * Columns are compared by the name their values have in the query result, so
  * two query columns that read the same one count as the same column.

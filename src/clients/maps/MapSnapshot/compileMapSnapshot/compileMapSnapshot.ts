@@ -129,16 +129,20 @@ function _isColoredByPrivateColumn(
 
 /**
  * True when one column sets both a layer's symbol sizes and its color, and
- * the popup leaves that column out. Symbols are sized from the column's raw
- * values, so publishing the layer would disclose them.
+ * the popup leaves that column out, so publishing the layer would disclose
+ * the column's raw values.
  */
 function _isSizedAndColoredByHiddenColumn(layer: MapLayer.T): boolean {
   const colorColumnId = MapLayer.getClassifiedColorColumnId(layer);
+  const colorColumnName = colorColumnId
+    ? getMapLayerColumnNameById(layer, colorColumnId)
+    : undefined;
+  // A color column the query no longer reads has no name, and neither does
+  // the size of a layer that is not sized by a column. They are not a match.
   return (
-    colorColumnId !== undefined &&
+    colorColumnName !== undefined &&
     isColorColumnHiddenFromPopup(layer) &&
-    getMapLayerColumnNameById(layer, colorColumnId) ===
-      getPaintValueColumnName(layer)
+    colorColumnName === getPaintValueColumnName(layer)
   );
 }
 

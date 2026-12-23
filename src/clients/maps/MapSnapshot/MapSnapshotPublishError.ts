@@ -14,8 +14,10 @@ import type { AvaMap } from "$/models/AvaMap/AvaMap";
  *   colors the layer by another column first.
  * - `sizesAndColorsByHiddenColumn`: one column sets both a layer's symbol
  *   sizes and its color, and the layer's popup leaves that column out.
- *   Symbols are sized from raw values, so publishing would disclose them. The
- *   author shows the column in the popup or uses different columns first.
+ *   Publishing would disclose the column's raw values, which a hidden column
+ *   that sets only the size or only the color does not. The author uses
+ *   different columns first, or shows the column in the popup if its values
+ *   can be public.
  */
 export type MapSnapshotPublishReason =
   | "filtersNoLongerApply"

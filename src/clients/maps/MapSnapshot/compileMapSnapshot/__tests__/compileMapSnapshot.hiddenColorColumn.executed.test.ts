@@ -88,11 +88,8 @@ const GRADUATED_COLOR: ColorColumn = {
 };
 
 const POINT_PROPERTY_NAMES = ["__avandar_class_index", "facility_name"];
-const CELL_PROPERTY_NAMES = [
-  "__avandar_class_index",
-  "point_count",
-  "point_count_abbreviated",
-];
+const COUNT_PROPERTY_NAMES = ["point_count", "point_count_abbreviated"];
+const CELL_PROPERTY_NAMES = ["__avandar_class_index", ...COUNT_PROPERTY_NAMES];
 
 function _createColor(
   options: Readonly<{ color: ColorColumn; columnId: QueryColumn.Id }>,
@@ -164,6 +161,30 @@ function _createCodeColoredLayer(
       color: _createColor({ color, columnId: codeColumn.id }),
     },
     popup: { columnIds: [nameColumn.id], action: undefined },
+  };
+}
+
+/** A layer sized by `code`, and also colored by it when `isColored`. */
+function _createSizedLayer(
+  options: Readonly<{ geometryType: GeometryType; isColored: boolean }>,
+): MapLayer.Standard {
+  const { geometryType, isColored } = options;
+  const color = GRADUATED_COLOR;
+  const base = _createCodeColoredLayer({ color, geometryType });
+  const columnId = base.source.queryColumns.at(-1)!.id;
+  return {
+    ...base,
+    symbology: {
+      type: "proportionalSymbol",
+      value: columnId,
+      minRadius: 4,
+      maxRadius: 20,
+      scale: "sqrt",
+      stroke: { width: 1, color: "#ffffff" },
+      color: isColored
+        ? _createColor({ color, columnId })
+        : { type: "single", color: "#0072b2" },
+    },
   };
 }
 
@@ -260,7 +281,7 @@ function _getPublicPopupValues(snapshot: MapSnapshot): Record<string, string> {
   );
 }
 
-describe("compileMapSnapshot with a color column its popup leaves out", () => {
+describe("compileMapSnapshot with a paint column its popup leaves out", () => {
   beforeEach(() => {
     runQueryMock.mockReset();
   });
@@ -307,33 +328,34 @@ describe("compileMapSnapshot with a color column its popup leaves out", () => {
   );
 
   it("refuses to publish when the column also sizes the layer's symbols", async () => {
-    const base = _createCodeColoredLayer({
-      color: GRADUATED_COLOR,
-      geometryType: "latLng",
-    });
-    const codeColumnId = base.source.queryColumns.at(-1)!.id;
-
     await expect(
       _publishAndRead({
-        layer: {
-          ...base,
-          symbology: {
-            type: "proportionalSymbol",
-            value: codeColumnId,
-            minRadius: 4,
-            maxRadius: 20,
-            scale: "sqrt",
-            stroke: { width: 1, color: "#ffffff" },
-            color: _createColor({
-              color: GRADUATED_COLOR,
-              columnId: codeColumnId,
-            }),
-          },
-        },
+        layer: _createSizedLayer({ geometryType: "latLng", isColored: true }),
         valuesSql: GRADUATED_COLOR.valuesSql,
       }),
     ).rejects.toMatchObject({ reason: "sizesAndColorsByHiddenColumn" });
   });
+
+  it.each([
+    { geometryType: "latLng", rowsPerLocation: 1, names: ["facility_name"] },
+    { geometryType: "wkt", rowsPerLocation: 1, names: ["facility_name"] },
+    {
+      geometryType: "latLng",
+      rowsPerLocation: POINT_AGGREGATE_ROW_THRESHOLD + 1,
+      names: COUNT_PROPERTY_NAMES,
+    },
+  ] as const)(
+    "publishes no value of a column that only sizes a $geometryType layer with $rowsPerLocation row(s) per location",
+    async ({ geometryType, rowsPerLocation, names }) => {
+      const { stored } = await _publishAndRead({
+        layer: _createSizedLayer({ geometryType, isColored: false }),
+        valuesSql: GRADUATED_COLOR.valuesSql,
+        rowsPerLocation,
+      });
+
+      expect(_getPropertyNameSets(stored)).toEqual([names]);
+    },
+  );
 });
 
 describe("compileMapSnapshot with a BIGINT color column its popup shows", () => {

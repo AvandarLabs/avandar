@@ -13738,11 +13738,11 @@ msgid "No records are assigned to this person"
 msgstr "沒有指派給此使用者的記錄"
 
 #: src/views/DashboardApp/DashboardShareModal/useDashboardPublishingControl/usePublishDashboardMutation/usePublishDashboardMutation.ts
-msgid "The map \"{mapName}\" uses the same column for symbol size and color, "
-"but the popup leaves that column out, so publishing would reveal its "
-"values. Before publishing, open the map and either include the column in "
-"the popup or use different columns for size and color on: {layerNames}."
-msgstr ""
+#~ msgid "The map \"{mapName}\" uses the same column for symbol size and color, "
+#~ "but the popup leaves that column out, so publishing would reveal its "
+#~ "values. Before publishing, open the map and either include the column in "
+#~ "the popup or use different columns for size and color on: {layerNames}."
+#~ msgstr ""
 
 #: src/views/DashboardApp/DashboardShareModal/PublishingActions/PrimaryActionLabel.tsx
 msgid "Update & republish"
@@ -14562,6 +14562,14 @@ msgstr "未勾選任何欄，因此字典會是空的。請返回並勾選字典
 #: src/views/GisApp/panels/LayerInspector/DataSection/GeometryBindingTypeSelect/GeometryBindingTypeSelect.tsx
 msgid "Bin into a grid"
 msgstr "分箱至網格"
+
+#: src/views/DashboardApp/DashboardShareModal/useDashboardPublishingControl/usePublishDashboardMutation/usePublishDashboardMutation.ts
+msgid "The map \"{mapName}\" uses the same column for symbol size and color, "
+"but the popup leaves that column out, so publishing would reveal its "
+"values. Before publishing, open the map and use different columns for "
+"size and color, or include the column in the popup if its values can be "
+"public. Layers to change: {layerNames}."
+msgstr ""
 
 #: src/views/GisApp/panels/LayerInspector/SensitivitySection/SensitivityModeSelect.tsx
 msgid "Handling"

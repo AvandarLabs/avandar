@@ -29,13 +29,8 @@ function _createPublicQueryColumn(column: QueryColumn.T): QueryColumn.T {
 }
 
 /**
- * Replaces each category's value with its class number when the popup leaves
- * the color column out. A published feature carries its class number, so the
- * real value would tell a reader what the feature's hidden value is. The page
- * colors features by class number and never matches on the value.
- *
- * Labels and the saved legend stay, because the page shows them. Do not use
- * `MapLayerUpdates.withCategories` here: it clears the saved legend.
+ * Hides a layer's category values from the public page when its popup leaves
+ * the color column out. Any other layer is returned as it is.
  */
 function _withoutHiddenCategoryValues(layer: MapLayer.T): MapLayer.T {
   const { symbology } = layer;
@@ -46,6 +41,11 @@ function _withoutHiddenCategoryValues(layer: MapLayer.T): MapLayer.T {
   ) {
     return layer;
   }
+  // A published feature carries its class number, so a category's real value
+  // would tell a reader what the feature's hidden value is. The page colors
+  // features by class number and never matches on the value. Labels and the
+  // saved legend stay, because the page shows them. Do not use
+  // `MapLayerUpdates.withCategories` here: it clears the saved legend.
   return {
     ...layer,
     symbology: {
