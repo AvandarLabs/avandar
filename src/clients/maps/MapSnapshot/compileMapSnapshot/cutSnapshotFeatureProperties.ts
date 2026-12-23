@@ -5,6 +5,8 @@ import { getForbiddenMapPropertyNames } from "@/clients/maps/getForbiddenMapProp
 import { getMapLayerColumnNameById } from "@/clients/maps/getMapLayerColumnNameById/getMapLayerColumnNameById";
 import { MapLayerSpatialFeatureProperties } from "@/clients/maps/MapLayerSpatialQuery/MapLayerSpatialQuery.constants";
 import { PointAggregateProperties } from "@/clients/maps/MapLayerSpatialQuery/PointAggregate/PointAggregate.constants";
+import { normalizeLayerValue } from "@/views/GisApp/layers/classifyLayerValues/normalizeLayerValue/normalizeLayerValue";
+import { DisputedBoundary } from "@/views/GisApp/layers/DisputedBoundary/DisputedBoundary";
 import { getPaintValueColumnName } from "@/views/GisApp/layers/useAvaMapRender/getPaintValueColumnName";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 
@@ -36,8 +38,9 @@ function _getPopupPropertyNames(layer: MapLayer.T): readonly string[] {
 /**
  * The reserved properties a feature of `layer` may carry for the renderer. A
  * color column can have a reserved name, and the property then holds the
- * column's value unless the map computed it: a class index always is, and an
- * aggregated cell carries only computed properties.
+ * column's value unless the map computed it, as it does for every property of
+ * an aggregated cell. A class index and a disputed status are allowed here
+ * because `_isPublishableValue` checks them on each feature.
  */
 function _getRenderPropertyNames(
   options: Readonly<{ layer: MapLayer.T; isAggregated: boolean }>,
@@ -51,6 +54,7 @@ function _getRenderPropertyNames(
     return (
       isAggregated ||
       name === MapLayerSpatialFeatureProperties.classIndex ||
+      name === MapLayerSpatialFeatureProperties.disputedStatus ||
       name !== colorColumnName
     );
   });
@@ -85,6 +89,63 @@ function _getAllowedPropertyNames({
 }
 
 /**
+ * True when the map computed the feature's class index. A feature with no
+ * class keeps the value of a color column that has the property's name, and
+ * that value is one the layer's color cannot classify.
+ */
+function _hasComputedClassIndex({
+  layer,
+  properties,
+}: {
+  layer: MapLayer.T;
+  properties: Readonly<Record<string, unknown>>;
+}): boolean {
+  const { symbology } = layer;
+  const value = properties[MapLayerSpatialFeatureProperties.classIndex];
+  const normalization =
+    symbology.type !== "heatmap" && symbology.color.type === "graduated"
+      ? symbology.color.normalization
+      : undefined;
+  return Number.isFinite(
+    normalization
+      ? normalizeLayerValue(
+          value,
+          properties[MapLayerSpatialFeatureProperties.denominator],
+          normalization.multiplier,
+        )
+      : value,
+  );
+}
+
+/**
+ * True when a feature may carry its value of an allowed property. A disputed
+ * status is a source column's raw value, so only one that the layer's public
+ * config already lists is published. Any other draws as settled without it.
+ */
+function _isPublishableValue({
+  layer,
+  properties,
+  name,
+}: {
+  layer: MapLayer.T;
+  properties: Readonly<Record<string, unknown>>;
+  name: string;
+}): boolean {
+  if (name === MapLayerSpatialFeatureProperties.disputedStatus) {
+    return (
+      DisputedBoundary.getStatusFromValue({
+        value: properties[name],
+        values: layer.disputedStatusValues,
+      }) !== "settled"
+    );
+  }
+  return (
+    name !== MapLayerSpatialFeatureProperties.classIndex ||
+    _hasComputedClassIndex({ layer, properties })
+  );
+}
+
+/**
  * Cuts each feature's properties to what the layer's popup shows, what sizes
  * or weights it, and the reserved properties the renderer needs. A bound
  * geometry, latitude, or longitude column and a places layer's `place_id`
@@ -114,9 +175,17 @@ export function cutSnapshotFeatureProperties(
   return {
     ...options.featureCollection,
     features: options.featureCollection.features.map((feature) => {
+      const sourceProperties = feature.properties ?? {};
       const properties = Object.fromEntries(
-        Object.entries(feature.properties ?? {}).filter(([name]) => {
-          return allowed.has(name);
+        Object.entries(sourceProperties).filter(([name]) => {
+          return (
+            allowed.has(name) &&
+            _isPublishableValue({
+              layer: options.layer,
+              properties: sourceProperties,
+              name,
+            })
+          );
         }),
       );
       return { ...feature, properties };

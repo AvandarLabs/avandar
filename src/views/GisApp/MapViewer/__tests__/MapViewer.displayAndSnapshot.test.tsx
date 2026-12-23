@@ -2,7 +2,7 @@ import { prop } from "@avandar/utils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 import { MapSnapshotJson } from "@/clients/maps/MapSnapshot/MapSnapshotJson/MapSnapshotJson";
-import { screen, waitFor } from "@/test-utils";
+import { screen, waitFor, within } from "@/test-utils";
 import { MapLayerIds } from "@/views/GisApp/layers/MapLayerIds";
 import { createQueryableLayer } from "@/views/GisApp/layers/useMapLayersData/useMapLayersData.fixtures";
 import publishedSnapshotJson from "./MapViewer.publishedSnapshot.json";
@@ -242,12 +242,19 @@ describe("MapViewer display and snapshots", () => {
         [2, 1, undefined],
       ]);
     });
-    const legendCounts = snapshot.config.layers.map((layer) => {
-      return layer.legend.entries.map(prop("count"));
+    const legendRows = screen.getAllByRole("listitem").map((row) => {
+      return within(row).getAllByText(/\w/).map(prop("textContent"));
     });
-    expect(legendCounts).toEqual([
-      [0, 1, 0, 1, 1],
-      [0, 1, 1, 1],
+    expect(legendRows).toEqual([
+      ["United States", "0"],
+      ["Canada", "1"],
+      ["Other", "1"],
+      ["No data", "1"],
+      ["Tier 3", "0"],
+      ["Tier 4", "1"],
+      ["Tier 5", "0"],
+      ["Other", "1"],
+      ["No data", "1"],
     ]);
   });
 

@@ -41,7 +41,8 @@ type MapLayerDataVariant =
   | {
       /**
        * Features compiled when a dashboard was published, with the layer's
-       * sensitivity already applied. Drawn as given: never re-jittered.
+       * sensitivity already applied. Drawn as given: never re-jittered or
+       * reclassified.
        */
       type: "snapshot";
       featureCollection: GeoJSON.FeatureCollection;
