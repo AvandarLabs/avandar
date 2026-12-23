@@ -8,6 +8,7 @@ import {
   INPUTS,
   readFrame,
   testUnderEveryTheme,
+  type HandoffFrame,
 } from "./handoffStage";
 import type { Input } from "../SealedHandoff.schema";
 
@@ -125,6 +126,63 @@ testUnderEveryTheme(
       if (Math.abs(gap) > slack) {
         assert.equal(title, gap > 0 ? "Covered" : "Received", place);
       }
+    });
+  },
+);
+
+/** Briefs the schema takes that leave no ink on their sheet. */
+const BLANK_BRIEFS = [[" "], ["\u00a0"], ["   ", " "], [" ", " ", " ", " "]];
+
+/** Whether a flap is folded in over any part of the brief's sheet. */
+function _isSheetCovered({
+  tips: { lower, side, top },
+}: Readonly<HandoffFrame>): boolean {
+  return side > 24 || lower < 262 || top > 16;
+}
+
+/** The frames from f70 on that a blank brief is called opened on. */
+function _getBlankOpenings({
+  input,
+  themeName,
+}: Readonly<{ input: Input; themeName: string }>): number[] {
+  return Array.from({ length: 98 }, (_, index) => {
+    return 70 + index;
+  }).filter((at) => {
+    const frame = readFrame({ frame: at, input, themeName });
+    const title = _getTitle(frame.markup);
+    const place = `${JSON.stringify(input.brief)} f${at}`;
+    if (at < 109) {
+      assert.equal(title, "Covered", place);
+    } else if (_isSheetCovered(frame)) {
+      assert.equal(title, "Received", place);
+    }
+    return title === "Opened";
+  });
+}
+
+testUnderEveryTheme(
+  "a blank brief that stays sealed is received to the end",
+  (themeName) => {
+    BLANK_BRIEFS.forEach((lines) => {
+      const input: Input = {
+        ..._getInput(lines),
+        revealRule: "remain-sealed",
+      };
+      assert.deepEqual(_getBlankOpenings({ input, themeName }), []);
+    });
+  },
+);
+
+testUnderEveryTheme(
+  "a blank brief is opened once the flaps are off its sheet",
+  (themeName) => {
+    BLANK_BRIEFS.forEach((lines) => {
+      const input: Input = { ..._getInput(lines), revealRule: "recipient" };
+      const openings = _getBlankOpenings({ input, themeName });
+      const place = `${JSON.stringify(lines)}: ${openings}`;
+      assert.ok(openings[0] <= 141, place);
+      // It stays opened from there to the end.
+      assert.equal(openings.length, 168 - openings[0], place);
     });
   },
 );

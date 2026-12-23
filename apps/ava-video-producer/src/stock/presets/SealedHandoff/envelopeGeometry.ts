@@ -150,22 +150,22 @@ function _getRoomBetween({
 }
 
 /**
- * Whether no flap covers any part of these letters. `outlineReach` is how far
+ * Whether no flap covers any part of these boxes. `outlineReach` is how far
  * a flap's outline is painted out of its edge.
  */
 export function isClearOfFlaps({
   folds,
-  letters,
+  boxes,
   outlineReach,
 }: Readonly<{
   folds: FlapFolds;
-  letters: readonly LetterBox[];
+  boxes: readonly LetterBox[];
   outlineReach: number;
 }>): boolean {
   return Object.values(_getTrianglesFromFolds(folds))
     .flat()
     .every((triangle) => {
-      return letters.every((box) => {
+      return boxes.every((box) => {
         return _getRoomBetween({ triangle, box }) >= outlineReach;
       });
     });
