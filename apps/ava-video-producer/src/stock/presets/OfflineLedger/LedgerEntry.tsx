@@ -1,8 +1,10 @@
-import { Motion } from "../../../motion";
+import { getSteadyProgress } from "../../primitives/getSteadyProgress/getSteadyProgress";
 import { SketchedShape } from "../../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { LedgerEntryText } from "./LedgerEntryText";
 import { LedgerImpression } from "./LedgerImpression/LedgerImpression";
+import { LedgerMark } from "./LedgerMark";
+import { getEntrySchedule, WRITE_FRAMES } from "./offlineLedgerSchedule";
 import type { Input } from "./OfflineLedger.schema";
 import type { ReactNode } from "react";
 
@@ -14,48 +16,37 @@ type Props = {
   input: Input;
 };
 
-/** The cue the first entry is written on. */
-const FIRST_WRITE_CUE = 36;
-
-/** Frames between entries, the fixed writing cadence. */
-const CADENCE_FRAMES = 16;
-
-/** The writing mark's normalized path length, which its dash spans. */
-const MARK_LENGTH = 1;
-
 /**
  * Each writing stroke presses one persistent matching impression beneath its
- * page.
+ * page. The row's ink lands inside its fixed slot, its mark confirms at
+ * `confirmAt`, and its impression has settled one frame later.
  */
 export function LedgerEntry(props: Readonly<Props>): ReactNode {
   const { entry, index, frame, accent, input } = props;
   const tokens = GraphicThemeHooks.useGraphicTokens();
-  const scales = GraphicThemeHooks.useGraphicShapeScales();
   const motion = GraphicThemeHooks.useGraphicMotion();
-  const writeAt = FIRST_WRITE_CUE + index * CADENCE_FRAMES;
-  const writing = Motion.ramp({
+  const { writeAt, confirmAt } = getEntrySchedule(index);
+  const writing = getSteadyProgress({
     frame,
-    at: writeAt,
-    dur: motion.whip,
+    from: writeAt,
+    to: writeAt + WRITE_FRAMES,
     easing: motion.reveal.easing,
   });
   const y = 196 + index * 54;
   return (
     <g>
       <g data-ledger-entry={entry.id} data-write-at={writeAt} opacity={writing}>
+        <LedgerMark
+          index={index}
+          x={206}
+          y={y - 15}
+          accent={accent}
+          isConfirmed={frame >= confirmAt}
+        />
         <SketchedShape
           shape={{ kind: "path", d: `M208 ${y + 25} H752` }}
           profile={tokens.sketch.shape}
           stroke={tokens.color.line}
-        />
-        <SketchedShape
-          shape={{ kind: "path", d: `M208 ${y - 8} H220` }}
-          profile={tokens.sketch.shape}
-          pathLength={MARK_LENGTH}
-          stroke={accent}
-          strokeWidth={scales.stroke(tokens.stroke.emphasis)}
-          strokeDasharray={MARK_LENGTH}
-          strokeDashoffset={MARK_LENGTH * (1 - writing)}
         />
         <LedgerEntryText
           {...{ entry, index, y }}

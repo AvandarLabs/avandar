@@ -126,12 +126,12 @@ distinction:
     disappears. The page-to-drawer impressions depict local retention without a
     connection graph, packet stream, or new row of cards.
 motionBeats:
-  - startFrame: 12
-    endFrame: 35
+  - startFrame: 14
+    endFrame: 43
     description:
       id: motionAtlas.offline-ledger.motionBeats.0
       message: The authored setup is established.
-  - startFrame: 36
+  - startFrame: 44
     endFrame: 107
     description:
       id: motionAtlas.offline-ledger.motionBeats.1

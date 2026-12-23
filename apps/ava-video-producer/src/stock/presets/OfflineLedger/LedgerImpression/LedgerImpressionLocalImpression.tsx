@@ -1,5 +1,6 @@
 import { Motion } from "../../../../motion";
 import { SketchedShape } from "../../../primitives/SketchedShape";
+import { LedgerMark } from "../LedgerMark";
 import type { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { ReactNode } from "react";
 
@@ -42,8 +43,15 @@ export function LedgerImpressionLocalImpression(
         stroke={options.accent}
         strokeOpacity={options.atomic.opacity["55"]}
       />
+      <LedgerMark
+        index={options.index}
+        x={6}
+        y={3}
+        accent={options.accent}
+        isConfirmed
+      />
       <SketchedShape
-        shape={{ kind: "path", d: "M12 8 h82 M12 14 h56" }}
+        shape={{ kind: "path", d: "M30 8 h70 M30 14 h48" }}
         profile={options.tokens.sketch.shape}
         stroke={options.accent}
         strokeWidth={options.scales.stroke(options.tokens.stroke.default)}

@@ -1,6 +1,7 @@
-import { Motion } from "../../../../motion";
+import { getSteadyProgress } from "../../../primitives/getSteadyProgress/getSteadyProgress";
 import { SketchedShape } from "../../../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { COLLAPSE_CUE, OFFLINE_CUE } from "../offlineLedgerSchedule";
 import { LedgerConnectionPath } from "./LedgerConnectionPath";
 import type { ReactNode } from "react";
 
@@ -8,12 +9,6 @@ type Props = {
   frame: number;
   accent: string;
 };
-
-/** The cue the connection arc starts to collapse on. */
-const COLLAPSE_CUE = 30;
-
-/** The cue the connection is unavailable on. */
-const OFFLINE_CUE = 36;
 
 /**
  * The connection arc collapses at the first entry and stays unavailable during
@@ -26,13 +21,14 @@ export function LedgerConnection({
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
   const motion = GraphicThemeHooks.useGraphicMotion();
-  // The arc has collapsed by the cue the connection reads unavailable.
+  // The arc has collapsed by the cue the connection reads unavailable, on
+  // any curve the theme names.
   const connection =
     1 -
-    Motion.ramp({
+    getSteadyProgress({
       frame,
-      at: COLLAPSE_CUE,
-      dur: OFFLINE_CUE - COLLAPSE_CUE,
+      from: COLLAPSE_CUE,
+      to: OFFLINE_CUE,
       easing: motion.exit.easing,
     });
   const isOnline = frame < OFFLINE_CUE;

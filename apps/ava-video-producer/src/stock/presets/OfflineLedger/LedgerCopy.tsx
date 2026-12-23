@@ -1,5 +1,10 @@
 import { FitText } from "../../primitives/FitText/FitText";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import {
+  FIRST_COMMIT_CUE,
+  OFFLINE_CUE,
+  RETAINED_CUE,
+} from "./offlineLedgerSchedule";
 import { useLedgerCasingContainer } from "./useLedgerCasingContainer";
 import type { Input } from "./OfflineLedger.schema";
 import type { ReactNode } from "react";
@@ -9,14 +14,14 @@ function _createCaptions({
   frame,
   input,
 }: Readonly<{ frame: number; input: Input }>) {
-  const connection = frame < 36 ? "connected" : "offline";
+  const connection = frame < OFFLINE_CUE ? "connected" : "offline";
   return [
     { key: connection, text: input.copy[connection], y: 65 },
     { key: "surfaceLabel", text: input.surfaceLabel, y: 146 },
-    ...(frame >= 44
+    ...(frame >= FIRST_COMMIT_CUE
       ? [{ key: "storage", text: input.copy.storage, y: 514 }]
       : []),
-    ...(frame >= 108
+    ...(frame >= RETAINED_CUE
       ? [{ key: "retained", text: input.copy.retained, y: 546 }]
       : []),
     { key: "example", text: input.copy.example, y: 580 },
