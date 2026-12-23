@@ -1,6 +1,7 @@
 /** Who says what, when, and on which side, under every theme's motion. */
 import assert from "node:assert/strict";
 import test from "node:test";
+import { getUnion } from "../../PrivateCaseConversation/__tests__/getPaintedInkFromMarkup";
 import { getQuarterFrames } from "../../PrivateCaseConversation/__tests__/makePresetStage";
 import {
   INPUT_NAMES,
@@ -17,6 +18,9 @@ import {
 const MOTION_THEMES = themeNames.filter((name) => {
   return !/line-height|lines|studio|avandar|corners/.test(name);
 });
+
+/** The least of a card that can be told from the empty ground. */
+const VISIBLE_OPACITY = 0.15;
 
 function _isMounted({
   markup,
@@ -43,7 +47,8 @@ function _assertCardOnCue({
   const { cue, end } = part;
   assert.equal(read(cue - 0.25).isMounted, false, `${message} is early`);
   assert.deepEqual(read(cue), { isMounted: true, opacity: 0 }, message);
-  assert.ok(read(cue + 1).opacity > 0, `${message} is late`);
+  const first = read(cue + 1).opacity;
+  assert.ok(first >= VISIBLE_OPACITY, `${message} is late: ${first}`);
   const shown = getQuarterFrames({ from: cue, to: end }).map((frame) => {
     return read(frame).opacity;
   });
@@ -76,6 +81,35 @@ function _readArrival({
 }
 
 MOTION_THEMES.forEach((themeName) => {
+  test(`a link grows on every frame from its cue on under ${themeName}`, () => {
+    PARTS.filter(({ role }) => {
+      return role === "interpreted";
+    }).forEach(({ speaker, cue, end }) => {
+      const turn = speaker === "participant" ? "0" : "1";
+      const tips = getQuarterFrames({ from: cue + 0.25, to: end }).map(
+        (frame) => {
+          const { ink } = readFrame({
+            frame,
+            input: INPUTS.default,
+            themeName,
+          });
+          const link = ink.filter(({ data }) => {
+            return data["data-card-link"] === turn;
+          });
+          return { frame, right: getUnion(link)?.right ?? 0 };
+        },
+      );
+      const whole = tips[tips.length - 1].right;
+      assert.ok(tips[0].right > 0, `${speaker}: no link after f${cue}`);
+      tips.slice(1).forEach(({ frame, right }, index) => {
+        const before = tips[index].right;
+        assert.ok(right > before || before === whole, `waits at f${frame}`);
+      });
+    });
+  });
+});
+
+MOTION_THEMES.forEach((themeName) => {
   test(`each card is mounted on its cue and whole before the next under ${themeName}`, () => {
     PARTS.forEach((part) => {
       _assertCardOnCue({ part, name: "default", themeName });
@@ -106,7 +140,9 @@ MOTION_THEMES.forEach((themeName) => {
     };
     PARTS.forEach(({ cue, end, actor }) => {
       assert.deepEqual(getGesturing(cue), [], `f${cue}`);
-      assert.deepEqual(getGesturing(cue + 4), [actor], `f${cue + 4}`);
+      [1, 4].forEach((later) => {
+        assert.deepEqual(getGesturing(cue + later), [actor], `f${cue + later}`);
+      });
       getQuarterFrames({ from: cue, to: end }).forEach((frame) => {
         const others = getGesturing(frame).filter((gesturing) => {
           return gesturing !== actor;

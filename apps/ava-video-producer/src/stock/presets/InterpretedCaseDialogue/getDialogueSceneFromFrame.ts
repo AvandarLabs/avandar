@@ -1,5 +1,4 @@
-import { getForwardProgress } from "../../primitives/getForwardProgress/getForwardProgress";
-import { getLandingEasingFromCurve } from "../../primitives/getLandingEasingFromCurve/getLandingEasingFromCurve";
+import { getSteadyProgress } from "../../primitives/getSteadyProgress/getSteadyProgress";
 import { WORDING_ROLES, type WordingRole } from "./getDialogueLayout";
 import type { VideoMotion } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 
@@ -24,6 +23,8 @@ const CUES: ReadonlyArray<Record<WordingRole, number>> = [
 ];
 /** A card is whole before the next cue, however slowly the theme reveals. */
 const LONGEST_REVEAL = 19;
+/** What a card shows at least after its cue, however slow the reveal. */
+const FAINTEST = 0.2;
 /** When the arms go down again, and when they are down at the latest. */
 const GESTURE = { lowering: 12, latestEnd: 19 };
 
@@ -50,11 +51,11 @@ function _getShare({
   length,
   curve,
 }: Readonly<StepOptions>): number {
-  return getForwardProgress({
+  return getSteadyProgress({
     frame,
     from,
     to: from + length,
-    easing: getLandingEasingFromCurve(motion[curve].easing),
+    easing: motion[curve].easing,
   });
 }
 
@@ -82,9 +83,10 @@ function _getWordingState(options: Readonly<WordingOptions>): WordingState {
   const { frame, motion, cue } = options;
   const length = Math.min(LONGEST_REVEAL, motion.reveal.duration);
   const arrival = { frame, motion, from: cue, length };
+  const shown = _getShare({ ...arrival, curve: "reveal" });
   return {
     isMounted: frame >= cue,
-    opacity: _getShare({ ...arrival, curve: "reveal" }),
+    opacity: frame > cue ? Math.max(FAINTEST, shown) : 0,
     linked: _getShare({ ...arrival, curve: "travel" }),
     gesture: _getGesture(options),
   };
