@@ -23,11 +23,6 @@ Tracking integrated progress for the six-milestone decoupling effort defined in
 - After M6, `review-prep` writes a walkthrough as a controller round with
   routed subagents. See
   [the controller design](archive/2026-12-10-review-prep-controller-design.md).
-- Deferred follow-up outside this repository: the global Super Wrapper
-  finishing step still runs `/diff-review` in Initial mode to produce code
-  walkthroughs. Once M6b lands, that step finds no skill and skips itself, so
-  finishing runs produce no walkthrough until the step points at
-  `review-prep`.
 
 ## Migrating from `/diff-review`
 
@@ -74,5 +69,4 @@ Tracking integrated progress for the six-milestone decoupling effort defined in
    files once to `${XDG_CONFIG_HOME:-$HOME/.config}/ava-review/`.
 
 5. **Personal agent configuration.** Anything outside the repository that
-   invokes `/diff-review`, such as the global Super Wrapper finishing step,
-   must switch to `review-prep`. That update is the deferred follow-up above.
+   invokes `/diff-review` must switch to `review-prep`.

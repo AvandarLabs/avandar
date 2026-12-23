@@ -98,12 +98,7 @@ Resolve each dispatch's settings in this order:
 2. **The harness picks models itself** (for example GitHub Copilot auto
    mode): omit the model and effort parameters entirely, and record the
    model as `inherit`.
-3. **The `super-wrapper` router is installed:** run it once per role and use
-   its output:
-   `python3 "$HOME/.agents/skills/super-wrapper/scripts/route.py" --frontend <frontend> --role <router role> --json`.
-   The router role is `review-lane` for `background`, `clarity`, and
-   `style`, and `review-content` for `content-review`.
-4. **Otherwise, use these defaults.** `background`, `clarity`, and `style`
+3. **Otherwise, use these defaults.** `background`, `clarity`, and `style`
    take the first column, and `content-review` the second:
 
 | Frontend | Background, clarity, and style passes | Content review pass |
@@ -115,9 +110,8 @@ Resolve each dispatch's settings in this order:
 | Muse Code | Muse Wonder Full, `high` | Muse Wonder Full, `high` |
 | Any other | that frontend's mid-tier model, medium effort | the review agent's own model, high effort |
 
-The `author`, `reviser`, and `thread-writer` roles have no router role and
-no row above: launch them on the controller's own model, named explicitly,
-at `high` effort.
+The `author`, `reviser`, and `thread-writer` roles have no row above: launch
+them on the controller's own model, named explicitly, at `high` effort.
 
 - **Never swap in a stronger model on your own judgment.**
 - **The effort scale is the launcher's own.** A step is one level on it,

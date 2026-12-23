@@ -29,8 +29,10 @@ written below as `<skill-dir>`.
 
 When a required tool is missing, stop before writing anything and give the
 exact remediation: install Python 3.10 or later, or install `markdown-to-pdf`
-and confirm `command -v markdown-to-pdf` succeeds. A round that writes a
-walkthrough and cannot start subagents stops and says so, per
+by cloning [its repository](https://github.com/jpsyx/markdown-to-pdf) and
+running `./install.sh` there, then confirm `command -v markdown-to-pdf`
+succeeds. A round that writes a walkthrough and cannot start subagents stops
+and says so, per
 [No inline fallback](contracts/orchestration.md#no-inline-fallback). POSIX
 only (macOS and Linux).
 

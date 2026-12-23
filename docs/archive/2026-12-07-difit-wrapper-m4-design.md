@@ -829,7 +829,7 @@ git diff --stat ae44e2cb5c9d0da340800f7d84cd78fba37789e9 -- agent-skills
   submission.
 
 Finishing, in order: resolve loose ends; run `/avandar-code-review` across the
-branch and fix every finding; run the Super Wrapper final branch review from
+branch and fix every finding; run an independent final branch review from
 base `ae44e2cb5c9d0da340800f7d84cd78fba37789e9`; produce the independent
 walkthrough and save its markdown as
 `docs/code-walkthroughs/2026-12-07_m4-difit-wrapper.md`, keeping the PDF out of

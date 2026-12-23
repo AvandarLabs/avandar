@@ -23,9 +23,9 @@ monolithic review skill. See [Provenance](#provenance).
 ## Evidence
 
 Five complete `review-prep` Prepare rounds from 2026-12-08 to 2026-12-10, read
-from the Claude Code session logs. Each ran in a fresh agent dispatched by the
-plan-finishing step, so the controller started at 51k to 65k tokens, and every
-agent, passes included, ran Claude Opus 5.5 at max effort. Dollar figures
+from the Claude Code session logs. Each ran in a fresh agent dispatched by a
+separate personal workflow, so the controller started at 51k to 65k tokens, and
+every agent, passes included, ran Claude Opus 5.5 at max effort. Dollar figures
 price the logged tokens at the same assumed list prices the earlier branch
 used: $4 input and $20 output per million, cache reads at 0.1 times input,
 one-hour cache writes at 2 times. On a flat plan they stand for allowance
@@ -89,8 +89,8 @@ nearest comparison. The port is worth building. The effort defaults in
   read-and-reason step, and responding needs the session's context and its
   authority to edit code. Neither has a bulk authoring phase to move out.
 - **No per-frontend model table.** Model names go stale, and a public skill
-  cannot know a user's plan. The earlier branch's five-frontend table and its
-  benchmark evidence stay in its history.
+  cannot know a user's plan. The earlier branch's five-frontend table is not
+  ported.
 - **No usage ledger.** The session logs already hold usage, and this design
   was measured from them. The record keeps only what the rules need.
 - **No change to the shared prose rules** in `contracts/prose.md`, which two
@@ -156,9 +156,9 @@ tier is left with the two passes that change no claim.
   ran.
 
 The effort defaults are the one quality change in this design. Today every
-role inherits the session's effort, which the plan-finishing step sets to
-max. The earlier branch found medium matched the quality of the rounds it
-replaced for authoring, and kept the content review one step above the author.
+role inherits the session's effort, which was max in the measured rounds. The
+earlier branch found medium matched the quality of the rounds it replaced for
+authoring, and kept the content review one step above the author.
 `high` keeps a margin above that.
 
 ### What each role is told
@@ -372,29 +372,15 @@ suite, so the standalone install test runs them from a copied folder.
 | --- | --- |
 | A fresh author lacks the session's reasons | The intent brief carries them, labeled unverified, and the author reports every disagreement with the code |
 | Startups and cache misses on a small round | Only walkthrough rounds dispatch. Seven to ten startups at about $0.50 to $1.50 each are inside the projection |
-| A frontend with no subagents | A walkthrough round stops and says so, and the plan-finishing step already falls back to a separate agent. Inline Prepare work is unaffected |
+| A frontend with no subagents | A walkthrough round stops and says so. Inline Prepare work is unaffected |
 | Effort below today's max lowers quality | The tiers are overridable per user, and where the launcher sets effort above `high` the content review stays one step above the author. On a launcher whose scale tops out at `high`, or has none, it runs at the author's effort, and the record shows it |
 | The controller still reads a large report | Reports carry ids and short quotes; the controller reads lines of the draft only for a disputed item |
 | An app server left running | The author's notes name it, and the controller stops it after publishing |
 
 ## Provenance
 
-Ported from the local branch `feat/diff-review-controller`, which was never
-pushed and was deleted after this port. Its tip was
-`4b6add45c44b3bd67ba952fb60e56e4f4b1d1b32`, findable through the reflog of the
-repository it lived in. Its nine commits, newest first:
-
-| Commit | Subject |
-| --- | --- |
-| `4b6add45c` | refactor(diff-review): rename the reviewer role to pr-reviewer |
-| `61941b5a7` | docs(diff-review): record the first measured round and correct the controller turn estimate |
-| `58c7c58a1` | docs(diff-review): say where the ledger cannot check freshness, and which route uses the accepted loss |
-| `06b1162d8` | docs(diff-review): note the frontends whose PR reviewer route is below the bug-hunting target |
-| `5ffe7ce47` | docs(diff-review): use the passes' own ids in the decision file example |
-| `a71970b72` | docs(diff-review): state the noise band, the reviewer target, and the ledger's refusals |
-| `4256016e4` | fix(diff-review): close a refused dispatch and cap the style confirmation in the ledger |
-| `07ffc8666` | fix(diff-review): close gaps found by pressure-testing the controller contract |
-| `9ff2cef2b` | feat(diff-review): make the active session a controller with routed subagent roles |
+Ported from an unmerged local branch that did the same for the legacy
+monolithic review skill.
 
 What it taught this design: a refused agent id must close its dispatch so a
 retry can start; a second style confirmation needs a hard stop, not a rule; a

@@ -64,7 +64,8 @@ npx skills add https://github.com/AvandarLabs/avandar/tree/develop/agent-skills/
 ```
 
 **Prerequisites:** Python 3.10 or later and Git. Walkthrough PDFs also need
-`markdown-to-pdf` on `PATH`. POSIX only (macOS and Linux).
+[`markdown-to-pdf`](https://github.com/jpsyx/markdown-to-pdf) on `PATH`: clone
+it and run `./install.sh`. POSIX only (macOS and Linux).
 
 **PDF profile:** to give your walkthrough PDFs your own header image,
 watermark, footer, margins, or rights notice, commit
@@ -77,12 +78,12 @@ in the skill's `contracts/pdf-profile.md`. Applying any profile needs
 **Subagents:** a round that writes a walkthrough runs your session as a
 controller. It coordinates and decides, and fresh subagents write the guide
 and the draft, run the four review passes, apply the accepted revisions, and
-write the explainer threads, so your session's context stays small. Roles run
-on tiers (author, reader, verifier), not on named models: by default each
-uses your session's model at `high` effort, with the content review one step
-above. To route a tier to another model, say so in your own agent rules. Such
-a round needs an agent that can start subagents; the contract is in the
-skill's `contracts/orchestration.md`.
+write the explainer threads, so your session's context stays small. By
+default, the author, the reviser, and the thread writer use your session's
+model at `high` effort, and the four review passes use the model and effort
+the contract lists for your agent. To route a role to another model, say so in
+your own agent rules. Such a round needs an agent that can start subagents;
+the contract is in the skill's `contracts/orchestration.md`.
 
 ### review-critique
 

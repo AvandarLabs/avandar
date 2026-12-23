@@ -41,10 +41,10 @@ not read them:
    [Resolving the review](../contracts/artifacts.md#resolving-the-review). No
    guide is required: a walkthrough can be the first file written for a
    comparison. Confirm `command -v markdown-to-pdf` succeeds before
-   dispatching anything; when it fails, stop and tell the user to install
-   `markdown-to-pdf` and confirm `command -v markdown-to-pdf` succeeds. Pick
-   the pass tier, per [Pass tiers](#pass-tiers). Make the scratch directory,
-   begin the round with that pass tier, and write the intent brief, per
+   dispatching anything; when it fails, stop and give the remediation in
+   [Prerequisites](../SKILL.md#prerequisites). Pick the pass tier, per
+   [Pass tiers](#pass-tiers). Make the scratch directory, begin the round
+   with that pass tier, and write the intent brief, per
    [Running a dispatch](../contracts/orchestration.md#running-a-dispatch) and
    [What each role is told](../contracts/orchestration.md#what-each-role-is-told).
    Then dispatch the author for steps 2 to 8, saying whether a walkthrough is
