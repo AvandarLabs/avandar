@@ -1,6 +1,7 @@
 /** Every heading reaches over exactly the cards it names. */
 import assert from "node:assert/strict";
 import test from "node:test";
+import { isDefined } from "@avandar/utils";
 import { getLetterBoxFromDrawnText } from "../../PrivateCaseConversation/__tests__/getLetterBoxFromDrawnText";
 import {
   getDistance,
@@ -9,6 +10,7 @@ import {
   type Box,
 } from "../../PrivateCaseConversation/__tests__/getPaintedInkFromMarkup";
 import {
+  getInputNames,
   INPUTS,
   readFrame,
   themeNames,
@@ -22,8 +24,12 @@ type Drawing = { name: InputName; role: Part["role"]; themeName: string };
 /** One role's heading as it is painted. */
 type DrawnHeading = {
   parts: Box[];
-  /** Its words. Undefined without any. */
-  words: Box | undefined;
+  /** The mark of its role. */
+  mark: Box;
+  /** Its words. None on a blank heading. */
+  words: Box[];
+  /** The lines beside it, and any other paint level with its mark. */
+  lines: Box[];
   /** The cards it stands over, from left to right. */
   cards: Box[];
   /** Every card and link, which it must leave clear. */
@@ -34,6 +40,8 @@ type DrawnHeading = {
 const LINK_ROOM = 36;
 /** Bare canvas around a heading, with room for hand-drawn lines. */
 const HEADING_GAP = 4;
+/** Bare canvas between the mark, the words and the lines of one heading. */
+const PART_GAP = 4;
 
 /** The outlines of all cards, or only of those of one role. */
 function _getOutlines({
@@ -60,11 +68,10 @@ function _getHeading({
   const isLink = ({ data }: (typeof ink)[number]): boolean => {
     return "data-card-link" in data;
   };
-  const mark = getUnion(
-    ink.filter(({ data }) => {
-      return data["data-role-mark"] === role && !("data-wording" in data);
-    }),
-  )!;
+  const isMark = ({ data }: (typeof ink)[number]): boolean => {
+    return data["data-role-mark"] === role && !("data-wording" in data);
+  };
+  const mark = getUnion(ink.filter(isMark))!;
   const isLevel = (part: Box): boolean => {
     const isInCard = outlines.some((card) => {
       return isInside(part, card);
@@ -82,7 +89,11 @@ function _getHeading({
   });
   return {
     parts: [...paint, ...words],
-    words: getUnion(words),
+    mark,
+    words,
+    lines: paint.filter((part) => {
+      return !isMark(part);
+    }),
     cards: _getOutlines({ cards, role }),
     neighbors: [...outlines, ...ink.filter(isLink)],
   };
@@ -93,14 +104,15 @@ function _assertAcrossRow(drawing: Readonly<Drawing>): void {
   const { parts, words, cards } = _getHeading(drawing);
   const [first, second] = cards;
   const { left, right, bottom } = getUnion(parts)!;
+  const text = getUnion(words);
   assert.ok(left <= first.left + LINK_ROOM, `${message}: from ${left}`);
   assert.ok(right >= second.right - LINK_ROOM, `${message}: to ${right}`);
   assert.ok(bottom < first.top && bottom < second.top, message);
   // Its words are over neither card alone.
   const middle = (first.left + second.right) / 2;
-  const isCentered = !words || (words.left < middle && words.right > middle);
+  const isCentered = !text || (text.left < middle && text.right > middle);
   assert.ok(isCentered, `${message}: words off the middle`);
-  assert.equal(words === undefined, drawing.name === "blank-stacked", message);
+  assert.equal(text === undefined, drawing.name === "blank-stacked", message);
 }
 
 function _assertClear(drawing: Readonly<Drawing>): void {
@@ -114,7 +126,43 @@ function _assertClear(drawing: Readonly<Drawing>): void {
   });
 }
 
+/** The mark, the words and each line of a heading leave each other clear. */
+function _assertPartsApart(drawing: Readonly<Drawing>): void {
+  const { mark, words, lines, cards } = _getHeading(drawing);
+  const { left, right } = getUnion(cards)!;
+  // Paired headings are level, so the other one's paint is found as well.
+  const isOwn = (part: Box): boolean => {
+    return part.left < right && part.right > left;
+  };
+  // A line drawn by hand is painted in several strokes.
+  const [before, after] = [true, false].map((isBefore) => {
+    return getUnion(
+      lines.filter((line) => {
+        return isOwn(line) && line.left < mark.left === isBefore;
+      }),
+    );
+  });
+  const parts = [mark, getUnion(words.filter(isOwn)), before, after].filter(
+    isDefined,
+  );
+  parts.forEach((part, index) => {
+    parts.slice(index + 1).forEach((other) => {
+      const distance = getDistance(part, other);
+      const message = `${drawing.name} ${drawing.role}: ${distance}`;
+      assert.ok(distance >= PART_GAP, message);
+    });
+  });
+}
+
 themeNames.forEach((themeName) => {
+  test(`no heading's mark, words and lines run into each other under ${themeName}`, () => {
+    getInputNames(themeName).forEach((name) => {
+      (["original", "interpreted"] as const).forEach((role) => {
+        _assertPartsApart({ name, role, themeName });
+      });
+    });
+  });
+
   test(`each row of stacked cards has one heading across both cards under ${themeName}`, () => {
     (["changed", "loose-stacked", "blank-stacked"] as const).forEach((name) => {
       (["original", "interpreted"] as const).forEach((role) => {

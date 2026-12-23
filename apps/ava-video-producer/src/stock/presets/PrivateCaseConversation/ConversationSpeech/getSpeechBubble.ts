@@ -1,5 +1,5 @@
 import { getLetterReachFromLayout } from "../../../primitives/LabelInRoom/getLetterReachFromLayout";
-import { getTextWidthFromLayout } from "../getTextWidthFromLayout";
+import { getPaintedWidthFromLayout } from "../../../primitives/LabelInRoom/getPaintedWidthFromLayout";
 import type { StockTextLayout } from "../../../contracts/stockTextLayout/stockTextLayout.types";
 
 /** The highest a bubble may reach, under the room's name. */
@@ -79,7 +79,7 @@ export function getSpeechBubble({
   corner: number;
 }>): SpeechBubble {
   const { slot } = fitted;
-  const textWidth = getTextWidthFromLayout(fitted);
+  const textWidth = getPaintedWidthFromLayout(fitted);
   const { above, below, numLines } = getLetterReachFromLayout(fitted);
   const lineDistance =
     slot.fontSize * (slot.role.lineHeight ?? DEFAULT_LINE_HEIGHT);

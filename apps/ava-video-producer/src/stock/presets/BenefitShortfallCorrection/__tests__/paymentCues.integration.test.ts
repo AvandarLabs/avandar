@@ -18,7 +18,7 @@ const VISIBLE = { opacity: 0.15, height: 4 };
 const NAMES = ["default", "packed", "loose"] as const satisfies InputName[];
 /** Themes that change when or how anything moves, or how thick it is. */
 const CUE_THEMES = themeNames.filter((name) => {
-  return !/line-height|font-step|muted/.test(name);
+  return !/line-height|font-step|muted|tracking/.test(name);
 });
 
 type Unit = NonNullable<DrawnWell["token"]>;

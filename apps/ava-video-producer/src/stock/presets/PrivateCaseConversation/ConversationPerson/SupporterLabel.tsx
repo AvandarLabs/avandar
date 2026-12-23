@@ -1,6 +1,6 @@
 import { PaintedFitText } from "../../../primitives/FitText/PaintedFitText/PaintedFitText";
+import { getPaintedWidthFromLayout } from "../../../primitives/LabelInRoom/getPaintedWidthFromLayout";
 import { useLabelInRoom } from "../../../primitives/LabelInRoom/useLabelInRoom";
-import { getTextWidthFromLayout } from "../getTextWidthFromLayout";
 import { CONVERSATION_LAYOUT } from "../PrivateCaseConversation.constants";
 import { getSupporterLabelOpacity } from "./getSupporterLabelOpacity";
 import type { ReactNode } from "react";
@@ -38,7 +38,7 @@ export function SupporterLabel({
       fieldPath: ["people", index, "label"],
     },
   });
-  const width = fitted ? getTextWidthFromLayout(fitted) : 0;
+  const width = fitted ? getPaintedWidthFromLayout(fitted) : 0;
   return (
     <g opacity={getSupporterLabelOpacity({ x, width })}>
       <PaintedFitText fitted={fitted} position={{ x }} />

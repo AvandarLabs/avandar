@@ -107,6 +107,30 @@ const THEMES: readonly StockThemeExtreme[] = [
     name: "thickest-lines",
     semantic: { stroke: { ...WIDEST_LINES, scale: 3 } },
   }),
+  // Letters as far apart as a theme may set them, in the heaviest lines, in
+  // a font without measured glyphs and in one with them. And the closest.
+  ...["classic", "inter-studio"].map((themeId) => {
+    return {
+      name: `widest-tracking-${themeId}`,
+      themeId,
+      patches: [
+        {
+          other: {
+            video: {
+              semantic: {
+                text: { graphic: { data: { letterSpacing: 0.4 } } },
+                stroke: { scale: 3 },
+              },
+            },
+          },
+        },
+      ],
+    };
+  }),
+  makeClassicTheme({
+    name: "closest-tracking",
+    semantic: { text: { graphic: { data: { letterSpacing: -0.1 } } } },
+  }),
   // A quiet color that is brighter than the text it is meant to step behind.
   makeClassicTheme({
     name: "bright-muted",

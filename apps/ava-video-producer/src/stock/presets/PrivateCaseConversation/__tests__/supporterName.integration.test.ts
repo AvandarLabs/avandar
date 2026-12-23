@@ -3,11 +3,13 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   getInkByData,
+  getInputNames,
   INPUTS,
   OPENING,
   readFrame,
   type ConversationFrame,
 } from "./conversationStage";
+import { getLetterBoxFromDrawnText } from "./getLetterBoxFromDrawnText";
 import {
   getDistance,
   getUnion,
@@ -31,8 +33,15 @@ function _getObstacles(ink: ConversationFrame["ink"]): Box[] {
   "wildest-lines",
   "thickest-lines",
   "inter-studio",
+  "widest-tracking-classic",
+  "widest-tracking-inter-studio",
 ].forEach((themeName) => {
-  (["default", "door", "dense", "loose"] as const).forEach((name) => {
+  const names = (["default", "door", "dense", "loose"] as const).filter(
+    (name) => {
+      return getInputNames(themeName).includes(name);
+    },
+  );
+  names.forEach((name) => {
     test(`the supporter's name keeps 4 units from rooms, walls and chairs under ${themeName} (${name})`, () => {
       getQuarterFrames({ from: 0, to: 114 }).forEach((frame) => {
         const { tag, ink } = readFrame({
@@ -41,8 +50,9 @@ function _getObstacles(ink: ConversationFrame["ink"]): Box[] {
           themeName,
         });
         if (tag) {
+          const { left, right } = getLetterBoxFromDrawnText(tag);
           _getObstacles(ink).forEach((obstacle) => {
-            const distance = getDistance(tag, obstacle);
+            const distance = getDistance({ ...tag, left, right }, obstacle);
             assert.ok(distance >= 4, `f${frame}: ${distance}`);
           });
         }

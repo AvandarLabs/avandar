@@ -1,4 +1,4 @@
-import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
+import { LabelInRoom } from "../../primitives/LabelInRoom/LabelInRoom";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { ConversationPartition } from "./ConversationPartition/ConversationPartition";
 import { ConversationPeople } from "./ConversationPeople";
@@ -12,6 +12,20 @@ import type { Input } from "./PrivateCaseConversation.schema";
 import type { ReactNode } from "react";
 
 type Props = GraphicProps & { input: Input };
+
+/** The full-width lines over and under both rooms. */
+const EXAMPLE = {
+  ...{ x: 48, y: 38, width: 864, bottom: 50 },
+  fontSize: 18,
+  maxLines: 1,
+  fit: { slotId: "copy.example", fieldPath: ["copy", "example"] },
+} as const;
+const HOLD = {
+  ...{ x: 48, y: 556, width: 864, bottom: 592 },
+  fontSize: 18,
+  maxLines: 2,
+  fit: { slotId: "copy.hold", fieldPath: ["copy", "hold"] },
+} as const;
 
 /**
  * A participant asks to speak privately and the worker agrees. The supporter
@@ -32,10 +46,7 @@ export function PrivateCaseConversation({
   const waitingOpacity = input.showWaitingSupporter ? 1 : 1 - closure;
   return (
     <g>
-      <LabelSlots
-        fits={[{ slotId: "copy.example", fieldPath: ["copy", "example"] }]}
-        labels={[[input.copy.example, 48, 38, 864, 18, 1]]}
-      />
+      <LabelInRoom {...EXAMPLE} text={input.copy.example} />
       <MeetingRoom
         label={input.roomLabels.meeting}
         emphasis={continuation}
@@ -55,10 +66,7 @@ export function PrivateCaseConversation({
       <ConversationSpeech {...{ input, scene, seatLabels, accent }} />
       {continuation > 0 ? (
         <g data-continuation="" opacity={continuation}>
-          <LabelSlots
-            fits={[{ slotId: "copy.hold", fieldPath: ["copy", "hold"] }]}
-            labels={[[input.copy.hold, 48, 556, 864, 18, 2]]}
-          />
+          <LabelInRoom {...HOLD} text={input.copy.hold} />
         </g>
       ) : undefined}
     </g>

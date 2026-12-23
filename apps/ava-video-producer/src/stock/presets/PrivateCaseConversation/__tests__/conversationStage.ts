@@ -65,6 +65,20 @@ export type ConversationInput = Input;
 /** Names one of the inputs above. */
 export type InputName = keyof typeof INPUTS;
 
+/** Every input's name. */
+const INPUT_NAMES = Object.keys(INPUTS) as InputName[];
+
+/**
+ * The inputs that fit a theme's font. The longest words are refused where a
+ * measured font sets their letters as far apart as a theme may.
+ */
+export function getInputNames(themeName: string): InputName[] {
+  return INPUT_NAMES.filter((name) => {
+    const isLongest = name === "dense" || name === "loose";
+    return !(isLongest && themeName === "widest-tracking-inter-studio");
+  });
+}
+
 const STAGE = makePresetStage<Input>({
   presetId: "private-case-conversation",
   Preset: PrivateCaseConversation,

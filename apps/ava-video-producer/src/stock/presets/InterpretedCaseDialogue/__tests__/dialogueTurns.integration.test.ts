@@ -16,7 +16,7 @@ import {
 } from "./dialogueStage";
 
 const MOTION_THEMES = themeNames.filter((name) => {
-  return !/line-height|lines|studio|avandar|corners/.test(name);
+  return !/line-height|lines|studio|avandar|corners|tracking/.test(name);
 });
 
 /** The least of a card that can be told from the empty ground. */

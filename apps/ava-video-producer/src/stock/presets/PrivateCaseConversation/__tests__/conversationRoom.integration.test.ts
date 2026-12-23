@@ -21,7 +21,7 @@ import { getQuarterFrames } from "./makePresetStage";
 const PARTITIONS = ["default", "door"] as const satisfies InputName[];
 /** Built-in themes and every extreme that changes motion or line weight. */
 const MOTION_THEMES = themeNames.filter((name) => {
-  return !/line-height|loop-fade|corners/.test(name);
+  return !/line-height|loop-fade|corners|tracking/.test(name);
 });
 
 function _hasText({

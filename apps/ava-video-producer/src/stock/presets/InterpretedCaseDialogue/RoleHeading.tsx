@@ -1,7 +1,6 @@
 import { PaintedFitText } from "../../primitives/FitText/PaintedFitText/PaintedFitText";
-import { getTextLinesFromLayout } from "../../primitives/FitText/wrapTextToLines";
+import { getPaintedWidthFromLayout } from "../../primitives/LabelInRoom/getPaintedWidthFromLayout";
 import { useLabelInRoom } from "../../primitives/LabelInRoom/useLabelInRoom";
-import { getConservativeWidthFromText } from "../../text/getConservativeWidthFromText";
 import {
   ROLE_MARK_SIZE,
   type HeadingPlace,
@@ -9,7 +8,6 @@ import {
 } from "./getDialogueLayout";
 import { HeadingRule } from "./HeadingRule";
 import { RoleMark } from "./RoleMark";
-import type { StockTextLayout } from "../../contracts/stockTextLayout/stockTextLayout.types";
 import type { ReactNode } from "react";
 
 type Props = {
@@ -26,19 +24,6 @@ const MARK_RISE = 12;
 const FONT_SIZE = 12;
 /** The line beside a row's heading: how far off it is, and its least. */
 const RULE = { distance: 14, shortest: 22 };
-
-/** How wide a name is painted. An Arial layout reports far more than that. */
-function _getNameWidth(fitted: StockTextLayout): number {
-  if (fitted.slot.role.fontId !== "arial") {
-    return fitted.width;
-  }
-  return Math.max(
-    0,
-    ...getTextLinesFromLayout(fitted).map((text) => {
-      return getConservativeWidthFromText({ text, fontSize: FONT_SIZE });
-    }),
-  );
-}
 
 /**
  * What the cards of one role are, next to the mark they all carry. The name
@@ -63,7 +48,7 @@ export function RoleHeading({
     maxLines: 3,
     fit: { slotId: `labels.${role}`, fieldPath: ["labels", role] },
   });
-  const width = lead + (fitted ? _getNameWidth(fitted) : 0);
+  const width = lead + (fitted ? getPaintedWidthFromLayout(fitted) : 0);
   const start = isAcrossRow ? (left + right - width) / 2 : left;
   const top = y - MARK_RISE;
   return (

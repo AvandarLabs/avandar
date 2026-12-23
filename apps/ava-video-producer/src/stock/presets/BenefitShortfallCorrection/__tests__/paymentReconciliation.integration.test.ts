@@ -16,7 +16,9 @@ import type { Input } from "../BenefitShortfallCorrection.schema";
 const INPUT_NAMES = Object.keys(INPUTS) as InputName[];
 /** Themes that change when or how anything moves. */
 const MOTION_THEMES = themeNames.filter((name) => {
-  return !/line-height|font-step|lines|studio|avandar|muted/.test(name);
+  return !/line-height|font-step|lines|studio|avandar|muted|tracking/.test(
+    name,
+  );
 });
 
 /** Units of one kind at rest in their wells, over every payment. */

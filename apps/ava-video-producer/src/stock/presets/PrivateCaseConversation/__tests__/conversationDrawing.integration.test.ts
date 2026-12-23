@@ -7,6 +7,7 @@ import { assertWordsStayClear } from "./assertWordsStayClear";
 import {
   draw,
   getInkByData,
+  getInputNames,
   getTheme,
   INPUTS,
   makeElement,
@@ -29,7 +30,6 @@ const SEATS = [
   { speech: "acknowledgement", x: 460 },
 ] as const;
 const ROOM_NAMES = ["meeting", "waiting"] as const;
-const INPUT_NAMES = Object.keys(INPUTS) as InputName[];
 
 /** Whether all four corners of a box are inside a bubble's rounded ones. */
 function _isInsideCorners({
@@ -122,13 +122,13 @@ function _getObstacles({
 
 themeNames.forEach((themeName) => {
   test(`each line stands in a bubble over its speaker under ${themeName}`, () => {
-    INPUT_NAMES.forEach((name) => {
+    getInputNames(themeName).forEach((name) => {
       _assertBubblesOverSpeakers({ name, themeName });
     });
   });
 
   test(`no label runs into another, a bubble or a person under ${themeName}`, () => {
-    INPUT_NAMES.forEach((name) => {
+    getInputNames(themeName).forEach((name) => {
       [20, 60, 100, 150].forEach((frame) => {
         const { ink, texts } = readFrame({
           frame,
