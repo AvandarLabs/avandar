@@ -1,38 +1,27 @@
-import { FitText } from "../../../primitives/FitText/FitText";
-import { ReportHeaderPaper } from "../ReportHeaderPaper";
-import { useReportHeaderPresentation } from "./useReportHeaderPresentation";
-import type { Input } from "../ReportPageBind.schema.ts";
-import type { ReactNode } from "react";
+import { StockRect } from "../../../primitives/StockRect";
+import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { ReportHeaderCopy } from "./ReportHeaderCopy";
+import type { ComponentProps, ReactNode } from "react";
 
-type Props = { input: Input; frame: number; accent: string };
-/** The title strip belongs to the first page throughout binding. */
-export function ReportHeader(props: Readonly<Props>): ReactNode {
-  const presentation = useReportHeaderPresentation(props);
-
+type Props = ComponentProps<typeof ReportHeaderCopy> & { opacity: number };
+/** The title strip, whose lower edge is the first page's upper edge. */
+export function ReportHeader({ opacity, ...copy }: Readonly<Props>): ReactNode {
+  const tokens = GraphicThemeHooks.useGraphicTokens();
+  const scales = GraphicThemeHooks.useGraphicShapeScales();
+  const { x, y, width, height } = copy.layout.header;
   return (
-    <g
-      data-report-header="first-page"
-      opacity={presentation.motion.ramp(
-        props.frame,
-        38,
-        presentation.motion.scale(30),
-      )}
-    >
-      <ReportHeaderPaper
-        x={presentation.x}
-        y={presentation.y}
-        margins={presentation.margins}
+    <g data-report-header="first-page" opacity={opacity}>
+      <StockRect
+        data-header-paper="first-page"
+        x={x}
+        y={y}
+        width={width}
+        height={height}
+        fill={tokens.color.surface}
+        stroke={tokens.color.line}
+        strokeWidth={scales.stroke(tokens.stroke.hairline)}
       />
-      {presentation.labels.map((label) => {
-        return (
-          <FitText
-            key={`${label.y}:${label.anchor ?? "start"}`}
-            {...label}
-            breakLongWords
-            normalizeWhitespace
-          />
-        );
-      })}
+      <ReportHeaderCopy {...copy} />
     </g>
   );
 }

@@ -3,23 +3,22 @@ import { SvgAttributes } from "../../../../../../tests/helpers/SvgAttributes";
 import { type Input } from "../../ReportPageBind.schema";
 
 /**
- * Asserts every section retains its order and page identity in both final
- * arrangements.
+ * Asserts that a page's paper is still growing in `middle`, and that `hold`
+ * shows it at full width with its number and the named destination.
  */
 export function assertEverySectionRetainsItsMiddle({
   middle,
   hold,
   input,
 }: Readonly<{ middle: string; hold: string; input: Readonly<Input> }>): void {
-  assert.ok(
-    SvgAttributes.getNumberFromMarkup({
-      attributes: SvgAttributes.fromMarker({
-        markup: middle,
-        marker: "page-paper",
-      }),
-      name: "width",
-    }) > 740,
-  );
+  const middleWidth = SvgAttributes.getNumberFromMarkup({
+    attributes: SvgAttributes.fromMarker({
+      markup: middle,
+      marker: "page-paper",
+    }),
+    name: "width",
+  });
+  assert.ok(middleWidth > 740 && middleWidth < 800, `width ${middleWidth}`);
   assert.equal(
     SvgAttributes.getNumberFromMarkup({
       attributes: SvgAttributes.fromMarker({

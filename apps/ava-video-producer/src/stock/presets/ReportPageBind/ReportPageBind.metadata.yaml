@@ -4,9 +4,9 @@ name:
 description:
   id: motionAtlas.report-page-bind.description
   message:
-    Analysis excerpts flow into a paginated document, then gather into a compact
-    report at a named handoff destination. The source order stays visible through the
-    transformation.
+    Loose analysis excerpts gather under one report header, bind into a single
+    document in their supplied order, and drop together into a named handoff tray that
+    stays occupied.
 category:
   id: motionAtlas.report-page-bind.category
   message: Document transformation
@@ -16,11 +16,14 @@ useWhen:
 creativeDirection:
   id: motionAtlas.report-page-bind.creativeDirection
   message:
-    Frames 12-38 present two or three source excerpts on a work surface. Between
-    frames 38-104, paper margins extend around the excerpts, each excerpt takes its own
-    page, and a title strip becomes the first page header. The pages slide into an
-    offset bound stack beside a destination tray during frames 104-136. Hold the report
-    and destination label through frame 166, then exit to the shared ground.
+    Frame 12 opens with the report header above an empty dashed frame, and two or three
+    source excerpts land loose and offset inside it from frame 22. During frames 43-73
+    the excerpts slide under the header in source order, their paper growing to one
+    width until they touch as a single stepped stack or an aligned spread, and page
+    numbers follow. An empty destination tray appears below at frame 81. From frame 91
+    the bound report drops as one object behind the tray's front edge and touches down
+    at frame 132, when that edge lights once. Hold the occupied tray through frame 167,
+    then exit to the shared ground.
 intent:
   id: motionAtlas.report-page-bind.intent
   message: Show information becoming a self-contained document someone else can use.
@@ -102,22 +105,22 @@ notFor:
       note; a decorative map image alone is incomplete.
 motionBeats:
   - startFrame: 12
-    endFrame: 38
+    endFrame: 42
     description:
       id: motionAtlas.report-page-bind.motionBeats.0
-      message: Establish ordered source excerpts on the work surface.
-  - startFrame: 38
-    endFrame: 104
+      message: Set the report header above an open frame and lay the source excerpts loosely inside it.
+  - startFrame: 43
+    endFrame: 80
     description:
       id: motionAtlas.report-page-bind.motionBeats.1
-      message: Extend paper margins and retain each section on its own page.
-  - startFrame: 104
-    endFrame: 136
+      message: Bind the excerpts under the header in their supplied order and number the pages.
+  - startFrame: 81
+    endFrame: 131
     description:
       id: motionAtlas.report-page-bind.motionBeats.2
-      message: Bind the pages in their supplied order beside the destination tray.
-  - startFrame: 136
-    endFrame: 166
+      message: Show the empty destination tray, then drop the bound report into it as one object.
+  - startFrame: 132
+    endFrame: 167
     description:
       id: motionAtlas.report-page-bind.motionBeats.3
-      message: Hold every report page and the authored destination.
+      message: Light the contact edge and hold the report in the occupied tray.
