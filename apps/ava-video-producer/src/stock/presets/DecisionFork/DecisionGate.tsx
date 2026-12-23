@@ -1,14 +1,45 @@
 import { Motion } from "../../../motion";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { GATE_Y } from "./DecisionRoute/DecisionRoute";
+import { getForwardProgress } from "./DecisionRoute/getForwardProgress";
 import type { Props as BranchProps } from "./DecisionBranch";
 import type { ReactNode } from "react";
 
-type Props = Pick<BranchProps, "branch" | "x" | "frame" | "isSelected">;
-const CLOSE_CUE = 60;
-/** Untaken alternatives close gently before the marker leaves the junction. */
+type Props = Pick<
+  BranchProps,
+  "branch" | "x" | "railX" | "frame" | "isSelected"
+>;
+
+const GATE_FROM = 63;
+const GATE_TO = 72;
+/** Canvas units between the closure bar and the X beside it. */
+const GATE_MARK_GAP = 4;
+
+function _getGatePath({
+  railX,
+  columnX,
+  spread,
+  fullSpread,
+}: Readonly<{
+  railX: number;
+  columnX: number;
+  spread: number;
+  fullSpread: number;
+}>): string {
+  const side = columnX >= railX ? 1 : -1;
+  const markX = railX + side * (fullSpread + GATE_MARK_GAP + fullSpread);
+  return [
+    `M${railX - spread} ${GATE_Y} L${railX + spread} ${GATE_Y}`,
+    `M${markX - spread} ${GATE_Y - spread} L${markX + spread} ${GATE_Y + spread}`,
+    `M${markX + spread} ${GATE_Y - spread} L${markX - spread} ${GATE_Y + spread}`,
+  ].join(" ");
+}
+
+/** Untaken alternatives close on one line before the marker leaves. */
 export function DecisionGate({
   branch,
   x,
+  railX,
   frame,
   isSelected,
 }: Readonly<Props>): ReactNode {
@@ -21,17 +52,13 @@ export function DecisionGate({
   const scales = GraphicThemeHooks.useGraphicShapeScales();
   const closed = isSelected
     ? 0
-    : Motion.ramp({
+    : getForwardProgress({
         frame,
-        at: CLOSE_CUE,
-        dur: motion.sheet,
+        from: GATE_FROM,
+        to: GATE_TO,
         easing: motion.reveal.easing,
       });
-  const spread = Motion.mix({
-    t: closed,
-    from: 0,
-    to: style.gateSpread,
-  });
+  const spread = Motion.mix({ t: closed, from: 0, to: style.gateSpread });
   return (
     <g
       opacity={closed}
@@ -40,7 +67,12 @@ export function DecisionGate({
       data-closed-gate={branch.id}
     >
       <path
-        d={`M${x - spread} 382 L${x + spread} 400 M${x + spread} 382 L${x - spread} 400`}
+        d={_getGatePath({
+          railX,
+          columnX: x,
+          spread,
+          fullSpread: style.gateSpread,
+        })}
       />
     </g>
   );

@@ -1,28 +1,20 @@
-import { Motion } from "../../../../motion";
+import { getForwardProgress } from "../DecisionRoute/getForwardProgress";
 import { MarkerDot } from "./MarkerDot";
-import type { cubicPoint } from "../../../graphics-common/cubicPoint";
 import type { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import type { DecisionRoutePoint } from "../DecisionRoute/DecisionRoute";
 import type { ReactNode } from "react";
 
-type ParentProps = {
+type Props = {
   frame: number;
-  x: number;
   accent: string;
   branchId: string;
-};
-
-type Props = {
-  frame: Readonly<ParentProps>["frame"];
-  accent: Readonly<ParentProps>["accent"];
-  branchId: Readonly<ParentProps>["branchId"];
   motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>;
-  point: ReturnType<typeof cubicPoint>;
-  markerY: number | ReturnType<typeof cubicPoint>["y"];
+  point: DecisionRoutePoint;
+  markerY: number;
 };
 
-const APPEAR_CUE = 12;
-
-const APPEAR_FRAMES = 6;
+const APPEAR_FROM = 12;
+const APPEAR_TO = 18;
 
 /** Renders the decision marker marker branch in authored paint order. */
 export function DecisionMarkerMarkerBranch(
@@ -31,10 +23,10 @@ export function DecisionMarkerMarkerBranch(
   return (
     <g
       data-marker-branch={options.branchId}
-      opacity={Motion.ramp({
+      opacity={getForwardProgress({
         frame: options.frame,
-        at: APPEAR_CUE,
-        dur: options.motion.scale(APPEAR_FRAMES),
+        from: APPEAR_FROM,
+        to: APPEAR_TO,
         easing: options.motion.reveal.easing,
       })}
     >

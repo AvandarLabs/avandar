@@ -1,5 +1,6 @@
-import { Motion } from "../../../../motion";
+import { Arrive } from "../../../graphics-common/Arrive/Arrive";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { getForwardProgress } from "../DecisionRoute/getForwardProgress";
 import { OutcomeCard } from "./OutcomeCard";
 import { OutcomeLabel } from "./OutcomeLabel";
 import type { Props as BranchProps } from "../DecisionBranch";
@@ -15,10 +16,29 @@ type Props = Pick<
   | "isSelected"
   | "showUnchosenOutcomes"
 >;
-const SELECTION_CUE = 46;
-const HOLD_CUE = 114;
+
+const CONTACT_FRAME = 112;
+const DISCLOSURE_FRAME = 113;
+const ACCENT_TO = 119;
+
+function _getAccentProgress({
+  frame,
+  isSelected,
+  easing,
+}: Readonly<{
+  frame: number;
+  isSelected: boolean;
+  easing: (progress: number) => number;
+}>): number {
+  return isSelected
+    ? getForwardProgress({ frame, from: CONTACT_FRAME, to: ACCENT_TO, easing })
+    : 0;
+}
+
 /**
- * The chosen outcome opens into the hold while alternatives may stay subdued.
+ * Every outcome stands as an equal outline from the setup. Only the
+ * chosen card accents on disclosure; in hidden mode it alone mounts then,
+ * while unchosen cards mute their shapes and keep readable words.
  */
 export function DecisionOutcome({
   branch,
@@ -31,30 +51,35 @@ export function DecisionOutcome({
 }: Readonly<Props>): ReactNode {
   const { color } = GraphicThemeHooks.useGraphicTokens();
   const motion = GraphicThemeHooks.useGraphicMotion();
-  const selected = isSelected
-    ? Motion.ramp({
-        frame,
-        at: SELECTION_CUE,
-        dur: motion.sheet,
-        easing: motion.reveal.easing,
-      })
-    : 0;
-  const opacity = isSelected
-    ? Motion.ramp({
-        frame,
-        at: HOLD_CUE,
-        dur: motion.chip,
-        easing: motion.reveal.easing,
-      })
-    : 1;
   if (!isSelected && !showUnchosenOutcomes) {
     return null;
   }
+  if (isSelected && !showUnchosenOutcomes && frame < DISCLOSURE_FRAME) {
+    return null;
+  }
+  const accentProgress = _getAccentProgress({
+    frame,
+    isSelected,
+    easing: motion.reveal.easing,
+  });
+  const isMuted = !isSelected && frame >= DISCLOSURE_FRAME;
+  const opacity = isSelected && !showUnchosenOutcomes ? accentProgress : 1;
   return (
-    <g opacity={opacity}>
-      <OutcomeCard x={x} fill={color.surface} stroke={color.line} />
-      <OutcomeCard x={x} fill="none" stroke={accent} strokeOpacity={selected} />
-      <OutcomeLabel {...{ branch, x, index }} />
-    </g>
+    <Arrive frame={frame} at={20} index={index}>
+      <g opacity={opacity}>
+        <OutcomeCard
+          x={x}
+          fill={color.surface}
+          stroke={isMuted ? color.inactive : color.line}
+        />
+        <OutcomeCard
+          x={x}
+          fill="none"
+          stroke={accent}
+          strokeOpacity={accentProgress}
+        />
+        <OutcomeLabel {...{ branch, x, index }} />
+      </g>
+    </Arrive>
   );
 }

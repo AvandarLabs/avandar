@@ -9,6 +9,7 @@ import type { ReactNode } from "react";
 
 type Props = {
   label: string;
+  reserveLabel: string;
   accent: string;
 };
 const SUMMARY_TOP = 44;
@@ -74,6 +75,7 @@ function _getRouteWidth({
  */
 export function TraversalRouteSummary({
   label,
+  reserveLabel,
   accent,
 }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
@@ -83,12 +85,13 @@ export function TraversalRouteSummary({
   });
   const right = GRAPHIC_WIDTH - tokens.layout.graphic.margin;
   const pillWidth = _buildPillWidthFromTextWidth(
-    _getRouteWidth({ label, role: tokens.text.graphic.pill }),
+    _getRouteWidth({ label: reserveLabel, role: tokens.text.graphic.pill }),
   );
   if (pillWidth === undefined) {
     return (
       <RouteSummaryCard
         label={label}
+        reserveLabel={reserveLabel}
         accent={accent}
         right={right}
         card={card}
