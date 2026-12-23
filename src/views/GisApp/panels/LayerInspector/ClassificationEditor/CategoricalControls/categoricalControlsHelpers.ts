@@ -1,3 +1,4 @@
+import { makeFilterKeyFromFilters } from "@/clients/queries/ColumnDistinctValues/makeFilterKeyFromFilters";
 import { getCategoricalLayerColumns } from "@/views/GisApp/panels/LayerInspector/ClassificationEditor/getCategoricalLayerColumns/getCategoricalLayerColumns";
 import type { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 import type { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
@@ -21,9 +22,11 @@ export function needsCategoricalAutoPopulate(
  * Stable filter signature used to guard auto-population against filter races.
  */
 export function serializeLayerFiltersKey(layer: MapLayer.T): string {
-  return layer.source.filters.rules.length > 0
-    ? JSON.stringify(layer.source.filters)
-    : "";
+  // Saved filters only, so pending edits never produce the pending key.
+  return makeFilterKeyFromFilters({
+    filters: layer.source.filters,
+    hasPendingFilters: false,
+  });
 }
 
 /**

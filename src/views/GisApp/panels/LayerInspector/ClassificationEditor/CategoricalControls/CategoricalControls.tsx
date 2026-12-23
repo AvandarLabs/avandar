@@ -20,6 +20,7 @@ import {
 } from "@/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/getCategoricalEditorCounts/getCategoricalEditorCounts";
 import type { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
 import type { ColumnDistinctValuesResult } from "@/clients/queries/ColumnDistinctValues/ColumnDistinctValues.types";
+import type { UseColumnDistinctValuesOptions } from "@/clients/queries/ColumnDistinctValues/useColumnDistinctValues";
 import type { CategoricalColor } from "@/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/categoricalControlsHelpers";
 import type { LayerChangeHandler } from "@/views/GisApp/panels/LayerInspector/LayerInspector";
 import type { ReactNode } from "react";
@@ -39,6 +40,13 @@ type LayerDistinctValuesOptions = Readonly<{
   activeColumn: QueryColumn.T | undefined;
   isAwaitingDefaultColumn: boolean;
   isAggregated: boolean | undefined;
+}>;
+
+type LayerDistinctValuesState = Readonly<{
+  distinctQuery: ReturnType<typeof useColumnDistinctValues>;
+  uncountedValuesData: ColumnDistinctValuesResult | undefined;
+  filtersKey: string;
+  hasReadyFilters: boolean;
 }>;
 
 type AutoPopulateOptions = Readonly<{
@@ -118,22 +126,26 @@ function useAutoPopulateCategories(options: AutoPopulateOptions): void {
   }, [activeColumn, canCommit, distinctData, filtersKey, onLayerChange]);
 }
 
+/** The column and filter options both distinct-values queries share. */
+type DistinctValuesQueryOptions = Pick<
+  UseColumnDistinctValuesOptions,
+  "dataSource" | "column" | "filters" | "sourceColumns" | "hasPendingFilters"
+>;
+
 /**
- * Loads the active column's top values. On an aggregated layer it also counts
- * the saved categories outside them, which no legend entry counts in rows.
+ * Builds the column and filter options that `useLayerDistinctValues` passes to
+ * both of its queries.
  */
-function useLayerDistinctValues(options: LayerDistinctValuesOptions) {
-  const { layer, color, activeColumn } = options;
+function _createDistinctValuesQueryOptions(
+  options: Readonly<{
+    layer: MapLayer.T;
+    activeColumn: QueryColumn.T | undefined;
+    hasReadyFilters: boolean;
+  }>,
+): DistinctValuesQueryOptions {
+  const { layer, activeColumn, hasReadyFilters } = options;
   const hasActiveFilters = layer.source.filters.rules.length > 0;
-  const hasReadyFilters = MapLayerData.hasReadySourceFilters({
-    layer,
-    stack: [layer],
-  });
-  const isEnabled =
-    activeColumn !== undefined &&
-    hasReadyFilters &&
-    !options.isAwaitingDefaultColumn;
-  const queryOptions = {
+  return {
     dataSource: layer.source.dataSource,
     column: activeColumn,
     filters: hasActiveFilters ? layer.source.filters : undefined,
@@ -143,6 +155,29 @@ function useLayerDistinctValues(options: LayerDistinctValuesOptions) {
         : undefined,
     hasPendingFilters: hasActiveFilters && !hasReadyFilters,
   };
+}
+
+/**
+ * Loads the active column's top values. On an aggregated layer it also counts
+ * the saved categories outside them, which no legend entry counts in rows.
+ */
+function useLayerDistinctValues(
+  options: LayerDistinctValuesOptions,
+): LayerDistinctValuesState {
+  const { layer, color, activeColumn } = options;
+  const hasReadyFilters = MapLayerData.hasReadySourceFilters({
+    layer,
+    stack: [layer],
+  });
+  const isEnabled =
+    activeColumn !== undefined &&
+    hasReadyFilters &&
+    !options.isAwaitingDefaultColumn;
+  const queryOptions = _createDistinctValuesQueryOptions({
+    layer,
+    activeColumn,
+    hasReadyFilters,
+  });
   const distinctQuery = useColumnDistinctValues({
     ...queryOptions,
     limit: MapLayer.defaultMaxCategoricalClasses,
