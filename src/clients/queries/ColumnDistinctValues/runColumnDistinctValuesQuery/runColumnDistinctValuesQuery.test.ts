@@ -5,6 +5,7 @@ import { AvaDataType } from "$/models/datasets/AvaDataType/AvaDataType";
 import { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
 import { StructuredQuery } from "$/models/queries/StructuredQuery/StructuredQuery";
 import { runColumnDistinctValuesQuery } from "@/clients/queries/ColumnDistinctValues/runColumnDistinctValuesQuery/runColumnDistinctValuesQuery";
+import { buildTrimmedTextSql } from "@/lib/sql/buildTrimmedTextSql/buildTrimmedTextSql";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
 import type { Concept } from "$/models/ontology/Concept/Concept";
@@ -108,7 +109,7 @@ describe("runColumnDistinctValuesQuery", () => {
     });
     expect(call.rawSql).toContain(`FROM "${dataset.id}"`);
     expect(call.rawSql).toContain(
-      "regexp_replace(\"facility_type\", '^[[:space:]]+|[[:space:]]+$', '', 'g') AS \"value\"",
+      `${buildTrimmedTextSql('"facility_type"')} AS "value"`,
     );
     expect(result).toEqual({
       values: [

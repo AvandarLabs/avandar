@@ -149,6 +149,70 @@ describe("useColumnCardinalities", () => {
     expect(picked?.id).toBe(layer2FacilityType.id);
   });
 
+  it("maps a column named like an Object prototype member to its own count and omits an uncounted one", async () => {
+    runColumnCardinalityQueryMock.mockReset();
+    runColumnCardinalityQueryMock.mockResolvedValue(
+      Object.fromEntries([
+        ["__proto__", 2],
+        ["name", 50],
+      ]),
+    );
+    const dataset = _makeDataset();
+    const sourceClient = new QueryClient({
+      defaultOptions: { queries: { staleTime: 60_000, retry: false } },
+    });
+    const { result: first } = renderHook(
+      () => {
+        return useColumnCardinalities({
+          dataSource: dataset,
+          columns: [
+            _makeColumn({ dataset, name: "__proto__" }),
+            _makeColumn({ dataset, name: "name" }),
+            _makeColumn({ dataset, name: "constructor" }),
+          ],
+        });
+      },
+      { wrapper: _makeWrapper(sourceClient) },
+    );
+
+    await waitFor(() => {
+      expect(first.current.isSuccess).toBe(true);
+    });
+
+    const roundTripped = JSON.parse(JSON.stringify(dehydrate(sourceClient)));
+    const hydratedClient = new QueryClient({
+      defaultOptions: { queries: { staleTime: 60_000, retry: false } },
+    });
+    hydrate(hydratedClient, roundTripped);
+
+    const protoColumn = _makeColumn({ dataset, name: "__proto__" });
+    const nameColumn = _makeColumn({ dataset, name: "name" });
+    const constructorColumn = _makeColumn({ dataset, name: "constructor" });
+    const { result: second } = renderHook(
+      () => {
+        return useColumnCardinalities({
+          dataSource: dataset,
+          columns: [protoColumn, nameColumn, constructorColumn],
+        });
+      },
+      { wrapper: _makeWrapper(hydratedClient) },
+    );
+
+    expect(runColumnCardinalityQueryMock).toHaveBeenCalledTimes(1);
+    expect(second.current.data?.get(protoColumn.id)).toBe(2);
+    expect(second.current.data?.get(nameColumn.id)).toBe(50);
+    expect(second.current.data?.has(constructorColumn.id)).toBe(false);
+
+    const picked = getDefaultCategoricalColumn({
+      columns: {
+        textColumns: [protoColumn, nameColumn, constructorColumn],
+        otherColumns: [],
+      },
+      countsByColumnId: second.current.data,
+    });
+    expect(picked?.id).toBe(protoColumn.id);
+  });
+
   it("produces the exact same cache key when columns are reordered and does not refetch", async () => {
     runColumnCardinalityQueryMock.mockReset();
     runColumnCardinalityQueryMock.mockResolvedValue({

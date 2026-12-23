@@ -356,4 +356,61 @@ describe("compilePointAggregateSql executed", () => {
       .sort();
     expect(values).toEqual(["9007199254740992", "9007199254740993"]);
   });
+
+  it("projects the most common category after trimming padding from text values", async () => {
+    const sql = compilePointAggregateSql({
+      sourceSql: `SELECT * FROM (VALUES
+        (10.0000, 10.0000, 'Clinic'),
+        (10.0001, 10.0001, 'Clinic\u00A0'),
+        (10.0002, 10.0002, 'Clinic\u00A0'),
+        (-70.0000, 40.0000, 'Hospital')
+      ) AS t(lon, lat, facility_type)`,
+      latitudeColumnName: "lat",
+      longitudeColumnName: "lon",
+      cellsAcross: 32,
+      categoryColumn: {
+        columnName: "facility_type",
+        propertyName: CATEGORY_PROPERTY_NAME,
+        isText: true,
+      },
+    });
+
+    const rows = await withDuckDb(async (connection: DuckDBConnection) => {
+      const result = await connection.runAndReadAll(sql);
+      return result.getRowObjects();
+    });
+
+    const clinicCell = rows.find((row) => {
+      return Number(row[PointAggregateProperties.pointCount]) === 3;
+    });
+    expect(clinicCell?.[CATEGORY_PROPERTY_NAME]).toBe("Clinic");
+  });
+
+  it("projects a null category for a cell whose text values are all blank", async () => {
+    const sql = compilePointAggregateSql({
+      sourceSql: `SELECT * FROM (VALUES
+        (10.0000, 10.0000, '\u00A0'),
+        (10.0001, 10.0001, '\u3000'),
+        (-70.0000, 40.0000, 'Hospital')
+      ) AS t(lon, lat, facility_type)`,
+      latitudeColumnName: "lat",
+      longitudeColumnName: "lon",
+      cellsAcross: 32,
+      categoryColumn: {
+        columnName: "facility_type",
+        propertyName: CATEGORY_PROPERTY_NAME,
+        isText: true,
+      },
+    });
+
+    const rows = await withDuckDb(async (connection: DuckDBConnection) => {
+      const result = await connection.runAndReadAll(sql);
+      return result.getRowObjects();
+    });
+
+    const blankCell = rows.find((row) => {
+      return Number(row[PointAggregateProperties.pointCount]) === 2;
+    });
+    expect(blankCell?.[CATEGORY_PROPERTY_NAME]).toBeNull();
+  });
 });

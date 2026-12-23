@@ -11,6 +11,18 @@ describe("parseColumnCardinalityRow", () => {
     expect(counts).toEqual({ country: 1, facility_type: 4 });
   });
 
+  it("keeps the count of a column named __proto__ as its own entry", () => {
+    const counts = parseColumnCardinalityRow({
+      row: { distinct_0: 2n, distinct_1: 50n },
+      columnNames: ["__proto__", "name"],
+    });
+
+    expect(Object.entries(counts)).toEqual([
+      ["__proto__", 2],
+      ["name", 50],
+    ]);
+  });
+
   it("returns an empty object when row is undefined", () => {
     expect(
       parseColumnCardinalityRow({

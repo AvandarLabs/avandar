@@ -3,6 +3,7 @@ import {
   buildColumnCardinalitySql,
   MAX_CARDINALITY_COLUMNS,
 } from "@/clients/queries/ColumnDistinctValues/buildColumnCardinalitySql/buildColumnCardinalitySql";
+import { buildTrimmedTextSql } from "@/lib/sql/buildTrimmedTextSql/buildTrimmedTextSql";
 
 describe("buildColumnCardinalitySql", () => {
   it("emits non-blank distinct counts for each column on a table relation", () => {
@@ -15,10 +16,10 @@ describe("buildColumnCardinalitySql", () => {
     });
 
     expect(sql).toContain(
-      "count(DISTINCT NULLIF(regexp_replace(CAST(\"country\" AS VARCHAR), '^[[:space:]]+|[[:space:]]+$', '', 'g'), '')) AS \"distinct_0\"",
+      `count(DISTINCT NULLIF(${buildTrimmedTextSql('CAST("country" AS VARCHAR)')}, '')) AS "distinct_0"`,
     );
     expect(sql).toContain(
-      "count(DISTINCT NULLIF(regexp_replace(CAST(\"my \"\"col\"\"\" AS VARCHAR), '^[[:space:]]+|[[:space:]]+$', '', 'g'), '')) AS \"distinct_1\"",
+      `count(DISTINCT NULLIF(${buildTrimmedTextSql('CAST("my ""col""" AS VARCHAR)')}, '')) AS "distinct_1"`,
     );
     expect(sql).toContain('FROM "dataset_1"');
   });

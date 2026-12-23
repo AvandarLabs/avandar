@@ -2,6 +2,7 @@ import {
   normalizeSqlForSubquery,
   quoteSqlIdentifier,
 } from "@avandar/utils/sql";
+import { buildTrimmedTextSql } from "@/lib/sql/buildTrimmedTextSql/buildTrimmedTextSql";
 import type { ColumnCardinalityRelation } from "@/clients/queries/ColumnDistinctValues/ColumnDistinctValues.types";
 
 /** Maximum number of columns projected in a single cardinality query. */
@@ -30,7 +31,8 @@ export function buildColumnCardinalitySql(
   const cappedColumns = options.columns.slice(0, MAX_CARDINALITY_COLUMNS);
   const projections = cappedColumns.map((column) => {
     const quotedCol = quoteSqlIdentifier(column.columnName);
-    return `  count(DISTINCT NULLIF(regexp_replace(CAST(${quotedCol} AS VARCHAR), '^[[:space:]]+|[[:space:]]+$', '', 'g'), '')) AS "distinct_${column.index}"`;
+    const trimmedText = buildTrimmedTextSql(`CAST(${quotedCol} AS VARCHAR)`);
+    return `  count(DISTINCT NULLIF(${trimmedText}, '')) AS "distinct_${column.index}"`;
   });
 
   return [

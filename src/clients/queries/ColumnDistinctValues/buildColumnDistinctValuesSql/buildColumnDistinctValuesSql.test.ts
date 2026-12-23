@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildColumnDistinctValuesSql } from "@/clients/queries/ColumnDistinctValues/buildColumnDistinctValuesSql/buildColumnDistinctValuesSql";
+import { buildTrimmedTextSql } from "@/lib/sql/buildTrimmedTextSql/buildTrimmedTextSql";
 
 describe("buildColumnDistinctValuesSql", () => {
   it("trims varchar values, excludes blanks, and returns total_distinct_count", () => {
@@ -14,11 +15,11 @@ describe("buildColumnDistinctValuesSql", () => {
     });
 
     expect(sql).toContain(
-      "regexp_replace(\"facility_type\", '^[[:space:]]+|[[:space:]]+$', '', 'g') AS \"value\"",
+      `${buildTrimmedTextSql('"facility_type"')} AS "value"`,
     );
     expect(sql).toContain('FROM "dataset_facilities"');
     expect(sql).toContain(
-      "WHERE \"facility_type\" IS NOT NULL AND regexp_replace(\"facility_type\", '^[[:space:]]+|[[:space:]]+$', '', 'g') <> ''",
+      `WHERE "facility_type" IS NOT NULL AND ${buildTrimmedTextSql('"facility_type"')} <> ''`,
     );
     expect(sql).toContain('count(*) OVER () AS "total_distinct_count"');
     expect(sql).toContain(
@@ -96,10 +97,10 @@ describe("buildColumnDistinctValuesSql", () => {
 
     expect(sql).toContain('FROM "bad""table"');
     expect(sql).toContain(
-      'regexp_replace("my ""weird"" col", \'^[[:space:]]+|[[:space:]]+$\', \'\', \'g\') AS "value"',
+      `${buildTrimmedTextSql('"my ""weird"" col"')} AS "value"`,
     );
     expect(sql).toContain(
-      "AND lower(CAST(regexp_replace(\"my \"\"weird\"\" col\", '^[[:space:]]+|[[:space:]]+$', '', 'g') AS VARCHAR)) LIKE lower('%50\\%\\_\\\\x''y%') ESCAPE '\\'",
+      `AND lower(CAST(${buildTrimmedTextSql('"my ""weird"" col"')} AS VARCHAR)) LIKE lower('%50\\%\\_\\\\x''y%') ESCAPE '\\'`,
     );
   });
 

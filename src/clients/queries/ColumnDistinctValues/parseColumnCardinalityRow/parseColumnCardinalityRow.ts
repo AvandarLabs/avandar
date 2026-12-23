@@ -24,15 +24,14 @@ export function parseColumnCardinalityRow(
   }>,
 ): Record<string, number> {
   const { row, columnNames } = options;
-  const counts: Record<string, number> = {};
   if (!row) {
-    return counts;
+    return {};
   }
-  columnNames.forEach((columnName, index) => {
+  const countEntries = columnNames.flatMap((columnName, index) => {
     const count = _toCount(row[`distinct_${index}`]);
-    if (count !== undefined) {
-      counts[columnName] = count;
-    }
+    return count === undefined ? [] : [[columnName, count] as const];
   });
-  return counts;
+  // Object.fromEntries defines each key as an own property, so a column named
+  // like an Object.prototype member, such as __proto__, keeps its count.
+  return Object.fromEntries(countEntries);
 }

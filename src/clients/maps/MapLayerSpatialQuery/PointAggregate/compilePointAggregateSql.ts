@@ -3,6 +3,7 @@ import {
   PointAggregateProperties,
   WEB_MERCATOR_MAX_LATITUDE,
 } from "@/clients/maps/MapLayerSpatialQuery/PointAggregate/PointAggregate.constants";
+import { buildTrimmedTextSql } from "@/lib/sql/buildTrimmedTextSql/buildTrimmedTextSql";
 
 /** CTE and column names the aggregation reserves for its own use. */
 const AggregateAliases = {
@@ -101,7 +102,7 @@ function _buildCategoryProjectionExpr(
 ): string {
   const quotedCol = quoteSqlIdentifier(categoryColumn.columnName);
   if (categoryColumn.isText) {
-    return `NULLIF(regexp_replace(${quotedCol}, '^[[:space:]]+|[[:space:]]+$', '', 'g'), '')`;
+    return `NULLIF(${buildTrimmedTextSql(quotedCol)}, '')`;
   }
   if (categoryColumn.isBigInt) {
     return `CAST(${quotedCol} AS VARCHAR)`;

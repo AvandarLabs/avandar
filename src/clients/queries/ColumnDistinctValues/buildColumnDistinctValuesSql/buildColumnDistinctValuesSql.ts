@@ -4,6 +4,7 @@ import {
   quoteSqlLiteral,
 } from "@avandar/utils/sql";
 import { match } from "ts-pattern";
+import { buildTrimmedTextSql } from "@/lib/sql/buildTrimmedTextSql/buildTrimmedTextSql";
 import type { AvaDataType } from "$/models/datasets/AvaDataType/AvaDataType";
 import type { ColumnDistinctValuesRelation } from "@/clients/queries/ColumnDistinctValues/ColumnDistinctValues.types";
 
@@ -27,7 +28,7 @@ function _buildValueProjection(
   const { quotedCol, dataType } = options;
   return match(dataType)
     .with("varchar", () => {
-      const trimmedExpr = `regexp_replace(${quotedCol}, '^[[:space:]]+|[[:space:]]+$', '', 'g')`;
+      const trimmedExpr = buildTrimmedTextSql(quotedCol);
       return {
         valueExpr: trimmedExpr,
         nonEmptyPredicate: `${quotedCol} IS NOT NULL AND ${trimmedExpr} <> ''`,

@@ -37,6 +37,25 @@ function _serializeFilterKey(
     : "";
 }
 
+/**
+ * Reads a column's count from its own key only. JSON hydration restores plain
+ * objects with the default prototype, so an inherited member such as
+ * `constructor` would otherwise read as a count.
+ */
+function _readOwnCount(
+  options: Readonly<{
+    countsBySourceName: Record<string, number>;
+    sourceName: string;
+  }>,
+): number | undefined {
+  const { countsBySourceName, sourceName } = options;
+  if (!Object.hasOwn(countsBySourceName, sourceName)) {
+    return undefined;
+  }
+  const count = countsBySourceName[sourceName];
+  return typeof count === "number" ? count : undefined;
+}
+
 function _mapCountsByColumnId(
   options: Readonly<{
     countsBySourceName: Record<string, number>;
@@ -45,7 +64,10 @@ function _mapCountsByColumnId(
 ): ReadonlyMap<QueryColumn.Id, number> {
   const countsById = new Map<QueryColumn.Id, number>();
   options.columnIdNamePairs.forEach(([columnId, sourceName]) => {
-    const count = options.countsBySourceName[sourceName];
+    const count = _readOwnCount({
+      countsBySourceName: options.countsBySourceName,
+      sourceName,
+    });
     if (count !== undefined) {
       countsById.set(columnId, count);
     }
