@@ -69,8 +69,12 @@ when a bug needs two users or a fresh browser.
   edge, with a short fade. Removing focus never moves a caption back mid-beat.
 - The overlay lives in a closed shadow root, so app CSS cannot restyle
   captions or cards and overlay text or zooms never match Playwright locators.
-  Zoom frames are `inert` and sanitized (no IDs, scripts, or inline handlers),
-  and copy computed styles plus canvas/video pixels from the source element.
+- A zoom is a still copy of what the element looks like when `shot.zoom()` is
+  called: every computed style, generated content, form values, and canvas and
+  video pixels. Later changes in the app do not reach it. It is `inert`, has no
+  scripts or inline handlers, and draws custom elements as plain boxes, so the
+  app's code never runs twice. An embedded frame shows as an empty box, and a
+  closed shadow root cannot be read, so its contents are missing.
 
 ## Outputs
 

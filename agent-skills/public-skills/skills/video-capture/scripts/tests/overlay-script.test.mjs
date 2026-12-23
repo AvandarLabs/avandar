@@ -66,7 +66,9 @@ describe("buildOverlayScript", () => {
       buildOverlayScript("bug"),
     );
     const element = createFakeElement({ tagName: "section" });
-    element.append(createFakeElement({ tagName: "iframe" }));
+    element.append(
+      createFakeElement({ tagName: "iframe", computed: { display: "inline" } }),
+    );
 
     overlay.zoomElement(element, { id: "zoom-1", x: 10, y: 20 });
 
@@ -77,7 +79,126 @@ describe("buildOverlayScript", () => {
       copy.children.map((child) => child.tagName),
       ["DIV"],
     );
+    assert.equal(copy.children[0].style.display, "inline-block");
     assert.equal(element.children[0].tagName, "IFRAME");
+  });
+
+  it("leaves the numbers of a zoomed ordered list to the browser", () => {
+    const { overlay, getNodes } = runOverlayInFakePage(
+      buildOverlayScript("bug"),
+    );
+    const list = createFakeElement({ tagName: "ol" });
+    list.append(
+      createFakeElement({ tagName: "li" }),
+      createFakeElement({ tagName: "li" }),
+    );
+
+    overlay.zoomElement(list, { id: "zoom-1", x: 10, y: 20 });
+
+    const [frame] = getNodes("zoom-1");
+    assert.deepEqual(
+      frame.querySelectorAll("li").map((item) => item.getAttribute("value")),
+      [null, null],
+    );
+  });
+
+  it("zooms a file input with its chosen file, and a text input with its text", () => {
+    const { overlay, getNodes } = runOverlayInFakePage(
+      buildOverlayScript("bug"),
+    );
+    const files = [{ name: "notes.txt" }];
+    const form = createFakeElement({ tagName: "form" });
+    form.append(
+      createFakeElement({ tagName: "input", type: "file", files }),
+      createFakeElement({ tagName: "input", type: "text", value: "typed" }),
+    );
+
+    overlay.zoomElement(form, { id: "zoom-1", x: 10, y: 20 });
+
+    const [frame] = getNodes("zoom-1");
+    const [fileInput, textInput] = frame.querySelectorAll("input");
+    assert.equal(fileInput.files, files);
+    assert.equal(textInput.value, "typed");
+  });
+
+  it("mounts no zoom frame when the copy cannot be built", () => {
+    const { overlay, host } = runOverlayInFakePage(buildOverlayScript("bug"));
+    const broken = createFakeElement({ tagName: "section" });
+    Object.defineProperty(broken, "computed", {
+      get: () => {
+        throw new Error("no style");
+      },
+    });
+
+    assert.throws(
+      () => overlay.zoomElement(broken, { id: "zoom-1", x: 10, y: 20 }),
+      /no style/,
+    );
+    assert.deepEqual(
+      host.shadow
+        .getDescendants()
+        .filter((node) => node.className?.includes("vc-zoom")),
+      [],
+    );
+  });
+
+  it("zooms a custom element as a plain one, so the app's code never runs", () => {
+    const { overlay, getNodes } = runOverlayInFakePage(
+      buildOverlayScript("bug"),
+    );
+    const element = createFakeElement({ tagName: "section" });
+    const customElement = createFakeElement({ tagName: "app-badge" });
+    customElement.append(createFakeElement({ tagName: "b" }));
+    element.append(customElement);
+
+    overlay.zoomElement(element, { id: "zoom-1", x: 10, y: 20 });
+
+    const [frame] = getNodes("zoom-1");
+    assert.deepEqual(frame.querySelectorAll("app-badge"), []);
+    assert.equal(frame.querySelectorAll("b").length, 1);
+  });
+
+  it("zooms only what the app shows, with every style it has", () => {
+    const { overlay, getNodes } = runOverlayInFakePage(
+      buildOverlayScript("bug"),
+    );
+    const element = createFakeElement({ tagName: "section" });
+    element.append(
+      createFakeElement({ tagName: "i", computed: { display: "none" } }),
+      createFakeElement({
+        tagName: "b",
+        computed: { visibility: "hidden", "clip-path": "inset(50%)" },
+      }),
+    );
+
+    overlay.zoomElement(element, { id: "zoom-1", x: 10, y: 20 });
+
+    const [frame] = getNodes("zoom-1");
+    const [copy] = frame.querySelectorAll("b");
+    assert.deepEqual(frame.querySelectorAll("i"), []);
+    assert.equal(copy.style.visibility, "hidden");
+    assert.equal(copy.style["clip-path"], "inset(50%)");
+    assert.equal(copy.style.animation, "none");
+  });
+
+  it("redraws generated content such as a check mark in a zoom", () => {
+    const { overlay, getNodes } = runOverlayInFakePage(
+      buildOverlayScript("bug"),
+    );
+    const element = createFakeElement({
+      tagName: "section",
+      pseudoStyles: { "::before": { content: '"done"', color: "green" } },
+    });
+
+    overlay.zoomElement(element, { id: "zoom-1", x: 10, y: 20 });
+
+    const [frame] = getNodes("zoom-1");
+    const [copy] = frame.querySelectorAll("section");
+    const [rules] = frame.querySelectorAll("style");
+    assert.equal(
+      rules.textContent,
+      `[data-vc-copy="${copy.dataset.vcCopy}"]::before{content:"done";color:green;animation:none;transition:none}`,
+    );
   });
 
   it("restores the recorder's caption on a new page", () => {

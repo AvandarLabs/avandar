@@ -105,209 +105,308 @@ function boxElement(
   });
 }
 
-const ZOOM_STYLE_PROPS = [
-  "alignItems",
-  "backgroundColor",
-  "backgroundImage",
-  "borderBottom",
-  "borderLeft",
-  "borderRadius",
-  "borderRight",
-  "borderTop",
-  "boxShadow",
-  "boxSizing",
-  "color",
-  "display",
-  "fill",
-  "flexBasis",
-  "flexDirection",
-  "flexGrow",
-  "flexShrink",
-  "flexWrap",
-  "fontFamily",
-  "fontSize",
-  "fontStyle",
-  "fontWeight",
-  "gap",
-  "gridTemplateColumns",
-  "gridTemplateRows",
-  "justifyContent",
-  "letterSpacing",
-  "lineHeight",
-  "margin",
-  "opacity",
-  "overflow",
-  "padding",
-  "stroke",
-  "strokeWidth",
-  "textAlign",
-  "textDecoration",
-  "textTransform",
-  "verticalAlign",
-  "whiteSpace",
-  "wordBreak",
-];
+const ELEMENT_NODE = 1;
+const TEXT_NODE = 3;
+const SVG_NAMESPACE = "http://www.w3.org/2000/svg";
 
-/** Strips interactive attributes and focusability from a cloned node. */
-function _sanitizeCloneNode(clone) {
-  clone.removeAttribute("id");
-  clone.removeAttribute("autofocus");
-  clone.removeAttribute("tabindex");
-  [...clone.attributes].forEach((attribute) => {
-    if (/^on/i.test(attribute.name)) {
-      clone.removeAttribute(attribute.name);
-    }
-  });
-  if ("tabIndex" in clone) {
-    clone.tabIndex = -1;
-  }
-}
-
-/** Copies the live pixel buffer from a source `<canvas>` onto its clone. */
-function _copyCanvasBitmap({ source, clone }) {
-  const rect = source.getBoundingClientRect();
-  clone.width = source.width;
-  clone.height = source.height;
-  clone.style.width = `${rect.width}px`;
-  clone.style.height = `${rect.height}px`;
-  const context = clone.getContext("2d");
-  if (!context || source.width === 0 || source.height === 0) {
-    return;
-  }
-  try {
-    context.drawImage(source, 0, 0);
-  } catch {
-    // Tainted cross-origin canvases cannot be drawn; keep styled placeholder.
-  }
-}
-
-const ACTIVE_EMBED_TAGS = new Set([
-  "IFRAME",
-  "FRAME",
-  "FENCEDFRAME",
-  "PORTAL",
-  "OBJECT",
-  "EMBED",
-  "AUDIO",
+/** Zoomed as an empty box, so a zoom never loads a document or plays sound. */
+const EMBED_TAGS = new Set([
+  "audio",
+  "embed",
+  "fencedframe",
+  "frame",
+  "iframe",
+  "object",
+  "portal",
 ]);
 
-/**
- * Replaces an active embedded node (`<iframe>`, `<frame>`, `<object>`,
- * `<embed>`, `<audio>`, or unloaded `<video>`) with a static styled box so
- * mounting a zoom clone never loads a nested document or starts playback.
- */
-function _replaceEmbedWithPlaceholder({ source, clone }) {
-  const rect = source.getBoundingClientRect();
-  const placeholder = document.createElement("div");
-  placeholder.style.cssText = clone.style.cssText;
-  placeholder.style.width = `${rect.width}px`;
-  placeholder.style.height = `${rect.height}px`;
-  placeholder.style.display =
-    placeholder.style.display === "inline"
-      ? "inline-block"
-      : placeholder.style.display || "block";
-  placeholder.tabIndex = -1;
-  clone.replaceWith(placeholder);
-  return placeholder;
+/** Never drawn by the browser, and unsafe or useless in a zoom. */
+const UNDRAWN_TAGS = new Set([
+  "base",
+  "link",
+  "meta",
+  "noscript",
+  "script",
+  "style",
+  "template",
+  "title",
+]);
+
+const VALUE_TAGS = new Set(["input", "select", "textarea"]);
+const CONTROL_TAGS = new Set(["button", "meter", "progress", ...VALUE_TAGS]);
+
+/** Attributes a zoom drops. Inline styles come from the computed ones. */
+const DROPPED_ATTRIBUTE_PATTERN = /^(on.*|autofocus|is|style|tabindex)$/i;
+
+const PSEUDO_ELEMENTS = ["::before", "::after", "::marker", "::placeholder"];
+
+/** Styles that can point at another element by ID, as SVG icons often do. */
+const REFERENCE_PROPS = [
+  "clip-path",
+  "fill",
+  "filter",
+  "marker-end",
+  "marker-mid",
+  "marker-start",
+  "mask-image",
+  "stroke",
+];
+
+/** Setting any of these makes the browser drop a control's native look. */
+const NATIVE_LOOK_PATTERN = /^(border|background)-/;
+
+/** Copies the pixels a `<canvas>` or `<video>` shows onto a new canvas. */
+function _createPixelCopy({ source, width, height }) {
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  if (width > 0 && height > 0) {
+    canvas.getContext("2d")?.drawImage(source, 0, 0, width, height);
+  }
+  return canvas;
 }
 
-/** Snapshots a live `<video>` frame onto a `<canvas>` in place of its clone. */
-function _replaceVideoWithFrame({ source, clone }) {
-  if (!source.videoWidth || !source.videoHeight) {
-    return _replaceEmbedWithPlaceholder({ source, clone });
+/** Creates the element that stands for `source` in a zoom, without styles. */
+function _createEmptyCopy(source) {
+  const { localName } = source;
+  if (localName === "canvas") {
+    const { width, height } = source;
+    return _createPixelCopy({ source, width, height });
   }
-  const rect = source.getBoundingClientRect();
-  const snapshot = document.createElement("canvas");
-  snapshot.width = source.videoWidth;
-  snapshot.height = source.videoHeight;
-  snapshot.style.cssText = clone.style.cssText;
-  snapshot.style.width = `${rect.width}px`;
-  snapshot.style.height = `${rect.height}px`;
-  snapshot.tabIndex = -1;
-  const context = snapshot.getContext("2d");
-  if (!context) {
-    return _replaceEmbedWithPlaceholder({ source, clone });
+  if (localName === "video") {
+    const { videoWidth: width, videoHeight: height } = source;
+    return _createPixelCopy({ source, width, height });
   }
-  try {
-    context.drawImage(source, 0, 0, snapshot.width, snapshot.height);
-    clone.replaceWith(snapshot);
-    return snapshot;
-  } catch {
-    return _replaceEmbedWithPlaceholder({ source, clone });
+  // A plain box takes the place of a custom element, whose constructor and
+  // callbacks would otherwise run the app's code a second time.
+  if (
+    EMBED_TAGS.has(localName) ||
+    localName === "slot" ||
+    localName.includes("-")
+  ) {
+    return document.createElement("div");
   }
+  const copy = document.createElementNS(source.namespaceURI, localName);
+  [...source.attributes]
+    .filter(({ name }) => !DROPPED_ATTRIBUTE_PATTERN.test(name))
+    .forEach((attribute) => {
+      copy.setAttributeNode(attribute.cloneNode());
+    });
+  return copy;
 }
 
-/**
- * Copies computed styles, live form state, and canvas/video frames onto a
- * detached clone subtree while stripping IDs, focusability, handlers, and
- * active embedded content.
- */
-function _copySubtreeStyles({ source, clone, isRoot = false }) {
-  const tagName = source.tagName?.toUpperCase?.() ?? "";
-  const computed = getComputedStyle(source);
-  _sanitizeCloneNode(clone);
-  ZOOM_STYLE_PROPS.forEach((prop) => {
-    clone.style[prop] = computed[prop];
+/** Whether a form control still has the look the browser gives it. */
+function _hasNativeLook({ source, copy, computed }) {
+  if (!CONTROL_TAGS.has(source.localName) || computed.appearance === "none") {
+    return false;
+  }
+  // The copy has no styles yet, so in the overlay it shows the default look.
+  // Default borders can take the text color, which must match to compare them.
+  copy.style.color = computed.color;
+  _ensureRoot().appendChild(copy);
+  const defaults = getComputedStyle(copy);
+  const isNative = [...computed]
+    .filter((prop) => NATIVE_LOOK_PATTERN.test(prop))
+    .every((prop) => {
+      return (
+        defaults.getPropertyValue(prop) === computed.getPropertyValue(prop)
+      );
+    });
+  copy.remove();
+  return isNative;
+}
+
+/** Freezes everything `source` looks like right now onto its copy. */
+function _copyComputedStyles({ source, copy, computed }) {
+  const isNative = _hasNativeLook({ source, copy, computed });
+  [...computed]
+    .filter((prop) => !isNative || !NATIVE_LOOK_PATTERN.test(prop))
+    .forEach((prop) => {
+      copy.style.setProperty(prop, computed.getPropertyValue(prop));
+    });
+  Object.assign(copy.style, {
+    animation: "none",
+    transition: "none",
+    pointerEvents: "none",
   });
-  if (isRoot) {
-    const { width, height } = source.getBoundingClientRect();
-    Object.assign(clone.style, {
-      display:
-        computed.display === "inline" ? "inline-block" : computed.display,
+  if (computed.webkitTextFillColor === computed.color) {
+    // A fixed fill color would override the color of a list marker.
+    copy.style.webkitTextFillColor = "currentcolor";
+  }
+}
+
+function _copyFormState({ source, copy }) {
+  if (!VALUE_TAGS.has(source.localName)) {
+    return;
+  }
+  if (source.type === "file") {
+    copy.files = source.files;
+    return;
+  }
+  copy.value = source.value;
+  if (source.localName === "input") {
+    copy.checked = source.checked;
+    copy.indeterminate = source.indeterminate;
+  }
+}
+
+function _showsPseudoElement({ source, pseudo, computed }) {
+  if (pseudo === "::placeholder") {
+    return Boolean(source.placeholder);
+  }
+  if (pseudo === "::marker") {
+    return getComputedStyle(source).display === "list-item";
+  }
+  return !["none", "normal"].includes(computed.content);
+}
+
+/**
+ * Adds a CSS rule per pseudo-element `source` shows, such as a check mark or
+ * a placeholder. Rules rather than child nodes, because an `<input>` cannot
+ * show children.
+ */
+function _copyPseudoElements({ source, copy, pseudoRules }) {
+  PSEUDO_ELEMENTS.forEach((pseudo) => {
+    const computed = getComputedStyle(source, pseudo);
+    if (!_showsPseudoElement({ source, pseudo, computed })) {
+      return;
+    }
+    copy.dataset.vcCopy ??= String(pseudoRules.length);
+    const declarations = [...computed].map((prop) => {
+      return `${prop}:${computed.getPropertyValue(prop)}`;
+    });
+    pseudoRules.push(
+      `[data-vc-copy="${copy.dataset.vcCopy}"]${pseudo}{${[
+        ...declarations,
+        "animation:none",
+        "transition:none",
+      ].join(";")}}`,
+    );
+  });
+}
+
+/** Collects the elements `source` points at by ID, such as a gradient. */
+function _collectReferences({ source, computed, references }) {
+  const isSvg = source.namespaceURI === SVG_NAMESPACE;
+  const href = isSvg
+    ? (source.getAttribute("href") ?? source.getAttribute("xlink:href"))
+    : null;
+  const ids = REFERENCE_PROPS.map((prop) => {
+    return /url\("?#([^")]+)"?\)/.exec(computed.getPropertyValue(prop))?.[1];
+  });
+  [...ids, href?.startsWith("#") ? href.slice(1) : null]
+    .filter(Boolean)
+    .map((id) => source.getRootNode().getElementById?.(id))
+    .filter(Boolean)
+    .forEach((element) => {
+      references.add(element);
+    });
+}
+
+/** Returns the nodes drawn inside `source`, through any open shadow root. */
+function _getDrawnChildren(source) {
+  return source.localName === "slot"
+    ? source.assignedNodes({ flatten: true })
+    : [...(source.shadowRoot ?? source).childNodes];
+}
+
+/**
+ * Returns a copy of `source` and everything drawn inside it, as a list that
+ * is empty when nothing is. Fills `pseudoRules` and `references`, which
+ * `_buildZoomCopy` adds to the finished copy.
+ */
+function _copyDrawnNode({ source, pseudoRules, references }) {
+  if (source.nodeType === TEXT_NODE) {
+    return [source.cloneNode()];
+  }
+  const { localName } = source;
+  if (source.nodeType !== ELEMENT_NODE || UNDRAWN_TAGS.has(localName)) {
+    return [];
+  }
+  if (localName === "symbol") {
+    // Each `<use>` colors a symbol its own way, so its styles stay unset.
+    return [source.cloneNode(true)];
+  }
+  const computed = getComputedStyle(source);
+  // A select shows its chosen option even when the list would hide it.
+  if (
+    computed.display === "none" &&
+    source.namespaceURI !== SVG_NAMESPACE &&
+    localName !== "option"
+  ) {
+    return [];
+  }
+  const copy = _createEmptyCopy(source);
+  _copyComputedStyles({ source, copy, computed });
+  if (EMBED_TAGS.has(localName) && computed.display === "inline") {
+    // The box is not a replaced element, so inline would lose its size.
+    copy.style.display = "inline-block";
+  }
+  _copyPseudoElements({ source, copy, pseudoRules });
+  _collectReferences({ source, computed, references });
+  if (!EMBED_TAGS.has(localName) && !["canvas", "video"].includes(localName)) {
+    copy.append(
+      ..._getDrawnChildren(source).flatMap((child) => {
+        return _copyDrawnNode({ source: child, pseudoRules, references });
+      }),
+    );
+  }
+  _copyFormState({ source, copy });
+  return [copy];
+}
+
+/** Copies the referenced elements that sit outside `target`, unseen. */
+function _copyOuterReferences({ target, pseudoRules, references }) {
+  const holder = document.createElementNS(SVG_NAMESPACE, "svg");
+  holder.style.cssText = "position:absolute;width:0;height:0";
+  // A Set visits entries added while it runs, so nested references follow.
+  references.forEach((element) => {
+    if (!target.contains(element)) {
+      holder.append(
+        ..._copyDrawnNode({ source: element, pseudoRules, references }),
+      );
+    }
+  });
+  return holder;
+}
+
+/** Builds the nodes that draw `target` as it looks now, at its own size. */
+function _buildZoomCopy(target) {
+  const pseudoRules = [];
+  const references = new Set();
+  const { width, height } = target.getBoundingClientRect();
+  const { display, position } = getComputedStyle(target);
+  const copies = _copyDrawnNode({ source: target, pseudoRules, references });
+  copies.forEach((copy) => {
+    Object.assign(copy.style, {
+      display: display === "inline" ? "inline-block" : display,
       boxSizing: "border-box",
       width: `${width}px`,
       height: `${height}px`,
       margin: "0",
-      position: "static",
+      position: position === "static" ? "static" : "relative",
+      inset: "auto",
+      float: "none",
       transform: "none",
+      translate: "none",
+      rotate: "none",
+      scale: "none",
     });
-  }
-  if (ACTIVE_EMBED_TAGS.has(tagName)) {
-    return _replaceEmbedWithPlaceholder({ source, clone });
-  }
-  if (tagName === "VIDEO") {
-    return _replaceVideoWithFrame({ source, clone });
-  }
-  if ("value" in source && "value" in clone) {
-    clone.value = source.value;
-  }
-  if ("checked" in source && "checked" in clone) {
-    clone.checked = source.checked;
-  }
-  if (tagName === "CANVAS" && clone.tagName?.toUpperCase?.() === "CANVAS") {
-    _copyCanvasBitmap({ source, clone });
-  }
-  [...source.children].forEach((sourceChild, index) => {
-    const cloneChild = clone.children[index];
-    if (cloneChild) {
-      _copySubtreeStyles({ source: sourceChild, clone: cloneChild });
-    }
   });
-  return clone;
+  const holder = _copyOuterReferences({ target, pseudoRules, references });
+  const rules = document.createElement("style");
+  rules.textContent = pseudoRules.join("\n");
+  return [rules, holder, ...copies];
 }
 
-/** Returns a sizer element holding a sanitized copy scaled by `scale`. */
-function _cloneAtScale({ target, scale }) {
+/** Returns a sizer element holding a copy of `target` scaled by `scale`. */
+function _copyAtScale({ target, scale }) {
   const { width, height } = target.getBoundingClientRect();
-  const rawClone = target.cloneNode(true);
-  const clone = _copySubtreeStyles({
-    source: target,
-    clone: rawClone,
-    isRoot: true,
-  });
-  clone
-    .querySelectorAll(
-      "script, noscript, iframe, frame, fencedframe, portal, object, embed, audio",
-    )
-    .forEach((node) => {
-      node.remove();
-    });
   const reset = document.createElement("div");
   reset.className = "vc-zoom-reset";
-  if (clone.tagName?.toUpperCase?.() !== "SCRIPT") {
-    reset.appendChild(clone);
-  }
+  reset.append(..._buildZoomCopy(target));
   const scaled = document.createElement("div");
+  // A sub-pixel of lost width would wrap the text.
   Object.assign(scaled.style, {
     transform: `scale(${scale})`,
     transformOrigin: "top left",
@@ -325,7 +424,7 @@ function _cloneAtScale({ target, scale }) {
 }
 
 /**
- * Mounts an inert zoom frame inside the closed shadow layer so cloned text,
+ * Mounts an inert zoom frame inside the closed shadow layer so copied text,
  * IDs, focusable controls, and roles stay invisible to app locators and focus.
  */
 function _createZoomFrame({ x, y, color }) {
@@ -352,9 +451,11 @@ function zoomElement(
   if (!target) {
     return null;
   }
+  // Built before the frame, so a copy that fails leaves nothing on screen.
+  const copy = _copyAtScale({ target, scale });
   const color = TONES[tone] ?? TONES.info;
   const frame = _createZoomFrame({ x, y, color });
-  frame.appendChild(_cloneAtScale({ target, scale }));
+  frame.appendChild(copy);
   const nodes = [frame];
   let focusRect = _toRect(frame);
   if (label) {

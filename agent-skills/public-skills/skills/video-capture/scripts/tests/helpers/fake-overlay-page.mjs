@@ -3,17 +3,69 @@
 import vm from "node:vm";
 
 const VIEWPORT = { width: 1600, height: 1000 };
+const HTML_NAMESPACE = "http://www.w3.org/1999/xhtml";
+
+/** An inline or computed style: named properties plus the CSSOM methods. */
+class FakeStyle {
+  constructor(properties = {}) {
+    Object.assign(this, properties);
+  }
+
+  getPropertyValue(name) {
+    return this[name] ?? "";
+  }
+
+  setProperty(name, value) {
+    this[name] = value;
+  }
+
+  *[Symbol.iterator]() {
+    yield* Object.keys(this);
+  }
+}
 
 class FakeElement {
-  constructor({ tagName, rect = { x: 0, y: 0, width: 10, height: 10 } }) {
+  /**
+   * `computed` holds the styles `getComputedStyle` reports, and
+   * `pseudoStyles` the ones it reports per pseudo-element.
+   */
+  constructor({
+    tagName,
+    rect = { x: 0, y: 0, width: 10, height: 10 },
+    computed = {},
+    pseudoStyles = {},
+    ...properties
+  }) {
+    this.nodeType = 1;
+    this.namespaceURI = HTML_NAMESPACE;
+    this.localName = tagName.toLowerCase();
     this.tagName = tagName.toUpperCase();
+    this.computed = computed;
+    this.pseudoStyles = pseudoStyles;
     this.rect = rect;
     this.children = [];
     this.parentElement = null;
     this.attributes = [];
     this.dataset = {};
-    this.style = {};
+    this.style = new FakeStyle();
     this.shadow = null;
+    Object.assign(this, properties);
+  }
+
+  get childNodes() {
+    return this.children;
+  }
+
+  getRootNode() {
+    return this.parentElement?.getRootNode() ?? this;
+  }
+
+  getAttribute(name) {
+    return this.attributes.find((entry) => entry.name === name)?.value ?? null;
+  }
+
+  setAttributeNode(attribute) {
+    this.attributes.push(attribute);
   }
 
   get offsetWidth() {
@@ -66,13 +118,21 @@ class FakeElement {
   }
 
   cloneNode() {
-    const clone = new FakeElement({ tagName: this.tagName, rect: this.rect });
+    const clone = _createFakeElement({
+      tagName: this.tagName,
+      rect: this.rect,
+      type: this.type,
+    });
     clone.append(...this.children.map((child) => child.cloneNode()));
     return clone;
   }
 
   setAttribute(name, value) {
-    this.attributes.push({ name, value });
+    this.attributes.push({
+      name,
+      value,
+      cloneNode: () => ({ name, value }),
+    });
   }
 
   removeAttribute(name) {
@@ -101,9 +161,56 @@ class FakeElement {
   }
 }
 
-/** Creates an app element at `rect` for a test to point the overlay at. */
+/** Like the browser's `<li>`: `value` is 0 until the item is numbered. */
+class FakeListItem extends FakeElement {
+  get value() {
+    return Number(this.getAttribute("value") ?? 0);
+  }
+
+  set value(nextValue) {
+    this.setAttribute("value", String(nextValue));
+  }
+}
+
+/** Like the browser's `<input>`: a file input refuses a scripted `value`. */
+class FakeInput extends FakeElement {
+  get value() {
+    return this.type === "file" && this.files?.length
+      ? `C:\\fakepath\\${this.files[0].name}`
+      : (this.typedValue ?? "");
+  }
+
+  set value(nextValue) {
+    if (this.type === "file" && nextValue) {
+      throw new Error("InvalidStateError: this input accepts a filename");
+    }
+    this.typedValue = nextValue;
+  }
+}
+
+const ELEMENT_CLASSES = { input: FakeInput, li: FakeListItem };
+
+function _createFakeElement(options) {
+  const ElementClass =
+    ELEMENT_CLASSES[options.tagName.toLowerCase()] ?? FakeElement;
+  return new ElementClass(options);
+}
+
+/**
+ * Creates an app element for a test to point the overlay at. Options are its
+ * `tagName`, `rect`, `computed` and `pseudoStyles`, plus any DOM property,
+ * for example an input's `type`.
+ */
 export function createFakeElement(options) {
-  return new FakeElement(options);
+  return _createFakeElement(options);
+}
+
+function _getComputedStyle(element, pseudo) {
+  return new FakeStyle(
+    pseudo
+      ? { content: "none", ...element.pseudoStyles[pseudo] }
+      : { display: "block", ...element.computed },
+  );
 }
 
 /**
@@ -121,11 +228,14 @@ export function runOverlayInFakePage(overlayScript) {
     document: {
       readyState: "complete",
       body,
-      createElement: (tagName) => new FakeElement({ tagName }),
+      createElement: (tagName) => _createFakeElement({ tagName }),
+      createElementNS: (namespaceURI, tagName) => {
+        return _createFakeElement({ tagName, namespaceURI });
+      },
     },
     innerWidth: VIEWPORT.width,
     innerHeight: VIEWPORT.height,
-    getComputedStyle: () => ({ display: "block" }),
+    getComputedStyle: _getComputedStyle,
     setTimeout: () => {},
   });
   const [host] = body.children;
