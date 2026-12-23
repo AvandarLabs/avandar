@@ -1,0 +1,156 @@
+/** Who says what, when, and on which side, under every theme's motion. */
+import assert from "node:assert/strict";
+import test from "node:test";
+import { getQuarterFrames } from "../../PrivateCaseConversation/__tests__/makePresetStage";
+import {
+  INPUT_NAMES,
+  INPUTS,
+  PARTS,
+  readFrame,
+  themeNames,
+  type Actor,
+  type InputName,
+  type Part,
+} from "./dialogueStage";
+
+const MOTION_THEMES = themeNames.filter((name) => {
+  return !/line-height|lines|studio|avandar/.test(name);
+});
+
+function _isMounted({
+  markup,
+  part: { role, speaker },
+}: Readonly<{ markup: string; part: Part }>): boolean {
+  return markup.includes(`data-wording="${role}" data-speaker="${speaker}"`);
+}
+
+function _assertCardOnCue({
+  part,
+  name,
+  themeName,
+}: Readonly<{ part: Part; name: InputName; themeName: string }>): void {
+  const read = (frame: number) => {
+    const { markup, cards } = readFrame({
+      frame,
+      input: INPUTS[name],
+      themeName,
+    });
+    const { opacity } = cards[PARTS.indexOf(part)];
+    return { isMounted: _isMounted({ markup, part }), opacity };
+  };
+  const message = `${name}: ${part.speaker} ${part.role}`;
+  const { cue, end } = part;
+  assert.equal(read(cue - 0.25).isMounted, false, `${message} is early`);
+  assert.deepEqual(read(cue), { isMounted: true, opacity: 0 }, message);
+  assert.ok(read(cue + 1).opacity > 0, `${message} is late`);
+  const shown = getQuarterFrames({ from: cue, to: end }).map((frame) => {
+    return read(frame).opacity;
+  });
+  shown.slice(1).forEach((opacity, index) => {
+    assert.ok(opacity >= shown[index], `${message} fades back`);
+  });
+  assert.equal(shown[shown.length - 1], 1, `${message} is not whole by ${end}`);
+}
+
+MOTION_THEMES.forEach((themeName) => {
+  test(`each card is mounted on its cue and whole before the next under ${themeName}`, () => {
+    PARTS.forEach((part) => {
+      _assertCardOnCue({ part, name: "default", themeName });
+    });
+  });
+
+  test(`only whoever is saying the new words gestures under ${themeName}`, () => {
+    const getGesturing = (frame: number): Actor[] => {
+      return readFrame({ frame, input: INPUTS.default, themeName }).gesturing;
+    };
+    PARTS.forEach(({ cue, end, actor }) => {
+      assert.deepEqual(getGesturing(cue), [], `f${cue}`);
+      assert.deepEqual(getGesturing(cue + 4), [actor], `f${cue + 4}`);
+      getQuarterFrames({ from: cue, to: end }).forEach((frame) => {
+        const others = getGesturing(frame).filter((gesturing) => {
+          return gesturing !== actor;
+        });
+        assert.deepEqual(others, [], `f${frame}`);
+      });
+      assert.deepEqual(getGesturing(end), [], `f${end}`);
+    });
+    [0, 12, 23, 140, 179].forEach((frame) => {
+      assert.deepEqual(getGesturing(frame), [], `f${frame}`);
+    });
+  });
+});
+
+/** What a card must say, from top to bottom. */
+function _getWording({
+  name,
+  part: { speaker, role },
+}: Readonly<{ name: InputName; part: Part }>): string[] {
+  const { people, languages, turns } = INPUTS[name];
+  const turn = turns[speaker === "participant" ? 0 : 1];
+  const listener = speaker === "participant" ? "worker" : "participant";
+  return role === "original"
+    ? [people[speaker], languages[speaker], turn.originalText]
+    : [people[speaker], languages[listener], turn.interpretedText];
+}
+
+INPUT_NAMES.forEach((name) => {
+  test(`every card has its speaker, its language and its words with input ${name}`, () => {
+    const { cards } = readFrame({ frame: 124, input: INPUTS[name] });
+    cards.forEach(({ labels, box: _box, opacity: _opacity, ...part }) => {
+      const visible = _getWording({ name, part }).filter(Boolean);
+      assert.deepEqual(labels.filter(Boolean), visible);
+    });
+  });
+
+  test(`originals and interpretations each keep their own place with input ${name}`, () => {
+    const { cards } = readFrame({ frame: 124, input: INPUTS[name] });
+    const [first, firstEcho, second, secondEcho] = cards.map(({ box }) => {
+      assert.ok(box);
+      return box;
+    });
+    if (INPUTS[name].bubbleLayout === "paired") {
+      [
+        [first, firstEcho],
+        [second, secondEcho],
+      ].forEach(([original, echo]) => {
+        assert.ok(original.right < 480 && echo.left > 480);
+        assert.ok(Math.abs(original.top - echo.top) < 6);
+      });
+      assert.ok(first.bottom < second.top);
+      return;
+    }
+    [
+      [first, firstEcho],
+      [second, secondEcho],
+    ].forEach(([original, echo]) => {
+      assert.ok(original.bottom < echo.top);
+      assert.ok(original.left <= echo.left && original.right >= echo.right);
+    });
+    assert.ok(first.right < 480 && second.left > 480);
+    assert.equal(first.top, second.top);
+  });
+});
+
+test("at f28 only the participant's own words are there and only they gesture", () => {
+  const { cards, gesturing } = readFrame({ frame: 28, input: INPUTS.default });
+  assert.deepEqual(
+    cards.map(({ box }) => {
+      return box !== undefined;
+    }),
+    [true, false, false, false],
+  );
+  assert.deepEqual(gesturing, ["participant"]);
+});
+
+test("at f83 the worker's words stand with the originals in the worker's language", () => {
+  const { cards, gesturing } = readFrame({ frame: 83, input: INPUTS.default });
+  const [first, , original, echo] = cards;
+  assert.equal(original.box?.left, first.box?.left);
+  assert.deepEqual(original.labels, [
+    "Demo caseworker",
+    "Demo language B",
+    "Which morning works for you?",
+  ]);
+  assert.equal(echo.box, undefined);
+  assert.deepEqual(gesturing, ["worker"]);
+});

@@ -21,7 +21,8 @@ export type Ink = Box & {
 type Attributes = Record<string, string>;
 type State = {
   tag: string;
-  scale: number;
+  scaleX: number;
+  scaleY: number;
   x: number;
   y: number;
   paint: Attributes;
@@ -34,7 +35,8 @@ type State = {
 const INHERITED = ["fill", "stroke", "stroke-width", "stroke-linecap"];
 const ROOT: State = {
   tag: "root",
-  scale: 1,
+  scaleX: 1,
+  scaleY: 1,
   x: 0,
   y: 0,
   paint: { fill: "#000000", "stroke-width": "1" },
@@ -184,13 +186,15 @@ function _getShapeSegments({
 
 function _place({
   box,
-  state: { scale, x, y },
+  state: { scaleX, scaleY, x, y },
 }: Readonly<{ box: Box; state: State }>): Box {
+  // A mirrored shape's left edge ends up on its right.
+  const sides = [x + scaleX * box.left, x + scaleX * box.right];
   return {
-    left: x + scale * box.left,
-    right: x + scale * box.right,
-    top: y + scale * box.top,
-    bottom: y + scale * box.bottom,
+    left: Math.min(...sides),
+    right: Math.max(...sides),
+    top: y + scaleY * box.top,
+    bottom: y + scaleY * box.bottom,
   };
 }
 
@@ -230,6 +234,26 @@ function _getInk({
   });
 }
 
+/** Where a tag's own coordinates start, and how large they are. */
+function _getOrigin({
+  parent,
+  transform,
+}: Readonly<{ parent: State; transform: string }>): Pick<
+  State,
+  "scaleX" | "scaleY" | "x" | "y"
+> {
+  const [, dx = "0", dy = "0"] =
+    transform.match(/translate\(([-\d.e]+)[ ,]+([-\d.e]+)\)/) ?? [];
+  const [, scaleX = "1", scaleY = scaleX] =
+    transform.match(/scale\(([-\d.e]+)(?:[ ,]+([\d.e]+))?\)/) ?? [];
+  return {
+    scaleX: parent.scaleX * Number(scaleX),
+    scaleY: parent.scaleY * Number(scaleY),
+    x: parent.x + parent.scaleX * Number(dx),
+    y: parent.y + parent.scaleY * Number(dy),
+  };
+}
+
 function _enter({
   parent,
   tag,
@@ -241,17 +265,11 @@ function _enter({
   attributes: Attributes;
   clips: ReadonlyMap<string, Box>;
 }>): State {
-  const transform = attributes.transform ?? "";
-  const [, dx = "0", dy = "0"] =
-    transform.match(/translate\(([-\d.e]+)[ ,]+([-\d.e]+)\)/) ?? [];
-  const [, scale = "1"] = transform.match(/scale\(([-\d.e]+)\)/) ?? [];
   const clipId = attributes["clip-path"]?.match(/#([^)]*)/)?.[1];
   assert.ok(!clipId || clips.has(clipId), `No clip ${clipId}`);
   return {
     tag,
-    scale: parent.scale * Number(scale),
-    x: parent.x + parent.scale * Number(dx),
-    y: parent.y + parent.scale * Number(dy),
+    ..._getOrigin({ parent, transform: attributes.transform ?? "" }),
     paint: {
       ...parent.paint,
       ...Object.fromEntries(
