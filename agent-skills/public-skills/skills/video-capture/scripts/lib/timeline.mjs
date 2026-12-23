@@ -10,6 +10,27 @@ function _padNumber(value) {
 }
 
 /**
+ * Ends each segment's trim no later than its recording does, given the
+ * recordings' `durations` in seconds, in segment order (NaN when unknown). A capture's own trims
+ * can overshoot by a few milliseconds, and hand-edited ones by any amount.
+ * Throws when a trim starts after its recording has ended.
+ */
+export function clampSegmentsToDurations({ segments, durations }) {
+  return segments.map((segment, index) => {
+    const duration = durations[index];
+    if (!Number.isFinite(duration)) {
+      return segment;
+    }
+    if (segment.trimStart >= duration) {
+      throw new Error(
+        `Segment "${segment.file}" starts its trim at ${segment.trimStart} s, but the recording is only ${duration} s long.`,
+      );
+    }
+    return { ...segment, trimEnd: Math.min(segment.trimEnd, duration) };
+  });
+}
+
+/**
  * Returns where each segment's trimmed window falls in whole frames at `fps`,
  * and where it starts in the joined video. The encode, the SRT cues and the
  * review frames all read their times from this one plan, so they never drift
@@ -143,8 +164,10 @@ export function buildConcatFilter(segments, fps = 25) {
     ? `,${_buildSizeFilter(targetViewport)}`
     : "";
   const chains = active.map((entry, outputIndex) => {
+    // Repeats the last frame, so rounding never leaves the plan a frame short.
+    const pad = "tpad=stop=-1:stop_mode=clone";
     const trim = `trim=start_frame=${entry.startFrame}:end_frame=${entry.endFrame}`;
-    return `[${entry.index}:v]fps=${fps},${trim},setpts=PTS-STARTPTS${sizeFilter}[v${outputIndex}]`;
+    return `[${entry.index}:v]fps=${fps},${pad},${trim},setpts=PTS-STARTPTS${sizeFilter}[v${outputIndex}]`;
   });
   const labels = active
     .map((_entry, outputIndex) => `[v${outputIndex}]`)
@@ -167,7 +190,8 @@ export function getClickFrameTimes(segments, peakSeconds, fps = 25) {
       .filter((click) => {
         return (
           click.seconds >= entry.effectiveStart &&
-          click.seconds < entry.effectiveEnd
+          click.seconds < entry.effectiveEnd &&
+          click.seconds < entry.segment.trimEnd
         );
       })
       .map((click) => {

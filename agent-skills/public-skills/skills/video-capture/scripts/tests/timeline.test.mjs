@@ -4,6 +4,7 @@ import {
   buildConcatFilter,
   buildSrt,
   buildSrtTimestamp,
+  clampSegmentsToDurations,
   createCuesFromSegments,
   makeFramePlanFromSegments,
   findShortCues,
@@ -112,8 +113,8 @@ describe("buildConcatFilter", () => {
     assert.equal(
       filter,
       [
-        "[0:v]fps=25,trim=start_frame=50:end_frame=300,setpts=PTS-STARTPTS[v0]",
-        "[1:v]fps=25,trim=start_frame=25:end_frame=150,setpts=PTS-STARTPTS[v1]",
+        "[0:v]fps=25,tpad=stop=-1:stop_mode=clone,trim=start_frame=50:end_frame=300,setpts=PTS-STARTPTS[v0]",
+        "[1:v]fps=25,tpad=stop=-1:stop_mode=clone,trim=start_frame=25:end_frame=150,setpts=PTS-STARTPTS[v1]",
         "[v0][v1]concat=n=2:v=1:a=0[v]",
       ].join(";"),
     );
@@ -142,8 +143,8 @@ describe("buildConcatFilter", () => {
     assert.equal(
       filter,
       [
-        `[0:v]fps=25,trim=start_frame=0:end_frame=25,setpts=PTS-STARTPTS,${sizeFilter}[v0]`,
-        `[1:v]fps=25,trim=start_frame=0:end_frame=25,setpts=PTS-STARTPTS,${sizeFilter}[v1]`,
+        `[0:v]fps=25,tpad=stop=-1:stop_mode=clone,trim=start_frame=0:end_frame=25,setpts=PTS-STARTPTS,${sizeFilter}[v0]`,
+        `[1:v]fps=25,tpad=stop=-1:stop_mode=clone,trim=start_frame=0:end_frame=25,setpts=PTS-STARTPTS,${sizeFilter}[v1]`,
         "[v0][v1]concat=n=2:v=1:a=0[v]",
       ].join(";"),
     );
@@ -199,6 +200,58 @@ describe("getClickFrameTimes", () => {
       25,
     );
     assert.deepEqual(times, [4.96, 5]);
+  });
+});
+
+describe("getClickFrameTimes at a trim between two frames", () => {
+  it("drops clicks at or after trimEnd when its last frame is rounded up", () => {
+    const times = getClickFrameTimes(
+      [
+        {
+          trimStart: 0,
+          trimEnd: 1.02,
+          clicks: [{ seconds: 1.01 }, { seconds: 1.02 }, { seconds: 1.03 }],
+        },
+      ],
+      0.2,
+      25,
+    );
+    assert.deepEqual(times, [1]);
+  });
+});
+
+describe("clampSegmentsToDurations", () => {
+  it("ends a trim that runs past the recording where the recording ends", () => {
+    const clamped = clampSegmentsToDurations({
+      segments: [
+        { name: "natural", trimStart: 0, trimEnd: 1.2218 },
+        { name: "inside", trimStart: 0.5, trimEnd: 1 },
+      ],
+      durations: [1.2, 1.2],
+    });
+    assert.deepEqual(clamped, [
+      { name: "natural", trimStart: 0, trimEnd: 1.2 },
+      { name: "inside", trimStart: 0.5, trimEnd: 1 },
+    ]);
+  });
+
+  it("keeps a trim as it is when the recording's length is unknown", () => {
+    const segments = [{ trimStart: 0, trimEnd: 3 }];
+    assert.deepEqual(
+      clampSegmentsToDurations({ segments, durations: [Number.NaN] }),
+      segments,
+    );
+  });
+
+  it("rejects a trim that starts where the recording has already ended", () => {
+    assert.throws(
+      () =>
+        clampSegmentsToDurations({
+          segments: [{ file: "one.webm", trimStart: 1, trimEnd: 3 }],
+          durations: [1],
+        }),
+      /"one\.webm" starts its trim at 1 s, but the recording is only 1 s long/,
+    );
   });
 });
 

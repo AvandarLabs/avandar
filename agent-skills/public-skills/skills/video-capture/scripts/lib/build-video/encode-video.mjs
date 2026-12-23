@@ -3,8 +3,12 @@ import {
   assertSafeRealPath,
   getPathWithinDir,
 } from "../paths.mjs";
-import { buildConcatFilter } from "../timeline.mjs";
-import { probeVideoSize, runTool } from "./media-tools.mjs";
+import { buildConcatFilter, clampSegmentsToDurations } from "../timeline.mjs";
+import {
+  probeDurationSeconds,
+  probeVideoSize,
+  runTool,
+} from "./media-tools.mjs";
 
 function _getSegmentPath({ rawDir, segment }) {
   const segmentPath = getPathWithinDir({
@@ -16,6 +20,20 @@ function _getSegmentPath({ rawDir, segment }) {
     baseDir: rawDir,
     targetPath: segmentPath,
     label: "segment file",
+  });
+}
+
+/**
+ * Returns the segments with every trim inside its recording in `rawDir`.
+ * `buildVideo` calls it first, so the encode, the SRT and the review frames
+ * all work from trims the recordings can fill.
+ */
+export function clampTrimsToRecordings({ rawDir, segments }) {
+  return clampSegmentsToDurations({
+    segments,
+    durations: segments.map((segment) => {
+      return probeDurationSeconds(_getSegmentPath({ rawDir, segment }));
+    }),
   });
 }
 

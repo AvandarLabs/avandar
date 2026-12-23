@@ -14,8 +14,8 @@ import {
 } from "../timeline.mjs";
 import { MIN_CAPTION_SECONDS } from "./build-summary.mjs";
 import { commitPaths } from "./commit-paths.mjs";
-import { encodeVideo } from "./encode-video.mjs";
-import { probeDurationSeconds } from "./media-tools.mjs";
+import { clampTrimsToRecordings, encodeVideo } from "./encode-video.mjs";
+import { probeDurationSeconds, probeVideoSize } from "./media-tools.mjs";
 import {
   getOutputPathsFromVideoName,
   getPriorVideoPathFromVideoName,
@@ -29,18 +29,41 @@ import {
 
 const FPS = 25;
 
+/**
+ * Returns the encoded video's length in seconds. Throws when it has no video
+ * stream or no length, so an empty encode never replaces an earlier video.
+ */
+function _getPlayableDuration(videoPath) {
+  const durationSeconds = probeDurationSeconds(videoPath);
+  const isPlayable =
+    Number.isFinite(durationSeconds) &&
+    durationSeconds > 0 &&
+    probeVideoSize(videoPath) !== null;
+  if (!isPlayable) {
+    throw new Error(
+      "The encoded video has nothing to play. Check the segments' trims.",
+    );
+  }
+  return durationSeconds;
+}
+
 function _buildInStage({
   stageDir,
   rawDir,
   videoName,
-  segments,
+  segments: recordedSegments,
   withReviewFrames,
 }) {
   const { videoPath, srtPath, reviewDir } = getOutputPathsFromVideoName({
     outDir: stageDir,
     videoName,
   });
+  const segments = clampTrimsToRecordings({
+    rawDir,
+    segments: recordedSegments,
+  });
   encodeVideo({ rawDir, segments, videoPath, fps: FPS });
+  const durationSeconds = _getPlayableDuration(videoPath);
   const cues = createCuesFromSegments(segments, FPS);
   writeFileSync(srtPath, buildSrt(cues));
   const review = withReviewFrames
@@ -52,7 +75,7 @@ function _buildInStage({
     reviewDir,
     cues,
     review,
-    durationSeconds: probeDurationSeconds(videoPath),
+    durationSeconds,
     sizeBytes: statSync(videoPath).size,
   };
 }
