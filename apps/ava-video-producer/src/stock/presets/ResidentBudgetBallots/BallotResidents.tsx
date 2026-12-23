@@ -18,7 +18,7 @@ export function BallotResidents({
             key={pose.x}
             pose={pose}
             index={index}
-            mouthClipId={pose.isAbstaining ? clipIds.opening : clipIds.lid}
+            mouthClipId={pose.isAbstaining ? clipIds.opening : clipIds.slot}
           />
         );
       })}

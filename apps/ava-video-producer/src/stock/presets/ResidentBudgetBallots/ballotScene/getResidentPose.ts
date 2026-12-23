@@ -30,45 +30,55 @@ export type ResidentPose = {
   screenOpacity: number;
 };
 
-/** The part of a cast that brings the paper over the slot. */
-const APPROACH_SHARE = 0.88;
-/** Bare canvas between a paper and the slot before it drops. */
-const SLOT_CLEARANCE = 2;
+/** The part of a cast in which the paper moves sideways, over to the slot. */
+const SIDEWAYS = { from: 0.5, to: 0.88 } as const;
+/**
+ * How a paper gathers speed as it falls. It is under the row before it moves
+ * sideways, and a whole sheet below the next paper before the two meet.
+ */
+const FALL_POWER = 1.5;
+/** How far under the slot a paper is when its cast ends. */
+const DEPTH = 2;
 /** The longest a resident's arm reaches. */
 const ARM_REACH = 42;
 
-/** Where a cast paper goes: over a slot, then straight down through it. */
-function _getCastPoint({
-  progress,
-  startX,
-  isAbstaining,
-}: Readonly<{
-  progress: number;
+function _fall(elapsed: number): number {
+  return elapsed ** FALL_POWER;
+}
+
+type GetCastPointOptions = {
+  frame: number;
+  cast: BallotSpan;
   startX: number;
   isAbstaining: boolean;
-}>): Point {
+  easings: BallotEasings;
+};
+
+/** Where a cast paper is: falling all the way, and sideways on the way. */
+function _getCastPoint({
+  frame,
+  cast,
+  startX,
+  isAbstaining,
+  easings,
+}: Readonly<GetCastPointOptions>): Point {
   const container = isAbstaining ? SIDE_SCREEN : BALLOT_BOX;
-  const slotX = container.x + (container.width - FOLDED_PAPER.width) / 2;
   const mouth = isAbstaining ? MOUTH_TOP.sideScreen : MOUTH_TOP.box;
-  const overSlot = mouth - FOLDED_PAPER.height - SLOT_CLEARANCE;
-  if (progress > APPROACH_SHARE) {
-    return {
-      x: slotX,
-      y: Motion.mix({
-        t: (progress - APPROACH_SHARE) / (1 - APPROACH_SHARE),
-        from: overSlot,
-        to: mouth + SLOT_CLEARANCE,
-      }),
-    };
-  }
-  const t = progress / APPROACH_SHARE;
   return {
-    // Down first, so the paper is under the row before it moves sideways.
-    x: Motion.mix({ t: t * t * (3 - 2 * t), from: startX, to: slotX }),
+    x: Motion.mix({
+      t: getForwardProgress({
+        frame,
+        from: Motion.mix({ t: SIDEWAYS.from, ...cast }),
+        to: Motion.mix({ t: SIDEWAYS.to, ...cast }),
+        easing: easings.landing,
+      }),
+      from: startX,
+      to: container.x + (container.width - FOLDED_PAPER.width) / 2,
+    }),
     y: Motion.mix({
-      t: 1 - (1 - t) ** 3,
+      t: getForwardProgress({ frame, ...cast, easing: _fall }),
       from: RESIDENT_ROW.top,
-      to: overSlot,
+      to: mouth + DEPTH,
     }),
   };
 }
@@ -158,9 +168,11 @@ export function getResidentPose({
   const cast = getSpanFromWave({ wave: schedule.cast, index });
   const mark = getSpanFromWave({ wave: schedule.mark, index });
   const paper = _getCastPoint({
-    progress: getForwardProgress({ frame, ...cast, easing: easings.landing }),
+    frame,
+    cast,
     startX: x,
     isAbstaining,
+    easings,
   });
   const isInSight = frame < cast.to;
   return {

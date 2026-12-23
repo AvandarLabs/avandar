@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
 type Props = { x: number; width: number; isAbstention: boolean };
 
 /** Clear of the lowest paper, even when both are drawn by hand. */
-const FLOOR_TOP = TALLY_LANES.bottom + 2;
+const FLOOR_TOP = TALLY_LANES.bottom + 3;
 
 /** The line papers pile up on, which shows an empty lane as a place. */
 export function LaneFloor({

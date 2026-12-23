@@ -100,18 +100,30 @@ motionBeats:
         Project and abstention lanes stand empty with their totals at zero. Residents
         mark one paper each behind a short screen.
   - startFrame: 36
-    endFrame: 107
+    endFrame: 76
     description:
       id: motionAtlas.resident-budget-ballots.beat.1
       message:
-        Papers that look alike drop into the closed box by 71, and abstentions go
-        behind a screen of their own. The lid opens during 77-83, the papers rise from
-        84 and the box fades.
-  - startFrame: 108
-    endFrame: 179
+        Papers that look alike fall one after another through the slot of the closed
+        box, and abstentions go behind a screen of their own. The last of eight is out
+        of sight by 71.
+  - startFrame: 77
+    endFrame: 107
     description:
       id: motionAtlas.resident-budget-ballots.beat.2
       message:
-        Papers travel to their lanes and unfold, and each total rises as a paper
-        lands. Every paper is counted by 145. Hold the result without a funding
-        decision.
+        The lid opens by 83. From 84 the papers rise side by side, one at a time, in the
+        order of the lanes. The empty box fades once the last one is out.
+  - startFrame: 108
+    endFrame: 145
+    description:
+      id: motionAtlas.resident-budget-ballots.beat.3
+      message:
+        One at a time, each paper drops to the height of its place, slides into its lane
+        and opens, and that total rises by one. Four papers set off at 108. Eight need
+        the box out of the way first and set off by 117.
+  - startFrame: 146
+    endFrame: 179
+    description:
+      id: motionAtlas.resident-budget-ballots.beat.4
+      message: Hold every ballot in its lane with the totals, without a funding decision.

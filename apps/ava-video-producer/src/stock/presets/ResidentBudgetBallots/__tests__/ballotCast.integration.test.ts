@@ -1,6 +1,7 @@
 /** Residents mark in private and their papers drop out of sight. */
 import assert from "node:assert/strict";
 import test from "node:test";
+import { assertPapersApart } from "./assertPapersApart";
 import { assertScreenedMarks, getInkedShapes } from "./assertScreenedMarks";
 import {
   getBallotFrame,
@@ -11,37 +12,56 @@ import {
   type BallotFrame,
 } from "./ballotStage";
 
+/** The edge a paper goes in at. */
+type Mouth = { left: number; right: number; y: number; order: number };
+
 /** The first frame on which no resident may be linked to a paper. */
 const ANONYMOUS_FROM = 76;
 
-/** Asserts that one paper sinks behind an edge it is never seen below. */
+/** Where papers go in: the middle of the slot, or a screen's upper edge. */
+function _getMouth({
+  frame: { shapes },
+  isAbstaining,
+}: Readonly<{ frame: BallotFrame; isAbstaining: boolean }>): Mouth {
+  const marker = isAbstaining ? "data-side-screen" : "data-ballot-slot";
+  const { shape, order } =
+    shapes.find(({ markers }) => {
+      return marker in markers;
+    }) ?? assert.fail(`there is no ${marker}`);
+  const y = isAbstaining ? shape.top : (shape.top + shape.bottom) / 2;
+  return { left: shape.left, right: shape.right, y, order };
+}
+
+/** Asserts that one paper goes in at its mouth and is never seen below it. */
 function _assertDropsBehindMouth({
   drawn,
   index,
-  marker,
+  isAbstaining,
 }: Readonly<{
   drawn: readonly BallotFrame[];
   index: number;
-  /** Marks the shape whose upper edge is the mouth. */
-  marker: string;
+  isAbstaining: boolean;
 }>): void {
-  const seen = drawn.flatMap(({ residentPapers, shapes }) => {
-    const paper = residentPapers.find(({ key }) => {
+  const seen = drawn.flatMap((frame) => {
+    const paper = frame.residentPapers.find(({ key }) => {
       return key === String(index);
     });
-    const mouth = shapes.find(({ markers }) => {
-      return marker in markers;
-    });
-    assert.ok(mouth, `there is no ${marker}`);
     return paper?.ink
-      ? [{ sheet: paper.sheet, ink: paper.ink, mouth: mouth.shape }]
+      ? [
+          {
+            ...paper,
+            ink: paper.ink,
+            mouth: _getMouth({ frame, isAbstaining }),
+          },
+        ]
       : [];
   });
   assert.ok(seen.length > 0, `paper ${index} was never seen`);
   seen.forEach(({ sheet, ink, mouth }) => {
-    assert.ok(ink.bottom <= mouth.top + 1e-6, `paper ${index} shows`);
-    if (sheet.bottom > mouth.top) {
+    assert.ok(ink.bottom <= mouth.y + 1e-6, `paper ${index} shows`);
+    if (sheet.bottom > mouth.y) {
       assert.ok(sheet.left >= mouth.left && sheet.right <= mouth.right);
+      assert.equal(ink.bottom, mouth.y, `paper ${index} ends above the mouth`);
     }
   });
   const { ink } = seen[seen.length - 1];
@@ -56,9 +76,8 @@ INPUT_NAMES.forEach((name) => {
       return getBallotFrame({ frame, input });
     });
     input.ballots.forEach(({ projectId }, index) => {
-      const marker =
-        projectId === null ? "data-side-screen" : "data-ballot-lid";
-      _assertDropsBehindMouth({ drawn, index, marker });
+      const isAbstaining = projectId === null;
+      _assertDropsBehindMouth({ drawn, index, isAbstaining });
     });
     assert.ok(
       drawn.at(-1)!.residentPapers.every(({ ink }) => {
@@ -66,9 +85,24 @@ INPUT_NAMES.forEach((name) => {
       }),
     );
   });
+});
+
+INPUT_NAMES.forEach((name) => {
+  test(`no cast paper ever paints on another: ${name}`, () => {
+    const input = INPUTS[name];
+    getQuarterFrames({ from: 36, to: ANONYMOUS_FROM }).forEach((frame) => {
+      const { residentPapers } = getBallotFrame({ frame, input });
+      assertPapersApart({ papers: residentPapers, label: `f${frame}` });
+    });
+  });
 
   test(`no mark, ID or hand is in sight between casting and counting: ${name}`, () => {
     const input = INPUTS[name];
+    const final = new Map(
+      getBallotFrame({ frame: 150, input }).tallyPapers.map((paper) => {
+        return [paper.key, JSON.stringify(paper.sheet)];
+      }),
+    );
     getSampledFrames({ from: 17, to: 147 }).forEach((frame) => {
       const { shapes, paperTexts, tallyPapers } = getBallotFrame({
         frame,
@@ -84,10 +118,29 @@ INPUT_NAMES.forEach((name) => {
         const paper = tallyPapers.find(({ key }) => {
           return key === text.markers["data-ballot"];
         });
-        assert.ok(paper && frame > 108, `f${frame}: ${text.label} is read`);
+        assert.ok(
+          paper && JSON.stringify(paper.sheet) === final.get(paper.key),
+          `f${frame}: ${text.label} is read before it is counted`,
+        );
       });
     });
   });
+});
+
+test("a cast paper passes in front of the lid down to the slot", () => {
+  const { shapes, residentPapers } = getBallotFrame({
+    frame: 49.5,
+    input: INPUTS.default,
+  });
+  const [lid] = shapes.filter(({ markers }) => {
+    return "data-ballot-lid" in markers;
+  });
+  const [paper] = residentPapers.filter(({ sheet }) => {
+    return sheet.bottom > lid.shape.top;
+  });
+  assert.ok(paper?.ink, "no paper is on its way through");
+  assert.ok(paper.order > lid.order, "the lid hides the paper");
+  assert.ok(paper.ink.bottom > lid.shape.top + 5);
 });
 
 test("hands only touch papers at arm's length", () => {

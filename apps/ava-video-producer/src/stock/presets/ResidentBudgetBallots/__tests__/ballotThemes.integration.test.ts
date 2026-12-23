@@ -154,8 +154,8 @@ function _assertClearLanes({
       assert.ok(ink);
       [
         ...headings,
-        ...tallyPapers.map(({ sheet }) => {
-          return sheet;
+        ...tallyPapers.map((paper) => {
+          return paper.ink ?? paper.sheet;
         }),
       ].forEach((other) => {
         assert.ok(!getSharedBox(ink, other), `${label}: a floor or symbol`);

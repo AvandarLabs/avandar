@@ -1,6 +1,7 @@
 /** Papers reach their lanes without crossing a heading or a paper. */
 import assert from "node:assert/strict";
 import test from "node:test";
+import { assertPapersApart } from "./assertPapersApart";
 import { getSharedBox } from "./ballotPaint";
 import {
   getBallotFrame,
@@ -34,25 +35,11 @@ INPUT_NAMES.forEach((name) => {
     });
   });
 
-  test(`no paper lands on or passes over a counted one: ${name}`, () => {
-    const input = INPUTS[name];
-    const final = new Map(
-      getBallotFrame({ frame: 150, input }).tallyPapers.map((paper) => {
-        return [paper.key, paper];
-      }),
-    );
-    getSampledFrames({ from: 108, to: 150 }).forEach((frame) => {
-      const { tallyPapers } = getBallotFrame({ frame, input });
-      const settled = tallyPapers.filter(({ key, sheet }) => {
-        return JSON.stringify(final.get(key)?.sheet) === JSON.stringify(sheet);
-      });
-      settled.forEach((paper) => {
-        tallyPapers.forEach((other) => {
-          assert.ok(
-            other.key === paper.key || !getSharedBox(other.sheet, paper.sheet),
-            `f${frame}: ${other.key} is on ${paper.key}`,
-          );
-        });
+  test(`no paper ever paints on another: ${name}`, () => {
+    getSampledFrames({ from: 77, to: 150 }).forEach((frame) => {
+      assertPapersApart({
+        papers: getBallotFrame({ frame, input: INPUTS[name] }).tallyPapers,
+        label: `f${frame}`,
       });
     });
   });

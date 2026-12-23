@@ -79,7 +79,7 @@ test("a valid empty project ID remains a cast ballot rather than an abstention",
 });
 
 test("residents touch their moving papers before the shared box opens", () => {
-  [18, 24, 36, 37, 38].forEach((frame) => {
+  [18, 24, 36, 37, 38, 40].forEach((frame) => {
     const markup = ResidentBallotTestHelpers.render({ frame });
     const paper = SvgAttributes.fromMarker({
       markup,
@@ -96,8 +96,8 @@ test("residents touch their moving papers before the shared box opens", () => {
       ),
     );
   });
-  // The first resident takes the paper at 18 and lets go of it after 38.
-  [17.75, 39].forEach((frame) => {
+  // The first resident takes the paper at 18 and lets go of it after 40.
+  [17.75, 41].forEach((frame) => {
     assert.doesNotMatch(
       ResidentBallotTestHelpers.render({ frame }),
       /data-ballot-hand="0"/,

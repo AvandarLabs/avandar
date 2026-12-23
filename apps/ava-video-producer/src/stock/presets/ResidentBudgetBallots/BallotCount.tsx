@@ -1,5 +1,4 @@
 import { BallotBox } from "./BallotBox";
-import { BallotLid } from "./BallotLid";
 import { BallotPaper } from "./BallotPaper/BallotPaper";
 import { SideScreen } from "./SideScreen";
 import type { BallotScene } from "./ballotScene/getBallotSceneFromFrame";
@@ -19,7 +18,7 @@ const MAX_ID_LINES = { stacks: 2, rows: 3 } as const;
 
 /**
  * The box, the side screen and the papers that come out of them. Papers paint
- * in front of the open lid, and behind the box and the screen.
+ * behind both.
  */
 export function BallotCount({
   scene,
@@ -29,7 +28,6 @@ export function BallotCount({
 }: Readonly<Props>): ReactNode {
   return (
     <g>
-      <BallotLid lift={scene.lid} opacity={scene.boxOpacity} />
       {scene.papers.map((paper, rank) => {
         return (
           <BallotPaper

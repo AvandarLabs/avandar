@@ -3,13 +3,16 @@ import { BALLOT_BOX, MOUTH_TOP } from "./ballotScene/ballotScene.constants";
 import type { BallotClipIds } from "./getBallotClipIds";
 import type { ReactNode } from "react";
 
-/** Everything above the closed lid, and everything above the open box. */
+/**
+ * Shows only what is above an opening: the slot in the closed lid for papers
+ * on their way in, and the rim of the open box for papers on their way out.
+ */
 export function BallotClips({
   ids,
 }: Readonly<{ ids: BallotClipIds }>): ReactNode {
   return (
     <defs>
-      <clipPath id={ids.lid}>
+      <clipPath id={ids.slot}>
         <rect x={0} y={0} width={GRAPHIC_WIDTH} height={MOUTH_TOP.box} />
       </clipPath>
       <clipPath id={ids.opening}>

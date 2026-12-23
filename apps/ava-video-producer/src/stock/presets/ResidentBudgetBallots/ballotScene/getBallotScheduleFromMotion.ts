@@ -31,7 +31,7 @@ export type BallotSchedule = {
 /** The motion tokens the count reads. */
 type BallotMotion = Pick<
   VideoMotion,
-  "scale" | "scaleStagger" | "stagger" | "press" | "chip" | "whip" | "loopFade"
+  "scale" | "stagger" | "rise" | "press" | "chip" | "whip" | "loopFade"
 >;
 
 /** Latest first and last frame of each step, whatever the tempo. */
@@ -43,6 +43,14 @@ const WINDOWS = {
   clear: { from: 113, to: 119 },
   settle: { from: 108, to: 145 },
 } as const;
+/**
+ * Frames between two papers at the least, however small the theme's stagger
+ * is. The order papers go in is what the count shows, so they never go at
+ * once: cast papers clear the slot for each other, and totals grow by one.
+ */
+const CLOSEST_STEPS = { cast: 3, extract: 2, settle: 2 } as const;
+/** Frames a paper takes from hand to box, and from box to lane. */
+const MOVE_FRAMES = 14;
 const LOOP_FRAMES = 180;
 /** Reading time kept between the last paper and the loop fade. */
 const HOLD_FRAMES = 12;
@@ -66,6 +74,43 @@ function _getWave({
     duration: boundDuration,
     step: Math.min(step, (room - boundDuration) / Math.max(1, numPapers - 1)),
   };
+}
+
+type GetPaperWaveOptions = {
+  window: BallotSpan;
+  numPapers: number;
+  step: number;
+  duration: number;
+  closestStep: number;
+};
+
+/**
+ * A wave of papers that stay apart. Papers follow each other as the theme's
+ * stagger says, and no closer than the closest step. Where a window has no
+ * room for that, each paper moves faster instead. A slow paper needs more
+ * distance to the next one, so the closest step grows with a long move.
+ */
+function _getPaperWave({
+  window,
+  numPapers,
+  step,
+  duration,
+  closestStep,
+}: Readonly<GetPaperWaveOptions>): BallotWave {
+  const room = window.to - window.from;
+  const numSteps = numPapers - 1;
+  const share = closestStep / MOVE_FRAMES;
+  const boundDuration = Math.min(
+    duration,
+    room - numSteps * closestStep,
+    room / (1 + numSteps * share),
+  );
+  return _getWave({
+    window,
+    numPapers,
+    duration: boundDuration,
+    step: Math.max(step, closestStep, boundDuration * share),
+  });
 }
 
 /** The frames one paper of a wave moves between. */
@@ -138,50 +183,68 @@ function _getSpan({
   return { from, to: from + Math.min(duration, window.to - window.from) };
 }
 
-/**
- * Frames of every step under one theme's motion. Each step has a window that
- * its papers share, so a slow tempo or a wide stagger draws the papers closer
- * together and never changes the order of the steps. A long loop fade draws
- * all windows together to keep the reading hold. Read by
- * `getBallotSceneFromFrame`.
- */
-export function getBallotScheduleFromMotion({
+/** The steps papers move in. The lanes only fill once the box is gone. */
+function _getPaperMoves({
   motion,
   numPapers,
-}: Readonly<{ motion: BallotMotion; numPapers: number }>): BallotSchedule {
-  const windows = _getWindowsBeforeLoopFade(motion.loopFade.graphic);
-  const papers = { numPapers, step: motion.scaleStagger(3) };
-  const move = { ...papers, duration: motion.scale(14) };
-  const cast = _getWave({ ...move, window: windows.cast });
-  const extract = _getWave({
+  windows,
+}: Readonly<{
+  motion: BallotMotion;
+  numPapers: number;
+  windows: Windows;
+}>): Pick<BallotSchedule, "cast" | "extract" | "clear" | "settle"> {
+  const papers = { numPapers, step: motion.rise.stagger };
+  const move = { ...papers, duration: motion.scale(MOVE_FRAMES) };
+  const cast = _getPaperWave({
+    ...move,
+    window: windows.cast,
+    closestStep: CLOSEST_STEPS.cast,
+  });
+  const extract = _getPaperWave({
     ...papers,
     window: windows.extract,
     duration: motion.whip,
+    closestStep: CLOSEST_STEPS.extract,
   });
   const clear = _getSpan({
     from: _getWaveEnd({ wave: extract, numPapers }),
     duration: motion.press.duration,
     window: windows.clear,
   });
-  const settle = _getWave({
+  const settle = _getPaperWave({
     ...move,
     window: {
       from: Math.max(windows.settle.from, clear.to),
       to: windows.settle.to,
     },
+    closestStep: CLOSEST_STEPS.settle,
   });
+  return { cast, extract, clear, settle };
+}
+
+/**
+ * Frames of every step under one theme's motion. Each step has a window that
+ * its papers share, so a slow tempo or a wide stagger draws the papers closer
+ * together and never changes the order of the steps. No stagger lets two
+ * papers go at once. A long loop fade draws all windows together to keep the
+ * reading hold. Read by `getBallotSceneFromFrame`.
+ */
+export function getBallotScheduleFromMotion({
+  motion,
+  numPapers,
+}: Readonly<{ motion: BallotMotion; numPapers: number }>): BallotSchedule {
+  const windows = _getWindowsBeforeLoopFade(motion.loopFade.graphic);
+  const moves = _getPaperMoves({ motion, numPapers, windows });
+  const { cast, settle } = moves;
   return {
+    ...moves,
     mark: _getMarkWave({ motion, numPapers }),
-    cast,
     sealedAt: _getWaveEnd({ wave: cast, numPapers }),
     open: _getSpan({
       from: windows.open.from,
       duration: motion.chip,
       window: windows.open,
     }),
-    extract,
-    clear,
-    settle,
     settledAt: _getWaveEnd({ wave: settle, numPapers }),
   };
 }

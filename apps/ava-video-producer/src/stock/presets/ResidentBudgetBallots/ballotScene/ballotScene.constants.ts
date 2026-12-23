@@ -3,7 +3,7 @@
 /** A folded paper, the way it is carried, cast and brought out again. */
 export const FOLDED_PAPER = {
   /** Side to side. */
-  width: 32,
+  width: 28,
   /** Top to bottom. */
   height: 40,
 } as const;
@@ -23,7 +23,7 @@ export const RESIDENT_ROW = {
   /** Height of a resident. */
   personSize: 28,
   /** The privacy screen, from the top left corner of the paper behind it. */
-  screen: { x: -3, y: -3, width: 38, height: 46 },
+  screen: { x: -3, y: -3, width: 34, height: 46 },
 } as const;
 
 /** The ballot box. Its label is printed on the front, below the opening. */
@@ -31,7 +31,7 @@ export const BALLOT_BOX = {
   /** Left edge. */
   x: 340,
   /** Room for the label, and for eight papers side by side. */
-  width: 280,
+  width: 276,
   /** Height of the opening. */
   top: 246,
   /** Height of the front. */
@@ -44,22 +44,22 @@ export const BALLOT_BOX = {
   slotWidth: 80,
 } as const;
 
-/** The screen that abstaining papers go behind, over their own lane. */
+/** The screen that abstaining papers go behind, above their own lane. */
 export const SIDE_SCREEN = {
   /** Left edge. */
-  x: 696,
-  /** Side to side. */
-  width: 200,
+  x: 636,
+  /** Room for eight papers side by side, like the box. */
+  width: 276,
   /** Upper edge, level with the opening of the box. */
   top: 246,
   /** Top to bottom. */
   height: 76,
 } as const;
 
-/** The edge a paper drops out of sight at. */
+/** The height a paper drops out of sight at. */
 export const MOUTH_TOP = {
-  /** Upper edge of the closed lid. */
-  box: BALLOT_BOX.top - BALLOT_BOX.closedLid,
+  /** The slot, along the middle of the closed lid. */
+  box: BALLOT_BOX.top - BALLOT_BOX.closedLid / 2,
   /** Upper edge of the side screen. */
   sideScreen: SIDE_SCREEN.top,
 } as const;

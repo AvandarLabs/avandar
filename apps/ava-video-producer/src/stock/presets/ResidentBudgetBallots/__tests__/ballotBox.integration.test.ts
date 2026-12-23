@@ -4,10 +4,12 @@ import test from "node:test";
 import { getSharedBox } from "./ballotPaint";
 import {
   getBallotFrame,
+  getQuarterFrames,
   getSampledFrames,
   INPUTS,
   type BallotFrame,
 } from "./ballotStage";
+import type { Input } from "../ResidentBudgetBallots.schema";
 
 /** The markup of the box and its lid, whatever they are drawn with. */
 function _getBoxMarkup(frame: Readonly<BallotFrame>): string {
@@ -20,6 +22,27 @@ function _getBoxMarkup(frame: Readonly<BallotFrame>): string {
         return { attributes, ink };
       }),
   );
+}
+
+/** Whether every paper has come up out of its container by a frame. */
+function _isAllOut({
+  input,
+  frame,
+}: Readonly<{ input: Input; frame: number }>): boolean {
+  const opening = getBallotFrame({ frame: 0, input }).boxFront!.top;
+  return getBallotFrame({ frame: 84, input }).tallyPapers.every(({ key }) => {
+    return getQuarterFrames({ from: 84, to: Math.min(frame, 116) }).some(
+      (earlier) => {
+        const paper = getBallotFrame({
+          frame: earlier,
+          input,
+        }).tallyPapers.find((other) => {
+          return other.key === key;
+        });
+        return paper !== undefined && paper.sheet.bottom <= opening;
+      },
+    );
+  });
 }
 
 (["changed", "abstained-stacks"] as const).forEach((name) => {
@@ -74,15 +97,11 @@ test("the box stays until its last paper is out, then leaves the lanes", () => {
     const input = INPUTS[name];
     getSampledFrames({ from: 84, to: 146 }).forEach((frame) => {
       const { boxFront, tallyPapers } = getBallotFrame({ frame, input });
-      const opening = getBallotFrame({ frame: 0, input }).boxFront!.top;
-      const isAllOut = tallyPapers.every(({ sheet }) => {
-        return sheet.bottom <= opening || sheet.top > opening + 100;
-      });
-      assert.ok(boxFront || isAllOut || frame > 108, `${name} f${frame}`);
+      const isAllOut = _isAllOut({ input, frame });
+      assert.ok(boxFront || isAllOut, `${name} f${frame}: the box left early`);
       tallyPapers.forEach(({ key, sheet }) => {
-        const isBelow = boxFront && getSharedBox(sheet, boxFront);
         assert.ok(
-          !isBelow || frame < 113,
+          !boxFront || !isAllOut || !getSharedBox(sheet, boxFront),
           `${name} f${frame}: ${key} meets the box`,
         );
       });

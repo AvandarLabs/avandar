@@ -50,8 +50,15 @@ export type TallyPlan = {
 
 type LaneBallot = { ballot: Ballot; fieldIndex: number };
 
+type GetRoutesOptions = {
+  lane: TallyLane;
+  /** Waiting places of the lane's papers, in the order they are left. */
+  places: readonly number[];
+  size: { height: number; gap: number };
+};
+
 /** Left edges of papers side by side above a container's opening. */
-function _getWaitingEdges({
+function _getWaitingPlaces({
   container,
   numPapers,
 }: Readonly<{
@@ -90,59 +97,85 @@ function _getSlotSize({
   return { height, gap: pitch - height };
 }
 
-type GetSlotOptions = {
-  lane: TallyLane;
+/** Where a paper waits, and the slot it goes to from there. */
+type PaperRoute = {
+  waitingX: number;
+  slot: BallotRect;
+  /** Place of the slot in its lane, read from the left and the bottom up. */
   place: number;
-  size: { height: number; gap: number };
-  isInRows: boolean;
-  /** Whether the right half of a row is filled before the left. */
-  startsRight: boolean;
 };
 
-/** The slot of one paper in its lane, counted from the bottom. */
-function _getSlot({
+/**
+ * Waiting places of a lane in the order they are left. A paper slides at the
+ * height of its slot, so the nearest place goes first and nobody is passed.
+ * Places in front of the lane before come last: by then the slots are higher
+ * than that lane's papers.
+ */
+function _getPlacesInOrder({
   lane,
-  place,
-  size: { height, gap },
-  isInRows,
-  startsRight,
-}: Readonly<GetSlotOptions>): BallotRect {
-  const { perRow, rowGutter } = TALLY_PAPER;
-  const row = isInRows ? Math.floor(place / perRow) : place;
-  const y = TALLY_LANES.bottom - height - row * (height + gap);
-  if (!isInRows) {
-    return { x: lane.x, y, width: lane.width, height };
-  }
-  const width = (lane.width - rowGutter) / perRow;
-  const isRight = (place % perRow === 0) === startsRight;
-  return {
-    x: lane.x + (isRight ? width + rowGutter : 0),
-    y,
-    width,
-    height,
+  places,
+}: Readonly<{ lane: TallyLane; places: readonly number[] }>): number[] {
+  const isInFront = (place: number) => {
+    return place < lane.x - TALLY_LANES.gutter / 2;
   };
+  return [
+    ...places.filter((place) => {
+      return !isInFront(place);
+    }),
+    ...places.filter(isInFront).reverse(),
+  ];
+}
+
+/** The routes of a lane stacked paper on paper, from the bottom up. */
+function _getStackRoutes({
+  lane,
+  places,
+  size: { height, gap },
+}: Readonly<GetRoutesOptions>): PaperRoute[] {
+  return places.map((waitingX, row) => {
+    const y = TALLY_LANES.bottom - height - row * (height + gap);
+    return {
+      waitingX,
+      slot: { x: lane.x, y, width: lane.width, height },
+      place: row,
+    };
+  });
 }
 
 /**
- * Gives every slot of a lane the free waiting place nearest to it, so that no
- * paper has to pass over another that still waits.
+ * The routes of a lane with two papers to a row. The two never swap sides,
+ * and the first one out is the one whose slot is not in the other's way.
  */
-function _getNearestEdges({
-  slots,
-  edges,
-}: Readonly<{
-  slots: readonly BallotRect[];
-  edges: readonly number[];
-}>): number[] {
-  return slots.reduce<number[]>((taken, slot) => {
-    const free = edges.filter((edge) => {
-      return !taken.includes(edge);
-    });
-    const nearest = free.reduce((best, edge) => {
-      return Math.abs(edge - slot.x) < Math.abs(best - slot.x) ? edge : best;
-    });
-    return [...taken, nearest];
-  }, []);
+function _getRowRoutes({
+  lane,
+  places,
+  size: { height, gap },
+}: Readonly<GetRoutesOptions>): PaperRoute[] {
+  const { perRow, rowGutter } = TALLY_PAPER;
+  const width = (lane.width - rowGutter) / perRow;
+  const rightX = lane.x + width + rowGutter;
+  return Array.from({ length: Math.ceil(places.length / perRow) }, (_, row) => {
+    const y = TALLY_LANES.bottom - height - row * (height + gap);
+    const [left, right] = places
+      .slice(row * perRow, (row + 1) * perRow)
+      .sort((first, second) => {
+        return first - second;
+      });
+    const toLeft = {
+      waitingX: left,
+      slot: { x: lane.x, y, width, height },
+      place: row * perRow,
+    };
+    if (right === undefined) {
+      return [toLeft];
+    }
+    const toRight = {
+      waitingX: right,
+      slot: { x: rightX, y, width, height },
+      place: row * perRow + 1,
+    };
+    return right >= rightX ? [toLeft, toRight] : [toRight, toLeft];
+  }).flat();
 }
 
 function _getLanes(projects: Input["projects"]): TallyLane[] {
@@ -178,40 +211,6 @@ function _getBallotsByLane({
   });
 }
 
-type GetLanePapersOptions = {
-  lane: TallyLane;
-  laneIndex: number;
-  laneBallots: readonly LaneBallot[];
-  waitingEdges: readonly number[];
-  size: { height: number; gap: number };
-  isInRows: boolean;
-};
-
-/** The papers of one lane, each with its waiting place and its slot. */
-function _getLanePapers({
-  lane,
-  laneIndex,
-  laneBallots,
-  waitingEdges,
-  size,
-  isInRows,
-}: Readonly<GetLanePapersOptions>): TallyPaper[] {
-  const container = lane.project ? BALLOT_BOX : SIDE_SCREEN;
-  const startsRight = lane.x >= container.x + container.width / 2;
-  const slots = laneBallots.map((_, place) => {
-    return _getSlot({ lane, place, size, isInRows, startsRight });
-  });
-  const edges = _getNearestEdges({ slots, edges: waitingEdges });
-  return laneBallots.map((entry, place) => {
-    return {
-      ...entry,
-      laneIndex,
-      waitingX: edges[place],
-      slot: slots[place],
-    };
-  });
-}
-
 /**
  * Sorts the ballots by where they end up: projects in authored order, then
  * abstentions, and by ballot ID inside a lane. The order residents appear in
@@ -234,27 +233,26 @@ export function getTallyPlanFromInput(
     ),
   });
   const numAbstained = ballots.filter(propEq("projectId", null)).length;
-  const waitingEdges = [
-    ..._getWaitingEdges({
+  const waitingPlaces = [
+    ..._getWaitingPlaces({
       container: BALLOT_BOX,
       numPapers: ballots.length - numAbstained,
     }),
-    ..._getWaitingEdges({ container: SIDE_SCREEN, numPapers: numAbstained }),
+    ..._getWaitingPlaces({ container: SIDE_SCREEN, numPapers: numAbstained }),
   ];
+  const getRoutes = isInRows ? _getRowRoutes : _getStackRoutes;
   const papers = lanes.flatMap((lane, laneIndex) => {
     const laneBallots = ballotsByLane[laneIndex];
     const firstRank = ballotsByLane.slice(0, laneIndex).flat().length;
-    return _getLanePapers({
+    const places = _getPlacesInOrder({
       lane,
-      laneIndex,
-      laneBallots,
-      size,
-      isInRows,
-      waitingEdges: waitingEdges.slice(
-        firstRank,
-        firstRank + laneBallots.length,
-      ),
+      places: waitingPlaces.slice(firstRank, firstRank + laneBallots.length),
     });
+    return getRoutes({ lane, places, size }).map(
+      ({ place, ...route }): TallyPaper => {
+        return { ...laneBallots[place], ...route, laneIndex };
+      },
+    );
   });
   return {
     lanes,

@@ -75,6 +75,7 @@ export const INPUTS = {
   default: DEFAULT_INPUT,
   minimum: MINIMUM,
   dense: DENSE,
+  "dense-rows": { ...DENSE, tallyArrangement: "rows" },
   changed: CHANGED,
   mixed: MIXED,
   "mixed-stacks": { ...MIXED, tallyArrangement: "stacks" },
@@ -122,6 +123,30 @@ const THEME_ROWS: StockThemeExtreme[] = [
   }),
   ...STOCK_THEME_EXTREMES,
   ...makeStockTextExtremes({ fontSizeSteps: ["2xl"] }),
+  {
+    name: "medium-stagger-at-5",
+    themeId: "classic",
+    patches: [{ other: { video: { atomic: { stagger: { md: 5 } } } } }],
+  },
+  {
+    name: "slow-together-reversing",
+    themeId: "classic",
+    patches: [
+      {
+        other: {
+          video: {
+            semantic: {
+              motion: {
+                tempo: 0.8,
+                staggerScale: 0,
+                travel: { easing: [0.25, 2, 0.75, -1] },
+              },
+            },
+          },
+        },
+      },
+    ],
+  },
   {
     name: "slowest-everything",
     themeId: "classic",

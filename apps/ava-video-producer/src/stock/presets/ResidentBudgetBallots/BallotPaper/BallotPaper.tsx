@@ -1,6 +1,6 @@
-import { SteadyRect } from "../../../primitives/SteadyShape/SteadyRect";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { BallotId } from "./BallotId";
+import { PaperSheet } from "./PaperSheet";
 import type { TallyPaperPose } from "../ballotScene/getTallyPaperPose";
 import type { ReactNode } from "react";
 
@@ -10,12 +10,15 @@ type Props = {
   rank: number;
   /** Lines the ID may take. */
   maxLines: number;
-  /** Bare canvas to the next paper, which an outline may not fill. */
+  /** Bare canvas to the next paper, which outlines may not leave. */
   slotGap: number;
   accent: string;
   /** Clip that ends at the opening the paper comes out of. */
   openingClipId: string;
 };
+
+/** Canvas an outline may take next to papers that lie further apart. */
+const MAX_OUTLINE_ROOM = 3;
 
 /** The paper's colors and lines, which stay neutral until it is counted. */
 function usePaperStyle({
@@ -25,15 +28,18 @@ function usePaperStyle({
 }: Readonly<Pick<Props, "paper" | "slotGap" | "accent">>): {
   stroke: string;
   strokeWidth: number;
+  outlineRoom: number;
   rx: number;
 } {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
   const settledColor =
     ballot.projectId === null ? tokens.color.highlight : accent;
+  const outlineRoom = Math.min(slotGap, MAX_OUTLINE_ROOM);
   return {
     stroke: isSettled ? settledColor : tokens.color.textMuted,
-    strokeWidth: Math.min(scales.stroke(tokens.stroke.hairline), slotGap),
+    strokeWidth: Math.min(scales.stroke(tokens.stroke.hairline), outlineRoom),
+    outlineRoom,
     rx: scales.corner(3),
   };
 }
@@ -48,7 +54,6 @@ export function BallotPaper({
   openingClipId,
   ...props
 }: Readonly<Props>): ReactNode {
-  const tokens = GraphicThemeHooks.useGraphicTokens();
   const style = usePaperStyle(props);
   const { ballot, fieldIndex, rect, isEmerging, isSettled } = props.paper;
   const { x, y, width, height } = rect;
@@ -59,12 +64,7 @@ export function BallotPaper({
       data-choice={ballot.projectId === null ? "abstained" : "cast"}
       clipPath={isEmerging ? `url(#${openingClipId})` : undefined}
     >
-      <SteadyRect
-        data-paper={ballot.id}
-        {...{ x, y, width, height }}
-        {...style}
-        fill={tokens.color.surface}
-      />
+      <PaperSheet id={ballot.id} rect={rect} {...style} />
       {isSettled ? (
         <BallotId
           id={ballot.id}

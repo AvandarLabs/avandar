@@ -1,12 +1,15 @@
 /** The plan and the clock of the count, without drawing them. */
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
+import { FOLDED_PAPER } from "../ballotScene/ballotScene.constants";
 import { getBallotSceneFromFrame } from "../ballotScene/getBallotSceneFromFrame";
 import {
   getBallotScheduleFromMotion,
   getSpanFromWave,
 } from "../ballotScene/getBallotScheduleFromMotion";
 import { getTallyPlanFromInput } from "../ballotScene/getTallyPlanFromInput";
+import { METADATA } from "../ResidentBudgetBallots.metadata";
 import {
   getMotionFromThemeName,
   getQuarterFrames,
@@ -85,13 +88,30 @@ test("every ballot gets one slot of its own, inside the lane it names", () => {
   });
 });
 
-test("papers leave in the order of their lanes, by ID inside each", () => {
+INPUT_NAMES.forEach((name) => {
+  test(`every lane reads by ID, from the left and from the bottom up: ${name}`, () => {
+    const { papers, lanes } = getTallyPlanFromInput(INPUTS[name]);
+    lanes.forEach((_, lane) => {
+      const ids = papers
+        .filter(propEq("laneIndex", lane))
+        .sort(({ slot: first }, { slot: second }) => {
+          return second.y - first.y || first.x - second.x;
+        })
+        .map(({ ballot }) => {
+          return ballot.id;
+        });
+      assert.deepEqual(ids, [...ids].sort());
+    });
+  });
+});
+
+test("papers leave lane after lane, and row after row from the bottom", () => {
   const { papers } = getTallyPlanFromInput(INPUTS.mixed);
   assert.deepEqual(
     papers.map(({ ballot }) => {
       return ballot.id;
     }),
-    ["r2", "r5", "r7", "r3", "r0", "r4", "r1", "r6"],
+    ["r2", "r5", "r7", "r3", "r4", "r0", "r6", "r1"],
   );
   const places = papers.map(({ waitingX }) => {
     return waitingX;
@@ -147,6 +167,27 @@ test("the classic clock is the one the scene was designed for", () => {
   });
 });
 
+test("the described beats are the steps of the classic clock", () => {
+  const { cast, open, settle, settledAt } = getBallotScheduleFromMotion({
+    motion: getMotionFromThemeName("classic"),
+    numPapers: 4,
+  });
+  assert.deepEqual([cast.from, open.from, settle.from], [36, 77, 108]);
+  assert.ok(settledAt < 145);
+  assert.deepEqual(
+    METADATA.motionBeats.map(({ startFrame, endFrame }) => {
+      return [startFrame, endFrame];
+    }),
+    [
+      [0, 35],
+      [36, 76],
+      [77, 107],
+      [108, 145],
+      [146, 179],
+    ],
+  );
+});
+
 test("counts step up on the frame a paper settles, and on no other", () => {
   const motion = getMotionFromThemeName("classic");
   INPUT_NAMES.forEach((name) => {
@@ -195,6 +236,27 @@ test("nothing is counted and no paper exists before the last one is cast", () =>
 
 /** The furthest a paper goes in a quarter frame at the classic tempo. */
 const LONGEST_STEP = 45;
+
+test("a paper stays folded until it is inside its lane", () => {
+  const motion = getMotionFromThemeName("classic");
+  INPUT_NAMES.forEach((name) => {
+    getQuarterFrames({ from: 105, to: 150 }).forEach((frame) => {
+      const { papers, lanes } = getBallotSceneFromFrame({
+        frame,
+        input: INPUTS[name],
+        motion,
+      });
+      papers.forEach(({ rect, laneIndex, ballot }) => {
+        const { x, width } = lanes[laneIndex];
+        assert.ok(
+          rect.width === FOLDED_PAPER.width ||
+            (rect.x >= x - 1e-9 && rect.x + rect.width <= x + width + 1e-9),
+          `${name} f${frame}: ${ballot.id} opens on its way`,
+        );
+      });
+    });
+  });
+});
 
 test("no paper ever jumps from one place to another", () => {
   const motion = getMotionFromThemeName("classic");

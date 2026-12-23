@@ -2,6 +2,7 @@ import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHoo
 import { BallotClips } from "./BallotClips";
 import { BallotCopy } from "./BallotCopy";
 import { BallotCount } from "./BallotCount";
+import { BallotLid } from "./BallotLid";
 import { BallotResidents } from "./BallotResidents";
 import { getBallotSceneFromFrame } from "./ballotScene/getBallotSceneFromFrame";
 import { getBallotClipIds } from "./getBallotClipIds";
@@ -44,6 +45,7 @@ export function ResidentBudgetBallots({
           />
         );
       })}
+      <BallotLid lift={scene.lid} opacity={scene.boxOpacity} />
       <BallotResidents residents={scene.residents} clipIds={clipIds} />
       <BallotCount
         scene={scene}

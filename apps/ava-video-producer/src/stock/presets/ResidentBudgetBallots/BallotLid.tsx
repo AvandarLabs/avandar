@@ -12,8 +12,9 @@ type Props = {
 };
 
 /**
- * The hinged lid and the slot in it. It stands up behind the opening, and the
- * papers paint after it, so they rise in front of it.
+ * The hinged lid and the slot in it. It stands up behind the opening. Papers
+ * paint after it: cast ones slide down its front to the slot, and later they
+ * rise in front of it.
  */
 export function BallotLid({ lift, opacity }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
@@ -34,18 +35,20 @@ export function BallotLid({ lift, opacity }: Readonly<Props>): ReactNode {
         stroke={tokens.color.inactive}
         strokeWidth={scales.stroke(tokens.stroke.hairline)}
       />
-      <SteadyShape
-        shape={{
-          kind: "path",
-          d: `M${slotX} ${slotY} L${slotX + slotWidth} ${slotY}`,
-        }}
-        profile={tokens.sketch.shape}
-        stroke={tokens.color.inactive}
-        strokeWidth={Math.min(
-          scales.stroke(tokens.stroke.heavy),
-          closedLid / 2,
-        )}
-      />
+      <g data-ballot-slot="shared">
+        <SteadyShape
+          shape={{
+            kind: "path",
+            d: `M${slotX} ${slotY} L${slotX + slotWidth} ${slotY}`,
+          }}
+          profile={tokens.sketch.shape}
+          stroke={tokens.color.inactive}
+          strokeWidth={Math.min(
+            scales.stroke(tokens.stroke.heavy),
+            closedLid / 2,
+          )}
+        />
+      </g>
     </g>
   );
 }
