@@ -105,8 +105,20 @@ motionBeats:
     description:
       id: motionAtlas.sealed-handoff.motionBeats.2
       message: The address appears, and the closed envelope travels onto the tray.
-  - startFrame: 125
-    endFrame: 167
+  - startFrame: 110
+    endFrame: 124
     description:
       id: motionAtlas.sealed-handoff.motionBeats.3
-      message: Only recipient mode unfolds the flaps. Remain-sealed keeps the envelope closed.
+      message: The closed envelope rests on the tray, received and still sealed.
+  - startFrame: 125
+    endFrame: 141
+    description:
+      id: motionAtlas.sealed-handoff.motionBeats.4
+      message:
+        Only recipient mode unfolds the flaps, and says so once every line of the brief
+        can be read. Remain-sealed keeps the envelope closed.
+  - startFrame: 142
+    endFrame: 167
+    description:
+      id: motionAtlas.sealed-handoff.motionBeats.5
+      message: The opened or still sealed envelope is held on the tray.

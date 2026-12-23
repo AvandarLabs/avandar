@@ -4,6 +4,7 @@ import { EnvelopeFlap } from "./EnvelopeFlaps/EnvelopeFlap";
 import { EnvelopeFlaps } from "./EnvelopeFlaps/EnvelopeFlaps";
 import { getFlapsFromFolds, HULL } from "./envelopeGeometry";
 import { EnvelopeOpening } from "./EnvelopeOpening";
+import { getAddressPlates } from "./getAddressPlates";
 import { HandoffBrief } from "./HandoffBrief/HandoffBrief";
 import { useEnvelopeLineWidth } from "./useEnvelopeLineWidth";
 import type { Input } from "./SealedHandoff.schema";
@@ -33,7 +34,7 @@ export function Envelope({
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
   const strokeWidth = useEnvelopeLineWidth();
-  const { sheet, folds, isClosed } = phases;
+  const { sheet, folds, isClosed, addressOpacity } = phases;
   const flaps = getFlapsFromFolds(folds);
   return (
     <>
@@ -59,7 +60,9 @@ export function Envelope({
         <HandoffBrief {...{ sheet, input, canvasOffset }} />
       </EnvelopeOpening>
       <EnvelopeFlaps
-        {...{ flaps, isClosed, accent }}
+        id={`${id}-under-address`}
+        plates={getAddressPlates(input)}
+        {...{ flaps, isClosed, accent, addressOpacity }}
         coverProgress={folds.top}
       />
     </>

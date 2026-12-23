@@ -36,7 +36,7 @@ export function SealedHandoff({
         <Envelope {...{ id, input, accent, phases, canvasOffset }} />
         <ExteriorAddress {...{ frame, input, canvasOffset }} />
       </g>
-      <HandoffCopy state={phases.state} input={input} />
+      <HandoffCopy {...{ phases, input }} />
     </g>
   );
 }

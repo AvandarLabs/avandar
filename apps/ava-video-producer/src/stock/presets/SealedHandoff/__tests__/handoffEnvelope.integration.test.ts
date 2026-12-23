@@ -170,6 +170,10 @@ function _assertFoldsInOrder({ name, themeName }: Case): void {
   const read = (frame: number) => {
     return readFrame({ frame, input, themeName });
   };
+  const lastOpen = read(69);
+  assert.ok(!lastOpen.isBriefHidden, `${name}: closed before f70`);
+  assert.ok(lastOpen.tips.top < 133, `${name}: ${lastOpen.tips.top} at f69`);
+  assert.equal(read(70).tips.top, 134, `${name}: not closed at f70`);
   const atRest = read(12);
   assert.deepEqual(atRest.tips, { lower: 350, side: -36, top: -84 });
   assert.equal(read(36).markup, atRest.markup, `${name}: moves before f37`);
@@ -224,9 +228,15 @@ function _assertTravels({ name, themeName }: Case): void {
   assert.deepEqual(read(109).offset, end.offset, `${name}: late`);
   assert.ok(_getGap(end) <= 1, `${name}: ${_getGap(end)} from the tray`);
   assert.deepEqual(end.offset.x - start.offset.x, 272);
-  const way = [81, 82, 83, 86, 90, 95].map(read);
+  // Every frame of the way, up to one that is still clear of the tray.
+  const way = Array.from({ length: 28 }, (_, index) => {
+    return read(81 + index);
+  });
+  const left = _getGap(way.at(-1)!);
+  assert.ok(left > 1, `${name}: ${left} from the tray at f108`);
+  assert.ok(_getGap(read(109)) <= 1, `${name}: not on the tray at f109`);
   way.slice(1).forEach(({ offset }, index) => {
-    assert.ok(offset.x > way[index].offset.x, `${name}: stands still`);
+    assert.ok(offset.x > way[index].offset.x + 1, `${name}: stands still`);
     assert.ok(offset.y < end.offset.y, `${name}: drags along the tray`);
   });
   [...way, read(125)].forEach((frame) => {

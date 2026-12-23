@@ -6,6 +6,7 @@ import {
 } from "../../../../../tests/helpers/getDrawnStockPaintFromMarkup/getDrawnStockPaintFromMarkup";
 import {
   getPaintedInkFromMarkup,
+  type Box,
   type Ink,
 } from "../../PrivateCaseConversation/__tests__/getPaintedInkFromMarkup";
 import {
@@ -64,6 +65,11 @@ export const { themeNames, makeElement, draw, getTheme } =
           semantic: { motion: Object.fromEntries(steps) },
         });
       }),
+      // Every duration endless, and a stagger of endless times nothing.
+      makeClassicTheme({
+        name: "tempo-0-together",
+        semantic: { motion: { tempo: 0, staggerScale: 0 } },
+      }),
       makeClassicTheme({
         name: "clear-colors",
         semantic: { color: { elevated: "#ffffff40", surface: "#14202840" } },
@@ -113,6 +119,7 @@ export function readFrame({
   themeName?: string;
 }>): HandoffFrame {
   const markup = draw({ frame, input, themeName });
+  assert.doesNotMatch(markup, /NaN|Infinity/, `f${frame}`);
   const place = markup.match(
     /data-envelope-body="handoff" transform="translate\(([^ ]+) ([^)]+)\)"/,
   );
@@ -134,11 +141,71 @@ export function readFrame({
   };
 }
 
-/** The visible paint. Clips along a flap are left out: they only take away. */
-export function getInk({ visibleMarkup }: Readonly<HandoffFrame>): Ink[] {
-  return getPaintedInkFromMarkup(
-    visibleMarkup.replace(/ clip-path="[^"]*"/g, ""),
+/** Leaves out what only ever takes paint away: clips along flaps, and masks. */
+function _getMarkupWithoutCuts({
+  visibleMarkup,
+}: Readonly<HandoffFrame>): string {
+  return visibleMarkup
+    .replace(/ (?:clip-path|mask)="[^"]*"/g, "")
+    .replace(/<mask .*?<\/mask>/g, "");
+}
+
+/** The visible paint, and what a flap or the address cuts out of it. */
+export function getInk(frame: Readonly<HandoffFrame>): Ink[] {
+  return getPaintedInkFromMarkup(_getMarkupWithoutCuts(frame));
+}
+
+/** Each line of the brief in order, also where a flap covers it. */
+export function getBriefTexts({
+  frame,
+  input,
+}: Readonly<{ frame: HandoffFrame; input: Input }>): DrawnText[] {
+  const { markup } = frame;
+  const start = markup.indexOf("<g data-brief-content=");
+  const brief = markup.slice(start, markup.indexOf("<g data-cover-progress="));
+  const lines = brief.slice(0, brief.lastIndexOf("</text>") + 7);
+  const place = `translate(${frame.offset.x} ${frame.offset.y})`;
+  const { texts } = getDrawnStockPaintFromMarkup(
+    `<svg><g transform="${place}">${lines}</g></g></g></svg>`,
   );
+  assert.equal(texts.length, input.brief.length, "a line of the brief is gone");
+  return texts;
+}
+
+/** What is cut out of the flaps under the address, and how much of it. */
+export type Cutout = { box: Box; opacity: number };
+
+/** The places the folded flaps are taken out of, under the address. */
+export function getCutouts({
+  markup,
+  offset,
+}: Readonly<HandoffFrame>): Cutout[] {
+  const [, id, content] =
+    markup.match(/<mask id="([^"]*)"[^>]*>(.*?)<\/mask>/) ?? [];
+  if (id === undefined) {
+    return [];
+  }
+  // All flaps are inside of what it cuts, and the cover under them is not.
+  const flaps = markup.slice(markup.indexOf(`mask="url(#${id})"`));
+  assert.ok(flaps.startsWith("mask="), "a mask that cuts nothing");
+  assert.ok(flaps.includes('d="M0 266 L268'), "the lower flap is not cut");
+  assert.ok(flaps.includes("data-final-flap"), "the top flap is not cut");
+  assert.ok(!flaps.includes("data-opaque-cover"), "the cover is cut");
+  return getPaintedInkFromMarkup(content)
+    .filter(({ color }) => {
+      return color === "black";
+    })
+    .map(({ left, top, right, bottom, opacity }) => {
+      return {
+        box: {
+          left: left + offset.x,
+          top: top + offset.y,
+          right: right + offset.x,
+          bottom: bottom + offset.y,
+        },
+        opacity,
+      };
+    });
 }
 
 /** Every word that shows. Only for frames without a flap on the brief. */

@@ -1,10 +1,14 @@
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { EnvelopeCover } from "../EnvelopeCover";
+import { ClearOfAddress } from "./ClearOfAddress";
 import { EnvelopeFlap } from "./EnvelopeFlap";
 import type { getFlapsFromFolds } from "../envelopeGeometry";
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 
-type Props = {
+type Props = Pick<
+  ComponentProps<typeof ClearOfAddress>,
+  "id" | "plates" | "addressOpacity"
+> & {
   flaps: ReturnType<typeof getFlapsFromFolds>;
   isClosed: boolean;
   accent: string;
@@ -18,26 +22,33 @@ export function EnvelopeFlaps({
   isClosed,
   accent,
   coverProgress,
+  ...address
 }: Readonly<Props>): ReactNode {
   const { color } = GraphicThemeHooks.useGraphicTokens();
   return (
     <g data-cover-progress={coverProgress}>
       {isClosed ? <EnvelopeCover /> : undefined}
-      <EnvelopeFlap
-        path={lower.path}
-        fill={color.elevated}
-        stroke={color.line}
-      />
-      <EnvelopeFlap
-        path={sides.path}
-        fill={color.surface}
-        stroke={color.line}
-      />
-      {top.isOverBrief ? (
-        <g data-final-flap="opaque">
-          <EnvelopeFlap path={top.path} fill={color.surface} stroke={accent} />
-        </g>
-      ) : undefined}
+      <ClearOfAddress {...address}>
+        <EnvelopeFlap
+          path={lower.path}
+          fill={color.elevated}
+          stroke={color.line}
+        />
+        <EnvelopeFlap
+          path={sides.path}
+          fill={color.surface}
+          stroke={color.line}
+        />
+        {top.isOverBrief ? (
+          <g data-final-flap="opaque">
+            <EnvelopeFlap
+              path={top.path}
+              fill={color.surface}
+              stroke={accent}
+            />
+          </g>
+        ) : undefined}
+      </ClearOfAddress>
     </g>
   );
 }

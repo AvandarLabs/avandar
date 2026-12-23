@@ -2,7 +2,7 @@ import { getSteadyProgress } from "../../primitives/getSteadyProgress/getSteadyP
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { Input } from "./SealedHandoff.schema";
 
-/** The last frame before each phase, and the frame it is over on at most. */
+/** The last frame before each phase, and the frame it is over on. */
 const PHASES = {
   sheet: { from: 36, to: 45 },
   foldLower: { from: 43, to: 54 },
@@ -12,9 +12,20 @@ const PHASES = {
   travel: { from: 81, to: 109 },
   addressLeaves: { from: 124, to: 128 },
   unfoldTop: { from: 124, to: 134 },
-  unfoldSides: { from: 129, to: 138 },
-  unfoldLower: { from: 132, to: 141 },
+  // The sides are the last flaps off the brief, however long its lines are.
+  unfoldSides: { from: 129, to: 141 },
+  unfoldLower: { from: 131, to: 141 },
 } as const;
+
+/** The fades nothing waits for. Only these may be over before their frame. */
+type Fade = "address" | "addressLeaves";
+type Pose = Exclude<keyof typeof PHASES, Fade>;
+
+/**
+ * How much of a pose changes at an even pace. The rest follows the theme's
+ * curve, which alone may be as good as there well before the last frame.
+ */
+const EVEN_SHARE = 0.5;
 
 /** How much of the address shows on its first frame under any curve. */
 const FIRST_SHARE = 0.2;
@@ -32,49 +43,35 @@ export type HandoffPhases = {
   travel: number;
   /** Every flap lies on the brief. */
   isClosed: boolean;
-  /** What the envelope has come to. */
-  state: "contents" | "covered" | "received" | "opened";
 };
 
-type ProgressReader = (
-  phase: keyof typeof PHASES,
-  step?: "travel" | "entrance",
-) => number;
+/** Reads how far a pose is, always over the same frames. */
+function usePoseProgress(frame: number): (pose: Pose) => number {
+  const { easing } = GraphicThemeHooks.useGraphicMotion().travel;
+  return (pose) => {
+    const { from, to } = PHASES[pose];
+    const even = Math.min(1, Math.max(0, (frame - from) / (to - from)));
+    const themed = getSteadyProgress({ frame, from, to, easing });
+    return EVEN_SHARE * even + (1 - EVEN_SHARE) * themed;
+  };
+}
 
-/** Reads how far a phase is, on a theme's travel curve unless named. */
-function usePhaseProgress(frame: number): ProgressReader {
+/** Reads how far a fade is, at the theme's tempo but never past its frame. */
+function useFadeProgress(frame: number): (fade: Fade) => number {
   const motion = GraphicThemeHooks.useGraphicMotion();
-  return (phase, step = "travel") => {
-    const { from, to } = PHASES[phase];
+  return (fade) => {
+    const { from, to } = PHASES[fade];
     const frames = Math.min(to - from, motion.scale(to - from));
-    const { easing } = motion[step];
+    const { easing } = motion.entrance;
     return getSteadyProgress({ frame, from, to: from + frames, easing });
   };
 }
 
-/** The furthest thing the envelope has come to. */
-function _getStateFromPose({
-  isClosed,
-  isOpened,
-  travel,
-}: Readonly<{
-  isClosed: boolean;
-  isOpened: boolean;
-  travel: number;
-}>): HandoffPhases["state"] {
-  if (isOpened) {
-    return "opened";
-  }
-  if (travel === 1) {
-    return "received";
-  }
-  return isClosed ? "covered" : "contents";
-}
-
 /**
  * One schedule for the whole handoff. The envelope is closed before it sets
- * out, and lies on the tray before a recipient opens it. A theme's tempo can
- * only make a step shorter, so no step runs into one it has to wait for.
+ * out, and lies on the tray before a recipient opens it. It closes, lands and
+ * opens on the same frames under every theme, whose curves shape the way
+ * there. The tempo only makes the address fade quicker.
  */
 export function useHandoffPhases({
   frame,
@@ -83,28 +80,27 @@ export function useHandoffPhases({
   frame: number;
   revealRule: Input["revealRule"];
 }>): HandoffPhases {
-  const getProgress = usePhaseProgress(frame);
-  const getOpening = (phase: keyof typeof PHASES): number => {
-    return revealRule === "recipient" ? getProgress(phase) : 0;
+  const getPose = usePoseProgress(frame);
+  const getFade = useFadeProgress(frame);
+  const isOpening = revealRule === "recipient";
+  const getOpening = (pose: Pose): number => {
+    return isOpening ? getPose(pose) : 0;
   };
   const folds = {
-    lower: getProgress("foldLower") * (1 - getOpening("unfoldLower")),
-    sides: getProgress("foldSides") * (1 - getOpening("unfoldSides")),
-    top: getProgress("foldTop") * (1 - getOpening("unfoldTop")),
+    lower: getPose("foldLower") * (1 - getOpening("unfoldLower")),
+    sides: getPose("foldSides") * (1 - getOpening("unfoldSides")),
+    top: getPose("foldTop") * (1 - getOpening("unfoldTop")),
   };
-  const isClosed = Math.min(folds.lower, folds.sides, folds.top) === 1;
-  const isOpened = getOpening("unfoldLower") === 1;
-  const travel = getProgress("travel");
   const appearing =
     frame > PHASES.address.from
-      ? FIRST_SHARE + (1 - FIRST_SHARE) * getProgress("address", "entrance")
+      ? FIRST_SHARE + (1 - FIRST_SHARE) * getFade("address")
       : 0;
+  const leaving = isOpening ? getFade("addressLeaves") : 0;
   return {
-    sheet: getProgress("sheet"),
+    sheet: getPose("sheet"),
     folds,
-    addressOpacity: appearing * (1 - getOpening("addressLeaves")),
-    travel,
-    isClosed,
-    state: _getStateFromPose({ isClosed, isOpened, travel }),
+    addressOpacity: appearing * (1 - leaving),
+    travel: getPose("travel"),
+    isClosed: Math.min(folds.lower, folds.sides, folds.top) === 1,
   };
 }
