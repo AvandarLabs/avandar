@@ -76,6 +76,12 @@ const PARTS = { top: -13, rail: 12, facts: 23, bottom: 34 };
 const CONTAINER = { least: 24, most: 26 };
 /** How much further down facts stand in rows with room to spare. */
 const MOST_FACTS_DROP = 4;
+/**
+ * The first baseline of a name on several lines, down from the top of a band
+ * without room to spare, and how far over its bottom the last line ends. In
+ * between, two lines stand clear of the border at any letter spacing.
+ */
+const NAME = { x: 32, width: 190, first: 13.3, end: 4.6 };
 const LEGEND = { x: 32, columnPitch: 305, y: 423, rowPitch: 47, width: 280 };
 /** From the end of one entry's words to the first baseline of the next. */
 const ENTRY_GAP = 13.2;
@@ -108,8 +114,8 @@ function _getRow({
     railY: y + PARTS.rail,
     factsY: y + PARTS.facts + drop,
     label: {
-      ...{ x: 32, y: top + lift + 11.5 },
-      ...{ width: 190, bottom: top + height - 0.5 },
+      ...{ x: NAME.x, y: top + lift + NAME.first },
+      ...{ width: NAME.width, bottom: top + height - NAME.end },
     },
     id: { x: 16, baseline: 4, width: 190 },
   };

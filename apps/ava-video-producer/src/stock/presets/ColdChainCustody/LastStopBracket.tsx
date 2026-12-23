@@ -1,6 +1,7 @@
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { CustodyShape } from "./CustodyShape";
 import { useCustodyLine } from "./useCustodyLine";
+import { useGuideOpacity } from "./useGuideOpacity";
 import type { CustodyLayout } from "./getCustodyLayoutFromInput";
 import type { ReactNode } from "react";
 
@@ -19,8 +20,9 @@ export function LastStopBracket({
 }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const line = useCustodyLine("bracket");
+  const opacity = useGuideOpacity();
   return (
-    <g data-last-stop-bracket opacity={tokens.alpha.guide}>
+    <g data-last-stop-bracket opacity={opacity}>
       {[
         `M${left} ${y + END} V${y} H${right} V${y + END}`,
         `M${x} ${top} V${y}`,

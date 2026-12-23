@@ -78,6 +78,18 @@ const FIVE_WORDS: Input = {
   },
 };
 
+/**
+ * Names that hang low on one line or two, are wide, take three lines, or end
+ * in brackets.
+ */
+const NAMES = [
+  "ggggggggggggggggggg0",
+  "W WWWWWWWWWWWWWWWWWW",
+  "@@ @@@@@@@@@@@@@@ @@",
+  "QgjpyQgjpyQgjpyQgjpy",
+  "Transport box ({[4]}",
+];
+
 function _makeInputWithStopKinds(kinds: readonly StopKind[]): Input {
   return {
     ...DEFAULT_INPUT,
@@ -96,6 +108,12 @@ export const INPUTS = {
   dense: DENSE,
   five: FIVE,
   "five-words": FIVE_WORDS,
+  "five-names": {
+    ...FIVE_WORDS,
+    crates: FIVE_WORDS.crates.map((crate, index) => {
+      return { ...crate, label: NAMES[index] };
+    }),
+  },
   "five-at-signs": {
     ...FIVE,
     crates: FIVE.crates.map((crate, index) => {
@@ -221,6 +239,11 @@ const STAGE = makePresetStage<Input>({
     makeClassicTheme({
       name: "own-dashes",
       semantic: { dash: { pending: [7, 2] } },
+    }),
+    // Guides that a theme makes so faint that nothing is left of them.
+    makeClassicTheme({
+      name: "no-guides",
+      semantic: { alpha: { guide: 0 } },
     }),
     ...TRACKED_THEMES,
   ],

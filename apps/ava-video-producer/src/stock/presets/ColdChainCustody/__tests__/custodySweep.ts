@@ -5,7 +5,6 @@ import {
   getFrames,
   getTheme,
   INPUTS,
-  isEmphasis,
   readFrame,
   themeNames,
   withoutGlobe,
@@ -150,9 +149,8 @@ export function testEveryFrame(names: readonly string[]): void {
       const { input, name, frames } = getSweep();
       drawn.sweep = undefined;
       frames.forEach(({ frame, drawn: painted }) => {
-        const isLit = frame >= 124 && frame < 133;
-        assert.equal(painted.ink.some(isEmphasis), isLit, `f${frame}`);
         assertPaintStandsFree({
+          frame,
           drawn: painted,
           input,
           name: `${name} f${frame}`,

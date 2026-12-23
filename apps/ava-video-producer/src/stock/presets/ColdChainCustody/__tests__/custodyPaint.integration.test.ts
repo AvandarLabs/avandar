@@ -26,7 +26,7 @@ function _getContrast({
   return Math.max(...contrasts);
 }
 
-[...BUILT_IN_THEMES, "bright-muted"].forEach((themeName) => {
+[...BUILT_IN_THEMES, "bright-muted", "no-guides"].forEach((themeName) => {
   test(`rails and bracket step behind the outlines around open facts: ${themeName}`, () => {
     const outline = _getContrast({ mark: "data-exceptions", themeName });
     ["data-rail", "data-last-stop-bracket"].forEach((mark) => {

@@ -33,7 +33,7 @@ export function CustodyLane(props: Readonly<Props>): ReactNode {
         />
       </g>
       <LaneTrack y={place.railY} stops={stops} />
-      <ContainerName text={crate.label} index={index} room={place.label} />
+      <ContainerName text={crate.label} index={index} row={place} />
       {crate.checkpoints.map((checkpoint, stop) => {
         const opacity = state.facts[stop];
         return opacity === undefined ? undefined : (

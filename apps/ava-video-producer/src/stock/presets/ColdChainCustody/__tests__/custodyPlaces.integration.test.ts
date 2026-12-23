@@ -46,6 +46,7 @@ test("the facts of every row keep to it, on every frame", () => {
         .concat(getFrames({ from: 104, to: 116 }))
         .forEach((frame) => {
           assertFactsKeepTheirRow({
+            frame,
             drawn: readFrame({ frame, input }),
             input,
             name: `${inputName} f${frame}`,
@@ -84,6 +85,7 @@ function _forEachScene({
     const input = withoutGlobe(INPUTS[inputName]);
     SCENES.forEach((frame) => {
       check({
+        frame,
         drawn: _readScene({ frame, input, themeName }),
         input,
         name: `${themeName} ${inputName} f${frame}`,
@@ -139,6 +141,17 @@ themeNames.forEach((themeName) => {
 
   test(`outlines around open facts touch nothing: ${themeName}`, () => {
     _forEachScene({ cases, check: assertOutlinesStandFree });
+  });
+
+  test(`names of any shape stay off the border of their band: ${themeName}`, () => {
+    const input = withoutGlobe(INPUTS["five-names"]);
+    const frame = 127;
+    assertRowsHoldTheirParts({
+      frame,
+      drawn: readFrame({ frame, input, themeName }),
+      input,
+      name: themeName,
+    });
   });
 });
 

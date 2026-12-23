@@ -20,11 +20,14 @@ export const PORTS = [280, 510, 740];
 
 /** One drawn frame, what it was drawn from and how a failure names it. */
 export type Scene = Readonly<{
+  frame: number;
   drawn: CustodyFrame;
   input: Input;
   name: string;
 }>;
 
+/** The frames on which the outlines around open facts are on screen. */
+const OUTLINED = { from: 124, to: 132 };
 const STAGE = { left: 0, top: 0, right: 960, bottom: 600 };
 /** The least free space around the facts of a row. */
 const FACTS_CLEARANCE = 4;
@@ -34,9 +37,14 @@ const OWN_ROW_CLEARANCE = 2;
 const HEADING_CLEARANCE = 6;
 /**
  * The least free space on both sides of an outline around open facts, and
- * between a container and the border of its band.
+ * between the border of a band and the container or the words in it.
  */
 const LINE_CLEARANCE = 0.35;
+/**
+ * How far plain letters, digits and "@" reach from their baselines at most, as
+ * shares of the type size. Measured in Arial, Figtree and Inter.
+ */
+const LETTERS = { only: /^[A-Za-z0-9@ ]+$/, above: 0.77, below: 0.22 };
 
 /** The box around one container's band. */
 export function getBand({
@@ -180,8 +188,49 @@ function _isBorder({ data, left, top, right, bottom }: Readonly<Ink>): boolean {
   return "data-row-band" in data && Math.min(right - left, bottom - top) <= 8;
 }
 
+/** A text's box, no larger than its letters if it has nothing else in it. */
+function _getLetterBox(text: CustodyText): Box {
+  if (!LETTERS.only.test(text.label)) {
+    return text;
+  }
+  const last = text.lines[text.lines.length - 1];
+  const { baselineY = text.y, fontSize = 0 } = last;
+  return {
+    ...text,
+    top: Math.max(text.top, text.baselineY - LETTERS.above * fontSize),
+    bottom: Math.min(text.bottom, baselineY + LETTERS.below * fontSize),
+  };
+}
+
+/** A name and an ID stay in their band, clear of the borders of all bands. */
+function _assertWordsStandInTheirBand({
+  scene: { drawn, input, name },
+  row,
+  band,
+}: Readonly<{ scene: Scene; row: number; band: Box }>): void {
+  const crate = input.crates[row];
+  const texts = _getRowTexts({ drawn, crate, row });
+  assert.ok(
+    texts.some(({ label }) => {
+      return label === crate.label;
+    }),
+    `${name}: ${crate.label} is not drawn`,
+  );
+  const borders = drawn.ink.filter(_isBorder);
+  texts.forEach((text) => {
+    const letters = _getLetterBox(text);
+    assert.ok(isInside(letters, band), `${name}: ${text.label} leaves`);
+    borders.forEach((border) => {
+      const gap = getDistance(letters, border);
+      const found = `${name}: ${text.label} ${gap} to a border`;
+      assert.ok(gap >= LINE_CLEARANCE, found);
+    });
+  });
+}
+
 /** Bands stand apart, each around its container, its name and its ID. */
-export function assertRowsHoldTheirParts({ drawn, input, name }: Scene): void {
+export function assertRowsHoldTheirParts(scene: Scene): void {
+  const { drawn, input, name } = scene;
   const bands = input.crates.map(({ id }) => {
     return getBand({ drawn, crateId: id });
   });
@@ -201,10 +250,7 @@ export function assertRowsHoldTheirParts({ drawn, input, name }: Scene): void {
       const gap = getDistance(container, border);
       assert.ok(gap >= LINE_CLEARANCE, `${name}: ${row} ${gap} to a border`);
     });
-    const texts = _getRowTexts({ drawn, crate: input.crates[row], row });
-    texts.forEach((text) => {
-      assert.ok(isInside(text, bands[row]), `${name}: ${text.label}`);
-    });
+    _assertWordsStandInTheirBand({ scene, row, band: bands[row] });
   });
 }
 
@@ -250,8 +296,45 @@ function _getOutlineNeighbors(drawn: CustodyFrame): Box[] {
   return [...pieces, ...drawn.texts];
 }
 
-/** Outlines around open facts touch neither them nor anything else. */
-export function assertOutlinesStandFree({ drawn, name }: Scene): void {
+/** Every stop of every container with an open fact, by both of their IDs. */
+function _getOpenCells(input: Input): string[] {
+  return input.crates.flatMap(({ id, checkpoints }) => {
+    return checkpoints
+      .filter(({ state, acknowledged, seal }) => {
+        const isReviewed = input.showMonitoring && state !== "logged";
+        return isReviewed || !acknowledged || seal !== "intact";
+      })
+      .map(({ stopId }) => {
+        return `${id} ${stopId}`;
+      });
+  });
+}
+
+/** Outlines are there for all open facts while they last, and never else. */
+function _assertOpenFactsAreOutlined({
+  frame,
+  drawn,
+  input,
+  name,
+}: Scene): void {
+  const isDue = frame >= OUTLINED.from && frame <= OUTLINED.to;
+  const outlined = drawn.ink.filter(isEmphasis).map(({ data }) => {
+    return `${data["data-container"]} ${data["data-stop"]}`;
+  });
+  assert.deepEqual(
+    [...new Set(outlined)].sort(),
+    isDue ? _getOpenCells(input).sort() : [],
+    `${name}: other outlines than open facts`,
+  );
+}
+
+/**
+ * Outlines stand around all open facts while they last. They touch neither
+ * those facts nor anything else.
+ */
+export function assertOutlinesStandFree(scene: Scene): void {
+  _assertOpenFactsAreOutlined(scene);
+  const { drawn, name } = scene;
   const neighbors = _getOutlineNeighbors(drawn);
   drawn.ink.filter(isEmphasis).forEach((outline) => {
     const crateId = outline.data["data-container"];
