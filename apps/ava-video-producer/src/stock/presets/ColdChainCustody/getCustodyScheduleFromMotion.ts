@@ -48,6 +48,17 @@ const RECEIPT = { at: 116, length: 8 };
 /** Once every count is whole, and gone before any theme's loop fade. */
 const EMPHASIS = { at: 124, gone: 133, length: 4 };
 
+/**
+ * What a theme asks for, up to a limit. A tempo of 0 takes forever, and
+ * forever times nothing is no number: a theme that asks for that gets nothing.
+ */
+function _getCapped({
+  themed,
+  most,
+}: Readonly<{ themed: number; most: number }>): number {
+  return Number.isNaN(themed) ? 0 : Math.min(themed, most);
+}
+
 /** Things that come in one after another, all complete by a given frame. */
 function _getWave({
   motion,
@@ -61,7 +72,8 @@ function _getWave({
   end: number;
 }>): CustodyCue[] {
   const room = end - SETTING.at - stagger * (numItems - 1);
-  const length = Math.min(motion.reveal.duration, room);
+  const { duration } = motion.reveal;
+  const length = _getCapped({ themed: duration, most: room });
   return Array.from({ length: numItems }, (_, index) => {
     return { at: SETTING.at + index * stagger, length };
   });
@@ -73,7 +85,7 @@ function _getStagger({
   numItems,
 }: Readonly<{ motion: ScheduleMotion; numItems: number }>): number {
   const longest = LONGEST_SPREAD / Math.max(1, numItems - 1);
-  return Math.min(motion.scaleStagger(2), longest);
+  return _getCapped({ themed: motion.scaleStagger(2), most: longest });
 }
 
 /** Every container's two legs, each as long as the theme's tempo makes it. */
@@ -121,7 +133,7 @@ export function getCustodyScheduleFromMotion({
   numCrates: number;
 }>): CustodySchedule {
   const stagger = _getStagger({ motion, numItems: numCrates });
-  const factsLength = Math.min(LONGEST_FACTS, motion.chip);
+  const factsLength = _getCapped({ themed: motion.chip, most: LONGEST_FACTS });
   const rows = _getWave({
     motion,
     numItems: numCrates,

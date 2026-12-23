@@ -47,9 +47,15 @@ export function CustodyStopGlyph({
 }: Readonly<Props>): ReactNode {
   const { atomic } = GraphicThemeHooks.useGraphicTheme();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
-  const line = useCustodyLine("glyph");
+  const line = useCustodyLine("stop");
   if (kind !== "vehicle" && kind !== "courier") {
-    return <CustodyObjectGlyph kind="building" {...{ x, y, size, color }} />;
+    return (
+      <CustodyObjectGlyph
+        part="stop"
+        kind="building"
+        {...{ x, y, size, color }}
+      />
+    );
   }
   const { d, circles } = CARRIERS[kind];
   return (

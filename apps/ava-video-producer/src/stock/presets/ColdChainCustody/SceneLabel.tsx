@@ -1,4 +1,5 @@
-import { LabelInRoom } from "../../primitives/LabelInRoom/LabelInRoom";
+import { PaintedFitText } from "../../primitives/FitText/PaintedFitText/PaintedFitText";
+import { useCustodyLabel } from "./useCustodyLabel";
 import type { TextFitHint } from "../../textFit/textFit.types";
 import type { ReactNode } from "react";
 
@@ -14,13 +15,7 @@ type Props = {
   anchor?: "start" | "middle";
 };
 
-/** The type size of every caption. */
-const TYPE_SIZE = 12;
-
-/**
- * Authored words on up to three lines, for headings and the legend. They keep
- * the theme's line height as long as nothing under them is in the way.
- */
+/** Authored words on up to three lines, for headings and the legend. */
 export function SceneLabel(props: Readonly<Props>): ReactNode {
-  return <LabelInRoom {...props} fontSize={TYPE_SIZE} maxLines={3} />;
+  return <PaintedFitText fitted={useCustodyLabel(props)} />;
 }

@@ -13,7 +13,7 @@ type Props = {
 };
 
 /** From the middle of a mark to the outline around it. */
-const REACH = { x: 10, y: 9 };
+const REACH = { x: 10, y: 8.5 };
 
 /**
  * Outlines around the facts of one stop that are still open. All stops of all

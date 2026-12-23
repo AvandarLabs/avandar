@@ -33,6 +33,8 @@ export type StopPlace = {
 export type RowPlace = {
   /** The middle of the container. */
   y: number;
+  /** How large the container is drawn. */
+  containerSize: number;
   /** Everything that belongs to the row stays in here. */
   band: Rect;
   /** The line the container rides on. */
@@ -65,12 +67,18 @@ const ROWS = { top: 151, height: 250, mostPitch: 72, left: 12, right: 948 };
 const ROW_GAP = 3;
 /**
  * Parts of a row, down from the middle of its container, in the lowest row
- * there is: one of five.
+ * there is: one of five. Between the rail and the bottom there is just room
+ * for the facts and an outline around them, in the widest lines and the
+ * loosest hand a theme can name.
  */
-const PARTS = { top: -13.5, rail: 12.5, facts: 23.5, bottom: 33.5 };
+const PARTS = { top: -13, rail: 12, facts: 23, bottom: 34 };
+/** The container in the lowest row, and in one with room to spare. */
+const CONTAINER = { least: 24, most: 26 };
 /** How much further down facts stand in rows with room to spare. */
 const MOST_FACTS_DROP = 4;
 const LEGEND = { x: 32, columnPitch: 305, y: 423, rowPitch: 47, width: 280 };
+/** From the end of one entry's words to the first baseline of the next. */
+const ENTRY_GAP = 13.2;
 
 function _getStop(x: number): StopPlace {
   const { glyphY, glyphSize, y, width, bottom } = HEADING;
@@ -91,13 +99,18 @@ function _getRow({
   const spare = height - (PARTS.bottom - PARTS.top);
   const drop = Math.min(MOST_FACTS_DROP, spare / 3);
   const top = ROWS.top + index * pitch;
-  const y = top + (spare - drop) / 2 - PARTS.top;
+  const lift = (spare - drop) / 2;
+  const y = top + lift - PARTS.top;
   return {
     y,
+    containerSize: Math.min(CONTAINER.most, CONTAINER.least + spare),
     band: { x: ROWS.left, y: top, width: ROWS.right - ROWS.left, height },
     railY: y + PARTS.rail,
     factsY: y + PARTS.facts + drop,
-    label: { x: 32, y: y - 2, width: 190, bottom: top + height - 0.5 },
+    label: {
+      ...{ x: 32, y: top + lift + 11.5 },
+      ...{ width: 190, bottom: top + height - 0.5 },
+    },
     id: { x: 16, baseline: 4, width: 190 },
   };
 }
@@ -115,7 +128,7 @@ function _getEntry({
       x: markX + 16,
       y,
       width: LEGEND.width,
-      bottom: y + LEGEND.rowPitch - 12,
+      bottom: y + LEGEND.rowPitch - ENTRY_GAP,
     },
   };
 }

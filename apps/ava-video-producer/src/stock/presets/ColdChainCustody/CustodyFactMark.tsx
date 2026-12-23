@@ -14,9 +14,6 @@ export type CustodyFact =
 
 type Props = CustodyFact & { x: number; y: number; accent: string };
 
-/** The dash of an acknowledgement box left unticked; no theme step draws it. */
-const UNACKNOWLEDGED_DASH = "2 2";
-
 /**
  * A monitoring fact as a square, triangle, or dash; a seal as a diamond, or
  * two jagged halves once broken.
@@ -58,7 +55,7 @@ export function CustodyFactMark({
         fill={value ? accent : "none"}
         stroke={tokens.color.text}
         strokeWidth={line}
-        strokeDasharray={value ? undefined : UNACKNOWLEDGED_DASH}
+        strokeDasharray={value ? undefined : tokens.dash.pending.join(" ")}
       />
     );
   }

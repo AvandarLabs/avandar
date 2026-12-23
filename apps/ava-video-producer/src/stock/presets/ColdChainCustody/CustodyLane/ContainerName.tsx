@@ -1,6 +1,6 @@
 import { PaintedFitText } from "../../../primitives/FitText/PaintedFitText/PaintedFitText";
 import { getLastBaselineRise } from "../../../primitives/LabelInRoom/getLastBaselineRise";
-import { useLabelInRoom } from "../../../primitives/LabelInRoom/useLabelInRoom";
+import { useCustodyLabel } from "../useCustodyLabel";
 import type { RowPlace } from "../getCustodyLayoutFromInput";
 import type { ReactNode } from "react";
 
@@ -18,11 +18,9 @@ export function ContainerName({
   index,
   room,
 }: Readonly<Props>): ReactNode {
-  const fitted = useLabelInRoom({
+  const fitted = useCustodyLabel({
     ...room,
     text,
-    fontSize: 12,
-    maxLines: 3,
     fit: {
       slotId: `crates.${index}.label`,
       fieldPath: ["crates", index, "label"],

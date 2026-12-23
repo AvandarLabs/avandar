@@ -11,12 +11,12 @@ type Props = Omit<ComponentProps<typeof SteadyShape>, "profile"> & {
 };
 
 /** The share of a steady line's wobble that a row has room for. */
-const WOBBLE = 1 / 3;
+const WOBBLE = 1 / 5;
 
 /**
  * A line, a mark or a box in a row of `ColdChainCustody`. Rows leave only a
- * few units between their parts, so a hand-drawn line stays within half a
- * unit of its place, a third of what `SteadyShape` allows.
+ * few units between their parts, so a hand-drawn line stays within a third of
+ * a unit of its place, a fifth of what `SteadyShape` allows.
  */
 export function CustodyShape({
   corner,

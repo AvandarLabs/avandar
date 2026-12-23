@@ -29,10 +29,11 @@ export function MovingContainer({
       transform={`translate(${x} ${place.y})`}
     >
       <CustodyObjectGlyph
+        part="container"
         kind={crate.kind === "carrier" ? "resource" : "box"}
         x={0}
         y={0}
-        size={26}
+        size={place.containerSize}
         color={accent}
       />
       {showIdentity ? (

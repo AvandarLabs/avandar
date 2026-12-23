@@ -46,6 +46,38 @@ const FIVE: Input = {
   ) as Input["copy"],
 };
 
+/** The same five containers with names and captions made of plain words. */
+const FIVE_WORDS: Input = {
+  ...FIVE,
+  stops: [
+    "Regional storage depot A",
+    "Refrigerated transport B",
+    "District health clinic C",
+  ].map((label, index) => {
+    return { ...DEFAULT_INPUT.stops[index], label };
+  }),
+  crates: FIVE.crates.map((crate, index) => {
+    return {
+      ...crate,
+      id: `SPECIMEN-2026-0${index}`,
+      label: `Vaccine carrier no ${index}`,
+    };
+  }),
+  copy: {
+    schematic: "Schematic route, not to scale or location",
+    total: "Containers in this fictional shipment here",
+    logged: "Monitoring record logged at this stop here",
+    review: "Monitoring record flagged for later review",
+    missing: "Monitoring record is missing at this stop",
+    arrival: "Containers received at the last stop here",
+    acknowledged: "Receipt acknowledged by the receiving site",
+    receiptMissing: "No acknowledgement recorded from this site",
+    sealIntact: "Tamper seal recorded intact on arrival now",
+    sealBroken: "Tamper seal recorded broken on arrival now",
+    sealUnknown: "Tamper seal state not recorded on arrival",
+  },
+};
+
 function _makeInputWithStopKinds(kinds: readonly StopKind[]): Input {
   return {
     ...DEFAULT_INPUT,
@@ -63,6 +95,7 @@ export const INPUTS = {
   minimum: MINIMUM,
   dense: DENSE,
   five: FIVE,
+  "five-words": FIVE_WORDS,
   "five-at-signs": {
     ...FIVE,
     crates: FIVE.crates.map((crate, index) => {
@@ -92,6 +125,40 @@ const TRANSPARENT = {
   surface: "#101e2840",
   elevated: "#14263240",
 };
+
+/** Classic with one letter spacing, in shares of the type size. */
+function _makeTrackedTheme({
+  name,
+  ...data
+}: Readonly<{
+  name: string;
+  letterSpacing: number;
+  lineHeight?: number;
+}>): ReturnType<typeof makeClassicTheme> {
+  return makeClassicTheme({
+    name,
+    semantic: { text: { graphic: { data } } },
+  });
+}
+
+/** Letter spacings a theme can name, and one past the widest. */
+const TRACKED_THEMES = [
+  ...[-0.1, 0.1, 0.4, 0.6].map((letterSpacing) => {
+    return _makeTrackedTheme({
+      name: `tracking-${letterSpacing}`,
+      letterSpacing,
+    });
+  }),
+  _makeTrackedTheme({
+    name: "tracked-and-tall",
+    letterSpacing: 0.4,
+    lineHeight: 3.5,
+  }),
+  {
+    ..._makeTrackedTheme({ name: "tracked-studio", letterSpacing: 0.4 }),
+    themeId: "figtree-studio",
+  },
+];
 
 const STAGE = makePresetStage<Input>({
   presetId: "cold-chain-custody",
@@ -133,6 +200,29 @@ const STAGE = makePresetStage<Input>({
       name: "slowest-reveal",
       semantic: { motion: { tempo: 0.8, reveal: { duration: 60 } } },
     }),
+    // A tempo of 0 makes every duration endless, and 0 frames of it nothing
+    // a number stands for.
+    makeClassicTheme({ name: "tempo-0", semantic: { motion: { tempo: 0 } } }),
+    makeClassicTheme({
+      name: "tempo-0-together",
+      semantic: { motion: { tempo: 0, staggerScale: 0 } },
+    }),
+    makeClassicTheme({
+      name: "tempo-0-at-once",
+      semantic: {
+        motion: {
+          tempo: 0,
+          staggerScale: 0,
+          reveal: { duration: 0 },
+          chip: 0,
+        },
+      },
+    }),
+    makeClassicTheme({
+      name: "own-dashes",
+      semantic: { dash: { pending: [7, 2] } },
+    }),
+    ...TRACKED_THEMES,
   ],
 });
 

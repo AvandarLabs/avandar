@@ -11,7 +11,8 @@ const END = 4;
 
 /**
  * Leads from the last stop's column down to the legend and spans it, so the
- * tallies read as counted there and not along the way.
+ * tallies read as counted there and not along the way. It is drawn as a
+ * guide, fainter than the outlines that show up beside it.
  */
 export function LastStopBracket({
   place: { x, top, y, left, right },
@@ -19,7 +20,7 @@ export function LastStopBracket({
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const line = useCustodyLine("bracket");
   return (
-    <g data-last-stop-bracket>
+    <g data-last-stop-bracket opacity={tokens.alpha.guide}>
       {[
         `M${left} ${y + END} V${y} H${right} V${y + END}`,
         `M${x} ${top} V${y}`,

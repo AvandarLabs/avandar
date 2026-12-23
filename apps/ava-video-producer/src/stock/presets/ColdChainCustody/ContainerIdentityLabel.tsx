@@ -1,11 +1,10 @@
 import { PaintedFitText } from "../../primitives/FitText/PaintedFitText/PaintedFitText";
-import { getTextLinesFromLayout } from "../../primitives/FitText/wrapTextToLines";
-import { getConservativeWidthFromText } from "../../text/getConservativeWidthFromText";
 import { measureSlotForPaint } from "../../textFit/measureSlotForPaint";
 import { getWrappedSlotFromHint } from "../../textFit/textFitSlotHelpers";
 import { useTextFitCollector } from "../../textFit/useTextFitCollector";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import type { StockTextLayout } from "../../contracts/stockTextLayout/stockTextLayout.types";
+import { getPaintedWidthFromLayout } from "./getPaintedWidthFromLayout";
+import { getSlotWithRoomyTracking } from "./getSlotWithRoomyTracking";
 import type { RowPlace } from "./getCustodyLayoutFromInput";
 import type { ReactNode } from "react";
 
@@ -17,21 +16,10 @@ type Props = { index: number; text: string; place: RowPlace };
  */
 const MEASURED_AT = { x: 300, width: 370 };
 
-/** How wide the ID is painted at its full size. */
-function _getWidth(fitted: Readonly<StockTextLayout>): number {
-  const { fontSize, role } = fitted.slot;
-  // The width a layout reports for Arial has much to spare.
-  return role.fontId === "arial"
-    ? getConservativeWidthFromText({
-        text: getTextLinesFromLayout(fitted).join(""),
-        fontSize,
-      })
-    : fitted.width;
-}
-
 /**
  * The container's ID, always on one line beside it, clear of the rail and of
- * the facts under that. Only an ID wider than its place gets smaller.
+ * the facts under that. In an ID that is wider than its place, letters first
+ * move as close as they stand without letter spacing, and then get smaller.
  */
 export function ContainerIdentityLabel({
   index,
@@ -41,8 +29,7 @@ export function ContainerIdentityLabel({
   const collector = useTextFitCollector();
   const role = GraphicThemeHooks.useGraphicTokens().text.graphic.data;
   const { x, baseline, width } = place.id;
-  const fitted = measureSlotForPaint({
-    collector,
+  const slot = getSlotWithRoomyTracking({
     slot: getWrappedSlotFromHint({
       item: "cold-chain-custody",
       tokenPath: "text.graphic.data",
@@ -59,8 +46,12 @@ export function ContainerIdentityLabel({
         fieldPath: ["crates", index, "id"],
       },
     }),
+    room: { width, bottom: place.railY },
   });
-  const scale = fitted ? Math.min(1, width / _getWidth(fitted)) : 1;
+  const fitted = measureSlotForPaint({ collector, slot });
+  const scale = fitted
+    ? Math.min(1, width / getPaintedWidthFromLayout(fitted))
+    : 1;
   return (
     <g transform={`translate(${x} ${baseline}) scale(${scale})`}>
       <PaintedFitText fitted={fitted} position={{ x: 0, y: 0 }} />

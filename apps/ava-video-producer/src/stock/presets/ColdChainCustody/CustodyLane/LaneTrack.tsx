@@ -11,14 +11,14 @@ const PORT_REACH = 20;
 
 /**
  * The rail a container rides on: dashed between the stops, and solid where it
- * stands at one.
+ * stands at one. It is drawn as a guide, fainter than anything on it.
  */
 export function LaneTrack({ y, stops }: Readonly<Props>): ReactNode {
   const { atomic } = GraphicThemeHooks.useGraphicTheme();
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const line = useCustodyLine("rail");
   return (
-    <g data-rail>
+    <g data-rail opacity={tokens.alpha.guide}>
       {stops.slice(1).map(({ x }, index) => {
         const from = stops[index].x + PORT_REACH;
         return (

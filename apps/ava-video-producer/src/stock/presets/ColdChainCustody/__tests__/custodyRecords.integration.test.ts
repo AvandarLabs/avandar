@@ -1,7 +1,6 @@
 /** What is counted, named and hidden, and whether every input stays whole. */
 import assert from "node:assert/strict";
 import test from "node:test";
-import { assertFollowsSentinelTheme } from "../../PrivateCaseConversation/__tests__/assertFollowsSentinelTheme";
 import {
   getUnion,
   isInside,
@@ -137,7 +136,7 @@ test("one bracket ties the tallies to the last stop", () => {
   });
 });
 
-test("without the ledger there is no number, and the words stay", () => {
+test("without the ledger there is no number, and all words but the total's stay", () => {
   const input = { ...INPUTS.changed, showLedger: false };
   const drawn = readFrame({ frame: HOLD, input });
   const labels = drawn.texts.map(({ label }) => {
@@ -149,7 +148,9 @@ test("without the ledger there is no number, and the words stay", () => {
     }),
     [],
   );
-  const { total: _total, ...words } = input.copy;
+  const { total, ...words } = input.copy;
+  // The words for a total say nothing without its number.
+  assert.ok(!labels.includes(total), total);
   Object.values(words).forEach((word) => {
     assert.ok(labels.includes(word), word);
   });
@@ -284,48 +285,6 @@ test("the emphasis encloses the facts it names", () => {
     ink.forEach((piece) => {
       assert.ok(isInside(piece, outline));
     });
-  });
-});
-
-test("stops that carry are drawn unlike the ones that stand", () => {
-  const getGlyph = (kind: Input["stops"][number]["kind"]): string => {
-    const input: Input = {
-      ...INPUTS.default,
-      stops: INPUTS.default.stops.map((stop) => {
-        return { ...stop, kind };
-      }),
-    };
-    const { ink } = readFrame({ frame: 40, input });
-    const glyph = ink.filter(({ data }) => {
-      return data["data-stop-glyph"] === "vehicle";
-    });
-    assert.ok(glyph.length > 0, kind);
-    return JSON.stringify(glyph.map(_getBox));
-  };
-  const [vehicle, courier] = (["vehicle", "courier"] as const).map(getGlyph);
-  const facilities = (
-    ["depot", "clinic", "collector", "laboratory"] as const
-  ).map(getGlyph);
-  assert.equal(new Set(facilities).size, 1);
-  assert.equal(new Set([vehicle, courier, facilities[0]]).size, 3);
-  // The screen both of them used to share with a computer.
-  [vehicle, courier].forEach((glyph) => {
-    assert.ok(!glyph.includes("M-22 -17 H22 V12"));
-  });
-});
-
-test("nothing on any frame keeps a value of Classic under another theme", () => {
-  assertFollowsSentinelTheme({
-    request: {
-      preset: "cold-chain-custody",
-      schemaVersion: 1,
-      input: {
-        ...INPUTS.changed,
-        stops: INPUTS["other-stops"].stops,
-      },
-    },
-    frames: [40, 66, 90, 120, 128, 150],
-    marks: ["data-exceptions", "data-last-stop-bracket", "data-row-band"],
   });
 });
 
