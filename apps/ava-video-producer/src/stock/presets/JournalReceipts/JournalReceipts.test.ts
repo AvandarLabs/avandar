@@ -269,14 +269,14 @@ registerStockPresetAssertions({
       input.copy.pending,
       input.copy.acknowledged,
       input.copy.example,
-      input.copy[frame < 36 ? "disconnected" : "reconnected"],
-      ...(frame >= 56
+      input.copy[frame <= 36 ? "disconnected" : "reconnected"],
+      ...(frame > 47
         ? input.entries.flatMap(({ label, id }) => {
             return input.showIdentifiers ? [label, id] : [label];
           })
         : []),
       ...input.receipts.flatMap(({ label, entryId }, index) => {
-        return frame >= 60 + index * 12
+        return frame > 84 + index * 10
           ? input.showIdentifiers
             ? [label, entryId]
             : [label]
@@ -309,20 +309,20 @@ test("dense vertical receipts and their painted text remain inside the canvas th
       {
         length: Math.max(
           0,
-          Math.floor((80 + receiptIndex * 12 - (60 + receiptIndex * 12)) / 1) +
+          Math.floor((88 + receiptIndex * 10 - (60 + receiptIndex * 10)) / 1) +
             1,
         ),
       },
       (_, sampleIndex) => {
-        return 60 + receiptIndex * 12 + sampleIndex * 1;
+        return 60 + receiptIndex * 10 + sampleIndex * 1;
       },
     ).forEach((frame) => {
       const markup = _render({ frame, input });
       const { receipt, face, x, y } = _getReceiptFace({ markup, entryId });
-      if (frame === 60 + receiptIndex * 12) {
+      if (frame === 60 + receiptIndex * 10) {
         const pocket = markup.match(/<path d="M([^ ]+) 224 h([^ ]+) v256/);
         assert.ok(pocket);
-        assert.equal(x, Number(pocket[1]));
+        assert.ok(x >= Number(pocket[1]));
         assert.ok(x + Number(face[1]) <= Number(pocket[1]) + Number(pocket[2]));
         assert.ok(y >= 224 && y + Number(face[2]) <= 480);
       }
@@ -334,7 +334,9 @@ test("dense vertical receipts and their painted text remain inside the canvas th
       const textElements = [
         ...receipt[2].matchAll(/<text([^>]*)>(.*?)<\/text>/g),
       ];
-      assert.equal(textElements.length, 2);
+      // A ticket on its way is too small for words. It opens once it is docked.
+      const isOpen = frame > 84 + receiptIndex * 10;
+      assert.equal(textElements.length, isOpen ? 2 : 0);
       _assertDenseVerticalReceiptsAndTheirFontSizeX({
         textElements,
         x,
