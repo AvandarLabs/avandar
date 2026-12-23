@@ -118,6 +118,7 @@ describe("AddressSearchField", () => {
     renderField();
     typeAddress("W 46th St");
     const button = screen.getByRole("button", { name: "Search" });
+    button.focus();
     fireEvent.click(button);
     fireEvent.click(button);
     fireEvent.keyDown(
@@ -125,7 +126,62 @@ describe("AddressSearchField", () => {
       { key: "Enter" },
     );
     expect(mocks.post).toHaveBeenCalledTimes(1);
-    expect(button).toBeDisabled();
+    expect(button).toHaveAttribute("aria-disabled", "true");
+    expect(button).toBeEnabled();
+    expect(button).toHaveFocus();
+  });
+
+  it("does not search again while Enter is held on Search", () => {
+    renderField();
+    typeAddress("W 46th St");
+    const button = screen.getByRole("button", { name: "Search" });
+    expect(fireEvent.keyDown(button, { key: "Enter" })).toBe(true);
+    expect(fireEvent.keyDown(button, { key: "Enter", repeat: true })).toBe(
+      false,
+    );
+  });
+
+  it("moves focus from Try again to Search when the retry starts", async () => {
+    mocks.post.mockRejectedValueOnce(new GeocodeRequestError(504));
+    renderField();
+    searchAddress("W 46th St");
+    const retry = await screen.findByRole("button", { name: "Try again" });
+    mocks.post.mockReturnValue(new Promise(() => {}));
+    retry.focus();
+    fireEvent.click(retry);
+    expect(retry).not.toBeInTheDocument();
+    const search = screen.getByRole("button", { name: "Search" });
+    expect(search).toHaveFocus();
+    fireEvent.click(search);
+    expect(mocks.post).toHaveBeenCalledTimes(2);
+  });
+
+  it("leaves focus in the address when Try again is activated without focus", async () => {
+    mocks.post.mockRejectedValueOnce(new GeocodeRequestError(504));
+    renderField();
+    searchAddress("W 46th St");
+    const retry = await screen.findByRole("button", { name: "Try again" });
+    const input = screen.getByRole("textbox", { name: "Search an address" });
+    input.focus();
+    fireEvent.click(retry);
+    await findCandidate();
+    expect(input).toHaveFocus();
+    expect(mocks.post).toHaveBeenCalledTimes(2);
+  });
+
+  it("keeps focus on Try again when an offline retry sends nothing", () => {
+    const online = vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+    try {
+      renderField();
+      searchAddress("W 46th St");
+      const retry = screen.getByRole("button", { name: "Try again" });
+      retry.focus();
+      fireEvent.click(retry);
+      expect(retry).toHaveFocus();
+      expect(mocks.post).not.toHaveBeenCalled();
+    } finally {
+      online.mockRestore();
+    }
   });
 
   it.each([
@@ -177,8 +233,11 @@ describe("AddressSearchField", () => {
         name: "Search",
       });
       const retry = screen.getByRole("button", { name: "Try again" });
-      expect(search).toBeDisabled();
+      expect(search).toHaveAttribute("aria-disabled", "true");
       expect(retry).toBeDisabled();
+      search.focus();
+      fireEvent.click(search);
+      expect(search).toHaveFocus();
       await advanceSearchTimers(delayMs - 1);
       fireEvent.keyDown(
         screen.getByRole("textbox", { name: "Search an address" }),
@@ -186,7 +245,7 @@ describe("AddressSearchField", () => {
       );
       expect(mocks.post).toHaveBeenCalledTimes(1);
       await advanceSearchTimers(1);
-      expect(search).toBeEnabled();
+      expect(search).not.toHaveAttribute("aria-disabled");
       expect(retry).toBeEnabled();
       expect(screen.getByRole("status")).toHaveTextContent("try again now");
       fireEvent.click(retry);
@@ -210,10 +269,15 @@ describe("AddressSearchField", () => {
     await advanceSearchTimers(2_147_483_648);
     searchAddress("Another address");
     expect(mocks.post).toHaveBeenCalledTimes(1);
-    expect(screen.getByRole("button", { name: "Search" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Search" })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
     await advanceSearchTimers(3_000_000_000 - 2_147_483_648);
     expect(screen.getByRole("status")).toHaveTextContent("try again now");
-    expect(screen.getByRole("button", { name: "Search" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Search" })).not.toHaveAttribute(
+      "aria-disabled",
+    );
     expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
     expect(mocks.post).toHaveBeenCalledTimes(1);
   });

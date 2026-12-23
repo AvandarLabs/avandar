@@ -65,7 +65,8 @@ type AddressSearch = {
   text: string;
   setText: (text: string) => void;
   submit: () => void;
-  retry: () => void;
+  /** Repeats the last submission. Returns whether a request started. */
+  retry: () => boolean;
   state: AddressSearchState;
   cooldownState: AddressSearchCooldownState;
 };
@@ -200,11 +201,11 @@ function _launch({
   session: SearchSession;
   body: Readonly<GeocodeSearchInput>;
   publish: PublishState;
-}): void {
+}): boolean {
   if (!getIsOnline()) {
     session.retryBody = body;
     publish.setState({ kind: "offline" });
-    return;
+    return false;
   }
   const attempt: SearchAttempt = {
     generation: ++session.generation,
@@ -233,6 +234,7 @@ function _launch({
     _stopAttempt({ session, attempt, outcome: { kind: "timeout" }, publish });
   }, SEARCH_DEADLINE_MS);
   _sendSearch({ session, attempt, publish });
+  return true;
 }
 
 function _isBlocked({
@@ -345,8 +347,9 @@ export function useAddressSearch(options: Readonly<Options>): AddressSearch {
       if (!_isBlocked({ session: session.current, cooldown }) && retryBody) {
         cooldown.clearReady();
         options.counters.recordAddressAction("retry");
-        _launch({ session: session.current, body: retryBody, publish });
+        return _launch({ session: session.current, body: retryBody, publish });
       }
+      return false;
     },
     state,
     cooldownState: cooldown.state,

@@ -202,6 +202,37 @@ describe("PlaceMapTool", () => {
     },
   );
 
+  it.each(["Search", "Try again"])(
+    "closes on Escape after %s starts a search from the keyboard",
+    async (name) => {
+      mocks.post.mockReset();
+      mocks.post.mockRejectedValueOnce(new GeocodeRequestError(504));
+      const controller = createControllerWithDraft({
+        draft: NEW_DRAFT,
+        overrides: { targetDatasetId: DATASET_ID },
+      });
+      render(<PlaceMapTool controller={controller} />);
+      const input = screen.getByRole("textbox", { name: "Search an address" });
+      fireEvent.change(input, { target: { value: "W 46th St" } });
+      fireEvent.keyDown(input, { key: "Enter" });
+      // Without real layout the popover hides once it is positioned.
+      await screen.findByRole("button", { name: "Try again", hidden: true });
+      mocks.post.mockReturnValue(new Promise(() => {}));
+      const button = screen.getByRole("button", { name, hidden: true });
+      button.focus();
+      fireEvent.click(button);
+      expect(mocks.post).toHaveBeenCalledTimes(2);
+      expect(screen.getByRole("dialog", { hidden: true })).toContainElement(
+        document.activeElement as HTMLElement,
+      );
+      // Browsers drop focus from a disabled button. The test DOM does not.
+      expect(document.activeElement).toBeEnabled();
+      expect(controller.state.close).not.toHaveBeenCalled();
+      fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+      expect(controller.state.close).toHaveBeenCalledTimes(1);
+    },
+  );
+
   it("clears the current search on locale change and sends zh for both Chinese locales", async () => {
     mocks.post.mockReset();
     mocks.post.mockReturnValue(new Promise(() => {}));
@@ -252,7 +283,7 @@ describe("PlaceMapTool", () => {
         fireEvent.change(input, { target: { value: "W 46th St" } });
         fireEvent.keyDown(input, { key: "Enter" });
         await _advance(1000);
-        expect(screen.getByText("Search").closest("button")).toBeDisabled();
+        expect(screen.getByText("Search").closest("button")).toHaveAttribute("aria-disabled", "true");
         if (exit === "close") {
           rerender(
             <PlaceMapTool
@@ -288,10 +319,10 @@ describe("PlaceMapTool", () => {
         expect(screen.getByRole("status", { hidden: true })).toHaveTextContent(
           "try again now",
         );
-        expect(screen.getByText("Search").closest("button")).toBeEnabled();
+        expect(screen.getByText("Search").closest("button")).not.toHaveAttribute("aria-disabled");
         expect(mocks.post).toHaveBeenCalledTimes(1);
         rerender(<PlaceMapTool key="after-expiry" controller={controller} />);
-        expect(screen.getByText("Search").closest("button")).toBeEnabled();
+        expect(screen.getByText("Search").closest("button")).not.toHaveAttribute("aria-disabled");
         expect(
           screen.getByRole("status", { hidden: true }),
         ).toBeEmptyDOMElement();
@@ -318,13 +349,13 @@ describe("PlaceMapTool", () => {
       fireEvent.change(input, { target: { value: "W 46th St" } });
       fireEvent.keyDown(input, { key: "Enter" });
       await _advance(0);
-      expect(screen.getByText("Search").closest("button")).toBeDisabled();
+      expect(screen.getByText("Search").closest("button")).toHaveAttribute("aria-disabled", "true");
       rerender(
         <PlaceMapTool
           controller={{ ...controller, searchScopeKey: "other-scope" }}
         />,
       );
-      expect(screen.getByText("Search").closest("button")).toBeEnabled();
+      expect(screen.getByText("Search").closest("button")).not.toHaveAttribute("aria-disabled");
       expect(
         screen.getByRole("status", { hidden: true }),
       ).toBeEmptyDOMElement();

@@ -1,6 +1,6 @@
 import { useLingui } from "@lingui/react/macro";
 import { Button, Stack } from "@mantine/core";
-import { useLayoutEffect, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { Logger } from "@/utils/Logger";
 import { createAddressSearchCounters } from "@/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/addressSearchCounters/addressSearchCounters";
 import { AddressSearchInput } from "@/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchInput";
@@ -68,6 +68,7 @@ export function AddressSearchField({
   const { counters, pick } = useFieldCounters(onPick);
   const { text, setText, state, submit, retry, cooldownState } =
     useAddressSearch({ getBiasBox, lang, counters });
+  const searchButtonRef = useRef<HTMLButtonElement>(null);
   const isPending = state.kind === "pending";
   const isCoolingDown = cooldownState === "waiting";
   return (
@@ -79,6 +80,7 @@ export function AddressSearchField({
         isPending={isPending}
         isInvalid={state.kind === "invalid"}
         isCoolingDown={isCoolingDown}
+        searchButtonRef={searchButtonRef}
       />
       <AddressSearchStatus state={state} cooldownState={cooldownState} />
       {_canRetry(state) ? (
@@ -87,7 +89,14 @@ export function AddressSearchField({
           variant="default"
           size="xs"
           disabled={isCoolingDown}
-          onClick={retry}
+          onClick={(event) => {
+            const wasFocused = document.activeElement === event.currentTarget;
+            // This button unmounts when a retry starts. Keep keyboard focus
+            // inside the popover by handing it to Search.
+            if (retry() && wasFocused) {
+              searchButtonRef.current?.focus();
+            }
+          }}
         >
           {t`Try again`}
         </Button>
