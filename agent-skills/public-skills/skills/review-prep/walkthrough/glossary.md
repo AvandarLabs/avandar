@@ -5,11 +5,13 @@ software-engineering vocabulary: product terms with a specific meaning here,
 house terms, and the informal vocabulary of this area of the code. One table in
 alphabetical order, not split by kind, placed last as `## Appendix B. Glossary`.
 The clarity pass drafts it, per [`pass-clarity.md`](pass-clarity.md), and the
-parent pastes it in, per
-[Applying the clarity pass](../modes/walkthrough.md#applying-the-clarity-pass);
-for a small diff, which skips the clarity pass per
-[Pass tiers](../modes/walkthrough.md#pass-tiers), the parent writes it
-itself. Either way the parent then numbers it and marks every use of its terms, per
+reviser pastes it in, per
+[Applying the clarity pass](../modes/walkthrough.md#applying-the-clarity-pass),
+then numbers it and marks every use of its terms. In the small pass tier,
+which skips the clarity pass per
+[Pass tiers](../modes/walkthrough.md#pass-tiers), the author writes it into
+the draft itself, then numbers it and marks every use of its terms. Either
+way, numbering and marking follow
 [Marking glossary terms in the text](#marking-glossary-terms-in-the-text).
 
 - **A two-column table, `Term` and `Meaning`, in smaller type.** Put a line

@@ -5,6 +5,9 @@ file in a skill folder that names a viewer, a viewer transport, a remote
 comment write, a sibling or legacy skill, or an em dash; any Python request
 that sends a body or uses a method other than GET; and any markdown link or
 script path that leaves the folder or points at nothing.
+
+One rule covers the whole public package, not only the review skills: no file
+may name private tooling that a reader of the package cannot get.
 """
 
 from __future__ import annotations
@@ -16,12 +19,14 @@ from dataclasses import dataclass
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
-SKILLS_DIR = REPO_ROOT / "agent-skills" / "public-skills" / "skills"
+PUBLIC_PACKAGE_DIR = REPO_ROOT / "agent-skills" / "public-skills"
+SKILLS_DIR = PUBLIC_PACKAGE_DIR / "skills"
 SKILL_NAMES = ("review-prep", "review-critique", "review-respond")
 LEGACY_AND_PROTOCOL_NAMES = ("diff-review", "review-protocol")
 BINARY_SUFFIXES = frozenset({".png"})
 SKIPPED_DIR_NAMES = frozenset({"__pycache__"})
 EM_DASH = "\u2014"
+PRIVATE_TOOLING_RULE = "private tooling"
 
 FORBIDDEN_SUBSTRINGS: dict[str, tuple[str, ...]] = {
     "viewer or legacy tooling": (
@@ -50,6 +55,13 @@ FORBIDDEN_SUBSTRINGS: dict[str, tuple[str, ...]] = {
         "gh pr review",
         "addPullRequestReview",
         "addPullRequestReviewComment",
+    ),
+    PRIVATE_TOOLING_RULE: (
+        "super-wrapper",
+        "super wrapper",
+        "jpsyx-configs",
+        "$HOME/.agents/skills",
+        "~/.agents/skills",
     ),
 }
 FORBIDDEN_PATTERNS: dict[str, tuple[str, ...]] = {
@@ -169,6 +181,20 @@ def find_skill_violations(skill_dir: Path, skill_name: str) -> list[Violation]:
         if path.suffix == ".py":
             violations += find_network_violations(path, text)
     return violations
+
+
+def find_private_tooling_violations(root: Path) -> list[Violation]:
+    """Return every mention of private tooling in the text files under root."""
+    return [
+        Violation(path, number, PRIVATE_TOOLING_RULE, token)
+        for path in iter_skill_files(root)
+        if path.suffix.lower() not in BINARY_SUFFIXES
+        for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1)
+        for token in FORBIDDEN_SUBSTRINGS[PRIVATE_TOOLING_RULE]
+        if token.lower() in line.lower()
+    ]
+
+
 FENCE_RE = re.compile(r"^\s{0,3}(`{3,}|~{3,})")
 HEADING_RE = re.compile(r"^\s{0,3}(#{1,6})\s+(.*?)\s*#*\s*$")
 LINK_RE = re.compile(r"!?\[(?:[^\[\]]|\[[^\]]*\])*\]\(\s*<?([^)\s>]+)>?(?:\s+\"[^\"]*\")?\s*\)")

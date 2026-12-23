@@ -37,10 +37,8 @@ Resolve the settings in this order:
 
 1. **The harness picks models itself** (for example GitHub Copilot auto
    mode): omit the model and effort parameters entirely.
-2. **The `super-wrapper` router is installed:** run it once per lane type
-   and use its output:
-   `python3 "$HOME/.agents/skills/super-wrapper/scripts/route.py" --frontend <frontend> --role review-lane --json`.
-   Find, verify, and apply lanes all use the `review-lane` role.
+2. **The user's own rule files define routing for review lanes:** use it for
+   find, verify, and apply lanes alike.
 3. **Otherwise, use these defaults** (the "Lanes" column for every lane):
 
 | Frontend | Lanes and non-content passes | Content review pass |
