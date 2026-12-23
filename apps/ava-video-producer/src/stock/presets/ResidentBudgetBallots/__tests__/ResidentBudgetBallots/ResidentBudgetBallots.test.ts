@@ -6,6 +6,7 @@ const {
   escape: _escape,
   assertPrivateMark: _assertPrivateMark,
   assertBoxOpening: _assertBoxOpening,
+  boxShapes: _boxShapes,
 } = ResidentBudgetBallotsTestState;
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -26,10 +27,12 @@ import { ResidentBallotTestHelpers } from "./ResidentBallotTestHelpers";
 test("all four ballot identities become two bench one books and one abstention", () => {
   const setup = ResidentBallotTestHelpers.render({ frame: 20 });
   const hold = ResidentBallotTestHelpers.render({ frame: 150 });
-  DEFAULT_INPUT.ballots.forEach((ballot) => {
-    assert.match(setup, new RegExp(`data-ballot="${ballot.id}"`));
+  DEFAULT_INPUT.ballots.forEach((ballot, index) => {
+    assert.match(setup, new RegExp(`data-resident-paper="${index}"`));
     assert.match(hold, new RegExp(`data-ballot="${ballot.id}"`));
   });
+  assert.equal(setup.match(/data-resident-paper=/g)?.length, 4);
+  assert.doesNotMatch(setup, /data-ballot="|data-choice=|data-paper=/);
   assert.match(hold, /data-tally="bench"[^>]*data-total="2"/);
   assert.match(hold, /data-tally="books"[^>]*data-total="1"/);
   assert.match(hold, /data-abstentions="1"/);
@@ -76,9 +79,12 @@ test("a valid empty project ID remains a cast ballot rather than an abstention",
 });
 
 test("residents touch their moving papers before the shared box opens", () => {
-  [24, 40, 47, 54].forEach((frame) => {
+  [18, 24, 36, 37, 38].forEach((frame) => {
     const markup = ResidentBallotTestHelpers.render({ frame });
-    const paper = SvgAttributes.fromMarker({ markup, marker: "paper" });
+    const paper = SvgAttributes.fromMarker({
+      markup,
+      marker: "resident-paper",
+    });
     const x = SvgAttributes.getNumberFromMarkup({
         attributes: paper,
         name: "x",
@@ -88,6 +94,13 @@ test("residents touch their moving papers before the shared box opens", () => {
       SvgAttributes.fromMarker({ markup, marker: "ballot-hand" }).includes(
         `L${x + 14} ${y + 16}`,
       ),
+    );
+  });
+  // The first resident takes the paper at 18 and lets go of it after 38.
+  [17.75, 39].forEach((frame) => {
+    assert.doesNotMatch(
+      ResidentBallotTestHelpers.render({ frame }),
+      /data-ballot-hand="0"/,
     );
   });
 });
@@ -101,9 +114,18 @@ test("opaque privacy screens shield the actual mark bounds during marking", () =
 });
 
 test("the shared box changes opening geometry before the same papers extract", () => {
-  [DEFAULT_INPUT, fixtures[2].input, fixtures[3].input].forEach(
-    _assertBoxOpening,
-  );
+  [DEFAULT_INPUT, fixtures[2].input].forEach(_assertBoxOpening);
+});
+
+test("the shared box stays shut while everyone abstains", () => {
+  const { input } = fixtures[3];
+  const closed = ResidentBallotTestHelpers.render({ frame: 76, input });
+  [80, 84, 85, 113, 150].forEach((frame) => {
+    assert.deepEqual(
+      _boxShapes(ResidentBallotTestHelpers.render({ frame, input })),
+      _boxShapes(closed),
+    );
+  });
 });
 
 test("cast papers rise through the open top before traveling toward tally columns", () => {

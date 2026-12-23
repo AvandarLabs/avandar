@@ -1,69 +1,79 @@
-import { LabelSlots } from "../../../primitives/LabelSlots/LabelSlots";
-import { SketchedShape } from "../../../primitives/SketchedShape";
-import { StockRect } from "../../../primitives/StockRect";
+import { SteadyRect } from "../../../primitives/SteadyShape/SteadyRect";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { BallotMark } from "./BallotMark";
-import type { TextFitContainer } from "../../../textFit/textFit.types";
-import type { getBallotGeometryFromInputAndFrame } from "../getBallotGeometryFromInputAndFrame";
-import type { Input } from "../ResidentBudgetBallots.schema";
+import { BallotId } from "./BallotId";
+import type { TallyPaperPose } from "../ballotScene/getTallyPaperPose";
 import type { ReactNode } from "react";
 
 type Props = {
-  ballot: Input["ballots"][number];
-  index: number;
-  frame: number;
-  geometry: ReturnType<typeof getBallotGeometryFromInputAndFrame>;
-  isRows: boolean;
+  paper: TallyPaperPose;
+  /** Place in the counting order, which says nothing about the resident. */
+  rank: number;
+  /** Lines the ID may take. */
+  maxLines: number;
+  /** Bare canvas to the next paper, which an outline may not fill. */
+  slotGap: number;
   accent: string;
+  /** Clip that ends at the opening the paper comes out of. */
+  openingClipId: string;
 };
-function _getPaperContainer({
-  geometry,
-  radius,
-}: Readonly<{
-  geometry: Props["geometry"];
-  radius: number;
-}>): TextFitContainer {
-  const { x, y, width, height } = geometry;
-  return { left: x, top: y, width, height, radius, stroke: 0.5 };
-}
 
-/** A paper carries its identity through marking, casting and unfolding. */
-export function BallotPaper(props: Readonly<Props>): ReactNode {
-  const { ballot, index, frame, geometry, isRows, accent } = props;
+/** The paper's colors and lines, which stay neutral until it is counted. */
+function usePaperStyle({
+  paper: { ballot, isSettled },
+  slotGap,
+  accent,
+}: Readonly<Pick<Props, "paper" | "slotGap" | "accent">>): {
+  stroke: string;
+  strokeWidth: number;
+  rx: number;
+} {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
-  const { x, y, width, height, unfold } = geometry;
-  const corner = scales.corner(3);
-  const color = ballot.projectId === null ? tokens.color.highlight : accent;
+  const settledColor =
+    ballot.projectId === null ? tokens.color.highlight : accent;
+  return {
+    stroke: isSettled ? settledColor : tokens.color.textMuted,
+    strokeWidth: Math.min(scales.stroke(tokens.stroke.hairline), slotGap),
+    rx: scales.corner(3),
+  };
+}
+
+/**
+ * One paper of the count. It is blank until it lies unfolded in its lane, then
+ * shows its ballot ID in the color of a choice or of an abstention.
+ */
+export function BallotPaper({
+  rank,
+  maxLines,
+  openingClipId,
+  ...props
+}: Readonly<Props>): ReactNode {
+  const tokens = GraphicThemeHooks.useGraphicTokens();
+  const style = usePaperStyle(props);
+  const { ballot, fieldIndex, rect, isEmerging, isSettled } = props.paper;
+  const { x, y, width, height } = rect;
+  const enclosure = { radius: style.rx, stroke: style.strokeWidth / 2 };
   return (
     <g
       data-ballot={ballot.id}
       data-choice={ballot.projectId === null ? "abstained" : "cast"}
+      clipPath={isEmerging ? `url(#${openingClipId})` : undefined}
     >
-      <StockRect
+      <SteadyRect
         data-paper={ballot.id}
-        x={x}
-        y={y}
-        width={width}
-        height={height}
-        rx={corner}
+        {...{ x, y, width, height }}
+        {...style}
         fill={tokens.color.surface}
-        stroke={color}
       />
-      <BallotMark
-        ballotId={ballot.id}
-        {...{ x, y, index, frame, unfold, color }}
-      />
-      {unfold === 1 ? (
-        <LabelSlots
-          fits={[
-            {
-              slotId: `ballots.${index}.id`,
-              fieldPath: ["ballots", index, "id"],
-              container: _getPaperContainer({ geometry, radius: corner }),
-            },
-          ]}
-          labels={[[ballot.id, x + 7, y + 12, width - 14, 12, isRows ? 3 : 2]]}
+      {isSettled ? (
+        <BallotId
+          id={ballot.id}
+          maxLines={maxLines}
+          fit={{
+            slotId: `papers.${rank}.id`,
+            fieldPath: ["ballots", fieldIndex, "id"],
+            container: { left: x, top: y, width, height, ...enclosure },
+          }}
         />
       ) : undefined}
     </g>

@@ -1,61 +1,48 @@
 import { PersonGlyph } from "../../../primitives/PersonGlyph/PersonGlyph";
-import { SketchedShape } from "../../../primitives/SketchedShape";
-import { StockRect } from "../../../primitives/StockRect";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { BallotPaper } from "../BallotPaper/BallotPaper";
-import { BallotHand } from "./BallotHand";
+import { RESIDENT_ROW } from "../ballotScene/ballotScene.constants";
 import { PrivacyScreen } from "./PrivacyScreen";
-import type { getBallotGeometryFromInputAndFrame } from "../getBallotGeometryFromInputAndFrame";
-import type { Input } from "../ResidentBudgetBallots.schema";
+import { ResidentPaper } from "./ResidentPaper";
+import type { ResidentPose } from "../ballotScene/getResidentPose";
 import type { ReactNode } from "react";
 
 type Props = {
-  ballot: Input["ballots"][number];
+  pose: ResidentPose;
+  /** The resident's place in the row, and all that is known of them. */
   index: number;
-  frame: number;
-  geometry: ReturnType<typeof getBallotGeometryFromInputAndFrame>;
-  isRows: boolean;
-  accent: string;
+  /** Clip that ends at the edge the paper drops behind. */
+  mouthClipId: string;
 };
+
 /**
- * A resident marks a private paper, then carries it or retains an abstention.
+ * A resident marks a paper behind a screen and casts it. Every paper looks the
+ * same and carries no ballot ID or choice, on screen or in the markup.
  */
 export function BallotResident({
-  ballot,
+  pose,
   index,
-  frame,
-  geometry,
-  isRows,
-  accent,
+  mouthClipId,
 }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
-  const { x, y, sourceX, cast } = geometry;
-  const isHandling = frame >= 16 + index * 2 && frame <= 54 + index * 3;
+  const { x, paper, screenOpacity } = pose;
   return (
-    <g>
+    <g data-resident={index}>
       <PersonGlyph
-        x={sourceX - 10}
-        y={136}
-        size={28}
+        x={x + RESIDENT_ROW.personOffset.x}
+        y={RESIDENT_ROW.top + RESIDENT_ROW.personOffset.y}
+        size={RESIDENT_ROW.personSize}
         color={tokens.color.textMuted}
       />
-      {isHandling ? (
-        <BallotHand
-          ballotId={ballot.id}
-          path={`M${sourceX - 10} 136 L${x + 14} ${y + 16}`}
-          accent={accent}
+      {paper ? (
+        <ResidentPaper
+          pose={pose}
+          corner={paper}
+          index={index}
+          mouthClipId={mouthClipId}
         />
       ) : undefined}
-      <BallotPaper
-        ballot={ballot}
-        index={index}
-        frame={frame}
-        geometry={geometry}
-        isRows={isRows}
-        accent={accent}
-      />
-      {cast === 0 && frame < 40 + index * 3 ? (
-        <PrivacyScreen ballotId={ballot.id} sourceX={sourceX} />
+      {screenOpacity > 0 ? (
+        <PrivacyScreen index={index} paperX={x} opacity={screenOpacity} />
       ) : undefined}
     </g>
   );

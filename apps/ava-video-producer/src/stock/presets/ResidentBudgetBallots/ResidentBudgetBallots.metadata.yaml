@@ -4,9 +4,10 @@ name:
 description:
   id: motionAtlas.resident-budget-ballots.description
   message:
-    Residents cast fictional project-choice ballots into a shared box. The same
-    ballots unfold into an inspectable tally, while abstentions remain separate and no
-    funding decision is inferred.
+    Residents cast fictional project-choice ballots that all look alike into a
+    shared box. The ballots come out in an order of their own, so nobody can tell whose
+    is whose, and each project's total rises as a ballot lands. Abstentions stay
+    separate and no funding decision is inferred.
 category:
   id: motionAtlas.resident-budget-ballots.category
   message: Physical civic participation
@@ -16,27 +17,31 @@ useWhen:
 prompt:
   id: motionAtlas.resident-budget-ballots.prompt
   message:
-    Begin with a small row of anonymous residents and a project display. Each
-    resident marks one paper behind a short screen, then places it in the ballot box or
-    keeps an abstention slip. The box opens and the same papers unfold into stacks under
-    their chosen project symbols. Hold every cast ballot, the abstention slips and
-    derived totals. Do not transform votes into money or automatically crown a winner.
+    Begin with a small row of anonymous residents above empty lanes, one for each
+    project and one for abstentions, with every total at zero. Each resident marks one
+    paper behind a short screen. The papers look alike and drop out of sight into the
+    ballot box, while abstentions go behind a screen of their own. The box opens only
+    after the last paper is in. Papers come out in the order of the lanes, not of the
+    residents, and each total rises as a paper lands. Hold every ballot and the totals.
+    Do not transform votes into money or automatically crown a winner.
 creativeDirection:
   id: motionAtlas.resident-budget-ballots.creativeDirection
   message:
-    Begin with a small row of anonymous residents and a project display. Each
-    resident marks one paper behind a short screen, then places it in the ballot box or
-    keeps an abstention slip. The box opens and the same papers unfold into stacks under
-    their chosen project symbols. Hold every cast ballot, the abstention slips and
-    derived totals. Do not transform votes into money or automatically crown a winner.
+    Begin with a small row of anonymous residents above empty lanes, one for each
+    project and one for abstentions, with every total at zero. Each resident marks one
+    paper behind a short screen. The papers look alike and drop out of sight into the
+    ballot box, while abstentions go behind a screen of their own. The box opens only
+    after the last paper is in. Papers come out in the order of the lanes, not of the
+    residents, and each total rises as a paper lands. Hold every ballot and the totals.
+    Do not transform votes into money or automatically crown a winner.
 intent:
   id: motionAtlas.resident-budget-ballots.intent
   message: Show how resident choices become a transparent project-preference tally.
 distinction:
   id: motionAtlas.resident-budget-ballots.distinction
   message:
-    The same privately marked paper ballots move from individual choice through a
-    ballot box into an auditable tally. Unlike pooled-donor-allocation, the units are
+    Privately marked paper ballots go through a ballot box into an auditable tally
+    that no longer shows who cast them. Unlike pooled-donor-allocation, the units are
     votes and never become funds; unlike bar-race, there is no animated rank change or
     automatic winner.
 tags:
@@ -91,16 +96,22 @@ motionBeats:
     endFrame: 35
     description:
       id: motionAtlas.resident-budget-ballots.beat.0
-      message: Residents mark one paper each behind a short screen.
+      message:
+        Project and abstention lanes stand empty with their totals at zero. Residents
+        mark one paper each behind a short screen.
   - startFrame: 36
     endFrame: 107
     description:
       id: motionAtlas.resident-budget-ballots.beat.1
       message:
-        Cast papers enter the box by 78, then unfold into the tally during 84–108;
-        abstentions stay separate.
+        Papers that look alike drop into the closed box by 71, and abstentions go
+        behind a screen of their own. The lid opens during 77-83, the papers rise from
+        84 and the box fades.
   - startFrame: 108
     endFrame: 179
     description:
       id: motionAtlas.resident-budget-ballots.beat.2
-      message: Hold every paper and optionally derived counts without a funding decision.
+      message:
+        Papers travel to their lanes and unfold, and each total rises as a paper
+        lands. Every paper is counted by 145. Hold the result without a funding
+        decision.
