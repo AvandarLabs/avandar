@@ -127,7 +127,7 @@ class FakeElement {
   }
 
   cloneNode() {
-    const clone = _createFakeElement({
+    const clone = createFakeElement({
       tagName: this.tagName,
       rect: this.rect,
       type: this.type,
@@ -211,19 +211,15 @@ class FakeInput extends FakeElement {
 
 const ELEMENT_CLASSES = { input: FakeInput, li: FakeListItem };
 
-function _createFakeElement(options) {
-  const ElementClass =
-    ELEMENT_CLASSES[options.tagName.toLowerCase()] ?? FakeElement;
-  return new ElementClass(options);
-}
-
 /**
  * Creates an app element for a test to point the overlay at. Options are its
  * `tagName`, `rect`, `computed` and `pseudoStyles`, plus any DOM property,
  * for example an input's `type`.
  */
 export function createFakeElement(options) {
-  return _createFakeElement(options);
+  const ElementClass =
+    ELEMENT_CLASSES[options.tagName.toLowerCase()] ?? FakeElement;
+  return new ElementClass(options);
 }
 
 function _getComputedStyle(element, pseudo) {
@@ -251,14 +247,44 @@ function _createStorageSpy(accesses) {
   );
 }
 
+function _createFakeDocument({ body, isLoading, loadListeners }) {
+  return {
+    readyState: isLoading ? "loading" : "complete",
+    body: isLoading ? null : body,
+    addEventListener: (_type, listener) => {
+      loadListeners.push(listener);
+    },
+    createElement: (tagName) => createFakeElement({ tagName }),
+    createElementNS: (namespaceURI, tagName) => {
+      return createFakeElement({ tagName, namespaceURI });
+    },
+  };
+}
+
+/** Creates a `MutationObserver` that is in `observers` while it observes. */
+function _createFakeMutationObserverClass(observers) {
+  return class {
+    constructor(onChange) {
+      this.onChange = onChange;
+    }
+
+    observe() {
+      observers.add(this);
+    }
+
+    disconnect() {
+      observers.delete(this);
+    }
+  };
+}
+
 /**
- * Runs an overlay script in a new fake page, which starts with the recorder's
- * `seed` if there is one. With `isLoading`, the page has no body until the
- * test calls the returned `addBody(seed)`. After a change to that body the test
- * calls `notifyObservers()`, and `finishLoading()` ends the load. Returns the overlay's API, its host element, the
- * page's `body` and `storageAccesses`, `getNodes(id)`, which lists what is drawn under an
- * annotation id such as "caption", and `getZoomScope(id)`, the shadow root
- * that holds one zoom's copy.
+ * Runs an overlay script in a new fake page, seeded with the recorder's `seed`
+ * if there is one. With `isLoading`, the page has no body until `addBody(seed)`
+ * is called, and `finishLoading()` ends the load. Call `notifyObservers()`
+ * after changing the body. In the result, `getNodes(id)` lists what is drawn
+ * under an annotation ID such as "caption", and `getZoomScope(id)` is the
+ * shadow root that holds one zoom's copy.
  */
 export function runOverlayInFakePage(
   overlayScript,
@@ -272,34 +298,12 @@ export function runOverlayInFakePage(
   const window = { __videoCaptureSeed: seed, sessionStorage };
   window.self = window;
   window.top = window;
-  const document = {
-    readyState: isLoading ? "loading" : "complete",
-    body: isLoading ? null : body,
-    addEventListener: (_type, listener) => {
-      loadListeners.push(listener);
-    },
-    createElement: (tagName) => _createFakeElement({ tagName }),
-    createElementNS: (namespaceURI, tagName) => {
-      return _createFakeElement({ tagName, namespaceURI });
-    },
-  };
+  const document = _createFakeDocument({ body, isLoading, loadListeners });
   vm.runInNewContext(overlayScript, {
     window,
     sessionStorage,
     document,
-    MutationObserver: class {
-      constructor(onChange) {
-        this.onChange = onChange;
-      }
-
-      observe() {
-        observers.add(this);
-      }
-
-      disconnect() {
-        observers.delete(this);
-      }
-    },
+    MutationObserver: _createFakeMutationObserverClass(observers),
     innerWidth: VIEWPORT.width,
     innerHeight: VIEWPORT.height,
     getComputedStyle: _getComputedStyle,

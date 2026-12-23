@@ -353,13 +353,13 @@ describe("buildOverlayScript", () => {
     element.pseudoStyles = { "::before": { content: '"failed"' } };
     overlay.zoomElement(element, { id: "zoom-2", x: 10, y: 400 });
 
-    const [first, second] = ["zoom-1", "zoom-2"].map((id) => {
+    const [firstNodes, secondNodes] = ["zoom-1", "zoom-2"].map((id) => {
       return getZoomScope(id).querySelectorAll("style, section");
     });
-    assert.equal(first.length, 2);
-    assert.match(first[0].textContent, /content:"done"/);
-    assert.doesNotMatch(first[0].textContent, /failed/);
-    assert.match(second[0].textContent, /content:"failed"/);
+    assert.equal(firstNodes.length, 2);
+    assert.match(firstNodes[0].textContent, /content:"done"/);
+    assert.doesNotMatch(firstNodes[0].textContent, /failed/);
+    assert.match(secondNodes[0].textContent, /content:"failed"/);
   });
 
   it("drops names from a zoom, so its radio buttons form no group", () => {

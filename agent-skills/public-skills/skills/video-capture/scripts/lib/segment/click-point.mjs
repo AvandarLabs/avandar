@@ -59,11 +59,14 @@ function _clipRectToViewport({ rect, viewport }) {
  * the center of its bounding box may be beside the text.
  */
 export function getVisibleCenterFromRects({ rects, viewport }) {
-  const visible = rects
+  const visibleRect = rects
     .map((rect) => _clipRectToViewport({ rect, viewport }))
     .find((rect) => rect.width * rect.height > MAX_IGNORED_AREA);
-  return visible
-    ? { x: visible.x + visible.width / 2, y: visible.y + visible.height / 2 }
+  return visibleRect
+    ? {
+        x: visibleRect.x + visibleRect.width / 2,
+        y: visibleRect.y + visibleRect.height / 2,
+      }
     : null;
 }
 
@@ -93,10 +96,10 @@ async function _getPagePlacement(frame) {
 /** Lists an element and every iframe around it, each with its placement. */
 async function _getPlacedElements(handle) {
   const frame = await handle.ownerFrame();
-  const placed = { handle, placement: await _getPagePlacement(frame) };
+  const placedElement = { handle, placement: await _getPagePlacement(frame) };
   return frame?.parentFrame()
-    ? [placed, ...(await _getPlacedElements(await frame.frameElement()))]
-    : [placed];
+    ? [placedElement, ...(await _getPlacedElements(await frame.frameElement()))]
+    : [placedElement];
 }
 
 /** Reads, in its own page's coordinates, what decides where a click lands. */

@@ -17,6 +17,17 @@ function _createFakeNode({ position = "static", childNodes = [], ...rest }) {
   };
 }
 
+function _getBoundingBoxFromRects(rects) {
+  const x = Math.min(...rects.map((rect) => rect.x));
+  const y = Math.min(...rects.map((rect) => rect.y));
+  return {
+    x,
+    y,
+    width: Math.max(...rects.map((rect) => rect.x + rect.width)) - x,
+    height: Math.max(...rects.map((rect) => rect.y + rect.height)) - y,
+  };
+}
+
 /**
  * Creates an element handle over fake DOM nodes. `getParts` returns its client
  * rects right now, `getHit` what is on top at a viewport point,
@@ -31,17 +42,7 @@ function _createFakeHandle({
   generated = [],
   controls = [],
 }) {
-  const getBox = () => {
-    const parts = getParts();
-    const x = Math.min(...parts.map((part) => part.x));
-    const y = Math.min(...parts.map((part) => part.y));
-    return {
-      x,
-      y,
-      width: Math.max(...parts.map((part) => part.x + part.width)) - x,
-      height: Math.max(...parts.map((part) => part.y + part.height)) - y,
-    };
-  };
+  const getBox = () => _getBoundingBoxFromRects(getParts());
   const element = _createFakeNode({
     childNodes,
     getBoundingClientRect: getBox,
@@ -72,12 +73,12 @@ function _createFakeHandle({
 }
 
 /**
- * Creates the pointer helpers over a fake target, whose client rects are
- * `parts` before any scroll. A trial hover scrolls it up by `hoverScroll`.
- * Something at `coverPosition` covers the target in the viewport's top
- * `headerHeight` pixels.
+ * Creates a locator for a fake target, whose client rects are `parts` before
+ * any scroll, and lists the `hovers` and `clicks` it gets. A trial hover
+ * scrolls it up by `hoverScroll`. Something at `coverPosition` covers the
+ * target in the viewport's top `headerHeight` pixels.
  */
-function _createFakePointer({
+function _createFakeLocator({
   hoverScroll = 0,
   parts = [TALL_PART],
   headerHeight = 0,
@@ -89,7 +90,6 @@ function _createFakePointer({
 }) {
   const hovers = [];
   const clicks = [];
-  const overlayCalls = [];
   const cover = _createFakeNode({ position: coverPosition });
   let scrollTop = 0;
   const getParts = () => {
@@ -136,6 +136,13 @@ function _createFakePointer({
       clicks.push(options);
     },
   };
+  return { locator, hovers, clicks };
+}
+
+/** Creates the pointer helpers over a `_createFakeLocator` with `options`. */
+function _createFakePointer(options) {
+  const { locator, hovers, clicks } = _createFakeLocator(options);
+  const overlayCalls = [];
   const pointer = createPointerApi({
     name: "one",
     viewport: VIEWPORT,
@@ -381,8 +388,8 @@ describe("createPointerApi", () => {
     assert.deepEqual(fake.overlayCalls, []);
   });
 
-  /** Puts the fake target in an iframe at (100, 50), drawn at double size. */
-  const _moveIntoIframe = async ({ fake, isCovered }) => {
+  // Puts the fake target in an iframe at (100, 50), drawn at double size.
+  const moveIntoIframe = async ({ fake, isCovered }) => {
     const handle = await fake.locator.elementHandle();
     const frameElement = _createFakeHandle({
       getParts: () => [{ x: 100, y: 50, width: 700, height: 550 }],
@@ -410,17 +417,17 @@ describe("createPointerApi", () => {
     const fake = _createFakePointer({
       parts: [{ x: 10, y: 20, width: 40, height: 30 }],
     });
-    await _moveIntoIframe({ fake, isCovered: false });
+    await moveIntoIframe({ fake, isCovered: false });
     await fake.pointer.click(fake.locator);
     assert.deepEqual(fake.getPoint("clickEffect"), { x: 160, y: 120 });
     assert.deepEqual(fake.hovers, []);
   });
 
-  it("sees that something covers the iframe a target is in", async () => {
+  it("tries to uncover a target when something covers the iframe it is in", async () => {
     const fake = _createFakePointer({
       parts: [{ x: 10, y: 20, width: 40, height: 30 }],
     });
-    await _moveIntoIframe({ fake, isCovered: true });
+    await moveIntoIframe({ fake, isCovered: true });
     await fake.pointer.click(fake.locator);
     assert.deepEqual(fake.hovers, [{ trial: true }]);
   });

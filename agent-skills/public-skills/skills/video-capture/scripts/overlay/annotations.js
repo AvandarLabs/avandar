@@ -157,7 +157,7 @@ const DROPPED_ATTRIBUTE_PATTERN = /^(on.*|autofocus|is|name|style|tabindex)$/i;
 const PSEUDO_ELEMENTS = ["::before", "::after", "::marker", "::placeholder"];
 
 /** Styles that can point at another element by ID, as SVG icons often do. */
-const REFERENCE_PROPS = [
+const REFERENCE_PROPERTIES = [
   "clip-path",
   "fill",
   "filter",
@@ -231,10 +231,11 @@ function _hasNativeLook({ source, copy, computed }) {
   _ensureRoot().appendChild(copy);
   const defaults = getComputedStyle(copy);
   const isNative = [...computed]
-    .filter((prop) => NATIVE_LOOK_PATTERN.test(prop))
-    .every((prop) => {
+    .filter((property) => NATIVE_LOOK_PATTERN.test(property))
+    .every((property) => {
       return (
-        defaults.getPropertyValue(prop) === computed.getPropertyValue(prop)
+        defaults.getPropertyValue(property) ===
+        computed.getPropertyValue(property)
       );
     });
   copy.remove();
@@ -245,9 +246,9 @@ function _hasNativeLook({ source, copy, computed }) {
 function _copyComputedStyles({ source, copy, computed }) {
   const isNative = _hasNativeLook({ source, copy, computed });
   [...computed]
-    .filter((prop) => !isNative || !NATIVE_LOOK_PATTERN.test(prop))
-    .forEach((prop) => {
-      copy.style.setProperty(prop, computed.getPropertyValue(prop));
+    .filter((property) => !isNative || !NATIVE_LOOK_PATTERN.test(property))
+    .forEach((property) => {
+      copy.style.setProperty(property, computed.getPropertyValue(property));
     });
   Object.assign(copy.style, {
     animation: "none",
@@ -309,8 +310,8 @@ function _copyPseudoElements({ source, copy, pseudoRules }) {
       return;
     }
     copy.dataset.vcCopy ??= String(pseudoRules.length);
-    const declarations = [...computed].map((prop) => {
-      return `${prop}:${computed.getPropertyValue(prop)}`;
+    const declarations = [...computed].map((property) => {
+      return `${property}:${computed.getPropertyValue(property)}`;
     });
     pseudoRules.push(
       `[data-vc-copy="${copy.dataset.vcCopy}"]${pseudo}{${[
@@ -328,8 +329,10 @@ function _collectReferences({ source, computed, references }) {
   const href = isSvg
     ? (source.getAttribute("href") ?? source.getAttribute("xlink:href"))
     : null;
-  const ids = REFERENCE_PROPS.map((prop) => {
-    return /url\("?#([^")]+)"?\)/.exec(computed.getPropertyValue(prop))?.[1];
+  const ids = REFERENCE_PROPERTIES.map((property) => {
+    return /url\("?#([^")]+)"?\)/.exec(
+      computed.getPropertyValue(property),
+    )?.[1];
   });
   [...ids, href?.startsWith("#") ? href.slice(1) : null]
     .filter(Boolean)
@@ -458,10 +461,10 @@ function _getListItemNumber(item) {
   if (!list) {
     return null;
   }
-  const items = [...list.querySelectorAll("li")].filter((other) => {
+  const items = [...list.querySelectorAll("li")].filter((candidate) => {
     return (
-      other.closest(listTags) === list &&
-      getComputedStyle(other).display === "list-item"
+      candidate.closest(listTags) === list &&
+      getComputedStyle(candidate).display === "list-item"
     );
   });
   const isReversed = list.getAttribute("reversed") !== null;
@@ -469,10 +472,12 @@ function _getListItemNumber(item) {
   const start = Number.parseInt(list.getAttribute("start"), 10);
   const defaultStart = isReversed ? items.length : 1;
   const firstNumber = Number.isNaN(start) ? defaultStart : start;
-  return items.slice(0, items.indexOf(item) + 1).reduce((previous, other) => {
-    const ownNumber = Number.parseInt(other.getAttribute("value"), 10);
-    return Number.isNaN(ownNumber) ? previous + step : ownNumber;
-  }, firstNumber - step);
+  return items
+    .slice(0, items.indexOf(item) + 1)
+    .reduce((previousNumber, listItem) => {
+      const ownNumber = Number.parseInt(listItem.getAttribute("value"), 10);
+      return Number.isNaN(ownNumber) ? previousNumber + step : ownNumber;
+    }, firstNumber - step);
 }
 
 /**

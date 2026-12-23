@@ -3,7 +3,11 @@ import { isRectInViewport } from "./viewport.mjs";
 
 const POSITION_FOCUS_SIZE = 48;
 
-/** The error for a target the viewer could not see even after a scroll. */
+/**
+ * Creates the error for a target the viewer could not see even after a
+ * scroll. `getVisibleRect` throws it for a whole element, and
+ * `scrollToClickPoint` for the point a click would land on.
+ */
 export function createOutsideViewportError({ locator, viewport }) {
   return new Error(
     `Target for ${locator} is outside the visible viewport (${viewport.width}x${viewport.height}).`,
@@ -30,7 +34,8 @@ export function getClickFocusRectFromTarget({ rect, point, position = null }) {
 
 /**
  * Returns the viewport rect of a located element without scrolling. Throws
- * when the viewer cannot see any of it.
+ * when the viewer cannot see any of it. Use it to measure an element that is
+ * already scrolled into view, for example again after a trial hover.
  */
 export async function getVisibleRect({ locator, viewport }) {
   const rect = await locator.boundingBox();

@@ -11,19 +11,11 @@ const POST_CLICK_SECONDS = 0.3;
 const CLICK_FOCUS_MS = 2500;
 
 /**
- * Creates the helpers a scene uses to act on the app on camera: `moveTo`,
- * `click` and `type`. `createSegment` adds them to the segment.
+ * Creates the function that glides the cursor to where a click on an element
+ * would land, and returns that target.
  */
-export function createPointerApi({
-  name,
-  viewport,
-  page,
-  now,
-  callOverlay,
-  state,
-  overlayState,
-}) {
-  const pointAt = async (locator, { position = null, ...options }) => {
+function _createPointAt({ name, viewport, callOverlay, state, overlayState }) {
+  return async (locator, { position = null, ...options }) => {
     assertSinglePage({ name, state });
     const target = await scrollToClickPoint({
       ...options,
@@ -38,6 +30,15 @@ export function createPointerApi({
     await callOverlay("moveCursor", point.x, point.y);
     return target;
   };
+}
+
+/**
+ * Creates the helpers a scene uses to act on the app on camera: `moveTo`,
+ * `click` and `type`. `createSegment` adds them to the segment.
+ */
+export function createPointerApi(dependencies) {
+  const { name, page, now, callOverlay, state } = dependencies;
+  const pointAt = _createPointAt(dependencies);
   const click = async (locator, options = {}) => {
     const { position, force, timeout } = options;
     const target = await pointAt(locator, { position, force, timeout });

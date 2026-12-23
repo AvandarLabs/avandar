@@ -31,9 +31,9 @@ describe("createOverlayState", () => {
     await overlayState.update({ cursor: { x: 1, y: 2 } });
     await overlayState.update({ caption });
 
-    const newest = { version: 2, caption, cursor: { x: 1, y: 2 } };
-    assert.deepEqual(page.load(), newest);
-    assert.deepEqual(page.load({ isReversed: true }), newest);
+    const newestSeed = { version: 2, caption, cursor: { x: 1, y: 2 } };
+    assert.deepEqual(page.load(), newestSeed);
+    assert.deepEqual(page.load({ isReversed: true }), newestSeed);
     assert.deepEqual(overlayState.get(), { caption, cursor: { x: 1, y: 2 } });
   });
 
@@ -47,7 +47,7 @@ describe("createOverlayState", () => {
     assert.equal(page.load().caption, null);
   });
 
-  it("leaves iframes alone", async () => {
+  it("seeds nothing in an iframe", async () => {
     const page = _createFakePage();
     await createOverlayState(page).update({ cursor: { x: 1, y: 2 } });
     assert.equal(page.load({ isTopWindow: false }), undefined);

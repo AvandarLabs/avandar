@@ -55,8 +55,8 @@ export function createOverlayState(page) {
       await page.addInitScript(
         (seed) => {
           // Every earlier seed runs too, in an order Playwright leaves open.
-          const current = window.__videoCaptureSeed;
-          const isNewer = !current || current.version < seed.version;
+          const currentSeed = window.__videoCaptureSeed;
+          const isNewer = !currentSeed || currentSeed.version < seed.version;
           if (window.top === window.self && isNewer) {
             window.__videoCaptureSeed = seed;
           }

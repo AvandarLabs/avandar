@@ -12,6 +12,26 @@ import { describe, it } from "node:test";
 import { buildVideo } from "../lib/build-video/build-video.mjs";
 import { withTempDir } from "./helpers/with-temp-dir.mjs";
 
+function _writeFakeFfprobe({
+  toolPath,
+  mp4Duration,
+  mp4Size,
+  recordingDuration,
+}) {
+  writeFileSync(
+    toolPath,
+    [
+      `#!${process.execPath}`,
+      "const isSizeProbe = process.argv.includes('stream=width,height');",
+      "const isMp4 = process.argv.at(-1).endsWith('.mp4');",
+      `const mp4Output = isSizeProbe ? "${mp4Size}" : "${mp4Duration}";`,
+      `const recordingOutput = isSizeProbe ? "320x200" : "${recordingDuration}";`,
+      "console.log(isMp4 ? mp4Output : recordingOutput);",
+      "",
+    ].join("\n"),
+  );
+}
+
 /**
  * Runs `run` with a fake ffmpeg and ffprobe. `mp4Duration` and `mp4Size` are
  * what ffprobe prints for an encoded mp4, and `recordingDuration` what it
@@ -32,18 +52,12 @@ function _withFakeMediaTools(
     fakeFfmpeg,
     `#!${process.execPath}\nimport { writeFileSync } from "node:fs";\nwriteFileSync(process.argv.at(-1), "new-encoded-mp4");\n`,
   );
-  writeFileSync(
-    fakeFfprobe,
-    [
-      `#!${process.execPath}`,
-      "const isSizeProbe = process.argv.includes('stream=width,height');",
-      "const isMp4 = process.argv.at(-1).endsWith('.mp4');",
-      `const mp4Output = isSizeProbe ? "${mp4Size}" : "${mp4Duration}";`,
-      `const recordingOutput = isSizeProbe ? "320x200" : "${recordingDuration}";`,
-      "console.log(isMp4 ? mp4Output : recordingOutput);",
-      "",
-    ].join("\n"),
-  );
+  _writeFakeFfprobe({
+    toolPath: fakeFfprobe,
+    mp4Duration,
+    mp4Size,
+    recordingDuration,
+  });
   chmodSync(fakeFfmpeg, 0o755);
   chmodSync(fakeFfprobe, 0o755);
   const originalFfmpeg = process.env.FFMPEG;
