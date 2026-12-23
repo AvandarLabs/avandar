@@ -22,6 +22,7 @@ import {
   formatBuildFailure,
   isExistingRegularFile,
   printBuildSummary,
+  toWritableError,
   tryRemoveStageDir,
 } from "./lib/build-video.mjs";
 import { MODES, buildOverlayScript } from "./lib/overlay-script.mjs";
@@ -289,12 +290,13 @@ async function _main() {
         message: cleanupError.message ?? String(cleanupError),
       });
     }
-  } catch (error) {
+  } catch (thrown) {
+    const error = toWritableError(thrown);
     if (!result && error.priorVideoUntouched === undefined && hadPriorVideo) {
       error.priorVideoUntouched = true;
       error.staleVideoPath = existingVideoPath;
     }
-    if (stageDir && !error.rollbackFailed) {
+    if (stageDir && !error.backupDir) {
       const cleanupError = tryRemoveStageDir(stageDir);
       if (cleanupError) {
         error.leftoverStageDirs = [

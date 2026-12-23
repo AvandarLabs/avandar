@@ -16,6 +16,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { dirname, join } from "node:path";
+import { inspect } from "node:util";
 import {
   assertSafeName,
   assertSafeRealPath,
@@ -80,6 +81,19 @@ export function tryRemoveStageDir(stageDir) {
   }
 }
 
+/**
+ * Returns `thrown` when it is an Error that accepts new properties. Anything
+ * else (null, a string, a frozen Error) is wrapped in a new Error, so callers
+ * can record recovery details on whatever a scene throws.
+ */
+export function toWritableError(thrown) {
+  if (thrown instanceof Error && Object.isExtensible(thrown)) {
+    return thrown;
+  }
+  const message = typeof thrown === "string" ? thrown : inspect(thrown);
+  return new Error(message, { cause: thrown });
+}
+
 /** Formats a build or capture failure message with accurate recovery notes. */
 export function formatBuildFailure(error) {
   const notes = [];
@@ -88,15 +102,16 @@ export function formatBuildFailure(error) {
       `Note: existing ${error.staleVideoPath} is from an earlier run and was left untouched.`,
     );
   }
-  if (error?.rollbackFailed && error?.backupDir) {
+  if (error?.rollbackFailed) {
     const targets = error.unrecoveredTargets?.length
       ? ` (${error.unrecoveredTargets.join(", ")})`
       : "";
-    notes.push(
-      `Recovery: rollback failed${targets}; backup files were kept in ${error.backupDir}.`,
-    );
+    const backups = error.backupDir
+      ? `backup files were kept in ${error.backupDir}`
+      : "there was no earlier version to restore";
+    notes.push(`Recovery: rollback failed${targets}; ${backups}.`);
   }
-  if (error?.leftoverStageDirs?.length && !error?.rollbackFailed) {
+  if (error?.leftoverStageDirs?.length && !error?.backupDir) {
     notes.push(
       `Note: temporary staging ${error.leftoverStageDirs.length === 1 ? "directory" : "directories"} ${error.leftoverStageDirs.join(", ")} could not be removed automatically.`,
     );
@@ -331,8 +346,9 @@ function _validateCommitOperations({ baseDir, operations }) {
  * rollback-safe transaction. Validates every source, target kind, symlink
  * boundary, and writable parent before mutating anything; backs up every
  * existing target before placing any new output, and rolls back all swaps if
- * any rename fails. When rollback itself fails, records `backupDir` and every
- * unrecovered target path on the thrown error so callers preserve backups.
+ * any rename fails. When rollback itself fails, records every target still
+ * unrecovered on the thrown error, plus `backupDir` when it still holds a
+ * backup, so callers preserve it.
  */
 export function commitPaths({
   baseDir,
@@ -362,27 +378,33 @@ export function commitPaths({
       promoted.push(op);
     }
   } catch (error) {
-    const unrecoveredTargets = [];
+    const unrecoveredTargets = new Set();
+    let hasRetainedBackups = false;
     for (const op of [...promoted].reverse()) {
       try {
         rename(op.targetPath, op.sourcePath);
       } catch {
-        unrecoveredTargets.push(op.targetPath);
+        unrecoveredTargets.add(op.targetPath);
       }
     }
     for (const entry of [...backups].reverse()) {
       try {
         rename(entry.backupPath, entry.targetPath);
+        // The restore replaced whatever a failed reversal left behind.
+        unrecoveredTargets.delete(entry.targetPath);
       } catch {
-        unrecoveredTargets.push(entry.targetPath);
+        unrecoveredTargets.add(entry.targetPath);
+        hasRetainedBackups = true;
       }
     }
-    const uniqueUnrecovered = [...new Set(unrecoveredTargets)];
-    error.rollbackFailed = uniqueUnrecovered.length > 0;
+    error.rollbackFailed = unrecoveredTargets.size > 0;
     if (error.rollbackFailed) {
+      error.unrecoveredTargets = [...unrecoveredTargets];
+      error.message = `${error.message} Rollback failed for ${error.unrecoveredTargets.join(", ")}.`;
+    }
+    if (hasRetainedBackups) {
       error.backupDir = backupDir;
-      error.unrecoveredTargets = uniqueUnrecovered;
-      error.message = `${error.message} Rollback failed for ${uniqueUnrecovered.join(", ")}; backup files were preserved in "${backupDir}".`;
+      error.message = `${error.message} Backup files were preserved in "${backupDir}".`;
     }
     throw error;
   }
@@ -517,7 +539,7 @@ export function buildVideo({
     };
   } catch (error) {
     if (error.rollbackFailed) {
-      preserveStageDir = true;
+      preserveStageDir = Boolean(error.backupDir);
       error.priorVideoUntouched = false;
     } else if (hadPriorVideo && !committed) {
       error.priorVideoUntouched = true;

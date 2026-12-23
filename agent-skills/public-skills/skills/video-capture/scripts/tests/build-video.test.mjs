@@ -1,11 +1,12 @@
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import {
   chmodSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
+  readdirSync,
   renameSync,
   rmSync,
   symlinkSync,
@@ -197,6 +198,121 @@ describe("commitPaths", () => {
       const formatted = formatBuildFailure(caught);
       assert.match(formatted, /Recovery: rollback failed/);
       assert.doesNotMatch(formatted, /was left untouched/);
+    });
+  });
+
+  it("reports a clean rollback when restoring a backup recovers a target whose reversal failed", () => {
+    withTempDir((root) => {
+      const outDir = join(root, "out");
+      const stageDir = join(outDir, ".stage");
+      mkdirSync(stageDir, { recursive: true });
+
+      const mp4Target = join(outDir, "demo.mp4");
+      const srtTarget = join(outDir, "demo.srt");
+      writeFileSync(mp4Target, "old-mp4");
+      writeFileSync(srtTarget, "old-srt");
+      const mp4Stage = join(stageDir, "demo.mp4");
+      const srtStage = join(stageDir, "demo.srt");
+      writeFileSync(mp4Stage, "new-mp4");
+      writeFileSync(srtStage, "new-srt");
+
+      const flakyRename = (from, to) => {
+        if (from === srtStage && to === srtTarget) {
+          throw new Error("Simulated promotion failure on SRT");
+        }
+        if (from === mp4Target && to === mp4Stage) {
+          throw new Error("Simulated reversal failure on MP4");
+        }
+        return renameSync(from, to);
+      };
+
+      let caught = null;
+      try {
+        commitPaths({
+          baseDir: outDir,
+          backupDir: stageDir,
+          rename: flakyRename,
+          operations: [
+            {
+              sourcePath: mp4Stage,
+              targetPath: mp4Target,
+              expectedKind: "file",
+              label: "video path",
+            },
+            {
+              sourcePath: srtStage,
+              targetPath: srtTarget,
+              expectedKind: "file",
+              label: "SRT path",
+            },
+          ],
+        });
+      } catch (error) {
+        caught = error;
+      }
+
+      assert.ok(caught);
+      assert.equal(readFileSync(mp4Target, "utf8"), "old-mp4");
+      assert.equal(readFileSync(srtTarget, "utf8"), "old-srt");
+      assert.equal(caught.rollbackFailed, false);
+      assert.equal(caught.unrecoveredTargets, undefined);
+      assert.equal(caught.backupDir, undefined);
+      assert.equal(caught.message, "Simulated promotion failure on SRT");
+    });
+  });
+
+  it("does not claim backups were kept when the unrecovered target never had one", () => {
+    withTempDir((root) => {
+      const outDir = join(root, "out");
+      const stageDir = join(outDir, ".stage");
+      mkdirSync(stageDir, { recursive: true });
+
+      const mp4Target = join(outDir, "demo.mp4");
+      const srtTarget = join(outDir, "demo.srt");
+      const mp4Stage = join(stageDir, "demo.mp4");
+      const srtStage = join(stageDir, "demo.srt");
+      writeFileSync(mp4Stage, "new-mp4");
+      writeFileSync(srtStage, "new-srt");
+
+      const flakyRename = (from, to) => {
+        if (from === srtStage || from === mp4Target) {
+          throw new Error("Simulated rename failure");
+        }
+        return renameSync(from, to);
+      };
+
+      let caught = null;
+      try {
+        commitPaths({
+          baseDir: outDir,
+          backupDir: stageDir,
+          rename: flakyRename,
+          operations: [
+            {
+              sourcePath: mp4Stage,
+              targetPath: mp4Target,
+              expectedKind: "file",
+              label: "video path",
+            },
+            {
+              sourcePath: srtStage,
+              targetPath: srtTarget,
+              expectedKind: "file",
+              label: "SRT path",
+            },
+          ],
+        });
+      } catch (error) {
+        caught = error;
+      }
+
+      assert.ok(caught);
+      assert.equal(caught.rollbackFailed, true);
+      assert.deepEqual(caught.unrecoveredTargets, [mp4Target]);
+      assert.equal(caught.backupDir, undefined);
+      const formatted = formatBuildFailure(caught);
+      assert.match(formatted, /Recovery: rollback failed \(.*demo\.mp4\)/);
+      assert.doesNotMatch(formatted, /backup files were/);
     });
   });
 
@@ -421,6 +537,48 @@ describe("buildVideo failure and cleanup boundaries", () => {
         /is from an earlier run and was left untouched/,
       );
       assert.equal(readFileSync(capturePriorMp4, "utf8"), "prior-capture-mp4");
+    });
+  });
+
+  it("removes the capture stage and keeps the untouched note when a scene throws a value that cannot carry properties", () => {
+    withTempDir((root) => {
+      const playwrightDir = join(root, "node_modules", "playwright");
+      mkdirSync(playwrightDir, { recursive: true });
+      writeFileSync(
+        join(playwrightDir, "index.js"),
+        "exports.chromium = { launch: async () => ({ close: async () => {} }) };\n",
+      );
+      const outDir = join(root, "out");
+      mkdirSync(outDir, { recursive: true });
+      const priorMp4 = join(outDir, "demo.mp4");
+      writeFileSync(priorMp4, "prior-mp4");
+      const scenePath = join(root, "scene.mjs");
+
+      const thrownValues = [
+        { expression: "null", shown: /null/ },
+        { expression: '"scene gave up"', shown: /scene gave up/ },
+        {
+          expression: 'Object.freeze(new Error("frozen failure"))',
+          shown: /frozen failure/,
+        },
+      ];
+      for (const { expression, shown } of thrownValues) {
+        writeFileSync(
+          scenePath,
+          `export const video = { name: "demo" };\nexport default async function record() { throw ${expression}; }\n`,
+        );
+        const { status, stderr } = spawnSync(
+          process.execPath,
+          [CAPTURE_SCRIPT, scenePath, "--out", outDir],
+          { cwd: root, encoding: "utf8" },
+        );
+        assert.equal(status, 1);
+        assert.doesNotMatch(stderr, /TypeError/);
+        assert.match(stderr, shown);
+        assert.match(stderr, /is from an earlier run and was left untouched/);
+        assert.deepEqual(readdirSync(outDir), ["demo.mp4"]);
+        assert.equal(readFileSync(priorMp4, "utf8"), "prior-mp4");
+      }
     });
   });
 });
