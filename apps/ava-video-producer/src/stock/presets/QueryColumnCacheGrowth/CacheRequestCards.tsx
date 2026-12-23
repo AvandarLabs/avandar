@@ -1,18 +1,14 @@
 import { CacheRequestCard } from "./CacheRequestCard";
+import type { CacheScene } from "./getCacheSceneFromFrame";
 import type { Input } from "./QueryColumnCacheGrowth.schema";
 import type { ReactNode } from "react";
 
-type Props = {
-  input: Input;
-  frame: number;
-  accent: string;
-};
-/**
- * Two authored request cards retain their labels through the coverage checks.
- */
+type Props = { input: Input; scene: CacheScene; accent: string };
+
+/** Both requests. Each gets its check once the table holds its columns. */
 export function CacheRequestCards({
   input,
-  frame,
+  scene,
   accent,
 }: Readonly<Props>): ReactNode {
   return (
@@ -23,7 +19,8 @@ export function CacheRequestCards({
           // react-doctor-disable-next-line no-array-index-as-key
           <CacheRequestCard
             key={index}
-            {...{ request, index, frame, accent }}
+            {...{ request, index, accent }}
+            isAnswered={index === 0 ? scene.isCovered : scene.isCommitted}
           />
         );
       })}

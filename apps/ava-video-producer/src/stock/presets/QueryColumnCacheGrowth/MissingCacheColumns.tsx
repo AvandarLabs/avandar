@@ -1,28 +1,36 @@
-import { propEq } from "@avandar/utils";
+import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { useCachedRelationPresentation } from "./CachedRelation/useCachedRelationPresentation";
+import {
+  COLUMN_WIDTH,
+  getColumnIndexFromInput,
+  type CacheScene,
+} from "./getCacheSceneFromFrame";
 import { MissingCacheColumnCard } from "./MissingCacheColumnCard";
 import type { Input } from "./QueryColumnCacheGrowth.schema";
 import type { ReactNode } from "react";
 
-type Props = {
-  input: Input;
-  missingIds: string[];
-};
-/**
- * Missing column labels remain explicit independently of set-notation display.
- */
+type Props = { input: Input; scene: CacheScene };
+
+/** The columns still to be read, each in the place where it will be added. */
 export function MissingCacheColumns({
   input,
-  missingIds,
+  scene,
 }: Readonly<Props>): ReactNode {
+  const { tableFrame, table, style } = useCachedRelationPresentation({ scene });
+  const scales = GraphicThemeHooks.useGraphicShapeScales();
+  const numColumns = scene.original.length + scene.missing.length;
   return (
     <g>
-      {missingIds.map((id, index) => {
-        const columnIndex = input.columns.findIndex(propEq("id", id));
-        const column = input.columns[columnIndex];
+      {scene.missing.map((column, index) => {
         return (
           <MissingCacheColumnCard
-            key={id}
-            {...{ column, index, columnIndex }}
+            key={column.id}
+            column={column}
+            index={scene.original.length + index}
+            columnIndex={getColumnIndexFromInput({ input, column })}
+            height={tableFrame.height}
+            gridStroke={scales.stroke(style.gridStrokeWidth) / 2}
+            table={{ ...table, width: numColumns * COLUMN_WIDTH }}
           />
         );
       })}

@@ -1,64 +1,44 @@
-import { StockRect } from "../../../primitives/StockRect";
 import { CacheColumn } from "../CacheColumn";
+import {
+  getColumnIndexFromInput,
+  type CacheScene,
+} from "../getCacheSceneFromFrame";
+import { AddedColumnsOutline } from "./AddedColumnsOutline";
 import { CachedRelationFrame } from "./CachedRelationFrame";
 import { useCachedRelationPresentation } from "./useCachedRelationPresentation";
-import type { getCacheSceneFromFrame } from "../getCacheSceneFromFrame";
 import type { Input } from "../QueryColumnCacheGrowth.schema.ts";
 import type { ReactNode } from "react";
 
-type Props = {
-  input: Input;
-  scene: ReturnType<typeof getCacheSceneFromFrame>;
-  frame: number;
-  accent: string;
-};
-/**
- * One table widens its existing row strips, never joining or deduplicating
- * rows.
- */
-export function CachedRelation(props: Readonly<Props>): ReactNode {
-  const presentation = useCachedRelationPresentation(props);
+type Props = { input: Input; scene: CacheScene; accent: string };
 
+/**
+ * The one cached table. It widens without joining or merging rows, and an
+ * outline marks the columns that were just added until it fades.
+ */
+export function CachedRelation({
+  input,
+  scene,
+  accent,
+}: Readonly<Props>): ReactNode {
+  const { table } = useCachedRelationPresentation({ scene });
   return (
     <g>
-      <CachedRelationFrame {...presentation} />
-      {Array.from({ length: props.scene.rowCount }, (_, rowIndex) => {
-        return (
-          <StockRect
-            key={rowIndex}
-            data-cache-row={rowIndex}
-            x={60}
-            y={334 + rowIndex * 44}
-            width={props.scene.width}
-            height={44}
-            fill="none"
-            stroke={presentation.color.line}
-            strokeWidth={presentation.scales.stroke(
-              presentation.style.gridStrokeWidth,
-            )}
-          />
-        );
-      })}
-      {presentation.columns.map((column, index) => {
-        // The schema permits at most five cached columns. A
-        // per-frame Set costs more than the bounded lookup in
-        // measurement.
-        // react-doctor-disable-next-line js-set-map-lookups
-        const isAdded = !props.input.cachedColumnIds.includes(column.id);
+      <CachedRelationFrame scene={scene} />
+      {scene.held.map((column, index) => {
         return (
           <CacheColumn
             key={column.id}
             column={column}
-            table={presentation.table}
-            columnIndex={props.input.columns.indexOf(column)}
+            table={table}
+            columnIndex={getColumnIndexFromInput({ input, column })}
             index={index}
-            rowCount={props.scene.rowCount}
-            isAdded={isAdded}
-            growth={props.scene.growth}
-            accent={props.accent}
+            rowCount={scene.rowCount}
+            isAdded={index >= scene.original.length}
+            accent={accent}
           />
         );
       })}
+      <AddedColumnsOutline scene={scene} accent={accent} />
     </g>
   );
 }
