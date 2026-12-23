@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
+import { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
 import { POINT_AGGREGATE_ROW_THRESHOLD } from "@/clients/maps/MapLayerSpatialQuery/PointAggregate/PointAggregate.constants";
 import {
   createQueryResult,
@@ -15,7 +16,6 @@ import {
   getFeatures,
   JITTER,
 } from "./compileMapSnapshot.testHelpers";
-import type { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
 import type { UnknownRow } from "@/clients/DuckDbClient/DuckDbClient";
 
 const { runQueryMock } = vi.hoisted(() => {
@@ -99,16 +99,37 @@ function _withCountryCategories(layer: MapLayer.Standard): MapLayer.T {
   };
 }
 
-/** Runs the layer's real SQL over rows that all sit at one exact point. */
-function _executeAgainstCoincidentRows(layer: MapLayer.T): void {
+/** A point layer whose popup is empty and whose color column is `name`. */
+function _createReservedColorLayer(name: string): MapLayer.T {
+  const base = createQueryableLayer();
+  return _withCountryCategories({
+    ...base,
+    source: {
+      ...base.source,
+      queryColumns: [...base.source.queryColumns, createTextQueryColumn(name)],
+    },
+    popup: { columnIds: [], action: undefined },
+  });
+}
+
+/**
+ * Runs the layer's real SQL over rows that all sit at one exact point. The
+ * layer queries its latitude, longitude, and country columns in that order.
+ */
+function _executeAgainstCoincidentRows({
+  layer,
+  rowCount = ROW_COUNT,
+}: Readonly<{ layer: MapLayer.T; rowCount?: number }>): void {
+  const [latitudeName, longitudeName, countryName] =
+    layer.source.queryColumns.map(QueryColumn.getDerivedColumnName);
   runQueryMock.mockImplementation(async ({ rawSql }: { rawSql: string }) => {
     const rows = await withDuckDb(async (connection) => {
       await connection.run(
         `CREATE TABLE "${layer.source.dataSource!.id}" AS
-          SELECT ${EXACT_LATITUDE}::DOUBLE AS "${RESERVED_NAME}",
-            ${EXACT_LONGITUDE}::DOUBLE AS lon,
-            'CAN' AS country
-          FROM range(${ROW_COUNT})`,
+          SELECT ${EXACT_LATITUDE}::DOUBLE AS "${latitudeName}",
+            ${EXACT_LONGITUDE}::DOUBLE AS "${longitudeName}",
+            'CAN' AS "${countryName}"
+          FROM range(${rowCount})`,
       );
       return (await connection.runAndReadAll(rawSql)).getRowObjects();
     });
@@ -141,7 +162,7 @@ describe("compileMapSnapshot with a coordinate column named like a category valu
     "publishes no exact latitude for an aggregated, displaced layer ($colorType color)",
     async ({ withColor }) => {
       const layer = withColor(_createReservedLatitudeLayer());
-      _executeAgainstCoincidentRows(layer);
+      _executeAgainstCoincidentRows({ layer });
 
       const snapshot = await compileTestSnapshot(compileMapSnapshot, [layer]);
 
@@ -159,7 +180,7 @@ describe("compileMapSnapshot with a coordinate column named like a category valu
 
   it("still colors an aggregated cell by its most common category, in the snapshot and on the public page", async () => {
     const layer = _withCountryCategories(_createReservedLatitudeLayer());
-    _executeAgainstCoincidentRows(layer);
+    _executeAgainstCoincidentRows({ layer });
 
     const snapshot = await compileTestSnapshot(compileMapSnapshot, [layer]);
 
@@ -179,5 +200,38 @@ describe("compileMapSnapshot with a coordinate column named like a category valu
       { type: "value", color: "#0072b2", label: "USA", count: 0 },
       { type: "value", color: "#e69f00", label: "CAN", count: 1 },
     ]);
+  });
+});
+
+describe("compileMapSnapshot with a hidden color column named like a render property", () => {
+  beforeEach(() => {
+    runQueryMock.mockReset();
+  });
+
+  it.each(["point_count", "__avandar_value"])(
+    "publishes the class but not the value of a color column named %s",
+    async (name) => {
+      const layer = _createReservedColorLayer(name);
+      _executeAgainstCoincidentRows({ layer, rowCount: 1 });
+
+      const snapshot = await compileTestSnapshot(compileMapSnapshot, [layer]);
+
+      expect(getFeatures(snapshot)[0]!.properties).toEqual({
+        __avandar_class_index: 1,
+      });
+    },
+  );
+
+  it("still publishes a cell's row count when the color column is named point_count", async () => {
+    const layer = _createReservedColorLayer("point_count");
+    _executeAgainstCoincidentRows({ layer });
+
+    const snapshot = await compileTestSnapshot(compileMapSnapshot, [layer]);
+
+    expect(getFeatures(snapshot)[0]!.properties).toEqual({
+      __avandar_class_index: 1,
+      point_count: ROW_COUNT,
+      point_count_abbreviated: "10k",
+    });
   });
 });

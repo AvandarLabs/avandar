@@ -258,12 +258,10 @@ describe("compileMapSnapshot with a source column named like the computed catego
 
   it("keeps adjacent BIGINT categories apart on a geometry-column layer", async () => {
     const colored = _createGeometryColoredLayer();
-    const name = CategoryValueProperty.getNameFromLayer(colored)!;
     _executeAgainstShapePoints(colored);
 
     const snapshot = await compileTestSnapshot(compileMapSnapshot, [colored]);
 
-    expect(snapshot.layers[0]?.categoryValueName).toBe(name);
     expect(_getPublicLegendCounts(snapshot)).toEqual([
       ["9007199254740992", 2],
       ["9007199254740993", 1],

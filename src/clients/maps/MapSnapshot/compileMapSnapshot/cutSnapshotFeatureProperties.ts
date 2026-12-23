@@ -25,47 +25,57 @@ const RENDER_PROPERTY_NAMES: readonly string[] = [
   PointAggregateProperties.abbreviated,
 ];
 
-/** The column a layer's classified color reads, which the renderer needs. */
-function _getColorValueColumnName(layer: MapLayer.T): string | undefined {
-  const { symbology } = layer;
-  if (
-    !("color" in symbology) ||
-    symbology.color.type === "single" ||
-    symbology.color.value.type !== "queryColumn"
-  ) {
-    return undefined;
-  }
-  return getMapLayerColumnNameById(layer, symbology.color.value.column);
-}
-
 /** The popup's columns, with "all fields" meaning every queried column. */
 function _getPopupPropertyNames(layer: MapLayer.T): readonly string[] {
-  const propertyNames = MapLayer.toPropertyColumnNames(layer);
-  return propertyNames === "all"
+  const popupNames = MapLayer.toPopupColumnNames(layer);
+  return popupNames === "all"
     ? layer.source.queryColumns.map(QueryColumn.getDerivedColumnName)
-    : propertyNames;
+    : popupNames;
+}
+
+/**
+ * The reserved properties a feature of `layer` may carry for the renderer. A
+ * color column can have a reserved name, and the property then holds the
+ * column's value unless the map computed it: a class index always is, and an
+ * aggregated cell carries only computed properties.
+ */
+function _getRenderPropertyNames(
+  options: Readonly<{ layer: MapLayer.T; isAggregated: boolean }>,
+): string[] {
+  const { layer, isAggregated } = options;
+  const colorColumnId = MapLayer.getClassifiedColorColumnId(layer);
+  const colorColumnName = colorColumnId
+    ? getMapLayerColumnNameById(layer, colorColumnId)
+    : undefined;
+  return RENDER_PROPERTY_NAMES.filter((name) => {
+    return (
+      isAggregated ||
+      name === MapLayerSpatialFeatureProperties.classIndex ||
+      name !== colorColumnName
+    );
+  });
 }
 
 /**
  * Every property name a published feature of `layer` may carry. A forbidden
  * column stays out even when it is named like a property the renderer reads.
+ * A color column the popup leaves out stays out too: a published feature is
+ * painted by its class index, so its color value would only be disclosed.
  */
 function _getAllowedPropertyNames({
   layer,
   placesDatasetIds,
-  categoryValueName,
+  isAggregated,
 }: {
   layer: MapLayer.T;
   placesDatasetIds: ReadonlySet<Dataset.Id>;
-  categoryValueName: string | undefined;
+  isAggregated: boolean;
 }): ReadonlySet<string> {
   const forbidden = getForbiddenMapPropertyNames(layer, placesDatasetIds);
   const candidates = [
     ..._getPopupPropertyNames(layer),
     getPaintValueColumnName(layer),
-    _getColorValueColumnName(layer),
-    categoryValueName,
-    ...RENDER_PROPERTY_NAMES,
+    ..._getRenderPropertyNames({ layer, isAggregated }),
   ].filter(isDefined);
   return new Set(
     candidates.filter((name) => {
@@ -75,8 +85,8 @@ function _getAllowedPropertyNames({
 }
 
 /**
- * Cuts each feature's properties to what the layer's popup shows, what its
- * paint reads, and the reserved properties the renderer needs. A bound
+ * Cuts each feature's properties to what the layer's popup shows, what sizes
+ * or weights it, and the reserved properties the renderer needs. A bound
  * geometry, latitude, or longitude column and a places layer's `place_id`
  * are never kept, even when the popup lists them.
  *
@@ -84,8 +94,8 @@ function _getAllowedPropertyNames({
  * fields covers every column the viewer would see.
  * @param options.featureCollection The features the layer draws.
  * @param options.placesDatasetIds The workspace's places datasets.
- * @param options.categoryValueName The property that holds a category value
- * the layer's query computed, if any.
+ * @param options.isAggregated True when DuckDB aggregated the layer's points
+ * into cells.
  * @returns The features with only allowed properties.
  */
 export function cutSnapshotFeatureProperties(
@@ -93,13 +103,13 @@ export function cutSnapshotFeatureProperties(
     layer: MapLayer.T;
     featureCollection: GeoJSON.FeatureCollection;
     placesDatasetIds: ReadonlySet<Dataset.Id>;
-    categoryValueName: string | undefined;
+    isAggregated: boolean;
   }>,
 ): GeoJSON.FeatureCollection {
   const allowed = _getAllowedPropertyNames({
     layer: options.layer,
     placesDatasetIds: options.placesDatasetIds,
-    categoryValueName: options.categoryValueName,
+    isAggregated: options.isAggregated,
   });
   return {
     ...options.featureCollection,

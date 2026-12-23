@@ -176,6 +176,7 @@ async function _compileLayer(
     stack: context.stack,
     featureCollection: render.featureCollection,
   });
+  const aggregation = data.type === "rows" ? data.aggregation : undefined;
   return {
     snapshotLayer: {
       layerId: layer.id,
@@ -183,10 +184,9 @@ async function _compileLayer(
         layer,
         featureCollection: protectedFeatures,
         placesDatasetIds: options.placesDatasetIds,
-        categoryValueName: render.categoryValueName,
+        isAggregated: aggregation !== undefined,
       }),
-      aggregation: data.type === "rows" ? data.aggregation : undefined,
-      categoryValueName: render.categoryValueName,
+      aggregation,
     },
     legendUpdate: render.legendUpdate,
   };
