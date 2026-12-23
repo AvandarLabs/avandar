@@ -2,6 +2,10 @@ import assert from "node:assert/strict";
 import { createElement, type ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import {
+  getDrawnStockPaintFromMarkup,
+  type DrawnText,
+} from "../../../../../tests/helpers/getDrawnStockPaintFromMarkup/getDrawnStockPaintFromMarkup";
+import {
   makeVideoThemeSourceFromStockThemeExtreme,
   STOCK_THEME_EXTREMES,
   type StockThemeExtreme,
@@ -206,14 +210,18 @@ function _getInk({
   return ink.left < ink.right && ink.top < ink.bottom ? ink : undefined;
 }
 
-function _getCopies(markup: string): DrawnCopy[] {
-  const clips = new Map(
+function _getClips(markup: string): Map<string, Box> {
+  return new Map(
     [...markup.matchAll(/<clipPath id="([^"]*)"[^>]*>(<rect [^>]*>)/g)].map(
       ([, id, rect]) => {
         return [id, _getRectBox(rect)];
       },
     ),
   );
+}
+
+function _getCopies(markup: string): DrawnCopy[] {
+  const clips = _getClips(markup);
   return [
     ...markup.matchAll(
       /<g([^>]*)><g data-transfer-copy="([^"]*)">(<rect [^>]*>)/g,
@@ -231,6 +239,37 @@ function _getCopies(markup: string): DrawnCopy[] {
         : undefined,
     };
   });
+}
+
+/** The markup of a group from its start to its own closing tag. */
+function _getGroup({
+  markup,
+  start,
+}: Readonly<{ markup: string; start: number }>): string {
+  const tags = [...markup.slice(start).matchAll(/<(\/?)g\b[^>]*>/g)];
+  const depths = tags.reduce<number[]>((all, [, closing]) => {
+    return [...all, (all.at(-1) ?? 0) + (closing ? -1 : 1)];
+  }, []);
+  const last = tags[depths.indexOf(0)];
+  return markup.slice(start, start + last.index + last[0].length);
+}
+
+/** The names and IDs of the copies, each with the clip it is seen through. */
+export function getCopyTextsFromMarkup(
+  markup: string,
+): Array<{ text: DrawnText; clip: Box | undefined }> {
+  const clips = _getClips(markup);
+  return [...markup.matchAll(/<g([^>]*)>(?=<g data-transfer-copy=)/g)].flatMap(
+    ({ 0: tag, 1: group, index }) => {
+      const card = _getGroup({ markup, start: index + tag.length });
+      const clipId = group.match(/clip-path="url\(#([^)]*)\)"/)?.[1];
+      return getDrawnStockPaintFromMarkup(`<svg>${card}</svg>`).texts.map(
+        (text) => {
+          return { text, clip: clipId ? clips.get(clipId) : undefined };
+        },
+      );
+    },
+  );
 }
 
 /** Reads the folio, copies, hand and benches out of one smooth-line frame. */

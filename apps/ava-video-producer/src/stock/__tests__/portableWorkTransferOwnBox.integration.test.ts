@@ -70,7 +70,7 @@ test("Portable Work Transfer refuses text on seeded rough paper and cover outlin
   const edge = classic
     .draw()
     .match(
-      /data-artifact-body="a" data-rough-box="3"><path d="M([\d.]+) ([\d.]+) L([\d.]+) ([\d.]+)/u,
+      /data-artifact-body="a" data-rough-box="3"><g><rect[^>]*><\/rect><g data-rough-shape="[\d.]+"><path d="M([\d.]+) ([\d.]+) L([\d.]+) ([\d.]+)/u,
     );
   assert.ok(edge);
   const [, rawLeft, rawLeftY, rawRight, rawRightY] = edge;
@@ -78,7 +78,7 @@ test("Portable Work Transfer refuses text on seeded rough paper and cover outlin
     Number(rawLeftY) +
     ((89 - Number(rawLeft)) / (Number(rawRight) - Number(rawLeft))) *
       (Number(rawRightY) - Number(rawLeftY));
-  assert.ok(paperTopAtFirstGlyph > 220 && paperTopAtFirstGlyph < 221);
+  assert.ok(paperTopAtFirstGlyph > 210 && paperTopAtFirstGlyph < 211.5);
   const curated = exerciseBatch01Paint(REQUEST, [patch], 150, "figtree-studio");
   assert.equal(curated.report.ok, false);
   [

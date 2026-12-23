@@ -5,11 +5,16 @@ import {
   getDrawnStockPaintFromMarkup,
   type DrawnText,
 } from "../../../../../tests/helpers/getDrawnStockPaintFromMarkup/getDrawnStockPaintFromMarkup";
+import { getScopedVideoThemeSource } from "../../../../videoTheme/VideoThemeScope/getScopedVideoThemeSource/getScopedVideoThemeSource";
+import { getRenderedTextFitReport } from "../../../textFit/getRenderedTextFitReport/getRenderedTextFitReport";
 import {
   drawTransfer,
   getBoxGap,
+  getCopyTextsFromMarkup,
   getTransferFrameFromMarkup,
   INPUTS,
+  isInside,
+  THEME_SOURCES,
 } from "./transferStage";
 import type { Input } from "../PortableWorkTransfer.schema";
 import type { Box } from "./transferStage";
@@ -30,8 +35,13 @@ function _makeFilledInput(character: string): Input {
       // Two tools need two names.
       destination: fill(dense.tools.destination).slice(1),
     },
-    artifacts: dense.artifacts.map((artifact) => {
-      return { ...artifact, label: fill(artifact.label) };
+    artifacts: dense.artifacts.map((artifact, index) => {
+      return {
+        ...artifact,
+        // Every work needs its own ID.
+        id: `${fill(artifact.id).slice(1)}${index}`,
+        label: fill(artifact.label),
+      };
     }),
     labels: {
       originals: fill(dense.labels.originals),
@@ -51,6 +61,11 @@ const TEXT_INPUTS: Record<string, Input> = {
   "at signs": _makeFilledInput("@"),
   ideographs: _makeFilledInput("界"),
 };
+
+/** Every second frame while copies stand in the folio in Tool B. */
+const FRAMES_WHILE_OPEN = Array.from({ length: 12 }, (_, index) => {
+  return 125 + 2 * index;
+});
 
 /** Loaded and open, carried and closed, unloaded, and left closed. */
 const STAGES = [
@@ -120,6 +135,46 @@ CLEARANCE_CASES.forEach(({ themeName, inputName, input }) => {
   });
 });
 
+CLEARANCE_CASES.forEach(({ themeName, inputName, input }) => {
+  test(`${inputName}: the open folio shows every name and ID whole under ${themeName}`, () => {
+    // Loaded, then open in Tool B until the last copy is out.
+    [75, 75.5, 123, ...FRAMES_WHILE_OPEN].forEach((frame) => {
+      const markup = drawTransfer({
+        frame,
+        input: { ...input, transferState: "accepted" },
+        themeName,
+      });
+      const texts = getCopyTextsFromMarkup(markup);
+      assert.equal(texts.length, 2 * input.artifacts.length);
+      texts.forEach(({ text, clip }) => {
+        assert.ok(
+          !clip || isInside({ inner: text, outer: clip }),
+          `f${frame}: ${text.label} at ${text.left} to ${text.right}`,
+        );
+      });
+    });
+  });
+});
+
+BUILT_IN.forEach((themeName) => {
+  test(`a card holds its longest name and ID apart and inside it under ${themeName}`, () => {
+    const inputs = [INPUTS.dense, _makeFilledInput("W"), _makeFilledInput("@")];
+    inputs.forEach((input) => {
+      const markup = drawTransfer({ frame: 150, input, themeName });
+      const { copies } = getTransferFrameFromMarkup(markup);
+      const texts = getCopyTextsFromMarkup(markup);
+      copies.forEach(({ id, card }, index) => {
+        const [label, tab] = texts.slice(2 * index, 2 * index + 2);
+        assert.equal(tab.text.label, id);
+        assert.ok(getBoxGap(label.text, tab.text) >= 0, id);
+        [label, tab].forEach(({ text }) => {
+          assert.ok(isInside({ inner: text, outer: card }), text.label);
+        });
+      });
+    });
+  });
+});
+
 BUILT_IN.forEach((themeName) => {
   test(`authored names and IDs read inside the open folio under ${themeName}`, () => {
     const input = INPUTS.default;
@@ -158,6 +213,36 @@ BUILT_IN.forEach((themeName) => {
     assert.equal(drawn.length, 2);
     assert.ok(drawn[1].left > folio.left && drawn[1].right <= folio.right);
   });
+});
+
+test("a cover refuses entries that its own outline would run over", () => {
+  const getReport = (stroke: number) => {
+    return getRenderedTextFitReport({
+      request: {
+        preset: "portable-work-transfer",
+        input: INPUTS.default,
+        schemaVersion: 1,
+      },
+      outerSource: getScopedVideoThemeSource({
+        // Classic reports a text's own budget only, never its container.
+        outer: THEME_SOURCES["inter-studio"],
+        inner: {
+          patches: [
+            { other: { video: { semantic: { stroke: { default: stroke } } } } },
+          ],
+        },
+      }),
+      frames: [97],
+    });
+  };
+  assert.equal(getReport(12).ok, true, "half of it ends before the entries");
+  const report = getReport(30);
+  assert.ok(!report.ok);
+  assert.ok(
+    report.issues.every(({ slotId }) => {
+      return slotId.includes(".cover.");
+    }),
+  );
 });
 
 test("a carried folio shows its cover's text once, and none of its load's", () => {

@@ -1,5 +1,5 @@
 import { PersonGlyph } from "../../primitives/PersonGlyph/PersonGlyph";
-import { SketchedShape } from "../../primitives/SketchedShape";
+import { SteadyShape } from "../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { TransferScene } from "./getTransferSceneFromFrame";
 import type { ReactNode } from "react";
@@ -24,7 +24,7 @@ export function TransferOwner({ scene }: Readonly<Props>): ReactNode {
         role="worker"
         color={tokens.color.highlight}
       />
-      <SketchedShape
+      <SteadyShape
         shape={{
           kind: "path",
           d: `M${owner.x} ${owner.y} V${elbowY} L${hand.x} ${hand.y}`,

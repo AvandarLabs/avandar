@@ -1,14 +1,16 @@
-import { StockRect } from "../../primitives/StockRect";
+import { SteadyRect } from "../../primitives/SteadyShape/SteadyRect";
 import { CoverEntry } from "./CoverEntry";
 import { TRANSFER_LAYOUT } from "./PortableWorkTransfer.constants";
 import type { Input } from "./PortableWorkTransfer.schema";
 import type { ReactNode, SVGProps } from "react";
 
 /** The paint and height that the folio and its cover share. */
-export type FolioOutline = Pick<
-  SVGProps<SVGRectElement>,
-  "fill" | "stroke" | "strokeWidth"
-> & { y: number; height: number; rx: number };
+export type FolioOutline = Pick<SVGProps<SVGRectElement>, "fill" | "stroke"> & {
+  y: number;
+  height: number;
+  rx: number;
+  strokeWidth: number;
+};
 
 type Props = {
   id: string;
@@ -36,7 +38,7 @@ function _CoverInventory({
     width: folio.width,
     height: outline.height,
     radius: outline.rx,
-    stroke: 0.5,
+    stroke: outline.strokeWidth / 2,
   };
   return (
     <>
@@ -76,7 +78,7 @@ export function FolioCover(props: Readonly<Props>): ReactNode {
   const { folioX, coverage, outline } = props;
   return (
     <>
-      <StockRect
+      <SteadyRect
         data-folio-cover="true"
         data-folio-closed={coverage === 1 ? true : undefined}
         x={folioX}

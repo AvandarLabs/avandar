@@ -1,5 +1,5 @@
-import { SketchedShape } from "../../primitives/SketchedShape";
-import { StockRect } from "../../primitives/StockRect";
+import { SteadyRect } from "../../primitives/SteadyShape/SteadyRect";
+import { SteadyShape } from "../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { TRANSFER_LAYOUT } from "./PortableWorkTransfer.constants";
 import type { FolioOutline } from "./FolioCover";
@@ -14,8 +14,13 @@ export function FolioBody({ folioX, outline }: Readonly<Props>): ReactNode {
   const { folio } = TRANSFER_LAYOUT;
   return (
     <>
-      <StockRect data-folio="one" x={folioX} width={folio.width} {...outline} />
-      <SketchedShape
+      <SteadyRect
+        data-folio="one"
+        x={folioX}
+        width={folio.width}
+        {...outline}
+      />
+      <SteadyShape
         shape={{
           kind: "path",
           d: `M${folioX + folio.width / 2 - 25} ${folio.top} v-14 h50 v14`,

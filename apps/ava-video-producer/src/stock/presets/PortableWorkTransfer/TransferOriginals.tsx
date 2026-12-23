@@ -1,4 +1,4 @@
-import { StockRect } from "../../primitives/StockRect";
+import { SteadyRect } from "../../primitives/SteadyShape/SteadyRect";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { TRANSFER_LAYOUT } from "./PortableWorkTransfer.constants";
 import { TransferArtifact } from "./TransferArtifact/TransferArtifact";
@@ -35,7 +35,7 @@ export function TransferOriginals({
               showIdentityTabs={input.showIdentityTabs}
               accent={accent}
             />
-            <StockRect
+            <SteadyRect
               data-original-lit={isCopying ? artifact.id : undefined}
               x={originalX}
               y={y}

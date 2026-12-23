@@ -151,6 +151,35 @@ THEME_NAMES.forEach((themeName) => {
 });
 
 THEME_NAMES.forEach((themeName) => {
+  test(`every move lands on its last frame, not before, under ${themeName}`, () => {
+    const motion = getMotionFromThemeName(themeName);
+    const { pack, close, travel, open, unload } =
+      getTransferScheduleFromMotion(motion);
+    assert.ok(travel.to <= 113, `in Tool B at f${travel.to}`);
+    const input = inputSchema.parse(INPUTS.dense);
+    const lastId = input.artifacts.at(-1)!.id;
+    const at = (frame: number) => {
+      const scene = getTransferSceneFromFrame({ frame, input, motion });
+      return { ...scene, last: scene.copies.at(-1)! };
+    };
+    assert.ok(at(pack.to - 0.05).last.packing < 1);
+    assert.equal(at(pack.to).last.packing, 1);
+    assert.ok(at(close.to - 0.05).coverage < 1);
+    assert.equal(at(close.to).coverage, 1);
+    assert.ok(at(travel.to - 0.05).folioX < 492);
+    assert.equal(at(travel.to).folioX, 492);
+    assert.ok(at(open.to - 0.05).coverage > 0);
+    assert.equal(at(open.to).coverage, 0);
+    assert.ok(at(unload.to - 0.05).last.unloading < 1);
+    assert.equal(at(unload.to).last.unloading, 1);
+    [pack.to, unload.to].forEach((landing) => {
+      assert.equal(at(landing).hand.contactId, lastId, `f${landing}`);
+      assert.equal(at(landing + 0.05).hand.contactId, undefined);
+    });
+  });
+});
+
+THEME_NAMES.forEach((themeName) => {
   test(`the finished picture stays still until the loop fade under ${themeName}`, () => {
     const motion = getMotionFromThemeName(themeName);
     const { release } = getTransferScheduleFromMotion(motion);

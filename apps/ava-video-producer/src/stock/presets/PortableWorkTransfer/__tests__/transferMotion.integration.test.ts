@@ -83,6 +83,29 @@ EVERY.forEach((name) => {
 });
 
 EVERY.forEach((name) => {
+  test(`${name}: the hand still holds each copy on the frame it lands`, () => {
+    const isAccepted = ACCEPTED.includes(name);
+    const steps = [
+      { from: 32, to: 84, restsAt: 312 },
+      ...(isAccepted ? [{ from: 124, to: 147, restsAt: 684 }] : []),
+    ];
+    steps.forEach(({ from, to, restsAt }) => {
+      const frames = getQuarterFrames({ from, to }).map((frame) => {
+        return _getFrame({ name, frame });
+      });
+      INPUTS[name].artifacts.forEach(({ id }, copyIndex) => {
+        const landing = frames.findIndex(({ copies }) => {
+          return copies[copyIndex].card.left === restsAt;
+        });
+        const label = `copy ${id} at f${from + landing / 4}`;
+        assert.equal(frames[landing].hand.contactId, id, label);
+        assert.notEqual(frames[landing + 1].hand.contactId, id, label);
+      });
+    });
+  });
+});
+
+EVERY.forEach((name) => {
   test(`${name}: the folio travels closed, one way, f85 to f108`, () => {
     const start = _getFrame({ name, frame: 84 });
     assert.deepEqual(start.cover, start.folio);

@@ -25,6 +25,8 @@ const STEPS: Readonly<
   unload: { from: 124, length: 20 },
   release: { from: 145, length: 2 },
 };
+/** The frame the folio stands in Tool B by, however slow the tempo. */
+const LATEST_ARRIVAL = 113;
 /** The frame every step has ended by, however slow the tempo. */
 const LATEST_REST = 147;
 const LOOP_FRAMES = 180;
@@ -49,7 +51,7 @@ export function getTransferScheduleFromMotion(
     nextFrom,
   }: Readonly<{
     step: (typeof STEPS)[keyof typeof STEPS];
-    /** When the next step starts, however long this one would take. */
+    /** The frame this step has to end by, however long it would take. */
     nextFrom: number;
   }>): TransferSpan => {
     const length = Math.min(nextFrom - step.from, motion.scale(step.length));
@@ -59,7 +61,7 @@ export function getTransferScheduleFromMotion(
   return {
     pack: getSpan({ step: STEPS.pack, nextFrom: STEPS.close.from }),
     close: getSpan({ step: STEPS.close, nextFrom: STEPS.travel.from }),
-    travel: getSpan({ step: STEPS.travel, nextFrom: STEPS.open.from }),
+    travel: getSpan({ step: STEPS.travel, nextFrom: LATEST_ARRIVAL }),
     open: getSpan({ step: STEPS.open, nextFrom: STEPS.unload.from }),
     unload: getSpan({ step: STEPS.unload, nextFrom: STEPS.release.from }),
     release: getSpan({ step: STEPS.release, nextFrom: LATEST_REST }),

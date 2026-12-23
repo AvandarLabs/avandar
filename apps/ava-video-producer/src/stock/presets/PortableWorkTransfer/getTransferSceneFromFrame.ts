@@ -1,5 +1,6 @@
 import { Motion } from "../../../motion";
 import { getForwardProgress } from "../../primitives/getForwardProgress/getForwardProgress";
+import { getLandingEasingFromCurve } from "../../primitives/getLandingEasingFromCurve/getLandingEasingFromCurve";
 import { getTransferScheduleFromMotion } from "./getTransferScheduleFromMotion";
 import { TRANSFER_LAYOUT } from "./PortableWorkTransfer.constants";
 import type { VideoMotion } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
@@ -145,7 +146,11 @@ function _getCopies({
   });
 }
 
-/** The hand while it moves the copies of one step, one after another. */
+/**
+ * The hand while it moves the copies of one step, one after another. It holds
+ * a copy up to and on the frame the copy lands, and reaches for the next one
+ * from there.
+ */
 function _getWorkingHand({
   frame,
   easing,
@@ -156,11 +161,13 @@ function _getWorkingHand({
   start,
 }: WorkingHandOptions): TransferHand {
   const count = copies.length;
-  const turn = Math.floor(
-    ((frame - span.from) * count) / (span.to - span.from),
-  );
-  const index = Math.min(count - 1, Math.max(0, turn));
-  const { reach, move } = _getTurn({ span, index, count });
+  const turns = copies.map((_, turnIndex) => {
+    return _getTurn({ span, index: turnIndex, count });
+  });
+  const index = turns.findIndex(({ move }) => {
+    return frame <= move.to;
+  });
+  const { reach, move } = turns[index];
   if (frame >= move.from) {
     const { x, artifact } = copies[index];
     return { ..._getGrip({ x, index }), contactId: artifact.id };
@@ -206,7 +213,7 @@ function _getHand({
   if (frame < pack.from) {
     return { ...handle, contactId: undefined };
   }
-  if (frame < pack.to) {
+  if (frame <= pack.to) {
     const step = { span: pack, copies, fromX: originalX, toX: loadedX };
     return _getWorkingHand({ ...step, frame, easing, start: handle });
   }
@@ -214,7 +221,7 @@ function _getHand({
     const lastGrip = _getGrip({ x: loadedX, index: lastIndex });
     return _getReturningHand({ frame, easing, span: close, lastGrip, handle });
   }
-  if (frame < unload.to) {
+  if (frame <= unload.to) {
     const step = { span: unload, copies, fromX: loadedX, toX: stackX };
     return _getWorkingHand({ ...step, frame, easing, start: handle });
   }
@@ -232,7 +239,7 @@ export function getTransferSceneFromFrame({
   input,
   motion,
 }: SceneOptions): TransferScene {
-  const { easing } = motion.travel;
+  const easing = getLandingEasingFromCurve(motion.travel.easing);
   const schedule = getTransferScheduleFromMotion(motion);
   const getProgress = (span: TransferSpan) => {
     return getForwardProgress({ ...span, frame, easing });
