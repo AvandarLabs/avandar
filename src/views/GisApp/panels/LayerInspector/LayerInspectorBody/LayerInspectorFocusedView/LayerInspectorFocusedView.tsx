@@ -35,10 +35,14 @@ export function LayerInspectorFocusedView({
     );
   }
   if (inspectorView.type === "classification") {
+    // Keyed by layer so the editor remounts on a layer change, which drops any
+    // unconfirmed Categories switch the previous layer left in its state.
     return (
       <ClassificationEditor
+        key={layer.id}
         layer={layer}
         classifiedValueDomain={viewState?.classifiedValueDomain}
+        isAggregated={viewState?.isAggregated}
         onLayerChange={onLayerChange}
         onBack={onCloseMatchReport}
       />

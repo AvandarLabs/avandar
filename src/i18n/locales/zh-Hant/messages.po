@@ -115,6 +115,10 @@ msgid "Dashboard name"
 msgstr "儀表板名稱"
 
 #: src/components/VisualizationContainer/useCategorySplitChartInput/useCategorySplitChartInput.ts
+#: src/views/GisApp/GisAppExportSurfaces.tsx
+#: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalClassList/OtherCategoryRow.tsx
+#: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalColumnSelect.tsx
+#: src/views/GisApp/panels/LayerInspector/ClassificationEditor/ClassificationHistogram/ClassificationHistogram.tsx
 #: src/views/GisApp/panels/LegendPanel/MapLegend/MapLegendGroup/LegendEntries.tsx
 msgid "Other"
 msgstr "其他"
@@ -257,6 +261,11 @@ msgstr "要新增的值"
 #: src/views/GisApp/panels/LayerInspector/LayerLeadStatus/LayerLeadStatus.tsx
 msgid "0 rows"
 msgstr "0 筆資料"
+
+#. placeholder {0}: category.value
+#: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalClassList/CategoricalClassList.tsx
+msgid "{0} label"
+msgstr ""
 
 #: src/views/WorkspaceSettingsPage/WorkspaceBillingView/PlanCard/openChangePlanModal/useChangePlanModal.tsx
 msgid "Monthly"
@@ -1379,7 +1388,7 @@ msgstr "修正查詢中…"
 msgid "Only workspace admins can publish to the web."
 msgstr "只有工作區管理員可以發布到網路。"
 
-#: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls.tsx
+#: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalClassList/OtherCategoryRow.tsx
 msgid "Other color"
 msgstr "其他顏色"
 
@@ -1631,6 +1640,10 @@ msgstr "角色組已更新"
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createSidebarLayoutConfig.tsx
 msgid "Small"
 msgstr "小"
+
+#: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalQueryError/CategoricalQueryError.tsx
+msgid "Could not load category values."
+msgstr ""
 
 #: src/views/DataManagerApp/DatasetNavbar/DatasetNavbarEmpty.tsx
 msgid "No data yet"
@@ -2089,6 +2102,7 @@ msgstr "元數據"
 
 #: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardStatusActions.tsx
 #: src/lib/plugins/vizs/PluginVizPlaceholder/PluginVizPlaceholder.tsx
+#: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalQueryError/CategoricalQueryError.tsx
 #: src/views/GisApp/panels/MapStatusCard/MapErrorStatus.tsx
 #: src/views/GisApp/panels/MapStatusCard/MapStatusContent.tsx
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginInstallWizard/ConfirmContentItemRow.tsx
@@ -2599,6 +2613,10 @@ msgstr "{mappedText}／{valueText}"
 #: src/views/DataManagerApp/DataImportView/ManualUploadView/PdfTablePicker/PdfRegionAssistSection.tsx
 msgid "You are offline, so nothing can be sent. Kept the rule-based results."
 msgstr "您目前離線，因此無法傳送任何內容。已保留規則式結果。"
+
+#: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalControls.tsx
+msgid "No values found in this column."
+msgstr ""
 
 #: src/views/DashboardApp/DashboardListView/DashboardListEmptyState.tsx
 #: src/views/DashboardApp/DashboardListView/DashboardListView.tsx
@@ -3317,6 +3335,11 @@ msgstr "資料瀏覽器工具列：{toolbarCommands}"
 #: src/components/privacy/privacy-helpers/decideIfDataCanCrossBoundary.tsx
 msgid "Health information detected"
 msgstr "檢測到健康資訊"
+
+#: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalClassList/CategoricalClassList.tsx
+msgid "Showing top {visibleCount} of {totalDistinctCount} values. Remaining "
+"values are grouped as Other."
+msgstr ""
 
 #: src/views/DataManagerApp/ResyncDatasetsBlock/ResyncDatasetCard.tsx
 msgid "Dataset deleted successfully"
@@ -8359,6 +8382,10 @@ msgstr "僅彙總圖層需要產生區域的繫結。"
 msgid "Area of interest applied"
 msgstr "已套用感興趣區域"
 
+#: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalControls.tsx
+msgid "Loading categories..."
+msgstr ""
+
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/DataSlotBinding/useDataSlotAttributeTypeLabels.ts
 msgid "Yes / no"
 msgstr "是／否"
@@ -8487,6 +8514,11 @@ msgstr "無法開啟帳單入口網站。請稍後再試。"
 #: src/views/GisApp/panels/LayerInspector/DataSection/TimeColumnSelect/TimeColumnSelect.tsx
 msgid "Time column"
 msgstr "時間欄"
+
+#. placeholder {0}: entry.count
+#: src/views/GisApp/panels/LayerInspector/ClassificationEditor/ClassificationHistogram/ClassificationHistogram.tsx
+msgid "{displayLabel}: {0} values"
+msgstr ""
 
 #: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardTextPreview.tsx
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createCardConfig.tsx
@@ -9323,6 +9355,10 @@ msgstr "留白"
 msgid "Create a new account"
 msgstr "創建新帳戶"
 
+#: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalControls.tsx
+msgid "Select a column to classify categories."
+msgstr ""
+
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/DataSlotBinding/DataSlotBindingForm/DataSlotBindingForm.tsx
 msgid "{pluginName} reads these records when someone runs one of its tools."
 msgstr "有人執行其工具時，{pluginName} 會讀取這些記錄。"
@@ -9921,6 +9957,7 @@ msgid "Only some people can open this case. Teammates on this case without "
 "access will see \"Unavailable\"."
 msgstr "只有部分人員可以開啟此案件。無權限的此案件協作者會看到「無法使用」。"
 
+#: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalClassList/CategoricalClassList.tsx
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/ClassificationColorModeSelect.tsx
 msgid "Categories"
 msgstr "類別"
@@ -10037,6 +10074,12 @@ msgstr "正在載入儀表板圖塊"
 #: src/views/RegisterView/RegistrationFields.tsx
 msgid "Email"
 msgstr "電子郵件"
+
+#: src/views/DashboardApp/DashboardShareModal/useDashboardPublishingControl/usePublishDashboardMutation/usePublishDashboardMutation.ts
+msgid "The map \"{mapName}\" is colored by a column that is never published, "
+"such as an exact location or a place's ID. Before publishing, open the "
+"map and choose another color column for: {layerNames}."
+msgstr ""
 
 #: shared/copy/vizSettingControlLabel/vizSettingControlLabel.ts
 msgid "Y axis tick color"
@@ -10611,6 +10654,11 @@ msgstr "要刪除 {crosswalkName} 嗎？其對應關係會一併刪除。{combin
 #: src/views/GisApp/export/ExportSheet/ExportSheetFeatureListSortFields.tsx
 msgid "Sort direction"
 msgstr "排序方向"
+
+#. placeholder {0}: category.value
+#: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalClassList/CategoricalClassList.tsx
+msgid "{0} color"
+msgstr ""
 
 #: src/views/ProfileView/DisplayNameSection.tsx
 msgid "Display name"
@@ -13939,6 +13987,10 @@ msgstr "開放資料集"
 msgid "Add a table of the top 10 rows of {datasetName}"
 msgstr "添加 {datasetName} 的前 10 行表格"
 
+#: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalClassList/OtherCategoryRow.tsx
+msgid "Other label"
+msgstr ""
+
 #: src/views/DataManagerApp/DatasetNavbar/datasetNavbarLinkHelpers.tsx
 msgid "This dataset is fully available offline"
 msgstr "此數據集完全可離線使用"
@@ -14435,6 +14487,7 @@ msgstr "關鍵字：{keyword}"
 #: src/views/DataManagerApp/ApplyDictionariesView/SaveAsStep/SaveSummaryTable.tsx
 #: src/views/DataManagerApp/ApplyDictionariesView/UnmatchedValuesStep/UnmatchedValuesTable.tsx
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/SourceColumnSelect.tsx
+#: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalColumnSelect.tsx
 msgid "Column"
 msgstr "欄位"
 
@@ -14616,6 +14669,14 @@ msgstr "未勾選任何欄，因此字典會是空的。請返回並勾選字典
 msgid "Bin into a grid"
 msgstr "分箱至網格"
 
+#: src/views/DashboardApp/DashboardShareModal/useDashboardPublishingControl/usePublishDashboardMutation/usePublishDashboardMutation.ts
+msgid "The map \"{mapName}\" uses the same column for symbol size and color, "
+"but the popup leaves that column out, so publishing would reveal its "
+"values. Before publishing, open the map and use different columns for "
+"size and color, or include the column in the popup if its values can be "
+"public. Layers to change: {layerNames}."
+msgstr ""
+
 #: src/views/GisApp/panels/LayerInspector/SensitivitySection/SensitivityModeSelect.tsx
 msgid "Handling"
 msgstr "處理方式"
@@ -14654,6 +14715,7 @@ msgstr "長條圖間距"
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createParagraphBlockConfig.tsx
 #: src/views/DataManagerApp/DataDictionaryView/useDictionaryCopy.ts
 #: src/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/datasetSummaryLabels.ts
+#: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalColumnSelect.tsx
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/DataSlotBinding/useDataSlotAttributeTypeLabels.ts
 msgid "Text"
 msgstr "文本"
@@ -15127,6 +15189,7 @@ msgstr "最大"
 msgid "Color mode"
 msgstr "色彩模式"
 
+#: src/views/GisApp/GisAppExportSurfaces.tsx
 #: src/views/GisApp/panels/LegendPanel/MapLegend/MapLegendGroup/LegendEntries.tsx
 msgid "Suppressed"
 msgstr "已抑制"
@@ -15338,11 +15401,6 @@ msgstr "儀表板尚未加載。"
 msgid "Editorial serif"
 msgstr "編輯 serif"
 
-#. placeholder {0}: index + 1
-#: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls.tsx
-msgid "Category {0}"
-msgstr "類別 {0}"
-
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/LabelValuesStep/CodeListPaneHeader.tsx
 msgid "Suggest target values"
 msgstr "建議目標值"
@@ -15542,6 +15600,7 @@ msgstr "此儀表板已公開發佈。"
 msgid "Unavailable dashboard tile"
 msgstr "無法使用的儀表板圖格"
 
+#: src/views/GisApp/GisAppExportSurfaces.tsx
 #: src/views/GisApp/panels/FeatureInspector/FeatureFields.tsx
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/NoDataControls.tsx
 #: src/views/GisApp/panels/LegendPanel/MapLegend/MapLegendGroup/FlatLegendEntry.tsx

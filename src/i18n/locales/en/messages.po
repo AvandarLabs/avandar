@@ -117,6 +117,10 @@ msgid "Dashboard name"
 msgstr "Dashboard name"
 
 #: src/components/VisualizationContainer/useCategorySplitChartInput/useCategorySplitChartInput.ts
+#: src/views/GisApp/GisAppExportSurfaces.tsx
+#: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalClassList/OtherCategoryRow.tsx
+#: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalColumnSelect.tsx
+#: src/views/GisApp/panels/LayerInspector/ClassificationEditor/ClassificationHistogram/ClassificationHistogram.tsx
 #: src/views/GisApp/panels/LegendPanel/MapLegend/MapLegendGroup/LegendEntries.tsx
 msgid "Other"
 msgstr "Other"
@@ -268,6 +272,11 @@ msgstr "Values to add"
 #: src/views/GisApp/panels/LayerInspector/LayerLeadStatus/LayerLeadStatus.tsx
 msgid "0 rows"
 msgstr "0 rows"
+
+#. placeholder {0}: category.value
+#: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalClassList/CategoricalClassList.tsx
+msgid "{0} label"
+msgstr "{0} label"
 
 #: src/views/WorkspaceSettingsPage/WorkspaceBillingView/PlanCard/openChangePlanModal/useChangePlanModal.tsx
 msgid "Monthly"
@@ -1422,7 +1431,7 @@ msgstr "Fixing query…"
 msgid "Only workspace admins can publish to the web."
 msgstr "Only workspace admins can publish to the web."
 
-#: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls.tsx
+#: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalClassList/OtherCategoryRow.tsx
 msgid "Other color"
 msgstr "Other color"
 
@@ -1683,6 +1692,10 @@ msgstr "Role group updated"
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createSidebarLayoutConfig.tsx
 msgid "Small"
 msgstr "Small"
+
+#: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalQueryError/CategoricalQueryError.tsx
+msgid "Could not load category values."
+msgstr "Could not load category values."
 
 #: src/views/DataManagerApp/DatasetNavbar/DatasetNavbarEmpty.tsx
 msgid "No data yet"
@@ -2157,6 +2170,7 @@ msgstr "Metadata"
 
 #: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardStatusActions.tsx
 #: src/lib/plugins/vizs/PluginVizPlaceholder/PluginVizPlaceholder.tsx
+#: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalQueryError/CategoricalQueryError.tsx
 #: src/views/GisApp/panels/MapStatusCard/MapErrorStatus.tsx
 #: src/views/GisApp/panels/MapStatusCard/MapStatusContent.tsx
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginInstallWizard/ConfirmContentItemRow.tsx
@@ -2680,6 +2694,10 @@ msgstr "{mappedText} of {valueText}"
 #: src/views/DataManagerApp/DataImportView/ManualUploadView/PdfTablePicker/PdfRegionAssistSection.tsx
 msgid "You are offline, so nothing can be sent. Kept the rule-based results."
 msgstr "You are offline, so nothing can be sent. Kept the rule-based results."
+
+#: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalControls.tsx
+msgid "No values found in this column."
+msgstr "No values found in this column."
 
 #: src/views/DashboardApp/DashboardListView/DashboardListEmptyState.tsx
 #: src/views/DashboardApp/DashboardListView/DashboardListView.tsx
@@ -3421,6 +3439,12 @@ msgstr "Data Explorer toolbar: {toolbarCommands}"
 #: src/components/privacy/privacy-helpers/decideIfDataCanCrossBoundary.tsx
 msgid "Health information detected"
 msgstr "Health information detected"
+
+#: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalClassList/CategoricalClassList.tsx
+msgid "Showing top {visibleCount} of {totalDistinctCount} values. Remaining "
+"values are grouped as Other."
+msgstr "Showing top {visibleCount} of {totalDistinctCount} values. Remaining "
+"values are grouped as Other."
 
 #: src/views/DataManagerApp/ResyncDatasetsBlock/ResyncDatasetCard.tsx
 msgid "Dataset deleted successfully"
@@ -8617,6 +8641,10 @@ msgstr "Aggregate-only layers require an area-producing binding."
 msgid "Area of interest applied"
 msgstr "Area of interest applied"
 
+#: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalControls.tsx
+msgid "Loading categories..."
+msgstr "Loading categories..."
+
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/DataSlotBinding/useDataSlotAttributeTypeLabels.ts
 msgid "Yes / no"
 msgstr "Yes / no"
@@ -8749,6 +8777,11 @@ msgstr "Unable to open the billing portal. Please try again later."
 #: src/views/GisApp/panels/LayerInspector/DataSection/TimeColumnSelect/TimeColumnSelect.tsx
 msgid "Time column"
 msgstr "Time column"
+
+#. placeholder {0}: entry.count
+#: src/views/GisApp/panels/LayerInspector/ClassificationEditor/ClassificationHistogram/ClassificationHistogram.tsx
+msgid "{displayLabel}: {0} values"
+msgstr "{displayLabel}: {0} values"
 
 #: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardTextPreview.tsx
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createCardConfig.tsx
@@ -9608,6 +9641,10 @@ msgstr "Leave empty"
 msgid "Create a new account"
 msgstr "Create a new account"
 
+#: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalControls.tsx
+msgid "Select a column to classify categories."
+msgstr "Select a column to classify categories."
+
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/DataSlotBinding/DataSlotBindingForm/DataSlotBindingForm.tsx
 msgid "{pluginName} reads these records when someone runs one of its tools."
 msgstr "{pluginName} reads these records when someone runs one of its tools."
@@ -10223,6 +10260,7 @@ msgid "Only some people can open this case. Teammates on this case without "
 msgstr "Only some people can open this case. Teammates on this case without "
 "access will see \"Unavailable\"."
 
+#: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalClassList/CategoricalClassList.tsx
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/ClassificationColorModeSelect.tsx
 msgid "Categories"
 msgstr "Categories"
@@ -10343,6 +10381,14 @@ msgstr "Loading dashboard tile"
 #: src/views/RegisterView/RegistrationFields.tsx
 msgid "Email"
 msgstr "Email"
+
+#: src/views/DashboardApp/DashboardShareModal/useDashboardPublishingControl/usePublishDashboardMutation/usePublishDashboardMutation.ts
+msgid "The map \"{mapName}\" is colored by a column that is never published, "
+"such as an exact location or a place's ID. Before publishing, open the "
+"map and choose another color column for: {layerNames}."
+msgstr "The map \"{mapName}\" is colored by a column that is never published, "
+"such as an exact location or a place's ID. Before publishing, open the "
+"map and choose another color column for: {layerNames}."
 
 #: shared/copy/vizSettingControlLabel/vizSettingControlLabel.ts
 msgid "Y axis tick color"
@@ -10931,6 +10977,11 @@ msgstr "Delete {crosswalkName}? Its mappings are deleted. {combinedDatasetName} 
 #: src/views/GisApp/export/ExportSheet/ExportSheetFeatureListSortFields.tsx
 msgid "Sort direction"
 msgstr "Sort direction"
+
+#. placeholder {0}: category.value
+#: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalClassList/CategoricalClassList.tsx
+msgid "{0} color"
+msgstr "{0} color"
 
 #: src/views/ProfileView/DisplayNameSection.tsx
 msgid "Display name"
@@ -14367,6 +14418,10 @@ msgstr "Open datasets"
 msgid "Add a table of the top 10 rows of {datasetName}"
 msgstr "Add a table of the top 10 rows of {datasetName}"
 
+#: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalClassList/OtherCategoryRow.tsx
+msgid "Other label"
+msgstr "Other label"
+
 #: src/views/DataManagerApp/DatasetNavbar/datasetNavbarLinkHelpers.tsx
 msgid "This dataset is fully available offline"
 msgstr "This dataset is fully available offline"
@@ -14879,6 +14934,7 @@ msgstr "Keyword: {keyword}"
 #: src/views/DataManagerApp/ApplyDictionariesView/SaveAsStep/SaveSummaryTable.tsx
 #: src/views/DataManagerApp/ApplyDictionariesView/UnmatchedValuesStep/UnmatchedValuesTable.tsx
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/SourceColumnSelect.tsx
+#: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalColumnSelect.tsx
 msgid "Column"
 msgstr "Column"
 
@@ -15066,6 +15122,18 @@ msgstr "No columns are checked, so the dictionary would be empty. Go back and "
 msgid "Bin into a grid"
 msgstr "Bin into a grid"
 
+#: src/views/DashboardApp/DashboardShareModal/useDashboardPublishingControl/usePublishDashboardMutation/usePublishDashboardMutation.ts
+msgid "The map \"{mapName}\" uses the same column for symbol size and color, "
+"but the popup leaves that column out, so publishing would reveal its "
+"values. Before publishing, open the map and use different columns for "
+"size and color, or include the column in the popup if its values can be "
+"public. Layers to change: {layerNames}."
+msgstr "The map \"{mapName}\" uses the same column for symbol size and color, "
+"but the popup leaves that column out, so publishing would reveal its "
+"values. Before publishing, open the map and use different columns for "
+"size and color, or include the column in the popup if its values can be "
+"public. Layers to change: {layerNames}."
+
 #: src/views/GisApp/panels/LayerInspector/SensitivitySection/SensitivityModeSelect.tsx
 msgid "Handling"
 msgstr "Handling"
@@ -15106,6 +15174,7 @@ msgstr "Bar gap"
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createParagraphBlockConfig.tsx
 #: src/views/DataManagerApp/DataDictionaryView/useDictionaryCopy.ts
 #: src/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/datasetSummaryLabels.ts
+#: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalColumnSelect.tsx
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/DataSlotBinding/useDataSlotAttributeTypeLabels.ts
 msgid "Text"
 msgstr "Text"
@@ -15595,6 +15664,7 @@ msgstr "max"
 msgid "Color mode"
 msgstr "Color mode"
 
+#: src/views/GisApp/GisAppExportSurfaces.tsx
 #: src/views/GisApp/panels/LegendPanel/MapLegend/MapLegendGroup/LegendEntries.tsx
 msgid "Suppressed"
 msgstr "Suppressed"
@@ -15814,11 +15884,6 @@ msgstr "Dashboard is not loaded yet."
 msgid "Editorial serif"
 msgstr "Editorial serif"
 
-#. placeholder {0}: index + 1
-#: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls.tsx
-msgid "Category {0}"
-msgstr "Category {0}"
-
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/LabelValuesStep/CodeListPaneHeader.tsx
 msgid "Suggest target values"
 msgstr "Suggest target values"
@@ -16022,6 +16087,7 @@ msgstr "This dashboard is published publicly."
 msgid "Unavailable dashboard tile"
 msgstr "Unavailable dashboard tile"
 
+#: src/views/GisApp/GisAppExportSurfaces.tsx
 #: src/views/GisApp/panels/FeatureInspector/FeatureFields.tsx
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/NoDataControls.tsx
 #: src/views/GisApp/panels/LegendPanel/MapLegend/MapLegendGroup/FlatLegendEntry.tsx

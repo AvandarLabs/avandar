@@ -44,14 +44,21 @@ function _getColorValuePropertyName(options: {
 function _getFeatureColorValue(options: {
   layer: MapLayer.T;
   properties: GeoJSON.GeoJsonProperties;
+  categoryValueName?: string;
 }): unknown {
-  const { layer, properties } = options;
+  const { layer, properties, categoryValueName } = options;
   if (layer.symbology.type === "heatmap") {
     return undefined;
   }
   const color = layer.symbology.color;
   if (color.type === "single" || !properties) {
     return undefined;
+  }
+  if (
+    categoryValueName &&
+    Object.prototype.hasOwnProperty.call(properties, categoryValueName)
+  ) {
+    return properties[categoryValueName];
   }
   const propertyName = _getColorValuePropertyName({
     layer,
@@ -78,6 +85,17 @@ function _getFeatureId(options: {
   return String(reservedId ?? options.feature.id ?? options.index);
 }
 
+function _normalizeCategoryValue(value: unknown): string | undefined {
+  if (value === null || value === undefined) {
+    return undefined;
+  }
+  if (typeof value === "string") {
+    const trimmed = value.trim();
+    return trimmed === "" ? undefined : trimmed;
+  }
+  return String(value);
+}
+
 function _buildCategoryLegendEntries({
   color,
   counts,
@@ -89,21 +107,28 @@ function _buildCategoryLegendEntries({
 }): MapLayer.LegendEntry[] {
   // Copy only the legend entry fields: the persisted legend schema is strict,
   // so a spread category's `value` key would make every save fail.
+  const categoryEntries = color.categories.map((category, index) => {
+    const normalizedCategoryValue = category.value.trim();
+    return normalizedCategoryValue === ""
+      ? undefined
+      : {
+          type: "value" as const,
+          color: category.color,
+          label: category.label.trim() || normalizedCategoryValue,
+          count: counts[index] ?? 0,
+        };
+  });
+  const otherCount = counts.at(-1) ?? 0;
   return [
-    ...color.categories.map((category, index): MapLayer.LegendEntry => {
-      return {
-        type: "value",
-        color: category.color,
-        label: category.label,
-        count: counts[index] ?? 0,
-      };
-    }),
-    {
-      type: "value" as const,
-      color: color.other.color,
-      label: color.other.label,
-      count: counts.at(-1) ?? 0,
-    },
+    ...categoryEntries,
+    otherCount > 0
+      ? {
+          type: "value" as const,
+          color: color.other.color,
+          label: color.other.label.trim(),
+          count: otherCount,
+        }
+      : undefined,
     noDataCount > 0
       ? {
           type: "noData" as const,
@@ -120,24 +145,29 @@ function _classifyCategories(options: {
   layer: MapLayer.T;
   features: readonly GeoJSON.Feature[];
   color: Extract<MapLayer.Color, { type: "categorical" }>;
+  categoryValueName: string | undefined;
 }): LegendClassification {
-  const { layer, features, color } = options;
+  const { layer, features, color, categoryValueName } = options;
   const classIndexes = new Map<string, number>();
   const counts = Array.from({ length: color.categories.length + 1 }, () => {
     return 0;
   });
   let noDataCount = 0;
   features.forEach((feature, index) => {
-    const value = _getFeatureColorValue({
-      layer,
-      properties: feature.properties,
-    });
-    if (value === null || value === undefined) {
+    const normalized = _normalizeCategoryValue(
+      _getFeatureColorValue({
+        layer,
+        properties: feature.properties,
+        categoryValueName,
+      }),
+    );
+    if (normalized === undefined) {
       noDataCount += 1;
       return;
     }
     const categoryIndex = color.categories.findIndex(({ value: category }) => {
-      return category === String(value);
+      const normalizedCategory = category.trim();
+      return normalizedCategory !== "" && normalizedCategory === normalized;
     });
     const classIndex =
       categoryIndex === -1 ? color.categories.length : categoryIndex;
@@ -202,8 +232,9 @@ function _makeSizeStops(options: {
 function _classifyLegend(options: {
   layer: MapLayer.T;
   features: readonly GeoJSON.Feature[];
+  categoryValueName: string | undefined;
 }): LegendClassification {
-  const { layer, features } = options;
+  const { layer, features, categoryValueName } = options;
   if (layer.symbology.type === "heatmap") {
     return {
       breaks: [],
@@ -222,7 +253,7 @@ function _classifyLegend(options: {
     };
   }
   return color.type === "categorical"
-    ? _classifyCategories({ layer, features, color })
+    ? _classifyCategories({ layer, features, color, categoryValueName })
     : classifyLayerValues(
         features.map((feature, index) => {
           return {
@@ -269,13 +300,20 @@ function _withSuppressedLegendEntry(options: {
   return nextEntries;
 }
 
-/** Adds derived class indexes and the exact legend produced from them. */
+/**
+ * Adds derived class indexes and the exact legend produced from them.
+ *
+ * `categoryValueName` is the feature property that holds a category value the
+ * layer's query computed. When it is missing, features are classified by the
+ * color column itself.
+ */
 export function classifyLayerGeometry(options: {
   layer: MapLayer.T;
   geometry: LayerGeometry;
   hasQueryData: boolean;
+  categoryValueName?: string;
 }): ClassifiedGeometry {
-  const { layer, geometry, hasQueryData } = options;
+  const { layer, geometry, hasQueryData, categoryValueName } = options;
   if (!hasQueryData) {
     return { geometry, legendUpdate: undefined, valueDomain: undefined };
   }
@@ -285,6 +323,7 @@ export function classifyLayerGeometry(options: {
   const classification = _classifyLegend({
     layer,
     features: reportableFeatures,
+    categoryValueName,
   });
   const suppressedCount =
     geometry.featureCollection.features.length - reportableFeatures.length;
