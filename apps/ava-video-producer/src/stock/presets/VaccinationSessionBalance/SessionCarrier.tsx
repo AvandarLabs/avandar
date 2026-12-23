@@ -1,6 +1,6 @@
 import { Motion } from "../../../motion";
+import { getForwardProgress } from "../../primitives/getForwardProgress/getForwardProgress";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { getForwardProgress } from "./getForwardProgress";
 import { SESSION_GEOMETRY } from "./sessionGeometry.constants";
 import { SessionWall } from "./SessionWall";
 import type { ReactNode } from "react";

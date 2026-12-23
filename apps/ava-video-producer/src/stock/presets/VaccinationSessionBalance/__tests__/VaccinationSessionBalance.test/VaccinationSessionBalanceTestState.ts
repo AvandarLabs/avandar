@@ -2,6 +2,10 @@ import assert from "node:assert/strict";
 import { prop } from "@avandar/utils";
 import { createElement, type ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import {
+  makeVideoThemeSourceFromStockThemeExtreme,
+  STOCK_THEME_EXTREMES,
+} from "../../../../../../tests/helpers/stockThemeExtremes/stockThemeExtremes";
 import { makeResolvedVideoThemeFromSource } from "../../../../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
 import { BUILT_IN_VIDEO_THEMES } from "../../../../../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
 import { VideoThemeProvider } from "../../../../../videoTheme/VideoThemeProvider/VideoThemeProvider";
@@ -59,8 +63,6 @@ function _makePatchedClassic(patch: VideoThemePatch): VideoThemeSource {
   return _makePatchedTheme({ themeId: "classic", patch });
 }
 
-const WILDEST_SKETCH = { roughness: 3, bowing: 10, seed: 5, randomness: 10 };
-
 /** The rough profile with another seed for its wobble. */
 function _makeRoughLines(seed: number): VideoThemeSource {
   const profile = { roughness: 3, bowing: 1, seed, randomness: 3 };
@@ -77,6 +79,17 @@ export const TOTAL_SWEEP = {
 
 const THEME_SOURCES: Record<string, VideoThemeSource> = {
   ...BUILT_IN_SOURCES,
+  ...Object.fromEntries(
+    STOCK_THEME_EXTREMES.map((extreme) => {
+      return [
+        extreme.name,
+        makeVideoThemeSourceFromStockThemeExtreme({
+          extreme,
+          presetId: "vaccination-session-balance",
+        }),
+      ];
+    }),
+  ),
   // The slowest tempo, a curve that overshoots and the heaviest lines a
   // theme may ask for, so every authored margin is under pressure at once.
   "slow-heavy-overshoot": _makeClassicVariant({
@@ -88,27 +101,9 @@ const THEME_SOURCES: Record<string, VideoThemeSource> = {
     },
     stroke: { scale: 3 },
   }),
-  // The roughest hand-drawn lines a theme can name.
-  "rough-lines": _makeClassicVariant({
-    sketch: {
-      shape: "$sketch.profile.rough",
-      box: "$sketch.profile.rough",
-    },
-  }),
-  // The largest wobble a custom profile may hold, in the heaviest lines.
-  "wildest-lines": _makeClassicVariant({
-    sketch: { shape: WILDEST_SKETCH, box: WILDEST_SKETCH },
-    stroke: { scale: 3 },
-  }),
   // The lowest seed, and one that rounds down to it.
   "seed-zero-lines": _makeRoughLines(0),
   "seed-half-lines": _makeRoughLines(0.5),
-  // A travel curve that runs forward, back and forward again.
-  "reversing-travel": _makeClassicVariant({
-    motion: { travel: { easing: [0.25, 2, 0.75, -1] } },
-  }),
-  "together-stagger": _makeClassicVariant({ motion: { staggerScale: 0 } }),
-  "wide-stagger": _makeClassicVariant({ motion: { staggerScale: 3 } }),
   // Classic with the totals' type step at each size.
   ...Object.fromEntries(
     [8, 36, 40, 45, 96, 160].map((size) => {

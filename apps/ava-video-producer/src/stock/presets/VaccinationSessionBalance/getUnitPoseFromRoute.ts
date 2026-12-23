@@ -1,5 +1,5 @@
 import { Motion } from "../../../motion";
-import { getForwardProgress } from "./getForwardProgress";
+import { getForwardProgress } from "../../primitives/getForwardProgress/getForwardProgress";
 import { SESSION_GEOMETRY } from "./sessionGeometry.constants";
 import type { SessionUnitRoute } from "./getSessionLayoutFromInput";
 
