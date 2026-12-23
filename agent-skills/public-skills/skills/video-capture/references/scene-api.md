@@ -29,7 +29,7 @@ export default async function record(capture, prepared) {
 
 | Member | What it does |
 | --- | --- |
-| `capture.segment(name, contextOptions?)` | Opens a recorded browser context with a fresh profile and returns a `shot`. `contextOptions` go to `browser.newContext()`, e.g. `storageState`, `locale`, `colorScheme`. Segments are joined in the order they end |
+| `capture.segment(name, contextOptions?)` | Opens a recorded browser context with a fresh profile and returns a `shot`. `contextOptions` go to `browser.newContext()`, e.g. `storageState`, `locale`, `colorScheme`. Segments are joined in the order they end. Each needs a unique `name`, ignoring case |
 | `capture.mode` | `"showcase"` or `"bug"` |
 | `capture.viewport` | The recording size |
 

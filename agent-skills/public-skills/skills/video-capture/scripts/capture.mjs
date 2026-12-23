@@ -77,12 +77,14 @@ async function _loadScene(scenePath) {
 
 function _reserveSegmentName({ name, usedNames }) {
   assertSafeName(name, "segment name");
-  if (usedNames.has(name)) {
+  // On a case-insensitive disk, "Repro.webm" and "repro.webm" are one file.
+  const reservedName = name.toLowerCase();
+  if (usedNames.has(reservedName)) {
     throw new Error(
-      `Segment name "${name}" was already used. Give each segment a unique name.`,
+      `Segment name "${name}" was already used. Give each segment a unique name, ignoring case.`,
     );
   }
-  usedNames.add(name);
+  usedNames.add(reservedName);
 }
 
 /**
@@ -108,7 +110,7 @@ function _trackSegmentEnd({ segment, segments, openSegments }) {
 /**
  * Creates the `capture` controller passed to a scene's `record(capture)`
  * hook, which the scene uses to open recorded segments. Segment names must be
- * safe and unique, so recordings never overwrite each other.
+ * safe and unique, ignoring case, so recordings never overwrite each other.
  */
 export function createCapture({
   browser,

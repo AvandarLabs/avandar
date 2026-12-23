@@ -90,6 +90,42 @@ describe("createCapture", () => {
     assert.equal(numCreated, 1);
   });
 
+  it("rejects names that differ only by case, which can share one file", async () => {
+    const createdNames = [];
+    const createTestCapture = () => {
+      return createCapture({
+        browser: {},
+        mode: "bug",
+        viewport: { width: 1600, height: 1000 },
+        rawDir: "/tmp/raw",
+        shotsDir: "/tmp/shots",
+        segmentFactory: async ({ name }) => {
+          createdNames.push(name);
+          return { name, end: async () => ({ name }) };
+        },
+      });
+    };
+
+    const capture = createTestCapture();
+    await capture.segment("Repro");
+    await assert.rejects(
+      () => capture.segment("repro"),
+      /Segment name "repro" was already used.*ignoring case/,
+    );
+    assert.deepEqual(createdNames, ["Repro"]);
+
+    const concurrentCapture = createTestCapture();
+    const results = await Promise.allSettled([
+      concurrentCapture.segment("Demo"),
+      concurrentCapture.segment("demo"),
+    ]);
+    assert.deepEqual(
+      results.map(({ status }) => status),
+      ["fulfilled", "rejected"],
+    );
+    assert.deepEqual(createdNames, ["Repro", "Demo"]);
+  });
+
   it("makes repeated segment.end() calls idempotent", async () => {
     let numEndCalls = 0;
     const capture = createCapture({
