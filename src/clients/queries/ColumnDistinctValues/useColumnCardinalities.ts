@@ -1,5 +1,5 @@
 import { QueryClientContext, useQuery } from "@tanstack/react-query";
-import { useCallback, useContext, useMemo } from "react";
+import { useContext, useMemo } from "react";
 import { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
 import { COLUMN_CARDINALITIES_QUERY_KEY } from "@/clients/queries/ColumnDistinctValues/ColumnDistinctValues.constants";
 import { makeFilterKeyFromFilters } from "@/clients/queries/ColumnDistinctValues/makeFilterKeyFromFilters";
@@ -62,6 +62,17 @@ function _mapCountsByColumnId(
   return countsById;
 }
 
+/** Builds the `select` function that maps source counts to column ids. */
+function _makeSelectCountsByColumnId(
+  columnIdNamePairs: ReadonlyArray<readonly [QueryColumn.Id, string]>,
+): (
+  countsBySourceName: Record<string, number>,
+) => ReadonlyMap<QueryColumn.Id, number> {
+  return (countsBySourceName) => {
+    return _mapCountsByColumnId({ countsBySourceName, columnIdNamePairs });
+  };
+}
+
 function _toColumnIdNamePairs(
   columns: readonly QueryColumn.T[],
 ): ReadonlyArray<readonly [QueryColumn.Id, string]> {
@@ -90,12 +101,9 @@ export function useColumnCardinalities(
   const columnIdNamePairs = useMemo(() => {
     return _toColumnIdNamePairs(columns);
   }, [columns]);
-  const selectCountsByColumnId = useCallback(
-    (countsBySourceName: Record<string, number>) => {
-      return _mapCountsByColumnId({ countsBySourceName, columnIdNamePairs });
-    },
-    [columnIdNamePairs],
-  );
+  const selectCountsByColumnId = useMemo(() => {
+    return _makeSelectCountsByColumnId(columnIdNamePairs);
+  }, [columnIdNamePairs]);
   return useQuery(
     {
       /* oxlint-disable-next-line @tanstack/query/exhaustive-deps --
@@ -121,6 +129,10 @@ export function useColumnCardinalities(
           signal,
         });
       },
+      // Structural sharing copies a changed payload with `copy[key] = value`
+      // into a plain object, which drops an own `__proto__` count. Passing the
+      // parsed payload through unchanged keeps the count.
+      structuralSharing: false,
       select: selectCountsByColumnId,
     },
     queryClient,

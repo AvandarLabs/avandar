@@ -251,4 +251,67 @@ describe("useColumnCardinalities", () => {
     expect(result.current.data?.get(facilityType.id)).toBe(3);
     expect(result.current.data?.get(country.id)).toBe(1);
   });
+
+  it("keeps a __proto__ count across a refetch that changes another count", async () => {
+    runColumnCardinalityQueryMock.mockReset();
+    runColumnCardinalityQueryMock
+      .mockResolvedValueOnce(
+        Object.fromEntries([
+          ["__proto__", 2],
+          ["name", 50],
+        ]),
+      )
+      .mockResolvedValueOnce(
+        Object.fromEntries([
+          ["__proto__", 2],
+          ["name", 51],
+        ]),
+      );
+    const dataset = _makeDataset();
+    const sourceClient = new QueryClient({
+      defaultOptions: { queries: { staleTime: 60_000, retry: false } },
+    });
+    const { result: first } = renderHook(
+      () => {
+        return useColumnCardinalities({
+          dataSource: dataset,
+          columns: [
+            _makeColumn({ dataset, name: "__proto__" }),
+            _makeColumn({ dataset, name: "name" }),
+          ],
+        });
+      },
+      { wrapper: _makeWrapper(sourceClient) },
+    );
+
+    await waitFor(() => {
+      expect(first.current.isSuccess).toBe(true);
+    });
+
+    const roundTripped = JSON.parse(JSON.stringify(dehydrate(sourceClient)));
+    const hydratedClient = new QueryClient({
+      defaultOptions: { queries: { staleTime: 60_000, retry: false } },
+    });
+    hydrate(hydratedClient, roundTripped);
+
+    const protoColumn = _makeColumn({ dataset, name: "__proto__" });
+    const nameColumn = _makeColumn({ dataset, name: "name" });
+    const { result: second } = renderHook(
+      () => {
+        return useColumnCardinalities({
+          dataSource: dataset,
+          columns: [protoColumn, nameColumn],
+        });
+      },
+      { wrapper: _makeWrapper(hydratedClient) },
+    );
+
+    await hydratedClient.refetchQueries();
+
+    await waitFor(() => {
+      expect(second.current.data?.get(nameColumn.id)).toBe(51);
+    });
+    expect(runColumnCardinalityQueryMock).toHaveBeenCalledTimes(2);
+    expect(second.current.data?.get(protoColumn.id)).toBe(2);
+  });
 });
