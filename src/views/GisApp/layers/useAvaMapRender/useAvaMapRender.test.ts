@@ -3,42 +3,24 @@ import { prop } from "@avandar/utils";
 import { describe, expect, it } from "vitest";
 import { uuid } from "$/lib/uuid";
 import { AvaMapConfig } from "$/models/AvaMap/AvaMapConfig/AvaMapConfig";
+import { AvaMapConfigSchema } from "$/models/AvaMap/AvaMapConfig/AvaMapConfigSchema/AvaMapConfigSchema";
 import { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 import { MapLayerSpatialFeatureProperties } from "@/clients/maps/MapLayerSpatialQuery/MapLayerSpatialQuery.constants";
 import { renderHook } from "@/test-utils";
 import { MapLayerIds } from "@/views/GisApp/layers/MapLayerIds";
+import { PersistedLayerLegends } from "@/views/GisApp/layers/PersistedLayerLegends/PersistedLayerLegends";
 import { useAvaMapRender } from "@/views/GisApp/layers/useAvaMapRender/useAvaMapRender";
+import {
+  makeReadyQueryState,
+  POLYGON_COLLECTION,
+} from "@/views/GisApp/layers/useAvaMapRender/useAvaMapRender.fixtures";
 import { createQueryableLayer } from "@/views/GisApp/layers/useMapLayersData/useMapLayersData.fixtures";
 import type { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
-import type { MapLayerQueryState } from "@/views/GisApp/layers/useMapLayersData/useMapLayersData";
 
 /**
  * `useAvaMapRender` splices the annotation MapSpec at `annotationsZIndex`
  * and exposes annotation fill, line, and symbol ids for hit-testing.
  */
-
-const POLYGON_COLLECTION: GeoJSON.FeatureCollection = {
-  type: "FeatureCollection",
-  features: [
-    {
-      type: "Feature",
-      id: 0,
-      geometry: {
-        type: "Polygon",
-        coordinates: [
-          [
-            [0, 0],
-            [1, 0],
-            [1, 1],
-            [0, 1],
-            [0, 0],
-          ],
-        ],
-      },
-      properties: {},
-    },
-  ],
-};
 
 const ANNOTATION_LAYER_IDS = [
   "ava-map-annotations-fill",
@@ -71,30 +53,6 @@ function _makeTextAnnotation(): AvaMapConfig.AnnotationFeature {
   };
 }
 
-function _makeReadyQueryState(
-  featureCollection: GeoJSON.FeatureCollection,
-): MapLayerQueryState {
-  return {
-    data: {
-      type: "spatial",
-      featureCollection,
-      diagnostics: {
-        sourceCount: featureCollection.features.length,
-        parsedCount: featureCollection.features.length,
-        invalidCount: 0,
-        observedFamilies: ["polygon"],
-        hasMixedFamilies: false,
-      },
-    },
-    isLoading: false,
-    isRefreshing: false,
-    error: undefined,
-    refetch: () => {
-      return undefined;
-    },
-  };
-}
-
 function _makeMapConfig(options: {
   layer: MapLayer.T;
   annotations: AvaMapConfig.AnnotationLayer;
@@ -120,7 +78,7 @@ describe("useAvaMapRender annotations", () => {
           annotationsZIndex: 0,
         }),
         layerQueryStates: new Map([
-          [layer.id, _makeReadyQueryState(POLYGON_COLLECTION)],
+          [layer.id, makeReadyQueryState(POLYGON_COLLECTION)],
         ]),
       });
     });
@@ -144,7 +102,7 @@ describe("useAvaMapRender annotations", () => {
           annotationsZIndex: 1,
         }),
         layerQueryStates: new Map([
-          [layer.id, _makeReadyQueryState(POLYGON_COLLECTION)],
+          [layer.id, makeReadyQueryState(POLYGON_COLLECTION)],
         ]),
       });
     });
@@ -165,7 +123,7 @@ describe("useAvaMapRender annotations", () => {
           annotationsZIndex: 1,
         }),
         layerQueryStates: new Map([
-          [layer.id, _makeReadyQueryState(POLYGON_COLLECTION)],
+          [layer.id, makeReadyQueryState(POLYGON_COLLECTION)],
         ]),
       });
     });
@@ -201,7 +159,7 @@ describe("useAvaMapRender annotations", () => {
           annotationsZIndex: 1,
         }),
         layerQueryStates: new Map([
-          [layer.id, _makeReadyQueryState(POLYGON_COLLECTION)],
+          [layer.id, makeReadyQueryState(POLYGON_COLLECTION)],
         ]),
       });
     });
@@ -259,7 +217,7 @@ describe("useAvaMapRender classified values", () => {
         layerQueryStates: new Map([
           [
             layer.id,
-            _makeReadyQueryState({
+            makeReadyQueryState({
               type: "FeatureCollection",
               features: [_makeValuedPolygon(0.97), _makeValuedPolygon(0.82)],
             }),
@@ -272,6 +230,55 @@ describe("useAvaMapRender classified values", () => {
       result.current.layerViewStates.get(layer.id)?.classifiedValueDomain,
     ).toEqual([0.82, 0.97]);
   });
+
+  it("derives a categorical legend that the saved map config accepts", () => {
+    const boundLayer = _makeBoundFillLayer();
+    const layer: MapLayer.T = {
+      ...boundLayer,
+      symbology: {
+        ...MapLayer.createDefaultFillSymbology(),
+        color: {
+          type: "categorical",
+          value: {
+            type: "areaAggregation",
+            outputValueId: uuid<MapLayer.AreaAggregationOutputId>(),
+          },
+          categories: [{ value: "0.97", color: "#d7301f", label: "High" }],
+          other: { color: "#d9d9d9", label: "Other" },
+          noData: { color: "#ced4da", label: "No data" },
+        },
+      },
+    };
+    const mapConfig = _makeMapConfig({
+      layer,
+      annotations: { isVisible: true, features: [] },
+      annotationsZIndex: 0,
+    });
+    const { result } = renderHook(() => {
+      return useAvaMapRender({
+        jitterSalt: "test-map-salt",
+        mapConfig,
+        layerQueryStates: new Map([
+          [
+            layer.id,
+            makeReadyQueryState({
+              type: "FeatureCollection",
+              features: [_makeValuedPolygon(0.97), _makeValuedPolygon(0.82)],
+            }),
+          ],
+        ]),
+      });
+    });
+
+    const configWithLegend = PersistedLayerLegends.withLegendUpdates({
+      mapConfig,
+      legendUpdates: result.current.legendUpdates,
+    });
+    expect(configWithLegend.layers[0]?.legend.entries).toHaveLength(2);
+    expect(() => {
+      return AvaMapConfigSchema.toJson(configWithLegend);
+    }).not.toThrow();
+  });
 });
 
 describe("useAvaMapRender aggregation state", () => {
@@ -283,7 +290,7 @@ describe("useAvaMapRender aggregation state", () => {
     },
     {
       state: "once unaggregated data loads",
-      data: _makeReadyQueryState(POLYGON_COLLECTION).data,
+      data: makeReadyQueryState(POLYGON_COLLECTION).data,
       expected: false,
     },
   ])("reports isAggregated as $expected $state", ({ data, expected }) => {
@@ -297,7 +304,7 @@ describe("useAvaMapRender aggregation state", () => {
           annotationsZIndex: 0,
         }),
         layerQueryStates: new Map([
-          [layer.id, { ..._makeReadyQueryState(POLYGON_COLLECTION), data }],
+          [layer.id, { ...makeReadyQueryState(POLYGON_COLLECTION), data }],
         ]),
       });
     });
@@ -363,7 +370,7 @@ describe("useAvaMapRender snapshot layers", () => {
 
   it("reports the category value name of only the layers whose data has one", () => {
     const [computed, plain] = [createQueryableLayer(), createQueryableLayer()];
-    const state = _makeReadyQueryState(POLYGON_COLLECTION);
+    const state = makeReadyQueryState(POLYGON_COLLECTION);
     const { result } = renderHook(() => {
       return useAvaMapRender({
         jitterSalt: "test-map-salt",

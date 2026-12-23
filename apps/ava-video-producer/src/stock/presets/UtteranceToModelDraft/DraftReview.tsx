@@ -1,6 +1,6 @@
-import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
 import { SketchedShape } from "../../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { DraftReviewLabels } from "./DraftReviewLabels";
 import type { Input } from "./UtteranceToModelDraft.schema";
 import type { ReactNode } from "react";
 
@@ -16,22 +16,7 @@ export function DraftReview({
   const scales = GraphicThemeHooks.useGraphicShapeScales();
   return (
     <g opacity={motion.ramp(frame, 106, motion.scale(29))}>
-      <LabelSlots
-        labels={[
-          [input.review.reviewerLabel, 60, 515, 400, 12, 3],
-          [input.review.note, 480, 515, 420, 12, 3],
-          [
-            input.review.outcome === "accept"
-              ? input.copy.accepted
-              : input.copy.pending,
-            60,
-            565,
-            810,
-            12,
-            2,
-          ],
-        ]}
-      />
+      <DraftReviewLabels input={input} />
       {input.review.outcome === "accept" ? (
         <SketchedShape
           shape={{ kind: "path", d: "M875 560 L883 568 L901 548" }}

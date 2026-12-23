@@ -8,9 +8,12 @@ type Props = Pick<
 >;
 /** Render the request disposition caption. */
 export function RequestDispositionCaption(props: Readonly<Props>): ReactNode {
+  const label =
+    props.input.request.placement === "defer" ? "deferred" : "rescheduled";
   return (
     <g data-disposition-caption={props.input.request.placement}>
       <LabelSlots
+        fits={[{ slotId: `labels.${label}`, fieldPath: ["labels", label] }]}
         labels={[
           [
             props.input.request.placement === "defer"

@@ -105,6 +105,8 @@ function _buildCategoryLegendEntries({
   counts: readonly number[];
   noDataCount: number;
 }): MapLayer.LegendEntry[] {
+  // Copy only the legend entry fields: the persisted legend schema is strict,
+  // so a spread category's `value` key would make every save fail.
   const categoryEntries = color.categories.map((category, index) => {
     const normalizedCategoryValue = category.value.trim();
     return normalizedCategoryValue === ""
@@ -128,7 +130,12 @@ function _buildCategoryLegendEntries({
         }
       : undefined,
     noDataCount > 0
-      ? { type: "noData" as const, ...color.noData, count: noDataCount }
+      ? {
+          type: "noData" as const,
+          color: color.noData.color,
+          label: color.noData.label,
+          count: noDataCount,
+        }
       : undefined,
   ].filter(isDefined);
 }

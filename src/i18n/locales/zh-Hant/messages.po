@@ -354,6 +354,10 @@ msgstr "目前無法新增。請重新載入頁面，或再試一次。"
 msgid "Search datasets..."
 msgstr "搜尋資料集..."
 
+#: src/views/GisApp/useAvaMapEditor/useAvaMapEditor.ts
+msgid "Your latest changes to the map could not be saved before you left it."
+msgstr "你離開地圖之前，未能儲存你對地圖所做的最新變更。"
+
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/PlaceCoordinateField.tsx
 msgid "Latitude and longitude"
 msgstr "緯度和經度"
@@ -447,6 +451,10 @@ msgstr "邀請一位成員"
 msgid "Ask Avandar"
 msgstr "詢問 Avandar"
 
+#: src/components/VisualizationContainer/IncompleteChartEmptyState/IncompleteChartEmptyState.tsx
+msgid "Choose an X axis and at least one series to draw it."
+msgstr "選擇 X 軸和至少一個數列以繪製圖表。"
+
 #: src/components/dataDictionaries/ValueSideHint/ValueSideHint.tsx
 msgid "What is a source value?"
 msgstr "什麼是來源值？"
@@ -483,10 +491,6 @@ msgstr "訪問"
 msgid "A dictionary entry this crosswalk uses was deleted. Choose another entry "
 "for that column."
 msgstr "此對照表使用的字典項目已刪除。請為該欄選擇其他項目。"
-
-#: src/components/VisualizationContainer/VisualizationRenderError.tsx
-msgid "The {chartName} cannot be displayed."
-msgstr "無法顯示 {chartName}。"
 
 #. placeholder {0}: region.label
 #: src/views/DataManagerApp/DataImportView/ManualUploadView/PdfTablePicker/PdfRegionCard.tsx
@@ -718,6 +722,11 @@ msgstr "標註框"
 #: src/views/DataManagerApp/DataImportView/GoogleSheetsImportView/GoogleSheetsTabPicker.tsx
 msgid "Process"
 msgstr "處理"
+
+#: src/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.tsx
+msgid "Could not save: connection or server problem. Your changes are still on "
+"screen."
+msgstr "無法儲存：連線或伺服器發生問題。你的變更仍顯示在畫面上。"
 
 #: shared/copy/vizSettingGroupLabel.ts
 #: src/views/GisApp/panels/LayerInspector/StyleSection/StyleSection.tsx
@@ -971,10 +980,6 @@ msgstr "這些值是分數，因此請輸入百分比，例如 95。"
 #: src/views/DataManagerApp/copy/postgresConnectorImportErrorCopy/postgresConnectorImportErrorCopy.ts
 msgid "This server requires SSL. Set SSL mode to \"Require\" and try again."
 msgstr "此伺服器需要 SSL。請將 SSL 模式設為「Require」，然後再試一次。"
-
-#: src/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.tsx
-msgid "Could not save. Your last change is still on screen."
-msgstr "無法儲存。您上次的變更仍顯示在畫面上。"
 
 #: src/components/badges/SourceBadge.tsx
 msgid "From Excel"
@@ -1246,10 +1251,6 @@ msgstr "在此工作區中，AI 所提出的每個澄清問題的本地記錄。
 msgid "Symbol area is proportional to the value, not radius, so a value ten "
 "times larger draws a symbol about three times wider."
 msgstr "符號面積與數值成正比，而非半徑，因此數值大 10 倍時，符號寬度約為 3 倍。"
-
-#: src/components/VisualizationContainer/VisualizationRenderError.tsx
-msgid "Cannot display {chartName}"
-msgstr "無法顯示 {chartName}"
 
 #: src/clients/datasets/LocalDatasetClient/runBackgroundParquetTranscoding.ts
 msgid "Dataset failed to process"
@@ -1786,6 +1787,10 @@ msgstr "我了解這些數據將發送給 AI 提供者"
 #: src/views/GisApp/panels/LayerInspector/DataSection/CrsOverrideField/CrsOverrideField.tsx
 msgid "4326 - WGS 84"
 msgstr "4326 - WGS 84"
+
+#: src/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.tsx
+msgid "Could not save: you do not have access to edit this map."
+msgstr "無法儲存：你沒有權限編輯此地圖。"
 
 #: shared/copy/sqlFailedMappingReasonLabel.ts
 msgid "Comma-joined tables are not mapped; treat them as INNER JOIN with ON "
@@ -2737,10 +2742,6 @@ msgid "Turn on for values that mean no answer was recorded, such as \"Unknown\" 
 "won't treat it as a real answer."
 msgstr "對於代表未記錄答案的值（例如「Unknown」或 99），請開啟此選項。您的資料不會變更。字典顯示此值時會將其標記為遺漏值，並告知 "
 "Avandar 的 AI 此值為遺漏值，因此不會將其視為實際答案。"
-
-#: src/components/VisualizationContainer/UiVizConfigRenderer/useVizConfigSchemas.ts
-msgid "Invalid name column selected"
-msgstr "所選名稱欄位無效"
 
 #: src/components/Nux/tutorials/firstDashboard/firstDashboard.ts
 msgid "Let's save your results now"
@@ -3821,6 +3822,11 @@ msgid "{linkedCount, plural, one {This linked dataset reads it and stops "
 msgstr "{linkedCount, plural, one {此連結資料集會讀取它，刪除後將停止運作：} other {這些 # "
 "個連結資料集會讀取它，刪除後將停止運作：}}"
 
+#: src/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.tsx
+msgid "Could not save: this map was changed somewhere else. Reload to see the "
+"latest version."
+msgstr "無法儲存：此地圖已在其他地方被修改。請重新載入以查看最新版本。"
+
 #: src/views/GisApp/panels/LayerInspector/SensitivitySection/SensitivityModeSelect.tsx
 #: src/views/GisApp/panels/LayerInspector/SensitivitySection/SensitivitySection.tsx
 msgid "Aggregate only"
@@ -4172,7 +4178,7 @@ msgstr "要解除安裝 {pluginName} 嗎？"
 msgid "100% stacked"
 msgstr "100% 堆疊"
 
-#: src/views/DataManagerApp/DataDictionaryView/DataDictionaryHeader/DataDictionaryNameField.tsx
+#: src/views/DataManagerApp/DataDictionaryView/DataDictionaryHeader/DataDictionaryNameField/DataDictionaryNameField.tsx
 msgid "The name could not be saved. Please try again or reach out to support."
 msgstr "無法儲存名稱。請再試一次，或聯絡支援團隊。"
 
@@ -4611,6 +4617,10 @@ msgstr "網格"
 msgid "There is nothing to combine yet. Map at least one dataset that isn't "
 "skipped."
 msgstr "目前沒有可合併的內容。請至少對應一個未略過的資料集。"
+
+#: src/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.tsx
+msgid "Saving again. {failureLabel}"
+msgstr "正在重試儲存。{failureLabel}"
 
 #: src/components/Nux/tutorials/firstDashboard/firstDashboard.ts
 msgid "Your dashboard exists, but nobody else can open it yet. Let's choose who "
@@ -5075,10 +5085,6 @@ msgstr "與其他資料集中的 {percent} 欄相符。"
 msgid "Annotation text:"
 msgstr "標註文本："
 
-#: src/components/VisualizationContainer/UiVizConfigRenderer/useVizConfigSchemas.ts
-msgid "You haven't chosen an X axis"
-msgstr "您尚未選擇 X 軸"
-
 #: src/views/OntologyDesignerApp/ConceptCreatorView/DatasetColumnAttributesBlock/IdentifierBlock/MultiDatasetIdentifier.tsx
 msgid "and is also equal to..."
 msgstr "並且也等於..."
@@ -5452,6 +5458,10 @@ msgstr "新增字典"
 msgid "Manual form shows an approximation"
 msgstr "手動表單顯示近似值"
 
+#: src/components/VisualizationContainer/IncompleteChartEmptyState/IncompleteChartEmptyState.tsx
+msgid "Choose a name column and a value column to draw it."
+msgstr "選擇名稱欄和數值欄以繪製圖表。"
+
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/SuggestMatchesButton/SuggestMatchesButton.tsx
 msgid "Suggest matches"
 msgstr "建議相符項目"
@@ -5695,10 +5705,6 @@ msgstr "本地過濾器（可由查看者編輯，僅此圖表）"
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/PlaceCoordinateField.tsx
 msgid "Press Enter to use it."
 msgstr "按 Enter 鍵以使用。"
-
-#: src/components/VisualizationContainer/UiVizConfigRenderer/useVizConfigSchemas.ts
-msgid "Invalid X axis selected"
-msgstr "選擇了無效的 X 軸"
 
 #: shared/copy/vizSettingControlLabel/vizSettingControlLabel.ts
 msgid "X axis maximum"
@@ -6986,6 +6992,10 @@ msgstr "標籤類型"
 msgid "Displace within"
 msgstr "在範圍內位移"
 
+#: src/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.tsx
+msgid "Reload"
+msgstr "重新載入"
+
 #: src/views/DataManagerApp/CrosswalkView/CrosswalkHeader/CrosswalkActionsMenu/CrosswalkActionsMenu.tsx
 msgid "The crosswalk could not be deleted. Please try again or reach out to "
 "support."
@@ -7032,6 +7042,10 @@ msgstr "要匯入的分頁"
 #: src/components/RichText/MentionMenu/MentionMenuList/MentionMenuSearchStatus.tsx
 msgid "Couldn't search. Keep typing to retry."
 msgstr "無法搜尋。繼續輸入以重試。"
+
+#: src/views/GisApp/useConfirmLeavingFailedMapSave/useConfirmLeavingFailedMapSave.tsx
+msgid "Leave this map?"
+msgstr "離開此地圖？"
 
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/UninstallPluginModal/useRunUninstall/useRunUninstall.ts
 msgid "These datasets were not deleted because we could not check them, and "
@@ -8281,6 +8295,7 @@ msgstr "創建工作區"
 
 #: src/components/AppErrorBoundary/GenericError.tsx
 #: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantMessage.tsx
+#: src/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.tsx
 #: src/views/IndividualManagerApp/AssignedToMeView/AssignedToMeError.tsx
 #: src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityFeedLoadError.tsx
 #: src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/EarlierActivityControl.tsx
@@ -8458,9 +8473,9 @@ msgid "{displayLabel}: {0} values"
 msgstr ""
 
 #: src/components/VisualizationContainer/VisualizationRenderError.tsx
-msgid "The {chartName} cannot be displayed because there are missing axes or "
-"series."
-msgstr "因缺少軸或系列，無法顯示 {chartName}。"
+#~ msgid "The {chartName} cannot be displayed because there are missing axes or "
+#~ "series."
+#~ msgstr "因缺少軸或系列，無法顯示 {chartName}。"
 
 #: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardTextPreview.tsx
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createCardConfig.tsx
@@ -8696,6 +8711,10 @@ msgstr "接著套用至 {firstName}"
 msgid "Delete {crosswalkName}? Its mappings are deleted."
 msgstr "要刪除 {crosswalkName} 嗎？其對應也會一併刪除。"
 
+#: src/components/VisualizationContainer/IncompleteChartEmptyState/IncompleteChartEmptyState.tsx
+msgid "Choose a name column to draw this chart."
+msgstr "選擇名稱欄以繪製此圖表。"
+
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/ReviewColumnsStep/ReviewColumnsFooter.tsx
 msgid "Fix the entry names marked above to go on."
 msgstr "請修正上方標記的項目名稱以繼續。"
@@ -8717,6 +8736,11 @@ msgstr "挑選資料集"
 #: src/components/VisualizationContainer/VizSettingsForm/PairSeriesFieldset/PairSeriesCard.tsx
 msgid "X column"
 msgstr "X 欄"
+
+#: src/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.tsx
+msgid "Could not save: some map settings are not valid. Your changes are still "
+"on screen."
+msgstr "無法儲存：部分地圖設定無效。你的變更仍顯示在畫面上。"
 
 #: src/views/OntologyDesignerApp/ConceptCreatorView/DatasetColumnAttributesBlock/DatasetColumnMappingCreator/ValueRuleField.tsx
 msgid "Choose the most frequent value"
@@ -9182,6 +9206,10 @@ msgstr "詢問您的數據..."
 msgid "Title"
 msgstr "標題"
 
+#: src/components/VisualizationContainer/IncompleteChartEmptyState/IncompleteChartEmptyState.tsx
+msgid "Add at least one series with X, Y, and size columns to draw it."
+msgstr "新增至少一個包含 X、Y 和大小欄的數列以繪製圖表。"
+
 #: shared/copy/vizSettingControlLabel/vizSettingControlLabel.ts
 msgid "Curve"
 msgstr "曲線"
@@ -9295,6 +9323,10 @@ msgstr "有人執行其工具時，{pluginName} 會讀取這些記錄。"
 #: src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CommentReactions/useToggleReaction.ts
 msgid "Your reaction could not be saved. Try again."
 msgstr "無法儲存您的回應。請再試一次。"
+
+#: src/components/VisualizationContainer/IncompleteChartEmptyState/IncompleteChartEmptyState.tsx
+msgid "Finish setting up this chart"
+msgstr "完成此圖表的設定"
 
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/PluginDataSlotsSection/PluginDataSlotRowActions.tsx
 msgid "Choose"
@@ -9956,10 +9988,6 @@ msgstr "詢問您的數據"
 #: src/views/DashboardApp/DashboardShareModal/PublishSliceRowFilter/PublishSliceRowFilterInput.tsx
 msgid "Enter values; press Enter after each"
 msgstr "輸入值；每個值後按 Enter"
-
-#: src/components/VisualizationContainer/UiVizConfigRenderer/useVizConfigSchemas.ts
-msgid "You haven't added any series"
-msgstr "您尚未添加任何系列"
 
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createDashboardRootConfig.tsx
 msgid "Hide author"
@@ -11076,6 +11104,7 @@ msgstr "重複的標籤區塊"
 msgid "Only me"
 msgstr "只有我"
 
+#: src/views/DataManagerApp/DataImportView/DatasetImportForm/useDatasetImportCopy.ts
 #: src/views/DataManagerApp/DataImportView/DatasetImportForm/useSaveDataset/useSaveDataset.ts
 msgid "An error occurred while saving the dataset"
 msgstr "儲存資料集時發生錯誤"
@@ -11291,6 +11320,10 @@ msgstr "資料處理失敗"
 #: src/views/DataExplorerApp/QueryForm/QueryFiltersField/QueryFiltersField.tsx
 msgid "And"
 msgstr "且"
+
+#: src/views/GisApp/useConfirmLeavingFailedMapSave/useConfirmLeavingFailedMapSave.tsx
+msgid "Leave anyway"
+msgstr "仍然離開"
 
 #: src/utils/notifications/notifyNotImplemented.ts
 msgid "This feature is not implemented yet."
@@ -12194,7 +12227,7 @@ msgstr "小數"
 msgid "Error"
 msgstr "錯誤"
 
-#: src/views/DataManagerApp/DataDictionaryView/DataDictionaryHeader/DataDictionaryNameField.tsx
+#: src/views/DataManagerApp/DataDictionaryView/DataDictionaryHeader/DataDictionaryNameField/DataDictionaryNameField.tsx
 msgid "dictionary name"
 msgstr "字典名稱"
 
@@ -12260,10 +12293,6 @@ msgstr "百分比"
 #: src/views/OntologyDesignerApp/CaseTypeHome/CaseTypeHome.tsx
 msgid "Each case type is a kind of record you manage."
 msgstr "每個案件類型都是您管理的一種記錄。"
-
-#: src/components/VisualizationContainer/UiVizConfigRenderer/UiVizConfigRenderer.tsx
-msgid "bar chart"
-msgstr "條形圖"
 
 #: src/components/badges/SourceBadge.tsx
 msgid "From Open Data"
@@ -12529,6 +12558,7 @@ msgstr "正在檢查哪些內容讀取了此資料集"
 msgid "Chat message"
 msgstr "聊天訊息"
 
+#: src/views/DataManagerApp/DataImportView/DatasetImportForm/useDatasetImportCopy.ts
 #: src/views/DataManagerApp/DataImportView/DatasetImportForm/useSaveDataset/useSaveDataset.ts
 msgid "Error saving dataset"
 msgstr "保存數據集時出錯"
@@ -12665,10 +12695,6 @@ msgstr "沒有可添加到此系列的數值欄位。"
 #: src/views/DataManagerApp/DatasetMetaView/DatasetSyncStatusPill/DatasetSyncStatusPill.tsx
 msgid "Making offline-only…"
 msgstr "正在設為僅限離線…"
-
-#: src/components/VisualizationContainer/UiVizConfigRenderer/useVizConfigSchemas.ts
-msgid "You haven't chosen a name column"
-msgstr "您尚未選擇名稱欄位"
 
 #: shared/copy/vizSettingControlLabel/vizSettingControlLabel.ts
 msgid "Grouped"
@@ -12983,6 +13009,10 @@ msgstr "其他數字"
 msgid "Editor"
 msgstr "編輯者"
 
+#: src/components/VisualizationContainer/IncompleteChartEmptyState/IncompleteChartEmptyState.tsx
+msgid "Open chart settings"
+msgstr "開啟圖表設定"
+
 #: src/views/OntologyDesignerApp/ConceptMetaView/CaseTypeAttributesList/CaseTypeAttributeChips.tsx
 msgid "Entered manually"
 msgstr "手動輸入"
@@ -13019,10 +13049,6 @@ msgstr "資料尚未準備就緒"
 #: src/views/DashboardApp/AvaPage/pfields/MapViewPField/MapViewPField.tsx
 msgid "The map's saved view"
 msgstr "地圖的已儲存檢視"
-
-#: src/components/VisualizationContainer/UiVizConfigRenderer/useVizConfigSchemas.ts
-msgid "You haven't chosen a value column"
-msgstr "您尚未選擇值欄位"
 
 #: src/views/DashboardApp/AvaPage/pfields/LocalFiltersPField/LocalFilterModeAndValues.tsx
 msgid "Text contains"
@@ -13295,10 +13321,6 @@ msgstr "正在載入功能"
 msgid "This dataset will be offline-only"
 msgstr "此資料集將僅限離線使用"
 
-#: src/components/VisualizationContainer/UiVizConfigRenderer/useVizConfigSchemas.ts
-msgid "Add at least one X / Y / Size series"
-msgstr "至少添加一個 X / Y / 大小系列"
-
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createSidebarLayoutConfig.tsx
 msgid "Sidebar"
 msgstr "側邊欄"
@@ -13339,6 +13361,10 @@ msgstr "此地圖上沒有可用來查詢 P-code 的邊界圖層。"
 #: src/views/DataManagerApp/DataDictionaryView/CodeListEditor/CodeListEditorHeader.tsx
 msgid "Order"
 msgstr "順序"
+
+#: src/components/VisualizationContainer/IncompleteChartEmptyState/IncompleteChartEmptyState.tsx
+msgid "Add at least one series to draw this chart."
+msgstr "至少新增一個資料序列以繪製此圖表。"
 
 #: src/views/GisApp/MapCanvas/useMapToolGestures/useMapToolGestures.ts
 msgid "Enter your text here"
@@ -13443,6 +13469,11 @@ msgstr "正在載入插件"
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createDashboardRootConfig.tsx
 msgid "Schema version"
 msgstr "結構描述版本"
+
+#: src/views/GisApp/useConfirmLeavingFailedMapSave/useConfirmLeavingFailedMapSave.tsx
+msgid "Your latest map changes could not be saved. If you leave now, they may "
+"be lost."
+msgstr "未能儲存你對地圖所做的最新變更。如果現在離開，這些變更可能會遺失。"
 
 #: src/views/DataExplorerApp/AppliedFilterSummary/AppliedFilterSummary.tsx
 msgid ", {ignored, plural, one {# not applied} other {# not applied}}"
@@ -14459,10 +14490,6 @@ msgstr "讀取為"
 msgid "Nothing is assigned to you."
 msgstr "沒有指派給您的項目。"
 
-#: src/components/VisualizationContainer/UiVizConfigRenderer/useVizConfigSchemas.ts
-msgid "Invalid value column selected"
-msgstr "選擇的值欄位無效"
-
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/DashboardConfigHelpers.tsx
 msgid "Row {rowNum} / Col {colNum}"
 msgstr "第 {rowNum} 列 / 第 {colNum} 欄"
@@ -14742,6 +14769,10 @@ msgstr "按一下「儲存」以開啟選單。"
 msgid "X axis label color"
 msgstr "X 軸標籤顏色"
 
+#: src/components/VisualizationContainer/IncompleteChartEmptyState/IncompleteChartEmptyState.tsx
+msgid "Choose an X axis to draw this chart."
+msgstr "選擇 X 軸以繪製此圖表。"
+
 #: src/views/WorkspaceSettingsPage/WorkspaceUsersForm/PurchaseSeatsModalContents.tsx
 msgid "Your workspace has used all {currentSeatUsage} of its {totalSeats} "
 "seats."
@@ -14852,6 +14883,10 @@ msgstr "重新套用"
 #: src/views/DataManagerApp/DataDictionaryView/DataDictionaryEditor/DataDictionaryEditorTabs.tsx
 msgid "Used by"
 msgstr "使用者"
+
+#: src/components/VisualizationContainer/IncompleteChartEmptyState/IncompleteChartEmptyState.tsx
+msgid "Choose a value column to draw this chart."
+msgstr "選擇值欄以繪製此圖表。"
 
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/ReviewColumnsStep/EntryNameHeading.tsx
 msgid "Entry name"
@@ -15215,6 +15250,10 @@ msgstr "移除此資料集"
 msgid "CSV or Excel file"
 msgstr "CSV 或 Excel 文件"
 
+#: src/views/GisApp/useConfirmLeavingFailedMapSave/useConfirmLeavingFailedMapSave.tsx
+msgid "Stay on this map"
+msgstr "留在此地圖"
+
 #: src/views/DataManagerApp/CrosswalkView/CombineStep/CombineProblems.tsx
 msgid "{datasetName} was left out: its columns changed since it was mapped. "
 "Remove it and add it again to map its new columns."
@@ -15256,6 +15295,10 @@ msgstr "按季"
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/NormalizationControls/NormalizationControls.tsx
 msgid "{0} (boundary)"
 msgstr "{0}（邊界）"
+
+#: src/components/VisualizationContainer/IncompleteChartEmptyState/IncompleteChartEmptyState.tsx
+msgid "Choose a name column and at least one series to draw it."
+msgstr "選擇名稱欄和至少一個數列以繪製圖表。"
 
 #: src/views/GisApp/panels/LayerInspector/LayerLeadStatus/LayerLeadStatus.tsx
 #: src/views/GisApp/panels/LayerPanel/LayerRow/LayerStatusBadge/LayerLoadStatus.tsx
@@ -15343,7 +15386,7 @@ msgstr "從清單中選取一個資料集，以檢視其欄位、預覽資料列
 msgid "Choose the date column for this field"
 msgstr "請為此欄位選擇日期欄"
 
-#: src/views/DataManagerApp/DataDictionaryView/DataDictionaryHeader/DataDictionaryNameField.tsx
+#: src/views/DataManagerApp/DataDictionaryView/DataDictionaryHeader/DataDictionaryNameField/DataDictionaryNameField.tsx
 msgid "Untitled dictionary"
 msgstr "未命名字典"
 
@@ -15619,6 +15662,10 @@ msgstr "值，以逗號分隔"
 msgid "Heading"
 msgstr "標題"
 
+#: src/components/VisualizationContainer/IncompleteChartEmptyState/IncompleteChartEmptyState.tsx
+msgid "Add at least one series with an X and a Y column to draw it."
+msgstr "新增至少一個包含 X 和 Y 欄的數列以繪製圖表。"
+
 #: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardTextPreview.tsx
 #: src/components/RichText/RichTextComposer/RichTextComposer.tsx
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createQuoteBlockConfig.tsx
@@ -15738,6 +15785,10 @@ msgstr "表單不支援類型為「{exprType}」的 SELECT 運算式。"
 msgid "Add a place"
 msgstr "新增地點"
 
+#: src/views/GisApp/useAvaMapEditor/useAvaMapEditor.ts
+msgid "Map changes not saved"
+msgstr "地圖變更未儲存"
+
 #: src/views/GisApp/shell/MapToolCluster/AnnotateMapTool/AnnotateMapToolSubCluster.tsx
 msgid "Draw an annotation area"
 msgstr "繪製註記區域"
@@ -15826,10 +15877,6 @@ msgstr "此外掛不再包含 {filePath}。"
 #: src/views/DashboardApp/DashboardShareModal/ShareUrlQrModal.tsx
 msgid "Download PNG"
 msgstr "下載 PNG"
-
-#: src/components/VisualizationContainer/UiVizConfigRenderer/useVizConfigSchemas.ts
-msgid "Add at least one X / Y series"
-msgstr "至少添加一個 X / Y 系列"
 
 #. placeholder {0}: entry.name
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/DescribeColumnsStep/DescribeEntryBlock.tsx

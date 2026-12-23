@@ -8,6 +8,11 @@ import { registerStockPresetAssertions } from "../../../../../../tests/helpers/r
 import { registerStockTextLayoutAssertions } from "../../../../../../tests/helpers/registerStockTextLayoutAssertions/registerStockTextLayoutAssertions";
 import { SvgAttributes } from "../../../../../../tests/helpers/SvgAttributes";
 import { SvgPaintAssertions } from "../../../../../../tests/helpers/SvgPaintAssertions/SvgPaintAssertions";
+import { getStockRequestTextFitReport } from "../../../../../showcase/textFit/getStockRequestTextFitReport";
+import { BUILT_IN_VIDEO_THEMES } from "../../../../../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
+import { VideoThemeSnapshots } from "../../../../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
+import { stockContracts } from "../../../../registry/stockContracts";
+import { drawStock } from "../../../../textFit/__tests__/ownBoxStockTextFitTestHelpers";
 import { CacheCell } from "../../CacheCell";
 import {
   DEFAULT_INPUT,
@@ -17,6 +22,8 @@ import {
 import { inputSchema } from "../../QueryColumnCacheGrowth.schema";
 import { assertLiteralCellsWrapWholeAttributes as _assertLiteralCellsWrapWholeAttributes } from "./assertLiteralCellsWrapWholeAttributes";
 import { QueryColumnCacheGrowthTestState } from "./QueryColumnCacheGrowthTestState";
+import type { VideoThemePatch } from "../../../../../videoTheme/videoTheme.types";
+import type { StockRequest } from "../../../../contracts/StockContract.types";
 
 const { render, options } = QueryColumnCacheGrowthTestState;
 
@@ -194,4 +201,81 @@ test("the covered request routes to its actual selected columns", () => {
     /data-requested-column="key"><path[^>]*d="([^"]*)"/,
   )?.[1];
   assert.equal(path, "M260 178 V225 H144 V247");
+});
+
+const REVIEW_PRESET = "query-column-cache-growth";
+
+function _getPaintFitProbe({
+  request,
+  themeId,
+  patch,
+}: Readonly<{
+  request: StockRequest;
+  themeId: string;
+  patch: VideoThemePatch;
+}>) {
+  const theme = VideoThemeSnapshots.fromLibrary({
+    library: BUILT_IN_VIDEO_THEMES,
+    themeId,
+    patches: [patch],
+  });
+  const overrideIds = [request.preset];
+  return {
+    report: getStockRequestTextFitReport({ request, theme, overrideIds }),
+    source: VideoThemeSnapshots.toSource({ snapshot: theme, overrideIds }),
+  };
+}
+
+test("paint-measured cache fits headers and cells inside the rounded table", () => {
+  const request = { preset: REVIEW_PRESET, schemaVersion: 1 } as const;
+  const { report, source } = _getPaintFitProbe({
+    request,
+    themeId: "figtree-studio",
+    patch: {
+      components: {
+        QueryColumnCacheGrowth: { defaultProps: { tableRadius: 80 } },
+      },
+    },
+  });
+  assert.equal(report.ok, false);
+  ["columns.0.label", "columns.0.cells.2.0"].forEach((slotId) => {
+    const field = slotId.endsWith(".label")
+      ? "input.columns.0.label"
+      : "input.columns.0.cells.2";
+    assert.ok(
+      report.issues.some((issue) => {
+        return (
+          issue.slotId === slotId &&
+          issue.fieldPath.join(".") === field &&
+          issue.reason === "word-overflow"
+        );
+      }),
+      JSON.stringify(report.issues),
+    );
+  });
+  assert.throws(() => {
+    return drawStock(request, source, 150);
+  }, /columns\.0\.label.*overflow/u);
+});
+
+test("paint-measured cache holds the stationary added label to the settled table", () => {
+  const request = { preset: REVIEW_PRESET, schemaVersion: 1 } as const;
+  const { report, source } = _getPaintFitProbe({
+    request,
+    themeId: "figtree-studio",
+    patch: {
+      components: {
+        QueryColumnCacheGrowth: { defaultProps: { tableRadius: 6.5 } },
+      },
+    },
+  });
+  assert.equal(report.ok, true, JSON.stringify(report.issues));
+  const markup = drawStock(request, source, 110);
+  assert.match(markup, /aria-label="Items"/u);
+  const table = SvgAttributes.fromMarker({ markup, marker: "cache-table" });
+  const width = SvgAttributes.getNumberFromMarkup({
+    attributes: table,
+    name: "width",
+  });
+  assert.ok(width < 346);
 });

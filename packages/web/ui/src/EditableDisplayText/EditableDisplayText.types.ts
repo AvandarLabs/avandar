@@ -1,76 +1,61 @@
-import type { TextareaProps, TextInputProps, TextProps } from "@mantine/core";
+import type { BoxProps } from "@mantine/core";
+import type { ReactNode } from "react";
 
-type BaseProps = {
+/** Inputs accepted by `EditableDisplayText`. */
+export type EditableDisplayTextProps = BoxProps & {
   /** The current text value. This makes the component controlled. */
   value: string;
 
-  /** Called whenever the text changes in edit mode. */
+  /** Called whenever the text changes while editing. */
   onChange: (value: string) => void;
 
-  /** Called when the user clicks save. */
-  onSave: (value: string) => void;
+  /**
+   * Called when an edit is committed with a changed value: Enter (mod+Enter
+   * for a textarea) or clicking away. `previousValue` is the text from before
+   * the edit, to show again if the save fails.
+   */
+  onSave: (value: string, previousValue: string) => void;
 
-  /** Called when the user cancels editing. */
+  /**
+   * Called when an edit is discarded: Escape, or a commit while
+   * `isSaveDisabled` is set. The value is already restored by then, so
+   * callers do not need to reset it.
+   */
   onCancel?: () => void;
+
+  /** While set, the text cannot be edited. */
   isSaving?: boolean;
+
+  /** Disables editing entirely. */
   disabled?: boolean;
 
   /**
-   * The name of the item to edit. The name will be used in the tooltip label
-   * as "Edit ${name}".
+   * What the text is, such as "dataset name". It labels the input, and the
+   * text announces itself as "Edit {name}".
    */
   name?: string;
 
-  /** Display text to show when `value` is empty */
+  /** Text to show when `value` is empty or whitespace-only. */
   emptyDisplayText?: string;
+
+  /**
+   * When set, committing restores the previous value instead of saving, for
+   * example when the value is blank.
+   */
   isSaveDisabled?: boolean;
-  displayTextProps?: TextProps;
-};
 
-type TextInputVariantProps = BaseProps & {
+  /** Error shown below the text. */
+  error?: ReactNode;
+
   /**
-   * Whether or not to render the component as a textarea.
+   * Edit in a multi-line textarea. Enter adds a line and mod+Enter saves.
    * @default false
    */
-  textarea?: false;
-};
+  textarea?: boolean;
 
-type TextareaVariantProps = BaseProps & {
-  /**
-   * Whether or not to render the component as a textarea.
-   * @default false
-   */
-  textarea: true;
-
-  /** Min rows for the editable text area */
+  /** Min rows for the textarea. */
   minRows?: number;
 
-  /** Max rows for the editable text area */
+  /** Max rows the textarea grows to. */
   maxRows?: number;
 };
-
-/** Inputs accepted by editable display text. */
-export type EditableDisplayTextProps =
-  | (TextInputVariantProps &
-      Omit<TextInputProps, "value" | "onChange" | "onSubmit">)
-  | (TextareaVariantProps &
-      Omit<
-        TextareaProps,
-        "value" | "onChange" | "onSubmit" | "minRows" | "maxRows"
-      >);
-
-/** Input-specific options shared with the inline editing surface. */
-export type EditableDisplayTextInputProps =
-  | Omit<
-      TextInputVariantProps &
-        Omit<TextInputProps, "value" | "onChange" | "onSubmit">,
-      keyof BaseProps
-    >
-  | Omit<
-      TextareaVariantProps &
-        Omit<
-          TextareaProps,
-          "value" | "onChange" | "onSubmit" | "minRows" | "maxRows"
-        >,
-      keyof BaseProps
-    >;

@@ -1,4 +1,5 @@
 import { StockRect } from "../../../primitives/StockRect";
+import { getCoordinationRequestCardBox } from "./getCoordinationRequestCardBox";
 import type { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { Input } from "../CommunityCoordinationTable.schema";
 import type { getCoordinationPlaceColorFromIndex } from "../getCoordinationPlaceColorFromIndex";
@@ -27,10 +28,7 @@ export function CoordinationPlaceCopyRequestCard({
   return (
     <StockRect
       data-request-card={place.id}
-      x={36}
-      y={158 + 108 * index}
-      width={284}
-      height={54}
+      {...getCoordinationRequestCardBox(index)}
       rx={scales.corner(tokens.corner.chip)}
       fill="none"
       stroke={color}

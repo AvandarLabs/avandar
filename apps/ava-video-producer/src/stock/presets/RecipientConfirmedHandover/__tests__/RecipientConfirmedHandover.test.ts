@@ -10,6 +10,12 @@ import test from "node:test";
 import { registerStockPresetAssertions } from "../../../../../tests/helpers/registerStockPresetAssertions";
 import { registerStockTextLayoutAssertions } from "../../../../../tests/helpers/registerStockTextLayoutAssertions/registerStockTextLayoutAssertions";
 import { SvgAttributes } from "../../../../../tests/helpers/SvgAttributes";
+import { getStockRequestTextFitReport } from "../../../../showcase/textFit/getStockRequestTextFitReport";
+import {
+  createGraphicTextPatch,
+  drawStock,
+  getSourceWithThemePatch,
+} from "../../../textFit/__tests__/ownBoxStockTextFitTestHelpers";
 import { recipientConfirmedHandoverContract } from "../RecipientConfirmedHandover.contract";
 import {
   changedInput,
@@ -136,3 +142,26 @@ test("recipient hand releases continuously before reaching for another selected 
 });
 
 registerRecipientActionAssertions(_render);
+
+test("Classic recipient-confirmed-handover preserves acknowledgement wrapping under tall line spacing", () => {
+  const input = structuredClone(DEFAULT_INPUT);
+  input.receiptLabels.acknowledgement = "W".repeat(28);
+  const patch = createGraphicTextPatch({ data: { lineHeight: 4.2 } });
+  const request = {
+    preset: "recipient-confirmed-handover",
+    input,
+    schemaVersion: 1,
+  } as const;
+  const theme = { themeId: "classic", documents: [], patches: [patch] };
+  const report = getStockRequestTextFitReport({ request, theme });
+  assert.equal(report.ok, true, JSON.stringify(report.issues));
+  const markup = drawStock(
+    request,
+    getSourceWithThemePatch("classic", patch),
+    150,
+  );
+  assert.match(
+    markup,
+    /<text aria-label="W{28}"[^>]*>.*?<tspan[^>]*dy="50\.4[^"]*"/u,
+  );
+});

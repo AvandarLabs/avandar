@@ -39,7 +39,13 @@ export function AquiferCutawayUnallocated({
             stroke={tokens.color.highlight}
           />
           <g data-flow-ownership="unallocated">
-            <AquiferOwnershipKey number={4} x={18} y={405.5} />
+            <AquiferOwnershipKey
+              number={4}
+              x={18}
+              y={405.5}
+              slotId="flowKeys.unallocated"
+              fieldPath={["flows", "requestedWithdrawalM3"]}
+            />
           </g>
         </>
       ) : undefined}

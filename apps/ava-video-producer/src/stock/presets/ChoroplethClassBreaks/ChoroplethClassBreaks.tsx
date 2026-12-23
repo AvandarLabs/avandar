@@ -36,6 +36,11 @@ export function ChoroplethClassBreaks({
   return (
     <g opacity={motion.reveal(frame, SCENE_FADE_AT)}>
       <LabelSlots
+        fits={[
+          { slotId: "copy.context", fieldPath: ["copy", "context"] },
+          { slotId: "copy.before", fieldPath: ["copy", "before"] },
+          { slotId: "copy.after", fieldPath: ["copy", "after"] },
+        ]}
         labels={[
           [input.copy.context, 48, 28, 864, 14, 1],
           [input.copy.before, 48, 72, 440, 14, 3],

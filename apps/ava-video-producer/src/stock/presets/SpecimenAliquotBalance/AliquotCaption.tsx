@@ -9,6 +9,7 @@ export function AliquotCaption({ input }: Readonly<Props>): ReactNode {
     <g>
       <FitText
         text={input.sceneLabel}
+        fit={{ slotId: "sceneLabel", fieldPath: ["sceneLabel"] }}
         x={50}
         y={40}
         width={850}
@@ -19,6 +20,7 @@ export function AliquotCaption({ input }: Readonly<Props>): ReactNode {
       />
       <FitText
         text={input.unitLabel}
+        fit={{ slotId: "unitLabel", fieldPath: ["unitLabel"] }}
         x={50}
         y={90}
         width={620}

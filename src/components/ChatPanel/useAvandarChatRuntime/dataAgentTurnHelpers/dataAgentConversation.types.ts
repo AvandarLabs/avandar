@@ -118,6 +118,11 @@ export type DataAgentTurnOptions = {
  * personal values in the page SQL this conversation's model has read.
  */
 export type AgentConversationState = {
+  /**
+   * The last turn stopped by a follow-up. While the old ask settles, the host
+   * must ignore late query approvals and skip logging the stopped result.
+   */
+  stoppedTurn?: DataAgentTurnOptions;
   turnRef: { current: DataAgentTurnOptions };
   results: AgentQueryResultData[];
   /**
@@ -180,13 +185,6 @@ export type DataAgentConversation = AgentConversationState & {
   lastAttachedBlock?: string;
   /** The agent's run in progress, if any. A conversation runs one at once. */
   activeAsk?: Promise<unknown>;
-  /**
-   * The last turn whose run a newer message stopped. Written by
-   * `askConversationDataAgent` when it stops a run, and read once that run
-   * settles, so the stopped turn logs no `chat.sql_generated` even when a
-   * tool still running shows a query after the stop.
-   */
-  stoppedTurn?: DataAgentTurnOptions;
   /**
    * The last ask that settled, to tell a Try again from a follow-up. Unset
    * until one does. In memory only, so a reload or a session switch forgets

@@ -35,6 +35,25 @@ const LABEL = {
 >;
 /** Frames the holder's socket takes to open at expiry. */
 const OPEN_FRAMES = 8;
+function _getSocketOpening({
+  frame,
+  isHolder,
+  motion,
+}: Readonly<{
+  frame: number;
+  isHolder: boolean;
+  motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>;
+}>): number {
+  return isHolder
+    ? Motion.ramp({
+        frame,
+        at: EXPIRY_CUE,
+        dur: motion.scale(OPEN_FRAMES),
+        easing: motion.exit.easing,
+      })
+    : 0;
+}
+
 /** Expiry opens a socket while preserving its previous empty location. */
 export function LeaseSocket({
   participant,
@@ -49,14 +68,7 @@ export function LeaseSocket({
     numParticipants: input.participants.length,
   });
   const isHolder = participant.id === input.holderId;
-  const opening = isHolder
-    ? Motion.ramp({
-        frame,
-        at: EXPIRY_CUE,
-        dur: motion.scale(OPEN_FRAMES),
-        easing: motion.exit.easing,
-      })
-    : 0;
+  const opening = _getSocketOpening({ frame, isHolder, motion });
   const collarProps = { input, frame, x, y, accent };
   return (
     <g opacity={motion.reveal(frame, 14 + index * motion.stagger.list)}>
@@ -72,7 +84,15 @@ export function LeaseSocket({
         <LeaseCollar {...collarProps} />
       ) : undefined}
       {input.showLabels ? (
-        <FitText {...LABEL} text={participant.label} x={x} />
+        <FitText
+          {...LABEL}
+          text={participant.label}
+          x={x}
+          fit={{
+            slotId: `participants.${index}.label`,
+            fieldPath: ["participants", index, "label"],
+          }}
+        />
       ) : undefined}
     </g>
   );

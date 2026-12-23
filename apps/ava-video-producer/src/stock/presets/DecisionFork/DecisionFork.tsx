@@ -39,7 +39,13 @@ export function DecisionFork({ frame, accent, input }: Props): ReactNode {
           easing: motion.reveal.easing,
         })}
       >
-        <Text role="secondary" x={480} y={557} anchor="middle">
+        <Text
+          role="secondary"
+          x={480}
+          y={557}
+          anchor="middle"
+          fit={{ slotId: "selectionLabel", fieldPath: ["selectionLabel"] }}
+        >
           {input.selectionLabel}
         </Text>
       </g>

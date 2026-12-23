@@ -21,6 +21,7 @@ export function IntervalAxisLabels(options: Readonly<Props>): ReactNode {
     <g opacity={options.unfold}>
       <FitText
         text={options.input.axis.unit}
+        fit={{ slotId: "axis.unit", fieldPath: ["axis", "unit"] }}
         x={480}
         y={430}
         width={760}
@@ -33,6 +34,7 @@ export function IntervalAxisLabels(options: Readonly<Props>): ReactNode {
       />
       <FitText
         text={options.input.interval.label}
+        fit={{ slotId: "interval.label", fieldPath: ["interval", "label"] }}
         x={100}
         y={466}
         width={760}

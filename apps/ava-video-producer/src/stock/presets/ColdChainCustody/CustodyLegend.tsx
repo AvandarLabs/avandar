@@ -33,6 +33,7 @@ export function CustodyLegend({
       >
         <SceneLabel
           text={input.copy.arrival}
+          fit={{ slotId: "copy.arrival", fieldPath: ["copy", "arrival"] }}
           x={335}
           y={562}
           width={580}

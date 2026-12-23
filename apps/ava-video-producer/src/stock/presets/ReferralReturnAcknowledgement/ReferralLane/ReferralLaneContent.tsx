@@ -58,13 +58,20 @@ export function ReferralLaneContent(options: Readonly<Props>): ReactNode {
         profile={options.tokens.sketch.shape}
         stroke={options.tokens.color.line}
       />
-      <ReferralLanePersonId {...options.drawing} />
+      <ReferralLanePersonId {...options.drawing} index={options.index} />
       <ReferralSlip {...options.drawing} />
       <ReturnedReferralReceipt {...options.drawing} />
       {options.input.showLedger ? (
         <ReferralStateMarker {...options.drawing} />
       ) : (
-        <ReferralStateCaption {...options.drawing} />
+        <ReferralStateCaption
+          {...options.drawing}
+          {...{
+            frame: options.frame,
+            index: options.index,
+            motion: options.motion,
+          }}
+        />
       )}
     </g>
   );

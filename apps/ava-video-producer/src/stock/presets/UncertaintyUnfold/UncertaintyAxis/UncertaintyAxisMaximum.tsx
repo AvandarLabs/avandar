@@ -11,6 +11,7 @@ export function UncertaintyAxisMaximum(props: Readonly<Props>): ReactNode {
   return (
     <FitText
       text={String(props.input.axis.max)}
+      fit={{ slotId: "axis.max", fieldPath: ["axis", "max"] }}
       x={860}
       y={238}
       width={200}

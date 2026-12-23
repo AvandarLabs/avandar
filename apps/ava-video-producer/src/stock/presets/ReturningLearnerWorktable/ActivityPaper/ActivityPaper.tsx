@@ -1,8 +1,8 @@
 import { SketchedShape } from "../../../primitives/SketchedShape";
 import { StockRect } from "../../../primitives/StockRect";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { SceneText } from "../SceneText";
 import { ActivityGlyph } from "./ActivityGlyph";
+import { ActivityPaperNumber } from "./ActivityPaperNumber";
 import type { Input } from "../ReturningLearnerWorktable.schema";
 import type { ReactNode } from "react";
 
@@ -42,11 +42,7 @@ export function ActivityPaper({
           }
         />
         <ActivityGlyph isReview={activity.kind === "review"} accent={accent} />
-        <SceneText
-          text={String(index + 1)}
-          anchor="middle"
-          slot={[0, 19, 36, 12, 1]}
-        />
+        <ActivityPaperNumber {...{ index, x }} radius={scales.corner(3)} />
       </g>
     </>
   );

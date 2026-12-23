@@ -17,6 +17,7 @@ export function WorkGroupingLabel(options: Readonly<Props>): ReactNode {
   return (
     <FitText
       text={options.input.groupingLabel}
+      fit={{ slotId: "groupingLabel", fieldPath: ["groupingLabel"] }}
       x={660}
       y={146}
       width={264}

@@ -1,9 +1,9 @@
 import { Motion } from "../../../motion";
-import { CircleNode } from "../../graphics-common/CircleNode/CircleNode";
 import { DrawPath } from "../../graphics-common/DrawPath";
 import { Packet } from "../../graphics-common/Packet/Packet";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { CENTER } from "./RadialNetwork.constants";
+import { RadialSpokeNode } from "./RadialSpokeNode";
 import type { ReactNode } from "react";
 
 const SPOKE_CUE = 20;
@@ -44,12 +44,11 @@ export function RadialSpoke({ node, index, frame, accent }: Props): ReactNode {
         delay={index * PACKET_PHASE_STEP}
         color={nodeAccent}
       />
-      <CircleNode
+      <RadialSpokeNode
         {...node}
         frame={frame}
         index={index}
         accent={nodeAccent}
-        size="xs"
         active={
           Motion.wave({
             frame,

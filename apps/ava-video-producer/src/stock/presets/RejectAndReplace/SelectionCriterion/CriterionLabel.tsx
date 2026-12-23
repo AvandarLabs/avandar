@@ -20,7 +20,13 @@ export function CriterionLabel({
   };
   return (
     <g opacity={motion.ramp(frame, 12, motion.hero)} aria-label={criterion}>
-      <FitText {...label} breakLongWords normalizeWhitespace anchor="middle" />
+      <FitText
+        {...label}
+        breakLongWords
+        normalizeWhitespace
+        anchor="middle"
+        fit={{ slotId: "criterion", fieldPath: ["criterion"] }}
+      />
     </g>
   );
 }

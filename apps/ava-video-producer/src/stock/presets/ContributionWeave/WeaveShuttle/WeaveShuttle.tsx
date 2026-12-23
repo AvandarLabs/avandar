@@ -2,7 +2,7 @@ import { Motion } from "../../../../motion";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { WeftBandAndCrossings } from "./WeftBandAndCrossings";
 import type { Input } from "../ContributionWeave.schema";
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 
 type Props = {
   contributor: Input["weft"][number];
@@ -21,29 +21,10 @@ type PatternOptions = {
   motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>;
 };
 
-type PatternResult = {
-  pattern: string;
-  clipId: string;
-  band: { x: number; y: number; width: number; height: number };
-  end: { x: number; y: number; width: number; height: number; fill: string };
-  label: {
-    text: Readonly<Props>["contributor"]["label"];
-    x: number;
-    y: number;
-    width: number;
-    fontSize: 12;
-    maxLines: number;
-    breakLongWords: boolean;
-    normalizeWhitespace: boolean;
-  };
-  crossingProps: {
-    row: Readonly<Props>["index"];
-    weft: Readonly<Props>["contributor"];
-    input: Readonly<Props>["input"];
-    id: Readonly<Props>["id"];
-    y: number;
-  };
-};
+type PatternResult = Omit<
+  ComponentProps<typeof WeftBandAndCrossings>,
+  "contributor" | "input"
+>;
 
 /** Frames one shuttle pass takes, which also spaces the passes. */
 const PASS_FRAMES = 24;

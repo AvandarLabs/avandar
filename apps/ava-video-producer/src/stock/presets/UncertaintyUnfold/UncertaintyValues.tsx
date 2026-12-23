@@ -24,15 +24,15 @@ export function UncertaintyValues({
 }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const values = [
-    { value: input.estimate.lower, x: lowerX, slot: 100 },
-    { value: input.estimate.point, x: pointX, slot: 480 },
-    { value: input.estimate.upper, x: upperX, slot: 860 },
+    { field: "lower", value: input.estimate.lower, x: lowerX, slot: 100 },
+    { field: "point", value: input.estimate.point, x: pointX, slot: 480 },
+    { field: "upper", value: input.estimate.upper, x: upperX, slot: 860 },
   ];
   return (
     <g opacity={opacity}>
-      {values.map(({ value, x, slot }, index) => {
+      {values.map(({ field, value, x, slot }, index) => {
         return (
-          <g key={index}>
+          <g key={field}>
             <SketchedShape
               shape={{ kind: "path", d: `M${x} 326 L${slot} 362` }}
               profile={tokens.sketch.shape}
@@ -41,6 +41,10 @@ export function UncertaintyValues({
             />
             <FitText
               text={String(value)}
+              fit={{
+                slotId: `estimate.${field}`,
+                fieldPath: ["estimate", field],
+              }}
               x={slot}
               y={384}
               width={228}

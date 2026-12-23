@@ -4,21 +4,22 @@ import type { ReactNode } from "react";
 
 type Props = Pick<
   ReturnType<typeof useCachedRelationPresentation>,
-  "scene" | "scales" | "style" | "color"
+  "tableFrame" | "color"
 >;
 /** Render the cached relation frame. */
 export function CachedRelationFrame(props: Readonly<Props>): ReactNode {
+  const { tableFrame } = props;
   return (
     <StockRect
       data-cache-table="one"
-      x={60}
-      y={260}
-      width={props.scene.width}
-      height={74 + props.scene.rowCount * 44}
-      rx={props.scales.corner(props.style.tableRadius)}
+      x={tableFrame.x}
+      y={tableFrame.y}
+      width={tableFrame.width}
+      height={tableFrame.height}
+      rx={tableFrame.rx}
       fill={props.color.surface}
       stroke={props.color.line}
-      strokeWidth={props.scales.stroke(props.style.tableStrokeWidth)}
+      strokeWidth={tableFrame.strokeWidth}
     />
   );
 }

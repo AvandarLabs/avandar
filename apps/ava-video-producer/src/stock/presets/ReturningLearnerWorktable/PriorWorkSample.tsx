@@ -25,11 +25,9 @@ export function PriorWorkSample({
 }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
+  const x = 280 + index * 50 + offset;
   return (
-    <g
-      data-work-id={work.id}
-      transform={`translate(${280 + index * 50 + offset} 260)`}
-    >
+    <g data-work-id={work.id} transform={`translate(${x} 260)`}>
       <StockRect
         x={-20}
         y={-26}
@@ -50,6 +48,9 @@ export function PriorWorkSample({
       </g>
       <SceneText
         text={String(index + 1)}
+        fieldPath={["priorWork", index]}
+        slotId={`priorWork.${index}.sampleNumber`}
+        canvasOffset={{ x, y: 260 }}
         anchor="middle"
         slot={[0, -34, 40, 12, 1]}
       />

@@ -25,12 +25,16 @@ export function BoundaryRegroupingEffect({
   }, 0);
   return (
     <g data-overall-records={records} data-overall-population={population}>
-      <LabelSlots labels={[[input.copy.context, 60, 32, 840, 16, 2]]} />
-      {input.cells.map((cell) => {
+      <LabelSlots
+        labels={[[input.copy.context, 60, 32, 840, 16, 2]]}
+        fits={[{ slotId: "copy.context", fieldPath: ["copy", "context"] }]}
+      />
+      {input.cells.map((cell, index) => {
         return (
           <AtomicCell
             key={cell.id}
             cell={cell}
+            index={index}
             showValues={input.showCellValues}
           />
         );

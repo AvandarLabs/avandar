@@ -1,44 +1,50 @@
 import { getStockDisplayCopyFromDescriptor } from "../../copy/getStockDisplayCopyFromDescriptor/getStockDisplayCopyFromDescriptor";
 import { Caption } from "../../graphics-common/Caption";
-import { CircleNode } from "../../graphics-common/CircleNode/CircleNode";
 import { LEGACY_DISPLAY_COPY } from "../../presets/legacy/legacyDisplayCopy";
 import { getClampedUnitFromValue } from "./getClampedUnitFromValue";
 import { CAPTION_CUE } from "./NodeTraversal.constants";
+import { TraversalNode } from "./TraversalNode";
 import type { TraversalNodesData } from "./NodeTraversal.types";
 import type { ReactNode } from "react";
 
 type Props = TraversalNodesData;
 
 /** Renders the traversal nodes layer for NodeTraversal. */
-export function TraversalNodes(options: Readonly<Props>): ReactNode {
+export function TraversalNodes({
+  nodes,
+  route,
+  frame,
+  color,
+  accent,
+  progress,
+  motion,
+}: Readonly<Props>): ReactNode {
   return (
     <>
-      {options.nodes.map((node, i) => {
-        const routeIndex = options.route.indexOf(i);
+      {nodes.map((node, nodeIndex) => {
+        const routeIndex = route.indexOf(nodeIndex);
         return (
-          <CircleNode
+          <TraversalNode
             key={node.label}
             {...node}
-            frame={options.frame}
-            index={i}
-            accent={routeIndex < 0 ? options.color.inactive : options.accent}
+            frame={frame}
+            index={nodeIndex}
+            accent={routeIndex < 0 ? color.inactive : accent}
             active={
               routeIndex < 0
                 ? 0
-                : getClampedUnitFromValue(options.progress - routeIndex + 1)
+                : getClampedUnitFromValue(progress - routeIndex + 1)
             }
-            size="lg"
           />
         );
       })}
-      <g
-        opacity={options.motion.ramp(
-          options.frame,
-          CAPTION_CUE,
-          options.motion.sheet,
-        )}
-      >
-        <Caption>
+      <g opacity={motion.ramp(frame, CAPTION_CUE, motion.sheet)}>
+        <Caption
+          fit={{
+            slotId: "displayCopy.aSelectedPathThroughAConnectedSystem",
+            fieldPath: ["displayCopy", "aSelectedPathThroughAConnectedSystem"],
+          }}
+        >
           {getStockDisplayCopyFromDescriptor({
             descriptor:
               LEGACY_DISPLAY_COPY["node-traversal"]

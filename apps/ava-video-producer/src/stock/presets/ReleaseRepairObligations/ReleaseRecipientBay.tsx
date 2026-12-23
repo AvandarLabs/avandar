@@ -24,6 +24,7 @@ export function ReleaseRecipientBay(props: Readonly<Props>): ReactNode {
       />
       <LabelSlots
         labels={[[props.input.recipientLabel, 550, 35, 350, 16, 3]]}
+        fits={[{ slotId: "recipientLabel", fieldPath: ["recipientLabel"] }]}
       />
     </g>
   );

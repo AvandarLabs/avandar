@@ -28,6 +28,7 @@ type Presentation = {
   tokens: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>;
   motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>;
   source: ReturnType<typeof getPhrasePositionsFromSentenceParts>[number];
+  sourceIndex: number;
   duration: number;
   start: number;
 };
@@ -46,12 +47,15 @@ export function useDraftSlipPresentation({
   y,
   role,
 }: Readonly<Options>): Presentation {
-  const { atomic } = GraphicThemeHooks.useGraphicTheme();
+  const theme = GraphicThemeHooks.useGraphicTheme();
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const motion = GraphicThemeHooks.useGraphicMotion();
-  const source = getPhrasePositionsFromSentenceParts(input.sentenceParts).find(
-    propEq("id", item.partId),
-  )!;
+  const parts = getPhrasePositionsFromSentenceParts(input.sentenceParts, theme);
+  const sourceIndex = parts.findIndex(propEq("id", item.partId));
+  const source = parts[sourceIndex];
+  if (!source) {
+    throw new Error(`Missing source phrase part: ${item.partId}`);
+  }
   const duration = 48 / (3 + input.draft.attributes.length);
   const start = 49 + index * duration;
   return {
@@ -62,10 +66,11 @@ export function useDraftSlipPresentation({
     x,
     y,
     role,
-    atomic,
+    atomic: theme.atomic,
     tokens,
     motion,
     source,
+    sourceIndex,
     duration,
     start,
   };

@@ -8,6 +8,15 @@ import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
 import type { Input } from "./SchoolTransitionRehearsal.schema";
 import type { ReactNode } from "react";
 
+const CAPTION_FITS = [
+  { slotId: "labels.example", fieldPath: ["labels", "example"] },
+  { slotId: "labels.setting", fieldPath: ["labels", "setting"] },
+  { slotId: "labels.practice", fieldPath: ["labels", "practice"] },
+  { slotId: "labels.choice", fieldPath: ["labels", "choice"] },
+  { slotId: "people.learner", fieldPath: ["people", "learner"] },
+  { slotId: "people.companion", fieldPath: ["people", "companion"] },
+];
+
 type Props = GraphicProps & { input: Input };
 /**
  * A learner rehearses two physical stops with their authored companion choice.
@@ -23,6 +32,7 @@ export function SchoolTransitionRehearsal({
   return (
     <g>
       <LabelSlots
+        fits={CAPTION_FITS}
         labels={[
           [input.labels.example, 48, 40, 864, 16, 2],
           [input.labels.setting, 48, 80, 410, 16, 3],

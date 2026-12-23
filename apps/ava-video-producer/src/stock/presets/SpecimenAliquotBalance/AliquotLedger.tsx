@@ -1,48 +1,61 @@
 import { FitText } from "../../primitives/FitText/FitText";
+import { LedgerValue, type LedgerRow } from "./LedgerValue";
+import type { AnimatedVolume } from "./getAliquotAnimation";
 import type { Input } from "./SpecimenAliquotBalance.schema";
 import type { ReactNode } from "react";
 
-type Props = { input: Input; transferred: number };
-/** Source identity, tube count and material are independent quantities. */
-export function AliquotLedger({
+type Props = {
+  input: Input;
+  transferred: AnimatedVolume;
+  remainder: AnimatedVolume;
+};
+
+function _getLedgerRows({
   input,
   transferred,
-}: Readonly<Props>): ReactNode {
-  const rows = [
-    { label: input.copy.source, value: 1 },
-    { label: input.copy.tubes, value: input.aliquots.length + 1 },
-    { label: input.copy.parentVolume, value: input.parent.volume },
-    { label: input.copy.transferred, value: transferred.toFixed(1) },
+  remainder,
+}: Readonly<Props>): readonly LedgerRow[] {
+  return [
+    { field: "source", value: 1, fieldPath: ["parent"] },
     {
-      label: input.copy.remainder,
-      value: (input.parent.volume - transferred).toFixed(1),
+      field: "tubes",
+      value: input.aliquots.length + 1,
+      fieldPath: ["aliquots"],
     },
+    {
+      field: "parentVolume",
+      value: input.parent.volume,
+      fieldPath: ["parent", "volume"],
+    },
+    { field: "transferred", value: transferred, fieldPath: ["aliquots"] },
+    { field: "remainder", value: remainder, fieldPath: ["aliquots"] },
   ];
+}
+
+/** Source identity, tube count and material are independent quantities. */
+export function AliquotLedger(props: Readonly<Props>): ReactNode {
+  const rows = _getLedgerRows(props);
   return (
     <g>
-      {rows.map(({ label, value }, index) => {
+      {rows.map((row, index) => {
+        const y = 112 + index * 88;
         return (
-          <g key={index}>
+          <g key={row.field}>
             <FitText
-              text={label}
+              text={props.input.copy[row.field]}
+              fit={{
+                slotId: `copy.${row.field}`,
+                fieldPath: ["copy", row.field],
+              }}
               x={755}
-              y={112 + index * 88}
+              y={y}
               width={175}
               fontSize={12}
               maxLines={5}
               breakLongWords
               normalizeWhitespace
             />
-            <FitText
-              text={String(value)}
-              x={740}
-              y={112 + index * 88}
-              width={65}
-              fontSize={18}
-              maxLines={1}
-              anchor="end"
-              normalizeWhitespace
-            />
+            <LedgerValue row={row} y={y} />
           </g>
         );
       })}

@@ -1,7 +1,6 @@
-import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
-import { LiteralDataText } from "../../primitives/LiteralDataText/LiteralDataText";
 import { StockRect } from "../../primitives/StockRect";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { PushdownRowLabels } from "./PushdownRowLabels";
 import type { Input } from "./PredicatePushdownBoundary.schema";
 import type { ReactNode } from "react";
 
@@ -10,24 +9,42 @@ type Props = {
   x: number;
   y: number;
   source: boolean;
+  rowIndex: number;
   accent: string;
   opacity?: number;
 };
-/** A stable authored row identity and signed value travel together. */
-export function PushdownRow({
-  row,
+function _getRowContainer({
   x,
   y,
-  source,
-  accent,
-  opacity = 1,
-}: Readonly<Props>): ReactNode {
+  radius,
+  stroke,
+}: Readonly<{
+  x: number;
+  y: number;
+  radius: number;
+  stroke: number;
+}>) {
+  return { left: x - 8, top: y - 18, width: 332, height: 32, radius, stroke };
+}
+
+/** A stable authored row identity and signed value travel together. */
+export function PushdownRow(props: Readonly<Props>): ReactNode {
+  const { row, x, y, source, rowIndex, accent, opacity = 1 } = props;
   const style = GraphicThemeHooks.useGraphicProps({
     name: "PredicatePushdownBoundary",
     props: {},
   });
   const scales = GraphicThemeHooks.useGraphicShapeScales();
   const { color } = GraphicThemeHooks.useGraphicTokens();
+  const rowSlot = source
+    ? "sourceRows." + rowIndex
+    : "transferRows." + rowIndex;
+  const container = _getRowContainer({
+    x,
+    y,
+    radius: scales.corner(style.rowRadius),
+    stroke: scales.stroke(style.rowStrokeWidth) / 2,
+  });
   return (
     <g
       data-source-row={source ? row.id : undefined}
@@ -47,8 +64,7 @@ export function PushdownRow({
         stroke={source ? color.line : accent}
         strokeWidth={scales.stroke(style.rowStrokeWidth)}
       />
-      <LiteralDataText value={row.id} x={x} y={y - 5} />
-      <LabelSlots labels={[[String(row.value), x, y + 10, 316, 12, 1]]} />
+      <PushdownRowLabels {...{ row, rowSlot, rowIndex, x, y, container }} />
     </g>
   );
 }

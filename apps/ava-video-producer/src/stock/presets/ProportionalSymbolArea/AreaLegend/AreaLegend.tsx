@@ -30,6 +30,7 @@ export function AreaLegend(props: Readonly<Props>): ReactNode {
             3,
           ],
         ]}
+        fits={[{ slotId: "legend.unit", fieldPath: ["unitLabel"] }]}
       />
       {props.input.showRadiusComparison ? (
         <AreaReferenceComparison {...presentation} />

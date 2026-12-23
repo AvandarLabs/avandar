@@ -1,3 +1,4 @@
+import { MeasuredSvgText } from "../../graphics-common/MeasuredSvgText";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { ReactNode } from "react";
 
@@ -9,15 +10,20 @@ export function BaselineCount({
 }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   return (
-    <text
-      x={415}
-      y={60}
-      fill={tokens.color.text}
-      fontFamily={tokens.text.graphic.label.fontFamily}
-      fontWeight={tokens.text.graphic.label.fontWeight}
-      fontSize={tokens.text.graphic.label.fontSize}
+    <MeasuredSvgText
+      role="label"
+      fit={{ slotId: "participants.count", fieldPath: ["participants"] }}
     >
-      {participantCount}
-    </text>
+      <text
+        x={415}
+        y={60}
+        fill={tokens.color.text}
+        fontFamily={tokens.text.graphic.label.fontFamily}
+        fontWeight={tokens.text.graphic.label.fontWeight}
+        fontSize={tokens.text.graphic.label.fontSize}
+      >
+        {participantCount}
+      </text>
+    </MeasuredSvgText>
   );
 }

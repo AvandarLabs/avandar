@@ -1,3 +1,4 @@
+import { MeasuredSvgText } from "../../../graphics-common/MeasuredSvgText";
 import type { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { KernelDensitySpread } from "../KernelDensitySpread";
 import type { ReactNode } from "react";
@@ -16,15 +17,20 @@ export function KernelLegendMaximum({
   input,
 }: Readonly<Props>): ReactNode {
   return (
-    <text
-      x={890}
-      y={325}
-      fill={data.color}
-      textAnchor="end"
-      fontSize={data.fontSize}
-      fontWeight={data.fontWeight}
+    <MeasuredSvgText
+      role="data"
+      fit={{ slotId: "legend.maximum", fieldPath: ["legendMaximum"] }}
     >
-      {input.legendMaximum}
-    </text>
+      <text
+        x={890}
+        y={325}
+        fill={data.color}
+        textAnchor="end"
+        fontSize={data.fontSize}
+        fontWeight={data.fontWeight}
+      >
+        {input.legendMaximum}
+      </text>
+    </MeasuredSvgText>
   );
 }

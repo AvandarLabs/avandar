@@ -27,7 +27,18 @@ export function BarRaceHeading(options: Readonly<Props>): ReactNode {
         })}
         color={options.accent}
       />
-      <Text role="title" x={64} y={112} size={HEADING_SIZE}>
+      <Text
+        role="title"
+        x={64}
+        y={112}
+        size={HEADING_SIZE}
+        fit={{
+          slotId: "heading",
+          fieldPath: ["heading"],
+          width: 832,
+          classicReference: { fontId: "arial", fontSize: 29 },
+        }}
+      >
         {options.input.heading}
       </Text>
     </>

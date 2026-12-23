@@ -191,16 +191,16 @@ describe("VisualizationContainer table and render limits", () => {
       },
     );
 
-    renderViz(
-      {
+    renderViz({
+      vizConfig: {
         vizType: "bar",
         xAxisKey: "category" as QueryColumn.Id,
         series: [{ renderAs: "bar", key: "value" as QueryColumn.Id }],
         layout: "group",
         withLegend: true,
       },
-      overLimitData,
-    );
+      data: overLimitData,
+    });
 
     const bar = screen.getByTestId("bar-chart");
     expect(bar).toHaveAttribute("data-row-count", String(barMax));
@@ -216,7 +216,7 @@ describe("VisualizationContainer table and render limits", () => {
       },
     );
 
-    renderViz({ vizType: "table" }, tableData);
+    renderViz({ vizConfig: { vizType: "table" }, data: tableData });
 
     expect(screen.getByTestId("data-grid")).toHaveAttribute(
       "data-row-count",

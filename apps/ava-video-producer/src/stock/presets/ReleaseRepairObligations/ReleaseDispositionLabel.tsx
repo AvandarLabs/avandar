@@ -8,19 +8,12 @@ type Props = Pick<
 >;
 /** Render the release disposition label. */
 export function ReleaseDispositionLabel(props: Readonly<Props>): ReactNode {
+  const field = props.isHeld ? "held" : "ready";
   return (
     <g opacity={props.motion.reveal(props.frame, 91)}>
       <LabelSlots
-        labels={[
-          [
-            props.isHeld ? props.input.labels.held : props.input.labels.ready,
-            60,
-            92,
-            440,
-            14,
-            2,
-          ],
-        ]}
+        fits={[{ slotId: `labels.${field}`, fieldPath: ["labels", field] }]}
+        labels={[[props.input.labels[field], 60, 92, 440, 14, 2]]}
       />
     </g>
   );

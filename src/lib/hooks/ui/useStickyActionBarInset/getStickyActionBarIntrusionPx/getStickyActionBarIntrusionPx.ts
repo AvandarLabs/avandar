@@ -7,13 +7,22 @@
  * the viewport: the slate it lives in has padding below it, so a bar whose
  * height is 60px can still occupy the bottom 72px of the screen.
  *
- * Zero once the bar is scrolled past the fold, which is the case on a review
- * short enough not to scroll at all.
+ * Returns zero when the bar is hidden (`display: none` or zero width/height)
+ * or completely outside the viewport above or below.
  */
 export function getStickyActionBarIntrusionPx(options: {
-  barRect: Pick<DOMRect, "top">;
+  barRect: Pick<DOMRect, "top" | "bottom" | "width" | "height">;
   viewportHeight: number;
 }): number {
   const { barRect, viewportHeight } = options;
+  if (viewportHeight <= 0) {
+    return 0;
+  }
+  if (barRect.width <= 0 || barRect.height <= 0) {
+    return 0;
+  }
+  if (barRect.bottom <= 0 || barRect.top >= viewportHeight) {
+    return 0;
+  }
   return Math.max(0, Math.min(viewportHeight, viewportHeight - barRect.top));
 }

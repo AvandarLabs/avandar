@@ -102,6 +102,7 @@ export function GraphNodeCard({
         at={revealAtFrame + index * motion.stagger.list + motion.panel}
         motion={motion}
         color={scene.mutedForeground}
+        role={content.cardTitle}
       />
       {node.frame === "ticks" ? (
         <_CornerTicks line={`${nodeBorderWidth}px solid ${scene.border}`} />

@@ -1,6 +1,6 @@
 import { SketchedShape } from "../../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { SceneLabel } from "./SceneLabel";
+import { ReconnectPlaceLabels } from "./ReconnectPlaceLabels";
 import type { Input } from "./MissedVisitReconnect.schema";
 import type { ReactNode } from "react";
 
@@ -12,15 +12,7 @@ export function ReconnectSetting({ input }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   return (
     <g>
-      <SceneLabel text={input.sceneLabel} x={32} y={30} width={700} />
-      <SceneLabel text={input.places.homeLabel} x={32} y={75} width={230} />
-      <SceneLabel
-        text={input.places.calendarLabel}
-        x={485}
-        y={75}
-        width={220}
-      />
-      <SceneLabel text={input.places.clinicLabel} x={745} y={75} width={185} />
+      <ReconnectPlaceLabels input={input} />
       <g data-clinic-door="760">
         <SketchedShape
           shape={{

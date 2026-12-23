@@ -20,6 +20,7 @@ type Props = {
   output: Input["outputs"][number];
   source: Input["source"];
   value: number;
+  sourceValues: readonly number[];
   index: number;
   frame: number;
   accent: string;
@@ -80,6 +81,21 @@ function _getRehearsalPointerState({
   return { computed, pointerX, baselineX, y, color };
 }
 
+function _getOutputValueTexts({
+  output,
+  sourceValues,
+}: Readonly<{ output: Props["output"]; sourceValues: readonly number[] }>) {
+  return sourceValues.map((sourceValue) => {
+    return String(
+      evaluateAffineRule({
+        source: sourceValue,
+        multiplier: output.multiplier,
+        offset: output.offset,
+      }),
+    );
+  });
+}
+
 /**
  * A pointer follows its direct affine rule with a coupling only when
  * dependent.
@@ -88,6 +104,7 @@ export function RehearsalOutput({
   output,
   source,
   value,
+  sourceValues,
   index,
   frame,
   accent,
@@ -101,6 +118,7 @@ export function RehearsalOutput({
   const { computed, pointerX, baselineX, y, color } = _getRehearsalPointerState(
     { output, source, value, index, accent, tokens },
   );
+  const envelopeTexts = _getOutputValueTexts({ output, sourceValues });
   return (
     <g
       opacity={Motion.ramp({
@@ -115,10 +133,12 @@ export function RehearsalOutput({
         atomic={atomic}
       />
       <RehearsalOutputScale
-        {...{ output, showBaselineMarkers, tokens, computed }}
-        {...{ pointerX, baselineX, y, color }}
+        {...{ output, index, showBaselineMarkers, tokens, computed }}
+        {...{ envelopeTexts, pointerX, baselineX, y, color }}
       />
-      <RehearsalRuleLabel {...{ output, source, showRules, tokens, y }} />
+      <RehearsalRuleLabel
+        {...{ output, index, source, showRules, tokens, y }}
+      />
     </g>
   );
 }

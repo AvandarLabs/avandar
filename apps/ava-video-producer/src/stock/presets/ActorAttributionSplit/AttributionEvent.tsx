@@ -5,6 +5,10 @@ import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHoo
 import { RecordedStamp } from "./RecordedStamp";
 import { StampHandling } from "./StampHandling";
 import type { VideoMotion } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
+import type {
+  TextFitContainer,
+  TextFitHint,
+} from "../../textFit/textFit.types";
 import type { Input } from "./ActorAttributionSplit.schema";
 import type { ReactNode } from "react";
 
@@ -20,6 +24,7 @@ type EventStamp = EventAccount & {
 type EventAccount = {
   personIndex: number;
   accountId: string;
+  accountIndex: number;
   account: Input["accounts"][number];
 };
 /** Finds the actor and account recorded for the event. */
@@ -34,12 +39,20 @@ function _getEventAccount({
     event.phase === "shared"
       ? input.sharedAccountId
       : input.collaborators[personIndex].individualAccountId;
-  const account = input.accounts.find(propEq("id", accountId))!;
-  return { personIndex, accountId, account };
+  const accountIndex = input.accounts.findIndex(propEq("id", accountId));
+  return {
+    personIndex,
+    accountId,
+    accountIndex,
+    account: input.accounts[accountIndex],
+  };
 }
 
 /** Inputs for getEventStamp. */
-type GetEventStampArguments = Omit<Props, "accent"> & {
+type GetEventStampArguments = Pick<
+  Props,
+  "frame" | "input" | "event" | "index"
+> & {
   motion: VideoMotion;
 };
 
@@ -49,6 +62,7 @@ type Props = {
   event: Input["events"][number];
   index: number;
   accent: string;
+  ledger?: TextFitContainer;
 };
 /** Frames a stamp takes to travel from its actor into the ledger. */
 const TRAVEL_FRAMES = 20;
@@ -61,7 +75,7 @@ function _getEventStamp({
   index,
   motion,
 }: Readonly<GetEventStampArguments>): EventStamp {
-  const { personIndex, accountId, account } = _getEventAccount({
+  const { personIndex, accountId, accountIndex, account } = _getEventAccount({
     input,
     event,
   });
@@ -88,6 +102,7 @@ function _getEventStamp({
   return {
     personIndex,
     accountId,
+    accountIndex,
     account,
     onset,
     travelFrames,
@@ -97,14 +112,23 @@ function _getEventStamp({
     visible,
   };
 }
-/** One authored action leaves a permanent stamp with its recorded account. */
-export function AttributionEvent({
-  frame,
-  input,
-  event,
+function _getLedgerLabelFit({
   index,
-  accent,
-}: Readonly<Props>): ReactNode {
+  ledger,
+}: Readonly<{
+  index: number;
+  ledger: TextFitContainer | undefined;
+}>): TextFitHint {
+  return {
+    slotId: `events.${index}.label`,
+    fieldPath: ["events", index, "label"],
+    container: ledger,
+  };
+}
+
+/** One authored action leaves a permanent stamp with its recorded account. */
+export function AttributionEvent(props: Readonly<Props>): ReactNode {
+  const { frame, input, event, index, accent, ledger } = props;
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const motion = GraphicThemeHooks.useGraphicMotion();
   const stamp = _getEventStamp({ frame, input, event, index, motion });
@@ -116,6 +140,7 @@ export function AttributionEvent({
     >
       <g opacity={stamp.travel}>
         <LabelSlots
+          fits={[_getLedgerLabelFit({ index, ledger })]}
           labels={[[event.label, 575, 135 + index * 82, 320, 12, 3]]}
         />
       </g>
@@ -132,6 +157,8 @@ export function AttributionEvent({
       <RecordedStamp
         eventId={event.id}
         accountLabel={stamp.account.label}
+        index={index}
+        accountIndex={stamp.accountIndex}
         x={stamp.x}
         y={stamp.y}
         color={event.phase === "shared" ? tokens.color.inactive : accent}

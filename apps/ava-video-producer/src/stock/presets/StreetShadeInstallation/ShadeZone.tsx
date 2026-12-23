@@ -1,7 +1,7 @@
 import { StockRect } from "../../primitives/StockRect";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { SceneLabel } from "./SceneLabel";
-import { ShadeFootprint } from "./ShadeFootprint/ShadeFootprint";
+import { ZoneFootprints } from "./ZoneFootprints";
 import type { Input } from "./StreetShadeInstallation.schema";
 import type { ReactNode } from "react";
 
@@ -20,7 +20,16 @@ export function ShadeZone({
   const y = 165 + index * 65;
   return (
     <g data-zone={index} data-zone-id={zone.id}>
-      <SceneLabel text={zone.label} x={45} y={y + 13} width={195} lines={3} />
+      <SceneLabel
+        text={zone.label}
+        fit={{
+          slotId: `zones.${index}.label`,
+          fieldPath: ["zones", index, "label"],
+        }}
+        x={45}
+        y={y + 13}
+        width={195}
+      />
       <StockRect
         data-ground={index}
         x={285}
@@ -39,16 +48,7 @@ export function ShadeZone({
         fill={tokens.color.accentAlt}
         fillOpacity={scales.wash(atomic.opacity["30"])}
       />
-      {input.installations.map((item, itemIndex) => {
-        return item.zoneId === zone.id ? (
-          <ShadeFootprint
-            key={item.id}
-            input={input}
-            index={itemIndex}
-            frame={frame}
-          />
-        ) : undefined;
-      })}
+      <ZoneFootprints {...{ input, frame, zoneId: zone.id }} />
     </g>
   );
 }

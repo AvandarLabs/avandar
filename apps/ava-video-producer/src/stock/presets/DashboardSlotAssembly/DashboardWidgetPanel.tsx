@@ -3,6 +3,7 @@ import { StockRect } from "../../primitives/StockRect";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { DashboardWidgetContent } from "./DashboardWidgetContent";
 import { getWidgetRectFromInput } from "./getWidgetRectFromInput";
+import type { TextFitContainer } from "../../textFit/textFit.types";
 import type { Input } from "./DashboardSlotAssembly.schema";
 import type { ReactNode } from "react";
 
@@ -16,6 +17,8 @@ type WidgetPanelGeometry = {
   panel: ReturnType<typeof getWidgetRectFromInput> & WidgetPanelStyle;
   title: WidgetTitle;
   content: WidgetContent;
+  container: TextFitContainer;
+  hasRoughBox: boolean;
 };
 type WidgetTitle = {
   text: string;
@@ -53,6 +56,18 @@ type GetWidgetPanelGeometryOptions = {
   scales: ReturnType<typeof GraphicThemeHooks.useGraphicShapeScales>;
   motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>;
 };
+
+function _getPanelBox(panel: WidgetPanelGeometry["panel"]): TextFitContainer {
+  return {
+    left: panel.x,
+    top: panel.y,
+    width: panel.width,
+    height: panel.height,
+    radius: panel.rx,
+    stroke: panel.strokeWidth / 2,
+  };
+}
+
 /** Samples the authored widget panel geometry. */
 function _getWidgetPanelGeometry({
   widget,
@@ -87,7 +102,14 @@ function _getWidgetPanelGeometry({
     compact,
     accent,
   });
-  return { panel, title, content };
+  const container = _getPanelBox(panel);
+  return {
+    panel,
+    title,
+    content,
+    container,
+    hasRoughBox: Boolean(tokens.sketch.box.roughness),
+  };
 }
 
 /** Builds the title layout while keeping the authored fixed font size. */
@@ -137,25 +159,21 @@ function _createWidgetContentFromGeometry({
 /**
  * Panel geometry resizes while every title and body font size remains fixed.
  */
-export function DashboardWidgetPanel({
-  widget,
-  index,
-  input,
-  frame,
-  accent,
-}: Readonly<Props>): ReactNode {
+export function DashboardWidgetPanel(options: Readonly<Props>): ReactNode {
+  const { widget, index, input, frame, accent } = options;
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
   const motion = GraphicThemeHooks.useGraphicMotion();
-  const { panel, title, content } = _getWidgetPanelGeometry({
-    widget,
-    input,
-    frame,
-    accent,
-    tokens,
-    scales,
-    motion,
-  });
+  const { panel, title, content, container, hasRoughBox } =
+    _getWidgetPanelGeometry({
+      widget,
+      input,
+      frame,
+      accent,
+      tokens,
+      scales,
+      motion,
+    });
   return (
     <g
       data-widget-panel={widget.id}
@@ -166,8 +184,21 @@ export function DashboardWidgetPanel({
         data-widget-kind={widget.kind}
         {...panel}
       />
-      <FitText {...title} />
-      <DashboardWidgetContent {...content} />
+      <FitText
+        {...title}
+        fit={{
+          slotId: `widgets.${index}.title`,
+          fieldPath: ["widgets", index, "title"],
+          container,
+          unsupportedGeometry: hasRoughBox ? "rough-box" : undefined,
+        }}
+      />
+      <DashboardWidgetContent
+        {...content}
+        index={index}
+        container={container}
+        hasRoughBox={hasRoughBox}
+      />
     </g>
   );
 }

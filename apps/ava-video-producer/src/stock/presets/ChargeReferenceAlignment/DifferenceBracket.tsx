@@ -36,6 +36,10 @@ export function DifferenceBracket({
         fill="none"
       />
       <LabelSlots
+        fits={[
+          { slotId: "copy.difference", fieldPath: ["copy", "difference"] },
+          { slotId: "comparison.difference", fieldPath: ["money"] },
+        ]}
         labels={[
           [input.copy.difference, 60, 525, 520, 14, 1],
           [

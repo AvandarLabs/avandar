@@ -1,4 +1,5 @@
 import { StockRect } from "../../primitives/StockRect";
+import { WORK_SLAB } from "./WorkSlabGeometry.constants";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
 import type { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { Input } from "./WorkDecomposition.schema";
@@ -27,10 +28,10 @@ export function OriginalWorkSlab(options: Readonly<Props>): ReactNode {
   return (
     <StockRect
       data-original-slab="true"
-      x={90}
-      y={230}
-      width={500}
-      height={270}
+      x={WORK_SLAB.x}
+      y={WORK_SLAB.y}
+      width={WORK_SLAB.width}
+      height={WORK_SLAB.height}
       fill={options.accent}
       fillOpacity={
         options.scales.wash(WHOLE_TINT) *

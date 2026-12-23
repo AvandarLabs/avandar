@@ -1,5 +1,6 @@
 import { SketchedShape } from "../../primitives/SketchedShape";
 import { WorkPiece } from "./WorkPiece/WorkPiece";
+import { WORK_SLAB_BRACKET_TOP_Y } from "./WorkSlabGeometry.constants";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
 import type { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { getWorkPartitionFromInput } from "./getWorkPartitionFromInput";
@@ -26,7 +27,7 @@ export function WorkSlabBrackets(options: Readonly<Props>): ReactNode {
       <SketchedShape
         shape={{
           kind: "path",
-          d: "M66 222 V206 H614 V222 M66 508 V524 H614 V508",
+          d: `M66 222 V${WORK_SLAB_BRACKET_TOP_Y} H614 V222 M66 508 V524 H614 V508`,
         }}
         profile={options.tokens.sketch.shape}
         stroke={options.tokens.color.line}

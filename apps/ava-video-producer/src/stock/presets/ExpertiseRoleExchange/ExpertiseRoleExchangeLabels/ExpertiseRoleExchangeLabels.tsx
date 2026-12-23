@@ -12,6 +12,7 @@ type Props = {
   frame: Parameters<typeof ExpertiseRoleExchange>[0]["frame"];
   motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>;
   topicFrames: ExpertiseRoleExchangeTopicFramesValue;
+  topicIndex: number;
   topic: Parameters<typeof ExpertiseRoleExchange>[0]["input"]["topics"][number];
 };
 
@@ -21,6 +22,7 @@ export function ExpertiseRoleExchangeLabels({
   motion,
   topicFrames: TOPIC_FRAMES,
   topic,
+  topicIndex,
 }: Readonly<Props>): ReactNode {
   return (
     <g
@@ -31,7 +33,15 @@ export function ExpertiseRoleExchangeLabels({
         easing: motion.reveal.easing,
       })}
     >
-      <LabelSlots labels={[[topic.label, 380, 245, 200, 14, 4]]} />
+      <LabelSlots
+        fits={[
+          {
+            slotId: `topics.${topicIndex}.activeLabel`,
+            fieldPath: ["topics", topicIndex, "label"],
+          },
+        ]}
+        labels={[[topic.label, 380, 245, 200, 14, 4]]}
+      />
     </g>
   );
 }

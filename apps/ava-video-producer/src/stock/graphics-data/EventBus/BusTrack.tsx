@@ -10,7 +10,16 @@ type Props = BusTrackData;
 export function BusTrack(options: Readonly<Props>): ReactNode {
   return (
     <>
-      <Eyebrow>{options.input.heading}</Eyebrow>
+      <Eyebrow
+        fit={{
+          slotId: "heading",
+          fieldPath: ["heading"],
+          width: 650,
+          classicReference: { fontId: "arial", fontSize: 14 },
+        }}
+      >
+        {options.input.heading}
+      </Eyebrow>
       <StockRect
         x={136}
         y={277}
