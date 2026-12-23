@@ -33,6 +33,17 @@ type PlacesStoreTarget = Readonly<{
   datasetId: Dataset.Id;
 }>;
 
+/** A workspace's places datasets, and whether that list is final. */
+export type PlacesDatasetLookup = Readonly<{
+  datasetIds: ReadonlySet<Dataset.Id>;
+
+  /**
+   * False while the list loads or reloads, and after it fails to load. A
+   * dataset missing from `datasetIds` may then still be a places dataset.
+   */
+  isResolved: boolean;
+}>;
+
 /**
  * Where a places dataset's rows live. The GIS app's place tool reads and
  * rewrites rows only through this, so the storage behind it (a virtual
@@ -50,6 +61,15 @@ export type PlacesStore = {
   writePlaces: (
     options: PlacesStoreTarget & Readonly<{ rows: readonly PlaceRow[] }>,
   ) => Promise<void>;
+
+  /**
+   * The workspace's places datasets, with whether the list is final. Use it
+   * where treating a places dataset as an ordinary one would expose its
+   * `place_id`. A React hook.
+   */
+  usePlacesDatasetLookup: (
+    workspaceId: Workspace.Id | undefined,
+  ) => PlacesDatasetLookup;
 
   /** Ids of the workspace's places datasets. A React hook. */
   usePlacesDatasetIds: (

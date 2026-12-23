@@ -35,8 +35,8 @@ const mockState = vi.hoisted(() => {
 vi.mock("@/clients/places/VirtualPlacesStore/VirtualPlacesStore", () => {
   return {
     VirtualPlacesStore: {
-      usePlacesDatasetIds: () => {
-        return new Set();
+      usePlacesDatasetLookup: () => {
+        return { datasetIds: new Set(), isResolved: true };
       },
     },
   };
@@ -177,6 +177,9 @@ function _makeDistinctSuccess(
     data: {
       values: options.values,
       totalDistinctCount: options.values.length,
+      totalRowCount: options.values.reduce((total, { count }) => {
+        return total + count;
+      }, 0),
       hasMore: false,
     },
   };

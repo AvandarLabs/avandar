@@ -1,5 +1,5 @@
-import { QueryClient } from "@tanstack/react-query";
-import { describe, expect, it } from "vitest";
+import { QueryClient, QueryObserver } from "@tanstack/react-query";
+import { describe, expect, it, vi } from "vitest";
 import { ConceptRecordValuesClient } from "@/clients/ontology/ConceptRecordValuesClient/ConceptRecordValuesClient";
 import {
   COLUMN_CARDINALITIES_QUERY_KEY,
@@ -66,4 +66,30 @@ describe("invalidateDatasetRowQueries", () => {
     expect(queryClient.getQueryState(distinctKey)?.isInvalidated).toBe(true);
     expect(queryClient.getQueryState(cardinalityKey)?.isInvalidated).toBe(true);
   });
+
+  it.each([COLUMN_DISTINCT_VALUES_QUERY_KEY, COLUMN_CARDINALITIES_QUERY_KEY])(
+    "re-runs a first %s request still in flight, ignoring its late answer",
+    async (queryKeyPrefix) => {
+      const queryClient = new QueryClient();
+      const queryKey = [queryKeyPrefix, "ds-1"];
+      const beforeRefresh = Promise.withResolvers<string>();
+      const queryFn = vi
+        .fn()
+        .mockReturnValueOnce(beforeRefresh.promise)
+        .mockResolvedValueOnce("after refresh");
+      const observer = new QueryObserver(queryClient, { queryKey, queryFn });
+      const unsubscribe = observer.subscribe(() => {});
+
+      await invalidateDatasetRowQueries(queryClient);
+      beforeRefresh.resolve("before refresh");
+      await beforeRefresh.promise;
+
+      expect(queryFn).toHaveBeenCalledTimes(2);
+      expect(observer.getCurrentResult()).toMatchObject({
+        data: "after refresh",
+        fetchStatus: "idle",
+      });
+      unsubscribe();
+    },
+  );
 });

@@ -17,6 +17,9 @@ export type UseColumnDistinctValuesOptions = Readonly<{
   column: QueryColumn.T | undefined;
   limit: number;
   search?: string;
+
+  /** Keeps only these values, for example ones outside the top `limit`. */
+  values?: readonly string[];
   filters?: StructuredQuery.FilterGroup;
   sourceColumns?: readonly QueryColumn.T[];
   hasPendingFilters?: boolean;
@@ -47,7 +50,8 @@ function _serializeFilterKey(
 export function useColumnDistinctValues(
   options: UseColumnDistinctValuesOptions,
 ): UseQueryResult<ColumnDistinctValuesResult> {
-  const { dataSource, column, limit, search, filters, sourceColumns } = options;
+  const { dataSource, column, limit, search, values, filters, sourceColumns } =
+    options;
   const queryClient = useContext(QueryClientContext) ?? AvaQueryClient;
   const serializedFilters = _serializeFilterKey({
     filters,
@@ -72,6 +76,7 @@ export function useColumnDistinctValues(
         limit,
         search ?? "",
         serializedFilters,
+        ...(values ? [values] : []),
       ],
       enabled: isEnabled,
       queryFn: ({ signal }) => {
@@ -80,6 +85,7 @@ export function useColumnDistinctValues(
           column: column!,
           limit,
           search,
+          values,
           filters,
           sourceColumns,
           signal,

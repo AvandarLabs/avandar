@@ -13,8 +13,8 @@ const boundarySourceState = vi.hoisted(() => {
 vi.mock("@/clients/places/VirtualPlacesStore/VirtualPlacesStore", () => {
   return {
     VirtualPlacesStore: {
-      usePlacesDatasetIds: () => {
-        return new Set();
+      usePlacesDatasetLookup: () => {
+        return { datasetIds: new Set(), isResolved: true };
       },
     },
   };

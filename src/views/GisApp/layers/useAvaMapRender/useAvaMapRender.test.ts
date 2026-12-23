@@ -274,6 +274,36 @@ describe("useAvaMapRender classified values", () => {
   });
 });
 
+describe("useAvaMapRender aggregation state", () => {
+  it.each([
+    { state: "before the layer's data loads", data: undefined, expected: undefined },
+    {
+      state: "once unaggregated data loads",
+      data: _makeReadyQueryState(POLYGON_COLLECTION).data,
+      expected: false,
+    },
+  ])("reports isAggregated as $expected $state", ({ data, expected }) => {
+    const layer = _makeBoundFillLayer();
+    const { result } = renderHook(() => {
+      return useAvaMapRender({
+        jitterSalt: "test-map-salt",
+        mapConfig: _makeMapConfig({
+          layer,
+          annotations: { isVisible: false, features: [] },
+          annotationsZIndex: 0,
+        }),
+        layerQueryStates: new Map([
+          [layer.id, { ..._makeReadyQueryState(POLYGON_COLLECTION), data }],
+        ]),
+      });
+    });
+
+    expect(result.current.layerViewStates.get(layer.id)?.isAggregated).toBe(
+      expected,
+    );
+  });
+});
+
 describe("useAvaMapRender snapshot layers", () => {
   it("draws a snapshot's points where the snapshot put them", () => {
     const layer = MapLayer.withSensitivity(createQueryableLayer(), {

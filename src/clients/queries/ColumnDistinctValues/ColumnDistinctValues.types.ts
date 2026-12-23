@@ -10,6 +10,9 @@ export type ColumnDistinctValue = {
 export type ColumnDistinctValuesResult = {
   values: readonly ColumnDistinctValue[];
   totalDistinctCount: number;
+
+  /** Non-blank rows across every value, not only the returned ones. */
+  totalRowCount: number;
   hasMore: boolean;
 };
 

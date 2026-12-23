@@ -16,7 +16,10 @@ import type { VirtualDataset } from "$/models/datasets/VirtualDataset/VirtualDat
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { DatasetDBRead } from "@/clients/datasets/DatasetClient/DatasetClient.types";
 import type { UnknownRow } from "@/clients/DuckDbClient/DuckDbClient";
-import type { PlacesStore } from "@/clients/places/places.types";
+import type {
+  PlacesDatasetLookup,
+  PlacesStore,
+} from "@/clients/places/places.types";
 
 const serverApi = createServerApiClient();
 
@@ -123,16 +126,26 @@ const _writePlaces: PlacesStore["writePlaces"] = async (options) => {
   });
 };
 
-function usePlacesDatasetIds(
+function usePlacesDatasetLookup(
   workspaceId: Workspace.Id | undefined,
-): ReadonlySet<Dataset.Id> {
-  const [virtualDatasets] = VirtualDatasetClient.useGetAll({
+): PlacesDatasetLookup {
+  const [virtualDatasets, , query] = VirtualDatasetClient.useGetAll({
     where: { workspace_id: { eq: workspaceId }, is_places: { eq: true } },
     useQueryOptions: { enabled: workspaceId !== undefined },
   });
-  return useMemo(() => {
+  const datasetIds = useMemo(() => {
     return new Set((virtualDatasets ?? []).map(prop("datasetId")));
   }, [virtualDatasets]);
+  return {
+    datasetIds,
+    isResolved: query.isSuccess && query.fetchStatus === "idle",
+  };
+}
+
+function usePlacesDatasetIds(
+  workspaceId: Workspace.Id | undefined,
+): ReadonlySet<Dataset.Id> {
+  return usePlacesDatasetLookup(workspaceId).datasetIds;
 }
 
 /**
@@ -145,5 +158,6 @@ export const VirtualPlacesStore: PlacesStore = {
   createPlacesDataset: _createPlacesDataset,
   readPlaces: _readPlaces,
   writePlaces: _writePlaces,
+  usePlacesDatasetLookup,
   usePlacesDatasetIds,
 };

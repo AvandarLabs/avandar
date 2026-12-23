@@ -87,8 +87,18 @@ describe("runColumnDistinctValuesQuery", () => {
     const runQuery = vi.fn().mockResolvedValue({
       columns: [],
       data: [
-        { value: "Clinic", row_count: 6n, total_distinct_count: 12n },
-        { value: "Hospital", row_count: 4n, total_distinct_count: 12n },
+        {
+          value: "Clinic",
+          row_count: 6n,
+          total_distinct_count: 12n,
+          total_row_count: 30n,
+        },
+        {
+          value: "Hospital",
+          row_count: 4n,
+          total_distinct_count: 12n,
+          total_row_count: 30n,
+        },
       ],
     });
 
@@ -117,6 +127,7 @@ describe("runColumnDistinctValuesQuery", () => {
         { value: "Hospital", count: 4 },
       ],
       totalDistinctCount: 12,
+      totalRowCount: 30,
       hasMore: true,
     });
   });

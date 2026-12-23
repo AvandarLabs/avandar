@@ -28,12 +28,23 @@ const mockState = vi.hoisted(() => {
   };
 });
 
+/** Answer for a column whose only value is Clinic. */
+const CLINIC_ONLY: DistinctMockEntry = {
+  isSuccess: true,
+  data: {
+    values: [{ value: "Clinic", count: 6 }],
+    totalDistinctCount: 1,
+    totalRowCount: 6,
+    hasMore: false,
+  },
+};
+
 const EMPTY_PLACES_SET = new Set();
 vi.mock("@/clients/places/VirtualPlacesStore/VirtualPlacesStore", () => {
   return {
     VirtualPlacesStore: {
-      usePlacesDatasetIds: () => {
-        return EMPTY_PLACES_SET;
+      usePlacesDatasetLookup: () => {
+        return { datasetIds: EMPTY_PLACES_SET, isResolved: true };
       },
     },
   };
@@ -56,6 +67,7 @@ vi.mock("@/clients/queries/ColumnDistinctValues/useColumnCardinalities", () => {
         isSuccess: mockState.cardinalityIsSuccess,
         isPending: !mockState.cardinalityIsSuccess,
         isError: false,
+        fetchStatus: mockState.cardinalityIsSuccess ? "idle" : "fetching",
       };
     },
   };
@@ -77,6 +89,7 @@ vi.mock(
           isSuccess: entry?.isSuccess ?? false,
           isPending: entry?.isPending ?? false,
           isError: entry?.isError ?? false,
+          fetchStatus: "idle",
           refetch: entry?.refetch ?? vi.fn(),
         };
       },
@@ -102,30 +115,25 @@ function _renderStateful(initialLayer: MapLayer.T) {
       onBack={vi.fn()}
     />,
   );
+  const rerenderWith = (nextLayer: MapLayer.T) => {
+    currentLayer = nextLayer;
+    utils.rerender(
+      <ClassificationEditor
+        layer={nextLayer}
+        onLayerChange={onLayerChange}
+        onBack={vi.fn()}
+      />,
+    );
+  };
   return {
     getLayer: () => {
       return currentLayer;
     },
     onLayerChange,
     rerenderCurrent: () => {
-      utils.rerender(
-        <ClassificationEditor
-          layer={currentLayer}
-          onLayerChange={onLayerChange}
-          onBack={vi.fn()}
-        />,
-      );
+      rerenderWith(currentLayer);
     },
-    rerenderWith: (nextLayer: MapLayer.T) => {
-      currentLayer = nextLayer;
-      utils.rerender(
-        <ClassificationEditor
-          layer={nextLayer}
-          onLayerChange={onLayerChange}
-          onBack={vi.fn()}
-        />,
-      );
-    },
+    rerenderWith,
   };
 }
 
@@ -162,7 +170,7 @@ describe("ClassificationEditor categorical color", () => {
     });
   });
 
-  it("upgrades to lowest-cardinality text column when cardinality settles after clicking Categories", () => {
+  it("saves the lowest-cardinality text column only once cardinality settles after clicking Categories", () => {
     const { layer, country, facilityName, facilityType } =
       makePointLayerFixture();
     mockState.cardinalityIsSuccess = false;
@@ -172,9 +180,10 @@ describe("ClassificationEditor categorical color", () => {
     fireEvent.click(
       screen.getByRole("option", { name: "Categories", hidden: true }),
     );
-    expect(harness.getLayer().symbology).toMatchObject({
-      color: { value: { type: "queryColumn", column: country.id } },
-    });
+    expect(screen.getByRole("combobox", { name: "Column" })).toHaveValue(
+      "country",
+    );
+    expect(harness.getLayer()).toBe(layer);
 
     mockState.cardinalityData = new Map([
       [country.id, 1],
@@ -196,7 +205,12 @@ describe("ClassificationEditor categorical color", () => {
     });
     mockState.distinctValuesByColumnId.set(facilityType.id, {
       isSuccess: true,
-      data: { values, totalDistinctCount: 14, hasMore: true },
+      data: {
+        values,
+        totalDistinctCount: 14,
+        totalRowCount: 200,
+        hasMore: true,
+      },
     });
     const harness = _renderStateful(
       withCategoricalCircle({ layer, columnId: facilityType.id }),
@@ -253,14 +267,7 @@ describe("ClassificationEditor categorical color", () => {
 
   it("preserves saved categorical layers and self-heals legacy empty placeholders", () => {
     const { layer, facilityType } = makePointLayerFixture();
-    mockState.distinctValuesByColumnId.set(facilityType.id, {
-      isSuccess: true,
-      data: {
-        values: [{ value: "Clinic", count: 6 }],
-        totalDistinctCount: 1,
-        hasMore: false,
-      },
-    });
+    mockState.distinctValuesByColumnId.set(facilityType.id, CLINIC_ONLY);
     const saved = _renderStateful(
       withCategoricalCircle({
         layer,
@@ -292,14 +299,7 @@ describe("ClassificationEditor categorical color", () => {
 
   it("guards against a stale updater applying column A categories after switching to column B", () => {
     const { layer, facilityType, country } = makePointLayerFixture();
-    mockState.distinctValuesByColumnId.set(facilityType.id, {
-      isSuccess: true,
-      data: {
-        values: [{ value: "Clinic", count: 6 }],
-        totalDistinctCount: 1,
-        hasMore: false,
-      },
-    });
+    mockState.distinctValuesByColumnId.set(facilityType.id, CLINIC_ONLY);
     const layerOnA = withCategoricalCircle({
       layer,
       columnId: facilityType.id,

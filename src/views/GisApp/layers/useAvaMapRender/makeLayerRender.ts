@@ -182,7 +182,7 @@ function _buildRenderedViewState(
       aggregation,
     }),
     classifiedValueDomain: valueDomain,
-    isAggregated: aggregation !== undefined,
+    isAggregated: queryState?.data ? aggregation !== undefined : undefined,
   };
 }
 

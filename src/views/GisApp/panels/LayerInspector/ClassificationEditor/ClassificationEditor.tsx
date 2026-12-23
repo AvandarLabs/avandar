@@ -1,3 +1,4 @@
+import { Model } from "@avandar/models";
 import { VirtualPlacesStore as PlacesStore } from "@/clients/places/VirtualPlacesStore/VirtualPlacesStore";
 import { CategoricalControls } from "@/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalControls";
 import { ClassificationColorModeSelect } from "@/views/GisApp/panels/LayerInspector/ClassificationEditor/ClassificationColorModeSelect";
@@ -8,7 +9,9 @@ import { GraduatedControls } from "@/views/GisApp/panels/LayerInspector/Classifi
 import { NoDataControls } from "@/views/GisApp/panels/LayerInspector/ClassificationEditor/NoDataControls";
 import { useClassificationCardinalityController } from "@/views/GisApp/panels/LayerInspector/ClassificationEditor/useClassificationCardinalityController";
 import { getPlacesLayerDatasetId } from "@/views/GisApp/places/getPlacesLayerDatasetId/getPlacesLayerDatasetId";
+import { useKnownPlacesDatasetIds } from "@/views/GisApp/places/useKnownPlacesDatasetIds";
 import type { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
+import type { EditorPlacesStatus } from "@/views/GisApp/panels/LayerInspector/ClassificationEditor/useClassificationCardinalityController";
 import type { LayerChangeHandler } from "@/views/GisApp/panels/LayerInspector/LayerInspector";
 import type { ReactNode } from "react";
 
@@ -16,20 +19,20 @@ type Props = {
   layer: MapLayer.T;
   /** Lowest and highest classified value, from the layer's view state. */
   classifiedValueDomain?: readonly [number, number];
-  /** True when the layer is currently rendered via DuckDB point aggregation. */
+  /**
+   * True when the layer is currently rendered via DuckDB point aggregation,
+   * and undefined until its data has loaded.
+   */
   isAggregated?: boolean;
   onLayerChange: LayerChangeHandler;
   onBack: () => void;
 };
 
 type ModeControlsOptions = Readonly<{
-  layer: MapLayer.T;
+  props: Readonly<Props>;
   color: MapLayer.Color;
   isPlacesLayer: boolean;
-  cardinality: ReturnType<typeof useClassificationCardinalityController>;
-  isAggregated: boolean;
-  classifiedValueDomain?: readonly [number, number];
-  onLayerChange: LayerChangeHandler;
+  controller: ReturnType<typeof useClassificationCardinalityController>;
 }>;
 
 function _getManualBreaks(
@@ -49,57 +52,68 @@ function _getManualBreaks(
 }
 
 function _renderModeControls(options: ModeControlsOptions): ReactNode {
-  if (options.color.type === "graduated") {
+  const { props, color, isPlacesLayer, controller } = options;
+  const { displayedLayer: layer, onConfirmedLayerChange } = controller;
+  if (color.type === "graduated") {
     return (
       <GraduatedControls
-        layer={options.layer}
-        color={options.color}
-        manualBreaks={_getManualBreaks({
-          layer: options.layer,
-          color: options.color,
-        })}
-        classifiedValueDomain={options.classifiedValueDomain}
-        onLayerChange={options.onLayerChange}
+        layer={layer}
+        color={color}
+        manualBreaks={_getManualBreaks({ layer, color })}
+        classifiedValueDomain={props.classifiedValueDomain}
+        onLayerChange={onConfirmedLayerChange}
       />
     );
   }
-  if (options.color.type === "categorical") {
+  if (color.type === "categorical") {
     return (
       <CategoricalControls
-        layer={options.layer}
-        isPlacesLayer={options.isPlacesLayer}
-        isAwaitingDefaultColumn={options.cardinality.isAwaitingDefaultColumn}
-        isAggregated={options.isAggregated}
-        onLayerChange={options.onLayerChange}
-        onUserEdit={() => {
-          options.cardinality.onPendingCardinalityUpgrade(undefined);
-        }}
+        layer={layer}
+        isPlacesLayer={isPlacesLayer}
+        isAwaitingDefaultColumn={controller.isAwaitingDefaultColumn}
+        isAggregated={props.isAggregated}
+        onLayerChange={onConfirmedLayerChange}
       />
     );
   }
   return null;
 }
 
-function useEditorPlacesState(layer: MapLayer.T): boolean {
-  const placesDatasetIds = PlacesStore.usePlacesDatasetIds(
-    layer.source.dataSource?.workspaceId,
+/**
+ * Places are stored as virtual datasets, so only a virtual dataset can still
+ * turn out to be one while the workspace's list of them is unresolved.
+ */
+function useEditorPlacesStatus(layer: MapLayer.T): EditorPlacesStatus {
+  const { dataSource } = layer.source;
+  const { datasetIds, isResolved } = PlacesStore.usePlacesDatasetLookup(
+    dataSource?.workspaceId,
   );
-  return getPlacesLayerDatasetId(layer, placesDatasetIds) !== undefined;
+  const knownDatasetIds = useKnownPlacesDatasetIds(datasetIds);
+  if (getPlacesLayerDatasetId(layer, knownDatasetIds) !== undefined) {
+    return "places";
+  }
+  const isVirtualDataset =
+    dataSource !== undefined &&
+    Model.isOfModelType(dataSource, "Dataset") &&
+    dataSource.sourceType === "virtual";
+  return isVirtualDataset && !isResolved ? "unknown" : "notPlaces";
 }
 
 /** Focused editor for layer color classification and normalization. */
 export function ClassificationEditor(props: Readonly<Props>): ReactNode {
   const { layer, onLayerChange } = props;
-  const isPlacesLayer = useEditorPlacesState(layer);
-  const cardinality = useClassificationCardinalityController({
+  const placesStatus = useEditorPlacesStatus(layer);
+  const isPlacesLayer = placesStatus !== "notPlaces";
+  const controller = useClassificationCardinalityController({
     layer,
-    isPlacesLayer,
+    placesStatus,
     onLayerChange,
   });
-  if (layer.symbology.type === "heatmap") {
+  const { displayedLayer, onDisplayedLayerChange } = controller;
+  if (displayedLayer.symbology.type === "heatmap") {
     return null;
   }
-  const { color } = layer.symbology;
+  const { color } = displayedLayer.symbology;
   return (
     <div className={css.classificationEditor}>
       <ClassificationEditorHeader onBack={props.onBack} />
@@ -107,24 +121,18 @@ export function ClassificationEditor(props: Readonly<Props>): ReactNode {
         layer={layer}
         colorType={color.type}
         isPlacesLayer={isPlacesLayer}
-        cardinalityCounts={cardinality.cardinalityCounts}
-        isCardinalitySettled={cardinality.isCardinalitySettled}
-        onPendingCardinalityUpgrade={cardinality.onPendingCardinalityUpgrade}
+        cardinality={controller.cardinality}
+        onProvisionalCategoriesChange={controller.onProvisionalCategoriesChange}
         onLayerChange={onLayerChange}
       />
-      {_renderModeControls({
-        layer,
-        color,
-        isPlacesLayer,
-        cardinality,
-        isAggregated: props.isAggregated ?? false,
-        classifiedValueDomain: props.classifiedValueDomain,
-        onLayerChange,
-      })}
-      <NoDataControls layer={layer} onLayerChange={onLayerChange} />
+      {_renderModeControls({ props, color, isPlacesLayer, controller })}
+      <NoDataControls
+        layer={displayedLayer}
+        onLayerChange={onDisplayedLayerChange}
+      />
       {color.type !== "single" && (
         <ClassificationHistogram
-          entries={layer.legend.entries}
+          entries={displayedLayer.legend.entries}
           isCategorical={color.type === "categorical"}
         />
       )}

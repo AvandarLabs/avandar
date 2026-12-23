@@ -13,7 +13,7 @@ function _toFiniteNumber(value: unknown): number {
 
 /**
  * Parses rows returned by `buildColumnDistinctValuesSql` into normalized
- * `{ value, count }` entries plus `totalDistinctCount` and `hasMore`.
+ * `{ value, count }` entries plus their totals and `hasMore`.
  *
  * Use after executing a distinct-values query for categorical pickers or
  * filter value menus.
@@ -22,7 +22,12 @@ export function parseColumnDistinctValuesRows(
   rows: readonly UnknownRow[],
 ): ColumnDistinctValuesResult {
   if (rows.length === 0) {
-    return { values: [], totalDistinctCount: 0, hasMore: false };
+    return {
+      values: [],
+      totalDistinctCount: 0,
+      totalRowCount: 0,
+      hasMore: false,
+    };
   }
   const values = rows.map((row) => {
     return {
@@ -34,6 +39,7 @@ export function parseColumnDistinctValuesRows(
   return {
     values,
     totalDistinctCount,
+    totalRowCount: _toFiniteNumber(rows[0]?.total_row_count),
     hasMore: totalDistinctCount > values.length,
   };
 }

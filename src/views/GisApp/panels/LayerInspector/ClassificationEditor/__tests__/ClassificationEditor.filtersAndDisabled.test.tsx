@@ -11,6 +11,7 @@ import {
 } from "@/views/GisApp/panels/LayerInspector/ClassificationEditor/__tests__/ClassificationEditor.categorical.fixtures";
 import { ClassificationEditor } from "@/views/GisApp/panels/LayerInspector/ClassificationEditor/ClassificationEditor";
 import type { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
+import type { ColumnDistinctValuesResult } from "@/clients/queries/ColumnDistinctValues/ColumnDistinctValues.types";
 
 const runDistinctMock = vi.hoisted(() => {
   return vi.fn();
@@ -23,8 +24,8 @@ const runCardinalityMock = vi.hoisted(() => {
 vi.mock("@/clients/places/VirtualPlacesStore/VirtualPlacesStore", () => {
   return {
     VirtualPlacesStore: {
-      usePlacesDatasetIds: () => {
-        return new Set();
+      usePlacesDatasetLookup: () => {
+        return { datasetIds: new Set(), isResolved: true };
       },
     },
   };
@@ -90,6 +91,7 @@ describe("ClassificationEditor real TanStack Query filter & disabled states", ()
       {
         values: [{ value: "UnfilteredClinic", count: 100 }],
         totalDistinctCount: 1,
+        totalRowCount: 100,
         hasMore: false,
       },
     );
@@ -97,6 +99,7 @@ describe("ClassificationEditor real TanStack Query filter & disabled states", ()
     runDistinctMock.mockResolvedValue({
       values: [{ value: "FilteredHospital", count: 4 }],
       totalDistinctCount: 1,
+      totalRowCount: 4,
       hasMore: false,
     });
 
@@ -249,6 +252,7 @@ describe("ClassificationEditor real TanStack Query filter & disabled states", ()
     runDistinctMock.mockResolvedValue({
       values: [{ value: "Clinic", count: 4200 }],
       totalDistinctCount: 1,
+      totalRowCount: 4200,
       hasMore: false,
     });
 
@@ -274,5 +278,57 @@ describe("ClassificationEditor real TanStack Query filter & disabled states", ()
       expect(screen.getByText("4,200")).toBeInTheDocument();
     });
     expect(screen.queryByText("7")).not.toBeInTheDocument();
+  });
+
+  it("counts a saved category outside the top values in rows, never in grid cells, on an aggregated layer", async () => {
+    const { layer, facilityType } = makePointLayerFixture();
+    const topValues = Promise.withResolvers<ColumnDistinctValuesResult>();
+    runDistinctMock.mockImplementation(
+      ({ values }: { values?: readonly string[] }) => {
+        return values?.includes("Hospice")
+          ? Promise.resolve({
+              values: [{ value: "Hospice", count: 400 }],
+              totalDistinctCount: 1,
+              totalRowCount: 400,
+              hasMore: false,
+            })
+          : topValues.promise;
+      },
+    );
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <ClassificationEditor
+          layer={withCategoricalCircle({
+            layer,
+            columnId: facilityType.id,
+            categories: [
+              { value: "Clinic", label: "", color: "#0072b2" },
+              { value: "Hospice", label: "", color: "#d55e00" },
+            ],
+            entries: [
+              { type: "value", color: "#0072b2", label: "Clinic", count: 7 },
+              { type: "value", color: "#d55e00", label: "Hospice", count: 2 },
+              { type: "value", color: "#969696", label: "", count: 3 },
+            ],
+          })}
+          isAggregated
+          onLayerChange={vi.fn()}
+          onBack={vi.fn()}
+        />
+      </QueryClientProvider>,
+    );
+    ["7", "2", "3"].forEach((cellCount) => {
+      expect(screen.queryByText(cellCount)).not.toBeInTheDocument();
+    });
+
+    topValues.resolve({
+      values: [{ value: "Clinic", count: 6000 }],
+      totalDistinctCount: 12,
+      totalRowCount: 10_000,
+      hasMore: true,
+    });
+    expect(await screen.findByText("6,000")).toBeInTheDocument();
+    expect(await screen.findByText("400")).toBeInTheDocument();
+    expect(screen.getByText("3,600")).toBeInTheDocument();
   });
 });

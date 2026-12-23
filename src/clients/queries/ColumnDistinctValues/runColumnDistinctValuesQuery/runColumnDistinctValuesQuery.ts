@@ -25,6 +25,9 @@ export type RunColumnDistinctValuesOptions = Readonly<{
   column: QueryColumn.T;
   limit: number;
   search?: string;
+
+  /** Keeps only these values, for example ones outside the top `limit`. */
+  values?: readonly string[];
   filters?: StructuredQuery.FilterGroup;
   sourceColumns?: readonly QueryColumn.T[];
   signal?: AbortSignal;
@@ -54,6 +57,7 @@ export async function runColumnDistinctValuesQuery(
     column,
     limit,
     search,
+    values,
     filters,
     sourceColumns,
     signal,
@@ -75,6 +79,7 @@ export async function runColumnDistinctValuesQuery(
     dataType: column.baseColumn.dataType,
     limit,
     search,
+    values,
   });
   const result = await runQuery({
     rawSql,

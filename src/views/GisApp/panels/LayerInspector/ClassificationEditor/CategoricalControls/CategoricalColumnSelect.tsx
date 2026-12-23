@@ -13,7 +13,6 @@ type Props = {
   selectedColumnId: QueryColumn.Id;
   isPlacesLayer?: boolean;
   onLayerChange: LayerChangeHandler;
-  onManualColumnSelect?: () => void;
 };
 
 function _toSelectOption(column: QueryColumn.T): {
@@ -28,24 +27,18 @@ function _toSelectOption(column: QueryColumn.T): {
 
 function _applyColumnSelection(
   options: Readonly<{
-    nextColumnId: string | null;
+    nextColumnId: string;
     allColumns: readonly QueryColumn.T[];
     onLayerChange: LayerChangeHandler;
-    onManualColumnSelect?: () => void;
   }>,
 ): void {
-  const { nextColumnId, allColumns, onLayerChange, onManualColumnSelect } =
-    options;
-  if (!nextColumnId) {
-    return;
-  }
+  const { nextColumnId, allColumns, onLayerChange } = options;
   const column = allColumns.find((candidate) => {
     return candidate.id === nextColumnId;
   });
   if (!column) {
     return;
   }
-  onManualColumnSelect?.();
   onLayerChange((current) => {
     return MapLayerUpdates.withCategoryColumn({ layer: current, column });
   });
@@ -62,7 +55,6 @@ export function CategoricalColumnSelect({
   selectedColumnId,
   isPlacesLayer,
   onLayerChange,
-  onManualColumnSelect,
 }: Readonly<Props>): ReactNode {
   const { t } = useLingui();
   const { textColumns, otherColumns, allColumns } = getCategoricalLayerColumns(
@@ -84,13 +76,10 @@ export function CategoricalColumnSelect({
       value={selectedColumnId}
       allowDeselect={false}
       searchable={allColumns.length > 8}
-      onChange={(nextColumnId) => {
-        _applyColumnSelection({
-          nextColumnId,
-          allColumns,
-          onLayerChange,
-          onManualColumnSelect,
-        });
+      // Not `onChange`, which stays silent when the shown option is picked.
+      // Picking a suggested column confirms it, so that must be reported.
+      onOptionSubmit={(nextColumnId) => {
+        _applyColumnSelection({ nextColumnId, allColumns, onLayerChange });
       }}
     />
   );

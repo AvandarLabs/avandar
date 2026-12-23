@@ -1,78 +1,66 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { useColumnCardinalities } from "@/clients/queries/ColumnDistinctValues/useColumnCardinalities";
 import { MapLayerData } from "@/views/GisApp/layers/MapLayerData/MapLayerData";
 import { MapLayerUpdates } from "@/views/GisApp/layers/MapLayerUpdates/MapLayerUpdates";
 import { needsCategoricalAutoPopulate } from "@/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/categoricalControlsHelpers";
 import { getCategoricalLayerColumns } from "@/views/GisApp/panels/LayerInspector/ClassificationEditor/getCategoricalLayerColumns/getCategoricalLayerColumns";
 import { getDefaultCategoricalColumn } from "@/views/GisApp/panels/LayerInspector/ClassificationEditor/getDefaultCategoricalColumn/getDefaultCategoricalColumn";
+import {
+  useProvisionalCategories,
+  withProvisionalCategories,
+} from "@/views/GisApp/panels/LayerInspector/ClassificationEditor/useProvisionalCategories";
 import type { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 import type { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
-import type { PendingCardinalityUpgrade } from "@/views/GisApp/panels/LayerInspector/ClassificationEditor/ClassificationColorModeSelect";
+import type { ProvisionalCategories } from "@/views/GisApp/panels/LayerInspector/ClassificationEditor/useProvisionalCategories";
 import type { LayerChangeHandler } from "@/views/GisApp/panels/LayerInspector/LayerInspector";
+
+/**
+ * Whether a layer reads a places dataset, whose `place_id` stays private.
+ * `unknown` means it may: the editor hides `place_id` as if it did, but does
+ * not change what the layer already saved.
+ */
+export type EditorPlacesStatus = "places" | "notPlaces" | "unknown";
+
+/** Column counts, once they can choose a default category column. */
+export type SettledCardinality = Readonly<{
+  /** True once counts for the current filters loaded, or failed to. */
+  isSettled: boolean;
+  /** Undefined until settled, and after a failure. */
+  counts: ReadonlyMap<QueryColumn.Id, number> | undefined;
+}>;
 
 /** State returned by {@link useClassificationCardinalityController}. */
 export type ClassificationCardinalityController = Readonly<{
-  cardinalityCounts: ReadonlyMap<QueryColumn.Id, number> | undefined;
-  isCardinalitySettled: boolean;
+  cardinality: SettledCardinality;
   isAwaitingDefaultColumn: boolean;
-  onPendingCardinalityUpgrade: (
-    pending: PendingCardinalityUpgrade | undefined,
+  /** The layer as the editor shows it, with any unconfirmed switch. */
+  displayedLayer: MapLayer.T;
+  onProvisionalCategoriesChange: (
+    provisional: ProvisionalCategories | undefined,
   ) => void;
+  onConfirmedLayerChange: LayerChangeHandler;
+  onDisplayedLayerChange: LayerChangeHandler;
 }>;
 
-type PendingUpgradeOptions = Readonly<{
+type ControllerOptions = Readonly<{
   layer: MapLayer.T;
-  isPlacesLayer: boolean;
-  hasReadyFilters: boolean;
-  cardinalityData: ReadonlyMap<QueryColumn.Id, number> | undefined;
-  isCardinalitySuccess: boolean;
-  isCardinalityError: boolean;
-  pendingUpgrade: PendingCardinalityUpgrade | undefined;
-  clearPendingUpgrade: (value: undefined) => void;
+  placesStatus: EditorPlacesStatus;
   onLayerChange: LayerChangeHandler;
 }>;
 
-type LegacyRebindOptions = Readonly<{
-  layer: MapLayer.T;
-  isPlacesLayer: boolean;
-  needsLegacyRebind: boolean;
-  hasReadyFilters: boolean;
-  cardinalityData: ReadonlyMap<QueryColumn.Id, number> | undefined;
-  isCardinalitySettled: boolean;
-  onLayerChange: LayerChangeHandler;
-}>;
+type DefaultColumnOptions = ControllerOptions &
+  Readonly<{ cardinality: SettledCardinality }>;
 
-function _applySettledUpgrade(
-  options: Readonly<{
-    current: MapLayer.T;
-    initialColumnId: QueryColumn.Id;
-    settledColumn: QueryColumn.T;
-  }>,
-): MapLayer.T {
-  const { current, initialColumnId, settledColumn } = options;
-  if (
-    current.symbology.type === "heatmap" ||
-    current.symbology.color.type !== "categorical" ||
-    current.symbology.color.value.type !== "queryColumn" ||
-    current.symbology.color.value.column !== initialColumnId
-  ) {
-    return current;
-  }
-  return MapLayerUpdates.withCategoryColumn({
-    layer: current,
-    column: settledColumn,
-  });
-}
-
+/**
+ * Whether an unpopulated categorical layer is bound to a column it may not
+ * use. A `place_id` binding counts only once the layer is known to be a
+ * places layer, so an ordinary dataset's own `place_id` is left alone.
+ */
 function _needsLegacyIneligibleRebind(
-  options: Readonly<{
-    layer: MapLayer.T;
-    eligibleColumns: readonly QueryColumn.T[];
-  }>,
+  options: Pick<ControllerOptions, "layer" | "placesStatus">,
 ): boolean {
-  const { layer, eligibleColumns } = options;
+  const { layer, placesStatus } = options;
   if (
-    eligibleColumns.length === 0 ||
     layer.symbology.type === "heatmap" ||
     layer.symbology.color.type !== "categorical" ||
     layer.symbology.color.value.type !== "queryColumn" ||
@@ -81,120 +69,96 @@ function _needsLegacyIneligibleRebind(
     return false;
   }
   const columnId = layer.symbology.color.value.column;
-  const isPresentInLayer = [
-    ...layer.source.queryColumns,
-    ...(layer.source.sourceColumns ?? []),
-  ].some((column) => {
+  const isBoundColumn = (column: QueryColumn.T): boolean => {
     return column.id === columnId;
-  });
+  };
+  const eligibleColumns = getCategoricalLayerColumns(layer, {
+    isPlacesLayer: placesStatus === "places",
+  }).allColumns;
   return (
-    isPresentInLayer &&
-    !eligibleColumns.some((column) => {
-      return column.id === columnId;
-    })
+    eligibleColumns.length > 0 &&
+    !eligibleColumns.some(isBoundColumn) &&
+    [...layer.source.queryColumns, ...(layer.source.sourceColumns ?? [])].some(
+      isBoundColumn,
+    )
   );
 }
 
-function _settlePendingUpgrade(options: PendingUpgradeOptions): void {
-  const { layer, isPlacesLayer, pendingUpgrade, clearPendingUpgrade } = options;
-  if (
-    !pendingUpgrade ||
-    pendingUpgrade.layerId !== layer.id ||
-    !options.hasReadyFilters
-  ) {
-    return;
-  }
-  if (options.isCardinalityError) {
-    clearPendingUpgrade(undefined);
-    return;
-  }
-  if (!options.isCardinalitySuccess || !options.cardinalityData) {
-    return;
-  }
-  clearPendingUpgrade(undefined);
-  const settledColumn = getDefaultCategoricalColumn({
-    columns: getCategoricalLayerColumns(layer, { isPlacesLayer }),
-    countsByColumnId: options.cardinalityData,
-  });
-  if (!settledColumn || settledColumn.id === pendingUpgrade.initialColumnId) {
-    return;
-  }
-  options.onLayerChange((current) => {
-    return _applySettledUpgrade({
-      current,
-      initialColumnId: pendingUpgrade.initialColumnId,
-      settledColumn,
-    });
+function _getDefaultColumn(
+  options: DefaultColumnOptions,
+): QueryColumn.T | undefined {
+  const { layer, placesStatus, cardinality } = options;
+  return getDefaultCategoricalColumn({
+    columns: getCategoricalLayerColumns(layer, {
+      isPlacesLayer: placesStatus !== "notPlaces",
+    }),
+    countsByColumnId: cardinality.counts,
   });
 }
 
-function usePendingCardinalityUpgrade(options: PendingUpgradeOptions): void {
+/** Saves a provisional switch with its real default column once settled. */
+function useProvisionalCategoriesCommit(
+  options: DefaultColumnOptions &
+    Readonly<{
+      provisional: ProvisionalCategories | undefined;
+      onProvisionalChange: (value: undefined) => void;
+    }>,
+): void {
+  const { provisional, onProvisionalChange, onLayerChange } = options;
+  const canCommit = provisional !== undefined && options.cardinality.isSettled;
+  const column = canCommit ? _getDefaultColumn(options) : undefined;
   useEffect(() => {
-    _settlePendingUpgrade(options);
-  }, [options]);
-}
-
-function useLegacyIneligibleRebind(options: LegacyRebindOptions): void {
-  const {
-    layer,
-    isPlacesLayer,
-    needsLegacyRebind,
-    hasReadyFilters,
-    cardinalityData,
-    isCardinalitySettled,
-    onLayerChange,
-  } = options;
-  useEffect(() => {
-    if (!needsLegacyRebind || !hasReadyFilters || !isCardinalitySettled) {
+    if (!canCommit) {
       return;
     }
-    const fallbackColumn = getDefaultCategoricalColumn({
-      columns: getCategoricalLayerColumns(layer, { isPlacesLayer }),
-      countsByColumnId: cardinalityData,
-    });
-    if (!fallbackColumn) {
+    onProvisionalChange(undefined);
+    if (column) {
+      onLayerChange((current) => {
+        return withProvisionalCategories({
+          layer: current,
+          provisional: { ...provisional, column },
+        });
+      });
+    }
+  }, [canCommit, column, onLayerChange, onProvisionalChange, provisional]);
+}
+
+function useLegacyIneligibleRebind(
+  options: DefaultColumnOptions & Readonly<{ needsLegacyRebind: boolean }>,
+): void {
+  const { placesStatus, onLayerChange } = options;
+  const column =
+    options.needsLegacyRebind && options.cardinality.isSettled
+      ? _getDefaultColumn(options)
+      : undefined;
+  useEffect(() => {
+    if (!column) {
       return;
     }
     onLayerChange((current) => {
-      const eligible = getCategoricalLayerColumns(current, {
-        isPlacesLayer,
-      }).allColumns;
-      return _needsLegacyIneligibleRebind({
-        layer: current,
-        eligibleColumns: eligible,
-      })
-        ? MapLayerUpdates.withCategoryColumn({
-            layer: current,
-            column: fallbackColumn,
-          })
+      return _needsLegacyIneligibleRebind({ layer: current, placesStatus })
+        ? MapLayerUpdates.withCategoryColumn({ layer: current, column })
         : current;
     });
-  }, [
-    cardinalityData,
-    hasReadyFilters,
-    isCardinalitySettled,
-    isPlacesLayer,
-    layer,
-    needsLegacyRebind,
-    onLayerChange,
-  ]);
+  }, [column, onLayerChange, placesStatus]);
 }
 
-function usePrefetchedCardinalities(
+/**
+ * Counts the layer's candidate columns. A result being refetched is not
+ * settled: its counts may describe rows that no longer exist.
+ */
+function useSettledCardinality(
   options: Readonly<{
     layer: MapLayer.T;
     isPlacesLayer: boolean;
     shouldFetch: boolean;
   }>,
-) {
+): SettledCardinality {
   const { layer, isPlacesLayer, shouldFetch } = options;
-  const categoricalColumns = getCategoricalLayerColumns(layer, {
+  const { textColumns, otherColumns } = getCategoricalLayerColumns(layer, {
     isPlacesLayer,
   });
-  const candidatePool =
-    categoricalColumns.textColumns.length > 0
-      ? categoricalColumns.textColumns
-      : categoricalColumns.otherColumns;
+  const candidatePool = textColumns.length > 0 ? textColumns : otherColumns;
   const hasActiveFilters = layer.source.filters.rules.length > 0;
   const hasReadyFilters = MapLayerData.hasReadySourceFilters({
     layer,
@@ -211,84 +175,54 @@ function usePrefetchedCardinalities(
     hasPendingFilters: hasActiveFilters && !hasReadyFilters,
     enabled: shouldFetch && candidatePool.length > 0 && hasReadyFilters,
   });
-  return { query, hasReadyFilters };
-}
-
-function _getCardinalityFlags(
-  options: Readonly<{
-    layer: MapLayer.T;
-    isPlacesLayer: boolean;
-    pendingUpgrade: PendingCardinalityUpgrade | undefined;
-  }>,
-): {
-  needsLegacyRebind: boolean;
-  isPendingForLayer: boolean;
-  shouldFetch: boolean;
-} {
-  const { layer, isPlacesLayer, pendingUpgrade } = options;
-  const eligibleColumns = getCategoricalLayerColumns(layer, {
-    isPlacesLayer,
-  }).allColumns;
-  const needsLegacyRebind = _needsLegacyIneligibleRebind({
-    layer,
-    eligibleColumns,
-  });
-  const isPendingForLayer = pendingUpgrade?.layerId === layer.id;
-  const shouldFetch =
-    layer.symbology.type === "heatmap" ||
-    layer.symbology.color.type !== "categorical" ||
-    isPendingForLayer ||
-    needsLegacyRebind;
-  return { needsLegacyRebind, isPendingForLayer, shouldFetch };
+  const isSettled =
+    hasReadyFilters &&
+    query.fetchStatus === "idle" &&
+    (query.isSuccess || query.isError);
+  return {
+    isSettled,
+    counts: isSettled && query.isSuccess ? query.data : undefined,
+  };
 }
 
 /**
- * Coordinates cardinality prefetching, pending default-column upgrades when
- * switching into categorical mode, and safe rebinding of legacy layers whose
- * empty placeholders point to an ineligible column.
+ * Chooses the default category column for `ClassificationEditor`: it counts
+ * the candidate columns ahead of a switch to categorical color, holds a
+ * switch made before the counts are known, and rebinds an unpopulated layer
+ * whose saved column is not eligible.
  */
 export function useClassificationCardinalityController(
-  options: Readonly<{
-    layer: MapLayer.T;
-    isPlacesLayer: boolean;
-    onLayerChange: LayerChangeHandler;
-  }>,
+  options: ControllerOptions,
 ): ClassificationCardinalityController {
-  const { layer, isPlacesLayer, onLayerChange } = options;
-  const [pendingUpgrade, setPendingUpgrade] = useState<
-    PendingCardinalityUpgrade | undefined
-  >(undefined);
-  const { needsLegacyRebind, isPendingForLayer, shouldFetch } =
-    _getCardinalityFlags({ layer, isPlacesLayer, pendingUpgrade });
-  const { query, hasReadyFilters } = usePrefetchedCardinalities({
+  const { layer, placesStatus, onLayerChange } = options;
+  const provisionalState = useProvisionalCategories({ layer, onLayerChange });
+  const { provisionalCategories, setProvisionalCategories } = provisionalState;
+  const needsLegacyRebind = _needsLegacyIneligibleRebind({
     layer,
-    isPlacesLayer,
-    shouldFetch,
+    placesStatus,
   });
-  usePendingCardinalityUpgrade({
+  const cardinality = useSettledCardinality({
     layer,
-    isPlacesLayer,
-    hasReadyFilters,
-    cardinalityData: query.data,
-    isCardinalitySuccess: query.isSuccess,
-    isCardinalityError: query.isError,
-    pendingUpgrade,
-    clearPendingUpgrade: setPendingUpgrade,
-    onLayerChange,
+    isPlacesLayer: placesStatus !== "notPlaces",
+    shouldFetch:
+      layer.symbology.type === "heatmap" ||
+      layer.symbology.color.type !== "categorical" ||
+      needsLegacyRebind,
   });
-  useLegacyIneligibleRebind({
-    layer,
-    isPlacesLayer,
-    needsLegacyRebind,
-    hasReadyFilters,
-    cardinalityData: query.data,
-    isCardinalitySettled: query.isSuccess || query.isError,
-    onLayerChange,
+  useProvisionalCategoriesCommit({
+    ...options,
+    cardinality,
+    provisional: provisionalCategories,
+    onProvisionalChange: setProvisionalCategories,
   });
+  useLegacyIneligibleRebind({ ...options, cardinality, needsLegacyRebind });
   return {
-    cardinalityCounts: query.data,
-    isCardinalitySettled: query.isSuccess && hasReadyFilters,
-    isAwaitingDefaultColumn: isPendingForLayer || needsLegacyRebind,
-    onPendingCardinalityUpgrade: setPendingUpgrade,
+    cardinality,
+    isAwaitingDefaultColumn:
+      provisionalCategories !== undefined || needsLegacyRebind,
+    displayedLayer: provisionalState.displayedLayer,
+    onProvisionalCategoriesChange: setProvisionalCategories,
+    onConfirmedLayerChange: provisionalState.onConfirmedLayerChange,
+    onDisplayedLayerChange: provisionalState.onDisplayedLayerChange,
   };
 }

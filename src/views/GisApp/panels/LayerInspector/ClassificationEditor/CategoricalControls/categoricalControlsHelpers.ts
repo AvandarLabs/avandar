@@ -1,7 +1,6 @@
 import { getCategoricalLayerColumns } from "@/views/GisApp/panels/LayerInspector/ClassificationEditor/getCategoricalLayerColumns/getCategoricalLayerColumns";
 import type { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 import type { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
-import type { ColumnDistinctValuesResult } from "@/clients/queries/ColumnDistinctValues/ColumnDistinctValues.types";
 
 /** Categorical color branch of `MapLayer.Color`. */
 export type CategoricalColor = Extract<MapLayer.Color, { type: "categorical" }>;
@@ -48,68 +47,4 @@ export function findActiveCategoricalColumn(
   return eligibleColumns.find((column) => {
     return column.id === columnId;
   });
-}
-
-function _getDistinctCounts(
-  options: Readonly<{
-    color: CategoricalColor;
-    distinctData: ColumnDistinctValuesResult | undefined;
-  }>,
-): {
-  categoryCounts: ReadonlyArray<number | undefined>;
-  otherCount: number | undefined;
-} {
-  const countsByValue = new Map(
-    (options.distinctData?.values ?? []).map((entry) => {
-      return [entry.value, entry.count] as const;
-    }),
-  );
-  return {
-    categoryCounts: options.color.categories.map((category) => {
-      return countsByValue.get(category.value);
-    }),
-    otherCount: undefined,
-  };
-}
-
-/**
- * Resolves per-category counts for the editor list, preferring true row counts
- * on aggregated layers.
- */
-export function getCategoricalEditorCounts(
-  options: Readonly<{
-    color: CategoricalColor;
-    legendEntries: readonly MapLayer.LegendEntry[];
-    distinctData: ColumnDistinctValuesResult | undefined;
-    isAggregated: boolean;
-  }>,
-): {
-  categoryCounts: ReadonlyArray<number | undefined>;
-  otherCount: number | undefined;
-} {
-  const { color, legendEntries, distinctData, isAggregated } = options;
-  if (isAggregated && distinctData) {
-    return _getDistinctCounts({ color, distinctData });
-  }
-  const valueEntries = legendEntries.filter((entry) => {
-    return entry.type === "value";
-  });
-  const expectedLabels = color.categories.map((category) => {
-    return category.label.trim() || category.value;
-  });
-  const isLegendAligned =
-    color.categories.length > 0 &&
-    valueEntries.length >= color.categories.length &&
-    expectedLabels.every((expectedLabel, index) => {
-      return valueEntries[index]?.label === expectedLabel;
-    });
-  if (isLegendAligned) {
-    return {
-      categoryCounts: color.categories.map((_, index) => {
-        return valueEntries[index]?.count;
-      }),
-      otherCount: valueEntries[color.categories.length]?.count ?? 0,
-    };
-  }
-  return _getDistinctCounts({ color, distinctData });
 }

@@ -15,7 +15,6 @@ type Props = {
   otherCount: number | undefined;
   totalDistinctCount: number | undefined;
   onLayerChange: LayerChangeHandler;
-  onUserEdit?: () => void;
 };
 
 type CategoryRowOptions = Readonly<{
@@ -25,11 +24,10 @@ type CategoryRowOptions = Readonly<{
   swatchAriaLabel: string;
   inputAriaLabel: string;
   onLayerChange: LayerChangeHandler;
-  onUserEdit?: () => void;
 }>;
 
 function _renderCategoryRow(options: CategoryRowOptions): ReactNode {
-  const { category, index, count, onLayerChange, onUserEdit } = options;
+  const { category, index, count, onLayerChange } = options;
   return (
     <CategoricalClassRow
       key={`${category.value}-${index}`}
@@ -40,7 +38,6 @@ function _renderCategoryRow(options: CategoryRowOptions): ReactNode {
       inputAriaLabel={options.inputAriaLabel}
       count={count}
       onColorChange={(nextColor) => {
-        onUserEdit?.();
         onLayerChange((current) => {
           return MapLayerUpdates.withCategoryColor({
             layer: current,
@@ -50,7 +47,6 @@ function _renderCategoryRow(options: CategoryRowOptions): ReactNode {
         });
       }}
       onLabelChange={(nextLabel) => {
-        onUserEdit?.();
         onLayerChange((current) => {
           return MapLayerUpdates.withCategoryLabel({
             layer: current,
@@ -70,11 +66,10 @@ type OtherRowOptions = Readonly<{
   swatchAriaLabel: string;
   inputAriaLabel: string;
   onLayerChange: LayerChangeHandler;
-  onUserEdit?: () => void;
 }>;
 
 function _renderOtherRow(options: OtherRowOptions): ReactNode {
-  const { other, otherCount, onLayerChange, onUserEdit } = options;
+  const { other, otherCount, onLayerChange } = options;
   const displayCount =
     otherCount !== undefined && otherCount > 0 ? otherCount : undefined;
   return (
@@ -86,7 +81,6 @@ function _renderOtherRow(options: OtherRowOptions): ReactNode {
       inputAriaLabel={options.inputAriaLabel}
       count={displayCount}
       onColorChange={(nextColor) => {
-        onUserEdit?.();
         onLayerChange((current) => {
           return MapLayerUpdates.withCategoryOtherColor({
             layer: current,
@@ -95,7 +89,6 @@ function _renderOtherRow(options: OtherRowOptions): ReactNode {
         });
       }}
       onLabelChange={(nextLabel) => {
-        onUserEdit?.();
         onLayerChange((current) => {
           return MapLayerUpdates.withCategoryOtherLabel({
             layer: current,
@@ -131,7 +124,6 @@ export function CategoricalClassList(props: Readonly<Props>): ReactNode {
             swatchAriaLabel: t`${category.value} color`,
             inputAriaLabel: t`${category.value} label`,
             onLayerChange: props.onLayerChange,
-            onUserEdit: props.onUserEdit,
           });
         })}
         {hasMore ? (
@@ -149,7 +141,6 @@ export function CategoricalClassList(props: Readonly<Props>): ReactNode {
           swatchAriaLabel: t`Other color`,
           inputAriaLabel: t`Other label`,
           onLayerChange: props.onLayerChange,
-          onUserEdit: props.onUserEdit,
         })}
       </Stack>
     </Fieldset>

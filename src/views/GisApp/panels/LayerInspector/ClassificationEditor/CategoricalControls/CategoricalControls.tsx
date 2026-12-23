@@ -11,10 +11,13 @@ import { CategoricalColumnSelect } from "@/views/GisApp/panels/LayerInspector/Cl
 import css from "@/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalControls.module.css";
 import {
   findActiveCategoricalColumn,
-  getCategoricalEditorCounts,
   needsCategoricalAutoPopulate,
   serializeLayerFiltersKey,
 } from "@/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/categoricalControlsHelpers";
+import {
+  getCategoricalEditorCounts,
+  getUncountedCategoryValues,
+} from "@/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/getCategoricalEditorCounts/getCategoricalEditorCounts";
 import type { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
 import type { ColumnDistinctValuesResult } from "@/clients/queries/ColumnDistinctValues/ColumnDistinctValues.types";
 import type { CategoricalColor } from "@/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/categoricalControlsHelpers";
@@ -25,10 +28,18 @@ type Props = {
   layer: MapLayer.T;
   isPlacesLayer?: boolean;
   isAwaitingDefaultColumn?: boolean;
+  /** Undefined until the layer's data shows whether points are aggregated. */
   isAggregated?: boolean;
   onLayerChange: LayerChangeHandler;
-  onUserEdit?: () => void;
 };
+
+type LayerDistinctValuesOptions = Readonly<{
+  layer: MapLayer.T;
+  color: CategoricalColor | undefined;
+  activeColumn: QueryColumn.T | undefined;
+  isAwaitingDefaultColumn: boolean;
+  isAggregated: boolean | undefined;
+}>;
 
 type AutoPopulateOptions = Readonly<{
   color: CategoricalColor | undefined;
@@ -55,12 +66,12 @@ type RenderBodyOptions = Readonly<{
   activeColumn: QueryColumn.T | undefined;
   hasReadyFilters: boolean;
   isAwaitingDefaultColumn: boolean;
-  isAggregated: boolean;
+  isAggregated: boolean | undefined;
   isUnpopulated: boolean;
   distinctQuery: ReturnType<typeof useColumnDistinctValues>;
+  uncountedValuesData: ColumnDistinctValuesResult | undefined;
   legendEntries: readonly MapLayer.LegendEntry[];
   onLayerChange: LayerChangeHandler;
-  onUserEdit?: () => void;
 }>;
 
 function _canCommitAutoPopulate(options: AutoPopulateOptions): boolean {
@@ -107,34 +118,50 @@ function useAutoPopulateCategories(options: AutoPopulateOptions): void {
   }, [activeColumn, canCommit, distinctData, filtersKey, onLayerChange]);
 }
 
-function useLayerDistinctValues(
-  options: Readonly<{
-    layer: MapLayer.T;
-    activeColumn: QueryColumn.T | undefined;
-    isAwaitingDefaultColumn: boolean;
-  }>,
-) {
-  const { layer, activeColumn, isAwaitingDefaultColumn } = options;
+/**
+ * Loads the active column's top values. On an aggregated layer it also counts
+ * the saved categories outside them, which no legend entry counts in rows.
+ */
+function useLayerDistinctValues(options: LayerDistinctValuesOptions) {
+  const { layer, color, activeColumn } = options;
   const hasActiveFilters = layer.source.filters.rules.length > 0;
   const hasReadyFilters = MapLayerData.hasReadySourceFilters({
     layer,
     stack: [layer],
   });
-  const distinctQuery = useColumnDistinctValues({
+  const isEnabled =
+    activeColumn !== undefined &&
+    hasReadyFilters &&
+    !options.isAwaitingDefaultColumn;
+  const queryOptions = {
     dataSource: layer.source.dataSource,
     column: activeColumn,
-    limit: MapLayer.defaultMaxCategoricalClasses,
     filters: hasActiveFilters ? layer.source.filters : undefined,
     sourceColumns:
       hasActiveFilters && hasReadyFilters
         ? layer.source.sourceColumns
         : undefined,
     hasPendingFilters: hasActiveFilters && !hasReadyFilters,
-    enabled:
-      activeColumn !== undefined && hasReadyFilters && !isAwaitingDefaultColumn,
+  };
+  const distinctQuery = useColumnDistinctValues({
+    ...queryOptions,
+    limit: MapLayer.defaultMaxCategoricalClasses,
+    enabled: isEnabled,
+  });
+  const uncountedValues =
+    color && options.isAggregated
+      ? getUncountedCategoryValues({ color, distinctData: distinctQuery.data })
+      : [];
+  const uncountedValuesQuery = useColumnDistinctValues({
+    ...queryOptions,
+    limit: uncountedValues.length,
+    values: uncountedValues,
+    enabled: isEnabled && uncountedValues.length > 0,
   });
   return {
     distinctQuery,
+    uncountedValuesData:
+      uncountedValues.length > 0 ? uncountedValuesQuery.data : undefined,
     filtersKey: serializeLayerFiltersKey(layer),
     hasReadyFilters,
   };
@@ -173,9 +200,7 @@ function _renderUnpopulatedState(
   const isFetching =
     isAwaitingDefaultColumn ||
     (activeColumn !== undefined &&
-      (!hasReadyFilters ||
-        distinctQuery.isLoading ||
-        (distinctQuery.isPending && distinctQuery.fetchStatus !== "idle")));
+      (!hasReadyFilters || distinctQuery.fetchStatus !== "idle"));
   if (isFetching) {
     return (
       <p className={css.categoricalCaption}>
@@ -214,6 +239,7 @@ function _renderCategoricalControlsBody(options: RenderBodyOptions): ReactNode {
     color: options.color,
     legendEntries: options.legendEntries,
     distinctData: options.distinctQuery.data,
+    uncountedValuesData: options.uncountedValuesData,
     isAggregated: options.isAggregated,
   });
   return (
@@ -223,7 +249,6 @@ function _renderCategoricalControlsBody(options: RenderBodyOptions): ReactNode {
       otherCount={otherCount}
       totalDistinctCount={options.distinctQuery.data?.totalDistinctCount}
       onLayerChange={options.onLayerChange}
-      onUserEdit={options.onUserEdit}
     />
   );
 }
@@ -243,9 +268,14 @@ function useCategoricalControlsData(props: Readonly<Props>) {
   const activeColumn = color
     ? findActiveCategoricalColumn({ layer, color, isPlacesLayer })
     : undefined;
-  const { distinctQuery, filtersKey, hasReadyFilters } = useLayerDistinctValues(
-    { layer, activeColumn, isAwaitingDefaultColumn },
-  );
+  const { distinctQuery, uncountedValuesData, filtersKey, hasReadyFilters } =
+    useLayerDistinctValues({
+      layer,
+      color,
+      activeColumn,
+      isAwaitingDefaultColumn,
+      isAggregated: props.isAggregated,
+    });
   useAutoPopulateCategories({
     color,
     activeColumn,
@@ -261,6 +291,7 @@ function useCategoricalControlsData(props: Readonly<Props>) {
     color,
     activeColumn,
     distinctQuery,
+    uncountedValuesData,
     hasReadyFilters,
     isPlacesLayer,
     isAwaitingDefaultColumn,
@@ -275,7 +306,7 @@ function useCategoricalControlsData(props: Readonly<Props>) {
  * Rendered by `ClassificationEditor` when the layer uses categorical color.
  */
 export function CategoricalControls(props: Readonly<Props>): ReactNode {
-  const { layer, onLayerChange, onUserEdit } = props;
+  const { layer, onLayerChange } = props;
   const state = useCategoricalControlsData(props);
   if (!state.color) {
     return null;
@@ -285,12 +316,12 @@ export function CategoricalControls(props: Readonly<Props>): ReactNode {
     activeColumn: state.activeColumn,
     hasReadyFilters: state.hasReadyFilters,
     isAwaitingDefaultColumn: state.isAwaitingDefaultColumn,
-    isAggregated: props.isAggregated ?? false,
+    isAggregated: props.isAggregated,
     isUnpopulated: needsCategoricalAutoPopulate(state.color.categories),
     distinctQuery: state.distinctQuery,
+    uncountedValuesData: state.uncountedValuesData,
     legendEntries: layer.legend.entries,
     onLayerChange,
-    onUserEdit,
   });
   return (
     <>
@@ -300,7 +331,6 @@ export function CategoricalControls(props: Readonly<Props>): ReactNode {
           selectedColumnId={state.color.value.column}
           isPlacesLayer={state.isPlacesLayer}
           onLayerChange={onLayerChange}
-          onManualColumnSelect={onUserEdit}
         />
       )}
       {body}

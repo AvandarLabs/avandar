@@ -9,23 +9,19 @@ import { getDefaultCategoricalColumn } from "@/views/GisApp/panels/LayerInspecto
 import { getNumericLayerColumns } from "@/views/GisApp/panels/LayerInspector/ClassificationEditor/getNumericLayerColumns";
 import type { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 import type { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
+import type { SettledCardinality } from "@/views/GisApp/panels/LayerInspector/ClassificationEditor/useClassificationCardinalityController";
+import type { ProvisionalCategories } from "@/views/GisApp/panels/LayerInspector/ClassificationEditor/useProvisionalCategories";
 import type { LayerChangeHandler } from "@/views/GisApp/panels/LayerInspector/LayerInspector";
 import type { ReactNode } from "react";
 
-/** Pending lowest-cardinality upgrade while cardinality is loading. */
-export type PendingCardinalityUpgrade = {
-  layerId: MapLayer.Id;
-  initialColumnId: QueryColumn.Id;
-};
-
 type Props = {
   layer: MapLayer.T;
+  /** The mode shown, which an unconfirmed switch sets ahead of `layer`. */
   colorType: MapLayer.Color["type"];
-  isPlacesLayer?: boolean;
-  cardinalityCounts?: ReadonlyMap<QueryColumn.Id, number>;
-  isCardinalitySettled?: boolean;
-  onPendingCardinalityUpgrade?: (
-    pending: PendingCardinalityUpgrade | undefined,
+  isPlacesLayer: boolean;
+  cardinality: SettledCardinality;
+  onProvisionalCategoriesChange: (
+    provisional: ProvisionalCategories | undefined,
   ) => void;
   onLayerChange: LayerChangeHandler;
 };
@@ -182,30 +178,37 @@ function _applyModeSelection(
   }>,
 ): void {
   const { props, mode } = options;
-  if (!_isColorMode(mode)) {
+  if (!_isColorMode(mode) || props.layer.symbology.type === "heatmap") {
+    return;
+  }
+  // An unconfirmed switch to categories is all that separates the two modes.
+  if (mode === props.layer.symbology.color.type) {
+    props.onProvisionalCategoriesChange(undefined);
     return;
   }
   const nextColor = _createColor({
     layer: props.layer,
     mode,
     isPlacesLayer: props.isPlacesLayer,
-    cardinalityCounts: props.cardinalityCounts,
+    cardinalityCounts: props.cardinality.counts,
   });
   if (!nextColor) {
     return;
   }
-  props.onPendingCardinalityUpgrade?.(
-    mode === "categorical" && !props.isCardinalitySettled && nextColor.column
-      ? { layerId: props.layer.id, initialColumnId: nextColor.column.id }
-      : undefined,
-  );
+  const { color, column } = nextColor;
+  if (color.type === "categorical" && column && !props.cardinality.isSettled) {
+    props.onProvisionalCategoriesChange({
+      layerId: props.layer.id,
+      color,
+      column,
+    });
+    return;
+  }
+  props.onProvisionalCategoriesChange(undefined);
   props.onLayerChange((current) => {
-    const withColumn = nextColor.column
-      ? withQueryColumn({ layer: current, column: nextColor.column })
-      : current;
     return MapLayerUpdates.withLayerColor({
-      layer: withColumn,
-      color: nextColor.color,
+      layer: column ? withQueryColumn({ layer: current, column }) : current,
+      color,
     });
   });
 }
