@@ -81,14 +81,14 @@ test("three wrapped rows keep 12 units without touching neighbours", () => {
 
 test("a tall panel heading pushes the first row below its ink", () => {
   const layout = _layout({ rows: [SHORT], headingLines: 3 });
-  _close({ actual: layout.rows[0].textTop, expected: 255, label: "top" });
+  _close({ actual: layout.rows[0].textTop, expected: 257.5, label: "top" });
   assert.ok(layout.rows[0].bandTop > 237, "band clears heading ink");
 });
 
 test("four-line rows grow the pitch and stay inside the panels", () => {
   const layout = _layout({ rows: [FOUR_LINE, FOUR_LINE, FOUR_LINE] });
   _close({ actual: layout.clearance, expected: 12, label: "clearance" });
-  _close({ actual: layout.rows[0].textTop, expected: 218.5, label: "top" });
+  _close({ actual: layout.rows[0].textTop, expected: 213.5, label: "top" });
   const lastRow = layout.rows[layout.rows.length - 1];
   assert.ok(lastRow.bandBottom <= 550, "last band inside panel limit");
 });
@@ -115,7 +115,7 @@ test("densest rows report the reduced clearance, never overlap", () => {
     rows: [FOUR_LINE, FOUR_LINE, FOUR_LINE],
     headingLines: 3,
   });
-  _close({ actual: layout.clearance, expected: 5.875, label: "reduced" });
+  _close({ actual: layout.clearance, expected: 5.5, label: "reduced" });
   layout.rows.forEach((row, index) => {
     const followingRow = layout.rows[index + 1];
     if (followingRow) {
@@ -134,6 +134,50 @@ test("empty slots still reserve one line so the band has height", () => {
     label: "reserved height",
   });
   assert.ok(row.bandBottom > row.bandTop, "band has height");
+});
+
+test("bracket boxes keep painted strokes clear of band and brackets", () => {
+  const layouts = [
+    _layout({ rows: [SHORT, SHORT] }),
+    _layout({ rows: [FOUR_LINE, FOUR_LINE, FOUR_LINE], headingLines: 2 }),
+    _layout({ rows: [FOUR_LINE, FOUR_LINE, FOUR_LINE], headingLines: 3 }),
+    _layout({ rows: [FOUR_LINE, SHORT] }),
+  ];
+  layouts.forEach((layout) => {
+    layout.rows.forEach((row, index) => {
+      assert.ok(row.bracketTop <= row.textTop, "bracket above ink");
+      assert.ok(row.bracketBottom >= row.textBottom, "bracket below ink");
+      assert.ok(row.textTop - row.bracketTop <= 6, "bracket pad capped");
+      const followingRow = layout.rows[index + 1];
+      if (followingRow) {
+        assert.ok(
+          followingRow.bracketTop - row.bandBottom > 2,
+          "band clear of following bracket paint",
+        );
+        assert.ok(
+          followingRow.bandTop - row.bracketBottom > 2,
+          "bracket clear of following band paint",
+        );
+        assert.ok(
+          followingRow.bracketTop - row.bracketBottom > 2,
+          "adjacent brackets keep painted strokes apart",
+        );
+      }
+    });
+  });
+  const [shortRow] = _layout({ rows: [SHORT] }).rows;
+  _close({
+    actual: shortRow.textTop - shortRow.bracketTop,
+    expected: 6,
+    label: "authored bracket pad",
+  });
+});
+
+test("a two-line footer raises its baseline so it stays on canvas", () => {
+  const layout = _layout({ rows: [SHORT], footerLines: 2 });
+  _close({ actual: layout.footer.baseline, expected: 572, label: "baseline" });
+  _close({ actual: layout.footer.top, expected: 556, label: "footer top" });
+  assert.ok(layout.footer.top > 554, "footer still clears the panel");
 });
 
 test("each band hugs its own row while the pitch uses the tallest", () => {

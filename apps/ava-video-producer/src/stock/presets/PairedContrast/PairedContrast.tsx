@@ -39,7 +39,7 @@ export function PairedContrast({
         return (
           <ContrastRow
             key={row.id}
-            {...{ row, index, frame, accent }}
+            {...{ row, index, frame }}
             layout={layout.rows[index]}
             isFocused={row.id === input.focusCriterionId}
             showBrackets={input.showPairBrackets}

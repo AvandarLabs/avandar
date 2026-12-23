@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { DEFAULT_INPUT } from "../PairedContrast.fixtures";
+import { getStockRequestTextFitReport } from "../../../../showcase/textFit/getStockRequestTextFitReport";
+import { BUILT_IN_VIDEO_THEMES } from "../../../../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
+import { VideoThemeSnapshots } from "../../../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
+import { pairedContrastContract } from "../PairedContrast.contract";
+import { DEFAULT_INPUT, textRegressionInputs } from "../PairedContrast.fixtures";
 import {
   assertBandClearance,
   drawStockThemed,
@@ -150,9 +154,9 @@ test("densest classic rows keep the measured maximum without overlap", () => {
   const topClear = ownInk.top - (band.y + band.strokeWidth / 2);
   const bottomClear =
     band.y + band.height - band.strokeWidth / 2 - ownInk.bottom;
-  assert.ok(topClear >= 6.4 && topClear < 12, `top maximum ${topClear}`);
+  assert.ok(topClear >= 6.1 && topClear < 12, `top maximum ${topClear}`);
   assert.ok(
-    bottomClear >= 7.1 && bottomClear < 12,
+    bottomClear >= 6.8 && bottomClear < 12,
     `bottom maximum ${bottomClear}`,
   );
   DENSEST_INPUT.criteria.forEach(({ id }) => {
@@ -179,7 +183,7 @@ test("every pair is fully visible by f83 at the slowest tempo", () => {
     request: { preset: "paired-contrast", input },
     frame: 83,
     themeId: "figtree-studio",
-    tempo: 0.8,
+    motion: { tempo: 0.8 },
   });
   const groups = [
     ...markup.matchAll(/<g[^>]*data-criterion="([^"]+)"[^>]*>/g),
@@ -242,6 +246,81 @@ test("reader focus follows its ID after reorder with brackets off", () => {
   assert.ok(band.y < readerInk.top);
   assert.ok(band.y + band.height > readerInk.bottom);
   assert.ok(band.y > handoffInk.bottom, "band left the handoff row");
+});
+
+test("spaced wide rows keep band paint clear of neighbour brackets", () => {
+  const spaced = textRegressionInputs.find(({ id }) => {
+    return id === "attribute-spaced";
+  });
+  assert.ok(spaced, "attribute-spaced fixture");
+  [spaced.input, { ...spaced.input, focusCriterionId: "reader" }].forEach(
+    (input) => {
+      assertBandClearance({
+        markup: renderPairedContrast({ frame: 150, input }),
+        input,
+      });
+    },
+  );
+});
+
+test("the band is settled at f115 at the slowest tempo", () => {
+  const markup = drawStockThemed({
+    request: { preset: "paired-contrast", input: DEFAULT_INPUT },
+    frame: 115,
+    themeId: "figtree-studio",
+    motion: { tempo: 0.8 },
+  });
+  const band = getBandFromMarkup(markup);
+  assert.equal(band.width, 848);
+  assert.equal(band.strokeOpacity, 1);
+  assert.equal(band.fillOpacity, 0.08);
+});
+
+test("the footer is settled at f115 when the theme reveal runs long", () => {
+  const markup = drawStockThemed({
+    request: { preset: "paired-contrast", input: DEFAULT_INPUT },
+    frame: 115,
+    themeId: "figtree-studio",
+    motion: { tempo: 0.8, reveal: { duration: 40 } },
+  });
+  const match = markup.match(
+    /<g opacity="([^"]+)" aria-label="Same task, different review">/,
+  );
+  assert.ok(match, "footer group");
+  assert.equal(match[1], "1");
+});
+
+test("a two-line footer caption still fits the canvas in preflight", () => {
+  const theme = VideoThemeSnapshots.fromLibrary({
+    library: BUILT_IN_VIDEO_THEMES,
+    themeId: "figtree-studio",
+    patches: [
+      {
+        other: {
+          video: {
+            semantic: {
+              text: { graphic: { data: { letterSpacing: 0.15 } } },
+            },
+          },
+        },
+      },
+    ],
+  });
+  const report = getStockRequestTextFitReport({
+    request: {
+      preset: "paired-contrast",
+      input: { ...DEFAULT_INPUT, comparisonLabel: `${"W".repeat(47)}g` },
+    },
+    theme,
+  });
+  assert.equal(report.ok, true, JSON.stringify(report.issues));
+});
+
+test("catalogue copy no longer promises an underline", () => {
+  assert.doesNotMatch(
+    pairedContrastContract.metadata.description.message,
+    /underline/,
+  );
 });
 
 test("long latin rows render identically on backward seeks", () => {

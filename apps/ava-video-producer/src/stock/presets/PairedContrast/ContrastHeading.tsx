@@ -27,6 +27,7 @@ function _getHeadings({
       field: "question",
       text: input.question,
       y: 56,
+      width: 840,
       fontSize: 24 as const,
       maxLines: 3,
       color: color.text,
@@ -41,6 +42,7 @@ function _getHeadings({
       field: "comparisonLabel",
       text: input.comparisonLabel,
       y: footerBaseline,
+      width: CONTRAST_FOOTER_TEXT.width,
       fontSize: CONTRAST_FOOTER_TEXT.fontSize,
       maxLines: CONTRAST_FOOTER_TEXT.maxLines,
       color: color.textMuted,
@@ -82,7 +84,6 @@ export function ContrastHeading({
                 bounds: STOCK_TEXT_CANVAS,
               }}
               x={480}
-              width={CONTRAST_FOOTER_TEXT.width}
               breakLongWords
               normalizeWhitespace
               anchor="middle"

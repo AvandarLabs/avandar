@@ -59,6 +59,8 @@ export type ContrastRowLayout = Readonly<{
   textBottom: number;
   bandTop: number;
   bandBottom: number;
+  bracketTop: number;
+  bracketBottom: number;
   valueBaseline: number;
   labelBaseline: number;
 }>;
@@ -78,16 +80,25 @@ const DESCENT_SHARE = 0.35;
 const LABEL_BASELINE_OFFSET = 6;
 /** Clear units the band keeps from its own row's ink, top and bottom. */
 const BAND_CLEARANCE = 12;
-/** Extra units the grown pitch keeps between a band and neighbour ink. */
-const BAND_SEPARATION = 6;
-/** Smallest gap a shrunken pitch still keeps from neighbour ink. */
-const MIN_BAND_SEPARATION = 2;
+/**
+ * Desired units between a band edge and neighbour ink: room for the
+ * full bracket pad, both painted stroke halves, and a safety margin.
+ */
+const BAND_SEPARATION = 8.5;
+/** Smallest gap a shrunken pitch keeps between band and bracket paint. */
+const MIN_BAND_SEPARATION = 2.5;
+/** Most units a pair bracket keeps outside its row ink. */
+const MAX_BRACKET_PAD = 6;
+/** Painted stroke halves plus safety a bracket pad must leave spare. */
+const BRACKET_PAINT_GAP = 2.5;
 /** Authored pitch short rows keep before wrapping asks for more. */
 const MIN_PITCH = 100;
 /** Authored first value baseline the layout keeps while it fits. */
 const FIRST_VALUE_BASELINE = 265;
 /** Footer baseline in its own slot below the panels. */
 const FOOTER_BASELINE = 578;
+/** Raised footer baseline so a two-line caption stays on the canvas. */
+const TWO_LINE_FOOTER_BASELINE = 572;
 /** Units the lowest band edge keeps inside the panel bottom. */
 const BAND_PANEL_PAD = 4;
 
@@ -156,6 +167,7 @@ function _getPlacement(input: PlacementInput): Placement {
       pitch,
       top: Math.max(topLimit, Math.min(firstTextTop, latestTop)),
       clearance: BAND_CLEARANCE,
+      separation: pitch - tallest - BAND_CLEARANCE,
     };
   }
   return _getCompactPlacement({
@@ -169,7 +181,12 @@ function _getPlacement(input: PlacementInput): Placement {
   });
 }
 
-type Placement = Readonly<{ pitch: number; top: number; clearance: number }>;
+type Placement = Readonly<{
+  pitch: number;
+  top: number;
+  clearance: number;
+  separation: number;
+}>;
 
 type GetCompactPlacementOptions = {
   tallest: number;
@@ -199,10 +216,12 @@ function _getCompactPlacement(
     BAND_SEPARATION,
   );
   if (bottomAt(separation, BAND_CLEARANCE) <= bandBottomLimit + 1e-9) {
+    const pitch = pitchAt(separation, BAND_CLEARANCE);
     return {
-      pitch: pitchAt(separation, BAND_CLEARANCE),
+      pitch,
       top: headingBottom + BAND_CLEARANCE + separation,
       clearance: BAND_CLEARANCE,
+      separation: pitch - tallest - BAND_CLEARANCE,
     };
   }
   const solvedClearance =
@@ -216,24 +235,39 @@ function _getCompactPlacement(
     BAND_CLEARANCE,
     Math.max(0, solvedClearance),
   );
+  const pitch = pitchAt(MIN_BAND_SEPARATION, clearance);
   return {
-    pitch: pitchAt(MIN_BAND_SEPARATION, clearance),
+    pitch,
     top: headingBottom + clearance + MIN_BAND_SEPARATION,
     clearance,
+    separation: pitch - tallest - clearance,
   };
 }
+
+function _getBracketPad({
+  separation,
+  clearance,
+}: Readonly<{ separation: number; clearance: number }>): number {
+  const byBand = separation - BRACKET_PAINT_GAP;
+  const byPair = (clearance + separation - BRACKET_PAINT_GAP) / 2;
+  return Math.min(MAX_BRACKET_PAD, Math.max(0, Math.min(byBand, byPair)));
+}
+
+type GetRowLayoutsOptions = {
+  heights: readonly number[];
+  top: number;
+  pitch: number;
+  clearance: number;
+  bracketPad: number;
+};
 
 function _getRowLayouts({
   heights,
   top,
   pitch,
   clearance,
-}: Readonly<{
-  heights: readonly number[];
-  top: number;
-  pitch: number;
-  clearance: number;
-}>): ContrastRowLayout[] {
+  bracketPad,
+}: Readonly<GetRowLayoutsOptions>): ContrastRowLayout[] {
   return heights.map((height, index) => {
     const textTop = top + index * pitch;
     const textBottom = textTop + height;
@@ -244,6 +278,8 @@ function _getRowLayouts({
       textBottom,
       bandTop: textTop - clearance,
       bandBottom: textBottom + clearance,
+      bracketTop: textTop - bracketPad,
+      bracketBottom: textBottom + bracketPad,
       valueBaseline,
       labelBaseline: valueBaseline + LABEL_BASELINE_OFFSET,
     };
@@ -254,11 +290,13 @@ function _getFooterSlot({
   footerLines,
   lineHeight,
 }: Readonly<{ footerLines: number; lineHeight: number }>) {
+  const baseline =
+    footerLines >= 2 ? TWO_LINE_FOOTER_BASELINE : FOOTER_BASELINE;
   return {
-    baseline: FOOTER_BASELINE,
-    top: FOOTER_BASELINE - CONTRAST_FOOTER_TEXT.fontSize * ASCENT_SHARE,
+    baseline,
+    top: baseline - CONTRAST_FOOTER_TEXT.fontSize * ASCENT_SHARE,
     bottom: _getBlockBottom({
-      baseline: FOOTER_BASELINE,
+      baseline,
       lines: footerLines,
       fontSize: CONTRAST_FOOTER_TEXT.fontSize,
       lineHeight,
@@ -271,8 +309,10 @@ function _getFooterSlot({
  * bottom from the fitted line counts, so ContrastRow, its brackets, the
  * focus band, and the footer all read one geometry. Short rows keep the
  * authored pitch; wrapped rows grow one shared pitch into the free panel
- * height, spending the gap to neighbouring ink (down to a 2-unit floor)
- * before the band clearance itself. `clearance` reports the achieved
+ * height, spending the gap to neighbouring ink (down to a 2.5-unit
+ * floor) before the band clearance itself. Each row also carries the
+ * bracket box the achieved gap can hold, so bracket paint stays clear
+ * of the band and of neighbouring brackets. `clearance` reports the achieved
  * value, which is 12 unless the heading and rows together are taller
  * than the panel can hold at that clearance. Rows never overlap.
  */
@@ -304,7 +344,13 @@ export function getContrastRowLayout({
     bandBottomLimit,
   });
   return {
-    rows: _getRowLayouts({ heights, ...placement }),
+    rows: _getRowLayouts({
+      heights,
+      top: placement.top,
+      pitch: placement.pitch,
+      clearance: placement.clearance,
+      bracketPad: _getBracketPad(placement),
+    }),
     footer: _getFooterSlot({ footerLines, lineHeight }),
     clearance: placement.clearance,
   };

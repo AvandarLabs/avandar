@@ -12,7 +12,6 @@ type Options = {
   row: Input["criteria"][number];
   index: number;
   frame: number;
-  accent: string;
   layout: ContrastRowLayout;
   isFocused: boolean;
   showBrackets: boolean;
@@ -56,7 +55,6 @@ function _getLabelsFromCriterion({
 type Presentation = {
   row: Options["row"];
   frame: Options["frame"];
-  accent: Options["accent"];
   layout: Options["layout"];
   isFocused: Options["isFocused"];
   showBrackets: Options["showBrackets"];
@@ -76,7 +74,6 @@ export function useContrastRowPresentation({
   row,
   index,
   frame,
-  accent,
   layout,
   isFocused,
   showBrackets,
@@ -93,7 +90,6 @@ export function useContrastRowPresentation({
   return {
     row,
     frame,
-    accent,
     layout,
     isFocused,
     showBrackets,

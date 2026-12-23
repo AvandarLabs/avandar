@@ -37,17 +37,17 @@ export function drawStockThemed({
   request,
   frame,
   themeId,
-  tempo,
+  motion,
 }: Readonly<{
   request: StockRequest;
   frame: number;
   themeId: string;
-  tempo?: number;
+  motion?: Readonly<Record<string, unknown>>;
 }>): string {
   const theme = VideoThemeSnapshots.fromLibrary({
     library: BUILT_IN_VIDEO_THEMES,
     themeId,
-    ...(tempo === undefined
+    ...(motion === undefined
       ? {}
       : {
           patches: [
@@ -55,7 +55,7 @@ export function drawStockThemed({
               other: {
                 video: {
                   semantic: {
-                    motion: { tempo, easingProfile: "authored" },
+                    motion: { ...motion, easingProfile: "authored" },
                   },
                 },
               },
@@ -249,6 +249,61 @@ export function getStudioInkFromMarkup({
   };
 }
 
+function _getBracketPaint({
+  markup,
+  id,
+}: Readonly<{ markup: string; id: string }>) {
+  const group = getCriterionGroupFromMarkup({ markup, id });
+  const path = group.match(
+    /data-pair-bracket="[^"]+"><path d="([^"]+)"[^>]*stroke-width="([^"]+)"/,
+  );
+  if (!path) {
+    return undefined;
+  }
+  const coords = path[1].match(/M388 ([-\d.]+) H404 V([-\d.]+)/);
+  assert.ok(coords, path[1]);
+  const halfStroke = Number(path[2]) / 2;
+  return {
+    top: Number(coords[1]) - halfStroke,
+    bottom: Number(coords[2]) + halfStroke,
+  };
+}
+
+function _assertBracketClearance({
+  markup,
+  input,
+  band,
+}: Readonly<{
+  markup: string;
+  input: Input;
+  band: ReturnType<typeof getBandFromMarkup>;
+}>): void {
+  const bandPaint = {
+    top: band.y - band.strokeWidth / 2,
+    bottom: band.y + band.height + band.strokeWidth / 2,
+  };
+  const paints = input.criteria.map(({ id }) => {
+    return { id, paint: _getBracketPaint({ markup, id }) };
+  });
+  paints.forEach(({ id, paint }, index) => {
+    assert.ok(paint, id);
+    if (id !== input.focusCriterionId) {
+      assert.ok(
+        paint.bottom < bandPaint.top || paint.top > bandPaint.bottom,
+        `band paint touches ${id} bracket`,
+      );
+    }
+    const following = paints[index + 1];
+    if (following) {
+      assert.ok(following.paint, following.id);
+      assert.ok(
+        following.paint.top > paint.bottom,
+        `brackets ${id} and ${following.id} touch`,
+      );
+    }
+  });
+}
+
 /**
  * Asserts the settled band keeps 12 units from its row's classic ink and
  * touches no neighbouring row or the footer in one rendered frame.
@@ -284,4 +339,7 @@ export function assertBandClearance({
   const footerTop = Number(footer[1]) - 16 * 0.905;
   assert.ok(band.y + band.height < footerTop, "band clears footer");
   assert.ok(footerTop > 554, "footer clears panel bottom");
+  if (input.showPairBrackets) {
+    _assertBracketClearance({ markup, input, band });
+  }
 }

@@ -11,7 +11,6 @@ type Props = {
   row: Input["criteria"][number];
   index: number;
   frame: number;
-  accent: string;
   layout: ContrastRowLayout;
   isFocused: boolean;
   showBrackets: boolean;
