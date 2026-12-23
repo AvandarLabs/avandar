@@ -19,6 +19,7 @@ export function createSnapshotLayerQueryStates(
             type: "snapshot",
             featureCollection: snapshotLayer.featureCollection,
             aggregation: snapshotLayer.aggregation,
+            categoryValueName: snapshotLayer.categoryValueName,
           },
           isLoading: false,
           isRefreshing: false,

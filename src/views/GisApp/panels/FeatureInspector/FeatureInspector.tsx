@@ -1,7 +1,6 @@
 import { useLingui } from "@lingui/react/macro";
 import { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 import { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
-import { CategoryValueProperty } from "@/clients/maps/MapLayerSpatialQuery/CategoryValueProperty";
 import { MapLayerSpatialFeatureProperties } from "@/clients/maps/MapLayerSpatialQuery/MapLayerSpatialQuery.constants";
 import { PointAggregateProperties } from "@/clients/maps/MapLayerSpatialQuery/PointAggregate/PointAggregate.constants";
 import { CanvasDrawer } from "@/components/CanvasDrawer/CanvasDrawer";
@@ -42,6 +41,9 @@ type Props = {
 
   /** The layer the feature or cluster came from, source of its popup config. */
   layer: MapLayer.T | undefined;
+
+  /** Per layer, the property that holds a category its query computed. */
+  categoryValueNames: ReadonlyMap<MapLayer.Id, string>;
 
   /**
    * Returns to the feature list this drawer replaced. Set while a list is
@@ -90,9 +92,10 @@ function _filterPopupProperties(
   options: Readonly<{
     layer: MapLayer.T | undefined;
     properties: Record<string, unknown>;
+    categoryValueNames: ReadonlyMap<MapLayer.Id, string>;
   }>,
 ): Record<string, unknown> {
-  const { layer, properties } = options;
+  const { layer, properties, categoryValueNames } = options;
   const visibleEntries = Object.entries(properties).filter(([key]) => {
     return !ALWAYS_HIDDEN_PROPERTY_NAMES.has(key);
   });
@@ -101,11 +104,12 @@ function _filterPopupProperties(
   }
   const hiddenKeys = new Set([
     MapLayerSpatialFeatureProperties.classIndex,
+    categoryValueNames.get(layer.id),
     ..._getExcludedColumnNames(layer),
   ]);
   return Object.fromEntries(
     visibleEntries.filter(([key]) => {
-      return !hiddenKeys.has(key) && !CategoryValueProperty.isName(key);
+      return !hiddenKeys.has(key);
     }),
   );
 }
@@ -131,14 +135,19 @@ function _getPlaceView(
   options: Readonly<{
     layer: MapLayer.T | undefined;
     properties: Record<string, unknown>;
-    placeActions: PlaceFeatureActionHandlers | undefined;
+    placeActions?: PlaceFeatureActionHandlers;
+    categoryValueNames: ReadonlyMap<MapLayer.Id, string>;
   }>,
 ): {
   placeTarget: PlaceFeatureTarget | undefined;
   visibleProperties: Record<string, unknown>;
 } {
-  const { layer, properties } = options;
-  const visibleProperties = _filterPopupProperties({ layer, properties });
+  const { layer, properties, categoryValueNames } = options;
+  const visibleProperties = _filterPopupProperties({
+    layer,
+    properties,
+    categoryValueNames,
+  });
   const datasetId = getPlacesLayerDatasetId(
     layer,
     options.placeActions?.placesDatasetIds ?? NO_PLACES_DATASETS,
@@ -182,7 +191,7 @@ export function FeatureInspector(props: Readonly<Props>): ReactNode {
   const { feature, cluster, layer, placeActions } = props;
   const { t } = useLingui();
   const properties: Record<string, unknown> = feature?.properties ?? {};
-  const placeView = _getPlaceView({ layer, properties, placeActions });
+  const placeView = _getPlaceView({ ...props, properties });
   const showTable = cluster !== undefined && feature === undefined;
   const title = showTable
     ? t`Features in cluster (${cluster.pointCount})`

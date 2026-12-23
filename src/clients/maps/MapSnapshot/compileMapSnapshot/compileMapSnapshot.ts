@@ -183,8 +183,10 @@ async function _compileLayer(
         layer,
         featureCollection: protectedFeatures,
         placesDatasetIds: options.placesDatasetIds,
+        categoryValueName: render.categoryValueName,
       }),
       aggregation: data.type === "rows" ? data.aggregation : undefined,
+      categoryValueName: render.categoryValueName,
     },
     legendUpdate: render.legendUpdate,
   };

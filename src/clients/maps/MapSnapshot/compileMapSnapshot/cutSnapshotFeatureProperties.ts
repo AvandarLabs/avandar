@@ -3,7 +3,6 @@ import { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 import { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
 import { getForbiddenMapPropertyNames } from "@/clients/maps/getForbiddenMapPropertyNames/getForbiddenMapPropertyNames";
 import { getMapLayerColumnNameById } from "@/clients/maps/getMapLayerColumnNameById/getMapLayerColumnNameById";
-import { CategoryValueProperty } from "@/clients/maps/MapLayerSpatialQuery/CategoryValueProperty";
 import { MapLayerSpatialFeatureProperties } from "@/clients/maps/MapLayerSpatialQuery/MapLayerSpatialQuery.constants";
 import { PointAggregateProperties } from "@/clients/maps/MapLayerSpatialQuery/PointAggregate/PointAggregate.constants";
 import { getPaintValueColumnName } from "@/views/GisApp/layers/useAvaMapRender/getPaintValueColumnName";
@@ -54,16 +53,18 @@ function _getPopupPropertyNames(layer: MapLayer.T): readonly string[] {
 function _getAllowedPropertyNames({
   layer,
   placesDatasetIds,
+  categoryValueName,
 }: {
   layer: MapLayer.T;
   placesDatasetIds: ReadonlySet<Dataset.Id>;
+  categoryValueName: string | undefined;
 }): ReadonlySet<string> {
   const forbidden = getForbiddenMapPropertyNames(layer, placesDatasetIds);
   const candidates = [
     ..._getPopupPropertyNames(layer),
     getPaintValueColumnName(layer),
     _getColorValueColumnName(layer),
-    CategoryValueProperty.getNameFromLayer(layer),
+    categoryValueName,
     ...RENDER_PROPERTY_NAMES,
   ].filter(isDefined);
   return new Set(
@@ -83,6 +84,8 @@ function _getAllowedPropertyNames({
  * fields covers every column the viewer would see.
  * @param options.featureCollection The features the layer draws.
  * @param options.placesDatasetIds The workspace's places datasets.
+ * @param options.categoryValueName The property that holds a category value
+ * the layer's query computed, if any.
  * @returns The features with only allowed properties.
  */
 export function cutSnapshotFeatureProperties(
@@ -90,11 +93,13 @@ export function cutSnapshotFeatureProperties(
     layer: MapLayer.T;
     featureCollection: GeoJSON.FeatureCollection;
     placesDatasetIds: ReadonlySet<Dataset.Id>;
+    categoryValueName: string | undefined;
   }>,
 ): GeoJSON.FeatureCollection {
   const allowed = _getAllowedPropertyNames({
     layer: options.layer,
     placesDatasetIds: options.placesDatasetIds,
+    categoryValueName: options.categoryValueName,
   });
   return {
     ...options.featureCollection,

@@ -60,15 +60,21 @@ function _getCategoryColumn(
   };
 }
 
-/** The filtered SQL and column names a lat/lng layer aggregates over. */
+/**
+ * The filtered SQL and column names a lat/lng layer aggregates over, plus the
+ * name of the category text that SQL computed for each row, if any.
+ */
 function _getLatLngPointSource(
   options: RunLatLngLayerOptions,
-): PointLayerSource | undefined {
+):
+  | (PointLayerSource & { rowCategoryValueName: string | undefined })
+  | undefined {
   const layerSource = _getLatLngLayerSource(options);
   if (!layerSource) {
     return undefined;
   }
   return {
+    rowCategoryValueName: layerSource.categoryValueName,
     sourceSql: layerSource.sql,
     latitudeColumnName: layerSource.latitudeColumnName,
     longitudeColumnName: layerSource.longitudeColumnName,
@@ -106,6 +112,9 @@ export async function runLatLngLayer(
       didAutoLimit: false,
       audit,
       aggregation,
+      categoryValueName: aggregation
+        ? pointSource.categoryColumn?.propertyName
+        : pointSource.rowCategoryValueName,
     };
   }
   const { result, didAutoLimit } = await runStructuredQueryWithMetadata({

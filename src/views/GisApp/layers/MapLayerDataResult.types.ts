@@ -6,11 +6,8 @@ import type {
   PointCoordinateAudit,
 } from "@/clients/maps/MapLayerSpatialQuery/PointAggregate/PointAggregate.types";
 
-/**
- * Data a map layer draws: a row-based or DuckDB Spatial query result, or the
- * features a published snapshot file carries.
- */
-export type MapLayerDataResult =
+/** Each kind of layer data, before what they all share is added. */
+type MapLayerDataVariant =
   | {
       type: "rows";
       queryResult: QueryResult.T<UnknownRow>;
@@ -50,3 +47,16 @@ export type MapLayerDataResult =
       featureCollection: GeoJSON.FeatureCollection;
       aggregation: PointAggregation | undefined;
     };
+
+/**
+ * Data a map layer draws: a row-based or DuckDB Spatial query result, or the
+ * features a published snapshot file carries.
+ */
+export type MapLayerDataResult = MapLayerDataVariant & {
+  /**
+   * The feature property that holds each feature's category, when the layer's
+   * SQL computed one. Read and hide the property by this exact name, since a
+   * column of the source can have a similar one.
+   */
+  categoryValueName?: string;
+};

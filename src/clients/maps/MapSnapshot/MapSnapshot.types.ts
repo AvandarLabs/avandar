@@ -14,6 +14,9 @@ export type MapSnapshotLayer = {
 
   /** Set when DuckDB aggregated the layer's points into cells. */
   aggregation: PointAggregation | undefined;
+
+  /** The feature property that holds a category value the query computed. */
+  categoryValueName?: string;
 };
 
 /**

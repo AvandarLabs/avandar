@@ -4,7 +4,6 @@ import { uuid } from "$/lib/uuid";
 import { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 import { AvaDataType } from "$/models/datasets/AvaDataType/AvaDataType";
 import { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
-import { CategoryValueProperty } from "@/clients/maps/MapLayerSpatialQuery/CategoryValueProperty";
 import { classifyLayerGeometry } from "@/views/GisApp/layers/useAvaMapRender/classifyLayerGeometry/classifyLayerGeometry";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
@@ -202,7 +201,7 @@ describe("classifyLayerGeometry categorical color", () => {
       },
     };
 
-    const categoryValueName = CategoryValueProperty.getNameFromLayer(layer)!;
+    const categoryValueName = "computed_category";
 
     const result = classifyLayerGeometry({
       layer,
@@ -212,6 +211,7 @@ describe("classifyLayerGeometry categorical color", () => {
         { facility_type: "Clinic", [categoryValueName]: null },
       ]),
       hasQueryData: true,
+      categoryValueName,
     });
 
     expect(

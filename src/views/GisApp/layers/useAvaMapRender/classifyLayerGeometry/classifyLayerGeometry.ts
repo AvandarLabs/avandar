@@ -1,6 +1,5 @@
 import { isNumber, propEq } from "@avandar/utils";
 import { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
-import { CategoryValueProperty } from "@/clients/maps/MapLayerSpatialQuery/CategoryValueProperty";
 import { MapLayerSpatialFeatureProperties } from "@/clients/maps/MapLayerSpatialQuery/MapLayerSpatialQuery.constants";
 import { classifyLayerValues } from "@/views/GisApp/layers/classifyLayerValues/classifyLayerValues";
 import { normalizeLayerValue } from "@/views/GisApp/layers/classifyLayerValues/normalizeLayerValue/normalizeLayerValue";
@@ -45,8 +44,9 @@ function _getColorValuePropertyName(options: {
 function _getFeatureColorValue(options: {
   layer: MapLayer.T;
   properties: GeoJSON.GeoJsonProperties;
+  categoryValueName?: string;
 }): unknown {
-  const { layer, properties } = options;
+  const { layer, properties, categoryValueName } = options;
   if (layer.symbology.type === "heatmap") {
     return undefined;
   }
@@ -54,7 +54,6 @@ function _getFeatureColorValue(options: {
   if (color.type === "single" || !properties) {
     return undefined;
   }
-  const categoryValueName = CategoryValueProperty.getNameFromLayer(layer);
   if (
     categoryValueName &&
     Object.prototype.hasOwnProperty.call(properties, categoryValueName)
@@ -139,8 +138,9 @@ function _classifyCategories(options: {
   layer: MapLayer.T;
   features: readonly GeoJSON.Feature[];
   color: Extract<MapLayer.Color, { type: "categorical" }>;
+  categoryValueName: string | undefined;
 }): LegendClassification {
-  const { layer, features, color } = options;
+  const { layer, features, color, categoryValueName } = options;
   const classIndexes = new Map<string, number>();
   const counts = Array.from({ length: color.categories.length + 1 }, () => {
     return 0;
@@ -151,6 +151,7 @@ function _classifyCategories(options: {
       _getFeatureColorValue({
         layer,
         properties: feature.properties,
+        categoryValueName,
       }),
     );
     if (normalized === undefined) {
@@ -224,8 +225,9 @@ function _makeSizeStops(options: {
 function _classifyLegend(options: {
   layer: MapLayer.T;
   features: readonly GeoJSON.Feature[];
+  categoryValueName: string | undefined;
 }): LegendClassification {
-  const { layer, features } = options;
+  const { layer, features, categoryValueName } = options;
   if (layer.symbology.type === "heatmap") {
     return {
       breaks: [],
@@ -244,7 +246,7 @@ function _classifyLegend(options: {
     };
   }
   return color.type === "categorical"
-    ? _classifyCategories({ layer, features, color })
+    ? _classifyCategories({ layer, features, color, categoryValueName })
     : classifyLayerValues(
         features.map((feature, index) => {
           return {
@@ -291,13 +293,20 @@ function _withSuppressedLegendEntry(options: {
   return nextEntries;
 }
 
-/** Adds derived class indexes and the exact legend produced from them. */
+/**
+ * Adds derived class indexes and the exact legend produced from them.
+ *
+ * `categoryValueName` is the feature property that holds a category value the
+ * layer's query computed. When it is missing, features are classified by the
+ * color column itself.
+ */
 export function classifyLayerGeometry(options: {
   layer: MapLayer.T;
   geometry: LayerGeometry;
   hasQueryData: boolean;
+  categoryValueName?: string;
 }): ClassifiedGeometry {
-  const { layer, geometry, hasQueryData } = options;
+  const { layer, geometry, hasQueryData, categoryValueName } = options;
   if (!hasQueryData) {
     return { geometry, legendUpdate: undefined, valueDomain: undefined };
   }
@@ -307,6 +316,7 @@ export function classifyLayerGeometry(options: {
   const classification = _classifyLegend({
     layer,
     features: reportableFeatures,
+    categoryValueName,
   });
   const suppressedCount =
     geometry.featureCollection.features.length - reportableFeatures.length;

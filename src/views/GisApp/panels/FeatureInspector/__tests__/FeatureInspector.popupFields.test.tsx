@@ -4,30 +4,47 @@ import { describe, expect, it, vi } from "vitest";
 import { uuid } from "$/lib/uuid";
 import { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 import { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
-import { CategoryValueProperty } from "@/clients/maps/MapLayerSpatialQuery/CategoryValueProperty";
 import { render, screen } from "@/test-utils";
 import { MapLayerUpdates } from "@/views/GisApp/layers/MapLayerUpdates/MapLayerUpdates";
 import { FeatureInspector } from "@/views/GisApp/panels/FeatureInspector/FeatureInspector";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
 import type { Workspace } from "$/models/Workspace/Workspace";
+import type { ReactElement } from "react";
 
-function _renderInspector(
-  options: Readonly<{ layer: MapLayer.T; feature: GeoJSON.Feature }>,
-): void {
-  render(
+type InspectorOptions = Readonly<{
+  layer: MapLayer.T | undefined;
+  feature: GeoJSON.Feature;
+  categoryValueNames?: ReadonlyMap<MapLayer.Id, string>;
+}>;
+
+function _makeInspector(options: InspectorOptions): ReactElement {
+  return (
     <FeatureInspector
       opened
       onClose={vi.fn()}
       feature={options.feature}
       cluster={undefined}
       layer={options.layer}
+      categoryValueNames={options.categoryValueNames ?? new Map()}
       canvasRef={createRef<HTMLDivElement>()}
       mapRef={{ current: undefined }}
       onRowClick={vi.fn()}
       onBackToTable={vi.fn()}
-    />,
+    />
   );
+}
+
+/** Renders the drawer. Call `update` to change its props while it is open. */
+function _renderInspector(options: InspectorOptions): {
+  update: (nextOptions: InspectorOptions) => void;
+} {
+  const { rerender } = render(_makeInspector(options));
+  return {
+    update: (nextOptions) => {
+      rerender(_makeInspector(nextOptions));
+    },
+  };
 }
 
 function _makeColumn(name: string): QueryColumn.T {
@@ -179,10 +196,10 @@ describe("FeatureInspector popup fields", () => {
         layer,
         feature: _makeFeature({
           name: "Clinic A",
-          [CategoryValueProperty.getNameFromLayer(layer)!]: "Active",
-          __avandar_category_value: "Active",
+          __avandar_category_value_1: "Active",
           __avandar_class_index: 0,
         }),
+        categoryValueNames: new Map([[layer.id, "__avandar_category_value_1"]]),
       });
 
       expect(screen.getByText("Clinic A")).toBeInTheDocument();
@@ -218,4 +235,19 @@ describe("FeatureInspector popup fields", () => {
       expect(screen.queryByText("4.2K")).not.toBeInTheDocument();
     },
   );
+
+  it("shows a selected field whose name only looks like a computed category value", () => {
+    const labelColumn = _makeColumn("__avandar_category_value_label");
+    const base = MapLayer.makeEmpty("Facilities");
+    _renderInspector({
+      layer: {
+        ...base,
+        source: { ...base.source, queryColumns: [labelColumn] },
+        popup: { columnIds: [labelColumn.id], action: undefined },
+      },
+      feature: _makeFeature({ __avandar_category_value_label: "Clinic" }),
+    });
+
+    expect(screen.getByText("Clinic")).toBeInTheDocument();
+  });
 });

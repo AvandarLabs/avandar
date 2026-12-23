@@ -9,6 +9,7 @@ type Props = Pick<
   ReturnType<typeof useMapScreen>,
   "surface" | "mapInstance"
 > & { frame: number };
+const NO_CATEGORY_VALUE_NAMES = new Map();
 const _noop = () => {
   return undefined;
 };
@@ -37,6 +38,7 @@ export function MapFilmFeatureDrawer({
         feature={selectedFacility}
         cluster={undefined}
         layer={facilityLayer}
+        categoryValueNames={NO_CATEGORY_VALUE_NAMES}
         canvasRef={surface}
         mapRef={mapInstance.mapRef}
         onRowClick={_noop}

@@ -12,11 +12,6 @@ export const MapLayerSpatialFeatureProperties = {
   boundaryKey: "__avandar_boundary_key",
   /** Boundary name exposed by `MapLayerSpatialFeatureProperties`. */
   boundaryName: "__avandar_boundary_name",
-  /**
-   * Start of the property name for a category value computed in SQL. Get a
-   * layer's full name from `CategoryValueProperty`.
-   */
-  categoryValuePrefix: "__avandar_category_value",
   /** Class index exposed by `MapLayerSpatialFeatureProperties`. */
   classIndex: "__avandar_class_index",
   /** Contributor count exposed by `MapLayerSpatialFeatureProperties`. */

@@ -1,18 +1,46 @@
 import { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
-import { MapLayerSpatialFeatureProperties } from "@/clients/maps/MapLayerSpatialQuery/MapLayerSpatialQuery.constants";
+import { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
+
+const CATEGORY_VALUE_PREFIX = "__avandar_category_value";
+
+/**
+ * Appends a number to `name` when a used name already has it. SQL ignores
+ * letter case in column names, so names that differ only in case also clash.
+ */
+function _makeUnusedName(
+  options: Readonly<{ name: string; usedNames: readonly string[] }>,
+): string | undefined {
+  const { name, usedNames } = options;
+  const lowerCaseUsedNames = new Set(
+    usedNames.map((usedName) => {
+      return usedName.toLowerCase();
+    }),
+  );
+  // One more candidate than there are used names, so one is always free.
+  const candidates = [
+    name,
+    ...usedNames.map((_, index) => {
+      return `${name}_${index + 2}`;
+    }),
+  ];
+  return candidates.find((candidate) => {
+    return !lowerCaseUsedNames.has(candidate.toLowerCase());
+  });
+}
 
 /**
  * The feature property that carries a category value SQL computed for a layer:
- * an aggregated cell's most common value, or a BIGINT's exact text. The query
- * compilers write it and the renderer reads it, so both take its name from
- * here.
+ * an aggregated cell's most common value, or a BIGINT's exact text.
+ *
+ * Only a query compiler should ask for the name. Whether a value was computed
+ * at all depends on the query, so everything that reads the features takes the
+ * name from the query's own result instead.
  */
 export const CategoryValueProperty = {
   /**
-   * The property's name for one layer, or `undefined` when the layer is not
-   * colored by a column's categories. The name ends in the color column's id,
-   * so no source column can share it. A feature that has this property
-   * therefore got it from the layer's own query.
+   * The name for a layer's computed category value, or `undefined` when the
+   * layer is not colored by a column's categories. No column the layer
+   * queries has this name.
    *
    * @param layer The layer whose color column names the property.
    */
@@ -25,17 +53,12 @@ export const CategoryValueProperty = {
     }
     const colorColumnId = MapLayer.getClassifiedColorColumnId(layer);
     return colorColumnId
-      ? `${MapLayerSpatialFeatureProperties.categoryValuePrefix}_${colorColumnId}`
+      ? _makeUnusedName({
+          name: `${CATEGORY_VALUE_PREFIX}_${colorColumnId}`,
+          usedNames: layer.source.queryColumns.map(
+            QueryColumn.getDerivedColumnName,
+          ),
+        })
       : undefined;
-  },
-
-  /**
-   * True when a feature property is named like a computed category value, for
-   * example to keep it out of a popup's fields.
-   */
-  isName: (propertyName: string): boolean => {
-    return propertyName.startsWith(
-      MapLayerSpatialFeatureProperties.categoryValuePrefix,
-    );
   },
 };

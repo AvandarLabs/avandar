@@ -1,16 +1,15 @@
 import { Model } from "@avandar/models";
 import { describe, expect, it } from "vitest";
-import { uuid } from "$/lib/uuid";
 import { AvaMapConfig } from "$/models/AvaMap/AvaMapConfig/AvaMapConfig";
 import { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 import { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
-import { CategoryValueProperty } from "@/clients/maps/MapLayerSpatialQuery/CategoryValueProperty";
 import { MapLayerIds } from "@/views/GisApp/layers/MapLayerIds";
 import { getMapViewerPopupFromClick } from "@/views/GisApp/MapViewer/getMapViewerPopupFromClick/getMapViewerPopupFromClick";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
 
 const NO_PLACES: ReadonlySet<Dataset.Id> = new Set();
+const NO_CATEGORY_VALUES: ReadonlyMap<MapLayer.Id, string> = new Map();
 const LAYER = MapLayer.makeEmpty("Schools");
 const CONFIG = AvaMapConfig.withLayerAdded({
   config: AvaMapConfig.makeEmpty(),
@@ -34,6 +33,7 @@ describe("getMapViewerPopupFromClick", () => {
         feature: FEATURE,
         renderedLayerId: MapLayerIds.toLayerId(LAYER.id),
         placesDatasetIds: NO_PLACES,
+        categoryValueNames: NO_CATEGORY_VALUES,
       }),
     ).toEqual({
       layerName: "Schools",
@@ -44,40 +44,41 @@ describe("getMapViewerPopupFromClick", () => {
     });
   });
 
-  it("hides the category value SQL computed for the layer's color", () => {
-    const layer: MapLayer.T = {
-      ...LAYER,
-      symbology: {
-        type: "circle",
-        radius: MapLayer.defaultSymbolRadius,
-        stroke: { width: 1, color: "#ffffff" },
-        color: {
-          type: "categorical",
-          value: { type: "queryColumn", column: uuid<QueryColumn.Id>() },
-          categories: [],
-          other: { color: "#969696", label: "" },
-          noData: { color: "#ced4da", label: "" },
-        },
-      },
-    };
-
+  it("hides the category value the layer's query computed", () => {
     const popup = getMapViewerPopupFromClick({
-      config: AvaMapConfig.withLayerAdded({
-        config: AvaMapConfig.makeEmpty(),
-        layer,
-      }),
+      config: CONFIG,
       feature: {
         ...FEATURE,
-        properties: {
-          enrolled: 412,
-          [CategoryValueProperty.getNameFromLayer(layer)!]: "412",
-        },
+        properties: { enrolled: 412, computed_category: "412" },
       },
-      renderedLayerId: MapLayerIds.toLayerId(layer.id),
+      renderedLayerId: MapLayerIds.toLayerId(LAYER.id),
       placesDatasetIds: NO_PLACES,
+      categoryValueNames: new Map([[LAYER.id, "computed_category"]]),
     });
 
     expect(popup?.rows).toEqual([{ name: "enrolled", value: "412" }]);
+  });
+
+  it("lists a field whose name only looks like a computed category value", () => {
+    const popup = getMapViewerPopupFromClick({
+      config: CONFIG,
+      feature: {
+        ...FEATURE,
+        properties: {
+          __avandar_category_value: "a",
+          __avandar_category_value_label: "b",
+          __avandar_category_value_1: "c",
+        },
+      },
+      renderedLayerId: MapLayerIds.toLayerId(LAYER.id),
+      placesDatasetIds: NO_PLACES,
+      categoryValueNames: new Map([[LAYER.id, "__avandar_category_value_1"]]),
+    });
+
+    expect(popup?.rows).toEqual([
+      { name: "__avandar_category_value", value: "a" },
+      { name: "__avandar_category_value_label", value: "b" },
+    ]);
   });
 
   it("ignores a click on something that is not a data layer", () => {
@@ -87,6 +88,7 @@ describe("getMapViewerPopupFromClick", () => {
         feature: FEATURE,
         renderedLayerId: MapLayerIds.annotationFillLayer,
         placesDatasetIds: NO_PLACES,
+        categoryValueNames: NO_CATEGORY_VALUES,
       }),
     ).toBeUndefined();
   });
@@ -100,6 +102,7 @@ describe("getMapViewerPopupFromClick", () => {
       },
       renderedLayerId: MapLayerIds.toLayerId(LAYER.id),
       placesDatasetIds: NO_PLACES,
+      categoryValueNames: NO_CATEGORY_VALUES,
     });
 
     expect(
@@ -169,6 +172,7 @@ describe("getMapViewerPopupFromClick", () => {
         feature: { ...feature, properties },
         renderedLayerId: MapLayerIds.toLayerId(layer.id),
         placesDatasetIds,
+        categoryValueNames: NO_CATEGORY_VALUES,
       })?.rows.map((row) => {
         return row.name;
       });

@@ -72,6 +72,7 @@ function _renderInspector(
       feature={FEATURE}
       cluster={undefined}
       layer={undefined}
+      categoryValueNames={new Map()}
       canvasRef={createRef<HTMLDivElement>()}
       mapRef={{ current: undefined }}
       onRowClick={vi.fn()}

@@ -1,6 +1,5 @@
 import { isDefined } from "@avandar/utils";
 import { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
-import { CategoryValueProperty } from "@/clients/maps/MapLayerSpatialQuery/CategoryValueProperty";
 import { PointAggregateProperties } from "@/clients/maps/MapLayerSpatialQuery/PointAggregate/PointAggregate.constants";
 import { DisputedBoundary } from "@/views/GisApp/layers/DisputedBoundary/DisputedBoundary";
 import { getBoundsFromFeatureCollection } from "@/views/GisApp/layers/getBoundsFromFeatureCollection/getBoundsFromFeatureCollection";
@@ -32,6 +31,8 @@ export type LayerRender = {
   viewState: MapLayerViewState;
   bounds: MapBounds | undefined;
   legendUpdate: LayerLegendUpdate | undefined;
+  /** The feature property that holds a category value the query computed. */
+  categoryValueName: string | undefined;
   /** True when this layer actually draws a disputed or undetermined feature. */
   hasDrawnDisputedFeature: boolean;
 };
@@ -71,6 +72,7 @@ function _makeRenderedLayerSpec(
  */
 function _getPropertyColumnNames(options: {
   layer: MapLayer.T;
+  queryState: MapLayerQueryState | undefined;
   isAggregated: boolean;
 }): readonly string[] | "all" {
   const configured = MapLayer.toPropertyColumnNames(options.layer);
@@ -80,7 +82,7 @@ function _getPropertyColumnNames(options: {
   return [
     ...configured,
     ...(options.isAggregated ? Object.values(PointAggregateProperties) : []),
-    CategoryValueProperty.getNameFromLayer(options.layer),
+    options.queryState?.data?.categoryValueName,
   ].filter(isDefined);
 }
 
@@ -222,6 +224,7 @@ function _getClassifiedLayerGeometry(options: {
     layer,
     geometry: rawGeometry,
     hasQueryData: options.queryState?.data !== undefined,
+    categoryValueName: options.queryState?.data?.categoryValueName,
   });
 }
 
@@ -266,6 +269,7 @@ export function makeLayerRender(input: MakeLayerRenderInput): LayerRender {
     viewState,
     bounds: getBoundsFromFeatureCollection(geometry.featureCollection),
     legendUpdate,
+    categoryValueName: queryState?.data?.categoryValueName,
     hasDrawnDisputedFeature: _hasDisputedDrawnFeature({
       layer,
       featureCollection: geometry.featureCollection,

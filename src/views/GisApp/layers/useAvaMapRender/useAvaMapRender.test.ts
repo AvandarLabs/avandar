@@ -360,4 +360,26 @@ describe("useAvaMapRender snapshot layers", () => {
       result.current.spec.sources[MapLayerIds.toSourceId(layer.id)];
     expect(source?.data.features[0]?.geometry).toEqual(snapshotGeometry);
   });
+
+  it("reports the category value name of only the layers whose data has one", () => {
+    const [computed, plain] = [createQueryableLayer(), createQueryableLayer()];
+    const state = _makeReadyQueryState(POLYGON_COLLECTION);
+    const { result } = renderHook(() => {
+      return useAvaMapRender({
+        jitterSalt: "test-map-salt",
+        mapConfig: { ...AvaMapConfig.makeEmpty(), layers: [computed, plain] },
+        layerQueryStates: new Map([
+          [
+            computed.id,
+            { ...state, data: { ...state.data!, categoryValueName: "kind" } },
+          ],
+          [plain.id, state],
+        ]),
+      });
+    });
+
+    expect([...result.current.categoryValueNames]).toEqual([
+      [computed.id, "kind"],
+    ]);
+  });
 });

@@ -310,5 +310,6 @@ export function compileGeometryColumnQuery(
     }),
     family: binding.family,
     sourcePropertyColumnNames: properties,
+    categoryValueName: bigIntCategory?.propertyName,
   });
 }

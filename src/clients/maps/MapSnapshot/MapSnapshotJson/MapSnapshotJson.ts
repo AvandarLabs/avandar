@@ -30,6 +30,7 @@ const MapSnapshotFileSchema = z.object({
       layerId: uuidType<MapLayer.Id>(),
       featureCollection: FeatureCollectionSchema,
       aggregation: PointAggregationSchema.optional(),
+      categoryValueName: z.string().optional(),
     }),
   ),
 });
@@ -53,6 +54,7 @@ function _fromJson(text: string): MapSnapshot {
         layerId: layer.layerId,
         featureCollection: layer.featureCollection,
         aggregation: layer.aggregation,
+        categoryValueName: layer.categoryValueName,
       };
     }),
   };

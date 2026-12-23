@@ -8,7 +8,6 @@ import { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 import { AvaDataType } from "$/models/datasets/AvaDataType/AvaDataType";
 import { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
 import { arrowTableToJS } from "@/clients/DuckDbClient/duckDbArrowResults/duckDbArrowResults";
-import { CategoryValueProperty } from "@/clients/maps/MapLayerSpatialQuery/CategoryValueProperty";
 import { compileLatLngLayerSourceSql } from "@/clients/maps/MapLayerSpatialQuery/compileLatLngLayerSourceSql/compileLatLngLayerSourceSql";
 import { withEmptyOverlay } from "@/clients/maps/MapLayerSpatialQuery/compileMapLayerSpatialQuery/__tests__/compileMapLayerSpatialQuery.fixtures";
 import { compileMapLayerSpatialQuery } from "@/clients/maps/MapLayerSpatialQuery/compileMapLayerSpatialQuery/compileMapLayerSpatialQuery";
@@ -161,11 +160,16 @@ function _makeCategoricalPointLayer(
  * two adjacent BIGINT ids in separate classes, labeled with their exact text.
  */
 function _expectSeparateCategoryClasses(
-  options: Readonly<{ layer: MapLayer.T; features: PointFeature[] }>,
+  options: Readonly<{
+    layer: MapLayer.T;
+    features: PointFeature[];
+    categoryValueName: string | undefined;
+  }>,
 ): void {
-  const { layer, features } = options;
+  const { layer, features, categoryValueName } = options;
   const classified = classifyLayerGeometry({
     layer,
+    categoryValueName,
     hasQueryData: true,
     geometry: {
       drops: [],
@@ -253,7 +257,7 @@ describe("ColumnDistinctValues BIGINT executed", () => {
     if (source?.type !== "rows") {
       throw new Error("The lat/lng layer compiled no row source");
     }
-    const categoryName = CategoryValueProperty.getNameFromLayer(layer)!;
+    const categoryName = source.categoryValueName!;
 
     const rows = await withDuckDb(async (connection: DuckDBConnection) => {
       await connection.run(POINTS_TABLE_SQL);
@@ -275,7 +279,11 @@ describe("ColumnDistinctValues BIGINT executed", () => {
       };
     });
 
-    _expectSeparateCategoryClasses({ layer, features });
+    _expectSeparateCategoryClasses({
+      layer,
+      features,
+      categoryValueName: categoryName,
+    });
   });
 
   it("keeps adjacent unsafe BIGINT values in separate classes through the geometry JSON projection", async () => {
@@ -338,6 +346,7 @@ describe("ColumnDistinctValues BIGINT executed", () => {
     _expectSeparateCategoryClasses({
       layer,
       features: featureCollection.features,
+      categoryValueName: plan.categoryValueName,
     });
   });
 });
