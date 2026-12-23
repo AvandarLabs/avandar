@@ -84,7 +84,10 @@ when a bug needs two users or a fresh browser.
 - A zoom of a see-through element gets the background color behind it, but not
   a background image or gradient. Zoom the element that has it instead. Part of
   an SVG cannot be zoomed alone: zoom the whole `<svg>`. Zoom a table rather
-  than one of its rows, which loses its column widths and shared borders.
+  than one of its rows, whose collapsed borders come apart.
+- A list item zoomed alone keeps its number, drawn over the edge of the frame.
+  Zoom the list to have it inside. A CSS counter that starts outside the zoomed
+  element starts again, so zoom the element that resets it.
 
 ## Outputs
 

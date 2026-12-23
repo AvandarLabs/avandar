@@ -110,6 +110,64 @@ describe("buildOverlayScript", () => {
     );
   });
 
+  [
+    { name: "counts the items before it", items: [{}, {}, {}], number: "3" },
+    {
+      name: "starts where the list does",
+      list: { start: "5" },
+      items: [{}, {}, {}],
+      number: "7",
+    },
+    {
+      name: "counts down a reversed list",
+      list: { reversed: "" },
+      items: [{}, {}, {}, {}],
+      number: "2",
+    },
+    {
+      name: "goes on from an item with its own value",
+      items: [{}, { value: "10" }, {}],
+      number: "11",
+    },
+    {
+      name: "skips an item the app hides",
+      items: [{}, { display: "none" }, {}],
+      number: "2",
+    },
+  ].forEach(({ name, list: listAttributes = {}, items, number }) => {
+    it(`keeps the number of a list item zoomed alone: ${name}`, () => {
+      const { overlay, getZoomScope } = runOverlayInFakePage(
+        buildOverlayScript("bug"),
+      );
+      const list = createFakeElement({ tagName: "ol" });
+      Object.entries(listAttributes).forEach(([key, value]) => {
+        list.setAttribute(key, value);
+      });
+      items.forEach(({ display = "list-item", value }) => {
+        const item = createFakeElement({
+          tagName: "li",
+          computed: { display },
+        });
+        if (value) {
+          item.setAttribute("value", value);
+        }
+        // An inner list has numbers of its own.
+        const innerList = createFakeElement({ tagName: "ol" });
+        innerList.append(
+          createFakeElement({ tagName: "li", computed: { display } }),
+        );
+        item.append(innerList);
+        list.append(item);
+      });
+
+      overlay.zoomElement(list.children[2], { id: "zoom-1", x: 10, y: 20 });
+
+      const [copy, innerCopy] = getZoomScope("zoom-1").querySelectorAll("li");
+      assert.equal(copy.getAttribute("value"), number);
+      assert.equal(innerCopy.getAttribute("value"), null);
+    });
+  });
+
   it("zooms a file input with its chosen file, and a text input with its text", () => {
     const { overlay, getZoomScope } = runOverlayInFakePage(
       buildOverlayScript("bug"),

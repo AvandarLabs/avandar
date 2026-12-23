@@ -154,6 +154,13 @@ class FakeElement {
     this.scrollTop = top;
   }
 
+  /** Supports a plain tag list. */
+  closest(selector) {
+    return selector.split(", ").includes(this.localName)
+      ? this
+      : (this.parentElement?.closest(selector) ?? null);
+  }
+
   /** Supports the overlay's `[data-vc]` selectors and plain tag lists. */
   querySelectorAll(selector) {
     const tagNames = selector.toUpperCase().split(", ");

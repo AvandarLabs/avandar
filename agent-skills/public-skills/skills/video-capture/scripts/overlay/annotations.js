@@ -393,6 +393,33 @@ function _copyOuterReferences({ target, collected }) {
 }
 
 /**
+ * Returns the number the browser gives a list item, or null outside a list.
+ * The item's `value` property only repeats its attribute.
+ */
+function _getListItemNumber(item) {
+  const listTags = "ol, ul, menu";
+  const list = item.closest(listTags);
+  if (!list) {
+    return null;
+  }
+  const items = [...list.querySelectorAll("li")].filter((other) => {
+    return (
+      other.closest(listTags) === list &&
+      getComputedStyle(other).display === "list-item"
+    );
+  });
+  const isReversed = list.getAttribute("reversed") !== null;
+  const step = isReversed ? -1 : 1;
+  const start = Number.parseInt(list.getAttribute("start"), 10);
+  const defaultStart = isReversed ? items.length : 1;
+  const firstNumber = Number.isNaN(start) ? defaultStart : start;
+  return items.slice(0, items.indexOf(item) + 1).reduce((previous, other) => {
+    const ownNumber = Number.parseInt(other.getAttribute("value"), 10);
+    return Number.isNaN(ownNumber) ? previous + step : ownNumber;
+  }, firstNumber - step);
+}
+
+/**
  * Builds the `nodes` that draw `target` as it looks now, at its own size, and
  * lists the `scrolls` to apply once they are on the page.
  */
@@ -401,7 +428,15 @@ function _buildZoomCopy(target) {
   const { width, height } = target.getBoundingClientRect();
   const { display, position } = getComputedStyle(target);
   const copies = _copyDrawnNode({ source: target, collected });
+  // Alone in the zoom, an item would count from 1 again.
+  const itemNumber =
+    display === "list-item" && target.localName === "li"
+      ? _getListItemNumber(target)
+      : null;
   copies.forEach((copy) => {
+    if (itemNumber !== null) {
+      copy.setAttribute("value", String(itemNumber));
+    }
     Object.assign(copy.style, {
       display: display === "inline" ? "inline-block" : display,
       boxSizing: "border-box",
