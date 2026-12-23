@@ -5,6 +5,7 @@ import { LEGACY_DISPLAY_COPY } from "../../presets/legacy/legacyDisplayCopy";
 import { MergeConfirmRing } from "./MergeConfirmRing";
 import { MergeHubShape } from "./MergeHubShape";
 import { MERGE } from "./SourceMerge.constants";
+import { useMergeLabel } from "./useMergeLabel";
 import type { ReactNode } from "react";
 
 type Props = Readonly<{
@@ -18,6 +19,10 @@ const MERGE_NODE_COPY_FIT = {
 
 /** The node where every source edge meets, with its glyph and label. */
 export function MergeNode({ frame, accent }: Props): ReactNode {
+  const label = getStockDisplayCopyFromDescriptor({
+    descriptor: LEGACY_DISPLAY_COPY["source-merge"].merge,
+  });
+  const { y, fontSize } = useMergeLabel(label);
   return (
     <Arrive frame={frame} at={24}>
       <MergeConfirmRing frame={frame} accent={accent} />
@@ -25,13 +30,12 @@ export function MergeNode({ frame, accent }: Props): ReactNode {
       <Text
         role="note"
         x={MERGE.x}
-        y={394}
+        y={y}
+        fittedSize={fontSize}
         anchor="middle"
         fit={MERGE_NODE_COPY_FIT}
       >
-        {getStockDisplayCopyFromDescriptor({
-          descriptor: LEGACY_DISPLAY_COPY["source-merge"].merge,
-        })}
+        {label}
       </Text>
     </Arrive>
   );
