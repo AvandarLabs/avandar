@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import {
   getInkBox,
+  hasLineInBox,
   hasOverlap,
   isInside,
-  type Box,
+  type PaintedShape,
   type PaintedText,
   type ReportFrame,
 } from "./ReportPaint";
@@ -12,9 +13,11 @@ import {
 function _getOwnPaper({
   text,
   report,
-}: Readonly<{ text: PaintedText; report: ReportFrame }>): Box | undefined {
+}: Readonly<{ text: PaintedText; report: ReportFrame }>):
+  | PaintedShape
+  | undefined {
   if ("data-destination" in text.markers) {
-    return report.lip;
+    return report.front;
   }
   if ("data-report-header" in text.markers) {
     return report.header;
@@ -26,7 +29,8 @@ function _getOwnPaper({
 
 /**
  * Asserts that every text of one frame lies inside its own paper, clear of
- * every other text and of whatever is painted over it.
+ * every other text, of every line painted on that paper and of whatever is
+ * painted over it.
  */
 export function assertClearCopy({
   report,
@@ -49,6 +53,18 @@ export function assertClearCopy({
           hasOverlap(text, getInkBox(shape)),
           false,
           `${context}: "${text.label}" is covered by ${JSON.stringify(shape)}`,
+        );
+      });
+    shapes
+      .filter(({ order }) => {
+        // A line behind the paper is hidden by it.
+        return order >= paper.order;
+      })
+      .forEach((shape) => {
+        assert.equal(
+          hasLineInBox({ shape, box: text }),
+          false,
+          `${context}: a line of ${JSON.stringify(shape.markers)} crosses "${text.label}"`,
         );
       });
     texts.slice(index + 1).forEach((other) => {

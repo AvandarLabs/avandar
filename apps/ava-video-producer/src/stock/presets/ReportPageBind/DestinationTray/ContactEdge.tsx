@@ -1,6 +1,6 @@
-import { SketchedShape } from "../../../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { PAPER_INSET, PAPER_WIDTH } from "../reportScene/reportScene.constants";
+import { SteadyShape } from "../SteadyShape/SteadyShape";
 import type { ReportLayout } from "../reportScene/getReportLayoutFromInput";
 import type { ReactNode } from "react";
 
@@ -20,7 +20,7 @@ export function ContactEdge({
   const left = lastPage.bound.x - PAPER_INSET.x;
   return (
     <g data-contact-edge="lit" opacity={opacity}>
-      <SketchedShape
+      <SteadyShape
         shape={{
           kind: "path",
           d: `M${left} ${layout.tray.lipTop}H${left + PAPER_WIDTH.bound}`,

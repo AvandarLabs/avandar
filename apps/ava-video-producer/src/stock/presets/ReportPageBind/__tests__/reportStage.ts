@@ -1,119 +1,111 @@
 import { createElement, type ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import {
+  makeStockTextExtremes,
+  makeVideoThemeSourceFromStockThemeExtreme,
+  STOCK_THEME_EXTREMES,
+  type StockThemeExtreme,
+} from "../../../../../tests/helpers/stockThemeExtremes/stockThemeExtremes";
 import { makeResolvedVideoThemeFromSource } from "../../../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
 import {
   makeVideoMotionFromTokens,
   type VideoMotion,
 } from "../../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
-import { BUILT_IN_VIDEO_THEMES } from "../../../../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
 import { VideoThemeProvider } from "../../../../videoTheme/VideoThemeProvider/VideoThemeProvider";
-import { VideoThemeSnapshots } from "../../../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
 import { ReportPageBind } from "../ReportPageBind";
 import { DEFAULT_INPUT, fixtures } from "../ReportPageBind.fixtures";
 import { inputSchema, type Input } from "../ReportPageBind.schema";
+import { getReportScheduleFromMotion } from "../reportScene/getReportScheduleFromMotion";
 import { getReportFrameFromMarkup, type ReportFrame } from "./ReportPaint";
 import type {
   ResolvedTypeStyle,
-  VideoThemePatch,
   VideoThemeSource,
 } from "../../../../videoTheme/videoTheme.types";
 
-type ThemeRow = { themeId: string; patch?: VideoThemePatch };
-
-/** Wraps semantic video tokens as a patch of Classic. */
-function _makeClassicRow(
-  semantic: Readonly<Record<string, unknown>>,
-): ThemeRow {
-  return { themeId: "classic", patch: { other: { video: { semantic } } } };
+/** Wraps semantic video tokens as a patch of one built-in theme. */
+function _makeExtreme({
+  name,
+  themeId = "classic",
+  semantic,
+}: Readonly<{
+  name: string;
+  themeId?: string;
+  semantic: Readonly<Record<string, unknown>>;
+}>): StockThemeExtreme {
+  return { name, themeId, patches: [{ other: { video: { semantic } } }] };
 }
 
-const WILDEST = { roughness: 3, bowing: 10, seed: 5, randomness: 10 };
+const REVERSING = [0.25, 2, 0.75, -1];
+const OVERSHOOTING = [0.34, 1.56, 0.64, 1];
 
-/** Every theme the report must hold under, by name. */
-const THEME_ROWS = {
-  classic: { themeId: "classic" },
-  avandar: { themeId: "avandar" },
-  "figtree-studio": { themeId: "figtree-studio" },
-  "inter-studio": { themeId: "inter-studio" },
-  "heavy-lines": _makeClassicRow({ stroke: { scale: 3 } }),
-  "rough-lines": _makeClassicRow({
-    sketch: { shape: "$sketch.profile.rough", box: "$sketch.profile.rough" },
-  }),
-  "wildest-lines": _makeClassicRow({
-    sketch: { shape: WILDEST, box: WILDEST },
-    stroke: { scale: 3 },
-  }),
-  "numbers-36": { themeId: "classic", patch: { fontSizes: { "3xs": "36px" } } },
-  "numbers-40": { themeId: "classic", patch: { fontSizes: { "3xs": "40px" } } },
-  "numbers-96": { themeId: "classic", patch: { fontSizes: { "3xs": "96px" } } },
-  "studio-numbers-96": {
+/** Extremes that the shared table leaves out, as few presets meet them. */
+const REPORT_EXTREMES: readonly StockThemeExtreme[] = [
+  _makeExtreme({
+    name: "studio-line-height-3.5",
     themeId: "figtree-studio",
-    patch: { fontSizes: { "3xs": "96px" } },
+    semantic: { text: { graphic: { data: { lineHeight: 3.5 } } } },
+  }),
+  {
+    name: "studio-numbers-at-96",
+    themeId: "figtree-studio",
+    patches: [{ fontSizes: { "3xs": "96px" } }],
   },
-  "line-height-0.8": _makeClassicRow({
-    text: { graphic: { data: { lineHeight: 0.8 } } },
+  _makeExtreme({
+    name: "reversing-reveal",
+    semantic: { motion: { reveal: { easing: REVERSING } } },
   }),
-  "line-height-2.4": _makeClassicRow({
-    text: { graphic: { data: { lineHeight: 2.4 } } },
+  _makeExtreme({
+    name: "overshooting-reveal",
+    semantic: { motion: { reveal: { easing: OVERSHOOTING } } },
   }),
-  "line-height-3.5": _makeClassicRow({
-    text: { graphic: { data: { lineHeight: 3.5 } } },
-  }),
-  "studio-line-height-3.5": {
-    themeId: "figtree-studio",
-    patch: {
-      other: {
-        video: {
-          semantic: { text: { graphic: { data: { lineHeight: 3.5 } } } },
-        },
+  _makeExtreme({
+    name: "slowest-everything",
+    semantic: {
+      motion: {
+        tempo: 0.8,
+        staggerScale: 3,
+        travel: { easing: OVERSHOOTING },
+        loopFade: { graphic: 30 },
       },
     },
-  },
-  slow: _makeClassicRow({ motion: { tempo: 0.8 } }),
-  fast: _makeClassicRow({ motion: { tempo: 1.5 } }),
-  "stagger-0": _makeClassicRow({ motion: { staggerScale: 0 } }),
-  "stagger-2": _makeClassicRow({ motion: { staggerScale: 2 } }),
-  "stagger-3": _makeClassicRow({ motion: { staggerScale: 3 } }),
-  "reversing-travel": _makeClassicRow({
-    motion: {
-      travel: { easing: [0.25, 2, 0.75, -1] },
-      reveal: { easing: [0.25, 2, 0.75, -1] },
-    },
   }),
-  "overshooting-travel": _makeClassicRow({
-    motion: {
-      travel: { easing: [0.34, 1.56, 0.64, 1] },
-      reveal: { easing: [0.34, 1.56, 0.64, 1] },
-    },
-  }),
-  "long-loop-fade": _makeClassicRow({ motion: { loopFade: { graphic: 30 } } }),
-  "slowest-everything": _makeClassicRow({
-    motion: { tempo: 0.8, staggerScale: 3, loopFade: { graphic: 30 } },
-  }),
-} satisfies Record<string, ThemeRow>;
+];
 
-/** The name of one theme the report is drawn under. */
-export type ThemeName = keyof typeof THEME_ROWS;
+/** Every theme the report must hold under, by name. */
+const THEMES: ReadonlyMap<string, StockThemeExtreme> = new Map(
+  [
+    ...["classic", "avandar", "figtree-studio", "inter-studio"].map(
+      (themeId) => {
+        return { name: themeId, themeId, patches: [] };
+      },
+    ),
+    ...STOCK_THEME_EXTREMES.filter(({ name }) => {
+      // The report reads neither of these two steps.
+      return !/-(entrance|depart)$/u.test(name);
+    }),
+    ...makeStockTextExtremes({ fontSizeSteps: ["3xs"] }),
+    ...REPORT_EXTREMES,
+  ].map((extreme) => {
+    return [extreme.name, extreme];
+  }),
+);
 
 /** Every theme name, in table order. */
-export const THEME_NAMES = Object.keys(THEME_ROWS) as ThemeName[];
+export const THEME_NAMES: readonly string[] = [...THEMES.keys()];
 
-const SOURCES = new Map<ThemeName, VideoThemeSource>();
+const SOURCES = new Map<string, VideoThemeSource>();
 
-function _getSource(themeName: ThemeName): VideoThemeSource {
-  const known = SOURCES.get(themeName);
-  if (known) {
-    return known;
+function _getSource(themeName: string): VideoThemeSource {
+  const extreme = THEMES.get(themeName);
+  if (!extreme) {
+    throw new Error(`Unknown theme ${themeName}`);
   }
-  const { themeId, patch }: ThemeRow = THEME_ROWS[themeName];
-  const source = VideoThemeSnapshots.toSource({
-    snapshot: VideoThemeSnapshots.fromLibrary({
-      library: BUILT_IN_VIDEO_THEMES,
-      themeId,
-      patches: patch ? [patch] : [],
-    }),
-    overrideIds: ["report-page-bind"],
-  });
+  const source =
+    SOURCES.get(themeName) ??
+    makeVideoThemeSourceFromStockThemeExtreme({
+      extreme,
+      presetId: "report-page-bind",
+    });
   SOURCES.set(themeName, source);
   return source;
 }
@@ -138,6 +130,9 @@ function _makeDenseInput(text: string): Input {
 /** Bodies of CJK text, which the studio fonts do not hold. */
 export const WIDE_BODIES = "bodies that wrap to four lines";
 
+/** A title whose middle word leaves no room beside it, on three lines. */
+const LONGEST_TITLE = "a title that breaks into three lines";
+
 const SENTENCE =
   "Sample counts cover paper, labels, folders and two pallets held for the reading room team.";
 
@@ -154,6 +149,12 @@ export const INPUTS: Readonly<Record<string, Input>> = Object.fromEntries(
     "dense without numbers": {
       ..._getFixture("dense"),
       showPageNumbers: false,
+    },
+    [LONGEST_TITLE]: {
+      ..._getFixture("dense"),
+      finalView: "spread",
+      reportTitle: `${"W".repeat(7)} ${"W".repeat(28)} ${"W".repeat(7)}`,
+      sections: _makeDenseInput(SENTENCE).sections,
     },
     "every optional text left empty": {
       ..._getFixture("changed"),
@@ -183,7 +184,7 @@ export const INPUTS: Readonly<Record<string, Input>> = Object.fromEntries(
 type StageOptions = {
   frame: number;
   input?: Input;
-  themeName?: ThemeName;
+  themeName?: string;
 };
 
 /** One frame's element under a named theme, Classic by default. */
@@ -231,7 +232,7 @@ export function getReportFrame({
 }
 
 /** One theme's motion and the text role the report is set in. */
-export function getThemeParts(themeName: ThemeName): {
+export function getThemeParts(themeName: string): {
   motion: VideoMotion;
   role: ResolvedTypeStyle;
 } {
@@ -246,7 +247,7 @@ export function getThemeParts(themeName: ThemeName): {
 export function canDraw({
   themeName,
   inputName,
-}: Readonly<{ themeName: ThemeName; inputName: string }>): boolean {
+}: Readonly<{ themeName: string; inputName: string }>): boolean {
   return !(themeName.includes("studio") && inputName === WIDE_BODIES);
 }
 
@@ -259,4 +260,15 @@ export function getFrames({
   return Array.from({ length: Math.round((to - from) / step) + 1 }, (_, i) => {
     return from + i * step;
   });
+}
+
+/** The frame the report touches down on under one theme. */
+export function getContactFrame({
+  themeName,
+  input = DEFAULT_INPUT,
+}: Readonly<{ themeName: string; input?: Input }>): number {
+  return getReportScheduleFromMotion({
+    motion: getThemeParts(themeName).motion,
+    numPages: input.sections.length,
+  }).drop.to;
 }

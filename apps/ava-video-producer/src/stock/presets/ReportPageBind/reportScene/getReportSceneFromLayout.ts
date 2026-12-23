@@ -1,5 +1,5 @@
 import { Motion } from "../../../../motion";
-import { getForwardProgress } from "../getForwardProgress/getForwardProgress";
+import { getForwardProgress } from "../../../primitives/getForwardProgress/getForwardProgress";
 import { PAPER_WIDTH } from "./reportScene.constants";
 import type { VideoMotion } from "../../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 import type { ReportLayout } from "./getReportLayoutFromInput";
@@ -16,16 +16,41 @@ export type ReportPagePose = {
   numberOpacity: number;
 };
 
+/** The header strip at one frame, inside the same group as the pages. */
+export type ReportHeaderPose = {
+  x: number;
+  paperWidth: number;
+  opacity: number;
+};
+
 /** Everything that changes from frame to frame. */
 export type ReportScene = {
-  headerOpacity: number;
+  header: ReportHeaderPose;
   scaffoldOpacity: number;
   pages: ReportPagePose[];
   /** How far the header and every page have dropped together. */
   groupY: number;
   trayOpacity: number;
+  /** Whether the tray holds the report. */
+  isLipClosed: boolean;
   contactOpacity: number;
 };
+
+/** A paper on its way from its loose left edge and width to the bound ones. */
+function _getPaperPose({
+  binding,
+  loose,
+  bound,
+}: Readonly<{ binding: number; loose: number; bound: number }>) {
+  return {
+    x: Motion.mix({ t: binding, from: loose, to: bound }),
+    paperWidth: Motion.mix({
+      t: binding,
+      from: PAPER_WIDTH.loose,
+      to: PAPER_WIDTH.bound,
+    }),
+  };
+}
 
 /**
  * The report's picture at one frame: header, pages, the one offset that
@@ -47,23 +72,25 @@ export function getReportSceneFromLayout({
     return getForwardProgress({ frame, ...span, easing: motion.reveal.easing });
   };
   const travel = (span: Span) => {
-    return getForwardProgress({ frame, ...span, easing: motion.travel.easing });
+    return getForwardProgress({ frame, ...span, easing: schedule.landing });
   };
   const lastBind = schedule.binds[schedule.binds.length - 1];
   const headerOpacity = reveal(schedule.header);
+  const isLipClosed = frame >= schedule.contact.from;
   return {
-    headerOpacity,
+    header: {
+      ..._getPaperPose({
+        ...layout.header.x,
+        binding: travel(schedule.binds[0]),
+      }),
+      opacity: headerOpacity,
+    },
     scaffoldOpacity: headerOpacity * (1 - travel(lastBind)),
     pages: layout.pages.map(({ loose, bound }, index) => {
       const binding = travel(schedule.binds[index]);
       return {
-        x: Motion.mix({ t: binding, from: loose.x, to: bound.x }),
+        ..._getPaperPose({ binding, loose: loose.x, bound: bound.x }),
         y: Motion.mix({ t: binding, from: loose.y, to: bound.y }),
-        paperWidth: Motion.mix({
-          t: binding,
-          from: PAPER_WIDTH.loose,
-          to: PAPER_WIDTH.bound,
-        }),
         binding,
         opacity: reveal(schedule.excerpts[index]),
         numberOpacity: reveal(schedule.numbers[index]),
@@ -71,7 +98,7 @@ export function getReportSceneFromLayout({
     }),
     groupY: layout.travel * travel(schedule.drop),
     trayOpacity: reveal(schedule.tray),
-    contactOpacity:
-      frame < schedule.contact.from ? 0 : 1 - reveal(schedule.contact),
+    isLipClosed,
+    contactOpacity: isLipClosed ? 1 - reveal(schedule.contact) : 0,
   };
 }

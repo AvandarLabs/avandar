@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { mountReportInDom } from "./mountReportInDom";
-import { INPUTS, makeReportElement, type ThemeName } from "./reportStage";
+import { INPUTS, makeReportElement } from "./reportStage";
 
 /** Forward, backward and scattered seeks across every cue. */
 const SEEKS = [
@@ -12,7 +12,7 @@ const SEEKS = [
 
 test("one mounted report seeks to the same picture as a fresh drawing", async (context) => {
   const report = mountReportInDom(context);
-  const visits = (["classic", "slow", "figtree-studio"] as ThemeName[]).flatMap(
+  const visits = ["classic", "slow-tempo", "wildest-lines"].flatMap(
     (themeName) => {
       return ["default", "dense", "changed"].flatMap((inputName) => {
         return SEEKS.map((frame) => {

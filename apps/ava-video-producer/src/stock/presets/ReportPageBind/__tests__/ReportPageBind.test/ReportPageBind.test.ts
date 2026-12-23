@@ -56,3 +56,19 @@ test("the title strip joins the first page's actual paper boundary", () => {
     });
   });
 });
+
+test("the described beats are the steps the report takes", () => {
+  assert.deepEqual(
+    contract.metadata.motionBeats.map(({ startFrame, endFrame }) => {
+      return [startFrame, endFrame];
+    }),
+    [
+      [12, 21],
+      [22, 42],
+      [43, 80],
+      [81, 90],
+      [91, 132],
+      [132, 167],
+    ],
+  );
+});

@@ -185,10 +185,10 @@ test("the report only moves down from f91, lands on f132 and drops 24 units or m
 
 test("the tray arrives empty from f81 and stays empty through f90", () => {
   _forEachInput((input, name) => {
-    assert.equal(getReportFrame({ input, frame: 80 }).lip, undefined, name);
+    assert.equal(getReportFrame({ input, frame: 80 }).front, undefined, name);
     getFrames({ from: 81, to: 90 }).forEach((frame) => {
-      const { lip, papers, shapes } = getReportFrame({ input, frame });
-      _getPainted({ shape: lip, name: `${name}: tray at f${frame}` });
+      const { front, papers, shapes } = getReportFrame({ input, frame });
+      _getPainted({ shape: front, name: `${name}: tray at f${frame}` });
       const tray = shapes.filter(({ markers }) => {
         return "data-destination" in markers || "data-tray-mouth" in markers;
       });
@@ -205,7 +205,25 @@ test("the tray arrives empty from f81 and stays empty through f90", () => {
   });
 });
 
-test("from f132 the last page stands in the tray behind its lip", () => {
+test("a gap stays open below the last page until f132", () => {
+  _forEachInput((input, name) => {
+    getFrames({ from: 81, to: 131.75, step: 0.25 }).forEach((frame) => {
+      const { front, lip, papers } = getReportFrame({ input, frame });
+      const open = _getPainted({
+        shape: front,
+        name: `${name}: tray at f${frame}`,
+      });
+      const lowest = Math.max(...papers.map(prop("bottom")));
+      assert.equal(lip, undefined, `${name} f${frame}: closed early`);
+      assert.ok(
+        open.top - lowest >= 6,
+        `${name} f${frame}: page ends at ${lowest}, tray at ${open.top}`,
+      );
+    });
+  });
+});
+
+test("the lip covers the foot of the last page from f132", () => {
   _forEachInput((input, name) => {
     getFrames({ from: 132, to: 167 }).forEach((frame) => {
       const { lip, papers, shapes } = getReportFrame({ input, frame });
@@ -304,7 +322,7 @@ test("turning page numbers off moves nothing else", () => {
         const texts = drawn.texts.filter(({ markers }) => {
           return !("data-page-number" in markers);
         });
-        return [...[drawn.header, ...drawn.papers, drawn.lip], ...texts].map(
+        return [...[drawn.header, ...drawn.papers, drawn.front], ...texts].map(
           (part) => {
             return part && [part.left, part.top, part.right, part.bottom];
           },

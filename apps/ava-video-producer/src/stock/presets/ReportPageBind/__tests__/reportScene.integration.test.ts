@@ -14,7 +14,6 @@ import {
   getThemeParts,
   INPUTS,
   THEME_NAMES,
-  type ThemeName,
 } from "./reportStage";
 import type { ReportLayout } from "../reportScene/getReportLayoutFromInput";
 
@@ -31,7 +30,7 @@ type Sweep = {
 function _getSweep({
   inputName,
   themeName,
-}: Readonly<{ inputName: string; themeName: ThemeName }>): Sweep {
+}: Readonly<{ inputName: string; themeName: string }>): Sweep {
   const { motion, role } = getThemeParts(themeName);
   const input = INPUTS[inputName];
   const layout = getReportLayoutFromInput({ input, role });
@@ -52,9 +51,7 @@ function _getSweep({
 }
 
 /** One sweep per input the theme can draw. */
-function _getSweeps(
-  themeName: ThemeName,
-): Array<Sweep & { inputName: string }> {
+function _getSweeps(themeName: string): Array<Sweep & { inputName: string }> {
   return Object.keys(INPUTS)
     .filter((inputName) => {
       return canDraw({ themeName, inputName });
@@ -86,10 +83,10 @@ function _assertOrder({
   layout: ReportLayout;
   context: string;
 }>): void {
-  const { pages, headerOpacity, trayOpacity, groupY, contactOpacity } = scene;
+  const { pages, header, trayOpacity, groupY, contactOpacity } = scene;
   const bindings = pages.map(prop("binding"));
   if (!_isAtRest(pages.map(prop("opacity")))) {
-    assert.equal(headerOpacity, 1, `${context}: excerpt before the header`);
+    assert.equal(header.opacity, 1, `${context}: excerpt before the header`);
   }
   if (!_isAtRest(bindings)) {
     assert.ok(
@@ -203,13 +200,13 @@ THEME_NAMES.forEach((themeName) => {
 });
 
 test("a faster tempo shortens each step but keeps its first frame", () => {
-  _getSweeps("fast").forEach(({ inputName, scenes }) => {
+  _getSweeps("fast-tempo").forEach(({ inputName, scenes }) => {
     const findFirst = (isShown: (scene: ReportScene) => boolean) => {
       return scenes.find(isShown)?.frame;
     };
     const cues = {
-      header: findFirst(({ headerOpacity }) => {
-        return headerOpacity > 0;
+      header: findFirst(({ header }) => {
+        return header.opacity > 0;
       }),
       excerpt: findFirst(({ pages: [first] }) => {
         return first.opacity > 0;
@@ -229,5 +226,65 @@ test("a faster tempo shortens each step but keeps its first frame", () => {
       { header: 11.25, excerpt: 21.25, bind: 42.25, tray: 80.25, drop: 90.25 },
       inputName,
     );
+  });
+});
+
+THEME_NAMES.forEach((themeName) => {
+  test(`the report arrives on the frame it touches down under ${themeName}`, () => {
+    const { motion } = getThemeParts(themeName);
+    _getSweeps(themeName).forEach(({ scenes, layout, inputName }) => {
+      const arrival = scenes.find(({ groupY }) => {
+        return groupY === layout.travel;
+      });
+      const contact = scenes.find(({ contactOpacity }) => {
+        return contactOpacity > 0;
+      });
+      assert.equal(arrival?.frame, contact?.frame, inputName);
+      if (motion.tempo === 1) {
+        const longest = motion.loopFade.graphic <= 30;
+        assert.ok(longest && contact?.frame === 132, `${inputName}: f132`);
+      }
+    });
+  });
+
+  test(`each page docks on the last frame of its move under ${themeName}`, () => {
+    const { motion } = getThemeParts(themeName);
+    _getSweeps(themeName).forEach(({ scenes, inputName }) => {
+      const numPages = scenes[0].pages.length;
+      const { binds } = getReportScheduleFromMotion({ motion, numPages });
+      binds.forEach(({ to }, index) => {
+        scenes.forEach(({ frame, pages }) => {
+          assert.equal(
+            pages[index].binding === 1,
+            frame >= to,
+            `${inputName} f${frame}: page ${index + 1} docks at f${to}`,
+          );
+        });
+      });
+    });
+  });
+});
+
+test("pages bind together, overlapped or one by one, as the stagger asks", () => {
+  const getStarts = (themeName: string) => {
+    return getReportScheduleFromMotion({
+      motion: getThemeParts(themeName).motion,
+      numPages: 3,
+    }).binds;
+  };
+  const together = getStarts("together-stagger");
+  assert.deepEqual(together, [
+    { from: 42, to: 73 },
+    { from: 42, to: 73 },
+    { from: 42, to: 73 },
+  ]);
+  const waits = ["classic", "loose-stagger", "wide-stagger"].map((name) => {
+    const [first, second, last] = getStarts(name);
+    assert.equal(first.from, 42, name);
+    assert.equal(last.to, 73, name);
+    return (second.from - first.from) / (first.to - first.from);
+  });
+  [0.5, 1, 1.5].forEach((wait, index) => {
+    assert.ok(Math.abs(waits[index] - wait) < 1e-9, `waits ${waits[index]}`);
   });
 });

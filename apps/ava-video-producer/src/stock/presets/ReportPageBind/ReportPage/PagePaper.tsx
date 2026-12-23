@@ -1,7 +1,8 @@
-import { SketchedShape } from "../../../primitives/SketchedShape";
-import { StockRect } from "../../../primitives/StockRect";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { ReportPaper } from "../ReportPaper";
+import { getPageRoomBottom } from "../reportScene/getPageRoomBottom";
 import { CLEARANCE, PAPER_INSET } from "../reportScene/reportScene.constants";
+import { SteadyShape } from "../SteadyShape/SteadyShape";
 import type { ReportPagePose } from "../reportScene/getReportSceneFromLayout";
 import type { ReactNode } from "react";
 
@@ -20,23 +21,23 @@ export function PagePaper({
 }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
-  // The line stops above the strip a lip or the next page may cover.
-  const lineBottom = height - PAPER_INSET.y * 2 - CLEARANCE - PAPER_INSET.y / 2;
   return (
     <>
-      <StockRect
-        data-page-paper={id}
-        x={-PAPER_INSET.x}
-        y={-PAPER_INSET.y}
-        width={pose.paperWidth}
-        height={height}
-        rx={scales.corner(tokens.corner.chip)}
-        fill={tokens.color.surface}
-        stroke={tokens.color.line}
-        strokeWidth={scales.stroke(tokens.stroke.hairline)}
+      <ReportPaper
+        marker={{ "data-page-paper": id }}
+        box={{
+          x: -PAPER_INSET.x,
+          y: -PAPER_INSET.y,
+          width: pose.paperWidth,
+          height,
+        }}
+        radius={scales.corner(tokens.corner.chip)}
       />
-      <SketchedShape
-        shape={{ kind: "path", d: `M0 ${CLEARANCE}V${lineBottom}` }}
+      <SteadyShape
+        shape={{
+          kind: "path",
+          d: `M0 ${CLEARANCE}V${getPageRoomBottom(height) - PAPER_INSET.y / 2}`,
+        }}
         profile={tokens.sketch.shape}
         stroke={accent}
         strokeWidth={scales.stroke(tokens.stroke.emphasis)}

@@ -1,3 +1,4 @@
+import { TrayFront } from "./DestinationTray/TrayFront";
 import { TrayLip } from "./DestinationTray/TrayLip";
 import { TrayMouth } from "./DestinationTray/TrayMouth";
 import { ReportHeader } from "./ReportHeader/ReportHeader";
@@ -13,8 +14,8 @@ import type { ReactNode } from "react";
 export type Props = GraphicProps & { input: Input };
 /**
  * Loose excerpts gather under one header, become one bound report, and that
- * report drops as a whole into its tray. The tray's opening is painted
- * behind the report and its lip in front.
+ * report drops as a whole into an open tray, which closes on it. The tray's
+ * opening is painted behind the report, its front and lip before it.
  */
 export function ReportPageBind({
   frame,
@@ -26,13 +27,11 @@ export function ReportPageBind({
     <g>
       <TrayMouth tray={layout.tray} opacity={scene.trayOpacity} />
       <g data-report="bound" transform={`translate(0 ${scene.groupY})`}>
-        <ReportScaffold box={layout.scaffold} opacity={scene.scaffoldOpacity} />
+        <ReportScaffold layout={layout} scene={scene} />
         <ReportHeader
-          reportTitle={input.reportTitle}
-          byline={input.byline}
-          formatLabel={input.formatLabel}
+          input={input}
           layout={layout}
-          opacity={scene.headerOpacity}
+          pose={scene.header}
           accent={accent}
         />
         {input.sections.map((section, index) => {
@@ -49,13 +48,13 @@ export function ReportPageBind({
           );
         })}
       </g>
-      <TrayLip
+      <TrayFront
         label={input.destinationLabel}
         layout={layout}
         opacity={scene.trayOpacity}
-        contactOpacity={scene.contactOpacity}
         accent={accent}
       />
+      <TrayLip layout={layout} scene={scene} accent={accent} />
     </g>
   );
 }

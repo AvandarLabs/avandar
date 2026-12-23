@@ -1,3 +1,4 @@
+import { getLandingEasingFromCurve } from "./getLandingEasingFromCurve";
 import type { VideoMotion } from "../../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 
 /** A step's first resting frame and the frame it is finished on. */
@@ -12,6 +13,8 @@ export type ReportSchedule = {
   tray: Span;
   drop: Span;
   contact: Span;
+  /** The curve of every move, which first arrives on the move's last frame. */
+  landing: VideoMotion["travel"]["easing"];
 };
 
 /** Last frame before each step shows, at the authored tempo. */
@@ -23,7 +26,7 @@ const LOOP_FRAMES = 180;
 const HOLD_FRAMES = 12;
 /** The shortest time the contact edge stays lit. */
 const MIN_CONTACT_FRAMES = 4;
-/** Share of a page's own move that passes before the next page starts. */
+/** Share of a page's move that passes before the next, at stagger scale 1. */
 const BIND_LAG = 0.5;
 
 type Lengths = typeof LENGTHS;
@@ -94,16 +97,22 @@ function _getExcerptSpans({
   });
 }
 
-/** Overlapping moves in page order that end together with the bind. */
+/**
+ * Moves in page order that fill the whole bind: all at once without a
+ * stagger, overlapped at the authored one, and one by one at a wide one.
+ */
 function _getBindSpans({
   bind,
   numPages,
-}: Readonly<{ bind: Span; numPages: number }>): Span[] {
-  const length = (bind.to - bind.from) / (1 + (numPages - 1) * BIND_LAG);
+  motion,
+}: Readonly<{ bind: Span; numPages: number; motion: VideoMotion }>): Span[] {
+  const lag = (BIND_LAG * motion.scaleStagger(1)) / motion.scale(1);
+  const length = (bind.to - bind.from) / (1 + (numPages - 1) * lag);
   return Array.from({ length: numPages }, (_, index) => {
     // Counted back from the end, so the last page lands on the exact frame.
-    const to = bind.to - (numPages - 1 - index) * length * BIND_LAG;
-    return { from: to - length, to };
+    const to = bind.to - (numPages - 1 - index) * length * lag;
+    // The first page starts on its cue, whatever the division rounds to.
+    return { from: index === 0 ? bind.from : to - length, to };
   });
 }
 
@@ -122,7 +131,7 @@ export function getReportScheduleFromMotion({
     factor: motion.scale(1),
     latestContact: latestRest - MIN_CONTACT_FRAMES,
   });
-  const binds = _getBindSpans({ bind, numPages });
+  const binds = _getBindSpans({ bind, numPages, motion });
   return {
     header: {
       from: CUES.header,
@@ -141,5 +150,6 @@ export function getReportScheduleFromMotion({
       from: drop.to,
       to: Math.min(drop.to + motion.panel, latestRest),
     },
+    landing: getLandingEasingFromCurve(motion.travel.easing),
   };
 }

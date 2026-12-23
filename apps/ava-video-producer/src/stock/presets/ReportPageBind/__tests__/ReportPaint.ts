@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { prop } from "@avandar/utils";
 import {
   getDrawnStockPaintFromMarkup,
   type DrawnText,
@@ -7,8 +8,15 @@ import {
 /** An axis-aligned box in canvas units. */
 export type Box = { left: number; top: number; right: number; bottom: number };
 
+type Point = { x: number; y: number };
+
+/** One straight piece of an outline. */
+type Line = readonly [Point, Point];
+
 /** One painted rectangle or path, with the markers of the groups around it. */
 export type PaintedShape = Box & {
+  /** The stroked outline as straight pieces, empty without a stroke. */
+  lines: Line[];
   markers: Readonly<Record<string, string>>;
   halfStroke: number;
   isFilled: boolean;
@@ -29,7 +37,9 @@ export type ReportFrame = {
   header: PaintedShape | undefined;
   /** Every painted page paper, in source order. */
   papers: PaintedShape[];
-  /** The front face of the tray, absent until it paints. */
+  /** The tray's labelled face, absent until it paints. */
+  front: PaintedShape | undefined;
+  /** The edge that closes over the last page, absent while the tray is open. */
   lip: PaintedShape | undefined;
 };
 
@@ -40,8 +50,6 @@ type GroupState = {
   opacity: number;
   markers: Record<string, string>;
 };
-
-type Point = { x: number; y: number };
 
 /** Straight pieces each curve of a hand-drawn line is read as. */
 const NUM_CURVE_PIECES = 12;
@@ -104,48 +112,60 @@ function _getCurvePoints({
   });
 }
 
-/** Points along a path, which bound everything it paints. */
-function _getPathPoints(d: string): Point[] {
-  return Array.from(d.matchAll(/([A-Za-z])([^A-Za-z]*)/g)).reduce<Point[]>(
-    (points, [, command, body]) => {
+/** Outlines along a path, one per pen stroke, which bound all it paints. */
+function _getPathOutlines(d: string): Point[][] {
+  return Array.from(d.matchAll(/([A-Za-z])([^A-Za-z]*)/g)).reduce<Point[][]>(
+    (outlines, [, command, body]) => {
       const values = body
         .trim()
         .split(/[\s,]+/)
         .filter(Boolean)
         .map(Number);
-      const pen = points.at(-1) ?? { x: 0, y: 0 };
+      const outline = outlines.at(-1) ?? [];
+      const pen = outline.at(-1) ?? { x: 0, y: 0 };
+      const extend = (points: Point[]) => {
+        return [...outlines.slice(0, -1), [...outline, ...points]];
+      };
       assert.match(command, /[MLHVCZhvz]/, `Unsupported command ${command}`);
-      if (command === "H" || command === "h") {
-        const start = command === "h" ? pen.x : 0;
-        return [...points, { x: start + values[0], y: pen.y }];
-      }
-      if (command === "V" || command === "v") {
-        const start = command === "v" ? pen.y : 0;
-        return [...points, { x: pen.x, y: start + values[0] }];
-      }
       const pairs = values.flatMap((value, index) => {
         return index % 2 === 0 ? [{ x: value, y: values[index + 1] }] : [];
       });
-      return [
-        ...points,
-        ...(command === "C"
-          ? _getCurvePoints({ from: pen, controls: pairs })
-          : pairs),
-      ];
+      switch (command) {
+        case "M":
+          return [...outlines, pairs];
+        case "C":
+          return extend(_getCurvePoints({ from: pen, controls: pairs }));
+        case "L":
+          return extend(pairs);
+        case "H":
+        case "h":
+          return extend([
+            { x: values[0] + (command === "h" ? pen.x : 0), y: pen.y },
+          ]);
+        case "V":
+        case "v":
+          return extend([
+            { x: pen.x, y: values[0] + (command === "v" ? pen.y : 0) },
+          ]);
+        default:
+          return extend(outline.slice(0, 1));
+      }
     },
     [],
   );
 }
 
-function _getRectPoints(attributes: Record<string, string>): Point[] {
-  const x = Number(attributes.x ?? 0);
-  const y = Number(attributes.y ?? 0);
+function _getRectOutline(attributes: Record<string, string>): Point[] {
+  const left = Number(attributes.x ?? 0);
+  const top = Number(attributes.y ?? 0);
+  const right = left + Number(attributes.width ?? 0);
+  const bottom = top + Number(attributes.height ?? 0);
   return [
-    { x, y },
-    {
-      x: x + Number(attributes.width ?? 0),
-      y: y + Number(attributes.height ?? 0),
-    },
+    { x: left, y: top },
+    { x: right, y: top },
+    { x: right, y: bottom },
+    { x: left, y: bottom },
+    { x: left, y: top },
   ];
 }
 
@@ -158,25 +178,38 @@ function _getShape({
   attributes: Record<string, string>;
   order: number;
 }>): PaintedShape {
-  const points =
+  // SVG fills a shape black when nothing says otherwise.
+  assert.ok(
+    attributes.fill,
+    `A shape under ${JSON.stringify(state.markers)} never states its fill`,
+  );
+  const outlines = (
     state.tag === "rect"
-      ? _getRectPoints(attributes)
-      : _getPathPoints(attributes.d ?? "");
-  const xs = points.map((point) => {
-    return point.x + state.x;
+      ? [_getRectOutline(attributes)]
+      : _getPathOutlines(attributes.d ?? "")
+  ).map((outline) => {
+    return outline.map(({ x, y }) => {
+      return { x: x + state.x, y: y + state.y };
+    });
   });
-  const ys = points.map((point) => {
-    return point.y + state.y;
-  });
+  const xs = outlines.flat().map(prop("x"));
+  const ys = outlines.flat().map(prop("y"));
   const hasStroke = ![undefined, "none"].includes(attributes.stroke);
   return {
     left: Math.min(...xs),
     right: Math.max(...xs),
     top: Math.min(...ys),
     bottom: Math.max(...ys),
+    lines: hasStroke
+      ? outlines.flatMap((outline) => {
+          return outline.slice(1).map((point, index): Line => {
+            return [outline[index], point];
+          });
+        })
+      : [],
     markers: state.markers,
     halfStroke: hasStroke ? Number(attributes["stroke-width"] ?? 1) / 2 : 0,
-    isFilled: attributes.fill !== undefined && attributes.fill !== "none",
+    isFilled: attributes.fill !== "none",
     opacity: state.opacity,
     order,
   };
@@ -216,22 +249,6 @@ function _walk(markup: string): {
   return { shapes, markersAt };
 }
 
-/** One outline for the parts a hand-drawn box is painted from. */
-function _getUnion(shapes: readonly PaintedShape[]): PaintedShape | undefined {
-  return shapes.length === 0
-    ? undefined
-    : shapes.reduce((union, shape) => {
-        return {
-          ...union,
-          left: Math.min(union.left, shape.left),
-          top: Math.min(union.top, shape.top),
-          right: Math.max(union.right, shape.right),
-          bottom: Math.max(union.bottom, shape.bottom),
-          isFilled: union.isFilled || shape.isFilled,
-        };
-      });
-}
-
 function _getMarked({
   shapes,
   marker,
@@ -244,37 +261,25 @@ function _getMarked({
   });
 }
 
+/** The filled sheet of each marked part, without its outline's wobble. */
+function _getSheets(
+  options: Readonly<{ shapes: readonly PaintedShape[]; marker: string }>,
+): PaintedShape[] {
+  return _getMarked(options).filter(prop("isFilled"));
+}
+
 /** Reads one drawn report frame back into boxes, texts and paint order. */
 export function getReportFrameFromMarkup(markup: string): ReportFrame {
   const { shapes, markersAt } = _walk(markup);
-  const paperShapes = _getMarked({ shapes, marker: "data-page-paper" });
-  const paperIds = [
-    ...new Set(
-      paperShapes.map(({ markers }) => {
-        return markers["data-page-paper"];
-      }),
-    ),
-  ];
   return {
     shapes,
     texts: getDrawnStockPaintFromMarkup(markup).texts.map((text) => {
       return { ...text, markers: markersAt.get(text.paintIndex) ?? {} };
     }),
-    header: _getUnion(_getMarked({ shapes, marker: "data-header-paper" })),
-    papers: paperIds.flatMap((id) => {
-      const paper = _getUnion(
-        paperShapes.filter(({ markers }) => {
-          return markers["data-page-paper"] === id;
-        }),
-      );
-      return paper ? [paper] : [];
-    }),
-    // The tray's front face is the first shape of its labelled group.
-    lip: _getMarked({ shapes, marker: "data-destination" }).find(
-      ({ isFilled }) => {
-        return isFilled;
-      },
-    ),
+    header: _getSheets({ shapes, marker: "data-header-paper" })[0],
+    papers: _getSheets({ shapes, marker: "data-page-paper" }),
+    front: _getSheets({ shapes, marker: "data-destination" })[0],
+    lip: _getSheets({ shapes, marker: "data-tray-lip" })[0],
   };
 }
 
@@ -307,4 +312,52 @@ export function isInside(inner: Box, outer: Box): boolean {
     inner.top >= outer.top - 1e-6 &&
     inner.bottom <= outer.bottom + 1e-6
   );
+}
+
+/** Whether a straight piece passes through a box, by clipping it to the box. */
+function _isLineInBox({
+  line: [from, to],
+  box,
+}: Readonly<{ line: Line; box: Box }>): boolean {
+  const run = { x: to.x - from.x, y: to.y - from.y };
+  const spans = [
+    { start: from.x, length: run.x, low: box.left, high: box.right },
+    { start: from.y, length: run.y, low: box.top, high: box.bottom },
+  ].map(({ start, length, low, high }) => {
+    if (length === 0) {
+      return start > low && start < high ? [0, 1] : [1, 0];
+    }
+    const ends = [(low - start) / length, (high - start) / length];
+    return [Math.min(...ends), Math.max(...ends)];
+  });
+  const enter = Math.max(
+    0,
+    ...spans.map(([first]) => {
+      return first;
+    }),
+  );
+  const leave = Math.min(
+    1,
+    ...spans.map(([, last]) => {
+      return last;
+    }),
+  );
+  return enter + 1e-6 < leave;
+}
+
+/** Whether any part of a shape's stroked outline inks a box. */
+export function hasLineInBox({
+  shape,
+  box,
+}: Readonly<{ shape: PaintedShape; box: Box }>): boolean {
+  const { halfStroke, lines } = shape;
+  const reach = {
+    left: box.left - halfStroke,
+    top: box.top - halfStroke,
+    right: box.right + halfStroke,
+    bottom: box.bottom + halfStroke,
+  };
+  return lines.some((line) => {
+    return _isLineInBox({ line, box: reach });
+  });
 }

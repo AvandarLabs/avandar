@@ -1,32 +1,24 @@
 import { MeasuredSvgText } from "../../../graphics-common/MeasuredSvgText";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { getPageRoomBottom } from "../reportScene/getPageRoomBottom";
 import {
-  CLEARANCE,
   INK,
+  NUMBER_SLOT_WIDTH,
   PAPER_INSET,
   PAPER_WIDTH,
 } from "../reportScene/reportScene.constants";
-import type { ReportPageLayout } from "../reportScene/getReportLayoutFromInput";
+import type { ReportLayout } from "../reportScene/getReportLayoutFromInput";
 import type { ComponentProps, ReactNode } from "react";
 
 type Props = {
   index: number;
-  page: ReportPageLayout;
-  pageHeight: number;
+  layout: ReportLayout;
   opacity: number;
   accent: string;
 };
 
-/** Column beside the copy, up to the bound paper's right margin. */
+/** Right edge of the column beside the copy, at the bound paper's margin. */
 const NUMBER_RIGHT = PAPER_WIDTH.bound - PAPER_INSET.x * 2;
-const NUMBER_SLOT_WIDTH = 43;
-/** Widest digit of any theme's font, as a share of its size. */
-const DIGIT_WIDTH = 0.75;
-
-/** The strip a lip or the next page covers is as deep as the top inset. */
-function _getSlotHeight(pageHeight: number): number {
-  return pageHeight - PAPER_INSET.y * 2 - CLEARANCE;
-}
 
 /** The number's own column of one page, for the text fit report. */
 function _getNumberFit({
@@ -42,7 +34,7 @@ function _getNumberFit({
       x: NUMBER_RIGHT - NUMBER_SLOT_WIDTH,
       y: -PAPER_INSET.y,
       width: NUMBER_SLOT_WIDTH + PAPER_INSET.x / 2,
-      height: PAPER_INSET.y + _getSlotHeight(pageHeight),
+      height: PAPER_INSET.y + getPageRoomBottom(pageHeight),
     },
   };
 }
@@ -53,33 +45,29 @@ function _getNumberFit({
  */
 export function ReportPageNumber({
   index,
-  page,
-  pageHeight,
+  layout,
   opacity,
   accent,
 }: Readonly<Props>): ReactNode {
-  const { fontFamily, fontWeight, fontSize } =
+  const { fontFamily, fontWeight } =
     GraphicThemeHooks.useGraphicTokens().text.graphic.data;
-  const size = Math.min(
-    fontSize,
-    NUMBER_SLOT_WIDTH / DIGIT_WIDTH,
-    _getSlotHeight(pageHeight) / (INK.above + INK.below),
-  );
+  const { numberSize, pageHeight, pages } = layout;
+  const { headingBaseline, bound } = pages[index];
   return (
     <MeasuredSvgText
       role="data"
       fit={_getNumberFit({ index, pageHeight })}
-      offset={page.bound}
+      offset={bound}
       nativePresentation={{ opacity }}
     >
       <text
         data-page-number={index + 1}
         x={NUMBER_RIGHT}
-        y={Math.max(page.headingBaseline, size * INK.above)}
+        y={Math.max(headingBaseline, numberSize * INK.above)}
         fill={accent}
         fontFamily={fontFamily}
         fontWeight={fontWeight}
-        fontSize={size}
+        fontSize={numberSize}
         textAnchor="end"
         opacity={opacity}
       >

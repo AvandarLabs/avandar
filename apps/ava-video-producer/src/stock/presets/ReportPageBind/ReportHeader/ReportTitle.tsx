@@ -11,32 +11,35 @@ import type { ReactNode } from "react";
 type Props = {
   reportTitle: string;
   byline: string;
-  formatLabel: string;
   layout: ReportLayout;
-  accent: string;
+  /** The strip's left edge at this frame. */
+  left: number;
 };
-/** The report's title, byline and format, drawn inside `ReportHeader`. */
-export function ReportHeaderCopy({
+/**
+ * The report's title and byline, which keep to the strip's left edge. Copy
+ * that fits the strip before it widens fits it on every frame.
+ */
+export function ReportTitle({
   reportTitle,
   byline,
-  formatLabel,
   layout,
-  accent,
+  left,
 }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
-  const { x, y, width, height, titleBaseline, metaBaseline } = layout.header;
+  const { x, y, height, titleBaseline, metaBaseline } = layout.header;
   const shared = {
     lineHeight: layout.lineHeight,
-    paper: { left: x, top: y, width, height, radius: 0 },
+    x: PAPER_INSET.x,
+    offset: { x: x.bound, y: 0 },
+    paper: { left: 0, top: y, width: PAPER_WIDTH.loose, height, radius: 0 },
   };
   return (
-    <>
+    <g transform={`translate(${left} 0)`}>
       <ReportText
         {...shared}
         {...REPORT_COPY.title}
         text={reportTitle}
         fieldPath={["reportTitle"]}
-        x={x + PAPER_INSET.x}
         y={titleBaseline}
       />
       <ReportText
@@ -44,20 +47,9 @@ export function ReportHeaderCopy({
         {...REPORT_COPY.byline}
         text={byline}
         fieldPath={["byline"]}
-        x={x + PAPER_INSET.x}
         y={metaBaseline}
         color={tokens.color.textMuted}
       />
-      <ReportText
-        {...shared}
-        {...REPORT_COPY.format}
-        text={formatLabel}
-        fieldPath={["formatLabel"]}
-        x={x + PAPER_WIDTH.bound - PAPER_INSET.x}
-        y={metaBaseline}
-        anchor="end"
-        color={accent}
-      />
-    </>
+    </g>
   );
 }

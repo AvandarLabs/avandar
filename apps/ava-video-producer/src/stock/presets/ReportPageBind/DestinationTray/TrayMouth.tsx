@@ -1,5 +1,5 @@
-import { SketchedShape } from "../../../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { SteadyShape } from "../SteadyShape/SteadyShape";
 import type { ReportTrayLayout } from "../reportScene/getReportLayoutFromInput";
 import type { ReactNode } from "react";
 
@@ -8,14 +8,14 @@ type Props = { tray: ReportTrayLayout; opacity: number };
 export function TrayMouth({ tray, opacity }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
-  const { left, right, mouthTop, lipTop } = tray;
+  const { left, right, mouthTop, lipTop, frontTop } = tray;
   const depth = lipTop - mouthTop;
   return (
     <g data-tray-mouth="open" opacity={opacity}>
-      <SketchedShape
+      <SteadyShape
         shape={{
           kind: "path",
-          d: `M${left} ${lipTop}L${left + depth} ${mouthTop}H${right - depth}L${right} ${lipTop}Z`,
+          d: `M${left} ${frontTop}V${lipTop}L${left + depth} ${mouthTop}H${right - depth}L${right} ${lipTop}V${frontTop}Z`,
         }}
         profile={tokens.sketch.shape}
         fill={tokens.color.ground}

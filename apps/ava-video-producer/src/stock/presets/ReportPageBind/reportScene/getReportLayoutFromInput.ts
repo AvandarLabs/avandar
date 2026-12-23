@@ -1,16 +1,18 @@
-import { getStockTextLayoutFromSlot } from "../../../contracts/stockTextLayout/getStockTextLayoutFromSlot";
-import { getTextLinesFromLayout } from "../../../primitives/FitText/wrapTextToLines";
 import { STOCK_TEXT_CANVAS } from "../../../primitives/stockTextSlots";
-import { getWrappedSlotFromHint } from "../../../textFit/textFitSlotHelpers";
+import { getPageNumberSizeFromRole } from "./getPageNumberSizeFromRole";
+import {
+  getReportLineCountsFromInput,
+  type ReportLineCounts,
+} from "./getReportLineCountsFromInput";
 import {
   CLEARANCE,
+  CONTACT_STRIP,
   INK,
   PAPER_INSET,
   PAPER_WIDTH,
   REPORT_COPY,
 } from "./reportScene.constants";
 import type { ResolvedTypeStyle } from "../../../../videoTheme/videoTheme.types";
-import type { StockTextRectangle } from "../../../contracts/stockTextLayout/stockTextLayout.types";
 import type { Input } from "../ReportPageBind.schema";
 
 type Point = { x: number; y: number };
@@ -25,52 +27,54 @@ export type ReportPageLayout = {
   bodyBaseline: number;
 };
 
-/** The tray's edges and the slot its label is written in. */
+/** The tray's edges, and the baseline of the label on its front. */
 export type ReportTrayLayout = {
   left: number;
   right: number;
+  /** Far edge of the opening. */
   mouthTop: number;
+  /** Near edge of the opening once the lip has closed. */
   lipTop: number;
+  /** Near edge of the opening until then, below the landed report. */
+  frontTop: number;
   bottom: number;
   labelBaseline: number;
-  labelBox: StockTextRectangle;
 };
 
 /** Everything about the report that no frame changes, in canvas units. */
 export type ReportLayout = {
   /** Leading shared by every text that wraps. */
   lineHeight: number;
-  header: StockTextRectangle & {
+  header: {
+    /** Left edge before and after the strip widens to the bound report. */
+    x: { loose: number; bound: number };
+    y: number;
+    height: number;
     titleBaseline: number;
     metaBaseline: number;
   };
   pages: ReportPageLayout[];
   pageHeight: number;
-  /** The open frame the excerpts are bound into. */
-  scaffold: StockTextRectangle;
+  /** Type size of the page numbers. */
+  numberSize: number;
+  /** Height of the header and every bound page together. */
+  reportHeight: number;
   /** How far the assembled report drops into the tray. */
   travel: number;
   tray: ReportTrayLayout;
 };
 
-type LineCounts = {
-  title: number;
-  sections: Array<{ heading: number; body: number }>;
-};
-
 type LayoutOptions = Readonly<{ input: Input; role: ResolvedTypeStyle }>;
 
 /** Vertical room the picture may use, short of the canvas edges. */
-const STAGE = { top: 9, bottom: 591 } as const;
-/** Bottom of a page that holds no text, so the next page or a lip covers it. */
-const CONTACT_STRIP = 8;
+const STAGE = { top: 6, bottom: 594 } as const;
 /** Each page of a stack steps this far right of the page before it. */
 const STACK_STEP = 12;
 /** Space between the exposed faces of a spread. */
 const SPREAD_GAP = 5;
-/** Least height a page takes when the report leaves room for it. */
+/** Height a page takes when its copy needs less and the report has room. */
 const ROOMY_PAGE_HEIGHT = 106;
-/** Extra space above and below a page's text when there is room for it. */
+/** Most extra space above a page's text. */
 const MAX_AIR = 6;
 /** Shortest and longest drop into the tray. */
 const TRAVEL = { min: 24, max: 64 } as const;
@@ -82,62 +86,22 @@ const MAX_LOOSE_GAP = 27;
 const LOOSE_SHIFTS = [-21, 21, -9] as const;
 /** The tray's outer edges and the depth of its opening. */
 const TRAY = { left: 48, right: 912, mouthDepth: 9 } as const;
+/**
+ * Space between the landed report and the open tray's front. It is wider than
+ * both outlines at their heaviest, so only the closing lip bridges it.
+ */
+const OPEN_GAP = 8;
 
 const LABEL_SIZE = REPORT_COPY.destination.fontSize;
 const TRAY_HEIGHT = Math.ceil(
-  CONTACT_STRIP + CLEARANCE * 2 + LABEL_SIZE * (INK.above + INK.below),
+  CONTACT_STRIP +
+    OPEN_GAP +
+    CLEARANCE * 2 +
+    LABEL_SIZE * (INK.above + INK.below),
 );
 /** The tallest assembled report that still leaves the shortest drop. */
 const MAX_REPORT_HEIGHT =
   STAGE.bottom - STAGE.top - TRAY_HEIGHT + CONTACT_STRIP - TRAVEL.min;
-
-function _getNumLines({
-  text,
-  copy,
-  role,
-}: Readonly<{
-  text: string;
-  copy: (typeof REPORT_COPY)[keyof typeof REPORT_COPY];
-  role: ResolvedTypeStyle;
-}>): number {
-  const measured = getStockTextLayoutFromSlot(
-    getWrappedSlotFromHint({
-      ...copy,
-      text,
-      role,
-      item: "report-page-bind",
-      tokenPath: "text.graphic.data",
-      x: 0,
-      y: 0,
-      normalizeWhitespace: true,
-      breakLongWords: true,
-    }),
-  );
-  // Text no font can draw is reported where it paints, not here.
-  return measured.ok
-    ? Math.max(1, getTextLinesFromLayout(measured.value).length)
-    : 1;
-}
-
-function _getLineCounts({ input, role }: LayoutOptions): LineCounts {
-  return {
-    title: _getNumLines({
-      text: input.reportTitle,
-      copy: REPORT_COPY.title,
-      role,
-    }),
-    sections: input.sections.map(({ heading, body }) => {
-      return {
-        heading: _getNumLines({
-          text: heading,
-          copy: REPORT_COPY.heading,
-          role,
-        }),
-        body: _getNumLines({ text: body, copy: REPORT_COPY.body, role }),
-      };
-    }),
-  };
-}
 
 /** Distance between baselines of two texts set directly under each other. */
 function _getBaselineGap({
@@ -172,7 +136,7 @@ function _getPageRows({
   numLines,
   lineHeight,
 }: Readonly<{
-  numLines: LineCounts["sections"][number];
+  numLines: ReportLineCounts["sections"][number];
   lineHeight: number;
 }>) {
   const { heading, body } = REPORT_COPY;
@@ -214,7 +178,7 @@ function _getReportRows({
   overlap,
   lineHeight,
 }: Readonly<{
-  counts: LineCounts;
+  counts: ReportLineCounts;
   overlap: number;
   lineHeight: number;
 }>): ReportRows {
@@ -247,7 +211,7 @@ function _getFittedRows({
   input,
   role,
 }: LayoutOptions): ReportRows & { overlap: number } {
-  const counts = _getLineCounts({ input, role });
+  const counts = getReportLineCountsFromInput({ input, role });
   const overlap = _getPageOverlap(input.finalView);
   const getRows = (lineHeight: number) => {
     return { ..._getReportRows({ counts, overlap, lineHeight }), overlap };
@@ -264,21 +228,15 @@ function _getFittedRows({
 }
 
 function _getTray(lipTop: number): ReportTrayLayout {
-  const bottom = lipTop + TRAY_HEIGHT;
-  const labelTop = lipTop + CONTACT_STRIP;
+  const frontTop = lipTop + CONTACT_STRIP + OPEN_GAP;
   return {
     left: TRAY.left,
     right: TRAY.right,
     mouthTop: lipTop - TRAY.mouthDepth,
     lipTop,
-    bottom,
-    labelBaseline: labelTop + CLEARANCE + LABEL_SIZE * INK.above,
-    labelBox: {
-      x: TRAY.left,
-      y: labelTop,
-      width: TRAY.right - TRAY.left,
-      height: bottom - labelTop,
-    },
+    frontTop,
+    bottom: lipTop + TRAY_HEIGHT,
+    labelBaseline: frontTop + CLEARANCE + LABEL_SIZE * INK.above,
   };
 }
 
@@ -304,6 +262,11 @@ function _getPlacement({
   };
 }
 
+/** Left edge of a paper centered on the bound report before it widens. */
+function _getLooseLeft(boundLeft: number): number {
+  return boundLeft + (PAPER_WIDTH.bound - PAPER_WIDTH.loose) / 2;
+}
+
 type PagePlacement = ReturnType<typeof _getPlacement> & {
   rows: ReportRows & { overlap: number };
   pageHeight: number;
@@ -316,7 +279,7 @@ function _getPages(options: Readonly<PagePlacement>): ReportPageLayout[] {
     MAX_LOOSE_GAP,
     (STAGE.bottom - top - reportHeight) / rows.pages.length,
   );
-  const looseLeft = left + (PAPER_WIDTH.bound - PAPER_WIDTH.loose) / 2;
+  const looseLeft = _getLooseLeft(left);
   const firstTop = top + rows.header.height;
   return rows.pages.map(({ headingBaseline, bodyBaseline, height }, index) => {
     const paperTop = firstTop + index * (pageHeight - rows.overlap);
@@ -351,7 +314,7 @@ export function getReportLayoutFromInput({
   const pageHeight = Math.max(
     rows.leastPageHeight,
     Math.min(
-      Math.max(ROOMY_PAGE_HEIGHT, rows.leastPageHeight + MAX_AIR * 2),
+      ROOMY_PAGE_HEIGHT,
       Math.floor(
         (MAX_REPORT_HEIGHT - rows.header.height + overlaps) / numPages,
       ),
@@ -363,21 +326,20 @@ export function getReportLayoutFromInput({
   return {
     lineHeight: rows.lineHeight,
     header: {
-      x: left,
+      x: { loose: _getLooseLeft(left), bound: left },
       y: top,
-      width: PAPER_WIDTH.bound,
       height: rows.header.height,
       titleBaseline: top + rows.header.titleBaseline,
       metaBaseline: top + rows.header.metaBaseline,
     },
     pages: _getPages({ ...placement, rows, pageHeight, reportHeight }),
     pageHeight,
-    scaffold: {
-      x: left,
-      y: top + rows.header.height,
-      width: PAPER_WIDTH.bound,
-      height: reportHeight - rows.header.height,
-    },
+    numberSize: getPageNumberSizeFromRole({
+      role,
+      pageHeight,
+      numPages,
+    }),
+    reportHeight,
     travel,
     tray: _getTray(top + reportHeight + travel - CONTACT_STRIP),
   };

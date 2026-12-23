@@ -31,16 +31,16 @@ export function assertEverySectionRetainsItsFinalView({
     (hold.match(/data-page-paper=/g) ?? []).length,
     input.sections.length,
   );
-  assert.equal(
-    SvgAttributes.getNumberFromMarkup({
-      attributes: SvgAttributes.fromMarker({
-        markup: setup,
-        marker: "page-paper",
+  ["page-paper", "header-paper"].forEach((marker) => {
+    assert.equal(
+      SvgAttributes.getNumberFromMarkup({
+        attributes: SvgAttributes.fromMarker({ markup: setup, marker }),
+        name: "width",
       }),
-      name: "width",
-    }),
-    740,
-  );
+      740,
+      marker,
+    );
+  });
   _assertEverySectionRetainsItsMiddle({ middle, hold: bound, input });
   _assertEverySectionRetainsItsMiddle({ middle, hold, input });
 }

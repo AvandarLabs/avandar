@@ -1,26 +1,28 @@
-import { SketchedShape } from "../../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import type { StockTextRectangle } from "../../contracts/stockTextLayout/stockTextLayout.types";
+import { SteadyShape } from "./SteadyShape/SteadyShape";
+import type { ReportLayout } from "./reportScene/getReportLayoutFromInput";
+import type { ReportScene } from "./reportScene/getReportSceneFromLayout";
 import type { ReactNode } from "react";
 
-type Props = { box: StockTextRectangle; opacity: number };
+type Props = { layout: ReportLayout; scene: ReportScene };
 /** The open frame below the header that the loose excerpts are bound into. */
-export function ReportScaffold({ box, opacity }: Readonly<Props>): ReactNode {
+export function ReportScaffold({ layout, scene }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
-  if (opacity === 0) {
+  if (scene.scaffoldOpacity === 0) {
     return null;
   }
-  const { x, y, width, height } = box;
+  const { x, paperWidth } = scene.header;
+  const top = layout.header.y + layout.header.height;
+  const bottom = layout.header.y + layout.reportHeight;
   return (
-    <g data-report-scaffold="open" opacity={opacity}>
-      <SketchedShape
+    <g data-report-scaffold="open" opacity={scene.scaffoldOpacity}>
+      <SteadyShape
         shape={{
           kind: "path",
-          d: `M${x} ${y}V${y + height}H${x + width}V${y}`,
+          d: `M${x} ${top}V${bottom}H${x + paperWidth}V${top}`,
         }}
         profile={tokens.sketch.shape}
-        fill="none"
         stroke={tokens.color.line}
         strokeWidth={scales.stroke(tokens.stroke.hairline)}
         strokeDasharray={tokens.dash.placeholder.join(" ")}

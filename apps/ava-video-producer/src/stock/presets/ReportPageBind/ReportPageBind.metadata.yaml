@@ -6,7 +6,7 @@ description:
   message:
     Loose analysis excerpts gather under one report header, bind into a single
     document in their supplied order, and drop together into a named handoff tray that
-    stays occupied.
+    closes on them and stays occupied.
 category:
   id: motionAtlas.report-page-bind.category
   message: Document transformation
@@ -18,12 +18,13 @@ creativeDirection:
   message:
     Frame 12 opens with the report header above an empty dashed frame, and two or three
     source excerpts land loose and offset inside it from frame 22. During frames 43-73
-    the excerpts slide under the header in source order, their paper growing to one
-    width until they touch as a single stepped stack or an aligned spread, and page
-    numbers follow. An empty destination tray appears below at frame 81. From frame 91
-    the bound report drops as one object behind the tray's front edge and touches down
-    at frame 132, when that edge lights once. Hold the occupied tray through frame 167,
-    then exit to the shared ground.
+    the excerpts slide under the header in source order while header and paper widen to
+    one report, a single stepped stack or an aligned spread, and page numbers follow by
+    frame 80. An open, empty destination tray appears below at frame 81. From frame 91
+    the bound report drops into its opening as one object, with a gap still showing
+    below it. It touches down at frame 132, when the tray's lip closes over its foot and
+    lights once. Hold the occupied tray through frame 167, then exit to the shared
+    ground.
 intent:
   id: motionAtlas.report-page-bind.intent
   message: Show information becoming a self-contained document someone else can use.
@@ -105,22 +106,32 @@ notFor:
       note; a decorative map image alone is incomplete.
 motionBeats:
   - startFrame: 12
-    endFrame: 42
+    endFrame: 21
     description:
       id: motionAtlas.report-page-bind.motionBeats.0
-      message: Set the report header above an open frame and lay the source excerpts loosely inside it.
+      message: Set the report header above an open, empty frame.
+  - startFrame: 22
+    endFrame: 42
+    description:
+      id: motionAtlas.report-page-bind.motionBeats.1
+      message: Lay the source excerpts loosely inside the frame, in their supplied order.
   - startFrame: 43
     endFrame: 80
     description:
-      id: motionAtlas.report-page-bind.motionBeats.1
-      message: Bind the excerpts under the header in their supplied order and number the pages.
-  - startFrame: 81
-    endFrame: 131
-    description:
       id: motionAtlas.report-page-bind.motionBeats.2
-      message: Show the empty destination tray, then drop the bound report into it as one object.
+      message: Bind the excerpts under the widening header and number the pages.
+  - startFrame: 81
+    endFrame: 90
+    description:
+      id: motionAtlas.report-page-bind.motionBeats.3
+      message: Show the open destination tray, still empty.
+  - startFrame: 91
+    endFrame: 132
+    description:
+      id: motionAtlas.report-page-bind.motionBeats.4
+      message: Drop the bound report into the tray as one object, down to contact.
   - startFrame: 132
     endFrame: 167
     description:
-      id: motionAtlas.report-page-bind.motionBeats.3
-      message: Light the contact edge and hold the report in the occupied tray.
+      id: motionAtlas.report-page-bind.motionBeats.5
+      message: Close the lip over the foot of the report and hold the occupied tray.

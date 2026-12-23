@@ -39,8 +39,7 @@ export function ReportPage({
       {showPageNumbers ? (
         <ReportPageNumber
           index={index}
-          page={layout.pages[index]}
-          pageHeight={layout.pageHeight}
+          layout={layout}
           opacity={pose.numberOpacity}
           accent={accent}
         />

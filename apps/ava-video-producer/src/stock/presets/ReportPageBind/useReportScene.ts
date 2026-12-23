@@ -28,10 +28,10 @@ export function useReportScene({
   const layout = useMemo(() => {
     return getReportLayoutFromInput({ input, role });
   }, [input, role]);
-  const schedule = getReportScheduleFromMotion({
-    motion,
-    numPages: input.sections.length,
-  });
+  const numPages = input.sections.length;
+  const schedule = useMemo(() => {
+    return getReportScheduleFromMotion({ motion, numPages });
+  }, [motion, numPages]);
   return {
     layout,
     scene: getReportSceneFromLayout({ frame, layout, schedule, motion }),

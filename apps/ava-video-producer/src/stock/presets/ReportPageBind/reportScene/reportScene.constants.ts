@@ -8,9 +8,9 @@ export const PAPER_INSET = {
 
 /** Paper widths of a loose excerpt and of the page it is bound as. */
 export const PAPER_WIDTH = {
-  /** Width of an excerpt before it binds. */
+  /** Width of the header and of every excerpt before they bind. */
   loose: 740,
-  /** Width of the header and of every bound page. */
+  /** Width of the bound report. */
   bound: 800,
 } as const;
 
@@ -20,7 +20,7 @@ export const PAPER_WIDTH = {
  */
 export const REPORT_COPY = {
   /** Report title at the top of the header. */
-  title: { fontSize: 24, width: 770, maxLines: 2 },
+  title: { fontSize: 24, width: 708, maxLines: 3 },
   /** Byline at the left of the header's last row. */
   byline: { fontSize: 14, width: 620, maxLines: 1 },
   /** Format at the right of the byline's row. */
@@ -43,3 +43,12 @@ export const INK = {
 
 /** Clear space kept around text inside a paper. */
 export const CLEARANCE = 6;
+
+/**
+ * The empty strip at the foot of a page, which the next page of a stack or
+ * the tray's lip may cover.
+ */
+export const CONTACT_STRIP = 8;
+
+/** Width kept for a page number, beside the copy column. */
+export const NUMBER_SLOT_WIDTH = 43;

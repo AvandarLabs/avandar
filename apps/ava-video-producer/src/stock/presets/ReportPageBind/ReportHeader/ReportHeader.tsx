@@ -1,27 +1,47 @@
-import { StockRect } from "../../../primitives/StockRect";
-import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { ReportHeaderCopy } from "./ReportHeaderCopy";
-import type { ComponentProps, ReactNode } from "react";
+import { ReportPaper } from "../ReportPaper";
+import { ReportFormatLabel } from "./ReportFormatLabel";
+import { ReportTitle } from "./ReportTitle";
+import type { Input } from "../ReportPageBind.schema";
+import type { ReportLayout } from "../reportScene/getReportLayoutFromInput";
+import type { ReportHeaderPose } from "../reportScene/getReportSceneFromLayout";
+import type { ReactNode } from "react";
 
-type Props = ComponentProps<typeof ReportHeaderCopy> & { opacity: number };
-/** The title strip, whose lower edge is the first page's upper edge. */
-export function ReportHeader({ opacity, ...copy }: Readonly<Props>): ReactNode {
-  const tokens = GraphicThemeHooks.useGraphicTokens();
-  const scales = GraphicThemeHooks.useGraphicShapeScales();
-  const { x, y, width, height } = copy.layout.header;
+type Props = {
+  input: Input;
+  layout: ReportLayout;
+  pose: ReportHeaderPose;
+  accent: string;
+};
+/**
+ * The title strip. It widens with the first page, so its lower edge is that
+ * page's upper edge once the page is bound.
+ */
+export function ReportHeader({
+  input,
+  layout,
+  pose,
+  accent,
+}: Readonly<Props>): ReactNode {
+  const { y, height } = layout.header;
+  const { x, paperWidth, opacity } = pose;
   return (
     <g data-report-header="first-page" opacity={opacity}>
-      <StockRect
-        data-header-paper="first-page"
-        x={x}
-        y={y}
-        width={width}
-        height={height}
-        fill={tokens.color.surface}
-        stroke={tokens.color.line}
-        strokeWidth={scales.stroke(tokens.stroke.hairline)}
+      <ReportPaper
+        marker={{ "data-header-paper": "first-page" }}
+        box={{ x, y, width: paperWidth, height }}
       />
-      <ReportHeaderCopy {...copy} />
+      <ReportTitle
+        reportTitle={input.reportTitle}
+        byline={input.byline}
+        layout={layout}
+        left={x}
+      />
+      <ReportFormatLabel
+        formatLabel={input.formatLabel}
+        layout={layout}
+        right={x + paperWidth}
+        accent={accent}
+      />
     </g>
   );
 }
