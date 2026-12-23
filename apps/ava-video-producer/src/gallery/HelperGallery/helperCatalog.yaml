@@ -156,6 +156,8 @@ modules:
         reason: Transition kinds shared with validation schemas, not a motion helper.
       - name: getApertureOpenRadius
         reason: Converts a pause radius for the aperture curve, not a motion helper.
+      - name: getWipeBandBounds
+        reason: Geometry of the wipe's opaque band, used by the transition itself.
   - path: src/motion-components/getHorizontalBlurFilter/getHorizontalBlurFilter.ts
     excluded:
       - name: MIN_VISIBLE_BLUR
