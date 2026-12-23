@@ -56,6 +56,10 @@ class FakeElement {
     return this.children;
   }
 
+  get lastChild() {
+    return this.children.at(-1) ?? null;
+  }
+
   getRootNode() {
     return this.parentElement?.getRootNode() ?? this;
   }
@@ -232,39 +236,83 @@ function _createStorageSpy(accesses) {
 
 /**
  * Runs an overlay script in a new fake page, which starts with the recorder's
- * `seed` if there is one. Returns the overlay's API, its host element, the
- * page's `storageAccesses`, `getNodes(id)`, which lists what is drawn under an
+ * `seed` if there is one. With `isLoading`, the page has no body until the
+ * test calls the returned `addBody(seed)`. After a change to that body the test
+ * calls `notifyObservers()`, and `finishLoading()` ends the load. Returns the overlay's API, its host element, the
+ * page's `body` and `storageAccesses`, `getNodes(id)`, which lists what is drawn under an
  * annotation id such as "caption", and `getZoomScope(id)`, the shadow root
  * that holds one zoom's copy.
  */
-export function runOverlayInFakePage(overlayScript, { seed } = {}) {
+export function runOverlayInFakePage(
+  overlayScript,
+  { seed, isLoading = false } = {},
+) {
   const body = new FakeElement({ tagName: "body" });
+  const loadListeners = [];
+  const observers = new Set();
   const storageAccesses = [];
   const sessionStorage = _createStorageSpy(storageAccesses);
   const window = { __videoCaptureSeed: seed, sessionStorage };
   window.self = window;
   window.top = window;
+  const document = {
+    readyState: isLoading ? "loading" : "complete",
+    body: isLoading ? null : body,
+    addEventListener: (_type, listener) => {
+      loadListeners.push(listener);
+    },
+    createElement: (tagName) => _createFakeElement({ tagName }),
+    createElementNS: (namespaceURI, tagName) => {
+      return _createFakeElement({ tagName, namespaceURI });
+    },
+  };
   vm.runInNewContext(overlayScript, {
     window,
     sessionStorage,
-    document: {
-      readyState: "complete",
-      body,
-      createElement: (tagName) => _createFakeElement({ tagName }),
-      createElementNS: (namespaceURI, tagName) => {
-        return _createFakeElement({ tagName, namespaceURI });
-      },
+    document,
+    MutationObserver: class {
+      constructor(onChange) {
+        this.onChange = onChange;
+      }
+
+      observe() {
+        observers.add(this);
+      }
+
+      disconnect() {
+        observers.delete(this);
+      }
     },
     innerWidth: VIEWPORT.width,
     innerHeight: VIEWPORT.height,
     getComputedStyle: _getComputedStyle,
     setTimeout: () => {},
   });
-  const [host] = body.children;
-  const getNodes = (id) => host.shadow.querySelectorAll(`[data-vc="${id}"]`);
+  const getHost = () => body.children.find((node) => node.shadow);
+  const getNodes = (id) => {
+    return getHost()?.shadow.querySelectorAll(`[data-vc="${id}"]`) ?? [];
+  };
+  const notifyObservers = () => {
+    observers.forEach((observer) => {
+      observer.onChange();
+    });
+  };
   return {
     overlay: window.__videoCapture,
-    host,
+    host: getHost(),
+    body,
+    addBody: (lateSeed) => {
+      window.__videoCaptureSeed = lateSeed;
+      document.body = body;
+      notifyObservers();
+    },
+    notifyObservers,
+    finishLoading: () => {
+      document.readyState = "interactive";
+      loadListeners.forEach((listener) => {
+        listener();
+      });
+    },
     storageAccesses,
     getNodes,
     getZoomScope: (id) => {

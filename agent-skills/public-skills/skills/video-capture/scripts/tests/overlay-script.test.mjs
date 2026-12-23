@@ -260,6 +260,49 @@ describe("buildOverlayScript", () => {
     assert.deepEqual(_getCursorTransforms(host), ["translate(116px, 137px)"]);
   });
 
+  describe("on a page that is still loading", () => {
+    const seed = {
+      version: 1,
+      caption: { html: "Saved", step: null, position: "bottom" },
+      cursor: { x: 120, y: 140 },
+    };
+    const getCaptions = (page) => {
+      return page.getNodes("caption").map((node) => node.innerHTML);
+    };
+
+    it("draws the seeded caption as soon as there is a body", () => {
+      const page = runOverlayInFakePage(buildOverlayScript("bug"), {
+        isLoading: true,
+      });
+      page.addBody(seed);
+      assert.deepEqual(getCaptions(page), ["Saved"]);
+      page.finishLoading();
+      assert.deepEqual(getCaptions(page), ["Saved"]);
+    });
+
+    it("stays behind the page's own elements, which its styles and scripts may count", () => {
+      const page = runOverlayInFakePage(buildOverlayScript("bug"), {
+        isLoading: true,
+      });
+      page.addBody(seed);
+      const heading = createFakeElement({ tagName: "h1" });
+      page.body.append(heading);
+      page.notifyObservers();
+      assert.equal(page.body.children[0], heading);
+      assert.equal(page.body.children.length, 2);
+    });
+
+    it("draws again after the page replaces its content", () => {
+      const page = runOverlayInFakePage(buildOverlayScript("bug"), {
+        isLoading: true,
+      });
+      page.addBody(seed);
+      page.body.children[0].remove();
+      page.finishLoading();
+      assert.deepEqual(getCaptions(page), ["Saved"]);
+    });
+  });
+
   it("starts a page without a seed at the default cursor point", () => {
     const { host, getNodes } = runOverlayInFakePage(buildOverlayScript("bug"));
     assert.deepEqual(getNodes("caption"), []);
