@@ -57,6 +57,11 @@ const STYLES = `
 @keyframes vc-fade{from{opacity:0}to{opacity:1}}
 `;
 
+// The browser's own timers, kept from before the page or scene can replace the
+// page's clock with one that is paused. Every overlay timer uses these.
+const _requestBrowserFrame = requestAnimationFrame.bind(window);
+const _setBrowserTimeout = setTimeout.bind(window);
+
 let host = null;
 let root = null;
 let cursor = null;

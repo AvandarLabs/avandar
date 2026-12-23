@@ -114,6 +114,7 @@ function _createPageControls({
   observers,
   windowListeners,
   loadListeners,
+  timers,
 }) {
   const { window, document } = pageGlobals;
   const notifyObservers = () => {
@@ -145,9 +146,16 @@ function _createPageControls({
         child.remove();
       });
     },
-    /** Stops the page's animation frames. */
+    /** Replaces the page's clock with one that never moves on. */
     pauseClock: () => {
       pageGlobals.requestAnimationFrame = () => {};
+      pageGlobals.setTimeout = () => {};
+    },
+    /** Lets enough real time pass for every timer the browser holds. */
+    runTimers: () => {
+      timers.splice(0).forEach((run) => {
+        run();
+      });
     },
     /** Ends the load of a page that started with `isLoading`. */
     finishLoading: () => {
@@ -179,6 +187,7 @@ export function runOverlayInFakePage(
   const loadListeners = [];
   const windowListeners = [];
   const observers = new Set();
+  const timers = [];
   const storageAccesses = [];
   const sessionStorage = _createStorageSpy(storageAccesses);
   const window = {
@@ -205,7 +214,9 @@ export function runOverlayInFakePage(
     innerWidth: VIEWPORT.width,
     innerHeight: VIEWPORT.height,
     getComputedStyle: _getComputedStyle,
-    setTimeout: () => {},
+    setTimeout: (run) => {
+      timers.push(run);
+    },
     requestAnimationFrame: (run) => run(),
     ShadowRoot: FakeShadowRoot,
   };
@@ -223,6 +234,7 @@ export function runOverlayInFakePage(
       observers,
       windowListeners,
       loadListeners,
+      timers,
     }),
   };
 }

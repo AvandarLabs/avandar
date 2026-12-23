@@ -6,10 +6,6 @@
 // root, where the page can neither find it nor see its events, and as a
 // "manual" popover it closes none of the page's own.
 
-// The browser's own, because a page or scene can replace the page's clock with
-// one that is paused.
-const _requestNextFrame = requestAnimationFrame.bind(window);
-
 /** Puts the overlay's layer above everything open in the top layer. */
 function _raiseLayer() {
   if (!root?.isConnected || !root.showPopover) {
@@ -34,7 +30,7 @@ function _onTopLayerEvent(event) {
     .composedPath()
     .filter((node) => node instanceof ShadowRoot)
     .forEach(_watchTopLayer);
-  _requestNextFrame(_raiseLayer);
+  _requestBrowserFrame(_raiseLayer);
 }
 
 /**

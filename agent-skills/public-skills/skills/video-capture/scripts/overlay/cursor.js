@@ -134,10 +134,10 @@ function _bugClick({ x, y, rect }) {
       height: `${rect.height}px`,
     },
   });
-  setTimeout(() => {
+  _setBrowserTimeout(() => {
     highlight.style.opacity = "0";
   }, 1100);
-  setTimeout(() => highlight.remove(), 1450);
+  _setBrowserTimeout(() => highlight.remove(), 1450);
 }
 
 /** Plays the click effect for the current mode at (x, y). */

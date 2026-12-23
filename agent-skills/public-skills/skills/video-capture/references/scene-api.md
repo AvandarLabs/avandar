@@ -68,6 +68,8 @@ when a bug needs two users or a fresh browser.
 - Boxes, zoom frames, labels and click targets are "in focus" while shown (a
   click target for 2.5 s). A caption that would cover one moves to the other
   edge, with a short fade. Removing focus never moves a caption back mid-beat.
+- Pausing the app's clock with `page.clock` does not pause the overlay: captions
+  still move, and click effects still end.
 - The cursor goes where Playwright will click: at `position`, or in the middle
   of the first part of the element that shows. An inline link or label whose
   icon or checkbox comes from `::before` is clicked in its first visible line

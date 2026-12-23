@@ -25,7 +25,7 @@ function _applyPlacement({ captionNode, placement, animate }) {
     return;
   }
   captionNode.style.opacity = "0";
-  setTimeout(setEdge, 160);
+  _setBrowserTimeout(setEdge, 160);
 }
 
 function _renderCaption(animate) {
@@ -75,7 +75,7 @@ function focus(id, rect, ttlMs = 0) {
   focusRects.set(id, { rect, token });
   _reflowCaption();
   if (ttlMs > 0) {
-    setTimeout(() => {
+    _setBrowserTimeout(() => {
       if (focusRects.get(id)?.token === token) {
         focusRects.delete(id);
       }

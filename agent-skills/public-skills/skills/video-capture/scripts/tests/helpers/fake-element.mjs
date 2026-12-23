@@ -64,6 +64,18 @@ export class FakeElement {
     return parent ? parent.isConnected : this.localName === "body";
   }
 
+  get innerHTML() {
+    return this.html ?? "";
+  }
+
+  /** Creates only an outer `<svg>`, the one element the overlay looks up. */
+  set innerHTML(html) {
+    this.html = html;
+    if (html.startsWith("<svg")) {
+      this.append(createFakeElement({ tagName: "svg" }));
+    }
+  }
+
   getRootNode() {
     return this.parentElement?.getRootNode() ?? this;
   }
@@ -177,6 +189,11 @@ export class FakeElement {
   /** Supports only `:popover-open`. */
   matches(selector) {
     return selector === ":popover-open" && Boolean(this.isPopoverOpen);
+  }
+
+  /** Returns an animation that is still playing. */
+  animate() {
+    return { finished: new Promise(() => {}) };
   }
 
   scrollTo({ left, top }) {
