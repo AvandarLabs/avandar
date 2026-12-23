@@ -1,104 +1,151 @@
-import { Motion } from "../../../motion";
+import { SteadyShape } from "../../primitives/SteadyShape/SteadyShape";
+import { STOCK_TEXT_CANVAS } from "../../primitives/stockTextSlots";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import type { ReactNode } from "react";
+import { SLAB } from "./foundationGeometry";
+import type { FoundationPhases } from "./useFoundationPhases";
+import type { ComponentProps, ReactNode } from "react";
 
 type Props = {
-  frame: number;
-  piece: "left" | "right" | "continuous";
-  isMask: boolean;
+  accent: string;
+  reveal: "join" | "uncover";
+  phases: FoundationPhases;
 };
 
-type GetFoundationSlabRightOptions = { joining: number };
+/** How far each half stands off its place before the two set out. */
+const HALF_TRAVEL = 50;
+/** The widest outline that leaves the base's label and the closing gap free. */
+const MAX_OUTLINE_WIDTH = 12;
+/** Room a line of the base keeps to the stage's lower edge. */
+const EDGE_ROOM = 2;
 
-/** Samples the foundation slab right for the current authored frame. */
-function _getFoundationSlabRight(
-  joining: Readonly<Readonly<GetFoundationSlabRightOptions>["joining"]>,
-): {
+type Outline = Pick<
+  ComponentProps<typeof SteadyShape>,
+  "profile" | "stroke" | "strokeWidth"
+>;
+
+type Piece = {
+  side: "left" | "right" | "continuous";
   x: number;
-  y: number;
   width: number;
-  height: number;
-} {
-  return {
-    x: Motion.mix({
-      t: joining,
-      from: 530,
-      to: 480,
-    }),
-    y: 390,
-    width: Motion.mix({
-      t: joining,
-      from: 350,
-      to: 400,
-    }),
-    height: 160,
-  };
-}
+  offset: { x: number; y: number };
+};
 
-/** Samples the joining foundation bounds for the current authored frame. */
-function _getJoiningFoundationBounds({
-  joining,
+function _getPieces({
   reveal,
-}: Readonly<{ joining: number; reveal: number }>): {
-  left: { x: number; y: number; width: number; height: number };
-  right: {
-    x: number;
-    y: number;
-    width: number;
-    height: number;
-  };
-  continuous: { x: number; y: number; width: number; height: number };
-} {
-  return {
-    left: {
-      x: 80,
-      y: 390,
-      width: Motion.mix({
-        t: joining,
-        from: 350,
-        to: 400,
-      }),
-      height: 160,
-    },
-    right: _getFoundationSlabRight(joining),
-    continuous: {
-      x: 80,
-      y: Motion.mix({
-        t: reveal,
-        from: 550,
-        to: 390,
-      }),
-      width: 800,
-      height: 160 * reveal,
-    },
-  };
+  join,
+  lineReach,
+}: Readonly<{
+  reveal: Props["reveal"];
+  join: number;
+  lineReach: number;
+}>): Piece[] {
+  if (reveal === "uncover") {
+    const depth =
+      STOCK_TEXT_CANVAS.height - SLAB.y - SLAB.height - lineReach - EDGE_ROOM;
+    return [
+      {
+        side: "continuous",
+        x: SLAB.x,
+        width: SLAB.width,
+        offset: { x: 0, y: depth * (1 - join) },
+      },
+    ];
+  }
+  const travel = HALF_TRAVEL * (1 - join);
+  const width = SLAB.width / 2;
+  return [
+    { side: "left", x: SLAB.x, width, offset: { x: -travel, y: 0 } },
+    { side: "right", x: SLAB.x + width, width, offset: { x: travel, y: 0 } },
+  ];
 }
 
-/** A foundation section has identical visible and text-reveal geometry. */
+/** The base in place: one outline, and one lower edge across its width. */
+function _drawWholeOutline({
+  outline,
+  edge,
+}: Readonly<{ outline: Outline; edge: Outline }>): ReactNode {
+  const bottom = SLAB.y + SLAB.height;
+  const lowerEdge = `M${SLAB.x} ${bottom} H${SLAB.x + SLAB.width}`;
+  return (
+    <>
+      <g data-foundation-border="whole">
+        <SteadyShape shape={{ kind: "rect", ...SLAB }} {...outline} />
+      </g>
+      <g data-foundation-edge="true">
+        <SteadyShape shape={{ kind: "path", d: lowerEdge }} {...edge} />
+      </g>
+    </>
+  );
+}
+
+/** One blank piece, with a border of its own as long as it stands alone. */
+function _drawPiece({
+  piece: { side, x, width, offset },
+  outline,
+  isWhole,
+  fill,
+}: Readonly<{
+  piece: Piece;
+  outline: Outline;
+  isWhole: boolean;
+  fill: string;
+}>): ReactNode {
+  const box = { x, y: SLAB.y, width, height: SLAB.height };
+  return (
+    <g key={side} transform={`translate(${offset.x} ${offset.y})`}>
+      <rect
+        data-foundation-left={side === "left" ? true : undefined}
+        data-foundation-right={side === "right" ? true : undefined}
+        data-continuous-foundation={side === "continuous" ? true : undefined}
+        {...box}
+        // Halves that touch share a pixel edge instead of a soft seam.
+        shapeRendering={isWhole ? "crispEdges" : undefined}
+        fill={fill}
+      />
+      {isWhole ? undefined : (
+        <g data-foundation-border={side}>
+          <SteadyShape shape={{ kind: "rect", ...box }} {...outline} />
+        </g>
+      )}
+    </g>
+  );
+}
+
+/**
+ * The base as two bordered halves that close their gap, or as one shape that
+ * comes up whole. Once it is in place it has a single outline and one lower
+ * edge across its full width, and nothing marks where the halves met.
+ */
 export function FoundationSlab({
-  frame,
-  piece,
-  isMask,
+  accent,
+  reveal,
+  phases,
 }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
-  const motion = GraphicThemeHooks.useGraphicMotion();
-  const joining = motion.ramp(
-    frame,
-    72,
-    motion.scale(36),
-    motion.travel.easing,
-  );
-  const reveal = motion.ramp(frame, 48, motion.scale(24));
-  const geometry = _getJoiningFoundationBounds({ joining, reveal })[piece];
+  const scales = GraphicThemeHooks.useGraphicShapeScales();
+  const profile = tokens.sketch.shape;
+  const outline = {
+    profile,
+    stroke: tokens.color.inactive,
+    strokeWidth: Math.min(
+      scales.stroke(tokens.stroke.default),
+      MAX_OUTLINE_WIDTH,
+    ),
+  };
+  const edge = {
+    profile,
+    stroke: accent,
+    strokeWidth: scales.stroke(tokens.stroke.emphasis),
+  };
+  const isWhole = phases.join === 1;
+  const lineReach = Math.max(edge.strokeWidth, outline.strokeWidth) / 2;
   return (
-    <rect
-      data-foundation-left={!isMask && piece === "left" ? true : undefined}
-      data-foundation-right={!isMask && piece === "right" ? true : undefined}
-      data-continuous-foundation={
-        !isMask && piece === "continuous" ? true : undefined
-      }
-      {...geometry}
-      fill={isMask ? undefined : tokens.color.elevated}
-    />
+    <g opacity={phases.slab} data-foundation-slab={reveal}>
+      {_getPieces({ reveal, join: phases.join, lineReach }).map((piece) => {
+        const fill = tokens.color.elevated;
+        return _drawPiece({ piece, outline, isWhole, fill });
+      })}
+      {isWhole ? _drawWholeOutline({ outline, edge }) : undefined}
+    </g>
   );
 }

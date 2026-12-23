@@ -1,14 +1,13 @@
 import { FitText } from "../../primitives/FitText/FitText";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { SLAB } from "./foundationGeometry";
 import type { Input } from "./SharedFoundation.schema";
 import type { ReactNode } from "react";
 /** Inputs for FoundationCopy. */
 type Props = { input: Input };
-/** One shared phrase remains intact as the foundation sections are exposed. */
+/** The base's label and its one shared phrase, in their final place. */
 export function FoundationCopy({ input }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
-  // The text stays fixed as the backdrop reveals the settled slab.
-  const slab = { x: 80, y: 390, width: 800, height: 160 };
   return (
     <>
       <FitText
@@ -16,7 +15,7 @@ export function FoundationCopy({ input }: Readonly<Props>): ReactNode {
         fit={{
           slotId: "foundationLabel",
           fieldPath: ["foundationLabel"],
-          bounds: slab,
+          bounds: SLAB,
         }}
         x={480}
         y={420}
@@ -34,7 +33,7 @@ export function FoundationCopy({ input }: Readonly<Props>): ReactNode {
           fit={{
             slotId: "sharedPrinciple",
             fieldPath: ["sharedPrinciple"],
-            bounds: slab,
+            bounds: SLAB,
           }}
           x={480}
           y={460}

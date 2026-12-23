@@ -4,9 +4,10 @@ name:
 description:
   id: motionAtlas.shared-foundation.description
   message:
-    Two different approaches lift to reveal one explicitly shared foundation. Their
-    distinguishing traits remain attached, so commonality does not erase their
-    differences.
+    Two different approaches lift, and one explicitly shared foundation closes
+    under both. It is named only once it is whole, and a support then ties each
+    approach to it. Their distinguishing traits remain attached, so commonality
+    does not erase their differences.
 category:
   id: motionAtlas.shared-foundation.category
   message: Editorial connectors
@@ -23,11 +24,12 @@ prompt:
 creativeDirection:
   id: motionAtlas.shared-foundation.creativeDirection
   message:
-    Two labeled structures stand apart with their distinct traits underneath. Their
-    lower edges rise in parallel, exposing matching fragments of a shared foundation
-    phrase. The fragments join into one continuous base spanning both structures, then
-    short supports reconnect each approach to it. The final hold reads as two approaches
-    resting on the same principle before the shared exit.
+    Two labeled cards come in with their distinct traits and rise to make room.
+    Under them, two blank bordered halves of a base close their gap at the same
+    pace, or one whole base comes up from the lower edge. Only once the base is
+    whole do its label and the shared principle fade in, in one piece. A support in
+    each card's color then grows from the base up to that card. The final hold reads
+    as two approaches resting on the same principle before the shared exit.
 intent:
   id: motionAtlas.shared-foundation.intent
   message: Reveal the shared principle beneath two distinct approaches.
@@ -84,22 +86,29 @@ notFor:
       capabilities or interchangeable outcomes.
 motionBeats:
   - startFrame: 12
-    endFrame: 35
+    endFrame: 44
     description:
       id: motionAtlas.shared-foundation.motionBeats.0
-      message: Establish the authored starting arrangement.
-  - startFrame: 36
-    endFrame: 107
+      message:
+        Both cards come in with their names and traits and rise. Traits that are
+        switched off fade out again by the end of this beat.
+  - startFrame: 45
+    endFrame: 83
     description:
       id: motionAtlas.shared-foundation.motionBeats.1
       message:
-        Two labeled structures stand apart with their distinct traits underneath. Their
-        lower edges rise in parallel, exposing matching fragments of a shared foundation
-        phrase. The fragments join into one continuous base spanning both structures,
-        then short supports reconnect each approach to it. The final hold reads as two
-        approaches resting on the same principle before the shared exit.
-  - startFrame: 108
-    endFrame: 167
+        Two blank bordered halves close their gap evenly, or one whole blank base
+        rises from the lower edge. The gap is zero and one lower edge runs across the
+        full width on the last frame.
+  - startFrame: 84
+    endFrame: 104
     description:
       id: motionAtlas.shared-foundation.motionBeats.2
-      message: Hold the resolved authored relationships before the shared exit.
+      message:
+        The base's label and the shared principle fade in whole. From frame 87 a
+        support in each card's color grows from the base up to that card.
+  - startFrame: 105
+    endFrame: 167
+    description:
+      id: motionAtlas.shared-foundation.motionBeats.3
+      message: Hold both approaches on their one named base before the shared exit.

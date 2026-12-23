@@ -1,51 +1,36 @@
-import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { FoundationCopy } from "../FoundationCopy";
-import { FoundationSlabs } from "../FoundationSlabs";
+import { FoundationSlab } from "../FoundationSlab";
 import { FoundationSupports } from "../FoundationSupports";
-import { FoundationGroundLine } from "./FoundationGroundLine";
-import type { Props } from "../SharedFoundation";
+import type { GraphicProps } from "../../../graphics-common/graphicCommon.types";
+import type { Input } from "../SharedFoundation.schema";
+import type { FoundationPhases } from "../useFoundationPhases";
 import type { ReactNode } from "react";
-/** Two revealed pieces join, or one continuous base is uncovered intact. */
+
+type Props = Pick<GraphicProps, "id" | "accent"> & {
+  input: Input;
+  phases: FoundationPhases;
+};
+
+/**
+ * The shared base: its shape first, then its words and the supports that tie
+ * each card to it.
+ */
 export function FoundationBase({
-  frame,
+  id,
   accent,
   input,
-  id,
-  ...remainingProps
+  phases,
 }: Readonly<Props>): ReactNode {
-  const motion = GraphicThemeHooks.useGraphicMotion();
-  const joining = motion.ramp(
-    frame,
-    72,
-    motion.scale(36),
-    motion.travel.easing,
-  );
-  const reveal = motion.ramp(frame, 48, motion.scale(24));
-  const clipId = `${id}-foundation-reveal`;
   return (
     <g>
       <FoundationSupports
-        {...{ ...remainingProps, frame, accent, input, id }}
+        {...{ id, accent, input }}
+        progress={phases.supports}
       />
-      <defs>
-        <clipPath id={clipId}>
-          <FoundationSlabs
-            frame={frame}
-            variant={input.foundationReveal}
-            isMask
-          />
-        </clipPath>
-      </defs>
-      <g opacity={reveal}>
-        <FoundationSlabs
-          frame={frame}
-          variant={input.foundationReveal}
-          isMask={false}
-        />
-        <g clipPath={`url(#${clipId})`}>
-          <FoundationCopy input={input} />
-        </g>
-        <FoundationGroundLine joining={joining} accent={accent} />
+      <FoundationSlab {...{ accent, phases }} reveal={input.foundationReveal} />
+      {/* The words stay mounted, so the same words fit at every frame. */}
+      <g opacity={phases.copy}>
+        <FoundationCopy input={input} />
       </g>
     </g>
   );
