@@ -3,16 +3,12 @@ import { useContext, useMemo } from "react";
 import { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
 import { COLUMN_CARDINALITIES_QUERY_KEY } from "@/clients/queries/ColumnDistinctValues/ColumnDistinctValues.constants";
 import { makeFilterKeyFromFilters } from "@/clients/queries/ColumnDistinctValues/makeFilterKeyFromFilters";
-import {
-  runColumnCardinalityQuery,
-  sortUniqueCardinalityColumns,
-} from "@/clients/queries/ColumnDistinctValues/runColumnCardinalityQuery/runColumnCardinalityQuery";
+import { runColumnCardinalityQuery } from "@/clients/queries/ColumnDistinctValues/runColumnCardinalityQuery/runColumnCardinalityQuery";
+import { sortUniqueCardinalityColumns } from "@/clients/queries/ColumnDistinctValues/runColumnCardinalityQuery/sortUniqueCardinalityColumns";
 import { AvaQueryClient } from "@/config/AvaQueryClient";
 import type { QueryDataSource } from "$/models/queries/QueryDataSource/QueryDataSource";
 import type { StructuredQuery } from "$/models/queries/StructuredQuery/StructuredQuery";
 import type { UseQueryResult } from "@tanstack/react-query";
-
-export { COLUMN_CARDINALITIES_QUERY_KEY };
 
 /** Options for {@link useColumnCardinalities}. */
 export type UseColumnCardinalitiesOptions = Readonly<{
@@ -95,15 +91,10 @@ export function useColumnCardinalities(
   const { dataSource, columns, filters, sourceColumns, hasPendingFilters } =
     options;
   const queryClient = useContext(QueryClientContext) ?? AvaQueryClient;
-  const sortedColumns = useMemo(() => {
-    return sortUniqueCardinalityColumns(columns);
-  }, [columns]);
-  const columnIdNamePairs = useMemo(() => {
-    return _toColumnIdNamePairs(columns);
-  }, [columns]);
+  const sortedColumns = sortUniqueCardinalityColumns(columns);
   const selectCountsByColumnId = useMemo(() => {
-    return _makeSelectCountsByColumnId(columnIdNamePairs);
-  }, [columnIdNamePairs]);
+    return _makeSelectCountsByColumnId(_toColumnIdNamePairs(columns));
+  }, [columns]);
   return useQuery(
     {
       /* oxlint-disable-next-line @tanstack/query/exhaustive-deps --

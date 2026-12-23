@@ -66,8 +66,10 @@ function _getPropertyColumnNames(options: {
     disputedStatusColumnName,
     classifiedColorColumnName,
   ].filter(isDefined);
-  return extraColumnNames.reduce<string[]>((acc, columnName) => {
-    return acc.includes(columnName) ? acc : [...acc, columnName];
+  return extraColumnNames.reduce<string[]>((propertyNames, columnName) => {
+    return propertyNames.includes(columnName)
+      ? propertyNames
+      : [...propertyNames, columnName];
   }, columnNames);
 }
 

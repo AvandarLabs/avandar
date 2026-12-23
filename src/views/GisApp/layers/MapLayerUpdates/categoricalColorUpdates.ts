@@ -60,10 +60,10 @@ function _withCategoryColumn(
   ) {
     return layer;
   }
-  const current = layer.symbology.color;
+  const currentColor = layer.symbology.color;
   if (
-    current.value.type === "queryColumn" &&
-    current.value.column === column.id &&
+    currentColor.value.type === "queryColumn" &&
+    currentColor.value.column === column.id &&
     hasQueryColumn({ layer, column })
   ) {
     return layer;
@@ -72,10 +72,10 @@ function _withCategoryColumn(
   return layerMetaUpdates.withLayerColor({
     layer: layerWithColumn,
     color: {
-      ...current,
+      ...currentColor,
       value: { type: "queryColumn", column: column.id },
       categories: [],
-      other: { ...current.other, label: "" },
+      other: { ...currentColor.other, label: "" },
     },
   });
 }
@@ -89,13 +89,13 @@ function _withCategories(
   const { layer, categories } = options;
   return _withCategoricalColor({
     layer,
-    update: (current) => {
+    update: (currentColor) => {
       return _areCategoriesEqual({
-        first: current.categories,
+        first: currentColor.categories,
         second: categories,
       })
-        ? current
-        : { ...current, categories };
+        ? currentColor
+        : { ...currentColor, categories };
     },
   });
 }
@@ -110,14 +110,14 @@ function _withCategoryColor(
   const { layer, categoryIndex, color } = options;
   return _withCategoricalColor({
     layer,
-    update: (current) => {
-      const target = current.categories[categoryIndex];
+    update: (currentColor) => {
+      const target = currentColor.categories[categoryIndex];
       if (!target || target.color === color) {
-        return current;
+        return currentColor;
       }
       return {
-        ...current,
-        categories: current.categories.map((entry, index) => {
+        ...currentColor,
+        categories: currentColor.categories.map((entry, index) => {
           return index === categoryIndex ? { ...entry, color } : entry;
         }),
       };
@@ -135,14 +135,14 @@ function _withCategoryLabel(
   const { layer, categoryIndex, label } = options;
   return _withCategoricalColor({
     layer,
-    update: (current) => {
-      const target = current.categories[categoryIndex];
+    update: (currentColor) => {
+      const target = currentColor.categories[categoryIndex];
       if (!target || target.label === label) {
-        return current;
+        return currentColor;
       }
       return {
-        ...current,
-        categories: current.categories.map((entry, index) => {
+        ...currentColor,
+        categories: currentColor.categories.map((entry, index) => {
           return index === categoryIndex ? { ...entry, label } : entry;
         }),
       };
@@ -156,10 +156,10 @@ function _withCategoryOtherColor(
   const { layer, color } = options;
   return _withCategoricalColor({
     layer,
-    update: (current) => {
-      return current.other.color === color
-        ? current
-        : { ...current, other: { ...current.other, color } };
+    update: (currentColor) => {
+      return currentColor.other.color === color
+        ? currentColor
+        : { ...currentColor, other: { ...currentColor.other, color } };
     },
   });
 }
@@ -170,10 +170,10 @@ function _withCategoryOtherLabel(
   const { layer, label } = options;
   return _withCategoricalColor({
     layer,
-    update: (current) => {
-      return current.other.label === label
-        ? current
-        : { ...current, other: { ...current.other, label } };
+    update: (currentColor) => {
+      return currentColor.other.label === label
+        ? currentColor
+        : { ...currentColor, other: { ...currentColor.other, label } };
     },
   });
 }

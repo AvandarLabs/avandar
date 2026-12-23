@@ -1,6 +1,8 @@
+import { isDefined } from "@avandar/utils";
+import { match } from "ts-pattern";
 import { AvaDataType } from "$/models/datasets/AvaDataType/AvaDataType";
 import { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
-import { getPlaceIdColumns } from "@/views/GisApp/places/withPlaceIdColumn/withPlaceIdColumn";
+import { getPlaceIdColumnsFromLayer } from "@/views/GisApp/places/withPlaceIdColumn/withPlaceIdColumn";
 import type { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 
 /** Eligible categorical columns partitioned with text columns first. */
@@ -24,18 +26,25 @@ function _isNonRowLevelGeoBinding(
 function _getBoundColumnIds(
   binding: MapLayer.GeoBinding | undefined,
 ): Set<QueryColumn.Id> {
-  const ids = new Set<QueryColumn.Id>();
-  if (binding?.type === "latLngColumns") {
-    if (binding.latitude) {
-      ids.add(binding.latitude);
-    }
-    if (binding.longitude) {
-      ids.add(binding.longitude);
-    }
-  } else if (binding?.type === "geometryColumn" && binding.column) {
-    ids.add(binding.column);
-  }
-  return ids;
+  const boundColumnIds = match(binding)
+    .with({ type: "latLngColumns" }, ({ latitude, longitude }) => {
+      return [latitude, longitude];
+    })
+    .with({ type: "geometryColumn" }, ({ column }) => {
+      return [column];
+    })
+    .with(
+      { type: "joinToBoundaries" },
+      { type: "aggregatePointsToBoundaries" },
+      { type: "binPointsToGrid" },
+      { type: "bufferOfLayer" },
+      undefined,
+      () => {
+        return [];
+      },
+    )
+    .exhaustive();
+  return new Set(boundColumnIds.filter(isDefined));
 }
 
 function _getBoundBaseColumnIds(
@@ -62,7 +71,7 @@ function _getBoundBaseColumnIds(
  * Used by `ClassificationEditor`, `ClassificationColorModeSelect`,
  * `CategoricalControls`, and `CategoricalColumnSelect`.
  */
-export function getCategoricalLayerColumns(
+export function getCategoricalColumnsFromLayer(
   layer: MapLayer.T,
   options?: Readonly<{ isPlacesLayer?: boolean }>,
 ): CategoricalLayerColumns {
@@ -75,7 +84,9 @@ export function getCategoricalLayerColumns(
     ...(layer.source.sourceColumns ?? []),
   ];
   const boundBaseIds = _getBoundBaseColumnIds({ combined, boundColumnIds });
-  const placeIdColumns = options?.isPlacesLayer ? getPlaceIdColumns(layer) : [];
+  const placeIdColumns = options?.isPlacesLayer
+    ? getPlaceIdColumnsFromLayer(layer)
+    : [];
   const seenBaseIds = new Set<string>();
   const textColumns: QueryColumn.T[] = [];
   const otherColumns: QueryColumn.T[] = [];

@@ -1,10 +1,8 @@
 import { noop, prop, propEq } from "@avandar/utils";
 import { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 import { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
-import {
-  getBoundLocationColumnIdsFromLayer,
-  getForbiddenMapPropertyNames,
-} from "@/clients/maps/getForbiddenMapPropertyNames/getForbiddenMapPropertyNames";
+import { getBoundLocationColumnIdsFromLayer } from "@/clients/maps/getForbiddenMapPropertyNames/getBoundLocationColumnIdsFromLayer";
+import { getForbiddenMapPropertyNames } from "@/clients/maps/getForbiddenMapPropertyNames/getForbiddenMapPropertyNames";
 import { getMapLayerColumnNameById } from "@/clients/maps/getMapLayerColumnNameById/getMapLayerColumnNameById";
 import { applySnapshotSensitivity } from "@/clients/maps/MapSnapshot/compileMapSnapshot/applySnapshotSensitivity";
 import { cutSnapshotFeatureProperties } from "@/clients/maps/MapSnapshot/compileMapSnapshot/cutSnapshotFeatureProperties";
@@ -115,9 +113,7 @@ function _isColoredByPrivateColumn(
       .filter((column) => {
         return boundLocationIds.has(column.id);
       })
-      .map((column) => {
-        return column.baseColumn.id;
-      }),
+      .map(prop("baseColumn.id")),
   );
   return (
     boundLocationIds.has(colorColumnId) ||

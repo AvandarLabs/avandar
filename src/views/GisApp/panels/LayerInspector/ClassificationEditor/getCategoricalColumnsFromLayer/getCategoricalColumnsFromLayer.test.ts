@@ -1,10 +1,11 @@
 import { Model } from "@avandar/models";
+import { prop } from "@avandar/utils";
 import { describe, expect, it } from "vitest";
 import { uuid } from "$/lib/uuid";
 import { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 import { AvaDataType } from "$/models/datasets/AvaDataType/AvaDataType";
 import { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
-import { getCategoricalLayerColumns } from "@/views/GisApp/panels/LayerInspector/ClassificationEditor/getCategoricalLayerColumns/getCategoricalLayerColumns";
+import { getCategoricalColumnsFromLayer } from "@/views/GisApp/panels/LayerInspector/ClassificationEditor/getCategoricalColumnsFromLayer/getCategoricalColumnsFromLayer";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
 import type { Concept } from "$/models/ontology/Concept/Concept";
@@ -60,7 +61,7 @@ function _makeListColumn(name: string): QueryColumn.T {
   return QueryColumn.makeFromConceptAttributes([baseColumn])[0]!;
 }
 
-describe("getCategoricalLayerColumns", () => {
+describe("getCategoricalColumnsFromLayer", () => {
   it("orders text columns before other eligible columns and deduplicates by baseColumn.id", () => {
     const lat = _makeColumn({ name: "latitude", dataType: "double" });
     const lng = _makeColumn({ name: "longitude", dataType: "double" });
@@ -99,23 +100,15 @@ describe("getCategoricalLayerColumns", () => {
       },
     };
 
-    const result = getCategoricalLayerColumns(layer);
+    const result = getCategoricalColumnsFromLayer(layer);
 
-    expect(
-      result.textColumns.map((col) => {
-        return col.id;
-      }),
-    ).toEqual([facilityType.id]);
-    expect(
-      result.otherColumns.map((col) => {
-        return col.id;
-      }),
-    ).toEqual([tier.id, active.id]);
-    expect(
-      result.allColumns.map((col) => {
-        return col.id;
-      }),
-    ).toEqual([facilityType.id, tier.id, active.id]);
+    expect(result.textColumns.map(prop("id"))).toEqual([facilityType.id]);
+    expect(result.otherColumns.map(prop("id"))).toEqual([tier.id, active.id]);
+    expect(result.allColumns.map(prop("id"))).toEqual([
+      facilityType.id,
+      tier.id,
+      active.id,
+    ]);
   });
 
   it("excludes bound geometryColumn from eligible columns", () => {
@@ -138,13 +131,9 @@ describe("getCategoricalLayerColumns", () => {
       },
     };
 
-    const result = getCategoricalLayerColumns(layer);
+    const result = getCategoricalColumnsFromLayer(layer);
 
-    expect(
-      result.allColumns.map((col) => {
-        return col.id;
-      }),
-    ).toEqual([district.id]);
+    expect(result.allColumns.map(prop("id"))).toEqual([district.id]);
   });
 
   it("returns empty lists for area-aggregation and buffer bindings", () => {
@@ -187,8 +176,8 @@ describe("getCategoricalLayerColumns", () => {
       },
     };
 
-    expect(getCategoricalLayerColumns(gridLayer).allColumns).toEqual([]);
-    expect(getCategoricalLayerColumns(bufferLayer).allColumns).toEqual([]);
+    expect(getCategoricalColumnsFromLayer(gridLayer).allColumns).toEqual([]);
+    expect(getCategoricalColumnsFromLayer(bufferLayer).allColumns).toEqual([]);
   });
 
   it("excludes bound lat/lng and geometry columns even when queryColumns and sourceColumns hold distinct QueryColumn.Ids for the same baseColumn.id", () => {
@@ -224,9 +213,7 @@ describe("getCategoricalLayerColumns", () => {
       },
     };
     expect(
-      getCategoricalLayerColumns(latLngLayer).allColumns.map((c) => {
-        return c.id;
-      }),
+      getCategoricalColumnsFromLayer(latLngLayer).allColumns.map(prop("id")),
     ).toEqual([category.id]);
 
     const geomLayerBase = MapLayer.createArea("Areas");
@@ -247,9 +234,7 @@ describe("getCategoricalLayerColumns", () => {
       },
     };
     expect(
-      getCategoricalLayerColumns(geomLayer).allColumns.map((c) => {
-        return c.id;
-      }),
+      getCategoricalColumnsFromLayer(geomLayer).allColumns.map(prop("id")),
     ).toEqual([category.id]);
   });
 
@@ -263,20 +248,14 @@ describe("getCategoricalLayerColumns", () => {
     };
 
     expect(
-      getCategoricalLayerColumns(layer, { isPlacesLayer: true }).allColumns.map(
-        (c) => {
-          return c.id;
-        },
-      ),
+      getCategoricalColumnsFromLayer(layer, {
+        isPlacesLayer: true,
+      }).allColumns.map(prop("id")),
     ).toEqual([category.id]);
-    const nonPlacesColumns = getCategoricalLayerColumns(layer, {
+    const nonPlacesColumns = getCategoricalColumnsFromLayer(layer, {
       isPlacesLayer: false,
     }).allColumns;
-    expect(
-      nonPlacesColumns.map((c) => {
-        return c.id;
-      }),
-    ).toEqual([placeId.id, category.id]);
+    expect(nonPlacesColumns.map(prop("id"))).toEqual([placeId.id, category.id]);
   });
 
   it("excludes place_id on a places layer however it is aliased, and offers the same columns on an ordinary dataset", () => {
@@ -298,7 +277,7 @@ describe("getCategoricalLayerColumns", () => {
         isPlacesLayer: boolean;
       }>,
     ): QueryColumn.Id[] => {
-      return getCategoricalLayerColumns(
+      return getCategoricalColumnsFromLayer(
         {
           ...base,
           source: {
@@ -308,9 +287,7 @@ describe("getCategoricalLayerColumns", () => {
           },
         },
         { isPlacesLayer: options.isPlacesLayer },
-      ).allColumns.map((column) => {
-        return column.id;
-      });
+      ).allColumns.map(prop("id"));
     };
 
     [aliasedPlaceId, renamedPlaceId].forEach((placeIdColumn) => {

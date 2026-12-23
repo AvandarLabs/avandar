@@ -1,12 +1,10 @@
 import { Model } from "@avandar/models";
 import { VirtualPlacesStore as PlacesStore } from "@/clients/places/VirtualPlacesStore/VirtualPlacesStore";
-import { CategoricalControls } from "@/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalControls";
 import { ClassificationColorModeSelect } from "@/views/GisApp/panels/LayerInspector/ClassificationEditor/ClassificationColorModeSelect";
+import { ClassificationDataControls } from "@/views/GisApp/panels/LayerInspector/ClassificationEditor/ClassificationDataControls";
 import css from "@/views/GisApp/panels/LayerInspector/ClassificationEditor/ClassificationEditor.module.css";
 import { ClassificationEditorHeader } from "@/views/GisApp/panels/LayerInspector/ClassificationEditor/ClassificationEditorHeader";
-import { ClassificationHistogram } from "@/views/GisApp/panels/LayerInspector/ClassificationEditor/ClassificationHistogram/ClassificationHistogram";
-import { GraduatedControls } from "@/views/GisApp/panels/LayerInspector/ClassificationEditor/GraduatedControls/GraduatedControls";
-import { NoDataControls } from "@/views/GisApp/panels/LayerInspector/ClassificationEditor/NoDataControls";
+import { ClassificationModeControls } from "@/views/GisApp/panels/LayerInspector/ClassificationEditor/ClassificationModeControls";
 import { useClassificationCardinalityController } from "@/views/GisApp/panels/LayerInspector/ClassificationEditor/useClassificationCardinalityController";
 import { getPlacesLayerDatasetId } from "@/views/GisApp/places/getPlacesLayerDatasetId/getPlacesLayerDatasetId";
 import { useKnownPlacesDatasetIds } from "@/views/GisApp/places/useKnownPlacesDatasetIds";
@@ -27,58 +25,6 @@ type Props = {
   onLayerChange: LayerChangeHandler;
   onBack: () => void;
 };
-
-type ModeControlsOptions = Readonly<{
-  props: Readonly<Props>;
-  color: MapLayer.Color;
-  isPlacesLayer: boolean;
-  controller: ReturnType<typeof useClassificationCardinalityController>;
-}>;
-
-function _getManualBreaks(
-  options: Readonly<{ layer: MapLayer.T; color: MapLayer.Color }>,
-): number[] {
-  const { layer, color } = options;
-  if (color.type === "graduated" && color.classification.method === "manual") {
-    return [...color.classification.breaks];
-  }
-  return layer.legend.breaks
-    .map(({ upper }) => {
-      return upper;
-    })
-    .filter((value): value is number => {
-      return value !== undefined;
-    });
-}
-
-function _renderModeControls(options: ModeControlsOptions): ReactNode {
-  const { props, color, isPlacesLayer, controller } = options;
-  const { displayedLayer: layer } = controller;
-  if (color.type === "graduated") {
-    return (
-      <GraduatedControls
-        layer={layer}
-        color={color}
-        manualBreaks={_getManualBreaks({ layer, color })}
-        classifiedValueDomain={props.classifiedValueDomain}
-        onLayerChange={props.onLayerChange}
-      />
-    );
-  }
-  if (color.type === "categorical") {
-    return (
-      <CategoricalControls
-        layer={layer}
-        isPlacesLayer={isPlacesLayer}
-        isAwaitingDefaultColumn={controller.isAwaitingDefaultColumn}
-        isAggregated={props.isAggregated}
-        onColumnChange={controller.onCategoryColumnChange}
-        onLayerChange={props.onLayerChange}
-      />
-    );
-  }
-  return null;
-}
 
 /**
  * Places are stored as virtual datasets, so only a virtual dataset can still
@@ -101,8 +47,13 @@ function useEditorPlacesStatus(layer: MapLayer.T): EditorPlacesStatus {
 }
 
 /** Focused editor for layer color classification and normalization. */
-export function ClassificationEditor(props: Readonly<Props>): ReactNode {
-  const { layer, onLayerChange } = props;
+export function ClassificationEditor({
+  layer,
+  classifiedValueDomain,
+  isAggregated,
+  onLayerChange,
+  onBack,
+}: Readonly<Props>): ReactNode {
   const placesStatus = useEditorPlacesStatus(layer);
   const isPlacesLayer = placesStatus !== "notPlaces";
   const controller = useClassificationCardinalityController({
@@ -110,14 +61,14 @@ export function ClassificationEditor(props: Readonly<Props>): ReactNode {
     placesStatus,
     onLayerChange,
   });
-  const { displayedLayer, onDisplayedLayerChange } = controller;
+  const { displayedLayer } = controller;
   if (displayedLayer.symbology.type === "heatmap") {
     return null;
   }
   const { color } = displayedLayer.symbology;
   return (
     <div className={css.classificationEditor}>
-      <ClassificationEditorHeader onBack={props.onBack} />
+      <ClassificationEditorHeader onBack={onBack} />
       <ClassificationColorModeSelect
         layer={layer}
         colorType={color.type}
@@ -126,17 +77,15 @@ export function ClassificationEditor(props: Readonly<Props>): ReactNode {
         onProvisionalCategoriesChange={controller.onProvisionalCategoriesChange}
         onLayerChange={onLayerChange}
       />
-      {_renderModeControls({ props, color, isPlacesLayer, controller })}
-      <NoDataControls
-        layer={displayedLayer}
-        onLayerChange={onDisplayedLayerChange}
+      <ClassificationModeControls
+        controller={controller}
+        color={color}
+        isPlacesLayer={isPlacesLayer}
+        isAggregated={isAggregated}
+        classifiedValueDomain={classifiedValueDomain}
+        onLayerChange={onLayerChange}
       />
-      {color.type !== "single" && (
-        <ClassificationHistogram
-          entries={displayedLayer.legend.entries}
-          isCategorical={color.type === "categorical"}
-        />
-      )}
+      <ClassificationDataControls controller={controller} color={color} />
     </div>
   );
 }

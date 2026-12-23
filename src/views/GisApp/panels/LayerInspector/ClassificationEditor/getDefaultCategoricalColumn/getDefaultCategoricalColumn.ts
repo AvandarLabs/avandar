@@ -1,5 +1,5 @@
 import type { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
-import type { CategoricalLayerColumns } from "@/views/GisApp/panels/LayerInspector/ClassificationEditor/getCategoricalLayerColumns/getCategoricalLayerColumns";
+import type { CategoricalLayerColumns } from "@/views/GisApp/panels/LayerInspector/ClassificationEditor/getCategoricalColumnsFromLayer/getCategoricalColumnsFromLayer";
 
 type CandidateRank = {
   tier: 0 | 1 | 2;

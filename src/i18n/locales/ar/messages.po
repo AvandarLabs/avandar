@@ -119,7 +119,7 @@ msgstr "اسم لوحة التحكم"
 
 #: src/components/VisualizationContainer/useCategorySplitChartInput/useCategorySplitChartInput.ts
 #: src/views/GisApp/GisAppExportSurfaces.tsx
-#: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalClassList.tsx
+#: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalClassList/OtherCategoryRow.tsx
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalColumnSelect.tsx
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/ClassificationHistogram/ClassificationHistogram.tsx
 #: src/views/GisApp/panels/LegendPanel/MapLegend/MapLegendGroup/LegendEntries.tsx
@@ -272,7 +272,7 @@ msgid "0 rows"
 msgstr "0 صفوف"
 
 #. placeholder {0}: category.value
-#: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalClassList.tsx
+#: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalClassList/CategoricalClassList.tsx
 msgid "{0} label"
 msgstr ""
 
@@ -1082,9 +1082,9 @@ msgstr "لا يمكن أن يتجاوز عنوان URL المخصص {0} حرفً
 
 #. placeholder {0}: props.totalDistinctCount
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalClassList.tsx
-msgid "Showing top {visibleCount} of {0} values. Remaining values are grouped "
-"as Other."
-msgstr ""
+#~ msgid "Showing top {visibleCount} of {0} values. Remaining values are grouped "
+#~ "as Other."
+#~ msgstr ""
 
 #: src/views/GisApp/panels/LayerInspector/DataSection/CrsOverrideField/CrsOverrideField.tsx
 msgid "Source CRS"
@@ -1421,7 +1421,7 @@ msgstr "جارٍ إصلاح الاستعلام…"
 msgid "Only workspace admins can publish to the web."
 msgstr "يمكن لمسؤولي مساحة العمل فقط النشر على الويب."
 
-#: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalClassList.tsx
+#: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalClassList/OtherCategoryRow.tsx
 msgid "Other color"
 msgstr "لون آخر"
 
@@ -1679,7 +1679,7 @@ msgstr "تم تحديث مجموعة الأدوار"
 msgid "Small"
 msgstr "صغير"
 
-#: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalControls.tsx
+#: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalQueryError/CategoricalQueryError.tsx
 msgid "Could not load category values."
 msgstr ""
 
@@ -2151,7 +2151,7 @@ msgstr "البيانات الوصفية"
 
 #: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardStatusActions.tsx
 #: src/lib/plugins/vizs/PluginVizPlaceholder/PluginVizPlaceholder.tsx
-#: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalControls.tsx
+#: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalQueryError/CategoricalQueryError.tsx
 #: src/views/GisApp/panels/MapStatusCard/MapErrorStatus.tsx
 #: src/views/GisApp/panels/MapStatusCard/MapStatusContent.tsx
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginInstallWizard/ConfirmContentItemRow.tsx
@@ -3414,10 +3414,10 @@ msgstr "شريط أدوات مستكشف البيانات: {toolbarCommands}"
 msgid "Health information detected"
 msgstr "تم الكشف عن معلومات صحية"
 
-#: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalClassList.tsx
-#~ msgid "Showing top {visibleCount} of {totalDistinctCount} values. Remaining "
-#~ "values are grouped as Other."
-#~ msgstr ""
+#: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalClassList/CategoricalClassList.tsx
+msgid "Showing top {visibleCount} of {totalDistinctCount} values. Remaining "
+"values are grouped as Other."
+msgstr ""
 
 #: src/views/DataManagerApp/ResyncDatasetsBlock/ResyncDatasetCard.tsx
 msgid "Dataset deleted successfully"
@@ -10172,7 +10172,7 @@ msgid "Only some people can open this case. Teammates on this case without "
 msgstr "يمكن لبعض الأشخاص فقط فتح هذه الحالة. سيرى أعضاء الفريق في هذه الحالة "
 "الذين لا يملكون صلاحية الوصول «غير متاح»."
 
-#: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalClassList.tsx
+#: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalClassList/CategoricalClassList.tsx
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/ClassificationColorModeSelect.tsx
 msgid "Categories"
 msgstr "الفئات"
@@ -10880,7 +10880,7 @@ msgid "Sort direction"
 msgstr "اتجاه الترتيب"
 
 #. placeholder {0}: category.value
-#: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalClassList.tsx
+#: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalClassList/CategoricalClassList.tsx
 msgid "{0} color"
 msgstr ""
 
@@ -14282,7 +14282,7 @@ msgstr "مجموعات البيانات المفتوحة"
 msgid "Add a table of the top 10 rows of {datasetName}"
 msgstr "أضف جدولًا لأعلى 10 صفوف من {datasetName}"
 
-#: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalClassList.tsx
+#: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalClassList/OtherCategoryRow.tsx
 msgid "Other label"
 msgstr ""
 

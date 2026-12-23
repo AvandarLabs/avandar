@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@/test-utils";
 import {
@@ -53,39 +54,42 @@ vi.mock(
   },
 );
 
-vi.mock("@/clients/queries/ColumnDistinctValues/useColumnCardinalities", () => {
-  return {
-    useColumnCardinalities: (options: {
-      enabled?: boolean;
-      hasPendingFilters?: boolean;
-    }) => {
-      mockState.lastCardinalityOptions = options;
-      if (options.enabled === false) {
+vi.mock(
+  "@/clients/queries/ColumnDistinctValues/useColumnCardinalities/useColumnCardinalities",
+  () => {
+    return {
+      useColumnCardinalities: (options: {
+        enabled?: boolean;
+        hasPendingFilters?: boolean;
+      }) => {
+        mockState.lastCardinalityOptions = options;
+        if (options.enabled === false) {
+          return {
+            data: undefined,
+            isSuccess: false,
+            isPending: true,
+            isLoading: false,
+            isError: false,
+            fetchStatus: "idle",
+          };
+        }
         return {
-          data: undefined,
-          isSuccess: false,
-          isPending: true,
-          isLoading: false,
-          isError: false,
-          fetchStatus: "idle",
+          data: mockState.cardinalityData,
+          isSuccess: mockState.cardinalityIsSuccess,
+          isPending:
+            !mockState.cardinalityIsSuccess && !mockState.cardinalityIsError,
+          isLoading:
+            !mockState.cardinalityIsSuccess && !mockState.cardinalityIsError,
+          isError: mockState.cardinalityIsError,
+          fetchStatus:
+            mockState.cardinalityIsSuccess || mockState.cardinalityIsError
+              ? "idle"
+              : "fetching",
         };
-      }
-      return {
-        data: mockState.cardinalityData,
-        isSuccess: mockState.cardinalityIsSuccess,
-        isPending:
-          !mockState.cardinalityIsSuccess && !mockState.cardinalityIsError,
-        isLoading:
-          !mockState.cardinalityIsSuccess && !mockState.cardinalityIsError,
-        isError: mockState.cardinalityIsError,
-        fetchStatus:
-          mockState.cardinalityIsSuccess || mockState.cardinalityIsError
-            ? "idle"
-            : "fetching",
-      };
-    },
-  };
-});
+      },
+    };
+  },
+);
 
 vi.mock(
   "@/clients/queries/ColumnDistinctValues/useColumnDistinctValues",
@@ -268,11 +272,10 @@ describe("ClassificationEditor categorical regression fixes", () => {
       type: "queryColumn",
       column: facilityType.id,
     });
-    expect(
-      color?.categories.map((c) => {
-        return c.value;
-      }),
-    ).toEqual(["Clinic", "Hospital"]);
+    expect(color?.categories.map(prop("value"))).toEqual([
+      "Clinic",
+      "Hospital",
+    ]);
   });
 
   it("keeps manual column selection authoritative while cardinality is pending and falls back cleanly on cardinality error", () => {

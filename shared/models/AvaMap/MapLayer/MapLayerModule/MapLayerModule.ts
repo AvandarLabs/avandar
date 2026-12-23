@@ -124,15 +124,12 @@ function _getClassifiedColorColumnId(
 
 /** Query column ids required by paint rules regardless of popup trimming. */
 function _getPaintColumnIds(layer: MapLayerRead): QueryColumn.Id[] {
-  const columnIds: QueryColumn.Id[] = [];
-  if (layer.disputedStatusColumn?.type === "queryColumn") {
-    columnIds.push(layer.disputedStatusColumn.column);
-  }
-  const classifiedColorColumnId = _getClassifiedColorColumnId(layer);
-  if (classifiedColorColumnId) {
-    columnIds.push(classifiedColorColumnId);
-  }
-  return columnIds;
+  return [
+    layer.disputedStatusColumn?.type === "queryColumn"
+      ? layer.disputedStatusColumn.column
+      : undefined,
+    _getClassifiedColorColumnId(layer),
+  ].filter(isDefined);
 }
 
 /** Constructors, defaults, and binding helpers for map layers. */
@@ -374,8 +371,10 @@ export const MapLayerModule = {
         return column ? QueryColumn.getDerivedColumnName(column) : undefined;
       })
       .filter(isDefined);
-    return extraNames.reduce<string[]>((acc, name) => {
-      return acc.includes(name) ? acc : [...acc, name];
+    return extraNames.reduce<string[]>((propertyNames, name) => {
+      return propertyNames.includes(name)
+        ? propertyNames
+        : [...propertyNames, name];
     }, popupNames);
   },
 };

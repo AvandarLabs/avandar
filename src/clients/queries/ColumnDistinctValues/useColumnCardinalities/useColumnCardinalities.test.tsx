@@ -9,7 +9,7 @@ import { renderHook, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { uuid } from "$/lib/uuid";
 import { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
-import { useColumnCardinalities } from "@/clients/queries/ColumnDistinctValues/useColumnCardinalities";
+import { useColumnCardinalities } from "@/clients/queries/ColumnDistinctValues/useColumnCardinalities/useColumnCardinalities";
 import { getDefaultCategoricalColumn } from "@/views/GisApp/panels/LayerInspector/ClassificationEditor/getDefaultCategoricalColumn/getDefaultCategoricalColumn";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
@@ -235,7 +235,7 @@ describe("useColumnCardinalities", () => {
       },
       {
         initialProps: {
-          cols: [country, facilityType] as readonly QueryColumn.T[],
+          cols: [country, facilityType],
         },
         wrapper: _makeWrapper(queryClient),
       },

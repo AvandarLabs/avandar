@@ -1,4 +1,5 @@
 import { Model } from "@avandar/models";
+import { prop } from "@avandar/utils";
 import { uuid } from "$/lib/uuid";
 import { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
 import { getPlacesLayerDatasetId } from "@/views/GisApp/places/getPlacesLayerDatasetId/getPlacesLayerDatasetId";
@@ -33,15 +34,13 @@ export function isPlaceIdColumn(column: QueryColumn.T): boolean {
  * it to keep `place_id` out of anything a reader sees. Only call it for a
  * places layer: another dataset's `place_id` is an ordinary column.
  */
-export function getPlaceIdColumns(layer: MapLayer.T): QueryColumn.T[] {
+export function getPlaceIdColumnsFromLayer(layer: MapLayer.T): QueryColumn.T[] {
   const columns = [
     ...layer.source.queryColumns,
     ...(layer.source.sourceColumns ?? []),
   ];
   const placeIdBaseIds = new Set(
-    columns.filter(isPlaceIdColumn).map((column) => {
-      return column.baseColumn.id;
-    }),
+    columns.filter(isPlaceIdColumn).map(prop("baseColumn.id")),
   );
   return columns.filter((column) => {
     return placeIdBaseIds.has(column.baseColumn.id);

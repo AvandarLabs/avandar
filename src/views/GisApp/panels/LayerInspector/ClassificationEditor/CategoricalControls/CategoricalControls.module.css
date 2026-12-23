@@ -1,40 +1,5 @@
-.categoricalClassRow {
-  align-items: center;
-  display: flex;
-  gap: var(--mantine-spacing-xs);
-}
-
-/* Same footprint as an `sm` input, so the swatch lines up with its label. */
-.categoricalClassSwatch {
-  border: 1px solid var(--ava-border-default);
-  border-radius: var(--mantine-radius-sm);
-  flex: none;
-  height: calc(2.25rem * var(--mantine-scale));
-  width: calc(2.25rem * var(--mantine-scale));
-}
-
-.categoricalClassLabel {
-  flex: 1;
-}
-
-.categoricalClassCount {
-  color: var(--mantine-color-dimmed);
-  flex: none;
-  font-size: var(--mantine-font-size-xs);
-  font-variant-numeric: tabular-nums;
-  min-width: 2rem;
-  text-align: right;
-}
-
 .categoricalCaption {
   color: var(--mantine-color-dimmed);
   font-size: var(--mantine-font-size-xs);
   margin: 0;
-}
-
-.categoricalErrorRow {
-  align-items: center;
-  display: flex;
-  gap: var(--mantine-spacing-xs);
-  justify-content: space-between;
 }

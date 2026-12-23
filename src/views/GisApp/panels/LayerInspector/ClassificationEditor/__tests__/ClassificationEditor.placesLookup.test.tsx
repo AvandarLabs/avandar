@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import {
   QueryClient,
   QueryClientProvider,
@@ -164,9 +165,7 @@ function _getOfferedColumnNames(): Array<string | null> {
   fireEvent.click(screen.getByRole("combobox", { name: "Column" }));
   return screen
     .getAllByRole("option", { hidden: true })
-    .map((option) => {
-      return option.textContent;
-    })
+    .map(prop("textContent"))
     .filter((label) => {
       return label === "place_id" || label === "name";
     });

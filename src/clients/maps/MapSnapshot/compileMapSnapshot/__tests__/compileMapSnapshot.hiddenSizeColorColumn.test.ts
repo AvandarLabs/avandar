@@ -1,4 +1,5 @@
 import { prop } from "@avandar/utils";
+import { match } from "ts-pattern";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
 import { createTextQueryColumn } from "@/clients/maps/MapSnapshot/compileMapSnapshot/compileMapSnapshot.fixtures";
@@ -54,10 +55,12 @@ function _createColor(
     column: options.colorColumn.id,
   } as const;
   const noData = { color: "#ced4da", label: "" };
-  switch (options.colorType) {
-    case "single":
+  return match(options.colorType)
+    .returnType<MapLayer.Color>()
+    .with("single", () => {
       return { type: "single", color: "#0072b2" };
-    case "categorical":
+    })
+    .with("categorical", () => {
       return {
         type: "categorical",
         value,
@@ -65,7 +68,8 @@ function _createColor(
         other: { color: "#969696", label: "Other" },
         noData,
       };
-    case "graduated":
+    })
+    .with("graduated", () => {
       return {
         type: "graduated",
         value,
@@ -75,7 +79,8 @@ function _createColor(
         noData,
         classLabels: [undefined, undefined],
       };
-  }
+    })
+    .exhaustive();
 }
 
 /** A point layer sized by `cases`, colored by it, and hiding it, by default. */

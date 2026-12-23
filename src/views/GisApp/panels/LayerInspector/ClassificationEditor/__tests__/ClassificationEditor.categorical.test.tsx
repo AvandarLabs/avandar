@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { uuid } from "$/lib/uuid";
 import { fireEvent, render, screen } from "@/test-utils";
@@ -59,19 +60,22 @@ vi.mock(
     };
   },
 );
-vi.mock("@/clients/queries/ColumnDistinctValues/useColumnCardinalities", () => {
-  return {
-    useColumnCardinalities: () => {
-      return {
-        data: mockState.cardinalityData,
-        isSuccess: mockState.cardinalityIsSuccess,
-        isPending: !mockState.cardinalityIsSuccess,
-        isError: false,
-        fetchStatus: mockState.cardinalityIsSuccess ? "idle" : "fetching",
-      };
-    },
-  };
-});
+vi.mock(
+  "@/clients/queries/ColumnDistinctValues/useColumnCardinalities/useColumnCardinalities",
+  () => {
+    return {
+      useColumnCardinalities: () => {
+        return {
+          data: mockState.cardinalityData,
+          isSuccess: mockState.cardinalityIsSuccess,
+          isPending: !mockState.cardinalityIsSuccess,
+          isError: false,
+          fetchStatus: mockState.cardinalityIsSuccess ? "idle" : "fetching",
+        };
+      },
+    };
+  },
+);
 vi.mock(
   "@/clients/queries/ColumnDistinctValues/useColumnDistinctValues",
   () => {
@@ -147,7 +151,6 @@ describe("ClassificationEditor categorical color", () => {
       [facilityType.id, 4],
     ]);
     const harness = _renderStateful(layer);
-
     fireEvent.click(screen.getByRole("combobox", { name: "Color mode" }));
     fireEvent.click(
       screen.getByRole("option", { name: "Categories", hidden: true }),
@@ -155,11 +158,11 @@ describe("ClassificationEditor categorical color", () => {
 
     const updated = harness.getLayer();
     expect(updated.geoBinding).toEqual(layer.geoBinding);
-    expect(
-      updated.source.queryColumns.map((col) => {
-        return col.id;
-      }),
-    ).toEqual([lat.id, lng.id, facilityType.id]);
+    expect(updated.source.queryColumns.map(prop("id"))).toEqual([
+      lat.id,
+      lng.id,
+      facilityType.id,
+    ]);
     expect(updated.symbology).toMatchObject({
       color: {
         type: "categorical",

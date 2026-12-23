@@ -12,7 +12,7 @@ type Props = {
 export function ClassificationHistogram({
   entries,
   isCategorical = false,
-}: Props): ReactNode {
+}: Readonly<Props>): ReactNode {
   const { t } = useLingui();
   const values = entries.filter(({ type }) => {
     return type === "value";

@@ -1,0 +1,12 @@
+.categoricalErrorRow {
+  align-items: center;
+  display: flex;
+  gap: var(--mantine-spacing-xs);
+  justify-content: space-between;
+}
+
+.categoricalCaption {
+  color: var(--mantine-color-dimmed);
+  font-size: var(--mantine-font-size-xs);
+  margin: 0;
+}

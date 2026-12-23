@@ -1,4 +1,4 @@
-import { isNumber, propEq } from "@avandar/utils";
+import { isDefined, isNumber, propEq } from "@avandar/utils";
 import { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
 import { MapLayerSpatialFeatureProperties } from "@/clients/maps/MapLayerSpatialQuery/MapLayerSpatialQuery.constants";
 import { classifyLayerValues } from "@/views/GisApp/layers/classifyLayerValues/classifyLayerValues";
@@ -105,32 +105,32 @@ function _buildCategoryLegendEntries({
   counts: readonly number[];
   noDataCount: number;
 }): MapLayer.LegendEntry[] {
-  const entries: MapLayer.LegendEntry[] = [];
-  color.categories.forEach((category, index) => {
+  const categoryEntries = color.categories.map((category, index) => {
     const normalizedCategoryValue = category.value.trim();
-    if (normalizedCategoryValue === "") {
-      return;
-    }
-    entries.push({
-      type: "value",
-      color: category.color,
-      label: category.label.trim() || normalizedCategoryValue,
-      count: counts[index] ?? 0,
-    });
+    return normalizedCategoryValue === ""
+      ? undefined
+      : {
+          type: "value" as const,
+          color: category.color,
+          label: category.label.trim() || normalizedCategoryValue,
+          count: counts[index] ?? 0,
+        };
   });
   const otherCount = counts.at(-1) ?? 0;
-  if (otherCount > 0) {
-    entries.push({
-      type: "value",
-      color: color.other.color,
-      label: color.other.label.trim(),
-      count: otherCount,
-    });
-  }
-  if (noDataCount > 0) {
-    entries.push({ type: "noData", ...color.noData, count: noDataCount });
-  }
-  return entries;
+  return [
+    ...categoryEntries,
+    otherCount > 0
+      ? {
+          type: "value" as const,
+          color: color.other.color,
+          label: color.other.label.trim(),
+          count: otherCount,
+        }
+      : undefined,
+    noDataCount > 0
+      ? { type: "noData" as const, ...color.noData, count: noDataCount }
+      : undefined,
+  ].filter(isDefined);
 }
 
 /** Classifies configured categories in author order, followed by Other. */

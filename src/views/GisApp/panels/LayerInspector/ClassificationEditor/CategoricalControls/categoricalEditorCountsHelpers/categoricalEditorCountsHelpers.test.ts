@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   getCategoricalEditorCounts,
   getUncountedCategoryValues,
-} from "@/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/getCategoricalEditorCounts/getCategoricalEditorCounts";
+} from "@/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/categoricalEditorCountsHelpers/categoricalEditorCountsHelpers";
 import type { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 import type { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
 import type { ColumnDistinctValuesResult } from "@/clients/queries/ColumnDistinctValues/ColumnDistinctValues.types";

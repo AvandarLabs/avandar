@@ -10,8 +10,6 @@ import type { StructuredQuery } from "$/models/queries/StructuredQuery/Structure
 import type { ColumnDistinctValuesResult } from "@/clients/queries/ColumnDistinctValues/ColumnDistinctValues.types";
 import type { UseQueryResult } from "@tanstack/react-query";
 
-export { COLUMN_DISTINCT_VALUES_QUERY_KEY };
-
 /** Options for {@link useColumnDistinctValues}. */
 export type UseColumnDistinctValuesOptions = Readonly<{
   dataSource: QueryDataSource.T | undefined;
@@ -27,6 +25,26 @@ export type UseColumnDistinctValuesOptions = Readonly<{
   enabled?: boolean;
 }>;
 
+/** Keys the query by primitive source, column, and filter signatures. */
+function _buildQueryKey(
+  options: UseColumnDistinctValuesOptions,
+): readonly unknown[] {
+  const { dataSource, column, limit, search, values } = options;
+  return [
+    COLUMN_DISTINCT_VALUES_QUERY_KEY,
+    dataSource?.id,
+    column ? QueryColumn.getSourceColumnName(column) : undefined,
+    column?.baseColumn.dataType,
+    limit,
+    search ?? "",
+    makeFilterKeyFromFilters({
+      filters: options.filters,
+      hasPendingFilters: options.hasPendingFilters,
+    }),
+    ...(values ? [values] : []),
+  ];
+}
+
 /**
  * Queries the top distinct non-null values and counts for one column on a
  * `QueryDataSource`, cancelling stale requests automatically via `signal`.
@@ -40,10 +58,6 @@ export function useColumnDistinctValues(
   const { dataSource, column, limit, search, values, filters, sourceColumns } =
     options;
   const queryClient = useContext(QueryClientContext) ?? AvaQueryClient;
-  const serializedFilters = makeFilterKeyFromFilters({
-    filters,
-    hasPendingFilters: options.hasPendingFilters,
-  });
   const isEnabled =
     options.enabled !== false &&
     !options.hasPendingFilters &&
@@ -55,16 +69,7 @@ export function useColumnDistinctValues(
       /* oxlint-disable-next-line @tanstack/query/exhaustive-deps --
          Keyed by primitive source/column/filter signatures so parent
          re-renders never refetch. */
-      queryKey: [
-        COLUMN_DISTINCT_VALUES_QUERY_KEY,
-        dataSource?.id,
-        column ? QueryColumn.getSourceColumnName(column) : undefined,
-        column?.baseColumn.dataType,
-        limit,
-        search ?? "",
-        serializedFilters,
-        ...(values ? [values] : []),
-      ],
+      queryKey: _buildQueryKey(options),
       enabled: isEnabled,
       queryFn: ({ signal }) => {
         return runColumnDistinctValuesQuery({

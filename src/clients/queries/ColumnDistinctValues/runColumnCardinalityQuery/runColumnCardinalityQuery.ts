@@ -1,10 +1,8 @@
 import { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
-import {
-  buildColumnCardinalitySql,
-  MAX_CARDINALITY_COLUMNS,
-} from "@/clients/queries/ColumnDistinctValues/buildColumnCardinalitySql/buildColumnCardinalitySql";
+import { buildColumnCardinalitySql } from "@/clients/queries/ColumnDistinctValues/buildColumnCardinalitySql/buildColumnCardinalitySql";
 import { makeColumnQueryRelation } from "@/clients/queries/ColumnDistinctValues/makeColumnQueryRelation";
 import { parseColumnCardinalityRow } from "@/clients/queries/ColumnDistinctValues/parseColumnCardinalityRow/parseColumnCardinalityRow";
+import { sortUniqueCardinalityColumns } from "@/clients/queries/ColumnDistinctValues/runColumnCardinalityQuery/sortUniqueCardinalityColumns";
 import type { QueryDataSource } from "$/models/queries/QueryDataSource/QueryDataSource";
 import type { QueryResult } from "$/models/queries/QueryResult/QueryResult";
 import type { StructuredQuery } from "$/models/queries/StructuredQuery/StructuredQuery";
@@ -37,27 +35,6 @@ async function _defaultRunQuery(
   const { WorkspaceQuerySession } =
     await import("@/clients/qetl/WorkspaceQuerySession/WorkspaceQuerySession");
   return WorkspaceQuerySession.runQuery(params);
-}
-
-/** Deduplicates by source column name, sorts alphabetically, and caps at 50. */
-export function sortUniqueCardinalityColumns(
-  columns: readonly QueryColumn.T[],
-): QueryColumn.T[] {
-  const bySourceName = new Map<string, QueryColumn.T>();
-  columns.forEach((column) => {
-    const sourceName = QueryColumn.getSourceColumnName(column);
-    if (!bySourceName.has(sourceName)) {
-      bySourceName.set(sourceName, column);
-    }
-  });
-  return [...bySourceName.entries()]
-    .sort(([nameA], [nameB]) => {
-      return nameA.localeCompare(nameB);
-    })
-    .slice(0, MAX_CARDINALITY_COLUMNS)
-    .map(([, column]) => {
-      return column;
-    });
 }
 
 /**

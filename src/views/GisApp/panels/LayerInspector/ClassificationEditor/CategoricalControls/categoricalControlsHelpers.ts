@@ -1,5 +1,6 @@
+import { propEq } from "@avandar/utils";
 import { makeFilterKeyFromFilters } from "@/clients/queries/ColumnDistinctValues/makeFilterKeyFromFilters";
-import { getCategoricalLayerColumns } from "@/views/GisApp/panels/LayerInspector/ClassificationEditor/getCategoricalLayerColumns/getCategoricalLayerColumns";
+import { getCategoricalColumnsFromLayer } from "@/views/GisApp/panels/LayerInspector/ClassificationEditor/getCategoricalColumnsFromLayer/getCategoricalColumnsFromLayer";
 import type { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 import type { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
 
@@ -21,7 +22,7 @@ export function needsCategoricalAutoPopulate(
 /**
  * Stable filter signature used to guard auto-population against filter races.
  */
-export function serializeLayerFiltersKey(layer: MapLayer.T): string {
+export function makeFiltersKeyFromLayer(layer: MapLayer.T): string {
   // Saved filters only, so pending edits never produce the pending key.
   return makeFilterKeyFromFilters({
     filters: layer.source.filters,
@@ -44,10 +45,8 @@ export function findActiveCategoricalColumn(
     return undefined;
   }
   const columnId = color.value.column;
-  const eligibleColumns = getCategoricalLayerColumns(layer, {
+  const eligibleColumns = getCategoricalColumnsFromLayer(layer, {
     isPlacesLayer,
   }).allColumns;
-  return eligibleColumns.find((column) => {
-    return column.id === columnId;
-  });
+  return eligibleColumns.find(propEq("id", columnId));
 }

@@ -261,7 +261,7 @@ function _getPropertyNameSets(snapshot: MapSnapshot): string[][] {
     return JSON.stringify(Object.keys(feature.properties ?? {}).sort());
   });
   return [...new Set(nameSets)].map((nameSet) => {
-    return JSON.parse(nameSet) as string[];
+    return JSON.parse(nameSet);
   });
 }
 

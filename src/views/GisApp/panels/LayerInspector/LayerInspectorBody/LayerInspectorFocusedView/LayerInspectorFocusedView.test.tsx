@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@/test-utils";
 import { makePointLayerFixture } from "@/views/GisApp/panels/LayerInspector/ClassificationEditor/__tests__/ClassificationEditor.categorical.fixtures";
-import { LayerInspectorFocusedView } from "@/views/GisApp/panels/LayerInspector/LayerInspectorBody/LayerInspectorFocusedView";
+import { LayerInspectorFocusedView } from "@/views/GisApp/panels/LayerInspector/LayerInspectorBody/LayerInspectorFocusedView/LayerInspectorFocusedView";
 import type { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 import type { LayerChangeHandler } from "@/views/GisApp/panels/LayerInspector/LayerInspector";
 import type { ReactElement } from "react";
@@ -27,19 +27,22 @@ vi.mock(
   },
 );
 // Column counts stay pending, so a Categories switch is held as unconfirmed.
-vi.mock("@/clients/queries/ColumnDistinctValues/useColumnCardinalities", () => {
-  return {
-    useColumnCardinalities: () => {
-      return {
-        data: undefined,
-        isSuccess: false,
-        isPending: true,
-        isError: false,
-        fetchStatus: "fetching",
-      };
-    },
-  };
-});
+vi.mock(
+  "@/clients/queries/ColumnDistinctValues/useColumnCardinalities/useColumnCardinalities",
+  () => {
+    return {
+      useColumnCardinalities: () => {
+        return {
+          data: undefined,
+          isSuccess: false,
+          isPending: true,
+          isError: false,
+          fetchStatus: "fetching",
+        };
+      },
+    };
+  },
+);
 vi.mock(
   "@/clients/queries/ColumnDistinctValues/useColumnDistinctValues",
   () => {

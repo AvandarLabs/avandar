@@ -1,4 +1,5 @@
 import { Model } from "@avandar/models";
+import { prop } from "@avandar/utils";
 import { describe, expect, it } from "vitest";
 import { uuid } from "$/lib/uuid";
 import { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
@@ -87,11 +88,12 @@ describe("MapLayerUpdates categorical color helpers", () => {
     });
 
     expect(updated.geoBinding).toEqual(layer.geoBinding);
-    expect(
-      updated.source.queryColumns.map((col) => {
-        return col.id;
-      }),
-    ).toEqual([lat.id, lng.id, layer.source.queryColumns[2]!.id, district.id]);
+    expect(updated.source.queryColumns.map(prop("id"))).toEqual([
+      lat.id,
+      lng.id,
+      layer.source.queryColumns[2]!.id,
+      district.id,
+    ]);
     expect(updated.symbology).toMatchObject({
       color: {
         type: "categorical",

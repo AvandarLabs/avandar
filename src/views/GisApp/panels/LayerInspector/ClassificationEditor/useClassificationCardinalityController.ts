@@ -1,17 +1,16 @@
+import { propEq } from "@avandar/utils";
 import { useEffect } from "react";
-import { useColumnCardinalities } from "@/clients/queries/ColumnDistinctValues/useColumnCardinalities";
+import { useColumnCardinalities } from "@/clients/queries/ColumnDistinctValues/useColumnCardinalities/useColumnCardinalities";
 import { MapLayerData } from "@/views/GisApp/layers/MapLayerData/MapLayerData";
 import { MapLayerUpdates } from "@/views/GisApp/layers/MapLayerUpdates/MapLayerUpdates";
 import { needsCategoricalAutoPopulate } from "@/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/categoricalControlsHelpers";
-import { getCategoricalLayerColumns } from "@/views/GisApp/panels/LayerInspector/ClassificationEditor/getCategoricalLayerColumns/getCategoricalLayerColumns";
+import { getCategoricalColumnsFromLayer } from "@/views/GisApp/panels/LayerInspector/ClassificationEditor/getCategoricalColumnsFromLayer/getCategoricalColumnsFromLayer";
 import { getDefaultCategoricalColumn } from "@/views/GisApp/panels/LayerInspector/ClassificationEditor/getDefaultCategoricalColumn/getDefaultCategoricalColumn";
-import {
-  useProvisionalCategories,
-  withProvisionalCategories,
-} from "@/views/GisApp/panels/LayerInspector/ClassificationEditor/useProvisionalCategories";
+import { withProvisionalCategories } from "@/views/GisApp/panels/LayerInspector/ClassificationEditor/useProvisionalCategories/provisionalCategoriesHelpers";
+import { useProvisionalCategories } from "@/views/GisApp/panels/LayerInspector/ClassificationEditor/useProvisionalCategories/useProvisionalCategories";
 import type { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 import type { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
-import type { ProvisionalCategories } from "@/views/GisApp/panels/LayerInspector/ClassificationEditor/useProvisionalCategories";
+import type { ProvisionalCategories } from "@/views/GisApp/panels/LayerInspector/ClassificationEditor/useProvisionalCategories/provisionalCategoriesHelpers";
 import type { LayerChangeHandler } from "@/views/GisApp/panels/LayerInspector/LayerInspector";
 
 /**
@@ -69,17 +68,14 @@ function _needsLegacyIneligibleRebind(
     return false;
   }
   const columnId = layer.symbology.color.value.column;
-  const isBoundColumn = (column: QueryColumn.T): boolean => {
-    return column.id === columnId;
-  };
-  const eligibleColumns = getCategoricalLayerColumns(layer, {
+  const eligibleColumns = getCategoricalColumnsFromLayer(layer, {
     isPlacesLayer: placesStatus === "places",
   }).allColumns;
   return (
     eligibleColumns.length > 0 &&
-    !eligibleColumns.some(isBoundColumn) &&
+    !eligibleColumns.some(propEq("id", columnId)) &&
     [...layer.source.queryColumns, ...(layer.source.sourceColumns ?? [])].some(
-      isBoundColumn,
+      propEq("id", columnId),
     )
   );
 }
@@ -89,7 +85,7 @@ function _getDefaultColumn(
 ): QueryColumn.T | undefined {
   const { layer, placesStatus, cardinality } = options;
   return getDefaultCategoricalColumn({
-    columns: getCategoricalLayerColumns(layer, {
+    columns: getCategoricalColumnsFromLayer(layer, {
       isPlacesLayer: placesStatus !== "notPlaces",
     }),
     countsByColumnId: cardinality.counts,
@@ -107,20 +103,23 @@ function useProvisionalCategoriesCommit(
   const { provisional, onProvisionalChange, onLayerChange } = options;
   const canCommit = provisional !== undefined && options.cardinality.isSettled;
   const column = canCommit ? _getDefaultColumn(options) : undefined;
-  useEffect(() => {
-    if (!canCommit) {
-      return;
-    }
-    onProvisionalChange(undefined);
-    if (column) {
-      onLayerChange((current) => {
-        return withProvisionalCategories({
-          layer: current,
-          provisional: { ...provisional, column },
+  useEffect(
+    function commitProvisionalCategories() {
+      if (!canCommit) {
+        return;
+      }
+      onProvisionalChange(undefined);
+      if (column) {
+        onLayerChange((currentLayer) => {
+          return withProvisionalCategories({
+            layer: currentLayer,
+            provisional: { ...provisional, column },
+          });
         });
-      });
-    }
-  }, [canCommit, column, onLayerChange, onProvisionalChange, provisional]);
+      }
+    },
+    [canCommit, column, onLayerChange, onProvisionalChange, provisional],
+  );
 }
 
 function useLegacyIneligibleRebind(
@@ -131,16 +130,22 @@ function useLegacyIneligibleRebind(
     options.needsLegacyRebind && options.cardinality.isSettled
       ? _getDefaultColumn(options)
       : undefined;
-  useEffect(() => {
-    if (!column) {
-      return;
-    }
-    onLayerChange((current) => {
-      return _needsLegacyIneligibleRebind({ layer: current, placesStatus })
-        ? MapLayerUpdates.withCategoryColumn({ layer: current, column })
-        : current;
-    });
-  }, [column, onLayerChange, placesStatus]);
+  useEffect(
+    function rebindIneligibleCategoryColumn() {
+      if (!column) {
+        return;
+      }
+      onLayerChange((currentLayer) => {
+        return _needsLegacyIneligibleRebind({
+          layer: currentLayer,
+          placesStatus,
+        })
+          ? MapLayerUpdates.withCategoryColumn({ layer: currentLayer, column })
+          : currentLayer;
+      });
+    },
+    [column, onLayerChange, placesStatus],
+  );
 }
 
 /**
@@ -155,7 +160,7 @@ function useSettledCardinality(
   }>,
 ): SettledCardinality {
   const { layer, isPlacesLayer, shouldFetch } = options;
-  const { textColumns, otherColumns } = getCategoricalLayerColumns(layer, {
+  const { textColumns, otherColumns } = getCategoricalColumnsFromLayer(layer, {
     isPlacesLayer,
   });
   const candidatePool = textColumns.length > 0 ? textColumns : otherColumns;

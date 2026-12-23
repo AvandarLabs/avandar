@@ -1,3 +1,4 @@
+import { prop, propEq } from "@avandar/utils";
 import type { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 import type { ColumnDistinctValuesResult } from "@/clients/queries/ColumnDistinctValues/ColumnDistinctValues.types";
 import type { CategoricalColor } from "@/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/categoricalControlsHelpers";
@@ -97,11 +98,7 @@ export function getUncountedCategoryValues(
   if (!distinctData?.hasMore) {
     return [];
   }
-  const countedValues = new Set(
-    distinctData.values.map((entry) => {
-      return entry.value;
-    }),
-  );
+  const countedValues = new Set(distinctData.values.map(prop("value")));
   return _getCategoryValues(color).filter((value) => {
     return !countedValues.has(value);
   });
@@ -119,9 +116,7 @@ export function getCategoricalEditorCounts(
   options: Readonly<CategoricalEditorCountsOptions>,
 ): CategoricalEditorCounts {
   const { color, legendEntries, isAggregated } = options;
-  const valueEntries = legendEntries.filter((entry) => {
-    return entry.type === "value";
-  });
+  const valueEntries = legendEntries.filter(propEq("type", "value"));
   const isLegendAligned =
     color.categories.length > 0 &&
     color.categories.every((category, index) => {

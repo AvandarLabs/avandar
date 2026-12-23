@@ -11,7 +11,7 @@ import { FeatureInspectorSingleView } from "@/views/GisApp/panels/FeatureInspect
 import { useSeenCategoryValueNames } from "@/views/GisApp/panels/FeatureInspector/useSeenCategoryValueNames";
 import { getPlacesLayerDatasetId } from "@/views/GisApp/places/getPlacesLayerDatasetId/getPlacesLayerDatasetId";
 import {
-  getPlaceIdColumns,
+  getPlaceIdColumnsFromLayer,
   PLACE_ID_COLUMN_NAME,
 } from "@/views/GisApp/places/withPlaceIdColumn/withPlaceIdColumn";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
@@ -134,7 +134,9 @@ function _getPlaceIdNames(layer: MapLayer.T): readonly string[] {
   return [
     ...new Set([
       PLACE_ID_COLUMN_NAME,
-      ...getPlaceIdColumns(layer).map(QueryColumn.getDerivedColumnName),
+      ...getPlaceIdColumnsFromLayer(layer).map(
+        QueryColumn.getDerivedColumnName,
+      ),
     ]),
   ];
 }

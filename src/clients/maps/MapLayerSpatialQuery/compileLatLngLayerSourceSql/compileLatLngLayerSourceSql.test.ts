@@ -29,7 +29,7 @@ function _createBigIntColoredLayer(): MapLayer.T {
     ...template,
     id: uuid<QueryColumn.Id>(),
     baseColumn: { ...template.baseColumn, name: "tier", dataType: "bigint" },
-  } as QueryColumn.T;
+  };
   return {
     ...layer,
     source: {
@@ -101,7 +101,7 @@ describe("compileLatLngLayerSourceSql", () => {
     const source = _compile({
       ...layer,
       source: { ...layer.source, queryColumns },
-    } as MapLayer.T)!;
+    })!;
 
     expect(source.sql).toContain(`AS "${source.categoryValueName}"`);
     expect(

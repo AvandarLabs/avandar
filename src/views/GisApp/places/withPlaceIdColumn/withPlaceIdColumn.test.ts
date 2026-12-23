@@ -1,4 +1,5 @@
 import { Model } from "@avandar/models";
+import { propEq } from "@avandar/utils";
 import { describe, expect, it } from "vitest";
 import { uuid } from "$/lib/uuid";
 import { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
@@ -103,9 +104,7 @@ describe("withPlaceIdColumn", () => {
   });
 
   it("still carries place_id when the layer queries it under another name", () => {
-    const placeIdColumn = DATASET_COLUMNS.find((column) => {
-      return column.name === "place_id";
-    })!;
+    const placeIdColumn = DATASET_COLUMNS.find(propEq("name", "place_id"))!;
     const layer = withPlaceIdColumn({
       layer: {
         ...PLACES_LAYER,

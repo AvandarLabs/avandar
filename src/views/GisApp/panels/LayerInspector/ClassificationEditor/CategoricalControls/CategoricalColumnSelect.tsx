@@ -1,7 +1,7 @@
 import { useLingui } from "@lingui/react/macro";
 import { Select } from "@mantine/core";
 import { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
-import { getCategoricalLayerColumns } from "@/views/GisApp/panels/LayerInspector/ClassificationEditor/getCategoricalLayerColumns/getCategoricalLayerColumns";
+import { getCategoricalColumnsFromLayer } from "@/views/GisApp/panels/LayerInspector/ClassificationEditor/getCategoricalColumnsFromLayer/getCategoricalColumnsFromLayer";
 import type { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 import type { ComboboxData } from "@mantine/core";
 import type { ReactNode } from "react";
@@ -37,10 +37,8 @@ export function CategoricalColumnSelect({
   onColumnChange,
 }: Readonly<Props>): ReactNode {
   const { t } = useLingui();
-  const { textColumns, otherColumns, allColumns } = getCategoricalLayerColumns(
-    layer,
-    { isPlacesLayer },
-  );
+  const { textColumns, otherColumns, allColumns } =
+    getCategoricalColumnsFromLayer(layer, { isPlacesLayer });
   const data: ComboboxData =
     textColumns.length > 0 && otherColumns.length > 0
       ? [
