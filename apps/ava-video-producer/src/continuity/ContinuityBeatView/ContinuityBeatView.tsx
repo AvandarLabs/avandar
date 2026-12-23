@@ -8,6 +8,7 @@ import {
 } from "../../videoTheme/videoThemeHelpers";
 import { ContinuityContent } from "../ContinuityContent/ContinuityContent";
 import css from "./ContinuityBeatView.module.css";
+import { getReleasedContentFromBeat } from "./getReleasedContentFromBeat";
 import type { ProductSceneRenderer } from "../../storyboard/StoryFilm/ShotView";
 import type { ContinuityBeat } from "../continuitySchema/continuitySchema";
 import type { CSSProperties, ReactNode } from "react";
@@ -79,7 +80,7 @@ export function ContinuityBeatView({
         </header>
       ) : null}
       <ContinuityContent
-        content={beat.content}
+        content={getReleasedContentFromBeat(beat)}
         frame={showsProduct ? Math.max(0, frame - productDelay) : frame}
         accent={accent}
         productScene={productScene}

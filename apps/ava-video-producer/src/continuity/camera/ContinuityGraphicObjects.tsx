@@ -27,6 +27,7 @@ export function ContinuityGraphicObjects({ content, frame }: Props): ReactNode {
     frame: ContinuityTimeline.sampleStockFrame({
       frame,
       settleFrame: content.settleFrame,
+      clock: content.clock,
     }),
     width: 960,
     height: 600,

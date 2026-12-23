@@ -9,7 +9,9 @@ import { objectFlightSchema } from "../camera/objectFlight/objectFlight";
 import { ContinuityTimeline } from "../ContinuityTimeline/ContinuityTimeline";
 import { getOutlineExitDelay } from "../ContinuityToken/getOutlineExitDelay";
 import { validateBeatToken } from "../ContinuityToken/validateBeatToken";
+import { stockClockSchema } from "./stockClockSchema";
 import { validateBeatCamera } from "./validateBeatCamera";
+import { validateBeatClock } from "./validateBeatClock";
 import { validateBeatDiagrams } from "./validateBeatDiagrams";
 import { validateBeatProduct } from "./validateBeatProduct";
 import { validateBeatTransition } from "./validateBeatTransition";
@@ -145,6 +147,7 @@ const stockBeatSchema = z.strictObject({
   kind: z.literal("stock"),
   request: stockRequestSchema,
   settleFrame: frame.min(120).max(165).default(150),
+  clock: stockClockSchema.optional(),
   camera: cameraTrackSchema.optional(),
   cameraOptions: MotionSettings.motionOptionsSchema.optional(),
   flight: objectFlightSchema.optional(),
@@ -323,6 +326,7 @@ function _validateContinuityPlan(
       issue("Only a morph opens on authored bounds");
     }
     validateBeatCamera({ beat, issue });
+    validateBeatClock({ beat, issue });
     validateBeatProduct({ beat: contentBeat, issue });
     validateBeatTransition({
       beat,
