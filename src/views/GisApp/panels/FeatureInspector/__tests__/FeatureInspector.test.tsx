@@ -335,6 +335,20 @@ describe("FeatureInspector place actions", () => {
     );
   });
 
+  it("hides the category values the map computed from the cluster table when no layer is selected", () => {
+    _renderInspector({
+      feature: undefined,
+      cluster: CLUSTER,
+      layer: undefined,
+      categoryValueNames: new Map([[MapLayer.makeEmpty("Cases").id, "kind"]]),
+    });
+
+    expect(screen.getByTestId("cluster-feature-table")).toHaveAttribute(
+      "data-hidden-columns",
+      "kind",
+    );
+  });
+
   it("hides nothing from the cluster table of a dataset that is not a places dataset", () => {
     _renderInspector({
       feature: undefined,

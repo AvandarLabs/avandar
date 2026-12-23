@@ -328,3 +328,46 @@ describe("FeatureInspector popup fields removed while the drawer is open", () =>
     expect(screen.getByText("4210")).toBeInTheDocument();
   });
 });
+
+describe("FeatureInspector paint keys without the feature's own layer", () => {
+  const PAINTED_PROPERTIES = {
+    facility_type: "Clinic",
+    __avandar_category_value_label: "Ordinary",
+    __avandar_category_value_1: "3",
+    __avandar_class_index: 0,
+  };
+
+  it("hides only the paint keys when no layer is selected", () => {
+    _renderInspector({
+      layer: undefined,
+      feature: _makeFeature(PAINTED_PROPERTIES),
+      categoryValueNames: new Map([
+        [MapLayer.makeEmpty("Clinics").id, "__avandar_category_value_1"],
+      ]),
+    });
+
+    expect(screen.getByText("Clinic")).toBeInTheDocument();
+    expect(screen.getByText("Ordinary")).toBeInTheDocument();
+    expect(
+      screen.queryByText("__avandar_category_value_1"),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText("__avandar_class_index")).not.toBeInTheDocument();
+  });
+
+  it("keeps the computed category of an open feature hidden after its layer is recolored", () => {
+    const layer = MapLayer.makeEmpty("Clinics");
+    const feature = _makeFeature(PAINTED_PROPERTIES);
+    const inspector = _renderInspector({
+      layer,
+      feature,
+      categoryValueNames: new Map([[layer.id, "__avandar_category_value_1"]]),
+    });
+
+    inspector.update({ layer, feature, categoryValueNames: new Map() });
+
+    expect(screen.getByText("Clinic")).toBeInTheDocument();
+    expect(
+      screen.queryByText("__avandar_category_value_1"),
+    ).not.toBeInTheDocument();
+  });
+});

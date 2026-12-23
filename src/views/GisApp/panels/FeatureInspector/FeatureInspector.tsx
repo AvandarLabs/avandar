@@ -5,8 +5,10 @@ import { MapLayerSpatialFeatureProperties } from "@/clients/maps/MapLayerSpatial
 import { PointAggregateProperties } from "@/clients/maps/MapLayerSpatialQuery/PointAggregate/PointAggregate.constants";
 import { CanvasDrawer } from "@/components/CanvasDrawer/CanvasDrawer";
 import { ClusterFeatureTable } from "@/views/GisApp/panels/FeatureInspector/ClusterFeatureTable/ClusterFeatureTable";
+import { PAINT_PROPERTY_NAMES } from "@/views/GisApp/panels/FeatureInspector/FeatureInspector.constants";
 import { FeatureInspectorHeader } from "@/views/GisApp/panels/FeatureInspector/FeatureInspectorHeader/FeatureInspectorHeader";
 import { FeatureInspectorSingleView } from "@/views/GisApp/panels/FeatureInspector/FeatureInspectorSingleView";
+import { useSeenCategoryValueNames } from "@/views/GisApp/panels/FeatureInspector/useSeenCategoryValueNames";
 import { getPlacesLayerDatasetId } from "@/views/GisApp/places/getPlacesLayerDatasetId/getPlacesLayerDatasetId";
 import {
   getPlaceIdColumns,
@@ -99,44 +101,24 @@ function _getShownNames(
 }
 
 /**
- * Internal properties the drawer never shows, under any layer. Each copies a
- * source column or repeats a value the map already formats, so showing it
- * would repeat a field or expose a column the popup leaves out. Read only by
- * `_filterPopupProperties`.
- */
-const ALWAYS_HIDDEN_PROPERTY_NAMES: ReadonlySet<string> = new Set([
-  MapLayerSpatialFeatureProperties.denominator,
-  MapLayerSpatialFeatureProperties.disputedStatus,
-  PointAggregateProperties.abbreviated,
-]);
-
-/**
- * Drops the internal properties the drawer never shows, the keys only paint
- * reads, and every field the popup does not show.
+ * Drops the properties only paint reads and every field the popup does not
+ * show. Without a layer, only the paint properties are known.
  */
 function _filterPopupProperties(
   options: Readonly<{
     layer: MapLayer.T | undefined;
     properties: Record<string, unknown>;
-    categoryValueNames: ReadonlyMap<MapLayer.Id, string>;
+    seenCategoryNames: ReadonlySet<string>;
   }>,
 ): Record<string, unknown> {
-  const { layer, properties, categoryValueNames } = options;
-  const visibleEntries = Object.entries(properties).filter(([key]) => {
-    return !ALWAYS_HIDDEN_PROPERTY_NAMES.has(key);
-  });
-  if (!layer) {
-    return Object.fromEntries(visibleEntries);
-  }
-  const hiddenKeys = new Set([
-    MapLayerSpatialFeatureProperties.classIndex,
-    categoryValueNames.get(layer.id),
-  ]);
-  const shownNames = _getShownNames({ layer, properties });
+  const { layer, properties, seenCategoryNames } = options;
+  const shownNames = layer ? _getShownNames({ layer, properties }) : "all";
   return Object.fromEntries(
-    visibleEntries.filter(([key]) => {
+    Object.entries(properties).filter(([key]) => {
       return (
-        !hiddenKeys.has(key) && (shownNames === "all" || shownNames.has(key))
+        !PAINT_PROPERTY_NAMES.has(key) &&
+        !seenCategoryNames.has(key) &&
+        (shownNames === "all" || shownNames.has(key))
       );
     }),
   );
@@ -164,17 +146,17 @@ function _getPlaceView(
     layer: MapLayer.T | undefined;
     properties: Record<string, unknown>;
     placeActions?: PlaceFeatureActionHandlers;
-    categoryValueNames: ReadonlyMap<MapLayer.Id, string>;
+    seenCategoryNames: ReadonlySet<string>;
   }>,
 ): {
   placeTarget: PlaceFeatureTarget | undefined;
   visibleProperties: Record<string, unknown>;
 } {
-  const { layer, properties, categoryValueNames } = options;
+  const { layer, properties, seenCategoryNames } = options;
   const visibleProperties = _filterPopupProperties({
     layer,
     properties,
-    categoryValueNames,
+    seenCategoryNames,
   });
   const datasetId = getPlacesLayerDatasetId(
     layer,
@@ -196,18 +178,47 @@ function _getPlaceView(
   };
 }
 
+/**
+ * The names a cluster's table must leave out: a place's `place_id` and any
+ * category value a query computed. `undefined` when there are none.
+ */
 function _getHiddenClusterColumns({
   layer,
   placeActions,
+  seenCategoryNames,
 }: Readonly<{
   layer: MapLayer.T | undefined;
-  placeActions: PlaceFeatureActionHandlers | undefined;
+  placeActions?: PlaceFeatureActionHandlers;
+  seenCategoryNames: ReadonlySet<string>;
 }>): readonly string[] | undefined {
   const datasetId = getPlacesLayerDatasetId(
     layer,
     placeActions?.placesDatasetIds ?? NO_PLACES_DATASETS,
   );
-  return layer && datasetId ? _getPlaceIdNames(layer) : undefined;
+  const hiddenNames = [
+    ...(layer && datasetId ? _getPlaceIdNames(layer) : []),
+    ...seenCategoryNames,
+  ];
+  return hiddenNames.length > 0 ? hiddenNames : undefined;
+}
+
+/** The open feature's fields, and the columns a cluster's table leaves out. */
+function useInspectorFields(props: Readonly<Props>): ReturnType<
+  typeof _getPlaceView
+> & {
+  properties: Record<string, unknown>;
+  hiddenColumnNames: readonly string[] | undefined;
+} {
+  const seenCategoryNames = useSeenCategoryValueNames(props.categoryValueNames);
+  const properties: Record<string, unknown> = props.feature?.properties ?? {};
+  return {
+    ..._getPlaceView({ ...props, properties, seenCategoryNames }),
+    properties,
+    hiddenColumnNames: _getHiddenClusterColumns({
+      ...props,
+      seenCategoryNames,
+    }),
+  };
 }
 
 /**
@@ -218,13 +229,11 @@ function _getHiddenClusterColumns({
 export function FeatureInspector(props: Readonly<Props>): ReactNode {
   const { feature, cluster, layer, placeActions } = props;
   const { t } = useLingui();
-  const properties: Record<string, unknown> = feature?.properties ?? {};
-  const placeView = _getPlaceView({ ...props, properties });
+  const fields = useInspectorFields(props);
   const showTable = cluster !== undefined && feature === undefined;
   const title = showTable
     ? t`Features in cluster (${cluster.pointCount})`
     : t`Feature`;
-  const hiddenColumnNames = _getHiddenClusterColumns({ layer, placeActions });
 
   return (
     <CanvasDrawer opened={props.opened} canvasRef={props.canvasRef}>
@@ -242,17 +251,17 @@ export function FeatureInspector(props: Readonly<Props>): ReactNode {
               layer={layer}
               mapRef={props.mapRef}
               onRowClick={props.onRowClick}
-              hiddenColumnNames={hiddenColumnNames}
+              hiddenColumnNames={fields.hiddenColumnNames}
             />
           ) : (
             <FeatureInspectorSingleView
               showBackToTable={cluster !== undefined && feature !== undefined}
               onBackToTable={props.onBackToTable}
               onBackToList={props.onBackToList}
-              visibleProperties={placeView.visibleProperties}
-              properties={properties}
+              visibleProperties={fields.visibleProperties}
+              properties={fields.properties}
               action={layer?.popup?.action}
-              placeTarget={placeView.placeTarget}
+              placeTarget={fields.placeTarget}
               placeActions={placeActions}
             />
           )}
