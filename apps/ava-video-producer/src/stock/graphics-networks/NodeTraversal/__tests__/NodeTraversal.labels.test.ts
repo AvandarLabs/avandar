@@ -11,48 +11,61 @@ import type { NodeTraversalInput } from "../../../presets/NodeTraversal/NodeTrav
 
 const SCENES = Object.entries(TRAVERSAL_SCENES);
 
-/** Every line and arrowhead on the frame stays off every node's text. */
-function _assertLabelsClear({
-  markup,
-  row,
-}: Readonly<{ markup: string; row: string }>): void {
+/** Each line or arrowhead whose ink runs into a node's text on the frame. */
+function _getStrikes(markup: string): string[] {
   const ink = readTraversalInk(markup);
-  const strokes = [
-    ...ink.shafts,
-    ...ink.neutralHeads,
-    ...ink.trails,
-    ...ink.accentHeads,
-  ].filter((stroke) => {
-    return stroke.opacity > 0;
+  const strokes = Object.entries({
+    shaft: ink.shafts,
+    "neutral head": ink.neutralHeads,
+    trail: ink.trails,
+    "accent head": ink.accentHeads,
+  }).flatMap(([kind, kindStrokes]) => {
+    return kindStrokes
+      .filter(({ opacity }) => {
+        return opacity > 0;
+      })
+      .map((stroke) => {
+        return { kind, stroke };
+      });
   });
-  assert.ok(strokes.length > 0 && ink.labels.length > 0, `${row} paints`);
-  strokes.forEach((stroke) => {
-    ink.labels.forEach((box) => {
-      const gap = getInkGapToBox({ stroke, box });
-      assert.ok(
-        gap >= 0,
-        `${row}: the ink of ${stroke.owner} runs ${-gap} into "${box.text}" of node ${box.nodeIndex}`,
-      );
-    });
+  assert.ok(strokes.length > 0 && ink.labels.length > 0, "the frame paints");
+  return strokes.flatMap(({ kind, stroke }) => {
+    return ink.labels
+      .filter((box) => {
+        return getInkGapToBox({ stroke, box }) < 0;
+      })
+      .map((box) => {
+        return `${kind} ${stroke.owner} into "${box.text}" of node ${box.nodeIndex}`;
+      });
   });
 }
 
 SCENES.forEach(([scene, input]) => {
   test(`${scene}: no edge, trail or arrowhead strikes a node label`, () => {
     [43, 90, 150].forEach((frame) => {
-      _assertLabelsClear({
-        markup: drawTraversal({ input, frame }),
-        row: `f${frame}`,
-      });
+      assert.deepEqual(
+        _getStrikes(drawTraversal({ input, frame })),
+        [],
+        `f${frame}`,
+      );
     });
   });
 });
 
 /**
- * Sketched lines wander off their path, and a 96 px detail is wider than the
- * room between a node and the canvas edge, so neither can promise a gap.
+ * The wildest sketch wanders further than the room around a node, and a
+ * 96 px detail is wider than the room between a node and the canvas edge, so
+ * neither can promise a gap.
  */
-const NO_GAP_THEMES = ["rough-lines", "wildest-lines", "font-step-3xs-at-96"];
+const NO_GAP_THEMES = ["wildest-lines", "font-step-3xs-at-96"];
+
+/** Eight letters this large are wider than the free room at some node. */
+const NO_GAP_LONG_LABEL_THEMES = [
+  ...NO_GAP_THEMES,
+  "font-step-xl-at-36",
+  "font-step-xl-at-40",
+  "font-step-xl-at-96",
+];
 
 test("no edge strikes a node label under any theme with room for it", () => {
   NO_GAP_THEMES.forEach((name) => {
@@ -63,21 +76,74 @@ test("no edge strikes a node label under any theme with room for it", () => {
       `${name} exists`,
     );
   });
-  const smooth = TRAVERSAL_THEMES.filter(({ name }) => {
-    return !NO_GAP_THEMES.includes(name);
-  });
-  (["dense", "column"] as const).forEach((scene) => {
-    smooth.forEach((extreme) => {
-      _assertLabelsClear({
-        markup: drawTraversal({
-          input: TRAVERSAL_SCENES[scene],
-          frame: 150,
-          extreme,
-        }),
-        row: `${scene} ${extreme.name}`,
-      });
+  (["dense", "column", "long labels"] as const).forEach((scene) => {
+    TRAVERSAL_THEMES.filter(({ name }) => {
+      return scene === "long labels"
+        ? !NO_GAP_LONG_LABEL_THEMES.includes(name)
+        : !NO_GAP_THEMES.includes(name);
+    }).forEach((extreme) => {
+      const input = TRAVERSAL_SCENES[scene];
+      assert.deepEqual(
+        _getStrikes(drawTraversal({ input, frame: 150, extreme })),
+        [],
+        `${scene} ${extreme.name}`,
+      );
     });
   });
+});
+
+test("wide 36 and 40 px labels touch one arrowhead, at the node with no room", () => {
+  const input = TRAVERSAL_SCENES["long labels"];
+  ["font-step-xl-at-36", "font-step-xl-at-40"].forEach((name) => {
+    const extreme = TRAVERSAL_THEMES.find((theme) => {
+      return theme.name === name;
+    });
+    assert.ok(extreme, `${name} exists`);
+    assert.deepEqual(
+      _getStrikes(drawTraversal({ input, frame: 150, extreme })),
+      ['accent head 5 into "WWWWWWWW" of node 6'],
+      name,
+    );
+  });
+});
+
+/** Wide labels on a walk through each point in turn. */
+function _makeWideWalk(
+  points: ReadonlyArray<readonly [number, number]>,
+): NodeTraversalInput {
+  return {
+    nodes: points.map(([x, y], index) => {
+      return { x, y, label: `WWWWWWW${"ABCDE"[index]}` };
+    }),
+    edges: points.slice(1).map((_, index) => {
+      return [index, index + 1];
+    }),
+    route: points.map((_, index) => {
+      return index;
+    }),
+    showRouteLabel: false,
+  };
+}
+
+test("text slides along its node where only that clears the arrowheads", () => {
+  const input = _makeWideWalk([
+    [340, 190],
+    [340, 370],
+    [650, 200],
+    [540, 190],
+    [440, 250],
+  ]);
+  assert.deepEqual(_getStrikes(drawTraversal({ input, frame: 150 })), []);
+});
+
+test("text sits out past the arrowheads where only that clears them", () => {
+  const input = _makeWideWalk([
+    [590, 220],
+    [340, 250],
+    [590, 410],
+    [470, 240],
+  ]);
+  assert.deepEqual(_getStrikes(drawTraversal({ input, frame: 150 })), []);
 });
 
 function _getLabelBaselines(markup: string): number[] {

@@ -21,8 +21,8 @@ type Props = Readonly<{
 
 /**
  * One neutral directed edge, trimmed to both painted perimeters. Its shaft
- * draws itself in, and its arrowhead fades in only while the shaft runs the
- * arrowhead's own length, so a head never waits ahead of its line.
+ * draws itself in, and its arrowhead fades in only once the shaft's painted
+ * end touches it, so a head never waits ahead of its line.
  */
 export function TraversalEdge({
   options,
@@ -46,7 +46,7 @@ export function TraversalEdge({
     strokeWidth: scales.stroke(edge.strokeWidth),
     strokeLinecap: edge.cap,
   };
-  const headStart = neutralHead ? 1 - neutralHead.length / segment.length : 1;
+  const headStart = neutralHead ? 1 - neutralHead.contact / segment.length : 1;
   return (
     <g data-traversal-edge={`${keyed.fromIndex}-${keyed.toIndex}`}>
       <TraversalShaft layout={layout} drawn={drawn} stroke={stroke} />

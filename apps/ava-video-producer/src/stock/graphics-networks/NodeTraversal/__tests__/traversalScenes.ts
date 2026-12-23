@@ -76,6 +76,69 @@ const LONG_LABELS_INPUT: NodeTraversalInput = {
   }),
 };
 
+function _makeCrowdedInput(
+  points: ReadonlyArray<readonly [number, number]>,
+): NodeTraversalInput {
+  return {
+    nodes: points.map(([x, y], index) => {
+      return {
+        x,
+        y,
+        label: `WWWWWWW${"ABCDEFG"[index]}`,
+        detail: "M".repeat(14),
+      };
+    }),
+    edges: points.slice(1).map((_, index) => {
+      return [index, index + 1];
+    }),
+    route: points.map((_, index) => {
+      return index;
+    }),
+    showRouteLabel: false,
+  };
+}
+
+/** Wide text on close nodes, where one label covers a whole edge. */
+export const CROWDED_INPUT: NodeTraversalInput = _makeCrowdedInput([
+  [345, 244],
+  [618, 265],
+  [547, 338],
+  [398, 294],
+  [390, 402],
+  [339, 378],
+  [396, 214],
+]);
+
+/** Repeatable crowded walks: seven wide labels in a third of the canvas. */
+export function makeCrowdedInputs(count: number): NodeTraversalInput[] {
+  let seed = 7;
+  const pick = ({ from, to }: Readonly<{ from: number; to: number }>) => {
+    seed = (seed * 48271) % 2147483647;
+    return from + (seed % (to - from));
+  };
+  return Array.from({ length: count }, () => {
+    return _makeCrowdedInput(
+      Array.from({ length: 6 }).reduce<Array<readonly [number, number]>>(
+        (points) => {
+          const [x, y] = points[points.length - 1];
+          const options = Array.from({ length: 40 }, () => {
+            return [
+              pick({ from: 300, to: 660 }),
+              pick({ from: 180, to: 420 }),
+            ] as const;
+          });
+          // Far enough from the last node for a line between the two.
+          const farPoint = options.find((option) => {
+            return Math.hypot(option[0] - x, option[1] - y) > 100;
+          });
+          return [...points, farPoint ?? [x === 300 ? 660 : 300, y]];
+        },
+        [[pick({ from: 300, to: 660 }), pick({ from: 180, to: 420 })]],
+      ),
+    );
+  });
+}
+
 /** The walks the paint tests draw, by the name a failure shows. */
 export const TRAVERSAL_SCENES: Readonly<
   Record<

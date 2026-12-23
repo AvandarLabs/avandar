@@ -49,7 +49,12 @@ type PlacementOptions = Readonly<{
   reserved: readonly TraversalBox[];
 }>;
 
-type Direction = Readonly<{ x: -1 | 0 | 1; y: -1 | 0 | 1 }>;
+type Direction = Readonly<{
+  x: -1 | 0 | 1;
+  y: -1 | 0 | 1;
+  /** Sideways shift, in text widths, of text above or below its node. */
+  slide?: number;
+}>;
 
 /** Text height above and below its baseline, per unit of font size. */
 const TEXT_ASCENT = 1;
@@ -65,6 +70,14 @@ const DIRECTIONS: readonly Direction[] = [
   { x: -1, y: 1 },
   { x: 1, y: -1 },
   { x: -1, y: -1 },
+  { x: 0, y: 1, slide: 0.25 },
+  { x: 0, y: 1, slide: -0.25 },
+  { x: 0, y: -1, slide: 0.25 },
+  { x: 0, y: -1, slide: -0.25 },
+  { x: 0, y: 1, slide: 0.5 },
+  { x: 0, y: 1, slide: -0.5 },
+  { x: 0, y: -1, slide: 0.5 },
+  { x: 0, y: -1, slide: -0.5 },
 ];
 
 const ANCHORS = { "-1": "end", "0": "middle", "1": "start" } as const;
@@ -158,7 +171,11 @@ function _getPlacementBeside({
   };
   const labelY = tops[direction.y] + ascent;
   return _withBoxes({
-    x: x + direction.x * (reach + LABEL_SIDE_GAP),
+    x:
+      x +
+      direction.x * (reach + LABEL_SIDE_GAP) +
+      (direction.slide ?? 0) *
+        Math.max(text.label.width, text.detail?.width ?? 0),
     labelY,
     detailY: labelY + detailStep,
     anchor: ANCHORS[direction.x],
@@ -169,13 +186,15 @@ function _getPlacementBeside({
 function _isStruck({
   placement,
   lines,
+  clearance,
 }: Readonly<{
   placement: NodeLabelPlacement;
   lines: readonly TraversalLine[];
+  clearance: number;
 }>): boolean {
   return placement.boxes.some((box) => {
     return lines.some((line) => {
-      return getSpanFromLineInBox({ line, box, clearance: LABEL_CLEARANCE });
+      return getSpanFromLineInBox({ line, box, clearance });
     });
   });
 }
@@ -210,20 +229,21 @@ function _isFree({
   });
 }
 
-function _getMovedPlacement({
-  options,
-  index,
-  placements,
-}: Readonly<{
+type FindPlacementOptions = Readonly<{
   options: PlacementOptions;
   index: number;
-  placements: readonly NodeLabelPlacement[];
-}>): NodeLabelPlacement {
-  const { shafts, heads } = options;
-  const below = placements[index];
-  const taken = placements.flatMap((placement, other) => {
-    return other === index ? [] : placement.boxes;
-  });
+  taken: readonly TraversalBox[];
+  clearance: number;
+}>;
+
+/** The first free place around a node, or undefined when there is none. */
+function _findFreePlacement({
+  options,
+  index,
+  taken,
+  clearance,
+}: FindPlacementOptions): NodeLabelPlacement | undefined {
+  const { shafts, heads, trim } = options;
   const headLength = Math.max(
     0,
     ...heads.map(({ from, to }) => {
@@ -231,7 +251,7 @@ function _getMovedPlacement({
     }),
   );
   // Right beside the node first, then out past the arrowheads around it.
-  const rings = [options.trim, options.trim + headLength].map((perimeter) => {
+  const rings = [trim, trim + headLength].map((perimeter) => {
     return DIRECTIONS.map((direction) => {
       return _getPlacementBeside({ options, index, direction, perimeter });
     }).filter((placement) => {
@@ -242,11 +262,31 @@ function _getMovedPlacement({
     // An edge can break around a label, but its arrowhead cannot.
     return [[...shafts, ...heads], heads].flatMap((lines) => {
       return ring.filter((placement) => {
-        return !_isStruck({ placement, lines });
+        return !_isStruck({ placement, lines, clearance });
       });
     });
   });
-  return candidates[0] ?? below;
+  return candidates[0];
+}
+
+function _getMovedPlacement({
+  options,
+  index,
+  placements,
+}: Readonly<{
+  options: PlacementOptions;
+  index: number;
+  placements: readonly NodeLabelPlacement[];
+}>): NodeLabelPlacement {
+  const taken = placements.flatMap((placement, other) => {
+    return other === index ? [] : placement.boxes;
+  });
+  // A full gap first, then any place the text and the ink only just miss.
+  return (
+    _findFreePlacement({ options, index, taken, clearance: LABEL_CLEARANCE }) ??
+    _findFreePlacement({ options, index, taken, clearance: 0 }) ??
+    placements[index]
+  );
 }
 
 /**
@@ -254,8 +294,9 @@ function _getMovedPlacement({
  *
  * Text sits below its node, where the theme puts it. `useTraversalLayout`
  * calls this to move only the text an edge would strike, to the first free
- * place above, beside or diagonal to its node. Text too wide for any free
- * place keeps one that is clear of arrowheads, and the edge breaks there.
+ * place around its node. Text too wide for any free place takes one that is
+ * clear of arrowheads, and the edge breaks there. Text with no such place
+ * stays below its node, over whatever runs there.
  */
 export function getLabelPlacementsFromNodes(
   options: PlacementOptions,
@@ -265,7 +306,7 @@ export function getLabelPlacementsFromNodes(
   });
   const lines = [...options.shafts, ...options.heads];
   return below.reduce<NodeLabelPlacement[]>((placements, placement, index) => {
-    if (!_isStruck({ placement, lines })) {
+    if (!_isStruck({ placement, lines, clearance: LABEL_CLEARANCE })) {
       return placements;
     }
     const moved = _getMovedPlacement({ options, index, placements });

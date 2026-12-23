@@ -30,6 +30,8 @@ export const ARROWHEAD_HALF_WIDTH = 4;
 export const ARROWHEAD_LENGTH_PER_STROKE = 4.5;
 /** Arrowhead half width per unit of its line's stroke width. */
 export const ARROWHEAD_HALF_WIDTH_PER_STROKE = 2;
+/** Shortest run of a broken edge, per unit of stroke, that reads as a line. */
+export const MIN_RUN_PER_STROKE = 3;
 /** Clear space between a node's text and any edge, node or other text. */
 export const LABEL_CLEARANCE = 3;
 /** Space between a node's perimeter and text that starts or ends beside it. */

@@ -277,6 +277,37 @@ export function getInkGapToBox({
   return Math.min(...nearest) - stroke.halfWidth;
 }
 
+function _getDistanceToSegment({
+  point,
+  from,
+  to,
+}: Readonly<{ point: Point; from: Point; to: Point }>): number {
+  const step = { x: to.x - from.x, y: to.y - from.y };
+  const lengthSquared = step.x ** 2 + step.y ** 2;
+  const along =
+    lengthSquared === 0
+      ? 0
+      : ((point.x - from.x) * step.x + (point.y - from.y) * step.y) /
+        lengthSquared;
+  const share = Math.min(1, Math.max(0, along));
+  return Math.hypot(
+    point.x - from.x - step.x * share,
+    point.y - from.y - step.y * share,
+  );
+}
+
+/** The clear space between a line's painted end and another stroke's ink. */
+export function getInkGapFromLineEnd({
+  line,
+  other,
+}: Readonly<{ line: InkStroke; other: InkStroke }>): number {
+  const point = line.points[line.points.length - 1];
+  const distances = other.points.slice(1).map((to, index) => {
+    return _getDistanceToSegment({ point, from: other.points[index], to });
+  });
+  return Math.min(...distances) - line.halfWidth - other.halfWidth;
+}
+
 /** The nearest and farthest a stroke's line runs from a point. */
 export function getInkReachFromPoint({
   stroke,

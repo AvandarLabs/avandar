@@ -3,6 +3,7 @@ import test from "node:test";
 import { prop } from "@avandar/utils";
 import { nodeTraversalInputSchema } from "../../../presets/NodeTraversal/NodeTraversal.schema";
 import {
+  getInkGapFromLineEnd,
   getInkReachFromPoint,
   getInkSpreadFromAxis,
   readTraversalInk,
@@ -142,8 +143,8 @@ test("each hop keeps an accent arrowhead wider than its trail under every theme"
   });
 });
 
-/** The drawn length of each neutral shaft against where its head begins. */
-function _assertHeadsFollowShafts({
+/** Every arrowhead that shows touches the painted end of its shaft. */
+function _assertHeadsTouchShafts({
   ink,
   row,
 }: Readonly<{ ink: TraversalInk; row: string }>): number {
@@ -157,40 +158,41 @@ function _assertHeadsFollowShafts({
       })
       .at(-1);
     assert.ok(shaft, `${row} edge ${head.owner} has a shaft`);
-    const [base, tip] = head.points;
-    const end = shaft.points[shaft.points.length - 1];
-    const left = Math.hypot(tip.x - end.x, tip.y - end.y);
-    const length = Math.hypot(tip.x - base.x, tip.y - base.y);
+    const gap = getInkGapFromLineEnd({ line: shaft, other: head });
     assert.ok(
-      left <= length,
-      `${row} edge ${head.owner}: the arrowhead shows ${left} before its shaft`,
+      gap <= 0,
+      `${row} edge ${head.owner}: the arrowhead shows ${gap} ahead of its shaft`,
     );
   });
   return visible.length;
 }
 
-test("a neutral arrowhead never shows before its shaft reaches it", () => {
+test("a neutral arrowhead never shows before its shaft touches it", () => {
   const motions = [
-    { tempo: 1, staggerScale: 1 },
-    { tempo: 0.8, staggerScale: 3 },
-    { tempo: 1.5, staggerScale: 0 },
+    { tempo: 1, staggerScale: 1, scale: 1 },
+    { tempo: 0.8, staggerScale: 3, scale: 1 },
+    { tempo: 1.5, staggerScale: 0, scale: 3 },
   ];
-  motions.forEach((motion) => {
-    const extreme = {
-      name: `tempo ${motion.tempo} stagger ${motion.staggerScale}`,
-      themeId: "classic",
-      patches: [{ other: { video: { semantic: { motion } } } }],
-    };
-    const counts = Array.from({ length: 80 }, (_, index) => {
-      const frame = 12 + index;
-      const input = TRAVERSAL_SCENES.dense;
-      return _assertHeadsFollowShafts({
-        ink: readTraversalInk(drawTraversal({ input, frame, extreme })),
-        row: `${extreme.name} f${frame}`,
+  (["default", "dense"] as const).forEach((scene) => {
+    motions.forEach(({ scale, ...motion }) => {
+      const extreme = {
+        name: `tempo ${motion.tempo} stagger ${motion.staggerScale}`,
+        themeId: "classic",
+        patches: [
+          { other: { video: { semantic: { motion, stroke: { scale } } } } },
+        ],
+      };
+      const counts = Array.from({ length: 80 }, (_, index) => {
+        const frame = 12 + index;
+        const input = TRAVERSAL_SCENES[scene];
+        return _assertHeadsTouchShafts({
+          ink: readTraversalInk(drawTraversal({ input, frame, extreme })),
+          row: `${scene} ${extreme.name} f${frame}`,
+        });
       });
+      assert.equal(counts[0], 0, `${extreme.name} opens without arrowheads`);
+      assert.ok(Math.max(...counts) > 0, `${extreme.name} paints arrowheads`);
     });
-    assert.equal(counts[0], 0, `${extreme.name} opens without arrowheads`);
-    assert.ok(Math.max(...counts) > 0, `${extreme.name} paints arrowheads`);
   });
 });
 

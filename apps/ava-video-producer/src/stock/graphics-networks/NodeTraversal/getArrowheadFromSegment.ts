@@ -13,6 +13,8 @@ export type TraversalArrowhead = {
   /** How far the wings sit behind the tip, along the edge. */
   length: number;
   halfWidth: number;
+  /** How far behind the tip the line's painted end first touches a wing. */
+  contact: number;
 };
 
 /** Below this share of its full size a head is no wider than its line. */
@@ -52,10 +54,13 @@ export function getArrowheadFromSegment({
     x: to.x - direction.x * length,
     y: to.y - direction.y * length,
   };
+  const halfStroke = strokeWidth / 2;
+  const slant = Math.hypot(length, halfWidth);
   const side = { x: -direction.y * halfWidth, y: direction.x * halfWidth };
   return {
     path: `M${back.x + side.x} ${back.y + side.y} L${to.x} ${to.y} L${back.x - side.x} ${back.y - side.y}`,
     length,
     halfWidth,
+    contact: Math.min(length, (halfStroke * (slant + length)) / halfWidth),
   };
 }

@@ -56,32 +56,52 @@ export function getSpanFromLineInBox({
   return start < end ? { start, end } : undefined;
 }
 
+function _cutSpans({
+  spans,
+  cut,
+}: Readonly<{ spans: readonly LineSpan[]; cut: LineSpan }>): LineSpan[] {
+  return spans.flatMap(({ start, end }) => {
+    return [
+      { start, end: Math.min(end, cut.start) },
+      { start: Math.max(start, cut.end), end },
+    ].filter((span) => {
+      return span.end > span.start;
+    });
+  });
+}
+
+type GetClearSpansFromLineOptions = {
+  line: TraversalLine;
+  boxes: readonly TraversalBox[];
+  clearance: number;
+  /** Both are fractions of the line's length. */
+  visibleEnd: number;
+  minRun: number;
+};
+
 /**
- * What is left of a line once every struck box is cut out of it, in order
- * along the line. A line that strikes nothing stays whole.
+ * What is drawn of a line that breaks around the boxes it strikes, in order
+ * along the line. For example, an edge breaks around a label it cannot avoid.
+ *
+ * One run of at least `minRun` always stays before `visibleEnd`, where the
+ * line's arrowhead covers it. A box that would leave less than that is not
+ * cut out: the line passes under it instead of vanishing.
  */
 export function getClearSpansFromLine({
   line,
   boxes,
   clearance,
-}: Readonly<{
-  line: TraversalLine;
-  boxes: readonly TraversalBox[];
-  clearance: number;
-}>): LineSpan[] {
+  visibleEnd,
+  minRun,
+}: Readonly<GetClearSpansFromLineOptions>): LineSpan[] {
   return boxes.reduce<LineSpan[]>(
     (spans, box) => {
       const cut = getSpanFromLineInBox({ line, box, clearance });
-      return cut
-        ? spans.flatMap(({ start, end }) => {
-            return [
-              { start, end: Math.min(end, cut.start) },
-              { start: Math.max(start, cut.end), end },
-            ].filter((span) => {
-              return span.end > span.start;
-            });
-          })
-        : spans;
+      const broken = cut ? _cutSpans({ spans, cut }) : spans;
+      const isVisible = broken.some(({ start, end }) => {
+        return Math.min(end, visibleEnd) - start >= minRun;
+      });
+      return isVisible ? broken : spans;
     },
     [{ start: 0, end: 1 }],
   );

@@ -13,8 +13,9 @@ import {
   getEdgeOffsetFromEdges,
   getTrimmedSegmentFromPoints,
 } from "./getTrimmedSegmentFromPoints";
-import { LABEL_CLEARANCE } from "./NodeTraversal.constants";
+import { LABEL_CLEARANCE, MIN_RUN_PER_STROKE } from "./NodeTraversal.constants";
 import { getClearSpansFromLine } from "./traversalBoxes";
+import type { ResolvedSketchProfile } from "../../../videoTheme/videoTheme.types";
 import type { NodeTraversalInput } from "../../presets/NodeTraversal/NodeTraversal.schema";
 import type { TraversalArrowhead } from "./getArrowheadFromSegment";
 import type {
@@ -48,6 +49,9 @@ export function getEdgeKey({ fromIndex, toIndex }: DirectedPair): string {
   return `${fromIndex}-${toIndex}`;
 }
 
+/** The painted stroke of a neutral edge and of the trail over it. */
+type LineStrokes = Readonly<{ edge: number; route: number }>;
+
 type EdgeBody = Omit<TraversalEdgeLayout, "spans"> &
   Readonly<{ key: string; shaft: TraversalLine }>;
 
@@ -55,10 +59,12 @@ function _getEdgeBodies({
   input,
   trim,
   strokes,
+  wobble,
 }: Readonly<{
   input: NodeTraversalInput;
   trim: number;
-  strokes: Readonly<{ edge: number; route: number }>;
+  strokes: LineStrokes;
+  wobble: number;
 }>): EdgeBody[] {
   return input.edges.map(([fromIndex, toIndex]) => {
     const segment = getTrimmedSegmentFromPoints({
@@ -77,7 +83,7 @@ function _getEdgeBodies({
       shaft: {
         from: segment.from,
         to: segment.to,
-        halfWidth: Math.max(strokes.edge, strokes.route) / 2,
+        halfWidth: Math.max(strokes.edge, strokes.route) / 2 + wobble,
       },
       neutralHead: getArrowheadFromSegment({
         segment,
@@ -91,10 +97,22 @@ function _getEdgeBodies({
   });
 }
 
-/** Each arrowhead as the thick line its wings sweep. */
-function _getHeadLines(bodies: readonly EdgeBody[]): TraversalLine[] {
-  return bodies.flatMap(({ segment, shaft, neutralHead, accentHead }) => {
-    return [neutralHead, accentHead].flatMap((head) => {
+/** Each arrowhead the walk ever paints, as the thick line its wings sweep. */
+function _getHeadLines({
+  bodies,
+  route,
+}: Readonly<{
+  bodies: readonly EdgeBody[];
+  route: NodeTraversalInput["route"];
+}>): TraversalLine[] {
+  const traveled = new Set(
+    route.slice(1).map((toIndex, hopIndex) => {
+      return getEdgeKey({ fromIndex: route[hopIndex], toIndex });
+    }),
+  );
+  return bodies.flatMap(({ key, segment, shaft, ...body }) => {
+    const accentHead = traveled.has(key) ? body.accentHead : undefined;
+    return [body.neutralHead, accentHead].flatMap((head) => {
       return head
         ? [
             {
@@ -115,23 +133,34 @@ function _getHeadLines(bodies: readonly EdgeBody[]): TraversalLine[] {
 function _getEdgeLayouts({
   bodies,
   labels,
+  strokes,
 }: Readonly<{
   bodies: readonly EdgeBody[];
   labels: readonly NodeLabelPlacement[];
+  strokes: LineStrokes;
 }>): Map<string, TraversalEdgeLayout> {
   const boxes = labels.flatMap((placement) => {
     return placement.boxes;
   });
+  const minRun = Math.max(strokes.edge, strokes.route) * MIN_RUN_PER_STROKE;
   return new Map(
     bodies.map(({ key, shaft, ...body }) => {
+      const { segment, accentHead } = body;
       const spans = getClearSpansFromLine({
         line: shaft,
         boxes,
         clearance: LABEL_CLEARANCE,
+        visibleEnd: 1 - (accentHead?.length ?? 0) / segment.length,
+        minRun: minRun / segment.length,
       });
       return [key, { ...body, spans }];
     }),
   );
+}
+
+/** The furthest a hand-drawn profile moves a line off its path. */
+function _getWobble({ roughness, randomness }: ResolvedSketchProfile): number {
+  return roughness * randomness;
 }
 
 /** Measures one line of node text at the size the theme paints it. */
@@ -201,16 +230,19 @@ export function useTraversalLayout({
   const node = GraphicThemeHooks.useGraphicProps({ name: "Node", props: {} });
   const edge = GraphicThemeHooks.useGraphicProps({ name: "Edge", props: {} });
   const route = GraphicThemeHooks.useGraphicProps({ name: "Route", props: {} });
+  const { sketch } = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
   const measure = useNodeTextMeasure();
   const reserved = useReservedBoxes(reserveLabel);
+  const strokes = {
+    edge: scales.stroke(edge.strokeWidth),
+    route: scales.stroke(route.strokeWidth),
+  };
   const bodies = _getEdgeBodies({
     input,
     trim,
-    strokes: {
-      edge: scales.stroke(edge.strokeWidth),
-      route: scales.stroke(route.strokeWidth),
-    },
+    strokes,
+    wobble: Math.max(_getWobble(edge.sketch), _getWobble(sketch.shape)),
   });
   const labels = getLabelPlacementsFromNodes({
     nodes: input.nodes,
@@ -225,8 +257,8 @@ export function useTraversalLayout({
     shafts: bodies.map(({ shaft }) => {
       return shaft;
     }),
-    heads: _getHeadLines(bodies),
+    heads: _getHeadLines({ bodies, route: input.route }),
     reserved,
   });
-  return { labels, edges: _getEdgeLayouts({ bodies, labels }) };
+  return { labels, edges: _getEdgeLayouts({ bodies, labels, strokes }) };
 }
