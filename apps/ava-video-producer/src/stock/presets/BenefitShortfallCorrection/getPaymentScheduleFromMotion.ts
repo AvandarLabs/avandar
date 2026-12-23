@@ -34,7 +34,7 @@ function _getReceipt(
   motion: ScheduleMotion,
 ): Pick<PaymentSchedule, "receipt" | "appearance"> {
   const { from, length, latestEnd } = RECEIPT;
-  const to = Math.min(latestEnd, from + motion.scale(length));
+  const to = Math.min(latestEnd, Math.round(from + motion.scale(length)));
   return {
     receipt: { from, to },
     appearance: { from, to: Math.min(to, from + motion.reveal.duration) },
@@ -68,8 +68,10 @@ function _getCorrectionPace({
  * The frame every unit lands on under one theme's motion. Units received
  * first show from frame 36 and are in by 60. Corrections set out one after
  * another from frame 66 and are all in by 105, however many there are and
- * however slow the tempo. Each landing is written down here once, and every
- * mark, amount and gesture that answers it reads it from `getPaymentScene`.
+ * however slow the tempo. A landing is always on a whole frame, so the frame
+ * that changes the marks and the amounts is the first to show the unit in its
+ * well. It is written down here once, and every mark, amount and gesture that
+ * answers it reads it from `getPaymentScene`.
  */
 export function getPaymentScheduleFromMotion({
   motion,
@@ -90,7 +92,7 @@ export function getPaymentScheduleFromMotion({
       }, 0);
     return Array.from({ length: correctionUnits }, (_, unit) => {
       const from = CORRECTION.from + (numBefore + unit) * step;
-      return { from, to: from + length };
+      return { from, to: Math.round(from + length) };
     });
   });
   return {

@@ -83,50 +83,127 @@ CUE_THEMES.forEach((themeName) => {
   });
 });
 
-/** Where every unit is on each frame from its cue until it is in its well. */
+/** One unit on one frame of its way. */
+type Step = {
+  frame: number;
+  /** How far it is from where it ends up. */
+  distance: number;
+  /** Whether the frame already counts it as being in its well. */
+  isCounted: boolean;
+};
+type Way = { kind: string; steps: Step[] };
+
+const WAYS = new Map<string, Way[]>();
+
+/** Every unit from its cue to the final hold, as one input shows them. */
 function _getWays({
   name,
   themeName,
-}: Readonly<{ name: InputName; themeName: string }>): Array<
-  Array<{ frame: number; distance: number }>
-> {
+}: Readonly<{ name: InputName; themeName: string }>): Way[] {
   const frames = Array.from({ length: 77 }, (_, index) => {
     const frame = 36 + index;
     const drawn = readFrame({ frame, input: INPUTS[name], themeName });
-    return { frame, wells: drawn.payments.flatMap(prop("wells")) };
+    const wells = drawn.payments.flatMap(prop("wells"));
+    return { frame, wells, isReceiptCounted: drawn.totals[1] !== undefined };
   });
-  return frames[0].wells.map((_, unit) => {
-    const way = frames.flatMap(({ frame, wells }) => {
-      const { token, y } = wells[unit];
-      const middle = token && (token.box.top + token.box.bottom) / 2;
-      return middle === undefined
-        ? []
-        : [{ frame, distance: Math.abs(middle - y) }];
+  const { wells: settled } = frames[frames.length - 1];
+  return settled.flatMap(({ token: last }, unit) => {
+    if (!last) {
+      return [];
+    }
+    const steps = frames.flatMap(({ frame, wells, isReceiptCounted }) => {
+      const { token, isMissing } = wells[unit];
+      return token
+        ? [
+            {
+              frame,
+              // The envelope hides the lower edge at first.
+              distance: Math.abs(token.box.top - last.box.top),
+              isCounted: isReceiptCounted && !isMissing,
+            },
+          ]
+        : [];
     });
-    const landing = way.findIndex(({ distance }) => {
-      return distance < 1e-6;
-    });
-    return way.slice(0, landing + 1);
+    return [{ kind: last.kind, steps }];
   });
 }
 
-CUE_THEMES.filter((name) => {
-  // The middle of a hand-drawn well is not where its unit lands.
-  return !/lines/.test(name);
-}).forEach((themeName) => {
+/** The same, drawn once for all the rules that follow a unit on its way. */
+function _getCachedWays(
+  drawing: Readonly<{ name: InputName; themeName: string }>,
+): Way[] {
+  const key = `${drawing.name} ${drawing.themeName}`;
+  const ways = WAYS.get(key) ?? _getWays(drawing);
+  WAYS.set(key, ways);
+  return ways;
+}
+
+/** One pixel of the finished video, in canvas units. */
+const PIXEL = 960 / 1280;
+
+/** Checks that a unit is on the move until the frame it is counted on. */
+function _assertCountedOnArrival({
+  way: { kind, steps },
+  message,
+}: Readonly<{ way: Way; message: string }>): void {
+  const landing = steps.findIndex(({ distance }) => {
+    return distance < 1e-6;
+  });
+  const { frame, isCounted } = steps[landing];
+  const place = `${message}: ${kind} at f${frame}`;
+  assert.ok(isCounted, `${place} is in, but does not count yet`);
+  assert.ok(!steps[landing - 1].isCounted, `${place} counts too early`);
+  // Creeping in would look settled while the mark is still there.
+  const average = steps[0].distance / landing;
+  const lastStep = steps[landing - 1].distance;
+  const least = Math.max(PIXEL, 0.75 * average);
+  assert.ok(lastStep >= least, `${place} only moves ${lastStep} of ${least}`);
+}
+
+CUE_THEMES.forEach((themeName) => {
   test(`no unit waits on its way into its well under ${themeName}`, () => {
     (["default", "packed"] as const).forEach((name) => {
-      const ways = _getWays({ name, themeName }).filter(({ length }) => {
-        return length > 0;
-      });
+      const ways = _getCachedWays({ name, themeName });
       assert.ok(ways.length >= 4);
-      ways.forEach((way) => {
-        way.slice(1).forEach(({ frame, distance }, index) => {
-          assert.ok(distance < way[index].distance, `${name} f${frame}`);
+      ways.forEach(({ steps }) => {
+        steps.slice(1).forEach(({ frame, distance }, index) => {
+          const before = steps[index].distance;
+          const hasMoved = distance < before || before < 1e-6;
+          assert.ok(hasMoved, `${name} f${frame}`);
         });
       });
     });
   });
+
+  (["original", "correction"] as const).forEach((kind) => {
+    test(`each ${kind} unit moves until the frame it is counted on under ${themeName}`, () => {
+      (["default", "packed"] as const).forEach((name) => {
+        const ways = _getCachedWays({ name, themeName }).filter((way) => {
+          return way.kind === kind;
+        });
+        assert.ok(ways.length > 0, `${name}: no units`);
+        ways.forEach((way) => {
+          _assertCountedOnArrival({ way, message: name });
+        });
+      });
+    });
+  });
+});
+
+test("the theme's curve still shapes a unit's way into its well", () => {
+  // One curve sets out slowly, and the other one fast.
+  const [slow, fast] = ["classic", "reversing-travel"].map((themeName) => {
+    const way = _getCachedWays({ name: "default", themeName }).find(
+      ({ kind }) => {
+        return kind === "correction";
+      },
+    )!;
+    const early = way.steps.find(({ frame }) => {
+      return frame === 74;
+    })!;
+    return early.distance;
+  });
+  assert.ok(slow - fast > 2 * PIXEL, `${slow} against ${fast}`);
 });
 
 test("units received first fade in for as long as the theme reveals things", () => {

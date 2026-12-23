@@ -1,4 +1,5 @@
 import { Motion } from "../../../motion";
+import { getForwardProgress } from "../../primitives/getForwardProgress/getForwardProgress";
 import { getSteadyProgress } from "../../primitives/getSteadyProgress/getSteadyProgress";
 import { PAYMENT_LAYOUT } from "./BenefitShortfallCorrection.constants";
 import {
@@ -54,6 +55,8 @@ type Options = {
 const RECEIPT_DROP = 28;
 /** What a unit received first shows at least, however slow the reveal. */
 const FAINTEST = 0.2;
+/** How much of a unit's way goes at an even pace. The theme eases the rest. */
+const EVEN_SHARE = 0.8;
 /** How much of a correction unit is out of its envelope when it sets out. */
 const PEEK = 6;
 /** From a well down to its correction unit as that sets out. */
@@ -63,6 +66,15 @@ const RETREAT = 64;
 
 type RowOptions = Options & { schedule: PaymentSchedule; row: number };
 
+function _keepPace(progress: number): number {
+  return progress;
+}
+
+/**
+ * How far a unit is on its way. A curve that slows down to nothing would have
+ * it look settled frames before it lands, while its mark is still there. So a
+ * unit keeps up most of its pace until the very frame it is counted on.
+ */
 function _getTravel({
   frame,
   motion,
@@ -72,7 +84,12 @@ function _getTravel({
   motion: SceneMotion;
   span: { from: number; to: number };
 }>): number {
-  return getSteadyProgress({ frame, ...span, easing: motion.travel.easing });
+  const { easing } = motion.travel;
+  return Motion.mix({
+    t: EVEN_SHARE,
+    from: getSteadyProgress({ frame, ...span, easing }),
+    to: getForwardProgress({ frame, ...span, easing: _keepPace }),
+  });
 }
 
 function _getOriginalToken({
