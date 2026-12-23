@@ -59,10 +59,17 @@ function _getRowCounts(
   const configuredRowCount = knownCounts.reduce<number>((total, count) => {
     return total + (count ?? 0);
   }, 0);
+  const savedValues = color.categories.map((category) => {
+    return category.value.trim();
+  });
   return {
-    categoryCounts: color.categories.map((category) => {
-      const value = category.value.trim();
-      return value === "" ? undefined : getCount(value);
+    categoryCounts: savedValues.map((value, index) => {
+      if (value === "") {
+        return undefined;
+      }
+      // The map gives a row to the first category that matches it, so a
+      // repeated value never gets any.
+      return savedValues.indexOf(value) === index ? getCount(value) : 0;
     }),
     otherCount:
       distinctData === undefined || knownCounts.includes(undefined)

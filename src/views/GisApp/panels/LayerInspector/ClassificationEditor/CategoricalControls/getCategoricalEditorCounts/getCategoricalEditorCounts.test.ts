@@ -146,6 +146,36 @@ describe("getCategoricalEditorCounts", () => {
     ).toEqual({ categoryCounts: [60, 4], otherCount: 36 });
   });
 
+  it.each([true, undefined])(
+    "counts rows only for the first of two saved values that trim to the same text when isAggregated is %s",
+    (isAggregated) => {
+      expect(
+        getCategoricalEditorCounts({
+          color: _makeColor([" 3 ", "3"]),
+          legendEntries: [],
+          distinctData: _makeDistinctData({ counts: { "3": 7, "4": 2 } }),
+          isAggregated,
+        }),
+      ).toEqual({ categoryCounts: [7, 0], otherCount: 2 });
+    },
+  );
+
+  it("counts rows only for the first of two equal saved values outside the top values", () => {
+    expect(
+      getCategoricalEditorCounts({
+        color: _makeColor(["Hospice", "Clinic", " Hospice"]),
+        legendEntries: [],
+        distinctData: _makeDistinctData({
+          counts: { Clinic: 60, Lab: 30 },
+          totalDistinctCount: 5,
+          totalRowCount: 100,
+        }),
+        uncountedValuesData: _makeDistinctData({ counts: { Hospice: 4 } }),
+        isAggregated: true,
+      }),
+    ).toEqual({ categoryCounts: [4, 60, 0], otherCount: 36 });
+  });
+
   it("reports zero rows for a saved value no longer in the column", () => {
     expect(
       getCategoricalEditorCounts({
