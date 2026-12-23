@@ -113,8 +113,8 @@ describe("buildConcatFilter", () => {
     assert.equal(
       filter,
       [
-        "[0:v]fps=25,tpad=stop=-1:stop_mode=clone,trim=start_frame=50:end_frame=300,setpts=PTS-STARTPTS[v0]",
-        "[1:v]fps=25,tpad=stop=-1:stop_mode=clone,trim=start_frame=25:end_frame=150,setpts=PTS-STARTPTS[v1]",
+        "[0:v]fps=25,tpad=stop=1:stop_mode=clone,trim=start_frame=50:end_frame=300,setpts=PTS-STARTPTS[v0]",
+        "[1:v]fps=25,tpad=stop=1:stop_mode=clone,trim=start_frame=25:end_frame=150,setpts=PTS-STARTPTS[v1]",
         "[v0][v1]concat=n=2:v=1:a=0[v]",
       ].join(";"),
     );
@@ -143,8 +143,8 @@ describe("buildConcatFilter", () => {
     assert.equal(
       filter,
       [
-        `[0:v]fps=25,tpad=stop=-1:stop_mode=clone,trim=start_frame=0:end_frame=25,setpts=PTS-STARTPTS,${sizeFilter}[v0]`,
-        `[1:v]fps=25,tpad=stop=-1:stop_mode=clone,trim=start_frame=0:end_frame=25,setpts=PTS-STARTPTS,${sizeFilter}[v1]`,
+        `[0:v]fps=25,tpad=stop=1:stop_mode=clone,trim=start_frame=0:end_frame=25,setpts=PTS-STARTPTS,${sizeFilter}[v0]`,
+        `[1:v]fps=25,tpad=stop=1:stop_mode=clone,trim=start_frame=0:end_frame=25,setpts=PTS-STARTPTS,${sizeFilter}[v1]`,
         "[v0][v1]concat=n=2:v=1:a=0[v]",
       ].join(";"),
     );
@@ -235,11 +235,14 @@ describe("clampSegmentsToDurations", () => {
     ]);
   });
 
-  it("keeps a trim as it is when the recording's length is unknown", () => {
-    const segments = [{ trimStart: 0, trimEnd: 3 }];
-    assert.deepEqual(
-      clampSegmentsToDurations({ segments, durations: [Number.NaN] }),
-      segments,
+  it("rejects a recording whose length is unknown, since its trims cannot be checked", () => {
+    assert.throws(
+      () =>
+        clampSegmentsToDurations({
+          segments: [{ file: "one.webm", trimStart: 0, trimEnd: 3 }],
+          durations: [Number.NaN],
+        }),
+      /length of the recording "one\.webm" could not be read/,
     );
   });
 

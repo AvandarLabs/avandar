@@ -13,13 +13,18 @@ import { buildVideo } from "../lib/build-video/build-video.mjs";
 import { withTempDir } from "./helpers/with-temp-dir.mjs";
 
 /**
- * Runs `run` with a fake ffmpeg and ffprobe. Every recording is 0.2 s long.
- * `mp4Duration` and `mp4Size` are what ffprobe prints for an encoded mp4.
+ * Runs `run` with a fake ffmpeg and ffprobe. `mp4Duration` and `mp4Size` are
+ * what ffprobe prints for an encoded mp4, and `recordingDuration` what it
+ * prints for a recording.
  */
 function _withFakeMediaTools(
   root,
   run,
-  { mp4Duration = "0.200000", mp4Size = "320x200" } = {},
+  {
+    mp4Duration = "0.200000",
+    mp4Size = "320x200",
+    recordingDuration = "0.200000",
+  } = {},
 ) {
   const fakeFfmpeg = join(root, "fake-ffmpeg.mjs");
   const fakeFfprobe = join(root, "fake-ffprobe.mjs");
@@ -34,7 +39,7 @@ function _withFakeMediaTools(
       "const isSizeProbe = process.argv.includes('stream=width,height');",
       "const isMp4 = process.argv.at(-1).endsWith('.mp4');",
       `const mp4Output = isSizeProbe ? "${mp4Size}" : "${mp4Duration}";`,
-      "const recordingOutput = isSizeProbe ? '320x200' : '0.200000';",
+      `const recordingOutput = isSizeProbe ? "320x200" : "${recordingDuration}";`,
       "console.log(isMp4 ? mp4Output : recordingOutput);",
       "",
     ].join("\n"),
@@ -118,6 +123,18 @@ describe("buildVideo trims and promotion", () => {
     withTempDir((root) => {
       const { caught, mp4 } = _rebuildDemo({ root, trimStart: 2, trimEnd: 3 });
       assert.match(caught.message, /starts its trim at 2 s/);
+      assert.equal(caught.priorVideoUntouched, true);
+      assert.equal(mp4, "prior-mp4");
+    });
+  });
+
+  it("keeps the earlier video when a recording's length cannot be read", () => {
+    withTempDir((root) => {
+      const { caught, mp4 } = _rebuildDemo({
+        root,
+        media: { recordingDuration: "N/A" },
+      });
+      assert.match(caught?.message ?? "", /"seg\.webm" could not be read/);
       assert.equal(caught.priorVideoUntouched, true);
       assert.equal(mp4, "prior-mp4");
     });

@@ -11,15 +11,18 @@ function _padNumber(value) {
 
 /**
  * Ends each segment's trim no later than its recording does, given the
- * recordings' `durations` in seconds, in segment order (NaN when unknown). A capture's own trims
+ * recordings' `durations` in seconds, in segment order. A capture's own trims
  * can overshoot by a few milliseconds, and hand-edited ones by any amount.
- * Throws when a trim starts after its recording has ended.
+ * Throws when a trim starts after its recording has ended, or when a duration
+ * is not a finite number, because no trim could be checked against it.
  */
 export function clampSegmentsToDurations({ segments, durations }) {
   return segments.map((segment, index) => {
     const duration = durations[index];
     if (!Number.isFinite(duration)) {
-      return segment;
+      throw new Error(
+        `The length of the recording "${segment.file}" could not be read. If it plays, copying it with "ffmpeg -i <recording> -c copy <new file>" writes the length.`,
+      );
     }
     if (segment.trimStart >= duration) {
       throw new Error(
@@ -164,8 +167,9 @@ export function buildConcatFilter(segments, fps = 25) {
     ? `,${_buildSizeFilter(targetViewport)}`
     : "";
   const chains = active.map((entry, outputIndex) => {
-    // Repeats the last frame, so rounding never leaves the plan a frame short.
-    const pad = "tpad=stop=-1:stop_mode=clone";
+    // Repeats the last frame once, so rounding never leaves the plan a frame
+    // short. More would show footage that was never recorded.
+    const pad = "tpad=stop=1:stop_mode=clone";
     const trim = `trim=start_frame=${entry.startFrame}:end_frame=${entry.endFrame}`;
     return `[${entry.index}:v]fps=${fps},${pad},${trim},setpts=PTS-STARTPTS${sizeFilter}[v${outputIndex}]`;
   });
