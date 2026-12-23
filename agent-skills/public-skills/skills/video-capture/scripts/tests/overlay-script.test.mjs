@@ -245,6 +245,90 @@ describe("buildOverlayScript", () => {
     assert.equal(copy.getAttribute("class"), "choice");
   });
 
+  it("zooms an image with the source the browser chose for it", () => {
+    const { overlay, getZoomScope } = runOverlayInFakePage(
+      buildOverlayScript("bug"),
+    );
+    const picture = createFakeElement({ tagName: "picture" });
+    const image = createFakeElement({
+      tagName: "img",
+      currentSrc: "https://app.test/wide.webp",
+    });
+    image.setAttribute("src", "fallback.png");
+    image.setAttribute("srcset", "narrow.png 1x");
+    image.setAttribute("alt", "Chart");
+    picture.append(createFakeElement({ tagName: "source" }), image);
+
+    overlay.zoomElement(picture, { id: "zoom-1", x: 10, y: 20 });
+
+    const zoom = getZoomScope("zoom-1");
+    const [copy] = zoom.querySelectorAll("img");
+    assert.deepEqual(zoom.querySelectorAll("source"), []);
+    assert.equal(copy.getAttribute("src"), "https://app.test/wide.webp");
+    assert.equal(copy.getAttribute("srcset"), null);
+    assert.equal(copy.getAttribute("alt"), "Chart");
+  });
+
+  it("scrolls a zoomed panel to what the app shows in it", () => {
+    const { overlay, getZoomScope } = runOverlayInFakePage(
+      buildOverlayScript("bug"),
+    );
+    const element = createFakeElement({ tagName: "section" });
+    element.append(
+      createFakeElement({ tagName: "textarea", scrollTop: 120, scrollLeft: 4 }),
+    );
+
+    overlay.zoomElement(element, { id: "zoom-1", x: 10, y: 20 });
+
+    const [copy] = getZoomScope("zoom-1").querySelectorAll("textarea");
+    assert.equal(copy.scrollTop, 120);
+    assert.equal(copy.scrollLeft, 4);
+  });
+
+  it("puts what is behind a see-through element behind its zoom", () => {
+    const { overlay, getNodes } = runOverlayInFakePage(
+      buildOverlayScript("bug"),
+    );
+    const createPanel = (color) => {
+      return createFakeElement({
+        tagName: "section",
+        computed: { "background-color": color },
+      });
+    };
+    const page = createPanel("rgb(255, 255, 255)");
+    const dark = createPanel("rgb(20, 20, 30)");
+    const tint = createPanel("rgba(255, 255, 255, 0.1)");
+    const text = createPanel("rgba(0, 0, 0, 0)");
+    const badge = createPanel("rgb(250, 200, 0)");
+    page.append(dark);
+    dark.append(tint);
+    tint.append(text, badge);
+
+    overlay.zoomElement(text, { id: "zoom-1", x: 10, y: 20 });
+    overlay.zoomElement(badge, { id: "zoom-2", x: 10, y: 400 });
+
+    assert.equal(
+      getNodes("zoom-1")[0].style.backgroundImage,
+      "linear-gradient(rgba(255, 255, 255, 0.1),rgba(255, 255, 255, 0.1)),linear-gradient(rgb(20, 20, 30),rgb(20, 20, 30))",
+    );
+    assert.equal(getNodes("zoom-2")[0].style.backgroundImage, "");
+  });
+
+  it("refuses to zoom part of an SVG, which draws nothing on its own", () => {
+    const { overlay, getNodes } = runOverlayInFakePage(
+      buildOverlayScript("bug"),
+    );
+    const label = createFakeElement({
+      tagName: "text",
+      ownerSVGElement: createFakeElement({ tagName: "svg" }),
+    });
+    assert.throws(
+      () => overlay.zoomElement(label, { id: "zoom-1", x: 10, y: 20 }),
+      /Zoom the whole <svg>/,
+    );
+    assert.deepEqual(getNodes("zoom-1"), []);
+  });
+
   it("starts a new page with the seeded caption and cursor", () => {
     const { host, getNodes } = runOverlayInFakePage(buildOverlayScript("bug"), {
       seed: {

@@ -120,17 +120,24 @@ const EMBED_TAGS = new Set([
   "portal",
 ]);
 
-/** Never drawn by the browser, and unsafe or useless in a zoom. */
+/**
+ * Never drawn by the browser, and unsafe or useless in a zoom. A `<source>`
+ * would have the browser choose an image again.
+ */
 const UNDRAWN_TAGS = new Set([
   "base",
   "link",
   "meta",
   "noscript",
   "script",
+  "source",
   "style",
   "template",
   "title",
 ]);
+
+/** Attributes that offer an image's sources. A zoom keeps the chosen one. */
+const IMAGE_SOURCE_ATTRIBUTES = new Set(["sizes", "src", "srcset"]);
 
 const VALUE_TAGS = new Set(["input", "select", "textarea"]);
 const CONTROL_TAGS = new Set(["button", "meter", "progress", ...VALUE_TAGS]);
@@ -190,11 +197,20 @@ function _createEmptyCopy(source) {
     return document.createElement("div");
   }
   const copy = document.createElementNS(source.namespaceURI, localName);
+  const chosenImage = localName === "img" ? source.currentSrc : null;
   [...source.attributes]
-    .filter(({ name }) => !DROPPED_ATTRIBUTE_PATTERN.test(name))
+    .filter(({ name }) => {
+      return (
+        !DROPPED_ATTRIBUTE_PATTERN.test(name) &&
+        !(chosenImage && IMAGE_SOURCE_ATTRIBUTES.has(name))
+      );
+    })
     .forEach((attribute) => {
       copy.setAttributeNode(attribute.cloneNode());
     });
+  if (chosenImage) {
+    copy.setAttribute("src", chosenImage);
+  }
   return copy;
 }
 
@@ -315,10 +331,11 @@ function _getDrawnChildren(source) {
 
 /**
  * Returns a copy of `source` and everything drawn inside it, as a list that
- * is empty when nothing is. Fills `pseudoRules` and `references`, which
- * `_buildZoomCopy` adds to the finished copy.
+ * is empty when nothing is. Fills the lists in `collected`: `pseudoRules` and
+ * `references`, which `_buildZoomCopy` adds to the finished copy, and
+ * `scrolls`, which only work once the copy is on the page.
  */
-function _copyDrawnNode({ source, pseudoRules, references }) {
+function _copyDrawnNode({ source, collected }) {
   if (source.nodeType === TEXT_NODE) {
     return [source.cloneNode()];
   }
@@ -345,12 +362,16 @@ function _copyDrawnNode({ source, pseudoRules, references }) {
     // The box is not a replaced element, so inline would lose its size.
     copy.style.display = "inline-block";
   }
-  _copyPseudoElements({ source, copy, pseudoRules });
-  _collectReferences({ source, computed, references });
+  _copyPseudoElements({ source, copy, pseudoRules: collected.pseudoRules });
+  _collectReferences({ source, computed, references: collected.references });
+  if (source.scrollLeft || source.scrollTop) {
+    const { scrollLeft: left, scrollTop: top } = source;
+    collected.scrolls.push({ copy, left, top });
+  }
   if (!EMBED_TAGS.has(localName) && !["canvas", "video"].includes(localName)) {
     copy.append(
       ..._getDrawnChildren(source).flatMap((child) => {
-        return _copyDrawnNode({ source: child, pseudoRules, references });
+        return _copyDrawnNode({ source: child, collected });
       }),
     );
   }
@@ -359,27 +380,27 @@ function _copyDrawnNode({ source, pseudoRules, references }) {
 }
 
 /** Copies the referenced elements that sit outside `target`, unseen. */
-function _copyOuterReferences({ target, pseudoRules, references }) {
+function _copyOuterReferences({ target, collected }) {
   const holder = document.createElementNS(SVG_NAMESPACE, "svg");
   holder.style.cssText = "position:absolute;width:0;height:0";
   // A Set visits entries added while it runs, so nested references follow.
-  references.forEach((element) => {
+  collected.references.forEach((element) => {
     if (!target.contains(element)) {
-      holder.append(
-        ..._copyDrawnNode({ source: element, pseudoRules, references }),
-      );
+      holder.append(..._copyDrawnNode({ source: element, collected }));
     }
   });
   return holder;
 }
 
-/** Builds the nodes that draw `target` as it looks now, at its own size. */
+/**
+ * Builds the `nodes` that draw `target` as it looks now, at its own size, and
+ * lists the `scrolls` to apply once they are on the page.
+ */
 function _buildZoomCopy(target) {
-  const pseudoRules = [];
-  const references = new Set();
+  const collected = { pseudoRules: [], references: new Set(), scrolls: [] };
   const { width, height } = target.getBoundingClientRect();
   const { display, position } = getComputedStyle(target);
-  const copies = _copyDrawnNode({ source: target, pseudoRules, references });
+  const copies = _copyDrawnNode({ source: target, collected });
   copies.forEach((copy) => {
     Object.assign(copy.style, {
       display: display === "inline" ? "inline-block" : display,
@@ -396,20 +417,24 @@ function _buildZoomCopy(target) {
       scale: "none",
     });
   });
-  const holder = _copyOuterReferences({ target, pseudoRules, references });
+  const holder = _copyOuterReferences({ target, collected });
   const rules = document.createElement("style");
-  rules.textContent = pseudoRules.join("\n");
-  return [rules, holder, ...copies];
+  rules.textContent = collected.pseudoRules.join("\n");
+  return { nodes: [rules, holder, ...copies], scrolls: collected.scrolls };
 }
 
-/** Returns a sizer element holding a copy of `target` scaled by `scale`. */
+/**
+ * Returns a `sizer` element holding a copy of `target` scaled by `scale`, and
+ * the `scrolls` that finish it once it is on the page.
+ */
 function _copyAtScale({ target, scale }) {
   const { width, height } = target.getBoundingClientRect();
+  const { nodes, scrolls } = _buildZoomCopy(target);
   const reset = document.createElement("div");
   reset.className = "vc-zoom-reset";
   // Two zooms can hold copies of one element. A scope each keeps their IDs
   // and generated content apart.
-  reset.attachShadow({ mode: "closed" }).append(..._buildZoomCopy(target));
+  reset.attachShadow({ mode: "closed" }).append(...nodes);
   const scaled = document.createElement("div");
   // A sub-pixel of lost width would wrap the text.
   Object.assign(scaled.style, {
@@ -425,20 +450,55 @@ function _copyAtScale({ target, scale }) {
     height: `${height * scale}px`,
   });
   sizer.appendChild(scaled);
-  return sizer;
+  return { sizer, scrolls };
+}
+
+function _isOpaqueColor(color) {
+  return color !== "" && !/^rgba|\//.test(color);
+}
+
+/**
+ * Lists the background colors that show behind `node`, nearest first, down to
+ * the first that hides everything under it.
+ */
+function _getColorsBehind(node) {
+  const parent =
+    node.assignedSlot ?? node.parentElement ?? node.getRootNode().host;
+  if (!parent) {
+    return [];
+  }
+  const color = getComputedStyle(parent).getPropertyValue("background-color");
+  return _isOpaqueColor(color)
+    ? [color]
+    : [color, ..._getColorsBehind(parent)].filter(Boolean);
+}
+
+/**
+ * Returns the CSS image that puts what is behind `target` behind its zoom, so
+ * light text from a dark panel stays readable. Empty when `target` hides it.
+ */
+function _getZoomBackdrop(target) {
+  const ownColor =
+    getComputedStyle(target).getPropertyValue("background-color");
+  return _isOpaqueColor(ownColor)
+    ? ""
+    : _getColorsBehind(target)
+        .map((color) => `linear-gradient(${color},${color})`)
+        .join(",");
 }
 
 /**
  * Mounts an inert zoom frame inside the closed shadow layer so copied text,
  * IDs, focusable controls, and roles stay invisible to app locators and focus.
  */
-function _createZoomFrame({ x, y, color }) {
+function _createZoomFrame({ x, y, color, backdrop }) {
   const frame = _createLayer({
     className: "vc-zoom",
     styles: {
       left: `${x}px`,
       top: `${y}px`,
       borderColor: color,
+      backgroundImage: backdrop,
     },
   });
   frame.inert = true;
@@ -456,11 +516,21 @@ function zoomElement(
   if (!target) {
     return null;
   }
+  if (target.ownerSVGElement) {
+    throw new Error(
+      `A zoom cannot draw a <${target.localName}> without its SVG. Zoom the whole <svg> instead.`,
+    );
+  }
   // Built before the frame, so a copy that fails leaves nothing on screen.
-  const copy = _copyAtScale({ target, scale });
+  const { sizer, scrolls } = _copyAtScale({ target, scale });
   const color = TONES[tone] ?? TONES.info;
-  const frame = _createZoomFrame({ x, y, color });
-  frame.appendChild(copy);
+  const backdrop = _getZoomBackdrop(target);
+  const frame = _createZoomFrame({ x, y, color, backdrop });
+  frame.appendChild(sizer);
+  scrolls.forEach(({ copy, left, top }) => {
+    // Instant, because the copy may have a smooth `scroll-behavior`.
+    copy.scrollTo({ left, top, behavior: "instant" });
+  });
   const nodes = [frame];
   let focusRect = _toRect(frame);
   if (label) {

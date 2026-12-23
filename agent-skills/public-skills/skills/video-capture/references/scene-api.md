@@ -76,11 +76,15 @@ when a bug needs two users or a fresh browser.
 - The overlay lives in a closed shadow root, so app CSS cannot restyle
   captions or cards and overlay text or zooms never match Playwright locators.
 - A zoom is a still copy of what the element looks like when `shot.zoom()` is
-  called: every computed style, generated content, form values, and canvas and
-  video pixels. Later changes in the app do not reach it. It is `inert`, has no
+  called: every computed style, generated content, form values, scroll
+  positions, and canvas and video pixels. Later changes in the app do not reach it. It is `inert`, has no
   scripts or inline handlers, and draws custom elements as plain boxes, so the
   app's code never runs twice. An embedded frame shows as an empty box, and a
   closed shadow root cannot be read, so its contents are missing.
+- A zoom of a see-through element gets the background color behind it, but not
+  a background image or gradient. Zoom the element that has it instead. Part of
+  an SVG cannot be zoomed alone: zoom the whole `<svg>`. Zoom a table rather
+  than one of its rows, which loses its column widths and shared borders.
 
 ## Outputs
 

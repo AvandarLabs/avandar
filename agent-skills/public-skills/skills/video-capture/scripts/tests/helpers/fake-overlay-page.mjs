@@ -149,6 +149,11 @@ class FakeElement {
     return this.shadow;
   }
 
+  scrollTo({ left, top }) {
+    this.scrollLeft = left;
+    this.scrollTop = top;
+  }
+
   /** Supports the overlay's `[data-vc]` selectors and plain tag lists. */
   querySelectorAll(selector) {
     const tagNames = selector.toUpperCase().split(", ");
