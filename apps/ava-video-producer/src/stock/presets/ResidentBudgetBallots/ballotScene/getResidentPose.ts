@@ -30,8 +30,12 @@ export type ResidentPose = {
   screenOpacity: number;
 };
 
-/** The part of a cast in which the paper moves sideways, over to the slot. */
-const SIDEWAYS = { from: 0.5, to: 0.88 } as const;
+/**
+ * The part of a cast in which the paper moves sideways, over to its mouth. It
+ * ends while the paper is still above the mouth, whatever the theme's curve
+ * is, so the paper goes straight in and never sinks out of sight beside it.
+ */
+const SIDEWAYS = { from: 0.5, to: 0.82 } as const;
 /**
  * How a paper gathers speed as it falls. It is under the row before it moves
  * sideways, and a whole sheet below the next paper before the two meet.
