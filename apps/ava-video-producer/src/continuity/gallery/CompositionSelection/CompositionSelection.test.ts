@@ -167,6 +167,9 @@ test("the previous field grouping storyboard path resolves to the same authored 
 test("vocabulary links resolve to full films and controls name actual beat schema fields", () => {
   const fields = new Set([
     "beats[].duration",
+    "beats[].titleClearBefore",
+    "beats[].transition.focus.on",
+    "evidenceRail",
     ...continuityBeatSchema.shape.transition.keyof().options.map((key) => {
       return `beats[].transition.${key}`;
     }),
@@ -180,6 +183,13 @@ test("vocabulary links resolve to full films and controls name actual beat schem
       return variant.keyof().options.map((key) => {
         return `beats[].content.${key}`;
       });
+    }),
+    ...continuityBeatSchema.shape.content.options.flatMap((variant) => {
+      return "segment" in variant.shape
+        ? variant.shape.segment.keyof().options.map((key) => {
+            return `beats[].content.segment.${key}`;
+          })
+        : [];
     }),
     ...continuityBeatSchema.shape.content.options.flatMap((variant) => {
       return "diagrams" in variant.shape
