@@ -198,7 +198,7 @@ function _getLayout({
     shareBarY,
     shareTextY,
     braceY,
-    totalY: braceY + 36,
+    totalY: braceY + 56,
     nameMaxLines,
   };
 }

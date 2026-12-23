@@ -233,14 +233,47 @@ test("the complete total label sits below the brace and inside the canvas", () =
       sceneLabels: { ...denseInput.sceneLabels, total: "W".repeat(24) },
     },
   });
-  const label = SvgTextEnvelopes.getTextElementEnvelopesFromFragment(
-    markup,
-  ).find((entry) => {
+  const texts = SvgTextEnvelopes.getTextElementEnvelopesFromFragment(markup);
+  const label = texts.find((entry) => {
     return entry.ariaLabel === "W".repeat(24);
   });
-  assert.ok(label);
+  const value = texts.find((entry) => {
+    return entry.ariaLabel === "100" && entry.fontSize >= 28;
+  });
+  const bracePath = markup.match(
+    /data-total-bracket="true"[\s\S]*?<path[^>]*\sd="([^"]+)"/,
+  );
+  assert.ok(label && value && bracePath);
+  const braceTokens = bracePath[1].match(/[MmLlHhVv]|-?\d*\.?\d+/g) ?? [];
+  const braceYs: number[] = [];
+  let braceCommand = "M";
+  let pendingX: number | undefined;
+  braceTokens.forEach((token) => {
+    if (/^[MmLlHhVv]$/.test(token)) {
+      braceCommand = token;
+      pendingX = undefined;
+      return;
+    }
+    const amount = Number(token);
+    if (braceCommand === "H" || braceCommand === "h") {
+      return;
+    }
+    if (braceCommand === "V" || braceCommand === "v") {
+      braceYs.push(amount);
+      return;
+    }
+    if (pendingX === undefined) {
+      pendingX = amount;
+      return;
+    }
+    braceYs.push(amount);
+    pendingX = undefined;
+  });
+  const braceBottom = Math.max(...braceYs);
   assert.ok(label.left >= 0 && label.right <= 960);
-  assert.ok(label.top > 470);
+  assert.ok(label.top > braceBottom);
+  assert.ok(Math.abs(label.y - value.y) <= 8);
+  assert.ok(label.right < value.left);
 });
 test("every accepted expense collection size drives its actual unfolded objects", () => {
   [2, 3, 4, 5].forEach((numExpenses) => {

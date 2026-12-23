@@ -87,7 +87,6 @@ type BracePaint = {
   xs: number[];
   ys: number[];
 };
-
 function _applyAxisToken({
   state,
   value,
@@ -102,7 +101,6 @@ function _applyAxisToken({
   }
   return undefined;
 }
-
 function _applyPointToken({
   state,
   value,
@@ -122,7 +120,6 @@ function _applyPointToken({
     ys: [...state.ys, y],
   };
 }
-
 function _applyBraceToken({
   state,
   token,
@@ -135,7 +132,6 @@ function _applyBraceToken({
     _applyAxisToken({ state, value }) ?? _applyPointToken({ state, value })
   );
 }
-
 function _getBraceEnds(markup: string): {
   left: number;
   right: number;
@@ -176,6 +172,26 @@ test("the first name and amount stay hidden at f53 and appear at contact f54", (
   assert.equal(_getLabeledText({ markup: before, label: "3" }), undefined);
   assert.ok(_getLabeledText({ markup: contact, label: "Workbook" }));
   assert.ok(_getLabeledText({ markup: contact, label: "3" }));
+});
+test("the second and third amounts stay hidden until contacts f66 and f78", () => {
+  const beforeSecond = _render({ frame: 65, input: DEFAULT_INPUT });
+  const second = _render({ frame: 66, input: DEFAULT_INPUT });
+  const beforeThird = _render({ frame: 77, input: DEFAULT_INPUT });
+  const third = _render({ frame: 78, input: DEFAULT_INPUT });
+  assert.equal(
+    _getLabeledText({ markup: beforeSecond, label: "Transport" }),
+    undefined,
+  );
+  assert.equal(_getLabeledText({ markup: beforeSecond, label: "2" }), undefined);
+  assert.ok(_getLabeledText({ markup: second, label: "Transport" }));
+  assert.ok(_getLabeledText({ markup: second, label: "2" }));
+  assert.equal(
+    _getLabeledText({ markup: beforeThird, label: "School clothing" }),
+    undefined,
+  );
+  assert.equal(_getLabeledText({ markup: beforeThird, label: "1" }), undefined);
+  assert.ok(_getLabeledText({ markup: third, label: "School clothing" }));
+  assert.ok(_getLabeledText({ markup: third, label: "1" }));
 });
 test("landed object, name and amount centers stay within 2 units from f83", () => {
   const markup = _render({ frame: 83, input: DEFAULT_INPUT });
@@ -269,4 +285,108 @@ test("changed, equal-tuple, two-column and five-column holds keep readable total
       },
     );
   });
+});
+function _boxesOverlap({
+  first,
+  second,
+}: Readonly<{
+  first: { left: number; right: number; top: number; bottom: number };
+  second: { left: number; right: number; top: number; bottom: number };
+}>): boolean {
+  return (
+    first.left < second.right &&
+    first.right > second.left &&
+    first.top < second.bottom &&
+    first.bottom > second.top
+  );
+}
+function _getColumnTexts({
+  markup,
+  fontSize,
+  labels,
+}: Readonly<{
+  markup: string;
+  fontSize: number;
+  labels: ReadonlySet<string>;
+}>) {
+  return SvgTextEnvelopes.getTextElementEnvelopesFromFragment(markup)
+    .filter((entry) => {
+      return (
+        entry.fontSize === fontSize && labels.has(entry.ariaLabel ?? "")
+      );
+    })
+    .sort((left, right) => {
+      return left.x - right.x;
+    });
+}
+test("two-column and five-column name and amount boxes stay disjoint", () => {
+  const twoColumnInput = {
+    ...DEFAULT_INPUT,
+    expenses: DEFAULT_INPUT.expenses.slice(0, 2),
+  };
+  [twoColumnInput, denseInput].forEach((input) => {
+    const markup = _render({ frame: 150, input: input });
+    const names = _getColumnTexts({
+      markup,
+      fontSize: 14,
+      labels: new Set(
+        input.expenses.map((expense) => {
+          return expense.label;
+        }),
+      ),
+    });
+    const amounts = _getColumnTexts({
+      markup,
+      fontSize: 20,
+      labels: new Set(
+        input.expenses.map((expense) => {
+          return String(expense.amount);
+        }),
+      ),
+    });
+    assert.equal(names.length, input.expenses.length);
+    assert.equal(amounts.length, input.expenses.length);
+    names.slice(1).forEach((name, index) => {
+      const previousName = names[index];
+      const previousAmount = amounts[index];
+      const amount = amounts[index + 1];
+      assert.ok(previousName && previousAmount && amount);
+      assert.equal(_boxesOverlap({ first: previousName, second: name }), false);
+      assert.equal(
+        _boxesOverlap({ first: previousAmount, second: amount }),
+        false,
+      );
+      assert.equal(
+        _boxesOverlap({ first: previousName, second: amount }),
+        false,
+      );
+    });
+  });
+});
+function _getBraceInkBottom(markup: string): number {
+  const group = markup.match(
+    /data-total-bracket="true"[\s\S]*?<path([^>]*)\sd="([^"]+)"/,
+  );
+  assert.ok(group, "The sum brace must be painted");
+  const strokeWidth = Number(
+    group[1].match(/stroke-width="([^"]+)"/)?.[1] ?? "1",
+  );
+  return _getBraceEnds(markup).bottom + strokeWidth / 2;
+}
+test("the brace tick clears the painted top of the total value", () => {
+  const twoColumnInput = {
+    ...DEFAULT_INPUT,
+    expenses: DEFAULT_INPUT.expenses.slice(0, 2),
+  };
+  ([[DEFAULT_INPUT, "6"], [changedInput, "8"], [twoColumnInput, "5"]] as const)
+    .forEach(([input, total]) => {
+      const markup = _render({ frame: 150, input: input });
+      const value = SvgTextEnvelopes.getTextElementEnvelopesFromFragment(
+        markup,
+      ).find((entry) => {
+        return entry.ariaLabel === total && entry.fontSize >= 28;
+      });
+      assert.ok(value);
+      assert.ok(_getBraceInkBottom(markup) < value.top);
+    });
 });
