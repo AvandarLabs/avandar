@@ -43,9 +43,9 @@ when a bug needs two users or a fresh browser.
 | `shot.page` | The Playwright page, for navigation and locators |
 | `shot.start()` | Cuts everything recorded before this call |
 | `shot.caption(text, { step, position })` | Shows a caption. `**bold**` is allowed; everything else is escaped. `step` adds a badge (`"Step 2"`). `position` is the preferred edge, `"bottom"` (default) or `"top"`. The caption moves to the other edge when what is in focus is under it. `caption(null)` hides it |
-| `shot.click(locator, options?)` | Glides the cursor to the element, plays the click effect, clicks. `options` go to `locator.click()` (including `position` relative to the element's padding box) |
+| `shot.click(locator, options?)` | Glides the cursor to the element, plays the click effect, clicks. `options` go to `locator.click()` (including `position` relative to the element's padding box). A target that stays covered fails before anything is drawn, unless you pass `force` |
 | `shot.type(locator, text, { delayMs })` | Clicks the field, then types at a readable pace (55 ms per key) |
-| `shot.moveTo(locator, options?)` | Glides the cursor onto an element without clicking, to point at it (honors `options.position`) |
+| `shot.moveTo(locator, options?)` | Glides the cursor onto an element without clicking, to point at it (honors `options.position`). The element may be disabled |
 | `shot.box(locator, label?, { tone, side, minWidth, id })` | Scrolls the element into view and boxes it (fails if still outside the viewport). Tones: `problem` (red), `fine` (green), `info` (blue). The default is `info` in showcase and `problem` in bug. `side` places the label: `right` (default), `left`, `top`, `bottom`. `minWidth` climbs from the element to an ancestor at least that wide, to box a whole toast when the locator found its text. Returns the id |
 | `shot.zoom(locator, { at, label, scale, tone, minWidth, id })` | Scrolls the element into view and shows a magnified copy whose top-left corner is at `at` (`{ x, y }` viewport pixels). Fails if the element stays outside the viewport. Its label sits 44 px above that corner, so leave room. `scale` defaults to 3 |
 | `shot.remove(id)` | Removes one box or zoom |
@@ -68,6 +68,11 @@ when a bug needs two users or a fresh browser.
 - Boxes, zoom frames, labels and click targets are "in focus" while shown (a
   click target for 2.5 s). A caption that would cover one moves to the other
   edge, with a short fade. Removing focus never moves a caption back mid-beat.
+- The cursor goes where Playwright will click: at `position`, or in the middle
+  of the first part of the element that shows. If that point is covered or off
+  screen, Playwright first scrolls to it with a trial hover, so the app sees the
+  mouse there before the drawn cursor arrives. If that opens a hover menu early,
+  scroll the target into the clear before the beat.
 - The overlay lives in a closed shadow root, so app CSS cannot restyle
   captions or cards and overlay text or zooms never match Playwright locators.
 - A zoom is a still copy of what the element looks like when `shot.zoom()` is

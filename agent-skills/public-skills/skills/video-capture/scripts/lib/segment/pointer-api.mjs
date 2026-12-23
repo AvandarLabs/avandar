@@ -1,5 +1,6 @@
+import { scrollToClickPoint } from "./click-point.mjs";
 import { assertSinglePage } from "./page-guards.mjs";
-import { getClickFocusRectFromTarget, scrollToClickPoint } from "./target.mjs";
+import { getClickFocusRectFromTarget } from "./target.mjs";
 
 const PRE_CLICK_SECONDS = 0.08;
 // Holds past CLICK_PEAK_SECONDS (0.20 s) plus one 25 fps frame before calling
@@ -22,9 +23,10 @@ export function createPointerApi({
   state,
   overlayState,
 }) {
-  const pointAt = async (locator, position = null) => {
+  const pointAt = async (locator, { position = null, ...options }) => {
     assertSinglePage({ name, state });
     const { rect, point } = await scrollToClickPoint({
+      ...options,
       locator,
       viewport,
       position,
@@ -36,7 +38,12 @@ export function createPointerApi({
     return { rect, point };
   };
   const click = async (locator, options = {}) => {
-    const { rect, point } = await pointAt(locator, options.position ?? null);
+    const { position, force, timeout } = options;
+    const { rect, point } = await pointAt(locator, {
+      position,
+      force,
+      timeout,
+    });
     await page.waitForTimeout(PRE_CLICK_SECONDS * 1000);
     await callOverlay("clickEffect", point.x, point.y, rect);
     state.clicks.push({ seconds: now() });
@@ -48,7 +55,10 @@ export function createPointerApi({
   return {
     /** Glides the cursor onto an element without clicking it. */
     moveTo: async (locator, options = {}) => {
-      await pointAt(locator, options.position ?? null);
+      await pointAt(locator, {
+        position: options.position,
+        canStayCovered: true,
+      });
     },
     /** Glides the cursor to the element, plays the click effect, clicks. */
     click,
