@@ -1,6 +1,5 @@
 import { Motion } from "../../../motion";
-import { getForwardProgress } from "../../primitives/getForwardProgress/getForwardProgress";
-import { getLandingEasingFromCurve } from "../../primitives/getLandingEasingFromCurve/getLandingEasingFromCurve";
+import { getSteadyProgress } from "../../primitives/getSteadyProgress/getSteadyProgress";
 import { PAYMENT_LAYOUT } from "./BenefitShortfallCorrection.constants";
 import {
   getPaymentScheduleFromMotion,
@@ -53,6 +52,8 @@ type Options = {
 
 /** How far above its well a unit received first shows up. */
 const RECEIPT_DROP = 28;
+/** What a unit received first shows at least, however slow the reveal. */
+const FAINTEST = 0.2;
 /** How much of a correction unit is out of its envelope when it sets out. */
 const PEEK = 6;
 /** From a well down to its correction unit as that sets out. */
@@ -71,11 +72,7 @@ function _getTravel({
   motion: SceneMotion;
   span: { from: number; to: number };
 }>): number {
-  return getForwardProgress({
-    frame,
-    ...span,
-    easing: getLandingEasingFromCurve(motion.travel.easing),
-  });
+  return getSteadyProgress({ frame, ...span, easing: motion.travel.easing });
 }
 
 function _getOriginalToken({
@@ -84,15 +81,17 @@ function _getOriginalToken({
   schedule,
   y,
 }: Readonly<Omit<RowOptions, "payments" | "row"> & { y: number }>) {
-  const fallen = _getTravel({ frame, motion, span: schedule.receipt });
+  const { receipt, appearance } = schedule;
+  const fallen = _getTravel({ frame, motion, span: receipt });
+  const shown = getSteadyProgress({
+    frame,
+    ...appearance,
+    easing: motion.reveal.easing,
+  });
   return {
     kind: "original" as const,
     y: Motion.mix({ t: fallen, from: y - RECEIPT_DROP, to: y }),
-    opacity: getForwardProgress({
-      frame,
-      ...schedule.appearance,
-      easing: getLandingEasingFromCurve(motion.reveal.easing),
-    }),
+    opacity: frame > appearance.from ? Math.max(FAINTEST, shown) : 0,
   };
 }
 
@@ -143,10 +142,10 @@ function _getHand({
   if (!span || !unit?.token) {
     return undefined;
   }
-  const withdrawn = getForwardProgress({
+  const withdrawn = getSteadyProgress({
     frame,
     ...span,
-    easing: getLandingEasingFromCurve(motion.depart.easing),
+    easing: motion.depart.easing,
   });
   return withdrawn === 1
     ? undefined

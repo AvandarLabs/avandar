@@ -83,6 +83,52 @@ CUE_THEMES.forEach((themeName) => {
   });
 });
 
+/** Where every unit is on each frame from its cue until it is in its well. */
+function _getWays({
+  name,
+  themeName,
+}: Readonly<{ name: InputName; themeName: string }>): Array<
+  Array<{ frame: number; distance: number }>
+> {
+  const frames = Array.from({ length: 77 }, (_, index) => {
+    const frame = 36 + index;
+    const drawn = readFrame({ frame, input: INPUTS[name], themeName });
+    return { frame, wells: drawn.payments.flatMap(prop("wells")) };
+  });
+  return frames[0].wells.map((_, unit) => {
+    const way = frames.flatMap(({ frame, wells }) => {
+      const { token, y } = wells[unit];
+      const middle = token && (token.box.top + token.box.bottom) / 2;
+      return middle === undefined
+        ? []
+        : [{ frame, distance: Math.abs(middle - y) }];
+    });
+    const landing = way.findIndex(({ distance }) => {
+      return distance < 1e-6;
+    });
+    return way.slice(0, landing + 1);
+  });
+}
+
+CUE_THEMES.filter((name) => {
+  // The middle of a hand-drawn well is not where its unit lands.
+  return !/lines/.test(name);
+}).forEach((themeName) => {
+  test(`no unit waits on its way into its well under ${themeName}`, () => {
+    (["default", "packed"] as const).forEach((name) => {
+      const ways = _getWays({ name, themeName }).filter(({ length }) => {
+        return length > 0;
+      });
+      assert.ok(ways.length >= 4);
+      ways.forEach((way) => {
+        way.slice(1).forEach(({ frame, distance }, index) => {
+          assert.ok(distance < way[index].distance, `${name} f${frame}`);
+        });
+      });
+    });
+  });
+});
+
 test("units received first fade in for as long as the theme reveals things", () => {
   const [quick, usual, slow] = ["reveal-in-2", "classic", "reveal-in-60"].map(
     (themeName) => {
