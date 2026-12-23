@@ -284,13 +284,17 @@ function _getGroup({
   return markup.slice(start, start + last.index + last[0].length);
 }
 
-/** The names and IDs of the copies, each with the clip it is seen through. */
-export function getCopyTextsFromMarkup(
-  markup: string,
-): Array<{ text: DrawnText; clip: Box | undefined }> {
+/** One text, and the clip it is seen through if there is one. */
+type ClippedText = { text: DrawnText; clip: Box | undefined };
+
+/** The names and IDs of the copies, without those of a copy left unpainted. */
+export function getCopyTextsFromMarkup(markup: string): ClippedText[] {
   const clips = _getClips(markup);
   return [...markup.matchAll(/<g([^>]*)>(?=<g data-transfer-copy=)/g)].flatMap(
     ({ 0: tag, 1: group, index }) => {
+      if (group.includes('opacity="0"')) {
+        return [];
+      }
       const card = _getGroup({ markup, start: index + tag.length });
       const clipId = group.match(/clip-path="url\(#([^)]*)\)"/)?.[1];
       return getDrawnStockPaintFromMarkup(`<svg>${card}</svg>`).texts.map(
@@ -298,6 +302,20 @@ export function getCopyTextsFromMarkup(
           return { text, clip: clipId ? clips.get(clipId) : undefined };
         },
       );
+    },
+  );
+}
+
+/** The names and IDs on the folio's cover, under any clip they share. */
+export function getCoverTextsFromMarkup(markup: string): ClippedText[] {
+  const start = markup.indexOf('<g><rect data-folio="one"');
+  const folio = _getGroup({ markup, start }).slice(0, -"</g>".length);
+  const cover = folio.slice(folio.indexOf("<rect data-folio-cover="));
+  const clip = [..._getClips(cover).values()].at(0);
+  const unclipped = cover.replace(/ clip-path="[^"]*"/g, "");
+  return getDrawnStockPaintFromMarkup(`<svg>${unclipped}</svg>`).texts.map(
+    (text) => {
+      return { text, clip };
     },
   );
 }

@@ -23,9 +23,10 @@ creativeDirection:
     originals in Tool A and an open folio waiting in the gap with its owner. Frames
     32..75 copy the work, one artifact after another in equal turns. The hand takes
     hold of an original, which lights up, and draws a same-ID copy that shows only through
-    the folio's opening. Frames 76..84 close the cover, which carries each name and, when
-    IDs are shown, each ID. Frames 85..108 carry the closed folio into Tool B with its
-    load fixed inside. For accepted, frames 114..123 open it and frames 124..144 place
+    the folio's opening. Frames 76..84 slide a blank cover over the copies. While it is
+    shut, and only then, it carries each name and, when IDs are shown, each ID, so no
+    name is on the folio twice. Frames 85..108 carry the closed folio into Tool B with
+    its load fixed inside. For accepted, frames 114..123 open it and frames 124..144 place
     each copy on Tool B's surface with the hand on the copy it moves; the received
     caption stands over them from frame 145. For awaiting-open, the folio stays closed
     with its pending caption from frame 114 and no success mark. The originals never
@@ -103,7 +104,7 @@ motionBeats:
     endFrame: 84
     description:
       id: motionAtlas.portable-work-transfer.motionBeats.2
-      message: Close the cover over the copies, with their names on it.
+      message: Close the cover over the copies, then show their names on it.
   - startFrame: 85
     endFrame: 113
     description:

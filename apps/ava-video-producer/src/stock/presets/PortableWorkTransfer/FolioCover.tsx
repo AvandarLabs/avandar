@@ -13,7 +13,6 @@ export type FolioOutline = Pick<SVGProps<SVGRectElement>, "fill" | "stroke"> & {
 };
 
 type Props = {
-  id: string;
   input: Input;
   folioX: number;
   /** How much of the folio is covered, from 0 to 1. */
@@ -22,16 +21,20 @@ type Props = {
   outline: FolioOutline;
 };
 
-/** What the cover says is inside, seen as far as the cover reaches. */
-function _CoverInventory({
-  id,
+/**
+ * The cover that slides over the folio's opening. It carries each artifact's
+ * name, and its ID when the cards show theirs, so a closed folio can still be
+ * matched with its originals. It is blank while it moves, because the cards
+ * beside its edge still show the same names.
+ */
+export function FolioCover({
   input,
   folioX,
   coverage,
   outline,
 }: Readonly<Props>): ReactNode {
   const { folio } = TRANSFER_LAYOUT;
-  const clipId = `${id}-folio-cover`;
+  const isClosed = coverage === 1;
   const container = {
     left: folioX,
     top: outline.y,
@@ -42,43 +45,21 @@ function _CoverInventory({
   };
   return (
     <>
-      <clipPath id={clipId}>
-        <rect
-          x={folioX}
-          y={outline.y}
-          width={folio.width * coverage}
-          height={outline.height}
-        />
-      </clipPath>
-      <g clipPath={coverage === 1 ? undefined : `url(#${clipId})`}>
+      <SteadyRect
+        data-folio-cover="true"
+        data-folio-closed={isClosed ? true : undefined}
+        x={folioX}
+        width={folio.width * coverage}
+        opacity={coverage === 0 ? 0 : 1}
+        {...outline}
+      />
+      {isClosed ? (
         <CoverEntries
           input={input}
           x={folioX + folio.padding}
           container={container}
         />
-      </g>
-    </>
-  );
-}
-
-/**
- * The cover that slides over the folio's opening. It carries each artifact's
- * name, and its ID when the cards show theirs, so a closed folio can still be
- * matched with its originals.
- */
-export function FolioCover(props: Readonly<Props>): ReactNode {
-  const { folioX, coverage, outline } = props;
-  return (
-    <>
-      <SteadyRect
-        data-folio-cover="true"
-        data-folio-closed={coverage === 1 ? true : undefined}
-        x={folioX}
-        width={TRANSFER_LAYOUT.folio.width * coverage}
-        opacity={coverage === 0 ? 0 : 1}
-        {...outline}
-      />
-      {coverage === 0 ? undefined : <_CoverInventory {...props} />}
+      ) : undefined}
     </>
   );
 }

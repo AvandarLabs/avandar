@@ -47,7 +47,6 @@ export function TransferFolio({
         accent={accent}
       />
       <FolioCover
-        id={id}
         input={input}
         folioX={folioX}
         coverage={scene.coverage}
