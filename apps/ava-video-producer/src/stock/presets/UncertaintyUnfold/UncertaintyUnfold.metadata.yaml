@@ -4,9 +4,10 @@ name:
 description:
   id: motionAtlas.uncertainty-unfold.description
   message:
-    A point estimate opens into a bounded interval on one fixed scale. An optional
-    reference remains visible so the interval's relation to that reference can be read
-    without turning uncertainty into certainty.
+    A point estimate opens into a bounded interval on one fixed scale, with every
+    value under its own tick. An optional reference remains visible so the interval's
+    relation to that reference can be read without turning uncertainty into
+    certainty.
 category:
   id: motionAtlas.uncertainty-unfold.category
   message: Quantitative explanation
@@ -23,13 +24,16 @@ prompt:
 creativeDirection:
   id: motionAtlas.uncertainty-unfold.creativeDirection
   message:
-    At the entrance, a supplied estimate marker stands on a fixed ruler. Two folded
-    sleeves extend from the marker to the supplied lower and upper endpoints, exposing a
-    patterned interval and its explicit meaning. An optional reference blade then lowers
-    across the ruler, with its position preserved even when it crosses the interval.
-    Hold the estimate, both endpoints, interval label and authored interpretation
-    together before fading to the opaque ground. All movement fits six seconds and
-    reveals supplied values rather than simulating evidence or a time trend.
+    From the opening, a supplied estimate marker and its value stand on a fixed
+    ruler and never move. A patterned band opens from the marker and reaches the
+    supplied lower and upper endpoints by frame 86, with each value directly under
+    its own tick. An optional reference blade then comes down across the ruler at
+    its fixed value, under its own name, whether or not it crosses the interval. The
+    authored interpretation follows from frame 112, once everything it speaks about
+    stands still. Hold the estimate, both endpoints, interval label and
+    interpretation together before fading to the opaque ground. All movement fits
+    six seconds and reveals supplied values rather than simulating evidence or a
+    time trend.
 intent:
   id: motionAtlas.uncertainty-unfold.intent
   message: Make the limits around an estimate as visible as the estimate itself.
@@ -115,27 +119,28 @@ notFor:
       inferred from a business plan or the width of the displayed band.
   - id: motionAtlas.uncertainty-unfold.notFor.6
     message:
-      Endpoint values use external slots and leader lines so coincident point and
-      endpoint positions remain readable. Finite extreme spans use stable normalization
-      without changing the axis.
+      Every value stands at its own place on the ruler. Where values are too close to
+      read side by side, the estimate's value takes a second row under a vertical
+      leader, and an estimate equal to a bound shares one tick and one label with it.
+      Finite extreme spans use stable normalization without changing the axis.
 motionBeats:
   - startFrame: 12
     endFrame: 38
     description:
       id: motionAtlas.uncertainty-unfold.motionBeats.0
-      message: Establish the estimate on the fixed ruler.
+      message: Establish the estimate and its value on the fixed ruler.
   - startFrame: 38
     endFrame: 86
     description:
       id: motionAtlas.uncertainty-unfold.motionBeats.1
-      message: Unfold the two interval sleeves to their supplied endpoints.
-  - startFrame: 90
-    endFrame: 114
+      message: Unfold the band from the estimate to both supplied endpoints.
+  - startFrame: 86
+    endFrame: 111
     description:
       id: motionAtlas.uncertainty-unfold.motionBeats.2
       message: Lower the optional reference at its fixed value.
-  - startFrame: 114
+  - startFrame: 112
     endFrame: 168
     description:
       id: motionAtlas.uncertainty-unfold.motionBeats.3
-      message: Hold the bounds, point and authored interpretation.
+      message: Add the authored interpretation and hold it with the bounds and point.

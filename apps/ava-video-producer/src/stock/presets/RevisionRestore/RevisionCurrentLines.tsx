@@ -1,77 +1,55 @@
-import { FitText } from "../../primitives/FitText/FitText";
-import { SketchedShape } from "../../primitives/SketchedShape";
-import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { ChangeMarks, type Marks } from "./ChangeMarks";
+import { INK, LINE_PITCH } from "./revisionLayout";
+import { RevisionText } from "./RevisionText";
 import type { TextFitContainer } from "../../textFit/textFit.types";
 import type { Input } from "./RevisionRestore.schema";
 import type { ReactNode } from "react";
 
-/** The rendered line and the revision that owns its current text. */
-export type RevisionContentLine = {
-  text: string | undefined;
-  revisionIndex: number;
-};
-
 type Props = {
   input: Input;
-  content: readonly RevisionContentLine[];
-  previous: string[];
-  selected: string[];
-  frame: number;
+  /** Which saved version's lines the document shows. */
+  shownIndex: number;
   container: TextFitContainer;
+  marks: Marks;
 };
-function _createLineFit({
-  index,
-  revisionIndex,
-  container,
-}: Readonly<{
-  index: number;
-  revisionIndex: number;
-  container: TextFitContainer;
-}>) {
-  return {
-    slotId: `current.content.${index}`,
-    fieldPath: ["revisions", revisionIndex, "content", index],
-    container,
-  };
-}
 
-/** Positional line slots replace current text and clear change notches. */
-export function RevisionCurrentLines(props: Readonly<Props>): ReactNode {
-  const { input, content, previous, selected, frame, container } = props;
-  const tokens = GraphicThemeHooks.useGraphicTokens();
-  const scales = GraphicThemeHooks.useGraphicShapeScales();
+const FONT_SIZE = 16;
+const FIRST_BASELINE = 176;
+
+/** One version's lines, and a mark beside each line the restore changes. */
+export function RevisionCurrentLines({
+  input,
+  shownIndex,
+  container,
+  marks,
+}: Readonly<Props>): ReactNode {
   return (
     <g>
-      {content.map(({ text, revisionIndex }, index) => {
+      {input.revisions[shownIndex].content.map((text, index) => {
+        const y = FIRST_BASELINE + index * LINE_PITCH;
         return (
-          <g key={index}>
-            {text !== undefined ? (
-              <FitText
-                fit={_createLineFit({ index, revisionIndex, container })}
-                text={text}
-                x={294}
-                y={176 + index * 53}
-                width={370}
-                fontSize={16}
-                maxLines={3}
-                normalizeWhitespace
-                breakLongWords
-              />
-            ) : undefined}
-            {input.showChangedLines &&
-            frame < 126 &&
-            previous[index] !== selected[index] ? (
-              <SketchedShape
-                shape={{ kind: "path", d: `M278 ${168 + index * 53} h8` }}
-                profile={tokens.sketch.shape}
-                data-change-notch={index}
-                stroke={tokens.color.highlight}
-                strokeWidth={scales.stroke(tokens.stroke.heavy)}
-              />
-            ) : undefined}
-          </g>
+          <RevisionText
+            key={index}
+            box={{
+              text,
+              x: 294,
+              y,
+              width: 370,
+              fontSizes: [FONT_SIZE, 14, 12],
+              maxLines: 2,
+              bottom: y + LINE_PITCH - FONT_SIZE * INK.above,
+              fit: {
+                slotId: `current.content.${index}`,
+                fieldPath: ["revisions", shownIndex, "content", index],
+                container,
+              },
+            }}
+          />
         );
       })}
+      {input.showChangedLines && marks.opacity > 0 ? (
+        <ChangeMarks input={input} marks={marks} />
+      ) : undefined}
     </g>
   );
 }

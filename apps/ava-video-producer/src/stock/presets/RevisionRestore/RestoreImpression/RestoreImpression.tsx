@@ -1,95 +1,91 @@
-import { Motion } from "../../../../motion";
-import { StockRect } from "../../../primitives/StockRect";
+import { useMemo } from "react";
+import { getTextFitInsideOwnBounds } from "../../../textFit/getTextFitInsideOwnBounds";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { RestoredContentLines } from "./RestoredContentLines";
+import { getRevisionTextSlot } from "../getRevisionTextSlot";
+import {
+  getDocumentFrame,
+  getSavedCardFrame,
+  HISTORY_HEADING,
+  type RoundedFrame,
+} from "../revisionLayout";
+import { useOutlineStroke } from "../useOutlineStroke";
+import {
+  getOutlineStrandsFromAnchors,
+  getStretchFromPoints,
+} from "./getOutlineStrandsFromAnchors";
+import { OutlineStroke } from "./OutlineStroke";
 import type { Input } from "../RevisionRestore.schema";
 import type { ReactNode } from "react";
 
 type Props = {
-  revision: Input["revisions"][number];
-  index: number;
-  frame: number;
+  input: Input;
+  selectedIndex: number;
+  /** From 0 on the saved card to 1 around the document. */
+  progress: number;
+  opacity: number;
   accent: string;
 };
 
-type ImpressionBoundsResult = {
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-};
-
-/** The dash of a restore impression's outline. */
-const IMPRESSION_DASH = "8 5";
-
-/** Samples the authored restore impression drawing bounds. */
-function _getRestoreImpressionBounds({
-  index,
-  progress,
-}: Readonly<{
-  index: Readonly<Props>["index"];
-  progress: number;
-}>): ImpressionBoundsResult {
-  return {
-    x: Motion.mix({
-      t: progress,
-      from: 40 + index * 225,
-      to: 270,
-    }),
-    y: Motion.mix({
-      t: progress,
-      from: 382,
-      to: 140,
-    }),
-    width: Motion.mix({
-      t: progress,
-      from: 205,
-      to: 420,
-    }),
-    height: Motion.mix({
-      t: progress,
-      from: 190,
-      to: 200,
-    }),
-  };
+/** Where the history heading's letters end, under the surrounding theme. */
+function useHistoryHeadingRight(text: string): number {
+  const role = GraphicThemeHooks.useGraphicTokens().text.graphic.data;
+  return useMemo(() => {
+    const box = { ...HISTORY_HEADING, text, fit: {} };
+    const measured = getTextFitInsideOwnBounds(
+      getRevisionTextSlot({ box, role }),
+    );
+    const width = measured.ok ? measured.value.width : HISTORY_HEADING.width;
+    return HISTORY_HEADING.x + width;
+  }, [role, text]);
 }
 
-/** A copy lifts from its retained snapshot and aligns over current contents. */
+/**
+ * The selected card's outline unwinds from the card, runs up beside the
+ * history heading and closes around the document. It carries no copy, and
+ * the card keeps an outline of its own, so nothing leaves the history.
+ */
 export function RestoreImpression({
-  revision,
-  index,
-  frame,
+  input,
+  selectedIndex,
+  progress,
+  opacity,
   accent,
 }: Readonly<Props>): ReactNode {
-  const { atomic } = GraphicThemeHooks.useGraphicTheme();
   const tokens = GraphicThemeHooks.useGraphicTokens();
-  const motion = GraphicThemeHooks.useGraphicMotion();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
-  const progress = motion.ramp(frame, 60, motion.hero, motion.travel.easing);
+  const headingRight = useHistoryHeadingRight(input.statusLabels.history);
+  const { width: strokeWidth, reach } = useOutlineStroke();
+  // A hand-drawn box has square corners in every theme.
+  const isSketched = tokens.sketch.box.roughness > 0;
+  const strands = useMemo(() => {
+    const getOutline = (frame: RoundedFrame) => {
+      return isSketched ? { ...frame, radius: 0 } : frame;
+    };
+    return getOutlineStrandsFromAnchors({
+      card: getOutline(getSavedCardFrame({ index: selectedIndex, scales })),
+      document: getOutline(
+        getDocumentFrame({ surface: input.surface, scales }),
+      ),
+      headingRight,
+      reach,
+    });
+  }, [headingRight, input.surface, isSketched, reach, scales, selectedIndex]);
   return (
-    <g
-      data-restoring-id={revision.id}
-      opacity={
-        motion.ramp(frame, 56, motion.whip) *
-        (1 - motion.ramp(frame, 112, motion.scale(14)))
-      }
-    >
-      <StockRect
-        {..._getRestoreImpressionBounds({ index, progress })}
-
-        rx={scales.corner(tokens.corner.cell)}
-        fill={tokens.color.surface}
-        fillOpacity={scales.wash(atomic.opacity["22"])}
-        stroke={accent}
-        strokeWidth={scales.stroke(tokens.stroke.default)}
-        strokeDasharray={IMPRESSION_DASH}
-      />
-      <RestoredContentLines
-        revision={revision}
-        index={index}
-        accent={accent}
-        progress={progress}
-      />
+    <g data-restoring-id={input.restoreRevisionId} opacity={opacity}>
+      {strands.map(({ points, length, cardLength, documentLength }, index) => {
+        return (
+          <OutlineStroke
+            key={index}
+            points={getStretchFromPoints({
+              points,
+              from: progress * (length - documentLength),
+              to: cardLength + progress * (length - cardLength),
+            })}
+            accent={accent}
+            strokeWidth={strokeWidth}
+          />
+        );
+      })}
     </g>
   );
 }

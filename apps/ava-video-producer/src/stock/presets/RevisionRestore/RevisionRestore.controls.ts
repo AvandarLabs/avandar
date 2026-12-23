@@ -187,7 +187,7 @@ export const CONTROLS: StockControl[] = [
     help: {
       id: "motionAtlas.revision-restore.controls.showChangedLines.help",
       message:
-        "Briefly marks current line positions whose text differs from the restored snapshot. boolean; line comparisons are positional, not a semantic text diff",
+        "Marks the line positions whose text differs from the restored snapshot, and lights the marks up when the lines change. boolean; line comparisons are positional, not a semantic text diff",
     },
     label: {
       id: "motionAtlas.revision-restore.controls.showChangedLines",

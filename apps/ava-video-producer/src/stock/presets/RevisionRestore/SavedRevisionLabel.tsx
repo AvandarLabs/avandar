@@ -1,4 +1,6 @@
-import { FitText } from "../../primitives/FitText/FitText";
+import { INK } from "./revisionLayout";
+import { RevisionText } from "./RevisionText";
+import { SAVED_LINES } from "./SavedRevisionLines";
 import type { TextFitContainer } from "../../textFit/textFit.types";
 import type { ReactNode } from "react";
 
@@ -17,20 +19,21 @@ export function SavedRevisionLabel({
   container,
 }: Readonly<Props>): ReactNode {
   return (
-    <FitText
-      fit={{
-        slotId: `revisions.${index}.label`,
-        fieldPath: ["revisions", index, "label"],
-        container,
+    <RevisionText
+      box={{
+        text,
+        x: container.left + 10,
+        y: container.top + 21,
+        width: 185,
+        fontSizes: [12],
+        maxLines: 2,
+        bottom: SAVED_LINES.firstBaseline - SAVED_LINES.fontSize * INK.above,
+        fit: {
+          slotId: `revisions.${index}.label`,
+          fieldPath: ["revisions", index, "label"],
+          container,
+        },
       }}
-      text={text}
-      x={container.left + 10}
-      y={403}
-      width={185}
-      maxLines={2}
-      fontSize={12}
-      normalizeWhitespace
-      breakLongWords
       color={color}
     />
   );

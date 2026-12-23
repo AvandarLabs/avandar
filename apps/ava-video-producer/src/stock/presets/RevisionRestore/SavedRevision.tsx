@@ -1,5 +1,7 @@
-import { StockRect } from "../../primitives/StockRect";
+import { SteadyRect } from "../../primitives/SteadyShape/SteadyRect";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { getCardOpacityFromMotion } from "./getRestoreMomentFromMotion";
+import { getSavedCardFrame } from "./revisionLayout";
 import { SavedRevisionLabel } from "./SavedRevisionLabel";
 import { SavedRevisionLines } from "./SavedRevisionLines";
 import type { Input } from "./RevisionRestore.schema";
@@ -23,21 +25,17 @@ export function SavedRevision(props: Readonly<Props>): ReactNode {
     selected ? tokens.stroke.default : tokens.stroke.hairline,
   );
   const container = {
-    left: 40 + index * 225,
-    top: 382,
-    width: 205,
-    height: 190,
-    radius: scales.corner(9),
+    ...getSavedCardFrame({ index, scales }),
     stroke: strokeWidth / 2,
   };
   return (
-    <g opacity={motion.reveal(frame, 16 + index * motion.scaleStagger(3))}>
-      <StockRect
+    <g opacity={getCardOpacityFromMotion({ motion, frame, index })}>
+      <SteadyRect
         data-history-id={revision.id}
         x={container.left}
-        y={382}
-        width={205}
-        height={190}
+        y={container.top}
+        width={container.width}
+        height={container.height}
         rx={container.radius}
         fill={tokens.color.surface}
         stroke={selected ? accent : tokens.color.line}

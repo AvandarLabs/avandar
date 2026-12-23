@@ -1,5 +1,6 @@
-import { FitText } from "../../primitives/FitText/FitText";
 import { RevisionDrawer } from "./RevisionDrawer";
+import { HISTORY_HEADING } from "./revisionLayout";
+import { RevisionText } from "./RevisionText";
 import { SavedRevision } from "./SavedRevision";
 import type { Input } from "./RevisionRestore.schema";
 import type { ReactNode } from "react";
@@ -19,19 +20,15 @@ export function RevisionHistory({
 }: Readonly<Props>): ReactNode {
   return (
     <g>
-      <FitText
-        fit={{
-          slotId: "statusLabels.history",
-          fieldPath: ["statusLabels", "history"],
+      <RevisionText
+        box={{
+          ...HISTORY_HEADING,
+          text: input.statusLabels.history,
+          fit: {
+            slotId: "statusLabels.history",
+            fieldPath: ["statusLabels", "history"],
+          },
         }}
-        text={input.statusLabels.history}
-        x={40}
-        y={370}
-        width={880}
-        maxLines={1}
-        fontSize={16}
-        normalizeWhitespace
-        breakLongWords
       />
       <RevisionDrawer hasDrawer={input.showStorageDrawer} />
       {input.revisions.map((revision, index) => {
