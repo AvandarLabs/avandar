@@ -19,13 +19,16 @@ prompt:
 creativeDirection:
   id: motionAtlas.invalid-table-quarantine.creativeDirection
   message:
-    960x600 React/SVG, shared palette, deterministic 180 frames at 30fps. Frames
-    0-12 reveal the scene. Frames 13-45 close a visible read shutter before altering one
-    row. Frames 46-95 show the authored mutation outcome with an invalid band still
-    covering the table. Frames 96-139 either insert a full replacement sheet and reopen
-    the shutter, or retain the closed shutter. Hold the resolved meaning during frames
-    140-165. Frames 166-179 return to the same opaque ground for a six-second loop;
-    reset is editorial.
+    960x600 React/SVG, shared palette, deterministic 180 frames at 30fps. The table
+    is readable through frame 14. On frame 15 both labels and the read route turn to
+    blocked together, and an opaque shutter comes down by frame 28. From frame 29 the
+    authored attempt changes its row behind the shutter and marks its outcome in its
+    own amber place, which it keeps to the end. Frames 78-111 stage a full replacement
+    behind the closed shutter. Frame 112 replaces every row at once and shows the
+    reload label. The shutter rises during frames 122-144 without closing again, and
+    the table is readable from frame 145, once nothing of the shutter is left. Without
+    a reload the shutter stays closed and reads stay blocked. Hold the resolved meaning
+    until the loop returns to the same opaque ground; reset is editorial.
 intent:
   id: motionAtlas.invalid-table-quarantine.intent
   message: Keep potentially partial state out of later reads.
@@ -75,23 +78,27 @@ notFor:
       Literal IDs and row values preserve exact whitespace using visible whitespace
       marks at a fixed readable size.
 motionBeats:
-  - startFrame: 13
-    endFrame: 45
+  - startFrame: 15
+    endFrame: 28
     description:
       id: motionAtlas.invalid-table-quarantine.motionBeats.0
-      message: Close reads before altering a row.
-  - startFrame: 46
-    endFrame: 95
+      message: Block reads, then cover every row before altering one.
+  - startFrame: 29
+    endFrame: 111
     description:
       id: motionAtlas.invalid-table-quarantine.motionBeats.1
-      message: Retain invalidity through the authored mutation outcome.
-  - startFrame: 96
-    endFrame: 139
+      message:
+        Mark the authored attempt while the rows stay covered, and stage any
+        replacement behind the shutter.
+  - startFrame: 112
+    endFrame: 144
     description:
       id: motionAtlas.invalid-table-quarantine.motionBeats.2
-      message: Replace the complete sheet before reopening, or keep reads blocked.
-  - startFrame: 140
-    endFrame: 165
+      message:
+        Replace every row at once, hold, then raise the shutter, or keep reads
+        blocked.
+  - startFrame: 145
+    endFrame: 167
     description:
       id: motionAtlas.invalid-table-quarantine.motionBeats.3
-      message: Hold the resolved meaning.
+      message: Allow reads of the uncovered replacement and hold.

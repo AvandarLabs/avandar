@@ -1,58 +1,54 @@
 import { SketchedShape } from "../../../primitives/SketchedShape";
-import type { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import type { getQuarantineStateFromFrame } from "../getQuarantineStateFromFrame";
+import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import type { QuarantineState } from "../getQuarantineStateFromFrame";
 import type { Input } from "../InvalidTableQuarantine.schema";
 import type { ReactNode } from "react";
 
-type Props = {
-  input: Input;
+/** Each mark's own place, so neither can be read as the other. */
+const MARKS = {
+  failedAttempt: "M690 304 l20 20 m0 -20 l-20 20",
+  completedAttempt: "M690 316 l8 8 l16 -20",
+  completeReload: "M690 354 l8 8 l16 -20",
+} as const;
+
+type Props = Pick<QuarantineState, "isAttemptShown"> & {
   accent: string;
-  tokens: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>;
-  emphasis: number;
-  isReplaced: ReturnType<typeof getQuarantineStateFromFrame>["isReplaced"];
-  arrival: ReturnType<typeof getQuarantineStateFromFrame>["arrival"];
-  readable: ReturnType<typeof getQuarantineStateFromFrame>["readable"];
-  showAttempt: ReturnType<typeof getQuarantineStateFromFrame>["showAttempt"];
+  outcome: Input["attempt"]["outcome"];
+  /** Whether the committed replacement can be read. */
+  isReloadReadable: boolean;
 };
-/** Displays attempted reads and a completed replacement separately. */
+
+/** Marks how the attempt ended and, apart from it, that the reload is in. */
 export function QuarantineAttemptOutcome({
-  input,
   accent,
-  tokens,
-  emphasis,
-  isReplaced,
-  arrival,
-  readable,
-  showAttempt,
+  outcome,
+  isAttemptShown,
+  isReloadReadable,
 }: Readonly<Props>): ReactNode {
+  const tokens = GraphicThemeHooks.useGraphicTokens();
+  const scales = GraphicThemeHooks.useGraphicShapeScales();
+  const line = {
+    profile: tokens.sketch.shape,
+    fill: "none",
+    strokeWidth: scales.stroke(tokens.stroke.emphasis),
+  };
   return (
     <>
-      {showAttempt ? (
-        <g data-attempt-outcome={input.attempt.outcome}>
+      {isAttemptShown ? (
+        <g data-attempt-outcome={outcome}>
           <SketchedShape
-            shape={{
-              kind: "path",
-              d:
-                input.attempt.outcome === "failed"
-                  ? "M690 330 l20 20 m0 -20 l-20 20"
-                  : "M690 340 l8 8 l16 -20",
-            }}
-            profile={tokens.sketch.shape}
-            opacity={input.reload.performed ? 1 - arrival : 1}
-            fill="none"
+            {...line}
+            shape={{ kind: "path", d: MARKS[`${outcome}Attempt`] }}
             stroke={tokens.color.highlight}
-            strokeWidth={emphasis}
           />
         </g>
       ) : null}
-      {readable && isReplaced ? (
+      {isReloadReadable ? (
         <g data-reload-outcome="complete">
           <SketchedShape
-            shape={{ kind: "path", d: "M690 340 l8 8 l16 -20" }}
-            profile={tokens.sketch.shape}
-            fill="none"
+            {...line}
+            shape={{ kind: "path", d: MARKS.completeReload }}
             stroke={accent}
-            strokeWidth={emphasis}
           />
         </g>
       ) : null}

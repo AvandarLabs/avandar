@@ -30,6 +30,29 @@ function _markedShape({
   return wrapped ? wrapped[0] : SvgAttributes.fromMarker({ markup, marker });
 }
 
+/** Every height a mark's relative path passes through. */
+function _getMarkHeights(mark: string): number[] {
+  const [start, ...steps] = [
+    ...mark.match(/ d="([^"]*)"/)![1].matchAll(/[Mlm]\s?(\S+) (\S+)/g),
+  ].map((match) => {
+    return Number(match[2]);
+  });
+  return steps.reduce<number[]>(
+    (heights, step) => {
+      return [...heights, heights.at(-1)! + step];
+    },
+    [start],
+  );
+}
+
+function _getMarkTop(mark: string): number {
+  return Math.min(..._getMarkHeights(mark));
+}
+
+function _getMarkBottom(mark: string): number {
+  return Math.max(..._getMarkHeights(mark));
+}
+
 function _render({
   frame,
   input,
@@ -93,15 +116,10 @@ test("every literal displayed row is replaced before the shutter first opens", (
     }),
     300,
   );
-  assert.equal(
-    SvgAttributes.getNumberFromMarkup({
-      attributes: _markedShape({
-        markup: _render({ frame: 139, input: input }),
-        marker: "read-shutter",
-      }),
-      name: "height",
-    }),
-    0,
+  assert.doesNotMatch(
+    _render({ frame: 144, input: input }),
+    /data-read-shutter/,
+    "nothing of the shutter is left",
   );
 });
 
@@ -114,14 +132,11 @@ function _getVisibleTexts({
   input,
   frame,
 }: Readonly<{ input: Input; frame: number }>): string[] {
+  const isReadable = frame < 15 || (frame >= 145 && input.reload.performed);
   return [
-    frame < 13 || (frame >= 139 && input.reload.performed)
-      ? input.labels.readable
-      : input.labels.blocked,
-    frame < 13 || (frame >= 139 && input.reload.performed)
-      ? input.labels.readable
-      : input.labels.invalid,
-    ...(frame >= 96 && input.reload.performed ? [input.labels.reload] : []),
+    isReadable ? input.labels.readable : input.labels.blocked,
+    isReadable ? input.labels.readable : input.labels.invalid,
+    ...(frame >= 112 && input.reload.performed ? [input.labels.reload] : []),
   ];
 }
 const options = {
@@ -147,7 +162,13 @@ const options = {
   textFrames: [30, 90, 150],
 } satisfies PresetAssertions<Input>;
 registerStockPresetAssertions(options);
-registerStockTextLayoutAssertions(options);
+registerStockTextLayoutAssertions({
+  ...options,
+  // A clip only takes paint away, so the whole text is the stricter check.
+  render: (stage) => {
+    return _render(stage).replaceAll(/ clip-path="[^"]*"/g, "");
+  },
+});
 registerStockDefaultTextAssertions({
   contract: options.contract,
   expectedTextPaths: [
@@ -160,8 +181,8 @@ registerStockDefaultTextAssertions({
 });
 
 test("closed shutter geometry precedes the first literal row mutation", () => {
-  const closed = _render({ frame: 45, input: DEFAULT_INPUT }),
-    mutated = _render({ frame: 46, input: DEFAULT_INPUT });
+  const closed = _render({ frame: 28, input: DEFAULT_INPUT }),
+    mutated = _render({ frame: 29, input: DEFAULT_INPUT });
   assert.equal(
     SvgAttributes.getNumberFromMarkup({
       attributes: _markedShape({
@@ -193,9 +214,9 @@ test("closed shutter geometry precedes the first literal row mutation", () => {
 });
 
 test("both validity captions agree at closure and reopening boundaries", () => {
-  [12, 13, 29, 45, 46, 112, 113, 126, 138, 139].forEach((frame) => {
+  [14, 15, 28, 29, 111, 112, 122, 143, 144, 145].forEach((frame) => {
     const markup = _render({ frame: frame, input: DEFAULT_INPUT });
-    const readable = frame === 12 || frame === 139;
+    const readable = frame === 14 || frame === 145;
     assert.equal(
       (markup.match(/aria-label="Readable"/g) || []).length,
       readable ? 2 : 0,
@@ -220,7 +241,7 @@ test("hidden completed attempts remain visibly invalid across all non-reload bou
     reload: { performed: false, rows: [] },
     showAttempt: false,
   };
-  [13, 29, 45, 46, 112, 113, 138, 139, 150].forEach((frame) => {
+  [15, 28, 29, 111, 112, 122, 144, 145, 150, 179].forEach((frame) => {
     const markup = _render({ frame: frame, input: input });
     assert.doesNotMatch(markup, /aria-label="Readable"/);
     assert.match(markup, /aria-label="Read blocked"/);
@@ -228,7 +249,7 @@ test("hidden completed attempts remain visibly invalid across all non-reload bou
   });
 });
 
-test("completed reload status replaces the historical attempt icon", async () => {
+test("the attempt keeps its own mark beside the completed reload", async () => {
   const { invalidTableQuarantineContract: correctionContract } =
     await import("./InvalidTableQuarantine.contract");
   const { InvalidTableQuarantine: Component } =
@@ -250,15 +271,16 @@ test("completed reload status replaces the historical attempt icon", async () =>
         id: "correction",
       }),
     );
-    const attempt = markup.match(
-      /<g data-attempt-outcome[^>]*><path[^>]*>/,
-    )![0];
-    assert.match(
-      attempt,
-      /opacity="0"/,
-      "A historical attempt outcome must not read as the completed reload status",
+    const [attempt, reload] = ["attempt-outcome", "reload-outcome"].map(
+      (marker) => {
+        return _markedShape({ markup, marker });
+      },
     );
-    assert.match(markup, /data-reload-outcome="complete"/);
+    assert.doesNotMatch(attempt, /opacity=/, "the attempt is still on record");
+    assert.ok(
+      _getMarkBottom(attempt) < _getMarkTop(reload),
+      "neither outcome is drawn over the other",
+    );
     assert.match(markup, /data-readable="true"/);
   });
 });
