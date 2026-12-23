@@ -1,6 +1,7 @@
 import { SteadyShape } from "../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { MERGE, MERGE_GLYPH } from "./SourceMerge.constants";
+import { useMergeHub } from "./useMergeHub";
 import { useMergeLines } from "./useMergeLines";
 import type { ReactNode } from "react";
 
@@ -12,6 +13,7 @@ export function MergeHubShape({ accent }: Props): ReactNode {
     name: "SourceMerge",
     props: {},
   });
+  const { radius } = useMergeHub();
   const { color, sketch } = GraphicThemeHooks.useGraphicTokens();
   const { rim, glyph } = useMergeLines();
   return (
@@ -21,7 +23,7 @@ export function MergeHubShape({ accent }: Props): ReactNode {
           kind: "circle",
           cx: MERGE.x,
           cy: MERGE.y,
-          r: style.mergeRadius,
+          r: radius,
         }}
         profile={sketch.shape}
         fill={color.surface}
