@@ -42,3 +42,13 @@ export function isRectInViewport({ rect, viewport }) {
     rect.y < viewport.height
   );
 }
+
+/** Returns whether a viewer can see `point`, for example before clicking it. */
+export function isPointInViewport({ point, viewport }) {
+  return (
+    point.x >= 0 &&
+    point.y >= 0 &&
+    point.x < viewport.width &&
+    point.y < viewport.height
+  );
+}

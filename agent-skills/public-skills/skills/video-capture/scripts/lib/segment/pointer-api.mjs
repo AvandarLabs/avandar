@@ -1,9 +1,5 @@
 import { assertSinglePage } from "./page-guards.mjs";
-import {
-  getClickFocusRectFromTarget,
-  getTargetPointFromRect,
-  scrollToTarget,
-} from "./target.mjs";
+import { getClickFocusRectFromTarget, scrollToClickPoint } from "./target.mjs";
 
 const PRE_CLICK_SECONDS = 0.08;
 // Holds past CLICK_PEAK_SECONDS (0.20 s) plus one 25 fps frame before calling
@@ -12,16 +8,6 @@ const PRE_CLICK_SECONDS = 0.08;
 const CLICK_EFFECT_LEAD_SECONDS = 0.25;
 const POST_CLICK_SECONDS = 0.3;
 const CLICK_FOCUS_MS = 2500;
-
-function _getBorderOffset(locator) {
-  return locator.evaluate((element) => {
-    const style = getComputedStyle(element);
-    return {
-      left: Number.parseFloat(style.borderLeftWidth) || 0,
-      top: Number.parseFloat(style.borderTopWidth) || 0,
-    };
-  });
-}
 
 /**
  * Creates the helpers a scene uses to act on the app on camera: `moveTo`,
@@ -38,9 +24,11 @@ export function createPointerApi({
 }) {
   const pointAt = async (locator, position = null) => {
     assertSinglePage({ name, state });
-    const rect = await scrollToTarget({ locator, viewport });
-    const borderOffset = position ? await _getBorderOffset(locator) : null;
-    const point = getTargetPointFromRect({ rect, position, borderOffset });
+    const { rect, point } = await scrollToClickPoint({
+      locator,
+      viewport,
+      position,
+    });
     const focusRect = getClickFocusRectFromTarget({ rect, point, position });
     await overlayState.update({ cursor: { x: point.x, y: point.y } });
     await callOverlay("focus", "click", focusRect, CLICK_FOCUS_MS);

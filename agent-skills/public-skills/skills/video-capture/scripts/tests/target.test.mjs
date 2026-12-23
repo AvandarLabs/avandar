@@ -3,14 +3,11 @@ import { describe, it } from "node:test";
 import {
   getClickFocusRectFromTarget,
   getTargetPointFromRect,
+  getVisibleCenterFromRect,
 } from "../lib/segment/target.mjs";
 
 describe("getTargetPointFromRect", () => {
   const rect = { x: 100, y: 200, width: 300, height: 100 };
-
-  it("defaults to the center of the element rect when no position is passed", () => {
-    assert.deepEqual(getTargetPointFromRect({ rect }), { x: 250, y: 250 });
-  });
 
   it("resolves options.position relative to the element's padding-box corner", () => {
     assert.deepEqual(
@@ -27,6 +24,35 @@ describe("getTargetPointFromRect", () => {
         borderOffset: { left: 4, top: 6 },
       }),
       { x: 124, y: 216 },
+    );
+  });
+});
+
+describe("getVisibleCenterFromRect", () => {
+  const viewport = { width: 800, height: 600 };
+
+  it("uses the center of an element that is fully visible", () => {
+    const rect = { x: 100, y: 200, width: 300, height: 100 };
+    assert.deepEqual(getVisibleCenterFromRect({ rect, viewport }), {
+      x: 250,
+      y: 250,
+    });
+  });
+
+  it("uses the center of the visible slice of an element taller than the viewport", () => {
+    assert.deepEqual(
+      getVisibleCenterFromRect({
+        rect: { x: 0, y: 0, width: 200, height: 2000 },
+        viewport,
+      }),
+      { x: 100, y: 300 },
+    );
+    assert.deepEqual(
+      getVisibleCenterFromRect({
+        rect: { x: 700, y: -1900, width: 200, height: 2000 },
+        viewport,
+      }),
+      { x: 750, y: 50 },
     );
   });
 });
