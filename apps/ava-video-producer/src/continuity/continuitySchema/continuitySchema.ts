@@ -32,6 +32,13 @@ export const productSegmentSchema = z
     fromFrame: frame.default(0),
     toFrame: frame.max(799),
     leadIn: frame.default(30),
+    /**
+     * Explorer only. Play input the way the product does: a dataset enters the
+     * SQL editor in one step, and the pointer drops the hand once its click
+     * removes the control. Omitted, the dataset ID is typed out and the hand
+     * stays.
+     */
+    nativeInput: z.boolean().optional(),
   })
   .superRefine((segment, context) => {
     const horizons = {
@@ -47,6 +54,12 @@ export const productSegmentSchema = z
       segment.feature === "explorer" && segment.mode !== "full"
         ? { filter: 300, query: 330, chart: 230 }[segment.mode]
         : horizons[segment.feature];
+    if (segment.nativeInput !== undefined && segment.feature !== "explorer") {
+      context.addIssue({
+        code: "custom",
+        message: "Only an explorer segment has native input",
+      });
+    }
     if (segment.toFrame >= horizon) {
       context.addIssue({
         code: "custom",

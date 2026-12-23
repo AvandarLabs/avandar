@@ -1,8 +1,10 @@
 import { DUR, Motion } from "../../src/motion";
 import {
   EXPLORER_AGGREGATE_SQL,
+  EXPLORER_CASES_DATASET_ID,
   EXPLORER_FILTER_SQL,
 } from "../Explorer.constants";
+import { getTypedSql } from "./getTypedSql";
 import type { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
 import type { AvaBarChartVizConfig } from "$/models/vizs/AvaBarChartVizConfig/AvaBarChartVizConfig.types";
 
@@ -104,16 +106,33 @@ type LocalExplorerBeat<Beat extends ExplorerBeat = ExplorerBeat> =
         -readonly [Key in keyof Beat]: Key extends "frame" ? number : Beat[Key];
       }
     : never;
+/** The aggregate SQL as far as it has been typed into the open editor. */
+function _getDraftSql({
+  time,
+  nativeInput,
+}: Readonly<{ time: number; nativeInput: boolean }>): string {
+  return getTypedSql({
+    frame: time,
+    at: 370,
+    text: EXPLORER_AGGREGATE_SQL,
+    mention: nativeInput ? `"${EXPLORER_CASES_DATASET_ID}"` : undefined,
+  });
+}
 /**
  * Works out what the explorer film shows on a frame: which panels are open,
  * the filter being typed, and the SQL in the editor. A focused `mode` plays
  * one part of the full sequence from its own frame 0 and holds its completed
- * state. Called by `ExplorerScreen` on every frame.
+ * state. With `nativeInput`, the dataset enters the editor in one step instead
+ * of character by character. Called by `ExplorerScreen` on every frame.
  */
 function _getStageFromFrame(
-  options: Readonly<{ frame: number; mode?: ExplorerMode }>,
+  options: Readonly<{
+    frame: number;
+    mode?: ExplorerMode;
+    nativeInput?: boolean;
+  }>,
 ): ExplorerStage {
-  const { frame, mode = "full" } = options;
+  const { frame, mode = "full", nativeInput = false } = options;
   const time = _getStageTime({ frame, mode });
   const isAggregate = mode === "chart" || time > 570;
   const isChart = time > 650 && mode !== "query";
@@ -143,12 +162,7 @@ function _getStageFromFrame(
     filterText,
     filterCommitted: time >= 190 && !isAggregate,
     sql: isEditingSql
-      ? Motion.typed({
-          frame: time,
-          at: 370,
-          text: EXPLORER_AGGREGATE_SQL,
-          cps: 30,
-        })
+      ? _getDraftSql({ time, nativeInput })
       : isAggregate
         ? EXPLORER_AGGREGATE_SQL
         : EXPLORER_FILTER_SQL,

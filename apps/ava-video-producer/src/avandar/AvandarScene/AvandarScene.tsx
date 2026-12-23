@@ -10,6 +10,7 @@ import "../generated/product.css";
 import { AvandarStage } from "../generated/product";
 import { measuredPath } from "../measuredPath";
 import css from "./AvandarScene.module.css";
+import { getMountedTargets } from "./getMountedTargets";
 import { ProductBackdrop } from "./ProductBackdrop";
 import type { ProductSceneRenderer } from "../../storyboard/StoryFilm/StoryFilm";
 import type { ReactNode } from "react";
@@ -88,30 +89,53 @@ function _getCursorTimelineFromBeats({
   return { keys, clicks };
 }
 
+/** The pointer's shape for the control it rests on. */
+function useCursorKind({
+  frame,
+  path,
+  beats,
+  nativeInput,
+}: Readonly<{
+  frame: number;
+  path: ReturnType<typeof measuredPath>;
+  beats: readonly CursorBeat[];
+  nativeInput?: boolean;
+}>): CursorKind {
+  const motion = useCursorMotion();
+  return CursorMotionHelpers.cursorOnTarget({
+    frame,
+    path,
+    targets: nativeInput ? getMountedTargets({ beats, frame }) : beats,
+    motion,
+  });
+}
+
 /**
  * Pointer paths use measured rendered targets, with a hold through each click.
+ * With `nativeInput`, the pointer also drops the hand when its click removes
+ * the control under it.
  */
 export function AvandarScene({
   feature,
   frame,
   fromFrame = 0,
   mode = "full",
+  nativeInput,
   width,
   height,
 }: Props): ReactNode {
   const productFrame = frame + fromFrame;
-  const cursorMotion = useCursorMotion();
   const beats = _getMeasuredBeatsFromFeature({ feature, mode });
   const { keys, clicks } = _getCursorTimelineFromBeats({
     beats,
     width,
     height,
   });
-  const cursor = CursorMotionHelpers.cursorOnTarget({
+  const cursor = useCursorKind({
     frame: productFrame,
     path: keys,
-    targets: beats,
-    motion: cursorMotion,
+    beats,
+    nativeInput,
   });
   return (
     <ProductBackdrop width={width} height={height}>
@@ -121,6 +145,7 @@ export function AvandarScene({
         width={width}
         height={height}
         mode={mode}
+        nativeInput={nativeInput}
       />
       <div className={css.avandarScenediv1}>
         {beats.length > 0 && (

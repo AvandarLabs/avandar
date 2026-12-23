@@ -108,9 +108,9 @@
               "label": "Eastbank filter",
               "anchor": {
                 "x": 84,
-                "y": 258,
+                "y": 212,
                 "width": 792,
-                "height": 40
+                "height": 86
               },
               "followsCamera": true,
               "appearance": "outline",
@@ -130,7 +130,8 @@
                 "mode": "query",
                 "fromFrame": 36,
                 "toFrame": 329,
-                "leadIn": 30
+                "leadIn": 30,
+                "nativeInput": true
               }
             },
             "duration": 390,
@@ -139,9 +140,9 @@
               "frames": 30,
               "opensOn": {
                 "x": 250.033,
-                "y": 580.344,
+                "y": 507.227,
                 "width": 1258.884,
-                "height": 63.574
+                "height": 136.697
               }
             },
             "token": {
@@ -181,7 +182,7 @@
       "shotId": "explanation",
       "startFrame": 45,
       "endFrame": 355,
-      "text": "Here it is in the product. Next, the query is rewritten.",
+      "text": "In the product, the query can be edited and re-run.",
       "beatId": "example-1"
     }
   ],

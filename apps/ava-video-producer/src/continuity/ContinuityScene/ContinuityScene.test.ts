@@ -48,11 +48,18 @@ const NATIVE_REGIONS = {
   "product footer": { x: 240, y: 814.41, width: 425.66, height: 14 },
 } satisfies Record<string, ContinuityAnchor>;
 /** The read-only query's lines, measured in a rendered frame. */
-const NATIVE_QUERY = {
-  selectBottom: 577.28,
-  from: { x: 266, y: 582.97, width: 199.81, height: 17.39 },
-  where: { x: 266, y: 604.66, width: 278.19, height: 16 },
-};
+const NATIVE_QUERY_LINES = {
+  "SELECT case_id": { x: 266, y: 539.59, width: 354.02, height: 16 },
+  report_date: { x: 266, y: 561.28, width: 413.03, height: 16 },
+  FROM: { x: 266, y: 582.97, width: 199.81, height: 17.39 },
+  WHERE: { x: 266, y: 604.66, width: 278.19, height: 16 },
+} satisfies Record<string, ContinuityAnchor>;
+/** The excerpt's lines as the morph starts, measured in a rendered frame. */
+const EXCERPT_LINES = {
+  comment: { x: 345.4, y: 442.67, width: 700.89, height: 38 },
+  dataset: { x: 345.4, y: 515.79, width: 640.83, height: 38 },
+  filter: { x: 345.4, y: 588.9, width: 660.84, height: 38 },
+} satisfies Record<string, ContinuityAnchor>;
 /** Fixture frames the query mode skips from the full Explorer timeline. */
 const QUERY_MODE_OFFSET = 290;
 
@@ -76,7 +83,10 @@ function _renderScene({
         plan,
         frame,
         productScene: (props) => {
-          return createElement("div", { "data-product-frame": props.frame });
+          return createElement("div", {
+            "data-product-frame": props.frame,
+            "data-native-input": props.nativeInput,
+          });
         },
       }),
     ),
@@ -104,6 +114,18 @@ function _isOverlapping({
     second.x < first.x + first.width &&
     first.y < second.y + second.height &&
     second.y < first.y + first.height
+  );
+}
+
+function _isInside({
+  inner,
+  outer,
+}: Readonly<{ inner: ContinuityAnchor; outer: ContinuityAnchor }>): boolean {
+  return (
+    outer.x <= inner.x &&
+    outer.y <= inner.y &&
+    outer.x + outer.width >= inner.x + inner.width &&
+    outer.y + outer.height >= inner.y + inner.height
   );
 }
 
@@ -238,6 +260,17 @@ test("the Edit click plays on f258 and the Re-run click on f484", () => {
   assert.equal(_findClickFrame({ plan, target: "explorer-run-query" }), 484);
 });
 
+test("only a segment that asks for native input passes it to the product", () => {
+  assert.match(
+    _renderScene({ plan: _parseStudy(morphStudy), frame: 400 }),
+    /data-native-input="true"/,
+  );
+  assert.doesNotMatch(
+    _renderScene({ plan: _parseStudy(modelStudy), frame: 400 }),
+    /data-native-input/,
+  );
+});
+
 [0.25, 0.5, 1, 2].forEach((speed) => {
   test(`at ${speed} speed the outline lands, then clears, then Edit is clicked`, () => {
     const patches = [makeHandoffSpeedPatch(speed)];
@@ -256,8 +289,11 @@ test("the Edit click plays on f258 and the Re-run click on f484", () => {
   });
 });
 
-/** The stage bounds the study's morph opens on under a patched theme. */
-function _getMorphOpening(patch: VideoThemePatch): ContinuityAnchor {
+/** The stage bounds the study's morph uncovers, at its start by default. */
+function _getMorphPort({
+  patch,
+  progress = 0,
+}: Readonly<{ patch: VideoThemePatch; progress?: number }>): ContinuityAnchor {
   const plan = makeThemedMorphStudy(patch);
   const theme = makePatchedTheme(patch);
   const { presentation } = getContinuityBeatTransition({
@@ -270,7 +306,7 @@ function _getMorphOpening(patch: VideoThemePatch): ContinuityAnchor {
     graphicInset: theme.semantic.layout.stage.graphicInset,
   });
   const { clipPath } = getSceneTransitionStyle({
-    progress: 0,
+    progress,
     entering: true,
     props: presentation.props,
   });
@@ -294,24 +330,34 @@ function _getMorphOpening(patch: VideoThemePatch): ContinuityAnchor {
     view: { zoomMax: 1, graphicTop: 312 },
   },
 ].forEach(({ name, view }) => {
-  test(`the filter is the first native text the morph uncovers under ${name}`, () => {
-    const port = _getMorphOpening(makeDiagramViewPatch(view));
-    const { from, where, selectBottom } = NATIVE_QUERY;
-    [from, where].forEach((line) => {
-      assert.ok(
-        port.x <= line.x &&
-          port.y <= line.y &&
-          port.x + port.width >= line.x + line.width &&
-          port.y + port.height >= line.y + line.height,
-        JSON.stringify(port),
-      );
+  test(`the morph never cuts a line of the native query under ${name}`, () => {
+    const patch = makeDiagramViewPatch(view);
+    [0, 0.05, 0.2, 0.5, 0.9, 1].forEach((progress) => {
+      const port = _getMorphPort({ patch, progress });
+      Object.entries(NATIVE_QUERY_LINES).forEach(([line, inner]) => {
+        assert.ok(
+          _isInside({ inner, outer: port }),
+          `${line} at ${progress}: ${JSON.stringify(port)}`,
+        );
+      });
     });
-    // Results, paging and the SELECT lines all sit above the filter, and the
-    // panel's controls sit below it.
-    assert.ok(port.y >= selectBottom, JSON.stringify(port));
-    assert.ok(
-      port.y + port.height <= NATIVE_REGIONS["Re-run query"].y,
-      JSON.stringify(port),
+    const opening = _getMorphPort({ patch });
+    assert.equal(
+      _isOverlapping({
+        first: opening,
+        second: NATIVE_REGIONS["Edit query"],
+      }),
+      false,
+      JSON.stringify(opening),
     );
   });
+});
+
+test("the morph opens over the excerpt lines the native query repeats", () => {
+  const opening = _getMorphPort({ patch: {} });
+  const { comment, dataset, filter } = EXCERPT_LINES;
+  [dataset, filter].forEach((inner) => {
+    assert.ok(_isInside({ inner, outer: opening }), JSON.stringify(opening));
+  });
+  assert.equal(_isOverlapping({ first: opening, second: comment }), false);
 });

@@ -22,6 +22,22 @@ test("a product segment cannot outlive its adapter's authored state", () => {
     false,
   );
 });
+test("native input is an explorer option that stays unset when omitted", () => {
+  const segment = { feature: "explorer", mode: "query", toFrame: 329 };
+  assert.equal("nativeInput" in productSegmentSchema.parse(segment), false);
+  assert.equal(
+    productSegmentSchema.parse({ ...segment, nativeInput: true }).nativeInput,
+    true,
+  );
+  assert.equal(
+    productSegmentSchema.safeParse({
+      feature: "map",
+      toFrame: 329,
+      nativeInput: true,
+    }).success,
+    false,
+  );
+});
 test("a continuity shot cannot truncate its last beat", () => {
   const plan = structuredClone(film);
   plan.shots[0].durationInFrames -= 1;

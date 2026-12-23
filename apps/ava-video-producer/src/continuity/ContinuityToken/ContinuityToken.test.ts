@@ -35,10 +35,12 @@ const { VideoThemeScope } =
 
 /** The read-only SQL panel, measured in a rendered frame. */
 const READ_ONLY_PANEL = { x: 247, y: 524.59, width: 1332, height: 240 };
-/** The excerpt's filter line in the wide view, measured in a rendered frame. */
-const WIDE_FILTER = { x: 418.52, y: 440.54, width: 762.96, height: 38.53 };
-/** The same line after the camera's push, measured in a rendered frame. */
-const PUSHED_FILTER = { x: 250.03, y: 580.35, width: 1258.88, height: 63.58 };
+/** The read-only query from SELECT to WHERE, measured in a rendered frame. */
+const NATIVE_QUERY = { x: 266, y: 539.59, width: 413.03, height: 81.07 };
+/** The excerpt's dataset and filter rows in the wide view. */
+const WIDE_ROWS = { x: 418.52, y: 396.23, width: 762.96, height: 82.85 };
+/** The same rows after the camera's push, ending where the highlight ends. */
+const PUSHED_ROWS = { x: 250.03, y: 507.23, width: 1258.88, height: 136.7 };
 /** The first frame of the 30-frame overlap into the product beat. */
 const OVERLAP_START = 210;
 
@@ -127,6 +129,20 @@ test("the study's outline sits on the read-only panel at full strength until f25
   });
 });
 
+test("the study's outline never crosses the native query it surrounds", () => {
+  const plan = _parseMorphStudy();
+  listFrames({ from: OVERLAP_START, until: 257 }).forEach((frame) => {
+    const { rect } = _sampleToken({ plan, frame });
+    assert.ok(
+      rect.x < NATIVE_QUERY.x &&
+        rect.y < NATIVE_QUERY.y &&
+        rect.x + rect.width > NATIVE_QUERY.x + NATIVE_QUERY.width &&
+        rect.y + rect.height > NATIVE_QUERY.y + NATIVE_QUERY.height,
+      `f${frame} ${JSON.stringify(rect)}`,
+    );
+  });
+});
+
 test("the study's outline is gone from f257, before the Edit click at f258", () => {
   const plan = _parseMorphStudy();
   listFrames({ from: 257, until: 600 }).forEach((frame) => {
@@ -142,7 +158,7 @@ test("the study's outline appears only for the excerpt hold", () => {
   listFrames({ from: 170, until: OVERLAP_START + 1 }).forEach((frame) => {
     const { rect, outlineOpacity } = _sampleToken({ plan, frame });
     assert.ok(
-      _getSideGap({ first: rect, second: PUSHED_FILTER }) <= 0.1,
+      _getSideGap({ first: rect, second: PUSHED_ROWS }) <= 0.1,
       `f${frame}`,
     );
     assert.equal(outlineOpacity, 1, `f${frame}`);
@@ -152,7 +168,7 @@ test("the study's outline appears only for the excerpt hold", () => {
 test("the study's outline surrounds the wide excerpt when camera motion is off", () => {
   const plan = { ..._parseMorphStudy(), cameraMotion: false };
   const { rect } = _sampleToken({ plan, frame: 200 });
-  assert.ok(_getSideGap({ first: rect, second: WIDE_FILTER }) <= 0.1);
+  assert.ok(_getSideGap({ first: rect, second: WIDE_ROWS }) <= 0.1);
   const landed = _sampleToken({ plan, frame: 245 }).rect;
   assert.ok(_getSideGap({ first: landed, second: READ_ONLY_PANEL }) <= 2);
 });
@@ -161,28 +177,28 @@ test("the study's outline surrounds the wide excerpt when camera motion is off",
   {
     name: "holds the camera wide",
     view: { zoomMax: 1 },
-    expected: WIDE_FILTER,
+    expected: WIDE_ROWS,
   },
   {
     name: "limits the push to 1.3",
     view: { zoomMax: 1.3 },
     // The clamped view is centred on (430, 230.77) of the 960 by 600 diagram,
     // which the stage draws at 0.9633 around (800, 481).
-    expected: { x: 366.69, y: 515.11, width: 991.85, height: 50.09 },
+    expected: { x: 366.69, y: 457.5, width: 991.85, height: 107.7 },
   },
   {
     name: "holds the camera wide on a lower, smaller diagram",
     view: { zoomMax: 1, graphicTop: 312 },
     // The stage draws the diagram at 0.7633 around (800, 541).
-    expected: { x: 497.72, y: 508.94, width: 604.56, height: 30.53 },
+    expected: { x: 497.72, y: 473.83, width: 604.56, height: 65.65 },
   },
   {
     name: "pushes in on a lower, smaller diagram",
     view: { graphicTop: 312 },
-    expected: { x: 364.22, y: 619.72, width: 997.52, height: 50.38 },
+    expected: { x: 364.22, y: 561.78, width: 997.52, height: 108.33 },
   },
 ].forEach(({ name, view, expected }) => {
-  test(`the outline stays on the filter line under a theme that ${name}`, () => {
+  test(`the outline stays on the dataset and filter rows under a theme that ${name}`, () => {
     const patch = makeDiagramViewPatch(view);
     const plan = makeThemedMorphStudy(patch);
     [200, OVERLAP_START].forEach((frame) => {

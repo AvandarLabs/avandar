@@ -63,10 +63,10 @@
     - concept to product
   creativeDirection:
     Show a labeled excerpt of the saved query with its dataset and filter lines, then move
-    in and hold an outline around the filter. Retire the title before the 30-frame overlap, and open
-    the port on the same filter in the read-only SQL panel. Land the outline on the panel, clear it,
-    and only then let the edit, the typing and the re-run play as their own action. Keep the evidence
-    badges in a rail that no native control uses.
+    in and hold an outline around both. Retire the title before the 30-frame overlap, and open the
+    port over those lines on the whole query in the read-only SQL panel, so no line is repeated or
+    cut. Land the outline on the panel, clear it, and only then let the edit, the typing and the
+    re-run play as their own action. Keep the evidence badges in a rail that no native control uses.
   avoid:
     The excerpt says something the first native frame does not show, the interface destination has
     not been measured, or the frame would obscure the control being explained.
@@ -78,7 +78,14 @@
         panel on the stage for the incoming bounds.
     - path: beats[].transition.opensOn
       label: Morph opening
-      description: Stage bounds of the matching line in the native panel. The morph uncovers that line first.
+      description:
+        Stage bounds the morph uncovers first. Cover the excerpt lines the native panel repeats, and
+        keep every edge between native lines so none is cut.
+    - path: beats[].content.segment.nativeInput
+      label: Native input
+      description:
+        Insert the dataset into the SQL editor in one step, and drop the pointer's hand once its
+        click removes a control.
     - path: beats[].token.followsCamera
       label: Frame follows camera
       description:
