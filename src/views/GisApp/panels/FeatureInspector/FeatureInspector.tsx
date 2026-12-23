@@ -58,16 +58,44 @@ type Props = {
   placeActions?: PlaceFeatureActionHandlers;
 };
 
-/** The layer's own columns that its popup leaves out. */
-function _getExcludedColumnNames(layer: MapLayer.T): string[] {
-  const popupColumnNames = MapLayer.toPopupColumnNames(layer);
-  return popupColumnNames === "all"
-    ? []
-    : layer.source.queryColumns
-        .map(QueryColumn.getDerivedColumnName)
-        .filter((name) => {
-          return !popupColumnNames.includes(name);
-        });
+/**
+ * What a query computes for a boundary or a grid cell, such as why its value
+ * is suppressed. A popup's list of columns cannot name these, so the drawer
+ * shows them whatever the list says.
+ */
+const COMPUTED_PROPERTY_NAMES: readonly string[] = [
+  MapLayerSpatialFeatureProperties.boundaryKey,
+  MapLayerSpatialFeatureProperties.boundaryName,
+  MapLayerSpatialFeatureProperties.contributorCount,
+  MapLayerSpatialFeatureProperties.featureId,
+  MapLayerSpatialFeatureProperties.state,
+  MapLayerSpatialFeatureProperties.value,
+];
+
+/**
+ * The names a feature may show: the layer's popup fields and what its query
+ * computed. An open drawer keeps the feature it was opened with, so the
+ * feature can still have a field that the author has since removed.
+ */
+function _getShownNames(
+  options: Readonly<{
+    layer: MapLayer.T;
+    properties: Record<string, unknown>;
+  }>,
+): ReadonlySet<string> | "all" {
+  const popupColumnNames = MapLayer.toPopupColumnNames(options.layer);
+  if (popupColumnNames === "all") {
+    return "all";
+  }
+  // A source column can also be called `point_count`. Only a cell that DuckDB
+  // counted has the abbreviated count beside it.
+  const isCountedCell =
+    PointAggregateProperties.abbreviated in options.properties;
+  return new Set([
+    ...popupColumnNames,
+    ...COMPUTED_PROPERTY_NAMES,
+    ...(isCountedCell ? [PointAggregateProperties.pointCount] : []),
+  ]);
 }
 
 /**
@@ -83,10 +111,8 @@ const ALWAYS_HIDDEN_PROPERTY_NAMES: ReadonlySet<string> = new Set([
 ]);
 
 /**
- * Drops the internal properties the drawer never shows, the columns the popup
- * leaves out, and the keys only paint reads. What a query computes for a
- * feature, such as a cell's value or why it is suppressed, is not one of the
- * layer's columns, so it always stays.
+ * Drops the internal properties the drawer never shows, the keys only paint
+ * reads, and every field the popup does not show.
  */
 function _filterPopupProperties(
   options: Readonly<{
@@ -105,11 +131,13 @@ function _filterPopupProperties(
   const hiddenKeys = new Set([
     MapLayerSpatialFeatureProperties.classIndex,
     categoryValueNames.get(layer.id),
-    ..._getExcludedColumnNames(layer),
   ]);
+  const shownNames = _getShownNames({ layer, properties });
   return Object.fromEntries(
     visibleEntries.filter(([key]) => {
-      return !hiddenKeys.has(key);
+      return (
+        !hiddenKeys.has(key) && (shownNames === "all" || shownNames.has(key))
+      );
     }),
   );
 }

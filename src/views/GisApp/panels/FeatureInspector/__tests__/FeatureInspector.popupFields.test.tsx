@@ -1,4 +1,5 @@
 import { Model } from "@avandar/models";
+import { prop } from "@avandar/utils";
 import { createRef } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { uuid } from "$/lib/uuid";
@@ -159,7 +160,10 @@ describe("FeatureInspector popup fields", () => {
   it("shows how many rows an aggregated point stands for when the popup lists source columns", () => {
     _renderInspector({
       layer: _makeAutoBoundLayer(),
-      feature: _makeFeature({ point_count: 4210 }),
+      feature: _makeFeature({
+        point_count: 4210,
+        point_count_abbreviated: "4.2k",
+      }),
     });
 
     expect(screen.getByText("4210")).toBeInTheDocument();
@@ -249,5 +253,78 @@ describe("FeatureInspector popup fields", () => {
     });
 
     expect(screen.getByText("Clinic")).toBeInTheDocument();
+  });
+});
+
+describe("FeatureInspector popup fields removed while the drawer is open", () => {
+  /** A layer of `columnNames`, all in its popup, colored by the last one. */
+  function _makeLayerShowing(columnNames: readonly string[]): MapLayer.T {
+    const columns = columnNames.map(_makeColumn);
+    const base = _makeStatusColoredLayer("allFields");
+    return MapLayerUpdates.withLayerColor({
+      layer: {
+        ...base,
+        source: {
+          ...base.source,
+          queryColumns: columns,
+        },
+        popup: { columnIds: columns.map(prop("id")), action: undefined },
+      },
+      color: {
+        type: "categorical",
+        value: { type: "queryColumn", column: columns.at(-1)!.id },
+        categories: [],
+        other: { color: "#969696", label: "" },
+        noData: { color: "#ced4da", label: "" },
+      },
+    });
+  }
+
+  function _withOnlyFirstField(layer: MapLayer.T): MapLayer.T {
+    return MapLayerUpdates.withPopupColumns({
+      layer,
+      columns: layer.source.queryColumns.slice(0, 1),
+    });
+  }
+
+  it("hides both a field no longer queried and one only paint still needs", () => {
+    const layer = _makeLayerShowing(["facility_name", "country", "tier"]);
+    const feature = _makeFeature({
+      facility_name: "Clinic Z",
+      country: "CA",
+      tier: 3,
+    });
+    const inspector = _renderInspector({ layer, feature });
+    expect(screen.getByText("CA")).toBeInTheDocument();
+
+    inspector.update({ layer: _withOnlyFirstField(layer), feature });
+
+    expect(screen.getByText("Clinic Z")).toBeInTheDocument();
+    expect(screen.queryByText("country")).not.toBeInTheDocument();
+    expect(screen.queryByText("tier")).not.toBeInTheDocument();
+  });
+
+  it("hides a source field that is named like a cell count", () => {
+    const layer = _makeLayerShowing(["facility_name", "point_count", "tier"]);
+    const feature = _makeFeature({ facility_name: "Clinic Z", point_count: 9 });
+    const inspector = _renderInspector({ layer, feature });
+
+    inspector.update({ layer: _withOnlyFirstField(layer), feature });
+
+    expect(screen.getByText("Clinic Z")).toBeInTheDocument();
+    expect(screen.queryByText("point_count")).not.toBeInTheDocument();
+  });
+
+  it("keeps a cell's own count when a removed source field has the same name", () => {
+    const layer = _makeLayerShowing(["facility_name", "point_count", "tier"]);
+    _renderInspector({
+      layer: _withOnlyFirstField(layer),
+      feature: _makeFeature({
+        point_count: 4210,
+        point_count_abbreviated: "4.2k",
+      }),
+    });
+
+    expect(screen.getByText("4210")).toBeInTheDocument();
   });
 });
