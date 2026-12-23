@@ -12,7 +12,8 @@ type Props = {
 
 /**
  * The estimate's value from the opening on, and both bounds' values once the
- * band has reached them.
+ * band has reached them. A bound on an end of the ruler shares that end's
+ * number, which is there from the opening in the ruler's own color.
  */
 export function AnchorLabels({
   anchors,
@@ -22,7 +23,8 @@ export function AnchorLabels({
   const scales = GraphicThemeHooks.useGraphicShapeScales();
   return (
     <>
-      {anchors.map(({ isPoint, value, roles, leader }) => {
+      {anchors.map(({ kind, value, roles, leader }) => {
+        const isWaitingEnd = kind === "end" && boundOpacity === 0;
         return (
           <g key={value.slotId}>
             {leader ? (
@@ -40,8 +42,11 @@ export function AnchorLabels({
                 strokeWidth={scales.stroke(tokens.stroke.hairline)}
               />
             ) : undefined}
-            <g opacity={isPoint ? 1 : boundOpacity}>
-              <UncertaintyText text={value} />
+            <g opacity={kind === "bound" ? boundOpacity : 1}>
+              <UncertaintyText
+                text={value}
+                color={isWaitingEnd ? tokens.color.textMuted : undefined}
+              />
             </g>
             {roles ? (
               <g opacity={boundOpacity}>

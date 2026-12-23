@@ -17,10 +17,10 @@ export function UncertaintyMeaning({
 }: Readonly<Props>): ReactNode {
   return (
     <>
-      <g opacity={moment.boundOpacity}>
+      <g opacity={moment.settledOpacity}>
         <UncertaintyText text={layout.interval} color={accent} />
       </g>
-      <g opacity={moment.interpretationOpacity}>
+      <g opacity={moment.isInterpreted ? 1 : 0}>
         <UncertaintyText text={layout.interpretation} />
       </g>
     </>

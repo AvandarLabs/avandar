@@ -1,14 +1,17 @@
 /** Band, reference and interpretation follow each other at every tempo. */
 import assert from "node:assert/strict";
 import test from "node:test";
+import { makeVideoMotionFromTokens } from "../../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 import { mountReportInDom } from "../../ReportPageBind/__tests__/mountReportInDom";
 import { getMarkedShapes } from "../../RevisionRestore/__tests__/SvgInk";
 import {
   FINISHING_THEME_NAMES,
   getFrames,
   getLoopFadeFrame,
+  getThemeTokens,
   THEME_NAMES,
 } from "../../RevisionRestore/__tests__/themeStage";
+import { getUncertaintyMomentFromMotion } from "../getUncertaintyMomentFromMotion";
 import {
   drawUncertainty,
   getAxisX,
@@ -51,43 +54,101 @@ function _getBounds({ marker, ...options }: Options & { marker: string }) {
       };
 }
 
-function _hasText({ label, ...options }: Options & { label: string }): boolean {
-  return getUncertaintyInk(options).texts.some((text) => {
-    return text.label === label;
-  });
+/** How strongly one text is painted, 0 where it is not. */
+function _getStrength({
+  label,
+  ...options
+}: Options & { label: string }): number {
+  return (
+    getUncertaintyInk(options).labels.find((text) => {
+      return text.label === label;
+    })?.opacity ?? 0
+  );
+}
+
+/** How far a theme's own lines stray from a straight one. */
+function _getSlack(themeName: string): number {
+  return themeName.endsWith("-lines") ? 2 * STRAY : 1e-6;
 }
 
 /** Where the default input's bounds stand. */
 const BOUNDS = { left: getAxisX({ value: 3 }), right: getAxisX({ value: 8 }) };
 
-function _assertOrder(themeName: string): void {
-  const { interpretation, reference } = INPUTS.default;
-  const name = reference!.label;
-  const blade = "reference-blade";
+const NAME = INPUTS.default.reference!.label;
+const SENTENCE = INPUTS.default.interpretation;
+
+/** Asserts that both moves land on their own frame, and not before. */
+function _assertLandings(themeName: string): void {
+  const motion = makeVideoMotionFromTokens(
+    getThemeTokens({ themeName, presetId: "uncertainty-unfold" }).motion,
+  );
+  // No tempo stretches a move back over what comes before it.
+  assert.equal(getUncertaintyMomentFromMotion({ motion, frame: 38 }).unfold, 0);
+  assert.equal(
+    getUncertaintyMomentFromMotion({ motion, frame: 86 }).bladeProgress,
+    0,
+  );
   const band = _getBounds({ frame: 86, themeName, marker: "interval-band" })!;
   assert.ok(Math.abs(band.left - BOUNDS.left) <= STRAY + 1e-6);
   assert.ok(Math.abs(band.right - BOUNDS.right) <= STRAY + 1e-6);
-  [38, 60, 86].forEach((frame) => {
-    assert.equal(_getBounds({ frame, themeName, marker: blade }), undefined);
-    assert.equal(_hasText({ frame, themeName, label: name }), false);
-  });
-  assert.ok(_getBounds({ frame: 87, themeName, marker: blade }));
-  assert.ok(_hasText({ frame: 87, themeName, label: name }));
-  [87, 100, 111].forEach((frame) => {
-    const options = { frame, themeName, label: interpretation };
-    assert.equal(_hasText(options), false);
-  });
-  assert.ok(_hasText({ frame: 112, themeName, label: interpretation }));
+  const blade = { themeName, marker: "reference-blade" };
   assert.deepEqual(
-    _getBounds({ frame: 111, themeName, marker: blade }),
-    _getBounds({ frame: 150, themeName, marker: blade }),
+    _getBounds({ ...blade, frame: 111 }),
+    _getBounds({ ...blade, frame: 150 }),
   );
+  if (_getSlack(themeName) < STRAY) {
+    const early = _getBounds({
+      frame: 85,
+      themeName,
+      marker: "interval-band",
+    })!;
+    assert.ok(early.left > band.left + 1e-6, "the band lands before f86");
+    assert.ok(early.right < band.right - 1e-6, "the band lands before f86");
+    const [before, landed] = [110, 111].map((frame) => {
+      return _getBounds({ ...blade, frame })!.bottom;
+    });
+    assert.ok(before < landed - 1e-6, "the blade lands before f111");
+  }
+}
+
+/** Asserts that each part waits for the one before it, then reads at once. */
+function _assertOrder(themeName: string): void {
+  const marker = "reference-blade";
+  [38, 60, 86].forEach((frame) => {
+    assert.equal(_getBounds({ frame, themeName, marker }), undefined);
+    assert.equal(_getStrength({ frame, themeName, label: NAME }), 0);
+  });
+  assert.ok(_getStrength({ frame: 87, themeName, label: NAME }) > 0);
+  assert.ok(_getStrength({ frame: 87, themeName, label: "6" }) > 0);
+  [87, 100, 111, 111.75].forEach((frame) => {
+    assert.equal(_getStrength({ frame, themeName, label: SENTENCE }), 0);
+  });
+  assert.equal(_getStrength({ frame: 112, themeName, label: SENTENCE }), 1);
+}
+
+/** Asserts that a bound is only named once its tick stands on it. */
+function _assertNamesWait(themeName: string): void {
+  getFrames({ from: 60, to: 90, step: 0.25 }).forEach((frame) => {
+    const options = { frame, themeName };
+    const ticks = { "lower-endpoint": 3, "upper-endpoint": 8 };
+    Object.entries(ticks).forEach(([marker, value]) => {
+      if (_getStrength({ ...options, label: String(value) }) === 0) {
+        return;
+      }
+      const tick = _getBounds({ ...options, marker })!;
+      const distance = (tick.left + tick.right) / 2 - getAxisX({ value });
+      assert.ok(
+        Math.abs(distance) <= STRAY,
+        `f${frame}: ${value} is named ${distance} away from its tick`,
+      );
+    });
+  });
 }
 
 /** Asserts that a move never backs up and never passes its end. */
 function _assertOneWay(themeName: string): void {
   // A hand-drawn line changes a little as it is drawn.
-  const slack = themeName.endsWith("-lines") ? 2 * STRAY : 1e-6;
+  const slack = _getSlack(themeName);
   getFrames({ from: 37.75, to: 112, step: 0.25 }).reduce(
     (previous, frame) => {
       const options = { frame, themeName };
@@ -110,8 +171,16 @@ function _assertOneWay(themeName: string): void {
 }
 
 THEME_NAMES.forEach((themeName) => {
-  test(`band, reference and interpretation keep their order under ${themeName}`, () => {
+  test(`the band lands on f86 and the blade on f111 under ${themeName}`, () => {
+    _assertLandings(themeName);
+  });
+
+  test(`reference and interpretation wait their turn under ${themeName}`, () => {
     _assertOrder(themeName);
+  });
+
+  test(`no bound is named before its tick is there under ${themeName}`, () => {
+    _assertNamesWait(themeName);
   });
 
   test(`band and blade only ever grow, and never past their ends, under ${themeName}`, () => {
@@ -119,23 +188,54 @@ THEME_NAMES.forEach((themeName) => {
   });
 });
 
-test("a curve that overshoots still lands on the last frame of each move", () => {
-  const themeName = "overshooting-travel";
-  const getSizes = (frames: readonly [number, number]) => {
-    return frames.map((frame) => {
-      const options = { frame, themeName };
-      const band = _getBounds({ ...options, marker: "interval-band" })!;
-      const blade = _getBounds({ ...options, marker: "reference-blade" });
-      return {
-        band: band.right - band.left,
-        blade: blade ? blade.bottom - blade.top : 0,
-      };
-    });
+test("a fast theme shortens both moves by leaving later", () => {
+  const getWidth = (options: Options) => {
+    const band = _getBounds({ ...options, marker: "interval-band" });
+    return band ? band.right - band.left : 0;
   };
-  const [beforeBand, landedBand] = getSizes([85, 86]);
-  assert.ok(beforeBand.band < landedBand.band - 1e-6);
-  const [beforeBlade, landedBlade] = getSizes([110, 111]);
-  assert.ok(beforeBlade.blade < landedBlade.blade - 1e-6);
+  assert.ok(getWidth({ frame: 53 }) > 0);
+  assert.equal(getWidth({ frame: 53, themeName: "fast-tempo" }), 0);
+  assert.ok(getWidth({ frame: 58, themeName: "fast-tempo" }) > 0);
+  const getHeight = (options: Options) => {
+    const blade = _getBounds({ ...options, marker: "reference-blade" })!;
+    return blade.bottom - blade.top;
+  };
+  assert.ok(getHeight({ frame: 94 }) > 0);
+  assert.equal(getHeight({ frame: 94, themeName: "fast-tempo" }), 0);
+  assert.ok(getHeight({ frame: 98, themeName: "fast-tempo" }) > 0);
+});
+
+test("everything that fades in follows the theme's reveal", () => {
+  ["classic", "slow-tempo", "fast-tempo", "slow-straight-reveal"].forEach(
+    (themeName) => {
+      const { reveal } = makeVideoMotionFromTokens(
+        getThemeTokens({ themeName, presetId: "uncertainty-unfold" }).motion,
+      );
+      const cues: Array<[string, number]> = [
+        [INPUTS.default.estimate.label, 12],
+        ["3", 86],
+        ["8", 86],
+        [INPUTS.default.interval.label, 86],
+        [NAME, 86],
+      ];
+      cues.forEach(([label, at]) => {
+        [0.5, 2, 6, 12, 20].forEach((delay) => {
+          const actual = _getStrength({ frame: at + delay, themeName, label });
+          assert.ok(
+            Math.abs(actual - reveal(at + delay, at)) < 1e-6,
+            `${themeName} ${label} f${at + delay}: ${actual}`,
+          );
+        });
+      });
+    },
+  );
+});
+
+test("the reference-9 sentence reads at full strength on f112", () => {
+  const { interpretation } = INPUTS["reference 9"];
+  const options = { inputName: "reference 9", label: interpretation };
+  assert.equal(_getStrength({ ...options, frame: 111 }), 0);
+  assert.equal(_getStrength({ ...options, frame: 112 }), 1);
 });
 
 FINISHING_THEME_NAMES.forEach((themeName) => {

@@ -23,9 +23,18 @@ export type InkShape = Box & {
   markers: Readonly<Record<string, string>>;
 };
 
+/** One visible text's wording and strength, read without measuring it. */
+export type InkLabel = {
+  label: string;
+  opacity: number;
+  fill: string | undefined;
+};
+
 /** Everything one frame paints. Texts are only measured once asked for. */
 export type FrameInk = {
+  /** In paint order: a later shape covers an earlier one. */
   readonly shapes: InkShape[];
+  readonly labels: InkLabel[];
   readonly texts: DrawnText[];
 };
 
@@ -176,9 +185,31 @@ function _getShape({
   };
 }
 
+/** What an element's own children inherit: its strength and its markers. */
+function _getState({
+  parent,
+  attributes,
+}: Readonly<{
+  parent: GroupState;
+  attributes: Record<string, string>;
+}>): GroupState {
+  return {
+    opacity: parent.opacity * Number(attributes.opacity ?? 1),
+    markers: {
+      ...parent.markers,
+      ...Object.fromEntries(
+        Object.entries(attributes).filter(([name]) => {
+          return name.startsWith("data-");
+        }),
+      ),
+    },
+  };
+}
+
 /** Reads every visible shape and text of one drawn frame. */
 export function getInkFromMarkup(markup: string): FrameInk {
   const shapes: InkShape[] = [];
+  const labels: InkLabel[] = [];
   const stack: GroupState[] = [{ opacity: 1, markers: {} }];
   const numDefs = { open: 0 };
   (markup.match(/<[^>]+>/g) ?? []).forEach((token) => {
@@ -195,19 +226,16 @@ export function getInkFromMarkup(markup: string): FrameInk {
     if (attributes.transform) {
       throw new Error(`Unsupported transform ${attributes.transform}`);
     }
-    const state = {
-      opacity: parent.opacity * Number(attributes.opacity ?? 1),
-      markers: {
-        ...parent.markers,
-        ...Object.fromEntries(
-          Object.entries(attributes).filter(([name]) => {
-            return name.startsWith("data-");
-          }),
-        ),
-      },
-    };
+    const state = _getState({ parent, attributes });
     if (numDefs.open === 0 && DRAWN_TAGS.includes(tag) && state.opacity > 0) {
       shapes.push(_getShape({ tag, attributes, state }));
+    }
+    if (tag === "text" && state.opacity > 0) {
+      labels.push({
+        label: attributes["aria-label"],
+        opacity: state.opacity,
+        fill: attributes.fill,
+      });
     }
     if (!token.endsWith("/>")) {
       stack.push(state);
@@ -215,6 +243,7 @@ export function getInkFromMarkup(markup: string): FrameInk {
   });
   return {
     shapes,
+    labels,
     get texts() {
       return getDrawnStockPaintFromMarkup(markup).texts;
     },

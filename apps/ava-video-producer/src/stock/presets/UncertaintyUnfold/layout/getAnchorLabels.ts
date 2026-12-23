@@ -1,4 +1,5 @@
 import { measureText } from "./measureText";
+import { NUMBER_WIDTH, SIDES } from "./uncertaintyLayout.constants";
 import type { ResolvedTypeStyle } from "../../../../videoTheme/videoTheme.types";
 import type { Input } from "../UncertaintyUnfold.schema";
 import type { MeasuredText, PlacedText, TextBlock } from "./TextBlock.types";
@@ -7,8 +8,12 @@ type Bound = "lower" | "upper";
 
 /** The value under one tick, before its height on the canvas is known. */
 export type AnchorLabel = {
-  /** The estimate's own value, "point", is readable from the opening. */
   field: Bound | "point";
+  /**
+   * What the value belongs to: the estimate itself, a bound, or a bound on an
+   * end of the ruler, which is also that end's number.
+   */
+  kind: "estimate" | "bound" | "end";
   /** Where the tick stands. */
   tickX: number;
   x: number;
@@ -27,10 +32,6 @@ type Options = {
 };
 
 const FONT_SIZE = 12;
-/** Holds the longest number, 24 characters, on two lines. */
-const VALUE_WIDTH = 108;
-/** Keeps a bound's value on the canvas beside a leader at the ruler's end. */
-const CROWDED_VALUE_WIDTH = 90;
 /** Holds the names of two roles on one line. */
 const ROLES_WIDTH = 196;
 /** Smallest gap between two values in one row. */
@@ -64,6 +65,19 @@ function _getSharedBound(estimate: Input["estimate"]): Bound | undefined {
   });
 }
 
+function _getKind({
+  field,
+  input: { axis, estimate },
+}: Readonly<{
+  field: AnchorLabel["field"];
+  input: Input;
+}>): AnchorLabel["kind"] {
+  if (field === "point") {
+    return "estimate";
+  }
+  return [axis.min, axis.max].includes(estimate[field]) ? "end" : "bound";
+}
+
 function _makeLabel({
   field,
   options: { input, role, getX },
@@ -95,6 +109,7 @@ function _makeLabel({
   const x = getX(estimate[field]);
   return {
     field,
+    kind: _getKind({ field, input }),
     tickX: x,
     x,
     anchor: "middle",
@@ -104,19 +119,24 @@ function _makeLabel({
   };
 }
 
-/** Labels left to right, with a bound that equals the estimate left out. */
+/**
+ * Labels left to right, each at most as wide as asked. A bound that equals
+ * the estimate has none.
+ */
 function _makeLabels({
   options,
-  boundWidth,
-}: Readonly<{ options: Options; boundWidth: number }>): AnchorLabel[] {
+  getWidth,
+}: Readonly<{
+  options: Options;
+  getWidth: (field: AnchorLabel["field"]) => number;
+}>): AnchorLabel[] {
   const { estimate } = options.input;
   return (["lower", "point", "upper"] as const)
     .filter((field) => {
       return field === "point" || estimate[field] !== estimate.point;
     })
     .map((field) => {
-      const width = field === "point" ? VALUE_WIDTH : boundWidth;
-      return _makeLabel({ field, options, width });
+      return _makeLabel({ field, options, width: getWidth(field) });
     });
 }
 
@@ -141,7 +161,12 @@ function _makeRoomForLeader({
  * and the bounds keep to either side of it.
  */
 export function getAnchorLabels(options: Readonly<Options>): AnchorLabel[] {
-  const labels = _makeLabels({ options, boundWidth: VALUE_WIDTH });
+  const labels = _makeLabels({
+    options,
+    getWidth: () => {
+      return NUMBER_WIDTH;
+    },
+  });
   const isCrowded = labels.slice(1).some((label, index) => {
     const previous = labels[index];
     const reach = (_getWidth(label) + _getWidth(previous)) / 2;
@@ -151,11 +176,20 @@ export function getAnchorLabels(options: Readonly<Options>): AnchorLabel[] {
     return labels;
   }
   const leaderX = options.getX(options.input.estimate.point);
-  return _makeLabels({ options, boundWidth: CROWDED_VALUE_WIDTH }).map(
-    (label) => {
-      return label.field === "point"
-        ? { ...label, row: 1 }
-        : _makeRoomForLeader({ label, leaderX });
+  // Beside a leader at the ruler's end, the canvas leaves less room.
+  const widths = {
+    lower: leaderX - LEADER_GAP - SIDES.left,
+    point: NUMBER_WIDTH,
+    upper: SIDES.right - leaderX - LEADER_GAP,
+  };
+  return _makeLabels({
+    options,
+    getWidth: (field) => {
+      return Math.min(NUMBER_WIDTH, widths[field]);
     },
-  );
+  }).map((label) => {
+    return label.field === "point"
+      ? { ...label, row: 1 }
+      : _makeRoomForLeader({ label, leaderX });
+  });
 }

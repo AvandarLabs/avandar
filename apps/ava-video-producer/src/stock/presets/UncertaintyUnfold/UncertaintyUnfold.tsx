@@ -31,7 +31,7 @@ export function UncertaintyUnfold({
   }, [input, role]);
   const moment = getUncertaintyMomentFromMotion({ motion, frame });
   return (
-    <g opacity={motion.ramp(frame, 12, motion.scale(20))}>
+    <g opacity={motion.reveal(frame, 12)}>
       <UncertaintyRuler layout={layout} />
       <IntervalBandAndEndpoints
         layout={layout}
@@ -41,19 +41,20 @@ export function UncertaintyUnfold({
       />
       <AnchorLabels
         anchors={layout.anchors}
-        boundOpacity={moment.boundOpacity}
+        boundOpacity={moment.settledOpacity}
       />
+      <UncertaintyReference
+        layout={layout}
+        progress={moment.bladeProgress}
+        opacity={moment.settledOpacity}
+      />
+      {/* On top of the blade, which may stand on the estimate itself. */}
       <circle
         data-estimate-point="true"
         cx={layout.pointX}
         cy={layout.rulerY}
         r={MARKER_RADIUS}
         fill={accent}
-      />
-      <UncertaintyReference
-        layout={layout}
-        progress={moment.bladeProgress}
-        opacity={moment.referenceOpacity}
       />
       <UncertaintyMeaning layout={layout} moment={moment} accent={accent} />
     </g>

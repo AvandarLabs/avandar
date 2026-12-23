@@ -5,7 +5,10 @@ import {
   hasOverlap,
   hasStrokeInBox,
 } from "../../RevisionRestore/__tests__/SvgInk";
-import { THEME_NAMES } from "../../RevisionRestore/__tests__/themeStage";
+import {
+  getFrames,
+  THEME_NAMES,
+} from "../../RevisionRestore/__tests__/themeStage";
 import { getUncertaintyInk, INPUTS } from "./uncertaintyStage";
 
 type Options = Parameters<typeof getUncertaintyInk>[0];
@@ -44,6 +47,30 @@ THEME_NAMES.forEach((themeName) => {
     Object.keys(INPUTS).forEach((inputName) => {
       [37, 90, 150].forEach((frame) => {
         _assertReadable({ frame, inputName, themeName });
+      });
+    });
+  });
+});
+
+test("the band and the blade cross no text on any frame of their moves", () => {
+  ["classic", "heavy-lines", "wildest-lines"].forEach((themeName) => {
+    Object.keys(INPUTS).forEach((inputName) => {
+      // No text moves, so the finished picture has every one in its place.
+      const { texts } = getUncertaintyInk({ frame: 150, inputName, themeName });
+      [
+        ...getFrames({ from: 38, to: 112 }),
+        ...getFrames({ from: 85, to: 87, step: 0.25 }),
+      ].forEach((frame) => {
+        const { shapes } = getUncertaintyInk({ frame, inputName, themeName });
+        shapes.forEach((shape) => {
+          texts.forEach((text) => {
+            assert.equal(
+              hasStrokeInBox({ shape, box: text }) || hasOverlap(shape, text),
+              false,
+              `${inputName} ${themeName} f${frame}: ${JSON.stringify(shape.markers)} meets "${text.label}"`,
+            );
+          });
+        });
       });
     });
   });

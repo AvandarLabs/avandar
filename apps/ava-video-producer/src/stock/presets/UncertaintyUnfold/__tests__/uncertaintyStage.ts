@@ -1,10 +1,13 @@
+import assert from "node:assert/strict";
 import { propEq } from "@avandar/utils";
 import { createElement, type ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { VideoThemeProvider } from "../../../../videoTheme/VideoThemeProvider/VideoThemeProvider";
 import {
   getInkFromMarkup,
+  getMarkedShapes,
   type FrameInk,
+  type InkShape,
 } from "../../RevisionRestore/__tests__/SvgInk";
 import { getThemeSource } from "../../RevisionRestore/__tests__/themeStage";
 import { UncertaintyUnfold } from "../UncertaintyUnfold";
@@ -25,8 +28,10 @@ function _makeEstimate([lower, point, upper]: readonly [
   return { label: DEFAULT_INPUT.estimate.label, lower, point, upper };
 }
 
-/** Prints as 23 characters, and as the longest number, 24, when negated. */
+/** Prints as 23 characters, and as 24 when negated. */
 const LONG_NUMBER = 1.2345678901234568e-300;
+/** Prints as 24 characters, and as the longest number, 25, when negated. */
+const LONGEST_NUMBER = 0.0000012345678901234567;
 
 /** Schema-checked inputs that cover every relation between the markers. */
 export const INPUTS: Readonly<Record<string, Input>> = Object.fromEntries(
@@ -52,6 +57,14 @@ export const INPUTS: Readonly<Record<string, Input>> = Object.fromEntries(
       estimate: _makeEstimate([4.95, 5, 5.12]),
       reference: { value: 5.05, label: "Demo planning allowance" },
     },
+    "reference on the upper bound": {
+      ...DEFAULT_INPUT,
+      reference: { value: 8, label: "Demo planning allowance" },
+    },
+    "reference at the end": {
+      ...DEFAULT_INPUT,
+      reference: { value: 10, label: "Demo planning allowance" },
+    },
     "tiny span": {
       ...DEFAULT_INPUT,
       estimate: _makeEstimate([5, 5.0000001, 5.0000002]),
@@ -60,6 +73,15 @@ export const INPUTS: Readonly<Record<string, Input>> = Object.fromEntries(
       ...DEFAULT_INPUT,
       estimate: _makeEstimate([0, LONG_NUMBER, 2 * LONG_NUMBER]),
       reference: { value: 3 * LONG_NUMBER, label: "@".repeat(32) },
+    },
+    "tiny span at a long start": {
+      ...DEFAULT_INPUT,
+      axis: { min: -LONGEST_NUMBER, max: 10, unit: "hours" },
+      estimate: _makeEstimate([
+        -LONGEST_NUMBER,
+        -0.9 * LONGEST_NUMBER,
+        -0.8 * LONGEST_NUMBER,
+      ]),
     },
     "tiny merged span at the end": {
       ...DEFAULT_INPUT,
@@ -71,6 +93,19 @@ export const INPUTS: Readonly<Record<string, Input>> = Object.fromEntries(
       axis: { min: -LONG_NUMBER, max: 4 * LONG_NUMBER, unit: "units" },
       estimate: _makeEstimate([-LONG_NUMBER, LONG_NUMBER, 3 * LONG_NUMBER]),
       reference: { value: 2.1 * LONG_NUMBER, label: "Long" },
+    },
+    "longest ends": {
+      ...DEFAULT_INPUT,
+      axis: { min: -LONGEST_NUMBER, max: LONGEST_NUMBER, unit: "units" },
+      estimate: _makeEstimate([-0.000001, 0, 0.0000011]),
+      reference: { value: 0.0000005, label: "Demo planning allowance" },
+    },
+    "longest hidden ends": {
+      ...DEFAULT_INPUT,
+      axis: { min: -LONGEST_NUMBER, max: 1, unit: "units" },
+      estimate: _makeEstimate([-LONGEST_NUMBER, 0.5, 1]),
+      reference: null,
+      showValues: false,
     },
     "longest words": {
       ...DEFAULT_INPUT,
@@ -125,9 +160,19 @@ export function drawUncertainty(options: StageOptions): string {
   );
 }
 
-/** One frame read back as painted shapes and texts. */
-export function getUncertaintyInk(options: StageOptions): FrameInk {
-  return getInkFromMarkup(drawUncertainty(options));
+const INKS = new Map<string, FrameInk>();
+
+/** One frame read back as painted shapes and texts, drawn once per process. */
+export function getUncertaintyInk({
+  frame,
+  inputName = "default",
+  themeName = "classic",
+}: StageOptions): FrameInk {
+  const options = { frame, inputName, themeName };
+  const key = JSON.stringify(options);
+  const ink = INKS.get(key) ?? getInkFromMarkup(drawUncertainty(options));
+  INKS.set(key, ink);
+  return ink;
 }
 
 /** Where a value belongs on the ruler of a named input. */
@@ -138,4 +183,32 @@ export function getAxisX({
   const { min, max } = INPUTS[inputName].axis;
   // Halves keep the widest finite ruler finite.
   return 100 + 760 * ((value / 2 - min / 2) / (max / 2 - min / 2));
+}
+
+/** The painted shape under one marker, which must be the only one. */
+export function getMarkedShape({
+  marker,
+  ...options
+}: Parameters<typeof getUncertaintyInk>[0] & { marker: string }): InkShape {
+  const shapes = getMarkedShapes({ ink: getUncertaintyInk(options), marker });
+  assert.equal(shapes.length, 1, `${marker} at f${options.frame}`);
+  return shapes[0];
+}
+
+/** Fails unless two canvas positions are as good as equal. */
+export function assertNear({
+  actual,
+  expected,
+  tolerance = 1e-6,
+  context,
+}: Readonly<{
+  actual: number;
+  expected: number;
+  tolerance?: number;
+  context: string;
+}>): void {
+  assert.ok(
+    Math.abs(actual - expected) <= tolerance,
+    `${context}: ${actual} instead of ${expected}`,
+  );
 }

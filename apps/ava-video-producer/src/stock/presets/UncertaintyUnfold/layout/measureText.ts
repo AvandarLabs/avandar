@@ -13,8 +13,8 @@ const INK = { above: 1, below: 0.3 };
 
 /**
  * Breaks one text into its lines, for the layout to reserve room for. A text
- * the font cannot set counts as a full column, and its slot then reports why
- * when it is painted.
+ * the font cannot set in its column counts as a full one, and its slot then
+ * reports why when it is painted.
  */
 export function measureText({
   text,
@@ -38,7 +38,7 @@ export function measureText({
         inkWidth: measured.value.width,
         numLines: getTextLinesFromLayout(measured.value).length,
       }
-    : { ...text, inkWidth: text.width, numLines: 1 };
+    : { ...text, inkWidth: text.width, numLines: text.maxLines };
 }
 
 /** Height of a text's ink from the top of its first line to its last. */

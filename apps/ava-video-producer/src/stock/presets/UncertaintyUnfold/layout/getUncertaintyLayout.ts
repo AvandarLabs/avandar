@@ -12,17 +12,18 @@ import {
   type PlacedAnchorLabel,
   type PlacedReference,
 } from "./placeTexts";
-import { AXIS_END_GAP, HEADER, RULER } from "./uncertaintyLayout.constants";
+import { HEADER, RULER } from "./uncertaintyLayout.constants";
 import type { ResolvedTypeStyle } from "../../../../videoTheme/videoTheme.types";
 import type { Input } from "../UncertaintyUnfold.schema";
 import type { PlacedText } from "./TextBlock.types";
 
-/** The texts that every input has. */
+/** All texts but the values of the estimate and the reference. */
 type PlacedCopy = {
   context: PlacedText;
   title: PlacedText;
-  axisMin: PlacedText;
-  axisMax: PlacedText;
+  /** Unset, like the other end, where a value already shows its number. */
+  axisMin: PlacedText | undefined;
+  axisMax: PlacedText | undefined;
   unit: PlacedText;
   interval: PlacedText;
   interpretation: PlacedText;
@@ -42,23 +43,17 @@ export type UncertaintyLayout = PlacedCopy & {
 
 function _placeCopy({
   copy,
-  plan: { rulerY, paragraphTops, lineHeight },
+  plan,
 }: Readonly<{ copy: MeasuredCopy; plan: VerticalPlan }>): PlacedCopy {
+  const { paragraphTops, lineHeight } = plan;
+  const { min, max, isBesideRuler } = copy.axisEnds;
   const [unitTop, intervalTop, interpretationTop] = paragraphTops;
   const column = { x: RULER.left, anchor: "start", lineHeight } as const;
   return {
     context: placeContext({ copy, lineHeight }),
     title: { ...copy.title, ...column, y: HEADER.titleY },
-    axisMin: placeAxisEnd({
-      text: copy.axisMin,
-      x: RULER.left - AXIS_END_GAP,
-      rulerY,
-    }),
-    axisMax: placeAxisEnd({
-      text: copy.axisMax,
-      x: RULER.right + AXIS_END_GAP,
-      rulerY,
-    }),
+    axisMin: placeAxisEnd({ text: min, end: "left", isBesideRuler, plan }),
+    axisMax: placeAxisEnd({ text: max, end: "right", isBesideRuler, plan }),
     unit: placeTextAtTop({
       text: copy.unit,
       x: (RULER.left + RULER.right) / 2,
@@ -94,7 +89,7 @@ export function getUncertaintyLayout({
     return RULER.left + (RULER.right - RULER.left) * share;
   };
   const referenceX = reference ? getX(reference.value) : undefined;
-  const copy = measureCopy({ input, role });
+  const copy = measureCopy({ input, role, referenceX });
   const labels = showValues ? getAnchorLabels({ input, role, getX }) : [];
   const plan = getVerticalPlan({
     copy,

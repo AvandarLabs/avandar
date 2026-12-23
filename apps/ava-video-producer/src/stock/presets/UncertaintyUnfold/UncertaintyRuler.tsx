@@ -1,3 +1,4 @@
+import { isDefined } from "@avandar/utils";
 import { SteadyShape } from "../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { RULER } from "./layout/uncertaintyLayout.constants";
@@ -24,8 +25,15 @@ export function UncertaintyRuler({ layout }: Readonly<Props>): ReactNode {
         stroke={tokens.color.line}
         strokeWidth={scales.stroke(tokens.stroke.default)}
       />
-      <UncertaintyText text={axisMin} color={tokens.color.textMuted} />
-      <UncertaintyText text={axisMax} color={tokens.color.textMuted} />
+      {[axisMin, axisMax].filter(isDefined).map((end) => {
+        return (
+          <UncertaintyText
+            key={end.slotId}
+            text={end}
+            color={tokens.color.textMuted}
+          />
+        );
+      })}
       <UncertaintyText text={unit} color={tokens.color.textMuted} />
     </>
   );

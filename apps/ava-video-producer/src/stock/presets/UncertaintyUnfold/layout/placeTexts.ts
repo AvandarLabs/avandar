@@ -5,12 +5,14 @@ import {
   SAFE_LINE_HEIGHT,
 } from "./measureText";
 import {
+  AXIS_END_GAP,
   HEADER,
   LABEL_REACH,
   MARKER_RADIUS,
   ROLES_GAP,
   ROW_GAP,
   RULER,
+  SIDES,
 } from "./uncertaintyLayout.constants";
 import type { AnchorLabel } from "./getAnchorLabels";
 import type { VerticalPlan } from "./getVerticalPlan";
@@ -19,8 +21,7 @@ import type { MeasuredText, PlacedText } from "./TextBlock.types";
 
 /** One value under its tick, with the leader that joins them if any. */
 export type PlacedAnchorLabel = {
-  /** Whether this is the estimate's own value, not a bound's. */
-  isPoint: boolean;
+  kind: AnchorLabel["kind"];
   value: PlacedText;
   roles: PlacedText | undefined;
   leader: { x: number; top: number; bottom: number } | undefined;
@@ -56,12 +57,12 @@ export function placeAnchorLabel({
   label,
   plan: { rowTops, rulerY, lineHeight },
 }: Readonly<{ label: AnchorLabel; plan: VerticalPlan }>): PlacedAnchorLabel {
-  const { x, anchor, row, value, roles, field, tickX } = label;
+  const { x, anchor, row, value, roles, kind, tickX } = label;
   const top = rowTops[row];
   const rolesTop = top + getTextHeight({ text: value, lineHeight }) + ROLES_GAP;
   const place = { x, anchor, lineHeight };
   return {
-    isPoint: field === "point",
+    kind,
     value: placeTextAtTop({ ...place, text: value, top }),
     roles: roles && placeTextAtTop({ ...place, text: roles, top: rolesTop }),
     leader:
@@ -75,7 +76,10 @@ export function placeAnchorLabel({
   };
 }
 
-/** Stacks the reference's name and value on top of its blade. */
+/**
+ * Stacks the reference's name and value on top of its blade, both centered on
+ * it. A name too wide for that moves aside only as far as the canvas asks.
+ */
 export function placeReference({
   copy,
   x,
@@ -97,7 +101,7 @@ export function placeReference({
     label: placeTextAtTop({
       ...place,
       text: label,
-      x: Math.min(RULER.right - half, Math.max(RULER.left + half, x)),
+      x: Math.min(SIDES.right - half, Math.max(SIDES.left + half, x)),
       top: bottom - getStackHeight(stack),
     }),
     value:
@@ -111,19 +115,40 @@ export function placeReference({
   };
 }
 
-/** Places an end number of the ruler beside it, centered on its line. */
+/**
+ * Places one end number of the ruler: beside it on its line or, where the
+ * margin is too narrow, under the end on the unit's line.
+ */
 export function placeAxisEnd({
   text,
-  x,
-  rulerY,
-}: Readonly<{ text: MeasuredText; x: number; rulerY: number }>): PlacedText {
-  const lineHeight = SAFE_LINE_HEIGHT;
+  end,
+  isBesideRuler,
+  plan: { rulerY, paragraphTops, lineHeight },
+}: Readonly<{
+  text: MeasuredText | undefined;
+  end: "left" | "right";
+  isBesideRuler: boolean;
+  plan: VerticalPlan;
+}>): PlacedText | undefined {
+  if (!text) {
+    return undefined;
+  }
+  if (!isBesideRuler) {
+    return placeTextAtTop({
+      text,
+      x: RULER[end],
+      anchor: "middle",
+      lineHeight,
+      top: paragraphTops[0],
+    });
+  }
+  const height = getTextHeight({ text, lineHeight: SAFE_LINE_HEIGHT });
   return placeTextAtTop({
     text,
-    x,
-    anchor: x < RULER.left ? "end" : "start",
-    lineHeight,
-    top: rulerY - getTextHeight({ text, lineHeight }) / 2,
+    x: RULER[end] + (end === "left" ? -AXIS_END_GAP : AXIS_END_GAP),
+    anchor: end === "left" ? "end" : "start",
+    lineHeight: SAFE_LINE_HEIGHT,
+    top: rulerY - height / 2,
   });
 }
 

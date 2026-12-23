@@ -121,11 +121,12 @@ notFor:
     message:
       Every value stands at its own place on the ruler. Where values are too close to
       read side by side, the estimate's value takes a second row under a vertical
-      leader, and an estimate equal to a bound shares one tick and one label with it.
+      leader. An estimate equal to a bound shares one tick and one label with it, and
+      a bound on an end of the ruler shares that end's number.
       Finite extreme spans use stable normalization without changing the axis.
 motionBeats:
   - startFrame: 12
-    endFrame: 38
+    endFrame: 37
     description:
       id: motionAtlas.uncertainty-unfold.motionBeats.0
       message: Establish the estimate and its value on the fixed ruler.
@@ -134,13 +135,13 @@ motionBeats:
     description:
       id: motionAtlas.uncertainty-unfold.motionBeats.1
       message: Unfold the band from the estimate to both supplied endpoints.
-  - startFrame: 86
+  - startFrame: 87
     endFrame: 111
     description:
       id: motionAtlas.uncertainty-unfold.motionBeats.2
       message: Lower the optional reference at its fixed value.
   - startFrame: 112
-    endFrame: 168
+    endFrame: 167
     description:
       id: motionAtlas.uncertainty-unfold.motionBeats.3
       message: Add the authored interpretation and hold it with the bounds and point.

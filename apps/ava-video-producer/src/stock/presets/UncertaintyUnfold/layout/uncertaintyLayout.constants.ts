@@ -21,6 +21,17 @@ export const ROW_GAP = 6;
 /** Radius of the estimate marker. */
 export const MARKER_RADIUS = 7;
 
+/** Leftmost and rightmost ink of the picture. */
+export const SIDES = {
+  /** A little inside the canvas's left edge. */
+  left: 4,
+  /** A little inside its right edge. */
+  right: 956,
+} as const;
+
+/** Fits the longest number, 25 characters, on two lines. */
+export const NUMBER_WIDTH = 108;
+
 /** Clears the estimate marker where it stands on an end of the ruler. */
 export const AXIS_END_GAP = 14;
 

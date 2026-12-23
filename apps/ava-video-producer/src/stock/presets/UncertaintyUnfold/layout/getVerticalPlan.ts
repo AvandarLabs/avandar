@@ -18,7 +18,10 @@ export type VerticalPlan = {
   rulerY: number;
   /** Where each of the two rows of values starts. */
   rowTops: readonly [number, number];
-  /** Where the unit, the interval's name and the interpretation start. */
+  /**
+   * Where the unit, the interval's name and the interpretation start. End
+   * numbers under the ruler share the unit's place.
+   */
   paragraphTops: number[];
   /** The line height of every text but the end numbers and the context. */
   lineHeight: number;
@@ -58,12 +61,17 @@ function _getParagraphs({
   copy,
   lineHeight,
 }: Readonly<Omit<TextsAtLineHeight, "labels">>): Paragraph[] {
+  const { min, max, isBesideRuler } = copy.axisEnds;
+  const endsUnderRuler = isBesideRuler ? [] : [min, max].filter(isDefined);
   return [
-    { text: copy.unit, preferredTop: 416 },
-    { text: copy.interval, preferredTop: 448 },
-    { text: copy.interpretation, preferredTop: 526 },
-  ].map(({ text, preferredTop }) => {
-    return { height: getTextHeight({ text, lineHeight }), preferredTop };
+    { texts: [copy.unit, ...endsUnderRuler], preferredTop: 416 },
+    { texts: [copy.interval], preferredTop: 448 },
+    { texts: [copy.interpretation], preferredTop: 526 },
+  ].map(({ texts, preferredTop }) => {
+    const heights = texts.map((text) => {
+      return getTextHeight({ text, lineHeight });
+    });
+    return { height: Math.max(...heights), preferredTop };
   });
 }
 
