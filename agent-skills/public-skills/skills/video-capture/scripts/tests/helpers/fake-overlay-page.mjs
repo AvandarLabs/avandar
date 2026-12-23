@@ -233,8 +233,9 @@ function _createStorageSpy(accesses) {
 /**
  * Runs an overlay script in a new fake page, which starts with the recorder's
  * `seed` if there is one. Returns the overlay's API, its host element, the
- * page's `storageAccesses`, and `getNodes(id)`, which lists what is drawn
- * under an annotation id such as "caption".
+ * page's `storageAccesses`, `getNodes(id)`, which lists what is drawn under an
+ * annotation id such as "caption", and `getZoomScope(id)`, the shadow root
+ * that holds one zoom's copy.
  */
 export function runOverlayInFakePage(overlayScript, { seed } = {}) {
   const body = new FakeElement({ tagName: "body" });
@@ -260,10 +261,15 @@ export function runOverlayInFakePage(overlayScript, { seed } = {}) {
     setTimeout: () => {},
   });
   const [host] = body.children;
+  const getNodes = (id) => host.shadow.querySelectorAll(`[data-vc="${id}"]`);
   return {
     overlay: window.__videoCapture,
     host,
     storageAccesses,
-    getNodes: (id) => host.shadow.querySelectorAll(`[data-vc="${id}"]`),
+    getNodes,
+    getZoomScope: (id) => {
+      const [frame] = getNodes(id);
+      return frame.getDescendants().find((node) => node.shadow)?.shadow;
+    },
   };
 }

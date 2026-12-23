@@ -69,7 +69,7 @@ describe("buildOverlayScript", () => {
   });
 
   it("zooms into an inert copy that swaps an iframe for a placeholder", () => {
-    const { overlay, getNodes } = runOverlayInFakePage(
+    const { overlay, getNodes, getZoomScope } = runOverlayInFakePage(
       buildOverlayScript("bug"),
     );
     const element = createFakeElement({ tagName: "section" });
@@ -80,7 +80,8 @@ describe("buildOverlayScript", () => {
     overlay.zoomElement(element, { id: "zoom-1", x: 10, y: 20 });
 
     const [frame] = getNodes("zoom-1");
-    const [copy] = frame.querySelectorAll("section");
+    const zoom = getZoomScope("zoom-1");
+    const [copy] = zoom.querySelectorAll("section");
     assert.equal(frame.inert, true);
     assert.deepEqual(
       copy.children.map((child) => child.tagName),
@@ -91,7 +92,7 @@ describe("buildOverlayScript", () => {
   });
 
   it("leaves the numbers of a zoomed ordered list to the browser", () => {
-    const { overlay, getNodes } = runOverlayInFakePage(
+    const { overlay, getZoomScope } = runOverlayInFakePage(
       buildOverlayScript("bug"),
     );
     const list = createFakeElement({ tagName: "ol" });
@@ -102,15 +103,15 @@ describe("buildOverlayScript", () => {
 
     overlay.zoomElement(list, { id: "zoom-1", x: 10, y: 20 });
 
-    const [frame] = getNodes("zoom-1");
+    const zoom = getZoomScope("zoom-1");
     assert.deepEqual(
-      frame.querySelectorAll("li").map((item) => item.getAttribute("value")),
+      zoom.querySelectorAll("li").map((item) => item.getAttribute("value")),
       [null, null],
     );
   });
 
   it("zooms a file input with its chosen file, and a text input with its text", () => {
-    const { overlay, getNodes } = runOverlayInFakePage(
+    const { overlay, getZoomScope } = runOverlayInFakePage(
       buildOverlayScript("bug"),
     );
     const files = [{ name: "notes.txt" }];
@@ -122,8 +123,8 @@ describe("buildOverlayScript", () => {
 
     overlay.zoomElement(form, { id: "zoom-1", x: 10, y: 20 });
 
-    const [frame] = getNodes("zoom-1");
-    const [fileInput, textInput] = frame.querySelectorAll("input");
+    const zoom = getZoomScope("zoom-1");
+    const [fileInput, textInput] = zoom.querySelectorAll("input");
     assert.equal(fileInput.files, files);
     assert.equal(textInput.value, "typed");
   });
@@ -150,7 +151,7 @@ describe("buildOverlayScript", () => {
   });
 
   it("zooms a custom element as a plain one, so the app's code never runs", () => {
-    const { overlay, getNodes } = runOverlayInFakePage(
+    const { overlay, getZoomScope } = runOverlayInFakePage(
       buildOverlayScript("bug"),
     );
     const element = createFakeElement({ tagName: "section" });
@@ -160,13 +161,13 @@ describe("buildOverlayScript", () => {
 
     overlay.zoomElement(element, { id: "zoom-1", x: 10, y: 20 });
 
-    const [frame] = getNodes("zoom-1");
-    assert.deepEqual(frame.querySelectorAll("app-badge"), []);
-    assert.equal(frame.querySelectorAll("b").length, 1);
+    const zoom = getZoomScope("zoom-1");
+    assert.deepEqual(zoom.querySelectorAll("app-badge"), []);
+    assert.equal(zoom.querySelectorAll("b").length, 1);
   });
 
   it("zooms only what the app shows, with every style it has", () => {
-    const { overlay, getNodes } = runOverlayInFakePage(
+    const { overlay, getZoomScope } = runOverlayInFakePage(
       buildOverlayScript("bug"),
     );
     const element = createFakeElement({ tagName: "section" });
@@ -180,16 +181,16 @@ describe("buildOverlayScript", () => {
 
     overlay.zoomElement(element, { id: "zoom-1", x: 10, y: 20 });
 
-    const [frame] = getNodes("zoom-1");
-    const [copy] = frame.querySelectorAll("b");
-    assert.deepEqual(frame.querySelectorAll("i"), []);
+    const zoom = getZoomScope("zoom-1");
+    const [copy] = zoom.querySelectorAll("b");
+    assert.deepEqual(zoom.querySelectorAll("i"), []);
     assert.equal(copy.style.visibility, "hidden");
     assert.equal(copy.style["clip-path"], "inset(50%)");
     assert.equal(copy.style.animation, "none");
   });
 
   it("redraws generated content such as a check mark in a zoom", () => {
-    const { overlay, getNodes } = runOverlayInFakePage(
+    const { overlay, getZoomScope } = runOverlayInFakePage(
       buildOverlayScript("bug"),
     );
     const element = createFakeElement({
@@ -199,13 +200,49 @@ describe("buildOverlayScript", () => {
 
     overlay.zoomElement(element, { id: "zoom-1", x: 10, y: 20 });
 
-    const [frame] = getNodes("zoom-1");
-    const [copy] = frame.querySelectorAll("section");
-    const [rules] = frame.querySelectorAll("style");
+    const zoom = getZoomScope("zoom-1");
+    const [copy] = zoom.querySelectorAll("section");
+    const [rules] = zoom.querySelectorAll("style");
     assert.equal(
       rules.textContent,
       `[data-vc-copy="${copy.dataset.vcCopy}"]::before{content:"done";color:green;animation:none;transition:none}`,
     );
+  });
+
+  it("gives each zoom its own scope, so a later one never changes it", () => {
+    const { overlay, getZoomScope } = runOverlayInFakePage(
+      buildOverlayScript("bug"),
+    );
+    const element = createFakeElement({
+      tagName: "section",
+      pseudoStyles: { "::before": { content: '"done"' } },
+    });
+    overlay.zoomElement(element, { id: "zoom-1", x: 10, y: 20 });
+    element.pseudoStyles = { "::before": { content: '"failed"' } };
+    overlay.zoomElement(element, { id: "zoom-2", x: 10, y: 400 });
+
+    const [first, second] = ["zoom-1", "zoom-2"].map((id) => {
+      return getZoomScope(id).querySelectorAll("style, section");
+    });
+    assert.equal(first.length, 2);
+    assert.match(first[0].textContent, /content:"done"/);
+    assert.doesNotMatch(first[0].textContent, /failed/);
+    assert.match(second[0].textContent, /content:"failed"/);
+  });
+
+  it("drops names from a zoom, so its radio buttons form no group", () => {
+    const { overlay, getZoomScope } = runOverlayInFakePage(
+      buildOverlayScript("bug"),
+    );
+    const radio = createFakeElement({ tagName: "input", type: "radio" });
+    radio.setAttribute("name", "plan");
+    radio.setAttribute("class", "choice");
+
+    overlay.zoomElement(radio, { id: "zoom-1", x: 10, y: 20 });
+
+    const [copy] = getZoomScope("zoom-1").querySelectorAll("input");
+    assert.equal(copy.getAttribute("name"), null);
+    assert.equal(copy.getAttribute("class"), "choice");
   });
 
   it("starts a new page with the seeded caption and cursor", () => {

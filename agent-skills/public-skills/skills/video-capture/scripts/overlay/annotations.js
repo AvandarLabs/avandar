@@ -135,8 +135,11 @@ const UNDRAWN_TAGS = new Set([
 const VALUE_TAGS = new Set(["input", "select", "textarea"]);
 const CONTROL_TAGS = new Set(["button", "meter", "progress", ...VALUE_TAGS]);
 
-/** Attributes a zoom drops. Inline styles come from the computed ones. */
-const DROPPED_ATTRIBUTE_PATTERN = /^(on.*|autofocus|is|style|tabindex)$/i;
+/**
+ * Attributes a zoom drops. Inline styles come from the computed ones, and a
+ * shared `name` would let checking one radio button uncheck its copy.
+ */
+const DROPPED_ATTRIBUTE_PATTERN = /^(on.*|autofocus|is|name|style|tabindex)$/i;
 
 const PSEUDO_ELEMENTS = ["::before", "::after", "::marker", "::placeholder"];
 
@@ -404,7 +407,9 @@ function _copyAtScale({ target, scale }) {
   const { width, height } = target.getBoundingClientRect();
   const reset = document.createElement("div");
   reset.className = "vc-zoom-reset";
-  reset.append(..._buildZoomCopy(target));
+  // Two zooms can hold copies of one element. A scope each keeps their IDs
+  // and generated content apart.
+  reset.attachShadow({ mode: "closed" }).append(..._buildZoomCopy(target));
   const scaled = document.createElement("div");
   // A sub-pixel of lost width would wrap the text.
   Object.assign(scaled.style, {
