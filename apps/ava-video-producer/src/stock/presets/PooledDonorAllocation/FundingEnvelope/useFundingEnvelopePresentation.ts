@@ -8,6 +8,7 @@ type Options = {
   frame: number;
   accent: string;
   allocatedCredits: number;
+  totalAssigned: number;
 };
 
 /** Layout and appearance values returned for the current frame. */
@@ -17,6 +18,9 @@ type Presentation = {
   frame: Options["frame"];
   accent: Options["accent"];
   allocatedCredits: Options["allocatedCredits"];
+  totalAssigned: Options["totalAssigned"];
+  innerBounds: { x: number; y: number; width: number; height: number };
+  lift: number;
   tokens: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>;
   motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>;
   request: { id: string; label: string };
@@ -35,6 +39,7 @@ export function useFundingEnvelopePresentation({
   frame,
   accent,
   allocatedCredits,
+  totalAssigned,
 }: Readonly<Options>): Presentation {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const motion = GraphicThemeHooks.useGraphicMotion();
@@ -46,12 +51,24 @@ export function useFundingEnvelopePresentation({
       ? Math.abs(index - (input.requests.length - 1) / 2) * 12
       : 0;
   const top = 425 + offset;
+  const lift =
+    12 * (1 - motion.ramp(frame, 118, motion.scale(14), motion.exit.easing));
+  // The counts stay fixed as the envelope closes around them.
+  const innerBounds = {
+    x: x + 0.5,
+    y: top + 0.5,
+    width: width - 19,
+    height: 41,
+  };
   return {
     input,
     index,
     frame,
     accent,
     allocatedCredits,
+    totalAssigned,
+    innerBounds,
+    lift,
     tokens,
     motion,
     request,

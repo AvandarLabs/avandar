@@ -20,12 +20,13 @@ so supporting another frontend starts with one new entry there.
 
 - `pnpm skills:update` refreshes third-party skills (`npx skills` from
   `skills-lock.json`, and `npx impeccable install`), links `agent-skills/`,
-  then runs both syncs below. It hits the network.
+  then runs both syncs below. It hits the network. Run it after changing
+  `skills-lock.json` or the frontend list.
 - `pnpm agent-rules:sync` finds every `AGENTS.md` (tracked, or new and not
   ignored) and creates the sibling links that a frontend needs. Only Claude
-  Code needs one today.
+  Code needs one today. Run it after adding an `AGENTS.md`.
 - `pnpm agent-hooks:sync` renders `scripts/agent-frontends/agent-hooks.json`
-  into each frontend's hook config.
+  into each frontend's hook config. Run it after editing that file.
 - Both syncs accept `--check`, which writes nothing and exits 1 on drift.
   Run bare in a terminal, they ask whether to only check.
 
@@ -35,7 +36,8 @@ so supporting another frontend starts with one new entry there.
   `.claude/skills/` by `npx skills`. Muse Code is not a `npx skills` agent,
   but it reads `.agents/skills/` anyway.
 - Skills under `agent-skills/` are linked into `.claude/skills/` and
-  `.agents/skills/` by `./agent-skills/symlink-skills-dirs.sh`.
+  `.agents/skills/` by `./agent-skills/symlink-skills-dirs.sh`. Run it after
+  adding, removing, or renaming a skill under `agent-skills/`.
 - `impeccable` is installed per provider (`claude`, `codex`, `cursor`) because
   the installer writes a provider-specific copy and hook. Antigravity and Muse
   Code read the `.agents/skills/impeccable` copy.

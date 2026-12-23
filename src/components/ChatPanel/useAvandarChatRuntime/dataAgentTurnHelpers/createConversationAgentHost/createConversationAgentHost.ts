@@ -84,8 +84,15 @@ function _showQuery(
   const { state, request } = options;
   request.signal?.throwIfAborted();
   const turn = state.turnRef.current;
-  if (turn.isStale?.() || turn.abortSignal?.aborted) {
+  if (turn.abortSignal?.aborted) {
     throw new DOMException("The run was stopped.", "AbortError");
+  }
+  // A follow-up stops the old ask before it can replace the current turn.
+  if (state.stoppedTurn === turn || turn.isStale?.()) {
+    return Promise.resolve({
+      kind: "failed",
+      error: "The chat turn was superseded.",
+    });
   }
   const isOnExplorer = _isOnDataExplorer(turn);
   state.lastShownQuery = {

@@ -48,7 +48,7 @@ export function createTurnOptions(): DataAgentTurnOptions {
       setRawSql: vi.fn(),
       setNlPrompt: vi.fn(),
       applySqlMapping: vi.fn(),
-      setActiveVizType: vi.fn(),
+      applyChatQueryViz: vi.fn(),
     }),
     chatPanelDispatch: {} as DataAgentTurnOptions["chatPanelDispatch"],
     copy: { chartNotBuilt: "Chart not built." },

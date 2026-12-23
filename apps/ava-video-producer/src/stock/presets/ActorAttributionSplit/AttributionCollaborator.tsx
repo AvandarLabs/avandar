@@ -1,9 +1,8 @@
 import { propEq } from "@avandar/utils";
 import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
 import { SketchedShape } from "../../primitives/SketchedShape";
-import { StockRect } from "../../primitives/StockRect";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { STAMP_CORNER } from "./attributionShape";
+import { ActorAccountStamp } from "./ActorAccountStamp";
 import type { Input } from "./ActorAttributionSplit.schema";
 import type { ReactNode } from "react";
 
@@ -14,20 +13,22 @@ type Props = {
   separation: number;
   accent: string;
 };
+function _getNameFit(index: number) {
+  return {
+    slotId: `collaborators.${index}.label`,
+    fieldPath: ["collaborators", index, "label"],
+  };
+}
+
 /** A fictional actor retains its identity beside its assigned account stamp. */
-export function AttributionCollaborator({
-  person,
-  index,
-  input,
-  separation,
-  accent,
-}: Readonly<Props>): ReactNode {
+export function AttributionCollaborator(props: Readonly<Props>): ReactNode {
+  const { person, index, input, separation, accent } = props;
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
   const y = 170 + index * 160;
-  const account = input.accounts.find(
+  const accountIndex = input.accounts.findIndex(
     propEq("id", person.individualAccountId),
-  )!;
+  );
   return (
     <g data-collaborator={person.id}>
       <SketchedShape
@@ -46,16 +47,18 @@ export function AttributionCollaborator({
         stroke={accent}
         strokeWidth={scales.stroke(tokens.stroke.emphasis)}
       />
-      <LabelSlots labels={[[person.label, 45, y + 67, 225, 12, 3]]} />
+      <LabelSlots
+        fits={[_getNameFit(index)]}
+        labels={[[person.label, 45, y + 67, 225, 12, 3]]}
+      />
       <g opacity={separation} transform={`translate(300 ${y - 30})`}>
-        <StockRect
-          width={215}
-          height={60}
-          rx={scales.corner(STAMP_CORNER)}
-          fill={tokens.color.surface}
-          stroke={accent}
+        <ActorAccountStamp
+          canvasOffset={{ x: 300, y: y - 30 }}
+          label={input.accounts[accountIndex].label}
+          accountIndex={accountIndex}
+          slotId={`collaborators.${index}.account`}
+          strokeColor={accent}
         />
-        <LabelSlots labels={[[account.label, 12, 22, 190, 12, 3]]} />
       </g>
     </g>
   );

@@ -35,10 +35,10 @@ export function FractionDesk({
   return (
     <g>
       <FractionLearner
-        {...{ input, representation, initialX, frame, accent }}
+        {...{ input, representation, initialX, frame, accent, index }}
       />
       <FractionSurface {...{ input, representation, x, y, frame, accent }} />
-      <FractionMaterialLabels {...{ representation, input, x }} />
+      <FractionMaterialLabels {...{ representation, input, x, index }} />
     </g>
   );
 }

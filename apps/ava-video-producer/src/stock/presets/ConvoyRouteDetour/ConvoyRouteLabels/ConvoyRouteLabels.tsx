@@ -1,7 +1,9 @@
-import { FitText } from "../../../primitives/FitText/FitText";
+import { ConvoyLabel } from "../ConvoyLabel";
 import type { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { Input } from "../ConvoyRouteDetour.schema";
 import type { ReactNode } from "react";
+
+const ROUTE_LABEL_FONT_SIZE = 14;
 
 type Props = {
   input: Input;
@@ -9,7 +11,7 @@ type Props = {
   tokens: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>;
 };
 
-/** Renders the label label with authored geometry. */
+/** Paints optional route captions along the bottom rail for ConvoyCopy. */
 export function ConvoyRouteLabels({
   input,
   accent,
@@ -20,19 +22,18 @@ export function ConvoyRouteLabels({
       {input.showRouteLabels
         ? input.routes.map((route, index) => {
             return (
-              <FitText
+              <ConvoyLabel
                 key={route.role}
                 text={route.label}
+                fieldPath={["routes", index, "label"]}
                 x={350 + index * 300}
                 y={505}
                 width={270}
-                fontSize={14}
+                fontSize={ROUTE_LABEL_FONT_SIZE}
                 maxLines={3}
                 color={
                   route.role === "detour" ? accent : tokens.color.textMuted
                 }
-                normalizeWhitespace
-                breakLongWords
               />
             );
           })

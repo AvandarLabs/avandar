@@ -1,3 +1,4 @@
+import { StageTheme } from "../../scenes/StageTheme/StageTheme";
 import {
   useVideoTheme,
   useVideoTokens,
@@ -32,7 +33,10 @@ export function AppHeader({
         padding: `0 ${spacing["24"]}`,
         borderBottom: rule,
         background: scene.background,
-        fontFamily: tokens.text.stage.appTitle.fontFamily,
+        ...StageTheme.getStageTextStyle({
+          role: tokens.text.stage.appTitle,
+          fields: ["fontFamily"],
+        }),
         color: scene.foreground,
       }}
     >

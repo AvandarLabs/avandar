@@ -1,43 +1,20 @@
 import { FitText } from "../../../primitives/FitText/FitText";
 import { WeaveCrossing } from "../WeaveCrossing";
 import type { Input } from "../ContributionWeave.schema";
-import type { ReactNode } from "react";
-
-type ParentProps = {
-  contributor: Input["weft"][number];
-  index: number;
-  input: Input;
-  frame: number;
-  id: string;
-};
+import type { ComponentProps, ReactNode } from "react";
 
 type Props = {
-  contributor: Readonly<ParentProps>["contributor"];
-  input: Readonly<ParentProps>["input"];
+  contributor: Input["weft"][number];
+  input: Input;
   pattern: string;
   clipId: string;
   band: { x: number; y: number; width: number; height: number };
   end: { x: number; y: number; width: number; height: number; fill: string };
-  label: {
-    text: Readonly<ParentProps>["contributor"]["label"];
-    x: number;
-    y: number;
-    width: number;
-    fontSize: 12;
-    maxLines: number;
-    breakLongWords: boolean;
-    normalizeWhitespace: boolean;
-  };
-  crossingProps: {
-    row: Readonly<ParentProps>["index"];
-    weft: Readonly<ParentProps>["contributor"];
-    input: Readonly<ParentProps>["input"];
-    id: Readonly<ParentProps>["id"];
-    y: number;
-  };
+  label: ComponentProps<typeof FitText>;
+  crossingProps: Omit<ComponentProps<typeof WeaveCrossing>, "warp" | "column">;
 };
 
-/** Renders the weave shuttledefs in authored paint order. */
+/** Paints the band, crossings and labels for WeaveShuttle. */
 export function WeftBandAndCrossings(options: Readonly<Props>): ReactNode {
   return (
     <>
@@ -66,7 +43,15 @@ export function WeftBandAndCrossings(options: Readonly<Props>): ReactNode {
       {options.input.showContributorEnds ? (
         <rect data-contributor-end={options.contributor.id} {...options.end} />
       ) : undefined}
-      {options.input.showLabels ? <FitText {...options.label} /> : undefined}
+      {options.input.showLabels ? (
+        <FitText
+          {...options.label}
+          fit={{
+            slotId: `weft.${options.crossingProps.row}.label`,
+            fieldPath: ["weft", options.crossingProps.row, "label"],
+          }}
+        />
+      ) : undefined}
     </>
   );
 }

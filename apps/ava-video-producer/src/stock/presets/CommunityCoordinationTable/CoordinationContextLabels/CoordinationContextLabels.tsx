@@ -11,6 +11,7 @@ export function CoordinationContextLabels({
     <>
       <FitText
         text={input.communityLabel}
+        fit={{ slotId: "communityLabel", fieldPath: ["communityLabel"] }}
         x={340}
         y={530}
         width={580}
@@ -21,6 +22,7 @@ export function CoordinationContextLabels({
       />
       <FitText
         text={input.scenarioCaption}
+        fit={{ slotId: "scenarioCaption", fieldPath: ["scenarioCaption"] }}
         x={40}
         y={579}
         width={880}

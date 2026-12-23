@@ -1,7 +1,21 @@
 import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { BufferNumeral } from "./BufferNumeral";
 import type { Input } from "./DistanceBufferEnvelope.schema";
 import type { ReactNode } from "react";
+
+const HEADING_FITS = [
+  { slotId: "copy.context", fieldPath: ["copy", "context"] },
+  { slotId: "labels.qualifier", fieldPath: ["labels", "qualifier"] },
+  { slotId: "origin.label", fieldPath: ["origin", "label"] },
+  { slotId: "copy.source", fieldPath: ["copy", "source"] },
+  { slotId: "copy.result", fieldPath: ["copy", "result"] },
+  { slotId: "radiusUnits", fieldPath: ["radiusUnits"] },
+  { slotId: "labels.unit", fieldPath: ["labels", "unit"] },
+  { slotId: "labels.inside", fieldPath: ["labels", "inside"] },
+  { slotId: "labels.outside", fieldPath: ["labels", "outside"] },
+];
+const COUNT_FIT = { slotId: "buffer.count", fieldPath: ["locations"] };
 
 type Props = { input: Input; accent: string };
 /**
@@ -18,6 +32,7 @@ export function BufferHeadings({ input, accent }: Readonly<Props>): ReactNode {
   return (
     <g>
       <LabelSlots
+        fits={HEADING_FITS}
         labels={[
           [input.copy.context, 40, 30, 880, 16, 2],
           [input.labels.qualifier, 40, 78, 880, 14, 2],
@@ -31,17 +46,19 @@ export function BufferHeadings({ input, accent }: Readonly<Props>): ReactNode {
         ]}
       />
       <circle cx={40} cy={576} r={5} fill={color.highlight} />
-      <text
-        data-buffer-count={`${numIncluded}/${input.locations.length}`}
-        x={400}
-        y={170}
-        textAnchor="end"
-        fontSize={text.graphic.data.fontSize}
-        fontWeight={text.graphic.data.fontWeight}
-        fill={accent}
-      >
-        {numIncluded}/{input.locations.length}
-      </text>
+      <BufferNumeral fit={COUNT_FIT}>
+        <text
+          data-buffer-count={`${numIncluded}/${input.locations.length}`}
+          x={400}
+          y={170}
+          textAnchor="end"
+          fontSize={text.graphic.data.fontSize}
+          fontWeight={text.graphic.data.fontWeight}
+          fill={accent}
+        >
+          {numIncluded}/{input.locations.length}
+        </text>
+      </BufferNumeral>
     </g>
   );
 }

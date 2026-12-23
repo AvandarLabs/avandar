@@ -1,99 +1,56 @@
-import { Motion } from "../../../motion";
+import { useTextFitCollector } from "../../textFit/useTextFitCollector";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { ContactCard } from "./ContactCard";
 import { ContactHandling } from "./ContactHandling";
-import type { VideoMotion } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
+import {
+  getContactStatusWitnesses,
+  getPreparedContactPose,
+} from "./getPreparedContactPose";
 import type { Input } from "./ReferralConsentWithdrawal.schema";
 import type { ReactNode } from "react";
 
 type Props = {
   frame: number;
-  labels: Input["labels"];
+  input: Input;
   accent: string;
   contact: Input["plannedContacts"][number];
   index: number;
   order: number;
-  permissionTurn: number;
 };
-/**
- * A contact affected by the withdrawal lifts and moves to the held column
- * on its turn; the worker handles it while it moves.
- */
-function _getPreparation({
-  frame,
-  index,
-  order,
-  motion,
-}: Readonly<{
-  frame: number;
-  index: number;
-  order: number;
-  motion: VideoMotion;
-}>) {
-  const progress =
-    order < 0
-      ? 0
-      : motion.ramp(
-          frame,
-          60 + order * motion.scaleStagger(16),
-          motion.scale(16),
-          motion.entrance.easing,
-        );
-  return {
-    progress,
-    x: Motion.mix({
-      t: progress,
-      from: 520,
-      to: 560,
-    }),
-    y: 194 + index * 102 - 20 * Math.sin(progress * Math.PI),
-    isHandling:
-      order >= 0 &&
-      frame >= 60 + order * motion.scaleStagger(16) &&
-      frame <= 76 + order * motion.scaleStagger(16),
-  };
-}
 
 /** The worker stops below the idle phone and deposits a preparation. */
-export function PreparedContact({
-  frame,
-  labels,
-  accent,
-  contact,
-  index,
-  order,
-  permissionTurn,
-}: Readonly<Props>): ReactNode {
+export function PreparedContact(props: Readonly<Props>): ReactNode {
+  const { frame, input, accent, contact, index, order } = props;
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const motion = GraphicThemeHooks.useGraphicMotion();
-  const { progress, x, y, isHandling } = _getPreparation({
-    frame,
+  const collector = useTextFitCollector();
+  const options = {
+    input,
     index,
     order,
     motion,
-  });
+    permissionId: contact.permissionId,
+  };
+  const pose = getPreparedContactPose({ ...options, frame });
+  // Published preflight starts at frame zero and may miss brief card states.
+  const witnesses =
+    collector && frame === 0 ? getContactStatusWitnesses(options) : [];
   return (
     <g>
       <ContactHandling
         contactId={contact.id}
         index={index}
-        x={x}
-        y={y}
+        x={pose.x}
+        y={pose.y}
         isAffected={order >= 0}
-        isHandling={isHandling}
+        isHandling={pose.isHandling}
       />
       <ContactCard
         contact={contact}
-        x={x}
-        y={y}
-        isHeld={progress === 1}
-        status={
-          permissionTurn > 0.5
-            ? progress === 1
-              ? labels.held
-              : labels.withdrawn
-            : labels.permitted
-        }
+        pose={pose}
+        labels={input.labels}
+        witnesses={witnesses}
+        index={index}
         color={order >= 0 ? tokens.color.highlight : accent}
       />
     </g>

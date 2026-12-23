@@ -2,6 +2,7 @@ import { Motion } from "../../../../motion";
 import { SketchedShape } from "../../../primitives/SketchedShape";
 import { StockRect } from "../../../primitives/StockRect";
 import { PreviewValue } from "../PreviewValue";
+import { PREVIEW_PANEL } from "./SplicePreview.constants";
 import type { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { Input } from "../PipelineStepSplice.schema";
 import type { ReactNode } from "react";
@@ -20,23 +21,20 @@ type Props = {
   unfolding: number;
 };
 
-/** The preview panel's corner before the corner style scales it. */
-const PANEL_CORNER = 5;
-
 /** Renders the unfolding preview panel in authored paint order. */
 export function UnfoldingPreviewPanel(options: Readonly<Props>): ReactNode {
   return (
     <>
       <StockRect
-        x={64}
-        y={416}
-        width={832}
+        x={PREVIEW_PANEL.left}
+        y={PREVIEW_PANEL.top}
+        width={PREVIEW_PANEL.width}
         height={Motion.mix({
           t: options.unfolding,
           from: 12,
-          to: 154,
+          to: PREVIEW_PANEL.height,
         })}
-        rx={options.scales.corner(PANEL_CORNER)}
+        rx={options.scales.corner(PREVIEW_PANEL.corner)}
         fill={options.tokens.color.surface}
         stroke={options.tokens.color.line}
       />

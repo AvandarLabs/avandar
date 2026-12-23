@@ -1,6 +1,3 @@
-import { PersonGlyph } from "../../primitives/PersonGlyph/PersonGlyph";
-import { SketchedShape } from "../../primitives/SketchedShape";
-import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { MarketCheckout } from "./MarketCheckout";
 import { MarketLabels } from "./MarketLabels";
 import { MarketProduct } from "./MarketProduct";

@@ -22,6 +22,7 @@ export function SharedFoundation({
       <g opacity={motion.ramp(frame, 12, motion.hero)}>
         <FitText
           text={input.openingConnector}
+          fit={{ slotId: "openingConnector", fieldPath: ["openingConnector"] }}
           x={480}
           y={66}
           width={840}

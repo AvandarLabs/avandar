@@ -27,6 +27,7 @@ export function SatchelWorksurface(options: Readonly<Props>): ReactNode {
           <SatchelExpense
             key={expense.id}
             expense={expense}
+            originalIndex={options.props.input.expenses.indexOf(expense)}
             index={index}
             numExpenses={options.presentation.expenses.length}
             total={options.presentation.total}

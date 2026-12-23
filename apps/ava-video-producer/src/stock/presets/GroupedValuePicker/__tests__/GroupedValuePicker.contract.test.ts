@@ -5,6 +5,12 @@ import { registerStockDefaultTextAssertions } from "../../../../../tests/helpers
 import { registerStockPresetAssertions } from "../../../../../tests/helpers/registerStockPresetAssertions";
 import { registerStockTextLayoutAssertions } from "../../../../../tests/helpers/registerStockTextLayoutAssertions/registerStockTextLayoutAssertions";
 import { SvgAttributes } from "../../../../../tests/helpers/SvgAttributes";
+import { getStockRequestTextFitReport } from "../../../../showcase/textFit/getStockRequestTextFitReport";
+import {
+  createGraphicTextPatch,
+  drawStock,
+  getSourceWithThemePatch,
+} from "../../../textFit/__tests__/ownBoxStockTextFitTestHelpers";
 import { getPickedValueFromInput } from ".././getPickedValueFromInput";
 import { DEFAULT_INPUT, FIXTURES } from ".././GroupedValuePicker.fixtures";
 import {
@@ -278,5 +284,28 @@ test("tied numeric modes and included null move into separate equal-value stacks
   assert.ok(
     markup.lastIndexOf("data-observation-tile=") <
       markup.indexOf("data-picker-copy="),
+  );
+});
+
+test("Classic grouped-value-picker preserves result unit wrapping under tall line spacing", () => {
+  const input = structuredClone(DEFAULT_INPUT);
+  input.labels.unit = "W".repeat(26);
+  const patch = createGraphicTextPatch({ data: { lineHeight: 3 } });
+  const request = {
+    preset: "grouped-value-picker",
+    input,
+    schemaVersion: 1,
+  } as const;
+  const theme = { themeId: "classic", documents: [], patches: [patch] };
+  const report = getStockRequestTextFitReport({ request, theme });
+  assert.equal(report.ok, true, JSON.stringify(report.issues));
+  const markup = drawStock(
+    request,
+    getSourceWithThemePatch("classic", patch),
+    150,
+  );
+  assert.match(
+    markup,
+    /<text aria-label="W{26}"[^>]*>.*?<tspan[^>]*dy="42[^"]*"/u,
   );
 });

@@ -13,6 +13,11 @@ type Props = GraphicProps & {
 };
 /** Frames the people's names take to fade in. */
 const NAMES_FRAMES = 14;
+const PEOPLE_FITS = [
+  { slotId: "people.contributor", fieldPath: ["people", "contributor"] },
+  { slotId: "people.colleague", fieldPath: ["people", "colleague"] },
+];
+
 /** Specific appreciation retains the contributor's objects and authorship. */
 export function PeerContributionRecognition({
   input,
@@ -27,7 +32,10 @@ export function PeerContributionRecognition({
     input.contributions.length === 1 ? 400 : 300 + focusedIndex * 220;
   return (
     <g>
-      <LabelSlots labels={[[input.exampleLabel, 60, 560, 840, 14, 2]]} />
+      <LabelSlots
+        fits={[{ slotId: "exampleLabel", fieldPath: ["exampleLabel"] }]}
+        labels={[[input.exampleLabel, 60, 560, 840, 14, 2]]}
+      />
       <RecognitionExchange
         input={input}
         frame={frame}
@@ -44,6 +52,7 @@ export function PeerContributionRecognition({
         })}
       >
         <LabelSlots
+          fits={PEOPLE_FITS}
           labels={[
             [input.people.contributor, 60, 420, 200, 20, 4],
             [input.people.colleague, 720, 420, 180, 20, 4],

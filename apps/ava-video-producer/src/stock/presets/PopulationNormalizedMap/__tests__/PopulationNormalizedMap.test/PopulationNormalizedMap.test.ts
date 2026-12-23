@@ -1,4 +1,15 @@
+import { getStockRequestTextFitReport } from "../../../../../showcase/textFit/getStockRequestTextFitReport";
+import { BUILT_IN_VIDEO_THEMES } from "../../../../../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
+import { VideoThemeSnapshots } from "../../../../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
+import { stockContracts } from "../../../../registry/stockContracts";
+import {
+  createGraphicTextPatch,
+  drawStock,
+} from "../../../../textFit/__tests__/ownBoxStockTextFitTestHelpers";
+import { getRenderedTextFitReport } from "../../../../textFit/getRenderedTextFitReport/getRenderedTextFitReport";
 import { PopulationNormalizedMapTestState } from "./PopulationNormalizedMapTestState";
+import type { VideoThemePatch } from "../../../../../videoTheme/videoTheme.types";
+import type { StockRequest } from "../../../../contracts/StockContract.types";
 
 const {
   render: _render,
@@ -186,5 +197,104 @@ test("a normalized maximum immediately below twenty-eight rejects clipping witho
       colorDomains: { countMaximum: 7, normalizedMaximum: 27.999999999999996 },
     }).success,
     false,
+  );
+});
+
+const REVIEW_PRESET = "population-normalized-map";
+
+function _getPaintFitProbe({
+  request,
+  themeId,
+  patch,
+}: Readonly<{
+  request: StockRequest;
+  themeId: string;
+  patch: VideoThemePatch;
+}>) {
+  const theme = VideoThemeSnapshots.fromLibrary({
+    library: BUILT_IN_VIDEO_THEMES,
+    themeId,
+    patches: [patch],
+  });
+  const overrideIds = [request.preset];
+  return {
+    report: getStockRequestTextFitReport({ request, theme, overrideIds }),
+    source: VideoThemeSnapshots.toSource({ snapshot: theme, overrideIds }),
+  };
+}
+
+test("paint-measured legend refuses an invalid alternate caption before the switch", () => {
+  const input = structuredClone(stockContracts[REVIEW_PRESET].defaultInput);
+  Object.assign(input.copy, {
+    context: "Map",
+    countLegend: "Count",
+    normalizedLegend: "W".repeat(34),
+    records: "N",
+    population: "Pop",
+    per: "Per",
+  });
+  input.periodLabel = "May";
+  input.zones.forEach((zone, index) => {
+    zone.label = String(index);
+  });
+  const request = { preset: REVIEW_PRESET, schemaVersion: 1, input } as const;
+  const { report, source } = _getPaintFitProbe({
+    request,
+    themeId: "figtree-studio",
+    patch: createGraphicTextPatch({
+      data: { letterSpacing: 2.5 },
+    }),
+  });
+  assert.ok(
+    report.issues.some((issue) => {
+      return (
+        issue.slotId === "copy.legend" &&
+        issue.reason === "line-overflow" &&
+        issue.fieldPath.join(".") === "input.copy.normalizedLegend"
+      );
+    }),
+    JSON.stringify(report.issues),
+  );
+  assert.throws(() => {
+    return drawStock(request, source, 0);
+  }, /copy\.legend.*normalizedLegend/u);
+});
+
+test("paint-measured legend measures both formatted maxima at the same baseline", () => {
+  const input = stockContracts[REVIEW_PRESET].defaultInput;
+  const request = { preset: REVIEW_PRESET, schemaVersion: 1, input } as const;
+  const { report, source } = _getPaintFitProbe({
+    request,
+    themeId: "figtree-studio",
+    patch: {},
+  });
+  const atSetup = getRenderedTextFitReport({
+    request,
+    outerSource: source,
+    frames: [0],
+  });
+  const atHold = getRenderedTextFitReport({
+    request,
+    outerSource: source,
+    frames: [150],
+  });
+  const count = "0 – " + input.colorDomains.countMaximum;
+  const normalized = "0 – " + input.colorDomains.normalizedMaximum;
+  assert.equal(report.ok, true);
+  [atSetup, atHold].forEach(({ layouts }) => {
+    assert.deepEqual(layouts["legend.maximum"]?.slot.envelopeTexts, [
+      count,
+      normalized,
+    ]);
+    assert.deepEqual(layouts["copy.legend"]?.slot.envelopeTexts, [
+      input.copy.countLegend,
+      input.copy.normalizedLegend,
+    ]);
+  });
+  assert.ok(
+    drawStock(request, source, 0).includes('aria-label="' + count + '"'),
+  );
+  assert.ok(
+    drawStock(request, source, 150).includes('aria-label="' + normalized + '"'),
   );
 });

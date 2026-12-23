@@ -9,6 +9,7 @@ export function ReviewHeadings({ input }: Readonly<Props>): ReactNode {
   return (
     <>
       <FitText
+        fit={{ slotId: "title", fieldPath: ["title"] }}
         text={input.title}
         x={44}
         y={50}
@@ -19,6 +20,10 @@ export function ReviewHeadings({ input }: Readonly<Props>): ReactNode {
         normalizeWhitespace
       />
       <FitText
+        fit={{
+          slotId: "comparisonFieldLabel",
+          fieldPath: ["comparisonFieldLabel"],
+        }}
         text={input.comparisonFieldLabel}
         x={44}
         y={110}

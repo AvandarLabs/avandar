@@ -1,7 +1,24 @@
 import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
-import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { MeasurementDifference } from "./MeasurementDifference";
 import type { Input } from "./PublicWorksMeasurementCheck.schema";
 import type { ReactNode } from "react";
+
+const MEASUREMENT_FITS = [
+  { slotId: "labels.example", fieldPath: ["labels", "example"] },
+  { slotId: "labels.specification", fieldPath: ["labels", "specification"] },
+  { slotId: "specification.label", fieldPath: ["specification", "label"] },
+  { slotId: "specification.length", fieldPath: ["specification", "length"] },
+  { slotId: "specification.unit", fieldPath: ["specification", "unit"] },
+  { slotId: "labels.observation", fieldPath: ["labels", "observation"] },
+  { slotId: "observation.label", fieldPath: ["observation", "label"] },
+  { slotId: "observation.length", fieldPath: ["observation", "length"] },
+  {
+    slotId: "observation.sourceLabel",
+    fieldPath: ["observation", "sourceLabel"],
+  },
+  { slotId: "observers.0.label", fieldPath: ["observers", 0, "label"] },
+  { slotId: "observers.1.label", fieldPath: ["observers", 1, "label"] },
+];
 
 type Props = { input: Input; frame: number };
 /**
@@ -11,13 +28,10 @@ export function MeasurementCaptions({
   input,
   frame,
 }: Readonly<Props>): ReactNode {
-  const motion = GraphicThemeHooks.useGraphicMotion();
-  const difference = Number(
-    (input.observation.length - input.specification.length).toPrecision(12),
-  );
   return (
     <g>
       <LabelSlots
+        fits={MEASUREMENT_FITS}
         labels={[
           [input.labels.example, 48, 40, 864, 16, 2],
           [input.labels.specification, 48, 80, 410, 16, 3],
@@ -33,21 +47,7 @@ export function MeasurementCaptions({
         ]}
       />
       {input.showDifference ? (
-        <g opacity={motion.reveal(frame, 108)}>
-          <LabelSlots
-            labels={[
-              [input.labels.difference, 48, 556, 410, 14, 3],
-              [
-                `${difference > 0 ? "+" : ""}${difference} ${input.specification.unit}`,
-                505,
-                556,
-                410,
-                14,
-                3,
-              ],
-            ]}
-          />
-        </g>
+        <MeasurementDifference {...{ input, frame }} />
       ) : undefined}
     </g>
   );

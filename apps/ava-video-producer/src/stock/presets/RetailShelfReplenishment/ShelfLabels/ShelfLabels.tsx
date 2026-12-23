@@ -1,5 +1,7 @@
 import { FitText } from "../../../primitives/FitText/FitText";
+import { STOCK_TEXT_CANVAS } from "../../../primitives/stockTextSlots";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { getShelfQuantityEnvelopeTexts } from "../getShelfQuantityEnvelopeTexts";
 import { DeliveryAndUnitLabels } from "./DeliveryAndUnitLabels";
 import { GoodQuantityLabel } from "./GoodQuantityLabel";
 import { RetailerAndShopperLabels } from "./RetailerAndShopperLabels";
@@ -13,25 +15,32 @@ export function ShelfLabels({
   input,
   shelfQuantities,
 }: Readonly<Props>): ReactNode {
-  const tokens = GraphicThemeHooks.useGraphicTokens();
+  const { motion } = GraphicThemeHooks.useGraphicTokens();
+  const envelopes = input.showQuantityLabels
+    ? getShelfQuantityEnvelopeTexts({ input, motionTokens: motion })
+    : undefined;
   return (
     <g>
       {input.goods.map((good, index) => {
         return (
           <GoodQuantityLabel
             key={good.id}
-            input={input}
-            shelfQuantities={shelfQuantities}
-            tokens={tokens}
+            quantity={shelfQuantities[index]}
+            envelopeTexts={envelopes?.[index]}
             good={good}
             index={index}
           />
         );
       })}
-      <RetailerAndShopperLabels input={input} />
-      <DeliveryAndUnitLabels input={input} />
+      <RetailerAndShopperLabels labels={input.labels} />
+      <DeliveryAndUnitLabels labels={input.labels} />
       <FitText
         text={input.scenarioCaption}
+        fit={{
+          slotId: "scenarioCaption",
+          fieldPath: ["scenarioCaption"],
+          bounds: STOCK_TEXT_CANVAS,
+        }}
         x={42}
         y={576}
         width={870}

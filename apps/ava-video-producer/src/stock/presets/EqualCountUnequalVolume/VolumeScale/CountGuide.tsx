@@ -3,7 +3,7 @@ import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicTheme
 import { type Props as VolumeScaleSharedProps } from "./VolumeScaleShared.types";
 import type { ReactNode } from "react";
 
-type Props = Omit<VolumeScaleSharedProps, "input">;
+type Props = Omit<VolumeScaleSharedProps, "input" | "groupIndex">;
 
 /** A guide beside the group as long as its count of items. */
 export function CountGuide({ group, y, accent }: Readonly<Props>): ReactNode {

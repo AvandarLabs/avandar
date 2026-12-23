@@ -61,6 +61,10 @@ export function CohortLane({
       opacity={motion.reveal(frame, 12 + index * motion.scaleStagger(2))}
     >
       <SceneLabel
+        fit={{
+          slotId: `participants.${index}.label`,
+          fieldPath: ["participants", index, "label"],
+        }}
         text={participant.label}
         x={32}
         y={y - 5}
@@ -72,10 +76,7 @@ export function CohortLane({
         return (
           <CohortRecord
             key={visit.id}
-            input={input}
-            participant={participant}
-            visit={visit}
-            visitIndex={visitIndex}
+            {...{ input, participant, visit, visitIndex }}
             personIndex={index}
             y={y}
             frame={frame}

@@ -1,5 +1,9 @@
+import { StageTheme } from "../../scenes/StageTheme/StageTheme";
 import { useVideoMotion } from "../../videoTheme/useVideoMotion";
-import { useVideoProps } from "../../videoTheme/videoThemeHelpers";
+import {
+  useVideoProps,
+  useVideoTokens,
+} from "../../videoTheme/videoThemeHelpers";
 import css from "./ContinuityThesis.module.css";
 import { ContinuityThesisEmphasis } from "./ContinuityThesisEmphasis/ContinuityThesisEmphasis";
 import type { ContinuityBeat } from "../continuitySchema/continuitySchema";
@@ -21,7 +25,12 @@ export function ContinuityThesis({ content, frame, accent }: Props): ReactNode {
     name: "Thesis",
     props: {},
   });
+  const tokens = useVideoTokens();
   const motion = useVideoMotion();
+  const thesisTextStyle = StageTheme.getStageTextStyle({
+    role: tokens.text.stage.thesis,
+    fields: [],
+  });
   return (
     <div className={css.continuityThesis}>
       {content.lines.map((line, index) => {
@@ -29,15 +38,14 @@ export function ContinuityThesis({ content, frame, accent }: Props): ReactNode {
           <div
             className={css.continuityThesisLine}
             key={line}
-            style={motion.enter(
-              frame,
-              index * motion.scale(thesis.lineStagger),
-              {
+            style={{
+              ...thesisTextStyle,
+              ...motion.enter(frame, index * motion.scale(thesis.lineStagger), {
                 y: thesis.lineDistance,
                 dur: motion.scale(thesis.lineDuration),
                 easing: motion.curve(thesis.lineEasing),
-              },
-            )}
+              }),
+            }}
           >
             {line}
           </div>

@@ -30,7 +30,10 @@ export function ComparisonStroke({
   });
   return (
     <SketchedShape
-      shape={{ kind: "path", d: `M456 ${y} h36` }}
+      shape={{
+        kind: "path",
+        d: `M${ComparisonTagsShared.x} ${y} h${ComparisonTagsShared.width}`,
+      }}
       profile={tokens.sketch.shape}
       stroke={isMatch ? accent : tokens.color.highlight}
       strokeWidth={scales.stroke(tokens.stroke.emphasis)}

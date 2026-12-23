@@ -14,6 +14,16 @@ export function UsableMeasures({ input, frame }: Readonly<Props>): ReactNode {
   return (
     <g data-usable-measures="" opacity={motion.reveal(frame, 108)}>
       <LabelSlots
+        fits={[
+          { slotId: "copy.usable", fieldPath: ["copy", "usable"] },
+          { slotId: "usableArea", fieldPath: ["areaPerTile"] },
+          { slotId: "copy.benchmark", fieldPath: ["copy", "benchmark"] },
+          {
+            slotId: "illustrativeAreaPerPlace",
+            fieldPath: ["illustrativeAreaPerPlace"],
+          },
+          { slotId: "copy.areaUnit", fieldPath: ["copy", "areaUnit"] },
+        ]}
         labels={[
           [input.copy.usable, 60, 350, 330, 12, 3],
           [String(usable), 410, 350, 70, 14, 1],

@@ -20,6 +20,7 @@ type Props = {
 
 /** Renders the review role bracket in authored paint order. */
 export function ReviewRoleBracket(options: Readonly<Props>): ReactNode {
+  const role = options.index === 0 ? "author" : "reviewer";
   return (
     <g key={options.index}>
       <SketchedShape
@@ -32,6 +33,7 @@ export function ReviewRoleBracket(options: Readonly<Props>): ReactNode {
         stroke={options.tokens.color.line}
       />
       <FitText
+        fit={{ slotId: `roleLabels.${role}`, fieldPath: ["roleLabels", role] }}
         text={options.label}
         x={250 + 460 * options.index}
         y={140}

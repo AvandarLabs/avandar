@@ -1,5 +1,5 @@
-import { LiteralDataText } from "../../../primitives/LiteralDataText/LiteralDataText";
 import { StockRect } from "../../../primitives/StockRect";
+import { EvidenceLiteralValue } from "../EvidenceLiteralValue";
 import type { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { Input } from "../LateTypeEvidence.schema";
 import type { ReactNode } from "react";
@@ -15,6 +15,7 @@ type Props = {
   tokens: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>;
   value: Readonly<ParentProps>["input"]["values"][number];
   isLate: boolean;
+  index: number;
   arrival: number;
   y: number;
 };
@@ -23,6 +24,7 @@ type Props = {
 export function EvidenceSourceCellSourceValue(
   options: Readonly<Props>,
 ): ReactNode {
+  const box = { x: 64, y: options.y, width: 330, height: 42 };
   return (
     <g
       data-source-value={options.value}
@@ -33,10 +35,7 @@ export function EvidenceSourceCellSourceValue(
     >
       <StockRect
         data-late-cell={options.isLate ? "" : undefined}
-        x={64}
-        y={options.y}
-        width={330}
-        height={42}
+        {...box}
         fill="none"
         stroke={
           options.isLate
@@ -44,7 +43,13 @@ export function EvidenceSourceCellSourceValue(
             : options.tokens.color.line
         }
       />
-      <LiteralDataText value={options.value} x={88} y={options.y + 26} />
+      <EvidenceLiteralValue
+        value={options.value}
+        x={88}
+        y={options.y + 26}
+        box={box}
+        index={options.index}
+      />
     </g>
   );
 }

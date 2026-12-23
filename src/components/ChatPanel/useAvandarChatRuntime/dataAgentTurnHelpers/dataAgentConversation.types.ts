@@ -129,6 +129,12 @@ export type DataAgentTurnOptions = {
  * personal values in the page SQL this conversation's model has read.
  */
 export type AgentConversationState = {
+  /**
+   * The last turn stopped by a follow-up or its own `abortSignal`. The host
+   * ignores late query approvals while the ask settles, and the conversation
+   * discards its reply, dashboard updates, and SQL analytics.
+   */
+  stoppedTurn?: DataAgentTurnOptions;
   turnRef: { current: DataAgentTurnOptions };
   results: AgentQueryResultData[];
   /**
@@ -193,13 +199,6 @@ export type DataAgentConversation = AgentConversationState & {
   activeAsk?: Promise<unknown>;
   /** Cancels the active ask, including preparation before Pi starts. */
   activeAskController?: AbortController;
-  /**
-   * The last turn whose run was stopped, by a newer message or by the turn's
-   * own `abortSignal`. Written when the run is stopped, and read once it
-   * settles, so the stopped turn neither records a kept reply nor reports
-   * its dashboard updates or SQL analytics.
-   */
-  stoppedTurn?: DataAgentTurnOptions;
   /**
    * The last ask whose message reached the agent, used to classify retries
    * and include any unsent messages in a follow-up. In memory only, so a

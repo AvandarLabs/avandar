@@ -22,14 +22,16 @@ export function ObservationCaptionsCoverage({
           data-observed-area={observed}
           data-missing-area={missing}
         >
-          {[
-            { role: "observed", label: input.copy.observed, value: observed },
-            { role: "missing", label: input.copy.missing, value: missing },
-          ].map(({ role, label, value }, index) => {
+          {(
+            [
+              { role: "observed", value: observed },
+              { role: "missing", value: missing },
+            ] as const
+          ).map(({ role, value }, index) => {
             return (
               <ObservationCoverageTotal
                 key={role}
-                {...{ role, label, index, value, input }}
+                {...{ role, index, value, input }}
               />
             );
           })}

@@ -21,6 +21,15 @@ export function PublicReleaseTile({
   const scales = GraphicThemeHooks.useGraphicShapeScales();
   const x = 550 + (cell.index % 2) * 190;
   const y = 170 + Math.floor(cell.index / 2) * 100;
+  const { index } = cell;
+  const container = {
+    left: x,
+    top: y,
+    width: 170,
+    height: 88,
+    radius: scales.corner(tokens.corner.cell),
+    stroke: 0.5,
+  };
   return (
     <g data-public-state={cell.status}>
       <StockRect
@@ -33,7 +42,16 @@ export function PublicReleaseTile({
         fill="none"
         stroke={cell.status === "released" ? accent : tokens.color.line}
       />
-      <LabelSlots labels={[[cell.label, x + 12, y + 20, 146, 12, 3]]} />
+      <LabelSlots
+        fits={[
+          {
+            slotId: `cells.${index}.public.label`,
+            fieldPath: ["cells", index, "label"],
+            container,
+          },
+        ]}
+        labels={[[cell.label, x + 12, y + 20, 146, 12, 3]]}
+      />
       <PublicCellSymbol status={cell.status} labels={labels} x={x} y={y} />
     </g>
   );

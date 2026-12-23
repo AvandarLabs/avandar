@@ -1,4 +1,5 @@
 import { LabelSlots } from "../../../primitives/LabelSlots/LabelSlots";
+import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { SubscriptionFrame } from "../SubscriptionFrame/SubscriptionFrame";
 import { SubscriptionRecord } from "../SubscriptionRecord";
 import type { Input } from "../FilterSubscriptionScope.schema";
@@ -62,13 +63,51 @@ function _getSubscriptionTotalsLabels(
   ];
 }
 
+function useSubscriptionPanel(left: number, width: number) {
+  const tokens = GraphicThemeHooks.useGraphicTokens();
+  const scales = GraphicThemeHooks.useGraphicShapeScales();
+  return {
+    left,
+    top: 140,
+    width,
+    height: 456,
+    radius: scales.corner(tokens.corner.card),
+    stroke: 0.5,
+  };
+}
+
+function _getSubscriptionTotalsFit({
+  viewIndex,
+  panel,
+}: Readonly<{
+  viewIndex: number;
+  panel: ReturnType<typeof useSubscriptionPanel>;
+}>) {
+  return [
+    {
+      slotId: `views.${viewIndex}.valueTotal`,
+      fieldPath: ["metric", "valueUnit"],
+      container: panel,
+    },
+    {
+      slotId: `views.${viewIndex}.countTotal`,
+      fieldPath: ["metric", "countUnit"],
+      container: panel,
+    },
+  ];
+}
+
 /** Renders the subscription records in authored paint order. */
 export function SubscriptionRecords(options: Readonly<Props>): ReactNode {
+  const panel = useSubscriptionPanel(options.x, options.width);
+  const viewIndex = options.input.views.indexOf(options.view);
   return (
     <>
       <SubscriptionFrame
         {...{
           view: options.view,
+          viewIndex,
+          panel,
           x: options.x,
           width: options.width,
           accent: options.accent,
@@ -84,6 +123,8 @@ export function SubscriptionRecords(options: Readonly<Props>): ReactNode {
               x: options.x,
               width: options.width,
               view: options.view,
+              viewIndex,
+              panel,
               input: options.input,
               frame: options.frame,
               accent: options.accent,
@@ -91,7 +132,10 @@ export function SubscriptionRecords(options: Readonly<Props>): ReactNode {
           />
         );
       })}
-      <LabelSlots labels={_getSubscriptionTotalsLabels(options)} />
+      <LabelSlots
+        fits={_getSubscriptionTotalsFit({ viewIndex, panel })}
+        labels={_getSubscriptionTotalsLabels(options)}
+      />
     </>
   );
 }

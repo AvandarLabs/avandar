@@ -1,6 +1,5 @@
-import { LabelSlots } from "../../../primitives/LabelSlots/LabelSlots";
-import { SketchedShape } from "../../../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { DistrictCopy } from "./DistrictCopy";
 import { PossibilityMark } from "./PossibilityMark";
 import type { Input } from "../LocationUncertaintyBoundary.schema";
 import type { ReactNode } from "react";
@@ -21,23 +20,21 @@ export function DistrictLabels({
         // scanning.
         // react-doctor-disable-next-line js-set-map-lookups
         const isPossible = focus.possible.includes(index);
+        const rise = isPossible
+          ? -8 * motion.ramp(frame, 60, motion.scale(36))
+          : 0;
         return (
           <g
             key={district.id}
             data-possible-district={isPossible ? district.id : undefined}
-            transform={`translate(0 ${isPossible ? -8 * motion.ramp(frame, 60, motion.scale(36)) : 0})`}
+            transform={`translate(0 ${rise})`}
           >
             <PossibilityMark
               districtId={district.id}
               index={index}
               isPossible={isPossible}
             />
-            <LabelSlots
-              labels={[
-                [String(index + 1), 480, 132 + index * 40, 24, 12, 1],
-                [district.label, 520, 132 + index * 40, 380, 14, 2],
-              ]}
-            />
+            <DistrictCopy {...{ district, index, rise }} />
           </g>
         );
       })}

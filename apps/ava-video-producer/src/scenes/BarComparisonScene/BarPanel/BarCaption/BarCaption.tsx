@@ -1,4 +1,5 @@
 import { positioned } from "../../../positioned";
+import { StageTheme } from "../../../StageTheme/StageTheme";
 import type { BarComparisonMotion } from "../../BarComparisonMotion/BarComparisonMotion";
 import type { ReactNode } from "react";
 
@@ -28,7 +29,10 @@ export function BarCaption({
       style={{
         ...positioned({ ...rect, y: captionTop, height: 40 }),
         margin: 0,
-        fontSize: theme.semantic.text.stage.sceneBody.fontSize,
+        ...StageTheme.getStageTextStyle({
+          role: theme.semantic.text.stage.sceneBody,
+          fields: ["fontSize"],
+        }),
         color: scene.mutedForeground,
         ...motion.enter(frame, beats.heroAt + motion.stagger.list, {
           dur: motion.panel,

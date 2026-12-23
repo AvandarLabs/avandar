@@ -5,7 +5,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { registerStockPresetAssertions } from "../../../../tests/helpers/registerStockPresetAssertions";
 import { SvgAttributes } from "../../../../tests/helpers/SvgAttributes";
-import { getConservativeWidthFromText } from "../../text/getConservativeWidthFromText";
+import { SvgTextEnvelopes } from "../../../../tests/helpers/SvgPaintAssertions/SvgTextEnvelopes";
 import { JournalReceipts } from "./JournalReceipts";
 import { journalReceiptsContract } from "./JournalReceipts.contract";
 import {
@@ -78,19 +78,11 @@ function _assertDenseVerticalReceiptsAndTheirFontSizeX({
   receiptIndex,
   frame,
 }: AssertDenseVerticalReceiptsAndTheirFontSizeXOptions): void {
-  textElements.forEach(([, attributes, content]) => {
-    const fontSize = SvgAttributes.getNumberFromMarkup({
-      attributes,
-      name: "font-size",
-    });
-    const localX = SvgAttributes.getNumberFromMarkup({
-      attributes,
-      name: "x",
-    });
-    assert.ok(x + localX >= 0);
-    [...content.matchAll(/<tspan[^>]*>(.*?)<\/tspan>/g)].forEach(([, text]) => {
+  textElements.forEach(([element]) => {
+    SvgTextEnvelopes.getTextLineEnvelopesFromMarkup(element).forEach((line) => {
+      assert.ok(x + line.left >= 0);
       assert.ok(
-        x + localX + getConservativeWidthFromText({ text, fontSize }) <= 960,
+        x + line.right <= 960,
         `text clipped for receipt ${receiptIndex} frame ${frame}`,
       );
     });

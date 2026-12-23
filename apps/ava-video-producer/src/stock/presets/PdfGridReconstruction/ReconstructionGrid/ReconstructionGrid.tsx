@@ -17,6 +17,7 @@ export function ReconstructionGrid(props: Readonly<Props>): ReactNode {
   return (
     <g data-grid-region={props.isResult ? "result" : "source"}>
       <ReconstructionHeaders
+        isResult={props.isResult}
         input={props.input}
         columnXs={presentation.columnXs}
         width={presentation.width}

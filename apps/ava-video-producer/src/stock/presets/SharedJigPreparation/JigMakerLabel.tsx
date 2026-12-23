@@ -11,6 +11,7 @@ export function JigMakerLabel(props: Readonly<Props>): ReactNode {
   return (
     <FitText
       text={props.input.makerLabel}
+      fit={{ slotId: "makerLabel", fieldPath: ["makerLabel"] }}
       x={Math.min(610, props.scene.guideX - 40)}
       y={550}
       width={300}

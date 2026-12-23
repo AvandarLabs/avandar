@@ -56,7 +56,7 @@ function _buildAdapterDispatches(
       setRawSql: state.setRawSql,
       setNlPrompt: vi.fn(),
       applySqlMapping: vi.fn(),
-      setActiveVizType: vi.fn(),
+      applyChatQueryViz: vi.fn(),
     },
     dashboardEditorDispatch: { queuePendingBlock: state.queuePendingBlock },
     chatPanelDispatch: {

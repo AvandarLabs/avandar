@@ -17,6 +17,12 @@ export function GroupedValuePickerLabels({
 }: Readonly<Props>): ReactNode {
   return (
     <LabelSlots
+      fits={[
+        { slotId: "labels.entity", fieldPath: ["labels", "entity"] },
+        { slotId: "labels.field", fieldPath: ["labels", "field"] },
+        { slotId: "rule", fieldPath: ["rule"] },
+        { slotId: "nullPolicy", fieldPath: ["nullPolicy"] },
+      ]}
       labels={[
         [input.labels.entity, 48, 35, 864, 18, 1],
         [input.labels.field, 48, 80, 864, 16, 1],

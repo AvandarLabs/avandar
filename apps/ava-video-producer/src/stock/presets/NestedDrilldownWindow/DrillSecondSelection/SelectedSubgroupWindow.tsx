@@ -1,5 +1,6 @@
 import { Motion } from "../../../../motion";
 import { StockRect } from "../../../primitives/StockRect";
+import { DETAIL_WINDOW_TOP } from "../DrillCompartmentGeometry.constants";
 import { DrillSubgroupCompartments } from "../DrillSubgroupCompartments";
 import { DrillTiming } from "../DrillTiming";
 import type { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
@@ -37,7 +38,7 @@ export function SelectedSubgroupWindow(options: Readonly<Props>): ReactNode {
           from: options.x,
           to: 36,
         })}
-        y={294}
+        y={DETAIL_WINDOW_TOP}
         width={Motion.mix({
           t: options.progress,
           from: 284,

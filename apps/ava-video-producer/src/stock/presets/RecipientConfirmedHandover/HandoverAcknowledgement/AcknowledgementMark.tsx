@@ -10,12 +10,14 @@ type Props = Omit<HandoverAcknowledgementSharedProps, "frame">;
 export function AcknowledgementMark({
   input,
   accent,
+  container,
 }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
   if (input.acknowledgementMark === "initials") {
     return (
       <FitText
+        fit={{ slotId: "initialsText", fieldPath: ["initialsText"], container }}
         text={input.initialsText}
         x={860}
         y={552}

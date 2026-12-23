@@ -12,6 +12,7 @@ export function SedimentQuantities({ input }: Readonly<Props>): ReactNode {
       <SedimentQuantityTerms input={input} exported={exported} />
       <g data-exported="quantity" data-quantity={exported}>
         <SceneLabel
+          fit={{ slotId: "sediment.balance", fieldPath: ["sediment"] }}
           text={`${input.sediment.mobilizedKg} = ${input.sediment.retainedKg} + ${exported} ${input.copy.unit}`}
           x={45}
           y={560}
@@ -20,6 +21,7 @@ export function SedimentQuantities({ input }: Readonly<Props>): ReactNode {
         />
       </g>
       <SceneLabel
+        fit={{ slotId: "copy.disclaimer", fieldPath: ["copy", "disclaimer"] }}
         text={input.copy.disclaimer}
         x={45}
         y={590}

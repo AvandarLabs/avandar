@@ -1,13 +1,21 @@
-import { FitText } from "../../primitives/FitText/FitText";
+import { TradeoffLeafLabel, type TradeoffLeafPose } from "./TradeoffLeafLabel";
 import type { Input } from "./TradeoffPivot.schema";
 import type { ReactNode } from "react";
 
-type Props = { points: Input["gains"]; x: number; color: string };
+type Props = {
+  points: Input["gains"];
+  x: number;
+  color: string;
+  field: "gains" | "concessions";
+  pose: TradeoffLeafPose;
+};
 /** Every authored point keeps the same fixed font and independent identity. */
 export function TradeoffPoints({
   points,
   x,
   color,
+  field,
+  pose,
 }: Readonly<Props>): ReactNode {
   return (
     <g>
@@ -23,7 +31,11 @@ export function TradeoffPoints({
         return (
           <g key={point.id} data-point={point.id} aria-label={point.label}>
             <circle cx={x + 25} cy={271 + index * 72} r={3} fill={color} />
-            <FitText {...label} breakLongWords normalizeWhitespace />
+            <TradeoffLeafLabel
+              {...label}
+              pose={pose}
+              fieldPath={[field, index, "label"]}
+            />
           </g>
         );
       })}

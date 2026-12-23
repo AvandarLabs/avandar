@@ -78,7 +78,7 @@ it("keeps filters through metadata errors and hydrates without saving", () => {
   const editor = {
     name: "map",
     mapConfig: config,
-    saveState: "saved" as const,
+    saveStatus: { saveState: "saved" as const, failureReason: undefined },
     updateName: vi.fn(),
     updateConfig:
       vi.fn<(update: (config: AvaMapConfig.T) => AvaMapConfig.T) => void>(),
@@ -123,7 +123,7 @@ it("returns the same updateConfig across rerenders, hydrating with the latest me
   const editor = {
     name: "map",
     mapConfig: config,
-    saveState: "saved" as const,
+    saveStatus: { saveState: "saved" as const, failureReason: undefined },
     updateName: vi.fn(),
     updateConfig:
       vi.fn<(update: (config: AvaMapConfig.T) => AvaMapConfig.T) => void>(),
