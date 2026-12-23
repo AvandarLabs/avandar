@@ -6,14 +6,22 @@ import { withDuckDb } from "../../../../tests/integration/queries/executedDuckDb
 /** One past the largest Unicode code point. */
 const UNICODE_CODE_POINT_LIMIT = 0x110000;
 
-/** DuckDB cannot store the UTF-16 surrogate code points, so they are skipped. */
+/**
+ * DuckDB cannot store the UTF-16 surrogate code points, so they are skipped.
+ */
 const SURROGATE_RANGE_START = 0xd800;
 const SURROGATE_RANGE_END = 0xdfff;
 
-/** Every code point that `String.prototype.trim` removes from a lone character. */
+/**
+ * Every code point that `String.prototype.trim` removes from a lone character.
+ */
 function _listJsTrimmedCodePoints(): number[] {
   const codePoints: number[] = [];
-  for (let codePoint = 0; codePoint < UNICODE_CODE_POINT_LIMIT; codePoint += 1) {
+  for (
+    let codePoint = 0;
+    codePoint < UNICODE_CODE_POINT_LIMIT;
+    codePoint += 1
+  ) {
     const isSurrogate =
       codePoint >= SURROGATE_RANGE_START && codePoint <= SURROGATE_RANGE_END;
     if (!isSurrogate && String.fromCodePoint(codePoint).trim() === "") {
