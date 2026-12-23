@@ -69,19 +69,98 @@ function _getSharedExtras({
   return extras;
 }
 
-function _getTravelFrames(lengths: number[]): number[] {
-  if (lengths.length === 4) {
-    return lengths.map(() => {
-      return FOUR_HOP_TRAVEL_FRAMES;
-    });
-  }
-  const dwellTotal = MIN_DWELL_FRAMES * Math.max(0, lengths.length - 1);
-  const travelTotal = LAST_DOCK_FRAME - TRAVEL_WINDOW_START - dwellTotal;
+function _getSharedTravelFrames({
+  lengths,
+  windowStart,
+  dwell,
+}: Readonly<{
+  lengths: number[];
+  windowStart: number;
+  dwell: number;
+}>): number[] {
+  const travelTotal = Math.floor(
+    LAST_DOCK_FRAME - windowStart - dwell * Math.max(0, lengths.length - 1),
+  );
   const extra = travelTotal - MIN_TRAVEL_FRAMES * lengths.length;
   const extras = _getSharedExtras({ lengths, extra: Math.max(0, extra) });
   return lengths.map((_, index) => {
     return MIN_TRAVEL_FRAMES + extras[index];
   });
+}
+
+type PlanOptions = {
+  lengths: number[];
+  route: ScheduleOptions["route"];
+  dwell: number;
+  readyAt: (hopIndex: number) => number;
+};
+
+function _getAuthoredPlan({
+  lengths,
+  route,
+  dwell,
+  readyAt,
+}: Readonly<PlanOptions>): TraversalHop[] {
+  const travels =
+    lengths.length === 4
+      ? lengths.map(() => {
+          return FOUR_HOP_TRAVEL_FRAMES;
+        })
+      : _getSharedTravelFrames({
+          lengths,
+          windowStart: TRAVEL_WINDOW_START,
+          dwell,
+        });
+  let cursor = TRAVEL_WINDOW_START;
+  return travels.map((travel, hopIndex) => {
+    const dockFrame = cursor + travel;
+    const hop = {
+      hopIndex,
+      fromIndex: route[hopIndex],
+      toIndex: route[hopIndex + 1],
+      travelStartFrame: cursor,
+      readyFrame: Math.max(cursor, readyAt(hopIndex)),
+      dockFrame,
+    };
+    cursor = dockFrame + dwell;
+    return hop;
+  });
+}
+
+function _getLatePlan({
+  lengths,
+  route,
+  dwell,
+  readyAt,
+}: Readonly<PlanOptions>): TraversalHop[] {
+  const windowStart = Math.max(TRAVEL_WINDOW_START, readyAt(0));
+  let travels = _getSharedTravelFrames({ lengths, windowStart, dwell });
+  const hops: TraversalHop[] = [];
+  let cursor = windowStart;
+  lengths.forEach((_, hopIndex) => {
+    const start = Math.max(cursor, readyAt(hopIndex));
+    if (start > cursor) {
+      travels = [
+        ...travels.slice(0, hopIndex),
+        ..._getSharedTravelFrames({
+          lengths: lengths.slice(hopIndex),
+          windowStart: start,
+          dwell,
+        }),
+      ];
+    }
+    const dockFrame = start + travels[hopIndex];
+    hops.push({
+      hopIndex,
+      fromIndex: route[hopIndex],
+      toIndex: route[hopIndex + 1],
+      travelStartFrame: start,
+      readyFrame: start,
+      dockFrame,
+    });
+    cursor = dockFrame + dwell;
+  });
+  return hops;
 }
 
 /**
@@ -90,29 +169,31 @@ function _getTravelFrames(lengths: number[]): number[] {
  * `NodeTraversal` reads it to move one marker, grow one trail and append
  * one summary entry, so those three agree on every frame. A four-hop walk
  * keeps its fixed travel and dwell; any other length shares the remaining
- * travel frames by trimmed edge length.
+ * travel frames by trimmed edge length. Travel waits for each hop's ready
+ * frame, and the authored docks stand while every hop still keeps the
+ * minimum travel. When a late hop would fall below it, the window starts
+ * again at the first hop's ready frame and what remains is shared the
+ * same way, so no hop collapses into a jump and the walk still ends on
+ * its last dock frame whenever the minimums fit before it.
  */
 export function getTraversalScheduleFromRoute(
   options: ScheduleOptions,
 ): TraversalHop[] {
   const lengths = _getTrimmedLengths(options);
-  const travels = _getTravelFrames(lengths);
-  const dwell = lengths.length === 4 ? FOUR_HOP_DWELL_FRAMES : MIN_DWELL_FRAMES;
-  let cursor = TRAVEL_WINDOW_START;
-  return travels.map((travel, hopIndex) => {
-    const dockFrame = cursor + travel;
-    const hop = {
-      hopIndex,
-      fromIndex: options.route[hopIndex],
-      toIndex: options.route[hopIndex + 1],
-      travelStartFrame: cursor,
-      readyFrame: Math.min(
-        dockFrame,
-        Math.max(cursor, options.hopReadyFrames?.[hopIndex] ?? 0),
-      ),
-      dockFrame,
-    };
-    cursor = dockFrame + dwell;
-    return hop;
+  if (lengths.length === 0) {
+    return [];
+  }
+  const plan: PlanOptions = {
+    lengths,
+    route: options.route,
+    dwell: lengths.length === 4 ? FOUR_HOP_DWELL_FRAMES : MIN_DWELL_FRAMES,
+    readyAt: (hopIndex: number) => {
+      return options.hopReadyFrames?.[hopIndex] ?? 0;
+    },
+  };
+  const authored = _getAuthoredPlan(plan);
+  const keepsMinimum = authored.every((hop) => {
+    return hop.dockFrame - hop.readyFrame >= MIN_TRAVEL_FRAMES;
   });
+  return keepsMinimum ? authored : _getLatePlan(plan);
 }

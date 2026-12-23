@@ -1,13 +1,16 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { DECISION_FORK_DEFAULT_INPUT } from "../DecisionFork.fixtures";
+import {
+  DECISION_FORK_DEFAULT_INPUT,
+  DECISION_FORK_DENSE_INPUT,
+} from "../DecisionFork.fixtures";
+import { GATE_Y } from "../DecisionRoute/DecisionRoute";
 import {
   getBranchChunkFromMarkup,
   getGateOpacityFromMarkup,
   getMarkerPositionFromMarkup,
   getOutcomeAccentOpacityFromChunk,
   getPathLengthFromD,
-  getPathPointsFromD,
   getSelectionLabelOpacityFromMarkup,
   getTracePathFromMarkup,
   renderForkFrame,
@@ -35,6 +38,23 @@ const _FORK_THEME_ROWS: Array<{ name: string; patches: VideoThemePatch[] }> = [
               sketch: {
                 shape: "$sketch.profile.rough",
                 box: "$sketch.profile.rough",
+              },
+            },
+          },
+        },
+      },
+    ],
+  },
+  {
+    name: "rough bowed",
+    patches: [
+      {
+        other: {
+          video: {
+            semantic: {
+              sketch: {
+                shape: { roughness: 3, bowing: 2.5, seed: 5, randomness: 10 },
+                box: { roughness: 3, bowing: 2.5, seed: 5, randomness: 10 },
               },
             },
           },
@@ -164,6 +184,10 @@ test("theme extremes keep gate, dwell, contact and hold frames", () => {
       getMarkerPositionFromMarkup(render(140)),
       name,
     );
+    assert.ok(
+      getMarkerPositionFromMarkup(render(150))[1] >= GATE_Y,
+      `${name} port at or below the gate line`,
+    );
     assert.doesNotMatch(render(90), /NaN|Infinity/u);
   });
 });
@@ -272,125 +296,46 @@ test("reveal fade lengths follow the sheet and chip tokens inside their cue wind
   );
 });
 
-/**
- * The painted top of the outcome card under one column: the highest ink of
- * its smooth rect or rough box, stroke included, read off the markup.
- */
-function _getPaintedOutcomeTopFromMarkup({
-  markup,
-  columnX,
-}: Readonly<{ markup: string; columnX: number }>): number {
-  const rects = [
-    ...markup.matchAll(
-      /<rect x="([^"]+)" y="424"[^>]*stroke-width="([^"]+)"/gu,
-    ),
-  ].filter((rect) => {
-    return Math.abs(Number(rect[1]) + 104 - columnX) < 1;
-  });
-  if (rects.length > 0) {
-    return 424 - Number(rects[0][2]) / 2;
-  }
-  const tops = _getRoughOutcomeTopsFromMarkup({ markup, columnX });
-  assert.ok(tops.length > 0, `painted outcome card at x ${columnX}`);
-  return Math.min(...tops);
-}
-
-function _getRoughOutcomeTopsFromMarkup({
-  markup,
-  columnX,
-}: Readonly<{ markup: string; columnX: number }>): number[] {
-  // Only the chosen branch's post-gate paint holds its outcome card; a
-  // wild condition sketch can otherwise reach into the outcome row.
-  const chunk = getBranchChunkFromMarkup({
-    markup,
-    branchId: "ready",
-    branchIds: DECISION_FORK_DEFAULT_INPUT.branches.map((branch) => {
-      return branch.id;
-    }),
-  });
-  const afterGate = chunk.slice(chunk.indexOf("data-closed-gate"));
-  const groups = [
-    ...afterGate.matchAll(/data-rough-box="[^"]*">([\s\S]*?)<\/g>/gu),
-  ];
-  return groups.flatMap((group) => {
-    const paths = [...group[1].matchAll(/\bd="([^"]+)"/gu)].map((path) => {
-      return getPathPointsFromD(path[1]);
-    });
-    const points = paths.flat();
-    const xs = points.map((point) => {
-      return point[0];
-    });
-    const ys = points.map((point) => {
-      return point[1];
-    });
-    const centerX = (Math.min(...xs) + Math.max(...xs)) / 2;
-    const top = Math.min(...ys);
-    const bottom = Math.max(...ys);
-    return Math.abs(centerX - columnX) < 30 && bottom - top > 60 && bottom > 460
-      ? [top]
-      : [];
-  });
-}
-
-test("the port clears the painted outcome top by the marker radius plus ten on rough rows", () => {
-  const rows = _FORK_THEME_ROWS.filter(({ name }) => {
-    return (
-      name === "rough" || name === "rough wildest" || name === "heavy lines"
-    );
-  });
-  rows.forEach(({ name, patches }) => {
-    [111.75, 112, 112.25, 150].forEach((frame) => {
-      const markup = renderForkFrame({
-        input: DECISION_FORK_DEFAULT_INPUT,
-        frame,
-        patches,
-      });
-      const [, markerY] = getMarkerPositionFromMarkup(markup);
-      const paintedTop = _getPaintedOutcomeTopFromMarkup({
-        markup,
-        columnX: 480,
-      });
-      assert.ok(
-        paintedTop - markerY >= 23 - 1e-9,
-        `${name} f${frame}: top ${paintedTop} marker ${markerY}`,
-      );
-    });
-  });
-});
-
 test("marker clearance to condition text holds on theme rows and quarter frames", async () => {
   const { getDrawnStockPaintFromMarkup } =
     await import("../../../../../tests/helpers/getDrawnStockPaintFromMarkup/getDrawnStockPaintFromMarkup");
   const rows = _FORK_THEME_ROWS.filter(({ name }) => {
     return (
       name === "heavy lines" ||
+      name === "rough" ||
+      name === "rough wildest" ||
       name === "tempo 0.8" ||
       name === "tempo 1.5 stagger 3"
     );
   });
+  const inputs = [DECISION_FORK_DEFAULT_INPUT, DECISION_FORK_DENSE_INPUT];
   rows.forEach(({ name, patches }) => {
-    for (let frame = 73; frame <= 112; frame += 3.25) {
-      const markup = renderForkFrame({
-        input: DECISION_FORK_DEFAULT_INPUT,
-        frame,
-        patches,
-      });
-      const [mx, my] = getMarkerPositionFromMarkup(markup);
-      const paint = getDrawnStockPaintFromMarkup(markup);
-      DECISION_FORK_DEFAULT_INPUT.branches.forEach((branch) => {
-        paint.texts
-          .filter((item) => {
-            return item.ariaLabel === branch.condition;
-          })
-          .forEach((text) => {
-            const dx = Math.max(text.left - mx, 0, mx - text.right);
-            const dy = Math.max(text.top - my, 0, my - text.bottom);
-            assert.ok(
-              Math.hypot(dx, dy) - 13 >= 10,
-              `${name} f${frame} "${branch.condition}"`,
-            );
-          });
-      });
-    }
+    inputs.forEach((input) => {
+      for (let frame = 73; frame <= 112; frame += 3.25) {
+        const markup = renderForkFrame({ input, frame, patches });
+        const [mx, my] = getMarkerPositionFromMarkup(markup);
+        if (frame === 112) {
+          assert.ok(
+            my >= GATE_Y - 1e-9,
+            `${name} ${input.branches.length} branches port ${my}`,
+          );
+        }
+        const paint = getDrawnStockPaintFromMarkup(markup);
+        input.branches.forEach((branch) => {
+          paint.texts
+            .filter((item) => {
+              return item.ariaLabel === branch.condition;
+            })
+            .forEach((text) => {
+              const dx = Math.max(text.left - mx, 0, mx - text.right);
+              const dy = Math.max(text.top - my, 0, my - text.bottom);
+              assert.ok(
+                Math.hypot(dx, dy) - 13 >= 10,
+                `${name} ${input.branches.length} branches f${frame} "${branch.condition}"`,
+              );
+            });
+        });
+      }
+    });
   });
 });

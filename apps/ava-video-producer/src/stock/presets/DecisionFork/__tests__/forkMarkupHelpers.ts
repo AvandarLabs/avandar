@@ -109,6 +109,100 @@ export function getPathPointsFromD(d: string): Array<[number, number]> {
   });
 }
 
+type PathPoint = readonly [number, number];
+
+function _getSampledCubicPoints(
+  options: Readonly<{
+    from: PathPoint;
+    first: PathPoint;
+    second: PathPoint;
+    to: PathPoint;
+  }>,
+): PathPoint[] {
+  const { from, first, second, to } = options;
+  return Array.from({ length: 48 }, (_, step) => {
+    const t = (step + 1) / 48;
+    const rest = 1 - t;
+    return [
+      rest ** 3 * from[0] +
+        3 * rest ** 2 * t * first[0] +
+        3 * rest * t ** 2 * second[0] +
+        t ** 3 * to[0],
+      rest ** 3 * from[1] +
+        3 * rest ** 2 * t * first[1] +
+        3 * rest * t ** 2 * second[1] +
+        t ** 3 * to[1],
+    ] as const;
+  });
+}
+
+function _getSampledQuadraticPoints(
+  options: Readonly<{ from: PathPoint; control: PathPoint; to: PathPoint }>,
+): PathPoint[] {
+  const { from, control, to } = options;
+  return Array.from({ length: 48 }, (_, step) => {
+    const t = (step + 1) / 48;
+    const rest = 1 - t;
+    return [
+      rest ** 2 * from[0] + 2 * rest * t * control[0] + t ** 2 * to[0],
+      rest ** 2 * from[1] + 2 * rest * t * control[1] + t ** 2 * to[1],
+    ] as const;
+  });
+}
+
+/**
+ * Points on one `d` attribute's drawn curve, sampled along its Bezier
+ * segments, so a rough outline is measured where its ink runs rather than
+ * at the control points that overshoot it.
+ */
+export function getDrawnPathPointsFromD(d: string): PathPoint[] {
+  const tokens = d.match(/[MLCQZ]|-?\d+(?:\.\d+)?(?:e[+-]?\d+)?/gu) ?? [];
+  const points: PathPoint[] = [];
+  let index = 0;
+  let command = "";
+  let current: PathPoint = [0, 0];
+  const nextPoint = (): PathPoint => {
+    index += 2;
+    return [Number(tokens[index - 2]), Number(tokens[index - 1])];
+  };
+  /* oxlint-disable-next-line avandar/require-imperative-reason --
+     Path tokenizer whose commands consume different coordinate counts */
+  while (index < tokens.length) {
+    if (/^[MLCQZ]$/u.test(tokens[index])) {
+      command = tokens[index];
+      index += 1;
+      if (command === "Z") {
+        continue;
+      }
+    }
+    if (command === "M" || command === "L") {
+      current = nextPoint();
+      points.push(current);
+      command = "L";
+    } else if (command === "C") {
+      const sampled = _getSampledCubicPoints({
+        from: current,
+        first: nextPoint(),
+        second: nextPoint(),
+        to: nextPoint(),
+      });
+      points.push(...sampled);
+      current = sampled.at(-1) ?? current;
+    } else if (command === "Q") {
+      const sampled = _getSampledQuadraticPoints({
+        from: current,
+        control: nextPoint(),
+        to: nextPoint(),
+      });
+      points.push(...sampled);
+      current = sampled.at(-1) ?? current;
+    } else {
+      index += 1;
+    }
+  }
+  return points;
+}
+
 /** The selected accent trace's path data. */
 export function getTracePathFromMarkup(markup: string): string {
   const trace = markup.match(

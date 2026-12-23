@@ -7,6 +7,7 @@ import { DecisionHeading } from "./DecisionHeading";
 import { DecisionMarker } from "./DecisionMarker/DecisionMarker";
 import { OUTCOME_CARD } from "./DecisionOutcome/OutcomeCard";
 import {
+  GATE_Y,
   MARKER_CLEARANCE,
   getRailXFromBranch,
   makeRoutePointsFromRail,
@@ -30,17 +31,115 @@ type Props = {
   branchSpacing: number;
 };
 
-/** The highest painted y among sketched card paths, controls included. */
-function _getHighestSketchY(paths: ReadonlyArray<{ d: string }>): number {
-  const ys = paths.flatMap((path) => {
-    const numbers = [...path.d.matchAll(/-?\d+(?:\.\d+)?/gu)].map((match) => {
-      return Number(match[0]);
-    });
-    return numbers.filter((_, index) => {
-      return index % 2 === 1;
-    });
-  });
-  return Math.min(...ys);
+type CubicYs = readonly [number, number, number, number];
+
+function _getCubicYAt({ t, ys }: Readonly<{ t: number; ys: CubicYs }>): number {
+  const rest = 1 - t;
+  return (
+    rest ** 3 * ys[0] +
+    3 * rest ** 2 * t * ys[1] +
+    3 * rest * t ** 2 * ys[2] +
+    t ** 3 * ys[3]
+  );
+}
+
+/** The highest drawn y of one cubic segment, at its ends or its turn. */
+function _getCubicTopFromYs(ys: CubicYs): number {
+  const first = ys[1] - ys[0];
+  const second = ys[2] - ys[1];
+  const third = ys[3] - ys[2];
+  const quadratic = first - 2 * second + third;
+  const linear = 2 * (second - first);
+  const roots =
+    Math.abs(quadratic) < 1e-12
+      ? Math.abs(linear) < 1e-12
+        ? []
+        : [-first / linear]
+      : [-1, 1]
+          .map((sign) => {
+            const discriminant = linear ** 2 - 4 * quadratic * first;
+            return discriminant < 0
+              ? NaN
+              : (-linear + sign * Math.sqrt(discriminant)) / (2 * quadratic);
+          })
+          .filter((t) => {
+            return t > 0 && t < 1;
+          });
+  return Math.min(
+    ys[0],
+    ys[3],
+    ...roots.map((t) => {
+      return _getCubicYAt({ t, ys });
+    }),
+  );
+}
+
+/** The highest drawn y of one quadratic segment. */
+function _getQuadraticTopFromYs(ys: readonly [number, number, number]): number {
+  const denominator = ys[0] - 2 * ys[1] + ys[2];
+  const t = Math.abs(denominator) < 1e-12 ? NaN : (ys[0] - ys[1]) / denominator;
+  const turned =
+    t > 0 && t < 1
+      ? (1 - t) ** 2 * ys[0] + 2 * (1 - t) * t * ys[1] + t ** 2 * ys[2]
+      : Infinity;
+  return Math.min(ys[0], ys[2], turned);
+}
+
+/**
+ * The highest y one sketched path actually draws. A Bezier control point
+ * overshoots its curve, so reading controls would lift the card top, and
+ * the port with it, far above the ink under a rough profile.
+ */
+function _getDrawnTopFromPathData(d: string): number {
+  const tokens = d.match(/[MLCQZ]|-?\d+(?:\.\d+)?(?:e[+-]?\d+)?/gu) ?? [];
+  let top = Infinity;
+  let index = 0;
+  let command = "";
+  let currentY = 0;
+  const nextY = (): number => {
+    index += 1;
+    const y = Number(tokens[index]);
+    index += 1;
+    return y;
+  };
+  /* oxlint-disable-next-line avandar/require-imperative-reason --
+     Path tokenizer whose commands consume different coordinate counts */
+  while (index < tokens.length) {
+    if (/^[MLCQZ]$/u.test(tokens[index])) {
+      command = tokens[index];
+      index += 1;
+      if (command === "Z") {
+        continue;
+      }
+    }
+    if (command === "M" || command === "L") {
+      currentY = nextY();
+      top = Math.min(top, currentY);
+      command = "L";
+    } else if (command === "C") {
+      const ys: CubicYs = [currentY, nextY(), nextY(), nextY()];
+      top = Math.min(top, _getCubicTopFromYs(ys));
+      currentY = ys[3];
+    } else if (command === "Q") {
+      const ys = [currentY, nextY(), nextY()] as const;
+      top = Math.min(top, _getQuadraticTopFromYs(ys));
+      currentY = ys[2];
+    } else {
+      index += 1;
+    }
+  }
+  return top;
+}
+
+/** The highest drawn y among sketched card paths. */
+function _getDrawnTopFromSketchPaths(
+  paths: ReadonlyArray<{ d: string }>,
+): number {
+  return Math.min(
+    ...paths.map((path) => {
+      return _getDrawnTopFromPathData(path.d);
+    }),
+  );
 }
 
 /**
@@ -69,7 +168,7 @@ function usePortYReader(): (columnX: number) => number {
       // The card paints twice, filled and as an unfilled accent overlay,
       // and each sketch wobbles differently; the port clears the higher.
       const tops = [tokens.color.surface, "none"].map((fill) => {
-        return _getHighestSketchY(
+        return _getDrawnTopFromSketchPaths(
           getSketchPathsFromShape({
             shape,
             profile: tokens.sketch.box,
@@ -79,7 +178,10 @@ function usePortYReader(): (columnX: number) => number {
       });
       paintedTop = Math.min(...tops) - strokeWidth / 2;
     }
-    return paintedTop - style.markerRadius - MARKER_CLEARANCE;
+    // Never above the gate line: a sketch wild enough to bow the card top
+    // up to it docks the marker on the line, clear of the condition row,
+    // instead of chasing the bow into it and leaving a rail stub.
+    return Math.max(GATE_Y, paintedTop - style.markerRadius - MARKER_CLEARANCE);
   };
 }
 

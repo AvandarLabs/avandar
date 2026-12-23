@@ -200,10 +200,10 @@ test("only the traveled prefix carries the route trail", () => {
     `partial ${partial} of ${fullFirst}`,
   );
   [1, 2, 3].forEach((step) => {
-    assert.equal(
-      _lineLength(_routeStepLine({ markup: mid, step: step })),
-      0,
-      `future step ${step}`,
+    assert.doesNotMatch(
+      mid,
+      new RegExp(`data-route-step="${step}"`, "u"),
+      `future step ${step} is not mounted`,
     );
   });
   for (let frame = 44; frame <= 134; frame += 6) {
