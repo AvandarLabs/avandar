@@ -7,6 +7,7 @@ import type { ReactNode } from "react";
 
 /** Renders MappingRow within the authored stock graphics. */
 export function MappingRow({
+  count,
   index,
   frame,
   accent,
@@ -21,6 +22,7 @@ export function MappingRow({
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const motion = GraphicThemeHooks.useGraphicMotion();
   const layout = getMappingLayoutFromFrame({
+    count,
     index,
     frame,
     accent,

@@ -27,6 +27,7 @@ export function SchemaMappings({
             label={mapping.source}
             target={mapping.target}
             type={mapping.type}
+            count={input.mappings.length}
             index={mappingIndex}
             frame={frame}
             accent={accent}

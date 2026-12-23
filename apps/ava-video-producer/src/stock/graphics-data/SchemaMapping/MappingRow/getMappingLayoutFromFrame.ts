@@ -4,6 +4,7 @@ import {
   HIGHLIGHT_STEP,
   PANEL_WIDTH,
   ROW_STEP,
+  THREE_ROW_HIGHLIGHT_STEP,
   TRACE_DURATION,
   TRACE_OFFSET,
 } from "../SchemaMapping.constants";
@@ -15,9 +16,11 @@ import type {
 /**
  * The layout and trace clock for one mapping row at a frame, for
  * `MappingRow` to draw its source field, its trace and its target field
- * from the same highlight, trace and contact frames.
+ * from the same highlight, trace and contact frames. A three-row mapping
+ * highlights on a compressed step so its last trace seats by f79.
  */
 export function getMappingLayoutFromFrame({
+  count = 4,
   index,
   frame,
   accent,
@@ -28,7 +31,8 @@ export function getMappingLayoutFromFrame({
   const y = FIRST_ROW_Y + index * ROW_STEP;
   const color = index % 2 ? tokens.color.accentAlt : accent;
   const sourceX = left + PANEL_WIDTH;
-  const highlightAt = HIGHLIGHT_CUE + index * HIGHLIGHT_STEP;
+  const step = count === 3 ? THREE_ROW_HIGHLIGHT_STEP : HIGHLIGHT_STEP;
+  const highlightAt = HIGHLIGHT_CUE + index * step;
   const traceAt = highlightAt + TRACE_OFFSET;
   const traceDuration = TRACE_DURATION;
   const contactAt = traceAt + motion.scale(traceDuration);

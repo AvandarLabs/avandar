@@ -6,6 +6,7 @@ export type Props = {
   label: string;
   target: string;
   type: string;
+  count: number;
   index: number;
   frame: number;
   accent: string;
@@ -55,6 +56,7 @@ export type SourceMappingFieldData = {
 };
 /** Rendering data shared within MappingRow. */
 export type GetMappingRowYStateOptions = {
+  count?: Props["count"];
   index: Props["index"];
   frame: Props["frame"];
   accent: Props["accent"];

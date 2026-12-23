@@ -35,13 +35,11 @@ const CONSUMER_INPUT: SchemaMappingInput = {
 };
 
 const MAX_INPUT: SchemaMappingInput = {
-  mappings: ["alpha", "bravo", "gamma", "delta"].map((word, index) => {
-    return {
-      source: `source_field_${word}`,
-      target: `target_field_${index + 1}`,
-      type: "datetime",
-    };
-  }),
+  mappings: ["alpha", "bravo", "gamma", "delta"].map((word, index) => {return {
+    source: `source_field_${word}`,
+    target: `target_field_${index + 1}`,
+    type: "datetime",
+  }}),
   sourceLabel: "Source fields",
   targetLabel: "Unified fields",
   showChecks: true,
@@ -168,7 +166,7 @@ function _fragmentAt({
 }
 
 test("no row shows a ring, check or accented target port before its own contact", () => {
-  for (let frame = 28; frame <= 115; frame++) {
+  for (let frame = 28; frame <= 165; frame++) {
     const fragment = _fragmentAt({ frame });
     ROW_Y.forEach((y, row) => {
       const state = _rowState({ fragment, row });
@@ -207,6 +205,7 @@ test("only the first pair is complete at f69 in any seek order", () => {
   });
   const at69 = _fragmentAt({ frame: 69 });
   assert.equal(_rowState({ fragment: at69, row: 0 }).dashOffset, 0);
+  assert.ok(_rowState({ fragment: at69, row: 1 }).dashOffset > 0);
   assert.ok(_rowState({ fragment: at69, row: 2 }).dashOffset > 0);
   assert.ok(_rowState({ fragment: at69, row: 3 }).dashOffset > 0);
 });
@@ -324,7 +323,10 @@ test("checks off with one row shows one completed ring, one path and zero checks
 });
 
 test("all three consumer pairs are complete before the camera crops read them", () => {
-  [99, 139, 150].forEach((frame) => {
+  // Continuity samples stock at 12 + 0.85 * beat frame: the studies reach
+  // x290 at beat 81 and x660 at beat 150; ontology-motion at beats 103/175.
+  const frames = [80, 81, 12 + 0.85 * 81, 12 + 0.85 * 103, 12 + 0.85 * 150];
+  frames.forEach((frame) => {
     const fragment = _fragmentAt({ frame, input: CONSUMER_INPUT });
     [0, 1, 2].forEach((row) => {
       const state = _rowState({ fragment, row });
