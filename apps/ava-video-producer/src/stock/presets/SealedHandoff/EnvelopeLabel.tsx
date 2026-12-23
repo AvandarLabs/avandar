@@ -1,4 +1,5 @@
 import { PaintedFitText } from "../../primitives/FitText/PaintedFitText/PaintedFitText";
+import { getTypeStyleWithRoom } from "../../primitives/LabelInRoom/getTypeStyleWithRoom";
 import {
   measureSlotForPaint,
   type SlotWitness,
@@ -14,6 +15,8 @@ type Props = SlotWitness & {
   y: number;
   canvasOffset?: { x: number; y: number };
   bounds?: StockTextRectangle;
+  /** Where the room under the label ends, when something stands there. */
+  bottom?: number;
   fittedSize: 12 | 14;
   width?: number;
   witnesses?: readonly SlotWitness[];
@@ -69,10 +72,20 @@ function _getSlotAtCanvasPose({
 
 /** Measures handoff text at its painted pose, including envelope travel. */
 export function EnvelopeLabel(props: Readonly<Props>): ReactNode {
-  const { x, y, witnesses, color } = props;
+  const { x, y, bottom, canvasOffset, witnesses, color } = props;
   const collector = useTextFitCollector();
   const role = GraphicThemeHooks.useGraphicTokens().text.graphic.data;
-  const slot = _getSlotAtCanvasPose({ props, role });
+  const roomy = _getSlotAtCanvasPose({ props, role });
+  const slot =
+    bottom === undefined
+      ? roomy
+      : {
+          ...roomy,
+          role: getTypeStyleWithRoom({
+            slot: roomy,
+            bottom: bottom + (canvasOffset?.y ?? 0),
+          }),
+        };
   const measured = measureSlotForPaint({ collector, slot, witnesses });
   return <PaintedFitText fitted={measured} position={{ x, y }} color={color} />;
 }

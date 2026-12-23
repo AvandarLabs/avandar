@@ -1,55 +1,43 @@
-import { Motion } from "../../../../motion";
-import { SketchedShape } from "../../../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { EnvelopeSideFlaps } from "./EnvelopeSideFlaps";
-import type { Input } from "../SealedHandoff.schema";
+import { EnvelopeCover } from "../EnvelopeCover";
+import { EnvelopeFlap } from "./EnvelopeFlap";
+import type { getFlapsFromFolds } from "../envelopeGeometry";
 import type { ReactNode } from "react";
 
 type Props = {
-  frame: number;
-  input: Input;
+  flaps: ReturnType<typeof getFlapsFromFolds>;
+  isClosed: boolean;
   accent: string;
+  /** How far the last flap is down, from 0 to 1. */
+  coverProgress: number;
 };
 
-/** Physical flaps finish in an opaque cover before travel can begin. */
+/** The flaps in the order they fold in, the top one last and over the rest. */
 export function EnvelopeFlaps({
-  frame,
-  input,
+  flaps: { lower, sides, top },
+  isClosed,
   accent,
+  coverProgress,
 }: Readonly<Props>): ReactNode {
-  const tokens = GraphicThemeHooks.useGraphicTokens();
-  const motion = GraphicThemeHooks.useGraphicMotion();
-  const lower = motion.reveal(frame, 36);
-  const sides = motion.reveal(frame, 44);
-  const final = motion.ramp(frame, 56, motion.scale(10));
-  const opening =
-    input.revealRule === "recipient"
-      ? motion.ramp(frame, 120, motion.scale(16))
-      : 0;
-  const coverProgress = frame < 66 ? final : 1 - opening;
+  const { color } = GraphicThemeHooks.useGraphicTokens();
   return (
     <g data-cover-progress={coverProgress}>
-      <SketchedShape
-        shape={{
-          kind: "path",
-          d: `M0 266 L268 ${Motion.mix({
-            t: lower * (1 - opening),
-            from: 350,
-            to: 134,
-          })} L536 266 z`,
-        }}
-        profile={tokens.sketch.shape}
-        fill={tokens.color.elevated}
-        stroke={tokens.color.line}
+      {isClosed ? <EnvelopeCover /> : undefined}
+      <EnvelopeFlap
+        path={lower.path}
+        fill={color.elevated}
+        stroke={color.line}
       />
-      <EnvelopeSideFlaps
-        frame={frame}
-        accent={accent}
-        tokens={tokens}
-        sides={sides}
-        final={final}
-        opening={opening}
+      <EnvelopeFlap
+        path={sides.path}
+        fill={color.surface}
+        stroke={color.line}
       />
+      {top.isOverBrief ? (
+        <g data-final-flap="opaque">
+          <EnvelopeFlap path={top.path} fill={color.surface} stroke={accent} />
+        </g>
+      ) : undefined}
     </g>
   );
 }

@@ -1,7 +1,11 @@
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { EnvelopeLabel } from "./EnvelopeLabel";
+import { useHandoffPhases } from "./useHandoffPhases";
 import type { Input } from "./SealedHandoff.schema";
 import type { ReactNode } from "react";
+
+/** Lets the sender's plate meet the recipient's, with no seam in between. */
+const PLATE_HEIGHT = 44;
 
 type Props = {
   frame: number;
@@ -15,11 +19,9 @@ export function ExteriorAddress({
   canvasOffset = { x: 0, y: 0 },
 }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
-  if (
-    !input.showLabels ||
-    frame < 66 ||
-    (input.revealRule === "recipient" && frame > 120)
-  ) {
+  const { revealRule, showLabels } = input;
+  const { addressOpacity } = useHandoffPhases({ frame, revealRule });
+  if (!showLabels || addressOpacity === 0) {
     return undefined;
   }
   const fields = [
@@ -30,12 +32,12 @@ export function ExteriorAddress({
       : []),
   ];
   return (
-    <g data-exterior-address="routing">
+    <g data-exterior-address="routing" opacity={addressOpacity}>
       {fields.map(({ field, y }) => {
         const box = { x: 28, y: y - 16, width: 480, height: 40 };
         return (
           <g key={y}>
-            <rect {...box} fill={tokens.color.elevated} />
+            <rect {...box} height={PLATE_HEIGHT} fill={tokens.color.elevated} />
             <EnvelopeLabel
               text={input.address[field]}
               y={y}

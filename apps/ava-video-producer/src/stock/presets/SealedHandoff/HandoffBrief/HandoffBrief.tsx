@@ -1,14 +1,21 @@
 import { Motion } from "../../../../motion";
-import { StockRect } from "../../../primitives/StockRect";
+import { SteadyRect } from "../../../primitives/SteadyShape/SteadyRect";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { EnvelopeLabel } from "../EnvelopeLabel";
+import { useEnvelopeLineWidth } from "../useEnvelopeLineWidth";
 import { BriefLinePlaceholder } from "./BriefLinePlaceholder";
 import type { Input } from "../SealedHandoff.schema";
 import type { ReactNode } from "react";
 
+/** The distance from one line of the brief to the next. */
+const LINE_PITCH = 48;
+/** How far a line that breaks in two may reach under its first baseline. */
+const LINE_DEPTH = 30;
+
 type Props = {
   canvasOffset: { x: number; y: number };
-  frame: number;
+  /** How far the sheet has slid in, from 0 to 1. */
+  sheet: number;
   input: Input;
 };
 /**
@@ -16,10 +23,10 @@ type Props = {
  * concealment.
  */
 export function HandoffBrief(props: Readonly<Props>): ReactNode {
-  const { frame, input, canvasOffset } = props;
+  const { sheet, input, canvasOffset } = props;
   const tokens = GraphicThemeHooks.useGraphicTokens();
-  const motion = GraphicThemeHooks.useGraphicMotion();
-  const y = Motion.mix({ t: motion.reveal(frame, 36), from: -54, to: 16 });
+  const strokeWidth = useEnvelopeLineWidth();
+  const y = Motion.mix({ t: sheet, from: -54, to: 16 });
   const paper = { x: 24, y, width: 488, height: 246 };
   const bounds = {
     x: paper.x + 0.5,
@@ -29,26 +36,29 @@ export function HandoffBrief(props: Readonly<Props>): ReactNode {
   };
   return (
     <g data-brief-content="retained">
-      <StockRect
+      <SteadyRect
         data-brief-paper="intact"
         {...paper}
         fill={tokens.color.ground}
         stroke={tokens.color.line}
+        strokeWidth={strokeWidth}
       />
       {input.brief.map(({ id, line }, index) => {
+        const baseline = y + 24 + index * LINE_PITCH;
         return (
           <g key={id} data-brief-line={id}>
             {input.showLabels ? (
               <EnvelopeLabel
                 text={line}
                 x={36}
-                y={y + 24 + index * 48}
+                y={baseline}
+                bottom={baseline + LINE_DEPTH}
                 {...{ fittedSize: 14, canvasOffset, bounds }}
                 slotId={`brief.${index}.line`}
                 fieldPath={["brief", index, "line"]}
               />
             ) : (
-              <BriefLinePlaceholder y={y} index={index} />
+              <BriefLinePlaceholder y={baseline} />
             )}
           </g>
         );

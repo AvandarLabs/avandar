@@ -2,9 +2,10 @@ import { FitText } from "../../primitives/FitText/FitText";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { EnvelopeLabel } from "./EnvelopeLabel";
 import type { Input } from "./SealedHandoff.schema";
+import type { HandoffPhases } from "./useHandoffPhases";
 import type { ReactNode } from "react";
 
-type Props = { frame: number; input: Input };
+type Props = { state: HandoffPhases["state"]; input: Input };
 const CLOSED_COPY_STATES = ["contents", "covered", "received"] as const;
 
 function _getCopyWitnesses(input: Input) {
@@ -22,22 +23,14 @@ function _getCopyWitnesses(input: Input) {
 }
 
 /**
- * State copy follows closure, arrival and the separately authored recipient
- * reveal.
+ * The title names what the envelope has come to: open, closed, received or
+ * opened.
  */
-export function HandoffCopy({ frame, input }: Readonly<Props>): ReactNode {
+export function HandoffCopy({ state, input }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   if (!input.showLabels) {
     return undefined;
   }
-  const state =
-    frame < 66
-      ? "contents"
-      : frame < 108
-        ? "covered"
-        : input.revealRule === "recipient" && frame >= 120
-          ? "opened"
-          : "received";
   return (
     <g>
       <EnvelopeLabel
