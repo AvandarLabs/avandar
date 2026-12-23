@@ -1,7 +1,7 @@
 import { SceneText } from "../SceneText";
 import { ExpenseShare } from "./ExpenseShare";
-import type { useSchoolCostSatchelPresentation } from "../useSchoolCostSatchelPresentation";
 import type { Input } from "../SchoolCostSatchel.schema.ts";
+import type { useSchoolCostSatchelPresentation } from "../useSchoolCostSatchelPresentation";
 import type { ReactNode } from "react";
 
 type Presentation = ReturnType<typeof useSchoolCostSatchelPresentation>;
@@ -32,7 +32,7 @@ export function ExpenseAmounts(props: Readonly<Props>): ReactNode {
             props.targetX,
             props.layout.nameBaseline,
             props.columnWidth,
-            14,
+            props.layout.nameFontSize,
             props.layout.nameMaxLines,
           ]}
         />

@@ -21,6 +21,7 @@ type ExpensePresentation = {
 
 type Layout = {
   nameBaseline: number;
+  nameFontSize: 14;
   amountBaseline: number;
   shareBarY: number;
   shareTextY: number;
@@ -59,6 +60,13 @@ type Presentation = {
 const FIRST_COLUMN_X = 380;
 const COLUMN_SPAN = 490;
 const DEPART_AT = 36;
+const TRAVEL_FRAMES = 18;
+const STAGGER_FRAMES = 12;
+const BRACE_FRAMES = 8;
+const BRACE_FLOOR = 103;
+const TOTAL_FLOOR = 112;
+const LOOP_FADE_AT = 168;
+const READING_HOLD_FRAMES = 18;
 const NAME_BASELINE = 326;
 const NAME_FONT_SIZE = 14;
 const NAME_MAX_LINES = 5;
@@ -116,16 +124,47 @@ function _getOrderedExpenses(input: Input): Input["expenses"] {
   return input.expenses;
 }
 
+function _getTravel(motion: Motion): number {
+  return Math.max(1, motion.scale(TRAVEL_FRAMES));
+}
+
+function _getBraceDuration(motion: Motion): number {
+  const authored = Math.max(1, motion.scale(BRACE_FRAMES));
+  const latest = LOOP_FADE_AT - READING_HOLD_FRAMES - BRACE_FLOOR - 1;
+  return Math.min(authored, latest);
+}
+
+function _getCappedStagger({
+  motion,
+  travel,
+  braceDuration,
+  expenseCount,
+}: Readonly<{
+  motion: Motion;
+  travel: number;
+  braceDuration: number;
+  expenseCount: number;
+}>): number {
+  const authored = motion.scaleStagger(STAGGER_FRAMES);
+  const gaps = expenseCount - 1;
+  if (gaps <= 0) {
+    return authored;
+  }
+  const latestLastLand = LOOP_FADE_AT - READING_HOLD_FRAMES - braceDuration - 2;
+  const maxStagger = (latestLastLand - DEPART_AT - travel) / gaps;
+  return Math.min(authored, Math.max(0, maxStagger));
+}
+
 function _getExpensePresentations({
   expenses,
-  motion,
+  travel,
+  stagger,
 }: Readonly<{
   expenses: Input["expenses"];
-  motion: Motion;
+  travel: number;
+  stagger: number;
 }>): ExpensePresentation[] {
   const columnWidth = _getColumnWidth(expenses.length);
-  const travel = Math.max(1, motion.scale(18));
-  const stagger = motion.scaleStagger(12);
   return expenses.map((expense, index) => {
     const departAt = DEPART_AT + index * stagger;
     return {
@@ -142,20 +181,21 @@ function _getExpensePresentations({
 
 function _getCueSchedule({
   expenses,
-  motion,
+  travel,
+  braceDuration,
 }: Readonly<{
   expenses: ExpensePresentation[];
-  motion: Motion;
+  travel: number;
+  braceDuration: number;
 }>): CueSchedule {
-  const travel = Math.max(1, motion.scale(18));
   const lastLandAt =
     expenses[expenses.length - 1]?.landAt ?? DEPART_AT + travel;
-  const braceAt = Math.max(103, lastLandAt + 1);
-  const braceEndAt = braceAt + Math.max(1, motion.scale(8));
+  const braceAt = Math.max(BRACE_FLOOR, lastLandAt + 1);
+  const braceEndAt = braceAt + braceDuration;
   return {
     braceAt,
     braceEndAt,
-    totalAt: Math.max(112, braceEndAt + 1),
+    totalAt: Math.max(TOTAL_FLOOR, braceEndAt + 1),
   };
 }
 
@@ -194,6 +234,7 @@ function _getLayout({
   const braceY = shareTextY + 18;
   return {
     nameBaseline: NAME_BASELINE,
+    nameFontSize: NAME_FONT_SIZE,
     amountBaseline,
     shareBarY,
     shareTextY,
@@ -228,9 +269,18 @@ export function useSchoolCostSatchelPresentation({
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const motion = GraphicThemeHooks.useGraphicMotion();
   const ordered = _getOrderedExpenses(input);
+  const travel = _getTravel(motion);
+  const braceDuration = _getBraceDuration(motion);
+  const stagger = _getCappedStagger({
+    motion,
+    travel,
+    braceDuration,
+    expenseCount: ordered.length,
+  });
   const expenses = _getExpensePresentations({
     expenses: ordered,
-    motion,
+    travel,
+    stagger,
   });
   return {
     frame,
@@ -241,7 +291,7 @@ export function useSchoolCostSatchelPresentation({
     total: ordered.reduce((sum, expense) => {
       return sum + expense.amount;
     }, 0),
-    ..._getCueSchedule({ expenses, motion }),
+    ..._getCueSchedule({ expenses, travel, braceDuration }),
     brace: _getBraceSpan(expenses),
     layout: _getLayout({
       expenses,

@@ -95,7 +95,7 @@ function _renderTotalLine(presentation: Presentation): ReactNode {
   );
 }
 
-/** Draws the scene's SatchelTotal group with fixed authored geometry. */
+/** Draws the sum brace and listed total from the presentation schedule. */
 export function SatchelTotal({ presentation }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const motion = GraphicThemeHooks.useGraphicMotion();

@@ -55,6 +55,7 @@ test("cost total and share widths use each supplied expense exactly once", () =>
 import { registerStockPresetAssertions } from "../../../../tests/helpers/registerStockPresetAssertions";
 import { registerStockTextLayoutAssertions } from "../../../../tests/helpers/registerStockTextLayoutAssertions/registerStockTextLayoutAssertions";
 import { SvgTextEnvelopes } from "../../../../tests/helpers/SvgPaintAssertions/SvgTextEnvelopes";
+import { getSatchelBraceEnds } from "./__tests__/getSatchelBraceEnds";
 import { schoolCostSatchelContract as contract } from "./SchoolCostSatchel.contract";
 import { inputSchema, type Input } from "./SchoolCostSatchel.schema";
 
@@ -240,36 +241,8 @@ test("the complete total label sits below the brace and inside the canvas", () =
   const value = texts.find((entry) => {
     return entry.ariaLabel === "100" && entry.fontSize >= 28;
   });
-  const bracePath = markup.match(
-    /data-total-bracket="true"[\s\S]*?<path[^>]*\sd="([^"]+)"/,
-  );
-  assert.ok(label && value && bracePath);
-  const braceTokens = bracePath[1].match(/[MmLlHhVv]|-?\d*\.?\d+/g) ?? [];
-  const braceYs: number[] = [];
-  let braceCommand = "M";
-  let pendingX: number | undefined;
-  braceTokens.forEach((token) => {
-    if (/^[MmLlHhVv]$/.test(token)) {
-      braceCommand = token;
-      pendingX = undefined;
-      return;
-    }
-    const amount = Number(token);
-    if (braceCommand === "H" || braceCommand === "h") {
-      return;
-    }
-    if (braceCommand === "V" || braceCommand === "v") {
-      braceYs.push(amount);
-      return;
-    }
-    if (pendingX === undefined) {
-      pendingX = amount;
-      return;
-    }
-    braceYs.push(amount);
-    pendingX = undefined;
-  });
-  const braceBottom = Math.max(...braceYs);
+  assert.ok(label && value);
+  const braceBottom = getSatchelBraceEnds(markup).bottom;
   assert.ok(label.left >= 0 && label.right <= 960);
   assert.ok(label.top > braceBottom);
   assert.ok(Math.abs(label.y - value.y) <= 8);

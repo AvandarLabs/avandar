@@ -15,6 +15,7 @@ import {
   equalTupleInput,
   minimumInput,
 } from "../SchoolCostSatchel.fixtures";
+import { getSatchelBraceEnds } from "./getSatchelBraceEnds";
 import type { Input } from "../SchoolCostSatchel.schema";
 
 function _render({
@@ -79,89 +80,6 @@ function _getLandedObjects(markup: string): Array<{ id: string; x: number }> {
       return { id: match[1], x: Number(match[2]) };
     });
 }
-type BracePaint = {
-  command: string;
-  x: number;
-  y: number;
-  pendingX: number | undefined;
-  xs: number[];
-  ys: number[];
-};
-function _applyAxisToken({
-  state,
-  value,
-}: Readonly<{ state: BracePaint; value: number }>): BracePaint | undefined {
-  if (state.command === "H" || state.command === "h") {
-    const x = state.command === "h" ? state.x + value : value;
-    return { ...state, x, xs: [...state.xs, x] };
-  }
-  if (state.command === "V" || state.command === "v") {
-    const y = state.command === "v" ? state.y + value : value;
-    return { ...state, y, ys: [...state.ys, y] };
-  }
-  return undefined;
-}
-function _applyPointToken({
-  state,
-  value,
-}: Readonly<{ state: BracePaint; value: number }>): BracePaint {
-  if (state.pendingX === undefined) {
-    return { ...state, pendingX: value };
-  }
-  const relative = state.command === "m" || state.command === "l";
-  const x = relative ? state.x + state.pendingX : state.pendingX;
-  const y = relative ? state.y + value : value;
-  return {
-    command: state.command,
-    x,
-    y,
-    pendingX: undefined,
-    xs: [...state.xs, x],
-    ys: [...state.ys, y],
-  };
-}
-function _applyBraceToken({
-  state,
-  token,
-}: Readonly<{ state: BracePaint; token: string }>): BracePaint {
-  if (/^[MmLlHhVv]$/.test(token)) {
-    return { ...state, command: token, pendingX: undefined };
-  }
-  const value = Number(token);
-  return (
-    _applyAxisToken({ state, value }) ?? _applyPointToken({ state, value })
-  );
-}
-function _getBraceEnds(markup: string): {
-  left: number;
-  right: number;
-  bottom: number;
-} {
-  const group = markup.match(
-    /data-total-bracket="true"[\s\S]*?<path[^>]*\sd="([^"]+)"/,
-  );
-  assert.ok(group, "The sum brace must be painted");
-  const tokens = group[1].match(/[MmLlHhVv]|-?\d*\.?\d+/g) ?? [];
-  const painted = tokens.reduce(
-    (state, token) => {
-      return _applyBraceToken({ state, token });
-    },
-    {
-      command: "M",
-      x: 0,
-      y: 0,
-      pendingX: undefined as number | undefined,
-      xs: [] as number[],
-      ys: [] as number[],
-    },
-  );
-  return {
-    left: Math.min(...painted.xs),
-    right: Math.max(...painted.xs),
-    bottom: Math.max(...painted.ys),
-  };
-}
-
 test("the first name and amount stay hidden at f53 and appear at contact f54", () => {
   const before = _render({ frame: 53, input: DEFAULT_INPUT });
   const contact = _render({ frame: 54, input: DEFAULT_INPUT });
@@ -182,7 +100,10 @@ test("the second and third amounts stay hidden until contacts f66 and f78", () =
     _getLabeledText({ markup: beforeSecond, label: "Transport" }),
     undefined,
   );
-  assert.equal(_getLabeledText({ markup: beforeSecond, label: "2" }), undefined);
+  assert.equal(
+    _getLabeledText({ markup: beforeSecond, label: "2" }),
+    undefined,
+  );
   assert.ok(_getLabeledText({ markup: second, label: "Transport" }));
   assert.ok(_getLabeledText({ markup: second, label: "2" }));
   assert.equal(
@@ -219,7 +140,7 @@ test("brace ends follow the first and last columns and stay inside the cloth", (
   [DEFAULT_INPUT, minimumInput, denseInput].forEach((input) => {
     const markup = _render({ frame: 150, input: input });
     const objects = _getLandedObjects(markup);
-    const brace = _getBraceEnds(markup);
+    const brace = getSatchelBraceEnds(markup);
     const first = objects[0];
     const last = objects[objects.length - 1];
     assert.ok(first && last);
@@ -238,7 +159,7 @@ test("the listed total reads as one line of label, value and unit under the brac
   ).filter((entry) => {
     return entry.ariaLabel === "example credits";
   });
-  const brace = _getBraceEnds(markup);
+  const brace = getSatchelBraceEnds(markup);
   assert.ok(label && value);
   assert.equal(units.length, 2);
   const totalUnit = units.find((entry) => {
@@ -311,9 +232,7 @@ function _getColumnTexts({
 }>) {
   return SvgTextEnvelopes.getTextElementEnvelopesFromFragment(markup)
     .filter((entry) => {
-      return (
-        entry.fontSize === fontSize && labels.has(entry.ariaLabel ?? "")
-      );
+      return entry.fontSize === fontSize && labels.has(entry.ariaLabel ?? "");
     })
     .sort((left, right) => {
       return left.x - right.x;
@@ -371,22 +290,27 @@ function _getBraceInkBottom(markup: string): number {
   const strokeWidth = Number(
     group[1].match(/stroke-width="([^"]+)"/)?.[1] ?? "1",
   );
-  return _getBraceEnds(markup).bottom + strokeWidth / 2;
+  return getSatchelBraceEnds(markup).bottom + strokeWidth / 2;
 }
 test("the brace tick clears the painted top of the total value", () => {
   const twoColumnInput = {
     ...DEFAULT_INPUT,
     expenses: DEFAULT_INPUT.expenses.slice(0, 2),
   };
-  ([[DEFAULT_INPUT, "6"], [changedInput, "8"], [twoColumnInput, "5"]] as const)
-    .forEach(([input, total]) => {
-      const markup = _render({ frame: 150, input: input });
-      const value = SvgTextEnvelopes.getTextElementEnvelopesFromFragment(
-        markup,
-      ).find((entry) => {
-        return entry.ariaLabel === total && entry.fontSize >= 28;
-      });
-      assert.ok(value);
-      assert.ok(_getBraceInkBottom(markup) < value.top);
+  (
+    [
+      [DEFAULT_INPUT, "6"],
+      [changedInput, "8"],
+      [twoColumnInput, "5"],
+    ] as const
+  ).forEach(([input, total]) => {
+    const markup = _render({ frame: 150, input: input });
+    const value = SvgTextEnvelopes.getTextElementEnvelopesFromFragment(
+      markup,
+    ).find((entry) => {
+      return entry.ariaLabel === total && entry.fontSize >= 28;
     });
+    assert.ok(value);
+    assert.ok(_getBraceInkBottom(markup) < value.top);
+  });
 });
