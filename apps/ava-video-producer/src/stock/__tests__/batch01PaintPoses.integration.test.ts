@@ -90,7 +90,7 @@ const MOVING_FIELDS = [
   { preset: "schema-mapping", slotId: "mappings.0.source", cue: 18 },
   { preset: "schema-mapping", slotId: "mappings.0.type", cue: 22 },
   { preset: "source-merge", slotId: "sources.0.kind", cue: 12 },
-  { preset: "source-merge", slotId: "destination.label", cue: 34 },
+  { preset: "source-merge", slotId: "destination.label", cue: 108 },
   { preset: "stagger-cards", slotId: "cards.0.detail", cue: 15 },
   { preset: "node-traversal", slotId: "nodes.0.label", cue: 12 },
   { preset: "radial-network", slotId: "spokes.0", cue: 12 },
@@ -100,7 +100,7 @@ const MOVING_FIELDS = [
 MOVING_FIELDS.forEach(({ preset, slotId, cue }) => {
   test(preset + " measures " + slotId + " where its entrance paints", () => {
     const request = { preset };
-    const frame = 90;
+    const frame = Math.max(90, cue + 60);
     const duration = 120;
     const distance = 30;
     const result = _exercise(

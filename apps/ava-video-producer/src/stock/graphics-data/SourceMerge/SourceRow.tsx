@@ -1,16 +1,15 @@
 import { DrawPath } from "../../graphics-common/DrawPath";
-import { Packet } from "../../graphics-common/Packet/Packet";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import {
-  MERGE_INPUT,
+  MERGE,
   SOURCE_EDGE_CUE,
   SOURCE_EDGE_STEP,
-  SOURCE_PACKET_STEP,
+  SOURCE_HEIGHT,
   SOURCE_STEP,
-  SOURCE_TOP,
-  SOURCE_WIDTH,
 } from "./SourceMerge.constants";
 import { SourcePanel } from "./SourcePanel";
+import { SourceTravel } from "./SourceTravel";
+import { useSourceTravel } from "./useSourceTravel";
 import type { SourceMergeInput } from "../../presets/SourceMerge/SourceMerge.schema";
 import type { ReactNode } from "react";
 
@@ -18,16 +17,21 @@ type Source = SourceMergeInput["sources"][number];
 type Props = Readonly<{
   source: Source;
   index: number;
+  count: number;
   frame: number;
   color: string;
   showPackets: boolean;
 }>;
+
 /**
- * One source: its edge into the merge node, packets, and its labelled panel.
+ * One source: its edge into the merge node, one traveling contact on that
+ * edge, and its labelled panel. The stack centers on the hub, so one source
+ * meets it on its centerline and two meet it symmetrically.
  */
 export function SourceRow({
   source,
   index,
+  count,
   frame,
   color,
   showPackets,
@@ -37,27 +41,20 @@ export function SourceRow({
     props: {},
   });
   const { layout } = GraphicThemeHooks.useGraphicTokens();
+  const travel = useSourceTravel({ index, count, frame });
   const x = layout.graphic.margin;
-  const y = SOURCE_TOP + index * SOURCE_STEP;
-  const from = { x: x + SOURCE_WIDTH, y: y + 43 };
+  const y =
+    MERGE.y + (index - (count - 1) / 2) * SOURCE_STEP - SOURCE_HEIGHT / 2;
   return (
-    <g>
+    <g data-merge-source={index}>
       <DrawPath
-        curve={{ from, to: MERGE_INPUT }}
+        curve={{ from: travel.from, to: travel.port }}
         frame={frame}
         at={SOURCE_EDGE_CUE + index * SOURCE_EDGE_STEP}
         color={color}
         opacity={style.edgeAlpha}
       />
-      {showPackets ? (
-        <Packet
-          frame={frame}
-          from={from}
-          to={MERGE_INPUT}
-          color={color}
-          delay={index * SOURCE_PACKET_STEP}
-        />
-      ) : null}
+      <SourceTravel {...{ index, frame, color, showPackets, travel }} />
       <SourcePanel {...{ source, index, frame, color, x, y }} />
     </g>
   );

@@ -1,22 +1,31 @@
-import { Arrive } from "../../graphics-common/Arrive/Arrive";
 import { GRAPHIC_WIDTH } from "../../graphics-common/graphicCanvas.constants";
 import { Panel } from "../../graphics-common/Panel";
+import { getSteadyProgress } from "../../primitives/getSteadyProgress/getSteadyProgress";
 import { StockRect } from "../../primitives/StockRect";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { DestinationLabels } from "./DestinationLabels";
 import { DestinationSlots } from "./DestinationSlots";
-import { DESTINATION } from "./SourceMerge.constants";
+import {
+  DESTINATION,
+  DESTINATION_READABLE,
+  OUTPUT_CONTACT,
+} from "./SourceMerge.constants";
 import type { SourceMergeInput } from "../../presets/SourceMerge/SourceMerge.schema";
 import type { ReactNode } from "react";
-
-const DESTINATION_CUE = 34;
 
 type Props = Readonly<{
   input: SourceMergeInput;
   frame: number;
   accent: string;
 }>;
-/** The destination panel the merged output lands in. */
+
+/**
+ * The destination panel the merged output lands in. The whole card stays
+ * invisible until the output contacts it, then fades in inside a fixed
+ * window so it is readable on the same frame under every theme. It stays
+ * mounted while hidden, so text fit is measured on every frame and a
+ * refusal never waits for the contact.
+ */
 export function Destination({ input, frame, accent }: Props): ReactNode {
   const style = GraphicThemeHooks.useGraphicProps({
     name: "SourceMerge",
@@ -24,9 +33,16 @@ export function Destination({ input, frame, accent }: Props): ReactNode {
   });
   const { layout } = GraphicThemeHooks.useGraphicTokens();
   const shapes = GraphicThemeHooks.useGraphicShapeScales();
+  const motion = GraphicThemeHooks.useGraphicMotion();
   const x = GRAPHIC_WIDTH - layout.graphic.margin - DESTINATION.width;
+  const opacity = getSteadyProgress({
+    frame,
+    from: OUTPUT_CONTACT - 1,
+    to: DESTINATION_READABLE,
+    easing: motion.entrance.easing,
+  });
   return (
-    <Arrive frame={frame} at={DESTINATION_CUE}>
+    <g data-merge-destination="true" opacity={opacity}>
       <Panel
         x={x}
         y={DESTINATION.y}
@@ -46,10 +62,10 @@ export function Destination({ input, frame, accent }: Props): ReactNode {
         <DestinationLabels
           destination={input.destination}
           {...{ x, frame }}
-          at={DESTINATION_CUE}
+          at={OUTPUT_CONTACT}
         />
         <DestinationSlots x={x} accent={accent} />
       </Panel>
-    </Arrive>
+    </g>
   );
 }

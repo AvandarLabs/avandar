@@ -25,9 +25,10 @@ export function SourceMergeHeading(options: Readonly<Props>): ReactNode {
       {options.input.sources.map((source, index) => {
         return (
           <SourceRow
-            key={source.name}
+            key={index}
             source={source}
             index={index}
+            count={options.input.sources.length}
             frame={options.frame}
             color={
               index === 1
