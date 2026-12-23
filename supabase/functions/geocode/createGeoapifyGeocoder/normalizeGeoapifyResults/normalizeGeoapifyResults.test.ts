@@ -198,9 +198,6 @@ describe("normalizeGeoapifyResults", () => {
     { postcode: "15333" },
     { country_code: "US" },
     { unit: "2B" },
-    { place_id: "different" },
-    { place_id: " abc123 " },
-    { datasource: { sourcename: "different" } },
     { name: "Other place" },
     { state: "Callao" },
   ])(
@@ -221,6 +218,83 @@ describe("normalizeGeoapifyResults", () => {
           results: [first, { ...first, ...evidence }],
         }),
       ).toHaveLength(2);
+    },
+  );
+
+  it.each([
+    { place_id: "different" },
+    { place_id: " abc123 " },
+    { datasource: { sourcename: "different" } },
+    { place_id: "different", datasource: { sourcename: "different" } },
+  ])(
+    "merges matching addresses at the same point despite different provider evidence %j",
+    (evidence) => {
+      const first = {
+        ...BUILDING,
+        place_id: "abc123",
+        datasource: { sourcename: "openstreetmap" },
+        rank: { confidence: 0.4 },
+      };
+      const candidates = normalizeGeoapifyResults({
+        results: [
+          first,
+          { ...first, lon: -77.05629, rank: { confidence: 0.75 } },
+          { ...first, ...evidence, rank: { confidence: 0.9 } },
+        ],
+      });
+      // The merged match keeps the first slot and takes the best confidence.
+      expect(
+        candidates.map((candidate) => {
+          return candidate.confidence;
+        }),
+      ).toEqual([0.9, 0.75]);
+    },
+  );
+
+  it("merges sparse matches with different IDs only when their labels are equal", () => {
+    const point = { lat: -12.01, lon: -77.06565 };
+    const candidates = normalizeGeoapifyResults({
+      results: [
+        { ...point, formatted: "Name one", place_id: "first" },
+        { ...point, formatted: " name  ONE ", place_id: "second" },
+        { ...point, formatted: "Name two", place_id: "third" },
+      ],
+    });
+    expect(
+      candidates.map((candidate) => {
+        return candidate.providerId;
+      }),
+    ).toEqual(["first", "third"]);
+  });
+
+  it.each([{ unit: "2B" }, { postcode: "15333" }, { name: "Other place" }])(
+    "does not bridge conflicting evidence %j through a sparse match with another ID",
+    (evidence) => {
+      const first = {
+        ...BUILDING,
+        unit: "2A",
+        postcode: "15302",
+        name: "Some place",
+        place_id: "first",
+        rank: { confidence: 0.2 },
+      };
+      const candidates = normalizeGeoapifyResults({
+        results: [
+          first,
+          { ...BUILDING, place_id: "sparse", rank: { confidence: 0.9 } },
+          {
+            ...first,
+            ...evidence,
+            place_id: "third",
+            rank: { confidence: 0.4 },
+          },
+        ],
+      });
+      expect(
+        candidates.map((candidate) => {
+          return candidate.providerId;
+        }),
+      ).toEqual(["sparse", "third"]);
     },
   );
 

@@ -184,10 +184,6 @@ function _hasConflictingEvidence({ first, second }: ResultPair): boolean {
     left.precision !== "unknown" &&
     right.precision !== "unknown" &&
     left.precision !== right.precision;
-  const hasIdConflict =
-    left.providerId !== undefined &&
-    right.providerId !== undefined &&
-    left.providerId !== right.providerId;
   const candidateFields = [
     "street",
     "houseNumber",
@@ -195,7 +191,6 @@ function _hasConflictingEvidence({ first, second }: ResultPair): boolean {
     "locality",
     "countryCode",
     "postcode",
-    "source",
   ] as const;
   // The display district can fall back to suburb. Compare each raw
   // administrative level separately to allow missing evidence.
@@ -209,7 +204,6 @@ function _hasConflictingEvidence({ first, second }: ResultPair): boolean {
   ] as const;
   return (
     hasPrecisionConflict ||
-    hasIdConflict ||
     candidateFields.some((field) => {
       return _hasConflict({ first: left[field], second: right[field] });
     }) ||
