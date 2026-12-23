@@ -1,7 +1,11 @@
 import { Motion } from "../../../motion";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import {
+  GATE_FROM,
+  GATE_TO,
+  getCueFadeProgress,
+} from "./DecisionFork.constants";
 import { GATE_Y } from "./DecisionRoute/DecisionRoute";
-import { getForwardProgress } from "./DecisionRoute/getForwardProgress";
 import type { Props as BranchProps } from "./DecisionBranch";
 import type { ReactNode } from "react";
 
@@ -10,8 +14,6 @@ type Props = Pick<
   "branch" | "x" | "railX" | "frame" | "isSelected"
 >;
 
-const GATE_FROM = 63;
-const GATE_TO = 72;
 /** Canvas units between the closure bar and the X beside it. */
 const GATE_MARK_GAP = 4;
 
@@ -52,10 +54,11 @@ export function DecisionGate({
   const scales = GraphicThemeHooks.useGraphicShapeScales();
   const closed = isSelected
     ? 0
-    : getForwardProgress({
+    : getCueFadeProgress({
         frame,
         from: GATE_FROM,
-        to: GATE_TO,
+        duration: motion.sheet,
+        finishBy: GATE_TO,
         easing: motion.reveal.easing,
       });
   const spread = Motion.mix({ t: closed, from: 0, to: style.gateSpread });

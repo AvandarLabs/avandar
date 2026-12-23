@@ -4,7 +4,14 @@ import { Text } from "../../graphics-common/Text";
 import { getConservativeWidthFromText } from "../../text/getConservativeWidthFromText";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { DecisionBranches } from "./DecisionBranches";
-import { getForwardProgress } from "./DecisionRoute/getForwardProgress";
+import {
+  CANVAS_LEFT,
+  CONTACT_FRAME,
+  CONTENT_WIDTH,
+  HOLD_FROM,
+  SELECTION_LABEL_Y,
+  getCueFadeProgress,
+} from "./DecisionFork.constants";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
 import type { DecisionForkInput } from "./DecisionFork.schema";
 import type { ReactNode } from "react";
@@ -13,10 +20,6 @@ import type { ReactNode } from "react";
 export type Props = GraphicProps & {
   input: DecisionForkInput;
 };
-
-const SELECTION_LABEL_Y = 557;
-const CONTACT_FRAME = 112;
-const LABEL_TO = 119;
 
 function _getSelectionLabelX({
   selectedX,
@@ -45,11 +48,11 @@ function _getSelectionLabelX({
 export function DecisionFork({ frame, accent, input }: Props): ReactNode {
   const motion = GraphicThemeHooks.useGraphicMotion();
   const tokens = GraphicThemeHooks.useGraphicTokens();
-  const branchSpacing = 880 / input.branches.length;
+  const branchSpacing = CONTENT_WIDTH / input.branches.length;
   const selectedIndex = input.branches.findIndex(
     propEq("id", input.selectedBranchId),
   );
-  const selectedX = 40 + branchSpacing * (selectedIndex + 0.5);
+  const selectedX = CANVAS_LEFT + branchSpacing * (selectedIndex + 0.5);
   return (
     <g>
       <DecisionBranches
@@ -57,13 +60,13 @@ export function DecisionFork({ frame, accent, input }: Props): ReactNode {
         accent={accent}
         input={input}
         branchSpacing={branchSpacing}
-        selectedX={selectedX}
       />
       <g
-        opacity={getForwardProgress({
+        opacity={getCueFadeProgress({
           frame,
           from: CONTACT_FRAME,
-          to: LABEL_TO,
+          duration: motion.chip,
+          finishBy: HOLD_FROM,
           easing: motion.reveal.easing,
         })}
       >

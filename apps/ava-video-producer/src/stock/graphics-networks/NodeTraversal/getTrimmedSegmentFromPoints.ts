@@ -66,6 +66,15 @@ export function getTrimmedSegmentFromPoints({
   };
   const shift = { x: -direction.y * offset, y: direction.x * offset };
   const length = Math.max(0, distance - 2 * trim);
+  if (length === 0) {
+    // The perimeters already meet: collapse to the midpoint between the
+    // centers, inside both painted bodies, never past the far center.
+    const midpoint = {
+      x: (from.x + to.x) / 2 + shift.x,
+      y: (from.y + to.y) / 2 + shift.y,
+    };
+    return { from: midpoint, to: midpoint, direction, length: 0 };
+  }
   const start = {
     x: from.x + direction.x * trim + shift.x,
     y: from.y + direction.y * trim + shift.y,

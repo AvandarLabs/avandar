@@ -1,5 +1,6 @@
 import { Motion } from "../../../motion";
 import { getForwardProgress } from "./getForwardProgress";
+import { getEdgeOffsetFromEdges } from "./getTrimmedSegmentFromPoints";
 import type { NodeTraversalInput } from "../../presets/NodeTraversal/NodeTraversal.schema";
 import type { TraversalHop } from "./getTraversalScheduleFromRoute";
 
@@ -15,33 +16,53 @@ export type TraversalState = {
 type StateOptions = Readonly<{
   nodes: NodeTraversalInput["nodes"];
   route: NodeTraversalInput["route"];
+  edges: NodeTraversalInput["edges"];
   schedule: readonly TraversalHop[];
   frame: number;
   easing: (progress: number) => number;
 }>;
 
-function _getTravelingMarker({
-  nodes,
-  hop,
-  frame,
-  easing,
-}: Readonly<{
+type GetTravelingMarkerOptions = {
   nodes: StateOptions["nodes"];
+  edges: StateOptions["edges"];
   hop: TraversalHop;
   frame: number;
   easing: StateOptions["easing"];
-}>): TraversalState["marker"] {
+};
+
+function _getTravelingMarker({
+  nodes,
+  edges,
+  hop,
+  frame,
+  easing,
+}: Readonly<GetTravelingMarkerOptions>): TraversalState["marker"] {
   const progress = getForwardProgress({
     frame,
-    from: hop.travelStartFrame,
+    from: hop.readyFrame,
     to: hop.dockFrame,
     easing,
   });
   const from = nodes[hop.fromIndex];
   const to = nodes[hop.toIndex];
+  const distance = Math.hypot(to.x - from.x, to.y - from.y);
+  const offset = getEdgeOffsetFromEdges({
+    edges,
+    fromIndex: hop.fromIndex,
+    toIndex: hop.toIndex,
+  });
+  // On a reciprocal pair the trail runs beside the center line; the
+  // marker rides that same line between its docks and eases back onto
+  // each center to land exactly on the node it docks at.
+  const sway =
+    offset === 0 || distance === 0 ? 0 : Math.sin(Math.PI * progress);
+  const shift = {
+    x: distance === 0 ? 0 : (-(to.y - from.y) / distance) * offset * sway,
+    y: distance === 0 ? 0 : ((to.x - from.x) / distance) * offset * sway,
+  };
   return {
-    x: Motion.mix({ t: progress, from: from.x, to: to.x }),
-    y: Motion.mix({ t: progress, from: from.y, to: to.y }),
+    x: Motion.mix({ t: progress, from: from.x, to: to.x }) + shift.x,
+    y: Motion.mix({ t: progress, from: from.y, to: to.y }) + shift.y,
   };
 }
 
@@ -56,6 +77,7 @@ function _getTravelingMarker({
 export function getTraversalStateFromSchedule({
   nodes,
   route,
+  edges,
   schedule,
   frame,
   easing,
@@ -66,8 +88,8 @@ export function getTraversalStateFromSchedule({
   const prefixCount = completed + 1;
   const traveling = schedule[completed];
   const marker =
-    traveling && frame > traveling.travelStartFrame
-      ? _getTravelingMarker({ nodes, hop: traveling, frame, easing })
+    traveling && frame > traveling.readyFrame
+      ? _getTravelingMarker({ nodes, edges, hop: traveling, frame, easing })
       : nodes[route[completed]];
   return {
     prefixCount,

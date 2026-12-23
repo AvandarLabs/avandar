@@ -1,13 +1,14 @@
 import { Motion } from "../../../motion";
 import { SketchedShape } from "../../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import {
+  SETUP_TO,
+  TRUNK_FROM,
+  TRUNK_TOP_Y,
+  getCueFadeProgress,
+} from "./DecisionFork.constants";
 import { JUNCTION } from "./DecisionRoute/DecisionRoute";
-import { getForwardProgress } from "./DecisionRoute/getForwardProgress";
 import type { ReactNode } from "react";
-
-const TRUNK_TOP_Y = 174;
-const SETUP_FROM = 16;
-const SETUP_TO = 31;
 
 /** The trunk from the scenario into the junction, drawn over the setup. */
 export function DecisionTrunk({
@@ -17,10 +18,11 @@ export function DecisionTrunk({
   const edge = GraphicThemeHooks.useGraphicProps({ name: "Edge", props: {} });
   const motion = GraphicThemeHooks.useGraphicMotion();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
-  const progress = getForwardProgress({
+  const progress = getCueFadeProgress({
     frame,
-    from: SETUP_FROM,
-    to: SETUP_TO,
+    from: TRUNK_FROM,
+    duration: motion.scale(edge.drawDuration),
+    finishBy: SETUP_TO,
     easing: motion.curve(edge.drawEasing),
   });
   const tipY = Motion.mix({ t: progress, from: TRUNK_TOP_Y, to: JUNCTION.y });

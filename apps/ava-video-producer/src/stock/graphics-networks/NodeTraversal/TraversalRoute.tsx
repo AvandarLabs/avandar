@@ -10,18 +10,19 @@ import type { ReactNode } from "react";
 
 type Props = TraversalRouteData;
 
-/** The traveled trail, extended by one hop at each dock. */
+/**
+ * The traveled trail, growing during each hop's travel from the painted
+ * perimeter it leaves to the one it docks at, so its tip first touches
+ * the target perimeter on the dock frame itself.
+ */
 export function TraversalRoute(options: Readonly<Props>): ReactNode {
   return (
     <>
       {options.schedule.map((hop) => {
-        // The trail runs center to center under the nodes, which paint
-        // over its ends so it meets each perimeter. Only its sideways
-        // offset follows the trimmed neutral edge it travels.
         const segment = getTrimmedSegmentFromPoints({
           from: options.nodes[hop.fromIndex],
           to: options.nodes[hop.toIndex],
-          trim: 0,
+          trim: options.trim,
           offset: getEdgeOffsetFromEdges({
             edges: options.edges,
             fromIndex: hop.fromIndex,
@@ -30,7 +31,7 @@ export function TraversalRoute(options: Readonly<Props>): ReactNode {
         });
         const progress = getForwardProgress({
           frame: options.frame,
-          from: hop.travelStartFrame,
+          from: hop.readyFrame,
           to: hop.dockFrame,
           easing: options.motion.travel.easing,
         });

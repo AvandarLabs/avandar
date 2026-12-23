@@ -1,4 +1,11 @@
 import { Motion } from "../../../../motion";
+import {
+  CANVAS_LEFT,
+  CONTACT_FRAME,
+  FIRST_TRAVEL_TO,
+  SECOND_TRAVEL_FROM,
+  TRAVEL_FROM,
+} from "../DecisionFork.constants";
 import { getForwardProgress } from "./getForwardProgress";
 
 /** One point on a branch rail, in canvas units. */
@@ -12,12 +19,6 @@ export const CONDITION_CENTER_Y = 338;
 export const GATE_Y = 386;
 /** Canvas units kept between the marker's edge and painted ink. */
 export const MARKER_CLEARANCE = 10;
-
-const CANVAS_LEFT = 40;
-const FIRST_TRAVEL_FROM = 72;
-const FIRST_TRAVEL_TO = 87;
-const SECOND_TRAVEL_FROM = 93;
-const CONTACT_FRAME = 112;
 
 function _getSegmentLengths(points: readonly DecisionRoutePoint[]): number[] {
   return points.slice(1).map((point, index) => {
@@ -186,7 +187,7 @@ export function getMarkerDistanceFromFrame({
     return (
       getForwardProgress({
         frame,
-        from: FIRST_TRAVEL_FROM,
+        from: TRAVEL_FROM,
         to: FIRST_TRAVEL_TO,
         easing,
       }) * dwellDistance

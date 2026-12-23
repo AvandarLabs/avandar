@@ -14,6 +14,7 @@ import { nodeTraversalInputSchema } from "../../../presets/NodeTraversal/NodeTra
 import { StockGraphic } from "../../../StockGraphic/StockGraphic";
 import { getTraversalScheduleFromRoute } from "../getTraversalScheduleFromRoute";
 import { NodeTraversal } from "../NodeTraversal";
+import { mountInDom } from "./mountInDom";
 import type { VideoThemePatch } from "../../../../videoTheme/videoTheme.types";
 import type { NodeTraversalInput } from "../../../presets/NodeTraversal/NodeTraversal.schema";
 
@@ -254,7 +255,6 @@ test("the schedule keeps minimum travel and dwell and docks the default at fixed
   const schedule = getTraversalScheduleFromRoute({
     nodes: NODE_TRAVERSAL_DEFAULT_INPUT.nodes,
     route: NODE_TRAVERSAL_DEFAULT_INPUT.route,
-    edges: NODE_TRAVERSAL_DEFAULT_INPUT.edges,
     trim: 38.5,
   });
   assert.deepEqual(
@@ -266,7 +266,6 @@ test("the schedule keeps minimum travel and dwell and docks the default at fixed
   const dense = getTraversalScheduleFromRoute({
     nodes: nodeTraversalDenseInput.nodes,
     route: nodeTraversalDenseInput.route,
-    edges: nodeTraversalDenseInput.edges,
     trim: 38.5,
   });
   dense.forEach((hop) => {
@@ -317,4 +316,26 @@ test("deferred summary and hold props keep the walk at the held dock", () => {
     }),
   );
   assert.equal(_summary(deferredDone), DEFAULT_LABELS.join(" → "));
+  const doneGroup = deferredDone.match(
+    /data-route-summary="([^"]*)"[^>]*opacity="([^"]+)"/u,
+  );
+  assert.ok(doneGroup, "deferred summary group at completion");
+  assert.equal(Number(doneGroup[2]), 1, "deferred summary becomes visible");
+});
+
+test("seeks inside one mounted tree match fresh draws", async (context) => {
+  const mounted = mountInDom(context);
+  const elementAt = (frame: number) => {
+    return createElement(StockGraphic, {
+      preset: "node-traversal",
+      frame,
+      input: NODE_TRAVERSAL_DEFAULT_INPUT,
+    });
+  };
+  const frames = [150, 43, 62, 61, 90.5, 134, 44];
+  for (const frame of frames) {
+    const sought = await mounted.draw(elementAt(frame));
+    const fresh = await mounted.drawFresh(elementAt(frame));
+    assert.equal(sought, fresh, `seek to f${frame}`);
+  }
 });

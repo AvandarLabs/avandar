@@ -1,6 +1,12 @@
 import { Arrive } from "../../../graphics-common/Arrive/Arrive";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { getForwardProgress } from "../DecisionRoute/getForwardProgress";
+import {
+  ARRIVE_CUE,
+  CONTACT_FRAME,
+  DISCLOSURE_FRAME,
+  HOLD_FROM,
+  getCueFadeProgress,
+} from "../DecisionFork.constants";
 import { OutcomeCard } from "./OutcomeCard";
 import { OutcomeLabel } from "./OutcomeLabel";
 import type { Props as BranchProps } from "../DecisionBranch";
@@ -17,28 +23,34 @@ type Props = Pick<
   | "showUnchosenOutcomes"
 >;
 
-const CONTACT_FRAME = 112;
-const DISCLOSURE_FRAME = 113;
-const ACCENT_TO = 119;
+type GraphicMotion = ReturnType<typeof GraphicThemeHooks.useGraphicMotion>;
 
 function _getAccentProgress({
   frame,
   isSelected,
-  easing,
+  motion,
 }: Readonly<{
   frame: number;
   isSelected: boolean;
-  easing: (progress: number) => number;
+  motion: GraphicMotion;
 }>): number {
   return isSelected
-    ? getForwardProgress({ frame, from: CONTACT_FRAME, to: ACCENT_TO, easing })
+    ? getCueFadeProgress({
+        frame,
+        from: CONTACT_FRAME,
+        duration: motion.sheet,
+        finishBy: HOLD_FROM,
+        easing: motion.reveal.easing,
+      })
     : 0;
 }
 
 /**
  * Every outcome stands as an equal outline from the setup. Only the
- * chosen card accents on disclosure; in hidden mode it alone mounts then,
- * while unchosen cards mute their shapes and keep readable words.
+ * chosen card accents on disclosure; in hidden mode it alone mounts then.
+ * An unchosen card steps its shape back from the line color at the dimmed
+ * alpha, which lowers its contrast in every theme, while its words keep
+ * their full-strength paint.
  */
 export function DecisionOutcome({
   branch,
@@ -49,7 +61,7 @@ export function DecisionOutcome({
   isSelected,
   showUnchosenOutcomes,
 }: Readonly<Props>): ReactNode {
-  const { color } = GraphicThemeHooks.useGraphicTokens();
+  const { color, alpha } = GraphicThemeHooks.useGraphicTokens();
   const motion = GraphicThemeHooks.useGraphicMotion();
   if (!isSelected && !showUnchosenOutcomes) {
     return null;
@@ -57,20 +69,19 @@ export function DecisionOutcome({
   if (isSelected && !showUnchosenOutcomes && frame < DISCLOSURE_FRAME) {
     return null;
   }
-  const accentProgress = _getAccentProgress({
-    frame,
-    isSelected,
-    easing: motion.reveal.easing,
-  });
-  const isMuted = !isSelected && frame >= DISCLOSURE_FRAME;
+  const accentProgress = _getAccentProgress({ frame, isSelected, motion });
+  const shapeOpacity =
+    !isSelected && frame >= DISCLOSURE_FRAME ? alpha.dimmed : undefined;
   const opacity = isSelected && !showUnchosenOutcomes ? accentProgress : 1;
   return (
-    <Arrive frame={frame} at={20} index={index}>
+    <Arrive frame={frame} at={ARRIVE_CUE} index={index}>
       <g opacity={opacity}>
         <OutcomeCard
           x={x}
           fill={color.surface}
-          stroke={isMuted ? color.inactive : color.line}
+          fillOpacity={shapeOpacity}
+          stroke={color.line}
+          strokeOpacity={shapeOpacity}
         />
         <OutcomeCard
           x={x}

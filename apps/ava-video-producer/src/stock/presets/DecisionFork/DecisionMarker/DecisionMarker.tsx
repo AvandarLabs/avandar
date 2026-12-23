@@ -1,6 +1,12 @@
 import { Motion } from "../../../../motion";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import {
+  MARKER_DROP_FROM,
+  MARKER_DROP_TO,
+  TRAVEL_FROM,
+  TRUNK_TOP_Y,
+} from "../DecisionFork.constants";
+import {
   JUNCTION,
   getDwellDistanceFromRoute,
   getMarkerDistanceFromFrame,
@@ -19,11 +25,6 @@ type Props = {
   branchId: string;
 };
 
-const DROP_FROM = 18;
-const DROP_TO = 32;
-const DROP_TOP_Y = 174;
-const TRAVEL_FROM = 72;
-
 /** The single scenario marker pauses at the junction then takes one rail. */
 export function DecisionMarker({
   frame,
@@ -41,13 +42,13 @@ export function DecisionMarker({
   const point = getPointAtDistanceFromRoute({ points: routePoints, distance });
   const dropProgress = getForwardProgress({
     frame,
-    from: DROP_FROM,
-    to: DROP_TO,
+    from: MARKER_DROP_FROM,
+    to: MARKER_DROP_TO,
     easing: motion.travel.easing,
   });
   const markerY =
     frame < TRAVEL_FROM
-      ? Motion.mix({ t: dropProgress, from: DROP_TOP_Y, to: JUNCTION.y })
+      ? Motion.mix({ t: dropProgress, from: TRUNK_TOP_Y, to: JUNCTION.y })
       : point.y;
   return (
     <DecisionMarkerMarkerBranch

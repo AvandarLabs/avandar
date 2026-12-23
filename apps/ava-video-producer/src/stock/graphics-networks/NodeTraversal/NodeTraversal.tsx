@@ -1,9 +1,12 @@
+import { Motion } from "../../../motion";
 import { getStockDisplayCopyFromDescriptor } from "../../copy/getStockDisplayCopyFromDescriptor/getStockDisplayCopyFromDescriptor";
 import { Eyebrow } from "../../graphics-common/Eyebrow";
 import { LEGACY_DISPLAY_COPY } from "../../presets/legacy/legacyDisplayCopy";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { getKeyedEdgesFromNodes } from "./getKeyedEdgesFromNodes";
 import { getTraversalScheduleFromRoute } from "./getTraversalScheduleFromRoute";
 import { getTraversalStateFromSchedule } from "./getTraversalStateFromSchedule";
+import { EDGE_CUE, TRAVERSAL_ARRIVAL_CUE } from "./NodeTraversal.constants";
 import { TraversalEdges } from "./TraversalEdges";
 import { TraversalMarker } from "./TraversalMarker";
 import { TraversalNodes } from "./TraversalNodes";
@@ -45,6 +48,51 @@ function _getSummary({
       };
 }
 
+type GraphicMotion = ReturnType<typeof GraphicThemeHooks.useGraphicMotion>;
+type EdgeStyle = ReturnType<
+  typeof GraphicThemeHooks.useGraphicProps<"Edge", object>
+>;
+
+/**
+ * Per hop, the frame both its nodes have arrived and its edge has drawn.
+ * Arrivals and draws stretch with tempo and stagger while the authored
+ * travel window does not, so the schedule waits for the latest end and
+ * still lands on its dock frame.
+ */
+function _getHopReadyFrames({
+  input,
+  motion,
+  edge,
+}: Readonly<{
+  input: Props["input"];
+  motion: GraphicMotion;
+  edge: EdgeStyle;
+}>): number[] {
+  const keyed = getKeyedEdgesFromNodes({
+    edges: input.edges,
+    nodes: input.nodes,
+  });
+  const arrivalEnd = (nodeIndex: number) => {
+    return (
+      TRAVERSAL_ARRIVAL_CUE +
+      nodeIndex * motion.stagger.list +
+      motion.entrance.duration
+    );
+  };
+  return input.route.slice(0, -1).map((fromIndex, hopIndex) => {
+    const toIndex = input.route[hopIndex + 1];
+    const step = keyed.find((candidate) => {
+      return candidate.fromIndex === fromIndex && candidate.toIndex === toIndex;
+    });
+    const edgeEnd = step
+      ? EDGE_CUE +
+        step.stepOffset * motion.stagger.edge +
+        motion.scale(edge.drawDuration)
+      : 0;
+    return Math.max(arrivalEnd(fromIndex), arrivalEnd(toIndex), edgeEnd);
+  });
+}
+
 function useTraversalWalk({
   input,
   frame,
@@ -54,23 +102,23 @@ function useTraversalWalk({
   const { color } = GraphicThemeHooks.useGraphicTokens();
   const motion = GraphicThemeHooks.useGraphicMotion();
   const node = GraphicThemeHooks.useGraphicProps({ name: "Node", props: {} });
+  const edge = GraphicThemeHooks.useGraphicProps({ name: "Edge", props: {} });
   const scales = GraphicThemeHooks.useGraphicShapeScales();
   const effectiveFrame =
     holdFrame === undefined ? frame : Math.min(frame, holdFrame);
   const trim =
     node.radiusLg + node.ringSpread + scales.stroke(node.strokeWidth) / 2;
-  const schedule = getTraversalScheduleFromRoute({
-    nodes: input.nodes,
-    route: input.route,
-    edges: input.edges,
+  const { schedule, state } = _getScheduleAndState({
+    input,
+    motion,
+    edge,
     trim,
-  });
-  const state = getTraversalStateFromSchedule({
-    nodes: input.nodes,
-    route: input.route,
-    schedule,
     frame: effectiveFrame,
-    easing: motion.travel.easing,
+  });
+  const markerOpacity = _getMarkerOpacity({
+    frame: effectiveFrame,
+    nodeIndex: input.route[state.prefixCount - 1],
+    motion,
   });
   const summary = _getSummary({
     input,
@@ -78,29 +126,108 @@ function useTraversalWalk({
     prefixCount: state.prefixCount,
     isComplete: state.prefixCount >= input.route.length,
   });
-  return {
-    color,
-    motion,
-    node,
+  const walk = { color, motion, node, scales, trim, schedule, state };
+  return { ...walk, markerOpacity, summary, effectiveFrame };
+}
+
+type GetScheduleAndStateOptions = {
+  input: Props["input"];
+  motion: GraphicMotion;
+  edge: EdgeStyle;
+  trim: number;
+  frame: number;
+};
+
+function _getScheduleAndState({
+  input,
+  motion,
+  edge,
+  trim,
+  frame,
+}: Readonly<GetScheduleAndStateOptions>) {
+  const schedule = getTraversalScheduleFromRoute({
+    nodes: input.nodes,
+    route: input.route,
     trim,
+    hopReadyFrames: _getHopReadyFrames({ input, motion, edge }),
+  });
+  const state = getTraversalStateFromSchedule({
+    nodes: input.nodes,
+    route: input.route,
+    edges: input.edges,
     schedule,
-    state,
-    summary,
-    effectiveFrame,
-  };
+    frame,
+    easing: motion.travel.easing,
+  });
+  return { schedule, state };
+}
+
+function _getMarkerOpacity({
+  frame,
+  nodeIndex,
+  motion,
+}: Readonly<{
+  frame: number;
+  nodeIndex: number;
+  motion: GraphicMotion;
+}>): number {
+  return Motion.ramp({
+    frame,
+    at: TRAVERSAL_ARRIVAL_CUE + nodeIndex * motion.stagger.list,
+    dur: motion.entrance.duration,
+    easing: motion.entrance.easing,
+  });
+}
+
+type Walk = ReturnType<typeof useTraversalWalk>;
+
+function _renderWalkLayers({
+  props,
+  walk,
+}: Readonly<{ props: Readonly<Props>; walk: Walk }>): ReactNode {
+  const { input, accent } = props;
+  const { effectiveFrame: frame, motion, color, state } = walk;
+  const shared = { frame, accent, motion, nodes: input.nodes };
+  return (
+    <>
+      <TraversalEdges
+        {...shared}
+        edges={input.edges}
+        trim={walk.trim}
+        summary={walk.summary}
+      />
+      <TraversalRoute
+        {...shared}
+        edges={input.edges}
+        trim={walk.trim}
+        schedule={walk.schedule}
+      />
+      <TraversalNodes
+        {...shared}
+        color={color}
+        visitedIndices={state.visitedIndices}
+      />
+      <TraversalMarker
+        state={state}
+        node={walk.node}
+        accent={accent}
+        strokeWidth={walk.scales.stroke(walk.node.strokeWidth)}
+        opacity={walk.markerOpacity}
+      />
+    </>
+  );
 }
 
 /**
  * One authored walk through a directed network, docked hop by hop.
  *
- * Only the start accents before travel. Each dock accents one more route
- * occurrence, extends the trail to its perimeter and appends its label
- * to the summary, which reserves the full route from the first frame.
+ * Only the start accents before travel. During each hop the trail grows
+ * to the next painted perimeter and touches it as the marker docks,
+ * which accents one more route occurrence and appends its label to the
+ * summary, reserved from the full route from the first frame.
  */
 export function NodeTraversal(props: Readonly<Props>): ReactNode {
-  const { input, accent } = props;
   const walk = useTraversalWalk(props);
-  const { effectiveFrame: frame, motion, color, state } = walk;
   return (
     <g>
       <Eyebrow
@@ -113,32 +240,7 @@ export function NodeTraversal(props: Readonly<Props>): ReactNode {
           descriptor: LEGACY_DISPLAY_COPY["node-traversal"].directedTraversal,
         })}
       </Eyebrow>
-      <TraversalEdges
-        frame={frame}
-        accent={accent}
-        motion={motion}
-        nodes={input.nodes}
-        edges={input.edges}
-        trim={walk.trim}
-        summary={walk.summary}
-      />
-      <TraversalRoute
-        frame={frame}
-        accent={accent}
-        motion={motion}
-        nodes={input.nodes}
-        edges={input.edges}
-        schedule={walk.schedule}
-      />
-      <TraversalNodes
-        frame={frame}
-        accent={accent}
-        color={color}
-        motion={motion}
-        nodes={input.nodes}
-        visitedIndices={state.visitedIndices}
-      />
-      <TraversalMarker state={state} node={walk.node} accent={accent} />
+      {_renderWalkLayers({ props, walk })}
     </g>
   );
 }

@@ -1,4 +1,8 @@
-import { getForwardProgress } from "../DecisionRoute/getForwardProgress";
+import {
+  MARKER_APPEAR_FROM,
+  MARKER_DROP_FROM,
+  getCueFadeProgress,
+} from "../DecisionFork.constants";
 import { MarkerDot } from "./MarkerDot";
 import type { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { DecisionRoutePoint } from "../DecisionRoute/DecisionRoute";
@@ -13,9 +17,6 @@ type Props = {
   markerY: number;
 };
 
-const APPEAR_FROM = 12;
-const APPEAR_TO = 18;
-
 /** Renders the decision marker marker branch in authored paint order. */
 export function DecisionMarkerMarkerBranch(
   options: Readonly<Props>,
@@ -23,10 +24,11 @@ export function DecisionMarkerMarkerBranch(
   return (
     <g
       data-marker-branch={options.branchId}
-      opacity={getForwardProgress({
+      opacity={getCueFadeProgress({
         frame: options.frame,
-        from: APPEAR_FROM,
-        to: APPEAR_TO,
+        from: MARKER_APPEAR_FROM,
+        duration: options.motion.chip,
+        finishBy: MARKER_DROP_FROM,
         easing: options.motion.reveal.easing,
       })}
     >

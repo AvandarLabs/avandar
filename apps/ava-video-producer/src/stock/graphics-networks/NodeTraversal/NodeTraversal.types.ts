@@ -47,6 +47,7 @@ export type TraversalRouteData = {
   motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>;
   nodes: Props["input"]["nodes"];
   edges: Props["input"]["edges"];
+  trim: number;
   schedule: readonly TraversalHop[];
 };
 /** Rendering data shared within NodeTraversal. */

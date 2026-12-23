@@ -76,8 +76,7 @@ function _getReserveSlot({
   });
 }
 
-type WithCardContainerOptions = {
-  slot: ReturnType<typeof _getReserveSlot>;
+type CardContainerOptions = {
   x: number;
   height: number;
   card: RouteSummaryCardMetrics;
@@ -85,28 +84,40 @@ type WithCardContainerOptions = {
   shapes: Shapes;
 };
 
-function _withCardContainer({
-  slot,
+/**
+ * The one card outline both fit paths measure against: the reserved slot
+ * the collector reports and the hint the painted text carries, so a card
+ * change can never update one copy and leave the other stale.
+ */
+function _getCardContainer({
   x,
   height,
   card,
   accent,
   shapes,
-}: Readonly<WithCardContainerOptions>) {
+}: Readonly<CardContainerOptions>) {
+  return {
+    left: x,
+    top: SUMMARY_TOP,
+    width: CARD_WIDTH,
+    height,
+    radius: shapes.corner(card.radius),
+    stroke: getStrokeInsetFromPaint({
+      inset: 0.5,
+      opacity: card.strokeAlpha,
+      color: accent,
+    }),
+  };
+}
+
+type WithCardContainerOptions = CardContainerOptions & {
+  slot: ReturnType<typeof _getReserveSlot>;
+};
+
+function _withCardContainer(options: Readonly<WithCardContainerOptions>) {
   return withContainer({
-    slot,
-    container: {
-      left: x,
-      top: SUMMARY_TOP,
-      width: CARD_WIDTH,
-      height,
-      radius: shapes.corner(card.radius),
-      stroke: getStrokeInsetFromPaint({
-        inset: 0.5,
-        opacity: card.strokeAlpha,
-        color: accent,
-      }),
-    },
+    slot: options.slot,
+    container: _getCardContainer(options),
   });
 }
 
@@ -167,18 +178,7 @@ function useRouteCardFit({
   const { sketch } = GraphicThemeHooks.useGraphicTokens();
   return {
     ...hint,
-    container: {
-      left: x,
-      top: SUMMARY_TOP,
-      width: CARD_WIDTH,
-      height,
-      radius: shapes.corner(card.radius),
-      stroke: getStrokeInsetFromPaint({
-        inset: 0.5,
-        opacity: card.strokeAlpha,
-        color: accent,
-      }),
-    },
+    container: _getCardContainer({ x, height, card, accent, shapes }),
     unsupportedGeometry: sketch.box.roughness ? "rough-pill" : undefined,
   };
 }

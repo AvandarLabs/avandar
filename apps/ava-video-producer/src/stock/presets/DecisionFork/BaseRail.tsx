@@ -2,12 +2,18 @@ import { Motion } from "../../../motion";
 import { SketchedShape } from "../../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import {
+  GATE_FROM,
+  GATE_TO,
+  RAIL_DRAW_FROM,
+  SETUP_TO,
+  getCueFadeProgress,
+} from "./DecisionFork.constants";
+import {
   getGateDistanceFromRoute,
   getRouteLengthFromPoints,
   getSubpathFromRoute,
   type DecisionRoutePoint,
 } from "./DecisionRoute/DecisionRoute";
-import { getForwardProgress } from "./DecisionRoute/getForwardProgress";
 import type { ReactNode } from "react";
 
 type Props = Readonly<{
@@ -17,36 +23,24 @@ type Props = Readonly<{
   isSelected: boolean;
 }>;
 
-const RAIL_FROM = 18;
-const RAIL_TO = 31;
-const GATE_FROM = 63;
-const GATE_TO = 72;
-
 type GetBaseRailPathOptions = {
   points: readonly DecisionRoutePoint[];
   frame: number;
   drawn: number;
   isSelected: boolean;
-  revealEasing: (progress: number) => number;
+  closed: number;
 };
 
 function _getBaseRailPath({
   points,
-  frame,
   drawn,
   isSelected,
-  revealEasing,
+  closed,
 }: Readonly<GetBaseRailPathOptions>): string {
   const total = getRouteLengthFromPoints(points);
   if (isSelected) {
     return getSubpathFromRoute({ points, distance: total * drawn });
   }
-  const closed = getForwardProgress({
-    frame,
-    from: GATE_FROM,
-    to: GATE_TO,
-    easing: revealEasing,
-  });
   const truncated = Motion.mix({
     t: closed,
     from: total,
@@ -55,6 +49,36 @@ function _getBaseRailPath({
   return getSubpathFromRoute({
     points,
     distance: Math.min(total * drawn, truncated),
+  });
+}
+
+function useBaseRailPath({
+  routePoints,
+  frame,
+  isSelected,
+}: Pick<Props, "routePoints" | "frame" | "isSelected">): string {
+  const edge = GraphicThemeHooks.useGraphicProps({ name: "Edge", props: {} });
+  const motion = GraphicThemeHooks.useGraphicMotion();
+  const drawn = getCueFadeProgress({
+    frame,
+    from: RAIL_DRAW_FROM,
+    duration: motion.scale(edge.drawDuration),
+    finishBy: SETUP_TO,
+    easing: motion.curve(edge.drawEasing),
+  });
+  const closed = getCueFadeProgress({
+    frame,
+    from: GATE_FROM,
+    duration: motion.sheet,
+    finishBy: GATE_TO,
+    easing: motion.reveal.easing,
+  });
+  return _getBaseRailPath({
+    points: routePoints,
+    frame,
+    drawn,
+    isSelected,
+    closed,
   });
 }
 
@@ -70,26 +94,14 @@ export function BaseRail({
 }: Props): ReactNode {
   const edge = GraphicThemeHooks.useGraphicProps({ name: "Edge", props: {} });
   const { color } = GraphicThemeHooks.useGraphicTokens();
-  const motion = GraphicThemeHooks.useGraphicMotion();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
-  const drawn = getForwardProgress({
-    frame,
-    from: RAIL_FROM,
-    to: RAIL_TO,
-    easing: motion.curve(edge.drawEasing),
-  });
+  const d = useBaseRailPath({ routePoints, frame, isSelected });
   return (
     <g data-branch-route={branchId}>
       <SketchedShape
         shape={{
           kind: "path",
-          d: _getBaseRailPath({
-            points: routePoints,
-            frame,
-            drawn,
-            isSelected,
-            revealEasing: motion.reveal.easing,
-          }),
+          d,
         }}
         profile={edge.sketch}
         fill="none"

@@ -13,7 +13,6 @@ import {
 import { nodeTraversalInputSchema } from "../../../presets/NodeTraversal/NodeTraversal.schema";
 import { StockGraphic } from "../../../StockGraphic/StockGraphic";
 import { getTraversalScheduleFromRoute } from "../getTraversalScheduleFromRoute";
-import { NodeTraversal } from "../NodeTraversal";
 import type { VideoThemePatch } from "../../../../videoTheme/videoTheme.types";
 import type { NodeTraversalInput } from "../../../presets/NodeTraversal/NodeTraversal.schema";
 
@@ -83,10 +82,6 @@ function _visited(markup: string): boolean[] {
     });
 }
 
-const DEFAULT_LABELS = NODE_TRAVERSAL_DEFAULT_INPUT.route.map((index) => {
-  return NODE_TRAVERSAL_DEFAULT_INPUT.nodes[index].label;
-});
-
 test("two, five and seven stops complete by f150 at the slowest tempo", () => {
   const patches: VideoThemePatch[] = [
     { other: { video: { semantic: { motion: { tempo: 0.8 } } } } },
@@ -132,7 +127,6 @@ test("a repeated node is summarized and visited by occurrence", () => {
   const schedule = getTraversalScheduleFromRoute({
     nodes: input.nodes,
     route: input.route,
-    edges: input.edges,
     trim: 38.5,
   });
   const secondVisit = _renderTraversal({ input, frame: schedule[1].dockFrame });
@@ -364,4 +358,24 @@ test("the marker never moves away from its dock on quarter frames", () => {
     previous = distance;
   }
   assert.equal(previous, 0);
+});
+
+test("remaining travel is shared by trimmed edge length, not equally", () => {
+  const schedule = getTraversalScheduleFromRoute({
+    nodes: [
+      { x: 0, y: 0, label: "A" },
+      { x: 100, y: 0, label: "B" },
+      { x: 500, y: 0, label: "C" },
+    ],
+    route: [0, 1, 2],
+    trim: 0,
+  });
+  // 87 travel frames: 8 each plus 71 shared 100:400 by largest remainder.
+  assert.deepEqual(
+    schedule.map((hop) => {
+      return hop.dockFrame - hop.travelStartFrame;
+    }),
+    [22, 65],
+  );
+  assert.equal(schedule.at(-1)?.dockFrame, 134);
 });

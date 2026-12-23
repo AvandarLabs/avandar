@@ -1,118 +1,23 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createElement } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
-import { BUILT_IN_VIDEO_THEMES } from "../../../../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
-import { VideoThemeProvider } from "../../../../videoTheme/VideoThemeProvider/VideoThemeProvider";
-import { VideoThemeSnapshots } from "../../../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
-import { StockGraphic } from "../../../StockGraphic/StockGraphic";
+import { DECISION_FORK_DEFAULT_INPUT } from "../DecisionFork.fixtures";
 import {
-  DECISION_FORK_DEFAULT_INPUT,
-  DECISION_FORK_DENSE_INPUT,
-} from "../DecisionFork.fixtures";
+  getBranchChunkFromMarkup,
+  getGateOpacityFromMarkup,
+  getMarkerPositionFromMarkup,
+  getOutcomeAccentOpacityFromChunk,
+  getPathLengthFromD,
+  getPathPointsFromD,
+  getSelectionLabelOpacityFromMarkup,
+  getTracePathFromMarkup,
+  renderForkFrame,
+} from "./forkMarkupHelpers";
 import type { VideoThemePatch } from "../../../../videoTheme/videoTheme.types";
 
-function _markerPosition(markup: string): number[] {
-  const marker = markup.match(
-    /data-marker-branch="[^"]+"[^>]*><circle cx="([^"]+)" cy="([^"]+)"/,
-  );
-  assert.ok(marker, "The single scenario marker must be present");
-  return [Number(marker[1]), Number(marker[2])];
-}
-
-function _renderForkFrame({
-  input,
-  frame,
-  patches = [],
-}: Readonly<{
-  input: typeof DECISION_FORK_DEFAULT_INPUT;
-  frame: number;
-  patches?: VideoThemePatch[];
-}>): string {
-  if (patches.length === 0) {
-    return renderToStaticMarkup(
-      createElement(StockGraphic, { preset: "decision-fork", frame, input }),
-    );
-  }
-  const theme = VideoThemeSnapshots.fromLibrary({
-    library: BUILT_IN_VIDEO_THEMES,
-    themeId: "classic",
-    patches,
-  });
-  const source = VideoThemeSnapshots.toSource({
-    snapshot: theme,
-    overrideIds: [],
-  });
-  return renderToStaticMarkup(
-    createElement(VideoThemeProvider, {
-      source,
-      element: "none",
-      children: createElement(StockGraphic, {
-        preset: "decision-fork",
-        frame,
-        input,
-      }),
-    }),
-  );
-}
-
-function _openingPaint(markup: string): string {
-  // The disclosure label is invisible through the opening; its column is
-  // disclosure geometry, not opening paint, so its x is normalized.
-  return markup
-    .replaceAll(/data-selected="(?:true|false)"/gu, 'data-selected="x"')
-    .replaceAll(/data-marker-branch="[^"]+"/gu, 'data-marker-branch="x"')
-    .replaceAll(/<text x="[^"]+" y="557"/gu, '<text x="0" y="557"');
-}
-
-function _gateMarkup({
-  markup,
-  branchId,
-}: Readonly<{ markup: string; branchId: string }>): string {
-  const gate = markup.match(
-    new RegExp(
-      `<g opacity="([^"]+)"[^>]*data-closed-gate="${branchId}"[^>]*>([^<]*(?:<path[^>]*/>|<path[^>]*></path>)[^<]*)</g>`,
-      "u",
-    ),
-  );
-  assert.ok(gate, `closed gate hook for ${branchId}`);
-  return gate[0];
-}
-
-function _gateOpacity({
-  markup,
-  branchId,
-}: Readonly<{ markup: string; branchId: string }>): number {
-  const gate = _gateMarkup({ markup, branchId }).match(/<g opacity="([^"]+)"/u);
-  assert.ok(gate);
-  return Number(gate[1]);
-}
-
-function _pathPoints(d: string): Array<[number, number]> {
-  const numbers = [...d.matchAll(/-?\d+(?:\.\d+)?/gu)].map((match) => {
-    return Number(match[0]);
-  });
-  return numbers.flatMap((value, index) => {
-    return index % 2 === 0
-      ? [[value, numbers[index + 1]] as [number, number]]
-      : [];
-  });
-}
-
-function _tracePath(markup: string): string {
-  const trace = markup.match(
-    /data-route-trace="selected"[\s\S]*?\bd="([^"]+)"/u,
-  );
-  assert.ok(trace, "selected route trace hook");
-  return trace[1];
-}
-
-function _pathLength(d: string): number {
-  const points = _pathPoints(d);
-  return points.slice(1).reduce((total, point, index) => {
-    const previous = points[index];
-    return total + Math.hypot(point[0] - previous[0], point[1] - previous[1]);
-  }, 0);
+function _travelPatch(easing: number[]): VideoThemePatch {
+  return {
+    other: { video: { semantic: { motion: { travel: { easing } } } } },
+  };
 }
 
 const _FORK_THEME_ROWS: Array<{ name: string; patches: VideoThemePatch[] }> = [
@@ -219,30 +124,8 @@ const _FORK_THEME_ROWS: Array<{ name: string; patches: VideoThemePatch[] }> = [
       { other: { video: { semantic: { motion: { staggerScale: 0 } } } } },
     ],
   },
-  {
-    name: "travel runs back",
-    patches: [
-      {
-        other: {
-          video: {
-            semantic: { motion: { travel: { easing: [0.25, 2, 0.75, -1] } } },
-          },
-        },
-      },
-    ],
-  },
-  {
-    name: "travel overshoots",
-    patches: [
-      {
-        other: {
-          video: {
-            semantic: { motion: { travel: { easing: [0.34, 1.56, 0.64, 1] } } },
-          },
-        },
-      },
-    ],
-  },
+  { name: "travel runs back", patches: [_travelPatch([0.25, 2, 0.75, -1])] },
+  { name: "travel overshoots", patches: [_travelPatch([0.34, 1.56, 0.64, 1])] },
   {
     name: "loop fade 30",
     patches: [
@@ -258,29 +141,27 @@ const _FORK_THEME_ROWS: Array<{ name: string; patches: VideoThemePatch[] }> = [
 test("theme extremes keep gate, dwell, contact and hold frames", () => {
   _FORK_THEME_ROWS.forEach(({ name, patches }) => {
     const render = (frame: number) => {
-      return _renderForkFrame({
+      return renderForkFrame({
         input: DECISION_FORK_DEFAULT_INPUT,
         frame,
         patches,
       });
     };
-    assert.deepEqual(_markerPosition(render(72)), [480, 235], name);
+    assert.deepEqual(getMarkerPositionFromMarkup(render(72)), [480, 235], name);
     assert.equal(
-      _gateOpacity({ markup: render(72), branchId: "rough" }),
+      getGateOpacityFromMarkup({ markup: render(72), branchId: "rough" }),
       1,
       name,
     );
     assert.deepEqual(
-      _markerPosition(render(93)),
-      _markerPosition(render(88)),
+      getMarkerPositionFromMarkup(render(93)),
+      getMarkerPositionFromMarkup(render(88)),
       name,
     );
-    const [cx, cy] = _markerPosition(render(112));
-    assert.equal(cx, 480, name);
-    assert.ok(cy >= 390 && cy < 408, `${name} port ${cy}`);
+    assert.equal(getMarkerPositionFromMarkup(render(112))[0], 480, name);
     assert.deepEqual(
-      _markerPosition(render(150)),
-      _markerPosition(render(140)),
+      getMarkerPositionFromMarkup(render(150)),
+      getMarkerPositionFromMarkup(render(140)),
       name,
     );
     assert.doesNotMatch(render(90), /NaN|Infinity/u);
@@ -299,9 +180,9 @@ test("travel never runs backward on quarter frames with a doubling-back curve", 
   ];
   let previous = -1;
   for (let frame = 72.25; frame <= 112; frame += 0.25) {
-    const length = _pathLength(
-      _tracePath(
-        _renderForkFrame({
+    const length = getPathLengthFromD(
+      getTracePathFromMarkup(
+        renderForkFrame({
           input: DECISION_FORK_DEFAULT_INPUT,
           frame,
           patches,
@@ -311,4 +192,205 @@ test("travel never runs backward on quarter frames with a doubling-back curve", 
     assert.ok(length >= previous - 1e-9, `f${frame}: ${previous} to ${length}`);
     previous = length;
   }
+});
+
+test("reveal fade lengths follow the sheet and chip tokens inside their cue windows", () => {
+  const fast: VideoThemePatch[] = [
+    { other: { video: { semantic: { motion: { chip: 2, sheet: 2 } } } } },
+  ];
+  const branchIds = DECISION_FORK_DEFAULT_INPUT.branches.map((branch) => {
+    return branch.id;
+  });
+  const classicGate66 = getGateOpacityFromMarkup({
+    markup: renderForkFrame({ input: DECISION_FORK_DEFAULT_INPUT, frame: 66 }),
+    branchId: "rough",
+  });
+  assert.ok(classicGate66 < 1, `classic gate still closing: ${classicGate66}`);
+  assert.equal(
+    getGateOpacityFromMarkup({
+      markup: renderForkFrame({
+        input: DECISION_FORK_DEFAULT_INPUT,
+        frame: 66,
+        patches: fast,
+      }),
+      branchId: "rough",
+    }),
+    1,
+    "sheet at 2 closes the gate by f66",
+  );
+  assert.equal(
+    getGateOpacityFromMarkup({
+      markup: renderForkFrame({
+        input: DECISION_FORK_DEFAULT_INPUT,
+        frame: 72,
+        patches: fast,
+      }),
+      branchId: "rough",
+    }),
+    1,
+    "the gate still lands by f72",
+  );
+  const accentAt115 = getOutcomeAccentOpacityFromChunk(
+    getBranchChunkFromMarkup({
+      markup: renderForkFrame({
+        input: DECISION_FORK_DEFAULT_INPUT,
+        frame: 115,
+        patches: fast,
+      }),
+      branchId: "ready",
+      branchIds,
+    }),
+  );
+  assert.equal(accentAt115, 1, "sheet at 2 settles the accent by f115");
+  assert.equal(
+    getSelectionLabelOpacityFromMarkup(
+      renderForkFrame({
+        input: DECISION_FORK_DEFAULT_INPUT,
+        frame: 115,
+        patches: fast,
+      }),
+    ),
+    1,
+    "chip at 2 settles the label by f115",
+  );
+  assert.ok(
+    getSelectionLabelOpacityFromMarkup(
+      renderForkFrame({ input: DECISION_FORK_DEFAULT_INPUT, frame: 115 }),
+    ) < 1,
+    "classic chip is still rising at f115",
+  );
+  assert.equal(
+    getSelectionLabelOpacityFromMarkup(
+      renderForkFrame({
+        input: DECISION_FORK_DEFAULT_INPUT,
+        frame: 112,
+        patches: fast,
+      }),
+    ),
+    0,
+    "no token moves disclosure before f113",
+  );
+});
+
+/**
+ * The painted top of the outcome card under one column: the highest ink of
+ * its smooth rect or rough box, stroke included, read off the markup.
+ */
+function _getPaintedOutcomeTopFromMarkup({
+  markup,
+  columnX,
+}: Readonly<{ markup: string; columnX: number }>): number {
+  const rects = [
+    ...markup.matchAll(
+      /<rect x="([^"]+)" y="424"[^>]*stroke-width="([^"]+)"/gu,
+    ),
+  ].filter((rect) => {
+    return Math.abs(Number(rect[1]) + 104 - columnX) < 1;
+  });
+  if (rects.length > 0) {
+    return 424 - Number(rects[0][2]) / 2;
+  }
+  const tops = _getRoughOutcomeTopsFromMarkup({ markup, columnX });
+  assert.ok(tops.length > 0, `painted outcome card at x ${columnX}`);
+  return Math.min(...tops);
+}
+
+function _getRoughOutcomeTopsFromMarkup({
+  markup,
+  columnX,
+}: Readonly<{ markup: string; columnX: number }>): number[] {
+  // Only the chosen branch's post-gate paint holds its outcome card; a
+  // wild condition sketch can otherwise reach into the outcome row.
+  const chunk = getBranchChunkFromMarkup({
+    markup,
+    branchId: "ready",
+    branchIds: DECISION_FORK_DEFAULT_INPUT.branches.map((branch) => {
+      return branch.id;
+    }),
+  });
+  const afterGate = chunk.slice(chunk.indexOf("data-closed-gate"));
+  const groups = [
+    ...afterGate.matchAll(/data-rough-box="[^"]*">([\s\S]*?)<\/g>/gu),
+  ];
+  return groups.flatMap((group) => {
+    const paths = [...group[1].matchAll(/\bd="([^"]+)"/gu)].map((path) => {
+      return getPathPointsFromD(path[1]);
+    });
+    const points = paths.flat();
+    const xs = points.map((point) => {
+      return point[0];
+    });
+    const ys = points.map((point) => {
+      return point[1];
+    });
+    const centerX = (Math.min(...xs) + Math.max(...xs)) / 2;
+    const top = Math.min(...ys);
+    const bottom = Math.max(...ys);
+    return Math.abs(centerX - columnX) < 30 && bottom - top > 60 && bottom > 460
+      ? [top]
+      : [];
+  });
+}
+
+test("the port clears the painted outcome top by the marker radius plus ten on rough rows", () => {
+  const rows = _FORK_THEME_ROWS.filter(({ name }) => {
+    return (
+      name === "rough" || name === "rough wildest" || name === "heavy lines"
+    );
+  });
+  rows.forEach(({ name, patches }) => {
+    [111.75, 112, 112.25, 150].forEach((frame) => {
+      const markup = renderForkFrame({
+        input: DECISION_FORK_DEFAULT_INPUT,
+        frame,
+        patches,
+      });
+      const [, markerY] = getMarkerPositionFromMarkup(markup);
+      const paintedTop = _getPaintedOutcomeTopFromMarkup({
+        markup,
+        columnX: 480,
+      });
+      assert.ok(
+        paintedTop - markerY >= 23 - 1e-9,
+        `${name} f${frame}: top ${paintedTop} marker ${markerY}`,
+      );
+    });
+  });
+});
+
+test("marker clearance to condition text holds on theme rows and quarter frames", async () => {
+  const { getDrawnStockPaintFromMarkup } =
+    await import("../../../../../tests/helpers/getDrawnStockPaintFromMarkup/getDrawnStockPaintFromMarkup");
+  const rows = _FORK_THEME_ROWS.filter(({ name }) => {
+    return (
+      name === "heavy lines" ||
+      name === "tempo 0.8" ||
+      name === "tempo 1.5 stagger 3"
+    );
+  });
+  rows.forEach(({ name, patches }) => {
+    for (let frame = 73; frame <= 112; frame += 3.25) {
+      const markup = renderForkFrame({
+        input: DECISION_FORK_DEFAULT_INPUT,
+        frame,
+        patches,
+      });
+      const [mx, my] = getMarkerPositionFromMarkup(markup);
+      const paint = getDrawnStockPaintFromMarkup(markup);
+      DECISION_FORK_DEFAULT_INPUT.branches.forEach((branch) => {
+        paint.texts
+          .filter((item) => {
+            return item.ariaLabel === branch.condition;
+          })
+          .forEach((text) => {
+            const dx = Math.max(text.left - mx, 0, mx - text.right);
+            const dy = Math.max(text.top - my, 0, my - text.bottom);
+            assert.ok(
+              Math.hypot(dx, dy) - 13 >= 10,
+              `${name} f${frame} "${branch.condition}"`,
+            );
+          });
+      });
+    }
+  });
 });

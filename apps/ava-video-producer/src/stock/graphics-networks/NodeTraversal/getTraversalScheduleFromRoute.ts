@@ -14,14 +14,17 @@ export type TraversalHop = {
   fromIndex: number;
   toIndex: number;
   travelStartFrame: number;
+  /** First frame its nodes and edge have arrived; travel waits for it. */
+  readyFrame: number;
   dockFrame: number;
 };
 
 type ScheduleOptions = Readonly<{
   nodes: NodeTraversalInput["nodes"];
   route: NodeTraversalInput["route"];
-  edges: NodeTraversalInput["edges"];
   trim: number;
+  /** Per hop, the frame its nodes and edge have arrived by, when known. */
+  hopReadyFrames?: readonly number[];
 }>;
 
 function _getTrimmedLengths({ nodes, route, trim }: ScheduleOptions): number[] {
@@ -97,14 +100,19 @@ export function getTraversalScheduleFromRoute(
   const dwell = lengths.length === 4 ? FOUR_HOP_DWELL_FRAMES : MIN_DWELL_FRAMES;
   let cursor = TRAVEL_WINDOW_START;
   return travels.map((travel, hopIndex) => {
+    const dockFrame = cursor + travel;
     const hop = {
       hopIndex,
       fromIndex: options.route[hopIndex],
       toIndex: options.route[hopIndex + 1],
       travelStartFrame: cursor,
-      dockFrame: cursor + travel,
+      readyFrame: Math.min(
+        dockFrame,
+        Math.max(cursor, options.hopReadyFrames?.[hopIndex] ?? 0),
+      ),
+      dockFrame,
     };
-    cursor = hop.dockFrame + dwell;
+    cursor = dockFrame + dwell;
     return hop;
   });
 }
