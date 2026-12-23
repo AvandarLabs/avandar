@@ -1,9 +1,11 @@
 import { BUILT_IN_VIDEO_THEMES } from "../../../src/videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
 import { VideoThemeSnapshots } from "../../../src/videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
 import type {
+  ResolvedVideoSemantic,
   VideoThemePatch,
   VideoThemeSource,
 } from "../../../src/videoTheme/videoTheme.types";
+import type classicTheme from "../../../themes/classic.theme.json";
 
 /**
  * One theme at the edge of what the theme editor allows: a built-in theme
@@ -15,6 +17,11 @@ export type StockThemeExtreme = {
   themeId: string;
   patches: VideoThemePatch[];
 };
+
+/** A step of Classic's type scale, such as `28` or `md`. */
+type FontSizeStep = keyof (typeof classicTheme)["fontSizes"];
+/** A text style graphics draw with, such as `label` or `data`. */
+type GraphicTextRole = keyof ResolvedVideoSemantic["text"]["graphic"];
 
 /** Classic with one patch of its semantic video tokens. */
 function _makeClassicExtreme({
@@ -31,7 +38,9 @@ function _makeClassicExtreme({
   };
 }
 
-function _makeLineHeightExtremes(textRole: string): StockThemeExtreme[] {
+function _makeLineHeightExtremes(
+  textRole: GraphicTextRole,
+): StockThemeExtreme[] {
   return [0.8, 2.4, 3.5].map((lineHeight) => {
     return _makeClassicExtreme({
       name: `${textRole}-line-height-${lineHeight}`,
@@ -130,8 +139,8 @@ export function makeStockTextExtremes({
   fontSizeSteps,
   textRoles = [],
 }: Readonly<{
-  fontSizeSteps: readonly string[];
-  textRoles?: readonly string[];
+  fontSizeSteps: readonly FontSizeStep[];
+  textRoles?: readonly GraphicTextRole[];
 }>): StockThemeExtreme[] {
   return [
     ...fontSizeSteps.flatMap((step) => {

@@ -141,3 +141,17 @@ test("a seed that names a wobble keeps drawing that wobble", () => {
     RECORDED,
   );
 });
+
+test("seeds that draw the same wobble are still remembered apart", () => {
+  const [whole, fractional] = [17, 17.5].map((seed) => {
+    return getSketchPathsFromShape({
+      shape: CIRCLE,
+      profile: { ...PROFILE, seed },
+      paint: PAINT,
+    });
+  });
+  assert.deepEqual(whole, fractional);
+  // The same array would mean one profile was answered from the other's
+  // entry, so no test here could tell what a fractional seed really draws.
+  assert.notEqual(whole, fractional);
+});
