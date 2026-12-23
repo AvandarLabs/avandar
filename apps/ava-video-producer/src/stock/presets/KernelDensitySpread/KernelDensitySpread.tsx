@@ -1,4 +1,5 @@
 import { useId } from "react";
+import { MeasuredSvgText } from "../../graphics-common/MeasuredSvgText";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getKernelSamplesFromInput } from "./getKernelSamplesFromInput";
 import { KernelDensitySpreadLabels } from "./KernelDensitySpreadLabels/KernelDensitySpreadLabels";
@@ -11,15 +12,11 @@ import type { ReactNode } from "react";
 
 type Props = GraphicProps & { input: Input };
 /** Fixed observations and legend expose smoothing as a modeled quantity. */
-export function KernelDensitySpread({
-  input,
-  frame,
-  accent,
-}: Readonly<Props>): ReactNode {
+export function KernelDensitySpread(props: Readonly<Props>): ReactNode {
+  const { input, frame, accent } = props;
   const { text } = GraphicThemeHooks.useGraphicTokens();
   const motion = GraphicThemeHooks.useGraphicMotion();
-  const data = text.graphic.data;
-  const body = text.graphic.body;
+  const { data, body } = text.graphic;
   const legendId = useId();
   const { radius } = getKernelSamplesFromInput({ input, frame, motion });
   const qualifier =
@@ -43,15 +40,20 @@ export function KernelDensitySpread({
       />
       <KernelLegendMinimum text={text} data={data} />
       <KernelLegendMaximum {...{ text, data, input }} />
-      <text
-        x={610}
-        y={438}
-        fill={body.color}
-        fontSize={body.fontSize}
-        fontWeight={body.fontWeight}
+      <MeasuredSvgText
+        role="body"
+        fit={{ slotId: "points.count", fieldPath: ["points"] }}
       >
-        {input.points.length}
-      </text>
+        <text
+          x={610}
+          y={438}
+          fill={body.color}
+          fontSize={body.fontSize}
+          fontWeight={body.fontWeight}
+        >
+          {input.points.length}
+        </text>
+      </MeasuredSvgText>
     </g>
   );
 }

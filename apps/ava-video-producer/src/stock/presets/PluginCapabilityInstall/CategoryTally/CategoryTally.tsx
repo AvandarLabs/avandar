@@ -4,6 +4,7 @@ import { SketchedShape } from "../../../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { TallyMarks } from "../TallyMarks";
 import { CategoryBar } from "./CategoryBar";
+import type { TextFitHint } from "../../../textFit/textFit.types";
 import type { Input } from "../PluginCapabilityInstall.schema";
 import type { ReactNode } from "react";
 
@@ -15,15 +16,22 @@ type Props = {
   accent: string;
   hasTallies: boolean;
 };
+function _createCategoryLabelFits(index: number): TextFitHint[] {
+  return [
+    {
+      slotId: `categories.${index}.label`,
+      fieldPath: ["categories", index, "label"],
+    },
+  ];
+}
+
+function _createCountFits(index: number): TextFitHint[] {
+  return [{ slotId: `categories.${index}.count`, fieldPath: ["records"] }];
+}
+
 /** Category membership derives bars and one visible mark for each source ID. */
-export function CategoryTally({
-  input,
-  category,
-  index,
-  frame,
-  accent,
-  hasTallies,
-}: Readonly<Props>): ReactNode {
+export function CategoryTally(props: Readonly<Props>): ReactNode {
+  const { input, category, index, frame, accent, hasTallies } = props;
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const motion = GraphicThemeHooks.useGraphicMotion();
   const records = input.records.filter(propEq("categoryId", category.id));
@@ -34,10 +42,14 @@ export function CategoryTally({
       data-tally-category={category.id}
       data-category-count={hasTallies ? records.length : undefined}
     >
-      <LabelSlots labels={[[category.label, 500, y + 4, 245, 12, 2]]} />
+      <LabelSlots
+        fits={_createCategoryLabelFits(index)}
+        labels={[[category.label, 500, y + 4, 245, 12, 2]]}
+      />
       {hasTallies ? (
         <g opacity={motion.reveal(frame, 91)}>
           <LabelSlots
+            fits={_createCountFits(index)}
             labels={[[String(records.length), 910, y + 4, 35, 14, 1]]}
           />
           <SketchedShape

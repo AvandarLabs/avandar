@@ -12,18 +12,22 @@ import {
 const {
   insertCsvFileDatasetMock,
   logEventMock,
+  loggerErrorMock,
   workspaceDatasetsMock,
   notifyErrorMock,
   notifySuccessMock,
   navigateMock,
+  startDatasetUploadMock,
 } = vi.hoisted(() => {
   return {
     insertCsvFileDatasetMock: vi.fn(),
     logEventMock: vi.fn(),
+    loggerErrorMock: vi.fn(),
     workspaceDatasetsMock: vi.fn(),
     notifyErrorMock: vi.fn(),
     notifySuccessMock: vi.fn(),
     navigateMock: vi.fn(),
+    startDatasetUploadMock: vi.fn(),
   };
 });
 
@@ -76,6 +80,10 @@ vi.mock("@/lib/analytics/AnalyticsClient", () => {
   return { AnalyticsClient: { logEvent: logEventMock } };
 });
 
+vi.mock("@/utils/Logger", () => {
+  return { Logger: { error: loggerErrorMock } };
+});
+
 vi.mock("@/utils/notifications/notify", () => {
   return { notifyError: notifyErrorMock, notifySuccess: notifySuccessMock };
 });
@@ -91,36 +99,14 @@ vi.mock("@tanstack/react-router", async (importOriginal) => {
   };
 });
 
-vi.mock("@lingui/react/macro", () => {
-  return {
-    useLingui: () => {
-      return {
-        _: () => {
-          return "";
-        },
-      };
-    },
-  };
-});
-
-vi.mock("@lingui/react", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@lingui/react")>();
-  return {
-    ...actual,
-    useLingui: () => {
-      return {
-        _: () => {
-          return "";
-        },
-      };
-    },
-  };
-});
-
 vi.mock(
   "@/clients/storage/DatasetParquetStorageClient/DatasetParquetStorageClient",
   () => {
-    return { DatasetParquetStorageClient: { startDatasetUpload: vi.fn() } };
+    return {
+      DatasetParquetStorageClient: {
+        startDatasetUpload: startDatasetUploadMock,
+      },
+    };
   },
 );
 
@@ -129,9 +115,12 @@ describe("useSaveDataset (side effects and analytics)", () => {
     insertCsvFileDatasetMock.mockReset();
     insertCsvFileDatasetMock.mockResolvedValue(SAVED_DATASET);
     logEventMock.mockReset();
+    loggerErrorMock.mockReset();
     navigateMock.mockReset();
     notifyErrorMock.mockReset();
     notifySuccessMock.mockReset();
+    startDatasetUploadMock.mockReset();
+    startDatasetUploadMock.mockResolvedValue(undefined);
     workspaceDatasetsMock.mockReset();
   });
 
@@ -229,6 +218,109 @@ describe("useSaveDataset (side effects and analytics)", () => {
     expect(logEventMock).not.toHaveBeenCalled();
     await waitFor(() => {
       expect(onAfterSave).toHaveBeenCalledWith(SAVED_DATASET);
+    });
+  });
+
+  it("shows a success toast naming the saved dataset", async () => {
+    workspaceDatasetsMock.mockReturnValue([[], false]);
+    const { result } = renderHook(
+      () => {
+        return useSaveDataset();
+      },
+      { wrapper: saveDatasetWrapper },
+    );
+
+    await act(async () => {
+      await result.current[0].async(CSV_PARAMS);
+    });
+
+    await waitFor(() => {
+      expect(notifySuccessMock).toHaveBeenCalledWith({
+        title: "Dataset saved",
+        message: `Dataset "${SAVED_DATASET.name}" saved successfully`,
+      });
+    });
+  });
+
+  it("logs the error and shows its detail in the error toast when saving fails", async () => {
+    workspaceDatasetsMock.mockReturnValue([[], false]);
+    const saveError = new Error(
+      "duplicate key value violates unique constraint",
+    );
+    insertCsvFileDatasetMock.mockRejectedValueOnce(saveError);
+    const { result } = renderHook(
+      () => {
+        return useSaveDataset();
+      },
+      { wrapper: saveDatasetWrapper },
+    );
+
+    await act(async () => {
+      result.current[0](CSV_PARAMS);
+    });
+
+    await waitFor(() => {
+      expect(loggerErrorMock).toHaveBeenCalledWith(saveError, {
+        devMsg: "Saving dataset failed",
+        sourceType: "csv_file",
+      });
+      expect(notifyErrorMock).toHaveBeenCalledWith({
+        title: "Error saving dataset",
+        message: "An error occurred while saving the dataset",
+        detail: "duplicate key value violates unique constraint",
+      });
+    });
+    expect(notifySuccessMock).not.toHaveBeenCalled();
+    expect(navigateMock).not.toHaveBeenCalled();
+  });
+
+  it("omits detail from the error toast when the failure message is blank", async () => {
+    workspaceDatasetsMock.mockReturnValue([[], false]);
+    const saveError = new Error("   ");
+    insertCsvFileDatasetMock.mockRejectedValueOnce(saveError);
+    const { result } = renderHook(
+      () => {
+        return useSaveDataset();
+      },
+      { wrapper: saveDatasetWrapper },
+    );
+
+    await act(async () => {
+      result.current[0](CSV_PARAMS);
+    });
+
+    await waitFor(() => {
+      expect(notifyErrorMock).toHaveBeenCalledWith({
+        title: "Error saving dataset",
+        message: "An error occurred while saving the dataset",
+        detail: undefined,
+      });
+    });
+  });
+
+  it("catches and logs a rejected background parquet upload", async () => {
+    workspaceDatasetsMock.mockReturnValue([[], false]);
+    const uploadError = new Error("bucket quota exceeded");
+    startDatasetUploadMock.mockRejectedValueOnce(uploadError);
+    const { result } = renderHook(
+      () => {
+        return useSaveDataset();
+      },
+      { wrapper: saveDatasetWrapper },
+    );
+
+    await act(async () => {
+      await result.current[0].async({
+        ...CSV_PARAMS,
+        onlineStorageAllowed: true,
+      });
+    });
+
+    await waitFor(() => {
+      expect(loggerErrorMock).toHaveBeenCalledWith(uploadError, {
+        devMsg: "Background dataset parquet upload failed",
+        datasetId: SAVED_DATASET.id,
+      });
     });
   });
 });

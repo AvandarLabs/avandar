@@ -14,6 +14,7 @@ const CAPTION_FRAMES = 28;
 /** The outcome caption describes both durable halves together. */
 export function OutboxOutcome({ input, frame }: Readonly<Props>): ReactNode {
   const motion = GraphicThemeHooks.useGraphicMotion();
+  const outcome = input.outcome === "commit" ? "committed" : "aborted";
   return (
     <g
       opacity={Motion.ramp({
@@ -24,6 +25,7 @@ export function OutboxOutcome({ input, frame }: Readonly<Props>): ReactNode {
       })}
     >
       <LabelSlots
+        fits={[{ slotId: `labels.${outcome}`, fieldPath: ["labels", outcome] }]}
         labels={[
           [
             input.outcome === "commit"

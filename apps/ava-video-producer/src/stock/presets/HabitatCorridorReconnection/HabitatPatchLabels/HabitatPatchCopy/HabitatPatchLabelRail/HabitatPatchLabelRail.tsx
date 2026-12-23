@@ -15,6 +15,10 @@ export function HabitatPatchLabelRail({
     <>
       <FitText
         text={patch.label}
+        fit={{
+          slotId: `patches.${index}.label`,
+          fieldPath: ["patches", index, "label"],
+        }}
         x={32 + index * 684}
         y={200}
         width={212}
@@ -25,6 +29,10 @@ export function HabitatPatchLabelRail({
       />
       <FitText
         text={String(patch.areaHa)}
+        fit={{
+          slotId: `patches.${index}.areaHa`,
+          fieldPath: ["patches", index, "areaHa"],
+        }}
         x={72 + index * 650}
         y={382}
         width={180}

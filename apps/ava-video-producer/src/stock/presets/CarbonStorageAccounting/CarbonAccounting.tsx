@@ -26,6 +26,7 @@ export function CarbonAccounting({
     <g data-emissions={emissions}>
       <FitText
         text={input.copy.operations}
+        fit={{ slotId: "copy.operations", fieldPath: ["copy", "operations"] }}
         x={540}
         y={150}
         width={380}

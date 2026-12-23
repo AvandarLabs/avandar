@@ -3,12 +3,14 @@ import { LabelSlots } from "../../../primitives/LabelSlots/LabelSlots";
 import { SketchedShape } from "../../../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { PermissionLadderShared } from "./PermissionLadderShared";
+import type { PermissionRoles } from "../PermissionRoles";
 import type { ReactNode } from "react";
 
 type Props = {
   requiredY: number;
   resultY: number;
   label: string;
+  effective: (typeof PermissionRoles.values)[number];
   frame: number;
 };
 /** The link from the required notch to the result, and the result's label. */
@@ -16,6 +18,7 @@ export function ResultLink({
   requiredY,
   resultY,
   label,
+  effective,
   frame,
 }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
@@ -36,7 +39,10 @@ export function ResultLink({
         opacity={link}
       />
       <g opacity={link}>
-        <LabelSlots labels={[[label, 720, 488, 185, 16, 4]]} />
+        <LabelSlots
+          fits={[{ slotId: "result.label", fieldPath: ["labels", effective] }]}
+          labels={[[label, 720, 488, 185, 16, 4]]}
+        />
       </g>
     </>
   );

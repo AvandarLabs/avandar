@@ -32,8 +32,20 @@ function _buildScreenshotPath(fileName: string): string {
   return `.temp/${directory}/${fileName}`;
 }
 
+/** A chart answer's query: one row per state, so a bar chart can be drawn. */
+const CHART_SQL = `SELECT * FROM (VALUES ('California', 42), ('Oregon', 7)) AS t("state", "cases")`;
+
+/** A follow-up answer's query, sharing no column with `CHART_SQL`. */
+const TABLE_SQL = `SELECT 'Alameda' AS "county", DATE '2025-01-01' AS "reported_on"`;
+
 /** Pi `streamProxy` events for one `run_query` call that ends the turn. */
-function _runQueryStream(): string {
+function _runQueryStream(
+  toolArguments: {
+    sql: string;
+    summary: string;
+    chart?: string;
+  } = { sql: RESULT_SQL, summary: "Cases in California." },
+): string {
   const usage = {
     input: 10,
     output: 5,
@@ -46,7 +58,7 @@ function _runQueryStream(): string {
     type: "toolCall",
     id: "call-1",
     name: "run_query",
-    arguments: { sql: RESULT_SQL, summary: "Cases in California." },
+    arguments: toolArguments,
   };
   const events = [
     { type: "start" },
@@ -145,5 +157,77 @@ test.describe("agent results in the chat", () => {
     } finally {
       await deleteDashboardsByIds({ admin, dashboardIds: createdDashboardIds });
     }
+  });
+
+  test("the Data Explorer keeps a filtered chart and shows rows for unrelated columns", async ({
+    page,
+    e2eWorkerDb,
+  }) => {
+    // Only the first answer asks for a chart.
+    const answerStreams = [
+      _runQueryStream({
+        sql: CHART_SQL,
+        summary: "Cases by state.",
+        chart: "bar",
+      }),
+      _runQueryStream({
+        sql: `${CHART_SQL} WHERE "cases" > 10`,
+        summary: "Only California.",
+      }),
+      _runQueryStream({ sql: TABLE_SQL, summary: "One county." }),
+    ];
+    let answeredCount = 0;
+    await page.addInitScript(() => {
+      window.localStorage.setItem("avandar:data-agent", "on");
+    });
+    await page.route(
+      "**/functions/v1/chat/*/agent/data-agent-v6/api/stream",
+      async (route) => {
+        const body = answerStreams[answeredCount] ?? answerStreams.at(-1);
+        answeredCount += 1;
+        await route.fulfill({ contentType: "text/event-stream", body });
+      },
+    );
+
+    await signInWithEmailPassword(page, {
+      email: e2eWorkerDb.primaryUser.email,
+      password: e2eWorkerDb.primaryUser.password,
+      workspaceSlug: e2eWorkerDb.workspaceSlug,
+    });
+    await page.goto(`/${e2eWorkerDb.workspaceSlug}/data-explorer`);
+    await openAgentChat(page);
+    const composer = page.getByLabel("Message", { exact: true });
+    const canvas = page.locator('[data-nux="explorer-canvas"]');
+
+    await composer.fill("Chart the cases by state");
+    await composer.press("Enter");
+    const bars = canvas.locator(".recharts-bar-rectangle");
+    await expect(bars).toHaveCount(2, { timeout: MEDIUM_WAIT });
+    await expect(bars.first()).toBeVisible();
+
+    await composer.fill("Only states with more than ten cases");
+    await composer.press("Enter");
+    await expect(bars).toHaveCount(1, { timeout: MEDIUM_WAIT });
+    await expect(bars).toBeVisible();
+    await page.screenshot({
+      path: _buildScreenshotPath("agent-chat-filtered-chart.png"),
+    });
+
+    await composer.fill("Now list the counties");
+    await composer.press("Enter");
+    await expect(canvas.getByText("Alameda", { exact: true })).toBeVisible({
+      timeout: MEDIUM_WAIT,
+    });
+    await expect(canvas.getByText("county", { exact: true })).toBeVisible();
+    await expect(canvas.locator(".recharts-wrapper")).toHaveCount(0);
+    await expect(canvas.getByText(/You haven't chosen|xAxisKey/)).toHaveCount(
+      0,
+    );
+    await expect(
+      canvas.getByRole("heading", { name: "Finish setting up this chart" }),
+    ).toHaveCount(0);
+    await page.screenshot({
+      path: _buildScreenshotPath("agent-chat-table-after-chart.png"),
+    });
   });
 });

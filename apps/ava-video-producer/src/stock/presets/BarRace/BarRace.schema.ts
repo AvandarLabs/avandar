@@ -2,7 +2,30 @@ import { z } from "zod";
 import { contentColorSchema } from "../../theme/getContentColorFromValue/getContentColorFromValue";
 import { createLabelSchema } from "../legacy/createLabelSchema";
 
-/** Strict authored content within the fixed BarRace layout. */
+function _refineBarRanks(
+  input: { bars: Array<{ from: number; to: number }> },
+  context: z.RefinementCtx,
+): void {
+  (["from", "to"] as const).forEach((field) => {
+    const ranks = input.bars.map((bar) => {
+      return bar[field];
+    });
+    if (
+      new Set(ranks).size !== ranks.length ||
+      ranks.some((rank) => {
+        return rank >= input.bars.length;
+      })
+    ) {
+      context.addIssue({
+        code: "custom",
+        path: ["bars"],
+        message: "Each period needs one distinct rank per authored bar.",
+      });
+    }
+  });
+}
+
+/** Content shape and limits without a font-specific width gate. */
 export const barRaceInputSchema = z
   .strictObject({
     bars: z
@@ -10,7 +33,6 @@ export const barRaceInputSchema = z
         z.strictObject({
           label: createLabelSchema({
             maxLength: 12,
-            bounds: { fontSize: 23, width: 113 },
           }),
           start: z.number().min(0).max(100),
           end: z.number().min(0).max(100),
@@ -23,29 +45,10 @@ export const barRaceInputSchema = z
       .max(4),
     heading: createLabelSchema({
       maxLength: 52,
-      bounds: { fontSize: 29, width: 832 },
     }),
     showLegend: z.boolean(),
   })
-  .superRefine((input, context) => {
-    (["from", "to"] as const).forEach((field) => {
-      const ranks = input.bars.map((bar) => {
-        return bar[field];
-      });
-      if (
-        new Set(ranks).size !== ranks.length ||
-        ranks.some((rank) => {
-          return rank >= input.bars.length;
-        })
-      ) {
-        context.addIssue({
-          code: "custom",
-          path: ["bars"],
-          message: "Each period needs one distinct rank per authored bar.",
-        });
-      }
-    });
-  }) satisfies z.ZodType;
+  .superRefine(_refineBarRanks) satisfies z.ZodType;
 
 /** Schema-inferred content supplied to the renderer. */
 export type BarRaceInput = z.output<typeof barRaceInputSchema>;

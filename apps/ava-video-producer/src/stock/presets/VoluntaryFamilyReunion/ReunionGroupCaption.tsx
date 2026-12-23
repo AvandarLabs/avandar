@@ -14,6 +14,10 @@ type Props = {
 export function ReunionGroupCaption(options: Readonly<Props>): ReactNode {
   return (
     <FitText
+      fit={{
+        slotId: `groups.${options.groupIndex}.label`,
+        fieldPath: ["groups", options.groupIndex, "label"],
+      }}
       text={options.group.label}
       x={options.groupIndex === 0 ? 60 : 580}
       y={132}

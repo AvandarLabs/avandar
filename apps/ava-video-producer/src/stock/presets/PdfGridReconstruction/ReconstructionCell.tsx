@@ -15,19 +15,37 @@ type Props = {
   width: number;
   accent: string;
 };
-/** Every literal occurrence keeps its original row and column identity. */
-export function ReconstructionCell({
-  value,
-  x,
-  y,
-  registration,
+
+function _getCellBounds({
   isResult,
   rowIndex,
   columnIndex,
+  x,
+  y,
   width,
-  accent,
-}: Readonly<Props>): ReactNode {
+}: Readonly<Props>) {
+  const region = isResult ? "result" : "source";
+  return {
+    slotPrefix: `grid.${region}.rows.${rowIndex}.cells.${columnIndex}`,
+    fieldPath: ["grid", "rows", rowIndex, columnIndex],
+    bounds: { x: x + 0.5, y: y + 0.5, width: width - 1, height: 63 },
+  };
+}
+/** Every literal occurrence keeps its original row and column identity. */
+export function ReconstructionCell(props: Readonly<Props>): ReactNode {
+  const {
+    value,
+    x,
+    y,
+    registration,
+    isResult,
+    rowIndex,
+    columnIndex,
+    width,
+    accent,
+  } = props;
   const tokens = GraphicThemeHooks.useGraphicTokens();
+  const rise = isResult ? 0 : Motion.mix({ t: registration, from: 8, to: 0 });
   return (
     <g>
       <StockRect
@@ -42,19 +60,10 @@ export function ReconstructionCell({
       />
       <g opacity={isResult ? 1 : registration}>
         <GridLiteralCell
+          cell={_getCellBounds(props)}
           value={value}
           x={x + 8}
-          y={
-            y +
-            17 +
-            (!isResult
-              ? Motion.mix({
-                  t: registration,
-                  from: 8,
-                  to: 0,
-                })
-              : 0)
-          }
+          y={y + 17 + rise}
         />
       </g>
     </g>

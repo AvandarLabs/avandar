@@ -1,4 +1,5 @@
 import { FitText } from "../../../primitives/FitText/FitText";
+import { ParcelLegendNumber } from "./ParcelLegendNumber";
 import type { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { Input } from "../AidCargoModeHandoff.schema";
 import type { ReactNode } from "react";
@@ -21,18 +22,13 @@ export function CargoParcelLabels({
         ? input.parcels.map((parcel, index) => {
             return (
               <g key={parcel.id}>
-                <text
-                  x={40 + index * 230}
-                  y={505}
-                  fill={accent}
-                  fontFamily={tokens.text.graphic.secondary.fontFamily}
-                  fontWeight={tokens.text.graphic.secondary.fontWeight}
-                  fontSize={tokens.text.graphic.secondary.fontSize}
-                >
-                  {index + 1}
-                </text>
+                <ParcelLegendNumber {...{ index, accent, tokens }} />
                 <FitText
                   text={parcel.label}
+                  fit={{
+                    slotId: `parcels.${index}.label`,
+                    fieldPath: ["parcels", index, "label"],
+                  }}
                   x={65 + index * 230}
                   y={505}
                   width={195}

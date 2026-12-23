@@ -1,17 +1,37 @@
+import { makeVideoShapeScalesFromSemanticTokens } from "../../videoTheme/makeVideoShapeScalesFromSemanticTokens/makeVideoShapeScalesFromSemanticTokens";
 import { SceneGeometry } from "./SceneGeometry";
 import { TextLayout } from "./TextLayout";
+import type {
+  ResolvedTypeStyle,
+  ResolvedVideoTheme,
+} from "../../videoTheme/videoTheme.types";
 import type { CaptionCue } from "../scenes.types";
 
-type CaptionGeometryOptions = {
-  text: string;
-  width: number;
-  height: number;
+/** Theme and render overrides shared by caption reservation and drawing. */
+export type CaptionThemeOptions = {
+  theme?: Readonly<ResolvedVideoTheme>;
+  role?: Readonly<ResolvedTypeStyle>;
   fontSize?: number;
   bottom?: number;
   borderWidth?: number;
 };
+
+/** Inputs for measuring one caption box and its reserved film band. */
+export type CaptionGeometryOptions = CaptionThemeOptions & {
+  text: string;
+  width: number;
+  height: number;
+};
+
+/** Inputs for reserving the tallest caption band across all film cues. */
+export type CaptionBandOptions = CaptionThemeOptions & {
+  cues: ReadonlyArray<Pick<CaptionCue, "text">>;
+  width: number;
+  height: number;
+};
+
 /** A caption's fitted lines, box metrics and the band it reserves. */
-type CaptionGeometry = {
+export type CaptionGeometry = {
   fontSize: number;
   lines: string[];
   maxWidth: number;
@@ -24,79 +44,139 @@ type CaptionGeometry = {
   clearance: number;
   requiredBand: number;
 };
-/**
- * The caption border the reserved band is measured with when no theme is at
- * hand: `classic`'s hairline. The drawn caption passes the theme's own.
- */
+
+const DEFAULT_FONT_SIZE = 38;
+const DEFAULT_BOTTOM = 48;
 const DEFAULT_BORDER_WIDTH = 1;
-/**
- * One geometry calculation controls both the caption box and its reserved
- * band.
- */
-function _captionGeometry({
-  text,
+const DEFAULT_LINE_HEIGHT = 1.22;
+
+function _assertCaptionDimensions({
   width,
   height,
-  fontSize = 38,
-  bottom = 48,
-  borderWidth = DEFAULT_BORDER_WIDTH,
-}: Readonly<CaptionGeometryOptions>): CaptionGeometry {
-  _assertCaptionDimensions({ width, height, bottom });
+  bottom,
+  borderWidth,
+}: Readonly<{
+  width: number;
+  height: number;
+  bottom: number;
+  borderWidth: number;
+}>): void {
+  SceneGeometry.assertFinite({ value: width, name: "caption width" });
+  SceneGeometry.assertFinite({ value: height, name: "caption height" });
+  SceneGeometry.assertFinite({ value: bottom, name: "caption bottom" });
+  SceneGeometry.assertFinite({
+    value: borderWidth,
+    name: "caption borderWidth",
+  });
+  if (width <= 0 || height <= 0) {
+    throw new Error("Caption dimensions must be positive");
+  }
+  if (borderWidth < 0) {
+    throw new Error("Caption borderWidth must be nonnegative");
+  }
+  if (bottom < 0 || bottom > height / 2) {
+    throw new Error(
+      "Caption bottom must fit inside the lower half of the canvas",
+    );
+  }
+}
+
+function _getCaptionOptionsFromTheme({
+  theme,
+  role,
+  fontSize,
+  bottom,
+  borderWidth,
+}: Readonly<CaptionThemeOptions>): {
+  role: Readonly<ResolvedTypeStyle> | undefined;
+  fontSize: number;
+  bottom: number;
+  borderWidth: number;
+} {
+  const resolvedRole = role ?? theme?.semantic.text.stage.caption;
+  const scaledBorder = theme
+    ? makeVideoShapeScalesFromSemanticTokens(theme.semantic).stroke(
+        theme.semantic.stroke.hairline,
+      )
+    : DEFAULT_BORDER_WIDTH;
+  return {
+    role: resolvedRole,
+    fontSize: fontSize ?? resolvedRole?.fontSize ?? DEFAULT_FONT_SIZE,
+    bottom: bottom ?? DEFAULT_BOTTOM,
+    borderWidth: borderWidth ?? scaledBorder,
+  };
+}
+
+function _captionGeometry(
+  options: Readonly<CaptionGeometryOptions>,
+): CaptionGeometry {
+  const { text, width, height } = options;
+  const resolved = _getCaptionOptionsFromTheme(options);
+  _assertCaptionDimensions({
+    width,
+    height,
+    bottom: resolved.bottom,
+    borderWidth: resolved.borderWidth,
+  });
   const maxWidth = width * 0.84;
   const paddingX = 32;
   const paddingY = 18;
-  const lineHeight = 1.22;
+  const lineHeight = resolved.role?.lineHeight ?? DEFAULT_LINE_HEIGHT;
   const clearance = 8;
   const fitted = TextLayout.fitTextLines({
     lines: [text],
-    width: maxWidth - 2 * (paddingX + borderWidth),
+    width: maxWidth - 2 * (paddingX + resolved.borderWidth),
     height: height * 0.23,
-    requested: fontSize,
+    requested: resolved.fontSize,
     minimum: 28,
+    role: resolved.role,
+    defaultLineHeight: DEFAULT_LINE_HEIGHT,
   });
+  const contentHeight = fitted.layout
+    ? fitted.layout.height
+    : fitted.lines.length * fitted.fontSize * lineHeight;
   const boxHeight = Math.ceil(
-    fitted.lines.length * fitted.fontSize * lineHeight +
-      2 * (paddingY + borderWidth),
+    contentHeight + 2 * (paddingY + resolved.borderWidth),
   );
   return {
-    ...fitted,
+    fontSize: fitted.fontSize,
+    lines: fitted.lines,
     maxWidth,
     paddingX,
     paddingY,
-    borderWidth,
+    borderWidth: resolved.borderWidth,
     lineHeight,
-    bottom,
+    bottom: resolved.bottom,
     boxHeight,
     clearance,
-    requiredBand: Math.ceil(boxHeight + bottom + clearance),
+    requiredBand: Math.ceil(boxHeight + resolved.bottom + clearance),
   };
 }
-/**
- * Reserve the tallest cue for the entire film so scenes never resize between
- * cues.
- */
+
 function _captionBand({
   cues,
   width,
   height,
-}: Readonly<{
-  cues: ReadonlyArray<Pick<CaptionCue, "text">>;
-  width: number;
-  height: number;
-}>): number {
+  ...themeOptions
+}: Readonly<CaptionBandOptions>): number {
   if (!cues.length) {
     return 0;
   }
+  const resolved = _getCaptionOptionsFromTheme(themeOptions);
   return Math.max(
     160,
     ...cues.map((cue) => {
-      return _captionGeometry({ text: cue.text, width, height }).requiredBand;
+      return _captionGeometry({
+        text: cue.text,
+        width,
+        height,
+        ...resolved,
+      }).requiredBand;
     }),
   );
 }
-/** Returns a safe public-relative media path or throws for unsafe input. */
+
 function _safePublicPath(src: string): string {
-  // Control characters must not enter a media URL.
   if (
     !src ||
     src.startsWith("/") ||
@@ -113,7 +193,7 @@ function _safePublicPath(src: string): string {
   }
   return src;
 }
-/** Rejects invalid, duplicate, unordered, or overlapping caption cues. */
+
 function _validateCaptions(cues: CaptionCue[]): void {
   const ids = new Set<string>();
   cues.forEach((cue, index) => {
@@ -137,7 +217,7 @@ function _validateCaptions(cues: CaptionCue[]): void {
     ids.add(cue.id);
   });
 }
-/** Returns the caption active at a frame, if any, for caption rendering. */
+
 function _activeCaption({
   frame,
   cues,
@@ -150,39 +230,13 @@ function _activeCaption({
   });
 }
 
-/** Rejects invalid canvas dimensions and caption placement. */
-function _assertCaptionDimensions({
-  width,
-  height,
-  bottom,
-}: Readonly<{ width: number; height: number; bottom: number }>): void {
-  SceneGeometry.assertFinite({
-    value: width,
-    name: "caption width",
-  });
-  SceneGeometry.assertFinite({
-    value: height,
-    name: "caption height",
-  });
-  SceneGeometry.assertFinite({
-    value: bottom,
-    name: "caption bottom",
-  });
-  if (width <= 0 || height <= 0) {
-    throw new Error("Caption dimensions must be positive");
-  }
-  if (bottom < 0 || bottom > height / 2) {
-    throw new Error(
-      "Caption bottom must fit inside the lower half of the canvas",
-    );
-  }
-}
-
 /**
  * Positions and validates caption bands for scene layout and narration
  * playback.
  */
 export const CaptionLayout = {
+  /** Resolves effective caption role, size, bottom inset, and border. */
+  getCaptionOptionsFromTheme: _getCaptionOptionsFromTheme,
   /**
    * One geometry calculation controls both the caption box and its reserved
    * band.

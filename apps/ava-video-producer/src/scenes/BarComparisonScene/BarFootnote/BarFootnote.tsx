@@ -1,3 +1,4 @@
+import { StageTheme } from "../../StageTheme/StageTheme";
 import css from "./BarFootnote.module.css";
 import type { VideoMotion } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 import type { ResolvedVideoTheme } from "../../../videoTheme/videoTheme.types";
@@ -29,6 +30,11 @@ export function BarFootnote({
       className={css.barFootnotep1}
       style={{
         left: bounds.x,
+        ...StageTheme.getStageTextStyle({
+          role: tokens.text.stage.sceneBody,
+          fields: [],
+          sizePx: Number.parseFloat(theme.mantine.fontSizes.xl),
+        }),
         fontSize: theme.mantine.fontSizes.xl,
         color: tokens.color.scene.mutedForeground,
         ...motion.enter(frame, props.revealAtFrame ?? 1, { y: 0 }),

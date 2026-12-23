@@ -12,15 +12,13 @@ export type Props = GraphicProps & { input: Input };
 /**
  * One service vehicle relocates without inventing bookings or care delivery.
  */
-export function MobileClinicRelocation({
-  input,
-  frame,
-  accent,
-}: Readonly<Props>): ReactNode {
+export function MobileClinicRelocation(props: Readonly<Props>): ReactNode {
+  const { input, frame, accent } = props;
   const motion = GraphicThemeHooks.useGraphicMotion();
   return (
     <g opacity={motion.ramp(frame, 12, motion.hero, motion.reveal.easing)}>
       <FitText
+        fit={{ slotId: "sceneLabel", fieldPath: ["sceneLabel"] }}
         text={input.sceneLabel}
         x={50}
         y={38}
@@ -31,6 +29,7 @@ export function MobileClinicRelocation({
         normalizeWhitespace
       />
       <FitText
+        fit={{ slotId: "copy.map", fieldPath: ["copy", "map"] }}
         text={input.copy.map}
         x={50}
         y={72}
@@ -42,6 +41,7 @@ export function MobileClinicRelocation({
       />
       <ClinicMap input={input} frame={frame} accent={accent} />
       <FitText
+        fit={{ slotId: "copy.clinic", fieldPath: ["copy", "clinic"] }}
         text={input.copy.clinic}
         x={50}
         y={334}

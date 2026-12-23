@@ -1,6 +1,4 @@
-import { Motion } from "../../../../motion";
 import { LabelSlots } from "../../../primitives/LabelSlots/LabelSlots";
-import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { SnapshotHeading } from "./SnapshotHeading";
 import type { Input } from "../PublicationSnapshotSlice.schema";
 import type { ReactNode } from "react";
@@ -22,6 +20,12 @@ export function SnapshotColumnHeading({
     <g>
       {input.showExcludedCells || selectedIndex >= 0 ? (
         <LabelSlots
+          fits={[
+            {
+              slotId: `source.columns.${index}.label`,
+              fieldPath: ["table", "columns", index, "label"],
+            },
+          ]}
           labels={[
             [
               column.label,
@@ -37,6 +41,7 @@ export function SnapshotColumnHeading({
       {selectedIndex >= 0 ? (
         <SnapshotHeading
           label={column.label}
+          columnIndex={index}
           x={516 + selectedIndex * destinationWidth}
           width={destinationWidth - 16}
           frame={frame}

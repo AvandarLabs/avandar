@@ -54,6 +54,7 @@ export function PermissionLadder({
         requiredY={requiredY}
         resultY={resultY}
         label={input.labels[effective]}
+        effective={effective}
         frame={frame}
       />
     </g>

@@ -47,6 +47,9 @@ export function LocationPin({
         )}
       />
       <LabelSlots
+        fits={[
+          { slotId: `locations.${index}.pin`, fieldPath: ["locations", index] },
+        ]}
         labels={[[String(index + 1), 444, 332 + index * 31, 24, 12, 1]]}
       />
     </g>

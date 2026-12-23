@@ -1,5 +1,7 @@
-import { FitText } from "../../primitives/FitText/FitText";
-import { type FitTextSize } from "../../primitives/FitText/wrapTextToLines";
+import {
+  GisCaptionSlots,
+  type GisCaptionSlot,
+} from "./GisCaptionSlots/GisCaptionSlots";
 import type { Input } from "./GisLayerIntersectionTally.schema";
 import type { ReactNode } from "react";
 
@@ -9,15 +11,68 @@ type Props = {
   selectedQuantity: number;
   totalQuantity: number;
 };
-type Slot = [
-  text: string,
-  x: number,
-  y: number,
-  width: number,
-  fontSize: FitTextSize,
-  maxLines: number,
-  color?: string,
-];
+function _getCopyTallySlots(input: Readonly<Input>): {
+  selected: GisCaptionSlot;
+  total: GisCaptionSlot;
+  measure: GisCaptionSlot;
+} {
+  return {
+    selected: [
+      input.copy.selected,
+      40,
+      488,
+      240,
+      12,
+      4,
+      { slotId: "copy.selected", fieldPath: ["copy", "selected"] },
+    ],
+    total: [
+      input.copy.total,
+      300,
+      488,
+      240,
+      12,
+      4,
+      { slotId: "copy.total", fieldPath: ["copy", "total"] },
+    ],
+    measure: [
+      input.copy[input.measure],
+      220,
+      556,
+      320,
+      14,
+      3,
+      { slotId: `copy.${input.measure}`, fieldPath: ["copy", input.measure] },
+    ],
+  };
+}
+
+function _getTallySlots({
+  input,
+  selectedQuantity,
+  totalQuantity,
+}: Readonly<{
+  input: Readonly<Input>;
+  selectedQuantity: number;
+  totalQuantity: number;
+}>): GisCaptionSlot[] {
+  const copySlots = _getCopyTallySlots(input);
+  return [
+    copySlots.selected,
+    copySlots.total,
+    [
+      `${selectedQuantity} / ${totalQuantity}`,
+      40,
+      574,
+      160,
+      24,
+      1,
+      { slotId: "tally.fraction", fieldPath: ["households"] },
+    ],
+    copySlots.measure,
+  ];
+}
+
 /**
  * Authored labels occupy fixed slots with complete text at every accepted
  * bound.
@@ -28,28 +83,14 @@ export function GisTally({
   selectedQuantity,
   totalQuantity,
 }: Readonly<Props>): ReactNode {
-  const slots: Slot[] = [
-    [input.copy.selected, 40, 488, 240, 12, 4],
-    [input.copy.total, 300, 488, 240, 12, 4],
-    [`${selectedQuantity} / ${totalQuantity}`, 40, 574, 160, 24, 1],
-    [input.copy[input.measure], 220, 556, 320, 14, 3],
-  ];
+  const slots = _getTallySlots({ input, selectedQuantity, totalQuantity });
   return (
     <g
       opacity={frame >= 108 ? 1 : 0}
       data-selected-quantity={selectedQuantity}
       data-total-quantity={totalQuantity}
     >
-      {slots.map(([text, x, y, width, fontSize, maxLines, color]) => {
-        return (
-          <FitText
-            key={`${x}:${y}`}
-            {...{ text, x, y, width, fontSize, maxLines, color }}
-            breakLongWords
-            normalizeWhitespace
-          />
-        );
-      })}
+      <GisCaptionSlots slots={slots} />
     </g>
   );
 }

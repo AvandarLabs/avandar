@@ -10,6 +10,7 @@ type Props = {
   group: Input["groups"][number];
   layout: ReturnType<typeof getDuplicateCardLayoutFromGroupAndFrame>;
   accent: string;
+  slotPrefix: string;
 };
 
 /** Each comparison card owns its role in a reserved three-line caption slot. */
@@ -19,6 +20,7 @@ export function DuplicateCandidateRole({
   group,
   layout,
   accent,
+  slotPrefix,
 }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const motion = GraphicThemeHooks.useGraphicMotion();
@@ -33,6 +35,7 @@ export function DuplicateCandidateRole({
   const color = isRetained ? accent : tokens.color.textMuted;
   return (
     <CandidateRoleCaption
+      slotPrefix={slotPrefix}
       frame={frame}
       input={input}
       tokens={tokens}

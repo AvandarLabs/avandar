@@ -1,3 +1,4 @@
+import { MeasuredSvgText } from "../../../graphics-common/MeasuredSvgText";
 import { SketchedShape } from "../../../primitives/SketchedShape";
 import { IdentityGuide } from "./IdentityGuide";
 import type { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
@@ -29,17 +30,33 @@ export function LiftedCase(options: Readonly<Props>): ReactNode {
         fill={options.tokens.color.surface}
         stroke={options.accent}
       />
-      <text
-        x={options.x}
-        y={options.y + 4}
-        fill={options.tokens.color.text}
-        textAnchor="middle"
-        fontFamily={options.tokens.text.graphic.data.fontFamily}
-        fontWeight={options.tokens.text.graphic.data.fontWeight}
-        fontSize={options.tokens.text.graphic.data.fontSize}
+      <MeasuredSvgText
+        role="data"
+        fit={{
+          slotId: `cases.${options.index}.lifted`,
+          fieldPath: ["cases", options.index],
+          container: {
+            left: options.x - 9,
+            top: options.y - 9,
+            width: 18,
+            height: 18,
+            radius: 9,
+            stroke: 0.5,
+          },
+        }}
       >
-        {options.index + 1}
-      </text>
+        <text
+          x={options.x}
+          y={options.y + 4}
+          fill={options.tokens.color.text}
+          textAnchor="middle"
+          fontFamily={options.tokens.text.graphic.data.fontFamily}
+          fontWeight={options.tokens.text.graphic.data.fontWeight}
+          fontSize={options.tokens.text.graphic.data.fontSize}
+        >
+          {options.index + 1}
+        </text>
+      </MeasuredSvgText>
     </g>
   );
 }

@@ -126,6 +126,22 @@ await admin
 If a distinct name is only needed to disambiguate, make the entity the only one
 of its kind (clean up others in setup) and select it by position/id.
 
+## Restore what a spec changes
+
+A spec that mutates the database (roles, memberships, workspace fields,
+seeded users) restores the prior state in `finally`, `afterEach`, or a
+dedicated fixture. Delete or revert only the rows the spec inserted or
+changed, tracked by id or by a flag. A broad reset can destroy unrelated
+developer data.
+
+## Keep a local per-test timeout at 45 seconds or less
+
+Never set a per-test timeout above 45 seconds locally, whether through
+`test.setTimeout` or the default in `playwright.config.ts`. A long timeout
+makes every failure cycle slow. If a test needs more time, fix the slowness
+underneath it: mock the slow path, shrink the seed data, or narrow the
+assertion. CI may go up to 90 seconds for noisier infrastructure.
+
 ## Navigate between in-app routes client-side, not with `page.goto`
 
 To move between authenticated routes mid-test, click the in-app link

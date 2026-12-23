@@ -1,0 +1,371 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>Independent font geometry oracle</title>
+<style>
+  body {
+    margin: 0;
+  }
+  svg {
+    overflow: visible;
+  }
+  #samples {
+    position: absolute;
+    top: 0;
+    left: 0;
+  }
+</style>
+<div id="samples"></div>
+<script>
+  /** Native glyph advances and actual consumer rectangles, without metrics. */
+  async function measureLiteralMarkup(markup, css) {
+    const host = document.querySelector("#samples");
+    host.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="600"><g transform="translate(200 350)">${markup}</g></svg>`;
+    const widths = Array.from(host.querySelectorAll("tspan"), (span) =>
+      span.getComputedTextLength(),
+    );
+    const rectangles = Array.from(host.querySelectorAll("rect"), (rect) => ({
+      x: rect.x.baseVal.value,
+      y: rect.y.baseVal.value,
+      width: rect.width.baseVal.value,
+      height: rect.height.baseVal.value,
+    }));
+    const canvas = document.createElement("canvas");
+    canvas.width = 3000;
+    canvas.height = 600;
+    const image = new Image();
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="3000" height="600"><style>${css}</style><g transform="translate(200 350)">${markup}</g></svg>`;
+    image.src = `data:image/svg+xml;base64,${btoa(unescape(encodeURIComponent(svg)))}`;
+    await image.decode();
+    const context = canvas.getContext("2d");
+    context.drawImage(image, 0, 0);
+    return {
+      widths,
+      rectangles,
+      raster: _getInkFromPixels(
+        context.getImageData(0, 0, canvas.width, canvas.height),
+      ),
+    };
+  }
+
+  function _applyAttributes(element, attributes) {
+    Object.entries(attributes).forEach(([key, value]) => {
+      element.style[key] =
+        typeof value === "number" && ["fontSize", "letterSpacing"].includes(key)
+          ? `${value}px`
+          : String(value);
+    });
+  }
+
+  /** Native browser measurements. No metric records enter this document. */
+  function measureNative(samples) {
+    document.querySelector("#samples").replaceChildren();
+    return samples.map((sample, index) => {
+      const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      const text = document.createElementNS(svg.namespaceURI, "text");
+      text.id = `sample-${index}`;
+      text.textContent = sample.text;
+      _applyAttributes(text, sample.attributes);
+      text.style.whiteSpace = "pre";
+      svg.append(text);
+      document.querySelector("#samples").append(svg);
+      const canvas = document.createElement("canvas").getContext("2d");
+      canvas.font = `${sample.attributes.fontWeight} ${sample.attributes.fontSize}px ${sample.attributes.fontFamily}`;
+      canvas.fontKerning = "none";
+      canvas.letterSpacing = `${sample.attributes.letterSpacing}px`;
+      const measured = _measureCanvas(canvas, sample);
+      return {
+        width: measured.width,
+        svgWidth: text.getComputedTextLength(),
+        xMin: -measured.actualBoundingBoxLeft,
+        xMax: measured.actualBoundingBoxRight,
+        yMin: -measured.actualBoundingBoxAscent,
+        yMax: measured.actualBoundingBoxDescent,
+        ascent: measured.fontBoundingBoxAscent,
+        descent: measured.fontBoundingBoxDescent,
+        start: text.getStartPositionOfChar(0).x,
+        end: text.getEndPositionOfChar(sample.text.length - 1).x,
+      };
+    });
+  }
+
+  /** Canvas cannot disable synthetic fallback weight. Select actual sources. */
+  function _measureCanvas(context, sample) {
+    const sources = new Set(
+      sample.spans.map((span) => `${span.fontFamily}/${span.fontWeight}`),
+    );
+    if (sources.size === 1) {
+      const source = sample.spans[0];
+      context.font = `${source.fontWeight} ${sample.attributes.fontSize}px ${source.fontFamily}`;
+      return context.measureText(sample.text);
+    }
+    let advance = 0;
+    let left = Infinity,
+      right = -Infinity,
+      ascent = 0,
+      descent = 0;
+    let fontAscent = 0,
+      fontDescent = 0;
+    sample.spans.forEach((span) => {
+      context.font = `${span.fontWeight} ${sample.attributes.fontSize}px ${span.fontFamily}`;
+      const measurement = context.measureText(span.text);
+      if (!/^\s+$/.test(span.text)) {
+        left = Math.min(left, advance - measurement.actualBoundingBoxLeft);
+        right = Math.max(right, advance + measurement.actualBoundingBoxRight);
+        ascent = Math.max(ascent, measurement.actualBoundingBoxAscent);
+        descent = Math.max(descent, measurement.actualBoundingBoxDescent);
+      }
+      advance += measurement.width;
+      fontAscent = Math.max(fontAscent, measurement.fontBoundingBoxAscent);
+      fontDescent = Math.max(fontDescent, measurement.fontBoundingBoxDescent);
+    });
+    return {
+      width: advance,
+      actualBoundingBoxLeft: -left,
+      actualBoundingBoxRight: right,
+      actualBoundingBoxAscent: ascent,
+      actualBoundingBoxDescent: descent,
+      fontBoundingBoxAscent: fontAscent,
+      fontBoundingBoxDescent: fontDescent,
+    };
+  }
+
+  /** Rasterize independent native SVG or the supplied presentation spans. */
+  async function rasterize(sample, fontCss, positioned) {
+    const attributes = Object.entries(sample.attributes)
+      .map(([key, value]) => {
+        const property = key.replace(
+          /[A-Z]/g,
+          (letter) => `-${letter.toLowerCase()}`,
+        );
+        return `${property}:${typeof value === "number" && ["fontSize", "letterSpacing"].includes(key) ? `${value}px` : value}`;
+      })
+      .join(";");
+    const body = positioned
+      ? sample.spans
+          .map((span) => {
+            return `<tspan x="${span.x}" y="0" style="font-family:${span.fontFamily};font-weight:${span.fontWeight};letter-spacing:0">${_escapeXml(span.text)}</tspan>`;
+          })
+          .join("")
+      : _escapeXml(sample.text);
+    const canvas = document.createElement("canvas");
+    canvas.width = 3000;
+    canvas.height = 600;
+    const image = new Image();
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="3000" height="600"><style>${fontCss}</style><g transform="translate(200 350)"><text xml:space="preserve" style="${_escapeXml(attributes)}">${body}</text></g></svg>`;
+    image.src = `data:image/svg+xml;base64,${btoa(unescape(encodeURIComponent(svg)))}`;
+    await image.decode();
+    const context = canvas.getContext("2d");
+    context.drawImage(image, 0, 0);
+    return _getInkFromPixels(
+      context.getImageData(0, 0, canvas.width, canvas.height),
+    );
+  }
+
+  function _escapeXml(text) {
+    return text
+      .replaceAll("&", "&amp;")
+      .replaceAll("<", "&lt;")
+      .replaceAll(">", "&gt;")
+      .replaceAll('"', "&quot;");
+  }
+
+  function _getInkFromPixels(image) {
+    const pixels = image.data;
+    let xMin = Infinity,
+      yMin = Infinity,
+      xMax = -Infinity,
+      yMax = -Infinity;
+    pixels.forEach((alpha, offset) => {
+      if (offset % 4 === 3 && alpha > 0) {
+        const pixel = (offset - 3) / 4;
+        const x = pixel % image.width;
+        const y = Math.floor(pixel / image.width);
+        xMin = Math.min(xMin, x);
+        yMin = Math.min(yMin, y);
+        xMax = Math.max(xMax, x + 1);
+        yMax = Math.max(yMax, y + 1);
+      }
+    });
+    return {
+      xMin: xMin - 200,
+      xMax: xMax - 200,
+      yMin: yMin - 350,
+      yMax: yMax - 350,
+    };
+  }
+
+  /** Native HTML baseline marker and SVG anchored endpoint observations. */
+  function measurePlacement(sample) {
+    const host = document.querySelector("#samples");
+    host.replaceChildren();
+    const html = document.createElement("div");
+    _applyAttributes(html, sample.attributes);
+    Object.assign(html.style, {
+      position: "absolute",
+      whiteSpace: "pre",
+      tabSize: "4",
+      left: "400px",
+      top: "20px",
+      width: "max-content",
+    });
+    html.append(document.createTextNode(sample.text));
+    const marker = document.createElement("span");
+    Object.assign(marker.style, {
+      display: "inline-block",
+      width: "0",
+      height: "0",
+    });
+    html.append(marker);
+    host.append(html);
+    const baseline =
+      marker.getBoundingClientRect().top - html.getBoundingClientRect().top;
+    const endpoints = ["start", "middle", "end"].map((anchor) => {
+      const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      const text = document.createElementNS(svg.namespaceURI, "text");
+      _applyAttributes(text, sample.attributes);
+      text.textContent = sample.text;
+      text.style.whiteSpace = "pre";
+      text.style.tabSize = "4";
+      text.setAttribute("x", "400");
+      text.setAttribute("y", "200");
+      text.setAttribute("text-anchor", anchor);
+      svg.append(text);
+      host.append(svg);
+      return {
+        anchor,
+        start: text.getStartPositionOfChar(0).x - 400,
+        end: text.getEndPositionOfChar(sample.text.length - 1).x - 400,
+        baseline: text.getStartPositionOfChar(0).y,
+      };
+    });
+    return { baseline, width: html.getBoundingClientRect().width, endpoints };
+  }
+</script>
+<script>
+  function _positionHtml(sample, baseline, shift, host) {
+    const wrapper = document.createElement("div");
+    Object.assign(wrapper.style, {
+      position: "absolute",
+      top: "20px",
+      left: "400px",
+      width: "0",
+      height: "0",
+    });
+    host.append(wrapper);
+    return sample.spans.map((span) => {
+      const element = document.createElement("div");
+      _applyAttributes(element, sample.attributes);
+      Object.assign(element.style, {
+        position: "absolute",
+        bottom: `${-baseline}px`,
+        left: `${shift + span.x}px`,
+        whiteSpace: "pre",
+        width: "max-content",
+        letterSpacing: `${span.letterSpacing}px`,
+        fontFamily: span.fontFamily,
+        fontWeight: String(span.fontWeight),
+      });
+      element.append(document.createTextNode(span.text));
+      const marker = document.createElement("span");
+      Object.assign(marker.style, {
+        display: "inline-block",
+        width: "0",
+        height: "0",
+      });
+      element.append(marker);
+      wrapper.append(element);
+      return {
+        baseline: marker.getBoundingClientRect().top - 20,
+        start: element.getBoundingClientRect().left - 400,
+        end: element.getBoundingClientRect().right - 400,
+      };
+    });
+  }
+  function _createCaret(sample, namespace) {
+    const caret = document.createElementNS(namespace, "line");
+    caret.setAttribute("x1", String(sample.advance));
+    caret.setAttribute("x2", String(sample.advance));
+    caret.setAttribute("y1", "0");
+    caret.setAttribute("y2", "10");
+    caret.setAttribute("stroke", "black");
+    return caret;
+  }
+  function _positionSvg(sample, baseline, shift, host) {
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    Object.assign(svg.style, { position: "absolute", left: "0", top: "0" });
+    const group = document.createElementNS(svg.namespaceURI, "g");
+    group.setAttribute("transform", `translate(${400 + shift} ${baseline})`);
+    const text = document.createElementNS(svg.namespaceURI, "text");
+    _applyAttributes(text, sample.attributes);
+    text.style.letterSpacing = "0px";
+    sample.spans.forEach((span) => {
+      const child = document.createElementNS(svg.namespaceURI, "tspan");
+      child.textContent = span.text;
+      child.setAttribute("x", String(span.x));
+      child.setAttribute("y", String(span.y));
+      child.style.fontFamily = span.fontFamily;
+      child.style.fontWeight = String(span.fontWeight);
+      child.style.whiteSpace = "pre";
+      child.style.letterSpacing = `${span.letterSpacing}px`;
+      text.append(child);
+    });
+    const caret = _createCaret(sample, svg.namespaceURI);
+    group.append(text, caret);
+    svg.append(group);
+    host.append(svg);
+    const transform = text.getScreenCTM();
+    const spans = Array.from(text.children).map((child) => {
+      const point = child.getStartPositionOfChar(0);
+      return new DOMPoint(point.x, point.y).matrixTransform(transform).x - 400;
+    });
+    const first = text.getStartPositionOfChar(0);
+    const last = text.getEndPositionOfChar(sample.text.length - 1);
+    const start = new DOMPoint(first.x, first.y).matrixTransform(transform);
+    const end = new DOMPoint(last.x, last.y).matrixTransform(transform);
+    const caretPoint = new DOMPoint(caret.x1.baseVal.value, 0).matrixTransform(
+      caret.getScreenCTM(),
+    );
+    return {
+      start: start.x - 400,
+      end: end.x - 400,
+      baseline: start.y,
+      spans,
+      caret: caretPoint.x - 400,
+    };
+  }
+  /** Paint adapter spans in independent HTML/SVG hosts at explicit baselines. */
+  function measurePositioned(sample, baseline, anchor) {
+    const host = document.querySelector("#samples");
+    host.replaceChildren();
+    const shift =
+      anchor === "middle"
+        ? -sample.advance / 2
+        : anchor === "end"
+          ? -sample.advance
+          : 0;
+    return {
+      html: _positionHtml(sample, baseline, shift, host),
+      svg: _positionSvg(sample, baseline, shift, host),
+      supported:
+        CSS.supports("text-box-trim", "trim-end") &&
+        CSS.supports("text-box-edge", "text alphabetic"),
+    };
+  }
+  /** The explicit tab policy uses browser glyph advances, not CSS tab minima. */
+  function measureLiteralTabs(sample) {
+    const context = document.createElement("canvas").getContext("2d");
+    context.font = `${sample.attributes.fontWeight} ${sample.attributes.fontSize}px ${sample.attributes.fontFamily}`;
+    context.fontKerning = "none";
+    const stop = 4 * context.measureText(" ").width;
+    let width = 0;
+    const positions = Array.from(sample.text).map((character) => {
+      const start = width;
+      width =
+        character === "\t"
+          ? (Math.floor(width / stop) + 1) * stop
+          : width + context.measureText(character).width;
+      return start;
+    });
+    return { width, positions };
+  }
+</script>

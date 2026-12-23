@@ -1,8 +1,7 @@
-import { Motion } from "../../../../motion";
-import { LabelSlots } from "../../../primitives/LabelSlots/LabelSlots";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getPickerGroupsFromInput } from "../getPickerGroupsFromInput";
 import { PickerCalculationResult } from "./PickerCalculationResult";
+import { PickerCountSteps } from "./PickerCountSteps";
 import type { Input } from "../GroupedValuePicker.schema";
 import type { ReactNode } from "react";
 
@@ -30,29 +29,7 @@ export function PickerCalculation({
         groups={groups}
         isMode={isMode}
       />
-      {input.rule === "count" && frame >= 94 && frame < 105
-        ? input.observations
-            .filter(({ value }) => {
-              return value !== null;
-            })
-            .map((observation, index) => {
-              return (
-                <g
-                  key={observation.id}
-                  opacity={Motion.ramp({
-                    frame,
-                    at: 94,
-                    dur: motion.chip,
-                    easing: motion.reveal.easing,
-                  })}
-                >
-                  <LabelSlots
-                    labels={[["↦ 1", 56 + index * 144, 402, 128, 12, 1]]}
-                  />
-                </g>
-              );
-            })
-        : null}
+      <PickerCountSteps {...{ input, frame, motion }} />
     </g>
   );
 }

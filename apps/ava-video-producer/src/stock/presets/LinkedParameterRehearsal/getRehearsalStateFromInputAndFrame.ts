@@ -10,6 +10,27 @@ const TRIAL_CUE = 84;
 const RETURN_CUE = 102;
 /** The cue the baseline is labelled restored on, once the source is back. */
 const RESTORED_CUE = 144;
+function _getTravelProgress({
+  frame,
+  motion,
+}: Readonly<{ frame: number; motion: VideoMotion }>): number {
+  // Each move lands on the cue its phase label changes on.
+  return frame <= RETURN_CUE
+    ? Motion.ramp({
+        frame,
+        at: ADVANCE_CUE,
+        dur: TRIAL_CUE - ADVANCE_CUE,
+        easing: motion.travel.easing,
+      })
+    : 1 -
+        Motion.ramp({
+          frame,
+          at: RETURN_CUE,
+          dur: RESTORED_CUE - RETURN_CUE,
+          easing: motion.travel.easing,
+        });
+}
+
 /**
  * The source advances to its authored trial and returns to the exact
  * baseline.
@@ -18,40 +39,30 @@ export function getRehearsalStateFromInputAndFrame({
   frame,
   input,
   motion,
+  skipUnsupportedProgress = false,
 }: Readonly<{
   frame: number;
   input: Input;
   motion: VideoMotion;
+  skipUnsupportedProgress?: boolean;
 }>): {
-  value: number;
-  label: string;
+  value: number | undefined;
+  phaseField: keyof Input["phaseLabels"];
 } {
-  // Each move lands on the cue its phase label changes on.
-  const progress =
-    frame <= RETURN_CUE
-      ? Motion.ramp({
-          frame,
-          at: ADVANCE_CUE,
-          dur: TRIAL_CUE - ADVANCE_CUE,
-          easing: motion.travel.easing,
-        })
-      : 1 -
-        Motion.ramp({
-          frame,
-          at: RETURN_CUE,
-          dur: RESTORED_CUE - RETURN_CUE,
-          easing: motion.travel.easing,
-        });
-  const value = interpolateFiniteRange({
-    from: input.source.baseline,
-    to: input.source.trial,
-    progress,
-  });
-  const label =
+  const progress = _getTravelProgress({ frame, motion });
+  const phaseField =
     frame < TRIAL_CUE
-      ? input.phaseLabels.baseline
+      ? "baseline"
       : frame < RESTORED_CUE
-        ? input.phaseLabels.trial
-        : input.phaseLabels.restored;
-  return { value, label };
+        ? "trial"
+        : "restored";
+  const value =
+    skipUnsupportedProgress && !(progress >= 0 && progress <= 1)
+      ? undefined
+      : interpolateFiniteRange({
+          from: input.source.baseline,
+          to: input.source.trial,
+          progress,
+        });
+  return { value, phaseField };
 }

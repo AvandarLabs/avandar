@@ -1,5 +1,6 @@
 import { StockRect } from "../../primitives/StockRect";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { PoolBalance } from "./PoolBalance";
 import type { getAllocationTokensFromInputAndFrame } from "./getAllocationTokensFromInputAndFrame";
 import type { Input } from "./PooledDonorAllocation.schema";
 import type { ReactNode } from "react";
@@ -34,17 +35,10 @@ export function FundingPool({
         stroke={graphicTokens.color.inactive}
       />
       {input.showAllocationTotals ? (
-        <text
-          data-pool-balance={remaining}
-          x={220}
-          y={277}
-          fill={accent}
-          fontSize={graphicTokens.text.graphic.secondary.fontSize}
-          fontFamily={graphicTokens.text.graphic.secondary.fontFamily}
-          fontWeight={graphicTokens.text.graphic.secondary.fontWeight}
-        >
-          {remaining}
-        </text>
+        <PoolBalance
+          {...{ remaining, accent, graphicTokens }}
+          total={tokens.length}
+        />
       ) : undefined}
     </g>
   );

@@ -20,13 +20,19 @@ const FADE_FRAMES = 10;
 function _createWarpLabel({
   text,
   x,
+  index,
 }: Readonly<{
   text: string;
   x: number;
+  index: number;
 }>) {
   return {
     text,
     x,
+    fit: {
+      slotId: `warp.${index}.label`,
+      fieldPath: ["warp", index, "label"],
+    },
     y: 88,
     width: 190,
     fontSize: 12 as const,
@@ -77,7 +83,7 @@ export function WeaveWarp({
         <rect data-contributor-end={contributor.id} {...end} />
       ) : undefined}
       {input.showLabels ? (
-        <FitText {..._createWarpLabel({ text: contributor.label, x })} />
+        <FitText {..._createWarpLabel({ text: contributor.label, x, index })} />
       ) : undefined}
     </g>
   );

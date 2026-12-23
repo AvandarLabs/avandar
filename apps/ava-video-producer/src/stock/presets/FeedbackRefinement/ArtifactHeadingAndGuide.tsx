@@ -20,6 +20,7 @@ export function ArtifactHeadingAndGuide(options: Readonly<Props>): ReactNode {
   return (
     <>
       <FitText
+        fit={{ slotId: "artifactLabel", fieldPath: ["artifactLabel"] }}
         text={options.input.artifactLabel}
         x={80}
         y={76}

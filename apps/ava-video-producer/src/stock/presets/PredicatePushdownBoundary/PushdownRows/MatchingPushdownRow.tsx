@@ -18,6 +18,7 @@ export function MatchingPushdownRow(props: Readonly<Props>): ReactNode {
     <PushdownRow
       key={props.row.id}
       row={props.row}
+      rowIndex={props.input.rows.indexOf(props.row)}
       x={Motion.mix({ t: props.travel, from: 64, to: 580 })}
       y={Motion.mix({
         t: props.settle,

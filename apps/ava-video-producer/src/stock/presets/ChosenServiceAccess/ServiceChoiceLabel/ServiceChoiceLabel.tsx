@@ -16,6 +16,7 @@ export function ServiceChoiceLabel({
         <g data-choice-label>
           <FitText
             text={input.labels.choice}
+            fit={{ slotId: "labels.choice", fieldPath: ["labels", "choice"] }}
             x={x}
             y={50}
             width={260}

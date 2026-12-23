@@ -17,8 +17,8 @@ export function HingedSheet({
   return (
     <g data-hinge={isHinge} transform={`matrix(1 0 0 ${scale} 0 0)`}>
       <StockRect
-        width={390}
-        height={39}
+        width={ExpectedSheetShared.WIDTH}
+        height={ExpectedSheetShared.HEIGHT}
         rx={scales.corner(ExpectedSheetShared.SHEET_CORNER)}
         fill={accent}
         fillOpacity={scales.wash(atomic.opacity["6"])}

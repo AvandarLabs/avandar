@@ -1,5 +1,6 @@
 import { FitText } from "../../primitives/FitText/FitText";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import type { StockTextRectangle } from "../../contracts/stockTextLayout/stockTextLayout.types";
 import type { Input } from "./SharedFoundation.schema";
 import type { ReactNode } from "react";
 /** Inputs for ApproachTrait. */
@@ -8,6 +9,7 @@ type Props = {
   approach: Input["approaches"][number];
   index: number;
   x: number;
+  bounds: StockTextRectangle;
   showTrait: boolean;
 };
 /** A distinguishing trait stays attached to its approach during the reveal. */
@@ -16,6 +18,7 @@ export function ApproachTrait({
   approach,
   index,
   x,
+  bounds,
   showTrait,
 }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
@@ -28,6 +31,11 @@ export function ApproachTrait({
       >
         <FitText
           text={approach.distinction}
+          fit={{
+            slotId: `approaches.${index}.distinction`,
+            fieldPath: ["approaches", index, "distinction"],
+            bounds,
+          }}
           x={x + 180}
           y={285}
           width={320}

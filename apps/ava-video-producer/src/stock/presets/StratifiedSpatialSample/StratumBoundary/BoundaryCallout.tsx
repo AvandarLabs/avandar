@@ -1,5 +1,6 @@
 import { SketchedShape } from "../../../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { BoundaryOrdinal } from "./BoundaryOrdinal";
 import { type Props } from "./StratumBoundaryShared.types";
 import type { ReactNode } from "react";
 /** The callout from the boundary's first corner to its key at the map edge. */
@@ -28,17 +29,7 @@ export function BoundaryCallout({
           motion.ramp(frame, 18, motion.hero, motion.entrance.easing)
         }
       />
-      <text
-        x={70 + index * 120}
-        y={468}
-        textAnchor="middle"
-        fill={color}
-        fontSize={tokens.text.graphic.data.fontSize}
-        fontFamily={tokens.text.graphic.data.fontFamily}
-        fontWeight={tokens.text.graphic.data.fontWeight}
-      >
-        {index + 1}
-      </text>
+      <BoundaryOrdinal {...{ index, color }} />
     </>
   );
 }

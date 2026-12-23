@@ -18,6 +18,7 @@ import {
 } from "../../../videoTheme/TokenUsage/TokenUsage";
 import { VideoEffectFilters } from "../../../videoTheme/VideoEffectFilters/VideoEffectFilters";
 import { useVideoThemeContext } from "../../../videoTheme/videoThemeHelpers";
+import { getFontSizeFromStep } from "../getFontSizeFromStep";
 import type {
   ResolvedVideoComponents,
   ResolvedVideoSemantic,
@@ -101,11 +102,7 @@ function _getFontSizeFromStep({
   theme: Pick<ResolvedVideoTheme, "mantine">;
   step: string;
 }>): number {
-  const size = theme.mantine.fontSizes[step];
-  if (size === undefined) {
-    throw new Error(`fontSizes.${step} is not a step of the type scale`);
-  }
-  return Number.parseFloat(size);
+  return getFontSizeFromStep({ fontSizes: theme.mantine.fontSizes, step });
 }
 /**
  * A step of the surrounding theme's type scale in pixels, for a stock

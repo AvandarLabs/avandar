@@ -19,6 +19,7 @@ type Presentation = {
   tokens: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>;
   scales: ReturnType<typeof GraphicThemeHooks.useGraphicShapeScales>;
   y: number;
+  index: number;
   turn: number;
   width: number;
 };
@@ -45,5 +46,5 @@ export function useConsentSlipPresentation({
     motion,
   });
   const width = 460 * (0.12 + 0.88 * Math.abs(2 * turn - 1));
-  return { input, accent, permission, tokens, scales, y, turn, width };
+  return { input, accent, permission, tokens, scales, y, index, turn, width };
 }

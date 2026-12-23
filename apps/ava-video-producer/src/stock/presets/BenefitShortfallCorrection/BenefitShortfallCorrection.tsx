@@ -8,6 +8,16 @@ import type { Input } from "./BenefitShortfallCorrection.schema";
 import type { ReactNode } from "react";
 
 type Props = GraphicProps & { input: Input };
+const CAPTION_FITS = [
+  { slotId: "exampleLabel", fieldPath: ["exampleLabel"] },
+  {
+    slotId: "people.participant",
+    fieldPath: ["people", "participant"],
+  },
+  { slotId: "people.worker", fieldPath: ["people", "worker"] },
+  { slotId: "unitLabel", fieldPath: ["unitLabel"] },
+];
+
 /** Original, correction and unresolved units remain separately inspectable. */
 export function BenefitShortfallCorrection({
   frame,
@@ -18,6 +28,7 @@ export function BenefitShortfallCorrection({
   return (
     <g>
       <LabelSlots
+        fits={CAPTION_FITS}
         labels={[
           [input.exampleLabel, 48, 38, 864, 18, 1],
           [input.people.participant, 48, 84, 330, 14, 3],

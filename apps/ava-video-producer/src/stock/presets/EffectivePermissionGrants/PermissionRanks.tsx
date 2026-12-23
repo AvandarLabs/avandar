@@ -24,6 +24,7 @@ export function PermissionRanks({ input }: Readonly<Props>): ReactNode {
               stroke={tokens.color.line}
             />
             <LabelSlots
+              fits={[{ slotId: `labels.${role}`, fieldPath: ["labels", role] }]}
               labels={[
                 [
                   input.labels[role],

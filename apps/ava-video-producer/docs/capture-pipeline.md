@@ -53,10 +53,10 @@ Product-specific captures remain local under ignored `out/`.
 
 ## Reuse an existing Playwright browser
 
-The exported function accepts a native Playwright `Browser`, including the
-browser supplied by an authorized Playwright MCP script. It creates isolated
-contexts and leaves the caller's browser open. Do not pass a persistent user
-profile or another app's authenticated context.
+The exported function accepts a native Playwright `Browser` that the caller
+already launched. It creates isolated contexts and leaves the caller's
+browser open. Do not pass a persistent user profile or another app's
+authenticated context.
 
 ```ts
 // Run from a TypeScript script loaded with `node --import tsx`.

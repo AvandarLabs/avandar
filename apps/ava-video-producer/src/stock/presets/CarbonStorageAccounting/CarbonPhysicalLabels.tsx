@@ -21,11 +21,12 @@ export function CarbonPhysicalLabels({ input }: Readonly<Props>): ReactNode {
   ];
   return (
     <g>
-      {copies.map(([text, x, y, width, maxLines, anchor]) => {
+      {copies.map(([text, x, y, width, maxLines, anchor], index) => {
         return (
           <FitText
             key={`${x}:${y}`}
             text={text}
+            fit={PHYSICAL_LABEL_FITS[index]}
             x={x}
             y={y}
             width={width}
@@ -40,3 +41,22 @@ export function CarbonPhysicalLabels({ input }: Readonly<Props>): ReactNode {
     </g>
   );
 }
+
+const PHYSICAL_LABEL_FITS = [
+  { slotId: "copy.air", fieldPath: ["copy", "air"] },
+  { slotId: "copy.capture", fieldPath: ["copy", "capture"] },
+  {
+    slotId: "capture.capturedTonnesCO2",
+    fieldPath: ["capture", "capturedTonnesCO2"],
+  },
+  { slotId: "copy.capturedMassUnit", fieldPath: ["copy", "massUnit"] },
+  { slotId: "copy.released", fieldPath: ["copy", "released"] },
+  {
+    slotId: "capture.releasedTonnesCO2",
+    fieldPath: ["capture", "releasedTonnesCO2"],
+  },
+  { slotId: "copy.releasedMassUnit", fieldPath: ["copy", "massUnit"] },
+  { slotId: "copy.retained", fieldPath: ["copy", "retained"] },
+  { slotId: "capture.retainedTonnesCO2", fieldPath: ["capture"] },
+  { slotId: "copy.retainedMassUnit", fieldPath: ["copy", "massUnit"] },
+] as const;

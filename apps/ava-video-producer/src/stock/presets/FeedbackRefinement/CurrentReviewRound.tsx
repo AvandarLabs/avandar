@@ -24,6 +24,10 @@ export function CurrentReviewRound(options: Readonly<Props>): ReactNode {
     <>
       {options.input.showRoundLabels ? (
         <FitText
+          fit={{
+            slotId: `rounds.${options.state.roundIndex}.label`,
+            fieldPath: ["rounds", options.state.roundIndex, "label"],
+          }}
           text={options.state.round.label}
           x={options.state.x + 150}
           y={208}

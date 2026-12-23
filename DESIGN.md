@@ -333,7 +333,7 @@ Five durations (`instant` 80ms, `fast` 140ms, `normal` 200ms, `moderate` 270ms, 
 - **Do** put every app view inside `AppSlate` so it gets the slate, the toolbar, and the gutter.
 - **Do** pair an `--ava-border-*` token with the matching `--ava-surface-*` token and an elevation step, rather than picking neutral shades by hand.
 - **Do** default to `radius="sm"` (6px) and `color="neutral"`, and spend Brand Blue only on filled actions, current selection, and focus.
-- **Do** call a County a County and a case type a case type. Use the user's nouns in every label, placeholder, and empty state. This extends to internal entity names that differ from what a user thinks they're doing: a Postgres connector's saved credential is a "connection" in the schema, but the user is "adding a database," never "creating a connection" - write for a low-tech (not non-tech) audience's mental model, and let each connector pick its own noun (see `AGENTS.md`'s "Copy and nomenclature").
+- **Do** call a County a County and a case type a case type. Use the user's nouns in every label, placeholder, and empty state. This extends to internal entity names that differ from what a user thinks they're doing: a Postgres connector's saved credential is a "connection" in the schema, but the user is "adding a database," never "creating a connection" - write for a low-tech (not non-tech) audience's mental model, and let each connector pick its own noun (see "Word copy for what the user is doing" in `docs/rules/i18n.md`).
 - **Do** use the Data Sources list pane as the spatial template for any new master-detail surface.
 - **Do** keep empty states instructional: what this is, and the one next move.
 - **Do** let `--mantine-scale` handle tablet sizing.
