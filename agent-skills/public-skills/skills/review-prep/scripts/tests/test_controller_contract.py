@@ -20,7 +20,7 @@ DISPATCH_RECORD_DIR = SCRIPTS_DIR / "dispatch-record"
 CONTRACT = SKILL_DIR / "contracts" / "orchestration.md"
 INDEPENDENT_READERS = ("background", "clarity", "content-review", "style")
 # The order one round can start every role in, each after its predecessor.
-ROUND_ORDER = ("author", "background", "clarity", "reviser", "content-review", "style", "thread-writer")
+ROUND_ORDER = ("author", "background", "clarity", "reviser", "content-review", "open-questions", "style", "thread-writer")
 PASS_IDS = {
     "pass-background.md": ("B1",),
     "pass-clarity.md": ("P1", "H1", "Q1", "U1"),
@@ -149,6 +149,11 @@ class RoleTableTests(unittest.TestCase):
                 brief_text = Path(started_by_role[role]["brief"]).read_text(encoding="utf-8")
                 self.assertNotIn("intent brief", " ".join(brief_text.lower().split()))
 
+    def test_the_open_questions_role_is_told_what_was_decided(self) -> None:
+        rows = table_rows(section(self.contract, "What each role is told"))
+        received_by_role = {row[0].strip("`"): row[1] for row in rows}
+        self.assertIn("intent brief", received_by_role.get("open-questions", ""))
+
     def test_the_contract_states_the_record_limits(self) -> None:
         self.assertIn(f"at most {dispatch_rules.MAX_ATTEMPTS} attempts", self.contract)
         self.assertIn(f"at most {dispatch_rules.MAX_DISPATCHES} dispatches", self.contract)
@@ -202,6 +207,12 @@ class ModelNameTests(unittest.TestCase):
         self.assertIn('`model="sonnet"`, `effort="medium"`', routing)
         self.assertIn('`model="opus"`, `effort="high"`', routing)
         self.assertIn("Never use max effort", routing)
+
+    def test_open_questions_run_two_effort_steps_above_the_controller(self) -> None:
+        routing = " ".join(section(CONTRACT.read_text(encoding="utf-8"), "Subagent model and effort").split())
+        self.assertIn("two effort steps above the controller's effort", routing)
+        self.assertIn("capped one level below max", routing)
+        self.assertIn("On Muse Code the cap is max", routing)
 
     def test_the_pattern_catches_model_names_but_not_product_names(self) -> None:
         self.assertTrue(MODEL_NAME_RE.search("launch it on Sonnet at high"))

@@ -18,7 +18,9 @@ its steps 2 to 8.
 `save-artifact.py`; set viewed state through the review store helper; write
 the plan, the captures, the app notes, and the draft at the paths the brief
 names in the scratch directory. Never write a thread, the published
-walkthrough, a source file, or Git state.
+walkthrough, a source file, Git state, or an open question: the
+[`open-questions` role](open-questions.md) is the only writer of
+[open questions](../walkthrough/structure.md#open-questions).
 
 **The intent brief** holds what the controller's session knows about the
 change: what it is for, what was decided, and what was left out. It is
@@ -66,6 +68,8 @@ It writes its details to the report file and returns:
 - in the small pass tier, the units Background technical context includes
   and the ones it left out, with reasons, and the glossary's term count,
 - every plan answer it cut, with the reason,
+- each choice that may still be open, as a candidate for `open-questions`, or
+  none,
 - the captures it took, any it left out as blocked, and whether it left the
   app running,
 - every disagreement between the intent brief and the code,

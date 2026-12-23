@@ -12,9 +12,11 @@ directory this script creates gets mode 0700.
 
 Usage:
   python3 save-artifact.py [--repo <path>] --comparison <c> <artifact> <source-path | ->
+  python3 save-artifact.py [--repo <path>] --comparison <c> --check <artifact> <source-path | ->
   python3 save-artifact.py [--repo <path>] --comparison <c> --assets-dir
 
 Prints {"written": [<absolute paths>]} on stdout, or the assets directory.
+--check applies the same validation and writes nothing.
 Exit 0 on success, 1 on a validation or runtime error, 2 on a usage error.
 """
 
@@ -51,6 +53,7 @@ EXAMPLES = """artifacts:
 examples:
   python3 save-artifact.py --comparison develop guide.json /tmp/guide.json
   python3 save-artifact.py --comparison . summary.md - < /tmp/summary.md
+  python3 save-artifact.py --comparison develop --check walkthrough.md /tmp/walkthrough.md
   python3 save-artifact.py --comparison develop --assets-dir
 """
 
@@ -410,6 +413,8 @@ def save(args: argparse.Namespace, stdin: TextIO, env: Mapping[str, str]) -> lis
         ensure_private_dirs(assets_dir, state_root)
         return [assets_dir]
     outputs = build_outputs(args.artifact, read_source(args.source, stdin), paths, args.repo, env)
+    if args.check:
+        return []
     ensure_private_dirs(Path(paths["reviewDir"]), state_root)
     for target, _ in outputs:
         check_artifact_path(target, state_root)
@@ -433,6 +438,7 @@ def build_parser() -> _Parser:
     parser.add_argument("--repo", metavar="<path>", help="repository to resolve (default: current directory)")
     parser.add_argument("--comparison", required=True, metavar="<c>", help="., working, staged, or a base ref")
     parser.add_argument("--assets-dir", action="store_true", help="create <reviewDir>/walkthrough-assets/ and print its path")
+    parser.add_argument("--check", action="store_true", help="validate <source-path> as <artifact> and write nothing")
     parser.add_argument("artifact", nargs="?", metavar="<artifact>", help="the review file to save")
     parser.add_argument("source", nargs="?", metavar="<source-path | ->", help="file holding the content, or - for stdin")
     return parser
@@ -441,7 +447,7 @@ def build_parser() -> _Parser:
 def usage_problem(args: argparse.Namespace) -> str | None:
     """Return a usage error message, or None when the arguments fit one form."""
     if args.assets_dir:
-        return "--assets-dir takes no <artifact> or <source-path>." if args.artifact or args.source else None
+        return "--assets-dir takes no <artifact>, <source-path>, or --check." if args.artifact or args.source or args.check else None
     if args.artifact == "guide.md":
         return "guide.md is rendered from guide.json and cannot be saved directly; save guide.json instead."
     if args.artifact not in ARTIFACTS:
@@ -473,7 +479,7 @@ def main(
         emit_error(err, str(exc), f"Run python3 {PROGRAM_NAME} --help for usage.")
         err.write(parser.format_usage())
         return 2
-    err.write(f"⏳ Saving {'walkthrough-assets/' if args.assets_dir else args.artifact} for comparison {args.comparison}...\n")
+    err.write(f"⏳ {'Checking' if args.check else 'Saving'} {'walkthrough-assets/' if args.assets_dir else args.artifact} for comparison {args.comparison}...\n")
     try:
         written = save(args, sys.stdin if stdin is None else stdin, dict(os.environ if env is None else env))
     except ArtifactError as exc:
@@ -485,7 +491,7 @@ def main(
         emit_error(err, f"Write failed: {exc}", "Check permissions on the review directory and retry.")
         return 1
     out.write(f"{written[0]}\n" if args.assets_dir else json.dumps({"written": [str(path) for path in written]}) + "\n")
-    err.write(_paint(err, "1;32", f"✅ Saved {len(written)} path(s).") + "\n")
+    err.write(_paint(err, "1;32", f"✅ {args.artifact} passes. Nothing was written." if args.check else f"✅ Saved {len(written)} path(s).") + "\n")
     return 0
 
 

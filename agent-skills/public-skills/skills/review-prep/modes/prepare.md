@@ -82,16 +82,20 @@ writes none of the artifacts.
    and which pass tier the round runs.
    The same dispatch writes the plan, the captures, and the draft, by steps 2
    to 8 of [Walkthrough](walkthrough.md).
-3. **Run steps 9 to 12 of [Walkthrough](walkthrough.md):** the review
-   passes the pass tier runs, each in its own subagent, your decision on each
-   result, the style confirmation when one is owed, and publishing.
+3. **Run steps 9 to 13 of [Walkthrough](walkthrough.md):** the review
+   passes the pass tier runs and the `open-questions` dispatch, each in its own
+   subagent, your decision on each result, the style confirmation when one is
+   owed, and publishing.
 4. **Dispatch the thread writer,** per
    [`roles/thread-writer.md`](../roles/thread-writer.md), telling it that
    this round wrote the walkthrough. Give it the `pendingThreads` path from
    `start`. Check coverage with the pending batch per
    [Acceptance checks](../contracts/orchestration.md#acceptance-checks).
-   Continue only when `finish` returns `done` and `acceptedThreads`.
-   If the draft changed, publish it again and render the PDF per step 12 of
+   Continue only when `finish` returns `done` and `acceptedThreads`. A wrong
+   claim it reports in an
+   [open question](../walkthrough/structure.md#open-questions) goes to a new
+   `open-questions` dispatch.
+   If the draft changed, publish it again and render the PDF per step 13 of
    [Walkthrough](walkthrough.md) before appending the accepted batch once.
 
    ```bash

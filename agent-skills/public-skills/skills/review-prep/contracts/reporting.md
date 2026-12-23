@@ -57,7 +57,7 @@ applies:
   write.
 
 When this run wrote the walkthrough, follow the summary with the walkthrough
-report from step 13 of [Walkthrough](../modes/walkthrough.md), which gives the
+report from step 14 of [Walkthrough](../modes/walkthrough.md), which gives the
 dispatch table from
 [The record](orchestration.md#the-record) just before its closing table of
 paths. Its words come from `wc -w` on the published walkthrough, and its pages

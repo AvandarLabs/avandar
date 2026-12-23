@@ -308,6 +308,11 @@ the walkthrough stands alone.
 
 ## Open questions
 
+Only the [`open-questions` role](../roles/open-questions.md) writes this
+section, and in the short form the `Questions for the reviewer:` list. The
+author, the controller, the reviser, and the review passes never add a
+question, a recommendation, or an alternative.
+
 This section is optional. A walkthrough without it is complete, so never look
 for a question to fill it. With no genuine question, leave out the heading (in
 the short form, the `Questions for the reviewer:` lead-in) and everything

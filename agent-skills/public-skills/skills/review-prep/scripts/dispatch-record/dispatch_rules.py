@@ -18,6 +18,7 @@ ROLES: dict[str, tuple[str, str]] = {
     "clarity": ("reader", "walkthrough/pass-clarity.md"),
     "reviser": ("author", "roles/reviser.md"),
     "content-review": ("verifier", "walkthrough/pass-content-review.md"),
+    "open-questions": ("author", "roles/open-questions.md"),
     "style": ("reader", "walkthrough/pass-style-check.md"),
     "thread-writer": ("author", "roles/thread-writer.md"),
 }
@@ -36,7 +37,7 @@ ROUTES = ("tier", "retry", "escalation")
 PASS_TIERS = ("small", "full")
 _SMALL_TIER_SKIPPED_ROLES = ("background", "clarity")
 
-# A pass may start only after the role it follows has finished `done`, and,
+# A dispatch may start only after the role it follows has finished `done`, and,
 # where a second role is named, after a `done` of that second role. The
 # content review checks the first reviser's rewrites, so it waits for a
 # reviser that finished after the clarity pass.
@@ -44,7 +45,8 @@ _PREDECESSORS: dict[str, tuple[str, str | None]] = {
     "background": ("author", None),
     "clarity": ("background", None),
     "content-review": ("reviser", "clarity"),
-    "style": ("content-review", None),
+    "open-questions": ("content-review", None),
+    "style": ("open-questions", None),
 }
 
 
@@ -78,6 +80,10 @@ def _predecessor_for(record: dict[str, Any], role: str) -> tuple[str, str | None
     """
     if role == "content-review" and record["passTier"] == "small":
         return ("author", None)
+    # Open questions are optional, so a round that can no longer ask for them
+    # still gets its style check.
+    if role == "style" and _attempt_for(record, "open-questions") > MAX_ATTEMPTS:
+        return _PREDECESSORS["open-questions"]
     return _PREDECESSORS.get(role)
 
 
