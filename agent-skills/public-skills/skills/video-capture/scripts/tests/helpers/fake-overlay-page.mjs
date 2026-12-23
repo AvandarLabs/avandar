@@ -60,6 +60,11 @@ class FakeElement {
     return this.children.at(-1) ?? null;
   }
 
+  get isConnected() {
+    const parent = this.parentElement ?? this.host;
+    return parent ? parent.isConnected : this.localName === "body";
+  }
+
   getRootNode() {
     return this.parentElement?.getRootNode() ?? this;
   }
@@ -149,9 +154,27 @@ class FakeElement {
   }
 
   attachShadow({ mode }) {
-    this.shadow = new FakeElement({ tagName: "shadow-root" });
+    this.shadow = new FakeElement({ tagName: "shadow-root", host: this });
     this.shadowMode = mode;
     return this.shadow;
+  }
+
+  /** Counts how often the element went on top of the browser's top layer. */
+  showPopover() {
+    if (this.popover !== "manual" || this.isPopoverOpen) {
+      throw new Error("InvalidStateError: not a closed manual popover");
+    }
+    this.isPopoverOpen = true;
+    this.numTimesRaised = (this.numTimesRaised ?? 0) + 1;
+  }
+
+  hidePopover() {
+    this.isPopoverOpen = false;
+  }
+
+  /** Supports only `:popover-open`. */
+  matches(selector) {
+    return selector === ":popover-open" && Boolean(this.isPopoverOpen);
   }
 
   scrollTo({ left, top }) {
@@ -247,14 +270,17 @@ function _createStorageSpy(accesses) {
   );
 }
 
-function _createFakeDocument({ body, isLoading, loadListeners }) {
+function _createFakeDocument({ body, isLoading, hasPopovers, loadListeners }) {
+  const popoverSupport = hasPopovers ? {} : { showPopover: undefined };
   return {
     readyState: isLoading ? "loading" : "complete",
     body: isLoading ? null : body,
     addEventListener: (_type, listener) => {
       loadListeners.push(listener);
     },
-    createElement: (tagName) => createFakeElement({ tagName }),
+    createElement: (tagName) => {
+      return createFakeElement({ tagName, ...popoverSupport });
+    },
     createElementNS: (namespaceURI, tagName) => {
       return createFakeElement({ tagName, namespaceURI });
     },
@@ -282,23 +308,36 @@ function _createFakeMutationObserverClass(observers) {
  * Runs an overlay script in a new fake page, seeded with the recorder's `seed`
  * if there is one. With `isLoading`, the page has no body until `addBody(seed)`
  * is called, and `finishLoading()` ends the load. Call `notifyObservers()`
- * after changing the body. In the result, `getNodes(id)` lists what is drawn
+ * after changing the body, and `dispatchWindowEvent(type)` for an event on its
+ * window. `hasPopovers: false` stands for an older browser. In the result, `getNodes(id)` lists what is drawn
  * under an annotation ID such as "caption", and `getZoomScope(id)` is the
  * shadow root that holds one zoom's copy.
  */
 export function runOverlayInFakePage(
   overlayScript,
-  { seed, isLoading = false } = {},
+  { seed, isLoading = false, hasPopovers = true } = {},
 ) {
   const body = new FakeElement({ tagName: "body" });
   const loadListeners = [];
+  const windowListeners = [];
   const observers = new Set();
   const storageAccesses = [];
   const sessionStorage = _createStorageSpy(storageAccesses);
-  const window = { __videoCaptureSeed: seed, sessionStorage };
+  const window = {
+    __videoCaptureSeed: seed,
+    sessionStorage,
+    addEventListener: (type, listener) => {
+      windowListeners.push({ type, listener });
+    },
+  };
   window.self = window;
   window.top = window;
-  const document = _createFakeDocument({ body, isLoading, loadListeners });
+  const document = _createFakeDocument({
+    body,
+    isLoading,
+    hasPopovers,
+    loadListeners,
+  });
   vm.runInNewContext(overlayScript, {
     window,
     sessionStorage,
@@ -308,6 +347,7 @@ export function runOverlayInFakePage(
     innerHeight: VIEWPORT.height,
     getComputedStyle: _getComputedStyle,
     setTimeout: () => {},
+    requestAnimationFrame: (run) => run(),
   });
   const getHost = () => body.children.find((node) => node.shadow);
   const getNodes = (id) => {
@@ -328,6 +368,13 @@ export function runOverlayInFakePage(
       notifyObservers();
     },
     notifyObservers,
+    dispatchWindowEvent: (type) => {
+      windowListeners
+        .filter((entry) => entry.type === type)
+        .forEach(({ listener }) => {
+          listener({ type });
+        });
+    },
     finishLoading: () => {
       document.readyState = "interactive";
       loadListeners.forEach((listener) => {

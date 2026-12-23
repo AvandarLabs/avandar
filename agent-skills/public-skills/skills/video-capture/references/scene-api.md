@@ -79,6 +79,11 @@ when a bug needs two users or a fresh browser.
   the clear before the beat.
 - The overlay lives in a closed shadow root, so app CSS cannot restyle
   captions or cards and overlay text or zooms never match Playwright locators.
+- The overlay draws above modal dialogs (`showModal()`), popovers and elements
+  shown full screen, and the app cannot tell. Two limits remain. A dialog opened
+  from an animation-frame callback shows for a frame or two before the overlay is
+  back on top. A full-screen element, or a popover inside a shadow root, that
+  opens without moving the focus covers the overlay until the focus next moves.
 - A zoom is a still copy of what the element looks like when `shot.zoom()` is
   called: every computed style, generated content, form values, scroll
   positions, and canvas and video pixels. Later changes in the app do not reach it. It is `inert`, has no

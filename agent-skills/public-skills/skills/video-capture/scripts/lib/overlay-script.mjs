@@ -9,6 +9,7 @@ export const MODES = ["showcase", "bug"];
  */
 const OVERLAY_PARTS = [
   "layer.js",
+  "top-layer.js",
   "captions.js",
   "annotations.js",
   "cursor.js",

@@ -4,8 +4,8 @@
 // lib/overlay-script.mjs joins the files in this folder into one IIFE that
 // first declares VIDEO_CAPTURE_MODE ("showcase" or "bug") and inlines
 // lib/placement.mjs, so chooseCaptionPlacement is in scope here. Everything is
-// drawn in one fixed, pointer-events:none layer above the app: the recorder
-// captures it, and it never blocks a real click.
+// drawn in one fixed, pointer-events:none layer above the app, including its
+// modal dialogs: the recorder captures it, and it never blocks a real click.
 //
 // The Node side calls window.__videoCapture.<method>(...) through
 // page.evaluate. Captions and labels arrive as already-escaped HTML.
@@ -16,7 +16,7 @@ const TONES = { problem: "#e03131", fine: "#2f9e44", info: "#1c7ed6" };
 const IS_BUG_MODE = VIDEO_CAPTURE_MODE === "bug";
 
 const STYLES = `
-.vc-layer{position:fixed;inset:0;pointer-events:none;color:#fff;font-size:16px;line-height:1.4;text-align:left;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+.vc-layer{display:block;position:fixed;inset:0;width:auto;height:auto;margin:0;border:0;padding:0;overflow:visible;background:none;pointer-events:none;color:#fff;font-size:16px;line-height:1.4;text-align:left;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
 *{box-sizing:border-box}
 .vc-caption{position:fixed;left:50%;transform:translateX(-50%);max-width:84%;text-align:center;transition:opacity .16s ease}
 .vc-caption.vc-showcase{background:rgba(18,18,24,.74);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:#fff;font-size:26px;font-weight:500;line-height:1.35;padding:12px 24px;border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.25);letter-spacing:.005em}
@@ -84,6 +84,7 @@ function _ensureRoot() {
   root.className = "vc-layer";
   shadow.append(style, root);
   document.body.appendChild(host);
+  _raiseLayer();
   cursor = null;
   return root;
 }

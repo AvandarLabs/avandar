@@ -50,6 +50,7 @@ function _moveHostToEnd() {
     document.body.moveBefore(host, null);
   } else {
     document.body.append(host);
+    _raiseLayer();
   }
 }
 
