@@ -109,8 +109,11 @@ function _assertGoesFromPortToPort({
     Math.hypot(first.x - 202, first.y - 275) <= 1,
     `${name}: starts at ${first.x}, ${first.y}, not at the port`,
   );
-  way.slice(1).forEach(({ at, pulse }, index) => {
+  // From its very first frame on.
+  way.forEach(({ at, pulse }) => {
     assert.ok(pulse.reach >= 3, `${name} f${at}: too small to see`);
+  });
+  way.slice(1).forEach(({ at, pulse }, index) => {
     const headway = _getHeadway(pulse) - _getHeadway(way[index].pulse);
     assert.ok(headway > 0, `${name} f${at}: ${headway}`);
   });
