@@ -28,6 +28,25 @@ function _applyPlacement({ captionNode, placement, animate }) {
   _setBrowserTimeout(setEdge, 160);
 }
 
+/**
+ * The color of each step badge in `pr` mode, in lower case. It tells a viewer
+ * whether they are looking at the old version or at the change, the way a diff
+ * does. `_renderCaption` gives the caption's edge the same color.
+ */
+const PR_BADGE_COLORS = {
+  before: TONES.problem,
+  "now works": TONES.fine,
+  changed: TONES.fine,
+  new: TONES.info,
+};
+
+/** Returns the color of a `pr` badge, or null for any other badge or mode. */
+function _getBadgeColor(step) {
+  return VIDEO_CAPTURE_MODE === "pr" && step
+    ? (PR_BADGE_COLORS[step.trim().toLowerCase()] ?? null)
+    : null;
+}
+
 function _renderCaption(animate) {
   remove("caption");
   if (!currentCaption) {
@@ -39,6 +58,10 @@ function _renderCaption(animate) {
     className: "vc-caption",
     html: `${badge}${html}`,
   });
+  const badgeColor = _getBadgeColor(step);
+  if (badgeColor) {
+    captionNode.style.setProperty("--vc-badge", badgeColor);
+  }
   _tagNodes({ nodes: [captionNode], id: "caption" });
   _applyPlacement({
     captionNode,

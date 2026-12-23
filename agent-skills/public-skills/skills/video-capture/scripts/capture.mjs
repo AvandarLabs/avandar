@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Records a scene file into a captioned mp4.
 //
-//   node capture.mjs <scene.mjs> [--out <dir>] [--mode showcase|bug] [--no-frames]
+//   node capture.mjs <scene.mjs> [--out <dir>] [--mode showcase|bug|pr] [--no-frames]
 //
 // The scene module exports:
 //   export const video = { name, mode?, viewport? }
@@ -57,7 +57,7 @@ function _readOptions() {
   });
   if (values.help || positionals.length !== 1) {
     console.log(
-      "Usage: node capture.mjs <scene.mjs> [--out <dir>] [--mode showcase|bug] [--no-frames]",
+      `Usage: node capture.mjs <scene.mjs> [--out <dir>] [--mode ${MODES.join("|")}] [--no-frames]`,
     );
     process.exit(values.help ? 0 : 2);
   }

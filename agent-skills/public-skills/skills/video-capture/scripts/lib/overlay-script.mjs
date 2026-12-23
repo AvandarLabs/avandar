@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 
 /** The modes a video can be recorded in. `showcase` is the default. */
-export const MODES = ["showcase", "bug"];
+export const MODES = ["showcase", "bug", "pr"];
 
 /**
  * The overlay's classic-script parts, in load order. Later parts call

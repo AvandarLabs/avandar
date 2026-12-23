@@ -3,7 +3,7 @@ import { callElementOverlay } from "./overlay-calls.mjs";
 import { assertSinglePage } from "./page-guards.mjs";
 import { scrollToTarget } from "./target.mjs";
 
-const DEFAULT_TONE = { showcase: "info", bug: "problem" };
+const DEFAULT_TONE = { showcase: "info", bug: "problem", pr: "info" };
 
 function _buildLabelHtml(label) {
   return label ? escapeHtml(label) : null;
