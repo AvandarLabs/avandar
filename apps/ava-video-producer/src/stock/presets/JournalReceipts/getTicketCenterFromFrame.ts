@@ -27,6 +27,12 @@ const GUTTER_X = 783;
  */
 const LEG_FRAMES = [0, 10, 15, TRAVEL_FRAMES];
 
+/**
+ * How much of a leg goes at an even pace. The rest follows the theme's curve,
+ * which alone may be as good as there well before the leg's last frame.
+ */
+const EVEN_SHARE = 0.3;
+
 function _getLegs({
   direction,
   note,
@@ -108,7 +114,8 @@ type GetTicketCenterFromFrameOptions = {
 /**
  * The middle of a compact ticket on its way from the pocket to its own note.
  * The theme's curve shapes each leg. The ticket moves on every frame of its
- * travel and lands exactly on the last one, clear of every other note and of
+ * travel, is still on its way on the last but one, and lands exactly on the
+ * last, clear of every other note and of
  * the tickets before and after it.
  */
 export function getTicketCenterFromFrame({
@@ -122,8 +129,10 @@ export function getTicketCenterFromFrame({
   const leg = elapsed <= LEG_FRAMES[1] ? 0 : elapsed <= LEG_FRAMES[2] ? 1 : 2;
   const [from, to] = [LEG_FRAMES[leg], LEG_FRAMES[leg + 1]];
   const { easing } = motion.travel;
+  const even = Math.min(1, Math.max(0, (elapsed - from) / (to - from)));
+  const themed = getSteadyProgress({ frame: elapsed, from, to, easing });
   return _getPointAlong({
     points: _getLegs({ direction, note })[leg],
-    progress: getSteadyProgress({ frame: elapsed, from, to, easing }),
+    progress: EVEN_SHARE * even + (1 - EVEN_SHARE) * themed,
   });
 }

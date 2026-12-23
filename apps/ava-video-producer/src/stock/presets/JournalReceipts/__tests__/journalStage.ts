@@ -30,6 +30,17 @@ const REVERSED: Input = {
   }),
 };
 
+/** Every word at its longest, in the widest letter all themes hold. */
+const WIDEST: Input = {
+  ...DEFAULT_INPUT,
+  entries: Array.from({ length: 5 }, (_, index) => {
+    return { id: `${"W".repeat(11)}${index + 1}`, label: "W".repeat(24) };
+  }),
+  receipts: Array.from({ length: 5 }, (_, index) => {
+    return { entryId: `${"W".repeat(11)}${index + 1}`, label: "W".repeat(20) };
+  }),
+};
+
 /** Inputs every rule is checked on, by name. */
 export const INPUTS = {
   default: DEFAULT_INPUT,
@@ -44,6 +55,8 @@ export const INPUTS = {
   changed: fixtures[3].input,
   reversed: REVERSED,
   "reversed in rows": { ...REVERSED, foldDirection: "vertical" },
+  widest: WIDEST,
+  "widest in rows": { ...WIDEST, foldDirection: "vertical" },
 } satisfies Record<string, Input>;
 
 /** Names one of the inputs above. */
@@ -66,6 +79,11 @@ const STAGE = makePresetStage<Input>({
         name,
         semantic: { motion: Object.fromEntries(steps) },
       });
+    }),
+    // Every duration endless, and a stagger of endless times nothing.
+    makeClassicTheme({
+      name: "tempo-0-together",
+      semantic: { motion: { tempo: 0, staggerScale: 0 } },
     }),
     makeClassicTheme({
       name: "clear-colors",
@@ -118,6 +136,9 @@ function _once<Value>(read: () => Value): () => Value {
 
 function _readFrame(options: Readonly<StageOptions<Input>>): JournalFrame {
   const markup = draw(options);
+  if (/NaN|Infinity/.test(markup)) {
+    throw new Error(`f${options.frame} draws something that is no number`);
+  }
   const { entries, receipts } = options.input;
   const readInk = _once(() => {
     return getPaintedInkFromMarkup(markup);
@@ -191,9 +212,16 @@ export function getCues({
   const { staggerScale, tempo } = getTheme(themeName).semantic.motion;
   const { length } = INPUTS[name].receipts;
   const widest = Math.floor(40 / Math.max(1, length - 1));
-  const step = Math.min(widest, Math.round((10 * staggerScale) / tempo));
+  // No stagger at all stays none, however slow the tempo.
+  const themed = staggerScale === 0 ? 0 : (10 * staggerScale) / tempo;
+  const step = Math.min(widest, Math.round(themed));
   const departAt = 60 + index * Math.max(10, step);
   return { departAt, dockAt: departAt + 20 };
+}
+
+/** Whether a theme draws its lines by hand. */
+export function isHandDrawn(themeName: string): boolean {
+  return getTheme(themeName).semantic.sketch.shape.roughness > 0;
 }
 
 /** The strongest opacity among some paint, 0 without any. */

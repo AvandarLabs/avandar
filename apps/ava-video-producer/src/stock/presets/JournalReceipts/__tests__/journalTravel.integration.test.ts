@@ -12,6 +12,7 @@ import {
   getCues,
   grow,
   INPUTS,
+  isHandDrawn,
   readFrame,
   testUnderEveryTheme,
   type InputName,
@@ -82,13 +83,22 @@ function _assertDocks(themeName: string): void {
         );
         assert.ok(moved > 1e-3, `${name} ${index} stops at step ${step}`);
       });
+      // Still on its way on the frame before, or it docks a frame early.
+      const [before, landed] = boxes.slice(-2);
+      const gap = Math.hypot(
+        landed.left - before.left,
+        landed.top - before.top,
+      );
+      assert.ok(gap > 1.5, `${name} ${index}: ${gap} from its dock at 19`);
       const docked = readFrame({ frame: dockAt, input, themeName });
       const box = boxes[20];
       const note = getBox(docked.notes.get(entryId)!);
-      // On the note, and no further off its edge than a line and its stray.
+      // On the note, and off its edge by 1 unit at most, or by a hand's stray.
       assert.ok(isInside(box, grow(note, 1)), `${name} ${index}: beside`);
       const edge = input.foldDirection === "horizontal" ? "bottom" : "right";
-      assert.ok(Math.abs(box[edge] - note[edge]) <= 3, `${name} ${index}`);
+      const slack = isHandDrawn(themeName) ? 3 : 1;
+      const off = Math.abs(box[edge] - note[edge]);
+      assert.ok(off <= slack, `${name} ${index}: docks ${off} off`);
     });
   });
 }

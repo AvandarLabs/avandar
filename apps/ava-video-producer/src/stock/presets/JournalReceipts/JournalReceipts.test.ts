@@ -208,7 +208,7 @@ test("both accordion directions align actual receipt geometry to its entry after
 
 test("the completed hold begins exactly when every dense receipt tab has settled", () => {
   const dense = fixtures.find(propEq("id", "dense"))!.input;
-  const [, action, hold] = journalReceiptsContract.metadata.motionBeats;
+  const [action, hold] = journalReceiptsContract.metadata.motionBeats.slice(-2);
   assert.equal(action.endFrame + 1, hold.startFrame);
   Array.from(["horizontal", "vertical"] as const).forEach((foldDirection) => {
     const input = { ...dense, foldDirection };

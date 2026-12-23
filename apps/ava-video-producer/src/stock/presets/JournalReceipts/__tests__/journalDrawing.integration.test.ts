@@ -52,6 +52,7 @@ test("the theme's stagger spreads receipts but keeps each departure apart", () =
   };
   assert.deepEqual(getSteps("classic"), [0, 10, 10, 10]);
   assert.deepEqual(getSteps("together-stagger"), [0, 10, 10, 10]);
+  assert.deepEqual(getSteps("tempo-0-together"), [0, 10, 10, 10]);
   assert.deepEqual(getSteps("wide-stagger"), [0, 30, 20, 10]);
 });
 

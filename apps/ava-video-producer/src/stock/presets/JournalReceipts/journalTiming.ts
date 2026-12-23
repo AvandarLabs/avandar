@@ -35,10 +35,10 @@ export function getDepartures({
 }: Readonly<{ numReceipts: number; motion: VideoMotion }>): number[] {
   const room = LAST_DOCK - TRAVEL_FRAMES - RECEIPT_CUE;
   const widest = Math.floor(room / Math.max(1, numReceipts - 1));
-  const stagger = Math.max(
-    STAGGER_FRAMES,
-    Math.min(widest, Math.round(motion.scaleStagger(STAGGER_FRAMES))),
-  );
+  // A tempo of 0 makes a stagger of none "not a number".
+  const themed = motion.scaleStagger(STAGGER_FRAMES);
+  const spread = Number.isNaN(themed) ? 0 : Math.round(themed);
+  const stagger = Math.max(STAGGER_FRAMES, Math.min(widest, spread));
   return Array.from({ length: numReceipts }, (_, index) => {
     return RECEIPT_CUE + index * stagger;
   });
