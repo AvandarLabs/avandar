@@ -2,6 +2,7 @@ import { VaccinationSessionBalanceTestState } from "./VaccinationSessionBalanceT
 
 const {
   render: _render,
+  makeElement: _makeElement,
   textLayoutOptions,
   getRecipientLabelBounds: _getRecipientLabelBounds,
 } = VaccinationSessionBalanceTestState;
@@ -20,6 +21,7 @@ import {
   type Input,
 } from "../../VaccinationSessionBalance.schema";
 import { assertTokensLeaveCarrierOnceFrame as _assertTokensLeaveCarrierOnceFrame } from "./assertTokensLeaveCarrierOnceFrame";
+import { mountSessionInDom } from "./mountSessionInDom";
 import { SessionRouteAssertions } from "./SessionRouteAssertions";
 import { sessionRouteInputs } from "./sessionRouteInputs";
 
@@ -162,6 +164,67 @@ test("a slow, heavy, overshooting theme keeps the clearance and reveal order", (
   });
 });
 
+test("hand-drawn walls keep the clearance and leave every label legible", () => {
+  ["rough-lines", "wildest-lines"].forEach((themeId) => {
+    SESSIONS.forEach((session) => {
+      const themed = {
+        ...session,
+        name: `${themeId} ${session.name}`,
+        themeId,
+      };
+      SessionRouteAssertions.assertClearance(themed);
+      SessionRouteAssertions.assertBandClear(themed);
+      SessionRouteAssertions.assertLabelsLegible(themed);
+    });
+  });
+});
+
+test("units never turn back under a travel curve that does", () => {
+  SESSIONS.forEach((session) => {
+    const themed = { ...session, themeId: "reversing-travel" };
+    SessionRouteAssertions.assertUnitsNeverTurnBack(themed);
+    SessionRouteAssertions.assertClearance(themed);
+  });
+});
+
+test("recipients follow the theme's list stagger and are still ready in time", () => {
+  const session = {
+    name: "six-recipients-12",
+    input: sessionRouteInputs["six-recipients-12"],
+  };
+  const getSpread = (themeId: string) => {
+    const themed = { ...session, themeId };
+    SessionRouteAssertions.assertRecipientsReadable(themed);
+    const starts = SessionRouteAssertions.getRecipientRevealStarts(themed);
+    return Math.max(...starts) - Math.min(...starts);
+  };
+  assert.equal(getSpread("together-stagger"), 0);
+  assert.equal(getSpread("classic"), 10);
+  assert.ok(getSpread("wide-stagger") > 10);
+});
+
+test("larger totals push their captions along instead of under them", () => {
+  // The widest equation leaves its caption the least room.
+  const longCopy = {
+    ...sessionRouteInputs["one-recipient-12"].copy,
+    unit: "dose units taken out of the cold box today",
+    people: "people who received at least one dose here",
+  };
+  const longest = {
+    name: "longest captions",
+    input: inputSchema.parse({
+      ...sessionRouteInputs["one-recipient-12"],
+      copy: longCopy,
+    }),
+  };
+  [...SESSIONS, longest].forEach((session) => {
+    SessionRouteAssertions.assertTextApart({
+      ...session,
+      themeId: "large-figures",
+    });
+  });
+});
+
 test("no remaining or lost unit enters the used panel", () => {
   SESSIONS.forEach(SessionRouteAssertions.assertUnusedUnitsAvoidUsedPanel);
 });
@@ -176,6 +239,10 @@ test("every recipient name is readable six frames before their first unit lands"
 
 test("loss color waits for a lost unit to reach the loss tray", () => {
   SESSIONS.forEach(SessionRouteAssertions.assertLossColorFollowsContact);
+});
+
+test("the loss tray lights up with the first lost unit inside it", () => {
+  SESSIONS.forEach(SessionRouteAssertions.assertLossBorderFollowsContact);
 });
 
 test("opening units share one color before any outcome is known", () => {
@@ -250,24 +317,20 @@ test("settled labels are never covered, crossed or overprinted", () => {
   });
 });
 
-test("seeking frames in any order draws the same picture", () => {
-  SESSIONS.forEach(({ name, input }) => {
-    const frames = [150, 44, 108, 0, 66, 43, 91, 179, 104, 88, 12, 109];
-    const forward = new Map(
-      [...frames]
-        .sort((first, second) => {
-          return first - second;
-        })
-        .map((frame) => {
-          return [frame, _render({ frame, input })];
-        }),
-    );
-    frames.forEach((frame) => {
+test("seeking one mounted session to any frame matches a fresh mount", async (context) => {
+  const frames = [150, 44, 108, 0, 66, 43, 91, 179, 104, 88, 12, 109, 28];
+  const seek = [...frames, ...[...frames].reverse()];
+  const mounted = mountSessionInDom(context);
+  await SESSIONS.reduce(async (previousSession, { name, input }) => {
+    await previousSession;
+    await seek.reduce(async (previousFrame, frame) => {
+      await previousFrame;
+      const element = _makeElement({ frame, input });
       assert.equal(
-        _render({ frame, input }),
-        forward.get(frame),
+        await mounted.draw(element),
+        await mounted.drawFresh(element),
         `${name} f${frame}`,
       );
-    });
-  });
+    }, Promise.resolve());
+  }, Promise.resolve());
 });

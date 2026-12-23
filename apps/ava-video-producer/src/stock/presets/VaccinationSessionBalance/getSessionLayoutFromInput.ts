@@ -30,7 +30,7 @@ export type SessionRecipientSlot = Input["recipients"][number] & {
   pocket: { x: number; width: number; k: number; centerX: number };
   /** `x` is the center of the label and `y` its first baseline. */
   labelSlot: { x: number; y: number; width: number };
-  revealAt: number;
+  /** Frame by which the theme's reveal must have shown them completely. */
   readyAt: number;
 };
 
@@ -51,7 +51,6 @@ const LANE_PITCH = 12;
 const TRAY_PITCH = 9;
 /** Every recipient is readable before the first unit starts its descent. */
 const RECIPIENTS_READY_AT = 89;
-const FIRST_RECIPIENT_REVEAL_AT = 66;
 const FIRST_TOTALS_FRAME = 109;
 
 /**
@@ -196,7 +195,6 @@ export function getSessionLayoutFromInput(
           y: LABEL.rowBaselines[index % LABEL.rowBaselines.length],
           width: LABEL.width,
         },
-        revealAt: FIRST_RECIPIENT_REVEAL_AT + 2 * index,
         readyAt: RECIPIENTS_READY_AT,
       };
     }),

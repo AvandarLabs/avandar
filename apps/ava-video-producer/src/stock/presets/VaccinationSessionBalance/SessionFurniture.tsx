@@ -1,9 +1,9 @@
-import { SketchedShape } from "../../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getColorFromMix } from "./getColorFromMix";
 import { getUnitPoseFromRoute } from "./getUnitPoseFromRoute";
 import { SESSION_GEOMETRY } from "./sessionGeometry.constants";
 import { SessionTray } from "./SessionTray";
+import { SessionWall } from "./SessionWall";
 import type {
   SessionLayout,
   SessionRecipientSlot,
@@ -25,13 +25,16 @@ const MAX_PANEL_CORNER = 14;
 function _getUsedPanelPath({
   recipients,
   corner,
+  give,
 }: Readonly<{
   recipients: readonly SessionRecipientSlot[];
   corner: number;
+  /** Extra room beside each opening for a hand-drawn lid. */
+  give: number;
 }>): string {
   const { left, right, bottom } = SESSION_GEOMETRY.usedPanel;
   const { unitInset, widthPerUnit } = SESSION_GEOMETRY.pocket;
-  const reach = unit.width / 2 + OPENING_MARGIN;
+  const reach = unit.width / 2 + OPENING_MARGIN + give;
   const lid = recipients
     .map(({ pocket }) => {
       const firstPortX = pocket.x + unitInset;
@@ -85,16 +88,15 @@ export function SessionFurniture({
   });
   return (
     <g>
-      <SketchedShape
-        shape={{
-          kind: "path",
-          d: _getUsedPanelPath({
+      <SessionWall
+        getPath={(give) => {
+          return _getUsedPanelPath({
             recipients: layout.recipients,
             corner: Math.min(scales.corner(12), MAX_PANEL_CORNER),
-          }),
+            give,
+          });
         }}
         profile={tokens.sketch.box}
-        fill="none"
         stroke={tokens.color.line}
         strokeWidth={scales.stroke(tokens.stroke.hairline)}
       />

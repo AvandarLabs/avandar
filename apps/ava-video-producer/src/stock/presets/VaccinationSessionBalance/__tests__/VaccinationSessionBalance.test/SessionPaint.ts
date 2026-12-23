@@ -25,6 +25,7 @@ export type PaintedStroke = {
   from: Point;
   to: Point;
   halfWidth: number;
+  color: string;
 };
 
 type SessionPaintFrame = {
@@ -38,6 +39,10 @@ type SessionPaintFrame = {
 
 type Point = { x: number; y: number };
 
+/** A stroke farther than this from a box needs no exact distance. */
+const FAR = 20;
+/** Straight pieces each curve of a hand-drawn line is read as. */
+const NUM_CURVE_PIECES = 12;
 const PERSON_GROUP =
   /<g transform="translate\((\S+) (\S+)\) scale\((\S+)\)"([^>]*)>.*?<\/g>/g;
 
@@ -53,6 +58,10 @@ function _getHalfStroke(element: string): number {
   return stroke === undefined || stroke === "none"
     ? 0
     : Number(_getAttribute({ element, name: "stroke-width" }) ?? 1) / 2;
+}
+
+function _getStrokeColor(element: string): string {
+  return _getAttribute({ element, name: "stroke" }) ?? "none";
 }
 
 function _getUnits(rects: readonly SvgPaintEnvelope[]): PaintedUnit[] {
@@ -79,7 +88,37 @@ function _getUnits(rects: readonly SvgPaintEnvelope[]): PaintedUnit[] {
     });
 }
 
-/** Straight pieces of a path. A curve contributes its control polygon. */
+/** Points along one cubic curve, close enough to stand for its ink. */
+function _getCurvePoints({
+  from,
+  values,
+}: Readonly<{ from: Point; values: readonly number[] }>): Point[] {
+  const [x1, y1, x2, y2, x, y] = values;
+  const getCoordinate = ({
+    t,
+    controls: [start, first, second, end],
+  }: Readonly<{ t: number; controls: readonly number[] }>) => {
+    const rest = 1 - t;
+    return (
+      rest ** 3 * start +
+      3 * rest ** 2 * t * first +
+      3 * rest * t ** 2 * second +
+      t ** 3 * end
+    );
+  };
+  return Array.from({ length: NUM_CURVE_PIECES }, (_, index) => {
+    const t = (index + 1) / NUM_CURVE_PIECES;
+    return {
+      x: getCoordinate({ t, controls: [from.x, x1, x2, x] }),
+      y: getCoordinate({ t, controls: [from.y, y1, y2, y] }),
+    };
+  });
+}
+
+/**
+ * Straight pieces of a path. A corner contributes its control polygon and a
+ * hand-drawn line the points along it.
+ */
 function _getPathLines(d: string): Array<{ from: Point; to: Point }> {
   const lines: Array<{ from: Point; to: Point }> = [];
   let pen: Point = { x: 0, y: 0 };
@@ -94,13 +133,18 @@ function _getPathLines(d: string): Array<{ from: Point; to: Point }> {
         .split(/[\s,]+/)
         .filter(Boolean)
         .map(Number);
-      assert.match(command, /[MLHVQ]/, `Unsupported path command ${command}`);
+      assert.match(command, /[MLHVQC]/, `Unsupported path command ${command}`);
       if (command === "H") {
         drawTo({ x: values[0], y: pen.y });
         return;
       }
       if (command === "V") {
         drawTo({ x: pen.x, y: values[0] });
+        return;
+      }
+      if (command === "C") {
+        assert.equal(values.length, 6, "One curve per command");
+        _getCurvePoints({ from: pen, values }).forEach(drawTo);
         return;
       }
       values.forEach((x, index) => {
@@ -127,7 +171,7 @@ function _getStrokes(markup: string): PaintedStroke[] {
         ? []
         : _getPathLines(_getAttribute({ element, name: "d" }) ?? "").map(
             (line) => {
-              return { ...line, halfWidth };
+              return { ...line, halfWidth, color: _getStrokeColor(element) };
             },
           );
     },
@@ -146,7 +190,7 @@ function _getStrokes(markup: string): PaintedStroke[] {
       return _getPathLines(
         `M${x} ${y} H${x + width} V${y + height} H${x} V${y}`,
       ).map((line) => {
-        return { ...line, halfWidth };
+        return { ...line, halfWidth, color: _getStrokeColor(element) };
       });
     },
   );
@@ -205,6 +249,13 @@ function _fromMarkup(markup: string): SessionPaintFrame {
   };
 }
 
+function _isPointInBox({
+  point,
+  box,
+}: Readonly<{ point: Point; box: PaintBox }>): boolean {
+  return _getPointToBox({ point, box }) === 0;
+}
+
 /** Free space between two boxes along the axis that separates them most. */
 function _getBoxGap(first: PaintBox, second: PaintBox): number {
   return Math.max(
@@ -225,46 +276,73 @@ function _getPointToBox({
   );
 }
 
-/** Free space between a box and the painted edge of a straight stroke. */
+function _getPointToSegment({
+  point,
+  segment: { from, to },
+}: Readonly<{
+  point: Point;
+  segment: Pick<PaintedStroke, "from" | "to">;
+}>): number {
+  const run = { x: to.x - from.x, y: to.y - from.y };
+  const lengthSquared = run.x ** 2 + run.y ** 2;
+  const along =
+    lengthSquared === 0
+      ? 0
+      : ((point.x - from.x) * run.x + (point.y - from.y) * run.y) /
+        lengthSquared;
+  const t = Math.min(1, Math.max(0, along));
+  return Math.hypot(point.x - from.x - run.x * t, point.y - from.y - run.y * t);
+}
+
+/**
+ * Free space between a box and the painted edge of a straight stroke. A
+ * stroke beyond `FAR` counts its extent instead, which is never farther.
+ */
 function _getStrokeGap({
   box,
   stroke,
 }: Readonly<{ box: PaintBox; stroke: PaintedStroke }>): number {
   const { from, to, halfWidth } = stroke;
-  if (from.x === to.x || from.y === to.y) {
-    const extent = {
-      left: Math.min(from.x, to.x),
-      right: Math.max(from.x, to.x),
-      top: Math.min(from.y, to.y),
-      bottom: Math.max(from.y, to.y),
-    };
-    return (
-      Math.hypot(
-        Math.max(box.left - extent.right, 0, extent.left - box.right),
-        Math.max(box.top - extent.bottom, 0, extent.top - box.bottom),
-      ) - halfWidth
-    );
+  const extent = {
+    left: Math.min(from.x, to.x),
+    right: Math.max(from.x, to.x),
+    top: Math.min(from.y, to.y),
+    bottom: Math.max(from.y, to.y),
+  };
+  const extentGap = _getBoxGap(box, extent);
+  if (extentGap > FAR) {
+    return extentGap - halfWidth;
   }
-  // Quarter-pixel samples bound a slanted stroke's distance to 0.125 px.
-  const length = Math.hypot(to.x - from.x, to.y - from.y);
-  const numSamples = Math.ceil(length * 4);
-  const distances = Array.from({ length: numSamples + 1 }, (_, index) => {
-    const t = index / numSamples;
-    return _getPointToBox({
-      box,
-      point: {
-        x: from.x + (to.x - from.x) * t,
-        y: from.y + (to.y - from.y) * t,
-      },
+  const corners = [box.left, box.right].flatMap((x) => {
+    return [box.top, box.bottom].map((y) => {
+      return { x, y };
     });
   });
-  return Math.min(...distances) - halfWidth;
+  // A stroke meets the box when their extents overlap and the stroke's line
+  // has box corners on both of its sides.
+  const sides = corners.map(({ x, y }) => {
+    return (to.x - from.x) * (y - from.y) - (to.y - from.y) * (x - from.x);
+  });
+  if (extentGap <= 0 && Math.min(...sides) <= 0 && Math.max(...sides) >= 0) {
+    return -halfWidth;
+  }
+  return (
+    Math.min(
+      _getPointToBox({ point: from, box }),
+      _getPointToBox({ point: to, box }),
+      ...corners.map((point) => {
+        return _getPointToSegment({ point, segment: stroke });
+      }),
+    ) - halfWidth
+  );
 }
 
 /** Reads the painted session geometry back out of one rendered frame. */
 export const SessionPaint = {
   /** Units, strokes, people and visible labels of one rendered frame. */
   fromMarkup: _fromMarkup,
+  /** Whether a point of a line lies inside a box or on its edge. */
+  isPointInBox: _isPointInBox,
   /** Free space between two painted boxes. Negative when they overlap. */
   getBoxGap: _getBoxGap,
   /** Free space between a painted box and a stroke's painted edge. */

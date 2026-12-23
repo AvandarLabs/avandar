@@ -1,8 +1,8 @@
 import { PersonGlyph } from "../../primitives/PersonGlyph/PersonGlyph";
-import { SketchedShape } from "../../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { SceneLabel } from "./SceneLabel";
 import { SESSION_GEOMETRY } from "./sessionGeometry.constants";
+import { SessionWall } from "./SessionWall";
 import type { SessionRecipientSlot } from "./getSessionLayoutFromInput";
 import type { ReactNode } from "react";
 
@@ -34,16 +34,20 @@ function _getRecipientFit(index: number) {
 function _getPocketPath({
   pocket,
   strokeWidth,
+  give,
 }: Readonly<{
   pocket: SessionRecipientSlot["pocket"];
   strokeWidth: number;
+  /** Extra room under the units for a hand-drawn floor. */
+  give: number;
 }>): string {
   const { unitInset, widthPerUnit } = SESSION_GEOMETRY.pocket;
-  const floorY =
+  const smoothFloorY =
     usedPanel.terminalY + unit.height / 2 + wallClearance + strokeWidth / 2;
+  const floorY = smoothFloorY + give;
   const firstUnitX = pocket.x + unitInset;
   const lastUnitX = firstUnitX + widthPerUnit * (pocket.k - 1);
-  const top = floorY - POCKET_WALL_HEIGHT;
+  const top = smoothFloorY - POCKET_WALL_HEIGHT;
   return `M${firstUnitX - POCKET_REACH} ${top} V${floorY} H${lastUnitX + POCKET_REACH} V${top}`;
 }
 
@@ -71,14 +75,15 @@ export function SessionRecipient({
   const { label, pocket, labelSlot } = recipient;
   const stroke = {
     profile: tokens.sketch.shape,
-    fill: "none",
     strokeWidth: scales.stroke(tokens.stroke.hairline),
   };
   return (
     <>
-      <SketchedShape
+      <SessionWall
         {...stroke}
-        shape={{ kind: "path", d: _getPocketPath({ pocket, ...stroke }) }}
+        getPath={(give) => {
+          return _getPocketPath({ pocket, give, ...stroke });
+        }}
         stroke={tokens.color.textMuted}
       />
       <PersonGlyph
@@ -87,9 +92,11 @@ export function SessionRecipient({
         size={PERSON.size}
         color={tokens.color.text}
       />
-      <SketchedShape
+      <SessionWall
         {...stroke}
-        shape={{ kind: "path", d: _getLeaderPath({ pocket, labelSlot }) }}
+        getPath={() => {
+          return _getLeaderPath({ pocket, labelSlot });
+        }}
         stroke={tokens.color.line}
       />
       <SceneLabel

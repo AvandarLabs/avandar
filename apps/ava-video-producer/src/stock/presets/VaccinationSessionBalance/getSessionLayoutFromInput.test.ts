@@ -148,12 +148,11 @@ test("twelve units for one or six people fit the 312 pixel pocket budget", () =>
 test("every recipient is ready six frames before their first unit lands", () => {
   [ONE_USED, DEFAULT_INPUT, SIX_PEOPLE, ONE_PERSON].forEach((input) => {
     const { units, recipients } = getSessionLayoutFromInput(input);
-    recipients.forEach(({ id, revealAt, readyAt }) => {
+    recipients.forEach(({ id, readyAt }) => {
       const firstLanding = Math.min(
         ...units.filter(propEq("recipientId", id)).map(prop("landAt")),
       );
       assert.ok(readyAt <= firstLanding - 6);
-      assert.ok(revealAt < readyAt);
     });
   });
 });

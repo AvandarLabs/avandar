@@ -9,9 +9,11 @@ type Props = { input: Input; frame: number; totalsAt: number };
 const OUTCOMES = ["administered", "remaining", "discarded"] as const;
 const EQUATION_X = 32;
 const PEOPLE_X = 596;
+const ROW_RIGHT = 942;
+const TOTALS_GAP = 10;
 
 /** Room for an equation: its digits, then its three signs and spacing. */
-function _getEquationWidth(equation: string): number {
+function _getEquationRoom(equation: string): number {
   return 18 * (equation.match(/\d/g) ?? []).length + 112;
 }
 
@@ -43,8 +45,8 @@ export function SessionTotals({
             value={equation}
             copyField="unit"
             caption={input.copy.unit}
-            captionX={EQUATION_X + _getEquationWidth(equation)}
-            captionWidth={320}
+            valueRoom={_getEquationRoom(equation)}
+            right={input.showPeopleTotal ? PEOPLE_X - TOTALS_GAP : ROW_RIGHT}
           />
         </g>
       ) : undefined}
@@ -57,8 +59,8 @@ export function SessionTotals({
             value={input.recipients.length}
             copyField="people"
             caption={input.copy.people}
-            captionX={PEOPLE_X + 30}
-            captionWidth={316}
+            valueRoom={30}
+            right={ROW_RIGHT}
           />
         </g>
       ) : undefined}

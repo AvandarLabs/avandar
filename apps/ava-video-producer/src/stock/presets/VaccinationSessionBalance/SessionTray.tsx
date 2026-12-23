@@ -1,6 +1,6 @@
-import { SketchedShape } from "../../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { SESSION_GEOMETRY } from "./sessionGeometry.constants";
+import { SessionWall } from "./SessionWall";
 import type { ReactNode } from "react";
 
 type Props = {
@@ -23,13 +23,11 @@ export function SessionTray({ tray, top, color }: Readonly<Props>): ReactNode {
   const floorY =
     tray.terminalY + unit.height / 2 + wallClearance + strokeWidth / 2;
   return (
-    <SketchedShape
-      shape={{
-        kind: "path",
-        d: `M${tray.left - outset} ${top} V${floorY} H${tray.right + outset} V${top}`,
+    <SessionWall
+      getPath={(give) => {
+        return `M${tray.left - outset - give} ${top} V${floorY + give} H${tray.right + outset + give} V${top}`;
       }}
       profile={tokens.sketch.shape}
-      fill="none"
       stroke={color}
       strokeWidth={strokeWidth}
     />

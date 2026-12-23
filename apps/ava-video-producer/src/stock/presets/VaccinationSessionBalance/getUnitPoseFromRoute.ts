@@ -1,4 +1,5 @@
 import { Motion } from "../../../motion";
+import { getForwardProgress } from "./getForwardProgress";
 import { SESSION_GEOMETRY } from "./sessionGeometry.constants";
 import type { SessionUnitRoute } from "./getSessionLayoutFromInput";
 
@@ -13,29 +14,6 @@ type UnitPose = {
    */
   lossContact: number;
 };
-
-type PoseOptions = {
-  route: SessionUnitRoute;
-  frame: number;
-  easing: (progress: number) => number;
-};
-
-type Leg = { from: number; to: number };
-
-/** Eased progress of one leg. A curve that overshoots stops at its end. */
-function _getLegProgress({
-  frame,
-  easing,
-  leg,
-}: Readonly<Omit<PoseOptions, "route"> & { leg: Leg }>): number {
-  const progress = Motion.ramp({
-    frame,
-    at: leg.from,
-    dur: leg.to - leg.from,
-    easing,
-  });
-  return Math.min(1, Math.max(0, progress));
-}
 
 function _getLossContact({
   route,
@@ -55,7 +33,8 @@ function _getLossContact({
 
 /**
  * The center of a unit on one frame of its route, with how far it has left
- * the carrier and entered the loss tray.
+ * the carrier and entered the loss tray. It never turns back on its route,
+ * whatever curve the theme moves it along.
  *
  * `DoseToken` places and colors its unit from it, and `SessionFurniture`
  * lights the loss tray from the same contact, so the two always agree.
@@ -64,13 +43,17 @@ export function getUnitPoseFromRoute({
   route,
   frame,
   easing,
-}: Readonly<PoseOptions>): UnitPose {
+}: Readonly<{
+  route: SessionUnitRoute;
+  frame: number;
+  easing: (progress: number) => number;
+}>): UnitPose {
   const [liftProgress, travelProgress, descentProgress] = [
     { from: route.liftAt, to: route.liftedAt },
     { from: route.travelAt, to: route.arrivedAt },
     { from: route.descendAt, to: route.landAt },
   ].map((leg) => {
-    return _getLegProgress({ frame, easing, leg });
+    return getForwardProgress({ ...leg, frame, easing });
   });
   const laneY = Motion.mix({
     t: liftProgress,
