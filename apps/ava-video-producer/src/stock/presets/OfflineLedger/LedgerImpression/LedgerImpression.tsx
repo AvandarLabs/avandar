@@ -1,5 +1,6 @@
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getEntrySchedule } from "../offlineLedgerSchedule";
+import { useLedgerLine } from "../useLedgerLine";
 import { LedgerImpressionLocalImpression } from "./LedgerImpressionLocalImpression";
 import type { ReactNode } from "react";
 
@@ -25,7 +26,7 @@ export function LedgerImpression({
 }: Readonly<Props>): ReactNode {
   const { atomic } = GraphicThemeHooks.useGraphicTheme();
   const tokens = GraphicThemeHooks.useGraphicTokens();
-  const scales = GraphicThemeHooks.useGraphicShapeScales();
+  const writingWidth = useLedgerLine("writing");
   const { impressionAt } = getEntrySchedule(index);
   if (!isVisible || frame < impressionAt) {
     return undefined;
@@ -37,7 +38,7 @@ export function LedgerImpression({
       accent={accent}
       atomic={atomic}
       tokens={tokens}
-      scales={scales}
+      writingWidth={writingWidth}
       impression={1}
     />
   );

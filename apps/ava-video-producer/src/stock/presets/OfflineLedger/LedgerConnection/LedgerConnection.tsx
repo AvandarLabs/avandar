@@ -2,6 +2,7 @@ import { getSteadyProgress } from "../../../primitives/getSteadyProgress/getStea
 import { SketchedShape } from "../../../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { COLLAPSE_CUE, OFFLINE_CUE } from "../offlineLedgerSchedule";
+import { useLedgerLine } from "../useLedgerLine";
 import { LedgerConnectionPath } from "./LedgerConnectionPath";
 import type { ReactNode } from "react";
 
@@ -19,7 +20,7 @@ export function LedgerConnection({
   accent,
 }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
-  const scales = GraphicThemeHooks.useGraphicShapeScales();
+  const strokeWidth = useLedgerLine("arc");
   const motion = GraphicThemeHooks.useGraphicMotion();
   // The arc has collapsed by the cue the connection reads unavailable, on
   // any curve the theme names.
@@ -37,7 +38,7 @@ export function LedgerConnection({
       <LedgerConnectionPath
         accent={accent}
         tokens={tokens}
-        scales={scales}
+        strokeWidth={strokeWidth}
         connection={connection}
       />
       <circle

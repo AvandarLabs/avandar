@@ -18,7 +18,7 @@ type Props = {
   accent: Readonly<ParentProps>["accent"];
   atomic: ReturnType<typeof GraphicThemeHooks.useGraphicTheme>["atomic"];
   tokens: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>;
-  scales: ReturnType<typeof GraphicThemeHooks.useGraphicShapeScales>;
+  writingWidth: number;
   impression: number;
 };
 
@@ -54,7 +54,7 @@ export function LedgerImpressionLocalImpression(
         shape={{ kind: "path", d: "M30 8 h70 M30 14 h48" }}
         profile={options.tokens.sketch.shape}
         stroke={options.accent}
-        strokeWidth={options.scales.stroke(options.tokens.stroke.default)}
+        strokeWidth={options.writingWidth}
       />
     </g>
   );

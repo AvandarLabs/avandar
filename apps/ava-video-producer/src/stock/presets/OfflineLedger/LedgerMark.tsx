@@ -1,5 +1,6 @@
 import { SketchedShape } from "../../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { useLedgerLine } from "./useLedgerLine";
 import type { ReactNode } from "react";
 
 type Props = {
@@ -23,6 +24,12 @@ const MARK_PATHS = [
   "M1 1 H15 L8 15 Z",
 ] as const;
 
+/**
+ * The widest outline whose pointed corners stay inside an impression, which
+ * leaves a mark 3 units above and below. Wider ones turn their corners round.
+ */
+const WIDEST_POINTED = 3;
+
 /** The mark shape owned by one entry position. */
 function _getLedgerMarkPath(index: number): string {
   return MARK_PATHS[index % MARK_PATHS.length];
@@ -42,7 +49,7 @@ export function LedgerMark({
 }: Readonly<Props>): ReactNode {
   const { atomic } = GraphicThemeHooks.useGraphicTheme();
   const tokens = GraphicThemeHooks.useGraphicTokens();
-  const scales = GraphicThemeHooks.useGraphicShapeScales();
+  const strokeWidth = useLedgerLine("mark");
   const quiet = atomic.opacity["45"];
   return (
     <g
@@ -57,7 +64,8 @@ export function LedgerMark({
         fillOpacity={atomic.opacity["85"] * fillProgress}
         stroke={accent}
         strokeOpacity={quiet + (atomic.opacity["100"] - quiet) * fillProgress}
-        strokeWidth={scales.stroke(tokens.stroke.emphasis)}
+        strokeWidth={strokeWidth}
+        strokeLinejoin={strokeWidth > WIDEST_POINTED ? "round" : "miter"}
       />
     </g>
   );

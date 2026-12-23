@@ -1,6 +1,7 @@
 import { SteadyRect } from "../../primitives/SteadyShape/SteadyRect";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getEmphasisOpacity } from "./offlineLedgerSchedule";
+import { useLedgerLine } from "./useLedgerLine";
 import type { ReactNode } from "react";
 
 type Props = {
@@ -16,8 +17,7 @@ export function LedgerEmphasis({
   isVisible,
 }: Readonly<Props>): ReactNode {
   const { atomic } = GraphicThemeHooks.useGraphicTheme();
-  const tokens = GraphicThemeHooks.useGraphicTokens();
-  const scales = GraphicThemeHooks.useGraphicShapeScales();
+  const strokeWidth = useLedgerLine("emphasis");
   return (
     <g
       data-ledger-emphasis="true"
@@ -31,7 +31,7 @@ export function LedgerEmphasis({
         fill={accent}
         fillOpacity={atomic.opacity["14"]}
         stroke={accent}
-        strokeWidth={scales.stroke(tokens.stroke.emphasis)}
+        strokeWidth={strokeWidth}
       />
     </g>
   );
