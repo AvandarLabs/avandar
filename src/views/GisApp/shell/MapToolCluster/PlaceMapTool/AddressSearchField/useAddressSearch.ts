@@ -304,6 +304,14 @@ function _listenForDisconnection({
   };
 }
 
+function useRequiredCooldown(): AddressSearchCooldown {
+  const cooldown = useContext(AddressSearchCooldownContext);
+  if (!cooldown) {
+    throw new Error("Address search requires a cooldown provider.");
+  }
+  return cooldown;
+}
+
 /**
  * Searches only on an explicit submission. Each field instance belongs to
  * one user, workspace, map and locale, and holds its requests and results in
@@ -312,10 +320,7 @@ function _listenForDisconnection({
 export function useAddressSearch(options: Readonly<Options>): AddressSearch {
   const [text, setText] = useState("");
   const [state, setState] = useState<AddressSearchState>({ kind: "idle" });
-  const cooldown = useContext(AddressSearchCooldownContext);
-  if (!cooldown) {
-    throw new Error("Address search requires a cooldown provider.");
-  }
+  const cooldown = useRequiredCooldown();
   const startCooldown = cooldown.start;
   const session = useRef<SearchSession>({ generation: 0 });
   useLayoutEffect(

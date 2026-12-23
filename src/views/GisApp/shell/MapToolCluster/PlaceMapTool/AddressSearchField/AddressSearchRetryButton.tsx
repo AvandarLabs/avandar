@@ -1,0 +1,34 @@
+import { useLingui } from "@lingui/react/macro";
+import { Button } from "@mantine/core";
+import type { ReactNode, RefObject } from "react";
+
+/** Repeats a failed address search. */
+export function AddressSearchRetryButton({
+  retry,
+  isDisabled,
+  searchButtonRef,
+}: Readonly<{
+  retry: () => boolean;
+  isDisabled: boolean;
+  searchButtonRef: RefObject<HTMLButtonElement | null>;
+}>): ReactNode {
+  const { t } = useLingui();
+  return (
+    <Button
+      type="button"
+      variant="default"
+      size="xs"
+      disabled={isDisabled}
+      onClick={(event) => {
+        const wasFocused = document.activeElement === event.currentTarget;
+        // This button unmounts when a retry starts. Keep keyboard focus
+        // inside the popover by handing it to Search.
+        if (retry() && wasFocused) {
+          searchButtonRef.current?.focus();
+        }
+      }}
+    >
+      {t`Try again`}
+    </Button>
+  );
+}

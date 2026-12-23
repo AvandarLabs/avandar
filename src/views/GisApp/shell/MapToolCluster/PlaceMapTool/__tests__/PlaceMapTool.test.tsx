@@ -283,7 +283,10 @@ describe("PlaceMapTool", () => {
         fireEvent.change(input, { target: { value: "W 46th St" } });
         fireEvent.keyDown(input, { key: "Enter" });
         await _advance(1000);
-        expect(screen.getByText("Search").closest("button")).toHaveAttribute("aria-disabled", "true");
+        expect(screen.getByText("Search").closest("button")).toHaveAttribute(
+          "aria-disabled",
+          "true",
+        );
         if (exit === "close") {
           rerender(
             <PlaceMapTool
@@ -319,10 +322,14 @@ describe("PlaceMapTool", () => {
         expect(screen.getByRole("status", { hidden: true })).toHaveTextContent(
           "try again now",
         );
-        expect(screen.getByText("Search").closest("button")).not.toHaveAttribute("aria-disabled");
+        expect(
+          screen.getByText("Search").closest("button"),
+        ).not.toHaveAttribute("aria-disabled");
         expect(mocks.post).toHaveBeenCalledTimes(1);
         rerender(<PlaceMapTool key="after-expiry" controller={controller} />);
-        expect(screen.getByText("Search").closest("button")).not.toHaveAttribute("aria-disabled");
+        expect(
+          screen.getByText("Search").closest("button"),
+        ).not.toHaveAttribute("aria-disabled");
         expect(
           screen.getByRole("status", { hidden: true }),
         ).toBeEmptyDOMElement();
@@ -349,13 +356,18 @@ describe("PlaceMapTool", () => {
       fireEvent.change(input, { target: { value: "W 46th St" } });
       fireEvent.keyDown(input, { key: "Enter" });
       await _advance(0);
-      expect(screen.getByText("Search").closest("button")).toHaveAttribute("aria-disabled", "true");
+      expect(screen.getByText("Search").closest("button")).toHaveAttribute(
+        "aria-disabled",
+        "true",
+      );
       rerender(
         <PlaceMapTool
           controller={{ ...controller, searchScopeKey: "other-scope" }}
         />,
       );
-      expect(screen.getByText("Search").closest("button")).not.toHaveAttribute("aria-disabled");
+      expect(screen.getByText("Search").closest("button")).not.toHaveAttribute(
+        "aria-disabled",
+      );
       expect(
         screen.getByRole("status", { hidden: true }),
       ).toBeEmptyDOMElement();

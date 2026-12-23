@@ -1,10 +1,11 @@
 import { useLingui } from "@lingui/react/macro";
-import { Button, Stack } from "@mantine/core";
+import { Stack } from "@mantine/core";
 import { useLayoutEffect, useRef, useState } from "react";
 import { Logger } from "@/utils/Logger";
 import { createAddressSearchCounters } from "@/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/addressSearchCounters/addressSearchCounters";
 import { AddressSearchInput } from "@/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchInput";
 import { AddressSearchResults } from "@/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults/AddressSearchResults";
+import { AddressSearchRetryButton } from "@/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchRetryButton";
 import { AddressSearchStatus } from "@/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchStatus";
 import { useAddressSearch } from "@/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/useAddressSearch";
 import type { PlaceToolController } from "@/views/GisApp/places/PlaceTool.types";
@@ -63,7 +64,7 @@ export function AddressSearchField({
   previewAddress,
   onPick,
 }: Readonly<Props>): ReactNode {
-  const { t, i18n } = useLingui();
+  const { i18n } = useLingui();
   const lang = i18n.locale.split("-")[0] ?? "en";
   const { counters, pick } = useFieldCounters(onPick);
   const { text, setText, state, submit, retry, cooldownState } =
@@ -84,22 +85,11 @@ export function AddressSearchField({
       />
       <AddressSearchStatus state={state} cooldownState={cooldownState} />
       {_canRetry(state) ? (
-        <Button
-          type="button"
-          variant="default"
-          size="xs"
-          disabled={isCoolingDown}
-          onClick={(event) => {
-            const wasFocused = document.activeElement === event.currentTarget;
-            // This button unmounts when a retry starts. Keep keyboard focus
-            // inside the popover by handing it to Search.
-            if (retry() && wasFocused) {
-              searchButtonRef.current?.focus();
-            }
-          }}
-        >
-          {t`Try again`}
-        </Button>
+        <AddressSearchRetryButton
+          retry={retry}
+          isDisabled={isCoolingDown}
+          searchButtonRef={searchButtonRef}
+        />
       ) : null}
       {state.kind === "success" && state.candidates.length > 0 ? (
         <AddressSearchResults
