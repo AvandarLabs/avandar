@@ -3,10 +3,12 @@ import assert from "node:assert/strict";
 import {
   getUnion,
   isInside,
+  isOverlapping,
 } from "../../PrivateCaseConversation/__tests__/getPaintedInkFromMarkup";
 import {
   getInkWithData,
   getOpacity,
+  getTheme,
   INPUTS,
   getNames,
   readFrame,
@@ -26,7 +28,7 @@ function _getGroupOpacity({
 }
 
 testUnderEveryTheme(
-  "the model seats in an empty socket by f32",
+  "the model seats in an empty socket on f32",
   (themeName) => {
     getNames(themeName).forEach((name) => {
       const input = INPUTS[name];
@@ -52,7 +54,9 @@ testUnderEveryTheme(
       tops.slice(1).forEach((top, index) => {
         assert.ok(top >= tops[index] - 1.5, `${name}: rises`);
       });
-      // Moving until its seat, unless the theme's tempo gets it there sooner.
+      // On its way until its seat, whatever the theme's tempo.
+      assert.ok(tops[11] - tops[10] > 1, `${name}: seated before f32`);
+      assert.ok(tops[1] - tops[0] > 1, `${name}: waits after f21`);
       const { model, socket } = frames[11];
       assert.ok(getOpacity(model) > 0.999, `${name}: faint at f32`);
       assert.ok(isInside(getUnion(model)!, getUnion(socket)!), name);
@@ -80,11 +84,18 @@ testUnderEveryTheme(
         assert.deepEqual(read(frame), [1, 0], `${name} f${frame}`);
       });
       assert.ok(read(91)[1] >= VISIBLE_OPACITY, `${name}: no text at f91`);
-      const fade = Array.from({ length: 14 }, (_, step) => {
-        return read(90 + step)[1];
-      });
-      fade.slice(1).forEach((opacity, index) => {
-        assert.ok(opacity >= fade[index], `${name}: fades out again`);
+      [
+        { group: 0, from: 32, to: 42 },
+        { group: 1, from: 90, to: 103 },
+      ].forEach(({ group, from, to }) => {
+        const fade = Array.from({ length: to - from + 1 }, (_, step) => {
+          return read(from + step)[group];
+        });
+        fade.slice(1).forEach((opacity, index) => {
+          const place = `${name} ${group} f${from + index + 1}`;
+          assert.ok(opacity > fade[index], `${place}: stands still`);
+        });
+        assert.ok(fade.at(-2)! < 0.99, `${name} ${group}: whole at f${to - 1}`);
       });
       [103, 150].forEach((frame) => {
         assert.deepEqual(read(frame), [1, 1], `${name} f${frame}`);
@@ -124,6 +135,28 @@ testUnderEveryTheme("every word stays on its own card", (themeName) => {
           }),
           `${name}: ${word}`,
         );
+      });
+    });
+  });
+});
+
+testUnderEveryTheme("no line runs through a word", (themeName) => {
+  const { color } = getTheme(themeName).semantic;
+  const fills = [color.elevated, color.ground, color.surface];
+  getNames(themeName).forEach((name) => {
+    const input = INPUTS[name];
+    [42, 72, 90, 91, 150].forEach((frame) => {
+      const { texts, ink } = readFrame({ frame, input, themeName });
+      const lines = ink.filter((mark) => {
+        return !fills.includes(mark.color) && mark.opacity > 0;
+      });
+      texts.forEach((text) => {
+        lines.forEach((line) => {
+          assert.ok(
+            !isOverlapping(text, line),
+            `${name} f${frame}: ${text.label} ${JSON.stringify([text, line])}`,
+          );
+        });
       });
     });
   });

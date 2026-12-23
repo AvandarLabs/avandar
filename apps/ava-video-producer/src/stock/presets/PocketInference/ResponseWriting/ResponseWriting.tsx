@@ -20,6 +20,7 @@ function useResponseEnclosures(deviceShape: Input["deviceShape"]) {
     stroke: 0.5,
   };
   const containers = [container, device];
+  // As with the casing, the border counts at the theme's own width.
   const border = scales.stroke(stroke.default) / 2;
   // The accent path paints only the top and right edges of the card.
   const bounds = {

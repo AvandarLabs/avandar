@@ -1,7 +1,7 @@
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { CARTRIDGE, INSTRUCTION_CARD, RESPONSE_CARD } from "./pocketCards";
 import {
-  usePocketDeviceContainer,
+  usePocketCasing,
   usePocketSocketContainer,
 } from "./usePocketEnclosures";
 import type { Input } from "./PocketInference.schema";
@@ -25,8 +25,6 @@ export type PocketRoute = {
 const SCAN_INSET = 9;
 /** The largest halo that stays under the words of the cartridge. */
 const MAX_REACH = 7;
-/** The smallest one that can still be seen, where a casing leaves no room. */
-const MIN_REACH = 3;
 /** The widest route line that still reads as a line with an arrowhead. */
 const MAX_LINE_WIDTH = 3;
 
@@ -37,7 +35,7 @@ const MAX_LINE_WIDTH = 3;
 export function usePocketRoute(input: Readonly<Input>): PocketRoute {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
-  const device = usePocketDeviceContainer(input.deviceShape);
+  const device = usePocketCasing(input.deviceShape);
   const socket = usePocketSocketContainer(input.showCutaway);
   const inner = device.left + device.stroke;
   const gutter = socket.left - socket.stroke - inner;
@@ -67,6 +65,6 @@ export function usePocketRoute(input: Readonly<Input>): PocketRoute {
       { x: cardRight, y: answerY },
     ],
     strokeWidth: Math.min(scales.stroke(tokens.stroke.outline), MAX_LINE_WIDTH),
-    reach: Math.min(MAX_REACH, Math.max(MIN_REACH, gutter / 2 - 1)),
+    reach: Math.min(MAX_REACH, gutter / 2 - 1),
   };
 }

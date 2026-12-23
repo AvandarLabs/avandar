@@ -63,23 +63,19 @@ function _getHeadway({ x, y }: Readonly<Pulse>): number {
 
 type Case = { name: InputName; themeName: string; way: readonly Sample[] };
 
-/** From port to port through the model, and gone on the next frame. */
-function _assertGoesFromPortToPort({
+/** On each side of the model and at the response on its frame, not before. */
+function _assertStopsOnCue({
   name,
-  themeName,
   way,
-}: Readonly<Case>): void {
-  const input = INPUTS[name];
-  const before = readFrame({ frame: 60, input, themeName });
-  MARKS.forEach((mark) => {
-    assert.ok(!before.markup.includes(mark), `${name}: ${mark} at f60`);
-  });
-  const [{ pulse: first }] = way;
-  assert.ok(first.x < 203 && first.y >= 193, `${name}: not at the start`);
-  assert.ok(first.reach >= 3, `${name}: too small to see`);
-  way.slice(1).forEach(({ at, pulse }, index) => {
-    const headway = _getHeadway(pulse) - _getHeadway(way[index].pulse);
-    assert.ok(headway > 0, `${name} f${at}: ${headway}`);
+}: Readonly<Pick<Case, "name" | "way">>): void {
+  [67, 77, 84].forEach((stop) => {
+    const [previous, reached] = [stop - 1, stop].map((frame) => {
+      return way.find(({ at }) => {
+        return at === frame;
+      })!.pulse;
+    });
+    const short = Math.hypot(reached.x - previous.x, reached.y - previous.y);
+    assert.ok(short > 1, `${name} f${stop - 1}: ${short} from its stop`);
   });
   const stops = way.filter(({ at }) => {
     return [67, 77, 84].includes(at);
@@ -95,6 +91,30 @@ function _assertGoesFromPortToPort({
     ],
     `${name}: the model's two sides, then the response`,
   );
+}
+
+/** From port to port through the model, and gone on the next frame. */
+function _assertGoesFromPortToPort({
+  name,
+  themeName,
+  way,
+}: Readonly<Case>): void {
+  const input = INPUTS[name];
+  const before = readFrame({ frame: 60, input, themeName });
+  MARKS.forEach((mark) => {
+    assert.ok(!before.markup.includes(mark), `${name}: ${mark} at f60`);
+  });
+  const [{ pulse: first }] = way;
+  assert.ok(
+    Math.hypot(first.x - 202, first.y - 275) <= 1,
+    `${name}: starts at ${first.x}, ${first.y}, not at the port`,
+  );
+  way.slice(1).forEach(({ at, pulse }, index) => {
+    assert.ok(pulse.reach >= 3, `${name} f${at}: too small to see`);
+    const headway = _getHeadway(pulse) - _getHeadway(way[index].pulse);
+    assert.ok(headway > 0, `${name} f${at}: ${headway}`);
+  });
+  _assertStopsOnCue({ name, way });
   const after = readFrame({ frame: 85, input, themeName });
   assert.equal(_getPulse(after), undefined, `${name}: pulse at f85`);
   assert.ok(!after.markup.includes("data-model-scan"), name);
@@ -152,16 +172,29 @@ function _getOutreach({
     : Math.max(inner.left - (x - reach), x + reach - inner.right);
 }
 
+/** How far the pulse reaches into the socket from the gutter beside it. */
+function _getSocketOverlap({
+  pulse: { x, y, reach },
+  frame,
+}: Readonly<{ pulse: Pulse; frame: PocketFrame }>): number {
+  const { ink } = frame;
+  const socket = getUnion(getInkWithData({ ink, name: "data-model-socket" }))!;
+  // On the scan's own height it goes in or out through the socket's side.
+  const isBeside = y > 193 + 1e-6 && y - reach < socket.bottom;
+  return isBeside
+    ? Math.min(x + reach - socket.left, socket.right - (x - reach))
+    : -Infinity;
+}
+
 /** Everything it paints stays in the gutters, clear of words and casing. */
 function _assertStaysClear({ name, themeName, way }: Readonly<Case>): void {
   const input = INPUTS[name];
   way.forEach(({ at, frame, pulse }) => {
-    // The thickest casing reaches the phone's socket. The smallest pulse that
-    // can be seen then touches both by less than its radius.
-    const isTight =
-      input.deviceShape === "phone" && themeName === "thickest-lines";
     const outreach = _getOutreach({ pulse, frame });
-    assert.ok(outreach <= (isTight ? 2.5 : 0), `${name} f${at}: ${outreach}`);
+    assert.ok(outreach <= 0, `${name} f${at}: ${outreach} into the casing`);
+    const overlap = _getSocketOverlap({ pulse, frame });
+    // Lines drawn by hand end up to 1.5 units off.
+    assert.ok(overlap <= 1.5, `${name} f${at}: ${overlap} into the socket`);
   });
   const settled = readFrame({ frame: 150, input, themeName });
   assert.ok(settled.markup.includes(MARKS[0]), `${name}: no route in the hold`);

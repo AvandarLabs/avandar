@@ -55,3 +55,17 @@ test("a device at work keeps no value of Classic", () => {
     marks: ["data-pocket-route", "data-model-scan", "data-inference-ripple"],
   });
 });
+
+test("every line of the laptop follows the theme's line width", () => {
+  const read = (themeName: string) => {
+    const markup = draw({ frame: 12, input: INPUTS.changed, themeName });
+    const [, base] = markup.match(/data-device-base[^>]*>(.*?)<\/g>/s) ?? [];
+    assert.ok(base, "no base under the screen");
+    return [...base.matchAll(/stroke-width="([^"]*)"/g)].map(([, width]) => {
+      return Number(width);
+    });
+  };
+  const [classic, heavy] = [read("classic"), read("heavy-lines")];
+  assert.ok(classic.length > 0);
+  assert.ok(Math.max(...heavy) > Math.max(...classic));
+});

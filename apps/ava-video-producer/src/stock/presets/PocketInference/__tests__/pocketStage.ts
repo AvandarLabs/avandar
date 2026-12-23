@@ -62,6 +62,11 @@ const STAGE = makePresetStage<Input>({
         semantic: { motion: Object.fromEntries(steps) },
       });
     }),
+    // Every duration endless, and a stagger of endless times nothing.
+    makeClassicTheme({
+      name: "tempo-0-together",
+      semantic: { motion: { tempo: 0, staggerScale: 0 } },
+    }),
     makeClassicTheme({
       name: "clear-colors",
       semantic: { color: { elevated: "#ffffff40", surface: "#14202840" } },
@@ -90,6 +95,9 @@ export type PocketFrame = {
 /** Draws one frame and reads its paint. */
 export function readFrame(options: Readonly<StageOptions<Input>>): PocketFrame {
   const markup = draw(options);
+  if (/NaN|Infinity/.test(markup)) {
+    throw new Error(`f${options.frame} draws something that is no number`);
+  }
   const kept: { ink?: Ink[]; texts?: DrawnText[] } = {};
   return {
     markup,

@@ -15,6 +15,9 @@ type Props = {
   answerOpacity: number;
 };
 
+/** The widest border that stays above the response's label. */
+const MAX_BORDER_WIDTH = 8;
+
 /**
  * The response's border opens where the pulse arrived. Its label and lines
  * come in together once it is open.
@@ -27,6 +30,7 @@ export function PocketResponse({
 }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
+  const border = scales.stroke(tokens.stroke.default);
   const { x, width } = RESPONSE_CARD;
   const height = RESPONSE_CARD.height * opening;
   const y = RESPONSE_CARD.y + (RESPONSE_CARD.height - height) / 2;
@@ -46,7 +50,7 @@ export function PocketResponse({
           profile={tokens.sketch.shape}
           fill="none"
           stroke={accent}
-          strokeWidth={scales.stroke(tokens.stroke.default)}
+          strokeWidth={Math.min(border, MAX_BORDER_WIDTH)}
         />
       ) : undefined}
       <g data-response-writing="authored" opacity={answerOpacity}>

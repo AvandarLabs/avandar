@@ -2,20 +2,31 @@ import { getSteadyProgress } from "../../primitives/getSteadyProgress/getSteadyP
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { Easing } from "../../../motion.types";
 
-/** The last frame before each phase, and the frame it is over on at most. */
+/** The last frame before each phase, and the frame it is over on. */
 const PHASES = {
   seat: { from: 20, to: 32 },
   cartridge: { from: 20, to: 26 },
   instruction: { from: 32, to: 42 },
-  toModel: { from: 60, to: 67 },
+  // The pulse shows on f61, still at the instruction's port.
+  toModel: { from: 61, to: 67 },
   scan: { from: 67, to: 77 },
   toResponse: { from: 77, to: 84 },
   border: { from: 84, to: 90 },
   answer: { from: 90, to: 103 },
 } as const;
 
+/** The last frame before the pulse shows. */
+const PULSE_FROM = 60;
+
 /** How much of a phase shows on its first frame, however a curve sets out. */
 const FIRST_SHARE = 0.2;
+
+/**
+ * How much of a phase that others wait for goes at an even pace. The rest
+ * follows the theme's curve, which alone may be as good as there well before
+ * the phase's last frame, or as good as still after its first.
+ */
+const EVEN_SHARE = 0.6;
 
 /** How far the pulse is on each leg of its way. */
 export type PulsePhases = {
@@ -39,44 +50,54 @@ export type PocketPhases = {
   answerOpacity: number;
 };
 
+/** How much shows of something on its way in, and nothing before that. */
+function _getShareFromProgress(progress: number): number {
+  return progress > 0 ? FIRST_SHARE + (1 - FIRST_SHARE) * progress : 0;
+}
+
 /**
  * One schedule for the whole device. Each step waits for the one before it on
- * the same frame under every theme. A theme's tempo can only make a step
- * shorter, so no step runs into the next.
+ * the same frame under every theme: the model is seated, the instruction whole
+ * and the pulse at a port on their own frames, whatever the theme's tempo. Its
+ * curves shape the way there. The tempo can only make the cartridge's fade and
+ * the response's border quicker, as nothing waits for those.
  */
 export function usePocketPhases(frame: number): PocketPhases {
   const motion = GraphicThemeHooks.useGraphicMotion();
-  const getProgress = ({
-    phase,
-    easing,
-  }: Readonly<{ phase: keyof typeof PHASES; easing: Easing }>) => {
+  const { travel, entrance } = motion;
+  const getEarlyProgress = (phase: keyof typeof PHASES): number => {
     const { from, to } = PHASES[phase];
     const frames = Math.min(to - from, motion.scale(to - from));
+    const { easing } = entrance;
     return getSteadyProgress({ frame, from, to: from + frames, easing });
   };
-  const getOpacity = (phase: keyof typeof PHASES): number => {
-    const { easing } = motion.entrance;
-    return frame > PHASES[phase].from
-      ? FIRST_SHARE + (1 - FIRST_SHARE) * getProgress({ phase, easing })
-      : 0;
+  const getExactProgress = ({
+    phase,
+    easing,
+  }: Readonly<{ phase: keyof typeof PHASES; easing: Easing }>): number => {
+    const { from, to } = PHASES[phase];
+    const even = Math.min(1, Math.max(0, (frame - from) / (to - from)));
+    const themed = getSteadyProgress({ frame, from, to, easing });
+    return EVEN_SHARE * even + (1 - EVEN_SHARE) * themed;
   };
-  const { travel, entrance } = motion;
-  // The pulse gets to each end of a leg on one frame whatever the tempo, as
-  // the next leg, or the response, sets out from there.
-  const getLeg = (leg: "toModel" | "scan" | "toResponse"): number => {
-    return getSteadyProgress({ frame, ...PHASES[leg], easing: travel.easing });
+  const getOpacity = (phase: "instruction" | "answer"): number => {
+    const progress = getExactProgress({ phase, easing: entrance.easing });
+    return _getShareFromProgress(progress);
+  };
+  const getTravel = (phase: keyof typeof PHASES): number => {
+    return getExactProgress({ phase, easing: travel.easing });
   };
   return {
-    seat: getProgress({ phase: "seat", easing: travel.easing }),
-    cartridgeOpacity: getOpacity("cartridge"),
+    seat: getTravel("seat"),
+    cartridgeOpacity: _getShareFromProgress(getEarlyProgress("cartridge")),
     instructionOpacity: getOpacity("instruction"),
     pulse: {
-      toModel: getLeg("toModel"),
-      scan: getLeg("scan"),
-      toResponse: getLeg("toResponse"),
-      isPulsing: frame > PHASES.toModel.from && frame <= PHASES.toResponse.to,
+      toModel: getTravel("toModel"),
+      scan: getTravel("scan"),
+      toResponse: getTravel("toResponse"),
+      isPulsing: frame > PULSE_FROM && frame <= PHASES.toResponse.to,
     },
-    border: getProgress({ phase: "border", easing: entrance.easing }),
+    border: getEarlyProgress("border"),
     answerOpacity: getOpacity("answer"),
   };
 }

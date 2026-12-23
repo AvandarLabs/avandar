@@ -1,7 +1,8 @@
 import { SteadyRect } from "../../primitives/SteadyShape/SteadyRect";
 import { SteadyShape } from "../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { usePocketDeviceContainer } from "./usePocketEnclosures";
+import { LaptopBase } from "./LaptopBase";
+import { usePocketCasing } from "./usePocketEnclosures";
 import type { Input } from "./PocketInference.schema";
 import type { ReactNode } from "react";
 
@@ -14,7 +15,7 @@ const MAX_SLOT_WIDTH = 8;
 export function DeviceCasing({ deviceShape }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
-  const device = usePocketDeviceContainer(deviceShape);
+  const device = usePocketCasing(deviceShape);
   const isPhone = deviceShape === "phone";
   return (
     <>
@@ -30,12 +31,7 @@ export function DeviceCasing({ deviceShape }: Readonly<Props>): ReactNode {
         strokeWidth={device.stroke * 2}
       />
       {deviceShape === "laptop" ? (
-        <SteadyShape
-          shape={{ kind: "path", d: "M142 504 h676 l30 8 h-736 z" }}
-          profile={tokens.sketch.shape}
-          fill={tokens.color.elevated}
-          stroke={tokens.color.line}
-        />
+        <LaptopBase />
       ) : (
         <SteadyShape
           shape={{

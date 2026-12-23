@@ -20,15 +20,17 @@ export function PocketProcessing({
   phases,
 }: Readonly<Props>): ReactNode {
   const route = usePocketRoute(input);
-  if (phases.toModel <= 0) {
+  if (phases.toModel <= 0 && !phases.isPulsing) {
     return undefined;
   }
   const { strokeWidth, reach } = route;
   const line = { strokeWidth, accent };
-  // The leg the pulse is on is the last one it has set out on.
-  const leg = (["toResponse", "scan", "toModel"] as const).find((name) => {
-    return phases[name] > 0;
-  })!;
+  // The leg the pulse is on is the last one it has set out on. It waits at the
+  // start of the first one.
+  const leg =
+    (["toResponse", "scan"] as const).find((name) => {
+      return phases[name] > 0;
+    }) ?? "toModel";
   const trail = getPolylineUntilShare({
     points: route[leg],
     share: phases[leg],
