@@ -44,11 +44,15 @@ function _validateOperation({ baseDir, operation }) {
     });
   }
   _assertSafeTarget({ baseDir, operation });
+  const targetStat = lstatOrNull(targetPath);
+  if (sourcePath === null && !targetStat) {
+    // Nothing to move or remove, so a read-only parent does no harm.
+    return;
+  }
   const parentDir = dirname(targetPath);
   if (lstatOrNull(parentDir)) {
     accessSync(parentDir, constants.W_OK);
   }
-  const targetStat = lstatOrNull(targetPath);
   if (targetStat) {
     _assertEntryKind({
       stat: targetStat,

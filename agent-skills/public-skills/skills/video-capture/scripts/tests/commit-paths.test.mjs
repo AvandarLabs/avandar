@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import {
+  chmodSync,
   existsSync,
   mkdirSync,
   readFileSync,
@@ -135,6 +136,49 @@ describe("commitPaths", () => {
         assert.equal(existsSync(join(outDir, "review")), false);
       });
     });
+
+    /** Commits while `review/`, which holds another video's, is read-only. */
+    const commitWithReadOnlyReview = ({ outDir, removedDir }) => {
+      const reviewDir = join(outDir, "review");
+      mkdirSync(join(reviewDir, "other"), { recursive: true });
+      chmodSync(reviewDir, 0o555);
+      try {
+        commitWithRemoval({ outDir, removedDir });
+      } finally {
+        chmodSync(reviewDir, 0o755);
+      }
+    };
+
+    it("needs no write access when there is nothing to remove", () => {
+      withTempDir((outDir) => {
+        const removedDir = join(outDir, "review", "demo");
+        commitWithReadOnlyReview({ outDir, removedDir });
+        assert.equal(readFileSync(join(outDir, "demo.mp4"), "utf8"), "new-mp4");
+        assert.equal(existsSync(join(outDir, "review", "other")), true);
+      });
+    });
+
+    // Nothing is read-only to the root user.
+    const isRoot = process.getuid?.() === 0;
+    it(
+      "moves nothing when it may not remove the target",
+      { skip: isRoot },
+      () => {
+        withTempDir((outDir) => {
+          const removedDir = join(outDir, "review", "demo");
+          mkdirSync(removedDir, { recursive: true });
+          writeFileSync(join(outDir, "demo.mp4"), "prior-mp4");
+          assert.throws(() => {
+            commitWithReadOnlyReview({ outDir, removedDir });
+          }, /EACCES/);
+          assert.equal(
+            readFileSync(join(outDir, "demo.mp4"), "utf8"),
+            "prior-mp4",
+          );
+          assert.equal(existsSync(removedDir), true);
+        });
+      },
+    );
   });
 
   it("records backupDir and unrecovered targets when both promotion and rollback fail", () => {
