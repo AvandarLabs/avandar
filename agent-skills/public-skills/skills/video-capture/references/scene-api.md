@@ -69,12 +69,14 @@ when a bug needs two users or a fresh browser.
   click target for 2.5 s). A caption that would cover one moves to the other
   edge, with a short fade. Removing focus never moves a caption back mid-beat.
 - The cursor goes where Playwright will click: at `position`, or in the middle
-  of the first part of the element that shows. A link with a CSS icon or other
-  `::before` or `::after` content is clicked in the middle of its first visible
-  line. If that point is covered or off screen, Playwright first scrolls to it
-  with a trial hover, so the app sees the mouse there before the drawn cursor
-  arrives. If that opens a hover menu early, scroll the target into the clear
-  before the beat.
+  of the first part of the element that shows. An inline link or label whose
+  icon or checkbox comes from `::before` is clicked in its first visible line
+  instead, beside any link or button that sits in the middle of that line. An
+  inline-block or flex label is always clicked in its middle, so pass `position`
+  if a link sits there. If the point is covered or off screen, Playwright first
+  scrolls to it with a trial hover, so the app sees the mouse there before the
+  drawn cursor arrives. If that opens a hover menu early, scroll the target into
+  the clear before the beat.
 - The overlay lives in a closed shadow root, so app CSS cannot restyle
   captions or cards and overlay text or zooms never match Playwright locators.
 - A zoom is a still copy of what the element looks like when `shot.zoom()` is

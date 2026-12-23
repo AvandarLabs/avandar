@@ -10,6 +10,17 @@ import { isPointInViewport } from "./viewport.mjs";
 /** Playwright never clicks a part of an element this small, in pixels. */
 const MAX_IGNORED_AREA = 0.99;
 
+/**
+ * What a click must not land on when a scene clicks the element around it, for
+ * example the link in a consent label. Fields are missing here because a click
+ * on a label's field does what a click on the label does.
+ */
+const NESTED_CONTROLS =
+  'a, button, select, summary, [role="button"], [role="link"]';
+
+/** How far from such a control a click stays, since browsers round points. */
+const CONTROL_MARGIN = 2;
+
 /** Long enough for Playwright to try every way of scrolling to a target. */
 const UNCOVER_TIMEOUT_MS = 1000;
 
@@ -90,7 +101,7 @@ async function _getPlacedElements(handle) {
 
 /** Reads, in its own page's coordinates, what decides where a click lands. */
 function _readLayout(handle) {
-  return handle.evaluate((element) => {
+  const readInPage = (element, { maxIgnoredArea, nestedControls, margin }) => {
     const { defaultView } = element.ownerDocument;
     const getDrawnChildren = (node) => {
       const assigned = node.assignedNodes?.({ flatten: true }) ?? [];
@@ -98,11 +109,33 @@ function _readLayout(handle) {
         ? assigned
         : [...(node.shadowRoot ?? node).childNodes];
     };
-    let hasGeneratedContent = false;
+    const hasContent = (node, pseudo) => {
+      return defaultView.getComputedStyle(node, pseudo).content !== "none";
+    };
+    const isDrawn = ({ width, height }) => width * height > maxIgnoredArea;
+    // Whether a click in the middle of a rect stays off the controls in `node`.
+    const createIsClearOfControls = (node) => {
+      const controlRects = [...node.querySelectorAll(nestedControls)].flatMap(
+        (control) => [...control.getClientRects()],
+      );
+      return (rect) => {
+        const x = rect.x + rect.width / 2;
+        const y = rect.y + rect.height / 2;
+        return !controlRects.some((control) => {
+          return (
+            x > control.x - margin &&
+            x < control.x + control.width + margin &&
+            y > control.y - margin &&
+            y < control.y + control.height + margin
+          );
+        });
+      };
+    };
+    let needsPosition = false;
     // An inline element's own rects are its lines of text, whatever the size
-    // of an image or block in it. Playwright goes by what it holds instead.
-    // That includes `::before` and `::after`, which only the element's own
-    // rects show a script.
+    // of an image or block in it. Playwright goes by what it holds instead,
+    // starting with `::before`. Only the element's own rects show a script
+    // that one, so an element with a `::before` is clicked at a set position.
     const getRects = (node) => {
       if (node.nodeType === 3) {
         const range = node.ownerDocument.createRange();
@@ -113,22 +146,31 @@ function _readLayout(handle) {
         return [];
       }
       const { display } = defaultView.getComputedStyle(node);
-      const children = getDrawnChildren(node);
-      const isGenerating =
-        ["contents", "inline"].includes(display) &&
-        ["::before", "::after"].some((pseudo) => {
-          return defaultView.getComputedStyle(node, pseudo).content !== "none";
-        });
-      hasGeneratedContent ||= isGenerating;
+      const ownRects = [...node.getClientRects()];
       const isInlineBox =
-        display === "contents" ||
-        (display === "inline" &&
-          !isGenerating &&
-          children.length > 0 &&
-          !node.matches("audio, canvas, iframe, object, svg, svg *, video"));
-      return isInlineBox
-        ? children.flatMap(getRects)
-        : [...node.getClientRects()];
+        ["contents", "inline"].includes(display) &&
+        !node.matches("audio, canvas, iframe, object, svg, svg *, video");
+      if (!isInlineBox) {
+        return ownRects;
+      }
+      const childRects = getDrawnChildren(node).flatMap(getRects);
+      const hasBefore = hasContent(node, "::before");
+      if (!childRects.some(isDrawn)) {
+        const isGenerating = hasBefore || hasContent(node, "::after");
+        needsPosition ||= isGenerating;
+        return isGenerating || !childRects.length ? ownRects : childRects;
+      }
+      if (!hasBefore) {
+        return childRects;
+      }
+      const clearRects = [...ownRects, ...childRects].filter(
+        createIsClearOfControls(node),
+      );
+      if (!clearRects.some(isDrawn)) {
+        return childRects;
+      }
+      needsPosition = true;
+      return clearRects;
     };
     const style = defaultView.getComputedStyle(element);
     const rects = getRects(element).map(({ x, y, width, height }) => {
@@ -136,13 +178,18 @@ function _readLayout(handle) {
     });
     return {
       rects,
-      hasGeneratedContent,
+      needsPosition,
       borderOffset: {
         left: Number.parseFloat(style.borderLeftWidth) || 0,
         top: Number.parseFloat(style.borderTopWidth) || 0,
       },
       ignoresPointer: style.pointerEvents === "none",
     };
+  };
+  return handle.evaluate(readInPage, {
+    maxIgnoredArea: MAX_IGNORED_AREA,
+    nestedControls: NESTED_CONTROLS,
+    margin: CONTROL_MARGIN,
   });
 }
 
@@ -150,8 +197,8 @@ function _readLayout(handle) {
  * Returns the element's viewport `rect` and the `point` a click will land on
  * without scrolling further, or a null `point` when it is off screen. The
  * click must use the returned `position`. When the scene passed none, it is
- * only set for an element with `::before` or `::after` content: Playwright
- * may click the middle of that, and a script cannot measure where it is.
+ * only set for an element with `::before` or `::after` content that Playwright
+ * may click the middle of, because a script cannot measure where that is.
  */
 async function _measureClickPoint({ locator, viewport, position }) {
   const rect = await getVisibleRect({ locator, viewport });
@@ -159,7 +206,7 @@ async function _measureClickPoint({ locator, viewport, position }) {
     await locator.elementHandle(),
   );
   const [{ handle, placement }] = placedElements;
-  const { rects, hasGeneratedContent, borderOffset, ignoresPointer } =
+  const { rects, needsPosition, borderOffset, ignoresPointer } =
     await _readLayout(handle);
   const point = position
     ? getTargetPointFromRect({ rect, position, borderOffset })
@@ -176,7 +223,7 @@ async function _measureClickPoint({ locator, viewport, position }) {
       });
   const isVisible = point && isPointInViewport({ point, viewport });
   const generatedPosition =
-    hasGeneratedContent && isVisible
+    needsPosition && isVisible
       ? {
           x: point.x - rect.x - borderOffset.left,
           y: point.y - rect.y - borderOffset.top,

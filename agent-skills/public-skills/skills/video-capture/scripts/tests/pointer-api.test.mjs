@@ -20,15 +20,16 @@ function _createFakeNode({ position = "static", childNodes = [], ...rest }) {
 /**
  * Creates an element handle over fake DOM nodes. `getParts` returns its client
  * rects right now, `getHit` what is on top at a viewport point,
- * `childNodes` what an inline element holds, and `hasIcon` whether it has a
- * `::before`.
+ * `childNodes` what an inline element holds, `generated` which pseudo-elements
+ * have content, and `controls` the links and buttons inside it.
  */
 function _createFakeHandle({
   getParts,
   getHit,
   pointerEvents = "auto",
   childNodes = [],
-  hasIcon = false,
+  generated = [],
+  controls = [],
 }) {
   const getBox = () => {
     const parts = getParts();
@@ -45,13 +46,14 @@ function _createFakeHandle({
     childNodes,
     getBoundingClientRect: getBox,
     getClientRects: getParts,
+    querySelectorAll: () => controls,
     ownerDocument: {
       elementFromPoint: (x, y) => getHit({ x, y, element }),
       defaultView: {
         getComputedStyle: (node, pseudo) => {
-          const isIcon = hasIcon && node === element && pseudo === "::before";
+          const hasContent = node === element && generated.includes(pseudo);
           return {
-            content: isIcon ? '""' : "none",
+            content: hasContent ? '""' : "none",
             display: node.childNodes.length ? "inline" : "block",
             position: node.position,
             borderLeftWidth: "0px",
@@ -82,7 +84,8 @@ function _createFakePointer({
   coverPosition = "sticky",
   pointerEvents,
   childNodes,
-  hasIcon,
+  generated,
+  controls,
 }) {
   const hovers = [];
   const clicks = [];
@@ -114,7 +117,8 @@ function _createFakePointer({
     getHit,
     pointerEvents,
     childNodes,
-    hasIcon,
+    generated,
+    controls,
   });
   const locator = {
     ...handle,
@@ -198,7 +202,7 @@ describe("createPointerApi", () => {
       const fake = _createFakePointer({
         parts: [{ x: 10, y: 100, width: 130, height: 20 }],
         childNodes,
-        hasIcon: true,
+        generated: ["::before"],
       });
       await fake.pointer.click(fake.locator, { button: "right" });
       assert.deepEqual(fake.getPoint("clickEffect"), { x: 75, y: 110 });
@@ -210,11 +214,60 @@ describe("createPointerApi", () => {
     await clickLink([text]);
   });
 
+  describe("on a label with a link in the middle", () => {
+    const text = _createFakeNode({
+      getClientRects: () => [{ x: 30, y: 100, width: 40, height: 20 }],
+    });
+    const link = _createFakeNode({
+      getClientRects: () => [{ x: 70, y: 100, width: 140, height: 20 }],
+    });
+    const clickLabel = async (options) => {
+      const fake = _createFakePointer({
+        parts: [{ x: 10, y: 100, width: 200, height: 20 }],
+        controls: [link],
+        ...options,
+      });
+      await fake.pointer.click(fake.locator);
+      return { point: fake.getPoint("clickEffect"), clicks: fake.clicks };
+    };
+
+    it("clicks the text beside the link when CSS draws the checkbox", async () => {
+      assert.deepEqual(
+        await clickLabel({ childNodes: [text, link], generated: ["::before"] }),
+        { point: { x: 50, y: 110 }, clicks: [{ position: { x: 40, y: 10 } }] },
+      );
+    });
+
+    it("stays off the link's edge, where rounding could hit it", async () => {
+      const { point } = await clickLabel({
+        childNodes: [text, link],
+        generated: ["::before"],
+        parts: [{ x: 10, y: 100, width: 119, height: 20 }],
+      });
+      assert.deepEqual(point, { x: 50, y: 110 });
+    });
+
+    it("leaves the click to Playwright when CSS only adds a star at the end", async () => {
+      assert.deepEqual(
+        await clickLabel({ childNodes: [text, link], generated: ["::after"] }),
+        { point: { x: 50, y: 110 }, clicks: [{}] },
+      );
+    });
+
+    it("leaves the click to Playwright when there is only the link to point at", async () => {
+      const { clicks } = await clickLabel({
+        childNodes: [link],
+        generated: ["::before"],
+      });
+      assert.deepEqual(clicks, [{}]);
+    });
+  });
+
   it("uncovers the point it will click on a link whose icon comes from CSS", async () => {
     const fake = _createFakePointer({
       parts: [{ x: 0, y: 20, width: 200, height: 40 }],
       childNodes: [_createFakeNode({ nodeType: 8 })],
-      hasIcon: true,
+      generated: ["::before"],
       headerHeight: 80,
       hoverScroll: -300,
     });
