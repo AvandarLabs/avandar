@@ -1,5 +1,6 @@
 import { SketchedShape } from "../../../primitives/SketchedShape";
 import { StockRect } from "../../../primitives/StockRect";
+import { TRANSFER_LAYOUT } from "../PortableWorkTransfer.constants";
 import { TransferArtifactLabels } from "./TransferArtifactLabels";
 import { useTransferArtifactPresentation } from "./useTransferArtifactPresentation";
 import type { Input } from "../PortableWorkTransfer.schema.ts";
@@ -30,8 +31,8 @@ export function TransferArtifact(props: Readonly<Props>): ReactNode {
         data-artifact-body={props.artifact.id}
         x={props.x}
         y={props.y}
-        width={240}
-        height={80}
+        width={TRANSFER_LAYOUT.card.width}
+        height={TRANSFER_LAYOUT.card.height}
         rx={radius}
         fill={presentation.tokens.color.surface}
         stroke={props.isCopy ? props.accent : presentation.tokens.color.line}

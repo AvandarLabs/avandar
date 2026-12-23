@@ -1,239 +1,256 @@
 import { Motion } from "../../../motion";
+import { getForwardProgress } from "../../primitives/getForwardProgress/getForwardProgress";
+import { getTransferScheduleFromMotion } from "./getTransferScheduleFromMotion";
+import { TRANSFER_LAYOUT } from "./PortableWorkTransfer.constants";
 import type { VideoMotion } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
+import type {
+  TransferSchedule,
+  TransferSpan,
+} from "./getTransferScheduleFromMotion";
 import type { Input } from "./PortableWorkTransfer.schema";
 
-/** Data for getTransferSceneFromFrame. */
-type GetTransferSceneFromFrameResult = {
-  folioX: number;
-  opening: number;
-  copies: Array<{
-    artifact: {
-      id: string;
-      label: string;
-      kind: "note" | "sheet" | "chart";
-    };
-    x: number;
-    y: number;
-    packing: number;
-  }>;
-  hand: {
-    x: number;
-    y: number;
-  };
-  ownerX: number;
-  ownerY: number;
-  isPacking: boolean;
-};
+type Point = { x: number; y: number };
 
-type ActiveIndexResult = {
-  activeIndex: number;
-  isPacking: boolean;
-  isUnloading: boolean;
-  unloadingIndex: number;
-};
-
-type TravelResult = {
-  travel: number;
-  folioX: number;
-  opening: number;
-};
-
-type GetArtifactPackingGeometryOptions = {
-  folioX: TravelResult["folioX"];
-  artifact: Readonly<{
-    frame: number;
-    input: Input;
-    motion: VideoMotion;
-  }>["input"]["artifacts"][number];
-  index: number;
+/** One artifact's copy: where it is and how far it has come. */
+type TransferCopy = Point & {
+  artifact: Input["artifacts"][number];
+  /** From the original at 0 into the folio at 1. */
   packing: number;
-  placement: number;
+  /** From the folio at 0 onto the Tool B stack at 1. */
+  unloading: number;
 };
 
-/** Samples the artifact packing geometry for the current authored frame. */
-function _getArtifactPackingGeometry({
-  folioX,
-  artifact,
-  index,
-  packing,
-  placement,
-}: Readonly<GetArtifactPackingGeometryOptions>): {
-  artifact: Readonly<{
-    frame: number;
-    input: Input;
-    motion: VideoMotion;
-  }>["input"]["artifacts"][number];
-  x: number;
-  y: number;
-  packing: number;
-} {
-  return {
-    artifact,
-    x: Motion.mix({
-      t: placement,
-      from: Motion.mix({
-        t: packing,
-        from: 50,
-        to: folioX + 12,
-      }),
-      to: 350,
-    }),
-    y: 210 + index * 86,
-    packing,
-  };
-}
+/** The hand, with the artifact it holds while it moves a copy. */
+type TransferHand = Point & { contactId: string | undefined };
 
-/**
- * Samples the transfer scene from frame copies for the current authored frame.
- */
-function _getTransferSceneFromFrameCopies({
-  frame,
-  input,
-  motion,
-  folioX,
-}: Readonly<{
+/** Everything one frame of the transfer draws from. */
+export type TransferScene = {
+  schedule: TransferSchedule;
+  folioX: number;
+  /** How much of the folio its cover hides, from 0 to 1. */
+  coverage: number;
+  copies: TransferCopy[];
+  hand: TransferHand;
+  owner: Point;
+};
+
+type SceneOptions = Readonly<{
   frame: number;
   input: Input;
   motion: VideoMotion;
-  folioX: TravelResult["folioX"];
-}>): Array<{
-  artifact: Input["artifacts"][number];
-  x: number;
-  y: number;
-  packing: number;
-}> {
+}>;
+
+/** What every part of the scene is sampled from. */
+type SampleOptions = Readonly<{
+  frame: number;
+  input: Input;
+  easing: VideoMotion["travel"]["easing"];
+  schedule: TransferSchedule;
+  folioX: number;
+}>;
+
+/** One stretch of the hand's work, from where it starts to where it ends. */
+type HandStep = Pick<SampleOptions, "frame" | "easing"> &
+  Readonly<{ span: TransferSpan }>;
+
+type WorkingHandOptions = HandStep &
+  Readonly<{
+    copies: readonly TransferCopy[];
+    fromX: number;
+    toX: number;
+    start: Point;
+  }>;
+
+type ReturningHandOptions = HandStep &
+  Readonly<{ lastGrip: Point; handle: Point }>;
+
+/** Share of each copy's turn that the hand takes to reach it. */
+const REACH_SHARE = 0.3;
+/** The owner stands in the gutter just left of the folio. */
+const OWNER = { offsetX: -5, y: 160 };
+const { card, folio, originalX, row, stackX } = TRANSFER_LAYOUT;
+
+function _getRowY(index: number): number {
+  return row.top + index * row.pitch;
+}
+
+/** The middle of a card's top edge, where the hand holds it. */
+function _getGrip({ x, index }: Readonly<{ x: number; index: number }>): Point {
+  return { x: x + card.width / 2, y: _getRowY(index) };
+}
+
+function _getHandle(folioX: number): Point {
+  return { x: folioX + folio.width / 2, y: folio.top - 3 };
+}
+
+function _mixPoints({
+  t,
+  from,
+  to,
+}: Readonly<{ t: number; from: Point; to: Point }>): Point {
+  return {
+    x: Motion.mix({ t, from: from.x, to: to.x }),
+    y: Motion.mix({ t, from: from.y, to: to.y }),
+  };
+}
+
+/** One copy's equal share of a step: the hand reaches, then the copy moves. */
+function _getTurn({
+  span,
+  index,
+  count,
+}: Readonly<{ span: TransferSpan; index: number; count: number }>): {
+  reach: TransferSpan;
+  move: TransferSpan;
+} {
+  const length = (span.to - span.from) / count;
+  const from = span.from + index * length;
+  // Written so the last turn ends on the step's own last frame.
+  const to = span.to - (count - 1 - index) * length;
+  const grip = from + length * REACH_SHARE;
+  return { reach: { from, to: grip }, move: { from: grip, to } };
+}
+
+function _getCopies({
+  frame,
+  input,
+  easing,
+  schedule,
+  folioX,
+}: SampleOptions): TransferCopy[] {
+  const count = input.artifacts.length;
+  const loadedX = folioX + folio.padding;
   return input.artifacts.map((artifact, index) => {
-    const packing = motion.ramp(
+    const packing = getForwardProgress({
+      ..._getTurn({ span: schedule.pack, index, count }).move,
       frame,
-      43 + (index * motion.scaleStagger(36)) / input.artifacts.length,
-      motion.scale(12),
-      motion.travel.easing,
-    );
-    const placement =
-      input.transferState === "accepted"
-        ? motion.ramp(
-            frame,
-            124 + (index * motion.scaleStagger(6)) / input.artifacts.length,
-            motion.scale(6) / input.artifacts.length,
-            motion.travel.easing,
-          )
-        : 0;
-    return _getArtifactPackingGeometry({
-      folioX,
-      artifact,
-      index,
-      packing,
-      placement,
+      easing,
     });
+    const unloading =
+      input.transferState === "accepted"
+        ? getForwardProgress({
+            ..._getTurn({ span: schedule.unload, index, count }).move,
+            frame,
+            easing,
+          })
+        : 0;
+    const packedX = Motion.mix({ t: packing, from: originalX, to: loadedX });
+    return {
+      artifact,
+      x: Motion.mix({ t: unloading, from: packedX, to: stackX }),
+      y: _getRowY(index),
+      packing,
+      unloading,
+    };
   });
 }
 
-/**
- * Samples the transfer scene from frame travel state for the current authored
- * frame.
- */
-function _getTransferSceneFromFrameTravelState({
+/** The hand while it moves the copies of one step, one after another. */
+function _getWorkingHand({
+  frame,
+  easing,
+  span,
+  copies,
+  fromX,
+  toX,
+  start,
+}: WorkingHandOptions): TransferHand {
+  const count = copies.length;
+  const turn = Math.floor(
+    ((frame - span.from) * count) / (span.to - span.from),
+  );
+  const index = Math.min(count - 1, Math.max(0, turn));
+  const { reach, move } = _getTurn({ span, index, count });
+  if (frame >= move.from) {
+    const { x, artifact } = copies[index];
+    return { ..._getGrip({ x, index }), contactId: artifact.id };
+  }
+  return {
+    ..._mixPoints({
+      t: getForwardProgress({ ...reach, frame, easing }),
+      from: index === 0 ? start : _getGrip({ x: toX, index: index - 1 }),
+      to: _getGrip({ x: fromX, index }),
+    }),
+    contactId: undefined,
+  };
+}
+
+/** The hand on its way from the last copy it moved back to the handle. */
+function _getReturningHand({
+  frame,
+  easing,
+  span,
+  lastGrip,
+  handle,
+}: ReturningHandOptions): TransferHand {
+  const t = getForwardProgress({ ...span, frame, easing });
+  return {
+    ..._mixPoints({ t, from: lastGrip, to: handle }),
+    contactId: undefined,
+  };
+}
+
+function _getHand({
   frame,
   input,
-  motion,
-}: Readonly<{
-  frame: Readonly<{
-    frame: number;
-    input: Input;
-    motion: VideoMotion;
-  }>["frame"];
-  input: Readonly<{
-    frame: number;
-    input: Input;
-    motion: VideoMotion;
-  }>["input"];
-  motion: Readonly<{
-    frame: number;
-    input: Input;
-    motion: VideoMotion;
-  }>["motion"];
-}>): TravelResult {
-  const travel = motion.ramp(frame, 93, motion.scale(22), motion.travel.easing);
-  const folioX = Motion.mix({
-    t: travel,
-    from: 350,
-    to: 640,
-  });
-  const opening =
-    input.transferState === "accepted"
-      ? motion.ramp(frame, 115, motion.panel, motion.travel.easing)
-      : 0;
-  return { travel, folioX, opening };
+  easing,
+  schedule,
+  copies,
+  folioX,
+}: SampleOptions &
+  Readonly<{ copies: readonly TransferCopy[] }>): TransferHand {
+  const { pack, close, unload, release } = schedule;
+  const handle = _getHandle(folioX);
+  const loadedX = folioX + folio.padding;
+  const lastIndex = copies.length - 1;
+  if (frame < pack.from) {
+    return { ...handle, contactId: undefined };
+  }
+  if (frame < pack.to) {
+    const step = { span: pack, copies, fromX: originalX, toX: loadedX };
+    return _getWorkingHand({ ...step, frame, easing, start: handle });
+  }
+  if (input.transferState !== "accepted" || frame < unload.from) {
+    const lastGrip = _getGrip({ x: loadedX, index: lastIndex });
+    return _getReturningHand({ frame, easing, span: close, lastGrip, handle });
+  }
+  if (frame < unload.to) {
+    const step = { span: unload, copies, fromX: loadedX, toX: stackX };
+    return _getWorkingHand({ ...step, frame, easing, start: handle });
+  }
+  const lastGrip = _getGrip({ x: stackX, index: lastIndex });
+  return _getReturningHand({ frame, easing, span: release, lastGrip, handle });
 }
 
 /**
- * Samples the transfer scene from frame active index state for the current
- * authored frame.
+ * Samples the whole transfer at one frame: the packing copies, the closed
+ * folio's rigid travel and, only when accepted, the unloading in Tool B.
+ * Read by `PortableWorkTransfer`, which hands it to every part it draws.
  */
-function _getTransferSceneFromFrameActiveIndexState({
-  frame,
-  input,
-}: Readonly<{
-  frame: Readonly<{
-    frame: number;
-    input: Input;
-    motion: VideoMotion;
-  }>["frame"];
-  input: Readonly<{
-    frame: number;
-    input: Input;
-    motion: VideoMotion;
-  }>["input"];
-}>): ActiveIndexResult {
-  const activeIndex = Math.min(
-    input.artifacts.length - 1,
-    Math.max(0, Math.floor((frame - 43) / (36 / input.artifacts.length))),
-  );
-  const isPacking = frame >= 43 && frame < 92;
-  const isUnloading =
-    input.transferState === "accepted" && frame >= 124 && frame < 130;
-  const unloadingIndex = Math.min(
-    input.artifacts.length - 1,
-    Math.floor(((frame - 124) * input.artifacts.length) / 6),
-  );
-  return { activeIndex, isPacking, isUnloading, unloadingIndex };
-}
-
-/** Rigid folio travel, staggered copies and accepted-only opening. */
 export function getTransferSceneFromFrame({
   frame,
   input,
   motion,
-}: Readonly<{
-  frame: number;
-  input: Input;
-  motion: VideoMotion;
-}>): GetTransferSceneFromFrameResult {
-  const { travel, folioX, opening } = _getTransferSceneFromFrameTravelState({
-    frame,
-    input,
-    motion,
+}: SceneOptions): TransferScene {
+  const { easing } = motion.travel;
+  const schedule = getTransferScheduleFromMotion(motion);
+  const getProgress = (span: TransferSpan) => {
+    return getForwardProgress({ ...span, frame, easing });
+  };
+  const folioX = Motion.mix({
+    t: getProgress(schedule.travel),
+    from: folio.openX,
+    to: folio.carrierX,
   });
-  const copies = _getTransferSceneFromFrameCopies({
-    frame,
-    input,
-    motion,
-    folioX,
-  });
-  const { activeIndex, isPacking, isUnloading, unloadingIndex } =
-    _getTransferSceneFromFrameActiveIndexState({ frame, input });
-  const handledCopy = copies[isUnloading ? unloadingIndex : activeIndex];
-  const hand =
-    isPacking || isUnloading
-      ? { x: handledCopy.x + 120, y: handledCopy.y }
-      : { x: folioX + 125, y: 195 };
+  const opening =
+    input.transferState === "accepted" ? getProgress(schedule.open) : 0;
+  const copies = _getCopies({ frame, input, easing, schedule, folioX });
   return {
+    schedule,
     folioX,
-    opening,
+    coverage: getProgress(schedule.close) * (1 - opening),
     copies,
-    hand,
-    ownerX: folioX - 20,
-    ownerY: 160,
-    isPacking,
+    hand: _getHand({ frame, input, easing, schedule, copies, folioX }),
+    owner: { x: folioX + OWNER.offsetX, y: OWNER.y },
   };
 }

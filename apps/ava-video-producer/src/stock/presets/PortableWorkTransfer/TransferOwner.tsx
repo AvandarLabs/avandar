@@ -1,26 +1,33 @@
 import { PersonGlyph } from "../../primitives/PersonGlyph/PersonGlyph";
 import { SketchedShape } from "../../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import type { getTransferSceneFromFrame } from "./getTransferSceneFromFrame";
+import type { TransferScene } from "./getTransferSceneFromFrame";
 import type { ReactNode } from "react";
+
 /** Inputs for TransferOwner. */
-type Props = { scene: ReturnType<typeof getTransferSceneFromFrame> };
-/** The owner's articulated hand follows the copy or loaded folio handle. */
+type Props = { scene: TransferScene };
+
+/** Lifts the forearm off the card's edge, so it runs between two rows. */
+const FOREARM_LIFT = 3;
+
+/** The person, whose hand holds the copy it moves or the folio's handle. */
 export function TransferOwner({ scene }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
+  const { hand, owner } = scene;
+  const elbowY = hand.y - FOREARM_LIFT;
   return (
     <g>
       <PersonGlyph
-        x={scene.ownerX}
-        y={scene.ownerY}
+        x={owner.x}
+        y={owner.y}
         role="worker"
         color={tokens.color.highlight}
       />
       <SketchedShape
         shape={{
           kind: "path",
-          d: `M${scene.ownerX} ${scene.ownerY} L${scene.ownerX} ${scene.hand.y - 10} L${scene.hand.x} ${scene.hand.y}`,
+          d: `M${owner.x} ${owner.y} V${elbowY} L${hand.x} ${hand.y}`,
         }}
         profile={tokens.sketch.shape}
         data-owner-arm="true"
@@ -30,8 +37,9 @@ export function TransferOwner({ scene }: Readonly<Props>): ReactNode {
       />
       <circle
         data-owner-hand="true"
-        cx={scene.hand.x}
-        cy={scene.hand.y}
+        data-hand-contact={hand.contactId}
+        cx={hand.x}
+        cy={hand.y}
         r={5}
         fill={tokens.color.highlight}
       />
