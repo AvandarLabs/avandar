@@ -1,5 +1,4 @@
 import { Motion } from "../../../../motion";
-import { FitText } from "../../../primitives/FitText/FitText";
 import { SketchedShape } from "../../../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { StandardOutcome } from "../StandardOutcome";

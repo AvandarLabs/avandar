@@ -1,46 +1,40 @@
 import { FitText } from "../../primitives/FitText/FitText";
 import type { Input } from "./AquiferAllocationBalance.schema";
 import type { ReactNode } from "react";
-/** Inputs for AquiferCaptions. */
-type Props = { input: Input };
 
-/**
- * Boundary and period copy delimit the diagram without asserting safe yield.
- */
-export function AquiferCaptions({ input }: Readonly<Props>): ReactNode {
-  const labels = [
-    { text: input.boundary.label, x: 32, y: 28, width: 420, maxLines: 3 },
-    {
-      text: input.boundary.periodLabel,
-      x: 500,
-      y: 28,
-      width: 428,
-      maxLines: 3,
-    },
-    { text: input.boundary.scopeLabel, x: 32, y: 91, width: 896, maxLines: 1 },
-    { text: input.decision.actorLabel, x: 32, y: 128, width: 420, maxLines: 3 },
-    {
-      text: input.decision.actionLabel,
-      x: 500,
-      y: 128,
-      width: 428,
-      maxLines: 3,
-    },
-    { text: input.copy.unit, x: 740, y: 410, width: 188, maxLines: 1 },
-    { text: input.copy.disclaimer, x: 32, y: 589, width: 896, maxLines: 1 },
+type Props = { input: Input };
+type Caption = [
+  slotId: string,
+  text: string,
+  x: number,
+  y: number,
+  width: number,
+  maxLines: number,
+];
+
+function _getCaptions(input: Readonly<Input>): Caption[] {
+  return [
+    ["boundary.label", input.boundary.label, 32, 28, 420, 3],
+    ["boundary.periodLabel", input.boundary.periodLabel, 500, 28, 428, 3],
+    ["boundary.scopeLabel", input.boundary.scopeLabel, 32, 91, 896, 1],
+    ["decision.actorLabel", input.decision.actorLabel, 32, 128, 420, 3],
+    ["decision.actionLabel", input.decision.actionLabel, 500, 128, 428, 3],
+    ["copy.unit", input.copy.unit, 740, 410, 188, 1],
+    ["copy.disclaimer", input.copy.disclaimer, 32, 589, 896, 1],
   ];
+}
+
+/** Boundary and period copy delimit the diagram. */
+export function AquiferCaptions({ input }: Readonly<Props>): ReactNode {
   return (
     <g>
-      {labels.map(({ text, x, y, width, maxLines }) => {
+      {_getCaptions(input).map(([slotId, text, x, y, width, maxLines]) => {
         return (
           <FitText
-            key={`${x}:${y}`}
-            text={text}
-            x={x}
-            y={y}
-            width={width}
+            key={slotId}
+            {...{ text, x, y, width, maxLines }}
+            fit={{ slotId, fieldPath: slotId.split(".") }}
             fontSize={12}
-            maxLines={maxLines}
             breakLongWords
             normalizeWhitespace
           />

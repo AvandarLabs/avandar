@@ -33,6 +33,7 @@ export function ReturningTeacher({
       </g>
       <SceneText
         text={input.people.teacher}
+        fieldPath={["people", "teacher"]}
         anchor="middle"
         slot={[teacherX, 425, 330, 14, 1]}
       />

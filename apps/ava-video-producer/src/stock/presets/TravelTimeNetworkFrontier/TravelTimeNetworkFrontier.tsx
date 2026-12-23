@@ -20,6 +20,10 @@ export function TravelTimeNetworkFrontier({
       <NetworkDestinations input={input} frame={frame} accent={accent} />
       <NetworkCosts input={input} frame={frame} />
       <LabelSlots
+        fits={[
+          { slotId: "modeLabel", fieldPath: ["modeLabel"] },
+          { slotId: "budgetMinutes", fieldPath: ["budgetMinutes"] },
+        ]}
         labels={[
           [input.modeLabel, 40, 38, 880, 20, 2],
           [`≤ ${input.budgetMinutes} ${minutes}`, 540, 100, 380, 20, 2],

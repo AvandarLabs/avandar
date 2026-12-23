@@ -1,6 +1,10 @@
 import { Motion } from "../../../motion";
 import { StockRect } from "../../primitives/StockRect";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import {
+  CURRENT_PAGE_ORIGINS,
+  SAVED_PAGE_BOUNDS,
+} from "./DocumentPageGeometry.constants";
 import { DocumentTextRules } from "./DocumentTextRules/DocumentTextRules";
 import type { Input } from "./DocumentRegionDriftCheck.schema";
 import type { ReactNode } from "react";
@@ -23,16 +27,20 @@ function _getPageOrigin({
     motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>;
   }
 >): { x: number; y: number } {
+  if (side === "saved") {
+    return SAVED_PAGE_BOUNDS;
+  }
   const progress = Motion.ramp({
-      frame,
-      at: 13,
-      dur: motion.scale(SETTLE_FRAMES),
-      easing: motion.travel.easing,
-    }),
-    x = side === "saved" ? 52 : Motion.mix({ t: progress, from: 608, to: 508 }),
-    y =
-      side === "saved" ? 180 : Motion.mix({ t: progress, from: 196, to: 180 });
-  return { x, y };
+    frame,
+    at: 13,
+    dur: motion.scale(SETTLE_FRAMES),
+    easing: motion.travel.easing,
+  });
+  const { entering, settled } = CURRENT_PAGE_ORIGINS;
+  return {
+    x: Motion.mix({ t: progress, from: entering.x, to: settled.x }),
+    y: Motion.mix({ t: progress, from: entering.y, to: settled.y }),
+  };
 }
 
 /** Page outlines retain the exact normalized region without label clamping. */
@@ -53,8 +61,8 @@ export function RegionPage({
         data-page-outline={side}
         x={x}
         y={y}
-        width={300}
-        height={200}
+        width={SAVED_PAGE_BOUNDS.width}
+        height={SAVED_PAGE_BOUNDS.height}
         fill={tokens.color.surface}
         stroke={tokens.color.line}
       />

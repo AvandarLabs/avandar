@@ -1,5 +1,6 @@
 import { SketchedShape } from "../../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { getShelfQuantitiesFromUnits } from "./getShelfQuantitiesFromUnits";
 import { getShelfUnitsFromInputAndFrame } from "./getShelfUnitsFromInputAndFrame";
 import { DEFAULT_INPUT } from "./RetailShelfReplenishment.fixtures";
 import { ShelfActors } from "./ShelfActors/ShelfActors";
@@ -26,11 +27,7 @@ export function RetailShelfReplenishment({
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
   const units = getShelfUnitsFromInputAndFrame({ input, frame, motion });
-  const shelfQuantities = input.goods.map((good) => {
-    return units.filter((unit) => {
-      return unit.good.id === good.id && unit.owner === "shelf";
-    }).length;
-  });
+  const shelfQuantities = getShelfQuantitiesFromUnits(input.goods, units);
   return (
     <g color={tokens.color.text}>
       <ShelfStructure input={input} />

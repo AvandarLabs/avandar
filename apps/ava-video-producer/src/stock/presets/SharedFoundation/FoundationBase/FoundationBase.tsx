@@ -1,4 +1,3 @@
-import { SketchedShape } from "../../../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { FoundationCopy } from "../FoundationCopy";
 import { FoundationSlabs } from "../FoundationSlabs";

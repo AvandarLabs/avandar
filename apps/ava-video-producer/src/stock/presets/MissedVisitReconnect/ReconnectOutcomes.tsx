@@ -1,7 +1,6 @@
-import { propEq } from "@avandar/utils";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { ReconnectOutcomeLabels } from "./ReconnectOutcomeLabels";
 import { ReconnectOutcomeMark } from "./ReconnectOutcomeMark";
-import { SceneLabel } from "./SceneLabel";
 import type { Input } from "./MissedVisitReconnect.schema";
 import type { ReactNode } from "react";
 
@@ -28,24 +27,7 @@ export function ReconnectOutcomes({ input }: Readonly<Props>): ReactNode {
                   frame={150}
                   accent={tokens.color.text}
                 />
-                <text
-                  x={55 + index * 230}
-                  y={480}
-                  fill={tokens.color.text}
-                  fontSize={tokens.text.graphic.label.fontSize}
-                  fontFamily={tokens.text.graphic.label.fontFamily}
-                  fontWeight={tokens.text.graphic.label.fontWeight}
-                >
-                  {input.cases.filter(propEq("outcome", outcome)).length}/
-                  {input.cases.length}
-                </text>
-                <SceneLabel
-                  text={input.copy[outcome]}
-                  x={22 + index * 230}
-                  y={505}
-                  width={215}
-                  lines={4}
-                />
+                <ReconnectOutcomeLabels {...{ input, outcome, index }} />
               </g>
             );
           })

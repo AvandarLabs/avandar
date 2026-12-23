@@ -1,7 +1,6 @@
-import { propEq } from "@avandar/utils";
 import { FitText } from "../../primitives/FitText/FitText";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { CapabilityCell } from "./CapabilityCell";
+import { CapabilityRowCells } from "./CapabilityRowCells";
 import type { Input } from "./CapabilityMatrix.schema";
 import type { ReactNode } from "react";
 
@@ -37,23 +36,18 @@ export function CapabilityRow({
       opacity={motion.reveal(frame, 36 + index * motion.scale(ROW_SCAN_FRAMES))}
     >
       <g aria-label={row.label}>
-        <FitText {...label} breakLongWords normalizeWhitespace />
+        <FitText
+          {...label}
+          fit={{
+            slotId: `capabilities.${row.id}.label`,
+            fieldPath: ["capabilities", index, "label"],
+            bounds: { x: 54.5, y: y + 0.5, width: 247, height: 65 },
+          }}
+          breakLongWords
+          normalizeWhitespace
+        />
       </g>
-      {input.options.map((option, optionIndex) => {
-        const cell = row.cells.find(propEq("optionId", option.id))!;
-        return (
-          <CapabilityCell
-            key={option.id}
-            cell={cell}
-            rowId={row.id}
-            label={input.stateLabels[cell.state]}
-            x={302 + columnWidth * optionIndex}
-            y={y}
-            width={columnWidth}
-            showNotes={input.showNotes}
-          />
-        );
-      })}
+      <CapabilityRowCells {...{ input, row, index, y, columnWidth }} />
     </g>
   );
 }

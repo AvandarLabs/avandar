@@ -57,8 +57,14 @@ export function DuplicateCandidate({
         tokens={tokens}
         accent={accent}
       />
-      <DuplicateCandidateCopy {...{ input, record, layout, accent }} />
-      <DuplicateCandidateRole {...{ frame, input, group, layout, accent }} />
+      <DuplicateCandidateCopy
+        {...{ input, record, layout, accent, groupIndex, index }}
+        radius={scales.corner(CARD_CORNER)}
+      />
+      <DuplicateCandidateRole
+        {...{ frame, input, group, layout, accent }}
+        slotPrefix={`groups.${groupIndex}.records.${index}`}
+      />
     </g>
   );
 }

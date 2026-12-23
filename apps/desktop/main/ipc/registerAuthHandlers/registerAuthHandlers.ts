@@ -44,6 +44,9 @@ type AuthSessionControl = KeychainQueueState & {
   inFlightGetSession:
     | Promise<(typeof AuthContracts.getSession)["__response"]>
     | undefined;
+  inFlightRefresh:
+    | Promise<(typeof AuthContracts.refreshIfNeeded)["__response"]>
+    | undefined;
   inFlightSignOut:
     | Promise<(typeof AuthContracts.signOut)["__response"]>
     | undefined;
@@ -91,20 +94,6 @@ function _buildOnlineSessionResponse(
   options: Readonly<OnlineSessionResponseFields>,
 ): (typeof AuthContracts.getSession)["__response"] {
   return { session: { ...options, mode: "online" } };
-}
-
-async function _waitForAuthTransitions(
-  sessionControl: Readonly<AuthSessionControl>,
-): Promise<void> {
-  const pending =
-    sessionControl.inFlightSignOut ?? sessionControl.inFlightSignIn;
-  if (pending === undefined) {
-    return;
-  }
-  await pending.catch(() => {
-    return undefined;
-  });
-  await _waitForAuthTransitions(sessionControl);
 }
 
 type RunSignInOptions = {
@@ -164,6 +153,7 @@ async function _signInWithPassword(
   const { context, hooks, request } = options;
   const { isCurrent } = _advanceGeneration(context);
   context.sessionControl.inFlightGetSession = undefined;
+  context.sessionControl.inFlightRefresh = undefined;
   const priorSignOut = context.sessionControl.inFlightSignOut;
   const signInPromise = _runSignIn({
     context,
@@ -253,7 +243,18 @@ async function _getDesktopSession(
   }>,
 ): Promise<(typeof AuthContracts.getSession)["__response"]> {
   const { context, hooks } = options;
-  await _waitForAuthTransitions(context.sessionControl);
+  // A transition can start in the same turn that the wait resolves.
+  do {
+    const pending =
+      context.sessionControl.inFlightSignOut ??
+      context.sessionControl.inFlightSignIn;
+    await pending?.catch(() => {
+      return undefined;
+    });
+  } while (
+    context.sessionControl.inFlightSignIn !== undefined ||
+    context.sessionControl.inFlightSignOut !== undefined
+  );
   if (context.authState.accessToken && context.authState.user) {
     return _buildOnlineSessionResponse({
       userId: context.authState.user.id,
@@ -316,6 +317,7 @@ async function _signOut(
   const { context, hooks } = options;
   _advanceGeneration(context);
   context.sessionControl.inFlightGetSession = undefined;
+  context.sessionControl.inFlightRefresh = undefined;
   context.sessionControl.inFlightSignIn = undefined;
   context.authState.accessToken = null;
   context.authState.user = null;
@@ -351,8 +353,9 @@ async function _signOut(
  * `refreshIfNeeded`) into `server`, keeping refresh tokens in the keychain and
  * access tokens in memory.
  *
- * `onPrepareAuthenticatedSession` gates `signIn` and online `getSession`
- * before best-effort `onAuthenticated`, keychain writes, and publication.
+ * `onPrepareAuthenticatedSession` gates sign-in and all online session
+ * commits before best-effort `onAuthenticated`, keychain writes, and
+ * publication.
  * `onOfflineSessionRestored` runs on cached fallback. `onSignedOut` runs on
  * sign-out and keychain write rollback.
  */
@@ -372,6 +375,7 @@ export function registerAuthHandlers(
       generation: 0,
       inFlightSignIn: undefined,
       inFlightGetSession: undefined,
+      inFlightRefresh: undefined,
       inFlightSignOut: undefined,
       keychainQueue: Promise.resolve(),
     },
@@ -387,6 +391,6 @@ export function registerAuthHandlers(
     return _getDesktopSession({ context, hooks });
   });
   server.handle(AuthContracts.refreshIfNeeded, () => {
-    return AuthSessionCommitHelpers.refreshSessionIfNeeded(context);
+    return AuthSessionCommitHelpers.refreshSessionIfNeeded({ context, hooks });
   });
 }

@@ -18,6 +18,7 @@ export function EffectivePermissionGrants({
   const effective = getEffectiveRoleFromInput(input);
   const isAllowed =
     PermissionRoles.rank[effective] >= PermissionRoles.rank[input.requiredRole];
+  const verdict = isAllowed ? "allowed" : "denied";
   return (
     <g
       data-effective-role={effective}
@@ -38,7 +39,8 @@ export function EffectivePermissionGrants({
         );
       })}
       <PermissionVerdict
-        label={isAllowed ? input.labels.allowed : input.labels.denied}
+        label={input.labels[verdict]}
+        verdict={verdict}
         frame={frame}
       />
     </g>

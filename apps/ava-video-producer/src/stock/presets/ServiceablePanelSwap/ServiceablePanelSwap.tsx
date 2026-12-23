@@ -26,6 +26,7 @@ export function ServiceablePanelSwap({
           <ServiceModule
             key={module.id}
             module={module}
+            fieldPath={["modules", index, "label"]}
             x={
               index === scene.targetIndex ? scene.original.x : 180 + index * 170
             }
@@ -37,6 +38,7 @@ export function ServiceablePanelSwap({
       })}
       <ServiceModule
         module={input.replacement}
+        fieldPath={["replacement", "label"]}
         x={scene.replacement.x}
         y={scene.replacement.y}
         isReplacement

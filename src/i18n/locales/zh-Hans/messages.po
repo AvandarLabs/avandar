@@ -4149,7 +4149,7 @@ msgstr "要卸载 {pluginName} 吗？"
 msgid "100% stacked"
 msgstr "100% 堆叠"
 
-#: src/views/DataManagerApp/DataDictionaryView/DataDictionaryHeader/DataDictionaryNameField.tsx
+#: src/views/DataManagerApp/DataDictionaryView/DataDictionaryHeader/DataDictionaryNameField/DataDictionaryNameField.tsx
 msgid "The name could not be saved. Please try again or reach out to support."
 msgstr "无法保存名称。请重试，或联系支持团队。"
 
@@ -12168,7 +12168,7 @@ msgstr "小数"
 msgid "Error"
 msgstr "错误"
 
-#: src/views/DataManagerApp/DataDictionaryView/DataDictionaryHeader/DataDictionaryNameField.tsx
+#: src/views/DataManagerApp/DataDictionaryView/DataDictionaryHeader/DataDictionaryNameField/DataDictionaryNameField.tsx
 msgid "dictionary name"
 msgstr "字典名称"
 
@@ -15306,7 +15306,7 @@ msgstr "从列表中选择一个，以查看其列、预览其行，并阅读其
 msgid "Choose the date column for this field"
 msgstr "请为此字段选择日期列"
 
-#: src/views/DataManagerApp/DataDictionaryView/DataDictionaryHeader/DataDictionaryNameField.tsx
+#: src/views/DataManagerApp/DataDictionaryView/DataDictionaryHeader/DataDictionaryNameField/DataDictionaryNameField.tsx
 msgid "Untitled dictionary"
 msgstr "未命名字典"
 

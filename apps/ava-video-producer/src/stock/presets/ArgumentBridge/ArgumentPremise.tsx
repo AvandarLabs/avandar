@@ -21,7 +21,8 @@ const ARRIVAL_STAGGER_FRAMES = 6;
 const JOIN_STAGGER_FRAMES = 4;
 /** Frames a premise's arms take to reach the deck. */
 const JOIN_FRAMES = 28;
-/** A premise's arrival and its arms joining the deck, both 0 to 1. */
+
+/** Samples the premise arrival and the arms joining the deck. */
 function _getPremiseProgress({
   frame,
   index,
@@ -72,7 +73,7 @@ export function ArgumentPremise({
         to: 0,
       })})`}
     >
-      <PremiseStrip {...{ premise, x, center, slotWidth }} />
+      <PremiseStrip {...{ premise, index, x, center, slotWidth }} />
       <PremiseSupport
         {...{
           joining,

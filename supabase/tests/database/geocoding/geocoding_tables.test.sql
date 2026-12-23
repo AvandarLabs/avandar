@@ -303,7 +303,7 @@ values
   ('b1700006-0000-4000-8000-000000000006'::uuid, 'b1100001-0000-4000-8000-000000000001'::uuid, 'b1400005-0000-4000-8000-000000000005'::uuid, 'synth-key-admin-1', 'Synth Address Admin 1', 'found', 12.34, 56.78, 'address', 0, 'Synth Admin 1', 0.91, 'provider'),
   ('b1700007-0000-4000-8000-000000000007'::uuid, 'b1100001-0000-4000-8000-000000000001'::uuid, 'b1400006-0000-4000-8000-000000000006'::uuid, 'synth-key-direct-1', 'Synth Address Direct 1', 'found', 23.45, 67.89, 'address', 0, 'Synth Direct 1', 0.93, 'provider');
 
-select plan (121);
+select plan (122);
 
 -- Reading unrestricted dataset.
 
@@ -1331,6 +1331,15 @@ select is (
   ),
   0,
   'no Data API role can call the location column guard trigger function'
+);
+
+-- 122. Dataset-scoped pagination can seek to the next ID in index order.
+select has_index (
+  'public',
+  'datasets__geocoded_addresses',
+  'datasets__geocoded_addresses__dataset_id_id_idx',
+  array['dataset_id', 'id'],
+  'found locations have a dataset and ID pagination index'
 );
 
 select * from finish ();

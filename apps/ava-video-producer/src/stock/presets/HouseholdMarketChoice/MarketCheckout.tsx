@@ -29,6 +29,7 @@ export function MarketCheckout({
       <MarketCheckoutUnitLabel input={input} />
       <FitText
         text={input.labels.total}
+        fit={{ slotId: "labels.total", fieldPath: ["labels", "total"] }}
         x={280}
         y={521}
         width={220}
@@ -38,9 +39,10 @@ export function MarketCheckout({
         breakLongWords
       />
       <MarketCheckoutTotal {...{ total, accent, tokens }} />
-      <MarketBalance {...{ input, balance, accent }} />
+      <MarketBalance {...{ input, balance, total, accent }} />
       <FitText
         text={input.labels.tender}
+        fit={{ slotId: "labels.tender", fieldPath: ["labels", "tender"] }}
         x={40}
         y={577}
         width={880}

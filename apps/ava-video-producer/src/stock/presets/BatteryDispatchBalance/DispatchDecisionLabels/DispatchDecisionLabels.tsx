@@ -9,6 +9,10 @@ export function DispatchDecisionLabels({ input }: Readonly<Props>): ReactNode {
     <>
       <FitText
         text={input.decision.actorLabel}
+        fit={{
+          slotId: "decision.actorLabel",
+          fieldPath: ["decision", "actorLabel"],
+        }}
         x={32}
         y={95}
         width={360}
@@ -19,6 +23,10 @@ export function DispatchDecisionLabels({ input }: Readonly<Props>): ReactNode {
       />
       <FitText
         text={input.decision.actionLabel}
+        fit={{
+          slotId: "decision.actionLabel",
+          fieldPath: ["decision", "actionLabel"],
+        }}
         x={550}
         y={95}
         width={378}

@@ -54,6 +54,9 @@ export function CapabilityGridOptionsLayer({
             key={option.id}
             {...{ option, index, height }}
             columnWidth={606 / input.options.length}
+            isFocused={
+              input.focus.kind === "column" && input.focus.id === option.id
+            }
           />
         );
       })}

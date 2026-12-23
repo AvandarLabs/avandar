@@ -1,7 +1,7 @@
 import { Motion } from "../../../motion";
-import { LiteralDataText } from "../../primitives/LiteralDataText/LiteralDataText";
 import { StockRect } from "../../primitives/StockRect";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { EvidenceLiteralValue } from "./EvidenceLiteralValue";
 import { TRANSFER_CUE } from "./evidenceTiming";
 import type { Input } from "./LateTypeEvidence.schema";
 import type { ReactNode } from "react";
@@ -40,19 +40,24 @@ export function EvidenceOutputCell({
       to: 564,
     }),
     y = 225 + index * 50;
+  const box = { x: x - 24, y, width: 330, height: 42 };
   return frame >= TRANSFER_CUE ? (
     <g data-output-value={value} x={x} y={y + 26}>
       <StockRect
-        x={x - 24}
-        y={y}
-        width={330}
-        height={42}
+        {...box}
         fill={background}
         stroke={
           index === input.values.length - 1 ? tokens.color.highlight : accent
         }
       />
-      <LiteralDataText value={value} x={x} y={y + 26} />
+      <EvidenceLiteralValue
+        value={value}
+        x={x}
+        y={y + 26}
+        box={box}
+        index={index}
+        isOutput
+      />
     </g>
   ) : undefined;
 }

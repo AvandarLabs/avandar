@@ -1,6 +1,5 @@
 import { interpolateFiniteRange } from "../../numeric/interpolateFiniteRange/interpolateFiniteRange";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { AquiferCutawayRequestedLabel } from "./AquiferCutawayRequestedLabel/AquiferCutawayRequestedLabel";
 import { AquiferCutawayUnallocated } from "./AquiferCutawayUnallocated/AquiferCutawayUnallocated";
 import { AquiferFlowPaths } from "./AquiferFlowPaths/AquiferFlowPaths";
 import { AquiferRequestBoundary } from "./AquiferRequestBoundary/AquiferRequestBoundary";
@@ -15,8 +14,10 @@ type AquiferStorageState = {
   height: number;
   paths: AquiferFlowPath[];
 };
-type AquiferFlowPath = {
+/** A drawn flow and the field shown by its route. */
+export type AquiferFlowPath = {
   key: string;
+  valueField: keyof Input["flows"];
   number: number;
   x: number;
   y: number;
@@ -81,38 +82,41 @@ function _createAquiferFlowPathsFromQuantities({
   accent,
   tokens,
 }: Readonly<CreateAquiferFlowPathsFromQuantitiesOptions>): AquiferFlowPath[] {
-  return [
+  const paths: Array<Omit<AquiferFlowPath, "value">> = [
     {
       key: "recharge",
+      valueField: "rechargeM3",
       number: 1,
       x: 92,
       y: 260,
       path: "M 110 260 H 300",
       progress: recharge,
-      value: flows.rechargeM3,
       color: accent,
     },
     {
       key: "approved",
+      valueField: "approvedWithdrawalM3",
       number: 2,
       x: 868,
       y: 220,
       path: "M 620 310 V 220 H 850",
       progress: withdraw,
-      value: flows.approvedWithdrawalM3,
       color: tokens.color.accentAlt,
     },
     {
       key: "natural",
+      valueField: "naturalOutflowM3",
       number: 3,
       x: 868,
       y: 330,
       path: "M 700 330 H 850",
       progress: withdraw,
-      value: flows.naturalOutflowM3,
       color: tokens.color.highlight,
     },
   ];
+  return paths.map((path) => {
+    return { ...path, value: flows[path.valueField] };
+  });
 }
 
 /** Recharge, pumping and natural outflow cross separate physical boundaries. */
@@ -141,8 +145,10 @@ export function AquiferCutaway({
         {...{ paths, tokens, scales, atomic }}
         drawOnLength={DRAW_ON_LENGTH}
       />
-      <AquiferRequestBoundary {...{ scales, tokens, atomic }} />
-      <AquiferCutawayRequestedLabel input={input} />
+      <AquiferRequestBoundary
+        label={input.copy.requested}
+        {...{ scales, tokens, atomic }}
+      />
       <AquiferCutawayUnallocated {...{ input, flows, tokens }} />
     </g>
   );

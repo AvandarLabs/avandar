@@ -38,13 +38,21 @@ export function ExperimentLabels({ input, frame }: Readonly<Props>): ReactNode {
         ] as Slot[])
       : []),
   ];
+  const fits = [
+    { slotId: "labels.experiment", fieldPath: ["labels", "experiment"] },
+    { slotId: "labels.prediction", fieldPath: ["labels", "prediction"] },
+    { slotId: "caption", fieldPath: ["caption"] },
+    { slotId: "labels.observation", fieldPath: ["labels", "observation"] },
+    { slotId: "observationDistance", fieldPath: ["observationDistance"] },
+  ];
   return (
     <g>
-      {slots.map(([text, x, y, width, fontSize, maxLines, color]) => {
+      {slots.map(([text, x, y, width, fontSize, maxLines, color], index) => {
         return (
           <FitText
             key={`${x}:${y}`}
             {...{ text, x, y, width, fontSize, maxLines, color }}
+            fit={fits[index]}
             breakLongWords
             normalizeWhitespace
           />

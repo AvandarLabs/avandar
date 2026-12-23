@@ -11,10 +11,7 @@ export function FieldOutline({ isCopy, accent }: Readonly<Props>): ReactNode {
   const scales = GraphicThemeHooks.useGraphicShapeScales();
   return (
     <StockRect
-      x={10}
-      y={0}
-      width={340}
-      height={64}
+      {...DisclosureFieldShared.RECT}
       rx={scales.corner(DisclosureFieldShared.FIELD_CORNER)}
       fill={isCopy ? tokens.color.elevated : tokens.color.ground}
       stroke={isCopy ? accent : tokens.color.line}

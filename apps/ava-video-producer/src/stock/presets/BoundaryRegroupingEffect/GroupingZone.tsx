@@ -7,6 +7,7 @@ import type { ComponentProps, ReactNode } from "react";
 type Props = {
   zone: ReturnType<typeof getGroupingFromCells>[number];
   accent: string;
+  groupingIndex: number;
 };
 /** The zone key on its first cell and by its summary, then the summary. */
 function _buildZoneLabels({
@@ -27,8 +28,43 @@ function _buildZoneLabels({
   ];
 }
 
+function _getZoneFits({
+  groupingIndex,
+  zoneIndex,
+  keyCenter,
+}: Readonly<{
+  groupingIndex: number;
+  zoneIndex: number;
+  keyCenter: { cx: number; cy: number };
+}>): NonNullable<ComponentProps<typeof LabelSlots>["fits"]> {
+  const prefix = `groupings.${groupingIndex}.zones.${zoneIndex}`;
+  const zonePath = ["groupings", groupingIndex, "zones", zoneIndex];
+  return [
+    {
+      slotId: `${prefix}.cellKey`,
+      fieldPath: zonePath,
+      container: {
+        left: keyCenter.cx - 9,
+        top: keyCenter.cy - 9,
+        width: 18,
+        height: 18,
+        radius: 9,
+        stroke: 0.5,
+      },
+    },
+    { slotId: `${prefix}.summaryKey`, fieldPath: zonePath },
+    { slotId: `${prefix}.label`, fieldPath: [...zonePath, "label"] },
+    { slotId: `${prefix}.fraction`, fieldPath: [...zonePath, "cellIds"] },
+    { slotId: `${prefix}.value`, fieldPath: [...zonePath, "cellIds"] },
+  ];
+}
+
 /** Matching visible keys attach each arithmetic summary to its zone seam. */
-export function GroupingZone({ zone, accent }: Readonly<Props>): ReactNode {
+export function GroupingZone({
+  zone,
+  accent,
+  groupingIndex,
+}: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const cell = [...zone.cells].sort((first, second) => {
     return first.row - second.row || first.column - second.column;
@@ -36,6 +72,7 @@ export function GroupingZone({ zone, accent }: Readonly<Props>): ReactNode {
   const color = [accent, tokens.color.accentAlt, tokens.color.highlight][
     zone.zoneIndex
   ];
+  const keyCenter = { cx: 70 + cell.column * 120, cy: 150 + cell.row * 110 };
   return (
     <g
       data-zone-summary={zone.id}
@@ -46,8 +83,7 @@ export function GroupingZone({ zone, accent }: Readonly<Props>): ReactNode {
       <SketchedShape
         shape={{
           kind: "circle",
-          cx: 70 + cell.column * 120,
-          cy: 150 + cell.row * 110,
+          ...keyCenter,
           r: 9,
         }}
         profile={tokens.sketch.shape}
@@ -55,7 +91,14 @@ export function GroupingZone({ zone, accent }: Readonly<Props>): ReactNode {
         fill={tokens.color.elevated}
         stroke={color}
       />
-      <LabelSlots labels={_buildZoneLabels({ zone, cell })} />
+      <LabelSlots
+        labels={_buildZoneLabels({ zone, cell })}
+        fits={_getZoneFits({
+          groupingIndex,
+          zoneIndex: zone.zoneIndex,
+          keyCenter,
+        })}
+      />
     </g>
   );
 }

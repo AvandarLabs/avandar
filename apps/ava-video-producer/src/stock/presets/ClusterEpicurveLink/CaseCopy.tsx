@@ -8,6 +8,16 @@ type Props = { input: Input };
 export function CaseCopy({ input }: Readonly<Props>): ReactNode {
   return (
     <LabelSlots
+      fits={[
+        { slotId: "copy.context", fieldPath: ["copy", "context"] },
+        { slotId: "copy.map", fieldPath: ["copy", "map"] },
+        { slotId: "copy.curve", fieldPath: ["copy", "curve"] },
+        { slotId: "copy.selected", fieldPath: ["copy", "selected"] },
+        { slotId: "copy.total", fieldPath: ["copy", "total"] },
+        { slotId: "copy.unit", fieldPath: ["copy", "unit"] },
+        { slotId: "counts.selected", fieldPath: ["investigationCaseIds"] },
+        { slotId: "counts.total", fieldPath: ["cases"] },
+      ]}
       labels={[
         [input.copy.context, 40, 36, 880, 18, 2],
         [input.copy.map, 40, 80, 285, 12, 4],

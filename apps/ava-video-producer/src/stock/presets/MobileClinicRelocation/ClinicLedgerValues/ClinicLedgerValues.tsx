@@ -2,6 +2,8 @@ import { FitText } from "../../../primitives/FitText/FitText";
 import type { Input } from "../MobileClinicRelocation.schema";
 import type { ReactNode } from "react";
 
+const LABEL_FIELDS = ["people", "booked", "unbooked", "slots", "open"] as const;
+
 type Props = {
   rows: Array<
     | { label: Input["copy"]["people"]; value: number; visible: boolean }
@@ -25,9 +27,15 @@ export function ClinicLedgerValues({ rows }: Readonly<Props>): ReactNode {
   return (
     <>
       {rows.map((row, index) => {
+        const labelField = LABEL_FIELDS[index];
+        const valueField = index < 3 ? "people" : "slots";
         return row.visible ? (
           <g key={index}>
             <FitText
+              fit={{
+                slotId: `ledger.${labelField}.value`,
+                fieldPath: [valueField],
+              }}
               text={String(row.value)}
               x={50 + index * 180}
               y={495}
@@ -37,6 +45,10 @@ export function ClinicLedgerValues({ rows }: Readonly<Props>): ReactNode {
               normalizeWhitespace
             />
             <FitText
+              fit={{
+                slotId: `copy.${labelField}`,
+                fieldPath: ["copy", labelField],
+              }}
               text={row.label}
               x={50 + index * 180}
               y={516}

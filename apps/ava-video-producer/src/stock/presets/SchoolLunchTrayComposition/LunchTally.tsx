@@ -34,17 +34,24 @@ export function LunchTally({
         ] satisfies Slot[])
       : []),
   ];
+  const fits = [
+    { slotId: "tally.complete", fieldPath: ["trays"] },
+    { slotId: "labels.matchesPlan", fieldPath: ["labels", "matchesPlan"] },
+    { slotId: "labels.plannedTrays", fieldPath: ["labels", "plannedTrays"] },
+    { slotId: "labels.missing", fieldPath: ["labels", "missing"] },
+  ];
   return (
     <g
       opacity={frame >= 108 ? 1 : 0}
       data-complete-trays={complete}
       data-planned-trays={input.trays.length}
     >
-      {slots.map(([text, x, y, width, fontSize, maxLines, color]) => {
+      {slots.map(([text, x, y, width, fontSize, maxLines, color], index) => {
         return (
           <FitText
             key={`${x}:${y}`}
             {...{ text, x, y, width, fontSize, maxLines, color }}
+            fit={fits[index]}
             breakLongWords
             normalizeWhitespace
           />

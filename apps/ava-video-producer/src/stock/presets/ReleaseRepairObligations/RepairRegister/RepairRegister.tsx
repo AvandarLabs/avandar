@@ -12,15 +12,15 @@ type Props = {
   artifactX: number;
 };
 
+const REGISTER_HEADING_FITS = [
+  { slotId: "labels.register", fieldPath: ["labels", "register"] },
+];
+
 /**
  * Open follow-ups unfold into keyed owner and due entries without resolution.
  */
-export function RepairRegister({
-  input,
-  frame,
-  accent,
-  artifactX,
-}: Readonly<Props>): ReactNode {
+export function RepairRegister(props: Readonly<Props>): ReactNode {
+  const { input, frame } = props;
   const motion = GraphicThemeHooks.useGraphicMotion();
   const followUps = getVisibleReleaseIssueRowsFromInput(input).filter(
     ({ issue }) => {
@@ -30,7 +30,10 @@ export function RepairRegister({
   return (
     <g>
       <g opacity={motion.reveal(frame, 12)}>
-        <LabelSlots labels={[[input.labels.register, 60, 414, 840, 12, 2]]} />
+        <LabelSlots
+          labels={[[input.labels.register, 60, 414, 840, 12, 2]]}
+          fits={REGISTER_HEADING_FITS}
+        />
       </g>
       {frame > 41
         ? followUps.map(({ issue, y, ordinal }, index) => {
@@ -42,10 +45,7 @@ export function RepairRegister({
             return (
               <RepairRegisterRegisterIssue
                 key={issue.id}
-                input={input}
-                frame={frame}
-                accent={accent}
-                artifactX={artifactX}
+                {...props}
                 motion={motion}
                 followUps={followUps}
                 issue={issue}

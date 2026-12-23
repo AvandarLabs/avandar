@@ -2,6 +2,7 @@ import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHoo
 import { ObservationSlot } from "./ObservationSlot/ObservationSlot";
 import { ProseHeadings } from "./ProseHeadings";
 import { SentenceSpans } from "./SentenceSpans/SentenceSpans";
+import { useProseSentenceLayout } from "./useProseSentenceLayout";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
 import type { Input } from "./ProseMeasurementLedger.schema";
 import type { ReactNode } from "react";
@@ -16,6 +17,10 @@ export function ProseMeasurementLedger({
   accent,
 }: Readonly<Props>): ReactNode {
   const motion = GraphicThemeHooks.useGraphicMotion();
+  const sentence = useProseSentenceLayout(input);
+  if (!sentence) {
+    return null;
+  }
   return (
     <g
       opacity={motion.reveal(frame, 0)}
@@ -23,7 +28,12 @@ export function ProseMeasurementLedger({
       data-review={input.reviewState}
     >
       <ProseHeadings input={input} frame={frame} />
-      <SentenceSpans input={input} frame={frame} accent={accent} />
+      <SentenceSpans
+        input={input}
+        frame={frame}
+        accent={accent}
+        measured={sentence.measured}
+      />
       {Array.from({ length: 6 }, (_, index) => {
         return (
           <ObservationSlot
@@ -32,6 +42,7 @@ export function ProseMeasurementLedger({
             frame={frame}
             accent={accent}
             index={index}
+            glyphs={sentence.glyphs}
           />
         );
       })}

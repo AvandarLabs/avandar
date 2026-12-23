@@ -4,11 +4,33 @@ import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHoo
 import { AttributionActors } from "./AttributionActors/AttributionActors";
 import { AttributionEvent } from "./AttributionEvent";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
+import type { TextFitContainer } from "../../textFit/textFit.types";
 import type { Input } from "./ActorAttributionSplit.schema";
 import type { ReactNode } from "react";
 
+const COPY_FITS = [
+  { slotId: "copy.ledger", fieldPath: ["copy", "ledger"] },
+  { slotId: "copy.shared", fieldPath: ["copy", "shared"] },
+  { slotId: "copy.individual", fieldPath: ["copy", "individual"] },
+  { slotId: "copy.choice", fieldPath: ["copy", "choice"] },
+  { slotId: "copy.historyLimit", fieldPath: ["copy", "historyLimit"] },
+  { slotId: "copy.example", fieldPath: ["copy", "example"] },
+] as const;
+const LEDGER = { x: 555, y: 110, width: 360, height: 365 };
+
 /** Frame-driven account-attribution scene. */
 export type Props = GraphicProps & { input: Input };
+
+function _getLedgerContainer(radius: number): TextFitContainer {
+  return {
+    left: LEDGER.x,
+    top: LEDGER.y,
+    width: LEDGER.width,
+    height: LEDGER.height,
+    radius,
+    stroke: 0.5, // Half the ledger's implicit one-unit stroke.
+  };
+}
 
 /** Keeps historical shared-account records intact after account separation. */
 export function ActorAttributionSplit({
@@ -18,9 +40,12 @@ export function ActorAttributionSplit({
 }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
+  const radius = scales.corner(tokens.corner.card);
+  const ledger = _getLedgerContainer(radius);
   return (
     <g>
       <LabelSlots
+        fits={COPY_FITS}
         labels={[
           [input.copy.ledger, 555, 42, 350, 14, 4],
           [input.copy.shared, 45, 40, 430, 14, 3],
@@ -31,11 +56,8 @@ export function ActorAttributionSplit({
         ]}
       />
       <StockRect
-        x={555}
-        y={110}
-        width={360}
-        height={365}
-        rx={scales.corner(tokens.corner.card)}
+        {...LEDGER}
+        rx={radius}
         fill="none"
         stroke={tokens.color.line}
       />
@@ -49,6 +71,7 @@ export function ActorAttributionSplit({
             event={event}
             index={index}
             accent={accent}
+            ledger={ledger}
           />
         );
       })}

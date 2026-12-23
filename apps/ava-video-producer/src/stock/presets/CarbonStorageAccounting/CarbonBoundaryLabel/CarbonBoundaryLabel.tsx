@@ -11,6 +11,7 @@ export function CarbonBoundaryLabel({ input }: Readonly<Props>): ReactNode {
   return (
     <FitText
       text={input.boundary.label}
+      fit={{ slotId: "boundary.label", fieldPath: ["boundary", "label"] }}
       x={50}
       y={46}
       width={860}

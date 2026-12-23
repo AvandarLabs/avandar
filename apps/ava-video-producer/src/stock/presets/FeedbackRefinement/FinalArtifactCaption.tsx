@@ -22,6 +22,7 @@ export function FinalArtifactCaption(options: Readonly<Props>): ReactNode {
   return (
     <g opacity={options.motion.reveal(options.frame, options.state.doneAt)}>
       <FitText
+        fit={{ slotId: "finalLabel", fieldPath: ["finalLabel"] }}
         text={options.input.finalLabel}
         x={480}
         y={460}

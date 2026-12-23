@@ -1,11 +1,13 @@
 import { Motion } from "../../../motion";
-import { FitText } from "../../primitives/FitText/FitText";
 import { SketchedShape } from "../../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { StatementContext } from "./StatementContext";
+import { TranslatedStatementLabel } from "./TranslatedStatementLabel";
 import type { VideoMotion } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 import type { Input } from "./QualifyApparentConflict.schema";
 import type { ReactNode } from "react";
+
+const CLAIM_FONT_SIZE = 20;
 
 type Props = {
   frame: number;
@@ -72,18 +74,22 @@ export function ContextStatement({
         stroke={tokens.color.line}
         strokeWidth={scales.stroke(tokens.stroke.default)}
       />
-      <FitText
+      <TranslatedStatementLabel
         text={statement.claim}
         x={0}
+        offsetX={x}
+        fieldPath={["statements", index, "claim"]}
         y={230}
         width={360}
-        fontSize={20}
+        fontSize={CLAIM_FONT_SIZE}
         maxLines={4}
         anchor="middle"
         breakLongWords
         normalizeWhitespace
       />
-      <StatementContext {...{ frame, accent, statement, index, contextY }} />
+      <StatementContext
+        {...{ frame, accent, statement, index, contextY, offsetX: x }}
+      />
     </g>
   );
 }

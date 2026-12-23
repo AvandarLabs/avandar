@@ -18,6 +18,12 @@ export function FilterSubscriptionScope({
   return (
     <g opacity={motion.reveal(frame, 0)}>
       <LabelSlots
+        fits={[
+          { slotId: "copy.context", fieldPath: ["copy", "context"] },
+          { slotId: "copy.source", fieldPath: ["copy", "source"] },
+          { slotId: "copy.result", fieldPath: ["copy", "result"] },
+          { slotId: "metric.valueLabel", fieldPath: ["metric", "valueLabel"] },
+        ]}
         labels={[
           [input.copy.context, 48, 28, 864, 14, 1],
           [input.copy.source, 48, 53, 404, 12, 3],
