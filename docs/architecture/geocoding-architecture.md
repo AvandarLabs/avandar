@@ -209,11 +209,21 @@ mutations (`GeocodedAddressClient.setManualLocation`,
 `GeocodedAddressClient.clearManualLocation`) are currently unsupported
 on desktop until platform RPC routing lands, because client RPC calls
 target Supabase REST directly without desktop IPC authentication or
-local mirror write-through. `DatasetGeocodingBindingClient` uses the
-shared RDB client factory's eager `isDesktop` selection (pre-DOM-ready
-calls can resolve to REST until lazy backend resolution lands in the
-shared factory), while `GeocodedAddressClient` evaluates `isDesktop()`
-per read.
+local mirror write-through.
+
+`DatasetGeocodingBindingClient` reads through the shared RDB client
+factory, `createRdbCrudClient`, which picks its backend on every CRUD
+call: Supabase REST on web, the local SQLite mirror on desktop. A call
+made while the desktop page is still loading waits for the platform
+marker and the IPC bridge, and rejects if they do not appear within 30
+seconds. It never falls back to REST. `waitForPlatform` recognizes a
+loading desktop page by `window.__electrobunWebviewId`, which Electrobun
+sets before any page script runs. Custom queries and mutations that use
+the Supabase client directly still reach REST on both platforms.
+
+`GeocodedAddressClient` is not built by that factory. It evaluates
+`isDesktop()` per read without waiting, so a read made before the
+platform marker appears uses REST.
 
 ## Monthly allowance
 

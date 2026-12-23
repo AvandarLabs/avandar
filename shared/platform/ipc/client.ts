@@ -48,6 +48,18 @@ function getBridge(): IpcBridge {
 }
 
 /**
+ * Whether {@link callIpc} has a bridge to send through. The desktop shell
+ * installs the bridge after the page loads, so use this to hold work that
+ * starts earlier, for example a read issued while the page is booting.
+ */
+export function isIpcBridgeAvailable(): boolean {
+  return (
+    bridge !== undefined ||
+    (globalThis as { electrobun?: IpcBridge }).electrobun !== undefined
+  );
+}
+
+/**
  * Test-only seam for injecting a fake IPC bridge. Pass `undefined` to reset
  * to the default `globalThis.electrobun` lookup. Do not call from app code.
  *
@@ -71,16 +83,16 @@ function makeRequestId(): string {
 /**
  * Issue a typed IPC request through the Electrobun bridge and resolve with
  * the parsed response. Sends a request envelope on `contract.name` and
- * listens once on `${contract.name}.reply` for a matching reply envelope.
+ * listens on `${contract.name}.reply` for the reply envelope with the same ID.
+ * Replies to other requests are ignored, so calls on one channel may overlap.
  *
  * @param contract - The shared {@link IpcContract} declaring the channel and
  *   the request/response shapes. Both the client and the server import the
  *   same contract object, which is what enforces symmetry across the wire.
  * @param request - The request payload, typed by the contract.
  * @returns A promise resolving to the response payload, typed by the
- *   contract. Rejects when the server replies with `ok: false`, when the
- *   reply id does not match the request id, or when no IPC bridge is
- *   available.
+ *   contract. Rejects when the server replies with `ok: false` or when no
+ *   IPC bridge is available. Stays pending if the reply never arrives.
  */
 export function callIpc<TRequest, TResponse>(
   contract: Readonly<IpcContract<TRequest, TResponse>>,
@@ -98,14 +110,12 @@ export function callIpc<TRequest, TResponse>(
     const requestId = makeRequestId();
     const replyChannel = `${contract.name}.reply`;
 
-    activeBridge.once(replyChannel, (raw: unknown) => {
+    const onReply = (raw: unknown) => {
       const reply = raw as ReplyEnvelope;
       if (reply.id !== requestId) {
-        reject(
-          new Error(
-            `IPC reply id mismatch on ${contract.name}: expected ${requestId}, got ${reply.id}`,
-          ),
-        );
+        // The bridge gives each reply to every caller waiting on the channel
+        // and removes them all, so keep waiting for this request's own reply.
+        activeBridge.once(replyChannel, onReply);
         return;
       }
       if (reply.ok) {
@@ -113,7 +123,8 @@ export function callIpc<TRequest, TResponse>(
         return;
       }
       reject(new Error(reply.error ?? `${contract.name} failed`));
-    });
+    };
+    activeBridge.once(replyChannel, onReply);
 
     const envelope: RequestEnvelope = { id: requestId, payload: request };
     activeBridge.send(contract.name, envelope);
