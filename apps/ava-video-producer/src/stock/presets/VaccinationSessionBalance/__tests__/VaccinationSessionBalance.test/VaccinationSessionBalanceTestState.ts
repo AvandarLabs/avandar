@@ -67,6 +67,14 @@ function _makeRoughLines(seed: number): VideoThemeSource {
   return _makeClassicVariant({ sketch: { shape: profile, box: profile } });
 }
 
+/** Figure sizes and data line heights across the Classic controls. */
+export const TOTAL_SWEEP = {
+  /** Figure type-scale boundaries and sizes near a wrapping transition. */
+  sizes: [8, 28, 36, 39.5, 40, 41, 44, 45, 46, 50, 96, 160],
+  /** Theme leading from tight spacing through direct role overrides. */
+  lineHeights: [0.8, 1.2, 1.3, 1.6, 1.8, 2, 2.2, 2.4, 3.5],
+};
+
 const THEME_SOURCES: Record<string, VideoThemeSource> = {
   ...BUILT_IN_SOURCES,
   // The slowest tempo, a curve that overshoots and the heaviest lines a
@@ -108,6 +116,23 @@ const THEME_SOURCES: Record<string, VideoThemeSource> = {
         `figures-${size}`,
         _makePatchedClassic({ fontSizes: { "28": `${size}px` } }),
       ];
+    }),
+  ),
+  ...Object.fromEntries(
+    TOTAL_SWEEP.sizes.flatMap((size) => {
+      return TOTAL_SWEEP.lineHeights.map((lineHeight) => {
+        return [
+          `figures-${size}-line-height-${lineHeight}`,
+          _makePatchedClassic({
+            fontSizes: { "28": `${size}px` },
+            other: {
+              video: {
+                semantic: { text: { graphic: { data: { lineHeight } } } },
+              },
+            },
+          }),
+        ];
+      });
     }),
   ),
   // Digits shorter than Arial's, and an equation narrower than Arial's.

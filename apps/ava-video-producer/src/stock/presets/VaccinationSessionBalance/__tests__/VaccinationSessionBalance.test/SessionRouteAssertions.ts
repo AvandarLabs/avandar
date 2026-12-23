@@ -348,14 +348,14 @@ function _assertLabelsLegible(session: Session): void {
 }
 
 /** Settled text keeps apart from other text, the used panel and the edge. */
-function _assertTextApart(session: Session): void {
+function _assertTextApart(session: Session) {
   const { labels } = _paint({ session, frame: HOLD_FRAME });
   SvgPaintAssertions.assertPaintClearance({ texts: labels, rectangles: [] });
   labels.forEach(({ text, left, right, bottom, baselineY, fontSize }) => {
     assert.ok(baselineY !== undefined && fontSize !== undefined);
     assert.ok(
       left >= 0 && right <= 960 && bottom <= 600,
-      `${session.name}: ${text} leaves the canvas`,
+      `${session.name}: ${text} leaves the canvas at y ${bottom}`,
     );
     assert.ok(
       baselineY < USED_PANEL.bottom ||
@@ -363,6 +363,7 @@ function _assertTextApart(session: Session): void {
       `${session.name}: ${text} reaches up into the used panel`,
     );
   });
+  return labels;
 }
 
 /**
@@ -392,7 +393,7 @@ export const SessionRouteAssertions = {
   assertTotalsFollowLastLanding: _assertTotalsFollowLastLanding,
   /** Settled labels are uncovered and clear of all lines and people. */
   assertLabelsLegible: _assertLabelsLegible,
-  /** Settled text never overprints text or a panel, or leaves the canvas. */
+  /** Returns the settled text after checking for overprint and clipping. */
   assertTextApart: _assertTextApart,
   /** The painted text of the totals row on one frame. */
   getTotalLabels: _getTotalLabels,

@@ -1,4 +1,6 @@
-import { SceneLabel } from "./SceneLabel";
+import { PaintedFitText } from "../../primitives/FitText/PaintedFitText/PaintedFitText";
+import { measureSlotForPaint } from "../../textFit/measureSlotForPaint";
+import { useTextFitCollector } from "../../textFit/useTextFitCollector";
 import { SessionTotalValue } from "./SessionTotalValue";
 import { useTotalLayout } from "./useTotalLayout";
 import type { Input } from "./VaccinationSessionBalance.schema";
@@ -30,23 +32,21 @@ export function SessionTotal({
   right,
   ...value
 }: Readonly<Props>): ReactNode {
-  const { fontSize, captionX, captionWidth } = useTotalLayout({
+  const collector = useTextFitCollector();
+  const { fontSize, captionSlot } = useTotalLayout({
     value: value.value,
     caption,
     x: value.x,
     baseline: BASELINE,
     valueRoom,
     right,
+    copyField,
   });
   return (
     <>
       <SessionTotalValue {...value} y={BASELINE} fontSize={fontSize} />
-      <SceneLabel
-        fit={{ slotId: `copy.${copyField}`, fieldPath: ["copy", copyField] }}
-        text={caption}
-        x={captionX}
-        y={BASELINE}
-        width={captionWidth}
+      <PaintedFitText
+        fitted={measureSlotForPaint({ collector, slot: captionSlot })}
       />
     </>
   );
