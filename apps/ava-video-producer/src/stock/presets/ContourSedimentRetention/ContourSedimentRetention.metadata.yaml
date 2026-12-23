@@ -4,9 +4,10 @@ name:
 description:
   id: motionAtlas.contour-sediment-retention.description
   message:
-    A hillside cross-section shows a supplied sediment load encountering an
-    installed contour barrier. Retained soil settles visibly upstream while exported
-    sediment crosses the catchment boundary.
+    On a hillside cross-section, a land steward sets a contour barrier into the
+    slope before any sediment moves. The supplied load then meets it. Part settles
+    behind the barrier, the rest passes over it and out at the catchment exit, and
+    each amount shows once its sediment is in place.
 category:
   id: motionAtlas.contour-sediment-retention.category
   message: Hillslope cutaway and settling particles
@@ -16,26 +17,32 @@ useWhen:
 prompt:
   id: motionAtlas.contour-sediment-retention.prompt
   message:
-    Reveal a bare schematic slope and its outlet boundary. A land steward places
-    the selected contour treatment, then the supplied sediment ribbon moves downslope
-    and separates into retained material behind the strip and export beyond the
-    boundary. Hold both destinations against their common incoming mass, then fade
-    rather than reversing erosion.
+    Show a schematic slope with its catchment exit and the whole supplied load
+    waiting near the top. A land steward carries the selected contour treatment down
+    and sets it into the slope, and only then does the load move. It parts at the
+    treatment. The retained share stays against its uphill face and the rest passes
+    over it, runs down the slope and leaves past the exit. An exit arrow appears as
+    the export's front crosses the exit, and each amount as its sediment arrives. The
+    steward stands clear while the sediment passes. Close on the balance of the
+    masses and hold it, then fade rather than reversing erosion.
 creativeDirection:
   id: motionAtlas.contour-sediment-retention.creativeDirection
   message:
-    Reveal a bare schematic slope and its outlet boundary. A land steward places
-    the selected contour treatment, then the supplied sediment ribbon moves downslope
-    and separates into retained material behind the strip and export beyond the
-    boundary. Hold both destinations against their common incoming mass, then fade
-    rather than reversing erosion.
+    Show a schematic slope with its catchment exit and the whole supplied load
+    waiting near the top. A land steward carries the selected contour treatment down
+    and sets it into the slope, and only then does the load move. It parts at the
+    treatment. The retained share stays against its uphill face and the rest passes
+    over it, runs down the slope and leaves past the exit. An exit arrow appears as
+    the export's front crosses the exit, and each amount as its sediment arrives. The
+    steward stands clear while the sediment passes. Close on the balance of the
+    masses and hold it, then fade rather than reversing erosion.
 intent:
   id: motionAtlas.contour-sediment-retention.intent
   message: Show where supplied sediment ends up after a particular land-management intervention.
 distinction:
   id: motionAtlas.contour-sediment-retention.distinction
   message:
-    Particles settle into a persistent landform while the remainder crosses a
+    Sediment settles into a persistent landform while the remainder crosses a
     boundary. It demonstrates selective deposition, not simple packet movement through
     stages.
 tags:
@@ -88,24 +95,38 @@ notFor:
       recovery is predicted. Defaults are fictional.
 motionBeats:
   - startFrame: 0
-    endFrame: 35
+    endFrame: 28
     description:
       id: motionAtlas.contour-sediment-retention.motionBeats.0
-      message: Reveal the supplied quantities and their physical boundary.
-  - startFrame: 36
-    endFrame: 108
+      message:
+        The whole load waits high on the slope with its amount. The steward stands
+        ready with the treatment.
+  - startFrame: 29
+    endFrame: 55
     description:
       id: motionAtlas.contour-sediment-retention.motionBeats.1
       message:
-        Reveal a bare schematic slope and its outlet boundary. A land steward places
-        the selected contour treatment, then the supplied sediment ribbon moves
-        downslope and separates into retained material behind the strip and export
-        beyond the boundary. Hold both destinations against their common incoming mass,
-        then fade rather than reversing erosion.
-  - startFrame: 108
-    endFrame: 167
+        The steward carries the treatment downslope and sets it into the ground. Its
+        caption shows once it is seated.
+  - startFrame: 56
+    endFrame: 84
     description:
       id: motionAtlas.contour-sediment-retention.motionBeats.2
       message:
-        Hold conserved quantities and visible destinations. The outer envelope returns
-        to ground.
+        The load runs into the treatment and parts. The retained share settles
+        against the uphill face and gets its amount. The rest passes over the top.
+  - startFrame: 85
+    endFrame: 111
+    description:
+      id: motionAtlas.contour-sediment-retention.motionBeats.3
+      message:
+        The export runs down the slope. An arrow marks its front crossing the exit,
+        and its amount shows once all of it is out. The steward returns uphill of the
+        deposit.
+  - startFrame: 112
+    endFrame: 167
+    description:
+      id: motionAtlas.contour-sediment-retention.motionBeats.4
+      message:
+        The balance of the three amounts appears, and the finished picture holds
+        still until the outer envelope returns to ground.
