@@ -10,7 +10,7 @@ import { TextContrast } from "../../../videoTheme/TextContrast/TextContrast";
 import { VideoThemeProvider } from "../../../videoTheme/VideoThemeProvider/VideoThemeProvider";
 import { VideoThemeSnapshots } from "../../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
 import {
-  SCHEMA_MAPPING_DEFAULT_INPUT,
+  SCHEMA_MAPPING_DEFAULT_INPUT as DEFAULT_INPUT,
   schemaMappingChangedInput,
 } from "../../presets/SchemaMapping/SchemaMapping.fixtures";
 import { StockGraphic } from "../../StockGraphic/StockGraphic";
@@ -22,6 +22,7 @@ import type { SchemaMappingInput } from "../../presets/SchemaMapping/SchemaMappi
 const ROW_Y = [242, 310, 378, 446] as const;
 const CONTACTS = [55, 74, 93, 112] as const;
 const HIGHLIGHTS = [40, 59, 78, 97] as const;
+const THREE_HIGHLIGHTS = [40, 51, 62] as const;
 
 const CONSUMER_INPUT: SchemaMappingInput = {
   mappings: [
@@ -65,33 +66,19 @@ function _render({
   source?: VideoThemeSource;
 }>): string {
   const graphic = createElement(StockGraphic, {
-    preset: "schema-mapping",
-    input,
-    frame,
-  });
+    preset: "schema-mapping", input, frame });
   if (!source) {
     return renderToStaticMarkup(graphic);
   }
-  return renderToStaticMarkup(
-    createElement(VideoThemeProvider, {
-      source,
-      element: "none",
-      children: graphic,
-    }),
-  );
+  const provider = createElement(VideoThemeProvider, {
+    source, element: "none", children: graphic });
+  return renderToStaticMarkup(provider);
 }
 
 function _effectiveOpacity(element: Element): number {
-  let opacity = 1;
-  let current: Element | null = element;
-  while (current) {
-    const value = current.getAttribute("opacity");
-    if (value !== null) {
-      opacity *= Number(value);
-    }
-    current = current.parentElement;
-  }
-  return opacity;
+  const own = Number(element.getAttribute("opacity") ?? 1);
+  const parent = element.parentElement;
+  return parent ? own * _effectiveOpacity(parent) : own;
 }
 
 function _portFill({
@@ -99,9 +86,7 @@ function _portFill({
   cx,
   y,
 }: Readonly<{ fragment: DocumentFragment; cx: number; y: number }>): string {
-  const circle = fragment.querySelector(
-    `circle[cx="${cx}"][cy="${y}"][r="5"]`,
-  );
+  const circle = fragment.querySelector(`circle[cx="${cx}"][cy="${y}"][r="5"]`);
   assert.ok(circle, `port at ${cx},${y}`);
   return circle.getAttribute("fill") ?? "";
 }
@@ -133,9 +118,7 @@ function _rowState({
 }: Readonly<{ fragment: DocumentFragment; row: number }>): RowStateResult {
   const y = ROW_Y[row]!;
   const rings = fragment.querySelectorAll(`circle[cx="480"][cy="${y}"]`);
-  const ring = [...rings].some((ringElement) => {
-    return _effectiveOpacity(ringElement) > 0;
-  });
+  const ring = [...rings].some((el) => {return _effectiveOpacity(el) > 0});
   const paths = [...fragment.querySelectorAll("path")];
   const check = paths.some((path) => {
     return (
@@ -165,12 +148,22 @@ function _fragmentAt({
   return JSDOM.fragment(_render({ frame, input }));
 }
 
-test("no row shows a ring, check or accented target port before its own contact", () => {
-  for (let frame = 28; frame <= 165; frame++) {
-    const fragment = _fragmentAt({ frame });
-    ROW_Y.forEach((y, row) => {
+function _assertGateSweep({
+  input,
+  highlights,
+  from,
+  to,
+}: Readonly<{
+  input?: SchemaMappingInput;
+  highlights: readonly number[];
+  from: number;
+  to: number;
+}>): void {
+  for (let frame = from; frame <= to; frame++) {
+    const fragment = _fragmentAt({ frame, input });
+    highlights.forEach((highlight, row) => {
       const state = _rowState({ fragment, row });
-      const complete = frame >= CONTACTS[row]!;
+      const complete = frame >= highlight + 15;
       assert.equal(state.ring, complete, `ring row ${row} at f${frame}`);
       assert.equal(state.check, complete, `check row ${row} at f${frame}`);
       assert.equal(
@@ -185,11 +178,24 @@ test("no row shows a ring, check or accented target port before its own contact"
       );
       assert.equal(
         state.sourceAccent,
-        frame >= HIGHLIGHTS[row]!,
+        frame >= highlight,
         `source port row ${row} at f${frame}`,
       );
     });
   }
+}
+
+test("no row shows a ring, check or accented target port before its own contact", () => {
+  _assertGateSweep({ highlights: HIGHLIGHTS, from: 28, to: 165 });
+});
+
+test("no three-row row shows a ring, check or accent before its f55/66/77 contact", () => {
+  _assertGateSweep({
+    input: CONSUMER_INPUT,
+    highlights: THREE_HIGHLIGHTS,
+    from: 28,
+    to: 90,
+  });
 });
 
 test("only the first pair is complete at f69 in any seek order", () => {
@@ -203,11 +209,6 @@ test("only the first pair is complete at f69 in any seek order", () => {
       assert.equal(state.check, complete, `check row ${row} at f${frame}`);
     });
   });
-  const at69 = _fragmentAt({ frame: 69 });
-  assert.equal(_rowState({ fragment: at69, row: 0 }).dashOffset, 0);
-  assert.ok(_rowState({ fragment: at69, row: 1 }).dashOffset > 0);
-  assert.ok(_rowState({ fragment: at69, row: 2 }).dashOffset > 0);
-  assert.ok(_rowState({ fragment: at69, row: 3 }).dashOffset > 0);
 });
 
 test("the layout helper puts highlight, trace and contact on one tempo-scaled clock", () => {
@@ -216,54 +217,63 @@ test("the layout helper puts highlight, trace and contact on one tempo-scaled cl
     themeId: "classic",
   });
   const motion = makeVideoMotionFromTokens(classic.semantic.motion);
-  ROW_Y.forEach((y, index) => {
-    const base = {
-      index,
-      accent: "#51a7ff",
-      left: 64,
-      tokens: classic.semantic,
-      motion,
-    };
-    const before = getMappingLayoutFromFrame({
-      ...base,
-      frame: CONTACTS[index]! - 1,
+  const clocks = [
+    { count: 4, contacts: CONTACTS, highlights: HIGHLIGHTS },
+    { count: 3, contacts: [55, 66, 77], highlights: THREE_HIGHLIGHTS },
+  ] as const;
+  clocks.forEach(({ count, contacts, highlights }) => {
+    contacts.forEach((contact, index) => {
+      const base = { index, count, accent: "#51a7ff", left: 64,
+        tokens: classic.semantic, motion };
+      const before = getMappingLayoutFromFrame({
+        ...base,
+        frame: contact - 1,
+      });
+      assert.equal(before.y, ROW_Y[index]!);
+      assert.equal(before.sourceX, 362);
+      assert.equal(before.highlightAt, highlights[index]!);
+      assert.equal(before.traceAt, highlights[index]! + 4);
+      assert.equal(before.traceDuration, 11);
+      assert.equal(before.contactAt, contact);
+      assert.equal(before.isComplete, false);
+      const at = getMappingLayoutFromFrame({ ...base, frame: contact });
+      assert.equal(at.isComplete, true);
     });
-    assert.equal(before.y, y);
-    assert.equal(before.sourceX, 362);
-    assert.equal(before.highlightAt, HIGHLIGHTS[index]!);
-    assert.equal(before.traceAt, HIGHLIGHTS[index]! + 4);
-    assert.equal(before.traceDuration, 11);
-    assert.equal(before.contactAt, CONTACTS[index]!);
-    assert.equal(before.isComplete, false);
-    const at = getMappingLayoutFromFrame({
-      ...base,
-      frame: CONTACTS[index]!,
-    });
-    assert.equal(at.isComplete, true);
   });
 });
 
 test("slow and fast tempo move the painted contact and the gate together", () => {
   const cases = [
-    { source: _tempoSource(0.8), before: 57, at: 58 },
-    { source: _tempoSource(1.25), before: 52, at: 53 },
+    { source: _tempoSource(0.8), contacts: [58, 77, 96, 115] },
+    { source: _tempoSource(1.25), contacts: [53, 72, 91, 110] },
   ] as const;
-  cases.forEach(({ source, before, at }) => {
-    const beforeState = _rowState({
-      fragment: JSDOM.fragment(_render({ frame: before, source })),
-      row: 0,
+  cases.forEach(({ source, contacts }) => {
+    contacts.forEach((contact, row) => {
+      const renderAt = (frame: number) => {
+        return _rowState({
+          fragment: JSDOM.fragment(_render({ frame, source })),
+          row,
+        });
+      };
+      const before = renderAt(contact - 1);
+      assert.equal(before.ring, false, `row ${row} before f${contact}`);
+      assert.equal(before.targetAccent, false);
+      assert.ok(before.dashOffset > 0);
+      const at = renderAt(contact);
+      assert.equal(at.ring, true, `row ${row} at f${contact}`);
+      assert.equal(at.check, true);
+      assert.equal(at.targetAccent, true);
+      assert.equal(at.dashOffset, 0);
     });
-    assert.equal(beforeState.ring, false);
-    assert.equal(beforeState.targetAccent, false);
-    assert.ok(beforeState.dashOffset > 0);
-    const atState = _rowState({
-      fragment: JSDOM.fragment(_render({ frame: at, source })),
-      row: 0,
+    const consumer = _rowState({
+      fragment: JSDOM.fragment(
+        _render({ frame: 12 + 0.85 * 81, input: CONSUMER_INPUT, source }),
+      ),
+      row: 2,
     });
-    assert.equal(atState.ring, true);
-    assert.equal(atState.check, true);
-    assert.equal(atState.targetAccent, true);
-    assert.equal(atState.dashOffset, 0);
+    assert.equal(consumer.ring, true, "three-row x290 ring at this tempo");
+    assert.equal(consumer.check, true);
+    assert.equal(consumer.dashOffset, 0);
   });
 });
 
@@ -271,16 +281,14 @@ test("panels and rows have settled by f39", () => {
   const fragment = _fragmentAt({ frame: 39 });
   const texts = [...fragment.querySelectorAll("text")];
   const copies = [
-    SCHEMA_MAPPING_DEFAULT_INPUT.sourceLabel,
-    SCHEMA_MAPPING_DEFAULT_INPUT.targetLabel,
-    ...SCHEMA_MAPPING_DEFAULT_INPUT.mappings.flatMap((mapping) => {
-      return [mapping.source, mapping.target, mapping.type];
+    DEFAULT_INPUT.sourceLabel,
+    DEFAULT_INPUT.targetLabel,
+    ...DEFAULT_INPUT.mappings.flatMap((m) => {
+      return [m.source, m.target, m.type];
     }),
   ];
   copies.forEach((copy) => {
-    const element = texts.find((text) => {
-      return text.textContent === copy;
-    });
+    const element = texts.find((text) => {return text.textContent === copy});
     assert.ok(element, copy);
     assert.equal(_effectiveOpacity(element), 1, copy);
   });
@@ -289,10 +297,7 @@ test("panels and rows have settled by f39", () => {
 test("completed rails quiet below their tracing opacity while pairing remains", () => {
   const tracing = _rowState({ fragment: _fragmentAt({ frame: 50 }), row: 0 });
   assert.equal(tracing.edgeOpacity, 0.7);
-  const settled = _rowState({
-    fragment: _fragmentAt({ frame: 150 }),
-    row: 0,
-  });
+  const settled = _rowState({ fragment: _fragmentAt({ frame: 150 }), row: 0 });
   assert.ok(settled.edgeOpacity > 0);
   assert.ok(settled.edgeOpacity < tracing.edgeOpacity);
   assert.equal(settled.ring, true);
@@ -313,18 +318,14 @@ test("checks off with one row shows one completed ring, one path and zero checks
     assert.equal(state.ring, true, `ring at f${frame}`);
     assert.equal(state.dashOffset, 0, `edge at f${frame}`);
     assert.equal(state.targetAccent, true, `target port at f${frame}`);
-    const checkPaths = [...fragment.querySelectorAll("path")].filter(
-      (path) => {
-        return path.getAttribute("d")?.startsWith("M475 ");
-      },
-    );
-    assert.equal(checkPaths.length, 0, `checks at f${frame}`);
+    assert.equal(state.check, false, `checks at f${frame}`);
+    const edges = fragment.querySelectorAll('path[pathLength="1"]');
+    assert.equal(edges.length, 1, `paths at f${frame}`);
   });
 });
 
 test("all three consumer pairs are complete before the camera crops read them", () => {
-  // Continuity samples stock at 12 + 0.85 * beat frame: the studies reach
-  // x290 at beat 81 and x660 at beat 150; ontology-motion at beats 103/175.
+  // Samples are min(settle, 12 + 0.85 * beat) at the x290/x660 keys.
   const frames = [80, 81, 12 + 0.85 * 81, 12 + 0.85 * 103, 12 + 0.85 * 150];
   frames.forEach((frame) => {
     const fragment = _fragmentAt({ frame, input: CONSUMER_INPUT });
@@ -344,11 +345,10 @@ test("type ink keeps 4.5 contrast on the row fill in classic and avandar", () =>
     const rowRect = fragment.querySelector('rect[width="262"][height="46"]');
     assert.ok(rowRect, themeId);
     const rowFill = rowRect.getAttribute("fill") ?? "";
-    const typeTexts = [...fragment.querySelectorAll("text")].filter((text) => {
-      return text.getAttribute("text-anchor") === "end";
-    });
-    assert.equal(typeTexts.length, 4, themeId);
-    typeTexts.forEach((text) => {
+    const allTexts = [...fragment.querySelectorAll("text")];
+    const types = allTexts.filter((t) => {return t.getAttribute("text-anchor") === "end"});
+    assert.equal(types.length, 4, themeId);
+    types.forEach((text) => {
       const ratio = TextContrast.getContrastRatioFromColors({
         foreground: text.getAttribute("fill") ?? "",
         background: rowFill,

@@ -17,7 +17,7 @@ import type {
  * The layout and trace clock for one mapping row at a frame, for
  * `MappingRow` to draw its source field, its trace and its target field
  * from the same highlight, trace and contact frames. A three-row mapping
- * highlights on a compressed step so its last trace seats by f79.
+ * highlights on a compressed step so its last trace seats by f77.
  */
 export function getMappingLayoutFromFrame({
   count = 4,

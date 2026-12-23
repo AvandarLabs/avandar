@@ -45,8 +45,8 @@ export const TARGET_NAME_SLOT_WIDTH =
 export const HIGHLIGHT_CUE = 40;
 /** Frame stagger between successive row highlights. */
 export const HIGHLIGHT_STEP = 19;
-/** Frame stagger for a three-row mapping, so its last trace seats by f79. */
-export const THREE_ROW_HIGHLIGHT_STEP = 12;
+/** Frame stagger for a three-row mapping, so its last trace seats by f77. */
+export const THREE_ROW_HIGHLIGHT_STEP = 11;
 /** Frames between a row highlight and its trace starting. */
 export const TRACE_OFFSET = 4;
 /** Content frames a trace takes, before tempo scaling. */
