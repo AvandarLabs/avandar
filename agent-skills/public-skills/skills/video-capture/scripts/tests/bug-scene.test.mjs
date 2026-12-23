@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import record from "../../examples/bug-scene.mjs";
 
+async function _doNothing() {}
+
 /**
  * Records the bug example against a fake app on a fake clock. The header
  * shows the right count `staleSeconds` after the task is ticked. Returns the
@@ -12,17 +14,16 @@ async function _recordAgainstFakeApp({ staleSeconds }) {
   let tickedAt = null;
   const captions = [];
   const locator = {
-    waitFor: async () => {},
+    waitFor: _doNothing,
     isChecked: async () => tickedAt !== null,
     textContent: async () => {
       const isFresh = tickedAt !== null && seconds - tickedAt >= staleSeconds;
       return isFresh ? "1 open" : "2 open";
     },
   };
-  const doNothing = async () => {};
   const shot = {
     page: {
-      goto: doNothing,
+      goto: _doNothing,
       getByRole: () => locator,
       getByText: () => locator,
     },
@@ -41,11 +42,11 @@ async function _recordAgainstFakeApp({ staleSeconds }) {
     caption: async (text) => {
       captions.push(text);
     },
-    box: doNothing,
-    zoom: doNothing,
-    clear: doNothing,
-    card: doNothing,
-    end: doNothing,
+    box: _doNothing,
+    zoom: _doNothing,
+    clear: _doNothing,
+    card: _doNothing,
+    end: _doNothing,
   };
   const error = await record({ segment: async () => shot }).then(
     () => null,

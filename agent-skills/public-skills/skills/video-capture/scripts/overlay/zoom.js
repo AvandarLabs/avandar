@@ -1,5 +1,8 @@
 // Overlay zooms: a magnified, still copy of an element in a labeled frame.
 
+/** How far above its zoom's top edge a label starts, in pixels. */
+const ZOOM_LABEL_OFFSET = 44;
+
 /**
  * Returns the number the browser gives a list item, or null outside a list.
  * The item's `value` property only repeats its attribute.
@@ -150,9 +153,6 @@ function _createZoomFrame({ x, y, color, backdrop }) {
   frame.setAttribute("aria-hidden", "true");
   return frame;
 }
-
-/** How far above its zoom's top edge a label starts, in pixels. */
-const ZOOM_LABEL_OFFSET = 44;
 
 /**
  * Throws when part of a zoom would be cut off at the edge of the picture,

@@ -88,19 +88,83 @@ function _dispatchEvent({ listeners, type, path }) {
     });
 }
 
+/** Creates the ways a test reads what the overlay drew in `body`. */
+function _createOverlayReaders(body) {
+  const getHost = () => body.children.find((node) => node.shadow);
+  const getNodes = (id) => {
+    return getHost()?.shadow.querySelectorAll(`[data-vc="${id}"]`) ?? [];
+  };
+  return {
+    /** Returns the element the overlay is in now, if it has drawn. */
+    getHost,
+    /** Lists what is drawn under an annotation ID such as "caption". */
+    getNodes,
+    /** Returns the shadow root that holds one zoom's copy. */
+    getZoomScope: (id) => {
+      const [frame] = getNodes(id);
+      return frame.getDescendants().find((node) => node.shadow)?.shadow;
+    },
+  };
+}
+
+/** Creates the ways a test changes the page around a running overlay. */
+function _createPageControls({
+  pageGlobals,
+  body,
+  observers,
+  windowListeners,
+  loadListeners,
+}) {
+  const { window, document } = pageGlobals;
+  const notifyObservers = () => {
+    observers.forEach((observer) => {
+      observer.onChange();
+    });
+  };
+  return {
+    /** Gives a page that is loading its body, with the recorder's new seed. */
+    addBody: (lateSeed) => {
+      window.__videoCaptureSeed = lateSeed;
+      document.body = body;
+      notifyObservers();
+    },
+    /** Call after changing the body. */
+    notifyObservers,
+    /** Sends an event that reaches the page's window. */
+    dispatchWindowEvent: ({ type, path = [] }) => {
+      _dispatchEvent({ listeners: windowListeners, type, path });
+    },
+    /** Sends an event that stays in a shadow root. */
+    dispatchRootEvent: ({ shadowRoot, type, path = [shadowRoot] }) => {
+      _dispatchEvent({ listeners: shadowRoot.listeners, type, path });
+    },
+    /** Empties the page the way `document.open()` does. */
+    reopenDocument: () => {
+      windowListeners.length = 0;
+      body.children.forEach((child) => {
+        child.remove();
+      });
+    },
+    /** Stops the page's animation frames. */
+    pauseClock: () => {
+      pageGlobals.requestAnimationFrame = () => {};
+    },
+    /** Ends the load of a page that started with `isLoading`. */
+    finishLoading: () => {
+      document.readyState = "interactive";
+      loadListeners.forEach((listener) => {
+        listener();
+      });
+    },
+  };
+}
+
 /**
  * Runs an overlay script in a new fake page, seeded with the recorder's `seed`
- * if there is one. With `isLoading`, the page has no body until `addBody(seed)`
- * is called, and `finishLoading()` ends the load. Call `notifyObservers()`
- * after changing the body, `dispatchWindowEvent(type, path)` for an event that
- * reaches its window, and `dispatchRootEvent(shadowRoot, type, path)` for one
- * that stays in a shadow root. `reopenDocument()` empties the page the way
- * `document.open()` does, and `pauseClock()` stops its animation frames.
- * `hasPopovers: false` stands for an older browser, and `drawnSize` is the size
- * of everything the overlay draws. In the result, `getHost()` is the overlay's
- * element, `getNodes(id)` lists what is drawn under an annotation ID such as
- * "caption", and `getZoomScope(id)` is the shadow root that holds one zoom's
- * copy.
+ * if there is one. With `isLoading`, the page has no body until `addBody` is
+ * called. `hasPopovers: false` stands for an older browser, and `drawnSize` is
+ * the size of everything the overlay draws. Returns the overlay's API with the
+ * ways to read what it drew and to change the page around it.
  */
 export function runOverlayInFakePage(
   overlayScript,
@@ -146,52 +210,19 @@ export function runOverlayInFakePage(
     ShadowRoot: FakeShadowRoot,
   };
   vm.runInNewContext(overlayScript, pageGlobals);
-  const getHost = () => body.children.find((node) => node.shadow);
-  const getNodes = (id) => {
-    return getHost()?.shadow.querySelectorAll(`[data-vc="${id}"]`) ?? [];
-  };
-  const notifyObservers = () => {
-    observers.forEach((observer) => {
-      observer.onChange();
-    });
-  };
+  const overlayReaders = _createOverlayReaders(body);
   return {
     overlay: window.__videoCapture,
-    host: getHost(),
-    getHost,
+    host: overlayReaders.getHost(),
     body,
-    addBody: (lateSeed) => {
-      window.__videoCaptureSeed = lateSeed;
-      document.body = body;
-      notifyObservers();
-    },
-    notifyObservers,
-    dispatchWindowEvent: (type, path = []) => {
-      _dispatchEvent({ listeners: windowListeners, type, path });
-    },
-    dispatchRootEvent: (shadowRoot, type, path = [shadowRoot]) => {
-      _dispatchEvent({ listeners: shadowRoot.listeners, type, path });
-    },
-    reopenDocument: () => {
-      windowListeners.length = 0;
-      body.children.forEach((child) => {
-        child.remove();
-      });
-    },
-    pauseClock: () => {
-      pageGlobals.requestAnimationFrame = () => {};
-    },
-    finishLoading: () => {
-      document.readyState = "interactive";
-      loadListeners.forEach((listener) => {
-        listener();
-      });
-    },
     storageAccesses,
-    getNodes,
-    getZoomScope: (id) => {
-      const [frame] = getNodes(id);
-      return frame.getDescendants().find((node) => node.shadow)?.shadow;
-    },
+    ...overlayReaders,
+    ..._createPageControls({
+      pageGlobals,
+      body,
+      observers,
+      windowListeners,
+      loadListeners,
+    }),
   };
 }

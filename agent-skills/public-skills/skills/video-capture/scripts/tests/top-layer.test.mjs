@@ -37,7 +37,7 @@ describe("the overlay's place above modal dialogs", () => {
       const page = runOverlayInFakePage(buildOverlayScript("bug"));
       _assertRaises({
         page,
-        openDialog: () => page.dispatchWindowEvent(type),
+        openDialog: () => page.dispatchWindowEvent({ type }),
       });
     });
   });
@@ -45,11 +45,11 @@ describe("the overlay's place above modal dialogs", () => {
   it("goes above a dialog in a shadow root the focus is already in", () => {
     const page = runOverlayInFakePage(buildOverlayScript("bug"));
     const appRoot = _createAppRoot();
-    page.dispatchWindowEvent("focusin", [appRoot]);
+    page.dispatchWindowEvent({ type: "focusin", path: [appRoot] });
     ["beforetoggle", "focusin"].forEach((type) => {
       _assertRaises({
         page,
-        openDialog: () => page.dispatchRootEvent(appRoot, type),
+        openDialog: () => page.dispatchRootEvent({ shadowRoot: appRoot, type }),
       });
     });
   });
@@ -58,11 +58,16 @@ describe("the overlay's place above modal dialogs", () => {
     const page = runOverlayInFakePage(buildOverlayScript("bug"));
     const appRoot = _createAppRoot();
     const childRoot = _createAppRoot();
-    page.dispatchWindowEvent("focusin", [appRoot]);
-    page.dispatchRootEvent(appRoot, "focusin", [childRoot, appRoot]);
+    page.dispatchWindowEvent({ type: "focusin", path: [appRoot] });
+    page.dispatchRootEvent({
+      shadowRoot: appRoot,
+      type: "focusin",
+      path: [childRoot, appRoot],
+    });
     _assertRaises({
       page,
-      openDialog: () => page.dispatchRootEvent(childRoot, "beforetoggle"),
+      openDialog: () =>
+        page.dispatchRootEvent({ shadowRoot: childRoot, type: "beforetoggle" }),
     });
   });
 
@@ -72,7 +77,7 @@ describe("the overlay's place above modal dialogs", () => {
     page.overlay.caption("Saved");
     _assertRaises({
       page,
-      openDialog: () => page.dispatchWindowEvent("beforetoggle"),
+      openDialog: () => page.dispatchWindowEvent({ type: "beforetoggle" }),
     });
   });
 
@@ -81,7 +86,7 @@ describe("the overlay's place above modal dialogs", () => {
     page.pauseClock();
     _assertRaises({
       page,
-      openDialog: () => page.dispatchWindowEvent("beforetoggle"),
+      openDialog: () => page.dispatchWindowEvent({ type: "beforetoggle" }),
     });
   });
 

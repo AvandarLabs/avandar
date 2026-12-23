@@ -6,6 +6,10 @@
 // root, where the page can neither find it nor see its events, and as a
 // "manual" popover it closes none of the page's own.
 
+// The browser's own, because a page or scene can replace the page's clock with
+// one that is paused.
+const _requestNextFrame = requestAnimationFrame.bind(window);
+
 /** Puts the overlay's layer above everything open in the top layer. */
 function _raiseLayer() {
   if (!root?.isConnected || !root.showPopover) {
@@ -18,10 +22,6 @@ function _raiseLayer() {
   root.showPopover();
 }
 
-// The browser's own, because a page or scene can replace the page's clock with
-// one that is paused.
-const _requestNextFrame = requestAnimationFrame.bind(window);
-
 /**
  * Raises the layer before the next frame is drawn. Not at once, because the
  * browser refuses to open a popover while it is still opening another.
@@ -29,7 +29,7 @@ const _requestNextFrame = requestAnimationFrame.bind(window);
  * Once the focus is in a shadow root, neither event leaves that root when a
  * dialog there opens, so this listens on every root the event came through.
  */
-function _handleTopLayerEvent(event) {
+function _onTopLayerEvent(event) {
   event
     .composedPath()
     .filter((node) => node instanceof ShadowRoot)
@@ -43,6 +43,6 @@ function _handleTopLayerEvent(event) {
  */
 function _watchTopLayer(target) {
   ["beforetoggle", "focusin"].forEach((type) => {
-    target.addEventListener(type, _handleTopLayerEvent, true);
+    target.addEventListener(type, _onTopLayerEvent, true);
   });
 }

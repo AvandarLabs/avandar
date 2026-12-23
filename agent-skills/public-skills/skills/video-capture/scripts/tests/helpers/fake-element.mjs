@@ -1,4 +1,5 @@
-// Fake DOM elements and styles for running the overlay script without a browser.
+// Fake DOM elements and styles, for running the overlay script without a
+// browser.
 
 const HTML_NAMESPACE = "http://www.w3.org/1999/xhtml";
 
@@ -89,6 +90,7 @@ export class FakeElement {
     return this.rect;
   }
 
+  /** Not in the DOM: every element below this one, for fakes and tests. */
   getDescendants() {
     return this.children.flatMap((child) => {
       return [child, ...child.getDescendants()];

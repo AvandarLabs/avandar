@@ -15,15 +15,15 @@ function _zoomAt({ drawnSize = { width: 400, height: 40 }, ...options }) {
     { drawnSize },
   );
   const id = "zoom-1";
-  const numNodes = () => getNodes(id).length;
+  const getNumNodes = () => getNodes(id).length;
   try {
     overlay.zoomElement(createFakeElement({ tagName: "p" }), {
       id,
       ...options,
     });
-    return { error: null, numNodes: numNodes() };
+    return { error: null, numNodes: getNumNodes() };
   } catch (error) {
-    return { error, numNodes: numNodes() };
+    return { error, numNodes: getNumNodes() };
   }
 }
 
