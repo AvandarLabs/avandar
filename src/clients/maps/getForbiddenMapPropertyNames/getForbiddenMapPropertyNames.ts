@@ -10,7 +10,9 @@ import type { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 
 /** The query column ids a binding reads a location from. */
-function _getBoundLocationColumnIds(layer: MapLayer.T): QueryColumn.Id[] {
+export function getBoundLocationColumnIdsFromLayer(
+  layer: MapLayer.T,
+): QueryColumn.Id[] {
   const binding = layer.geoBinding;
   const pointBinding =
     binding?.type === "binPointsToGrid" ||
@@ -41,7 +43,7 @@ export function getForbiddenMapPropertyNames(
   layer: MapLayer.T,
   placesDatasetIds: ReadonlySet<Dataset.Id>,
 ): ReadonlySet<string> {
-  const locationNames = _getBoundLocationColumnIds(layer)
+  const locationNames = getBoundLocationColumnIdsFromLayer(layer)
     .map((columnId) => {
       return getMapLayerColumnNameById(layer, columnId);
     })

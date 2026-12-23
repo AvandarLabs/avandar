@@ -1,7 +1,10 @@
-import { isDefined, noop, prop, propEq } from "@avandar/utils";
+import { noop, prop, propEq } from "@avandar/utils";
 import { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 import { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
-import { getForbiddenMapPropertyNames } from "@/clients/maps/getForbiddenMapPropertyNames/getForbiddenMapPropertyNames";
+import {
+  getBoundLocationColumnIdsFromLayer,
+  getForbiddenMapPropertyNames,
+} from "@/clients/maps/getForbiddenMapPropertyNames/getForbiddenMapPropertyNames";
 import { applySnapshotSensitivity } from "@/clients/maps/MapSnapshot/compileMapSnapshot/applySnapshotSensitivity";
 import { cutSnapshotFeatureProperties } from "@/clients/maps/MapSnapshot/compileMapSnapshot/cutSnapshotFeatureProperties";
 import { createPublicMapConfigFromMapConfig } from "@/clients/maps/MapSnapshot/createPublicMapConfigFromMapConfig/createPublicMapConfigFromMapConfig";
@@ -84,24 +87,6 @@ function _assertLayerRendered(
   );
 }
 
-function _getBoundLocationColumnIds(layer: MapLayer.T): Set<QueryColumn.Id> {
-  const binding = layer.geoBinding;
-  const pointBinding =
-    binding?.type === "binPointsToGrid" ||
-    binding?.type === "aggregatePointsToBoundaries"
-      ? binding.points
-      : binding;
-  if (pointBinding?.type === "geometryColumn") {
-    return new Set([pointBinding.column]);
-  }
-  if (pointBinding?.type === "latLngColumns") {
-    return new Set(
-      [pointBinding.latitude, pointBinding.longitude].filter(isDefined),
-    );
-  }
-  return new Set();
-}
-
 /** True when a layer's classified color reads a column that is never public. */
 function _isColoredByPrivateColumn(
   options: Readonly<{
@@ -120,7 +105,7 @@ function _isColoredByPrivateColumn(
   ];
   const colorColumn = combined.find(propEq("id", colorColumnId));
   const forbiddenNames = getForbiddenMapPropertyNames(layer, placesDatasetIds);
-  const boundLocationIds = _getBoundLocationColumnIds(layer);
+  const boundLocationIds = new Set(getBoundLocationColumnIdsFromLayer(layer));
   const boundBaseIds = new Set(
     combined
       .filter((column) => {

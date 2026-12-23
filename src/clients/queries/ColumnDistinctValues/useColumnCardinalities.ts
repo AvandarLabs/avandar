@@ -2,6 +2,7 @@ import { QueryClientContext, useQuery } from "@tanstack/react-query";
 import { useCallback, useContext, useMemo } from "react";
 import { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
 import { COLUMN_CARDINALITIES_QUERY_KEY } from "@/clients/queries/ColumnDistinctValues/ColumnDistinctValues.constants";
+import { makeFilterKeyFromFilters } from "@/clients/queries/ColumnDistinctValues/makeFilterKeyFromFilters";
 import {
   runColumnCardinalityQuery,
   sortUniqueCardinalityColumns,
@@ -22,20 +23,6 @@ export type UseColumnCardinalitiesOptions = Readonly<{
   hasPendingFilters?: boolean;
   enabled?: boolean;
 }>;
-
-function _serializeFilterKey(
-  options: Readonly<{
-    filters: StructuredQuery.FilterGroup | undefined;
-    hasPendingFilters: boolean | undefined;
-  }>,
-): string {
-  if (options.hasPendingFilters) {
-    return "pending-filters";
-  }
-  return options.filters && options.filters.rules.length > 0
-    ? JSON.stringify(options.filters)
-    : "";
-}
 
 /**
  * Reads a column's count from its own key only. JSON hydration restores plain
@@ -118,7 +105,7 @@ export function useColumnCardinalities(
         COLUMN_CARDINALITIES_QUERY_KEY,
         dataSource?.id,
         sortedColumns.map(QueryColumn.getSourceColumnName),
-        _serializeFilterKey({ filters, hasPendingFilters }),
+        makeFilterKeyFromFilters({ filters, hasPendingFilters }),
       ],
       enabled:
         options.enabled !== false &&

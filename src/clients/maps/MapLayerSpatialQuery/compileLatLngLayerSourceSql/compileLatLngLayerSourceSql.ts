@@ -5,27 +5,15 @@ import { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
 import { structuredQueryToSql } from "$/models/queries/StructuredQuery/structuredQueryToSql/structuredQueryToSql";
 import { CategoryValueProperty } from "../CategoryValueProperty";
 import { compileLatLngOverlaySql } from "../compileLatLngOverlaySql/compileLatLngOverlaySql";
+import { getBigIntCategoryColumnFromLayer } from "../getBigIntCategoryColumnFromLayer";
 import type { MapOverlay } from "../compileMapLayerSpatialQuery/compileMapLayerSpatialQuery.types";
 import type { MapLayerFeatureSource } from "../FeatureSourceSqlHelpers/FeatureSourceSqlHelpers";
 
 function _getBigIntCategoricalColumnName(
   layer: MapLayer.T,
 ): string | undefined {
-  if (
-    layer.symbology.type === "heatmap" ||
-    layer.symbology.color.type !== "categorical"
-  ) {
-    return undefined;
-  }
-  const columnId = MapLayer.getClassifiedColorColumnId(layer);
-  if (!columnId) {
-    return undefined;
-  }
-  const column = layer.source.queryColumns.find(propEq("id", columnId));
-  if (column?.baseColumn.dataType !== "bigint") {
-    return undefined;
-  }
-  return QueryColumn.getDerivedColumnName(column);
+  const column = getBigIntCategoryColumnFromLayer(layer);
+  return column ? QueryColumn.getDerivedColumnName(column) : undefined;
 }
 
 /**

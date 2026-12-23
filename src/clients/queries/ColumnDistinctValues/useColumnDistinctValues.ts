@@ -2,6 +2,7 @@ import { QueryClientContext, useQuery } from "@tanstack/react-query";
 import { useContext } from "react";
 import { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
 import { COLUMN_DISTINCT_VALUES_QUERY_KEY } from "@/clients/queries/ColumnDistinctValues/ColumnDistinctValues.constants";
+import { makeFilterKeyFromFilters } from "@/clients/queries/ColumnDistinctValues/makeFilterKeyFromFilters";
 import { runColumnDistinctValuesQuery } from "@/clients/queries/ColumnDistinctValues/runColumnDistinctValuesQuery/runColumnDistinctValuesQuery";
 import { AvaQueryClient } from "@/config/AvaQueryClient";
 import type { QueryDataSource } from "$/models/queries/QueryDataSource/QueryDataSource";
@@ -26,20 +27,6 @@ export type UseColumnDistinctValuesOptions = Readonly<{
   enabled?: boolean;
 }>;
 
-function _serializeFilterKey(
-  options: Readonly<{
-    filters: StructuredQuery.FilterGroup | undefined;
-    hasPendingFilters: boolean | undefined;
-  }>,
-): string {
-  if (options.hasPendingFilters) {
-    return "pending-filters";
-  }
-  return options.filters && options.filters.rules.length > 0
-    ? JSON.stringify(options.filters)
-    : "";
-}
-
 /**
  * Queries the top distinct non-null values and counts for one column on a
  * `QueryDataSource`, cancelling stale requests automatically via `signal`.
@@ -53,7 +40,7 @@ export function useColumnDistinctValues(
   const { dataSource, column, limit, search, values, filters, sourceColumns } =
     options;
   const queryClient = useContext(QueryClientContext) ?? AvaQueryClient;
-  const serializedFilters = _serializeFilterKey({
+  const serializedFilters = makeFilterKeyFromFilters({
     filters,
     hasPendingFilters: options.hasPendingFilters,
   });

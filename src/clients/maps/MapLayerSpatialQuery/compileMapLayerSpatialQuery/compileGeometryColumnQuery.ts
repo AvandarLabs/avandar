@@ -1,4 +1,4 @@
-import { isDefined, prop, propEq } from "@avandar/utils";
+import { isDefined, prop } from "@avandar/utils";
 import { quoteSqlIdentifier, quoteSqlLiteral } from "@avandar/utils/sql";
 import { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 import {
@@ -6,6 +6,7 @@ import {
   makeSourceAoiPredicateSql,
 } from "../AoiPredicateSqlHelpers/AoiPredicateSqlHelpers";
 import { CategoryValueProperty } from "../CategoryValueProperty";
+import { getBigIntCategoryColumnFromLayer } from "../getBigIntCategoryColumnFromLayer";
 import { makeGeometryExpressionFromValueExpression } from "../makeGeometryExpressionFromValueExpression/makeGeometryExpressionFromValueExpression";
 import { makeSourceCrsTransformFromGeometrySql } from "../makeSourceCrsTransformFromGeometrySql/makeSourceCrsTransformFromGeometrySql";
 import {
@@ -78,21 +79,11 @@ function _getBigIntCategory(options: {
   metadata: CompileSourceOptions["metadata"];
 }): BigIntCategory | undefined {
   const { layer, metadata } = options;
-  if (
-    layer.symbology.type === "heatmap" ||
-    layer.symbology.color.type !== "categorical"
-  ) {
+  const column = getBigIntCategoryColumnFromLayer(layer);
+  if (!column) {
     return undefined;
   }
-  const colorColumnId = MapLayer.getClassifiedColorColumnId(layer);
-  if (!colorColumnId) {
-    return undefined;
-  }
-  const column = layer.source.queryColumns.find(propEq("id", colorColumnId));
-  if (column?.baseColumn.dataType !== "bigint") {
-    return undefined;
-  }
-  const columnName = metadata.sourceColumnNames.get(colorColumnId);
+  const columnName = metadata.sourceColumnNames.get(column.id);
   const propertyName = CategoryValueProperty.getNameFromLayer(layer);
   return columnName && propertyName ? { columnName, propertyName } : undefined;
 }
