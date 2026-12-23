@@ -276,7 +276,11 @@ describe("useAvaMapRender classified values", () => {
 
 describe("useAvaMapRender aggregation state", () => {
   it.each([
-    { state: "before the layer's data loads", data: undefined, expected: undefined },
+    {
+      state: "before the layer's data loads",
+      data: undefined,
+      expected: undefined,
+    },
     {
       state: "once unaggregated data loads",
       data: _makeReadyQueryState(POLYGON_COLLECTION).data,

@@ -10309,6 +10309,14 @@ msgstr "Loading dashboard tile"
 msgid "Email"
 msgstr "Email"
 
+#: src/views/DashboardApp/DashboardShareModal/useDashboardPublishingControl/usePublishDashboardMutation/usePublishDashboardMutation.ts
+msgid "The map \"{mapName}\" is colored by a column that is never published, "
+"such as an exact location or a place's ID. Before publishing, open the "
+"map and choose another color column for: {layerNames}."
+msgstr "The map \"{mapName}\" is colored by a column that is never published, "
+"such as an exact location or a place's ID. Before publishing, open the "
+"map and choose another color column for: {layerNames}."
+
 #: shared/copy/vizSettingControlLabel/vizSettingControlLabel.ts
 msgid "Y axis tick color"
 msgstr "Y axis tick color"
