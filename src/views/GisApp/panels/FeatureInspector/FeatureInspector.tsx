@@ -8,7 +8,10 @@ import { ClusterFeatureTable } from "@/views/GisApp/panels/FeatureInspector/Clus
 import { FeatureInspectorHeader } from "@/views/GisApp/panels/FeatureInspector/FeatureInspectorHeader/FeatureInspectorHeader";
 import { FeatureInspectorSingleView } from "@/views/GisApp/panels/FeatureInspector/FeatureInspectorSingleView";
 import { getPlacesLayerDatasetId } from "@/views/GisApp/places/getPlacesLayerDatasetId/getPlacesLayerDatasetId";
-import { PLACE_ID_COLUMN_NAME } from "@/views/GisApp/places/withPlaceIdColumn/withPlaceIdColumn";
+import {
+  getPlaceIdColumns,
+  PLACE_ID_COLUMN_NAME,
+} from "@/views/GisApp/places/withPlaceIdColumn/withPlaceIdColumn";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { ClusterSelection } from "@/views/GisApp/MapCanvas/MapInstanceHelpers/MapInstanceHelpers";
 import type {
@@ -90,9 +93,20 @@ function _filterPopupProperties(
   );
 }
 
+/** Every name a places layer gives its internal `place_id`. */
+function _getPlaceIdNames(layer: MapLayer.T): readonly string[] {
+  return [
+    ...new Set([
+      PLACE_ID_COLUMN_NAME,
+      ...getPlaceIdColumns(layer).map(QueryColumn.getDerivedColumnName),
+    ]),
+  ];
+}
+
 /**
  * The clicked place and the fields it shows. A place's `place_id` only
- * identifies the row for Edit, Move, and Delete, so it is never shown.
+ * identifies the row for Edit, Move, and Delete, so it is never shown under
+ * any name.
  * `visibleProperties` leaves out what the popup should not show, while
  * `properties` stays intact for the popup link and place actions.
  */
@@ -106,28 +120,25 @@ function _getPlaceView(
   placeTarget: PlaceFeatureTarget | undefined;
   visibleProperties: Record<string, unknown>;
 } {
-  const { properties } = options;
+  const { layer, properties } = options;
+  const visibleProperties = _filterPopupProperties({ layer, properties });
   const datasetId = getPlacesLayerDatasetId(
-    options.layer,
+    layer,
     options.placeActions?.placesDatasetIds ?? NO_PLACES_DATASETS,
   );
-  if (!datasetId) {
-    return {
-      placeTarget: undefined,
-      visibleProperties: _filterPopupProperties({
-        layer: options.layer,
-        properties,
-      }),
-    };
+  if (!layer || !datasetId) {
+    return { placeTarget: undefined, visibleProperties };
   }
-  const { [PLACE_ID_COLUMN_NAME]: placeId, ...withoutPlaceId } = properties;
+  const placeId = properties[PLACE_ID_COLUMN_NAME];
+  const placeIdNames = _getPlaceIdNames(layer);
   return {
     placeTarget:
       typeof placeId === "string" ? { datasetId, placeId } : undefined,
-    visibleProperties: _filterPopupProperties({
-      layer: options.layer,
-      properties: withoutPlaceId,
-    }),
+    visibleProperties: Object.fromEntries(
+      Object.entries(visibleProperties).filter(([key]) => {
+        return !placeIdNames.includes(key);
+      }),
+    ),
   };
 }
 
@@ -138,12 +149,11 @@ function _getHiddenClusterColumns({
   layer: MapLayer.T | undefined;
   placeActions: PlaceFeatureActionHandlers | undefined;
 }>): readonly string[] | undefined {
-  return getPlacesLayerDatasetId(
+  const datasetId = getPlacesLayerDatasetId(
     layer,
     placeActions?.placesDatasetIds ?? NO_PLACES_DATASETS,
-  )
-    ? [PLACE_ID_COLUMN_NAME]
-    : undefined;
+  );
+  return layer && datasetId ? _getPlaceIdNames(layer) : undefined;
 }
 
 /**

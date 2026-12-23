@@ -3,8 +3,10 @@ import { createRef } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { uuid } from "$/lib/uuid";
 import { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
+import { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
 import { fireEvent, render, screen } from "@/test-utils";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
+import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
 import type { User } from "$/models/User/User";
 import type { UserProfile } from "$/models/User/UserProfile";
 import type { Workspace } from "$/models/Workspace/Workspace";
@@ -180,6 +182,34 @@ function _makePlacesLayer(datasetId: Dataset.Id): MapLayer.T {
   return { ...layer, source: { ...layer.source, dataSource: dataset } };
 }
 
+/** A places layer that also queries `place_id` under the name `identifier`. */
+function _makeAliasedPlacesLayer(datasetId: Dataset.Id): MapLayer.T {
+  const layer = _makePlacesLayer(datasetId);
+  const placeIdColumn = QueryColumn.makeFromDatasetColumn(
+    Model.make("DatasetColumn", {
+      id: uuid<DatasetColumn.Id>(),
+      datasetId,
+      workspaceId: uuid<Workspace.Id>(),
+      createdAt: "2026-11-09T00:00:00.000Z",
+      updatedAt: "2026-11-09T00:00:00.000Z",
+      name: "place_id",
+      originalName: "place_id",
+      originalDataType: "VARCHAR",
+      dataType: "varchar",
+      detectedDataType: "VARCHAR",
+      description: undefined,
+      columnIdx: 0,
+    }),
+  );
+  return {
+    ...layer,
+    source: {
+      ...layer.source,
+      queryColumns: [{ ...placeIdColumn, outputAlias: "identifier" }],
+    },
+  };
+}
+
 describe("FeatureInspector place actions", () => {
   const placesDatasetId = uuid<Dataset.Id>();
   const placeActions = {
@@ -231,6 +261,38 @@ describe("FeatureInspector place actions", () => {
     expect(screen.queryByText("p1")).not.toBeInTheDocument();
   });
 
+  it("hides a renamed place_id from a place's fields and still edits the place", () => {
+    _renderInspector({
+      feature: {
+        ...placeFeature,
+        properties: { ...placeFeature.properties, identifier: "p1" },
+      },
+      layer: _makeAliasedPlacesLayer(placesDatasetId),
+      placeActions,
+    });
+
+    expect(screen.getByText("Clinic")).toBeInTheDocument();
+    expect(screen.queryByText("identifier")).not.toBeInTheDocument();
+    expect(screen.queryByText("p1")).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Edit place" }));
+
+    expect(placeActions.onEdit).toHaveBeenLastCalledWith({
+      datasetId: placesDatasetId,
+      placeId: "p1",
+    });
+  });
+
+  it("shows a renamed place_id of a dataset that is not a places dataset", () => {
+    _renderInspector({
+      feature: { ...placeFeature, properties: { identifier: "p1" } },
+      layer: _makeAliasedPlacesLayer(uuid<Dataset.Id>()),
+      placeActions,
+    });
+
+    expect(screen.getByText("identifier")).toBeInTheDocument();
+  });
+
   it("offers no place actions for a dataset that is not a places dataset", () => {
     _renderInspector({
       feature: placeFeature,
@@ -255,6 +317,20 @@ describe("FeatureInspector place actions", () => {
     expect(screen.getByTestId("cluster-feature-table")).toHaveAttribute(
       "data-hidden-columns",
       "place_id",
+    );
+  });
+
+  it("hides a renamed place_id from a places cluster's feature table", () => {
+    _renderInspector({
+      feature: undefined,
+      cluster: CLUSTER,
+      layer: _makeAliasedPlacesLayer(placesDatasetId),
+      placeActions,
+    });
+
+    expect(screen.getByTestId("cluster-feature-table")).toHaveAttribute(
+      "data-hidden-columns",
+      "place_id,identifier",
     );
   });
 
