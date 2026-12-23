@@ -20,6 +20,7 @@ export function QueryColumnCacheGrowth({
   frame,
   input,
   accent,
+  id,
 }: Readonly<Props>): ReactNode {
   const motion = GraphicThemeHooks.useGraphicMotion();
   const scene = getCacheSceneFromFrame({ frame, input, motion });
@@ -28,7 +29,7 @@ export function QueryColumnCacheGrowth({
     <g data-cache-phase={phase}>
       <CacheRequests input={input} scene={scene} accent={accent} />
       <CachedRelation input={input} scene={scene} accent={accent} />
-      <CacheRequestRoutes input={input} scene={scene} accent={accent} />
+      <CacheRequestRoutes id={id} input={input} scene={scene} accent={accent} />
       {scene.isMissingShown ? (
         <MissingCacheColumns input={input} scene={scene} />
       ) : undefined}

@@ -9,14 +9,18 @@ import { VideoThemeScope } from "../../../../videoTheme/VideoThemeScope/VideoThe
 import { getHandDrawnInkFromMarkup } from "../../../primitives/SteadyShape/__tests__/getHandDrawnInkFromMarkup";
 import { StockGraphic } from "../../../StockGraphic/StockGraphic";
 import { mountSessionInDom } from "../../VaccinationSessionBalance/__tests__/VaccinationSessionBalance.test/mountSessionInDom";
+import { getCacheSceneFromFrame } from "../getCacheSceneFromFrame";
 import {
   drawCache,
   getAddedOutlineInkFromMarkup,
   getCacheFrameFromMarkup,
+  getMotionFromThemeName,
   getPortsFromMarkup,
+  getQuarterFrames,
   INPUTS,
   makeCacheElement,
 } from "./cacheStage";
+import { getPaintedRoutePointsFromMarkup } from "./getPaintedRoutePointsFromMarkup";
 
 const BUILT_IN = ["classic", "avandar", "figtree-studio", "inter-studio"];
 /** What a nested view shows once it has moved to the table. */
@@ -145,6 +149,66 @@ BUILT_IN.forEach((themeName) => {
       ports.forEach(({ top, bottom }) => {
         assert.ok(bottom <= y - strokeWidth / 2, `f${frame}: ${bottom}`);
         assert.ok(top > 225, `f${frame}: ${top}`);
+      });
+    });
+  });
+});
+
+/** Every route of the default input: its marker, its ends and its span. */
+const ROUTES = [
+  {
+    marker: 'data-requested-column="name"',
+    ends: { startX: 260, endX: 312 },
+    span: { from: 29, to: 41 },
+  },
+  {
+    marker: 'data-missing-route="value"',
+    ends: { startX: 700, endX: 480 },
+    span: { from: 61, to: 79 },
+  },
+];
+
+/** How far along a route its furthest paint is, give or take a corner. */
+function _getReach({
+  painted,
+  ends: { startX, endX },
+}: Readonly<{
+  painted: ReturnType<typeof getPaintedRoutePointsFromMarkup>;
+  ends: (typeof ROUTES)[number]["ends"];
+}>): number {
+  const turn = 225 - 178;
+  return Math.max(
+    0,
+    ...painted.map(({ x, y }) => {
+      if (y > 230) {
+        return turn + Math.abs(endX - startX) + y - 225;
+      }
+      const across = Math.abs(x - startX);
+      return across > 10 ? turn + across : y - 178;
+    }),
+  );
+}
+
+["rough-lines", "wildest-lines"].forEach((themeName) => {
+  ROUTES.forEach(({ marker, ends, span }) => {
+    test(`a hand-drawn route reaches its port only as it arrives: ${marker} under ${themeName}`, () => {
+      const input = INPUTS.default;
+      const motion = getMotionFromThemeName(themeName);
+      const getReach = (frame: number): number => {
+        const markup = drawCache({ frame, input, themeName });
+        const painted = getPaintedRoutePointsFromMarkup({ markup, marker });
+        return _getReach({ painted, ends });
+      };
+      const total = getReach(span.to);
+      assert.ok(total > 60 + Math.abs(ends.endX - ends.startX), `${total}`);
+      const frames = getQuarterFrames({ ...span, to: span.to - 0.25 });
+      frames.forEach((frame) => {
+        const scene = getCacheSceneFromFrame({ frame, input, motion });
+        const progress = scene.requestProgress ?? scene.missingProgress ?? 0;
+        const reach = getReach(frame);
+        const label = `f${frame}: ${reach} of ${progress * total}`;
+        assert.ok(reach <= progress * total + 2, label);
+        assert.ok(reach >= progress * total - 12, label);
       });
     });
   });

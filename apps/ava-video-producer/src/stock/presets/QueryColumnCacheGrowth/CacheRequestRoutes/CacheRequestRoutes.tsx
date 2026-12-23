@@ -4,10 +4,11 @@ import type { CacheScene } from "../getCacheSceneFromFrame";
 import type { Input } from "../QueryColumnCacheGrowth.schema";
 import type { ReactNode } from "react";
 
-type Props = { input: Input; scene: CacheScene; accent: string };
+type Props = { id: string; input: Input; scene: CacheScene; accent: string };
 
 /** The route of whichever request is being answered now. */
 export function CacheRequestRoutes({
+  id,
   input,
   scene,
   accent,
@@ -16,6 +17,7 @@ export function CacheRequestRoutes({
     <g>
       {scene.requestProgress === undefined ? undefined : (
         <RequestedRoutes
+          id={id}
           input={input}
           original={scene.original}
           progress={scene.requestProgress}
@@ -23,7 +25,7 @@ export function CacheRequestRoutes({
         />
       )}
       {scene.missingProgress === undefined ? undefined : (
-        <MissingRoutes scene={scene} progress={scene.missingProgress} />
+        <MissingRoutes id={id} scene={scene} progress={scene.missingProgress} />
       )}
     </g>
   );

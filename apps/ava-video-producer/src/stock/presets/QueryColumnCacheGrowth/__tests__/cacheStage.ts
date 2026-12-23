@@ -173,7 +173,7 @@ export function drawCache(options: Readonly<StageOptions>): string {
 }
 
 /** The markup of a group from its marker to its own closing tag. */
-function _getGroup({
+export function getGroupFromMarkup({
   markup,
   marker,
 }: Readonly<{ markup: string; marker: string }>): string {
@@ -197,7 +197,8 @@ function _getIds({
   );
 }
 
-function _getNumber({
+/** The number a pattern captures in a frame, which has to be there. */
+export function getNumberFromMarkup({
   markup,
   pattern,
 }: Readonly<{ markup: string; pattern: RegExp }>): number {
@@ -210,7 +211,7 @@ function _getNumber({
 export function getCacheFrameFromMarkup(markup: string): CacheFrame {
   const columnIds = _getIds({ markup, marker: "data-cache-column" });
   return {
-    tableWidth: _getNumber({
+    tableWidth: getNumberFromMarkup({
       markup,
       // A hand-drawn table is a group that starts with its exact paper.
       pattern: /data-cache-table="one"(?:[^>]*><g><rect)?[^>]* width="([^"]*)"/,
@@ -219,16 +220,19 @@ export function getCacheFrameFromMarkup(markup: string): CacheFrame {
     columns: Object.fromEntries(
       columnIds.map((id) => {
         const marker = `data-cache-column="${id}"`;
-        return [id, _getGroup({ markup, marker })];
+        return [id, getGroupFromMarkup({ markup, marker })];
       }),
     ),
     pending: _getIds({ markup, marker: "data-missing-column" }).map((id) => {
-      const slot = _getGroup({ markup, marker: `data-missing-column="${id}"` });
-      const left = _getNumber({
+      const slot = getGroupFromMarkup({
+        markup,
+        marker: `data-missing-column="${id}"`,
+      });
+      const left = getNumberFromMarkup({
         markup: slot,
         pattern: /<rect[^>]* x="([^"]*)"/,
       });
-      const width = _getNumber({
+      const width = getNumberFromMarkup({
         markup: slot,
         pattern: /<rect[^>]* width="([^"]*)"/,
       });
@@ -244,12 +248,20 @@ export function getCacheFrameFromMarkup(markup: string): CacheFrame {
 }
 
 /** The room one stroke of a drawing's ink takes. */
-type InkBox = { left: number; top: number; right: number; bottom: number };
+export type InkBox = {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+};
 
 /** The four sides of a plain outline, half its stroke on either side. */
 function _getSides(markup: string): InkBox[] {
   const get = (name: string): number => {
-    return _getNumber({ markup, pattern: new RegExp(` ${name}="([^"]*)"`) });
+    return getNumberFromMarkup({
+      markup,
+      pattern: new RegExp(` ${name}="([^"]*)"`),
+    });
   };
   const reach = get("stroke-width") / 2;
   const [x, y, width, height] = ["x", "y", "width", "height"].map(get);
@@ -275,32 +287,32 @@ export function getAddedOutlineInkFromMarkup(markup: string): InkBox[] {
   if (plain) {
     return _getSides(plain);
   }
-  return getHandDrawnInkFromMarkup(_getGroup({ markup, marker })).flatMap(
-    ({ points, left }) => {
-      const reach =
-        Math.min(
-          ...points.map(({ x }) => {
-            return x;
-          }),
-        ) - left;
-      // Every stroke is one curve: its start, two control points and its end.
-      return Array.from({ length: points.length / 4 }, (_, index) => {
-        const curve = points.slice(4 * index, 4 * index + 4);
-        const xs = curve.map(({ x }) => {
+  return getHandDrawnInkFromMarkup(
+    getGroupFromMarkup({ markup, marker }),
+  ).flatMap(({ points, left }) => {
+    const reach =
+      Math.min(
+        ...points.map(({ x }) => {
           return x;
-        });
-        const ys = curve.map(({ y }) => {
-          return y;
-        });
-        return {
-          left: Math.min(...xs) - reach,
-          top: Math.min(...ys) - reach,
-          right: Math.max(...xs) + reach,
-          bottom: Math.max(...ys) + reach,
-        };
+        }),
+      ) - left;
+    // Every stroke is one curve: its start, two control points and its end.
+    return Array.from({ length: points.length / 4 }, (_, index) => {
+      const curve = points.slice(4 * index, 4 * index + 4);
+      const xs = curve.map(({ x }) => {
+        return x;
       });
-    },
-  );
+      const ys = curve.map(({ y }) => {
+        return y;
+      });
+      return {
+        left: Math.min(...xs) - reach,
+        top: Math.min(...ys) - reach,
+        right: Math.max(...xs) + reach,
+        bottom: Math.max(...ys) + reach,
+      };
+    });
+  });
 }
 
 /** The circles where the drawn routes end. */

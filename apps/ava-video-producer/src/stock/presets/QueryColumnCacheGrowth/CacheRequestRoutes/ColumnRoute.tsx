@@ -2,9 +2,12 @@ import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { TABLE_TOP } from "../CachedRelation/useCachedRelationPresentation";
 import { COLUMN_WIDTH } from "../getCacheSceneFromFrame";
+import { RouteLine } from "./RouteLine";
 import type { ReactNode } from "react";
 
 type Props = {
+  /** Unique to this route on its canvas. */
+  id: string;
   /** Where the route leaves its request. */
   startX: number;
   /** Which table column the route leads to, counted from the left. */
@@ -14,11 +17,6 @@ type Props = {
   color: string;
 };
 
-/**
- * The route draws on as one dash over a path normalised to this length, so
- * it is geometry, not a theme dash.
- */
-const DRAW_ON_LENGTH = 1;
 /** Where a port stands as long as the lines are thin enough. */
 const PORT_Y = 252;
 
@@ -38,6 +36,7 @@ function _getPortY({
 
 /** A line from a request to one column, with a port where it arrives. */
 export function ColumnRoute({
+  id,
   startX,
   columnIndex,
   progress,
@@ -56,18 +55,10 @@ export function ColumnRoute({
   const portY = _getPortY({ radius, strokeWidth, tableStrokeWidth });
   return (
     <>
-      <SteadyShape
-        shape={{
-          kind: "path",
-          d: `M${startX} 178 V225 H${x} V${portY - radius}`,
-        }}
-        profile={sketch.shape}
-        fill="none"
-        stroke={color}
-        pathLength={DRAW_ON_LENGTH}
-        strokeDasharray={DRAW_ON_LENGTH}
-        strokeDashoffset={DRAW_ON_LENGTH * (1 - progress)}
-        strokeWidth={strokeWidth}
+      <RouteLine
+        {...{ id, startX, progress, color, strokeWidth }}
+        endX={x}
+        endY={portY - radius}
       />
       {progress === 1 ? (
         <SteadyShape
