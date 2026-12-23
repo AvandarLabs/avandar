@@ -4,10 +4,11 @@ import {
   type SlotWitness,
 } from "../../textFit/measureSlotForPaint";
 import { useTextFitCollector } from "../../textFit/useTextFitCollector";
+import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import {
-  useEnvelopeTextSlot,
+  getEnvelopeTextSlot,
   type EnvelopeTextRoom,
-} from "./useEnvelopeTextSlot";
+} from "./getEnvelopeTextSlot";
 import type { ReactNode } from "react";
 
 type Props = EnvelopeTextRoom & {
@@ -24,7 +25,8 @@ export function EnvelopeLabel({
 }: Readonly<Props>): ReactNode {
   const { x, y } = room;
   const collector = useTextFitCollector();
-  const slot = useEnvelopeTextSlot(room);
+  const { data } = GraphicThemeHooks.useGraphicTokens().text.graphic;
+  const slot = getEnvelopeTextSlot({ ...room, role: data });
   const measured = measureSlotForPaint({ collector, slot, witnesses });
   return <PaintedFitText fitted={measured} position={{ x, y }} color={color} />;
 }

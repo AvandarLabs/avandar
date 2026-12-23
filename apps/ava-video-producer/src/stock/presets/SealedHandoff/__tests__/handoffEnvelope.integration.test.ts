@@ -10,6 +10,7 @@ import {
   getInk,
   getNames,
   getTheme,
+  getTrayGap,
   INPUTS,
   readFrame,
   testUnderEveryTheme,
@@ -235,6 +236,13 @@ function _assertTravels({ name, themeName }: Case): void {
   const left = _getGap(way.at(-1)!);
   assert.ok(left > 1, `${name}: ${left} from the tray at f108`);
   assert.ok(_getGap(read(109)) <= 1, `${name}: not on the tray at f109`);
+  // Outlines count as well, however wide they are and also by hand.
+  way.slice(1).forEach((frame, index) => {
+    const gap = getTrayGap(frame);
+    assert.ok(gap > 1, `${name} f${82 + index}: ${gap} between the outlines`);
+  });
+  const contact = getTrayGap(read(109));
+  assert.ok(contact <= 0, `${name} f109: ${contact} between the outlines`);
   way.slice(1).forEach(({ offset }, index) => {
     assert.ok(offset.x > way[index].offset.x + 1, `${name}: stands still`);
     assert.ok(offset.y < end.offset.y, `${name}: drags along the tray`);

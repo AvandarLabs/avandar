@@ -1,62 +1,34 @@
-import { getLastBaselineRise } from "../../primitives/LabelInRoom/getLastBaselineRise";
-import { getLetterReachFromLayout } from "../../primitives/LabelInRoom/getLetterReachFromLayout";
-import { getTextFitInsideOwnBounds } from "../../textFit/getTextFitInsideOwnBounds";
-import {
-  getBriefLineRoom,
-  getSheetBounds,
-  LINE_SIZE,
-  LINE_X,
-  SHEET,
-} from "./briefGeometry";
-import { isClearOfFlaps } from "./envelopeGeometry";
-import { useEnvelopeTextSlot } from "./useEnvelopeTextSlot";
+import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { isClearOfFlaps, isOnTray } from "./envelopeGeometry";
+import { getBriefLetters } from "./getBriefLetters";
+import { useEnvelopeLineWidth } from "./useEnvelopeLineWidth";
 import type { Input } from "./SealedHandoff.schema";
 import type { HandoffPhases } from "./useHandoffPhases";
 
 /** What the envelope has come to. Each one names a title of the input. */
 export type HandoffTitle = "contents" | "covered" | "received" | "opened";
 
-/** The place the brief's letters take on the sheet inside the envelope. */
-function useBriefColumn({ brief }: Readonly<Input>): {
-  left: number;
-  top: number;
-  bottom: number;
-} {
-  const index = brief.length - 1;
-  const room = getBriefLineRoom({ index, sheetY: SHEET.y });
-  const slot = useEnvelopeTextSlot({
-    text: brief[index].line,
-    slotId: `brief.${index}.line`,
-    fieldPath: ["brief", index, "line"],
-    x: LINE_X,
-    ...room,
-    fittedSize: LINE_SIZE,
-    bounds: getSheetBounds(SHEET.y),
-  });
-  const fitted = getTextFitInsideOwnBounds(slot);
-  const first = getBriefLineRoom({ index: 0, sheetY: SHEET.y });
-  if (!fitted.ok) {
-    return { left: LINE_X, top: first.y - LINE_SIZE, bottom: room.bottom };
-  }
-  const { above, below } = getLetterReachFromLayout(fitted.value);
-  return {
-    left: LINE_X,
-    top: first.y - above,
-    bottom: room.y + getLastBaselineRise(fitted.value) + below,
-  };
-}
+/** How far a `SteadyShape` drawn by hand may leave its edge. */
+const MAX_STRAY = 1.5;
 
 /**
  * Names the furthest thing the envelope has come to on a frame. It is received
- * once it lies on the tray, and opened once a recipient can read every line.
+ * once its outline touches the tray's, and opened once no flap, outline
+ * included, covers a letter of the brief.
  */
 export function useHandoffTitle({
   phases: { folds, isClosed, travel },
-  input,
+  input: { brief },
 }: Readonly<{ phases: HandoffPhases; input: Input }>): HandoffTitle {
-  const column = useBriefColumn(input);
-  if (travel === 1) {
-    return isClearOfFlaps({ folds, column }) ? "opened" : "received";
+  const { text, sketch } = GraphicThemeHooks.useGraphicTokens();
+  const strokeWidth = useEnvelopeLineWidth();
+  if (!isOnTray({ travel, strokeWidth })) {
+    return isClosed ? "covered" : "contents";
   }
-  return isClosed ? "covered" : "contents";
+  const stray = sketch.shape.roughness > 0 ? MAX_STRAY : 0;
+  const letters = getBriefLetters({ brief, role: text.graphic.data });
+  const outlineReach = strokeWidth / 2 + stray;
+  return isClearOfFlaps({ folds, letters, outlineReach })
+    ? "opened"
+    : "received";
 }

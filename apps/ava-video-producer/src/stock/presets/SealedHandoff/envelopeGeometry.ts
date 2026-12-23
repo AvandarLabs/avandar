@@ -1,4 +1,5 @@
 import { Motion } from "../../../motion";
+import type { LetterBox } from "./getLetterBoxesFromLayout";
 import type { FlapFolds } from "./useHandoffPhases";
 
 /** The closed envelope, in its own coordinates. */
@@ -22,42 +23,76 @@ export const LANDING = {
   y: ROUTE.y + HULL.height,
 };
 
-/** The envelope's place on the canvas along one shallow arc. */
+/**
+ * The envelope's place on the canvas along one shallow arc, half an ellipse.
+ * It leaves and meets the tray from above, so on the frame before it lands
+ * there is still room between the widest outlines of the two.
+ */
 export function getEnvelopeOffsetFromTravel(travel: number): {
   x: number;
   y: number;
 } {
-  const lift = travel === 1 ? 0 : ROUTE.lift * Math.sin(travel * Math.PI);
+  const height = 2 * Math.sqrt(Math.max(0, travel * (1 - travel)));
   return {
     x: Motion.mix({ t: travel, from: ROUTE.fromX, to: ROUTE.toX }),
-    y: ROUTE.y - lift,
+    y: ROUTE.y - ROUTE.lift * height,
   };
 }
 
-/** Where the tip of each flap is, in the envelope's own coordinates. */
-type FlapTips = {
-  /** How far down the lower flap's tip is. */
-  lowerY: number;
-  /** How far across the left flap's tip is. The right one mirrors it. */
-  leftX: number;
-  /** How far down the top flap's tip is. */
-  topY: number;
-};
+/**
+ * Whether the envelope has come down on the tray. The two touch where their
+ * outlines do, each of which reaches half its width out of its edge.
+ */
+export function isOnTray({
+  travel,
+  strokeWidth,
+}: Readonly<{ travel: number; strokeWidth: number }>): boolean {
+  const { y } = getEnvelopeOffsetFromTravel(travel);
+  return travel > 0.5 && ROUTE.y - y <= strokeWidth;
+}
 
-function _getTipsFromFolds({
+type Point = { x: number; y: number };
+
+/** A flap from one end of the edge it turns on, over its tip, to the other. */
+type Triangle = readonly [Point, Point, Point];
+
+/** The triangles of each flap. The side flaps are one on either side. */
+function _getTrianglesFromFolds({
   lower,
   sides,
   top,
-}: Readonly<FlapFolds>): FlapTips {
+}: Readonly<FlapFolds>): Record<keyof FlapFolds, readonly Triangle[]> {
+  const { width, height } = HULL;
+  const [middleX, middleY] = [width / 2, height / 2];
+  const lowerY = Motion.mix({ t: lower, from: 350, to: 134 });
+  const leftX = Motion.mix({ t: sides, from: -36, to: middleX });
+  const topY = Motion.mix({ t: top, from: -84, to: 134 });
+  const [topLeft, topRight, lowerLeft, lowerRight] = [
+    { x: 0, y: 0 },
+    { x: width, y: 0 },
+    { x: 0, y: height },
+    { x: width, y: height },
+  ];
   return {
-    lowerY: Motion.mix({ t: lower, from: 350, to: 134 }),
-    leftX: Motion.mix({ t: sides, from: -36, to: 268 }),
-    topY: Motion.mix({ t: top, from: -84, to: 134 }),
+    lower: [[lowerLeft, { x: middleX, y: lowerY }, lowerRight]],
+    sides: [
+      [topLeft, { x: leftX, y: middleY }, lowerLeft],
+      [topRight, { x: width - leftX, y: middleY }, lowerRight],
+    ],
+    top: [[topLeft, { x: middleX, y: topY }, topRight]],
   };
 }
 
 /** One flap's outline, and whether it is folded in over the brief. */
 export type Flap = { path: string; isOverBrief: boolean };
+
+function _getPathFromTriangles(triangles: readonly Triangle[]): string {
+  return triangles
+    .map(([start, tip, end]) => {
+      return `M${start.x} ${start.y} L${tip.x} ${tip.y} L${end.x} ${end.y} z`;
+    })
+    .join(" ");
+}
 
 /**
  * The three flaps, each a triangle that turns on an edge of the hull. The
@@ -66,41 +101,72 @@ export type Flap = { path: string; isOverBrief: boolean };
 export function getFlapsFromFolds(
   folds: Readonly<FlapFolds>,
 ): Record<keyof FlapFolds, Flap> {
-  const { width, height } = HULL;
-  const { lowerY, leftX, topY } = _getTipsFromFolds(folds);
-  const rightX = width - leftX;
+  const { lower, sides, top } = _getTrianglesFromFolds(folds);
   return {
     lower: {
-      path: `M0 ${height} L268 ${lowerY} L${width} ${height} z`,
-      isOverBrief: lowerY < height,
+      path: _getPathFromTriangles(lower),
+      isOverBrief: lower[0][1].y < HULL.height,
     },
     sides: {
-      path: `M0 0 L${leftX} 133 L0 ${height} z M${width} 0 L${rightX} 133 L${width} ${height} z`,
-      isOverBrief: leftX > 0,
+      path: _getPathFromTriangles(sides),
+      isOverBrief: sides[0][1].x > 0,
     },
-    top: {
-      path: `M0 0 L268 ${topY} L${width} 0 z`,
-      isOverBrief: topY > 0,
-    },
+    top: { path: _getPathFromTriangles(top), isOverBrief: top[0][1].y > 0 },
   };
 }
 
+/** The free room between a triangle and a box, or less than 0 without any. */
+function _getRoomBetween({
+  triangle,
+  box: { left, top, right, bottom },
+}: Readonly<{ triangle: Triangle; box: LetterBox }>): number {
+  const corners = [
+    { x: left, y: top },
+    { x: right, y: top },
+    { x: left, y: bottom },
+    { x: right, y: bottom },
+  ];
+  // Two such shapes are apart if they are along an edge of either of them.
+  const directions = [
+    { x: 1, y: 0 },
+    { x: 0, y: 1 },
+    ...triangle.map((from, index) => {
+      const to = triangle[(index + 1) % triangle.length];
+      const length = Math.hypot(to.x - from.x, to.y - from.y);
+      return { x: (to.y - from.y) / length, y: (from.x - to.x) / length };
+    }),
+  ];
+  return Math.max(
+    ...directions.map((direction) => {
+      const [flap, letter] = [triangle, corners].map((points) => {
+        const along = points.map(({ x, y }) => {
+          return x * direction.x + y * direction.y;
+        });
+        return { from: Math.min(...along), to: Math.max(...along) };
+      });
+      return Math.max(letter.from - flap.to, flap.from - letter.to);
+    }),
+  );
+}
+
 /**
- * Whether no flap covers a column of text, whatever the length of its lines.
- * The left flap is the one that reaches furthest into it, as each line starts
- * at its left edge and the right flap mirrors the left one.
+ * Whether no flap covers any part of these letters. `outlineReach` is how far
+ * a flap's outline is painted out of its edge.
  */
 export function isClearOfFlaps({
   folds,
-  column: { left, top, bottom },
+  letters,
+  outlineReach,
 }: Readonly<{
   folds: FlapFolds;
-  column: { left: number; top: number; bottom: number };
+  letters: readonly LetterBox[];
+  outlineReach: number;
 }>): boolean {
-  const { lowerY, leftX, topY } = _getTipsFromFolds(folds);
-  const half = HULL.height / 2;
-  // The flap is widest at the height of its tip, so that is where to look.
-  const widestY = Math.min(bottom, Math.max(top, half));
-  const reach = leftX * (1 - Math.abs(widestY - half) / half);
-  return reach <= left && topY <= top && lowerY >= bottom;
+  return Object.values(_getTrianglesFromFolds(folds))
+    .flat()
+    .every((triangle) => {
+      return letters.every((box) => {
+        return _getRoomBetween({ triangle, box }) >= outlineReach;
+      });
+    });
 }

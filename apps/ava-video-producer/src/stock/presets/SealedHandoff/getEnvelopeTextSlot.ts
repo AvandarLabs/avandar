@@ -1,7 +1,7 @@
 import { getSlotWithRoomForSpacing } from "../../primitives/LabelInRoom/getSlotWithRoomForSpacing";
 import { getTypeStyleWithRoom } from "../../primitives/LabelInRoom/getTypeStyleWithRoom";
 import { getWrappedSlotFromHint } from "../../textFit/textFitSlotHelpers";
-import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import type { ResolvedTypeStyle } from "../../../videoTheme/videoTheme.types";
 import type {
   StockTextRectangle,
   WrappedTextSlot,
@@ -29,7 +29,8 @@ export type EnvelopeTextRoom = SlotWitness & {
  * letter spacing and the line height it has room for. Use it to measure a text
  * that `EnvelopeLabel` paints.
  */
-export function useEnvelopeTextSlot({
+export function getEnvelopeTextSlot({
+  role,
   text,
   x,
   y,
@@ -41,13 +42,13 @@ export function useEnvelopeTextSlot({
   fittedSize,
   anchor,
   width = 464,
-}: Readonly<EnvelopeTextRoom>): WrappedTextSlot {
-  const { data } = GraphicThemeHooks.useGraphicTokens().text.graphic;
+}: Readonly<
+  EnvelopeTextRoom & { role: Readonly<ResolvedTypeStyle> }
+>): WrappedTextSlot {
   const roomy = getWrappedSlotFromHint({
     item: "sealed-handoff",
     tokenPath: "text.graphic.data",
-    role: data,
-    ...{ text, width, anchor },
+    ...{ role, text, width, anchor },
     x: x + canvasOffset.x,
     y: y + canvasOffset.y,
     fontSize: fittedSize,

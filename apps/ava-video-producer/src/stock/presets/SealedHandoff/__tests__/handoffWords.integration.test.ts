@@ -1,14 +1,11 @@
 /** What the titles, the address and the brief say, and when. */
 import assert from "node:assert/strict";
 import { propEq } from "@avandar/utils";
-import { getLetterBoxFromDrawnText } from "../../PrivateCaseConversation/__tests__/getLetterBoxFromDrawnText";
 import {
   isInside,
   isOverlapping,
-  type Box,
 } from "../../PrivateCaseConversation/__tests__/getPaintedInkFromMarkup";
 import {
-  getBriefTexts,
   getCutouts,
   getNames,
   getTexts,
@@ -18,8 +15,8 @@ import {
   type HandoffFrame,
   type InputName,
 } from "./handoffStage";
+import { isBriefReadable } from "./isBriefReadable";
 import type { DrawnText } from "../../../../../tests/helpers/getDrawnStockPaintFromMarkup/getDrawnStockPaintFromMarkup";
-import type { Input } from "../SealedHandoff.schema";
 
 type Case = { name: InputName; themeName: string };
 
@@ -130,86 +127,6 @@ testUnderEveryTheme(
   },
 );
 
-/** Whether a flap covers any part of a box on the envelope. */
-function _isUnderFlap({
-  box,
-  tips: { lower, side, top },
-}: Readonly<{ box: Box; tips: HandoffFrame["tips"] }>): boolean {
-  // Each flap is widest on its own edge, and reaches furthest at its tip.
-  const [x, y] = [
-    Math.min(box.right, Math.max(box.left, 268)),
-    Math.min(box.bottom, Math.max(box.top, 133)),
-  ];
-  const [alongX, alongY] = [
-    1 - Math.abs(x / 268 - 1),
-    1 - Math.abs(y / 133 - 1),
-  ];
-  return (
-    box.left < side * alongY ||
-    box.right > 536 - side * alongY ||
-    box.top < top * alongX ||
-    box.bottom > 266 - (266 - lower) * alongX
-  );
-}
-
-/** Whether every letter of the brief is out from under the flaps. */
-function _isBriefReadable({
-  frame,
-  input,
-}: Readonly<{ frame: HandoffFrame; input: Input }>): boolean {
-  const { x, y } = frame.offset;
-  return getBriefTexts({ frame, input }).every((text) => {
-    const { left, top, right, bottom } = getLetterBoxFromDrawnText(text);
-    const box = {
-      left: left - x,
-      right: right - x,
-      top: top - y,
-      bottom: bottom - y,
-    };
-    return !_isUnderFlap({ box, tips: frame.tips });
-  });
-}
-
-testUnderEveryTheme(
-  "the title says opened once every line can be read",
-  (themeName) => {
-    (["default", "one line", "dense"] as const).forEach((name) => {
-      const input = INPUTS[name];
-      // No title may repeat another one, or it could not be told which it is.
-      const copy = { ...input.copy, received: "Received", opened: "Opened" };
-      const states = Array.from({ length: 18 }, (_, index) => {
-        const at = 124 + index;
-        const frame = readFrame({
-          frame: at,
-          input: { ...input, copy },
-          themeName,
-        });
-        return {
-          at,
-          isReadable: _isBriefReadable({ frame, input }),
-          isOpened: frame.markup.includes('aria-label="Opened"'),
-          isReceived: frame.markup.includes('aria-label="Received"'),
-        };
-      });
-      const place = `${name}: ${JSON.stringify(states)}`;
-      const [readableAt, openedAt] = (["isReadable", "isOpened"] as const).map(
-        (key) => {
-          return states.find((state) => {
-            return state[key];
-          })?.at;
-        },
-      );
-      assert.ok(readableAt !== undefined && readableAt > 125, place);
-      assert.ok(readableAt <= 141, `${place}: late`);
-      assert.equal(openedAt, readableAt, place);
-      states.forEach(({ at, isOpened, isReceived }) => {
-        assert.equal(isOpened, at >= openedAt!, place);
-        assert.equal(isReceived, at < openedAt!, place);
-      });
-    });
-  },
-);
-
 /** The title never runs ahead of what the envelope does. */
 function _assertTitlesFollow({ name, themeName }: Readonly<Case>): void {
   const input = INPUTS[name];
@@ -232,7 +149,7 @@ function _assertTitlesFollow({ name, themeName }: Readonly<Case>): void {
         ? "contents"
         : at < 109
           ? "covered"
-          : _isBriefReadable({ frame, input })
+          : isBriefReadable({ frame, input, themeName })
             ? "opened"
             : "received";
     assert.equal(title, expected, `${name} f${at}`);

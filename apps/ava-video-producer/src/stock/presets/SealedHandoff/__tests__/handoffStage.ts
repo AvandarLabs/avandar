@@ -6,6 +6,7 @@ import {
 } from "../../../../../tests/helpers/getDrawnStockPaintFromMarkup/getDrawnStockPaintFromMarkup";
 import {
   getPaintedInkFromMarkup,
+  getUnion,
   type Box,
   type Ink,
 } from "../../PrivateCaseConversation/__tests__/getPaintedInkFromMarkup";
@@ -153,6 +154,26 @@ function _getMarkupWithoutCuts({
 /** The visible paint, and what a flap or the address cuts out of it. */
 export function getInk(frame: Readonly<HandoffFrame>): Ink[] {
   return getPaintedInkFromMarkup(_getMarkupWithoutCuts(frame));
+}
+
+/**
+ * The free room between the painted outlines of the envelope and the tray, or
+ * less than 0 where the one is painted over the other.
+ */
+export function getTrayGap(frame: Readonly<HandoffFrame>): number {
+  const ink = getInk(frame);
+  const tray = getUnion(
+    ink.filter(({ data }) => {
+      return "data-recipient-tray" in data;
+    }),
+  );
+  const envelope = getUnion(
+    ink.filter(({ data }) => {
+      return "data-envelope-body" in data;
+    }),
+  );
+  assert.ok(tray && envelope, "no tray or no envelope");
+  return tray.top - envelope.bottom;
 }
 
 /** Each line of the brief in order, also where a flap covers it. */

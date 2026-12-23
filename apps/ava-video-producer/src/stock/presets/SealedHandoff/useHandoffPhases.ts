@@ -13,7 +13,9 @@ const PHASES = {
   addressLeaves: { from: 124, to: 128 },
   unfoldTop: { from: 124, to: 134 },
   // The sides are the last flaps off the brief, however long its lines are.
-  unfoldSides: { from: 129, to: 141 },
+  // Under the built-in themes' curve, no whole frame leaves their edge at the
+  // empty corner of a round letter, where its box and its ink differ.
+  unfoldSides: { from: 130, to: 139 },
   unfoldLower: { from: 131, to: 141 },
 } as const;
 
@@ -25,7 +27,7 @@ type Pose = Exclude<keyof typeof PHASES, Fade>;
  * How much of a pose changes at an even pace. The rest follows the theme's
  * curve, which alone may be as good as there well before the last frame.
  */
-const EVEN_SHARE = 0.5;
+const EVEN_SHARE = 0.6;
 
 /** How much of the address shows on its first frame under any curve. */
 const FIRST_SHARE = 0.2;
