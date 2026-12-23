@@ -51,6 +51,51 @@ describe("createAddressPreview", () => {
     expect(map.easeTo).toHaveBeenCalledTimes(1);
   });
 
+  it.each(["building", "place", "street"] as const)(
+    "zooms in to street level when showing a %s match from a wide view",
+    (precision) => {
+      const { map, mapInstance } = createMapDouble(false);
+      const preview = createAddressPreview(
+        mapInstance,
+        { ...CANDIDATE, precision },
+        1,
+      );
+      expect(map.easeTo).not.toHaveBeenCalled();
+      preview.show();
+      expect(map.easeTo.mock.calls).toEqual([
+        [{ center: POINT, offset: [0, 0], zoom: 14 }],
+      ]);
+      preview.clear();
+    },
+  );
+
+  it.each([
+    { precision: "building", zoom: 14 },
+    { precision: "building", zoom: 17 },
+    { precision: "district", zoom: 10 },
+    { precision: "city", zoom: 10 },
+    { precision: "region", zoom: 10 },
+    { precision: "postcode", zoom: 10 },
+    { precision: "country", zoom: 10 },
+    { precision: "unknown", zoom: 10 },
+    { precision: undefined, zoom: 10 },
+  ] as const)(
+    "keeps zoom $zoom when showing a match with $precision precision",
+    ({ precision, zoom }) => {
+      const { map, mapInstance } = createMapDouble(false);
+      map.getZoom.mockReturnValue(zoom);
+      const preview = createAddressPreview(
+        mapInstance,
+        { ...CANDIDATE, precision },
+        1,
+      );
+      preview.show();
+      expect(map.easeTo).toHaveBeenCalledTimes(1);
+      expect(map.easeTo.mock.calls[0]![0]).not.toHaveProperty("zoom");
+      preview.clear();
+    },
+  );
+
   it.each([
     {
       name: "centered popover",
@@ -81,15 +126,20 @@ describe("createAddressPreview", () => {
       });
       const dialogElement = document.createElement("div");
       vi.spyOn(dialogElement, "getBoundingClientRect").mockReturnValue(dialog);
-      const preview = createAddressPreview(mapInstance, CANDIDATE, 1, {
-        avoidElement: dialogElement,
-      });
+      const preview = createAddressPreview(
+        mapInstance,
+        { ...CANDIDATE, precision: "building" },
+        1,
+        { avoidElement: dialogElement },
+      );
       expect(preview.inView).toBe(false);
       expect(map.easeTo).not.toHaveBeenCalled();
       preview.show();
-      expect(map.easeTo).toHaveBeenCalledWith(
-        expect.objectContaining({ center: POINT, offset }),
-      );
+      expect(map.easeTo).toHaveBeenCalledWith({
+        center: POINT,
+        offset,
+        zoom: 14,
+      });
       preview.clear();
     },
   );

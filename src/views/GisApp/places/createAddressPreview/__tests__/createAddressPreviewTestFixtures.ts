@@ -56,6 +56,7 @@ type MapDouble = {
       bottom: number;
     };
     getCanvasContainer: () => { clientWidth: number; clientHeight: number };
+    getZoom: ReturnType<typeof vi.fn<() => number>>;
     easeTo: ReturnType<typeof vi.fn>;
     on: ReturnType<typeof vi.fn<(type: string, callback: () => void) => void>>;
     off: ReturnType<typeof vi.fn<(type: string) => void>>;
@@ -85,6 +86,9 @@ export function createMapDouble(inView: boolean): MapDouble {
     getCanvasContainer: () => {
       return { clientWidth: 100, clientHeight: 100 };
     },
+    getZoom: vi.fn(() => {
+      return 10;
+    }),
     easeTo: vi.fn(),
     on: vi.fn((type: string, callback: () => void) => {
       listeners.set(type, callback);

@@ -9,10 +9,14 @@ import type {
 import type { GeocodeCandidate } from "@sbfn/geocode/GeocoderProvider.types";
 import type { Map as MapLibreMap } from "maplibre-gl";
 
+/** Lowest zoom for telling nearby building, place and street pins apart. */
+const CLOSE_MATCH_ZOOM = 14;
+
 type Preview = {
   map: MapLibreMap;
   marker: Marker;
   point: [number, number];
+  precision: GeocodeCandidate["precision"];
   options: AddressPreviewOptions;
 };
 
@@ -44,6 +48,16 @@ function _getShowOffset(preview: Preview): [number, number] | undefined {
   } catch {
     return undefined;
   }
+}
+
+function _shouldZoomIn({ map, precision }: Preview): boolean {
+  // Zooming in on a district or city would overstate how exact its pin is.
+  return (
+    (precision === "building" ||
+      precision === "place" ||
+      precision === "street") &&
+    map.getZoom() < CLOSE_MATCH_ZOOM
+  );
 }
 
 function _createMarker(ordinal: number): Marker {
@@ -292,6 +306,7 @@ function _createLivePreview(preview: Preview): AddressPreview {
           map.easeTo({
             center: point,
             offset: _getShowOffset(preview) ?? [0, 0],
+            ...(_shouldZoomIn(preview) ? { zoom: CLOSE_MATCH_ZOOM } : {}),
           });
         } catch {
           onRemove();
@@ -314,7 +329,13 @@ export function createAddressPreview(
       marker = _createMarker(ordinal);
       const point: [number, number] = [candidate.longitude, candidate.latitude];
       marker.setLngLat(point).addTo(map);
-      return _createLivePreview({ map, marker, point, options });
+      return _createLivePreview({
+        map,
+        marker,
+        point,
+        precision: candidate.precision,
+        options,
+      });
     } catch {
       if (marker) {
         _removeMarker(marker);
