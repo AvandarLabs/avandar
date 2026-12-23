@@ -1,86 +1,11 @@
-import { Model } from "@avandar/models";
 import { prop } from "@avandar/utils";
 import { describe, expect, it } from "vitest";
-import { uuid } from "$/lib/uuid";
-import { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
-import { AvaDataType } from "$/models/datasets/AvaDataType/AvaDataType";
-import { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
 import { MapLayerUpdates } from "@/views/GisApp/layers/MapLayerUpdates/MapLayerUpdates";
-import type { Dataset } from "$/models/datasets/Dataset/Dataset";
-import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
-import type { Workspace } from "$/models/Workspace/Workspace";
-
-type CategoricalLayerFixture = {
-  layer: MapLayer.T;
-  lat: QueryColumn.T;
-  lng: QueryColumn.T;
-  facilityType: QueryColumn.T;
-  district: QueryColumn.T;
-};
-
-function _makeColumn(
-  options: Readonly<{ name: string; dataType?: AvaDataType.T }>,
-): QueryColumn.T {
-  const { name, dataType = "varchar" } = options;
-  const now = new Date().toISOString();
-  const duckDbType = AvaDataType.toDuckDbTypeSql(dataType);
-  const baseColumn = Model.make("DatasetColumn", {
-    id: uuid<DatasetColumn.Id>(),
-    datasetId: uuid<Dataset.Id>(),
-    workspaceId: uuid<Workspace.Id>(),
-    createdAt: now,
-    updatedAt: now,
-    name,
-    originalName: name,
-    originalDataType: duckDbType,
-    dataType,
-    detectedDataType: duckDbType,
-    description: undefined,
-    columnIdx: 0,
-  });
-  return QueryColumn.makeFromDatasetColumn(baseColumn);
-}
-
-function _makeCategoricalLayer(): CategoricalLayerFixture {
-  const lat = _makeColumn({ name: "latitude", dataType: "double" });
-  const lng = _makeColumn({ name: "longitude", dataType: "double" });
-  const facilityType = _makeColumn({ name: "facility_type" });
-  const district = _makeColumn({ name: "district" });
-  const base = MapLayer.makeEmpty("Facilities");
-  const layer: MapLayer.T = {
-    ...base,
-    geoBinding: {
-      type: "latLngColumns",
-      latitude: lat.id,
-      longitude: lng.id,
-    },
-    source: {
-      ...base.source,
-      queryColumns: [lat, lng, facilityType],
-      sourceColumns: [lat, lng, facilityType, district],
-    },
-    symbology: {
-      type: "circle",
-      radius: MapLayer.defaultSymbolRadius,
-      stroke: { width: 1, color: "#ffffff" },
-      color: {
-        type: "categorical",
-        value: { type: "queryColumn", column: facilityType.id },
-        categories: [
-          { value: "Clinic", color: "#0072b2", label: "" },
-          { value: "Hospital", color: "#e69f00", label: "General hospital" },
-        ],
-        other: { color: "#969696", label: "Remaining" },
-        noData: { color: "#ced4da", label: "" },
-      },
-    },
-  };
-  return { layer, lat, lng, facilityType, district };
-}
+import { makeCategoricalLayer } from "./MapLayerUpdates.categoricalColor.fixtures";
 
 describe("MapLayerUpdates categorical color helpers", () => {
   it("switches categorical column, adds it to queryColumns, clears categories, and preserves geoBinding", () => {
-    const { layer, lat, lng, district } = _makeCategoricalLayer();
+    const { layer, lat, lng, district } = makeCategoricalLayer();
 
     const updated = MapLayerUpdates.withCategoryColumn({
       layer,
@@ -106,7 +31,7 @@ describe("MapLayerUpdates categorical color helpers", () => {
   });
 
   it("returns the same layer reference when switching to the already-active categorical column", () => {
-    const { layer, facilityType } = _makeCategoricalLayer();
+    const { layer, facilityType } = makeCategoricalLayer();
 
     expect(
       MapLayerUpdates.withCategoryColumn({ layer, column: facilityType }),
@@ -114,7 +39,7 @@ describe("MapLayerUpdates categorical color helpers", () => {
   });
 
   it("replaces categories and preserves reference identity when unchanged", () => {
-    const { layer } = _makeCategoricalLayer();
+    const { layer } = makeCategoricalLayer();
     const sameCategories = [
       { value: "Clinic", color: "#0072b2", label: "" },
       { value: "Hospital", color: "#e69f00", label: "General hospital" },
@@ -137,7 +62,7 @@ describe("MapLayerUpdates categorical color helpers", () => {
   });
 
   it("updates a single category color or label without mutating its raw value", () => {
-    const { layer } = _makeCategoricalLayer();
+    const { layer } = makeCategoricalLayer();
 
     expect(
       MapLayerUpdates.withCategoryColor({
@@ -184,7 +109,7 @@ describe("MapLayerUpdates categorical color helpers", () => {
   });
 
   it("updates Other color and label with reference stability", () => {
-    const { layer } = _makeCategoricalLayer();
+    const { layer } = makeCategoricalLayer();
 
     expect(
       MapLayerUpdates.withCategoryOtherColor({ layer, color: "#969696" }),
