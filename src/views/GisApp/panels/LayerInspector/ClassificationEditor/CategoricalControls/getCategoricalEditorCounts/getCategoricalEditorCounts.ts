@@ -38,9 +38,11 @@ function _getCategoryValues(color: CategoricalColor): string[] {
  * row, so it is known only once each category's own count is.
  */
 function _getRowCounts(
-  options: Pick<
-    CategoricalEditorCountsOptions,
-    "color" | "distinctData" | "uncountedValuesData"
+  options: Readonly<
+    Pick<
+      CategoricalEditorCountsOptions,
+      "color" | "distinctData" | "uncountedValuesData"
+    >
   >,
 ): CategoricalEditorCounts {
   const { color, distinctData, uncountedValuesData } = options;
