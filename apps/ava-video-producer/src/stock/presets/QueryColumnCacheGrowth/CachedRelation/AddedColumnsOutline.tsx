@@ -1,4 +1,4 @@
-import { StockRect } from "../../../primitives/StockRect";
+import { SteadyRect } from "../../../primitives/SteadyShape/SteadyRect";
 import { COLUMN_WIDTH } from "../getCacheSceneFromFrame";
 import { useCachedRelationPresentation } from "./useCachedRelationPresentation";
 import type { CacheScene } from "../getCacheSceneFromFrame";
@@ -18,7 +18,7 @@ export function AddedColumnsOutline({
     return undefined;
   }
   return (
-    <StockRect
+    <SteadyRect
       data-cache-added="true"
       x={tableFrame.x + scene.original.length * COLUMN_WIDTH}
       y={tableFrame.y}

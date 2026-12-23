@@ -1,6 +1,7 @@
 import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { CachedRelation } from "./CachedRelation/CachedRelation";
+import { CacheRequestRoutes } from "./CacheRequestRoutes/CacheRequestRoutes";
 import { CacheRequests } from "./CacheRequests";
 import { getCacheSceneFromFrame } from "./getCacheSceneFromFrame";
 import { MissingCacheColumns } from "./MissingCacheColumns";
@@ -27,6 +28,7 @@ export function QueryColumnCacheGrowth({
     <g data-cache-phase={phase}>
       <CacheRequests input={input} scene={scene} accent={accent} />
       <CachedRelation input={input} scene={scene} accent={accent} />
+      <CacheRequestRoutes input={input} scene={scene} accent={accent} />
       {scene.isMissingShown ? (
         <MissingCacheColumns input={input} scene={scene} />
       ) : undefined}

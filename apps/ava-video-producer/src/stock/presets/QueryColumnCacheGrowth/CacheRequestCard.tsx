@@ -1,6 +1,6 @@
 import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
-import { SketchedShape } from "../../primitives/SketchedShape";
-import { StockRect } from "../../primitives/StockRect";
+import { SteadyRect } from "../../primitives/SteadyShape/SteadyRect";
+import { SteadyShape } from "../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { Input } from "./QueryColumnCacheGrowth.schema";
 import type { ReactNode } from "react";
@@ -46,7 +46,7 @@ export function CacheRequestCard(props: Readonly<Props>): ReactNode {
   const { color, sketch } = GraphicThemeHooks.useGraphicTokens();
   return (
     <g>
-      <StockRect
+      <SteadyRect
         x={60 + index * 440}
         y={54}
         width={400}
@@ -65,7 +65,7 @@ export function CacheRequestCard(props: Readonly<Props>): ReactNode {
         labels={[[request.label, 80 + index * 440, 82, 330, 18, 3]]}
       />
       {isAnswered ? (
-        <SketchedShape
+        <SteadyShape
           shape={{
             kind: "path",
             d: `M${420 + index * 440} 132 l10 10 l18 -26`,

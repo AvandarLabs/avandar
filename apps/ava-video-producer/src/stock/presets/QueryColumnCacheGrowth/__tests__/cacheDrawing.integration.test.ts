@@ -6,11 +6,14 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { getDrawnStockPaintFromMarkup } from "../../../../../tests/helpers/getDrawnStockPaintFromMarkup/getDrawnStockPaintFromMarkup";
 import { SentinelVideoTheme } from "../../../../../tests/helpers/SentinelVideoTheme/SentinelVideoTheme";
 import { VideoThemeScope } from "../../../../videoTheme/VideoThemeScope/VideoThemeScope";
+import { getHandDrawnInkFromMarkup } from "../../../primitives/SteadyShape/__tests__/getHandDrawnInkFromMarkup";
 import { StockGraphic } from "../../../StockGraphic/StockGraphic";
 import { mountSessionInDom } from "../../VaccinationSessionBalance/__tests__/VaccinationSessionBalance.test/mountSessionInDom";
 import {
   drawCache,
+  getAddedOutlineInkFromMarkup,
   getCacheFrameFromMarkup,
+  getPortsFromMarkup,
   INPUTS,
   makeCacheElement,
 } from "./cacheStage";
@@ -81,6 +84,109 @@ BUILT_IN.forEach((themeName) => {
       });
     });
   });
+});
+
+["rough-lines", "wildest-lines"].forEach((themeName) => {
+  test(`every hand-drawn line keeps to its place on the canvas under ${themeName}`, () => {
+    (["default", "two-new", "dense"] as const).forEach((name) => {
+      const input = INPUTS[name];
+      const tableBottom = 334 + 44 * input.columns[0].cells.length;
+      [0, 45, 85, 110, 129, 137, 150].forEach((frame) => {
+        const markup = drawCache({ frame, input, themeName });
+        const lines = getHandDrawnInkFromMarkup(markup);
+        assert.ok(lines.length > 5, "the theme draws by hand");
+        lines.forEach(({ left, top, right, bottom }) => {
+          const label = `${name} f${frame}: ${left} ${top} ${right} ${bottom}`;
+          assert.ok(left >= 50 && right <= 910, label);
+          assert.ok(top >= 45 && bottom <= tableBottom + 7, label);
+        });
+      });
+    });
+  });
+});
+
+["heavy-lines", "rough-lines", "wildest-lines"].forEach((themeName) => {
+  test(`the outline around what was added runs over no text under ${themeName}`, () => {
+    (["default", "two-new", "dense"] as const).forEach((name) => {
+      const markup = drawCache({ frame: 129, input: INPUTS[name], themeName });
+      const { texts } = getDrawnStockPaintFromMarkup(markup);
+      const ink = getAddedOutlineInkFromMarkup(markup);
+      assert.ok(ink.length >= 4);
+      texts.forEach((text) => {
+        const label = `${name}: ${text.label} at ${text.left} ${text.top}`;
+        assert.ok(
+          ink.every((stroke) => {
+            return (
+              stroke.left >= text.right ||
+              stroke.right <= text.left ||
+              stroke.top >= text.bottom ||
+              stroke.bottom <= text.top
+            );
+          }),
+          label,
+        );
+      });
+    });
+  });
+});
+
+["classic", "heavy-lines"].forEach((themeName) => {
+  test(`a port ends above the table's outline under ${themeName}`, () => {
+    [45, 85].forEach((frame) => {
+      const input = INPUTS.default;
+      const markup = drawCache({ frame, input, themeName });
+      const [, y, strokeWidth] = markup
+        .match(
+          /data-cache-table="one"[^>]* y="([^"]*)"[^>]* stroke-width="([^"]*)"/,
+        )!
+        .map(Number);
+      const ports = getPortsFromMarkup(markup);
+      assert.ok(ports.length > 0);
+      ports.forEach(({ top, bottom }) => {
+        assert.ok(bottom <= y - strokeWidth / 2, `f${frame}: ${bottom}`);
+        assert.ok(top > 225, `f${frame}: ${top}`);
+      });
+    });
+  });
+});
+
+test("a route is painted over the table, so a wobbling edge never hides a port", () => {
+  [45, 85].forEach((frame) => {
+    const input = INPUTS.default;
+    const markup = drawCache({ frame, input, themeName: "wildest-lines" });
+    const table = markup.indexOf("data-cache-table");
+    const route = markup.search(/data-(requested-column|missing-route)/);
+    assert.ok(route > table, `f${frame}`);
+  });
+});
+
+test("the set notation stays above the requests at every type size", () => {
+  const getNotation = (themeName: string) => {
+    return [45, 85, 150].map((frame) => {
+      const markup = drawCache({ frame, input: INPUTS.default, themeName });
+      const { notation } = getCacheFrameFromMarkup(markup);
+      const drawn = getDrawnStockPaintFromMarkup(markup).texts.find(
+        ({ label }) => {
+          return label === notation;
+        },
+      );
+      assert.ok(drawn, `f${frame} under ${themeName}`);
+      return drawn;
+    });
+  };
+  ["classic", "font-step-xl-at-36", "font-step-xl-at-96"].forEach(
+    (themeName) => {
+      getNotation(themeName).forEach(({ left, top, right, bottom }) => {
+        const label = `${themeName}: ${left} ${top} ${right} ${bottom}`;
+        assert.ok(top >= 0 && bottom <= 52, label);
+        assert.ok(left >= 50 && right <= 240, label);
+      });
+    },
+  );
+  assert.match(
+    drawCache({ frame: 45, input: INPUTS.default }),
+    /data-set-notation="true"[^>]* font-size="18"/,
+  );
 });
 
 test("the study's early view shows a routed request before the table grows", () => {

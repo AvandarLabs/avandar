@@ -11,6 +11,7 @@ import {
   getCacheFrameFromMarkup,
   getMissingIdsFromInput,
   getMotionFromThemeName,
+  getPortsFromMarkup,
   getQuarterFrames,
   INPUTS,
   THEME_SOURCES,
@@ -83,6 +84,36 @@ THEME_NAMES.forEach((themeName) => {
       assert.ok(scene.width === 336 || frames[index] > missing.to, label);
       assert.equal(scene.isCommitted, frames[index] >= commitAt, label);
       assert.equal(scene.held.length, scene.isCommitted ? 4 : 2, label);
+    });
+  });
+});
+
+THEME_NAMES.forEach((themeName) => {
+  test(`a route arrives on its last frame, with its port and its slots, under ${themeName}`, () => {
+    const motion = getMotionFromThemeName(themeName);
+    const { request, missing } = _getSchedule(themeName);
+    const input = INPUTS["two-new"];
+    const getScene = (frame: number) => {
+      return getCacheSceneFromFrame({ frame, input, motion });
+    };
+    const frames = getQuarterFrames({ from: 29, to: 97 });
+    frames.forEach((frame) => {
+      const { requestProgress = 0, missingProgress = 0 } = getScene(frame);
+      const label = `f${frame}: ${requestProgress} ${missingProgress}`;
+      assert.ok(requestProgress < 1 || frame >= request.to, label);
+      assert.equal(missingProgress === 1, frame >= missing.to, label);
+      assert.equal(getScene(frame).isMissingShown, missingProgress === 1);
+    });
+    assert.equal(getScene(request.to).requestProgress, 1);
+    const isWild = /rough|wildest/.test(themeName);
+    [missing.to - 0.25, missing.to].forEach((frame) => {
+      const markup = drawCache({ frame, input, themeName });
+      const { pending } = getCacheFrameFromMarkup(markup);
+      const numArrived = frame === missing.to ? 2 : 0;
+      assert.equal(pending.length, numArrived, `f${frame}`);
+      if (!isWild) {
+        assert.equal(getPortsFromMarkup(markup).length, numArrived);
+      }
     });
   });
 });

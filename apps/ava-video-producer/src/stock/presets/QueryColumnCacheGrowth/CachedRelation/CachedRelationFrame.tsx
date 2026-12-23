@@ -1,4 +1,4 @@
-import { StockRect } from "../../../primitives/StockRect";
+import { SteadyRect } from "../../../primitives/SteadyShape/SteadyRect";
 import { useCachedRelationPresentation } from "./useCachedRelationPresentation";
 import type { CacheScene } from "../getCacheSceneFromFrame";
 import type { ReactNode } from "react";
@@ -12,7 +12,7 @@ export function CachedRelationFrame({ scene }: Readonly<Props>): ReactNode {
   });
   return (
     <>
-      <StockRect
+      <SteadyRect
         data-cache-table="one"
         {...tableFrame}
         fill={color.surface}
@@ -20,7 +20,7 @@ export function CachedRelationFrame({ scene }: Readonly<Props>): ReactNode {
       />
       {Array.from({ length: scene.rowCount }, (_, rowIndex) => {
         return (
-          <StockRect
+          <SteadyRect
             key={rowIndex}
             data-cache-row={rowIndex}
             x={60}

@@ -1,4 +1,4 @@
-import { SketchedShape } from "../../primitives/SketchedShape";
+import { SteadyShape } from "../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { CacheCell } from "./CacheCell";
 import { CacheColumnLabel } from "./CacheColumnLabel";
@@ -30,7 +30,7 @@ export function CacheColumn(props: Readonly<Props>): ReactNode {
   const gridStroke = strokeWidth / 2;
   return (
     <g data-cache-column={column.id}>
-      <SketchedShape
+      <SteadyShape
         shape={{
           kind: "path",
           d: `M${60 + index * 168} 260 V${334 + rowCount * 44}`,

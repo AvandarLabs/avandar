@@ -2,6 +2,9 @@ import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicTheme
 import type { TextFitContainer } from "../../../textFit/textFit.types";
 import type { CacheScene } from "../getCacheSceneFromFrame";
 
+/** Top edge of the table in canvas units. */
+export const TABLE_TOP = 260;
+
 /** The table's outline, its theme values and the enclosure of its text. */
 type Presentation = {
   tableFrame: {
@@ -37,7 +40,7 @@ export function useCachedRelationPresentation({
   const { color } = GraphicThemeHooks.useGraphicTokens();
   const tableFrame = {
     x: 60,
-    y: 260,
+    y: TABLE_TOP,
     width: scene.width,
     height: 74 + scene.rowCount * 44,
     rx: scales.corner(style.tableRadius),

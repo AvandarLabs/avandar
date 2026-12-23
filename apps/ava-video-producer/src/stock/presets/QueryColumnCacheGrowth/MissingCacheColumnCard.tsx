@@ -1,5 +1,5 @@
-import { SketchedShape } from "../../primitives/SketchedShape";
-import { StockRect } from "../../primitives/StockRect";
+import { SteadyRect } from "../../primitives/SteadyShape/SteadyRect";
+import { SteadyShape } from "../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { CacheColumnLabel } from "./CacheColumnLabel";
 import { COLUMN_WIDTH } from "./getCacheSceneFromFrame";
@@ -40,7 +40,7 @@ export function MissingCacheColumnCard(props: Readonly<Props>): ReactNode {
   const bodyMiddle = TABLE.top + (TABLE.headerHeight + height) / 2;
   return (
     <g data-missing-column={column.id}>
-      <StockRect
+      <SteadyRect
         x={left + INSET}
         y={TABLE.top + INSET}
         width={COLUMN_WIDTH - 2 * INSET}
@@ -54,7 +54,7 @@ export function MissingCacheColumnCard(props: Readonly<Props>): ReactNode {
         text={column.label}
         {...{ index, columnIndex, gridStroke, table }}
       />
-      <SketchedShape
+      <SteadyShape
         shape={{
           kind: "path",
           d: `M${left + COLUMN_WIDTH / 2 - 5} ${bodyMiddle} h10 m-5 -5 v10`,

@@ -1,5 +1,6 @@
 import { prop } from "@avandar/utils";
 import { getForwardProgress } from "../../primitives/getForwardProgress/getForwardProgress";
+import { getLandingEasingFromCurve } from "../../primitives/getLandingEasingFromCurve/getLandingEasingFromCurve";
 import { getCacheScheduleFromMotion } from "./getCacheScheduleFromMotion";
 import type { VideoMotion } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 import type { CacheSpan } from "./getCacheScheduleFromMotion";
@@ -22,7 +23,7 @@ export type CacheScene = {
   requestProgress: number | undefined;
   /** How far the second request's route has come, or undefined when away. */
   missingProgress: number | undefined;
-  /** The missing columns wait beside the table for their values. */
+  /** The second route has arrived, so its columns wait for their values. */
   isMissingShown: boolean;
   /** The first request has its check. */
   isCovered: boolean;
@@ -36,6 +37,22 @@ export type CacheScene = {
   textWidth: number;
   rowCount: number;
 };
+
+/** The columns the cache already holds, and those the second request adds. */
+function _getColumnsFromInput(
+  input: Input,
+): Readonly<{ original: Column[]; additions: Column[] }> {
+  const cachedIds = new Set(input.cachedColumnIds);
+  const requestedIds = new Set(input.requests[1].columnIds);
+  return {
+    original: input.columns.filter(({ id }) => {
+      return cachedIds.has(id);
+    }),
+    additions: input.columns.filter(({ id }) => {
+      return requestedIds.has(id) && !cachedIds.has(id);
+    }),
+  };
+}
 
 /**
  * Samples the cache story at one frame. The cached columns keep their place
@@ -54,18 +71,14 @@ export function getCacheSceneFromFrame({
 }>): CacheScene {
   const { request, coveredAt, missing, growth, commitAt, settle } =
     getCacheScheduleFromMotion(motion);
+  const easing = getLandingEasingFromCurve(motion.travel.easing);
   const getProgress = (span: CacheSpan): number => {
-    return getForwardProgress({ ...span, frame, easing: motion.travel.easing });
+    return getForwardProgress({ ...span, frame, easing });
   };
-  const cachedIds = new Set(input.cachedColumnIds);
-  const requestedIds = new Set(input.requests[1].columnIds);
-  const original = input.columns.filter(({ id }) => {
-    return cachedIds.has(id);
-  });
-  const additions = input.columns.filter(({ id }) => {
-    return requestedIds.has(id) && !cachedIds.has(id);
-  });
+  const { original, additions } = _getColumnsFromInput(input);
   const isCommitted = frame >= commitAt;
+  const missingProgress =
+    frame >= missing.from && !isCommitted ? getProgress(missing) : undefined;
   const getWidth = (numAdded: number): number => {
     return COLUMN_WIDTH * (original.length + numAdded);
   };
@@ -77,9 +90,8 @@ export function getCacheSceneFromFrame({
       frame >= request.from && frame < missing.from
         ? getProgress(request)
         : undefined,
-    missingProgress:
-      frame >= missing.from && !isCommitted ? getProgress(missing) : undefined,
-    isMissingShown: frame >= missing.to && !isCommitted,
+    missingProgress,
+    isMissingShown: missingProgress === 1,
     isCovered: frame >= coveredAt,
     isCommitted,
     addedEmphasis: isCommitted ? 1 - getProgress(settle) : 0,

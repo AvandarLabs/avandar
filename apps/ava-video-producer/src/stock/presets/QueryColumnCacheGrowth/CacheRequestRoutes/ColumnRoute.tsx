@@ -1,5 +1,6 @@
-import { SketchedShape } from "../../../primitives/SketchedShape";
+import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { TABLE_TOP } from "../CachedRelation/useCachedRelationPresentation";
 import { COLUMN_WIDTH } from "../getCacheSceneFromFrame";
 import type { ReactNode } from "react";
 
@@ -18,6 +19,22 @@ type Props = {
  * it is geometry, not a theme dash.
  */
 const DRAW_ON_LENGTH = 1;
+/** Where a port stands as long as the lines are thin enough. */
+const PORT_Y = 252;
+
+/** Heavier lines lift a port, so it still ends above the table's outline. */
+function _getPortY({
+  radius,
+  strokeWidth,
+  tableStrokeWidth,
+}: Readonly<{
+  radius: number;
+  strokeWidth: number;
+  tableStrokeWidth: number;
+}>): number {
+  const lowest = TABLE_TOP - tableStrokeWidth / 2 - radius - strokeWidth / 2;
+  return Math.min(PORT_Y, lowest);
+}
 
 /** A line from a request to one column, with a port where it arrives. */
 export function ColumnRoute({
@@ -34,10 +51,16 @@ export function ColumnRoute({
   const { sketch } = GraphicThemeHooks.useGraphicTokens();
   const x = 144 + columnIndex * COLUMN_WIDTH;
   const strokeWidth = scales.stroke(style.routeStrokeWidth);
+  const tableStrokeWidth = scales.stroke(style.tableStrokeWidth);
+  const { portRadius: radius } = style;
+  const portY = _getPortY({ radius, strokeWidth, tableStrokeWidth });
   return (
     <>
-      <SketchedShape
-        shape={{ kind: "path", d: `M${startX} 178 V225 H${x} V247` }}
+      <SteadyShape
+        shape={{
+          kind: "path",
+          d: `M${startX} 178 V225 H${x} V${portY - radius}`,
+        }}
         profile={sketch.shape}
         fill="none"
         stroke={color}
@@ -47,8 +70,8 @@ export function ColumnRoute({
         strokeWidth={strokeWidth}
       />
       {progress === 1 ? (
-        <SketchedShape
-          shape={{ kind: "circle", cx: x, cy: 252, r: style.portRadius }}
+        <SteadyShape
+          shape={{ kind: "circle", cx: x, cy: portY, r: radius }}
           profile={sketch.shape}
           fill="none"
           stroke={color}

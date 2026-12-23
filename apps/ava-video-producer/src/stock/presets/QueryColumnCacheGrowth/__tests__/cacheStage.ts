@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { createElement, type ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import {
+  makeStockTextExtremes,
   makeVideoThemeSourceFromStockThemeExtreme,
   STOCK_THEME_EXTREMES,
   type StockThemeExtreme,
@@ -12,6 +13,7 @@ import {
   type VideoMotion,
 } from "../../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 import { VideoThemeProvider } from "../../../../videoTheme/VideoThemeProvider/VideoThemeProvider";
+import { getHandDrawnInkFromMarkup } from "../../../primitives/SteadyShape/__tests__/getHandDrawnInkFromMarkup";
 import { QueryColumnCacheGrowth } from "../QueryColumnCacheGrowth";
 import { DEFAULT_INPUT, FIXTURES } from "../QueryColumnCacheGrowth.fixtures";
 import { inputSchema, type Input } from "../QueryColumnCacheGrowth.schema";
@@ -101,6 +103,8 @@ const THEME_ROWS: StockThemeExtreme[] = [
     return { name: themeId, themeId, patches: [] };
   }),
   ...STOCK_THEME_EXTREMES,
+  // The set notation takes its size from the theme.
+  ...makeStockTextExtremes({ fontSizeSteps: ["xl"], textRoles: ["label"] }),
   {
     name: "slowest-everything",
     themeId: "classic",
@@ -202,13 +206,14 @@ function _getNumber({
   return Number(value);
 }
 
-/** Reads the table, slots, routes and checks out of one smooth-line frame. */
+/** Reads the table, slots, routes and checks out of one frame. */
 export function getCacheFrameFromMarkup(markup: string): CacheFrame {
   const columnIds = _getIds({ markup, marker: "data-cache-column" });
   return {
     tableWidth: _getNumber({
       markup,
-      pattern: /data-cache-table="one"[^>]* width="([^"]*)"/,
+      // A hand-drawn table is a group that starts with its exact paper.
+      pattern: /data-cache-table="one"(?:[^>]*><g><rect)?[^>]* width="([^"]*)"/,
     }),
     columnIds,
     columns: Object.fromEntries(
@@ -236,6 +241,81 @@ export function getCacheFrameFromMarkup(markup: string): CacheFrame {
     ),
     notation: markup.match(/data-set-notation="true"[^>]*>([^<]*)</)?.[1],
   };
+}
+
+/** The room one stroke of a drawing's ink takes. */
+type InkBox = { left: number; top: number; right: number; bottom: number };
+
+/** The four sides of a plain outline, half its stroke on either side. */
+function _getSides(markup: string): InkBox[] {
+  const get = (name: string): number => {
+    return _getNumber({ markup, pattern: new RegExp(` ${name}="([^"]*)"`) });
+  };
+  const reach = get("stroke-width") / 2;
+  const [x, y, width, height] = ["x", "y", "width", "height"].map(get);
+  return [
+    [x, y, x + width, y],
+    [x + width, y, x + width, y + height],
+    [x, y + height, x + width, y + height],
+    [x, y, x, y + height],
+  ].map(([left, top, right, bottom]) => {
+    return {
+      left: left - reach,
+      top: top - reach,
+      right: right + reach,
+      bottom: bottom + reach,
+    };
+  });
+}
+
+/** The ink of the outline around the added columns, one box per stroke. */
+export function getAddedOutlineInkFromMarkup(markup: string): InkBox[] {
+  const marker = 'data-cache-added="true"';
+  const plain = markup.match(new RegExp(`<rect ${marker}[^>]*>`))?.[0];
+  if (plain) {
+    return _getSides(plain);
+  }
+  return getHandDrawnInkFromMarkup(_getGroup({ markup, marker })).flatMap(
+    ({ points, left }) => {
+      const reach =
+        Math.min(
+          ...points.map(({ x }) => {
+            return x;
+          }),
+        ) - left;
+      // Every stroke is one curve: its start, two control points and its end.
+      return Array.from({ length: points.length / 4 }, (_, index) => {
+        const curve = points.slice(4 * index, 4 * index + 4);
+        const xs = curve.map(({ x }) => {
+          return x;
+        });
+        const ys = curve.map(({ y }) => {
+          return y;
+        });
+        return {
+          left: Math.min(...xs) - reach,
+          top: Math.min(...ys) - reach,
+          right: Math.max(...xs) + reach,
+          bottom: Math.max(...ys) + reach,
+        };
+      });
+    },
+  );
+}
+
+/** The circles where the drawn routes end. */
+export function getPortsFromMarkup(
+  markup: string,
+): Array<{ top: number; bottom: number }> {
+  return [
+    ...markup.matchAll(
+      /<circle cx="[^"]*" cy="([^"]*)" r="([^"]*)"[^>]* stroke-width="([^"]*)"/g,
+    ),
+  ].map(([, ...values]) => {
+    const [cy, r, strokeWidth] = values.map(Number);
+    const reach = r + strokeWidth / 2;
+    return { top: cy - reach, bottom: cy + reach };
+  });
 }
 
 /** Quarter frames from one frame to another, both included. */
