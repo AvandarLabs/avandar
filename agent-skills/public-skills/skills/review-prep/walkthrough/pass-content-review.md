@@ -105,7 +105,9 @@ Beyond the joins, check and fix:
 - **Open questions**, when there are any, per
   [Open questions](structure.md#open-questions): remove one that the code or a
   stated decision already answers, and check that each recommendation's reason
-  is true and each alternative is real. Having none is not a gap.
+  is true, each alternative is real, and each action is what that option
+  takes. An option marked as needing no action is what the code already does.
+  Having no open questions is not a gap.
 - **Deliberately not handled**, for whether each gap is still a gap.
 
 Its remit stops at accuracy. A diagram label, caption, or diagram key row that

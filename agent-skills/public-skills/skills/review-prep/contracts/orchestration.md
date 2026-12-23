@@ -267,7 +267,8 @@ then write one row per reported item into a new decision file:
   text, because a rationale the code does not hold is never invented. Turn it
   into an open question only when it passes the test in
   [Open questions](../walkthrough/structure.md#open-questions), and give the
-  recommendation and the alternatives in the instruction.
+  recommendation and the alternatives, each with its action, in the
+  instruction.
 - **`U` and `S`:** accept a missing capture or a missing plan answer unless
   the capture is genuinely blocked. For an unfinished open question, write a
   `correct` row that supplies what is missing or removes the question.

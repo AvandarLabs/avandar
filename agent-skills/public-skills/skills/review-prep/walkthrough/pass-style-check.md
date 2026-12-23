@@ -140,10 +140,10 @@ own draft.
    the solution instead, and confirm each item after its explanation keeps
    the length [the short form](structure.md#the-short-form) sets: a decision
    in at most two sentences, a scope boundary in one, and each part of a
-   question in one or two. Shorten an item that runs longer without dropping
-   its claim, or report it when it cannot be shortened. Cut a decision that
-   only restates a question, or that rejects an alternative nobody would
-   choose.
+   question in one or two, besides its action. Shorten an item that runs
+   longer without dropping its claim, or report it when it cannot be
+   shortened. Cut a decision that only restates a question, or that rejects an
+   alternative nobody would choose.
 
 3. **Read only the headings and each section's first sentence.** If that alone
    does not tell the story of the change, the structure is wrong, and no detail
@@ -206,10 +206,10 @@ own draft.
    [Sections](structure.md#sections). In
    [the short form](structure.md#the-short-form), the only numbered sections
    are Purpose, Background technical context, and Shape of the solution.
-   Every open question has a recommendation and an alternative, per
-   [Open questions](structure.md#open-questions). Report one that does not,
-   under an id, because supplying either adds a claim. Never report that a
-   walkthrough has no open questions.
+   Every open question has a recommendation and an alternative, each ending
+   with its action, per [Open questions](structure.md#open-questions). Report
+   one that does not, under an id, because supplying any of them adds a claim.
+   Never report that a walkthrough has no open questions.
    Purpose is one problem paragraph and one bullet per strand (in the short
    form, one per change, with no section numbers), and every bullet passes
    [Purpose](purpose.md): it leads with a verb, says what changes rather than

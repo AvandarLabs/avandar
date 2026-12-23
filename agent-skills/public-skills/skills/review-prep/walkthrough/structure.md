@@ -329,23 +329,46 @@ A question is genuine when both of these hold:
 
 Give the reviewer everything needed to answer: the question in bold, the
 recommended answer with its reason, and each real alternative with what
-choosing it would mean. Say which one the code does now. A question with no
-recommendation or no alternative is unfinished: complete it or drop it, because
+choosing it would mean.
+
+Then say what action the recommendation, and every alternative, takes. "Keep
+the index" does not say whether anyone has to do anything to keep it. Give the
+action its own nested bullet, which opens with one of these exact labels:
+
+| Label | The option needs | Write after it |
+| --- | --- | --- |
+| `**No action required.**` | Nothing. Merging the change as it is chooses this option | What the change already does |
+| `**Required before merging:**` | Work that blocks the merge until it is done | Who does what: the edit and its file, the check to run, or the answer to get |
+| `**Required after merging:**` | Work that is still owed once the change has merged | Who does what: the ticket to file, or the command to run and where |
+
+An option that needs work both before and after has a bullet for each.
+Only one option can need no action, because merging as it is chooses only one.
+When no option needs any, the answer changes nothing, so it is not an open
+question.
+
+A question missing any of this is unfinished: complete it or drop it, because
 `save-artifact.py` refuses to publish it.
 
-In the full form, the sentence that opens the section says these choices are
-not settled, so that nobody reads them as decisions:
+In the full form, the section opens by saying that these choices are not
+settled, and what merging without an answer chooses:
 
 ```markdown
 ## 8. Open questions
 
-These choices are not settled, and each one needs the reviewer's answer.
+These choices are not settled. Merging this change as it is chooses the option
+marked "No action required".
 
 1. **Should an upload stop retrying after three failures?**
-   - **Recommendation:** Yes, as the code does now. A file the server rejects
-     fails every time, and stopping is what shows the user the error.
+   - **Recommendation:** Stop after three. A file the server rejects fails
+     every time, and stopping is what shows the user the error.
+     - **No action required.** The change already stops after three.
+   - **Alternative:** Stop after three, and add a Retry button later, so the
+     user does not have to find the file again.
+     - **Required after merging:** The reviewer files a ticket for the button.
    - **Alternative:** Retry until the upload succeeds. It would survive a long
      network outage, but a rejected file would never show an error.
+     - **Required before merging:** The author removes the limit in
+       `uploadFile.ts`.
 ```
 
 ## The short form
@@ -375,7 +398,7 @@ numbered 1 to 3. It opens with the same
    - `Questions for the reviewer:` a numbered list in the shape
      [Open questions](#open-questions) sets, and only for a question that
      passes its test. The question, the recommendation, and each alternative
-     take one or two sentences each.
+     take one or two sentences each, besides the action.
 
    A decision whose rejected alternative nobody would choose is narration, and
    comes out. A figure belongs here only when it shows what the prose cannot.

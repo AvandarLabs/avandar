@@ -242,8 +242,8 @@ class SaveArtifactTests(unittest.TestCase):
 
     def test_walkthrough_questions_need_a_recommendation_and_an_alternative(self) -> None:
         question = "1. **Should an upload stop retrying after three failures?**\n"
-        recommendation = "   - **Recommendation:** Yes, because a rejected file never succeeds.\n"
-        alternative = "   - **Alternative:** Retry until it succeeds, which hides the error.\n"
+        recommendation = "   - **Recommendation:** Yes, because a rejected file never succeeds.\n     - **No action required.** The change already stops.\n"
+        alternative = "   - **Alternative:** Retry until it succeeds, which hides the error.\n     - **Required before merging:** The author removes the limit.\n"
         cases = {
             question + recommendation + alternative: 0,
             question + recommendation + alternative + alternative: 0,
@@ -260,6 +260,37 @@ class SaveArtifactTests(unittest.TestCase):
                 with self.subTest(opening=opening, body=body):
                     code, stderr = self.save_walkthrough(opening + body + "\n## Appendix A. Manual testing\n\n1. Run the app.\n")
                     self.assertEqual(code, expected, stderr)
+
+    def test_every_option_of_a_question_says_what_choosing_it_takes(self) -> None:
+        none = "**No action required.** The change already stops."
+        before = "**Required before merging:** The author removes the limit."
+        after = "**Required after merging:** The reviewer files a ticket for a Retry button."
+        cases = {
+            ((none,), (before,)): 0,
+            ((none,), (after,)): 0,
+            ((before,), (none,)): 0,
+            ((before,), (after,)): 0,
+            ((none,), (before, after)): 0,
+            ((none,), (before.replace("merging:", "merging<sup>G3</sup>:"),)): 0,
+            ((), (before,)): 1,
+            ((none,), ()): 1,
+            ((none,), ("Keep it.",)): 1,
+            ((none,), ("**Required before merging:**",)): 1,
+            ((none,), (f"Keep it. {before}",)): 1,
+            ((none,), (none,)): 1,
+        }
+        for (recommended, alternative), expected in cases.items():
+            with self.subTest(recommended=recommended, alternative=alternative):
+                lines = [
+                    "## 8. Open questions\n",
+                    "1. **Should an upload stop retrying after three failures?**",
+                    "   - **Recommendation:** Stop after three.",
+                    *(f"     - {action}" for action in recommended),
+                    "   - **Alternative:** Retry until it succeeds.",
+                    *(f"     - {action}" for action in alternative),
+                ]
+                code, stderr = self.save_walkthrough("\n".join(lines) + "\n")
+                self.assertEqual(code, expected, stderr)
 
     def test_a_refused_question_is_named(self) -> None:
         _, stderr = self.save_walkthrough("## 8. Open questions\n\n1. Why three?\n")

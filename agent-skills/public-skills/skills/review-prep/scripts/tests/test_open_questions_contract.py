@@ -52,6 +52,11 @@ class DefinitionTests(unittest.TestCase):
                 self.assertRegex(example, MENTION_RE)
                 save_artifact.check_open_questions(example.splitlines())
 
+    def test_the_contract_names_every_label_the_check_accepts(self) -> None:
+        for label in save_artifact.ACTION_LABELS:
+            with self.subTest(label=label):
+                self.assertIn(f"`**{label}**`", definition())
+
 
 class NoBiasTests(unittest.TestCase):
     def test_every_file_that_mentions_open_questions_links_to_the_definition(self) -> None:
