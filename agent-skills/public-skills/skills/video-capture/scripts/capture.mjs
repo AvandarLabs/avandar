@@ -11,8 +11,9 @@
 // Outputs in <dir> (default: an `out/` folder next to the scene file):
 //   <name>.mp4, <name>.srt, review/<name>/ (frames + contact-sheet.jpg),
 //   raw/<name>/ (segment webms + segments.json), shots/ (snapshots).
-// Exit code 1 means no video was built. The error says why.
-import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+// Exit code 1 means no video was built. The error says why, and how to finish
+// the video when it was recorded but could not be built.
+import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
@@ -240,27 +241,24 @@ function _assertSafeOutputPaths({ outDir, outputPaths, withReviewFrames }) {
     });
 }
 
-async function _recordAndBuild({
-  scene,
-  videoName,
-  mode,
-  outDir,
-  stageDir,
-  finalRawDir,
-  withReviewFrames,
-}) {
-  const stageRawDir = join(stageDir, "raw");
-  const segments = await _recordSegments({
-    scene,
-    mode,
-    outDir,
-    rawDir: stageRawDir,
-  });
+async function _recordScene({ scene, mode, outDir, rawDir }) {
+  const segments = await _recordSegments({ scene, mode, outDir, rawDir });
   if (!segments.length) {
     throw new Error(
       "The scene recorded no segments. Call capture.segment(name).",
     );
   }
+  return segments;
+}
+
+function _buildFromStage({
+  segments,
+  videoName,
+  outDir,
+  stageRawDir,
+  finalRawDir,
+  withReviewFrames,
+}) {
   return buildVideo({
     outDir,
     rawDir: stageRawDir,
@@ -284,17 +282,29 @@ async function _captureScene({ scene, options, outDir }) {
   const outputPaths = getOutputPathsFromVideoName({ outDir, videoName });
   const priorVideoPath = getPriorVideoPathFromVideoName({ outDir, videoName });
   let stageDir = null;
+  let recordedRawDir = null;
   try {
     const mode = _getMode({ options, scene });
     mkdirSync(outDir, { recursive: true });
     _assertSafeOutputPaths({ outDir, outputPaths, withReviewFrames });
     stageDir = mkdtempSync(join(outDir, ".vc-capture-"));
-    const result = await _recordAndBuild({
-      scene,
+    // Laid out like an output folder, so build.mjs can run on the stage.
+    const { rawDir: stageRawDir } = getOutputPathsFromVideoName({
+      outDir: stageDir,
       videoName,
+    });
+    const segments = await _recordScene({
+      scene,
       mode,
       outDir,
-      stageDir,
+      rawDir: stageRawDir,
+    });
+    recordedRawDir = stageRawDir;
+    const result = _buildFromStage({
+      segments,
+      videoName,
+      outDir,
+      stageRawDir,
       finalRawDir: outputPaths.rawDir,
       withReviewFrames,
     });
@@ -306,7 +316,9 @@ async function _captureScene({ scene, options, outDir }) {
   } catch (thrown) {
     const error = makeWritableErrorFromThrownValue(thrown);
     recordPriorVideoUntouched({ error, priorVideoPath });
-    if (stageDir && !error.backupDir) {
+    if (recordedRawDir && existsSync(recordedRawDir)) {
+      error.keptRawDir = recordedRawDir;
+    } else if (stageDir) {
       cleanUpAfterFailure({ error, stageDir });
     }
     throw error;

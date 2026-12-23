@@ -17,12 +17,46 @@ const CAPTURE_SCRIPT = fileURLToPath(
   new URL("../capture.mjs", import.meta.url),
 );
 
-function _runCapture({ scenePath, outDir, cwd }) {
+function _runCapture({ scenePath, outDir, cwd, env = {} }) {
   return spawnSync(
     process.execPath,
     [CAPTURE_SCRIPT, scenePath, "--out", outDir],
-    { cwd, encoding: "utf8" },
+    { cwd, encoding: "utf8", env: { ...process.env, ...env } },
   );
+}
+
+/** A `playwright` package whose pages do nothing and record "fake-webm". */
+const FAKE_PLAYWRIGHT = `
+const { writeFileSync } = require("node:fs");
+const page = {
+  on: () => {},
+  off: () => {},
+  addInitScript: async () => {},
+  evaluate: async () => {},
+  video: () => ({
+    saveAs: async (path) => writeFileSync(path, "fake-webm"),
+    delete: async () => {},
+  }),
+};
+const context = {
+  on: () => {},
+  off: () => {},
+  addInitScript: async () => {},
+  newPage: async () => page,
+  close: async () => {},
+};
+exports.chromium = {
+  launch: async () => ({
+    newContext: async () => context,
+    close: async () => {},
+  }),
+};
+`;
+
+function _installFakePlaywright(root) {
+  const playwrightDir = join(root, "node_modules", "playwright");
+  mkdirSync(playwrightDir, { recursive: true });
+  writeFileSync(join(playwrightDir, "index.js"), FAKE_PLAYWRIGHT);
 }
 
 describe("createCapture", () => {
@@ -111,14 +145,56 @@ describe("capture.mjs failures", () => {
     });
   });
 
+  it("keeps a finished recording when only the build fails, and says how to finish it", () => {
+    withTempDir((root) => {
+      _installFakePlaywright(root);
+      const outDir = join(root, "out");
+      const priorRawDir = join(outDir, "raw", "demo");
+      mkdirSync(priorRawDir, { recursive: true });
+      writeFileSync(join(priorRawDir, "one.webm"), "prior-webm");
+      writeFileSync(join(outDir, "demo.mp4"), "prior-mp4");
+      const scenePath = join(root, "scene.mjs");
+      writeFileSync(
+        scenePath,
+        'export const video = { name: "demo" };\nexport default async function record(capture) { await capture.segment("one"); }\n',
+      );
+      const missingTool = join(root, "missing-tool");
+
+      const { status, stderr } = _runCapture({
+        scenePath,
+        outDir,
+        cwd: root,
+        env: { FFMPEG: missingTool, FFPROBE: missingTool },
+      });
+
+      assert.equal(status, 1);
+      const [stageName, ...otherStages] = readdirSync(outDir).filter((name) => {
+        return name.startsWith(".vc-");
+      });
+      assert.match(stageName, /^\.vc-capture-/);
+      assert.deepEqual(otherStages, []);
+      const stageDir = join(outDir, stageName);
+      const keptRawDir = join(stageDir, "raw", "demo");
+      assert.equal(
+        readFileSync(join(keptRawDir, "one.webm"), "utf8"),
+        "fake-webm",
+      );
+      const manifest = JSON.parse(
+        readFileSync(join(keptRawDir, "segments.json"), "utf8"),
+      );
+      assert.equal(manifest.segments[0].file, "one.webm");
+      assert.ok(stderr.includes(`build.mjs" "${stageDir}" demo`), stderr);
+      assert.equal(
+        readFileSync(join(priorRawDir, "one.webm"), "utf8"),
+        "prior-webm",
+      );
+      assert.equal(readFileSync(join(outDir, "demo.mp4"), "utf8"), "prior-mp4");
+    });
+  });
+
   it("removes the capture stage and keeps the untouched note when a scene throws a value that cannot carry properties", () => {
     withTempDir((root) => {
-      const playwrightDir = join(root, "node_modules", "playwright");
-      mkdirSync(playwrightDir, { recursive: true });
-      writeFileSync(
-        join(playwrightDir, "index.js"),
-        "exports.chromium = { launch: async () => ({ close: async () => {} }) };\n",
-      );
+      _installFakePlaywright(root);
       const outDir = join(root, "out");
       mkdirSync(outDir, { recursive: true });
       const priorMp4 = join(outDir, "demo.mp4");

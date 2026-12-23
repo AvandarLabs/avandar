@@ -87,6 +87,11 @@ when a bug needs two users or a fresh browser.
 | Console warnings | Any caption on screen under 3 s, which is too short to read |
 | `out/raw/<name>/` | Segment webms and `segments.json` (trims, captions, gates, boxes) |
 
+If the scene was recorded but the build failed, the recording is kept in a
+`.vc-capture-*` folder inside `out/` and the error prints the `build.mjs`
+command that finishes it. The video is then written to that folder. Delete the
+folder once you have the video.
+
 ## Tips
 
 - Prefer role locators (`getByRole("button", { name: "Save" })`). They also

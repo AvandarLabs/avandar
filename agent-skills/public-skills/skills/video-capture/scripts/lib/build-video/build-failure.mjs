@@ -1,6 +1,10 @@
 // What a failed build or capture tells the user: whether the earlier video
 // survived, and what is left to recover by hand.
+import { basename, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
 import { inspect } from "node:util";
+
+const BUILD_SCRIPT = fileURLToPath(new URL("../../build.mjs", import.meta.url));
 
 /**
  * Returns `thrown` when it is an Error that accepts new properties. Anything
@@ -37,6 +41,15 @@ function _getRollbackNote(error) {
   return `Recovery: rollback failed${targets}; ${backups}.`;
 }
 
+/** Says how to build the recording kept in `<stage>/raw/<video name>/`. */
+function _getKeptRecordingNote(keptRawDir) {
+  const stageDir = dirname(dirname(keptRawDir));
+  return [
+    "Recovery: the recording was kept. Once the cause is fixed, build it into its own folder with:",
+    `  node "${BUILD_SCRIPT}" "${stageDir}" ${basename(keptRawDir)}`,
+  ].join("\n");
+}
+
 function _getLeftoverStageDirsNote(stageDirs) {
   const noun = stageDirs.length === 1 ? "directory" : "directories";
   return `Note: temporary staging ${noun} ${stageDirs.join(", ")} could not be removed automatically.`;
@@ -44,8 +57,8 @@ function _getLeftoverStageDirsNote(stageDirs) {
 
 /**
  * Formats the message a failed `build.mjs` or `capture.mjs` run prints: the
- * error, then notes on the earlier video, a failed rollback, and any staging
- * directory left behind.
+ * error, then notes on the earlier video, a failed rollback, a recording that
+ * can still be built, and any staging directory left behind.
  */
 export function formatBuildFailure(error) {
   const notes = [
@@ -53,6 +66,7 @@ export function formatBuildFailure(error) {
       ? `Note: existing ${error.staleVideoPath} is from an earlier run and was left untouched.`
       : null,
     error?.rollbackFailed ? _getRollbackNote(error) : null,
+    error?.keptRawDir ? _getKeptRecordingNote(error.keptRawDir) : null,
     error?.leftoverStageDirs?.length && !error?.backupDir
       ? _getLeftoverStageDirsNote(error.leftoverStageDirs)
       : null,
