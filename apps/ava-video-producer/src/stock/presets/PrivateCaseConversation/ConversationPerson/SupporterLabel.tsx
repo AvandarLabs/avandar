@@ -9,8 +9,8 @@ type Props = { label: string; index: number; x: number };
 
 /** The first baseline, under the feet of both of the supporter's chairs. */
 const LABEL_Y = 474;
-/** Between the name's last line and the outline of the room. */
-const FLOOR_GAP = 4;
+/** Clears the room's outline under the name's last line at its widest. */
+const FLOOR_GAP = 7;
 
 /**
  * The supporter's name, which goes with them under their chairs. It is

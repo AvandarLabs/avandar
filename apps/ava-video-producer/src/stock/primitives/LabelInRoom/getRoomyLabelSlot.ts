@@ -14,7 +14,7 @@ export type LabelRoom = {
   fontSize: FitTextSize;
   maxLines: number;
   anchor?: "start" | "middle" | "end";
-  /** Where the next thing under the label begins. */
+  /** Where the room under the label ends. Its letters may reach right here. */
   bottom: number;
   /** Names the authored field, and what the label must stay inside. */
   fit: TextFitHint;

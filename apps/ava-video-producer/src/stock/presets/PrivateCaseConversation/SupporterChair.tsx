@@ -1,6 +1,7 @@
 import { SteadyShape } from "../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { CONVERSATION_LAYOUT } from "./PrivateCaseConversation.constants";
+import { useConversationLine } from "./useConversationLine";
 import type { ReactNode } from "react";
 
 type Props = { room: keyof typeof CONVERSATION_LAYOUT.chairs };
@@ -8,7 +9,7 @@ type Props = { room: keyof typeof CONVERSATION_LAYOUT.chairs };
 /** One of the supporter's two chairs, at the height they sit at. */
 export function SupporterChair({ room }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
-  const scales = GraphicThemeHooks.useGraphicShapeScales();
+  const line = useConversationLine("chair");
   const { x, y } = CONVERSATION_LAYOUT.chairs[room];
   const seatY = y + 38;
   return (
@@ -20,7 +21,7 @@ export function SupporterChair({ room }: Readonly<Props>): ReactNode {
         }}
         profile={tokens.sketch.shape}
         stroke={tokens.color.inactive}
-        strokeWidth={scales.stroke(tokens.stroke.heavy)}
+        strokeWidth={line}
       />
     </g>
   );

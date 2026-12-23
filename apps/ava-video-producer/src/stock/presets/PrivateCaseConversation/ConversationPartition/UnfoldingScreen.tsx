@@ -2,6 +2,8 @@ import { SteadyRect } from "../../../primitives/SteadyShape/SteadyRect";
 import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { CONVERSATION_LAYOUT } from "../PrivateCaseConversation.constants";
+import { useConversationLine } from "../useConversationLine";
+import { useWallEnds } from "./useWallEnds";
 import type { ReactNode } from "react";
 
 type Props = { closure: number };
@@ -19,7 +21,10 @@ export function UnfoldingScreen({ closure }: Readonly<Props>): ReactNode {
   const { atomic } = GraphicThemeHooks.useGraphicTheme();
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
-  const { x, top, bottom } = CONVERSATION_LAYOUT.doorway;
+  const edge = useConversationLine("panel");
+  const line = useConversationLine("screen");
+  const { upper: top, lower: bottom } = useWallEnds();
+  const { x } = CONVERSATION_LAYOUT.doorway;
   if (closure === 0) {
     return undefined;
   }
@@ -40,13 +45,14 @@ export function UnfoldingScreen({ closure }: Readonly<Props>): ReactNode {
         fill={accentAlt}
         fillOpacity={scales.wash(atomic.opacity["45"])}
         stroke={accentAlt}
+        strokeWidth={edge}
       />
       <g data-screen-folds="">
         <SteadyShape
           shape={{ kind: "path", d: `M${creases.join(" L")}` }}
           profile={tokens.sketch.shape}
           stroke={accentAlt}
-          strokeWidth={scales.stroke(tokens.stroke.outline)}
+          strokeWidth={line}
         />
       </g>
     </g>

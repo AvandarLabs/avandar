@@ -1,4 +1,5 @@
 import { getTextFitInsideOwnBounds } from "../../textFit/getTextFitInsideOwnBounds";
+import { getLastLineDepthFromLayout } from "./getLastLineDepthFromLayout";
 import { getLetterReachFromLayout } from "./getLetterReachFromLayout";
 import type { ResolvedTypeStyle } from "../../../videoTheme/videoTheme.types";
 import type { WrappedTextSlot } from "../../contracts/stockTextLayout/stockTextLayout.types";
@@ -8,8 +9,6 @@ import type { WrappedTextSlot } from "../../contracts/stockTextLayout/stockTextL
  * allows. It is also what a theme that names none gets from the text painters.
  */
 const LEAST_LINE_HEIGHT = 1.3;
-/** Bare canvas left between a label's letters and what stands under them. */
-const CLEARANCE = 1;
 /** Keeps a label that fits exactly from being tightened by rounding. */
 const ROUNDING = 1e-6;
 
@@ -36,11 +35,12 @@ export function getTypeStyleWithRoom({
   if (!measured.ok) {
     return role;
   }
-  const { below, numLines } = getLetterReachFromLayout(measured.value);
+  const { numLines } = getLetterReachFromLayout(measured.value);
   if (numLines < 2) {
     return role;
   }
-  const widest = (bottom - CLEARANCE - below - y) / ((numLines - 1) * fontSize);
+  const depth = getLastLineDepthFromLayout(measured.value);
+  const widest = (bottom - depth - y) / ((numLines - 1) * fontSize);
   const most = Math.max(widest, LEAST_LINE_HEIGHT);
   return lineHeight <= most + ROUNDING ? role : { ...role, lineHeight: most };
 }

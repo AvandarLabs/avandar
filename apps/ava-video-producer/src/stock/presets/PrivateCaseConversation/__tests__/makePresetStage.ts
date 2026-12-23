@@ -12,7 +12,10 @@ import {
   type VideoMotion,
 } from "../../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 import { VideoThemeProvider } from "../../../../videoTheme/VideoThemeProvider/VideoThemeProvider";
-import type { VideoThemeSource } from "../../../../videoTheme/videoTheme.types";
+import type {
+  ResolvedVideoTheme,
+  VideoThemeSource,
+} from "../../../../videoTheme/videoTheme.types";
 import type { GraphicProps } from "../../../graphics-common/graphicCommon.types";
 
 /** One frame of an input under a named theme, Classic unless named. */
@@ -29,6 +32,7 @@ export type PresetStage<Input> = {
   makeElement: (options: Readonly<StageOptions<Input>>) => ReactElement;
   /** Draws one frame on its own. */
   draw: (options: Readonly<StageOptions<Input>>) => string;
+  getTheme: (themeName: string) => ResolvedVideoTheme;
   getMotion: (themeName: string) => VideoMotion;
 };
 
@@ -47,6 +51,22 @@ export function makeClassicTheme({
   };
 }
 
+/** Every line role a theme names, at the widest it allows. */
+const WIDEST_LINES = Object.fromEntries(
+  [
+    "guide",
+    "hairline",
+    "outline",
+    "default",
+    "annotation",
+    "route",
+    "emphasis",
+    "heavy",
+  ].map((role) => {
+    return [role, 12];
+  }),
+);
+
 const THEMES: readonly StockThemeExtreme[] = [
   ...["classic", "avandar", "figtree-studio", "inter-studio"].map((themeId) => {
     return { name: themeId, themeId, patches: [] };
@@ -63,15 +83,29 @@ const THEMES: readonly StockThemeExtreme[] = [
       },
     },
   }),
+  makeClassicTheme({
+    name: "thickest-lines",
+    semantic: { stroke: { ...WIDEST_LINES, scale: 3 } },
+  }),
+  // A quiet color that is brighter than the text it is meant to step behind.
+  makeClassicTheme({
+    name: "bright-muted",
+    semantic: { color: { textMuted: "#ffffff" } },
+  }),
 ];
 
-/** Finds the source of any of the named themes. */
-function _makeSourceFinder({
+type ThemeReaders = Pick<PresetStage<never>, "getTheme" | "getMotion"> & {
+  getSource: (themeName: string) => VideoThemeSource;
+};
+
+/** Finds any of the named themes, as a source, resolved, or its motion. */
+function _makeThemeReaders({
   presetId,
   themes,
-}: Readonly<{ presetId: string; themes: readonly StockThemeExtreme[] }>): (
-  themeName: string,
-) => VideoThemeSource {
+}: Readonly<{
+  presetId: string;
+  themes: readonly StockThemeExtreme[];
+}>): ThemeReaders {
   const sources = new Map<string, VideoThemeSource>(
     themes.map((extreme) => {
       return [
@@ -80,12 +114,22 @@ function _makeSourceFinder({
       ];
     }),
   );
-  return (themeName) => {
+  const getSource = (themeName: string): VideoThemeSource => {
     const source = sources.get(themeName);
     if (!source) {
       throw new Error(`No theme named ${themeName}`);
     }
     return source;
+  };
+  const getTheme = (themeName: string): ResolvedVideoTheme => {
+    return makeResolvedVideoThemeFromSource(getSource(themeName));
+  };
+  return {
+    getSource,
+    getTheme,
+    getMotion: (themeName) => {
+      return makeVideoMotionFromTokens(getTheme(themeName).semantic.motion);
+    },
   };
 }
 
@@ -107,7 +151,7 @@ export function makePresetStage<Input>({
   themes?: readonly StockThemeExtreme[];
 }>): PresetStage<Input> {
   const themes = [...THEMES, ...ownThemes];
-  const getSource = _makeSourceFinder({ presetId, themes });
+  const { getSource, ...readers } = _makeThemeReaders({ presetId, themes });
   const makeElement: PresetStage<Input>["makeElement"] = ({
     frame,
     input,
@@ -132,10 +176,7 @@ export function makePresetStage<Input>({
         createElement("svg", {}, makeElement(options)),
       );
     },
-    getMotion: (themeName) => {
-      const theme = makeResolvedVideoThemeFromSource(getSource(themeName));
-      return makeVideoMotionFromTokens(theme.semantic.motion);
-    },
+    ...readers,
   };
 }
 

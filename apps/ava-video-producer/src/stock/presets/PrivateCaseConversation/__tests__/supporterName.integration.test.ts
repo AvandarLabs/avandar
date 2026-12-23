@@ -25,47 +25,51 @@ function _getObstacles(ink: ConversationFrame["ink"]): Box[] {
   ];
 }
 
-["classic", "heavy-lines", "wildest-lines", "inter-studio"].forEach(
-  (themeName) => {
-    (["default", "door", "dense", "loose"] as const).forEach((name) => {
-      test(`the supporter's name keeps 4 units from rooms, walls and chairs under ${themeName} (${name})`, () => {
-        getQuarterFrames({ from: 0, to: 114 }).forEach((frame) => {
-          const { tag, ink } = readFrame({
-            frame,
-            input: INPUTS[name],
-            themeName,
-          });
-          if (tag) {
-            _getObstacles(ink).forEach((obstacle) => {
-              const distance = getDistance(tag, obstacle);
-              assert.ok(distance >= 4, `f${frame}: ${distance}`);
-            });
-          }
+[
+  "classic",
+  "heavy-lines",
+  "wildest-lines",
+  "thickest-lines",
+  "inter-studio",
+].forEach((themeName) => {
+  (["default", "door", "dense", "loose"] as const).forEach((name) => {
+    test(`the supporter's name keeps 4 units from rooms, walls and chairs under ${themeName} (${name})`, () => {
+      getQuarterFrames({ from: 0, to: 114 }).forEach((frame) => {
+        const { tag, ink } = readFrame({
+          frame,
+          input: INPUTS[name],
+          themeName,
         });
-      });
-
-      test(`the supporter's name is under the waiting chair from f83 under ${themeName} (${name})`, () => {
-        [83, 84, 112, 150].forEach((frame) => {
-          const { tag, ink } = readFrame({
-            frame,
-            input: INPUTS[name],
-            themeName,
+        if (tag) {
+          _getObstacles(ink).forEach((obstacle) => {
+            const distance = getDistance(tag, obstacle);
+            assert.ok(distance >= 4, `f${frame}: ${distance}`);
           });
-          const chair = getUnion(
-            getInkByData({
-              ink,
-              name: "data-furniture",
-              value: "waiting-chair",
-            }),
-          )!;
-          assert.ok(tag, `f${frame}: no name`);
-          assert.ok(tag.top >= chair.bottom + 4, `f${frame}`);
-          assert.ok(tag.left > 650 && tag.right < 912, `f${frame}`);
-        });
+        }
       });
     });
-  },
-);
+
+    test(`the supporter's name is under the waiting chair from f83 under ${themeName} (${name})`, () => {
+      [83, 84, 112, 150].forEach((frame) => {
+        const { tag, ink } = readFrame({
+          frame,
+          input: INPUTS[name],
+          themeName,
+        });
+        const chair = getUnion(
+          getInkByData({
+            ink,
+            name: "data-furniture",
+            value: "waiting-chair",
+          }),
+        )!;
+        assert.ok(tag, `f${frame}: no name`);
+        assert.ok(tag.top >= chair.bottom + 4, `f${frame}`);
+        assert.ok(tag.left > 650 && tag.right < 912, `f${frame}`);
+      });
+    });
+  });
+});
 
 test("the supporter's name is gone while they pass the wall", () => {
   const passing = getQuarterFrames({ from: 44, to: 83 }).map((frame) => {

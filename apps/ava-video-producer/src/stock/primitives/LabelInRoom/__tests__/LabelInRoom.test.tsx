@@ -90,9 +90,9 @@ function _getDescent(themeId: string): number {
 
 ["classic", "inter-studio"].forEach((themeId) => {
   [1.6, 2.4, 3.5].forEach((lineHeight) => {
-    /** The least room the theme's line height needs, one unit clear of it. */
+    /** The least room the theme's line height needs. */
     const getLeastBottom = (): number => {
-      return FIRST_BASELINE + FONT_SIZE * lineHeight + _getDescent(themeId) + 1;
+      return FIRST_BASELINE + FONT_SIZE * lineHeight + _getDescent(themeId);
     };
 
     test(`a label that just fits keeps a line height of ${lineHeight} under ${themeId}`, () => {
@@ -112,6 +112,20 @@ function _getDescent(themeId: string): number {
       // The font's own ink and the paint reader's differ by a hair.
       assert.ok(Math.abs(tightened - excess) < 0.05, `by ${tightened}`);
     });
+  });
+
+  test(`capitals need no room under their last baseline under ${themeId}`, () => {
+    const rise = 3.5 * FONT_SIZE;
+    const capitals = { text: "WWWWWW WWWWWW", themeId, lineHeight: 3.5 };
+    const getRise = (bottom: number): number => {
+      const drawn = _draw({ ...capitals, bottom });
+      assert.equal(drawn.lines.length, 2);
+      return _getLineHeight(drawn) * FONT_SIZE;
+    };
+    // The edge of a round letter hangs under the baseline by half a unit.
+    assert.ok(Math.abs(getRise(FIRST_BASELINE + rise + 0.5) - rise) < 1e-6);
+    const tightened = getRise(FIRST_BASELINE + rise - 1);
+    assert.ok(tightened < rise && tightened > rise - 1.5, `${tightened}`);
   });
 
   test(`a label's lines never come closer than 1.3 under ${themeId}`, () => {

@@ -1,6 +1,7 @@
 import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { CONVERSATION_LAYOUT } from "../PrivateCaseConversation.constants";
+import { useConversationLine } from "../useConversationLine";
 import type { ReactNode } from "react";
 
 type Props = { closure: number };
@@ -55,7 +56,7 @@ function _getLeafFromClosure(closure: number): {
  */
 export function ClosingDoor({ closure }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
-  const scales = GraphicThemeHooks.useGraphicShapeScales();
+  const line = useConversationLine("door");
   const { d, knob } = _getLeafFromClosure(closure);
   return (
     <g data-separator-shape="door">
@@ -64,7 +65,7 @@ export function ClosingDoor({ closure }: Readonly<Props>): ReactNode {
         profile={tokens.sketch.shape}
         stroke={tokens.color.accentAlt}
         fill={tokens.color.surface}
-        strokeWidth={scales.stroke(tokens.stroke.default)}
+        strokeWidth={line}
       />
       <circle
         data-door-handle=""

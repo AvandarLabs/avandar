@@ -9,8 +9,8 @@ type Props = {
   opacity: number;
 };
 
-/** Where the open door hangs. The room's name ends above it. */
-const DOOR_TOP = 294;
+/** Right over the open door, where the room's name has to end. */
+const NAME_BOTTOM = 293;
 
 /** The room next door with a chair for the supporter. */
 export function WaitingSpace({
@@ -25,7 +25,7 @@ export function WaitingSpace({
         label={label}
         isReached={isTaken}
         maxLines={3}
-        bottom={DOOR_TOP}
+        bottom={NAME_BOTTOM}
       />
       <SupporterChair room="waiting" />
     </g>

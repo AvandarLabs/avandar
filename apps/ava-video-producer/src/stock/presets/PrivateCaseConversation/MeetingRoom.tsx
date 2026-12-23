@@ -4,6 +4,8 @@ import { ConversationRoom } from "./ConversationRoom";
 import { SPEECH_TOP } from "./ConversationSpeech/getSpeechBubble";
 import { CONVERSATION_LAYOUT } from "./PrivateCaseConversation.constants";
 import { SupporterChair } from "./SupporterChair";
+import { useConversationLine } from "./useConversationLine";
+import { useRoomRadius } from "./useRoomRadius";
 import type { ReactNode } from "react";
 
 type Props = {
@@ -13,14 +15,19 @@ type Props = {
   accent: string;
 };
 
+/** Between the room's name and the highest a bubble may reach. */
+const NAME_GAP = 3;
+
 /** The room with the table, and the chair the supporter leaves empty. */
 export function MeetingRoom({
   label,
   emphasis,
   accent,
 }: Readonly<Props>): ReactNode {
-  const tokens = GraphicThemeHooks.useGraphicTokens();
-  const scales = GraphicThemeHooks.useGraphicShapeScales();
+  const { color } = GraphicThemeHooks.useGraphicTokens();
+  const radius = useRoomRadius();
+  const roomLine = useConversationLine("room");
+  const privateLine = useConversationLine("privateRoom");
   const { rooms, table } = CONVERSATION_LAYOUT;
   return (
     <g>
@@ -29,16 +36,16 @@ export function MeetingRoom({
         label={label}
         isReached={emphasis > 0}
         maxLines={2}
-        bottom={SPEECH_TOP}
+        bottom={SPEECH_TOP - NAME_GAP}
       />
       {emphasis > 0 ? (
         <g data-private-room="" opacity={emphasis}>
           <SteadyRect
             {...rooms.meeting}
-            rx={scales.corner(20)}
+            rx={radius}
             fill="none"
             stroke={accent}
-            strokeWidth={scales.stroke(tokens.stroke.default)}
+            strokeWidth={privateLine}
           />
         </g>
       ) : undefined}
@@ -46,9 +53,10 @@ export function MeetingRoom({
         <SteadyRect
           data-table="meeting"
           {...table}
-          rx={scales.corner(22)}
-          fill={tokens.color.surface}
-          stroke={tokens.color.line}
+          rx={radius}
+          fill={color.surface}
+          stroke={color.line}
+          strokeWidth={roomLine}
         />
       </g>
       <SupporterChair room="meeting" />

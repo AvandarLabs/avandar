@@ -33,6 +33,9 @@ const EXCLUDED_TEXT_FIELDS: string[] = [
   "tallyArrangement",
 ];
 
+/** A supporter who is not to be shown has faded once the room is closed. */
+const CLOSED_AT = 109;
+
 function _visible({
   input,
   frame,
@@ -48,11 +51,11 @@ function _visible({
         return (
           person.role !== "supporter" ||
           input.showWaitingSupporter ||
-          frame < 88
+          frame < CLOSED_AT
         );
       })
       .map(prop("label")),
-    ...(input.showWaitingSupporter || frame < 88
+    ...(input.showWaitingSupporter || frame < CLOSED_AT
       ? [input.roomLabels.waiting]
       : []),
   ];

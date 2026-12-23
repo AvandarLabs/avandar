@@ -7,6 +7,7 @@ import { assertWordsStayClear } from "./assertWordsStayClear";
 import {
   draw,
   getInkByData,
+  getTheme,
   INPUTS,
   makeElement,
   readFrame,
@@ -14,6 +15,7 @@ import {
   type InputName,
 } from "./conversationStage";
 import { getLetterBoxFromDrawnText } from "./getLetterBoxFromDrawnText";
+import { getPaintedContrast } from "./getPaintedContrast";
 import {
   getUnion,
   isInside,
@@ -105,7 +107,13 @@ function _getObstacles({
     return bubble && !isInside(letters, bubble) ? [bubble] : [];
   });
   return [
-    ...["data-person", "data-furniture", "data-room"].flatMap((name) => {
+    ...[
+      "data-person",
+      "data-furniture",
+      "data-room",
+      "data-private-room",
+      "data-partition",
+    ].flatMap((name) => {
       return getInkByData({ ink, name });
     }),
     ...bubbles,
@@ -189,19 +197,46 @@ test("long lines keep their size when they fit and shrink only when not", () => 
   assert.ok(getSize("loose")! < 16);
 });
 
-ROOM_NAMES.forEach((room) => {
-  test(`the ${room} room's title is quiet until its state is reached`, () => {
-    const getColor = (frame: number): string => {
-      const { texts } = readFrame({ frame, input: INPUTS.default });
-      const title = texts.find(({ label }) => {
-        return label === INPUTS.default.roomLabels[room];
-      });
-      return title!.lines[0].fill;
-    };
-    const cue = room === "waiting" ? 88 : 112;
-    assert.equal(getColor(0), getColor(cue - 1));
-    assert.notEqual(getColor(cue - 1), getColor(cue));
-    assert.equal(getColor(cue), getColor(167));
+/** How well a room's title can be read on one frame. */
+function _getTitleContrast({
+  room,
+  frame,
+  themeName,
+}: Readonly<{
+  room: (typeof ROOM_NAMES)[number];
+  frame: number;
+  themeName: string;
+}>): number {
+  const { texts } = readFrame({ frame, input: INPUTS.default, themeName });
+  const title = texts.find(({ label }) => {
+    return label === INPUTS.default.roomLabels[room];
+  })!;
+  return getPaintedContrast({
+    ...title.lines[0],
+    ground: getTheme(themeName).semantic.color.ground,
+  });
+}
+
+[
+  "classic",
+  "avandar",
+  "figtree-studio",
+  "inter-studio",
+  "bright-muted",
+].forEach((themeName) => {
+  ROOM_NAMES.forEach((room) => {
+    test(`the ${room} room's title is quiet but readable until its state is reached under ${themeName}`, () => {
+      const cue = room === "waiting" ? 88 : 112;
+      const [first, before, after, last] = [0, cue - 1, cue, 167].map(
+        (frame) => {
+          return _getTitleContrast({ room, frame, themeName });
+        },
+      );
+      assert.equal(first, before);
+      assert.ok(before < after, `${before} before, ${after} after`);
+      assert.equal(after, last);
+      assert.ok(before >= 4.5, `${before}`);
+    });
   });
 });
 

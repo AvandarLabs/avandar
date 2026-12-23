@@ -6,6 +6,7 @@ import { ConversationSpeech } from "./ConversationSpeech/ConversationSpeech";
 import { getConversationSceneFromFrame } from "./getConversationSceneFromFrame";
 import { MeetingRoom } from "./MeetingRoom";
 import { useSeatLabels } from "./useSeatLabels";
+import { WaitingSpace } from "./WaitingSpace";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
 import type { Input } from "./PrivateCaseConversation.schema";
 import type { ReactNode } from "react";
@@ -25,7 +26,10 @@ export function PrivateCaseConversation({
   const motion = GraphicThemeHooks.useGraphicMotion();
   const scene = getConversationSceneFromFrame({ frame, motion });
   const seatLabels = useSeatLabels(input);
-  const { continuation } = scene;
+  const { closure, continuation, isSupporterSettled } = scene;
+  // A supporter who is not to be shown still walks out in full view. They fade
+  // with their room while the doorway closes behind them.
+  const waitingOpacity = input.showWaitingSupporter ? 1 : 1 - closure;
   return (
     <g>
       <LabelSlots
@@ -37,11 +41,17 @@ export function PrivateCaseConversation({
         emphasis={continuation}
         accent={accent}
       />
-      <ConversationPartition
-        partition={input.partition}
-        closure={scene.closure}
+      <WaitingSpace
+        label={input.roomLabels.waiting}
+        isTaken={isSupporterSettled}
+        opacity={waitingOpacity}
       />
-      <ConversationPeople {...{ input, scene, seatLabels, accent }} />
+      <ConversationPartition partition={input.partition} closure={closure} />
+      <ConversationPeople
+        {...{ input, seatLabels, accent }}
+        supporter={scene.supporter}
+        supporterOpacity={waitingOpacity}
+      />
       <ConversationSpeech {...{ input, scene, seatLabels, accent }} />
       {continuation > 0 ? (
         <g data-continuation="" opacity={continuation}>

@@ -89,11 +89,15 @@ const STAGE = makePresetStage<Input>({
       name: "bubble-wide-corners",
       semantic: { corner: { scale: 4 } },
     }),
+    makeClassicTheme({
+      name: "round-panel-corners",
+      semantic: { corner: { panel: 400 } },
+    }),
   ],
 });
 
 /** The conversation under each of its themes. */
-export const { themeNames, makeElement, draw, getMotion } = STAGE;
+export const { themeNames, makeElement, draw, getMotion, getTheme } = STAGE;
 
 /** The parts of one drawn frame that say who is where. */
 export type ConversationFrame = {
@@ -102,7 +106,7 @@ export type ConversationFrame = {
   ink: Ink[];
   /** The door or the screen. Undefined while none of it is drawn. */
   separator: Box | undefined;
-  /** The part of the door or screen inside the opening. */
+  /** What the wall, the door or the screen paints inside the opening. */
   blocked: Box | undefined;
   supporter: Box | undefined;
   supporterX: number;
@@ -121,17 +125,16 @@ export function getInkByData({
   });
 }
 
-/** Draws one frame and finds the supporter, their name and the partition. */
-export function readFrame(
-  options: Readonly<StageOptions<Input>>,
-): ConversationFrame {
-  const markup = draw(options);
+function _readMarkup({
+  markup,
+  input,
+}: Readonly<{ markup: string; input: Input }>): ConversationFrame {
   const ink = getPaintedInkFromMarkup(markup);
   const { texts } = getDrawnStockPaintFromMarkup(markup);
   const separator = getUnion(
     getInkByData({ ink, name: "data-separator-shape" }),
   );
-  const { id, label } = options.input.people.find(propEq("role", "supporter"))!;
+  const { id, label } = input.people.find(propEq("role", "supporter"))!;
   const anchor = markup.match(
     new RegExp(`data-person-anchor="${id}"[^>]* cx="([^"]*)"`),
   );
@@ -141,7 +144,7 @@ export function readFrame(
     texts,
     separator,
     blocked: getUnion(
-      getInkByData({ ink, name: "data-separator-shape" }).flatMap((part) => {
+      getInkByData({ ink, name: "data-partition" }).flatMap((part) => {
         const cut = getOverlap(part, OPENING);
         return cut ? [cut] : [];
       }),
@@ -153,4 +156,21 @@ export function readFrame(
       return text.label === label && text.top > 440 && text.top < 530;
     }),
   };
+}
+
+/** The last frame read. Most frames of a sweep look like the one before. */
+const LAST_READ = new Map<Input, ConversationFrame>();
+
+/** Draws one frame and finds the supporter, their name and the partition. */
+export function readFrame(
+  options: Readonly<StageOptions<Input>>,
+): ConversationFrame {
+  const markup = draw(options);
+  const last = LAST_READ.get(options.input);
+  if (last?.markup === markup) {
+    return last;
+  }
+  const read = _readMarkup({ markup, input: options.input });
+  LAST_READ.set(options.input, read);
+  return read;
 }

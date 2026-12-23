@@ -1,6 +1,7 @@
 import { PaintedFitText } from "../../../primitives/FitText/PaintedFitText/PaintedFitText";
 import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { useConversationLine } from "../useConversationLine";
 import { getSpeechBubble } from "./getSpeechBubble";
 import { useSpeechText, type SpeechText } from "./useSpeechText";
 import type { ReactNode } from "react";
@@ -20,6 +21,7 @@ export function SpeechBubbleText({
 }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
+  const line = useConversationLine("speech");
   const fitted = useSpeechText(speech);
   if (!fitted || !speech.text.trim()) {
     return <PaintedFitText fitted={fitted} />;
@@ -28,7 +30,7 @@ export function SpeechBubbleText({
     fitted,
     speaker,
     sides: speech.sides,
-    corner: scales.corner(12),
+    corner: scales.corner(tokens.corner.card),
   });
   return (
     <g>
@@ -37,7 +39,7 @@ export function SpeechBubbleText({
         profile={tokens.sketch.shape}
         fill={tokens.color.surface}
         stroke={color}
-        strokeWidth={scales.stroke(tokens.stroke.outline)}
+        strokeWidth={line}
       />
       <PaintedFitText fitted={fitted} position={{ x: textX, y: textY }} />
     </g>

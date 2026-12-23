@@ -1,8 +1,13 @@
 import { CONVERSATION_LAYOUT } from "../PrivateCaseConversation.constants";
 
-/** The sides of both rooms' outlines, with the wall between them. */
+/** Half of the widest outline a room can have. */
+const HALF_LINE = 2.5;
+/** The inner sides of both rooms' outlines, with the wall between them. */
 const { meeting, waiting } = CONVERSATION_LAYOUT.rooms;
-const WALL = { left: meeting.x + meeting.width - 1, right: waiting.x + 1 };
+const WALL = {
+  left: meeting.x + meeting.width - HALF_LINE,
+  right: waiting.x + HALF_LINE,
+};
 /** The name is gone this far from the wall. */
 const CLEARANCE = 5;
 /** The way over which it fades. */

@@ -1,6 +1,7 @@
 /** The supporter is out before the room closes, and only then talk goes on. */
 import assert from "node:assert/strict";
 import test from "node:test";
+import { isDeepStrictEqual } from "node:util";
 import {
   draw,
   getInkByData,
@@ -11,7 +12,6 @@ import {
   themeNames,
   WAITING_X,
   type ConversationFrame,
-  type ConversationInput,
   type InputName,
 } from "./conversationStage";
 import { getUnion, isOverlapping } from "./getPaintedInkFromMarkup";
@@ -90,66 +90,96 @@ type Passage = Pick<
   "blocked" | "separator" | "supporter" | "supporterX"
 > & { frame: number };
 
-function _drawPassage({
-  input,
+const PASSAGES = new Map<string, Passage[]>();
+
+/** The supporter's way out and the closing, drawn once for all checks. */
+function _getPassage({
+  name,
   themeName,
-}: Readonly<{ input: ConversationInput; themeName: string }>): Passage[] {
-  return getQuarterFrames({ from: 32, to: 112 }).map((frame) => {
-    const { blocked, separator, supporter, supporterX } = readFrame({
-      frame,
-      input,
-      themeName,
+}: Readonly<{ name: InputName; themeName: string }>): Passage[] {
+  const key = `${name} ${themeName}`;
+  const drawn =
+    PASSAGES.get(key) ??
+    getQuarterFrames({ from: 32, to: 112 }).map((frame) => {
+      const { blocked, separator, supporter, supporterX } = readFrame({
+        frame,
+        input: INPUTS[name],
+        themeName,
+      });
+      return { frame, blocked, separator, supporter, supporterX };
     });
-    return { frame, blocked, separator, supporter, supporterX };
-  });
+  PASSAGES.set(key, drawn);
+  return drawn;
 }
 
-MOTION_THEMES.forEach((themeName) => {
-  PARTITIONS.forEach((name) => {
-    const { partition } = INPUTS[name];
-    test(`no ${partition} is in the opening while the supporter can still meet it under ${themeName}`, () => {
-      const passage = _drawPassage({ input: INPUTS[name], themeName });
-      const closingAt = passage.findIndex(({ blocked }) => {
-        return blocked !== undefined;
-      });
-      assert.ok(closingAt > 0, "the partition never closes");
-      assert.ok(passage[closingAt].frame > 80);
-      const isInDoorway = ({ supporter }: Passage) => {
-        return isOverlapping(supporter!, OPENING);
-      };
-      assert.ok(passage.some(isInDoorway), "the supporter never leaves");
-      // Seated for good: no limb swings back while the partition moves.
-      const resting = passage[passage.length - 1].supporter;
-      passage.slice(closingAt).forEach((moment) => {
-        assert.ok(!isInDoorway(moment), `f${moment.frame}`);
-        assert.deepEqual(moment.supporter, resting, `f${moment.frame}`);
-      });
-      passage.forEach(({ frame, separator, supporter, supporterX }, index) => {
-        // A door also needs the floor it swings over.
-        assert.ok(
-          !separator || !isOverlapping(separator, supporter!),
-          `f${frame}`,
-        );
-        // The supporter only ever walks toward the waiting chair.
-        assert.ok(
-          index === 0 || supporterX >= passage[index - 1].supporterX,
-          `f${frame}`,
-        );
-        assert.ok(supporterX <= WAITING_X, `f${frame}: x ${supporterX}`);
-      });
-      assert.equal(passage[(84 - 32) * 4].supporterX, WAITING_X);
-    });
+/** Both partitions under every theme that moves or weighs things. */
+const CLOSINGS = MOTION_THEMES.flatMap((themeName) => {
+  return PARTITIONS.map((name) => {
+    return { name, themeName, partition: INPUTS[name].partition };
+  });
+});
 
-    test(`the ${partition} fills the opening by f112 and stays there under ${themeName}`, () => {
-      const input = INPUTS[name];
-      const { blocked, markup } = readFrame({ frame: 112, input, themeName });
-      assert.match(markup, /data-closed="true"/);
-      assert.ok(blocked!.top <= OPENING.top + 1, JSON.stringify(blocked));
-      assert.ok(blocked!.bottom >= OPENING.bottom - 1);
-      const settled = draw({ frame: 115, input, themeName });
-      [130, 150, 167, 179].forEach((frame) => {
-        assert.equal(draw({ frame, input, themeName }), settled);
-      });
+CLOSINGS.forEach(({ name, themeName, partition }) => {
+  test(`no ${partition} is in the opening while the supporter can still meet it under ${themeName}`, () => {
+    const passage = _getPassage({ name, themeName });
+    const closingAt = passage.findIndex(({ blocked }) => {
+      return blocked !== undefined;
+    });
+    assert.ok(closingAt > 0, "the partition never closes");
+    const isInDoorway = ({ supporter }: Passage) => {
+      return isOverlapping(supporter!, OPENING);
+    };
+    assert.ok(passage.some(isInDoorway), "the supporter never leaves");
+    // Seated for good: no limb swings back while the partition moves.
+    const resting = passage[passage.length - 1].supporter;
+    passage.slice(closingAt).forEach((moment) => {
+      assert.ok(!isInDoorway(moment), `f${moment.frame}`);
+      assert.deepEqual(moment.supporter, resting, `f${moment.frame}`);
+    });
+    passage.forEach(({ frame, separator, supporter, supporterX }, index) => {
+      // A door also needs the floor it swings over.
+      assert.ok(
+        !separator || !isOverlapping(separator, supporter!),
+        `f${frame}`,
+      );
+      // The supporter only ever walks toward the waiting chair.
+      assert.ok(
+        index === 0 || supporterX >= passage[index - 1].supporterX,
+        `f${frame}`,
+      );
+      assert.ok(supporterX <= WAITING_X, `f${frame}: x ${supporterX}`);
+    });
+    assert.equal(passage[(84 - 32) * 4].supporterX, WAITING_X);
+  });
+});
+
+CLOSINGS.forEach(({ name, themeName, partition }) => {
+  test(`the ${partition} starts to close as soon as the supporter has arrived and sat down under ${themeName}`, () => {
+    const passage = _getPassage({ name, themeName });
+    const { separator: open } = passage[0];
+    const arrival = passage.find(({ supporterX }) => {
+      return supporterX === WAITING_X;
+    })!;
+    const closing = passage.find(({ separator }) => {
+      return !isDeepStrictEqual(separator, open);
+    })!;
+    // Sitting down takes 4 frames, or 5 at the slowest tempo.
+    const pause = closing.frame - arrival.frame;
+    assert.ok(pause > 0 && pause <= 5.5, `${pause} frames`);
+    assert.ok(closing.frame <= 88, `f${closing.frame}`);
+  });
+});
+
+CLOSINGS.forEach(({ name, themeName, partition }) => {
+  test(`the ${partition} fills the opening by f112 and stays there under ${themeName}`, () => {
+    const input = INPUTS[name];
+    const { blocked, markup } = readFrame({ frame: 112, input, themeName });
+    assert.match(markup, /data-closed="true"/);
+    assert.ok(blocked!.top <= OPENING.top + 1, JSON.stringify(blocked));
+    assert.ok(blocked!.bottom >= OPENING.bottom - 1);
+    const settled = draw({ frame: 115, input, themeName });
+    [130, 150, 167, 179].forEach((frame) => {
+      assert.equal(draw({ frame, input, themeName }), settled);
     });
   });
 });
