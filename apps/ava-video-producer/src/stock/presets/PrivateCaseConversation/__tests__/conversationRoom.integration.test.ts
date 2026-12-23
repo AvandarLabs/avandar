@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { isDeepStrictEqual } from "node:util";
+import { prop } from "@avandar/utils";
 import {
   draw,
   getInkByData,
@@ -167,6 +168,30 @@ CLOSINGS.forEach(({ name, themeName, partition }) => {
     const pause = closing.frame - arrival.frame;
     assert.ok(pause > 0 && pause <= 5.5, `${pause} frames`);
     assert.ok(closing.frame <= 88, `f${closing.frame}`);
+  });
+});
+
+CLOSINGS.forEach(({ name, themeName, partition }) => {
+  test(`neither the supporter nor the ${partition} pauses once it moves under ${themeName}`, () => {
+    const passage = _getPassage({ name, themeName });
+    const arrivalAt = passage.findIndex(({ supporterX }) => {
+      return supporterX === WAITING_X;
+    });
+    passage.slice(0, arrivalAt + 1).forEach(({ frame, supporterX }, index) => {
+      const isWaiting =
+        frame > 43 && supporterX <= passage[index - 1].supporterX;
+      assert.ok(!isWaiting, `the supporter waits at f${frame}`);
+    });
+    const isMoving = passage.map(({ separator }, index) => {
+      return (
+        index > 0 && !isDeepStrictEqual(separator, passage[index - 1].separator)
+      );
+    });
+    const [first, last] = [isMoving.indexOf(true), isMoving.lastIndexOf(true)];
+    const pauses = passage.filter((_, index) => {
+      return index > first && index < last && !isMoving[index];
+    });
+    assert.deepEqual(pauses.map(prop("frame")), []);
   });
 });
 

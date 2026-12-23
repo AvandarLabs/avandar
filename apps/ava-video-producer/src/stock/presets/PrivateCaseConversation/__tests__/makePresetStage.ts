@@ -67,6 +67,8 @@ const WIDEST_LINES = Object.fromEntries(
   }),
 );
 
+const ANTICIPATING = [0.25, -1, 0.75, 2];
+
 const THEMES: readonly StockThemeExtreme[] = [
   ...["classic", "avandar", "figtree-studio", "inter-studio"].map((themeId) => {
     return { name: themeId, themeId, patches: [] };
@@ -81,6 +83,24 @@ const THEMES: readonly StockThemeExtreme[] = [
         loopFade: { graphic: 30 },
         travel: { easing: [0.25, 2, 0.75, -1] },
       },
+    },
+  }),
+  // Curves that back off before they set out, and swing past their target.
+  ...["travel", "entrance", "depart"].map((step) => {
+    return makeClassicTheme({
+      name: `anticipating-${step}`,
+      semantic: { motion: { [step]: { easing: ANTICIPATING } } },
+    });
+  }),
+  // The same on a reveal that is as long as it gets, and one that runs back.
+  makeClassicTheme({
+    name: "anticipating-reveal",
+    semantic: { motion: { reveal: { easing: ANTICIPATING, duration: 60 } } },
+  }),
+  makeClassicTheme({
+    name: "reversing-reveal",
+    semantic: {
+      motion: { reveal: { easing: [0.25, 2, 0.75, -1], duration: 60 } },
     },
   }),
   makeClassicTheme({

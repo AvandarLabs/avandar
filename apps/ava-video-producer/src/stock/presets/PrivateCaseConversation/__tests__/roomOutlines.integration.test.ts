@@ -1,10 +1,12 @@
 /** The rooms' outlines follow the theme and keep behind what moves. */
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import { CONVERSATION_LAYOUT } from "../PrivateCaseConversation.constants";
 import { getInkByData, getTheme, INPUTS, readFrame } from "./conversationStage";
 import { getLetterBoxFromDrawnText } from "./getLetterBoxFromDrawnText";
 import { isOverlapping, type Box } from "./getPaintedInkFromMarkup";
+import { getSegmentsFromPath } from "./getSegmentsFromPath";
 
 const ROOMS = ["meeting", "waiting"] as const;
 
@@ -63,6 +65,57 @@ const ROOMS = ["meeting", "waiting"] as const;
     });
   },
 );
+
+/** From where to where each part of the closed wall reaches, without lines. */
+function _getWallSpans(markup: string): Array<{ top: number; bottom: number }> {
+  const [, partition] = markup.split("data-partition=");
+  const wall = partition.slice(0, partition.indexOf("data-person"));
+  const paths = [...wall.matchAll(/ d="([^"]+)"/g)].flatMap(([, d]) => {
+    return d.split(/(?=M)/).map((line) => {
+      return getSegmentsFromPath(line).flatMap(({ points }) => {
+        return points.map(prop("y"));
+      });
+    });
+  });
+  const rects = [...wall.matchAll(/<rect[^>]*>/g)].map(([rect]) => {
+    const [y, height] = ["y", "height"].map((name) => {
+      return Number(rect.match(new RegExp(` ${name}="([^"]*)"`))![1]);
+    });
+    return [y, y + height];
+  });
+  return [...paths, ...rects].map((ys) => {
+    return { top: Math.min(...ys), bottom: Math.max(...ys) };
+  });
+}
+
+[
+  "classic",
+  "avandar",
+  "heavy-lines",
+  "rough-lines",
+  "wildest-lines",
+  "thickest-lines",
+].forEach((themeName) => {
+  (["default", "door"] as const).forEach((name) => {
+    test(`the closed ${INPUTS[name].partition} leaves no gap in the wall under ${themeName}`, () => {
+      const { markup } = readFrame({
+        frame: 112,
+        input: INPUTS[name],
+        themeName,
+      });
+      const spans = _getWallSpans(markup).sort((one, other) => {
+        return one.top - other.top;
+      });
+      assert.ok(spans.length >= 3);
+      const { y, height } = CONVERSATION_LAYOUT.rooms.meeting;
+      const end = spans.reduce((reached, { top, bottom }) => {
+        assert.ok(top <= reached, `open from ${reached} to ${top}`);
+        return Math.max(reached, bottom);
+      }, y + 1.5);
+      assert.ok(end >= y + height - 1.5);
+    });
+  });
+});
 
 ["classic", "heavy-lines", "thickest-lines"].forEach((themeName) => {
   test(`the wall is no thicker than the door or screen in it under ${themeName}`, () => {

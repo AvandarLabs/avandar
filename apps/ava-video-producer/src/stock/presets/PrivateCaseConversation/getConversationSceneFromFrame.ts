@@ -1,6 +1,5 @@
 import { Motion } from "../../../motion";
-import { getForwardProgress } from "../../primitives/getForwardProgress/getForwardProgress";
-import { getLandingEasingFromCurve } from "../../primitives/getLandingEasingFromCurve/getLandingEasingFromCurve";
+import { getSteadyProgress } from "../../primitives/getSteadyProgress/getSteadyProgress";
 import {
   getConversationScheduleFromMotion,
   type ConversationSchedule,
@@ -54,9 +53,10 @@ function _getSupporterPose({
 }
 
 /**
- * The scene on one frame, for `PrivateCaseConversation`. Nothing in it runs
- * back or past its end under any theme's curve, so the supporter crosses the
- * doorway once and it closes once, after they are seated on the other side.
+ * The scene on one frame, for `PrivateCaseConversation`. Nothing in it waits,
+ * runs back or passes its end under any theme's curve, so the supporter
+ * crosses the doorway once and it closes once, after they are seated on the
+ * other side.
  */
 export function getConversationSceneFromFrame({
   frame,
@@ -73,11 +73,7 @@ export function getConversationSceneFromFrame({
     step: keyof ConversationSchedule;
     easing: (progress: number) => number;
   }>): number => {
-    return getForwardProgress({
-      frame,
-      ...schedule[step],
-      easing: getLandingEasingFromCurve(easing),
-    });
+    return getSteadyProgress({ frame, ...schedule[step], easing });
   };
   const travel = motion.travel.easing;
   const entrance = motion.entrance.easing;

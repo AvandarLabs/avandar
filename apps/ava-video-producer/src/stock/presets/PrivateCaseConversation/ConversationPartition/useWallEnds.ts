@@ -6,10 +6,10 @@ import { useConversationLine } from "../useConversationLine";
 const STRAY = 1.5;
 
 /**
- * Where the wall ends over and under the doorway. A smooth wall ends right at
- * the opening. A hand-drawn one may stray and lean, so it ends a little
- * earlier and still leaves the whole opening free. The screen covers the wall
- * up to here, so no gap is left once it is closed.
+ * Where the wall's line ends over and under the doorway. A smooth one ends
+ * right at the opening. A hand-drawn one may stray and lean, so it ends a
+ * little earlier and still leaves the whole opening free. `DoorwayWall` takes
+ * the wall on from here, and the screen comes out of it here.
  */
 export function useWallEnds(): { upper: number; lower: number } {
   const { sketch } = GraphicThemeHooks.useGraphicTokens();
