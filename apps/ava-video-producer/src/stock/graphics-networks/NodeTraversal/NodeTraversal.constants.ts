@@ -22,7 +22,18 @@ export const MIN_TRAVEL_FRAMES = 8;
 export const MIN_DWELL_FRAMES = 3;
 /** Sideways shift that keeps a reciprocal edge pair from overlapping. */
 export const RECIPROCAL_OFFSET = 6;
-/** Length of a neutral edge's direction chevron along its line. */
+/** Shortest an arrowhead is drawn along its line, where the line has room. */
 export const ARROWHEAD_LENGTH = 9;
-/** Half width of a neutral edge's direction chevron across its line. */
+/** Narrowest half width of an arrowhead across its line. */
 export const ARROWHEAD_HALF_WIDTH = 4;
+/** Arrowhead length per unit of its line's stroke width. */
+export const ARROWHEAD_LENGTH_PER_STROKE = 4.5;
+/** Arrowhead half width per unit of its line's stroke width. */
+export const ARROWHEAD_HALF_WIDTH_PER_STROKE = 2;
+/** Clear space between a node's text and any edge, node or other text. */
+export const LABEL_CLEARANCE = 3;
+/** Space between a node's perimeter and text that starts or ends beside it. */
+export const LABEL_SIDE_GAP = 8;
+
+/** The length a shaft is normalized to, so one dash can draw it on. */
+export const DRAW_ON_LENGTH = 1;

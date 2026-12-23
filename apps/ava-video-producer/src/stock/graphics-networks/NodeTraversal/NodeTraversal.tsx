@@ -11,6 +11,8 @@ import { TraversalEdges } from "./TraversalEdges";
 import { TraversalMarker } from "./TraversalMarker";
 import { TraversalNodes } from "./TraversalNodes";
 import { TraversalRoute } from "./TraversalRoute";
+import { TraversalRouteArrowheads } from "./TraversalRouteArrowheads";
+import { getEdgeKey, useTraversalLayout } from "./useTraversalLayout";
 import type { TraversalState } from "./getTraversalStateFromSchedule";
 import type { Props } from "./NodeTraversal.types";
 import type { ReactNode } from "react";
@@ -126,7 +128,12 @@ function useTraversalWalk({
     prefixCount: state.prefixCount,
     isComplete: state.prefixCount >= input.route.length,
   });
-  const walk = { color, motion, node, scales, trim, schedule, state };
+  const layout = useTraversalLayout({
+    input,
+    trim,
+    reserveLabel: summary?.reserveLabel,
+  });
+  const walk = { color, motion, node, scales, layout, schedule, state };
   return { ...walk, markerOpacity, summary, effectiveFrame };
 }
 
@@ -186,24 +193,31 @@ function _renderWalkLayers({
   walk,
 }: Readonly<{ props: Readonly<Props>; walk: Walk }>): ReactNode {
   const { input, accent } = props;
-  const { effectiveFrame: frame, motion, color, state } = walk;
-  const shared = { frame, accent, motion, nodes: input.nodes };
+  const { effectiveFrame: frame, motion, color, state, layout } = walk;
+  const shared = { frame, accent, motion };
+  const dockedHops = walk.schedule.filter((hop) => {
+    return frame >= hop.dockFrame;
+  });
   return (
     <>
       <TraversalEdges
         {...shared}
+        nodes={input.nodes}
         edges={input.edges}
-        trim={walk.trim}
+        layout={layout}
+        dockedEdges={new Set(dockedHops.map(getEdgeKey))}
         summary={walk.summary}
       />
-      <TraversalRoute
-        {...shared}
-        edges={input.edges}
-        trim={walk.trim}
-        schedule={walk.schedule}
+      <TraversalRoute {...shared} layout={layout} schedule={walk.schedule} />
+      <TraversalRouteArrowheads
+        accent={accent}
+        layout={layout}
+        dockedHops={dockedHops}
       />
       <TraversalNodes
         {...shared}
+        nodes={input.nodes}
+        labels={layout.labels}
         color={color}
         visitedIndices={state.visitedIndices}
       />
@@ -223,8 +237,9 @@ function _renderWalkLayers({
  *
  * Only the start accents before travel. During each hop the trail grows
  * to the next painted perimeter and touches it as the marker docks,
- * which accents one more route occurrence and appends its label to the
- * summary, reserved from the full route from the first frame.
+ * which accents one more route occurrence, points the trail with an
+ * arrowhead and appends the label to the summary, reserved from the full
+ * route from the first frame.
  */
 export function NodeTraversal(props: Readonly<Props>): ReactNode {
   const walk = useTraversalWalk(props);

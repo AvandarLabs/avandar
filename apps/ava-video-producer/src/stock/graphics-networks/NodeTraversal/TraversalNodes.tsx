@@ -11,6 +11,7 @@ type Props = TraversalNodesData;
 /** Every authored node, accented only once the walk has docked on it. */
 export function TraversalNodes({
   nodes,
+  labels,
   frame,
   color,
   accent,
@@ -29,6 +30,7 @@ export function TraversalNodes({
             {...node}
             frame={frame}
             index={nodeIndex}
+            placement={labels[nodeIndex]}
             accent={visited ? accent : color.inactive}
             active={visited ? 1 : 0}
             visited={visited}

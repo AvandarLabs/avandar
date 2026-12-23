@@ -5,8 +5,8 @@ description:
   id: motionAtlas.node-traversal.description
   message:
     A neutral directed network settles first, then one marker docks at each node of
-    an authored walk while only the traveled part accents and the route summary
-    grows with it.
+    an authored walk while only the traveled part accents, each hop keeps an
+    arrowhead pointing the way it went, and the route summary grows with it.
 category:
   id: motionAtlas.node-traversal.category
   message: Networks
@@ -34,8 +34,10 @@ creativeDirection:
   message:
     Only the start node accents while the neutral directed graph settles. One marker
     then travels each authored edge in order, docks and dwells at every route node,
-    and leaves an accented trail behind it. The summary starts from the first node
-    and appends one label at each dock, inside a card reserved for the full walk.
+    and leaves an accented trail behind it that ends in a solid arrowhead. A label
+    sits below its node and moves beside or above it only where an edge would run
+    through it. The summary starts from the first node and appends one label at each
+    dock, inside a card reserved for the full walk.
 goodFor:
   - id: motionAtlas.node-traversal.goodFor.0
     message: Follow one record or decision through a set of explicit connections.
@@ -79,8 +81,8 @@ motionBeats:
     description:
       id: motionAtlas.node-traversal.motionBeats.2
       message:
-        The complete walk holds with its full trail and summary while untraveled
-        nodes and edges stay neutral.
+        The complete walk holds with its full trail, one accent arrowhead per
+        traveled edge and the summary while untraveled nodes and edges stay neutral.
 distinction:
   id: motionAtlas.node-traversal.distinction
   message:

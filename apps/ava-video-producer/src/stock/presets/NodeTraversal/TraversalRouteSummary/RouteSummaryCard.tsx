@@ -10,13 +10,15 @@ import {
 } from "../../../textFit/textFitSlotHelpers";
 import { useTextFitCollector } from "../../../textFit/useTextFitCollector";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import {
+  CARD_FONT_SIZE,
+  CARD_MAX_LINES,
+  CARD_WIDTH,
+  SUMMARY_TOP,
+} from "./TraversalRouteSummary.constants";
 import type { TextFitHint } from "../../../textFit/textFit.types";
 import type { ComponentProps, ReactNode } from "react";
 
-const SUMMARY_TOP = 44;
-const CARD_WIDTH = 376;
-const CARD_FONT_SIZE = 12;
-const CARD_MAX_LINES = 4;
 /** The Card component values the summary layout depends on. */
 type RouteSummaryCardMetrics = Readonly<{
   padding: number;

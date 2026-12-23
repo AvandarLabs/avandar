@@ -1,5 +1,6 @@
 import { RECIPROCAL_OFFSET } from "./NodeTraversal.constants";
 import type { NodeTraversalInput } from "../../presets/NodeTraversal/NodeTraversal.schema";
+import type { LineSpan } from "./traversalBoxes";
 
 type Point = Readonly<{ x: number; y: number }>;
 
@@ -21,8 +22,8 @@ type SegmentOptions = Readonly<{
 }>;
 
 /**
- * The sideways shift of one directed edge, shared by the neutral edge and
- * the route trail so they draw on the same line.
+ * The sideways shift of one directed edge, shared by `useTraversalLayout`
+ * and the traveling marker so both follow the same line.
  *
  * A reciprocal pair shifts each direction to its own left, which puts the
  * two lines on opposite sides of the center line. Every other edge stays
@@ -46,8 +47,8 @@ export function getEdgeOffsetFromEdges({
 /**
  * An edge shortened at both ends by a node's painted perimeter.
  *
- * `TraversalEdges` and `TraversalRoute` draw from it, so a neutral edge,
- * its arrowhead and the traveled trail all stop at the same perimeter. A
+ * `useTraversalLayout` builds every edge from it, so a neutral edge, its
+ * arrowhead and the traveled trail all stop at the same perimeter. A
  * coincident pair collapses to its single dock point with finite numbers.
  */
 export function getTrimmedSegmentFromPoints({
@@ -88,4 +89,27 @@ export function getTrimmedSegmentFromPoints({
     direction,
     length,
   };
+}
+
+/**
+ * The ends of one part of a trimmed segment. `TraversalEdge` and
+ * `TraversalRoute` draw an edge that breaks at a label from its parts.
+ */
+export function getSegmentPartFromSpan({
+  segment,
+  span,
+}: Readonly<{ segment: TrimmedSegment; span: LineSpan }>): {
+  from: Point;
+  to: Point;
+} {
+  const { from, to } = segment;
+  const at = (share: number) => {
+    return share === 1
+      ? to
+      : {
+          x: from.x + (to.x - from.x) * share,
+          y: from.y + (to.y - from.y) * share,
+        };
+  };
+  return { from: at(span.start), to: at(span.end) };
 }

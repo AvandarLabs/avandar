@@ -2,6 +2,7 @@ import { TraversalRouteSummary } from "../../presets/NodeTraversal/TraversalRout
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getKeyedEdgesFromNodes } from "./getKeyedEdgesFromNodes";
 import { TraversalEdge } from "./TraversalEdge";
+import { getEdgeKey } from "./useTraversalLayout";
 import type { TraversalEdgesData } from "./NodeTraversal.types";
 import type { ReactNode } from "react";
 
@@ -27,15 +28,19 @@ export function TraversalEdges(options: Readonly<Props>): ReactNode {
         edges: options.edges,
         nodes: options.nodes,
       }).map((keyed) => {
-        return (
+        const edgeKey = getEdgeKey(keyed);
+        const layout = options.layout.edges.get(edgeKey);
+        return layout ? (
           <TraversalEdge
             key={keyed.key}
             options={options}
+            layout={layout}
+            isDocked={options.dockedEdges.has(edgeKey)}
             edge={edge}
             scales={scales}
             keyed={keyed}
           />
-        );
+        ) : null;
       })}
     </>
   );

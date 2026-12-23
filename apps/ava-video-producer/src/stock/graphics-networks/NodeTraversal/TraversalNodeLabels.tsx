@@ -1,5 +1,6 @@
 import { TraversalText } from "./TraversalText";
 import type { TextFitHint } from "../../textFit/textFit.types";
+import type { NodeLabelPlacement } from "./getLabelPlacementsFromNodes";
 import type { ReactNode } from "react";
 
 const CLASSIC_REFERENCES = {
@@ -26,9 +27,7 @@ function getLabelFit({
 type LabelProps = Readonly<{
   frame: number;
   index: number;
-  x: number;
-  labelY: number;
-  detailY: number;
+  placement: NodeLabelPlacement;
   label: string;
   detail?: string;
 }>;
@@ -37,29 +36,26 @@ type LabelProps = Readonly<{
 export function TraversalNodeLabels({
   frame,
   index,
-  x,
-  labelY,
-  detailY,
+  placement,
   label,
   detail,
 }: LabelProps): ReactNode {
+  const { x, labelY, detailY, anchor } = placement;
   return (
     <>
       <TraversalText
-        {...{ frame, index, x }}
+        {...{ frame, index, x, anchor }}
         y={labelY}
         role="label"
-        anchor="middle"
         fit={getLabelFit({ index, field: "label" })}
       >
         {label}
       </TraversalText>
       {detail ? (
         <TraversalText
-          {...{ frame, index, x }}
+          {...{ frame, index, x, anchor }}
           y={detailY}
           role="detail"
-          anchor="middle"
           fit={getLabelFit({ index, field: "detail" })}
         >
           {detail}
