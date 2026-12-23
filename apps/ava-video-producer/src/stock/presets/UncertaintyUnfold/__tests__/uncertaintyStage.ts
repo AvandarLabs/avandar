@@ -9,12 +9,10 @@ import {
   type FrameInk,
   type InkShape,
 } from "../../RevisionRestore/__tests__/SvgInk";
-import { getThemeSource } from "../../RevisionRestore/__tests__/themeStage";
 import { UncertaintyUnfold } from "../UncertaintyUnfold";
 import { DEFAULT_INPUT, fixtures } from "../UncertaintyUnfold.fixtures";
 import { inputSchema, type Input } from "../UncertaintyUnfold.schema";
-
-const PRESET_ID = "uncertainty-unfold";
+import { getUncertaintyThemeSource } from "./uncertaintyThemes";
 
 function _getFixture(fixtureId: string): Input {
   return fixtures.find(propEq("id", fixtureId))!.input;
@@ -142,7 +140,7 @@ export function makeUncertaintyElement({
   themeName = "classic",
 }: StageOptions): ReactElement {
   return createElement(VideoThemeProvider, {
-    source: getThemeSource({ themeName, presetId: PRESET_ID }),
+    source: getUncertaintyThemeSource(themeName),
     element: "none",
     children: createElement(UncertaintyUnfold, {
       frame,
