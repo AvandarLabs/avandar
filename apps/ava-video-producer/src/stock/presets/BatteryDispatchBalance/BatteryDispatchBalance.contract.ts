@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { DISPLAY_COPY } from "./batteryCopy/displayCopy.constants";
 import { DEFAULT_INPUT, fixtures } from "./BatteryDispatchBalance.fixtures";
 import {
   METADATA,
@@ -24,5 +25,6 @@ export const batteryDispatchBalanceContract = {
   metadata: METADATA,
   controls,
   defaultTextPaths: DEFAULT_TEXT_PATHS,
+  displayCopy: DISPLAY_COPY,
   bindingExamples,
 } satisfies StockContract<Input>;
