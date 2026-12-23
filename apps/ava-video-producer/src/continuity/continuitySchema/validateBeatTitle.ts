@@ -17,18 +17,19 @@ export function validateBeatTitle({
   departsAt: number;
   issue: (message: string) => void;
 }>): void {
-  const { titleAppearAt, titleClearBefore } = beat;
+  const { titleClearBefore } = beat;
+  const { titleFrom } = beat.transition;
   if (titleClearBefore !== undefined && !hasBeatTitle(beat)) {
     issue("Product and composite beats draw no title to clear");
   }
-  if (titleAppearAt !== undefined && !hasBeatTitle(beat)) {
+  if (titleFrom !== undefined && !hasBeatTitle(beat)) {
     issue("Product and composite beats draw no title to delay");
   }
   if (titleClearBefore !== undefined && titleClearBefore >= departsAt) {
     issue("A title needs a reading hold before it clears");
   }
   if (
-    titleAppearAt !== undefined &&
+    titleFrom !== undefined &&
     getTitleAppearFrame(beat) >= departsAt - (titleClearBefore ?? 0)
   ) {
     issue("A title that appears later still needs a reading hold");

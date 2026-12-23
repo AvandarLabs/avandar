@@ -37,11 +37,9 @@ const FOCUS = {
 /** Two diagrams of 240 frames, joined by the transition under test. */
 function _makePlan({
   transition,
-  titleAppearAt,
   cameraMotion = true,
 }: Readonly<{
   transition: Transition;
-  titleAppearAt?: number;
   cameraMotion?: boolean;
 }>): ContinuityPlan {
   const props = structuredClone(mergeStudy.shots[0].props);
@@ -51,7 +49,7 @@ function _makePlan({
     cameraMotion,
     beats: [
       { ...first, titleClearBefore: 0 },
-      { ...second, titleAppearAt, transition },
+      { ...second, transition },
     ],
   });
 }
@@ -120,8 +118,7 @@ OVERLAPS.flatMap((overlap) => {
 }).forEach(({ name, change, overlap, kind, base, cameraMotion }) => {
   test(`a ${kind} at ${name} never shows two titles or moves one`, () => {
     const plan = _makePlan({
-      transition: { ...base, ...change },
-      titleAppearAt: 4,
+      transition: { ...base, titleFrom: 0.2, ...change },
       cameraMotion,
     });
     const start = 240 - overlap;
@@ -153,23 +150,18 @@ test("a title is drawn the same in its lane and in its beat", () => {
   });
 });
 
-[
-  { name: "authored", motion: undefined, appearsAt: 8 },
-  { name: "half", motion: { speed: 0.5 }, appearsAt: 16 },
-  { name: "double", motion: { speed: 2 }, appearsAt: 4 },
-].forEach(({ name, motion, appearsAt }) => {
-  test(`a delayed title waits for its frame at ${name} speed`, () => {
+OVERLAPS.forEach(({ name, change, overlap }) => {
+  test(`a delayed title keeps its place in an overlap of ${name}`, () => {
     const plan = _makePlan({
-      transition: { ...WIPE, motion },
-      titleAppearAt: 8,
+      transition: { ...WIPE, titleFrom: 0.5, ...change },
     });
-    const start = 240 - Math.round(24 / (motion?.speed ?? 1));
+    const appearsAt = 240 - overlap / 2;
     const getOpacity = (frame: number) => {
       return _getTitles({ plan, frame }).at(-1)!.opacity;
     };
-    assert.equal(getOpacity(start + appearsAt), 0);
-    assert.ok(getOpacity(start + appearsAt + 1) > 0);
-    assert.equal(getOpacity(start + appearsAt + 24), 1);
+    assert.equal(getOpacity(appearsAt), 0);
+    assert.ok(getOpacity(appearsAt + 1) > 0);
+    assert.equal(getOpacity(appearsAt + 24), 1);
   });
 });
 
@@ -243,6 +235,17 @@ test("the ring becomes the rim of the opening, then leaves with it", () => {
   });
   assert.ok(held.length >= 8, `held for ${held.length} frames`);
   assert.equal(_getRing({ plan, frame: 240 }), null);
+});
+
+test("the ring of a body transition stays out of the title lane", () => {
+  const getStyle = (transition: Transition) => {
+    const plan = _makePlan({ transition });
+    const ring = _getRing({ plan, frame: 237 })!;
+    return ring.closest("svg")!.getAttribute("style") ?? "";
+  };
+  // The classic diagrams start 192 pixels down and end 70 pixels up.
+  assert.match(getStyle(APERTURE), /clip-path:inset\(192px 0 70px\)/);
+  assert.doesNotMatch(getStyle({ ...APERTURE, scope: undefined }), /clip-path/);
 });
 
 [

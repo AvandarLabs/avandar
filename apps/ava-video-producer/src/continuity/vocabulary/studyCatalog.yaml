@@ -125,8 +125,8 @@
   title: Aperture into detail
   category: transitions
   description:
-    Reveal the next explanation through a bounded opening. Useful when moving from
-    structure to detail.
+    Open a circle on one object, pause while the detail inside is recognizable and its
+    surroundings are still visible, then uncover the whole explanation.
   frames: 456
   path: explainers/study-aperture-detail
   family: vocabulary
@@ -141,11 +141,13 @@
     - source columns
     - context preservation
   creativeDirection:
-    Establish the fictional Case network and inspect its central entity and
-    relationships before opening onto the source-to-attribute mapping. A 24-frame aperture from the
-    authored central origin connects the two eight-second diagram beats, followed by camera holds on
-    the source columns and corresponding attributes. Keep the reveal contained and the pace
-    explanatory so the mapping reads as a closer look at the model.
+    Establish the whole fictional Case network, push in gently, and settle on its central entity
+    before a brief accent ring marks it. The ring becomes the rim of a circle that opens on the
+    Case hub and pauses around the first mapped attributes while the named network nodes stay
+    visible outside it. Only the diagrams move. The outgoing title clears first, and the incoming
+    one appears whole in a still lane above them. Once the mapping fills the frame, trace its three
+    source columns to their attributes in order, check each on arrival, and hold the finished
+    mapping still.
   avoid: The opening clips important labels, or several details need equal attention at once.
   controls:
     - path: beats[].transition.kind
@@ -153,18 +155,37 @@
       description: Use aperture to expose the incoming scene through a bounded opening.
     - path: beats[].transition.frames
       label: Reveal duration
-      description: Balance the opening with time to read the detail afterward.
+      description:
+        Balance the opening with time to read the detail afterward. The pause and the diagram's
+        release keep their place in a longer or shorter opening.
+    - path: beats[].transition.origin
+      label: Opening origin
+      description:
+        Place the opening on the source idea that leads into the next scene, where the outgoing
+        camera settles it. Coordinates use the 1600 by 840 stage.
+    - path: beats[].transition.focus
+      label: Pause around the detail
+      description:
+        Set the radius the circle holds, the part of the opening it holds it for, and the accent
+        ring that marks the subject. Leave some of the outgoing diagram visible outside it.
+    - path: beats[].content.clock
+      label: Held diagram
+      description:
+        Choose the still the opening uncovers and the beat frame that lets the diagram play on. It
+        never plays before the opening has finished.
+    - path: beats[].transition.titleFrom
+      label: Title swap
+      description:
+        Choose the part of the opening after which the incoming title appears, once the outgoing one
+        has cleared.
     - path: beats[].duration
       label: Detail hold
       description: Keep the revealed beat long enough to explain the relationship.
-    - label: Opening origin
-      path: beats[].transition.origin
-      description: Place the opening on the source idea that leads into the next scene.
     - path: beats[].content.camera
       label: Camera route
       description:
-        Hold on a detail, travel quickly to the next, then restore the wide context.
-        Coordinates use the 960 by 600 diagram stage.
+        Settle the subject on the opening's origin before it opens, and start the next beat with its
+        own detail there. Coordinates use the 960 by 600 diagram stage.
 - id: spatial-continuation
   title: Spatial continuation
   category: transitions
@@ -207,12 +228,14 @@
 - id: occlusion-wipe
   title: Occlusion wipe
   category: transitions
-  description: Cover a scene boundary with a moving opaque edge, retaining an opaque background throughout.
+  description:
+    Cover one finished diagram with an opaque band and uncover the next, while the titles swap
+    whole in a still lane above it.
   frames: 456
   path: explainers/study-occlusion-wipe
   family: vocabulary
   sourceFilm: product-to-qetl
-  goodFor: Hide a scene boundary behind one opaque moving edge.
+  goodFor: Hide a scene boundary behind one opaque moving band.
   tags:
     - opaque wipe
     - occluded boundary
@@ -222,27 +245,41 @@
     - decision fork
     - scene change
   creativeDirection:
-    Introduce the Cases, Visits, and Facilities sources converging on query inputs,
-    then carry an opaque edge across the stage to reveal the execution-placement decision. Keep the
-    wipe to 24 frames between two eight-second diagram beats, allowing the camera to inspect the
-    source and destination details on either side. The effect should feel like a clean change of
-    explanatory subject while the local, source, and cloud alternatives remain explicitly
-    illustrative.
+    Show the Cases, Visits, and Facilities sources converging on query inputs inside one gentle
+    push that keeps every card whole, then hold the finished diagram still. Carry an opaque band
+    from left to right across both diagrams, with the seam hidden under it, so the band replaces
+    one picture with the other. The outgoing title clears before the band enters, and the incoming
+    one appears once the band has passed it. The decision fork waits behind the band and starts only
+    after it has left. It then follows the chosen branch to its outcome while the local, source, and
+    cloud alternatives remain explicitly illustrative.
   avoid: The viewer needs to compare both states simultaneously, or the cover hides the key evidence.
   controls:
     - path: beats[].transition.kind
       label: Boundary treatment
       description: Choose wipe for a moving opaque edge.
+    - path: beats[].transition.band
+      label: Band width
+      description: Widen the band for a heavier cover. The seam always runs under its middle.
     - path: beats[].transition.frames
-      label: Edge travel
-      description: Adjust the overlap without consuming the reading hold.
+      label: Band travel
+      description:
+        Adjust the crossing without consuming the reading hold. The incoming diagram waits for the
+        band to leave, however long it takes.
+    - path: beats[].content.clock
+      label: Held diagram
+      description: Choose the still the band uncovers and the beat frame that lets the diagram play on.
+    - path: beats[].transition.titleFrom
+      label: Title swap
+      description:
+        Choose the part of the crossing after which the incoming title appears, once the band has
+        passed it.
     - path: beats[].duration
       label: Resolved hold
       description: Hold the incoming state once the wipe has cleared.
     - path: beats[].content.camera
       label: Camera route
       description:
-        Hold on a detail, travel quickly to the next, then restore the wide context.
+        Keep every input whole during the push, and keep both diagrams still while the band crosses.
         Coordinates use the 960 by 600 diagram stage.
 - id: graphic-match
   title: Aligned-layout dissolve

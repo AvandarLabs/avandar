@@ -25,6 +25,7 @@ const WIPE = {
   kind: "wipe",
   frames: 24,
   scope: "body",
+  titleFrom: 0.5,
   band: { width: 240 },
 };
 const APERTURE = {
@@ -44,8 +45,7 @@ const CLEARED = { titleClearBefore: 0 };
 test("a plan without body transitions leaves every option of theirs unset", () => {
   const { beats } = continuitySchema.parse(mergeStudy.shots[0].props);
   beats.forEach((beat) => {
-    assert.equal("titleAppearAt" in beat, false, beat.id);
-    ["scope", "band", "focus"].forEach((option) => {
+    ["scope", "band", "focus", "titleFrom"].forEach((option) => {
       assert.equal(option in beat.transition, false, `${beat.id} ${option}`);
     });
   });
@@ -58,11 +58,10 @@ test("a plan without body transitions leaves every option of theirs unset", () =
   test(`${name} keeps its authored options`, () => {
     const result = _parseStudy({
       outgoing: CLEARED,
-      incoming: { transition, titleAppearAt: 8 },
+      incoming: { transition },
     });
     assert.ok(result.success, result.error?.message);
     assert.deepEqual(result.data.beats[1].transition, transition);
-    assert.equal(result.data.beats[1].titleAppearAt, 8);
   });
 });
 
@@ -128,14 +127,20 @@ test("a plan without body transitions leaves every option of theirs unset", () =
     message: /ring must be drawn within the previous beat/,
   },
   {
-    name: "a title that appears as it starts to clear is rejected",
-    patch: { outgoing: { titleClearBefore: 6, titleAppearAt: 210 } },
+    name: "a title that clears as it starts to appear is rejected",
+    patch: {
+      outgoing: CLEARED,
+      incoming: { transition: WIPE, titleClearBefore: 228 },
+    },
     message: /reading hold/,
   },
   {
-    name: "a title that appears after its beat has left is rejected",
-    patch: { incoming: { titleAppearAt: 240 } },
-    message: /reading hold/,
+    name: "a title that appears after the overlap is rejected",
+    patch: {
+      outgoing: CLEARED,
+      incoming: { transition: { ...WIPE, titleFrom: 1 } },
+    },
+    message: /<1/,
   },
 ].forEach(({ name, patch, message }) => {
   test(name, () => {
@@ -157,7 +162,10 @@ test("a product beat has no title to delay", () => {
   const [editorial, product] = props.beats;
   const result = continuitySchema.safeParse({
     ...props,
-    beats: [editorial, { ...product, titleAppearAt: 4 }],
+    beats: [
+      editorial,
+      { ...product, transition: { ...product.transition, titleFrom: 0.5 } },
+    ],
   });
   assert.equal(result.success, false);
   assert.match(result.error.issues[0].message, /draw no title/);

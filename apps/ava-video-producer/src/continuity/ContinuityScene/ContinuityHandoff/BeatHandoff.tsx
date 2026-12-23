@@ -54,7 +54,12 @@ export function BeatHandoff({
         <WipeBand band={band} progress={boundary.progress} />
       ) : null}
       {plan.cameraMotion && focus?.ring ? (
-        <ApertureRing {...boundary} ring={focus.ring} beatFrame={beatFrame} />
+        <ApertureRing
+          {...boundary}
+          ring={focus.ring}
+          beatFrame={beatFrame}
+          outside={scope === "body" ? graphicInset : undefined}
+        />
       ) : null}
       {scope === "body" && hasBeatTitle(beat) && isOverlapping ? (
         <ContinuityHeading

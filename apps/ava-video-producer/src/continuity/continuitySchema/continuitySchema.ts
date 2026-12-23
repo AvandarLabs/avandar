@@ -151,6 +151,13 @@ const transition = z.strictObject({
    * to clear its own title. Leave it out to move the title with its diagram.
    */
   scope: z.literal("body").optional(),
+  /**
+   * The part of the overlap after which this beat's title starts to appear.
+   * Set it to leave a moment between the previous title and this one. A part
+   * rather than a frame, so the title keeps its place in a longer or slowed
+   * overlap. Leave it out for a title that appears with its beat.
+   */
+  titleFrom: z.number().min(0).lt(1).optional(),
   /** Wipes only. Leave it out for a bare edge. */
   band: wipeBandSchema.optional(),
   /** Apertures only. Leave it out to open without a pause. */
@@ -258,12 +265,6 @@ export const continuityBeatSchema = z.strictObject({
    * frame. Leave it out to keep the title until the beat ends.
    */
   titleClearBefore: frame.optional(),
-  /**
-   * Beat frame on which the title starts to appear, counted at normal speed.
-   * Set it to leave a moment between the previous title and this one. Leave it
-   * out for a title that appears with its beat.
-   */
-  titleAppearAt: frame.optional(),
   transition,
   content: z.discriminatedUnion("kind", [
     stockBeatSchema,

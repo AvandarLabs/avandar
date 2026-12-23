@@ -1,0 +1,90 @@
+/*
+ * The two body-only studies at the edges of what a theme may set: one title at
+ * a time, a boundary that never turns back, and a diagram that finishes.
+ */
+import "../../../../tests/helpers/registerRemotionTestHooks";
+import assert from "node:assert/strict";
+import test from "node:test";
+import { JSDOM } from "jsdom";
+import { renderToStaticMarkup } from "react-dom/server";
+import apertureStudy from "../../../../storyboards/explainers/study-aperture-detail.json";
+import wipeStudy from "../../../../storyboards/explainers/study-occlusion-wipe.json";
+import { STOCK_THEME_EXTREMES } from "../../../../tests/helpers/stockThemeExtremes/stockThemeExtremes";
+import { listFrames } from "../../ContinuityToken/ContinuityToken.fixtures";
+import type { VideoThemePatch } from "../../../videoTheme/videoTheme.types";
+import type { StudyScene } from "./bodyTransitionStudies.fixtures";
+// Loaded after the hooks register, so every renderer gets the test Remotion.
+const { drawDiagram, getStudyTransition, makeSceneElement, makeStudyScene } =
+  await import("./bodyTransitionStudies.fixtures");
+
+/** The ring's own curve, run backward and past its end. */
+const RING_EXTREMES = [
+  { name: "reversing-drawOn", easing: [0.25, 2, 0.75, -1] },
+  { name: "overshooting-drawOn", easing: [0.34, 1.56, 0.64, 1] },
+].map(({ name, easing }) => {
+  const patch: VideoThemePatch = {
+    other: {
+      video: {
+        semantic: {
+          motion: {
+            drawOn: { easing: easing as [number, number, number, number] },
+          },
+        },
+      },
+    },
+  };
+  return { name, patches: [patch] };
+});
+
+/** What a frame draws above its two beats. */
+function _getHandoff({
+  scene,
+  frame,
+}: Readonly<{ scene: StudyScene; frame: number }>): {
+  titles: number;
+  ringShare?: number;
+} {
+  const { document } = new JSDOM(
+    renderToStaticMarkup(makeSceneElement({ scene, frame })),
+  ).window;
+  const ring = document.querySelector("[data-aperture-ring]");
+  return {
+    titles: Array.from(document.querySelectorAll("header")).filter((header) => {
+      return Number(header.style.opacity || 1) > 0;
+    }).length,
+    ringShare: ring
+      ? 1 - Number(ring.getAttribute("stroke-dashoffset"))
+      : undefined,
+  };
+}
+
+[...STOCK_THEME_EXTREMES, ...RING_EXTREMES].forEach(({ name, patches }) => {
+  [apertureStudy, wipeStudy].forEach((study) => {
+    test(`${study.id} hands over and finishes under ${name}`, () => {
+      const scene = makeStudyScene({ study, patches });
+      const { start, overlap } = scene;
+      const { getProgress } = getStudyTransition(scene);
+      listFrames({ from: 0, until: overlap }).forEach((frame) => {
+        const step = getProgress(frame + 1) - getProgress(frame);
+        assert.ok(step >= 0, `turns back at f${frame}`);
+      });
+      assert.equal(getProgress(overlap), 1);
+      const handoffs = listFrames({
+        from: start - 18,
+        until: start + overlap + 2,
+      }).map((frame) => {
+        return _getHandoff({ scene, frame });
+      });
+      handoffs.reduce((drawn, { titles, ringShare = drawn }) => {
+        assert.ok(titles <= 1);
+        assert.ok(ringShare >= drawn, `${ringShare} after ${drawn}`);
+        return ringShare;
+      }, 0);
+      const beat = { scene, beatIndex: 1 };
+      assert.equal(
+        drawDiagram({ ...beat, beatFrame: 200 }),
+        drawDiagram({ ...beat, beatFrame: 239 }),
+      );
+    });
+  });
+});

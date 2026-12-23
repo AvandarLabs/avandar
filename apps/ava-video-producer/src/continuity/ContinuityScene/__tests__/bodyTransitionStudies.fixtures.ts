@@ -1,0 +1,321 @@
+/*
+ * Draws the two studies whose transitions move only the diagrams, and measures
+ * their artwork in stage pixels. Import it after the Remotion test hooks.
+ */
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import {
+  type DrawnStockPaint,
+  getDrawnStockPaintFromMarkup,
+} from "../../../../tests/helpers/getDrawnStockPaintFromMarkup/getDrawnStockPaintFromMarkup";
+import { MotionSettings } from "../../../motion-components/MotionSettings/MotionSettings";
+import { StockGraphic } from "../../../stock/StockGraphic/StockGraphic";
+import { storyboardSchema } from "../../../storyboard/schema/schema";
+import { makeResolvedVideoThemeFromLibrary } from "../../../videoTheme/makeResolvedVideoThemeFromLibrary/makeResolvedVideoThemeFromLibrary";
+import { BUILT_IN_VIDEO_THEMES } from "../../../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
+import { VideoThemeScope } from "../../../videoTheme/VideoThemeScope/VideoThemeScope";
+import { getReleasedContentFromBeat } from "../../ContinuityBeatView/getReleasedContentFromBeat";
+import { ContinuityThemePlans } from "../../ContinuityThemePlans/ContinuityThemePlans";
+import { ContinuityTimeline } from "../../ContinuityTimeline/ContinuityTimeline";
+import { getContinuityTokenAnchor } from "../../ContinuityToken/getContinuityTokenAnchor";
+import { ContinuityScene } from "../ContinuityScene";
+import { getContinuityBeatTransition } from "../getContinuityBeatTransition";
+import type { Storyboard } from "../../../storyboard/schema/schema";
+import type {
+  ResolvedVideoTheme,
+  VideoThemePatch,
+} from "../../../videoTheme/videoTheme.types";
+import type {
+  ContinuityBeat,
+  ContinuityPlan,
+} from "../../continuitySchema/continuitySchema";
+import type { ReactElement } from "react";
+
+/** A study fitted to its theme, the way the players and the export do it. */
+export type StudyScene = Readonly<{
+  plan: ContinuityPlan;
+  theme: ResolvedVideoTheme;
+  patches: readonly VideoThemePatch[];
+  /** The film frame on which the second beat starts. */
+  start: number;
+  /** Frames the two beats overlap. */
+  overlap: number;
+}>;
+/** Bounds in stage pixels, or in a diagram's own units before projection. */
+export type Bounds = Readonly<{
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+}>;
+type BeatFrame = Readonly<{
+  scene: StudyScene;
+  beatIndex: number;
+  beatFrame: number;
+}>;
+/** What a variant changes in a study's storyboard, over its authored values. */
+export type StudyChanges = Readonly<{
+  cameraMotion?: boolean;
+  /** Fields of the second beat's transition. */
+  transition?: object;
+  /** Fields of the first and second diagrams' input. */
+  outgoingInput?: object;
+  incomingInput?: object;
+  /** The second beat's whole camera track. */
+  incomingCamera?: readonly object[];
+}>;
+
+/** Every overlap a study has to survive, as its transition authors it. */
+export const STUDY_OVERLAPS = [
+  { name: "24 frames", transition: {}, overlap: 24 },
+  { name: "36 frames", transition: { frames: 36 }, overlap: 36 },
+  { name: "half speed", transition: { motion: { speed: 0.5 } }, overlap: 48 },
+  { name: "double speed", transition: { motion: { speed: 2 } }, overlap: 12 },
+] as const;
+
+function _getPlan(storyboard: Storyboard): ContinuityPlan {
+  const [shot] = storyboard.shots;
+  if (shot.scene !== "continuity") {
+    throw new Error("The study is a continuity shot");
+  }
+  return shot.props;
+}
+
+/** A beat with its diagram's input, and maybe its camera, changed. */
+function _changeDiagram({
+  beat,
+  input,
+  camera,
+}: Readonly<{
+  beat: ContinuityBeat;
+  input?: object;
+  camera?: readonly object[];
+}>): object {
+  const { content } = beat;
+  if (content.kind !== "stock") {
+    throw new Error("The study's beats are stock diagrams");
+  }
+  const { request } = content;
+  return {
+    ...beat,
+    content: {
+      ...content,
+      camera: camera ?? content.camera,
+      request: { ...request, input: { ...request.input, ...input } },
+    },
+  };
+}
+
+/** A study's storyboard with a variant's changes, validated like any other. */
+function _parseStudy({
+  study,
+  changes,
+  overlap,
+}: Readonly<{
+  study: object;
+  changes: StudyChanges;
+  overlap: number;
+}>): Storyboard {
+  const storyboard = storyboardSchema.parse(structuredClone(study));
+  const plan = _getPlan(storyboard);
+  const [outgoing, incoming] = plan.beats;
+  const beats = [
+    _changeDiagram({ beat: outgoing, input: changes.outgoingInput }),
+    {
+      ..._changeDiagram({
+        beat: incoming,
+        input: changes.incomingInput,
+        camera: changes.incomingCamera,
+      }),
+      transition: { ...incoming.transition, ...changes.transition },
+    },
+  ];
+  const { cameraMotion = plan.cameraMotion } = changes;
+  return storyboardSchema.parse({
+    ...storyboard,
+    shots: [
+      {
+        ...storyboard.shots[0],
+        durationInFrames: 480 - overlap,
+        props: { ...plan, cameraMotion, beats },
+      },
+    ],
+  });
+}
+
+/** Parses a study with a variant's changes, then fits it to a theme. */
+export function makeStudyScene({
+  study,
+  changes = {},
+  patches = [],
+  overlap = 24,
+}: Readonly<{
+  study: object;
+  changes?: StudyChanges;
+  patches?: readonly VideoThemePatch[];
+  /** Frames the changed transition overlaps, which set the film's length. */
+  overlap?: number;
+}>): StudyScene {
+  const theme = makeResolvedVideoThemeFromLibrary({
+    library: BUILT_IN_VIDEO_THEMES,
+    themeId: "classic",
+    scope: { patches },
+  });
+  const plan = _getPlan(
+    storyboardSchema.parse(
+      ContinuityThemePlans.fromVideoTheme({
+        plan: _parseStudy({ study, changes, overlap }),
+        theme,
+      }),
+    ),
+  );
+  const [first, second] = ContinuityTimeline.getContinuityTimeline(plan.beats);
+  return {
+    plan,
+    theme,
+    patches,
+    start: second.start,
+    overlap: first.end - second.start,
+  };
+}
+
+/** The whole scene on one film frame, for a static or a mounted tree. */
+export function makeSceneElement({
+  scene: { plan, patches },
+  frame,
+}: Readonly<{ scene: StudyScene; frame: number }>): ReactElement {
+  Object.assign(globalThis, { __testFrame: frame });
+  return createElement(
+    VideoThemeScope,
+    { patches },
+    createElement(ContinuityScene, { plan, frame }),
+  );
+}
+
+/** A beat's diagram on one of its frames, without the camera around it. */
+export function drawDiagram({
+  scene: { plan, patches },
+  beatIndex,
+  beatFrame,
+}: BeatFrame): string {
+  const content = getReleasedContentFromBeat(plan.beats[beatIndex]);
+  if (content.kind !== "stock") {
+    throw new Error("The study's beats are stock diagrams");
+  }
+  return renderToStaticMarkup(
+    createElement(
+      VideoThemeScope,
+      { patches },
+      createElement(StockGraphic, {
+        ...content.request,
+        frame: ContinuityTimeline.sampleStockFrame({
+          frame: beatFrame,
+          settleFrame: content.settleFrame,
+          clock: content.clock,
+        }),
+        width: 960,
+        height: 600,
+      }),
+    ),
+  );
+}
+
+/** Where a beat's camera puts bounds of its diagram on the stage. */
+export function toStageBounds({
+  scene: { plan, theme },
+  beatIndex,
+  beatFrame,
+  bounds: { left, top, right, bottom },
+}: BeatFrame & Readonly<{ bounds: Bounds }>): Bounds {
+  const placed = getContinuityTokenAnchor({
+    beat: {
+      ...plan.beats[beatIndex],
+      token: {
+        label: "measured",
+        appearance: "outline",
+        followsCamera: true,
+        anchor: { x: left, y: top, width: right - left, height: bottom - top },
+      },
+    },
+    beatFrame,
+    cameraMotion: plan.cameraMotion,
+    graphicInset: theme.semantic.layout.stage.graphicInset,
+    settings: MotionSettings.makeMotionSettingsThemeFromVideoTheme({ theme }),
+  })!;
+  return {
+    left: placed.x,
+    top: placed.y,
+    right: placed.x + placed.width,
+    bottom: placed.y + placed.height,
+  };
+}
+
+/** A diagram's visible labels and boxes on the stage. */
+export function getStagePaint(options: BeatFrame): {
+  labels: Array<Bounds & { label: string }>;
+  boxes: Bounds[];
+} {
+  const { texts, rects }: DrawnStockPaint = getDrawnStockPaintFromMarkup(
+    drawDiagram(options),
+  );
+  return {
+    labels: texts.map((text) => {
+      return {
+        // An unnamed label would report the whole diagram's name.
+        label: text.text.trim(),
+        ...toStageBounds({ ...options, bounds: text }),
+      };
+    }),
+    // The first box is the diagram's own ground.
+    boxes: rects.slice(1).map((bounds) => {
+      return toStageBounds({ ...options, bounds });
+    }),
+  };
+}
+
+/** The transition's eased progress on a frame of the second beat. */
+export function getStudyTransition({ plan, theme }: StudyScene): {
+  props: ReturnType<
+    typeof getContinuityBeatTransition
+  >["presentation"]["props"];
+  getProgress: (beatFrame: number) => number;
+} {
+  const { timing, presentation } = getContinuityBeatTransition({
+    beat: plan.beats[1],
+    index: 1,
+    plan,
+    settings: MotionSettings.makeMotionSettingsThemeFromVideoTheme({ theme }),
+    morph: theme.components.Morph,
+    aperture: theme.components.Aperture,
+    graphicInset: theme.semantic.layout.stage.graphicInset,
+  });
+  return {
+    props: presentation.props,
+    getProgress: (beatFrame) => {
+      return timing.getProgress({ frame: beatFrame, fps: 30 });
+    },
+  };
+}
+
+/** The part of the stage a theme leaves for the diagrams. */
+export function getBodyBounds({ theme }: StudyScene): Bounds {
+  const {
+    x = 0,
+    top = 0,
+    bottom = 0,
+  } = theme.semantic.layout.stage.graphicInset;
+  return { left: x, top, right: 1600 - x, bottom: 840 - bottom };
+}
+
+/** Whether bounds lie completely inside others. */
+export function isWithin({
+  inner,
+  outer,
+}: Readonly<{ inner: Bounds; outer: Bounds }>): boolean {
+  return (
+    inner.left >= outer.left &&
+    inner.top >= outer.top &&
+    inner.right <= outer.right &&
+    inner.bottom <= outer.bottom
+  );
+}
