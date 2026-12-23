@@ -5,9 +5,13 @@ import {
   HUB_CONFIRM_TO,
   MERGE,
 } from "./SourceMerge.constants";
+import { useMergeLines } from "./useMergeLines";
 import type { ReactNode } from "react";
 
 type Props = Readonly<{ frame: number; accent: string }>;
+
+/** Bare canvas between the hub's rim and its confirmation ring. */
+const RING_GAP = 6;
 
 /** The hub confirmation's envelope: up and back down inside its window. */
 function _getConfirmOpacity(frame: number): number {
@@ -26,7 +30,7 @@ export function MergeConfirmRing({ frame, accent }: Props): ReactNode {
     props: {},
   });
   const { sketch } = GraphicThemeHooks.useGraphicTokens();
-  const shapes = GraphicThemeHooks.useGraphicShapeScales();
+  const { rim, confirm } = useMergeLines();
   return (
     <g data-merge-confirm="true" opacity={_getConfirmOpacity(frame)}>
       <SteadyShape
@@ -34,12 +38,12 @@ export function MergeConfirmRing({ frame, accent }: Props): ReactNode {
           kind: "circle",
           cx: MERGE.x,
           cy: MERGE.y,
-          r: style.mergeRadius + 7,
+          r: style.mergeRadius + rim / 2 + RING_GAP + confirm / 2,
         }}
         profile={sketch.shape}
         fill="none"
         stroke={accent}
-        strokeWidth={shapes.stroke(style.mergeStrokeWidth)}
+        strokeWidth={confirm}
       />
     </g>
   );

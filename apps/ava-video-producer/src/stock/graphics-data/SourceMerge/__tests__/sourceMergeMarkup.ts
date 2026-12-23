@@ -103,17 +103,23 @@ export function getDestinationOpacity(markup: string): number {
   return Number(tag.attrs.opacity ?? 0);
 }
 
-/** Markup from one hook to the next merge hook, its painted group. */
+/** Markup inside the group carrying one hook, up to the group's own end. */
 export function getHookSegment({
   markup,
   hook,
 }: Readonly<{ markup: string; hook: string }>): string {
   const start = markup.indexOf(hook);
   assert.ok(start >= 0, `hook ${hook}`);
-  const followingHook = markup.indexOf("data-merge-", start + hook.length);
-  return followingHook < 0
-    ? markup.slice(start)
-    : markup.slice(start, followingHook);
+  const inside = markup.slice(start);
+  const groupTags = [...inside.matchAll(/<(\/?)g\b[^>]*>/gu)];
+  const end = groupTags.find((_, index) => {
+    const depth = groupTags.slice(0, index + 1).reduce((total, tag) => {
+      return total + (tag[1] ? -1 : 1);
+    }, 1);
+    return depth === 0;
+  });
+  assert.ok(end, `group of ${hook} ends`);
+  return inside.slice(0, end.index);
 }
 
 type PaintedPath = Readonly<{
@@ -223,7 +229,7 @@ export const THICK_MERGE_EXTREME: StockThemeExtreme = {
   ],
 };
 
-/** The graphic margin that puts a centered card edge on the hub center. */
+/** A graphic margin as wide as the way from a card's side to the hub center. */
 export const MARGIN_282_PATCHES: VideoThemePatch[] = [
   {
     other: {

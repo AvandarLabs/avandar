@@ -2,6 +2,7 @@ import { SteadyShape } from "../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getMergeSubpath } from "./mergeTravel";
 import { TRAVEL_FROM } from "./SourceMerge.constants";
+import { useMergeLines } from "./useMergeLines";
 import type { Point } from "../../graphics-common/graphicCommon.types";
 import type { ReactNode } from "react";
 
@@ -25,7 +26,7 @@ export function SourceFront({
     name: "Edge",
     props: { color },
   });
-  const scales = GraphicThemeHooks.useGraphicShapeScales();
+  const { route } = useMergeLines();
   if (frame < TRAVEL_FROM) {
     return null;
   }
@@ -36,7 +37,7 @@ export function SourceFront({
         profile={edge.sketch}
         fill="none"
         stroke={color}
-        strokeWidth={scales.stroke(edge.strokeWidth)}
+        strokeWidth={route}
         strokeLinecap={edge.cap}
       />
     </g>

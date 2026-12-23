@@ -1,15 +1,11 @@
 import { Motion } from "../../../motion";
-import { GRAPHIC_WIDTH } from "../../graphics-common/graphicCanvas.constants";
 import { getSteadyProgress } from "../../primitives/getSteadyProgress/getSteadyProgress";
 import { SteadyShape } from "../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { OutputDot } from "./OutputDot";
-import {
-  DESTINATION,
-  MERGE,
-  OUTPUT_CONTACT,
-  OUTPUT_FROM,
-} from "./SourceMerge.constants";
+import { MERGE, OUTPUT_CONTACT, OUTPUT_FROM } from "./SourceMerge.constants";
+import { useMergeLayout } from "./useMergeLayout";
+import { useMergeLines } from "./useMergeLines";
 import type { ReactNode } from "react";
 
 type Props = Readonly<{
@@ -18,8 +14,8 @@ type Props = Readonly<{
   showPackets: boolean;
 }>;
 
-/** Share of the trace already painted on the frame it launches. */
-const LAUNCH_SHARE = 0.06;
+/** Length of the trace already painted on the frame it launches. */
+const LAUNCH_LENGTH = 7;
 
 /**
  * The one outgoing trace from the hub's painted edge to the destination's
@@ -31,22 +27,25 @@ export function OutputEdge({ frame, accent, showPackets }: Props): ReactNode {
     name: "SourceMerge",
     props: {},
   });
-  const scales = GraphicThemeHooks.useGraphicShapeScales();
+  const { output } = useMergeLines();
+  const { hubReach, destinationEdge } = useMergeLayout();
   const motion = GraphicThemeHooks.useGraphicMotion();
-  const { layout, sketch } = GraphicThemeHooks.useGraphicTokens();
+  const { sketch } = GraphicThemeHooks.useGraphicTokens();
   if (frame < OUTPUT_FROM) {
     return null;
   }
-  const fromX = MERGE.x + style.mergeRadius;
-  const toX = GRAPHIC_WIDTH - layout.graphic.margin - DESTINATION.width;
   const traveled = getSteadyProgress({
     frame,
     from: OUTPUT_FROM,
     to: OUTPUT_CONTACT,
     easing: motion.travel.easing,
   });
-  const progress = LAUNCH_SHARE + (1 - LAUNCH_SHARE) * traveled;
-  const tipX = Motion.mix({ t: progress, from: fromX, to: toX });
+  const fromX = MERGE.x + hubReach;
+  const tipX = Motion.mix({
+    t: traveled,
+    from: fromX + LAUNCH_LENGTH,
+    to: destinationEdge,
+  });
   return (
     <>
       <g data-merge-output-front="true">
@@ -58,7 +57,7 @@ export function OutputEdge({ frame, accent, showPackets }: Props): ReactNode {
           profile={sketch.shape}
           fill="none"
           stroke={accent}
-          strokeWidth={scales.stroke(style.outEdgeWidth)}
+          strokeWidth={output}
           opacity={style.outEdgeAlpha}
         />
       </g>

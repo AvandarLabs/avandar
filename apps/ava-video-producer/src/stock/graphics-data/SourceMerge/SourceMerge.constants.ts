@@ -24,6 +24,8 @@ export const DESTINATION = {
   /** Height exposed by `DESTINATION`. */
   height: 180,
 };
+/** How far a traveling dot reaches past each side of its line. */
+export const DOT_REACH = 2.5;
 /** Path data for the merge junction arrow glyph. */
 export const MERGE_GLYPH =
   "M493 314 L508 329 L523 314 M508 300 V329 M508 329 V344";

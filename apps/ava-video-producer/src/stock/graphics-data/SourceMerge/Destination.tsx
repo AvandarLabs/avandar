@@ -1,4 +1,3 @@
-import { GRAPHIC_WIDTH } from "../../graphics-common/graphicCanvas.constants";
 import { Panel } from "../../graphics-common/Panel";
 import { getSteadyProgress } from "../../primitives/getSteadyProgress/getSteadyProgress";
 import { StockRect } from "../../primitives/StockRect";
@@ -10,6 +9,7 @@ import {
   DESTINATION_READABLE,
   OUTPUT_CONTACT,
 } from "./SourceMerge.constants";
+import { useMergeLayout } from "./useMergeLayout";
 import type { SourceMergeInput } from "../../presets/SourceMerge/SourceMerge.schema";
 import type { ReactNode } from "react";
 
@@ -34,10 +34,9 @@ export function Destination({ input, frame, accent }: Props): ReactNode {
     name: "SourceMerge",
     props: {},
   });
-  const { layout } = GraphicThemeHooks.useGraphicTokens();
   const shapes = GraphicThemeHooks.useGraphicShapeScales();
   const motion = GraphicThemeHooks.useGraphicMotion();
-  const x = GRAPHIC_WIDTH - layout.graphic.margin - DESTINATION.width;
+  const { destinationX: x } = useMergeLayout();
   const shown = getSteadyProgress({
     frame,
     from: OUTPUT_CONTACT,

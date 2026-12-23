@@ -1,4 +1,5 @@
 import { Text } from "../../graphics-common/Text";
+import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { DESTINATION } from "./SourceMerge.constants";
 import { useMergePanelFit } from "./useMergePanelFit";
 import type { SourceMergeInput } from "../../presets/SourceMerge/SourceMerge.schema";
@@ -30,11 +31,14 @@ export function DestinationLabels({
   x,
 }: Readonly<Props>): ReactNode {
   const center = x + DESTINATION.width / 2;
+  const panel = GraphicThemeHooks.useGraphicProps({ name: "Panel", props: {} });
+  const scales = GraphicThemeHooks.useGraphicShapeScales();
   const panelFit = useMergePanelFit({
     x,
     y: DESTINATION.y,
     width: DESTINATION.width,
     height: DESTINATION.height,
+    strokeWidth: scales.stroke(panel.strokeWidth),
   });
   return (
     <>

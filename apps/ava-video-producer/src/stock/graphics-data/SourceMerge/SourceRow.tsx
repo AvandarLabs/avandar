@@ -1,5 +1,6 @@
 import { DrawPath } from "../../graphics-common/DrawPath";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { SourceFront } from "./SourceFront";
 import {
   MERGE,
   SOURCE_EDGE_CUE,
@@ -8,7 +9,8 @@ import {
   SOURCE_STEP,
 } from "./SourceMerge.constants";
 import { SourcePanel } from "./SourcePanel";
-import { SourceTravel } from "./SourceTravel";
+import { useMergeLayout } from "./useMergeLayout";
+import { useMergeLines } from "./useMergeLines";
 import { useSourceTravel } from "./useSourceTravel";
 import type { SourceMergeInput } from "../../presets/SourceMerge/SourceMerge.schema";
 import type { ReactNode } from "react";
@@ -20,13 +22,12 @@ type Props = Readonly<{
   count: number;
   frame: number;
   color: string;
-  showPackets: boolean;
 }>;
 
 /**
- * One source: its edge into the merge node, one traveling contact on that
- * edge, and its labelled panel. The stack centers on the hub, so one source
- * meets it on its centerline and two meet it symmetrically.
+ * One source: its line into the merge node, the bright front moving along it,
+ * and its labelled panel. The stack centers on the hub, so one source meets it
+ * on its centerline and two meet it symmetrically.
  */
 export function SourceRow({
   source,
@@ -34,15 +35,15 @@ export function SourceRow({
   count,
   frame,
   color,
-  showPackets,
 }: Props): ReactNode {
   const style = GraphicThemeHooks.useGraphicProps({
     name: "SourceMerge",
     props: {},
   });
-  const { layout } = GraphicThemeHooks.useGraphicTokens();
+  const { stroke } = GraphicThemeHooks.useGraphicTokens();
+  const { margin: x } = useMergeLayout();
+  const { route } = useMergeLines();
   const travel = useSourceTravel({ index, count, frame });
-  const x = layout.graphic.margin;
   const y =
     MERGE.y + (index - (count - 1) / 2) * SOURCE_STEP - SOURCE_HEIGHT / 2;
   return (
@@ -52,9 +53,15 @@ export function SourceRow({
         frame={frame}
         at={SOURCE_EDGE_CUE + index * SOURCE_EDGE_STEP}
         color={color}
+        // `DrawPath` scales the width it is given.
+        width={route / stroke.scale}
         opacity={style.edgeAlpha}
       />
-      <SourceTravel {...{ index, frame, color, showPackets, travel }} />
+      <SourceFront
+        {...{ index, frame, color }}
+        samples={travel.samples}
+        progress={travel.progress}
+      />
       <SourcePanel {...{ source, index, frame, color, x, y }} />
     </g>
   );

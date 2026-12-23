@@ -1,6 +1,7 @@
 import { Halo } from "../../graphics-common/Halo";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { TRAVEL_FROM } from "./SourceMerge.constants";
+import { DOT_REACH, TRAVEL_FROM } from "./SourceMerge.constants";
+import { useMergeLines } from "./useMergeLines";
 import type { Point } from "../../graphics-common/graphicCommon.types";
 import type { ReactNode } from "react";
 
@@ -28,14 +29,15 @@ export function SourceContact({
     name: "Packet",
     props: {},
   });
-  const { color: colors, stroke } = GraphicThemeHooks.useGraphicTokens();
-  const scales = GraphicThemeHooks.useGraphicShapeScales();
+  const { color: colors } = GraphicThemeHooks.useGraphicTokens();
+  const lines = useMergeLines();
+  const dotRadius = Math.max(packet.radius, lines.route / 2 + DOT_REACH);
   return (
     <>
       {showPackets && frame >= TRAVEL_FROM && frame <= contact ? (
         <g data-merge-dot={index}>
-          <Halo cx={tip.x} cy={tip.y} r={packet.radius} color={color} />
-          <circle cx={tip.x} cy={tip.y} r={packet.radius} fill={color} />
+          <Halo cx={tip.x} cy={tip.y} r={dotRadius} color={color} />
+          <circle cx={tip.x} cy={tip.y} r={dotRadius} fill={color} />
         </g>
       ) : null}
       {frame >= contact ? (
@@ -44,7 +46,7 @@ export function SourceContact({
             data-merge-arrived-ring={index}
             cx={port.x}
             cy={port.y}
-            r={packet.radiusSm + scales.stroke(stroke.hairline)}
+            r={packet.radiusSm + lines.port}
             fill={colors.surface}
           />
           <circle

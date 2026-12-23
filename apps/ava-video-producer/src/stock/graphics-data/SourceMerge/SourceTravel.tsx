@@ -1,60 +1,31 @@
-import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { getMergePointAtProgress, makeMergeCurveSamples } from "./mergeTravel";
 import { SourceContact } from "./SourceContact";
-import { SourceFront } from "./SourceFront";
-import type { SourceTravelGeometry } from "./useSourceTravel";
+import { useSourceTravel } from "./useSourceTravel";
 import type { ReactNode } from "react";
 
 type Props = Readonly<{
   index: number;
+  count: number;
   frame: number;
   color: string;
   showPackets: boolean;
-  travel: SourceTravelGeometry;
 }>;
 
 /**
- * The bright front traveling one source edge, its dot when packets are on,
- * and the arrived port it leaves behind. Front and dot share one sampler.
+ * One source's traveling dot, when packets are on, and the port it leaves
+ * behind. `SourceMergeHeading` paints these after every source card and line,
+ * so nothing that comes later covers an arrival.
  */
 export function SourceTravel({
   index,
+  count,
   frame,
   color,
   showPackets,
-  travel,
 }: Props): ReactNode {
-  const edge = GraphicThemeHooks.useGraphicProps({
-    name: "Edge",
-    props: { color },
-  });
-  const samples = makeMergeCurveSamples({
-    from: travel.from,
-    to: travel.port,
-    tension: edge.curveTension,
-  });
-  const tip = getMergePointAtProgress({
-    samples,
-    progress: travel.progress,
-  });
+  const { tip, port, contact } = useSourceTravel({ index, count, frame });
   return (
-    <>
-      <SourceFront
-        index={index}
-        frame={frame}
-        color={color}
-        samples={samples}
-        progress={travel.progress}
-      />
-      <SourceContact
-        index={index}
-        frame={frame}
-        color={color}
-        showPackets={showPackets}
-        tip={tip}
-        port={travel.port}
-        contact={travel.contact}
-      />
-    </>
+    <SourceContact
+      {...{ index, frame, color, showPackets, tip, port, contact }}
+    />
   );
 }

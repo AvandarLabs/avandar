@@ -1,18 +1,26 @@
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { TextFitHint } from "../../textFit/textFit.types";
 
-/** Checks label panel interiors for SourceRow and Destination. */
+/** One panel's box and its outline as it is drawn. */
+type DrawnPanel = {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  strokeWidth: number;
+};
+
+/** The interior SourcePanel and DestinationLabels fit their labels to. */
 export function useMergePanelFit({
   x,
   y,
   width,
   height,
-}: Readonly<{
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-}>): Pick<TextFitHint, "container" | "unsupportedGeometry"> {
+  strokeWidth,
+}: Readonly<DrawnPanel>): Pick<
+  TextFitHint,
+  "container" | "unsupportedGeometry"
+> {
   const style = GraphicThemeHooks.useGraphicProps({ name: "Panel", props: {} });
   const { sketch } = GraphicThemeHooks.useGraphicTokens();
   const shapes = GraphicThemeHooks.useGraphicShapeScales();
@@ -23,7 +31,7 @@ export function useMergePanelFit({
       width,
       height,
       radius: shapes.corner(style.radius),
-      stroke: shapes.stroke(style.strokeWidth) / 2,
+      stroke: strokeWidth / 2,
     },
     unsupportedGeometry: sketch.box.roughness ? "rough-pill" : undefined,
   };
