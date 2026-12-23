@@ -75,6 +75,7 @@ describe("createServerApiClient", () => {
 });
 
 const GEOCODE_BODY = { text: "Rue de Rivoli", lang: "fr" };
+const SLUG_BODY = { slug: "reading-list", visibility: "public" } as const;
 const PRIVATE_SENTINEL = "synthetic-private-address-and-key";
 const GEOCODE_REQUEST = {
   route: "geocode/search",
@@ -195,6 +196,92 @@ describe("geocode/search through the IPC adapter", () => {
   });
 });
 
+async function _importThenMarkDesktop() {
+  vi.resetModules();
+  vi.mocked(isDesktop).mockReturnValue(false);
+  const { APIClient } = await import("@/clients/APIClient.ts");
+  vi.mocked(isDesktop).mockReturnValue(true);
+  return APIClient;
+}
+
+describe("APIClient imported before the desktop marker is set", () => {
+  afterEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("sends an address search once over IPC with a once-encoded body", async () => {
+    fakeCallIpc.mockResolvedValueOnce({
+      data: { candidates: [] },
+      status: 200,
+    });
+    const APIClient = await _importThenMarkDesktop();
+    const { signal } = new AbortController();
+    await expect(
+      APIClient.post({ route: "geocode/search", body: GEOCODE_BODY, signal }),
+    ).resolves.toEqual({ candidates: [] });
+    expect(fakeCallIpc).toHaveBeenCalledTimes(1);
+    const [, payload, ipcSignal] = fakeCallIpc.mock.calls[0]!;
+    expect(payload).toMatchObject({ route: "geocode/search", method: "POST" });
+    expect(JSON.parse(payload.body)).toEqual(GEOCODE_BODY);
+    expect(payload).not.toHaveProperty("signal");
+    expect(ipcSignal).toBe(signal);
+    expect(fakeDbClient.functions.invoke).not.toHaveBeenCalled();
+  });
+
+  it("reports a desktop provider timeout as a typed 504", async () => {
+    fakeCallIpc.mockResolvedValueOnce({ data: null, status: 504 });
+    const APIClient = await _importThenMarkDesktop();
+    await expect(
+      APIClient.post({ route: "geocode/search", body: GEOCODE_BODY }),
+    ).rejects.toMatchObject({ name: "GeocodeRequestError", status: 504 });
+    expect(fakeDbClient.functions.invoke).not.toHaveBeenCalled();
+  });
+
+  it("reports an aborted desktop search as status 0", async () => {
+    fakeCallIpc.mockImplementationOnce(
+      (_contract, _payload, signal?: AbortSignal) => {
+        return new Promise((_resolve, reject) => {
+          signal?.addEventListener("abort", () => {
+            reject(new Error(PRIVATE_SENTINEL));
+          });
+        });
+      },
+    );
+    const APIClient = await _importThenMarkDesktop();
+    const controller = new AbortController();
+    const pending = APIClient.post({
+      route: "geocode/search",
+      body: GEOCODE_BODY,
+      signal: controller.signal,
+    });
+    controller.abort();
+    await expect(pending).rejects.toMatchObject({
+      name: "GeocodeRequestError",
+      status: 0,
+    });
+    expect(fakeDbClient.functions.invoke).not.toHaveBeenCalled();
+  });
+
+  it("keeps the import-time web adapter for other routes", async () => {
+    fakeDbClient.functions.invoke.mockResolvedValueOnce({
+      data: { isValid: true },
+      error: null,
+    });
+    const APIClient = await _importThenMarkDesktop();
+    await expect(
+      APIClient.post({
+        route: "dashboards/validate-slug",
+        body: SLUG_BODY,
+      }),
+    ).resolves.toEqual({ isValid: true });
+    expect(fakeDbClient.functions.invoke).toHaveBeenCalledWith(
+      "dashboards/validate-slug",
+      expect.objectContaining({ body: JSON.stringify(SLUG_BODY) }),
+    );
+    expect(fakeCallIpc).not.toHaveBeenCalled();
+  });
+});
+
 function _mockSdkFetch(fetchImpl: typeof fetch): void {
   const supabase = createClient("https://api.example.test", "test-key", {
     global: { fetch: fetchImpl },
@@ -238,6 +325,7 @@ describe("geocode/search through APIClient on web", () => {
     expect(init?.method).toBe("POST");
     expect(JSON.parse(String(init?.body))).toEqual(GEOCODE_BODY);
     expect(fetchImpl).toHaveBeenCalledTimes(1);
+    expect(fakeCallIpc).not.toHaveBeenCalled();
   });
 
   it("does not leak an HTML gateway body to errors or diagnostics", async () => {
