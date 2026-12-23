@@ -12,7 +12,7 @@ export type MapViewerPopup = {
   rows: ReadonlyArray<{ name: string; value: string }>;
 };
 
-type GetMapViewerPopupFromClickOptions = Readonly<{
+type GetMapViewerPopupFromClickOptions = {
   config: AvaMapConfig.T;
   feature: GeoJSON.Feature;
   renderedLayerId: string;
@@ -22,7 +22,7 @@ type GetMapViewerPopupFromClickOptions = Readonly<{
 
   /** Per layer, the property that holds a category its query computed. */
   categoryValueNames: ReadonlyMap<MapLayer.Id, string>;
-}>;
+};
 
 const RENDER_PROPERTY_NAMES: ReadonlySet<string> = new Set([
   ...Object.values(MapLayerSpatialFeatureProperties),
@@ -42,7 +42,7 @@ function _formatPropertyValue(value: unknown): string {
  * `undefined` when the click did not land on a data layer.
  */
 export function getMapViewerPopupFromClick(
-  options: GetMapViewerPopupFromClickOptions,
+  options: Readonly<GetMapViewerPopupFromClickOptions>,
 ): MapViewerPopup | undefined {
   const layer = options.config.layers.find((candidate) => {
     return (

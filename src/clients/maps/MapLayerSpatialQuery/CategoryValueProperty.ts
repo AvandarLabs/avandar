@@ -7,7 +7,7 @@ const CATEGORY_VALUE_PREFIX = "__avandar_category_value";
  * Appends a number to `name` when a used name already has it. SQL ignores
  * letter case in column names, so names that differ only in case also clash.
  */
-function _makeUnusedName(
+function _buildUnusedName(
   options: Readonly<{ name: string; usedNames: readonly string[] }>,
 ): string | undefined {
   const { name, usedNames } = options;
@@ -53,7 +53,7 @@ export const CategoryValueProperty = {
     }
     const colorColumnId = MapLayer.getClassifiedColorColumnId(layer);
     return colorColumnId
-      ? _makeUnusedName({
+      ? _buildUnusedName({
           name: `${CATEGORY_VALUE_PREFIX}_${colorColumnId}`,
           usedNames: layer.source.queryColumns.map(
             QueryColumn.getDerivedColumnName,

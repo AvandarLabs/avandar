@@ -19,12 +19,16 @@ type CategoricalEditorCountsOptions = Readonly<{
   isAggregated: boolean | undefined;
 }>;
 
-/** Trimmed non-blank saved values, each listed once. */
-function _getCategoryValues(color: CategoricalColor): string[] {
-  const values = color.categories.map((category) => {
+/** Each saved category's value, trimmed, in category order. */
+function _getTrimmedCategoryValues(color: CategoricalColor): string[] {
+  return color.categories.map((category) => {
     return category.value.trim();
   });
-  return [...new Set(values)].filter((value) => {
+}
+
+/** Trimmed non-blank saved values, each listed once. */
+function _getCategoryValues(color: CategoricalColor): string[] {
+  return [...new Set(_getTrimmedCategoryValues(color))].filter((value) => {
     return value !== "";
   });
 }
@@ -59,9 +63,7 @@ function _getRowCounts(
   const configuredRowCount = knownCounts.reduce<number>((total, count) => {
     return total + (count ?? 0);
   }, 0);
-  const savedValues = color.categories.map((category) => {
-    return category.value.trim();
-  });
+  const savedValues = _getTrimmedCategoryValues(color);
   return {
     categoryCounts: savedValues.map((value, index) => {
       if (value === "") {
