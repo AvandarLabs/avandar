@@ -182,7 +182,7 @@
       "shotId": "explanation",
       "startFrame": 15,
       "endFrame": 205,
-      "text": "Keep a meaningful object or relationship in view.",
+      "text": "Close one view before opening the next.",
       "beatId": "example-0"
     },
     {
@@ -190,7 +190,7 @@
       "shotId": "explanation",
       "startFrame": 39,
       "endFrame": 205,
-      "text": "Let the next scene continue the explanation.",
+      "text": "Then give the new question the whole stage.",
       "beatId": "example-1"
     }
   ],
