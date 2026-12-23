@@ -19,6 +19,12 @@ export function AddressSearchRetryButton({
       variant="default"
       size="xs"
       disabled={isDisabled}
+      onKeyDown={(event) => {
+        // Holding Enter while offline must not search once back online.
+        if (event.key === "Enter" && event.repeat) {
+          event.preventDefault();
+        }
+      }}
       onClick={(event) => {
         const wasFocused = document.activeElement === event.currentTarget;
         // This button unmounts when a retry starts. Keep keyboard focus

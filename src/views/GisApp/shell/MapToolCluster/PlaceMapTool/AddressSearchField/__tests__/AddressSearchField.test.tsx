@@ -13,6 +13,19 @@ import {
   typeAddress,
 } from "./AddressSearchFieldTestFixtures";
 
+/**
+ * Presses Enter the way a browser does. The test DOM does not turn a keydown
+ * into a click, so this clicks the button unless the keydown was canceled.
+ */
+function _pressEnter(
+  button: HTMLElement,
+  { repeat }: { repeat: boolean },
+): void {
+  if (fireEvent.keyDown(button, { key: "Enter", repeat })) {
+    fireEvent.click(button);
+  }
+}
+
 describe("AddressSearchField", () => {
   beforeEach(resetAddressFieldMocks);
 
@@ -179,6 +192,39 @@ describe("AddressSearchField", () => {
       fireEvent.click(retry);
       expect(retry).toHaveFocus();
       expect(mocks.post).not.toHaveBeenCalled();
+    } finally {
+      online.mockRestore();
+    }
+  });
+
+  it("does not retry after reconnecting while Enter is held on Try again", () => {
+    const online = vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+    mocks.post.mockReturnValue(new Promise(() => {}));
+    try {
+      renderField();
+      searchAddress("W 46th St");
+      const retry = screen.getByRole("button", { name: "Try again" });
+      retry.focus();
+      _pressEnter(retry, { repeat: false });
+      expect(mocks.post).not.toHaveBeenCalled();
+      expect(retry).toHaveFocus();
+      _pressEnter(retry, { repeat: true });
+      expect(mocks.post).not.toHaveBeenCalled();
+      expect(retry).toHaveFocus();
+
+      online.mockReturnValue(true);
+      fireEvent(window, new Event("online"));
+      expect(mocks.post).not.toHaveBeenCalled();
+      // A keydown alone never activates the button in the test DOM.
+      fireEvent.keyDown(retry, { key: "Enter" });
+      expect(mocks.post).not.toHaveBeenCalled();
+      _pressEnter(retry, { repeat: true });
+      expect(mocks.post).not.toHaveBeenCalled();
+      expect(retry).toHaveFocus();
+
+      _pressEnter(retry, { repeat: false });
+      expect(mocks.post).toHaveBeenCalledTimes(1);
+      expect(screen.getByRole("button", { name: "Search" })).toHaveFocus();
     } finally {
       online.mockRestore();
     }
