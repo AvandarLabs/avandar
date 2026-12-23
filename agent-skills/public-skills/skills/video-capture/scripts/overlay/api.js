@@ -36,6 +36,24 @@ function _restoreFromSeed() {
 }
 
 /**
+ * How many times the overlay goes behind new elements during one load. A page
+ * that keeps an element of its own last would otherwise never finish loading.
+ */
+const MAX_LOADING_REDRAWS = 1000;
+
+/**
+ * Moves the overlay behind the page's own elements. `moveBefore` does not take
+ * it out of the page, so a box or zoom on screen does not fade in again.
+ */
+function _moveHostToEnd() {
+  if (document.body.moveBefore) {
+    document.body.moveBefore(host, null);
+  } else {
+    document.body.append(host);
+  }
+}
+
+/**
  * Draws on the page while its body is still being parsed, which a slow script
  * can stretch out. Keeps the overlay behind the elements that arrive, because
  * a framework that takes over the page expects its own ones first.
@@ -48,13 +66,24 @@ function _drawOnLoadingPage() {
     _restoreFromSeed();
   }
   if (document.body.lastChild !== host) {
-    document.body.append(host);
+    _moveHostToEnd();
   }
 }
 
 if (document.readyState === "loading") {
   _drawOnLoadingPage();
-  const observer = new MutationObserver(_drawOnLoadingPage);
+  let redrawsLeft = MAX_LOADING_REDRAWS;
+  const observer = new MutationObserver(() => {
+    const isInPlace = host && document.body?.lastChild === host;
+    if (!document.body || isInPlace) {
+      return;
+    }
+    _drawOnLoadingPage();
+    redrawsLeft -= 1;
+    if (redrawsLeft === 0) {
+      observer.disconnect();
+    }
+  });
   observer.observe(document, { childList: true, subtree: true });
   document.addEventListener(
     "DOMContentLoaded",

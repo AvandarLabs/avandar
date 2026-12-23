@@ -106,6 +106,11 @@ class FakeElement {
     });
   }
 
+  /** Moves a child to the end without removing it, like the browser does. */
+  moveBefore(child, _nextSibling) {
+    this.children = [...this.children.filter((node) => node !== child), child];
+  }
+
   remove() {
     if (this.parentElement) {
       const siblings = this.parentElement.children;

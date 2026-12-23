@@ -508,6 +508,32 @@ describe("buildOverlayScript", () => {
       assert.equal(page.body.children.length, 2);
     });
 
+    it("moves without leaving the page, which would replay its animations", () => {
+      const page = runOverlayInFakePage(buildOverlayScript("bug"), {
+        isLoading: true,
+      });
+      page.addBody(seed);
+      const [overlayHost] = page.body.children;
+      overlayHost.remove = () => assert.fail("the overlay left the page");
+      page.body.append(createFakeElement({ tagName: "h1" }));
+      page.notifyObservers();
+      assert.equal(page.body.lastChild, overlayHost);
+    });
+
+    it("gives way to a page that keeps its own element last", () => {
+      const page = runOverlayInFakePage(buildOverlayScript("bug"), {
+        isLoading: true,
+      });
+      page.addBody(seed);
+      const footer = createFakeElement({ tagName: "footer" });
+      Array.from({ length: 2000 }).forEach(() => {
+        page.body.append(footer);
+        page.notifyObservers();
+      });
+      assert.equal(page.body.lastChild, footer);
+      assert.deepEqual(getCaptions(page), ["Saved"]);
+    });
+
     it("draws again after the page replaces its content", () => {
       const page = runOverlayInFakePage(buildOverlayScript("bug"), {
         isLoading: true,
