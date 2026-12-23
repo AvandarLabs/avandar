@@ -131,16 +131,16 @@ test("zero full and concentrated corrections conserve every per-payment position
       );
       tokens.forEach(([x, y]) => {
         assert.ok(x - 18 > 268);
-        assert.equal(y, 330 + index * 120);
+        assert.equal(y, input.payments.length === 1 ? 350 : 262 + index * 168);
         assert.ok(x + 18 < 868);
       });
     });
   });
 });
-test("worker hand reaches the actual correction token without duplicating it", () => {
-  [72, 80, 96, 104].forEach((frame) => {
+test("worker hand stays under the one correction unit it brings", () => {
+  [72, 80, 96, 98].forEach((frame) => {
     const markup = _render({ frame: frame });
-    const correction = markup.split('data-unit-kind="correction"')[1];
+    const [, correction] = markup.split('data-unit-kind="correction"');
     assert.ok(
       markup.indexOf("data-correction-hand=") <
         markup.indexOf("data-quantity-total="),
@@ -155,17 +155,12 @@ test("worker hand reaches the actual correction token without duplicating it", (
         name: "cx",
       }),
       y = SvgAttributes.getNumberFromMarkup({ attributes: token, name: "cy" });
-    assert.ok(
-      SvgAttributes.fromMarker({ markup, marker: "correction-hand" }).includes(
-        `L${x} ${y - 18}`,
-      ),
-    );
+    const hands = markup.split("data-correction-hand=").slice(1);
+    assert.equal(hands.length, 1);
+    // The cup reaches lowest right under the middle of the unit.
+    assert.ok(hands[0].includes(`Q${x} ${y + 34} `), `f${frame}`);
   });
-  const gapPoint = SvgAttributes.fromMarker({
-    markup: _render({ frame: 65 }),
-    marker: "gap-point",
-  });
-  assert.ok(gapPoint.includes("L534 330"));
+  assert.doesNotMatch(_render({ frame: 112 }), /data-correction-hand/);
 });
 
 test("quantity patterns keep their meaning when label object keys arrive reordered", () => {

@@ -8,8 +8,11 @@ import {
 import { BUILT_IN_VIDEO_THEMES } from "../../../../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
 import { VideoThemeProvider } from "../../../../videoTheme/VideoThemeProvider/VideoThemeProvider";
 import { VideoThemeSnapshots } from "../../../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
+import { getLastBaselineRise } from "../getLastBaselineRise";
 import { LabelInRoom } from "../LabelInRoom";
+import { useLabelInRoom } from "../useLabelInRoom";
 import type { VideoThemeSource } from "../../../../videoTheme/videoTheme.types";
+import type { ReactNode } from "react";
 
 const FONT_SIZE = 14;
 const FIRST_BASELINE = 100;
@@ -134,4 +137,38 @@ test("preflight names the field of a label that no line height can fit", () => {
   assert.throws(() => {
     return _draw({ bottom: 600, text: "W".repeat(40), themeId: "classic" });
   }, /label.*line/u);
+});
+
+/** Prints how far the last baseline is said to be under the first. */
+function RiseProbe({ text }: Readonly<{ text: string }>): ReactNode {
+  const fitted = useLabelInRoom({
+    text,
+    x: 50,
+    y: FIRST_BASELINE,
+    width: 100,
+    fontSize: FONT_SIZE,
+    maxLines: 2,
+    bottom: 600,
+    fit: { slotId: "label", fieldPath: ["label"] },
+  });
+  return <i>{fitted ? getLastBaselineRise(fitted) : "none"}</i>;
+}
+
+[
+  { text: TWO_LINES, numSteps: 1 },
+  { text: "Ag", numSteps: 0 },
+  { text: "", numSteps: 0 },
+].forEach(({ text, numSteps }) => {
+  test(`the last baseline of "${text}" is ${numSteps} line under the first`, () => {
+    const markup = renderToStaticMarkup(
+      <VideoThemeProvider
+        source={_makeSource({ themeId: "classic", lineHeight: 2.4 })}
+        element="none"
+      >
+        <RiseProbe text={text} />
+      </VideoThemeProvider>,
+    );
+    const rise = Number(markup.match(/<i>(.*?)<\/i>/)?.[1]);
+    assert.ok(Math.abs(rise - numSteps * 2.4 * FONT_SIZE) < 1e-6);
+  });
 });
