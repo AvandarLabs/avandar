@@ -4,7 +4,10 @@ import {
   type StockThemeExtreme,
 } from "../../../../../tests/helpers/stockThemeExtremes/stockThemeExtremes";
 import { makeResolvedVideoThemeFromSource } from "../../../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
-import type { VideoThemeSource } from "../../../../videoTheme/videoTheme.types";
+import type {
+  ResolvedVideoSemantic,
+  VideoThemeSource,
+} from "../../../../videoTheme/videoTheme.types";
 
 function _makeMotionExtreme({
   name,
@@ -46,6 +49,11 @@ const THEMES: ReadonlyMap<string, StockThemeExtreme> = new Map(
       loopFade: { graphic: 30 },
       travel: { easing: [0.34, 1.56, 0.64, 1] },
     }),
+    _makeMotionExtreme({ name: "list-stagger-5", stagger: { list: 5 } }),
+    _makeMotionExtreme({
+      name: "slow-straight-reveal",
+      reveal: { duration: 24, easing: [0.5, 0.5, 0.5, 0.5] },
+    }),
     // Beyond the token's range, which the theme does not reject.
     _makeMotionExtreme({ name: "tempo-below-its-range", tempo: 0.5 }),
     _makeMotionExtreme({ name: "tempo-above-its-range", tempo: 3 }),
@@ -83,14 +91,18 @@ export function getThemeSource({
   return source;
 }
 
+/** The tokens one preset draws with under one named theme. */
+export function getThemeTokens(
+  options: Parameters<typeof getThemeSource>[0],
+): ResolvedVideoSemantic {
+  return makeResolvedVideoThemeFromSource(getThemeSource(options)).semantic;
+}
+
 /** The first frame of a theme's fade back to the start of the loop. */
 export function getLoopFadeFrame(
   options: Parameters<typeof getThemeSource>[0],
 ): number {
-  const { semantic } = makeResolvedVideoThemeFromSource(
-    getThemeSource(options),
-  );
-  return 180 - semantic.motion.loopFade.graphic;
+  return 180 - getThemeTokens(options).motion.loopFade.graphic;
 }
 
 /** Whole frames, or steps of a fraction, from one frame through another. */

@@ -22,10 +22,11 @@ creativeDirection:
     Show the current document above two to four saved versions, in a drawer or in a
     recess in the margin. From frame 44 the chosen version's outline leaves its card,
     runs up beside the history heading and closes around the document by frame 90. It
-    carries no copy and crosses none. On frame 91 every line, the status label and
-    the change marks switch together, so the document never mixes two versions. The
-    saved cards never move. Hold the restored document and the complete history
-    through frame 167, then fade to ground.
+    carries no copy and crosses none. On frame 91 every line and the status label
+    switch together and a mark lights up beside each changed line, so the document
+    never mixes two versions. The saved cards never move. Hold the restored
+    document, its outline, the marks and the complete history through frame 167,
+    then fade to ground.
 intent:
   id: motionAtlas.revision-restore.intent
   message: Show that a saved earlier state can become current without erasing the history.
@@ -109,7 +110,7 @@ notFor:
       recovery process, version history, or guaranteed data durability.
 motionBeats:
   - startFrame: 12
-    endFrame: 44
+    endFrame: 43
     description:
       id: motionAtlas.revision-restore.motionBeats.0
       message: Reveal current contents and the complete saved history.
@@ -121,14 +122,14 @@ motionBeats:
         Carry the chosen version's outline from its card to the document, clear of all
         copy.
   - startFrame: 91
-    endFrame: 110
+    endFrame: 91
     description:
       id: motionAtlas.revision-restore.motionBeats.2
       message:
-        Replace every line and the status in one step, then let the outline and the
-        change marks fade.
-  - startFrame: 110
+        Replace every line and the status in one step, and mark the lines that
+        changed.
+  - startFrame: 92
     endFrame: 167
     description:
       id: motionAtlas.revision-restore.motionBeats.3
-      message: Hold restored contents with every snapshot retained.
+      message: Hold restored contents and marks with every snapshot retained.

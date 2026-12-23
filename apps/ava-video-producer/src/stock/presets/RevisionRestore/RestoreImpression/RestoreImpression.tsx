@@ -22,7 +22,6 @@ type Props = {
   selectedIndex: number;
   /** From 0 on the saved card to 1 around the document. */
   progress: number;
-  opacity: number;
   accent: string;
 };
 
@@ -48,7 +47,6 @@ export function RestoreImpression({
   input,
   selectedIndex,
   progress,
-  opacity,
   accent,
 }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
@@ -71,7 +69,7 @@ export function RestoreImpression({
     });
   }, [headingRight, input.surface, isSketched, reach, scales, selectedIndex]);
   return (
-    <g data-restoring-id={input.restoreRevisionId} opacity={opacity}>
+    <g data-restoring-id={input.restoreRevisionId}>
       {strands.map(({ points, length, cardLength, documentLength }, index) => {
         return (
           <OutlineStroke

@@ -10,8 +10,6 @@ export type RestoreMoment = {
   isRestored: boolean;
   /** How far the outline is from card to document, unset before it leaves. */
   outlineProgress: number | undefined;
-  /** Strength of the outline and the line marks, 0 once both have settled. */
-  markOpacity: number;
 };
 
 /** The outline closes around the document on this frame, at every tempo. */
@@ -20,13 +18,8 @@ const ARRIVE_AT = 90;
 const TRAVEL_FRAMES = 46;
 /** The first card starts to appear on this frame. */
 const FIRST_CARD_AT = 16;
-/** Frames between one card and the next, before the theme's stagger. */
-const CARD_STAGGER = 3;
-/** The one frame on which every line, the status and the marks change. */
+/** The one frame on which every line and the status change, for good. */
 const COMMIT_AT = 91;
-/** How long the outline and the lit marks stay before they fade. */
-const MARK_HOLD_FRAMES = 6;
-const MARK_FADE_FRAMES = 13;
 
 /**
  * How visible one saved card is, for `SavedRevision`. The cards follow each
@@ -39,7 +32,7 @@ export function getCardOpacityFromMotion({
   index,
 }: Readonly<{ motion: Motion; frame: number; index: number }>): number {
   const latest = ARRIVE_AT - TRAVEL_FRAMES - motion.reveal.duration;
-  const start = FIRST_CARD_AT + index * motion.scaleStagger(CARD_STAGGER);
+  const start = FIRST_CARD_AT + index * motion.stagger.list;
   return motion.reveal(frame, Math.min(latest, start));
 }
 
@@ -54,7 +47,6 @@ export function getRestoreMomentFromMotion({
 }: Readonly<{ motion: Motion; frame: number }>): RestoreMoment {
   const departAt =
     ARRIVE_AT - Math.min(TRAVEL_FRAMES, motion.scale(TRAVEL_FRAMES));
-  const fadeAt = COMMIT_AT + motion.scale(MARK_HOLD_FRAMES);
   return {
     isRestored: frame >= COMMIT_AT,
     outlineProgress:
@@ -66,13 +58,5 @@ export function getRestoreMomentFromMotion({
             to: ARRIVE_AT,
             easing: getLandingEasingFromCurve(motion.travel.easing),
           }),
-    markOpacity:
-      1 -
-      getForwardProgress({
-        frame,
-        from: fadeAt,
-        to: fadeAt + motion.scale(MARK_FADE_FRAMES),
-        easing: motion.reveal.easing,
-      }),
   };
 }

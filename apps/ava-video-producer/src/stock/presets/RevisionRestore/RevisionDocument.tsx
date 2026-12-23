@@ -1,5 +1,6 @@
 import { SteadyRect } from "../../primitives/SteadyShape/SteadyRect";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { ChangeMarks } from "./ChangeMarks";
 import { RevisionCurrentLines } from "./RevisionCurrentLines";
 import { getDocumentFrame } from "./revisionLayout";
 import type { Input } from "./RevisionRestore.schema";
@@ -9,8 +10,6 @@ type Props = {
   input: Input;
   selectedIndex: number;
   isRestored: boolean;
-  /** Strength of the marks beside the lines that the restore changes. */
-  markOpacity: number;
   accent: string;
 };
 /** The document in use, showing one version's lines and never a mixture. */
@@ -18,7 +17,6 @@ export function RevisionDocument({
   input,
   selectedIndex,
   isRestored,
-  markOpacity,
   accent,
 }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
@@ -48,12 +46,10 @@ export function RevisionDocument({
         input={input}
         shownIndex={shownIndex}
         container={{ ...box, radius, stroke: strokeWidth / 2 }}
-        marks={{
-          selectedIndex,
-          color: isRestored ? tokens.color.highlight : tokens.color.textMuted,
-          opacity: markOpacity,
-        }}
       />
+      {isRestored && input.showChangedLines ? (
+        <ChangeMarks input={input} selectedIndex={selectedIndex} />
+      ) : undefined}
     </g>
   );
 }

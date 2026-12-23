@@ -11,8 +11,8 @@ import type { ReactNode } from "react";
 
 type Props = GraphicProps & { input: Input };
 /**
- * A saved version's outline closes around the document, and all of its lines
- * then become current at once while the history stays intact.
+ * A saved version's outline closes around the document. All of its lines then
+ * become current at once and stay, marked, while the history stays intact.
  */
 export function RevisionRestore({
   frame,
@@ -23,8 +23,10 @@ export function RevisionRestore({
   const selectedIndex = input.revisions.findIndex(
     propEq("id", input.restoreRevisionId),
   );
-  const { isRestored, outlineProgress, markOpacity } =
-    getRestoreMomentFromMotion({ motion, frame });
+  const { isRestored, outlineProgress } = getRestoreMomentFromMotion({
+    motion,
+    frame,
+  });
   return (
     <g opacity={motion.reveal(frame, 12)}>
       <RevisionHeadings input={input} isRestored={isRestored} accent={accent} />
@@ -32,7 +34,6 @@ export function RevisionRestore({
         input={input}
         selectedIndex={selectedIndex}
         isRestored={isRestored}
-        markOpacity={markOpacity}
         accent={accent}
       />
       <RevisionHistory
@@ -41,12 +42,11 @@ export function RevisionRestore({
         accent={accent}
         selectedIndex={selectedIndex}
       />
-      {outlineProgress !== undefined && markOpacity > 0 ? (
+      {outlineProgress !== undefined ? (
         <RestoreImpression
           input={input}
           selectedIndex={selectedIndex}
           progress={outlineProgress}
-          opacity={markOpacity}
           accent={accent}
         />
       ) : undefined}

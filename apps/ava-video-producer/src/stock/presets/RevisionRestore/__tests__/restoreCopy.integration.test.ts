@@ -8,7 +8,7 @@ import {
   INPUTS,
   makeRevisionElement,
 } from "./revisionStage";
-import { getMarkedShapes, hasOverlap, hasStrokeInBox } from "./SvgInk";
+import { hasOverlap, hasStrokeInBox } from "./SvgInk";
 import { getFrames, THEME_NAMES } from "./themeStage";
 
 type Options = Parameters<typeof getRevisionInk>[0];
@@ -151,23 +151,6 @@ test("wrapped copy keeps the theme's leading wherever its slot has room", () => 
   // Every line gets the same room, so a card's last line is no looser.
   assert.equal(loose.length, 1);
   assert.ok(loose[0] > 12 * 1.3 && loose[0] < 12 * 3.5, `${loose}`);
-});
-
-test("the outline and the document share one edge while the marks settle", () => {
-  const ink = getRevisionInk({ frame: 91 });
-  assert.ok(getMarkedShapes({ ink, marker: "restoring-id" }).length > 0);
-  assert.deepEqual(
-    getMarkedShapes({
-      ink: getRevisionInk({ frame: 110 }),
-      marker: "restoring-id",
-    }),
-    [],
-  );
-  // Nothing invisible stays behind either.
-  assert.doesNotMatch(
-    drawRevision({ frame: 110 }),
-    /data-restoring-id|data-change-notch/,
-  );
 });
 
 /** Forward, backward and scattered seeks across every cue. */

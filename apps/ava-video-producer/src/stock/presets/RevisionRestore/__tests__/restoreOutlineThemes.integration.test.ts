@@ -70,7 +70,8 @@ function _assertClearsCopy(themeName: string): void {
       assertClearOfCopy({
         inputName,
         themeName,
-        frames: getFrames({ from: 44, to: 110, step: 2 }),
+        // The picture holds from f91 on, so the sweep ends there.
+        frames: [...getFrames({ from: 44, to: 90, step: 2 }), 91],
       });
     },
   );
@@ -91,6 +92,39 @@ THEME_NAMES.forEach((themeName) => {
 
   test(`the outline clears all copy under ${themeName}`, () => {
     _assertClearsCopy(themeName);
+  });
+});
+
+/** The first quarter frame on which each saved card is visible. */
+function _getCardCues(themeName: string): number[] {
+  const frames = getFrames({ from: 12, to: 44, step: 0.25 });
+  const visible = frames.map((frame) => {
+    return getMarkedShapes({
+      ink: getRevisionInk({ frame, themeName }),
+      marker: "history-id",
+    }).map(({ markers }) => {
+      return markers["data-history-id"];
+    });
+  });
+  return ["v1", "v2", "v3"].map((id) => {
+    return frames[
+      visible.findIndex((ids) => {
+        return ids.includes(id);
+      })
+    ];
+  });
+}
+
+test("the saved cards follow each other by the theme's list stagger", () => {
+  const steps = {
+    classic: 2,
+    "together-stagger": 0,
+    "loose-stagger": 4,
+    "list-stagger-5": 5,
+  };
+  Object.entries(steps).forEach(([themeName, step]) => {
+    const [first, second, third] = _getCardCues(themeName);
+    assert.deepEqual([second - first, third - second], [step, step], themeName);
   });
 });
 

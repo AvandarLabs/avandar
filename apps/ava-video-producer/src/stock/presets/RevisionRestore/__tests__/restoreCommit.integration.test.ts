@@ -12,6 +12,7 @@ import {
   FINISHING_THEME_NAMES,
   getFrames,
   getLoopFadeFrame,
+  getThemeTokens,
   THEME_NAMES,
 } from "./themeStage";
 
@@ -20,7 +21,7 @@ function _getContent(markup: string): string | undefined {
   return markup.match(/data-current-content="([^"]*)"/)?.[1];
 }
 
-/** Which gutters carry a mark, and in which colors. */
+/** Which gutters carry a mark, and how the marks look. */
 function _getMarks(options: Parameters<typeof getRevisionInk>[0]) {
   const shapes = getMarkedShapes({
     ink: getRevisionInk(options),
@@ -38,6 +39,13 @@ function _getMarks(options: Parameters<typeof getRevisionInk>[0]) {
       ...new Set(
         shapes.map(({ stroke }) => {
           return stroke;
+        }),
+      ),
+    ],
+    opacities: [
+      ...new Set(
+        shapes.map(({ opacity }) => {
+          return opacity;
         }),
       ),
     ],
@@ -102,12 +110,27 @@ test("only lines that differ from the saved version are marked at the commit", (
   );
 });
 
-test("the marks light up on the commit frame", () => {
-  const before = _getMarks({ frame: 90 }).colors;
-  const after = _getMarks({ frame: 91 }).colors;
-  assert.equal(before.length, 1);
-  assert.equal(after.length, 1);
-  assert.notDeepEqual(before, after);
+THEME_NAMES.forEach((themeName) => {
+  test(`no mark is painted before the commit, and all of them light up on it, under ${themeName}`, () => {
+    [12, 36, 44, 60, 90, 90.75].forEach((frame) => {
+      Object.keys(INPUTS).forEach((inputName) => {
+        assert.deepEqual(
+          _getMarks({ frame, inputName, themeName }).lines,
+          [],
+          `${inputName} f${frame}`,
+        );
+      });
+    });
+    const { color } = getThemeTokens({
+      themeName,
+      presetId: "revision-restore",
+    });
+    assert.deepEqual(_getMarks({ frame: 91, themeName }), {
+      lines: [0, 1],
+      colors: [color.highlight],
+      opacities: [1],
+    });
+  });
 });
 
 test("two removed lines leave together, with no labels, marks or drawer", () => {
@@ -132,25 +155,35 @@ test("two removed lines leave together, with no labels, marks or drawer", () => 
   );
 });
 
-test("the restored picture holds still from its last change to the loop fade", () => {
+test("everything the commit paints holds from f91 to the loop fade", () => {
   Object.keys(INPUTS).forEach((inputName) => {
-    const held = drawRevision({ frame: 110, inputName });
-    getFrames({ from: 110, to: 168 }).forEach((frame) => {
-      assert.equal(drawRevision({ frame, inputName }), held, `f${frame}`);
+    const committed = drawRevision({ frame: 91, inputName });
+    getFrames({ from: 91, to: 168 }).forEach((frame) => {
+      assert.equal(
+        drawRevision({ frame, inputName }),
+        committed,
+        `${inputName} f${frame}`,
+      );
     });
   });
-  assert.notEqual(drawRevision({ frame: 108 }), drawRevision({ frame: 110 }));
+  // The outline has landed on the document for good.
+  assert.ok(
+    getMarkedShapes({
+      ink: getRevisionInk({ frame: 168 }),
+      marker: "restoring-id",
+    }).length > 0,
+  );
 });
 
 FINISHING_THEME_NAMES.forEach((themeName) => {
-  test(`the restored picture is at rest 12 frames before the loop fade under ${themeName}`, () => {
+  test(`the commit holds from f91 to the loop fade under ${themeName}`, () => {
     const fadeAt = getLoopFadeFrame({
       themeName,
       presetId: "revision-restore",
     });
-    const held = drawRevision({ frame: fadeAt - 12, themeName });
-    getFrames({ from: fadeAt - 12, to: fadeAt }).forEach((frame) => {
-      assert.equal(drawRevision({ frame, themeName }), held, `f${frame}`);
+    const committed = drawRevision({ frame: 91, themeName });
+    getFrames({ from: 91, to: fadeAt }).forEach((frame) => {
+      assert.equal(drawRevision({ frame, themeName }), committed, `f${frame}`);
     });
   });
 });

@@ -1,4 +1,3 @@
-import { ChangeMarks, type Marks } from "./ChangeMarks";
 import { INK, LINE_PITCH } from "./revisionLayout";
 import { RevisionText } from "./RevisionText";
 import type { TextFitContainer } from "../../textFit/textFit.types";
@@ -10,18 +9,16 @@ type Props = {
   /** Which saved version's lines the document shows. */
   shownIndex: number;
   container: TextFitContainer;
-  marks: Marks;
 };
 
 const FONT_SIZE = 16;
 const FIRST_BASELINE = 176;
 
-/** One version's lines, and a mark beside each line the restore changes. */
+/** One version's lines, each in the slot of its own position. */
 export function RevisionCurrentLines({
   input,
   shownIndex,
   container,
-  marks,
 }: Readonly<Props>): ReactNode {
   return (
     <g>
@@ -47,9 +44,6 @@ export function RevisionCurrentLines({
           />
         );
       })}
-      {input.showChangedLines && marks.opacity > 0 ? (
-        <ChangeMarks input={input} marks={marks} />
-      ) : undefined}
     </g>
   );
 }
