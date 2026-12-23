@@ -75,12 +75,14 @@ export class FakeElement {
     this.attributes.push(attribute);
   }
 
+  /** Rounded, like the browser's. */
   get offsetWidth() {
-    return this.rect.width;
+    return Math.round(this.rect.width);
   }
 
+  /** Rounded, like the browser's. */
   get offsetHeight() {
-    return this.rect.height;
+    return Math.round(this.rect.height);
   }
 
   getBoundingClientRect() {

@@ -51,6 +51,7 @@ const STYLES = `
 .vc-card.vc-showcase td{padding:8px 18px;vertical-align:top}
 .vc-card.vc-showcase td:first-child{font-weight:700}
 .vc-zoom{position:fixed;background:#fff;border:4px solid;border-radius:12px;padding:10px;box-shadow:0 10px 30px rgba(0,0,0,.35);animation:vc-fade .3s ease-out both}
+.vc-zoom-label{animation-name:vc-fade}
 .vc-zoom-reset{all:initial;display:block}
 @keyframes vc-enter{from{opacity:0;transform:scale(1.04)}to{opacity:1;transform:scale(1)}}
 @keyframes vc-fade{from{opacity:0}to{opacity:1}}

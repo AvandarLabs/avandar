@@ -55,6 +55,17 @@ describe("a zoom's place in the picture", () => {
     });
   });
 
+  it("rejects a frame cut off by part of a pixel, saying the next that fits", () => {
+    const drawnSize = { width: 400.39, height: 40.25 };
+    const right = _zoomAt({ x: 1200, y: 100, drawnSize });
+    assert.match(right.error?.message ?? "", /`at\.x` from 0 to 1199/);
+    assert.equal(right.numNodes, 0);
+    const bottom = _zoomAt({ x: 100, y: 960, drawnSize });
+    assert.match(bottom.error?.message ?? "", /`at\.y` from 0 to 959/);
+    assert.equal(_zoomAt({ x: 1199, y: 959, drawnSize }).error, null);
+    assert.equal(_zoomAt({ x: 1199.5, y: 959.5, drawnSize }).error, null);
+  });
+
   it("rejects a label cut off at the top, though its frame fits", () => {
     const { error } = _zoomAt({ x: 100, y: 43, label: "Zoomed" });
     assert.match(error?.message ?? "", /label/);

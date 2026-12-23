@@ -161,10 +161,12 @@ const ZOOM_LABEL_OFFSET = 44;
  */
 function _assertZoomInPicture({ nodes, x, y, scale }) {
   const [frame, labelNode] = nodes;
-  const width = Math.max(...nodes.map((node) => node.offsetWidth));
+  // Not `offsetWidth`, which would round a cut-off part of a pixel away.
+  const frameRect = _toRect(frame);
+  const width = Math.max(...nodes.map((node) => _toRect(node).width));
   const minY = labelNode ? ZOOM_LABEL_OFFSET : 0;
   const maxX = innerWidth - width;
-  const maxY = innerHeight - frame.offsetHeight;
+  const maxY = innerHeight - frameRect.height;
   if (x >= 0 && x <= maxX && y >= minY && y <= maxY) {
     return;
   }
@@ -172,11 +174,11 @@ function _assertZoomInPicture({ nodes, x, y, scale }) {
   const subject = labelNode ? "zoom frame or its label" : "zoom frame";
   if (maxX < 0 || maxY < minY) {
     throw new Error(
-      `The ${subject} does not fit in the ${picture}: the frame is ${frame.offsetWidth}x${frame.offsetHeight}. Set \`scale\` below ${scale}, or zoom a smaller element${labelNode ? " with a shorter label" : ""}.`,
+      `The ${subject} does not fit in the ${picture}: the frame is ${Math.ceil(frameRect.width)}x${Math.ceil(frameRect.height)}. Set \`scale\` below ${scale}, or zoom a smaller element${labelNode ? " with a shorter label" : ""}.`,
     );
   }
   throw new Error(
-    `The ${subject} would be outside the ${picture} at { x: ${x}, y: ${y} }. Set \`at.x\` from 0 to ${maxX} and \`at.y\` from ${minY} to ${maxY}, or lower \`scale\`.`,
+    `The ${subject} would be outside the ${picture} at { x: ${x}, y: ${y} }. Set \`at.x\` from 0 to ${Math.floor(maxX)} and \`at.y\` from ${minY} to ${Math.floor(maxY)}, or lower \`scale\`.`,
   );
 }
 
@@ -212,7 +214,7 @@ function zoomElement(
   let focusRect = _toRect(frame);
   if (label) {
     const labelNode = _createLayer({
-      className: "vc-label",
+      className: "vc-label vc-zoom-label",
       styles: {
         background: color,
         left: `${x}px`,
