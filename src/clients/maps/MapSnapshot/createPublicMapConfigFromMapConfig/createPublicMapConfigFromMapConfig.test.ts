@@ -156,4 +156,44 @@ describe("createPublicMapConfigFromMapConfig", () => {
       color: { categories: [{ value: "class-0" }, { value: "class-1" }] },
     });
   });
+
+  it("replaces the manual breaks of a hidden color column and legend with class numbers", () => {
+    const base = createQueryableLayer();
+    const [shownColumn, colorColumn] = base.source.queryColumns;
+    const color = {
+      type: "graduated",
+      value: { type: "queryColumn", column: colorColumn!.id },
+      ramp: ["#eff3ff", "#6baed6", "#08519c"],
+      classification: { method: "manual", breaks: [7.125, 40.25] },
+      normalization: undefined,
+      noData: { color: "#ced4da", label: "" },
+      classLabels: ["Below 7.125", undefined, undefined],
+    } as const;
+    const layer: MapLayer.T = {
+      ...base,
+      symbology: {
+        type: "circle",
+        radius: MapLayer.defaultSymbolRadius,
+        stroke: { width: 1, color: "#ffffff" },
+        color,
+      },
+      legend: { ...base.legend, position: "hidden" },
+      popup: { columnIds: [shownColumn!.id], action: undefined },
+    };
+    const config = _createConfig([layer]);
+
+    const publicConfig = createPublicMapConfigFromMapConfig({
+      config,
+      publishedLayerIds: new Set([layer.id]),
+    });
+
+    expect(publicConfig.layers[0]!.symbology).toMatchObject({
+      color: {
+        ...color,
+        classification: { method: "manual", breaks: [0, 1] },
+        classLabels: [undefined, undefined, undefined],
+      },
+    });
+    expect(config.layers[0]!.symbology).toMatchObject({ color });
+  });
 });

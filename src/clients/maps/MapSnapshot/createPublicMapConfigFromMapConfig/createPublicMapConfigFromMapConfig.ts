@@ -29,42 +29,78 @@ function _createPublicQueryColumn(column: QueryColumn.T): QueryColumn.T {
 }
 
 /**
- * Hides a layer's category values from the public page when its popup leaves
- * the color column out, along with the names its legend gives them when that
- * legend is hidden. Any other layer is returned as it is.
+ * The color a public page paints a layer with when its popup leaves the color
+ * column out. A published feature carries its class number, so a category's
+ * value, or a class bound that no legend shows, would tell a reader what the
+ * feature's hidden value is. The page colors features by class number, so
+ * each class keeps its color and position.
  */
-function _withoutHiddenCategoryValues(layer: MapLayer.T): MapLayer.T {
+function _createPublicColor({
+  color,
+  isLegendHidden,
+}: {
+  color: MapLayer.Color;
+  isLegendHidden: boolean;
+}): MapLayer.Color {
+  if (color.type === "categorical") {
+    return {
+      ...color,
+      categories: color.categories.map((category, index) => {
+        return {
+          ...category,
+          value: `class-${index}`,
+          label: isLegendHidden ? "" : category.label,
+        };
+      }),
+    };
+  }
+  if (color.type !== "graduated" || !isLegendHidden) {
+    return color;
+  }
+  const { classification } = color;
+  return {
+    ...color,
+    // Manual breaks start as a copy of the ones computed from the data, so
+    // they can be the column's real values. Only their count is kept, which
+    // sets the number of classes.
+    classification:
+      classification.method === "manual"
+        ? {
+            method: "manual",
+            breaks: classification.breaks.map((_breakValue, index) => {
+              return index;
+            }),
+          }
+        : classification,
+    classLabels: color.classLabels.map(() => {
+      return undefined;
+    }),
+  };
+}
+
+/**
+ * Hides a layer's color values from the public page when its popup leaves the
+ * color column out, along with its legend's rows and bounds when that legend
+ * is hidden. Any other layer is returned as it is.
+ */
+function _withoutHiddenColorValues(layer: MapLayer.T): MapLayer.T {
   const { symbology } = layer;
-  if (
-    symbology.type === "heatmap" ||
-    symbology.color.type !== "categorical" ||
-    !isColorColumnHiddenFromPopup(layer)
-  ) {
+  if (symbology.type === "heatmap" || !isColorColumnHiddenFromPopup(layer)) {
     return layer;
   }
-  // A published feature carries its class number, so a category's real value
-  // would tell a reader what the feature's hidden value is. The page colors
-  // features by class number and never matches on the value. A visible legend
-  // keeps its labels and rows, because the page shows them. A hidden one is
-  // never drawn, and a row's label can be the category's real value, so both
-  // are removed. Do not use `MapLayerUpdates.withCategories` here: it clears
-  // the saved legend.
+  // A visible legend keeps its labels, rows, and bounds, because the page
+  // draws it. A hidden one is never drawn, and its rows and bounds can be the
+  // column's real values. Do not use `MapLayerUpdates.withLayerColor`
+  // here: it clears a visible legend too.
   const isLegendHidden = layer.legend.position === "hidden";
   return {
     ...layer,
-    legend: isLegendHidden ? { ...layer.legend, entries: [] } : layer.legend,
+    legend: isLegendHidden
+      ? { ...layer.legend, breaks: [], entries: [] }
+      : layer.legend,
     symbology: {
       ...symbology,
-      color: {
-        ...symbology.color,
-        categories: symbology.color.categories.map((category, index) => {
-          return {
-            ...category,
-            value: `class-${index}`,
-            label: isLegendHidden ? "" : category.label,
-          };
-        }),
-      },
+      color: _createPublicColor({ color: symbology.color, isLegendHidden }),
     },
   } as MapLayer.T;
 }
@@ -76,7 +112,7 @@ function _withoutHiddenCategoryValues(layer: MapLayer.T): MapLayer.T {
  */
 function _createPublicLayer(layer: MapLayer.T): MapLayer.T {
   const withoutSource = {
-    ..._withoutHiddenCategoryValues(layer),
+    ..._withoutHiddenColorValues(layer),
     source: {
       ...StructuredQuery.makeEmpty(),
       queryColumns: layer.source.queryColumns.map(_createPublicQueryColumn),
@@ -96,8 +132,8 @@ function _createPublicLayer(layer: MapLayer.T): MapLayer.T {
  * query column names the renderer resolves paint and popup columns through.
  * Each loses its data source, filters, joins, dataset column metadata,
  * displacement radius, and the category values of a color column its popup
- * leaves out, none of which the page has any reason to see. A hidden legend
- * also loses the names it gives those categories.
+ * leaves out, none of which the page has any reason to see. When that
+ * layer's legend is hidden too, its class labels and bounds are also lost.
  *
  * @param params The map config and the layers that were published.
  * @param params.config The map's config, with legends already baked in.
