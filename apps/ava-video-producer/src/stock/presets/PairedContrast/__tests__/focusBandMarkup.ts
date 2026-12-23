@@ -32,36 +32,34 @@ export function renderPairedContrast({
   );
 }
 
+type DrawStockThemedOptions = {
+  request: StockRequest;
+  frame: number;
+  themeId: string;
+  motion?: Readonly<Record<string, unknown>>;
+  semantic?: Readonly<Record<string, unknown>>;
+};
+
 /** Draws one stock graphic frame under a built-in theme for ink checks. */
 export function drawStockThemed({
   request,
   frame,
   themeId,
   motion,
-}: Readonly<{
-  request: StockRequest;
-  frame: number;
-  themeId: string;
-  motion?: Readonly<Record<string, unknown>>;
-}>): string {
+  semantic,
+}: Readonly<DrawStockThemedOptions>): string {
+  const patchedSemantic = {
+    ...semantic,
+    ...(motion === undefined
+      ? {}
+      : { motion: { ...motion, easingProfile: "authored" } }),
+  };
   const theme = VideoThemeSnapshots.fromLibrary({
     library: BUILT_IN_VIDEO_THEMES,
     themeId,
-    ...(motion === undefined
+    ...(Object.keys(patchedSemantic).length === 0
       ? {}
-      : {
-          patches: [
-            {
-              other: {
-                video: {
-                  semantic: {
-                    motion: { ...motion, easingProfile: "authored" },
-                  },
-                },
-              },
-            },
-          ],
-        }),
+      : { patches: [{ other: { video: { semantic: patchedSemantic } } }] }),
   });
   return renderToStaticMarkup(
     createElement(VideoThemeProvider, {

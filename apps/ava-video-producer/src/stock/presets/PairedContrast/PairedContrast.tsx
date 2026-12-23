@@ -15,10 +15,13 @@ export function PairedContrast({
   accent,
   input,
 }: Readonly<Props>): ReactNode {
-  const role = GraphicThemeHooks.useGraphicTokens().text.graphic.data;
+  const tokens = GraphicThemeHooks.useGraphicTokens();
+  const scales = GraphicThemeHooks.useGraphicShapeScales();
+  const role = tokens.text.graphic.data;
   const layout = getContrastRowLayout({
     ...getContrastLineCountsFromInput({ input, role }),
     lineHeight: role.lineHeight ?? 1.3,
+    strokeWidth: scales.stroke(tokens.stroke.default),
   });
   return (
     <g>

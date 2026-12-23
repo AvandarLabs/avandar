@@ -22,16 +22,19 @@ function _layout({
   rows,
   headingLines = 1,
   footerLines = 1,
+  strokeWidth = 2,
 }: Readonly<{
   rows: ContrastRowLineCounts[];
   headingLines?: number;
   footerLines?: number;
+  strokeWidth?: number;
 }>) {
   return getContrastRowLayout({
     rows,
     headingLines,
     footerLines,
     lineHeight: 1.3,
+    strokeWidth,
   });
 }
 
@@ -178,6 +181,45 @@ test("a two-line footer raises its baseline so it stays on canvas", () => {
   _close({ actual: layout.footer.baseline, expected: 572, label: "baseline" });
   _close({ actual: layout.footer.top, expected: 556, label: "footer top" });
   assert.ok(layout.footer.top > 554, "footer still clears the panel");
+});
+
+test("heavier strokes widen clearance so painted clearance holds", () => {
+  [2, 4].forEach((strokeWidth) => {
+    const layout = _layout({ rows: [SHORT, SHORT], strokeWidth });
+    _close({
+      actual: layout.clearance - strokeWidth / 2,
+      expected: 11,
+      label: `painted clearance basis at stroke ${strokeWidth}`,
+    });
+  });
+  const heavy = _layout({ rows: [SHORT, SHORT], strokeWidth: 4 });
+  _close({ actual: heavy.clearance, expected: 13, label: "heavy clearance" });
+});
+
+test("four-line rows keep bracket paint clear at line weight 1.25", () => {
+  const layout = _layout({
+    rows: [FOUR_LINE, FOUR_LINE, FOUR_LINE],
+    headingLines: 2,
+    strokeWidth: 2.5,
+  });
+  _close({ actual: layout.clearance, expected: 11.625, label: "clearance" });
+  layout.rows.forEach((row, index) => {
+    const followingRow = layout.rows[index + 1];
+    if (followingRow) {
+      assert.ok(
+        followingRow.bracketTop - row.bandBottom > 2.5,
+        `row ${index} band to bracket paint`,
+      );
+      assert.ok(
+        followingRow.bandTop - row.bracketBottom > 2.5,
+        `row ${index} bracket to band paint`,
+      );
+      assert.ok(
+        followingRow.bracketTop - row.bracketBottom > 2.5,
+        `row ${index} bracket to bracket paint`,
+      );
+    }
+  });
 });
 
 test("each band hugs its own row while the pitch uses the tallest", () => {

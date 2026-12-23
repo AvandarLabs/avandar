@@ -323,6 +323,32 @@ test("catalogue copy no longer promises an underline", () => {
   );
 });
 
+test("band and bracket paint stays clear at line weight 1.25", () => {
+  const spaced = textRegressionInputs.find(({ id }) => {
+    return id === "attribute-spaced";
+  });
+  assert.ok(spaced, "attribute-spaced fixture");
+  [FOUR_LINE_INPUT, spaced.input].forEach((input) => {
+    const markup = drawStockThemed({
+      request: { preset: "paired-contrast", input },
+      frame: 150,
+      themeId: "classic",
+      semantic: { stroke: { scale: 1.25 } },
+    });
+    assertBandClearance({ markup, input });
+  });
+});
+
+test("painted clearance holds at line weight 2", () => {
+  const markup = drawStockThemed({
+    request: { preset: "paired-contrast", input: DEFAULT_INPUT },
+    frame: 150,
+    themeId: "classic",
+    semantic: { stroke: { scale: 2 } },
+  });
+  assertBandClearance({ markup, input: DEFAULT_INPUT });
+});
+
 test("long latin rows render identically on backward seeks", () => {
   const frames = [0, 83, 115, 150, 179];
   const samples = frames.map((frame) => {
