@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useState } from "react";
 import { MapLayerUpdates } from "@/views/GisApp/layers/MapLayerUpdates/MapLayerUpdates";
 import { withQueryColumn } from "@/views/GisApp/layers/MapLayerUpdates/withQueryColumn";
 import type { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
@@ -25,8 +25,8 @@ type ProvisionalCategoriesState = Readonly<{
   ) => void;
   /** The layer with its unconfirmed switch applied, for display only. */
   displayedLayer: MapLayer.T;
-  /** Edits the layer after saving the unconfirmed switch into it. */
-  onConfirmedLayerChange: LayerChangeHandler;
+  /** Saves the picked category column, and no guessed one. */
+  onCategoryColumnChange: (column: QueryColumn.T) => void;
   /** Edits the unconfirmed switch if there is one, or else the layer. */
   onDisplayedLayerChange: LayerChangeHandler;
 }>;
@@ -75,17 +75,20 @@ export function useProvisionalCategories(
       ? stored
       : undefined;
   const displayedLayer = withProvisionalCategories({ layer, provisional });
-  const onConfirmedLayerChange = useCallback<LayerChangeHandler>(
-    (update) => {
-      setStored(undefined);
-      onLayerChange((current) => {
-        return update(
-          withProvisionalCategories({ layer: current, provisional }),
-        );
+  const onCategoryColumnChange = (column: QueryColumn.T): void => {
+    setStored(undefined);
+    onLayerChange((current) => {
+      // The picked column replaces the guess before anything is saved. A
+      // guessed column added to the query would be published with the map.
+      return MapLayerUpdates.withCategoryColumn({
+        layer: withProvisionalCategories({
+          layer: current,
+          provisional: provisional ? { ...provisional, column } : undefined,
+        }),
+        column,
       });
-    },
-    [onLayerChange, provisional],
-  );
+    });
+  };
   const onDisplayedLayerChange: LayerChangeHandler = (update) => {
     if (!provisional) {
       onLayerChange(update);
@@ -103,7 +106,7 @@ export function useProvisionalCategories(
     provisionalCategories: provisional,
     setProvisionalCategories: setStored,
     displayedLayer,
-    onConfirmedLayerChange,
+    onCategoryColumnChange,
     onDisplayedLayerChange,
   };
 }

@@ -53,7 +53,7 @@ function _getManualBreaks(
 
 function _renderModeControls(options: ModeControlsOptions): ReactNode {
   const { props, color, isPlacesLayer, controller } = options;
-  const { displayedLayer: layer, onConfirmedLayerChange } = controller;
+  const { displayedLayer: layer } = controller;
   if (color.type === "graduated") {
     return (
       <GraduatedControls
@@ -61,7 +61,7 @@ function _renderModeControls(options: ModeControlsOptions): ReactNode {
         color={color}
         manualBreaks={_getManualBreaks({ layer, color })}
         classifiedValueDomain={props.classifiedValueDomain}
-        onLayerChange={onConfirmedLayerChange}
+        onLayerChange={props.onLayerChange}
       />
     );
   }
@@ -72,7 +72,8 @@ function _renderModeControls(options: ModeControlsOptions): ReactNode {
         isPlacesLayer={isPlacesLayer}
         isAwaitingDefaultColumn={controller.isAwaitingDefaultColumn}
         isAggregated={props.isAggregated}
-        onLayerChange={onConfirmedLayerChange}
+        onColumnChange={controller.onCategoryColumnChange}
+        onLayerChange={props.onLayerChange}
       />
     );
   }

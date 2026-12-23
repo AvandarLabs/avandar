@@ -31,6 +31,8 @@ type Props = {
   isAwaitingDefaultColumn?: boolean;
   /** Undefined until the layer's data shows whether points are aggregated. */
   isAggregated?: boolean;
+  /** Saves a column picked for the categories. */
+  onColumnChange: (column: QueryColumn.T) => void;
   onLayerChange: LayerChangeHandler;
 };
 
@@ -365,7 +367,7 @@ export function CategoricalControls(props: Readonly<Props>): ReactNode {
           layer={layer}
           selectedColumnId={state.color.value.column}
           isPlacesLayer={state.isPlacesLayer}
-          onLayerChange={onLayerChange}
+          onColumnChange={props.onColumnChange}
         />
       )}
       {body}

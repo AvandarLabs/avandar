@@ -1,10 +1,8 @@
 import { useLingui } from "@lingui/react/macro";
 import { Select } from "@mantine/core";
 import { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
-import { MapLayerUpdates } from "@/views/GisApp/layers/MapLayerUpdates/MapLayerUpdates";
 import { getCategoricalLayerColumns } from "@/views/GisApp/panels/LayerInspector/ClassificationEditor/getCategoricalLayerColumns/getCategoricalLayerColumns";
 import type { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
-import type { LayerChangeHandler } from "@/views/GisApp/panels/LayerInspector/LayerInspector";
 import type { ComboboxData } from "@mantine/core";
 import type { ReactNode } from "react";
 
@@ -12,7 +10,8 @@ type Props = {
   layer: MapLayer.T;
   selectedColumnId: QueryColumn.Id;
   isPlacesLayer?: boolean;
-  onLayerChange: LayerChangeHandler;
+  /** Called with the picked column, including the one already shown. */
+  onColumnChange: (column: QueryColumn.T) => void;
 };
 
 function _toSelectOption(column: QueryColumn.T): {
@@ -25,25 +24,6 @@ function _toSelectOption(column: QueryColumn.T): {
   };
 }
 
-function _applyColumnSelection(
-  options: Readonly<{
-    nextColumnId: string;
-    allColumns: readonly QueryColumn.T[];
-    onLayerChange: LayerChangeHandler;
-  }>,
-): void {
-  const { nextColumnId, allColumns, onLayerChange } = options;
-  const column = allColumns.find((candidate) => {
-    return candidate.id === nextColumnId;
-  });
-  if (!column) {
-    return;
-  }
-  onLayerChange((current) => {
-    return MapLayerUpdates.withCategoryColumn({ layer: current, column });
-  });
-}
-
 /**
  * Column picker for categorical classification, listing text columns first
  * and showing group headings only when both Text and Other groups exist.
@@ -54,7 +34,7 @@ export function CategoricalColumnSelect({
   layer,
   selectedColumnId,
   isPlacesLayer,
-  onLayerChange,
+  onColumnChange,
 }: Readonly<Props>): ReactNode {
   const { t } = useLingui();
   const { textColumns, otherColumns, allColumns } = getCategoricalLayerColumns(
@@ -79,7 +59,12 @@ export function CategoricalColumnSelect({
       // Not `onChange`, which stays silent when the shown option is picked.
       // Picking a suggested column confirms it, so that must be reported.
       onOptionSubmit={(nextColumnId) => {
-        _applyColumnSelection({ nextColumnId, allColumns, onLayerChange });
+        const column = allColumns.find((candidate) => {
+          return candidate.id === nextColumnId;
+        });
+        if (column) {
+          onColumnChange(column);
+        }
       }}
     />
   );

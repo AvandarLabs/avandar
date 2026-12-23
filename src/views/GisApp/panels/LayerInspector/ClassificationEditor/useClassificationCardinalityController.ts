@@ -38,7 +38,7 @@ export type ClassificationCardinalityController = Readonly<{
   onProvisionalCategoriesChange: (
     provisional: ProvisionalCategories | undefined,
   ) => void;
-  onConfirmedLayerChange: LayerChangeHandler;
+  onCategoryColumnChange: (column: QueryColumn.T) => void;
   onDisplayedLayerChange: LayerChangeHandler;
 }>;
 
@@ -222,7 +222,7 @@ export function useClassificationCardinalityController(
       provisionalCategories !== undefined || needsLegacyRebind,
     displayedLayer: provisionalState.displayedLayer,
     onProvisionalCategoriesChange: setProvisionalCategories,
-    onConfirmedLayerChange: provisionalState.onConfirmedLayerChange,
+    onCategoryColumnChange: provisionalState.onCategoryColumnChange,
     onDisplayedLayerChange: provisionalState.onDisplayedLayerChange,
   };
 }
