@@ -127,13 +127,13 @@ export const LEGACY_TEXT_RULES: Record<
       id: "fixed-text-slot-2",
       paths: ["mappings.*.target"],
       description:
-        "The effective scoped theme must fit the actual painted role and size. The historical classic reference uses Courier at 17px with a width limit of 152px. Sum ceil(fontSize * advance) per Unicode code point. Courier ASCII and right-arrow advances are 0.601em, all others 1.1em.",
+        "The effective scoped theme must fit the actual painted role and size. The historical classic reference uses Courier at 17px with a width limit of 154px. Sum ceil(fontSize * advance) per Unicode code point. Courier ASCII and right-arrow advances are 0.601em, all others 1.1em.",
     },
     {
       id: "fixed-text-slot-3",
       paths: ["mappings.*.type"],
       description:
-        "The effective scoped theme must fit the actual painted role and size. The historical classic reference uses Courier at 12px with a width limit of 60px. Sum ceil(fontSize * advance) per Unicode code point. Courier ASCII and right-arrow advances are 0.601em, all others 1.1em.",
+        "The effective scoped theme must fit the actual painted role and size. The historical classic reference uses Courier at 12px with a width limit of 70px. Sum ceil(fontSize * advance) per Unicode code point. Courier ASCII and right-arrow advances are 0.601em, all others 1.1em.",
     },
     {
       id: "fixed-text-slot-4",

@@ -3,10 +3,7 @@ import { Arrive } from "../../../graphics-common/Arrive/Arrive";
 import { DrawPath } from "../../../graphics-common/DrawPath";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { FieldRow } from "../FieldRow";
-import {
-  COMPLETED_RAIL_FACTOR,
-  SOURCE_ROW_CUE,
-} from "../SchemaMapping.constants";
+import { SOURCE_ROW_CUE } from "../SchemaMapping.constants";
 import type { SourceMappingFieldData } from "./MappingRow.types";
 import type { ReactNode } from "react";
 
@@ -23,8 +20,7 @@ export function SourceMappingField(options: Readonly<Props>): ReactNode {
     easing: motion.entrance.easing,
   });
   const edgeOpacity =
-    options.style.edgeAlpha *
-    (1 - (1 - COMPLETED_RAIL_FACTOR) * quiet);
+    options.style.edgeAlpha * (1 - (1 - tokens.alpha.dimmed) * quiet);
   const portColor =
     options.frame >= options.highlightAt
       ? options.color

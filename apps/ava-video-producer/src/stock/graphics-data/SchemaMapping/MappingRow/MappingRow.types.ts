@@ -31,10 +31,6 @@ export type TargetMappingFieldData = {
   row: MappingContent;
   y: number;
   color: MappingRowColor;
-  highlightAt: number;
-  traceAt: number;
-  traceDuration: number;
-  contactAt: number;
   isComplete: boolean;
 };
 /** Rendering data shared within MappingRow. */
@@ -52,11 +48,10 @@ export type SourceMappingFieldData = {
   traceAt: number;
   traceDuration: number;
   contactAt: number;
-  isComplete: boolean;
 };
 /** Rendering data shared within MappingRow. */
 export type GetMappingRowYStateOptions = {
-  count?: Props["count"];
+  count: Props["count"];
   index: Props["index"];
   frame: Props["frame"];
   accent: Props["accent"];

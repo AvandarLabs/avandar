@@ -51,7 +51,5 @@ export const THREE_ROW_HIGHLIGHT_STEP = 11;
 export const TRACE_OFFSET = 4;
 /** Content frames a trace takes, before tempo scaling. */
 export const TRACE_DURATION = 11;
-/** Opacity factor a completed rail settles to once its row is done. */
-export const COMPLETED_RAIL_FACTOR = 0.6;
 /** Vertical baseline of the schema mapping caption. */
 export const CAPTION_Y = 553;

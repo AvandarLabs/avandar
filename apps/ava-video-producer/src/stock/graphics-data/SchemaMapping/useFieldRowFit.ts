@@ -14,7 +14,7 @@ import type { TextFitHint } from "../../textFit/textFit.types";
 const CLASSIC_REFERENCE = {
   source: { fontId: "courier", fontSize: 17, width: 240 },
   target: { fontId: "courier", fontSize: 17, width: TARGET_NAME_SLOT_WIDTH },
-  type: { fontId: "arial", fontSize: 16, width: TYPE_SLOT_WIDTH },
+  type: { fontId: "courier", fontSize: 12, width: TYPE_SLOT_WIDTH },
 } as const;
 
 function _getBoundsFromField({

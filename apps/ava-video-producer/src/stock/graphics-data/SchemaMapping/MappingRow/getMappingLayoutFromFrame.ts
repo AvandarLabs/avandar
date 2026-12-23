@@ -20,7 +20,7 @@ import type {
  * highlights on a compressed step so its last trace seats by f77.
  */
 export function getMappingLayoutFromFrame({
-  count = 4,
+  count,
   index,
   frame,
   accent,
