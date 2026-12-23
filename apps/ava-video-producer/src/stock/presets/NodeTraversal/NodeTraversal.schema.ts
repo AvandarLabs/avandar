@@ -7,11 +7,9 @@ const nodeSchema = z.strictObject({
   y: z.number().min(110).max(464),
   label: createLabelSchema({
     maxLength: 12,
-    bounds: { fontSize: 18, width: 150 },
   }),
   detail: createLabelSchema({
     maxLength: 24,
-    bounds: { fontSize: 12, width: 170 },
   }).optional(),
 }) satisfies z.ZodType;
 const edgeSchema: z.ZodTuple<[z.ZodNumber, z.ZodNumber], null> = z.tuple([
@@ -19,7 +17,7 @@ const edgeSchema: z.ZodTuple<[z.ZodNumber, z.ZodNumber], null> = z.tuple([
   z.number().int().min(0).max(6),
 ]);
 
-/** Strict authored content within the fixed NodeTraversal layout. */
+/** Font-independent content semantics for themed traversal validation. */
 export const nodeTraversalInputSchema = z
   .strictObject({
     nodes: z.array(nodeSchema).min(2).max(7),

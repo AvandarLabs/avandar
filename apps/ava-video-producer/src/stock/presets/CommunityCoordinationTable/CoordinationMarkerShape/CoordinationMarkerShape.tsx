@@ -1,5 +1,6 @@
 import { SketchedShape } from "../../../primitives/SketchedShape";
 import { StockRect } from "../../../primitives/StockRect";
+import { CoordinationTeamOrdinal } from "../CoordinationTeamOrdinal/CoordinationTeamOrdinal";
 import type { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { Input } from "../CommunityCoordinationTable.schema";
 import type { getCoordinationPlaceColorFromIndex } from "../getCoordinationPlaceColorFromIndex";
@@ -8,6 +9,7 @@ import type { ReactNode } from "react";
 
 type Props = {
   input: Input;
+  index: number;
   x: ReturnType<typeof getTeamMarkerPoseFromInputAndFrame>["x"];
   y: ReturnType<typeof getTeamMarkerPoseFromInputAndFrame>["y"];
   tokens: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>;
@@ -15,18 +17,40 @@ type Props = {
   scales: ReturnType<typeof GraphicThemeHooks.useGraphicShapeScales>;
 };
 
+function _getMarkerContainer({
+  box,
+  radius,
+  strokeWidth,
+}: Readonly<{
+  box: { x: number; y: number; width: number; height: number };
+  radius: number;
+  strokeWidth: number;
+}>) {
+  return {
+    left: box.x,
+    top: box.y,
+    width: box.width,
+    height: box.height,
+    radius,
+    stroke: strokeWidth / 2,
+  };
+}
+
 /** Renders the outline with authored geometry. */
-export function CoordinationMarkerShape({
-  input,
-  x,
-  y,
-  tokens,
-  color,
-  scales,
-}: Readonly<Props>): ReactNode {
+export function CoordinationMarkerShape(props: Readonly<Props>): ReactNode {
+  const { input, index, x, y, tokens, color, scales } = props;
+  const isFlag = input.markerStyle === "flags";
+  const box = {
+    x: x - (isFlag ? 6 : 7),
+    y: y - 9,
+    width: isFlag ? 13 : 14,
+    height: isFlag ? 16 : 18,
+  };
+  const radius = isFlag ? 0 : scales.corner(tokens.corner.chip);
+  const strokeWidth = scales.stroke(tokens.stroke.default);
   return (
     <>
-      {input.markerStyle === "flags" ? (
+      {isFlag ? (
         <SketchedShape
           shape={{
             kind: "path",
@@ -35,20 +59,21 @@ export function CoordinationMarkerShape({
           profile={tokens.sketch.shape}
           fill={tokens.color.surface}
           stroke={color}
-          strokeWidth={scales.stroke(tokens.stroke.default)}
+          strokeWidth={strokeWidth}
         />
       ) : (
         <StockRect
-          x={x - 7}
-          y={y - 9}
-          width={14}
-          height={18}
-          rx={scales.corner(tokens.corner.chip)}
+          {...box}
+          rx={radius}
           fill={tokens.color.surface}
           stroke={color}
-          strokeWidth={scales.stroke(tokens.stroke.default)}
+          strokeWidth={strokeWidth}
         />
       )}
+      <CoordinationTeamOrdinal
+        {...{ index, tokens, x, y }}
+        container={_getMarkerContainer({ box, radius, strokeWidth })}
+      />
     </>
   );
 }

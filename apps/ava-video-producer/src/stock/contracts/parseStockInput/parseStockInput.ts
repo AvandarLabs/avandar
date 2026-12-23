@@ -1,7 +1,19 @@
 import { stockContracts } from "../../registry/stockContracts";
 import { makeStockDataFromContract } from "../makeStockDataFromContract/makeStockDataFromContract";
-import type { StockInputByPreset, StockPresetId } from "../StockContract.types";
+import type {
+  StockContract,
+  StockInputByPreset,
+  StockPresetId,
+} from "../StockContract.types";
 import type { z } from "zod";
+
+/**
+ * A preset and optional unvalidated input. Omission selects its full default.
+ */
+export type ParseStockInputOptions<Id extends StockPresetId> = Readonly<{
+  preset: Id;
+  rawInput?: unknown;
+}>;
 
 function _formatStockInputIssues(
   options: Readonly<{
@@ -21,19 +33,18 @@ function _formatStockInputIssues(
 
 /**
  * Validates a complete authored input or returns an independent full example.
+ * Validates structure only.
  */
 export function parseStockInput<Id extends StockPresetId>({
   preset,
   rawInput,
-}: Readonly<{ preset: Id; rawInput?: unknown }>): StockInputByPreset[Id];
+}: ParseStockInputOptions<Id>): StockInputByPreset[Id];
 export function parseStockInput({
   preset,
   rawInput,
-}: Readonly<{
-  preset: StockPresetId;
-  rawInput?: unknown;
-}>): StockInputByPreset[StockPresetId] {
-  const contract = stockContracts[preset];
+}: ParseStockInputOptions<StockPresetId>): StockInputByPreset[StockPresetId] {
+  const contract: StockContract<StockInputByPreset[StockPresetId]> =
+    stockContracts[preset];
   const candidate =
     rawInput === undefined
       ? makeStockDataFromContract(contract).defaultInput

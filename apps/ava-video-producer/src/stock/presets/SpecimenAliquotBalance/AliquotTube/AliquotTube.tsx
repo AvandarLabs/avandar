@@ -2,6 +2,7 @@ import { SketchedShape } from "../../../primitives/SketchedShape";
 import { AliquotTubeLabels } from "../AliquotTubeLabels";
 import { AliquotTubeOutline } from "./AliquotTubeOutline";
 import { useAliquotTubePresentation } from "./useAliquotTubePresentation";
+import type { AnimatedVolume } from "../getAliquotAnimation";
 import type { Input } from "../SpecimenAliquotBalance.schema.ts";
 import type { ReactNode } from "react";
 
@@ -9,7 +10,8 @@ type Props = {
   tube: Input["parent"];
   parentId: string;
   x: number;
-  volume: number;
+  volume: AnimatedVolume;
+  fieldPath: ReadonlyArray<string | number>;
   showIdentity: boolean;
   accent: string;
   isChild?: boolean;
@@ -18,7 +20,8 @@ type Props = {
  * Equal-width tubes encode the same material scale, including empty parents.
  */
 export function AliquotTube(props: Readonly<Props>): ReactNode {
-  const presentation = useAliquotTubePresentation(props);
+  const volume = props.volume.value;
+  const presentation = useAliquotTubePresentation({ ...props, volume });
 
   return (
     <g>
@@ -37,9 +40,9 @@ export function AliquotTube(props: Readonly<Props>): ReactNode {
         data-liquid-id={props.tube.id}
         data-parent-id={props.parentId}
         x={props.x - 20}
-        y={270 - props.volume * 9}
+        y={270 - volume * 9}
         width={40}
-        height={props.volume * 9}
+        height={volume * 9}
         fill={props.accent}
         opacity={presentation.atomic.opacity["70"]}
       />
@@ -53,6 +56,7 @@ export function AliquotTube(props: Readonly<Props>): ReactNode {
         tube={props.tube}
         x={props.x}
         volume={props.volume}
+        fieldPath={props.fieldPath}
         showIdentity={props.showIdentity}
       />
     </g>

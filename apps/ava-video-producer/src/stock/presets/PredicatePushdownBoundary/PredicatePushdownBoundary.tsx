@@ -12,6 +12,16 @@ type Props = GraphicProps & {
   input: Input;
 };
 const INTRO_FRAMES = 12;
+const BOUNDARY_FITS = [
+  { slotId: "copy.context", fieldPath: ["copy", "context"] },
+  { slotId: "copy.source", fieldPath: ["copy", "source"] },
+  { slotId: "copy.result", fieldPath: ["copy", "result"] },
+  { slotId: "labels.source", fieldPath: ["labels", "source"] },
+  {
+    slotId: "labels.destination",
+    fieldPath: ["labels", "destination"],
+  },
+];
 /** Source gates filter row copies before they cross a transfer boundary. */
 export function PredicatePushdownBoundary({
   frame,
@@ -28,6 +38,7 @@ export function PredicatePushdownBoundary({
   return (
     <g opacity={motion.ramp(frame, 0, motion.scale(INTRO_FRAMES))}>
       <LabelSlots
+        fits={BOUNDARY_FITS}
         labels={[
           [input.copy.context, 48, 28, 864, 14, 1],
           [input.copy.source, 48, 55, 400, 12, 3],

@@ -62,7 +62,7 @@ export function ClinicPeople({
               size={25}
               color={person.slotId === null ? tokens.color.highlight : accent}
             />
-            <ClinicPersonLabel {...{ person, x, y }} />
+            <ClinicPersonLabel {...{ person, x, y, index }} />
           </g>
         );
       })}

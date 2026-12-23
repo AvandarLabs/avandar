@@ -15,6 +15,16 @@ export function InvalidTableQuarantineLabels({
 }: Readonly<Props>): ReactNode {
   return (
     <LabelSlots
+      fits={[
+        {
+          slotId: readable ? "labels.readable.side" : "labels.blocked",
+          fieldPath: ["labels", readable ? "readable" : "blocked"],
+        },
+        {
+          slotId: readable ? "labels.readable.heading" : "labels.invalid",
+          fieldPath: ["labels", readable ? "readable" : "invalid"],
+        },
+      ]}
       labels={[
         [
           readable ? input.labels.readable : input.labels.blocked,

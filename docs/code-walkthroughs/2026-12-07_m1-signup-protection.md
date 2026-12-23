@@ -187,7 +187,7 @@ WARNING:  auth_hook__before_user_created failed open: relation "private.disposab
 WARNING:  auth_hook__before_user_created failed open: canceling statement due to statement timeout
 ```
 
-What the hook<sup>G3</sup> covers is set by Supabase Auth, not by this code. `docs/signup-protection.md` records that Auth runs it whenever it creates a user for a sign-up, an invite, an OAuth sign-in, or a magic link, and not when an admin creates a user. The design spec, `docs/superpowers/specs/2026-12-07-signup-protection-design.md`, adds that Auth skips it when the address already has an account.
+What the hook<sup>G3</sup> covers is set by Supabase Auth, not by this code. `docs/signup-protection.md` records that Auth runs it whenever it creates a user for a sign-up, an invite, an OAuth sign-in, or a magic link, and not when an admin creates a user. The design spec, `docs/archive/2026-12-07-signup-protection-design.md`, adds that Auth skips it when the address already has an account.
 
 ### 4.3 Only the role Supabase Auth connects as can call the sign-up hook, and no Data API role can read the domain list
 

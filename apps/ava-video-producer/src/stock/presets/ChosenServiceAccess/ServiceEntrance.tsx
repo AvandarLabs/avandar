@@ -38,7 +38,7 @@ export function ServiceEntrance({
       : `M${x - 30 + change * 94} 356 h60 v-38 h-60 Z`;
   return (
     <g>
-      <ServiceEntranceLabel {...{ service, input, x }} />
+      <ServiceEntranceLabel {...{ service, input, x, index }} />
       <ServiceDoorFrame
         {...{ service, accent, tokens, scales, x, selected, change }}
         threshold={threshold}

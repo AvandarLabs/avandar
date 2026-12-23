@@ -11,6 +11,7 @@ export function HandoverAcknowledgement({
   input,
   frame,
   accent,
+  container,
 }: Readonly<Props>): ReactNode {
   const motion = GraphicThemeHooks.useGraphicMotion();
   return (
@@ -19,6 +20,11 @@ export function HandoverAcknowledgement({
       data-acknowledgement={input.acknowledgementMark}
     >
       <FitText
+        fit={{
+          slotId: "receiptLabels.acknowledgement",
+          fieldPath: ["receiptLabels", "acknowledgement"],
+          container,
+        }}
         text={input.receiptLabels.acknowledgement}
         x={718}
         y={510}
@@ -28,7 +34,11 @@ export function HandoverAcknowledgement({
         normalizeWhitespace
         breakLongWords
       />
-      <AcknowledgementMark input={input} accent={accent} />
+      <AcknowledgementMark
+        input={input}
+        accent={accent}
+        container={container}
+      />
     </g>
   );
 }

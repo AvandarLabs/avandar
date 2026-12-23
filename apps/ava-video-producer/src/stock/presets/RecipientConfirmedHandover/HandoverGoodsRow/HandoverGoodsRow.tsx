@@ -8,18 +8,18 @@ import type { ReactNode } from "react";
 
 type Props = { input: Input; index: number; frame: number; accent: string };
 /** One offered-good row preserves its full units and optional quantity list. */
-export function HandoverGoodsRow({
-  input,
-  index,
-  frame,
-  accent,
-}: Readonly<Props>): ReactNode {
+export function HandoverGoodsRow(props: Readonly<Props>): ReactNode {
+  const { input, index, frame, accent } = props;
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
   const content = input.contents[index];
   return (
     <g>
       <FitText
+        fit={{
+          slotId: `contents.${index}.label`,
+          fieldPath: ["contents", index, "label"],
+        }}
         text={content.label}
         x={40}
         y={182 + index * 80}

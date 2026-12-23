@@ -11,6 +11,11 @@ type Props = Readonly<{
   frame: number;
   accent: string;
 }>;
+const MERGE_NODE_COPY_FIT = {
+  slotId: "displayCopy.merge",
+  fieldPath: ["displayCopy", "merge"],
+} as const;
+
 /** The node where every source edge meets, with its glyph and label. */
 export function MergeNode({ frame, accent }: Props): ReactNode {
   const style = GraphicThemeHooks.useGraphicProps({
@@ -43,7 +48,13 @@ export function MergeNode({ frame, accent }: Props): ReactNode {
         strokeLinecap="round"
         strokeLinejoin="round"
       />
-      <Text role="note" x={MERGE.x} y={394} anchor="middle">
+      <Text
+        role="note"
+        x={MERGE.x}
+        y={394}
+        anchor="middle"
+        fit={MERGE_NODE_COPY_FIT}
+      >
         {getStockDisplayCopyFromDescriptor({
           descriptor: LEGACY_DISPLAY_COPY["source-merge"].merge,
         })}

@@ -10,6 +10,7 @@ export function OutsideCaption({ frame, input }: Readonly<Props>): ReactNode {
     <>
       <g data-outside-caption="true" opacity={motion.reveal(frame, 108)}>
         <FitText
+          fit={{ slotId: "outsideLabel", fieldPath: ["outsideLabel"] }}
           text={input.outsideLabel}
           x={480}
           y={552}

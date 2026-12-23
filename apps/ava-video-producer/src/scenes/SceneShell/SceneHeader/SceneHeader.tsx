@@ -1,8 +1,8 @@
-import { TextLayout } from "../../layout/TextLayout";
 import { TextReveal } from "../../TextReveal/TextReveal";
 import { SceneKicker } from "../SceneKicker/SceneKicker";
 import { SceneTitle } from "../SceneTitle/SceneTitle";
 import css from "./SceneHeader.module.css";
+import { SceneHeaderLayout } from "./SceneHeaderLayout";
 import type { useVideoMotion } from "../../../videoTheme/useVideoMotion";
 import type {
   useVideoTheme,
@@ -44,13 +44,7 @@ export function SceneHeader({
     display: headingReveal?.mode === "wipe" ? "inline-block" : "block",
   };
   const titleSize = title
-    ? TextLayout.fitTextLines({
-        lines: [title],
-        width: width * 0.88,
-        height: 74,
-        requested: heading.fontSize,
-        minimum: TITLE_MIN_FONT_SIZE,
-      }).fontSize
+    ? SceneHeaderLayout.fitTitle({ title, width, text: tokens.text }).fontSize
     : heading.fontSize;
 
   return (
@@ -64,6 +58,3 @@ export function SceneHeader({
     </header>
   );
 }
-
-/** The smallest fitted scene title, in pixels. */
-const TITLE_MIN_FONT_SIZE = 32;

@@ -20,12 +20,12 @@ function _getSocketStatus({
   input: Input;
   frame: number;
   installation: number;
-}>): string {
+}>) {
   return installation === 1
-    ? input.copy.installed
+    ? "installed"
     : input.installation.choice === "defer" && frame >= 56
-      ? input.copy.deferred
-      : input.copy.emptySocket;
+      ? "deferred"
+      : "emptySocket";
 }
 
 /** A single utility approaches and enters only the authored install socket. */
@@ -42,11 +42,7 @@ export function UtilitySocket({
     input.installation.choice === "install"
       ? motion.ramp(frame, 56, motion.scale(34), motion.travel.easing)
       : 0;
-  const y = Motion.mix({
-    t: installation,
-    from: 78,
-    to: 197,
-  });
+  const y = Motion.mix({ t: installation, from: 78, to: 197 });
   const status = _getSocketStatus({ input, frame, installation });
   return (
     <g>
@@ -70,7 +66,10 @@ export function UtilitySocket({
           <UtilityModule {...{ input, y, accent }} />
         </g>
       ) : null}
-      <LabelSlots labels={[[status, 500, 317, 395, 12, 3]]} />
+      <LabelSlots
+        fits={[{ slotId: `copy.${status}`, fieldPath: ["copy", status] }]}
+        labels={[[input.copy[status], 500, 317, 395, 12, 3]]}
+      />
     </g>
   );
 }

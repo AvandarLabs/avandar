@@ -17,6 +17,7 @@ export type Props = {
 /** Rendering data shared within PipelineStage. */
 export type StagePanelData = {
   stage: Props["stage"];
+  frame: Props["frame"];
   index: Props["index"];
   accent: Props["accent"];
   active: Props["active"];

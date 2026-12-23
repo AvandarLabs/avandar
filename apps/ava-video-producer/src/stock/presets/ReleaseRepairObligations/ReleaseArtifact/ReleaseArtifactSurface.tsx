@@ -1,5 +1,6 @@
 import { LabelSlots } from "../../../primitives/LabelSlots/LabelSlots";
 import { StockRect } from "../../../primitives/StockRect";
+import { getReleasePage } from "./getReleasePage";
 import type { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { Input } from "../ReleaseRepairObligations.schema";
 import type { ReactNode } from "react";
@@ -19,29 +20,47 @@ type Props = {
   scales: ReturnType<typeof GraphicThemeHooks.useGraphicShapeScales>;
 };
 
-/** The guide artifact's corner, before the theme's corner style. */
-const GUIDE_CORNER = 3;
+function _getHeaderFits({
+  container,
+  unsupportedGeometry,
+}: Readonly<{
+  container: ReturnType<typeof getReleasePage>["container"];
+  unsupportedGeometry: "rough-pill" | undefined;
+}>): Parameters<typeof LabelSlots>[0]["fits"] {
+  return [
+    {
+      slotId: "artifact.label",
+      fieldPath: ["artifact", "label"],
+      container,
+      unsupportedGeometry,
+    },
+    {
+      slotId: "labels.limitations",
+      fieldPath: ["labels", "limitations"],
+      container,
+      unsupportedGeometry,
+    },
+  ];
+}
 
 /** Renders the release artifact surface in authored paint order. */
 export function ReleaseArtifactSurface(options: Readonly<Props>): ReactNode {
+  const { rect, radius, strokeWidth, container } = getReleasePage(options);
+  const unsupportedGeometry = options.tokens.sketch.box.roughness
+    ? "rough-pill"
+    : undefined;
   return (
     <>
       <StockRect
         data-release-artifact={options.input.artifact.kind}
-        x={options.artifactX}
-        y={100}
-        width={300}
-        height={298}
-        rx={options.scales.corner(
-          options.input.artifact.kind === "guide"
-            ? GUIDE_CORNER
-            : options.tokens.corner.panel,
-        )}
+        {...rect}
+        rx={radius}
         stroke={options.accent}
-        strokeWidth={options.scales.stroke(options.tokens.stroke.default)}
+        strokeWidth={strokeWidth}
         fill={options.tokens.color.surface}
       />
       <LabelSlots
+        fits={_getHeaderFits({ container, unsupportedGeometry })}
         labels={[
           [
             options.input.artifact.label,

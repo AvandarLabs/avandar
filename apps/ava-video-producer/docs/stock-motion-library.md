@@ -152,7 +152,8 @@ are checked by the runtime schema. Structural JSON Schema does not replace them.
 
 `parseStockInput(preset, rawInput?)` reports failures with the preset and
 dot-separated input path. `stockRequestSchema` validates the strict envelope and
-reports content failures under `input`. Unknown fields/presets, invalid version
+reports each content failure at its own `input.<path>`, the same paths a
+storyboard reports. Unknown fields/presets, invalid version
 or palette values and bad content are errors. Supplied authored copy is retained
 exactly; the renderer does not infer or complete missing facts.
 
@@ -316,7 +317,7 @@ privacy guarantees or factual outcomes. Their precise limits remain preset-local
 Exact-match data can use amber underlined whitespace marks: space `·`, tab `⇥`,
 line break `↵`, carriage return `␍` and fallback `␣`. Literal marker glyphs remain
 ordinary text. Raw input, accessible text, data attributes and equality stay
-unchanged. `LiteralDataText` remains fixed 12px single-line text. The cache-cell
+unchanged. `LiteralDataText` remains single-line text at the data role size (12px in classic). Its generic profile measures visible markers and explicit source-font underlines through the shared literal slot policy. The cache-cell
 wrapper alone may split <=16-character raw cells after eight whole graphemes
 into two lines, preserving exact concatenated raw values and cell identities.
 
@@ -510,3 +511,26 @@ R68 is satisfied: the strict three-file local diff and the complete 169-preset c
 R69 keeps exact raw reports, callback/clock traces, session/capture material and full original-report envelopes ignored and in Downloads mirrors. Durable records retain compact per-preset/candidate outcomes, all findings/dispositions/narrative limits and source/configuration/media/report hashes with local evidence pointers. A fresh clone cannot inspect local pixels/session files directly. No original local evidence was deleted.
 
 See [current scoped verification](motion-atlas/implementation-sampling-correction-controller-verification.json) and its linked compact continuity/delivery records.
+
+### Text fit in the coordinate and map presets
+
+`coordinate-frame-registration`, `coordinate-quality-triage`, `map-cluster-unfold`,
+`choropleth-class-breaks`, `kernel-density-spread` and `proportional-symbol-area` check
+their text where they paint it, like every stock preset (see
+[stock text fit](font-system/paint-measured-conversion.md)). Their schemas do not measure
+text. What is particular to them:
+
+- Raw numbers that Classic never bounded, such as axis ends, keys and counts, stay
+  unbounded under Classic.
+- Triage coordinate strings keep `LabelSlots` normalization. Map member IDs keep the
+  `LiteralDataText` marker and underline policy.
+- Animated counts list the states they can take in `envelopeTexts`. The kernel radius
+  keeps only the few strings with the widest measured extremes. It covers finite positive
+  ranges in `[1e-6, 1e21)` and reports `unsupported-numeric-domain` outside them.
+- Under a curated theme, text inside or next to a rough box or shape reports `unsupported-geometry`.
+- A pill, badge, chip, hub or card outline takes room from its label's box only if it
+  paints something: a stroke whose opacity or colour alpha is 0 takes none.
+- Under a curated theme, the moving row tokens in `coordinate-quality-triage` report
+  `unsupported-geometry` whenever the travel curve can leave 0 to 1, and the message names
+  the curve.
+- Neighbouring text and shapes are not checked.

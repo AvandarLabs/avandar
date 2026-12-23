@@ -20,6 +20,10 @@ export function ReleaseRepairObligations(props: Readonly<Props>): ReactNode {
       <ReleaseRecipientBay {...presentation} />
       <g opacity={presentation.motion.reveal(props.frame, 12)}>
         <LabelSlots
+          fits={[
+            { slotId: "labels.resolved", fieldPath: ["labels", "resolved"] },
+            { slotId: "labels.open", fieldPath: ["labels", "open"] },
+          ]}
           labels={[
             [props.input.labels.resolved, 60, 35, 200, 12, 3],
             [props.input.labels.open, 300, 35, 200, 12, 3],

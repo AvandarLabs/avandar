@@ -31,6 +31,7 @@ export function finishTypeStyleFromFields(
     fontFamily: VIDEO_FONT_REGISTRY[fontId].stack,
     fontSize: fields.size,
     fontWeight: fields.weight,
+    ...(fields.style === undefined ? {} : { fontStyle: fields.style }),
     ...(fields.lineHeight === undefined
       ? {}
       : { lineHeight: fields.lineHeight }),

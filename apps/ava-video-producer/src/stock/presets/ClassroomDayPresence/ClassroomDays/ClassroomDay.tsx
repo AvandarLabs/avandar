@@ -7,11 +7,8 @@ import type { ReactNode } from "react";
 type Props = { label: string; index: number; isActive: boolean };
 
 /** One numbered day over its rule, emphasised while it is the active day. */
-export function ClassroomDay({
-  label,
-  index,
-  isActive,
-}: Readonly<Props>): ReactNode {
+export function ClassroomDay(props: Readonly<Props>): ReactNode {
+  const { label, index, isActive } = props;
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
   return (
@@ -20,12 +17,17 @@ export function ClassroomDay({
         x={32 + index * 310}
         y={32}
         role="secondary"
+        fit={{ slotId: `days.${index}.number`, fieldPath: ["days", index] }}
         fill={tokens.color.textMuted}
       >
         {index + 1}
       </Text>
       <FitText
         text={label}
+        fit={{
+          slotId: `days.${index}.label`,
+          fieldPath: ["days", index, "label"],
+        }}
         x={56 + index * 310}
         y={32}
         width={270}

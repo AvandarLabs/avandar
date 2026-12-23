@@ -1,10 +1,11 @@
 import { ObjectGlyph } from "../../../primitives/ObjectGlyph/ObjectGlyph";
-import { SceneLabel } from "../SceneLabel";
+import { ContainerIdentityLabel } from "../ContainerIdentityLabel";
 import { type Props as CustodyLaneProps } from "./CustodyLaneShared.types";
 import type { ReactNode } from "react";
 
 type Props = {
   crate: CustodyLaneProps["crate"];
+  index: number;
   x: number;
   y: number;
   accent: string;
@@ -13,6 +14,7 @@ type Props = {
 /** The container itself, with its identity ribbon when shown. */
 export function MovingContainer({
   crate,
+  index,
   x,
   y,
   accent,
@@ -28,7 +30,11 @@ export function MovingContainer({
         color={accent}
       />
       {showIdentity ? (
-        <SceneLabel text={crate.id} x={22} y={-5} width={185} lines={2} />
+        <ContainerIdentityLabel
+          canvasOffset={{ x, y }}
+          text={crate.id}
+          index={index}
+        />
       ) : undefined}
     </g>
   );

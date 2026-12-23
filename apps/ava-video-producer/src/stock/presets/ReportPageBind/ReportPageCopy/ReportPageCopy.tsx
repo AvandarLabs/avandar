@@ -1,4 +1,5 @@
-import { FitText } from "../../../primitives/FitText/FitText";
+import { ReportPageNumber } from "./ReportPageNumber";
+import { ReportSectionLabel } from "./ReportSectionLabel";
 import { useReportPageCopyPresentation } from "./useReportPageCopyPresentation";
 import type { Input } from "../ReportPageBind.schema.ts";
 import type { ReactNode } from "react";
@@ -6,8 +7,10 @@ import type { ReactNode } from "react";
 type Props = {
   section: Input["sections"][number];
   index: number;
+  offset: { x: number; y: number };
   showPageNumbers: boolean;
   margins: number;
+  fitMargins: number;
   accent: string;
 };
 /** The section remains readable and its page number follows source order. */
@@ -16,31 +19,18 @@ export function ReportPageCopy(props: Readonly<Props>): ReactNode {
 
   return (
     <g>
-      {presentation.labels.map((label) => {
+      {presentation.labels.map(({ field, ...label }) => {
         return (
-          <FitText
+          <ReportSectionLabel
             key={`${label.y}:${label.anchor ?? "start"}`}
             {...label}
-            breakLongWords
-            normalizeWhitespace
+            fieldPath={["sections", props.index, field]}
+            offset={props.offset}
+            fitMargins={props.fitMargins}
           />
         );
       })}
-      {props.showPageNumbers ? (
-        <text
-          data-page-number={props.index + 1}
-          x={-4}
-          y={112}
-          fill={props.accent}
-          fontFamily={presentation.tokens.text.graphic.data.fontFamily}
-          fontWeight={presentation.tokens.text.graphic.data.fontWeight}
-          fontSize={presentation.tokens.text.graphic.data.fontSize}
-          textAnchor="middle"
-          opacity={props.margins}
-        >
-          {props.index + 1}
-        </text>
-      ) : undefined}
+      {props.showPageNumbers ? <ReportPageNumber {...props} /> : undefined}
     </g>
   );
 }

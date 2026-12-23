@@ -1,4 +1,5 @@
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import type { TextFitContainer } from "../../../textFit/textFit.types";
 import type { getCacheSceneFromFrame } from "../getCacheSceneFromFrame";
 import type { Input } from "../QueryColumnCacheGrowth.schema.ts";
 
@@ -14,6 +15,15 @@ type Options = {
 type Presentation = {
   input: Options["input"];
   scene: Options["scene"];
+  tableFrame: {
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+    rx: number;
+    strokeWidth: number;
+  };
+  table: TextFitContainer;
   accent: Options["accent"];
   style: {
     readonly tableRadius: number;
@@ -48,6 +58,34 @@ export function useCachedRelationPresentation({
   });
   const scales = GraphicThemeHooks.useGraphicShapeScales();
   const { color } = GraphicThemeHooks.useGraphicTokens();
-  const columns = frame < 106 ? scene.original : scene.union;
-  return { input, scene, accent, style, scales, color, columns };
+  const hasExpandedColumns = frame >= 106;
+  const columns = hasExpandedColumns ? scene.union : scene.original;
+  const tableFrame = {
+    x: 60,
+    y: 260,
+    width: scene.width,
+    height: 74 + scene.rowCount * 44,
+    rx: scales.corner(style.tableRadius),
+    strokeWidth: scales.stroke(style.tableStrokeWidth),
+  };
+  // The text holds its position while the backdrop alone widens.
+  const table = {
+    left: tableFrame.x,
+    top: tableFrame.y,
+    width: hasExpandedColumns ? scene.union.length * 168 : tableFrame.width,
+    height: tableFrame.height,
+    radius: tableFrame.rx,
+    stroke: tableFrame.strokeWidth / 2,
+  };
+  return {
+    input,
+    scene,
+    accent,
+    style,
+    scales,
+    color,
+    columns,
+    tableFrame,
+    table,
+  };
 }

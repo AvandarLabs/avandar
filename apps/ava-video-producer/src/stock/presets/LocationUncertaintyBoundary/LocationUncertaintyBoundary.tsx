@@ -26,6 +26,18 @@ export function LocationUncertaintyBoundary({
       data-unresolved={input.locations.length - definite}
     >
       <LabelSlots
+        fits={[
+          { slotId: "copy.context", fieldPath: ["copy", "context"] },
+          { slotId: "copy.nominal", fieldPath: ["copy", "nominal"] },
+          { slotId: "copy.possible", fieldPath: ["copy", "possible"] },
+          { slotId: "copy.definite", fieldPath: ["copy", "definite"] },
+          { slotId: "totals.definite", fieldPath: ["locations"] },
+          { slotId: "copy.unresolved", fieldPath: ["copy", "unresolved"] },
+          { slotId: "totals.unresolved", fieldPath: ["locations"] },
+          { slotId: "copy.total", fieldPath: ["copy", "total"] },
+          { slotId: "totals.all", fieldPath: ["locations"] },
+          { slotId: "copy.unit", fieldPath: ["copy", "unit"] },
+        ]}
         labels={[
           [input.copy.context, 50, 30, 850, 16, 2],
           [input.copy.nominal, 50, 95, 360, 14, 3],

@@ -14,6 +14,7 @@ export function AliquotEquation({ input }: Readonly<Props>): ReactNode {
   return (
     <FitText
       text={`${input.parent.volume} = ${input.aliquots.map(prop("volume")).join(" + ")} + ${remainder}`}
+      fit={{ slotId: "equation", fieldPath: ["aliquots"] }}
       x={50}
       y={545}
       width={620}

@@ -50,18 +50,28 @@ function useAutoOpenChatPanel(): void {
 function useSyncLastQueryError(
   dataQuery: ReturnType<typeof useDataQuery>[2],
 ): void {
-  const { lastQueryError } = DataExplorerStateManager.useState();
+  const { lastQueryError, pendingChatQuery } =
+    DataExplorerStateManager.useState();
   const dispatch = DataExplorerStateManager.useDispatch();
   useEffect(
     function syncLastQueryError() {
       const message = dataQuery.isError
         ? (formatOfflineQueryError(dataQuery.error) ?? dataQuery.error.message)
         : undefined;
-      if (message !== lastQueryError) {
+      if (
+        message !== lastQueryError ||
+        (pendingChatQuery && dataQuery.isError)
+      ) {
         dispatch.setLastQueryError(message);
       }
     },
-    [dataQuery.isError, dataQuery.error, lastQueryError, dispatch],
+    [
+      dataQuery.isError,
+      dataQuery.error,
+      lastQueryError,
+      pendingChatQuery,
+      dispatch,
+    ],
   );
 }
 
@@ -130,10 +140,12 @@ function useSyncColumnBindingsToState({
   useEffect(
     function synchronizeQueryResultColumnBindings() {
       if (schema && !isLoadingResults) {
-        dispatch.syncVizFromQueryResult(schema.columns);
+        // Bindings first: they move the chart off provisional column IDs, and
+        // the sync then judges a chat answer's chart by the IDs it ends on.
         if (schema.registry !== state.columnBindings) {
           dispatch.setColumnBindings(schema.registry);
         }
+        dispatch.syncVizFromQueryResult(schema.columns);
       }
     },
     [
@@ -141,6 +153,7 @@ function useSyncColumnBindingsToState({
       isLoadingResults,
       dispatch,
       state.columnBindings,
+      state.pendingChatQuery,
       state.vizConfig.vizType,
     ],
   );

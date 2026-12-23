@@ -1,3 +1,4 @@
+import { MeasuredSvgText } from "../../../graphics-common/MeasuredSvgText";
 import type { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { ReactNode } from "react";
 
@@ -11,14 +12,19 @@ type Props = {
 /** Renders the value label text with authored geometry. */
 export function KernelLegendMinimum({ data }: Readonly<Props>): ReactNode {
   return (
-    <text
-      x={610}
-      y={325}
-      fill={data.color}
-      fontSize={data.fontSize}
-      fontWeight={data.fontWeight}
+    <MeasuredSvgText
+      role="data"
+      fit={{ slotId: "legend.minimum", fieldPath: ["legendMaximum"] }}
     >
-      0
-    </text>
+      <text
+        x={610}
+        y={325}
+        fill={data.color}
+        fontSize={data.fontSize}
+        fontWeight={data.fontWeight}
+      >
+        0
+      </text>
+    </MeasuredSvgText>
   );
 }

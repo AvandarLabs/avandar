@@ -38,7 +38,10 @@ export function ExpertiseClosingSummary({
           easing: motion.reveal.easing,
         })}
       >
-        <LabelSlots labels={[[input.closingLabel, 60, 580, 840, 14, 1]]} />
+        <LabelSlots
+          fits={[{ slotId: "closingLabel", fieldPath: ["closingLabel"] }]}
+          labels={[[input.closingLabel, 60, 580, 840, 14, 1]]}
+        />
       </g>
     </>
   );

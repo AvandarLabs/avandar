@@ -7,6 +7,7 @@ type Props = { text: string };
 export function RuleLabel({ text }: Readonly<Props>): ReactNode {
   return (
     <FitText
+      fit={{ slotId: "rule.label", fieldPath: ["rule", "label"] }}
       text={text}
       x={480}
       y={50}

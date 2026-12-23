@@ -10,6 +10,10 @@ export function BackoffDelay({ input, index, x }: Readonly<Props>): ReactNode {
   return (
     <g>
       <FitText
+        fit={{
+          slotId: `attempts.${index}.delayAfter`,
+          fieldPath: ["attempts", index, "delayAfter"],
+        }}
         text={String(attempt.delayAfter)}
         x={waitX}
         y={205}
@@ -19,6 +23,10 @@ export function BackoffDelay({ input, index, x }: Readonly<Props>): ReactNode {
         normalizeWhitespace
       />
       <FitText
+        fit={{
+          slotId: `attempts.${index}.delayUnit`,
+          fieldPath: ["delayUnit"],
+        }}
         text={input.delayUnit}
         x={waitX + 50}
         y={205}

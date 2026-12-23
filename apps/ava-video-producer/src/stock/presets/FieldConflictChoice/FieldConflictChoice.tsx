@@ -30,6 +30,7 @@ export function FieldConflictChoice({
       })}
     >
       <FitText
+        fit={{ slotId: "recordTitle", fieldPath: ["recordTitle"] }}
         text={input.recordTitle}
         x={44}
         y={52}

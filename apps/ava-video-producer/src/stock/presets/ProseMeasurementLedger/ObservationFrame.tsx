@@ -1,7 +1,6 @@
-import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
 import { StockRect } from "../../primitives/StockRect";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { roleMessages } from "./ProseMeasurementLedger.controls";
+import { ObservationCaption } from "./ObservationCaption";
 import type { getObservationSlotFromFrame } from "./getObservationSlotFromFrame";
 import type { ReactNode } from "react";
 
@@ -19,30 +18,36 @@ export function ObservationFrame({
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const motion = GraphicThemeHooks.useGraphicMotion();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
+  const radius = scales.corner(6);
+  // The stationary caption uses the settled border while the card fades in.
+  const container = {
+    left: scene.slotX,
+    top: scene.slotY,
+    width: 268,
+    height: 100,
+    radius,
+    stroke: 0.5,
+  };
+  const isRough = Boolean(
+    tokens.sketch.box.roughness && accent && accent !== "none",
+  );
   return (
     <g opacity={motion.ramp(frame, 56, motion.scale(20))}>
       <StockRect
-        x={scene.slotX}
-        y={scene.slotY}
-        width={268}
-        height={100}
-        rx={scales.corner(6)}
+        x={container.left}
+        y={container.top}
+        width={container.width}
+        height={container.height}
+        rx={container.radius}
         fill="none"
         stroke={accent}
         strokeOpacity={tokens.alpha.guide}
       />
       <g opacity={scene.captionOpacity}>
-        <LabelSlots
-          labels={[
-            [
-              roleMessages[scene.role].message,
-              scene.slotX + 12,
-              scene.slotY + 20,
-              244,
-              12,
-              1,
-            ],
-          ]}
+        <ObservationCaption
+          scene={scene}
+          container={container}
+          isRough={isRough}
         />
       </g>
     </g>

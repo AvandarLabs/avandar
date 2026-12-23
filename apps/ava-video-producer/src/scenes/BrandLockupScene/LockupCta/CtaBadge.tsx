@@ -1,6 +1,7 @@
 import { useVideoMotion } from "../../../videoTheme/useVideoMotion";
 import { useVideoShapeScales } from "../../../videoTheme/useVideoShapeScales";
 import { useVideoTheme } from "../../../videoTheme/videoThemeHelpers";
+import { StageTheme } from "../../StageTheme/StageTheme";
 import { LockupCtaShared } from "./LockupCtaShared/LockupCtaShared";
 import {
   type CtaLineBox,
@@ -25,13 +26,15 @@ export function CtaBadge({
   const motion = useVideoMotion();
   const scales = useVideoShapeScales();
   const scene = tokens.color.scene;
+  const fontSize = box.height * 0.022;
   return (
     <div
       style={{
-        ...LockupCtaShared.buildCtaLineStyle({
-          box,
-          top: 0.86,
-          fontSize: box.height * 0.022,
+        ...LockupCtaShared.buildCtaLineStyle({ box, top: 0.86, fontSize }),
+        ...StageTheme.getStageTextStyle({
+          role: tokens.text.stage.sceneBody,
+          fields: [],
+          sizePx: fontSize,
         }),
         ...motion.enter(frame, beats.badgeAt, { y: 0 }),
       }}

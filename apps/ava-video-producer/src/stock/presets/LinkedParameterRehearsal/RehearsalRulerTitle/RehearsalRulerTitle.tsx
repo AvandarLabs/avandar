@@ -4,13 +4,22 @@ import type { ReactNode } from "react";
 type Props = {
   label: string;
   y: number;
+  lane: readonly ["source"] | readonly ["outputs", number];
 };
 
-/** Renders the label label with authored geometry. */
-export function RehearsalRulerTitle({ label, y }: Readonly<Props>): ReactNode {
+/** Identifies the source or output lane beside its ruler. */
+export function RehearsalRulerTitle({
+  label,
+  y,
+  lane,
+}: Readonly<Props>): ReactNode {
   return (
     <FitText
       text={label}
+      fit={{
+        slotId: [...lane, "label"].join("."),
+        fieldPath: [...lane, "label"],
+      }}
       x={64}
       y={y - 14}
       width={270}

@@ -1,4 +1,4 @@
-import { LiteralDataText } from "../../../primitives/LiteralDataText/LiteralDataText";
+import { DonorMark } from "./DonorMark";
 import { DonorRequestOrdinal } from "./DonorRequestOrdinal";
 import { DonorTokenOutline } from "./DonorTokenOutline";
 import { useDonorTokenPresentation } from "./useDonorTokenPresentation";
@@ -29,12 +29,7 @@ export function DonorToken(props: Readonly<Props>): ReactNode {
       transform={`translate(${props.token.x} ${props.token.y})`}
     >
       <DonorTokenOutline {...presentation} />
-      <LiteralDataText
-        value={props.token.donor.mark}
-        x={-12}
-        y={3}
-        color={presentation.tokens.color.text}
-      />
+      <DonorMark {...presentation} />
       {props.token.donor.earmarkedRequestId === null ? (
         <path
           d="M0 9 L4 13 L0 17 L-4 13 Z"
@@ -43,7 +38,7 @@ export function DonorToken(props: Readonly<Props>): ReactNode {
       ) : (
         <>
           <path
-            d="M-7 8 H7 V20 L0 17 L-7 20 Z"
+            d={presentation.earmarkTag.path}
             fill={presentation.tokens.color.highlight}
           />
           <DonorRequestOrdinal {...presentation} />

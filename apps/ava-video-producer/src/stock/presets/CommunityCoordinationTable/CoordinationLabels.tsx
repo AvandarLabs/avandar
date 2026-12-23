@@ -13,10 +13,15 @@ export function CoordinationLabels({
   frame,
   accent,
 }: Readonly<Props>): ReactNode {
+  const state = frame >= 108 ? "agreed" : "initial";
   return (
     <g>
       <FitText
-        text={frame >= 108 ? input.planLabels.agreed : input.planLabels.initial}
+        text={input.planLabels[state]}
+        fit={{
+          slotId: `planLabels.${state}`,
+          fieldPath: ["planLabels", state],
+        }}
         x={50}
         y={60}
         width={860}

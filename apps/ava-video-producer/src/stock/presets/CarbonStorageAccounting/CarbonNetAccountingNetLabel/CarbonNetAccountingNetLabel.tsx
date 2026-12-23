@@ -13,6 +13,7 @@ export function CarbonNetAccountingNetLabel({
   return (
     <FitText
       text={input.copy.net}
+      fit={{ slotId: "copy.net", fieldPath: ["copy", "net"] }}
       x={540}
       y={446}
       width={380}

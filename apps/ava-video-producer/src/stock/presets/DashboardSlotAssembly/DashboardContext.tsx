@@ -45,6 +45,15 @@ const SCOPE = {
   | "breakLongWords"
   | "normalizeWhitespace"
 >;
+
+function _getScopeFit(radius: number) {
+  return {
+    slotId: "scopeLabel",
+    fieldPath: ["scopeLabel"],
+    container: { left: 24, top: 80, width: 912, height: 28, radius, stroke: 0 },
+  };
+}
+
 /** Shared context settles after panels dock, preserving all supplied copy. */
 export function DashboardContext({ input, frame }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
@@ -52,7 +61,11 @@ export function DashboardContext({ input, frame }: Readonly<Props>): ReactNode {
   const motion = GraphicThemeHooks.useGraphicMotion();
   return (
     <g>
-      <FitText {...TITLE} text={input.boardTitle} />
+      <FitText
+        {...TITLE}
+        fit={{ slotId: "boardTitle", fieldPath: ["boardTitle"] }}
+        text={input.boardTitle}
+      />
       {input.scopeLabel ? (
         <g
           opacity={Motion.ramp({
@@ -72,6 +85,7 @@ export function DashboardContext({ input, frame }: Readonly<Props>): ReactNode {
           />
           <FitText
             {...SCOPE}
+            fit={_getScopeFit(scales.corner(tokens.corner.chip))}
             text={input.scopeLabel}
             color={tokens.color.textMuted}
           />

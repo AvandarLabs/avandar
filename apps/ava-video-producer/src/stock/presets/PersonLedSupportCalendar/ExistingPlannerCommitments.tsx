@@ -1,4 +1,3 @@
-import { propEq } from "@avandar/utils";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { AppointmentGeometry } from "./AppointmentGeometry";
 import { PlannerBooking } from "./PlannerBooking";
@@ -15,32 +14,35 @@ export function ExistingPlannerCommitments({
   const tokens = GraphicThemeHooks.useGraphicTokens();
   return (
     <g>
-      {input.commitments
-        .filter(propEq("kind", "existing"))
-        .map((commitment) => {
-          const cell = AppointmentGeometry.getCellFromCommitment({
-            input,
-            commitment,
-            agreed: false,
-          });
-          return labelsOnly ? (
-            <PlannerBookingLabel
-              key={commitment.id}
-              label={commitment.label}
-              bookingId={commitment.id}
-              {...cell}
-              accent={tokens.color.accentAlt}
-            />
-          ) : (
-            <PlannerBooking
-              key={commitment.id}
-              commitment={commitment}
-              {...cell}
-              accent={tokens.color.accentAlt}
-              showLabel={false}
-            />
-          );
-        })}
+      {input.commitments.map((commitment, commitmentIndex) => {
+        if (commitment.kind !== "existing") {
+          return null;
+        }
+        const cell = AppointmentGeometry.getCellFromCommitment({
+          input,
+          commitment,
+          agreed: false,
+        });
+        return labelsOnly ? (
+          <PlannerBookingLabel
+            key={commitment.id}
+            label={commitment.label}
+            bookingId={commitment.id}
+            commitmentIndex={commitmentIndex}
+            {...cell}
+            accent={tokens.color.accentAlt}
+          />
+        ) : (
+          <PlannerBooking
+            key={commitment.id}
+            commitment={commitment}
+            commitmentIndex={commitmentIndex}
+            {...cell}
+            accent={tokens.color.accentAlt}
+            showLabel={false}
+          />
+        );
+      })}
     </g>
   );
 }

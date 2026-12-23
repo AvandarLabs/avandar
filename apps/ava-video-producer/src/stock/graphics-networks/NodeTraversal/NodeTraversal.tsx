@@ -43,7 +43,12 @@ export function NodeTraversal({
   };
   return (
     <g>
-      <Eyebrow>
+      <Eyebrow
+        fit={{
+          slotId: "displayCopy.directedTraversal",
+          fieldPath: ["displayCopy", "directedTraversal"],
+        }}
+      >
         {getStockDisplayCopyFromDescriptor({
           descriptor: LEGACY_DISPLAY_COPY["node-traversal"].directedTraversal,
         })}

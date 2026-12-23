@@ -9,6 +9,7 @@ type Props = {
   row: Input["leftRows"][number];
   y: ReturnType<typeof getJoinRowLayoutFromInputAndFrame>["y"];
   input: Input;
+  index: number;
   progress: ReturnType<typeof getJoinRowLayoutFromInputAndFrame>["progress"];
 };
 
@@ -19,12 +20,14 @@ export function JoinRowMissingPartner({
   y,
   input,
   progress,
+  index,
 }: Readonly<Props>): ReactNode {
   return (
     <>
       {visibility.showMissingPartner ? (
         <JoinMissingPartner
           rowKey={row.key}
+          index={index}
           y={y}
           label={input.labels.missing}
           progress={progress}

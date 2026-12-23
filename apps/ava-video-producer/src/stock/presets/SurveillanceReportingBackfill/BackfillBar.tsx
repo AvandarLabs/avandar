@@ -15,6 +15,15 @@ type Props = {
   showPrior: boolean;
   accent: string;
 };
+
+function _getBinLabelFits(index: number) {
+  return [
+    {
+      slotId: `eventBins.${index}.label`,
+      fieldPath: ["eventBins", index, "label"],
+    },
+  ];
+}
 /** Bar area and the retained outline share the same event-date baseline. */
 export function BackfillBar({
   id,
@@ -55,6 +64,7 @@ export function BackfillBar({
         />
       ) : undefined}
       <LabelSlots
+        fits={_getBinLabelFits(index)}
         labels={[[label, 68 + index * width, 505, width - 10, 12, 4]]}
       />
     </g>

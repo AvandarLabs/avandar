@@ -50,7 +50,10 @@ export function ExpertiseRoleExchange({
   });
   return (
     <g>
-      <LabelSlots labels={[[input.labels.example, 60, 34, 840, 14, 2]]} />
+      <LabelSlots
+        fits={[{ slotId: "labels.example", fieldPath: ["labels", "example"] }]}
+        labels={[[input.labels.example, 60, 34, 840, 14, 2]]}
+      />
       <ExpertiseParticipants {...{ input, frame, accent, toolX }} />
       <ExpertiseWorktable {...{ input, frame, accent, toolX }} />
       <ExpertiseRoleExchangeLabels
@@ -58,6 +61,7 @@ export function ExpertiseRoleExchange({
         motion={motion}
         topicFrames={TOPIC_FRAMES}
         topic={topic}
+        topicIndex={topicIndex}
       />
       <ExpertiseClosingSummary {...{ frame, input, motion }} />
     </g>

@@ -36,6 +36,7 @@ export function PendingRequestItems(options: Readonly<Props>): ReactNode {
         return (
           <ResourceTab
             key={resource.id}
+            requestedIndex={index}
             resource={resource}
             index={options.input.existingResources.length + index}
             x={options.requestX + index * 86}

@@ -7,13 +7,17 @@ type Props = {
   index: number;
 };
 
-/** Renders the label label with authored geometry. */
+/** Paints the authored caption beside its numbered field-check entry. */
 export function ObservationFieldCheckLabel({
   check,
   index,
 }: Readonly<Props>): ReactNode {
   return (
     <FitText
+      fit={{
+        slotId: `fieldChecks.${index}.label`,
+        fieldPath: ["fieldChecks", index, "label"],
+      }}
       text={check.label}
       x={52 + index * 310}
       y={479}

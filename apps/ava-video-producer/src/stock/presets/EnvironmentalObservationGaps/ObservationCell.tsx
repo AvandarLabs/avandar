@@ -10,6 +10,7 @@ type PropsCell = { x: number; y: number; width: number; height: number };
 type Props = {
   cell: Input["cells"][number] & PropsCell;
   metric: Input["metric"];
+  index: number;
   accent: string;
   patternId: string;
 };
@@ -21,6 +22,7 @@ const OBSERVED_TINT_RANGE = 0.36;
 export function ObservationCell({
   cell,
   metric,
+  index,
   accent,
   patternId,
 }: Readonly<Props>): ReactNode {
@@ -44,7 +46,7 @@ export function ObservationCell({
         observedTintRange={OBSERVED_TINT_RANGE}
         tokens={tokens}
       />
-      <ObservationCellCopy cell={cell} value={value} />
+      <ObservationCellCopy cell={cell} value={value} index={index} />
     </g>
   );
 }

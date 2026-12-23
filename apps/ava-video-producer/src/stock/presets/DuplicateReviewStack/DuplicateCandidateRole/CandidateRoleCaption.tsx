@@ -15,6 +15,7 @@ type ParentProps = {
 };
 
 type Props = {
+  slotPrefix: string;
   frame: Readonly<ParentProps>["frame"];
   input: Readonly<ParentProps>["input"];
   tokens: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>;
@@ -36,6 +37,7 @@ const ROLE_FRAMES = 10;
 
 /** Renders the candidate role caption in authored paint order. */
 export function CandidateRoleCaption(options: Readonly<Props>): ReactNode {
+  const role = options.isRetained ? "retained" : "alternatives";
   return (
     <g
       opacity={Motion.ramp({
@@ -54,6 +56,10 @@ export function CandidateRoleCaption(options: Readonly<Props>): ReactNode {
         stroke={options.color}
       />
       <FitText
+        fit={{
+          slotId: `${options.slotPrefix}.role`,
+          fieldPath: ["labels", role],
+        }}
         text={
           options.isRetained
             ? options.input.labels.retained

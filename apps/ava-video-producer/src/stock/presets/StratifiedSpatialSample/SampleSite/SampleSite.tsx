@@ -1,5 +1,4 @@
 import { LabelSlots } from "../../../primitives/LabelSlots/LabelSlots";
-import { SketchedShape } from "../../../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { SiteAnchor } from "../SiteAnchor";
 import { SiteKey } from "../SiteKey";
@@ -42,14 +41,17 @@ export function SampleSite({
         accent={accent}
         selected={selected}
       />
-      <SiteKey
-        index={index}
-        railY={railY}
-        accent={accent}
-        selected={selected}
-      />
+      <SiteKey {...{ index, railY, accent, selected }} />
       {showLabel ? (
-        <LabelSlots labels={[[site.label, 660, railY + 4, 282, 12, 1]]} />
+        <LabelSlots
+          fits={[
+            {
+              slotId: `sites.${index}.label`,
+              fieldPath: ["sites", index, "label"],
+            },
+          ]}
+          labels={[[site.label, 660, railY + 4, 282, 12, 1]]}
+        />
       ) : undefined}
     </g>
   );
