@@ -1,7 +1,12 @@
 // A just-large-enough page for running the overlay script in `node:vm`, so
 // overlay tests assert what it draws instead of what its source says.
 import vm from "node:vm";
-import { createFakeElement, FakeElement, FakeStyle } from "./fake-element.mjs";
+import {
+  createFakeElement,
+  FakeElement,
+  FakeShadowRoot,
+  FakeStyle,
+} from "./fake-element.mjs";
 
 const VIEWPORT = { width: 1600, height: 1000 };
 
@@ -72,14 +77,30 @@ function _createFakeMutationObserverClass(observers) {
 }
 
 /**
+ * Sends an event to the `listeners` for its type. `path` is what the event's
+ * `composedPath()` returns.
+ */
+function _dispatchEvent({ listeners, type, path }) {
+  listeners
+    .filter((entry) => entry.type === type)
+    .forEach(({ listener }) => {
+      listener({ type, composedPath: () => path });
+    });
+}
+
+/**
  * Runs an overlay script in a new fake page, seeded with the recorder's `seed`
  * if there is one. With `isLoading`, the page has no body until `addBody(seed)`
  * is called, and `finishLoading()` ends the load. Call `notifyObservers()`
- * after changing the body, and `dispatchWindowEvent(type)` for an event on its
- * window. `hasPopovers: false` stands for an older browser, and `drawnSize` is
- * the size of everything the overlay draws. In the result, `getNodes(id)` lists what is drawn
- * under an annotation ID such as "caption", and `getZoomScope(id)` is the
- * shadow root that holds one zoom's copy.
+ * after changing the body, `dispatchWindowEvent(type, path)` for an event that
+ * reaches its window, and `dispatchRootEvent(shadowRoot, type, path)` for one
+ * that stays in a shadow root. `reopenDocument()` empties the page the way
+ * `document.open()` does, and `pauseClock()` stops its animation frames.
+ * `hasPopovers: false` stands for an older browser, and `drawnSize` is the size
+ * of everything the overlay draws. In the result, `getHost()` is the overlay's
+ * element, `getNodes(id)` lists what is drawn under an annotation ID such as
+ * "caption", and `getZoomScope(id)` is the shadow root that holds one zoom's
+ * copy.
  */
 export function runOverlayInFakePage(
   overlayScript,
@@ -112,7 +133,7 @@ export function runOverlayInFakePage(
     drawnSize,
     loadListeners,
   });
-  vm.runInNewContext(overlayScript, {
+  const pageGlobals = {
     window,
     sessionStorage,
     document,
@@ -122,7 +143,9 @@ export function runOverlayInFakePage(
     getComputedStyle: _getComputedStyle,
     setTimeout: () => {},
     requestAnimationFrame: (run) => run(),
-  });
+    ShadowRoot: FakeShadowRoot,
+  };
+  vm.runInNewContext(overlayScript, pageGlobals);
   const getHost = () => body.children.find((node) => node.shadow);
   const getNodes = (id) => {
     return getHost()?.shadow.querySelectorAll(`[data-vc="${id}"]`) ?? [];
@@ -135,6 +158,7 @@ export function runOverlayInFakePage(
   return {
     overlay: window.__videoCapture,
     host: getHost(),
+    getHost,
     body,
     addBody: (lateSeed) => {
       window.__videoCaptureSeed = lateSeed;
@@ -142,12 +166,20 @@ export function runOverlayInFakePage(
       notifyObservers();
     },
     notifyObservers,
-    dispatchWindowEvent: (type) => {
-      windowListeners
-        .filter((entry) => entry.type === type)
-        .forEach(({ listener }) => {
-          listener({ type });
-        });
+    dispatchWindowEvent: (type, path = []) => {
+      _dispatchEvent({ listeners: windowListeners, type, path });
+    },
+    dispatchRootEvent: (shadowRoot, type, path = [shadowRoot]) => {
+      _dispatchEvent({ listeners: shadowRoot.listeners, type, path });
+    },
+    reopenDocument: () => {
+      windowListeners.length = 0;
+      body.children.forEach((child) => {
+        child.remove();
+      });
+    },
+    pauseClock: () => {
+      pageGlobals.requestAnimationFrame = () => {};
     },
     finishLoading: () => {
       document.readyState = "interactive";

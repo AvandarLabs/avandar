@@ -18,16 +18,31 @@ function _raiseLayer() {
   root.showPopover();
 }
 
+// The browser's own, because a page or scene can replace the page's clock with
+// one that is paused.
+const _requestNextFrame = requestAnimationFrame.bind(window);
+
 /**
  * Raises the layer before the next frame is drawn. Not at once, because the
  * browser refuses to open a popover while it is still opening another.
+ *
+ * Once the focus is in a shadow root, neither event leaves that root when a
+ * dialog there opens, so this listens on every root the event came through.
  */
-function _raiseLayerSoon() {
-  requestAnimationFrame(_raiseLayer);
+function _handleTopLayerEvent(event) {
+  event
+    .composedPath()
+    .filter((node) => node instanceof ShadowRoot)
+    .forEach(_watchTopLayer);
+  _requestNextFrame(_raiseLayer);
 }
 
-// `beforetoggle` does not leave a shadow root, but a dialog there takes the
-// focus when it opens, and that event does.
-["beforetoggle", "focusin"].forEach((type) => {
-  window.addEventListener(type, _raiseLayerSoon, true);
-});
+/**
+ * Raises the layer when a dialog or popover opens in `target`, the window or a
+ * shadow root. Watching the same target again changes nothing.
+ */
+function _watchTopLayer(target) {
+  ["beforetoggle", "focusin"].forEach((type) => {
+    target.addEventListener(type, _handleTopLayerEvent, true);
+  });
+}

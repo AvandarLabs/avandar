@@ -152,7 +152,7 @@ export class FakeElement {
   }
 
   attachShadow({ mode }) {
-    this.shadow = new FakeElement({ tagName: "shadow-root", host: this });
+    this.shadow = new FakeShadowRoot({ tagName: "shadow-root", host: this });
     this.shadowMode = mode;
     return this.shadow;
   }
@@ -200,6 +200,15 @@ export class FakeElement {
 
   querySelector(selector) {
     return this.querySelectorAll(selector)[0] ?? null;
+  }
+}
+
+/** The root of an element's shadow tree. It can be listened to for events. */
+export class FakeShadowRoot extends FakeElement {
+  listeners = [];
+
+  addEventListener(type, listener) {
+    this.listeners.push({ type, listener });
   }
 }
 

@@ -84,6 +84,8 @@ function _ensureRoot() {
   root.className = "vc-layer";
   shadow.append(style, root);
   document.body.appendChild(host);
+  // Again with each new layer: `document.open()` removes the listeners too.
+  _watchTopLayer(window);
   _raiseLayer();
   cursor = null;
   return root;
