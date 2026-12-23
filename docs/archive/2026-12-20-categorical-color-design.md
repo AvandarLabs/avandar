@@ -316,3 +316,9 @@ Create a general-purpose query module usable by both GIS categorical classificat
 - Exact helper decomposition and CSS class names within the specified module folders, adhering to `docs/rules/typescript.md` (<= 45-line functions, `_` private helpers, no single-line `if`, JSDoc on public exports) and `docs/rules/testing.md` (pure shared-pool unit tests where possible).
 - Exact test fixture CSV content for the new E2E test (following the pattern in `tests/data/gis/`).
 - Moving this spec from `docs/specs/2026-12-20-categorical-color-design.md` to `docs/archive/2026-12-20-categorical-color-design.md` when implementation is complete.
+
+## Decisions
+
+| ID and scope | Question and options | Recommended and why | User chose | Rejected alternatives | Followed recommendation? | Rationale and impact |
+| --- | --- | --- | --- | --- | --- | --- |
+| A1, review limit | Both reviewers still requested changes after three fix cycles. One more fix cycle, accept publishing hidden color values and open the PR, or shelve? | One more fix cycle: a published map must not contain a value the popup leaves out. | One more fix cycle | Accept and open PR, shelve | Yes | Reason unstated. Overrides the three-cycle limit once. |
