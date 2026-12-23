@@ -189,4 +189,33 @@ describe("FeatureInspector popup fields", () => {
       expect(screen.queryByText(/__avandar_/)).not.toBeInTheDocument();
     },
   );
+
+  it.each(["allFields", "nameOnly"] as const)(
+    "never shows a copied source column or a formatted count (popup: %s)",
+    (popupFields) => {
+      _renderInspector({
+        layer: _makeStatusColoredLayer(popupFields),
+        feature: _makeFeature({
+          name: "Clinic A",
+          __avandar_denominator: 9100,
+          __avandar_disputed_status: "disputed",
+          point_count_abbreviated: "4.2K",
+        }),
+      });
+
+      expect(screen.getByText("Clinic A")).toBeInTheDocument();
+      expect(
+        screen.queryByText("__avandar_denominator"),
+      ).not.toBeInTheDocument();
+      expect(screen.queryByText("9100")).not.toBeInTheDocument();
+      expect(
+        screen.queryByText("__avandar_disputed_status"),
+      ).not.toBeInTheDocument();
+      expect(screen.queryByText("disputed")).not.toBeInTheDocument();
+      expect(
+        screen.queryByText("point_count_abbreviated"),
+      ).not.toBeInTheDocument();
+      expect(screen.queryByText("4.2K")).not.toBeInTheDocument();
+    },
+  );
 });

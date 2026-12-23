@@ -3,6 +3,7 @@ import { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 import { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
 import { CategoryValueProperty } from "@/clients/maps/MapLayerSpatialQuery/CategoryValueProperty";
 import { MapLayerSpatialFeatureProperties } from "@/clients/maps/MapLayerSpatialQuery/MapLayerSpatialQuery.constants";
+import { PointAggregateProperties } from "@/clients/maps/MapLayerSpatialQuery/PointAggregate/PointAggregate.constants";
 import { CanvasDrawer } from "@/components/CanvasDrawer/CanvasDrawer";
 import { ClusterFeatureTable } from "@/views/GisApp/panels/FeatureInspector/ClusterFeatureTable/ClusterFeatureTable";
 import { FeatureInspectorHeader } from "@/views/GisApp/panels/FeatureInspector/FeatureInspectorHeader/FeatureInspectorHeader";
@@ -68,9 +69,22 @@ function _getExcludedColumnNames(layer: MapLayer.T): string[] {
 }
 
 /**
- * Drops the columns the popup leaves out and the keys only paint reads. What
- * a query computes for a feature, such as a cell's value or why it is
- * suppressed, is not one of the layer's columns, so it always stays.
+ * Internal properties the drawer never shows, under any layer. Each copies a
+ * source column or repeats a value the map already formats, so showing it
+ * would repeat a field or expose a column the popup leaves out. Read only by
+ * `_filterPopupProperties`.
+ */
+const ALWAYS_HIDDEN_PROPERTY_NAMES: ReadonlySet<string> = new Set([
+  MapLayerSpatialFeatureProperties.denominator,
+  MapLayerSpatialFeatureProperties.disputedStatus,
+  PointAggregateProperties.abbreviated,
+]);
+
+/**
+ * Drops the internal properties the drawer never shows, the columns the popup
+ * leaves out, and the keys only paint reads. What a query computes for a
+ * feature, such as a cell's value or why it is suppressed, is not one of the
+ * layer's columns, so it always stays.
  */
 function _filterPopupProperties(
   options: Readonly<{
@@ -79,15 +93,18 @@ function _filterPopupProperties(
   }>,
 ): Record<string, unknown> {
   const { layer, properties } = options;
+  const visibleEntries = Object.entries(properties).filter(([key]) => {
+    return !ALWAYS_HIDDEN_PROPERTY_NAMES.has(key);
+  });
   if (!layer) {
-    return properties;
+    return Object.fromEntries(visibleEntries);
   }
   const hiddenKeys = new Set([
     MapLayerSpatialFeatureProperties.classIndex,
     ..._getExcludedColumnNames(layer),
   ]);
   return Object.fromEntries(
-    Object.entries(properties).filter(([key]) => {
+    visibleEntries.filter(([key]) => {
       return !hiddenKeys.has(key) && !CategoryValueProperty.isName(key);
     }),
   );
