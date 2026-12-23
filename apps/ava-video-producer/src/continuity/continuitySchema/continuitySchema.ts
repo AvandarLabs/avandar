@@ -9,12 +9,15 @@ import { objectFlightSchema } from "../camera/objectFlight/objectFlight";
 import { ContinuityTimeline } from "../ContinuityTimeline/ContinuityTimeline";
 import { getOutlineExitDelay } from "../ContinuityToken/getOutlineExitDelay";
 import { validateBeatToken } from "../ContinuityToken/validateBeatToken";
+import { apertureFocusSchema, wipeBandSchema } from "./bodyTransitionSchemas";
 import { stockClockSchema } from "./stockClockSchema";
 import { validateBeatCamera } from "./validateBeatCamera";
 import { validateBeatClock } from "./validateBeatClock";
 import { validateBeatDiagrams } from "./validateBeatDiagrams";
 import { validateBeatProduct } from "./validateBeatProduct";
+import { validateBeatTitle } from "./validateBeatTitle";
 import { validateBeatTransition } from "./validateBeatTransition";
+import { validateBodyTransition } from "./validateBodyTransition";
 
 const frame = z.number().int().nonnegative();
 const copy = z.string().trim().min(1).max(120);
@@ -142,6 +145,16 @@ const transition = z.strictObject({
    * outgoing object's bounds.
    */
   opensOn: anchorSchema.optional(),
+  /**
+   * Set it to "body" to move only the diagrams. This beat's title then stands
+   * still above the transition, whole on every frame, so the previous beat has
+   * to clear its own title. Leave it out to move the title with its diagram.
+   */
+  scope: z.literal("body").optional(),
+  /** Wipes only. Leave it out for a bare edge. */
+  band: wipeBandSchema.optional(),
+  /** Apertures only. Leave it out to open without a pause. */
+  focus: apertureFocusSchema.optional(),
 });
 const stockBeatSchema = z.strictObject({
   kind: z.literal("stock"),
@@ -245,6 +258,12 @@ export const continuityBeatSchema = z.strictObject({
    * frame. Leave it out to keep the title until the beat ends.
    */
   titleClearBefore: frame.optional(),
+  /**
+   * Beat frame on which the title starts to appear, counted at normal speed.
+   * Set it to leave a moment between the previous title and this one. Leave it
+   * out for a title that appears with its beat.
+   */
+  titleAppearAt: frame.optional(),
   transition,
   content: z.discriminatedUnion("kind", [
     stockBeatSchema,
@@ -258,27 +277,6 @@ export const continuityBeatSchema = z.strictObject({
 const THEMED_FIELD_MESSAGE =
   "Colours and sketch roughness come from the video theme. Set them in the theme's overrides for this composition (themes/<theme>.theme.json, overrides.<composition id>).";
 type ParsedContinuityBeat = z.infer<typeof continuityBeatSchema>;
-/** Check that a title is drawn, and read, before it clears. */
-function _validateTitleClearance({
-  beat,
-  departsAt,
-  issue,
-}: Readonly<{
-  beat: ParsedContinuityBeat;
-  /** Beat frame on which its outgoing overlap starts. */
-  departsAt: number;
-  issue: (message: string) => void;
-}>): void {
-  if (beat.titleClearBefore === undefined) {
-    return;
-  }
-  if (beat.content.kind === "product" || beat.content.kind === "composite") {
-    issue("Product and composite beats draw no title to clear");
-  }
-  if (beat.titleClearBefore >= departsAt) {
-    issue("A title needs a reading hold before it clears");
-  }
-}
 /**
  * The beat with only the frames its product content has to finish in, because
  * content that waits for a slowed overlap starts later. An unusable speed is
@@ -289,6 +287,35 @@ function _getContentBeat(beat: ParsedContinuityBeat): ParsedContinuityBeat {
     return { ...beat, duration: beat.duration - getOutlineExitDelay(beat) };
   } catch {
     return beat;
+  }
+}
+/** Check what depends on where a theme's overlaps put the beats. */
+function _validateBeatTimeline({
+  beats,
+  issue,
+}: Readonly<{
+  beats: readonly ParsedContinuityBeat[];
+  issue: (message: string) => void;
+}>): void {
+  try {
+    const timeline = ContinuityTimeline.getContinuityTimeline([...beats]);
+    beats.forEach((beat, index) => {
+      const { start, end } = timeline[index];
+      const presentation = {
+        beat,
+        previousBeat: beats[index - 1],
+        departsAt: (timeline[index + 1]?.start ?? end) - start,
+        issue,
+      };
+      validateBeatTitle(presentation);
+      validateBeatToken(presentation);
+      validateBodyTransition({
+        ...presentation,
+        previousDepartsAt: start - (timeline[index - 1]?.start ?? 0),
+      });
+    });
+  } catch {
+    issue("Transition overlap consumes a beat");
   }
 }
 function _validateContinuityPlan(
@@ -304,22 +331,7 @@ function _validateContinuityPlan(
   if (plan.beats[0].transition.frames !== 0) {
     issue("The first beat has no incoming overlap");
   }
-  try {
-    const timeline = ContinuityTimeline.getContinuityTimeline([...plan.beats]);
-    plan.beats.forEach((beat, index) => {
-      const { start, end } = timeline[index];
-      const presentation = {
-        beat,
-        previousBeat: plan.beats[index - 1],
-        departsAt: (timeline[index + 1]?.start ?? end) - start,
-        issue,
-      };
-      _validateTitleClearance(presentation);
-      validateBeatToken(presentation);
-    });
-  } catch {
-    issue("Transition overlap consumes a beat");
-  }
+  _validateBeatTimeline({ beats: plan.beats, issue });
   plan.beats.forEach((beat, index) => {
     const contentBeat = _getContentBeat(beat);
     if (beat.transition.opensOn && beat.transition.kind !== "morph") {

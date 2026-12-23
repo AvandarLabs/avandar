@@ -1,6 +1,8 @@
 import { ContinuityAppearanceContext } from "../ContinuityAppearanceContext/ContinuityAppearanceContext";
 import { CONTINUITY_STAGE } from "../continuityStage";
 import { ContinuityToken } from "../ContinuityToken/ContinuityToken";
+import { ContinuityHandoff } from "./ContinuityHandoff/ContinuityHandoff";
+import { hasBeatHandoff } from "./ContinuityHandoff/hasBeatHandoff";
 import css from "./ContinuityScene.module.css";
 import { ContinuitySceneStatus } from "./ContinuitySceneStatus/ContinuitySceneStatus";
 import { ContinuitySequence } from "./ContinuitySequence";
@@ -27,6 +29,10 @@ export function ContinuityScene({
     plan,
   });
 
+  const film = (
+    <ContinuitySequence {...sequence} {...{ plan, frame, productScene }} />
+  );
+
   return (
     <ContinuityAppearanceContext.Provider value={plan}>
       <div
@@ -36,7 +42,14 @@ export function ContinuityScene({
           height: CONTINUITY_STAGE.height,
         }}
       >
-        <ContinuitySequence {...sequence} {...{ plan, frame, productScene }} />
+        {plan.beats.some(hasBeatHandoff) ? (
+          <>
+            {film}
+            <ContinuityHandoff {...sequence} {...{ plan, frame }} />
+          </>
+        ) : (
+          film
+        )}
         <ContinuityToken plan={plan} frame={frame} />
         <ContinuitySceneStatus
           {...{ plan, frame, evidenceChip, bar, duration }}

@@ -38,7 +38,64 @@ export type SceneTransitionProps = {
    * How far past the frame's diagonal an aperture opens. 1.05 when unthemed.
    */
   apertureOverscan?: number;
+  /** Hides a wipe's seam behind an opaque band that crosses with it. */
+  band?: WipeBand;
+  /** Pauses an aperture part of the way open, around one subject. */
+  dwell?: ApertureDwell;
 };
+/** An opaque band across a wipe's full height, `width` stage pixels wide. */
+export type WipeBand = Readonly<{ width: number }>;
+/**
+ * The pause of an aperture: the radius it holds, in stage pixels, and the part
+ * of the transition it holds it for, as fractions of its length.
+ */
+export type ApertureDwell = Readonly<{
+  radius: number;
+  from: number;
+  until: number;
+}>;
+/**
+ * Where a wipe's band is, in stage pixels from the left, for the component
+ * that draws the band above both scenes. It starts and ends outside the stage,
+ * and the seam it hides runs down its middle.
+ */
+export function getWipeBandBounds({
+  progress,
+  band,
+  width,
+}: Readonly<{ progress: number; band: WipeBand; width: number }>): {
+  left: number;
+  right: number;
+} {
+  const left = progress * (width + band.width) - band.width;
+  return { left, right: left + band.width };
+}
+/**
+ * The radius at which an aperture has fully opened, in stage pixels, for the
+ * curve that turns a pause's radius into a part of the opening.
+ */
+export function getApertureOpenRadius({
+  width = 1600,
+  height = 840,
+  apertureOverscan = 1.05,
+}: Readonly<
+  Pick<SceneTransitionProps, "width" | "height" | "apertureOverscan">
+>): number {
+  return Math.hypot(width, height) * apertureOverscan;
+}
+/** The clip of a wipe's incoming scene, up to its edge or its band's middle. */
+function _getWipeClipPath({
+  progress,
+  band,
+  width,
+}: Readonly<{ progress: number; band?: WipeBand; width: number }>): string {
+  if (!band) {
+    return `inset(0 ${(1 - progress) * 100}% 0 0)`;
+  }
+  const { left, right } = getWipeBandBounds({ progress, band, width });
+  const seam = Math.max(0, Math.min(width, (left + right) / 2));
+  return `inset(0 ${width - seam}px 0 0)`;
+}
 function _getTransitionClipPath({
   props,
   entering,
@@ -73,8 +130,11 @@ function _getTransitionClipPath({
     .with("morph", () => {
       return `inset(${(1 - progress) * anchor.y}px ${(1 - progress) * (width - anchor.x - anchor.width)}px ${(1 - progress) * (height - anchor.y - anchor.height)}px ${(1 - progress) * anchor.x}px round ${morphRadius * (1 - progress)}px)`;
     })
-    .with("wipe", "handoff", () => {
-      return `inset(0 ${(1 - progress) * 100}% 0 0)`;
+    .with("wipe", () => {
+      return _getWipeClipPath({ progress, band: props.band, width });
+    })
+    .with("handoff", () => {
+      return _getWipeClipPath({ progress, width });
     })
     .with("cut", "dissolve", "spatial", () => {
       return undefined;

@@ -1,0 +1,17 @@
+/* The ground under the fill keeps the band opaque for any theme's surface. */
+.continuityHandoffBand {
+  background:
+    linear-gradient(var(--video-color-elevated), var(--video-color-elevated)),
+    var(--video-color-ground);
+  bottom: 0;
+  position: absolute;
+  top: 0;
+}
+
+.continuityHandoffRing {
+  height: 100%;
+  inset: 0;
+  overflow: hidden;
+  position: absolute;
+  width: 100%;
+}
