@@ -83,6 +83,16 @@ function _withHiddenLegend(layer: MapLayer.T): MapLayer.T {
   return MapLayerUpdates.withLegend({ layer, legend: { position: "hidden" } });
 }
 
+/** A hidden-legend layer whose Other label is the address `COLOR` omits. */
+function _createHiddenLegendAddressOtherLayer(): MapLayer.T {
+  return _withHiddenLegend(
+    MapLayerUpdates.withLayerColor({
+      layer: _createAddressColoredLayer([NAME_COLUMN.id]),
+      color: COLOR_WITH_ADDRESS_AS_OTHER,
+    }),
+  );
+}
+
 describe("compileMapSnapshot with a categorical column its popup leaves out", () => {
   beforeEach(() => {
     runQueryMock.mockReset();
@@ -165,21 +175,22 @@ describe("compileMapSnapshot with a categorical column its popup leaves out", ()
   });
 
   it("publishes no address typed as the Other label when the legend is hidden", async () => {
-    const layer = _withHiddenLegend(
-      MapLayerUpdates.withLayerColor({
-        layer: _createAddressColoredLayer([NAME_COLUMN.id]),
-        color: COLOR_WITH_ADDRESS_AS_OTHER,
-      }),
-    );
-
-    const { fileText, stored } = await publishAndRead(
+    const { fileText } = await publishAndRead(
       compileMapSnapshot,
-      layer,
+      _createHiddenLegendAddressOtherLayer(),
     );
 
     ROWS.map(prop("address")).forEach((address) => {
       expect(fileText).not.toContain(address);
     });
+  });
+
+  it("draws each point the way the editable map does when a hidden legend's Other label is an address", async () => {
+    const { stored } = await publishAndRead(
+      compileMapSnapshot,
+      _createHiddenLegendAddressOtherLayer(),
+    );
+
     expect(
       getFeatures(stored).map((feature) => {
         return feature.properties?.__avandar_class_index;
@@ -188,6 +199,13 @@ describe("compileMapSnapshot with a categorical column its popup leaves out", ()
     expect(makeColorExpressionFromColor(getStoredColor(stored))).toEqual(
       makeColorExpressionFromColor(COLOR_WITH_ADDRESS_AS_OTHER),
     );
+  });
+
+  it("leaves the editable layer's color unchanged when a hidden legend's Other label is an address", async () => {
+    const layer = _createHiddenLegendAddressOtherLayer();
+
+    await publishAndRead(compileMapSnapshot, layer);
+
     expect(layer.symbology).toMatchObject({
       color: COLOR_WITH_ADDRESS_AS_OTHER,
     });

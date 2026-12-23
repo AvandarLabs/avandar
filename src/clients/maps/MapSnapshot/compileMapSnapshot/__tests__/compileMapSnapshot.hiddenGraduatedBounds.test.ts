@@ -150,6 +150,51 @@ function _createCodeColoredLayer(
   };
 }
 
+/** A point layer colored by `code` whose visible legend names its classes. */
+function _createNamedClassLayer(
+  classification: MapLayer.Classification,
+): MapLayer.T {
+  return _createCodeColoredLayer({
+    classification,
+    popupColumnIds: [NAME_COLUMN.id],
+    legendPosition: "bottomLeft",
+    classLabels: NAMED_CLASS_LABELS,
+  });
+}
+
+/** Publishes `ROWS` as a `family` layer with the `code` classes named. */
+async function _publishNamedShapeLayer({
+  family,
+  geometry,
+  createSymbology,
+}: (typeof SHAPES)[number]) {
+  mockDuckDb(runQueryMock, {
+    features: ROWS.map(({ facility_name, code }) => {
+      return createFeature(geometry, { facility_name, code });
+    }),
+  });
+  const base = createGeometryLayer({
+    family,
+    sensitivity: { mode: "exact" },
+  });
+  const layer = {
+    ...base,
+    source: {
+      ...base.source,
+      queryColumns: [...base.source.queryColumns, NAME_COLUMN, CODE_COLUMN],
+    },
+    symbology: createSymbology(
+      _createColor({
+        classification: { method: "quantile", classCount: 3 },
+        classLabels: NAMED_CLASS_LABELS,
+      }),
+    ),
+    popup: { columnIds: [NAME_COLUMN.id], action: undefined },
+  } as MapLayer.T;
+
+  return publishAndRead(compileMapSnapshot, layer);
+}
+
 describe("compileMapSnapshot with a graduated column", () => {
   beforeEach(() => {
     runQueryMock.mockReset();
@@ -199,24 +244,27 @@ describe("compileMapSnapshot with a graduated column", () => {
   );
 
   it.each(CLASSIFICATIONS)(
-    "publishes no $method bound when a visible legend names its classes",
-    async ({ classification, bounds, classIndexes }) => {
-      const { fileText, stored } = await publishAndRead(
+    "publishes no value or $method bound when a visible legend names its classes",
+    async ({ classification, bounds }) => {
+      const { fileText } = await publishAndRead(
         compileMapSnapshot,
-        _createCodeColoredLayer({
-          classification,
-          popupColumnIds: [NAME_COLUMN.id],
-          legendPosition: "bottomLeft",
-          classLabels: NAMED_CLASS_LABELS,
-        }),
+        _createNamedClassLayer(classification),
       );
 
       [...ROWS.map(prop("code")).map(String), ...bounds].forEach((value) => {
         expect(fileText).not.toContain(value);
       });
-      expect(
-        stored.config.layers[0]!.legend.entries.map(prop("label")),
-      ).toEqual(NAMED_CLASS_LABELS);
+    },
+  );
+
+  it.each(CLASSIFICATIONS)(
+    "draws each point in its $method class when a visible legend names its classes",
+    async ({ classification, classIndexes }) => {
+      const { stored } = await publishAndRead(
+        compileMapSnapshot,
+        _createNamedClassLayer(classification),
+      );
+
       expect(
         getFeatures(stored).map((feature) => {
           return feature.properties?.__avandar_class_index;
@@ -228,43 +276,46 @@ describe("compileMapSnapshot with a graduated column", () => {
     },
   );
 
-  it.each(SHAPES)(
-    "publishes no bound of a $family layer when a visible legend names its classes",
-    async ({ family, geometry, createSymbology }) => {
-      mockDuckDb(runQueryMock, {
-        features: ROWS.map(({ facility_name, code }) => {
-          return createFeature(geometry, { facility_name, code });
-        }),
-      });
-      const base = createGeometryLayer({
-        family,
-        sensitivity: { mode: "exact" },
-      });
-      const layer = {
-        ...base,
-        source: {
-          ...base.source,
-          queryColumns: [...base.source.queryColumns, NAME_COLUMN, CODE_COLUMN],
-        },
-        symbology: createSymbology(
-          _createColor({
-            classification: { method: "quantile", classCount: 3 },
-            classLabels: NAMED_CLASS_LABELS,
-          }),
-        ),
-        popup: { columnIds: [NAME_COLUMN.id], action: undefined },
-      } as MapLayer.T;
-
-      const { fileText, stored } = await publishAndRead(
+  it.each(CLASSIFICATIONS)(
+    "keeps each $method class's name as its legend label when a visible legend names its classes",
+    async ({ classification }) => {
+      const { stored } = await publishAndRead(
         compileMapSnapshot,
-        layer,
+        _createNamedClassLayer(classification),
       );
 
-      expect(fileText).not.toContain("7.125");
-      expect(fileText).not.toContain("40.25");
       expect(
         stored.config.layers[0]!.legend.entries.map(prop("label")),
       ).toEqual(NAMED_CLASS_LABELS);
+    },
+  );
+
+  it.each(SHAPES)(
+    "publishes no bound of a $family layer when a visible legend names its classes",
+    async (shape) => {
+      const { fileText } = await _publishNamedShapeLayer(shape);
+
+      expect(fileText).not.toContain("7.125");
+      expect(fileText).not.toContain("40.25");
+    },
+  );
+
+  it.each(SHAPES)(
+    "keeps each class's name as its legend label on a $family layer when a visible legend names its classes",
+    async (shape) => {
+      const { stored } = await _publishNamedShapeLayer(shape);
+
+      expect(
+        stored.config.layers[0]!.legend.entries.map(prop("label")),
+      ).toEqual(NAMED_CLASS_LABELS);
+    },
+  );
+
+  it.each(SHAPES)(
+    "publishes each $family feature with only its facility name and class index when a visible legend names its classes",
+    async (shape) => {
+      const { stored } = await _publishNamedShapeLayer(shape);
+
       expect(getFeatures(stored).map(prop("properties"))).toEqual([
         { facility_name: "Clinic 0", __avandar_class_index: 0 },
         { facility_name: "Clinic 1", __avandar_class_index: 1 },
