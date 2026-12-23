@@ -187,6 +187,45 @@ describe("buildOverlayScript", () => {
     assert.equal(textInput.value, "typed");
   });
 
+  it("keeps every option chosen in a zoomed select", () => {
+    const { overlay, getZoomScope } = runOverlayInFakePage(
+      buildOverlayScript("bug"),
+    );
+    const select = createFakeElement({
+      tagName: "select",
+      multiple: true,
+      value: "a",
+      selectedIndex: 0,
+    });
+    // Two options can share a value, so only the option itself tells.
+    [true, false, true].forEach((selected) => {
+      select.append(
+        createFakeElement({ tagName: "option", value: "a", selected }),
+      );
+    });
+
+    overlay.zoomElement(select, { id: "zoom-1", x: 10, y: 20 });
+
+    const options = getZoomScope("zoom-1").querySelectorAll("option");
+    assert.deepEqual(
+      options.map((option) => option.selected),
+      [true, false, true],
+    );
+  });
+
+  it("zooms a select with nothing chosen as an empty one", () => {
+    const { overlay, getZoomScope } = runOverlayInFakePage(
+      buildOverlayScript("bug"),
+    );
+    const select = createFakeElement({ tagName: "select", selectedIndex: -1 });
+    select.append(createFakeElement({ tagName: "option", selected: false }));
+
+    overlay.zoomElement(select, { id: "zoom-1", x: 10, y: 20 });
+
+    const [copy] = getZoomScope("zoom-1").querySelectorAll("select");
+    assert.equal(copy.selectedIndex, -1);
+  });
+
   it("mounts no zoom frame when the copy cannot be built", () => {
     const { overlay, host } = runOverlayInFakePage(buildOverlayScript("bug"));
     const broken = createFakeElement({ tagName: "section" });

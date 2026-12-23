@@ -139,8 +139,14 @@ const UNDRAWN_TAGS = new Set([
 /** Attributes that offer an image's sources. A zoom keeps the chosen one. */
 const IMAGE_SOURCE_ATTRIBUTES = new Set(["sizes", "src", "srcset"]);
 
-const VALUE_TAGS = new Set(["input", "select", "textarea"]);
-const CONTROL_TAGS = new Set(["button", "meter", "progress", ...VALUE_TAGS]);
+const VALUE_TAGS = new Set(["input", "textarea"]);
+const CONTROL_TAGS = new Set([
+  "button",
+  "meter",
+  "progress",
+  "select",
+  ...VALUE_TAGS,
+]);
 
 /**
  * Attributes a zoom drops. Inline styles come from the computed ones, and a
@@ -255,6 +261,18 @@ function _copyComputedStyles({ source, copy, computed }) {
 }
 
 function _copyFormState({ source, copy }) {
+  if (source.localName === "option") {
+    copy.selected = source.selected;
+    return;
+  }
+  if (source.localName === "select") {
+    // The copied options are chosen already. With none chosen, the browser
+    // would show the first one.
+    if (source.selectedIndex === -1) {
+      copy.selectedIndex = -1;
+    }
+    return;
+  }
   if (!VALUE_TAGS.has(source.localName)) {
     return;
   }
