@@ -12,7 +12,7 @@ const APP_URL = new URL("./demo-app.html?bug=1", import.meta.url).href;
 /** Names the video and records it in bug mode. */
 export const video = { name: "team-tasks-count-bug", mode: "bug" };
 
-/** Records the repro: tick a task and show the count not updating. */
+/** Records the repro: tick a task and show the count never updating. */
 export default async function record(capture) {
   const shot = await capture.segment("repro");
   const { page } = shot;
@@ -20,6 +20,14 @@ export default async function record(capture) {
   const venueCheckbox = page.getByRole("checkbox", {
     name: "Done: Book the venue",
   });
+  const checkCountIsStale = async () => {
+    const checked = await venueCheckbox.isChecked();
+    const text = await openCount.textContent();
+    return {
+      ok: checked && text === "2 open",
+      detail: `checked=${checked}, header reads "${text}"`,
+    };
+  };
   await page.goto(APP_URL);
   await page.getByRole("list", { name: "Tasks" }).waitFor();
   await shot.gate("starts with two open tasks", async () => {
@@ -40,15 +48,9 @@ export default async function record(capture) {
   await shot.caption("Mark **Book the venue** as done.", { step: "Step 1" });
   await shot.hold(1.5);
   await shot.click(venueCheckbox);
+  const completedAt = shot.now();
   await shot.hold(1.5);
-  await shot.gate("count stayed stale after task completed", async () => {
-    const checked = await venueCheckbox.isChecked();
-    const text = await openCount.textContent();
-    return {
-      ok: checked && text === "2 open",
-      detail: `checked=${checked}, header reads "${text}"`,
-    };
-  });
+  await shot.gate("count is stale after task completed", checkCountIsStale);
 
   await shot.caption(
     "**Bug:** one task is done, but the header still says **2 open**.",
@@ -64,12 +66,22 @@ export default async function record(capture) {
   await shot.hold(5);
   await shot.clear();
 
+  // The app saves nothing, so show that waiting does not fix the count.
+  await shot.gate("count is still stale seconds later", checkCountIsStale);
+  const staleSeconds = Math.floor(shot.now() - completedAt);
+  await shot.caption(
+    `**Not a delay:** after ${staleSeconds} seconds it still says **2 open**.`,
+  );
+  await shot.box(openCount, "Still not 1 open", { side: "left" });
+  await shot.hold(4);
+  await shot.clear();
+
   await shot.card({
     title: "The open count ignores completed tasks",
     rows: [
       ["Steps", "Open Team tasks with two open tasks. Tick one."],
       ["Expected", "The header says 1 open."],
-      ["Actual", "The header still says 2 open after marking a task done."],
+      ["Actual", `After ${staleSeconds} seconds the header still says 2 open.`],
     ],
   });
   await shot.hold(6);
