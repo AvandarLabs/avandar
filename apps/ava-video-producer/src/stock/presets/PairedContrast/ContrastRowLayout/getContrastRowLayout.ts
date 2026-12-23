@@ -89,7 +89,7 @@ const FIRST_VALUE_BASELINE = 265;
 /** Footer baseline in its own slot below the panels. */
 const FOOTER_BASELINE = 578;
 /** Units the lowest band edge keeps inside the panel bottom. */
-const BAND_PANEL_PAD = 6;
+const BAND_PANEL_PAD = 4;
 
 function _getBlockBottom({
   baseline,
@@ -127,46 +127,100 @@ function _getRowHeight({
   return valueFont * ASCENT_SHARE + Math.max(valueBottom, labelBottom);
 }
 
-function _getPlacement({
-  heights,
-  topLimit,
-  textBottomLimit,
-}: Readonly<{
+type PlacementInput = Readonly<{
   heights: readonly number[];
-  topLimit: number;
-  textBottomLimit: number;
-}>): Readonly<{ pitch: number; top: number; clearance: number }> {
+  headingBottom: number;
+  bandBottomLimit: number;
+}>;
+
+function _getPlacement(input: PlacementInput): Placement {
+  const { heights, headingBottom, bandBottomLimit } = input;
   const tallest = heights.reduce((a, b) => {return Math.max(a, b)}, 0);
   const lastHeight = heights[heights.length - 1] ?? 0;
   const gaps = Math.max(0, heights.length - 1);
   const firstTextTop =
     FIRST_VALUE_BASELINE - CONTRAST_VALUE_TEXT.fontSize * ASCENT_SHARE;
-  const desiredPitch = Math.max(
-    MIN_PITCH,
-    tallest + BAND_CLEARANCE + BAND_SEPARATION,
+  const pitchAt = (separation: number, clearance: number) => {
+    return Math.max(MIN_PITCH, tallest + clearance + separation);
+  };
+  const bottomAt = (separation: number, clearance: number) => {
+    const span = gaps * pitchAt(separation, clearance) + lastHeight;
+    return headingBottom + separation + 2 * clearance + span;
+  };
+  if (bottomAt(BAND_SEPARATION, BAND_CLEARANCE) <= bandBottomLimit) {
+    const pitch = pitchAt(BAND_SEPARATION, BAND_CLEARANCE);
+    const topLimit = headingBottom + BAND_CLEARANCE + BAND_SEPARATION;
+    const latestTop =
+      bandBottomLimit - BAND_CLEARANCE - (gaps * pitch + lastHeight);
+    return {
+      pitch,
+      top: Math.max(topLimit, Math.min(firstTextTop, latestTop)),
+      clearance: BAND_CLEARANCE,
+    };
+  }
+  return _getCompactPlacement({
+    tallest,
+    lastHeight,
+    gaps,
+    headingBottom,
+    bandBottomLimit,
+    pitchAt,
+    bottomAt,
+  });
+}
+
+type Placement = Readonly<{ pitch: number; top: number; clearance: number }>;
+
+type GetCompactPlacementOptions = {
+  tallest: number;
+  lastHeight: number;
+  gaps: number;
+  headingBottom: number;
+  bandBottomLimit: number;
+  pitchAt: (separation: number, clearance: number) => number;
+  bottomAt: (separation: number, clearance: number) => number;
+};
+
+function _getCompactPlacement(
+  input: Readonly<GetCompactPlacementOptions>,
+): Placement {
+  const { tallest, lastHeight, gaps, pitchAt, bottomAt } = input;
+  const { headingBottom, bandBottomLimit } = input;
+  // Spend the gap to neighbouring ink before the band clearance itself.
+  const solvedSeparation =
+    (bandBottomLimit -
+      headingBottom -
+      2 * BAND_CLEARANCE -
+      gaps * (tallest + BAND_CLEARANCE) -
+      lastHeight) /
+    (gaps + 1);
+  const separation = Math.min(
+    Math.max(solvedSeparation, MIN_BAND_SEPARATION),
+    BAND_SEPARATION,
   );
-  const fits =
-    topLimit + gaps * desiredPitch + lastHeight <= textBottomLimit;
-  const pitch = fits
-    ? desiredPitch
-    : Math.max(
-        tallest,
-        (textBottomLimit - topLimit - lastHeight) / Math.max(1, gaps),
-      );
-  const top = fits
-    ? Math.max(
-        topLimit,
-        Math.min(firstTextTop, textBottomLimit - (gaps * pitch + lastHeight)),
-      )
-    : topLimit;
-  const clearance =
-    gaps > 0
-      ? Math.min(
-          BAND_CLEARANCE,
-          Math.max(0, pitch - tallest - MIN_BAND_SEPARATION),
-        )
-      : BAND_CLEARANCE;
-  return { pitch, top, clearance };
+  if (bottomAt(separation, BAND_CLEARANCE) <= bandBottomLimit + 1e-9) {
+    return {
+      pitch: pitchAt(separation, BAND_CLEARANCE),
+      top: headingBottom + BAND_CLEARANCE + separation,
+      clearance: BAND_CLEARANCE,
+    };
+  }
+  const solvedClearance =
+    (bandBottomLimit -
+      headingBottom -
+      MIN_BAND_SEPARATION * (gaps + 1) -
+      gaps * tallest -
+      lastHeight) /
+    (gaps + 2);
+  const clearance = Math.min(
+    BAND_CLEARANCE,
+    Math.max(0, solvedClearance),
+  );
+  return {
+    pitch: pitchAt(MIN_BAND_SEPARATION, clearance),
+    top: headingBottom + clearance + MIN_BAND_SEPARATION,
+    clearance,
+  };
 }
 
 function _getRowLayouts({
@@ -217,9 +271,10 @@ function _getFooterSlot({
  * bottom from the fitted line counts, so ContrastRow, its brackets, the
  * focus band, and the footer all read one geometry. Short rows keep the
  * authored pitch; wrapped rows grow one shared pitch into the free panel
- * height. The band keeps 12 units from its own row's ink whenever the
- * panel can hold it, and `clearance` reports the smaller achieved value
- * when it cannot. Rows never overlap.
+ * height, spending the gap to neighbouring ink (down to a 2-unit floor)
+ * before the band clearance itself. `clearance` reports the achieved
+ * value, which is 12 unless the heading and rows together are taller
+ * than the panel can hold at that clearance. Rows never overlap.
  */
 export function getContrastRowLayout({
   rows,
@@ -245,8 +300,8 @@ export function getContrastRowLayout({
   });
   const placement = _getPlacement({
     heights,
-    topLimit: headingBottom + BAND_CLEARANCE + BAND_SEPARATION,
-    textBottomLimit: bandBottomLimit - BAND_CLEARANCE,
+    headingBottom,
+    bandBottomLimit,
   });
   return {
     rows: _getRowLayouts({ heights, ...placement }),

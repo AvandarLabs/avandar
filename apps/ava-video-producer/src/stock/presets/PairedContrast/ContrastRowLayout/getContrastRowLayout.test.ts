@@ -88,17 +88,34 @@ test("a tall panel heading pushes the first row below its ink", () => {
 test("four-line rows grow the pitch and stay inside the panels", () => {
   const layout = _layout({ rows: [FOUR_LINE, FOUR_LINE, FOUR_LINE] });
   _close({ actual: layout.clearance, expected: 12, label: "clearance" });
-  _close({ actual: layout.rows[0].textTop, expected: 216.5, label: "top" });
+  _close({ actual: layout.rows[0].textTop, expected: 218.5, label: "top" });
   const lastRow = layout.rows[layout.rows.length - 1];
-  assert.ok(lastRow.bandBottom <= 548, "last band inside panel limit");
+  assert.ok(lastRow.bandBottom <= 550, "last band inside panel limit");
 });
 
-test("impossible density reports the reduced clearance, never overlap", () => {
+test("four-line rows under a two-line heading still keep 12 units", () => {
   const layout = _layout({
     rows: [FOUR_LINE, FOUR_LINE, FOUR_LINE],
     headingLines: 2,
   });
-  _close({ actual: layout.clearance, expected: 9.75, label: "reduced" });
+  _close({ actual: layout.clearance, expected: 12, label: "clearance" });
+  _close({ actual: layout.rows[0].textTop, expected: 225.5, label: "top" });
+  layout.rows.forEach((row, index) => {
+    const followingRow = layout.rows[index + 1];
+    if (followingRow) {
+      assert.ok(row.bandBottom < followingRow.textTop, `row ${index} gap`);
+    }
+  });
+  const lastRow = layout.rows[layout.rows.length - 1];
+  _close({ actual: lastRow.bandBottom, expected: 550, label: "band limit" });
+});
+
+test("densest rows report the reduced clearance, never overlap", () => {
+  const layout = _layout({
+    rows: [FOUR_LINE, FOUR_LINE, FOUR_LINE],
+    headingLines: 3,
+  });
+  _close({ actual: layout.clearance, expected: 5.875, label: "reduced" });
   layout.rows.forEach((row, index) => {
     const followingRow = layout.rows[index + 1];
     if (followingRow) {
