@@ -244,8 +244,101 @@ def is_prepared_date_line(line: str) -> bool:
     return True
 
 
+_FENCE_RE = re.compile(r"^\s*(`{3,}|~{3,})")
+_SECTION_END_RE = re.compile(r"^(?:#{1,6} |<div )")
+_OPEN_QUESTIONS_RE = re.compile(r"^(?:#{2,6} +(?:[\d.]+ +)?Open questions *$|Questions for the reviewer:)", re.IGNORECASE)
+_QUESTION_RE = re.compile(r"^\d+\. +(.+)$")
+_QUESTION_PARTS = ("Recommendation", "Alternative")
+_OPTION_RE = re.compile(r"^\s*[-*] +\*\*(Recommendation|Alternative):\*\* +\S")
+_GLOSSARY_MARKER_RE = re.compile(r"<sup>[^<]*</sup>")
+ACTION_LABELS = ("No action required.", "Required before merging:", "Required after merging:")
+_NO_ACTION_RE = re.compile(r"^\s*[-*] +\*\*No action required\.\*\*")
+_ACTION_RE = re.compile(r"^\s*[-*] +\*\*(?:No action required\.\*\*|Required (?:before|after) merging:\*\* +\S)")
+
+
+def unfenced_lines(lines: Sequence[str]) -> Iterator[str]:
+    """Yield the lines outside fenced code blocks."""
+    fence = ""
+    for line in lines:
+        match = _FENCE_RE.match(line)
+        if fence:
+            if match and match.group(1).startswith(fence) and line.strip() == match.group(1):
+                fence = ""
+        elif match:
+            fence = match.group(1)
+        else:
+            yield line
+
+
+def open_questions(lines: Sequence[str]) -> list[list[str]] | None:
+    """Return each open question's lines, or None when no section asks any."""
+    questions: list[list[str]] | None = None
+    in_section = False
+    for line in unfenced_lines(lines):
+        if _OPEN_QUESTIONS_RE.match(line):
+            in_section, questions = True, questions or []
+        elif _SECTION_END_RE.match(line):
+            in_section = False
+        elif in_section and questions is not None:
+            if _QUESTION_RE.match(line):
+                questions.append([line])
+            elif questions:
+                questions[-1].append(line)
+    return questions
+
+
+def question_options(question: Sequence[str]) -> list[tuple[str, list[str]]]:
+    """Return each option under a question: its part name and the lines under it."""
+    options: list[tuple[str, list[str]]] = []
+    for line in question:
+        match = _OPTION_RE.match(line)
+        if match:
+            options.append((match.group(1), []))
+        elif options:
+            options[-1][1].append(_GLOSSARY_MARKER_RE.sub("", line))
+    return options
+
+
+def check_question(question: Sequence[str]) -> None:
+    """Require a recommendation, an alternative, and what choosing each takes."""
+    options = question_options(question)
+    for part in _QUESTION_PARTS:
+        if part not in [name for name, _ in options]:
+            raise ArtifactError(
+                f"walkthrough.md has an open question with no {part.lower()}: {question[0]}",
+                f"Add a '- **{part}:** ...' line under it, or remove the question, and save again.",
+            )
+    for part, option_lines in options:
+        if not any(_ACTION_RE.match(line) for line in option_lines):
+            labels = ", ".join(f"'**{label}**'" for label in ACTION_LABELS)
+            raise ArtifactError(
+                f"walkthrough.md does not say what action the {part.lower()} takes in this open question: {question[0]}",
+                f"Put a nested bullet under every option that starts with one of {labels}, name the action after a 'Required' label, and save again.",
+            )
+    if sum(any(_NO_ACTION_RE.match(line) for line in option_lines) for _, option_lines in options) > 1:
+        raise ArtifactError(
+            f"walkthrough.md has an open question with more than one option that takes no action: {question[0]}",
+            "Only the option that merging as it is already chooses takes no action. Name the action of the others, or remove the question, and save again.",
+        )
+
+
+def check_open_questions(lines: Sequence[str]) -> None:
+    """Require every open question to be complete. A walkthrough without the
+    section passes.
+    """
+    questions = open_questions(lines)
+    if questions is None:
+        return
+    if not questions:
+        raise ArtifactError("walkthrough.md has an open questions section with no numbered question in it.", "Remove the section, with its heading or lead-in line, and save again.")
+    for question in questions:
+        check_question(question)
+
+
 def check_walkthrough(lines: list[str]) -> None:
-    """Require an H1 and the prepared-date line as the next non-blank line."""
+    """Require an H1, the prepared-date line as the next non-blank line, and
+    complete open questions when there are any.
+    """
     content = [line for line in lines if line.strip()]
     if not content or not content[0].startswith("# "):
         raise ArtifactError("walkthrough.md must open with its '# ' title line.", "Start the walkthrough with its H1 title and save again.")
@@ -254,6 +347,7 @@ def check_walkthrough(lines: list[str]) -> None:
             "walkthrough.md must place its prepared-date line directly under the title.",
             "Run scripts/prepared-date.py and paste its line as the first line under the H1, then save again.",
         )
+    check_open_questions(lines)
 
 
 def check_markdown(artifact: str, text: str) -> None:

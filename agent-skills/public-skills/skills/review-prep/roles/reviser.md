@@ -29,7 +29,7 @@ How each decision is applied:
 | Decision | What the reviser does |
 | --- | --- |
 | `accept` on a clarity proposal, a heading rename, or a move | Apply it as reported. Check that the rewrite keeps the original claim, and check every fact tagged `[adds fact]` against the code. A move that leaves a section without its locating sentence gets one |
-| `correct` | Write the text so that the instruction holds, checking it against the code. An instruction to add an Open question adds one |
+| `correct` | Write the text so that the instruction holds, checking it against the code. An open question it adds has its recommendation and alternatives, each with its action, per [Open questions](../walkthrough/structure.md#open-questions) |
 | `accept` on a background unit | Add it to the existing tree and table. Drop a less needed unit when the addition would push the figure past one page |
 | `accept` on a question | Answer it in the text or a figure, from the code and the intent brief |
 | `accept` on a UI element or a missing capture | Take the capture, per [Captures across roles](../contracts/orchestration.md#captures-across-roles) and [Screenshots](../walkthrough/figures.md#screenshots) |
