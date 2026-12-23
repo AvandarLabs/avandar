@@ -1118,12 +1118,6 @@ msgstr "La colonne qui donne le nom de chaque dossier dans l’interface"
 msgid "The custom URL cannot exceed {0} characters"
 msgstr "L’URL personnalisée ne peut pas dépasser {0} caractères"
 
-#. placeholder {0}: props.totalDistinctCount
-#: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalClassList.tsx
-#~ msgid "Showing top {visibleCount} of {0} values. Remaining values are grouped "
-#~ "as Other."
-#~ msgstr ""
-
 #: src/views/GisApp/panels/LayerInspector/DataSection/CrsOverrideField/CrsOverrideField.tsx
 msgid "Source CRS"
 msgstr "CRS source"
@@ -8960,12 +8954,6 @@ msgstr "Colonne temporelle"
 msgid "{displayLabel}: {0} values"
 msgstr ""
 
-#: src/components/VisualizationContainer/VisualizationRenderError.tsx
-#~ msgid "The {chartName} cannot be displayed because there are missing axes or "
-#~ "series."
-#~ msgstr "Le {chartName} ne peut pas être affiché car il manque des axes ou des "
-#~ "séries."
-
 #: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardTextPreview.tsx
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createCardConfig.tsx
 msgid "Card"
@@ -14541,13 +14529,6 @@ msgstr "Réorganiser {valueName}"
 msgid "No records are assigned to this person"
 msgstr "Aucun enregistrement n’est attribué à cette personne"
 
-#: src/views/DashboardApp/DashboardShareModal/useDashboardPublishingControl/usePublishDashboardMutation/usePublishDashboardMutation.ts
-#~ msgid "The map \"{mapName}\" uses the same column for symbol size and color, "
-#~ "but the popup leaves that column out, so publishing would reveal its "
-#~ "values. Before publishing, open the map and either include the column in "
-#~ "the popup or use different columns for size and color on: {layerNames}."
-#~ msgstr ""
-
 #: src/views/DashboardApp/DashboardShareModal/PublishingActions/PrimaryActionLabel.tsx
 msgid "Update & republish"
 msgstr "Mettre à jour et republier"
@@ -16182,11 +16163,6 @@ msgstr "Le tableau de bord n'est pas encore chargé."
 #: src/views/DashboardApp/AvaPage/utils/DashboardDesignTokens/DashboardDesignTokens.ts
 msgid "Editorial serif"
 msgstr "Sérif éditorial"
-
-#. placeholder {0}: index + 1
-#: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls.tsx
-#~ msgid "Category {0}"
-#~ msgstr "Catégorie {0}"
 
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/LabelValuesStep/CodeListPaneHeader.tsx
 msgid "Suggest target values"

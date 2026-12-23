@@ -1058,12 +1058,6 @@ msgstr "在 UI 中標示每個個案名稱的欄位"
 msgid "The custom URL cannot exceed {0} characters"
 msgstr "自訂 URL 不得超過 {0} 個字元"
 
-#. placeholder {0}: props.totalDistinctCount
-#: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalClassList.tsx
-#~ msgid "Showing top {visibleCount} of {0} values. Remaining values are grouped "
-#~ "as Other."
-#~ msgstr ""
-
 #: src/views/GisApp/panels/LayerInspector/DataSection/CrsOverrideField/CrsOverrideField.tsx
 msgid "Source CRS"
 msgstr "來源 CRS"
@@ -8472,11 +8466,6 @@ msgstr "時間欄"
 msgid "{displayLabel}: {0} values"
 msgstr ""
 
-#: src/components/VisualizationContainer/VisualizationRenderError.tsx
-#~ msgid "The {chartName} cannot be displayed because there are missing axes or "
-#~ "series."
-#~ msgstr "因缺少軸或系列，無法顯示 {chartName}。"
-
 #: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardTextPreview.tsx
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createCardConfig.tsx
 msgid "Card"
@@ -13768,13 +13757,6 @@ msgstr "重新排序 {valueName}"
 msgid "No records are assigned to this person"
 msgstr "沒有指派給此使用者的記錄"
 
-#: src/views/DashboardApp/DashboardShareModal/useDashboardPublishingControl/usePublishDashboardMutation/usePublishDashboardMutation.ts
-#~ msgid "The map \"{mapName}\" uses the same column for symbol size and color, "
-#~ "but the popup leaves that column out, so publishing would reveal its "
-#~ "values. Before publishing, open the map and either include the column in "
-#~ "the popup or use different columns for size and color on: {layerNames}."
-#~ msgstr ""
-
 #: src/views/DashboardApp/DashboardShareModal/PublishingActions/PrimaryActionLabel.tsx
 msgid "Update & republish"
 msgstr "更新並重新發布"
@@ -15317,11 +15299,6 @@ msgstr "儀表板尚未加載。"
 #: src/views/DashboardApp/AvaPage/utils/DashboardDesignTokens/DashboardDesignTokens.ts
 msgid "Editorial serif"
 msgstr "編輯 serif"
-
-#. placeholder {0}: index + 1
-#: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls.tsx
-#~ msgid "Category {0}"
-#~ msgstr "類別 {0}"
 
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/LabelValuesStep/CodeListPaneHeader.tsx
 msgid "Suggest target values"
