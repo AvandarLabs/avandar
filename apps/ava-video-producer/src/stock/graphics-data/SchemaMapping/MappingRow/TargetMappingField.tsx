@@ -1,4 +1,5 @@
 import { Arrive } from "../../../graphics-common/Arrive/Arrive";
+import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { FieldRow } from "../FieldRow";
 import { MappingText } from "../MappingText";
 import { MatchRing } from "../MatchRing";
@@ -17,23 +18,20 @@ type Props = TargetMappingFieldData;
 
 /** Renders the target mapping field layer for MappingRow. */
 export function TargetMappingField(options: Readonly<Props>): ReactNode {
+  const tokens = GraphicThemeHooks.useGraphicTokens();
   const fit = useFieldRowFit({
-    x: options.right,
-    y: options.y,
-    index: options.index,
-    field: "type",
+    x: options.right, y: options.y, index: options.index, field: "type",
   });
   return (
     <>
-      <MatchRing
-        y={options.y}
-        color={options.color}
-        opacity={options.t}
-        showCheck={options.row.showChecks}
-      />
+      {options.isComplete ? (
+        <MatchRing y={options.y} color={options.color}
+          showCheck={options.row.showChecks} />
+      ) : null}
       <Arrive frame={options.frame} at={TARGET_ROW_CUE} index={options.index}>
         <FieldRow
-          {...options.field}
+          y={options.y}
+          color={options.isComplete ? options.color : tokens.color.inactive}
           index={options.index}
           frame={options.frame}
           at={TARGET_ROW_CUE}
@@ -46,7 +44,8 @@ export function TargetMappingField(options: Readonly<Props>): ReactNode {
           frame={options.frame}
           index={options.index}
           at={TARGET_ROW_CUE}
-          role="detail"
+          role="secondary"
+          fill={tokens.color.text}
           x={options.right + ROW_INSET + ROW_WIDTH - TYPE_INSET}
           y={options.y + TYPE_BASELINE}
           anchor="end"
