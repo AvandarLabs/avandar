@@ -25,8 +25,9 @@ export function StatusCycle(props: Readonly<Props>): ReactNode {
     motion,
   });
   const drawing = { ...props, ...tokens, atomic, shapes, motion, ...state };
+  const terminalOutcome = state.isSuccess ? "success" : "neutral";
   return (
-    <g>
+    <g data-terminal-outcome={state.isTerminal ? terminalOutcome : undefined}>
       <StatusHeading {...drawing} />
       <Panel {...STATUS_PANEL}>
         <StatusDial {...drawing} />

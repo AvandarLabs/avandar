@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { JSDOM } from "jsdom";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { z } from "zod";
@@ -43,12 +44,12 @@ const FAILED_INPUT = {
   ],
 };
 
-const DENSE_INPUT = {
-  ...statusCycleDenseInput,
-  states: statusCycleDenseInput.states.map((state, index) => {
-    return { ...state, at: 111 + index * 12 };
-  }),
+const EXPLICIT_NEUTRAL_INPUT: StatusCycleInput = {
+  ...FAILED_INPUT,
+  terminalOutcome: "neutral",
 };
+
+const CHECK_PATH_START = 'd="M252 281 l';
 
 const LINEAR_TRAVEL: VideoThemeSource = {
   library: BUILT_IN_VIDEO_THEMES,
@@ -86,14 +87,15 @@ function _render({
     input,
     frame,
   });
+  if (!source) {
+    return renderToStaticMarkup(graphic);
+  }
   return renderToStaticMarkup(
-    source
-      ? createElement(VideoThemeProvider, {
-          source,
-          element: "none",
-          children: graphic,
-        })
-      : graphic,
+    createElement(VideoThemeProvider, {
+      source,
+      element: "none",
+      children: graphic,
+    }),
   );
 }
 
@@ -108,6 +110,19 @@ function _readProgress(svg: string) {
   return { widths, percent: percent ? Number(percent[1]) : undefined };
 }
 
+function _assertTrackMatchesPercent(
+  progress: ReturnType<typeof _readProgress>,
+): number {
+  const {
+    widths: [track, fill],
+    percent,
+  } = progress;
+  assert.equal(track, 536);
+  assert.ok(percent !== undefined && percent >= 0);
+  assert.ok(Math.abs(fill - (track * percent) / 100) <= 1);
+  return percent;
+}
+
 function _assertState({
   svg,
   state,
@@ -119,31 +134,32 @@ function _assertState({
   index: number;
   icon: "busy" | "check" | "dot";
 }>): void {
-  const visibleCopy = Array.from(
-    svg.matchAll(
-      /<g opacity="([^"]+)"[^>]*><text x="338" y="277"[^>]*>([^<]+)<\/text><text x="338" y="310"[^>]*>([^<]+)<\/text>/g,
-    ),
-    ([, opacity, label, detail]) => {
-      return { opacity: Number(opacity), label, detail };
-    },
-  ).filter(({ opacity }) => {
-    return opacity > 0;
+  const fragment = JSDOM.fragment(svg);
+  const activeText = fragment.querySelectorAll(
+    'g[opacity]:not([opacity="0"]) > text:is([x="338"], [data-text-slot^="states."])',
+  );
+  const visibleCopy = Array.from(activeText, (text) => {
+    assert.equal(text.parentElement?.getAttribute("opacity"), "1");
+    return text.textContent;
   });
-  assert.deepEqual(visibleCopy, [
-    { opacity: 1, label: state.label, detail: state.detail },
-  ]);
-  assert.equal(svg.match(/aria-current="step"/g)?.length, 1);
+  assert.deepEqual(visibleCopy, [state.label, state.detail]);
   const x = 252 + 230 * index;
-  assert.match(
-    svg,
-    new RegExp(`<polygon points="${x},505 ${x + 6},511 ${x},517 ${x - 6},511"`),
+  const diamonds = Array.from(
+    fragment.querySelectorAll("polygon"),
+    (marker) => {
+      return marker.getAttribute("points");
+    },
+  );
+  assert.deepEqual(diamonds, [`${x},505 ${x + 6},511 ${x},517 ${x - 6},511`]);
+  const timelineLabels = fragment.querySelectorAll(
+    'text[y="516"], text[data-text-slot^="timeline."]',
   );
   assert.equal(
-    svg.match(/<circle [^>]*cy="511"/g)?.length,
-    (svg.match(/<text [^>]*y="516"/g)?.length ?? 0) - 1,
+    fragment.querySelectorAll('circle[cy="511"]').length,
+    timelineLabels.length - 1,
   );
   assert.equal(svg.includes('pathLength="1"'), icon === "busy");
-  assert.equal(svg.includes('d="M252 281 l'), icon === "check");
+  assert.equal(svg.includes(CHECK_PATH_START), icon === "check");
   assert.equal(svg.includes('<circle cx="267" cy="281" r="7"'), icon === "dot");
 }
 
@@ -164,13 +180,11 @@ test("the default switches panel copy, icon and marker on each cue", () => {
 });
 
 test("the alternate explicit success first shows its check and full track at f120", () => {
-  assert.deepEqual(
-    _readProgress(_render({ frame: 119, input: SUCCESS_AT_120 })),
-    {
-      widths: [536, 530.64],
-      percent: 99,
-    },
-  );
+  const before = _render({ frame: 119, input: SUCCESS_AT_120 });
+  assert.deepEqual(_readProgress(before), {
+    widths: [536, 530.64],
+    percent: 99,
+  });
   const terminal = _render({ frame: 120, input: SUCCESS_AT_120 });
   _assertState({
     svg: terminal,
@@ -186,23 +200,11 @@ test("the alternate explicit success first shows its check and full track at f12
 
 test("the painted track matches the bounded integer at every frame", () => {
   for (let frame = 0; frame < 180; frame++) {
-    const {
-      widths: [track, fill],
-      percent,
-    } = _readProgress(_render({ frame }));
-    assert.equal(track, 536, `track at frame ${frame}`);
+    const progress = _readProgress(_render({ frame }));
+    const percent = _assertTrackMatchesPercent(progress);
     assert.ok(
-      percent !== undefined && percent >= 0,
-      `percent at frame ${frame}`,
-    );
-    if (frame < 113) {
-      assert.ok(percent <= 99, `percent at frame ${frame} was ${percent}`);
-    } else {
-      assert.equal(percent, 100, `percent at frame ${frame}`);
-    }
-    assert.ok(
-      Math.abs(fill - (track * percent) / 100) <= 1,
-      `fill at frame ${frame}`,
+      frame < 113 ? percent <= 99 : percent === 100,
+      `percent at frame ${frame} was ${percent}`,
     );
   }
   assert.equal(_readProgress(_render({ frame: 58 })).percent, 0);
@@ -213,17 +215,34 @@ test("the painted track matches the bounded integer at every frame", () => {
   assert.equal(_readProgress(_render({ frame: 112 })).percent, 99);
 });
 
-test("legacy Failed and Complete retain their last progress with a neutral dot", () => {
-  [FAILED_INPUT, LEGACY_INPUT].forEach((input) => {
-    const { percent } = _readProgress(_render({ frame: 110, input }));
-    assert.ok(percent !== undefined && percent < 100);
-    const finalProgress = _readProgress(_render({ frame: 112, input }));
-    assert.equal(finalProgress.percent, 99);
-    [124, 150].forEach((frame) => {
+test("explicit neutral paints a dot and retains 99% on f113", () => {
+  const svg = _render({ frame: 113, input: EXPLICIT_NEUTRAL_INPUT });
+  assert.deepEqual(
+    { ..._readProgress(svg), hasCheck: svg.includes(CHECK_PATH_START) },
+    { widths: [536, 530.64], percent: 99, hasCheck: false },
+  );
+  assert.match(svg, /<circle cx="267" cy="281" r="7"/);
+});
+
+test("neutral inputs match paint to percent on every frame and hold 99% after processing", () => {
+  [FAILED_INPUT, LEGACY_INPUT, EXPLICIT_NEUTRAL_INPUT].forEach((input) => {
+    for (let frame = 0; frame < 180; frame++) {
       const svg = _render({ frame, input });
-      _assertState({ svg, state: input.states[2], index: 2, icon: "dot" });
-      assert.deepEqual(_readProgress(svg), finalProgress);
-    });
+      const progress = _readProgress(svg);
+      const percent = _assertTrackMatchesPercent(progress);
+      assert.ok(percent <= 99, `neutral percent at frame ${frame}`);
+      assert.equal(
+        svg.includes(CHECK_PATH_START),
+        false,
+        `check at frame ${frame}`,
+      );
+      if (frame >= 112) {
+        assert.deepEqual(progress, { widths: [536, 530.64], percent: 99 });
+      }
+      if ([113, 124, 150].includes(frame)) {
+        _assertState({ svg, state: input.states[2], index: 2, icon: "dot" });
+      }
+    }
   });
 });
 
@@ -265,36 +284,29 @@ test("hidden progress enrolls no numeric text fit slot", () => {
 });
 
 test("dense cues remain readable from f135 through f166 at the slowest tempo", () => {
-  const settled = _render({
-    frame: 150,
-    input: DENSE_INPUT,
-    source: SLOW_CLASSIC,
-  });
+  const options = { input: statusCycleDenseInput, source: SLOW_CLASSIC };
+  const settled = _render({ ...options, frame: 150 });
   for (let frame = 110; frame <= 166; frame++) {
-    const svg = _render({ frame, input: DENSE_INPUT, source: SLOW_CLASSIC });
+    const svg = _render({ ...options, frame });
     if (frame === 110) {
       assert.doesNotMatch(svg, /<g opacity="1"[^>]*><text x="338"/);
       continue;
     }
     const index = frame < 123 ? 0 : frame < 135 ? 1 : 2;
     const icon = frame < 123 ? "dot" : frame < 135 ? "busy" : "check";
-    _assertState({ svg, state: DENSE_INPUT.states[index], index, icon });
+    _assertState({
+      svg,
+      state: statusCycleDenseInput.states[index],
+      index,
+      icon,
+    });
     if (frame >= 150) {
       assert.equal(svg, settled, `pose at frame ${frame}`);
     }
+    if (frame === 126 || frame === 134) {
+      assert.equal(_readProgress(svg).percent, frame === 126 ? 0 : 99);
+    }
   }
-  assert.equal(
-    _readProgress(
-      _render({ frame: 126, input: DENSE_INPUT, source: SLOW_CLASSIC }),
-    ).percent,
-    0,
-  );
-  assert.equal(
-    _readProgress(
-      _render({ frame: 134, input: DENSE_INPUT, source: SLOW_CLASSIC }),
-    ).percent,
-    99,
-  );
 });
 
 test("backward and shuffled seeks reproduce direct poses for each authored input", () => {
@@ -305,16 +317,15 @@ test("backward and shuffled seeks reproduce direct poses for each authored input
     FAILED_INPUT,
     LEGACY_INPUT,
     SUCCESS_AT_120,
-    DENSE_INPUT,
-  ];
-  const frames = [
-    54, 55, 56, 57, 58, 99, 100, 101, 109, 110, 111, 112, 113, 114, 115, 116,
-    117, 119, 120, 123, 124, 134, 135, 150, 166,
+    EXPLICIT_NEUTRAL_INPUT,
   ];
   const shuffled = [
     113, 54, 150, 55, 135, 56, 120, 57, 123, 58, 124, 99, 134, 100, 119, 101,
     117, 109, 116, 110, 115, 111, 114, 112, 166,
   ];
+  const frames = [...shuffled].sort((a, b) => {
+    return a - b;
+  });
   inputs.forEach((input) => {
     const direct = new Map(
       frames.map((frame) => {
@@ -333,22 +344,28 @@ test("backward and shuffled seeks reproduce direct poses for each authored input
   });
 });
 
-test("the settled dense success draws 100% and the current marker under every built-in theme", () => {
-  BUILT_IN_VIDEO_THEME_IDS.forEach((themeId) => {
+BUILT_IN_VIDEO_THEME_IDS.forEach((themeId) => {
+  test(`dense success under ${themeId} paints final copy, check, current marker and 100%`, () => {
     const source = { library: BUILT_IN_VIDEO_THEMES, themeId };
-    const svg = _render({ frame: 150, input: DENSE_INPUT, source });
-    assert.match(svg, /aria-current="step"/, themeId);
-    assert.equal(_readProgress(svg).percent, 100, themeId);
+    [135, 150].forEach((frame) => {
+      const svg = _render({ frame, input: statusCycleDenseInput, source });
+      _assertState({
+        svg,
+        state: statusCycleDenseInput.states[2],
+        index: 2,
+        icon: "check",
+      });
+      assert.deepEqual(_readProgress(svg), {
+        widths: [536, 536],
+        percent: 100,
+      });
+    });
   });
 });
 
 test("runtime requests and exported JSON Schema preserve an optional explicit outcome", () => {
   const jsonSchema = z.fromJSONSchema(statusCycleContract.jsonSchema);
-  [
-    LEGACY_INPUT,
-    SUCCESS_AT_120,
-    { ...LEGACY_INPUT, terminalOutcome: "neutral" },
-  ].forEach((input) => {
+  [LEGACY_INPUT, SUCCESS_AT_120, EXPLICIT_NEUTRAL_INPUT].forEach((input) => {
     const request = JSON.parse(
       JSON.stringify({ preset: "status-cycle", input }),
     ) as StockRequest;

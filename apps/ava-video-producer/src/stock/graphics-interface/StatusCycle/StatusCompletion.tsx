@@ -4,23 +4,11 @@ import type { ReactNode } from "react";
 
 type Props = Drawing;
 
-/** Renders the status completion layer for StatusCycle. */
+/** Paints the check or neutral dot for the StatusCycle dial. */
 export function StatusCompletion(props: Readonly<Props>): ReactNode {
-  const glyph = props.isSuccess ? (
+  return props.isSuccess ? (
     <Check x={267} y={281} size={30} color={props.accent} />
   ) : (
     <circle cx={267} cy={281} r={7} fill={props.color.inactive} />
-  );
-  return props.isTerminal ? (
-    <g
-      role="img"
-      aria-label={
-        props.isSuccess ? "Task outcome: success" : "Task outcome: neutral"
-      }
-    >
-      {glyph}
-    </g>
-  ) : (
-    glyph
   );
 }

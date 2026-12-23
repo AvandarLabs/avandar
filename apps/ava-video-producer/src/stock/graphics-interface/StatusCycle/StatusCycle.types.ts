@@ -5,7 +5,10 @@ import type { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThe
 /** Rendering data shared within StatusCycle. */
 export type Props = GraphicProps & { input: StatusCycleInput };
 
-/** State shared by the panel and timeline at one sampled frame. */
+/**
+ * Frame state returned by getStatusProgressFromFrame and carried by Drawing
+ * so the StatusCycle panel and timeline stay in sync.
+ */
 export type StatusFrameState = {
   activeIndex: number;
   isBusy: boolean;

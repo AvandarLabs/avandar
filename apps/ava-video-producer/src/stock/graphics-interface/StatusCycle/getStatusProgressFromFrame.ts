@@ -2,7 +2,10 @@ import { PROGRESS_INSET, STATUS_PROGRESS_MAX } from "./StatusCycle.constants";
 import type { StatusCycleInput } from "../../presets/StatusCycle/StatusCycle.schema";
 import type { Drawing, StatusFrameState } from "./StatusCycle.types";
 
-/** Resolves the state and its displayed percentage for one frame. */
+/**
+ * Gives StatusCycle one frame state for cue-aligned labels, icons, markers,
+ * and progress paint.
+ */
 export function getStatusProgressFromFrame({
   input,
   frame,

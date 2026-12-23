@@ -37,7 +37,7 @@ export function ActiveStateLabels(props: Readonly<Props>): ReactNode {
       {props.input.states.map((state, i) => {
         const isActive = i === props.activeIndex;
         return (
-          <g key={state.at} opacity={isActive ? 1 : 0} aria-hidden={!isActive}>
+          <g key={state.at} opacity={isActive ? 1 : 0}>
             <Text
               role="title"
               x={338}
