@@ -46,8 +46,8 @@
   title: Frame-to-interface morph
   category: transitions
   description:
-    A conceptual query frame changes bounds and opens onto the actual product. Use measured
-    destination geometry.
+    An editorial excerpt of a filter opens onto the same filter in the product's read-only SQL
+    panel. Measure the excerpt and the panel separately.
   frames: 600
   path: explainers/study-frame-to-interface
   family: vocabulary
@@ -62,28 +62,44 @@
     - native scale
     - concept to product
   creativeDirection:
-    Begin with the illustrative SQL request, moving between its selected fields and
-    operation before returning to the wide diagram. Over 30 frames, expand the Query label into the
-    measured editor outline and reveal the scripted Explorer sequence after its lead-in. Let the
-    actual editor and result components remain at native scale through the longer inspection beat
-    for a precise, deliberate handoff.
+    Show a labeled excerpt of the saved query with its dataset and filter lines, then move
+    in and hold an outline around the filter. Retire the title before the 30-frame overlap, and open
+    the port on the same filter in the read-only SQL panel. Land the outline on the panel, clear it,
+    and only then let the edit, the typing and the re-run play as their own action. Keep the evidence
+    badges in a rail that no native control uses.
   avoid:
-    The interface destination has not been measured, or the frame would obscure the control being
-    explained.
+    The excerpt says something the first native frame does not show, the interface destination has
+    not been measured, or the frame would obscure the control being explained.
   controls:
     - path: beats[].token.anchor
       label: Matched frame
-      description: Use measured product bounds for the destination outline.
+      description:
+        Measure the excerpt for the outgoing bounds and the native panel for the incoming bounds.
+        The morph opens from the outgoing bounds.
+    - path: beats[].token.stillAnchor
+      label: Matched frame without camera
+      description: Bounds of the excerpt in the wide view, used when camera motion is off.
+    - path: beats[].token.outlineClearBy
+      label: Outline exit
+      description: Clear the outline after it lands and before the next product action.
+    - path: beats[].titleClearBefore
+      label: Title exit
+      description: Frames between the title's exit and the overlap that paints over it.
+    - path: evidenceRail
+      label: Evidence rail
+      description: Reserve measured stage bounds for the badges, away from native controls.
     - path: beats[].transition.kind
       label: Handoff treatment
       description: Choose morph for a shared frame and aperture for a bounded reveal.
     - path: beats[].content.segment
       label: Product interval
-      description: Choose a forward fixture interval within its adapter horizon.
+      description:
+        Choose a forward fixture interval within its adapter horizon. Start at 0 to include the
+        switch from the manual filter to SQL, and match the excerpt to that opening.
     - path: beats[].content.camera
       label: Camera route
       description:
-        Hold on a detail, travel quickly to the next, then restore the wide context.
+        Settle on the excerpt before its outline appears and hold there through the overlap.
         Coordinates use the 960 by 600 diagram stage.
 - id: aperture-detail
   title: Aperture into detail

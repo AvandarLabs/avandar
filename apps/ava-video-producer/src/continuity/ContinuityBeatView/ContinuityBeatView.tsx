@@ -16,7 +16,33 @@ type Props = {
   beat: ContinuityBeat;
   accent: string;
   productScene?: ProductSceneRenderer;
+  /** Beat frame from which the title is gone. It stays when omitted. */
+  titleClearAt?: number;
 };
+
+/** The heading's entrance, and its exit when a clear frame is authored. */
+function useHeadingStyle({
+  frame,
+  titleClearAt,
+}: Readonly<{ frame: number; titleClearAt?: number }>): CSSProperties {
+  const heading = useVideoProps({ name: "Heading", props: {} });
+  const motion = useVideoMotion();
+  const entrance = Motion.enter({
+    frame,
+    at: 0,
+    opts: {
+      y: heading.entranceDistance,
+      dur: motion.scale(heading.entranceDuration),
+      easing: motion.curve(heading.entranceEasing),
+    },
+  });
+  if (titleClearAt === undefined) {
+    return entrance;
+  }
+  const { duration, easing } = motion.depart;
+  const cleared = motion.ramp(frame, titleClearAt - duration, duration, easing);
+  return { ...entrance, opacity: Number(entrance.opacity) * (1 - cleared) };
+}
 
 function _getOptionalStageStyle(
   role: ReturnType<typeof useVideoTokens>["text"]["stage"]["heading"],
@@ -30,22 +56,13 @@ export function ContinuityBeatView({
   beat,
   accent,
   productScene,
-}: Props): ReactNode {
+  titleClearAt,
+}: Readonly<Props>): ReactNode {
   const frame = useCurrentFrame();
-  const heading = useVideoProps({ name: "Heading", props: {} });
   const tokens = useVideoTokens();
-  const motion = useVideoMotion();
   const showHeader =
     beat.content.kind !== "product" && beat.content.kind !== "composite";
-  const headerStyle = Motion.enter({
-    frame,
-    at: 0,
-    opts: {
-      y: heading.entranceDistance,
-      dur: motion.scale(heading.entranceDuration),
-      easing: motion.curve(heading.entranceEasing),
-    },
-  });
+  const headerStyle = useHeadingStyle({ frame, titleClearAt });
   return (
     <div className={css.continuityBeatView} data-continuity-beat={beat.id}>
       {showHeader ? (

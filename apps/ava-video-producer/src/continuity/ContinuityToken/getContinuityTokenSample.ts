@@ -17,47 +17,84 @@ type Options = {
   sharedObject: ResolvedVideoComponents["SharedObject"];
   settings: ReturnType<typeof MotionSettings.useMotionSettingsTheme>;
 };
+type Token = NonNullable<ContinuityPlan["beats"][number]["token"]>;
+/**
+ * The bounds a token travels between, for the plan's camera setting. A token
+ * the previous beat does not share rests on its own bounds.
+ */
+function _getTokenTravel({
+  token,
+  previous,
+  cameraMotion,
+}: Readonly<{ token: Token; previous?: Token; cameraMotion: boolean }>): Pick<
+  SampledContinuityToken,
+  "source" | "destination"
+> {
+  const getAnchor = ({ anchor, stillAnchor }: Readonly<Token>) => {
+    return cameraMotion ? anchor : (stillAnchor ?? anchor);
+  };
+  const destination = getAnchor(token);
+  return {
+    source: previous?.label === token.label ? getAnchor(previous) : destination,
+    destination,
+  };
+}
+/**
+ * The label's own opacity. An outline drops its label as it lands, and an
+ * authored cutoff removes it by a fixed beat frame.
+ */
+function _getLabelOpacity({
+  token,
+  progress,
+  beatFrame,
+}: Readonly<{ token: Token; progress: number; beatFrame: number }>): number {
+  const { appearance, labelFadeOutBy } = token;
+  const opacity = appearance === "outline" ? 1 - progress : 1;
+  if (labelFadeOutBy === undefined) {
+    return opacity;
+  }
+  return beatFrame >= labelFadeOutBy
+    ? 0
+    : opacity * (1 - beatFrame / labelFadeOutBy);
+}
 /** Sample shared-object anchors, transition progress and themed visibility. */
 export function getContinuityTokenSample({
   plan,
   frame,
-  motion,
-  scales,
-  tokens,
-  sharedObject,
   settings,
+  ...theme
 }: Readonly<Options>): SampledContinuityToken | null {
   const { beat, timing, index } = getContinuityTokenBeat({ plan, frame });
-  if (!beat.token) {
+  const { token, transition } = beat;
+  if (!token) {
     return null;
   }
-  const previous = plan.beats[index - 1]?.token;
+  const { start: at, end } = timing[index];
   const progress = MotionSettings.getMotionProgress({
     frame,
-    at: timing[index].start,
-    duration: Math.max(1, beat.transition.frames),
-    options: beat.transition.motion,
+    at,
+    duration: Math.max(1, transition.frames),
+    options: transition.motion,
     fallback: undefined,
     theme: settings,
   });
-  const destination = beat.token.anchor;
-  const source =
-    previous?.label === beat.token.label ? previous.anchor : destination;
   return {
     beat,
-    token: beat.token,
-    source,
-    destination,
-    at: timing[index].start,
-    progress,
+    token,
+    ..._getTokenTravel({
+      token,
+      previous: plan.beats[index - 1]?.token,
+      cameraMotion: plan.cameraMotion,
+    }),
+    at,
+    labelOpacity: _getLabelOpacity({ token, progress, beatFrame: frame - at }),
     style: getContinuityTokenStyle({
       frame,
-      at: timing[index].start,
-      appearance: beat.token.appearance,
-      motion,
-      scales,
-      tokens,
-      sharedObject,
+      token,
+      at,
+      landedAt: timing[index - 1]?.end ?? at,
+      departsAt: timing[index + 1]?.start ?? end,
+      ...theme,
     }),
   };
 }

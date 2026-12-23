@@ -168,12 +168,51 @@ const thesis = z.strictObject({
   lines: z.array(copy).min(2).max(4),
   emphasis: copy,
 });
+/**
+ * The object a beat shares with its neighbours. The optional fields time it
+ * against the overlaps rather than the film, so they keep their meaning when a
+ * theme or a longer transition moves the beats. Leave them out for the shared
+ * fade clocks.
+ */
+const tokenSchema = z.strictObject({
+  label: z.string().min(1).max(44),
+  anchor: anchorSchema,
+  /**
+   * Bounds to use while camera motion is off. The diagram then stays in its
+   * wide view, so bounds measured on a zoomed detail no longer surround it.
+   */
+  stillAnchor: anchorSchema.optional(),
+  appearance: z.enum(["label", "outline"]).default("label"),
+  /**
+   * Frames before the outgoing overlap at which the object starts to appear.
+   * It then stays until the overlap carries it into the next beat.
+   */
+  appearBefore: frame.min(1).optional(),
+  /**
+   * Beat frame from which the label is no longer drawn. Zero never draws it,
+   * for an object recognized by its outline alone.
+   */
+  labelFadeOutBy: frame.optional(),
+  /**
+   * Beat frame from which the outline is no longer drawn. Set it before the
+   * next action in the product, so the outline never surrounds a changed
+   * control. It must leave the authored overlap time to land.
+   */
+  outlineClearBy: frame.min(1).optional(),
+});
 /** A complete beat, including its continuity object and narrative heading. */
 export const continuityBeatSchema = z.strictObject({
   id: z.string().regex(/^[a-z0-9-]+$/),
   duration: frame.min(60).max(1800),
   title: copy,
   subtitle: copy,
+  /**
+   * Frames between the title's last visible frame and the outgoing overlap.
+   * Set it when the next beat paints over the title area, for example a morph
+   * that opens onto the product. Zero clears the title on the overlap's first
+   * frame. Leave it out to keep the title until the beat ends.
+   */
+  titleClearBefore: frame.optional(),
   transition,
   content: z.discriminatedUnion("kind", [
     stockBeatSchema,
@@ -181,18 +220,68 @@ export const continuityBeatSchema = z.strictObject({
     compositeBeatSchema,
     thesis,
   ]),
-  token: z
-    .strictObject({
-      label: z.string().min(1).max(44),
-      anchor: anchorSchema,
-      appearance: z.enum(["label", "outline"]).default("label"),
-    })
-    .optional(),
+  token: tokenSchema.optional(),
 });
 /** Why a continuity plan cannot set its own palette or sketch. */
 const THEMED_FIELD_MESSAGE =
   "Colours and sketch roughness come from the video theme. Set them in the theme's overrides for this composition (themes/<theme>.theme.json, overrides.<composition id>).";
 type ParsedContinuityBeat = z.infer<typeof continuityBeatSchema>;
+type BeatPresentationOptions = {
+  beat: ParsedContinuityBeat;
+  previousBeat?: ParsedContinuityBeat;
+  /** Beat frame on which its outgoing overlap starts. */
+  departsAt: number;
+  issue: (message: string) => void;
+};
+/** Check that a title is drawn, and read, before it clears. */
+function _validateTitleClearance({
+  beat,
+  departsAt,
+  issue,
+}: Readonly<BeatPresentationOptions>): void {
+  if (beat.titleClearBefore === undefined) {
+    return;
+  }
+  if (beat.content.kind === "product" || beat.content.kind === "composite") {
+    issue("Product and composite beats draw no title to clear");
+  }
+  if (beat.titleClearBefore >= departsAt) {
+    issue("A title needs a reading hold before it clears");
+  }
+}
+/** Check that a shared object's own clocks fit between its overlaps. */
+function _validateTokenClocks({
+  beat: { token, duration, transition: incoming },
+  previousBeat,
+  departsAt,
+  issue,
+}: Readonly<BeatPresentationOptions>): void {
+  if (!token) {
+    return;
+  }
+  const { appearBefore, labelFadeOutBy = 0, outlineClearBy } = token;
+  if (appearBefore !== undefined) {
+    if (previousBeat?.token?.label === token.label) {
+      issue("An object carried in from the previous beat cannot appear late");
+    }
+    if (appearBefore > departsAt) {
+      issue("An object cannot appear before its beat starts");
+    }
+  }
+  if (outlineClearBy !== undefined) {
+    if (token.appearance !== "outline") {
+      issue("Only an outline can clear while its beat plays");
+    }
+    // The authored overlap, because a themed plan is checked again after a
+    // slow theme has stretched it.
+    if (outlineClearBy <= incoming.frames) {
+      issue("An outline must land before it clears");
+    }
+  }
+  if (Math.max(labelFadeOutBy, outlineClearBy ?? 0) > duration) {
+    issue("A shared object must clear within its beat");
+  }
+}
 function _validateContinuityPlan(
   plan: Readonly<{ beats: readonly ParsedContinuityBeat[] }>,
   context: z.RefinementCtx,
@@ -207,7 +296,18 @@ function _validateContinuityPlan(
     issue("The first beat has no incoming overlap");
   }
   try {
-    ContinuityTimeline.getContinuityTimeline([...plan.beats]);
+    const timeline = ContinuityTimeline.getContinuityTimeline([...plan.beats]);
+    plan.beats.forEach((beat, index) => {
+      const { start, end } = timeline[index];
+      const presentation = {
+        beat,
+        previousBeat: plan.beats[index - 1],
+        departsAt: (timeline[index + 1]?.start ?? end) - start,
+        issue,
+      };
+      _validateTitleClearance(presentation);
+      _validateTokenClocks(presentation);
+    });
   } catch {
     issue("Transition overlap consumes a beat");
   }
@@ -238,6 +338,12 @@ const continuityBaseSchema = z.strictObject({
   annotations: z.boolean().default(true),
   annotationRoughness: z.never({ error: THEMED_FIELD_MESSAGE }).optional(),
   boxRoughness: z.never({ error: THEMED_FIELD_MESSAGE }).optional(),
+  /**
+   * Stage bounds reserved for the evidence and title badges. Measure an area
+   * that holds no native control, product copy or diagram in any beat. Leave
+   * it out for the shared row along the bottom of the stage.
+   */
+  evidenceRail: anchorSchema.optional(),
   beats: z.array(continuityBeatSchema).min(2).max(12),
 });
 /**

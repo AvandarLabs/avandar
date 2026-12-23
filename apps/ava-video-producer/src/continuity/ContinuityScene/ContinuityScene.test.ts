@@ -1,0 +1,205 @@
+/*
+ * What a morph study leaves on screen around its product beat: the outgoing
+ * title, the evidence badges, and the fixture clocks they must stay clear of.
+ * Native control rectangles were measured in rendered frames.
+ */
+import "../../../tests/helpers/registerRemotionTestHooks";
+import assert from "node:assert/strict";
+import test from "node:test";
+import { propEq } from "@avandar/utils";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import morphStudy from "../../../storyboards/explainers/study-frame-to-interface.json";
+import modelStudy from "../../../storyboards/explainers/study-model-to-workspace.json";
+import targets from "../../avandar/cursor-targets.json";
+import { ContinuityTimeline } from "../ContinuityTimeline/ContinuityTimeline";
+import type {
+  ContinuityAnchor,
+  ContinuityPlan,
+} from "../continuitySchema/continuitySchema";
+// Loaded after the hooks register, so every renderer gets the test Remotion.
+const { continuitySchema } =
+  await import("../continuitySchema/continuitySchema");
+const { storyboardSchema, StoryboardTimeline } =
+  await import("../../storyboard/schema/schema");
+const { ContinuityScene } = await import("./ContinuityScene");
+const { VideoThemeScope } =
+  await import("../../videoTheme/VideoThemeScope/VideoThemeScope");
+
+/** Native controls and product copy the badges must never cover. */
+const NATIVE_REGIONS = {
+  "Re-run query": { x: 1368.91, y: 750.59, width: 120.45, height: 36 },
+  Cancel: { x: 1497.36, y: 750.59, width: 81.64, height: 36 },
+  "Edit query": { x: 1493.45, y: 772.59, width: 85.55, height: 30 },
+  "product footer": { x: 240, y: 814.41, width: 425.66, height: 14 },
+} satisfies Record<string, ContinuityAnchor>;
+/** Fixture frames the query mode skips from the full Explorer timeline. */
+const QUERY_MODE_OFFSET = 290;
+
+type SceneFrame = { plan: ContinuityPlan; frame: number };
+
+/** Every frame from `from` up to, but not including, `until`. */
+function _listFrames({
+  from,
+  until,
+}: Readonly<{ from: number; until: number }>): number[] {
+  return Array.from({ length: until - from }, (_, offset) => {
+    return from + offset;
+  });
+}
+
+function _renderScene({ plan, frame }: Readonly<SceneFrame>): string {
+  Object.assign(globalThis, { __testFrame: frame });
+  return renderToStaticMarkup(
+    createElement(
+      VideoThemeScope,
+      null,
+      createElement(ContinuityScene, {
+        plan,
+        frame,
+        productScene: () => {
+          return createElement("div", { "data-product": "" });
+        },
+      }),
+    ),
+  );
+}
+
+/** The outgoing title's opacity, or 0 once the beat no longer draws it. */
+function _getTitleOpacity({ plan, frame }: Readonly<SceneFrame>): number {
+  const markup = _renderScene({ plan, frame });
+  const style =
+    /<header class="continuityBeatViewHeading" style="([^"]*)"/.exec(
+      markup,
+    )?.[1];
+  return style === undefined
+    ? 0
+    : Number(/(?:^|;)opacity:([-0-9.e]+)/.exec(style)?.[1] ?? 1);
+}
+
+function _isOverlapping({
+  first,
+  second,
+}: Readonly<{ first: ContinuityAnchor; second: ContinuityAnchor }>): boolean {
+  return (
+    first.x < second.x + second.width &&
+    second.x < first.x + first.width &&
+    first.y < second.y + second.height &&
+    second.y < first.y + first.height
+  );
+}
+
+function _parseStudy(study: typeof morphStudy | typeof modelStudy) {
+  return continuitySchema.parse(structuredClone(study.shots[0].props));
+}
+
+test("the study's title is gone on every frame native content paints over it", () => {
+  const plan = _parseStudy(morphStudy);
+  assert.equal(_getTitleOpacity({ plan, frame: 150 }), 1);
+  _listFrames({ from: 210, until: 240 }).forEach((frame) => {
+    assert.equal(_getTitleOpacity({ plan, frame }), 0, `f${frame}`);
+  });
+});
+
+[
+  { name: "a 60-frame", frames: 60, speed: undefined },
+  { name: "a 12-frame", frames: 12, speed: undefined },
+  { name: "a half-speed", frames: 30, speed: 0.5 },
+].forEach(({ name, frames, speed }) => {
+  test(`${name} overlap moves the title's exit ahead of its first frame`, () => {
+    const plan = _parseStudy(morphStudy);
+    const [editorial, product] = plan.beats;
+    product.transition = {
+      ...product.transition,
+      frames,
+      motion: speed === undefined ? undefined : { speed },
+    };
+    const clearAt =
+      editorial.duration -
+      Math.round(frames / (speed ?? 1)) -
+      editorial.titleClearBefore!;
+    assert.equal(_getTitleOpacity({ plan, frame: clearAt }), 0);
+    assert.ok(_getTitleOpacity({ plan, frame: clearAt - 1 }) > 0);
+  });
+});
+
+test("a title without a clearance stays until its beat ends", () => {
+  const plan = _parseStudy(modelStudy);
+  assert.equal(
+    _getTitleOpacity({ plan, frame: plan.beats[0].duration - 1 }),
+    1,
+  );
+});
+
+test("the study's evidence rail is clear of every native control and the footer", () => {
+  const { evidenceRail } = _parseStudy(morphStudy);
+  assert.ok(evidenceRail);
+  Object.entries(NATIVE_REGIONS).forEach(([name, region]) => {
+    assert.equal(
+      _isOverlapping({ first: evidenceRail, second: region }),
+      false,
+      name,
+    );
+  });
+});
+
+test("the badges are laid out inside the authored evidence rail", () => {
+  const evidenceRail = { x: 300, y: 12, width: 900, height: 40 };
+  const markup = _renderScene({
+    plan: { ..._parseStudy(modelStudy), evidenceRail },
+    frame: 300,
+  });
+  assert.ok(
+    markup.includes(
+      'continuitySceneStatusRail" style="height:40px;left:300px;top:12px;width:900px"',
+    ),
+  );
+});
+
+test("the badges keep the shared bottom row when no rail is authored", () => {
+  const markup = _renderScene({
+    plan: _parseStudy(modelStudy),
+    frame: 300,
+  });
+  assert.ok(
+    markup.includes('<div class="continuitySceneStatusEvidence"><span'),
+  );
+});
+
+test("the study keeps its length, beat starts and caption intervals", () => {
+  const storyboard = storyboardSchema.parse(structuredClone(morphStudy));
+  const plan = _parseStudy(morphStudy);
+  assert.equal(storyboard.id, "frame-to-interface");
+  assert.equal(StoryboardTimeline.durationInFrames(storyboard), 600);
+  assert.deepEqual(ContinuityTimeline.getContinuityTimeline(plan.beats), [
+    { start: 0, end: 240 },
+    { start: 210, end: 600 },
+  ]);
+  assert.deepEqual(
+    StoryboardTimeline.absoluteCues(storyboard).map((cue) => {
+      return [cue.startFrame, cue.endFrame];
+    }),
+    [
+      [15, 205],
+      [255, 565],
+    ],
+  );
+});
+
+test("the Edit click plays on f258 and the Re-run click on f484", () => {
+  const plan = _parseStudy(morphStudy);
+  const [, product] = plan.beats;
+  assert.ok(product.content.kind === "product");
+  const { segment } = product.content;
+  const getFixtureFrame = (frame: number) => {
+    return (
+      ContinuityTimeline.getProductFrame({ frame: frame - 210, segment }) +
+      QUERY_MODE_OFFSET
+    );
+  };
+  const getClickFrame = (target: string) => {
+    return targets.explorer.find(propEq("target", target))?.frame;
+  };
+  assert.equal(getFixtureFrame(258), getClickFrame("explorer-edit-query"));
+  assert.equal(getFixtureFrame(484), getClickFrame("explorer-run-query"));
+});

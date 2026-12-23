@@ -3,6 +3,7 @@ import fs from "node:fs/promises";
 import test from "node:test";
 import productFilm from "../../../storyboards/explainers/film-ontology-to-product.json";
 import film from "../../../storyboards/explainers/film-qetl-motion.json";
+import morphStudy from "../../../storyboards/explainers/study-model-to-workspace.json";
 import { storyboardSchema } from "../../storyboard/schema/schema";
 import { continuitySchema, productSegmentSchema } from "./continuitySchema";
 
@@ -145,4 +146,117 @@ test("a plan that still authors an accent is pointed at the theme", async () => 
   const result = continuitySchema.safeParse(props);
   assert.equal(result.success, false);
   assert.match(result.error?.issues[0]?.message ?? "", /theme/);
+});
+
+/** Fields to change on a two-beat study, by the part that holds them. */
+type StudyPatch = Partial<
+  Record<
+    "plan" | "outgoing" | "outgoingToken" | "incoming" | "incomingToken",
+    Record<string, unknown>
+  >
+>;
+/** Parses the model-to-workspace study with its beats and plan patched. */
+function _parseMorphStudy({
+  plan = {},
+  outgoing = {},
+  outgoingToken = {},
+  incoming = {},
+  incomingToken = {},
+}: Readonly<StudyPatch>) {
+  const props = structuredClone(morphStudy.shots[0].props);
+  const [first, second] = props.beats;
+  return continuitySchema.safeParse({
+    ...props,
+    ...plan,
+    beats: [
+      {
+        ...first,
+        ...outgoing,
+        token: { ...first.token, ...outgoingToken },
+      },
+      {
+        ...second,
+        ...incoming,
+        token: { ...second.token, ...incomingToken },
+      },
+    ],
+  });
+}
+
+test("a plan without presentation options leaves every one of them unset", () => {
+  const plan = continuitySchema.parse(morphStudy.shots[0].props);
+  assert.equal("evidenceRail" in plan, false);
+  plan.beats.forEach((beat) => {
+    assert.equal("titleClearBefore" in beat, false, beat.id);
+    assert.deepEqual(
+      Object.keys(beat.token ?? {}).sort(),
+      ["anchor", "appearance", "label"],
+      beat.id,
+    );
+  });
+});
+
+test("a morph keeps its authored title, object and evidence clearances", () => {
+  const evidenceRail = { x: 380, y: 11, width: 1160, height: 35 };
+  const stillAnchor = { x: 400, y: 440, width: 760, height: 40 };
+  const result = _parseMorphStudy({
+    plan: { evidenceRail },
+    outgoing: { titleClearBefore: 6 },
+    outgoingToken: { appearBefore: 60, stillAnchor },
+    incomingToken: { labelFadeOutBy: 9, outlineClearBy: 47 },
+  });
+  assert.ok(result.success, result.error?.message);
+  assert.deepEqual(result.data.evidenceRail, evidenceRail);
+  const [outgoing, incoming] = result.data.beats;
+  assert.equal(outgoing.titleClearBefore, 6);
+  assert.equal(outgoing.token?.appearBefore, 60);
+  assert.deepEqual(outgoing.token?.stillAnchor, stillAnchor);
+  assert.equal(incoming.token?.labelFadeOutBy, 9);
+  assert.equal(incoming.token?.outlineClearBy, 47);
+});
+
+[
+  {
+    name: "a title clearance on a product beat is rejected because it draws no title",
+    patch: { incoming: { titleClearBefore: 6 } },
+    message: /draw no title/,
+  },
+  {
+    name: "a title clearance longer than its beat is rejected",
+    patch: { outgoing: { titleClearBefore: 215 } },
+    message: /reading hold/,
+  },
+  {
+    name: "an outline that clears before its handoff lands is rejected",
+    patch: { incomingToken: { outlineClearBy: 30 } },
+    message: /must land/,
+  },
+  {
+    name: "an outline clearance on a filled label is rejected",
+    patch: { outgoingToken: { outlineClearBy: 90 } },
+    message: /Only an outline/,
+  },
+  {
+    name: "an object carried in from the previous beat cannot appear late",
+    patch: { incomingToken: { appearBefore: 60 } },
+    message: /carried in/,
+  },
+  {
+    name: "an object cannot start appearing before its own beat",
+    patch: { outgoingToken: { appearBefore: 211 } },
+    message: /before its beat/,
+  },
+  {
+    name: "an evidence rail outside the stage is rejected",
+    patch: {
+      plan: { evidenceRail: { x: 900, y: 11, width: 800, height: 35 } },
+    },
+    message: /fit the stage/,
+  },
+].forEach(({ name, patch, message }) => {
+  test(name, () => {
+    const result = _parseMorphStudy(patch);
+    assert.equal(result.success, false);
+    assert.match(result.error.issues[0].message, message);
+  });
 });
