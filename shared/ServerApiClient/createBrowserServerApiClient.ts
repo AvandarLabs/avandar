@@ -195,7 +195,8 @@ async function _invokeEdgeFunction<TResult = unknown>(
 ): Promise<TResult> {
   const isGeocode = request.route === "geocode/search";
   try {
-    const { data, error } = await _invokeWithAuthRecovery<TResult>(request);
+    const { data, error, response } =
+      await _invokeWithAuthRecovery<TResult>(request);
     if (isGeocode) {
       return _getGeocodeResult({
         data,
@@ -208,7 +209,8 @@ async function _invokeEdgeFunction<TResult = unknown>(
         `serverApi.invokeFunction('${request.route}') failed: ${error.message}`,
       );
     }
-    return data as TResult;
+    // Supabase parses a bodyless 204 as empty text. Match the desktop payload.
+    return (response?.status === 204 ? null : data) as TResult;
   } catch (error) {
     if (
       isGeocode &&

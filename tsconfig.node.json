@@ -12,6 +12,7 @@
     "vite.config.ts",
     ".ava/**/*.ts",
     "apps/dev-fanout-server/src",
+    "apps/job-server/src",
     "apps/pipeline-server/pipelines",
     "apps/pipeline-server/src",
     "apps/ava-cli/src",
