@@ -3,8 +3,8 @@ import { BatteryEquation } from "./BatteryEquation/BatteryEquation";
 import { BatteryLabels } from "./BatteryLabels/BatteryLabels";
 import { getBatteryLedgerFromFrame } from "./batteryLedger/getBatteryLedgerFromFrame";
 import { EnergyRoutes } from "./batteryRoute/EnergyRoutes";
-import { useRouteWidths } from "./batteryRoute/useRouteWidths";
 import { getBatterySceneFromOrientation } from "./batteryScene/getBatterySceneFromOrientation";
+import { useSceneWidths } from "./batteryScene/useSceneWidths";
 import { BatteryVessel } from "./BatteryVessel/BatteryVessel";
 import { BatteryWindows } from "./BatteryWindows/BatteryWindows";
 import { DispatchOperator } from "./DispatchOperator/DispatchOperator";
@@ -28,10 +28,10 @@ export function BatteryDispatchBalance({
   input,
 }: Readonly<Props>): ReactNode {
   const motion = GraphicThemeHooks.useGraphicMotion();
-  const { pipe: pipeWidth } = useRouteWidths();
+  const widths = useSceneWidths();
   const ledger = getBatteryLedgerFromFrame({ frame, input, motion });
   const { orientation, decision, showLossChannels, copy } = input;
-  const scene = getBatterySceneFromOrientation({ orientation, pipeWidth });
+  const scene = getBatterySceneFromOrientation({ orientation, widths });
   return (
     <g>
       <BatteryWindows

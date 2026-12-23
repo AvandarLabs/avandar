@@ -23,7 +23,7 @@ export type BatteryFrame = {
   button: { x: number; y: number };
   /** Bright strokes with paint on them. */
   activeLegs: LegName[];
-  /** Everything a leg paints, bright or quiet. */
+  /** Everything a leg paints, bright or quiet, arrowheads included. */
   legInk: Record<LegName, PaintedShape[]>;
   windows: DrawnWindow[];
   /** Amounts and operators of the equation, read from left to right. */
@@ -54,7 +54,8 @@ export function getPaintedShare({
   return dash === undefined ? 1 : 1 - Number(offset ?? 0) / Number(dash);
 }
 
-function _isPainted(shape: Readonly<PaintedShape>): boolean {
+/** Whether a shape leaves any paint on the canvas. */
+export function isPainted(shape: Readonly<PaintedShape>): boolean {
   return shape.ink !== undefined && getPaintedShare(shape) > 1e-9;
 }
 
@@ -68,7 +69,7 @@ function _getShapesFromLeg({
   const { name, value } = LEG_MARKERS[leg];
   return {
     active: paint.shapes.filter(({ markers }) => {
-      return markers[name] === value;
+      return markers[name] === value || markers["data-active-route"] === leg;
     }),
     quiet: paint.shapes.filter(({ markers }) => {
       return markers["data-route-track"] === leg;
@@ -123,11 +124,11 @@ export function readBatteryFrame(markup: string): BatteryFrame {
     hand: _getCenter({ markup, marker: "dispatch-hand" }),
     button: _getCenter({ markup, marker: "dispatch-button" }),
     activeLegs: legs.flatMap(({ leg, active }) => {
-      return active.some(_isPainted) ? [leg] : [];
+      return active.some(isPainted) ? [leg] : [];
     }),
     legInk: Object.fromEntries(
       legs.map(({ leg, active, quiet }) => {
-        return [leg, [...active, ...quiet].filter(_isPainted)];
+        return [leg, [...active, ...quiet].filter(isPainted)];
       }),
     ) as BatteryFrame["legInk"],
     windows: [

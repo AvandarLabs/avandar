@@ -1,14 +1,16 @@
+import { prop } from "@avandar/utils";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { BatteryText } from "../batteryCopy/BatteryText";
 import {
   getBatteryTextLayout,
-  type BatteryTextBox,
+  type BatteryTextPlace,
 } from "../batteryCopy/getBatteryTextLayout";
-import { LABEL_SIZE } from "../batteryScene/batteryScene.constants";
-import { EquationAmount } from "./EquationAmount";
-import { StoredQualifier } from "./StoredQualifier";
+import { getFontSizeFromPlaces } from "../batteryCopy/getFontSizeFromPlaces";
+import { EquationAmounts } from "./EquationAmounts";
+import { StoredQualifiers } from "./StoredQualifiers";
 import type { Input } from "../BatteryDispatchBalance.schema";
 import type { BatteryTerm } from "../batteryLedger/getBatteryLedgerFromFrame";
+import type { EquationColumn } from "./equationColumn.types";
 import type { ReactNode } from "react";
 
 type Props = {
@@ -19,23 +21,11 @@ type Props = {
 };
 
 const COLUMN = { x: 32, pitch: 152, width: 124 } as const;
+const CAPTION_LINE = { y: 455, maxLines: 4, top: 443, bottom: 506 } as const;
 /** From the last line of the longest caption to the amounts. */
 const AMOUNT_DROP = 28;
-
-function _getCaptionBox({
-  text,
-  index,
-}: Readonly<{ text: string; index: number }>): BatteryTextBox {
-  return {
-    text,
-    x: COLUMN.x + index * COLUMN.pitch,
-    y: 455,
-    width: COLUMN.width,
-    fontSize: LABEL_SIZE,
-    maxLines: 4,
-    bottom: 505,
-  };
-}
+/** The least room between the captions and the amounts. */
+const AMOUNT_GAP = 2;
 
 /**
  * The account of the cycle. Its captions wait in place from the start, and
@@ -48,39 +38,38 @@ export function BatteryEquation({
   copy,
 }: Readonly<Props>): ReactNode {
   const role = GraphicThemeHooks.useGraphicTokens().text.graphic.data;
-  const captions = terms.map(({ labelField }, index) => {
-    return _getCaptionBox({ text: copy[labelField], index });
+  const columns = terms.map((term, index): EquationColumn => {
+    const x = COLUMN.x + index * COLUMN.pitch;
+    return { term, x, width: COLUMN.width };
   });
-  const amountY =
-    AMOUNT_DROP +
-    Math.max(
-      ...captions.map((box) => {
-        return getBatteryTextLayout({ box, role }).lastBaseline;
-      }),
-    );
+  const places = columns.map(({ term, x, width }): BatteryTextPlace => {
+    return { ...CAPTION_LINE, text: copy[term.labelField], x, width };
+  });
+  const getPlaces = () => {
+    return places;
+  };
+  const fontSize = getFontSizeFromPlaces({ getPlaces, role });
+  const captions = places.map((place) => {
+    return getBatteryTextLayout({ box: { ...place, fontSize }, role });
+  });
+  const line = {
+    y: Math.max(...captions.map(prop("lastBaseline"))) + AMOUNT_DROP,
+    top: Math.max(...captions.map(prop("lowest"))) + AMOUNT_GAP,
+  };
   return (
     <g data-energy-equation="true">
-      {terms.map((term, index) => {
-        const { labelField, qualifier } = term;
-        const { x, width } = captions[index];
+      <StoredQualifiers columns={columns} />
+      {columns.map(({ term: { labelField } }, index) => {
+        const slotId = `equation.${index}.label`;
         return (
-          <g key={`${labelField}.${index}`}>
-            {qualifier ? (
-              <StoredQualifier {...{ qualifier, x, width }} />
-            ) : undefined}
-            <BatteryText
-              box={captions[index]}
-              fit={{
-                slotId: `equation.${index}.label`,
-                fieldPath: ["copy", labelField],
-              }}
-            />
-            {isSettled ? (
-              <EquationAmount y={amountY} {...{ term, index, x, width }} />
-            ) : undefined}
-          </g>
+          <BatteryText
+            key={slotId}
+            box={{ ...places[index], fontSize }}
+            fit={{ slotId, fieldPath: ["copy", labelField] }}
+          />
         );
       })}
+      {isSettled ? <EquationAmounts {...{ columns, line }} /> : undefined}
     </g>
   );
 }

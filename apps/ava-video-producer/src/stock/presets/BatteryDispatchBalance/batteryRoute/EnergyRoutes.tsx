@@ -1,6 +1,6 @@
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { useSceneWidths } from "../batteryScene/useSceneWidths";
 import { EnergyRoute } from "./EnergyRoute";
-import { useRouteWidths } from "./useRouteWidths";
 import type {
   BatteryLeg,
   BatteryLegKey,
@@ -27,7 +27,7 @@ export function EnergyRoutes({
   showLossChannels,
 }: Readonly<Props>): ReactNode {
   const { color } = GraphicThemeHooks.useGraphicTokens();
-  const widths = useRouteWidths();
+  const widths = useSceneWidths();
   return legs.map((leg) => {
     const { key } = leg;
     const isLoss = LOSS_KEYS.includes(key);

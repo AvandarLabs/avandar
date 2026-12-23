@@ -62,16 +62,24 @@ export type BatteryLedger = {
 /** Height of the fill in a battery that holds all it can. */
 export const FULL_HEIGHT = 150;
 
+/** Where a window stands. One that moves no energy is never active. */
 function _getWindowState({
   frame,
   opensAt,
   closesAt,
+  amountKwh,
 }: Readonly<{
   frame: number;
   opensAt: number;
+  /** The first moment the window is over. */
   closesAt: number;
+  /** All energy the cycle moves in this window. */
+  amountKwh: number;
 }>): WindowState {
-  return frame < opensAt ? "waiting" : frame <= closesAt ? "active" : "done";
+  if (frame < opensAt) {
+    return "waiting";
+  }
+  return amountKwh > 0 && frame < closesAt ? "active" : "done";
 }
 
 /** Every amount the equation names. */
@@ -128,15 +136,23 @@ function _getTerms(amounts: Readonly<EquationAmounts>): BatteryTerm[] {
 }
 
 /** How far each step of the cycle has come on one frame. */
-type Flow = Pick<BatteryLedger, "windows" | "reach" | "isPressed"> & {
+type Flow = Pick<
+  BatteryLedger,
+  "windows" | "reach" | "isPressed" | "isSettled"
+> & {
   charged: number;
   dispatched: number;
 };
 
 function _getFlow({
   frame,
+  cycle,
   motion,
-}: Readonly<{ frame: number; motion: VideoMotion }>): Flow {
+}: Readonly<{
+  frame: number;
+  cycle: Input["cycle"];
+  motion: VideoMotion;
+}>): Flow {
   const { charge, reach, dispatch } = getBatteryScheduleFromMotion(motion);
   const easing = getLandingEasingFromCurve(motion.travel.easing);
   // Nothing of a step shows until a whole frame after the one it rests on.
@@ -145,19 +161,28 @@ function _getFlow({
       ? 0
       : getForwardProgress({ frame, ...span, easing });
   };
+  const reached = getProgress(reach);
   return {
     charged: getProgress(charge),
-    reach: getProgress(reach),
-    isPressed: frame >= reach.to,
+    reach: reached,
+    isPressed: reached === 1,
     dispatched: getProgress(dispatch),
+    // A window stays open for the whole frame its last energy arrives on.
     windows: {
-      charge: _getWindowState({ frame, opensAt: 0, closesAt: charge.to }),
+      charge: _getWindowState({
+        frame,
+        opensAt: 0,
+        closesAt: charge.to + 1,
+        amountKwh: cycle.chargeInputKwh,
+      }),
       dispatch: _getWindowState({
         frame,
         opensAt: dispatch.from + 1,
-        closesAt: dispatch.to,
+        closesAt: dispatch.to + 1,
+        amountKwh: cycle.deliveredKwh + cycle.dischargeLossKwh,
       }),
     },
+    isSettled: frame >= dispatch.to + 1,
   };
 }
 
@@ -195,8 +220,8 @@ export function getBatteryLedgerFromFrame({
   motion: VideoMotion;
 }>): BatteryLedger {
   const { battery, cycle } = input;
-  const flow = _getFlow({ frame, motion });
-  const { charged, dispatched, windows, reach, isPressed } = flow;
+  const flow = _getFlow({ frame, cycle, motion });
+  const { charged, dispatched, windows, reach, isPressed, isSettled } = flow;
   const balance = getEnergyBalanceFromInput(input);
   const { initial, peak, final } = balance;
   const storedKwh = dispatched
@@ -210,6 +235,6 @@ export function getBatteryLedgerFromFrame({
     reach,
     isPressed,
     terms: _getTerms({ ...cycle, ...balance }),
-    isSettled: windows.dispatch === "done",
+    isSettled,
   };
 }

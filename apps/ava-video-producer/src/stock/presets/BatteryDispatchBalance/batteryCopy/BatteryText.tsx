@@ -12,13 +12,14 @@ import type { ReactNode } from "react";
 
 type Props = { box: BatteryTextBox; fit: TextFitHint };
 
-/** One authored text, whole and clear of whatever stands below its box. */
+/** One authored text, whole and clear of whatever stands around its place. */
 export function BatteryText({ box, fit }: Readonly<Props>): ReactNode {
   const collector = useTextFitCollector();
   const role = GraphicThemeHooks.useGraphicTokens().text.graphic.data;
-  const { lineHeight } = getBatteryTextLayout({ box, role });
+  const { baseline, lineHeight } = getBatteryTextLayout({ box, role });
   const slot = getWrappedSlotFromHint({
     ...box,
+    y: baseline,
     hint: fit,
     item: collector?.item ?? "battery-dispatch-balance",
     tokenPath: "text.graphic.data",

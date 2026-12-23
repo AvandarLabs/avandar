@@ -89,14 +89,14 @@ function _getPaintedDeliveryPoints(markup: string): Point[] {
 
 ["rough-lines", "wildest-lines"].forEach((themeName) => {
   test(`${themeName}: a hand-drawn delivery is as far along as the energy that left`, () => {
-    const start = 562;
-    const end = Math.max(
-      ..._getPaintedDeliveryPoints(drawBattery({ frame: 112, themeName })).map(
-        ({ x }) => {
-          return x;
-        },
-      ),
-    );
+    const whole = _getPaintedDeliveryPoints(
+      drawBattery({ frame: 112, themeName }),
+    ).map(({ x }) => {
+      return x;
+    });
+    const [start, end] = [Math.min(...whole), Math.max(...whole)];
+    // The battery's right edge, and the outline around it.
+    assert.ok(start >= 562 && start <= 567, `starts at ${start}`);
     getQuarterFrames({ from: 84, to: 111 }).forEach((frame) => {
       const markup = drawBattery({ frame, themeName });
       const { fillHeight } = readBatteryFrame(markup);

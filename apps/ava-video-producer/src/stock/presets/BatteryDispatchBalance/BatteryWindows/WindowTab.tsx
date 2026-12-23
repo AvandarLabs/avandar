@@ -1,7 +1,9 @@
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { BatteryText } from "../batteryCopy/BatteryText";
-import { getBatteryTextLayout } from "../batteryCopy/getBatteryTextLayout";
-import { LABEL_SIZE } from "../batteryScene/batteryScene.constants";
+import {
+  getBatteryTextLayout,
+  type BatteryTextBox,
+} from "../batteryCopy/getBatteryTextLayout";
 import { TabFrame } from "./TabFrame";
 import type { WindowState } from "../batteryLedger/getBatteryLedgerFromFrame";
 import type { ReactNode } from "react";
@@ -9,46 +11,36 @@ import type { ReactNode } from "react";
 type Props = {
   name: "charge" | "dispatch";
   state: WindowState;
-  label: string;
-  /** Where the label starts. */
-  x: number;
+  /** The window's name, where it stands on its tab. */
+  box: BatteryTextBox;
   /** The color of the energy that moves in this window. */
   color: string;
 };
 
-const LABEL_Y = 32;
-const LABEL_WIDTH = 420;
-/** Room between the tab's edge and its label. */
-const PADDING = { x: 12, top: 18, bottom: 11 } as const;
+/** Room between the tab's edge and the highest, lowest and widest letters. */
+const PADDING = { x: 12, top: 5, bottom: 6 } as const;
+/** The least from the last baseline to the tab's lower edge. */
+const LEAST_DROP = 11;
 
 /** The name of one time window, on a tab that lights while it is active. */
 export function WindowTab({
   name,
   state,
-  label,
-  x,
+  box,
   color,
 }: Readonly<Props>): ReactNode {
   const role = GraphicThemeHooks.useGraphicTokens().text.graphic.data;
-  const box = {
-    text: label,
-    x,
-    y: LABEL_Y,
-    width: LABEL_WIDTH,
-    fontSize: LABEL_SIZE,
-    maxLines: 3,
-    bottom: 66,
-  } as const;
-  const { lastBaseline } = getBatteryTextLayout({ box, role });
-  const top = LABEL_Y - PADDING.top;
+  const { lastBaseline, lowest } = getBatteryTextLayout({ box, role });
+  const top = box.top - PADDING.top;
+  const bottom = Math.max(lastBaseline + LEAST_DROP, lowest + PADDING.bottom);
   return (
     <g data-window={name} data-window-state={state}>
       <TabFrame
         box={{
-          x: x - PADDING.x,
+          x: box.x - PADDING.x,
           y: top,
-          width: LABEL_WIDTH + 2 * PADDING.x,
-          height: lastBaseline + PADDING.bottom - top,
+          width: box.width + 2 * PADDING.x,
+          height: bottom - top,
         }}
         isActive={state === "active"}
         color={color}

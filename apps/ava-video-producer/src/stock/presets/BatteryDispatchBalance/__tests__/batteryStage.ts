@@ -6,6 +6,11 @@ import {
   STOCK_THEME_EXTREMES,
   type StockThemeExtreme,
 } from "../../../../../tests/helpers/stockThemeExtremes/stockThemeExtremes";
+import { makeResolvedVideoThemeFromSource } from "../../../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
+import {
+  makeVideoMotionFromTokens,
+  type VideoMotion,
+} from "../../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 import { VideoThemeProvider } from "../../../../videoTheme/VideoThemeProvider/VideoThemeProvider";
 import { BatteryDispatchBalance } from "../BatteryDispatchBalance";
 import { DEFAULT_INPUT, fixtures } from "../BatteryDispatchBalance.fixtures";
@@ -97,6 +102,28 @@ export const INPUTS = {
     orientation: "vertical",
     letter: "@",
   }),
+  /** Too small for a number with a fixed count of decimals. */
+  "tiny-store": {
+    ...DEFAULT_INPUT,
+    battery: { capacityKwh: 1e-101, initialStoredKwh: 1e-101 },
+    cycle: {
+      chargeInputKwh: 0,
+      chargeLossKwh: 0,
+      deliveredKwh: 0,
+      dischargeLossKwh: 0,
+    },
+  },
+  /** The stored energy vanishes in a binary sum with the large amounts. */
+  "tiny-store-large-loss": {
+    ...DEFAULT_INPUT,
+    battery: { capacityKwh: 1e-14, initialStoredKwh: 1e-14 },
+    cycle: {
+      chargeInputKwh: 1000,
+      chargeLossKwh: 1000,
+      deliveredKwh: 0,
+      dischargeLossKwh: 0,
+    },
+  },
   "long-amounts": {
     ...DEFAULT_INPUT,
     battery: { capacityKwh: 9999.123456789, initialStoredKwh: 1234.123456789 },
@@ -136,7 +163,7 @@ const THEME_ROWS: StockThemeExtreme[] = [
   }),
   ...STOCK_THEME_EXTREMES,
   ...makeStockTextExtremes({
-    fontSizeSteps: ["md"],
+    fontSizeSteps: ["3xs", "xs", "2xl", "md"],
     textRoles: ["secondary"],
   }),
   _makeMotionRow({
@@ -152,12 +179,21 @@ const THEME_ROWS: StockThemeExtreme[] = [
       travel: { easing: [0.25, 2, 0.75, -1] },
     },
   }),
-  // Slower than the theme editor allows, which a patch can still ask for.
+  // Sizes between two fixed ones, which every text has room for.
+  {
+    name: "own-type-steps",
+    themeId: "classic",
+    patches: [
+      { fontSizes: { "3xs": "15px", xs: "17px", "2xl": "26px", md: "17px" } },
+    ],
+  },
+  // Slower and faster than the theme editor allows. A patch can still ask.
   _makeMotionRow({ name: "half-tempo", motion: { tempo: 0.5 } }),
   _makeMotionRow({
     name: "half-tempo-long-fade",
     motion: { tempo: 0.5, loopFade: { graphic: 30 } },
   }),
+  _makeMotionRow({ name: "hundredfold-tempo", motion: { tempo: 100 } }),
 ];
 
 /** The theme each name draws with, extremes included. */
@@ -176,6 +212,13 @@ export const THEME_SOURCES: Readonly<Record<string, VideoThemeSource>> =
 
 /** Every theme above, by name. */
 export const THEME_NAMES = Object.keys(THEME_SOURCES);
+
+/** The motion a named theme gives the cycle. */
+export function getMotionFromThemeName(themeName: string): VideoMotion {
+  return makeVideoMotionFromTokens(
+    makeResolvedVideoThemeFromSource(THEME_SOURCES[themeName]).semantic.motion,
+  );
+}
 
 type StageOptions = {
   frame: number;

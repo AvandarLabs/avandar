@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import type { Input } from "../BatteryDispatchBalance.schema";
 
 /** Energy in the battery at the three moments the cycle rests, in kWh. */
@@ -10,37 +11,71 @@ export type EnergyBalance = {
   writtenFinal: number;
 };
 
-/** The most decimals `Number.prototype.toFixed` accepts. */
-const MAX_DECIMALS = 100;
+/** A number as a count of its last decimal place. */
+type Decimal = { count: bigint; numDecimals: number };
 
-function _getNumDecimals(value: number): number {
+/**
+ * Share of the capacity a plain sum may be off by and still be drawn. Noise
+ * this small moves the fill by far less than a pixel can show.
+ */
+const DRAWN_NOISE = 1e-9;
+
+/** Reads a number the way it is written, such as 0.05 as 5 hundredths. */
+function _getDecimalFromNumber(value: number): Decimal {
   const [digits, exponent = "0"] = String(value).split("e");
-  const [, decimals = ""] = digits.split(".");
-  return Math.max(0, decimals.length - Number(exponent));
+  const [whole, decimals = ""] = digits.split(".");
+  return {
+    count: BigInt(whole + decimals),
+    numDecimals: decimals.length - Number(exponent),
+  };
+}
+
+/** Adds numbers as they are written, so no digit is lost at any size. */
+function _getWrittenSum(amounts: readonly number[]): number {
+  const terms = amounts.map(_getDecimalFromNumber);
+  const numDecimals = Math.max(...terms.map(prop("numDecimals")));
+  const count = terms.reduce((sum, term) => {
+    return sum + term.count * 10n ** BigInt(numDecimals - term.numDecimals);
+  }, 0n);
+  return Number(`${count}e-${numDecimals}`);
+}
+
+/** What the battery holds after some amounts went in and out of it. */
+function _getStored({
+  amounts,
+  capacityKwh,
+}: Readonly<{ amounts: readonly number[]; capacityKwh: number }>): {
+  drawn: number;
+  written: number;
+} {
+  const plain = amounts.reduce((sum, amount) => {
+    return sum + amount;
+  });
+  // The schema checks the plain sum, so the written one can be a hair outside.
+  const written = Math.min(capacityKwh, Math.max(0, _getWrittenSum(amounts)));
+  const isNoise = Math.abs(plain - written) <= DRAWN_NOISE * capacityKwh;
+  return { drawn: isNoise ? plain : written, written };
 }
 
 /**
  * What the battery holds before, between and after the two steps of a cycle.
  * Read by `getBatteryLedgerFromFrame`, so the fill and the equation cannot
- * disagree.
+ * disagree, however small the battery is next to the energy that passes it.
  */
 export function getEnergyBalanceFromInput({
-  battery,
-  cycle,
+  battery: { capacityKwh, initialStoredKwh },
+  cycle: { chargeInputKwh, chargeLossKwh, deliveredKwh, dischargeLossKwh },
 }: Readonly<Input>): EnergyBalance {
-  const { chargeInputKwh, chargeLossKwh, deliveredKwh, dischargeLossKwh } =
-    cycle;
-  const initial = battery.initialStoredKwh;
-  const peak = initial + chargeInputKwh - chargeLossKwh;
-  const final = peak - deliveredKwh - dischargeLossKwh;
-  // A sum has no more decimals than its longest term.
-  const numDecimals = Math.max(
-    ...[initial, ...Object.values(cycle)].map(_getNumDecimals),
-  );
+  const charge = [initialStoredKwh, chargeInputKwh, -chargeLossKwh];
+  const peak = _getStored({ amounts: charge, capacityKwh });
+  const final = _getStored({
+    amounts: [...charge, -deliveredKwh, -dischargeLossKwh],
+    capacityKwh,
+  });
   return {
-    initial,
-    peak,
-    final,
-    writtenFinal: Number(final.toFixed(Math.min(MAX_DECIMALS, numDecimals))),
+    initial: initialStoredKwh,
+    peak: peak.drawn,
+    final: final.drawn,
+    writtenFinal: final.written,
   };
 }

@@ -7,37 +7,50 @@ import { getWrappedSlotFromHint } from "../../../textFit/textFitSlotHelpers";
 import type { ResolvedTypeStyle } from "../../../../videoTheme/videoTheme.types";
 
 /** A text and the room the drawing keeps for it. */
-export type BatteryTextBox = {
+export type BatteryTextPlace = {
   text: string;
   x: number;
-  /** The first baseline. */
+  /** The first baseline, for type small enough to stand on it. */
   y: number;
   width: number;
-  fontSize: FitTextSize;
   maxLines: number;
   anchor?: "start" | "middle" | "end";
+  /** The highest a letter may reach. Large type starts lower to respect it. */
+  top: number;
   /** The lowest a letter may reach. */
   bottom: number;
 };
 
-/** How a text stands in its box. */
+/** A text in its place, in the size it is set in. */
+export type BatteryTextBox = BatteryTextPlace & { fontSize: FitTextSize };
+
+/** How a text stands in its place. */
 export type BatteryTextLayout = {
-  /** The theme's line height, or less where the box has no room for it. */
+  /** The first baseline. */
+  baseline: number;
+  /** The theme's line height, or less where the place has no room for it. */
   lineHeight: number;
-  numLines: number;
   lastBaseline: number;
+  /** The lowest a letter reaches. */
+  lowest: number;
+  /** Whether all of the text fits its place in this size. */
+  isFitting: boolean;
+  /** Whether it fits its width without a word broken in two. */
+  hasWholeWords: boolean;
 };
 
-/** The line height every box has room for at its fullest. */
-const ROOMY_LINE_HEIGHT = 1.3;
-/** How far a letter reaches below its baseline, as a share of its size. */
-const DESCENT = 0.25;
+/** The closest that lines of one text are set to make room. */
+const LEAST_LINE_HEIGHT = 1.3;
+/** How far a letter reaches from its baseline, as a share of its size. */
+const LETTER_REACH = { up: 1, down: 0.3 } as const;
 
-/** Lines the text takes. The distance between them does not change it. */
-function _getNumLines({
+/** The lines a text breaks into, or undefined if it takes too many. */
+function _getLines({
   box,
   role,
-}: Readonly<{ box: BatteryTextBox; role: ResolvedTypeStyle }>): number {
+}: Readonly<{ box: BatteryTextBox; role: ResolvedTypeStyle }>):
+  | string[]
+  | undefined {
   const measured = getStockTextLayoutFromSlot(
     getWrappedSlotFromHint({
       ...box,
@@ -48,15 +61,12 @@ function _getNumLines({
       breakLongWords: true,
     }),
   );
-  // Text no font can draw is reported where it paints, not here.
-  return measured.ok
-    ? Math.max(1, getTextLinesFromLayout(measured.value).length)
-    : 1;
+  return measured.ok ? getTextLinesFromLayout(measured.value) : undefined;
 }
 
 /**
  * Where the lines of a text come to stand under one theme. The theme's line
- * height is kept as long as the lines fit their box. Lines that would run
+ * height is kept as long as the lines fit their place. Lines that would run
  * into what stands below move together, only as far as they need to.
  * `BatteryText` paints with it, and a drawing can place what follows the text
  * by it.
@@ -68,14 +78,23 @@ export function getBatteryTextLayout({
   box: BatteryTextBox;
   role: ResolvedTypeStyle;
 }>): BatteryTextLayout {
-  const { y, bottom, fontSize } = box;
-  const numLines = _getNumLines({ box, role });
-  const gaps = (numLines - 1) * fontSize;
-  const wanted = role.lineHeight ?? ROOMY_LINE_HEIGHT;
-  const room = bottom - DESCENT * fontSize - y;
+  const { text, y, top, bottom, fontSize } = box;
+  const lines = _getLines({ box, role });
+  // Text that cannot be set is reported where it paints, not here.
+  const gaps = (Math.max(1, lines?.length ?? 1) - 1) * fontSize;
+  const wanted = role.lineHeight ?? LEAST_LINE_HEIGHT;
+  const least = Math.min(wanted, LEAST_LINE_HEIGHT);
+  const baseline = Math.max(y, top + LETTER_REACH.up * fontSize);
+  const room = bottom - LETTER_REACH.down * fontSize - baseline;
   const lineHeight =
-    gaps === 0
-      ? wanted
-      : Math.min(wanted, Math.max(ROOMY_LINE_HEIGHT, room / gaps));
-  return { lineHeight, numLines, lastBaseline: y + gaps * lineHeight };
+    gaps === 0 ? wanted : Math.min(wanted, Math.max(least, room / gaps));
+  const lastBaseline = baseline + gaps * lineHeight;
+  return {
+    baseline,
+    lineHeight,
+    lastBaseline,
+    lowest: lastBaseline + LETTER_REACH.down * fontSize,
+    isFitting: lines !== undefined && room >= gaps * least,
+    hasWholeWords: lines?.join(" ") === text.trim().split(/\s+/u).join(" "),
+  };
 }

@@ -1,4 +1,4 @@
-import { BatteryText } from "../batteryCopy/BatteryText";
+import { BatteryTextGroup } from "../batteryCopy/BatteryTextGroup";
 import { CanvasNotes } from "./CanvasNotes";
 import { CapacityLabel } from "./CapacityLabel";
 import type { Input } from "../BatteryDispatchBalance.schema";
@@ -12,22 +12,19 @@ export function BatteryLabels({ input, scene }: Readonly<Props>): ReactNode {
   const { battery, windows, copy } = input;
   return (
     <g>
-      <BatteryText
-        box={{ ...scene.source, text: windows.sourceLabel }}
-        fit={{
-          slotId: "windows.sourceLabel",
-          fieldPath: ["windows", "sourceLabel"],
-        }}
-      />
-      <BatteryText
-        box={{ ...scene.load, text: windows.loadLabel }}
-        fit={{
-          slotId: "windows.loadLabel",
-          fieldPath: ["windows", "loadLabel"],
-        }}
+      <BatteryTextGroup
+        texts={(["source", "load"] as const).map((end) => {
+          return {
+            place: { ...scene[end], text: windows[`${end}Label`] },
+            fit: {
+              slotId: `windows.${end}Label`,
+              fieldPath: ["windows", `${end}Label`],
+            },
+          };
+        })}
       />
       <CapacityLabel
-        box={scene.capacity}
+        place={scene.capacity}
         caption={copy.capacity}
         capacityKwh={battery.capacityKwh}
       />

@@ -2,17 +2,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { propEq } from "@avandar/utils";
-import { makeResolvedVideoThemeFromSource } from "../../../../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
 import {
-  makeVideoMotionFromTokens,
-  type VideoMotion,
-} from "../../../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
-import {
+  getMotionFromThemeName,
   getQuarterFrames,
   INPUT_NAMES,
   INPUTS,
   THEME_NAMES,
-  THEME_SOURCES,
   type InputName,
 } from "../../__tests__/batteryStage";
 import {
@@ -26,17 +21,12 @@ import {
   type BatterySchedule,
 } from "../getBatteryScheduleFromMotion";
 import { getEnergyBalanceFromInput } from "../getEnergyBalanceFromInput";
+import type { VideoMotion } from "../../../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 
 const EVERY_FRAME = getQuarterFrames({ from: 0, to: 179 });
 const LOOP_FRAMES = 180;
 
-function _getMotion(themeName: string): VideoMotion {
-  return makeVideoMotionFromTokens(
-    makeResolvedVideoThemeFromSource(THEME_SOURCES[themeName]).semantic.motion,
-  );
-}
-
-const CLASSIC = _getMotion("classic");
+const CLASSIC = getMotionFromThemeName("classic");
 
 function _getMoved({
   ledger,
@@ -110,7 +100,7 @@ function _assertForward({
 }
 
 THEME_NAMES.forEach((themeName) => {
-  const motion = _getMotion(themeName);
+  const motion = getMotionFromThemeName(themeName);
   const schedule = getBatteryScheduleFromMotion(motion);
 
   test(`${themeName}: energy in equals energy stored, delivered and lost`, () => {
@@ -154,6 +144,27 @@ test("Classic charges f36 to f64, presses at f82 and dispatches f83 to f112", ()
   });
 });
 
+test("a window lights only while energy can move in it", () => {
+  const getLitWindows = (inputName: InputName) => {
+    const lit = EVERY_FRAME.flatMap((frame) => {
+      const { windows } = getBatteryLedgerFromFrame({
+        frame,
+        input: INPUTS[inputName],
+        motion: CLASSIC,
+      });
+      return Object.entries(windows).flatMap(([name, state]) => {
+        return state === "active" ? [name] : [];
+      });
+    });
+    return [...new Set(lit)];
+  };
+  assert.deepEqual(getLitWindows("minimum"), []);
+  assert.deepEqual(getLitWindows("all-lost-shown"), ["charge"]);
+  assert.deepEqual(getLitWindows("all-lost-hidden"), ["charge"]);
+  assert.deepEqual(getLitWindows("prior-only"), ["dispatch"]);
+  assert.deepEqual(getLitWindows("zero-delivery"), ["charge", "dispatch"]);
+});
+
 test("a leg without energy is not in the ledger", () => {
   const getKeys = (inputName: InputName) => {
     return getBatteryLedgerFromFrame({
@@ -180,6 +191,21 @@ test("the written final amount has no more decimals than the authored ones", () 
     changed: 2.75,
     "long-amounts": 2233.962973964,
   });
+});
+
+test("a battery is never written or drawn below empty", () => {
+  // 0.1 + 0.2 is 0.30000000000000004 in binary, so the schema accepts it.
+  const { final, writtenFinal } = getEnergyBalanceFromInput({
+    ...INPUTS.default,
+    battery: { capacityKwh: 1, initialStoredKwh: 0.1 },
+    cycle: {
+      chargeInputKwh: 0.2,
+      chargeLossKwh: 0,
+      deliveredKwh: 0.30000000000000004,
+      dischargeLossKwh: 0,
+    },
+  });
+  assert.deepEqual({ final, writtenFinal }, { final: 0, writtenFinal: 0 });
 });
 
 test("an amount too small for plain decimals is still written exactly", () => {

@@ -69,9 +69,9 @@ test("a finished route stays on screen, quieter than it was", () => {
 
 test("one window is active while energy moves and never two", () => {
   const expected = [
-    { from: 0, to: 64, charge: "active", dispatch: "waiting" },
-    { from: 65, to: 82, charge: "done", dispatch: "waiting" },
-    { from: 83, to: 112, charge: "done", dispatch: "active" },
+    { from: 0, to: 64.75, charge: "active", dispatch: "waiting" },
+    { from: 65, to: 82.75, charge: "done", dispatch: "waiting" },
+    { from: 83, to: 112.75, charge: "done", dispatch: "active" },
     { from: 113, to: 179, charge: "done", dispatch: "done" },
   ];
   expected.forEach(({ from, to, charge, dispatch }) => {
@@ -89,7 +89,7 @@ test("one window is active while energy moves and never two", () => {
 });
 
 test("the whole account is written at f113 and not a frame before", () => {
-  [0, 14, 64, 100, 112].forEach((frame) => {
+  [0, 14, 64, 100, 112, 112.25, 112.75].forEach((frame) => {
     assert.equal(_read(frame).equation, "", `f${frame}`);
   });
   [113, 150, 179].forEach((frame) => {

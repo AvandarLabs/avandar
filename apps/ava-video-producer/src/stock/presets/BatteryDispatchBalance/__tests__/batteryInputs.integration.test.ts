@@ -49,6 +49,16 @@ const CYCLES: Partial<Record<InputName, Expected>> = {
     finalFill: (150 * 7) / 12,
     legs: ["charge", "chargeLoss", "dischargeLoss"],
   },
+  "tiny-store": {
+    equation: "1e-101 + 0 = 1e-101 + 0 + 0 + 0",
+    finalFill: 150,
+    legs: [],
+  },
+  "tiny-store-large-loss": {
+    equation: "1e-14 + 1000 = 1e-14 + 0 + 1000 + 0",
+    finalFill: 150,
+    legs: ["charge", "chargeLoss"],
+  },
   "fractional-drain": {
     equation: "0.1 + 0.2 = 0 + 0.1 + 0.1 + 0.1",
     finalFill: 0,
@@ -109,15 +119,16 @@ test("a loss without a delivery starts at the battery itself", () => {
       const { paint, legInk } = readBatteryFrame(
         drawBattery({ frame: 150, inputName }),
       );
-      const casing = paint.shapes.find(({ tag, attributes }) => {
-        return tag === "rect" && attributes.width === "164";
+      const { ink: casing } = paint.shapes.find(({ markers }) => {
+        return "data-battery-casing" in markers;
       })!;
+      assert.ok(casing, "the casing is not drawn");
       const [route] = legInk.dischargeLoss;
       const gap = Math.max(
-        route.shape.left - casing.shape.right,
-        casing.shape.left - route.shape.right,
-        route.shape.top - casing.shape.bottom,
-        casing.shape.top - route.shape.bottom,
+        route.shape.left - casing.right,
+        casing.left - route.shape.right,
+        route.shape.top - casing.bottom,
+        casing.top - route.shape.bottom,
       );
       assert.ok(gap <= 0, `${inputName}: ${gap} apart`);
     },

@@ -16,5 +16,3 @@ export const TERMINAL = {
 } as const;
 /** Room between the casing and the energy inside it. */
 export const VESSEL_INSET = 10;
-/** Size of every label on the canvas. */
-export const LABEL_SIZE = 12;
