@@ -91,8 +91,7 @@ export function getDrawnPoint({
     .getAttribute("viewBox")!
     .split(" ")
     .map(Number);
-  const { graphicInset } = drawn.scene.theme.semantic.layout.stage;
-  const { x: side = 0, top: above = 0, bottom: below = 0 } = graphicInset;
+  const { x: side, top: above, bottom: below } = drawn.scene.graphicInset;
   const area = {
     width: STAGE.width - 2 * side,
     height: STAGE.height - above - below,

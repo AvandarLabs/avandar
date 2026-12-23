@@ -114,6 +114,26 @@ test("a plan without body transitions leaves every option of theirs unset", () =
     message: /ring must fit inside/,
   },
   {
+    name: "a pause wide enough to uncover the whole stage is rejected",
+    patch: {
+      outgoing: CLEARED,
+      incoming: {
+        transition: { ...APERTURE, focus: { ...APERTURE.focus, radius: 840 } },
+      },
+    },
+    message: /<=300/,
+  },
+  {
+    name: "a pause wider than half a diagram's height is rejected",
+    patch: {
+      outgoing: CLEARED,
+      incoming: {
+        transition: { ...APERTURE, focus: { ...APERTURE.focus, radius: 301 } },
+      },
+    },
+    message: /<=300/,
+  },
+  {
     name: "a ring that starts before its outgoing beat is rejected",
     patch: {
       outgoing: CLEARED,
@@ -171,6 +191,15 @@ test("a plan without body transitions leaves every option of theirs unset", () =
       message,
     );
   });
+});
+
+test("a pause may be as wide as half a diagram's height", () => {
+  const focus = { ...APERTURE.focus, radius: 300 };
+  const result = _parseStudy({
+    outgoing: CLEARED,
+    incoming: { transition: { ...APERTURE, focus } },
+  });
+  assert.ok(result.success, result.error?.message);
 });
 
 test("a product beat has no title to delay", () => {

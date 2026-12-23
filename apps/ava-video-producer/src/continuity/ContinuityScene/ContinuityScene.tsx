@@ -8,6 +8,7 @@ import css from "./ContinuityScene.module.css";
 import { ContinuitySceneStatus } from "./ContinuitySceneStatus/ContinuitySceneStatus";
 import { ContinuitySequence } from "./ContinuitySequence";
 import { getReleasedPlan } from "./getReleasedPlan";
+import { TitleLaneScope } from "./TitleLaneScope";
 import { useContinuityScene } from "./useContinuityScene";
 import type { ProductSceneRenderer } from "../../storyboard/StoryFilm/ShotView";
 import type { ContinuityPlan } from "../continuitySchema/continuitySchema";
@@ -47,15 +48,19 @@ export function ContinuityScene({
           height: CONTINUITY_STAGE.height,
         }}
       >
-        {plan.beats.some(hasBeatHandoff) ? (
-          <>
-            {film}
-            <ContinuityHandoff {...sequence} {...{ plan, frame }} />
-          </>
-        ) : (
-          film
-        )}
-        <ContinuityToken plan={plan} frame={frame} />
+        <TitleLaneScope plan={plan}>
+          {plan.beats.some(hasBeatHandoff) ? (
+            <>
+              {film}
+              <ContinuityHandoff {...sequence} {...{ plan, frame }} />
+            </>
+          ) : (
+            film
+          )}
+        </TitleLaneScope>
+        <TitleLaneScope plan={plan}>
+          <ContinuityToken plan={plan} frame={frame} />
+        </TitleLaneScope>
         <ContinuitySceneStatus
           {...{ plan, frame, evidenceChip, bar, duration }}
         />

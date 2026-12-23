@@ -144,10 +144,10 @@
     Establish the whole fictional Case network, push in gently, and settle on its central entity
     before a brief accent ring marks it. The ring becomes the rim of a circle that opens on the
     Case hub and pauses around the first mapped attributes while the named network nodes stay
-    visible outside it. Only the diagrams move. The outgoing title clears first, and the incoming
-    one appears whole in a still lane above them. Once the mapping fills the frame, trace its three
-    source columns to their attributes in order, check each on arrival, and hold the finished
-    mapping still.
+    visible outside it. As it opens the rest of the way, the camera pulls back until the whole
+    mapping is in the frame. Only the diagrams move. The outgoing title clears first, and the
+    incoming one appears whole in a still lane above them. Then trace the three source columns to
+    their attributes in order, check each on arrival, and hold the finished mapping still.
   avoid: The opening clips important labels, or several details need equal attention at once.
   controls:
     - path: beats[].transition.kind
@@ -167,8 +167,8 @@
       label: Pause around the detail
       description:
         Set the radius the circle holds, in the outgoing diagram's units, the part of the opening it
-        holds it for, and the accent ring that marks the subject. Leave some of the outgoing diagram
-        visible outside it.
+        holds it for, and the accent ring that marks the subject. The radius is 300 units at most,
+        half the diagram's height, so some of the outgoing diagram stays visible outside it.
     - path: beats[].content.clock
       label: Held diagram
       description:
@@ -186,7 +186,8 @@
       label: Camera route
       description:
         Settle the subject before the circle opens on it, and start the next beat with its own detail
-        at the same place. Coordinates use the 960 by 600 diagram stage.
+        at the same place. Pull back while the circle opens, so that the last label is in the frame
+        when the overlap ends. Coordinates use the 960 by 600 diagram stage.
 - id: spatial-continuation
   title: Spatial continuation
   category: transitions

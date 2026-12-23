@@ -8,148 +8,28 @@ import "./registerPresentationHooks";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { isDefined, prop } from "@avandar/utils";
-import { z } from "zod";
 import study from "../../../../storyboards/explainers/study-aperture-detail.json";
 import {
   listFrames,
   makeDiagramViewPatch,
 } from "../../ContinuityToken/ContinuityToken.fixtures";
 import type { VideoThemePatch } from "../../../videoTheme/videoTheme.types";
-import type {
-  Bounds,
-  StudyChanges,
-  StudyScene,
-} from "./bodyTransitionStudies.fixtures";
+import type { Bounds, StudyScene } from "./bodyTransitionStudies.fixtures";
 import type { Opening } from "./drawnStudyScene.fixtures";
 // Loaded after the hooks register, so every renderer gets the test Remotion.
-const {
-  STUDY_OVERLAPS,
-  drawDiagram,
-  getBodyBounds,
-  getStagePaint,
-  isWithin,
-  makeStudyScene,
-  toStageBounds,
-} = await import("./bodyTransitionStudies.fixtures");
+const { drawDiagram, getStagePaint, makeStudyScene, toStageBounds } =
+  await import("./bodyTransitionStudies.fixtures");
 const { drawScene, getDistances, getDrawnPoint, getOpening, getRingCenter } =
   await import("./drawnStudyScene.fixtures");
+const { THEMED_SCENES, VARIANT_SCENES, getNodes, listOpenings } =
+  await import("./apertureStudy.fixtures");
 
 /** The delivery is a little smaller than the stage it is captured from. */
 const CAPTURE_SCALE = study.delivery.width / study.width;
 
-const networkInputSchema = z.object({
-  nodes: z.array(
-    z.object({
-      x: z.number(),
-      y: z.number(),
-      label: z.string(),
-      detail: z.string().optional(),
-    }),
-  ),
-});
-
-/** The named nodes of the network, the hub first. */
-function _getNodes({
-  plan,
-}: StudyScene): z.infer<typeof networkInputSchema>["nodes"] {
-  const { content } = plan.beats[0];
-  assert.ok(content.kind === "stock");
-  return networkInputSchema.parse(content.request.input).nodes;
-}
-
-/**
- * The study with its hub near the top left, where the outgoing camera puts it
- * on stage point (360, 320), and a mapping view that has case_id there. The
- * view settles with the overlap, by when both cards have to be whole.
- */
-function _makeMovedHubChanges(): StudyChanges {
-  const [hub, ...others] = _getNodes(makeStudyScene({ study }));
-  const on = { x: 90, y: 148.5 };
-  return {
-    outgoingInput: { nodes: [{ ...hub, ...on }, ...others] },
-    incomingCamera: [0, 16, 24].map((at) => {
-      const y = at < 24 ? 365 : 310.8;
-      return { at, x: 480, y, zoom: 1.36, ease: "glide" };
-    }),
-    transition: {
-      focus: { ...study.shots[0].props.beats[1].transition.focus, on },
-    },
-  };
-}
-
-/** Labels as long as the mapping accepts. */
-const LONG_LABELS = {
-  mappings: [
-    { source: "reporting_case_ref", target: "Case reference", type: "string" },
-    { source: "residence_district", target: "Residence area", type: "string" },
-    { source: "symptom_onset_date", target: "Onset of signs", type: "date" },
-  ],
-};
-const VARIANTS: ReadonlyArray<{ name: string; changes: StudyChanges }> = [
-  { name: "as authored", changes: {} },
-  { name: "with a moved hub", changes: _makeMovedHubChanges() },
-  { name: "with longer labels", changes: { incomingInput: LONG_LABELS } },
-  { name: "without checks", changes: { incomingInput: { showChecks: false } } },
-];
-
-/** Every variant at every overlap, fitted to classic. */
-const VARIANT_SCENES = VARIANTS.flatMap(({ name, changes }) => {
-  return STUDY_OVERLAPS.map(({ name: length, transition, overlap }) => {
-    return {
-      name: `${name} at ${length}`,
-      scene: makeStudyScene({
-        study,
-        overlap,
-        changes: {
-          ...changes,
-          transition: { ...changes.transition, ...transition },
-        },
-      }),
-    };
-  });
-});
-
-/** A patch that moves the area the stage leaves for the diagrams. */
-function _makeInsetPatch(graphicInset: object): VideoThemePatch {
-  return {
-    other: { video: { semantic: { layout: { stage: { graphicInset } } } } },
-  };
-}
-
-/** The study under every built-in theme, and with its diagrams moved. */
-const THEMED_SCENES = [
-  ...["avandar", "figtree-studio", "inter-studio"].map((themeId) => {
-    return { name: `under ${themeId}`, themeId, patches: [] };
-  }),
-  ...[
-    { top: 102 },
-    { top: 260, bottom: 0 },
-    { x: 340 },
-    { x: 0, top: 150 },
-  ].map((inset) => {
-    return {
-      name: `with a graphic inset of ${JSON.stringify(inset)}`,
-      themeId: "classic",
-      patches: [_makeInsetPatch(inset)],
-    };
-  }),
-].map(({ name, themeId, patches }) => {
-  const changes = { incomingInput: LONG_LABELS };
-  return { name, scene: makeStudyScene({ study, changes, themeId, patches }) };
-});
-const SCENES = [...VARIANT_SCENES, ...THEMED_SCENES];
-
-/** The circle the mapping is seen through on every frame of the overlap. */
-function _listOpenings(scene: StudyScene): Opening[] {
-  const { start, overlap } = scene;
-  return listFrames({ from: start, until: start + overlap }).map((frame) => {
-    return getOpening(drawScene({ scene, frame }));
-  });
-}
-
 /** The hub stands still under the ring, then under the opening. */
 function _assertHubOnOrigin(scene: StudyScene): void {
-  const [point] = _getNodes(scene);
+  const [point] = getNodes(scene);
   const { start, overlap } = scene;
   listFrames({ from: start - 17, until: start + overlap }).forEach((frame) => {
     const drawn = drawScene({ scene, frame });
@@ -183,7 +63,7 @@ function _getPorts(
 }
 
 function _assertFirstOpeningShowsArtwork(scene: StudyScene): void {
-  const openings = _listOpenings(scene);
+  const openings = listOpenings(scene);
   const beatFrame = openings.findIndex(({ radius }) => {
     return radius > 0;
   });
@@ -208,7 +88,7 @@ function _listReadableLabels({
   beatFrame: number;
   opening: Opening;
 }>): string[] {
-  const names = _getNodes(scene).map(prop("label"));
+  const names = getNodes(scene).map(prop("label"));
   const outgoing = { scene, beatIndex: 0, beatFrame: scene.start + beatFrame };
   const outside = getStagePaint(outgoing).labels.filter((label) => {
     return (
@@ -231,7 +111,7 @@ function _listReadableLabels({
 
 /** The most frames in a row on which three same labels are readable. */
 function _getLongestReading(scene: StudyScene): number {
-  const frames = _listOpenings(scene).map((opening, beatFrame) => {
+  const frames = listOpenings(scene).map((opening, beatFrame) => {
     return _listReadableLabels({ scene, beatFrame, opening });
   });
   const labels = Array.from(new Set(frames.flat()));
@@ -250,7 +130,7 @@ function _getLongestReading(scene: StudyScene): number {
   return third;
 }
 
-SCENES.forEach(({ name, scene }) => {
+[...VARIANT_SCENES, ...THEMED_SCENES].forEach(({ name, scene }) => {
   test(`the circle opens on the still hub ${name}`, () => {
     _assertHubOnOrigin(scene);
   });
@@ -266,49 +146,6 @@ SCENES.forEach(({ name, scene }) => {
 test("the circle stays on the hub in a theme that never zooms in", () => {
   const patches = [makeDiagramViewPatch({ zoomMax: 1 })];
   _assertHubOnOrigin(makeStudyScene({ study, patches }));
-});
-
-VARIANTS.forEach(({ name, changes }) => {
-  const scene = makeStudyScene({ study, changes });
-  const body = getBodyBounds(scene);
-
-  test(`no network label or box is cut before the circle opens ${name}`, () => {
-    listFrames({ from: 0, until: 240 })
-      .filter((beatFrame) => {
-        return beatFrame % 6 === 0 || beatFrame === 239;
-      })
-      .forEach((beatFrame) => {
-        const options = { scene, beatIndex: 0, beatFrame };
-        const { labels, boxes } = getStagePaint(options);
-        assert.ok(boxes.length > 0, `f${beatFrame}: no boxes`);
-        [...labels, ...boxes].forEach((inner) => {
-          assert.ok(
-            isWithin({ inner, outer: body }),
-            `f${beatFrame}: ${JSON.stringify(inner)}`,
-          );
-        });
-      });
-  });
-
-  test(`both cards stay whole from the end of the overlap ${name}`, () => {
-    listFrames({ from: 24, until: 240 })
-      .filter((beatFrame) => {
-        return beatFrame < 60 || beatFrame % 12 === 0;
-      })
-      .forEach((beatFrame) => {
-        const { boxes } = getStagePaint({ scene, beatIndex: 1, beatFrame });
-        const cards = boxes.filter(({ left, right }) => {
-          return right - left > 300;
-        });
-        assert.ok(cards.length >= 2, `f${beatFrame}: ${cards.length} cards`);
-        cards.forEach((inner) => {
-          assert.ok(
-            isWithin({ inner, outer: body }),
-            `f${beatFrame}: ${JSON.stringify(inner)}`,
-          );
-        });
-      });
-  });
 });
 
 /** How much of each connector is traced, and how many of them are ticked. */

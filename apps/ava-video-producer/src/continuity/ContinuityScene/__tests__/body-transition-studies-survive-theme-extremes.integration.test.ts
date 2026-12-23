@@ -10,12 +10,18 @@ import { renderToStaticMarkup } from "react-dom/server";
 import apertureStudy from "../../../../storyboards/explainers/study-aperture-detail.json";
 import wipeStudy from "../../../../storyboards/explainers/study-occlusion-wipe.json";
 import { STOCK_THEME_EXTREMES } from "../../../../tests/helpers/stockThemeExtremes/stockThemeExtremes";
+import { makeVideoCssVariablesFromTheme } from "../../../videoTheme/makeVideoCssVariablesFromTheme/makeVideoCssVariablesFromTheme";
 import { listFrames } from "../../ContinuityToken/ContinuityToken.fixtures";
 import type { VideoThemePatch } from "../../../videoTheme/videoTheme.types";
 import type { StudyScene } from "./bodyTransitionStudies.fixtures";
 // Loaded after the hooks register, so every renderer gets the test Remotion.
-const { drawDiagram, getStudyTransition, makeSceneElement, makeStudyScene } =
-  await import("./bodyTransitionStudies.fixtures");
+const {
+  drawDiagram,
+  getBodyBounds,
+  getStudyTransition,
+  makeSceneElement,
+  makeStudyScene,
+} = await import("./bodyTransitionStudies.fixtures");
 
 /** The ring's own curve, run backward and past its end. */
 const RING_EXTREMES = [
@@ -98,6 +104,73 @@ THEMES.forEach(({ name, themeId, patches }) => {
         drawDiagram({ ...beat, beatFrame: 200 }),
         drawDiagram({ ...beat, beatFrame: 239 }),
       );
+    });
+  });
+});
+
+/** The type a title and its subtitle take when a theme makes them larger. */
+const LARGE_TITLE: VideoThemePatch = {
+  other: {
+    video: {
+      semantic: { text: { stage: { heading: { size: 72 } } } },
+    },
+  },
+};
+/** Themes that move the diagrams' area up over the title, or down from it. */
+const TITLE_THEMES: ReadonlyArray<{
+  name: string;
+  themeId?: string;
+  graphicInset: Readonly<Record<string, number>>;
+  patches?: readonly VideoThemePatch[];
+}> = [
+  { name: "raised diagrams", graphicInset: { top: 102 } },
+  { name: "diagrams on the whole stage", graphicInset: { top: 0, bottom: 0 } },
+  { name: "lowered diagrams", graphicInset: { top: 260, bottom: 0 } },
+  { name: "a larger title", graphicInset: {}, patches: [LARGE_TITLE] },
+  ...["avandar", "figtree-studio", "inter-studio"].map((themeId) => {
+    return { name: `${themeId} raised`, themeId, graphicInset: { top: 102 } };
+  }),
+];
+
+/** Where one line of title over one of subtitle ends, as the CSS sets them. */
+function _getTitleBottom({ theme }: StudyScene): number {
+  const variables: Record<string, string> =
+    makeVideoCssVariablesFromTheme(theme);
+  const read = (name: string) => {
+    const value = Number.parseFloat(variables[`--video-${name}`]);
+    assert.ok(Number.isFinite(value), name);
+    return value;
+  };
+  const [title, subtitle] = ["heading", "subtitle"].map((role) => {
+    const name = `text-stage-${role}`;
+    return read(`${name}-font-size`) * read(`${name}-line-height`);
+  });
+  return (
+    read("layout-stage-heading-inset-top") +
+    title +
+    read("component-subtitle-gap") +
+    subtitle
+  );
+}
+
+TITLE_THEMES.forEach(({ name, themeId, graphicInset, patches = [] }) => {
+  [apertureStudy, wipeStudy].forEach((study) => {
+    test(`${study.id} keeps its diagrams under its titles with ${name}`, () => {
+      const inset: VideoThemePatch = {
+        other: { video: { semantic: { layout: { stage: { graphicInset } } } } },
+      };
+      const scene = makeStudyScene({
+        study,
+        themeId,
+        patches: [inset, ...patches],
+      });
+      const { top } = getBodyBounds(scene);
+      const bottom = _getTitleBottom(scene);
+      assert.ok(top >= bottom, `diagrams from ${top}, title to ${bottom}`);
+      // A theme that leaves the title more room keeps it, and no other gives up
+      // more of the diagrams than the title needs.
+      const authored = scene.theme.semantic.layout.stage.graphicInset.top ?? 0;
+      assert.equal(top, Math.max(authored, Math.ceil(bottom)));
     });
   });
 });

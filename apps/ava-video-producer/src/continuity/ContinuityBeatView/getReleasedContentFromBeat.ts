@@ -23,11 +23,34 @@ function _delayCamera({
   ];
 }
 /**
+ * A camera route whose moves inside an overlap of `frames` fit the `overlap`
+ * that is left of it. Later moves only start sooner.
+ */
+function _hastenCamera({
+  camera,
+  frames,
+  overlap,
+}: Readonly<{
+  camera: CameraRoute;
+  frames: number;
+  overlap: number;
+}>): CameraRoute {
+  return camera?.map((key) => {
+    const at =
+      key.at < frames
+        ? Math.round((key.at * overlap) / frames)
+        : key.at - (frames - overlap);
+    return { ...key, at };
+  });
+}
+/**
  * A beat's content as its renderer plays it. A held diagram is released on its
  * authored beat frame, or once the incoming overlap has finished if that is
  * later, so it never plays while a longer or slowed transition uncovers it.
- * Its camera waits as many frames more as the release does. Any other content
- * is returned as it is.
+ * Its camera waits as many frames more as the release does. Behind an aperture
+ * that pauses, it also keeps up with an overlap that a motion speed shortens,
+ * so a view that widens as the circle opens is as wide by the time it is open.
+ * Any other content is returned as it is.
  */
 export function getReleasedContentFromBeat({
   content,
@@ -44,12 +67,14 @@ export function getReleasedContentFromBeat({
   });
   const { holdFrame, releaseAt } = content.clock;
   const releasedAt = Math.max(releaseAt, overlap);
+  const { camera } = content;
+  const { focus, frames } = transition;
   return {
     ...content,
-    camera: _delayCamera({
-      camera: content.camera,
-      frames: releasedAt - releaseAt,
-    }),
+    camera:
+      focus && overlap < frames
+        ? _hastenCamera({ camera, frames, overlap })
+        : _delayCamera({ camera, frames: releasedAt - releaseAt }),
     clock: { holdFrame, releaseAt: releasedAt },
   };
 }

@@ -6,6 +6,7 @@
 import "../../../tests/helpers/registerRemotionTestHooks";
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import apertureStudy from "../../../storyboards/explainers/study-aperture-detail.json";
@@ -135,7 +136,7 @@ const CAMERA: NonNullable<StockContent["camera"]> = [
     const { content } = _makeMappingBeat({
       camera: CAMERA,
       clock: CLOCK,
-      transition,
+      transition: { focus: undefined, ...transition },
     });
     assert.ok(content.kind === "stock");
     const getPlayedPose = (frame: number) => {
@@ -153,6 +154,23 @@ const CAMERA: NonNullable<StockContent["camera"]> = [
     });
     assert.deepEqual(getPlayedPose(delay / 2), getAuthoredPose(0));
   });
+});
+
+test("a camera keeps up with an aperture that opens at double speed", () => {
+  const { content } = _makeMappingBeat({
+    camera: [
+      { at: 0, x: 480, y: 300, zoom: 1.5, ease: "glide" },
+      { at: 10, x: 480, y: 300, zoom: 1.5, ease: "glide" },
+      { at: 24, x: 480, y: 300, zoom: 1.2, ease: "glide" },
+      { at: 60, x: 480, y: 300, zoom: 1.2, ease: "glide" },
+      { at: 90, x: 480, y: 300, zoom: 1.4, ease: "glide" },
+    ],
+    clock: CLOCK,
+    transition: { motion: { speed: 2 } },
+  });
+  assert.ok(content.kind === "stock");
+  // Its moves inside the overlap take half as long, and later ones the same.
+  assert.deepEqual(content.camera!.map(prop("at")), [0, 5, 12, 48, 78]);
 });
 
 test("a diagram without a clock keeps its camera under a long overlap", () => {

@@ -38,6 +38,8 @@ export type StudyScene = Readonly<{
   theme: ResolvedVideoTheme;
   /** What a provider needs to draw in that theme. */
   source: VideoThemeSource;
+  /** The part of the stage around the diagrams, as the scene draws it. */
+  graphicInset: Readonly<{ x: number; top: number; bottom: number }>;
   /** The film frame on which the second beat starts. */
   start: number;
   /** Frames the two beats overlap. */
@@ -63,7 +65,8 @@ export type StudyChanges = Readonly<{
   /** Fields of the first and second diagrams' input. */
   outgoingInput?: object;
   incomingInput?: object;
-  /** The second beat's whole camera track. */
+  /** The first and second beats' whole camera tracks. */
+  outgoingCamera?: readonly object[];
   incomingCamera?: readonly object[];
 }>;
 
@@ -127,7 +130,11 @@ function _parseStudy({
   const plan = _getPlan(storyboard);
   const [outgoing, incoming] = plan.beats;
   const beats = [
-    _changeDiagram({ beat: outgoing, input: changes.outgoingInput }),
+    _changeDiagram({
+      beat: outgoing,
+      input: changes.outgoingInput,
+      camera: changes.outgoingCamera,
+    }),
     {
       ..._changeDiagram({
         beat: incoming,
@@ -148,6 +155,27 @@ function _parseStudy({
       },
     ],
   });
+}
+
+/**
+ * The insets a scene draws its diagrams with: its own `--video-*` variables
+ * where it sets some, and the theme's otherwise.
+ */
+function _getDrawnInset({
+  scene,
+  theme,
+}: Readonly<{
+  scene: Pick<StudyScene, "plan" | "source">;
+  theme: ResolvedVideoTheme;
+}>): StudyScene["graphicInset"] {
+  const markup = renderToStaticMarkup(makeSceneElement({ scene, frame: 0 }));
+  const { graphicInset } = theme.semantic.layout.stage;
+  const [x, top, bottom] = (["x", "top", "bottom"] as const).map((side) => {
+    const variable = `--video-layout-stage-graphic-inset-${side}`;
+    const drawn = new RegExp(`${variable}:(-?[\\d.]+)`).exec(markup)?.[1];
+    return drawn === undefined ? (graphicInset[side] ?? 0) : Number(drawn);
+  });
+  return { x, top, bottom };
 }
 
 type MakeStudySceneOptions = {
@@ -187,6 +215,7 @@ export function makeStudyScene({
     plan,
     theme,
     source,
+    graphicInset: _getDrawnInset({ scene: { plan, source }, theme }),
     start: second.start,
     overlap: first.end - second.start,
   };
@@ -196,7 +225,10 @@ export function makeStudyScene({
 export function makeSceneElement({
   scene: { plan, source },
   frame,
-}: Readonly<{ scene: StudyScene; frame: number }>): ReactElement {
+}: Readonly<{
+  scene: Pick<StudyScene, "plan" | "source">;
+  frame: number;
+}>): ReactElement {
   Object.assign(globalThis, { __testFrame: frame });
   return createElement(VideoThemeProvider, {
     source,
@@ -235,7 +267,7 @@ export function drawDiagram({
 
 /** Where a beat's camera puts bounds of its diagram on the stage. */
 export function toStageBounds({
-  scene: { plan, theme },
+  scene: { plan, theme, graphicInset },
   beatIndex,
   beatFrame,
   bounds: { left, top, right, bottom },
@@ -254,7 +286,7 @@ export function toStageBounds({
     },
     beatFrame,
     cameraMotion: plan.cameraMotion,
-    graphicInset: theme.semantic.layout.stage.graphicInset,
+    graphicInset,
     settings: MotionSettings.makeMotionSettingsThemeFromVideoTheme({ theme }),
   })!;
   return {
@@ -312,7 +344,7 @@ export function getStagePaint(options: BeatFrame): {
 }
 
 /** The transition's eased progress on a frame of the second beat. */
-export function getStudyTransition({ plan, theme }: StudyScene): {
+export function getStudyTransition({ plan, theme, graphicInset }: StudyScene): {
   props: ReturnType<
     typeof getContinuityBeatTransition
   >["presentation"]["props"];
@@ -325,7 +357,7 @@ export function getStudyTransition({ plan, theme }: StudyScene): {
     settings: MotionSettings.makeMotionSettingsThemeFromVideoTheme({ theme }),
     morph: theme.components.Morph,
     aperture: theme.components.Aperture,
-    graphicInset: theme.semantic.layout.stage.graphicInset,
+    graphicInset,
   });
   return {
     props: presentation.props,
@@ -335,13 +367,10 @@ export function getStudyTransition({ plan, theme }: StudyScene): {
   };
 }
 
-/** The part of the stage a theme leaves for the diagrams. */
-export function getBodyBounds({ theme }: StudyScene): Bounds {
-  const {
-    x = 0,
-    top = 0,
-    bottom = 0,
-  } = theme.semantic.layout.stage.graphicInset;
+/** The part of the stage the scene leaves for its diagrams. */
+export function getBodyBounds({
+  graphicInset: { x, top, bottom },
+}: StudyScene): Bounds {
   return { left: x, top, right: 1600 - x, bottom: 840 - bottom };
 }
 

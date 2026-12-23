@@ -12,6 +12,11 @@ export const wipeBandSchema = z.strictObject({
   width: z.number().min(40).max(800),
 });
 /**
+ * Half the height of a diagram, in its own units. An opening of this radius
+ * still leaves both ends of the outgoing diagram around it.
+ */
+const pauseRadius = z.number().positive().max(300);
+/**
  * The subject an aperture opens on. It stops part of the way open, long enough
  * to recognize the detail inside while the outgoing diagram is still visible
  * around it, then opens the rest of the way.
@@ -26,8 +31,11 @@ export const apertureFocusSchema = z.strictObject({
     x: z.number().min(0).max(960),
     y: z.number().min(0).max(600),
   }),
-  /** The radius it holds. */
-  radius: z.number().positive().max(840),
+  /**
+   * The radius it holds. A camera that shows the subject larger opens it wider
+   * on the stage, up to half the height of the diagram's area.
+   */
+  radius: pauseRadius,
   /**
    * The part of the overlap after which it has reached that radius. A part
    * rather than a frame, so the pause survives a longer or slowed overlap.
@@ -42,7 +50,7 @@ export const apertureFocusSchema = z.strictObject({
    */
   ring: z
     .strictObject({
-      radius: z.number().positive().max(840),
+      radius: pauseRadius,
       before: frame.min(1),
     })
     .optional(),

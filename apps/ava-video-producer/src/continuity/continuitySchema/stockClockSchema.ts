@@ -10,7 +10,9 @@ const frame = z.number().int().nonnegative();
  *
  * An incoming overlap that finishes after `releaseAt`, because it was made
  * longer or a theme slowed it, holds the diagram until it has finished. The
- * beat's camera then starts as many frames later as the diagram does.
+ * beat's camera then starts as many frames later as the diagram does. A motion
+ * speed that shortens an aperture with a pause shortens the camera's moves
+ * inside it as well, and the diagram still waits for `releaseAt`.
  */
 export const stockClockSchema: z.ZodObject<
   { holdFrame: z.ZodNumber; releaseAt: z.ZodNumber },

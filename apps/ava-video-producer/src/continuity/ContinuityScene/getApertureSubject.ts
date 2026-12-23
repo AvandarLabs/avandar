@@ -4,14 +4,29 @@ import { getContinuityTokenAnchor } from "../ContinuityToken/getContinuityTokenA
 import type { ApertureDwell } from "../../motion-components/getSceneTransitionStyle";
 import type { MotionSettingsTheme } from "../../motion-components/MotionSettings/MotionSettings";
 import type { ResolvedVideoSemantic } from "../../videoTheme/videoTheme.types";
-import type { ContinuityPlan } from "../continuitySchema/continuitySchema";
+import type {
+  ContinuityAnchor,
+  ContinuityPlan,
+} from "../continuitySchema/continuitySchema";
 
+type GraphicInset = ResolvedVideoSemantic["layout"]["stage"]["graphicInset"];
 /** Where an aperture opens and pauses, in stage pixels. */
 type ApertureSubject = {
   origin: { x: number; y: number };
   dwell: ApertureDwell;
   ring?: { radius: number; before: number };
 };
+type Options = {
+  /** The beat the aperture opens. */
+  index: number;
+  plan: ContinuityPlan;
+  settings: MotionSettingsTheme;
+  graphicInset: GraphicInset;
+};
+/** Half the height of the diagram's area, however close its camera is. */
+function _getLargestRadius({ top = 0, bottom = 0 }: GraphicInset): number {
+  return (CONTINUITY_STAGE.height - top - bottom) / 2;
+}
 /** The point of the stage nearest to a point that may lie outside it. */
 function _getNearestStagePoint({
   x,
@@ -23,40 +38,27 @@ function _getNearestStagePoint({
   };
 }
 /**
- * The subject a beat's aperture opens on, where the previous beat's camera and
- * the theme's stage put it as the overlap starts. Its radii are scaled the way
- * the diagram is, so the opening frames the same artwork in every theme. A
- * subject the camera has left opens from the nearest edge of the stage, from
- * where the opening still grows to cover all of it.
- * Undefined for a beat whose aperture opens on a stage origin.
+ * One diagram unit at a subject of the previous beat, where that beat's camera
+ * and the theme put it as the overlap starts. Its width is the diagram's scale.
  */
-export function getApertureSubject({
+function _getUnitAtSubject({
+  on,
   index,
   plan,
   settings,
   graphicInset,
-}: Readonly<{
-  /** The beat the aperture opens. */
-  index: number;
-  plan: ContinuityPlan;
-  settings: MotionSettingsTheme;
-  graphicInset: ResolvedVideoSemantic["layout"]["stage"]["graphicInset"];
-}>): ApertureSubject | undefined {
-  const { focus } = plan.beats[index].transition;
-  const previous = plan.beats[index - 1];
-  if (!focus || !previous) {
-    return undefined;
-  }
+}: Readonly<Options & { on: { x: number; y: number } }>):
+  | ContinuityAnchor
+  | undefined {
   const timeline = ContinuityTimeline.getContinuityTimeline(plan.beats);
-  // One diagram unit at the subject, so its width is the diagram's scale.
-  const unit = getContinuityTokenAnchor({
+  return getContinuityTokenAnchor({
     beat: {
-      ...previous,
+      ...plan.beats[index - 1],
       token: {
         label: "subject",
         appearance: "outline",
         followsCamera: true,
-        anchor: { ...focus.on, width: 1, height: 1 },
+        anchor: { ...on, width: 1, height: 1 },
       },
     },
     beatFrame: timeline[index].start - timeline[index - 1].start,
@@ -64,14 +66,38 @@ export function getApertureSubject({
     graphicInset,
     settings,
   });
-  if (!unit) {
+}
+/**
+ * The subject a beat's aperture opens on, where the previous beat's camera and
+ * the theme's stage put it as the overlap starts. Its radii are scaled the way
+ * the diagram is, so the opening frames the same artwork in every theme. They
+ * stop at half the height of the diagram's area, so the pause leaves some of
+ * the outgoing diagram in sight even around a subject seen close up. A subject
+ * the camera has left opens from the nearest edge of the stage, from where the
+ * opening still grows to cover all of it.
+ * Undefined for a beat whose aperture opens on a stage origin.
+ */
+export function getApertureSubject(
+  options: Readonly<Options>,
+): ApertureSubject | undefined {
+  const { index, plan, graphicInset } = options;
+  const { focus } = plan.beats[index].transition;
+  const unit =
+    focus && index > 0
+      ? _getUnitAtSubject({ on: focus.on, ...options })
+      : undefined;
+  if (!focus || !unit) {
     return undefined;
   }
   const { width: scale } = unit;
-  const { radius, from, until, ring } = focus;
+  const { from, until, ring } = focus;
+  const radius = Math.min(
+    focus.radius * scale,
+    _getLargestRadius(graphicInset),
+  );
   return {
     origin: _getNearestStagePoint(unit),
-    dwell: { radius: radius * scale, from, until },
-    ring: ring && { ...ring, radius: ring.radius * scale },
+    dwell: { radius, from, until },
+    ring: ring && { ...ring, radius: Math.min(ring.radius * scale, radius) },
   };
 }
