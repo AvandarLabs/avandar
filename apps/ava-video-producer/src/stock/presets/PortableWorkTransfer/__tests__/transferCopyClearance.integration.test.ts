@@ -20,6 +20,14 @@ import type { Input } from "../PortableWorkTransfer.schema";
 import type { Box } from "./transferStage";
 
 const BUILT_IN = ["classic", "avandar", "figtree-studio", "inter-studio"];
+/** Themes that set lines closer together or further apart than the columns. */
+const LINE_HEIGHTS = [
+  "data-line-height-0.8",
+  "data-line-height-2.4",
+  "data-line-height-3.5",
+  "classic-line-height-12",
+  "inter-studio-line-height-12",
+];
 
 /** The dense input, each text one repeated character at the same length. */
 function _makeFilledInput(character: string): Input {
@@ -84,11 +92,16 @@ function _getTexts(markup: string): Array<Box & { label: string }> {
   });
 }
 
-/** The studio fonts hold no ideographs, and refuse them by name. */
-const CLEARANCE_CASES = BUILT_IN.flatMap((themeName) => {
+/**
+ * Every input under the built-in themes, and the longest ones at every line
+ * height. The studio fonts hold no ideographs, and refuse them by name.
+ */
+const CLEARANCE_CASES = [...BUILT_IN, ...LINE_HEIGHTS].flatMap((themeName) => {
   return Object.entries(TEXT_INPUTS)
     .filter(([inputName]) => {
-      return inputName !== "ideographs" || !/studio/.test(themeName);
+      return LINE_HEIGHTS.includes(themeName)
+        ? inputName === "dense" || inputName === "at signs"
+        : inputName !== "ideographs" || !/studio/.test(themeName);
     })
     .map(([inputName, input]) => {
       return { themeName, inputName, input };
@@ -156,7 +169,7 @@ CLEARANCE_CASES.forEach(({ themeName, inputName, input }) => {
   });
 });
 
-BUILT_IN.forEach((themeName) => {
+[...BUILT_IN, ...LINE_HEIGHTS].forEach((themeName) => {
   test(`a card holds its longest name and ID apart and inside it under ${themeName}`, () => {
     const inputs = [INPUTS.dense, _makeFilledInput("W"), _makeFilledInput("@")];
     inputs.forEach((input) => {

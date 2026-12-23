@@ -1,8 +1,8 @@
-import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
 import { getFirstFittingArrangement } from "./getFirstFittingArrangement";
 import { TRANSFER_LAYOUT } from "./PortableWorkTransfer.constants";
+import { TransferText } from "./TransferText";
 import { useTransferLabelGeometry } from "./useTransferLabelGeometry";
-import { makeTransferLabel, useTransferTextFit } from "./useTransferTextFit";
+import { useTransferTextRole } from "./useTransferTextRole";
 import type { TextFitContainer } from "../../textFit/textFit.types";
 import type { TextArrangement } from "./getFirstFittingArrangement";
 import type { Input } from "./PortableWorkTransfer.schema";
@@ -66,7 +66,7 @@ export function CoverEntry({
   rowY,
   container,
 }: Readonly<Props>): ReactNode {
-  const { role } = useTransferTextFit();
+  const role = useTransferTextRole();
   const geometry = useTransferLabelGeometry();
   const boxes = getFirstFittingArrangement({
     artifact,
@@ -80,18 +80,22 @@ export function CoverEntry({
     ? (["label", "id"] as const)
     : (["label"] as const);
   return (
-    <LabelSlots
-      fits={fields.map((field) => {
-        return {
-          ...geometry,
-          container,
-          slotId: `artifacts.${index}.cover.${field}`,
-          fieldPath: ["artifacts", index, field],
-        };
+    <g>
+      {fields.map((field) => {
+        return (
+          <TransferText
+            key={field}
+            text={artifact[field]}
+            box={boxes[field]}
+            fit={{
+              ...geometry,
+              container,
+              slotId: `artifacts.${index}.cover.${field}`,
+              fieldPath: ["artifacts", index, field],
+            }}
+          />
+        );
       })}
-      labels={fields.map((field) => {
-        return makeTransferLabel({ text: artifact[field], box: boxes[field] });
-      })}
-    />
+    </g>
   );
 }

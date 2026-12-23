@@ -1,6 +1,7 @@
-import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
+import { getFirstFittingTextBox } from "./getFirstFittingTextBox";
 import { TRANSFER_LAYOUT } from "./PortableWorkTransfer.constants";
-import { useTransferTextFit } from "./useTransferTextFit";
+import { TransferText } from "./TransferText";
+import { useTransferTextRole } from "./useTransferTextRole";
 import type { TextBox } from "./getFirstFittingTextBox";
 import type { TransferScene } from "./getTransferSceneFromFrame";
 import type { Input } from "./PortableWorkTransfer.schema";
@@ -50,41 +51,64 @@ function _getFolioCaption({
   return frame < schedule.open.from ? "portable" : "pending";
 }
 
+/** Where a caption's text comes from, and the columns it may stand in. */
+type Caption = { field: string[]; text: string; boxes: TextBoxes };
+
+/** Every caption of one frame. The copies' own follows them. */
+function _getCaptions(props: Readonly<Props>): Caption[] {
+  const { input, scene } = props;
+  const { tools, labels, ownerLabel } = input;
+  const { source, destination, originals, owner } = FIXED_COLUMNS;
+  const caption = _getFolioCaption(props);
+  const x =
+    caption === "received" ? TRANSFER_LAYOUT.stackX : scene.folioX + OWNER_ROOM;
+  return [
+    { field: ["tools", "source"], text: tools.source, boxes: source },
+    {
+      field: ["tools", "destination"],
+      text: tools.destination,
+      boxes: destination,
+    },
+    {
+      field: ["labels", "originals"],
+      text: labels.originals,
+      boxes: originals,
+    },
+    {
+      field: ["labels", caption],
+      text: labels[caption],
+      boxes: [{ x, y: 114, width: 264, fontSize: 16, maxLines: 4 }],
+    },
+    {
+      field: ["labels", "example"],
+      text: labels.example,
+      boxes: [{ x: 48, y: 580, width: 864, fontSize: 14, maxLines: 1 }],
+    },
+    { field: ["ownerLabel"], text: ownerLabel, boxes: owner },
+  ];
+}
+
 /**
  * Names the tools, the owner and the originals where they stand. The caption
  * of the copies stays with them: over the folio on its way, then over the
  * unloaded stack.
  */
 export function TransferCaptions(props: Readonly<Props>): ReactNode {
-  const { input, scene } = props;
-  const { getLabel } = useTransferTextFit();
-  const caption = _getFolioCaption(props);
-  const captionX =
-    caption === "received" ? TRANSFER_LAYOUT.stackX : scene.folioX + OWNER_ROOM;
+  const role = useTransferTextRole();
   return (
-    <LabelSlots
-      fits={[
-        { slotId: "tools.source", fieldPath: ["tools", "source"] },
-        { slotId: "tools.destination", fieldPath: ["tools", "destination"] },
-        { slotId: "labels.originals", fieldPath: ["labels", "originals"] },
-        { slotId: `labels.${caption}`, fieldPath: ["labels", caption] },
-        { slotId: "labels.example", fieldPath: ["labels", "example"] },
-        { slotId: "ownerLabel", fieldPath: ["ownerLabel"] },
-      ]}
-      labels={[
-        getLabel({ text: input.tools.source, boxes: FIXED_COLUMNS.source }),
-        getLabel({
-          text: input.tools.destination,
-          boxes: FIXED_COLUMNS.destination,
-        }),
-        getLabel({
-          text: input.labels.originals,
-          boxes: FIXED_COLUMNS.originals,
-        }),
-        [input.labels[caption], captionX, 114, 264, 16, 4],
-        [input.labels.example, 48, 580, 864, 14, 1],
-        getLabel({ text: input.ownerLabel, boxes: FIXED_COLUMNS.owner }),
-      ]}
-    />
+    <g>
+      {_getCaptions(props).map(({ field, text, boxes }, index) => {
+        return (
+          // The captions are a fixed list, and only their wording changes.
+          // react-doctor-disable-next-line no-array-index-as-key
+          <TransferText
+            key={index}
+            text={text}
+            box={getFirstFittingTextBox({ text, role, boxes })}
+            fit={{ slotId: field.join("."), fieldPath: field }}
+          />
+        );
+      })}
+    </g>
   );
 }

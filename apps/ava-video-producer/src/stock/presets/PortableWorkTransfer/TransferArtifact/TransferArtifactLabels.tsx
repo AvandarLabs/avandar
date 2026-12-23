@@ -1,8 +1,8 @@
-import { LabelSlots } from "../../../primitives/LabelSlots/LabelSlots";
 import { getFirstFittingArrangement } from "../getFirstFittingArrangement";
 import { TRANSFER_LAYOUT } from "../PortableWorkTransfer.constants";
+import { TransferText } from "../TransferText";
 import { useTransferLabelGeometry } from "../useTransferLabelGeometry";
-import { makeTransferLabel, useTransferTextFit } from "../useTransferTextFit";
+import { useTransferTextRole } from "../useTransferTextRole";
 import type { TextArrangement } from "../getFirstFittingArrangement";
 import type { useTransferArtifactPresentation } from "./useTransferArtifactPresentation";
 import type { ReactNode } from "react";
@@ -22,7 +22,7 @@ const WHOLE_CARD = { x: 36, width: 196 };
 /**
  * From the largest text to the most compact, with `y` from the card's top.
  * All but the last read whole through the open folio. The last is for type so
- * tall that a long name needs the whole card.
+ * widely spaced that a long name needs the whole card.
  */
 const ARRANGEMENTS: readonly [TextArrangement, ...TextArrangement[]] = [
   {
@@ -61,7 +61,7 @@ export function TransferArtifactLabels(props: Readonly<Props>): ReactNode {
     },
     ...useTransferLabelGeometry(),
   };
-  const { role } = useTransferTextFit();
+  const role = useTransferTextRole();
   const { showIdentityTabs } = props;
   const boxes = getFirstFittingArrangement({
     artifact,
@@ -75,17 +75,21 @@ export function TransferArtifactLabels(props: Readonly<Props>): ReactNode {
     ? (["label", "id"] as const)
     : (["label"] as const);
   return (
-    <LabelSlots
-      fits={fields.map((field) => {
-        return {
-          slotId: `artifacts.${index}.${variant}.${field}`,
-          fieldPath: ["artifacts", index, field],
-          ...geometry,
-        };
+    <g>
+      {fields.map((field) => {
+        return (
+          <TransferText
+            key={field}
+            text={artifact[field]}
+            box={boxes[field]}
+            fit={{
+              slotId: `artifacts.${index}.${variant}.${field}`,
+              fieldPath: ["artifacts", index, field],
+              ...geometry,
+            }}
+          />
+        );
       })}
-      labels={fields.map((field) => {
-        return makeTransferLabel({ text: artifact[field], box: boxes[field] });
-      })}
-    />
+    </g>
   );
 }
