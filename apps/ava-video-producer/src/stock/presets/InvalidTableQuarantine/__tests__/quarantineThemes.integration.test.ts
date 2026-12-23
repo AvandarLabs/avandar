@@ -43,16 +43,14 @@ test("the steps keep their cues under classic", () => {
     attemptAt: 29,
     staging: { from: 78, to: 111 },
     commitAt: 112,
-    opening: { from: 122, to: 144 },
-    readableAt: 145,
+    opening: { from: 122, to: 145 },
   });
 });
 
 THEME_NAMES.forEach((themeName) => {
   test(`every step waits for the last and the end holds under ${themeName}`, () => {
     const schedule = _getSchedule(themeName);
-    const { closing, attemptAt, staging, commitAt, opening, readableAt } =
-      schedule;
+    const { closing, attemptAt, staging, commitAt, opening } = schedule;
     const cues = [
       closing.from,
       closing.to,
@@ -62,15 +60,31 @@ THEME_NAMES.forEach((themeName) => {
       commitAt,
       opening.from,
       opening.to,
-      readableAt,
     ];
     cues.forEach((cue, index) => {
       assert.ok(index === 0 || cue >= cues[index - 1], cues.join(" "));
     });
-    assert.ok(commitAt < opening.from && opening.to < readableAt);
-    assert.ok(readableAt <= 146, `readable at ${readableAt}`);
+    assert.ok(commitAt < opening.from);
+    assert.ok(opening.to <= 146, `readable at ${opening.to}`);
     const loopFade = 180 - getMotionFromThemeName(themeName).loopFade.graphic;
-    assert.ok(readableAt + HOLD <= loopFade, `${readableAt} of ${loopFade}`);
+    assert.ok(opening.to + HOLD <= loopFade, `${opening.to} of ${loopFade}`);
+  });
+});
+
+THEME_NAMES.forEach((themeName) => {
+  test(`reads open on the frame the shutter is clear, and not before, under ${themeName}`, () => {
+    const { closing, staging, opening } = _getSchedule(themeName);
+    _getStates({ themeName, name: "changed" }).forEach((state, index) => {
+      const frame = FRAMES[index];
+      const label = `f${frame}: ${state.cover}`;
+      if (frame > closing.from) {
+        assert.equal(state.cover === 0, frame >= opening.to, label);
+        assert.equal(state.isReadable, state.cover === 0, label);
+      }
+      const isClosed = frame >= closing.to && frame <= opening.from;
+      assert.equal(state.cover === 1, isClosed, label);
+      assert.ok((state.staging ?? 0) < 1 || frame >= staging.to, label);
+    });
   });
 });
 
@@ -114,15 +128,15 @@ THEME_NAMES.forEach((themeName) => {
 
 THEME_NAMES.forEach((themeName) => {
   test(`the finished picture stays still under ${themeName}`, () => {
-    const { readableAt } = _getSchedule(themeName);
+    const { opening } = _getSchedule(themeName);
     const last =
       180 - getMotionFromThemeName(themeName).loopFade.graphic - 0.25;
     const draw = (frame: number): string => {
       return drawQuarantine({ frame, input: INPUTS.default, themeName });
     };
-    const settled = draw(readableAt);
-    assert.notEqual(draw(readableAt - 0.01), settled);
-    [readableAt + 0.25, readableAt + 5, last].forEach((frame) => {
+    const settled = draw(opening.to);
+    assert.notEqual(draw(opening.to - 0.01), settled);
+    [opening.to + 0.25, opening.to + 5, last].forEach((frame) => {
       assert.equal(draw(frame), settled, `f${frame}`);
     });
   });

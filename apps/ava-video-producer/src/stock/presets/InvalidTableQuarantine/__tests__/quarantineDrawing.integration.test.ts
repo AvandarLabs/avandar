@@ -6,14 +6,17 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { getDrawnStockPaintFromMarkup } from "../../../../../tests/helpers/getDrawnStockPaintFromMarkup/getDrawnStockPaintFromMarkup";
 import { SentinelVideoTheme } from "../../../../../tests/helpers/SentinelVideoTheme/SentinelVideoTheme";
 import { VideoThemeScope } from "../../../../videoTheme/VideoThemeScope/VideoThemeScope";
+import { getHandDrawnInkFromMarkup } from "../../../primitives/SteadyShape/__tests__/getHandDrawnInkFromMarkup";
 import { StockGraphic } from "../../../StockGraphic/StockGraphic";
 import { mountSessionInDom } from "../../VaccinationSessionBalance/__tests__/VaccinationSessionBalance.test/mountSessionInDom";
 import {
   drawQuarantine,
+  getQuarantineFrameFromMarkup,
   INPUTS,
   makeQuarantineElement,
   type InputName,
 } from "./quarantineStage";
+import type { VideoThemePatch } from "../../../../videoTheme/videoTheme.types";
 import type { Input } from "../InvalidTableQuarantine.schema";
 
 /** Smooth lines: a mark's painted edges follow from its path and stroke. */
@@ -108,29 +111,72 @@ test("both outcomes of the attempt keep the attempt's color, not the reload's", 
   });
 });
 
-test("a theme's see-through panel color never lets the rows show", () => {
-  const markup = renderToStaticMarkup(
-    createElement(VideoThemeScope, {
-      patches: [
-        {
-          other: { video: { semantic: { color: { elevated: "#33445540" } } } },
-        },
-      ],
-      children: createElement(StockGraphic, {
-        preset: "invalid-table-quarantine",
-        input: INPUTS.default,
-        frame: 95,
+test("no see-through color of a theme lets anything behind the shutter show", () => {
+  const color = { ground: "#0b131a40", elevated: "#33445540" };
+  [28, 60, 95, 112, 121, 133].forEach((frame) => {
+    const { shutter, contents, values } = getQuarantineFrameFromMarkup(
+      renderToStaticMarkup(
+        createElement(VideoThemeScope, {
+          patches: [{ other: { video: { semantic: { color } } } }],
+          children: createElement(StockGraphic, {
+            preset: "invalid-table-quarantine",
+            input: INPUTS.default,
+            frame,
+          }),
+        }),
+      ),
+    );
+    assert.deepEqual(values, [], `f${frame}`);
+    assert.ok(shutter, `f${frame}`);
+    assert.ok((contents?.top ?? 455) >= shutter.bottom, `f${frame}`);
+  });
+});
+
+["rough-lines", "wildest-lines"].forEach((themeName) => {
+  test(`every hand-drawn line keeps to its place on the canvas under ${themeName}`, () => {
+    (["default", "dense", "changed"] as const).forEach((name) => {
+      [0, 21, 60, 95, 133, 150].forEach((frame) => {
+        const input = INPUTS[name];
+        const markup = drawQuarantine({ frame, input, themeName });
+        const lines = getHandDrawnInkFromMarkup(markup);
+        assert.ok(lines.length > 3, "the theme draws by hand");
+        lines.forEach(({ left, top, right, bottom }) => {
+          const label = `${name} f${frame}: ${left} ${top} ${right} ${bottom}`;
+          // The table's frame starts at 100 and 146, the route ends at 940
+          // and 485, and a line's own ink reaches a little past them.
+          assert.ok(left >= 97 && right <= 946, label);
+          assert.ok(top >= 143 && bottom <= 491, label);
+        });
+      });
+    });
+  });
+});
+
+test("the theme's type scale leaves every text at its own size", () => {
+  const draw = (patches: VideoThemePatch[]): string => {
+    return renderToStaticMarkup(
+      createElement(VideoThemeScope, {
+        patches,
+        children: createElement(StockGraphic, {
+          preset: "invalid-table-quarantine",
+          input: INPUTS.default,
+          frame: 150,
+        }),
       }),
+    );
+  };
+  const fontSizes = Object.fromEntries(
+    ["md", "xl", "2xl"].map((step) => {
+      return [step, "96px"];
     }),
   );
-  const panel = markup.indexOf('fill="#33445540"');
-  const backing = markup.indexOf("data-read-shutter");
-  assert.ok(markup.lastIndexOf("data-literal-value") < backing);
-  assert.ok(backing < panel);
-  assert.match(
-    markup.slice(backing, panel),
-    /x="110" y="155" width="520" height="300" fill="#[0-9a-f]{6}"/,
-  );
+  const getSizes = (markup: string) => {
+    return [...markup.matchAll(/ font-size="([^"]*)"/g)].map(([, size]) => {
+      return size;
+    });
+  };
+  assert.ok(getSizes(draw([])).length > 0);
+  assert.deepEqual(getSizes(draw([{ fontSizes }])), getSizes(draw([])));
 });
 
 test("the shutter has joints that travel with its edge", () => {

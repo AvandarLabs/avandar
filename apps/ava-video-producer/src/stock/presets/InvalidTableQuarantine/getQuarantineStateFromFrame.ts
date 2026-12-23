@@ -1,4 +1,5 @@
 import { getForwardProgress } from "../../primitives/getForwardProgress/getForwardProgress";
+import { getLandingEasingFromCurve } from "../../primitives/getLandingEasingFromCurve/getLandingEasingFromCurve";
 import { getQuarantineScheduleFromMotion } from "./getQuarantineScheduleFromMotion";
 import type { VideoMotion } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 import type { Input } from "./InvalidTableQuarantine.schema";
@@ -14,6 +15,8 @@ export type QuarantineState = {
   isCommitted: boolean;
   /** How much of the rows the shutter covers, from 0 to all of them at 1. */
   cover: number;
+  /** How far the shutter has gone back up, from 0 to clear of them at 1. */
+  opening: number;
   isReadable: boolean;
 };
 
@@ -39,7 +42,7 @@ function _getRowsFromInput({
 
 /**
  * Blocks reads before the shutter moves, changes rows only behind it, and
- * allows reads again only when a committed replacement is fully uncovered.
+ * allows reads again on the frame a committed replacement is fully uncovered.
  */
 export function getQuarantineStateFromFrame({
   frame,
@@ -52,7 +55,7 @@ export function getQuarantineStateFromFrame({
 }>): QuarantineState {
   const schedule = getQuarantineScheduleFromMotion(motion);
   const { closing, staging, opening } = schedule;
-  const easing = motion.travel.easing;
+  const easing = getLandingEasingFromCurve(motion.travel.easing);
   const { performed } = input.reload;
   const isAttemptShown = input.showAttempt && frame >= schedule.attemptAt;
   const isCommitted = performed && frame >= schedule.commitAt;
@@ -69,7 +72,7 @@ export function getQuarantineStateFromFrame({
       : undefined,
     isCommitted,
     cover: closed * (1 - opened),
-    isReadable:
-      frame < closing.from || (performed && frame >= schedule.readableAt),
+    opening: opened,
+    isReadable: frame < closing.from || opened === 1,
   };
 }

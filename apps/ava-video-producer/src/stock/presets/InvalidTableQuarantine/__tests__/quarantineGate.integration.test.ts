@@ -1,4 +1,4 @@
-/** Nothing is readable from f15 until the shutter is clear of new rows. */
+/** Nothing is readable from f15 until the shutter is clear at f145. */
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
@@ -19,8 +19,6 @@ const BLOCKED = NAMES.filter((name) => {
 });
 /** Everything the rows of the table can be painted in. */
 const TABLE = { left: 110, top: 155, right: 630, bottom: 455 };
-/** Half of the outline drawn on the edge of a row and of the shutter. */
-const OUTLINE = 0.5;
 
 function _getFrame({
   name,
@@ -62,6 +60,22 @@ NAMES.forEach((name) => {
 });
 
 NAMES.forEach((name) => {
+  test(`${name}: no value is painted while reads are blocked`, () => {
+    getQuarterFrames({ from: 0, to: 179 }).forEach((frame) => {
+      const { isReadable, rows, values, withheldWidths, numIncoming } =
+        _getFrame({ name, frame });
+      const label = `f${frame}`;
+      assert.equal(isReadable, values.length > 0, label);
+      assert.deepEqual(values, isReadable ? rows : [], label);
+      const numWithheld = isReadable ? 0 : rows.length + numIncoming;
+      assert.equal(withheldWidths.length, numWithheld, label);
+      // A bar as long as its value, or none for an empty one, would tell.
+      assert.ok(new Set(withheldWidths).size <= 1, label);
+    });
+  });
+});
+
+NAMES.forEach((name) => {
   test(`${name}: an opaque shutter covers the whole table from f28 to f121`, () => {
     const closing = getQuarterFrames({ from: 14, to: 28 }).map((frame) => {
       return _getFrame({ name, frame }).shutter?.bottom ?? TABLE.top;
@@ -71,9 +85,21 @@ NAMES.forEach((name) => {
       assert.ok(index === 0 || bottom >= closing[index - 1]);
     });
     getQuarterFrames({ from: 28, to: 121 }).forEach((frame) => {
-      const { shutter, isShutterOpaque } = _getFrame({ name, frame });
+      const { shutter, contents } = _getFrame({ name, frame });
       assert.deepEqual(shutter, TABLE, `f${frame}`);
-      assert.ok(isShutterOpaque, `f${frame}`);
+      assert.equal(contents, undefined, `f${frame}`);
+    });
+  });
+});
+
+NAMES.forEach((name) => {
+  test(`${name}: nothing of the table is painted where the shutter is`, () => {
+    getQuarterFrames({ from: 0, to: 179 }).forEach((frame) => {
+      const { shutter, contents } = _getFrame({ name, frame });
+      const { top, bottom } = contents ?? { top: 455, bottom: 455 };
+      assert.ok(!shutter || top >= shutter.bottom, `f${frame}: ${top}`);
+      assert.ok(shutter || top <= TABLE.top, `f${frame}: ${top}`);
+      assert.ok(Math.abs(bottom - TABLE.bottom) < 1e-9, `f${frame}: ${bottom}`);
     });
   });
 });
@@ -93,36 +119,42 @@ NAMES.forEach((name) => {
     [77, 112, 145, 179].forEach((frame) => {
       const { attemptPath } = _getFrame({ name, frame });
       assert.equal(attemptPath, during.attemptPath, `f${frame}`);
-      assert.ok(
-        !drawQuarantine({ frame, input: INPUTS[name] }).match(
-          /data-attempt-outcome="[^"]*"><path[^>]* opacity=/,
-        ),
-        `f${frame}`,
-      );
+    });
+  });
+});
+
+NAMES.forEach((name) => {
+  test(`${name}: the attempt steps back only for a reload that can be read`, () => {
+    const { showAttempt, reload } = INPUTS[name];
+    const opacities = getQuarterFrames({ from: 29, to: 179 }).map((frame) => {
+      return { frame, opacity: _getFrame({ name, frame }).attemptOpacity };
+    });
+    const rest = showAttempt && reload.performed ? 0.4 : 1;
+    opacities.forEach(({ frame, opacity }, index) => {
+      const label = `f${frame}: ${opacity}`;
+      assert.ok(index === 0 || opacity <= opacities[index - 1].opacity, label);
+      assert.ok(frame > 122 || opacity === 1, label);
+      assert.ok(Math.abs(opacity - rest) < 1e-9 || frame < 145, label);
     });
   });
 });
 
 RELOADED.forEach((name) => {
   test(`${name}: the replacement is staged behind the shutter, f78 to f111`, () => {
-    assert.deepEqual(_getFrame({ name, frame: 77 }).incoming, []);
+    assert.equal(_getFrame({ name, frame: 77 }).numIncoming, 0);
     const { rows } = INPUTS[name].reload;
     getQuarterFrames({ from: 78, to: 111.75 }).forEach((frame) => {
-      const { incoming, isReloadLabelShown } = _getFrame({ name, frame });
-      assert.equal(incoming.length, rows.length, `f${frame}`);
-      incoming.forEach((box) => {
-        assert.ok(box.left >= TABLE.left && box.top >= TABLE.top);
-        assert.ok(box.right <= TABLE.right + OUTLINE);
-        assert.ok(box.bottom <= TABLE.bottom);
+      const { contents, numIncoming, isReloadLabelShown } = _getFrame({
+        name,
+        frame,
       });
+      assert.equal(numIncoming, rows.length, `f${frame}`);
+      assert.equal(contents, undefined, `f${frame}`);
       assert.ok(!isReloadLabelShown, `f${frame}`);
     });
     const markup = drawQuarantine({ frame: 95, input: INPUTS[name] });
-    assert.ok(
-      markup.indexOf("data-replacement-sheet") <
-        markup.indexOf("data-read-shutter"),
-      "the shutter is painted over the sheet",
-    );
+    const contents = markup.slice(markup.indexOf("data-table-contents"));
+    assert.match(contents, /data-replacement-sheet/, "the clip holds it");
   });
 });
 
@@ -132,7 +164,7 @@ RELOADED.forEach((name) => {
     [112, 121, 130, 150].forEach((frame) => {
       const committed = _getFrame({ name, frame });
       assert.deepEqual(committed.rows, rows, `f${frame}`);
-      assert.deepEqual(committed.incoming, [], `f${frame}`);
+      assert.equal(committed.numIncoming, 0, `f${frame}`);
       assert.ok(committed.isReloadLabelShown, `f${frame}`);
     });
     assert.equal(_getFrame({ name, frame: 144 }).isReloadConfirmed, false);
@@ -148,14 +180,15 @@ RELOADED.forEach((name) => {
       const bottom = current.shutter?.bottom ?? TABLE.top;
       const last = opening[index - 1]?.shutter?.bottom ?? TABLE.bottom;
       assert.ok(index === 0 || !opening[index - 1].shutter || bottom <= last);
-      assert.ok(!current.isReadable || !current.shutter, `f${current.frame}`);
+      assert.equal(current.isReadable, !current.shutter, `f${current.frame}`);
       const isOpen = current.frame >= 145;
       assert.equal(current.isReadable, isOpen, `f${current.frame}`);
       assert.equal(current.isRouteOpen, isOpen, `f${current.frame}`);
       assert.equal(current.isReloadConfirmed, isOpen, `f${current.frame}`);
     });
     assert.deepEqual(opening[0].shutter, TABLE, "still closed on f122");
-    assert.equal(_getFrame({ name, frame: 144 }).shutter, undefined);
+    assert.ok(_getFrame({ name, frame: 144.75 }).shutter, "not yet clear");
+    assert.equal(_getFrame({ name, frame: 145 }).shutter, undefined);
   });
 });
 
@@ -167,7 +200,7 @@ BLOCKED.forEach((name) => {
       assert.ok(!current.isReadable && !current.isRouteOpen, `f${frame}`);
       assert.ok(!current.isReloadLabelShown, `f${frame}`);
       assert.ok(!current.isReloadConfirmed, `f${frame}`);
-      assert.deepEqual(current.incoming, [], `f${frame}`);
+      assert.equal(current.numIncoming, 0, `f${frame}`);
     });
   });
 });

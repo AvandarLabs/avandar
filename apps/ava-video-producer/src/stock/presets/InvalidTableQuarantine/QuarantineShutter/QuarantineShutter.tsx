@@ -1,5 +1,5 @@
-import { SketchedShape } from "../../../primitives/SketchedShape";
-import { StockRect } from "../../../primitives/StockRect";
+import { SteadyRect } from "../../../primitives/SteadyShape/SteadyRect";
+import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { QUARANTINE_LAYOUT } from "../InvalidTableQuarantine.constants";
 import type { QuarantineState } from "../getQuarantineStateFromFrame";
@@ -23,7 +23,10 @@ function _getJointHeights({
   );
 }
 
-/** The closed cover over the rows: nothing behind it can be read. */
+/**
+ * The cover over the rows. `QuarantineTableFrame` leaves out what is behind
+ * it, so nothing shows through even where a theme's panel color is thin.
+ */
 export function QuarantineShutter({ cover }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
@@ -35,17 +38,15 @@ export function QuarantineShutter({ cover }: Readonly<Props>): ReactNode {
   const bottom = y + box.height;
   return (
     <>
-      {/* A theme may name a see-through panel colour, so the ground is
-          painted under it to keep the rows hidden. */}
-      <rect data-read-shutter="true" {...box} fill={tokens.color.ground} />
-      <StockRect
+      <SteadyRect
+        data-read-shutter="true"
         {...box}
         fill={tokens.color.elevated}
         stroke={tokens.color.highlight}
       />
       {_getJointHeights(box).map((jointY, index) => {
         return (
-          <SketchedShape
+          <SteadyShape
             key={index}
             shape={{ kind: "path", d: `M${x} ${jointY} h${width}` }}
             profile={tokens.sketch.shape}
@@ -55,7 +56,7 @@ export function QuarantineShutter({ cover }: Readonly<Props>): ReactNode {
         );
       })}
       <g data-shutter-slat="true">
-        <SketchedShape
+        <SteadyShape
           shape={{ kind: "path", d: `M${x} ${bottom} h${width}` }}
           profile={tokens.sketch.shape}
           stroke={tokens.color.highlight}

@@ -14,7 +14,11 @@ import type { ReactNode } from "react";
 export type Props = GraphicProps & {
   input: Input;
 };
-/** Invalidation closes reads until a whole replacement precedes reopening. */
+
+/**
+ * Invalidation withholds every value until a whole replacement is in place
+ * and uncovered. The labels, the read route and the rows change together.
+ */
 export function InvalidTableQuarantine({
   frame,
   input,
@@ -46,6 +50,7 @@ export function InvalidTableQuarantine({
         accent={accent}
         outcome={input.attempt.outcome}
         isAttemptShown={state.isAttemptShown}
+        opening={state.opening}
         isReloadReadable={isReadable && isCommitted}
       />
       <QuarantineReadRoute

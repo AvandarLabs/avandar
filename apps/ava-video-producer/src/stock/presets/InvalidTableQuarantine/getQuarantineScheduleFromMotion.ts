@@ -13,24 +13,20 @@ export type QuarantineSchedule = {
   staging: QuarantineSpan;
   /** Every row is replaced at once. */
   commitAt: number;
-  /** The shutter goes back up. */
+  /** The shutter goes back up. Reads are allowed again on its last frame. */
   opening: QuarantineSpan;
-  /** Reads are allowed again, once nothing of the shutter is left. */
-  readableAt: number;
 };
 
 /** Each step's first frame and its length at the standard tempo. */
 const STEPS = {
   closing: { from: 15, length: 13 },
   staging: { from: 78, length: 33 },
-  opening: { from: 122, length: 22 },
+  opening: { from: 122, length: 23 },
 } as const;
 const ATTEMPT_FROM = 29;
 const COMMIT_FROM = 112;
 /** The frame the shutter is gone by, however slow the tempo. */
-const LATEST_CLEAR = 144;
-/** The frame the last change shows on, however slow the tempo. */
-const LATEST_REST = LATEST_CLEAR + 1;
+const LATEST_REST = 145;
 const LOOP_FRAMES = 180;
 /** Reading time kept between the last change and the loop fade. */
 const HOLD_FRAMES = 12;
@@ -56,19 +52,17 @@ export function getQuarantineScheduleFromMotion(
     nextFrom,
   }: Readonly<{
     step: (typeof STEPS)[keyof typeof STEPS];
-    /** When the next step starts, however long this one would take. */
+    /** The frame this step has to end by, however long it would take. */
     nextFrom: number;
   }>): QuarantineSpan => {
     const length = Math.min(nextFrom - step.from, motion.scale(step.length));
     return { from: getCue(step.from), to: getCue(step.from + length) };
   };
-  const opening = getSpan({ step: STEPS.opening, nextFrom: LATEST_CLEAR });
   return {
     closing: getSpan({ step: STEPS.closing, nextFrom: ATTEMPT_FROM }),
     attemptAt: getCue(ATTEMPT_FROM),
     staging: getSpan({ step: STEPS.staging, nextFrom: COMMIT_FROM }),
     commitAt: getCue(COMMIT_FROM),
-    opening,
-    readableAt: opening.to + squeeze,
+    opening: getSpan({ step: STEPS.opening, nextFrom: LATEST_REST }),
   };
 }

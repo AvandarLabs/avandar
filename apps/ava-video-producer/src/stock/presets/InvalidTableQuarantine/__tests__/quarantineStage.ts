@@ -24,12 +24,16 @@ export type Box = { left: number; top: number; right: number; bottom: number };
 export type QuarantineFrame = {
   /** Undefined once nothing of the shutter is painted. */
   shutter: Box | undefined;
-  /** Whether the shutter lets nothing through where it covers. */
-  isShutterOpaque: boolean;
+  /** The part of the table its contents are painted in, if any is. */
+  contents: Box | undefined;
   /** Exact values of the table's own rows. */
   rows: string[];
-  /** The part of each replacement row its clip leaves, while it slides in. */
-  incoming: Box[];
+  /** Every value painted as text, whichever rows it belongs to. */
+  values: string[];
+  /** Widths of the bars that stand for values that cannot be read. */
+  withheldWidths: number[];
+  /** How many replacement rows are on their way in. */
+  numIncoming: number;
   isReadable: boolean;
   /** Whether the read route is one unbroken line. */
   isRouteOpen: boolean;
@@ -37,6 +41,8 @@ export type QuarantineFrame = {
   isReloadConfirmed: boolean;
   /** The outline of the attempt's own mark, when there is one. */
   attemptPath: string | undefined;
+  /** How strongly the attempt's mark is drawn, from 0 to 1. */
+  attemptOpacity: number;
 };
 
 const NO_RELOAD = { performed: false, rows: [] };
@@ -159,41 +165,46 @@ function _getBox(rect: string): Box {
   return { left: x, top: y, right: x + width, bottom: y + height };
 }
 
-/** The replacement rows as painted, cut by the clip on the table's rows. */
-function _getIncomingBoxes(markup: string): Box[] {
-  const clipRect = markup.match(
-    /<clipPath id="([^"]*)"><rect[^>]*>.*?clip-path="url\(#\1\)" data-table-contents/,
-  )?.[0];
-  const clip = clipRect ? _getBox(clipRect) : undefined;
-  return [...markup.matchAll(/data-reload-row="\d+"[^>]*>(<rect[^>]*>)/g)].map(
-    ([, rect]) => {
-      const box = _getBox(rect);
-      return clip
-        ? {
-            left: Math.max(box.left, clip.left),
-            top: Math.max(box.top, clip.top),
-            right: Math.min(box.right, clip.right),
-            bottom: Math.min(box.bottom, clip.bottom),
-          }
-        : box;
-    },
+/** A box, unless it is too low to paint anything. */
+function _getPaintedBox(rect: string | undefined): Box | undefined {
+  const box = rect ? _getBox(rect) : undefined;
+  return box && box.bottom > box.top ? box : undefined;
+}
+
+function _getMatches({
+  markup,
+  pattern,
+}: Readonly<{ markup: string; pattern: RegExp }>): string[] {
+  return [...markup.matchAll(pattern)].map(([, value]) => {
+    return value;
+  });
+}
+
+/** The rect that cuts the table's contents, which are never drawn without. */
+function _getContentsClip(markup: string): string {
+  const clip = markup.match(
+    /<clipPath id="([^"]*)">(?=<rect[^>]*>.*?clip-path="url\(#\1\)" data-table-contents)<rect[^>]*>/,
   );
+  assert.ok(clip, "nothing cuts the table's contents");
+  return clip[0];
 }
 
 /** Reads the gate, the rows and the marks out of one smooth-line frame. */
 export function getQuarantineFrameFromMarkup(markup: string): QuarantineFrame {
-  const shutterRect = markup.match(/<rect data-read-shutter[^>]*>/)?.[0];
-  const shutter = shutterRect ? _getBox(shutterRect) : undefined;
   const route = markup.match(/data-read-path="true"><path[^>]*>/)?.[0] ?? "";
   return {
-    shutter: shutter && shutter.bottom > shutter.top ? shutter : undefined,
-    isShutterOpaque: !/ (fill-)?opacity=/.test(shutterRect ?? ""),
-    rows: [
-      ...markup.matchAll(/data-table-row="\d+" data-raw-value="([^"]*)"/g),
-    ].map(([, value]) => {
-      return value;
+    shutter: _getPaintedBox(markup.match(/<rect data-read-shutter[^>]*>/)?.[0]),
+    contents: _getPaintedBox(_getContentsClip(markup)),
+    rows: _getMatches({
+      markup,
+      pattern: /data-table-row="\d+" data-raw-value="([^"]*)"/g,
     }),
-    incoming: _getIncomingBoxes(markup),
+    values: _getMatches({ markup, pattern: /data-literal-value="([^"]*)"/g }),
+    withheldWidths: _getMatches({
+      markup,
+      pattern: /<rect data-withheld-value[^>]* width="([^"]*)"/g,
+    }).map(Number),
+    numIncoming: markup.match(/data-reload-row="/g)?.length ?? 0,
     isReadable: markup.includes('data-readable="true"'),
     isRouteOpen: !route.includes("stroke-dasharray"),
     isReloadLabelShown: markup.includes("data-reload-label"),
@@ -201,6 +212,11 @@ export function getQuarantineFrameFromMarkup(markup: string): QuarantineFrame {
     attemptPath: markup.match(
       /data-attempt-outcome="[^"]*"><path[^>]*? d="([^"]*)"/,
     )?.[1],
+    attemptOpacity: Number(
+      markup.match(
+        /data-attempt-outcome="[^"]*"><path[^>]* opacity="([^"]*)"/,
+      )?.[1] ?? 1,
+    ),
   };
 }
 

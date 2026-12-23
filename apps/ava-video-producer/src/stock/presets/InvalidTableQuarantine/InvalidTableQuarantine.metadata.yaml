@@ -21,14 +21,16 @@ creativeDirection:
   message:
     960x600 React/SVG, shared palette, deterministic 180 frames at 30fps. The table
     is readable through frame 14. On frame 15 both labels and the read route turn to
-    blocked together, and an opaque shutter comes down by frame 28. From frame 29 the
-    authored attempt changes its row behind the shutter and marks its outcome in its
-    own amber place, which it keeps to the end. Frames 78-111 stage a full replacement
-    behind the closed shutter. Frame 112 replaces every row at once and shows the
-    reload label. The shutter rises during frames 122-144 without closing again, and
-    the table is readable from frame 145, once nothing of the shutter is left. Without
-    a reload the shutter stays closed and reads stay blocked. Hold the resolved meaning
-    until the loop returns to the same opaque ground; reset is editorial.
+    blocked together, every row shows the same bar instead of its value, and an opaque
+    shutter comes down by frame 28. From frame 29 the authored attempt changes its row
+    behind the shutter and marks its outcome in its own amber place. Frames 78-111
+    stage a full replacement behind the closed shutter. Frame 112 replaces every row at
+    once and shows the reload label. The shutter rises during frames 122-145 without
+    closing again while the attempt's mark steps back. On frame 145 the shutter is
+    clear, and the values, both labels, the route and the reload's check return
+    together. Without a reload the shutter stays closed, reads stay blocked and the
+    attempt's mark keeps its full strength. Hold the resolved meaning until the loop
+    returns to the same opaque ground; reset is editorial.
 intent:
   id: motionAtlas.invalid-table-quarantine.intent
   message: Keep potentially partial state out of later reads.
@@ -82,7 +84,7 @@ motionBeats:
     endFrame: 28
     description:
       id: motionAtlas.invalid-table-quarantine.motionBeats.0
-      message: Block reads, then cover every row before altering one.
+      message: Withhold every value, then cover every row before altering one.
   - startFrame: 29
     endFrame: 111
     description:

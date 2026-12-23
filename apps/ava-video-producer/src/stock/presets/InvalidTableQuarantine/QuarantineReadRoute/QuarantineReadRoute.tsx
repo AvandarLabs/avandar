@@ -1,4 +1,4 @@
-import { SketchedShape } from "../../../primitives/SketchedShape";
+import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
 import type { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { QuarantineState } from "../getQuarantineStateFromFrame";
 import type { ReactNode } from "react";
@@ -21,7 +21,7 @@ export function QuarantineReadRoute({
   return (
     <>
       <g data-read-path="true">
-        <SketchedShape
+        <SteadyShape
           shape={{ kind: "path", d: "M640 485 H940 V180 H922" }}
           profile={tokens.sketch.shape}
           fill="none"

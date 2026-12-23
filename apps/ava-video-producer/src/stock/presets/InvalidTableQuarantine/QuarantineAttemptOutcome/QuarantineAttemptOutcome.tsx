@@ -1,4 +1,5 @@
-import { SketchedShape } from "../../../primitives/SketchedShape";
+import { Motion } from "../../../../motion";
+import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { QuarantineState } from "../getQuarantineStateFromFrame";
 import type { Input } from "../InvalidTableQuarantine.schema";
@@ -11,18 +12,23 @@ const MARKS = {
   completeReload: "M690 354 l8 8 l16 -20",
 } as const;
 
-type Props = Pick<QuarantineState, "isAttemptShown"> & {
+type Props = Pick<QuarantineState, "isAttemptShown" | "opening"> & {
   accent: string;
   outcome: Input["attempt"]["outcome"];
   /** Whether the committed replacement can be read. */
   isReloadReadable: boolean;
 };
 
-/** Marks how the attempt ended and, apart from it, that the reload is in. */
+/**
+ * Marks how the attempt ended and, apart from it, that the reload is in. The
+ * attempt steps back as the reload is uncovered, so that at rest the reload's
+ * check is the one that speaks for the table.
+ */
 export function QuarantineAttemptOutcome({
   accent,
   outcome,
   isAttemptShown,
+  opening,
   isReloadReadable,
 }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
@@ -36,16 +42,21 @@ export function QuarantineAttemptOutcome({
     <>
       {isAttemptShown ? (
         <g data-attempt-outcome={outcome}>
-          <SketchedShape
+          <SteadyShape
             {...line}
             shape={{ kind: "path", d: MARKS[`${outcome}Attempt`] }}
             stroke={tokens.color.highlight}
+            opacity={Motion.mix({
+              t: opening,
+              from: 1,
+              to: tokens.alpha.dimmed,
+            })}
           />
         </g>
       ) : null}
       {isReloadReadable ? (
         <g data-reload-outcome="complete">
-          <SketchedShape
+          <SteadyShape
             {...line}
             shape={{ kind: "path", d: MARKS.completeReload }}
             stroke={accent}

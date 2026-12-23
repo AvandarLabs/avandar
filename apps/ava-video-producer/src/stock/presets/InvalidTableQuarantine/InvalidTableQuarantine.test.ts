@@ -117,7 +117,7 @@ test("every literal displayed row is replaced before the shutter first opens", (
     300,
   );
   assert.doesNotMatch(
-    _render({ frame: 144, input: input }),
+    _render({ frame: 145, input: input }),
     /data-read-shutter/,
     "nothing of the shutter is left",
   );
@@ -193,9 +193,9 @@ test("closed shutter geometry precedes the first literal row mutation", () => {
     }),
     300,
   );
-  assert.match(closed, /data-literal-value="B: 4"/);
-  assert.doesNotMatch(closed, /data-literal-value="B: 9"/);
-  assert.match(mutated, /data-literal-value="B: 9"/);
+  assert.match(closed, /data-raw-value="B: 4"/);
+  assert.doesNotMatch(closed, /data-raw-value="B: 9"/);
+  assert.match(mutated, /data-raw-value="B: 9"/);
   assert.equal(
     SvgAttributes.getNumberFromMarkup({
       attributes: _markedShape({
@@ -207,10 +207,13 @@ test("closed shutter geometry precedes the first literal row mutation", () => {
     300,
   );
   const replacement = _render({ frame: 112, input: FIXTURES[3].input });
+  assert.doesNotMatch(replacement, /data-raw-value="B: 9"/);
+  const reopened = _render({ frame: 145, input: FIXTURES[3].input });
   ["", "X: 0", " ", "Z: 8"].forEach((value) => {
-    return assert.ok(replacement.includes(`data-literal-value="${value}"`));
+    assert.ok(replacement.includes(`data-raw-value="${value}"`));
+    assert.ok(!replacement.includes(`data-literal-value="${value}"`));
+    assert.ok(reopened.includes(`data-literal-value="${value}"`));
   });
-  assert.doesNotMatch(replacement, /data-literal-value="B: 9"/);
 });
 
 test("both validity captions agree at closure and reopening boundaries", () => {
@@ -249,7 +252,7 @@ test("hidden completed attempts remain visibly invalid across all non-reload bou
   });
 });
 
-test("the attempt keeps its own mark beside the completed reload", async () => {
+test("the attempt keeps its own fainter mark beside the completed reload", async () => {
   const { invalidTableQuarantineContract: correctionContract } =
     await import("./InvalidTableQuarantine.contract");
   const { InvalidTableQuarantine: Component } =
@@ -276,7 +279,8 @@ test("the attempt keeps its own mark beside the completed reload", async () => {
         return _markedShape({ markup, marker });
       },
     );
-    assert.doesNotMatch(attempt, /opacity=/, "the attempt is still on record");
+    assert.match(attempt, / opacity="0\.4"/, "the attempt is in the past");
+    assert.doesNotMatch(reload, /opacity=/, "the reload is not");
     assert.ok(
       _getMarkBottom(attempt) < _getMarkTop(reload),
       "neither outcome is drawn over the other",

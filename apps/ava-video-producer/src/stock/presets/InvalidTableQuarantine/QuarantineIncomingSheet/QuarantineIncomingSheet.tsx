@@ -21,6 +21,7 @@ export function QuarantineIncomingSheet({
         rows={rows}
         x={Motion.mix({ t: staging, from: place.x + sheetTravel, to: place.x })}
         isReload
+        isWithheld
       />
     </g>
   );
