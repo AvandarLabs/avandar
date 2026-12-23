@@ -123,39 +123,45 @@ describe("createPublicMapConfigFromMapConfig", () => {
     expect(config.layers[0]!.symbology).toMatchObject({ color });
   });
 
-  it("replaces the category values of a color column the query no longer reads with class numbers", () => {
-    const base = createQueryableLayer();
-    const [shownColumn, colorColumn] = base.source.queryColumns;
-    const layer: MapLayer.T = {
-      ...base,
-      source: { ...base.source, queryColumns: [shownColumn!] },
-      symbology: {
-        type: "circle",
-        radius: MapLayer.defaultSymbolRadius,
-        stroke: { width: 1, color: "#ffffff" },
-        color: {
-          type: "categorical",
-          value: { type: "queryColumn", column: colorColumn!.id },
-          categories: [
-            { value: "1 Main St", color: "#0072b2", label: "" },
-            { value: "999 Private Road", color: "#e69f00", label: "" },
-          ],
-          other: { color: "#969696", label: "Other" },
-          noData: { color: "#ced4da", label: "" },
+  it.each([{ popup: "listed" }, { popup: "all" }])(
+    "replaces the category values of a color column the query no longer reads with class numbers when the popup fields are $popup",
+    ({ popup }) => {
+      const base = createQueryableLayer();
+      const [shownColumn, colorColumn] = base.source.queryColumns;
+      const layer: MapLayer.T = {
+        ...base,
+        source: { ...base.source, queryColumns: [shownColumn!] },
+        symbology: {
+          type: "circle",
+          radius: MapLayer.defaultSymbolRadius,
+          stroke: { width: 1, color: "#ffffff" },
+          color: {
+            type: "categorical",
+            value: { type: "queryColumn", column: colorColumn!.id },
+            categories: [
+              { value: "1 Main St", color: "#0072b2", label: "" },
+              { value: "999 Private Road", color: "#e69f00", label: "" },
+            ],
+            other: { color: "#969696", label: "Other" },
+            noData: { color: "#ced4da", label: "" },
+          },
         },
-      },
-      popup: { columnIds: [shownColumn!.id], action: undefined },
-    };
+        popup: {
+          columnIds: popup === "all" ? "all" : [shownColumn!.id],
+          action: undefined,
+        },
+      };
 
-    const publicConfig = createPublicMapConfigFromMapConfig({
-      config: _createConfig([layer]),
-      publishedLayerIds: new Set([layer.id]),
-    });
+      const publicConfig = createPublicMapConfigFromMapConfig({
+        config: _createConfig([layer]),
+        publishedLayerIds: new Set([layer.id]),
+      });
 
-    expect(publicConfig.layers[0]!.symbology).toMatchObject({
-      color: { categories: [{ value: "class-0" }, { value: "class-1" }] },
-    });
-  });
+      expect(publicConfig.layers[0]!.symbology).toMatchObject({
+        color: { categories: [{ value: "class-0" }, { value: "class-1" }] },
+      });
+    },
+  );
 
   it("replaces the manual breaks of a hidden color column and legend with class numbers", () => {
     const base = createQueryableLayer();

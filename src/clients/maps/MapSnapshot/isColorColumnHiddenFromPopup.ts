@@ -9,7 +9,9 @@ import { getMapLayerColumnNameById } from "@/clients/maps/getMapLayerColumnNameB
  * legend hold.
  *
  * Columns are compared by the name their values have in the query result, so
- * two query columns that read the same one count as the same column.
+ * two query columns that read the same one count as the same column. A color
+ * column the query no longer reads is hidden even from a popup that shows
+ * every field, because that popup only shows queried columns.
  *
  * @param layer The layer to publish.
  * @returns False when the layer has one color, or colors by an area's
@@ -17,10 +19,13 @@ import { getMapLayerColumnNameById } from "@/clients/maps/getMapLayerColumnNameB
  */
 export function isColorColumnHiddenFromPopup(layer: MapLayer.T): boolean {
   const colorColumnId = MapLayer.getClassifiedColorColumnId(layer);
-  const popupNames = MapLayer.toPopupColumnNames(layer);
-  if (!colorColumnId || popupNames === "all") {
+  if (!colorColumnId) {
     return false;
   }
   const colorColumnName = getMapLayerColumnNameById(layer, colorColumnId);
-  return colorColumnName === undefined || !popupNames.includes(colorColumnName);
+  if (colorColumnName === undefined) {
+    return true;
+  }
+  const popupNames = MapLayer.toPopupColumnNames(layer);
+  return popupNames !== "all" && !popupNames.includes(colorColumnName);
 }

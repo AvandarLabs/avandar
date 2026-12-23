@@ -38,10 +38,10 @@ function _createPublicQueryColumn(column: QueryColumn.T): QueryColumn.T {
 function _createPublicColor({
   color,
   isLegendHidden,
-}: {
+}: Readonly<{
   color: MapLayer.Color;
   isLegendHidden: boolean;
-}): MapLayer.Color {
+}>): MapLayer.Color {
   if (color.type === "categorical") {
     return {
       ...color,
@@ -133,7 +133,8 @@ function _createPublicLayer(layer: MapLayer.T): MapLayer.T {
  * Each loses its data source, filters, joins, dataset column metadata,
  * displacement radius, and the category values of a color column its popup
  * leaves out, none of which the page has any reason to see. When that
- * layer's legend is hidden too, its class labels and bounds are also lost.
+ * layer's legend is hidden too, it also loses its legend rows, category and
+ * class labels, and class bounds.
  *
  * @param params The map config and the layers that were published.
  * @param params.config The map's config, with legends already baked in.

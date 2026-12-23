@@ -2,16 +2,15 @@ import { prop } from "@avandar/utils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 import { createTextQueryColumn } from "@/clients/maps/MapSnapshot/compileMapSnapshot/compileMapSnapshot.fixtures";
-import { MapSnapshotJson } from "@/clients/maps/MapSnapshot/MapSnapshotJson/MapSnapshotJson";
 import { makeColorExpressionFromColor } from "@/views/GisApp/layers/makeMapSpecFromLayerSpecs/makeLayerSpecFromMapLayer/makeColorExpressionFromColor";
 import { createQueryableLayer } from "@/views/GisApp/layers/useMapLayersData/useMapLayersData.fixtures";
 import {
-  compileTestSnapshot,
   getFeatures,
+  getStoredColor,
   mockDuckDb,
+  publishAndRead,
 } from "./compileMapSnapshot.testHelpers";
 import type { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
-import type { MapSnapshot } from "@/clients/maps/MapSnapshot/MapSnapshot.types";
 
 const { runQueryMock } = vi.hoisted(() => {
   return { runQueryMock: vi.fn() };
@@ -103,24 +102,6 @@ function _createCodeColoredLayer(
   };
 }
 
-/** Publishes `layer` and reads it back from the file the public page loads. */
-async function _publishAndRead(
-  layer: MapLayer.T,
-): Promise<{ fileText: string; stored: MapSnapshot }> {
-  const fileText = MapSnapshotJson.toJson(
-    await compileTestSnapshot(compileMapSnapshot, [layer]),
-  );
-  return { fileText, stored: MapSnapshotJson.fromJson(fileText) };
-}
-
-function _getStoredColor(snapshot: MapSnapshot): MapLayer.Color {
-  const { symbology } = snapshot.config.layers[0]!;
-  if (symbology.type !== "circle") {
-    throw new Error("Expected the published layer to draw circles");
-  }
-  return symbology.color;
-}
-
 describe("compileMapSnapshot with a graduated column", () => {
   beforeEach(() => {
     runQueryMock.mockReset();
@@ -130,7 +111,8 @@ describe("compileMapSnapshot with a graduated column", () => {
   it.each(CLASSIFICATIONS)(
     "publishes no value or $method bound when the popup and legend are both hidden",
     async ({ classification, bounds }) => {
-      const { fileText } = await _publishAndRead(
+      const { fileText } = await publishAndRead(
+        compileMapSnapshot,
         _createCodeColoredLayer({
           classification,
           popupColumnIds: [NAME_COLUMN.id],
@@ -148,7 +130,8 @@ describe("compileMapSnapshot with a graduated column", () => {
   it.each(CLASSIFICATIONS)(
     "draws each point in its $method class when the popup and legend are both hidden",
     async ({ classification, classIndexes }) => {
-      const { stored } = await _publishAndRead(
+      const { stored } = await publishAndRead(
+        compileMapSnapshot,
         _createCodeColoredLayer({
           classification,
           popupColumnIds: [NAME_COLUMN.id],
@@ -161,7 +144,7 @@ describe("compileMapSnapshot with a graduated column", () => {
           return feature.properties?.__avandar_class_index;
         }),
       ).toEqual(classIndexes);
-      expect(makeColorExpressionFromColor(_getStoredColor(stored))).toEqual(
+      expect(makeColorExpressionFromColor(getStoredColor(stored))).toEqual(
         makeColorExpressionFromColor(_createColor(classification)),
       );
     },
@@ -185,7 +168,8 @@ describe("compileMapSnapshot with a graduated column", () => {
         method: "manual",
         breaks: [7.125, 40.25],
       };
-      const { stored } = await _publishAndRead(
+      const { stored } = await publishAndRead(
+        compileMapSnapshot,
         _createCodeColoredLayer({
           classification,
           popupColumnIds,
@@ -194,7 +178,7 @@ describe("compileMapSnapshot with a graduated column", () => {
       );
 
       const { legend } = stored.config.layers[0]!;
-      expect(_getStoredColor(stored)).toEqual(_createColor(classification));
+      expect(getStoredColor(stored)).toEqual(_createColor(classification));
       expect(legend.breaks).toEqual([
         { upper: 7.125 },
         { lower: 7.125, upper: 40.25 },

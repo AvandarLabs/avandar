@@ -2,17 +2,16 @@ import { prop } from "@avandar/utils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 import { createTextQueryColumn } from "@/clients/maps/MapSnapshot/compileMapSnapshot/compileMapSnapshot.fixtures";
-import { MapSnapshotJson } from "@/clients/maps/MapSnapshot/MapSnapshotJson/MapSnapshotJson";
 import { makeColorExpressionFromColor } from "@/views/GisApp/layers/makeMapSpecFromLayerSpecs/makeLayerSpecFromMapLayer/makeColorExpressionFromColor";
 import { MapLayerUpdates } from "@/views/GisApp/layers/MapLayerUpdates/MapLayerUpdates";
 import { createQueryableLayer } from "@/views/GisApp/layers/useMapLayersData/useMapLayersData.fixtures";
 import {
-  compileTestSnapshot,
   getFeatures,
+  getStoredColor,
   JITTER,
   mockDuckDb,
+  publishAndRead,
 } from "./compileMapSnapshot.testHelpers";
-import type { MapSnapshot } from "@/clients/maps/MapSnapshot/MapSnapshot.types";
 
 const { runQueryMock } = vi.hoisted(() => {
   return { runQueryMock: vi.fn() };
@@ -78,24 +77,6 @@ function _withHiddenLegend(layer: MapLayer.T): MapLayer.T {
   return MapLayerUpdates.withLegend({ layer, legend: { position: "hidden" } });
 }
 
-/** Publishes `layer` and reads it back from the file the public page loads. */
-async function _publishAndRead(
-  layer: MapLayer.T,
-): Promise<{ fileText: string; stored: MapSnapshot }> {
-  const fileText = MapSnapshotJson.toJson(
-    await compileTestSnapshot(compileMapSnapshot, [layer]),
-  );
-  return { fileText, stored: MapSnapshotJson.fromJson(fileText) };
-}
-
-function _getStoredColor(snapshot: MapSnapshot): MapLayer.Color {
-  const { symbology } = snapshot.config.layers[0]!;
-  if (symbology.type !== "circle") {
-    throw new Error("Expected the published layer to draw circles");
-  }
-  return symbology.color;
-}
-
 describe("compileMapSnapshot with a categorical column its popup leaves out", () => {
   beforeEach(() => {
     runQueryMock.mockReset();
@@ -103,7 +84,8 @@ describe("compileMapSnapshot with a categorical column its popup leaves out", ()
   });
 
   it("publishes no trace of a renamed category's value", async () => {
-    const { fileText } = await _publishAndRead(
+    const { fileText } = await publishAndRead(
+      compileMapSnapshot,
       _createAddressColoredLayer([NAME_COLUMN.id]),
     );
 
@@ -113,7 +95,8 @@ describe("compileMapSnapshot with a categorical column its popup leaves out", ()
   });
 
   it("draws and labels each point the way the editable map does", async () => {
-    const { stored } = await _publishAndRead(
+    const { stored } = await publishAndRead(
+      compileMapSnapshot,
       _createAddressColoredLayer([NAME_COLUMN.id]),
     );
 
@@ -122,7 +105,7 @@ describe("compileMapSnapshot with a categorical column its popup leaves out", ()
         return feature.properties?.__avandar_class_index;
       }),
     ).toEqual([0, 1, 2]);
-    expect(makeColorExpressionFromColor(_getStoredColor(stored))).toEqual(
+    expect(makeColorExpressionFromColor(getStoredColor(stored))).toEqual(
       makeColorExpressionFromColor(COLOR),
     );
     expect(stored.config.layers[0]!.legend.entries).toEqual([
@@ -133,7 +116,8 @@ describe("compileMapSnapshot with a categorical column its popup leaves out", ()
   });
 
   it("publishes no address when the layer's legend is hidden", async () => {
-    const { fileText } = await _publishAndRead(
+    const { fileText } = await publishAndRead(
+      compileMapSnapshot,
       _withHiddenLegend(
         MapLayerUpdates.withLayerColor({
           layer: _createAddressColoredLayer([NAME_COLUMN.id]),
@@ -159,7 +143,8 @@ describe("compileMapSnapshot with a categorical column its popup leaves out", ()
   });
 
   it("draws each point the way the editable map does when the legend is hidden", async () => {
-    const { stored } = await _publishAndRead(
+    const { stored } = await publishAndRead(
+      compileMapSnapshot,
       _withHiddenLegend(_createAddressColoredLayer([NAME_COLUMN.id])),
     );
 
@@ -168,19 +153,20 @@ describe("compileMapSnapshot with a categorical column its popup leaves out", ()
         return feature.properties?.__avandar_class_index;
       }),
     ).toEqual([0, 1, 2]);
-    expect(makeColorExpressionFromColor(_getStoredColor(stored))).toEqual(
+    expect(makeColorExpressionFromColor(getStoredColor(stored))).toEqual(
       makeColorExpressionFromColor(COLOR),
     );
   });
 
   it("keeps a hidden legend's rows when the popup shows the column", async () => {
-    const { stored } = await _publishAndRead(
+    const { stored } = await publishAndRead(
+      compileMapSnapshot,
       _withHiddenLegend(
         _createAddressColoredLayer([NAME_COLUMN.id, ADDRESS_COLUMN.id]),
       ),
     );
 
-    expect(_getStoredColor(stored)).toEqual(COLOR);
+    expect(getStoredColor(stored)).toEqual(COLOR);
     expect(stored.config.layers[0]!.legend.entries.map(prop("label"))).toEqual([
       "1 Main St",
       "Shelter 3",
@@ -194,11 +180,12 @@ describe("compileMapSnapshot with a categorical column its popup leaves out", ()
   ])(
     "publishes the category values when the popup fields are $popup",
     async ({ popupColumnIds }) => {
-      const { stored } = await _publishAndRead(
+      const { stored } = await publishAndRead(
+        compileMapSnapshot,
         _createAddressColoredLayer(popupColumnIds),
       );
 
-      expect(_getStoredColor(stored)).toEqual(COLOR);
+      expect(getStoredColor(stored)).toEqual(COLOR);
       expect(getFeatures(stored).map(prop("properties"))).toMatchObject([
         { address: "1 Main St" },
         { address: "999 Private Road" },
