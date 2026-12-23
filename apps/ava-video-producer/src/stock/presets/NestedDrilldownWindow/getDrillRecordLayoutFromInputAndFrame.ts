@@ -1,5 +1,6 @@
 import { propEq } from "@avandar/utils";
 import { Motion } from "../../../motion";
+import { RECORD_SLIP_START_HEIGHT } from "./DrillCompartmentGeometry.constants";
 import { DrillTiming } from "./DrillTiming";
 import type { VideoMotion } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 import type { Input } from "./NestedDrilldownWindow.schema";
@@ -140,7 +141,7 @@ function _getDrillRecordGeometry({
     }),
     height: Motion.mix({
       t: child,
-      from: 40,
+      from: RECORD_SLIP_START_HEIGHT,
       to: isDetail ? 50 : 20,
     }),
     isDetail,

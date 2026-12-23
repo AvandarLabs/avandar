@@ -12,6 +12,16 @@ export function WideSourceGuides({ input, frame }: Readonly<Props>): ReactNode {
       {input.measures.map((measure, index) => {
         return (
           <LabelSlots
+            fits={[
+              {
+                slotId: `source.measures.${index}.label`,
+                fieldPath: ["measures", index, "label"],
+              },
+              {
+                slotId: `source.measures.${index}.unit`,
+                fieldPath: ["measures", index, "unit"],
+              },
+            ]}
             key={measure.id}
             labels={[
               [measure.label, 360 + index * 280, 132, 244, 12, 2],
@@ -23,6 +33,12 @@ export function WideSourceGuides({ input, frame }: Readonly<Props>): ReactNode {
       {input.subjects.map((subject, index) => {
         return (
           <LabelSlots
+            fits={[
+              {
+                slotId: `source.subjects.${index}.label`,
+                fieldPath: ["subjects", index, "label"],
+              },
+            ]}
             key={subject.id}
             labels={[[subject.label, 52, 213 + index * 112, 264, 16, 3]]}
           />

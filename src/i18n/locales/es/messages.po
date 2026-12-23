@@ -477,6 +477,10 @@ msgstr "Invitar a un miembro"
 msgid "Ask Avandar"
 msgstr "Preguntar a Avandar"
 
+#: src/components/VisualizationContainer/IncompleteChartEmptyState/IncompleteChartEmptyState.tsx
+msgid "Choose an X axis and at least one series to draw it."
+msgstr "Seleccione un eje X y al menos una serie para dibujarlo."
+
 #: src/components/dataDictionaries/ValueSideHint/ValueSideHint.tsx
 msgid "What is a source value?"
 msgstr "¿Qué es un valor de origen?"
@@ -514,10 +518,6 @@ msgid "A dictionary entry this crosswalk uses was deleted. Choose another entry 
 "for that column."
 msgstr "Se eliminó una entrada de diccionario que usa esta tabla de "
 "correspondencias. Elija otra entrada para esa columna."
-
-#: src/components/VisualizationContainer/VisualizationRenderError.tsx
-msgid "The {chartName} cannot be displayed."
-msgstr "El {chartName} no se puede mostrar."
 
 #. placeholder {0}: region.label
 #: src/views/DataManagerApp/DataImportView/ManualUploadView/PdfTablePicker/PdfRegionCard.tsx
@@ -1308,10 +1308,6 @@ msgid "Symbol area is proportional to the value, not radius, so a value ten "
 msgstr "El área del símbolo es proporcional al valor, no al radio; por lo "
 "tanto, un valor diez veces mayor dibuja un símbolo aproximadamente tres "
 "veces más ancho."
-
-#: src/components/VisualizationContainer/VisualizationRenderError.tsx
-msgid "Cannot display {chartName}"
-msgstr "No se puede mostrar {chartName}"
 
 #: src/clients/datasets/LocalDatasetClient/runBackgroundParquetTranscoding.ts
 msgid "Dataset failed to process"
@@ -2877,10 +2873,6 @@ msgstr "Actívalo para los valores que significan que no se registró una "
 "informa a la IA de Avandar que falta, para que no lo trate como una "
 "respuesta real."
 
-#: src/components/VisualizationContainer/UiVizConfigRenderer/useVizConfigSchemas.ts
-msgid "Invalid name column selected"
-msgstr "Columna de nombre seleccionada no válida"
-
 #: src/components/Nux/tutorials/firstDashboard/firstDashboard.ts
 msgid "Let's save your results now"
 msgstr "Guardemos sus resultados ahora"
@@ -4379,7 +4371,7 @@ msgstr "¿Desinstalar {pluginName}?"
 msgid "100% stacked"
 msgstr "Apilado al 100%"
 
-#: src/views/DataManagerApp/DataDictionaryView/DataDictionaryHeader/DataDictionaryNameField.tsx
+#: src/views/DataManagerApp/DataDictionaryView/DataDictionaryHeader/DataDictionaryNameField/DataDictionaryNameField.tsx
 msgid "The name could not be saved. Please try again or reach out to support."
 msgstr "No se pudo guardar el nombre. Inténtelo de nuevo o comuníquese con "
 "soporte."
@@ -5332,10 +5324,6 @@ msgstr "Coincide con {percent} de las columnas de los otros conjuntos de datos."
 msgid "Annotation text:"
 msgstr "Texto de anotación:"
 
-#: src/components/VisualizationContainer/UiVizConfigRenderer/useVizConfigSchemas.ts
-msgid "You haven't chosen an X axis"
-msgstr "No has elegido un eje X"
-
 #: src/views/OntologyDesignerApp/ConceptCreatorView/DatasetColumnAttributesBlock/IdentifierBlock/MultiDatasetIdentifier.tsx
 msgid "and is also equal to..."
 msgstr "y también es igual a..."
@@ -5734,6 +5722,10 @@ msgstr "Nuevo diccionario"
 msgid "Manual form shows an approximation"
 msgstr "El formulario manual muestra una aproximación"
 
+#: src/components/VisualizationContainer/IncompleteChartEmptyState/IncompleteChartEmptyState.tsx
+msgid "Choose a name column and a value column to draw it."
+msgstr "Seleccione una columna de nombre y una columna de valor para dibujarlo."
+
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/SuggestMatchesButton/SuggestMatchesButton.tsx
 msgid "Suggest matches"
 msgstr "Sugerir coincidencias"
@@ -5997,10 +5989,6 @@ msgstr "Filtros locales (editables por el espectador, solo este gráfico)"
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/PlaceCoordinateField.tsx
 msgid "Press Enter to use it."
 msgstr "Presione Enter para usarla."
-
-#: src/components/VisualizationContainer/UiVizConfigRenderer/useVizConfigSchemas.ts
-msgid "Invalid X axis selected"
-msgstr "Eje X seleccionado no válido"
 
 #: shared/copy/vizSettingControlLabel/vizSettingControlLabel.ts
 msgid "X axis maximum"
@@ -8892,11 +8880,6 @@ msgstr "No se pudo abrir el portal de facturación. Inténtelo de nuevo más "
 msgid "Time column"
 msgstr "Columna de tiempo"
 
-#: src/components/VisualizationContainer/VisualizationRenderError.tsx
-msgid "The {chartName} cannot be displayed because there are missing axes or "
-"series."
-msgstr "El {chartName} no se puede mostrar porque faltan ejes o series."
-
 #: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardTextPreview.tsx
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createCardConfig.tsx
 msgid "Card"
@@ -9142,6 +9125,10 @@ msgstr "Aplicarlo a {firstName} después"
 #: src/views/DataManagerApp/CrosswalkView/CrosswalkHeader/CrosswalkActionsMenu/CrosswalkActionsMenu.tsx
 msgid "Delete {crosswalkName}? Its mappings are deleted."
 msgstr "¿Eliminar {crosswalkName}? Se eliminarán sus asignaciones."
+
+#: src/components/VisualizationContainer/IncompleteChartEmptyState/IncompleteChartEmptyState.tsx
+msgid "Choose a name column to draw this chart."
+msgstr "Elija una columna de nombres para generar este gráfico."
 
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/ReviewColumnsStep/ReviewColumnsFooter.tsx
 msgid "Fix the entry names marked above to go on."
@@ -9652,6 +9639,11 @@ msgstr "Pregunta sobre tus datos..."
 msgid "Title"
 msgstr "Título"
 
+#: src/components/VisualizationContainer/IncompleteChartEmptyState/IncompleteChartEmptyState.tsx
+msgid "Add at least one series with X, Y, and size columns to draw it."
+msgstr "Agregue al menos una serie con columnas X, Y y de tamaño para "
+"dibujarlo."
+
 #: shared/copy/vizSettingControlLabel/vizSettingControlLabel.ts
 msgid "Curve"
 msgstr "Curva"
@@ -9764,6 +9756,10 @@ msgstr "{pluginName} lee estos registros cuando alguien ejecuta una de sus "
 #: src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CommentReactions/useToggleReaction.ts
 msgid "Your reaction could not be saved. Try again."
 msgstr "No se pudo guardar su reacción. Inténtelo de nuevo."
+
+#: src/components/VisualizationContainer/IncompleteChartEmptyState/IncompleteChartEmptyState.tsx
+msgid "Finish setting up this chart"
+msgstr "Termine de configurar este gráfico"
 
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/PluginDataSlotsSection/PluginDataSlotRowActions.tsx
 msgid "Choose"
@@ -10455,10 +10451,6 @@ msgstr "Pregunta sobre tus datos"
 #: src/views/DashboardApp/DashboardShareModal/PublishSliceRowFilter/PublishSliceRowFilterInput.tsx
 msgid "Enter values; press Enter after each"
 msgstr "Ingrese valores; presione Enter después de cada uno"
-
-#: src/components/VisualizationContainer/UiVizConfigRenderer/useVizConfigSchemas.ts
-msgid "You haven't added any series"
-msgstr "No has agregado ninguna serie"
 
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createDashboardRootConfig.tsx
 msgid "Hide author"
@@ -11615,6 +11607,7 @@ msgstr "Bloques etiquetados repetidos"
 msgid "Only me"
 msgstr "Solo yo"
 
+#: src/views/DataManagerApp/DataImportView/DatasetImportForm/useDatasetImportCopy.ts
 #: src/views/DataManagerApp/DataImportView/DatasetImportForm/useSaveDataset/useSaveDataset.ts
 msgid "An error occurred while saving the dataset"
 msgstr "Ocurrió un error al guardar el conjunto de datos"
@@ -12811,7 +12804,7 @@ msgstr "Decimal"
 msgid "Error"
 msgstr "Error"
 
-#: src/views/DataManagerApp/DataDictionaryView/DataDictionaryHeader/DataDictionaryNameField.tsx
+#: src/views/DataManagerApp/DataDictionaryView/DataDictionaryHeader/DataDictionaryNameField/DataDictionaryNameField.tsx
 msgid "dictionary name"
 msgstr "nombre del diccionario"
 
@@ -12877,10 +12870,6 @@ msgstr "Porcentaje"
 #: src/views/OntologyDesignerApp/CaseTypeHome/CaseTypeHome.tsx
 msgid "Each case type is a kind of record you manage."
 msgstr "Cada tipo de caso es una clase de registro que administra."
-
-#: src/components/VisualizationContainer/UiVizConfigRenderer/UiVizConfigRenderer.tsx
-msgid "bar chart"
-msgstr "gráfico de barras"
 
 #: src/components/badges/SourceBadge.tsx
 msgid "From Open Data"
@@ -13156,6 +13145,7 @@ msgstr "Comprobando qué lee este conjunto de datos"
 msgid "Chat message"
 msgstr "Mensaje de chat"
 
+#: src/views/DataManagerApp/DataImportView/DatasetImportForm/useDatasetImportCopy.ts
 #: src/views/DataManagerApp/DataImportView/DatasetImportForm/useSaveDataset/useSaveDataset.ts
 msgid "Error saving dataset"
 msgstr "Error al guardar el conjunto de datos"
@@ -13303,10 +13293,6 @@ msgstr "No hay columnas numéricas disponibles para agregar a esta serie."
 #: src/views/DataManagerApp/DatasetMetaView/DatasetSyncStatusPill/DatasetSyncStatusPill.tsx
 msgid "Making offline-only…"
 msgstr "Configurando como solo sin conexión…"
-
-#: src/components/VisualizationContainer/UiVizConfigRenderer/useVizConfigSchemas.ts
-msgid "You haven't chosen a name column"
-msgstr "No ha elegido una columna de nombres"
 
 #: shared/copy/vizSettingControlLabel/vizSettingControlLabel.ts
 msgid "Grouped"
@@ -13641,6 +13627,10 @@ msgstr "Otro número"
 msgid "Editor"
 msgstr "Editor"
 
+#: src/components/VisualizationContainer/IncompleteChartEmptyState/IncompleteChartEmptyState.tsx
+msgid "Open chart settings"
+msgstr "Abrir configuración del gráfico"
+
 #: src/views/OntologyDesignerApp/ConceptMetaView/CaseTypeAttributesList/CaseTypeAttributeChips.tsx
 msgid "Entered manually"
 msgstr "Ingresado manualmente"
@@ -13677,10 +13667,6 @@ msgstr "Datos no disponibles"
 #: src/views/DashboardApp/AvaPage/pfields/MapViewPField/MapViewPField.tsx
 msgid "The map's saved view"
 msgstr "La vista guardada del mapa"
-
-#: src/components/VisualizationContainer/UiVizConfigRenderer/useVizConfigSchemas.ts
-msgid "You haven't chosen a value column"
-msgstr "No ha elegido una columna de valores"
 
 #: src/views/DashboardApp/AvaPage/pfields/LocalFiltersPField/LocalFilterModeAndValues.tsx
 msgid "Text contains"
@@ -13965,10 +13951,6 @@ msgstr "Cargando funciones"
 msgid "This dataset will be offline-only"
 msgstr "Este conjunto de datos será solo offline"
 
-#: src/components/VisualizationContainer/UiVizConfigRenderer/useVizConfigSchemas.ts
-msgid "Add at least one X / Y / Size series"
-msgstr "Agrega al menos una serie de X / Y / Tamaño"
-
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createSidebarLayoutConfig.tsx
 msgid "Sidebar"
 msgstr "Barra lateral"
@@ -14011,6 +13993,10 @@ msgstr "No hay una capa de límites en este mapa para consultar un código P."
 #: src/views/DataManagerApp/DataDictionaryView/CodeListEditor/CodeListEditorHeader.tsx
 msgid "Order"
 msgstr "Orden"
+
+#: src/components/VisualizationContainer/IncompleteChartEmptyState/IncompleteChartEmptyState.tsx
+msgid "Add at least one series to draw this chart."
+msgstr "Agregue al menos una serie para generar este gráfico."
 
 #: src/views/GisApp/MapCanvas/useMapToolGestures/useMapToolGestures.ts
 msgid "Enter your text here"
@@ -15190,10 +15176,6 @@ msgstr "Leer como"
 msgid "Nothing is assigned to you."
 msgstr "No tienes nada asignado."
 
-#: src/components/VisualizationContainer/UiVizConfigRenderer/useVizConfigSchemas.ts
-msgid "Invalid value column selected"
-msgstr "Columna de valor seleccionada inválida"
-
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/DashboardConfigHelpers.tsx
 msgid "Row {rowNum} / Col {colNum}"
 msgstr "Fila {rowNum} / Col {colNum}"
@@ -15481,6 +15463,10 @@ msgstr "Haga clic en «Guardar» para abrir el menú."
 msgid "X axis label color"
 msgstr "Color de la etiqueta del eje X"
 
+#: src/components/VisualizationContainer/IncompleteChartEmptyState/IncompleteChartEmptyState.tsx
+msgid "Choose an X axis to draw this chart."
+msgstr "Elija un eje X para generar este gráfico."
+
 #: src/views/WorkspaceSettingsPage/WorkspaceUsersForm/PurchaseSeatsModalContents.tsx
 msgid "Your workspace has used all {currentSeatUsage} of its {totalSeats} "
 "seats."
@@ -15601,6 +15587,10 @@ msgstr "Volver a aplicar"
 #: src/views/DataManagerApp/DataDictionaryView/DataDictionaryEditor/DataDictionaryEditorTabs.tsx
 msgid "Used by"
 msgstr "Usado por"
+
+#: src/components/VisualizationContainer/IncompleteChartEmptyState/IncompleteChartEmptyState.tsx
+msgid "Choose a value column to draw this chart."
+msgstr "Elija una columna de valores para generar este gráfico."
 
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/ReviewColumnsStep/EntryNameHeading.tsx
 msgid "Entry name"
@@ -16028,6 +16018,10 @@ msgstr "Por trimestre"
 msgid "{0} (boundary)"
 msgstr "{0} (límite)"
 
+#: src/components/VisualizationContainer/IncompleteChartEmptyState/IncompleteChartEmptyState.tsx
+msgid "Choose a name column and at least one series to draw it."
+msgstr "Seleccione una columna de nombre y al menos una serie para dibujarlo."
+
 #: src/views/GisApp/panels/LayerInspector/LayerLeadStatus/LayerLeadStatus.tsx
 #: src/views/GisApp/panels/LayerPanel/LayerRow/LayerStatusBadge/LayerLoadStatus.tsx
 msgid "Loading"
@@ -16117,7 +16111,7 @@ msgstr "Seleccione uno de la lista para revisar sus columnas, obtener una vista 
 msgid "Choose the date column for this field"
 msgstr "Elige la columna de fecha para este campo"
 
-#: src/views/DataManagerApp/DataDictionaryView/DataDictionaryHeader/DataDictionaryNameField.tsx
+#: src/views/DataManagerApp/DataDictionaryView/DataDictionaryHeader/DataDictionaryNameField/DataDictionaryNameField.tsx
 msgid "Untitled dictionary"
 msgstr "Diccionario sin título"
 
@@ -16401,6 +16395,11 @@ msgstr "Valores, separados por comas"
 msgid "Heading"
 msgstr "Encabezado"
 
+#: src/components/VisualizationContainer/IncompleteChartEmptyState/IncompleteChartEmptyState.tsx
+msgid "Add at least one series with an X and a Y column to draw it."
+msgstr "Agregue al menos una serie con una columna X y una columna Y para "
+"dibujarlo."
+
 #: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardTextPreview.tsx
 #: src/components/RichText/RichTextComposer/RichTextComposer.tsx
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createQuoteBlockConfig.tsx
@@ -16621,10 +16620,6 @@ msgstr "Este plugin ya no incluye {filePath}."
 #: src/views/DashboardApp/DashboardShareModal/ShareUrlQrModal.tsx
 msgid "Download PNG"
 msgstr "Descargar PNG"
-
-#: src/components/VisualizationContainer/UiVizConfigRenderer/useVizConfigSchemas.ts
-msgid "Add at least one X / Y series"
-msgstr "Agrega al menos una serie de X / Y"
 
 #. placeholder {0}: entry.name
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/DescribeColumnsStep/DescribeEntryBlock.tsx

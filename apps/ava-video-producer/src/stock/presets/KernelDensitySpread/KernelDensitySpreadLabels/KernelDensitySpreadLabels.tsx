@@ -1,30 +1,34 @@
-import { LabelSlots } from "../../../primitives/LabelSlots/LabelSlots";
-import type { getKernelSamplesFromInput } from "../getKernelSamplesFromInput";
-import type { KernelDensitySpread } from "../KernelDensitySpread";
+import { FitText } from "../../../primitives/FitText/FitText";
+import { KernelLegendDetails } from "./KernelLegendDetails";
+import { KernelQualifier } from "./KernelQualifier";
+import { KernelRadius } from "./KernelRadius";
+import type { Input } from "../KernelDensitySpread.schema";
 import type { ReactNode } from "react";
 
-type Props = {
-  input: Parameters<typeof KernelDensitySpread>[0]["input"];
-  radius: ReturnType<typeof getKernelSamplesFromInput>["radius"];
-  qualifier: string;
-};
+type Props = { input: Input; radius: number; qualifier: string };
 
-/** Renders the labels with authored geometry. */
+/** Paints labels and the current modeled radius in the legend column. */
 export function KernelDensitySpreadLabels({
   input,
   radius,
   qualifier,
 }: Readonly<Props>): ReactNode {
   return (
-    <LabelSlots
-      labels={[
-        [input.labels.radius, 610, 48, 310, 16, 3],
-        [String(Number(radius.toPrecision(3))), 610, 122, 310, 20, 1],
-        [input.labels.intensity, 610, 182, 310, 14, 3],
-        [input.labels.unit, 610, 260, 310, 12, 3],
-        [input.labels.points, 610, 365, 310, 12, 3],
-        [qualifier, 610, 470, 310, 12, 4],
-      ]}
-    />
+    <g>
+      <FitText
+        text={input.labels.radius}
+        x={610}
+        y={48}
+        width={310}
+        fontSize={16}
+        maxLines={3}
+        normalizeWhitespace
+        breakLongWords
+        fit={{ slotId: "labels.radius", fieldPath: ["labels", "radius"] }}
+      />
+      <KernelRadius input={input} radius={radius} />
+      <KernelLegendDetails labels={input.labels} />
+      <KernelQualifier qualifier={qualifier} />
+    </g>
   );
 }

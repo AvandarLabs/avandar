@@ -34,6 +34,7 @@ export function useSourceSentencePresentation({
   accent,
   background,
 }: Readonly<Options>): Presentation {
+  const theme = GraphicThemeHooks.useGraphicTheme();
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const motion = GraphicThemeHooks.useGraphicMotion();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
@@ -44,7 +45,7 @@ export function useSourceSentencePresentation({
       ...input.draft.attributes,
     ].map(prop("partId")),
   );
-  const parts = getPhrasePositionsFromSentenceParts(input.sentenceParts);
+  const parts = getPhrasePositionsFromSentenceParts(input.sentenceParts, theme);
   return {
     frame,
     input,

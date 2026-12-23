@@ -39,7 +39,7 @@ export function CoordinationPlaceCopy({
         stroke={color}
       />
       <CoordinationPlaceCopyPlaceKey {...{ place, y, tokens, color, index }} />
-      <CoordinationPlaceName place={place} y={y} />
+      <CoordinationPlaceName place={place} y={y} index={index} />
       <CoordinationPlaceCopyRequestCard
         {...{ place, index, scales, tokens, color, frame, atomic }}
       />

@@ -3,12 +3,8 @@ import { EmissionRibbon } from "./EmissionRibbon";
 import { type Props } from "./OperatingEmissionRowShared/OperatingEmissionRowShared.types";
 import type { ReactNode } from "react";
 /** One CO2e source enters its own accounting ribbon without invented mass. */
-export function OperatingEmissionRow({
-  row,
-  index,
-  unit,
-  frame,
-}: Readonly<Props>): ReactNode {
+export function OperatingEmissionRow(props: Readonly<Props>): ReactNode {
+  const { row, index, unit, frame } = props;
   const copies: Array<[string, number, number, number, number]> = [
     [row.label, 540, 204 + index * 80, 170, 3],
     [String(row.tonnesCO2e), 730, 204 + index * 80, 180, 3],
@@ -21,6 +17,22 @@ export function OperatingEmissionRow({
           <FitText
             key={ordinal}
             text={text}
+            fit={
+              [
+                {
+                  slotId: `operatingEmissions.${index}.label`,
+                  fieldPath: ["operatingEmissions", index, "label"],
+                },
+                {
+                  slotId: `operatingEmissions.${index}.tonnesCO2e`,
+                  fieldPath: ["operatingEmissions", index, "tonnesCO2e"],
+                },
+                {
+                  slotId: `operatingEmissions.${index}.unit`,
+                  fieldPath: ["copy", "accountingUnit"],
+                },
+              ][ordinal]
+            }
             x={x}
             y={y}
             width={width}

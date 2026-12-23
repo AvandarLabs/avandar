@@ -2,22 +2,25 @@ import { FitText } from "../../../primitives/FitText/FitText";
 import type { Input } from "../EnvironmentalObservationGaps.schema";
 import type { ReactNode } from "react";
 
+/** Selects the authored caption for one coverage total. */
+export type ObservationCoverageRole = "observed" | "missing";
+
 type Props = {
-  label: Array<
-    | { role: string; label: Input["copy"]["observed"]; value: number }
-    | { role: string; label: Input["copy"]["missing"]; value: number }
-  >[number]["label"];
+  copy: Input["copy"];
   index: number;
+  role: ObservationCoverageRole;
 };
 
-/** Renders the label label label with authored geometry. */
+/** Paints the authored observed or missing area caption for its total. */
 export function ObservationCoverageLabel({
-  label,
+  copy,
   index,
+  role,
 }: Readonly<Props>): ReactNode {
   return (
     <FitText
-      text={label}
+      fit={{ slotId: `copy.${role}`, fieldPath: ["copy", role] }}
+      text={copy[role]}
       x={32 + index * 466}
       y={546}
       width={428}

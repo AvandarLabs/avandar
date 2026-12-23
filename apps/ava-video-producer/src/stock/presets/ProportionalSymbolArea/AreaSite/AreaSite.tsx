@@ -44,7 +44,7 @@ export function AreaSite({
         );
       })}
       <SiteSymbol {...{ site, input, radius, progress, accent }} />
-      <AreaSiteLabels {...{ site, index, input, accent }} />
+      <AreaSiteLabels {...{ site, index, input, accent, radius }} />
     </g>
   );
 }

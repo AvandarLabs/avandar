@@ -8,15 +8,31 @@ import type { ReactNode } from "react";
 type Props = {
   input: Input;
   group: Input["groups"][number];
+  index: number;
   frame: number;
   y: number;
 };
 /** Frames a shelf total takes to fade in. */
 const TOTAL_FRAMES = 34;
+
+function _getTotalFits(index: number) {
+  return [
+    {
+      slotId: `groups.${index}.totalLabel`,
+      fieldPath: ["copy", "total"],
+    },
+    {
+      slotId: `groups.${index}.total`,
+      fieldPath: ["groups", index, "items"],
+    },
+  ];
+}
+
 /** Exact collection sum shown in the authored common display unit. */
 export function VolumeTotal({
   input,
   group,
+  index,
   frame,
   y,
 }: Readonly<Props>): ReactNode {
@@ -35,6 +51,7 @@ export function VolumeTotal({
       data-total-bytes={total}
     >
       <LabelSlots
+        fits={_getTotalFits(index)}
         labels={[
           [input.copy.total, 55, y + 178, 370, 12, 1],
           [

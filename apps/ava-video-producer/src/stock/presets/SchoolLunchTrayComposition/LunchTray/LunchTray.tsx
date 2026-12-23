@@ -1,6 +1,5 @@
 import { propEq } from "@avandar/utils";
 import { Motion } from "../../../../motion";
-import { FitText } from "../../../primitives/FitText/FitText";
 import { PersonGlyph } from "../../../primitives/PersonGlyph/PersonGlyph";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { TrayCompartment } from "../TrayCompartment/TrayCompartment";
@@ -34,7 +33,7 @@ export function LunchTray({
   });
   return (
     <g data-lunch-learner={learner.id} transform={`translate(${x} 0)`}>
-      <LearnerLabel text={learner.label} />
+      <LearnerLabel text={learner.label} offsetX={x} learnerIndex={index} />
       <PersonGlyph x={0} y={190} size={32} color={accent} />
       <g data-tray-for={learner.id} transform={`translate(0 ${y})`}>
         {input.plannedComponents.map((component, componentIndex) => {
@@ -48,6 +47,8 @@ export function LunchTray({
               key={component.id}
               component={component}
               index={componentIndex}
+              learnerIndex={index}
+              trayOffset={{ x, y }}
               frame={frame}
               isServed={isServed}
               showNames={input.showComponentNames}

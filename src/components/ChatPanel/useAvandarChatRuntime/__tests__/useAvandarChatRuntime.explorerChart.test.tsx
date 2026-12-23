@@ -15,6 +15,7 @@ import {
   getLastAssistantText,
   renderAppAt,
   resetHarness,
+  respondWithSql,
   sendChatMessage,
 } from "@/components/ChatPanel/useAvandarChatRuntime/__tests__/useAvandarChatRuntime.harness";
 import {
@@ -26,7 +27,15 @@ import {
 beforeEach(() => {
   resetHarness();
   runQueryMock.mockResolvedValue({
-    result: { id: "rows", columns: [], data: [{ count: 1 }], numRows: 1 },
+    result: {
+      id: "chart-rows",
+      columns: [
+        { name: "region", dataType: "varchar" },
+        { name: "casos", dataType: "double" },
+      ],
+      data: [{ region: "norte", casos: 3 }],
+      numRows: 1,
+    },
     didAutoLimit: false,
   });
 });
@@ -56,9 +65,58 @@ describe("useAvandarChatRuntime chart blocks in the Data Explorer", () => {
       expect(harness.explorerState?.rawSql).toBe(
         makeSqlFromDatasetId(DATASET_A_ID),
       );
+      expect(harness.explorerState?.vizConfig).toMatchObject({
+        vizType: "line",
+        xAxisKey: expect.any(String),
+        series: [{ key: expect.any(String) }],
+      });
     });
-    expect(harness.explorerState?.vizConfig.vizType).toBe("line");
     expect(getLastAssistantText()).toBe("Weekly cases over the whole period.");
+  });
+
+  it("shows the table when the next answer has no chart and other columns", async () => {
+    await renderAppAt("/alpha/data-explorer");
+    apiPostMock.mockResolvedValueOnce(
+      Model.make("ChatResponse", {
+        assistantText: "Cases by region.",
+        dashboardBlock: {
+          kind: "DataViz",
+          prompt: "Cases by region",
+          sql: makeSqlFromDatasetId(DATASET_A_ID),
+          vizType: "bar",
+        },
+      }),
+    );
+    await sendChatMessage(WORKSPACE_A_QUESTION);
+    await waitFor(() => {
+      expect(harness.explorerState?.vizConfig).toMatchObject({
+        vizType: "bar",
+        series: [expect.anything()],
+      });
+    });
+
+    const tableSql = `SELECT "municipio", "fecha" FROM "${DATASET_A_ID}"`;
+    runQueryMock.mockResolvedValueOnce({
+      result: {
+        id: "table-rows",
+        columns: [
+          { name: "municipio", dataType: "varchar" },
+          { name: "fecha", dataType: "date" },
+        ],
+        data: [{ municipio: "centro", fecha: "2025-01-01" }],
+        numRows: 1,
+      },
+      didAutoLimit: false,
+    });
+    respondWithSql(tableSql);
+    await sendChatMessage("lista los municipios");
+
+    await waitFor(() => {
+      expect(harness.explorerState?.rawSql).toBe(tableSql);
+      expect(harness.explorerState?.vizConfig).toStrictEqual({
+        vizType: "table",
+      });
+    });
   });
 
   it("says a heading block needs a dashboard instead of claiming it was added", async () => {

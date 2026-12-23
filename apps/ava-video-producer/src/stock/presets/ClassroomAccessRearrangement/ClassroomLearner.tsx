@@ -1,7 +1,7 @@
 import { Motion } from "../../../motion";
-import { FitText } from "../../primitives/FitText/FitText";
 import { PersonGlyph } from "../../primitives/PersonGlyph/PersonGlyph";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { LearnerOrdinal } from "./LearnerOrdinal";
 import type { VideoMotion } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 import type { Input } from "./ClassroomAccessRearrangement.schema";
 import type { ReactNode } from "react";
@@ -160,12 +160,8 @@ function _getHorseshoeBackPosition({
       : { x, y };
 }
 /** Stable walking or wheeled icons enter the same shared activity footprint. */
-export function ClassroomLearner({
-  input,
-  index,
-  frame,
-  accent,
-}: Readonly<Props>): ReactNode {
+export function ClassroomLearner(props: Readonly<Props>): ReactNode {
+  const { input, index, frame, accent } = props;
   const motion = GraphicThemeHooks.useGraphicMotion();
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
@@ -190,15 +186,7 @@ export function ClassroomLearner({
           <circle cx={-3} cy={13} r={11} />
         </g>
       )}
-      <FitText
-        text={String(index + 1)}
-        x={-25}
-        y={-19}
-        width={18}
-        fontSize={12}
-        maxLines={1}
-        normalizeWhitespace
-      />
+      <LearnerOrdinal index={index} canvasOffset={{ x, y }} />
     </g>
   );
 }

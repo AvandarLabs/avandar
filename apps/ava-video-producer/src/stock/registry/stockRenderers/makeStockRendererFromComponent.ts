@@ -1,5 +1,6 @@
 import { createElement } from "react";
 import { parseStockInput } from "../../contracts/parseStockInput/parseStockInput";
+import { PaintMeasuredTextFitContext } from "../../textFit/usePaintMeasuredTextFit";
 import type {
   StockInputByPreset,
   StockPresetId,
@@ -16,9 +17,13 @@ export function makeStockRendererFromComponent<Id extends StockPresetId>({
   Renderer: ComponentType<GraphicProps & { input: StockInputByPreset[Id] }>;
 }>): (props: GraphicProps, rawInput?: unknown) => React.JSX.Element {
   return (props, rawInput) => {
-    return createElement(Renderer, {
+    const graphic = createElement(Renderer, {
       ...props,
       input: parseStockInput({ preset: preset, rawInput: rawInput }),
+    });
+    return createElement(PaintMeasuredTextFitContext.Provider, {
+      value: true,
+      children: graphic,
     });
   };
 }

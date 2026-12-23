@@ -1,7 +1,7 @@
 import { FitText } from "../../primitives/FitText/FitText";
-import { LiteralDataText } from "../../primitives/LiteralDataText/LiteralDataText";
 import { SketchedShape } from "../../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { CacheLiteral } from "./CacheLiteral";
 import type { Input } from "./CacheReuse.schema";
 import type { ReactNode } from "react";
 
@@ -21,6 +21,7 @@ export function CacheResponse({ input, opacity }: Readonly<Props>): ReactNode {
         stroke={tokens.color.line}
       />
       <FitText
+        fit={{ slotId: "response.label", fieldPath: ["result", "label"] }}
         text={input.result.label}
         x={40}
         y={545}
@@ -30,7 +31,13 @@ export function CacheResponse({ input, opacity }: Readonly<Props>): ReactNode {
         normalizeWhitespace
         breakLongWords
       />
-      <LiteralDataText value={input.result.value} x={500} y={560} />
+      <CacheLiteral
+        slotId={"response.value"}
+        fieldPath={["result", "value"]}
+        value={input.result.value}
+        x={500}
+        y={560}
+      />
     </g>
   );
 }

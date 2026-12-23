@@ -1,7 +1,7 @@
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getSpineContributionFromFrame } from "./getSpineContributionFromFrame";
 import { SpineContributionsEntitiesLayer } from "./SpineContributionsEntitiesLayer/SpineContributionsEntitiesLayer";
-import { SpineObservationContribution } from "./SpineObservationContribution/SpineObservationContribution";
+import { SpineObservationContribution } from "./SpineObservationContribution";
 import type { Input } from "./EntitySpineAssembly.schema";
 import type { ReactNode } from "react";
 

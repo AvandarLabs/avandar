@@ -1,8 +1,8 @@
-import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
 import { StockRect } from "../../primitives/StockRect";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { AgreementTab } from "./AgreementTab";
 import { BookingParticipant } from "./BookingParticipant/BookingParticipant";
+import { BookingRequestLabels } from "./BookingRequestLabels";
 import { getBookingFromFrame } from "./getBookingFromFrame";
 import { OriginalRequest } from "./OriginalRequest";
 import type { Input } from "./SharedWorkshopBooking.schema";
@@ -23,25 +23,28 @@ export function BookingRequest({
   const scales = GraphicThemeHooks.useGraphicShapeScales();
   const request = input.requests[index];
   const scene = getBookingFromFrame({ input, frame, index, motion });
+  const box = { x: scene.x, y: scene.y, width: scene.width, height: 40 };
+  const strokeWidth = scales.stroke(tokens.stroke.default);
+  const container = {
+    left: box.x,
+    top: box.y,
+    width: box.width,
+    height: box.height,
+    radius: 0,
+    stroke: strokeWidth / 2,
+  };
   return (
     <g>
       <OriginalRequest input={input} scene={scene} index={index} />
       <StockRect
         data-request={request.id}
-        x={scene.x}
-        y={scene.y}
-        width={scene.width}
-        height={40}
+        {...box}
         fill="none"
         stroke={accent}
-        strokeWidth={scales.stroke(tokens.stroke.default)}
+        strokeWidth={strokeWidth}
       />
-      <LabelSlots
-        labels={[
-          [String(index + 1), scene.x + 10, scene.y + 26, 40, 16, 1],
-          [`${index + 1}`, 48, 130 + index * 58, 30, 14, 1],
-          [request.participant, 85, 130 + index * 58, 245, 14, 3],
-        ]}
+      <BookingRequestLabels
+        {...{ container, index, participant: request.participant }}
       />
       <AgreementTab scene={scene} requestId={request.id} accent={accent} />
       <BookingParticipant

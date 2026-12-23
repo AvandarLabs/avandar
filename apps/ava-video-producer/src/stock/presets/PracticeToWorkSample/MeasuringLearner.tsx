@@ -56,7 +56,6 @@ function _getMeasuringPose({
     pencilX: origin + input.task.value * 12 * progress,
   };
 }
-
 /**
  * One learner physically holds a ruler and repeats a pencil marking gesture.
  */
@@ -77,6 +76,7 @@ export function MeasuringLearner({
     <g data-practice-learner="one">
       <PersonGlyph x={x} y={235} size={44} color={accent} />
       <FitText
+        fit={{ slotId: "learnerLabel", fieldPath: ["learnerLabel"] }}
         text={input.learnerLabel}
         x={x}
         y={188}

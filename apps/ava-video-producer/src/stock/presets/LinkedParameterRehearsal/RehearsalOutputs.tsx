@@ -1,6 +1,5 @@
 import { RehearsalOutput } from "./RehearsalOutput";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
-import type { getRehearsalStateFromInputAndFrame } from "./getRehearsalStateFromInputAndFrame";
 import type { Input } from "./LinkedParameterRehearsal.schema";
 import type { ReactNode } from "react";
 
@@ -12,8 +11,9 @@ type Props = {
   frame: Readonly<ParentProps>["frame"];
   input: Readonly<ParentProps>["input"];
   accent: Readonly<ParentProps>["accent"];
-  value: ReturnType<typeof getRehearsalStateFromInputAndFrame>["value"];
+  value: number;
   sourceX: number;
+  sourceValues: readonly number[];
 };
 
 /** Renders the rehearsal outputs in authored paint order. */
@@ -27,6 +27,7 @@ export function RehearsalOutputs(options: Readonly<Props>): ReactNode {
             output={output}
             source={options.input.source}
             value={options.value}
+            sourceValues={options.sourceValues}
             index={index}
             frame={options.frame}
             accent={options.accent}

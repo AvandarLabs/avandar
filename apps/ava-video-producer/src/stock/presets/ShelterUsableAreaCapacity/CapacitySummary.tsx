@@ -12,6 +12,16 @@ export function CapacitySummary({ input, frame }: Readonly<Props>): ReactNode {
   return (
     <g data-capacity-summary="" opacity={motion.reveal(frame, 108)}>
       <LabelSlots
+        fits={[
+          { slotId: "copy.capacity", fieldPath: ["copy", "capacity"] },
+          { slotId: "floorTiles", fieldPath: ["floorTiles"] },
+          { slotId: "copy.demand", fieldPath: ["copy", "demand"] },
+          { slotId: "registeredPeople", fieldPath: ["registeredPeople"] },
+          { slotId: "copy.shortfall", fieldPath: ["copy", "shortfall"] },
+          { slotId: "benchmarkShortfall", fieldPath: ["registeredPeople"] },
+          { slotId: "copy.spare", fieldPath: ["copy", "spare"] },
+          { slotId: "benchmarkSpare", fieldPath: ["registeredPeople"] },
+        ]}
         labels={[
           [input.copy.capacity, 485, 326, 195, 12, 6],
           [String(values.equivalents), 485, 434, 195, 24, 1],

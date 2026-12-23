@@ -5,12 +5,31 @@ import type { Input } from "./VaccinationSessionBalance.schema";
 import type { ReactNode } from "react";
 
 type Props = { input: Input; frame: number; accent: string };
+
+function _getRecipientFit({
+  index,
+  radius,
+}: Readonly<{ index: number; radius: number }>) {
+  return {
+    slotId: `recipients.${index}.label`,
+    fieldPath: ["recipients", index, "label"],
+    container: {
+      left: 280,
+      top: 180,
+      width: 375,
+      height: 290,
+      radius,
+      stroke: 0.5,
+    },
+  };
+}
 /** Only referenced recipients appear, with stable dose-adjacent label slots. */
 export function SessionRecipients({
   input,
   frame,
   accent,
 }: Readonly<Props>): ReactNode {
+  const scales = GraphicThemeHooks.useGraphicShapeScales();
   const motion = GraphicThemeHooks.useGraphicMotion();
   return (
     <g>
@@ -33,6 +52,7 @@ export function SessionRecipients({
               color={accent}
             />
             <SceneLabel
+              fit={_getRecipientFit({ index, radius: scales.corner(24) })}
               text={recipient.label}
               x={290 + (index % 2) * 185}
               y={240 + Math.floor(index / 2) * 90}

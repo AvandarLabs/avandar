@@ -12,7 +12,12 @@ export function PredicateCondition({ frame, cue, label }: Props): ReactNode {
   const motion = GraphicThemeHooks.useGraphicMotion();
   return (
     <g opacity={motion.ramp(frame, cue, motion.scale(CONDITION_FADE_FRAMES))}>
-      <LabelSlots labels={[[label, 516, 109, 396, 12, 2]]} />
+      <LabelSlots
+        fits={[
+          { slotId: "labels.condition", fieldPath: ["labels", "condition"] },
+        ]}
+        labels={[[label, 516, 109, 396, 12, 2]]}
+      />
     </g>
   );
 }

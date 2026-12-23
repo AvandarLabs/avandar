@@ -23,6 +23,11 @@ export function PdfNearestLabelReview({
       data-ambiguous={association.isAmbiguous}
     >
       <LabelSlots
+        fits={[
+          { slotId: "copy.context", fieldPath: ["copy", "context"] },
+          { slotId: "copy.source", fieldPath: ["copy", "source"] },
+          { slotId: "copy.result", fieldPath: ["copy", "result"] },
+        ]}
         labels={[
           [input.copy.context, 60, 42, 840, 18, 2],
           [input.copy.source, 60, 80, 400, 14, 3],

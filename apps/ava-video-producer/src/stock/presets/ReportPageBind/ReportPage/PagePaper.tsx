@@ -1,6 +1,6 @@
-import { Motion } from "../../../../motion";
 import { StockRect } from "../../../primitives/StockRect";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { getReportPagePaper } from "../reportPaperGeometry";
 import type { ReactNode } from "react";
 
 type Props = {
@@ -14,18 +14,7 @@ export function PagePaper({ sectionId, margins }: Readonly<Props>): ReactNode {
   return (
     <StockRect
       data-page-paper={sectionId}
-      x={-16}
-      y={-8}
-      width={Motion.mix({
-        t: margins,
-        from: 740,
-        to: 800,
-      })}
-      height={Motion.mix({
-        t: margins,
-        from: 86,
-        to: 136,
-      })}
+      {...getReportPagePaper(margins)}
       rx={scales.corner(tokens.corner.chip)}
       fill={tokens.color.surface}
       stroke={tokens.color.line}

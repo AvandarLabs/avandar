@@ -37,6 +37,12 @@ export function CatchmentNames({ input, accent }: Readonly<Props>): ReactNode {
               strokeDasharray={getFootprintDashFromIndex({ atomic, index })}
             />
             <LabelSlots
+              fits={[
+                {
+                  slotId: `catchments.${index}.label`,
+                  fieldPath: ["catchments", index, "label"],
+                },
+              ]}
               labels={[[catchment.label, 40 + index * 230, 97, 210, 12, 3]]}
             />
           </g>

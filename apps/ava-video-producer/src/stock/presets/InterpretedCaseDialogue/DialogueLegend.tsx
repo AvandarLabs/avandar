@@ -15,6 +15,14 @@ export function DialogueLegend({ input, accent }: Readonly<Props>): ReactNode {
     <g>
       {" "}
       <LabelSlots
+        fits={[
+          { slotId: "labels.example", fieldPath: ["labels", "example"] },
+          { slotId: "labels.original", fieldPath: ["labels", "original"] },
+          {
+            slotId: "labels.interpreted",
+            fieldPath: ["labels", "interpreted"],
+          },
+        ]}
         labels={[
           [input.labels.example, 48, 40, 864, 16, 2],
           [input.labels.original, 65, 80, 385, 12, 3],

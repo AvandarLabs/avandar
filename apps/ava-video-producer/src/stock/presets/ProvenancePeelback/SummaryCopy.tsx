@@ -1,12 +1,21 @@
 import { FitText } from "../../primitives/FitText/FitText";
+import type { StockTextRectangle } from "../../contracts/stockTextLayout/stockTextLayout.types";
 import type { Input } from "./ProvenancePeelback.schema";
 import type { ReactNode, ComponentProps } from "react";
 
-type Props = { summary: Input["summary"]; accent: string };
+type Props = {
+  summary: Input["summary"];
+  accent: string;
+  bounds: StockTextRectangle;
+};
 /**
  * Fixed-size summary copy reserves its full accepted worst-case line height.
  */
-export function SummaryCopy({ summary, accent }: Readonly<Props>): ReactNode {
+export function SummaryCopy({
+  summary,
+  accent,
+  bounds,
+}: Readonly<Props>): ReactNode {
   const slots: Array<ComponentProps<typeof FitText>> = [
     {
       text: summary.label,
@@ -15,6 +24,7 @@ export function SummaryCopy({ summary, accent }: Readonly<Props>): ReactNode {
       width: 368,
       fontSize: 18 as const,
       maxLines: 3,
+      fit: { slotId: "summary.label", fieldPath: ["summary", "label"], bounds },
       color: accent,
     },
     {
@@ -24,6 +34,7 @@ export function SummaryCopy({ summary, accent }: Readonly<Props>): ReactNode {
       width: 368,
       fontSize: 14 as const,
       maxLines: 7,
+      fit: { slotId: "summary.text", fieldPath: ["summary", "text"], bounds },
     },
   ];
   return (

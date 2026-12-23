@@ -1,6 +1,10 @@
 import { Motion } from "../../../motion";
 import { FitText } from "../../primitives/FitText/FitText";
 import { WorkCutLines } from "./WorkCutLines";
+import {
+  WORK_SLAB,
+  WORK_SLAB_BRACKET_TOP_Y,
+} from "./WorkSlabGeometry.constants";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
 import type { getWorkPartitionFromInput } from "./getWorkPartitionFromInput";
 import type { Input } from "./WorkDecomposition.schema";
@@ -18,10 +22,27 @@ type Props = {
   pieces: ReturnType<typeof getWorkPartitionFromInput>;
 };
 
+const SETTLED_PARENT_Y = 120;
+
 /** Renders the work cut lines and parent label in authored paint order. */
 export function WorkCutLinesAndParentLabel(
   options: Readonly<Props>,
 ): ReactNode {
+  const parentY = Motion.mix({
+    t: options.separation,
+    from: 340,
+    to: SETTLED_PARENT_Y,
+  });
+  // The title carries its settled region above the bracket as it rises.
+  // Its width is held to the slab's inner edges at every pose, which also
+  // keeps it inside the bracket once it has risen.
+  const parentBounds = {
+    x: WORK_SLAB.x + WORK_SLAB.halfStroke,
+    y: parentY - SETTLED_PARENT_Y,
+    width: WORK_SLAB.width - 2 * WORK_SLAB.halfStroke,
+    // The bracket uses the default one-unit stroke.
+    height: WORK_SLAB_BRACKET_TOP_Y - 0.5,
+  };
   return (
     <>
       <WorkCutLines
@@ -32,13 +53,14 @@ export function WorkCutLinesAndParentLabel(
       />
       <FitText
         text={options.input.parentLabel}
-        x={340}
-        y={Motion.mix({
-          t: options.separation,
-          from: 340,
-          to: 120,
-        })}
-        width={540}
+        fit={{
+          slotId: "parentLabel",
+          fieldPath: ["parentLabel"],
+          bounds: parentBounds,
+        }}
+        x={WORK_SLAB.x + WORK_SLAB.width / 2}
+        y={parentY}
+        width={WORK_SLAB.width - 2 * WORK_SLAB.titleSideInset}
         fontSize={20}
         maxLines={2}
         anchor="middle"

@@ -5,6 +5,12 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { registerStockPresetAssertions } from "../../../../tests/helpers/registerStockPresetAssertions";
 import { SvgAttributes } from "../../../../tests/helpers/SvgAttributes";
+import { getStockRequestTextFitReport } from "../../../showcase/textFit/getStockRequestTextFitReport";
+import {
+  createGraphicTextPatch,
+  drawStock,
+  getSourceWithThemePatch,
+} from "../../textFit/__tests__/ownBoxStockTextFitTestHelpers";
 import { RetryBackoff } from "./RetryBackoff";
 import { retryBackoffContract } from "./RetryBackoff.contract";
 import { DEFAULT_INPUT, FIXTURES } from "./RetryBackoff.fixtures";
@@ -159,4 +165,23 @@ test("label toggles remove attempt captions and wait units while keeping the cha
   });
   assert.doesNotMatch(markup, /aria-label="Attempt 1"|aria-label="s"/);
   assert.equal([...markup.matchAll(/data-attempt-index=/g)].length, 3);
+});
+
+test("Classic retry-backoff preserves attempt outcome wrapping under tall line spacing", () => {
+  const input = structuredClone(DEFAULT_INPUT);
+  input.outcomeLabels.retry = "W".repeat(18);
+  const patch = createGraphicTextPatch({ data: { lineHeight: 4.2 } });
+  const request = { preset: "retry-backoff", input, schemaVersion: 1 } as const;
+  const theme = { themeId: "classic", documents: [], patches: [patch] };
+  const report = getStockRequestTextFitReport({ request, theme });
+  assert.equal(report.ok, true, JSON.stringify(report.issues));
+  const markup = drawStock(
+    request,
+    getSourceWithThemePatch("classic", patch),
+    150,
+  );
+  assert.match(
+    markup,
+    /<text aria-label="W{18}"[^>]*>.*?<tspan[^>]*dy="58\.8[^"]*"/u,
+  );
 });

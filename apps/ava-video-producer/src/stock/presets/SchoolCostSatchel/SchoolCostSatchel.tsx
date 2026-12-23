@@ -21,6 +21,10 @@ export function SchoolCostSatchel(props: Readonly<Props>): ReactNode {
       <SatchelHeading input={props.input} />
       <SatchelSetting frame={props.frame} accent={props.accent} />
       <SceneText
+        fit={{
+          slotId: "sceneLabels.learner",
+          fieldPath: ["sceneLabels", "learner"],
+        }}
         text={props.input.sceneLabels.learner}
         anchor="middle"
         slot={[180, 347, 230, 14, 3]}
@@ -33,6 +37,7 @@ export function SchoolCostSatchel(props: Readonly<Props>): ReactNode {
         total={presentation.total}
       />
       <SceneText
+        fit={{ slotId: "caption", fieldPath: ["caption"] }}
         text={props.input.caption}
         anchor="middle"
         slot={[480, 573, 850, 14, 2]}

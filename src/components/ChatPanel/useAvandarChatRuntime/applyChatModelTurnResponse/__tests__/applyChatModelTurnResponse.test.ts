@@ -88,6 +88,7 @@ describe("applyChatModelTurnResponse", () => {
           setRawSql: vi.fn(),
           setNlPrompt,
           applySqlMapping: vi.fn(),
+          applyChatQueryViz: vi.fn(),
         },
         dashboardEditorDispatch: {},
         chatPanelDispatch: {},

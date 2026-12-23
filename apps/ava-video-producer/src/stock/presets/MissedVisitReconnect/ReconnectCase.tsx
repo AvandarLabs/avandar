@@ -28,7 +28,7 @@ export function ReconnectCase({
       data-outcome={item.outcome}
       opacity={motion.reveal(frame, 12 + index * motion.stagger.list)}
     >
-      <CaseHome item={item} y={y} />
+      <CaseHome item={item} y={y} index={index} />
       <ReturningPerson {...{ item, index, y, frame, accent }} />
       <ContactAttempt {...{ item, index, y, frame, accent }} />
       <ReconnectBookingOutcome {...{ item, index, y, frame, accent }} />

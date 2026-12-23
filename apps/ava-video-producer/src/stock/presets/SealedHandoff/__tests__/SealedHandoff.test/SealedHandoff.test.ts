@@ -164,7 +164,7 @@ test("all exterior address lines have opaque separation from fold seams", async 
     correctionContract.fixtures.find(propEq("id", "dense"))!.input,
   ]).forEach((source) => {
     const input = { ...source, showLabels: true, showExteriorReference: true };
-    const markup = renderToStaticMarkup(
+    renderToStaticMarkup(
       createElement(Component, {
         input,
         frame: 150,

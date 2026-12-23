@@ -21,6 +21,7 @@ export function PipelineStepSplice({
     <g>
       <FitText
         text={input.title}
+        fit={{ slotId: "title", fieldPath: ["title"] }}
         x={64}
         y={50}
         width={832}
@@ -32,6 +33,7 @@ export function PipelineStepSplice({
       <g opacity={motion.reveal(frame, 18)}>
         <FitText
           text={input.editLabel}
+          fit={{ slotId: "editLabel", fieldPath: ["editLabel"] }}
           x={480}
           y={132}
           width={784}

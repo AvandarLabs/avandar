@@ -13,6 +13,7 @@ export function HabitatLandBalanceAreaUnitLabel({
   return (
     <FitText
       text={input.copy.areaUnit}
+      fit={{ slotId: "copy.areaUnit", fieldPath: ["copy", "areaUnit"] }}
       x={32}
       y={467}
       width={896}

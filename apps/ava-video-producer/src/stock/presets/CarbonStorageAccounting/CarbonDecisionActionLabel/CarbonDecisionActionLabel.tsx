@@ -13,6 +13,10 @@ export function CarbonDecisionActionLabel({
   return (
     <FitText
       text={input.decision.actionLabel}
+      fit={{
+        slotId: "decision.actionLabel",
+        fieldPath: ["decision", "actionLabel"],
+      }}
       x={50}
       y={188}
       width={450}

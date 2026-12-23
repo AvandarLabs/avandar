@@ -13,6 +13,10 @@ export function ExceptionCondition({
   return (
     <>
       <FitText
+        fit={{
+          slotId: "pathLabels.exception",
+          fieldPath: ["pathLabels", "exception"],
+        }}
         text={input.pathLabels.exception}
         x={515}
         y={targetY + (input.detourSide === "above" ? -58 : 20)}
@@ -25,6 +29,10 @@ export function ExceptionCondition({
         normalizeWhitespace
       />
       <FitText
+        fit={{
+          slotId: "exception.condition",
+          fieldPath: ["exception", "condition"],
+        }}
         text={input.exception.condition}
         x={220}
         y={targetY - 10}

@@ -5,29 +5,29 @@ import type { Input } from "./DoseCohortReturnPaths.schema";
 import type { ReactNode } from "react";
 
 type Props = { input: Input };
+const VISIT_LEGEND = [
+  { state: "recorded", field: "recorded" },
+  { state: "missed", field: "missed" },
+  { state: "not-due", field: "notDue" },
+  { state: "unknown", field: "unknown" },
+] as const;
 /** Distinct visit categories and the fixed denominator remain explicit. */
 export function CohortLegend({ input }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   return (
     <g>
-      {[
-        input.copy.recorded,
-        input.copy.missed,
-        input.copy.notDue,
-        input.copy.unknown,
-      ].map((label, index) => {
+      {VISIT_LEGEND.map(({ state, field }, index) => {
         return (
-          <g key={index}>
+          <g key={field}>
             <VisitMark
-              state={
-                (["recorded", "missed", "not-due", "unknown"] as const)[index]
-              }
+              state={state}
               x={30 + index * 230}
               y={485}
               color={tokens.color.text}
             />
             <SceneLabel
-              text={label}
+              text={input.copy[field]}
+              fit={{ slotId: `copy.${field}`, fieldPath: ["copy", field] }}
               x={22 + index * 230}
               y={510}
               width={215}
@@ -38,6 +38,7 @@ export function CohortLegend({ input }: Readonly<Props>): ReactNode {
       })}
       {input.showFractions ? (
         <SceneLabel
+          fit={{ slotId: "copy.retained", fieldPath: ["copy", "retained"] }}
           text={input.copy.retained}
           x={32}
           y={585}

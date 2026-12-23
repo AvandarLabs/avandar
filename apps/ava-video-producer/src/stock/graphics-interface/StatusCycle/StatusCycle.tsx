@@ -5,6 +5,7 @@ import { getStatusProgressFromFrame } from "./getStatusProgressFromFrame";
 import { ProcessingSpinner } from "./ProcessingSpinner";
 import { StateTimelineMarker } from "./StateTimelineMarker";
 import { StatusCompletion } from "./StatusCompletion";
+import { STATUS_PANEL } from "./StatusCycle.constants";
 import { StatusDial } from "./StatusDial";
 import { StatusHeading } from "./StatusHeading";
 import { StatusProgress } from "./StatusProgress";
@@ -36,7 +37,7 @@ export function StatusCycle(props: Readonly<Props>): ReactNode {
   return (
     <g>
       <StatusHeading {...drawing} />
-      <Panel x={174} y={157} width={612} height={293}>
+      <Panel {...STATUS_PANEL}>
         <StatusDial {...drawing} />
         <ProcessingSpinner {...drawing} />
         <StatusCompletion {...drawing} />

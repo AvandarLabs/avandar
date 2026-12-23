@@ -1,6 +1,10 @@
 import { LabelSlots } from "../../../primitives/LabelSlots/LabelSlots";
 import { SketchedShape } from "../../../primitives/SketchedShape";
 import { StockRect } from "../../../primitives/StockRect";
+import {
+  createSupportBubbleBox,
+  createSupportBubbleLabelProps,
+} from "./createSupportBubbleBox";
 import type { useSupportWordsPresentation } from "./useSupportWordsPresentation";
 import type { ReactNode } from "react";
 
@@ -9,33 +13,44 @@ type Props = Pick<
   "motion" | "frame" | "input" | "scales" | "tokens"
 >;
 /** Render the support request copy. */
-export function SupportRequestCopy(props: Readonly<Props>): ReactNode {
+export function SupportRequestCopy({
+  input,
+  frame,
+  motion,
+  scales,
+  tokens,
+}: Readonly<Props>): ReactNode {
+  const container = createSupportBubbleBox({
+    left: 60,
+    radius: scales.corner(tokens.corner.panel),
+  });
+  const visibility = input.showRequestAtHold
+    ? 1
+    : 1 - motion.ramp(frame, 130, motion.scale(1));
   return (
-    <g
-      data-request-copy="true"
-      opacity={
-        props.motion.reveal(props.frame, 12) *
-        (props.input.showRequestAtHold
-          ? 1
-          : 1 - props.motion.ramp(props.frame, 130, props.motion.scale(1)))
-      }
-    >
+    <g data-request-copy="true" opacity={motion.reveal(frame, 12) * visibility}>
       <StockRect
-        x={60}
-        y={55}
-        width={390}
-        height={126}
-        rx={props.scales.corner(props.tokens.corner.panel)}
-        fill={props.tokens.color.surface}
-        stroke={props.tokens.color.line}
+        x={container.left}
+        y={container.top}
+        width={container.width}
+        height={container.height}
+        rx={container.radius}
+        fill={tokens.color.surface}
+        stroke={tokens.color.line}
       />
       <SketchedShape
         shape={{ kind: "path", d: "M225 181 l15 18 l15 -18" }}
-        profile={props.tokens.sketch.shape}
-        fill={props.tokens.color.surface}
-        stroke={props.tokens.color.line}
+        profile={tokens.sketch.shape}
+        fill={tokens.color.surface}
+        stroke={tokens.color.line}
       />
-      <LabelSlots labels={[[props.input.requestText, 80, 86, 350, 18, 4]]} />
+      <LabelSlots
+        {...createSupportBubbleLabelProps({
+          text: input.requestText,
+          container,
+          fieldPath: ["requestText"],
+        })}
+      />
     </g>
   );
 }

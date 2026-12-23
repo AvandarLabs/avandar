@@ -1,5 +1,3 @@
-// Registers the bundled faces the theme's text roles name.
-import "../fonts";
 import { AbsoluteFill, useCurrentFrame } from "remotion";
 import { TITLE_STUDY_LEN } from "../composition-timing";
 import { TitleCard, TITLE_LEN } from "../TitleCard/TitleCard";

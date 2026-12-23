@@ -10,7 +10,13 @@ import { registerStockDefaultTextAssertions } from "../../../../../../tests/help
 import { registerStockPresetAssertions } from "../../../../../../tests/helpers/registerStockPresetAssertions";
 import { registerStockTextLayoutAssertions } from "../../../../../../tests/helpers/registerStockTextLayoutAssertions/registerStockTextLayoutAssertions";
 import { SvgAttributes } from "../../../../../../tests/helpers/SvgAttributes";
+import { getStockRequestTextFitReport } from "../../../../../showcase/textFit/getStockRequestTextFitReport";
 import { getConservativeWidthFromText } from "../../../../text/getConservativeWidthFromText";
+import {
+  createGraphicTextPatch,
+  drawStock,
+  getSourceWithThemePatch,
+} from "../../../../textFit/__tests__/ownBoxStockTextFitTestHelpers";
 import { GridLiteralCell } from "../../GridLiteralCell";
 import { pdfGridReconstructionContract } from "../../PdfGridReconstruction.contract";
 import { DEFAULT_INPUT, fixtures } from "../../PdfGridReconstruction.fixtures";
@@ -155,4 +161,29 @@ test("complete moving columns remain distinct from all retained source cells and
   [DEFAULT_INPUT, fixtures[2].input].forEach((input) => {
     return _assertCompleteMovingColumnsRemainInput(input);
   });
+});
+
+test("Classic pdf-grid-reconstruction preserves dense header wrapping under tall line spacing", () => {
+  const dense = fixtures.find(({ id }) => {
+    return id === "dense";
+  });
+  assert.ok(dense);
+  const input = dense.input;
+  const patch = createGraphicTextPatch({ data: { lineHeight: 3 } });
+  const request = {
+    preset: "pdf-grid-reconstruction",
+    input,
+    schemaVersion: 1,
+  } as const;
+  const theme = { themeId: "classic", documents: [], patches: [patch] };
+  const report = getStockRequestTextFitReport({ request, theme });
+  assert.equal(report.ok, true, JSON.stringify(report.issues));
+  const markup = drawStock(
+    request,
+    getSourceWithThemePatch("classic", patch),
+    150,
+  );
+  const header = /<text aria-label="W{16}"[^>]*>.*?<\/text>/u.exec(markup)?.[0];
+  assert.ok(header);
+  assert.equal([...header.matchAll(/dy="36"/gu)].length, 2);
 });

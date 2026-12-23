@@ -20,6 +20,7 @@ export function LunchLabels({
     <g>
       <FitText
         text={input.labels.plan}
+        fit={{ slotId: "labels.plan", fieldPath: ["labels", "plan"] }}
         x={48}
         y={34}
         width={864}
@@ -32,6 +33,7 @@ export function LunchLabels({
       <LunchTally input={input} frame={frame} complete={complete} />
       <FitText
         text={input.caption}
+        fit={{ slotId: "caption", fieldPath: ["caption"] }}
         x={48}
         y={589}
         width={864}
