@@ -228,19 +228,15 @@ function _getMode({ options, scene }) {
 }
 
 /** Fails before anything is recorded when an output could not be replaced. */
-function _assertSafeOutputPaths({ outDir, outputPaths, withReviewFrames }) {
+function _assertSafeOutputPaths({ outDir, outputPaths }) {
   [
     { targetPath: outputPaths.rawDir, label: "raw directory" },
     { targetPath: outputPaths.videoPath, label: "video path" },
     { targetPath: outputPaths.srtPath, label: "SRT path" },
-    withReviewFrames
-      ? { targetPath: outputPaths.reviewDir, label: "review directory" }
-      : null,
-  ]
-    .filter(Boolean)
-    .forEach(({ targetPath, label }) => {
-      assertSafeRealPath({ baseDir: outDir, targetPath, label });
-    });
+    { targetPath: outputPaths.reviewDir, label: "review directory" },
+  ].forEach(({ targetPath, label }) => {
+    assertSafeRealPath({ baseDir: outDir, targetPath, label });
+  });
 }
 
 async function _recordScene({ scene, mode, outDir, rawDir }) {
@@ -288,7 +284,7 @@ async function _captureScene({ scene, options, outDir }) {
   try {
     const mode = _getMode({ options, scene });
     mkdirSync(outDir, { recursive: true });
-    _assertSafeOutputPaths({ outDir, outputPaths, withReviewFrames });
+    _assertSafeOutputPaths({ outDir, outputPaths });
     stageDir = mkdtempSync(join(outDir, ".vc-capture-"));
     // Laid out like an output folder, so build.mjs can run on the stage.
     const { rawDir: stageRawDir } = getOutputPathsFromVideoName({

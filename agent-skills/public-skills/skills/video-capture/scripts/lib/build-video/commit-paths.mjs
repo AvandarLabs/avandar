@@ -35,12 +35,14 @@ function _assertSafeTarget({ baseDir, operation }) {
 
 function _validateOperation({ baseDir, operation }) {
   const { sourcePath, targetPath, expectedKind } = operation;
-  _assertEntryKind({
-    stat: lstatSync(sourcePath),
-    expectedKind,
-    path: sourcePath,
-    role: "staged source",
-  });
+  if (sourcePath !== null) {
+    _assertEntryKind({
+      stat: lstatSync(sourcePath),
+      expectedKind,
+      path: sourcePath,
+      role: "staged source",
+    });
+  }
   _assertSafeTarget({ baseDir, operation });
   const parentDir = dirname(targetPath);
   if (lstatOrNull(parentDir)) {
@@ -100,7 +102,8 @@ function _rollBack({ error, promoted, backups, backupDir, rename }) {
 
 /**
  * Moves a batch of staged files and directories into `baseDir`, all or
- * nothing, so `buildVideo` never leaves a new video beside old captions.
+ * nothing, so `buildVideo` never leaves a new video beside old captions. An
+ * operation whose `sourcePath` is null only removes what is at its target.
  *
  * When a move fails, every earlier version is put back and the error is
  * rethrown with `rollbackFailed`. If some could not be put back, the error
@@ -121,8 +124,10 @@ export function commitPaths({
   try {
     // Every target is backed up before any new output is placed.
     operations.forEach((operation, index) => {
-      const { targetPath } = operation;
-      mkdirSync(dirname(targetPath), { recursive: true });
+      const { sourcePath, targetPath } = operation;
+      if (sourcePath !== null) {
+        mkdirSync(dirname(targetPath), { recursive: true });
+      }
       _assertSafeTarget({ baseDir, operation });
       if (lstatOrNull(targetPath)) {
         const backupPath = join(backupDir, `backup-${index}`);
@@ -130,10 +135,12 @@ export function commitPaths({
         backups.push({ targetPath, backupPath });
       }
     });
-    operations.forEach((operation) => {
-      rename(operation.sourcePath, operation.targetPath);
-      promoted.push(operation);
-    });
+    operations
+      .filter((operation) => operation.sourcePath !== null)
+      .forEach((operation) => {
+        rename(operation.sourcePath, operation.targetPath);
+        promoted.push(operation);
+      });
   } catch (error) {
     _rollBack({ error, promoted, backups, backupDir, rename });
     throw error;

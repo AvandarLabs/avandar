@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import {
+  existsSync,
   mkdirSync,
   readFileSync,
   renameSync,
@@ -79,6 +80,60 @@ describe("commitPaths", () => {
         readFileSync(join(rawTarget, "segments.json"), "utf8"),
         "take-A-raw",
       );
+    });
+  });
+
+  describe("with an operation that only removes its target", () => {
+    const commitWithRemoval = ({ outDir, removedDir, rename }) => {
+      const stageDir = join(outDir, ".stage");
+      mkdirSync(stageDir, { recursive: true });
+      writeFileSync(join(stageDir, "demo.mp4"), "new-mp4");
+      commitPaths({
+        baseDir: outDir,
+        backupDir: stageDir,
+        rename,
+        operations: [
+          {
+            sourcePath: join(stageDir, "demo.mp4"),
+            targetPath: join(outDir, "demo.mp4"),
+            expectedKind: "file",
+          },
+          {
+            sourcePath: null,
+            targetPath: removedDir,
+            expectedKind: "directory",
+          },
+        ],
+      });
+    };
+
+    it("puts the target back when a later move fails", () => {
+      withTempDir((outDir) => {
+        const removedDir = join(outDir, "review", "demo");
+        mkdirSync(removedDir, { recursive: true });
+        writeFileSync(join(removedDir, "frame-01.jpg"), "prior");
+        const rename = (from, to) => {
+          if (to === join(outDir, "demo.mp4")) {
+            throw new Error("Simulated promotion failure");
+          }
+          return renameSync(from, to);
+        };
+        assert.throws(() => {
+          commitWithRemoval({ outDir, removedDir, rename });
+        }, /Simulated promotion failure/);
+        assert.equal(
+          readFileSync(join(removedDir, "frame-01.jpg"), "utf8"),
+          "prior",
+        );
+      });
+    });
+
+    it("creates no folder when there is nothing to remove", () => {
+      withTempDir((outDir) => {
+        const removedDir = join(outDir, "review", "demo");
+        commitWithRemoval({ outDir, removedDir });
+        assert.equal(existsSync(join(outDir, "review")), false);
+      });
     });
   });
 

@@ -3,6 +3,7 @@ import {
   chmodSync,
   existsSync,
   mkdirSync,
+  readdirSync,
   readFileSync,
   renameSync,
   writeFileSync,
@@ -80,7 +81,10 @@ function _withFakeMediaTools(
   }
 }
 
-/** Builds one "demo" segment over an earlier video, returning what happened. */
+/**
+ * Builds one "demo" segment without review frames, over an earlier video that
+ * has some, next to another video's. Returns what happened.
+ */
 function _rebuildDemo({ root, trimStart = 0, trimEnd = 0.2, media }) {
   return _withFakeMediaTools(
     root,
@@ -91,6 +95,10 @@ function _rebuildDemo({ root, trimStart = 0, trimEnd = 0.2, media }) {
       mkdirSync(rawDir);
       writeFileSync(join(rawDir, "seg.webm"), "fake-webm");
       writeFileSync(join(outDir, "demo.mp4"), "prior-mp4");
+      ["demo", "other"].forEach((name) => {
+        mkdirSync(join(outDir, "review", name), { recursive: true });
+        writeFileSync(join(outDir, "review", name, "frame-01.jpg"), "prior");
+      });
       let caught = null;
       try {
         buildVideo({
@@ -130,6 +138,35 @@ describe("buildVideo trims and promotion", () => {
         readFileSync(join(outDir, "demo.srt"), "utf8"),
         /00:00:00,000 --> 00:00:00,200/,
       );
+    });
+  });
+
+  it("removes only its own earlier review frames when it makes no new ones", () => {
+    withTempDir((root) => {
+      const { caught, outDir } = _rebuildDemo({ root });
+      assert.equal(caught, null);
+      assert.deepEqual(readdirSync(join(outDir, "review")), ["other"]);
+      assert.deepEqual(readdirSync(join(outDir, "review", "other")), [
+        "frame-01.jpg",
+      ]);
+      assert.deepEqual(readdirSync(outDir).sort(), [
+        "demo.mp4",
+        "demo.srt",
+        "review",
+      ]);
+    });
+  });
+
+  it("keeps the earlier review frames when the build fails", () => {
+    withTempDir((root) => {
+      const { caught, outDir } = _rebuildDemo({
+        root,
+        media: { mp4Size: "" },
+      });
+      assert.ok(caught);
+      assert.deepEqual(readdirSync(join(outDir, "review", "demo")), [
+        "frame-01.jpg",
+      ]);
     });
   });
 

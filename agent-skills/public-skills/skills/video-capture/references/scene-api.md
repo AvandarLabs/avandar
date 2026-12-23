@@ -99,7 +99,7 @@ when a bug needs two users or a fresh browser.
 | --- | --- |
 | `out/<name>.mp4` | H.264, 25 fps, CRF 24, faststart. Usually under 3 MB a minute at 1600 x 1000, and much less for a mostly static UI |
 | `out/<name>.srt` | The captions as a sidecar, for search and accessibility (they are already burned in) |
-| `out/review/<name>/` | `frame-NN.jpg`: one per caption midpoint plus one near the end, tiled in `contact-sheet.jpg`. `click-NN.jpg`: one per `shot.click()` at the click effect's peak, tiled in `clicks-sheet.jpg` |
+| `out/review/<name>/` | `frame-NN.jpg`: one per caption midpoint plus one near the end, tiled in `contact-sheet.jpg`. `click-NN.jpg`: one per `shot.click()` at the click effect's peak, tiled in `clicks-sheet.jpg`. `--no-frames` makes none, and removes the ones an earlier video of that name left |
 | Console warnings | Any caption on screen under 3 s, which is too short to read |
 | `out/raw/<name>/` | Segment webms and `segments.json` (trims, captions, gates, boxes) |
 

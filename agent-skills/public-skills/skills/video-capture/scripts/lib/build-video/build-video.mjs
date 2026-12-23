@@ -94,15 +94,14 @@ function _buildCommitOperations({ staged, outputPaths }) {
       expectedKind: "file",
       label: "SRT path",
     },
-    staged.review
-      ? {
-          sourcePath: staged.reviewDir,
-          targetPath: outputPaths.reviewDir,
-          expectedKind: "directory",
-          label: "review directory",
-        }
-      : null,
-  ].filter(Boolean);
+    {
+      // Without new frames, the earlier video's must not stay beside this one.
+      sourcePath: staged.review ? staged.reviewDir : null,
+      targetPath: outputPaths.reviewDir,
+      expectedKind: "directory",
+      label: "review directory",
+    },
+  ];
 }
 
 /** Points a staged review sheet at the review folder it was moved to. */
@@ -150,7 +149,8 @@ function _recordBuildFailure({ error, priorVideoPath, isCommitted }) {
 /**
  * Turns the segments recorded into `rawDir` into the deliverables in `outDir`:
  * `<name>.mp4`, a `<name>.srt` sidecar, and `review/<name>/` frames an agent
- * can check in one look. `capture.mjs` calls it after recording, and
+ * can check in one look. Without `withReviewFrames` it removes the earlier
+ * video's frames instead. `capture.mjs` calls it after recording, and
  * `build.mjs` to rebuild after a trim is edited.
  *
  * The outputs, plus any `extraOperations`, replace the earlier ones together
