@@ -2,12 +2,13 @@
 
 The last review pass, per [Review passes](../modes/walkthrough.md#review-passes), dispatched once the
 content review's changes have been accepted or rejected. No other pass runs
-after it. The parent re-runs it only when a later fix changes prose, headings,
-or diagrams.
+after it: only its own confirmation run, when a later fix changes prose,
+headings, or diagrams, per
+[The style confirmation](../modes/walkthrough.md#the-style-confirmation).
 It reads the document against the walkthrough contract and fixes what it
 finds, so the pass is done by a reader who did not choose the words. The
-parent dispatches it with the walkthrough's path, the branch and comparison,
-and this file's path.
+controller dispatches it with the walkthrough's path, the branch and
+comparison, and this file's path.
 
 **Read first,** each file whole, before changing anything: this file, which ends with
 the [Closing checks](#closing-checks), then every contract file it checks
@@ -18,7 +19,15 @@ against: [`structure.md`](structure.md), [`purpose.md`](purpose.md),
 [`writing.md`](writing.md), and [`contracts/prose.md`](../contracts/prose.md).
 
 **Authority:** edit the scratch draft and render preview PDFs in scratch.
-The parent publishes the walkthrough and its companion PDF after this pass.
+The controller publishes the walkthrough and its companion PDF after this
+pass.
+
+**On a confirmation run** the controller names the sections that changed
+since the last style check, per
+[The style confirmation](../modes/walkthrough.md#the-style-confirmation). Run
+the diagram loop on the whole document, because a change moves every later
+page break, and closing check 10. Apply the other closing checks to the named
+sections only.
 
 It runs the marking script after its last edit and before its last render, per
 closing check 10, and returns the list of changes it made and anything it
@@ -57,7 +66,7 @@ The loop:
    ```
 
    Use a new preview path for each render. The published artifacts remain
-   in the review directory for the parent to update after review.
+   in the review directory for the controller to update after review.
 2. Find the pages that carry diagrams, for example by searching each
    caption's text with `pdftotext -f N -l N <pdf> -`, rasterize them with
    `pdftoppm -r 80 -png -f N -l N <pdf> <prefix>` into a scratch directory
@@ -130,10 +139,11 @@ own draft.
    [the short form](structure.md#the-short-form), walk it against Shape of
    the solution instead, and confirm each item after its explanation keeps
    the length [the short form](structure.md#the-short-form) sets: a decision
-   in at most two sentences, a scope boundary in one, a question in one or
-   two. Shorten an item that runs longer without dropping its claim, or
-   report it when it cannot be shortened. Cut a decision that only restates a
-   question, or that rejects an alternative nobody would choose.
+   in at most two sentences, a scope boundary in one, and each part of a
+   question in one or two, besides its action. Shorten an item that runs
+   longer without dropping its claim, or report it when it cannot be
+   shortened. Cut a decision that only restates a question, or that rejects an
+   alternative nobody would choose.
 
 3. **Read only the headings and each section's first sentence.** If that alone
    does not tell the story of the change, the structure is wrong, and no detail
@@ -178,9 +188,9 @@ own draft.
    per [Crop and letter the capture](figures.md#crop-and-letter-the-capture).
    A sentence saying a capture was not taken counts as a miss unless it names
    a block, per [Screenshots](figures.md#screenshots). Report every miss
-   rather than fixing it: this pass cannot drive the app, so the author takes
-   the capture, and runs this pass again when that adds or changes a caption
-   or other prose.
+   rather than fixing it, each under an id, `S1`, `S2`: this pass cannot drive
+   the app, so a reviser takes the capture, and a confirmation run follows
+   when that adds or changes a caption or other prose.
 
 7. **Run the deletion test on every section,** per
    [How much to explain](writing.md#how-much-to-explain): name what a reviewer would get
@@ -191,12 +201,15 @@ own draft.
 
 8. **Check the opening sections and the appendices against their contracts.**
    Purpose and Background technical context come first, in that order, and
-   after Sources, or after Open questions when nothing is cited, come
-   Appendix A. Manual testing and Appendix B. Glossary, in
-   that order, each heading directly after its page-break line, per
+   after the last numbered section come Appendix A. Manual testing and
+   Appendix B. Glossary, in that order, each heading directly after its page-break line, per
    [Sections](structure.md#sections). In
    [the short form](structure.md#the-short-form), the only numbered sections
    are Purpose, Background technical context, and Shape of the solution.
+   Every open question has a recommendation and an alternative, each ending
+   with its action, per [Open questions](structure.md#open-questions). Report
+   one that does not, under an id, because supplying any of them adds a claim.
+   Never report that a walkthrough has no open questions.
    Purpose is one problem paragraph and one bullet per strand (in the short
    form, one per change, with no section numbers), and every bullet passes
    [Purpose](purpose.md): it leads with a verb, says what changes rather than
@@ -230,9 +243,9 @@ own draft.
     meaning; where one does not, qualify the entry's term or reword the
     sentence, then run the script again. Once `mark-glossary-terms.py --check`
     passes, render one final scratch preview from the marked draft and
-    return its page count to the parent.
+    return its page count and path to the controller.
 
-11. **Check the draft against the plan,** when the parent gave you its path,
+11. **Check the draft against the plan,** when the controller gave you its path,
     per [Planning the walkthrough](planning.md). Every lifecycle it lists has
     a `stateDiagram-v2`, every decision it lists appears in Decisions with its
     rejected alternative and the evidence that would reverse it, and every
@@ -240,5 +253,5 @@ own draft.
     document has the short form's sections, every answer the plan did not cut
     lands in Shape of the solution, and a decision needs only its choice and
     the alternative it rejected. Report each miss rather
-    than fixing it: restoring a dropped answer adds a claim, which is outside
-    this pass's remit.
+    than fixing it, each under an id: restoring a dropped answer adds a claim,
+    which is outside this pass's remit.

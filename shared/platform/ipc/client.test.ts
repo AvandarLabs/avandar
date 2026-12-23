@@ -50,9 +50,11 @@ describe("callIpc", () => {
       id: expect.any(String) as unknown,
       payload: { a: 1 },
     });
+    const sentRequest: RequestEnvelope = sendMock.mock.calls[0]![1];
     expect(onceMock).toHaveBeenCalledWith(
       "test.echo.reply",
       expect.any(Function),
+      sentRequest.id,
     );
   });
 
