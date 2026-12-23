@@ -1,12 +1,16 @@
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { SceneText } from "../SceneText";
+import type { useSchoolCostSatchelPresentation } from "../useSchoolCostSatchelPresentation";
 import type { Input } from "../SchoolCostSatchel.schema";
 import type { ReactNode } from "react";
+
+type Presentation = ReturnType<typeof useSchoolCostSatchelPresentation>;
 
 type Props = {
   expense: Input["expenses"][number];
   targetX: number;
   originalIndex: number;
+  layout: Presentation["layout"];
   total: number;
   accent: string;
 };
@@ -15,10 +19,10 @@ type Props = {
 export function ExpenseShare(props: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   return (
-    <g>
+    <g opacity={tokens.alpha.dimmed}>
       <rect
         x={props.targetX - 44}
-        y={453}
+        y={props.layout.shareBarY}
         width={88}
         height={6}
         fill={tokens.color.line}
@@ -26,7 +30,7 @@ export function ExpenseShare(props: Readonly<Props>): ReactNode {
       <rect
         data-share-id={props.expense.id}
         x={props.targetX - 44}
-        y={453}
+        y={props.layout.shareBarY}
         width={(88 * props.expense.amount) / props.total}
         height={6}
         fill={props.accent}
@@ -38,7 +42,7 @@ export function ExpenseShare(props: Readonly<Props>): ReactNode {
         }}
         text={`${props.expense.amount} / ${props.total}`}
         anchor="middle"
-        slot={[props.targetX, 479, 96, 12, 1]}
+        slot={[props.targetX, props.layout.shareTextY, 96, 12, 1]}
       />
     </g>
   );
