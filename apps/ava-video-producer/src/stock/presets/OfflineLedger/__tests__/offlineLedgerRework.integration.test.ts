@@ -10,8 +10,8 @@ import {
 import { VideoThemeProvider } from "../../../../videoTheme/VideoThemeProvider/VideoThemeProvider";
 import { StockGraphic } from "../../../StockGraphic/StockGraphic";
 import { DEFAULT_INPUT, fixtures } from "../OfflineLedger.fixtures";
-import type { Input } from "../OfflineLedger.schema";
 import type { StockThemeExtreme } from "../../../../../tests/helpers/stockThemeExtremes/stockThemeExtremes";
+import type { Input } from "../OfflineLedger.schema";
 
 function _render({
   frame,
@@ -63,9 +63,7 @@ function _entryOpacity({
 /** Every stamped mark path in paint order: row, impression, row, impression. */
 function _markShapes(markup: string): string[] {
   return [
-    ...markup.matchAll(
-      /data-ledger-mark="\d+"[^>]*><path[^>]*\bd="([^"]+)"/gu,
-    ),
+    ...markup.matchAll(/data-ledger-mark="\d+"[^>]*><path[^>]*\bd="([^"]+)"/gu),
   ].map((match) => {
     return match[1];
   });
@@ -75,14 +73,25 @@ test("offline holds the empty page, then each row confirms one frame before its 
   const online = _render({ frame: 31 });
   assert.match(online, /data-connection="available"/);
   DEFAULT_INPUT.entries.forEach(({ id }) => {
-    assert.equal(_entryOpacity({ markup: online, id }), 0, `no row ink at f31: ${id}`);
+    assert.equal(
+      _entryOpacity({ markup: online, id }),
+      0,
+      `no row ink at f31: ${id}`,
+    );
   });
   const emptyPage = _render({ frame: 43 });
   assert.match(emptyPage, /data-connection="unavailable"/);
   DEFAULT_INPUT.entries.forEach(({ id }) => {
-    assert.equal(_entryOpacity({ markup: emptyPage, id }), 0, `no row ink at f43: ${id}`);
+    assert.equal(
+      _entryOpacity({ markup: emptyPage, id }),
+      0,
+      `no row ink at f43: ${id}`,
+    );
   });
-  assert.equal(_count({ markup: emptyPage, pattern: /data-local-impression=/g }), 0);
+  assert.equal(
+    _count({ markup: emptyPage, pattern: /data-local-impression=/g }),
+    0,
+  );
   // Row start, row confirmation, impression settle: f, f+10, f+11.
   [
     { confirm: 54, settle: 55 },
@@ -90,7 +99,10 @@ test("offline holds the empty page, then each row confirms one frame before its 
     { confirm: 86, settle: 87 },
   ].forEach(({ confirm, settle }, index) => {
     assert.equal(
-      _count({ markup: _render({ frame: confirm }), pattern: /data-local-impression=/g }),
+      _count({
+        markup: _render({ frame: confirm }),
+        pattern: /data-local-impression=/g,
+      }),
       index,
       `no impression yet at confirmation f${confirm}`,
     );
@@ -118,7 +130,11 @@ test("row and impression carry the same mark shape, distinct per entry position"
   const marks = _markShapes(settled);
   assert.equal(marks.length, 8, "one row mark and one impression mark each");
   const shapes = dense.entries.map((entry, index) => {
-    assert.equal(marks[index * 2 + 1], marks[index * 2], `paired mark for ${entry.id}`);
+    assert.equal(
+      marks[index * 2 + 1],
+      marks[index * 2],
+      `paired mark for ${entry.id}`,
+    );
     return marks[index * 2];
   });
   assert.equal(new Set(shapes).size, 4, "four distinguishable marks");
@@ -131,7 +147,10 @@ test("impressions off confirms through the row mark alone; labels off paints no 
   };
   const before = _render({ frame: 53, input: noDrawer });
   const confirmed = _render({ frame: 54, input: noDrawer });
-  assert.equal(_count({ markup: confirmed, pattern: /data-local-impression=/g }), 0);
+  assert.equal(
+    _count({ markup: confirmed, pattern: /data-local-impression=/g }),
+    0,
+  );
   const id = DEFAULT_INPUT.entries[0].id;
   assert.equal(_markShapes(confirmed).length, 3, "row marks only");
   // The row mark's paint changes at confirmation even without a drawer.
@@ -162,18 +181,9 @@ test("storage copy waits for the first commit and retained waits for the last sa
     _render({ frame: 54 }),
     /aria-label="Saved on this device"/,
   );
-  assert.match(
-    _render({ frame: 55 }),
-    /aria-label="Saved on this device"/,
-  );
-  assert.doesNotMatch(
-    _render({ frame: 107 }),
-    /aria-label="Entries retained"/,
-  );
-  assert.match(
-    _render({ frame: 108 }),
-    /aria-label="Entries retained"/,
-  );
+  assert.match(_render({ frame: 55 }), /aria-label="Saved on this device"/);
+  assert.doesNotMatch(_render({ frame: 107 }), /aria-label="Entries retained"/);
+  assert.match(_render({ frame: 108 }), /aria-label="Entries retained"/);
   // Group emphasis is active inside f112-119 and gone afterwards.
   const emphasis = (frame: number): number => {
     const match = _render({ frame }).match(
@@ -232,12 +242,18 @@ test("the schedule holds under every theme extreme and finishes by f150", () => 
       `${extreme.name}: offline at f36`,
     );
     assert.equal(
-      _count({ markup: _render({ frame: 54, extreme }), pattern: /data-local-impression=/g }),
+      _count({
+        markup: _render({ frame: 54, extreme }),
+        pattern: /data-local-impression=/g,
+      }),
       0,
       `${extreme.name}: no impression at f54`,
     );
     assert.equal(
-      _count({ markup: _render({ frame: 55, extreme }), pattern: /data-local-impression=/g }),
+      _count({
+        markup: _render({ frame: 55, extreme }),
+        pattern: /data-local-impression=/g,
+      }),
       1,
       `${extreme.name}: first impression at f55`,
     );
