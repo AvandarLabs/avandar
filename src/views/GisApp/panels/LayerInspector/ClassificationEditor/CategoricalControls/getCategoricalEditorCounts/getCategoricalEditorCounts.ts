@@ -9,7 +9,7 @@ type CategoricalEditorCounts = {
   otherCount: number | undefined;
 };
 
-type CategoricalEditorCountsOptions = Readonly<{
+type CategoricalEditorCountsOptions = {
   color: CategoricalColor;
   legendEntries: readonly MapLayer.LegendEntry[];
   distinctData: ColumnDistinctValuesResult | undefined;
@@ -17,7 +17,7 @@ type CategoricalEditorCountsOptions = Readonly<{
   uncountedValuesData?: ColumnDistinctValuesResult;
   /** Undefined until the layer's data shows whether points are aggregated. */
   isAggregated: boolean | undefined;
-}>;
+};
 
 /** Each saved category's value, trimmed, in category order. */
 function _getTrimmedCategoryValues(color: CategoricalColor): string[] {
@@ -114,7 +114,7 @@ export function getUncountedCategoryValues(
  * stay undefined until those are known.
  */
 export function getCategoricalEditorCounts(
-  options: CategoricalEditorCountsOptions,
+  options: Readonly<CategoricalEditorCountsOptions>,
 ): CategoricalEditorCounts {
   const { color, legendEntries, isAggregated } = options;
   const valueEntries = legendEntries.filter((entry) => {
