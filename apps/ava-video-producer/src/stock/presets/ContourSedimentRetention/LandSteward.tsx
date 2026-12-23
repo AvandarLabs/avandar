@@ -2,6 +2,7 @@ import { SteadyShape } from "../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { HILL_GRADIENT } from "./sedimentScene/getHillYFromX";
 import { STEWARD } from "./sedimentScene/sedimentScene.constants";
+import { useSedimentStrokes } from "./useSedimentStrokes";
 import type { StewardPose } from "./sedimentScene/getSedimentSceneFromFrame";
 import type { ReactNode } from "react";
 
@@ -30,16 +31,13 @@ function _getArmPath({
   return `M${shoulder.x} ${shoulder.y}L${elbow.x} ${elbow.y}L${hand.x} ${hand.y}`;
 }
 
-/** The land steward, both feet on the slope and one hand on their work. */
+/** The land steward, both feet on the hill and one hand on their work. */
 export function LandSteward({
-  pose: { foot, hand, opacity },
+  pose: { foot, hand },
   accent,
 }: Readonly<Props>): ReactNode {
-  const tokens = GraphicThemeHooks.useGraphicTokens();
-  const scales = GraphicThemeHooks.useGraphicShapeScales();
-  if (opacity === 0) {
-    return undefined;
-  }
+  const { sketch } = GraphicThemeHooks.useGraphicTokens();
+  const strokes = useSedimentStrokes();
   const { stride } = STEWARD;
   const hipY = foot.y - BODY.hip;
   const step = stride * HILL_GRADIENT;
@@ -48,13 +46,13 @@ export function LandSteward({
     hand,
   });
   return (
-    <g opacity={opacity}>
+    <g>
       <g data-steward-head="physical">
         <SteadyShape
           shape={{ kind: "circle", cx: foot.x, cy: foot.y - BODY.head, r: 8 }}
-          profile={tokens.sketch.shape}
+          profile={sketch.shape}
           stroke={accent}
-          strokeWidth={scales.stroke(tokens.stroke.default)}
+          strokeWidth={strokes.head}
         />
       </g>
       <g data-steward-body="physical">
@@ -63,9 +61,9 @@ export function LandSteward({
             kind: "path",
             d: `M${foot.x} ${foot.y - BODY.neck}V${hipY}L${foot.x - stride} ${foot.y - step}M${foot.x} ${hipY}L${foot.x + stride} ${foot.y + step}${arm}`,
           }}
-          profile={tokens.sketch.shape}
+          profile={sketch.shape}
           stroke={accent}
-          strokeWidth={scales.stroke(tokens.stroke.emphasis)}
+          strokeWidth={strokes.body}
           strokeLinejoin="round"
         />
       </g>

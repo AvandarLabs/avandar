@@ -10,7 +10,7 @@ description:
     each amount shows once its sediment is in place.
 category:
   id: motionAtlas.contour-sediment-retention.category
-  message: Hillslope cutaway and settling particles
+  message: Hillslope cutaway and a sediment load that splits
 useWhen:
   id: motionAtlas.contour-sediment-retention.useWhen
   message: Show where supplied sediment ends up after a particular land-management intervention.
@@ -22,9 +22,10 @@ prompt:
     and sets it into the slope, and only then does the load move. It parts at the
     treatment. The retained share stays against its uphill face and the rest passes
     over it, runs down the slope and leaves past the exit. An exit arrow appears as
-    the export's front crosses the exit, and each amount as its sediment arrives. The
-    steward stands clear while the sediment passes. Close on the balance of the
-    masses and hold it, then fade rather than reversing erosion.
+    the export's front crosses the exit, and each amount as its sediment arrives.
+    Once the treatment is seated the steward steps back on the hill's surface,
+    behind the path of the sediment, and stays in view there to the end. Close on the
+    balance of the masses and hold it, then fade rather than reversing erosion.
 creativeDirection:
   id: motionAtlas.contour-sediment-retention.creativeDirection
   message:
@@ -33,9 +34,10 @@ creativeDirection:
     and sets it into the slope, and only then does the load move. It parts at the
     treatment. The retained share stays against its uphill face and the rest passes
     over it, runs down the slope and leaves past the exit. An exit arrow appears as
-    the export's front crosses the exit, and each amount as its sediment arrives. The
-    steward stands clear while the sediment passes. Close on the balance of the
-    masses and hold it, then fade rather than reversing erosion.
+    the export's front crosses the exit, and each amount as its sediment arrives.
+    Once the treatment is seated the steward steps back on the hill's surface,
+    behind the path of the sediment, and stays in view there to the end. Close on the
+    balance of the masses and hold it, then fade rather than reversing erosion.
 intent:
   id: motionAtlas.contour-sediment-retention.intent
   message: Show where supplied sediment ends up after a particular land-management intervention.
@@ -71,7 +73,7 @@ goodFor:
     message: Present an authored soil-mass balance without claiming a universal retention rate
 domains:
   - id: motionAtlas.contour-sediment-retention.domains.0
-    message: Hillslope cutaway and settling particles
+    message: Hillslope cutaway and a sediment load that splits
 aliases:
   - id: motionAtlas.contour-sediment-retention.aliases.0
     message: land restoration
@@ -113,16 +115,17 @@ motionBeats:
     description:
       id: motionAtlas.contour-sediment-retention.motionBeats.2
       message:
-        The load runs into the treatment and parts. The retained share settles
-        against the uphill face and gets its amount. The rest passes over the top.
+        The steward steps back behind the path of the load, which runs into the
+        treatment and parts. The retained share settles against the uphill face and
+        gets its amount. The rest passes over the top.
   - startFrame: 85
     endFrame: 111
     description:
       id: motionAtlas.contour-sediment-retention.motionBeats.3
       message:
         The export runs down the slope. An arrow marks its front crossing the exit,
-        and its amount shows once all of it is out. The steward returns uphill of the
-        deposit.
+        and its amount shows once all of it is out. The steward watches from behind
+        the deposit.
   - startFrame: 112
     endFrame: 167
     description:

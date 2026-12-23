@@ -1,18 +1,14 @@
 import assert from "node:assert/strict";
 import {
   getBoxFromPoints,
-  getInkBox,
   getMarkedShapes,
   getReachAtX,
-  hasOverlap,
+  getSampleXs,
   isInkInBox,
-  type Box,
+  isTouching,
   type PaintedShape,
 } from "./SedimentPaint";
 import { getHillY, type SedimentFacts } from "./sedimentStage";
-
-/** Distance between two readings along a shape. */
-const STEP = 2;
 
 /**
  * How far a hand-drawn line may stray from its edge, so how deep two of them
@@ -20,18 +16,17 @@ const STEP = 2;
  */
 const ROUGH_STRAY = 1.5;
 
+/**
+ * How deep the sediment's outline may press into the outline it rests on
+ * where the lane bends back onto the slope. No screen shows this much.
+ */
+const LEAST_DEPTH = 0.01;
+
+/** Clear air the steward keeps from everything that moves or has settled. */
+const STEWARD_AIR = 3;
+
 /** The captions' band and the hill's cut face under the sediment. */
 const CAPTION_TOP = 415;
-
-function _getSamples({ left, right }: Box): number[] {
-  const numSteps = Math.floor((right - left) / STEP);
-  return [
-    ...Array.from({ length: numSteps + 1 }, (_, index) => {
-      return left + index * STEP;
-    }),
-    right,
-  ];
-}
 
 /** Where the inked ground begins under one spot of the hill. */
 function _getGroundTop({
@@ -47,21 +42,6 @@ function _getGroundTop({
     return reach ? [reach.top] : [];
   });
   return tops.length === 0 ? getHillY(x) : Math.min(...tops);
-}
-
-/** Whether two painted shapes share a spot, read along the first one. */
-function _isTouching({
-  sediment,
-  other,
-}: Readonly<{ sediment: PaintedShape; other: PaintedShape }>): boolean {
-  if (!hasOverlap(getInkBox(sediment), getInkBox(other))) {
-    return false;
-  }
-  return _getSamples(sediment).some((x) => {
-    const own = getReachAtX({ shape: sediment, x });
-    const theirs = getReachAtX({ shape: other, x });
-    return own && theirs && own.top < theirs.bottom && theirs.top < own.bottom;
-  });
 }
 
 function _assertClearOfTreatment({
@@ -87,7 +67,7 @@ function _assertClearOfTreatment({
   }
   treatment.forEach((other) => {
     assert.ok(
-      !_isTouching({ sediment: band, other }),
+      !isTouching({ shape: band, other }),
       `${context}: sediment ${JSON.stringify(band.markers)} runs into the treatment`,
     );
   });
@@ -95,7 +75,8 @@ function _assertClearOfTreatment({
 
 /**
  * Fails when any sediment of one drawn frame sinks into the hill, runs into
- * the treatment or the steward, or covers a word. The one contact allowed is
+ * the treatment or the steward, or covers a word, and when there is no
+ * steward to keep clear of. The one contact allowed is
  * retained sediment against the uphill face of the treatment.
  */
 export function assertClearSediment({
@@ -103,12 +84,13 @@ export function assertClearSediment({
   context,
 }: Readonly<{ facts: SedimentFacts; context: string }>): void {
   assert.ok(facts.sediment.length > 0, `${context}: no sediment at all`);
-  facts.sediment.forEach((band) => {
-    _getSamples(band).forEach((x) => {
+  assert.ok(facts.steward.length > 0, `${context}: no steward at all`);
+  facts.sedimentInk.forEach((band) => {
+    getSampleXs(band).forEach((x) => {
       const bottom = getReachAtX({ shape: band, x })?.bottom ?? 0;
       const ground = _getGroundTop({ facts, x });
       assert.ok(
-        bottom <= ground + 1e-6,
+        bottom <= ground + LEAST_DEPTH,
         `${context}: sediment reaches ${bottom} where the ground starts at ${ground}, x ${x}`,
       );
     });
@@ -119,7 +101,7 @@ export function assertClearSediment({
     _assertClearOfTreatment({ facts, band, context });
     facts.steward.forEach((other) => {
       assert.ok(
-        !_isTouching({ sediment: band, other }),
+        !isTouching({ shape: band, other, air: STEWARD_AIR }),
         `${context}: sediment runs into the steward`,
       );
     });

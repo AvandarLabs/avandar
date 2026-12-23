@@ -1,6 +1,8 @@
 /** What the default clock shows, and when: cause first, amount after. */
 import assert from "node:assert/strict";
 import test from "node:test";
+import { fixtures } from "../ContourSedimentRetention.fixtures";
+import { assertStewardInView } from "./assertStewardInView";
 import {
   assertCauseBeforeAmount,
   EXIT_X,
@@ -114,12 +116,11 @@ test("the exported sediment is past the whole treatment by f84", () => {
   });
 });
 
-test("the steward is in full view while they work and at the end", () => {
-  const clip = _getClip(INPUTS.default);
-  [...clip.slice(0, 56), ...clip.slice(112)].forEach(({ frame, steward }) => {
-    assert.ok(steward.length > 0, `no steward at f${frame}`);
-    steward.forEach(({ opacity }) => {
-      assert.equal(opacity, 1, `faint steward at f${frame}`);
+/** Every authored fixture: both kinds, each mass, with and without a tray. */
+fixtures.forEach(({ id }) => {
+  test(`the steward is in full view on every frame: ${id}`, () => {
+    _getClip(INPUTS[id]).forEach((facts) => {
+      assertStewardInView({ facts, context: `${id} f${facts.frame}` });
     });
   });
 });

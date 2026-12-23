@@ -27,13 +27,13 @@ export function ContourSedimentRetention({
     <g>
       <SlopeGround />
       {input.showExportTray ? <ExportTray /> : undefined}
-      <SedimentLoad load={scene.load} lane={lane} input={input} />
       <ContourTreatment
         kind={input.intervention.kind}
         position={scene.treatment}
         accent={accent}
       />
       <LandSteward pose={scene.steward} accent={accent} />
+      <SedimentLoad load={scene.load} lane={lane} input={input} />
       {scene.isFrontAtExit ? <ExitArrow /> : undefined}
       <ContourLabels input={input} isInstalled={scene.isTreatmentSeated} />
       <SedimentQuantities input={input} scene={scene} />

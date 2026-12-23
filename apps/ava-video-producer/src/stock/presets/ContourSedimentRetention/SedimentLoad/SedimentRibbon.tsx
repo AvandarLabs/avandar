@@ -1,32 +1,32 @@
+import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { useSedimentStrokes } from "../useSedimentStrokes";
 import type { SedimentBand } from "../sedimentScene/getLoadFromProgress";
 import type { SedimentLane } from "../sedimentScene/getSedimentLaneFromPaint";
-import type { ReactNode, SVGProps } from "react";
+import type { ReactNode } from "react";
 
-type Props = Omit<SVGProps<SVGPathElement>, "d" | "fill"> & {
+type Props = {
+  /** Which part of the load this is, as a `data-` marker on its group. */
+  part: "incoming" | "retained" | "exported";
+  /** The mass it stands for. */
+  quantity: number;
   band: SedimentBand;
   lane: SedimentLane;
 };
 
-/** Distance between two points of a ribbon's edge. */
-const EDGE_STEP = 5;
+/** Straight pieces of each long edge, always as many so none flickers. */
+const NUM_PIECES = 40;
 
 /** A closed outline that lies on the lane and is equally thick all along. */
 function _getRibbonPath({
   band: { left, right, thickness },
   lane,
 }: Readonly<{ band: SedimentBand; lane: SedimentLane }>): string {
-  // The inner points stand still while the ribbon runs over them, so its
-  // edges do not shimmer.
-  const firstStep = Math.floor(left / EDGE_STEP) + 1;
-  const numSteps = Math.max(0, Math.ceil(right / EDGE_STEP) - firstStep);
-  const xs = [
-    left,
-    ...Array.from({ length: numSteps }, (_, index) => {
-      return (firstStep + index) * EDGE_STEP;
-    }),
-    right,
-  ];
+  const xs = Array.from({ length: NUM_PIECES + 1 }, (_, index) => {
+    return index === NUM_PIECES
+      ? right
+      : left + (index / NUM_PIECES) * (right - left);
+  });
   const under = xs.map((x) => {
     return `${x} ${lane(x)}`;
   });
@@ -36,14 +36,28 @@ function _getRibbonPath({
   return `M${[...under, ...over].join("L")}Z`;
 }
 
-/** One stretch of sediment, bent along the lane it runs on. */
+/**
+ * One stretch of sediment, bent along the lane it runs on. Its area is its
+ * mass, and its outline keeps a mass too small to see from vanishing.
+ */
 export function SedimentRibbon({
+  part,
+  quantity,
   band,
   lane,
-  ...attributes
 }: Readonly<Props>): ReactNode {
-  const { highlight } = GraphicThemeHooks.useGraphicTokens().color;
+  const { sketch, color } = GraphicThemeHooks.useGraphicTokens();
+  const strokes = useSedimentStrokes();
   return (
-    <path {...attributes} d={_getRibbonPath({ band, lane })} fill={highlight} />
+    <g {...{ [`data-${part}-ribbon`]: "physical" }} data-quantity={quantity}>
+      <SteadyShape
+        shape={{ kind: "path", d: _getRibbonPath({ band, lane }) }}
+        profile={sketch.shape}
+        fill={color.highlight}
+        stroke={color.highlight}
+        strokeWidth={strokes.sediment}
+        strokeLinejoin="round"
+      />
+    </g>
   );
 }

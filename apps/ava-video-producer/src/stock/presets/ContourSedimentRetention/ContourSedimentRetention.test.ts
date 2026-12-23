@@ -49,7 +49,7 @@ test("changed authored quantities reach their visible conserved destination", ()
 });
 
 /** How far two readings of one edge may differ after rounding. */
-const ROUNDING = 1e-9;
+const ROUNDING = 1e-12;
 
 function _getShapes({
   markup,
@@ -114,6 +114,9 @@ import { inputSchema, type Input } from "./ContourSedimentRetention.schema";
 /** Frame the treatment is seated, and frame the masses are balanced. */
 const SEATED_AT = 55;
 const BALANCED_AT = 112;
+/** Whole frames on which the deposit has settled, and the export has left. */
+const SETTLED_AT = 84;
+const EXITED_AT = 104;
 
 function _getVisibleTexts({
   input,
@@ -122,6 +125,9 @@ function _getVisibleTexts({
   const incoming = input.sediment.mobilizedKg;
   const retained = input.sediment.retainedKg;
   const exported = incoming - retained;
+  // An amount of zero has no sediment of its own and shows with the other.
+  const retainedAt = retained > 0 ? SETTLED_AT : EXITED_AT;
+  const exportedAt = exported > 0 ? EXITED_AT : SETTLED_AT;
   return [
     ...Object.values(input.boundary),
     ...Object.values(input.decision),
@@ -129,15 +135,15 @@ function _getVisibleTexts({
     input.copy.boundary,
     input.copy.mobilized,
     `${incoming} ${input.copy.unit}`,
+    ...(frame < retainedAt
+      ? []
+      : [input.copy.retained, `${retained} ${input.copy.unit}`]),
+    ...(frame < exportedAt
+      ? []
+      : [input.copy.exported, `${exported} ${input.copy.unit}`]),
     ...(frame < BALANCED_AT
       ? []
-      : [
-          input.copy.retained,
-          input.copy.exported,
-          `${retained} ${input.copy.unit}`,
-          `${exported} ${input.copy.unit}`,
-          `${incoming} = ${retained} + ${exported} ${input.copy.unit}`,
-        ]),
+      : [`${incoming} = ${retained} + ${exported} ${input.copy.unit}`]),
     input.copy.disclaimer,
   ];
 }
@@ -161,7 +167,7 @@ const options = {
     "emptyHostState",
   ],
   getVisibleTexts: _getVisibleTexts,
-  textFrames: [24, 72, 150],
+  textFrames: [24, 72, SETTLED_AT, EXITED_AT, 150],
 } satisfies PresetAssertions<Input>;
 registerStockPresetAssertions(options);
 registerStockTextLayoutAssertions(options);

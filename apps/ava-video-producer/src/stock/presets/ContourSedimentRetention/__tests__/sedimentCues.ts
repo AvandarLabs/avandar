@@ -1,14 +1,29 @@
 import assert from "node:assert/strict";
 import { prop } from "@avandar/utils";
+import { getInkBox, getMarkedShapes } from "./SedimentPaint";
 import type { Input } from "../ContourSedimentRetention.schema";
 import type { SedimentFacts } from "./sedimentStage";
 
 /** The end of the slope, where the catchment's exit stands. */
 export const EXIT_X = 750;
-/** The exit's dashed line inks half a unit to either side. */
-const EXIT_LINE = 0.5;
 /** The treatment's uphill face once it is seated. */
 const FACE_X = 510;
+/** Left edges of the retained and the exported column. */
+const COLUMNS = { retained: 345, exported: 645 } as const;
+
+/** The first frame of each text, or undefined for never. */
+type TextCues = {
+  /** The treatment's caption. */
+  caption: number | undefined;
+  /** What the retained column counts, and its mass. */
+  retainedName: number | undefined;
+  retainedAmount: number | undefined;
+  /** What the exported column counts, and its mass. */
+  exportedName: number | undefined;
+  exportedAmount: number | undefined;
+  /** All three masses in one line. */
+  balance: number | undefined;
+};
 
 /** What the four amounts of one input read, and the mass that leaves. */
 type SedimentAmounts = {
@@ -20,7 +35,7 @@ type SedimentAmounts = {
 };
 
 /** The first frame of each thing a clip shows, or undefined for never. */
-type SedimentCues = {
+type SedimentCues = TextCues & {
   /** The treatment stands where it stays. */
   seated: number | undefined;
   /** The load has left its place. */
@@ -32,11 +47,6 @@ type SedimentCues = {
   /** The export's rear is past the exit's line. */
   cleared: number | undefined;
   arrow: number | undefined;
-  /** Each text by what it names. */
-  caption: number | undefined;
-  retainedAmount: number | undefined;
-  exportedAmount: number | undefined;
-  balance: number | undefined;
 };
 
 /** The amounts as the picture writes them, for the cue and copy suites. */
@@ -71,6 +81,45 @@ function _getFirstFrame({
   return frames[0];
 }
 
+/** When each text of a clip first shows, each amount by its own column. */
+function _getTextCues({
+  input,
+  getFirst,
+}: Readonly<{
+  input: Input;
+  getFirst: (isShown: (facts: SedimentFacts) => boolean) => number | undefined;
+}>): TextCues {
+  const { intervention, copy } = input;
+  const amounts = getAmountsFromInput(input);
+  // Two columns can show the same amount, so its place tells which it is.
+  const getTextFrame = ({
+    text,
+    column,
+  }: Readonly<{ text: string; column?: keyof typeof COLUMNS }>) => {
+    return getFirst(({ drawn }) => {
+      return drawn.texts.some(({ label, left }) => {
+        return (
+          label === text && (!column || Math.abs(left - COLUMNS[column]) < 1)
+        );
+      });
+    });
+  };
+  return {
+    caption: getTextFrame({ text: intervention.label }),
+    retainedName: getTextFrame({ text: copy.retained, column: "retained" }),
+    retainedAmount: getTextFrame({
+      text: amounts.retained,
+      column: "retained",
+    }),
+    exportedName: getTextFrame({ text: copy.exported, column: "exported" }),
+    exportedAmount: getTextFrame({
+      text: amounts.exported,
+      column: "exported",
+    }),
+    balance: getTextFrame({ text: amounts.balance }),
+  };
+}
+
 /**
  * Reads when each thing of a clip first shows, from what is painted. The clip
  * holds every whole frame up to its last one, which must be the finished
@@ -85,12 +134,8 @@ export function getSedimentCuesFromClip({
   const getFirst = (isShown: (facts: SedimentFacts) => boolean) => {
     return _getFirstFrame({ clip, isShown });
   };
-  const getLabelFrame = (text: string) => {
-    return getFirst(({ labels }) => {
-      return labels.includes(text);
-    });
-  };
   return {
+    ..._getTextCues({ input, getFirst }),
     seated: getFirst(({ treatment: { left, top } }) => {
       return left === rest.treatment.left && top === rest.treatment.top;
     }),
@@ -103,14 +148,23 @@ export function getSedimentCuesFromClip({
     front: getFirst(({ exported }) => {
       return exported !== undefined && exported.right >= EXIT_X;
     }),
-    cleared: getFirst(({ exported }) => {
-      return exported !== undefined && exported.left >= EXIT_X + EXIT_LINE;
+    cleared: getFirst(({ drawn, sedimentInk }) => {
+      const line = getMarkedShapes({ frame: drawn, marker: "data-exit" });
+      const lineEnd = Math.max(
+        ...line.map(getInkBox).map(prop("right")),
+        EXIT_X,
+      );
+      const exported = sedimentInk.filter(({ markers }) => {
+        return "data-exported-ribbon" in markers;
+      });
+      return (
+        exported.length > 0 &&
+        exported.every((shape) => {
+          return getInkBox(shape).left >= lineEnd;
+        })
+      );
     }),
     arrow: getFirst(prop("hasArrow")),
-    caption: getLabelFrame(input.intervention.label),
-    retainedAmount: getLabelFrame(input.copy.retained),
-    exportedAmount: getLabelFrame(input.copy.exported),
-    balance: getLabelFrame(getAmountsFromInput(input).balance),
   };
 }
 
@@ -123,15 +177,15 @@ export function assertCauseBeforeAmount({
   const { front, settled, cleared } = cues;
   assert.equal(cues.caption, cues.seated, `${context}: caption`);
   assert.equal(cues.arrow, front, `${context}: the arrow answers the front`);
-  assert.equal(
-    cues.exportedAmount,
-    cleared ?? settled,
-    `${context}: the exported amount answers the rear`,
+  assert.deepEqual(
+    [cues.exportedName, cues.exportedAmount],
+    [cleared ?? settled, cleared ?? settled],
+    `${context}: the exported amount and its name answer the rear`,
   );
-  assert.equal(
-    cues.retainedAmount,
-    settled ?? cleared,
-    `${context}: the retained amount answers the deposit`,
+  assert.deepEqual(
+    [cues.retainedName, cues.retainedAmount],
+    [settled ?? cleared, settled ?? cleared],
+    `${context}: the retained amount and its name answer the deposit`,
   );
   assert.equal(
     front !== undefined,

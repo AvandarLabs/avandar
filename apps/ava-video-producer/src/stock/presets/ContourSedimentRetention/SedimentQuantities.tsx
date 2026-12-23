@@ -1,6 +1,10 @@
+import { useMemo } from "react";
 import { QUANTITY_COPY } from "./ContourLabel/contourCopy.constants";
 import { ContourLabel } from "./ContourLabel/ContourLabel";
-import { SedimentQuantityTerm } from "./SedimentQuantityTerm";
+import {
+  SedimentQuantityTerm,
+  type QuantityRows,
+} from "./SedimentQuantityTerm";
 import type { Input } from "./ContourSedimentRetention.schema";
 import type { SedimentScene } from "./sedimentScene/getSedimentSceneFromFrame";
 import type { ReactNode } from "react";
@@ -8,6 +12,19 @@ import type { ReactNode } from "react";
 type Props = { input: Input; scene: SedimentScene };
 
 const BALANCE_FIELD = ["sediment"];
+
+function _getRowsFromInput({
+  sediment: { mobilizedKg, retainedKg },
+  copy,
+}: Readonly<Pick<Input, "sediment" | "copy">>): QuantityRows {
+  const masses = [mobilizedKg, retainedKg, mobilizedKg - retainedKg];
+  return {
+    terms: [copy.mobilized, copy.retained, copy.exported],
+    amounts: masses.map((kg) => {
+      return `${kg} ${copy.unit}`;
+    }),
+  };
+}
 
 /** The three masses in one line, once each has been shown on its own. */
 function _renderBalance({ sediment, copy }: Readonly<Input>): ReactNode {
@@ -35,31 +52,32 @@ export function SedimentQuantities({
 }: Readonly<Props>): ReactNode {
   const { sediment, copy } = input;
   const { mobilizedKg, retainedKg } = sediment;
-  const [incomingX, retainedX, exportedX] = QUANTITY_COPY.columns;
+  const rows = useMemo(() => {
+    return _getRowsFromInput({ sediment, copy });
+  }, [sediment, copy]);
+  const columns = [
+    { term: "mobilized", value: mobilizedKg, isShown: true },
+    { term: "retained", value: retainedKg, isShown: isRetainedShown },
+    {
+      term: "exported",
+      value: mobilizedKg - retainedKg,
+      isShown: isExportedShown,
+    },
+  ] as const;
   return (
     <g>
-      <SedimentQuantityTerm
-        term="mobilized"
-        value={mobilizedKg}
-        copy={copy}
-        x={incomingX}
-      />
-      {isRetainedShown ? (
-        <SedimentQuantityTerm
-          term="retained"
-          value={retainedKg}
-          copy={copy}
-          x={retainedX}
-        />
-      ) : undefined}
-      {isExportedShown ? (
-        <SedimentQuantityTerm
-          term="exported"
-          value={mobilizedKg - retainedKg}
-          copy={copy}
-          x={exportedX}
-        />
-      ) : undefined}
+      {columns.map(({ term, value, isShown }, index) => {
+        return isShown ? (
+          <SedimentQuantityTerm
+            key={term}
+            term={term}
+            value={value}
+            copy={copy}
+            rows={rows}
+            x={QUANTITY_COPY.columns[index]}
+          />
+        ) : undefined;
+      })}
       {isBalanceShown ? _renderBalance(input) : undefined}
       <ContourLabel
         slotId="copy.disclaimer"

@@ -1,5 +1,6 @@
 import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { useSedimentStrokes } from "../useSedimentStrokes";
 import type { ReactNode } from "react";
 
 type Props = { d: string; fill: string; stroke: string };
@@ -9,6 +10,7 @@ export function TreatmentPart({ d, fill, stroke }: Readonly<Props>): ReactNode {
   const { atomic } = GraphicThemeHooks.useGraphicTheme();
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
+  const strokes = useSedimentStrokes();
   return (
     <>
       <path d={d} fill={fill} fillOpacity={scales.wash(atomic.opacity["35"])} />
@@ -16,7 +18,7 @@ export function TreatmentPart({ d, fill, stroke }: Readonly<Props>): ReactNode {
         shape={{ kind: "path", d }}
         profile={tokens.sketch.shape}
         stroke={stroke}
-        strokeWidth={scales.stroke(tokens.stroke.outline)}
+        strokeWidth={strokes.treatment}
         strokeLinejoin="round"
       />
     </>

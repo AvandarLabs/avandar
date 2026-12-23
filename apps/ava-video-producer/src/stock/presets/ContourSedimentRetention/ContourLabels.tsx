@@ -1,5 +1,6 @@
 import { HILL_COPY } from "./ContourLabel/contourCopy.constants";
 import { ContourLabel } from "./ContourLabel/ContourLabel";
+import { HillNames } from "./HillNames";
 import type { Input } from "./ContourSedimentRetention.schema";
 import type { ReactNode } from "react";
 
@@ -19,26 +20,7 @@ export function ContourLabels({
 }: Readonly<Props>): ReactNode {
   return (
     <g>
-      <ContourLabel
-        slotId="boundary.slopeLabel"
-        text={boundary.slopeLabel}
-        place={HILL_COPY.slope}
-      />
-      <ContourLabel
-        slotId="boundary.periodLabel"
-        text={boundary.periodLabel}
-        place={HILL_COPY.period}
-      />
-      <ContourLabel
-        slotId="decision.actorLabel"
-        text={decision.actorLabel}
-        place={HILL_COPY.actor}
-      />
-      <ContourLabel
-        slotId="decision.actionLabel"
-        text={decision.actionLabel}
-        place={HILL_COPY.action}
-      />
+      <HillNames boundary={boundary} decision={decision} />
       <ContourLabel
         slotId="copy.boundary"
         text={copy.boundary}

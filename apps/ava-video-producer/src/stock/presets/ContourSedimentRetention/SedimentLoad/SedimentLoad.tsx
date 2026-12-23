@@ -26,24 +26,24 @@ export function SedimentLoad({
     <>
       {whole ? (
         <SedimentRibbon
-          data-incoming-ribbon="physical"
-          data-quantity={sediment.mobilizedKg}
+          part="incoming"
+          quantity={sediment.mobilizedKg}
           band={whole}
           lane={lane}
         />
       ) : undefined}
       {retained ? (
         <SedimentRibbon
-          data-retained-ribbon="physical"
-          data-quantity={sediment.retainedKg}
+          part="retained"
+          quantity={sediment.retainedKg}
           band={retained}
           lane={slope}
         />
       ) : undefined}
       {exported ? (
         <SedimentRibbon
-          data-exported-ribbon="physical"
-          data-quantity={sediment.mobilizedKg - sediment.retainedKg}
+          part="exported"
+          quantity={sediment.mobilizedKg - sediment.retainedKg}
           band={exported}
           lane={lane}
         />

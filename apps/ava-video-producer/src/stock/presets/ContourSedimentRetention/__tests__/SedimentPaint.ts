@@ -340,3 +340,49 @@ export function isInkInBox({
     return reach && reach.top < box.bottom && reach.bottom > box.top;
   });
 }
+
+/** Distance between two readings along a shape. */
+const SAMPLE_STEP = 2;
+
+/** Places across a shape to read it at, both ends included. */
+export function getSampleXs({ left, right }: Box): number[] {
+  const numSteps = Math.floor((right - left) / SAMPLE_STEP);
+  return [
+    ...Array.from({ length: numSteps + 1 }, (_, index) => {
+      return left + index * SAMPLE_STEP;
+    }),
+    right,
+  ];
+}
+
+/** Whether one shape comes closer than `air` to another, read along it. */
+export function isTouching({
+  shape,
+  other,
+  air = 0,
+}: Readonly<{
+  shape: PaintedShape;
+  other: PaintedShape;
+  air?: number;
+}>): boolean {
+  const { left, top, right, bottom } = getInkBox(shape);
+  const reached = {
+    left: left - air,
+    top: top - air,
+    right: right + air,
+    bottom: bottom + air,
+  };
+  if (!hasOverlap(reached, getInkBox(other))) {
+    return false;
+  }
+  return getSampleXs(shape).some((x) => {
+    const own = getReachAtX({ shape, x });
+    const theirs = getReachAtX({ shape: other, x });
+    return (
+      own &&
+      theirs &&
+      own.top - air < theirs.bottom &&
+      theirs.top < own.bottom + air
+    );
+  });
+}

@@ -1,6 +1,8 @@
 import { SteadyShape } from "../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { HILL } from "./sedimentScene/sedimentScene.constants";
+import { SlopeSurface } from "./SlopeSurface";
+import { useSedimentStrokes } from "./useSedimentStrokes";
 import type { ReactNode } from "react";
 
 const { crest, toe, right, base } = HILL;
@@ -9,9 +11,10 @@ const { crest, toe, right, base } = HILL;
 export function SlopeGround(): ReactNode {
   const { atomic } = GraphicThemeHooks.useGraphicTheme();
   const tokens = GraphicThemeHooks.useGraphicTokens();
-  const scales = GraphicThemeHooks.useGraphicShapeScales();
+  const strokes = useSedimentStrokes();
   return (
     <>
+      <SlopeSurface />
       <g data-ground="hill">
         <SteadyShape
           shape={{
@@ -21,7 +24,7 @@ export function SlopeGround(): ReactNode {
           profile={tokens.sketch.shape}
           fill={tokens.color.surface}
           stroke={tokens.color.line}
-          strokeWidth={scales.stroke(tokens.stroke.default)}
+          strokeWidth={strokes.hill}
         />
       </g>
       <g data-exit="boundary">
@@ -29,7 +32,7 @@ export function SlopeGround(): ReactNode {
           shape={{ kind: "path", d: `M${toe.x} 280V420` }}
           profile={tokens.sketch.shape}
           stroke={tokens.color.inactive}
-          strokeWidth={scales.stroke(tokens.stroke.hairline)}
+          strokeWidth={strokes.exit}
           strokeDasharray={atomic.dash.wide.join(" ")}
         />
       </g>

@@ -2,6 +2,7 @@ import { prop, propEq } from "@avandar/utils";
 import { createElement, type ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import {
+  makeStockTextExtremes,
   makeVideoThemeSourceFromStockThemeExtreme,
   STOCK_THEME_EXTREMES,
   type StockThemeExtreme,
@@ -27,8 +28,71 @@ import type {
 
 const ACCENT = "#aabbcc";
 
+/** Classic with one patch of its semantic video tokens. */
+function _makeClassicExtreme({
+  name,
+  semantic,
+}: Readonly<{ name: string; semantic: object }>): StockThemeExtreme {
+  const patches = [{ other: { video: { semantic } } }];
+  return { name, themeId: "classic", patches };
+}
+
+/** Every line this preset draws, at the widest its token allows. */
+const WIDEST_STROKES = {
+  hairline: 12,
+  outline: 12,
+  default: 12,
+  emphasis: 12,
+  scale: 3,
+};
+
+/** The steps of the type scale this preset sets its copy in. */
+const TYPE_STEPS = ["md", "xl", "6xl", "28"] as const;
+
 /** Extremes that the shared table leaves out, as few presets meet them. */
 const SEDIMENT_EXTREMES: readonly StockThemeExtreme[] = [
+  _makeClassicExtreme({
+    name: "widest-default-stroke",
+    semantic: { stroke: { default: 12, scale: 3 } },
+  }),
+  _makeClassicExtreme({
+    name: "widest-strokes",
+    semantic: { stroke: WIDEST_STROKES },
+  }),
+  _makeClassicExtreme({
+    name: "widest-rough-strokes",
+    semantic: {
+      stroke: WIDEST_STROKES,
+      sketch: {
+        shape: "$sketch.profile.rough",
+        box: "$sketch.profile.rough",
+      },
+    },
+  }),
+  _makeClassicExtreme({
+    name: "thinnest-strokes",
+    semantic: { stroke: { ...WIDEST_STROKES, outline: 0, scale: 0.25 } },
+  }),
+  // A theme patched while it plays is not held to its tokens' ranges.
+  ...[0.5, 0.1, 100].map((tempo) => {
+    return _makeClassicExtreme({
+      name: `live-tempo-${tempo}`,
+      semantic: { motion: { tempo, loopFade: { graphic: 30 } } },
+    });
+  }),
+  ...makeStockTextExtremes({ fontSizeSteps: TYPE_STEPS }),
+  {
+    name: "type-steps-nearby",
+    themeId: "classic",
+    patches: [
+      { fontSizes: { md: "18px", xl: "16px", "6xl": "20px", 28: "24px" } },
+    ],
+  },
+  {
+    name: "tiny-type-steps",
+    themeId: "classic",
+    patches: [{ fontSizes: { md: "8px", xl: "8px", "6xl": "8px", 28: "8px" } }],
+  },
   {
     name: "studio-line-height-3.5",
     themeId: "figtree-studio",
@@ -193,8 +257,10 @@ export function drawSediment(options: Readonly<StageOptions>): string {
 export type SedimentFacts = {
   frame: number;
   drawn: SedimentFrame;
-  /** Everything painted in the sediment's color except the exit arrow. */
+  /** Each stretch of sediment, as large as its mass makes it. */
   sediment: PaintedShape[];
+  /** Everything drawn for the sediment, its outlines included. */
+  sedimentInk: PaintedShape[];
   retained: Box | undefined;
   exported: Box | undefined;
   treatment: Box;
@@ -245,6 +311,9 @@ export function getSedimentFacts({
     drawn,
     sediment: drawn.shapes.filter(({ fill, left, right }) => {
       return fill === highlight && right > left;
+    }),
+    sedimentInk: ["incoming", "retained", "exported"].flatMap((part) => {
+      return getMarkedShapes({ frame: drawn, marker: `data-${part}-ribbon` });
     }),
     retained: _getMarkedBox({ drawn, marker: "data-retained-ribbon" }),
     exported: _getMarkedBox({ drawn, marker: "data-exported-ribbon" }),

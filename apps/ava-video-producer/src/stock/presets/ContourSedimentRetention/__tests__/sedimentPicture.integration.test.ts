@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { prop } from "@avandar/utils";
+import { getSeenWidth } from "./getSeenWidth";
 import {
   getMarkedShapes,
   getReachAtX,
@@ -191,8 +192,48 @@ test("the exported sediment comes to rest inside the tray", () => {
   );
 });
 
-test("the steward stands on the hill, carries by hand, and never floats", () => {
-  getFrames({ from: 0, to: 150 }).forEach((frame) => {
+/** Splits whose smaller part is far thinner than any line. */
+const SLIVERS = [
+  { name: "a very small retained share", marker: "data-retained-ribbon" },
+  { name: "a very small exported share", marker: "data-exported-ribbon" },
+];
+/** The least width a viewer can find without looking for it. */
+const LEAST_SEEN = 1.2;
+
+SLIVERS.forEach(({ name, marker }) => {
+  [
+    "classic",
+    "avandar",
+    "heavy-lines",
+    "wildest-lines",
+    "widest-strokes",
+    "widest-rough-strokes",
+    "thinnest-strokes",
+  ].forEach((themeName) => {
+    test(`${name} stays in sight to the end: ${themeName}`, () => {
+      const frames = getFrames({ from: 84, to: 167 }).filter((frame) => {
+        return frame < 113 || frame === 150 || frame === 167;
+      });
+      frames.forEach((frame) => {
+        const input = INPUTS[name];
+        const { drawn } = getSedimentFacts({ frame, input, themeName });
+        const [ribbon] = getMarkedShapes({ frame: drawn, marker });
+        assert.ok(ribbon, `f${frame}: nothing drawn`);
+        const seen = getSeenWidth({
+          frame: drawn,
+          marker,
+          y: (ribbon.top + ribbon.bottom) / 2,
+          from: ribbon.left - 6,
+          to: ribbon.right + 6,
+        });
+        assert.ok(seen >= LEAST_SEEN, `f${frame}: ${seen} units in sight`);
+      });
+    });
+  });
+});
+
+test("the steward works at the slope's edge until the treatment is seated", () => {
+  getFrames({ from: 0, to: 55 }).forEach((frame) => {
     const { drawn } = getSedimentFacts({ frame, input: INPUTS.default });
     getMarkedShapes({ frame: drawn, marker: "data-steward-body" }).forEach(
       ({ outlines }) => {
@@ -212,6 +253,30 @@ test("the steward stands on the hill, carries by hand, and never floats", () => 
     );
   });
   assert.notEqual(drawSediment({ frame: 30 }), drawSediment({ frame: 45 }));
+});
+
+test("the steward steps back once and then keeps watching from there", () => {
+  const poses = getFrames({ from: 55, to: 150, step: 0.5 }).map((frame) => {
+    const { head, hand, retained } = getSedimentFacts({
+      frame,
+      input: INPUTS.default,
+    });
+    assert.ok(head && hand);
+    return { frame, head, hand, retained };
+  });
+  const rest = poses[poses.length - 1];
+  assert.ok(rest.hand.x > rest.head.x, "the hand points at the deposit");
+  poses.slice(1).forEach(({ frame, head, retained }, index) => {
+    const before = poses[index].head;
+    assert.ok(head.x <= before.x + 1e-9, `f${frame}: they turn back`);
+    assert.ok(
+      Math.hypot(head.x - before.x, head.y - before.y) < 14,
+      `f${frame}: they jump from ${before.x} to ${head.x}`,
+    );
+    if (retained) {
+      assert.deepEqual(head, rest.head, `f${frame}: they still walk`);
+    }
+  });
 });
 
 test("the treatment is carried clear of the hill and only then let into it", () => {

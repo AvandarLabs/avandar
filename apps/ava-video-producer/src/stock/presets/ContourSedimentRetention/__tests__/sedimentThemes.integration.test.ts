@@ -1,7 +1,9 @@
 /** The order of events and their stillness hold however a theme moves. */
 import assert from "node:assert/strict";
 import test from "node:test";
-import { prop, propEq } from "@avandar/utils";
+import { prop } from "@avandar/utils";
+import { assertClearSediment } from "./assertClearSediment";
+import { assertStewardInView } from "./assertStewardInView";
 import {
   assertCauseBeforeAmount,
   getSedimentCuesFromClip,
@@ -20,7 +22,7 @@ const LOOP_FRAMES = 180;
 const HOLD_FRAMES = 12;
 
 const MOTION_THEMES = THEME_NAMES.filter((name) => {
-  return /classic|tempo|stagger|reversing|overshooting|loop-fade|everything/u.test(
+  return /classic|tempo|stagger|reversing|overshooting|loop-fade|everything|widest-(default|strokes)/u.test(
     name,
   );
 });
@@ -40,18 +42,6 @@ function _assertStill({
       _getPicture(facts),
       rest,
       `${context}: not still at f${facts.frame}`,
-    );
-  });
-}
-
-function _assertStewardInView({
-  clip,
-  context,
-}: Readonly<{ clip: readonly SedimentFacts[]; context: string }>): void {
-  clip.forEach(({ frame, steward }) => {
-    assert.ok(
-      steward.length > 0 && steward.every(propEq("opacity", 1)),
-      `${context}: the steward is not in full view at f${frame}`,
     );
   });
 }
@@ -81,12 +71,36 @@ MOTION_THEMES.forEach((themeName) => {
           balance + HOLD_FRAMES <= fadeStart,
           `${context}: balance at f${balance}, fade at f${fadeStart}`,
         );
-        _assertStewardInView({ clip: clip.slice(0, seated + 1), context });
-        _assertStewardInView({ clip: clip.slice(balance), context });
+        clip.forEach((facts) => {
+          const at = `${context} f${facts.frame}`;
+          assertStewardInView({ facts, context: at });
+          assertClearSediment({ facts, context: at });
+        });
         _assertStill({ clip: clip.slice(balance), context });
       },
     );
   });
+});
+
+test("the theme's tempo sets the pace of the whole clip", () => {
+  const input = INPUTS.default;
+  const [fast, normal, slow] = ["fast-tempo", "classic", "slow-tempo"].map(
+    (themeName) => {
+      const clip = getFrames({ from: 0, to: 150 }).map((frame) => {
+        return getSedimentFacts({ frame, input, themeName });
+      });
+      return getSedimentCuesFromClip({ clip, input });
+    },
+  );
+  (["seated", "settled", "arrow", "cleared", "balance"] as const).forEach(
+    (cue) => {
+      const frames = [fast[cue], normal[cue], slow[cue]].map(Number);
+      assert.ok(
+        frames[0] < frames[1] && frames[1] < frames[2],
+        `${cue} at ${frames}`,
+      );
+    },
+  );
 });
 
 [
@@ -95,6 +109,8 @@ MOTION_THEMES.forEach((themeName) => {
   "reversing-travel",
   "overshooting-travel",
   "slowest-everything",
+  "live-tempo-0.5",
+  "live-tempo-100",
 ].forEach((themeName) => {
   test(`nothing runs backward or past its place, quarter frames: ${themeName}`, () => {
     ["default", "stone-bund-0-false"].forEach((name) => {

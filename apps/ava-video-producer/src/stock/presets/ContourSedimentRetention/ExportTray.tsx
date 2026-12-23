@@ -1,6 +1,7 @@
 import { SteadyShape } from "../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { HILL } from "./sedimentScene/sedimentScene.constants";
+import { useSedimentStrokes } from "./useSedimentStrokes";
 import type { ReactNode } from "react";
 
 const { y: groundY } = HILL.toe;
@@ -12,18 +13,18 @@ const { y: groundY } = HILL.toe;
  */
 export function ExportTray(): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
-  const scales = GraphicThemeHooks.useGraphicShapeScales();
+  const strokes = useSedimentStrokes();
   return (
     <g data-export-tray="physical">
       <SteadyShape
         shape={{
           kind: "path",
-          d: `M764 346H906V${groundY}H764`,
+          d: `M764 344H906V${groundY}H764`,
         }}
         profile={tokens.sketch.shape}
         fill={tokens.color.elevated}
         stroke={tokens.color.inactive}
-        strokeWidth={scales.stroke(tokens.stroke.default)}
+        strokeWidth={strokes.tray}
         strokeLinejoin="round"
       />
     </g>

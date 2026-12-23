@@ -1,18 +1,19 @@
 import { SteadyShape } from "../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { useSedimentStrokes } from "./useSedimentStrokes";
 import type { ReactNode } from "react";
 
 /** Points out of the catchment, over the sediment that is leaving it. */
 export function ExitArrow(): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
-  const scales = GraphicThemeHooks.useGraphicShapeScales();
+  const strokes = useSedimentStrokes();
   return (
     <g data-export-arrow="physical">
       <SteadyShape
-        shape={{ kind: "path", d: "M728 329H774M766 322L774 329L766 336" }}
+        shape={{ kind: "path", d: "M728 322H774M766 315L774 322L766 329" }}
         profile={tokens.sketch.shape}
         stroke={tokens.color.highlight}
-        strokeWidth={scales.stroke(tokens.stroke.default)}
+        strokeWidth={strokes.arrow}
         strokeLinejoin="round"
       />
     </g>

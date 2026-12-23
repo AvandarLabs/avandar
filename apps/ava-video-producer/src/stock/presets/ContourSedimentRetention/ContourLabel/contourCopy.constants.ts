@@ -1,25 +1,24 @@
-import type { FitTextSize } from "../../../primitives/FitText/wrapTextToLines";
-
 /** Where one text of the picture stands and how much room it may take. */
 export type LabelPlace = {
   x: number;
-  /** The baseline that stays put, whatever the text wraps to. */
+  /** Where the kept line stands, unless large type needs it to give way. */
   baseline: number;
-  /** Whether that is the first line, or the last with the rest above it. */
+  /** Which line stands there: the first, or the last under the rest. */
   keeps: "first" | "last";
   width: number;
-  /** The size the text is set at unless it does not fit. */
-  fontSize: FitTextSize;
+  /** The step of the theme's type scale the text is set in where it fits. */
+  step: string;
   maxLines: number;
-  /** How far down, or up, letters may reach before they meet a neighbor. */
-  edge: number;
+  /** How far up and down letters may reach before they meet a neighbor. */
+  top: number;
+  bottom: number;
 };
 
 /** The two rows of names over the hill. */
-const NAME = { width: 415, fontSize: 16, maxLines: 3, keeps: "first" } as const;
+const NAME = { width: 415, step: "md", maxLines: 3, keeps: "first" } as const;
 const NAME_ROWS = {
-  place: { ...NAME, baseline: 30, edge: 66 },
-  decision: { ...NAME, baseline: 82, edge: 124 },
+  place: { ...NAME, baseline: 30, top: 4, bottom: 66 },
+  decision: { ...NAME, baseline: 82, top: 66, bottom: 124 },
 } as const;
 const COLUMNS = { left: 45, right: 500 } as const;
 
@@ -35,9 +34,10 @@ export const HILL_COPY = {
     baseline: 270,
     keeps: "last",
     width: 200,
-    fontSize: 16,
+    step: "md",
     maxLines: 3,
-    edge: 130,
+    top: 130,
+    bottom: 275,
   },
   /** Stands under the seated treatment, below the hill's cut face. */
   intervention: {
@@ -45,9 +45,10 @@ export const HILL_COPY = {
     baseline: 434,
     keeps: "first",
     width: 540,
-    fontSize: 16,
+    step: "md",
     maxLines: 2,
-    edge: 460,
+    top: 418,
+    bottom: 460,
   },
 } as const satisfies Record<string, LabelPlace>;
 
@@ -59,19 +60,21 @@ export const QUANTITY_COPY = {
   term: {
     baseline: 495,
     keeps: "last",
-    width: 265,
-    fontSize: 16,
+    width: 285,
+    step: "md",
     maxLines: 3,
-    edge: 458,
+    top: 458,
+    bottom: 500,
   },
   /** The mass of each column. */
   amount: {
     baseline: 529,
     keeps: "last",
     width: 265,
-    fontSize: 28,
+    step: "28",
     maxLines: 3,
-    edge: 501,
+    top: 501,
+    bottom: 538,
   },
   /** All three masses in one line. */
   balance: {
@@ -79,9 +82,10 @@ export const QUANTITY_COPY = {
     baseline: 562,
     keeps: "first",
     width: 860,
-    fontSize: 24,
+    step: "6xl",
     maxLines: 1,
-    edge: 570,
+    top: 538,
+    bottom: 570,
   },
   /** Stays in view all along, under everything else. */
   disclaimer: {
@@ -89,8 +93,9 @@ export const QUANTITY_COPY = {
     baseline: 588,
     keeps: "first",
     width: 860,
-    fontSize: 18,
+    step: "xl",
     maxLines: 1,
-    edge: 600,
+    top: 570,
+    bottom: 600,
   },
 } as const;

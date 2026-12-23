@@ -1,17 +1,14 @@
 /** The whole swept sediment stays on the hill and off everything else. */
 import test from "node:test";
+import { prop } from "@avandar/utils";
+import { fixtures } from "../ContourSedimentRetention.fixtures";
 import { assertClearSediment } from "./assertClearSediment";
 import { getFrames, getSedimentFacts, INPUTS } from "./sedimentStage";
 
 [
-  "default",
-  "stone-bund-0-false",
-  "vegetated-strip-0-true",
-  "stone-bund-8-true",
+  ...fixtures.map(prop("id")),
   "a very small retained share",
   "a very small exported share",
-  "minimum",
-  "dense",
 ].forEach((name) => {
   test(`sediment never enters the hill, the treatment or the steward: ${name}`, () => {
     const input = INPUTS[name];

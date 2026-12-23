@@ -1,4 +1,4 @@
-import { getHillYFromX } from "./getHillYFromX";
+import { getHillYFromX, HILL_SLANT } from "./getHillYFromX";
 import { getSmoothStep } from "./getSmoothStep";
 import { TREATMENT } from "./sedimentScene.constants";
 
@@ -10,6 +10,8 @@ export type LinePaint = {
   treatment: number;
   /** The dashed line at the exit, on either side. */
   exit: number;
+  /** The sediment's own outline, on every side. */
+  sediment: number;
 };
 
 /** Height of the sediment's underside over the canvas at one spot. */
@@ -28,13 +30,15 @@ export const LANE_RISE = {
 
 /**
  * The one lane all moving sediment follows: along the slope, over the seated
- * treatment, and down to the flat ground past the exit. It runs on top of the
- * hill's inked outline, so a theme with heavier lines lifts it. Its rise
- * comes from the treatment's inked top, not from the sediment's thickness.
+ * treatment, and down to the flat ground past the exit. The sediment's own
+ * outline runs on top of the hill's, so a theme with heavier lines lifts it.
+ * Its rise comes from the treatment's inked top, not from the sediment's
+ * thickness.
  */
 export function getSedimentLaneFromPaint({
   hill,
   treatment,
+  sediment,
 }: Readonly<LinePaint>): SedimentLane {
   const reach = treatment + CLEARANCE;
   const left = TREATMENT.seated.x - reach;
@@ -46,6 +50,6 @@ export function getSedimentLaneFromPaint({
     const share = isBefore
       ? getSmoothStep({ value: x, from: LANE_RISE.from, to: left })
       : 1 - getSmoothStep({ value: x, from: right, to: LANE_RISE.to });
-    return getHillYFromX(x) - hill - rise * share;
+    return getHillYFromX(x) - hill - sediment * HILL_SLANT - rise * share;
   };
 }

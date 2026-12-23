@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { HILL_GRADIENT } from "./sedimentScene/getHillYFromX";
+import { HILL_SLANT } from "./sedimentScene/getHillYFromX";
 import {
   getSedimentLaneFromPaint,
   type LinePaint,
@@ -11,26 +11,23 @@ import {
   type SedimentScene,
 } from "./sedimentScene/getSedimentSceneFromFrame";
 import { getSedimentScheduleFromMotion } from "./sedimentScene/getSedimentScheduleFromMotion";
+import { useSedimentStrokes, type SedimentStrokes } from "./useSedimentStrokes";
 import type { Input } from "./ContourSedimentRetention.schema";
 
 /** How far `SteadyShape` lets a hand-drawn line stray from its edge. */
 const HAND_DRAWN_STRAY = 1.5;
 
 /** How far the scene's own lines ink past their edges under one theme. */
-function _getLinePaintFromTokens({
-  tokens: { stroke, sketch },
-  scales,
-}: Readonly<{
-  tokens: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>;
-  scales: ReturnType<typeof GraphicThemeHooks.useGraphicShapeScales>;
-}>): LinePaint {
-  const stray = sketch.shape.roughness === 0 ? 0 : HAND_DRAWN_STRAY;
-  const hill = scales.stroke(stroke.default) / 2 + stray;
+function _getLinePaintFromStrokes({
+  strokes: { hill, treatment, exit, sediment },
+  isHandDrawn,
+}: Readonly<{ strokes: SedimentStrokes; isHandDrawn: boolean }>): LinePaint {
+  const stray = isHandDrawn ? HAND_DRAWN_STRAY : 0;
   return {
-    // A slanted line inks more straight up than across.
-    hill: hill * Math.hypot(1, HILL_GRADIENT),
-    treatment: scales.stroke(stroke.outline) / 2 + stray,
-    exit: scales.stroke(stroke.hairline) / 2 + stray,
+    hill: (hill / 2 + stray) * HILL_SLANT,
+    treatment: treatment / 2 + stray,
+    exit: exit / 2 + stray,
+    sediment: sediment / 2 + stray,
   };
 }
 
@@ -47,11 +44,12 @@ export function useSedimentScene({
   lane: SedimentLane;
 } {
   const motion = GraphicThemeHooks.useGraphicMotion();
-  const tokens = GraphicThemeHooks.useGraphicTokens();
-  const scales = GraphicThemeHooks.useGraphicShapeScales();
+  const { sketch } = GraphicThemeHooks.useGraphicTokens();
+  const strokes = useSedimentStrokes();
+  const isHandDrawn = sketch.shape.roughness !== 0;
   const paint = useMemo(() => {
-    return _getLinePaintFromTokens({ tokens, scales });
-  }, [tokens, scales]);
+    return _getLinePaintFromStrokes({ strokes, isHandDrawn });
+  }, [strokes, isHandDrawn]);
   const schedule = useMemo(() => {
     return getSedimentScheduleFromMotion(motion);
   }, [motion]);
