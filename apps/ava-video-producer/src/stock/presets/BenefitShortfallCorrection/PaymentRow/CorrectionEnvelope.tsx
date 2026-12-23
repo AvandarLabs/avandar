@@ -1,6 +1,7 @@
 import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { PAYMENT_LAYOUT } from "../BenefitShortfallCorrection.constants";
+import { usePaymentLine } from "../usePaymentLine";
 import type { PaymentUnitState } from "../getPaymentScene";
 import type { ReactNode } from "react";
 
@@ -17,7 +18,7 @@ const FLAP = 20;
  */
 export function CorrectionEnvelope({ units, y }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
-  const scales = GraphicThemeHooks.useGraphicShapeScales();
+  const line = usePaymentLine("envelope");
   if (units.length === 0) {
     return undefined;
   }
@@ -35,7 +36,7 @@ export function CorrectionEnvelope({ units, y }: Readonly<Props>): ReactNode {
         profile={tokens.sketch.shape}
         fill={tokens.color.surface}
         stroke={tokens.color.accentAlt}
-        strokeWidth={scales.stroke(tokens.stroke.outline)}
+        strokeWidth={line}
       />
     </g>
   );

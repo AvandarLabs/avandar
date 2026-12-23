@@ -17,7 +17,10 @@ type Props = {
   clipId: string;
 };
 
-/** One payment: its caption, its wells, its units and its own envelope. */
+/**
+ * One payment: its caption, its wells, its units and its own envelope. The
+ * hand is behind the units, so it never covers the one it brings.
+ */
 export function PaymentRow({
   row,
   index,
@@ -27,9 +30,8 @@ export function PaymentRow({
 }: Readonly<Props>): ReactNode {
   const { payment, y, units, hand } = row;
   const clipPath = `url(#${clipId})`;
-  const corrected = units.filter(({ token }) => {
-    return token?.kind === "correction";
-  });
+  const { receivedUnits, correctionUnits } = payment;
+  const corrected = units.slice(receivedUnits, receivedUnits + correctionUnits);
   return (
     <g data-payment={payment.id}>
       <PaymentCaption {...{ payment, index, unitLabel, y }} />
@@ -44,6 +46,11 @@ export function PaymentRow({
           height={y + PAYMENT_LAYOUT.envelope.top}
         />
       </clipPath>
+      {hand ? (
+        <g data-correction-hand={payment.id} clipPath={clipPath}>
+          <CorrectionHand {...hand} />
+        </g>
+      ) : undefined}
       {units.map((unit, unitIndex) => {
         return (
           <PaymentWell
@@ -54,11 +61,6 @@ export function PaymentRow({
           />
         );
       })}
-      {hand ? (
-        <g data-correction-hand={payment.id} clipPath={clipPath}>
-          <CorrectionHand {...hand} />
-        </g>
-      ) : undefined}
     </g>
   );
 }

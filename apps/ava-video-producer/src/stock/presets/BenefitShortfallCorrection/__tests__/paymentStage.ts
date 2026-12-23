@@ -94,6 +94,19 @@ const STAGE = makePresetStage<Input>({
       name: "tempo-0.75",
       semantic: { motion: { tempo: 0.75 } },
     }),
+    // A hand that is gone at once, and one that takes longer than there is.
+    ...[0, 2, 60].map((duration) => {
+      return makeClassicTheme({
+        name: `depart-in-${duration}`,
+        semantic: { motion: { depart: { duration } } },
+      });
+    }),
+    ...[2, 60].map((duration) => {
+      return makeClassicTheme({
+        name: `reveal-in-${duration}`,
+        semantic: { motion: { reveal: { duration } } },
+      });
+    }),
     // Further apart than three lines have room for beside a payment.
     makeClassicTheme({
       name: "data-line-height-5.2",
@@ -104,7 +117,7 @@ const STAGE = makePresetStage<Input>({
 });
 
 /** The payments under each of their themes. */
-export const { themeNames, makeElement, draw, getMotion } = STAGE;
+export const { themeNames, makeElement, draw, getMotion, getTheme } = STAGE;
 
 /** One stated position as it is painted. */
 export type DrawnWell = {
@@ -178,17 +191,16 @@ function _readWells({
   });
 }
 
-/** Draws one frame and finds every well, token, hand and amount in it. */
-export function readFrame(
-  options: Readonly<StageOptions<Input>>,
-): PaymentFrame {
-  const markup = draw(options);
+function _readMarkup({
+  markup,
+  input,
+}: Readonly<{ markup: string; input: Input }>): PaymentFrame {
   const ink = getPaintedInkFromMarkup(markup);
   return {
     markup,
     ink,
     texts: getDrawnStockPaintFromMarkup(markup).texts,
-    payments: options.input.payments.map(({ id, statedUnits }) => {
+    payments: input.payments.map(({ id, statedUnits }) => {
       const own = getInkByData({ ink, name: "data-payment", value: id });
       return {
         id,
@@ -204,6 +216,24 @@ export function readFrame(
       return total ? Number(total[1]) : undefined;
     }),
   };
+}
+
+/** The last frame read. Many frames of a sweep look like the one before. */
+const LAST_READ = new Map<Input, PaymentFrame>();
+
+/** Draws one frame and finds every well, token, hand and amount in it. */
+export function readFrame(
+  options: Readonly<StageOptions<Input>>,
+): PaymentFrame {
+  const { input } = options;
+  const markup = draw(options);
+  const last = LAST_READ.get(input);
+  if (last?.markup === markup) {
+    return last;
+  }
+  const read = _readMarkup({ markup, input });
+  LAST_READ.set(input, read);
+  return read;
 }
 
 /** Whether a unit lies at rest in its own well. */

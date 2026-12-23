@@ -48,7 +48,9 @@ function _getLabelsBottom(
 
 /**
  * The key over the payments: each mark with what it stands for and how many
- * there are by now. An entry is quiet until its amount is known.
+ * there are by now. Until its amount is known, the label of an entry lets
+ * some of the ground through. It does not take a color of its own, so no
+ * theme can make it stand out more before that than after.
  */
 export function PaymentLegend({
   labels,
@@ -56,7 +58,7 @@ export function PaymentLegend({
   showTotals,
   accent,
 }: Readonly<Props>): ReactNode {
-  const { color } = GraphicThemeHooks.useGraphicTokens();
+  const { opacity } = GraphicThemeHooks.useGraphicTheme().atomic;
   const fitted = useQuantityLabels(labels);
   const labelsBottom = _getLabelsBottom(Object.values(fitted));
   return (
@@ -69,10 +71,9 @@ export function PaymentLegend({
             <g data-legend={quantity}>
               <PaymentMark {...{ mark, accent }} x={x + 10} y={ICON_Y} r={9} />
             </g>
-            <PaintedFitText
-              fitted={fitted[quantity]}
-              color={total === undefined ? color.textMuted : undefined}
-            />
+            <g opacity={total === undefined ? opacity["60"] : 1}>
+              <PaintedFitText fitted={fitted[quantity]} />
+            </g>
             {showTotals && total !== undefined ? (
               <QuantityTotal
                 {...{ quantity, index, total }}

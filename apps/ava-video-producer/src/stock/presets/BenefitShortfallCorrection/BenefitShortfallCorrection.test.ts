@@ -138,7 +138,7 @@ test("zero full and concentrated corrections conserve every per-payment position
   });
 });
 test("worker hand stays under the one correction unit it brings", () => {
-  [72, 80, 96, 98].forEach((frame) => {
+  const drops = [72, 80, 96, 98].map((frame) => {
     const markup = _render({ frame: frame });
     const [, correction] = markup.split('data-unit-kind="correction"');
     assert.ok(
@@ -158,7 +158,12 @@ test("worker hand stays under the one correction unit it brings", () => {
     const hands = markup.split("data-correction-hand=").slice(1);
     assert.equal(hands.length, 1);
     // The cup reaches lowest right under the middle of the unit.
-    assert.ok(hands[0].includes(`Q${x} ${y + 34} `), `f${frame}`);
+    const [, cupX, cupY] = hands[0].match(/Q(\S+) (\S+) /)!;
+    assert.equal(Number(cupX), x, `f${frame}`);
+    return Number(cupY) - y;
+  });
+  drops.forEach((drop) => {
+    assert.ok(drop > 18 && Math.abs(drop - drops[0]) < 1e-6, `${drop}`);
   });
   assert.doesNotMatch(_render({ frame: 112 }), /data-correction-hand/);
 });

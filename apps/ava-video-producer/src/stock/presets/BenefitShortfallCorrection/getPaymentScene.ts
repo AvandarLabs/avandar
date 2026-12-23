@@ -12,7 +12,7 @@ import type { Input } from "./BenefitShortfallCorrection.schema";
 /** One stated position with whatever is on its way to it or in it. */
 export type PaymentUnitState = {
   x: number;
-  /** The unit that belongs here. Undefined when none ever comes. */
+  /** The unit on its way here or in its place. Undefined until it sets out. */
   token:
     | { kind: "original" | "correction"; y: number; opacity: number }
     | undefined;
@@ -43,7 +43,7 @@ export type PaymentScene = { rows: PaymentRowState[]; totals: PaymentTotals };
 
 type SceneMotion = Pick<
   VideoMotion,
-  "scale" | "scaleStagger" | "travel" | "depart"
+  "scale" | "scaleStagger" | "travel" | "reveal" | "depart"
 >;
 type Options = {
   frame: number;
@@ -53,10 +53,12 @@ type Options = {
 
 /** How far above its well a unit received first shows up. */
 const RECEIPT_DROP = 28;
-/** The share of its fall a unit received first fades in over. */
-const RECEIPT_FADE = 0.4;
-/** Where correction units wait inside the envelope, under their wells. */
-const ENVELOPE_DEPTH = 64;
+/** How much of a correction unit is out of its envelope when it sets out. */
+const PEEK = 6;
+/** From a well down to its correction unit as that sets out. */
+const RISE = PAYMENT_LAYOUT.envelope.top + PAYMENT_LAYOUT.tokenRadius - PEEK;
+/** How far a hand goes back, which hides all of it behind the envelope. */
+const RETREAT = 64;
 
 type RowOptions = Options & { schedule: PaymentSchedule; row: number };
 
@@ -86,7 +88,11 @@ function _getOriginalToken({
   return {
     kind: "original" as const,
     y: Motion.mix({ t: fallen, from: y - RECEIPT_DROP, to: y }),
-    opacity: Math.min(1, fallen / RECEIPT_FADE),
+    opacity: getForwardProgress({
+      frame,
+      ...schedule.appearance,
+      easing: getLandingEasingFromCurve(motion.reveal.easing),
+    }),
   };
 }
 
@@ -106,13 +112,14 @@ function _getUnits(
     const risen = span ? _getTravel({ frame, motion, span }) : 0;
     return {
       x,
-      token: span
-        ? {
-            kind: "correction" as const,
-            y: Motion.mix({ t: risen, from: y + ENVELOPE_DEPTH, to: y }),
-            opacity: 1,
-          }
-        : undefined,
+      token:
+        span && frame > span.from
+          ? {
+              kind: "correction" as const,
+              y: Motion.mix({ t: risen, from: y + RISE, to: y }),
+              opacity: 1,
+            }
+          : undefined,
       isMissing: isReceiptIn && risen < 1,
     };
   });
@@ -143,7 +150,7 @@ function _getHand({
   });
   return withdrawn === 1
     ? undefined
-    : { x: unit.x, y: unit.token.y + ENVELOPE_DEPTH * withdrawn };
+    : { x: unit.x, y: unit.token.y + RETREAT * withdrawn };
 }
 
 function _getTotals({

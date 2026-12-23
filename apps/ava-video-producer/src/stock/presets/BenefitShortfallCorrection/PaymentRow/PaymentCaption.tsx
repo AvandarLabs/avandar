@@ -22,11 +22,12 @@ const UNIT_Y = 15;
 /** The highest the name's first baseline may stand, from the middle. */
 const NAME_FIRST_Y = -42;
 /** Where the unit's room ends, over the name of a payment in the next row. */
-const UNIT_BOTTOM = 112;
+const UNIT_BOTTOM = 109;
 
 /**
- * The payment's name beside its wells with what one unit in them is. A longer
- * name grows upward, so the two always stand together at the row's middle.
+ * The payment's name beside its wells. The first one also says what one unit
+ * is, as a list of amounts names its currency once. A longer name grows
+ * upward, so the two always stand together at the row's middle.
  */
 export function PaymentCaption({
   payment,
@@ -53,19 +54,18 @@ export function PaymentCaption({
         fitted={name}
         position={{ y: y + NAME_Y - (name ? getLastBaselineRise(name) : 0) }}
       />
-      <LabelInRoom
-        {...COLUMN}
-        text={unitLabel}
-        y={y + UNIT_Y}
-        fontSize={UNIT_SIZE}
-        maxLines={3}
-        bottom={y + UNIT_BOTTOM}
-        color={color.textMuted}
-        fit={{
-          slotId: `payments.${index}.unitLabel`,
-          fieldPath: ["unitLabel"],
-        }}
-      />
+      {index > 0 ? undefined : (
+        <LabelInRoom
+          {...COLUMN}
+          text={unitLabel}
+          y={y + UNIT_Y}
+          fontSize={UNIT_SIZE}
+          maxLines={3}
+          bottom={y + UNIT_BOTTOM}
+          color={color.textMuted}
+          fit={{ slotId: "unitLabel", fieldPath: ["unitLabel"] }}
+        />
+      )}
     </g>
   );
 }

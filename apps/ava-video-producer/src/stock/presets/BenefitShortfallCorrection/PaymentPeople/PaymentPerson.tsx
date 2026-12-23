@@ -12,8 +12,8 @@ type Props = {
 
 const PERSON_Y = 88;
 const NAME_SIZE = 14;
-/** Where the key under the people begins. */
-const KEY_TOP = 126;
+/** Where names end, clear of the marks in the key under them. */
+const NAME_BOTTOM = 124;
 
 /** Someone the payments are about, with their name beside them. */
 export function PaymentPerson({
@@ -32,7 +32,7 @@ export function PaymentPerson({
         width={330}
         fontSize={NAME_SIZE}
         maxLines={3}
-        bottom={KEY_TOP}
+        bottom={NAME_BOTTOM}
         fit={{ slotId: `people.${role}`, fieldPath: ["people", role] }}
       />
     </g>
