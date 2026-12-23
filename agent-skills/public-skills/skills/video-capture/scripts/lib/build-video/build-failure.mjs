@@ -41,12 +41,18 @@ function _getRollbackNote(error) {
   return `Recovery: rollback failed${targets}; ${backups}.`;
 }
 
+/** Quotes an argument so a shell expands nothing in it, not even a `$`. */
+function _quoteForShell(argument) {
+  return `'${argument.replaceAll("'", String.raw`'\''`)}'`;
+}
+
 /** Says how to build the recording kept in `<stage>/raw/<video name>/`. */
 function _getKeptRecordingNote(keptRawDir) {
   const stageDir = dirname(dirname(keptRawDir));
+  const args = [BUILD_SCRIPT, stageDir, basename(keptRawDir)];
   return [
     "Recovery: the recording was kept. Once the cause is fixed, build it into its own folder with:",
-    `  node "${BUILD_SCRIPT}" "${stageDir}" ${basename(keptRawDir)}`,
+    `  node ${args.map(_quoteForShell).join(" ")}`,
   ].join("\n");
 }
 

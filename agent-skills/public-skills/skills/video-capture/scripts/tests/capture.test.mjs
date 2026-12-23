@@ -219,7 +219,7 @@ describe("capture.mjs failures", () => {
         readFileSync(join(keptRawDir, "segments.json"), "utf8"),
       );
       assert.equal(manifest.segments[0].file, "one.webm");
-      assert.ok(stderr.includes(`build.mjs" "${stageDir}" demo`), stderr);
+      assert.ok(stderr.includes(`build.mjs' '${stageDir}' 'demo'`), stderr);
       assert.equal(
         readFileSync(join(priorRawDir, "one.webm"), "utf8"),
         "prior-webm",
