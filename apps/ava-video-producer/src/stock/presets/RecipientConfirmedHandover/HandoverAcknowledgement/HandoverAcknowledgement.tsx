@@ -22,7 +22,8 @@ export function HandoverAcknowledgement({
     <g
       opacity={getSteadyProgress({
         frame,
-        from: confirmedAt,
+        // Under way on the cue frame, so the mark shows at once.
+        from: confirmedAt - 2,
         to: Math.min(126, confirmedAt + motion.reveal.duration),
         easing: motion.reveal.easing,
       })}

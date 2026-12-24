@@ -1,17 +1,12 @@
+import { getLandingEasingFromCurve } from "../../primitives/getLandingEasingFromCurve/getLandingEasingFromCurve";
+import { getSteadyProgress } from "../../primitives/getSteadyProgress/getSteadyProgress";
 import { LabelInRoom } from "../../primitives/LabelInRoom/LabelInRoom";
-import { SteadyRect } from "../../primitives/SteadyShape/SteadyRect";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import {
-  getClearColor,
-  LEAST_CONTRAST,
-} from "../AidCargoModeHandoff/cargoLook/getClearColor";
-import { getOpaqueColor } from "../AidCargoModeHandoff/cargoLook/getOpaqueColor";
-import { HandoverAcknowledgement } from "./HandoverAcknowledgement/HandoverAcknowledgement";
 import { HANDOVER_LABEL_SIZE } from "./handoverLabels.constants";
+import { getClearColor, LEAST_CONTRAST } from "./handoverLook/getClearColor";
+import { getOpaqueColor } from "./handoverLook/getOpaqueColor";
 import { HandoverMasterReceipt } from "./HandoverMasterReceipt";
 import { HandoverReceiptCopy } from "./HandoverReceiptCopy";
-import { HandoverReceiptHeading } from "./HandoverReceiptHeading";
-import { HandoverReceiptRow } from "./HandoverReceiptRow";
 import type { HandoverReceiptLook } from "./HandoverMasterReceipt";
 import type { Input } from "./RecipientConfirmedHandover.schema";
 import type { ReactNode } from "react";
@@ -24,7 +19,10 @@ type Props = {
   confirmedAt: number;
 };
 
-const COPY_FRAME = 128;
+/** First frame with the two copies. */
+const COPIES_CUE = 128;
+/** The copies read clearly from here on. */
+const COPIES_CLEAR = 132;
 
 function useReceiptLook(accent: string): HandoverReceiptLook {
   const tokens = GraphicThemeHooks.useGraphicTokens();
@@ -89,7 +87,7 @@ function HandoverReceiptCopies({
           }}
           text={input.receiptLabels[field]}
           x={x + 4}
-          y={450}
+          y={457}
           width={120}
           bottom={503}
           fontSize={HANDOVER_LABEL_SIZE}
@@ -113,23 +111,33 @@ export function HandoverReceipt({
 }: Readonly<Props>): ReactNode {
   const look = useReceiptLook(accent);
   const { paper, countInk, strokeWidth, container } = look;
+  const motion = GraphicThemeHooks.useGraphicMotion();
+  // The fade is under way on the cue frame, so the copies show at once.
+  const copiesOpacity = getSteadyProgress({
+    frame,
+    from: COPIES_CUE - 2,
+    to: COPIES_CLEAR,
+    easing: getLandingEasingFromCurve(motion.reveal.easing),
+  });
   return (
     <g>
       <HandoverMasterReceipt
         look={look}
         {...{ input, frame, received, confirmedAt }}
       />
-      {frame >= COPY_FRAME ? (
-        <HandoverReceiptCopies
-          {...{
-            input,
-            received,
-            paper,
-            ink: countInk,
-            strokeWidth,
-            left: container.left,
-          }}
-        />
+      {frame >= COPIES_CUE ? (
+        <g opacity={copiesOpacity} data-receipt-copies>
+          <HandoverReceiptCopies
+            {...{
+              input,
+              received,
+              paper,
+              ink: countInk,
+              strokeWidth,
+              left: container.left,
+            }}
+          />
+        </g>
       ) : null}
     </g>
   );

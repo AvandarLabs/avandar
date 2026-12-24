@@ -33,7 +33,7 @@ export function HandoverRecipient({
         <SteadyShape
           shape={{
             kind: "path",
-            d: `M${x} ${y} L${x - 12} ${handY + 9} L${handX} ${handY}`,
+            d: `M${x} ${y} L${(x + handX) / 2} ${(y + handY) / 2 + 6} L${handX} ${handY}`,
           }}
           profile={tokens.sketch.shape}
           fill="none"

@@ -5,6 +5,9 @@ import type { ReactNode } from "react";
 
 type Props = { accent: string };
 
+/** The recipient stands between the mat and the basket. */
+const MAT = { x: 351, width: 92 } as const;
+
 /** A low mat between the delivery shelf and the open-sided basket. */
 export function HandoverFurniture({ accent }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
@@ -12,9 +15,10 @@ export function HandoverFurniture({ accent }: Readonly<Props>): ReactNode {
   return (
     <>
       <SteadyRect
-        x={351}
+        data-counting-mat={MAT.x + MAT.width}
+        x={MAT.x}
         y={142}
-        width={146}
+        width={MAT.width}
         height={321}
         rx={scales.corner(tokens.corner.cell)}
         fill={tokens.color.elevated}

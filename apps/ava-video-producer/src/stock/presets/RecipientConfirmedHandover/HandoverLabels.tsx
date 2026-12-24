@@ -16,7 +16,7 @@ type LabelSlot = [
 const LABEL_SLOTS = {
   caption: [40, 34, 880, 56, 16, 2],
   delivery: [40, 66, 287, 92, 14, 3],
-  recipient: [362, 66, 310, 92, 14, 3],
+  recipient: [440, 66, 240, 92, 14, 3],
   shelf: [40, 123, 286, 145, HANDOVER_LABEL_SIZE, 3],
   basket: [484, 109, 190, 133, HANDOVER_LABEL_SIZE, 5],
 } satisfies Record<string, LabelSlot>;

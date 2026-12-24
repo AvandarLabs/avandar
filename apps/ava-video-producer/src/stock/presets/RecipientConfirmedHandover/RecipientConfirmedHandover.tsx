@@ -2,11 +2,6 @@ import { getSteadyProgress } from "../../primitives/getSteadyProgress/getSteadyP
 import { PersonGlyph } from "../../primitives/PersonGlyph/PersonGlyph";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import {
-  getClearColor,
-  LEAST_CONTRAST,
-} from "../AidCargoModeHandoff/cargoLook/getClearColor";
-import { getOpaqueColor } from "../AidCargoModeHandoff/cargoLook/getOpaqueColor";
-import {
   getHandoverSchedule,
   HANDOVER_COMPARE,
   HANDOVER_OPEN,
@@ -14,6 +9,8 @@ import {
 import { HandoverFurniture } from "./HandoverFurniture";
 import { HandoverGoodsRow } from "./HandoverGoodsRow/HandoverGoodsRow";
 import { HandoverLabels } from "./HandoverLabels";
+import { getClearColor, LEAST_CONTRAST } from "./handoverLook/getClearColor";
+import { getOpaqueColor } from "./handoverLook/getOpaqueColor";
 import { HandoverReceipt } from "./HandoverReceipt";
 import { HandoverRecipient } from "./HandoverRecipient";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
@@ -88,6 +85,7 @@ export function RecipientConfirmedHandover({
         color={tokens.color.accentAlt}
       />
       <HandoverFurniture accent={accent} />
+      <HandoverRecipient {...{ selections, frame, accent }} />
       {input.contents.map((content, index) => {
         return (
           <HandoverGoodsRow
@@ -97,7 +95,6 @@ export function RecipientConfirmedHandover({
           />
         );
       })}
-      <HandoverRecipient {...{ selections, frame, accent }} />
       <HandoverReceipt {...{ input, frame, accent, received, confirmedAt }} />
     </g>
   );

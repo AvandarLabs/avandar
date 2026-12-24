@@ -2,6 +2,7 @@ import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
 import { StockRect } from "../../../primitives/StockRect";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getHandoverPositionFromInputAndFrame } from "../getHandoverPositionFromInputAndFrame";
+import { getShelfSlot } from "../getHandoverSchedule";
 import { HANDOVER_SYMBOLS } from "../handoverSymbols.constants";
 import { UnitCard } from "./UnitCard";
 import type { getHandoverSchedule } from "../getHandoverSchedule";
@@ -33,6 +34,7 @@ export function HandoverUnit({
     frame,
     contentIndex,
     unitIndex,
+    shelfSlot: getShelfSlot({ content, unitIndex }),
     motion,
   });
   const waiting = travel === 0;

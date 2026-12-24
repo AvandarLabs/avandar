@@ -9,6 +9,7 @@ type GetHandoverPositionFromInputAndFrameOptions = {
   frame: number;
   contentIndex: number;
   unitIndex: number;
+  shelfSlot: number;
   selection: ReturnType<typeof getHandoverSchedule>[number] | undefined;
   motion: VideoMotion;
 };
@@ -18,6 +19,7 @@ export function getHandoverPositionFromInputAndFrame({
   frame,
   contentIndex,
   unitIndex,
+  shelfSlot,
   selection,
   motion,
 }: Readonly<GetHandoverPositionFromInputAndFrameOptions>): {
@@ -25,7 +27,7 @@ export function getHandoverPositionFromInputAndFrame({
   y: number;
   travel: number;
 } {
-  const shelfX = 205 + unitIndex * 37;
+  const shelfX = 205 + shelfSlot * 37;
   const rowY = 184 + contentIndex * 78;
   if (!selection) {
     return { x: shelfX, y: rowY, travel: 0 };
@@ -41,7 +43,7 @@ export function getHandoverPositionFromInputAndFrame({
   const lower = Math.max(0, (travel - 0.82) / 0.18);
   return {
     x: Motion.mix({ t: across, from: shelfX, to: 638 - unitIndex * 32 }),
-    y: rowY - 38 * (lift - lower),
+    y: rowY - 20 * (lift - lower),
     travel,
   };
 }

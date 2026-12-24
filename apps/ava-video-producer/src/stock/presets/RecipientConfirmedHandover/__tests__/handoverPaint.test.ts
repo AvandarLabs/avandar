@@ -2,12 +2,12 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { getDrawnStockPaintFromMarkup } from "../../../../../tests/helpers/getDrawnStockPaintFromMarkup/getDrawnStockPaintFromMarkup";
 import { makeStockTextExtremes } from "../../../../../tests/helpers/stockThemeExtremes/stockThemeExtremes";
-import { getOpaqueColor } from "../../AidCargoModeHandoff/cargoLook/getOpaqueColor";
 import { getPaintedContrast } from "../../PrivateCaseConversation/__tests__/getPaintedContrast";
 import {
   makeClassicTheme,
   makePresetStage,
 } from "../../PrivateCaseConversation/__tests__/makePresetStage";
+import { getOpaqueColor } from "../handoverLook/getOpaqueColor";
 import { RecipientConfirmedHandover } from "../RecipientConfirmedHandover";
 import { DENSE_INPUT, fixtures } from "../RecipientConfirmedHandover.fixtures";
 import { inputSchema } from "../RecipientConfirmedHandover.schema";
@@ -60,6 +60,72 @@ const STAGE = makePresetStage({
   ],
 });
 
+type Box = { left: number; right: number; top: number; bottom: number };
+
+function _doBoxesMeet({
+  first,
+  second,
+}: Readonly<{ first: Box; second: Box }>): boolean {
+  return (
+    first.left < second.right &&
+    second.left < first.right &&
+    first.top < second.bottom &&
+    second.top < first.bottom
+  );
+}
+
+/** Every unit's painted card, with its 4-unit outline. */
+function _getUnits(
+  markup: string,
+): Array<Box & { key: string; owner: string }> {
+  return [
+    ...markup.matchAll(
+      /<g data-good="([^"]*)" data-unit="([^"]*)" data-owner="([^"]*)" data-x="([^"]*)" data-y="([^"]*)"/g,
+    ),
+  ].map(([, good, unit, owner, unitX, unitY]) => {
+    const [x, y] = [Number(unitX), Number(unitY)];
+    return {
+      key: `${good}:${unit}`,
+      owner,
+      left: x - 14,
+      right: x + 14,
+      top: y - 16,
+      bottom: y + 16,
+    };
+  });
+}
+
+/** Shoulder, elbow and hand. */
+function _getArm(markup: string): number[][] {
+  const arm = markup.match(/data-recipient-arm[^>]*><path[^>]*\sd="([^"]+)"/);
+  assert.ok(arm);
+  return [...arm[1].matchAll(/[ML]([^ ]+) ([^ ML]+)/g)].map(([, x, y]) => {
+    return [Number(x), Number(y)];
+  });
+}
+
+/** Walks along the path in short steps and looks for a point in the box. */
+function _doesPathCross({
+  path,
+  box,
+}: Readonly<{ path: number[][]; box: Box }>): boolean {
+  return path.slice(1).some(([x, y], index) => {
+    const [fromX, fromY] = path[index];
+    return Array.from({ length: 101 }, (_, step) => {
+      return step / 100;
+    }).some((share) => {
+      const pointX = fromX + share * (x - fromX);
+      const pointY = fromY + share * (y - fromY);
+      return (
+        pointX > box.left &&
+        pointX < box.right &&
+        pointY > box.top &&
+        pointY < box.bottom
+      );
+    });
+  });
+}
+
 function _assertClearText(markup: string): void {
   const { texts } = getDrawnStockPaintFromMarkup(markup);
   texts.forEach((first, index) => {
@@ -99,7 +165,7 @@ STAGE.themeNames.forEach((themeName) => {
           (markup.match(/data-owner="basket"/g) ?? []).length,
           index + Number(sample > 0),
         );
-        assert.match(markup, /data-recipient-body="454"/);
+        assert.match(markup, /data-recipient-body="480"/);
       });
     });
     assert.doesNotMatch(draw(111.75), /data-acknowledgement/);
@@ -183,5 +249,70 @@ test("the printed count clears contrast against its paper under built-in and lig
         assert.ok(ratio >= 4.5, `${themeName}: ${ratio}`);
       });
     });
+  });
+});
+
+test("the recipient's arm clears every waiting unit and the carried unit clears the words and the delivery worker", () => {
+  fixtures.forEach(({ input }) => {
+    const chosen = input.contents.flatMap(({ id, selectedUnits }) => {
+      return Array.from({ length: selectedUnits }, (_, unit) => {
+        return `${id}:${unit}`;
+      });
+    });
+    Array.from({ length: 60 * 4 + 1 }, (_, index) => {
+      return 33 + index / 4;
+    }).forEach((frame) => {
+      const markup = STAGE.draw({ input, frame });
+      const units = _getUnits(markup);
+      const arm = _getArm(markup);
+      const held =
+        chosen[Math.min(chosen.length - 1, Math.floor((frame - 33) / 12))];
+      units.forEach((unit) => {
+        // The hand touches one unit, from its reach until it lets go.
+        assert.ok(
+          unit.key === held || !_doesPathCross({ path: arm, box: unit }),
+          `f${frame}: arm ${JSON.stringify(arm)} strikes ${JSON.stringify(unit)}`,
+        );
+        if (unit.owner !== "mat") {
+          return;
+        }
+        [
+          ...getDrawnStockPaintFromMarkup(markup).texts,
+          { label: "worker", left: 328, right: 362, top: 98, bottom: 134 },
+        ].forEach((other) => {
+          assert.ok(
+            !_doBoxesMeet({ first: unit, second: other }),
+            `f${frame}: unit ${JSON.stringify(unit)} strikes ${other.label}`,
+          );
+        });
+      });
+    });
+  });
+});
+
+test("the recipient stands between the mat and the basket, under their own label", () => {
+  const markup = STAGE.draw({ input: fixtures[0].input, frame: 28 });
+  const body = Number(markup.match(/data-recipient-body="([^"]+)"/)![1]);
+  const mat = markup.match(/data-counting-mat="([^"]+)"/);
+  assert.ok(mat);
+  assert.ok(body - 10 > Number(mat[1]) && body + 10 < 520);
+  const label = getDrawnStockPaintFromMarkup(markup).texts.find((text) => {
+    return text.label === "Household representative";
+  });
+  // The delivery worker's bag ends at 362.
+  assert.ok(label && label.left > 362 && label.left < body);
+});
+
+test("the mark and the copies are already visible on their cue frames", () => {
+  const { input } = fixtures[0];
+  (
+    [
+      [112, /<g opacity="([^"]+)" data-acknowledgement/],
+      [128, /<g opacity="([^"]+)" data-receipt-copies/],
+    ] as const
+  ).forEach(([cue, pattern]) => {
+    assert.doesNotMatch(STAGE.draw({ input, frame: cue - 0.25 }), pattern);
+    const cued = STAGE.draw({ input, frame: cue }).match(pattern);
+    assert.ok(cued && Number(cued[1]) > 0.1, `f${cue}: ${cued?.[1]}`);
   });
 });
