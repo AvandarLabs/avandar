@@ -2,6 +2,7 @@ import { useQuery } from "@avandar/query-hooks";
 import {
   assertIsDefined,
   isNullish,
+  makeArrayWithLength,
   promiseMap,
   prop,
   propEq,
@@ -24,9 +25,12 @@ import type { Workspace } from "$/models/Workspace/Workspace";
 const CONFIRMATION_BATCH_SIZE = 100;
 
 /**
- * Deletes the candidates that a new read of the workspace's datasets does not
- * list. Resolves to false, so the caller can try again later, if a read or the
- * deletion fails.
+ * Deletes the local copies of the candidates that a new read of the workspace's
+ * datasets does not list. Candidates are the ids of datasets that have a local
+ * copy but are missing from the dataset list that the app already loaded.
+ *
+ * Called by `useGarbageDatasetCollection`. Resolves to false if a read or the
+ * deletion fails, so that the hook can try again later.
  */
 async function _deleteLocalDatasetsMissingFromServer(
   options: Readonly<{
@@ -35,13 +39,12 @@ async function _deleteLocalDatasetsMissingFromServer(
   }>,
 ): Promise<boolean> {
   const { candidateIds, workspaceId } = options;
-  const batches = Array.from(
-    { length: Math.ceil(candidateIds.length / CONFIRMATION_BATCH_SIZE) },
-    (_, index) => {
-      const start = index * CONFIRMATION_BATCH_SIZE;
-      return candidateIds.slice(start, start + CONFIRMATION_BATCH_SIZE);
-    },
-  );
+  const batches = makeArrayWithLength(
+    Math.ceil(candidateIds.length / CONFIRMATION_BATCH_SIZE),
+  ).map((batchIndex) => {
+    const start = batchIndex * CONFIRMATION_BATCH_SIZE;
+    return candidateIds.slice(start, start + CONFIRMATION_BATCH_SIZE);
+  });
   try {
     // Naming the ids gives each read a URL unlike the list query's, so the web
     // app's service worker cannot answer it with its cached copy of that list.
@@ -68,9 +71,10 @@ async function _deleteLocalDatasetsMissingFromServer(
 
 /**
  * Cleans up leftover local datasets of the current workspace: local copies of
- * datasets it no longer holds. Ids missing from the cached dataset list are
- * only candidates, because that list can lack a saved dataset, so a second
- * read confirms them. It stops once a confirming read and its deletions work.
+ * datasets that the workspace no longer lists for the current user.
+ *
+ * Called by `useSyncLocalDatasets`, so that these copies do not stay in local
+ * storage (IndexedDB) after their datasets are gone.
  */
 function useGarbageDatasetCollection(): void {
   const workspace = useCurrentWorkspace();
@@ -100,17 +104,19 @@ function useGarbageDatasetCollection(): void {
         localDatasets.map(prop("datasetId")),
         allWorkspaceDatasets.map(prop("id")),
       );
-      if (extraDatasetIds.length === 0) {
-        return;
+      if (extraDatasetIds.length > 0) {
+        // These ids are only candidates for deletion, because the loaded
+        // dataset list can lack a saved dataset. A second read has to confirm
+        // that they are missing before their local copies are deleted.
+        _deleteLocalDatasetsMissingFromServer({
+          candidateIds: extraDatasetIds,
+          workspaceId: workspace.id,
+        }).then((isCleanedUp) => {
+          if (isCleanedUp) {
+            setIsGarbageCollectionDone(true);
+          }
+        });
       }
-      _deleteLocalDatasetsMissingFromServer({
-        candidateIds: extraDatasetIds,
-        workspaceId: workspace.id,
-      }).then((isCleanedUp) => {
-        if (isCleanedUp) {
-          setIsGarbageCollectionDone(true);
-        }
-      });
     },
     [
       allWorkspaceDatasets,

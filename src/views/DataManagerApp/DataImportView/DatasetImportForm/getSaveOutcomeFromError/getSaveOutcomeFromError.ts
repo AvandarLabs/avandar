@@ -19,10 +19,12 @@ const UNCERTAIN_CODES: ReadonlySet<string> = new Set([
 
 function _getDatabaseCode(error: unknown): string | undefined {
   const cause = error instanceof Error ? error.cause : undefined;
-  if (typeof cause !== "object" || cause === null || !("code" in cause)) {
-    return undefined;
-  }
-  return typeof cause.code === "string" ? cause.code : undefined;
+  return typeof cause === "object" &&
+    cause !== null &&
+    "code" in cause &&
+    typeof cause.code === "string"
+    ? cause.code
+    : undefined;
 }
 
 /**
