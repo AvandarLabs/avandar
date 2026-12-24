@@ -17,9 +17,6 @@ export function DuplicateGroupMarks({
   review,
 }: Readonly<Props>): ReactNode {
   const { input, compared, accent, reached } = review;
-  const cards = review.cards.filter((card) => {
-    return card.groupIndex === groupIndex;
-  });
   if (input.finalView === "comparison-pair") {
     return compared > 0 ? (
       <DuplicateValueRail
@@ -35,7 +32,9 @@ export function DuplicateGroupMarks({
   return input.groups[groupIndex].retainedId === null ? undefined : (
     <DuplicateAlternativesLabel
       labels={input.labels}
-      cards={cards}
+      cards={review.cards.filter((card) => {
+        return card.groupIndex === groupIndex;
+      })}
       opacity={review.named}
     />
   );

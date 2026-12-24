@@ -4,7 +4,7 @@ import { VALUE_ROW, type DuplicateCard } from "./getDuplicateCardsFromProgress";
 import type { ReactNode } from "react";
 
 type Props = {
-  /** One group's cards from the first to the last, side by side. */
+  /** One group's cards from the first to the last, from left to right. */
   cards: readonly DuplicateCard[];
   /** From 0 to 1, until it has reached the end of the last value. */
   reached: number;
@@ -14,6 +14,39 @@ type Props = {
 
 /** How far under the values it runs, over the records' IDs. */
 const DISTANCE = 3;
+
+/**
+ * The rail along a row of cards as far as it has come, with a short arm up to
+ * the end of each value. It changes its height between two cards.
+ */
+function _getRailPath({
+  cards,
+  reached,
+}: Readonly<Pick<Props, "cards" | "reached">>): string {
+  const start = cards[0].x + 1;
+  const last = cards[cards.length - 1];
+  const end = start + (last.x + last.width - 1 - start) * reached;
+  const parts = cards
+    .map(({ x, y, width }, index) => {
+      const before = cards[index - 1];
+      return {
+        turn: before ? (before.x + before.width + x) / 2 : start,
+        line: y + VALUE_ROW.top + VALUE_ROW.height + DISTANCE,
+        arm: x + width - 1,
+      };
+    })
+    .filter(({ turn }) => {
+      return turn <= end;
+    });
+  const steps = parts.map(({ turn, line }) => {
+    return `H${turn}V${line}`;
+  });
+  const arms = parts.flatMap(({ arm, line }) => {
+    return arm <= end ? [`M${arm} ${line}v${-DISTANCE}`] : [];
+  });
+  const from = `M${start} ${parts[0].line - DISTANCE}`;
+  return [from, ...steps, `H${end}`, ...arms].join("");
+}
 
 /**
  * Joins the values of a row of cards, from the first card's to the last one's.
@@ -26,30 +59,10 @@ export function DuplicateValueRail({
   accent,
 }: Readonly<Props>): ReactNode {
   const { sketch } = GraphicThemeHooks.useGraphicTokens();
-  const [{ x, y, width, group }] = cards;
-  const last = cards[cards.length - 1];
-  const start = x + 1;
-  const end = start + (last.x + width - 1 - start) * reached;
-  const top = y + VALUE_ROW.top + VALUE_ROW.height;
-  const arms = cards
-    .map((card) => {
-      return card.x + width - 1;
-    })
-    .filter((arm) => {
-      return arm <= end;
-    });
   return (
-    <g data-comparison-ruler={group.id} opacity={opacity}>
+    <g data-comparison-ruler={cards[0].group.id} opacity={opacity}>
       <SteadyShape
-        shape={{
-          kind: "path",
-          d: [
-            `M${start} ${top}v${DISTANCE}H${end}`,
-            ...arms.map((arm) => {
-              return `M${arm} ${top + DISTANCE}v${-DISTANCE}`;
-            }),
-          ].join(""),
-        }}
+        shape={{ kind: "path", d: _getRailPath({ cards, reached }) }}
         profile={sketch.shape}
         stroke={accent}
       />

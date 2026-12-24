@@ -7,13 +7,13 @@ export type DuplicateSpan = { from: number; to: number };
 export type DuplicateSchedule = {
   /** The titles, the group names and each row of cards come in. */
   entering: DuplicateSpan[];
-  /** The cards of a group line up, so their values stand in one column. */
+  /** The cards of a group take the places they are compared in. */
   aligning: DuplicateSpan;
   /** A bracket or a rail joins the values of a group. */
   comparing: DuplicateSpan;
   /** The outcome shows: border, role and paint order. The bracket leaves. */
   deciding: DuplicateSpan;
-  /** Alternatives close in behind the retained card. */
+  /** Alternatives close in, or the cards of a pair come into a level row. */
   folding: DuplicateSpan;
   /** The closed alternatives get their name. */
   naming: DuplicateSpan;

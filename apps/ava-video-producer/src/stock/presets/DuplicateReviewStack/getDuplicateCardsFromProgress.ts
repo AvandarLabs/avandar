@@ -15,7 +15,7 @@ export type DuplicateProgress = {
   aligned: number;
   /** Whether the authored outcome shows. */
   isDecided: boolean;
-  /** From 0 to 1, until the alternatives have closed in. */
+  /** From 0 to 1, until the alternatives closed in or a row is level. */
   folded: number;
 };
 
@@ -54,6 +54,14 @@ const PAIR = { left: 30, top: 192, step: 300, groupStep: 240, width: 296 };
 const FRAME_WIDTH = { column: 432, row: 904 };
 /** How far each closed alternative sticks out under the one before it. */
 const TAB = { across: 12, down: 28 };
+/**
+ * The stairs a row of the pair view stands on while it is compared: how far
+ * its last card is over the first one, under the group's name, and how much
+ * farther apart the cards are for each of the three that is not there.
+ */
+const STAIRS = { height: 40, gap: 150 };
+/** The most records a group has. */
+const MOST_RECORDS = 3;
 /** How far each card is out of line before the values are compared. */
 const OUT_OF_LINE = 8;
 
@@ -95,9 +103,21 @@ function _getStackedBox({
 }
 
 /**
- * The cards of the pair view stand side by side all the time, so none of them
- * ever passes another and each has free space for its role. The others stand
- * in columns until the alternatives close in.
+ * How far a card of the pair view is from its place in the level row, on the
+ * stairs it is compared on. No card stands over or under another one there or
+ * on its way, so its role always has free space right under it.
+ */
+function _getStair({ group, index }: CardPlace): Pick<DuplicateBox, "x" | "y"> {
+  const numRecords = group.records.length;
+  return {
+    x: index * STAIRS.gap * (MOST_RECORDS - numRecords),
+    y: (-index * STAIRS.height) / Math.max(1, numRecords - 1),
+  };
+}
+
+/**
+ * The cards of the pair view stand on stairs and come down into a level row.
+ * The others stand in columns until the alternatives close in.
  */
 function _getBox({
   card,
@@ -112,9 +132,11 @@ function _getBox({
   const place = getDuplicateGroupPlace({ input, groupIndex });
   const shift = (1 - aligned) * index * OUT_OF_LINE;
   if (input.finalView === "comparison-pair") {
+    const stair = _getStair(card);
+    const left = 1 - folded;
     return {
-      x: place.x + index * PAIR.step,
-      y: place.y + shift,
+      x: place.x + index * PAIR.step + stair.x * left,
+      y: place.y + stair.y * left + shift,
       width: PAIR.width,
       height: CARD_HEIGHT,
     };

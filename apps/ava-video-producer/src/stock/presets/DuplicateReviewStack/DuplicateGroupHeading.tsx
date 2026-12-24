@@ -20,7 +20,8 @@ export function DuplicateGroupHeading({
 }: Readonly<Props>): ReactNode {
   const { color, sketch } = GraphicThemeHooks.useGraphicTokens();
   const { input } = review;
-  const { x, y, width } = getDuplicateGroupPlace({ input, groupIndex });
+  const place = getDuplicateGroupPlace({ input, groupIndex });
+  const { x, y, width } = place;
   const slotId = `groups.${groupIndex}.label`;
   return (
     <g>
@@ -40,8 +41,7 @@ export function DuplicateGroupHeading({
       <DuplicateGroupStatus
         groupIndex={groupIndex}
         review={review}
-        x={x}
-        y={y - 22}
+        place={place}
       />
     </g>
   );

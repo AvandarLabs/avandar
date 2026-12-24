@@ -28,7 +28,10 @@ export type DuplicateReview = {
   entered: number[];
   /** Every card from the back to the front. */
   cards: DuplicateCard[];
-  /** The cards as they are compared, in the input's order. */
+  /**
+   * The cards the comparing line joins, in the input's order. Those of a stack
+   * stay where they are compared, those of a pair are where they show.
+   */
   comparedCards: DuplicateCard[];
   /** From 0 to 1, until the bracket has reached the last value. */
   reached: number;
@@ -86,7 +89,11 @@ export function useDuplicateReview({
     cards,
     comparedCards: getDuplicateCardsFromProgress({
       input,
-      progress: { aligned, folded: 0, isDecided: false },
+      progress: {
+        aligned,
+        folded: input.finalView === "comparison-pair" ? folded : 0,
+        isDecided: false,
+      },
     }),
     reached: getTravel(schedule.comparing),
     folded,

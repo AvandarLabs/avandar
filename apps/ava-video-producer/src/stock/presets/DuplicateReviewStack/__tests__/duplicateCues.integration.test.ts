@@ -22,6 +22,7 @@ import {
   makeElement,
   PAIRS,
   readFrame,
+  readPlaces,
   STACKS,
   themeNames,
   type Card,
@@ -72,7 +73,7 @@ test("nothing tells the retained record apart before f71", () => {
   });
 });
 
-test("every value stands in one row of its card, in line from f42", () => {
+test("every value stands in one row of its card, in one column of a stack", () => {
   INPUT_NAMES.filter((name) => {
     return name !== "minimum";
   }).forEach((name) => {
@@ -83,9 +84,8 @@ test("every value stands in one row of its card, in line from f42", () => {
           return group === id;
         });
         own.forEach((card) => {
-          // A column has one left edge, a row of the pair view one top.
-          const side = PAIRS.includes(name) ? "top" : "left";
-          assert.equal(card.box[side], own[0].box[side], `${name} f${frame}`);
+          const isInLine = card.box.left === own[0].box.left;
+          assert.equal(isInLine, STACKS.includes(name) || card === own[0]);
           assert.deepEqual(_getValuePlace(card), _getValuePlace(own[0]));
         });
       });
@@ -111,11 +111,15 @@ test("a line joins the first and the last value of a group, f43 to f70", () => {
       const first = own[0].box;
       const last = own[own.length - 1].box;
       // A value's letters reach from about 67 to 78 under its card's top.
-      assert.ok(bracket.top >= first.top + 56, `${name}: ${bracket.top}`);
-      const lowest = first.top + (PAIRS.includes(name) ? 86 : 78);
+      const top = Math.min(first.top, last.top);
+      assert.ok(bracket.top >= top + 56, `${name}: ${bracket.top}`);
+      // The first card of a column is its highest one, of a pair the lowest.
+      const isPair = PAIRS.includes(name);
+      const [high, low] = isPair ? [last, first] : [first, last];
+      const lowest = high.top + (isPair ? 86 : 78);
       assert.ok(bracket.top <= lowest, `${name}: ${bracket.top}`);
-      assert.ok(bracket.bottom >= last.top + 67, name);
-      assert.ok(bracket.bottom <= last.top + 92, name);
+      assert.ok(bracket.bottom >= low.top + 67, name);
+      assert.ok(bracket.bottom <= low.top + 92, name);
       assert.ok(bracket.left >= first.left - 16, name);
       assert.ok(bracket.right <= last.right, name);
       // In a row it ends with the last value, in a column it stays beside them.
@@ -124,6 +128,29 @@ test("a line joins the first and the last value of a group, f43 to f70", () => {
     });
     getQuarterFrames({ from: 106, to: 110 }).forEach((frame) => {
       assert.deepEqual(_getComparisonInk({ name, frame }), [], name);
+    });
+  });
+});
+
+test("the line of a pair runs under every value, whatever height it is at", () => {
+  PAIRS.forEach((name) => {
+    [69, 74].forEach((frame) => {
+      const { markup } = readFrame({ name, frame });
+      const cards = readPlaces({ name, frame });
+      INPUTS[name].groups.forEach(({ id, records }) => {
+        const [, line] = markup.match(
+          new RegExp(`<g data-comparison-ruler="${id}"[^>]*><path d="([^"]*)"`),
+        )!;
+        const heights = [...line.matchAll(/V([-\d.e]+)/g)].map(([, y]) => {
+          return Number(y);
+        });
+        assert.equal(heights.length, records.length, name);
+        records.forEach((record, index) => {
+          const distance = heights[index] - cards.get(record.id)!.top;
+          // Under a value's letters and over the record's ID.
+          assert.ok(distance > 80 && distance < 90, `${name}: ${distance}`);
+        });
+      });
     });
   });
 });

@@ -57,6 +57,31 @@ function _findRole({
   });
 }
 
+/** An open group of a pair says so in full, whatever its cards do. */
+function _assertOpenStatusIsWhole({
+  name,
+  frame,
+  texts,
+}: Readonly<{
+  name: InputName;
+  frame: number;
+  texts: DuplicateFrame["texts"];
+}>): void {
+  const { groups, labels } = INPUTS[name];
+  const numOpen = groups.filter(({ retainedId }) => {
+    return retainedId === null;
+  }).length;
+  // Every label of the dense input reads the same, so its role is told apart
+  // by where it stands: in the heading, on the line of the group's name.
+  const found = texts.filter(({ label, pieces, left }) => {
+    return label === labels.unresolved && pieces.length === 1 && left > 470;
+  });
+  const inHeadings = found.filter(({ lines }) => {
+    return [142, 382].includes(lines[0].baselineY ?? 0);
+  });
+  assert.equal(inHeadings.length, frame >= 71 ? numOpen : 0, name);
+}
+
 [...new Set([...MOTION_THEMES, "clear-colors", "widest-tracking-classic"])]
   .sort()
   .forEach((themeName) => {
@@ -68,6 +93,7 @@ function _findRole({
       PAIRS.forEach((name) => {
         [70.75, ...frames].forEach((frame) => {
           const { cards, texts } = readFrame({ name, frame, themeName });
+          _assertOpenStatusIsWhole({ name, frame, texts });
           _getRoleRows({ name, cards }).forEach(({ card, role }) => {
             const found = _findRole({ texts, card, role });
             const place = `${name} f${frame}: ${card.id}`;

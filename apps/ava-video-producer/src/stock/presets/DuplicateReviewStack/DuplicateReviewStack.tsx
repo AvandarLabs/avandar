@@ -15,8 +15,9 @@ export type Props = GraphicProps & {
 
 /**
  * Candidate records are compared as equals. Then the authored outcome shows:
- * the alternatives of a retained record close in behind it, or each card of
- * the pair view gets its role. A group without a choice stays open.
+ * the alternatives of a retained record close in behind it, or the cards of
+ * the pair view get their roles and come into a level row. A group of a stack
+ * without a choice stays open.
  */
 export function DuplicateReviewStack(props: Readonly<Props>): ReactNode {
   const { input } = props;
