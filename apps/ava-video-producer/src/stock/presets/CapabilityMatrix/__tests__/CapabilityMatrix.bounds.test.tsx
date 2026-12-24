@@ -57,7 +57,7 @@ test("every mark stays in its cell, clear of its note", () => {
             note?.querySelector("tspan")?.getAttribute("x") ??
             302 + (column + 1) * width,
         );
-        assert.ok(x - ink.right > 4, `${label}: ${x - ink.right}`);
+        assert.ok(x - ink.right > 6, `${label}: ${x - ink.right}`);
       });
     });
   });
