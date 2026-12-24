@@ -243,6 +243,25 @@ test("hidden grants go after their reason, and nothing else moves", () => {
   });
 });
 
+test("nothing of a hidden grant is left once the best one is traced", () => {
+  timingThemes.forEach((themeName) => {
+    const input = PERMISSION_INPUTS.hidden;
+    ["app", "direct"].forEach((id) => {
+      const mark: [string, string] = ["data-grant-id", id];
+      assert.ok(_findBox({ input, frame: 69, themeName, mark }), themeName);
+      [80, 97, 129, 150].forEach((frame) => {
+        assert.equal(
+          _findBox({ input, frame, themeName, mark }),
+          undefined,
+          `${themeName} ${id} f${frame}`,
+        );
+      });
+    });
+    const mark: [string, string] = ["data-grant-id", "team"];
+    assert.ok(_findBox({ input, frame: 150, themeName, mark }), themeName);
+  });
+});
+
 test("seeking one mounted tree draws what a new tree draws", async (context) => {
   const tree = mountInDom(context);
   const order = [150, 35, 138, 139, 12, 105, 58, 57.75, 179, 0, 74, 120];

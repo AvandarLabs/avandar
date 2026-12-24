@@ -38,9 +38,9 @@ export function GrantCandidate({
         last={PERMISSION_CUES.enterEnd}
         step="entrance"
       >
-        <GrantStem {...{ candidate, y, isJudged }} />
         {hiding === 1 ? undefined : (
           <g opacity={hiding === 0 ? undefined : 1 - hiding}>
+            <GrantStem {...{ candidate, y, isJudged }} />
             {isReplaced ? undefined : (
               <GrantToken {...{ grant, x: candidate.x, y, accent }} />
             )}
