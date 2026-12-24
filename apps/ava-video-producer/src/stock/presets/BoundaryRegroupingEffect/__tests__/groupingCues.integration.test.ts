@@ -8,6 +8,7 @@ import {
   type Ink,
 } from "../../PrivateCaseConversation/__tests__/getPaintedInkFromMarkup";
 import { GROUPING_INPUTS, groupingStage } from "./groupingStage";
+import { listWordOpacities } from "./listWordOpacities";
 import type { Input } from "../BoundaryRegroupingEffect.schema";
 
 const { draw, makeElement, timingThemes } = groupingStage;
@@ -46,6 +47,24 @@ function _getPlacedWords(shot: Shot): string[] {
 
 const FIRST_VALUE = "15 per 100";
 const NEXT_VALUES = ["20 per 100", "10 per 100"];
+
+test("both values of the next table can be read on the frame they come", () => {
+  timingThemes.forEach((themeName) => {
+    const listValues = (frame: number): number[] => {
+      return listWordOpacities(_draw({ frame, themeName }))
+        .filter(({ label }) => {
+          return NEXT_VALUES.includes(label);
+        })
+        .map(({ opacity }) => {
+          return opacity;
+        });
+    };
+    assert.deepEqual(listValues(88.75), [], themeName);
+    const values = listValues(89);
+    assert.equal(values.length, NEXT_VALUES.length, themeName);
+    assert.ok(Math.min(...values) >= 0.9, `${themeName} ${values}`);
+  });
+});
 
 test("squares, their values and the totals are the same on every frame", () => {
   const fixed = [

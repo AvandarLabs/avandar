@@ -1,4 +1,3 @@
-import { CueFadeIn } from "../../primitives/CueFadeIn/CueFadeIn";
 import { RoomyLabel } from "../../primitives/RoomyLabel/RoomyLabel";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { FOOTPRINT_WIDTH, getZoneRooms } from "./getZoneRooms";
@@ -25,7 +24,10 @@ type Props = {
   types: SummaryTypes;
 };
 
-/** A zone's row: which squares it has, and what they add up to. */
+/**
+ * A zone's row: which squares it has, and what they add up to. The next
+ * table's numbers are whole on the first frame they are seen on.
+ */
 export function ZoneSummary(props: Readonly<Props>): ReactNode {
   const { input, zone, grouping, frame, color, emphasis, types } = props;
   const rooms = getZoneRooms({ zone, input });
@@ -50,18 +52,16 @@ export function ZoneSummary(props: Readonly<Props>): ReactNode {
           fieldPath: [...path, "label"],
         }}
       />
-      <CueFadeIn
-        frame={frame}
-        cue={grouping === 0 ? 0 : GROUPING_CUES.nextValues}
-        last={grouping === 0 ? 0 : GROUPING_CUES.settled}
-        step="reveal"
-        data-zone-summary={zone.id}
-        data-records={zone.records}
-        data-population={zone.population}
-        data-value={zone.value}
-      >
-        <ZoneNumbers {...{ rooms, x, types, path }} />
-      </CueFadeIn>
+      {grouping === 0 || frame >= GROUPING_CUES.nextValues ? (
+        <g
+          data-zone-summary={zone.id}
+          data-records={zone.records}
+          data-population={zone.population}
+          data-value={zone.value}
+        >
+          <ZoneNumbers {...{ rooms, x, types, path }} />
+        </g>
+      ) : undefined}
     </g>
   );
 }
