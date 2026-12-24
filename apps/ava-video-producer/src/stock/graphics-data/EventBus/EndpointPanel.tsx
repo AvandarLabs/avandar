@@ -1,5 +1,5 @@
-import { SteadyRect } from "../../primitives/SteadyShape/SteadyRect";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { BusBox } from "./BusBox";
 import type { ReactNode } from "react";
 
 type Props = Readonly<{
@@ -20,7 +20,7 @@ export function EndpointPanel({ box, children }: Props): ReactNode {
   const scales = GraphicThemeHooks.useGraphicShapeScales();
   return (
     <g filter={filter}>
-      <SteadyRect
+      <BusBox
         {...box}
         rx={scales.corner(panel.radius)}
         fill={panel.fill}

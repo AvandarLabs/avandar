@@ -15,6 +15,7 @@ import {
 } from "../../DataPipeline/__tests__/stockDrawing";
 import { getOutlinesFromElement } from "../../SourceMerge/__tests__/paintOutlines";
 import { BUS_INPUTS, readBus } from "./busDrawing";
+import type { StockDrawing } from "../../DataPipeline/__tests__/stockDrawing";
 
 /** How far a hand-drawn outline strays, on top of half its width. */
 const STRAY = 1.5;
@@ -32,15 +33,48 @@ const TRIPS = [
   ];
 });
 
-/** The painted edge of a box straight above or below the middle of an event. */
-function _getEdgeAt({
+/** The ways a browser may paint the curves of a path. */
+const READINGS = ["curved", "straight"] as const;
+type Reading = (typeof READINGS)[number];
+
+/**
+ * The painted lines of a box, read from the markup. Chromium strokes a curve
+ * that bends less than about 0.2% of its length as one straight line, which
+ * moves the long edges of the bus by up to half a unit. So each path is also
+ * read with every curve replaced by a line to its end.
+ */
+function _getLines({
   shape,
+  reading,
+}: Readonly<{ shape: Element; reading: Reading }>): Element[] {
+  if (shape.matches("rect")) {
+    return [shape];
+  }
+  return Array.from(
+    shape.querySelectorAll('path[stroke]:not([stroke="none"])'),
+  ).map((path) => {
+    const line = path.cloneNode() as Element;
+    const pathData = path.getAttribute("d")!;
+    line.setAttribute(
+      "d",
+      reading === "curved"
+        ? pathData
+        : pathData.replace(/C(?:[^A-Za-z]*,){2}/gu, "L"),
+    );
+    return line;
+  });
+}
+
+/** The painted edge of a box straight above or below one place. */
+function _getEdgeAt({
+  lines,
   x,
   side,
-}: Readonly<{ shape: Element; x: number; side: "top" | "bottom" }>): number {
-  const lines = shape.matches("rect")
-    ? [shape]
-    : Array.from(shape.querySelectorAll('path[stroke]:not([stroke="none"])'));
+}: Readonly<{
+  lines: readonly Element[];
+  x: number;
+  side: "top" | "bottom";
+}>): number {
   const crossings = lines.flatMap((line) => {
     const half = Number(line.getAttribute("stroke-width")) / 2;
     const outlines = getOutlinesFromElement({
@@ -60,6 +94,49 @@ function _getEdgeAt({
   return side === "top" ? Math.min(...crossings) : Math.max(...crossings);
 }
 
+/** The bare canvas between one circle of an event and the bus, and its card. */
+function _getClearances({
+  drawing,
+  circle,
+  index,
+  reading,
+}: Readonly<{
+  drawing: StockDrawing;
+  circle: Element;
+  index: number;
+  reading: Reading;
+}>): {
+  bus: number;
+  card: number;
+} {
+  const [cx, cy, r] = ["cx", "cy", "r"].map((name) => {
+    return Number(circle.getAttribute(name));
+  });
+  const [capsule] = drawing.all("[data-bus-capsule]");
+  const [panel] = drawing.all(
+    `[data-bus-endpoint="producers.${index}"] :is(rect, [data-rough-box])`,
+  );
+  const bus = _getLines({ shape: capsule, reading });
+  const card = _getLines({ shape: panel, reading });
+  // Across the whole circle, because a wandering line may slope under it.
+  const gaps = [-0.5, -0.2, -0.05, 0, 0.05, 0.2, 0.5].map((share) => {
+    const x = cx + share * r;
+    const reach = r * Math.sqrt(1 - share ** 2);
+    return {
+      bus: _getEdgeAt({ lines: bus, x, side: "top" }) - (cy + reach),
+      card: cy - reach - _getEdgeAt({ lines: card, x, side: "bottom" }),
+    };
+  });
+  const getLeast = (part: "bus" | "card") => {
+    return Math.min(
+      ...gaps.map((gap) => {
+        return gap[part];
+      }),
+    );
+  };
+  return { bus: getLeast("bus"), card: getLeast("card") };
+}
+
 /** Hand-drawn themes whose lines wander elsewhere than the shared rows. */
 const SEEDED_ROWS = [1, 3, 7, 11].map((seed) => {
   const profile = { roughness: 3, bowing: 10, seed, randomness: 10 };
@@ -69,29 +146,36 @@ const SEEDED_ROWS = [1, 3, 7, 11].map((seed) => {
   });
 });
 
-test("an event leaves its card and lands on the bus as they are drawn", () => {
+test("an event touches the painted bus on its last frame, not before", () => {
   [...THEME_ROWS, ...SEEDED_ROWS].forEach((extreme) => {
     TRIPS.forEach((frames, index) => {
       frames.forEach((frame) => {
         const drawing = readBus({ frame, extreme });
-        const [group] = drawing.all("[data-bus-ingress]");
-        const mark = drawing.ink(group)!;
-        const x = (mark.left + mark.right) / 2;
-        const [capsule] = drawing.all("[data-bus-capsule]");
-        const [card] = drawing.all(
-          `[data-bus-endpoint="producers.${index}"] :is(rect, [data-rough-box])`,
-        );
-        const bus = _getEdgeAt({ shape: capsule, x, side: "top" });
-        const port = _getEdgeAt({ shape: card, x, side: "bottom" });
-        const label = `${extreme.name} f${frame}`;
-        assert.ok(mark.bottom <= bus + 0.05, `${label}: ${mark.bottom - bus}`);
-        assert.ok(mark.top >= port - 0.05, `${label}: ${port - mark.top}`);
-        if (frame === frames.at(-1)) {
-          assert.ok(bus - mark.bottom < 0.05, `${label}: short of the bus`);
-        }
-        if (frame === frames[0]) {
-          assert.ok(mark.top - port < 0.05, `${label}: off its card`);
-        }
+        // The halo comes first, while there is room for one.
+        const [dot, ...halos] = drawing
+          .all("[data-bus-ingress] circle")
+          .reverse();
+        // Lines without a curve can only be painted one way.
+        const hasCurves = drawing
+          .all("[data-bus-capsule] path, [data-bus-endpoint] path")
+          .some((path) => {
+            return path.getAttribute("d")!.includes("C");
+          });
+        READINGS.slice(hasCurves ? 0 : 1).forEach((reading) => {
+          const where = { drawing, index, reading };
+          const gap = _getClearances({ ...where, circle: dot });
+          const label =
+            `${extreme.name} f${frame} ${reading}: ` +
+            `${gap.bus} over the bus, ${gap.card} under the card`;
+          const isLast = frame === frames.at(-1);
+          assert.ok(isLast ? Math.abs(gap.bus) < 0.01 : gap.bus > 0.01, label);
+          const isFirst = frame === frames[0];
+          assert.ok(isFirst ? Math.abs(gap.card) < 0.01 : gap.card > 0, label);
+          halos.forEach((circle) => {
+            const room = _getClearances({ ...where, circle });
+            assert.ok(Math.min(room.bus, room.card) > -0.01, `${label}, halo`);
+          });
+        });
       });
     });
   });

@@ -1,7 +1,7 @@
 import { Eyebrow } from "../../graphics-common/Eyebrow";
-import { SteadyRect } from "../../primitives/SteadyShape/SteadyRect";
 import { SteadyShape } from "../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { BusBox } from "./BusBox";
 import { BUS_CORNER, BUS_FILL_ALPHA, CAPSULE } from "./EventBus.constants";
 import { useBusEntrance } from "./useBusEntrance";
 import { useBusLines } from "./useBusLines";
@@ -28,7 +28,7 @@ export function BusTrack({ frame, heading, accent }: Props): ReactNode {
       >
         {heading}
       </Eyebrow>
-      <SteadyRect
+      <BusBox
         {...CAPSULE}
         rx={shapes.corner(BUS_CORNER)}
         fill={accent}
