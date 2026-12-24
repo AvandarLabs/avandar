@@ -1,8 +1,12 @@
 import { FitText } from "../../primitives/FitText/FitText";
+import { SteadyRect } from "../../primitives/SteadyShape/SteadyRect";
 import { StockRect } from "../../primitives/StockRect";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { DashboardWidgetContent } from "./DashboardWidgetContent";
-import { getWidgetRectFromInput } from "./getWidgetRectFromInput";
+import {
+  FEATURE_CONTACT,
+  getWidgetRectFromInput,
+} from "./getWidgetRectFromInput";
 import type { TextFitContainer } from "../../textFit/textFit.types";
 import type { Input } from "./DashboardSlotAssembly.schema";
 import type { ReactNode } from "react";
@@ -14,7 +18,8 @@ type WidgetPanelStyle = {
   strokeWidth: number;
 };
 type WidgetPanelGeometry = {
-  panel: ReturnType<typeof getWidgetRectFromInput> & WidgetPanelStyle;
+  panel: Omit<ReturnType<typeof getWidgetRectFromInput>, "minimumHeight"> &
+    WidgetPanelStyle;
   title: WidgetTitle;
   content: WidgetContent;
   container: TextFitContainer;
@@ -78,7 +83,7 @@ function _getWidgetPanelGeometry({
   scales,
   motion,
 }: Readonly<GetWidgetPanelGeometryOptions>): WidgetPanelGeometry {
-  const rect = getWidgetRectFromInput({
+  const { minimumHeight, ...rect } = getWidgetRectFromInput({
     input,
     widgetId: widget.id,
     frame,
@@ -88,28 +93,65 @@ function _getWidgetPanelGeometry({
   const compact = input.layout === "feature-left" ? !featured : featured;
   const panel = {
     ...rect,
-    rx: scales.corner(tokens.corner.cell),
-    fill: tokens.color.surface,
-    stroke: featured ? accent : tokens.color.line,
-    strokeWidth: scales.stroke(
-      featured ? tokens.stroke.default : tokens.stroke.outline,
-    ),
+    ..._getPanelStyle({
+      tokens,
+      scales,
+      highlight: featured && frame >= FEATURE_CONTACT,
+      accent,
+    }),
   };
-  const title = _createWidgetTitleFromGeometry({ widget, rect, compact });
-  const content = _createWidgetContentFromGeometry({
-    widget,
-    rect,
-    compact,
-    accent,
-  });
-  const container = _getPanelBox(panel);
   return {
     panel,
-    title,
-    content,
-    container,
+    title: _createWidgetTitleFromGeometry({ widget, rect, compact }),
+    content: _createWidgetContentFromGeometry({
+      widget,
+      rect,
+      compact,
+      accent,
+    }),
+    container: _getPanelBox({ ...panel, height: minimumHeight }),
     hasRoughBox: Boolean(tokens.sketch.box.roughness),
   };
+}
+
+function _getPanelStyle({
+  tokens,
+  scales,
+  highlight,
+  accent,
+}: Readonly<
+  Pick<GetWidgetPanelGeometryOptions, "tokens" | "scales" | "accent"> & {
+    highlight: boolean;
+  }
+>): WidgetPanelStyle {
+  return {
+    rx: scales.corner(tokens.corner.cell),
+    fill: tokens.color.surface,
+    stroke: highlight ? accent : tokens.color.line,
+    strokeWidth: Math.min(4, scales.stroke(tokens.stroke.outline)),
+  };
+}
+
+function _PanelOutline({
+  panel,
+  rough,
+}: Readonly<{
+  panel: WidgetPanelGeometry["panel"];
+  rough: boolean;
+}>): ReactNode {
+  const inset = panel.strokeWidth / 2 + (rough ? 1.5 : 0);
+  return (
+    <SteadyRect
+      x={panel.x + inset}
+      y={panel.y + inset}
+      width={panel.width - 2 * inset}
+      height={panel.height - 2 * inset}
+      rx={Math.max(0, panel.rx - inset)}
+      fill="none"
+      stroke={panel.stroke}
+      strokeWidth={panel.strokeWidth}
+    />
+  );
 }
 
 /** Builds the title layout while keeping the authored fixed font size. */
@@ -119,7 +161,7 @@ function _createWidgetTitleFromGeometry({
   compact,
 }: Readonly<{
   widget: Input["widgets"][number];
-  rect: ReturnType<typeof getWidgetRectFromInput>;
+  rect: Omit<WidgetPanelGeometry["panel"], keyof WidgetPanelStyle>;
   compact: boolean;
 }>): WidgetTitle {
   return {
@@ -142,7 +184,7 @@ function _createWidgetContentFromGeometry({
   accent,
 }: Readonly<{
   widget: Input["widgets"][number];
-  rect: ReturnType<typeof getWidgetRectFromInput>;
+  rect: Omit<WidgetPanelGeometry["panel"], keyof WidgetPanelStyle>;
   compact: boolean;
   accent: string;
 }>): WidgetContent {
@@ -174,16 +216,16 @@ export function DashboardWidgetPanel(options: Readonly<Props>): ReactNode {
       scales,
       motion,
     });
+  const { stroke: _stroke, strokeWidth: _strokeWidth, ...fillRect } = panel;
   return (
-    <g
-      data-widget-panel={widget.id}
-      opacity={motion.reveal(frame, 12 + index * motion.stagger.list)}
-    >
+    <g data-widget-panel={widget.id} opacity={Number(frame >= 12)}>
       <StockRect
         data-widget={widget.id}
         data-widget-kind={widget.kind}
-        {...panel}
+        {...fillRect}
+        stroke="none"
       />
+      <_PanelOutline panel={panel} rough={hasRoughBox} />
       <FitText
         {...title}
         fit={{
