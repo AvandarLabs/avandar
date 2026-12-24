@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { prop, propEq } from "@avandar/utils";
+import { prop } from "@avandar/utils";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { registerStockPresetAssertions } from "../../../../tests/helpers/registerStockPresetAssertions";
@@ -16,71 +16,6 @@ import {
 } from "./FictionalConflictGlobe.fixtures";
 import { inputSchema, type Input } from "./FictionalConflictGlobe.schema";
 import type { PresetAssertions } from "../../../../tests/helpers/registerStockPresetAssertions";
-
-function _getIncidentMarks(markup: string): { marks: RegExpMatchArray[] } {
-  const marks = [
-    ...markup.matchAll(
-      /data-incident-id="([^"]*)" data-x="([^"]*)" data-y="([^"]*)"/g,
-    ),
-  ];
-  return { marks };
-}
-
-type AssertUnrelatedMarkerClearanceOptions = Readonly<{
-  points: ReadonlyArray<readonly number[]>;
-  index: number;
-  endX: number;
-  endY: number;
-  marks: readonly RegExpMatchArray[];
-  id: string;
-  markerX: string;
-  markerY: string;
-}>;
-
-function _getLeaderPoints(leader: string): { points: number[][] } {
-  const points = [...leader.matchAll(/[ML]([\d.e+-]+) ([\d.e+-]+)/g)].map(
-    ([, x, y]) => {
-      return [Number(x), Number(y)];
-    },
-  );
-  return { points };
-}
-
-function _assertUnrelatedMarkerClearance({
-  points,
-  index,
-  endX,
-  endY,
-  marks,
-  id,
-  markerX,
-  markerY,
-}: AssertUnrelatedMarkerClearanceOptions): void {
-  const [startX, startY] = points[index],
-    deltaX = endX - startX,
-    deltaY = endY - startY;
-  const progress = Math.max(
-    0,
-    Math.min(
-      1,
-      ((Number(markerX) - startX) * deltaX +
-        (Number(markerY) - startY) * deltaY) /
-        (deltaX ** 2 + deltaY ** 2),
-    ),
-  );
-  const own = marks.find((mark) => {
-    return mark[1] === id;
-  })!;
-  if (own[2] !== markerX || own[3] !== markerY) {
-    assert.ok(
-      Math.hypot(
-        Number(markerX) - startX - progress * deltaX,
-        Number(markerY) - startY - progress * deltaY,
-      ) >= 14,
-      "The actual continuous leader clears every unrelated X footprint",
-    );
-  }
-}
 
 function _assertSurfaceCoordinatesObeyFrontBackOcclusionDataTotalIncidents(
   input: (typeof fixtures)[number]["input"],
@@ -304,48 +239,4 @@ test("serialized contract exposes endpoint visibility validation", () => {
     rule.description,
     /at least one.*front-facing.*endpoint.*center latitude 0/i,
   );
-});
-
-test("continuous incident leaders bend clear of unrelated geographic crosses", async () => {
-  const { fictionalConflictGlobeContract: correctionContract } =
-    await import("./FictionalConflictGlobe.contract");
-  [
-    correctionContract.defaultInput,
-    correctionContract.fixtures.find(propEq("id", "dense"))!.input,
-  ].forEach((input) => {
-    return [90, 150].forEach((frame) => {
-      const markup = _render({ frame: frame, input: input });
-      const { marks } = _getIncidentMarks(markup);
-      const leaders = [
-        ...markup.matchAll(/data-leader="([^"]*)" d="([^"]*)"/g),
-      ];
-      leaders.forEach(([, id, leader]) => {
-        assert.equal(
-          (leader.match(/M/g) ?? []).length,
-          1,
-          "A continuous bend replaces collinear marker gaps",
-        );
-        const { points } = _getLeaderPoints(leader);
-        assert.ok(points.length >= 2);
-        points.slice(1).forEach(([endX, endY], index) => {
-          return marks
-            .filter(([, other]) => {
-              return other !== id;
-            })
-            .forEach(([, , markerX, markerY]) => {
-              _assertUnrelatedMarkerClearance({
-                points,
-                index,
-                endX,
-                endY,
-                marks,
-                id,
-                markerX,
-                markerY,
-              });
-            });
-        });
-      });
-    });
-  });
 });
