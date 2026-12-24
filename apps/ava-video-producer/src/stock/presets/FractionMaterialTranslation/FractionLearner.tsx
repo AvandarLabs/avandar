@@ -1,4 +1,5 @@
 import { Motion } from "../../../motion";
+import { getArmPathFromShoulder } from "../../primitives/PersonGlyph/getArmPathFromShoulder";
 import { PersonGlyph } from "../../primitives/PersonGlyph/PersonGlyph";
 import { SketchedShape } from "../../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
@@ -16,62 +17,72 @@ type Props = {
   accent: string;
 };
 
-/** Where the learner's hand touches the material as it is worked. */
+type Learner = Readonly<
+  Pick<Props, "input" | "representation" | "initialX" | "frame">
+>;
+
+/** The size every learner is drawn at. */
+const SIZE = 64;
+/** The learner's shoulder is this high. */
+const SHOULDER_Y = 270;
+
+/** Where the hand touches the material, from the first contact at 0 to 1. */
 function _getMaterialContact({
-  input: { input, representation, initialX, frame },
-  motion,
-}: Readonly<{
-  input: Readonly<
-    Pick<Props, "input" | "representation" | "initialX" | "frame">
-  >;
-  motion: VideoMotion;
-}>): {
+  learner: { input, representation, initialX },
+  progress,
+}: Readonly<{ learner: Omit<Learner, "frame">; progress: number }>): {
   contactX: number;
   contactY: number;
 } {
-  const materialProgress = motion.ramp(
-    frame,
-    36,
-    motion.scale(48),
-    motion.travel.easing,
-  );
   const firstCenter = -96 + 96 / input.fraction.denominator;
   const contactX =
     representation.material === "folded-paper"
       ? initialX - 96
       : initialX +
         (representation.material === "counters"
-          ? Motion.mix({ t: materialProgress, from: -82, to: firstCenter })
+          ? Motion.mix({ t: progress, from: -82, to: firstCenter })
           : firstCenter);
   const contactY =
     representation.material === "folded-paper"
       ? 306
       : representation.material === "counters"
-        ? 330 + Motion.mix({ t: materialProgress, from: -36, to: 0 }) - 8
-        : 352 - 44 * materialProgress;
+        ? 330 + Motion.mix({ t: progress, from: -36, to: 0 }) - 8
+        : 352 - 44 * progress;
   return { contactX, contactY };
 }
 
-/** The learner's arm, on the material while the hand works it. */
-function _getArmPath({
+/**
+ * The learner's arm, on the material while the hand works it. The arm on the
+ * side of the hand moves, and the one that takes hold of the material keeps it.
+ */
+function _getArm({
   learner,
   learnerX,
   motion,
-}: Readonly<{
-  learner: Parameters<typeof _getMaterialContact>[0]["input"];
-  learnerX: number;
-  motion: VideoMotion;
-}>): string {
+}: Readonly<{ learner: Learner; learnerX: number; motion: VideoMotion }>): {
+  side: "left" | "right";
+  path: string;
+} {
+  const { frame } = learner;
   const handReach =
-    motion.ramp(learner.frame, 30, motion.chip) *
-    (1 - motion.ramp(learner.frame, 84, motion.press.duration));
+    motion.ramp(frame, 30, motion.chip) *
+    (1 - motion.ramp(frame, 84, motion.press.duration));
   const { contactX, contactY } = _getMaterialContact({
-    input: learner,
-    motion,
+    learner,
+    progress: motion.ramp(frame, 36, motion.scale(48), motion.travel.easing),
   });
-  const handX = Motion.mix({ t: handReach, from: learnerX + 18, to: contactX });
-  const handY = Motion.mix({ t: handReach, from: 282, to: contactY });
-  return `M${learnerX} 270 L${handX} ${handY}`;
+  const hand = {
+    x: Motion.mix({ t: handReach, from: learnerX + 18, to: contactX }),
+    y: Motion.mix({ t: handReach, from: 282, to: contactY }),
+  };
+  const firstContact = _getMaterialContact({ learner, progress: 0 });
+  const sideX = handReach === 1 ? firstContact.contactX : hand.x;
+  const side = sideX < learnerX ? "left" : "right";
+  const shoulder = { x: learnerX, y: SHOULDER_Y };
+  return {
+    side,
+    path: getArmPathFromShoulder({ shoulder, hand, size: SIZE, side }),
+  };
 }
 
 /** Draws the FractionLearner group with fixed authored geometry. */
@@ -87,7 +98,7 @@ export function FractionLearner({
   const motion = GraphicThemeHooks.useGraphicMotion();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
   const learnerX = initialX - 60;
-  const armPath = _getArmPath({
+  const arm = _getArm({
     learner: { input, representation, initialX, frame },
     learnerX,
     motion,
@@ -103,13 +114,13 @@ export function FractionLearner({
       <g data-fraction-learner={representation.id}>
         <PersonGlyph
           x={learnerX}
-          y={270}
-          size={64}
+          y={SHOULDER_Y}
+          size={SIZE}
           color={accent}
-          omittedArms="right"
+          omittedArms={arm.side}
         />
         <SketchedShape
-          shape={{ kind: "path", d: armPath }}
+          shape={{ kind: "path", d: arm.path }}
           profile={tokens.sketch.shape}
           data-material-hand={representation.id}
           fill="none"

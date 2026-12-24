@@ -1,3 +1,4 @@
+import { getArmPathFromShoulder } from "../../primitives/PersonGlyph/getArmPathFromShoulder";
 import { PersonGlyph } from "../../primitives/PersonGlyph/PersonGlyph";
 import { SteadyShape } from "../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
@@ -13,6 +14,22 @@ type Props = {
   frame: number;
   accent: string;
 };
+/** The size the shopper is drawn at. */
+const SIZE = 32;
+/** The picking arm down to where its forearm starts, below the hand. */
+function _getUpperArm({
+  x,
+  y,
+  handY,
+}: Readonly<ReturnType<typeof getShopperPoseFromInputAndFrame>>): string {
+  return getArmPathFromShoulder({
+    shoulder: { x, y },
+    hand: { x: x - 12, y: handY + 8 },
+    size: SIZE,
+    side: "left",
+  });
+}
+
 /** A connected arm and hand make product selection and release physical. */
 export function MarketShopper({
   picks,
@@ -23,12 +40,13 @@ export function MarketShopper({
   const motion = GraphicThemeHooks.useGraphicMotion();
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
-  const { x, y, handX, handY } = getShopperPoseFromInputAndFrame({
+  const pose = getShopperPoseFromInputAndFrame({
     motion,
     picks,
     payment,
     frame,
   });
+  const { x, y, handX, handY } = pose;
   const payingReach = getPayingReach({ payment, frame, motion });
   const isPaying = payingReach > 0;
   return (
@@ -36,15 +54,12 @@ export function MarketShopper({
       <PersonGlyph
         x={x}
         y={y}
-        size={32}
+        size={SIZE}
         color={accent}
         omittedArms={isPaying ? "both" : "left"}
       />
       <SteadyShape
-        shape={{
-          kind: "path",
-          d: `M${x} ${y} L${x - 12} ${handY + 8} L${handX} ${handY}`,
-        }}
+        shape={{ kind: "path", d: `${_getUpperArm(pose)} L${handX} ${handY}` }}
         profile={tokens.sketch.shape}
         data-market-arm
         fill="none"
@@ -53,7 +68,7 @@ export function MarketShopper({
         strokeLinecap="round"
       />
       {isPaying ? (
-        <PayingArm reach={payingReach} {...{ accent, x, y }} />
+        <PayingArm reach={payingReach} size={SIZE} {...{ accent, x, y }} />
       ) : null}
       <circle data-market-hand cx={handX} cy={handY} r={3.5} fill={accent} />
     </g>

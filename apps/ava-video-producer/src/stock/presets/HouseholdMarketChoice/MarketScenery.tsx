@@ -35,7 +35,7 @@ export function MarketScenery({
         size={52}
         role="worker"
         color={tokens.color.accentAlt}
-        omittedArms={isVendorReaching ? "right" : undefined}
+        omittedArms={isVendorReaching ? "left" : undefined}
       />
       {isVendorReaching ? <VendorReach {...{ frame, payment }} /> : null}
       <SteadyShape

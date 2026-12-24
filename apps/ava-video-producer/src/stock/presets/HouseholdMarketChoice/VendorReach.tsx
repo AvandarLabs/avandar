@@ -1,4 +1,5 @@
 import { Motion } from "../../../motion";
+import { getArmPathFromShoulder } from "../../primitives/PersonGlyph/getArmPathFromShoulder";
 import { SteadyShape } from "../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getMarketTravel, type getMarketPayment } from "./getMarketSchedule";
@@ -19,13 +20,19 @@ export function VendorReach({
     to: payment.dock,
     easing: motion.entrance.easing,
   });
+  const armPath = getArmPathFromShoulder({
+    shoulder: { x: 790, y: 414 },
+    hand: {
+      x: Motion.mix({ t: reach, from: 797, to: 771 }),
+      y: Motion.mix({ t: reach, from: 448, to: 523 }),
+    },
+    size: 52,
+    side: "left",
+  });
   return (
     <SteadyShape
       data-vendor-hand
-      shape={{
-        kind: "path",
-        d: `M790 414 L${Motion.mix({ t: reach, from: 796, to: 805 })} ${Motion.mix({ t: reach, from: 437, to: 471 })} L${Motion.mix({ t: reach, from: 797, to: 771 })} ${Motion.mix({ t: reach, from: 448, to: 523 })}`,
-      }}
+      shape={{ kind: "path", d: armPath }}
       profile={tokens.sketch.shape}
       fill="none"
       stroke={tokens.color.accentAlt}

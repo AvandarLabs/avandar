@@ -5,7 +5,7 @@ import {
   drawStock,
   getPresetSourceFromThemeId,
 } from "../../../textFit/__tests__/ownBoxStockTextFitTestHelpers";
-import { getPeopleFromMarkup } from "./getPeopleFromMarkup";
+import { getArmCounts, getPeopleFromMarkup } from "./getPeopleFromMarkup";
 import type {
   StockPresetId,
   StockRequest,
@@ -45,7 +45,10 @@ const REACHING_PRESETS: StockPresetId[] = [
 /** Every frame of the default input, and every third one of the others. */
 const FRAME_STEPS = { default: 1, other: 3 };
 
-type PersonOnFrame = { place: string; ownArms: number; addedArms: number };
+type PersonOnFrame = ReturnType<typeof getArmCounts> & {
+  place: string;
+  addedArms: number;
+};
 
 /** Everyone a preset paints, on the frames that are counted. */
 function _getPeopleFromPreset(presetId: StockPresetId): PersonOnFrame[] {
@@ -59,8 +62,11 @@ function _getPeopleFromPreset(presetId: StockPresetId): PersonOnFrame[] {
     }).flatMap((frame) => {
       const markup = drawStock(request as StockRequest, source, frame);
       return getPeopleFromMarkup(markup).map((person, index) => {
-        const { ownArms = 0, addedArms } = person;
-        return { place: `${id} f${frame} #${index}`, ownArms, addedArms };
+        return {
+          place: `${id} f${frame} #${index}`,
+          addedArms: person.addedArms.length,
+          ...getArmCounts(person),
+        };
       });
     });
   });
@@ -76,8 +82,8 @@ REACHING_PRESETS.forEach((presetId) => {
       "somebody reaches with an arm that the preset paints",
     );
     assert.deepEqual(
-      people.filter(({ ownArms, addedArms }) => {
-        return ownArms + addedArms !== 2;
+      people.filter(({ clear, apart }) => {
+        return clear !== 2 || apart !== 2;
       }),
       [],
     );

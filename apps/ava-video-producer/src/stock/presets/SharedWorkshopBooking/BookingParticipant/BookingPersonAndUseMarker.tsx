@@ -1,4 +1,5 @@
 import { LabelSlots } from "../../../primitives/LabelSlots/LabelSlots";
+import { getReplacedArm } from "../../../primitives/PersonGlyph/getReplacedArm";
 import { PersonGlyph } from "../../../primitives/PersonGlyph/PersonGlyph";
 import { RequestArm } from "./RequestArm";
 import type { getBookingFromFrame } from "../getBookingFromFrame";
@@ -24,19 +25,41 @@ type Props = {
   handY: number;
 };
 
+/** The size the person is drawn at. */
+const SIZE = 48;
+
+/**
+ * The resting arm to leave out. `RequestArm` hangs down the torso and shows
+ * only between the legs, until the person reaches for the machine.
+ */
+function _getOmittedArm({
+  personX,
+  personY,
+  handX,
+  handY,
+}: Readonly<Props>): ReturnType<typeof getReplacedArm> {
+  return getReplacedArm({
+    joints: [
+      { x: personX, y: personY },
+      { x: handX, y: handY },
+    ],
+    size: SIZE,
+    side: "right",
+  });
+}
+
 /** Renders the booking person and use marker in authored paint order. */
 export function BookingPersonAndUseMarker(options: Readonly<Props>): ReactNode {
   const { personX, personY } = options;
-  // Off the machine, `RequestArm` hangs straight down and the body covers it.
-  const isReaching = options.scene.use > 0;
   return (
     <>
       <PersonGlyph
         x={personX}
         y={personY}
+        size={SIZE}
         color={options.accent}
         posture={options.scene.use === 1 ? "seated" : "standing"}
-        omittedArms={isReaching ? "right" : undefined}
+        omittedArms={_getOmittedArm(options)}
       />
       <LabelSlots
         fits={[

@@ -1,5 +1,6 @@
 import { propEq } from "@avandar/utils";
 import { Motion } from "../../../motion";
+import { getArmPathFromShoulder } from "../../primitives/PersonGlyph/getArmPathFromShoulder";
 import { PersonGlyph } from "../../primitives/PersonGlyph/PersonGlyph";
 import { SketchedShape } from "../../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
@@ -12,6 +13,9 @@ type Props = {
   frame: number;
   accent: string;
 };
+
+/** The size the staff member is drawn at. */
+const SIZE = 40;
 
 /** The staff hand: on the moving barrier while it works, else at rest. */
 function _getStaffHand({
@@ -60,12 +64,18 @@ export function ServiceStaff({
   const index = input.services.findIndex(propEq("id", input.chosenServiceId));
   const x = 160 + ((index + 0.5) * 640) / input.services.length;
   const { handX, handY } = _getStaffHand({ input, frame, x, motion });
+  const upperArm = getArmPathFromShoulder({
+    shoulder: { x: x + 88, y: 272 },
+    hand: { x: x + 64, y: handY - 10 },
+    size: SIZE,
+    side: "left",
+  });
   return (
     <g>
       <PersonGlyph
         x={x + 88}
         y={272}
-        size={40}
+        size={SIZE}
         role="worker"
         color={accent}
         omittedArms="left"
@@ -73,7 +83,7 @@ export function ServiceStaff({
       <SketchedShape
         shape={{
           kind: "path",
-          d: `M${x + 88} 272 L${x + 64} ${handY - 10} L${handX} ${handY}`,
+          d: `${upperArm} L${handX} ${handY}`,
         }}
         profile={tokens.sketch.shape}
         data-staff-arm
