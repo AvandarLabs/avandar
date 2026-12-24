@@ -2,6 +2,7 @@ import type { ResolvedVideoComponents } from "../../../../videoTheme/videoTheme.
 import type { DataPipelineInput } from "../../../presets/DataPipeline/DataPipeline.schema";
 import type { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { StageState } from "../pipelineSchedule";
+import type { StageTextSizes } from "./useStageTextSizes";
 
 /** Rendering data shared within PipelineStage. */
 export type Stage = DataPipelineInput["stages"][number] & {
@@ -14,6 +15,8 @@ export type Props = {
   frame: number;
   accent: string;
   state: StageState;
+  /** The type sizes every card shares. */
+  textSizes: StageTextSizes;
 };
 /** Rendering data shared within PipelineStage. */
 export type StagePanelData = Props & {

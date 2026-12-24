@@ -1,6 +1,7 @@
 import { PipelineConnector } from "./PipelineConnector";
 import { PipelineMarker } from "./PipelineMarker";
 import { PipelineStage } from "./PipelineStage/PipelineStage";
+import { useStageTextSizes } from "./PipelineStage/useStageTextSizes";
 import type { Drawing } from "./DataPipeline.types";
 import type { ReactNode } from "react";
 
@@ -12,6 +13,7 @@ type Props = Drawing;
  */
 export function PipelineStages(props: Readonly<Props>): ReactNode {
   const { stageXs } = props.layout;
+  const textSizes = useStageTextSizes(props.input.stages);
   return (
     <>
       {stageXs.slice(0, -1).map((x, stageIndex) => {
@@ -33,6 +35,7 @@ export function PipelineStages(props: Readonly<Props>): ReactNode {
             frame={props.frame}
             accent={props.accent}
             state={props.state.stages[stageIndex]}
+            textSizes={textSizes}
           />
         );
       })}

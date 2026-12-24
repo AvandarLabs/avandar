@@ -4,11 +4,15 @@
  * its first frame that nobody sees it. Shared by the tests of DataPipeline,
  * EventBus, DotMatrix and CapabilityMatrix.
  */
-import { getDrawnStockPaintFromMarkup } from "../../../../../tests/helpers/getDrawnStockPaintFromMarkup/getDrawnStockPaintFromMarkup";
+import {
+  getDrawnStockPaintFromMarkup,
+  type DrawnText,
+} from "../../../../../tests/helpers/getDrawnStockPaintFromMarkup/getDrawnStockPaintFromMarkup";
 import {
   makeStockTextExtremes,
   type StockThemeExtreme,
 } from "../../../../../tests/helpers/stockThemeExtremes/stockThemeExtremes";
+import { ARIAL_ADVANCES } from "../../../../textMetrics/compatibility/ClassicTextMetrics/arialAdvances.constants";
 import { getLetterBoxFromDrawnText } from "../../../presets/PrivateCaseConversation/__tests__/getLetterBoxFromDrawnText";
 import {
   doBoxesMeet,
@@ -66,6 +70,45 @@ export function makeTrackedExtremes(
 
 const CANVAS: InkBox = { left: 0, top: 0, right: 960, bottom: 600 };
 
+/** The advance of every printable ASCII letter in Courier New. */
+const COURIER_ADVANCE = 0.601;
+
+/**
+ * Where one line in Arial or Courier paints, from the advances of its own face.
+ * The paint reader takes every such text for Arial and rounds each letter up,
+ * which makes capitals in Courier look wider than they are.
+ */
+function _getOwnFaceSpan({
+  text,
+  lines,
+  fontSize,
+  attributes,
+}: Readonly<DrawnText>): { left: number; right: number } | undefined {
+  const family = attributes["font-family"] ?? "";
+  if (lines.length !== 1 || !/^(Arial|'Courier New')/u.test(family)) {
+    return undefined;
+  }
+  const letters = Array.from(text);
+  const spacing = Number(attributes["letter-spacing"] ?? 0);
+  const ink =
+    letters.reduce((total, letter) => {
+      return (
+        total +
+        fontSize *
+          (family.startsWith("Arial")
+            ? (ARIAL_ADVANCES[letter] ?? 1.1)
+            : COURIER_ADVANCE)
+      );
+    }, 0) +
+    spacing * (letters.length - 1);
+  // A browser also spaces the last letter from the nothing behind it.
+  const share = { start: 0, middle: 0.5, end: 1 }[
+    attributes["text-anchor"] as "start" | "middle" | "end"
+  ];
+  const left = Number(attributes.x) - share * (ink + spacing);
+  return { left, right: left + ink };
+}
+
 /** The letters of every visible text, letter spacing included. */
 export function getLetters({
   markup,
@@ -75,7 +118,7 @@ export function getLetters({
     const label = drawn.text;
     const box = getLetterBoxFromDrawnText({ ...drawn, label });
     const { left, top, right, bottom } = box;
-    return { label, left, top, right, bottom };
+    return { label, left, top, right, bottom, ..._getOwnFaceSpan(drawn) };
   });
 }
 

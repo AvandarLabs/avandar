@@ -64,6 +64,7 @@ export function StagePanel(options: Readonly<Props>): ReactNode {
         frame={options.frame}
         accent={options.accent}
         state={options.state}
+        titleSize={options.textSizes.cardTitle}
       />
       <StageLabel
         x={options.iconX}
@@ -71,6 +72,7 @@ export function StagePanel(options: Readonly<Props>): ReactNode {
         detail={options.stage.detail}
         index={options.index}
         frame={options.frame}
+        textSizes={options.textSizes}
         {...panelFit}
       />
     </StageCard>
